@@ -1,0 +1,27 @@
+<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Mya v1.5</title><style>body{font:16px/1.65 system-ui,sans-serif;max-width:980px;margin:40px auto;padding:0 24px;color:#233247}h1,h2{color:#18446a}table{border-collapse:collapse;width:100%}td,th{border:1px solid #d8e0e9;padding:8px}th{background:#eef3f7}code{overflow-wrap:anywhere}a{color:#185e9b}</style><h1>Báo cáo đồng bộ danh mục và Pending — Mya Cosmetics v1.5</h1>
+<p><strong>CONSOLIDATION CANDIDATE — không phải Final Functional Baseline.</strong> 05/12/2026. Bước 5–6 trên gói v1.4 thực tế. Không thay đổi mã nguồn, dữ liệu cửa hàng hoặc ổ D.</p>
+<h2>1. Bước 5 — Đồng bộ danh mục</h2>
+<ul>
+<li>Screen Inventory: 36 file Screen Spec Markdown (35 baseline giới hạn, 1 Draft RET-002); 13 trang Thiết lập đã duyệt, 5 có đặc tả, 8 chưa đủ nguyên văn. <a href="../00-overview/screen-inventory.md">Danh mục</a>.</li>
+<li>Module/Feature Inventory: bổ sung 19 nhóm chỉ mục SEC/LOCK/AUDIT; không tự cấp FT mới. <a href="../00-overview/module-inventory.md">Module</a> · <a href="../00-overview/feature-inventory.md">Feature</a>.</li>
+<li>Decision Log: 525 câu có văn bản theo từng số trong chỉ mục (435 chi tiết + 90 tóm lược), 430 câu thiếu văn bản từng câu; 520 thiếu nguyên văn. <a href="../07-management/settings-decision-trace-v1.5.md">Truy vết</a>.</li>
+<li>Business Rules: <a href="../04-business-rules/settings-cross-cutting-rules-v1.5.md">chỉ mục xuyên module</a>, không sửa quyết định nguồn; REC và SFB ưu tiên tại điểm mâu thuẫn đã chốt.</li>
+<li>Acceptance Criteria/Test Case: 24 ca thiết kế bổ sung cho Bảo mật/Khóa sổ/Audit (2 ca BLOCKED trực tiếp); 18 AC mẫu in ánh xạ sang TC chỉ mục. <a href="../06-testing/settings-security-lock-audit-ac-tc-v1.5.md">AC/TC</a>. Tất cả chưa chạy. Chưa đạt truy vết AC/TC từng quyết định hoặc ma trận endpoint chi tiết.</li>
+<li><a href="System_Traceability_Catalog_v1.5.md">Danh mục liên kết tài liệu</a> liệt kê các file Markdown hiện có ở nhóm screen/feature/BR/test/management.</li>
+</ul>
+<h2>2. Bước 6 — Pending</h2>
+<ul>
+<li>65 mục có mã theo phạm vi nguồn Thiết lập (gồm 7 SGO-DEP); 20 phân loại chặn phần liên quan, 45 không chặn phần đã đủ nguồn. 10 gate hệ thống được liệt kê riêng; không cộng để suy ra số dependency duy nhất toàn hệ thống. <a href="../07-management/pending-settings-register-v1.5.md">Register</a>.</li>
+<li>Quét từ khóa Pending/deferred/TBD/blocked/partial, thiếu nguồn, các mã DEP/REM và cụm chưa xác minh trên 269 file Markdown của ZIP v1.4: 3116 lượt dòng khớp trong 235 file. <a href="../07-management/pending-source-occurrences-v1.5.tsv">TSV đối chiếu từng dòng</a>. Đây là kiểm kê tự động phục vụ rà soát, <strong>không phải số Pending duy nhất hoặc số chức năng mở</strong>. Có dòng lịch sử, trùng, phủ định, closed, hoặc tham chiếu; không tự phân loại toàn bộ bằng từ khóa. Trạng thái chính thức vẫn theo nguồn. Không đảm bảo thu được mục không có từ khóa, ảnh thiếu không mã, hay nội dung nguồn chưa có. <a href="System_Pending_Triage_v1.1.md">Triage v1.1</a> giữ nguyên.</li>
+<li>Không đóng Pending; P02 Bảo mật có ảnh KiotViet, UI Mya vẫn cần xác nhận. Khóa sổ phiếu kiểm kho nháp, phân biệt owner/Admin, tiền cọc/COD/return, rounding và mapping audit giữ gate.</li>
+</ul>
+<h2>3. Giới hạn và điều kiện trước triển khai</h2>
+<p>245/765 nguyên văn ở 11 trang; 90 tóm lược; 430 chưa có văn bản từng câu. 105 Hàng hóa và 85 Mẫu in có nguồn chi tiết. Không yêu cầu duyệt lại. Các bước 1–4 chỉ hoàn thành phần có nguồn. Bước 5–6 đồng bộ danh mục và kiểm kê phạm vi có nguồn; không khẳng định đủ toàn bộ session hoặc đã kiểm thử ứng dụng. Chưa làm technical design, không bật nghiệp vụ Pending.</p>
+<h2>4. Kiểm tra gói</h2>
+<ul>
+<li>338 file đầu vào; 346 file đầu ra; thêm 8, cập nhật 8, xóa 0.</li>
+<li>2194 lượt liên kết Markdown tương đối; 0 đích thiếu (không kiểm anchor hoặc URL ngoài).</li>
+<li>Các file đặc tả màn hình gốc không sửa; kiểm tra CRC ZIP sau đóng gói.</li>
+<li>Tài liệu cập nhật: <code>00-overview/feature-inventory.md</code>, <code>00-overview/module-inventory.md</code>, <code>00-overview/screen-inventory.md</code>, <code>06-testing/system-acceptance-v1.0.md</code>, <code>07-management/changelog.md</code>, <code>07-management/decision-log.md</code>, <code>07-management/dependency-register.md</code>, <code>README.md</code>.</li>
+</ul>
+</html>

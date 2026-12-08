@@ -1,0 +1,580 @@
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Lịch sử thao tác</title><style>body{font:16px/1.6 system-ui,sans-serif;color:#202b38;max-width:1000px;margin:36px auto;padding:0 24px}h1,h2,h3{color:#153d68}table{width:100%;border-collapse:collapse}td,th{border:1px solid #d9e2ec;padding:8px;vertical-align:top;text-align:left}th{background:#e9f0f7}code{background:#f1f4f7;padding:2px}a{color:#195c9f}@media print{body{margin:0;font-size:11pt}tr{break-inside:avoid}}</style></head><body><h1>Thiết lập → Lịch sử thao tác — SCR-SETTINGS-AUDIT-001</h1>
+<p><strong>Functional Baseline v1.0 giới hạn — nguyên văn đề xuất đã duyệt.</strong></p>
+<p>Nguồn: cuộc trò chuyện Mya Cosmetics, ngày 05/12/2026. Chủ dự án xác nhận toàn bộ 105 đề xuất; các ảnh và chức năng còn thiếu giữ Pending. Nội dung bảng dưới đây được chép từ các đề xuất hiển thị trong hội thoại, giữ số thứ tự.</p>
+<h2>1. Nguồn tham chiếu và phạm vi</h2>
+<ul>
+<li><a href="../../../01-reference-analysis/thiet-lap/recovered-v1.2/lich-su-thao-tac.md">Bản phục hồi quan sát v1.2</a> (lưu lịch sử, không phải nguồn ưu tiên cho nội dung đã phục hồi).</li>
+<li><a href="../../../08-system-review/System_Functional_Baseline_v1.0.md">System Functional Baseline v1.0</a>.</li>
+<li><a href="../../../08-system-review/System_Cross_Module_Contracts_v1.1.md">Cross-module contracts v1.1</a>.</li>
+<li>Chưa thiết kế kỹ thuật hoàn chỉnh, chưa kiểm thử ứng dụng, chưa triển khai.</li>
+</ul>
+<h2>2. Danh sách quyết định nguyên văn — CONFIRMED</h2>
+<h3>A. Phạm vi và phân quyền</h3>
+<table>
+<thead>
+<tr>
+  <th style="text-align:right">Câu</th>
+  <th>Nội dung</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td style="text-align:right">01</td>
+  <td>Đặt màn hình trong Thiết lập → Dữ liệu → Lịch sử thao tác.</td>
+</tr>
+<tr>
+  <td style="text-align:right">02</td>
+  <td>Chỉ chủ shop được truy cập màn hình này.</td>
+</tr>
+<tr>
+  <td style="text-align:right">03</td>
+  <td>Nhân viên không được cấp quyền xem lịch sử thao tác toàn hệ thống.</td>
+</tr>
+<tr>
+  <td style="text-align:right">04</td>
+  <td>Kiểm tra quyền truy cập tại Backend, không chỉ ẩn menu.</td>
+</tr>
+<tr>
+  <td style="text-align:right">05</td>
+  <td>Ghi nhận cả thao tác của chủ shop và nhân viên.</td>
+</tr>
+<tr>
+  <td style="text-align:right">06</td>
+  <td>Ghi nhận tác vụ tự động của hệ thống có ảnh hưởng đến nghiệp vụ.</td>
+</tr>
+<tr>
+  <td style="text-align:right">07</td>
+  <td>Lịch sử thao tác luôn được kích hoạt, không có nút bật/tắt.</td>
+</tr>
+<tr>
+  <td style="text-align:right">08</td>
+  <td>Không quản lý lịch sử theo chi nhánh.</td>
+</tr>
+<tr>
+  <td style="text-align:right">09</td>
+  <td>Không có chức năng sửa, xóa lịch sử trên giao diện.</td>
+</tr>
+<tr>
+  <td style="text-align:right">10</td>
+  <td>Không hỗ trợ hoàn tác giao dịch trực tiếp từ lịch sử thao tác.</td>
+</tr>
+</tbody>
+</table>
+<h3>B. Giao diện danh sách</h3>
+<table>
+<thead>
+<tr>
+  <th style="text-align:right">Câu</th>
+  <th>Nội dung</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td style="text-align:right">11</td>
+  <td>Giữ bố cục tổng thể như ảnh 1.</td>
+</tr>
+<tr>
+  <td style="text-align:right">12</td>
+  <td>Mặc định hiển thị 4 cột: Nhân viên, Tính năng, Thời gian, Chi tiết.</td>
+</tr>
+<tr>
+  <td style="text-align:right">13</td>
+  <td>Sắp xếp thao tác mới nhất lên đầu.</td>
+</tr>
+<tr>
+  <td style="text-align:right">14</td>
+  <td>Hiển thị thời gian đến giây, định dạng <code>dd/MM/yyyy HH:mm:ss</code>.</td>
+</tr>
+<tr>
+  <td style="text-align:right">15</td>
+  <td>Sử dụng múi giờ Việt Nam UTC+7.</td>
+</tr>
+<tr>
+  <td style="text-align:right">16</td>
+  <td>Hiển thị tên nhân viên thay vì chỉ hiển thị tên đăng nhập.</td>
+</tr>
+<tr>
+  <td style="text-align:right">17</td>
+  <td>Hiển thị nhãn Hệ thống đối với thao tác tự động.</td>
+</tr>
+<tr>
+  <td style="text-align:right">18</td>
+  <td>Nhân viên đã ngừng hoạt động vẫn xuất hiện trong lịch sử.</td>
+</tr>
+<tr>
+  <td style="text-align:right">19</td>
+  <td>Mặc định 20 dòng/trang.</td>
+</tr>
+<tr>
+  <td style="text-align:right">20</td>
+  <td>Cho phép chọn 10, 20, 50 hoặc 100 dòng/trang.</td>
+</tr>
+<tr>
+  <td style="text-align:right">21</td>
+  <td>Có trạng thái loading, không có dữ liệu và lỗi tải dữ liệu.</td>
+</tr>
+<tr>
+  <td style="text-align:right">22</td>
+  <td>Có thể tải lại danh sách mà không làm mất bộ lọc.</td>
+</tr>
+</tbody>
+</table>
+<h3>C. Bộ lọc và tìm kiếm</h3>
+<table>
+<thead>
+<tr>
+  <th style="text-align:right">Câu</th>
+  <th>Nội dung</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td style="text-align:right">23</td>
+  <td>Nút Lọc mở sidebar như ảnh 3.</td>
+</tr>
+<tr>
+  <td style="text-align:right">24</td>
+  <td>Sidebar bộ lọc mặc định đóng.</td>
+</tr>
+<tr>
+  <td style="text-align:right">25</td>
+  <td>Tìm kiếm theo từ khóa trong nội dung thao tác.</td>
+</tr>
+<tr>
+  <td style="text-align:right">26</td>
+  <td>Hỗ trợ tìm theo mã chứng từ hoặc mã đối tượng bị thay đổi.</td>
+</tr>
+<tr>
+  <td style="text-align:right">27</td>
+  <td>Tìm kiếm tiếng Việt có dấu và không dấu.</td>
+</tr>
+<tr>
+  <td style="text-align:right">28</td>
+  <td>Bộ lọc nhân viên cho phép chọn nhiều người.</td>
+</tr>
+<tr>
+  <td style="text-align:right">29</td>
+  <td>Bao gồm cả nhân viên đã ngừng hoạt động và tác nhân Hệ thống.</td>
+</tr>
+<tr>
+  <td style="text-align:right">30</td>
+  <td>Bộ lọc tính năng cho phép chọn nhiều tính năng.</td>
+</tr>
+<tr>
+  <td style="text-align:right">31</td>
+  <td>Chỉ hiển thị tính năng thuộc phạm vi dự án.</td>
+</tr>
+<tr>
+  <td style="text-align:right">32</td>
+  <td>Bộ lọc thao tác cho phép chọn nhiều loại thao tác.</td>
+</tr>
+<tr>
+  <td style="text-align:right">33</td>
+  <td>Mặc định thời gian là Hôm nay.</td>
+</tr>
+<tr>
+  <td style="text-align:right">34</td>
+  <td>Có Hôm nay, Hôm qua, 7 ngày qua, Tháng này, Tháng trước.</td>
+</tr>
+<tr>
+  <td style="text-align:right">35</td>
+  <td>Cho phép tùy chỉnh khoảng ngày.</td>
+</tr>
+<tr>
+  <td style="text-align:right">36</td>
+  <td>Cho phép chọn Toàn thời gian.</td>
+</tr>
+<tr>
+  <td style="text-align:right">37</td>
+  <td>Kiểm tra ngày bắt đầu không lớn hơn ngày kết thúc.</td>
+</tr>
+<tr>
+  <td style="text-align:right">38</td>
+  <td>Điều kiện OR trong cùng nhóm bộ lọc, AND giữa các nhóm.</td>
+</tr>
+<tr>
+  <td style="text-align:right">39</td>
+  <td>Nút Đặt lại khôi phục bộ lọc mặc định.</td>
+</tr>
+<tr>
+  <td style="text-align:right">40</td>
+  <td>Nút Đóng chỉ đóng sidebar, không xóa bộ lọc đang áp dụng.</td>
+</tr>
+<tr>
+  <td style="text-align:right">41</td>
+  <td>Khi thay đổi bộ lọc, danh sách quay về trang đầu tiên.</td>
+</tr>
+</tbody>
+</table>
+<h3>D. Tùy chỉnh cột</h3>
+<table>
+<thead>
+<tr>
+  <th style="text-align:right">Câu</th>
+  <th>Nội dung</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td style="text-align:right">42</td>
+  <td>Giữ menu tùy chỉnh cột như ảnh 4.</td>
+</tr>
+<tr>
+  <td style="text-align:right">43</td>
+  <td>Có tổng cộng 6 cột: Nhân viên, Tính năng, Thời gian, Chi tiết, Thao tác, Địa chỉ IP.</td>
+</tr>
+<tr>
+  <td style="text-align:right">44</td>
+  <td>Cột Thao tác và Địa chỉ IP mặc định ẩn.</td>
+</tr>
+<tr>
+  <td style="text-align:right">45</td>
+  <td>Loại bỏ hoàn toàn cột Chi nhánh.</td>
+</tr>
+<tr>
+  <td style="text-align:right">46</td>
+  <td>Phải giữ tối thiểu một cột hiển thị.</td>
+</tr>
+<tr>
+  <td style="text-align:right">47</td>
+  <td>Lưu cấu hình hiển thị theo tài khoản.</td>
+</tr>
+<tr>
+  <td style="text-align:right">48</td>
+  <td>Tái sử dụng chức năng tùy chỉnh cột chung của các module trước.</td>
+</tr>
+</tbody>
+</table>
+<h3>E. Chi tiết lịch sử thao tác</h3>
+<table>
+<thead>
+<tr>
+  <th style="text-align:right">Câu</th>
+  <th>Nội dung</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td style="text-align:right">49</td>
+  <td>Nhấn vào một dòng để mở chi tiết ngay dưới dòng đó.</td>
+</tr>
+<tr>
+  <td style="text-align:right">50</td>
+  <td>Chỉ mở chi tiết một bản ghi tại một thời điểm.</td>
+</tr>
+<tr>
+  <td style="text-align:right">51</td>
+  <td>Nhấn lại dòng đang mở để thu gọn.</td>
+</tr>
+<tr>
+  <td style="text-align:right">52</td>
+  <td>Hiển thị tab Chi tiết như ảnh 2.</td>
+</tr>
+<tr>
+  <td style="text-align:right">53</td>
+  <td>Hiển thị đầy đủ nội dung thay đổi, không cắt ngắn trong phần chi tiết.</td>
+</tr>
+<tr>
+  <td style="text-align:right">54</td>
+  <td>Đối với thao tác chỉnh sửa, hiển thị giá trị cũ → giá trị mới.</td>
+</tr>
+<tr>
+  <td style="text-align:right">55</td>
+  <td>Nếu thay đổi nhiều trường, mỗi trường hiển thị trên một dòng.</td>
+</tr>
+<tr>
+  <td style="text-align:right">56</td>
+  <td>Hiển thị mã chứng từ hoặc đối tượng liên quan nếu có.</td>
+</tr>
+<tr>
+  <td style="text-align:right">57</td>
+  <td>Cho phép điều hướng đến chứng từ liên quan khi còn tồn tại và có quyền truy cập.</td>
+</tr>
+<tr>
+  <td style="text-align:right">58</td>
+  <td>Nếu đối tượng đã bị xóa hoặc ngừng hoạt động, lịch sử vẫn được giữ nguyên.</td>
+</tr>
+</tbody>
+</table>
+<h3>F. Danh mục thao tác cần ghi nhận</h3>
+<table>
+<thead>
+<tr>
+  <th style="text-align:right">Câu</th>
+  <th>Nội dung</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td style="text-align:right">59</td>
+  <td>Ghi nhận tạo mới dữ liệu.</td>
+</tr>
+<tr>
+  <td style="text-align:right">60</td>
+  <td>Ghi nhận chỉnh sửa dữ liệu.</td>
+</tr>
+<tr>
+  <td style="text-align:right">61</td>
+  <td>Ghi nhận xóa dữ liệu đối với chức năng cho phép xóa.</td>
+</tr>
+<tr>
+  <td style="text-align:right">62</td>
+  <td>Ghi nhận hủy chứng từ.</td>
+</tr>
+<tr>
+  <td style="text-align:right">63</td>
+  <td>Ghi nhận hoàn thành và xác nhận giao dịch.</td>
+</tr>
+<tr>
+  <td style="text-align:right">64</td>
+  <td>Ghi nhận ngừng hoạt động và kích hoạt lại.</td>
+</tr>
+<tr>
+  <td style="text-align:right">65</td>
+  <td>Ghi nhận import và export file.</td>
+</tr>
+<tr>
+  <td style="text-align:right">66</td>
+  <td>Ghi nhận thay đổi giá bán, bảng giá và giá vốn.</td>
+</tr>
+<tr>
+  <td style="text-align:right">67</td>
+  <td>Ghi nhận điều chỉnh tồn kho và hoàn thành kiểm kho.</td>
+</tr>
+<tr>
+  <td style="text-align:right">68</td>
+  <td>Ghi nhận thu tiền, chi tiền, hoàn tiền và thanh toán công nợ.</td>
+</tr>
+<tr>
+  <td style="text-align:right">69</td>
+  <td>Ghi nhận điều chỉnh công nợ.</td>
+</tr>
+<tr>
+  <td style="text-align:right">70</td>
+  <td>Ghi nhận thay đổi trạng thái giao hàng.</td>
+</tr>
+<tr>
+  <td style="text-align:right">71</td>
+  <td>Ghi nhận tạo tài khoản, khóa tài khoản, đặt lại mật khẩu.</td>
+</tr>
+<tr>
+  <td style="text-align:right">72</td>
+  <td>Ghi nhận tạo, sửa vai trò và thay đổi phân quyền.</td>
+</tr>
+<tr>
+  <td style="text-align:right">73</td>
+  <td>Ghi nhận thay đổi tất cả thiết lập nghiệp vụ.</td>
+</tr>
+<tr>
+  <td style="text-align:right">74</td>
+  <td>Ghi nhận bật, tắt và thay đổi ngày khóa sổ.</td>
+</tr>
+<tr>
+  <td style="text-align:right">75</td>
+  <td>Ghi nhận đăng nhập thành công, thất bại và sự kiện xác thực bảo mật quan trọng.</td>
+</tr>
+<tr>
+  <td style="text-align:right">76</td>
+  <td>Không ghi nhận thao tác thông thường như cuộn trang, tìm kiếm, lọc hoặc mở popup.</td>
+</tr>
+</tbody>
+</table>
+<h3>G. Xuất file</h3>
+<table>
+<thead>
+<tr>
+  <th style="text-align:right">Câu</th>
+  <th>Nội dung</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td style="text-align:right">77</td>
+  <td>Giữ nút Xuất file trên thanh công cụ.</td>
+</tr>
+<tr>
+  <td style="text-align:right">78</td>
+  <td>Hỗ trợ định dạng Excel <code>.xlsx</code>.</td>
+</tr>
+<tr>
+  <td style="text-align:right">79</td>
+  <td>Xuất toàn bộ kết quả phù hợp bộ lọc, không giới hạn trang hiện tại.</td>
+</tr>
+<tr>
+  <td style="text-align:right">80</td>
+  <td>File xuất bao gồm đầy đủ 6 cột lịch sử, không phụ thuộc cấu hình ẩn cột.</td>
+</tr>
+<tr>
+  <td style="text-align:right">81</td>
+  <td>Yêu cầu xác thực lại mật khẩu chủ shop trước khi xuất lịch sử.</td>
+</tr>
+<tr>
+  <td style="text-align:right">82</td>
+  <td>Chính thao tác xuất file lịch sử cũng được ghi Audit Log.</td>
+</tr>
+<tr>
+  <td style="text-align:right">83</td>
+  <td>Không xuất file chứa mật khẩu, OTP, token hoặc dữ liệu xác thực bí mật.</td>
+</tr>
+<tr>
+  <td style="text-align:right">84</td>
+  <td>Bảo vệ nội dung Excel khỏi Formula Injection.</td>
+</tr>
+</tbody>
+</table>
+<h3>H. Dữ liệu, bảo mật và yêu cầu kỹ thuật</h3>
+<table>
+<thead>
+<tr>
+  <th style="text-align:right">Câu</th>
+  <th>Nội dung</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td style="text-align:right">85</td>
+  <td>Mỗi bản ghi lịch sử có ID duy nhất.</td>
+</tr>
+<tr>
+  <td style="text-align:right">86</td>
+  <td>Lưu ID người thực hiện và tên hiển thị tại thời điểm thao tác.</td>
+</tr>
+<tr>
+  <td style="text-align:right">87</td>
+  <td>Khi nhân viên đổi tên, lịch sử cũ không bị ghi đè.</td>
+</tr>
+<tr>
+  <td style="text-align:right">88</td>
+  <td>Lưu thời gian thực hiện do Backend xác định.</td>
+</tr>
+<tr>
+  <td style="text-align:right">89</td>
+  <td>Phân biệt thời gian thực hiện thao tác với ngày nghiệp vụ của chứng từ.</td>
+</tr>
+<tr>
+  <td style="text-align:right">90</td>
+  <td>Lưu địa chỉ IP từ nguồn đáng tin cậy tại Backend.</td>
+</tr>
+<tr>
+  <td style="text-align:right">91</td>
+  <td>Lưu dữ liệu trước và sau khi chỉnh sửa dưới dạng có cấu trúc.</td>
+</tr>
+<tr>
+  <td style="text-align:right">92</td>
+  <td>Chỉ ghi nhận những trường thực sự thay đổi.</td>
+</tr>
+<tr>
+  <td style="text-align:right">93</td>
+  <td>Không lưu mật khẩu thô, OTP, access token, refresh token hoặc session cookie.</td>
+</tr>
+<tr>
+  <td style="text-align:right">94</td>
+  <td>Che thông tin cá nhân và thông tin tài khoản ngân hàng nhạy cảm khi không cần thiết.</td>
+</tr>
+<tr>
+  <td style="text-align:right">95</td>
+  <td>Ghi nhận lịch sử tại Backend, không phụ thuộc Frontend gửi nội dung log.</td>
+</tr>
+<tr>
+  <td style="text-align:right">96</td>
+  <td>Giao dịch nghiệp vụ quan trọng và sự kiện audit phải được lưu nhất quán, không để thất lạc lịch sử khi giao dịch thành công.</td>
+</tr>
+<tr>
+  <td style="text-align:right">97</td>
+  <td>Giao dịch thất bại không được ghi thành thao tác thành công; sự kiện bảo mật thất bại được ghi riêng.</td>
+</tr>
+<tr>
+  <td style="text-align:right">98</td>
+  <td>Chống tạo bản ghi trùng lặp khi retry giao dịch.</td>
+</tr>
+<tr>
+  <td style="text-align:right">99</td>
+  <td>Liên kết các thao tác phát sinh từ cùng một giao dịch bằng mã tham chiếu chung.</td>
+</tr>
+<tr>
+  <td style="text-align:right">100</td>
+  <td>Tạo chỉ mục phục vụ tìm kiếm theo thời gian, người dùng, tính năng và thao tác.</td>
+</tr>
+<tr>
+  <td style="text-align:right">101</td>
+  <td>Dữ liệu lịch sử được phân trang tại Backend.</td>
+</tr>
+<tr>
+  <td style="text-align:right">102</td>
+  <td>Không cho tài khoản ứng dụng thông thường cập nhật hoặc xóa bản ghi audit đã tạo.</td>
+</tr>
+<tr>
+  <td style="text-align:right">103</td>
+  <td>Sao lưu dữ liệu lịch sử cùng dữ liệu hệ thống.</td>
+</tr>
+<tr>
+  <td style="text-align:right">104</td>
+  <td>Chưa tự động xóa lịch sử khi chưa có chính sách lưu trữ được phê duyệt.</td>
+</tr>
+<tr>
+  <td style="text-align:right">105</td>
+  <td>Không xây dựng riêng hệ thống SIEM hoặc giám sát bảo mật doanh nghiệp phức tạp.</td>
+</tr>
+</tbody>
+</table>
+<h2>3. Pending</h2>
+<table>
+<thead>
+<tr>
+  <th>Mã</th>
+  <th>Nội dung</th>
+  <th>Trạng thái</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>P01</td>
+  <td>Dropdown chọn nhân viên.</td>
+  <td>Pending</td>
+</tr>
+<tr>
+  <td>P02</td>
+  <td>Dropdown chọn tính năng.</td>
+  <td>Pending</td>
+</tr>
+<tr>
+  <td>P03</td>
+  <td>Dropdown chọn thao tác.</td>
+  <td>Pending</td>
+</tr>
+<tr>
+  <td>P04</td>
+  <td>Dropdown lựa chọn thời gian.</td>
+  <td>Pending</td>
+</tr>
+<tr>
+  <td>P05</td>
+  <td>Tooltip nút <code>i</code> cạnh bộ lọc thời gian.</td>
+  <td>Pending</td>
+</tr>
+<tr>
+  <td>P06</td>
+  <td>File Excel thực tế khi xuất lịch sử.</td>
+  <td>Pending</td>
+</tr>
+<tr>
+  <td>P07</td>
+  <td>Chi tiết lịch sử của các loại giao dịch khác.</td>
+  <td>Pending</td>
+</tr>
+<tr>
+  <td>P08</td>
+  <td>Chính sách lưu trữ, lưu trữ dài hạn và thời hạn bảo quản lịch sử.</td>
+  <td>Pending</td>
+</tr>
+<tr>
+  <td>P09</td>
+  <td>Ma trận ánh xạ mã sự kiện audit với toàn bộ feature ID trong baseline hiện có.</td>
+  <td>Pending</td>
+</tr>
+</tbody>
+</table>
+<p>Câu 72 được giữ nguyên; phạm vi vai trò phải đối chiếu với Quản lý người dùng (vai trò cố định Admin/Staff); không suy ra quyền tạo/sửa vai trò tùy chỉnh.</p>
+<h2>4. Giới hạn bản cập nhật</h2>
+<p>Chỉ phục hồi nội dung đã xác nhận. Chưa thực hiện bước đối chiếu toàn bộ mâu thuẫn, chuẩn hóa danh mục AC/TC hay đóng dependency.</p>
+</body></html>

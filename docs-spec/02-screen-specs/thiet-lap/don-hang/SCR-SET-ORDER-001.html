@@ -1,0 +1,603 @@
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SCR-SET-ORDER-001</title><style>body{font:16px/1.6 system-ui,sans-serif;max-width:1050px;margin:32px auto;padding:0 20px;color:#243344}h1,h2,h3{color:#153d68}table{border-collapse:collapse;width:100%;margin:16px 0}td,th{border:1px solid #d6dfe8;padding:8px;text-align:left;vertical-align:top}th{background:#e8f0f8}tr:nth-child(even){background:#f5f7fa}a{color:#135da4}code{overflow-wrap:anywhere}@media print{tr{break-inside:avoid}h2,h3{break-after:avoid}}</style></head><body><h1>SCR-SET-ORDER-001 — Thiết lập Đơn hàng</h1>
+<p><strong>MOD-SETTINGS · Functional Baseline v1.0 giới hạn · Hợp nhất 06/12/2026</strong></p>
+<p>Chủ dự án xác nhận trong lượt gửi 3 file: “bắt đầu với 3 mục đầu này đã , lưu ý là tôi đều đã đồng ý với đề xuất và để pending những ảnh và chức năng còn thiếu.” <strong>85/85 quyết định CONFIRMED; 9 mã Pending gốc; 7 ảnh được nêu trong nguồn.</strong> Mã được giữ từ bản nguồn. Chưa triển khai, chưa UAT, không bật nghiệp vụ Pending.</p>
+<p>Nguồn nguyên bản: <a href="../../../01-reference-analysis/thiet-lap/recovered-v1.6/don-hang-source.txt">Phân tích Thiết lập – Đơn hàng v0.1.txt</a> (SHA-256 <code>bee5bf97f42de2f02b20e30e60d02f06dadc3a67ff71fdd4cfddeca2e294a421</code>). Nội dung v0.1 trong nguồn là lịch sử trước xác nhận. Bản tham chiếu cũ: <a href="../../../01-reference-analysis/thiet-lap/recovered-v1.2/don-hang.md">v1.2 — lịch sử</a>.</p>
+<h2>1. Quyết định đã xác nhận — nguyên văn</h2>
+<h3>Thiết lập chung (01–08)</h3>
+<table>
+<thead>
+<tr>
+  <th style="text-align:right">Câu</th>
+  <th>Nội dung nguồn (CONFIRMED)</th>
+  <th style="text-align:right">Dòng TXT</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td style="text-align:right">01</td>
+  <td>Tạm đặt mã màn hình SCR-SET-ORDER-001.</td>
+  <td style="text-align:right">35</td>
+</tr>
+<tr>
+  <td style="text-align:right">02</td>
+  <td>Chỉ chủ shop/Admin được truy cập và thay đổi thiết lập.</td>
+  <td style="text-align:right">36</td>
+</tr>
+<tr>
+  <td style="text-align:right">03</td>
+  <td>Nút cài đặt tại các trang thuộc module Đơn hàng điều hướng đến trang thiết lập này.</td>
+  <td style="text-align:right">37</td>
+</tr>
+<tr>
+  <td style="text-align:right">04</td>
+  <td>Sử dụng chung bố cục với Thiết lập Hàng hóa và Mua hàng.</td>
+  <td style="text-align:right">38</td>
+</tr>
+<tr>
+  <td style="text-align:right">05</td>
+  <td>Giữ thanh tìm kiếm thiết lập.</td>
+  <td style="text-align:right">39</td>
+</tr>
+<tr>
+  <td style="text-align:right">06</td>
+  <td>Sidebar bên phải chỉ hiển thị hai mục: Quản lý đơn hàng và Mã giao dịch.</td>
+  <td style="text-align:right">40</td>
+</tr>
+<tr>
+  <td style="text-align:right">07</td>
+  <td>Các thay đổi thiết lập phải được lưu vào cơ sở dữ liệu, có hiệu lực trên toàn hệ thống.</td>
+  <td style="text-align:right">41</td>
+</tr>
+<tr>
+  <td style="text-align:right">08</td>
+  <td>Ghi lịch sử thao tác gồm người thay đổi, thời gian, giá trị cũ và giá trị mới.</td>
+  <td style="text-align:right">42</td>
+</tr>
+</tbody>
+</table>
+<h3>Đặt hàng và tồn kho (09–18)</h3>
+<table>
+<thead>
+<tr>
+  <th style="text-align:right">Câu</th>
+  <th>Nội dung nguồn (CONFIRMED)</th>
+  <th style="text-align:right">Dòng TXT</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td style="text-align:right">09</td>
+  <td>Chức năng Đặt hàng luôn được bật.</td>
+  <td style="text-align:right">44</td>
+</tr>
+<tr>
+  <td style="text-align:right">10</td>
+  <td>Không cần công tắc tắt chức năng Đặt hàng.</td>
+  <td style="text-align:right">45</td>
+</tr>
+<tr>
+  <td style="text-align:right">11</td>
+  <td>Luôn cho phép đặt hàng khi hết tồn kho.</td>
+  <td style="text-align:right">46</td>
+</tr>
+<tr>
+  <td style="text-align:right">12</td>
+  <td>Được phép đặt số lượng lớn hơn tồn kho hiện tại.</td>
+  <td style="text-align:right">47</td>
+</tr>
+<tr>
+  <td style="text-align:right">13</td>
+  <td>Phiếu đặt hàng không giữ hàng, không trừ tồn kho và không làm thay đổi giá vốn.</td>
+  <td style="text-align:right">48</td>
+</tr>
+<tr>
+  <td style="text-align:right">14</td>
+  <td>Hàng hóa đã được đặt trước vẫn được bán cho khách hàng khác nếu đủ tồn thực tế.</td>
+  <td style="text-align:right">49</td>
+</tr>
+<tr>
+  <td style="text-align:right">15</td>
+  <td>Loại bỏ chức năng chuyển đơn đặt hàng sang chi nhánh khác.</td>
+  <td style="text-align:right">50</td>
+</tr>
+<tr>
+  <td style="text-align:right">16</td>
+  <td>Không cho phép hóa đơn bán hàng hoặc các nghiệp vụ xuất kho làm tồn kho âm.</td>
+  <td style="text-align:right">51</td>
+</tr>
+<tr>
+  <td style="text-align:right">17</td>
+  <td>Khi xử lý đơn đặt hàng để tạo hóa đơn, hệ thống phải kiểm tra lại tồn kho thực tế.</td>
+  <td style="text-align:right">52</td>
+</tr>
+<tr>
+  <td style="text-align:right">18</td>
+  <td>Kiểm tra tồn kho tại backend ngay trước khi hoàn tất giao dịch, tránh trường hợp hai nhân viên bán đồng thời cùng một sản phẩm vượt tồn.</td>
+  <td style="text-align:right">53</td>
+</tr>
+</tbody>
+</table>
+<h3>Xác nhận và hoàn thành giao dịch (19–27)</h3>
+<table>
+<thead>
+<tr>
+  <th style="text-align:right">Câu</th>
+  <th>Nội dung nguồn (CONFIRMED)</th>
+  <th style="text-align:right">Dòng TXT</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td style="text-align:right">19</td>
+  <td>Giữ công tắc Hiển thị xác nhận trước khi hoàn thành đơn hàng.</td>
+  <td style="text-align:right">55</td>
+</tr>
+<tr>
+  <td style="text-align:right">20</td>
+  <td>Đề xuất mặc định bật công tắc này.</td>
+  <td style="text-align:right">56</td>
+</tr>
+<tr>
+  <td style="text-align:right">21</td>
+  <td>Áp dụng cho cả Bán nhanh, Bán thường và Bán giao hàng.</td>
+  <td style="text-align:right">57</td>
+</tr>
+<tr>
+  <td style="text-align:right">22</td>
+  <td>Popup xác nhận hiển thị tổng tiền, giảm giá, khách cần trả, tiền đã thanh toán và số tiền còn thiếu nếu có.</td>
+  <td style="text-align:right">58</td>
+</tr>
+<tr>
+  <td style="text-align:right">23</td>
+  <td>Nhấn Bỏ qua sẽ quay lại màn hình bán hàng, không mất dữ liệu đang nhập.</td>
+  <td style="text-align:right">59</td>
+</tr>
+<tr>
+  <td style="text-align:right">24</td>
+  <td>Chỉ hoàn tất giao dịch khi người dùng xác nhận và dữ liệu hợp lệ.</td>
+  <td style="text-align:right">60</td>
+</tr>
+<tr>
+  <td style="text-align:right">25</td>
+  <td>Chống nhấn nút Thanh toán nhiều lần gây tạo trùng hóa đơn.</td>
+  <td style="text-align:right">61</td>
+</tr>
+<tr>
+  <td style="text-align:right">26</td>
+  <td>Bỏ chức năng tự động hoàn thành đơn hàng khi quét QR thành công; giữ nghiệp vụ xác nhận thanh toán và COD thủ công.</td>
+  <td style="text-align:right">62</td>
+</tr>
+<tr>
+  <td style="text-align:right">27</td>
+  <td>Chức năng in báo giá trước khi hoàn tất giao dịch để Pending; không ảnh hưởng chức năng in hóa đơn hiện có.</td>
+  <td style="text-align:right">63</td>
+</tr>
+</tbody>
+</table>
+<h3>Giới hạn thời gian trả hàng (28–37)</h3>
+<table>
+<thead>
+<tr>
+  <th style="text-align:right">Câu</th>
+  <th>Nội dung nguồn (CONFIRMED)</th>
+  <th style="text-align:right">Dòng TXT</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td style="text-align:right">28</td>
+  <td>Giữ công tắc Giới hạn thời gian trả hàng.</td>
+  <td style="text-align:right">65</td>
+</tr>
+<tr>
+  <td style="text-align:right">29</td>
+  <td>Mặc định tắt.</td>
+  <td style="text-align:right">66</td>
+</tr>
+<tr>
+  <td style="text-align:right">30</td>
+  <td>Khi bật, cho phép chủ shop nhập số ngày được phép trả hàng.</td>
+  <td style="text-align:right">67</td>
+</tr>
+<tr>
+  <td style="text-align:right">31</td>
+  <td>Số ngày phải là số nguyên dương.</td>
+  <td style="text-align:right">68</td>
+</tr>
+<tr>
+  <td style="text-align:right">32</td>
+  <td>Thời hạn tính từ thời điểm hoàn thành hóa đơn gốc đến thời điểm thực hiện trả hàng.</td>
+  <td style="text-align:right">69</td>
+</tr>
+<tr>
+  <td style="text-align:right">33</td>
+  <td>Áp dụng cho nghiệp vụ Trả hàng theo hóa đơn.</td>
+  <td style="text-align:right">70</td>
+</tr>
+<tr>
+  <td style="text-align:right">34</td>
+  <td>Kiểm tra thời hạn tại thời điểm xác nhận trả hàng.</td>
+  <td style="text-align:right">71</td>
+</tr>
+<tr>
+  <td style="text-align:right">35</td>
+  <td>Khi quá hạn, hiển thị thông báo và không cho hoàn tất phiếu trả.</td>
+  <td style="text-align:right">72</td>
+</tr>
+<tr>
+  <td style="text-align:right">36</td>
+  <td>Không tự động hủy hoặc sửa các phiếu trả hàng đã hoàn thành khi thay đổi thiết lập.</td>
+  <td style="text-align:right">73</td>
+</tr>
+<tr>
+  <td style="text-align:right">37</td>
+  <td>Trả nhanh và ngoại lệ trả hàng quá hạn để Pending.</td>
+  <td style="text-align:right">74</td>
+</tr>
+</tbody>
+</table>
+<h3>Không cho phép thay đổi thời gian giao dịch (38–49)</h3>
+<table>
+<thead>
+<tr>
+  <th style="text-align:right">Câu</th>
+  <th>Nội dung nguồn (CONFIRMED)</th>
+  <th style="text-align:right">Dòng TXT</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td style="text-align:right">38</td>
+  <td>Giữ công tắc tổng Không cho phép thay đổi thời gian giao dịch.</td>
+  <td style="text-align:right">104</td>
+</tr>
+<tr>
+  <td style="text-align:right">39</td>
+  <td>Mặc định bật.</td>
+  <td style="text-align:right">105</td>
+</tr>
+<tr>
+  <td style="text-align:right">40</td>
+  <td>Chỉ giữ 7 loại giao dịch như giao diện đề xuất trên.</td>
+  <td style="text-align:right">106</td>
+</tr>
+<tr>
+  <td style="text-align:right">41</td>
+  <td>Mặc định khóa thời gian Đặt hàng, Hóa đơn và Trả hàng.</td>
+  <td style="text-align:right">107</td>
+</tr>
+<tr>
+  <td style="text-align:right">42</td>
+  <td>Nhập hàng, Trả hàng nhập, Kiểm kho và Sổ quỹ mặc định không chọn khóa; việc sửa thời gian vẫn tuân thủ quy tắc riêng của từng module.</td>
+  <td style="text-align:right">108</td>
+</tr>
+<tr>
+  <td style="text-align:right">43</td>
+  <td>Bỏ Đặt hàng nhập, Chuyển hàng, Xuất hủy, Sản xuất, Xuất dùng nội bộ và Mua dịch vụ khỏi danh sách.</td>
+  <td style="text-align:right">109</td>
+</tr>
+<tr>
+  <td style="text-align:right">44</td>
+  <td>Khi một loại giao dịch bị khóa, trường thời gian giao dịch tương ứng không được chỉnh sửa thủ công.</td>
+  <td style="text-align:right">110</td>
+</tr>
+<tr>
+  <td style="text-align:right">45</td>
+  <td>Khi không bị khóa, chỉ người có quyền phù hợp mới được chỉnh sửa tại những trạng thái được phép.</td>
+  <td style="text-align:right">111</td>
+</tr>
+<tr>
+  <td style="text-align:right">46</td>
+  <td>Tắt công tắc tổng không đồng nghĩa với việc được sửa mọi chứng từ đã hoàn thành.</td>
+  <td style="text-align:right">112</td>
+</tr>
+<tr>
+  <td style="text-align:right">47</td>
+  <td>Không cho phép sửa thời gian tạo bản ghi gốc; phân biệt thời gian tạo và thời gian nghiệp vụ.</td>
+  <td style="text-align:right">113</td>
+</tr>
+<tr>
+  <td style="text-align:right">48</td>
+  <td>Không cho phép thay đổi thời gian giao dịch nếu vi phạm quy tắc khóa sổ hoặc tính toàn vẹn dữ liệu.</td>
+  <td style="text-align:right">114</td>
+</tr>
+<tr>
+  <td style="text-align:right">49</td>
+  <td>Thiết lập không tự động thay đổi ngày giờ của các giao dịch trong quá khứ.</td>
+  <td style="text-align:right">115</td>
+</tr>
+</tbody>
+</table>
+<h3>Quản lý thu khác (50–64)</h3>
+<table>
+<thead>
+<tr>
+  <th style="text-align:right">Câu</th>
+  <th>Nội dung nguồn (CONFIRMED)</th>
+  <th style="text-align:right">Dòng TXT</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td style="text-align:right">50</td>
+  <td>Giữ mục Quản lý thu khác.</td>
+  <td style="text-align:right">118</td>
+</tr>
+<tr>
+  <td style="text-align:right">51</td>
+  <td>Mặc định tắt chức năng tạo loại thu khác.</td>
+  <td style="text-align:right">119</td>
+</tr>
+<tr>
+  <td style="text-align:right">52</td>
+  <td>Khi bật lần đầu, hiển thị popup lưu ý như ảnh 3.</td>
+  <td style="text-align:right">120</td>
+</tr>
+<tr>
+  <td style="text-align:right">53</td>
+  <td>Giữ danh sách loại thu khác dùng chung toàn cửa hàng.</td>
+  <td style="text-align:right">121</td>
+</tr>
+<tr>
+  <td style="text-align:right">54</td>
+  <td>Mã loại thu tự động sinh hoặc nhập thủ công nếu hợp lệ và không trùng.</td>
+  <td style="text-align:right">122</td>
+</tr>
+<tr>
+  <td style="text-align:right">55</td>
+  <td>Tên loại thu là trường bắt buộc.</td>
+  <td style="text-align:right">123</td>
+</tr>
+<tr>
+  <td style="text-align:right">56</td>
+  <td>Cho phép thiết lập giá trị theo VND.</td>
+  <td style="text-align:right">124</td>
+</tr>
+<tr>
+  <td style="text-align:right">57</td>
+  <td>Cho phép thiết lập giá trị theo phần trăm; cơ sở tính phần trăm để Pending.</td>
+  <td style="text-align:right">125</td>
+</tr>
+<tr>
+  <td style="text-align:right">58</td>
+  <td>Giữ tùy chọn Tự động áp dụng khi bán hàng.</td>
+  <td style="text-align:right">126</td>
+</tr>
+<tr>
+  <td style="text-align:right">59</td>
+  <td>Giữ tùy chọn Hoàn lại khi trả hàng; mặc định không chọn.</td>
+  <td style="text-align:right">127</td>
+</tr>
+<tr>
+  <td style="text-align:right">60</td>
+  <td>Loại bỏ tab Phạm vi áp dụng vì chỉ có một chi nhánh.</td>
+  <td style="text-align:right">128</td>
+</tr>
+<tr>
+  <td style="text-align:right">61</td>
+  <td>Khoản thu hộ bên thứ ba không tính vào doanh thu bán hàng.</td>
+  <td style="text-align:right">129</td>
+</tr>
+<tr>
+  <td style="text-align:right">62</td>
+  <td>Phân biệt khoản thu hộ, tiền hàng COD và chi phí vận chuyển thực tế.</td>
+  <td style="text-align:right">130</td>
+</tr>
+<tr>
+  <td style="text-align:right">63</td>
+  <td>Khoản tiền đã thực thu chỉ ghi nhận một lần trong Sổ quỹ, tránh ghi nhận trùng khi đối chiếu với hóa đơn và vận đơn.</td>
+  <td style="text-align:right">131</td>
+</tr>
+<tr>
+  <td style="text-align:right">64</td>
+  <td>Các quy tắc tự động áp dụng, hoàn trả một phần, sửa/xóa loại thu và ảnh hưởng đến hóa đơn cũ để Pending trước khi kích hoạt đầy đủ.</td>
+  <td style="text-align:right">132</td>
+</tr>
+</tbody>
+</table>
+<h3>Quy tắc sinh mã giao dịch (65–78)</h3>
+<table>
+<thead>
+<tr>
+  <th style="text-align:right">Câu</th>
+  <th>Nội dung nguồn (CONFIRMED)</th>
+  <th style="text-align:right">Dòng TXT</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td style="text-align:right">65</td>
+  <td>Mặc định sử dụng mã tăng dần theo thứ tự tạo giao dịch.</td>
+  <td style="text-align:right">140</td>
+</tr>
+<tr>
+  <td style="text-align:right">66</td>
+  <td>Hóa đơn, Đặt hàng và Trả hàng có bộ đếm riêng.</td>
+  <td style="text-align:right">141</td>
+</tr>
+<tr>
+  <td style="text-align:right">67</td>
+  <td>Giữ nguyên tiền tố mã giao dịch đã thống nhất tại từng module.</td>
+  <td style="text-align:right">142</td>
+</tr>
+<tr>
+  <td style="text-align:right">68</td>
+  <td>Hóa đơn sử dụng dạng HD000001.</td>
+  <td style="text-align:right">143</td>
+</tr>
+<tr>
+  <td style="text-align:right">69</td>
+  <td>Đặt hàng sử dụng dạng DH000001.</td>
+  <td style="text-align:right">144</td>
+</tr>
+<tr>
+  <td style="text-align:right">70</td>
+  <td>Trả hàng sử dụng dạng TH000001.</td>
+  <td style="text-align:right">145</td>
+</tr>
+<tr>
+  <td style="text-align:right">71</td>
+  <td>Mã tự động tăng khi chứng từ mới được lưu thành công.</td>
+  <td style="text-align:right">146</td>
+</tr>
+<tr>
+  <td style="text-align:right">72</td>
+  <td>Không tái sử dụng mã của chứng từ đã hủy.</td>
+  <td style="text-align:right">147</td>
+</tr>
+<tr>
+  <td style="text-align:right">73</td>
+  <td>Không tự động đặt lại bộ đếm khi sang tháng hoặc năm mới.</td>
+  <td style="text-align:right">148</td>
+</tr>
+<tr>
+  <td style="text-align:right">74</td>
+  <td>Không giới hạn hệ thống ở đúng 6 chữ số khi bộ đếm vượt ngưỡng.</td>
+  <td style="text-align:right">149</td>
+</tr>
+<tr>
+  <td style="text-align:right">75</td>
+  <td>Đảm bảo không trùng mã khi nhiều nhân viên tạo giao dịch đồng thời.</td>
+  <td style="text-align:right">150</td>
+</tr>
+<tr>
+  <td style="text-align:right">76</td>
+  <td>Không thay đổi mã lịch sử khi cập nhật thiết lập.</td>
+  <td style="text-align:right">151</td>
+</tr>
+<tr>
+  <td style="text-align:right">77</td>
+  <td>Không thay đổi các quy tắc sinh mã của Nhập hàng, Trả hàng nhập, Kiểm kho và Sổ quỹ đã chốt riêng.</td>
+  <td style="text-align:right">152</td>
+</tr>
+<tr>
+  <td style="text-align:right">78</td>
+  <td>Nếu chỉ hỗ trợ một phương thức sinh mã, trang thiết lập hiển thị quy tắc hiện hành ở chế độ chỉ đọc, không cần nút Chỉnh sửa.</td>
+  <td style="text-align:right">153</td>
+</tr>
+</tbody>
+</table>
+<h3>Loại bỏ và đồng bộ liên module (79–85)</h3>
+<table>
+<thead>
+<tr>
+  <th style="text-align:right">Câu</th>
+  <th>Nội dung nguồn (CONFIRMED)</th>
+  <th style="text-align:right">Dòng TXT</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td style="text-align:right">79</td>
+  <td>Loại bỏ toàn bộ thiết lập hóa đơn điện tử.</td>
+  <td style="text-align:right">155</td>
+</tr>
+<tr>
+  <td style="text-align:right">80</td>
+  <td>Loại bỏ Thiết lập kết ca làm việc.</td>
+  <td style="text-align:right">156</td>
+</tr>
+<tr>
+  <td style="text-align:right">81</td>
+  <td>Không bổ sung chấm công, bàn giao ca hoặc tính lương nhân viên.</td>
+  <td style="text-align:right">157</td>
+</tr>
+<tr>
+  <td style="text-align:right">82</td>
+  <td>Không bổ sung kết nối đối tác giao hàng.</td>
+  <td style="text-align:right">158</td>
+</tr>
+<tr>
+  <td style="text-align:right">83</td>
+  <td>Không bổ sung lại chức năng Kênh bán.</td>
+  <td style="text-align:right">159</td>
+</tr>
+<tr>
+  <td style="text-align:right">84</td>
+  <td>Các thiết lập liên quan đến tồn kho và thời gian giao dịch tại trang Thiết lập Hàng hóa phải dẫn đến cùng một nguồn cấu hình.</td>
+  <td style="text-align:right">160</td>
+</tr>
+<tr>
+  <td style="text-align:right">85</td>
+  <td>Thay đổi thiết lập không được tự ý tính lại tồn kho, giá vốn, doanh thu, công nợ hoặc số dư quỹ trong quá khứ.</td>
+  <td style="text-align:right">161</td>
+</tr>
+</tbody>
+</table>
+<h2>2. Pending gốc — giữ nguyên</h2>
+<table>
+<thead>
+<tr>
+  <th>Mã</th>
+  <th>Nội dung nguồn</th>
+  <th>Trạng thái</th>
+  <th style="text-align:right">Dòng TXT</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>P01</td>
+  <td>Giao diện khi bật giới hạn thời gian trả hàng</td>
+  <td>Pending</td>
+  <td style="text-align:right">165</td>
+</tr>
+<tr>
+  <td>P02</td>
+  <td>Popup xác nhận hoàn thành đơn hàng thực tế</td>
+  <td>Pending</td>
+  <td style="text-align:right">166</td>
+</tr>
+<tr>
+  <td>P03</td>
+  <td>Giao diện và nghiệp vụ in báo giá</td>
+  <td>Pending</td>
+  <td style="text-align:right">167</td>
+</tr>
+<tr>
+  <td>P04</td>
+  <td>Danh sách loại thu khác khi đã có dữ liệu</td>
+  <td>Pending</td>
+  <td style="text-align:right">168</td>
+</tr>
+<tr>
+  <td>P05</td>
+  <td>Form chỉnh sửa và xóa loại thu khác</td>
+  <td>Pending</td>
+  <td style="text-align:right">169</td>
+</tr>
+<tr>
+  <td>P06</td>
+  <td>Tooltip giá trị thu khác và cơ sở tính phần trăm</td>
+  <td>Pending</td>
+  <td style="text-align:right">170</td>
+</tr>
+<tr>
+  <td>P07</td>
+  <td>Áp dụng đồng thời nhiều loại thu khác</td>
+  <td>Pending</td>
+  <td style="text-align:right">171</td>
+</tr>
+<tr>
+  <td>P08</td>
+  <td>Hoàn lại khoản thu khác khi trả hàng một phần</td>
+  <td>Pending</td>
+  <td style="text-align:right">172</td>
+</tr>
+<tr>
+  <td>P09</td>
+  <td>Luồng ngoại lệ trả hàng quá hạn</td>
+  <td>Pending</td>
+  <td style="text-align:right">173</td>
+</tr>
+</tbody>
+</table>
+<h2>3. Phạm vi áp dụng và tích hợp</h2>
+<ul>
+<li>Câu 09–18 nhất quán SFB-01: đặt hàng không giữ/trừ tồn, bán/xuất không làm âm tồn.</li>
+<li>Câu 38–49 cấu hình thời gian tập trung; không vượt qua khóa sổ; mốc nghiệp vụ giao hàng theo SFB và nguồn DEL/SHIP.</li>
+<li>Câu 50–64: thu khác mặc định tắt; công thức % và tự động áp dụng/hoàn trả/sửa xóa Pending; không coi thu hộ là doanh thu.</li>
+<li>Câu 65–78: mã tăng dần, bộ đếm riêng, giữ tiền tố module; cơ chế đồng thời/idempotency cần technical design.</li>
+<li><a href="../../../08-system-review/System_Functional_Baseline_v1.0.md">SFB v1.0</a>; <a href="../../../08-system-review/System_Decision_Reconciliation_v1.4.md">đối chiếu v1.4</a>; <a href="../../../07-management/dependency-register.md">Dependency Register</a>. Phân biệt chủ shop/Admin bổ sung vẫn là phụ thuộc quyền; không tự mở rộng quyền.</li>
+<li>Không tự đóng Pending hoặc coi AC/TC đã chạy. Nguồn TXT lưu đầy đủ cả phạm vi, phân tích ảnh, nội dung đề xuất và phần lịch sử.</li>
+</ul>
+</body></html>

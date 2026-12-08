@@ -1,0 +1,245 @@
+<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SCR-ORD-BOOK-003</title><style>body{font:16px/1.65 system-ui,sans-serif;color:#243348;max-width:1120px;margin:32px auto;padding:0 22px}h1,h2,h3{color:#153c66;line-height:1.3}table{border-collapse:collapse;width:100%;margin:1em 0}td,th{border:1px solid #d8e1eb;padding:8px;vertical-align:top;text-align:left}th{background:#eaf2fa}tr:nth-child(even){background:#f8fafc}a{color:#1263aa}code{background:#f0f4f8} @media print{body{margin:0}tr{break-inside:avoid}}</style><body><aside style="padding:12px 16px;margin:12px;border:1px solid #9ca3af;background:#f3f4f6;color:#172033;font:14px/1.5 system-ui"><strong>Quy tắc hiện hành 05/12/2026:</strong> <a href="../../../08-system-review/System_Functional_Baseline_v1.0.html">System Functional Baseline v1.0</a> ưu tiên khi mâu thuẫn. Cấm xuất vượt tồn; bỏ Kênh bán; Pending và quy tắc không mâu thuẫn giữ nguyên.</aside><h1>SCR-ORD-BOOK-003 — Xử lý đơn hàng và tạo hóa đơn</h1>
+<p><strong>Phiên bản:</strong> Functional Baseline v1.0 giới hạn — 03/12/2026.<br />
+<strong>Trạng thái:</strong> yêu cầu nghiệp vụ đã xác nhận; không production-ready. Không có ca kiểm thử ứng dụng được thực thi.<br />
+<strong>Nguồn:</strong> ảnh người dùng gửi và 52 quyết định BOOK-D64–115; kế thừa BOOK-D01–63. Hành vi KiotViet chưa quan sát được không coi là đã kiểm chứng.</p>
+<h2>1. Mục đích và phạm vi</h2>
+<p>Từ inline BOOK-001 chọn Xử lý đơn hàng, mở tab phiếu đã lưu. Bấm LƯU để cập nhật phiếu, hoặc TẠO HÓA ĐƠN để mở thêm tab hóa đơn mới; không thay thế tab nguồn. Ảnh 2–5 xác minh luồng bán nhanh, không chứng minh vòng đời giao hàng hoặc xử lý từng phần. Phiên bản đầu chỉ chuyển toàn bộ lượng chưa xử lý; không mở chức năng nhiều hóa đơn từng phần, gộp đơn, kết thúc hoặc hủy có tài chính khi chưa chốt.</p>
+<h2>2. Bố cục và dữ liệu</h2>
+<table>
+<thead>
+<tr>
+  <th>Thành phần</th>
+  <th>Quy tắc</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>Tab mã DH</td>
+  <td>Nạp dữ liệu đã lưu, không sinh phiếu mới khi mở.</td>
+</tr>
+<tr>
+  <td>Dòng hàng</td>
+  <td>Mã, tên, số lượng, giá và thành tiền; giữ giá snapshot, ghi chú, đơn vị.</td>
+</tr>
+<tr>
+  <td>Panel</td>
+  <td>Người nhận đặt, khách, tổng tiền, giảm giá, đã trả, còn phải trả, ngày dự kiến giao. Không hiển thị kênh bán hay đối tác.</td>
+</tr>
+<tr>
+  <td>LƯU</td>
+  <td>Chỉ cập nhật phiếu theo quyền và trạng thái; không tạo hóa đơn.</td>
+</tr>
+<tr>
+  <td>TẠO HÓA ĐƠN</td>
+  <td>Mở tab hóa đơn nháp có tham chiếu phiếu và dòng gốc; giữ tab nguồn.</td>
+</tr>
+<tr>
+  <td>Tab hóa đơn</td>
+  <td>Dùng chung INV-002; khách, hàng, giá, giảm giá, ghi chú, giao hàng phù hợp, tiền trả trước.</td>
+</tr>
+<tr>
+  <td>THANH TOÁN</td>
+  <td>Ghi nhận hóa đơn tại sự kiện hợp lệ của mode; sau thành công mở in.</td>
+</tr>
+</tbody>
+</table>
+<p>Ảnh 3 có <code>/2</code>, <code>/3</code> dưới số lượng. Không coi đây là bằng chứng về ý nghĩa mẫu số; semantics hiển thị x/y tiếp tục Pending. Hợp đồng nguồn nội bộ phải quản lý lượng đặt, lượng đã chuyển hợp lệ, lượng còn chưa chuyển; không cần đợi biết mẫu x/y để chống vượt lượng.</p>
+<h2>3. Chỉnh sửa phiếu nguồn</h2>
+<ul>
+<li>Đơn chưa xuất hóa đơn: người có quyền được sửa hàng, lượng, giảm giá; giá đã lưu không tự tái giá. Đổi khách chỉ khi không có giao dịch tài chính và không có hóa đơn liên kết. Người tạo/mã phiếu bất biến. Ghi chú audit theo BOOK-001.</li>
+<li>Khi V mới thấp hơn số tiền đã nhận: chặn lưu, không tự hoàn tiền, không tạo công nợ âm. Khoản đã thu là dữ liệu từ chứng từ hợp lệ, không phải ô được phép ghi đè lịch sử.</li>
+<li>Phần đã chuyển sang hóa đơn không được sửa; chỉnh phần còn lại, nhiều hóa đơn từng phần Pending. Không cho sửa trạng thái tùy ý. Chưa chốt hành vi khi có sửa chưa lưu lúc tạo hóa đơn; đề xuất yêu cầu lưu và kiểm phiên bản nguồn trước khi chuyển, chưa coi là quyết định riêng được xác nhận.</li>
+<li>LƯU không ảnh hưởng kho hoặc doanh thu. Lỗi giữ dữ liệu, không ghi một phần. Kiểm quyền cả UI/API; kiểm phiên bản/concurrency là yêu cầu kỹ thuật cần nghiệm thu.</li>
+</ul>
+<h2>4. Tạo và hoàn thành hóa đơn liên kết</h2>
+<ol>
+<li>Kiểm tra quyền xử lý và tạo hóa đơn, nguồn tồn tại, lượng chưa chuyển hợp lệ &gt;0; không mở luồng đã xử lý hết. Khả năng chuyển từ các trạng thái khác Phiếu tạm chưa được chốt đầy đủ.</li>
+<li>Mở tab hóa đơn mới chứa ID phiếu và dòng nguồn, các snapshot giá/giảm, khách, lượng chưa xử lý, ghi chú, địa chỉ nếu phù hợp. Không tái giá tự động; không sao chép chứng từ thành khoản thu mới. Thay đổi hàng/giá riêng ở hóa đơn liên kết và cách xử lý sai biệt nguồn chưa chốt; không cho vượt lượng nguồn hoặc bật luồng không xác định.</li>
+<li>Nháp không thay đổi tồn, lượng đã xử lý, trạng thái nguồn hoặc số dư cọc; đóng tab nháp không thay đổi phiếu đặt. Nhiều tab cùng nguồn không phải nhiều quyền tiêu thụ cọc/lượng. Khi ghi nhận, kiểm lại lượng và cọc còn lại; kết quả cũ được trả về nếu gửi trùng, không ghi nhận lần nữa. Cơ chế khóa/phiên bản/idempotency cụ thể cần thiết kế.</li>
+<li>Trước mắt chỉ chuyển toàn bộ phần chưa xử lý; nếu người dùng sửa lượng thành một phần, không hoàn thành theo luồng nhiều hóa đơn chưa chốt. Kiểm cap theo dòng gốc, quy đổi lịch sử, không dựa vào tổng số hiển thị khi khác đơn vị.</li>
+<li>Khi thanh toán/ghi nhận thành công, liên kết hóa đơn với phiếu và dòng gốc, cập nhật lượng đã xử lý, phân bổ trả trước và khoản thu mới đúng một lần; với bán tại shop ghi nghiệp vụ kho tương ứng và đặt Hoàn thành nếu đã xử lý đủ. Giao hàng: hóa đơn Đang xử lý, thời điểm xuất kho và cập nhật trạng thái phiếu đặt chờ Quản lý giao hàng; không tự ghi kho tại bước tạo nháp. Các thao tác thuộc cùng sự kiện phải nhất quán, không khẳng định kỹ thuật tích hợp đã nghiệm thu.</li>
+<li>Mở hộp thoại in sau thành công. Print/Cancel chỉ điều khiển in, lỗi in không hoàn tác hóa đơn; in lại từ danh sách hóa đơn. Mẫu in dùng thông tin shop, hàng, lượng, giá, giảm, tổng tiền; QR và mẫu chuẩn còn Pending. Không nhầm hóa đơn bán hàng nội bộ với hóa đơn điện tử.</li>
+</ol>
+<h2>5. Hợp đồng tài chính và dữ liệu</h2>
+<p>Gọi V là nghĩa vụ hóa đơn hợp lệ, P là khoản thực nhận còn chưa phân bổ tại nguồn, A là phần được phân bổ hợp lệ (0 ≤ A ≤ min(P,V)), N là khoản thu mới hợp lệ; còn phải thu = V − A − N, không ghi nhận âm trong luồng này. Với chuyển toàn bộ không đổi giá và không phí, A bằng cọc còn lại, N chỉ là khoản thực thu mới. Nếu khách lẻ chưa trả đủ khi lập hóa đơn tại shop thì áp dụng INV2-D120/121: không ghi công nợ ẩn danh; yêu cầu thanh toán đủ hoặc hồ sơ cụ thể theo quyền và các điều kiện đổi khách. Xử lý cọc dư do chênh giá, phí vận chuyển, phân bổ nhiều hóa đơn và hoàn tiền Pending.</p>
+<table>
+<thead>
+<tr>
+  <th>Sự kiện</th>
+  <th>Sổ quỹ</th>
+  <th>Kho</th>
+  <th>Doanh thu bán hàng</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>Lưu phiếu đặt không cọc</td>
+  <td>Không thu</td>
+  <td>Không đổi</td>
+  <td>Không</td>
+</tr>
+<tr>
+  <td>Xác nhận cọc thật P</td>
+  <td>Một chứng từ liên kết khoản P</td>
+  <td>Không đổi</td>
+  <td>Chưa ghi doanh thu</td>
+</tr>
+<tr>
+  <td>Mở nháp hóa đơn</td>
+  <td>Không ghi</td>
+  <td>Không đổi</td>
+  <td>Không</td>
+</tr>
+<tr>
+  <td>Ghi nhận hóa đơn trực tiếp đủ điều kiện</td>
+  <td>Chỉ thu mới N nếu có; phân bổ A không phải phiếu thu</td>
+  <td>Xuất theo hợp đồng Hóa đơn</td>
+  <td>Theo BR-REV, khoản đủ điều kiện chỉ tính một lần</td>
+</tr>
+<tr>
+  <td>Giao hàng</td>
+  <td>Thu thực nhận theo sự kiện được chốt</td>
+  <td>Thời điểm xuất Pending</td>
+  <td>COD chưa thu không là doanh thu</td>
+</tr>
+<tr>
+  <td>Cancel in</td>
+  <td>Không ghi thêm</td>
+  <td>Không đổi thêm</td>
+  <td>Không đổi thêm</td>
+</tr>
+</tbody>
+</table>
+<p>Ví dụ ảnh: 2×68.000 + 3×67.000 = 337.000; giảm 10% = 33.700; nghĩa vụ 303.300; đã trả 303.300; hóa đơn còn thu 0. Tiền thu lũy kế 303.300, không phải 606.600. Nếu đã nhận 100.000 thì còn 203.300; chỉ ghi phiếu thu mới nếu thực thu 203.300. BR-REV xác định cọc ghi nhận khi đã phân bổ vào đơn bán đủ điều kiện, không ở ngày chỉ nhận cọc. Kiểm thử qua kỳ phải giữ nguyên nguyên tắc này; múi giờ/cutoff, phân bổ tiền hàng/phí và COD còn cần nghiệm thu.</p>
+<h2>6. Quyết định truy vết</h2>
+<table>
+<thead>
+<tr>
+  <th>ID</th>
+  <th>Nội dung</th>
+  <th>Quyết định xác nhận</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>BOOK-D93</td>
+  <td>Xử lý đơn hàng</td>
+  <td>Mở tab phiếu đã lưu với mã đặt hàng.</td>
+</tr>
+<tr>
+  <td>BOOK-D94</td>
+  <td>Khôi phục dữ liệu</td>
+  <td>Nạp hàng, giá, giảm giá, khách, ghi chú và tiền đã trả.</td>
+</tr>
+<tr>
+  <td>BOOK-D95</td>
+  <td>Lưu</td>
+  <td>Chỉ cập nhật phiếu, không tạo hóa đơn.</td>
+</tr>
+<tr>
+  <td>BOOK-D96</td>
+  <td>Giá lịch sử</td>
+  <td>Giữ giá đã lưu, không tự tái giá.</td>
+</tr>
+<tr>
+  <td>BOOK-D97</td>
+  <td>Sửa đơn chưa xuất hóa đơn</td>
+  <td>Cho sửa hàng, số lượng, giảm giá nếu có quyền.</td>
+</tr>
+<tr>
+  <td>BOOK-D98</td>
+  <td>Giảm giá trị dưới tiền đã nhận</td>
+  <td>Chặn lưu đến khi có nghiệp vụ hoàn tiền.</td>
+</tr>
+<tr>
+  <td>BOOK-D99</td>
+  <td>Đổi khách</td>
+  <td>Chỉ cho nếu chưa có giao dịch tài chính hoặc hóa đơn liên kết; ngoài phạm vi này Pending.</td>
+</tr>
+<tr>
+  <td>BOOK-D100</td>
+  <td>Đơn xử lý một phần</td>
+  <td>Phần đã chuyển bất biến; sửa phần còn lại Pending.</td>
+</tr>
+<tr>
+  <td>BOOK-D101</td>
+  <td>Tạo hóa đơn</td>
+  <td>Mở thêm tab hóa đơn mới, giữ tab đặt.</td>
+</tr>
+<tr>
+  <td>BOOK-D102</td>
+  <td>Liên kết</td>
+  <td>Lưu tham chiếu phiếu đặt và dòng gốc.</td>
+</tr>
+<tr>
+  <td>BOOK-D103</td>
+  <td>Dữ liệu kế thừa</td>
+  <td>Khách, hàng, lượng, giá, giảm giá, ghi chú, thông tin giao phù hợp.</td>
+</tr>
+<tr>
+  <td>BOOK-D104</td>
+  <td>Trả trước</td>
+  <td>Áp dụng khoản đã nhận còn chưa phân bổ.</td>
+</tr>
+<tr>
+  <td>BOOK-D105</td>
+  <td>Không thu trùng</td>
+  <td>Không tạo phiếu thu cho khoản đã nhận ở phiếu đặt.</td>
+</tr>
+<tr>
+  <td>BOOK-D106</td>
+  <td>Còn phải thu</td>
+  <td>Giá trị hóa đơn trừ trả trước được phân bổ và thanh toán hợp lệ.</td>
+</tr>
+<tr>
+  <td>BOOK-D107</td>
+  <td>Hóa đơn đang lập</td>
+  <td>Chưa ảnh hưởng kho hoặc lượng đơn đã xử lý.</td>
+</tr>
+<tr>
+  <td>BOOK-D108</td>
+  <td>Đóng tab hóa đơn nháp</td>
+  <td>Không đổi phiếu đặt hay khoản đã nhận.</td>
+</tr>
+<tr>
+  <td>BOOK-D109</td>
+  <td>Giới hạn lượng</td>
+  <td>Chỉ chuyển lượng hợp lệ chưa xử lý; không vượt lượng đặt.</td>
+</tr>
+<tr>
+  <td>BOOK-D110</td>
+  <td>Xử lý từng phần</td>
+  <td>Nhiều hóa đơn, phân bổ giảm giá/cọc và trạng thái Pending; trước mắt chuyển toàn bộ phần chưa xử lý.</td>
+</tr>
+<tr>
+  <td>BOOK-D111</td>
+  <td>Trạng thái</td>
+  <td>Bán tại shop xử lý đủ thì Hoàn thành; giao hàng chờ vòng đời.</td>
+</tr>
+<tr>
+  <td>BOOK-D112</td>
+  <td>Tính nhất quán</td>
+  <td>Liên kết phiếu, hóa đơn, phân bổ, tồn kho theo sự kiện tương ứng nhất quán, chống gửi trùng.</td>
+</tr>
+<tr>
+  <td>BOOK-D113</td>
+  <td>In</td>
+  <td>Mở giao diện in sau ghi nhận hóa đơn thành công.</td>
+</tr>
+<tr>
+  <td>BOOK-D114</td>
+  <td>Hủy/lỗi in</td>
+  <td>Không hủy hóa đơn; cho in lại từ danh sách.</td>
+</tr>
+<tr>
+  <td>BOOK-D115</td>
+  <td>Phân quyền</td>
+  <td>Tách lập phiếu, chỉnh sửa, nhận tiền, xử lý đơn và tạo hóa đơn.</td>
+</tr>
+</tbody>
+</table>
+<h2>7. Pending và điều kiện triển khai</h2>
+<p>Gộp, Kết thúc, hủy/hoàn cọc, x/y, danh mục/vòng đời trạng thái đầy đủ, nguồn Tổng KH đặt, xử lý từng phần, phí/COD, thời điểm xuất kho giao hàng, khoản trả trước dư, chỉnh sửa hóa đơn liên kết, xác nhận bank, Sổ quỹ/RBAC/concurrency, mẫu in chuẩn. Không bật những mutation chưa chốt. Không có kiểm thử ứng dụng hay xác nhận production.</p>
+<h2>Cập nhật DEL-D41–74 (04/12/2026) — quy tắc hiện hành</h2>
+<p>Hóa đơn giao hàng đã ghi nhận tự sinh vận đơn Chờ xử lý; không trừ tồn khi lập hóa đơn/tạo vận đơn. Xuất kho một lần khi xác nhận <strong>Đã lấy hàng</strong> (bàn giao vật lý), cost hợp lệ tại thời điểm xuất; giao lại/giao thành công không xuất thêm. Chuyển hoàn chỉ nhập thực nhận đủ điều kiện từng xuất, cost lịch sử, không trùng RET. Giao thành công → Hóa đơn Hoàn thành, Đã chuyển hoàn → Không giao được; thanh toán độc lập. Hủy trước xuất chỉ xem xét, tài chính hủy/custody COD/đối soát/ngoại lệ kho Pending. Phiếu đặt vẫn không giữ/trừ tồn. Các dòng lịch sử ghi “chờ Quản lý giao hàng” về mốc xuất kho/vòng đời chính được thay thế bởi DEL; không đóng các dependency triển khai. <a href="../../../04-business-rules/delivery-rules.md">BR-DEL</a>.</p>
+</body></html>

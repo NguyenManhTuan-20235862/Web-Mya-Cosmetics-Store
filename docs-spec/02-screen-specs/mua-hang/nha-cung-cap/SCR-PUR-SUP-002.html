@@ -1,0 +1,148 @@
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SCR-PUR-SUP-002 v1.0</title><style>body{margin:0;color:#243142;background:#f6f8fb;font:16px/1.65 system-ui,sans-serif}main{max-width:1100px;margin:32px auto;padding:32px;background:white;border:1px solid #dce4ec;border-radius:12px}nav{border-left:4px solid #1c5c88;background:#eef4fa;padding:14px 20px;margin-bottom:24px}nav a{display:block;text-decoration:none;color:#1d537b}nav .h3{padding-left:18px;font-size:.92em}h1,h2,h3{color:#183852;line-height:1.3}h2{margin-top:35px;border-bottom:1px solid #dce4ec;padding-bottom:7px}table{border-collapse:collapse;width:100%;margin:16px 0;display:table;font-size:.94em}th,td{border:1px solid #d4dce6;padding:9px 12px;text-align:left;vertical-align:top}th{background:#eaf0f6}tr:nth-child(even){background:#f8fafc}code{background:#edf1f5;padding:2px 4px;overflow-wrap:anywhere}a{color:#155d91}footer{margin-top:32px;color:#64748b;font-size:.85em}@media(max-width:650px){main{margin:0;padding:14px;border:none}table{display:block;overflow-x:auto}}@media print{main{border:0;margin:0;padding:0}nav{display:none}body{background:white}}</style></head><body><aside style="padding:12px 16px;margin:12px;border:1px solid #9ca3af;background:#f3f4f6;color:#172033;font:14px/1.5 system-ui"><strong>Quy tắc hiện hành 05/12/2026:</strong> <a href="../../../08-system-review/System_Functional_Baseline_v1.0.html">System Functional Baseline v1.0</a> ưu tiên khi mâu thuẫn. Cấm xuất vượt tồn; bỏ Kênh bán; Pending và quy tắc không mâu thuẫn giữ nguyên.</aside><main><nav><strong>Mục lục</strong><a class="h2" href="#section-1">1. Mục tiêu và điểm mở</a><a class="h2" href="#section-2">2. Layout và trường</a><a class="h2" href="#section-3">3. Tạo và sửa</a><a class="h2" href="#section-4">4. Rules, trạng thái, cạnh biên</a><a class="h2" href="#section-5">5. Acceptance criteria và test cases</a><a class="h2" href="#section-6">6. Phụ thuộc và quyết định mở</a><a class="h2" href="#section-7">7. Bổ sung D49–53: nhóm, sửa và lịch sử</a></nav><h1>SCR-PUR-SUP-002 — Modal tạo/sửa Nhà cung cấp</h1>
+<p><strong>Phiên bản:</strong> Functional Baseline v1.0 giới hạn · <strong>Ngày:</strong> 2026-12-02 · <strong>Nguồn:</strong> D20–25, D29, D49–53 và mô tả ảnh 6–7 trong chat; nhóm mới là thiết kế được duyệt, chưa kiểm chứng UI. <strong>Dùng chung khi Nhập hàng.</strong> Chưa phải bản nghiệm thu production.</p>
+<h2 id="section-1">1. Mục tiêu và điểm mở</h2>
+<p>Tạo NCC từ toolbar danh sách hoặc từ luồng Nhập hàng; sửa từ chi tiết inline. Dùng một modal cùng layout và nhóm trường, dữ liệu đầu vào/đầu ra tương thích với Nhập hàng. Sau tạo từ Nhập hàng, chọn NCC mới cho phiếu đang lập mà không làm mất dữ liệu phiếu; kiểm tra trùng và refresh danh sách theo API khi hợp đồng Nhập hàng được chốt. Sau sửa, refresh detail/list và giữ ngữ cảnh. Chỉ người có quyền tạo/sửa được mở và lưu. Chi tiết quyền Pending.</p>
+<h2 id="section-2">2. Layout và trường</h2>
+<table>
+<thead>
+<tr>
+<th>Nhóm</th>
+<th>Trường</th>
+<th>Rule</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Cơ bản</td>
+<td>Tên nhà cung cấp</td>
+<td><strong>Bắt buộc duy nhất theo D20</strong>; trim khoảng trắng ngoài; tên rỗng sau trim không hợp lệ. Quy tắc trùng tên Pending.</td>
+</tr>
+<tr>
+<td>Cơ bản</td>
+<td>Mã nhà cung cấp</td>
+<td><code>Tự động</code>, hệ thống sinh; không nhập tay ở tạo. Mã bất biến sau khi tạo theo D52; quy tắc sinh chuỗi Pending.</td>
+</tr>
+<tr>
+<td>Cơ bản</td>
+<td>Điện thoại, Email</td>
+<td>Tùy chọn; validate cơ bản nếu có nhập. Lưu dạng chuỗi, giữ số 0 đầu và dấu <code>+</code> nếu được chấp nhận; không ép format cố định khi ảnh có mã giả <code>000000102</code>.</td>
+</tr>
+<tr>
+<td>Địa chỉ</td>
+<td>Địa chỉ, Khu vực (Tỉnh/Thành phố), Phường/Xã</td>
+<td>Tùy chọn; Phường/Xã chỉ chọn sau Khu vực. Đổi Khu vực thì xóa Phường/Xã không còn hợp lệ và báo rõ.</td>
+</tr>
+<tr>
+<td>Phân loại</td>
+<td>Nhóm nhà cung cấp, Ghi chú</td>
+<td>Tùy chọn; chọn tối đa một nhóm từ danh mục; <code>Tạo mới</code> mở popup nhóm phẳng, tên bắt buộc không trùng, ghi chú tùy chọn (D49–51).</td>
+</tr>
+<tr>
+<td>Xuất hóa đơn</td>
+<td>Tên công ty, Mã số thuế, Số CCCD/CMND</td>
+<td>Tùy chọn trong form này. Mã số thuế validate cơ bản nếu nhập; CCCD/CMND lưu chuỗi, không bỏ số 0 đầu. Điều kiện bắt buộc ở quy trình khác Pending, không tự áp pháp lý.</td>
+</tr>
+</tbody>
+</table>
+<p>Nút cuối: <code>Bỏ qua</code>, <code>Lưu</code>. <code>Bỏ qua</code> đóng modal; nếu có dữ liệu chưa lưu, cần xác nhận mất thay đổi theo common modal (nội dung xác nhận cần đối chiếu baseline). <code>Lưu</code> khóa lặp submit, báo validation tại trường, loading/success/error. Nếu API lỗi, giữ dữ liệu để sửa/thử lại; không tạo hai NCC do retry. Mã do server cấp phải duy nhất trong shop; xử lý va chạm bằng lỗi rõ và retry an toàn. Không ghi dữ liệu nhạy cảm vào log/analytics.</p>
+<h2 id="section-3">3. Tạo và sửa</h2>
+<p><strong>Tạo:</strong> mở modal trống → nhập tên, tùy chọn các trường khác → kiểm tra tại client và server → lưu thành công → nhận ID/mã mới → đóng modal, làm mới nơi mở. Từ Nhập hàng, gắn NCC vừa tạo vào phiếu đang lập; nếu gắn thất bại, giữ phiếu và thông báo, không tạo thêm NCC khi retry.</p>
+<p><strong>Sửa:</strong> mở với dữ liệu NCC hiện tại → cùng layout và trường → chỉ thay các trường người dùng sửa → lưu → đồng bộ list/detail. Link <code>Thêm thông tin xuất hóa đơn</code> mở modal sửa và focus nhóm Xuất hóa đơn. Mã bất biến và công nợ không sửa trực tiếp trong form; mã và các trường không được quyền xem/sửa phải được bảo vệ cả UI và API; không để dữ liệu bị xóa khi submit form thiếu quyền. Nếu NCC đã đổi bởi người khác, xử lý xung đột cập nhật theo hợp đồng API Pending; tối thiểu không ghi đè im lặng.</p>
+<p><strong>Nhóm mới:</strong> link trong bộ lọc hoặc form mở popup nhóm không phân cấp, tên bắt buộc/không trùng, ghi chú tùy chọn. Sau lưu đề xuất refresh danh mục và chọn nhóm mới tại nơi mở; hành vi chi tiết, normalization tên, sửa/xóa nhóm Pending. NCC tối đa một nhóm, có thể không thuộc nhóm. Không làm mất dữ liệu modal NCC đang nhập.</p>
+<h2 id="section-4">4. Rules, trạng thái, cạnh biên</h2>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Quy tắc</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>SUP-R11</td>
+<td>Chỉ Tên NCC bắt buộc.</td>
+</tr>
+<tr>
+<td>SUP-R12</td>
+<td>Mã tự sinh khi tạo, không nhập tay, bất biến sau tạo.</td>
+</tr>
+<tr>
+<td>SUP-R13</td>
+<td>Tạo/sửa cùng layout và nhóm trường.</td>
+</tr>
+<tr>
+<td>SUP-R14</td>
+<td>Email, điện thoại, mã số thuế validate cơ bản khi có giá trị; không format cứng hoặc mất leading zero.</td>
+</tr>
+<tr>
+<td>SUP-R15</td>
+<td>Phường/Xã phụ thuộc Tỉnh/Thành phố.</td>
+</tr>
+<tr>
+<td>SUP-R16</td>
+<td>Link hóa đơn mở form sửa và focus đúng nhóm.</td>
+</tr>
+<tr>
+<td>SUP-R17</td>
+<td>Modal dùng được từ Nhập hàng và không làm mất phiếu đang lập.</td>
+</tr>
+</tbody>
+</table>
+<p>Trạng thái: <code>closed → open-clean/open-dirty → validating → saving → success/field-error/server-error</code>; <code>open-dirty → discard-confirmation → closed/open-dirty</code>. Trường hợp kết nối mất sau submit: không tự gửi lại tạo nếu chưa biết kết quả; cần idempotency/request key ở API. Với mã số thuế/CCCD lưu dạng text, export và import liên quan cũng giữ số 0 đầu. Giới hạn ký tự, normalization Unicode, quy tắc trùng điện thoại/email/tax và bảo vệ HTML ghi chú chờ thiết kế API; hiển thị phải escape nội dung không tin cậy.</p>
+<h2 id="section-5">5. Acceptance criteria và test cases</h2>
+<table>
+<thead>
+<tr>
+<th>AC/TC</th>
+<th>Điều kiện và kết quả mong đợi</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>SUP-AC13 / TC13</td>
+<td>Chỉ tên bắt buộc; các trường còn lại để trống vẫn lưu được nếu server chấp nhận.</td>
+</tr>
+<tr>
+<td>SUP-AC14 / TC14</td>
+<td>Mã không nhập tay ở tạo, được cấp sau lưu; va chạm mã không tạo bản ghi sai.</td>
+</tr>
+<tr>
+<td>SUP-AC15 / TC15</td>
+<td>Tạo và sửa cùng trường/layout; sửa không xóa trường bị ẩn do quyền.</td>
+</tr>
+<tr>
+<td>SUP-AC16 / TC16</td>
+<td>Giá trị <code>000000102</code>/số có zero đầu đi qua form và lưu không mất ký tự; không ép định dạng điện thoại cố định.</td>
+</tr>
+<tr>
+<td>SUP-AC17 / TC17</td>
+<td>Email/phone/tax lỗi cơ bản hiển thị tại trường; không tự áp độ dài pháp lý CCCD/tax chưa chốt.</td>
+</tr>
+<tr>
+<td>SUP-AC18 / TC18</td>
+<td>Đổi Tỉnh/Thành xóa Phường/Xã không hợp lệ; keyboard và nhãn điều khiển hoạt động.</td>
+</tr>
+<tr>
+<td>SUP-AC19 / TC19</td>
+<td>Từ Nhập hàng tạo NCC rồi chọn đúng NCC, dữ liệu phiếu giữ nguyên; lỗi gắn NCC báo rõ.</td>
+</tr>
+<tr>
+<td>SUP-AC20 / TC20</td>
+<td>Link hóa đơn mở edit/focus đúng nhóm; Bỏ qua sau sửa cảnh báo mất dữ liệu.</td>
+</tr>
+<tr>
+<td>SUP-AC21 / TC21</td>
+<td>Lỗi server/retry không tạo trùng; giữ dữ liệu form và focus lỗi; kiểm viewport desktop/nhỏ được hỗ trợ.</td>
+</tr>
+<tr>
+<td>SUP-AC22 / TC22</td>
+<td>Không quyền tạo/sửa hoặc xem trường nhạy cảm bị chặn cả UI/API.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="section-6">6. Phụ thuộc và quyết định mở</h2>
+<p>Quy tắc sinh mã; normalization tên nhóm, sửa/xóa nhóm; hợp đồng chọn NCC trong Nhập hàng; RBAC; trường nhạy cảm; quy tắc validate chi tiết và yêu cầu xuất hóa đơn ở nghiệp vụ khác. Xem <a href="../../../07-management/supplier-decisions-dependencies.md">nhật ký quyết định</a>.</p>
+<h2 id="section-7">7. Bổ sung D49–53: nhóm, sửa và lịch sử</h2>
+<p>Popup nhóm gồm Tên nhóm bắt buộc, Ghi chú tùy chọn, Bỏ qua/Lưu (bố cục đề xuất); validate tên rỗng/trùng ở server; nhóm phẳng, không tạo quan hệ cha/con. Việc sửa thông tin NCC không làm thay đổi chứng từ, lịch sử hoặc công nợ đã phát sinh; <code>supplierId</code> và mã giữ nguyên. Lưu tên/địa chỉ lịch sử theo hợp đồng chứng từ nguồn (cấu trúc snapshot chưa chốt), không âm thầm tái ghi dữ liệu lịch sử. Không cho sửa công nợ, trạng thái chưa có nghiệp vụ, hoặc mã NCC từ modal. Nhập hàng tái sử dụng cùng modal; lựa chọn sau tạo là hành vi thiết kế, contract gắn phiếu và lỗi còn chờ module Nhập hàng.</p>
+<p>Xem <a href="../../../04-business-rules/supplier-rules.md">BR</a>, <a href="../../../06-testing/mua-hang/nha-cung-cap/supplier-ac-tc.md">AC/TC</a> và <a href="../../../05-user-flows/mua-hang/nha-cung-cap/supplier-flow.md">flow</a>. Không chốt validation pháp lý hoặc giới hạn dữ liệu chưa có nguồn.</p>
+<footer>Functional Baseline v1.0 giới hạn · 02/12/2026 · Chưa nghiệm thu production</footer></main></body></html>

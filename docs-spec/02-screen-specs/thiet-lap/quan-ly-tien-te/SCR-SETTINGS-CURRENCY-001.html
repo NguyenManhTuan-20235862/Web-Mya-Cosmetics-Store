@@ -1,0 +1,443 @@
+<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>SCR-SETTINGS-CURRENCY-001</title><style>body{font:16px/1.6 system-ui,sans-serif;color:#202b38;max-width:1100px;margin:40px auto;padding:0 24px}h1,h2,h3{color:#153d68;line-height:1.3}h2{border-bottom:1px solid #d9e2ec;padding-bottom:8px;margin-top:32px}table{border-collapse:collapse;width:100%;margin:18px 0}td,th{border:1px solid #d9e2ec;padding:9px;text-align:left;vertical-align:top}th{background:#e8f0f8}tr:nth-child(even){background:#f7f9fb}a{color:#1559a0}code{background:#edf2f6;padding:2px 4px}@media print{body{margin:0;font-size:11pt}tr{break-inside:avoid}h2,h3{break-after:avoid}}</style><body><h1>SCR-SETTINGS-CURRENCY-001 — Thiết lập Quản lý tiền tệ</h1>
+<p><strong>Functional Baseline v1.0 giới hạn · tích hợp v1.8 · 06/12/2026</strong></p>
+<p>Chủ dự án đã xác nhận toàn bộ 60 đề xuất trong session; 5 mục Pending giữ nguyên. Mã SCR là mã quản lý tài liệu đề xuất do TXT chưa cấp mã màn hình. Không coi đây là lần kiểm chứng ảnh KiotViet.</p>
+<p>Nguồn: <a href="../../../01-reference-analysis/thiet-lap/recovered-v1.8/quan-ly-tien-te-source.txt">TXT gốc — nguyên byte</a>. Dòng TXT đánh số từ 1; Draft/PROPOSED và tiến độ cũ trong TXT là lịch sử trước xác nhận. <a href="../../../01-reference-analysis/thiet-lap/recovered-v1.2/quan-ly-tien-te.md">Tham chiếu v1.2 — lịch sử</a>.</p>
+<h2>1. Quyết định đã xác nhận — nguyên văn</h2>
+<h3>Phạm vi và tiền tệ mặc định (01–10)</h3>
+<table>
+<thead>
+<tr>
+  <th style="text-align:right">Câu</th>
+  <th>Nội dung nguồn (CONFIRMED)</th>
+  <th style="text-align:right">Dòng TXT</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td style="text-align:right">01</td>
+  <td>Chỉ chủ shop được truy cập trang thiết lập này.</td>
+  <td style="text-align:right">63</td>
+</tr>
+<tr>
+  <td style="text-align:right">02</td>
+  <td>Chỉ sử dụng Đồng Việt Nam (VND).</td>
+  <td style="text-align:right">64</td>
+</tr>
+<tr>
+  <td style="text-align:right">03</td>
+  <td>Tiền tệ mặc định được khởi tạo khi tạo hệ thống.</td>
+  <td style="text-align:right">65</td>
+</tr>
+<tr>
+  <td style="text-align:right">04</td>
+  <td>Không cho phép thay đổi tiền tệ mặc định.</td>
+  <td style="text-align:right">66</td>
+</tr>
+<tr>
+  <td style="text-align:right">05</td>
+  <td>Bỏ dropdown lựa chọn các loại tiền tệ khác.</td>
+  <td style="text-align:right">67</td>
+</tr>
+<tr>
+  <td style="text-align:right">06</td>
+  <td>Bỏ chức năng Thêm ngoại tệ.</td>
+  <td style="text-align:right">68</td>
+</tr>
+<tr>
+  <td style="text-align:right">07</td>
+  <td>Bỏ chức năng cập nhật tỷ giá.</td>
+  <td style="text-align:right">69</td>
+</tr>
+<tr>
+  <td style="text-align:right">08</td>
+  <td>Không tích hợp API tỷ giá ngoại tệ.</td>
+  <td style="text-align:right">70</td>
+</tr>
+<tr>
+  <td style="text-align:right">09</td>
+  <td>Không hỗ trợ thanh toán bằng ngoại tệ trong phiên bản hiện tại.</td>
+  <td style="text-align:right">71</td>
+</tr>
+<tr>
+  <td style="text-align:right">10</td>
+  <td>Không làm lịch sử thay đổi tỷ giá riêng.</td>
+  <td style="text-align:right">72</td>
+</tr>
+</tbody>
+</table>
+<h3>Định dạng tiền tệ (11–22)</h3>
+<table>
+<thead>
+<tr>
+  <th style="text-align:right">Câu</th>
+  <th>Nội dung nguồn (CONFIRMED)</th>
+  <th style="text-align:right">Dòng TXT</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td style="text-align:right">11</td>
+  <td>Cho phép thiết lập số chữ số thập phân tối đa từ 0 đến 4 khi hiển thị giá.</td>
+  <td style="text-align:right">76</td>
+</tr>
+<tr>
+  <td style="text-align:right">12</td>
+  <td>Mặc định hiển thị 0 chữ số thập phân.</td>
+  <td style="text-align:right">77</td>
+</tr>
+<tr>
+  <td style="text-align:right">13</td>
+  <td>Sử dụng định dạng tiền tệ Việt Nam.</td>
+  <td style="text-align:right">78</td>
+</tr>
+<tr>
+  <td style="text-align:right">14</td>
+  <td>Sử dụng dấu chấm để phân cách hàng nghìn, ví dụ 150.000.</td>
+  <td style="text-align:right">79</td>
+</tr>
+<tr>
+  <td style="text-align:right">15</td>
+  <td>Sử dụng dấu phẩy để phân cách phần thập phân, ví dụ 150.000,25.</td>
+  <td style="text-align:right">80</td>
+</tr>
+<tr>
+  <td style="text-align:right">16</td>
+  <td>Sử dụng ký hiệu ₫ hoặc VND tùy vị trí hiển thị.</td>
+  <td style="text-align:right">81</td>
+</tr>
+<tr>
+  <td style="text-align:right">17</td>
+  <td>Trong bảng dữ liệu có tiêu đề đơn vị tiền tệ thì không cần lặp ký hiệu trên từng ô.</td>
+  <td style="text-align:right">82</td>
+</tr>
+<tr>
+  <td style="text-align:right">18</td>
+  <td>Các giá trị âm hiển thị dấu trừ phía trước.</td>
+  <td style="text-align:right">83</td>
+</tr>
+<tr>
+  <td style="text-align:right">19</td>
+  <td>Giá trị bằng 0 hiển thị là 0.</td>
+  <td style="text-align:right">84</td>
+</tr>
+<tr>
+  <td style="text-align:right">20</td>
+  <td>Không hiển thị các chữ số 0 thập phân dư thừa.</td>
+  <td style="text-align:right">85</td>
+</tr>
+<tr>
+  <td style="text-align:right">21</td>
+  <td>Có ví dụ xem trước khi thay đổi định dạng.</td>
+  <td style="text-align:right">86</td>
+</tr>
+<tr>
+  <td style="text-align:right">22</td>
+  <td>Không sử dụng cách viết rút gọn như 150k hoặc 1,5tr trong chứng từ; chỉ sử dụng trên trục biểu đồ khi cần.</td>
+  <td style="text-align:right">87</td>
+</tr>
+</tbody>
+</table>
+<h3>Tính toán, làm tròn và lưu trữ (23–36)</h3>
+<table>
+<thead>
+<tr>
+  <th style="text-align:right">Câu</th>
+  <th>Nội dung nguồn (CONFIRMED)</th>
+  <th style="text-align:right">Dòng TXT</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td style="text-align:right">23</td>
+  <td>Backend sử dụng kiểu Decimal hoặc Numeric cho dữ liệu tiền tệ.</td>
+  <td style="text-align:right">92</td>
+</tr>
+<tr>
+  <td style="text-align:right">24</td>
+  <td>Không sử dụng Float hoặc Double để lưu trữ và tính toán tiền trực tiếp.</td>
+  <td style="text-align:right">93</td>
+</tr>
+<tr>
+  <td style="text-align:right">25</td>
+  <td>Giá bán thực tế và giá bán trong bảng giá sử dụng VND nguyên.</td>
+  <td style="text-align:right">94</td>
+</tr>
+<tr>
+  <td style="text-align:right">26</td>
+  <td>Giá vốn trung bình được phép có phần thập phân trong dữ liệu nội bộ.</td>
+  <td style="text-align:right">95</td>
+</tr>
+<tr>
+  <td style="text-align:right">27</td>
+  <td>Giá vốn nội bộ lưu tối thiểu 6 chữ số thập phân; độ chính xác cuối cùng xác định trong đặc tả kỹ thuật.</td>
+  <td style="text-align:right">96</td>
+</tr>
+<tr>
+  <td style="text-align:right">28</td>
+  <td>Không làm tròn giá vốn nội bộ chỉ vì giao diện đang hiển thị 0 chữ số thập phân.</td>
+  <td style="text-align:right">97</td>
+</tr>
+<tr>
+  <td style="text-align:right">29</td>
+  <td>Giá trị thực thu, thực chi, công nợ và thanh toán được làm tròn đến 1 VND.</td>
+  <td style="text-align:right">98</td>
+</tr>
+<tr>
+  <td style="text-align:right">30</td>
+  <td>Làm tròn tiền tại điểm xác định trong từng nghiệp vụ theo quy tắc thống nhất, không làm tròn lặp lại tùy tiện.</td>
+  <td style="text-align:right">99</td>
+</tr>
+<tr>
+  <td style="text-align:right">31</td>
+  <td>Làm tròn thông thường theo nguyên tắc HALF_UP; ví dụ 100,5 thành 101.</td>
+  <td style="text-align:right">100</td>
+</tr>
+<tr>
+  <td style="text-align:right">32</td>
+  <td>Khi phân bổ giảm giá hóa đơn, tổng giá trị phân bổ phải bằng chính xác tổng giảm giá ban đầu.</td>
+  <td style="text-align:right">101</td>
+</tr>
+<tr>
+  <td style="text-align:right">33</td>
+  <td>Phần chênh lệch do làm tròn khi phân bổ phải được xử lý theo quy tắc cố định, có thể tái lập.</td>
+  <td style="text-align:right">102</td>
+</tr>
+<tr>
+  <td style="text-align:right">34</td>
+  <td>Không sử dụng giá vốn đã làm tròn trên giao diện để tính lại lợi nhuận.</td>
+  <td style="text-align:right">103</td>
+</tr>
+<tr>
+  <td style="text-align:right">35</td>
+  <td>Thay đổi định dạng hiển thị không làm thay đổi giá trị tiền đã lưu trong cơ sở dữ liệu.</td>
+  <td style="text-align:right">104</td>
+</tr>
+<tr>
+  <td style="text-align:right">36</td>
+  <td>Không tự động tính lại giá vốn, công nợ, doanh thu hoặc hóa đơn lịch sử khi đổi định dạng.</td>
+  <td style="text-align:right">105</td>
+</tr>
+</tbody>
+</table>
+<h3>Áp dụng cho các module liên quan (37–48)</h3>
+<table>
+<thead>
+<tr>
+  <th style="text-align:right">Câu</th>
+  <th>Nội dung nguồn (CONFIRMED)</th>
+  <th style="text-align:right">Dòng TXT</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td style="text-align:right">37</td>
+  <td>Áp dụng định dạng chung cho giá bán và giá vốn tại Hàng hóa.</td>
+  <td style="text-align:right">109</td>
+</tr>
+<tr>
+  <td style="text-align:right">38</td>
+  <td>Áp dụng cho Thiết lập giá.</td>
+  <td style="text-align:right">110</td>
+</tr>
+<tr>
+  <td style="text-align:right">39</td>
+  <td>Áp dụng cho giá trị chênh lệch tại Kiểm kho.</td>
+  <td style="text-align:right">111</td>
+</tr>
+<tr>
+  <td style="text-align:right">40</td>
+  <td>Áp dụng cho Nhập hàng và Trả hàng nhập.</td>
+  <td style="text-align:right">112</td>
+</tr>
+<tr>
+  <td style="text-align:right">41</td>
+  <td>Áp dụng cho Đặt hàng, Hóa đơn và Trả hàng.</td>
+  <td style="text-align:right">113</td>
+</tr>
+<tr>
+  <td style="text-align:right">42</td>
+  <td>Áp dụng cho tiền COD và phí vận chuyển.</td>
+  <td style="text-align:right">114</td>
+</tr>
+<tr>
+  <td style="text-align:right">43</td>
+  <td>Áp dụng cho công nợ khách hàng và nhà cung cấp.</td>
+  <td style="text-align:right">115</td>
+</tr>
+<tr>
+  <td style="text-align:right">44</td>
+  <td>Áp dụng cho Sổ quỹ, phiếu thu và phiếu chi.</td>
+  <td style="text-align:right">116</td>
+</tr>
+<tr>
+  <td style="text-align:right">45</td>
+  <td>Áp dụng cho trang Tổng quan và các Báo cáo.</td>
+  <td style="text-align:right">117</td>
+</tr>
+<tr>
+  <td style="text-align:right">46</td>
+  <td>Áp dụng cho Mẫu in, nhưng số tiền thanh toán thực tế vẫn là VND nguyên.</td>
+  <td style="text-align:right">118</td>
+</tr>
+<tr>
+  <td style="text-align:right">47</td>
+  <td>File Excel xuất ra lưu giá trị tiền dưới dạng số, không phải chuỗi văn bản.</td>
+  <td style="text-align:right">119</td>
+</tr>
+<tr>
+  <td style="text-align:right">48</td>
+  <td>Không áp dụng thiết lập tiền tệ cho số lượng hàng hóa, tỷ lệ phần trăm hoặc hệ số quy đổi đơn vị tính.</td>
+  <td style="text-align:right">120</td>
+</tr>
+</tbody>
+</table>
+<h3>Lưu thiết lập và phân quyền (49–60)</h3>
+<table>
+<thead>
+<tr>
+  <th style="text-align:right">Câu</th>
+  <th>Nội dung nguồn (CONFIRMED)</th>
+  <th style="text-align:right">Dòng TXT</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td style="text-align:right">49</td>
+  <td>Thông tin thiết lập tiền tệ được lưu tập trung ở cấp cửa hàng.</td>
+  <td style="text-align:right">124</td>
+</tr>
+<tr>
+  <td style="text-align:right">50</td>
+  <td>Tất cả nhân viên sử dụng chung một cấu hình tiền tệ.</td>
+  <td style="text-align:right">125</td>
+</tr>
+<tr>
+  <td style="text-align:right">51</td>
+  <td>Không cho phép mỗi nhân viên tự thiết lập định dạng khác nhau.</td>
+  <td style="text-align:right">126</td>
+</tr>
+<tr>
+  <td style="text-align:right">52</td>
+  <td>Khi thay đổi số chữ số thập phân, hiển thị giá trị xem trước.</td>
+  <td style="text-align:right">127</td>
+</tr>
+<tr>
+  <td style="text-align:right">53</td>
+  <td>Có nút Lưu thay đổi, không tự lưu ngay khi chọn.</td>
+  <td style="text-align:right">128</td>
+</tr>
+<tr>
+  <td style="text-align:right">54</td>
+  <td>Có nút Bỏ qua để trở về thiết lập hiện tại.</td>
+  <td style="text-align:right">129</td>
+</tr>
+<tr>
+  <td style="text-align:right">55</td>
+  <td>Cảnh báo nếu rời trang khi chưa lưu.</td>
+  <td style="text-align:right">130</td>
+</tr>
+<tr>
+  <td style="text-align:right">56</td>
+  <td>Sau khi lưu, các màn hình đang mở cập nhật định dạng khi tải lại dữ liệu, không yêu cầu đăng nhập lại.</td>
+  <td style="text-align:right">131</td>
+</tr>
+<tr>
+  <td style="text-align:right">57</td>
+  <td>Backend kiểm tra quyền chủ shop khi cập nhật cấu hình.</td>
+  <td style="text-align:right">132</td>
+</tr>
+<tr>
+  <td style="text-align:right">58</td>
+  <td>Ghi nhận giá trị trước và sau khi thay đổi vào Lịch sử thao tác.</td>
+  <td style="text-align:right">133</td>
+</tr>
+<tr>
+  <td style="text-align:right">59</td>
+  <td>Ghi nhận người thực hiện và thời gian cập nhật.</td>
+  <td style="text-align:right">134</td>
+</tr>
+<tr>
+  <td style="text-align:right">60</td>
+  <td>Nếu lưu thất bại, giữ nguyên thiết lập đang được áp dụng và thông báo lỗi.</td>
+  <td style="text-align:right">135</td>
+</tr>
+</tbody>
+</table>
+<h2>2. Pending gốc — giữ nguyên</h2>
+<table>
+<thead>
+<tr>
+  <th>Mã</th>
+  <th>Nội dung nguồn</th>
+  <th>Trạng thái</th>
+  <th style="text-align:right">Dòng TXT</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>PENDING-01</td>
+  <td>Danh sách lựa chọn thập phân thực tế trong dropdown của KiotViet.</td>
+  <td>Pending</td>
+  <td style="text-align:right">173</td>
+</tr>
+<tr>
+  <td>PENDING-02</td>
+  <td>Giao diện và thông báo khi lưu thay đổi định dạng trên KiotViet.</td>
+  <td>Pending</td>
+  <td style="text-align:right">174</td>
+</tr>
+<tr>
+  <td>PENDING-03</td>
+  <td>Precision và Scale chính xác của từng trường tiền tệ trong database.</td>
+  <td>Pending</td>
+  <td style="text-align:right">175</td>
+</tr>
+<tr>
+  <td>PENDING-04</td>
+  <td>Quy tắc định dạng chi tiết trong từng mẫu in.</td>
+  <td>Pending</td>
+  <td style="text-align:right">176</td>
+</tr>
+<tr>
+  <td>PENDING-05</td>
+  <td>Xử lý giá vốn khi tồn kho âm, tiếp tục theo dependency của module Hàng hóa.</td>
+  <td>Pending</td>
+  <td style="text-align:right">177</td>
+</tr>
+</tbody>
+</table>
+<h2>3. Tích hợp và giới hạn</h2>
+<p>Câu 02–10: chỉ VND. Câu 11–22: định dạng hiển thị 0–4 chữ số, mặc định 0. Câu 23–36: Decimal/Numeric, giá bán và thực thu/chi/công nợ/thanh toán VND nguyên; giá vốn nội bộ tối thiểu 6 chữ số thập phân, HALF_UP, bảo toàn tổng phân bổ. Precision/Scale chính xác, điểm làm tròn theo nghiệp vụ, cách định dạng mẫu in và tồn âm lịch sử vẫn cần giải quyết theo nguồn; không suy ra hợp đồng kỹ thuật hoàn chỉnh. Câu 48: không áp dụng cho số lượng, tỷ lệ, hệ số UOM.</p>
+<p><a href="../../../08-system-review/System_Functional_Baseline_v1.0.md">SFB v1.0</a> · <a href="../../../07-management/dependency-register.md">Dependency Register</a>. Không tự đóng Pending; chưa kiểm thử ứng dụng.</p>
+<h2>4. Feature ID có trong nguồn</h2>
+<table>
+<thead>
+<tr>
+  <th>Mã</th>
+  <th>Tên chức năng</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>FT-SET-CURRENCY-001</td>
+  <td>Quản lý tiền tệ mặc định</td>
+</tr>
+<tr>
+  <td>FT-SET-CURRENCY-002</td>
+  <td>Thiết lập định dạng tiền tệ</td>
+</tr>
+<tr>
+  <td>FT-SET-CURRENCY-003</td>
+  <td>Quy tắc độ chính xác và làm tròn</td>
+</tr>
+<tr>
+  <td>FT-SET-CURRENCY-004</td>
+  <td>Áp dụng định dạng trên toàn hệ thống</td>
+</tr>
+<tr>
+  <td>FT-SET-CURRENCY-005</td>
+  <td>Phân quyền và lịch sử thay đổi</td>
+</tr>
+</tbody>
+</table>
+</body></html>

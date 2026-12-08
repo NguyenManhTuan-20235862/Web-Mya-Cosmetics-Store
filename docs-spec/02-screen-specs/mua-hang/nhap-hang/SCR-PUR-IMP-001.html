@@ -1,0 +1,973 @@
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SCR-PUR-IMP-001 v1.0</title><style>body{font:16px/1.65 system-ui,sans-serif;max-width:1120px;margin:32px auto;padding:0 24px;color:#182433;background:#fff}h1{color:#153957;line-height:1.25}h2{margin-top:1.75em;color:#153957}table{border-collapse:collapse;width:100%;font-size:14px;margin:1em 0}th,td{border:1px solid #cbd5e1;padding:9px;text-align:left;vertical-align:top}th{background:#e6eef5}tr:nth-child(even){background:#f6f8fa}a{color:#175f99}code{overflow-wrap:anywhere}@media(max-width:700px){body{padding:0 10px}table{display:block;overflow:auto}}@media print{body{margin:0;max-width:none}tr{break-inside:avoid}}</style></head><body><aside style="padding:12px 16px;margin:12px;border:1px solid #9ca3af;background:#f3f4f6;color:#172033;font:14px/1.5 system-ui"><strong>Quy tắc hiện hành 05/12/2026:</strong> <a href="../../../08-system-review/System_Functional_Baseline_v1.0.html">System Functional Baseline v1.0</a> ưu tiên khi mâu thuẫn. Cấm xuất vượt tồn; bỏ Kênh bán; Pending và quy tắc không mâu thuẫn giữ nguyên.</aside><h1>SCR-PUR-IMP-001 — Danh sách và chi tiết phiếu nhập hàng</h1>
+<p><strong>Functional Baseline v1.0 giới hạn — 02/12/2026.</strong> Chốt phạm vi UI, truy vấn và nguyên tắc vòng đời đã được người dùng xác nhận (46/46, gồm quyết định hoãn). SCR-PUR-IMP-002 đã có baseline giới hạn riêng; không chốt module Mua hàng toàn bộ, không nghiệm thu production. Nguồn: 9 ảnh tham chiếu và 46 đề xuất đã chấp thuận; ảnh bổ sung chưa có và được yêu cầu giữ Pending. Quy tắc dự án không phải khẳng định hành vi KiotViet đã kiểm chứng. Các chi tiết kỹ thuật chưa xác nhận được ghi rõ là đề xuất hoặc hợp đồng mở.</p>
+<h2>1. Mục tiêu, phạm vi và liên kết</h2>
+<p>Mua hàng chỉ gồm Nhà cung cấp, Nhập hàng, Trả hàng nhập; đề mục không click. Một shop, một kho. Màn này quản lý danh sách, chi tiết inline, tìm/lọc, sao, selection, cấu hình cột, xuất và điều hướng thao tác theo trạng thái. <code>+ Nhập hàng</code> điều hướng SCR-PUR-IMP-002, chưa mô tả form, post hay tính tiền. Không tích hợp hóa đơn đầu vào, không mua dịch vụ. Không thay đổi baseline Dashboard, Kiểm kho, Hàng hóa, Thiết lập giá hoặc NCC. Các nguồn nghiệp vụ: Inventory duy nhất ghi tồn/giá vốn; NCC đọc tổng mua và ledger, Thiết lập giá đọc giá nhập cuối; Sổ quỹ và Trả hàng nhập chưa chốt. Không suy ra công thức mới từ một phiếu mẫu.</p>
+<h2>2. Bố cục danh sách</h2>
+<ul>
+<li>Sidebar có thể chứa bộ lọc trạng thái, kỳ, người tạo, người nhập. Ảnh có nút thu sidebar nhưng hành vi/persistence chưa chốt. Bỏ Số hóa đơn đầu vào. Toolbar: ô quick, mở advanced, <code>+ Nhập hàng</code>, <code>Xuất file</code> dropdown, cấu hình cột; bánh răng/dấu hỏi Pending, không bật.</li>
+<li>Table có checkbox (header chọn trang hiện tại là thiết kế đề xuất, không tự chọn toàn bộ các trang), sao từng dòng và sao header, 18 cột dữ liệu có thể cấu hình. Không tính checkbox/sao vào 18. Hàng tổng ngay dưới header có giá trị Cần trả NCC trong ảnh; nguồn tổng, trạng thái được cộng và định nghĩa Cần trả NCC đã chốt theo IMP2-D39 (xem mục cập nhật cuối), không dùng nợ hiện tại của NCC thay thế. Không hardcode 84.750.000. Mặc định 6 cột; tùy chỉnh theo tài khoản, ít nhất 1 cột; khôi phục mặc định, quyền xem trường tiền phải được kiểm ở server.</li>
+<li>Sắp xếp ngày tạo mới nhất, không theo ngày nhập; đề xuất tie-break ID ổn định. Phân trang mặc định 20; 10/20/50/100. Ảnh hiển thị 15 nhưng dự án chọn 20. Đổi lọc/tìm đưa về trang đầu và xóa selection, đóng detail (đóng detail là đề xuất UI); đổi trang giữ selection theo ID, không theo vị trí dòng. Thay đổi cỡ trang vẫn giữ selection nếu tập lọc không đổi là đề xuất nhất quán, chưa xác nhận riêng. Khi không còn quyền trên ID đã chọn, báo rõ và không âm thầm mở rộng export.</li>
+<li>Star riêng người dùng; filter quan trọng là điều kiện bổ sung, khi đổi filter reset selection. Không đổi dữ liệu nghiệp vụ. Selection phục vụ export, không có mutation hàng loạt. Empty phân biệt không có phiếu và không khớp lọc; lỗi tải có retry; skeleton/loading và giữ filter; phản hồi cũ không ghi đè dữ liệu mới.</li>
+</ul>
+<h3>2.1 Danh mục cột</h3>
+<table>
+<thead>
+<tr>
+  <th>STT</th>
+  <th>Cột</th>
+  <th>Mặc định</th>
+  <th>Nguồn/ghi chú</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>1</td>
+  <td>Mã nhập hàng</td>
+  <td>Có</td>
+  <td>Mã tự sinh bất biến</td>
+</tr>
+<tr>
+  <td>2</td>
+  <td>Mã trả hàng nhập</td>
+  <td>Không</td>
+  <td>Mã phiếu trả liên quan; nhiều phiếu/trình bày Pending</td>
+</tr>
+<tr>
+  <td>3</td>
+  <td>Thời gian</td>
+  <td>Có</td>
+  <td>Ngày giờ nhập</td>
+</tr>
+<tr>
+  <td>4</td>
+  <td>Thời gian tạo</td>
+  <td>Không</td>
+  <td>Ngày tạo hệ thống</td>
+</tr>
+<tr>
+  <td>5</td>
+  <td>Ngày cập nhật</td>
+  <td>Không</td>
+  <td>Ngày cập nhật; semantics API Pending</td>
+</tr>
+<tr>
+  <td>6</td>
+  <td>Mã NCC</td>
+  <td>Có</td>
+  <td>Mã NCC</td>
+</tr>
+<tr>
+  <td>7</td>
+  <td>Nhà cung cấp</td>
+  <td>Có</td>
+  <td>Tên NCC; snapshot/lookup chờ hợp đồng</td>
+</tr>
+<tr>
+  <td>8</td>
+  <td>Người nhập</td>
+  <td>Không</td>
+  <td>Người nhập</td>
+</tr>
+<tr>
+  <td>9</td>
+  <td>Người tạo</td>
+  <td>Không</td>
+  <td>Người tạo bất biến</td>
+</tr>
+<tr>
+  <td>10</td>
+  <td>Tổng số lượng</td>
+  <td>Không</td>
+  <td>Tổng lượng; không coi là tồn vật lý nếu hỗn hợp đơn vị</td>
+</tr>
+<tr>
+  <td>11</td>
+  <td>Số lượng mặt hàng</td>
+  <td>Không</td>
+  <td>Số mặt hàng; quy tắc đếm dòng trùng Pending</td>
+</tr>
+<tr>
+  <td>12</td>
+  <td>Tổng tiền hàng</td>
+  <td>Không</td>
+  <td>Tổng tiền hàng; contract IMP-002</td>
+</tr>
+<tr>
+  <td>13</td>
+  <td>Giảm giá</td>
+  <td>Không</td>
+  <td>Giảm giá phiếu; contract IMP-002</td>
+</tr>
+<tr>
+  <td>14</td>
+  <td>Cần trả NCC</td>
+  <td>Có</td>
+  <td>P = giá trị phiếu sau giảm giá toàn phiếu, trước thanh toán; không suy ra là nợ hiện tại</td>
+</tr>
+<tr>
+  <td>15</td>
+  <td>Chiết khấu thanh toán</td>
+  <td>Không</td>
+  <td>Chiết khấu thanh toán; nguồn Sổ công nợ</td>
+</tr>
+<tr>
+  <td>16</td>
+  <td>Tiền đã trả NCC</td>
+  <td>Không</td>
+  <td>Tiền đã trả NCC; liên kết payment Pending</td>
+</tr>
+<tr>
+  <td>17</td>
+  <td>Ghi chú</td>
+  <td>Không</td>
+  <td>Ghi chú</td>
+</tr>
+<tr>
+  <td>18</td>
+  <td>Trạng thái</td>
+  <td>Có</td>
+  <td>Phiếu tạm/Đã nhập hàng/Đã hủy</td>
+</tr>
+</tbody>
+</table>
+<h2>3. Tìm kiếm và bộ lọc</h2>
+<table>
+<thead>
+<tr>
+  <th>Điều khiển</th>
+  <th>Quy tắc</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>Quick search</td>
+  <td><code>Theo mã phiếu nhập</code>; không phân biệt hoa thường, hỗ trợ không dấu. Cơ chế debounce/partial match là thiết kế kỹ thuật cần chốt.</td>
+</tr>
+<tr>
+  <td>Advanced thu gọn</td>
+  <td>Mã phiếu, mã/tên hàng, mã/tên NCC; Mở rộng, Tìm kiếm.</td>
+</tr>
+<tr>
+  <td>Advanced mở rộng</td>
+  <td>Thêm ghi chú phiếu, ghi chú hàng hóa; Thu gọn giữ nội dung và điều kiện đang áp dụng; không tự xóa.</td>
+</tr>
+<tr>
+  <td>Trạng thái</td>
+  <td>DRAFT/Phiếu tạm, RECEIVED/Đã nhập hàng, CANCELLED/Đã hủy (mã logic, chưa API). Mặc định DRAFT và RECEIVED; bỏ hết = tất cả; OR trong nhóm.</td>
+</tr>
+<tr>
+  <td>Thời gian</td>
+  <td>Tháng này; dùng FT-COMMON-001: Hôm nay, Hôm qua, 7 ngày qua, Tháng này, Tháng trước, Tùy chỉnh. Lọc ngày nhập, không ngày tạo. Múi giờ kế thừa đề xuất UTC+7; contract ngày nhập theo IMP2-D02/D27; chi tiết hồi tố Pending.</td>
+</tr>
+<tr>
+  <td>Người tạo</td>
+  <td>Nhiều nhân viên, gồm inactive có nhãn; lọc theo ID.</td>
+</tr>
+<tr>
+  <td>Người nhập</td>
+  <td>Nhiều nhân viên, độc lập người tạo, gồm inactive có nhãn; lọc theo ID.</td>
+</tr>
+<tr>
+  <td>Sao header</td>
+  <td>Chỉ phiếu được chính tài khoản đánh dấu khi bật.</td>
+</tr>
+</tbody>
+</table>
+<p>AND giữa trường tìm kiếm; OR giữa mã/tên trong cùng trường. Ví dụ mã/tên hàng truy vấn dòng hàng, mỗi phiếu trả một kết quả duy nhất; ghi chú hàng cũng tra dòng. Nếu cả hai điều kiện dòng cùng xuất hiện, việc buộc khớp cùng dòng hay cho phép khác dòng chưa xác nhận: không khóa semantics trước thiết kế tìm kiếm. AND giữa các nhóm lọc, OR trong nhóm nhiều chọn là đề xuất triển khai nhất quán. Giữ điều kiện đã áp khi thu gọn; nên hiển thị có điều kiện ẩn, không tự loại khỏi truy vấn. Bộ lọc người tạo/người nhập không loại chứng từ lịch sử của nhân viên đã nghỉ. Không đưa số hóa đơn vào bộ lọc.</p>
+<h2>4. Chi tiết inline</h2>
+<p>Click dòng mở ngay dưới dòng, chỉ một phiếu; tab Thông tin, mã/trạng thái, người tạo, người nhập dropdown, ngày nhập có ngày giờ, link tên NCC, bảng dòng. Ảnh có Chi nhánh nhưng bỏ trong dự án một shop. Tên NCC mở đúng NCC; mã hàng mở đúng SKU, kiểm quyền đích. Tab chi tiết có tải riêng, lỗi/retry riêng; không biến thiếu quyền thành rỗng. Trở về danh sách giữ context là đề xuất dùng chung.</p>
+<table>
+<thead>
+<tr>
+  <th>Thành phần</th>
+  <th>Nội dung và hành vi</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>Metadata</td>
+  <td>Mã, người tạo bất biến; người nhập mặc định creator, sửa ở draft; ngày nhập sửa ở draft. Hoàn thành không sửa hai trường này trong phạm vi đã chốt.</td>
+</tr>
+<tr>
+  <td>Bảng dòng</td>
+  <td>Mã hàng, tên hàng, số lượng, đơn giá, giảm giá, giá nhập, thành tiền. Mã SKU link; lọc mã/tên chỉ hiển thị, tổng không đổi.</td>
+</tr>
+<tr>
+  <td>Thiết lập giá và thẻ giá</td>
+  <td>Quan sát link phía trên và icon mỗi dòng. Không biết mục đích thực tế; Pending, không bật. Không mặc định chỉnh giá bán hoặc giá nhập.</td>
+</tr>
+<tr>
+  <td>Ghi chú</td>
+  <td>Draft theo form lập phiếu; RECEIVED được sửa nếu có quyền và lưu audit giá trị cũ/mới, actor, thời gian. Không ghi lại chứng từ tài chính.</td>
+</tr>
+<tr>
+  <td>Tổng kết</td>
+  <td>Số lượng mặt hàng, Tổng tiền hàng (kèm tổng lượng), Giảm giá, Tổng cộng, Tiền đã trả NCC. Định nghĩa giá/giảm giá và trạng thái nguồn theo IMP-002; thuế/chi phí ngoài giá hàng Pending.</td>
+</tr>
+</tbody>
+</table>
+<h3>4.1 Dữ liệu mẫu (không hardcode)</h3>
+<table>
+<thead>
+<tr>
+  <th>Mã hàng</th>
+  <th style="text-align:right">Số lượng</th>
+  <th style="text-align:right">Đơn giá</th>
+  <th style="text-align:right">Giá nhập</th>
+  <th style="text-align:right">Thành tiền</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>SP003427</td>
+  <td style="text-align:right">100</td>
+  <td style="text-align:right">0</td>
+  <td style="text-align:right">0</td>
+  <td style="text-align:right">0</td>
+</tr>
+<tr>
+  <td>KDEMBRY75</td>
+  <td style="text-align:right">60</td>
+  <td style="text-align:right">315.000</td>
+  <td style="text-align:right">315.000</td>
+  <td style="text-align:right">18.900.000</td>
+</tr>
+<tr>
+  <td>SRB5KYU100</td>
+  <td style="text-align:right">200</td>
+  <td style="text-align:right">315.000</td>
+  <td style="text-align:right">315.000</td>
+  <td style="text-align:right">63.000.000</td>
+</tr>
+<tr>
+  <td>SP042767</td>
+  <td style="text-align:right">10</td>
+  <td style="text-align:right">285.000</td>
+  <td style="text-align:right">285.000</td>
+  <td style="text-align:right">2.850.000</td>
+</tr>
+<tr>
+  <td>Tổng</td>
+  <td style="text-align:right">370</td>
+  <td style="text-align:right"></td>
+  <td style="text-align:right"></td>
+  <td style="text-align:right">84.750.000</td>
+</tr>
+</tbody>
+</table>
+<p>Ảnh 7–8: 4 dòng, giảm giá toàn phiếu 0, tổng cộng 84.750.000, tiền đã trả 0. Không suy ra công thức giảm giá từ ô trống. Giá nhập 0 hợp lệ, có thể là hàng tặng nhưng lý do thực tế không được xác minh. Phân biệt giá 0 với giá null/thiếu. 370 là tổng hiển thị của phiếu mẫu, không mặc định là 370 đơn vị tồn vật lý nếu dòng có đơn vị quy đổi; không cộng trùng tồn theo SKU và đơn vị bán.</p>
+<h2>5. Trạng thái và ma trận thao tác</h2>
+<table>
+<thead>
+<tr>
+  <th>Thao tác</th>
+  <th>Phiếu tạm</th>
+  <th>Đã nhập hàng</th>
+  <th>Đã hủy</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>Xem, lọc dòng</td>
+  <td>Có</td>
+  <td>Có</td>
+  <td>Có (giữ lịch sử)</td>
+</tr>
+<tr>
+  <td>Sửa người nhập, ngày nhập</td>
+  <td>Có quyền</td>
+  <td>Không</td>
+  <td>Không bật mutation chưa chốt</td>
+</tr>
+<tr>
+  <td>Sửa hàng/giá/số lượng</td>
+  <td>Qua IMP-002, theo D11–21/D31–32</td>
+  <td>Không</td>
+  <td>Không</td>
+</tr>
+<tr>
+  <td>Sửa ghi chú</td>
+  <td>Theo quyền, IMP-002</td>
+  <td>Có quyền + audit</td>
+  <td>Pending, không bật</td>
+</tr>
+<tr>
+  <td>Hủy</td>
+  <td>Có quyền + xác nhận</td>
+  <td>Deferred, không bật</td>
+  <td>Không hủy lại</td>
+</tr>
+<tr>
+  <td>Sao chép</td>
+  <td>Nguyên tắc draft mới; nguồn trạng thái chưa chốt riêng</td>
+  <td>Nguyên tắc draft mới</td>
+  <td>Pending phạm vi nguồn</td>
+</tr>
+<tr>
+  <td>Mở phiếu</td>
+  <td>Theo trạng thái; IMP-002</td>
+  <td>Xem, ghi chú theo quyền</td>
+  <td>Xem lịch sử; chi tiết route Pending</td>
+</tr>
+<tr>
+  <td>Lưu inline</td>
+  <td>Chỉ trường được phép</td>
+  <td>Chỉ ghi chú được phép</td>
+  <td>Không bật mutation</td>
+</tr>
+<tr>
+  <td>Trả hàng nhập</td>
+  <td>Không</td>
+  <td>Có nếu còn lượng được trả và có quyền; chờ module Trả</td>
+  <td>Không</td>
+</tr>
+<tr>
+  <td>Xuất</td>
+  <td>Theo quyền</td>
+  <td>Theo quyền</td>
+  <td>Theo quyền</td>
+</tr>
+<tr>
+  <td>In chứng từ</td>
+  <td>Trong phạm vi; mẫu/trạng thái in Pending</td>
+  <td>Trong phạm vi; mẫu Pending</td>
+  <td>Mẫu/trạng thái Pending</td>
+</tr>
+<tr>
+  <td>In tem mã, Thiết lập giá, icon thẻ</td>
+  <td>Pending</td>
+  <td>Pending</td>
+  <td>Pending</td>
+</tr>
+</tbody>
+</table>
+<p>DRAFT lưu không post tồn/giá vốn/nợ. RECEIVED phát sinh các nguồn tương ứng theo module nguồn, không ghi một phần. DRAFT → CANCELLED qua xác nhận, giữ mã/lịch sử và không phát sinh biến động. DRAFT → RECEIVED chỉ được thực hiện qua hợp đồng IMP-002 D32–33; triển khai kỹ thuật chưa nghiệm thu. RECEIVED → CANCELLED không bật. Không xóa phiếu hoặc sửa lịch sử đã post. Không tự suy ra nút nào hiển thị ở phiếu tạm/đã hủy của KiotViet vì chưa có ảnh.</p>
+<h2>6. Luồng và lỗi</h2>
+<ol>
+<li>Vào danh sách → tải defaults → tìm/lọc → page/select/star → mở inline → xem hoặc điều hướng. Không ghi dữ liệu khi chỉ xem/lọc.</li>
+<li>Hủy draft → kiểm quyền và trạng thái hiện tại → popup xác nhận → cập nhật trạng thái nếu còn draft → refresh row, detail, audit. Bỏ qua không thay đổi. Nếu bị hoàn thành đồng thời, chặn hủy và báo stale state; không thực hiện reversal.</li>
+<li>Lưu metadata/ghi chú → xác thực allowlist theo trạng thái và quyền → server kiểm tra phiên bản → thành công refresh danh sách/detail; lỗi giữ giá trị đang nhập và thông báo; không cho sửa hàng/tài chính của RECEIVED. Hành vi dirty discard chi tiết là đề xuất UI, không khẳng định KiotViet.</li>
+<li>Sao chép → chuẩn bị bản nháp mới NCC/dòng hàng → mở IMP-002 → chưa ghi tồn/nợ; không copy mã, ID chứng từ, lịch sử thanh toán. Đề xuất chưa tạo bản ghi cho đến lưu theo common; trường giá/giảm giá/ghi chú/ngày/đơn vị và SKU/NCC inactive phải chốt trong IMP-002. Không dùng bản sao như chứng từ đã nhận.</li>
+<li>Trả hàng nhập → kiểm RECEIVED + quyền + lượng đủ điều kiện → chuyển module Trả hàng nhập với ID gốc; không ghi biến động khi chỉ điều hướng. Hợp đồng quantity còn được trả, trả trước đó, quy đổi, công nợ và refund Pending.</li>
+<li>Xuất toolbar → chọn phiếu hoặc toàn bộ tập lọc → XLSX/CSV → kiểm quyền/phạm vi → tải hoặc báo lỗi. Đề xuất export chi tiết chỉ phiếu hiện tại theo common, loại dropdown và cột/sheet cụ thể Pending; không mặc định cột UI bằng cột file. Giữ mã text, dấu tiếng Việt, chống formula injection, không đổi trạng thái, không tạo phiếu. Không âm thầm xuất toàn bộ nếu selection mất quyền.</li>
+<li>In chứng từ giữ scope, mẫu và trạng thái được in chờ; in tem mã, nút giá, bánh răng/? không kích hoạt khi Pending. Không cần thao tác trên dữ liệu thật để xác minh.</li>
+</ol>
+<h2>7. Hợp đồng dữ liệu logic (không phải API/schema)</h2>
+<p><code>ReceiptSummary</code>: receiptId, receiptCode, status, receiptAt, createdAt, updatedAt, creatorId, receiverId, supplierId, supplierCode/displayName, note, lineCount?, quantityDisplay?, grossAmount?, discount?, payableAmount?, paidAmount?, paymentDiscount?, relatedReturnCodes?. <code>ReceiptLine</code>: lineId, skuId, unitId, code/name snapshot?, quantity, unitPrice, lineDiscount?, purchasePrice, lineAmount, lineNote?, conversionSnapshot?. Dấu ? thể hiện dữ liệu/semantics còn mở; không giả null = 0. <code>ReceiptDetail</code> = summary + lines + summary amounts. <code>Selection</code> là ID ổn định; <code>Star</code> phạm vi account + receiptId. <code>Audit</code> actor/time/action/old/new, tránh thông tin không cần thiết. Mã hóa/kiểu decimal/precision/format lưu trữ là Technical Design. Tách ngày tạo, ngày nhập và thời điểm post nghiệp vụ; ngày ghi sổ/backdate chưa xác nhận. Không sửa lịch sử khi master data đổi; phương pháp snapshot/lookup chính xác chờ lập phiếu.</p>
+<h2>8. Quyền, tích hợp và điều kiện release</h2>
+<p>Tách quyền xem, xem tiền/giá vốn/công nợ, tạo, sửa draft, ghi chú completed, hủy draft, sao chép, xuất, in và trả; mã RBAC cụ thể Pending. Chặn cả UI/API, kiểm quyền điều hướng NCC/SKU. Sổ quỹ không nhận phiếu chi trùng, NCC không nhận delta trùng; idempotency, transaction/concurrency, audit và test tích hợp là điều kiện kỹ thuật chưa làm. Một nguồn Inventory ghi tồn cơ sở, chuyển đổi số lượng trước khi post theo Product; không tự tạo tồn độc lập cho đơn vị bán. Giá vốn bình quân gia quyền di động đã chốt ở Inventory cho tồn không âm, C_nhập, giảm giá, làm tròn, zero-cost và giá nhập cuối đã có baseline IMP2-D13–27; tồn âm/hồi tố và nghiệm thu kỹ thuật vẫn mở. NCC SUP-R30/R31/R32 yêu cầu nguồn chứng từ hoàn thành/ledger hợp lệ, không lấy tổng danh sách hoặc nợ hiện tại thay thế. Ngày nhập lọc list không tự quyết định ngày ghi sổ công nợ. Không sửa Dashboard, stocktake snapshot, Product pricing hoặc NCC ledger từ một hành động xem. Không production-ready; xem Dependency Register, không bật các chức năng Deferred.</p>
+<h2>9. Feature index</h2>
+<table>
+<thead>
+<tr>
+  <th>ID</th>
+  <th>Chức năng</th>
+  <th>D</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>FT-IMP-001</td>
+  <td>Danh sách, phân trang và tổng</td>
+  <td>01–02,12–16</td>
+</tr>
+<tr>
+  <td>FT-IMP-002</td>
+  <td>Tìm kiếm quick/advanced</td>
+  <td>19–21</td>
+</tr>
+<tr>
+  <td>FT-IMP-003</td>
+  <td>Bộ lọc và nhân viên</td>
+  <td>12–18</td>
+</tr>
+<tr>
+  <td>FT-IMP-004</td>
+  <td>Đánh dấu sao</td>
+  <td>03–04</td>
+</tr>
+<tr>
+  <td>FT-IMP-005</td>
+  <td>Selection và cấu hình cột</td>
+  <td>05–06,08–10</td>
+</tr>
+<tr>
+  <td>FT-IMP-006</td>
+  <td>Chi tiết inline, metadata, liên kết</td>
+  <td>07,22–29</td>
+</tr>
+<tr>
+  <td>FT-IMP-007</td>
+  <td>Vòng đời, lưu, hủy tạm</td>
+  <td>25–26,33–39,42</td>
+</tr>
+<tr>
+  <td>FT-IMP-008</td>
+  <td>Sao chép, mở phiếu</td>
+  <td>40–41</td>
+</tr>
+<tr>
+  <td>FT-IMP-009</td>
+  <td>Trả hàng từ phiếu gốc</td>
+  <td>43</td>
+</tr>
+<tr>
+  <td>FT-IMP-010</td>
+  <td>Xuất và in</td>
+  <td>44–46</td>
+</tr>
+<tr>
+  <td>FT-IMP-011</td>
+  <td>Điều khiển chưa xác minh</td>
+  <td>11,31–32,45</td>
+</tr>
+</tbody>
+</table>
+<h2>10. Business Rules</h2>
+<table>
+<thead>
+<tr>
+  <th>ID</th>
+  <th>Quy tắc</th>
+  <th>Nguồn</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>BR-IMP-01</td>
+  <td>Danh sách mới nhất theo ngày tạo; phân trang 20, chọn 10/20/50/100; thứ tự phụ ổn định là yêu cầu kỹ thuật đề xuất.</td>
+  <td>IMP-D01–02</td>
+</tr>
+<tr>
+  <td>BR-IMP-02</td>
+  <td>Sao riêng tài khoản; sao header lọc phiếu quan trọng; không thay đổi phiếu nghiệp vụ.</td>
+  <td>IMP-D03–04</td>
+</tr>
+<tr>
+  <td>BR-IMP-03</td>
+  <td>Selection chỉ xuất; giữ qua trang, reset khi tìm/lọc; không bulk cancel.</td>
+  <td>IMP-D05–06</td>
+</tr>
+<tr>
+  <td>BR-IMP-04</td>
+  <td>Một detail mở; checkbox/sao không tự mở detail (đề xuất UI).</td>
+  <td>IMP-D07</td>
+</tr>
+<tr>
+  <td>BR-IMP-05</td>
+  <td>18 cột được phép, 6 mặc định; riêng tài khoản, tối thiểu 1, reset; bỏ Chi nhánh và Số hóa đơn đầu vào.</td>
+  <td>IMP-D08–10</td>
+</tr>
+<tr>
+  <td>BR-IMP-06</td>
+  <td>Bánh răng, dấu hỏi không bật khi chưa có đặc tả.</td>
+  <td>IMP-D11</td>
+</tr>
+<tr>
+  <td>BR-IMP-07</td>
+  <td>Trạng thái mặc định DRAFT/RECEIVED; rỗng = tất cả; không mặc định loại trừ CANCELLED nếu bỏ hết.</td>
+  <td>IMP-D12–13</td>
+</tr>
+<tr>
+  <td>BR-IMP-08</td>
+  <td>Ngày nhập là trường lọc; mặc định tháng này, preset common + tùy chỉnh; ngày tạo dùng sắp xếp, không dùng thay ngày nhập.</td>
+  <td>IMP-D14–16</td>
+</tr>
+<tr>
+  <td>BR-IMP-09</td>
+  <td>Người tạo/người nhập độc lập; OR trong một bộ lọc, AND giữa hai bộ lọc (đề xuất triển khai); nhân viên inactive vẫn lọc được.</td>
+  <td>IMP-D17–18</td>
+</tr>
+<tr>
+  <td>BR-IMP-10</td>
+  <td>Quick mã phiếu; advanced AND các trường; mã/tên OR; không phân biệt hoa thường, dấu; mỗi phiếu một kết quả.</td>
+  <td>IMP-D19–20</td>
+</tr>
+<tr>
+  <td>BR-IMP-11</td>
+  <td>Thu gọn giữ điều kiện, không reset ngầm; áp dụng bằng Tìm kiếm.</td>
+  <td>IMP-D21</td>
+</tr>
+<tr>
+  <td>BR-IMP-12</td>
+  <td>Người tạo tự động, bất biến; người nhập mặc định người tạo, ngày nhập và người nhập sửa ở DRAFT.</td>
+  <td>IMP-D22–24</td>
+</tr>
+<tr>
+  <td>BR-IMP-13</td>
+  <td>RECEIVED khóa dữ liệu hàng, số lượng, giá và tài chính; metadata ngày/người nhập cũng chỉ được sửa ở DRAFT; chỉ ghi chú được sửa nếu có quyền và audit.</td>
+  <td>IMP-D23–26</td>
+</tr>
+<tr>
+  <td>BR-IMP-14</td>
+  <td>Click NCC/SKU mở đúng thực thể, kiểm quyền đích; không dùng tên làm định danh.</td>
+  <td>IMP-D27–28</td>
+</tr>
+<tr>
+  <td>BR-IMP-15</td>
+  <td>Tìm dòng theo mã/tên chỉ lọc hiển thị, tổng không đổi; giá nhập 0 hợp lệ, không đánh đồng với thiếu giá.</td>
+  <td>IMP-D29–30</td>
+</tr>
+<tr>
+  <td>BR-IMP-16</td>
+  <td>Thiết lập giá và icon thẻ giá Pending, không bật khi chưa có chứng cứ.</td>
+  <td>IMP-D31–32</td>
+</tr>
+<tr>
+  <td>BR-IMP-17</td>
+  <td>DRAFT không có biến động tồn/giá vốn/nợ; RECEIVED có theo hợp đồng nguồn; CANCELLED giữ lịch sử.</td>
+  <td>IMP-D33–35</td>
+</tr>
+<tr>
+  <td>BR-IMP-18</td>
+  <td>DRAFT có thể hủy sau xác nhận; RECEIVED không cho hủy trong baseline này.</td>
+  <td>IMP-D36–37</td>
+</tr>
+<tr>
+  <td>BR-IMP-19</td>
+  <td>Mã phiếu tự sinh duy nhất, bất biến sau lưu; không ghi một phần các nguồn liên quan.</td>
+  <td>IMP-D38–39</td>
+</tr>
+<tr>
+  <td>BR-IMP-20</td>
+  <td>Sao chép tạo bản nháp mới NCC/dòng hàng; không sao mã, thanh toán; không post tồn, nợ, giá vốn.</td>
+  <td>IMP-D40</td>
+</tr>
+<tr>
+  <td>BR-IMP-21</td>
+  <td>Mở phiếu theo trạng thái; lưu chỉ trường được phép; kiểm tra server ngoài UI.</td>
+  <td>IMP-D41–42</td>
+</tr>
+<tr>
+  <td>BR-IMP-22</td>
+  <td>Trả hàng chỉ từ RECEIVED còn lượng được phép trả; công thức lượng đủ điều kiện chờ module trả.</td>
+  <td>IMP-D43</td>
+</tr>
+<tr>
+  <td>BR-IMP-23</td>
+  <td>Xuất Excel/CSV: chọn thì xuất đúng ID, không chọn thì toàn bộ tập lọc; chi tiết là phiếu đang xem (đề xuất theo common); mẫu/loại dropdown Pending.</td>
+  <td>IMP-D44</td>
+</tr>
+<tr>
+  <td>BR-IMP-24</td>
+  <td>In tem mã Pending; in chứng từ trong phạm vi nhưng mẫu Pending, không tự giả mẫu.</td>
+  <td>IMP-D45–46</td>
+</tr>
+</tbody>
+</table>
+<h2>11. Acceptance Criteria / Test Cases (đặc tả, chưa chạy)</h2>
+<table>
+<thead>
+<tr>
+  <th>AC / TC</th>
+  <th>Kịch bản</th>
+  <th>Kết quả kỳ vọng</th>
+  <th>D</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>AC-IMP-01 / TC-IMP-01</td>
+  <td>Mở danh sách: ngày tạo giảm dần, default20; đổi 10/50/100, trang cuối và không kết quả.</td>
+  <td>Đúng thứ tự, tổng/phân trang nhất quán, không lặp phiếu.</td>
+  <td>01–02</td>
+</tr>
+<tr>
+  <td>AC-IMP-02 / TC-IMP-02</td>
+  <td>Hai tài khoản đánh dấu sao khác nhau; lọc sao header.</td>
+  <td>Sao không lan sang tài khoản khác; kết quả đúng.</td>
+  <td>03–04</td>
+</tr>
+<tr>
+  <td>AC-IMP-03 / TC-IMP-03</td>
+  <td>Chọn trang 1, sang trang 2 chọn thêm; đổi lọc/tìm kiếm.</td>
+  <td>Selection giữ qua trang, reset khi đổi điều kiện. Không có bulk hủy.</td>
+  <td>05–06</td>
+</tr>
+<tr>
+  <td>AC-IMP-04 / TC-IMP-04</td>
+  <td>Mở A rồi B; nhấn checkbox/sao.</td>
+  <td>Một detail mở, thao tác chọn không thực thi nghiệp vụ.</td>
+  <td>07</td>
+</tr>
+<tr>
+  <td>AC-IMP-05 / TC-IMP-05</td>
+  <td>Cấu hình 18 cột; thử ẩn cột cuối, reset, reload, tài khoản khác.</td>
+  <td>6 cột mặc định; không ẩn hết; lưu riêng; không Chi nhánh/Số HĐ.</td>
+  <td>08–10</td>
+</tr>
+<tr>
+  <td>AC-IMP-06 / TC-IMP-06</td>
+  <td>Mở trang có ba trạng thái; bỏ toàn bộ checkbox.</td>
+  <td>Mặc định tạm+đã nhập; bỏ hết trả đủ trạng thái.</td>
+  <td>12–13</td>
+</tr>
+<tr>
+  <td>AC-IMP-07 / TC-IMP-07</td>
+  <td>Dữ liệu có ngày tạo tháng trước, ngày nhập tháng này; custom và biên ngày.</td>
+  <td>Lọc theo ngày nhập; dùng common; trường hợp thiếu ngày chờ hợp đồng lập phiếu.</td>
+  <td>14–16</td>
+</tr>
+<tr>
+  <td>AC-IMP-08 / TC-IMP-08</td>
+  <td>Chọn nhiều creator/receiver; có nhân viên nghỉ.</td>
+  <td>Hai filter độc lập, hiện nhãn inactive; kết hợp theo thiết kế lọc.</td>
+  <td>17–18</td>
+</tr>
+<tr>
+  <td>AC-IMP-09 / TC-IMP-09</td>
+  <td>Tìm mã, tên có/không dấu, hoa/thường; nhiều hàng cùng khớp.</td>
+  <td>Không lặp phiếu, điều kiện giữa các trường AND.</td>
+  <td>19–20</td>
+</tr>
+<tr>
+  <td>AC-IMP-10 / TC-IMP-10</td>
+  <td>Nhập ghi chú và ghi chú hàng, thu gọn rồi mở rộng.</td>
+  <td>Giữ giá trị; không loại bỏ điều kiện đã áp dụng.</td>
+  <td>21</td>
+</tr>
+<tr>
+  <td>AC-IMP-11 / TC-IMP-11</td>
+  <td>Xem phiếu tạm, chọn người nhập/ngày nhập; thử sửa creator.</td>
+  <td>Người tạo bất biến; cho phép metadata draft theo quyền.</td>
+  <td>22–24</td>
+</tr>
+<tr>
+  <td>AC-IMP-12 / TC-IMP-12</td>
+  <td>Xem RECEIVED; thử chỉnh hàng/giá/ngày/người nhập qua UI/API.</td>
+  <td>Bị chặn; dữ liệu nguồn không thay đổi.</td>
+  <td>25,42</td>
+</tr>
+<tr>
+  <td>AC-IMP-13 / TC-IMP-13</td>
+  <td>Sửa ghi chú RECEIVED với và không có quyền.</td>
+  <td>Có quyền lưu kèm audit; không quyền chặn; không đổi tồn, tiền, nợ.</td>
+  <td>26</td>
+</tr>
+<tr>
+  <td>AC-IMP-14 / TC-IMP-14</td>
+  <td>Click NCC và mã SKU khi có/thiếu quyền, thực thể inactive.</td>
+  <td>Mở đúng ID hoặc báo lỗi quyền, không mất ngữ cảnh.</td>
+  <td>27–28</td>
+</tr>
+<tr>
+  <td>AC-IMP-15 / TC-IMP-15</td>
+  <td>Lọc một dòng trong chi tiết mẫu 4 dòng; có dòng giá 0.</td>
+  <td>Tổng kết vẫn 4 dòng, 370 theo dữ liệu mẫu, 84.750.000; giá 0 không hiển thị như null.</td>
+  <td>29–30</td>
+</tr>
+<tr>
+  <td>AC-IMP-16 / TC-IMP-16</td>
+  <td>Lưu/đọc DRAFT, kiểm kho/công nợ/giá vốn.</td>
+  <td>Không post bất kỳ biến động; tích hợp thực tế chưa chạy.</td>
+  <td>33</td>
+</tr>
+<tr>
+  <td>AC-IMP-17 / TC-IMP-17</td>
+  <td>Hoàn thành hợp lệ; lỗi một nguồn, gửi lặp.</td>
+  <td>Kỳ vọng tất cả hoặc không, không post trùng; BLOCKED nghiệm thu chờ hợp đồng kỹ thuật và Sổ quỹ; IMP-002 đã chốt nguyên tắc.</td>
+  <td>34,39</td>
+</tr>
+<tr>
+  <td>AC-IMP-18 / TC-IMP-18</td>
+  <td>Hủy DRAFT: bỏ qua xác nhận, rồi xác nhận.</td>
+  <td>Bỏ qua giữ nguyên; xác nhận giữ lịch sử CANCELLED, không tạo biến động.</td>
+  <td>35–36</td>
+</tr>
+<tr>
+  <td>AC-IMP-19 / TC-IMP-19</td>
+  <td>Thử hủy RECEIVED hoặc sửa CANCELLED qua action/API.</td>
+  <td>Không cho hủy RECEIVED; không bật mutation CANCELLED chưa chốt.</td>
+  <td>37</td>
+</tr>
+<tr>
+  <td>AC-IMP-20 / TC-IMP-20</td>
+  <td>Lưu hai phiếu và thử đổi mã.</td>
+  <td>Mã duy nhất, bất biến; cơ chế phát sinh mã chờ API.</td>
+  <td>38</td>
+</tr>
+<tr>
+  <td>AC-IMP-21 / TC-IMP-21</td>
+  <td>Sao chép phiếu có thanh toán, rồi hủy bản nháp chưa lưu.</td>
+  <td>NCC/dòng hàng được lấy, không ID cũ/thanh toán; không post; chính sách trường chi tiết chờ IMP-002.</td>
+  <td>40</td>
+</tr>
+<tr>
+  <td>AC-IMP-22 / TC-IMP-22</td>
+  <td>Mở phiếu từng trạng thái; lưu trường không được phép.</td>
+  <td>Mở đúng trạng thái; server không chấp nhận sửa trái quyền.</td>
+  <td>41–42</td>
+</tr>
+<tr>
+  <td>AC-IMP-23 / TC-IMP-23</td>
+  <td>Trả hàng từ DRAFT/CANCELLED/RECEIVED đã hết lượng và còn lượng.</td>
+  <td>Chỉ RECEIVED đủ điều kiện; BLOCKED chờ module trả xác nhận nguồn lượng.</td>
+  <td>43</td>
+</tr>
+<tr>
+  <td>AC-IMP-24 / TC-IMP-24</td>
+  <td>Xuất nhiều trang hoặc không chọn; XLSX/CSV; không quyền, rỗng, mã có zero.</td>
+  <td>Đúng tập; không lộ trường/đổi trạng thái; bảo vệ formula injection. Mẫu pending.</td>
+  <td>44</td>
+</tr>
+<tr>
+  <td>AC-IMP-25 / TC-IMP-25</td>
+  <td>Thử bánh răng, ?, Thiết lập giá, thẻ giá, in tem, in phiếu khi thiếu mẫu.</td>
+  <td>Không kích hoạt chức năng Pending; trạng thái in chứng từ chỉ scope, mẫu chưa nghiệm thu.</td>
+  <td>11,31–32,45–46</td>
+</tr>
+<tr>
+  <td>AC-IMP-26 / TC-IMP-26</td>
+  <td>Request cũ trả sau request mới, đổi lọc khi đang tải detail, lỗi mạng.</td>
+  <td>Chỉ dùng phản hồi khớp context, loading/error/retry; không xuất sai ID.</td>
+  <td>01–08; thiết kế an toàn</td>
+</tr>
+</tbody>
+</table>
+<h2>12. Nhật ký đầy đủ 46 quyết định</h2>
+<table>
+<thead>
+<tr>
+  <th>ID</th>
+  <th>Nội dung</th>
+  <th>Trạng thái</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>IMP-D01</td>
+  <td>Ngày tạo mới nhất lên đầu; dùng thứ tự ổn định khi bằng nhau.</td>
+  <td>CONFIRMED</td>
+</tr>
+<tr>
+  <td>IMP-D02</td>
+  <td>20 dòng mặc định, 10/20/50/100.</td>
+  <td>CONFIRMED</td>
+</tr>
+<tr>
+  <td>IMP-D03</td>
+  <td>Sao quan trọng riêng từng tài khoản, tái sử dụng Kiểm kho.</td>
+  <td>CONFIRMED</td>
+</tr>
+<tr>
+  <td>IMP-D04</td>
+  <td>Sao tiêu đề lọc phiếu đã đánh dấu.</td>
+  <td>CONFIRMED</td>
+</tr>
+<tr>
+  <td>IMP-D05</td>
+  <td>Checkbox chỉ phục vụ xuất, không hủy hàng loạt.</td>
+  <td>CONFIRMED</td>
+</tr>
+<tr>
+  <td>IMP-D06</td>
+  <td>Giữ selection qua trang; xóa khi đổi tìm kiếm hoặc lọc.</td>
+  <td>CONFIRMED</td>
+</tr>
+<tr>
+  <td>IMP-D07</td>
+  <td>Chỉ một phiếu inline mở tại một thời điểm.</td>
+  <td>CONFIRMED</td>
+</tr>
+<tr>
+  <td>IMP-D08</td>
+  <td>Cột riêng tài khoản, ít nhất một cột, khôi phục mặc định.</td>
+  <td>CONFIRMED</td>
+</tr>
+<tr>
+  <td>IMP-D09</td>
+  <td>Bỏ cột Chi nhánh vì một cửa hàng.</td>
+  <td>CONFIRMED</td>
+</tr>
+<tr>
+  <td>IMP-D10</td>
+  <td>Bỏ Số hóa đơn đầu vào khỏi danh sách và lọc.</td>
+  <td>CONFIRMED</td>
+</tr>
+<tr>
+  <td>IMP-D11</td>
+  <td>Bánh răng và dấu hỏi Pending, không triển khai.</td>
+  <td>CONFIRMED — Deferred/Pending theo quyết định</td>
+</tr>
+<tr>
+  <td>IMP-D12</td>
+  <td>Mặc định Phiếu tạm và Đã nhập hàng.</td>
+  <td>CONFIRMED</td>
+</tr>
+<tr>
+  <td>IMP-D13</td>
+  <td>Không chọn trạng thái nào nghĩa là tất cả.</td>
+  <td>CONFIRMED</td>
+</tr>
+<tr>
+  <td>IMP-D14</td>
+  <td>Mặc định kỳ Tháng này.</td>
+  <td>CONFIRMED</td>
+</tr>
+<tr>
+  <td>IMP-D15</td>
+  <td>Dùng bộ lọc ngày chung và Tùy chỉnh.</td>
+  <td>CONFIRMED</td>
+</tr>
+<tr>
+  <td>IMP-D16</td>
+  <td>Lọc theo ngày nhập ghi trên phiếu, không theo ngày tạo.</td>
+  <td>CONFIRMED</td>
+</tr>
+<tr>
+  <td>IMP-D17</td>
+  <td>Người tạo và Người nhập độc lập, mỗi bộ lọc nhiều nhân viên.</td>
+  <td>CONFIRMED</td>
+</tr>
+<tr>
+  <td>IMP-D18</td>
+  <td>Nhân viên ngừng hoạt động vẫn hiện trong bộ lọc, kèm nhãn.</td>
+  <td>CONFIRMED</td>
+</tr>
+<tr>
+  <td>IMP-D19</td>
+  <td>Tìm kiếm không phân biệt hoa thường, hỗ trợ tiếng Việt không dấu.</td>
+  <td>CONFIRMED</td>
+</tr>
+<tr>
+  <td>IMP-D20</td>
+  <td>AND giữa trường, OR mã/tên trong cùng trường.</td>
+  <td>CONFIRMED</td>
+</tr>
+<tr>
+  <td>IMP-D21</td>
+  <td>Thu gọn giữ giá trị đã nhập, không âm thầm xóa điều kiện.</td>
+  <td>CONFIRMED</td>
+</tr>
+<tr>
+  <td>IMP-D22</td>
+  <td>Người tạo tự động và bất biến.</td>
+  <td>CONFIRMED</td>
+</tr>
+<tr>
+  <td>IMP-D23</td>
+  <td>Người nhập mặc định người tạo; chọn người khác khi phiếu tạm.</td>
+  <td>CONFIRMED</td>
+</tr>
+<tr>
+  <td>IMP-D24</td>
+  <td>Ngày nhập được sửa khi phiếu tạm.</td>
+  <td>CONFIRMED</td>
+</tr>
+<tr>
+  <td>IMP-D25</td>
+  <td>Phiếu hoàn thành không sửa trực tiếp hàng, số lượng, giá nhập, dữ liệu tài chính.</td>
+  <td>CONFIRMED</td>
+</tr>
+<tr>
+  <td>IMP-D26</td>
+  <td>Ghi chú phiếu hoàn thành sửa nếu có quyền và audit.</td>
+  <td>CONFIRMED</td>
+</tr>
+<tr>
+  <td>IMP-D27</td>
+  <td>Tên NCC mở chi tiết NCC tương ứng.</td>
+  <td>CONFIRMED</td>
+</tr>
+<tr>
+  <td>IMP-D28</td>
+  <td>Mã hàng mở chi tiết SKU tương ứng.</td>
+  <td>CONFIRMED</td>
+</tr>
+<tr>
+  <td>IMP-D29</td>
+  <td>Tìm dòng trong chi tiết chỉ lọc hiển thị, không đổi tổng kết.</td>
+  <td>CONFIRMED</td>
+</tr>
+<tr>
+  <td>IMP-D30</td>
+  <td>Cho phép giá nhập 0.</td>
+  <td>CONFIRMED</td>
+</tr>
+<tr>
+  <td>IMP-D31</td>
+  <td>Thiết lập giá trong chi tiết Pending.</td>
+  <td>CONFIRMED — Deferred/Pending theo quyết định</td>
+</tr>
+<tr>
+  <td>IMP-D32</td>
+  <td>Icon thẻ giá từng dòng Pending.</td>
+  <td>CONFIRMED — Deferred/Pending theo quyết định</td>
+</tr>
+<tr>
+  <td>IMP-D33</td>
+  <td>Phiếu tạm không phát sinh tồn, giá vốn, công nợ.</td>
+  <td>CONFIRMED</td>
+</tr>
+<tr>
+  <td>IMP-D34</td>
+  <td>Đã nhập hàng phát sinh tồn, giá vốn, công nợ theo nghiệp vụ nhập hàng.</td>
+  <td>CONFIRMED</td>
+</tr>
+<tr>
+  <td>IMP-D35</td>
+  <td>Đã hủy giữ lịch sử, không xóa phiếu.</td>
+  <td>CONFIRMED</td>
+</tr>
+<tr>
+  <td>IMP-D36</td>
+  <td>Cho hủy phiếu tạm sau xác nhận.</td>
+  <td>CONFIRMED</td>
+</tr>
+<tr>
+  <td>IMP-D37</td>
+  <td>Hủy phiếu đã nhập Pending.</td>
+  <td>CONFIRMED — Deferred/Pending theo quyết định</td>
+</tr>
+<tr>
+  <td>IMP-D38</td>
+  <td>Mã phiếu tự sinh, duy nhất, bất biến sau lưu.</td>
+  <td>CONFIRMED</td>
+</tr>
+<tr>
+  <td>IMP-D39</td>
+  <td>Tồn, giá vốn, công nợ và chứng từ liên quan nhất quán, không ghi một phần.</td>
+  <td>CONFIRMED</td>
+</tr>
+<tr>
+  <td>IMP-D40</td>
+  <td>Sao chép tạo bản nháp mới, NCC và dòng hàng, không sao mã/lịch sử thanh toán.</td>
+  <td>CONFIRMED</td>
+</tr>
+<tr>
+  <td>IMP-D41</td>
+  <td>Mở phiếu đầy đủ, chỉnh sửa theo trạng thái.</td>
+  <td>CONFIRMED</td>
+</tr>
+<tr>
+  <td>IMP-D42</td>
+  <td>Lưu chỉ trường được phép sửa.</td>
+  <td>CONFIRMED</td>
+</tr>
+<tr>
+  <td>IMP-D43</td>
+  <td>Trả hàng nhập chỉ từ phiếu hoàn thành còn số lượng đủ điều kiện.</td>
+  <td>CONFIRMED</td>
+</tr>
+<tr>
+  <td>IMP-D44</td>
+  <td>Xuất Excel/CSV theo selection hoặc toàn bộ kết quả lọc.</td>
+  <td>CONFIRMED</td>
+</tr>
+<tr>
+  <td>IMP-D45</td>
+  <td>In tem mã Pending, đồng bộ Hàng hóa.</td>
+  <td>CONFIRMED — Deferred/Pending theo quyết định</td>
+</tr>
+<tr>
+  <td>IMP-D46</td>
+  <td>In chứng từ trong phạm vi; mẫu in chi tiết Pending.</td>
+  <td>CONFIRMED — Deferred/Pending theo quyết định</td>
+</tr>
+</tbody>
+</table>
+<h2>13. Pending và Final Review phạm vi</h2>
+<p>Ảnh dropdown export, popup Thiết lập giá, icon thẻ, detail draft/cancelled chưa cung cấp; giữ Pending theo yêu cầu, không hỏi lại. Bánh răng/?, in tem, mẫu in/xuất, hủy completed,  chi tiết trạng thái/nút của draft/cancelled, hợp đồng copy, chi tiết ghi sổ/hồi tố và định giá tồn âm, số lượng trả, Sổ quỹ/RBAC/Technical Design chưa khóa. Tài liệu là baseline giới hạn của danh sách và chi tiết, không phải hoàn thành cả module Mua hàng. Không chạy ứng dụng, không chỉnh mã nguồn hoặc máy người dùng. Quyết định mới không tự chốt khi thiếu dữ liệu.</p>
+<h2>Cập nhật liên module — IMP2-D39, 02/12/2026</h2>
+<p>Nguồn chính thức: <a href="SCR-PUR-IMP-002.md">SCR-PUR-IMP-002</a>, Functional Baseline v1.0 giới hạn. Cần trả NCC = P = tổng thành tiền sau giảm giá dòng trừ giảm giá toàn phiếu, trước thanh toán. Hàng tổng cộng P của tất cả phiếu RECEIVED phù hợp tìm/lọc trên mọi trang; DRAFT/CANCELLED không cộng kể cả khi hiển thị. Không lấy số dư NCC thay thế; không suy ra số còn nợ riêng từng phiếu khi chưa có phân bổ thanh toán. Giá nhập cuối và giá vốn nhập không âm lấy theo IMP2-D22–26. Các AC liên nguồn chưa chạy và vẫn có điều kiện kỹ thuật. Giữ nguyên 46 quyết định danh sách; chi tiết sao chép trường giá/ghi chú/đơn vị và ảnh thiếu vẫn Pending.</p>
+</body></html>

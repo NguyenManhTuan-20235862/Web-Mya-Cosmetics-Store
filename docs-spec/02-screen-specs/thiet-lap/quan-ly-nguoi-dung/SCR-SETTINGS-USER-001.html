@@ -1,0 +1,652 @@
+<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>SCR-SETTINGS-USER-001</title><style>body{font:16px/1.6 system-ui,sans-serif;color:#202b38;max-width:1100px;margin:40px auto;padding:0 24px}h1,h2,h3{color:#153d68;line-height:1.3}h2{border-bottom:1px solid #d9e2ec;padding-bottom:8px;margin-top:32px}table{border-collapse:collapse;width:100%;margin:18px 0}td,th{border:1px solid #d9e2ec;padding:9px;text-align:left;vertical-align:top}th{background:#e8f0f8}tr:nth-child(even){background:#f7f9fb}a{color:#1559a0}code{background:#edf2f6;padding:2px 4px}@media print{body{margin:0;font-size:11pt}tr{break-inside:avoid}h2,h3{break-after:avoid}}</style><body><h1>SCR-SETTINGS-USER-001 — Thiết lập Quản lý người dùng</h1>
+<p><strong>Functional Baseline v1.0 giới hạn · tích hợp v1.8 · 06/12/2026</strong></p>
+<p>Chủ dự án đã xác nhận toàn bộ 90 đề xuất trong session; 10 mục Pending giữ nguyên. Mã SCR là mã quản lý tài liệu đề xuất do TXT chưa cấp mã màn hình. Không coi đây là lần kiểm chứng ảnh KiotViet.</p>
+<p>Nguồn: <a href="../../../01-reference-analysis/thiet-lap/recovered-v1.8/quan-ly-nguoi-dung-source.txt">TXT gốc — nguyên byte</a>. Dòng TXT đánh số từ 1; Draft/PROPOSED và tiến độ cũ trong TXT là lịch sử trước xác nhận. <a href="../../../01-reference-analysis/thiet-lap/recovered-v1.2/quan-ly-nguoi-dung.md">Tham chiếu v1.2 — lịch sử</a>.</p>
+<h2>1. Quyết định đã xác nhận — nguyên văn</h2>
+<h3>Kiến trúc và phạm vi quản lý (01–09)</h3>
+<table>
+<thead>
+<tr>
+  <th style="text-align:right">Câu</th>
+  <th>Nội dung nguồn (CONFIRMED)</th>
+  <th style="text-align:right">Dòng TXT</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td style="text-align:right">01</td>
+  <td>Chỉ chủ shop/Admin được truy cập trang Quản lý người dùng.</td>
+  <td style="text-align:right">64</td>
+</tr>
+<tr>
+  <td style="text-align:right">02</td>
+  <td>Sử dụng chung dữ liệu nhân viên với module Nhân viên.</td>
+  <td style="text-align:right">65</td>
+</tr>
+<tr>
+  <td style="text-align:right">03</td>
+  <td>Một nhân viên có thể chưa có tài khoản đăng nhập.</td>
+  <td style="text-align:right">66</td>
+</tr>
+<tr>
+  <td style="text-align:right">04</td>
+  <td>Một nhân viên có tối đa một tài khoản đăng nhập.</td>
+  <td style="text-align:right">67</td>
+</tr>
+<tr>
+  <td style="text-align:right">05</td>
+  <td>Mỗi tài khoản Staff phải liên kết với một hồ sơ nhân viên.</td>
+  <td style="text-align:right">68</td>
+</tr>
+<tr>
+  <td style="text-align:right">06</td>
+  <td>Sử dụng ID nội bộ bất biến để liên kết dữ liệu, không sử dụng tên đăng nhập làm khóa liên kết.</td>
+  <td style="text-align:right">69</td>
+</tr>
+<tr>
+  <td style="text-align:right">07</td>
+  <td>Không quản lý tài khoản theo chi nhánh.</td>
+  <td style="text-align:right">70</td>
+</tr>
+<tr>
+  <td style="text-align:right">08</td>
+  <td>Không sử dụng chung tài khoản giữa nhiều nhân viên.</td>
+  <td style="text-align:right">71</td>
+</tr>
+<tr>
+  <td style="text-align:right">09</td>
+  <td>Không tạo hệ thống xác thực riêng cho từng module.</td>
+  <td style="text-align:right">72</td>
+</tr>
+</tbody>
+</table>
+<h3>Danh sách tài khoản người dùng (10–18)</h3>
+<table>
+<thead>
+<tr>
+  <th style="text-align:right">Câu</th>
+  <th>Nội dung nguồn (CONFIRMED)</th>
+  <th style="text-align:right">Dòng TXT</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td style="text-align:right">10</td>
+  <td>Mặc định mở tab Tài khoản người dùng.</td>
+  <td style="text-align:right">74</td>
+</tr>
+<tr>
+  <td style="text-align:right">11</td>
+  <td>Hiển thị 5 cột mặc định: Tên hiển thị, Tên đăng nhập, Điện thoại, Vai trò, Trạng thái.</td>
+  <td style="text-align:right">75</td>
+</tr>
+<tr>
+  <td style="text-align:right">12</td>
+  <td>Cho phép hiển thị thêm Email, Sinh nhật, Địa chỉ, Khu vực, Phường/Xã, Ghi chú.</td>
+  <td style="text-align:right">76</td>
+</tr>
+<tr>
+  <td style="text-align:right">13</td>
+  <td>Cài đặt cột được lưu theo tài khoản đang sử dụng.</td>
+  <td style="text-align:right">77</td>
+</tr>
+<tr>
+  <td style="text-align:right">14</td>
+  <td>Luôn phải có ít nhất một cột thông tin được hiển thị.</td>
+  <td style="text-align:right">78</td>
+</tr>
+<tr>
+  <td style="text-align:right">15</td>
+  <td>Tài khoản đang đăng nhập có nhãn Tôi.</td>
+  <td style="text-align:right">79</td>
+</tr>
+<tr>
+  <td style="text-align:right">16</td>
+  <td>Hiển thị rõ tài khoản Admin và Staff.</td>
+  <td style="text-align:right">80</td>
+</tr>
+<tr>
+  <td style="text-align:right">17</td>
+  <td>Sử dụng hai trạng thái tài khoản: Đang hoạt động và Ngừng hoạt động.</td>
+  <td style="text-align:right">81</td>
+</tr>
+<tr>
+  <td style="text-align:right">18</td>
+  <td>Chức năng chọn nhiều tài khoản và thao tác hàng loạt để Pending vì chưa có ảnh minh họa.</td>
+  <td style="text-align:right">82</td>
+</tr>
+</tbody>
+</table>
+<h3>Bộ lọc và tìm kiếm (19–25)</h3>
+<table>
+<thead>
+<tr>
+  <th style="text-align:right">Câu</th>
+  <th>Nội dung nguồn (CONFIRMED)</th>
+  <th style="text-align:right">Dòng TXT</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td style="text-align:right">19</td>
+  <td>Cho phép tìm kiếm theo tên hiển thị và tên đăng nhập.</td>
+  <td style="text-align:right">84</td>
+</tr>
+<tr>
+  <td style="text-align:right">20</td>
+  <td>Tìm kiếm bổ sung theo số điện thoại và email.</td>
+  <td style="text-align:right">85</td>
+</tr>
+<tr>
+  <td style="text-align:right">21</td>
+  <td>Tìm kiếm tên tiếng Việt có dấu và không dấu.</td>
+  <td style="text-align:right">86</td>
+</tr>
+<tr>
+  <td style="text-align:right">22</td>
+  <td>Bộ lọc vai trò gồm Admin và Staff.</td>
+  <td style="text-align:right">87</td>
+</tr>
+<tr>
+  <td style="text-align:right">23</td>
+  <td>Bộ lọc trạng thái gồm Tất cả, Đang hoạt động, Ngừng hoạt động.</td>
+  <td style="text-align:right">88</td>
+</tr>
+<tr>
+  <td style="text-align:right">24</td>
+  <td>Mặc định lọc tài khoản đang hoạt động.</td>
+  <td style="text-align:right">89</td>
+</tr>
+<tr>
+  <td style="text-align:right">25</td>
+  <td>Nút Đặt lại khôi phục bộ lọc mặc định; nút Đóng chỉ đóng sidebar, không xóa bộ lọc đang áp dụng.</td>
+  <td style="text-align:right">90</td>
+</tr>
+</tbody>
+</table>
+<h3>Tạo tài khoản người dùng (26–39)</h3>
+<table>
+<thead>
+<tr>
+  <th style="text-align:right">Câu</th>
+  <th>Nội dung nguồn (CONFIRMED)</th>
+  <th style="text-align:right">Dòng TXT</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td style="text-align:right">26</td>
+  <td>Giữ nút + Tạo tài khoản.</td>
+  <td style="text-align:right">92</td>
+</tr>
+<tr>
+  <td style="text-align:right">27</td>
+  <td>Cho phép chọn một nhân viên đã tồn tại nhưng chưa có tài khoản.</td>
+  <td style="text-align:right">93</td>
+</tr>
+<tr>
+  <td style="text-align:right">28</td>
+  <td>Cho phép tạo hồ sơ nhân viên mới đồng thời khi tạo tài khoản, tái sử dụng form và quy tắc của module Nhân viên.</td>
+  <td style="text-align:right">94</td>
+</tr>
+<tr>
+  <td style="text-align:right">29</td>
+  <td>Tên hiển thị lấy từ hồ sơ nhân viên.</td>
+  <td style="text-align:right">95</td>
+</tr>
+<tr>
+  <td style="text-align:right">30</td>
+  <td>Tên đăng nhập là trường bắt buộc.</td>
+  <td style="text-align:right">96</td>
+</tr>
+<tr>
+  <td style="text-align:right">31</td>
+  <td>Tên đăng nhập phải duy nhất, không phân biệt chữ hoa và chữ thường khi kiểm tra trùng.</td>
+  <td style="text-align:right">97</td>
+</tr>
+<tr>
+  <td style="text-align:right">32</td>
+  <td>Mật khẩu và nhập lại mật khẩu là hai trường bắt buộc khi tạo theo luồng mật khẩu do Admin cấp.</td>
+  <td style="text-align:right">98</td>
+</tr>
+<tr>
+  <td style="text-align:right">33</td>
+  <td>Hai mật khẩu phải trùng khớp.</td>
+  <td style="text-align:right">99</td>
+</tr>
+<tr>
+  <td style="text-align:right">34</td>
+  <td>Cho phép ẩn/hiện mật khẩu khi nhập.</td>
+  <td style="text-align:right">100</td>
+</tr>
+<tr>
+  <td style="text-align:right">35</td>
+  <td>Số điện thoại và email không bắt buộc, tuân theo quy tắc hồ sơ nhân viên đã chốt.</td>
+  <td style="text-align:right">101</td>
+</tr>
+<tr>
+  <td style="text-align:right">36</td>
+  <td>Sinh nhật, địa chỉ và ghi chú sử dụng chung dữ liệu hồ sơ nhân viên.</td>
+  <td style="text-align:right">102</td>
+</tr>
+<tr>
+  <td style="text-align:right">37</td>
+  <td>Tài khoản mới mặc định mang vai trò Staff.</td>
+  <td style="text-align:right">103</td>
+</tr>
+<tr>
+  <td style="text-align:right">38</td>
+  <td>Staff mới mặc định chưa có quyền nghiệp vụ, chỉ có các quyền được Admin cấp.</td>
+  <td style="text-align:right">104</td>
+</tr>
+<tr>
+  <td style="text-align:right">39</td>
+  <td>Bắt buộc nhân viên đổi mật khẩu do Admin cấp trong lần đăng nhập đầu tiên.</td>
+  <td style="text-align:right">105</td>
+</tr>
+</tbody>
+</table>
+<h3>Chỉnh sửa và vòng đời tài khoản (40–48)</h3>
+<table>
+<thead>
+<tr>
+  <th style="text-align:right">Câu</th>
+  <th>Nội dung nguồn (CONFIRMED)</th>
+  <th style="text-align:right">Dòng TXT</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td style="text-align:right">40</td>
+  <td>Admin được chỉnh sửa thông tin tài khoản nhân viên.</td>
+  <td style="text-align:right">107</td>
+</tr>
+<tr>
+  <td style="text-align:right">41</td>
+  <td>Thay đổi thông tin hồ sơ tại đây phải đồng bộ với module Nhân viên.</td>
+  <td style="text-align:right">108</td>
+</tr>
+<tr>
+  <td style="text-align:right">42</td>
+  <td>Không hiển thị lại mật khẩu hiện tại dưới bất kỳ hình thức nào.</td>
+  <td style="text-align:right">109</td>
+</tr>
+<tr>
+  <td style="text-align:right">43</td>
+  <td>Sử dụng chức năng đặt lại mật khẩu thay vì xem mật khẩu cũ.</td>
+  <td style="text-align:right">110</td>
+</tr>
+<tr>
+  <td style="text-align:right">44</td>
+  <td>Cho phép ngừng hoạt động và kích hoạt lại tài khoản Staff.</td>
+  <td style="text-align:right">111</td>
+</tr>
+<tr>
+  <td style="text-align:right">45</td>
+  <td>Ngừng tài khoản phải thu hồi các phiên đăng nhập đang tồn tại.</td>
+  <td style="text-align:right">112</td>
+</tr>
+<tr>
+  <td style="text-align:right">46</td>
+  <td>Không xóa cứng tài khoản đã phát sinh lịch sử giao dịch.</td>
+  <td style="text-align:right">113</td>
+</tr>
+<tr>
+  <td style="text-align:right">47</td>
+  <td>Khi nhân viên nghỉ việc, tài khoản liên kết phải bị vô hiệu hóa; kích hoạt lại hồ sơ không tự động cấp lại quyền đăng nhập.</td>
+  <td style="text-align:right">114</td>
+</tr>
+<tr>
+  <td style="text-align:right">48</td>
+  <td>Không cho phép vô hiệu hóa, xóa hoặc hạ quyền Admin hoạt động cuối cùng.</td>
+  <td style="text-align:right">115</td>
+</tr>
+</tbody>
+</table>
+<h3>Quản lý vai trò và giao diện phân quyền (49–60)</h3>
+<table>
+<thead>
+<tr>
+  <th style="text-align:right">Câu</th>
+  <th>Nội dung nguồn (CONFIRMED)</th>
+  <th style="text-align:right">Dòng TXT</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td style="text-align:right">49</td>
+  <td>Giữ tab Quản lý vai trò dưới dạng thông tin về hai vai trò hệ thống.</td>
+  <td style="text-align:right">117</td>
+</tr>
+<tr>
+  <td style="text-align:right">50</td>
+  <td>Chỉ sử dụng hai vai trò đăng nhập là Admin và Staff.</td>
+  <td style="text-align:right">118</td>
+</tr>
+<tr>
+  <td style="text-align:right">51</td>
+  <td>Admin có toàn quyền quản trị trong phạm vi chức năng đã triển khai.</td>
+  <td style="text-align:right">119</td>
+</tr>
+<tr>
+  <td style="text-align:right">52</td>
+  <td>Staff được cấp quyền riêng theo từng tài khoản.</td>
+  <td style="text-align:right">120</td>
+</tr>
+<tr>
+  <td style="text-align:right">53</td>
+  <td>Không tạo, sửa, sao chép hoặc xóa vai trò tùy chỉnh.</td>
+  <td style="text-align:right">121</td>
+</tr>
+<tr>
+  <td style="text-align:right">54</td>
+  <td>Để Pending cơ chế bổ sung tài khoản Admin khác ngoài chủ shop.</td>
+  <td style="text-align:right">122</td>
+</tr>
+<tr>
+  <td style="text-align:right">55</td>
+  <td>Giữ giao diện phân quyền dạng checkbox theo từng nhóm module giống ảnh tham chiếu.</td>
+  <td style="text-align:right">123</td>
+</tr>
+<tr>
+  <td style="text-align:right">56</td>
+  <td>Cho phép mở rộng và thu gọn từng nhóm quyền.</td>
+  <td style="text-align:right">124</td>
+</tr>
+<tr>
+  <td style="text-align:right">57</td>
+  <td>Checkbox nhóm có ba trạng thái: chưa chọn, chọn một phần và chọn toàn bộ.</td>
+  <td style="text-align:right">125</td>
+</tr>
+<tr>
+  <td style="text-align:right">58</td>
+  <td>Chọn toàn bộ chỉ áp dụng cho những quyền hợp lệ trong nhóm, không bao gồm quyền dành riêng cho Admin.</td>
+  <td style="text-align:right">126</td>
+</tr>
+<tr>
+  <td style="text-align:right">59</td>
+  <td>Có thanh điều hướng nhanh đến từng nhóm quyền.</td>
+  <td style="text-align:right">127</td>
+</tr>
+<tr>
+  <td style="text-align:right">60</td>
+  <td>Có ô tìm kiếm quyền theo tên chức năng.</td>
+  <td style="text-align:right">128</td>
+</tr>
+</tbody>
+</table>
+<h3>Quyền nghiệp vụ của từng module (61–74)</h3>
+<table>
+<thead>
+<tr>
+  <th style="text-align:right">Câu</th>
+  <th>Nội dung nguồn (CONFIRMED)</th>
+  <th style="text-align:right">Dòng TXT</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td style="text-align:right">61</td>
+  <td>Tổng quan: phân quyền riêng cho doanh thu, tồn kho, khách hàng, giá vốn và hoạt động gần đây.</td>
+  <td style="text-align:right">130</td>
+</tr>
+<tr>
+  <td style="text-align:right">62</td>
+  <td>Hàng hóa: tách quyền xem, tạo, chỉnh sửa, import, export và các thao tác khác đã được duyệt.</td>
+  <td style="text-align:right">131</td>
+</tr>
+<tr>
+  <td style="text-align:right">63</td>
+  <td>Thiết lập giá: tách quyền xem giá, sửa giá bán, tạo bảng giá và cập nhật giá hàng loạt; giữ các giới hạn Admin-only đã chốt.</td>
+  <td style="text-align:right">132</td>
+</tr>
+<tr>
+  <td style="text-align:right">64</td>
+  <td>Kiểm kho: tách quyền xem, tạo, lưu nháp, cân bằng kho, hủy phiếu và xuất file.</td>
+  <td style="text-align:right">133</td>
+</tr>
+<tr>
+  <td style="text-align:right">65</td>
+  <td>Nhà cung cấp: tách quyền xem, tạo, chỉnh sửa và quản lý trạng thái.</td>
+  <td style="text-align:right">134</td>
+</tr>
+<tr>
+  <td style="text-align:right">66</td>
+  <td>Công nợ nhà cung cấp: tách quyền xem, thanh toán và điều chỉnh công nợ.</td>
+  <td style="text-align:right">135</td>
+</tr>
+<tr>
+  <td style="text-align:right">67</td>
+  <td>Nhập hàng và Trả hàng nhập: phân quyền riêng theo từng loại chứng từ và hành động.</td>
+  <td style="text-align:right">136</td>
+</tr>
+<tr>
+  <td style="text-align:right">68</td>
+  <td>Đặt hàng: tách quyền xem, tạo, chỉnh sửa, xử lý và hủy theo baseline đã chốt.</td>
+  <td style="text-align:right">137</td>
+</tr>
+<tr>
+  <td style="text-align:right">69</td>
+  <td>Hóa đơn: tách quyền xem, bán hàng, chỉnh sửa, hủy, in và xuất file.</td>
+  <td style="text-align:right">138</td>
+</tr>
+<tr>
+  <td style="text-align:right">70</td>
+  <td>Trả hàng: tách quyền xem, tạo phiếu trả, đổi hàng, xác nhận hoàn tiền và các thao tác đã được duyệt.</td>
+  <td style="text-align:right">139</td>
+</tr>
+<tr>
+  <td style="text-align:right">71</td>
+  <td>Vận đơn và Quản lý giao hàng: tách quyền xem, cập nhật trạng thái, in và xuất file.</td>
+  <td style="text-align:right">140</td>
+</tr>
+<tr>
+  <td style="text-align:right">72</td>
+  <td>Khách hàng: tách quyền xem, tạo, chỉnh sửa, quản lý địa chỉ và trạng thái.</td>
+  <td style="text-align:right">141</td>
+</tr>
+<tr>
+  <td style="text-align:right">73</td>
+  <td>Công nợ khách hàng: tách quyền xem, thanh toán, phân bổ hóa đơn và điều chỉnh công nợ.</td>
+  <td style="text-align:right">142</td>
+</tr>
+<tr>
+  <td style="text-align:right">74</td>
+  <td>Sổ quỹ: tách quyền xem, tạo phiếu thu, tạo phiếu chi, chỉnh sửa, hủy, in và xuất file.</td>
+  <td style="text-align:right">143</td>
+</tr>
+</tbody>
+</table>
+<h3>Báo cáo và quyền dữ liệu nhạy cảm (75–81)</h3>
+<table>
+<thead>
+<tr>
+  <th style="text-align:right">Câu</th>
+  <th>Nội dung nguồn (CONFIRMED)</th>
+  <th style="text-align:right">Dòng TXT</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td style="text-align:right">75</td>
+  <td>Phân quyền độc lập cho từng loại trong 7 báo cáo đã phân tích.</td>
+  <td style="text-align:right">145</td>
+</tr>
+<tr>
+  <td style="text-align:right">76</td>
+  <td>Quyền xem báo cáo lợi nhuận phải độc lập với quyền xem báo cáo doanh thu.</td>
+  <td style="text-align:right">146</td>
+</tr>
+<tr>
+  <td style="text-align:right">77</td>
+  <td>Quyền xem giá vốn, giá nhập và dữ liệu công nợ phải được cấp riêng.</td>
+  <td style="text-align:right">147</td>
+</tr>
+<tr>
+  <td style="text-align:right">78</td>
+  <td>Quyền xuất dữ liệu không mặc nhiên được cấp khi có quyền xem.</td>
+  <td style="text-align:right">148</td>
+</tr>
+<tr>
+  <td style="text-align:right">79</td>
+  <td>Cho phép giới hạn Staff chỉ xem giao dịch do mình phụ trách nếu Admin không cấp quyền xem giao dịch của nhân viên khác.</td>
+  <td style="text-align:right">149</td>
+</tr>
+<tr>
+  <td style="text-align:right">80</td>
+  <td>Quyền xem giao dịch của người khác và quyền chỉnh sửa giao dịch của người khác phải tách riêng.</td>
+  <td style="text-align:right">150</td>
+</tr>
+<tr>
+  <td style="text-align:right">81</td>
+  <td>Việc cấp quyền không được vượt qua các quy tắc nghiệp vụ, trạng thái chứng từ hoặc giới hạn khóa sổ.</td>
+  <td style="text-align:right">151</td>
+</tr>
+</tbody>
+</table>
+<h3>Bảo mật và kiểm soát quyền (82–87)</h3>
+<table>
+<thead>
+<tr>
+  <th style="text-align:right">Câu</th>
+  <th>Nội dung nguồn (CONFIRMED)</th>
+  <th style="text-align:right">Dòng TXT</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td style="text-align:right">82</td>
+  <td>Nhân viên không được tự cấp hoặc thay đổi quyền của mình.</td>
+  <td style="text-align:right">153</td>
+</tr>
+<tr>
+  <td style="text-align:right">83</td>
+  <td>Backend phải kiểm tra quyền đối với mọi API được bảo vệ, không chỉ ẩn nút trên giao diện.</td>
+  <td style="text-align:right">154</td>
+</tr>
+<tr>
+  <td style="text-align:right">84</td>
+  <td>Nhân viên truy cập trực tiếp URL không có quyền phải bị từ chối.</td>
+  <td style="text-align:right">155</td>
+</tr>
+<tr>
+  <td style="text-align:right">85</td>
+  <td>Khi thay đổi quyền, hệ thống phải áp dụng quyền mới đối với cả phiên đăng nhập đang hoạt động.</td>
+  <td style="text-align:right">156</td>
+</tr>
+<tr>
+  <td style="text-align:right">86</td>
+  <td>Ghi lịch sử tạo tài khoản, chỉnh sửa, đổi quyền, đặt lại mật khẩu, ngừng và kích hoạt lại tài khoản; không ghi mật khẩu vào log.</td>
+  <td style="text-align:right">157</td>
+</tr>
+<tr>
+  <td style="text-align:right">87</td>
+  <td>Các thông số MFA, giới hạn đăng nhập sai, thời hạn phiên và chính sách mật khẩu sẽ được đặc tả tập trung tại trang Thiết lập → Bảo mật.</td>
+  <td style="text-align:right">158</td>
+</tr>
+</tbody>
+</table>
+<h3>Đồng bộ toàn hệ thống (88–90)</h3>
+<table>
+<thead>
+<tr>
+  <th style="text-align:right">Câu</th>
+  <th>Nội dung nguồn (CONFIRMED)</th>
+  <th style="text-align:right">Dòng TXT</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td style="text-align:right">88</td>
+  <td>Những chức năng đã loại khỏi phạm vi dự án không được xuất hiện trong danh sách phân quyền.</td>
+  <td style="text-align:right">160</td>
+</tr>
+<tr>
+  <td style="text-align:right">89</td>
+  <td>Nhân viên ngừng hoạt động vẫn được hiển thị trong bộ lọc lịch sử của hóa đơn, nhập hàng, kiểm kho, sổ quỹ và báo cáo; không được chọn cho giao dịch mới.</td>
+  <td style="text-align:right">161</td>
+</tr>
+<tr>
+  <td style="text-align:right">90</td>
+  <td>Không thay đổi tên nhân viên đã được lưu trong lịch sử giao dịch chỉ vì hồ sơ nhân viên hiện tại được đổi tên.</td>
+  <td style="text-align:right">162</td>
+</tr>
+</tbody>
+</table>
+<h2>2. Pending gốc — giữ nguyên</h2>
+<table>
+<thead>
+<tr>
+  <th>Mã</th>
+  <th>Nội dung nguồn</th>
+  <th>Trạng thái</th>
+  <th style="text-align:right">Dòng TXT</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>P01</td>
+  <td>Giao diện chi tiết khi nhấn vào một tài khoản</td>
+  <td>Pending</td>
+  <td style="text-align:right">239</td>
+</tr>
+<tr>
+  <td>P02</td>
+  <td>Form chỉnh sửa tài khoản</td>
+  <td>Pending</td>
+  <td style="text-align:right">240</td>
+</tr>
+<tr>
+  <td>P03</td>
+  <td>Popup ngừng hoạt động</td>
+  <td>Pending</td>
+  <td style="text-align:right">241</td>
+</tr>
+<tr>
+  <td>P04</td>
+  <td>Popup kích hoạt lại tài khoản</td>
+  <td>Pending</td>
+  <td style="text-align:right">242</td>
+</tr>
+<tr>
+  <td>P05</td>
+  <td>Giao diện đặt lại mật khẩu</td>
+  <td>Pending</td>
+  <td style="text-align:right">243</td>
+</tr>
+<tr>
+  <td>P06</td>
+  <td>Thao tác khi chọn nhiều tài khoản</td>
+  <td>Pending</td>
+  <td style="text-align:right">244</td>
+</tr>
+<tr>
+  <td>P07</td>
+  <td>Giới hạn truy cập theo ngày và khung giờ</td>
+  <td>Pending</td>
+  <td style="text-align:right">245</td>
+</tr>
+<tr>
+  <td>P08</td>
+  <td>Chi tiết các quyền con trong từng nhóm</td>
+  <td>Pending</td>
+  <td style="text-align:right">246</td>
+</tr>
+<tr>
+  <td>P09</td>
+  <td>Cơ chế bổ sung Admin</td>
+  <td>Pending</td>
+  <td style="text-align:right">247</td>
+</tr>
+<tr>
+  <td>P10</td>
+  <td>Ma trận quyền kỹ thuật đầy đủ và mapping API</td>
+  <td>Pending</td>
+  <td style="text-align:right">248</td>
+</tr>
+</tbody>
+</table>
+<h2>3. Tích hợp và giới hạn</h2>
+<p>Câu 01–09, 26–48: một nguồn hồ sơ nhân viên/tài khoản, vòng đời tài khoản và thu hồi phiên; câu 49–60: chỉ Admin/Staff, không tạo vai trò tùy chỉnh, Admin bổ sung Pending (54/P09). Không mở rộng quyền chủ shop cho Admin bổ sung khi chưa giải quyết gate. Câu 63 giữ giới hạn Admin-only về giá. Câu 61–90: quyền nghiệp vụ, dữ liệu nhạy cảm, export độc lập, quyền own/others, backend enforcement và log; không vượt khóa sổ. Ma trận quyền kỹ thuật/mapping API P10 vẫn Pending.</p>
+<p><a href="../../../08-system-review/System_Functional_Baseline_v1.0.md">SFB v1.0</a> · <a href="../../../07-management/dependency-register.md">Dependency Register</a>. Không tự đóng Pending; chưa kiểm thử ứng dụng.</p>
+</body></html>

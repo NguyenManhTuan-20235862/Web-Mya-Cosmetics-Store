@@ -1,0 +1,485 @@
+<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>SCR-SETTINGS-STORE-001</title><style>body{font:16px/1.6 system-ui,sans-serif;color:#202b38;max-width:1040px;margin:36px auto;padding:0 24px}h1,h2,h3{color:#153d68}h2{border-bottom:1px solid #d9e2ec;margin-top:32px}table{border-collapse:collapse;width:100%;margin:16px 0}td,th{border:1px solid #d9e2ec;padding:8px;text-align:left;vertical-align:top}th{background:#e8f0f8}tr:nth-child(even){background:#f7f9fb}code{background:#edf2f6;padding:2px 4px} @media print{body{font-size:11pt;margin:0}tr{break-inside:avoid}}</style><body><h1>SCR-SETTINGS-STORE-001 — Thiết lập Thông tin cửa hàng</h1>
+<p><strong>Functional Baseline v1.0 giới hạn · tích hợp v1.7 · 06/12/2026</strong></p>
+<p>Chủ dự án đã xác nhận toàn bộ 64 đề xuất trong session; 4 mục Pending giữ nguyên. 2 ảnh được nêu trong TXT nguồn, không coi đây là lần kiểm chứng lại ảnh KiotViet. Mã SCR là mã quản lý tài liệu đề xuất do nguồn chưa cấp mã màn hình.</p>
+<p>Nguồn: <a href="../../../01-reference-analysis/thiet-lap/recovered-v1.7/thong-tin-cua-hang-source.txt">TXT gốc — nguyên byte</a>. Dòng TXT đánh số từ 1; các trạng thái Draft/PROPOSED trong TXT là lịch sử trước xác nhận. <a href="../../../01-reference-analysis/thiet-lap/recovered-v1.2/thong-tin-cua-hang.md">Tham chiếu v1.2 — lịch sử</a>.</p>
+<h2>1. Quyết định đã xác nhận — nguyên văn</h2>
+<h3>Phạm vi và giao diện chung (01–08)</h3>
+<table>
+<thead>
+<tr>
+  <th style="text-align:right">Câu</th>
+  <th>Nội dung nguồn (CONFIRMED)</th>
+  <th style="text-align:right">Dòng TXT</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td style="text-align:right">01</td>
+  <td>Chỉ chủ shop được truy cập và chỉnh sửa trang này.</td>
+  <td style="text-align:right">39</td>
+</tr>
+<tr>
+  <td style="text-align:right">02</td>
+  <td>Hệ thống chỉ có một hồ sơ thông tin cửa hàng.</td>
+  <td style="text-align:right">40</td>
+</tr>
+<tr>
+  <td style="text-align:right">03</td>
+  <td>Không có chức năng tạo thêm hoặc xóa cửa hàng.</td>
+  <td style="text-align:right">41</td>
+</tr>
+<tr>
+  <td style="text-align:right">04</td>
+  <td>Bỏ trường Hạn sử dụng vì đây là phần mềm riêng của shop.</td>
+  <td style="text-align:right">42</td>
+</tr>
+<tr>
+  <td style="text-align:right">05</td>
+  <td>Giữ địa chỉ truy cập dưới dạng chỉ đọc, lấy từ cấu hình triển khai hệ thống.</td>
+  <td style="text-align:right">43</td>
+</tr>
+<tr>
+  <td style="text-align:right">06</td>
+  <td>Quốc gia mặc định và cố định là Việt Nam.</td>
+  <td style="text-align:right">44</td>
+</tr>
+<tr>
+  <td style="text-align:right">07</td>
+  <td>Tên cửa hàng khởi tạo mặc định là Mya Cosmetics.</td>
+  <td style="text-align:right">45</td>
+</tr>
+<tr>
+  <td style="text-align:right">08</td>
+  <td>Giữ bố cục tổng quan và popup Chỉnh sửa tương tự ảnh tham chiếu.</td>
+  <td style="text-align:right">46</td>
+</tr>
+</tbody>
+</table>
+<h3>Thông tin cửa hàng (09–18)</h3>
+<table>
+<thead>
+<tr>
+  <th style="text-align:right">Câu</th>
+  <th>Nội dung nguồn (CONFIRMED)</th>
+  <th style="text-align:right">Dòng TXT</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td style="text-align:right">09</td>
+  <td>Tên cửa hàng là trường bắt buộc.</td>
+  <td style="text-align:right">50</td>
+</tr>
+<tr>
+  <td style="text-align:right">10</td>
+  <td>Tên cửa hàng tối đa 150 ký tự.</td>
+  <td style="text-align:right">51</td>
+</tr>
+<tr>
+  <td style="text-align:right">11</td>
+  <td>Tự động loại bỏ khoảng trắng thừa ở đầu và cuối.</td>
+  <td style="text-align:right">52</td>
+</tr>
+<tr>
+  <td style="text-align:right">12</td>
+  <td>Không chấp nhận tên chỉ chứa khoảng trắng.</td>
+  <td style="text-align:right">53</td>
+</tr>
+<tr>
+  <td style="text-align:right">13</td>
+  <td>Số điện thoại không bắt buộc khi lưu hồ sơ cửa hàng.</td>
+  <td style="text-align:right">54</td>
+</tr>
+<tr>
+  <td style="text-align:right">14</td>
+  <td>Số điện thoại hỗ trợ định dạng 0 và +84, kiểm tra hợp lệ khi nhập.</td>
+  <td style="text-align:right">55</td>
+</tr>
+<tr>
+  <td style="text-align:right">15</td>
+  <td>Không yêu cầu xác thực OTP khi thay đổi số điện thoại liên hệ.</td>
+  <td style="text-align:right">56</td>
+</tr>
+<tr>
+  <td style="text-align:right">16</td>
+  <td>Số điện thoại cửa hàng độc lập với số điện thoại đăng nhập của chủ shop.</td>
+  <td style="text-align:right">57</td>
+</tr>
+<tr>
+  <td style="text-align:right">17</td>
+  <td>Thay đổi tên cửa hàng không làm thay đổi tên tài khoản hoặc đường dẫn truy cập.</td>
+  <td style="text-align:right">58</td>
+</tr>
+<tr>
+  <td style="text-align:right">18</td>
+  <td>Trường chưa có dữ liệu hiển thị chữ “Chưa có”.</td>
+  <td style="text-align:right">59</td>
+</tr>
+</tbody>
+</table>
+<h3>Quản lý logo cửa hàng (19–28)</h3>
+<table>
+<thead>
+<tr>
+  <th style="text-align:right">Câu</th>
+  <th>Nội dung nguồn (CONFIRMED)</th>
+  <th style="text-align:right">Dòng TXT</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td style="text-align:right">19</td>
+  <td>Cho phép tải lên một logo đại diện của cửa hàng.</td>
+  <td style="text-align:right">63</td>
+</tr>
+<tr>
+  <td style="text-align:right">20</td>
+  <td>Dung lượng tối đa 2MB như ảnh tham chiếu.</td>
+  <td style="text-align:right">64</td>
+</tr>
+<tr>
+  <td style="text-align:right">21</td>
+  <td>Hỗ trợ định dạng JPG, JPEG, PNG và WebP.</td>
+  <td style="text-align:right">65</td>
+</tr>
+<tr>
+  <td style="text-align:right">22</td>
+  <td>Kiểm tra định dạng và dung lượng ở cả Frontend và Backend.</td>
+  <td style="text-align:right">66</td>
+</tr>
+<tr>
+  <td style="text-align:right">23</td>
+  <td>Hiển thị ảnh xem trước trước khi xác nhận thay đổi.</td>
+  <td style="text-align:right">67</td>
+</tr>
+<tr>
+  <td style="text-align:right">24</td>
+  <td>Giữ nguyên tỷ lệ ảnh, không kéo giãn logo.</td>
+  <td style="text-align:right">68</td>
+</tr>
+<tr>
+  <td style="text-align:right">25</td>
+  <td>Cho phép thay thế logo hiện tại.</td>
+  <td style="text-align:right">69</td>
+</tr>
+<tr>
+  <td style="text-align:right">26</td>
+  <td>Cho phép xóa logo và trở về ảnh đại diện mặc định của hệ thống.</td>
+  <td style="text-align:right">70</td>
+</tr>
+<tr>
+  <td style="text-align:right">27</td>
+  <td>Nếu tải ảnh thất bại thì giữ nguyên logo cũ.</td>
+  <td style="text-align:right">71</td>
+</tr>
+<tr>
+  <td style="text-align:right">28</td>
+  <td>Không sử dụng logo KiotViet làm ảnh mặc định.</td>
+  <td style="text-align:right">72</td>
+</tr>
+</tbody>
+</table>
+<h3>Quản lý địa chỉ (29–38)</h3>
+<table>
+<thead>
+<tr>
+  <th style="text-align:right">Câu</th>
+  <th>Nội dung nguồn (CONFIRMED)</th>
+  <th style="text-align:right">Dòng TXT</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td style="text-align:right">29</td>
+  <td>Giữ trường địa chỉ chi tiết.</td>
+  <td style="text-align:right">76</td>
+</tr>
+<tr>
+  <td style="text-align:right">30</td>
+  <td>Địa chỉ chi tiết tối đa 500 ký tự.</td>
+  <td style="text-align:right">77</td>
+</tr>
+<tr>
+  <td style="text-align:right">31</td>
+  <td>Giữ dropdown Tỉnh/Thành phố.</td>
+  <td style="text-align:right">78</td>
+</tr>
+<tr>
+  <td style="text-align:right">32</td>
+  <td>Giữ dropdown Phường/Xã.</td>
+  <td style="text-align:right">79</td>
+</tr>
+<tr>
+  <td style="text-align:right">33</td>
+  <td>Danh sách Phường/Xã phụ thuộc Tỉnh/Thành phố đã chọn.</td>
+  <td style="text-align:right">80</td>
+</tr>
+<tr>
+  <td style="text-align:right">34</td>
+  <td>Cho phép tìm kiếm địa danh có dấu và không dấu.</td>
+  <td style="text-align:right">81</td>
+</tr>
+<tr>
+  <td style="text-align:right">35</td>
+  <td>Khi đổi Tỉnh/Thành phố, tự xóa Phường/Xã không còn phù hợp.</td>
+  <td style="text-align:right">82</td>
+</tr>
+<tr>
+  <td style="text-align:right">36</td>
+  <td>Dùng chung nguồn danh mục địa giới hành chính với Khách hàng, Nhà cung cấp và Vận đơn.</td>
+  <td style="text-align:right">83</td>
+</tr>
+<tr>
+  <td style="text-align:right">37</td>
+  <td>Cho phép lưu hồ sơ khi chưa có địa chỉ; kiểm tra riêng các trường bắt buộc khi thực hiện nghiệp vụ giao hàng.</td>
+  <td style="text-align:right">84</td>
+</tr>
+<tr>
+  <td style="text-align:right">38</td>
+  <td>Không tích hợp bản đồ, GPS hoặc xác định vị trí tự động.</td>
+  <td style="text-align:right">85</td>
+</tr>
+</tbody>
+</table>
+<h3>Popup chỉnh sửa (39–46)</h3>
+<table>
+<thead>
+<tr>
+  <th style="text-align:right">Câu</th>
+  <th>Nội dung nguồn (CONFIRMED)</th>
+  <th style="text-align:right">Dòng TXT</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td style="text-align:right">39</td>
+  <td>Nhấn Chỉnh sửa mở popup như ảnh 2.</td>
+  <td style="text-align:right">89</td>
+</tr>
+<tr>
+  <td style="text-align:right">40</td>
+  <td>Tự động điền thông tin hiện tại của cửa hàng.</td>
+  <td style="text-align:right">90</td>
+</tr>
+<tr>
+  <td style="text-align:right">41</td>
+  <td>Nút Lưu chỉ khả dụng khi dữ liệu hợp lệ và có thay đổi.</td>
+  <td style="text-align:right">91</td>
+</tr>
+<tr>
+  <td style="text-align:right">42</td>
+  <td>Nút Bỏ qua không lưu dữ liệu.</td>
+  <td style="text-align:right">92</td>
+</tr>
+<tr>
+  <td style="text-align:right">43</td>
+  <td>Khi đóng popup có thay đổi chưa lưu, hiển thị xác nhận.</td>
+  <td style="text-align:right">93</td>
+</tr>
+<tr>
+  <td style="text-align:right">44</td>
+  <td>Sau khi lưu thành công, đóng popup và cập nhật giao diện ngay.</td>
+  <td style="text-align:right">94</td>
+</tr>
+<tr>
+  <td style="text-align:right">45</td>
+  <td>Nếu lưu thất bại, giữ nguyên nội dung đang nhập để người dùng thử lại.</td>
+  <td style="text-align:right">95</td>
+</tr>
+<tr>
+  <td style="text-align:right">46</td>
+  <td>Chặn việc gửi yêu cầu lưu nhiều lần liên tiếp.</td>
+  <td style="text-align:right">96</td>
+</tr>
+</tbody>
+</table>
+<h3>Liên kết với các module khác (47–56)</h3>
+<table>
+<thead>
+<tr>
+  <th style="text-align:right">Câu</th>
+  <th>Nội dung nguồn (CONFIRMED)</th>
+  <th style="text-align:right">Dòng TXT</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td style="text-align:right">47</td>
+  <td>Thông tin cửa hàng là nguồn dữ liệu tập trung dùng chung toàn hệ thống.</td>
+  <td style="text-align:right">100</td>
+</tr>
+<tr>
+  <td style="text-align:right">48</td>
+  <td>Logo được cung cấp cho module Mẫu in.</td>
+  <td style="text-align:right">101</td>
+</tr>
+<tr>
+  <td style="text-align:right">49</td>
+  <td>Tên cửa hàng được cung cấp cho mẫu in hóa đơn bán hàng.</td>
+  <td style="text-align:right">102</td>
+</tr>
+<tr>
+  <td style="text-align:right">50</td>
+  <td>Tên, điện thoại và địa chỉ được cung cấp cho mẫu in phiếu nhập hàng, trả hàng và trả hàng nhập.</td>
+  <td style="text-align:right">103</td>
+</tr>
+<tr>
+  <td style="text-align:right">51</td>
+  <td>Thông tin cửa hàng được cung cấp cho mẫu in phiếu thu, phiếu chi.</td>
+  <td style="text-align:right">104</td>
+</tr>
+<tr>
+  <td style="text-align:right">52</td>
+  <td>Tên cửa hàng được cung cấp cho tiêu đề các báo cáo.</td>
+  <td style="text-align:right">105</td>
+</tr>
+<tr>
+  <td style="text-align:right">53</td>
+  <td>Thông tin cửa hàng được dùng làm thông tin người gửi mặc định khi tạo giao hàng.</td>
+  <td style="text-align:right">106</td>
+</tr>
+<tr>
+  <td style="text-align:right">54</td>
+  <td>Thay đổi thông tin không làm thay đổi dữ liệu người gửi đã lưu trong vận đơn cũ.</td>
+  <td style="text-align:right">107</td>
+</tr>
+<tr>
+  <td style="text-align:right">55</td>
+  <td>Thay đổi thông tin không ảnh hưởng tồn kho, giá vốn, công nợ, doanh thu hoặc giá trị giao dịch lịch sử.</td>
+  <td style="text-align:right">108</td>
+</tr>
+<tr>
+  <td style="text-align:right">56</td>
+  <td>Không tự động đồng bộ sang website bán hàng Mya Cosmetics khi chưa có đặc tả tích hợp riêng.</td>
+  <td style="text-align:right">109</td>
+</tr>
+</tbody>
+</table>
+<h3>Phân quyền và an toàn dữ liệu (57–64)</h3>
+<table>
+<thead>
+<tr>
+  <th style="text-align:right">Câu</th>
+  <th>Nội dung nguồn (CONFIRMED)</th>
+  <th style="text-align:right">Dòng TXT</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td style="text-align:right">57</td>
+  <td>Backend kiểm tra quyền chủ shop, không chỉ ẩn nút trên giao diện.</td>
+  <td style="text-align:right">113</td>
+</tr>
+<tr>
+  <td style="text-align:right">58</td>
+  <td>Nhân viên được sử dụng thông tin cửa hàng trong các nghiệp vụ mà họ có quyền thực hiện.</td>
+  <td style="text-align:right">114</td>
+</tr>
+<tr>
+  <td style="text-align:right">59</td>
+  <td>Ghi lịch sử mỗi lần cập nhật thông tin cửa hàng.</td>
+  <td style="text-align:right">115</td>
+</tr>
+<tr>
+  <td style="text-align:right">60</td>
+  <td>Lưu giá trị trước và sau khi thay đổi.</td>
+  <td style="text-align:right">116</td>
+</tr>
+<tr>
+  <td style="text-align:right">61</td>
+  <td>Lưu người thực hiện và thời gian thay đổi.</td>
+  <td style="text-align:right">117</td>
+</tr>
+<tr>
+  <td style="text-align:right">62</td>
+  <td>Ghi lịch sử tải lên, thay thế và xóa logo.</td>
+  <td style="text-align:right">118</td>
+</tr>
+<tr>
+  <td style="text-align:right">63</td>
+  <td>Không ghi lịch sử thay đổi nếu dữ liệu không thực sự thay đổi.</td>
+  <td style="text-align:right">119</td>
+</tr>
+<tr>
+  <td style="text-align:right">64</td>
+  <td>Nếu hai phiên chỉnh sửa cùng lúc, cảnh báo khi dữ liệu đã được cập nhật bởi phiên khác để tránh ghi đè.</td>
+  <td style="text-align:right">120</td>
+</tr>
+</tbody>
+</table>
+<h2>2. Pending gốc — giữ nguyên</h2>
+<table>
+<thead>
+<tr>
+  <th>Mã</th>
+  <th>Nội dung nguồn</th>
+  <th>Trạng thái</th>
+  <th style="text-align:right">Dòng TXT</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>PENDING-01</td>
+  <td>Giao diện thực tế khi nhấn Chọn ảnh đại diện.</td>
+  <td>Pending</td>
+  <td style="text-align:right">143</td>
+</tr>
+<tr>
+  <td>PENDING-02</td>
+  <td>Giao diện sau khi đã tải logo và thao tác thay thế, xóa logo.</td>
+  <td>Pending</td>
+  <td style="text-align:right">144</td>
+</tr>
+<tr>
+  <td>PENDING-03</td>
+  <td>Vị trí, kích thước và cách hiển thị logo trên từng mẫu in.</td>
+  <td>Pending</td>
+  <td style="text-align:right">145</td>
+</tr>
+<tr>
+  <td>PENDING-04</td>
+  <td>Khi in lại chứng từ cũ, sử dụng thông tin cửa hàng hiện tại hay thông tin tại thời điểm tạo chứng từ.</td>
+  <td>Pending</td>
+  <td style="text-align:right">146</td>
+</tr>
+</tbody>
+</table>
+<h2>3. Tích hợp và giới hạn</h2>
+<p>Câu 47–56: một nguồn thông tin cửa hàng; không hồi tố người gửi vận đơn, không tự đồng bộ storefront. PENDING-03/04 về cách hiện logo và thông tin cửa hàng khi in lại giữ nguyên; quy tắc Mẫu in về dữ liệu chứng từ lịch sử không tự giải quyết snapshot nhận diện cửa hàng. Câu 05 địa chỉ truy cập chỉ đọc, không đổi tên miền.</p>
+<p><a href="../../../08-system-review/System_Functional_Baseline_v1.0.md">SFB v1.0</a> · <a href="../../../07-management/dependency-register.md">Dependency Register</a>. Không tự đóng Pending, chưa kiểm thử ứng dụng.</p>
+<h2>4. Feature ID có trong nguồn</h2>
+<table>
+<thead>
+<tr>
+  <th>Mã</th>
+  <th>Tên chức năng</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>FT-SET-STORE-001</td>
+  <td>Xem thông tin cửa hàng</td>
+</tr>
+<tr>
+  <td>FT-SET-STORE-002</td>
+  <td>Cập nhật thông tin cửa hàng</td>
+</tr>
+<tr>
+  <td>FT-SET-STORE-003</td>
+  <td>Quản lý logo cửa hàng</td>
+</tr>
+<tr>
+  <td>FT-SET-STORE-004</td>
+  <td>Quản lý thông tin địa chỉ</td>
+</tr>
+<tr>
+  <td>FT-SET-STORE-005</td>
+  <td>Đồng bộ thông tin với các module liên quan</td>
+</tr>
+<tr>
+  <td>FT-SET-STORE-006</td>
+  <td>Phân quyền và lịch sử thay đổi</td>
+</tr>
+</tbody>
+</table>
+</body></html>

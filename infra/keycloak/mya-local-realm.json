@@ -1,0 +1,87 @@
+{
+  "realm": "mya-local",
+  "enabled": true,
+  "registrationAllowed": false,
+  "bruteForceProtected": true,
+  "clients": [
+    {
+      "clientId": "mya-web",
+      "enabled": true,
+      "secret": "mya-oidc-local-only",
+      "publicClient": false,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "redirectUris": [
+        "http://localhost:5173/auth/callback"
+      ],
+      "webOrigins": [
+        "http://localhost:5173"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256"
+      }
+    }
+  ],
+  "users": [
+    {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "username": "admin",
+      "enabled": true,
+      "firstName": "Mya",
+      "lastName": "admin",
+      "email": "admin@demo.invalid",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "MyaLocalTest123!",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "username": "warehouse",
+      "enabled": true,
+      "firstName": "Mya",
+      "lastName": "warehouse",
+      "email": "warehouse@demo.invalid",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "MyaLocalTest123!",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000003",
+      "username": "orders",
+      "enabled": true,
+      "firstName": "Mya",
+      "lastName": "orders",
+      "email": "orders@demo.invalid",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "MyaLocalTest123!",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000004",
+      "username": "accounting",
+      "enabled": true,
+      "firstName": "Mya",
+      "lastName": "accounting",
+      "email": "accounting@demo.invalid",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "MyaLocalTest123!",
+          "temporary": false
+        }
+      ]
+    }
+  ]
+}

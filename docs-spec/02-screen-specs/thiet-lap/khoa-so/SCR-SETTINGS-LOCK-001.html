@@ -1,0 +1,408 @@
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Khóa sổ</title><style>body{font:16px/1.6 system-ui,sans-serif;color:#202b38;max-width:1000px;margin:36px auto;padding:0 24px}h1,h2,h3{color:#153d68}table{width:100%;border-collapse:collapse}td,th{border:1px solid #d9e2ec;padding:8px;vertical-align:top;text-align:left}th{background:#e9f0f7}code{background:#f1f4f7;padding:2px}a{color:#195c9f}@media print{body{margin:0;font-size:11pt}tr{break-inside:avoid}}</style></head><body><h1>Thiết lập → Khóa sổ — SCR-SETTINGS-LOCK-001</h1>
+<p><strong>Functional Baseline v1.0 giới hạn — nguyên văn đề xuất đã duyệt.</strong></p>
+<p>Nguồn: cuộc trò chuyện Mya Cosmetics, ngày 05/12/2026. Chủ dự án xác nhận toàn bộ 70 đề xuất; các ảnh và chức năng còn thiếu giữ Pending. Nội dung bảng dưới đây được chép từ các đề xuất hiển thị trong hội thoại, giữ số thứ tự.</p>
+<h2>1. Nguồn tham chiếu và phạm vi</h2>
+<ul>
+<li><a href="../../../01-reference-analysis/thiet-lap/recovered-v1.2/khoa-so.md">Bản phục hồi quan sát v1.2</a> (lưu lịch sử, không phải nguồn ưu tiên cho nội dung đã phục hồi).</li>
+<li><a href="../../../08-system-review/System_Functional_Baseline_v1.0.md">System Functional Baseline v1.0</a>.</li>
+<li><a href="../../../08-system-review/System_Cross_Module_Contracts_v1.1.md">Cross-module contracts v1.1</a>.</li>
+<li>Chưa thiết kế kỹ thuật hoàn chỉnh, chưa kiểm thử ứng dụng, chưa triển khai.</li>
+</ul>
+<h2>2. Danh sách quyết định nguyên văn — CONFIRMED</h2>
+<h3>A. Phạm vi và giao diện</h3>
+<table>
+<thead>
+<tr>
+  <th style="text-align:right">Câu</th>
+  <th>Nội dung</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td style="text-align:right">01</td>
+  <td>Giữ chức năng Khóa sổ trong nhóm Dữ liệu của trang Thiết lập.</td>
+</tr>
+<tr>
+  <td style="text-align:right">02</td>
+  <td>Chỉ chủ shop được truy cập và thay đổi thiết lập khóa sổ.</td>
+</tr>
+<tr>
+  <td style="text-align:right">03</td>
+  <td>Mặc định chức năng khóa sổ ở trạng thái tắt.</td>
+</tr>
+<tr>
+  <td style="text-align:right">04</td>
+  <td>Áp dụng chung cho toàn bộ cửa hàng.</td>
+</tr>
+<tr>
+  <td style="text-align:right">05</td>
+  <td>Không có thiết lập khóa sổ theo chi nhánh.</td>
+</tr>
+<tr>
+  <td style="text-align:right">06</td>
+  <td>Khi bật, hiển thị trường ngày khóa sổ.</td>
+</tr>
+<tr>
+  <td style="text-align:right">07</td>
+  <td>Ngày khóa sổ là thông tin bắt buộc.</td>
+</tr>
+<tr>
+  <td style="text-align:right">08</td>
+  <td>Không được chọn ngày khóa sổ trong tương lai.</td>
+</tr>
+<tr>
+  <td style="text-align:right">09</td>
+  <td>Hiển thị rõ phạm vi giao dịch bị khóa.</td>
+</tr>
+<tr>
+  <td style="text-align:right">10</td>
+  <td>Có popup xác nhận trước khi lưu thiết lập.</td>
+</tr>
+</tbody>
+</table>
+<h3>B. Quy tắc thời gian</h3>
+<table>
+<thead>
+<tr>
+  <th style="text-align:right">Câu</th>
+  <th>Nội dung</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td style="text-align:right">11</td>
+  <td>Khóa sổ dựa trên thời gian giao dịch, không phải thời gian tạo bản ghi.</td>
+</tr>
+<tr>
+  <td style="text-align:right">12</td>
+  <td>Khóa tất cả giao dịch trước ngày khóa sổ, không bao gồm chính ngày khóa sổ.</td>
+</tr>
+<tr>
+  <td style="text-align:right">13</td>
+  <td>Sử dụng múi giờ Việt Nam UTC+7.</td>
+</tr>
+<tr>
+  <td style="text-align:right">14</td>
+  <td>Không cho phép tạo giao dịch mới có thời gian thuộc kỳ đã khóa.</td>
+</tr>
+<tr>
+  <td style="text-align:right">15</td>
+  <td>Không cho phép chuyển giao dịch từ kỳ chưa khóa về kỳ đã khóa.</td>
+</tr>
+<tr>
+  <td style="text-align:right">16</td>
+  <td>Không cho phép chuyển giao dịch từ kỳ đã khóa sang kỳ chưa khóa để né khóa sổ.</td>
+</tr>
+<tr>
+  <td style="text-align:right">17</td>
+  <td>Được phép tăng ngày khóa sổ để mở rộng phạm vi khóa.</td>
+</tr>
+<tr>
+  <td style="text-align:right">18</td>
+  <td>Khi giảm ngày khóa sổ, phải xác thực lại và nhập lý do.</td>
+</tr>
+<tr>
+  <td style="text-align:right">19</td>
+  <td>Mỗi thời điểm chỉ có một ngày khóa sổ đang áp dụng.</td>
+</tr>
+<tr>
+  <td style="text-align:right">20</td>
+  <td>Không tự động khóa sổ theo ngày, tháng hoặc năm.</td>
+</tr>
+</tbody>
+</table>
+<h3>C. Hành vi đối với giao dịch đã khóa</h3>
+<table>
+<thead>
+<tr>
+  <th style="text-align:right">Câu</th>
+  <th>Nội dung</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td style="text-align:right">21</td>
+  <td>Vẫn được xem chi tiết giao dịch.</td>
+</tr>
+<tr>
+  <td style="text-align:right">22</td>
+  <td>Vẫn được in chứng từ nếu có quyền.</td>
+</tr>
+<tr>
+  <td style="text-align:right">23</td>
+  <td>Vẫn được xuất file nếu có quyền.</td>
+</tr>
+<tr>
+  <td style="text-align:right">24</td>
+  <td>Không cho phép chỉnh sửa thông tin chứng từ.</td>
+</tr>
+<tr>
+  <td style="text-align:right">25</td>
+  <td>Không cho phép sửa ghi chú trực tiếp trên chứng từ đã khóa.</td>
+</tr>
+<tr>
+  <td style="text-align:right">26</td>
+  <td>Không cho phép hủy giao dịch đã khóa.</td>
+</tr>
+<tr>
+  <td style="text-align:right">27</td>
+  <td>Không cho phép xóa giao dịch đã khóa.</td>
+</tr>
+<tr>
+  <td style="text-align:right">28</td>
+  <td>Không cho phép thay đổi số lượng, đơn giá, giảm giá và giá trị giao dịch.</td>
+</tr>
+<tr>
+  <td style="text-align:right">29</td>
+  <td>Không cho phép sửa phương thức thanh toán của khoản thanh toán đã khóa.</td>
+</tr>
+<tr>
+  <td style="text-align:right">30</td>
+  <td>Không cho phép thay đổi khách hàng, nhà cung cấp hoặc nhân viên trên chứng từ đã khóa.</td>
+</tr>
+<tr>
+  <td style="text-align:right">31</td>
+  <td>Được sao chép chứng từ nếu module nguồn hỗ trợ, nhưng chứng từ mới phải có ngày hợp lệ.</td>
+</tr>
+<tr>
+  <td style="text-align:right">32</td>
+  <td>Các thao tác chỉ mang tính cá nhân như đánh dấu sao vẫn được sử dụng.</td>
+</tr>
+<tr>
+  <td style="text-align:right">33</td>
+  <td>Hiển thị thông báo giải thích khi thao tác bị chặn bởi khóa sổ.</td>
+</tr>
+<tr>
+  <td style="text-align:right">34</td>
+  <td>Chủ shop cũng không được bỏ qua khóa sổ trực tiếp khi chỉnh sửa giao dịch.</td>
+</tr>
+</tbody>
+</table>
+<h3>D. Liên kết với các module nghiệp vụ</h3>
+<table>
+<thead>
+<tr>
+  <th style="text-align:right">Câu</th>
+  <th>Nội dung</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td style="text-align:right">35</td>
+  <td>Khóa sổ không làm thay đổi số lượng tồn kho hiện tại.</td>
+</tr>
+<tr>
+  <td style="text-align:right">36</td>
+  <td>Khóa sổ không tự động tính lại giá vốn.</td>
+</tr>
+<tr>
+  <td style="text-align:right">37</td>
+  <td>Khóa sổ không tạo thêm phiếu thu hoặc phiếu chi.</td>
+</tr>
+<tr>
+  <td style="text-align:right">38</td>
+  <td>Khóa sổ không tự động tất toán công nợ.</td>
+</tr>
+<tr>
+  <td style="text-align:right">39</td>
+  <td>Đặt hàng không bị khóa trực tiếp, phù hợp baseline Đặt hàng.</td>
+</tr>
+<tr>
+  <td style="text-align:right">40</td>
+  <td>Không được tạo hóa đơn từ phiếu đặt hàng với ngày thuộc kỳ đã khóa.</td>
+</tr>
+<tr>
+  <td style="text-align:right">41</td>
+  <td>Cho phép trả hàng từ hóa đơn đã khóa nếu phiếu trả hàng được lập trong kỳ chưa khóa và đáp ứng quy tắc trả hàng.</td>
+</tr>
+<tr>
+  <td style="text-align:right">42</td>
+  <td>Phiếu trả hàng mới không được sửa ngược dữ liệu tài chính lịch sử của hóa đơn đã khóa.</td>
+</tr>
+<tr>
+  <td style="text-align:right">43</td>
+  <td>Cho phép thanh toán công nợ phát sinh từ hóa đơn cũ nếu khoản thanh toán được ghi nhận trong kỳ chưa khóa.</td>
+</tr>
+<tr>
+  <td style="text-align:right">44</td>
+  <td>Áp dụng tương tự với thanh toán công nợ nhà cung cấp.</td>
+</tr>
+<tr>
+  <td style="text-align:right">45</td>
+  <td>Điều chỉnh công nợ phải tạo giao dịch điều chỉnh mới trong kỳ chưa khóa.</td>
+</tr>
+<tr>
+  <td style="text-align:right">46</td>
+  <td>Phiếu kiểm kho nháp có ngày thuộc kỳ đã khóa phải được chuyển sang ngày hợp lệ theo quyền trước khi cân bằng kho; nếu không thì không được hoàn thành.</td>
+</tr>
+<tr>
+  <td style="text-align:right">47</td>
+  <td>Không cho phép sửa hoặc hủy phiếu kiểm kho đã cân bằng thuộc kỳ đã khóa.</td>
+</tr>
+<tr>
+  <td style="text-align:right">48</td>
+  <td>Vận đơn vẫn được cập nhật trạng thái giao hàng nếu không ghi đè dữ liệu tài chính, tồn kho đã khóa.</td>
+</tr>
+<tr>
+  <td style="text-align:right">49</td>
+  <td>Khi đơn chuyển hoàn cần hoàn kho hoặc hoàn tiền, ghi nhận giao dịch tương ứng trong kỳ chưa khóa, theo baseline Vận đơn và Trả hàng.</td>
+</tr>
+<tr>
+  <td style="text-align:right">50</td>
+  <td>Không cho phép thao tác hàng loạt làm thay đổi giao dịch đã khóa.</td>
+</tr>
+<tr>
+  <td style="text-align:right">51</td>
+  <td>Không được dùng Import file để vượt qua khóa sổ.</td>
+</tr>
+<tr>
+  <td style="text-align:right">52</td>
+  <td>Báo cáo vẫn sử dụng nguồn dữ liệu nghiệp vụ đã được thống nhất tại các module trước.</td>
+</tr>
+</tbody>
+</table>
+<h3>E. Tắt khóa sổ và bảo mật</h3>
+<table>
+<thead>
+<tr>
+  <th style="text-align:right">Câu</th>
+  <th>Nội dung</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td style="text-align:right">53</td>
+  <td>Chỉ chủ shop được tắt khóa sổ.</td>
+</tr>
+<tr>
+  <td style="text-align:right">54</td>
+  <td>Hiển thị popup cảnh báo trước khi tắt.</td>
+</tr>
+<tr>
+  <td style="text-align:right">55</td>
+  <td>Bắt buộc nhập lý do khi tắt khóa sổ.</td>
+</tr>
+<tr>
+  <td style="text-align:right">56</td>
+  <td>Yêu cầu xác thực lại mật khẩu và 2FA nếu chính sách áp dụng trước khi tắt hoặc thu hẹp phạm vi khóa sổ.</td>
+</tr>
+<tr>
+  <td style="text-align:right">57</td>
+  <td>Tắt khóa sổ không tự động chỉnh sửa hay xóa dữ liệu.</td>
+</tr>
+<tr>
+  <td style="text-align:right">58</td>
+  <td>Tắt khóa sổ không đồng nghĩa với cấp thêm quyền cho nhân viên.</td>
+</tr>
+<tr>
+  <td style="text-align:right">59</td>
+  <td>Lưu lịch sử bật, tắt và thay đổi ngày khóa sổ.</td>
+</tr>
+<tr>
+  <td style="text-align:right">60</td>
+  <td>Lịch sử lưu người thực hiện, thời gian, giá trị trước/sau và lý do thay đổi.</td>
+</tr>
+<tr>
+  <td style="text-align:right">61</td>
+  <td>Không cho phép sửa hoặc xóa lịch sử khóa sổ thông qua giao diện nghiệp vụ.</td>
+</tr>
+<tr>
+  <td style="text-align:right">62</td>
+  <td>Liên kết với module Lịch sử thao tác.</td>
+</tr>
+</tbody>
+</table>
+<h3>F. Yêu cầu kỹ thuật và trạng thái hệ thống</h3>
+<table>
+<thead>
+<tr>
+  <th style="text-align:right">Câu</th>
+  <th>Nội dung</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td style="text-align:right">63</td>
+  <td>Kiểm tra khóa sổ tại Backend, không chỉ vô hiệu hóa nút ở Frontend.</td>
+</tr>
+<tr>
+  <td style="text-align:right">64</td>
+  <td>Kiểm tra khóa sổ đối với mọi API tạo, sửa, hủy và xóa giao dịch liên quan.</td>
+</tr>
+<tr>
+  <td style="text-align:right">65</td>
+  <td>Kiểm tra lại trạng thái khóa sổ ngay khi lưu giao dịch, kể cả khi form đã được mở từ trước.</td>
+</tr>
+<tr>
+  <td style="text-align:right">66</td>
+  <td>Nếu một nghiệp vụ liên quan nhiều chứng từ, phải kiểm tra toàn bộ trước khi ghi dữ liệu; nếu có xung đột khóa sổ thì không ghi một phần.</td>
+</tr>
+<tr>
+  <td style="text-align:right">67</td>
+  <td>Khi lưu thiết lập thất bại, giữ nguyên cấu hình cũ.</td>
+</tr>
+<tr>
+  <td style="text-align:right">68</td>
+  <td>Chống gửi trùng yêu cầu thay đổi thiết lập.</td>
+</tr>
+<tr>
+  <td style="text-align:right">69</td>
+  <td>Khóa sổ không thay thế các quy tắc phân quyền và giới hạn thay đổi thời gian giao dịch đã chốt tại Thiết lập Đơn hàng.</td>
+</tr>
+<tr>
+  <td style="text-align:right">70</td>
+  <td>Không triển khai mở khóa từng giao dịch, từng nhân viên hoặc từng module trong phiên bản đầu tiên.</td>
+</tr>
+</tbody>
+</table>
+<h2>3. Pending</h2>
+<table>
+<thead>
+<tr>
+  <th>Mã</th>
+  <th>Nội dung</th>
+  <th>Trạng thái</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>P01</td>
+  <td>Giao diện sau khi bật khóa sổ</td>
+  <td>Pending</td>
+</tr>
+<tr>
+  <td>P02</td>
+  <td>Bộ chọn ngày khóa sổ</td>
+  <td>Pending</td>
+</tr>
+<tr>
+  <td>P03</td>
+  <td>Popup xác nhận bật khóa sổ</td>
+  <td>Pending</td>
+</tr>
+<tr>
+  <td>P04</td>
+  <td>Popup xác nhận tắt khóa sổ</td>
+  <td>Pending</td>
+</tr>
+<tr>
+  <td>P05</td>
+  <td>Giao diện thay đổi ngày khóa sổ</td>
+  <td>Pending</td>
+</tr>
+<tr>
+  <td>P06</td>
+  <td>Thông báo khi chỉnh sửa giao dịch đã khóa</td>
+  <td>Pending</td>
+</tr>
+<tr>
+  <td>P07</td>
+  <td>Hành vi thực tế đối với các chứng từ liên kết</td>
+  <td>Pending</td>
+</tr>
+</tbody>
+</table>
+<p>Ví dụ theo quyết định 12: ngày khóa 01/12/2026 thì khóa 30/11 trở về trước; chính ngày 01/12 chưa khóa. Câu 46 áp dụng phiếu kiểm kho nháp; đối chiếu ranh giới với câu 16 trong bước rà soát sau, không tự sửa quyết định.</p>
+<h2>4. Giới hạn bản cập nhật</h2>
+<p>Chỉ phục hồi nội dung đã xác nhận. Chưa thực hiện bước đối chiếu toàn bộ mâu thuẫn, chuẩn hóa danh mục AC/TC hay đóng dependency.</p>
+</body></html>

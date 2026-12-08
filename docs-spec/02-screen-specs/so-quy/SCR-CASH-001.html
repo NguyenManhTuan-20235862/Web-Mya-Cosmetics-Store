@@ -1,0 +1,486 @@
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>SCR-CASH-001</title><style>body{font:16px/1.65 system-ui,sans-serif;color:#202b38;max-width:1080px;margin:42px auto;padding:0 24px}h1{font-size:32px;color:#143b62;border-bottom:3px solid #2c72aa;padding-bottom:12px}h2{font-size:23px;margin-top:32px;color:#143b62}table{border-collapse:collapse;width:100%;margin:16px 0;font-size:14px}th,td{border:1px solid #dce5ee;padding:9px;text-align:left;vertical-align:top}th{background:#edf4fa}tr:nth-child(even){background:#f8fafc}a{color:#1f69a7}code{background:#eff3f7;padding:2px 4px} @media print{body{margin:0;max-width:none}tr{break-inside:avoid}a{color:#222}}</style></head><body><aside style="padding:12px 16px;margin:12px;border:1px solid #9ca3af;background:#f3f4f6;color:#172033;font:14px/1.5 system-ui"><strong>Quy tắc hiện hành 05/12/2026:</strong> <a href="../../08-system-review/System_Functional_Baseline_v1.0.html">System Functional Baseline v1.0</a> ưu tiên khi mâu thuẫn. Cấm xuất vượt tồn; bỏ Kênh bán; Pending và quy tắc không mâu thuẫn giữ nguyên.</aside><h1>SCR-CASH-001 — Sổ quỹ</h1>
+<p><strong>Functional Baseline v1.0 giới hạn · 04/12/2026 · MOD-CASHBOOK</strong></p>
+<p>123 xác nhận (115 quyết định + 8 phương án), 16 ảnh tham chiếu, 13 yêu cầu ảnh thiếu Pending. Đây là hợp đồng chức năng, không phải chứng nhận chạy được hoặc production-ready. Phạm vi một cửa hàng; không mở API ngân hàng, ví điện tử, khóa sổ tháng, kế toán chuyên nghiệp, khai thuế, bảng cân đối, hay đối tác giao hàng. Không thay thế quy tắc kho và không mở nhánh RET-002 Draft v0.2.</p>
+<h2>1. Bố cục và điều hướng</h2>
+<p>Menu Sổ quỹ → màn hình chính, sidebar lọc cuộn độc lập; thanh tìm mã, tìm nâng cao, + Phiếu thu, + Phiếu chi, Xuất file và cài đặt cột; khu KPI 4 số; danh sách; chi tiết inline. Quỹ mặc định Tiền mặt, thời gian Tháng này. Chọn Ngân hàng (nhiều tài khoản) hoặc Tổng quỹ. Trong Tổng quỹ khi tạo phiếu phải xác định quỹ thực; không có quỹ lưu trữ tên Tổng quỹ. Thao tác chuyển quỹ, tài khoản ngân hàng, loại thu chi và số dư khởi tạo cần UI thiết kế bổ sung; ảnh chưa có. Gear/? chưa quan sát nội dung, không gán chức năng suy đoán.</p>
+<table>
+<thead>
+<tr>
+  <th>KPI</th>
+  <th>Định nghĩa</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>Quỹ đầu kỳ O</td>
+  <td>Số dư từ khởi tạo hợp lệ và các sự kiện thu/chi hợp lệ trước kỳ</td>
+</tr>
+<tr>
+  <td>Tổng thu I</td>
+  <td>Tổng giá trị thu dương trong kỳ</td>
+</tr>
+<tr>
+  <td>Tổng chi E</td>
+  <td>Tổng giá trị chi âm trong kỳ</td>
+</tr>
+<tr>
+  <td>Tồn quỹ C</td>
+  <td>O + I + E</td>
+</tr>
+</tbody>
+</table>
+<p>Số dư theo sổ, không phải số dư ngân hàng xác minh trực tuyến. Khi xem quỹ đơn, tính chuyển quỹ vào và ra quỹ đó; khi xem tập nhiều quỹ, đề xuất kỹ thuật loại cặp nội bộ nằm trọn trong tập, không loại chuyển qua ranh giới tập. Tổng quỹ loại cặp nội bộ khỏi tổng thu/chi bên ngoài. Ví dụ tiền mặt 10 triệu, ngân hàng 5 triệu, chuyển 3 triệu: 7 và 8 triệu, tổng 15 triệu; không doanh thu/chi phí. Chỉ phụ thuộc quỹ/kỳ, không đổi vì từ khóa hay bộ lọc danh sách. Phiếu hủy không tham gia số dư hiện hành. Quy tắc as-of lịch sử, ngày hiệu lực hủy, cutover và backdate còn Pending; không chạy cập nhật lịch sử thiếu hợp đồng. Tháng này theo múi giờ cửa hàng (đề xuất Asia/Ho_Chi_Minh, biên đầu kỳ inclusive/cuối exclusive).</p>
+<h2>2. Danh sách, bộ lọc và cột</h2>
+<table>
+<thead>
+<tr>
+  <th>Bộ lọc</th>
+  <th>Mặc định / hành vi</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>Quỹ</td>
+  <td>Tiền mặt, Ngân hàng, Tổng quỹ; không ví</td>
+</tr>
+<tr>
+  <td>Thời gian</td>
+  <td>Tháng này; Hôm nay, Hôm qua, 7 ngày qua, Tháng này, Tháng trước và tùy chỉnh theo common; Toàn thời gian nếu cần xem lịch sử (đề xuất UI)</td>
+</tr>
+<tr>
+  <td>Loại chứng từ</td>
+  <td>Không chọn = cả thu và chi</td>
+</tr>
+<tr>
+  <td>Loại thu chi</td>
+  <td>Multi-select theo danh mục hợp lệ; loại ngừng sử dụng vẫn dùng để lọc lịch sử</td>
+</tr>
+<tr>
+  <td>Trạng thái</td>
+  <td>Đã thanh toán mặc định; Đã hủy có thể tra cứu</td>
+</tr>
+<tr>
+  <td>Hạch toán KQKD</td>
+  <td>Tất cả / Có / Không</td>
+</tr>
+<tr>
+  <td>Người tạo</td>
+  <td>Employee Selector lịch sử, gồm inactive</td>
+</tr>
+<tr>
+  <td>Nhân viên</td>
+  <td>Người thu hoặc chi, không đồng nhất người tạo</td>
+</tr>
+<tr>
+  <td>Đối tượng</td>
+  <td>Tất cả / Khách hàng / NCC / Nhân viên / Khác</td>
+</tr>
+<tr>
+  <td>Tên, mã / điện thoại</td>
+  <td>Tìm gần đúng, phân biệt các đối tượng trùng tên bằng mã</td>
+</tr>
+<tr>
+  <td>Công nợ</td>
+  <td>Tính vào công nợ / Không tính vào công nợ / Không có công nợ (mặc định cả ba)</td>
+</tr>
+</tbody>
+</table>
+<p>Công nợ ba lựa chọn cần định nghĩa: đề xuất kỹ thuật phân loại theo bản chất voucher và khả năng có ledger, không theo số dư hiện tại của đối tượng; nghĩa chính xác và trạng thái ngược cần nghiệm thu. OR trong nhóm nhiều lựa chọn, AND giữa nhóm; mã/ghi chú tìm nâng cao AND nếu cùng nhập, tìm nhanh mã. Tìm kiếm không dấu, không phân biệt hoa thường theo common; trạng thái không chọn hết còn cần xác nhận hành vi cụ thể. Sort transaction time DESC; tie-break ID bất biến (đề xuất). Phân trang 10/20/50/100 default20. Sao cá nhân, giữ chọn qua trang, xóa khi đổi điều kiện; mở tối đa một inline. Cột lưu theo tài khoản, ít nhất một, có restore. Tổng số kết quả tính toàn tập, không nhầm với KPI. Không hỗ trợ chi nhánh.</p>
+<table>
+<thead>
+<tr>
+  <th>Cột mặc định (5)</th>
+  <th>Cột tùy chọn (12)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>Mã phiếu</td>
+  <td>Thời gian tạo</td>
+</tr>
+<tr>
+  <td>Thời gian</td>
+  <td>Người tạo</td>
+</tr>
+<tr>
+  <td>Loại thu chi</td>
+  <td>Nhân viên</td>
+</tr>
+<tr>
+  <td>Người nộp/nhận</td>
+  <td>Tên tài khoản</td>
+</tr>
+<tr>
+  <td>Giá trị</td>
+  <td>Số tài khoản</td>
+</tr>
+<tr>
+  <td></td>
+  <td>Mã người nộp/nhận</td>
+</tr>
+<tr>
+  <td></td>
+  <td>Số điện thoại</td>
+</tr>
+<tr>
+  <td></td>
+  <td>Địa chỉ</td>
+</tr>
+<tr>
+  <td></td>
+  <td>Nội dung chuyển khoản</td>
+</tr>
+<tr>
+  <td></td>
+  <td>Ghi chú</td>
+</tr>
+<tr>
+  <td></td>
+  <td>Loại sổ quỹ</td>
+</tr>
+<tr>
+  <td></td>
+  <td>Trạng thái</td>
+</tr>
+</tbody>
+</table>
+<p>Số tài khoản/điện thoại/địa chỉ là dữ liệu giới hạn quyền. Empty: không có kết quả, giữ bộ lọc; Loading: khóa tác vụ trùng; lỗi: thông báo thử lại và không thay bằng số 0; hết trang thì về trang hợp lệ (đề xuất UI).</p>
+<h2>3. Form dùng chung tạo phiếu thu/chi</h2>
+<table>
+<thead>
+<tr>
+  <th>Trường</th>
+  <th>Kiểu / ràng buộc</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>Mã phiếu</td>
+  <td>Auto khi trống hoặc mã nhập duy nhất, bất biến sau lưu</td>
+</tr>
+<tr>
+  <td>Thời gian</td>
+  <td>Mặc định giờ hiện tại; sửa theo quyền và gate kỳ/backdate</td>
+</tr>
+<tr>
+  <td>Loại thu/chi</td>
+  <td>Bắt buộc, đúng chiều, đang hoạt động; loại hệ thống gắn nguồn hợp lệ</td>
+</tr>
+<tr>
+  <td>Người tạo</td>
+  <td>Tự ghi actor xác thực, không sửa</td>
+</tr>
+<tr>
+  <td>Người thu/chi</td>
+  <td>Mặc định actor; chọn nhân viên hoạt động theo quyền</td>
+</tr>
+<tr>
+  <td>Quỹ</td>
+  <td>Tiền mặt hoặc tài khoản ngân hàng cụ thể</td>
+</tr>
+<tr>
+  <td>Đối tượng</td>
+  <td>Khách/NCC/NV/Khác, bắt buộc</td>
+</tr>
+<tr>
+  <td>Người nộp/nhận</td>
+  <td>ID đúng loại, tên bắt buộc, lưu liên kết; không tạo trùng từ nguồn</td>
+</tr>
+<tr>
+  <td>Số tiền</td>
+  <td>Nhập dương &gt;0; chi hiển thị âm; đề xuất VND nguyên, không float</td>
+</tr>
+<tr>
+  <td>Ghi chú</td>
+  <td>Tùy chọn, bắt buộc khi loại hoặc thao tác cần lý do</td>
+</tr>
+<tr>
+  <td>Hạch toán</td>
+  <td>Theo loại, khóa khi đã hạch toán qua nghiệp vụ gốc</td>
+</tr>
+</tbody>
+</table>
+<p>Chọn đối tượng Khác → tìm chung, Tạo mới → popup tên bắt buộc; điện thoại, địa chỉ, tỉnh/thành, phường/xã, ghi chú tùy chọn; xã phụ thuộc tỉnh. Lưu popup tạo và chọn bản ghi, giữ form cha (đề xuất UI); Bỏ qua không tạo. Không có menu riêng cho danh bạ khác. Chọn Khách/NCC/NV dùng nguồn chung; không duplicate hồ sơ. Đối tượng inactive dùng xử lý nghĩa vụ lịch sử theo quyền nếu nguồn cho phép, không dùng làm giao dịch mới không liên quan (đề xuất).</p>
+<p>Bỏ qua: không phát sinh phiếu; nếu sửa chưa lưu cảnh báo (đề xuất). Lưu: validate quyền, tiền thực tế, quỹ, đối tượng, nguồn, cap công nợ và số dư khi chi thủ công; tạo voucher, cập nhật liên quan nguyên tử; không tạo phiếu tạm. Lưu &amp; In: ghi nhận xong mới mở print; đóng/hủy print không hủy phiếu. Khi lỗi giữ dữ liệu form; retry không sinh phiếu mới từ cùng sự kiện. Không tự cho rằng chuyển khoản đã thành công; người có quyền xác nhận thực tế.</p>
+<h2>4. Danh mục loại thu chi</h2>
+<table>
+<thead>
+<tr>
+  <th>Thu (8 loại)</th>
+  <th>Nguồn</th>
+  <th>Hạch toán bổ sung mặc định</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>Thu tiền bán hàng</td>
+  <td>Hóa đơn</td>
+  <td>Không</td>
+</tr>
+<tr>
+  <td>Thu tiền khách trả nợ</td>
+  <td>Khách hàng/Sổ quỹ</td>
+  <td>Không</td>
+</tr>
+<tr>
+  <td>Thu tiền đặt cọc</td>
+  <td>Đặt hàng</td>
+  <td>Không</td>
+</tr>
+<tr>
+  <td>Thu tiền COD</td>
+  <td>Giao hàng</td>
+  <td>Không</td>
+</tr>
+<tr>
+  <td>Thu tiền NCC hoàn lại</td>
+  <td>Trả hàng nhập/NCC</td>
+  <td>Không</td>
+</tr>
+<tr>
+  <td>Chủ shop bổ sung vốn</td>
+  <td>Thủ công</td>
+  <td>Không</td>
+</tr>
+<tr>
+  <td>Thu chuyển quỹ nội bộ</td>
+  <td>Chuyển quỹ</td>
+  <td>Không</td>
+</tr>
+<tr>
+  <td>Thu nhập khác</td>
+  <td>Thủ công</td>
+  <td>Có nếu hợp lệ</td>
+</tr>
+</tbody>
+</table>
+<table>
+<thead>
+<tr>
+  <th>Chi (13 loại)</th>
+  <th>Nguồn</th>
+  <th>Hạch toán bổ sung mặc định</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>Chi tiền nhập hàng</td>
+  <td>Nhập hàng</td>
+  <td>Không</td>
+</tr>
+<tr>
+  <td>Chi thanh toán công nợ NCC</td>
+  <td>NCC/Sổ quỹ</td>
+  <td>Không</td>
+</tr>
+<tr>
+  <td>Chi hoàn tiền khách hàng</td>
+  <td>Trả hàng</td>
+  <td>Không</td>
+</tr>
+<tr>
+  <td>Chi hoàn lại tiền đặt cọc</td>
+  <td>Đặt hàng</td>
+  <td>Không</td>
+</tr>
+<tr>
+  <td>Chi phí vận chuyển</td>
+  <td>Thủ công/Giao hàng</td>
+  <td>Theo bản chất, ship thu hộ không tự tính chi phí</td>
+</tr>
+<tr>
+  <td>Chi tiền thuê mặt bằng</td>
+  <td>Thủ công</td>
+  <td>Có</td>
+</tr>
+<tr>
+  <td>Chi tiền điện, nước, Internet</td>
+  <td>Thủ công</td>
+  <td>Có</td>
+</tr>
+<tr>
+  <td>Chi quảng cáo, marketing</td>
+  <td>Thủ công</td>
+  <td>Có</td>
+</tr>
+<tr>
+  <td>Chi đóng gói, vật tư</td>
+  <td>Thủ công</td>
+  <td>Có</td>
+</tr>
+<tr>
+  <td>Chi tiền lương</td>
+  <td>Thủ công, không tính lương</td>
+  <td>Có</td>
+</tr>
+<tr>
+  <td>Chủ shop rút vốn</td>
+  <td>Thủ công</td>
+  <td>Không</td>
+</tr>
+<tr>
+  <td>Chi chuyển quỹ nội bộ</td>
+  <td>Chuyển quỹ</td>
+  <td>Không</td>
+</tr>
+<tr>
+  <td>Chi phí khác</td>
+  <td>Thủ công</td>
+  <td>Có nếu hợp lệ</td>
+</tr>
+</tbody>
+</table>
+<p>Admin tạo loại tùy chỉnh đúng chiều, cấu hình hạch toán; không xóa loại hệ thống hoặc loại có lịch sử. Chỉ ngừng loại tùy chỉnh; lịch sử giữ loại/snapshot. Loại nguồn tự động không được giả mạo bằng phiếu thủ công ngoài luồng chung. Mã/tên duy nhất theo chiều, snapshot cấu hình, ngừng dùng là đề xuất kỹ thuật. Không hạch toán không nghĩa không vào quỹ. Thu tiền hàng/thu nợ không cộng thêm thu nhập; chi nhập hàng/trả NCC không cộng thêm chi phí vận hành; giá vốn theo module hàng hóa. Báo cáo KQKD là dependency riêng, chưa chốt công thức P&amp;L hoàn chỉnh.</p>
+<h2>5. Chi tiết inline và form sửa</h2>
+<p>Một tab Thông tin: mã, loại phiếu, trạng thái, hạch toán, actor, người thu/chi, thời gian, giá trị có dấu, đối tượng, phương thức/quỹ, ghi chú. Khối nguồn có link chứng từ, thời gian, giá trị gốc, đã thu/chi trước, tiền phân bổ, trạng thái và phần chưa phân bổ nếu có. Link mở đúng khách/NCC/hóa đơn/phiếu nhập theo quyền, không lấy dữ liệu suy đoán khi thiếu. Không hiển thị Chi nhánh. Chi tiết và form sửa phải thống nhất cùng số liệu gốc; ảnh 6/7 có khác biệt không sao chép.</p>
+<table>
+<thead>
+<tr>
+  <th>Trường</th>
+  <th>Thủ công</th>
+  <th>Tự động</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>Mã, actor, nguồn, đối tượng, tiền</td>
+  <td>Không sửa trực tiếp</td>
+  <td>Không sửa trực tiếp</td>
+</tr>
+<tr>
+  <td>Ghi chú, người thu/chi</td>
+  <td>Theo quyền và audit</td>
+  <td>Theo quyền và audit</td>
+</tr>
+<tr>
+  <td>Thời gian/quỹ</td>
+  <td>Điều chỉnh có kiểm tra ảnh hưởng</td>
+  <td>Qua nghiệp vụ điều chỉnh nguồn</td>
+</tr>
+<tr>
+  <td>Phân bổ</td>
+  <td>Nghiệp vụ riêng, không thu lại</td>
+  <td>Nghiệp vụ riêng; không tự bỏ liên kết</td>
+</tr>
+</tbody>
+</table>
+<p>Hủy chỉ sửa ghi nhận sai, lý do bắt buộc, giữ bản ghi/audit. Chặn khi chưa thể hoàn tác đầy đủ phân bổ/nguồn/quỹ; không đảo riêng một vế chuyển quỹ. Nếu tiền đã thực sự thu/chi, tạo chứng từ đối ứng cho hoàn tiền thực tế; không hủy giao dịch có thật. Chưa có popup mẫu, ngày ghi hiệu lực và reversal phức tạp Pending. Không trực tiếp cập nhật kho, trạng thái giao nhận độc lập với thu chi.</p>
+<h2>6. Posting, công nợ, COD và doanh thu</h2>
+<p>Xem hợp đồng liên module ở phần 7 và BR. Phân biệt: (1) cash event thực tế, (2) nghĩa vụ phải thu/trả và phân bổ, (3) doanh thu đủ điều kiện theo BR-REV. Không dùng checkbox hạch toán để sửa doanh thu nguồn. Một sự kiện tiền thực tế một chứng từ; các điểm vào khác nhau dùng cùng nghiệp vụ. Không ghi phiếu khi chỉ cấn nợ hoặc điều chỉnh nợ. Đặt hàng không giữ hoặc trừ kho; nhận cọc chỉ tăng quỹ, khi chuyển hóa đơn phân bổ đúng khoản đã nhận, không ghi thu lại; doanh thu cọc chỉ khi đủ điều kiện. COD chưa thực nhận vào quỹ không có phiếu; giao thành công không đồng nghĩa đã nhận COD. Người có quyền xác nhận tại Hóa đơn hoặc Vận đơn, xử lý dùng chung. Khoản COD nhận từng phần tạo phiếu phần thực nhận; không cộng trùng lúc giao và lúc bàn giao, phân bổ hàng/ship còn mở.</p>
+<table>
+<thead>
+<tr>
+  <th>Ví dụ</th>
+  <th>Kết quả</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>Đơn đặt 1 triệu, cọc 300k, sau đó hóa đơn và thu 700k</td>
+  <td>Thu 300k + 700k, tổng quỹ tăng 1 triệu; không thu lần hai cọc.</td>
+</tr>
+<tr>
+  <td>Hóa đơn 1 triệu đã thu 700k, còn nợ 300k, trả hàng 400k</td>
+  <td>Cấn nợ gốc 300k; nghĩa vụ hoàn 100k; chi khi thực trả 100k, không chi 400k.</td>
+</tr>
+<tr>
+  <td>COD hàng 399k + ship thu hộ 30k</td>
+  <td>Khi thực nhận đủ, quỹ tăng 429k; chỉ 399k tiền hàng đủ điều kiện doanh thu.</td>
+</tr>
+<tr>
+  <td>Nhập hàng 1 triệu, thực trả 600k</td>
+  <td>Phiếu chi 600k, nợ NCC 400k.</td>
+</tr>
+<tr>
+  <td>Chi điện 200k</td>
+  <td>Quỹ giảm 200k, hạch toán chi phí hợp lệ.</td>
+</tr>
+</tbody>
+</table>
+<p>FIFO mặc định khi bật phân bổ, thủ công theo quyền. Đảm bảo tổng phân bổ không vượt khoản thực thu/chi và từng nghĩa vụ còn đủ điều kiện. Theo dõi chưa phân bổ, dùng lại khoản đã thu không sinh thu mới. Nếu số dư tổng đã tính khoản chưa phân bổ thì không trừ khoản đó lần nữa. Trường hợp số dư tổng âm, điều chỉnh tổng không khớp chi tiết, dư cọc, cấn NCC nâng cao hoặc chuyển khoản dư: không tự suy diễn; cap theo nghĩa vụ hợp lệ đã đối chiếu, chặn nếu chưa có hợp đồng. Không thu nợ cho khách lẻ vô danh. Trả hàng cấn nợ hóa đơn gốc trước, không tự cấn hóa đơn khác. Hàng đổi RET-002 vẫn Draft. Chiết khấu thanh toán KH, QR tại KH và nhóm KH đã loại; không suy rộng sang NCC. Không tạo lại tab Lịch sử thanh toán/chiết khấu của Hóa đơn đã loại UI.</p>
+<h2>7. Chuyển quỹ, số dư đầu kỳ và tài khoản</h2>
+<p>Một quỹ tiền mặt, nhiều tài khoản ngân hàng, một ID quỹ trên từng giao dịch. Tổng quỹ chỉ là view. Admin thiết lập số dư đầu kỳ có audit; đề xuất ghi sự kiện mở đầu riêng, không giả làm doanh thu hay phiếu bán, không cộng hai lần dữ liệu chuyển đổi. Mốc cutover, số dư âm khi nhập dữ liệu, lịch sử sửa số dư mở đầu Pending. Không khóa sổ theo tháng, nhưng không có nghĩa cho sửa tự do. Chặn chi thủ công khi không đủ số dư; chuyển quỹ kiểm tra quỹ nguồn, đích khác nguồn, số tiền &gt;0. Hai bút toán thu/chi cùng ID chuyển, tiền, thời điểm, ghi cả hai hoặc không. Không tính nội bộ vào thu/chi Tổng quỹ. Phí chuyển ngân hàng nếu thực tế có là khoản chi riêng, chưa chốt tự động. Nếu chuyển đang trên đường/chưa nhận, chưa có hợp đồng ghi nhận trung gian; không giả đã nhận. Không cho sử dụng quỹ ngân hàng không hợp lệ hoặc đã ngừng cho giao dịch mới; lịch sử giữ nguyên (đề xuất).</p>
+<h2>8. Phân quyền, xuất, in và dữ liệu</h2>
+<p>Admin quản lý quỹ/tài khoản, loại và số dư đầu kỳ; Staff deny-by-default, chỉ được quyền đã cấp. Tách xem sổ, xem số dư, thu, chi, sửa, hủy, điều chỉnh, chuyển, in, xuất, audit. Nghiệp vụ nguồn có quyền được sinh voucher tự động qua handler nội bộ mà không cấp quyền xem/tạo phiếu thủ công. API, export, drilldown đều kiểm quyền tài chính. Không mở nhánh Pending chỉ vì có quyền. Xuất Excel/CSV theo dòng chọn hoặc toàn tập lọc, không chỉ trang; mẫu Excel thực tế Pending. In lại theo quyền; mẫu in Pending; không phát sinh nghiệp vụ mới. Lưu audit actor, assignee, thời điểm thao tác và hiệu lực, lý do, trước/sau, nguồn, kết quả; tránh ghi bí mật/PII thừa.</p>
+<p>Mô hình logic đề xuất (chưa phải schema triển khai): FundAccount, Voucher, PartyRef, VoucherCategory, SourceEvent, PaymentAllocation, FundTransfer, OpeningBalance, AuditEvent. Voucher: immutable ID/code/creator/source; direction; amount VND; fund; effective_at/created_at; party_type/id; operator_id/name snapshot; accounting flag; status; note; allocation list; event idempotency key. Kiểm tra concurrency ở commit; định danh sự kiện duy nhất, không dùng mỗi mã hóa đơn làm idempotency vì có thu nhiều lần. Transfer khóa cả hai quỹ theo thứ tự ổn định. Không lưu bí mật ngân hàng; dữ liệu danh tính kiểm quyền. Đây là đề xuất kỹ thuật, chưa chốt DB/API.</p>
+<h2>9. Trạng thái và giới hạn</h2>
+<ul>
+<li>CONFIRMED: 115 quyết định và 8 phương án trong phạm vi chức năng.</li>
+<li>OBSERVED: 16 ảnh; không xem ảnh thiếu là đã kiểm chứng.</li>
+<li>EXCLUDED: ví điện tử mới, nhiều chi nhánh, API bank, đối tác, khóa sổ tháng v1, kế toán chuyên nghiệp.</li>
+<li>PENDING: 13 ảnh; hợp đồng chi tiết tài chính theo register, gồm backdate/cutover/reversal, phân bổ COD ship và custody, hàng đổi, nợ âm/credit, cọc dư, thẻ nếu có, mẫu export/in, quyền kỹ thuật. Các xử lý thiếu điều kiện không bật; không coi số liệu thiếu là 0.</li>
+</ul>
+<h2>10. Trace và tài liệu</h2>
+<table>
+<thead>
+<tr>
+  <th>ID</th>
+  <th>Tính năng</th>
+  <th>CASH-D</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>FT-CASH-001</td>
+  <td>Quỹ và KPI</td>
+  <td>001–016, 093–097</td>
+</tr>
+<tr>
+  <td>FT-CASH-002</td>
+  <td>Danh sách và bộ lọc</td>
+  <td>017–039</td>
+</tr>
+<tr>
+  <td>FT-CASH-003</td>
+  <td>Tạo thu/chi và đối tượng khác</td>
+  <td>040–056</td>
+</tr>
+<tr>
+  <td>FT-CASH-004</td>
+  <td>Loại thu chi và hạch toán</td>
+  <td>057–067</td>
+</tr>
+<tr>
+  <td>FT-CASH-005</td>
+  <td>Posting từ nghiệp vụ nguồn</td>
+  <td>068–078,084–086</td>
+</tr>
+<tr>
+  <td>FT-CASH-006</td>
+  <td>Công nợ và phân bổ</td>
+  <td>079–085</td>
+</tr>
+<tr>
+  <td>FT-CASH-007</td>
+  <td>COD thủ công</td>
+  <td>087–092</td>
+</tr>
+<tr>
+  <td>FT-CASH-008</td>
+  <td>Chuyển quỹ</td>
+  <td>093–097</td>
+</tr>
+<tr>
+  <td>FT-CASH-009</td>
+  <td>Chi tiết, sửa và hủy</td>
+  <td>098–106</td>
+</tr>
+<tr>
+  <td>FT-CASH-010</td>
+  <td>Xuất và in</td>
+  <td>020–021,055–056,107–108</td>
+</tr>
+<tr>
+  <td>FT-CASH-011</td>
+  <td>RBAC và Audit</td>
+  <td>109–112</td>
+</tr>
+<tr>
+  <td>FT-CASH-012</td>
+  <td>Biên giới tích hợp</td>
+  <td>113–115</td>
+</tr>
+</tbody>
+</table>
+<p><a href="../../07-management/cashbook-decisions-v1.0.md">Quyết định</a> · <a href="../../01-reference-analysis/so-quy/reference-notes.md">Ảnh</a> · <a href="../../04-business-rules/cashbook-rules.md">BR</a> · <a href="../../05-user-flows/so-quy/cashbook-flow.md">Flow</a> · <a href="../../06-testing/so-quy/cashbook-ac-tc.md">AC/TC</a> · <a href="../../07-management/cashbook-integration-register.md">Hợp đồng tích hợp</a></p>
+<section><h2>Cập nhật phạm vi Báo cáo (05/12/2026)</h2><p>Không triển khai màn Báo cáo tài chính/Kênh bán hàng. Không hiển thị liên kết Xem báo cáo nếu dẫn đến Báo cáo tài chính đã loại. Giữ hạch toán, ledger và công nợ. Thu chi cuối ngày chỉ đọc dữ liệu Sổ quỹ.</p><p><a href="../bao-cao/cuoi-ngay/SCR-REPORT-001.html">SCR-REPORT-001</a></p></section></body></html>

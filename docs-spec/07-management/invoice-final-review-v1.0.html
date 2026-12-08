@@ -1,0 +1,97 @@
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Đặc tả Mya Cosmetics</title><style>body{font:16px/1.65 system-ui,sans-serif;color:#182438;max-width:1080px;margin:40px auto;padding:0 24px}h1,h2,h3{color:#183d66;line-height:1.25}h1{border-bottom:3px solid #1865a5;padding-bottom:15px}h2{margin-top:32px}table{border-collapse:collapse;width:100%;margin:16px 0;font-size:14px}td,th{padding:9px 12px;border:1px solid #dbe2ea;text-align:left;vertical-align:top}th{background:#eaf2fa}tr:nth-child(even){background:#f7f9fb}code{background:#edf2f7;padding:2px 4px}a{color:#175e9e}blockquote{border-left:3px solid #175e9e;padding-left:16px}@media print{body{margin:0}tr{break-inside:avoid}}</style></head><body><h1>Final Review — Hóa đơn v1.0 (03/12/2026)</h1>
+<p><strong>Kết luận:</strong> Functional Baseline giới hạn cho mục Hóa đơn, không phải toàn module Đơn hàng. Chưa triển khai hoặc nghiệm thu production.</p>
+<table>
+<thead>
+<tr>
+  <th>Màn</th>
+  <th>Phiên bản</th>
+  <th style="text-align:right">Ảnh</th>
+  <th style="text-align:right">Quyết định</th>
+  <th style="text-align:right">Feature</th>
+  <th style="text-align:right">AC/TC thiết kế</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>SCR-ORD-INV-001</td>
+  <td>v1.0.1</td>
+  <td style="text-align:right">16</td>
+  <td style="text-align:right">60</td>
+  <td style="text-align:right">9</td>
+  <td style="text-align:right">26</td>
+</tr>
+<tr>
+  <td>SCR-ORD-INV-002</td>
+  <td>v1.0</td>
+  <td style="text-align:right">31</td>
+  <td style="text-align:right">131</td>
+  <td style="text-align:right">19</td>
+  <td style="text-align:right">45</td>
+</tr>
+<tr>
+  <td>Tổng</td>
+  <td></td>
+  <td style="text-align:right">47</td>
+  <td style="text-align:right">191</td>
+  <td style="text-align:right">28</td>
+  <td style="text-align:right">71</td>
+</tr>
+</tbody>
+</table>
+<p>60 quyết định danh sách gồm quyết định được cập nhật bởi yêu cầu bỏ hai tab; 131 quyết định tạo hóa đơn gồm các quyết định hoãn. Không hiểu tỷ lệ xác nhận là tỷ lệ triển khai/test.</p>
+<h2>Rà soát liên module</h2>
+<table>
+<thead>
+<tr>
+  <th>Nguồn</th>
+  <th>Kết quả và giới hạn</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>Hóa đơn danh sách</td>
+  <td>2 tab Thông tin/Lịch sử giao hàng; hai tab tài chính đã loại UI, dữ liệu nghiệp vụ còn. Trạng thái trực tiếp Hoàn thành/giao hàng Đang xử lý; không thay phép lọc. Hàng tổng không đồng nghĩa doanh thu.</td>
+</tr>
+<tr>
+  <td>Product/Inventory</td>
+  <td>SKU vật lý, quy đổi, lượng tổng; oversell cảnh báo, tồn âm vẫn giữ dấu; giá vốn và posting giao hàng chưa đủ hợp đồng.</td>
+</tr>
+<tr>
+  <td>Thiết lập giá</td>
+  <td>Bảng chung mặc định, bảng phụ có hiệu lực/phạm vi, preview đổi giá và snapshot. Không sửa giá lịch sử.</td>
+</tr>
+<tr>
+  <td>Dashboard BR-REV</td>
+  <td>Chỉ phần tiền hàng thực thu đủ điều kiện; COD chưa thu không doanh thu; phí thu hộ loại trừ; phân bổ ship/tiền hàng còn mở.</td>
+</tr>
+<tr>
+  <td>Customer / Sổ quỹ</td>
+  <td>Khách lẻ trả đủ ở Nhanh/Thường; nợ gắn khách cụ thể; tiền mặt/chuyển khoản; tài khoản ngân hàng và nguồn giao dịch thực, phiếu thu, hủy/hoàn tiền cần hợp đồng.</td>
+</tr>
+<tr>
+  <td>Vận đơn / Quản lý giao hàng</td>
+  <td>Giữ giao nội bộ; không tích hợp ĐTGH; mốc xuất kho, COD, chuyển hoàn và giao thất bại Pending.</td>
+</tr>
+<tr>
+  <td>Trả hàng</td>
+  <td>Phải liên kết hóa đơn gốc, giá/giảm giá snapshot; cap, hoàn tiền/hoàn tồn chờ module. Không áp dụng quy tắc trả hàng nhập sang trả hàng bán.</td>
+</tr>
+</tbody>
+</table>
+<h2>Kiểm tra ví dụ</h2>
+<ol>
+<li>Hàng 1.000.000, giảm 100.000, ship 30.000, cần trả 930.000; đã trả 500.000, còn 430.000. Không mặc định 500.000 là doanh thu hàng nếu chưa phân bổ phí.</li>
+<li>Tồn 92, KH đặt 12, có thể bán 92 vì không giữ hàng theo BOOK-D43–45; nếu KH đặt chưa có nguồn chỉ đánh dấu nhu cầu chưa có dữ liệu. Khả dụng tính từ tồn đã biết. Tổng kho một kho không cộng hai lần.</li>
+<li>Một SKU có hai dòng 2 và 3 đơn vị, một hộp hệ số 6: tổng cơ bản 11; tồn 10 cảnh báo. Draft không ghi tồn.</li>
+</ol>
+<h2>Release gates và nhắc lại</h2>
+<ul>
+<li>Đặt hàng (REM-ORD-001): BOOK-001 đã phân tích; tạo/xử lý chờ ảnh trước Final Review Đơn hàng. REM-ORD-002/003 đã đóng vì ngoài UI; không yêu cầu ảnh. REM-ORD-004 ba mode đã phân tích; checkout chi tiết chuyển dependency. REM-ORD-005/006 chưa đủ ảnh.</li>
+<li>Checkout popup, nhiều phương thức, tiền thừa, ngân hàng/QR, hủy/sửa, giao hàng, phân bổ thực thu phí, công nợ/COD, tồn âm, trả hàng, phân quyền và kiểm thử tích hợp còn mở. Không tự bật các luồng Pending.</li>
+<li>Bán tại shop và giao hàng dùng chung engine; sự kiện posting giao hàng chưa chốt. Atomicity/idempotency là yêu cầu chức năng, chưa kiểm chứng triển khai.</li>
+<li>Quyết định kỹ thuật như tie-break phân bổ, giới hạn số, chọn dòng tương đương, mô hình persistence và API không tự chốt; đề xuất bảo vệ dữ liệu ghi rõ trong spec.</li>
+</ul>
+<p><a href="../02-screen-specs/don-hang/hoa-don/SCR-ORD-INV-001.md">Danh sách</a> · <a href="../02-screen-specs/don-hang/hoa-don/SCR-ORD-INV-002.md">Tạo hóa đơn</a> · <a href="dependency-register.md">Dependency Register</a> · <a href="../04-business-rules/revenue-rules.md">BR-REV</a> · <a href="../04-business-rules/inventory-rules.md">Inventory</a> · <a href="../04-business-rules/pricing-rules.md">Pricing</a>.</p>
+<h2>Bổ sung liên module Đặt hàng (03/12/2026)</h2>
+<p>BOOK-001/002/003 đã có baseline giới hạn; phiếu đặt không giữ hàng, tiền cọc phân bổ một lần khi hóa đơn đủ điều kiện. Nguồn <a href="booking-final-review-v1.0.md">Final Review Đặt hàng</a>. Các ghi chú chờ ảnh trước đây là lịch sử; chưa đóng giao hàng, Sổ quỹ, partial, hoàn cọc.</p>
+</body></html>

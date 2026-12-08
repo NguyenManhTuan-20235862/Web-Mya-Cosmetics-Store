@@ -1,0 +1,291 @@
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SCR-SETTINGS-PURCHASE-001</title><style>body{font:16px/1.6 system-ui,sans-serif;max-width:1050px;margin:32px auto;padding:0 20px;color:#243344}h1,h2,h3{color:#153d68}table{border-collapse:collapse;width:100%;margin:16px 0}td,th{border:1px solid #d6dfe8;padding:8px;text-align:left;vertical-align:top}th{background:#e8f0f8}tr:nth-child(even){background:#f5f7fa}a{color:#135da4}code{overflow-wrap:anywhere}@media print{tr{break-inside:avoid}h2,h3{break-after:avoid}}</style></head><body><h1>SCR-SETTINGS-PURCHASE-001 — Thiết lập Mua hàng</h1>
+<p><strong>MOD-SETTINGS · Functional Baseline v1.0 giới hạn · Hợp nhất 06/12/2026</strong></p>
+<p>Chủ dự án xác nhận trong lượt gửi 3 file: “bắt đầu với 3 mục đầu này đã , lưu ý là tôi đều đã đồng ý với đề xuất và để pending những ảnh và chức năng còn thiếu.” <strong>35/35 quyết định CONFIRMED; 7 mã Pending gốc; 2 ảnh được nêu trong nguồn.</strong> Mã được giữ từ bản nguồn. Chưa triển khai, chưa UAT, không bật nghiệp vụ Pending.</p>
+<p>Nguồn nguyên bản: <a href="../../../01-reference-analysis/thiet-lap/recovered-v1.6/mua-hang-source.txt">Phân tích Thiết lập – Mua hàng.txt</a> (SHA-256 <code>d73024363094285f0bb021f46860bb45ed945eeb940ae210ca1f07a1016d0d43</code>). Nội dung v0.1 trong nguồn là lịch sử trước xác nhận. Bản tham chiếu cũ: <a href="../../../01-reference-analysis/thiet-lap/recovered-v1.2/mua-hang.md">v1.2 — lịch sử</a>.</p>
+<h2>1. Quyết định đã xác nhận — nguyên văn</h2>
+<h3>Phạm vi và giao diện chung (01–10)</h3>
+<table>
+<thead>
+<tr>
+  <th style="text-align:right">Câu</th>
+  <th>Nội dung nguồn (CONFIRMED)</th>
+  <th style="text-align:right">Dòng TXT</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td style="text-align:right">01</td>
+  <td>Giữ mục Mua hàng trong sidebar Thiết lập.</td>
+  <td style="text-align:right">42</td>
+</tr>
+<tr>
+  <td style="text-align:right">02</td>
+  <td>Chỉ chủ shop/Admin có quyền truy cập thiết lập.</td>
+  <td style="text-align:right">43</td>
+</tr>
+<tr>
+  <td style="text-align:right">03</td>
+  <td>Nút cài đặt tại Nhà cung cấp, Nhập hàng và Trả hàng nhập điều hướng đến Thiết lập Mua hàng.</td>
+  <td style="text-align:right">44</td>
+</tr>
+<tr>
+  <td style="text-align:right">04</td>
+  <td>Tái sử dụng giao diện, sidebar và thanh tìm kiếm thiết lập chung.</td>
+  <td style="text-align:right">45</td>
+</tr>
+<tr>
+  <td style="text-align:right">05</td>
+  <td>Loại bỏ quản lý nhà cung cấp theo chi nhánh.</td>
+  <td style="text-align:right">46</td>
+</tr>
+<tr>
+  <td style="text-align:right">06</td>
+  <td>Quản lý danh sách và công nợ NCC tập trung toàn cửa hàng.</td>
+  <td style="text-align:right">47</td>
+</tr>
+<tr>
+  <td style="text-align:right">07</td>
+  <td>Không triển khai chức năng Đặt hàng nhập.</td>
+  <td style="text-align:right">48</td>
+</tr>
+<tr>
+  <td style="text-align:right">08</td>
+  <td>Không triển khai chức năng Mua dịch vụ.</td>
+  <td style="text-align:right">49</td>
+</tr>
+<tr>
+  <td style="text-align:right">09</td>
+  <td>Không thêm menu nghiệp vụ mới vào module Mua hàng.</td>
+  <td style="text-align:right">50</td>
+</tr>
+<tr>
+  <td style="text-align:right">10</td>
+  <td>Loại bỏ đường dẫn hướng dẫn, quảng cáo và dịch vụ riêng của KiotViet.</td>
+  <td style="text-align:right">51</td>
+</tr>
+</tbody>
+</table>
+<h3>Quản lý chi phí nhập hàng (11–20)</h3>
+<table>
+<thead>
+<tr>
+  <th style="text-align:right">Câu</th>
+  <th>Nội dung nguồn (CONFIRMED)</th>
+  <th style="text-align:right">Dòng TXT</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td style="text-align:right">11</td>
+  <td>Giữ Quản lý chi phí nhập hàng ở trạng thái Pending.</td>
+  <td style="text-align:right">58</td>
+</tr>
+<tr>
+  <td style="text-align:right">12</td>
+  <td>Chưa cho phép bật chức năng khi chưa hoàn thiện nghiệp vụ.</td>
+  <td style="text-align:right">59</td>
+</tr>
+<tr>
+  <td style="text-align:right">13</td>
+  <td>Chưa tạo danh mục loại chi phí nhập hàng riêng.</td>
+  <td style="text-align:right">60</td>
+</tr>
+<tr>
+  <td style="text-align:right">14</td>
+  <td>Chưa bổ sung trường chi phí nhập hàng vào phiếu nhập.</td>
+  <td style="text-align:right">61</td>
+</tr>
+<tr>
+  <td style="text-align:right">15</td>
+  <td>Chưa tự động phân bổ chi phí vào giá vốn SKU.</td>
+  <td style="text-align:right">62</td>
+</tr>
+<tr>
+  <td style="text-align:right">16</td>
+  <td>Chưa tự động cộng chi phí phát sinh vào công nợ NCC.</td>
+  <td style="text-align:right">63</td>
+</tr>
+<tr>
+  <td style="text-align:right">17</td>
+  <td>Chưa tự động tạo phiếu chi từ thiết lập này.</td>
+  <td style="text-align:right">64</td>
+</tr>
+<tr>
+  <td style="text-align:right">18</td>
+  <td>Chi phí phát sinh thực tế vẫn có thể ghi nhận qua Sổ quỹ theo nghiệp vụ đã chốt.</td>
+  <td style="text-align:right">65</td>
+</tr>
+<tr>
+  <td style="text-align:right">19</td>
+  <td>Không ghi nhận trùng chi phí giữa Sổ quỹ và giá vốn khi tích hợp sau này.</td>
+  <td style="text-align:right">66</td>
+</tr>
+<tr>
+  <td style="text-align:right">20</td>
+  <td>Khi triển khai chức năng này, phải xác nhận lại phương pháp phân bổ và xử lý trả hàng nhập.</td>
+  <td style="text-align:right">67</td>
+</tr>
+</tbody>
+</table>
+<h3>Bảo toàn nghiệp vụ hiện tại (21–28)</h3>
+<table>
+<thead>
+<tr>
+  <th style="text-align:right">Câu</th>
+  <th>Nội dung nguồn (CONFIRMED)</th>
+  <th style="text-align:right">Dòng TXT</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td style="text-align:right">21</td>
+  <td>Giữ nguyên phương pháp giá vốn bình quân gia quyền di động.</td>
+  <td style="text-align:right">71</td>
+</tr>
+<tr>
+  <td style="text-align:right">22</td>
+  <td>Không thay đổi công thức tính giá nhập cuối.</td>
+  <td style="text-align:right">72</td>
+</tr>
+<tr>
+  <td style="text-align:right">23</td>
+  <td>Không thay đổi quy tắc tính giá vốn khi trả hàng nhập.</td>
+  <td style="text-align:right">73</td>
+</tr>
+<tr>
+  <td style="text-align:right">24</td>
+  <td>Không thay đổi tồn kho khi truy cập hoặc chỉnh sửa thiết lập.</td>
+  <td style="text-align:right">74</td>
+</tr>
+<tr>
+  <td style="text-align:right">25</td>
+  <td>Không cho phép trả hàng nhập vượt tồn kho.</td>
+  <td style="text-align:right">75</td>
+</tr>
+<tr>
+  <td style="text-align:right">26</td>
+  <td>Không tính lại giá vốn hoặc sửa chứng từ lịch sử từ trang thiết lập.</td>
+  <td style="text-align:right">76</td>
+</tr>
+<tr>
+  <td style="text-align:right">27</td>
+  <td>Chi tiền nhập hàng chỉ ghi nhận số tiền thực tế đã trả.</td>
+  <td style="text-align:right">77</td>
+</tr>
+<tr>
+  <td style="text-align:right">28</td>
+  <td>NCC hoàn tiền mới phát sinh phiếu thu tương ứng; cấn trừ công nợ không sinh dòng tiền.</td>
+  <td style="text-align:right">78</td>
+</tr>
+</tbody>
+</table>
+<h3>Phân quyền và an toàn dữ liệu (29–35)</h3>
+<table>
+<thead>
+<tr>
+  <th style="text-align:right">Câu</th>
+  <th>Nội dung nguồn (CONFIRMED)</th>
+  <th style="text-align:right">Dòng TXT</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td style="text-align:right">29</td>
+  <td>Nhân viên không có quyền thay đổi thiết lập Mua hàng.</td>
+  <td style="text-align:right">82</td>
+</tr>
+<tr>
+  <td style="text-align:right">30</td>
+  <td>Kiểm tra quyền ở cả frontend và backend.</td>
+  <td style="text-align:right">83</td>
+</tr>
+<tr>
+  <td style="text-align:right">31</td>
+  <td>Các thiết lập được triển khai sau này phải ghi lịch sử thao tác, người sửa, thời gian, giá trị cũ và mới.</td>
+  <td style="text-align:right">84</td>
+</tr>
+<tr>
+  <td style="text-align:right">32</td>
+  <td>Chức năng ngoài phạm vi không xuất hiện trong kết quả tìm kiếm thiết lập.</td>
+  <td style="text-align:right">85</td>
+</tr>
+<tr>
+  <td style="text-align:right">33</td>
+  <td>Không sử dụng dữ liệu giả để mô phỏng chức năng Pending.</td>
+  <td style="text-align:right">86</td>
+</tr>
+<tr>
+  <td style="text-align:right">34</td>
+  <td>Dữ liệu và cấu hình phải sử dụng chung với module nghiệp vụ, không tạo nguồn dữ liệu trùng lặp.</td>
+  <td style="text-align:right">87</td>
+</tr>
+<tr>
+  <td style="text-align:right">35</td>
+  <td>Việc mở trang hoặc xem thiết lập không phát sinh giao dịch tài chính hay biến động kho.</td>
+  <td style="text-align:right">88</td>
+</tr>
+</tbody>
+</table>
+<h2>2. Pending gốc — giữ nguyên</h2>
+<table>
+<thead>
+<tr>
+  <th>Mã</th>
+  <th>Nội dung nguồn</th>
+  <th>Trạng thái</th>
+  <th style="text-align:right">Dòng TXT</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>P01</td>
+  <td>Giao diện sau khi bật quản lý chi phí nhập hàng</td>
+  <td>Pending</td>
+  <td style="text-align:right">92</td>
+</tr>
+<tr>
+  <td>P02</td>
+  <td>Danh sách loại chi phí nhập hàng</td>
+  <td>Pending</td>
+  <td style="text-align:right">93</td>
+</tr>
+<tr>
+  <td>P03</td>
+  <td>Form tạo và chỉnh sửa loại chi phí</td>
+  <td>Pending</td>
+  <td style="text-align:right">94</td>
+</tr>
+<tr>
+  <td>P04</td>
+  <td>Giao diện phiếu nhập hàng có chi phí phát sinh</td>
+  <td>Pending</td>
+  <td style="text-align:right">95</td>
+</tr>
+<tr>
+  <td>P05</td>
+  <td>Phương pháp phân bổ chi phí vào giá vốn</td>
+  <td>Pending</td>
+  <td style="text-align:right">96</td>
+</tr>
+<tr>
+  <td>P06</td>
+  <td>Xử lý chi phí khi trả hàng nhập</td>
+  <td>Pending</td>
+  <td style="text-align:right">97</td>
+</tr>
+<tr>
+  <td>P07</td>
+  <td>Liên kết chi phí với Sổ quỹ, công nợ và báo cáo</td>
+  <td>Pending</td>
+  <td style="text-align:right">98</td>
+</tr>
+</tbody>
+</table>
+<h2>3. Phạm vi áp dụng và tích hợp</h2>
+<ul>
+<li>Giữ đúng 3 menu Mua hàng; chi phí nhập hàng chưa bật (câu 11–20); không tự phân bổ giá vốn, công nợ hoặc sinh phiếu chi.</li>
+<li>WAC, giá nhập cuối, trả hàng nhập và tiền thực nhận/chi theo câu 21–28; G01/G03/G05/G08 giữ nguyên.</li>
+<li><a href="../../../08-system-review/System_Functional_Baseline_v1.0.md">SFB v1.0</a>; <a href="../../../08-system-review/System_Decision_Reconciliation_v1.4.md">đối chiếu v1.4</a>; <a href="../../../07-management/dependency-register.md">Dependency Register</a>. Phân biệt chủ shop/Admin bổ sung vẫn là phụ thuộc quyền; không tự mở rộng quyền.</li>
+<li>Không tự đóng Pending hoặc coi AC/TC đã chạy. Nguồn TXT lưu đầy đủ cả phạm vi, phân tích ảnh, nội dung đề xuất và phần lịch sử.</li>
+</ul>
+</body></html>

@@ -1,0 +1,67 @@
+<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Recovery v1.7</title><style>body{font:16px/1.6 system-ui,sans-serif;color:#202b38;max-width:1040px;margin:36px auto;padding:0 24px}h1,h2,h3{color:#153d68}h2{border-bottom:1px solid #d9e2ec;margin-top:32px}table{border-collapse:collapse;width:100%;margin:16px 0}td,th{border:1px solid #d9e2ec;padding:8px;text-align:left;vertical-align:top}th{background:#e8f0f8}tr:nth-child(even){background:#f7f9fb}code{background:#edf2f6;padding:2px 4px} @media print{body{font-size:11pt;margin:0}tr{break-inside:avoid}}</style><body><h1>Kết quả phục hồi 3 trang Thiết lập — v1.7</h1>
+<p><strong>Consolidation Candidate — 06/12/2026; chưa Final Functional Baseline.</strong></p>
+<p>Ba TXT nguồn do chủ dự án cung cấp; xác nhận toàn bộ 184 đề xuất, giữ 18 mục Pending. Trích nguyên văn từng câu và mã Pending, lưu byte gốc, kiểm số thứ tự liên tục.</p>
+<table>
+<thead>
+<tr>
+  <th>Trang</th>
+  <th style="text-align:right">Nguyên văn</th>
+  <th style="text-align:right">Pending</th>
+  <th>Nguồn</th>
+  <th>Spec</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>Sổ quỹ</td>
+  <td style="text-align:right">68</td>
+  <td style="text-align:right">8</td>
+  <td><a href="../01-reference-analysis/thiet-lap/recovered-v1.7/so-quy-source.txt">TXT gốc</a></td>
+  <td><a href="../02-screen-specs/thiet-lap/so-quy/SCR-SETTINGS-CASH-001.md">SCR-SETTINGS-CASH-001</a></td>
+</tr>
+<tr>
+  <td>Giao hàng</td>
+  <td style="text-align:right">52</td>
+  <td style="text-align:right">6</td>
+  <td><a href="../01-reference-analysis/thiet-lap/recovered-v1.7/giao-hang-source.txt">TXT gốc</a></td>
+  <td><a href="../02-screen-specs/thiet-lap/giao-hang/SCR-SETTINGS-DELIVERY-001.md">SCR-SETTINGS-DELIVERY-001</a></td>
+</tr>
+<tr>
+  <td>Thông tin cửa hàng</td>
+  <td style="text-align:right">64</td>
+  <td style="text-align:right">4</td>
+  <td><a href="../01-reference-analysis/thiet-lap/recovered-v1.7/thong-tin-cua-hang-source.txt">TXT gốc</a></td>
+  <td><a href="../02-screen-specs/thiet-lap/thong-tin-cua-hang/SCR-SETTINGS-STORE-001.md">SCR-SETTINGS-STORE-001</a></td>
+</tr>
+<tr>
+  <td>Tổng</td>
+  <td style="text-align:right">184</td>
+  <td style="text-align:right">18</td>
+  <td></td>
+  <td></td>
+</tr>
+</tbody>
+</table>
+<h2>Độ phủ</h2>
+<ul>
+<li>615/765 nguyên văn trong nhóm cần phục hồi; 90 tóm lược; 60 chưa có từng câu. Toàn Thiết lập: 805/955 có văn bản chi tiết; 11/13 trang.</li>
+<li>Còn 60 Quản lý tiền tệ và 90 Quản lý người dùng thiếu nguyên văn; không cần xác nhận lại.</li>
+<li>Mã SCR mới cho ba màn là mã quản lý tài liệu đề xuất; sáu mã FT-SET-STORE lấy từ TXT.</li>
+<li>Giữ nguyên mọi Pending, G01–G10 và trạng thái Draft RET-002. 18 mục mới chưa triage chi tiết.</li>
+</ul>
+<h2>Đối chiếu liên module</h2>
+<ul>
+<li><a href="../02-screen-specs/thiet-lap/so-quy/SCR-SETTINGS-CASH-001.md">Sổ quỹ</a>: Câu 06 và 57: không có ví điện tử mới; tổng quỹ = tiền mặt + số dư theo sổ của các tài khoản ngân hàng, gồm tài khoản ngừng hoạt động nếu còn dữ liệu. Quy tắc mapping thẻ và dữ liệu lịch sử P08 vẫn Pending; không tự xóa hoặc chuyển lịch sử. Câu 49: bắt buộc chọn tài khoản khi xác nhận thu/chi chuyển khoản mới. Câu 01/51 không mở rộng quyền cho Admin bổ sung khi gate owner/Admin chưa giải quyết.</li>
+<li><a href="../02-screen-specs/thiet-lap/giao-hang/SCR-SETTINGS-DELIVERY-001.md">Giao hàng</a>: Câu 05: luôn bật giao hàng; câu 10–19: mặc định Bán giao hàng tắt, chỉ tác động giao dịch mới. Câu 28–39: xác nhận thực nhận, hoàn tồn theo SKU đã xuất đủ điều kiện, không tự thu COD/hoàn tiền. Mốc xuất kho SFB và state machine Vận đơn vẫn áp dụng; PENDING-01–06 và G01/G04/G05 không đóng.</li>
+<li><a href="../02-screen-specs/thiet-lap/thong-tin-cua-hang/SCR-SETTINGS-STORE-001.md">Thông tin cửa hàng</a>: Câu 47–56: một nguồn thông tin cửa hàng; không hồi tố người gửi vận đơn, không tự đồng bộ storefront. PENDING-03/04 về cách hiện logo và thông tin cửa hàng khi in lại giữ nguyên; quy tắc Mẫu in về dữ liệu chứng từ lịch sử không tự giải quyết snapshot nhận diện cửa hàng. Câu 05 địa chỉ truy cập chỉ đọc, không đổi tên miền.</li>
+<li>Kiểm tra SCR-CASH-001 và invoice-create-rules: đã loại ví điện tử mới, không cần thay đổi baseline cũ tại điểm này.</li>
+</ul>
+<p><a href="../07-management/settings-decision-trace-v1.7.md">Truy vết</a> · <a href="../07-management/pending-settings-register-v1.7.md">Pending</a> · <a href="System_Traceability_Catalog_v1.7.md">Catalog</a>.</p>
+<p>Chưa kiểm thử ứng dụng, chưa ánh xạ AC/TC từng câu, không sửa code hoặc thư mục ổ D.</p>
+<h2>Kiểm tra gói</h2>
+<ul>
+<li>360 file nguồn; 374 file đầu ra; thêm 14, cập nhật 12, xóa 0. 42 Screen Spec Markdown.</li>
+<li>3623 lượt liên kết Markdown tương đối, 0 đích thiếu (không kiểm anchor/URL ngoài).</li>
+<li>Kiểm tra CRC ZIP sau đóng gói; các file TXT nguyên byte và đặc tả màn hình cũ giữ nguyên.</li>
+</ul>
+</body></html>

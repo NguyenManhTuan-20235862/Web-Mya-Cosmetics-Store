@@ -1,0 +1,379 @@
+<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Quản lý mẫu in — v1.0</title><style>body{font:16px/1.65 system-ui,sans-serif;color:#202b38;max-width:960px;margin:40px auto;padding:0 24px}h1,h2,h3{color:#153d68;line-height:1.3}h2{border-bottom:1px solid #d9e2ec;padding-bottom:8px;margin-top:36px}table{border-collapse:collapse;width:100%;margin:18px 0}td,th{border:1px solid #d9e2ec;padding:9px;text-align:left;vertical-align:top}th{background:#e8f0f8}tr:nth-child(even){background:#f7f9fb}code{background:#edf2f6;padding:2px 4px} @media print{body{margin:0;font-size:11pt}tr{break-inside:avoid}h2,h3{break-after:avoid}}</style><body><h1>SCR-SETTINGS-PRINT-001 — Quản lý mẫu in</h1>
+<p><strong>MOD-SETTINGS · Functional Baseline v1.0 giới hạn · 05/12/2026</strong></p>
+<p><strong>Xác nhận:</strong> “Đồng ý cả 85 đề xuất, bao gồm bổ sung mẫu Phiếu kiểm kho. Các ảnh và chức năng còn thiếu để Pending.” 85/85 quyết định; 12 hạng mục Pending; chưa triển khai, chưa UAT, chưa production-ready. Tài liệu bổ sung độc lập; không ghi đè baseline chung. Các yêu cầu đã duyệt là yêu cầu Mya, không mặc nhiên là hành vi KiotViet đã kiểm chứng.</p>
+<h2>1. Phạm vi</h2>
+<table>
+<thead>
+<tr>
+<th>Nhóm</th>
+<th>Loại chứng từ</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Đơn hàng</td>
+<td>Hóa đơn, Đặt hàng, Trả hàng, Đổi trả hàng, Giao hàng</td>
+</tr>
+<tr>
+<td>Hàng hóa</td>
+<td>Phiếu kiểm kho (bổ sung đã duyệt)</td>
+</tr>
+<tr>
+<td>Mua hàng</td>
+<td>Nhập hàng, Trả hàng nhập</td>
+</tr>
+<tr>
+<td>Sổ quỹ</td>
+<td>Phiếu thu, Phiếu chi</td>
+</tr>
+</tbody>
+</table>
+<p>Loại bỏ: Đặt hàng nhập, Chuyển hàng, Xuất dùng nội bộ, Xuất hủy, Hóa đơn sửa chữa, Yêu cầu sửa chữa, Phiếu bảo hành mỗi hàng, Phiếu bảo hành DS hàng. Không phân nhánh; một cửa hàng, một kho; không có đối tác giao hàng, QR thanh toán hoặc mẫu sau thuế. Không triển khai chức năng thuế/hóa đơn điện tử. Kiểm kho là mẫu mới, không quan sát trên ảnh. Không tự thêm mẫu in tem.</p>
+<h2>2. Nguồn ảnh và phân biệt trạng thái</h2>
+<table>
+<thead>
+<tr>
+<th>Ảnh</th>
+<th>Quan sát hoặc mô tả do người dùng xác nhận</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>01</td>
+<td>Tổng quan: sidebar, mẫu hóa đơn, xem trước, Sửa, nút + Tạo mẫu in toàn trang. Người dùng xác nhận mở tab mới từ Thiết lập.</td>
+</tr>
+<tr>
+<td>02–03</td>
+<td>Menu loại chứng từ, bao gồm nhóm đơn hàng, hàng hóa, bảo hành, sổ quỹ.</td>
+</tr>
+<tr>
+<td>04</td>
+<td>Editor hóa đơn: tên, mẫu gợi ý, thanh công cụ, Source, tag, xem trước A4, hướng giấy, zoom, Đặt lại, In thử, Lưu mẫu.</td>
+</tr>
+<tr>
+<td>05</td>
+<td>Dropdown + Tạo mẫu in.</td>
+</tr>
+<tr>
+<td>06</td>
+<td>Editor ví dụ hóa đơn K80. Người dùng mô tả các mẫu còn lại cùng cấu trúc.</td>
+</tr>
+<tr>
+<td>07–08</td>
+<td>Danh sách mẫu gợi ý hóa đơn K58/K80/A5/A4, bao gồm mẫu sau thuế được loại khỏi scope.</td>
+</tr>
+</tbody>
+</table>
+<p>Dữ liệu giao dịch trong ảnh chỉ là tham chiếu bố cục, không phải hợp đồng tính tiền; không sử dụng số liệu hoặc thông tin khách hàng trong ảnh làm fixture sản xuất. Các khung mẫu, hành vi thiếu ảnh ghi Pending ở mục 6.</p>
+<h2>3. Quyết định đã duyệt (85/85)</h2>
+<h3>A — Phạm vi và điều hướng</h3>
+<ol>
+<li>Mở tab trình duyệt mới khi nhấn Mẫu in trong Thiết lập.</li>
+<li>Giữ thanh điều hướng chung tại trang Quản lý mẫu in.</li>
+<li>Chỉ chủ shop truy cập trang quản lý mẫu in.</li>
+<li>Nhân viên có quyền in chứng từ tương ứng được dùng mẫu, không được chỉnh sửa mẫu.</li>
+<li>Giữ 9 mẫu in đã đề xuất: hóa đơn, trả hàng, đổi trả, giao hàng, đặt hàng, nhập hàng, trả hàng nhập, phiếu thu, phiếu chi.</li>
+<li>Bổ sung Phiếu kiểm kho.</li>
+<li>Loại bỏ 8 mẫu ngoài scope liệt kê ở mục 1.</li>
+<li>Sidebar gồm Đơn hàng, Hàng hóa, Mua hàng, Sổ quỹ.</li>
+<li>Mặc định mở Hóa đơn từ Thiết lập.</li>
+<li>Không triển khai phạm vi áp dụng theo chi nhánh.</li>
+</ol>
+<h3>B — Danh sách mẫu</h3>
+<ol start="11">
+<li>Sidebar xuyên suốt các trang quản lý mẫu.</li>
+<li>Highlight mục đang chọn.</li>
+<li>
+<ul>
+<li>Tạo mẫu in luôn có ở góc trên bên phải.</li>
+</ul>
+</li>
+<li>Dropdown chỉ chứa loại chứng từ thuộc scope.</li>
+<li>Mỗi loại có thể có nhiều mẫu.</li>
+<li>Hiển thị mẫu bằng tab hoặc danh sách khi có nhiều mẫu.</li>
+<li>Xem trước mẫu đang chọn.</li>
+<li>Một mẫu mặc định cho mỗi loại.</li>
+<li>Cung cấp sẵn mẫu mặc định ban đầu cho từng loại.</li>
+<li>Không xóa mẫu cuối cùng còn lại của loại chứng từ.</li>
+</ol>
+<h3>C — Tạo và chỉnh sửa</h3>
+<ol start="21">
+<li>Tạo mới và chỉnh sửa chung editor.</li>
+<li>Editor toàn màn hình trong tab quản lý.</li>
+<li>Cho đặt tên mẫu.</li>
+<li>Tên bắt buộc.</li>
+<li>Tên không trùng trong cùng loại chứng từ.</li>
+<li>Tạo mới mặc định dùng mẫu gợi ý có sẵn.</li>
+<li>Chỉnh sửa tải đúng nội dung đã lưu.</li>
+<li>Có thể tạo nhiều mẫu từ cùng một gợi ý.</li>
+<li>Có thể sao chép mẫu hiện có thành mẫu mới.</li>
+<li>Cảnh báo đóng/rời trang khi có thay đổi chưa lưu.</li>
+</ol>
+<h3>D — Soạn thảo</h3>
+<ol start="31">
+<li>Editor WYSIWYG.</li>
+<li>Chỉnh sửa văn bản tự do.</li>
+<li>Chọn font hỗ trợ tiếng Việt.</li>
+<li>Tăng giảm cỡ chữ.</li>
+<li>In đậm, nghiêng, gạch chân.</li>
+<li>Chỉ số trên/dưới.</li>
+<li>Căn trái, giữa, phải.</li>
+<li>Danh sách và thụt lề.</li>
+<li>Màu chữ và màu nền.</li>
+<li>Chèn hình ảnh.</li>
+<li>Chèn/chỉnh bảng, hàng, cột.</li>
+<li>Đường kẻ phân cách.</li>
+<li>Undo, Redo, Copy, Cut, Paste trong giới hạn trình duyệt.</li>
+<li>Source cho chỉnh HTML.</li>
+<li>Source chỉ chấp nhận HTML/CSS an toàn; không chạy JS hay tải nội dung tùy ý bên ngoài.</li>
+</ol>
+<h3>E — Dữ liệu động</h3>
+<ol start="46">
+<li>Gõ <code>/</code> mở danh sách trường chèn.</li>
+<li>Tìm kiếm trường theo tên.</li>
+<li>Trường hiển thị dạng tag.</li>
+<li>Xóa từng tag.</li>
+<li>Danh sách trường riêng theo loại chứng từ.</li>
+<li>Logo/tên/địa chỉ/điện thoại lấy từ Thiết lập Thông tin cửa hàng.</li>
+<li>Không dùng trường chi nhánh.</li>
+<li>Thông tin khách hàng lấy từ giao dịch và thông tin đã lưu trên chứng từ.</li>
+<li>Thông tin NCC lấy từ chứng từ nhập/trả hàng nhập.</li>
+<li>Tên nhân viên từ nhân viên phụ trách giao dịch tương ứng.</li>
+<li>Bảng hàng tự lặp theo số dòng thực tế.</li>
+<li>Giá trị thiếu để trống hoặc theo quy tắc từng trường, không in null/undefined.</li>
+<li>Editor không tự thay đổi hay tính lại số tiền chứng từ.</li>
+</ol>
+<h3>F — Khổ giấy</h3>
+<ol start="59">
+<li>K58.</li>
+<li>K80.</li>
+<li>A5.</li>
+<li>A4.</li>
+<li>A4/A5 hỗ trợ dọc và ngang.</li>
+<li>K58/K80 chỉ dọc, chiều dài linh hoạt.</li>
+<li>9 mẫu gợi ý hóa đơn thông thường: K58 mẫu 1/2, K80 mẫu 1/2, A5 mẫu 1/2/3, A4 mẫu 1/2.</li>
+<li>Bỏ mẫu Sau thuế.</li>
+<li>Xác nhận trước khi thay thế mẫu gợi ý nếu nội dung chưa lưu.</li>
+</ol>
+<h3>G — Xem trước và in thử</h3>
+<ol start="68">
+<li>Hai vùng: soạn thảo trái, xem trước phải.</li>
+<li>Preview tự cập nhật khi nội dung thay đổi.</li>
+<li>Preview sử dụng dữ liệu giả lập, không chọn ngẫu nhiên khách thật.</li>
+<li>Phóng to/thu nhỏ preview.</li>
+<li>Zoom không ảnh hưởng kích thước in thực tế.</li>
+<li>In thử nội dung hiện tại kể cả chưa lưu.</li>
+<li>In thử không tạo giao dịch mới.</li>
+<li>Hộp thoại in của trình duyệt, chưa cần tích hợp máy in riêng.</li>
+</ol>
+<h3>H — Lưu, quản lý, tích hợp</h3>
+<ol start="76">
+<li>Đặt lại khôi phục mẫu gợi ý gốc tương ứng sau xác nhận.</li>
+<li>Lưu tên, nội dung, khổ và hướng giấy.</li>
+<li>Chỉ nội dung đã lưu được dùng để in thực tế.</li>
+<li>Chọn mẫu khi có nhiều mẫu cùng loại.</li>
+<li>Chủ shop đổi mẫu mặc định.</li>
+<li>Không tự chèn QR thanh toán vào mẫu mặc định; QR ngoài scope.</li>
+<li>Sửa mẫu không ảnh hưởng giao dịch, tồn kho, công nợ, doanh thu, sổ quỹ.</li>
+<li>In lại dùng dữ liệu lịch sử chứng từ và bố cục mẫu đang chọn.</li>
+<li>Audit tạo, sửa, xóa, đổi mặc định.</li>
+<li>Kiểm quyền backend, lưu an toàn, chống lưu trùng khi nhấn lặp.</li>
+</ol>
+<h2>4. Tích hợp dữ liệu và khổ giấy</h2>
+<p>Bộ trường nghiệp vụ dự kiến (không phải danh sách tag đầy đủ; P01–P02 vẫn Pending):</p>
+<table>
+<thead>
+<tr>
+<th>Loại</th>
+<th>Dữ liệu nguồn chính</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Hóa đơn</td>
+<td>Hàng, SL, đơn giá, giảm giá, thanh toán, còn phải thu</td>
+</tr>
+<tr>
+<td>Đặt hàng</td>
+<td>Mã đặt, hàng đặt, đặt cọc, ngày giao dự kiến nếu có</td>
+</tr>
+<tr>
+<td>Trả hàng</td>
+<td>Hóa đơn gốc, hàng trả, giá trị trả, tiền hoàn</td>
+</tr>
+<tr>
+<td>Đổi trả hàng</td>
+<td>Hàng trả, hàng đổi, tiền chênh lệch</td>
+</tr>
+<tr>
+<td>Giao hàng</td>
+<td>Người nhận, điện thoại, địa chỉ, mã vận đơn nội bộ, COD</td>
+</tr>
+<tr>
+<td>Kiểm kho</td>
+<td>Tồn hệ thống, tồn thực tế, chênh lệch, ghi chú</td>
+</tr>
+<tr>
+<td>Nhập hàng</td>
+<td>NCC, hàng nhập, giá nhập, thanh toán, công nợ</td>
+</tr>
+<tr>
+<td>Trả hàng nhập</td>
+<td>NCC, hàng trả, giá trị trả, số tiền nhận lại</td>
+</tr>
+<tr>
+<td>Phiếu thu</td>
+<td>Người nộp, lý do, số tiền, phương thức, người thu</td>
+</tr>
+<tr>
+<td>Phiếu chi</td>
+<td>Người nhận, lý do, số tiền, phương thức, người chi</td>
+</tr>
+</tbody>
+</table>
+<p>K58 rộng 58 mm; K80 rộng 80 mm; A5 148 × 210 mm; A4 210 × 297 mm. Vùng in hữu dụng và kết quả máy in thực tế cần kiểm thử; không cam kết in không lề. Quyền in và quyền xem dữ liệu nguồn phải theo module chứng từ, không được cấp thêm quyền qua template. Thông tin số tiền dùng từ nguồn nghiệp vụ đã chốt, không dùng phép tính trong HTML. Không cập nhật dữ liệu khi in; không chuyển trạng thái chứng từ. Quyết định về lưu phiên bản mẫu, xử lý xóa mẫu mặc định khi có mẫu khác, tag định danh chi tiết, định dạng ảnh và chính sách trường nhạy cảm cần đối chiếu trước triển khai; không tự coi là đã duyệt. Mẫu in phiếu kiểm kho không thay thế thao tác cân bằng kho.</p>
+<h2>5. Luồng và acceptance criteria sơ bộ</h2>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Given / When / Then</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>AC-01</td>
+<td>Chủ shop vào Thiết lập / nhấn Mẫu in / mở tab mới, mặc định Hóa đơn, menu 10 loại.</td>
+</tr>
+<tr>
+<td>AC-02</td>
+<td>Nhân viên không phải chủ / truy cập trang hoặc gọi API sửa mẫu / bị từ chối; chỉ in khi có quyền nguồn.</td>
+</tr>
+<tr>
+<td>AC-03</td>
+<td>Chủ shop / tạo mẫu tên hợp lệ, chưa trùng / lưu một mẫu đúng loại, nội dung và khổ giấy; nhấn lặp không sinh bản trùng.</td>
+</tr>
+<tr>
+<td>AC-04</td>
+<td>Tên rỗng hoặc trùng cùng loại / lưu / báo lỗi, không ghi.</td>
+</tr>
+<tr>
+<td>AC-05</td>
+<td>Mẫu đã lưu / mở sửa / hiển thị đúng cấu hình đã lưu.</td>
+</tr>
+<tr>
+<td>AC-06</td>
+<td>Mẫu đang sửa có thay đổi / đóng hoặc chọn gợi ý mới / cảnh báo, bỏ qua giữ nội dung đang sửa khi hủy thao tác.</td>
+</tr>
+<tr>
+<td>AC-07</td>
+<td>Mẫu có tag bảng hàng / preview / dùng dữ liệu giả lập; không truy vấn thông tin khách thật để làm fixture.</td>
+</tr>
+<tr>
+<td>AC-08</td>
+<td>Mẫu có tag hợp lệ / in chứng từ được phép / lấy đúng dữ liệu nguồn, lặp đúng số dòng, không hiện null/undefined.</td>
+</tr>
+<tr>
+<td>AC-09</td>
+<td>HTML/CSS chứa JS hoặc tham chiếu bên ngoài tùy ý / lưu hoặc render / không thực thi hoặc tải nội dung cấm.</td>
+</tr>
+<tr>
+<td>AC-10</td>
+<td>K58/K80 / chọn khổ / chỉ dọc; A4/A5 có dọc và ngang.</td>
+</tr>
+<tr>
+<td>AC-11</td>
+<td>Preview / đổi zoom / kích thước giấy in thực tế không đổi.</td>
+</tr>
+<tr>
+<td>AC-12</td>
+<td>Mẫu chưa lưu / In thử / dùng nội dung hiện tại, mở hộp thoại in, không tạo chứng từ.</td>
+</tr>
+<tr>
+<td>AC-13</td>
+<td>Chỉnh sửa chưa lưu / in thực tế / dùng mẫu đã lưu, không dùng bản nháp.</td>
+</tr>
+<tr>
+<td>AC-14</td>
+<td>Loại có nhiều mẫu / đổi mặc định / chỉ một mặc định, ghi audit.</td>
+</tr>
+<tr>
+<td>AC-15</td>
+<td>Loại chỉ còn một mẫu / yêu cầu xóa / từ chối, giữ mẫu.</td>
+</tr>
+<tr>
+<td>AC-16</td>
+<td>Chứng từ cũ / in lại / dữ liệu lịch sử với bố cục mẫu được chọn, không tính lại tiền.</td>
+</tr>
+<tr>
+<td>AC-17</td>
+<td>Mẫu được tạo/sửa/xóa/đổi mặc định / lưu thành công / ghi audit người thao tác, sự kiện tương ứng.</td>
+</tr>
+<tr>
+<td>AC-18</td>
+<td>In thử, sửa mẫu hoặc in lại / hoàn thành / không thay đổi tồn kho, doanh thu, công nợ, số dư sổ quỹ.</td>
+</tr>
+</tbody>
+</table>
+<p>Luồng tạo: chọn loại → tải gợi ý → nhập tên và chỉnh sửa → preview/in thử tùy chọn → lưu → danh sách loại. Luồng in: chứng từ nguồn đã tồn tại → kiểm quyền → chọn mẫu đã lưu/mặc định → render dữ liệu nguồn → hộp thoại in. Luồng chỉnh sửa: chọn mẫu → sửa → kiểm dữ liệu → lưu hoặc bỏ qua. Luồng xóa/đặt mặc định chi tiết UX giữ Pending. AC chỉ là tiêu chí kiểm thử đề xuất từ quyết định đã duyệt, chưa phải kết quả test.</p>
+<h2>6. Pending (12)</h2>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Nội dung chưa xác minh</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>P01</td>
+<td>Danh sách đầy đủ trường dữ liệu khi gõ <code>/</code></td>
+</tr>
+<tr>
+<td>P02</td>
+<td>Danh sách trường dữ liệu từng loại chứng từ</td>
+</tr>
+<tr>
+<td>P03</td>
+<td>Giao diện Source</td>
+</tr>
+<tr>
+<td>P04</td>
+<td>Popup chèn/chỉnh bảng</td>
+</tr>
+<tr>
+<td>P05</td>
+<td>Popup chèn ảnh</td>
+</tr>
+<tr>
+<td>P06</td>
+<td>Giao diện nhiều mẫu</td>
+</tr>
+<tr>
+<td>P07</td>
+<td>Giao diện và luồng xóa, sao chép, chọn mặc định</td>
+</tr>
+<tr>
+<td>P08</td>
+<td>Hộp thoại xác nhận Đặt lại</td>
+</tr>
+<tr>
+<td>P09</td>
+<td>Giao diện In thử thực tế</td>
+</tr>
+<tr>
+<td>P10</td>
+<td>Giao diện chọn mẫu từ các module</td>
+</tr>
+<tr>
+<td>P11</td>
+<td>Mẫu tem mã vạch (không thuộc 10 loại đã duyệt)</td>
+</tr>
+<tr>
+<td>P12</td>
+<td>Mẫu gợi ý chi tiết ngoài hóa đơn</td>
+</tr>
+</tbody>
+</table>
+<p>Không thử các thao tác gây biến đổi dữ liệu thật để bổ sung ảnh. Pending UX không phủ định nghiệp vụ đã duyệt nhưng không được suy diễn thiết kế chi tiết. Phụ thuộc: Thông tin cửa hàng, quản lý người dùng và RBAC, Đơn hàng, Giao hàng, Mua hàng, Kiểm kho, Sổ quỹ, Lịch sử thao tác, định dạng tiền tệ, nguồn dữ liệu chứng từ. Chưa đối chiếu đầy đủ baseline mới nhất của các module Thiết lập; cần merge với phiên bản hiện hành của dự án, giữ các quyết định cũ và xử lý mâu thuẫn trước triển khai.</p>
+</body></html>

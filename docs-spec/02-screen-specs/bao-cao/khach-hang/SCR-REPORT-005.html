@@ -1,0 +1,115 @@
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>SCR-REPORT-005 — Báo cáo khách hàng</title><style>body{font:16px/1.65 system-ui,Arial,sans-serif;max-width:1120px;margin:40px auto;padding:0 24px;color:#243247;background:#fff}h1,h2,h3{color:#123b64;line-height:1.3}h1{border-bottom:3px solid #2576bc;padding-bottom:12px}table{border-collapse:collapse;width:100%;margin:18px 0;font-size:14px}td,th{border:1px solid #ccd8e4;padding:9px;text-align:left;vertical-align:top}th{background:#e8f1fa}tr:nth-child(even){background:#f6f9fc}a{color:#1769a8}code{background:#eef2f6;padding:2px 4px}@media print{body{margin:0;max-width:none}tr{break-inside:avoid}}</style></head><body><aside style="padding:12px 16px;margin:12px;border:1px solid #9ca3af;background:#f3f4f6;color:#172033;font:14px/1.5 system-ui"><strong>Quy tắc hiện hành 05/12/2026:</strong> <a href="../../../08-system-review/System_Functional_Baseline_v1.0.html">System Functional Baseline v1.0</a> ưu tiên khi mâu thuẫn. Cấm xuất vượt tồn; bỏ Kênh bán; Pending và quy tắc không mâu thuẫn giữ nguyên.</aside><h1>SCR-REPORT-005 — Báo cáo khách hàng</h1>
+<p><strong>Functional Baseline v1.0 giới hạn | 05/12/2026 | MOD-REPORT</strong></p>
+<p>115 đề xuất + 6 phương án CONFIRMED; 3 ảnh OBSERVED; 15 nội dung PENDING. Chỉ UI Bán hàng chốt; ba mối quan tâm còn lại chốt nguyên tắc, chưa bật nếu chưa đủ hợp đồng/UI. Chưa triển khai hoặc nghiệm thu.</p>
+<h2>1. Phạm vi và bố cục</h2>
+<p>Menu Báo cáo → Khách hàng. Sidebar bên trái thu gọn/mở rộng; vùng kết quả bên phải. Hai mode Biểu đồ (mặc định) và Báo cáo; Mối quan tâm Bán hàng (mặc định), Lợi nhuận, Công nợ, Hàng bán theo khách. Ba mục cuối có gate UI/nguồn. Không nhóm khách hàng, kênh bán, đối tác giao hàng, bộ lọc chi nhánh, quảng cáo; không CRM, RFM, phân hạng, tích điểm. Thông tin cửa hàng trên báo cáo lấy cấu hình chung, không tạo phạm vi đa chi nhánh.</p>
+<h2>2. Bộ lọc và trạng thái</h2>
+<table>
+<thead>
+<tr>
+  <th>Control</th>
+  <th>Hành vi</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>Kiểu hiển thị</td>
+  <td>Biểu đồ / Báo cáo; giữ lọc tương thích khi đổi</td>
+</tr>
+<tr>
+  <td>Mối quan tâm</td>
+  <td>Chọn một trong bốn mục, Bán hàng mặc định</td>
+</tr>
+<tr>
+  <td>Thời gian</td>
+  <td>Tuần này mặc định, thứ Hai–Chủ nhật, VN UTC+7, Date Filter chung, tùy chỉnh từ–đến hợp lệ</td>
+</tr>
+<tr>
+  <td>Khách hàng</td>
+  <td>Mã/tên/SĐT, không phân biệt hoa thường/dấu; trống = mọi đối tượng phù hợp; Khách lẻ chọn riêng</td>
+</tr>
+<tr>
+  <td>Hướng</td>
+  <td>Dọc mặc định; ngang trong Report mode</td>
+</tr>
+<tr>
+  <td>Xuất tất cả</td>
+  <td>Chỉ Report mode; toàn tập lọc</td>
+</tr>
+</tbody>
+</table>
+<p>Loading / Empty / Error / Forbidden tách biệt; không coi dữ liệu chưa xác định là 0. Dropdown thực tế, gợi ý tìm kiếm, mode/bộ lọc ba mục sau còn Pending.</p>
+<h2>3. Định danh và Top 10</h2>
+<p>Customer ID canonical; trùng tên khác ID là hai dòng, đổi tên không tách lịch sử; inactive vẫn tính giao dịch cũ. Khách lẻ là một bucket riêng, tính một đối tượng, không tạo hồ sơ giả; không link đến hồ sơ không có. Khách chỉ trả hàng trong kỳ vẫn xuất hiện; không có giao dịch hợp lệ thì không xuất hiện tại Bán hàng.</p>
+<p>Biểu đồ thanh ngang: tiêu đề “Top 10 khách hàng mua nhiều nhất (đã trừ trả hàng)”. Sắp xếp doanh thu thuần giảm dần; đồng hạng theo mã/khóa ổn định. Tối đa 10, không pad dòng; giữ số 0/âm hợp lệ. Hover tên, mã (nếu có), số tiền chính xác, có quyền. Đổi lọc cập nhật chart; không có export riêng.</p>
+<h2>4. Báo cáo bán hàng theo khách hàng</h2>
+<p>Ngày lập, khoảng thời gian, thông tin shop; 5 cột: Mã KH, Khách hàng, Doanh thu, Giá trị trả, Doanh thu thuần. Dòng tổng số đối tượng và ba cột tiền trên toàn tập; không giới hạn Top10; mặc định xếp doanh thu thuần giảm dần. Mã KH là liên kết có quyền; click cụ thể Pending. Khách lẻ không điều hướng hồ sơ giả. Giá trị trả ở báo cáo khách hàng là độ lớn không âm; báo cáo bán hàng/hàng hóa hiển thị âm nhưng cùng phép tính.</p>
+<h3>Fixture ảnh 3 — 30/11–05/12/2026</h3>
+<table>
+<thead>
+<tr>
+  <th>Mã KH</th>
+  <th>Khách hàng</th>
+  <th style="text-align:right">Doanh thu</th>
+  <th style="text-align:right">Giá trị trả</th>
+  <th style="text-align:right">Doanh thu thuần</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>KH000001</td>
+  <td>Nguyễn Văn Hải</td>
+  <td style="text-align:right">4.239.000</td>
+  <td style="text-align:right">0</td>
+  <td style="text-align:right">4.239.000</td>
+</tr>
+<tr>
+  <td>KH000005</td>
+  <td>Anh Giang - Kim Mã</td>
+  <td style="text-align:right">5.668.000</td>
+  <td style="text-align:right">1.476.000</td>
+  <td style="text-align:right">4.192.000</td>
+</tr>
+<tr>
+  <td>KH000004</td>
+  <td>Anh Hoàng - Sài Gòn</td>
+  <td style="text-align:right">2.979.000</td>
+  <td style="text-align:right">759.000</td>
+  <td style="text-align:right">2.220.000</td>
+</tr>
+<tr>
+  <td>Khách lẻ</td>
+  <td>Khách lẻ</td>
+  <td style="text-align:right">303.300</td>
+  <td style="text-align:right">0</td>
+  <td style="text-align:right">303.300</td>
+</tr>
+<tr>
+  <td>4 đối tượng</td>
+  <td>Tổng</td>
+  <td style="text-align:right">13.189.300</td>
+  <td style="text-align:right">2.235.000</td>
+  <td style="text-align:right">10.954.300</td>
+</tr>
+</tbody>
+</table>
+<p>Tổng khớp ảnh Báo cáo bán hàng và Báo cáo hàng hóa cùng kỳ. Không suy ra nguồn production đã đúng chỉ từ fixture.</p>
+<h2>5. Hợp đồng nghiệp vụ</h2>
+<p>Bán/trả theo ngày sự kiện giao dịch hợp lệ; Dashboard thực thu là basis khác. Không đếm đặt hàng, hóa đơn hủy hoặc chưa đủ điều kiện; dùng giá/discount snapshot lịch sử, phân bổ theo engine chung; không nhân dòng qua payment, vận đơn, đơn vị. Doanh thu thuần = doanh thu bán − độ lớn giá trị trả; không trừ số âm; giá trị hàng trả khác tiền hoàn thực tế, ship thu hộ không thuộc doanh thu hàng hóa. Hàng đổi tách sự kiện bán và trả hợp lệ, không ghi trùng; RET-002 Draft và các gate nguồn giữ nguyên. Cùng basis/filter/phạm vi thì đối soát REPORT-002/004; ngày posting, cutoff, rounding, allocation vẫn phụ thuộc hợp đồng nguồn. Không thay BR-REV.</p>
+<h2>6. Ba mối quan tâm nguyên tắc (UI Pending)</h2>
+<p><strong>Lợi nhuận:</strong> cột đề xuất Mã KH, tên, doanh thu, giá trị trả, doanh thu thuần, giá vốn ròng, lợi nhuận gộp, tỷ suất. Giá vốn ròng = giá vốn bán lịch sử − giá vốn hoàn nhập hợp lệ. LN gộp = DT thuần − giá vốn ròng. Tỷ suất = LN gộp / DT thuần × 100% chỉ khi DT thuần &gt; 0 và cost đủ. Âm hợp lệ; thiếu cost N/A/cảnh báo, không 0. Không lương, chi phí vận hành, LN ròng doanh nghiệp.</p>
+<p><strong>Công nợ:</strong> nguồn duy nhất Customer Debt Ledger. Cột đề xuất Mã KH, tên, nợ đầu kỳ, tăng, giảm, cuối kỳ. Đầu kỳ là dư ngay trước kỳ; cuối = đầu + tăng − giảm. Dư dương khách nợ, âm nghĩa vụ trả/bù trừ nếu thuộc ledger, 0 không dư. Có nợ đầu kỳ dù không giao dịch vẫn hiện. Chỉ lấy giao dịch hợp lệ: hóa đơn, trả, thanh toán, điều chỉnh; thanh toán linked cashbook/alloc chỉ một biến động; phân bổ không tạo thu mới; cọc/chưa phân bổ theo nguồn, không mặc định doanh thu. Điều chỉnh chứng từ/audit không ghi đè; hủy/đảo theo ledger. Không thao tác thanh toán/điều chỉnh từ report; không chiết khấu thanh toán, QR.</p>
+<p><strong>Hàng bán theo khách:</strong> Customer ID × SKU × đơn vị tương thích. Cột đề xuất Mã KH, tên, mã/tên hàng, ĐVT, SL bán, SL trả, SL ròng, doanh thu, giá trị trả, DT thuần. SL ròng = bán − trả, factor lịch sử khi quy đổi, không cộng đơn vị khác bản chất; SKU inactive vẫn hiện. Tổng tiền phải đối soát theo từng khách với Bán hàng cùng basis. Không bổ sung CRM.</p>
+<h2>7. Viewer, xuất, RBAC và read-only</h2>
+<p>FT-COMMON-005/006; phân trang, zoom, toàn màn hình; dọc/ngang. Excel/PDF/in dùng cùng snapshot, toàn tập lọc, Excel kiểu số; audit xuất dữ liệu nhạy cảm; backend kiểm tra quyền xem/xuất/in và tách doanh thu/lợi nhuận/công nợ; không lộ qua dữ liệu, tổng, tooltip, link hoặc export. Không sửa kho, hóa đơn, công nợ, phiếu thu/chi; không deploy. Mẫu export, quyền chi tiết, API, posting/cutoff và ba UI còn Pending.</p>
+<h2>8. Traceability</h2>
+<ul>
+<li><a href="../../../07-management/report-customer-decisions-v1.0.md">Quyết định 115+6</a></li>
+<li><a href="../../../01-reference-analysis/bao-cao/khach-hang/reference-notes.md">Reference 3 ảnh / 15 Pending</a></li>
+<li><a href="../../../03-feature-specs/bao-cao/report-customer-features.md">Features</a></li>
+<li><a href="../../../04-business-rules/report-customer-rules.md">Business Rules</a></li>
+<li><a href="../../../05-user-flows/bao-cao/report-customer-flow.md">Flow</a></li>
+<li><a href="../../../06-testing/bao-cao/report-customer-ac-tc.md">AC/TC</a></li>
+<li><a href="../../../07-management/report-customer-integration-register.md">Integration</a></li>
+</ul>
+</body></html>

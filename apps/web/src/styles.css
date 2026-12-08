@@ -1,0 +1,16 @@
+@import 'tailwindcss';
+@import './styles/tokens.css';
+@import './styles/components.css';
+
+:root {
+  font-family: var(--mya-font-ui);
+  color: var(--mya-color-text);
+  background: var(--mya-color-page);
+}
+
+body { margin: 0; }
+
+:focus-visible {
+  outline: var(--mya-focus-width) solid var(--mya-color-focus);
+  outline-offset: var(--mya-focus-offset);
+}

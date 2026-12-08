@@ -1,0 +1,28 @@
+import { setTimeout as sleep } from 'node:timers/promises';
+import pino from 'pino';
+import { config } from '../platform/config.js';
+import { makeDb } from '../platform/db.js';
+import { Storage } from '../platform/storage.js';
+import { processPdfJob } from '../platform/pdf-jobs.js';
+
+const env = config();
+const log = pino({ level: env.PINO_LEVEL });
+const db = makeDb(env.DATABASE_URL);
+const storage = new Storage(env);
+let closing = false;
+for (const signal of ['SIGINT', 'SIGTERM'] as const) process.once(signal, () => { closing = true; });
+log.info({ concurrency: env.WORKER_CONCURRENCY }, 'Worker started');
+
+async function poll() {
+  while (!closing) {
+    try {
+      if (!(await processPdfJob(db, storage, log))) await sleep(800);
+    } catch (error) {
+      log.error({ errorType: error instanceof Error ? error.name : 'Unknown' }, 'Job polling failed');
+      await sleep(2_000);
+    }
+  }
+}
+await Promise.all(Array.from({ length: env.WORKER_CONCURRENCY }, poll));
+storage.destroy();
+await db.destroy();

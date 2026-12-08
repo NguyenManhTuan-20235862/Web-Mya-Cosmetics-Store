@@ -1,0 +1,86 @@
+import { Body, Controller, Get, HttpCode, Inject, Param, Post, Query, Req, Res } from '@nestjs/common';
+import type { FastifyReply, FastifyRequest } from 'fastify';
+import { sql, type Kysely } from 'kysely';
+import { z } from 'zod';
+import { createProduct, listProducts, productSchema } from '../modules/catalog/service.js';
+import type { Auth } from '../modules/identity/session.js';
+import { completeReceipt, createDraft, draftSchema } from '../modules/receiving/receipts.js';
+import type { Schema } from '../platform/db.js';
+import { parse, Problem } from '../platform/problem.js';
+import type { Storage } from '../platform/storage.js';
+
+export const DB = Symbol('DB');
+export const AUTH = Symbol('AUTH');
+export const STORAGE = Symbol('STORAGE');
+const warehouseRoles = ['ADMIN', 'WAREHOUSE'] as const;
+const documentRoles = ['ADMIN', 'WAREHOUSE', 'ACCOUNTING'] as const;
+
+@Controller()
+export class HttpController {
+  constructor(@Inject(DB) private readonly db: Kysely<Schema>, @Inject(AUTH) private readonly auth: Auth,
+    @Inject(STORAGE) private readonly storage: Storage) {}
+
+  @Get('health/live') live() { return { status: 'ok' }; }
+
+  @Get('health/ready') async ready() {
+    try { await sql`select 1`.execute(this.db); }
+    catch { throw new Problem(503, 'DATABASE_UNAVAILABLE', 'Cơ sở dữ liệu chưa sẵn sàng'); }
+    return { status: 'ok' };
+  }
+
+  @Get('auth/login') login(@Res() reply: FastifyReply) { return this.auth.start(reply); }
+  @Get('auth/callback') callback(@Req() req: FastifyRequest, @Res() reply: FastifyReply) { return this.auth.callback(req, reply); }
+  @Post('auth/logout') logout(@Req() req: FastifyRequest, @Res() reply: FastifyReply) { return this.auth.logout(req, reply); }
+  @Get('api/v1/session') session(@Req() req: FastifyRequest) { return this.auth.require(req); }
+
+  @Get('api/v1/products') async products(@Req() req: FastifyRequest, @Query('q') q?: string) {
+    await this.auth.require(req);
+    return listProducts(this.db, parse(z.string().trim().max(100), q ?? ''));
+  }
+
+  @Post('api/v1/products') async addProduct(@Req() req: FastifyRequest, @Body() body: unknown) {
+    this.auth.checkOrigin(req);
+    const actor = await this.auth.require(req, [...warehouseRoles]);
+    return createProduct(this.db, actor.id, parse(productSchema, body));
+  }
+
+  @Get('api/v1/products/:id/stock-ledger') async ledger(@Req() req: FastifyRequest, @Param('id') rawId: string) {
+    await this.auth.require(req, [...documentRoles]);
+    const id = parse(z.uuid(), rawId);
+    return this.db.selectFrom('stock_movements').select(['id', 'delta', 'quantity_before as before', 'quantity_after as after',
+      'occurred_at as occurredAt']).where('product_id', '=', id).orderBy('occurred_at', 'desc').orderBy('id', 'desc').limit(100).execute();
+  }
+
+  @Get('api/v1/purchase-receipts') async receipts(@Req() req: FastifyRequest) {
+    await this.auth.require(req, [...documentRoles]);
+    return this.db.selectFrom('purchase_receipts')
+      .leftJoin('documents', 'documents.receipt_id', 'purchase_receipts.id')
+      .select(['purchase_receipts.id', 'code', 'purchase_receipts.status', 'supplier_name as supplier', 'note',
+        'purchase_receipts.created_at as createdAt', 'documents.id as documentId', 'documents.status as documentStatus'])
+      .orderBy('purchase_receipts.created_at', 'desc').orderBy('purchase_receipts.id', 'desc').limit(100).execute();
+  }
+
+  @Post('api/v1/purchase-receipts') async addReceipt(@Req() req: FastifyRequest, @Body() body: unknown) {
+    this.auth.checkOrigin(req);
+    const actor = await this.auth.require(req, [...warehouseRoles]);
+    return createDraft(this.db, actor.id, parse(draftSchema, body));
+  }
+
+  @Post('api/v1/purchase-receipts/:id/complete') @HttpCode(200)
+  async complete(@Req() req: FastifyRequest, @Param('id') rawId: string) {
+    this.auth.checkOrigin(req);
+    const actor = await this.auth.require(req, [...warehouseRoles]);
+    return completeReceipt(this.db, actor.id, parse(z.uuid(), rawId));
+  }
+
+  @Get('api/v1/documents/:id/pdf')
+  async pdf(@Req() req: FastifyRequest, @Res() reply: FastifyReply, @Param('id') rawId: string) {
+    await this.auth.require(req, [...documentRoles]);
+    const record = await this.db.selectFrom('documents').select(['status', 'object_key']).where('id', '=', parse(z.uuid(), rawId)).executeTakeFirst();
+    if (!record) throw new Problem(404, 'DOCUMENT_NOT_FOUND', 'Không tìm thấy chứng từ');
+    if (record.status !== 'READY' || !record.object_key) throw new Problem(409, 'PDF_UNAVAILABLE', 'Tệp phiếu nhập chưa sẵn sàng');
+    const file = await this.storage.getPdf(record.object_key);
+    if (!file.Body) throw new Problem(503, 'PDF_UNAVAILABLE', 'Tệp phiếu nhập chưa sẵn sàng');
+    return reply.type('application/pdf').header('content-disposition', 'inline; filename="phieu-nhap.pdf"').send(file.Body);
+  }
+}

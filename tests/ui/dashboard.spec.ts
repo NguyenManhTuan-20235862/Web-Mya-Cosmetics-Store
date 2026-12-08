@@ -1,0 +1,155 @@
+import { expect, test, type Page } from '@playwright/test';
+
+async function openDashboard(page: Page, role: 'ADMIN' | 'ORDERS' = 'ADMIN') {
+  await page.route('**/api/v1/session', route => route.fulfill({
+    json: { id: 'dashboard-test-user', displayName: 'Nhân viên kiểm thử', role },
+  }));
+  await page.goto('/');
+}
+
+test('filters the sample revenue chart and exposes its values in a table', async ({ page }) => {
+  await openDashboard(page);
+  await expect(page.getByRole('heading', { name: 'Tổng quan', exact: true })).toBeVisible();
+  await expect(page.getByText('Dữ liệu mẫu')).toBeVisible();
+  const report = page.getByRole('region', { name: 'Doanh thu thuần', exact: true });
+  const chart = report.getByRole('img');
+  const total = await report.locator('[aria-live="polite"]').innerText();
+  await expect(chart).toHaveAccessibleName(/theo ngày/);
+  const peak = report.locator('.dashboard-revenue-peak');
+  await expect(peak).toContainText('5.920.000');
+  await expect(peak).toContainText('Ngày 13');
+  await expect(chart.locator('.dashboard-chart-tick').last()).toHaveText('23');
+  const highlightedBar = chart.locator('[data-peak="true"]');
+  await expect(highlightedBar).toHaveAttribute('title', /^13 · 5\.920\.000/);
+
+  await report.getByRole('combobox', { name: 'Kỳ báo cáo' }).selectOption('previous');
+  await expect(page).toHaveURL(/period=previous/);
+  await expect(report.locator('[aria-live="polite"]')).not.toHaveText(total);
+  await expect(peak).toContainText('5.760.000');
+  await expect(peak).toContainText('Ngày 11');
+  await expect(chart.locator('.dashboard-chart-tick').last()).toHaveText('31');
+  const hourly = report.getByRole('button', { name: 'Theo giờ' });
+  await hourly.focus();
+  await page.keyboard.press('Enter');
+  await expect(hourly).toHaveAttribute('aria-pressed', 'true');
+  await expect(chart).toHaveAccessibleName(/theo giờ/);
+  await expect(peak).toContainText('18h');
+
+  await report.getByText('Xem số liệu biểu đồ').click();
+  await expect(report.getByRole('table').getByRole('row', { name: /^09h/ })).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole('img', { name: /theo giờ/ })).toBeVisible();
+  await expect(page.getByRole('combobox', { name: 'Kỳ báo cáo' })).toHaveValue('previous');
+});
+
+test('changes rankings, handles empty attendance and fits the supported widths', async ({ page }) => {
+  await openDashboard(page);
+  const products = page.getByRole('region', { name: 'Top 10 sản phẩm bán chạy' });
+  await expect(products.getByRole('listitem')).toHaveCount(5);
+  const firstRevenue = await products.getByRole('listitem').first().innerText();
+  await products.getByRole('combobox').selectOption('quantity');
+  await expect(products.getByRole('listitem').first()).not.toHaveText(firstRevenue);
+  await products.getByRole('button', { name: 'Xem đủ 10 sản phẩm' }).click();
+  await expect(products.getByRole('listitem')).toHaveCount(10);
+  await products.getByRole('button', { name: 'Thu gọn danh sách sản phẩm' }).click();
+  await expect(products.getByRole('listitem')).toHaveCount(5);
+
+  await page.getByRole('button', { name: 'Làm thêm', exact: true }).click();
+  await expect(page.getByText('Chưa có nhân viên trong nhóm này.')).toBeVisible();
+
+  for (const width of [390, 768, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await expect(page.getByRole('heading', { name: 'Tổng quan', exact: true })).toBeVisible();
+    const header = page.getByRole('banner');
+    if (width < 768) {
+      await expect(header.getByRole('button', { name: 'Menu' })).toBeVisible();
+      await expect(header.getByRole('navigation', { name: 'Quản lý' })).toBeHidden();
+    } else {
+      const navigation = header.getByRole('navigation', { name: 'Quản lý' });
+      await expect(navigation.getByRole('link', { name: 'Tổng quan' })).toHaveAttribute('aria-current', 'page');
+      const linkPositions = await navigation.getByRole('link').evaluateAll(links =>
+        links.map(link => Math.round(link.getBoundingClientRect().top)));
+      expect(linkPositions).toHaveLength(3);
+      expect(new Set(linkPositions).size).toBe(1);
+      await expect(header.getByRole('button', { name: 'Menu' })).toBeHidden();
+    }
+    const dimensions = await page.locator('html').evaluate(element => ({
+      content: element.scrollWidth,
+      viewport: element.clientWidth,
+    }));
+    expect(dimensions.content).toBeLessThanOrEqual(dimensions.viewport);
+  }
+});
+
+test('opens the compact menu by keyboard and closes it on Escape or navigation', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 850 });
+  await page.route('**/api/v1/products*', route => route.fulfill({ json: [] }));
+  await openDashboard(page);
+
+  const header = page.getByRole('banner');
+  const toggle = header.getByRole('button', { name: 'Menu' });
+  const navigation = header.getByRole('navigation', { name: 'Quản lý' });
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  await toggle.press('Enter');
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+  await navigation.getByRole('link', { name: 'Hàng hóa' }).focus();
+  await page.keyboard.press('Escape');
+  await expect(toggle).toBeFocused();
+  await expect(navigation).toBeHidden();
+
+  await toggle.press('Enter');
+  await navigation.getByRole('link', { name: 'Hàng hóa' }).click();
+  await expect(page).toHaveURL(/\/products$/);
+  await expect(page.getByRole('heading', { name: 'Hàng hóa', exact: true })).toBeVisible();
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  await expect(navigation).toBeHidden();
+});
+
+test('uses a full right column for recent activity on desktop and stacks it below revenue on narrow screens', async ({ page }) => {
+  await openDashboard(page);
+  const activityPanel = page.getByRole('complementary', { name: 'Hoạt động gần đây' });
+  const revenuePanel = page.getByRole('region', { name: 'Doanh thu thuần', exact: true });
+  const rankPanel = page.getByRole('region', { name: 'Top 10 sản phẩm bán chạy' });
+  const attendancePanel = page.getByRole('region', { name: 'Theo dõi chấm công' });
+
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await expect(activityPanel).toBeVisible();
+  const [desktopActivity, desktopRevenue, desktopRanking, desktopAttendance] = await Promise.all([
+    activityPanel.boundingBox(), revenuePanel.boundingBox(), rankPanel.boundingBox(), attendancePanel.boundingBox(),
+  ]);
+  if (!desktopActivity || !desktopRevenue || !desktopRanking || !desktopAttendance) {
+    throw new Error('Expected all desktop dashboard panels to be visible.');
+  }
+  expect(desktopActivity.x).toBeGreaterThanOrEqual(desktopRevenue.x + desktopRevenue.width);
+  expect(desktopActivity.y).toBeLessThan(desktopRevenue.y);
+  expect(desktopActivity.y + desktopActivity.height).toBeGreaterThanOrEqual(desktopAttendance.y + desktopAttendance.height);
+  expect(desktopRanking.x + desktopRanking.width).toBeLessThanOrEqual(desktopActivity.x);
+
+  for (const width of [390, 768]) {
+    await page.setViewportSize({ width, height: 900 });
+    const [activity, revenue, ranking] = await Promise.all([
+      activityPanel.boundingBox(), revenuePanel.boundingBox(), rankPanel.boundingBox(),
+    ]);
+    if (!activity || !revenue || !ranking) throw new Error('Expected stacked dashboard panels to be visible.');
+    expect(activity.x).toBe(revenue.x);
+    expect(activity.width).toBe(revenue.width);
+    expect(activity.y).toBeGreaterThanOrEqual(revenue.y + revenue.height);
+    expect(ranking.y).toBeGreaterThanOrEqual(activity.y + activity.height);
+  }
+});
+
+test('keeps access-controlled links out of the shared header for the orders role', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await openDashboard(page, 'ORDERS');
+  const header = page.getByRole('banner');
+  await expect(header.getByRole('link', { name: 'Hàng hóa' })).toBeVisible();
+  await expect(header.getByRole('link', { name: 'Nhập hàng' })).toHaveCount(0);
+  await expect(header.getByRole('button', { name: 'Đăng xuất' })).toBeVisible();
+});
+
+test('keeps the standard dashboard behind the existing session gate', async ({ page }) => {
+  await page.route('**/api/v1/session', route => route.fulfill({ status: 401 }));
+  await page.goto('/');
+  await expect(page.getByRole('link', { name: 'Đăng nhập' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Tổng quan', exact: true })).toHaveCount(0);
+});

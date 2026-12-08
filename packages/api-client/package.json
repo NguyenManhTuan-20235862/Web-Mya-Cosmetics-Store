@@ -1,0 +1,16 @@
+{
+  "name": "@mya/api-client",
+  "private": true,
+  "type": "module",
+  "exports": "./src/index.ts",
+  "scripts": {
+    "api:generate": "openapi-typescript ../../docs/openapi.yaml --output src/generated.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "openapi-fetch": "^0.17.0"
+  },
+  "devDependencies": {
+    "openapi-typescript": "^7.10.1"
+  }
+}

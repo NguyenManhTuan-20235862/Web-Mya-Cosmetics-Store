@@ -1,0 +1,210 @@
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Báo cáo hàng hóa — Mya Cosmetics</title><style>body{font-family:system-ui,sans-serif;color:#243041;max-width:1050px;margin:36px auto;padding:0 24px;line-height:1.6}h1,h2,h3{color:#873b59}h1{border-bottom:3px solid #d8a1b3;padding-bottom:12px}table{border-collapse:collapse;width:100%;font-size:14px;margin:18px 0}th{background:#f5e6ec;text-align:left}td,th{border:1px solid #ddd;padding:8px;vertical-align:top}tr:nth-child(even){background:#fafafa}a{color:#145aa3}strong{color:#293343} @media print{body{margin:0;max-width:none}tr{break-inside:avoid}}</style></head><body><aside style="padding:12px 16px;margin:12px;border:1px solid #9ca3af;background:#f3f4f6;color:#172033;font:14px/1.5 system-ui"><strong>Quy tắc hiện hành 05/12/2026:</strong> <a href="../../../08-system-review/System_Functional_Baseline_v1.0.html">System Functional Baseline v1.0</a> ưu tiên khi mâu thuẫn. Cấm xuất vượt tồn; bỏ Kênh bán; Pending và quy tắc không mâu thuẫn giữ nguyên.</aside><h1>SCR-REPORT-004 — Báo cáo hàng hóa</h1>
+<p><strong>Functional Baseline v1.0 giới hạn | 05/12/2026 | MOD-REPORT</strong></p>
+<p>125 đề xuất và 6 phương án CONFIRMED; 7 ảnh OBSERVED; 16 ảnh thiếu PENDING. Bán hàng chốt UI; 4 mối quan tâm khác chốt nguyên tắc, không kích hoạt dựa vào đặc tả này nếu chưa đủ hợp đồng. Chưa triển khai, chưa nghiệm thu production.</p>
+<h2>1. Cấu trúc và điều hướng</h2>
+<p>Menu Báo cáo → Hàng hóa. Sidebar lọc cuộn/thu gọn dùng chung, vùng kết quả bên phải. Biểu đồ mặc định, Bán hàng mặc định, Tuần này. Report mode thêm Xuất tất cả, hướng dọc/ngang và Gộp theo nhóm hàng. Không banner, kênh bán, đối tác giao hàng, bộ lọc chi nhánh. Header chi nhánh tham chiếu chỉ thông tin; không thêm bộ lọc bảng giá chỉ vì ảnh có dòng Bảng giá: Tất cả.</p>
+<table>
+<thead>
+<tr>
+  <th>Mối quan tâm</th>
+  <th>Trạng thái</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>Bán hàng</td>
+  <td>UI đã quan sát, hai mode</td>
+</tr>
+<tr>
+  <td>Lợi nhuận</td>
+  <td>Nguyên tắc confirmed; UI Pending</td>
+</tr>
+<tr>
+  <td>Giá trị kho</td>
+  <td>Nguyên tắc confirmed; UI Pending</td>
+</tr>
+<tr>
+  <td>Xuất nhập tồn</td>
+  <td>Nguyên tắc confirmed; UI Pending</td>
+</tr>
+<tr>
+  <td>Xuất nhập tồn chi tiết</td>
+  <td>Nguyên tắc confirmed; UI Pending</td>
+</tr>
+</tbody>
+</table>
+<h2>2. Bộ lọc, gộp và trạng thái</h2>
+<table>
+<thead>
+<tr>
+  <th>Control</th>
+  <th>Mặc định / Hành vi</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>Kiểu hiển thị</td>
+  <td>Biểu đồ; chuyển Báo cáo giữ điều kiện tương thích</td>
+</tr>
+<tr>
+  <td>Mối quan tâm</td>
+  <td>Bán hàng, các mục khác có gate</td>
+</tr>
+<tr>
+  <td>Thời gian</td>
+  <td>Tuần này (thứ Hai–Chủ nhật), tùy chỉnh; Date Filter chung, VN UTC+7</td>
+</tr>
+<tr>
+  <td>Hàng hóa</td>
+  <td>Mã/tên/SKU, không phân biệt hoa thường/dấu</td>
+</tr>
+<tr>
+  <td>Loại hàng</td>
+  <td>Chưa có ảnh dropdown, Pending</td>
+</tr>
+<tr>
+  <td>Nhóm hàng</td>
+  <td>Tất cả; cây nhóm, tìm, multi-select, mở nhóm con, chọn tất cả, Áp dụng</td>
+</tr>
+<tr>
+  <td>Gộp cùng loại</td>
+  <td>Off; Product ID, không gộp theo tên</td>
+</tr>
+<tr>
+  <td>Gộp theo nhóm</td>
+  <td>Off; chỉ Report mode Bán hàng đã quan sát; bật đồng thời được</td>
+</tr>
+<tr>
+  <td>Hướng hiển thị</td>
+  <td>Dọc mặc định, Ngang trong report</td>
+</tr>
+</tbody>
+</table>
+<p>Chọn cha gồm con. OR trong nhóm, AND giữa các nhóm. Chưa phân nhóm là bucket riêng. Lọc và group không được nhân dòng. Group representative và factor lịch sử thiếu còn Pending. Không cộng số lượng không tương thích; tổng tiền không đổi. Khi điều kiện không hợp lệ, báo lỗi validation; Loading/Empty/Error/Forbidden không hiển thị dữ liệu cũ như kết quả mới.</p>
+<h2>3. Bán hàng — Biểu đồ</h2>
+<p>Hai thanh ngang xếp theo chiều dọc: Top10 doanh thu thuần trên, Top10 SL bán ròng dưới. Mỗi chart xếp riêng giảm dần, tie mã/ID ổn định, tối đa 10, không pad 0; trục zero và có thể âm; tooltip tên, giá trị thật, mã/đơn vị khi cần, không làm lộ trường không quyền. Thay filter/gộp cập nhật cả hai. Không export riêng chart. Khi thiếu quy đổi so sánh, không đưa kết quả xếp hạng giả. Sử dụng cùng engine với Dashboard nhưng basis khác (giao dịch vs thực thu).</p>
+<h2>4. Bán hàng — Báo cáo</h2>
+<p>Tiêu đề Báo cáo bán hàng theo hàng hóa, ngày lập, kỳ lọc, ghi chú đã phân bổ giảm giá hóa đơn/phiếu trả. 7 cột: Mã hàng, Tên hàng, SL Bán, Doanh thu, SL Trả, Giá trị trả, Doanh thu thuần. Bổ sung đơn vị nếu cần. Dòng tổng: số mặt hàng phân biệt, SL bán/trả, doanh thu, giá trị trả âm, DT thuần; toàn tập lọc không giới hạn Top10. Mã hàng liên kết theo quyền; hành vi thật Pending. Viewer phân trang, zoom, dọc/ngang; xuất toàn tập theo snapshot.</p>
+<table>
+<thead>
+<tr>
+  <th>Mã</th>
+  <th style="text-align:right">SL bán</th>
+  <th style="text-align:right">Doanh thu</th>
+  <th style="text-align:right">SL trả</th>
+  <th style="text-align:right">Giá trị trả</th>
+  <th style="text-align:right">DT thuần</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>MP00076</td>
+  <td style="text-align:right">43</td>
+  <td style="text-align:right">2.860.900</td>
+  <td style="text-align:right">1</td>
+  <td style="text-align:right">-67.000</td>
+  <td style="text-align:right">2.793.900</td>
+</tr>
+<tr>
+  <td>MP00086</td>
+  <td style="text-align:right">35</td>
+  <td style="text-align:right">1.785.000</td>
+  <td style="text-align:right">1</td>
+  <td style="text-align:right">-51.000</td>
+  <td style="text-align:right">1.734.000</td>
+</tr>
+<tr>
+  <td>MP00064</td>
+  <td style="text-align:right">30</td>
+  <td style="text-align:right">2.026.400</td>
+  <td style="text-align:right">11</td>
+  <td style="text-align:right">-748.000</td>
+  <td style="text-align:right">1.278.400</td>
+</tr>
+<tr>
+  <td>MP00069</td>
+  <td style="text-align:right">36</td>
+  <td style="text-align:right">1.656.000</td>
+  <td style="text-align:right">11</td>
+  <td style="text-align:right">-506.000</td>
+  <td style="text-align:right">1.150.000</td>
+</tr>
+<tr>
+  <td>MP00077</td>
+  <td style="text-align:right">25</td>
+  <td style="text-align:right">975.000</td>
+  <td style="text-align:right">1</td>
+  <td style="text-align:right">-39.000</td>
+  <td style="text-align:right">936.000</td>
+</tr>
+<tr>
+  <td>MP00085</td>
+  <td style="text-align:right">25</td>
+  <td style="text-align:right">950.000</td>
+  <td style="text-align:right">1</td>
+  <td style="text-align:right">-38.000</td>
+  <td style="text-align:right">912.000</td>
+</tr>
+<tr>
+  <td>MP00073</td>
+  <td style="text-align:right">21</td>
+  <td style="text-align:right">1.071.000</td>
+  <td style="text-align:right">4</td>
+  <td style="text-align:right">-204.000</td>
+  <td style="text-align:right">867.000</td>
+</tr>
+<tr>
+  <td>Tổng 10 mặt hàng</td>
+  <td style="text-align:right">267</td>
+  <td style="text-align:right">13.189.300</td>
+  <td style="text-align:right">47</td>
+  <td style="text-align:right">-2.235.000</td>
+  <td style="text-align:right">10.954.300</td>
+</tr>
+</tbody>
+</table>
+<p>OBSERVED ảnh 7: chỉ 7 dòng đọc chính xác, 3 dòng không thấy. Tổng SL ròng 220. Top doanh thu MP00064: 1.278.400 (tooltip ảnh 3), SL ròng 19; MP00076: 42.</p>
+<h2>5. Nghiệp vụ và công thức</h2>
+<h3>Cơ sở ngày</h3>
+<p>Bán hàng theo ngày giao dịch bán/trả hợp lệ; thực thu Dashboard/BR-REV và REPORT-002 khác basis. Ngày Việt Nam, tuần thứ Hai–Chủ nhật. Không dùng ngày thanh toán thay cho ngày bán; mapping sự kiện và cutoff còn Pending.</p>
+<h3>Tập dữ liệu</h3>
+<p>Phiếu đặt hàng, phiếu chưa đủ điều kiện, đã vô hiệu không tính; đọc sự kiện bán/trả từ nguồn canonical, không nhân theo payment, vận đơn hoặc nhóm hàng. Không tự mở RET-002 hay các posting chưa chốt.</p>
+<h3>Doanh thu dòng</h3>
+<p>Dòng bán = giá trị lịch sử sau giảm dòng trừ phần giảm toàn hóa đơn phân bổ theo tỷ trọng giá trị sau giảm dòng. Tổng phân bổ bằng tổng giảm toàn phiếu. Rounding/zero denominator và snapshot thiếu giữ Pending; không trừ lần hai.</p>
+<h3>Giá trị trả</h3>
+<p>Giá trị hàng trả lấy snapshot nghiệp vụ hợp lệ sau giảm giá phiếu trả; SL trả là lượng dương; hiển thị tiền trả âm. Không đồng nhất tiền thực hoàn, phí hoặc cấn nợ; không tính ship thu hộ. Hàng đổi tách bán thay thế và trả, không ghi trùng.</p>
+<h3>Doanh thu và số lượng ròng</h3>
+<p>DT thuần = doanh thu bán + giá trị trả hiển thị âm; SL ròng = SL bán − SL trả. Chấp nhận âm do trả khác kỳ. Không mặc định giá trị thiếu bằng 0.</p>
+<h3>Gộp SKU/Product</h3>
+<p>Không gộp theo tên; SKU/đơn vị bán riêng. Gộp Product ID, factor lịch sử, chỉ cộng lượng tương thích; giá trị tiền không đổi. Không xếp chung đơn vị không có cơ sở so sánh; cách xếp hạng tổng hợp còn Pending.</p>
+<h3>Gộp nhóm</h3>
+<p>Lọc nhiều nhóm OR, nhóm cha gồm con, kết hợp các điều kiện AND. Một dòng chỉ tính một lần, nhóm trống vào Chưa phân nhóm; chọn nhóm đại diện đa nhóm và lịch sử phân loại Pending.</p>
+<h3>Top10 và bảng</h3>
+<p>Hai chart riêng sắp xếp giảm dần, tie mã/ID ổn định, tối đa 10; bảng toàn tập sắp xếp DT thuần giảm dần. Tổng tính trên toàn bộ tập lọc, không phụ thuộc page hay Top10. Tổng số lượng không gộp sai đơn vị.</p>
+<h3>Lợi nhuận</h3>
+<p>Giá vốn ròng = giá vốn xuất bán lịch sử − giá vốn hoàn nhập đủ điều kiện; LN gộp = DT thuần giao dịch − giá vốn ròng; tỷ suất chỉ khi DT thuần dương và đủ dữ liệu. Match cùng tập dòng; mốc bán khác mốc xuất và cost thiếu/âm là gate. Không lấy giá vốn hiện tại hoặc tiền chi.</p>
+<h3>Giá trị kho</h3>
+<p>As-of tồn thực tế vật lý × giá vốn hợp lệ as-of, theo phương pháp kho hiện hành; còn tồn của hàng inactive tính vào. Không nhân tồn theo các đơn vị quy đổi. Tồn âm/thiếu cost/giá trị tổng thiếu giữ cảnh báo, chưa chốt chính sách định giá.</p>
+<h3>Xuất nhập tồn</h3>
+<p>Tồn đầu ngay trước kỳ, nhập = tổng tăng hợp lệ, xuất = độ lớn tổng giảm hợp lệ, cuối = đầu + nhập − xuất. Nguồn Inventory Ledger; không tính lại từ trạng thái chứng từ hiện tại. Không có biến động từ đặt hàng, phiếu tạm hay thanh toán; kiểm kho chỉ delta.</p>
+<h3>Chi tiết kho</h3>
+<p>Thứ tự sự kiện thời gian ổn định theo ledger; mã nguồn, tăng/giảm, tồn sau; đảo/hủy chỉ đọc bút toán hợp lệ, không xóa lịch sử; đối soát tổng hợp, thẻ kho cùng kỳ. Quy tắc DEL hiện hành: xuất khi Đã lấy hàng, hoàn khi thực nhận đủ điều kiện; không trừ thêm ở giao thành công.</p>
+<p>Ví dụ phân bổ: hai dòng sau giảm dòng 200.000 và 300.000; giảm toàn phiếu 50.000 → phân bổ 20.000 và 30.000 → doanh thu 180.000 và 270.000; tổng 450.000. Trả kỳ sau không dồn về kỳ bán mặc định. Không dùng thực thu làm doanh thu để trừ giá vốn giao dịch khác cơ sở.</p>
+<p>Ví dụ ledger: đầu 100, nhập 50, xuất bán 20, khách trả nhập 5, trả NCC 10, kiểm kho giảm 10 → tổng nhập 55, tổng xuất 40, cuối 115. Đây là ví dụ thiết kế, không phải dữ liệu từ ảnh.</p>
+<h2>6. Bốn mối quan tâm nguyên tắc</h2>
+<p>Lợi nhuận: đề xuất chỉ số SL bán/trả, DT thuần, giá vốn xuất/hoàn, ròng, LN gộp, tỷ suất; không xác nhận cột UI thực tế. Giá trị kho: đề xuất mã/tên/ĐVT cơ sở/tồn/cost/giá trị as-of. Xuất nhập tồn: đề xuất đầu/nhập/xuất/cuối theo SKU vật lý. Chi tiết: đề xuất thời gian, mã chứng từ, loại, nhập, xuất, tồn sau; điều hướng có quyền. Tất cả layout, mode tương thích, bộ lọc thời gian/as-of và behavior chưa quan sát giữ Pending.</p>
+<h2>7. Xuất, phân quyền và dependency</h2>
+<p>Snapshot chung cho viewer/in/export; PDF/Excel, Excel ô số; export chỉ Report mode, audit dữ liệu nhạy cảm, quyền xem/xuất/in và field-level backend. Không rò thông tin qua tooltip, export, tổng hoặc drilldown; request export lặp được chống trùng; mẫu file/ma trận quyền Pending.</p>
+<p>Không phát sinh chứng từ, thay tồn, giá vốn, công nợ, cash hoặc sửa nguồn. Giữ các gate kỹ thuật hiện có; lỗi, không quyền, rỗng, đang tải và N/A phân biệt rõ.</p>
+<p>Không thêm quyền sửa nguồn, không deploy. Ma trận quyền, API, hiệu năng, timezone cutoff chi tiết, xuất mẫu, rounding, cost snapshot thiếu/âm, mapping RET/DEL, phân loại đa nhóm, so sánh lượng khác đơn vị chưa đóng. Các mã đề xuất tài liệu không phải API contract đã duyệt.</p>
+<h2>8. Traceability</h2>
+<ul>
+<li><a href="../../../07-management/report-goods-decisions-v1.0.md">Quyết định 125+6</a></li>
+<li><a href="../../../01-reference-analysis/bao-cao/hang-hoa/reference-notes.md">Reference 7 ảnh / 16 Pending</a></li>
+<li><a href="../../../03-feature-specs/bao-cao/report-goods-features.md">Feature</a></li>
+<li><a href="../../../04-business-rules/report-goods-rules.md">Business Rules</a></li>
+<li><a href="../../../05-user-flows/bao-cao/report-goods-flow.md">Flow</a></li>
+<li><a href="../../../06-testing/bao-cao/report-goods-ac-tc.md">AC/TC</a></li>
+<li><a href="../../../07-management/report-goods-integration-register.md">Integration</a></li>
+</ul>
+</body></html>

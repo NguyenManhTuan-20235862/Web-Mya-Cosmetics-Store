@@ -1,0 +1,119 @@
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SCR-REPORT-003</title><style>body{font:16px/1.65 system-ui,sans-serif;color:#202b3b;max-width:1150px;margin:40px auto;padding:0 24px}h1,h2,h3{color:#153e62}h1{border-bottom:3px solid #246b94;padding-bottom:12px}table{border-collapse:collapse;width:100%;margin:16px 0}td,th{border:1px solid #ccd5df;padding:8px;text-align:left;vertical-align:top}th{background:#edf4fa}tr:nth-child(even){background:#f8fafc}code{background:#eef2f6;padding:2px 4px}a{color:#125a92}@media print{body{margin:0;padding:0}tr{break-inside:avoid}h2{break-after:avoid}}</style></head><body><aside style="padding:12px 16px;margin:12px;border:1px solid #9ca3af;background:#f3f4f6;color:#172033;font:14px/1.5 system-ui"><strong>Quy tắc hiện hành 05/12/2026:</strong> <a href="../../../08-system-review/System_Functional_Baseline_v1.0.html">System Functional Baseline v1.0</a> ưu tiên khi mâu thuẫn. Cấm xuất vượt tồn; bỏ Kênh bán; Pending và quy tắc không mâu thuẫn giữ nguyên.</aside><h1>SCR-REPORT-003 — Báo cáo đặt hàng</h1>
+<p><strong>Functional Baseline v1.0 giới hạn · 05/12/2026 · MOD-REPORT</strong></p>
+<p>100/100 quyết định được chủ dự án xác nhận. 5 ảnh tham chiếu, 11 ảnh thiếu Pending. Chỉ đặc tả Hàng hóa trong Mối quan tâm; không coi các lựa chọn chưa quan sát là đã làm. Không sửa mã nguồn, chưa chạy test ứng dụng, chưa deploy.</p>
+<h2>1. Mục tiêu và phạm vi</h2>
+<p>Thống kê nhu cầu đặt hàng theo hàng hóa trên các phiếu đã lưu, kể cả phiếu tạm và hoàn thành. Không phải báo cáo bán hàng, hàng tồn, số đang giữ hay tiền thực thu. Hai chế độ Biểu đồ/Báo cáo; không kênh bán, đối tác, chi nhánh, nhóm khách, không báo cáo tài chính. Các lựa chọn mối quan tâm khác và Loại hàng Pending.</p>
+<h2>2. Bố cục, trạng thái và điều hướng</h2>
+<p>Sidebar bên trái thu gọn/mở lại; nội dung bên phải dùng Chart hoặc Report Viewer. Mặc định Biểu đồ và Hàng hóa, gộp tắt. Report thêm hướng dọc/ngang và Xuất tất cả, gộp theo nhóm; chart không có export riêng. Chuyển view giữ filter chung. Không có dữ liệu hiển thị Empty; Loading, Error, Forbidden riêng; zero hợp lệ khác thiếu dữ liệu N/A. Các mã điều hướng đến chứng từ gốc nếu có quyền, báo cáo không chỉnh sửa nguồn.</p>
+<h2>3. Bộ lọc</h2>
+<table>
+<thead>
+<tr>
+  <th>Trường</th>
+  <th>Mặc định</th>
+  <th>Hợp đồng</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>Mối quan tâm</td>
+  <td>Hàng hóa</td>
+  <td>Các lựa chọn khác Pending</td>
+</tr>
+<tr>
+  <td>Thời gian đặt</td>
+  <td>Tuần này</td>
+  <td>Ngày đặt; thứ Hai–Chủ nhật; dùng các preset Báo cáo bán hàng (Hôm nay, Hôm qua, 7 ngày qua, Tuần này/trước, Tháng này/trước, Năm nay/trước, tùy chỉnh).</td>
+</tr>
+<tr>
+  <td>Thời gian giao</td>
+  <td>Toàn thời gian</td>
+  <td>Ngày dự kiến giao; null được gồm khi toàn thời gian; khi chọn khoảng loại null; cho ngày dự kiến tương lai.</td>
+</tr>
+<tr>
+  <td>Trạng thái</td>
+  <td>Không chọn cụ thể</td>
+  <td>Canonical BOOK; nhiều lựa chọn; mặc định không hủy; chọn hủy xem riêng không cộng nhu cầu.</td>
+</tr>
+<tr>
+  <td>Khách</td>
+  <td>Không chọn</td>
+  <td>Mã/tên/điện thoại, Khách lẻ.</td>
+</tr>
+<tr>
+  <td>Hàng</td>
+  <td>Không chọn</td>
+  <td>Mã SKU hoặc tên; chỉ dòng phù hợp.</td>
+</tr>
+<tr>
+  <td>Loại hàng</td>
+  <td>Pending</td>
+  <td>Không bật dropdown chưa có hợp đồng.</td>
+</tr>
+<tr>
+  <td>Nhóm hàng</td>
+  <td>Không chọn</td>
+  <td>Nhóm cha/con; không nhân bản dòng.</td>
+</tr>
+<tr>
+  <td>Nhân viên</td>
+  <td>Không chọn</td>
+  <td>Người nhận đặt, gồm inactive lịch sử; khác người tạo.</td>
+</tr>
+</tbody>
+</table>
+<p>Hai khoảng ngày AND, múi giờ Việt Nam. OR trong nhóm nhiều lựa chọn / AND giữa nhóm theo hợp đồng dùng chung. Khi đổi bộ lọc, tạo kết quả mới; không sửa nguồn. Validation biên thời gian và lịch sử as-of là chi tiết kỹ thuật Pending.</p>
+<h2>4. Biểu đồ</h2>
+<p>Top 10 hàng hóa được đặt nhiều nhất: thanh ngang, số lượng giảm dần, tie mã, tối đa 10, không bù dòng giả. Hover mã, tên, đơn vị, số lượng, giá trị (theo quyền). Gộp cùng loại làm đổi nhóm xếp hạng. Không cộng/trộn đơn vị không tương thích; phạm vi so sánh khác đơn vị cần đóng DEP-RBOOK-004 trước khi bật nhánh đó. Không xuất chart riêng.</p>
+<h2>5. Báo cáo</h2>
+<p>Header ngày lập, kỳ thống kê; title Báo cáo đặt hàng theo hàng hóa. Bốn cột mã, tên, SL đặt, giá trị; bổ sung đơn vị khi cần. Tổng số mặt hàng phân biệt theo cách gộp, SL theo đơn vị tương thích, giá trị toàn tập; không chỉ top10 hay trang hiện tại. Dấu + mở nhiều hàng, chi tiết phiếu/mã, khách, ngày, SL, giá, trạng thái, liên kết nguồn nếu có quyền. Chi tiết UI thật chưa xác minh.</p>
+<table>
+<thead>
+<tr>
+  <th>Mã hàng</th>
+  <th>Tên hàng (rút gọn)</th>
+  <th style="text-align:right">SL đặt</th>
+  <th style="text-align:right">Giá trị (VND)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>MP00076</td>
+  <td>Son Bóng Peripera</td>
+  <td style="text-align:right">3</td>
+  <td style="text-align:right">201.000</td>
+</tr>
+<tr>
+  <td>MP00064</td>
+  <td>Chì Kẻ Mày Tfs</td>
+  <td style="text-align:right">2</td>
+  <td style="text-align:right">136.000</td>
+</tr>
+<tr>
+  <td>Tổng</td>
+  <td>2 mặt hàng</td>
+  <td style="text-align:right">5</td>
+  <td style="text-align:right">337.000</td>
+</tr>
+</tbody>
+</table>
+<p>Ảnh 4 ghi ngày lập 05/12/2026 02:30, kỳ 30/11–05/12/2026. Không chứng minh công thức khi có giảm giá dòng; công thức dưới đây do chủ dự án duyệt. Không khẳng định cùng chứng từ với ví dụ trước.</p>
+<h2>6. Gộp hàng hóa</h2>
+<p>Không gộp: khóa nhóm SKU ID + đơn vị bán. Gộp cùng loại: Product ID, không tên, có thể gộp biến thể nếu đơn vị tương thích hoặc factor hợp lệ. Nếu không quy đổi, tách theo đơn vị, không tạo tổng SL sai; tổng tiền bất biến. Gộp nhóm: chỉ Report, nhóm Chưa phân nhóm cho hàng không nhóm, mỗi dòng đóng góp duy nhất. Hai checkbox đồng thời: Nhóm → Product → SKU → chi tiết. Nếu đa nhóm, mapping đại diện Pending; chưa có mapping không gán bừa hoặc nhân tiền. Không khôi phục nhóm khách.</p>
+<h2>7. Nguồn, công thức, ví dụ</h2>
+<p>Tập nguồn: phiếu đã lưu hợp lệ; dòng phiếu là grain, không join invoice/payment làm nhân bản. Tab chưa lưu không tính. Phiếu đã hoàn thành vẫn giữ số lượng đặt; không lấy số còn phải xử lý. Nếu xử lý từng phần có hợp đồng thì phân biệt hai chỉ số, chưa tự bật. Giá trị hàng đặt = Σ(SL đặt × giá bán sau giảm giá dòng), không trừ giảm toàn phiếu, snapshot giá/đơn vị lịch sử; không dùng giá hiện tại. Số liệu không phụ thuộc số tiền cọc/đã trả/còn phải thu. Phiếu đã hủy có thể kiểm tra lịch sử riêng, loại khỏi nhu cầu hợp lệ. Giá thiếu không coi 0; rounding theo hợp đồng nguồn, chưa chốt chi tiết.</p>
+<p>Ví dụ minh họa: 3 × 67.000 + 2 × 68.000 = 337.000. Nếu giảm toàn phiếu 10% thì khách phải trả 303.300, nhưng giá trị đặt vẫn 337.000. Nếu hóa đơn chuyển đủ 5 hàng, báo cáo vẫn 5, không thành 0 hoặc 10. Đây là chỉ số nhu cầu theo kỳ, không phải chỉ số KH đặt chưa xử lý/khả dụng. Không tạo tồn, giữ kho, thẻ kho, giá vốn, doanh thu, công nợ, Sổ quỹ khi báo cáo.</p>
+<h2>8. Xuất, in, bảo mật</h2>
+<p>Chỉ ở Báo cáo: Xuất tất cả toàn tập có chi tiết, PDF, Excel, In; Excel số/tiền là numeric, đơn vị rõ. Viewer/chart/print/export cùng engine, file/in cùng snapshot đang xem. Không lưu báo cáo như chứng từ; chống double-click export, audit xuất dữ liệu nhạy cảm. Quyền xem/in/xuất riêng, giới hạn employee, kiểm server trước tổng hợp và drill-down; không mặc định Staff xem toàn shop. API, ma trận quyền, format, hiệu năng và cách xuất thật Pending.</p>
+<h2>9. Truy vết và nghiệm thu</h2>
+<ul>
+<li><a href="../../../01-reference-analysis/bao-cao/dat-hang/reference-notes.md">reference-notes</a></li>
+<li><a href="../../../07-management/report-booking-decisions-v1.0.md">report-booking-decisions-v1.0</a></li>
+<li><a href="../../../03-feature-specs/bao-cao/report-booking-features.md">report-booking-features</a></li>
+<li><a href="../../../04-business-rules/report-booking-rules.md">report-booking-rules</a></li>
+<li><a href="../../../05-user-flows/bao-cao/report-booking-flow.md">report-booking-flow</a></li>
+<li><a href="../../../06-testing/bao-cao/report-booking-ac-tc.md">report-booking-ac-tc</a></li>
+<li><a href="../../../07-management/report-booking-integration-register.md">report-booking-integration-register</a></li>
+</ul>
+<p>Đặc tả chức năng được duyệt; chưa phải baseline kỹ thuật hay production-ready.</p>
+</body></html>

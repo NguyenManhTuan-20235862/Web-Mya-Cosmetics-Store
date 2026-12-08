@@ -1,0 +1,549 @@
+<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Quản lý người dùng — lịch sử</title><style>body{font:16px/1.6 system-ui,sans-serif;color:#202b38;max-width:1100px;margin:40px auto;padding:0 24px}h1,h2,h3{color:#153d68;line-height:1.3}h2{border-bottom:1px solid #d9e2ec;padding-bottom:8px;margin-top:32px}table{border-collapse:collapse;width:100%;margin:18px 0}td,th{border:1px solid #d9e2ec;padding:9px;text-align:left;vertical-align:top}th{background:#e8f0f8}tr:nth-child(even){background:#f7f9fb}a{color:#1559a0}code{background:#edf2f6;padding:2px 4px}@media print{body{margin:0;font-size:11pt}tr{break-inside:avoid}h2,h3{break-after:avoid}}</style><body><h1>Thiết lập → Quản lý người dùng — phục hồi nội dung theo số câu</h1>
+<blockquote>
+<p><strong>Lịch sử:</strong> thay bằng <a href="../../../02-screen-specs/thiet-lap/quan-ly-nguoi-dung/SCR-SETTINGS-USER-001.md">SCR-SETTINGS-USER-001</a> v1.8 có đủ văn bản từng câu. Không dùng bản phục hồi này thay spec hiện hành.</p>
+</blockquote>
+<p><strong>APPROVAL RECORDED / NUMBERED SUMMARY ONLY — không phải bản nguyên văn hoặc đặc tả chính thức.</strong></p>
+<p>Nguồn: cuộc trò chuyện Mya Cosmetics, ngày 05/12/2026. Chủ dự án xác nhận toàn bộ 90 đề xuất; các ảnh và chức năng còn thiếu giữ Pending. Bảng dưới đây là bản diễn đạt lại theo số câu từ tóm lược ngữ cảnh còn truy xuất được; chưa xác minh nguyên văn từng dòng và tiêu đề nhóm.</p>
+<h2>1. Nguồn tham chiếu và phạm vi</h2>
+<ul>
+<li><a href="quan-ly-nguoi-dung.md">Bản phục hồi quan sát v1.2</a> (lưu lịch sử, không phải nguồn ưu tiên cho nội dung đã phục hồi).</li>
+<li><a href="../../../08-system-review/System_Functional_Baseline_v1.0.md">System Functional Baseline v1.0</a>.</li>
+<li><a href="../../../08-system-review/System_Cross_Module_Contracts_v1.1.md">Cross-module contracts v1.1</a>.</li>
+<li>Chưa thiết kế kỹ thuật hoàn chỉnh, chưa kiểm thử ứng dụng, chưa triển khai.</li>
+</ul>
+<h2>2. Tóm lược các đề xuất đã được duyệt — cần đối chiếu nguyên văn</h2>
+<h3>A. Phạm vi</h3>
+<table>
+<thead>
+<tr>
+  <th style="text-align:right">Câu</th>
+  <th>Nội dung</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td style="text-align:right">01</td>
+  <td>Chỉ chủ shop/Admin được truy cập.</td>
+</tr>
+<tr>
+  <td style="text-align:right">02</td>
+  <td>Tái sử dụng dữ liệu nhân viên.</td>
+</tr>
+<tr>
+  <td style="text-align:right">03</td>
+  <td>Nhân viên có thể chưa có tài khoản đăng nhập.</td>
+</tr>
+<tr>
+  <td style="text-align:right">04</td>
+  <td>Mỗi nhân viên tối đa một tài khoản.</td>
+</tr>
+<tr>
+  <td style="text-align:right">05</td>
+  <td>Staff liên kết với nhân viên.</td>
+</tr>
+<tr>
+  <td style="text-align:right">06</td>
+  <td>ID nội bộ bất biến.</td>
+</tr>
+<tr>
+  <td style="text-align:right">07</td>
+  <td>Không quản lý chi nhánh.</td>
+</tr>
+<tr>
+  <td style="text-align:right">08</td>
+  <td>Không sử dụng chung tài khoản.</td>
+</tr>
+<tr>
+  <td style="text-align:right">09</td>
+  <td>Sử dụng một hệ thống xác thực.</td>
+</tr>
+</tbody>
+</table>
+<h3>B. Danh sách</h3>
+<table>
+<thead>
+<tr>
+  <th style="text-align:right">Câu</th>
+  <th>Nội dung</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td style="text-align:right">10</td>
+  <td>Mặc định tab Tài khoản người dùng.</td>
+</tr>
+<tr>
+  <td style="text-align:right">11</td>
+  <td>Cột mặc định tên hiển thị, tên đăng nhập, điện thoại, vai trò, trạng thái.</td>
+</tr>
+<tr>
+  <td style="text-align:right">12</td>
+  <td>Cột tùy chọn email, sinh nhật, địa chỉ, khu vực, phường/xã, ghi chú.</td>
+</tr>
+<tr>
+  <td style="text-align:right">13</td>
+  <td>Cấu hình cột theo tài khoản.</td>
+</tr>
+<tr>
+  <td style="text-align:right">14</td>
+  <td>Giữ ít nhất một cột.</td>
+</tr>
+<tr>
+  <td style="text-align:right">15</td>
+  <td>Nhãn Tôi cho tài khoản hiện tại.</td>
+</tr>
+<tr>
+  <td style="text-align:right">16</td>
+  <td>Phân biệt Admin và Staff.</td>
+</tr>
+<tr>
+  <td style="text-align:right">17</td>
+  <td>Trạng thái hoạt động và ngừng hoạt động.</td>
+</tr>
+<tr>
+  <td style="text-align:right">18</td>
+  <td>Thao tác hàng loạt Pending.</td>
+</tr>
+</tbody>
+</table>
+<h3>C. Tìm kiếm và lọc</h3>
+<table>
+<thead>
+<tr>
+  <th style="text-align:right">Câu</th>
+  <th>Nội dung</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td style="text-align:right">19</td>
+  <td>Tìm theo tên và tên đăng nhập.</td>
+</tr>
+<tr>
+  <td style="text-align:right">20</td>
+  <td>Tìm theo điện thoại và email.</td>
+</tr>
+<tr>
+  <td style="text-align:right">21</td>
+  <td>Tìm kiếm không phân biệt dấu tiếng Việt.</td>
+</tr>
+<tr>
+  <td style="text-align:right">22</td>
+  <td>Lọc Admin/Staff.</td>
+</tr>
+<tr>
+  <td style="text-align:right">23</td>
+  <td>Lọc tất cả/hoạt động/ngừng hoạt động.</td>
+</tr>
+<tr>
+  <td style="text-align:right">24</td>
+  <td>Mặc định đang hoạt động.</td>
+</tr>
+<tr>
+  <td style="text-align:right">25</td>
+  <td>Đặt lại mặc định; đóng giữ bộ lọc áp dụng.</td>
+</tr>
+</tbody>
+</table>
+<h3>D. Tạo tài khoản</h3>
+<table>
+<thead>
+<tr>
+  <th style="text-align:right">Câu</th>
+  <th>Nội dung</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td style="text-align:right">26</td>
+  <td>Nút Tạo tài khoản.</td>
+</tr>
+<tr>
+  <td style="text-align:right">27</td>
+  <td>Chọn nhân viên hiện có chưa có tài khoản.</td>
+</tr>
+<tr>
+  <td style="text-align:right">28</td>
+  <td>Cho tạo nhân viên đồng thời, tái sử dụng form.</td>
+</tr>
+<tr>
+  <td style="text-align:right">29</td>
+  <td>Tên hiển thị từ hồ sơ nhân viên.</td>
+</tr>
+<tr>
+  <td style="text-align:right">30</td>
+  <td>Tên đăng nhập bắt buộc.</td>
+</tr>
+<tr>
+  <td style="text-align:right">31</td>
+  <td>Tên đăng nhập duy nhất, không phân biệt hoa thường.</td>
+</tr>
+<tr>
+  <td style="text-align:right">32</td>
+  <td>Mật khẩu và nhập lại bắt buộc khi Admin đặt mật khẩu.</td>
+</tr>
+<tr>
+  <td style="text-align:right">33</td>
+  <td>Hai mật khẩu phải khớp.</td>
+</tr>
+<tr>
+  <td style="text-align:right">34</td>
+  <td>Hiện/ẩn mật khẩu.</td>
+</tr>
+<tr>
+  <td style="text-align:right">35</td>
+  <td>Điện thoại/email tùy chọn theo hồ sơ nhân viên.</td>
+</tr>
+<tr>
+  <td style="text-align:right">36</td>
+  <td>Sinh nhật/địa chỉ/ghi chú tái sử dụng hồ sơ.</td>
+</tr>
+<tr>
+  <td style="text-align:right">37</td>
+  <td>Mặc định vai trò Staff.</td>
+</tr>
+<tr>
+  <td style="text-align:right">38</td>
+  <td>Staff chưa có quyền nghiệp vụ cho tới khi Admin cấp.</td>
+</tr>
+<tr>
+  <td style="text-align:right">39</td>
+  <td>Đổi mật khẩu do Admin cấp ở lần đăng nhập đầu.</td>
+</tr>
+</tbody>
+</table>
+<h3>E. Vòng đời tài khoản</h3>
+<table>
+<thead>
+<tr>
+  <th style="text-align:right">Câu</th>
+  <th>Nội dung</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td style="text-align:right">40</td>
+  <td>Admin chỉnh sửa tài khoản Staff.</td>
+</tr>
+<tr>
+  <td style="text-align:right">41</td>
+  <td>Đồng bộ hồ sơ.</td>
+</tr>
+<tr>
+  <td style="text-align:right">42</td>
+  <td>Không hiển thị mật khẩu hiện tại.</td>
+</tr>
+<tr>
+  <td style="text-align:right">43</td>
+  <td>Dùng đặt lại mật khẩu.</td>
+</tr>
+<tr>
+  <td style="text-align:right">44</td>
+  <td>Ngừng hoạt động/kích hoạt lại.</td>
+</tr>
+<tr>
+  <td style="text-align:right">45</td>
+  <td>Thu hồi phiên khi ngừng hoạt động.</td>
+</tr>
+<tr>
+  <td style="text-align:right">46</td>
+  <td>Không xóa cứng tài khoản có lịch sử.</td>
+</tr>
+<tr>
+  <td style="text-align:right">47</td>
+  <td>Nhân viên nghỉ việc bị ngừng đăng nhập; kích hoạt lại nhân viên không tự kích hoạt login.</td>
+</tr>
+<tr>
+  <td style="text-align:right">48</td>
+  <td>Không ngừng/xóa/hạ quyền Admin đang hoạt động cuối cùng.</td>
+</tr>
+</tbody>
+</table>
+<h3>F. Vai trò và quyền</h3>
+<table>
+<thead>
+<tr>
+  <th style="text-align:right">Câu</th>
+  <th>Nội dung</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td style="text-align:right">49</td>
+  <td>Giữ tab Vai trò để xem thông tin.</td>
+</tr>
+<tr>
+  <td style="text-align:right">50</td>
+  <td>Chỉ hai vai trò.</td>
+</tr>
+<tr>
+  <td style="text-align:right">51</td>
+  <td>Admin có toàn bộ quyền trong phạm vi.</td>
+</tr>
+<tr>
+  <td style="text-align:right">52</td>
+  <td>Quyền Staff cấp theo tài khoản.</td>
+</tr>
+<tr>
+  <td style="text-align:right">53</td>
+  <td>Không tạo/sửa/sao chép/xóa vai trò tùy chỉnh.</td>
+</tr>
+<tr>
+  <td style="text-align:right">54</td>
+  <td>Cơ chế bổ sung Admin Pending.</td>
+</tr>
+<tr>
+  <td style="text-align:right">55</td>
+  <td>Nhóm checkbox quyền.</td>
+</tr>
+<tr>
+  <td style="text-align:right">56</td>
+  <td>Mở rộng/thu gọn.</td>
+</tr>
+<tr>
+  <td style="text-align:right">57</td>
+  <td>Checkbox ba trạng thái.</td>
+</tr>
+<tr>
+  <td style="text-align:right">58</td>
+  <td>Chọn tất cả chỉ áp dụng quyền Staff hợp lệ.</td>
+</tr>
+<tr>
+  <td style="text-align:right">59</td>
+  <td>Điều hướng nhanh đến nhóm quyền.</td>
+</tr>
+<tr>
+  <td style="text-align:right">60</td>
+  <td>Tìm kiếm quyền.</td>
+</tr>
+</tbody>
+</table>
+<h3>G. Quyền nghiệp vụ</h3>
+<table>
+<thead>
+<tr>
+  <th style="text-align:right">Câu</th>
+  <th>Nội dung</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td style="text-align:right">61</td>
+  <td>Dashboard tách quyền doanh thu, tồn kho, khách hàng, chi phí, hoạt động.</td>
+</tr>
+<tr>
+  <td style="text-align:right">62</td>
+  <td>Hàng hóa: xem, tạo, sửa, import, export và thao tác đã duyệt.</td>
+</tr>
+<tr>
+  <td style="text-align:right">63</td>
+  <td>Bảng giá: xem, sửa, tạo, hàng loạt theo ràng buộc chỉ Admin đã duyệt.</td>
+</tr>
+<tr>
+  <td style="text-align:right">64</td>
+  <td>Kiểm kho: xem, tạo, nháp, cân bằng, hủy, export.</td>
+</tr>
+<tr>
+  <td style="text-align:right">65</td>
+  <td>NCC: xem, tạo, sửa, trạng thái.</td>
+</tr>
+<tr>
+  <td style="text-align:right">66</td>
+  <td>Công nợ NCC: xem, thanh toán, điều chỉnh.</td>
+</tr>
+<tr>
+  <td style="text-align:right">67</td>
+  <td>Nhập hàng và trả hàng nhập: chứng từ và hành động tách riêng.</td>
+</tr>
+<tr>
+  <td style="text-align:right">68</td>
+  <td>Đặt hàng: xem, tạo, sửa, xử lý, hủy theo baseline.</td>
+</tr>
+<tr>
+  <td style="text-align:right">69</td>
+  <td>Hóa đơn: xem, bán, sửa, hủy, in, export.</td>
+</tr>
+<tr>
+  <td style="text-align:right">70</td>
+  <td>Trả hàng: xem, tạo, đổi hàng, xác nhận hoàn tiền và thao tác đã duyệt.</td>
+</tr>
+<tr>
+  <td style="text-align:right">71</td>
+  <td>Vận đơn và giao hàng: xem, cập nhật trạng thái, in, export.</td>
+</tr>
+<tr>
+  <td style="text-align:right">72</td>
+  <td>Khách hàng: xem, tạo, sửa, địa chỉ, trạng thái.</td>
+</tr>
+<tr>
+  <td style="text-align:right">73</td>
+  <td>Công nợ khách: xem, thanh toán, phân bổ, điều chỉnh.</td>
+</tr>
+<tr>
+  <td style="text-align:right">74</td>
+  <td>Sổ quỹ: xem, tạo phiếu thu/chi, sửa, hủy, in, export.</td>
+</tr>
+</tbody>
+</table>
+<h3>H. Báo cáo và giới hạn quyền</h3>
+<table>
+<thead>
+<tr>
+  <th style="text-align:right">Câu</th>
+  <th>Nội dung</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td style="text-align:right">75</td>
+  <td>Phân quyền riêng bảy loại báo cáo.</td>
+</tr>
+<tr>
+  <td style="text-align:right">76</td>
+  <td>Lợi nhuận tách khỏi doanh thu.</td>
+</tr>
+<tr>
+  <td style="text-align:right">77</td>
+  <td>Giá vốn, giá nhập cuối và công nợ có quyền riêng.</td>
+</tr>
+<tr>
+  <td style="text-align:right">78</td>
+  <td>Quyền export tách quyền xem.</td>
+</tr>
+<tr>
+  <td style="text-align:right">79</td>
+  <td>Staff chỉ thấy giao dịch của mình nếu không có quyền xem người khác.</td>
+</tr>
+<tr>
+  <td style="text-align:right">80</td>
+  <td>Tách quyền xem và sửa giao dịch người khác.</td>
+</tr>
+<tr>
+  <td style="text-align:right">81</td>
+  <td>Quyền không vượt quy tắc nghiệp vụ, trạng thái và khóa sổ.</td>
+</tr>
+</tbody>
+</table>
+<h3>I. Bảo mật</h3>
+<table>
+<thead>
+<tr>
+  <th style="text-align:right">Câu</th>
+  <th>Nội dung</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td style="text-align:right">82</td>
+  <td>Không tự thay đổi quyền.</td>
+</tr>
+<tr>
+  <td style="text-align:right">83</td>
+  <td>Backend kiểm tra tất cả API được bảo vệ.</td>
+</tr>
+<tr>
+  <td style="text-align:right">84</td>
+  <td>Chặn URL trái quyền.</td>
+</tr>
+<tr>
+  <td style="text-align:right">85</td>
+  <td>Thay đổi quyền có hiệu lực cả phiên hiện tại.</td>
+</tr>
+<tr>
+  <td style="text-align:right">86</td>
+  <td>Audit tạo/sửa/cấp quyền/reset/ngừng/kích hoạt; không ghi mật khẩu.</td>
+</tr>
+<tr>
+  <td style="text-align:right">87</td>
+  <td>MFA, rate limit, phiên và mật khẩu thuộc Thiết lập Bảo mật.</td>
+</tr>
+</tbody>
+</table>
+<h3>J. Phạm vi và lịch sử</h3>
+<table>
+<thead>
+<tr>
+  <th style="text-align:right">Câu</th>
+  <th>Nội dung</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td style="text-align:right">88</td>
+  <td>Không cấp quyền cho module ngoài phạm vi.</td>
+</tr>
+<tr>
+  <td style="text-align:right">89</td>
+  <td>Nhân viên ngừng hoạt động vẫn trong lịch sử/bộ lọc, không chọn cho chứng từ mới.</td>
+</tr>
+<tr>
+  <td style="text-align:right">90</td>
+  <td>Tên nhân viên lịch sử dùng snapshot, không đổi khi đổi tên.</td>
+</tr>
+</tbody>
+</table>
+<h2>3. Pending</h2>
+<table>
+<thead>
+<tr>
+  <th>Mã</th>
+  <th>Nội dung</th>
+  <th>Trạng thái</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>P01</td>
+  <td>Chi tiết tài khoản</td>
+  <td>Pending</td>
+</tr>
+<tr>
+  <td>P02</td>
+  <td>Chỉnh sửa tài khoản</td>
+  <td>Pending</td>
+</tr>
+<tr>
+  <td>P03</td>
+  <td>Popup ngừng hoạt động</td>
+  <td>Pending</td>
+</tr>
+<tr>
+  <td>P04</td>
+  <td>Popup kích hoạt lại</td>
+  <td>Pending</td>
+</tr>
+<tr>
+  <td>P05</td>
+  <td>UI đặt lại mật khẩu</td>
+  <td>Pending</td>
+</tr>
+<tr>
+  <td>P06</td>
+  <td>Thao tác hàng loạt</td>
+  <td>Pending</td>
+</tr>
+<tr>
+  <td>P07</td>
+  <td>Khung giờ truy cập</td>
+  <td>Pending</td>
+</tr>
+<tr>
+  <td>P08</td>
+  <td>Chi tiết UI quyền con</td>
+  <td>Pending</td>
+</tr>
+<tr>
+  <td>P09</td>
+  <td>Cơ chế thêm Admin</td>
+  <td>Pending</td>
+</tr>
+<tr>
+  <td>P10</td>
+  <td>Ma trận quyền kỹ thuật và mapping API</td>
+  <td>Pending</td>
+</tr>
+</tbody>
+</table>
+<h2>4. Giới hạn bản cập nhật</h2>
+<p>Chỉ phục hồi nội dung đã xác nhận. Chưa thực hiện bước đối chiếu toàn bộ mâu thuẫn, chuẩn hóa danh mục AC/TC hay đóng dependency.</p>
+</body></html>

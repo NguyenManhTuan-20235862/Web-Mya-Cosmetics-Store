@@ -1,0 +1,236 @@
+Phân tích Thiết lập → Quản lý tiền tệ
+Phiên bản: Draft v0.1 – Chờ xác nhận nghiệp vụ.
+
+Trang này liên quan trực tiếp đến cách lưu trữ, tính toán và hiển thị giá trị tiền tệ trong toàn bộ hệ thống, bao gồm giá bán, giá vốn, nhập hàng, hóa đơn, công nợ, sổ quỹ và báo cáo.
+
+Với Mya Cosmetics, tôi đề xuất chỉ sử dụng VND, không triển khai thanh toán đa tiền tệ và quy đổi ngoại tệ trong giai đoạn hiện tại. Tuy nhiên, vẫn nên giữ trang Quản lý tiền tệ để thiết lập định dạng giá và hiển thị tiền.
+1. Phân tích 5 ảnh tham chiếu
+Ảnh	Nội dung
+01	Tổng quan trang Quản lý tiền tệ
+02	Dropdown lựa chọn tiền tệ mặc định
+03	Các loại tiền tệ khác trong dropdown
+04	Giao diện khi nhấn Thêm ngoại tệ
+05	Tooltip giải thích phạm vi áp dụng định dạng thập phân
+
+Trang tham chiếu gồm ba nhóm chức năng chính:
+Nhóm chức năng	Phương án đề xuất
+Tiền tệ mặc định	Giữ, cố định VND
+Ngoại tệ và tỷ giá	Không triển khai
+Định dạng tiền tệ	Giữ lại
+Lịch sử cập nhật tỷ giá	Không triển khai
+Lịch sử thay đổi thiết lập	Dùng chung Lịch sử thao tác
+
+2. Phạm vi chức năng đề xuất
+Mã chức năng	Nội dung
+FT-SET-CURRENCY-001	Quản lý tiền tệ mặc định
+FT-SET-CURRENCY-002	Thiết lập định dạng tiền tệ
+FT-SET-CURRENCY-003	Quy tắc độ chính xác và làm tròn
+FT-SET-CURRENCY-004	Áp dụng định dạng trên toàn hệ thống
+FT-SET-CURRENCY-005	Phân quyền và lịch sử thay đổi
+
+Giao diện đề xuất cho Mya Cosmetics
+Quản lý tiền tệ
+Thiết lập tiền tệ sử dụng trong các giao dịch của cửa hàng.
+Tiền tệ mặc định
+🇻🇳 Đồng Việt Nam (VND)
+
+
+
+Áp dụng cho toàn bộ hàng hóa, giao dịch và báo cáo.
+Định dạng tiền tệ
+Số chữ số thập phân tối đa khi hiển thị giá
+0 chữ số — 5.000
+
+1 chữ số — 5.000,1
+
+2 chữ số — 5.000,12
+
+3 chữ số — 5.000,123
+
+4 chữ số — 5.000,1234
+
+
+Xem trước định dạng giáGiá bán5.000 ₫
+
+Giá vốn1.000 ₫
+
+
+
+Minh họa tương tác giao diện đề xuất, không phải thiết lập thật của hệ thống.Tôi đề xuất mặc định hiển thị 0 chữ số thập phân, nhưng dữ liệu giá vốn vẫn phải giữ độ chính xác cần thiết khi tính toán nội bộ để tránh sai lệch tích lũy.
+3. Các đề xuất cần xác nhận
+A. Phạm vi và tiền tệ mặc định (01–10)
+Câu	Đề xuất
+01	Chỉ chủ shop được truy cập trang thiết lập này.
+02	Chỉ sử dụng Đồng Việt Nam (VND).
+03	Tiền tệ mặc định được khởi tạo khi tạo hệ thống.
+04	Không cho phép thay đổi tiền tệ mặc định.
+05	Bỏ dropdown lựa chọn các loại tiền tệ khác.
+06	Bỏ chức năng Thêm ngoại tệ.
+07	Bỏ chức năng cập nhật tỷ giá.
+08	Không tích hợp API tỷ giá ngoại tệ.
+09	Không hỗ trợ thanh toán bằng ngoại tệ trong phiên bản hiện tại.
+10	Không làm lịch sử thay đổi tỷ giá riêng.
+
+B. Định dạng tiền tệ (11–22)
+Câu	Đề xuất
+11	Cho phép thiết lập số chữ số thập phân tối đa từ 0 đến 4 khi hiển thị giá.
+12	Mặc định hiển thị 0 chữ số thập phân.
+13	Sử dụng định dạng tiền tệ Việt Nam.
+14	Sử dụng dấu chấm để phân cách hàng nghìn, ví dụ 150.000.
+15	Sử dụng dấu phẩy để phân cách phần thập phân, ví dụ 150.000,25.
+16	Sử dụng ký hiệu ₫ hoặc VND tùy vị trí hiển thị.
+17	Trong bảng dữ liệu có tiêu đề đơn vị tiền tệ thì không cần lặp ký hiệu trên từng ô.
+18	Các giá trị âm hiển thị dấu trừ phía trước.
+19	Giá trị bằng 0 hiển thị là 0.
+20	Không hiển thị các chữ số 0 thập phân dư thừa.
+21	Có ví dụ xem trước khi thay đổi định dạng.
+22	Không sử dụng cách viết rút gọn như 150k hoặc 1,5tr trong chứng từ; chỉ sử dụng trên trục biểu đồ khi cần.
+
+C. Tính toán, làm tròn và lưu trữ (23–36)
+Đây là phần quan trọng nhất vì liên quan đến tính chính xác của dữ liệu tài chính và tồn kho.
+Câu	Đề xuất
+23	Backend sử dụng kiểu Decimal hoặc Numeric cho dữ liệu tiền tệ.
+24	Không sử dụng Float hoặc Double để lưu trữ và tính toán tiền trực tiếp.
+25	Giá bán thực tế và giá bán trong bảng giá sử dụng VND nguyên.
+26	Giá vốn trung bình được phép có phần thập phân trong dữ liệu nội bộ.
+27	Giá vốn nội bộ lưu tối thiểu 6 chữ số thập phân; độ chính xác cuối cùng xác định trong đặc tả kỹ thuật.
+28	Không làm tròn giá vốn nội bộ chỉ vì giao diện đang hiển thị 0 chữ số thập phân.
+29	Giá trị thực thu, thực chi, công nợ và thanh toán được làm tròn đến 1 VND.
+30	Làm tròn tiền tại điểm xác định trong từng nghiệp vụ theo quy tắc thống nhất, không làm tròn lặp lại tùy tiện.
+31	Làm tròn thông thường theo nguyên tắc HALF_UP; ví dụ 100,5 thành 101.
+32	Khi phân bổ giảm giá hóa đơn, tổng giá trị phân bổ phải bằng chính xác tổng giảm giá ban đầu.
+33	Phần chênh lệch do làm tròn khi phân bổ phải được xử lý theo quy tắc cố định, có thể tái lập.
+34	Không sử dụng giá vốn đã làm tròn trên giao diện để tính lại lợi nhuận.
+35	Thay đổi định dạng hiển thị không làm thay đổi giá trị tiền đã lưu trong cơ sở dữ liệu.
+36	Không tự động tính lại giá vốn, công nợ, doanh thu hoặc hóa đơn lịch sử khi đổi định dạng.
+
+D. Áp dụng cho các module liên quan (37–48)
+Câu	Đề xuất
+37	Áp dụng định dạng chung cho giá bán và giá vốn tại Hàng hóa.
+38	Áp dụng cho Thiết lập giá.
+39	Áp dụng cho giá trị chênh lệch tại Kiểm kho.
+40	Áp dụng cho Nhập hàng và Trả hàng nhập.
+41	Áp dụng cho Đặt hàng, Hóa đơn và Trả hàng.
+42	Áp dụng cho tiền COD và phí vận chuyển.
+43	Áp dụng cho công nợ khách hàng và nhà cung cấp.
+44	Áp dụng cho Sổ quỹ, phiếu thu và phiếu chi.
+45	Áp dụng cho trang Tổng quan và các Báo cáo.
+46	Áp dụng cho Mẫu in, nhưng số tiền thanh toán thực tế vẫn là VND nguyên.
+47	File Excel xuất ra lưu giá trị tiền dưới dạng số, không phải chuỗi văn bản.
+48	Không áp dụng thiết lập tiền tệ cho số lượng hàng hóa, tỷ lệ phần trăm hoặc hệ số quy đổi đơn vị tính.
+
+E. Lưu thiết lập và phân quyền (49–60)
+Câu	Đề xuất
+49	Thông tin thiết lập tiền tệ được lưu tập trung ở cấp cửa hàng.
+50	Tất cả nhân viên sử dụng chung một cấu hình tiền tệ.
+51	Không cho phép mỗi nhân viên tự thiết lập định dạng khác nhau.
+52	Khi thay đổi số chữ số thập phân, hiển thị giá trị xem trước.
+53	Có nút Lưu thay đổi, không tự lưu ngay khi chọn.
+54	Có nút Bỏ qua để trở về thiết lập hiện tại.
+55	Cảnh báo nếu rời trang khi chưa lưu.
+56	Sau khi lưu, các màn hình đang mở cập nhật định dạng khi tải lại dữ liệu, không yêu cầu đăng nhập lại.
+57	Backend kiểm tra quyền chủ shop khi cập nhật cấu hình.
+58	Ghi nhận giá trị trước và sau khi thay đổi vào Lịch sử thao tác.
+59	Ghi nhận người thực hiện và thời gian cập nhật.
+60	Nếu lưu thất bại, giữ nguyên thiết lập đang được áp dụng và thông báo lỗi.
+
+4. Ví dụ về lý do cần giữ độ chính xác của giá vốn
+Giả sử cửa hàng nhập một sản phẩm qua hai lần:
+Giao dịch	Số lượng	Đơn giá	Thành tiền
+Nhập lần 1	10	50.000	500.000
+Nhập lần 2	20	60.000	1.200.000
+Tổng cộng	30	—	1.700.000
+
+Giá vốn trung bình:
+\[
+\frac{1.700.000}{30}=56.666,666666\ldots
+\]
+
+Giá vốn hiển thị56.667 ₫
+
+Giá vốn lưu nội bộ (ví dụ)56.666,666667 ₫
+
+
+
+Giá trị kho nếu làm tròn giá vốn quá sớm1.700.010 ₫
+
+Giá trị kho thực tế1.700.000 ₫
+
+
+Sai lệch 10 ₫ nếu dùng giá vốn hiển thị để tính giá trị kho.
+Vì vậy, việc thiết lập số chữ số thập phân chỉ nên ảnh hưởng đến cách hiển thị, không ảnh hưởng tới độ chính xác của dữ liệu gốc.
+5. Các chức năng loại khỏi phạm vi
+Quản lý nhiều loại tiền tệ
+Thêm, sửa, xóa ngoại tệ
+Thanh toán đa tiền tệ
+Quy đổi ngoại tệ
+Cập nhật tỷ giá thủ công hoặc tự động
+Lịch sử tỷ giá
+Chênh lệch tỷ giá và báo cáo ngoại tệ
+
+6. Các nội dung còn Pending
+Mã	Nội dung
+PENDING-01	Danh sách lựa chọn thập phân thực tế trong dropdown của KiotViet.
+PENDING-02	Giao diện và thông báo khi lưu thay đổi định dạng trên KiotViet.
+PENDING-03	Precision và Scale chính xác của từng trường tiền tệ trong database.
+PENDING-04	Quy tắc định dạng chi tiết trong từng mẫu in.
+PENDING-05	Xử lý giá vốn khi tồn kho âm, tiếp tục theo dependency của module Hàng hóa.
+
+Các nội dung này không cản trở việc chốt baseline chức năng hiện tại.
+7. Tiến độ trang Thiết lập
+Tiến độ xác nhận nghiệp vụ
+
+6/13
+
+
+
+01. Hàng hóa
+
+Đã xác nhận
+02. Mua hàng
+
+Đã xác nhận
+03. Đơn hàng
+
+Đã xác nhận
+04. Khách hàng
+
+Đã xác nhận
+05. Sổ quỹ
+
+Đã xác nhận
+06. Giao hàng
+
+Đã xác nhận
+07. Thông tin cửa hàng
+
+Chờ xác nhận
+08. Quản lý tiền tệ
+
+Chờ xác nhận
+09. Quản lý người dùng
+
+Chưa phân tích
+10. Bảo mật
+
+Chưa phân tích
+11. Khóa sổ
+
+Chưa phân tích
+12. Lịch sử thao tác
+
+Chưa phân tích
+13. Mẫu in
+
+Để cuối
+
+8. Xác nhận đề xuất
+Ảnh tham chiếu5
+
+Đề xuất60
+
+Pending5
+
+
+
+Đồng ý cả 60 đề xuất. Các ảnh và chức năng còn thiếu để Pending.

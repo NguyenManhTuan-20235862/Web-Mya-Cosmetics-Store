@@ -1,0 +1,76 @@
+# Decision register — Báo cáo nhà cung cấp
+
+05/12/2026 — CONFIRMED 72/72 theo người dùng; giữ Pending theo nội dung quyết định.
+
+- **RSUP-D001 — CONFIRMED:** Màn hình Báo cáo > Nhà cung cấp (SCR-REPORT-006), chỉ đọc.
+- **RSUP-D002 — CONFIRMED:** Hai kiểu hiển thị Biểu đồ/Báo cáo; mặc định Biểu đồ.
+- **RSUP-D003 — CONFIRMED:** Mối quan tâm mặc định Nhập hàng; ba lựa chọn Nhập hàng, Công nợ, Hàng nhập theo NCC.
+- **RSUP-D004 — CONFIRMED:** Giữ bộ lọc chung khi đổi kiểu hiển thị.
+- **RSUP-D005 — CONFIRMED:** Dùng FT-COMMON-005 và FT-COMMON-006; không tạo engine riêng.
+- **RSUP-D006 — CONFIRMED:** Không có bộ lọc chi nhánh; tiêu đề báo cáo ghi tên shop.
+- **RSUP-D007 — CONFIRMED:** Không thêm lọc nhóm NCC vào báo cáo hiện tại; không xóa nhóm NCC của module Mua hàng.
+- **RSUP-D008 — CONFIRMED:** Không bổ sung quảng cáo, gói dịch vụ hay menu ngoài phạm vi.
+- **RSUP-D009 — CONFIRMED:** Chỉ chốt UI Nhập hàng theo ảnh; hai mối quan tâm còn lại có nghiệp vụ đề xuất, giao diện Pending.
+- **RSUP-D010 — CONFIRMED:** Mặc định Tuần này, theo thứ Hai–Chủ nhật, đến thời điểm hiện tại nếu kỳ chưa kết thúc.
+- **RSUP-D011 — CONFIRMED:** Dùng preset ngày chung gồm Hôm nay, Hôm qua, 7 ngày qua, Tuần này, Tuần trước, Tháng này, Tháng trước, Toàn thời gian và Tùy chỉnh; các preset chưa thấy trong ảnh là đề xuất.
+- **RSUP-D012 — CONFIRMED:** Khoảng tùy chỉnh gồm từ ngày/đến ngày; bắt buộc thứ tự hợp lệ.
+- **RSUP-D013 — CONFIRMED:** Theo múi giờ shop Việt Nam, bao gồm ngày đầu và ngày cuối; thực thi khoảng nửa mở theo timestamp.
+- **RSUP-D014 — CONFIRMED:** Tìm NCC theo mã, tên, điện thoại, không phân biệt hoa thường và dấu tiếng Việt ở tên.
+- **RSUP-D015 — CONFIRMED:** Cho chọn nhiều NCC theo ID; không chọn nghĩa là tất cả trong quyền.
+- **RSUP-D016 — CONFIRMED:** Cho tìm cả NCC ngừng hoạt động để xem giao dịch lịch sử.
+- **RSUP-D017 — CONFIRMED:** Kết hợp điều kiện khác nhau bằng AND; nhiều NCC là OR.
+- **RSUP-D018 — CONFIRMED:** Đổi lọc tải lại, reset trang báo cáo; giữ dữ liệu cũ chỉ khi gắn nhãn rõ nếu lỗi.
+- **RSUP-D019 — CONFIRMED:** Biểu đồ thanh ngang Top 10 theo giá trị nhập thuần, không theo số lượng hoặc tiền đã chi.
+- **RSUP-D020 — CONFIRMED:** Sắp giảm dần, hòa theo mã NCC/ID ổn định.
+- **RSUP-D021 — CONFIRMED:** Có dưới 10 NCC chỉ hiển thị số thực có, không thêm dòng giả.
+- **RSUP-D022 — CONFIRMED:** Cho hiển thị NCC chỉ phát sinh trả hàng và giá trị thuần âm; trục zero rõ ràng.
+- **RSUP-D023 — CONFIRMED:** Hover/focus hiển thị mã, tên, giá trị nhập, trả, thuần chính xác bằng VND.
+- **RSUP-D024 — CONFIRMED:** Biểu đồ và bảng dùng một tập dữ liệu nhất quán.
+- **RSUP-D025 — CONFIRMED:** Bảng có 5 cột: mã NCC, tên NCC, giá trị nhập, giá trị trả, giá trị thuần.
+- **RSUP-D026 — CONFIRMED:** Hàng tổng ghi số NCC distinct có phát sinh hợp lệ và tổng tiền toàn tập lọc, không chỉ Top 10 hoặc trang.
+- **RSUP-D027 — CONFIRMED:** Mã NCC liên kết hồ sơ theo quyền; dấu + mở chi tiết nhập/trả theo NCC, trường chi tiết chính xác Pending.
+- **RSUP-D028 — CONFIRMED:** Giá trị nhập dùng phiếu nhập đã hoàn thành, sau giảm dòng và giảm toàn phiếu theo BR-IMP2-19/20 và SUP-R30.
+- **RSUP-D029 — CONFIRMED:** Giá trị trả dùng phiếu trả hàng nhập đã hoàn thành theo BR-RET-46; không dùng tiền NCC thực hoàn.
+- **RSUP-D030 — CONFIRMED:** Hiển thị giá trị trả dương, có chú thích; giá trị thuần = nhập − trả.
+- **RSUP-D031 — CONFIRMED:** Ghi nhận nhập theo ngày nghiệp vụ phiếu nhập hợp lệ và trả theo ngày nghiệp vụ phiếu trả hợp lệ; không kéo trả về kỳ nhập gốc; mapping cutoff kỹ thuật Pending.
+- **RSUP-D032 — CONFIRMED:** Loại phiếu tạm, bị hủy/vô hiệu; nếu có reversal hợp lệ chỉ đọc nguồn canonical; hủy hoàn thành đang Pending.
+- **RSUP-D033 — CONFIRMED:** Không lọc giá trị nhập theo ngày thanh toán; trả NCC một phần hoặc toàn bộ không làm đổi giá trị nhập.
+- **RSUP-D034 — CONFIRMED:** Cấn công nợ, điều chỉnh và chiết khấu thanh toán NCC không làm đổi tổng mua, tổng trả hay giá vốn lịch sử.
+- **RSUP-D035 — CONFIRMED:** Không dùng tồn × giá vốn hiện tại hoặc giá bán để tính giá trị nhập; không coi thiếu snapshot bằng 0.
+- **RSUP-D036 — CONFIRMED:** Mỗi chứng từ hợp lệ tính một lần theo ID, không nhân bản qua join dòng hàng, thanh toán hay nhóm.
+- **RSUP-D037 — CONFIRMED:** Dùng Supplier Debt Ledger duy nhất, không cộng trực tiếp từ phiếu chi và nghĩa vụ một lần nữa.
+- **RSUP-D038 — CONFIRMED:** Nợ đầu kỳ = số dư hợp lệ ngay trước thời điểm bắt đầu kỳ.
+- **RSUP-D039 — CONFIRMED:** Tăng nợ gồm nhập hoàn thành và điều chỉnh tăng hợp lệ; giảm nợ gồm thanh toán, trả hàng và điều chỉnh/chiết khấu giảm theo ledger.
+- **RSUP-D040 — CONFIRMED:** Giảm nợ biểu diễn độ lớn dương; nợ cuối = đầu + tăng − giảm, giữ dấu của số dư.
+- **RSUP-D041 — CONFIRMED:** Khi trả hàng có hoàn tiền, đọc các bút toán −R và +F của BR-RET; cấn nợ ròng −O, không trừ R và O thêm lần nữa.
+- **RSUP-D042 — CONFIRMED:** Không tính phân bổ thanh toán như một lần giảm nợ thứ hai; voucher chỉ dùng đối soát.
+- **RSUP-D043 — CONFIRMED:** Giữ NCC không hoạt động hoặc có số dư đầu/cuối khác 0 kể cả không phát sinh trong kỳ.
+- **RSUP-D044 — CONFIRMED:** Đề xuất bảng mã/tên NCC, nợ đầu, tăng, giảm, nợ cuối; chứng từ chi tiết theo quyền; UI/biểu đồ chưa có ảnh giữ Pending.
+- **RSUP-D045 — CONFIRMED:** Nợ âm, ứng trước, hoàn chưa đủ, mở số dư, hủy/reversal, khóa kỳ theo gate nguồn; không tự kích hoạt.
+- **RSUP-D046 — CONFIRMED:** Đề xuất báo cáo chi tiết theo NCC × SKU × đơn vị giao dịch, chỉ đọc.
+- **RSUP-D047 — CONFIRMED:** Nguồn là dòng phiếu nhập/trả hợp lệ; không dùng danh sách NCC gắn sản phẩm hiện tại thay cho giao dịch.
+- **RSUP-D048 — CONFIRMED:** Cột đề xuất mã/tên NCC, mã/tên hàng, ĐVT, SL nhập, giá trị nhập, SL trả, giá trị trả, SL và giá trị ròng.
+- **RSUP-D049 — CONFIRMED:** Giá trị dòng nhập sau phân bổ giảm toàn phiếu lấy snapshot nguồn; giá trả ròng theo dòng nhập gốc.
+- **RSUP-D050 — CONFIRMED:** SL trả dương, SL ròng = SL nhập − SL trả; âm hợp lệ do lệch kỳ.
+- **RSUP-D051 — CONFIRMED:** Dùng factor snapshot để quy về đơn vị cơ bản khi cần; không cộng đơn vị không tương thích hoặc trùng tồn vật lý.
+- **RSUP-D052 — CONFIRMED:** Hàng tặng có giá 0 vẫn tính số lượng hợp lệ; SKU inactive giữ lịch sử.
+- **RSUP-D053 — CONFIRMED:** Tổng tiền chi tiết đối soát tổng Nhập hàng cùng bộ lọc và basis; không ép tổng số lượng khác đơn vị.
+- **RSUP-D054 — CONFIRMED:** Bố cục nhóm, drilldown, bộ lọc bổ sung, biểu đồ và mặc định kiểu hiển thị của mục này để Pending.
+- **RSUP-D055 — CONFIRMED:** Báo cáo dùng hướng dọc mặc định, cho ngang theo viewer chung; đổi hướng không đổi dữ liệu.
+- **RSUP-D056 — CONFIRMED:** Header gồm tên báo cáo, tên shop, kỳ lọc, thời điểm lập; không hardcode ảnh mẫu.
+- **RSUP-D057 — CONFIRMED:** Giữ chức năng phân trang, zoom, làm mới, tìm nội dung, fullscreen, in theo viewer chung.
+- **RSUP-D058 — CONFIRMED:** Xuất tất cả chỉ ở kiểu Báo cáo; export Excel toàn tập đã lọc theo quyền, không chỉ trang hiện tại.
+- **RSUP-D059 — CONFIRMED:** PDF/in theo snapshot preview; không phát sinh hoặc sửa phiếu; hủy in không thay dữ liệu.
+- **RSUP-D060 — CONFIRMED:** Excel giữ dữ liệu tiền dạng số; mã NCC dạng text; bảo vệ dữ liệu nhập người dùng khỏi formula injection.
+- **RSUP-D061 — CONFIRMED:** Thông tin filter, kỳ, thời điểm lập và basis rõ trong file; mẫu xuất chi tiết chính xác Pending.
+- **RSUP-D062 — CONFIRMED:** Khi snapshot hết hạn hoặc quyền đổi, yêu cầu tải lại hoặc từ chối; không âm thầm đổi số.
+- **RSUP-D063 — CONFIRMED:** Phân biệt không dữ liệu, dữ liệu bằng 0, thiếu nguồn N/A, lỗi tải, đang tải và không có quyền.
+- **RSUP-D064 — CONFIRMED:** Tách quyền xem báo cáo nhập, công nợ, hàng nhập theo NCC; Staff chỉ có quyền được cấp, Admin theo chính sách hiện có.
+- **RSUP-D065 — CONFIRMED:** Tách quyền xuất/in và mở chứng từ gốc; backend kiểm quyền trên mọi đường truy cập.
+- **RSUP-D066 — CONFIRMED:** Không rò số tiền, thông tin liên hệ hoặc tổng dữ liệu không được phép qua tooltip, export hay drilldown.
+- **RSUP-D067 — CONFIRMED:** Đề xuất audit truy cập/export nhạy cảm; mã quyền và thời hạn log Pending.
+- **RSUP-D068 — CONFIRMED:** Không sửa kho, giá vốn, giá nhập cuối, công nợ, quỹ hoặc hồ sơ NCC từ báo cáo.
+- **RSUP-D069 — CONFIRMED:** Đối chiếu với SUP-R30/31/32, BR-IMP2, BR-RET và BR-CASH; không thay baseline nguồn.
+- **RSUP-D070 — CONFIRMED:** Kiểm mẫu ảnh: 5.558.000 + 4.353.000 + 3.298.000 = 13.209.000; trả 0; thuần 13.209.000; 3 NCC.
+- **RSUP-D071 — CONFIRMED:** Kiểm trường hợp trả khác kỳ, phiếu tạm, trả nợ, cấn nợ, hàng tặng, quyền và tập lọc lớn; không coi test thiết kế là test thực thi.
+- **RSUP-D072 — CONFIRMED:** Giữ API, schema, hiệu năng, export mẫu, UI thiếu và mọi gate nguồn Pending; chỉ chốt Functional Baseline sau khi duyệt.

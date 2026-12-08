@@ -1,0 +1,207 @@
+Thiết lập Giao hàng – Phân tích nghiệp vụ v0.1
+Chúng ta sẽ phân tích Thiết lập Giao hàng trước. Phần Mẫu in sẽ chuyển xuống cuối cùng vì có nhiều mẫu chứng từ và liên quan đến nhiều module khác nhau.
+
+Đối với trang này, tôi đề xuất đơn giản hóa đáng kể so với KiotViet, do hệ thống của chúng ta đã xác định quản lý giao hàng thủ công, không tích hợp đối tác vận chuyển và chỉ có một chi nhánh.
+1. Phân tích 3 ảnh tham chiếu
+Ảnh	Nội dung
+01	Tổng quan thiết lập Giao hàng
+02	Popup Thiết lập tính năng giao hàng
+03	Tooltip giải thích cách cập nhật dữ liệu khi đơn chuyển hoàn
+
+2. Xác định phạm vi chức năng
+Chức năng	Đề xuất
+Quản lý giao hàng	Giữ, luôn bật
+Thiết lập tính năng giao hàng	Giữ
+Mặc định chọn Bán giao hàng	Giữ, cho phép tùy chỉnh
+Cổng vận chuyển KiotViet	Loại bỏ
+Tên người gửi đăng ký cổng vận chuyển	Loại bỏ
+Số điện thoại nhận OTP vận chuyển	Loại bỏ
+Email nhận thông tin từ cổng vận chuyển	Loại bỏ
+Thanh toán đối soát qua KiotViet	Loại bỏ
+Xuất hóa đơn điện tử	Loại bỏ
+Xác nhận thực nhận hàng chuyển hoàn	Giữ, bắt buộc
+Tích hợp API vận chuyển	Loại bỏ
+Quản lý đối tác giao hàng	Loại bỏ
+
+Việc loại bỏ thanh toán đối soát qua KiotViet không đồng nghĩa với loại bỏ quản lý COD nội bộ.
+3. Đề xuất giao diện sau khi tinh giản
+Đây là bản mô phỏng bố cục chức năng, chưa phải thiết kế UI chính thức.
+Giao hàng
+
+Quản lý giao hàng
+Tạo đơn giao hàng, theo dõi trạng thái, tiền thu hộ và phí vận chuyển.
+Đang bật
+
+
+Thiết lập tính năng giao hàng
+
+Xem chi tiết
+
+
+
+Thiết lập tính năng giao hàng
+
+
+
+[ ] Mặc định chọn chế độ Bán giao hàng khi tạo Hóa đơn hoặc Phiếu đặt hàng
+
+
+Xử lý đơn chuyển hoàn
+Yêu cầu xác nhận đã nhận lại hàng chuyển hoàn
+Thiết lập bắt buộc, không thể tắt.
+
+Chỉ cập nhật lại tồn kho đối với số lượng hàng đã xuất, được cửa hàng thực nhận và đủ điều kiện nhập lại kho.
+
+
+
+Bỏ quaLưu lựa chọn
+
+4. Các đề xuất cần xác nhận
+Tất cả nội dung dưới đây đang ở trạng thái PROPOSED, ngoại trừ những nguyên tắc nghiệp vụ đã được xác nhận ở các module trước.
+A. Phạm vi và điều hướng
+Câu	Đề xuất
+01	Giữ trang Thiết lập → Giao hàng.
+02	Chỉ chủ shop được truy cập và thay đổi thiết lập.
+03	Giữ bố cục chung của module Thiết lập.
+04	Nút cài đặt tại những trang giao hàng liên quan điều hướng đến trang này.
+05	Giữ chức năng Quản lý giao hàng luôn bật, không cho phép tắt.
+06	Giữ nút Xem chi tiết để mở popup thiết lập.
+07	Không tích hợp cổng vận chuyển bên ngoài.
+08	Không quản lý cấu hình theo chi nhánh.
+09	Loại bỏ các đường dẫn hướng dẫn, quảng cáo và dịch vụ riêng của KiotViet.
+
+B. Thiết lập chế độ bán hàng mặc định
+Câu	Đề xuất
+10	Giữ checkbox mặc định chọn Bán giao hàng.
+11	Giá trị mặc định ban đầu là tắt.
+12	Khi bật, thao tác tạo hóa đơn thông thường sẽ ưu tiên chế độ Bán giao hàng.
+13	Áp dụng tương tự khi tạo phiếu đặt hàng mới.
+14	Nhân viên vẫn có thể chuyển sang Bán nhanh hoặc Bán thường nếu nghiệp vụ cho phép.
+15	Không ghi đè chế độ khi người dùng đã chủ động chọn một chế độ bán hàng.
+16	Thiết lập chỉ ảnh hưởng giao dịch mới.
+17	Không thay đổi các tab giao dịch đang mở.
+18	Không ảnh hưởng đến hóa đơn và phiếu đặt hàng đã lưu.
+19	Việc chọn Bán giao hàng cho phiếu đặt hàng không làm giữ hàng hoặc trừ tồn kho.
+
+C. Loại bỏ các tính năng tích hợp
+Câu	Đề xuất
+20	Bỏ kích hoạt Cổng vận chuyển KiotViet.
+21	Bỏ thông tin đăng ký người gửi cho cổng vận chuyển.
+22	Bỏ số điện thoại nhận OTP vận chuyển.
+23	Bỏ email nhận thông tin vận chuyển từ cổng.
+24	Bỏ yêu cầu thanh toán đối soát qua KiotViet.
+25	Bỏ yêu cầu xuất hóa đơn điện tử qua KiotViet.
+26	Không yêu cầu đăng ký hoặc xác thực tài khoản hãng vận chuyển.
+27	Giữ nguyên quản lý COD và phí vận chuyển thủ công theo baseline.
+
+D. Xử lý đơn chuyển hoàn và tồn kho
+Đây là phần quan trọng nhất vì liên quan trực tiếp đến dữ liệu kho.
+Đơn hàng đã xuất kho
+
+
+Giao hàng thất bại → Chuyển hoàn
+
+Cửa hàng xác nhận thực nhận hàng
+Kiểm tra số lượng và tình trạng sản phẩm
+
+Đủ điều kiện
+Hoàn tồn số lượng hợp lệ
+
+Thiếu hoặc hư hỏng
+Không tự động hoàn tồn phần không hợp lệ
+
+
+Sơ đồ nguyên tắc nghiệp vụ đề xuất, không thay thế state machine chi tiết của Vận đơn.
+Câu	Đề xuất
+28	Bắt buộc xác nhận thực nhận hàng chuyển hoàn.
+29	Không cho chủ shop tắt cơ chế xác nhận thực nhận.
+30	Thay đổi trạng thái giao hàng không tự động cộng lại tồn kho nếu chưa thực nhận hàng.
+31	Chỉ hoàn tồn đối với hàng đã thực sự xuất kho trước đó.
+32	Hỗ trợ ghi nhận số lượng thực nhận theo từng SKU.
+33	Không hoàn tồn vượt số lượng đã xuất và chưa được hoàn.
+34	Hàng mất hoặc hư hỏng không được tự động cộng vào tồn khả dụng.
+35	Không tự động hoàn tiền chỉ vì đơn chuyển hoàn.
+36	Không tự động xác nhận đã thu COD khi giao thành công.
+37	Không tạo trùng giao dịch hoàn tồn khi xác nhận nhiều lần.
+38	Đồng bộ dữ liệu liên quan giữa Hóa đơn, Vận đơn, Quản lý giao hàng và Kho.
+39	Tái sử dụng nghiệp vụ xuất kho, hoàn kho đã đặc tả, không xây dựng cơ chế riêng tại trang Thiết lập.
+
+E. Lưu thiết lập, phân quyền và an toàn dữ liệu
+Câu	Đề xuất
+40	Thiết lập áp dụng chung cho toàn bộ cửa hàng.
+41	Lưu cấu hình tại backend, không chỉ lưu trên trình duyệt.
+42	Nút Lưu xác nhận các thay đổi.
+43	Nút Bỏ qua và dấu X không lưu thay đổi.
+44	Cảnh báo nếu đóng popup khi có thay đổi chưa lưu.
+45	Hiển thị thông báo khi lưu thành công hoặc thất bại.
+46	Chặn thao tác lưu liên tục gây trùng yêu cầu.
+47	Kiểm tra quyền thay đổi thiết lập tại backend.
+48	Nhân viên không được thay đổi cấu hình thông qua API.
+49	Ghi lịch sử thao tác gồm người thực hiện, thời gian, giá trị trước và sau.
+50	Thay đổi thiết lập không tự tạo giao dịch kho, sổ quỹ, hóa đơn hoặc vận đơn.
+51	Khi tải cấu hình thất bại, không tự ý ghi đè bằng giá trị mặc định.
+52	Các quy trình nghiệp vụ chi tiết chưa được xác nhận tiếp tục để Pending.
+
+5. Các nội dung Pending
+Mã	Nội dung
+PENDING-01	Giao diện xác nhận thực nhận hàng chuyển hoàn.
+PENDING-02	Giao diện xử lý hàng chuyển hoàn bị thiếu, mất hoặc hư hỏng.
+PENDING-03	Quy trình chi tiết hoàn tiền và xử lý COD khi chuyển hoàn.
+PENDING-04	Xử lý phí vận chuyển phát sinh khi chuyển hoàn.
+PENDING-05	Các điều kiện chuyển trạng thái và posting kho chưa chốt tại baseline Vận đơn.
+PENDING-06	Giao diện thông báo và xử lý lỗi thực tế chưa có ảnh.
+
+Những nội dung này không cản trở việc chốt phạm vi chức năng của trang Thiết lập Giao hàng, nhưng cần được giải quyết trước khi triển khai các nghiệp vụ tương ứng.
+6. Tiến độ tổng thể module Thiết lập
+Tiến độ chốt nghiệp vụ
+
+5/13 trang
+
+
+
+01. Hàng hóa
+
+Đã chốt
+02. Mua hàng
+
+Đã chốt
+03. Đơn hàng
+
+Đã chốt
+04. Khách hàng
+
+Đã chốt
+05. Sổ quỹ
+
+Đã chốt
+06. Giao hàng
+
+Chờ xác nhận
+07. Thông tin cửa hàng
+
+Chưa phân tích
+08. Quản lý tiền tệ
+
+Chưa phân tích
+09. Quản lý người dùng
+
+Chưa phân tích
+10. Bảo mật
+
+Chưa phân tích
+11. Khóa sổ
+
+Chưa phân tích
+12. Lịch sử thao tác
+
+Chưa phân tích
+13. Mẫu in
+
+Để cuối
+
+7. Xác nhận
+Tổng cộng 52 đề xuất và 6 nội dung Pending. Đây là bản phân tích v0.1, chưa cập nhật file docs-spec và chưa triển khai mã nguồn.
+
+Nếu đồng ý toàn bộ, bạn chỉ cần trả lời:
+
+Đồng ý cả 52 đề xuất. Các ảnh và chức năng còn thiếu để Pending

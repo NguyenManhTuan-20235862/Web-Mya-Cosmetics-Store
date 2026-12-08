@@ -1,0 +1,244 @@
+Phân tích Thiết lập Sổ quỹ – v0.1
+Module: Thiết lập
+Trang: Thiết lập → Sổ quỹ
+Số ảnh tham chiếu: 6 ảnh
+Trạng thái: Chờ xác nhận đề xuất
+
+
+Trang này có phạm vi tương đối đơn giản, nhưng liên quan trực tiếp đến Hóa đơn, Đặt hàng, Trả hàng, Nhập hàng, Công nợ và Sổ quỹ.
+1. Phân tích 6 ảnh
+Ảnh	Nội dung
+1	Tổng quan quản lý tài khoản thu chi
+2	Popup thêm tài khoản ngân hàng
+3	Phạm vi áp dụng tài khoản ngân hàng
+4	Danh sách ví điện tử
+5	Popup thêm ví điện tử
+6	Phạm vi áp dụng ví điện tử
+
+2. Xác định phạm vi chức năng
+Đối chiếu với baseline Sổ quỹ và các module đã thống nhất, tôi đề xuất tinh giản như sau:
+Chức năng	Đề xuất
+Quản lý tài khoản ngân hàng	Giữ lại
+Thêm tài khoản ngân hàng	Giữ lại
+Nhiều tài khoản ngân hàng	Giữ lại
+Chỉnh sửa tài khoản	Giữ lại
+Ngừng hoạt động tài khoản	Giữ lại
+Xóa tài khoản	Có điều kiện
+Ví điện tử	Loại bỏ
+Phạm vi áp dụng	Loại bỏ
+Quản lý theo chi nhánh	Loại bỏ
+Kết nối API ngân hàng	Loại bỏ
+Tự động xác nhận chuyển khoản	Loại bỏ
+Đối soát ngân hàng tự động	Loại bỏ
+
+Do Mya Cosmetics chỉ có một chi nhánh và baseline Sổ quỹ đã loại bỏ ví điện tử, ảnh 3–6 không cần triển khai thành giao diện thực tế.
+3. Giao diện đề xuất sau khi tinh giản
+Thiết lập — Sổ quỹ
+
+
+QUẢN LÝHàng hóa
+
+Mua hàng
+
+Đơn hàng
+
+Khách hàng
+Sổ quỹ
+
+
+Quản lý tài khoản thu chi
+Quản lý tài khoản ngân hàng sử dụng trong các giao dịch thu chi của cửa hàng.
+Tài khoản ngân hàng (0)
+
++ Thêm tài khoản
+
+
+Số tài khoản
+
+Ngân hàng
+
+Chủ tài khoản
+
+Thao tác
+
+
+
+Chưa thêm tài khoản ngân hàng
+
+
+
+
+Wireframe minh họa đề xuất, chưa phải thiết kế UI chính thức.Vì chỉ còn tài khoản ngân hàng nên không cần chia thành hai tab như KiotViet.
+4. Các đề xuất cần xác nhận
+Toàn bộ nội dung dưới đây là đề xuất cho Mya Cosmetics, không phải tất cả đều đã được kiểm chứng trên KiotViet.
+A. Phạm vi và quyền truy cập (01–08)
+Câu	Đề xuất
+01	Chỉ chủ shop/Admin được truy cập Thiết lập Sổ quỹ.
+02	Nút bánh răng tại trang Sổ quỹ mở trực tiếp Thiết lập → Sổ quỹ.
+03	Nhân viên không có quyền thiết lập thì không hiển thị nút bánh răng.
+04	Kiểm tra quyền truy cập ở cả frontend và backend.
+05	Giữ chức năng quản lý nhiều tài khoản ngân hàng.
+06	Bỏ hoàn toàn tab Ví điện tử.
+07	Bỏ tab Phạm vi áp dụng và cột Phạm vi áp dụng.
+08	Tất cả tài khoản ngân hàng được quản lý trong phạm vi cửa hàng duy nhất.
+
+B. Danh sách tài khoản ngân hàng (09–17)
+Câu	Đề xuất
+09	Hiển thị tiêu đề Quản lý tài khoản thu chi.
+10	Hiển thị tổng số tài khoản ngân hàng đã đăng ký.
+11	Giữ nút + Thêm tài khoản.
+12	Danh sách gồm 6 cột: Số tài khoản, Ngân hàng, Chủ tài khoản, Ghi chú, Trạng thái, Thao tác.
+13	Mỗi tài khoản ngân hàng là một dòng riêng biệt.
+14	Sắp xếp mặc định theo thời gian tạo mới nhất.
+15	Có hai trạng thái: Đang hoạt động và Ngừng hoạt động.
+16	Khi chưa có tài khoản, hiển thị “Chưa thêm tài khoản ngân hàng”.
+17	Không hiển thị số dư thực tế tại ngân hàng trên trang này; số dư theo hệ thống được xem tại Sổ quỹ.
+
+C. Thêm tài khoản ngân hàng (18–32)
+Thêm tài khoản ngân hàng
+
+
+
+Số tài khoản *Nhập số tài khoản
+
+Ngân hàng *Chọn ngân hàng
+
+
+Chủ tài khoản *Nhập tên chủ tài khoản
+
+Ghi chúNhập ghi chú
+
+
+Bỏ qua
+Lưu
+
+
+
+Popup minh họa sau khi bỏ tab Phạm vi áp dụng.Câu	Đề xuất
+18	Nhấn + Thêm tài khoản mở popup.
+19	Số tài khoản là trường bắt buộc.
+20	Lưu số tài khoản dưới dạng chuỗi để giữ số 0 ở đầu.
+21	Không sử dụng trường kiểu số có dấu tăng giảm.
+22	Ngân hàng là trường bắt buộc.
+23	Danh sách ngân hàng sử dụng dropdown có tìm kiếm.
+24	Danh mục ngân hàng được quản lý tập trung trong hệ thống.
+25	Tên chủ tài khoản là trường bắt buộc.
+26	Ghi chú không bắt buộc.
+27	Cho phép đăng ký nhiều tài khoản thuộc cùng một ngân hàng.
+28	Không cho phép trùng cặp ngân hàng và số tài khoản.
+29	Không yêu cầu mật khẩu ngân hàng, OTP, PIN hoặc thông tin đăng nhập ngân hàng.
+30	Không tự động xác minh tên chủ tài khoản thông qua ngân hàng.
+31	Tài khoản mới mặc định Đang hoạt động.
+32	Lưu thành công thì đóng popup, cập nhật danh sách và thông báo thành công.
+
+D. Chỉnh sửa, ngừng hoạt động và xóa (33–45)
+Câu	Đề xuất
+33	Có thao tác Chỉnh sửa tài khoản.
+34	Sử dụng lại form thêm tài khoản khi chỉnh sửa.
+35	Nếu tài khoản chưa phát sinh giao dịch, cho phép chỉnh sửa toàn bộ thông tin.
+36	Nếu đã phát sinh giao dịch, không cho sửa ngân hàng và số tài khoản.
+37	Cho phép sửa tên chủ tài khoản và ghi chú.
+38	Khi muốn thay đổi số tài khoản đã phát sinh giao dịch, phải tạo tài khoản mới.
+39	Có thao tác Ngừng hoạt động.
+40	Hiển thị popup xác nhận trước khi ngừng hoạt động.
+41	Tài khoản ngừng hoạt động không xuất hiện trong danh sách chọn tài khoản của giao dịch mới.
+42	Tài khoản ngừng hoạt động vẫn xuất hiện trong lịch sử, báo cáo và bộ lọc Sổ quỹ.
+43	Không cho ngừng hoạt động khi tài khoản còn số dư theo sổ khác 0 hoặc giao dịch đang chờ xử lý liên quan.
+44	Cho phép kích hoạt lại tài khoản đã ngừng hoạt động.
+45	Chỉ được xóa tài khoản chưa từng được tham chiếu bởi giao dịch, chưa có số dư đầu kỳ và không có nghiệp vụ liên quan.
+
+E. Liên kết với các module khác (46–57)
+Thiết lập Sổ quỹ
+Danh mục tài khoản ngân hàng dùng chung
+
+Hóa đơn / POS
+
+
+Đặt hàng
+
+
+Trả hàng
+
+
+Nhập hàng
+
+
+Trả hàng nhập
+
+
+Công nợ khách hàng
+
+
+Công nợ NCC
+
+
+Phiếu thu / chi
+
+
+Chuyển quỹ
+
+
+
+
+Sổ quỹ
+Ghi nhận thu chi và số dư từng tài khoản
+
+Câu	Đề xuất
+46	Tất cả module sử dụng chung một danh mục tài khoản ngân hàng.
+47	Không lưu danh mục ngân hàng riêng tại từng module.
+48	Khi chọn Chuyển khoản, hiển thị danh sách tài khoản ngân hàng đang hoạt động.
+49	Đề xuất bắt buộc chọn tài khoản khi xác nhận một khoản thu hoặc chi bằng chuyển khoản mới.
+50	Nếu chưa có tài khoản, hiển thị thông báo và hướng dẫn thiết lập.
+51	Nút + Thêm tài khoản tại POS chỉ cho phép chủ shop/Admin thực hiện.
+52	Tài khoản được tạo thành công sẽ có thể chọn ngay trong các giao dịch mới.
+53	Tạo tài khoản ngân hàng không đồng nghĩa với phát sinh phiếu thu hoặc phiếu chi.
+54	Số dư theo sổ của tài khoản mới mặc định bằng 0.
+55	Nếu có số dư đầu kỳ, ghi nhận thông qua nghiệp vụ số dư đầu kỳ đã quy định trong baseline Sổ quỹ.
+56	Mỗi tài khoản ngân hàng có số dư theo sổ độc lập.
+57	Tổng quỹ tổng hợp quỹ tiền mặt và toàn bộ số dư tài khoản ngân hàng, kể cả tài khoản ngừng hoạt động nếu có dữ liệu số dư.
+
+F. An toàn dữ liệu và quy tắc nghiệp vụ (58–68)
+Câu	Đề xuất
+58	Tạo, sửa hoặc ngừng hoạt động tài khoản không làm thay đổi tồn kho.
+59	Không ảnh hưởng đến giá vốn hàng hóa.
+60	Không tự động làm thay đổi doanh thu, lợi nhuận hoặc công nợ.
+61	Không thay đổi thông tin tài khoản đã được lưu trên chứng từ lịch sử.
+62	Không tự động chuyển các giao dịch cũ sang tài khoản mới.
+63	Chuyển khoản được xác nhận thủ công theo quy trình thanh toán đã duyệt.
+64	Không tự động hoàn thành hóa đơn khi khách chuyển khoản.
+65	Ghi lịch sử thao tác khi tạo, sửa, ngừng hoạt động, kích hoạt lại và xóa tài khoản.
+66	Lịch sử thao tác lưu người thực hiện, thời gian, dữ liệu trước và sau.
+67	Kiểm tra trùng tài khoản tại backend và chống tạo trùng khi nhấn Lưu nhiều lần.
+68	Nếu lưu thất bại, giữ nguyên dữ liệu đã nhập để người dùng sửa hoặc thử lại.
+
+
+5. Các nội dung chưa đủ thông tin – Pending
+Mã	Nội dung còn thiếu
+P01	Giao diện danh sách khi đã có tài khoản ngân hàng.
+P02	Dropdown danh sách ngân hàng thực tế.
+P03	Menu thao tác của tài khoản đã tạo.
+P04	Form chỉnh sửa tài khoản ngân hàng thực tế.
+P05	Popup xác nhận xóa tài khoản.
+P06	Hành vi ngừng hoạt động và kích hoạt lại trên KiotViet.
+P07	Giao diện chọn tài khoản trong các giao dịch chuyển khoản.
+P08	Quy tắc ánh xạ thanh toán bằng thẻ và các giao dịch lịch sử chưa gắn tài khoản.
+
+Các ảnh còn thiếu không bắt buộc phải bổ sung ngay. Những quy tắc được đề xuất cho Mya Cosmetics có thể chốt trước, còn hành vi tham chiếu chưa kiểm chứng sẽ giữ Pending.
+6. Tổng kết
+Ảnh phân tích6
+
+
+Đề xuất68
+
+
+Pending8
+
+
+
+Phần Thiết lập Sổ quỹ không cần làm phức tạp như KiotViet. Quan trọng nhất là quản lý danh mục tài khoản ngân hàng tập trung, liên kết đúng với các nghiệp vụ thu chi và bảo toàn dữ liệu lịch sử.
+
+Đây mới là bản đề xuất v0.1, chưa cập nhật vào baseline chính thức hay mã nguồn.
+
+Nếu không có nội dung cần thay đổi, bạn chỉ cần trả lời:
+
+Đồng ý cả 68 đề xuất. Các ảnh và chức năng còn thiếu để Pending.

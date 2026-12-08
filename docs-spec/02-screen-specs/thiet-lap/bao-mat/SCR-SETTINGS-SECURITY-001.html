@@ -1,0 +1,412 @@
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Bảo mật</title><style>body{font:16px/1.6 system-ui,sans-serif;color:#202b38;max-width:1000px;margin:36px auto;padding:0 24px}h1,h2,h3{color:#153d68}table{width:100%;border-collapse:collapse}td,th{border:1px solid #d9e2ec;padding:8px;vertical-align:top;text-align:left}th{background:#e9f0f7}code{background:#f1f4f7;padding:2px}a{color:#195c9f}@media print{body{margin:0;font-size:11pt}tr{break-inside:avoid}}</style></head><body><h1>Thiết lập → Bảo mật — SCR-SETTINGS-SECURITY-001</h1>
+<p><strong>Functional Baseline v1.0 giới hạn — nguyên văn đề xuất đã duyệt.</strong></p>
+<p>Nguồn: cuộc trò chuyện Mya Cosmetics, ngày 05/12/2026. Chủ dự án xác nhận toàn bộ 70 đề xuất; các ảnh và chức năng còn thiếu giữ Pending. Nội dung bảng dưới đây được chép từ các đề xuất hiển thị trong hội thoại, giữ số thứ tự.</p>
+<h2>1. Nguồn tham chiếu và phạm vi</h2>
+<ul>
+<li><a href="../../../01-reference-analysis/thiet-lap/recovered-v1.2/bao-mat.md">Bản phục hồi quan sát v1.2</a> (lưu lịch sử, không phải nguồn ưu tiên cho nội dung đã phục hồi).</li>
+<li><a href="../../../08-system-review/System_Functional_Baseline_v1.0.md">System Functional Baseline v1.0</a>.</li>
+<li><a href="../../../08-system-review/System_Cross_Module_Contracts_v1.1.md">Cross-module contracts v1.1</a>.</li>
+<li>Chưa thiết kế kỹ thuật hoàn chỉnh, chưa kiểm thử ứng dụng, chưa triển khai.</li>
+</ul>
+<h2>2. Danh sách quyết định nguyên văn — CONFIRMED</h2>
+<h3>A. Giao diện và quyền truy cập</h3>
+<table>
+<thead>
+<tr>
+  <th style="text-align:right">Câu</th>
+  <th>Nội dung</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td style="text-align:right">01</td>
+  <td>Giữ bố cục trang Bảo mật như ảnh tham chiếu.</td>
+</tr>
+<tr>
+  <td style="text-align:right">02</td>
+  <td>Chỉ Admin được truy cập trang Thiết lập Bảo mật.</td>
+</tr>
+<tr>
+  <td style="text-align:right">03</td>
+  <td>Staff không được tự thay đổi chính sách bảo mật toàn hệ thống.</td>
+</tr>
+<tr>
+  <td style="text-align:right">04</td>
+  <td>Giữ chức năng tìm kiếm thiết lập chung.</td>
+</tr>
+<tr>
+  <td style="text-align:right">05</td>
+  <td>Hiển thị trạng thái bật/tắt của từng thiết lập.</td>
+</tr>
+<tr>
+  <td style="text-align:right">06</td>
+  <td>Thay đổi thiết lập phải được Backend xác nhận mới cập nhật giao diện.</td>
+</tr>
+<tr>
+  <td style="text-align:right">07</td>
+  <td>Khi thay đổi chính sách bảo mật phải xác thực lại tài khoản Admin.</td>
+</tr>
+<tr>
+  <td style="text-align:right">08</td>
+  <td>Nếu lưu thất bại, khôi phục trạng thái công tắc trước đó.</td>
+</tr>
+</tbody>
+</table>
+<h3>B. Xác thực khi xuất file</h3>
+<table>
+<thead>
+<tr>
+  <th style="text-align:right">Câu</th>
+  <th>Nội dung</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td style="text-align:right">09</td>
+  <td>Giữ chức năng xác thực khi xuất file.</td>
+</tr>
+<tr>
+  <td style="text-align:right">10</td>
+  <td>Mặc định bật để bảo vệ dữ liệu cửa hàng.</td>
+</tr>
+<tr>
+  <td style="text-align:right">11</td>
+  <td>Áp dụng cho cả Admin và Staff.</td>
+</tr>
+<tr>
+  <td style="text-align:right">12</td>
+  <td>Áp dụng khi xuất danh sách Hàng hóa.</td>
+</tr>
+<tr>
+  <td style="text-align:right">13</td>
+  <td>Áp dụng khi xuất danh sách Khách hàng.</td>
+</tr>
+<tr>
+  <td style="text-align:right">14</td>
+  <td>Áp dụng khi xuất Hóa đơn, Đặt hàng và Trả hàng.</td>
+</tr>
+<tr>
+  <td style="text-align:right">15</td>
+  <td>Áp dụng khi xuất Nhà cung cấp, Nhập hàng và Trả hàng nhập.</td>
+</tr>
+<tr>
+  <td style="text-align:right">16</td>
+  <td>Áp dụng khi xuất Kiểm kho và Thiết lập giá nếu có chức năng xuất file.</td>
+</tr>
+<tr>
+  <td style="text-align:right">17</td>
+  <td>Áp dụng khi xuất Vận đơn và Quản lý giao hàng.</td>
+</tr>
+<tr>
+  <td style="text-align:right">18</td>
+  <td>Áp dụng khi xuất dữ liệu Sổ quỹ và Công nợ.</td>
+</tr>
+<tr>
+  <td style="text-align:right">19</td>
+  <td>Áp dụng cho cả 7 loại Báo cáo đã nằm trong phạm vi dự án.</td>
+</tr>
+<tr>
+  <td style="text-align:right">20</td>
+  <td>Áp dụng cho mọi định dạng xuất dữ liệu được hỗ trợ.</td>
+</tr>
+<tr>
+  <td style="text-align:right">21</td>
+  <td>Áp dụng cho cả xuất toàn bộ và xuất các bản ghi được chọn.</td>
+</tr>
+<tr>
+  <td style="text-align:right">22</td>
+  <td>Yêu cầu nhập mật khẩu của chính tài khoản đang đăng nhập.</td>
+</tr>
+<tr>
+  <td style="text-align:right">23</td>
+  <td>Không yêu cầu Staff nhập mật khẩu của chủ shop.</td>
+</tr>
+<tr>
+  <td style="text-align:right">24</td>
+  <td>Nhập sai mật khẩu thì không được xuất file.</td>
+</tr>
+<tr>
+  <td style="text-align:right">25</td>
+  <td>Đề xuất giới hạn 5 lần xác thực sai, khóa xác thực xuất file trong 15 phút và áp dụng giới hạn chống dò mật khẩu.</td>
+</tr>
+<tr>
+  <td style="text-align:right">26</td>
+  <td>Mỗi yêu cầu xuất file phải xác thực riêng.</td>
+</tr>
+<tr>
+  <td style="text-align:right">27</td>
+  <td>Không áp dụng cho thao tác in chứng từ thông thường đã được cấp quyền.</td>
+</tr>
+<tr>
+  <td style="text-align:right">28</td>
+  <td>Xác thực mật khẩu không thay thế quyền xuất file.</td>
+</tr>
+<tr>
+  <td style="text-align:right">29</td>
+  <td>Backend phải kiểm tra cả quyền và kết quả xác thực trước khi tạo hoặc cung cấp file.</td>
+</tr>
+<tr>
+  <td style="text-align:right">30</td>
+  <td>Khi tắt thiết lập, người dùng vẫn phải có quyền xuất file tương ứng.</td>
+</tr>
+</tbody>
+</table>
+<h3>C. Xác thực hai lớp (2FA)</h3>
+<table>
+<thead>
+<tr>
+  <th style="text-align:right">Câu</th>
+  <th>Nội dung</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td style="text-align:right">31</td>
+  <td>Giữ chức năng xác thực hai lớp.</td>
+</tr>
+<tr>
+  <td style="text-align:right">32</td>
+  <td>Admin được thiết lập chính sách bắt buộc 2FA cho Staff.</td>
+</tr>
+<tr>
+  <td style="text-align:right">33</td>
+  <td>Tài khoản chủ shop bắt buộc thiết lập 2FA.</td>
+</tr>
+<tr>
+  <td style="text-align:right">34</td>
+  <td>Đề xuất mặc định bật yêu cầu 2FA cho Staff khi đưa hệ thống vào sử dụng.</td>
+</tr>
+<tr>
+  <td style="text-align:right">35</td>
+  <td>Sử dụng TOTP thay cho OTP qua SMS.</td>
+</tr>
+<tr>
+  <td style="text-align:right">36</td>
+  <td>Hỗ trợ các ứng dụng Authenticator tương thích TOTP.</td>
+</tr>
+<tr>
+  <td style="text-align:right">37</td>
+  <td>Mỗi tài khoản có một khóa bí mật xác thực riêng.</td>
+</tr>
+<tr>
+  <td style="text-align:right">38</td>
+  <td>Hỗ trợ quét mã QR để đăng ký ứng dụng xác thực.</td>
+</tr>
+<tr>
+  <td style="text-align:right">39</td>
+  <td>Hỗ trợ nhập khóa thiết lập thủ công nếu không quét được QR.</td>
+</tr>
+<tr>
+  <td style="text-align:right">40</td>
+  <td>Phải nhập đúng mã xác thực để hoàn tất đăng ký 2FA.</td>
+</tr>
+<tr>
+  <td style="text-align:right">41</td>
+  <td>Mã xác thực gồm 6 chữ số, thay đổi sau mỗi 30 giây.</td>
+</tr>
+<tr>
+  <td style="text-align:right">42</td>
+  <td>Không cho phép sử dụng lại mã đã xác thực thành công.</td>
+</tr>
+<tr>
+  <td style="text-align:right">43</td>
+  <td>Kiểm tra mật khẩu trước khi chuyển sang bước nhập mã 2FA.</td>
+</tr>
+<tr>
+  <td style="text-align:right">44</td>
+  <td>Nếu Staff chưa thiết lập 2FA khi chính sách bắt buộc được bật, yêu cầu thiết lập trước khi truy cập nghiệp vụ.</td>
+</tr>
+<tr>
+  <td style="text-align:right">45</td>
+  <td>Giới hạn số lần nhập sai mã xác thực và chống thử mã liên tục.</td>
+</tr>
+<tr>
+  <td style="text-align:right">46</td>
+  <td>Không sử dụng câu hỏi bảo mật để thay thế yếu tố xác thực thứ hai.</td>
+</tr>
+<tr>
+  <td style="text-align:right">47</td>
+  <td>Cung cấp mã khôi phục dùng một lần khi thiết lập 2FA.</td>
+</tr>
+<tr>
+  <td style="text-align:right">48</td>
+  <td>Mã khôi phục phải được lưu dưới dạng băm và không hiển thị lại sau khi cấp.</td>
+</tr>
+<tr>
+  <td style="text-align:right">49</td>
+  <td>Khi tạo bộ mã khôi phục mới, bộ mã cũ mất hiệu lực.</td>
+</tr>
+<tr>
+  <td style="text-align:right">50</td>
+  <td>Việc đổi phương thức xác thực phải xác thực lại bằng mật khẩu và yếu tố thứ hai hiện tại hoặc qua quy trình khôi phục an toàn.</td>
+</tr>
+</tbody>
+</table>
+<h3>D. Thiết bị tin cậy và phiên đăng nhập</h3>
+<table>
+<thead>
+<tr>
+  <th style="text-align:right">Câu</th>
+  <th>Nội dung</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td style="text-align:right">51</td>
+  <td>Cho phép Staff ghi nhớ thiết bị sau khi xác thực 2FA thành công.</td>
+</tr>
+<tr>
+  <td style="text-align:right">52</td>
+  <td>Thiết bị tin cậy có thời hạn tối đa 30 ngày.</td>
+</tr>
+<tr>
+  <td style="text-align:right">53</td>
+  <td>Không tự động đánh dấu thiết bị là tin cậy.</td>
+</tr>
+<tr>
+  <td style="text-align:right">54</td>
+  <td>Đăng nhập trên trình duyệt hoặc thiết bị mới phải xác thực lại 2FA.</td>
+</tr>
+<tr>
+  <td style="text-align:right">55</td>
+  <td>Không chỉ dựa vào địa chỉ IP để nhận diện thiết bị tin cậy.</td>
+</tr>
+<tr>
+  <td style="text-align:right">56</td>
+  <td>Sử dụng token thiết bị tin cậy có thời hạn và có thể thu hồi.</td>
+</tr>
+<tr>
+  <td style="text-align:right">57</td>
+  <td>Đổi mật khẩu hoặc đặt lại 2FA sẽ thu hồi các phiên và thiết bị tin cậy trước đó.</td>
+</tr>
+<tr>
+  <td style="text-align:right">58</td>
+  <td>Ngừng hoạt động tài khoản sẽ thu hồi toàn bộ phiên đăng nhập.</td>
+</tr>
+<tr>
+  <td style="text-align:right">59</td>
+  <td>Admin có quyền buộc Staff đăng xuất khỏi tất cả thiết bị.</td>
+</tr>
+<tr>
+  <td style="text-align:right">60</td>
+  <td>Thiết bị tin cậy không được dùng để bỏ qua xác thực đối với thao tác bảo mật quan trọng của Admin.</td>
+</tr>
+</tbody>
+</table>
+<h3>E. An toàn dữ liệu và xử lý nghiệp vụ</h3>
+<table>
+<thead>
+<tr>
+  <th style="text-align:right">Câu</th>
+  <th>Nội dung</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td style="text-align:right">61</td>
+  <td>Mật khẩu lưu dưới dạng băm an toàn, ưu tiên Argon2id.</td>
+</tr>
+<tr>
+  <td style="text-align:right">62</td>
+  <td>Khóa bí mật TOTP được mã hóa khi lưu trữ.</td>
+</tr>
+<tr>
+  <td style="text-align:right">63</td>
+  <td>Không lưu mật khẩu, OTP hoặc mã khôi phục trong log.</td>
+</tr>
+<tr>
+  <td style="text-align:right">64</td>
+  <td>Toàn bộ giao tiếp xác thực sử dụng HTTPS khi triển khai thực tế.</td>
+</tr>
+<tr>
+  <td style="text-align:right">65</td>
+  <td>Mọi thay đổi chính sách bảo mật phải ghi lịch sử thao tác.</td>
+</tr>
+<tr>
+  <td style="text-align:right">66</td>
+  <td>Lưu lịch sử đăng nhập thành công, thất bại và các sự kiện xác thực quan trọng.</td>
+</tr>
+<tr>
+  <td style="text-align:right">67</td>
+  <td>Lưu lịch sử xuất file gồm người xuất, thời gian, module, phạm vi dữ liệu và kết quả.</td>
+</tr>
+<tr>
+  <td style="text-align:right">68</td>
+  <td>Không cho Staff chỉnh sửa hoặc xóa nhật ký bảo mật.</td>
+</tr>
+<tr>
+  <td style="text-align:right">69</td>
+  <td>Thay đổi thiết lập bảo mật không làm thay đổi dữ liệu hàng hóa, tồn kho, đơn hàng, công nợ hoặc doanh thu.</td>
+</tr>
+<tr>
+  <td style="text-align:right">70</td>
+  <td>Tắt yêu cầu 2FA bắt buộc cho Staff không tự động xóa phương thức 2FA đã đăng ký của từng tài khoản.</td>
+</tr>
+</tbody>
+</table>
+<h2>3. Pending</h2>
+<table>
+<thead>
+<tr>
+  <th>Mã</th>
+  <th>Nội dung</th>
+  <th>Trạng thái</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>P01</td>
+  <td>Popup xác thực khi xuất file</td>
+  <td>Pending</td>
+</tr>
+<tr>
+  <td>P02</td>
+  <td>Popup khi bật xác thực hai lớp</td>
+  <td>Đã có ảnh tham chiếu KiotViet; UI Mya chưa xác nhận riêng</td>
+</tr>
+<tr>
+  <td>P03</td>
+  <td>Giao diện đăng ký TOTP</td>
+  <td>Pending</td>
+</tr>
+<tr>
+  <td>P04</td>
+  <td>Giao diện nhập mã xác thực khi đăng nhập</td>
+  <td>Pending</td>
+</tr>
+<tr>
+  <td>P05</td>
+  <td>Quản lý thiết bị tin cậy</td>
+  <td>Pending</td>
+</tr>
+<tr>
+  <td>P06</td>
+  <td>Quản lý mã khôi phục</td>
+  <td>Pending</td>
+</tr>
+<tr>
+  <td>P07</td>
+  <td>Khôi phục 2FA cho Staff</td>
+  <td>Pending</td>
+</tr>
+<tr>
+  <td>P08</td>
+  <td>Khôi phục 2FA cho Admin</td>
+  <td>Pending</td>
+</tr>
+<tr>
+  <td>P09</td>
+  <td>Giao diện và hợp đồng dữ liệu quản lý phiên đăng nhập</td>
+  <td>Pending</td>
+</tr>
+<tr>
+  <td>P10</td>
+  <td>Cấu hình kỹ thuật giới hạn xác thực và lưu trữ bí mật</td>
+  <td>Pending</td>
+</tr>
+</tbody>
+</table>
+<p>Ảnh bổ sung sau khi duyệt 70 đề xuất: KiotViet gửi mã xác thực cho chủ shop qua app quản lý; nút Bỏ qua/Đã hiểu. Phương án Mya giữ TOTP theo các câu đã duyệt. Nội dung popup Mya là đề xuất riêng, không đánh dấu đã duyệt. QR đăng ký TOTP không phải QR thanh toán.</p>
+<h2>4. Giới hạn bản cập nhật</h2>
+<p>Chỉ phục hồi nội dung đã xác nhận. Chưa thực hiện bước đối chiếu toàn bộ mâu thuẫn, chuẩn hóa danh mục AC/TC hay đóng dependency.</p>
+</body></html>

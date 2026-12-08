@@ -1,0 +1,237 @@
+<!DOCTYPE html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SCR-PUR-RET-001-v1.0</title><style>body{font:16px/1.65 system-ui,sans-serif;color:#172033;background:#f4f6fa;margin:0}main{max-width:1040px;margin:28px auto;background:white;padding:40px;border:1px solid #e2e8f0;border-radius:12px}h1{font-size:30px;color:#17447b}h2{font-size:22px;margin-top:30px;border-bottom:1px solid #dbe5ef;padding-bottom:7px}table{width:100%;border-collapse:collapse;font-size:14px}th,td{border:1px solid #dbe5ef;padding:8px;text-align:left;vertical-align:top}th{background:#eaf1fa}tr:nth-child(even){background:#f9fbfd}code{background:#eef2f7;padding:2px 4px;overflow-wrap:anywhere}a{color:#1358a8} @media(max-width:700px){main{padding:16px;margin:0;border:0}table{display:block;overflow:auto}}</style></head><body><aside style="padding:12px 16px;margin:12px;border:1px solid #9ca3af;background:#f3f4f6;color:#172033;font:14px/1.5 system-ui"><strong>Quy tắc hiện hành 05/12/2026:</strong> <a href="../../../08-system-review/System_Functional_Baseline_v1.0.html">System Functional Baseline v1.0</a> ưu tiên khi mâu thuẫn. Cấm xuất vượt tồn; bỏ Kênh bán; Pending và quy tắc không mâu thuẫn giữ nguyên.</aside><main><h1>SCR-PUR-RET-001 — Danh sách và chi tiết phiếu trả hàng nhập</h1>
+<p><strong>Trạng thái:</strong> Functional Baseline v1.0 giới hạn · 02/12/2026. 68 quyết định đã xác nhận, kể cả các quyết định hoãn; không phải đặc tả hành vi KiotViet đã kiểm chứng hoặc nghiệm thu production. Một shop, một kho. Không triển khai nhánh Pending.</p>
+<h2>1. Bố cục và điều hướng</h2>
+<p>Menu Mua hàng → Trả hàng nhập. Sidebar bộ lọc; tiêu đề, quick search, icon nâng cao; + Trả hàng nhập; Xuất file dropdown; cấu hình cột, gear và dấu hỏi; bảng; checkbox, sao, phân trang. Ảnh 1 không có giao dịch; trạng thái empty không có phiếu trong kỳ khác với lỗi tải/không có quyền. Link “vào đây” quan sát được, đích cụ thể Pending; đề xuất UI an toàn cho reset bộ lọc, không tự đổi dữ liệu. Nút + bắt đầu chọn phiếu nhập đã hoàn thành; từ chi tiết nhập hàng truyền ID nguồn.</p>
+<h2>2. Bảng và tương tác</h2>
+<table>
+<thead>
+<tr>
+  <th>Cột</th>
+  <th>Mặc định</th>
+  <th>Ý nghĩa</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>Mã trả hàng nhập</td>
+  <td>Có</td>
+  <td>Mã bất biến sau lưu</td>
+</tr>
+<tr>
+  <td>Mã nhập hàng</td>
+  <td>Không</td>
+  <td>Mã phiếu nguồn, mở chi tiết nếu có quyền</td>
+</tr>
+<tr>
+  <td>Thời gian</td>
+  <td>Có</td>
+  <td>Ngày trả</td>
+</tr>
+<tr>
+  <td>Thời gian tạo</td>
+  <td>Không</td>
+  <td>Timestamp tạo</td>
+</tr>
+<tr>
+  <td>Nhà cung cấp</td>
+  <td>Có</td>
+  <td>NCC nguồn</td>
+</tr>
+<tr>
+  <td>Người trả</td>
+  <td>Không</td>
+  <td>Nhân viên nghiệp vụ</td>
+</tr>
+<tr>
+  <td>Người tạo</td>
+  <td>Không</td>
+  <td>Actor tạo</td>
+</tr>
+<tr>
+  <td>Ghi chú</td>
+  <td>Không</td>
+  <td>Ghi chú phiếu</td>
+</tr>
+<tr>
+  <td>Tổng số lượng</td>
+  <td>Không</td>
+  <td>Tổng lượng hiển thị, không coi là tổng lượng cơ bản của nhiều SKU</td>
+</tr>
+<tr>
+  <td>Số lượng mặt hàng</td>
+  <td>Không</td>
+  <td>Số dòng nguồn khác nhau (diễn giải thiết kế; xác minh UI sau)</td>
+</tr>
+<tr>
+  <td>Trạng thái</td>
+  <td>Có</td>
+  <td>Phiếu tạm / Đã trả hàng / Đã hủy</td>
+</tr>
+<tr>
+  <td>Mã NCC</td>
+  <td>Không</td>
+  <td>Bổ sung đã duyệt</td>
+</tr>
+<tr>
+  <td>Giá trị trả hàng</td>
+  <td>Không</td>
+  <td>Tổng giá trị trả theo nguồn, không phải số tiền thực nhận</td>
+</tr>
+</tbody>
+</table>
+<p>13 cột dữ liệu, 4 mặc định, không tính checkbox/sao. Không cột chi nhánh. Toggle không làm thay đổi truy vấn hay chứng từ; giữ ít nhất một cột, reset cột mặc định. Chọn tất cả trên trang tác động tập trang hiện tại (diễn giải common); chọn qua trang giữ ID, số chọn luôn rõ; thay lọc/tìm/sao lọc xóa selection, đưa về trang đầu. Chọn checkbox/sao không mở detail. Sắp xếp theo ngày tạo giảm dần, tie-break ID kỹ thuật. Lỗi load giữ trạng thái an toàn; request cũ không đè kết quả mới. Sao là dữ liệu cá nhân, không thay đổi phiếu. Export giới hạn quyền, format tiền/số lượng và mã text giữ leading zero; CSV phòng formula injection. Mẫu export và danh sách lựa chọn dropdown Pending; không tự tạo báo cáo công nợ.</p>
+<h2>3. Tìm kiếm, lọc và detail</h2>
+<p>Quick theo mã trả; popup thu gọn: mã trả, mã nhập, mã/tên hàng; mở rộng thêm mã/tên NCC, ghi chú phiếu và ghi chú hàng. Các trường không rỗng AND; trong mã/tên OR, không phân biệt hoa thường, hỗ trợ tiếng Việt không dấu. Tìm theo dòng trả trả về phiếu duy nhất; điều kiện liên dòng chi tiết chưa chốt. Thu gọn giữ điều kiện; báo khi có lọc ẩn. Trạng thái đa chọn OR; không chọn = tất cả. Ngày trả, không phải ngày tạo; khoảng preset common + tùy chỉnh; người tạo/người trả độc lập, OR trong mỗi nhóm, AND giữa nhóm. Nhân viên inactive vẫn lọc lịch sử có nhãn. Giờ shop, không hardcode ngày ảnh.</p>
+<p>Chi tiết inline: chỉ mở một phiếu. Hợp đồng dữ liệu tối thiểu để mở phiếu gồm mã, nguồn, NCC, người tạo/trả, thời gian, dòng hàng, số lượng, đơn vị và giá trị trả, ghi chú, trạng thái; đây là thiết kế suy ra từ quyết định, <strong>không</strong> là layout được quan sát. UI inline, nút và bố cục thực tế Pending. Chỉ thực hiện nghiệp vụ có quyền, theo ma trận dưới; link phiếu gốc/SKU/NCC nếu được cấp quyền. Thẻ chi tiết loading/empty/error, retry không làm mất danh sách.</p>
+<table>
+<thead>
+<tr>
+  <th>Hành động</th>
+  <th>DRAFT</th>
+  <th>RETURNED</th>
+  <th>CANCELLED</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>Xem / xuất theo quyền</td>
+  <td>Có</td>
+  <td>Có</td>
+  <td>Có</td>
+</tr>
+<tr>
+  <td>Sửa nghiệp vụ / lưu tạm</td>
+  <td>Có</td>
+  <td>Không</td>
+  <td>Không</td>
+</tr>
+<tr>
+  <td>Hoàn thành</td>
+  <td>Có nếu hợp lệ</td>
+  <td>Không</td>
+  <td>Không</td>
+</tr>
+<tr>
+  <td>Hủy</td>
+  <td>Xác nhận, không side effect</td>
+  <td>Pending/khóa</td>
+  <td>Không</td>
+</tr>
+<tr>
+  <td>Ghi chú</td>
+  <td>Có</td>
+  <td>Có quyền + audit</td>
+  <td>Không tự chốt</td>
+</tr>
+<tr>
+  <td>Sao chép</td>
+  <td>Bản nháp, kiểm nguồn</td>
+  <td>Bản nháp, kiểm nguồn</td>
+  <td>Khả năng từ canceled Pending</td>
+</tr>
+</tbody>
+</table>
+<h2>4. Quy tắc và traceability</h2>
+<table>
+<thead>
+<tr>
+  <th>ID</th>
+  <th>Nội dung</th>
+  <th>Quy tắc đã xác nhận</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>BR-RET-01 / RET-D01</td>
+  <td>Sắp xếp</td>
+  <td>Phiếu có ngày tạo mới nhất lên đầu; thứ tự ổn định khi trùng thời gian.</td>
+</tr>
+<tr>
+  <td>BR-RET-02 / RET-D02</td>
+  <td>Phân trang</td>
+  <td>Mặc định 20; lựa chọn 10/20/50/100.</td>
+</tr>
+<tr>
+  <td>BR-RET-03 / RET-D03</td>
+  <td>Đánh dấu sao</td>
+  <td>Riêng tài khoản; sao tiêu đề lọc phiếu đã đánh dấu.</td>
+</tr>
+<tr>
+  <td>BR-RET-04 / RET-D04</td>
+  <td>Checkbox</td>
+  <td>Chỉ chọn phục vụ xuất file; không hủy hàng loạt.</td>
+</tr>
+<tr>
+  <td>BR-RET-05 / RET-D05</td>
+  <td>Selection</td>
+  <td>Giữ qua trang; xóa khi đổi tìm kiếm hoặc bộ lọc.</td>
+</tr>
+<tr>
+  <td>BR-RET-06 / RET-D06</td>
+  <td>Inline</td>
+  <td>Chỉ một phiếu mở tại một thời điểm; bố cục chi tiết thực tế Pending.</td>
+</tr>
+<tr>
+  <td>BR-RET-07 / RET-D07</td>
+  <td>Cấu hình cột</td>
+  <td>Riêng tài khoản; tối thiểu một cột; khôi phục mặc định.</td>
+</tr>
+<tr>
+  <td>BR-RET-08 / RET-D08</td>
+  <td>Chi nhánh</td>
+  <td>Bỏ vì một cửa hàng, một kho.</td>
+</tr>
+<tr>
+  <td>BR-RET-09 / RET-D09</td>
+  <td>Cột bổ sung</td>
+  <td>Mã NCC và Giá trị trả hàng mặc định ẩn; đây là đề xuất đã duyệt, không có trong ảnh.</td>
+</tr>
+<tr>
+  <td>BR-RET-10 / RET-D10</td>
+  <td>Trạng thái</td>
+  <td>Mặc định Phiếu tạm + Đã trả hàng; không chọn trạng thái nào là tất cả.</td>
+</tr>
+<tr>
+  <td>BR-RET-11 / RET-D11</td>
+  <td>Thời gian</td>
+  <td>Tháng này mặc định; lọc theo ngày trả; preset chung và tùy chỉnh.</td>
+</tr>
+<tr>
+  <td>BR-RET-12 / RET-D12</td>
+  <td>Nhân viên</td>
+  <td>Người tạo/người trả độc lập, đa chọn, có nhân viên ngừng hoạt động trong lịch sử.</td>
+</tr>
+<tr>
+  <td>BR-RET-13 / RET-D13</td>
+  <td>Tìm kiếm</td>
+  <td>Như Nhập hàng; AND giữa trường, OR mã/tên; không dấu; giữ điều kiện khi thu gọn.</td>
+</tr>
+<tr>
+  <td>BR-RET-14 / RET-D14</td>
+  <td>Xuất file</td>
+  <td>Excel/CSV; có chọn xuất các phiếu chọn, không chọn xuất toàn tập lọc.</td>
+</tr>
+<tr>
+  <td>BR-RET-15 / RET-D15</td>
+  <td>Chi tiết tham chiếu</td>
+  <td>Bố cục thực tế chưa có ảnh, Pending.</td>
+</tr>
+<tr>
+  <td>BR-RET-16 / RET-D16</td>
+  <td>Toolbar khác</td>
+  <td>Bánh răng và dấu hỏi Pending.</td>
+</tr>
+</tbody>
+</table>
+<h2>Tài liệu liên quan</h2>
+<ul>
+<li><a href="SCR-PUR-RET-002.md">Màn hình liên quan</a></li>
+<li><a href="../../../04-business-rules/purchase-return-rules.md">Business rules đầy đủ</a></li>
+<li><a href="../../../03-feature-specs/mua-hang/tra-hang-nhap/purchase-return-features.md">Feature index</a></li>
+<li><a href="../../../05-user-flows/mua-hang/tra-hang-nhap/purchase-return-flow.md">User flows</a></li>
+<li><a href="../../../06-testing/mua-hang/tra-hang-nhap/purchase-return-ac-tc.md">Acceptance criteria và test cases</a></li>
+<li><a href="../../../01-reference-analysis/mua-hang/tra-hang-nhap/reference-notes.md">12 ảnh tham chiếu</a></li>
+<li><a href="../../../07-management/dependency-register.md">Dependency register</a></li>
+<li><a href="../../../07-management/purchase-final-review-v1.0.md">Final Review Mua hàng</a></li>
+</ul>
+</main></body></html>

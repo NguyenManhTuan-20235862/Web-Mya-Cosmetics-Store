@@ -1,0 +1,200 @@
+Phân tích Thiết lập → Thông tin cửa hàng
+Phiên bản: Draft v0.1 – Chờ xác nhận nghiệp vụ.
+
+Trang này tương đối đơn giản nhưng là nơi quản lý thông tin nhận diện chung của cửa hàng, được sử dụng xuyên suốt hệ thống quản lý Mya Cosmetics, đặc biệt là hóa đơn, phiếu nhập hàng, phiếu trả hàng, vận đơn và các mẫu in.
+
+Tôi đề xuất giữ trang này gọn nhẹ, phù hợp với hệ thống chỉ có một cửa hàng, một chi nhánh và không kinh doanh phần mềm dưới hình thức thuê bao.
+1. Phân tích 2 ảnh tham chiếu
+Ảnh	Nội dung
+01	Tổng quan thông tin cửa hàng, ảnh đại diện và nút Chỉnh sửa
+02	Popup Sửa thông tin cửa hàng
+
+Các trường thông tin và phạm vi đề xuất:
+Thành phần	Phương án
+Ảnh đại diện / Logo	Giữ lại
+Tên cửa hàng	Giữ lại
+Điện thoại	Giữ lại
+Địa chỉ	Giữ lại
+Tỉnh/Thành phố	Giữ lại
+Phường/Xã	Giữ lại
+Quốc gia	Cố định Việt Nam
+Địa chỉ truy cập	Chỉ đọc, không bắt buộc hiển thị
+Hạn sử dụng phần mềm	Loại bỏ
+Quản lý nhiều chi nhánh	Loại bỏ
+
+Lưu ý: Logo và thông tin hiển thị trong ảnh là dữ liệu tham chiếu của KiotViet, không sử dụng làm dữ liệu mặc định của Mya Cosmetics.
+2. Đề xuất phạm vi chức năng
+Mã đề xuất	Chức năng
+FT-SET-STORE-001	Xem thông tin cửa hàng
+FT-SET-STORE-002	Cập nhật thông tin cửa hàng
+FT-SET-STORE-003	Quản lý logo cửa hàng
+FT-SET-STORE-004	Quản lý thông tin địa chỉ
+FT-SET-STORE-005	Đồng bộ thông tin với các module liên quan
+FT-SET-STORE-006	Phân quyền và lịch sử thay đổi
+
+3. Các đề xuất cần bạn xác nhận
+Toàn bộ nội dung dưới đây là phương án đề xuất cho hệ thống của bạn, không phải hành vi đã được kiểm chứng trên KiotViet.
+A. Phạm vi và giao diện chung (01–08)
+Câu	Đề xuất
+01	Chỉ chủ shop được truy cập và chỉnh sửa trang này.
+02	Hệ thống chỉ có một hồ sơ thông tin cửa hàng.
+03	Không có chức năng tạo thêm hoặc xóa cửa hàng.
+04	Bỏ trường Hạn sử dụng vì đây là phần mềm riêng của shop.
+05	Giữ địa chỉ truy cập dưới dạng chỉ đọc, lấy từ cấu hình triển khai hệ thống.
+06	Quốc gia mặc định và cố định là Việt Nam.
+07	Tên cửa hàng khởi tạo mặc định là Mya Cosmetics.
+08	Giữ bố cục tổng quan và popup Chỉnh sửa tương tự ảnh tham chiếu.
+
+B. Thông tin cửa hàng (09–18)
+Câu	Đề xuất
+09	Tên cửa hàng là trường bắt buộc.
+10	Tên cửa hàng tối đa 150 ký tự.
+11	Tự động loại bỏ khoảng trắng thừa ở đầu và cuối.
+12	Không chấp nhận tên chỉ chứa khoảng trắng.
+13	Số điện thoại không bắt buộc khi lưu hồ sơ cửa hàng.
+14	Số điện thoại hỗ trợ định dạng 0 và +84, kiểm tra hợp lệ khi nhập.
+15	Không yêu cầu xác thực OTP khi thay đổi số điện thoại liên hệ.
+16	Số điện thoại cửa hàng độc lập với số điện thoại đăng nhập của chủ shop.
+17	Thay đổi tên cửa hàng không làm thay đổi tên tài khoản hoặc đường dẫn truy cập.
+18	Trường chưa có dữ liệu hiển thị chữ “Chưa có”.
+
+C. Quản lý logo cửa hàng (19–28)
+Câu	Đề xuất
+19	Cho phép tải lên một logo đại diện của cửa hàng.
+20	Dung lượng tối đa 2MB như ảnh tham chiếu.
+21	Hỗ trợ định dạng JPG, JPEG, PNG và WebP.
+22	Kiểm tra định dạng và dung lượng ở cả Frontend và Backend.
+23	Hiển thị ảnh xem trước trước khi xác nhận thay đổi.
+24	Giữ nguyên tỷ lệ ảnh, không kéo giãn logo.
+25	Cho phép thay thế logo hiện tại.
+26	Cho phép xóa logo và trở về ảnh đại diện mặc định của hệ thống.
+27	Nếu tải ảnh thất bại thì giữ nguyên logo cũ.
+28	Không sử dụng logo KiotViet làm ảnh mặc định.
+
+D. Quản lý địa chỉ (29–38)
+Câu	Đề xuất
+29	Giữ trường địa chỉ chi tiết.
+30	Địa chỉ chi tiết tối đa 500 ký tự.
+31	Giữ dropdown Tỉnh/Thành phố.
+32	Giữ dropdown Phường/Xã.
+33	Danh sách Phường/Xã phụ thuộc Tỉnh/Thành phố đã chọn.
+34	Cho phép tìm kiếm địa danh có dấu và không dấu.
+35	Khi đổi Tỉnh/Thành phố, tự xóa Phường/Xã không còn phù hợp.
+36	Dùng chung nguồn danh mục địa giới hành chính với Khách hàng, Nhà cung cấp và Vận đơn.
+37	Cho phép lưu hồ sơ khi chưa có địa chỉ; kiểm tra riêng các trường bắt buộc khi thực hiện nghiệp vụ giao hàng.
+38	Không tích hợp bản đồ, GPS hoặc xác định vị trí tự động.
+
+E. Popup chỉnh sửa (39–46)
+Câu	Đề xuất
+39	Nhấn Chỉnh sửa mở popup như ảnh 2.
+40	Tự động điền thông tin hiện tại của cửa hàng.
+41	Nút Lưu chỉ khả dụng khi dữ liệu hợp lệ và có thay đổi.
+42	Nút Bỏ qua không lưu dữ liệu.
+43	Khi đóng popup có thay đổi chưa lưu, hiển thị xác nhận.
+44	Sau khi lưu thành công, đóng popup và cập nhật giao diện ngay.
+45	Nếu lưu thất bại, giữ nguyên nội dung đang nhập để người dùng thử lại.
+46	Chặn việc gửi yêu cầu lưu nhiều lần liên tiếp.
+
+F. Liên kết với các module khác (47–56)
+Câu	Đề xuất
+47	Thông tin cửa hàng là nguồn dữ liệu tập trung dùng chung toàn hệ thống.
+48	Logo được cung cấp cho module Mẫu in.
+49	Tên cửa hàng được cung cấp cho mẫu in hóa đơn bán hàng.
+50	Tên, điện thoại và địa chỉ được cung cấp cho mẫu in phiếu nhập hàng, trả hàng và trả hàng nhập.
+51	Thông tin cửa hàng được cung cấp cho mẫu in phiếu thu, phiếu chi.
+52	Tên cửa hàng được cung cấp cho tiêu đề các báo cáo.
+53	Thông tin cửa hàng được dùng làm thông tin người gửi mặc định khi tạo giao hàng.
+54	Thay đổi thông tin không làm thay đổi dữ liệu người gửi đã lưu trong vận đơn cũ.
+55	Thay đổi thông tin không ảnh hưởng tồn kho, giá vốn, công nợ, doanh thu hoặc giá trị giao dịch lịch sử.
+56	Không tự động đồng bộ sang website bán hàng Mya Cosmetics khi chưa có đặc tả tích hợp riêng.
+
+G. Phân quyền và an toàn dữ liệu (57–64)
+Câu	Đề xuất
+57	Backend kiểm tra quyền chủ shop, không chỉ ẩn nút trên giao diện.
+58	Nhân viên được sử dụng thông tin cửa hàng trong các nghiệp vụ mà họ có quyền thực hiện.
+59	Ghi lịch sử mỗi lần cập nhật thông tin cửa hàng.
+60	Lưu giá trị trước và sau khi thay đổi.
+61	Lưu người thực hiện và thời gian thay đổi.
+62	Ghi lịch sử tải lên, thay thế và xóa logo.
+63	Không ghi lịch sử thay đổi nếu dữ liệu không thực sự thay đổi.
+64	Nếu hai phiên chỉnh sửa cùng lúc, cảnh báo khi dữ liệu đã được cập nhật bởi phiên khác để tránh ghi đè.
+
+
+4. Các chức năng không cần triển khai
+Quản lý thời hạn thuê bao phần mềm
+
+Gia hạn gói sử dụng
+
+Thay đổi tên miền trực tiếp trên giao diện
+
+Quản lý nhiều cửa hàng và chi nhánh
+
+Thay đổi quốc gia
+
+Xác thực số điện thoại liên hệ bằng OTP
+
+Tích hợp bản đồ và định vị GPS
+
+Tích hợp thông tin với hệ thống KiotViet
+
+
+5. Các nội dung còn Pending
+Mã	Nội dung chưa xác định
+PENDING-01	Giao diện thực tế khi nhấn Chọn ảnh đại diện.
+PENDING-02	Giao diện sau khi đã tải logo và thao tác thay thế, xóa logo.
+PENDING-03	Vị trí, kích thước và cách hiển thị logo trên từng mẫu in.
+PENDING-04	Khi in lại chứng từ cũ, sử dụng thông tin cửa hàng hiện tại hay thông tin tại thời điểm tạo chứng từ.
+
+Hai nội dung cuối sẽ được xử lý khi phân tích phần Mẫu in, không cần quyết định ngay.
+6. Tiến độ Thiết lập
+01. Hàng hóa
+
+Đã chốt
+02. Mua hàng
+
+Đã chốt
+03. Đơn hàng
+
+Đã chốt
+04. Khách hàng
+
+Đã chốt
+05. Sổ quỹ
+
+Đã chốt
+06. Giao hàng
+
+Đã chốt
+07. Thông tin cửa hàng
+
+Chờ xác nhận
+08. Quản lý tiền tệ
+
+Chưa phân tích
+09. Quản lý người dùng
+
+Chưa phân tích
+10. Bảo mật
+
+Chưa phân tích
+11. Khóa sổ
+
+Chưa phân tích
+12. Lịch sử thao tác
+
+Chưa phân tích
+13. Mẫu in
+
+Để cuối
+
+7. Xác nhận
+Đề xuất64
+
+Pending4
+
+Ảnh tham chiếu2
+
+
+
+Bạn có thể xác nhận nhanh bằng nội dung sau:
+Đồng ý cả 64 đề xuất. Các ảnh và chức năng còn thiếu để Pending.

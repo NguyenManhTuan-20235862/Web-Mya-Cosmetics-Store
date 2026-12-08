@@ -1,0 +1,40 @@
+<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Quản lý người dùng — lịch sử</title><style>body{font:16px/1.6 system-ui,sans-serif;color:#202b38;max-width:1100px;margin:40px auto;padding:0 24px}h1,h2,h3{color:#153d68;line-height:1.3}h2{border-bottom:1px solid #d9e2ec;padding-bottom:8px;margin-top:32px}table{border-collapse:collapse;width:100%;margin:18px 0}td,th{border:1px solid #d9e2ec;padding:9px;text-align:left;vertical-align:top}th{background:#e8f0f8}tr:nth-child(even){background:#f7f9fb}a{color:#1559a0}code{background:#edf2f6;padding:2px 4px}@media print{body{margin:0;font-size:11pt}tr{break-inside:avoid}h2,h3{break-after:avoid}}</style><body><blockquote>
+<p><strong>Ghi chú v1.3:</strong> Đây là bản phục hồi v1.2 được giữ lại làm lịch sử. Đã bổ sung tóm lược theo số câu tại <a href="quan-ly-nguoi-dung-numbered-summary-v1.3.md">Quản lý người dùng</a>. Các mô tả thiếu nguồn dưới đây phản ánh trạng thái v1.2.</p>
+</blockquote>
+<blockquote>
+<p><strong>Lịch sử:</strong> thay bằng <a href="../../../02-screen-specs/thiet-lap/quan-ly-nguoi-dung/SCR-SETTINGS-USER-001.md">SCR-SETTINGS-USER-001</a> v1.8 có đủ văn bản từng câu. Không dùng bản phục hồi này thay spec hiện hành.</p>
+</blockquote>
+<h1>Thiết lập → Quản lý người dùng — phục hồi tham chiếu</h1>
+<p><strong>Trạng thái:</strong> REFERENCE ONLY; APPROVAL RECORDED; ORIGINAL DECISION TEXT MISSING.</p>
+<p><strong>Nguồn:</strong> nhóm ảnh do chủ dự án gửi trong cuộc trò chuyện; xác nhận <strong>90 đề xuất</strong>; điều kiện nguyên văn: “Các ảnh và chức năng còn thiếu để Pending.” Không có văn bản từng đề xuất, không coi các công tắc trong ảnh là thiết lập của Mya.</p>
+<h2>1. OBSERVED — giao diện tham chiếu</h2>
+<ul>
+<li>Ảnh đầu: hai tab Tài khoản người dùng/Quản lý vai trò; danh sách có nút Lọc, Tạo tài khoản, tùy chọn cột. Cột mặc định tên hiển thị, tên đăng nhập, điện thoại, vai trò, trạng thái. Cột tùy chọn sinh nhật, email, địa chỉ, khu vực, phường/xã, ghi chú.</li>
+<li>Bộ lọc: từ khóa tên hiển thị/tên đăng nhập, vai trò, trạng thái Tất cả/Đang hoạt động/Ngừng hoạt động, Đặt lại/Đóng. Danh sách vai trò tham chiếu quản trị chi nhánh, kho, thu ngân.</li>
+<li>Tạo tài khoản: tên hiển thị, điện thoại, email, tên đăng nhập, mật khẩu và xác nhận, vai trò, hai checkbox xem thông tin chung và xem/chỉnh sửa giao dịch + báo cáo cuối ngày của người khác; thông tin khác và ghi chú có thể thu gọn.</li>
+<li>Modal Thời gian truy cập: toàn thời gian hoặc khung giờ cố định theo từng thứ trong tuần; Hủy/Lưu.</li>
+<li>Quản lý vai trò: tên, mô tả, số/tên tài khoản, thao tác sửa/sao chép, tạo vai trò. Form sửa/tạo có tên, mô tả, nhóm quyền dạng accordion/checkbox ba trạng thái và mục lục, Lưu/Bỏ qua; sửa có Xóa vai trò.</li>
+<li>Các nhóm quan sát: Tổng quan, Hàng hóa/Kho, Mua hàng, Đơn hàng/Giao hàng, Khách hàng, Sổ quỹ, Báo cáo, Nhân viên, Thuế &amp; Kế toán, Thiết lập. Ảnh chưa mở các quyền con; nhóm ngoài scope không suy ra được cấp quyền.</li>
+</ul>
+<h2>2. CONFIRMED — quy tắc đã có nguồn độc lập</h2>
+<ul>
+<li>Nhân viên chỉ cần thông tin cơ bản, tài khoản, tên/selector trong giao dịch và bộ lọc; không tính lương/chấm công.</li>
+<li>Chủ shop sử dụng thiết lập; SFB-09 Admin/Staff, quyền chi tiết và tách quyền dữ liệu tài chính. Không cấp quyền chỉ dựa trên ảnh vai trò KiotViet.</li>
+<li>Chỉ một chi nhánh; không nhóm khách, đối tác vận chuyển, kênh bán, báo cáo tài chính hoặc thuế/kế toán.</li>
+</ul>
+<h2>3. PENDING / SOURCE MISSING — điểm cần đối chiếu</h2>
+<p>Các điểm dưới đây là phạm vi chưa thể xác minh trong nguồn phục hồi, không khẳng định trùng với mã Pending gốc; trạng thái Pending cũ vẫn giữ.</p>
+<ul>
+<li>Ma trận quyền con và role mẫu, quy tắc chọn nhiều vai trò hay một, liên kết nhân viên/tài khoản, chi tiết sửa/ngừng/xóa/reset mật khẩu, khung giờ, revoke session và quyền export; không kích hoạt khi chưa có contract.</li>
+<li>Nguyên văn 90 đề xuất.</li>
+</ul>
+<h2>4. Liên kết baseline hiện hành</h2>
+<ul>
+<li><a href="../../../08-system-review/System_Functional_Baseline_v1.0.md">System Functional Baseline v1.0</a></li>
+<li><a href="../../../08-system-review/System_Cross_Module_Contracts_v1.1.md">Cross-module contracts v1.1</a></li>
+<li><a href="../../../02-screen-specs/nhan-vien/SCR-EMP-001.md">SCR-EMP-001.md</a></li>
+<li><a href="../../../04-business-rules/employee-rules.md">employee-rules.md</a></li>
+<li><a href="../../../07-management/employee-permission-catalog-v0.1.md">employee-permission-catalog-v0.1.md</a></li>
+</ul>
+<p><strong>Không có AC/TC mới, không xác nhận triển khai.</strong> Khi có bản gốc, nhập nội dung nguyên vẹn, đối chiếu từng quyết định và trạng thái, cập nhật chỉ mục ưu tiên, giữ lại tài liệu này như bằng chứng quan sát.</p>
+</body></html>

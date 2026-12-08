@@ -1,0 +1,1346 @@
+<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SCR-ORD-SHIP-001</title><style>body{font:16px/1.65 system-ui,sans-serif;color:#243348;max-width:1120px;margin:32px auto;padding:0 22px}h1,h2,h3{color:#153c66;line-height:1.3}table{border-collapse:collapse;width:100%;margin:1em 0}td,th{border:1px solid #d8e1eb;padding:8px;vertical-align:top;text-align:left}th{background:#eaf2fa}tr:nth-child(even){background:#f8fafc}a{color:#1263aa}code{background:#f0f4f8} @media print{body{margin:0}tr{break-inside:avoid}}</style><body><aside style="padding:12px 16px;margin:12px;border:1px solid #9ca3af;background:#f3f4f6;color:#172033;font:14px/1.5 system-ui"><strong>Quy tắc hiện hành 05/12/2026:</strong> <a href="../../../08-system-review/System_Functional_Baseline_v1.0.html">System Functional Baseline v1.0</a> ưu tiên khi mâu thuẫn. Cấm xuất vượt tồn; bỏ Kênh bán; Pending và quy tắc không mâu thuẫn giữ nguyên.</aside><h1>SCR-ORD-SHIP-001 — Vận đơn</h1>
+<p><strong>Phiên bản:</strong> Functional Baseline v1.0.1 giới hạn · 04/12/2026<br />
+<strong>Phạm vi:</strong> Đơn hàng → Vận đơn · 10 ảnh · 83/83 quyết định xác nhận (bao gồm quyết định hoãn).<br />
+<strong>Nguồn:</strong> 10 ảnh người dùng và câu trả lời “Đồng ý cả 83 đề xuất.” Không phải đặc tả KiotViet được kiểm thử thực tế. Không production-ready.</p>
+<h2>1. Mục tiêu và biên phạm vi</h2>
+<p>Quản lý vận đơn tự giao của Mya Cosmetics, một cửa hàng/một kho. Vận đơn là chứng từ vận chuyển liên kết hóa đơn giao hàng; không phải hóa đơn mới, phiếu đặt hay giao dịch kho. Không tích hợp hãng vận chuyển, khai giá/bảo hiểm, trọng lượng quy đổi, đối soát nhanh, phí trả đối tác, dịch vụ hoặc selector chi nhánh. Giữ COD và phí giao hàng nội bộ. Không có nút tạo vận đơn độc lập trong ảnh; tạo tự động từ hóa đơn giao hàng là yêu cầu đã duyệt. Không bổ sung nút xóa/hủy hàng loạt.</p>
+<h2>2. Bằng chứng tham chiếu</h2>
+<table>
+<thead>
+<tr>
+  <th>Ảnh</th>
+  <th>Nội dung quan sát</th>
+  <th>Giới hạn bằng chứng</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>01</td>
+  <td>Toàn cảnh, tab trạng thái, danh sách trống; 5 cột nhìn thấy, không có nút tạo</td>
+  <td>Không xác nhận số cột toàn bộ, hành vi sinh mã hoặc cách đếm</td>
+</tr>
+<tr>
+  <td>02</td>
+  <td>5 trường tìm kiếm, nút Tìm kiếm</td>
+  <td>Không thấy nút mở rộng; mã đối soát ngoài scope hiện tại</td>
+</tr>
+<tr>
+  <td>03</td>
+  <td>Popup 2 tab, 21 cột, 8 checkbox bật</td>
+  <td>Chỉ quan sát tab Cài đặt cột; chưa có ảnh Cài đặt tab</td>
+</tr>
+<tr>
+  <td>04</td>
+  <td>Chi nhánh, thời gian tạo, in, bên trả phí, hoàn thành</td>
+  <td>Chi nhánh sẽ bỏ</td>
+</tr>
+<tr>
+  <td>05</td>
+  <td>Hoàn thành, đối soát, đối soát nhanh, khai giá, COD</td>
+  <td>Đối soát/khai giá không suy ra hợp đồng nghiệp vụ</td>
+</tr>
+<tr>
+  <td>06</td>
+  <td>COD, đối tác, người tạo, khu vực</td>
+  <td>Đối tác bị loại khỏi scope</td>
+</tr>
+<tr>
+  <td>07</td>
+  <td>Dropdown chi nhánh</td>
+  <td>Một chi nhánh quan sát; không triển khai selector</td>
+</tr>
+<tr>
+  <td>08</td>
+  <td>Inline thông tin nhận, hóa đơn, vận chuyển; mã vận đơn trống</td>
+  <td>Mã nội bộ tự sinh là thiết kế đã duyệt, không phải hành vi quan sát</td>
+</tr>
+<tr>
+  <td>09</td>
+  <td>Vận chuyển, số kiện, khối lượng, COD, Lưu/In</td>
+  <td>Hóa đơn 399.000 và COD 429.000; không xác minh nguồn chênh 30.000</td>
+</tr>
+<tr>
+  <td>10</td>
+  <td>Lịch sử: thời gian, đối tác, người tạo, trạng thái Chờ xử lý</td>
+  <td>Chưa thấy chuyển trạng thái thật</td>
+</tr>
+</tbody>
+</table>
+<h2>3. Bố cục, danh sách và trạng thái giao diện</h2>
+<ul>
+<li>Thanh tiêu đề Vận đơn; tìm nhanh theo mã, icon tìm nâng cao, Xuất file, Cài đặt hiển thị. Không có nút sao như Hóa đơn; không tự bổ sung.</li>
+<li>Sidebar các nhóm lọc có thể thu gọn theo ảnh; hành vi đóng/mở/lưu preference chưa được duyệt riêng. Danh sách tab trạng thái, checkbox, cột theo tài khoản, phân trang. Dòng hiện tại mở chi tiết inline, chỉ một dòng.</li>
+<li>Sắp mặc định thời gian tạo giảm dần, 20 dòng; tùy chọn 10/20/50/100. Không suy ra sorting đa cột từ ký hiệu 1 trong ảnh. Đề xuất khóa thứ tự phụ bằng ID ổn định để không lặp dòng khi phân trang; cần nghiệm thu kỹ thuật.</li>
+<li>Chọn tất cả ở tiêu đề đề xuất chỉ trang hiện tại; giữ các lựa chọn qua trang, xóa khi đổi bộ lọc/tab. Phạm vi chọn tất cả vượt trang và cơ chế giữ selection khi refresh là UX chưa xác nhận. Không hỗ trợ bulk cancel hoặc ghi tài chính.</li>
+<li>Empty state “Không tìm thấy kết quả / Hãy thử từ khóa khác hoặc đổi bộ lọc”; loading/error/permission-denied phân biệt với empty (đề xuất UI). Tổng số vận đơn và trang cập nhật theo kết quả; không có hàng tổng tài chính quan sát.</li>
+</ul>
+<h2>4. Bộ lọc và tìm kiếm</h2>
+<table>
+<thead>
+<tr>
+  <th>Nhóm</th>
+  <th>Mặc định / dữ liệu</th>
+  <th>Quy tắc</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>Thời gian tạo</td>
+  <td>Tháng này</td>
+  <td>Dùng ngày tạo, FT-COMMON-001, khoảng tùy chỉnh</td>
+</tr>
+<tr>
+  <td>Thời gian hoàn thành</td>
+  <td>Toàn thời gian</td>
+  <td>Không hạn chế theo mặc định; khi chọn khoảng, chỉ bản ghi có mốc hợp lệ; định nghĩa mốc Pending</td>
+</tr>
+<tr>
+  <td>Trạng thái in</td>
+  <td>Không chọn</td>
+  <td>Đã in/Chưa in, nguồn xác nhận Pending; không fake đã in</td>
+</tr>
+<tr>
+  <td>Bên trả phí</td>
+  <td>Không chọn</td>
+  <td>Người nhận/Người gửi; công thức phí Pending</td>
+</tr>
+<tr>
+  <td>COD</td>
+  <td>Không chọn</td>
+  <td>Có/Không thu hộ theo cờ nghiệp vụ; không suy ra từ số đã thu</td>
+</tr>
+<tr>
+  <td>Người tạo vận đơn</td>
+  <td>Không chọn</td>
+  <td>Multiselect, gồm nhân viên lịch sử ngừng hoạt động có nhãn</td>
+</tr>
+<tr>
+  <td>Khu vực giao hàng</td>
+  <td>Không chọn</td>
+  <td>Dựa trên snapshot địa chỉ người nhận, nguồn chung Khách hàng</td>
+</tr>
+<tr>
+  <td>Đối soát nội bộ</td>
+  <td>Pending</td>
+  <td>Không kích hoạt filter trước hợp đồng đối soát</td>
+</tr>
+<tr>
+  <td>Chi nhánh, đối tác, khai giá, đối soát nhanh</td>
+  <td>Ngoài phạm vi</td>
+  <td>Không hiển thị</td>
+</tr>
+</tbody>
+</table>
+<p>Tìm nhanh theo mã vận đơn; popup nâng cao: mã vận đơn; tên hoặc điện thoại người nhận; mã hóa đơn; ghi chú giao hàng. Mã đối soát Pending. Kế thừa tìm gần đúng, không phân biệt hoa thường/dấu tiếng Việt, OR trong thuộc tính một trường, AND giữa các trường và giữa các nhóm lọc. Checkbox nhiều lựa chọn OR trong nhóm, rỗng không giới hạn. Nút Tìm kiếm áp dụng điều kiện. Không phát tán dữ liệu nhận hàng qua kết quả ngoài phạm vi quyền.</p>
+<h2>5. Tab trạng thái</h2>
+<p>Quan sát: Tất cả, Chờ xử lý, Đang lấy hàng, Đang giao hàng, Chờ giao lại, Giao thành công, Chờ chuyển hoàn, Đã chuyển hoàn, Khác. Tất cả mặc định. Số trên mỗi tab tính theo bộ lọc/từ khóa hiện hành ngoài tab đang chọn, không phụ thuộc trang. Tab Khác chứa các trạng thái chưa hiện trực tiếp; danh sách chính xác Pending. Một nguồn trạng thái giao dùng chung giữa Vận đơn, Hóa đơn và Quản lý giao hàng. Không sao chép thành ba state độc lập. Trạng thái hóa đơn và trạng thái giao là hai khái niệm; mapping Pending.</p>
+<p>Sơ đồ đề xuất, <strong>chưa xác nhận chuyển trạng thái</strong>: Chờ xử lý → Đang lấy hàng → Đang giao hàng → Giao thành công hoặc Chờ giao lại hoặc Chờ chuyển hoàn → Đang chuyển hoàn → Đã chuyển hoàn. Chờ giao lại có thể quay về Đang giao hàng. Trạng thái hủy, nhánh và điều kiện chuyển, tác động kho/tài chính, ý nghĩa thời gian giao/hoàn thành chưa chốt; không bật thao tác chuyển trạng thái có tác động khi chưa có hợp đồng.</p>
+<h2>6. Cài đặt hiển thị</h2>
+<p>Popup gồm Cài đặt cột và Cài đặt tab, tab cột có 2 nhóm. Ảnh 3 có 21 cột với 8 bật; ảnh 1 chỉ thấy 5 cột, không suy diễn thiết lập ảnh 1 trùng ảnh 3. Phạm vi đã duyệt 15 cột dưới đây; 8 mặc định.</p>
+<table>
+<thead>
+<tr>
+  <th>Nhóm</th>
+  <th>Cột</th>
+  <th>Mặc định</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>Chung</td>
+  <td>Mã vận đơn</td>
+  <td>Có</td>
+</tr>
+<tr>
+  <td>Chung</td>
+  <td>Thời gian hoàn thành</td>
+  <td>Không</td>
+</tr>
+<tr>
+  <td>Chung</td>
+  <td>Ghi chú trạng thái giao</td>
+  <td>Không</td>
+</tr>
+<tr>
+  <td>Chung</td>
+  <td>Hóa đơn</td>
+  <td>Có</td>
+</tr>
+<tr>
+  <td>Chung</td>
+  <td>Trạng thái giao</td>
+  <td>Có</td>
+</tr>
+<tr>
+  <td>Chung</td>
+  <td>Trạng thái in</td>
+  <td>Có</td>
+</tr>
+<tr>
+  <td>Chung</td>
+  <td>Thời gian tạo</td>
+  <td>Có</td>
+</tr>
+<tr>
+  <td>Chung</td>
+  <td>Người nhận</td>
+  <td>Có</td>
+</tr>
+<tr>
+  <td>Chung</td>
+  <td>Ghi chú giao hàng</td>
+  <td>Không</td>
+</tr>
+<tr>
+  <td>Chung</td>
+  <td>Người tạo vận đơn</td>
+  <td>Không</td>
+</tr>
+<tr>
+  <td>Thanh toán</td>
+  <td>Thu hộ tiền (COD)</td>
+  <td>Có</td>
+</tr>
+<tr>
+  <td>Thanh toán</td>
+  <td>Người gửi trả phí</td>
+  <td>Không</td>
+</tr>
+<tr>
+  <td>Thanh toán</td>
+  <td>Phí áp dụng</td>
+  <td>Có</td>
+</tr>
+<tr>
+  <td>Thanh toán</td>
+  <td>Người nhận trả</td>
+  <td>Không</td>
+</tr>
+<tr>
+  <td>Thanh toán</td>
+  <td>Bên trả phí</td>
+  <td>Không</td>
+</tr>
+</tbody>
+</table>
+<p>Loại bỏ Dịch vụ vận chuyển và Khai giá. Mã đối soát, Tiền bồi hoàn, Trạng thái đối soát, GTB Thu tiền Pending (4 cột), không gán ý nghĩa GTB. Cấu hình cá nhân, tối thiểu 1 cột, Lưu ghi cấu hình, Bỏ qua không thay đổi, Khôi phục về mặc định. Tab Cài đặt tab chưa có ảnh: không suy diễn danh sách tùy chỉnh hay bật tính năng. Thứ tự cột/drag/drop không quan sát.</p>
+<h2>7. Chi tiết inline — hợp đồng trường</h2>
+<h3>7.1 Thông tin người nhận</h3>
+<table>
+<thead>
+<tr>
+  <th>Trường</th>
+  <th>Nguồn</th>
+  <th>Sửa/kiểm tra</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>Người nhận</td>
+  <td>Snapshot hóa đơn</td>
+  <td>Sửa theo quyền và trạng thái; kiểm tra không trống khi cần giao (đề xuất validation)</td>
+</tr>
+<tr>
+  <td>Điện thoại</td>
+  <td>Snapshot</td>
+  <td>Sửa theo quyền; giữ chuỗi, không ép số làm mất số 0 đầu</td>
+</tr>
+<tr>
+  <td>Địa chỉ chi tiết</td>
+  <td>Snapshot</td>
+  <td>Sửa theo quyền; không cập nhật hồ sơ khách</td>
+</tr>
+<tr>
+  <td>Khu vực</td>
+  <td>Địa chỉ dùng chung</td>
+  <td>Dropdown; bộ dữ liệu chuẩn và migration địa chỉ Pending</td>
+</tr>
+<tr>
+  <td>Phường/Xã</td>
+  <td>Địa chỉ dùng chung</td>
+  <td>Phụ thuộc khu vực, không tự đoán từ địa chỉ text</td>
+</tr>
+</tbody>
+</table>
+<h3>7.2 Thông tin hóa đơn</h3>
+<table>
+<thead>
+<tr>
+  <th>Trường</th>
+  <th>Hành vi</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>Mã hóa đơn</td>
+  <td>Liên kết nguồn, click nếu đủ quyền</td>
+</tr>
+<tr>
+  <td>Khách hàng</td>
+  <td>Hiển thị nguồn; click hồ sơ có quyền nếu có ID khách; khách lẻ không tạo hồ sơ giả</td>
+</tr>
+<tr>
+  <td>Số lượng hàng, Giá trị</td>
+  <td>Chỉ đọc; nguồn snapshot hóa đơn, cách tính tổng theo đơn vị/giảm giá cần tuân hợp đồng nguồn</td>
+</tr>
+<tr>
+  <td>Ghi chú hóa đơn</td>
+  <td>Chỉ đọc, sửa tại Hóa đơn nếu được phép</td>
+</tr>
+<tr>
+  <td>Chi nhánh</td>
+  <td>Không hiển thị</td>
+</tr>
+</tbody>
+</table>
+<h3>7.3 Thông tin vận chuyển</h3>
+<table>
+<thead>
+<tr>
+  <th>Trường</th>
+  <th>Hành vi/nguồn</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>Mã vận đơn</td>
+  <td>Tự sinh, unique, bất biến; khác tham chiếu có trường trống</td>
+</tr>
+<tr>
+  <td>Trạng thái giao</td>
+  <td>Nguồn chung; sửa qua chuyển trạng thái hợp lệ sau khi chốt lifecycle</td>
+</tr>
+<tr>
+  <td>Thời gian tạo / Người tạo</td>
+  <td>Bất biến, actor nguồn; định dạng giờ shop</td>
+</tr>
+<tr>
+  <td>Thời gian giao / Thời gian hoàn thành</td>
+  <td>Giữ trường; ý nghĩa dự kiến/thực tế và mốc nguồn Pending</td>
+</tr>
+<tr>
+  <td>Số kiện</td>
+  <td>Kế thừa dữ liệu đóng gói từ hóa đơn; không mặc định 1 khi chưa có nguồn</td>
+</tr>
+<tr>
+  <td>TL – Kích thước</td>
+  <td>Kế thừa dữ liệu; giữ g/kg, cm theo nguồn, validation và chỉnh sửa Pending</td>
+</tr>
+<tr>
+  <td>Người giao</td>
+  <td>Chọn nhân viên nội bộ; phạm vi người đủ quyền/trạng thái phân công Pending</td>
+</tr>
+<tr>
+  <td>Thu hộ tiền COD / Còn cần thu</td>
+  <td>Hiển thị dự kiến và còn cần thu; không phải xác nhận thực thu; nguồn tính Pending</td>
+</tr>
+<tr>
+  <td>Phí áp dụng, Bên trả phí</td>
+  <td>Nội bộ, tách khỏi hàng; trường người gửi/nhận trả giữ nhưng hợp đồng chi tiết Pending</td>
+</tr>
+<tr>
+  <td>Ghi chú giao</td>
+  <td>Sửa theo quyền, audit</td>
+</tr>
+<tr>
+  <td>TL quy đổi, Dịch vụ, Phí trả ĐTGH, Còn cần trả ĐTGH</td>
+  <td>Bỏ khỏi phạm vi</td>
+</tr>
+</tbody>
+</table>
+<p>Lưu: kiểm tra quyền và trường sửa; lưu thay đổi hợp lệ, audit, không tự sửa hóa đơn/khách, không kích hoạt posting. Không có chính sách sửa sau hoàn thành được xác nhận. In: giữ chức năng in/in lại; mẫu in và xác nhận thành công Pending; mở dialog hoặc Cancel không tự thay cờ đã in. Không copy dữ liệu khách thật từ ảnh vào test/mẫu.</p>
+<h3>7.4 Lịch sử giao hàng</h3>
+<p>Chỉ đọc; mỗi sự kiện hợp lệ ghi thời gian, actor, trạng thái, ghi chú liên quan (ghi chú là yêu cầu đã duyệt bổ sung, ảnh chỉ có thời gian/đối tác/người tạo/trạng thái). Bỏ cột đối tác. Dùng nguồn sự kiện chung Hóa đơn và Quản lý giao hàng; không sửa/xóa, không ghi lặp cùng event. Không tự đổi state bởi sửa metadata.</p>
+<h2>8. Hợp đồng COD, phí và tồn kho</h2>
+<ul>
+<li>Tách giá trị hàng sau giảm giá, phí giao, bên chịu phí, tiền trả trước đã phân bổ, nghĩa vụ phải trả, số COD dự kiến, số tiền thực thu hợp lệ và số còn thu. Thu hộ không đồng nghĩa công nợ đã thu; trạng thái giao thành công không sinh phiếu thu. Nghiệp vụ nộp tiền/đối soát của nhân viên khác với khách đã trả, không tự ghi nhận lần hai.</li>
+<li>Ví dụ minh họa từ số liệu ảnh: hàng 399.000đ, COD 429.000đ, chênh 30.000đ chưa xác định. Nếu giả định phí người nhận 30.000đ và chưa trả trước, nghĩa vụ = 399.000 + 30.000 = 429.000đ. Nếu đã trả trước 100.000đ, COD dự kiến 329.000đ trong ví dụ đơn giản. Đây không phải bằng chứng khoản chênh thực sự là phí ship hay hợp đồng công thức tổng quát. Phân bổ ship/COD/cọc, trường hợp hoàn/trả và thu từng phần còn Pending.</li>
+<li>Chỉ ghi một lần sự kiện thực thu hợp lệ (không phải một phiếu duy nhất cho mọi lần thu). Số tiền đã thu trước không thu lại; tiền ship thu hộ không là doanh thu hàng. Áp dụng BR-REV, không sửa số liệu lịch sử. Chưa cho posting COD tự động trước hợp đồng nguồn và Sổ quỹ.</li>
+<li>Tạo/sửa vận đơn không thay đổi tồn thực tế, giá vốn, thẻ kho. Phiếu đặt vẫn không giữ hàng/trừ kho. Xuất kho chỉ qua sự kiện bán/giao đã chốt (Đã lấy hàng, DEL-D54); không tạo thêm movement cho cùng lượng xuất. Chuyển hoàn chỉ ghi nhận sau khi đã xuất và thực nhận hàng đủ điều kiện; hàng hỏng không auto sellable; chống trùng với phiếu trả và hoàn tiền. Chính sách hủy Pending.</li>
+</ul>
+<h2>9. Business Rules</h2>
+<table>
+<thead>
+<tr>
+  <th>BR</th>
+  <th>Quy tắc</th>
+  <th>Trace</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>BR-SHIP-01</td>
+  <td>Chứng từ nguồn là hóa đơn giao hàng đã ghi nhận; không tạo từ phiếu đặt hay hóa đơn tại shop; một vận đơn giao đi cho một hóa đơn.</td>
+  <td>D01–07</td>
+</tr>
+<tr>
+  <td>BR-SHIP-02</td>
+  <td>Mã nội bộ duy nhất, bất biến; tạo lặp không sinh bản thứ hai. Khóa duy nhất nguồn và cơ chế retry là đề xuất kỹ thuật, cần nghiệm thu.</td>
+  <td>D04–07,53</td>
+</tr>
+<tr>
+  <td>BR-SHIP-03</td>
+  <td>Bộ lọc và tìm kiếm dùng chung; đếm từng tab theo các điều kiện không gồm tab trạng thái đang chọn, độc lập phân trang; Tất cả không đếm trùng.</td>
+  <td>D08–37</td>
+</tr>
+<tr>
+  <td>BR-SHIP-04</td>
+  <td>Cấu hình riêng tài khoản, tối thiểu một cột, Bỏ qua không ghi; tab config Pending.</td>
+  <td>D38–44</td>
+</tr>
+<tr>
+  <td>BR-SHIP-05</td>
+  <td>Snapshot thông tin nhận từ hóa đơn, không ghi ngược hồ sơ khách; dữ liệu tài chính/hàng hóa hóa đơn chỉ đọc.</td>
+  <td>D45–52</td>
+</tr>
+<tr>
+  <td>BR-SHIP-06</td>
+  <td>Mã, người và giờ tạo bất biến; số kiện, khối lượng/kích thước giữ từ nguồn; không quy đổi cân nặng/carrier; người giao là nhân viên nội bộ.</td>
+  <td>D53–60</td>
+</tr>
+<tr>
+  <td>BR-SHIP-07</td>
+  <td>Lưu chỉ sửa trường hợp lệ theo quyền/trạng thái, audit; không dùng nút Lưu để vượt cổng chuyển trạng thái hoặc tài chính.</td>
+  <td>D47,61,83</td>
+</tr>
+<tr>
+  <td>BR-SHIP-08</td>
+  <td>In/reprint không đổi trạng thái giao, kho, tài chính; không tự coi mở print preview là đã in.</td>
+  <td>D62–63</td>
+</tr>
+<tr>
+  <td>BR-SHIP-09</td>
+  <td>COD dự kiến là khoản phải thu hộ hợp lệ còn lại; trả trước phân bổ không thu lại. COD dự kiến, thực thu và tiền nộp về shop không phải một chỉ số; hợp đồng custody/đối soát Pending.</td>
+  <td>D64–66,70–72</td>
+</tr>
+<tr>
+  <td>BR-SHIP-10</td>
+  <td>Giá hàng và phí giao tách riêng; payer sender/receiver; không có phí đối tác; phân loại phí, nguồn số liệu và công thức phân bổ Pending.</td>
+  <td>D67–69</td>
+</tr>
+<tr>
+  <td>BR-SHIP-11</td>
+  <td>Giao thành công không tự tạo phiếu thu COD. Chỉ ghi sự kiện thực thu hợp lệ một lần; doanh thu theo BR-REV, không tính phí thu hộ hay cọc lần hai.</td>
+  <td>D65,70–72</td>
+</tr>
+<tr>
+  <td>BR-SHIP-12</td>
+  <td>Tạo/chỉnh metadata vận đơn không ghi thẻ kho, giá vốn hoặc số lượng; thời điểm xuất hàng Pending, chỉ một nghiệp vụ nguồn ghi kho.</td>
+  <td>D73–74</td>
+</tr>
+<tr>
+  <td>BR-SHIP-13</td>
+  <td>Chuyển hoàn chỉ nhập lại hàng thực nhận, từng xuất và đủ điều kiện; liên kết nguồn để tránh nhập/hoàn tiền trùng với RET; hủy Pending.</td>
+  <td>D75–77</td>
+</tr>
+<tr>
+  <td>BR-SHIP-14</td>
+  <td>Sự kiện trạng thái chung được ghi lịch sử bất biến, thời gian/actor/state/note; ánh xạ từ vận đơn sang hóa đơn theo DEL-D49–50; thanh toán độc lập.</td>
+  <td>D36–37,78–82</td>
+</tr>
+<tr>
+  <td>BR-SHIP-15</td>
+  <td>Tách quyền xem, sửa, giao việc, cập nhật trạng thái, COD, in và xuất; kiểm tra phía server là đề xuất kỹ thuật bắt buộc nghiệm thu trước bật chức năng.</td>
+  <td>D83</td>
+</tr>
+</tbody>
+</table>
+<h2>10. User Flows</h2>
+<h2>Luồng 1 — nguồn hóa đơn</h2>
+<ol>
+<li>Hóa đơn tại shop được ghi nhận: không sinh vận đơn. Phiếu đặt, tab hóa đơn đang lập cũng không sinh vận đơn.</li>
+<li>Hóa đơn giao hàng được ghi nhận thành công: tạo vận đơn nội bộ liên kết nguồn duy nhất, snapshot thông tin nhận/kiện, mã tự sinh. Trạng thái khởi tạo Chờ xử lý là đề xuất từ ảnh, cần chốt cùng lifecycle.</li>
+<li>Lỗi hoặc retry: không hiển thị thành công nếu chưa có hợp đồng nhất quán; không nhân bản vận đơn. Biên transaction/outbox và khôi phục lỗi Pending kỹ thuật.</li>
+<li>Không phát sinh thêm biến động tồn từ thao tác tạo vận đơn; event xuất kho tại Đã lấy hàng (DEL-D54).</li>
+</ol>
+<h2>Luồng 2 — danh sách và lọc</h2>
+<ol>
+<li>Mở Vận đơn → Tháng này / hoàn thành toàn thời gian / Tất cả.</li>
+<li>Chọn ngày, bộ lọc, tìm nhanh hoặc mở tìm kiếm nâng cao → cập nhật danh sách và số lượng từng tab → trở về trang 1 (đề xuất UX).</li>
+<li>Đổi trang giữ lựa chọn; đổi bộ lọc/tab xóa lựa chọn; đổi tìm kiếm xử lý như đổi bộ lọc (đề xuất UX).</li>
+<li>Chọn checkbox hoặc không chọn → xuất tập đã chọn hoặc toàn tập lọc hiện tại. Không có dữ liệu: empty state, không tạo file chứa dữ liệu ngoài quyền.</li>
+<li>Nhấn dòng mở chi tiết; nhấn dòng khác đóng dòng cũ. Lỗi mạng không được báo là không có kết quả; cho phép thử lại (đề xuất UX).</li>
+</ol>
+<h2>Luồng 3 — cấu hình hiển thị</h2>
+<p>Mở popup → Cài đặt cột → chọn ≥1 → Lưu hoặc Bỏ qua. Khôi phục mặc định 8 cột chỉ áp dụng khi Lưu; nếu Bỏ qua, giữ cấu hình đã lưu. Tab Cài đặt tab chưa có hợp đồng, không giả định chức năng hoạt động.</p>
+<h2>Luồng 4 — chi tiết và lịch sử</h2>
+<p>Mở dòng → tab Thông tin → sửa trường được phép (người nhận/địa chỉ/ghi chú/người giao nếu quyền và trạng thái cho phép) → Lưu → kiểm tra dữ liệu và audit. Nếu lỗi giữ nội dung nhập; cạnh tranh cập nhật và version check là đề xuất kỹ thuật. Tab Lịch sử chỉ đọc, phản ánh sự kiện hợp lệ từ nguồn giao hàng chung. Trạng thái chưa chốt: không cho Lưu tùy tiện đổi trạng thái, phí, COD hay kho.</p>
+<h2>Luồng 5 — COD và chuyển hoàn (khung, chưa bật posting)</h2>
+<p>Số dự kiến từ nghĩa vụ còn lại → giao hàng và thu tiền là hai sự kiện độc lập → xác nhận thu hợp lệ → liên kết chứng từ đúng một lần → cập nhật Dashboard theo khoản tiền hàng đủ điều kiện. Nộp tiền nội bộ/đối soát không được tái ghi khoản đã thu. Chưa có hợp đồng cutoff, custody và phân bổ phí. Nếu giao thất bại: trạng thái thử lại/chuyển hoàn theo lifecycle Pending; chỉ ghi nhập lại khi đã xuất, thực nhận đủ điều kiện và không có return event tương ứng đã ghi. Hủy/hoàn tiền không được tự thực hiện theo một nút đổi trạng thái.</p>
+<h2>11. Phân quyền và cổng triển khai</h2>
+<p>Tách quyền xem, sửa, phân công, cập nhật trạng thái, xác nhận COD, in, xuất. Kiểm tra quyền đọc chứng từ nguồn độc lập. Ma trận role và field-level ACL, log truy cập, optimistic locking/idempotency, mã số và ràng buộc uniqueness là yêu cầu thiết kế cần nghiệm thu; không tuyên bố đã implement. Không bật nghiệp vụ Pending chỉ vì hiển thị trường hoặc có UI. Các thao tác không đủ quyền phải bị chặn cả API (đề xuất kỹ thuật), không dùng ẩn nút làm bảo mật duy nhất.</p>
+<h2>12. Dependencies</h2>
+<table>
+<thead>
+<tr>
+  <th>ID</th>
+  <th>Phạm vi còn mở</th>
+  <th>Phụ thuộc</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>DEP-SHIP-01</td>
+  <td>Vòng đời trạng thái, Khác, điều kiện chuyển/hủy, mapping hóa đơn và đơn đặt; mốc hoàn thành</td>
+  <td>Quản lý giao hàng — Pending</td>
+</tr>
+<tr>
+  <td>DEP-SHIP-02</td>
+  <td>Thời điểm xuất kho, hoàn tồn khi chuyển hoàn, cost/negative inventory, chống trùng RET</td>
+  <td>Quản lý giao hàng/Inventory/RET — Pending</td>
+</tr>
+<tr>
+  <td>DEP-SHIP-03</td>
+  <td>COD dự kiến, xác nhận thực thu, bàn giao tiền, đối soát nội bộ, phân bổ hàng/ship và cọc</td>
+  <td>Sổ quỹ/Quản lý giao hàng/Dashboard — Pending</td>
+</tr>
+<tr>
+  <td>DEP-SHIP-04</td>
+  <td>Mã đối soát, tiền bồi hoàn, GTB Thu tiền; chỉ giữ Pending, không hiện cột hoạt động</td>
+  <td>Sổ quỹ — Pending</td>
+</tr>
+<tr>
+  <td>DEP-SHIP-05</td>
+  <td>Cài đặt tab; dropdown Khác và trạng thái; thời gian giao và hoàn thành</td>
+  <td>Quản lý giao hàng/UI — Pending</td>
+</tr>
+<tr>
+  <td>DEP-SHIP-06</td>
+  <td>Mẫu in, xác nhận đã in, menu export và mẫu file</td>
+  <td>Thiết lập/UI — Pending</td>
+</tr>
+<tr>
+  <td>DEP-SHIP-07</td>
+  <td>Ma trận field/state/role, phân công nhân viên, API, audit, retry/concurrency</td>
+  <td>RBAC/Technical Design — Pending</td>
+</tr>
+<tr>
+  <td>DEP-SHIP-08</td>
+  <td>Nguồn số kiện, đơn vị và tính chỉnh sửa thông tin kiện; dữ liệu phí người gửi/nhận, địa chỉ</td>
+  <td>Hóa đơn/Khách hàng — Pending</td>
+</tr>
+</tbody>
+</table>
+<h2>13. Traceability và quyết định</h2>
+<table>
+<thead>
+<tr>
+  <th>ID</th>
+  <th>Nội dung</th>
+  <th>Quyết định đã xác nhận</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>SHIP-D01</td>
+  <td>Phạm vi</td>
+  <td>Vận đơn phục vụ tự giao hàng nội bộ shop.</td>
+</tr>
+<tr>
+  <td>SHIP-D02</td>
+  <td>Đối tác</td>
+  <td>Không tích hợp hãng vận chuyển.</td>
+</tr>
+<tr>
+  <td>SHIP-D03</td>
+  <td>Chi nhánh</td>
+  <td>Loại bỏ vì chỉ có một cửa hàng.</td>
+</tr>
+<tr>
+  <td>SHIP-D04</td>
+  <td>Tạo vận đơn</td>
+  <td>Tự sinh từ hóa đơn giao hàng được ghi nhận thành công.</td>
+</tr>
+<tr>
+  <td>SHIP-D05</td>
+  <td>Bán tại shop</td>
+  <td>Không sinh vận đơn.</td>
+</tr>
+<tr>
+  <td>SHIP-D06</td>
+  <td>Mã vận đơn</td>
+  <td>Tự sinh mã nội bộ duy nhất.</td>
+</tr>
+<tr>
+  <td>SHIP-D07</td>
+  <td>Số vận đơn</td>
+  <td>Một vận đơn giao đi trên một hóa đơn giai đoạn đầu; tách nhiều Pending.</td>
+</tr>
+<tr>
+  <td>SHIP-D08</td>
+  <td>Sắp xếp</td>
+  <td>Mới nhất theo thời gian tạo.</td>
+</tr>
+<tr>
+  <td>SHIP-D09</td>
+  <td>Phân trang</td>
+  <td>Mặc định 20; 10/20/50/100.</td>
+</tr>
+<tr>
+  <td>SHIP-D10</td>
+  <td>Checkbox</td>
+  <td>Chọn nhiều để xuất file.</td>
+</tr>
+<tr>
+  <td>SHIP-D11</td>
+  <td>Selection</td>
+  <td>Giữ qua các trang, xóa khi đổi bộ lọc hoặc tab.</td>
+</tr>
+<tr>
+  <td>SHIP-D12</td>
+  <td>Chi tiết inline</td>
+  <td>Chỉ mở một vận đơn tại một thời điểm.</td>
+</tr>
+<tr>
+  <td>SHIP-D13</td>
+  <td>Empty</td>
+  <td>Hiện không tìm thấy kết quả.</td>
+</tr>
+<tr>
+  <td>SHIP-D14</td>
+  <td>Xuất file</td>
+  <td>Excel/CSV theo lựa chọn hoặc kết quả lọc.</td>
+</tr>
+<tr>
+  <td>SHIP-D15</td>
+  <td>Thời gian tạo</td>
+  <td>Mặc định tháng này.</td>
+</tr>
+<tr>
+  <td>SHIP-D16</td>
+  <td>Thời gian hoàn thành</td>
+  <td>Mặc định toàn thời gian.</td>
+</tr>
+<tr>
+  <td>SHIP-D17</td>
+  <td>Bộ lọc ngày</td>
+  <td>Tái sử dụng bộ lọc thời gian chung.</td>
+</tr>
+<tr>
+  <td>SHIP-D18</td>
+  <td>Trạng thái in</td>
+  <td>Đã in, Chưa in.</td>
+</tr>
+<tr>
+  <td>SHIP-D19</td>
+  <td>Bên trả phí</td>
+  <td>Người nhận, Người gửi.</td>
+</tr>
+<tr>
+  <td>SHIP-D20</td>
+  <td>Thu hộ tiền</td>
+  <td>Có COD, Không COD.</td>
+</tr>
+<tr>
+  <td>SHIP-D21</td>
+  <td>Người tạo</td>
+  <td>Chọn nhiều nhân viên.</td>
+</tr>
+<tr>
+  <td>SHIP-D22</td>
+  <td>Nhân viên ngừng hoạt động</td>
+  <td>Vẫn có trong bộ lọc lịch sử.</td>
+</tr>
+<tr>
+  <td>SHIP-D23</td>
+  <td>Khu vực</td>
+  <td>Dùng chung dữ liệu địa chỉ.</td>
+</tr>
+<tr>
+  <td>SHIP-D24</td>
+  <td>Đối tác giao hàng</td>
+  <td>Loại bỏ bộ lọc.</td>
+</tr>
+<tr>
+  <td>SHIP-D25</td>
+  <td>Khai giá, bảo hiểm</td>
+  <td>Loại bỏ.</td>
+</tr>
+<tr>
+  <td>SHIP-D26</td>
+  <td>Đối soát nhanh</td>
+  <td>Loại bỏ.</td>
+</tr>
+<tr>
+  <td>SHIP-D27</td>
+  <td>Đối soát COD nội bộ</td>
+  <td>Pending Quản lý giao hàng và Sổ quỹ.</td>
+</tr>
+<tr>
+  <td>SHIP-D28</td>
+  <td>Checkbox rỗng</td>
+  <td>Không giới hạn nhóm tương ứng.</td>
+</tr>
+<tr>
+  <td>SHIP-D29</td>
+  <td>Tìm nhanh</td>
+  <td>Theo mã vận đơn.</td>
+</tr>
+<tr>
+  <td>SHIP-D30</td>
+  <td>Tìm nâng cao</td>
+  <td>Mã vận đơn, tên hoặc điện thoại người nhận, mã hóa đơn, ghi chú giao hàng.</td>
+</tr>
+<tr>
+  <td>SHIP-D31</td>
+  <td>Mã đối soát</td>
+  <td>Pending.</td>
+</tr>
+<tr>
+  <td>SHIP-D32</td>
+  <td>Quy tắc tìm</td>
+  <td>Kế thừa Hóa đơn.</td>
+</tr>
+<tr>
+  <td>SHIP-D33</td>
+  <td>Tab mặc định</td>
+  <td>Tất cả.</td>
+</tr>
+<tr>
+  <td>SHIP-D34</td>
+  <td>Đếm tab</td>
+  <td>Theo bộ lọc hiện tại, độc lập trang phân trang.</td>
+</tr>
+<tr>
+  <td>SHIP-D35</td>
+  <td>Khác</td>
+  <td>Chứa trạng thái không hiện trực tiếp.</td>
+</tr>
+<tr>
+  <td>SHIP-D36</td>
+  <td>Nguồn trạng thái</td>
+  <td>Dùng chung với Hóa đơn và Quản lý giao hàng.</td>
+</tr>
+<tr>
+  <td>SHIP-D37</td>
+  <td>Vòng đời</td>
+  <td>Chờ Quản lý giao hàng chốt đầy đủ.</td>
+</tr>
+<tr>
+  <td>SHIP-D38</td>
+  <td>Cài đặt hiển thị</td>
+  <td>Popup hai tab.</td>
+</tr>
+<tr>
+  <td>SHIP-D39</td>
+  <td>Cài đặt cột</td>
+  <td>Giữ 15 cột phù hợp tại mục cấu hình.</td>
+</tr>
+<tr>
+  <td>SHIP-D40</td>
+  <td>Lưu cấu hình</td>
+  <td>Riêng theo tài khoản.</td>
+</tr>
+<tr>
+  <td>SHIP-D41</td>
+  <td>Tối thiểu</td>
+  <td>Một cột.</td>
+</tr>
+<tr>
+  <td>SHIP-D42</td>
+  <td>Bỏ qua</td>
+  <td>Không áp dụng thay đổi.</td>
+</tr>
+<tr>
+  <td>SHIP-D43</td>
+  <td>Khôi phục</td>
+  <td>Cho phép về mặc định.</td>
+</tr>
+<tr>
+  <td>SHIP-D44</td>
+  <td>Cài đặt tab</td>
+  <td>Pending giao diện và hành vi.</td>
+</tr>
+<tr>
+  <td>SHIP-D45</td>
+  <td>Tab chi tiết</td>
+  <td>Thông tin và Lịch sử giao hàng.</td>
+</tr>
+<tr>
+  <td>SHIP-D46</td>
+  <td>Người nhận</td>
+  <td>Snapshot từ hóa đơn khi tạo vận đơn.</td>
+</tr>
+<tr>
+  <td>SHIP-D47</td>
+  <td>Sửa người nhận</td>
+  <td>Theo trạng thái và quyền.</td>
+</tr>
+<tr>
+  <td>SHIP-D48</td>
+  <td>Sửa địa chỉ</td>
+  <td>Không tự cập nhật hồ sơ khách hàng.</td>
+</tr>
+<tr>
+  <td>SHIP-D49</td>
+  <td>Mã hóa đơn</td>
+  <td>Mở hóa đơn nếu có quyền.</td>
+</tr>
+<tr>
+  <td>SHIP-D50</td>
+  <td>Khách hàng</td>
+  <td>Mở hồ sơ nếu có quyền.</td>
+</tr>
+<tr>
+  <td>SHIP-D51</td>
+  <td>Hàng hóa và giá trị</td>
+  <td>Chỉ đọc.</td>
+</tr>
+<tr>
+  <td>SHIP-D52</td>
+  <td>Ghi chú hóa đơn</td>
+  <td>Chỉ đọc, sửa tại Hóa đơn.</td>
+</tr>
+<tr>
+  <td>SHIP-D53</td>
+  <td>Mã vận đơn</td>
+  <td>Không sửa sau khi sinh.</td>
+</tr>
+<tr>
+  <td>SHIP-D54</td>
+  <td>Người tạo, thời gian tạo</td>
+  <td>Không chỉnh sửa.</td>
+</tr>
+<tr>
+  <td>SHIP-D55</td>
+  <td>Số kiện</td>
+  <td>Kế thừa dữ liệu đóng gói từ hóa đơn.</td>
+</tr>
+<tr>
+  <td>SHIP-D56</td>
+  <td>Trọng lượng, kích thước</td>
+  <td>Giữ để hỗ trợ giao nội bộ.</td>
+</tr>
+<tr>
+  <td>SHIP-D57</td>
+  <td>Trọng lượng quy đổi</td>
+  <td>Loại bỏ.</td>
+</tr>
+<tr>
+  <td>SHIP-D58</td>
+  <td>Người giao</td>
+  <td>Chọn nhân viên giao hàng nội bộ.</td>
+</tr>
+<tr>
+  <td>SHIP-D59</td>
+  <td>Dịch vụ vận chuyển</td>
+  <td>Loại bỏ.</td>
+</tr>
+<tr>
+  <td>SHIP-D60</td>
+  <td>Ghi chú giao hàng</td>
+  <td>Sửa theo quyền.</td>
+</tr>
+<tr>
+  <td>SHIP-D61</td>
+  <td>Lưu</td>
+  <td>Chỉ cập nhật dữ liệu hợp lệ, có audit.</td>
+</tr>
+<tr>
+  <td>SHIP-D62</td>
+  <td>In</td>
+  <td>In hoặc in lại; mẫu in Pending.</td>
+</tr>
+<tr>
+  <td>SHIP-D63</td>
+  <td>Trạng thái in</td>
+  <td>Cách xác nhận in thành công Pending; mở cửa sổ in không đồng nghĩa đã in.</td>
+</tr>
+<tr>
+  <td>SHIP-D64</td>
+  <td>COD dự kiến</td>
+  <td>Từ nghĩa vụ còn phải thu của giao dịch giao hàng.</td>
+</tr>
+<tr>
+  <td>SHIP-D65</td>
+  <td>Tiền trả trước</td>
+  <td>Không thu trùng.</td>
+</tr>
+<tr>
+  <td>SHIP-D66</td>
+  <td>Trạng thái COD</td>
+  <td>Độc lập trạng thái giao hàng.</td>
+</tr>
+<tr>
+  <td>SHIP-D67</td>
+  <td>Phí giao hàng</td>
+  <td>Lưu riêng giá trị hàng hóa.</td>
+</tr>
+<tr>
+  <td>SHIP-D68</td>
+  <td>Bên chịu phí</td>
+  <td>Người gửi hoặc người nhận.</td>
+</tr>
+<tr>
+  <td>SHIP-D69</td>
+  <td>Phí trả đối tác</td>
+  <td>Loại bỏ.</td>
+</tr>
+<tr>
+  <td>SHIP-D70</td>
+  <td>Giao thành công</td>
+  <td>Không tự xác nhận COD đã thu.</td>
+</tr>
+<tr>
+  <td>SHIP-D71</td>
+  <td>Phiếu thu COD</td>
+  <td>Chỉ ghi một lần theo sự kiện thực thu hợp lệ.</td>
+</tr>
+<tr>
+  <td>SHIP-D72</td>
+  <td>Doanh thu</td>
+  <td>Kế thừa Dashboard thực thu.</td>
+</tr>
+<tr>
+  <td>SHIP-D73</td>
+  <td>Tạo/sửa vận đơn</td>
+  <td>Không trực tiếp đổi tồn kho.</td>
+</tr>
+<tr>
+  <td>SHIP-D74</td>
+  <td>Thời điểm xuất kho</td>
+  <td>Chờ Quản lý giao hàng, không xuất trùng hóa đơn.</td>
+</tr>
+<tr>
+  <td>SHIP-D75</td>
+  <td>Chuyển hoàn</td>
+  <td>Chỉ hoàn tồn lượng đã xuất và thực nhận đủ điều kiện.</td>
+</tr>
+<tr>
+  <td>SHIP-D76</td>
+  <td>Trả hàng/chuyển hoàn</td>
+  <td>Không nhập kho hoặc hoàn tiền trùng.</td>
+</tr>
+<tr>
+  <td>SHIP-D77</td>
+  <td>Hủy vận đơn</td>
+  <td>Điều kiện và ảnh hưởng kho, tài chính Pending.</td>
+</tr>
+<tr>
+  <td>SHIP-D78</td>
+  <td>Lịch sử</td>
+  <td>Tự ghi khi thay đổi trạng thái.</td>
+</tr>
+<tr>
+  <td>SHIP-D79</td>
+  <td>Thông tin lịch sử</td>
+  <td>Thời gian, người thực hiện, trạng thái, ghi chú liên quan.</td>
+</tr>
+<tr>
+  <td>SHIP-D80</td>
+  <td>Đối tác trong lịch sử</td>
+  <td>Loại bỏ.</td>
+</tr>
+<tr>
+  <td>SHIP-D81</td>
+  <td>Sửa lịch sử</td>
+  <td>Không cho phép.</td>
+</tr>
+<tr>
+  <td>SHIP-D82</td>
+  <td>Đồng bộ</td>
+  <td>Hóa đơn, Vận đơn, Quản lý giao hàng cùng nguồn trạng thái.</td>
+</tr>
+<tr>
+  <td>SHIP-D83</td>
+  <td>Phân quyền</td>
+  <td>Tách xem, sửa, phân công, cập nhật trạng thái, xác nhận COD, in, xuất file.</td>
+</tr>
+</tbody>
+</table>
+<h2>14. Danh mục feature</h2>
+<table>
+<thead>
+<tr>
+  <th>Feature</th>
+  <th>Chức năng</th>
+  <th>SHIP-D</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>FT-SHIP-01</td>
+  <td>Sinh vận đơn và liên kết nguồn</td>
+  <td>01–07</td>
+</tr>
+<tr>
+  <td>FT-SHIP-02</td>
+  <td>Danh sách, phân trang, chọn và xuất</td>
+  <td>08–14</td>
+</tr>
+<tr>
+  <td>FT-SHIP-03</td>
+  <td>Bộ lọc</td>
+  <td>15–28</td>
+</tr>
+<tr>
+  <td>FT-SHIP-04</td>
+  <td>Tìm kiếm</td>
+  <td>29–32</td>
+</tr>
+<tr>
+  <td>FT-SHIP-05</td>
+  <td>Tab trạng thái</td>
+  <td>33–37</td>
+</tr>
+<tr>
+  <td>FT-SHIP-06</td>
+  <td>Cấu hình hiển thị</td>
+  <td>38–44</td>
+</tr>
+<tr>
+  <td>FT-SHIP-07</td>
+  <td>Thông tin người nhận/hóa đơn</td>
+  <td>45–52</td>
+</tr>
+<tr>
+  <td>FT-SHIP-08</td>
+  <td>Thông tin vận chuyển và thao tác</td>
+  <td>53–63</td>
+</tr>
+<tr>
+  <td>FT-SHIP-09</td>
+  <td>COD và phí</td>
+  <td>64–72</td>
+</tr>
+<tr>
+  <td>FT-SHIP-10</td>
+  <td>Tồn kho, chuyển hoàn và hủy</td>
+  <td>73–77</td>
+</tr>
+<tr>
+  <td>FT-SHIP-11</td>
+  <td>Lịch sử và đồng bộ</td>
+  <td>78–82</td>
+</tr>
+<tr>
+  <td>FT-SHIP-12</td>
+  <td>Phân quyền</td>
+  <td>83</td>
+</tr>
+</tbody>
+</table>
+<p>Bản baseline này không xác nhận các điều kiện chuyển trạng thái hoặc posting giao hàng. Không kiểm thử ứng dụng, không sửa mã nguồn.</p>
+<h2>15. Acceptance Criteria / Test Cases</h2>
+<p>Các cặp AC/TC dưới đây là đặc tả kiểm thử, chưa thực thi; các tình huống Pending chỉ là điều kiện an toàn/kiểm tra sau khi chốt phụ thuộc.</p>
+<table>
+<thead>
+<tr>
+  <th>AC/TC</th>
+  <th>Trace SHIP-D</th>
+  <th>Kịch bản</th>
+  <th>Given</th>
+  <th>When</th>
+  <th>Then (kết quả mong đợi)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>AC-SHIP-01 / TC-SHIP-01</td>
+  <td>01–07</td>
+  <td>Ghi nhận hóa đơn giao hàng hợp lệ</td>
+  <td>Hóa đơn đã ghi nhận thành công</td>
+  <td>Kiểm tra nguồn vận đơn</td>
+  <td>Có đúng một vận đơn nội bộ liên kết, mã duy nhất; chưa suy diễn mốc xuất kho</td>
+</tr>
+<tr>
+  <td>AC-SHIP-02 / TC-SHIP-02</td>
+  <td>04–07</td>
+  <td>Ghi nhận tại shop hoặc phiếu đặt</td>
+  <td>Một hóa đơn tại shop và một phiếu đặt</td>
+  <td>Ghi nhận từng chứng từ</td>
+  <td>Không có vận đơn giao đi</td>
+</tr>
+<tr>
+  <td>AC-SHIP-03 / TC-SHIP-03</td>
+  <td>04–07</td>
+  <td>Chống tạo trùng</td>
+  <td>Nguồn hóa đơn giao hàng đã có vận đơn</td>
+  <td>Retry cùng sự kiện</td>
+  <td>Không sinh vận đơn thứ hai; kiểm thử tích hợp Pending</td>
+</tr>
+<tr>
+  <td>AC-SHIP-04 / TC-SHIP-04</td>
+  <td>08–09</td>
+  <td>Sắp xếp và phân trang</td>
+  <td>25 vận đơn có ngày tạo khác nhau</td>
+  <td>Mở mặc định và chuyển trang</td>
+  <td>20 dòng mới nhất, 5 dòng trang hai; tùy chọn 10/20/50/100</td>
+</tr>
+<tr>
+  <td>AC-SHIP-05 / TC-SHIP-05</td>
+  <td>10–11</td>
+  <td>Chọn nhiều</td>
+  <td>Danh sách nhiều trang</td>
+  <td>Chọn ở trang 1 rồi trang 2</td>
+  <td>Giữ lựa chọn cả hai trang</td>
+</tr>
+<tr>
+  <td>AC-SHIP-06 / TC-SHIP-06</td>
+  <td>11</td>
+  <td>Đổi bộ lọc/tab</td>
+  <td>Có dòng đang chọn</td>
+  <td>Đổi tab hoặc bộ lọc</td>
+  <td>Selection rỗng</td>
+</tr>
+<tr>
+  <td>AC-SHIP-07 / TC-SHIP-07</td>
+  <td>12</td>
+  <td>Inline</td>
+  <td>Hai vận đơn A và B</td>
+  <td>Mở A rồi B</td>
+  <td>Chỉ B mở</td>
+</tr>
+<tr>
+  <td>AC-SHIP-08 / TC-SHIP-08</td>
+  <td>13</td>
+  <td>Empty</td>
+  <td>Không có kết quả phù hợp</td>
+  <td>Áp dụng bộ lọc</td>
+  <td>Thông báo không tìm thấy, số lượng 0</td>
+</tr>
+<tr>
+  <td>AC-SHIP-09 / TC-SHIP-09</td>
+  <td>14</td>
+  <td>Export có chọn</td>
+  <td>A và B được chọn, C không chọn</td>
+  <td>Xuất Excel/CSV</td>
+  <td>Chỉ A và B, không vượt quyền; format chi tiết Pending</td>
+</tr>
+<tr>
+  <td>AC-SHIP-10 / TC-SHIP-10</td>
+  <td>14</td>
+  <td>Export không chọn</td>
+  <td>25 kết quả lọc qua 2 trang</td>
+  <td>Xuất không chọn dòng</td>
+  <td>Toàn bộ 25 bản ghi hợp lệ, không chỉ trang hiện tại</td>
+</tr>
+<tr>
+  <td>AC-SHIP-11 / TC-SHIP-11</td>
+  <td>15–17</td>
+  <td>Ngày mặc định</td>
+  <td>Dữ liệu nhiều tháng</td>
+  <td>Mở màn hình</td>
+  <td>Ngày tạo tháng này, hoàn thành toàn thời gian</td>
+</tr>
+<tr>
+  <td>AC-SHIP-12 / TC-SHIP-12</td>
+  <td>17</td>
+  <td>Ngày tùy chỉnh</td>
+  <td>Bản ghi trước, trong và sau khoảng</td>
+  <td>Lọc ngày tạo</td>
+  <td>Chỉ bản ghi trong khoảng theo bộ lọc chung</td>
+</tr>
+<tr>
+  <td>AC-SHIP-13 / TC-SHIP-13</td>
+  <td>18–20,28</td>
+  <td>Checkbox</td>
+  <td>Dữ liệu có cả hai giá trị trong từng nhóm</td>
+  <td>Không chọn checkbox, sau đó chọn COD có</td>
+  <td>Không giới hạn khi rỗng; chỉ vận đơn có COD khi chọn; nguồn in/phí Pending</td>
+</tr>
+<tr>
+  <td>AC-SHIP-14 / TC-SHIP-14</td>
+  <td>21–22</td>
+  <td>Lọc người tạo</td>
+  <td>Có nhân viên cũ và mới</td>
+  <td>Chọn cả hai</td>
+  <td>Kết quả hợp nhất, nhân viên cũ vẫn có mặt</td>
+</tr>
+<tr>
+  <td>AC-SHIP-15 / TC-SHIP-15</td>
+  <td>23</td>
+  <td>Khu vực</td>
+  <td>Địa chỉ nhận khác vùng</td>
+  <td>Chọn vùng</td>
+  <td>Khớp vùng của người nhận, không dựa địa chỉ hồ sơ đã sửa</td>
+</tr>
+<tr>
+  <td>AC-SHIP-16 / TC-SHIP-16</td>
+  <td>03,24–27</td>
+  <td>Scope lọc</td>
+  <td>Mở sidebar</td>
+  <td>Quan sát bộ lọc</td>
+  <td>Không chi nhánh/đối tác/khai giá/đối soát nhanh; nội bộ pending không kích hoạt</td>
+</tr>
+<tr>
+  <td>AC-SHIP-17 / TC-SHIP-17</td>
+  <td>29–32</td>
+  <td>Tìm nhanh và nâng cao</td>
+  <td>Vận đơn có mã và tên có dấu</td>
+  <td>Tìm mã; tìm tên không dấu và mã hóa đơn</td>
+  <td>Khớp theo quy tắc chung; AND giữa trường</td>
+</tr>
+<tr>
+  <td>AC-SHIP-18 / TC-SHIP-18</td>
+  <td>33–35</td>
+  <td>Tab và đếm</td>
+  <td>Kết quả có 25 bản ghi thuộc nhiều trạng thái</td>
+  <td>Đổi trang và tab</td>
+  <td>Số đếm không thay vì phân trang, Tất cả mặc định; Khác có hợp đồng Pending</td>
+</tr>
+<tr>
+  <td>AC-SHIP-19 / TC-SHIP-19</td>
+  <td>38–39</td>
+  <td>Danh mục cột</td>
+  <td>Tài khoản mới</td>
+  <td>Mở cài đặt</td>
+  <td>15 cột, 8 mặc định; hai tab, tab settings Pending</td>
+</tr>
+<tr>
+  <td>AC-SHIP-20 / TC-SHIP-20</td>
+  <td>40–43</td>
+  <td>Cấu hình độc lập</td>
+  <td>Hai tài khoản A/B</td>
+  <td>A sửa, Lưu; B mở; A thử Bỏ qua</td>
+  <td>Chỉ A đổi, B giữ, Bỏ qua không ghi</td>
+</tr>
+<tr>
+  <td>AC-SHIP-21 / TC-SHIP-21</td>
+  <td>41</td>
+  <td>Tối thiểu</td>
+  <td>Còn một cột được chọn</td>
+  <td>Bỏ chọn cột cuối</td>
+  <td>Không cho lưu cấu hình 0 cột</td>
+</tr>
+<tr>
+  <td>AC-SHIP-22 / TC-SHIP-22</td>
+  <td>43</td>
+  <td>Khôi phục</td>
+  <td>Cấu hình khác mặc định</td>
+  <td>Khôi phục rồi Lưu</td>
+  <td>8 cột mặc định</td>
+</tr>
+<tr>
+  <td>AC-SHIP-23 / TC-SHIP-23</td>
+  <td>45–48</td>
+  <td>Snapshot người nhận</td>
+  <td>Hóa đơn có người nhận và địa chỉ</td>
+  <td>Mở và sửa địa chỉ nếu đủ quyền</td>
+  <td>Dữ liệu vận đơn thay đổi, hồ sơ khách không đổi; field/state gate Pending</td>
+</tr>
+<tr>
+  <td>AC-SHIP-24 / TC-SHIP-24</td>
+  <td>49–52</td>
+  <td>Liên kết và readonly</td>
+  <td>Hóa đơn và khách có ID</td>
+  <td>Mở link, thử sửa giá từ vận đơn</td>
+  <td>Mở khi có quyền; không sửa hàng/giá/ghi chú hóa đơn</td>
+</tr>
+<tr>
+  <td>AC-SHIP-25 / TC-SHIP-25</td>
+  <td>53–56</td>
+  <td>Dữ liệu bất biến</td>
+  <td>Vận đơn đã tạo có kiện hàng</td>
+  <td>Mở và thử sửa mã/ngày/người tạo</td>
+  <td>Mã/ngày/người tạo bất biến; kiện từ nguồn</td>
+</tr>
+<tr>
+  <td>AC-SHIP-26 / TC-SHIP-26</td>
+  <td>57–60</td>
+  <td>Nội bộ</td>
+  <td>Có nhân viên giao đủ điều kiện</td>
+  <td>Quan sát và chọn nhân viên</td>
+  <td>Không hãng/dịch vụ/TL quy đổi; nhân viên nội bộ, exact eligibility Pending</td>
+</tr>
+<tr>
+  <td>AC-SHIP-27 / TC-SHIP-27</td>
+  <td>61,83</td>
+  <td>Lưu và audit</td>
+  <td>Có và không có quyền sửa</td>
+  <td>Thử lưu ghi chú và trường cấm</td>
+  <td>Chỉ thay đổi hợp lệ có audit; từ chối sửa trái quyền</td>
+</tr>
+<tr>
+  <td>AC-SHIP-28 / TC-SHIP-28</td>
+  <td>62–63</td>
+  <td>In</td>
+  <td>Vận đơn chưa in</td>
+  <td>Mở dialog rồi hủy</td>
+  <td>Không tự đánh dấu Đã in, không đổi kho/tài chính; mẫu Pending</td>
+</tr>
+<tr>
+  <td>AC-SHIP-29 / TC-SHIP-29</td>
+  <td>64–65</td>
+  <td>COD và trả trước</td>
+  <td>Giả định nghĩa vụ 429000 đã trả 100000</td>
+  <td>Tính số dự kiến theo ví dụ</td>
+  <td>329000, không thu trùng; công thức tổng quát Pending</td>
+</tr>
+<tr>
+  <td>AC-SHIP-30 / TC-SHIP-30</td>
+  <td>66,70</td>
+  <td>Giao thành công</td>
+  <td>Có COD chưa xác nhận thu</td>
+  <td>Nhận sự kiện giao thành công</td>
+  <td>Không tự tạo phiếu thu hoặc xác nhận tiền</td>
+</tr>
+<tr>
+  <td>AC-SHIP-31 / TC-SHIP-31</td>
+  <td>71–72</td>
+  <td>Thu thực tế</td>
+  <td>Sự kiện thu hợp lệ được gửi lại</td>
+  <td>Xử lý hai lần cùng ID</td>
+  <td>Một ghi nhận cho sự kiện; không double revenue; integration Pending</td>
+</tr>
+<tr>
+  <td>AC-SHIP-32 / TC-SHIP-32</td>
+  <td>67–69</td>
+  <td>Phí giao</td>
+  <td>Có phí thu hộ</td>
+  <td>Kiểm tra dữ liệu và doanh thu</td>
+  <td>Tách phí khỏi hàng, loại phí thu hộ khỏi doanh thu, không phí đối tác</td>
+</tr>
+<tr>
+  <td>AC-SHIP-33 / TC-SHIP-33</td>
+  <td>73–74</td>
+  <td>Tạo và sửa metadata</td>
+  <td>Tồn 100</td>
+  <td>Tạo và sửa ghi chú vận đơn</td>
+  <td>Tồn 100, không tạo movement; mốc xuất riêng Pending</td>
+</tr>
+<tr>
+  <td>AC-SHIP-34 / TC-SHIP-34</td>
+  <td>75–76</td>
+  <td>Chuyển hoàn</td>
+  <td>Lượng đã xuất 5, đã nhận đủ điều kiện 3</td>
+  <td>Áp dụng sự kiện nhận hợp lệ và retry</td>
+  <td>Chỉ có thể hoàn 3 một lần, không cộng trùng RET; triển khai Pending</td>
+</tr>
+<tr>
+  <td>AC-SHIP-35 / TC-SHIP-35</td>
+  <td>75</td>
+  <td>Chưa xuất hoặc chưa nhận</td>
+  <td>Không có event xuất hoặc nhận</td>
+  <td>Thử nhập lại theo vận đơn</td>
+  <td>Không nhập lại kho</td>
+</tr>
+<tr>
+  <td>AC-SHIP-36 / TC-SHIP-36</td>
+  <td>77</td>
+  <td>Hủy</td>
+  <td>Vận đơn đang giao</td>
+  <td>Thử thao tác hủy khi chưa chốt</td>
+  <td>Không thực thi hủy/posting chưa được duyệt</td>
+</tr>
+<tr>
+  <td>AC-SHIP-37 / TC-SHIP-37</td>
+  <td>78–82</td>
+  <td>Lịch sử</td>
+  <td>Sự kiện chuyển trạng thái hợp lệ từ nguồn chung</td>
+  <td>Xem lịch sử ở các màn và thử sửa</td>
+  <td>Cùng trạng thái nguồn, lịch sử actor/time/state/note bất biến; mapping Pending</td>
+</tr>
+<tr>
+  <td>AC-SHIP-38 / TC-SHIP-38</td>
+  <td>83</td>
+  <td>Phân quyền</td>
+  <td>Tài khoản chỉ xem</td>
+  <td>Thử sửa/thu COD/export trái quyền</td>
+  <td>Không cho thao tác chưa được cấp quyền; ma trận Pending</td>
+</tr>
+</tbody>
+</table>
+<h2>Cập nhật DEL-D41–74 (04/12/2026) — quy tắc hiện hành</h2>
+<p>Hóa đơn giao hàng đã ghi nhận tự sinh vận đơn Chờ xử lý; không trừ tồn khi lập hóa đơn/tạo vận đơn. Xuất kho một lần khi xác nhận <strong>Đã lấy hàng</strong> (bàn giao vật lý), cost hợp lệ tại thời điểm xuất; giao lại/giao thành công không xuất thêm. Chuyển hoàn chỉ nhập thực nhận đủ điều kiện từng xuất, cost lịch sử, không trùng RET. Giao thành công → Hóa đơn Hoàn thành, Đã chuyển hoàn → Không giao được; thanh toán độc lập. Hủy trước xuất chỉ xem xét, tài chính hủy/custody COD/đối soát/ngoại lệ kho Pending. Phiếu đặt vẫn không giữ/trừ tồn. Các dòng lịch sử ghi “chờ Quản lý giao hàng” về mốc xuất kho/vòng đời chính được thay thế bởi DEL; không đóng các dependency triển khai. <a href="../../../04-business-rules/delivery-rules.md">BR-DEL</a>.</p>
+</body></html>

@@ -1,0 +1,114 @@
+import { useState, type KeyboardEvent } from 'react';
+import { LedgerEntries } from './StockLedgerDialog.js';
+import type { CatalogProduct, ProductCatalog } from './product-catalog.js';
+
+const number = new Intl.NumberFormat('vi-VN');
+const price = new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' });
+
+export function formatProductPrice(value: number | undefined) {
+  return value === undefined ? '—' : price.format(value);
+}
+
+export function ProductThumbnail() {
+  return (
+    <span className="product-thumbnail" aria-hidden="true">
+      <svg viewBox="0 0 32 32" fill="none">
+        <rect x="4" y="5" width="24" height="22" rx="4" stroke="currentColor" strokeWidth="1.5" />
+        <circle cx="12" cy="12" r="2.5" fill="currentColor" />
+        <path d="M5 22l6-5 4 4 6-7 6 7v3a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2z" fill="currentColor" />
+      </svg>
+    </span>
+  );
+}
+
+const detailTabs = [
+  { id: 'info', label: 'Thông tin' },
+  { id: 'notes', label: 'Mô tả, ghi chú' },
+  { id: 'ledger', label: 'Thẻ kho' },
+  { id: 'stock', label: 'Tồn kho' },
+] as const;
+type DetailTab = (typeof detailTabs)[number]['id'];
+
+type ProductDetailsProps = {
+  id: string;
+  product: CatalogProduct;
+  catalog: ProductCatalog;
+  canSeeLedger: boolean;
+};
+
+export function ProductDetails({ id, product, catalog, canSeeLedger }: ProductDetailsProps) {
+  const [tab, setTab] = useState<DetailTab>('info');
+  const tabs = detailTabs.filter(item => canSeeLedger || item.id !== 'ledger');
+  const actual = number.format(product.onHand);
+  const reserved = number.format(product.reserved ?? 0);
+
+  function navigateTabs(event: KeyboardEvent<HTMLDivElement>) {
+    const index = tabs.findIndex(item => item.id === tab);
+    let next: number;
+    switch (event.key) {
+      case 'ArrowLeft': next = (index + tabs.length - 1) % tabs.length; break;
+      case 'ArrowRight': next = (index + 1) % tabs.length; break;
+      case 'Home': next = 0; break;
+      case 'End': next = tabs.length - 1; break;
+      default: return;
+    }
+    event.preventDefault();
+    setTab(tabs[next]!.id);
+    event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]')[next]?.focus();
+  }
+
+  return (
+    <section className="product-detail-content" id={id} aria-label={`Chi tiết ${product.sku}`}>
+      <div className="product-detail-tabs" role="tablist" aria-label="Thông tin hàng hóa" onKeyDown={navigateTabs}>
+        {tabs.map(({ id: tabId, label }) => (
+          <button key={tabId} type="button" role="tab" id={`${id}-${tabId}`} aria-selected={tab === tabId}
+            aria-controls={`${id}-panel`} tabIndex={tab === tabId ? 0 : -1} onClick={() => setTab(tabId)}>
+            {label}
+          </button>
+        ))}
+      </div>
+      <div className="product-detail-body" role="tabpanel" id={`${id}-panel`} aria-labelledby={`${id}-${tab}`} tabIndex={0}>
+        {tab === 'info' && (
+          <>
+            <header className="product-detail-heading">
+              <ProductThumbnail />
+              <div>
+                <h2>{product.name}</h2>
+                <p>Nhóm hàng <strong>{product.category ?? '—'}</strong></p>
+              </div>
+            </header>
+            <DetailFields items={[
+              ['Mã hàng', product.sku],
+              ['Loại hàng', product.productType ?? '—'],
+              ['Tồn thực tế', actual],
+              ['Vị trí', product.location ?? '—'],
+              ['Giá vốn', formatProductPrice(product.costPrice)],
+              ['Giá bán', formatProductPrice(product.salePrice)],
+              ['Khách đặt', reserved],
+            ]} />
+            <div className="product-detail-supplier">
+              <h3>Nhà cung cấp</h3>
+              <p>{product.supplier ?? 'Chưa có nhà cung cấp.'}</p>
+            </div>
+          </>
+        )}
+        {tab === 'notes' && <p>Chưa có mô tả hoặc ghi chú.</p>}
+        {tab === 'ledger' && <LedgerEntries catalog={catalog} productId={product.id} />}
+        {tab === 'stock' && <DetailFields items={[
+          ['Tồn thực tế', actual],
+          ['Khách đặt', reserved],
+          ['Tồn khả dụng', number.format(product.onHand - (product.reserved ?? 0))],
+          ['Vị trí', product.location ?? '—'],
+        ]} />}
+      </div>
+    </section>
+  );
+}
+
+function DetailFields({ items }: { items: readonly (readonly [string, string])[] }) {
+  return (
+    <dl className="product-detail-fields">
+      {items.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
+    </dl>
+  );
+}

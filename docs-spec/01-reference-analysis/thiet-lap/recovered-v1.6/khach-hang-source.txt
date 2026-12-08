@@ -1,0 +1,170 @@
+Thiết lập Khách hàng – Phân tích và đề xuất v0.1
+Tôi đã phân tích 2 ảnh của trang Thiết lập → Khách hàng. So với các nghiệp vụ đã thống nhất của Mya Cosmetics, trang này có thể tinh giản khá nhiều, không cần triển khai toàn bộ chức năng chăm sóc khách hàng như KiotViet.
+1. Xác định phạm vi chức năng
+Chức năng trong KiotViet	Đề xuất cho Mya
+Quản lý khách hàng theo chi nhánh	Bỏ
+Quản lý khách hàng theo người phụ trách	Bỏ
+Khách hàng đồng thời là nhà cung cấp	Bỏ
+Cảnh báo công nợ khách hàng	Giữ
+Thiết lập thông tin bắt buộc	Giữ
+Nhóm khách hàng	Bỏ
+Tích điểm	Bỏ
+Khuyến mại tự động	Bỏ
+Voucher	Bỏ
+Coupon	Bỏ
+
+Việc bỏ khuyến mại tự động, Voucher và Coupon trong hệ thống quản lý cửa hàng không đồng nghĩa với việc bỏ bảng giá Ưu đãi hoặc chức năng giảm giá trên hóa đơn đã được thống nhất trước đó.
+2. Giao diện sau khi tinh giản
+Tôi đề xuất chỉ giữ hai nhóm thiết lập chính. Giao diện minh họa dưới đây là phương án đề xuất, không phải ảnh chụp KiotViet.
+Thiết lập khách hàng
+
+Quản lý khách hàng
+
+Cảnh báo công nợ khách hàng
+Hiển thị cảnh báo khi khách hàng có công nợ vượt mức hoặc quá hạn.
+
+
+
+Thiết lập thông tin bắt buộc
+Thiết lập những trường thông tin cần nhập khi tạo hoặc chỉnh sửa khách hàng.
+Tên khách hàng
+
+
+
+Số điện thoại
+
+
+
+Email
+
+
+
+Giới tính
+
+
+
+Ngày sinh
+
+
+
+Địa chỉ
+
+
+
+Facebook
+
+
+
+
+Tên khách hàng luôn bắt buộc và không thể tắt.
+Bản minh họa tương tác, không thay đổi dữ liệu hoặc thiết lập thực tế của cửa hàng.
+Do cả bốn chức năng trong mục Chăm sóc khách hàng đều được đề xuất bỏ, chúng ta cũng không cần giữ tiêu đề và mục điều hướng này.
+3. Các đề xuất cần xác nhận
+Toàn bộ các nội dung dưới đây đang ở trạng thái PROPOSED, chưa phải baseline chính thức.
+A. Phạm vi và cấu trúc trang
+Câu	Đề xuất
+01	Chỉ chủ shop được truy cập và thay đổi Thiết lập Khách hàng.
+02	Nút bánh răng tại trang Khách hàng điều hướng trực tiếp đến Thiết lập Khách hàng.
+03	Bỏ quản lý khách hàng theo chi nhánh.
+04	Bỏ quản lý khách hàng theo người phụ trách.
+05	Bỏ chức năng khách hàng đồng thời là nhà cung cấp.
+06	Khách hàng và nhà cung cấp sử dụng hai hồ sơ và hai hệ thống công nợ độc lập.
+07	Bỏ toàn bộ chức năng nhóm khách hàng.
+08	Bỏ tích điểm thành viên.
+09	Bỏ hệ thống khuyến mại tự động.
+10	Bỏ Voucher.
+11	Bỏ Coupon.
+12	Bỏ mục Chăm sóc khách hàng nếu không còn chức năng nào bên trong.
+13	Giữ bảng giá Ưu đãi và giảm giá hóa đơn theo baseline trước đó.
+14	Bỏ điều kiện áp dụng bảng giá theo nhóm khách hàng trong Thiết lập giá để đồng bộ với phạm vi hiện tại.
+
+B. Thiết lập thông tin bắt buộc
+Câu	Đề xuất
+15	Tên khách hàng luôn bắt buộc.
+16	Không cho phép tắt thiết lập bắt buộc của tên khách hàng.
+17	Cho phép bật/tắt bắt buộc nhập số điện thoại.
+18	Cho phép bật/tắt bắt buộc nhập email.
+19	Cho phép bật/tắt bắt buộc nhập giới tính.
+20	Cho phép bật/tắt bắt buộc nhập ngày sinh.
+21	Cho phép bật/tắt bắt buộc nhập địa chỉ.
+22	Cho phép bật/tắt bắt buộc nhập Facebook.
+23	Mặc định chỉ tên khách hàng là bắt buộc, giống ảnh tham chiếu.
+24	Không hiển thị thiết lập bắt buộc cho nhóm khách hàng.
+25	Khi số điện thoại bắt buộc, chỉ yêu cầu Điện thoại 1; Điện thoại 2 vẫn tùy chọn.
+26	Khi địa chỉ bắt buộc, yêu cầu địa chỉ chính, tỉnh/thành phố và phường/xã hợp lệ.
+27	Các trường tùy chọn nếu được nhập vẫn phải đáp ứng quy tắc kiểm tra dữ liệu tương ứng.
+28	Không coi chuỗi rỗng hoặc toàn dấu cách là dữ liệu hợp lệ.
+29	Không bắt buộc ảnh đại diện, ghi chú và thông tin xuất hóa đơn thông qua trang thiết lập này.
+30	Không tự động điền dữ liệu giả vào những trường bắt buộc còn thiếu.
+
+C. Phạm vi áp dụng thiết lập
+Câu	Đề xuất
+31	Áp dụng khi tạo khách hàng tại trang Khách hàng.
+32	Áp dụng khi tạo khách hàng từ màn hình Bán nhanh.
+33	Áp dụng khi tạo khách hàng từ màn hình Bán thường.
+34	Áp dụng khi tạo khách hàng từ màn hình Bán giao hàng.
+35	Áp dụng khi tạo khách hàng từ màn hình Đặt hàng.
+36	Áp dụng tại các popup tạo khách hàng thuộc module khác.
+37	Áp dụng khi Import file khách hàng.
+38	Tất cả màn hình sử dụng chung quy tắc validation, không xây dựng các bộ quy tắc độc lập.
+39	Khi thay đổi trường bắt buộc, không tự động sửa dữ liệu khách hàng cũ.
+40	Khách hàng cũ thiếu thông tin vẫn được sử dụng trong giao dịch.
+41	Khi chỉnh sửa hồ sơ khách hàng cũ, yêu cầu bổ sung những thông tin đang được thiết lập bắt buộc trước khi lưu.
+42	Khách lẻ không chịu ảnh hưởng bởi thiết lập thông tin bắt buộc của hồ sơ khách hàng.
+43	Thông tin người nhận hàng trên vận đơn vẫn tuân theo quy tắc giao hàng riêng.
+44	Không áp dụng thiết lập này cho nhà cung cấp, nhân viên hoặc người nộp/nhận trong Sổ quỹ thuộc loại Khác.
+
+D. Cảnh báo công nợ khách hàng
+Đây là chức năng tôi đề xuất giữ lại vì hệ thống đã có nghiệp vụ bán hàng ghi nợ, thanh toán công nợ và phân bổ tiền vào hóa đơn.
+Câu	Đề xuất
+45	Giữ chức năng cảnh báo công nợ khách hàng trong phạm vi thiết kế.
+46	Mặc định tắt chức năng này.
+47	Dự kiến hỗ trợ cảnh báo khi công nợ vượt hạn mức.
+48	Dự kiến hỗ trợ cảnh báo khi công nợ quá hạn thanh toán.
+49	Sử dụng dữ liệu công nợ từ module Khách hàng, không tạo hệ thống công nợ riêng.
+50	Cảnh báo không tự động thay đổi công nợ hoặc tạo phiếu thu.
+51	Đề xuất chỉ cảnh báo, không tự động chặn giao dịch bán hàng.
+52	Không coi số dư âm do khách hàng trả thừa tiền là khoản nợ vượt hạn mức.
+53	Chi tiết hạn mức, thời hạn thanh toán và phạm vi áp dụng để Pending.
+54	Giao diện sau khi bật cảnh báo và logic xử lý cụ thể để Pending cho đến khi hoàn thành đặc tả.
+
+E. Lưu thiết lập, bảo mật và tích hợp
+Câu	Đề xuất
+55	Thiết lập có phạm vi toàn cửa hàng, không phân theo tài khoản.
+56	Các công tắc đã được triển khai lưu ngay sau khi thay đổi thành công.
+57	Hiển thị thông báo khi lưu thiết lập thành công hoặc thất bại.
+58	Nếu lưu thất bại, khôi phục trạng thái công tắc trước đó.
+59	Thiết lập được lưu tại máy chủ, không chỉ lưu trong trình duyệt.
+60	Thiết lập thông tin bắt buộc được kiểm tra tại cả Frontend và Backend.
+61	Backend kiểm tra quyền chủ shop khi cập nhật thiết lập.
+62	Nhân viên không thể thay đổi thiết lập bằng cách gọi API trực tiếp.
+63	Ghi lịch sử thao tác gồm người thay đổi, thời gian, giá trị cũ và giá trị mới.
+64	Không làm thay đổi dữ liệu lịch sử bán hàng, trả hàng và thanh toán khi cập nhật thiết lập.
+65	Không làm thay đổi tồn kho, giá vốn, doanh thu hoặc số dư quỹ.
+66	Các chức năng Pending không được bật để sử dụng thực tế khi chưa hoàn thiện.
+
+4. Những ảnh còn thiếu
+Mã	Nội dung cần bổ sung	Trạng thái
+P01	Giao diện sau khi bật cảnh báo công nợ	Pending
+P02	Form thiết lập hạn mức công nợ	Pending
+P03	Thiết lập thời hạn công nợ	Pending
+P04	Cảnh báo công nợ tại màn hình bán hàng	Pending
+P05	Hành vi của KiotViet khi thay đổi trường thông tin bắt buộc	Pending
+
+Không cần bổ sung ảnh cho những chức năng đã quyết định loại bỏ. Bạn cũng không cần bật thử các thiết lập trên cửa hàng đang có dữ liệu thực tế.
+5. Tổng kết
+Ảnh tham chiếu2
+
+
+Đề xuất66
+
+
+Ảnh và hành vi Pending5
+
+
+
+Hiện tại đây mới là bản phân tích và đề xuất, chưa cập nhật vào docs-spec và chưa triển khai code.
+
+Nếu đồng ý toàn bộ, bạn chỉ cần trả lời:
+
+Đồng ý cả 66 đề xuất. Cảnh báo công nợ chi tiết và các ảnh còn thiếu để Pending

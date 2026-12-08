@@ -1,0 +1,272 @@
+<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SCR-ORD-BOOK-002</title><style>body{font:16px/1.65 system-ui,sans-serif;color:#213044;max-width:1100px;margin:35px auto;padding:0 22px}h1,h2,h3{color:#17365d}table{border-collapse:collapse;width:100%;margin:1em 0}td,th{border:1px solid #cbd5e1;padding:8px;text-align:left;vertical-align:top}th{background:#e7eef8}tr:nth-child(even){background:#f8fafc}code{background:#edf2f7;padding:2px 4px}a{color:#1267b0}blockquote{border-left:3px solid #64748b;padding-left:12px}@media print{body{margin:0}tr{break-inside:avoid}}</style><body><aside style="padding:12px 16px;margin:12px;border:1px solid #9ca3af;background:#f3f4f6;color:#172033;font:14px/1.5 system-ui"><strong>Quy tắc hiện hành 05/12/2026:</strong> <a href="../../../08-system-review/System_Functional_Baseline_v1.0.html">System Functional Baseline v1.0</a> ưu tiên khi mâu thuẫn. Cấm xuất vượt tồn; bỏ Kênh bán; Pending và quy tắc không mâu thuẫn giữ nguyên.</aside><h1>SCR-ORD-BOOK-002 — Tạo phiếu đặt hàng</h1>
+<p><strong>Phiên bản:</strong> Functional Baseline v1.0 giới hạn — 03/12/2026.<br />
+<strong>Trạng thái:</strong> yêu cầu nghiệp vụ đã xác nhận; không production-ready. Không có ca kiểm thử ứng dụng được thực thi.<br />
+<strong>Nguồn:</strong> ảnh người dùng gửi và 52 quyết định BOOK-D64–115; kế thừa BOOK-D01–63. Hành vi KiotViet chưa quan sát được không coi là đã kiểm chứng.</p>
+<h2>1. Mục đích và điều hướng</h2>
+<p>Từ danh sách Đặt hàng chọn + Đặt hàng; mở workspace bán hàng với tab loại đặt hàng, nhãn cam (ảnh 1: Đặt hàng 2). Nút chính ĐẶT HÀNG thay cho THANH TOÁN. Không dùng lại hành động posting hóa đơn khi lưu phiếu. Các tab hóa đơn và đặt hàng mở đồng thời; mỗi tab có model dữ liệu riêng, không rò khách, giá hoặc tiền qua tab khác. Ba chế độ dùng chung thành phần với INV-002; ảnh chỉ xác minh bố cục Bán nhanh, hai chế độ còn lại là yêu cầu tùy biến được xác nhận. Không triển khai kênh bán hay đối tác giao hàng trên phiếu đặt. Khôi phục tab sau reload chưa chốt.</p>
+<h2>2. Thành phần và trạng thái UI</h2>
+<table>
+<thead>
+<tr>
+  <th>Vùng</th>
+  <th>Thành phần</th>
+  <th>Hành vi</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>Thanh trên</td>
+  <td>F3, tab, nút +, đóng tab</td>
+  <td>Tìm mã/tên/barcode dùng chung; tab độc lập; cảnh báo khi đóng nháp có thay đổi theo Hóa đơn.</td>
+</tr>
+<tr>
+  <td>Hàng hóa</td>
+  <td>Mã, tên, số lượng, giá, thành tiền, dấu +, menu, xóa</td>
+  <td>Thêm, sửa lượng, tách dòng, ghi chú, quy đổi SKU vật lý; giá chỉnh theo quyền.</td>
+</tr>
+<tr>
+  <td>Khách</td>
+  <td>F4, + thêm khách</td>
+  <td>Form khách dùng chung; khách lẻ được phép; giao hàng cần thông tin người nhận.</td>
+</tr>
+<tr>
+  <td>Nhân viên</td>
+  <td>Người nhận đặt, ngày giờ</td>
+  <td>Mặc định người hiện tại, chọn nhân viên hoạt động; người tạo tự ghi và bất biến. Quyền sửa ngày đặt chưa chốt.</td>
+</tr>
+<tr>
+  <td>Tổng kết</td>
+  <td>Tổng tiền hàng, giảm giá, khách cần trả</td>
+  <td>Tính tự động; lưu tổng nghĩa vụ và phần còn phải thu riêng.</td>
+</tr>
+<tr>
+  <td>Tiền</td>
+  <td>Tài khoản ngân hàng, tiền đưa, tiền thừa</td>
+  <td>Tiền mặt/chuyển khoản; tài khoản dùng chung. Hình ảnh không chứng minh popup nhận tiền hoặc trường tiền đưa.</td>
+</tr>
+<tr>
+  <td>Giao hàng</td>
+  <td>Thời gian giao hàng</td>
+  <td>Ngày giờ dự kiến tùy chọn; không tự sinh vận đơn khi lưu đặt.</td>
+</tr>
+<tr>
+  <td>Cuối màn</td>
+  <td>Ghi chú đơn hàng, ĐẶT HÀNG</td>
+  <td>Lưu phiếu, không tạo hóa đơn hay xuất kho.</td>
+</tr>
+</tbody>
+</table>
+<p>Trạng thái: trống (chưa đủ điều kiện lưu), đang lập (chỉnh sửa theo quyền), đang lưu (khóa gửi lặp), thành công (mã DH duy nhất, Phiếu tạm), lỗi (không coi là đã ghi nhận; giữ dữ liệu để thử lại theo cơ chế dùng chung). Chỉ xác nhận tiền thật khi có chứng từ; nhập giá trị tiền không tự xác nhận chuyển khoản. Cách xác nhận bank và form chi tiết Pending.</p>
+<h2>3. Dữ liệu và kiểm tra</h2>
+<ul>
+<li>Phiếu: ID nội bộ, mã DH, người tạo/nhận đặt, khách hoặc khách lẻ, ngày đặt, ngày dự kiến giao tùy chọn, bảng giá, ghi chú, trạng thái nghiệp vụ và thanh toán độc lập. Không phát sinh giữ hàng. Ngày đặt và khả năng sửa ngày Pending.</li>
+<li>Dòng: ID dòng, SKU/đơn vị, hệ số quy đổi snapshot, số lượng dương đúng độ chính xác đơn vị, đơn giá hợp lệ (0 hợp lệ hoặc xác nhận theo quyền như Hóa đơn), giảm giá, ghi chú, thành tiền. Cùng SKU có thể có nhiều dòng; không gộp mất khác biệt giá/ghi chú. Tồn kho chỉ để cảnh báo, không chặn đặt vượt tồn.</li>
+<li>Giá: Bảng giá chung mặc định; bảng giá phụ theo hợp đồng hiệu lực và phạm vi, đổi bảng giá yêu cầu xác nhận theo INV-002. Lưu snapshot giá gốc/thực tế và giảm giá. Không tự đổi giá lịch sử.</li>
+<li>Tối thiểu một dòng hợp lệ; số lượng, đơn giá, giảm giá theo hợp đồng Hóa đơn. Không bắt buộc hồ sơ khách cho phiếu đặt; thông tin người nhận bắt buộc nếu chọn giao. Chi tiết địa chỉ/kiện hàng và phí giao chưa có hợp đồng đầy đủ.</li>
+</ul>
+<h2>4. Công thức tiền hàng và nhận trước</h2>
+<p>Áp dụng hợp đồng INV-002: thành tiền dòng = lượng × giá bán thực tế sau giảm giá dòng; tổng tiền hàng = tổng thành tiền; giảm giá toàn phiếu (VND hoặc %) không âm và không vượt tổng đủ điều kiện; giá trị phiếu = tổng tiền hàng − giảm giá toàn phiếu, cộng khoản thu nếu được chốt riêng. Độ chính xác VND theo quy tắc Hóa đơn; phân bổ theo tỷ trọng và phần dư đảm bảo tổng khớp. Không tự bật phí/thuế chưa được chốt.</p>
+<p>Gọi V là tổng nghĩa vụ phiếu, P là tiền thực nhận hợp lệ lũy kế đã giữ lại, R = V − P (0 ≤ P ≤ V). Với tiền mặt đưa T cho lần thu, số cần thu đã chọn A không vượt R trước lần thu; tiền thừa = max(0,T − A), thực giữ = min(T,A). Việc chọn A và xác nhận khoản thiếu/cash popup là diễn giải kỹ thuật đề xuất, không thay quy tắc cho phép cọc một phần; không tự phát sinh khoản thu chỉ từ ô nhập. Chuyển khoản vượt mức Pending, chặn xử lý tự động. Phiếu không tiền không phát sinh phiếu thu; có tiền thực nhận tạo chứng từ liên kết đúng một lần cho khoản đó; khoản cọc chưa là doanh thu bán hàng. Không sửa trực tiếp chứng từ đã ghi, hoàn tiền/điều chỉnh Pending.</p>
+<table>
+<thead>
+<tr>
+  <th style="text-align:right">Ví dụ V</th>
+  <th style="text-align:right">Tiền giữ</th>
+  <th style="text-align:right">Còn phải trả</th>
+  <th>Tác động kho / doanh thu</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td style="text-align:right">303.300</td>
+  <td style="text-align:right">0</td>
+  <td style="text-align:right">303.300</td>
+  <td>Không / không</td>
+</tr>
+<tr>
+  <td style="text-align:right">303.300</td>
+  <td style="text-align:right">100.000</td>
+  <td style="text-align:right">203.300</td>
+  <td>Không / không</td>
+</tr>
+<tr>
+  <td style="text-align:right">303.300</td>
+  <td style="text-align:right">303.300</td>
+  <td style="text-align:right">0</td>
+  <td>Không / không</td>
+</tr>
+</tbody>
+</table>
+<p>Ví dụ tiền mặt đưa 350.000 để trả đủ 303.300: tiền thừa 46.700, thực giữ 303.300. Không ghi 350.000 thành tiền thu. Trạng thái vẫn Phiếu tạm dù trả đủ. Tab Lịch sử thanh toán của BOOK-001 chỉ đọc chứng từ hợp lệ; không tái mở tab tài chính đã loại khỏi Hóa đơn.</p>
+<h2>5. Luồng và xử lý lỗi</h2>
+<ol>
+<li>Mở tab Đặt hàng → chọn mode, hàng, khách, ngày giao nếu cần → tính tiền → xác nhận khoản thực thu nếu có → ĐẶT HÀNG.</li>
+<li>Kiểm quyền và dữ liệu; thiếu hàng, số âm hoặc giảm quá mức, thiếu người nhận khi giao: không lưu. Đặt vượt tồn cảnh báo nhưng không chặn theo D81.</li>
+<li>Khi lưu thành công, sinh mã phiếu và trạng thái Phiếu tạm; chỉ ghi giao dịch tài chính đã xác nhận. Không ghi tồn, giá vốn, thẻ kho, giá trị tồn, không giảm Có thể bán, không tạo doanh thu.</li>
+<li>Thất bại hoặc gửi lặp: không ghi nhận trùng khoản thu/mã phiếu; giữ nháp và báo lỗi. Giao thức giao dịch, idempotency và khôi phục còn là thiết kế kỹ thuật cần nghiệm thu.</li>
+</ol>
+<h2>6. Quyết định truy vết</h2>
+<table>
+<thead>
+<tr>
+  <th>ID</th>
+  <th>Nội dung</th>
+  <th>Quyết định xác nhận</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>BOOK-D64</td>
+  <td>Giao diện</td>
+  <td>Tái sử dụng giao diện Tạo hóa đơn.</td>
+</tr>
+<tr>
+  <td>BOOK-D65</td>
+  <td>Ba chế độ</td>
+  <td>Hỗ trợ Bán nhanh, Bán thường, Bán giao hàng; chỉ Bán nhanh được quan sát trong 5 ảnh.</td>
+</tr>
+<tr>
+  <td>BOOK-D66</td>
+  <td>Tab</td>
+  <td>Tên tab đặt hàng màu cam, phân biệt tab hóa đơn.</td>
+</tr>
+<tr>
+  <td>BOOK-D67</td>
+  <td>Nhiều tab</td>
+  <td>Mở đồng thời nhiều phiếu đặt và hóa đơn; dữ liệu độc lập.</td>
+</tr>
+<tr>
+  <td>BOOK-D68</td>
+  <td>Tìm kiếm</td>
+  <td>F3 tìm hàng và F4 tìm khách dùng chung.</td>
+</tr>
+<tr>
+  <td>BOOK-D69</td>
+  <td>Dòng hàng</td>
+  <td>Kế thừa thêm, sửa, xóa, tách dòng và quy đổi đơn vị.</td>
+</tr>
+<tr>
+  <td>BOOK-D70</td>
+  <td>Bảng giá</td>
+  <td>Tái sử dụng quy tắc hiệu lực và phạm vi của Thiết lập giá.</td>
+</tr>
+<tr>
+  <td>BOOK-D71</td>
+  <td>Giảm giá</td>
+  <td>Giảm giá hàng hóa và toàn phiếu theo VND hoặc %.</td>
+</tr>
+<tr>
+  <td>BOOK-D72</td>
+  <td>Người nhận đặt</td>
+  <td>Mặc định nhân viên hiện tại; chọn nhân viên đang hoạt động.</td>
+</tr>
+<tr>
+  <td>BOOK-D73</td>
+  <td>Người tạo</td>
+  <td>Hệ thống ghi tự động, bất biến.</td>
+</tr>
+<tr>
+  <td>BOOK-D74</td>
+  <td>Kênh bán</td>
+  <td>Không hiển thị ở tạo và xử lý phiếu đặt.</td>
+</tr>
+<tr>
+  <td>BOOK-D75</td>
+  <td>Thời gian giao</td>
+  <td>Ngày giờ dự kiến, không bắt buộc.</td>
+</tr>
+<tr>
+  <td>BOOK-D76</td>
+  <td>Ghi chú</td>
+  <td>Ghi chú từng dòng và toàn phiếu.</td>
+</tr>
+<tr>
+  <td>BOOK-D77</td>
+  <td>Khách lẻ</td>
+  <td>Cho phép không có hồ sơ khách; giao hàng phải có thông tin người nhận.</td>
+</tr>
+<tr>
+  <td>BOOK-D78</td>
+  <td>Điều kiện lưu</td>
+  <td>Ít nhất một dòng hàng, số lượng và giá hợp lệ.</td>
+</tr>
+<tr>
+  <td>BOOK-D79</td>
+  <td>Mã đặt hàng</td>
+  <td>Sinh duy nhất khi lưu thành công; bất biến.</td>
+</tr>
+<tr>
+  <td>BOOK-D80</td>
+  <td>Trạng thái</td>
+  <td>Ban đầu Phiếu tạm, độc lập tình trạng thanh toán.</td>
+</tr>
+<tr>
+  <td>BOOK-D81</td>
+  <td>Kho</td>
+  <td>Không trừ tồn, không giữ hàng; đặt vượt tồn có cảnh báo.</td>
+</tr>
+<tr>
+  <td>BOOK-D82</td>
+  <td>Tiền cọc</td>
+  <td>Không cọc, cọc một phần hoặc trả trước toàn bộ.</td>
+</tr>
+<tr>
+  <td>BOOK-D83</td>
+  <td>Phương thức</td>
+  <td>Tiền mặt, chuyển khoản.</td>
+</tr>
+<tr>
+  <td>BOOK-D84</td>
+  <td>Tiền khách đưa</td>
+  <td>Phân biệt số đưa và số thực giữ lại.</td>
+</tr>
+<tr>
+  <td>BOOK-D85</td>
+  <td>Tiền thừa</td>
+  <td>Tiền mặt đưa vượt số cần thu thì tính tiền trả lại.</td>
+</tr>
+<tr>
+  <td>BOOK-D86</td>
+  <td>Giới hạn</td>
+  <td>Số tiền giữ lại không vượt giá trị phiếu.</td>
+</tr>
+<tr>
+  <td>BOOK-D87</td>
+  <td>Chuyển khoản vượt</td>
+  <td>Pending, không tự ghi tiền dư thành công nợ.</td>
+</tr>
+<tr>
+  <td>BOOK-D88</td>
+  <td>Phiếu thu</td>
+  <td>Chỉ tạo khi thực nhận, liên kết phiếu đặt.</td>
+</tr>
+<tr>
+  <td>BOOK-D89</td>
+  <td>Lịch sử</td>
+  <td>Hiển thị chứng từ hợp lệ trong tab Lịch sử thanh toán.</td>
+</tr>
+<tr>
+  <td>BOOK-D90</td>
+  <td>Doanh thu</td>
+  <td>Trả trước của phiếu đặt chưa là doanh thu bán hàng.</td>
+</tr>
+<tr>
+  <td>BOOK-D91</td>
+  <td>Tài khoản ngân hàng</td>
+  <td>Dùng chung Hóa đơn; form chi tiết vẫn Pending.</td>
+</tr>
+<tr>
+  <td>BOOK-D92</td>
+  <td>Tiền đã thu</td>
+  <td>Không sửa trực tiếp lịch sử; điều chỉnh và hoàn tiền Pending.</td>
+</tr>
+</tbody>
+</table>
+<h2>7. Phụ thuộc và giới hạn</h2>
+<p>Form ngân hàng, QR, xác nhận chuyển khoản, hoàn tiền cọc, điều chỉnh thu, trạng thái đầy đủ, mẫu in/export, phục hồi tab, phí giao, RBAC và Sổ quỹ còn mở. Không tự động giảm tồn ở bất kỳ thao tác đặt hàng nào. Không bật nghiệp vụ chưa chốt. Xem BOOK-003 về chuyển sang hóa đơn; các quyết định và test liên quan được lưu trong booking-rules và booking-ac-tc.</p>
+<h2>Cập nhật DEL-D41–74 (04/12/2026) — quy tắc hiện hành</h2>
+<p>Hóa đơn giao hàng đã ghi nhận tự sinh vận đơn Chờ xử lý; không trừ tồn khi lập hóa đơn/tạo vận đơn. Xuất kho một lần khi xác nhận <strong>Đã lấy hàng</strong> (bàn giao vật lý), cost hợp lệ tại thời điểm xuất; giao lại/giao thành công không xuất thêm. Chuyển hoàn chỉ nhập thực nhận đủ điều kiện từng xuất, cost lịch sử, không trùng RET. Giao thành công → Hóa đơn Hoàn thành, Đã chuyển hoàn → Không giao được; thanh toán độc lập. Hủy trước xuất chỉ xem xét, tài chính hủy/custody COD/đối soát/ngoại lệ kho Pending. Phiếu đặt vẫn không giữ/trừ tồn. Các dòng lịch sử ghi “chờ Quản lý giao hàng” về mốc xuất kho/vòng đời chính được thay thế bởi DEL; không đóng các dependency triển khai. <a href="../../../04-business-rules/delivery-rules.md">BR-DEL</a>.</p>
+<h2>Liên kết Khách hàng — CUS v1.0 (04/12/2026)</h2>
+<p>Popup thêm nhanh dùng cùng Customer ID/validation, loại nhóm khách; không thay đổi quy tắc tồn kho/đặt cọc.</p>
+<p>Nguồn chuẩn: ../../../04-business-rules/customer-rules.md (BR-CUS).</p>
+</body></html>

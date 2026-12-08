@@ -1,0 +1,194 @@
+<!DOCTYPE html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SCR-REPORT-001 v1.0</title><style>body{font:16px/1.65 system-ui,sans-serif;color:#182333;background:#f3f5f8;margin:0}main{max-width:1060px;margin:32px auto;background:white;padding:36px;box-shadow:0 2px 18px #dbe0e7}h1,h2,h3{color:#163d65;line-height:1.3}h2{border-bottom:1px solid #d9e4f0;padding-bottom:8px}table{border-collapse:collapse;width:100%;font-size:14px}td,th{border:1px solid #d5dfe8;padding:8px;vertical-align:top}th{background:#eaf2fa;text-align:left}tr:nth-child(even){background:#f8fafc}code{color:#174a78}a{color:#1263ab}@media print{body{background:white}main{margin:0;padding:0;box-shadow:none}tr{break-inside:avoid}}</style></head><body><aside style="padding:12px 16px;margin:12px;border:1px solid #9ca3af;background:#f3f4f6;color:#172033;font:14px/1.5 system-ui"><strong>Quy tắc hiện hành 05/12/2026:</strong> <a href="../../../08-system-review/System_Functional_Baseline_v1.0.html">System Functional Baseline v1.0</a> ưu tiên khi mâu thuẫn. Cấm xuất vượt tồn; bỏ Kênh bán; Pending và quy tắc không mâu thuẫn giữ nguyên.</aside><main><h1>SCR-REPORT-001 — Báo cáo cuối ngày</h1>
+<p><strong>Functional Baseline v1.0 giới hạn · MOD-REPORT · 05/12/2026</strong></p>
+<p><strong>82/82 quyết định xác nhận (76 đề xuất + 6 phương án); 4 ảnh tham chiếu; 9 ảnh bổ sung Pending.</strong> Chỉ chốt chức năng và nguyên tắc; không phải kết quả chạy ứng dụng hay nghiệm thu production. Các hợp đồng nguồn Pending không được tự triển khai bằng số liệu suy đoán.</p>
+<h2>1. Mục tiêu và phạm vi</h2>
+<p>Chủ shop xem và đối chiếu bán hàng, lượng hàng và thu chi theo ngày/kỳ; staff chỉ xem phạm vi được cấp. Module có Cuối ngày, Bán hàng, Đặt hàng, Hàng hóa, Khách hàng, Nhà cung cấp, Nhân viên. Sáu màn hình sau chưa phân tích; Báo cáo Kênh bán hàng và Tài chính EXCLUDED. Không xóa ledger, dữ liệu giá vốn/công nợ/hạch toán. Không có liên kết điều hướng đến trang tài chính bị loại. Không chỉnh sửa chứng từ từ báo cáo, không thiết kế mẫu tùy ý.</p>
+<h2>2. Bố cục và điểm vào</h2>
+<p>Menu Báo cáo → Cuối ngày. Tiêu đề Báo cáo cuối ngày, sidebar bên trái có kiểu hiển thị, mối quan tâm, thời gian, đối tượng và phương thức. Viewer bên phải có toolbar, giấy báo cáo, header, bảng dữ liệu và dòng tổng; vùng xem có thể cuộn. Mặc định Bán hàng / ngày hiện tại / dọc / theo ngày thanh toán. Tên shop, tiêu đề, thời gian lập và kỳ báo cáo là bắt buộc. Không hiển thị chi nhánh. Hỗ trợ A4 dọc/ngang; không làm thay đổi dữ liệu. Không sao chép quảng cáo và banner thử nghiệm. Xem <a href="../../../03-feature-specs/common/FT-COMMON-005-report-viewer.md">Report Viewer</a>.</p>
+<h2>3. Điều khiển và bộ lọc</h2>
+<table>
+<thead>
+<tr>
+  <th>Điều khiển</th>
+  <th>Default</th>
+  <th>Hành vi và dữ liệu</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>Kiểu hiển thị</td>
+  <td>Báo cáo; dọc</td>
+  <td>Dọc/ngang; không đổi số liệu.</td>
+</tr>
+<tr>
+  <td>Mối quan tâm</td>
+  <td>Bán hàng</td>
+  <td>Bán hàng / Hàng hóa / Thu chi. Hai mode sau được duyệt nhưng chưa có ảnh.</td>
+</tr>
+<tr>
+  <td>Cơ sở thời gian (Sales)</td>
+  <td>Ngày thanh toán</td>
+  <td>Theo ngày bán hoặc ngày thanh toán; hiển thị rõ trong header.</td>
+</tr>
+<tr>
+  <td>Thời gian</td>
+  <td>Ngày hiện tại</td>
+  <td>Ngày tùy chọn hoặc khoảng ngày; lịch Việt Nam.</td>
+</tr>
+<tr>
+  <td>Từ giờ/Đến giờ</td>
+  <td>Trống = cả ngày</td>
+  <td>Áp dụng một ngày; kiểm tra giờ và thứ tự; không silently đảo khoảng.</td>
+</tr>
+<tr>
+  <td>Khách hàng</td>
+  <td>Tất cả được phép</td>
+  <td>Tìm mã, tên, SĐT; nhận diện theo ID không theo tên trùng. Khách lẻ theo nguồn bán hàng.</td>
+</tr>
+<tr>
+  <td>Nhân viên</td>
+  <td>Tất cả được phép</td>
+  <td>Người thực hiện nghiệp vụ; selector chung, lịch sử gồm inactive.</td>
+</tr>
+<tr>
+  <td>Người tạo</td>
+  <td>Tất cả được phép</td>
+  <td>Actor tạo chứng từ; độc lập người thực hiện.</td>
+</tr>
+<tr>
+  <td>Thanh toán</td>
+  <td>Tất cả phương thức trong scope</td>
+  <td>Tiền mặt, chuyển khoản; phương thức thực nhận không đồng nghĩa COD.</td>
+</tr>
+<tr>
+  <td>Phương thức bán hàng</td>
+  <td>Tất cả</td>
+  <td>Có giao hàng / Không giao hàng; Bán nhanh và Bán thường đều không giao.</td>
+</tr>
+</tbody>
+</table>
+<p>AND giữa nhóm, OR trong nhóm chọn nhiều; không chọn nghĩa là không giới hạn trong scope được phép. Không có Kênh bán, Nhóm khách, Chi nhánh, Đối tác. Chỉ áp dụng bộ lọc có dữ liệu tương ứng, không âm thầm lọc sai khi đổi mode. PROPOSED: hiển thị hoặc vô hiệu rõ bộ lọc không áp dụng, reset trang về 1 sau đổi dữ liệu, debounce search nếu cần. Mapping nhân viên/actor trên thanh toán cũ và hàng hóa còn Pending. Dữ liệu thẻ/ví lịch sử không tự chuyển thành chuyển khoản, cách hiển thị cần hợp đồng.</p>
+<h2>4. Mối quan tâm Bán hàng</h2>
+<h3>4.1. Hai cơ sở ngày</h3>
+<p>Theo ngày bán: giá trị hàng bán/trả phát sinh hợp lệ trong kỳ, sau giảm giá lịch sử; giá trị giao dịch không đồng nghĩa tiền đã thu. Phiếu trả được xét theo sự kiện trả hợp lệ, không tự sửa hóa đơn gốc. Theo ngày thanh toán (mặc định): sự kiện doanh thu thực thu đủ điều kiện trong kỳ, kể cả nợ cũ, tiền cọc đủ điều kiện phân bổ và COD đã thực nhận. Ngày nhận tiền và ngày đủ điều kiện ghi nhận có thể khác, nhất là cọc; không gộp hai chỉ số. Giữ thông tin ngày bán và ngày thanh toán/ghi nhận có nghĩa; không giả định chúng cùng ngày. Nếu hiển thị cả hai loại số liệu, chỉ cộng theo grain tương ứng, ghi rõ kỳ và định nghĩa. Không lặp lại giá trị cả hóa đơn hay SL mỗi lần thu.</p>
+<h3>4.2. Cột</h3>
+<table>
+<thead>
+<tr>
+  <th>Cột</th>
+  <th>Hành vi</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>Mã giao dịch</td>
+  <td>ID/mã hiển thị hóa đơn, trả hàng hoặc tham chiếu nguồn thanh toán; định danh chống trùng phải là ID sự kiện, không phải mã hóa đơn đơn lẻ.</td>
+</tr>
+<tr>
+  <td>Thời gian</td>
+  <td>Thời gian sự kiện tương ứng cơ sở kỳ; header nói rõ.</td>
+</tr>
+<tr>
+  <td>SL</td>
+  <td>Số lượng hàng của giao dịch hợp lệ; không lặp theo payment. Dùng dấu âm cho trả khi hợp đồng lượng cho phép; không cộng đơn vị không tương thích.</td>
+</tr>
+<tr>
+  <td>Doanh thu</td>
+  <td>Doanh thu theo BR-REV; phân biệt với giá trị giao dịch. Nhãn phải rõ cơ sở.</td>
+</tr>
+<tr>
+  <td>Thu khác</td>
+  <td>Khoản liên kết hợp lệ; không cộng thu hộ vào doanh thu tiền hàng. Hợp đồng chi tiết Pending.</td>
+</tr>
+<tr>
+  <td>Phí trả hàng</td>
+  <td>Từ chứng từ trả; phân biệt phí giữ lại và số thực hoàn; công thức chi tiết Pending.</td>
+</tr>
+<tr>
+  <td>Thực thu</td>
+  <td>Khoản tiền thực nhận/hoàn có nguồn; không đánh đồng với doanh thu thuần nếu có thu hộ/khác; ngữ nghĩa chi tiết và phân bổ Pending.</td>
+</tr>
+<tr>
+  <td>Khách hàng / Nhân viên / Phương thức thanh toán</td>
+  <td>Cột tùy chọn; theo scope và dữ liệu nguồn.</td>
+</tr>
+<tr>
+  <td>VAT</td>
+  <td>Chỉ đưa vào khi hợp đồng thuế xác định; hiện không bật.</td>
+</tr>
+<tr>
+  <td>Làm tròn</td>
+  <td>Không hiển thị nếu không có nghiệp vụ. Không đồng nghĩa bỏ quy tắc làm tròn kỹ thuật VND.</td>
+</tr>
+<tr>
+  <td>Tổng cộng</td>
+  <td>Tính toàn tập hợp lệ được phép xem, không theo trang.</td>
+</tr>
+</tbody>
+</table>
+<h3>4.3. Quy tắc tiền đã duyệt</h3>
+<ul>
+<li>Hóa đơn ghi nợ toàn bộ không tạo thực thu. Khoản trả từng phần ghi đúng phần đủ điều kiện, đúng kỳ và một lần. Thu nợ cũ không cộng lại toàn giá hóa đơn.</li>
+<li>Phiếu đặt không là doanh thu. Tiền cọc vào Sổ quỹ khi thực nhận; BR-REV chỉ ghi khi phân bổ vào hóa đơn đủ điều kiện, không sinh thu mới.</li>
+<li>COD dự kiến và giao thành công không đồng nghĩa tiền về shop; chỉ thực nhận đủ điều kiện mới ghi. Phí ship thu hộ không phải doanh thu hàng hóa.</li>
+<li>Trả hàng ghi giá trị hàng trả và tiền hoàn riêng. Cấn nợ chưa thu không phải thực hoàn; giảm doanh thu thực thu khi phần tiền hàng thực hoàn đủ điều kiện, đúng một lần.</li>
+<li>Hủy hợp lệ loại khỏi chỉ số hiện hành; báo cáo as-of/hồi tố qua kỳ chưa xác định. Dùng snapshot giá/giảm giá của chứng từ, không dùng giá bán hiện tại. Không tự cộng tiền góp vốn/chuyển quỹ/thu khác vào doanh thu hàng.</li>
+<li>BR-REV là nguồn chuẩn, không nhân bản công thức riêng; giao dịch chưa đủ hợp đồng không được coi là 0 hoặc số hoàn chỉnh. Thống kê doanh thu thuần cho phép âm.</li>
+</ul>
+<h3>4.4. Ví dụ minh họa (không phải ảnh thật)</h3>
+<p>Hóa đơn 1.000.000 đ sau giảm, ngày 01/12 thu 300.000, ngày 02/12 thu 500.000, ngày 03/12 thu 200.000. Theo ngày bán ghi 1.000.000 đúng một lần (01/12); theo kỳ ghi nhận thực thu trong giả định không phí/cọc/thu hộ lần lượt 300.000, 500.000, 200.000; tổng 1.000.000. Không lặp SL trên ba khoản thanh toán. Nếu 02/12 thu 500.000 của hóa đơn cũ khác, cũng phản ánh theo ngày thực thu nếu đủ điều kiện. Ví dụ khác: tiền COD 429.000 gồm hàng 399.000 và ship thu hộ 30.000, khi thực nhận đủ thì quỹ +429.000, doanh thu hàng đủ điều kiện +399.000. Khoản trả thực tế có thể âm theo BR-REV.</p>
+<h2>5. Mối quan tâm Hàng hóa</h2>
+<p>CONFIRMED về phạm vi; mẫu UI/cột chi tiết PROPOSED, chưa có ảnh. Từ sự kiện bán hoàn tất và trả hợp lệ theo nguồn; theo SKU thực và đơn vị cơ sở/tương thích; không nhân theo thanh toán. Không dùng phiếu đặt làm lượng bán; không tự coi chuyển hoàn là phiếu trả bán trùng. Gợi ý bảng: mã, tên, ĐVT, SL bán, SL trả, SL ròng; các chỉ tiêu tiền nếu bổ sung phải dùng BR-REV và quyền tương ứng. Không cộng sản phẩm khác đơn vị thành một con số chung không rõ nghĩa. Mốc đủ điều kiện lấy từ module nguồn; quy đổi, nhiều đơn vị, hoàn/đổi và scope thuộc tính còn Pending. Không sửa tồn kho.</p>
+<h2>6. Mối quan tâm Thu chi</h2>
+<p>CONFIRMED về phạm vi; mẫu chưa có ảnh. Đọc trực tiếp voucher hợp lệ Sổ quỹ theo kỳ, không tự sinh phiếu. Gợi ý bảng: mã phiếu, thời gian, loại, người nộp/nhận, quỹ, tiền thu/chi và tổng theo tập lọc. Thu dương, chi âm; phiếu hủy không đóng góp chỉ số hiện hành. Tổng quỹ loại transfer nội bộ khỏi thu/chi bên ngoài theo CASH-D95. Nếu xem từng quỹ, hai vế chuyển vẫn là biến động của quỹ đó. Không lấy tổng thu làm doanh thu; không tự xem tổng dòng lọc là tồn quỹ. Nếu hiển thị chỉ số số dư thì dùng đúng CASH-D16 (quỹ + kỳ, không bị bộ lọc chi tiết tác động) và ghi nhãn. Chưa xác nhận selector quỹ, cột cụ thể, cách hiển thị transfer trong chi tiết; không mở Báo cáo tài chính thay thế.</p>
+<h2>7. Viewer, xuất, in</h2>
+<p>Cùng FT-COMMON-005: refresh, first/prev/next/last, nhập trang, zoom, search nội dung, fullscreen; PDF, Excel, in. PDF và in cùng snapshot preview; Excel dùng numeric và toàn tập lọc, không chỉ trang hiện tại. Hiển thị cùng kỳ/mode/filter/scope; không lưu hồ sơ báo cáo riêng, audit xuất vẫn tồn tại. Không dựa vào việc frontend ẩn nút để bảo vệ dữ liệu. Quy tắc kích thước file, format trang, retention snapshot, phương thức tái tạo và thông báo lỗi xuất Pending kỹ thuật. Không giả định icon xuất của KiotViet hỗ trợ định dạng nào ngoài những chức năng Mya đã duyệt.</p>
+<h2>8. Trạng thái UI</h2>
+<table>
+<thead>
+<tr>
+  <th>Trạng thái</th>
+  <th>Hành vi</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>Loading</td>
+  <td>Hiện trạng thái tải; ngăn xuất dữ liệu chưa sẵn sàng.</td>
+</tr>
+<tr>
+  <td>Data</td>
+  <td>Header, bảng, total và toolbar.</td>
+</tr>
+<tr>
+  <td>Empty</td>
+  <td>Báo cáo không có dữ liệu; giữ bộ lọc; không phải lỗi.</td>
+</tr>
+<tr>
+  <td>Error</td>
+  <td>Thông báo và thử lại; không hiển thị số 0 giả.</td>
+</tr>
+<tr>
+  <td>Invalid filter</td>
+  <td>Giải thích điều kiện không hợp lệ, không gửi yêu cầu vô nghĩa.</td>
+</tr>
+<tr>
+  <td>Forbidden</td>
+  <td>Chặn xem/trường/xuất theo scope backend.</td>
+</tr>
+<tr>
+  <td>Exporting</td>
+  <td>Hiện xử lý, không gửi lặp; thất bại cho thử lại.</td>
+</tr>
+<tr>
+  <td>Stale</td>
+  <td>Có thể refresh; không trộn snapshot cũ/mới; xử lý theo viewer.</td>
+</tr>
+</tbody>
+</table>
+<h2>9. Phân quyền và NFR</h2>
+<p>Admin trong quyền nghiệp vụ đã duyệt; Staff deny-by-default, phân quyền xem report, xem doanh thu, xem thực thu/dữ liệu khách, phạm vi nhân viên, in, PDF và Excel. Backend áp dụng cùng scope từ truy vấn đến tổng và export; quyền bán không cấp quyền báo cáo. Audit xuất nhạy cảm (actor, kỳ/filter/scope, thời điểm, loại file — chi tiết schema PROPOSED); tránh lưu PII thừa. Không sửa hóa đơn, payment, công nợ, kho hoặc ledger. Performance/SLA/giới hạn date range chưa chốt; dữ liệu nhiều dùng phân trang/tính tổng đúng thay vì cắt ngầm. Không công bố dữ liệu không đủ quyền thông qua tổng. Mã API/ma trận RBAC chưa chốt.</p>
+<h2>10. Traceability và các tài liệu liên quan</h2>
+<p><a href="../../../01-reference-analysis/bao-cao/cuoi-ngay/reference-notes.md">Ảnh và 9 reminder</a> · <a href="../../../07-management/report-daily-decisions-v1.0.md">82 quyết định</a> · <a href="../../../03-feature-specs/bao-cao/report-daily-features.md">Feature</a> · <a href="../../../04-business-rules/report-daily-rules.md">BR</a> · <a href="../../../05-user-flows/bao-cao/report-daily-flow.md">Flow</a> · <a href="../../../06-testing/bao-cao/report-daily-ac-tc.md">AC/TC</a> · <a href="../../../07-management/report-daily-integration-register.md">Hợp đồng tích hợp và Pending</a>.</p>
+<p>Không dùng bản này làm căn cứ mở tất cả chức năng production; hợp đồng nguồn, sáu báo cáo còn lại và kiểm thử ứng dụng chưa hoàn thành.</p>
+</main></body></html>

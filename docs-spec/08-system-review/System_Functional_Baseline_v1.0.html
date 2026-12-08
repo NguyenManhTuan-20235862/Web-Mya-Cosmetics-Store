@@ -1,0 +1,229 @@
+<!doctype html><html lang="vi"><meta charset="utf-8"><title>System Functional Baseline v1.0</title><style>body{font-family:system-ui,sans-serif;line-height:1.65;color:#172033;max-width:1100px;margin:32px auto;padding:0 24px}h1,h2,h3{line-height:1.3}h1{color:#183c62}table{border-collapse:collapse;width:100%;font-size:14px}td,th{border:1px solid #d2dbe6;padding:9px;vertical-align:top}th{background:#e9f0f8;text-align:left}a{color:#125b93}code{background:#f1f3f5} @media print{body{margin:0;max-width:none}table{break-inside:auto}tr{break-inside:avoid}}</style><body><h1>System Functional Baseline v1.0 — Mya Cosmetics</h1>
+<p><strong>Ngày chốt:</strong> 05/12/2026 · <strong>Phạm vi:</strong> hệ quản trị một cửa hàng, một kho · <strong>Trạng thái:</strong> CONFIRMED – baseline cấp hệ thống có giới hạn; chưa production-ready.</p>
+<h2>1. Thẩm quyền và phạm vi</h2>
+<p>Nguồn: <code>docs-spec_system_review_v1.0.zip</code> (278 file); <a href="System_Cross_Module_Review_v1.0.md">báo cáo rà soát</a>. Chủ dự án xác nhận: Câu 1 A, câu 8 B, đồng ý 8 đề xuất còn lại. Tài liệu này là lớp quy tắc hiện hành, ưu tiên hơn nội dung cũ chỉ tại điểm mâu thuẫn được nêu. Các tài liệu cũ tiếp tục có hiệu lực ở phần không mâu thuẫn; tài liệu tham khảo ảnh và decision log lịch sử không phải lệnh triển khai. Không thay trạng thái SCR-ORD-RET-002 Draft v0.2; 30/31 màn có baseline chức năng giới hạn. 8 module, 31 màn; không bổ sung Kênh bán, nhóm khách hàng, đối tác giao hàng, dòng tiền giao hàng, báo cáo tài chính, tính lương. Không thay mã nguồn hoặc dữ liệu shop.</p>
+<h2>2. Quyết định cấp hệ thống (CONFIRMED)</h2>
+<table>
+<thead>
+<tr>
+  <th>ID</th>
+  <th>Câu / phát hiện</th>
+  <th>Quy tắc hiện hành</th>
+  <th>Trạng thái triển khai</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>SFB-01</td>
+  <td>1A / SYS-01</td>
+  <td>Cấm bán/xuất vượt tồn trong MVP. Phiếu đặt không giữ/trừ tồn, vẫn được đặt vượt tồn.</td>
+  <td>Chính sách chốt; gate cost, đồng thời và dữ liệu tồn âm cũ chưa đóng</td>
+</tr>
+<tr>
+  <td>SFB-02</td>
+  <td>2 / SYS-02</td>
+  <td>Ưu tiên trả theo hóa đơn hoàn tất; tách nhận hàng và hoàn tiền; đổi hàng chỉ bật khi có hợp đồng hai chứng từ.</td>
+  <td>RET-002 vẫn Draft; Trả nhanh/đổi hàng và ngoại lệ Pending</td>
+</tr>
+<tr>
+  <td>SFB-03</td>
+  <td>3 / SYS-03</td>
+  <td>Nguồn thanh toán dùng chung; mỗi khoản thực thu/chi ghi nhận một lần; cọc không thu lại khi phân bổ.</td>
+  <td>Hợp đồng allocation, cutoff và reversal cần hoàn tất</td>
+</tr>
+<tr>
+  <td>SFB-04</td>
+  <td>4 / SYS-04</td>
+  <td>COD thực nhận xác nhận thủ công, độc lập trạng thái giao; đối soát phức tạp Pending.</td>
+  <td>Custody, partial COD, phí, chuyển hoàn ngoại lệ Pending</td>
+</tr>
+<tr>
+  <td>SFB-05</td>
+  <td>5 / SYS-05</td>
+  <td>Chỉ mở hủy đã có quy tắc đầy đủ; không xóa lịch sử giao dịch đã ghi nhận.</td>
+  <td>Reversal theo loại chứng từ chưa chốt</td>
+</tr>
+<tr>
+  <td>SFB-06</td>
+  <td>6 / SYS-07</td>
+  <td>Phân biệt doanh thu tiền hàng thực thu và doanh thu thuần theo giao dịch; chỉ đối soát cùng basis/kỳ/phạm vi.</td>
+  <td>Mapping cutoff và mốc đủ điều kiện chưa hoàn tất</td>
+</tr>
+<tr>
+  <td>SFB-07</td>
+  <td>7 / SYS-08,09,10</td>
+  <td>Hợp đồng chung UOM, làm tròn, allocation, công nợ và snapshot lịch sử.</td>
+  <td>Chi tiết precision, phần dư, ngoại lệ cần chốt</td>
+</tr>
+<tr>
+  <td>SFB-08</td>
+  <td>8B / SYS-11</td>
+  <td>Bỏ Kênh bán toàn hệ thống, kể cả POS tạo hóa đơn.</td>
+  <td>Phạm vi chốt; cần kiểm tra UI/API/export khi triển khai</td>
+</tr>
+<tr>
+  <td>SFB-09</td>
+  <td>9 / SYS-06</td>
+  <td>Admin/Staff; quyền chi tiết và tách quyền xem dữ liệu tài chính nhạy cảm.</td>
+  <td>Ma trận quyền, API enforcement và test chưa hoàn tất</td>
+</tr>
+<tr>
+  <td>SFB-10</td>
+  <td>10 / SYS-12</td>
+  <td>Quy tắc hiện hành có ưu tiên, lưu lịch sử quyết định và phiên bản.</td>
+  <td>Lớp override và chỉ mục đã lập; chưa refactor toàn bộ tài liệu</td>
+</tr>
+</tbody>
+</table>
+<h2>3. Hợp đồng nghiệp vụ bắt buộc</h2>
+<h3>3.1 Kho và chứng từ</h3>
+<ul>
+<li>Mỗi SKU vật lý có một số tồn cơ bản; lượng xuất là tổng mọi dòng/đơn vị quy đổi của cùng SKU. Kiểm tra đủ tồn tại mốc ghi nhận xuất thực tế, không chỉ tại lúc tìm hàng hay khi mở tab. Cảnh báo UI không thay kiểm tra server; nếu thiếu tồn phải từ chối ghi nhận xuất, không phát sinh biến động dở dang. Thiết kế đề xuất để đáp ứng quyết định: atomic check-and-post, khóa hoặc kiểm soát phiên bản phù hợp, idempotency theo sự kiện. Cơ chế kỹ thuật cụ thể chưa chọn.</li>
+<li>Tại shop: ghi xuất đúng mốc hóa đơn hợp lệ theo INV. Giao hàng: ghi xuất khi <strong>Đã lấy hàng</strong> theo DEL-D54; không xuất khi tạo hóa đơn giao hàng/vận đơn, không xuất lại khi giao thành công. Nếu thiếu hàng tại mốc xuất, không chuyển sang trạng thái ghi nhận xuất thành công. Không tự tạo cơ chế giữ hàng mới. Đặt hàng không tác động kho/cost/thẻ kho; cảnh báo đặt vượt tồn vẫn hợp lệ.</li>
+<li>Nhập hàng: tăng theo đơn vị cơ bản, WAC khi đủ dữ liệu. Tồn âm lịch sử vẫn hiển thị đúng dấu, cảnh báo; không tự sửa thành 0, không tự bỏ chặn BR-IMP2-24 trước khi chốt đường phục hồi và giá vốn. Cấm tạo tồn âm mới không tự giải quyết dữ liệu âm đã tồn tại. Kiểm kho theo quy tắc nguồn; phiếu cân bằng không hủy trong MVP. Trả hàng nhập chặn vượt tồn. Trả bán chỉ nhập lượng thực nhận đủ điều kiện đã xuất, không trùng chuyển hoàn.</li>
+<li>Ví dụ tồn 2, bán 3: chặn xuất, tồn vẫn 2; hai giao dịch đồng thời mỗi giao dịch xuất 2 với tồn 2: tối đa một giao dịch thành công. Đặt 3 khi tồn 2: có thể lập phiếu đặt, lúc chuyển hóa đơn vẫn kiểm tra đủ tồn tại mốc xuất.</li>
+</ul>
+<h3>3.2 Tiền, trả hàng và vận đơn</h3>
+<ul>
+<li>Tiền nhận từ khách, chi NCC, thu/chi công nợ, cọc và COD phải truy về một sự kiện tiền thực có ID duy nhất; allocation là liên kết riêng, không sinh phiếu thu/chi trùng. Ghi nhận lại hoặc retry không làm tăng tiền; khoản không phân bổ không tự là doanh thu. Không ghi nhận tiền theo giá trị dự kiến. Tiền ngoài hệ thống không tự được xác minh hay hoàn bằng rollback nội bộ.</li>
+<li>Trả theo hóa đơn hoàn tất: cap số lượng lũy kế theo dòng bán nguồn và phần đủ điều kiện còn trả. Nhận hàng và hoàn tiền tách sự kiện; hàng đủ điều kiện thực nhận mới nhập kho, sử dụng cost lịch sử; giảm nợ chưa thu theo rule gốc, hoàn tiền thực tế mới chi quỹ. Không tự bật RET-002 cho đến khi hợp đồng sự kiện, allocation, phí, cost, rollback và kiểm thử hoàn tất. Hàng đổi chỉ bật sau khi chốt chứng từ trả + bán thay thế, bù trừ và lỗi một vế. Trả nhanh giữ Pending.</li>
+<li>COD dự kiến không phải tiền thực nhận; giao thành công không tự thu COD. Nhân viên được cấp quyền xác nhận thực nhận, ghi nguồn và thời gian, chống thu trùng. Nếu đã cọc hoặc thu trước thì không thu lại phần đó; cách phân bổ phí/partial/custody Pending. Chuyển hoàn chỉ nhập phần thực nhận đủ điều kiện từng xuất, không trùng trả hàng; không tự hoàn tiền.</li>
+<li>Hủy: phiếu tạm và các thao tác đã có rule đầy đủ được phép theo quyền. Posted facts không bị xóa; nghiệp vụ đảo kho/công nợ/quỹ cần hợp đồng riêng và audit. Không suy ra rằng mọi nút Hủy quan sát trong KiotViet đã được phép bật.</li>
+</ul>
+<h3>3.3 Báo cáo, công nợ và dữ liệu lịch sử</h3>
+<ul>
+<li>Dashboard/Cuối ngày dùng basis thực thu mặc định theo BR-REV; Báo cáo Bán hàng hỗ trợ hai basis đã duyệt; Hàng hóa/Khách hàng/Nhân viên dùng giá trị giao dịch theo quy tắc nguồn. Gắn tên basis trên UI và export. Tiền thu thực tế không bằng tổng bán; báo cáo NCC theo giá trị nhập/trả, không đồng nhất chi tiền. Không ghép cost lịch sử theo ngày xuất với doanh thu thực thu khác kỳ để tính lợi nhuận. Chỉ đối soát cùng kỳ, basis, scope và quyền; chưa tự quyết cutoff.</li>
+<li>Giá bán, giá nhập, cost, hệ số quy đổi, giảm giá và thông tin giao dịch lịch sử được snapshot theo hợp đồng nguồn; không hồi tố khi sửa danh mục/bảng giá. Tổng phân bổ phải bằng giá trị nguồn; không nhân đôi theo dòng hoặc đơn vị. Precision, tie-break và số dư làm tròn là Pending thiết kế.</li>
+<li>Ledger công nợ có dấu và allocation tới chứng từ riêng; điều chỉnh tổng không tự sửa chi tiết hóa đơn, không tạo dòng tiền. Không tự thu/chi khi đổi trạng thái, không tự bù trừ khi chưa có hợp đồng. Cách xử lý số dư âm, credit chưa phân bổ, cutoff, đối soát chi tiết Pending theo nguồn.</li>
+</ul>
+<h3>3.4 Phạm vi giao diện và quyền</h3>
+<ul>
+<li>Kênh bán bị loại khỏi mọi màn hình tạo/sửa/xem/lọc/cột, dropdown, cấu hình, báo cáo, in/xuất và yêu cầu dữ liệu mới. Không khôi phục bằng tên khác. Chưa quyết migration dữ liệu lịch sử; không xóa cột hoặc dữ liệu cũ một cách tự động. INV2-D14–16/D84 và phần giữ ngoại lệ Kênh bán ở INV create hết hiệu lực đối với thiết kế Mya; ảnh tham khảo vẫn nguyên.</li>
+<li>Admin quản trị; Staff được cấp quyền chi tiết. Tách xem giá vốn/lợi nhuận/doanh thu/công nợ, thu/chi/hủy, export và drilldown. Quyền kiểm tại server, deny-by-default; không chỉ ẩn nút. Người tạo từ phiên xác thực; không tự cấp quyền. Ma trận action × state × field × scope × endpoint, Last Admin, session/recovery/MFA, audit và test còn phải chốt; không khẳng định triển khai.</li>
+</ul>
+<h2>4. Chỉ mục nguồn hiện hành</h2>
+<table>
+<thead>
+<tr>
+  <th>Phạm vi</th>
+  <th>Quy tắc nguồn</th>
+  <th>Override</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>Inventory/Product/Stocktake</td>
+  <td>inventory-rules, product-rules, stocktake-rules</td>
+  <td>SFB-01,07</td>
+</tr>
+<tr>
+  <td>Pricing</td>
+  <td>pricing-rules</td>
+  <td>SFB-07,08; bỏ nhóm khách theo quyết định CUS trước</td>
+</tr>
+<tr>
+  <td>Purchase/Supplier</td>
+  <td>purchase-receipt-create/list-rules, purchase-return-rules, supplier-rules</td>
+  <td>SFB-01,03,05,07</td>
+</tr>
+<tr>
+  <td>Booking/POS</td>
+  <td>booking-rules, invoice-create/list-rules</td>
+  <td>SFB-01,03,05,08</td>
+</tr>
+<tr>
+  <td>Return</td>
+  <td>sales-return-rules, SCR-ORD-RET-002</td>
+  <td>SFB-02,03,05,07</td>
+</tr>
+<tr>
+  <td>Shipment/Delivery</td>
+  <td>shipment-rules, delivery-rules</td>
+  <td>SFB-01,04,05</td>
+</tr>
+<tr>
+  <td>Customer/Cashbook</td>
+  <td>customer-rules, cashbook-rules</td>
+  <td>SFB-03,05,07</td>
+</tr>
+<tr>
+  <td>Employee</td>
+  <td>employee-rules</td>
+  <td>SFB-09</td>
+</tr>
+<tr>
+  <td>Dashboard/Reports</td>
+  <td>revenue-rules, report-*-rules</td>
+  <td>SFB-06,07,08,09</td>
+</tr>
+</tbody>
+</table>
+<p>Xem <a href="System_Override_Index_v1.0.md">danh mục đối chiếu file</a>. Nội dung lịch sử chưa được xóa khỏi từng tài liệu; banner điều hướng ưu tiên baseline này. Không áp dụng override đối với số liệu quan sát ảnh.</p>
+<h2>5. Điều kiện chưa đóng (không phải câu hỏi đã xác nhận lại)</h2>
+<table>
+<thead>
+<tr>
+  <th>Gate</th>
+  <th>Trạng thái</th>
+  <th>Cần hoàn thành trước khi bật</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>G01 – Inventory</td>
+  <td>Pending implementation contract</td>
+  <td>Kiểm tra đồng thời, rollback, mốc xuất, phục hồi tồn âm cũ và cost</td>
+</tr>
+<tr>
+  <td>G02 – Return</td>
+  <td>Pending functional detail</td>
+  <td>RET-002, receipt/refund, cap lũy kế, cost lịch sử, hàng đổi</td>
+</tr>
+<tr>
+  <td>G03 – Payment</td>
+  <td>Pending integration</td>
+  <td>ID sự kiện, allocation/cọc/partial, cutoff, giao dịch ngoài</td>
+</tr>
+<tr>
+  <td>G04 – COD</td>
+  <td>Pending integration</td>
+  <td>Custody, phí, partial, chuyển hoàn thiếu/hỏng và đảo tiền</td>
+</tr>
+<tr>
+  <td>G05 – Cancel/reversal</td>
+  <td>Pending functional detail</td>
+  <td>Ma trận theo trạng thái và chứng từ, audit và hiệu lực kỳ</td>
+</tr>
+<tr>
+  <td>G06 – RBAC</td>
+  <td>Pending security design</td>
+  <td>Ma trận quyền chi tiết, enforcement, session và test</td>
+</tr>
+<tr>
+  <td>G07 – Reporting</td>
+  <td>Pending contract</td>
+  <td>Mốc hiệu lực và cutoff; cùng basis, số liệu nguồn, quyền</td>
+</tr>
+<tr>
+  <td>G08 – Precision/debt</td>
+  <td>Pending contract</td>
+  <td>UOM precision, allocation, rounding, credit, reconciliation</td>
+</tr>
+<tr>
+  <td>G09 – Scope cleanup</td>
+  <td>Pending implementation</td>
+  <td>Không Kênh bán toàn hệ thống; xử lý tương thích dữ liệu cũ</td>
+</tr>
+<tr>
+  <td>G10 – Reference UI</td>
+  <td>Pending evidence</td>
+  <td>Giữ toàn bộ mục ảnh thiếu, không yêu cầu thao tác dữ liệu thật</td>
+</tr>
+</tbody>
+</table>
+<p>Không đóng dependency cũ chỉ vì quyết định cấp hệ thống đã chốt. Xem <a href="System_Pending_Register_v1.0.md">pending lịch sử</a> và <a href="../07-management/dependency-register.md">dependency hiện hành</a>.</p>
+<h2>6. Acceptance criteria cấp hệ thống (đặc tả, chưa chạy)</h2>
+<p>Xem <a href="../06-testing/system-acceptance-v1.0.md">ca nghiệm thu hệ thống</a>. Các AC/TC cũ cho phép bán âm hoặc giữ Kênh bán tại POS bị thay thế trong phần mâu thuẫn; các AC/TC độc lập khác giữ nguyên. Không có bằng chứng chạy ứng dụng, kiểm thử DB/API hay UAT.</p>
+<h2>7. Bước tiếp theo</h2>
+<p>Technical Design: chốt hợp đồng giao dịch, ERD/ledger, state machine, RBAC và các gate G01–G08 trước khi bật ghi dữ liệu thật. Sau đó UI/UX, lập trình, test/UAT và deployment. Có thể prototype chỉ đọc trước. Không coi xác nhận 10 quyết định là phê duyệt tất cả chi tiết kỹ thuật chưa nêu.</p>
+</body></html>

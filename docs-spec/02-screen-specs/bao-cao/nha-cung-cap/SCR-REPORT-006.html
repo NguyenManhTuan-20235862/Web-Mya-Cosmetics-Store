@@ -1,0 +1,320 @@
+<!DOCTYPE html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>SCR-REPORT-006 v1.0</title><style>body{background:#f4f6fa;color:#172438;font:16px/1.65 system-ui,sans-serif;margin:0;padding:32px 16px}main{max-width:1020px;margin:auto;padding:32px;background:white;border:1px solid #d8e1eb;border-radius:12px}h1{font-size:28px;color:#103d70}h2{font-size:22px;color:#184d86;border-bottom:1px solid #cbd9e6;padding-bottom:6px}h3{font-size:18px}table{border-collapse:collapse;width:100%;font-size:14px}th,td{border:1px solid #dce4eb;padding:9px;text-align:left;vertical-align:top}th{background:#e9f2fb}tr:nth-child(even){background:#f8fafc}li{margin:5px 0}code{background:#edf1f6;padding:2px 4px;overflow-wrap:anywhere}@media print{body{background:white;padding:0}main{border:0;padding:0}tr{break-inside:avoid}}</style></head><body><aside style="padding:12px 16px;margin:12px;border:1px solid #9ca3af;background:#f3f4f6;color:#172033;font:14px/1.5 system-ui"><strong>Quy tắc hiện hành 05/12/2026:</strong> <a href="../../../08-system-review/System_Functional_Baseline_v1.0.html">System Functional Baseline v1.0</a> ưu tiên khi mâu thuẫn. Cấm xuất vượt tồn; bỏ Kênh bán; Pending và quy tắc không mâu thuẫn giữ nguyên.</aside><main><h1>SCR-REPORT-006 — Báo cáo nhà cung cấp</h1>
+<p><strong>v1.0 — Functional Baseline giới hạn — CONFIRMED — 05/12/2026.</strong> Người dùng xác nhận toàn bộ 72 đề xuất và giữ tất cả ảnh còn thiếu Pending. 3 ảnh tham chiếu; 11 REM Pending; chốt UI Nhập hàng theo ảnh, chỉ chốt nguyên tắc Công nợ và Hàng nhập theo NCC. Không sửa ứng dụng, chưa chạy test ứng dụng, chưa deploy.</p>
+<h2>1. Quan sát từ ảnh (OBSERVED)</h2>
+<table>
+<thead>
+<tr>
+  <th>Ảnh</th>
+  <th>Nội dung</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>1 — 071629</td>
+  <td>Màn Báo cáo nhà cung cấp, tab Biểu đồ, Mối quan tâm Nhập hàng, Tuần này, Tùy chỉnh, tìm NCC theo mã/tên/điện thoại. Biểu đồ thanh ngang Top 10 nhà cung cấp nhập hàng nhiều nhất (đã trừ trả hàng), 3 thanh.</td>
+</tr>
+<tr>
+  <td>2 — 071635</td>
+  <td>Dropdown Mối quan tâm: Nhập hàng, Công nợ, Hàng nhập theo NCC. Không thấy giao diện hai mục sau.</td>
+</tr>
+<tr>
+  <td>3 — 071702</td>
+  <td>Tab Báo cáo; Xuất tất cả; Hiển thị dọc; viewer; ngày lập 05/12/2026 14:16; kỳ 30/11–05/12/2026; Chi nhánh trung tâm. Cột mã NCC, tên NCC, giá trị nhập, giá trị trả, giá trị (thuần); dấu + cạnh mã; chưa quan sát khi mở.</td>
+</tr>
+</tbody>
+</table>
+<h3>Đối soát mẫu (không phải dữ liệu hệ thống mới)</h3>
+<table>
+<thead>
+<tr>
+  <th>Mã</th>
+  <th>Nhà cung cấp</th>
+  <th style="text-align:right">Giá trị nhập</th>
+  <th style="text-align:right">Giá trị trả</th>
+  <th style="text-align:right">Giá trị thuần</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>NCC0005</td>
+  <td>Cửa hàng Đại Việt</td>
+  <td style="text-align:right">5.558.000</td>
+  <td style="text-align:right">0</td>
+  <td style="text-align:right">5.558.000</td>
+</tr>
+<tr>
+  <td>NCC0002</td>
+  <td>Công ty Hoàng Gia</td>
+  <td style="text-align:right">4.353.000</td>
+  <td style="text-align:right">0</td>
+  <td style="text-align:right">4.353.000</td>
+</tr>
+<tr>
+  <td>NCC0004</td>
+  <td>Đại lý Hồng Phúc</td>
+  <td style="text-align:right">3.298.000</td>
+  <td style="text-align:right">0</td>
+  <td style="text-align:right">3.298.000</td>
+</tr>
+<tr>
+  <td>SL NCC: 3</td>
+  <td>Tổng</td>
+  <td style="text-align:right">13.209.000</td>
+  <td style="text-align:right">0</td>
+  <td style="text-align:right">13.209.000</td>
+</tr>
+</tbody>
+</table>
+<p>Ảnh không cho biết quy tắc dấu của giá trị trả khi khác 0; trình bày dương là đề xuất. Giá trị biểu đồ lấy từ bảng, không đọc số xấp xỉ theo chiều dài thanh.</p>
+<h2>2. 72 quyết định CONFIRMED (RSUP-D001–072)</h2>
+<h3>Phạm vi và bố cục</h3>
+<ol>
+<li>Màn hình Báo cáo &gt; Nhà cung cấp (SCR-REPORT-006), chỉ đọc.</li>
+<li>Hai kiểu hiển thị Biểu đồ/Báo cáo; mặc định Biểu đồ.</li>
+<li>Mối quan tâm mặc định Nhập hàng; ba lựa chọn Nhập hàng, Công nợ, Hàng nhập theo NCC.</li>
+<li>Giữ bộ lọc chung khi đổi kiểu hiển thị.</li>
+<li>Dùng FT-COMMON-005 và FT-COMMON-006; không tạo engine riêng.</li>
+<li>Không có bộ lọc chi nhánh; tiêu đề báo cáo ghi tên shop.</li>
+<li>Không thêm lọc nhóm NCC vào báo cáo hiện tại; không xóa nhóm NCC của module Mua hàng.</li>
+<li>Không bổ sung quảng cáo, gói dịch vụ hay menu ngoài phạm vi.</li>
+<li>Chỉ chốt UI Nhập hàng theo ảnh; hai mối quan tâm còn lại có nghiệp vụ đề xuất, giao diện Pending.</li>
+</ol>
+<h3>Bộ lọc và kỳ báo cáo</h3>
+<ol start="10">
+<li>Mặc định Tuần này, theo thứ Hai–Chủ nhật, đến thời điểm hiện tại nếu kỳ chưa kết thúc.</li>
+<li>Dùng preset ngày chung gồm Hôm nay, Hôm qua, 7 ngày qua, Tuần này, Tuần trước, Tháng này, Tháng trước, Toàn thời gian và Tùy chỉnh; các preset chưa thấy trong ảnh là đề xuất.</li>
+<li>Khoảng tùy chỉnh gồm từ ngày/đến ngày; bắt buộc thứ tự hợp lệ.</li>
+<li>Theo múi giờ shop Việt Nam, bao gồm ngày đầu và ngày cuối; thực thi khoảng nửa mở theo timestamp.</li>
+<li>Tìm NCC theo mã, tên, điện thoại, không phân biệt hoa thường và dấu tiếng Việt ở tên.</li>
+<li>Cho chọn nhiều NCC theo ID; không chọn nghĩa là tất cả trong quyền.</li>
+<li>Cho tìm cả NCC ngừng hoạt động để xem giao dịch lịch sử.</li>
+<li>Kết hợp điều kiện khác nhau bằng AND; nhiều NCC là OR.</li>
+<li>Đổi lọc tải lại, reset trang báo cáo; giữ dữ liệu cũ chỉ khi gắn nhãn rõ nếu lỗi.</li>
+</ol>
+<h3>Biểu đồ và bảng Nhập hàng</h3>
+<ol start="19">
+<li>Biểu đồ thanh ngang Top 10 theo giá trị nhập thuần, không theo số lượng hoặc tiền đã chi.</li>
+<li>Sắp giảm dần, hòa theo mã NCC/ID ổn định.</li>
+<li>Có dưới 10 NCC chỉ hiển thị số thực có, không thêm dòng giả.</li>
+<li>Cho hiển thị NCC chỉ phát sinh trả hàng và giá trị thuần âm; trục zero rõ ràng.</li>
+<li>Hover/focus hiển thị mã, tên, giá trị nhập, trả, thuần chính xác bằng VND.</li>
+<li>Biểu đồ và bảng dùng một tập dữ liệu nhất quán.</li>
+<li>Bảng có 5 cột: mã NCC, tên NCC, giá trị nhập, giá trị trả, giá trị thuần.</li>
+<li>Hàng tổng ghi số NCC distinct có phát sinh hợp lệ và tổng tiền toàn tập lọc, không chỉ Top 10 hoặc trang.</li>
+<li>Mã NCC liên kết hồ sơ theo quyền; dấu + mở chi tiết nhập/trả theo NCC, trường chi tiết chính xác Pending.</li>
+</ol>
+<h3>Công thức và nguồn Nhập hàng</h3>
+<ol start="28">
+<li>Giá trị nhập dùng phiếu nhập đã hoàn thành, sau giảm dòng và giảm toàn phiếu theo BR-IMP2-19/20 và SUP-R30.</li>
+<li>Giá trị trả dùng phiếu trả hàng nhập đã hoàn thành theo BR-RET-46; không dùng tiền NCC thực hoàn.</li>
+<li>Hiển thị giá trị trả dương, có chú thích; giá trị thuần = nhập − trả.</li>
+<li>Ghi nhận nhập theo ngày nghiệp vụ phiếu nhập hợp lệ và trả theo ngày nghiệp vụ phiếu trả hợp lệ; không kéo trả về kỳ nhập gốc; mapping cutoff kỹ thuật Pending.</li>
+<li>Loại phiếu tạm, bị hủy/vô hiệu; nếu có reversal hợp lệ chỉ đọc nguồn canonical; hủy hoàn thành đang Pending.</li>
+<li>Không lọc giá trị nhập theo ngày thanh toán; trả NCC một phần hoặc toàn bộ không làm đổi giá trị nhập.</li>
+<li>Cấn công nợ, điều chỉnh và chiết khấu thanh toán NCC không làm đổi tổng mua, tổng trả hay giá vốn lịch sử.</li>
+<li>Không dùng tồn × giá vốn hiện tại hoặc giá bán để tính giá trị nhập; không coi thiếu snapshot bằng 0.</li>
+<li>Mỗi chứng từ hợp lệ tính một lần theo ID, không nhân bản qua join dòng hàng, thanh toán hay nhóm.</li>
+</ol>
+<h3>Công nợ nhà cung cấp</h3>
+<ol start="37">
+<li>Dùng Supplier Debt Ledger duy nhất, không cộng trực tiếp từ phiếu chi và nghĩa vụ một lần nữa.</li>
+<li>Nợ đầu kỳ = số dư hợp lệ ngay trước thời điểm bắt đầu kỳ.</li>
+<li>Tăng nợ gồm nhập hoàn thành và điều chỉnh tăng hợp lệ; giảm nợ gồm thanh toán, trả hàng và điều chỉnh/chiết khấu giảm theo ledger.</li>
+<li>Giảm nợ biểu diễn độ lớn dương; nợ cuối = đầu + tăng − giảm, giữ dấu của số dư.</li>
+<li>Khi trả hàng có hoàn tiền, đọc các bút toán −R và +F của BR-RET; cấn nợ ròng −O, không trừ R và O thêm lần nữa.</li>
+<li>Không tính phân bổ thanh toán như một lần giảm nợ thứ hai; voucher chỉ dùng đối soát.</li>
+<li>Giữ NCC không hoạt động hoặc có số dư đầu/cuối khác 0 kể cả không phát sinh trong kỳ.</li>
+<li>Đề xuất bảng mã/tên NCC, nợ đầu, tăng, giảm, nợ cuối; chứng từ chi tiết theo quyền; UI/biểu đồ chưa có ảnh giữ Pending.</li>
+<li>Nợ âm, ứng trước, hoàn chưa đủ, mở số dư, hủy/reversal, khóa kỳ theo gate nguồn; không tự kích hoạt.</li>
+</ol>
+<h3>Hàng nhập theo NCC</h3>
+<ol start="46">
+<li>Đề xuất báo cáo chi tiết theo NCC × SKU × đơn vị giao dịch, chỉ đọc.</li>
+<li>Nguồn là dòng phiếu nhập/trả hợp lệ; không dùng danh sách NCC gắn sản phẩm hiện tại thay cho giao dịch.</li>
+<li>Cột đề xuất mã/tên NCC, mã/tên hàng, ĐVT, SL nhập, giá trị nhập, SL trả, giá trị trả, SL và giá trị ròng.</li>
+<li>Giá trị dòng nhập sau phân bổ giảm toàn phiếu lấy snapshot nguồn; giá trả ròng theo dòng nhập gốc.</li>
+<li>SL trả dương, SL ròng = SL nhập − SL trả; âm hợp lệ do lệch kỳ.</li>
+<li>Dùng factor snapshot để quy về đơn vị cơ bản khi cần; không cộng đơn vị không tương thích hoặc trùng tồn vật lý.</li>
+<li>Hàng tặng có giá 0 vẫn tính số lượng hợp lệ; SKU inactive giữ lịch sử.</li>
+<li>Tổng tiền chi tiết đối soát tổng Nhập hàng cùng bộ lọc và basis; không ép tổng số lượng khác đơn vị.</li>
+<li>Bố cục nhóm, drilldown, bộ lọc bổ sung, biểu đồ và mặc định kiểu hiển thị của mục này để Pending.</li>
+</ol>
+<h3>Viewer, xuất file và dữ liệu</h3>
+<ol start="55">
+<li>Báo cáo dùng hướng dọc mặc định, cho ngang theo viewer chung; đổi hướng không đổi dữ liệu.</li>
+<li>Header gồm tên báo cáo, tên shop, kỳ lọc, thời điểm lập; không hardcode ảnh mẫu.</li>
+<li>Giữ chức năng phân trang, zoom, làm mới, tìm nội dung, fullscreen, in theo viewer chung.</li>
+<li>Xuất tất cả chỉ ở kiểu Báo cáo; export Excel toàn tập đã lọc theo quyền, không chỉ trang hiện tại.</li>
+<li>PDF/in theo snapshot preview; không phát sinh hoặc sửa phiếu; hủy in không thay dữ liệu.</li>
+<li>Excel giữ dữ liệu tiền dạng số; mã NCC dạng text; bảo vệ dữ liệu nhập người dùng khỏi formula injection.</li>
+<li>Thông tin filter, kỳ, thời điểm lập và basis rõ trong file; mẫu xuất chi tiết chính xác Pending.</li>
+<li>Khi snapshot hết hạn hoặc quyền đổi, yêu cầu tải lại hoặc từ chối; không âm thầm đổi số.</li>
+<li>Phân biệt không dữ liệu, dữ liệu bằng 0, thiếu nguồn N/A, lỗi tải, đang tải và không có quyền.</li>
+</ol>
+<h3>Phân quyền, tích hợp và nghiệm thu</h3>
+<ol start="64">
+<li>Tách quyền xem báo cáo nhập, công nợ, hàng nhập theo NCC; Staff chỉ có quyền được cấp, Admin theo chính sách hiện có.</li>
+<li>Tách quyền xuất/in và mở chứng từ gốc; backend kiểm quyền trên mọi đường truy cập.</li>
+<li>Không rò số tiền, thông tin liên hệ hoặc tổng dữ liệu không được phép qua tooltip, export hay drilldown.</li>
+<li>Đề xuất audit truy cập/export nhạy cảm; mã quyền và thời hạn log Pending.</li>
+<li>Không sửa kho, giá vốn, giá nhập cuối, công nợ, quỹ hoặc hồ sơ NCC từ báo cáo.</li>
+<li>Đối chiếu với SUP-R30/31/32, BR-IMP2, BR-RET và BR-CASH; không thay baseline nguồn.</li>
+<li>Kiểm mẫu ảnh: 5.558.000 + 4.353.000 + 3.298.000 = 13.209.000; trả 0; thuần 13.209.000; 3 NCC.</li>
+<li>Kiểm trường hợp trả khác kỳ, phiếu tạm, trả nợ, cấn nợ, hàng tặng, quyền và tập lọc lớn; không coi test thiết kế là test thực thi.</li>
+<li>Giữ API, schema, hiệu năng, export mẫu, UI thiếu và mọi gate nguồn Pending; chỉ chốt Functional Baseline sau khi duyệt.</li>
+</ol>
+<h2>3. Hợp đồng dữ liệu và luồng</h2>
+<ul>
+<li>Đầu vào: mode, concern, kỳ, danh sách supplier ID, scope quyền. Chỉ lấy chứng từ đủ điều kiện theo nguồn.</li>
+<li>Nhập hàng: <code>I = Σ giá trị phải trả của phiếu nhập hoàn thành</code>; <code>R = Σ giá trị trả của phiếu trả hoàn thành</code>; <code>N = I − R</code>. Không trừ thực chi/chiết khấu thanh toán; không trừ giảm giá lần hai.</li>
+<li>Công nợ: ledger signed; <code>closing = opening + Σ delta</code>. Nếu tách cột, tăng = tổng delta dương và giảm = độ lớn tổng delta âm. Với trả hàng R, hoàn thực F, cấn O = R − F trong phạm vi nguồn cho phép, tổng delta = −R + F = −O. Ví dụ R=100.000, F=40.000, O=60.000: giảm ròng 60.000, không giảm 160.000.</li>
+<li>Hàng nhập theo NCC: theo dòng snapshot, gộp cùng NCC × SKU × unit; đảm bảo tổng giá trị đối soát. Không ép quy đổi không tương thích.</li>
+<li>Luồng: vào màn → lọc → đọc snapshot → biểu đồ/bảng → drilldown nếu quyền và đã chốt → xuất/in nếu quyền. Không có thao tác ghi nguồn.</li>
+</ul>
+<h2>4. Kiểm thử thiết kế (chưa chạy ứng dụng)</h2>
+<table>
+<thead>
+<tr>
+  <th>ID</th>
+  <th>Given / When</th>
+  <th>Then</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>TC-RSUP-01</td>
+  <td>3 NCC như ảnh 3</td>
+  <td>Tổng 13.209.000 và count 3</td>
+</tr>
+<tr>
+  <td>TC-RSUP-02</td>
+  <td>Nhập 100k, trả kỳ sau 30k</td>
+  <td>Kỳ đầu 100k, kỳ sau −30k</td>
+</tr>
+<tr>
+  <td>TC-RSUP-03</td>
+  <td>Phiếu nhập tạm 100k</td>
+  <td>Không tính</td>
+</tr>
+<tr>
+  <td>TC-RSUP-04</td>
+  <td>Phiếu hoàn thành 100k, đã trả 20k</td>
+  <td>Giá trị nhập 100k, nợ phát sinh ròng 80k</td>
+</tr>
+<tr>
+  <td>TC-RSUP-05</td>
+  <td>Trả 100k, NCC thực hoàn 40k</td>
+  <td>Giá trị trả 100k, nợ ròng giảm 60k</td>
+</tr>
+<tr>
+  <td>TC-RSUP-06</td>
+  <td>Điều chỉnh hoặc chiết khấu thanh toán giảm nợ</td>
+  <td>Không đổi giá trị nhập</td>
+</tr>
+<tr>
+  <td>TC-RSUP-07</td>
+  <td>Một SKU tặng có giá nhập 0</td>
+  <td>SL nhập tăng, giá trị 0</td>
+</tr>
+<tr>
+  <td>TC-RSUP-08</td>
+  <td>Phiếu nhập có nhiều payment</td>
+  <td>Tổng phiếu chỉ tính một lần</td>
+</tr>
+<tr>
+  <td>TC-RSUP-09</td>
+  <td>Có 12 NCC</td>
+  <td>Chart tối đa 10, bảng/tổng đủ 12</td>
+</tr>
+<tr>
+  <td>TC-RSUP-10</td>
+  <td>NCC inactive có giao dịch</td>
+  <td>Vẫn có trong báo cáo lịch sử</td>
+</tr>
+<tr>
+  <td>TC-RSUP-11</td>
+  <td>Thiếu snapshot hoặc quyền</td>
+  <td>N/A/lỗi hoặc từ chối; không giả 0</td>
+</tr>
+<tr>
+  <td>TC-RSUP-12</td>
+  <td>Xuất/In snapshot</td>
+  <td>Tổng và bộ lọc giống preview; không mutation</td>
+</tr>
+</tbody>
+</table>
+<h2>5. Pending cần bổ sung</h2>
+<table>
+<thead>
+<tr>
+  <th>ID</th>
+  <th>Hạng mục</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>REM-REPORT-065</td>
+  <td>Dropdown các preset thời gian, tùy chỉnh</td>
+</tr>
+<tr>
+  <td>REM-REPORT-066</td>
+  <td>Kết quả tìm/chọn NCC, chọn nhiều hay một</td>
+</tr>
+<tr>
+  <td>REM-REPORT-067</td>
+  <td>Tooltip biểu đồ Nhập hàng, giá trị trả khác 0/âm</td>
+</tr>
+<tr>
+  <td>REM-REPORT-068</td>
+  <td>Dấu + mở chi tiết NCC và link mã</td>
+</tr>
+<tr>
+  <td>REM-REPORT-069</td>
+  <td>Biểu đồ Công nợ, nếu có</td>
+</tr>
+<tr>
+  <td>REM-REPORT-070</td>
+  <td>Bảng Công nợ và filter</td>
+</tr>
+<tr>
+  <td>REM-REPORT-071</td>
+  <td>Chi tiết công nợ theo NCC</td>
+</tr>
+<tr>
+  <td>REM-REPORT-072</td>
+  <td>Biểu đồ Hàng nhập theo NCC, nếu có</td>
+</tr>
+<tr>
+  <td>REM-REPORT-073</td>
+  <td>Bảng Hàng nhập theo NCC và filter/drilldown</td>
+</tr>
+<tr>
+  <td>REM-REPORT-074</td>
+  <td>Dropdown hướng giấy, định dạng xuất/mẫu in</td>
+</tr>
+<tr>
+  <td>REM-REPORT-075</td>
+  <td>Không có dữ liệu, loading/error và quyền thực tế</td>
+</tr>
+</tbody>
+</table>
+<h2>6. Dependencies và phạm vi không thay đổi</h2>
+<ul>
+<li><code>supplier-rules.md</code>: SUP-R30/31/32; BR-RET addendum; giữ nhóm NCC nguồn, giữ chiết khấu thanh toán NCC (không phải chiết khấu thanh toán khách hàng đã loại).</li>
+<li><code>purchase-receipt-create-rules.md</code>: BR-IMP2-19/20/21/27/28/30/31/33; snapshot giảm giá, thời điểm nghiệp vụ, cutoff và hủy.</li>
+<li><code>purchase-return-rules.md</code>: BR-RET-36/39/46–52/55/59; cấn nợ, thực hoàn, nợ âm/reversal gate.</li>
+<li><code>cashbook-rules.md</code>: BR-CASH-008/009/014; payment vs obligation, allocations và reversal.</li>
+<li><code>FT-COMMON-005-report-viewer.md</code> và <code>FT-COMMON-006-report-chart.md</code>: snapshot/quyền, định dạng, export.</li>
+<li><code>report-goods-rules.md</code>, <code>report-customer-rules.md</code>: chỉ tái sử dụng quy ước trình bày và aggregate, không áp basis doanh thu cho mua hàng.</li>
+<li>Technical Design (API/schema/partition/read consistency/permission matrix) chưa chốt. Không đổi trạng thái module nguồn hoặc khởi tạo dữ liệu.</li>
+</ul>
+<p><strong>Tiến độ:</strong> Báo cáo đã chốt 6/7 Functional Baseline giới hạn; còn Báo cáo nhân viên. Không có Báo cáo kênh bán hàng và Tài chính.</p>
+<h2>7. Điều kiện phát hành và truy vết</h2>
+<ul>
+<li>Giữ nguyên nội dung 72 quyết định từ draft đã duyệt, kể cả các nội dung quy định Pending. D22 là giá trị thuần âm; D23 là hover/focus (đính chính số câu trong phần tóm tắt chat trước). D72 chỉ là gate, không tự đóng dependency.</li>
+<li>BR-IMP2-19/20, SUP-R30/31/32 và BR-RET-46/51 xác nhận cùng basis mua hàng; Addendum SUP xác nhận −R + F = −O; BR-CASH-008/009/014 tách dòng tiền, phân bổ và reversal. Giá trị phải trả phiếu nhập trước thanh toán không phải số nợ còn lại.</li>
+<li>Cột tăng/giảm công nợ theo dấu ledger: với trả R và hoàn thực F, giảm = R và tăng = F nếu tách gross movements; nợ ròng giảm O. Không bật nhánh âm/hoàn thiếu chưa được nguồn cho phép.</li>
+<li>Không kích hoạt UI Công nợ/Hàng nhập theo NCC trước khi đóng gate; không xóa nhóm NCC hoặc chiết khấu NCC đã chốt ở nguồn.</li>
+</ul>
+<p><a href="../../../07-management/report-supplier-decisions-v1.0.md">Quyết định</a> · <a href="../../../03-feature-specs/bao-cao/report-supplier-features.md">Feature</a> · <a href="../../../04-business-rules/report-supplier-rules.md">Business rules</a> · <a href="../../../05-user-flows/bao-cao/report-supplier-flow.md">Flow</a> · <a href="../../../06-testing/bao-cao/report-supplier-ac-tc.md">AC/TC</a> · <a href="../../../01-reference-analysis/bao-cao/nha-cung-cap/reference-notes.md">Reference</a> · <a href="../../../07-management/report-supplier-integration-register.md">Integration</a> · <a href="../../../07-management/report-supplier-final-review-v1.0.md">Final review</a></p>
+</main></body></html>

@@ -1,0 +1,1002 @@
+<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SCR-ORD-INV-001</title><style>body{font:16px/1.65 system-ui,sans-serif;color:#243348;max-width:1120px;margin:32px auto;padding:0 22px}h1,h2,h3{color:#153c66;line-height:1.3}table{border-collapse:collapse;width:100%;margin:1em 0}td,th{border:1px solid #d8e1eb;padding:8px;vertical-align:top;text-align:left}th{background:#eaf2fa}tr:nth-child(even){background:#f8fafc}a{color:#1263aa}code{background:#f0f4f8} @media print{body{margin:0}tr{break-inside:avoid}}</style><body><aside style="padding:12px 16px;margin:12px;border:1px solid #9ca3af;background:#f3f4f6;color:#172033;font:14px/1.5 system-ui"><strong>Quy tắc hiện hành 05/12/2026:</strong> <a href="../../../08-system-review/System_Functional_Baseline_v1.0.html">System Functional Baseline v1.0</a> ưu tiên khi mâu thuẫn. Cấm xuất vượt tồn; bỏ Kênh bán; Pending và quy tắc không mâu thuẫn giữ nguyên.</aside><h1>SCR-ORD-INV-001 — Danh sách và chi tiết Hóa đơn</h1>
+<p><strong>Functional Baseline v1.0.2 giới hạn · 02/12/2026.</strong> Người dùng xác nhận INV-D01–60, bao gồm các quyết định hoãn. Không phải nghiệm thu production. Nguồn: 16 ảnh trong cuộc trò chuyện và quyết định đã xác nhận; không thực hiện thao tác trên KiotViet. Không đưa thông tin liên hệ khách thật vào ví dụ.</p>
+<h2>1. Phạm vi và điều hướng</h2>
+<p>Menu Đơn hàng có hai đề mục Đơn hàng/Giao hàng (nhãn phân nhóm, không cần route riêng; cách trình bày đề xuất). Chỉ năm mục Đặt hàng, Hóa đơn, Trả hàng, Vận đơn, Quản lý giao hàng. Đặt hàng đã có BOOK-001/002/003 baseline giới hạn; không loại khỏi scope. Không làm menu Đối tác giao hàng; không đồng nghĩa xóa dữ liệu tham chiếu vận chuyển. Trang + Tạo mới có đặc tả riêng SCR-ORD-INV-002 Functional Baseline v1.0.3 giới hạn; không định nghĩa luồng bán hàng tại đây.</p>
+<h2>2. Nguồn tham chiếu</h2>
+<table>
+<thead>
+<tr>
+  <th>Ảnh</th>
+  <th>Quan sát</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>01</td>
+  <td>Menu Đơn hàng; yêu cầu chỉ giữ năm mục.</td>
+</tr>
+<tr>
+  <td>02</td>
+  <td>Danh sách, thanh tìm kiếm, toolbar, sao, checkbox, hàng tổng, 15 dòng/79 giao dịch tại thời điểm chụp.</td>
+</tr>
+<tr>
+  <td>03</td>
+  <td>Sidebar trên: thời gian, giao hàng, trạng thái hóa đơn/trả hàng/giao hàng, đối tác và thời gian giao.</td>
+</tr>
+<tr>
+  <td>04</td>
+  <td>Sidebar dưới: đối tác, thời gian giao, khu vực, phương thức, người tạo/bán, bảng giá, kênh bán, loại thu khác.</td>
+</tr>
+<tr>
+  <td>05</td>
+  <td>Cây trạng thái: Lấy hàng mở rộng.</td>
+</tr>
+<tr>
+  <td>06</td>
+  <td>Cây trạng thái: Giao hàng mở rộng.</td>
+</tr>
+<tr>
+  <td>07</td>
+  <td>Cây trạng thái: Chuyển hoàn mở rộng.</td>
+</tr>
+<tr>
+  <td>08</td>
+  <td>Dropdown khu vực: các tỉnh/thành; cấp dưới chưa xác minh.</td>
+</tr>
+<tr>
+  <td>09</td>
+  <td>Dropdown phương thức: Tiền mặt, Thẻ, Chuyển khoản, Ví.</td>
+</tr>
+<tr>
+  <td>10</td>
+  <td>Dropdown bảng giá: Bảng giá chung, ƯU ĐÃI.</td>
+</tr>
+<tr>
+  <td>11</td>
+  <td>Dropdown thu khác: Phí Ship, Phí Ship qua ĐVVC, Phí Thu COD.</td>
+</tr>
+<tr>
+  <td>12</td>
+  <td>Tìm nâng cao thu gọn 3 trường.</td>
+</tr>
+<tr>
+  <td>13</td>
+  <td>Tìm nâng cao mở rộng 7 trường.</td>
+</tr>
+<tr>
+  <td>14</td>
+  <td>Cấu hình 36 cột, 9 bật.</td>
+</tr>
+<tr>
+  <td>15</td>
+  <td>Tab Thông tin: một hàng giá 850.000 giảm 100.000, phí 30.000, khách cần trả 780.000, đã trả 0; nút thao tác.</td>
+</tr>
+<tr>
+  <td>16</td>
+  <td>Tab Lịch sử giao hàng: thời gian, mã vận đơn, đối tác, người tạo, trạng thái.</td>
+</tr>
+</tbody>
+</table>
+<p>Hai tab Thông tin và Lịch sử giao hàng quan sát được. Người dùng ban đầu xác nhận còn hai tab tài chính, sau đó yêu cầu bỏ chúng khỏi UI; phạm vi hiện hành chỉ hai tab. Không khẳng định quyền chính xác theo tên vai trò. Số liệu ảnh chỉ minh họa, không hardcode.</p>
+<h2>3. Danh mục chức năng</h2>
+<table>
+<thead>
+<tr>
+  <th>ID</th>
+  <th>Chức năng</th>
+  <th>INV-D liên quan</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>FT-INV-001</td>
+  <td>Danh sách, phân trang, sao</td>
+  <td>02–08</td>
+</tr>
+<tr>
+  <td>FT-INV-002</td>
+  <td>Cấu hình cột</td>
+  <td>09,39–42</td>
+</tr>
+<tr>
+  <td>FT-INV-003</td>
+  <td>Bộ lọc chung</td>
+  <td>12–19,21–29</td>
+</tr>
+<tr>
+  <td>FT-INV-004</td>
+  <td>Cây trạng thái giao hàng</td>
+  <td>20,30–33</td>
+</tr>
+<tr>
+  <td>FT-INV-005</td>
+  <td>Tìm kiếm</td>
+  <td>34–38</td>
+</tr>
+<tr>
+  <td>FT-INV-006</td>
+  <td>Xuất và hàng tổng</td>
+  <td>06–07,43</td>
+</tr>
+<tr>
+  <td>FT-INV-007</td>
+  <td>Chi tiết và hai tab</td>
+  <td>44–53</td>
+</tr>
+<tr>
+  <td>FT-INV-008</td>
+  <td>Thao tác hóa đơn</td>
+  <td>54–60</td>
+</tr>
+<tr>
+  <td>FT-INV-009</td>
+  <td>Phạm vi, quyền và điều khiển hoãn</td>
+  <td>01,10–11,47</td>
+</tr>
+</tbody>
+</table>
+<h2>4. Bố cục danh sách, trạng thái và bộ lọc</h2>
+<p>Sidebar có thể cuộn; toolbar tìm nhanh, + Tạo mới, ba chấm, cấu hình cột, bánh răng, dấu hỏi. Nút + Tạo mới và menu chưa đặc tả; không tự mở giao diện hoặc hành vi tài chính. Bảng có checkbox và sao riêng, hàng tổng, vùng cuộn ngang, phân trang. Mặc định ngày tạo giảm dần; khóa phụ ổn định là đề xuất kỹ thuật. Mặc định 20 dòng khác ảnh 15; lựa chọn 10/20/50/100. Sao riêng tài khoản, sao header lọc. Chọn nhiều chỉ cho xuất. Giữ ID đã chọn khi chuyển trang, xóa khi tìm/lọc thay đổi; khi đổi cỡ trang cách xử lý chi tiết theo common/đề xuất giữ ID nếu tập lọc không đổi. Mở một detail, đổi dòng đóng dòng cũ, checkbox/sao không mở detail. Loading/empty/error/retry, bảo vệ phản hồi truy vấn cũ.</p>
+<table>
+<thead>
+<tr>
+  <th>Bộ lọc</th>
+  <th>Mặc định</th>
+  <th>Hợp đồng</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>Thời gian bán</td>
+  <td>Tháng này</td>
+  <td>FT-COMMON-001, ngày bán không phải ngày tạo; tùy chỉnh ngày hợp lệ</td>
+</tr>
+<tr>
+  <td>Giao hàng</td>
+  <td>Cả hai</td>
+  <td>Không giao hàng/Giao hàng</td>
+</tr>
+<tr>
+  <td>Trạng thái hóa đơn</td>
+  <td>Đang xử lý, Hoàn thành</td>
+  <td>Hai lựa chọn khác Không giao được, Đã hủy</td>
+</tr>
+<tr>
+  <td>Trả hàng</td>
+  <td>Cả hai</td>
+  <td>Có trả nếu ít nhất một phiếu trả bán đã hoàn thành</td>
+</tr>
+<tr>
+  <td>Trạng thái giao hàng</td>
+  <td>Không giới hạn</td>
+  <td>Cây 12 trạng thái lá, áp dụng riêng</td>
+</tr>
+<tr>
+  <td>Thời gian giao hàng</td>
+  <td>Toàn thời gian</td>
+  <td>Mốc sự kiện nguồn Pending; không tự lấy ngày bán</td>
+</tr>
+<tr>
+  <td>Khu vực giao</td>
+  <td>Chưa chọn</td>
+  <td>Dùng địa chỉ Khách hàng, hợp đồng cấp vùng Pending</td>
+</tr>
+<tr>
+  <td>Phương thức thanh toán</td>
+  <td>Chưa chọn</td>
+  <td>Phương thức thực tế; ảnh có tiền mặt/thẻ/chuyển khoản/ví; tập được hỗ trợ và giao dịch nhiều phương thức chờ tạo hóa đơn</td>
+</tr>
+<tr>
+  <td>Người tạo / Người bán</td>
+  <td>Chưa chọn</td>
+  <td>Độc lập, nhiều chọn, nhân viên inactive vẫn lọc được lịch sử</td>
+</tr>
+<tr>
+  <td>Bảng giá</td>
+  <td>Chưa chọn</td>
+  <td>Theo bảng đã dùng, gồm hết hiệu lực có lịch sử</td>
+</tr>
+<tr>
+  <td>Loại thu khác</td>
+  <td>Chưa chọn</td>
+  <td>Ba loại quan sát; công thức chờ màn nguồn</td>
+</tr>
+</tbody>
+</table>
+<p>Bỏ lọc đối tác giao hàng và kênh bán. Không chọn tất cả checkbox của một nhóm nghĩa là không giới hạn nhóm đó. AND giữa các nhóm, OR trong nhóm là cách triển khai đề xuất nhất quán với common; khi áp điều kiện giao hàng cụ thể, loại phiếu không có dữ liệu giao phù hợp (đề xuất, cần chốt nguồn). Không dùng nhãn trạng thái hóa đơn thay cho trạng thái vận chuyển.</p>
+<h3>Cây trạng thái giao hàng</h3>
+<ul>
+<li>Chờ xử lý (lá)</li>
+<li>Lấy hàng: Đang lấy hàng, Chờ lấy lại, Đã lấy hàng</li>
+<li>Giao hàng: Đang giao hàng, Chờ giao lại</li>
+<li>Giao thành công (lá độc lập)</li>
+<li>Chuyển hoàn: Chờ chuyển hoàn, Đang chuyển hoàn, Chờ chuyển hoàn lại</li>
+<li>Đã chuyển hoàn (lá độc lập)</li>
+<li>Đã hủy (lá độc lập)</li>
+</ul>
+<p>Cha chọn toàn bộ con; chọn một phần cha indeterminate. Chọn tất cả tác động tập lá nháp. Chỉ nút Áp dụng commit tập lá; đóng không áp dụng giữ giá trị đã áp trước đó (đề xuất an toàn). Không chọn lá nghĩa là không lọc theo trạng thái. Vòng đời và mapping carrier, thời gian giao, vận đơn nhiều lần chưa chốt.</p>
+<h2>5. Tìm kiếm</h2>
+<p>Nhanh theo mã hóa đơn. Advanced thu gọn: mã hóa đơn; mã/tên hàng; mã/tên/điện thoại KH. Mở rộng thêm mã vận đơn, mã đặt hàng (chờ nguồn, chưa bật), ghi chú phiếu, ghi chú hàng hóa. AND giữa trường; OR các thuộc tính trong trường. Không phân biệt hoa thường, hỗ trợ không dấu. Thu gọn giữ điều kiện; nhấn Tìm kiếm áp dụng, reset trang và selection. Tìm dòng hàng không nhân bản hóa đơn; tìm mã liên kết theo ID/snapshot được quyền xem. Dữ liệu cá nhân không đưa vào log tìm kiếm không cần thiết. Chuẩn khớp một phần/chính xác theo loại mã và kết hợp ghi chú dòng khác nhau là chi tiết kỹ thuật cần kiểm thử.</p>
+<h2>6. Cấu hình cột</h2>
+<p>36 cột ảnh, 9 bật mặc định; loại 3, giữ 3 cột dự trữ chưa bật: tối đa 30 cột trong phạm vi ban đầu, tùy quyền và nguồn. Không khẳng định tất cả 30 cột sẵn sàng. Checkbox và sao là điều khiển không tính vào số cột. Cấu hình theo tài khoản/màn hình, ít nhất một cột hợp lệ, khôi phục mặc định; không ảnh hưởng dữ liệu. Áp dụng FT-COMMON-002. Không đưa dữ liệu nhạy cảm ra API khi thiếu quyền.</p>
+<table>
+<thead>
+<tr>
+  <th>Cột</th>
+  <th>Mặc định tham chiếu</th>
+  <th>Scope</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>Mã hóa đơn</td>
+  <td>Bật</td>
+  <td>Trong phạm vi cấu hình, phụ thuộc quyền và nguồn dữ liệu</td>
+</tr>
+<tr>
+  <td>Mã vận đơn</td>
+  <td>Tắt</td>
+  <td>Trong phạm vi cấu hình, phụ thuộc quyền và nguồn dữ liệu</td>
+</tr>
+<tr>
+  <td>Trạng thái giao hàng</td>
+  <td>Tắt</td>
+  <td>Trong phạm vi cấu hình, phụ thuộc quyền và nguồn dữ liệu</td>
+</tr>
+<tr>
+  <td>Mã đối soát</td>
+  <td>Tắt</td>
+  <td>Chưa bật, chờ module nguồn</td>
+</tr>
+<tr>
+  <td>Thời gian</td>
+  <td>Bật</td>
+  <td>Trong phạm vi cấu hình, phụ thuộc quyền và nguồn dữ liệu</td>
+</tr>
+<tr>
+  <td>Thời gian tạo</td>
+  <td>Tắt</td>
+  <td>Trong phạm vi cấu hình, phụ thuộc quyền và nguồn dữ liệu</td>
+</tr>
+<tr>
+  <td>Ngày cập nhật</td>
+  <td>Tắt</td>
+  <td>Trong phạm vi cấu hình, phụ thuộc quyền và nguồn dữ liệu</td>
+</tr>
+<tr>
+  <td>Mã đặt hàng</td>
+  <td>Tắt</td>
+  <td>Chưa bật, chờ module nguồn</td>
+</tr>
+<tr>
+  <td>Mã trả hàng</td>
+  <td>Bật</td>
+  <td>Trong phạm vi cấu hình, phụ thuộc quyền và nguồn dữ liệu</td>
+</tr>
+<tr>
+  <td>Mã KH</td>
+  <td>Bật</td>
+  <td>Trong phạm vi cấu hình, phụ thuộc quyền và nguồn dữ liệu</td>
+</tr>
+<tr>
+  <td>Khách hàng</td>
+  <td>Bật</td>
+  <td>Trong phạm vi cấu hình, phụ thuộc quyền và nguồn dữ liệu</td>
+</tr>
+<tr>
+  <td>Email</td>
+  <td>Tắt</td>
+  <td>Trong phạm vi cấu hình, phụ thuộc quyền và nguồn dữ liệu</td>
+</tr>
+<tr>
+  <td>Điện thoại</td>
+  <td>Tắt</td>
+  <td>Trong phạm vi cấu hình, phụ thuộc quyền và nguồn dữ liệu</td>
+</tr>
+<tr>
+  <td>Địa chỉ</td>
+  <td>Tắt</td>
+  <td>Trong phạm vi cấu hình, phụ thuộc quyền và nguồn dữ liệu</td>
+</tr>
+<tr>
+  <td>Khu vực</td>
+  <td>Tắt</td>
+  <td>Trong phạm vi cấu hình, phụ thuộc quyền và nguồn dữ liệu</td>
+</tr>
+<tr>
+  <td>Phường/Xã</td>
+  <td>Tắt</td>
+  <td>Trong phạm vi cấu hình, phụ thuộc quyền và nguồn dữ liệu</td>
+</tr>
+<tr>
+  <td>Ngày sinh</td>
+  <td>Tắt</td>
+  <td>Trong phạm vi cấu hình, phụ thuộc quyền và nguồn dữ liệu</td>
+</tr>
+<tr>
+  <td>Chi nhánh</td>
+  <td>Tắt</td>
+  <td>Loại bỏ</td>
+</tr>
+<tr>
+  <td>Người bán</td>
+  <td>Tắt</td>
+  <td>Trong phạm vi cấu hình, phụ thuộc quyền và nguồn dữ liệu</td>
+</tr>
+<tr>
+  <td>Người tạo</td>
+  <td>Tắt</td>
+  <td>Trong phạm vi cấu hình, phụ thuộc quyền và nguồn dữ liệu</td>
+</tr>
+<tr>
+  <td>Kênh bán</td>
+  <td>Tắt</td>
+  <td>Loại bỏ</td>
+</tr>
+<tr>
+  <td>Đối tác giao hàng</td>
+  <td>Tắt</td>
+  <td>Loại bỏ</td>
+</tr>
+<tr>
+  <td>Ghi chú</td>
+  <td>Tắt</td>
+  <td>Trong phạm vi cấu hình, phụ thuộc quyền và nguồn dữ liệu</td>
+</tr>
+<tr>
+  <td>Tổng tiền hàng</td>
+  <td>Bật</td>
+  <td>Trong phạm vi cấu hình, phụ thuộc quyền và nguồn dữ liệu</td>
+</tr>
+<tr>
+  <td>Giảm giá</td>
+  <td>Bật</td>
+  <td>Trong phạm vi cấu hình, phụ thuộc quyền và nguồn dữ liệu</td>
+</tr>
+<tr>
+  <td>Tổng sau giảm giá</td>
+  <td>Bật</td>
+  <td>Trong phạm vi cấu hình, phụ thuộc quyền và nguồn dữ liệu</td>
+</tr>
+<tr>
+  <td>Giảm thuế</td>
+  <td>Tắt</td>
+  <td>Chưa bật, chờ module nguồn</td>
+</tr>
+<tr>
+  <td>Thu khác</td>
+  <td>Tắt</td>
+  <td>Trong phạm vi cấu hình, phụ thuộc quyền và nguồn dữ liệu</td>
+</tr>
+<tr>
+  <td>Khách cần trả</td>
+  <td>Tắt</td>
+  <td>Trong phạm vi cấu hình, phụ thuộc quyền và nguồn dữ liệu</td>
+</tr>
+<tr>
+  <td>Khách đã trả</td>
+  <td>Bật</td>
+  <td>Trong phạm vi cấu hình, phụ thuộc quyền và nguồn dữ liệu</td>
+</tr>
+<tr>
+  <td>Chiết khấu thanh toán</td>
+  <td>Tắt</td>
+  <td>Trong phạm vi cấu hình, phụ thuộc quyền và nguồn dữ liệu</td>
+</tr>
+<tr>
+  <td>Còn cần thu (COD)</td>
+  <td>Tắt</td>
+  <td>Trong phạm vi cấu hình, phụ thuộc quyền và nguồn dữ liệu</td>
+</tr>
+<tr>
+  <td>Phí trả ĐTGH</td>
+  <td>Tắt</td>
+  <td>Trong phạm vi cấu hình, phụ thuộc quyền và nguồn dữ liệu</td>
+</tr>
+<tr>
+  <td>Ghi chú trạng thái giao hàng</td>
+  <td>Tắt</td>
+  <td>Trong phạm vi cấu hình, phụ thuộc quyền và nguồn dữ liệu</td>
+</tr>
+<tr>
+  <td>Thời gian giao hàng</td>
+  <td>Tắt</td>
+  <td>Trong phạm vi cấu hình, phụ thuộc quyền và nguồn dữ liệu</td>
+</tr>
+<tr>
+  <td>Trạng thái</td>
+  <td>Tắt</td>
+  <td>Trong phạm vi cấu hình, phụ thuộc quyền và nguồn dữ liệu</td>
+</tr>
+</tbody>
+</table>
+<h2>7. Chi tiết hóa đơn</h2>
+<h3>7.1 Tab Thông tin</h3>
+<p>Hiển thị khách, mã hóa đơn, trạng thái; không hiển thị chi nhánh trong phạm vi một shop (đề xuất nhất quán với D39). Người tạo bất biến; người bán/ngày bán có điều khiển tham chiếu nhưng quyền sửa theo trạng thái chưa xác định, không bật sửa trước khi có nguồn. Bỏ Kênh bán chỉnh sửa. Bảng giá snapshot; không tính lại giá khi đổi bảng giá nguồn. Khối giao hàng mở/thu gọn; nội dung mở rộng Pending. Bảng hàng gồm mã/tên, số lượng, đơn giá, giảm giá, giá bán, thành tiền. Link SKU và khách mở đúng đối tượng nếu được quyền. Ghi chú và tổng kết; quyền sửa ghi chú hóa đơn, trạng thái, ngày bán, người bán chưa được chốt riêng, không tự áp quy tắc phiếu nhập cho hóa đơn.</p>
+<p>Ví dụ 1 đơn vị: 850.000 − 100.000 = 750.000 tiền hàng; giảm hóa đơn 0; phí Ship qua ĐVVC 30.000; khách cần trả 780.000; đã trả 0. Đây là ví dụ quan sát, không phải công thức đầy đủ của mọi hóa đơn.</p>
+<h3>7.2 Tab Lịch sử giao hàng</h3>
+<p>Chỉ đọc: thời gian, mã vận đơn, đối tác (tham chiếu nếu có, không phải bộ lọc/cột danh sách), người tạo, trạng thái. Mã vận đơn vắng hiển thị dấu trống; điều hướng khi module nguồn sẵn sàng và có quyền. Trình tự và mapping trạng thái chờ Vận đơn. Loading/empty/error riêng tab.</p>
+<h3>7.3 Hai tab tài chính ngoài phạm vi UI</h3>
+<p>Lịch sử thanh toán và Lịch sử chiết khấu không triển khai tab/placeholder UI ở phiên bản hiện hành. REM-ORD-002/003 đóng, không cần ảnh. Dữ liệu thanh toán, chiết khấu, công nợ và audit vẫn là hợp đồng nghiệp vụ; không xóa hoặc bỏ ghi nhận. RBAC server/UI áp dụng cho dữ liệu và chức năng còn lại.</p>
+<h2>8. Ma trận thao tác và trạng thái</h2>
+<table>
+<thead>
+<tr>
+  <th>Thao tác</th>
+  <th>Quy tắc</th>
+  <th>Phần chưa chốt</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>Hủy</td>
+  <td>Không bật tự động; cần chính sách hoàn tồn, công nợ, tiền, vận chuyển</td>
+  <td>Tất cả trạng thái Pending</td>
+</tr>
+<tr>
+  <td>Sao chép</td>
+  <td>Giao dịch mới từ khách/hàng, không sao chép mã, thanh toán/vận đơn</td>
+  <td>Giá và trạng thái bản sao, lưu/ghi nhận nguồn Pending</td>
+</tr>
+<tr>
+  <td>Chỉnh sửa</td>
+  <td>Không mở sửa dữ liệu khi chưa có quy tắc</td>
+  <td>Ma trận trạng thái chờ tạo mới</td>
+</tr>
+<tr>
+  <td>Lưu</td>
+  <td>Chỉ trường đã cho phép, kiểm quyền và audit</td>
+  <td>Danh mục trường và hành vi lỗi chờ nguồn</td>
+</tr>
+<tr>
+  <td>Trả hàng</td>
+  <td>Liên kết hóa đơn gốc</td>
+  <td>Lượng, trạng thái đủ điều kiện, tiền hoàn chờ Trả hàng</td>
+</tr>
+<tr>
+  <td>In</td>
+  <td>Trong scope</td>
+  <td>Mẫu và quyền chi tiết Pending</td>
+</tr>
+<tr>
+  <td>Tạo QR</td>
+  <td>Không tự sinh QR từ dữ liệu chưa chốt</td>
+  <td>Mục đích, dữ liệu, phương thức Pending</td>
+</tr>
+</tbody>
+</table>
+<p>Đang xử lý/Hoàn thành/Không giao được/Đã hủy là nhãn danh sách, không đồng nhất trạng thái thanh toán, giao hàng hoặc trả hàng. Chưa có state machine chuyển trạng thái; tuyệt đối không tự ghi tồn hay công nợ chỉ vì thay nhãn. Thao tác tài chính chưa có contract bị chặn. Lưu hợp lệ cần audit actor, thời gian, trường cũ/mới theo quyền; không ghi thông tin nhạy cảm vào log không cần thiết. UI lỗi mạng giữ ngữ cảnh; chống click lặp và truy cập trái quyền là yêu cầu thiết kế, chưa kiểm thử.</p>
+<h2>9. Xuất và chỉ số tổng</h2>
+<p>D06 xác nhận checkbox phục vụ xuất, nhưng menu ba chấm và định dạng cụ thể của Hóa đơn chưa quan sát/chưa chốt. Tái sử dụng FT-COMMON-003 như đề xuất: selected hoặc toàn bộ tập lọc, XLSX/CSV, không xuất trái quyền, bảo toàn mã và số 0 đầu, chống formula injection; mẫu/entry point Pending. Không bật tính năng mới ngoài phạm vi đã xác nhận.</p>
+<p>Hàng tổng D43 trên toàn bộ tập lọc hợp lệ, loại hóa đơn hủy khỏi chỉ số tài chính; không chỉ trang. Hóa đơn bị hủy vẫn hiện trong danh sách nếu lọc. Công thức từng chỉ số, xử lý Không giao được, hoàn tiền và điều chỉnh, phân bổ thanh toán chưa chốt. Không dùng hàng tổng hóa đơn để tính doanh thu Dashboard. BR-REV ghi nhận tiền hàng thực thu đủ điều kiện sau giảm giá, loại phí thu hộ, COD khi xác nhận thu, cọc khi phân bổ, thu nợ phần mới thu, hoàn trả không tính hai lần. Không thay đổi quy tắc Dashboard. Giá bán lịch sử theo snapshot đã dùng; nguồn tồn kho và thời điểm trừ tồn chờ nghiệp vụ bán hàng.</p>
+<h2>10. Luồng người dùng</h2>
+<ol>
+<li>Mở trang → tải bộ lọc mặc định và cột theo quyền → danh sách/hàng tổng/empty/error.</li>
+<li>Đổi tìm kiếm/lọc → commit điều kiện → reset trang/selection → hiển thị kết quả. Đổi trang giữ lựa chọn.</li>
+<li>Mở một dòng → tab Thông tin → chọn tab được quyền → xem lịch sử hoặc mở link liên module; trạng thái lỗi không phá danh sách.</li>
+<li>Chọn checkbox → điểm mở xuất được xác nhận sau → validate quyền và tập đích → file hoặc thông báo; không ghi nghiệp vụ.</li>
+<li>Mở thao tác Hủy/Sửa/Lưu/Trả/Sao chép/QR: chỉ cho thực thi khi module nguồn có hợp đồng và quyền; không tự mở hành vi chưa chốt.</li>
+</ol>
+<h2>11. Nhật ký quyết định (60/60)</h2>
+<table>
+<thead>
+<tr>
+  <th>ID</th>
+  <th>Quyết định đã xác nhận</th>
+  <th>Phạm vi mở</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>INV-D01</td>
+  <td>Menu chỉ 5 mục Đặt hàng, Hóa đơn, Trả hàng, Vận đơn, Quản lý giao hàng; Đặt hàng danh sách đã phân tích (BOOK-001); tạo/xử lý Pending.</td>
+  <td>Confirmed (cập nhật trạng thái)</td>
+</tr>
+<tr>
+  <td>INV-D02</td>
+  <td>Sắp xếp ngày tạo mới nhất trước.</td>
+  <td>Confirmed</td>
+</tr>
+<tr>
+  <td>INV-D03</td>
+  <td>Phân trang mặc định 20; 10/20/50/100.</td>
+  <td>Confirmed</td>
+</tr>
+<tr>
+  <td>INV-D04</td>
+  <td>Sao lưu riêng theo tài khoản.</td>
+  <td>Confirmed</td>
+</tr>
+<tr>
+  <td>INV-D05</td>
+  <td>Sao tiêu đề lọc phiếu đã đánh dấu.</td>
+  <td>Confirmed</td>
+</tr>
+<tr>
+  <td>INV-D06</td>
+  <td>Checkbox chỉ phục vụ xuất; không hủy hàng loạt.</td>
+  <td>Confirmed</td>
+</tr>
+<tr>
+  <td>INV-D07</td>
+  <td>Giữ selection qua trang; xóa khi đổi tìm kiếm hoặc lọc.</td>
+  <td>Confirmed</td>
+</tr>
+<tr>
+  <td>INV-D08</td>
+  <td>Chỉ một chi tiết inline mở tại một thời điểm.</td>
+  <td>Confirmed</td>
+</tr>
+<tr>
+  <td>INV-D09</td>
+  <td>Cấu hình cột theo tài khoản, tối thiểu một cột, khôi phục mặc định.</td>
+  <td>Confirmed</td>
+</tr>
+<tr>
+  <td>INV-D10</td>
+  <td>Menu ba chấm toolbar Pending.</td>
+  <td>Có phần Pending; không bật khi thiếu hợp đồng</td>
+</tr>
+<tr>
+  <td>INV-D11</td>
+  <td>Bánh răng, dấu hỏi Pending.</td>
+  <td>Có phần Pending; không bật khi thiếu hợp đồng</td>
+</tr>
+<tr>
+  <td>INV-D12</td>
+  <td>Thời gian mặc định Tháng này.</td>
+  <td>Confirmed</td>
+</tr>
+<tr>
+  <td>INV-D13</td>
+  <td>Lọc theo ngày bán; bộ lọc thời gian chung.</td>
+  <td>Confirmed</td>
+</tr>
+<tr>
+  <td>INV-D14</td>
+  <td>Giao hàng/Không giao hàng, mặc định cả hai.</td>
+  <td>Confirmed</td>
+</tr>
+<tr>
+  <td>INV-D15</td>
+  <td>Trạng thái hóa đơn: Đang xử lý, Hoàn thành, Không giao được, Đã hủy.</td>
+  <td>Confirmed</td>
+</tr>
+<tr>
+  <td>INV-D16</td>
+  <td>Mặc định Đang xử lý và Hoàn thành.</td>
+  <td>Confirmed</td>
+</tr>
+<tr>
+  <td>INV-D17</td>
+  <td>Trạng thái trả hàng: Có/Không; mặc định cả hai.</td>
+  <td>Confirmed</td>
+</tr>
+<tr>
+  <td>INV-D18</td>
+  <td>Có trả hàng khi có ít nhất một phiếu trả đã hoàn thành.</td>
+  <td>Confirmed</td>
+</tr>
+<tr>
+  <td>INV-D19</td>
+  <td>Không chọn trạng thái trong nhóm checkbox nghĩa là không giới hạn nhóm đó.</td>
+  <td>Confirmed</td>
+</tr>
+<tr>
+  <td>INV-D20</td>
+  <td>Bộ lọc trạng thái giao hàng dạng cây nhiều lựa chọn.</td>
+  <td>Confirmed</td>
+</tr>
+<tr>
+  <td>INV-D21</td>
+  <td>Bỏ lọc Đối tác giao hàng.</td>
+  <td>Confirmed</td>
+</tr>
+<tr>
+  <td>INV-D22</td>
+  <td>Thời gian giao hàng mặc định Toàn thời gian; mốc thời gian nguồn Pending.</td>
+  <td>Có phần Pending; không bật khi thiếu hợp đồng</td>
+</tr>
+<tr>
+  <td>INV-D23</td>
+  <td>Khu vực giao hàng dùng chung nguồn địa chỉ Khách hàng.</td>
+  <td>Confirmed</td>
+</tr>
+<tr>
+  <td>INV-D24</td>
+  <td>Phương thức thanh toán lọc theo phương thức thực tế sử dụng.</td>
+  <td>Confirmed</td>
+</tr>
+<tr>
+  <td>INV-D25</td>
+  <td>Người tạo, Người bán độc lập, chọn nhiều.</td>
+  <td>Confirmed</td>
+</tr>
+<tr>
+  <td>INV-D26</td>
+  <td>Nhân viên ngừng hoạt động vẫn có trong lọc lịch sử, có nhãn.</td>
+  <td>Confirmed</td>
+</tr>
+<tr>
+  <td>INV-D27</td>
+  <td>Bảng giá chung và phụ, gồm bảng hết hiệu lực nếu có lịch sử.</td>
+  <td>Confirmed</td>
+</tr>
+<tr>
+  <td>INV-D28</td>
+  <td>Bỏ lọc Kênh bán.</td>
+  <td>Confirmed</td>
+</tr>
+<tr>
+  <td>INV-D29</td>
+  <td>Giữ Phí Ship, Phí Ship qua ĐVVC, Phí Thu COD; công thức Pending.</td>
+  <td>Có phần Pending; không bật khi thiếu hợp đồng</td>
+</tr>
+<tr>
+  <td>INV-D30</td>
+  <td>Chọn nhóm cha chọn toàn bộ trạng thái con.</td>
+  <td>Confirmed</td>
+</tr>
+<tr>
+  <td>INV-D31</td>
+  <td>Chọn một phần con hiển thị trạng thái cha indeterminate.</td>
+  <td>Confirmed</td>
+</tr>
+<tr>
+  <td>INV-D32</td>
+  <td>Chỉ cập nhật lọc cây khi Áp dụng.</td>
+  <td>Confirmed</td>
+</tr>
+<tr>
+  <td>INV-D33</td>
+  <td>Vòng đời giao hàng Pending Vận đơn/Quản lý giao hàng.</td>
+  <td>Có phần Pending; không bật khi thiếu hợp đồng</td>
+</tr>
+<tr>
+  <td>INV-D34</td>
+  <td>Tìm nhanh theo mã hóa đơn.</td>
+  <td>Confirmed</td>
+</tr>
+<tr>
+  <td>INV-D35</td>
+  <td>Tìm nâng cao 7 trường; mã đặt hàng chờ Đặt hàng.</td>
+  <td>Có phần Pending; không bật khi thiếu hợp đồng</td>
+</tr>
+<tr>
+  <td>INV-D36</td>
+  <td>Không phân biệt hoa thường, hỗ trợ tiếng Việt không dấu.</td>
+  <td>Confirmed</td>
+</tr>
+<tr>
+  <td>INV-D37</td>
+  <td>AND giữa trường, OR giữa mã/tên/điện thoại trong một trường.</td>
+  <td>Confirmed</td>
+</tr>
+<tr>
+  <td>INV-D38</td>
+  <td>Thu gọn giữ giá trị điều kiện.</td>
+  <td>Confirmed</td>
+</tr>
+<tr>
+  <td>INV-D39</td>
+  <td>Bỏ cột Chi nhánh.</td>
+  <td>Confirmed</td>
+</tr>
+<tr>
+  <td>INV-D40</td>
+  <td>Bỏ cột Kênh bán và trường chỉnh sửa Kênh bán trong chi tiết.</td>
+  <td>Confirmed</td>
+</tr>
+<tr>
+  <td>INV-D41</td>
+  <td>Bỏ cột Đối tác giao hàng; giữ dữ liệu tham chiếu giao hàng khi cần.</td>
+  <td>Confirmed</td>
+</tr>
+<tr>
+  <td>INV-D42</td>
+  <td>Giảm thuế, Mã đối soát, Mã đặt hàng giữ dependency, chưa bật.</td>
+  <td>Có phần Pending; không bật khi thiếu hợp đồng</td>
+</tr>
+<tr>
+  <td>INV-D43</td>
+  <td>Hàng tổng toàn tập lọc hợp lệ, không giới hạn trang; không cộng hóa đơn hủy vào chỉ số tài chính.</td>
+  <td>Confirmed</td>
+</tr>
+<tr>
+  <td>INV-D44</td>
+  <td>Thay bằng đúng hai tab Thông tin/Lịch sử giao hàng theo yêu cầu mới.</td>
+  <td>Superseded — phạm vi v1.0.1</td>
+</tr>
+<tr>
+  <td>INV-D45</td>
+  <td>Lịch sử thanh toán loại khỏi UI, không xóa dữ liệu tài chính/audit.</td>
+  <td>Superseded — ngoài phạm vi UI</td>
+</tr>
+<tr>
+  <td>INV-D46</td>
+  <td>Lịch sử chiết khấu loại khỏi UI, không xóa dữ liệu tài chính/audit.</td>
+  <td>Superseded — ngoài phạm vi UI</td>
+</tr>
+<tr>
+  <td>INV-D47</td>
+  <td>Quyền xem tab kiểm soát UI và API.</td>
+  <td>Confirmed</td>
+</tr>
+<tr>
+  <td>INV-D48</td>
+  <td>Click mã khách/hàng mở đối tượng tương ứng nếu có quyền.</td>
+  <td>Confirmed</td>
+</tr>
+<tr>
+  <td>INV-D49</td>
+  <td>Người tạo tự động ghi nhận, bất biến.</td>
+  <td>Confirmed</td>
+</tr>
+<tr>
+  <td>INV-D50</td>
+  <td>Người bán/ngày bán quyền sửa theo trạng thái, chờ tạo hóa đơn.</td>
+  <td>Có phần Pending; không bật khi thiếu hợp đồng</td>
+</tr>
+<tr>
+  <td>INV-D51</td>
+  <td>Bảng giá đã sử dụng là snapshot, không tự tính lại giá lịch sử.</td>
+  <td>Confirmed</td>
+</tr>
+<tr>
+  <td>INV-D52</td>
+  <td>Khối giao hàng mở rộng/thu gọn; trường chi tiết chờ ảnh.</td>
+  <td>Có phần Pending; không bật khi thiếu hợp đồng</td>
+</tr>
+<tr>
+  <td>INV-D53</td>
+  <td>Lịch sử giao hàng chỉ đọc, thời gian, mã vận đơn, người tạo, trạng thái.</td>
+  <td>Confirmed</td>
+</tr>
+<tr>
+  <td>INV-D54</td>
+  <td>Hủy Pending chính sách tồn, thanh toán, công nợ, giao hàng.</td>
+  <td>Có phần Pending; không bật khi thiếu hợp đồng</td>
+</tr>
+<tr>
+  <td>INV-D55</td>
+  <td>Sao chép giao dịch mới từ khách và hàng; không sao chép mã hóa đơn, thanh toán, vận đơn cũ.</td>
+  <td>Confirmed</td>
+</tr>
+<tr>
+  <td>INV-D56</td>
+  <td>Chỉnh sửa chờ màn tạo hóa đơn để chốt trường theo trạng thái.</td>
+  <td>Có phần Pending; không bật khi thiếu hợp đồng</td>
+</tr>
+<tr>
+  <td>INV-D57</td>
+  <td>Lưu chỉ trường được phép sửa, kiểm quyền và audit.</td>
+  <td>Confirmed</td>
+</tr>
+<tr>
+  <td>INV-D58</td>
+  <td>Trả hàng liên kết hóa đơn gốc; giới hạn lượng theo module Trả hàng.</td>
+  <td>Có phần Pending; không bật khi thiếu hợp đồng</td>
+</tr>
+<tr>
+  <td>INV-D59</td>
+  <td>In trong phạm vi; mẫu Pending.</td>
+  <td>Có phần Pending; không bật khi thiếu hợp đồng</td>
+</tr>
+<tr>
+  <td>INV-D60</td>
+  <td>Tạo QR Pending mục đích, dữ liệu và hành vi.</td>
+  <td>Có phần Pending; không bật khi thiếu hợp đồng</td>
+</tr>
+</tbody>
+</table>
+<h2>12. Nhắc lại và phụ thuộc</h2>
+<table>
+<thead>
+<tr>
+  <th>ID</th>
+  <th>Nội dung nhắc lại</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>REM-ORD-001</td>
+  <td>Đặt hàng: BOOK-001 đã phân tích; BOOK-002/003 chờ ảnh, quay lại trước Final Review Đơn hàng.</td>
+</tr>
+<tr>
+  <td>REM-ORD-002</td>
+  <td>Đóng — Lịch sử thanh toán ngoài phạm vi UI theo yêu cầu mới; không cần nhắc lại.</td>
+</tr>
+<tr>
+  <td>REM-ORD-003</td>
+  <td>Đóng — Lịch sử chiết khấu ngoài phạm vi UI theo yêu cầu mới; không cần nhắc lại.</td>
+</tr>
+<tr>
+  <td>REM-ORD-004</td>
+  <td>+ Tạo mới: đã có hai mode, còn Bán nhanh và thanh toán Pending.</td>
+</tr>
+<tr>
+  <td>REM-ORD-005</td>
+  <td>Menu ba chấm toolbar chưa có ảnh.</td>
+</tr>
+<tr>
+  <td>REM-ORD-006</td>
+  <td>Khối giao hàng mở rộng chưa có ảnh.</td>
+</tr>
+</tbody>
+</table>
+<p>Phụ thuộc thêm: RBAC; nguồn khách và địa chỉ; giá bán/bảng giá snapshot; SKU; giao hàng; thanh toán/Sổ quỹ; quy tắc giảm giá, thuế, phí, hủy/trả hàng; mẫu xuất/in, QR; technical design và kiểm thử. Không đánh dấu hoàn tất module Đơn hàng. Chưa chạy ứng dụng.</p>
+<h2>13. Acceptance Criteria và Test Cases</h2>
+<table>
+<thead>
+<tr>
+  <th>AC / TC</th>
+  <th>D liên quan</th>
+  <th>Given/When</th>
+  <th>Then (kỳ vọng thiết kế)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>AC-INV-001 / TC-INV-001</td>
+  <td>02–03</td>
+  <td>Tải danh sách 25 phiếu có ngày tạo khác ngày bán</td>
+  <td>20 dòng, mới tạo trước; đổi cỡ trang 10/50/100</td>
+</tr>
+<tr>
+  <td>AC-INV-002 / TC-INV-002</td>
+  <td>04–05</td>
+  <td>Hai tài khoản đánh dấu khác nhau, click sao tiêu đề</td>
+  <td>Chỉ tập sao của tài khoản đang dùng được lọc</td>
+</tr>
+<tr>
+  <td>AC-INV-003 / TC-INV-003</td>
+  <td>06–07</td>
+  <td>Chọn hai trang rồi đổi truy vấn</td>
+  <td>Giữ ID qua trang; đổi lọc xóa selection; không bulk cancel</td>
+</tr>
+<tr>
+  <td>AC-INV-004 / TC-INV-004</td>
+  <td>08</td>
+  <td>Mở hai dòng, click checkbox/sao</td>
+  <td>Chỉ một detail; điều khiển không mở detail</td>
+</tr>
+<tr>
+  <td>AC-INV-005 / TC-INV-005</td>
+  <td>09,39–42</td>
+  <td>Ẩn cột cuối, khôi phục, đổi tài khoản</td>
+  <td>Ít nhất một cột; 9 mặc định nếu đủ quyền; ba loại bỏ, ba chưa bật</td>
+</tr>
+<tr>
+  <td>AC-INV-006 / TC-INV-006</td>
+  <td>12–13</td>
+  <td>Ngày tạo khác ngày bán, chọn kỳ và tùy chỉnh</td>
+  <td>Lọc theo ngày bán, mặc định tháng này</td>
+</tr>
+<tr>
+  <td>AC-INV-007 / TC-INV-007</td>
+  <td>14–19</td>
+  <td>Chọn/bỏ nhóm trạng thái, phiếu trả draft/completed</td>
+  <td>Mặc định đúng; rỗng không giới hạn; chỉ completed return tính Có trả</td>
+</tr>
+<tr>
+  <td>AC-INV-008 / TC-INV-008</td>
+  <td>20,30–32</td>
+  <td>Chọn cha, một lá, đóng không áp dụng rồi áp dụng</td>
+  <td>Tập lá đúng, indeterminate, chỉ commit khi áp dụng</td>
+</tr>
+<tr>
+  <td>AC-INV-009 / TC-INV-009</td>
+  <td>21,28</td>
+  <td>Mở sidebar</td>
+  <td>Không có filter Đối tác/Kênh bán</td>
+</tr>
+<tr>
+  <td>AC-INV-010 / TC-INV-010</td>
+  <td>22–23</td>
+  <td>Mở bộ lọc thời gian giao/khu vực</td>
+  <td>Toàn thời gian; dữ liệu nguồn chính xác (blocked khi nguồn chưa chốt)</td>
+</tr>
+<tr>
+  <td>AC-INV-011 / TC-INV-011</td>
+  <td>24</td>
+  <td>Phiếu dùng phương thức khác nhau</td>
+  <td>Khớp phương thức thực tế; case nhiều phương thức pending</td>
+</tr>
+<tr>
+  <td>AC-INV-012 / TC-INV-012</td>
+  <td>25–26</td>
+  <td>Nhân viên inactive và người tạo khác người bán</td>
+  <td>Hai lọc độc lập, inactive có nhãn</td>
+</tr>
+<tr>
+  <td>AC-INV-013 / TC-INV-013</td>
+  <td>27</td>
+  <td>Hóa đơn dùng bảng giá hết hiệu lực</td>
+  <td>Tìm được bảng lịch sử</td>
+</tr>
+<tr>
+  <td>AC-INV-014 / TC-INV-014</td>
+  <td>29</td>
+  <td>Mở loại thu khác</td>
+  <td>Ba loại đúng; chưa nghiệm thu công thức</td>
+</tr>
+<tr>
+  <td>AC-INV-015 / TC-INV-015</td>
+  <td>34–38</td>
+  <td>Tìm không dấu, nhiều trường, thu gọn</td>
+  <td>AND/OR đúng; không nhân bản hóa đơn; giữ điều kiện</td>
+</tr>
+<tr>
+  <td>AC-INV-016 / TC-INV-016</td>
+  <td>06,43</td>
+  <td>Chọn các phiếu qua trang và xuất</td>
+  <td>Chỉ xuất tập chọn; không chọn dùng tập lọc là đề xuất common; menu/template blocked</td>
+</tr>
+<tr>
+  <td>AC-INV-017 / TC-INV-017</td>
+  <td>43</td>
+  <td>Có phiếu hủy, nhiều trang</td>
+  <td>Hàng tổng không tính phiếu hủy, không giới hạn trang; công thức cụ thể blocked</td>
+</tr>
+<tr>
+  <td>AC-INV-018 / TC-INV-018</td>
+  <td>44–47</td>
+  <td>Tài khoản đủ và thiếu quyền, gọi API trực tiếp</td>
+  <td>Chỉ 2 tab Thông tin/Lịch sử giao hàng, không hiện hai tab tài chính; API không trả dữ liệu trái quyền</td>
+</tr>
+<tr>
+  <td>AC-INV-019 / TC-INV-019</td>
+  <td>48–49</td>
+  <td>Click link khách/SKU; thử sửa người tạo</td>
+  <td>Đúng đối tượng nếu có quyền, người tạo bất biến</td>
+</tr>
+<tr>
+  <td>AC-INV-020 / TC-INV-020</td>
+  <td>50–51</td>
+  <td>Đổi bảng giá nguồn và mở hóa đơn cũ</td>
+  <td>Giá cũ không tự đổi; sửa ngày/người bán blocked</td>
+</tr>
+<tr>
+  <td>AC-INV-021 / TC-INV-021</td>
+  <td>52–53</td>
+  <td>Mở khối giao và lịch sử</td>
+  <td>Có collapse, lịch sử chỉ đọc; chi tiết mở rộng blocked</td>
+</tr>
+<tr>
+  <td>AC-INV-022 / TC-INV-022</td>
+  <td>54–57</td>
+  <td>Thử hủy/sửa/lưu, sao chép</td>
+  <td>Chặn hành vi chưa chốt; bản sao không mang mã/thanh toán/vận đơn</td>
+</tr>
+<tr>
+  <td>AC-INV-023 / TC-INV-023</td>
+  <td>58–60</td>
+  <td>Mở action trả/in/QR</td>
+  <td>Nguồn hóa đơn bắt buộc khi trả; cap/mẫu/QR blocked</td>
+</tr>
+<tr>
+  <td>AC-INV-024 / TC-INV-024</td>
+  <td>10–11</td>
+  <td>Kiểm tra toolbar và + Tạo mới</td>
+  <td>Không tự thực hiện nghiệp vụ Pending</td>
+</tr>
+<tr>
+  <td>AC-INV-025 / TC-INV-025</td>
+  <td>43,51</td>
+  <td>Ví dụ 750k tiền hàng +30k ship, chưa thu</td>
+  <td>Khách cần trả 780k không đồng nhất doanh thu; nguồn ghi nhận theo BR-REV</td>
+</tr>
+<tr>
+  <td>AC-INV-026 / TC-INV-026</td>
+  <td>47,57</td>
+  <td>Thu hồi quyền và dữ liệu trả chậm/lỗi</td>
+  <td>Không lộ trường cấm, không ghi sai; audit và retry cần thiết kế</td>
+</tr>
+</tbody>
+</table>
+<p>Các ca trên chưa chạy; trường hợp blocked không được xem là pass.</p>
+<h2>14. Thay đổi phạm vi v1.0.1</h2>
+<p>02/12/2026: người dùng yêu cầu bỏ hai tab Lịch sử thanh toán/Lịch sử chiết khấu, thay thế D44–46; giữ D47 về RBAC và dữ liệu tài chính/audit. Không thay các nghiệp vụ danh sách khác. Đặt hàng vẫn Pending.</p>
+<h2>Cập nhật DEL-D41–74 (04/12/2026) — quy tắc hiện hành</h2>
+<p>Hóa đơn giao hàng đã ghi nhận tự sinh vận đơn Chờ xử lý; không trừ tồn khi lập hóa đơn/tạo vận đơn. Xuất kho một lần khi xác nhận <strong>Đã lấy hàng</strong> (bàn giao vật lý), cost hợp lệ tại thời điểm xuất; giao lại/giao thành công không xuất thêm. Chuyển hoàn chỉ nhập thực nhận đủ điều kiện từng xuất, cost lịch sử, không trùng RET. Giao thành công → Hóa đơn Hoàn thành, Đã chuyển hoàn → Không giao được; thanh toán độc lập. Hủy trước xuất chỉ xem xét, tài chính hủy/custody COD/đối soát/ngoại lệ kho Pending. Phiếu đặt vẫn không giữ/trừ tồn. Các dòng lịch sử ghi “chờ Quản lý giao hàng” về mốc xuất kho/vòng đời chính được thay thế bởi DEL; không đóng các dependency triển khai. <a href="../../../04-business-rules/delivery-rules.md">BR-DEL</a>.</p>
+</body></html>

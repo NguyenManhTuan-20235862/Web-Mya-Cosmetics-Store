@@ -1,0 +1,3142 @@
+<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Đặc tả Kiểm kho — Baseline v1.0</title><style>*{box-sizing:border-box}body{margin:0;background:#f4f6fa;color:#24334a;font:16px/1.65 system-ui,sans-serif}header{background:#173451;color:white;padding:28px max(24px,calc((100vw - 1120px)/2));}header h1{margin:0;font-size:28px}header p{margin:4px 0}main{max-width:1120px;margin:24px auto;padding:0 18px}nav,section{background:white;border:1px solid #d9e1eb;border-radius:10px;padding:22px;margin-bottom:20px}h1,h2,h3{line-height:1.3;color:#173451}header h1{color:white}h2{border-bottom:1px solid #e1e7ef;padding-bottom:8px}table{border-collapse:collapse;width:100%;font-size:14px;display:block;overflow:auto}th,td{border:1px solid #dce4ed;padding:9px 12px;text-align:left;vertical-align:top}th{background:#e7eef7}tr:nth-child(even){background:#f8fafc}a{color:#1558a2}code{background:#edf2f7;padding:2px 4px;border-radius:4px}pre{overflow:auto;background:#edf2f7;padding:12px}summary{cursor:pointer;font-weight:600}footer{color:#536477;font-size:13px;text-align:center;margin:24px} .note{font-weight:600;color:#8b4b08} @media print{body{background:white}nav{display:none}section{border:0;padding:0}header{background:white;color:#173451}header h1{color:#173451}}</style><header><h1>Đặc tả Kiểm kho — Baseline v1.0</h1><p>01/12/2026 · Functional Baseline v1.0</p></header><main><nav><p class="note">Chưa production-ready. Các mục Pending không phải yêu cầu triển khai.</p><h2>Mục lục</h2><ol><li><a href="#doc-1">Final Review — Module Kiểm kho | Functional Baseline v1.0</a></li><li><a href="#doc-2">SCR-IC-001 — Danh sách phiếu kiểm kho v1.0</a></li><li><a href="#doc-3">SCR-IC-002 — Lập phiếu kiểm kho</a></li><li><a href="#doc-4">FT-IC-001–005, 010–011 — Danh sách và bộ lọc (v1.0)</a></li><li><a href="#doc-5">FT-IC-006–009, 012–018 — Chi tiết và thao tác</a></li><li><a href="#doc-6">FT-IC-019 — Lập và cân bằng phiếu kiểm kho</a></li><li><a href="#doc-7">FT-COMMON-002 — Tùy chỉnh cột bảng</a></li><li><a href="#doc-8">FT-COMMON-003 — Xuất dữ liệu</a></li><li><a href="#doc-9">BR-IC — Nghiệp vụ kiểm kho</a></li><li><a href="#doc-10">BR-INV — Tồn kho</a></li><li><a href="#doc-11">Luồng và vòng đời kiểm kho</a></li><li><a href="#doc-12">Nghiệm thu SCR-IC-001 v1.0</a></li><li><a href="#doc-13">Ca kiểm thử và Edge Cases SCR-IC-001 v1.0</a></li><li><a href="#doc-14">Acceptance Criteria — SCR-IC-002</a></li><li><a href="#doc-15">Test Cases — SCR-IC-002</a></li><li><a href="#doc-16">Nhật ký quyết định hệ thống</a></li><li><a href="#doc-17">Danh sách phụ thuộc hệ thống</a></li><li><a href="#doc-18">Changelog</a></li></ol></nav><section id="doc-1"><h1>Final Review — Module Kiểm kho | Functional Baseline v1.0</h1>
+<p><strong>Kết luận: đủ điều kiện chốt tài liệu chức năng cho hai màn hình; chưa đủ điều kiện deploy production.</strong> Không truy cập ổ D, không sửa code, không chạy build/test ứng dụng. Nguồn: hai ZIP review được người dùng cung cấp và 25 câu trả lời SCR-IC-002, trong đó 23 đã chốt, 05/19 chuyển tiếp. Quyết định SCR-IC-001 trước đó giữ nguyên trừ các mục được cập nhật rõ ràng.</p>
+<h2>1. Đối chiếu hai ZIP</h2>
+<p>Bản review trước có 36 file Markdown, bản updated có 33 file gồm HTML và Markdown. Bản updated dựng lại từ ZIP 24 file gốc, nên làm mất tài liệu danh sách chi tiết, 82 AC, 48 TC/48 EC, BR-IC-001–065, Common column/export, lịch sử quyết định và một số cập nhật Dashboard. Hợp nhất bằng cách lấy bản review đầy đủ hơn làm nền, đưa vào toàn bộ quyết định và luồng lập phiếu mới, giữ đường dẫn và ID gốc. Không giữ hai bản screen spec song song. Bản HTML cũ được thay bằng bản HTML tạo từ nội dung hợp nhất. Những ghi chú quan sát ảnh giữ làm nguồn, không coi là yêu cầu đã chốt. Các tài liệu Dashboard đã sửa trong review trước được bảo toàn.</p>
+<h2>2. Xử lý các phát hiện Final Review</h2>
+<table>
+<thead>
+<tr>
+  <th>Vấn đề</th>
+  <th>Kết quả</th>
+  <th>Điều kiện còn lại</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>Tổng chênh lệch</td>
+  <td>Chốt tổng ròng (16−5=11)</td>
+  <td>ĐVT/quy đổi phụ thuộc Product</td>
+</tr>
+<tr>
+  <td>Giá trị lệch</td>
+  <td>Tổng có dấu, giá vốn Inventory, snapshot; không lấy giá bán/0</td>
+  <td>Giá vốn tồn âm và làm tròn còn pending</td>
+</tr>
+<tr>
+  <td>Nhập XLSX</td>
+  <td>Chốt contract 2 cột, validation toàn file, lỗi không áp dụng, xác nhận ghi đè</td>
+  <td>Mẫu gốc, sheet/mapping, giới hạn chưa kiểm</td>
+</tr>
+<tr>
+  <td>Hủy BALANCED</td>
+  <td>Cấm UI/API; sửa sai bằng phiếu mới</td>
+  <td>Quy tắc đảo giao dịch chỉ khi mở phạm vi tương lai</td>
+</tr>
+<tr>
+  <td>RBAC</td>
+  <td>Giữ yêu cầu tách quyền và backend enforcement</td>
+  <td>Mã quyền/ma trận chưa chốt</td>
+</tr>
+<tr>
+  <td>Bảng Markdown</td>
+  <td>Sửa header/separator thành 4 cột đúng với 18 dòng</td>
+  <td>Kiểm tra cấu trúc</td>
+</tr>
+<tr>
+  <td>Xung đột ID</td>
+  <td>FT-IC-002 vẫn là tìm kiếm; cấp FT-IC-019 cho lập phiếu; AC/TC-ICC dành cho lập phiếu</td>
+  <td>Crosswalk bên dưới</td>
+</tr>
+</tbody>
+</table>
+<h2>3. Crosswalk và nguyên tắc giữ nguồn</h2>
+<ul>
+<li>Screen ID SCR-IC-001/002 không đổi. Tên file canon theo bộ review đầy đủ hơn: <code>SCR-IC-001-stocktake-list.md</code>, <code>SCR-IC-002-create-stocktake.md</code>.</li>
+<li>FT-IC-002-create-stocktake trong bản dựng lại → FT-IC-019-create-stocktake. FT-IC-002 gốc giữ chức năng tìm kiếm. AC-IC-01–14 trong bản dựng lại → AC-ICC-001–014; TC-IC-01–15 → TC-ICC-001–015. Không đổi 82 AC/48 TC danh sách; bổ sung 3 test danh sách. BR-IC-01–09 của bản dựng lại được hợp nhất vào BR-IC-075–080 và các quy tắc 001–065 tương ứng, không tạo bộ quy tắc trùng. Crosswalk dependency chi tiết nằm trong Dependency Register.</li>
+<li>IC-DEC-01–25 là mã xác nhận lập phiếu, không trùng DEC-IC-001–052 danh sách. Các quy tắc kỹ thuật đồng thời, khóa/phiên bản, audit và trạng thái lỗi là chi tiết an toàn đề xuất, không phải kết quả kiểm chứng KiotViet.</li>
+</ul>
+<h2>4. Kiểm tra tính nhất quán</h2>
+<p>Một kho, tồn hệ thống có thể âm, số đếm không âm. DRAFT không đổi tồn; hoàn thành chỉ ghi một lần sau commit, kiểm tra mọi SKU; thay đổi tồn yêu cầu kiểm lại. Dashboard cập nhật sau commit, ACT-009 thủ công / ACT-010 điều chỉnh tự động, không tăng doanh thu, không trùng hoạt động. Snapshot giữ lịch sử. Tạo SKU có tồn đầu &gt;0 cần chứng từ, loại/giá vốn chờ Product/Inventory. Sao chép không lấy số đếm cũ, cho kiểm SKU ngừng kinh doanh còn tồn với cảnh báo. Bảng danh sách, chi tiết và xuất phải dùng cùng quy tắc tổng. Giá trị phiếu tạm là tạm tính. Không tự định giá từ giá bán hoặc 0.</p>
+<h2>5. Phạm vi và blocker trước production</h2>
+<ul>
+<li>DEP-IC-003 / DEP-DASH-004: định giá tồn âm/nhập bù, giá vốn thiếu, định giá đặc biệt. Không bật cân bằng nếu thiếu quy tắc cần thiết.</li>
+<li>DEP-IC-010 / DEP-DASH-009: RBAC và kiểm tra bảo mật backend; nhóm quyền đã chốt, mã/ma trận chưa chốt.</li>
+<li>DEP-IC-018/021/022/025: icon, Khách đặt, chi tiết giao diện chưa rõ; không bật chức năng chưa xác nhận.</li>
+<li>DEP-IC-012/013/023: mẫu xuất, in, XLSX thực tế. Contract import đã chốt nhưng cần kiểm chứng file thật; không coi mẫu tham chiếu là đã nghiệm thu.</li>
+<li>DEP-IC-001/002/005/006/007/015/019/024 và các dependency Dashboard: tích hợp Inventory/Product, phiên bản tồn, atomicity/idempotency, tồn đầu, ĐVT, SKU không còn tồn; còn cần thiết kế kỹ thuật và kiểm thử.</li>
+<li>DEP-IC-004: khả năng hủy BALANCED tương lai; không phải hành vi cần triển khai baseline.</li>
+</ul>
+<p>Có thể tiếp tục đặc tả menu Hàng hóa kế tiếp. Không tuyên bố toàn hệ thống sẵn sàng deploy. Các mục chưa chốt phải giữ trong Dependency Register, không yêu cầu xác nhận lại 21–25.</p>
+<h2>6. Tài liệu nghiệm thu</h2>
+<p>Danh sách: 82 AC, 51 TC (48 gốc + 3), 48 EC. Lập phiếu: 23 AC, 28 TC; đây là test đặc tả, không phải kết quả chạy. Các test phụ thuộc nguồn chỉ nghiệm thu khi source module hoàn thiện. Xem README để truy cập các tài liệu canon.</p>
+<h2>7. Kiểm tra tài liệu tự động</h2>
+<ul>
+<li>Markdown files: 39.</li>
+<li>Liên kết Markdown tương đối bị hỏng: 0.</li>
+<li>Dòng bảng sai số cột phát hiện: 0.</li>
+<li>Không kiểm tra anchor, không kiểm chứng logic chạy thực tế. ZIP được kiểm tra CRC sau đóng gói.</li>
+</ul>
+</section><section id="doc-2"><h1>SCR-IC-001 — Danh sách phiếu kiểm kho v1.0</h1>
+<p><strong>Trạng thái:</strong> Baseline phạm vi chức năng và UI; chưa production-ready. 44/49 quyết định ở vòng danh sách; cập nhật thêm IC-DEC-21–25 cho cả module. Ngày 01/12/2026.
+<strong>Module:</strong> MOD-INVENTORY / SUB-STOCKTAKE. Route đề xuất <code>/inventory/stocktakes</code>. Một cửa hàng, một kho. Actor: chủ shop và nhân viên được cấp quyền.
+<strong>Nguồn:</strong> Phân tích tham chiếu (<code>../../../01-reference-analysis/hang-hoa/kiem-kho/danh-sach-phieu.md</code>); hai vòng xác nhận trong chat và bản SCR-IC-001 v1.0. Hàng hóa là menu cha không có trang riêng; giữ Danh sách hàng hóa, Thiết lập giá, Kiểm kho; không triển khai Xuất dùng nội bộ, Xuất hủy.</p>
+<h2>1. Phạm vi, bố cục và điều hướng</h2>
+<p>Mục tiêu: quản lý, tìm kiếm, truy xuất phiếu và chênh lệch kiểm đếm, thao tác theo trạng thái và quyền. Desktop: Header / Navigation dùng chung; tiêu đề Phiếu kiểm kho, ô tìm theo mã phiếu, thanh công cụ + Kiểm kho, Xuất file, Thiết lập cột; sidebar trái ngày tạo, trạng thái, người tạo; bảng bên phải, chi tiết inline; phân trang và số phiếu đã chọn phía dưới. Bánh răng và dấu hỏi loại bỏ nếu không có nhu cầu; icon cạnh thanh tìm kiếm pending, chưa triển khai. + Kiểm kho mở <a href="#doc-3">SCR-IC-002</a>. Không tạo route chi tiết độc lập.</p>
+<table>
+<thead>
+<tr>
+  <th>Region ID</th>
+  <th>Thành phần</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>RG-IC-001</td>
+  <td>Global Header</td>
+</tr>
+<tr>
+  <td>RG-IC-002</td>
+  <td>Global Navigation</td>
+</tr>
+<tr>
+  <td>RG-IC-003</td>
+  <td>Tiêu đề Phiếu kiểm kho</td>
+</tr>
+<tr>
+  <td>RG-IC-004</td>
+  <td>Sidebar bộ lọc</td>
+</tr>
+<tr>
+  <td>RG-IC-005</td>
+  <td>Thanh tìm kiếm</td>
+</tr>
+<tr>
+  <td>RG-IC-006</td>
+  <td>Thanh công cụ</td>
+</tr>
+<tr>
+  <td>RG-IC-007</td>
+  <td>Bảng danh sách</td>
+</tr>
+<tr>
+  <td>RG-IC-008</td>
+  <td>Chi tiết inline</td>
+</tr>
+<tr>
+  <td>RG-IC-009</td>
+  <td>Phân trang và số phiếu được chọn</td>
+</tr>
+</tbody>
+</table>
+<h2>2. Bảng dữ liệu</h2>
+<p>Mỗi hàng là một phiếu. 15 cột cấu hình, 2 cột tương tác cố định. Thời gian là ngày tạo, định dạng DD/MM/YYYY HH:mm; tiền VND có phân cách hàng nghìn; số lượng có thể có dấu và phần thập phân theo đơn vị cơ sở. Dữ liệu chưa xác định hiển thị <code>—</code>, không giả thành 0. Phiếu tạm chưa có người/ngày cân bằng. Phiếu đã cân bằng/đã hủy giữ lịch sử. Mã KK; tự sinh khi lưu lần đầu, không sửa; độ dài/sequence còn chờ kỹ thuật. Hỗ trợ cuộn ngang vùng bảng.</p>
+<table>
+<thead>
+<tr>
+  <th>ID</th>
+  <th>Cột</th>
+  <th>Kiểu</th>
+  <th>Mặc định</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>COL-IC-001</td>
+  <td>Checkbox</td>
+  <td>Boolean</td>
+  <td>Có</td>
+</tr>
+<tr>
+  <td>COL-IC-002</td>
+  <td>Ngôi sao</td>
+  <td>Boolean</td>
+  <td>Có</td>
+</tr>
+<tr>
+  <td>COL-IC-003</td>
+  <td>Mã kiểm kho</td>
+  <td>String</td>
+  <td>Có</td>
+</tr>
+<tr>
+  <td>COL-IC-004</td>
+  <td>Thời gian</td>
+  <td>DateTime</td>
+  <td>Có</td>
+</tr>
+<tr>
+  <td>COL-IC-005</td>
+  <td>Người tạo</td>
+  <td>String</td>
+  <td>Không</td>
+</tr>
+<tr>
+  <td>COL-IC-006</td>
+  <td>Người cân bằng</td>
+  <td>String</td>
+  <td>Không</td>
+</tr>
+<tr>
+  <td>COL-IC-007</td>
+  <td>Tổng thực tế</td>
+  <td>Currency</td>
+  <td>Có</td>
+</tr>
+<tr>
+  <td>COL-IC-008</td>
+  <td>Tổng chênh lệch</td>
+  <td>Decimal — chênh lệch ròng</td>
+  <td>Có</td>
+</tr>
+<tr>
+  <td>COL-IC-009</td>
+  <td>Tổng giá trị lệch</td>
+  <td>Currency — giá trị lệch ròng</td>
+  <td>Không</td>
+</tr>
+<tr>
+  <td>COL-IC-010</td>
+  <td>SL lệch tăng</td>
+  <td>Decimal</td>
+  <td>Có</td>
+</tr>
+<tr>
+  <td>COL-IC-011</td>
+  <td>Tổng giá trị tăng</td>
+  <td>Currency</td>
+  <td>Không</td>
+</tr>
+<tr>
+  <td>COL-IC-012</td>
+  <td>SL lệch giảm</td>
+  <td>Decimal</td>
+  <td>Có</td>
+</tr>
+<tr>
+  <td>COL-IC-013</td>
+  <td>Tổng giá trị giảm</td>
+  <td>Currency</td>
+  <td>Không</td>
+</tr>
+<tr>
+  <td>COL-IC-014</td>
+  <td>Ngày cân bằng</td>
+  <td>DateTime</td>
+  <td>Có</td>
+</tr>
+<tr>
+  <td>COL-IC-015</td>
+  <td>SL thực tế</td>
+  <td>Decimal</td>
+  <td>Có</td>
+</tr>
+<tr>
+  <td>COL-IC-016</td>
+  <td>Ghi chú</td>
+  <td>String</td>
+  <td>Có</td>
+</tr>
+<tr>
+  <td>COL-IC-017</td>
+  <td>Trạng thái</td>
+  <td>Enum</td>
+  <td>Có</td>
+</tr>
+</tbody>
+</table>
+<h2>3. Tính năng và quy tắc</h2>
+<ul>
+<li><a href="#doc-4">Danh sách, tìm kiếm, lọc, phân trang, đánh dấu, lựa chọn</a></li>
+<li><a href="#doc-5">Chi tiết, thao tác, sao chép, hủy, lưu, in, xuất, tạo phiếu tự động</a></li>
+<li><a href="#doc-7">Cấu hình cột</a>; <a href="#doc-8">Xuất dữ liệu</a>.</li>
+<li><a href="#doc-9">Stocktake Business Rules</a>; <a href="#doc-10">Inventory</a>; Activity (<code>../../../04-business-rules/activity-rules.md</code>).</li>
+</ul>
+<h2>4. Chi tiết phiếu — dữ liệu logic</h2>
+<p>Tab Thông tin, mã/trạng thái, người tạo/ngày tạo, người cân bằng/ngày cân bằng, bảng SKU, ghi chú, bốn số tổng, thanh thao tác. Bảng SKU: mã hàng, tên hàng, tồn đối chiếu, thực tế, SL lệch; hai ô tìm kiếm mã/tên trong phiếu. Không thay đổi tổng toàn phiếu khi lọc bảng con. Ví dụ quan sát: TTJM500, tồn -5, thực tế 11, lệch +16. Ghi chú: Phiếu kiểm kho được tạo tự động khi cập nhật Hàng hóa: TTJM500.</p>
+<table>
+<thead>
+<tr>
+  <th>Đối tượng</th>
+  <th>Trường logic</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>Phiếu</td>
+  <td>ID, mã, trạng thái, người tạo, ngày tạo, người cân bằng (nullable), ngày cân bằng (nullable), nguồn, ghi chú, người/thời điểm sửa gần nhất</td>
+</tr>
+<tr>
+  <td>Dòng hàng</td>
+  <td>SKU ID, mã và tên lịch sử, ĐVT, tồn hệ thống đối chiếu, số thực tế (nullable), số lệch (nullable), giá vốn ghi nhận (nullable), giá trị lệch (nullable)</td>
+</tr>
+<tr>
+  <td>Audit</td>
+  <td>Người sửa, thời điểm, nội dung ghi chú trước/sau</td>
+</tr>
+</tbody>
+</table>
+<p>Đây là dữ liệu logic, không phải schema DB/API. Các chỉ số tiền lấy từ Inventory, không tự tính giá vốn từ giá bán. Tổng chênh lệch ròng và Tổng giá trị lệch có dấu đã chốt theo BR-IC-066–068; giá vốn tồn âm vẫn pending.</p>
+<h2>5. Phân quyền</h2>
+<p>Tách nhóm quyền xem phiếu; lập; sửa phiếu tạm; sửa ghi chú phiếu cân bằng; cân bằng; hủy; sao chép; xuất; in; xem giá vốn; điều chỉnh tồn trực tiếp. Permission code và ma trận vai trò chờ DEP-IC-010. Backend kiểm tra từng thao tác và từng trường giá trị, không chỉ ẩn UI. Người không có quyền xem giá vốn không nhận dữ liệu đó qua API, xuất hoặc in.</p>
+<h2>6. Trạng thái màn hình</h2>
+<table>
+<thead>
+<tr>
+  <th>Mã</th>
+  <th>Nội dung</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>ST-IC-001</td>
+  <td>Loading: skeleton bảng</td>
+</tr>
+<tr>
+  <td>ST-IC-002</td>
+  <td>Success: hiển thị danh sách</td>
+</tr>
+<tr>
+  <td>ST-IC-003</td>
+  <td>Empty: chưa có phiếu</td>
+</tr>
+<tr>
+  <td>ST-IC-004</td>
+  <td>No Search Results: không có kết quả</td>
+</tr>
+<tr>
+  <td>ST-IC-005</td>
+  <td>Expanded: chi tiết inline</td>
+</tr>
+<tr>
+  <td>ST-IC-006</td>
+  <td>Detail Loading: đang tải chi tiết</td>
+</tr>
+<tr>
+  <td>ST-IC-007</td>
+  <td>Detail Error: lỗi riêng chi tiết, thử lại</td>
+</tr>
+<tr>
+  <td>ST-IC-008</td>
+  <td>Selected: hiển thị tổng số chọn</td>
+</tr>
+<tr>
+  <td>ST-IC-009</td>
+  <td>Exporting: đang tạo file</td>
+</tr>
+<tr>
+  <td>ST-IC-010</td>
+  <td>Unauthorized: từ chối truy cập</td>
+</tr>
+<tr>
+  <td>ST-IC-011</td>
+  <td>Error: báo lỗi và thử lại</td>
+</tr>
+<tr>
+  <td>ST-IC-012</td>
+  <td>Saving Note: đang lưu</td>
+</tr>
+<tr>
+  <td>ST-IC-013</td>
+  <td>Save Error: giữ nội dung nhập</td>
+</tr>
+<tr>
+  <td>ST-IC-014</td>
+  <td>Conflict: thông báo dữ liệu đã thay đổi</td>
+</tr>
+</tbody>
+</table>
+<h2>7. Responsive và accessibility</h2>
+<p>Desktop ≥1024: sidebar và bảng; Tablet 768–1023: sidebar thu gọn; Mobile 320–767: drawer lọc, danh sách thu gọn hoặc cuộn ngang riêng. Chi tiết Figma pending. Không tràn ngang toàn trang, trạng thái có nhãn không chỉ màu, điều khiển mở chi tiết dùng được bằng bàn phím và công bố trạng thái mở/đóng. Header/navigation dùng chung.</p>
+<h2>8. Luồng, nghiệm thu và quản lý</h2>
+<ul>
+<li><a href="#doc-11">Luồng và state machine</a></li>
+<li><a href="#doc-12">82 AC</a>, <a href="#doc-13">51 TC và 48 EC</a>; đây là kịch bản đặc tả, chưa chạy test.</li>
+<li><a href="#doc-16">Decision Log</a>, <a href="#doc-17">Dependency Register</a>.</li>
+<li>v0.1 phân tích ảnh; v0.2 xác nhận vòng 1; v1.0 xác nhận vòng 2. Không cho hủy phiếu đã cân bằng trong phạm vi hiện tại (IC-DEC-24), lập phiếu mới khi sai. Công thức tổng đã chốt; mẫu xuất cuối và các phụ thuộc định giá/RBAC còn pending.</li>
+</ul>
+</section><section id="doc-3"><h1>SCR-IC-002 — Lập phiếu kiểm kho</h1>
+<p>Phiên bản: Functional Baseline v1.0 (23/25 quyết định đã xác nhận; 05 và 19 chuyển tiếp; không production-ready). Nguồn: 20 câu trả lời của người dùng ngày 01/12/2026; phân tích ảnh (<code>../../../01-reference-analysis/hang-hoa/kiem-kho/lap-phieu.md</code>). Mở từ <strong>+ Kiểm kho</strong> tại <a href="#doc-2">SCR-IC-001</a>.</p>
+<h2>Phạm vi và bố cục</h2>
+<p>Route đề xuất <code>/inventory/stocktakes/new</code>; mở từ + Kiểm kho, chỉnh sửa phiếu DRAFT hoặc sao chép từ danh sách. Một kho, một cửa hàng. Desktop, Tablet, Mobile; chi tiết responsive chờ Figma. Form tạo hàng dùng nghiệp vụ Product, không định nghĩa lại. Quay lại danh sách giữ tìm kiếm, bộ lọc và trang hợp lệ.</p>
+<h2>Mục đích và bố cục</h2>
+<p>Lập phiếu gồm tìm/chọn SKU, bảng kiểm với tab Tất cả/Khớp/Lệch/Chưa kiểm, panel thông tin phiếu, ghi chú, Kiểm gần đây, Lưu tạm và Hoàn thành. Bảng có mã, tên, ĐVT, tồn đối chiếu, thực tế, SL lệch và giá trị lệch. Nút ở ranh giới thu gọn/mở rộng panel. Bốn icon thanh công cụ và icon cuối dòng <strong>chờ ảnh/mô tả</strong>; không gán chức năng.</p>
+<h2>Tương tác đã xác nhận</h2>
+<table>
+<thead>
+<tr>
+  <th>ID</th>
+  <th>Hạng mục</th>
+  <th>Yêu cầu</th>
+  <th>Trạng thái</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>IC-DEC-01</td>
+  <td>SKU mới</td>
+  <td>Thực tế trống, thuộc Chưa kiểm</td>
+  <td>Xác nhận 01/12/2026</td>
+</tr>
+<tr>
+  <td>IC-DEC-02</td>
+  <td>SKU trùng</td>
+  <td>Đưa tiêu điểm đến dòng đã có; không thêm dòng</td>
+  <td>Xác nhận 01/12/2026</td>
+</tr>
+<tr>
+  <td>IC-DEC-03</td>
+  <td>Chọn nhóm</td>
+  <td>Lọc kết quả tìm hàng theo nhóm</td>
+  <td>Xác nhận 01/12/2026</td>
+</tr>
+<tr>
+  <td>IC-DEC-04</td>
+  <td>Giá gợi ý</td>
+  <td>Giá bán hiện tại, không dùng để tính giá trị lệch</td>
+  <td>Xác nhận 01/12/2026</td>
+</tr>
+<tr>
+  <td>IC-DEC-06</td>
+  <td>Tạo hàng</td>
+  <td>Sau khi lưu thành công, tự thêm SKU với Thực tế trống</td>
+  <td>Xác nhận 01/12/2026</td>
+</tr>
+<tr>
+  <td>IC-DEC-07</td>
+  <td>Lưu tạm rỗng</td>
+  <td>Không cho lưu khi không có SKU</td>
+  <td>Xác nhận 01/12/2026</td>
+</tr>
+<tr>
+  <td>IC-DEC-08</td>
+  <td>Lưu tạm chưa kiểm</td>
+  <td>Cho lưu khi còn dòng Chưa kiểm</td>
+  <td>Xác nhận 01/12/2026</td>
+</tr>
+<tr>
+  <td>IC-DEC-09</td>
+  <td>Hoàn thành chưa kiểm</td>
+  <td>Chặn; yêu cầu kiểm hết</td>
+  <td>Xác nhận 01/12/2026</td>
+</tr>
+<tr>
+  <td>IC-DEC-10</td>
+  <td>Số đếm</td>
+  <td>Cho 0; cấm âm; độ chính xác theo ĐVT</td>
+  <td>Xác nhận 01/12/2026</td>
+</tr>
+<tr>
+  <td>IC-DEC-11</td>
+  <td>Tồn thay đổi</td>
+  <td>Cảnh báo SKU và yêu cầu xác nhận kiểm đếm lại</td>
+  <td>Xác nhận 01/12/2026</td>
+</tr>
+<tr>
+  <td>IC-DEC-12</td>
+  <td>Hoàn thành</td>
+  <td>Hiện hộp xác nhận trước khi cân bằng</td>
+  <td>Xác nhận 01/12/2026</td>
+</tr>
+<tr>
+  <td>IC-DEC-13</td>
+  <td>Mã phiếu</td>
+  <td>Sinh khi lưu, không sửa</td>
+  <td>Xác nhận 01/12/2026</td>
+</tr>
+<tr>
+  <td>IC-DEC-14</td>
+  <td>Ngày giờ/người tạo</td>
+  <td>Lấy giờ hệ thống và tài khoản đăng nhập, không sửa</td>
+  <td>Xác nhận 01/12/2026</td>
+</tr>
+<tr>
+  <td>IC-DEC-15</td>
+  <td>Excel</td>
+  <td>Giữ nhập XLSX; contract theo IC-DEC-23, mẫu gốc chờ kiểm chứng</td>
+  <td>Xác nhận 01/12/2026</td>
+</tr>
+<tr>
+  <td>IC-DEC-16</td>
+  <td>Rời trang</td>
+  <td>Cảnh báo thay đổi chưa lưu</td>
+  <td>Xác nhận 01/12/2026</td>
+</tr>
+<tr>
+  <td>IC-DEC-17</td>
+  <td>SKU ngừng kinh doanh</td>
+  <td>Cho kiểm SKU ngừng kinh doanh còn tồn khi sao chép, có cảnh báo</td>
+  <td>Xác nhận 01/12/2026</td>
+</tr>
+<tr>
+  <td>IC-DEC-18</td>
+  <td>Kiểm gần đây</td>
+  <td>Lịch sử SKU vừa kiểm đếm trong phiếu</td>
+  <td>Xác nhận 01/12/2026</td>
+</tr>
+<tr>
+  <td>IC-DEC-20</td>
+  <td>Panel</td>
+  <td>Nút ranh giới thu gọn/mở rộng thông tin phiếu</td>
+  <td>Xác nhận 01/12/2026</td>
+</tr>
+</tbody>
+</table>
+<p><strong>IC-DEC-05:</strong> Trường Khách đặt trong gợi ý tìm kiếm chờ đặc tả Đơn hàng; chưa xác nhận nguồn, cách tính hay hành vi hiển thị. <strong>IC-DEC-19:</strong> Các icon chờ ảnh/mô tả.</p>
+<h2>Quyết định vòng 2 (đã xác nhận)</h2>
+<table>
+<thead>
+<tr>
+  <th>ID</th>
+  <th>Câu</th>
+  <th>Nội dung</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>IC-DEC-21</td>
+  <td>21</td>
+  <td>Tổng chênh lệch ròng = tăng − giảm</td>
+</tr>
+<tr>
+  <td>IC-DEC-22</td>
+  <td>22</td>
+  <td>Tổng giá trị lệch có dấu, dùng giá vốn Inventory, snapshot khi cân bằng</td>
+</tr>
+<tr>
+  <td>IC-DEC-23</td>
+  <td>23</td>
+  <td>Contract nhập XLSX theo mục dưới</td>
+</tr>
+<tr>
+  <td>IC-DEC-24</td>
+  <td>24</td>
+  <td>Cấm hủy BALANCED trong baseline; lập phiếu mới nếu sai</td>
+</tr>
+<tr>
+  <td>IC-DEC-25</td>
+  <td>25</td>
+  <td>Hai màn hình Functional Baseline v1.0, chưa production-ready</td>
+</tr>
+</tbody>
+</table>
+<h2>Bố cục và dữ liệu tìm kiếm</h2>
+<table>
+<thead>
+<tr>
+  <th>Khu vực</th>
+  <th>Đặc tả</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>Thanh trên</td>
+  <td>Quay lại, tìm mã/tên, F3 quan sát từ ảnh (hành vi phím tắt cần kiểm), lọc nhóm, dấu cộng tạo hàng</td>
+</tr>
+<tr>
+  <td>Gợi ý</td>
+  <td>Ảnh, tên/biến thể/quy cách, mã SKU, giá bán hiện tại, tồn hệ thống (có thể âm), Khách đặt pending</td>
+</tr>
+<tr>
+  <td>Bảng</td>
+  <td>STT, mã, tên, ĐVT, tồn đối chiếu, thực tế, SL lệch, giá trị lệch; nút xóa dòng quan sát được, chi tiết xác nhận chưa có; icon cuối dòng pending</td>
+</tr>
+<tr>
+  <td>Tab</td>
+  <td>Tất cả, Khớp, Lệch, Chưa kiểm, số dòng; chỉ lọc hiển thị, không thay đổi tổng phiếu</td>
+</tr>
+<tr>
+  <td>Rỗng</td>
+  <td>Tải Excel mẫu, chọn file dữ liệu</td>
+</tr>
+<tr>
+  <td>Panel</td>
+  <td>Người tạo, ngày giờ, mã tự động, trạng thái, tổng thực tế, ghi chú, Kiểm gần đây, nút thu gọn/mở rộng</td>
+</tr>
+<tr>
+  <td>Footer</td>
+  <td>Lưu tạm, Hoàn thành</td>
+</tr>
+</tbody>
+</table>
+<p>Tạo hàng hóa và kiểm đếm là hai nghiệp vụ riêng; nếu tạo hàng có tồn ban đầu &gt;0 thì Product/Inventory sinh chứng từ theo BR-IC-064; tự thêm SKU vào phiếu với thực tế trống, không ghi số tồn thành số đếm. Nếu thoát phiếu sau khi tạo hàng thành công, không tự xóa hàng hóa đã được lưu. Phạm vi form tạo hàng xem tài liệu tham chiếu và module Hàng hóa sau này.</p>
+<h2>Trạng thái và dữ liệu</h2>
+<ul>
+<li>Khi thêm SKU, lưu một dòng duy nhất, thực tế <code>null</code> (Chưa kiểm). <code>0</code> là số đếm hợp lệ và khác <code>null</code>. Chọn lại SKU đã có thì chuyển tiêu điểm tới dòng đó.</li>
+<li>Tồn đối chiếu và phiên bản tồn phải được ghi theo SKU khi chọn/kiểm; SL lệch chỉ tính cho dòng đã kiểm: <code>Thực tế − Tồn đối chiếu</code>. Bằng 0 là Khớp, khác 0 là Lệch. Tồn âm giữ dấu. Tổng thực tế không cộng các dòng <code>null</code> như 0; cách biểu diễn tổng chưa kiểm phải rõ trên UI.</li>
+<li>Giá trong gợi ý là giá bán hiện tại. Giá trị lệch từng dòng = SL lệch có dấu × giá vốn hợp lệ do Inventory cung cấp; tổng giá trị lệch = tổng giá trị lệch có dấu. Tổng chênh lệch = SL lệch tăng − SL lệch giảm. Phiếu tạm tạm tính nếu có; chốt snapshot khi cân bằng. Thiếu giá vốn hiển thị <code>—</code>, không gán 0 hay giá bán. Xem BR-IC-066–068.</li>
+<li>Phiếu tạm có thể còn dòng chưa kiểm; không thể lưu phiếu rỗng. Mã phiếu sinh tại lần lưu đầu. Ngày giờ/người tạo do hệ thống ghi. Giữ bản nháp đang nhập khi mở form tạo hàng; chỉ thêm SKU nếu tạo thành công.</li>
+<li>Nhập XLSX theo contract đã chốt tại BR-IC-069–073; mẫu gốc, giới hạn tệp, tên sheet và định dạng chi tiết vẫn chờ đối chiếu.</li>
+<li>Kiểm gần đây hiển thị những SKU vừa được kiểm đếm trong phiếu; thứ tự, số dòng và thời gian lưu lịch sử <strong>chưa xác nhận</strong>.</li>
+</ul>
+<h2>Lưu tạm và hoàn thành</h2>
+<ol>
+<li>Lưu tạm: cần ít nhất một SKU; cho phép thực tế trống; lưu trạng thái Phiếu tạm, dữ liệu dòng và phiên bản tồn. Thao tác lặp không tạo phiếu khác (đề xuất kỹ thuật, chưa xác nhận).</li>
+<li>Hoàn thành: mọi SKU phải có số thực tế hợp lệ theo ĐVT. Hiện hộp xác nhận trước khi cân bằng. Kiểm tra quyền ở máy chủ; quyền chi tiết chờ RBAC.</li>
+<li>Nếu tồn thay đổi kể từ lần đếm, chỉ rõ SKU, tồn cũ/mới và yêu cầu người dùng <strong>kiểm đếm lại, xác nhận trên phiên bản tồn mới</strong>. Xóa xác nhận cũ khi phiên bản tồn đổi. Không tự thay số đếm hoặc tự cân bằng. Đây là cách triển khai an toàn cho IC-DEC-11; câu chữ UI chưa được người dùng xác nhận.</li>
+<li>Trong một giao dịch nguyên tử, khóa/kiểm tra phiên bản tồn của <strong>mọi SKU</strong>, kiểm tra lại điều kiện hoàn thành và quyền, ghi phiếu đã cân bằng cùng các biến động tồn; commit cùng lúc. Nếu bất kỳ phiên bản nào lệch, rollback toàn bộ, báo xung đột và quay về bước 3. Chống yêu cầu lặp để không điều chỉnh hai lần. Dữ liệu hiển thị tại SCR-IC-001 và Dashboard cập nhật sau commit; không hiển thị cân bằng khi giao dịch thất bại.</li>
+<li>Rời màn khi có thay đổi chưa lưu: hộp xác nhận rời trang; nếu ở lại, giữ dữ liệu. Không cho phép hủy phiếu đã cân bằng ở baseline hiện tại; nếu kiểm sai, lập phiếu mới để điều chỉnh.</li>
+</ol>
+<h2>Ngoại lệ và phụ thuộc</h2>
+<p>SKU ngừng kinh doanh còn tồn được sao chép vào phiếu và có cảnh báo. Tạo hàng thất bại không thêm dòng. Không có kết quả tìm kiếm cần trạng thái rỗng rõ ràng. Lỗi lưu hoặc cân bằng giữ dữ liệu nhập và cho thử lại sau khi xử lý nguyên nhân. Giá vốn khi tồn âm, khả năng hủy BALANCED trong tương lai (ngoài phạm vi hiện tại), Khách đặt, icon, mẫu Excel thực tế, quyền RBAC và nội dung xuất/in còn ở <a href="#doc-17">Dependency Register</a>.</p>
+<h2>Liên kết kiểm chứng</h2>
+<p><a href="#doc-6">Feature</a> · <a href="#doc-9">Rules</a> · <a href="#doc-11">Flow</a> · <a href="#doc-14">AC</a> · <a href="#doc-15">TC</a>.</p>
+<h2>Hợp đồng nhập XLSX (IC-DEC-23)</h2>
+<table>
+<thead>
+<tr>
+  <th>Trường</th>
+  <th>Yêu cầu</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>Mã SKU</td>
+  <td>Bắt buộc có cột và giá trị nhận diện SKU tồn tại; mã trùng trong file báo lỗi</td>
+</tr>
+<tr>
+  <td>Số lượng thực tế</td>
+  <td>Bắt buộc có cột, ô có thể trống (null); 0 hợp lệ, âm hoặc sai độ chính xác ĐVT không hợp lệ</td>
+</tr>
+</tbody>
+</table>
+<ol>
+<li>Chỉ hỗ trợ XLSX cho nhập; CSV chỉ thuộc xuất file. Đọc dữ liệu và validate tất cả dòng trước khi sửa bảng. Nếu lỗi, thông báo dòng/cột/lý do, giữ nguyên phiếu.</li>
+<li>SKU đã có trong bảng: hiện yêu cầu xác nhận ghi đè. Nếu người dùng không đồng ý, không ghi đè; phương án bỏ toàn bộ lần nhập là mặc định an toàn đề xuất, chưa chốt chi tiết UI.</li>
+<li>Khi hợp lệ và đã xác nhận ghi đè nếu cần, thêm/cập nhật số đếm trong bảng, không cập nhật tồn hệ thống, không tự lưu/cân bằng. Tồn đối chiếu và phiên bản phải tuân thủ BR-IC-075–076; không bỏ qua xung đột khi nhập.</li>
+<li>Mẫu cột nghiệp vụ đã chốt, mẫu XLSX gốc chưa được kiểm chứng. Tên sheet, mapping tên cột thực tế, giới hạn kích thước/dòng, xử lý dòng trắng và công thức trong ô vẫn là chi tiết triển khai cần kiểm tra. Không chạy macro hay công thức không tin cậy (đề xuất kỹ thuật an toàn).</li>
+</ol>
+<h2>Screen states và lỗi</h2>
+<table>
+<thead>
+<tr>
+  <th>Trạng thái</th>
+  <th>Phản hồi cơ sở</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>Loading / lỗi tìm hàng</td>
+  <td>Chỉ báo tải riêng, thử lại, không mất bảng đã nhập</td>
+</tr>
+<tr>
+  <td>Empty / không tìm thấy</td>
+  <td>Hiện hướng dẫn thêm hàng hoặc nhập XLSX / thông báo không có kết quả</td>
+</tr>
+<tr>
+  <td>Import validating / invalid</td>
+  <td>Giữ nguyên dữ liệu cho tới khi toàn bộ hợp lệ; chỉ rõ lỗi</td>
+</tr>
+<tr>
+  <td>Import overwrite</td>
+  <td>Xác nhận trước khi thay số đếm</td>
+</tr>
+<tr>
+  <td>Draft saving / lỗi</td>
+  <td>Chống thao tác lặp, giữ nội dung nhập nếu lỗi</td>
+</tr>
+<tr>
+  <td>Confirm balance / conflict</td>
+  <td>Hộp xác nhận; nếu tồn thay đổi, yêu cầu kiểm lại; không tự cập nhật số đếm</td>
+</tr>
+<tr>
+  <td>Balanced / failure</td>
+  <td>Chỉ thông báo thành công sau commit; nếu thất bại không ghi dở dang</td>
+</tr>
+<tr>
+  <td>Unauthorized</td>
+  <td>Từ chối truy cập/thao tác ở máy chủ; mã quyền chờ RBAC</td>
+</tr>
+<tr>
+  <td>Unsaved</td>
+  <td>Cảnh báo rời trang; ở lại giữ dữ liệu</td>
+</tr>
+</tbody>
+</table>
+<p>Các trạng thái, chi tiết text UI và thiết kế là baseline đề xuất nơi chưa có ảnh; không thay thế các quyết định đã xác nhận.</p>
+<h2>Điều kiện phát hành</h2>
+<p>Không triển khai production toàn module khi chưa hoàn thiện định giá tồn âm, RBAC, các phụ thuộc tính toàn vẹn Inventory, mẫu XLSX thực tế và những chức năng icon/Khách đặt chưa xác định. Có thể chuẩn bị UI và luồng đã chốt trong phạm vi phát hành được giới hạn, không bật hành vi pending. Không tự sử dụng giá 0 để vượt điều kiện định giá.</p>
+</section><section id="doc-4"><h1>FT-IC-001–005, 010–011 — Danh sách và bộ lọc (v1.0)</h1>
+<table>
+<thead>
+<tr>
+  <th>ID</th>
+  <th>Chức năng</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>FT-IC-001</td>
+  <td>Xem danh sách</td>
+</tr>
+<tr>
+  <td>FT-IC-002</td>
+  <td>Tìm mã phiếu</td>
+</tr>
+<tr>
+  <td>FT-IC-003</td>
+  <td>Ngày tạo</td>
+</tr>
+<tr>
+  <td>FT-IC-004</td>
+  <td>Trạng thái</td>
+</tr>
+<tr>
+  <td>FT-IC-005</td>
+  <td>Người tạo</td>
+</tr>
+<tr>
+  <td>FT-IC-010</td>
+  <td>Chọn phiếu</td>
+</tr>
+<tr>
+  <td>FT-IC-011</td>
+  <td>Đánh dấu quan trọng</td>
+</tr>
+</tbody>
+</table>
+<h2>Danh sách</h2>
+<p>Sắp xếp ngày tạo mới nhất lên đầu. Mặc định 20 phiếu/trang, lựa chọn 10/20/50/100. Hiển thị khoảng bản ghi, tổng bản ghi, trang trước/sau/số trang. Tìm kiếm mã chứa từ khóa, bỏ khoảng trắng đầu cuối, không phân biệt hoa thường (baseline đề xuất từ v0.1). Debounce thuộc thiết kế kỹ thuật. Không có kết quả thì báo rõ. Icon tìm kiếm nâng cao chưa chốt.</p>
+<h2>Bộ lọc</h2>
+<ul>
+<li>Ngày tạo: tham chiếu FT-COMMON-001 (<code>../../common/FT-COMMON-001-date-filter.md</code>), thêm Tùy chỉnh; mặc định Tháng này. Tùy chỉnh từ/đến ngày hợp lệ, tính đủ hai đầu ngày giờ Việt Nam. Lọc ngày tạo chứ không phải ngày cân bằng.</li>
+<li>Trạng thái: mặc định Phiếu tạm + Đã cân bằng kho, không chọn Đã hủy. Chọn nhiều theo OR; chọn cả ba hoặc bỏ cả ba đều hiển thị mọi trạng thái.</li>
+<li>Người tạo: searchable multi-select theo ID, hiển thị tên, tìm theo tên/mã; không chọn = tất cả; bao gồm nhân viên đã nghỉ việc kèm nhãn Ngừng hoạt động.</li>
+<li>Ngôi sao tiêu đề bật/tắt lọc phiếu quan trọng riêng tài khoản. Mặc định không lọc.</li>
+<li>Giữa nhóm tìm kiếm, ngày, trạng thái, người tạo, quan trọng kết hợp AND.</li>
+<li>Khôi phục mặc định: xóa tìm kiếm, người tạo, lọc quan trọng, lựa chọn phiếu; ngày Tháng này, hai trạng thái mặc định, trang 1. Khôi phục cột riêng.</li>
+</ul>
+<h2>Tương tác</h2>
+<p>Click hàng mở chi tiết; click checkbox/ngôi sao không mở. Chỉ một phiếu mở; click lại thu gọn. Chuyển trang đóng chi tiết. Đổi bộ lọc về trang 1, thu gọn nếu phiếu không còn. Chỉ áp dụng phản hồi truy vấn mới nhất.</p>
+<p>Checkbox tiêu đề chọn trang hiện tại, không chọn toàn bộ kết quả. Giữ lựa chọn qua trang và khi đổi kích thước trang (baseline bổ sung), hiển thị tổng số đã chọn, có bỏ chọn tất cả. Đổi tìm kiếm hoặc lọc xóa lựa chọn. Bỏ phiếu không còn hợp lệ hoặc mất quyền; không được tự động mở rộng xuất toàn bộ khi lựa chọn bị vô hiệu hóa (khuyến nghị an toàn, cần kiểm tra UX). Không hủy hàng loạt.</p>
+<p>Ngôi sao lưu riêng tài khoản, giữ sau tải lại/đăng nhập; không đổi trạng thái/tồn. Bỏ sao trong chế độ lọc quan trọng thì phiếu biến mất, loại khỏi lựa chọn nếu có.
+Quay lại từ lập phiếu: giữ từ khóa, lọc và phân trang; nếu trang cũ không hợp lệ chọn trang hợp lệ gần nhất. Việc giữ checkbox khi rời trang chưa chốt, đề xuất xóa để tránh xuất nhầm.</p>
+<p>Xem <a href="#doc-9">BR-IC</a>.</p>
+</section><section id="doc-5"><h1>FT-IC-006–009, 012–018 — Chi tiết và thao tác</h1>
+<table>
+<thead>
+<tr>
+  <th>ID</th>
+  <th>Chức năng</th>
+  <th>Trạng thái</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>FT-IC-006</td>
+  <td>Xem chi tiết inline</td>
+  <td>Baseline</td>
+</tr>
+<tr>
+  <td>FT-IC-007</td>
+  <td>Cấu hình cột</td>
+  <td>Baseline, FT-COMMON-002</td>
+</tr>
+<tr>
+  <td>FT-IC-008</td>
+  <td>Xuất tổng quan</td>
+  <td>Luồng chốt; mẫu pending</td>
+</tr>
+<tr>
+  <td>FT-IC-009</td>
+  <td>Xuất chi tiết</td>
+  <td>Luồng chốt; mẫu pending</td>
+</tr>
+<tr>
+  <td>FT-IC-012</td>
+  <td>Mở lập phiếu</td>
+  <td>Baseline</td>
+</tr>
+<tr>
+  <td>FT-IC-013</td>
+  <td>Hủy phiếu</td>
+  <td>Hủy tạm chốt; cấm hủy BALANCED trong baseline</td>
+</tr>
+<tr>
+  <td>FT-IC-014</td>
+  <td>Sao chép</td>
+  <td>Baseline</td>
+</tr>
+<tr>
+  <td>FT-IC-015</td>
+  <td>Lưu ghi chú</td>
+  <td>Baseline</td>
+</tr>
+<tr>
+  <td>FT-IC-016</td>
+  <td>In</td>
+  <td>Giữ chức năng; mẫu pending</td>
+</tr>
+<tr>
+  <td>FT-IC-017</td>
+  <td>Tìm SKU trong chi tiết</td>
+  <td>Baseline</td>
+</tr>
+<tr>
+  <td>FT-IC-018</td>
+  <td>Chứng từ tự động</td>
+  <td>Baseline; phụ thuộc Hàng hóa/Inventory</td>
+</tr>
+</tbody>
+</table>
+<h2>Chi tiết</h2>
+<p>Mở inline ngay tại hàng; chỉ một phiếu mở. Tab Thông tin; xem các trường và cột tại Screen Spec. Tìm mã/tên hàng chỉ lọc bảng con, giữ tổng; click mã SKU mở chi tiết hàng hóa theo quyền. Tồn và giá vốn lịch sử không lấy lại từ hiện tại khi xem phiếu đã cân bằng. Phiếu tạm có giá trị tạm tính nếu hợp lệ.</p>
+<h2>Ma trận thao tác</h2>
+<table>
+<thead>
+<tr>
+  <th>Thao tác</th>
+  <th>DRAFT</th>
+  <th>BALANCED</th>
+  <th>CANCELLED</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>Xem chi tiết/tìm SKU</td>
+  <td>Có</td>
+  <td>Có</td>
+  <td>Có</td>
+</tr>
+<tr>
+  <td>Sửa SKU, SL thực tế</td>
+  <td>Có</td>
+  <td>Không</td>
+  <td>Không</td>
+</tr>
+<tr>
+  <td>Sửa ghi chú</td>
+  <td>Có</td>
+  <td>Có</td>
+  <td>Không</td>
+</tr>
+<tr>
+  <td>Hoàn thành</td>
+  <td>Có</td>
+  <td>Không</td>
+  <td>Không</td>
+</tr>
+<tr>
+  <td>Hủy</td>
+  <td>Có</td>
+  <td>Không</td>
+  <td>Không</td>
+</tr>
+<tr>
+  <td>Sao chép</td>
+  <td>Có</td>
+  <td>Có</td>
+  <td>Có</td>
+</tr>
+<tr>
+  <td>Xuất file, in</td>
+  <td>Có</td>
+  <td>Có</td>
+  <td>Có</td>
+</tr>
+</tbody>
+</table>
+<p>Tất cả thao tác phải được kiểm tra quyền. Chỉnh sửa phiếu tạm mở SCR-IC-002; tham chiếu SCR-IC-002 v1.0.</p>
+<h2>Hủy</h2>
+<p>Hủy phiếu tạm chuyển CANCELLED, giữ lịch sử, không đổi tồn. Phiếu đã cân bằng: cấm hủy ở cả UI và backend trong phạm vi hiện tại (IC-DEC-24); nếu sai lập phiếu kiểm kho mới. DEP-IC-004 giữ cho khả năng hủy trong tương lai. Không ghi đè tồn cũ. Ví dụ tồn 10, kiểm 15 (+5), bán 3 còn 12; nếu đảo điều chỉnh đơn giản còn 7, không phải 10. Chưa phải quy tắc chính thức; nếu có kiểm kho khác, cần xử lý phụ thuộc và giá vốn.</p>
+<h2>Sao chép</h2>
+<p>Từ cả ba trạng thái: sao chép SKU, lấy tồn hiện tại, mở SCR-IC-002, không sao chép số thực tế, giá vốn cũ, ghi chú, mã/người/ngày tạo hoặc cân bằng. Người dùng nhập lại thực tế; để null, không mặc định 0. Cho kiểm SKU ngừng kinh doanh còn tồn, kèm cảnh báo; SKU ngừng kinh doanh không còn tồn cần quy tắc xử lý riêng, không âm thầm bỏ. Nguồn COPIED; mã/người/ngày mới khi lưu hoặc hoàn thành. Không tạo bản ghi chỉ khi bấm Sao chép, thoát chưa lưu không tạo phiếu; phiếu gốc bất biến.</p>
+<h2>Lưu ghi chú</h2>
+<p>Phiếu đã cân bằng chỉ sửa ghi chú. Khóa các trường nghiệp vụ ở backend. Lưu không cân bằng lại, không đổi tồn/ngày cân bằng. Lưu lịch sử người sửa, thời điểm, nội dung trước và sau; không ghi audit mới nếu không đổi (baseline bổ sung). Phát hiện xung đột đồng thời; lỗi lưu giữ nội dung nhập. UI truy xuất audit pending DEP-IC-020.</p>
+<h2>Xuất, cấu hình cột, in</h2>
+<p>Tham chiếu FT-COMMON-002/003. Nút xuất trong chi tiết chỉ xuất chi tiết phiếu đó, XLSX/CSV, không phụ thuộc lựa chọn ở bảng. Mẫu in cần mã, trạng thái, người/ngày tạo và cân bằng, dòng hàng tồn/thực tế/lệch, tổng và ghi chú, tên cửa hàng; chữ ký nếu cần (thiết kế mẫu sau). In cả ba trạng thái theo quyền, không thay đổi dữ liệu. Mẫu xuất và in pending.</p>
+<h2>Tạo tự động</h2>
+<p>Khi chỉnh tồn trực tiếp từ Hàng hóa, đủ quyền và số tồn thay đổi: tạo phiếu BALANCED và biến động kho trong một giao dịch nguyên tử, chống gửi trùng, ghi nguồn PRODUCT_ADJUSTMENT, người/thời điểm. Không tạo phiếu nếu tồn không đổi hoặc chỉ sửa thông tin khác. Dashboard cập nhật sau commit; một ACT-010, không trùng ACT-009. Tạo SKU mới có tồn ban đầu &gt;0 phải có chứng từ; loại chứng từ và giá vốn ban đầu pending DEP-IC-007. Không ghi nhận doanh thu hoặc mua hàng chỉ vì ghi tồn đầu kỳ.</p>
+<p>Xem <a href="#doc-9">BR-IC</a>.</p>
+</section><section id="doc-6"><h1>FT-IC-019 — Lập và cân bằng phiếu kiểm kho</h1>
+<p>Functional Baseline v1.0. Mã FT-IC-002 trong ZIP dựng lại được chuyển thành FT-IC-019 vì FT-IC-002 đã được cấp cho Tìm kiếm phiếu trong danh mục gốc.</p>
+<p>Nguồn chính: <a href="#doc-3">SCR-IC-002</a>; <a href="#doc-9">BR-IC</a>. Tìm/chọn SKU, lọc nhóm, thêm mới qua Product, nhập thực tế, tab kiểm đếm, nhập XLSX theo BR-IC-069–073, lưu tạm và hoàn thành theo BR-IC-075–080. Giá gợi ý là giá bán; giá trị lệch dùng giá vốn Inventory hợp lệ theo BR-IC-066–068. Cấm hủy BALANCED. Khách đặt, icon, mẫu XLSX thực tế, RBAC, định giá tồn âm và các phụ thuộc nguồn chưa đóng; không triển khai hành vi pending.</p>
+</section><section id="doc-7"><h1>FT-COMMON-002 — Tùy chỉnh cột bảng</h1>
+<p>Baseline xác nhận cho SCR-IC-001; tái sử dụng khi màn hình khác chấp thuận, không tự mở rộng phạm vi.</p>
+<table>
+<thead>
+<tr>
+  <th>Mã</th>
+  <th>Nội dung</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>BR-COL-001</td>
+  <td>Cấu hình chỉ ảnh hưởng trình bày</td>
+</tr>
+<tr>
+  <td>BR-COL-002</td>
+  <td>Ẩn cột không xóa dữ liệu</td>
+</tr>
+<tr>
+  <td>BR-COL-003</td>
+  <td>Giữ thứ tự mặc định</td>
+</tr>
+<tr>
+  <td>BR-COL-004</td>
+  <td>Checkbox chọn phiếu và ngôi sao là cột tương tác cố định tại Kiểm kho</td>
+</tr>
+<tr>
+  <td>BR-COL-005</td>
+  <td>Mã kiểm kho được phép ẩn</td>
+</tr>
+<tr>
+  <td>BR-COL-006</td>
+  <td>Lưu riêng theo tài khoản và màn hình</td>
+</tr>
+<tr>
+  <td>BR-COL-007</td>
+  <td>Có khôi phục mặc định</td>
+</tr>
+<tr>
+  <td>BR-COL-008</td>
+  <td>Không hiển thị cột trái quyền</td>
+</tr>
+<tr>
+  <td>BR-COL-009</td>
+  <td>Không ảnh hưởng mẫu xuất</td>
+</tr>
+<tr>
+  <td>BR-COL-010</td>
+  <td>Giữ ít nhất một cột dữ liệu được phép xem</td>
+</tr>
+<tr>
+  <td>BR-COL-011</td>
+  <td>Giữ cấu hình sau tải lại/đăng nhập lại</td>
+</tr>
+<tr>
+  <td>BR-COL-012</td>
+  <td>Khi quyền thay đổi, điều chỉnh cấu hình theo quyền</td>
+</tr>
+</tbody>
+</table>
+<p>Mở popup bằng nút sáu gạch; tick/bỏ tick cập nhật bảng; đóng khi click ngoài (baseline đề xuất); khi mở lại thấy cấu hình hiện tại. Không cho bỏ cột dữ liệu cuối cùng. Danh mục cột tại SCR-IC-001; mỗi màn hình khai báo cột riêng. Nếu quyền bị thu hồi khiến cấu hình không còn cột hợp lệ, chọn lại cột được phép; nếu không có quyền xem dữ liệu thì không hiển thị bảng.</p>
+</section><section id="doc-8"><h1>FT-COMMON-003 — Xuất dữ liệu</h1>
+<p>Baseline cho SCR-IC-001; mẫu dữ liệu cụ thể còn pending.</p>
+<table>
+<thead>
+<tr>
+  <th>Mã</th>
+  <th>Nội dung</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>BR-EXPORT-001</td>
+  <td>Không chọn phiếu: toàn bộ kết quả lọc</td>
+</tr>
+<tr>
+  <td>BR-EXPORT-002</td>
+  <td>Có chọn: chỉ xuất phiếu đã chọn</td>
+</tr>
+<tr>
+  <td>BR-EXPORT-003</td>
+  <td>Không giới hạn theo trang</td>
+</tr>
+<tr>
+  <td>BR-EXPORT-004</td>
+  <td>Excel giữ kiểu số, tiền, ngày</td>
+</tr>
+<tr>
+  <td>BR-EXPORT-005</td>
+  <td>Không xuất dữ liệu trái quyền</td>
+</tr>
+<tr>
+  <td>BR-EXPORT-006</td>
+  <td>Không đổi trạng thái phiếu</td>
+</tr>
+<tr>
+  <td>BR-EXPORT-007</td>
+  <td>Không có dữ liệu thì thông báo</td>
+</tr>
+<tr>
+  <td>BR-EXPORT-008</td>
+  <td>Ngăn Formula Injection trong Excel/CSV</td>
+</tr>
+<tr>
+  <td>BR-EXPORT-009</td>
+  <td>Mẫu xuất độc lập với cột UI</td>
+</tr>
+<tr>
+  <td>BR-EXPORT-010</td>
+  <td>Hỗ trợ XLSX và CSV</td>
+</tr>
+<tr>
+  <td>BR-EXPORT-011</td>
+  <td>CSV UTF-8 (BOM đề xuất)</td>
+</tr>
+<tr>
+  <td>BR-EXPORT-012</td>
+  <td>Chọn loại xuất rồi định dạng</td>
+</tr>
+<tr>
+  <td>BR-EXPORT-013</td>
+  <td>Xuất từ chi tiết chỉ dữ liệu chi tiết phiếu hiện tại</td>
+</tr>
+</tbody>
+</table>
+<p>Tổng quan: một dòng mỗi phiếu. Chi tiết: một dòng mỗi SKU của phiếu, lặp mã phiếu. Hai loại đều hỗ trợ XLSX/CSV. Tên file đề xuất <code>PhieuKiemKho_TongQuan_YYYYMMDD.xlsx</code> hoặc <code>PhieuKiemKho_ChiTiet_YYYYMMDD.csv</code> (đuôi theo lựa chọn).
+Mẫu cột chưa chính thức, chờ file gốc DEP-IC-012:</p>
+<ul>
+<li>Tổng quan: 15 cột dữ liệu của Screen Spec, không gồm checkbox/ngôi sao, thứ tự và nhãn pending.</li>
+<li>Chi tiết: mã phiếu, ngày tạo, người tạo, ngày cân bằng, người cân bằng, trạng thái, mã SKU, tên hàng, ĐVT, tồn đối chiếu, thực tế, SL lệch, giá vốn, giá trị lệch, ghi chú.
+Các cột tiền phải lọc theo quyền. Phiếu không dòng, định dạng ngày/tiền, cấu trúc sheet và cột chính thức chờ mẫu. Không âm thầm mở rộng phạm vi xuất nếu các phiếu được chọn mất quyền; báo lỗi hoặc yêu cầu chọn lại (khuyến nghị an toàn).</li>
+</ul>
+</section><section id="doc-9"><h1>BR-IC — Nghiệp vụ kiểm kho</h1>
+<p>Functional Baseline v1.0 của SCR-IC-001 và SCR-IC-002; chưa production-ready. Quy tắc tồn và giá vốn dùng <a href="#doc-10">BR-INV</a>. Bảng giữ mã gốc; phần kỹ thuật chi tiết và các điểm pending không phải yêu cầu đã xác nhận.</p>
+<table>
+<thead>
+<tr>
+  <th>Mã</th>
+  <th>Nội dung</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>BR-IC-001</td>
+  <td>Mã phiếu duy nhất</td>
+</tr>
+<tr>
+  <td>BR-IC-002</td>
+  <td>Tiền tố KK; mã sinh khi lưu lần đầu, không sửa; độ dài/sequence pending</td>
+</tr>
+<tr>
+  <td>BR-IC-003</td>
+  <td>Một phiếu có nhiều SKU</td>
+</tr>
+<tr>
+  <td>BR-IC-004</td>
+  <td>Ngày tạo mới nhất trước</td>
+</tr>
+<tr>
+  <td>BR-IC-005</td>
+  <td>Tổng hợp nhất quán chi tiết</td>
+</tr>
+<tr>
+  <td>BR-IC-006</td>
+  <td>Giữ dấu tồn âm</td>
+</tr>
+<tr>
+  <td>BR-IC-007</td>
+  <td>Bảng cuộn ngang riêng</td>
+</tr>
+<tr>
+  <td>BR-IC-008</td>
+  <td>Mỗi dòng kiểm kho đại diện một SKU</td>
+</tr>
+<tr>
+  <td>BR-IC-009</td>
+  <td>Tìm SKU chỉ trong phiếu</td>
+</tr>
+<tr>
+  <td>BR-IC-010</td>
+  <td>Tìm kiếm không thay đổi dữ liệu</td>
+</tr>
+<tr>
+  <td>BR-IC-011</td>
+  <td>Tìm SKU không thay đổi tổng phiếu</td>
+</tr>
+<tr>
+  <td>BR-IC-012</td>
+  <td>Click mã SKU mở chi tiết hàng hóa theo quyền</td>
+</tr>
+<tr>
+  <td>BR-IC-013</td>
+  <td>Phiếu cân bằng giữ số liệu lịch sử</td>
+</tr>
+<tr>
+  <td>BR-IC-014</td>
+  <td>Mặc định 20 phiếu/trang</td>
+</tr>
+<tr>
+  <td>BR-IC-015</td>
+  <td>Tùy chọn 10/20/50/100</td>
+</tr>
+<tr>
+  <td>BR-IC-016</td>
+  <td>Checkbox để xuất file</td>
+</tr>
+<tr>
+  <td>BR-IC-017</td>
+  <td>Ngôi sao đánh dấu quan trọng</td>
+</tr>
+<tr>
+  <td>BR-IC-018</td>
+  <td>Checkbox/ngôi sao không mở chi tiết</td>
+</tr>
+<tr>
+  <td>BR-IC-019</td>
+  <td>Đổi lọc/tìm về trang đầu</td>
+</tr>
+<tr>
+  <td>BR-IC-020</td>
+  <td>Lưu tồn hệ thống đối chiếu</td>
+</tr>
+<tr>
+  <td>BR-IC-021</td>
+  <td>Lưu thực tế</td>
+</tr>
+<tr>
+  <td>BR-IC-022</td>
+  <td>Lưu chênh lệch</td>
+</tr>
+<tr>
+  <td>BR-IC-023</td>
+  <td>Lưu giá vốn khi cân bằng</td>
+</tr>
+<tr>
+  <td>BR-IC-024</td>
+  <td>Không tính lại phiếu cũ theo giá vốn hiện tại</td>
+</tr>
+<tr>
+  <td>BR-IC-025</td>
+  <td>Đổi tên/ngừng SKU không mất lịch sử</td>
+</tr>
+<tr>
+  <td>BR-IC-026</td>
+  <td>Sửa ghi chú không đổi tồn</td>
+</tr>
+<tr>
+  <td>BR-IC-027</td>
+  <td>Không cân bằng lại khi sửa ghi chú</td>
+</tr>
+<tr>
+  <td>BR-IC-028</td>
+  <td>Không đổi ngày cân bằng</td>
+</tr>
+<tr>
+  <td>BR-IC-029</td>
+  <td>Audit ghi người, thời gian, nội dung trước và sau</td>
+</tr>
+<tr>
+  <td>BR-IC-030</td>
+  <td>Lỗi lưu giữ nội dung nhập</td>
+</tr>
+<tr>
+  <td>BR-IC-031</td>
+  <td>Backend từ chối sửa trường đã khóa</td>
+</tr>
+<tr>
+  <td>BR-IC-032</td>
+  <td>Điều chỉnh tồn trực tiếp có chứng từ</td>
+</tr>
+<tr>
+  <td>BR-IC-033</td>
+  <td>Tồn không đổi không sinh phiếu</td>
+</tr>
+<tr>
+  <td>BR-IC-034</td>
+  <td>Chỉ sửa thông tin không sinh phiếu</td>
+</tr>
+<tr>
+  <td>BR-IC-035</td>
+  <td>Chứng từ và biến động tồn nguyên tử</td>
+</tr>
+<tr>
+  <td>BR-IC-036</td>
+  <td>Không tạo phiếu trùng</td>
+</tr>
+<tr>
+  <td>BR-IC-037</td>
+  <td>Lưu nguồn tạo phiếu</td>
+</tr>
+<tr>
+  <td>BR-IC-038</td>
+  <td>Lưu người và thời điểm</td>
+</tr>
+<tr>
+  <td>BR-IC-039</td>
+  <td>Cập nhật Dashboard sau thành công</td>
+</tr>
+<tr>
+  <td>BR-IC-040</td>
+  <td>Đánh dấu riêng theo tài khoản</td>
+</tr>
+<tr>
+  <td>BR-IC-041</td>
+  <td>Giữ đánh dấu sau tải lại/đăng nhập</td>
+</tr>
+<tr>
+  <td>BR-IC-042</td>
+  <td>Ngôi sao tiêu đề bật/tắt lọc quan trọng</td>
+</tr>
+<tr>
+  <td>BR-IC-043</td>
+  <td>Đánh dấu không ảnh hưởng trạng thái/tồn</td>
+</tr>
+<tr>
+  <td>BR-IC-044</td>
+  <td>Tài khoản khác không bị ảnh hưởng</td>
+</tr>
+<tr>
+  <td>BR-IC-045</td>
+  <td>Checkbox tiêu đề chọn trang hiện tại</td>
+</tr>
+<tr>
+  <td>BR-IC-046</td>
+  <td>Giữ lựa chọn qua các trang</td>
+</tr>
+<tr>
+  <td>BR-IC-047</td>
+  <td>Hiển thị tổng số đã chọn</td>
+</tr>
+<tr>
+  <td>BR-IC-048</td>
+  <td>Đổi tìm/lọc xóa lựa chọn</td>
+</tr>
+<tr>
+  <td>BR-IC-049</td>
+  <td>Cho phép bỏ chọn tất cả</td>
+</tr>
+<tr>
+  <td>BR-IC-050</td>
+  <td>Điều chỉnh giá vốn về sau phải truy vết riêng</td>
+</tr>
+<tr>
+  <td>BR-IC-051</td>
+  <td>Không âm thầm ghi đè snapshot</td>
+</tr>
+<tr>
+  <td>BR-IC-052</td>
+  <td>Sao chép cả ba trạng thái</td>
+</tr>
+<tr>
+  <td>BR-IC-053</td>
+  <td>Không sao chép thực tế</td>
+</tr>
+<tr>
+  <td>BR-IC-054</td>
+  <td>Không dùng giá vốn lịch sử làm giá mới</td>
+</tr>
+<tr>
+  <td>BR-IC-055</td>
+  <td>Không sao chép ghi chú</td>
+</tr>
+<tr>
+  <td>BR-IC-056</td>
+  <td>Chỉ tạo bản ghi khi lưu tạm/hoàn thành</td>
+</tr>
+<tr>
+  <td>BR-IC-057</td>
+  <td>Cảnh báo SKU ngừng kinh doanh</td>
+</tr>
+<tr>
+  <td>BR-IC-058</td>
+  <td>Xử lý SKU không hợp lệ trước khi hoàn thành</td>
+</tr>
+<tr>
+  <td>BR-IC-059</td>
+  <td>Không tự loại SKU không thông báo</td>
+</tr>
+<tr>
+  <td>BR-IC-060</td>
+  <td>Không thay đổi phiếu gốc</td>
+</tr>
+<tr>
+  <td>BR-IC-061</td>
+  <td>Không ghi audit khi ghi chú không đổi</td>
+</tr>
+<tr>
+  <td>BR-IC-062</td>
+  <td>Phát hiện xung đột sửa ghi chú</td>
+</tr>
+<tr>
+  <td>BR-IC-063</td>
+  <td>Điều chỉnh trực tiếp tạo BALANCED khi đủ quyền</td>
+</tr>
+<tr>
+  <td>BR-IC-064</td>
+  <td>Tồn đầu &gt;0 có chứng từ</td>
+</tr>
+<tr>
+  <td>BR-IC-065</td>
+  <td>Một điều chỉnh tự động chỉ một hoạt động chính Dashboard</td>
+</tr>
+</tbody>
+</table>
+<h2>Công thức</h2>
+<ul>
+<li>Mỗi dòng đã kiểm: ΔQ = Q_thực tế − Q_đối chiếu; thực tế null là chưa kiểm, không phải 0. Số đếm thực tế không âm (baseline đề xuất); tồn đối chiếu có thể âm.</li>
+<li>Tổng SL thực tế = tổng số đếm đã nhập; SL lệch tăng = tổng max(ΔQ,0); SL lệch giảm = tổng max(−ΔQ,0). Chênh lệch ròng = tăng − giảm; tổng độ lệch = tăng + giảm.</li>
+<li>C_i là giá vốn đơn vị Inventory xác định tại thời điểm cân bằng. Tổng thực tế = Σ(Q_thực tế × C_i); tổng giá trị tăng = Σ(max(ΔQ,0) × C_i); tổng giá trị giảm = Σ(max(−ΔQ,0) × C_i). Giá trị ròng = tăng − giảm; tổng độ lệch giá trị = tăng + giảm.</li>
+<li><strong>Đã chốt IC-DEC-21/22:</strong> Tổng chênh lệch dùng ròng; Tổng giá trị lệch dùng ròng có dấu. DEP-IC-016/017 đóng về công thức; nguồn giá vốn tồn âm vẫn pending DEP-IC-003. Phiếu có tăng 16, giảm 5 cho kết quả ròng 11 và độ lệch 21. Ví dụ giá trị tăng 1.920.000, giảm 1.000.000: ròng 920.000, độ lệch 2.920.000.</li>
+<li>Công thức tiền chỉ áp dụng khi giá vốn hợp lệ; tồn âm/nhập bù/định giá lại phải dùng kết quả từ Inventory. Giá trị thiếu hiển thị chưa xác định, không gán 0; phiếu tạm có thể hiển thị tạm tính, phiếu cân bằng lưu snapshot.</li>
+<li>Ví dụ: tồn -5, thực tế 11, chênh +16; sau đó đổi giá vốn 120.000 lên 150.000 không làm thay đổi phiếu đã chốt.</li>
+<li>Tổng lượng qua SKU khác đơn vị chỉ là chỉ số quản trị; quy đổi về đơn vị cơ sở khi chốt DEP-DASH-005/006.</li>
+</ul>
+<h2>Vòng đời</h2>
+<p>DRAFT không tác động tồn; BALANCED ghi biến động một lần sau commit; CANCELLED giữ lịch sử. Hủy DRAFT không đổi tồn. Cấm hủy BALANCED trong baseline; lập phiếu mới nếu sai; DEP-IC-004 chỉ dành cho khả năng hủy tương lai. Cho phép hoàn thành trực tiếp từ màn lập phiếu, nhưng điều kiện chi tiết, snapshot và xử lý xung đột theo SCR-IC-002; triển khai đồng thời còn phụ thuộc Inventory. Nguồn MANUAL, PRODUCT_ADJUSTMENT, COPIED; PRODUCT_INITIAL_STOCK dự kiến nếu loại chứng từ là phiếu kiểm kho. Chi tiết thao tác tham chiếu Feature Spec.</p>
+<h2>Quy tắc bổ sung từ SCR-IC-002 và xác nhận 21–25</h2>
+<table>
+<thead>
+<tr>
+  <th>Mã</th>
+  <th>Nội dung</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>BR-IC-066</td>
+  <td>Tổng chênh lệch = tổng lệch tăng − tổng lệch giảm (ròng, có dấu); tổng độ lệch là chỉ số khác.</td>
+</tr>
+<tr>
+  <td>BR-IC-067</td>
+  <td>Giá trị lệch từng dòng = ΔQ × giá vốn hợp lệ Inventory; Tổng giá trị lệch = Σ giá trị lệch có dấu; không dùng giá bán.</td>
+</tr>
+<tr>
+  <td>BR-IC-068</td>
+  <td>Giá vốn tạm tính nếu có; chốt snapshot khi cân bằng; giá vốn thiếu hiển thị chưa xác định, không gán 0; nếu thiếu định giá cần thiết không cho cân bằng production.</td>
+</tr>
+<tr>
+  <td>BR-IC-069</td>
+  <td>Import chỉ XLSX; cột bắt buộc Mã SKU và Số lượng thực tế; ô thực tế trống là null.</td>
+</tr>
+<tr>
+  <td>BR-IC-070</td>
+  <td>SKU không tồn tại, trùng trong file, thực tế âm/sai độ chính xác ĐVT là lỗi; số 0 hợp lệ.</td>
+</tr>
+<tr>
+  <td>BR-IC-071</td>
+  <td>Validate toàn bộ file trước khi sửa bảng; có lỗi thì báo dòng/cột/lý do, không áp dụng dữ liệu.</td>
+</tr>
+<tr>
+  <td>BR-IC-072</td>
+  <td>SKU đã có trong phiếu phải xác nhận trước khi ghi đè.</td>
+</tr>
+<tr>
+  <td>BR-IC-073</td>
+  <td>Nhập thành công chỉ cập nhật bảng kiểm đếm, không tự lưu hoặc cân bằng.</td>
+</tr>
+<tr>
+  <td>BR-IC-074</td>
+  <td>Cấm hủy BALANCED ở UI và backend trong baseline; sửa sai bằng phiếu mới.</td>
+</tr>
+<tr>
+  <td>BR-IC-075</td>
+  <td>Mỗi SKU duy nhất, mới thêm null; chọn lại focus dòng cũ; số đếm 0 hợp lệ, âm sai, theo ĐVT.</td>
+</tr>
+<tr>
+  <td>BR-IC-076</td>
+  <td>Lưu tạm có ít nhất một SKU, cho null; hoàn thành cần kiểm hết, hộp xác nhận. Khi tồn thay đổi, cảnh báo và kiểm đếm lại theo phiên bản mới; kiểm tra toàn bộ phiên bản tại commit, rollback toàn bộ nếu xung đột; chống ghi lặp.</td>
+</tr>
+<tr>
+  <td>BR-IC-077</td>
+  <td>Mã sinh khi lưu lần đầu; ngày giờ và người tạo do hệ thống ghi, không sửa.</td>
+</tr>
+<tr>
+  <td>BR-IC-078</td>
+  <td>SKU ngừng kinh doanh còn tồn được kiểm khi sao chép, có cảnh báo. SKU không còn tồn chưa có quy tắc riêng.</td>
+</tr>
+<tr>
+  <td>BR-IC-079</td>
+  <td>Lọc nhóm chỉ lọc gợi ý; giá gợi ý là giá bán hiện tại; tạo SKU thành công tự thêm với thực tế null.</td>
+</tr>
+<tr>
+  <td>BR-IC-080</td>
+  <td>Rời trang có thay đổi chưa lưu phải xác nhận; Kiểm gần đây phản ánh SKU vừa kiểm; panel thu gọn/mở rộng.</td>
+</tr>
+</tbody>
+</table>
+<p>Với phiếu chưa kiểm hết, tổng chỉ phản ánh các dòng đã kiểm và phải phân biệt tạm tính/chưa đầy đủ. Không biến giá trị chưa biết thành 0. Độ chính xác tiền/ĐVT, quy đổi và định giá đặc biệt thuộc Inventory/Product. Cơ chế versioning/transaction là đề xuất triển khai an toàn cho yêu cầu đã xác nhận; chưa xác định API/DB cụ thể.</p>
+</section><section id="doc-10"><h1>BR-INV — Tồn kho</h1>
+<ul>
+<li>Ngưỡng cảnh báo theo SKU, mặc định 5. Tồn lớn hơn ngưỡng là an toàn. Tồn dương và nhỏ hơn hoặc bằng ngưỡng là sắp hết. Tồn ≤ 0 được tính vào nhóm hết hàng; tồn âm giữ nguyên dấu và cảnh báo riêng (Dashboard v1.0). SKU còn hàng là tồn &gt; 0; sắp hết là tập con còn hàng.</li>
+<li>Dùng số lượng và giá vốn từ Inventory. Thiếu giá vốn phải cảnh báo thiếu dữ liệu định giá. Tồn âm rồi nhập bù dùng kết quả định giá từ Inventory.</li>
+<li>SKU ngừng kinh doanh còn tồn vẫn được thống kê và loại khỏi danh sách cần nhập. Phạm vi từng bộ đếm, tổng lượng có dấu và cách tổng hợp khi thiếu giá vốn chờ DEP-DASH-015.</li>
+</ul>
+<h2>Quy tắc dùng chung đã chốt</h2>
+<ul>
+<li>Một cửa hàng, một kho. Thống kê theo tồn thực tế trên hệ thống; cho phép bán dẫn đến tồn âm, có cảnh báo. Giá vốn bình quân gia quyền di động; công thức thông thường khi tồn không âm: (Q_cũ × C_cũ + Q_nhập × C_nhập)/(Q_cũ + Q_nhập), mẫu số dương. Không áp dụng máy móc cho tồn âm; DEP-DASH-004/DEP-IC-003 vẫn Pending.</li>
+<li>Chỉ Inventory cập nhật tồn và giá vốn. Điều chỉnh tồn trực tiếp từ Hàng hóa cần chứng từ đã cân bằng nếu đủ quyền; tồn không đổi không sinh phiếu. Tạo SKU có tồn đầu &gt;0 cần chứng từ; loại chứng từ/giá vốn ban đầu pending DEP-IC-007. Cập nhật chứng từ và biến động trong một giao dịch nguyên tử, chống gửi trùng.</li>
+<li>Phiếu kiểm kho giữ snapshot số lượng và giá vốn tại thời điểm cân bằng, không tính lại theo giá vốn hiện tại. Xem <a href="#doc-9">BR-IC</a> cho vòng đời, công thức và thao tác. Cấm hủy phiếu đã cân bằng trong baseline; DEP-IC-004 chỉ dành cho khả năng hủy tương lai.</li>
+</ul>
+</section><section id="doc-11"><h1>Luồng và vòng đời kiểm kho</h1>
+<h2>Danh sách</h2>
+<ol>
+<li>Xác minh phiên và quyền xem.</li>
+<li>Tải danh sách với lọc mặc định; chỉ nhận kết quả truy vấn mới nhất.</li>
+<li>Đổi lọc/tìm: trang 1, xóa lựa chọn; chuyển trang giữ lựa chọn.</li>
+<li>Mở hàng inline, thao tác theo quyền và ma trận trạng thái.</li>
+<li><ul>
+<li>Kiểm kho hoặc chỉnh sửa phiếu tạm hoặc sao chép → SCR-IC-002.</li>
+</ul>
+</li>
+<li>Quay lại danh sách: giữ lọc/tìm/trang hợp lệ, tải dữ liệu mới.</li>
+<li>Xuất: xác định phạm vi, loại dữ liệu, định dạng và quyền; tải file; không đổi tồn.</li>
+</ol>
+<h2>State machine</h2>
+<pre><code class="language-mermaid">stateDiagram-v2
+    [*] --&gt; DRAFT: Lưu tạm
+    [*] --&gt; BALANCED: Hoàn thành trực tiếp hoặc điều chỉnh tự động
+    DRAFT --&gt; DRAFT: Chỉnh sửa
+    DRAFT --&gt; BALANCED: Cân bằng thành công
+    DRAFT --&gt; CANCELLED: Hủy
+    BALANCED --&gt; BALANCED: Chỉ sửa ghi chú
+    note right of BALANCED
+      Cấm hủy BALANCED trong baseline
+      DEP-IC-004
+    end note
+</code></pre>
+<p>Điều kiện theo SCR-IC-002 v1.0; sơ đồ chưa phải quy trình production đầy đủ.</p>
+<h2>Sao chép</h2>
+<p>Mở phiếu → Sao chép SKU → đọc tồn hiện tại → cảnh báo SKU không hợp lệ → nhập lại thực tế → lưu tạm hoặc hoàn thành. Chưa lưu không tạo bản ghi. Không ảnh hưởng phiếu gốc.</p>
+<h2>Điều chỉnh trực tiếp</h2>
+<p>Đủ quyền + tồn thay đổi → giao dịch nguyên tử gồm phiếu BALANCED và biến động → cập nhật Dashboard + ACT-010 một lần. Tồn không đổi → không tạo phiếu. Tồn đầu kỳ có chứng từ, loại pending.</p>
+<h2>Lập phiếu / nhập XLSX</h2>
+<ol>
+<li>Mở từ danh sách, chỉnh DRAFT hoặc sao chép. Tìm SKU, lọc nhóm hoặc tạo hàng. Mới thêm null, chọn lại focus dòng cũ. Nhập XLSX: validate toàn file, báo lỗi nếu có, xác nhận ghi đè SKU đã có, rồi mới áp dụng bảng. Không đổi tồn.</li>
+<li>Nhập số thực tế hợp lệ; cập nhật tab, tổng ròng và giá trị tạm tính nếu có giá vốn. Kiểm gần đây phản ánh dòng vừa đếm.</li>
+<li>Lưu tạm nếu có SKU, cho phép null. Rời trang có sửa chưa lưu phải xác nhận.</li>
+<li>Hoàn thành: cần kiểm hết; hiện hộp xác nhận. Nếu tồn đổi, yêu cầu kiểm lại trên phiên bản mới. Server kiểm quyền, phiên bản mọi SKU và định giá hợp lệ, ghi phiếu cùng biến động trong giao dịch nguyên tử; lỗi rollback, chống lặp.</li>
+<li>Sau commit mới cập nhật SCR-IC-001/Dashboard và ACT-009 (thủ công); quay lại giữ lọc và trang. Nếu phiếu đã cân bằng bị sai, lập phiếu mới, không hủy.</li>
+</ol>
+</section><section id="doc-12"><h1>Nghiệm thu SCR-IC-001 v1.0</h1>
+<p>Chưa chạy kiểm thử. AC phụ thuộc mẫu xuất/in, RBAC, định giá, cân bằng và module nguồn chỉ nghiệm thu hoàn chỉnh sau khi giải quyết dependency. AC-IC-022 chỉ hủy DRAFT.</p>
+<table>
+<thead>
+<tr>
+  <th>Mã</th>
+  <th>Nội dung</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>AC-IC-001</td>
+  <td>Menu Hàng hóa không có trang cha riêng</td>
+</tr>
+<tr>
+  <td>AC-IC-002</td>
+  <td>Không có menu Xuất dùng nội bộ và Xuất hủy</td>
+</tr>
+<tr>
+  <td>AC-IC-003</td>
+  <td>Hiển thị danh sách phiếu</td>
+</tr>
+<tr>
+  <td>AC-IC-004</td>
+  <td>Hỗ trợ 15 cột dữ liệu</td>
+</tr>
+<tr>
+  <td>AC-IC-005</td>
+  <td>Tìm theo mã phiếu</td>
+</tr>
+<tr>
+  <td>AC-IC-006</td>
+  <td>Lọc ngày tạo</td>
+</tr>
+<tr>
+  <td>AC-IC-007</td>
+  <td>Khoảng ngày tùy chỉnh</td>
+</tr>
+<tr>
+  <td>AC-IC-008</td>
+  <td>Lọc nhiều trạng thái</td>
+</tr>
+<tr>
+  <td>AC-IC-009</td>
+  <td>Lọc theo người tạo</td>
+</tr>
+<tr>
+  <td>AC-IC-010</td>
+  <td>Mở chi tiết trực tiếp trong bảng</td>
+</tr>
+<tr>
+  <td>AC-IC-011</td>
+  <td>Thông tin người/ngày tạo và cân bằng</td>
+</tr>
+<tr>
+  <td>AC-IC-012</td>
+  <td>Danh sách SKU trong phiếu</td>
+</tr>
+<tr>
+  <td>AC-IC-013</td>
+  <td>Tìm theo mã hàng trong chi tiết</td>
+</tr>
+<tr>
+  <td>AC-IC-014</td>
+  <td>Tìm theo tên hàng trong chi tiết</td>
+</tr>
+<tr>
+  <td>AC-IC-015</td>
+  <td>SL chênh lệch từng dòng đúng; tổng ròng = tăng − giảm, giá trị lệch ròng theo giá vốn Inventory</td>
+</tr>
+<tr>
+  <td>AC-IC-016</td>
+  <td>Hiển thị tồn âm</td>
+</tr>
+<tr>
+  <td>AC-IC-017</td>
+  <td>Tùy chỉnh cột</td>
+</tr>
+<tr>
+  <td>AC-IC-018</td>
+  <td>Tick hiển thị cột</td>
+</tr>
+<tr>
+  <td>AC-IC-019</td>
+  <td>Bỏ tick ẩn cột</td>
+</tr>
+<tr>
+  <td>AC-IC-020</td>
+  <td>Xuất tổng quan (mẫu pending)</td>
+</tr>
+<tr>
+  <td>AC-IC-021</td>
+  <td>Xuất chi tiết (mẫu pending)</td>
+</tr>
+<tr>
+  <td>AC-IC-022</td>
+  <td>Hủy theo quy tắc: chỉ DRAFT; BALANCED bị cấm ở cả UI và backend</td>
+</tr>
+<tr>
+  <td>AC-IC-023</td>
+  <td>Sao chép</td>
+</tr>
+<tr>
+  <td>AC-IC-024</td>
+  <td>In phiếu (mẫu pending)</td>
+</tr>
+<tr>
+  <td>AC-IC-025</td>
+  <td>Lưu thông tin hợp lệ</td>
+</tr>
+<tr>
+  <td>AC-IC-026</td>
+  <td>+ Kiểm kho mở màn lập phiếu</td>
+</tr>
+<tr>
+  <td>AC-IC-027</td>
+  <td>Dữ liệu lịch sử không đổi theo tồn hiện tại</td>
+</tr>
+<tr>
+  <td>AC-IC-028</td>
+  <td>Kiểm tra quyền truy cập và thao tác</td>
+</tr>
+<tr>
+  <td>AC-IC-029</td>
+  <td>Không làm lộ giá vốn trái quyền</td>
+</tr>
+<tr>
+  <td>AC-IC-030</td>
+  <td>Desktop, Tablet, Mobile</td>
+</tr>
+<tr>
+  <td>AC-IC-031</td>
+  <td>Sắp xếp ngày tạo mới nhất</td>
+</tr>
+<tr>
+  <td>AC-IC-032</td>
+  <td>Đánh dấu/bỏ đánh dấu phiếu</td>
+</tr>
+<tr>
+  <td>AC-IC-033</td>
+  <td>Checkbox chọn phiếu xuất</td>
+</tr>
+<tr>
+  <td>AC-IC-034</td>
+  <td>5 kỳ và tùy chỉnh</td>
+</tr>
+<tr>
+  <td>AC-IC-035</td>
+  <td>Bỏ mọi trạng thái hiển thị tất cả</td>
+</tr>
+<tr>
+  <td>AC-IC-036</td>
+  <td>Lọc nhiều người tạo</td>
+</tr>
+<tr>
+  <td>AC-IC-037</td>
+  <td>20 phiếu/trang mặc định</td>
+</tr>
+<tr>
+  <td>AC-IC-038</td>
+  <td>10/20/50/100</td>
+</tr>
+<tr>
+  <td>AC-IC-039</td>
+  <td>Chỉ mở một phiếu</td>
+</tr>
+<tr>
+  <td>AC-IC-040</td>
+  <td>Click SKU mở hàng hóa</td>
+</tr>
+<tr>
+  <td>AC-IC-041</td>
+  <td>Giá trị phiếu dùng giá vốn khi cân bằng</td>
+</tr>
+<tr>
+  <td>AC-IC-042</td>
+  <td>Giá vốn mới không ghi đè phiếu cũ</td>
+</tr>
+<tr>
+  <td>AC-IC-043</td>
+  <td>Sao chép lấy tồn hiện tại</td>
+</tr>
+<tr>
+  <td>AC-IC-044</td>
+  <td>Sao chép không lấy số đếm cũ</td>
+</tr>
+<tr>
+  <td>AC-IC-045</td>
+  <td>BALANCED chỉ sửa ghi chú</td>
+</tr>
+<tr>
+  <td>AC-IC-046</td>
+  <td>Sửa ghi chú không đổi tồn</td>
+</tr>
+<tr>
+  <td>AC-IC-047</td>
+  <td>Điều chỉnh tồn trực tiếp có chứng từ</td>
+</tr>
+<tr>
+  <td>AC-IC-048</td>
+  <td>Cấu hình cột riêng tài khoản</td>
+</tr>
+<tr>
+  <td>AC-IC-049</td>
+  <td>Cho ẩn mã phiếu</td>
+</tr>
+<tr>
+  <td>AC-IC-050</td>
+  <td>XLSX và CSV</td>
+</tr>
+<tr>
+  <td>AC-IC-051</td>
+  <td>Xuất đúng phiếu chọn</td>
+</tr>
+<tr>
+  <td>AC-IC-052</td>
+  <td>Không chọn xuất toàn bộ kết quả lọc</td>
+</tr>
+<tr>
+  <td>AC-IC-053</td>
+  <td>Cấu hình cột không ảnh hưởng xuất</td>
+</tr>
+<tr>
+  <td>AC-IC-054</td>
+  <td>Phân quyền riêng nhóm thao tác</td>
+</tr>
+<tr>
+  <td>AC-IC-055</td>
+  <td>Kiểm kho không tăng doanh thu</td>
+</tr>
+<tr>
+  <td>AC-IC-056</td>
+  <td>Cân bằng cập nhật tồn Dashboard</td>
+</tr>
+<tr>
+  <td>AC-IC-057</td>
+  <td>In phiếu</td>
+</tr>
+<tr>
+  <td>AC-IC-058</td>
+  <td>BALANCED không sửa số liệu</td>
+</tr>
+<tr>
+  <td>AC-IC-059</td>
+  <td>Ngôi sao lưu riêng tài khoản</td>
+</tr>
+<tr>
+  <td>AC-IC-060</td>
+  <td>Ngôi sao tiêu đề bật/tắt lọc quan trọng</td>
+</tr>
+<tr>
+  <td>AC-IC-061</td>
+  <td>Chuyển trang giữ lựa chọn</td>
+</tr>
+<tr>
+  <td>AC-IC-062</td>
+  <td>Hiển thị tổng số chọn</td>
+</tr>
+<tr>
+  <td>AC-IC-063</td>
+  <td>Đổi lọc xóa lựa chọn</td>
+</tr>
+<tr>
+  <td>AC-IC-064</td>
+  <td>Không ẩn toàn bộ cột</td>
+</tr>
+<tr>
+  <td>AC-IC-065</td>
+  <td>Khôi phục bộ lọc</td>
+</tr>
+<tr>
+  <td>AC-IC-066</td>
+  <td>Khôi phục cột</td>
+</tr>
+<tr>
+  <td>AC-IC-067</td>
+  <td>Lọc nhân viên ngừng hoạt động</td>
+</tr>
+<tr>
+  <td>AC-IC-068</td>
+  <td>Tuân thủ ma trận trạng thái</td>
+</tr>
+<tr>
+  <td>AC-IC-069</td>
+  <td>Sao chép không giữ ghi chú</td>
+</tr>
+<tr>
+  <td>AC-IC-070</td>
+  <td>Sao chép chưa lưu không tạo bản ghi</td>
+</tr>
+<tr>
+  <td>AC-IC-071</td>
+  <td>Cảnh báo SKU ngừng kinh doanh</td>
+</tr>
+<tr>
+  <td>AC-IC-072</td>
+  <td>Snapshot số lượng và giá vốn</td>
+</tr>
+<tr>
+  <td>AC-IC-073</td>
+  <td>Audit ghi chú trước/sau</td>
+</tr>
+<tr>
+  <td>AC-IC-074</td>
+  <td>Điều chỉnh trực tiếp tạo BALANCED khi đủ quyền</td>
+</tr>
+<tr>
+  <td>AC-IC-075</td>
+  <td>Tồn không đổi không tạo phiếu</td>
+</tr>
+<tr>
+  <td>AC-IC-076</td>
+  <td>Tồn đầu có chứng từ</td>
+</tr>
+<tr>
+  <td>AC-IC-077</td>
+  <td>Chứng từ và điều chỉnh nguyên tử</td>
+</tr>
+<tr>
+  <td>AC-IC-078</td>
+  <td>Không trùng hoạt động Dashboard</td>
+</tr>
+<tr>
+  <td>AC-IC-079</td>
+  <td>Phân biệt giá vốn tạm tính và đã chốt</td>
+</tr>
+<tr>
+  <td>AC-IC-080</td>
+  <td>Chọn loại xuất trước định dạng</td>
+</tr>
+<tr>
+  <td>AC-IC-081</td>
+  <td>Xuất từ chi tiết chỉ phiếu hiện tại</td>
+</tr>
+<tr>
+  <td>AC-IC-082</td>
+  <td>Quay lại giữ lọc và phân trang</td>
+</tr>
+</tbody>
+</table>
+</section><section id="doc-13"><h1>Ca kiểm thử và Edge Cases SCR-IC-001 v1.0</h1>
+<p>Chưa chạy test; các ca nghiệp vụ nguồn chỉ khả thi khi dependency đã chốt.</p>
+<h2>Test Cases</h2>
+<table>
+<thead>
+<tr>
+  <th>Mã</th>
+  <th>Given/When</th>
+  <th>Then</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>TC-IC-001</td>
+  <td>Mở lần đầu</td>
+  <td>20 phiếu, mới nhất lên đầu</td>
+</tr>
+<tr>
+  <td>TC-IC-002</td>
+  <td>Tìm một phần mã</td>
+  <td>Hiển thị mã phù hợp</td>
+</tr>
+<tr>
+  <td>TC-IC-003</td>
+  <td>Bỏ chọn tất cả trạng thái</td>
+  <td>Hiện mọi trạng thái</td>
+</tr>
+<tr>
+  <td>TC-IC-004</td>
+  <td>Chọn nhiều người tạo</td>
+  <td>Phiếu thuộc các người đã chọn</td>
+</tr>
+<tr>
+  <td>TC-IC-005</td>
+  <td>Chọn nhân viên nghỉ việc</td>
+  <td>Tìm được lịch sử</td>
+</tr>
+<tr>
+  <td>TC-IC-006</td>
+  <td>Ngày bắt đầu sau ngày kết thúc</td>
+  <td>Không áp dụng khoảng sai</td>
+</tr>
+<tr>
+  <td>TC-IC-007</td>
+  <td>Chọn 100/trang</td>
+  <td>Tối đa 100</td>
+</tr>
+<tr>
+  <td>TC-IC-008</td>
+  <td>Tài khoản A đánh dấu</td>
+  <td>B không bị ảnh hưởng</td>
+</tr>
+<tr>
+  <td>TC-IC-009</td>
+  <td>Ngôi sao tiêu đề</td>
+  <td>Chỉ phiếu quan trọng</td>
+</tr>
+<tr>
+  <td>TC-IC-010</td>
+  <td>Chọn phiếu rồi chuyển trang</td>
+  <td>Giữ lựa chọn</td>
+</tr>
+<tr>
+  <td>TC-IC-011</td>
+  <td>Đổi bộ lọc khi đã chọn</td>
+  <td>Xóa lựa chọn</td>
+</tr>
+<tr>
+  <td>TC-IC-012</td>
+  <td>Khôi phục mặc định</td>
+  <td>Lọc ban đầu</td>
+</tr>
+<tr>
+  <td>TC-IC-013</td>
+  <td>Click hàng</td>
+  <td>Mở inline</td>
+</tr>
+<tr>
+  <td>TC-IC-014</td>
+  <td>Click hàng khác</td>
+  <td>Đóng phiếu trước</td>
+</tr>
+<tr>
+  <td>TC-IC-015</td>
+  <td>Click mã SKU</td>
+  <td>Mở chi tiết hàng</td>
+</tr>
+<tr>
+  <td>TC-IC-016</td>
+  <td>Tồn -5, thực tế 11</td>
+  <td>Lệch +16</td>
+</tr>
+<tr>
+  <td>TC-IC-017</td>
+  <td>Tồn 10, thực tế 8</td>
+  <td>Lệch -2</td>
+</tr>
+<tr>
+  <td>TC-IC-018</td>
+  <td>Chưa nhập thực tế</td>
+  <td>Không coi là 0</td>
+</tr>
+<tr>
+  <td>TC-IC-019</td>
+  <td>Đổi giá vốn sau cân bằng</td>
+  <td>Phiếu cũ không đổi</td>
+</tr>
+<tr>
+  <td>TC-IC-020</td>
+  <td>Hủy phiếu tạm</td>
+  <td>CANCELLED, không đổi tồn</td>
+</tr>
+<tr>
+  <td>TC-IC-021</td>
+  <td>Sao chép BALANCED</td>
+  <td>SKU và tồn hiện tại</td>
+</tr>
+<tr>
+  <td>TC-IC-022</td>
+  <td>Sao chép có ghi chú</td>
+  <td>Ghi chú mới trống</td>
+</tr>
+<tr>
+  <td>TC-IC-023</td>
+  <td>Sao chép rồi thoát</td>
+  <td>Không tạo phiếu</td>
+</tr>
+<tr>
+  <td>TC-IC-024</td>
+  <td>Sao chép SKU ngừng kinh doanh</td>
+  <td>Cảnh báo</td>
+</tr>
+<tr>
+  <td>TC-IC-025</td>
+  <td>Sửa ghi chú BALANCED</td>
+  <td>Không đổi tồn</td>
+</tr>
+<tr>
+  <td>TC-IC-026</td>
+  <td>Sửa ghi chú thành công</td>
+  <td>Audit trước/sau</td>
+</tr>
+<tr>
+  <td>TC-IC-027</td>
+  <td>API sửa SL BALANCED</td>
+  <td>Từ chối</td>
+</tr>
+<tr>
+  <td>TC-IC-028</td>
+  <td>Bỏ tick mã phiếu</td>
+  <td>Ẩn cột</td>
+</tr>
+<tr>
+  <td>TC-IC-029</td>
+  <td>Bỏ cột cuối</td>
+  <td>Không cho phép</td>
+</tr>
+<tr>
+  <td>TC-IC-030</td>
+  <td>Tải lại</td>
+  <td>Giữ cấu hình</td>
+</tr>
+<tr>
+  <td>TC-IC-031</td>
+  <td>Khôi phục cột</td>
+  <td>Đúng mặc định</td>
+</tr>
+<tr>
+  <td>TC-IC-032</td>
+  <td>Chọn phiếu ở hai trang rồi xuất</td>
+  <td>Chỉ phiếu chọn</td>
+</tr>
+<tr>
+  <td>TC-IC-033</td>
+  <td>Không chọn rồi xuất</td>
+  <td>Toàn bộ kết quả lọc</td>
+</tr>
+<tr>
+  <td>TC-IC-034</td>
+  <td>Ẩn cột rồi xuất</td>
+  <td>Theo mẫu độc lập</td>
+</tr>
+<tr>
+  <td>TC-IC-035</td>
+  <td>Xuất từ chi tiết</td>
+  <td>Chỉ phiếu hiện tại</td>
+</tr>
+<tr>
+  <td>TC-IC-036</td>
+  <td>CSV tiếng Việt</td>
+  <td>Không lỗi mã hóa</td>
+</tr>
+<tr>
+  <td>TC-IC-037</td>
+  <td>Thiếu quyền giá vốn</td>
+  <td>Không có dữ liệu bị giới hạn trong file</td>
+</tr>
+<tr>
+  <td>TC-IC-038</td>
+  <td>Chỉnh tồn -5 thành 11</td>
+  <td>Phiếu +16</td>
+</tr>
+<tr>
+  <td>TC-IC-039</td>
+  <td>Chỉ sửa thông tin khác</td>
+  <td>Không sinh phiếu</td>
+</tr>
+<tr>
+  <td>TC-IC-040</td>
+  <td>SKU có tồn đầu</td>
+  <td>Có chứng từ</td>
+</tr>
+<tr>
+  <td>TC-IC-041</td>
+  <td>Cập nhật tồn thất bại</td>
+  <td>Không có phiếu BALANCED sai</td>
+</tr>
+<tr>
+  <td>TC-IC-042</td>
+  <td>Gửi trùng yêu cầu</td>
+  <td>Không điều chỉnh hai lần</td>
+</tr>
+<tr>
+  <td>TC-IC-043</td>
+  <td>Hoàn thành kiểm kho</td>
+  <td>Dashboard cập nhật tồn</td>
+</tr>
+<tr>
+  <td>TC-IC-044</td>
+  <td>Phiếu tự động</td>
+  <td>Một hoạt động chính</td>
+</tr>
+<tr>
+  <td>TC-IC-045</td>
+  <td>Kiểm kho</td>
+  <td>Doanh thu không tăng</td>
+</tr>
+<tr>
+  <td>TC-IC-046</td>
+  <td>Quay lại từ lập phiếu</td>
+  <td>Giữ lọc và trang</td>
+</tr>
+<tr>
+  <td>TC-IC-047</td>
+  <td>Mobile</td>
+  <td>Không tràn ngang trang</td>
+</tr>
+<tr>
+  <td>TC-IC-048</td>
+  <td>Hai người sửa cùng phiếu</td>
+  <td>Phát hiện xung đột</td>
+</tr>
+</tbody>
+</table>
+<h2>Edge Cases</h2>
+<table>
+<thead>
+<tr>
+  <th>Mã</th>
+  <th>Tình huống</th>
+  <th>Xử lý</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>EC-IC-001</td>
+  <td>Không có phiếu trong kỳ</td>
+  <td>Empty</td>
+</tr>
+<tr>
+  <td>EC-IC-002</td>
+  <td>Không tìm thấy mã</td>
+  <td>No results</td>
+</tr>
+<tr>
+  <td>EC-IC-003</td>
+  <td>Ngày bắt đầu sau ngày kết thúc</td>
+  <td>Validation</td>
+</tr>
+<tr>
+  <td>EC-IC-004</td>
+  <td>Bỏ chọn mọi trạng thái</td>
+  <td>Hiện tất cả</td>
+</tr>
+<tr>
+  <td>EC-IC-005</td>
+  <td>Người tạo nghỉ việc</td>
+  <td>Giữ lịch sử</td>
+</tr>
+<tr>
+  <td>EC-IC-006</td>
+  <td>SKU ngừng kinh doanh</td>
+  <td>Giữ chi tiết lịch sử</td>
+</tr>
+<tr>
+  <td>EC-IC-007</td>
+  <td>Tồn âm</td>
+  <td>Hiển thị dấu</td>
+</tr>
+<tr>
+  <td>EC-IC-008</td>
+  <td>Thiếu giá vốn</td>
+  <td>Không gán 0</td>
+</tr>
+<tr>
+  <td>EC-IC-009</td>
+  <td>Lệch tăng và giảm</td>
+  <td>Tính riêng nhóm; tổng ròng = tăng − giảm</td>
+</tr>
+<tr>
+  <td>EC-IC-010</td>
+  <td>Hủy BALANCED</td>
+  <td>Khóa tới khi chốt</td>
+</tr>
+<tr>
+  <td>EC-IC-011</td>
+  <td>Có giao dịch sau cân bằng</td>
+  <td>Không ghi đè tồn cũ</td>
+</tr>
+<tr>
+  <td>EC-IC-012</td>
+  <td>Hai người thao tác cùng phiếu</td>
+  <td>Phát hiện xung đột</td>
+</tr>
+<tr>
+  <td>EC-IC-013</td>
+  <td>Bỏ tất cả cột</td>
+  <td>Giữ ít nhất một</td>
+</tr>
+<tr>
+  <td>EC-IC-014</td>
+  <td>Xuất không dữ liệu</td>
+  <td>Thông báo</td>
+</tr>
+<tr>
+  <td>EC-IC-015</td>
+  <td>Thiếu quyền giá vốn</td>
+  <td>Không trả dữ liệu</td>
+</tr>
+<tr>
+  <td>EC-IC-016</td>
+  <td>Đổi lọc khi mở phiếu</td>
+  <td>Đóng nếu không còn kết quả</td>
+</tr>
+<tr>
+  <td>EC-IC-017</td>
+  <td>Tồn đổi sau cân bằng</td>
+  <td>Giữ snapshot</td>
+</tr>
+<tr>
+  <td>EC-IC-018</td>
+  <td>Nhấn hủy/lưu liên tục</td>
+  <td>Không xử lý trùng</td>
+</tr>
+<tr>
+  <td>EC-IC-019</td>
+  <td>Bỏ mọi trạng thái</td>
+  <td>Hiển thị tất cả</td>
+</tr>
+<tr>
+  <td>EC-IC-020</td>
+  <td>Ẩn mã kiểm kho</td>
+  <td>Vẫn mở chi tiết</td>
+</tr>
+<tr>
+  <td>EC-IC-021</td>
+  <td>Ẩn hết cột</td>
+  <td>Chặn cột cuối</td>
+</tr>
+<tr>
+  <td>EC-IC-022</td>
+  <td>Chọn rồi chuyển trang</td>
+  <td>Giữ lựa chọn</td>
+</tr>
+<tr>
+  <td>EC-IC-023</td>
+  <td>Chọn rồi đổi lọc</td>
+  <td>Xóa lựa chọn</td>
+</tr>
+<tr>
+  <td>EC-IC-024</td>
+  <td>Sao chép SKU ngừng kinh doanh</td>
+  <td>Cảnh báo, không bỏ ngầm</td>
+</tr>
+<tr>
+  <td>EC-IC-025</td>
+  <td>Sao chép phiếu cũ</td>
+  <td>Không lấy thực tế cũ</td>
+</tr>
+<tr>
+  <td>EC-IC-026</td>
+  <td>Giá vốn đổi</td>
+  <td>Giữ snapshot</td>
+</tr>
+<tr>
+  <td>EC-IC-027</td>
+  <td>Sinh phiếu thất bại</td>
+  <td>Hoàn tác điều chỉnh</td>
+</tr>
+<tr>
+  <td>EC-IC-028</td>
+  <td>Phiếu tự động trùng</td>
+  <td>Một lần</td>
+</tr>
+<tr>
+  <td>EC-IC-029</td>
+  <td>Nhân viên nghỉ việc</td>
+  <td>Giữ lịch sử và lọc được</td>
+</tr>
+<tr>
+  <td>EC-IC-030</td>
+  <td>CSV tiếng Việt</td>
+  <td>UTF-8</td>
+</tr>
+<tr>
+  <td>EC-IC-031</td>
+  <td>Nội dung công thức nguy hiểm</td>
+  <td>Trung hòa</td>
+</tr>
+<tr>
+  <td>EC-IC-032</td>
+  <td>Thu hồi quyền giá vốn</td>
+  <td>Không trả dữ liệu</td>
+</tr>
+<tr>
+  <td>EC-IC-033</td>
+  <td>Sửa ghi chú đồng thời</td>
+  <td>Phát hiện xung đột</td>
+</tr>
+<tr>
+  <td>EC-IC-034</td>
+  <td>Hai tài khoản đánh dấu</td>
+  <td>Độc lập</td>
+</tr>
+<tr>
+  <td>EC-IC-035</td>
+  <td>Bỏ sao khi lọc quan trọng</td>
+  <td>Phiếu biến mất</td>
+</tr>
+<tr>
+  <td>EC-IC-036</td>
+  <td>Chọn nhiều trang</td>
+  <td>Giữ</td>
+</tr>
+<tr>
+  <td>EC-IC-037</td>
+  <td>Đổi từ khóa</td>
+  <td>Xóa lựa chọn</td>
+</tr>
+<tr>
+  <td>EC-IC-038</td>
+  <td>Bỏ cột cuối</td>
+  <td>Không cho</td>
+</tr>
+<tr>
+  <td>EC-IC-039</td>
+  <td>Nhân viên nghỉ việc</td>
+  <td>Lọc được</td>
+</tr>
+<tr>
+  <td>EC-IC-040</td>
+  <td>Sao chép rồi thoát</td>
+  <td>Không tạo bản ghi</td>
+</tr>
+<tr>
+  <td>EC-IC-041</td>
+  <td>Sao chép SKU ngừng kinh doanh</td>
+  <td>Cảnh báo trước hoàn thành</td>
+</tr>
+<tr>
+  <td>EC-IC-042</td>
+  <td>Sửa ghi chú nhiều lần</td>
+  <td>Audit từng thay đổi</td>
+</tr>
+<tr>
+  <td>EC-IC-043</td>
+  <td>SKU tồn đầu</td>
+  <td>Có chứng từ</td>
+</tr>
+<tr>
+  <td>EC-IC-044</td>
+  <td>Tồn không đổi</td>
+  <td>Không tạo phiếu</td>
+</tr>
+<tr>
+  <td>EC-IC-045</td>
+  <td>Sinh phiếu nhưng cập nhật tồn lỗi</td>
+  <td>Hoàn tác cả hai</td>
+</tr>
+<tr>
+  <td>EC-IC-046</td>
+  <td>Quay về danh sách</td>
+  <td>Khôi phục lọc và trang</td>
+</tr>
+<tr>
+  <td>EC-IC-047</td>
+  <td>Trang không còn</td>
+  <td>Trang hợp lệ gần nhất</td>
+</tr>
+<tr>
+  <td>EC-IC-048</td>
+  <td>Tồn/giá vốn thay đổi</td>
+  <td>Snapshot bất biến</td>
+</tr>
+</tbody>
+</table>
+<h2>Bổ sung kiểm thử từ IC-DEC-21/22/24</h2>
+<table>
+<thead>
+<tr>
+  <th>Mã</th>
+  <th>Dữ liệu / thao tác</th>
+  <th>Kết quả mong đợi</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>TC-IC-049</td>
+  <td>Lệch tăng 16, giảm 5</td>
+  <td>Tổng chênh lệch +11; không hiển thị 21 dưới nhãn này</td>
+</tr>
+<tr>
+  <td>TC-IC-050</td>
+  <td>Giá trị tăng 1.920.000, giảm 1.000.000</td>
+  <td>Tổng giá trị lệch +920.000</td>
+</tr>
+<tr>
+  <td>TC-IC-051</td>
+  <td>Yêu cầu hủy BALANCED qua UI hoặc API</td>
+  <td>Bị chặn, không thay đổi phiếu/tồn/giá vốn</td>
+</tr>
+</tbody>
+</table>
+</section><section id="doc-14"><h1>Acceptance Criteria — SCR-IC-002</h1>
+<table>
+<thead>
+<tr>
+  <th>ID</th>
+  <th>Given / When / Then</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>AC-ICC-001</td>
+  <td>Chọn SKU mới → một dòng, Thực tế trống, Chưa kiểm; chọn lại → focus dòng cũ.</td>
+</tr>
+<tr>
+  <td>AC-ICC-002</td>
+  <td>Chọn nhóm → gợi ý chỉ gồm hàng thuộc nhóm; giá gợi ý là giá bán hiện tại.</td>
+</tr>
+<tr>
+  <td>AC-ICC-003</td>
+  <td>Tạo SKU thành công → tự thêm dòng trống; lỗi tạo → không thêm.</td>
+</tr>
+<tr>
+  <td>AC-ICC-004</td>
+  <td>Phiếu rỗng → không lưu tạm; có SKU chưa kiểm → lưu tạm được.</td>
+</tr>
+<tr>
+  <td>AC-ICC-005</td>
+  <td>Thực tế 0 hợp lệ; âm/sai độ chính xác ĐVT bị chặn; null khác 0.</td>
+</tr>
+<tr>
+  <td>AC-ICC-006</td>
+  <td>Còn Chưa kiểm → không hoàn thành; đã kiểm hết → hiển thị xác nhận trước cân bằng.</td>
+</tr>
+<tr>
+  <td>AC-ICC-007</td>
+  <td>Tồn đổi → cảnh báo đúng SKU, yêu cầu kiểm lại trên phiên bản mới.</td>
+</tr>
+<tr>
+  <td>AC-ICC-008</td>
+  <td>Đổi tồn giữa xác nhận và commit → rollback toàn bộ, không điều chỉnh một phần.</td>
+</tr>
+<tr>
+  <td>AC-ICC-009</td>
+  <td>Gửi lại yêu cầu hoàn thành → không ghi biến động lần hai.</td>
+</tr>
+<tr>
+  <td>AC-ICC-010</td>
+  <td>Lưu đầu → sinh mã, người và giờ từ hệ thống; không sửa được.</td>
+</tr>
+<tr>
+  <td>AC-ICC-011</td>
+  <td>Có thay đổi chưa lưu rồi rời → hỏi xác nhận; ở lại → giữ dữ liệu.</td>
+</tr>
+<tr>
+  <td>AC-ICC-012</td>
+  <td>Sao chép SKU ngừng kinh doanh còn tồn → dòng được giữ và có cảnh báo.</td>
+</tr>
+<tr>
+  <td>AC-ICC-013</td>
+  <td>Kiểm gần đây phản ánh SKU vừa nhập số; nút panel thu gọn/mở rộng.</td>
+</tr>
+<tr>
+  <td>AC-ICC-014</td>
+  <td>Sau commit, danh sách và Dashboard phản ánh biến động một lần; phiếu tạm không đổi tồn.</td>
+</tr>
+</tbody>
+</table>
+<p>Khách đặt, icon, mẫu XLSX thực tế, định giá tồn âm và quyền chi tiết còn dependency. Các tiêu chí mới bên dưới áp dụng cho contract đã chốt.</p>
+<h2>Bổ sung vòng 2</h2>
+<table>
+<thead>
+<tr>
+  <th>ID</th>
+  <th>Given / When / Then</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>AC-ICC-015</td>
+  <td>Lệch tăng 16, giảm 5 → Tổng chênh lệch 11; từng dòng giữ dấu.</td>
+</tr>
+<tr>
+  <td>AC-ICC-016</td>
+  <td>Giá vốn hợp lệ → giá trị lệch dòng = ΔQ × giá vốn; tổng có dấu, lưu snapshot khi cân bằng.</td>
+</tr>
+<tr>
+  <td>AC-ICC-017</td>
+  <td>Thiếu giá vốn → chưa xác định, không lấy giá bán hay 0; chưa bật cân bằng production nếu thiếu định giá cần thiết.</td>
+</tr>
+<tr>
+  <td>AC-ICC-018</td>
+  <td>XLSX đủ hai cột Mã SKU/Số lượng thực tế; null và 0 phân biệt, âm/sai ĐVT bị từ chối.</td>
+</tr>
+<tr>
+  <td>AC-ICC-019</td>
+  <td>SKU trùng hoặc không tồn tại, thiếu cột hoặc dòng sai → báo lỗi chi tiết, không áp dụng bất kỳ dòng nào.</td>
+</tr>
+<tr>
+  <td>AC-ICC-020</td>
+  <td>SKU đã có trong phiếu → xác nhận ghi đè trước khi áp dụng; từ chối không ghi đè.</td>
+</tr>
+<tr>
+  <td>AC-ICC-021</td>
+  <td>Import thành công → cập nhật bảng, chưa ghi tồn/chưa tự lưu, kiểm phiên bản khi hoàn thành.</td>
+</tr>
+<tr>
+  <td>AC-ICC-022</td>
+  <td>Hủy BALANCED bị cấm tại UI/API; không ảnh hưởng tồn.</td>
+</tr>
+<tr>
+  <td>AC-ICC-023</td>
+  <td>Phiếu tạm giá trị tạm tính, lịch sử đã cân bằng không thay đổi theo giá vốn mới.</td>
+</tr>
+</tbody>
+</table>
+</section><section id="doc-15"><h1>Test Cases — SCR-IC-002</h1>
+<table>
+<thead>
+<tr>
+  <th>ID</th>
+  <th>Thao tác / dữ liệu</th>
+  <th>Kết quả mong đợi</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>TC-ICC-001</td>
+  <td>Thêm SKU A hai lần</td>
+  <td>Một dòng A, lần hai focus A; Thực tế null.</td>
+</tr>
+<tr>
+  <td>TC-ICC-002</td>
+  <td>Lọc nhóm, xem gợi ý</td>
+  <td>Chỉ SKU trong nhóm; giá bán hiện tại.</td>
+</tr>
+<tr>
+  <td>TC-ICC-003</td>
+  <td>Tạo SKU thành công/thất bại</td>
+  <td>Thành công thêm dòng null; thất bại không thêm.</td>
+</tr>
+<tr>
+  <td>TC-ICC-004</td>
+  <td>Lưu tạm rỗng/có SKU null</td>
+  <td>Rỗng bị chặn; có SKU lưu được, không đổi tồn.</td>
+</tr>
+<tr>
+  <td>TC-ICC-005</td>
+  <td>Nhập 0, -1, số vượt độ chính xác ĐVT</td>
+  <td>0 được; hai giá trị sau bị chặn.</td>
+</tr>
+<tr>
+  <td>TC-ICC-006</td>
+  <td>Hoàn thành còn null</td>
+  <td>Bị chặn và chỉ rõ dòng.</td>
+</tr>
+<tr>
+  <td>TC-ICC-007</td>
+  <td>Hoàn thành đủ dòng</td>
+  <td>Hộp xác nhận trước khi cân bằng.</td>
+</tr>
+<tr>
+  <td>TC-ICC-008</td>
+  <td>Bán/nhập làm đổi tồn trước hoàn thành</td>
+  <td>Cảnh báo SKU, kiểm lại và xác nhận phiên bản mới.</td>
+</tr>
+<tr>
+  <td>TC-ICC-009</td>
+  <td>Đổi tồn giữa xác nhận và commit</td>
+  <td>Xung đột, rollback mọi SKU.</td>
+</tr>
+<tr>
+  <td>TC-ICC-010</td>
+  <td>Lặp request hoàn thành hoặc mạng mất phản hồi</td>
+  <td>Một phiếu và một bộ biến động.</td>
+</tr>
+<tr>
+  <td>TC-ICC-011</td>
+  <td>Cân bằng lỗi ở SKU thứ hai</td>
+  <td>SKU thứ nhất không bị điều chỉnh; phiếu chưa cân bằng.</td>
+</tr>
+<tr>
+  <td>TC-ICC-012</td>
+  <td>Rời trang với sửa chưa lưu</td>
+  <td>Hỏi xác nhận; chọn ở lại giữ dữ liệu.</td>
+</tr>
+<tr>
+  <td>TC-ICC-013</td>
+  <td>Sao chép SKU ngừng kinh doanh còn tồn</td>
+  <td>Có dòng và cảnh báo.</td>
+</tr>
+<tr>
+  <td>TC-ICC-014</td>
+  <td>Kiểm gần đây, thu panel</td>
+  <td>Lịch sử SKU vừa đếm; panel đổi trạng thái.</td>
+</tr>
+<tr>
+  <td>TC-ICC-015</td>
+  <td>Sau commit, mở danh sách/Dashboard</td>
+  <td>Số tồn và trạng thái nhất quán với giao dịch.</td>
+</tr>
+</tbody>
+</table>
+<p>Mẫu Excel thực tế còn chờ; các ca dưới kiểm tra contract đã chốt. Test cần được triển khai khi có code; đây là đặc tả test, không phải kết quả chạy.</p>
+<h2>Bổ sung vòng 2</h2>
+<table>
+<thead>
+<tr>
+  <th>ID</th>
+  <th>Dữ liệu / thao tác</th>
+  <th>Kết quả mong đợi</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>TC-ICC-016</td>
+  <td>SKU A Δ+16 giá vốn 120.000; B Δ−5 giá vốn 200.000</td>
+  <td>Tổng SL +11; giá trị +920.000</td>
+</tr>
+<tr>
+  <td>TC-ICC-017</td>
+  <td>SKU thiếu giá vốn</td>
+  <td>Hiện chưa xác định; không gán 0/giá bán; không cân bằng production nếu thiếu định giá cần thiết</td>
+</tr>
+<tr>
+  <td>TC-ICC-018</td>
+  <td>Giá vốn thay đổi sau cân bằng</td>
+  <td>Snapshot giữ nguyên</td>
+</tr>
+<tr>
+  <td>TC-ICC-019</td>
+  <td>XLSX đủ cột, SKU A số 0, B trống</td>
+  <td>A đã kiểm 0, B chưa kiểm; không đổi tồn</td>
+</tr>
+<tr>
+  <td>TC-ICC-020</td>
+  <td>XLSX thiếu một cột bắt buộc hoặc sai định dạng tệp</td>
+  <td>Báo lỗi; giữ bảng cũ</td>
+</tr>
+<tr>
+  <td>TC-ICC-021</td>
+  <td>XLSX có mã SKU không tồn tại hoặc trùng</td>
+  <td>Báo dòng lỗi; không áp dụng cả file</td>
+</tr>
+<tr>
+  <td>TC-ICC-022</td>
+  <td>XLSX có thực tế âm/sai độ chính xác ĐVT</td>
+  <td>Báo dòng lỗi; không áp dụng cả file</td>
+</tr>
+<tr>
+  <td>TC-ICC-023</td>
+  <td>SKU đã có, từ chối ghi đè</td>
+  <td>Không đổi số đếm cũ</td>
+</tr>
+<tr>
+  <td>TC-ICC-024</td>
+  <td>SKU đã có, đồng ý ghi đè và file hợp lệ</td>
+  <td>Cập nhật dòng đã có; không trùng SKU, chưa đổi tồn</td>
+</tr>
+<tr>
+  <td>TC-ICC-025</td>
+  <td>Một dòng đúng và một dòng lỗi</td>
+  <td>Không áp dụng dòng đúng, giữ nguyên bảng</td>
+</tr>
+<tr>
+  <td>TC-ICC-026</td>
+  <td>Tồn thay đổi sau nhập XLSX</td>
+  <td>Yêu cầu kiểm lại và xác nhận phiên bản mới; không tự cân bằng</td>
+</tr>
+<tr>
+  <td>TC-ICC-027</td>
+  <td>Hủy BALANCED bằng API trực tiếp</td>
+  <td>Từ chối, không đổi dữ liệu</td>
+</tr>
+<tr>
+  <td>TC-ICC-028</td>
+  <td>Lưu tạm với giá hợp lệ/chưa biết</td>
+  <td>Phân biệt giá trị tạm tính và thiếu dữ liệu; không ghi tồn</td>
+</tr>
+</tbody>
+</table>
+</section><section id="doc-16"><h1>Nhật ký quyết định hệ thống</h1>
+<h2>Dashboard</h2>
+<table>
+<thead>
+<tr>
+  <th>Phạm vi</th>
+  <th>Quyết định v1.0</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>Doanh thu</td>
+  <td>Ghi nhận từng khoản thanh toán đủ điều kiện. So sánh toàn bộ hôm qua và cùng kỳ tháng trước</td>
+</tr>
+<tr>
+  <td>Tồn kho</td>
+  <td>Bổ sung tổng quan và cảnh báo dưới kết quả bán hàng. Ngưỡng SKU mặc định 5</td>
+</tr>
+<tr>
+  <td>Xếp hạng</td>
+  <td>Dùng SKU/phân loại và cho phép nhóm Khách lẻ trong Top 10 khách</td>
+</tr>
+<tr>
+  <td>Hoạt động</td>
+  <td>Tối đa 18, cập nhật tự động. Nhắm tới 14 mục ban đầu trên Desktop chuẩn</td>
+</tr>
+<tr>
+  <td>Giao diện</td>
+  <td>Hỗ trợ Desktop, Tablet và Mobile. Loại QR ting ting</td>
+</tr>
+<tr>
+  <td>Phân quyền</td>
+  <td>Kiểm tra tại trang, khu vực và module đích</td>
+</tr>
+</tbody>
+</table>
+<p>Xem <a href="#doc-17">các mục chờ chốt</a>.</p>
+<h2>Hàng hóa</h2>
+<table>
+<thead>
+<tr>
+  <th>Mã</th>
+  <th>Nội dung</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>DEC-GOODS-001</td>
+  <td>Menu cha không có trang riêng</td>
+</tr>
+<tr>
+  <td>DEC-GOODS-002</td>
+  <td>Giữ danh sách hàng hóa</td>
+</tr>
+<tr>
+  <td>DEC-GOODS-003</td>
+  <td>Giữ thiết lập giá</td>
+</tr>
+<tr>
+  <td>DEC-GOODS-004</td>
+  <td>Giữ kiểm kho</td>
+</tr>
+<tr>
+  <td>DEC-GOODS-005</td>
+  <td>Loại xuất dùng nội bộ</td>
+</tr>
+<tr>
+  <td>DEC-GOODS-006</td>
+  <td>Loại xuất hủy</td>
+</tr>
+</tbody>
+</table>
+<h2>Kiểm kho — hai vòng xác nhận</h2>
+<table>
+<thead>
+<tr>
+  <th>Mã</th>
+  <th>Nội dung</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>DEC-IC-001</td>
+  <td>Chi tiết mở inline</td>
+</tr>
+<tr>
+  <td>DEC-IC-002</td>
+  <td>Cấu hình cột</td>
+</tr>
+<tr>
+  <td>DEC-IC-003</td>
+  <td>Hai loại xuất file</td>
+</tr>
+<tr>
+  <td>DEC-IC-004</td>
+  <td>Ngày tạo mới nhất trước</td>
+</tr>
+<tr>
+  <td>DEC-IC-005</td>
+  <td>Sao đánh dấu quan trọng</td>
+</tr>
+<tr>
+  <td>DEC-IC-006</td>
+  <td>Checkbox xuất phiếu chọn</td>
+</tr>
+<tr>
+  <td>DEC-IC-007</td>
+  <td>5 kỳ + tùy chỉnh</td>
+</tr>
+<tr>
+  <td>DEC-IC-008</td>
+  <td>Bỏ mọi trạng thái = tất cả</td>
+</tr>
+<tr>
+  <td>DEC-IC-009</td>
+  <td>Chọn nhiều người tạo</td>
+</tr>
+<tr>
+  <td>DEC-IC-010</td>
+  <td>20 mặc định, 10/20/50/100</td>
+</tr>
+<tr>
+  <td>DEC-IC-011</td>
+  <td>Một phiếu mở</td>
+</tr>
+<tr>
+  <td>DEC-IC-012</td>
+  <td>Click SKU mở hàng hóa</td>
+</tr>
+<tr>
+  <td>DEC-IC-013</td>
+  <td>Tổng chênh lệch ròng (cập nhật IC-DEC-21)</td>
+</tr>
+<tr>
+  <td>DEC-IC-014</td>
+  <td>Tiền theo giá vốn cân bằng</td>
+</tr>
+<tr>
+  <td>DEC-IC-015</td>
+  <td>Cấm hủy BALANCED trong baseline (IC-DEC-24)</td>
+</tr>
+<tr>
+  <td>DEC-IC-016</td>
+  <td>Sao chép SKU và lấy tồn hiện tại, nhập lại</td>
+</tr>
+<tr>
+  <td>DEC-IC-017</td>
+  <td>BALANCED chỉ sửa ghi chú</td>
+</tr>
+<tr>
+  <td>DEC-IC-018</td>
+  <td>Điều chỉnh tồn có chứng từ</td>
+</tr>
+<tr>
+  <td>DEC-IC-019</td>
+  <td>Cấu hình riêng tài khoản</td>
+</tr>
+<tr>
+  <td>DEC-IC-020</td>
+  <td>Mã phiếu có thể ẩn</td>
+</tr>
+<tr>
+  <td>DEC-IC-021</td>
+  <td>Xuất phiếu chọn hoặc toàn bộ lọc</td>
+</tr>
+<tr>
+  <td>DEC-IC-022</td>
+  <td>Mẫu theo quyền, độc lập cột</td>
+</tr>
+<tr>
+  <td>DEC-IC-023</td>
+  <td>XLSX và CSV</td>
+</tr>
+<tr>
+  <td>DEC-IC-024</td>
+  <td>Tách quyền</td>
+</tr>
+<tr>
+  <td>DEC-IC-025</td>
+  <td>Bỏ bánh răng và ? nếu không cần</td>
+</tr>
+<tr>
+  <td>DEC-IC-026</td>
+  <td>Pending icon tìm kiếm</td>
+</tr>
+<tr>
+  <td>DEC-IC-027</td>
+  <td>Giữ in, mẫu sau</td>
+</tr>
+<tr>
+  <td>DEC-IC-028</td>
+  <td>Responsive 3 thiết bị</td>
+</tr>
+<tr>
+  <td>DEC-IC-029</td>
+  <td>Sao riêng tài khoản</td>
+</tr>
+<tr>
+  <td>DEC-IC-030</td>
+  <td>Sao tiêu đề lọc quan trọng</td>
+</tr>
+<tr>
+  <td>DEC-IC-031</td>
+  <td>Giữ lựa chọn qua trang</td>
+</tr>
+<tr>
+  <td>DEC-IC-032</td>
+  <td>Đổi lọc xóa lựa chọn</td>
+</tr>
+<tr>
+  <td>DEC-IC-033</td>
+  <td>Giữ ít nhất một cột</td>
+</tr>
+<tr>
+  <td>DEC-IC-034</td>
+  <td>Khôi phục mặc định</td>
+</tr>
+<tr>
+  <td>DEC-IC-035</td>
+  <td>Nhân viên ngừng hoạt động vẫn lọc</td>
+</tr>
+<tr>
+  <td>DEC-IC-036</td>
+  <td>Ma trận trạng thái, cấm hủy BALANCED trong baseline</td>
+</tr>
+<tr>
+  <td>DEC-IC-037</td>
+  <td>Không sao chép ghi chú</td>
+</tr>
+<tr>
+  <td>DEC-IC-038</td>
+  <td>Chỉ tạo bản ghi khi lưu/hoàn thành</td>
+</tr>
+<tr>
+  <td>DEC-IC-039</td>
+  <td>Cảnh báo SKU ngừng kinh doanh</td>
+</tr>
+<tr>
+  <td>DEC-IC-040</td>
+  <td>Snapshot</td>
+</tr>
+<tr>
+  <td>DEC-IC-041</td>
+  <td>Audit ghi chú</td>
+</tr>
+<tr>
+  <td>DEC-IC-042</td>
+  <td>Điều chỉnh trực tiếp sinh BALANCED khi đủ quyền</td>
+</tr>
+<tr>
+  <td>DEC-IC-043</td>
+  <td>Tồn không đổi không sinh phiếu</td>
+</tr>
+<tr>
+  <td>DEC-IC-044</td>
+  <td>Tồn đầu có chứng từ</td>
+</tr>
+<tr>
+  <td>DEC-IC-045</td>
+  <td>Giao dịch nguyên tử</td>
+</tr>
+<tr>
+  <td>DEC-IC-046</td>
+  <td>Một ACT chính</td>
+</tr>
+<tr>
+  <td>DEC-IC-047</td>
+  <td>Giá vốn tạm tính/chốt cân bằng</td>
+</tr>
+<tr>
+  <td>DEC-IC-048</td>
+  <td>Chọn loại rồi định dạng</td>
+</tr>
+<tr>
+  <td>DEC-IC-049</td>
+  <td>Pending mẫu xuất</td>
+</tr>
+<tr>
+  <td>DEC-IC-050</td>
+  <td>Xuất chi tiết phiếu hiện tại</td>
+</tr>
+<tr>
+  <td>DEC-IC-051</td>
+  <td>Pending RBAC codes</td>
+</tr>
+<tr>
+  <td>DEC-IC-052</td>
+  <td>Giữ lọc và trang khi quay lại</td>
+</tr>
+</tbody>
+</table>
+<h2>Lập phiếu kiểm kho — IC-DEC-01–25</h2>
+<p>18 quyết định vòng 1 (01–04, 06–18, 20), 05 và 19 chuyển tiếp; 5 quyết định vòng 2 (21–25) đều đồng ý. Bảng đầy đủ tại <a href="#doc-3">SCR-IC-002</a>. 21: tổng ròng; 22: giá trị ròng theo giá vốn; 23: import XLSX; 24: cấm hủy BALANCED; 25: Functional Baseline v1.0, chưa production-ready. Không coi các chi tiết kỹ thuật bổ sung là quyết định UI của người dùng.</p>
+</section><section id="doc-17"><h1>Danh sách phụ thuộc hệ thống</h1>
+<h2>Dashboard</h2>
+<p>Tất cả mục dưới đây đang <strong>Pending</strong>.</p>
+<table>
+<thead>
+<tr>
+  <th>Mã</th>
+  <th>Module</th>
+  <th>Nội dung cần chốt</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>DEP-DASH-001</td>
+  <td>Đơn hàng</td>
+  <td>Vòng đời, bán hoàn tất, phân bổ giảm giá và làm tròn</td>
+</tr>
+<tr>
+  <td>DEP-DASH-002</td>
+  <td>Thanh toán</td>
+  <td>COD, cọc, công nợ, thanh toán một phần và giao dịch đủ điều kiện</td>
+</tr>
+<tr>
+  <td>DEP-DASH-003</td>
+  <td>Trả hàng</td>
+  <td>Hoàn tiền, giảm nghĩa vụ, lượng trả, chống giảm trừ trùng</td>
+</tr>
+<tr>
+  <td>DEP-DASH-004</td>
+  <td>Kho</td>
+  <td>Giá vốn khi tồn âm, nhập bù và điều chỉnh giá vốn</td>
+</tr>
+<tr>
+  <td>DEP-DASH-005</td>
+  <td>Kho</td>
+  <td>Trừ kho, hoàn kho, điều chỉnh và đơn vị tính</td>
+</tr>
+<tr>
+  <td>DEP-DASH-006</td>
+  <td>Hàng hóa</td>
+  <td>SKU, phân loại, đơn vị cơ sở, ngừng kinh doanh</td>
+</tr>
+<tr>
+  <td>DEP-DASH-007</td>
+  <td>Khách hàng</td>
+  <td>Định danh và gán lại giao dịch khách lẻ</td>
+</tr>
+<tr>
+  <td>DEP-DASH-008</td>
+  <td>Nhân viên</td>
+  <td>Màn hình chi tiết nhân viên</td>
+</tr>
+<tr>
+  <td>DEP-DASH-009</td>
+  <td>RBAC</td>
+  <td>Ma trận quyền và lọc dữ liệu nhạy cảm trong feed</td>
+</tr>
+<tr>
+  <td>DEP-DASH-010</td>
+  <td>Activity System</td>
+  <td>Danh mục, thời điểm tạo, sự kiện hệ thống và định dạng thời gian</td>
+</tr>
+<tr>
+  <td>DEP-DASH-011</td>
+  <td>Báo cáo</td>
+  <td>Cuối kỳ, cùng kỳ tháng trước, kỳ trước âm</td>
+</tr>
+<tr>
+  <td>DEP-DASH-012</td>
+  <td>Global Layout</td>
+  <td>Header, navigation và viewport chuẩn cho 14 hoạt động</td>
+</tr>
+<tr>
+  <td>DEP-DASH-013</td>
+  <td>Technical Design</td>
+  <td>API, cache, auto refresh và thời gian phản hồi</td>
+</tr>
+<tr>
+  <td>DEP-DASH-014</td>
+  <td>Báo cáo</td>
+  <td>Xếp hạng giá trị 0, âm và đồng hạng</td>
+</tr>
+<tr>
+  <td>DEP-DASH-015</td>
+  <td>Kho</td>
+  <td>Phạm vi bộ đếm SKU ngừng kinh doanh, tổng lượng tồn có dấu và thiếu giá vốn</td>
+</tr>
+</tbody>
+</table>
+<h2>Kiểm kho</h2>
+<table>
+<thead>
+<tr>
+  <th>Mã</th>
+  <th>Module</th>
+  <th>Nội dung</th>
+  <th>Trạng thái</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>DEP-IC-001</td>
+  <td>SCR-IC-002</td>
+  <td>Snapshot tồn đối chiếu/phiên bản khi chọn, kiểm lại nếu đổi; thiết kế lưu phiên bản</td>
+  <td>Baseline logic; kỹ thuật pending</td>
+</tr>
+<tr>
+  <td>DEP-IC-002</td>
+  <td>SCR-IC-002</td>
+  <td>Ít nhất một SKU, kiểm hết, hợp lệ, xác nhận; quyền/định giá/commit phụ thuộc</td>
+  <td>Baseline logic; tích hợp pending</td>
+</tr>
+<tr>
+  <td>DEP-IC-003</td>
+  <td>Inventory</td>
+  <td>Giá vốn khi tồn âm</td>
+  <td>Pending</td>
+</tr>
+<tr>
+  <td>DEP-IC-004</td>
+  <td>Inventory</td>
+  <td>Cấm hủy BALANCED hiện tại; quy tắc đảo giao dịch chỉ khi mở phạm vi tương lai</td>
+  <td>Deferred — không bật</td>
+</tr>
+<tr>
+  <td>DEP-IC-005</td>
+  <td>Inventory</td>
+  <td>Cảnh báo, kiểm lại, xác nhận phiên bản mới; kiểm tra nguyên tử tại commit</td>
+  <td>Baseline logic; kỹ thuật pending</td>
+</tr>
+<tr>
+  <td>DEP-IC-006</td>
+  <td>Hàng hóa</td>
+  <td>Tạo phiếu khi chỉnh tồn</td>
+  <td>Pending</td>
+</tr>
+<tr>
+  <td>DEP-IC-007</td>
+  <td>Hàng hóa</td>
+  <td>Chứng từ và giá vốn tồn đầu</td>
+  <td>Pending</td>
+</tr>
+<tr>
+  <td>DEP-IC-008</td>
+  <td>Hàng hóa</td>
+  <td>Điều hướng chi tiết SKU</td>
+  <td>Pending</td>
+</tr>
+<tr>
+  <td>DEP-IC-009</td>
+  <td>Nhân viên</td>
+  <td>Người tạo/cân bằng</td>
+  <td>Pending</td>
+</tr>
+<tr>
+  <td>DEP-IC-010</td>
+  <td>RBAC</td>
+  <td>Permission Code và ma trận</td>
+  <td>Pending</td>
+</tr>
+<tr>
+  <td>DEP-IC-011</td>
+  <td>Activity</td>
+  <td>Danh mục và nội dung sự kiện</td>
+  <td>Pending</td>
+</tr>
+<tr>
+  <td>DEP-IC-012</td>
+  <td>Common Export</td>
+  <td>Mẫu XLSX/CSV</td>
+  <td>Pending</td>
+</tr>
+<tr>
+  <td>DEP-IC-013</td>
+  <td>Printing</td>
+  <td>Mẫu in</td>
+  <td>Pending</td>
+</tr>
+<tr>
+  <td>DEP-IC-014</td>
+  <td>Global Layout</td>
+  <td>Responsive chi tiết</td>
+  <td>Pending</td>
+</tr>
+<tr>
+  <td>DEP-IC-015</td>
+  <td>Technical Design</td>
+  <td>Nguyên tử, đồng thời, chống trùng</td>
+  <td>Pending</td>
+</tr>
+<tr>
+  <td>DEP-IC-016</td>
+  <td>Stocktake Calculation</td>
+  <td>Tổng chênh lệch ròng = tăng − giảm</td>
+  <td>Closed — IC-DEC-21</td>
+</tr>
+<tr>
+  <td>DEP-IC-017</td>
+  <td>Stocktake Calculation</td>
+  <td>Tổng giá trị lệch có dấu = Σ ΔQ × giá vốn Inventory</td>
+  <td>Closed công thức — IC-DEC-22; định giá DEP-IC-003</td>
+</tr>
+<tr>
+  <td>DEP-IC-018</td>
+  <td>Search</td>
+  <td>Icon cạnh thanh tìm kiếm danh sách</td>
+  <td>Pending</td>
+</tr>
+<tr>
+  <td>DEP-IC-019</td>
+  <td>SCR-IC-002</td>
+  <td>Cho kiểm SKU ngừng kinh doanh còn tồn, cảnh báo; SKU không còn tồn chưa chốt</td>
+  <td>Partial</td>
+</tr>
+<tr>
+  <td>DEP-IC-020</td>
+  <td>Audit History</td>
+  <td>Truy xuất audit ghi chú</td>
+  <td>Pending</td>
+</tr>
+</tbody>
+</table>
+<p>DEP-IC-003 ↔ DEP-DASH-004; DEP-IC-001/002/005 ↔ DEP-DASH-005; DEP-IC-008 ↔ DEP-DASH-006; DEP-IC-010 ↔ DEP-DASH-009; DEP-IC-011 ↔ DEP-DASH-010; DEP-IC-014 ↔ DEP-DASH-012; DEP-IC-015 ↔ DEP-DASH-013. Không đánh dấu đóng chỉ vì đã chốt danh sách.
+Các quyết định IC-DEC-01–25 thay thế câu hỏi OQ-ICC dự thảo. Không đóng dependency tích hợp chỉ vì chốt hành vi.</p>
+<h2>Phụ thuộc bổ sung từ lập phiếu</h2>
+<table>
+<thead>
+<tr>
+  <th>ID</th>
+  <th>Module</th>
+  <th>Nội dung</th>
+  <th>Trạng thái</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>DEP-IC-021</td>
+  <td>Đơn hàng</td>
+  <td>Khách đặt trong gợi ý</td>
+  <td>Pending</td>
+</tr>
+<tr>
+  <td>DEP-IC-022</td>
+  <td>UI</td>
+  <td>Bốn icon thanh công cụ, icon cuối dòng; chi tiết nút xóa/F3</td>
+  <td>Pending</td>
+</tr>
+<tr>
+  <td>DEP-IC-023</td>
+  <td>Import XLSX</td>
+  <td>Contract hai cột và validation đã chốt; mẫu gốc, sheet/mapping, giới hạn, dòng trắng</td>
+  <td>Partial — kiểm chứng mẫu pending</td>
+</tr>
+<tr>
+  <td>DEP-IC-024</td>
+  <td>Product</td>
+  <td>Form tạo SKU, ĐVT và độ chính xác, quy đổi</td>
+  <td>Pending</td>
+</tr>
+<tr>
+  <td>DEP-IC-025</td>
+  <td>UI</td>
+  <td>Kiểm gần đây: số dòng, thứ tự chi tiết, thời gian lưu; dialog ghi đè và xác nhận hoàn thành</td>
+  <td>Pending chi tiết</td>
+</tr>
+</tbody>
+</table>
+<p>Crosswalk mã tạm trong ZIP dựng lại: DEP-IC-01→021; 02→022; 03→023; 04→003/017; 05→004; 06→010; 07→016; 08→012/013/023/025. Giữ mã 3 chữ số của baseline gốc. Mẫu xuất (012) khác mẫu nhập (023).</p>
+</section><section id="doc-18"><h1>Changelog</h1>
+<table>
+<thead>
+<tr>
+  <th>Ngày</th>
+  <th>Tài liệu</th>
+  <th>Thay đổi</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>01/12/2026</td>
+  <td>SCR-IC-001 v1.0</td>
+  <td>Đồng bộ bản baseline đã chốt trong chat; giữ 18 feature, 82 AC, 48 TC, 48 EC, 20 dependency</td>
+</tr>
+<tr>
+  <td>01/12/2026</td>
+  <td>SCR-IC-002 v0.1</td>
+  <td>Tạo Draft từ 9 ảnh phân tích và các quy tắc kế thừa; chưa chốt</td>
+</tr>
+<tr>
+  <td>01/12/2026</td>
+  <td>Tài liệu chung</td>
+  <td>Cập nhật danh mục, BR-IC, BR-INV, BR-ACT, FT-COMMON-001/002/003, Decision Log, Dependency Register, luồng, README</td>
+</tr>
+<tr>
+  <td>01/12/2026</td>
+  <td>Dashboard v1.0</td>
+  <td>Khôi phục chi tiết đã chốt về 4 nhóm KPI, 5 kỳ, mặc định Top SKU, SKU còn hàng và sự kiện kiểm kho; không thay đổi quyết định gốc</td>
+</tr>
+</tbody>
+</table>
+<p>Bản cập nhật trên bản sao ZIP; không chỉnh mã nguồn, không thay file trên ổ D.</p>
+<h2>Hợp nhất sau xác nhận IC-DEC-21–25 (01/12/2026)</h2>
+<p>Đối chiếu cả hai ZIP review. Khôi phục bộ gốc đầy đủ hơn (36 Markdown), hợp nhất 18 quyết định lập phiếu và 5 quyết định mới; giữ đường dẫn, mã gốc, bổ sung FT-IC-019 và AC/TC-ICC để tránh đụng mã danh sách. Sửa bảng quyết định 4 cột, cập nhật BR, AC/TC, flow, dependencies, README. Hai màn hình Functional Baseline v1.0; chưa production-ready. Không sửa code, không chạy test ứng dụng.</p>
+</section></main><footer>Tài liệu đặc tả quản trị · Không phải kết quả chạy kiểm thử</footer></html>

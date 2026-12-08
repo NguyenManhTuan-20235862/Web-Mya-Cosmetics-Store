@@ -1,0 +1,54 @@
+# Swagger và OpenAPI của Mya
+
+[Hợp đồng OpenAPI](openapi.yaml) mô tả 8 thao tác ứng dụng ở `/api/v1`. File này cấp kiểu cho frontend. Controller triển khai một số endpoint đăng nhập và tình trạng chạy ngoài hợp đồng ứng dụng, gồm `/auth/login`, `/auth/callback`, `/auth/logout`, `/health/live` và `/health/ready`.
+
+## Xem Swagger UI local
+
+Từ gốc repo, khởi động trình xem tài liệu bằng Docker Compose:
+
+```powershell
+docker compose -f docs/swagger.compose.yaml up -d
+```
+
+Mở [127.0.0.1:58081](http://127.0.0.1:58081). Trang đọc trực tiếp file OpenAPI được mount ở chế độ chỉ đọc. Chức năng Try it out và validator online đã tắt trong cấu hình. Trình xem chạy riêng, không cần FE hay BE.
+
+Dừng bằng `docker compose -f docs/swagger.compose.yaml down`. Xem tùy chọn trong [Swagger UI Configuration](https://swagger.io/docs/open-source-tools/swagger-ui/usage/configuration/).
+
+## Quyền và hành vi hiện tại
+
+| Thao tác | Quyền | Hành vi |
+|---|---|---|
+| `GET /api/v1/session` | Đã đăng nhập | Trả ID, tên hiển thị và vai trò. |
+| `GET /api/v1/products?q=...` | Đã đăng nhập | Tìm theo SKU hoặc tên, tối đa 100 kết quả. Query tối đa 100 ký tự sau khi trim. |
+| `POST /api/v1/products` | ADMIN, WAREHOUSE | Tạo SKU, trả 201. SKU được trim và viết hoa. SKU trùng trả 409. |
+| `GET /api/v1/products/{id}/stock-ledger` | ADMIN, WAREHOUSE, ACCOUNTING | Trả tối đa 100 biến động gần nhất. |
+| `GET /api/v1/purchase-receipts` | ADMIN, WAREHOUSE, ACCOUNTING | Trả tối đa 100 phiếu, gồm trạng thái PDF. |
+| `POST /api/v1/purchase-receipts` | ADMIN, WAREHOUSE | Lưu nháp, trả 201. Tồn kho giữ nguyên. |
+| `POST /api/v1/purchase-receipts/{id}/complete` | ADMIN, WAREHOUSE | Trả 200, ghi tăng tồn và xếp việc tạo PDF. Gọi lại phiếu hoàn thành trả cùng document ID. |
+| `GET /api/v1/documents/{id}/pdf` | ADMIN, WAREHOUSE, ACCOUNTING | Trả `application/pdf` khi sẵn sàng. Thiếu bản ghi trả 404, tệp chưa sẵn sàng trả 409. |
+
+Đăng nhập qua ứng dụng để trình duyệt nhận cookie phiên `mya_session`. Với POST từ trình duyệt, API yêu cầu `Origin` trùng `APP_ORIGIN`. Lỗi nghiệp vụ có kiểu `application/problem+json`, với `status`, `code`, `detail` và `requestId`. Dùng các test local hiện có để kiểm quyền, thao tác ghi và đường tải PDF.
+
+## Dữ liệu mẫu tạo phiếu nhập
+
+```json
+{
+  "supplier": "Nhà cung cấp mẫu",
+  "note": "Phiếu thử local",
+  "lines": [
+    {
+      "productId": "571fb2f1-39ee-4790-a25c-d5888fe23dfd",
+      "quantity": 2,
+      "unitPriceMinor": "15000"
+    }
+  ]
+}
+```
+
+Thay UUID bằng ID của hàng đang hoạt động trong database thử. Mỗi phiếu cần từ 1 đến 100 dòng và mỗi ID hàng chỉ xuất hiện một lần. Số lượng là số nguyên từ 1 đến 1.000.000. Đơn giá VND truyền dưới dạng chuỗi từ 1 đến 12 chữ số. Ghi chú có thể bỏ trống.
+
+## Khi sửa hợp đồng
+
+1. Đọc [controller](../apps/server/src/bootstrap/controller.ts) và schema trong các module nghiệp vụ. Đối chiếu các caller FE đang dùng client.
+2. Sửa `docs/openapi.yaml` cùng thay đổi đã được phép ở backend. Endpoint trong roadmap có thể mô tả trong đặc tả nghiệp vụ hoặc thiết kế trước khi có trong hợp đồng đang dùng.
+3. Chạy `pnpm api:generate`, rà diff `packages/api-client/src/generated.ts`, rồi chạy `pnpm typecheck` và test phù hợp. CI kiểm tra file sinh lại khớp bản commit.

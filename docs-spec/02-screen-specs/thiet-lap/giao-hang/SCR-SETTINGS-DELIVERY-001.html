@@ -1,0 +1,378 @@
+<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>SCR-SETTINGS-DELIVERY-001</title><style>body{font:16px/1.6 system-ui,sans-serif;color:#202b38;max-width:1040px;margin:36px auto;padding:0 24px}h1,h2,h3{color:#153d68}h2{border-bottom:1px solid #d9e2ec;margin-top:32px}table{border-collapse:collapse;width:100%;margin:16px 0}td,th{border:1px solid #d9e2ec;padding:8px;text-align:left;vertical-align:top}th{background:#e8f0f8}tr:nth-child(even){background:#f7f9fb}code{background:#edf2f6;padding:2px 4px} @media print{body{font-size:11pt;margin:0}tr{break-inside:avoid}}</style><body><h1>SCR-SETTINGS-DELIVERY-001 — Thiết lập Giao hàng</h1>
+<p><strong>Functional Baseline v1.0 giới hạn · tích hợp v1.7 · 06/12/2026</strong></p>
+<p>Chủ dự án đã xác nhận toàn bộ 52 đề xuất trong session; 6 mục Pending giữ nguyên. 3 ảnh được nêu trong TXT nguồn, không coi đây là lần kiểm chứng lại ảnh KiotViet. Mã SCR là mã quản lý tài liệu đề xuất do nguồn chưa cấp mã màn hình.</p>
+<p>Nguồn: <a href="../../../01-reference-analysis/thiet-lap/recovered-v1.7/giao-hang-source.txt">TXT gốc — nguyên byte</a>. Dòng TXT đánh số từ 1; các trạng thái Draft/PROPOSED trong TXT là lịch sử trước xác nhận. <a href="../../../01-reference-analysis/thiet-lap/recovered-v1.2/giao-hang.md">Tham chiếu v1.2 — lịch sử</a>.</p>
+<h2>1. Quyết định đã xác nhận — nguyên văn</h2>
+<h3>Phạm vi và điều hướng (01–09)</h3>
+<table>
+<thead>
+<tr>
+  <th style="text-align:right">Câu</th>
+  <th>Nội dung nguồn (CONFIRMED)</th>
+  <th style="text-align:right">Dòng TXT</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td style="text-align:right">01</td>
+  <td>Giữ trang Thiết lập → Giao hàng.</td>
+  <td style="text-align:right">63</td>
+</tr>
+<tr>
+  <td style="text-align:right">02</td>
+  <td>Chỉ chủ shop được truy cập và thay đổi thiết lập.</td>
+  <td style="text-align:right">64</td>
+</tr>
+<tr>
+  <td style="text-align:right">03</td>
+  <td>Giữ bố cục chung của module Thiết lập.</td>
+  <td style="text-align:right">65</td>
+</tr>
+<tr>
+  <td style="text-align:right">04</td>
+  <td>Nút cài đặt tại những trang giao hàng liên quan điều hướng đến trang này.</td>
+  <td style="text-align:right">66</td>
+</tr>
+<tr>
+  <td style="text-align:right">05</td>
+  <td>Giữ chức năng Quản lý giao hàng luôn bật, không cho phép tắt.</td>
+  <td style="text-align:right">67</td>
+</tr>
+<tr>
+  <td style="text-align:right">06</td>
+  <td>Giữ nút Xem chi tiết để mở popup thiết lập.</td>
+  <td style="text-align:right">68</td>
+</tr>
+<tr>
+  <td style="text-align:right">07</td>
+  <td>Không tích hợp cổng vận chuyển bên ngoài.</td>
+  <td style="text-align:right">69</td>
+</tr>
+<tr>
+  <td style="text-align:right">08</td>
+  <td>Không quản lý cấu hình theo chi nhánh.</td>
+  <td style="text-align:right">70</td>
+</tr>
+<tr>
+  <td style="text-align:right">09</td>
+  <td>Loại bỏ các đường dẫn hướng dẫn, quảng cáo và dịch vụ riêng của KiotViet.</td>
+  <td style="text-align:right">71</td>
+</tr>
+</tbody>
+</table>
+<h3>Thiết lập chế độ bán hàng mặc định (10–19)</h3>
+<table>
+<thead>
+<tr>
+  <th style="text-align:right">Câu</th>
+  <th>Nội dung nguồn (CONFIRMED)</th>
+  <th style="text-align:right">Dòng TXT</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td style="text-align:right">10</td>
+  <td>Giữ checkbox mặc định chọn Bán giao hàng.</td>
+  <td style="text-align:right">75</td>
+</tr>
+<tr>
+  <td style="text-align:right">11</td>
+  <td>Giá trị mặc định ban đầu là tắt.</td>
+  <td style="text-align:right">76</td>
+</tr>
+<tr>
+  <td style="text-align:right">12</td>
+  <td>Khi bật, thao tác tạo hóa đơn thông thường sẽ ưu tiên chế độ Bán giao hàng.</td>
+  <td style="text-align:right">77</td>
+</tr>
+<tr>
+  <td style="text-align:right">13</td>
+  <td>Áp dụng tương tự khi tạo phiếu đặt hàng mới.</td>
+  <td style="text-align:right">78</td>
+</tr>
+<tr>
+  <td style="text-align:right">14</td>
+  <td>Nhân viên vẫn có thể chuyển sang Bán nhanh hoặc Bán thường nếu nghiệp vụ cho phép.</td>
+  <td style="text-align:right">79</td>
+</tr>
+<tr>
+  <td style="text-align:right">15</td>
+  <td>Không ghi đè chế độ khi người dùng đã chủ động chọn một chế độ bán hàng.</td>
+  <td style="text-align:right">80</td>
+</tr>
+<tr>
+  <td style="text-align:right">16</td>
+  <td>Thiết lập chỉ ảnh hưởng giao dịch mới.</td>
+  <td style="text-align:right">81</td>
+</tr>
+<tr>
+  <td style="text-align:right">17</td>
+  <td>Không thay đổi các tab giao dịch đang mở.</td>
+  <td style="text-align:right">82</td>
+</tr>
+<tr>
+  <td style="text-align:right">18</td>
+  <td>Không ảnh hưởng đến hóa đơn và phiếu đặt hàng đã lưu.</td>
+  <td style="text-align:right">83</td>
+</tr>
+<tr>
+  <td style="text-align:right">19</td>
+  <td>Việc chọn Bán giao hàng cho phiếu đặt hàng không làm giữ hàng hoặc trừ tồn kho.</td>
+  <td style="text-align:right">84</td>
+</tr>
+</tbody>
+</table>
+<h3>Loại bỏ các tính năng tích hợp (20–27)</h3>
+<table>
+<thead>
+<tr>
+  <th style="text-align:right">Câu</th>
+  <th>Nội dung nguồn (CONFIRMED)</th>
+  <th style="text-align:right">Dòng TXT</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td style="text-align:right">20</td>
+  <td>Bỏ kích hoạt Cổng vận chuyển KiotViet.</td>
+  <td style="text-align:right">88</td>
+</tr>
+<tr>
+  <td style="text-align:right">21</td>
+  <td>Bỏ thông tin đăng ký người gửi cho cổng vận chuyển.</td>
+  <td style="text-align:right">89</td>
+</tr>
+<tr>
+  <td style="text-align:right">22</td>
+  <td>Bỏ số điện thoại nhận OTP vận chuyển.</td>
+  <td style="text-align:right">90</td>
+</tr>
+<tr>
+  <td style="text-align:right">23</td>
+  <td>Bỏ email nhận thông tin vận chuyển từ cổng.</td>
+  <td style="text-align:right">91</td>
+</tr>
+<tr>
+  <td style="text-align:right">24</td>
+  <td>Bỏ yêu cầu thanh toán đối soát qua KiotViet.</td>
+  <td style="text-align:right">92</td>
+</tr>
+<tr>
+  <td style="text-align:right">25</td>
+  <td>Bỏ yêu cầu xuất hóa đơn điện tử qua KiotViet.</td>
+  <td style="text-align:right">93</td>
+</tr>
+<tr>
+  <td style="text-align:right">26</td>
+  <td>Không yêu cầu đăng ký hoặc xác thực tài khoản hãng vận chuyển.</td>
+  <td style="text-align:right">94</td>
+</tr>
+<tr>
+  <td style="text-align:right">27</td>
+  <td>Giữ nguyên quản lý COD và phí vận chuyển thủ công theo baseline.</td>
+  <td style="text-align:right">95</td>
+</tr>
+</tbody>
+</table>
+<h3>Xử lý đơn chuyển hoàn và tồn kho (28–39)</h3>
+<table>
+<thead>
+<tr>
+  <th style="text-align:right">Câu</th>
+  <th>Nội dung nguồn (CONFIRMED)</th>
+  <th style="text-align:right">Dòng TXT</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td style="text-align:right">28</td>
+  <td>Bắt buộc xác nhận thực nhận hàng chuyển hoàn.</td>
+  <td style="text-align:right">116</td>
+</tr>
+<tr>
+  <td style="text-align:right">29</td>
+  <td>Không cho chủ shop tắt cơ chế xác nhận thực nhận.</td>
+  <td style="text-align:right">117</td>
+</tr>
+<tr>
+  <td style="text-align:right">30</td>
+  <td>Thay đổi trạng thái giao hàng không tự động cộng lại tồn kho nếu chưa thực nhận hàng.</td>
+  <td style="text-align:right">118</td>
+</tr>
+<tr>
+  <td style="text-align:right">31</td>
+  <td>Chỉ hoàn tồn đối với hàng đã thực sự xuất kho trước đó.</td>
+  <td style="text-align:right">119</td>
+</tr>
+<tr>
+  <td style="text-align:right">32</td>
+  <td>Hỗ trợ ghi nhận số lượng thực nhận theo từng SKU.</td>
+  <td style="text-align:right">120</td>
+</tr>
+<tr>
+  <td style="text-align:right">33</td>
+  <td>Không hoàn tồn vượt số lượng đã xuất và chưa được hoàn.</td>
+  <td style="text-align:right">121</td>
+</tr>
+<tr>
+  <td style="text-align:right">34</td>
+  <td>Hàng mất hoặc hư hỏng không được tự động cộng vào tồn khả dụng.</td>
+  <td style="text-align:right">122</td>
+</tr>
+<tr>
+  <td style="text-align:right">35</td>
+  <td>Không tự động hoàn tiền chỉ vì đơn chuyển hoàn.</td>
+  <td style="text-align:right">123</td>
+</tr>
+<tr>
+  <td style="text-align:right">36</td>
+  <td>Không tự động xác nhận đã thu COD khi giao thành công.</td>
+  <td style="text-align:right">124</td>
+</tr>
+<tr>
+  <td style="text-align:right">37</td>
+  <td>Không tạo trùng giao dịch hoàn tồn khi xác nhận nhiều lần.</td>
+  <td style="text-align:right">125</td>
+</tr>
+<tr>
+  <td style="text-align:right">38</td>
+  <td>Đồng bộ dữ liệu liên quan giữa Hóa đơn, Vận đơn, Quản lý giao hàng và Kho.</td>
+  <td style="text-align:right">126</td>
+</tr>
+<tr>
+  <td style="text-align:right">39</td>
+  <td>Tái sử dụng nghiệp vụ xuất kho, hoàn kho đã đặc tả, không xây dựng cơ chế riêng tại trang Thiết lập.</td>
+  <td style="text-align:right">127</td>
+</tr>
+</tbody>
+</table>
+<h3>Lưu thiết lập, phân quyền và an toàn dữ liệu (40–52)</h3>
+<table>
+<thead>
+<tr>
+  <th style="text-align:right">Câu</th>
+  <th>Nội dung nguồn (CONFIRMED)</th>
+  <th style="text-align:right">Dòng TXT</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td style="text-align:right">40</td>
+  <td>Thiết lập áp dụng chung cho toàn bộ cửa hàng.</td>
+  <td style="text-align:right">131</td>
+</tr>
+<tr>
+  <td style="text-align:right">41</td>
+  <td>Lưu cấu hình tại backend, không chỉ lưu trên trình duyệt.</td>
+  <td style="text-align:right">132</td>
+</tr>
+<tr>
+  <td style="text-align:right">42</td>
+  <td>Nút Lưu xác nhận các thay đổi.</td>
+  <td style="text-align:right">133</td>
+</tr>
+<tr>
+  <td style="text-align:right">43</td>
+  <td>Nút Bỏ qua và dấu X không lưu thay đổi.</td>
+  <td style="text-align:right">134</td>
+</tr>
+<tr>
+  <td style="text-align:right">44</td>
+  <td>Cảnh báo nếu đóng popup khi có thay đổi chưa lưu.</td>
+  <td style="text-align:right">135</td>
+</tr>
+<tr>
+  <td style="text-align:right">45</td>
+  <td>Hiển thị thông báo khi lưu thành công hoặc thất bại.</td>
+  <td style="text-align:right">136</td>
+</tr>
+<tr>
+  <td style="text-align:right">46</td>
+  <td>Chặn thao tác lưu liên tục gây trùng yêu cầu.</td>
+  <td style="text-align:right">137</td>
+</tr>
+<tr>
+  <td style="text-align:right">47</td>
+  <td>Kiểm tra quyền thay đổi thiết lập tại backend.</td>
+  <td style="text-align:right">138</td>
+</tr>
+<tr>
+  <td style="text-align:right">48</td>
+  <td>Nhân viên không được thay đổi cấu hình thông qua API.</td>
+  <td style="text-align:right">139</td>
+</tr>
+<tr>
+  <td style="text-align:right">49</td>
+  <td>Ghi lịch sử thao tác gồm người thực hiện, thời gian, giá trị trước và sau.</td>
+  <td style="text-align:right">140</td>
+</tr>
+<tr>
+  <td style="text-align:right">50</td>
+  <td>Thay đổi thiết lập không tự tạo giao dịch kho, sổ quỹ, hóa đơn hoặc vận đơn.</td>
+  <td style="text-align:right">141</td>
+</tr>
+<tr>
+  <td style="text-align:right">51</td>
+  <td>Khi tải cấu hình thất bại, không tự ý ghi đè bằng giá trị mặc định.</td>
+  <td style="text-align:right">142</td>
+</tr>
+<tr>
+  <td style="text-align:right">52</td>
+  <td>Các quy trình nghiệp vụ chi tiết chưa được xác nhận tiếp tục để Pending.</td>
+  <td style="text-align:right">143</td>
+</tr>
+</tbody>
+</table>
+<h2>2. Pending gốc — giữ nguyên</h2>
+<table>
+<thead>
+<tr>
+  <th>Mã</th>
+  <th>Nội dung nguồn</th>
+  <th>Trạng thái</th>
+  <th style="text-align:right">Dòng TXT</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>PENDING-01</td>
+  <td>Giao diện xác nhận thực nhận hàng chuyển hoàn.</td>
+  <td>Pending</td>
+  <td style="text-align:right">147</td>
+</tr>
+<tr>
+  <td>PENDING-02</td>
+  <td>Giao diện xử lý hàng chuyển hoàn bị thiếu, mất hoặc hư hỏng.</td>
+  <td>Pending</td>
+  <td style="text-align:right">148</td>
+</tr>
+<tr>
+  <td>PENDING-03</td>
+  <td>Quy trình chi tiết hoàn tiền và xử lý COD khi chuyển hoàn.</td>
+  <td>Pending</td>
+  <td style="text-align:right">149</td>
+</tr>
+<tr>
+  <td>PENDING-04</td>
+  <td>Xử lý phí vận chuyển phát sinh khi chuyển hoàn.</td>
+  <td>Pending</td>
+  <td style="text-align:right">150</td>
+</tr>
+<tr>
+  <td>PENDING-05</td>
+  <td>Các điều kiện chuyển trạng thái và posting kho chưa chốt tại baseline Vận đơn.</td>
+  <td>Pending</td>
+  <td style="text-align:right">151</td>
+</tr>
+<tr>
+  <td>PENDING-06</td>
+  <td>Giao diện thông báo và xử lý lỗi thực tế chưa có ảnh.</td>
+  <td>Pending</td>
+  <td style="text-align:right">152</td>
+</tr>
+</tbody>
+</table>
+<h2>3. Tích hợp và giới hạn</h2>
+<p>Câu 05: luôn bật giao hàng; câu 10–19: mặc định Bán giao hàng tắt, chỉ tác động giao dịch mới. Câu 28–39: xác nhận thực nhận, hoàn tồn theo SKU đã xuất đủ điều kiện, không tự thu COD/hoàn tiền. Mốc xuất kho SFB và state machine Vận đơn vẫn áp dụng; PENDING-01–06 và G01/G04/G05 không đóng.</p>
+<p><a href="../../../08-system-review/System_Functional_Baseline_v1.0.md">SFB v1.0</a> · <a href="../../../07-management/dependency-register.md">Dependency Register</a>. Không tự đóng Pending, chưa kiểm thử ứng dụng.</p>
+</body></html>

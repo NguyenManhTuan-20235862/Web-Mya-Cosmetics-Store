@@ -1,0 +1,302 @@
+Phân tích Thiết lập → Quản lý người dùng
+Tôi đã phân tích toàn bộ 20 ảnh bạn gửi. Đây là một trong những trang thiết lập quan trọng nhất của hệ thống Mya Cosmetics, bởi vì nó quyết định nhân viên được xem dữ liệu gì, được sử dụng chức năng nào và được phép thực hiện những thao tác nào.
+
+Tuy nhiên, chúng ta không cần sao chép toàn bộ hệ thống phân quyền của KiotViet. Cần đồng bộ với 60 đề xuất của module Nhân viên đã chốt trước đó, tránh xây dựng hai hệ thống quản lý tài khoản độc lập.
+
+Trạng thái: Draft v0.1 – Chờ xác nhận nghiệp vụ.
+1. Tổng hợp 20 ảnh tham chiếu
+Ảnh	Nội dung
+1	Tổng quan danh sách tài khoản người dùng
+2	Cài đặt cột hiển thị
+3–4	Bộ lọc và danh sách vai trò
+5	Form tạo tài khoản người dùng
+6–7	Thông tin khác và ghi chú
+8–9	Chọn vai trò và tùy chọn phân quyền
+10	Thiết lập thời gian truy cập
+11	Tab Quản lý vai trò
+12	Phân quyền Tổng quan và Hàng hóa
+13	Phân quyền Mua hàng
+14	Phân quyền Đơn hàng
+15	Phân quyền Giao hàng và Khách hàng
+16	Phân quyền Chăm sóc khách hàng và Sổ quỹ
+17	Phân quyền Báo cáo
+18	Phân quyền Nhân viên và Thuế
+19	Phân quyền Thiết lập
+20	Form tạo vai trò mới
+
+2. Đề xuất phạm vi chức năng
+Chức năng	Đề xuất
+Danh sách tài khoản	Giữ
+Tìm kiếm, bộ lọc	Giữ
+Cài đặt cột	Giữ
+Tạo và chỉnh sửa tài khoản	Giữ
+Đặt lại mật khẩu	Giữ
+Ngừng và kích hoạt lại tài khoản	Giữ
+Phân quyền chi tiết từng nhân viên	Giữ
+Quản lý vai trò	Đơn giản hóa
+Thời gian truy cập theo ngày, giờ	Pending
+Tạo, sao chép, xóa vai trò tùy chỉnh	Bỏ theo baseline Nhân viên
+Phân quyền theo chi nhánh	Bỏ
+Phân quyền theo nhóm hàng	Bỏ
+Chấm công, tính lương, ca làm việc	Bỏ
+Quyền của các module đã loại khỏi spec	Bỏ
+
+3. Mối quan hệ với module Nhân viên
+Theo baseline Nhân viên trước đó, hệ thống chỉ sử dụng hai vai trò đăng nhập nội bộ là Admin và Staff, với quyền nghiệp vụ của Staff được chủ shop cấu hình riêng.
+Chủ cửa hàng – Admin
+Quản lý tài khoản và cấp quyền
+
+Module Nhân viên
+Hồ sơ, thông tin, mã nhân viên, trạng thái làm việc
+
+Quản lý người dùng
+Tài khoản, mật khẩu, quyền truy cập, trạng thái đăng nhập
+
+
+
+Liên kết thông qua Employee ID
+Một nhân viên có tối đa một tài khoản đăng nhập. Không lưu hai bộ hồ sơ nhân viên độc lập.
+
+Ví dụ: một nhân viên thu ngân và một nhân viên kho đều mang vai trò Staff, nhưng được cấp các quyền nghiệp vụ khác nhau. Không cần tạo thêm vai trò đăng nhập riêng cho từng chức danh.
+4. Các đề xuất cần bạn xác nhận
+Tôi chia thành 10 nhóm, tổng cộng 90 đề xuất, trong đó tập trung nhiều nhất vào phân quyền và tính đồng bộ giữa các module.
+A. Kiến trúc và phạm vi quản lý (01–09)
+1. Chỉ chủ shop/Admin được truy cập trang Quản lý người dùng.
+2. Sử dụng chung dữ liệu nhân viên với module Nhân viên.
+3. Một nhân viên có thể chưa có tài khoản đăng nhập.
+4. Một nhân viên có tối đa một tài khoản đăng nhập.
+5. Mỗi tài khoản Staff phải liên kết với một hồ sơ nhân viên.
+6. Sử dụng ID nội bộ bất biến để liên kết dữ liệu, không sử dụng tên đăng nhập làm khóa liên kết.
+7. Không quản lý tài khoản theo chi nhánh.
+8. Không sử dụng chung tài khoản giữa nhiều nhân viên.
+9. Không tạo hệ thống xác thực riêng cho từng module.
+B. Danh sách tài khoản người dùng (10–18)
+10. Mặc định mở tab Tài khoản người dùng.
+11. Hiển thị 5 cột mặc định: Tên hiển thị, Tên đăng nhập, Điện thoại, Vai trò, Trạng thái.
+12. Cho phép hiển thị thêm Email, Sinh nhật, Địa chỉ, Khu vực, Phường/Xã, Ghi chú.
+13. Cài đặt cột được lưu theo tài khoản đang sử dụng.
+14. Luôn phải có ít nhất một cột thông tin được hiển thị.
+15. Tài khoản đang đăng nhập có nhãn Tôi.
+16. Hiển thị rõ tài khoản Admin và Staff.
+17. Sử dụng hai trạng thái tài khoản: Đang hoạt động và Ngừng hoạt động.
+18. Chức năng chọn nhiều tài khoản và thao tác hàng loạt để Pending vì chưa có ảnh minh họa.
+C. Bộ lọc và tìm kiếm (19–25)
+19. Cho phép tìm kiếm theo tên hiển thị và tên đăng nhập.
+20. Tìm kiếm bổ sung theo số điện thoại và email.
+21. Tìm kiếm tên tiếng Việt có dấu và không dấu.
+22. Bộ lọc vai trò gồm Admin và Staff.
+23. Bộ lọc trạng thái gồm Tất cả, Đang hoạt động, Ngừng hoạt động.
+24. Mặc định lọc tài khoản đang hoạt động.
+25. Nút Đặt lại khôi phục bộ lọc mặc định; nút Đóng chỉ đóng sidebar, không xóa bộ lọc đang áp dụng.
+D. Tạo tài khoản người dùng (26–39)
+26. Giữ nút + Tạo tài khoản.
+27. Cho phép chọn một nhân viên đã tồn tại nhưng chưa có tài khoản.
+28. Cho phép tạo hồ sơ nhân viên mới đồng thời khi tạo tài khoản, tái sử dụng form và quy tắc của module Nhân viên.
+29. Tên hiển thị lấy từ hồ sơ nhân viên.
+30. Tên đăng nhập là trường bắt buộc.
+31. Tên đăng nhập phải duy nhất, không phân biệt chữ hoa và chữ thường khi kiểm tra trùng.
+32. Mật khẩu và nhập lại mật khẩu là hai trường bắt buộc khi tạo theo luồng mật khẩu do Admin cấp.
+33. Hai mật khẩu phải trùng khớp.
+34. Cho phép ẩn/hiện mật khẩu khi nhập.
+35. Số điện thoại và email không bắt buộc, tuân theo quy tắc hồ sơ nhân viên đã chốt.
+36. Sinh nhật, địa chỉ và ghi chú sử dụng chung dữ liệu hồ sơ nhân viên.
+37. Tài khoản mới mặc định mang vai trò Staff.
+38. Staff mới mặc định chưa có quyền nghiệp vụ, chỉ có các quyền được Admin cấp.
+39. Bắt buộc nhân viên đổi mật khẩu do Admin cấp trong lần đăng nhập đầu tiên.
+E. Chỉnh sửa và vòng đời tài khoản (40–48)
+40. Admin được chỉnh sửa thông tin tài khoản nhân viên.
+41. Thay đổi thông tin hồ sơ tại đây phải đồng bộ với module Nhân viên.
+42. Không hiển thị lại mật khẩu hiện tại dưới bất kỳ hình thức nào.
+43. Sử dụng chức năng đặt lại mật khẩu thay vì xem mật khẩu cũ.
+44. Cho phép ngừng hoạt động và kích hoạt lại tài khoản Staff.
+45. Ngừng tài khoản phải thu hồi các phiên đăng nhập đang tồn tại.
+46. Không xóa cứng tài khoản đã phát sinh lịch sử giao dịch.
+47. Khi nhân viên nghỉ việc, tài khoản liên kết phải bị vô hiệu hóa; kích hoạt lại hồ sơ không tự động cấp lại quyền đăng nhập.
+48. Không cho phép vô hiệu hóa, xóa hoặc hạ quyền Admin hoạt động cuối cùng.
+F. Quản lý vai trò và giao diện phân quyền (49–60)
+49. Giữ tab Quản lý vai trò dưới dạng thông tin về hai vai trò hệ thống.
+50. Chỉ sử dụng hai vai trò đăng nhập là Admin và Staff.
+51. Admin có toàn quyền quản trị trong phạm vi chức năng đã triển khai.
+52. Staff được cấp quyền riêng theo từng tài khoản.
+53. Không tạo, sửa, sao chép hoặc xóa vai trò tùy chỉnh.
+54. Để Pending cơ chế bổ sung tài khoản Admin khác ngoài chủ shop.
+55. Giữ giao diện phân quyền dạng checkbox theo từng nhóm module giống ảnh tham chiếu.
+56. Cho phép mở rộng và thu gọn từng nhóm quyền.
+57. Checkbox nhóm có ba trạng thái: chưa chọn, chọn một phần và chọn toàn bộ.
+58. Chọn toàn bộ chỉ áp dụng cho những quyền hợp lệ trong nhóm, không bao gồm quyền dành riêng cho Admin.
+59. Có thanh điều hướng nhanh đến từng nhóm quyền.
+60. Có ô tìm kiếm quyền theo tên chức năng.
+G. Quyền nghiệp vụ của từng module (61–74)
+61. Tổng quan: phân quyền riêng cho doanh thu, tồn kho, khách hàng, giá vốn và hoạt động gần đây.
+62. Hàng hóa: tách quyền xem, tạo, chỉnh sửa, import, export và các thao tác khác đã được duyệt.
+63. Thiết lập giá: tách quyền xem giá, sửa giá bán, tạo bảng giá và cập nhật giá hàng loạt; giữ các giới hạn Admin-only đã chốt.
+64. Kiểm kho: tách quyền xem, tạo, lưu nháp, cân bằng kho, hủy phiếu và xuất file.
+65. Nhà cung cấp: tách quyền xem, tạo, chỉnh sửa và quản lý trạng thái.
+66. Công nợ nhà cung cấp: tách quyền xem, thanh toán và điều chỉnh công nợ.
+67. Nhập hàng và Trả hàng nhập: phân quyền riêng theo từng loại chứng từ và hành động.
+68. Đặt hàng: tách quyền xem, tạo, chỉnh sửa, xử lý và hủy theo baseline đã chốt.
+69. Hóa đơn: tách quyền xem, bán hàng, chỉnh sửa, hủy, in và xuất file.
+70. Trả hàng: tách quyền xem, tạo phiếu trả, đổi hàng, xác nhận hoàn tiền và các thao tác đã được duyệt.
+71. Vận đơn và Quản lý giao hàng: tách quyền xem, cập nhật trạng thái, in và xuất file.
+72. Khách hàng: tách quyền xem, tạo, chỉnh sửa, quản lý địa chỉ và trạng thái.
+73. Công nợ khách hàng: tách quyền xem, thanh toán, phân bổ hóa đơn và điều chỉnh công nợ.
+74. Sổ quỹ: tách quyền xem, tạo phiếu thu, tạo phiếu chi, chỉnh sửa, hủy, in và xuất file.
+H. Báo cáo và quyền dữ liệu nhạy cảm (75–81)
+75. Phân quyền độc lập cho từng loại trong 7 báo cáo đã phân tích.
+76. Quyền xem báo cáo lợi nhuận phải độc lập với quyền xem báo cáo doanh thu.
+77. Quyền xem giá vốn, giá nhập và dữ liệu công nợ phải được cấp riêng.
+78. Quyền xuất dữ liệu không mặc nhiên được cấp khi có quyền xem.
+79. Cho phép giới hạn Staff chỉ xem giao dịch do mình phụ trách nếu Admin không cấp quyền xem giao dịch của nhân viên khác.
+80. Quyền xem giao dịch của người khác và quyền chỉnh sửa giao dịch của người khác phải tách riêng.
+81. Việc cấp quyền không được vượt qua các quy tắc nghiệp vụ, trạng thái chứng từ hoặc giới hạn khóa sổ.
+I. Bảo mật và kiểm soát quyền (82–87)
+82. Nhân viên không được tự cấp hoặc thay đổi quyền của mình.
+83. Backend phải kiểm tra quyền đối với mọi API được bảo vệ, không chỉ ẩn nút trên giao diện.
+84. Nhân viên truy cập trực tiếp URL không có quyền phải bị từ chối.
+85. Khi thay đổi quyền, hệ thống phải áp dụng quyền mới đối với cả phiên đăng nhập đang hoạt động.
+86. Ghi lịch sử tạo tài khoản, chỉnh sửa, đổi quyền, đặt lại mật khẩu, ngừng và kích hoạt lại tài khoản; không ghi mật khẩu vào log.
+87. Các thông số MFA, giới hạn đăng nhập sai, thời hạn phiên và chính sách mật khẩu sẽ được đặc tả tập trung tại trang Thiết lập → Bảo mật.
+J. Đồng bộ toàn hệ thống (88–90)
+88. Những chức năng đã loại khỏi phạm vi dự án không được xuất hiện trong danh sách phân quyền.
+89. Nhân viên ngừng hoạt động vẫn được hiển thị trong bộ lọc lịch sử của hóa đơn, nhập hàng, kiểm kho, sổ quỹ và báo cáo; không được chọn cho giao dịch mới.
+90. Không thay đổi tên nhân viên đã được lưu trong lịch sử giao dịch chỉ vì hồ sơ nhân viên hiện tại được đổi tên.
+
+5. Đề xuất ma trận quyền mặc định
+Thay vì tạo nhiều vai trò như KiotViet, tôi đề xuất giữ hai vai trò đã thống nhất và cho phép chủ shop cấp quyền chi tiết cho từng Staff.
+Nhóm quyền	Admin	Staff mặc định
+Tổng quan		
+Hàng hóa		
+Thiết lập giá		
+Kiểm kho		
+Mua hàng		
+Đơn hàng		
+Khách hàng		
+Sổ quỹ		
+Báo cáo		
+Quản lý nhân viên		
+Quản lý tài khoản		
+Phân quyền		
+Thiết lập hệ thống		
+
+ Có quyền Chưa cấp, có thể cấp nếu hợp lệ Không được cấp
+Minh họa giao diện phân quyền cho Staff
+Bạn có thể thử chọn các checkbox dưới đây để hình dung cách chủ shop cấp quyền. Đây chỉ là bản minh họa giao diện, không thay đổi tài khoản thực tế.
+Phân quyền nhân viên
+Vai trò: Staff
+0 quyền đã chọn
+
+
+[ ] 
+Tổng quan0/3
+
+[ ] 
+Hàng hóa0/5
+
+[ ] Xem danh sách hàng hóa
+[ ] Tạo hàng hóa
+[ ] Chỉnh sửa hàng hóa
+[ ] Xem giá vốn
+[ ] Xuất file hàng hóa
+
+
+[ ] 
+Kiểm kho0/4
+
+[ ] 
+Mua hàng0/5
+
+[ ] 
+Đơn hàng0/6
+
+[ ] Tạo đơn đặt hàng
+[ ] Tạo hóa đơn
+[ ] Xem hóa đơn
+[ ] Tạo phiếu trả hàng
+[ ] Xem vận đơn
+[ ] Cập nhật trạng thái giao hàng
+
+
+[ ] 
+Khách hàng0/5
+
+[ ] 
+Sổ quỹ0/4
+
+[ ] 
+Báo cáo0/7
+
+Quyền dành riêng cho Admin
+
+[ ] Quản lý người dùng
+[ ] Cấp và thu hồi quyền
+[ ] Thiết lập hệ thống
+
+Đặt lại
+Sao chép quyền đã chọn
+
+6. Các nội dung còn thiếu – Pending
+Mã tạm thời	Nội dung
+P01	Giao diện chi tiết khi nhấn vào một tài khoản
+P02	Form chỉnh sửa tài khoản
+P03	Popup ngừng hoạt động
+P04	Popup kích hoạt lại tài khoản
+P05	Giao diện đặt lại mật khẩu
+P06	Thao tác khi chọn nhiều tài khoản
+P07	Giới hạn truy cập theo ngày và khung giờ
+P08	Chi tiết các quyền con trong từng nhóm
+P09	Cơ chế bổ sung Admin
+P10	Ma trận quyền kỹ thuật đầy đủ và mapping API
+
+Không cần bạn mở rộng từng nhóm checkbox của KiotViet để chụp hàng trăm quyền con. Chúng ta có thể xây dựng danh mục quyền chi tiết từ chính các chức năng đã đặc tả trong những module trước, sau đó kiểm tra chéo toàn bộ baseline.
+7. Tiến độ module Thiết lập
+Tiến độ xác nhận
+
+8/13
+
+
+
+01. Hàng hóa
+
+Đã chốt
+02. Mua hàng
+
+Đã chốt
+03. Đơn hàng
+
+Đã chốt
+04. Khách hàng
+
+Đã chốt
+05. Sổ quỹ
+
+Đã chốt
+06. Giao hàng
+
+Đã chốt
+07. Thông tin cửa hàng
+
+Đã chốt
+08. Quản lý tiền tệ
+
+Đã chốt
+09. Quản lý người dùng
+
+90 đề xuất
+10. Bảo mật
+
+Chưa phân tích
+11. Khóa sổ
+
+Chưa phân tích
+12. Lịch sử thao tác
+
+Chưa phân tích
+13. Mẫu in
+
+Để cuối
+
+Hiện tại 90 đề xuất mới đang ở trạng thái Proposed, chưa cập nhật vào docs-spec, chưa triển khai mã nguồn và chưa được coi là ma trận phân quyền chính thức của toàn hệ thống.
+
+Nếu bạn đồng ý toàn bộ thì chỉ cần trả lời:
+
+Đồng ý cả 90 đề xuất. Các ảnh và chức năng còn thiếu để Pending.

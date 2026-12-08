@@ -1,0 +1,1 @@
+CREATE DATABASE mya_test;

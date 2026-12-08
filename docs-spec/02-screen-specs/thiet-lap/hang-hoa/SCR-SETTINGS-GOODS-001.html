@@ -1,0 +1,814 @@
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Thiết lập Hàng hóa v1.0</title><style>body{font:16px/1.65 system-ui,sans-serif;color:#203044;background:#f5f7fa;margin:0}main{max-width:1080px;margin:32px auto;padding:32px;background:white}h1,h2,h3{color:#183d69;line-height:1.3}table{width:100%;border-collapse:collapse;margin:16px 0 26px}th,td{text-align:left;border:1px solid #d8e0ea;padding:8px;vertical-align:top}th{background:#e8f0fa}tr:nth-child(even){background:#f7f9fb}td:first-child{white-space:nowrap}a{color:#1457a0}@media print{main{margin:0;padding:0}body{background:white}thead{display:table-header-group}tr{break-inside:avoid}}</style></head><body><main><h1>SCR-SETTINGS-GOODS-001 — Thiết lập Hàng hóa</h1>
+<p><strong>Functional Baseline v1.0 giới hạn · 05/12/2026</strong><br />
+<strong>Trạng thái:</strong> 105/105 quyết định được người dùng xác nhận; 10 hạng mục ảnh Pending, nghiệp vụ lô/HSD Pending (P10). Chưa production-ready. Không có bằng chứng triển khai hay UAT.</p>
+<p>Nguồn: 14 ảnh KiotViet người dùng cung cấp, phân tích v0.1 và xác nhận nguyên văn: “Đồng ý cả 105 đề xuất. Các ảnh còn thiếu và chức năng quản lý lô, hạn sử dụng để Pending.” Các nội dung không quan sát được nhưng đã xác nhận là yêu cầu Mya, không phải mô tả đã xác minh của KiotViet. Áp dụng SFB-01–10 theo System Functional Baseline v1.0; phạm vi một cửa hàng, một kho, không xây dựng đa chi nhánh.</p>
+<h2>1. Bố cục và hành vi</h2>
+<ul>
+<li>Admin/chủ shop: từ bánh răng Hàng hóa đi tới đúng mục Thiết lập; sidebar điều hướng giữa các trang thiết lập; nội dung giữa, mục lục bên phải bám vị trí cuộn; ô tìm kiếm điều hướng đến mục tương ứng. Quyền được kiểm tra cả phía máy chủ theo SFB và RBAC hiện hành.</li>
+<li>Thông tin hàng hóa: mã vạch luôn bật, không bắt buộc SKU có barcode; năm danh mục dùng chung (đơn vị, thuộc tính, nhóm, thương hiệu, vị trí). Hiện số lượng thực, có trạng thái trống và thao tác tạo. Quay lại giữ ngữ cảnh điều hướng; chi tiết pagination/UX chưa xác minh.</li>
+<li>Danh mục phẳng: tên bắt buộc, tối đa 100 ký tự, bỏ khoảng trắng thừa, chống trùng theo các quy tắc đã chốt; giữ ID khi đổi tên. Đơn vị và thuộc tính luôn hỗ trợ. Nguồn danh mục thống nhất với form hàng hóa, các bộ lọc, báo cáo; không nhân bản kho dữ liệu. Form tạo nhanh ở màn nghiệp vụ dùng quyền hiện hành, không cấp quyền mới.</li>
+<li>Nhóm hàng: cây cha con, mở/đóng, tên + nhóm cha, số hàng hóa gán trực tiếp, đổi thứ tự trong các nhóm anh em. Chống chu trình; không xóa nhóm còn con hoặc hàng hóa. Không tự động tái phân loại hoặc xóa SKU. Kiểm tra liên kết ngay lúc commit. Quy ước đếm chính xác Product/SKU, xử lý lịch sử phân loại khi đổi nhóm và kỹ thuật đồng bộ là dependency nếu chưa có hợp đồng chung; không tự quyết thêm ở đây.</li>
+<li>Đơn vị: danh mục tên, hệ số quy đổi đặt ở từng SKU/đơn vị bán theo module Hàng hóa. Không làm lại hệ số hoặc tồn. Thuộc tính: chỉ tên tại thiết lập, giá trị/tổ hợp tại Hàng hóa, không tự sinh hoặc gộp biến thể. Thương hiệu: tối đa một/hàng hóa. Vị trí: nhiều vị trí/SKU trong một kho, không có tồn theo kệ.</li>
+<li>Giá vốn: bình quân gia quyền di động, chỉ đọc; không cho xuất vượt tồn, kiểm backend lúc xác nhận. Phiếu đặt được phép đặt vượt tồn nhưng không giữ hoặc trừ tồn. Dữ liệu âm lịch sử không tự sửa; gate về giá vốn, phục hồi tồn âm, đồng thời vẫn mở. Không cung cấp công tắc lô/HSD.</li>
+<li>Khác: liên kết đến Thiết lập Đơn hàng cho chính sách thay đổi thời gian (màn đích chưa đặc tả); không tạo cấu hình thứ hai. Bỏ gợi ý KiotViet, bảo hành/bảo trì/sửa chữa, sản xuất/nguyên liệu, phân quyền theo nhóm, quảng cáo và hotline; không thêm AI.</li>
+<li>Trạng thái: tải, trống, lỗi, thành công; Lưu khi hợp lệ, chống nhấn lặp; Bỏ qua không ghi; cảnh báo đóng form bẩn; xác nhận xóa; kiểm quan hệ; audit người, thời gian, trước/sau. Không trực tiếp sinh biến động kho, công nợ, sổ quỹ.</li>
+</ul>
+<h2>2. Quan sát ảnh (OBSERVED)</h2>
+<table>
+<thead>
+<tr>
+  <th>Ảnh</th>
+  <th>Quan sát trực tiếp</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>01</td>
+  <td>Tổng quan: thông tin hàng hóa, mã vạch, gợi ý, các danh mục, giá vốn, sidebar và mục lục.</td>
+</tr>
+<tr>
+  <td>02</td>
+  <td>Đơn vị tính: trạng thái trống, công tắc tham chiếu; không thấy form tạo.</td>
+</tr>
+<tr>
+  <td>03</td>
+  <td>Thuộc tính: trạng thái trống, nút tạo và công tắc.</td>
+</tr>
+<tr>
+  <td>04</td>
+  <td>Tạo thuộc tính: tên, Bỏ qua, Lưu.</td>
+</tr>
+<tr>
+  <td>05</td>
+  <td>Nhóm hàng: cây cha con, SL hàng hóa, sửa/xóa, phân trang.</td>
+</tr>
+<tr>
+  <td>06</td>
+  <td>Tạo nhóm hàng: tên, chọn nhóm cha có tìm kiếm.</td>
+</tr>
+<tr>
+  <td>07</td>
+  <td>Đổi thứ tự nhóm: tay nắm kéo, cây và Bỏ qua/Lưu.</td>
+</tr>
+<tr>
+  <td>08</td>
+  <td>Sửa nhóm: tên, nhóm cha, Bỏ qua/Lưu.</td>
+</tr>
+<tr>
+  <td>09</td>
+  <td>Thương hiệu: trạng thái trống, nút tạo.</td>
+</tr>
+<tr>
+  <td>10</td>
+  <td>Tạo thương hiệu: tên, Bỏ qua/Lưu.</td>
+</tr>
+<tr>
+  <td>11</td>
+  <td>Vị trí: trạng thái trống, nút tạo.</td>
+</tr>
+<tr>
+  <td>12</td>
+  <td>Tạo vị trí: tên, Bỏ qua/Lưu.</td>
+</tr>
+<tr>
+  <td>13</td>
+  <td>Giá vốn, lô/HSD, bảo hành, sản xuất và phân quyền nhóm.</td>
+</tr>
+<tr>
+  <td>14</td>
+  <td>Phân quyền nhóm, các liên kết chính sách thời gian và hết tồn.</td>
+</tr>
+</tbody>
+</table>
+<h2>3. Decision register — 105/105 CONFIRMED</h2>
+<h3>A. Giao diện và điều hướng chung</h3>
+<table>
+<thead>
+<tr>
+  <th>ID</th>
+  <th>Quyết định</th>
+  <th>Trạng thái</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>SGO-D001</td>
+  <td>Chỉ chủ shop (Admin) được truy cập Thiết lập Hàng hóa.</td>
+  <td>CONFIRMED</td>
+</tr>
+<tr>
+  <td>SGO-D002</td>
+  <td>Nút bánh răng tại các trang nghiệp vụ Hàng hóa điều hướng đến thiết lập tương ứng.</td>
+  <td>CONFIRMED</td>
+</tr>
+<tr>
+  <td>SGO-D003</td>
+  <td>Giữ bố cục sidebar bên trái, nội dung ở giữa và mục lục điều hướng bên phải.</td>
+  <td>CONFIRMED</td>
+</tr>
+<tr>
+  <td>SGO-D004</td>
+  <td>Mục lục bên phải tự cập nhật theo vị trí cuộn trang.</td>
+  <td>CONFIRMED</td>
+</tr>
+<tr>
+  <td>SGO-D005</td>
+  <td>Thanh tìm kiếm hỗ trợ tiếng Việt có dấu và không dấu.</td>
+  <td>CONFIRMED</td>
+</tr>
+<tr>
+  <td>SGO-D006</td>
+  <td>Kết quả tìm kiếm cho phép điều hướng trực tiếp đến chức năng thiết lập tương ứng.</td>
+  <td>CONFIRMED</td>
+</tr>
+<tr>
+  <td>SGO-D007</td>
+  <td>Hiển thị số lượng đơn vị tính, thuộc tính, nhóm hàng, thương hiệu và vị trí hiện có.</td>
+  <td>CONFIRMED</td>
+</tr>
+<tr>
+  <td>SGO-D008</td>
+  <td>Khi chưa có dữ liệu, hiển thị trạng thái trống và nút tạo mới tương ứng.</td>
+  <td>CONFIRMED</td>
+</tr>
+<tr>
+  <td>SGO-D009</td>
+  <td>Giữ nút quay lại từ các trang danh mục con về Thiết lập Hàng hóa.</td>
+  <td>CONFIRMED</td>
+</tr>
+<tr>
+  <td>SGO-D010</td>
+  <td>Bỏ quảng cáo, hotline KiotViet, thông báo dùng thử và liên kết hướng dẫn của KiotViet.</td>
+  <td>CONFIRMED</td>
+</tr>
+</tbody>
+</table>
+<h3>B. Mã vạch và thông tin hàng hóa</h3>
+<table>
+<thead>
+<tr>
+  <th>ID</th>
+  <th>Quyết định</th>
+  <th>Trạng thái</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>SGO-D011</td>
+  <td>Mã vạch hàng hóa luôn được hỗ trợ, không có công tắc tắt toàn hệ thống.</td>
+  <td>CONFIRMED</td>
+</tr>
+<tr>
+  <td>SGO-D012</td>
+  <td>Không bắt buộc mọi SKU phải có mã vạch.</td>
+  <td>CONFIRMED</td>
+</tr>
+<tr>
+  <td>SGO-D013</td>
+  <td>Giữ quy tắc kiểm tra trùng mã vạch đã chốt trong module Hàng hóa.</td>
+  <td>CONFIRMED</td>
+</tr>
+<tr>
+  <td>SGO-D014</td>
+  <td>Bỏ chức năng tự động gợi ý tên, mã, mô tả và hình ảnh từ cơ sở dữ liệu KiotViet.</td>
+  <td>CONFIRMED</td>
+</tr>
+<tr>
+  <td>SGO-D015</td>
+  <td>Không xây dựng thêm hệ thống AI gợi ý thông tin hàng hóa trong phạm vi hiện tại.</td>
+  <td>CONFIRMED</td>
+</tr>
+</tbody>
+</table>
+<h3>C. Đơn vị tính</h3>
+<table>
+<thead>
+<tr>
+  <th>ID</th>
+  <th>Quyết định</th>
+  <th>Trạng thái</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>SGO-D016</td>
+  <td>Giữ trang quản lý danh mục đơn vị tính.</td>
+  <td>CONFIRMED</td>
+</tr>
+<tr>
+  <td>SGO-D017</td>
+  <td>Đơn vị tính luôn được hỗ trợ, không cho tắt toàn hệ thống.</td>
+  <td>CONFIRMED</td>
+</tr>
+<tr>
+  <td>SGO-D018</td>
+  <td>Bổ sung nút + Tạo đơn vị tính ngay tại trang này.</td>
+  <td>CONFIRMED</td>
+</tr>
+<tr>
+  <td>SGO-D019</td>
+  <td>Form tạo gồm tên đơn vị tính, Bỏ qua và Lưu.</td>
+  <td>CONFIRMED</td>
+</tr>
+<tr>
+  <td>SGO-D020</td>
+  <td>Tên đơn vị tính bắt buộc, không trùng sau khi chuẩn hóa khoảng trắng và chữ hoa/thường.</td>
+  <td>CONFIRMED</td>
+</tr>
+<tr>
+  <td>SGO-D021</td>
+  <td>Danh sách hiển thị tên đơn vị tính, số hàng hóa đang sử dụng và thao tác.</td>
+  <td>CONFIRMED</td>
+</tr>
+<tr>
+  <td>SGO-D022</td>
+  <td>Cho phép chỉnh sửa tên đơn vị tính, giữ nguyên ID liên kết.</td>
+  <td>CONFIRMED</td>
+</tr>
+<tr>
+  <td>SGO-D023</td>
+  <td>Chỉ cho xóa đơn vị tính chưa được tham chiếu bởi hàng hóa hoặc giao dịch.</td>
+  <td>CONFIRMED</td>
+</tr>
+<tr>
+  <td>SGO-D024</td>
+  <td>Hệ số quy đổi được thiết lập tại từng hàng hóa, không đặt chung cho toàn bộ đơn vị tính.</td>
+  <td>CONFIRMED</td>
+</tr>
+<tr>
+  <td>SGO-D025</td>
+  <td>Không thay đổi hệ số quy đổi, số lượng tồn kho hoặc dữ liệu chứng từ khi đổi tên đơn vị tính.</td>
+  <td>CONFIRMED</td>
+</tr>
+</tbody>
+</table>
+<h3>D. Thuộc tính</h3>
+<table>
+<thead>
+<tr>
+  <th>ID</th>
+  <th>Quyết định</th>
+  <th>Trạng thái</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>SGO-D026</td>
+  <td>Giữ trang quản lý thuộc tính.</td>
+  <td>CONFIRMED</td>
+</tr>
+<tr>
+  <td>SGO-D027</td>
+  <td>Thuộc tính luôn được hỗ trợ nhưng không bắt buộc sử dụng cho mọi sản phẩm.</td>
+  <td>CONFIRMED</td>
+</tr>
+<tr>
+  <td>SGO-D028</td>
+  <td>Giữ nút Tạo thuộc tính.</td>
+  <td>CONFIRMED</td>
+</tr>
+<tr>
+  <td>SGO-D029</td>
+  <td>Form tạo thuộc tính chỉ yêu cầu tên thuộc tính như ảnh 4.</td>
+  <td>CONFIRMED</td>
+</tr>
+<tr>
+  <td>SGO-D030</td>
+  <td>Không cho tạo thuộc tính trùng tên.</td>
+  <td>CONFIRMED</td>
+</tr>
+<tr>
+  <td>SGO-D031</td>
+  <td>Cho phép tìm kiếm và chỉnh sửa tên thuộc tính.</td>
+  <td>CONFIRMED</td>
+</tr>
+<tr>
+  <td>SGO-D032</td>
+  <td>Giá trị thuộc tính được khai báo khi tạo hoặc chỉnh sửa hàng hóa.</td>
+  <td>CONFIRMED</td>
+</tr>
+<tr>
+  <td>SGO-D033</td>
+  <td>Đổi tên thuộc tính không làm thay đổi SKU, mã vạch, giá bán hoặc tồn kho.</td>
+  <td>CONFIRMED</td>
+</tr>
+<tr>
+  <td>SGO-D034</td>
+  <td>Chỉ cho xóa thuộc tính chưa được sử dụng hoặc tham chiếu trong giao dịch.</td>
+  <td>CONFIRMED</td>
+</tr>
+<tr>
+  <td>SGO-D035</td>
+  <td>Không tự động tạo, gộp hoặc xóa biến thể SKU khi chỉnh sửa danh mục thuộc tính.</td>
+  <td>CONFIRMED</td>
+</tr>
+</tbody>
+</table>
+<h3>E. Nhóm hàng</h3>
+<table>
+<thead>
+<tr>
+  <th>ID</th>
+  <th>Quyết định</th>
+  <th>Trạng thái</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>SGO-D036</td>
+  <td>Giữ mô hình nhóm hàng dạng cây cha – con.</td>
+  <td>CONFIRMED</td>
+</tr>
+<tr>
+  <td>SGO-D037</td>
+  <td>Cho phép mở rộng và thu gọn nhóm cha.</td>
+  <td>CONFIRMED</td>
+</tr>
+<tr>
+  <td>SGO-D038</td>
+  <td>Danh sách gồm Tên nhóm hàng, SL hàng hóa và Thao tác.</td>
+  <td>CONFIRMED</td>
+</tr>
+<tr>
+  <td>SGO-D039</td>
+  <td>SL hàng hóa tính theo hàng hóa được gán trực tiếp vào nhóm, không cộng nhóm con. Dùng thống nhất quy ước đếm của module Hàng hóa.</td>
+  <td>CONFIRMED</td>
+</tr>
+<tr>
+  <td>SGO-D040</td>
+  <td>Form tạo nhóm hàng gồm Tên nhóm hàng và Nhóm cha.</td>
+  <td>CONFIRMED</td>
+</tr>
+<tr>
+  <td>SGO-D041</td>
+  <td>Không chọn nhóm cha thì tạo nhóm cấp cao nhất.</td>
+  <td>CONFIRMED</td>
+</tr>
+<tr>
+  <td>SGO-D042</td>
+  <td>Tên nhóm hàng bắt buộc và không trùng trong cùng một cấp, cùng nhóm cha.</td>
+  <td>CONFIRMED</td>
+</tr>
+<tr>
+  <td>SGO-D043</td>
+  <td>Cho phép chỉnh sửa tên và thay đổi nhóm cha.</td>
+  <td>CONFIRMED</td>
+</tr>
+<tr>
+  <td>SGO-D044</td>
+  <td>Không cho chọn chính nó hoặc nhóm con của nó làm nhóm cha, tránh vòng lặp.</td>
+  <td>CONFIRMED</td>
+</tr>
+<tr>
+  <td>SGO-D045</td>
+  <td>Giữ popup Đổi thứ tự hiển thị nhóm hàng.</td>
+  <td>CONFIRMED</td>
+</tr>
+<tr>
+  <td>SGO-D046</td>
+  <td>Cho phép kéo thả để thay đổi thứ tự các nhóm cùng cấp.</td>
+  <td>CONFIRMED</td>
+</tr>
+<tr>
+  <td>SGO-D047</td>
+  <td>Kéo thả chỉ thay đổi thứ tự, không tự động thay đổi nhóm cha.</td>
+  <td>CONFIRMED</td>
+</tr>
+<tr>
+  <td>SGO-D048</td>
+  <td>Thứ tự hiển thị được áp dụng thống nhất tại các bộ lọc nhóm hàng trên toàn hệ thống.</td>
+  <td>CONFIRMED</td>
+</tr>
+<tr>
+  <td>SGO-D049</td>
+  <td>Không cho xóa nhóm đang chứa hàng hóa hoặc có nhóm con.</td>
+  <td>CONFIRMED</td>
+</tr>
+<tr>
+  <td>SGO-D050</td>
+  <td>Xóa nhóm không được dẫn đến xóa hàng hóa, SKU, tồn kho hoặc chứng từ liên quan.</td>
+  <td>CONFIRMED</td>
+</tr>
+</tbody>
+</table>
+<h3>F. Thương hiệu</h3>
+<table>
+<thead>
+<tr>
+  <th>ID</th>
+  <th>Quyết định</th>
+  <th>Trạng thái</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>SGO-D051</td>
+  <td>Giữ trang quản lý thương hiệu.</td>
+  <td>CONFIRMED</td>
+</tr>
+<tr>
+  <td>SGO-D052</td>
+  <td>Form tạo thương hiệu gồm tên thương hiệu, Bỏ qua và Lưu.</td>
+  <td>CONFIRMED</td>
+</tr>
+<tr>
+  <td>SGO-D053</td>
+  <td>Tên thương hiệu bắt buộc và không được trùng.</td>
+  <td>CONFIRMED</td>
+</tr>
+<tr>
+  <td>SGO-D054</td>
+  <td>Danh sách gồm tên thương hiệu, số hàng hóa sử dụng và thao tác.</td>
+  <td>CONFIRMED</td>
+</tr>
+<tr>
+  <td>SGO-D055</td>
+  <td>Cho phép tìm kiếm, tạo mới và chỉnh sửa thương hiệu.</td>
+  <td>CONFIRMED</td>
+</tr>
+<tr>
+  <td>SGO-D056</td>
+  <td>Mỗi hàng hóa được gán tối đa một thương hiệu theo baseline đã chốt.</td>
+  <td>CONFIRMED</td>
+</tr>
+<tr>
+  <td>SGO-D057</td>
+  <td>Không cho xóa thương hiệu đang được sử dụng.</td>
+  <td>CONFIRMED</td>
+</tr>
+<tr>
+  <td>SGO-D058</td>
+  <td>Đổi tên thương hiệu cập nhật thông tin danh mục hiện tại, không thay đổi giá trị giao dịch lịch sử.</td>
+  <td>CONFIRMED</td>
+</tr>
+</tbody>
+</table>
+<h3>G. Vị trí</h3>
+<table>
+<thead>
+<tr>
+  <th>ID</th>
+  <th>Quyết định</th>
+  <th>Trạng thái</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>SGO-D059</td>
+  <td>Giữ chức năng quản lý vị trí lưu trữ.</td>
+  <td>CONFIRMED</td>
+</tr>
+<tr>
+  <td>SGO-D060</td>
+  <td>Form tạo vị trí gồm tên vị trí, Bỏ qua và Lưu.</td>
+  <td>CONFIRMED</td>
+</tr>
+<tr>
+  <td>SGO-D061</td>
+  <td>Tên vị trí bắt buộc và không được trùng.</td>
+  <td>CONFIRMED</td>
+</tr>
+<tr>
+  <td>SGO-D062</td>
+  <td>Danh sách gồm tên vị trí, số hàng hóa sử dụng và thao tác.</td>
+  <td>CONFIRMED</td>
+</tr>
+<tr>
+  <td>SGO-D063</td>
+  <td>Cho phép tìm kiếm và chỉnh sửa vị trí.</td>
+  <td>CONFIRMED</td>
+</tr>
+<tr>
+  <td>SGO-D064</td>
+  <td>Một SKU có thể được gán nhiều vị trí trong cùng một kho.</td>
+  <td>CONFIRMED</td>
+</tr>
+<tr>
+  <td>SGO-D065</td>
+  <td>Vị trí chỉ hỗ trợ tìm kiếm, sắp xếp và kiểm kê, không tạo tồn kho độc lập theo từng kệ.</td>
+  <td>CONFIRMED</td>
+</tr>
+<tr>
+  <td>SGO-D066</td>
+  <td>Không cho xóa vị trí đang được hàng hóa sử dụng.</td>
+  <td>CONFIRMED</td>
+</tr>
+</tbody>
+</table>
+<h3>H. Giá vốn và tồn kho</h3>
+<table>
+<thead>
+<tr>
+  <th>ID</th>
+  <th>Quyết định</th>
+  <th>Trạng thái</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>SGO-D067</td>
+  <td>Chỉ sử dụng phương pháp giá vốn bình quân gia quyền di động đã chốt.</td>
+  <td>CONFIRMED</td>
+</tr>
+<tr>
+  <td>SGO-D068</td>
+  <td>Bỏ lựa chọn Giá vốn cố định.</td>
+  <td>CONFIRMED</td>
+</tr>
+<tr>
+  <td>SGO-D069</td>
+  <td>Hiển thị phương pháp tính giá vốn dưới dạng thông tin chỉ đọc, kể cả đối với Admin.</td>
+  <td>CONFIRMED</td>
+</tr>
+<tr>
+  <td>SGO-D070</td>
+  <td>Việc tính lại giá vốn tuân theo nghiệp vụ kho đã đặc tả, không xử lý riêng tại trang Thiết lập.</td>
+  <td>CONFIRMED</td>
+</tr>
+<tr>
+  <td>SGO-D071</td>
+  <td>Không cho sửa trực tiếp giá vốn lịch sử từ trang Thiết lập.</td>
+  <td>CONFIRMED</td>
+</tr>
+<tr>
+  <td>SGO-D072</td>
+  <td>Không cho bán hàng hoặc xuất hàng vượt số lượng tồn kho khả dụng.</td>
+  <td>CONFIRMED</td>
+</tr>
+<tr>
+  <td>SGO-D073</td>
+  <td>Backend phải kiểm tra lại tồn kho trước khi xác nhận giao dịch, không chỉ kiểm tra trên giao diện.</td>
+  <td>CONFIRMED</td>
+</tr>
+<tr>
+  <td>SGO-D074</td>
+  <td>Phiếu đặt hàng không làm thay đổi tồn kho và không giữ hàng.</td>
+  <td>CONFIRMED</td>
+</tr>
+<tr>
+  <td>SGO-D075</td>
+  <td>Quản lý theo lô và hạn sử dụng để Pending, chưa cho bật khi nghiệp vụ liên quan chưa được đặc tả đầy đủ.</td>
+  <td>CONFIRMED</td>
+</tr>
+</tbody>
+</table>
+<h3>I. Loại bỏ chức năng không cần thiết</h3>
+<table>
+<thead>
+<tr>
+  <th>ID</th>
+  <th>Quyết định</th>
+  <th>Trạng thái</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>SGO-D076</td>
+  <td>Bỏ bảo hành hàng hóa.</td>
+  <td>CONFIRMED</td>
+</tr>
+<tr>
+  <td>SGO-D077</td>
+  <td>Bỏ bảo trì hàng hóa.</td>
+  <td>CONFIRMED</td>
+</tr>
+<tr>
+  <td>SGO-D078</td>
+  <td>Bỏ yêu cầu sửa chữa.</td>
+  <td>CONFIRMED</td>
+</tr>
+<tr>
+  <td>SGO-D079</td>
+  <td>Bỏ sản xuất hàng hóa.</td>
+  <td>CONFIRMED</td>
+</tr>
+<tr>
+  <td>SGO-D080</td>
+  <td>Bỏ quản lý nguyên liệu và định mức sản xuất.</td>
+  <td>CONFIRMED</td>
+</tr>
+<tr>
+  <td>SGO-D081</td>
+  <td>Bỏ phân quyền nhân viên theo từng nhóm hàng.</td>
+  <td>CONFIRMED</td>
+</tr>
+<tr>
+  <td>SGO-D082</td>
+  <td>Giữ phân quyền theo module và hành động nghiệp vụ tại Quản lý người dùng.</td>
+  <td>CONFIRMED</td>
+</tr>
+</tbody>
+</table>
+<h3>J. Thiết lập khác</h3>
+<table>
+<thead>
+<tr>
+  <th>ID</th>
+  <th>Quyết định</th>
+  <th>Trạng thái</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>SGO-D083</td>
+  <td>Giữ mục Cho phép thay đổi thời gian giao dịch dưới dạng liên kết đến Thiết lập Đơn hàng.</td>
+  <td>CONFIRMED</td>
+</tr>
+<tr>
+  <td>SGO-D084</td>
+  <td>Chỉ có một nơi định nghĩa chính sách thay đổi thời gian giao dịch, tránh cấu hình mâu thuẫn.</td>
+  <td>CONFIRMED</td>
+</tr>
+<tr>
+  <td>SGO-D085</td>
+  <td>Hiển thị chính sách không cho xuất vượt tồn kho dưới dạng chỉ đọc.</td>
+  <td>CONFIRMED</td>
+</tr>
+<tr>
+  <td>SGO-D086</td>
+  <td>Không tạo thêm cấu hình quản lý đa chi nhánh hoặc đa kho.</td>
+  <td>CONFIRMED</td>
+</tr>
+<tr>
+  <td>SGO-D087</td>
+  <td>Không hiển thị các thiết lập chưa được hỗ trợ dưới dạng công tắc có thể bật.</td>
+  <td>CONFIRMED</td>
+</tr>
+</tbody>
+</table>
+<h3>K. Đồng bộ dữ liệu, bảo mật và xử lý lỗi</h3>
+<table>
+<thead>
+<tr>
+  <th>ID</th>
+  <th>Quyết định</th>
+  <th>Trạng thái</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>SGO-D088</td>
+  <td>Các danh mục thiết lập là nguồn dữ liệu dùng chung duy nhất.</td>
+  <td>CONFIRMED</td>
+</tr>
+<tr>
+  <td>SGO-D089</td>
+  <td>Không tạo bảng danh mục riêng cho từng module nghiệp vụ.</td>
+  <td>CONFIRMED</td>
+</tr>
+<tr>
+  <td>SGO-D090</td>
+  <td>Sau khi tạo danh mục thành công, các dropdown liên quan phải nhận được dữ liệu mới.</td>
+  <td>CONFIRMED</td>
+</tr>
+<tr>
+  <td>SGO-D091</td>
+  <td>Tái sử dụng chức năng tạo nhanh danh mục tại form Hàng hóa theo quyền đã chốt, không cấp thêm quyền cho nhân viên.</td>
+  <td>CONFIRMED</td>
+</tr>
+<tr>
+  <td>SGO-D092</td>
+  <td>Khi chỉnh sửa danh mục, giữ nguyên ID nội bộ.</td>
+  <td>CONFIRMED</td>
+</tr>
+<tr>
+  <td>SGO-D093</td>
+  <td>Kiểm tra dữ liệu trùng lặp tại cả frontend và backend.</td>
+  <td>CONFIRMED</td>
+</tr>
+<tr>
+  <td>SGO-D094</td>
+  <td>Tự động loại bỏ khoảng trắng thừa khi nhập tên danh mục.</td>
+  <td>CONFIRMED</td>
+</tr>
+<tr>
+  <td>SGO-D095</td>
+  <td>Đề xuất giới hạn tên danh mục tối đa 100 ký tự.</td>
+  <td>CONFIRMED</td>
+</tr>
+<tr>
+  <td>SGO-D096</td>
+  <td>Nút Lưu chỉ hoạt động khi dữ liệu hợp lệ.</td>
+  <td>CONFIRMED</td>
+</tr>
+<tr>
+  <td>SGO-D097</td>
+  <td>Nút Bỏ qua không làm thay đổi dữ liệu.</td>
+  <td>CONFIRMED</td>
+</tr>
+<tr>
+  <td>SGO-D098</td>
+  <td>Cảnh báo khi đóng form có nội dung đã thay đổi nhưng chưa lưu.</td>
+  <td>CONFIRMED</td>
+</tr>
+<tr>
+  <td>SGO-D099</td>
+  <td>Chống tạo trùng bản ghi khi nhấn nút Lưu nhiều lần.</td>
+  <td>CONFIRMED</td>
+</tr>
+<tr>
+  <td>SGO-D100</td>
+  <td>Hiển thị popup xác nhận trước khi xóa danh mục.</td>
+  <td>CONFIRMED</td>
+</tr>
+<tr>
+  <td>SGO-D101</td>
+  <td>Kiểm tra liên kết dữ liệu tại backend trước khi thực hiện xóa.</td>
+  <td>CONFIRMED</td>
+</tr>
+<tr>
+  <td>SGO-D102</td>
+  <td>Ghi lịch sử tạo, sửa, xóa và thay đổi thứ tự danh mục.</td>
+  <td>CONFIRMED</td>
+</tr>
+<tr>
+  <td>SGO-D103</td>
+  <td>Lịch sử thao tác lưu người thực hiện, thời gian, dữ liệu trước và sau thay đổi.</td>
+  <td>CONFIRMED</td>
+</tr>
+<tr>
+  <td>SGO-D104</td>
+  <td>Xử lý đầy đủ trạng thái Loading, Empty, Error và Success.</td>
+  <td>CONFIRMED</td>
+</tr>
+<tr>
+  <td>SGO-D105</td>
+  <td>Mọi thay đổi danh mục không được trực tiếp phát sinh giao dịch kho, công nợ hoặc sổ quỹ.</td>
+  <td>CONFIRMED</td>
+</tr>
+</tbody>
+</table>
+<h2>4. Pending — 10 hạng mục</h2>
+<table>
+<thead>
+<tr>
+  <th>Mã</th>
+  <th>Nội dung</th>
+  <th>Trạng thái</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>SGO-P01</td>
+  <td>Danh sách đơn vị tính khi đã có dữ liệu</td>
+  <td>Pending</td>
+</tr>
+<tr>
+  <td>SGO-P02</td>
+  <td>Danh sách thuộc tính khi đã có dữ liệu</td>
+  <td>Pending</td>
+</tr>
+<tr>
+  <td>SGO-P03</td>
+  <td>Popup sửa thuộc tính</td>
+  <td>Pending</td>
+</tr>
+<tr>
+  <td>SGO-P04</td>
+  <td>Popup xác nhận xóa nhóm hàng</td>
+  <td>Pending</td>
+</tr>
+<tr>
+  <td>SGO-P05</td>
+  <td>Đổi thứ tự hiển thị nhóm hàng cấp con</td>
+  <td>Pending</td>
+</tr>
+<tr>
+  <td>SGO-P06</td>
+  <td>Danh sách thương hiệu khi đã có dữ liệu</td>
+  <td>Pending</td>
+</tr>
+<tr>
+  <td>SGO-P07</td>
+  <td>Popup sửa, xóa thương hiệu</td>
+  <td>Pending</td>
+</tr>
+<tr>
+  <td>SGO-P08</td>
+  <td>Danh sách vị trí khi đã có dữ liệu</td>
+  <td>Pending</td>
+</tr>
+<tr>
+  <td>SGO-P09</td>
+  <td>Popup sửa, xóa vị trí</td>
+  <td>Pending</td>
+</tr>
+<tr>
+  <td>SGO-P10</td>
+  <td>Thiết lập chi tiết quản lý lô, hạn sử dụng</td>
+  <td>Pending</td>
+</tr>
+</tbody>
+</table>
+<h2>5. Phụ thuộc và giới hạn</h2>
+<ul>
+<li>SGO-DEP-01: Product / danh mục, ID, quy ước đếm và quan hệ lịch sử, API dùng chung; hợp đồng kỹ thuật Pending.</li>
+<li>SGO-DEP-02: Inventory / Purchase / Returns / Invoice / Stocktake; SFB-01 và phương pháp WAC đã chốt, G01 và các gate giá vốn/tồn âm/đồng thời vẫn Pending.</li>
+<li>SGO-DEP-03: RBAC / Audit; mã quyền, endpoint, định danh actor, đồng bộ cache, giao dịch và test phân quyền còn Pending; không cho staff tự cấp quyền.</li>
+<li>SGO-DEP-04: Thiết lập Đơn hàng, chính sách sửa thời gian và đường dẫn đích; chờ màn tương ứng, không bật cấu hình tạm.</li>
+<li>SGO-DEP-05: Lô/HSD xuyên Nhập, Trả nhập, Hóa đơn, Trả bán, Kiểm kho, Báo cáo, Thẻ kho; Pending, không kích hoạt.</li>
+<li>SGO-DEP-06: Bảng giá, bộ lọc, báo cáo và tìm kiếm; thứ tự nhóm dùng chung; chi tiết gắn danh mục lịch sử và cập nhật cache chưa chốt.</li>
+<li>SGO-DEP-07: 10 hạng mục ảnh P01–P10, không yêu cầu thử thao tác xóa trên dữ liệu thật. Hình thức populated list/confirm chưa quan sát; yêu cầu chức năng đã được chốt, không đồng nghĩa mẫu UI thật đã xác minh.</li>
+</ul>
+<p>Không thay đổi mã nguồn hay dữ liệu thật. Không thay trạng thái các module trước, RET-002 hay gate hệ thống. Các tài liệu hệ thống cũ là snapshot thời điểm chốt; bổ sung màn mới không viết lại số liệu lịch sử.</p>
+</main></body></html>

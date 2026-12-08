@@ -1,0 +1,37 @@
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Đơn hàng — tham chiếu lịch sử</title><style>body{font:16px/1.6 system-ui,sans-serif;max-width:1050px;margin:32px auto;padding:0 20px;color:#243344}h1,h2,h3{color:#153d68}table{border-collapse:collapse;width:100%;margin:16px 0}td,th{border:1px solid #d6dfe8;padding:8px;text-align:left;vertical-align:top}th{background:#e8f0f8}tr:nth-child(even){background:#f5f7fa}a{color:#135da4}code{overflow-wrap:anywhere}@media print{tr{break-inside:avoid}h2,h3{break-after:avoid}}</style></head><body><blockquote>
+<p><strong>Cập nhật v1.6 (06/12/2026):</strong> đã có nguồn TXT đầy đủ, 85/85 câu nguyên văn và 9 Pending. Xem <a href="../../../02-screen-specs/thiet-lap/don-hang/SCR-SET-ORDER-001.md">đặc tả chính thức giới hạn</a>. Các tuyên bố thiếu nguồn bên dưới là lịch sử v1.2.</p>
+</blockquote>
+<h1>Thiết lập → Đơn hàng — phục hồi tham chiếu</h1>
+<p><strong>Trạng thái:</strong> REFERENCE ONLY; APPROVAL RECORDED; ORIGINAL DECISION TEXT MISSING.</p>
+<p><strong>Nguồn:</strong> nhóm ảnh do chủ dự án gửi trong cuộc trò chuyện; xác nhận <strong>85 đề xuất</strong>; điều kiện nguyên văn: “Các ảnh và chức năng còn thiếu để Pending.” Không có văn bản từng đề xuất, không coi các công tắc trong ảnh là thiết lập của Mya.</p>
+<h2>1. OBSERVED — giao diện tham chiếu</h2>
+<ul>
+<li>Ảnh 1: Đặt hàng bật; Cho phép đặt hàng khi hết tồn kho chưa chọn; Cho phép bán/chuyển hàng đã đặt trước và chuyển đơn sang chi nhánh khác được chọn trong ảnh.</li>
+<li>Ảnh 1–2: công tắc giao dịch hết tồn, in báo giá, xác nhận trước hoàn thành, tự động hoàn thành khi quét QR, giới hạn thời gian trả; khóa thay đổi thời gian giao dịch có danh sách checkbox từng chứng từ; chặn sửa/hủy HĐĐT, kết ca, quản lý thu khác.</li>
+<li>Ảnh 2: mã giao dịch tăng dần, ví dụ HD000001 → HD000002 → HD000003.</li>
+<li>Ảnh 3: màn Quản lý thu khác và popup giải thích thu hộ bên thứ ba không tính doanh thu báo cáo; ảnh 4: form mã, tên loại thu, giá trị VND/%; tùy chọn tự áp dụng khi bán, hoàn lại khi trả hàng; ảnh 5 phạm vi toàn hệ thống/chi nhánh.</li>
+<li>Ảnh 6–7: form chỉnh quy tắc sinh mã, danh sách tăng dần, theo thời gian, ngẫu nhiên.</li>
+</ul>
+<h2>2. CONFIRMED — quy tắc đã có nguồn độc lập</h2>
+<ul>
+<li>SFB-01: đặt hàng không giữ/trừ tồn, được đặt vượt tồn; cấm bán/xuất vượt tồn trong MVP. Không thay chính sách theo trạng thái toggle trong ảnh.</li>
+<li>Một chi nhánh; không Kênh bán, không tích hợp đối tác giao hàng. Không phục hồi Thanh toán tích hợp/Thuế &amp; Kế toán từ ảnh.</li>
+<li>Khoản thu hộ không được tính chung vào doanh thu tiền hàng theo quy tắc hiện hành; cách xử lý chi tiết cần đối chiếu nguồn.</li>
+</ul>
+<h2>3. PENDING / SOURCE MISSING — điểm cần đối chiếu</h2>
+<p>Các điểm dưới đây là phạm vi chưa thể xác minh trong nguồn phục hồi, không khẳng định trùng với mã Pending gốc; trạng thái Pending cũ vẫn giữ.</p>
+<ul>
+<li>Giới hạn trả hàng và ngoại lệ; quyền thay đổi thời gian, cutoff, khóa sổ; quy tắc thu khác và cách ghi nhận/hoàn phí; định dạng mã theo thời gian/ngẫu nhiên; hành vi bật/tắt chưa có nguyên văn; không mở các chức năng Pending.</li>
+<li>Nguyên văn 85 đề xuất.</li>
+</ul>
+<h2>4. Liên kết baseline hiện hành</h2>
+<ul>
+<li><a href="../../../08-system-review/System_Functional_Baseline_v1.0.md">System Functional Baseline v1.0</a></li>
+<li><a href="../../../08-system-review/System_Cross_Module_Contracts_v1.1.md">Cross-module contracts v1.1</a></li>
+<li><a href="../../../04-business-rules/booking-rules.md">booking-rules.md</a></li>
+<li><a href="../../../04-business-rules/invoice-create-rules.md">invoice-create-rules.md</a></li>
+<li><a href="../../../04-business-rules/sales-return-rules.md">sales-return-rules.md</a></li>
+<li><a href="../../../04-business-rules/revenue-rules.md">revenue-rules.md</a></li>
+</ul>
+<p><strong>Không có AC/TC mới, không xác nhận triển khai.</strong> Khi có bản gốc, nhập nội dung nguyên vẹn, đối chiếu từng quyết định và trạng thái, cập nhật chỉ mục ưu tiên, giữ lại tài liệu này như bằng chứng quan sát.</p>
+</body></html>

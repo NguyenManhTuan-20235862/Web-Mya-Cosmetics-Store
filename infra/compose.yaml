@@ -1,0 +1,45 @@
+name: mya-cosmetics-dev
+
+services:
+  postgres:
+    image: postgres:18.4-bookworm
+    environment:
+      POSTGRES_USER: mya_dev
+      POSTGRES_PASSWORD: mya_dev_local
+      POSTGRES_DB: mya_dev
+    ports: ['127.0.0.1:55432:5432']
+    volumes:
+      - postgres_data:/var/lib/postgresql
+      - ./postgres/01-test-db.sql:/docker-entrypoint-initdb.d/01-test-db.sql:ro
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U mya_dev -d mya_dev']
+      interval: 4s
+      timeout: 4s
+      retries: 20
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.8.2
+    command: [start-dev, --import-realm]
+    ports: ['127.0.0.1:58080:8080']
+    volumes:
+      - ./keycloak/mya-local-realm.json:/opt/keycloak/data/import/mya-local-realm.json:ro
+    healthcheck:
+      test: ['CMD-SHELL', 'bash -ec ''exec 3<>/dev/tcp/127.0.0.1/8080; printf "GET /realms/mya-local/.well-known/openid-configuration HTTP/1.0\r\n\r\n" >&3; head -n 1 <&3 | grep "200"''']
+      start_period: 25s
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  storage:
+    image: rustfs/rustfs:1.0.6
+    environment:
+      RUSTFS_ACCESS_KEY: mya-dev
+      RUSTFS_SECRET_KEY: mya-storage-local-only
+      RUSTFS_CONSOLE_ENABLE: 'false'
+    ports: ['127.0.0.1:59000:9000']
+    volumes:
+      - storage_data:/data
+
+volumes:
+  postgres_data:
+  storage_data:

@@ -1,0 +1,126 @@
+Phân tích Thiết lập – Mua hàng
+Mã màn hình đề xuất: SCR-SETTINGS-PURCHASE-001
+Phiên bản: Draft v0.1 – Chờ xác nhận.
+
+Tôi đã phân tích cả 2 ảnh. Trang thiết lập Mua hàng khá đơn giản và phần lớn chức năng của KiotViet tại đây không cần thiết đối với hệ thống quản lý Mya Cosmetics.
+1. Đánh giá phạm vi chức năng
+Chức năng	Đề xuất	Lý do
+Quản lý nhà cung cấp theo chi nhánh	Loại bỏ	Chỉ có một chi nhánh
+Đặt hàng nhập	Loại bỏ	Không thuộc phạm vi Mua hàng đã chốt
+Quản lý chi phí nhập hàng	Pending	Cần xác định ảnh hưởng đến giá vốn
+Mua dịch vụ	Loại bỏ	Không có nghiệp vụ mua dịch vụ và hóa đơn đầu vào
+
+Module Mua hàng vẫn giữ đúng ba chức năng đã thống nhất: Nhà cung cấp, Nhập hàng, Trả hàng nhập.
+2. Giao diện sau khi tinh giản
+Minh họa giao diện đề xuấtThiết lập
+Quản lý  Hàng hóa
+ Mua hàng
+
+ Đơn hàng
+
+ Khách hàng
+
+ Sổ quỹ
+
+Nhập hàng
+
+Quản lý chi phí nhập hàng
+Theo dõi các chi phí phát sinh trong quá trình nhập hàng.
+Chưa hỗ trợ
+
+Nhà cung cấp
+
+Quản lý nhà cung cấp tập trung cho cửa hàng.
+Không phân chia theo chi nhánh.
+
+
+
+Đề xuất vẫn giữ trang Thiết lập Mua hàng để nút cài đặt ở các trang liên quan có đích điều hướng cho chủ shop, nhưng không cung cấp các công tắc bật tính năng chưa được triển khai.
+3. Các đề xuất cần xác nhận
+A. Phạm vi và giao diện chung
+Câu	Nội dung đề xuất
+01	Giữ mục Mua hàng trong sidebar Thiết lập.
+02	Chỉ chủ shop/Admin có quyền truy cập thiết lập.
+03	Nút cài đặt tại Nhà cung cấp, Nhập hàng và Trả hàng nhập điều hướng đến Thiết lập Mua hàng.
+04	Tái sử dụng giao diện, sidebar và thanh tìm kiếm thiết lập chung.
+05	Loại bỏ quản lý nhà cung cấp theo chi nhánh.
+06	Quản lý danh sách và công nợ NCC tập trung toàn cửa hàng.
+07	Không triển khai chức năng Đặt hàng nhập.
+08	Không triển khai chức năng Mua dịch vụ.
+09	Không thêm menu nghiệp vụ mới vào module Mua hàng.
+10	Loại bỏ đường dẫn hướng dẫn, quảng cáo và dịch vụ riêng của KiotViet.
+
+B. Quản lý chi phí nhập hàng
+Đây là chức năng duy nhất cần cân nhắc thêm. Ví dụ shop nhập 100 sản phẩm với tổng giá nhập 5.000.000 đồng và mất thêm 200.000 đồng phí vận chuyển. Nếu phân bổ phí vận chuyển vào giá vốn thì giá vốn nhập mỗi sản phẩm có thể tăng từ 50.000 lên 52.000 đồng.
+
+Việc này ảnh hưởng trực tiếp đến nhiều module đã đặc tả nên chưa nên tự động triển khai.
+Câu	Nội dung đề xuất
+11	Giữ Quản lý chi phí nhập hàng ở trạng thái Pending.
+12	Chưa cho phép bật chức năng khi chưa hoàn thiện nghiệp vụ.
+13	Chưa tạo danh mục loại chi phí nhập hàng riêng.
+14	Chưa bổ sung trường chi phí nhập hàng vào phiếu nhập.
+15	Chưa tự động phân bổ chi phí vào giá vốn SKU.
+16	Chưa tự động cộng chi phí phát sinh vào công nợ NCC.
+17	Chưa tự động tạo phiếu chi từ thiết lập này.
+18	Chi phí phát sinh thực tế vẫn có thể ghi nhận qua Sổ quỹ theo nghiệp vụ đã chốt.
+19	Không ghi nhận trùng chi phí giữa Sổ quỹ và giá vốn khi tích hợp sau này.
+20	Khi triển khai chức năng này, phải xác nhận lại phương pháp phân bổ và xử lý trả hàng nhập.
+
+C. Bảo toàn nghiệp vụ hiện tại
+Câu	Nội dung đề xuất
+21	Giữ nguyên phương pháp giá vốn bình quân gia quyền di động.
+22	Không thay đổi công thức tính giá nhập cuối.
+23	Không thay đổi quy tắc tính giá vốn khi trả hàng nhập.
+24	Không thay đổi tồn kho khi truy cập hoặc chỉnh sửa thiết lập.
+25	Không cho phép trả hàng nhập vượt tồn kho.
+26	Không tính lại giá vốn hoặc sửa chứng từ lịch sử từ trang thiết lập.
+27	Chi tiền nhập hàng chỉ ghi nhận số tiền thực tế đã trả.
+28	NCC hoàn tiền mới phát sinh phiếu thu tương ứng; cấn trừ công nợ không sinh dòng tiền.
+
+D. Phân quyền và an toàn dữ liệu
+Câu	Nội dung đề xuất
+29	Nhân viên không có quyền thay đổi thiết lập Mua hàng.
+30	Kiểm tra quyền ở cả frontend và backend.
+31	Các thiết lập được triển khai sau này phải ghi lịch sử thao tác, người sửa, thời gian, giá trị cũ và mới.
+32	Chức năng ngoài phạm vi không xuất hiện trong kết quả tìm kiếm thiết lập.
+33	Không sử dụng dữ liệu giả để mô phỏng chức năng Pending.
+34	Dữ liệu và cấu hình phải sử dụng chung với module nghiệp vụ, không tạo nguồn dữ liệu trùng lặp.
+35	Việc mở trang hoặc xem thiết lập không phát sinh giao dịch tài chính hay biến động kho.
+
+4. Các ảnh và nghiệp vụ Pending
+ID	Nội dung còn thiếu
+P01	Giao diện sau khi bật quản lý chi phí nhập hàng
+P02	Danh sách loại chi phí nhập hàng
+P03	Form tạo và chỉnh sửa loại chi phí
+P04	Giao diện phiếu nhập hàng có chi phí phát sinh
+P05	Phương pháp phân bổ chi phí vào giá vốn
+P06	Xử lý chi phí khi trả hàng nhập
+P07	Liên kết chi phí với Sổ quỹ, công nợ và báo cáo
+
+Bạn không cần bật thử chức năng trên hệ thống thật để lấy các ảnh này.
+5. Tiến độ module Thiết lập
+Nhóm thiết lập Quản lý
+
+1/5 đã chốt
+
+
+
+Hàng hóa
+Đã chốt
+Mua hàng
+Chờ xác nhận
+Đơn hàng
+Chưa phân tích
+Khách hàng
+Chưa phân tích
+Sổ quỹ
+Chưa phân tích
+
+
+Tổng cộng: 35 đề xuất và 7 mục Pending.
+
+Tôi đề xuất không mở rộng thêm nghiệp vụ Mua hàng ở giai đoạn này. Bản phân tích trên chưa được hợp nhất vào ZIP baseline.
+
+Nếu đồng ý, bạn chỉ cần trả lời:
+
+"Đồng ý cả 35 đề xuất. Quản lý chi phí nhập hàng và các ảnh còn thiếu để Pending.
