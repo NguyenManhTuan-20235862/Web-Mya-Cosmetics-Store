@@ -1,27 +1,35 @@
 import { useState, type ReactElement } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { UnitSelect } from '../units/UnitSelect.js';
+import { unitsKey } from '../units/unit-catalog.js';
 import type { ProductCatalog, ProductInput } from './product-catalog.js';
 
 type ProductCreateDialogProps = {
   catalog: ProductCatalog;
   onCreated: () => void;
+  canManageUnits: boolean;
   launcher?: { button: ReactElement; restoreFocus: () => void };
 };
 
-export function ProductCreateDialog({ catalog, onCreated, launcher }: ProductCreateDialogProps) {
+export function ProductCreateDialog({ catalog, onCreated, canManageUnits, launcher }: ProductCreateDialogProps) {
   const [open, setOpen] = useState(false);
   const [sku, setSku] = useState('');
   const [name, setName] = useState('');
+  const [baseUnitId, setBaseUnitId] = useState('');
   const cache = useQueryClient();
   const create = useMutation({
     mutationFn: (input: ProductInput) => catalog.create(input),
     onSuccess: async () => {
       setOpen(false);
+      setBaseUnitId('');
       setSku('');
       setName('');
       onCreated();
-      await cache.invalidateQueries({ queryKey: ['products'] });
+      await Promise.all([
+        cache.invalidateQueries({ queryKey: ['products'] }),
+        cache.invalidateQueries({ queryKey: unitsKey }),
+      ]);
     },
   });
 
@@ -29,6 +37,7 @@ export function ProductCreateDialog({ catalog, onCreated, launcher }: ProductCre
     if (create.isPending) return;
     setOpen(next);
     if (!next) {
+      setBaseUnitId('');
       setSku('');
       setName('');
       create.reset();
@@ -49,16 +58,17 @@ export function ProductCreateDialog({ catalog, onCreated, launcher }: ProductCre
           }
         }}>
           <Dialog.Title>Tạo hàng hóa</Dialog.Title>
-          <Dialog.Description className="sr-only">Nhập mã SKU và tên hàng.</Dialog.Description>
+          <Dialog.Description className="sr-only">Nhập mã SKU, tên hàng và chọn đơn vị cơ bản.</Dialog.Description>
           <form onSubmit={event => {
             event.preventDefault();
-            if (!create.isPending) create.mutate({ sku, name });
+            if (baseUnitId && !create.isPending) create.mutate({ sku, name, baseUnitId });
           }} aria-busy={create.isPending}>
             <fieldset className="form-fields dialog-form" disabled={create.isPending}>
               <label className="field">Mã SKU<input required maxLength={64} value={sku} onChange={e => setSku(e.target.value)} /></label>
               <label className="field">Tên hàng<input required maxLength={200} value={name} onChange={e => setName(e.target.value)} /></label>
+              <UnitSelect loadUnits={catalog.units} value={baseUnitId} onChange={setBaseUnitId} canManage={canManageUnits} />
               <div className="actions">
-                <button type="submit" className="button">{create.isPending ? 'Đang lưu…' : 'Lưu hàng hóa'}</button>
+                <button type="submit" className="button" disabled={!baseUnitId}>{create.isPending ? 'Đang lưu…' : 'Lưu hàng hóa'}</button>
                 <Dialog.Close asChild><button type="button" className="button secondary">Hủy</button></Dialog.Close>
               </div>
             </fieldset>

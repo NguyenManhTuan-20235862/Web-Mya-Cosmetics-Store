@@ -1,8 +1,9 @@
-import { Body, Controller, Get, HttpCode, Inject, Param, Post, Query, Req, Res } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, Inject, Param, Patch, Post, Put, Query, Req, Res } from '@nestjs/common';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { sql, type Kysely } from 'kysely';
 import { z } from 'zod';
-import { createProduct, listProducts, productSchema } from '../modules/catalog/service.js';
+import { assignBaseUnit, baseUnitSchema, createProduct, listProducts, productSchema } from '../modules/catalog/service.js';
+import { createUnit, deleteUnit, listUnits, renameUnit, unitSchema } from '../modules/catalog/units.js';
 import type { Auth } from '../modules/identity/session.js';
 import { completeReceipt, createDraft, draftSchema } from '../modules/receiving/receipts.js';
 import type { Schema } from '../platform/db.js';
@@ -33,15 +34,46 @@ export class HttpController {
   @Post('auth/logout') logout(@Req() req: FastifyRequest, @Res() reply: FastifyReply) { return this.auth.logout(req, reply); }
   @Get('api/v1/session') session(@Req() req: FastifyRequest) { return this.auth.require(req); }
 
-  @Get('api/v1/products') async products(@Req() req: FastifyRequest, @Query('q') q?: string) {
-    await this.auth.require(req);
-    return listProducts(this.db, parse(z.string().trim().max(100), q ?? ''));
+  @Get('api/v1/products') async products(@Req() req: FastifyRequest, @Query('q') q?: string, @Query('unitStatus') unitStatus?: string) {
+    const actor = await this.auth.require(req);
+    return listProducts(this.db, parse(z.string().trim().max(100), q ?? ''),
+      parse(z.literal('unassigned').optional(), unitStatus), actor.role === 'ADMIN');
   }
 
   @Post('api/v1/products') async addProduct(@Req() req: FastifyRequest, @Body() body: unknown) {
     this.auth.checkOrigin(req);
     const actor = await this.auth.require(req, [...warehouseRoles]);
     return createProduct(this.db, actor.id, parse(productSchema, body));
+  }
+
+  @Get('api/v1/units') async units(@Req() req: FastifyRequest) {
+    await this.auth.require(req, [...warehouseRoles]);
+    return listUnits(this.db);
+  }
+
+  @Post('api/v1/units') async addUnit(@Req() req: FastifyRequest, @Body() body: unknown) {
+    this.auth.checkOrigin(req);
+    const actor = await this.auth.require(req, ['ADMIN']);
+    return createUnit(this.db, actor.id, parse(unitSchema, body).name);
+  }
+
+  @Patch('api/v1/units/:id') async updateUnit(@Req() req: FastifyRequest, @Param('id') id: string, @Body() body: unknown) {
+    this.auth.checkOrigin(req);
+    const actor = await this.auth.require(req, ['ADMIN']);
+    return renameUnit(this.db, actor.id, parse(z.uuid(), id), parse(unitSchema, body).name);
+  }
+
+  @Delete('api/v1/units/:id') @HttpCode(204)
+  async removeUnit(@Req() req: FastifyRequest, @Param('id') id: string) {
+    this.auth.checkOrigin(req);
+    const actor = await this.auth.require(req, ['ADMIN']);
+    await deleteUnit(this.db, actor.id, parse(z.uuid(), id));
+  }
+
+  @Put('api/v1/products/:id/base-unit') async setBaseUnit(@Req() req: FastifyRequest, @Param('id') id: string, @Body() body: unknown) {
+    this.auth.checkOrigin(req);
+    const actor = await this.auth.require(req, ['ADMIN']);
+    return assignBaseUnit(this.db, actor.id, parse(z.uuid(), id), parse(baseUnitSchema, body).baseUnitId);
   }
 
   @Get('api/v1/products/:id/stock-ledger') async ledger(@Req() req: FastifyRequest, @Param('id') rawId: string) {

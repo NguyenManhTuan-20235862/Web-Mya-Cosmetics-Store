@@ -16,14 +16,22 @@ test('creates an SKU, posts a receipt and verifies balance and PDF', async ({ pa
   const anonymous = await page.request.get('/api/v1/products');
   expect(anonymous.status()).toBe(401);
   await logIn(page, 'admin');
-  await page.getByRole('link', { name: 'Hàng hóa', exact: true }).first().click();
+  const unit = 'Thỏi ' + sku;
+  await page.getByRole('link', { name: 'Thiết lập', exact: true }).click();
+  await page.getByRole('button', { name: 'Tạo đơn vị tính', exact: true }).click();
+  const unitForm = page.getByRole('dialog', { name: 'Tạo đơn vị tính' });
+  await unitForm.getByLabel('Tên đơn vị tính').fill(unit);
+  await unitForm.getByRole('button', { name: 'Lưu', exact: true }).click();
+  await expect(page.getByRole('rowheader', { name: unit, exact: true })).toBeVisible();
+  await page.getByRole('link', { name: 'Hàng hóa', exact: true }).click();
   await page.getByRole('button', { name: 'Tạo hàng hóa', exact: true }).click();
   const productForm = page.getByRole('dialog', { name: 'Tạo hàng hóa' });
   await productForm.getByLabel('Mã SKU').fill(sku);
   await productForm.getByLabel('Tên hàng').fill('Mặt hàng thử PDF');
+  await productForm.getByLabel('Đơn vị cơ bản').selectOption({ label: unit });
   await productForm.getByRole('button', { name: 'Lưu hàng hóa' }).click();
   const product = page.getByRole('row').filter({ hasText: sku });
-  await expect(product.getByRole('cell', { name: '0', exact: true })).toBeVisible();
+  await expect(product.getByRole('cell', { name: '0 ' + unit, exact: true })).toBeVisible();
   await page.getByRole('link', { name: 'Nhập hàng' }).click();
   await page.getByLabel('Nhà cung cấp').fill(supplier);
   await page.getByLabel('Hàng hóa 1').selectOption({ label: sku + ' · Mặt hàng thử PDF' });
@@ -43,7 +51,7 @@ test('creates an SKU, posts a receipt and verifies balance and PDF', async ({ pa
   expect(result.headers()['content-type']).toContain('application/pdf');
   expect((await result.body()).subarray(0, 4).toString()).toBe('%PDF');
   await page.getByRole('link', { name: 'Hàng hóa', exact: true }).click();
-  await expect(product.getByRole('cell', { name: '2', exact: true })).toBeVisible();
+  await expect(product.getByRole('cell', { name: '2 ' + unit, exact: true })).toBeVisible();
 });
 
 test('orders role cannot complete a receipt through the API', async ({ page }) => {

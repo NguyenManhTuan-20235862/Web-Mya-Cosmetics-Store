@@ -2,12 +2,14 @@ import { expect, test, type Page } from '@playwright/test';
 import type { components } from '@mya/api-client';
 
 type Product = components['schemas']['Product'];
+const baseUnit = { id: '1581464c-1358-4232-915d-b32bdfd47d2e', name: 'Thỏi' };
 
 const stocked: Product = {
   id: 'b0b834c5-ff6c-4681-8a3b-fd037f65d371',
   sku: 'SON-001',
   name: 'Son dưỡng có màu',
   onHand: 1240,
+  baseUnit,
 };
 
 const empty: Product = {
@@ -15,6 +17,7 @@ const empty: Product = {
   sku: 'SRM-002',
   name: 'Sữa rửa mặt làm sạch dịu nhẹ dành cho da nhạy cảm',
   onHand: 0,
+  baseUnit: null,
 };
 
 async function openProducts(page: Page, role: 'ADMIN' | 'ORDERS' = 'ADMIN') {
@@ -168,9 +171,9 @@ test('filters products by stock and search and opens the ledger by keyboard', as
   await page.getByRole('button', { name: 'Xóa bộ lọc' }).click();
   await expect(page).toHaveURL(/\/products$/);
   const row = page.getByRole('row', { name: /SON-001/ });
-  await expect(row.getByRole('cell', { name: '1.240', exact: true })).toBeVisible();
+  await expect(row.getByRole('cell', { name: '1.240 Thỏi', exact: true })).toBeVisible();
   const summary = page.getByRole('row').filter({ has: page.getByRole('rowheader', { name: 'Tổng tồn kho', exact: true }) });
-  await expect(summary.getByRole('cell', { name: '1.240' })).toBeVisible();
+  await expect(summary.getByRole('cell', { name: '1.240 Thỏi' })).toBeVisible();
   await expect(page.getByText('Tổng theo bộ lọc', { exact: true })).toHaveCount(0);
 
   const ledgerButton = row.getByRole('button', { name: /Xem thẻ kho/ });
@@ -186,6 +189,7 @@ test('filters products by stock and search and opens the ledger by keyboard', as
 test('keeps product form values after an API error and refreshes the list after retry', async ({ page }) => {
   const items: Product[] = [stocked];
   let attempts = 0;
+  await page.route('**/api/v1/units', route => route.fulfill({ json: [{ ...baseUnit, skuCount: 1 }] }));
   await page.route(/\/api\/v1\/products(?:\?.*)?$/, async route => {
     if (route.request().method() === 'POST') {
       attempts += 1;
@@ -194,7 +198,8 @@ test('keeps product form values after an API error and refreshes the list after 
         return;
       }
       const input = route.request().postDataJSON() as components['schemas']['ProductInput'];
-      const product = { ...empty, ...input };
+      expect(input.baseUnitId).toBe(baseUnit.id);
+      const product = { ...empty, sku: input.sku, name: input.name, baseUnit };
       items.push(product);
       await route.fulfill({ status: 201, json: product });
       return;
@@ -207,6 +212,8 @@ test('keeps product form values after an API error and refreshes the list after 
   const sku = dialog.getByLabel('Mã SKU');
   await sku.fill('SON-001');
   await dialog.getByLabel('Tên hàng').fill('Kem dưỡng ẩm');
+  await expect(dialog.getByRole('button', { name: 'Lưu hàng hóa' })).toBeDisabled();
+  await dialog.getByLabel('Đơn vị cơ bản').selectOption(baseUnit.id);
   await dialog.getByRole('button', { name: 'Lưu hàng hóa' }).click();
   await expect(dialog.getByRole('alert')).toHaveText('Mã SKU đã được sử dụng.');
   await expect(dialog.getByLabel('Tên hàng')).toHaveValue('Kem dưỡng ẩm');
@@ -330,7 +337,7 @@ test('keeps the products page fixed while the list scrolls and resets list scrol
 test('navigates and resizes product pages from the URL and resets the page after filtering', async ({ page }) => {
   const items: Product[] = Array.from({ length: 31 }, (_, index) => ({
     id: String(index + 1), sku: `MYA-${String(index + 1).padStart(2, '0')}`,
-    name: `Mặt hàng ${index + 1}`, onHand: 4,
+    name: `Mặt hàng ${index + 1}`, onHand: 4, baseUnit,
   }));
   await page.route(/\/api\/v1\/products(?:\?.*)?$/, route => {
     const search = new URL(route.request().url()).searchParams.get('q') ?? '';

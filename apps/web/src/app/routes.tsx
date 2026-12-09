@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react';
 import { Dashboard } from '../features/dashboard/Dashboard.js';
 import { Products } from '../features/products/Products.js';
+import { UnitsSettings } from '../features/units/UnitsSettings.js';
+import { goodsUnitsPath } from '../features/units/unit-catalog.js';
 import { Receipts } from '../features/receiving/Receipts.js';
 import type { getWorkspaceAccess } from './session.js';
 
@@ -25,7 +27,7 @@ export const dashboardRoute = {
 export const productsRoute = {
   path: '/products',
   label: 'Hàng hóa',
-  render: (access: WorkspaceAccess) => <Products canWrite={access.canWriteInventory} canSeeLedger={access.canSeeLedger} />,
+  render: (access: WorkspaceAccess) => <Products canWrite={access.canWriteInventory} canSeeLedger={access.canSeeLedger} canManageUnits={access.canManageUnits} />,
 } satisfies WorkspaceRoute;
 
 export const receiptsRoute = {
@@ -35,7 +37,14 @@ export const receiptsRoute = {
   render: access => <Receipts canWrite={access.canWriteInventory} />,
 } satisfies WorkspaceRoute;
 
-const routes: WorkspaceRoute[] = [dashboardRoute, productsRoute, receiptsRoute];
+const unitsRoute = {
+  path: goodsUnitsPath,
+  label: 'Thiết lập',
+  access: 'canManageUnits',
+  render: () => <UnitsSettings />,
+} satisfies WorkspaceRoute;
+
+const routes: WorkspaceRoute[] = [dashboardRoute, productsRoute, receiptsRoute, unitsRoute];
 
 export function getWorkspaceRoutes(access: WorkspaceAccess) {
   return routes.filter(route => !route.access || access[route.access]);

@@ -1,0 +1,206 @@
+import { createHash, randomUUID } from 'node:crypto';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { up as initial } from '../../apps/server/migrations/001-initial.js';
+import { up as addBaseUnits } from '../../apps/server/migrations/002-product-base-units.js';
+import { createApp } from '../../apps/server/src/bootstrap/app.js';
+import { assignBaseUnit, listProducts } from '../../apps/server/src/modules/catalog/service.js';
+import { createUnit, deleteUnit, listUnits, renameUnit, unitSchema } from '../../apps/server/src/modules/catalog/units.js';
+import { completeReceipt, createDraft } from '../../apps/server/src/modules/receiving/receipts.js';
+import type { Config } from '../../apps/server/src/platform/config.js';
+import { makeDb, type Role } from '../../apps/server/src/platform/db.js';
+import { Storage } from '../../apps/server/src/platform/storage.js';
+
+const schema = 'units_' + randomUUID().replaceAll('-', '');
+const origin = 'http://localhost:5173';
+const sku = 'LEGACY-SON';
+let root: ReturnType<typeof makeDb>;
+let db: ReturnType<typeof makeDb>;
+let storage: Storage;
+let app: Awaited<ReturnType<typeof createApp>>;
+let admin: string;
+let legacy: string;
+let legacyDocument: string;
+let before: Awaited<ReturnType<typeof inventoryHistory>>;
+
+async function inventoryHistory() {
+  return {
+    balances: await db.selectFrom('stock_balances').selectAll().where('product_id', '=', legacy).execute(),
+    movements: await db.selectFrom('stock_movements').selectAll().where('product_id', '=', legacy).execute(),
+    document: await db.selectFrom('documents').selectAll().where('id', '=', legacyDocument).executeTakeFirstOrThrow(),
+  };
+}
+
+async function user(role: Role) {
+  return (await db.insertInto('users').values({ issuer: 'integration', subject: randomUUID(), display_name: role, role })
+    .returning('id').executeTakeFirstOrThrow()).id;
+}
+
+async function session(userId: string, expiresAt = new Date(Date.now() + 600_000)) {
+  const token = randomUUID();
+  await db.insertInto('sessions').values({ user_id: userId, expires_at: expiresAt,
+    token_hash: createHash('sha256').update(token).digest('hex') }).execute();
+  return { origin, cookie: 'mya_session=' + token };
+}
+
+beforeAll(async () => {
+  const url = new URL(process.env.TEST_DATABASE_URL ?? 'postgresql://mya_dev:mya_dev_local@127.0.0.1:55432/mya_test');
+  if (!url.pathname.endsWith('_test')) throw new Error('Integration tests require an isolated *_test database');
+  root = makeDb(url.href);
+  await root.schema.createSchema(schema).execute();
+  url.searchParams.set('options', '-csearch_path=' + schema);
+  db = makeDb(url.href);
+  await initial(db);
+  admin = await user('ADMIN');
+  await db.insertInto('warehouses').values({ code: 'TEST', name: 'Kho thử' }).execute();
+  legacy = (await db.insertInto('products').values({ sku, name: 'Son mẫu' })
+    .returning('id').executeTakeFirstOrThrow()).id;
+  const draft = await createDraft(db, admin, { supplier: 'NCC thử', note: '',
+    lines: [{ productId: legacy, quantity: 12, unitPriceMinor: '2000' }] });
+  legacyDocument = (await completeReceipt(db, admin, draft.id)).documentId;
+  before = await inventoryHistory();
+  await db.transaction().execute(addBaseUnits);
+
+  const env: Config = {
+    APP_ORIGIN: origin, API_HOST: '127.0.0.1', PORT: 3000, NODE_ENV: 'test', DATABASE_URL: url.href,
+    OIDC_ISSUER: 'http://localhost/unused-test-provider', OIDC_CLIENT_ID: 'test', OIDC_CLIENT_SECRET: 'test',
+    S3_REGION: 'us-east-1', S3_BUCKET: 'unused-test-bucket', PINO_LEVEL: 'silent', WORKER_CONCURRENCY: 1,
+  };
+  storage = new Storage(env);
+  app = await createApp(env, db, storage);
+  await app.init();
+});
+
+afterAll(async () => {
+  await app?.close();
+  storage?.destroy();
+  await db?.destroy();
+  if (root) {
+    await root.schema.dropSchema(schema).ifExists().cascade().execute();
+    await root.destroy();
+  }
+});
+
+describe('base units on PostgreSQL', () => {
+  it('preserves existing SKUs, stock and documents through migration, assignment and rename', async () => {
+    expect(await inventoryHistory()).toEqual(before);
+    expect(await listProducts(db, 'legacy', 'unassigned')).toEqual([{ id: legacy, sku, name: 'Son mẫu', onHand: 12, baseUnit: null }]);
+    const unit = await createUnit(db, admin, 'Thỏi');
+    const assigned = await assignBaseUnit(db, admin, legacy, unit.id);
+    expect(assigned).toMatchObject({ id: legacy, sku, onHand: 12, baseUnit: { id: unit.id, name: 'Thỏi' } });
+    expect(await assignBaseUnit(db, admin, legacy, unit.id)).toEqual(assigned);
+    expect(await db.selectFrom('audit_logs').select(['actor_id', 'details']).where('entity_id', '=', legacy)
+      .where('action', '=', 'product.base_unit_assigned').execute()).toEqual([
+      { actor_id: admin, details: { before: null, after: unit.id } },
+    ]);
+    expect(await renameUnit(db, admin, unit.id, 'Cây')).toEqual({ ...unit, name: 'Cây', skuCount: 1 });
+    await db.updateTable('products').set({ active: false }).where('id', '=', legacy).execute();
+    expect(await listUnits(db)).toContainEqual({ ...unit, name: 'Cây', skuCount: 1 });
+    await expect(deleteUnit(db, admin, unit.id)).rejects.toMatchObject({ status: 409, code: 'UNIT_IN_USE' });
+    await db.updateTable('products').set({ active: true }).where('id', '=', legacy).execute();
+    expect(await listProducts(db, sku, 'unassigned')).toEqual([]);
+    expect((await listProducts(db, sku))[0]?.baseUnit?.name).toBe('Cây');
+    expect(await inventoryHistory()).toEqual(before);
+  });
+
+  it('serializes competing names and competing assignments', async () => {
+    const named = await Promise.allSettled(['  Chai  ', 'CHAI'].map(name => createUnit(db, admin, unitSchema.parse({ name }).name)));
+    expect(named.filter(result => result.status === 'fulfilled')).toHaveLength(1);
+    expect(named.find(result => result.status === 'rejected')).toMatchObject({ reason: { code: 'UNIT_DUPLICATE' } });
+    const existing = (await db.insertInto('products').values({ sku: 'ASSIGN-RACE', name: 'SKU gán đồng thời' })
+      .returning('id').executeTakeFirstOrThrow()).id;
+    const box = await createUnit(db, admin, 'Hộp');
+    const pack = await createUnit(db, admin, 'Túi');
+    await expect(renameUnit(db, admin, pack.id, 'HỘP')).rejects.toMatchObject({ code: 'UNIT_DUPLICATE' });
+    const assigned = await Promise.allSettled([box, pack].map(unit => assignBaseUnit(db, admin, existing, unit.id)));
+    expect(assigned.filter(result => result.status === 'fulfilled')).toHaveLength(1);
+    expect(assigned.find(result => result.status === 'rejected')).toMatchObject({ reason: { code: 'BASE_UNIT_ALREADY_SET' } });
+    const movements = await db.selectFrom('stock_movements').select('id').where('product_id', '=', existing).execute();
+    expect(movements).toEqual([]);
+  });
+
+  it('either assigns the unit or deletes it without leaving an invalid reference', async () => {
+    const existing = (await db.insertInto('products').values({ sku: 'DELETE-RACE', name: 'SKU tranh chấp' })
+      .returning('id').executeTakeFirstOrThrow()).id;
+    const unit = await createUnit(db, admin, 'Gói');
+    const [assigned, deleted] = await Promise.allSettled([
+      assignBaseUnit(db, admin, existing, unit.id), deleteUnit(db, admin, unit.id),
+    ]);
+    const [row] = await listProducts(db, 'DELETE-RACE');
+    expect(row?.baseUnit?.id ?? null).toBe(assigned.status === 'fulfilled' ? unit.id : null);
+    if (assigned.status === 'fulfilled') expect(deleted).toMatchObject({ reason: { code: 'UNIT_IN_USE' } });
+    else {
+      expect(assigned.reason).toMatchObject({ status: 422 });
+      expect(deleted.status).toBe('fulfilled');
+    }
+  });
+
+  it('filters missing units before applying the product query limit', async () => {
+    const unit = await createUnit(db, admin, 'Bộ');
+    const target = await db.insertInto('products').values({ sku: 'LIMIT-UOM-MISSING', name: 'SKU cũ',
+      created_at: new Date('2020-01-01') }).returning('id').executeTakeFirstOrThrow();
+    await db.insertInto('products').values(Array.from({ length: 101 }, (_, index) => ({
+      sku: 'LIMIT-UOM-' + index, name: 'SKU đã gán', base_unit_id: unit.id,
+    }))).execute();
+    expect(await listProducts(db, 'LIMIT-UOM')).toHaveLength(100);
+    expect(await listProducts(db, 'LIMIT-UOM', 'unassigned')).toEqual([
+      { ...target, sku: 'LIMIT-UOM-MISSING', name: 'SKU cũ', onHand: 0, baseUnit: null },
+    ]);
+  });
+
+  it('enforces session, Origin, validation and roles through Fastify', async () => {
+    const fastify = app.getHttpAdapter().getInstance();
+    const owner = await session(admin);
+    const staff = await session(await user('WAREHOUSE'));
+    const orders = await session(await user('ORDERS'));
+    const expired = await session(admin, new Date(0));
+    const units = '/api/v1/units';
+    const products = '/api/v1/products';
+    const payload = { name: 'Chiếc' };
+    const inactive = await db.insertInto('products').values({
+      sku: 'ARCHIVED-UNIT', name: 'SKU ngừng kinh doanh', active: false,
+    }).returning('id').executeTakeFirstOrThrow();
+    await db.insertInto('stock_balances').values({ warehouse_id:
+      (await db.selectFrom('warehouses').select('id').where('active', '=', true).executeTakeFirstOrThrow()).id,
+      product_id: inactive.id, on_hand: 4 }).execute();
+    const archivedSearch = products + '?q=ARCHIVED-UNIT';
+    const auditQueue = archivedSearch + '&unitStatus=unassigned';
+    expect((await fastify.inject({ method: 'GET', url: archivedSearch, headers: owner })).json()).toEqual([]);
+    expect((await fastify.inject({ method: 'GET', url: auditQueue, headers: staff })).json()).toEqual([]);
+    expect((await fastify.inject({ method: 'GET', url: auditQueue, headers: owner })).json()).toEqual([
+      { id: inactive.id, sku: 'ARCHIVED-UNIT', name: 'SKU ngừng kinh doanh', onHand: 4, baseUnit: null },
+    ]);
+
+    expect((await fastify.inject({ method: 'GET', url: units })).statusCode).toBe(401);
+    expect((await fastify.inject({ method: 'GET', url: units, headers: expired })).statusCode).toBe(401);
+    expect((await fastify.inject({ method: 'GET', url: units, headers: orders })).statusCode).toBe(403);
+    expect((await fastify.inject({ method: 'GET', url: units, headers: staff })).statusCode).toBe(200);
+    const wrongOrigin = await fastify.inject({ method: 'POST', url: units, headers: { ...owner, origin: 'http://localhost:5174' }, payload });
+    expect(wrongOrigin.statusCode).toBe(403);
+    expect(wrongOrigin.json().code).toBe('ORIGIN_REJECTED');
+    expect((await fastify.inject({ method: 'POST', url: units, headers: staff, payload })).statusCode).toBe(403);
+    const add = await fastify.inject({ method: 'POST', url: units, headers: owner, payload });
+    expect(add.statusCode).toBe(201);
+    const unit = add.json();
+    const unitPath = units + '/' + unit.id;
+    expect((await fastify.inject({ method: 'PATCH', url: unitPath, headers: staff, payload })).statusCode).toBe(403);
+    expect((await fastify.inject({ method: 'DELETE', url: unitPath, headers: staff })).statusCode).toBe(403);
+    const unused = await fastify.inject({ method: 'POST', url: units, headers: owner, payload: { name: 'Que' } });
+    expect((await fastify.inject({ method: 'DELETE', url: units + '/' + unused.json().id, headers: owner })).statusCode).toBe(204);
+    const rename = await fastify.inject({ method: 'PATCH', url: unitPath, headers: owner, payload: { name: 'Miếng' } });
+    expect(rename.json()).toMatchObject({ id: unit.id, name: 'Miếng' });
+    for (const baseUnitId of [undefined, 'bad-id', randomUUID()]) {
+      const response = await fastify.inject({ method: 'POST', url: products, headers: staff,
+        payload: { sku: 'API-UNIT', name: 'SKU thử', baseUnitId } });
+      expect(response.statusCode).toBe(422);
+    }
+    const product = await fastify.inject({ method: 'POST', url: products, headers: staff,
+      payload: { sku: 'API-UNIT', name: 'SKU thử', baseUnitId: unit.id } });
+    expect(product.statusCode).toBe(201);
+    expect(product.json()).toMatchObject({ sku: 'API-UNIT', onHand: 0, baseUnit: { id: unit.id, name: 'Miếng' } });
+    const baseUrl = products + '/' + product.json().id + '/base-unit';
+    expect((await fastify.inject({ method: 'PUT', url: baseUrl, headers: staff, payload: { baseUnitId: unit.id } })).statusCode).toBe(403);
+    expect((await fastify.inject({ method: 'PUT', url: baseUrl, headers: owner, payload: { baseUnitId: unit.id } })).statusCode).toBe(200);
+    expect((await fastify.inject({ method: 'DELETE', url: unitPath, headers: owner })).json().code).toBe('UNIT_IN_USE');
+    expect((await fastify.inject({ method: 'PATCH', url: units + '/' + randomUUID(), headers: owner, payload })).statusCode).toBe(404);
+  });
+});

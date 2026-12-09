@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 test('locks draft edits while saving and keeps the values on failure', async ({ page }) => {
-  const product = { id: 'b0b834c5-ff6c-4681-8a3b-fd037f65d371', sku: 'PN-001', name: 'Hàng mẫu', onHand: 0 };
+  const product = { id: 'b0b834c5-ff6c-4681-8a3b-fd037f65d371', sku: 'PN-001', name: 'Hàng mẫu', onHand: 0, baseUnit: null };
   const response = Promise.withResolvers<void>();
   await page.route('**/api/v1/session', route => route.fulfill({
     json: { id: 'preview-user', role: 'ADMIN', displayName: 'Nhân viên kiểm thử' },

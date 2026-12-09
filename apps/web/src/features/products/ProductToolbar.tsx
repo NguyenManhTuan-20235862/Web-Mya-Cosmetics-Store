@@ -14,6 +14,7 @@ const sampleActions = [
 type ProductToolbarProps = {
   catalog: ProductCatalog;
   canWrite: boolean;
+  canManageUnits: boolean;
   query: string;
   onSearch: (query: string) => void;
   filterId: string;
@@ -23,7 +24,7 @@ type ProductToolbarProps = {
 };
 
 export function ProductToolbar({
-  catalog, canWrite, query, onSearch, filterId, showFilters, onToggleFilters, onCreated,
+  catalog, canWrite, canManageUnits, query, onSearch, filterId, showFilters, onToggleFilters, onCreated,
 }: ProductToolbarProps) {
   const preview = Boolean(catalog.previewFacets);
   const [panel, setPanel] = useState<'search' | 'create' | null>(null);
@@ -110,7 +111,7 @@ export function ProductToolbar({
                 <ListToolbarIcon name="plus" /> Tạo mới <ListToolbarIcon name="chevron" />
               </button>
               <div id={createPanelId} className="list-toolbar-popover product-create-options" hidden={panel !== 'create'}>
-                <ProductCreateDialog catalog={catalog} onCreated={onCreated} launcher={{
+                <ProductCreateDialog catalog={catalog} canManageUnits={canManageUnits} onCreated={onCreated} launcher={{
                   button: <button type="button" className="button secondary" onClick={() => setPanel(null)}>Tạo hàng hóa</button>,
                   restoreFocus: () => createButton.current?.focus(),
                 }} />
@@ -124,7 +125,7 @@ export function ProductToolbar({
             </button>
           ))}
         </div>
-      ) : canWrite && <ProductCreateDialog catalog={catalog} onCreated={onCreated} />}
+      ) : canWrite && <ProductCreateDialog catalog={catalog} canManageUnits={canManageUnits} onCreated={onCreated} />}
     </div>
   );
 }

@@ -8,7 +8,8 @@ export interface Schema {
   users: { id: Generated<string>; issuer: string; subject: string; display_name: string; role: Role; active: Generated<boolean> };
   sessions: { token_hash: string; user_id: string; expires_at: Date };
   oidc_flows: { state_hash: string; verifier: string; nonce: string; expires_at: Date };
-  products: { id: Generated<string>; sku: string; name: string; active: Generated<boolean>; created_at: Timestamp };
+  units: { id: Generated<string>; name: string; normalized_name: string };
+  products: { id: Generated<string>; sku: string; name: string; base_unit_id: string | null; active: Generated<boolean>; created_at: Timestamp };
   stock_balances: { warehouse_id: string; product_id: string; on_hand: Generated<number>; reserved: Generated<number>; version: Generated<number> };
   purchase_receipts: { id: Generated<string>; code: string; status: 'DRAFT' | 'COMPLETED'; warehouse_id: string; supplier_name: string; note: string; created_by: string; created_at: Timestamp; completed_at: Date | null };
   purchase_receipt_lines: { id: Generated<string>; receipt_id: string; product_id: string; sku_snapshot: string; name_snapshot: string; quantity: number; unit_price_minor: string };

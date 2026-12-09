@@ -6,15 +6,34 @@ import type { CatalogProduct, ProductCatalog } from './product-catalog.js';
 const stockNumber = new Intl.NumberFormat('vi-VN');
 const date = new Intl.DateTimeFormat('vi-VN', { dateStyle: 'short', timeZone: 'UTC' });
 
+export function summarizeStock(rows: CatalogProduct[]) {
+  const byUnit = new Map<string, { name: string; onHand: number }>();
+  let unassigned = 0;
+  let reserved = 0;
+  for (const product of rows) {
+    reserved += product.reserved ?? 0;
+    if (!product.baseUnit) {
+      unassigned++;
+      continue;
+    }
+    const { id, name } = product.baseUnit;
+    const previous = byUnit.get(id);
+    byUnit.set(id, { name, onHand: (previous?.onHand ?? 0) + product.onHand });
+  }
+  return { byUnit, unassigned, reserved };
+}
+
 type ProductTableProps = {
   rows: CatalogProduct[];
-  summary: { onHand: number; reserved: number } | undefined;
+  summary: ReturnType<typeof summarizeStock> | undefined;
   catalog: ProductCatalog;
   canSeeLedger: boolean;
-  showDetails: boolean;
+  preview: boolean;
+  canManageUnits: boolean;
+  onAssigned?: (() => void) | undefined;
 };
 
-export function ProductTable({ rows, summary, catalog, canSeeLedger, showDetails }: ProductTableProps) {
+export function ProductTable({ rows, summary, catalog, canSeeLedger, canManageUnits, preview: showDetails, onAssigned }: ProductTableProps) {
   const [selected, setSelected] = useState<Set<string>>(() => new Set());
   const [starred, setStarred] = useState<Set<string>>(() => new Set());
   const [expandedId, setExpandedId] = useState<string | null>(null);
@@ -94,13 +113,18 @@ export function ProductTable({ rows, summary, catalog, canSeeLedger, showDetails
         <tr>
           <th scope="row" colSpan={showDetails ? 6 : 2}
             aria-label={showDetails ? 'Tổng tồn kho và khách đặt' : 'Tổng tồn kho'} />
-          <td className="numeric">{stockNumber.format(summary.onHand)}</td>
+          <td className="numeric product-stock-summary">
+            {[...summary.byUnit.entries()].map(([id, unit]) => (
+              <div key={id}>{stockNumber.format(unit.onHand)} {unit.name}</div>
+            ))}
+            {summary.unassigned > 0 && <div>{stockNumber.format(summary.unassigned)} SKU chưa gán đơn vị</div>}
+          </td>
           {showDetails && <td className="numeric">{stockNumber.format(summary.reserved)}</td>}
           <td colSpan={showDetails ? 3 : 1 + Number(showLedgerColumn)} />
         </tr>
       </tbody>
       {rows.map(product => {
-        const expanded = showDetails && expandedId === product.id;
+        const expanded = expandedId === product.id;
         return (
           <tbody key={product.id} data-expanded={expanded || undefined}>
             <tr className={showDetails ? 'product-preview-row' : undefined}
@@ -124,17 +148,18 @@ export function ProductTable({ rows, summary, catalog, canSeeLedger, showDetails
               )}
               <td className="product-code">{product.sku}</td>
               <td className="product-name">
-                {showDetails ? (
-                  <button type="button" className="product-row-name" aria-expanded={expanded}
-                    aria-controls={expanded ? detailId : undefined} onClick={() => toggleDetails(product.id)}>
-                    <ProductThumbnail />
-                    <span className="product-name-text" title={product.name}>{product.name}</span>
-                  </button>
-                ) : product.name}
+                <button type="button" className="product-row-name" aria-expanded={expanded}
+                  aria-controls={expanded ? detailId : undefined} onClick={() => toggleDetails(product.id)}>
+                  {showDetails && <ProductThumbnail />}
+                  <span className="product-name-text" title={product.name}>{product.name}</span>
+                </button>
               </td>
               {showDetails && <td className="numeric">{formatProductPrice(product.salePrice)}</td>}
               {showDetails && <td className="numeric">{formatProductPrice(product.costPrice)}</td>}
-              <td className="numeric product-stock-value">{stockNumber.format(product.onHand)}</td>
+              <td className="numeric product-stock-value">
+                {product.baseUnit ? stockNumber.format(product.onHand) + ' ' + product.baseUnit.name : stockNumber.format(product.onHand)}
+                {!product.baseUnit && <small className="product-unit-missing">Chưa gán đơn vị</small>}
+              </td>
               {showDetails && <td className="numeric">{stockNumber.format(product.reserved ?? 0)}</td>}
               {showDetails && <td>{product.createdOn ? <time dateTime={product.createdOn}>{date.format(new Date(product.createdOn))}</time> : '—'}</td>}
               {showDetails && <td>{stockForecast?.options.find(option => option.value === product.expectedOut)?.label ?? '—'}</td>}
@@ -146,8 +171,9 @@ export function ProductTable({ rows, summary, catalog, canSeeLedger, showDetails
               {showLedgerColumn && <td><StockLedgerDialog catalog={catalog} productId={product.id} sku={product.sku} /></td>}
             </tr>
             {expanded && (
-              <tr className="product-detail-row"><td colSpan={11}>
-                <ProductDetails id={detailId} product={product} catalog={catalog} canSeeLedger={canSeeLedger} />
+              <tr className="product-detail-row"><td colSpan={showDetails ? 11 : 4 + Number(showLedgerColumn)}>
+                <ProductDetails id={detailId} product={product} catalog={catalog} canSeeLedger={canSeeLedger}
+                  canManageUnits={canManageUnits} onAssigned={onAssigned} />
               </td></tr>
             )}
           </tbody>

@@ -1,6 +1,6 @@
 # Swagger và OpenAPI của Mya
 
-[Hợp đồng OpenAPI](openapi.yaml) mô tả 8 thao tác ứng dụng ở `/api/v1`. File này cấp kiểu cho frontend. Controller triển khai một số endpoint đăng nhập và tình trạng chạy ngoài hợp đồng ứng dụng, gồm `/auth/login`, `/auth/callback`, `/auth/logout`, `/health/live` và `/health/ready`.
+[Hợp đồng OpenAPI](openapi.yaml) mô tả 13 thao tác ứng dụng ở `/api/v1`. File này cấp kiểu cho frontend. Controller triển khai một số endpoint đăng nhập và tình trạng chạy ngoài hợp đồng ứng dụng, gồm `/auth/login`, `/auth/callback`, `/auth/logout`, `/health/live` và `/health/ready`.
 
 ## Xem Swagger UI local
 
@@ -19,15 +19,20 @@ Dừng bằng `docker compose -f docs/swagger.compose.yaml down`. Xem tùy chọ
 | Thao tác | Quyền | Hành vi |
 |---|---|---|
 | `GET /api/v1/session` | Đã đăng nhập | Trả ID, tên hiển thị và vai trò. |
-| `GET /api/v1/products?q=...` | Đã đăng nhập | Tìm theo SKU hoặc tên, tối đa 100 kết quả. Query tối đa 100 ký tự sau khi trim. |
-| `POST /api/v1/products` | ADMIN, WAREHOUSE | Tạo SKU, trả 201. SKU được trim và viết hoa. SKU trùng trả 409. |
+| `GET /api/v1/products?q=...` | Đã đăng nhập | Tìm SKU hoặc tên, tối đa 100 kết quả. `unitStatus=unassigned` lọc SKU chưa gán trước khi áp giới hạn. Bộ lọc này bao gồm SKU ngừng kinh doanh khi người gọi là ADMIN. Mỗi SKU trả `baseUnit` gồm ID và tên, hoặc `null`. |
+| `POST /api/v1/products` | ADMIN, WAREHOUSE | Tạo SKU, trả 201. Bắt buộc `baseUnitId` trỏ đến đơn vị hợp lệ. SKU được trim và viết hoa. SKU trùng trả 409. |
+| `GET /api/v1/units` | ADMIN, WAREHOUSE | Trả danh mục đơn vị gồm ID, tên và số SKU đang tham chiếu, kể cả SKU ngừng kinh doanh. |
+| `POST /api/v1/units` | ADMIN | Tạo từ `{ name }`, trả 201. Tên trùng sau chuẩn hóa trả 409. |
+| `PATCH /api/v1/units/{id}` | ADMIN | Đổi tên từ `{ name }` và giữ ID. Đơn vị không tồn tại trả 404. |
+| `DELETE /api/v1/units/{id}` | ADMIN | Xóa đơn vị chưa được dùng, trả 204. Đang được dùng trả 409. |
+| `PUT /api/v1/products/{id}/base-unit` | ADMIN | Gán `{ baseUnitId }` cho SKU cũ. Gửi lại cùng ID trả 200. Gửi ID khác sau khi đã gán trả 409. |
 | `GET /api/v1/products/{id}/stock-ledger` | ADMIN, WAREHOUSE, ACCOUNTING | Trả tối đa 100 biến động gần nhất. |
 | `GET /api/v1/purchase-receipts` | ADMIN, WAREHOUSE, ACCOUNTING | Trả tối đa 100 phiếu, gồm trạng thái PDF. |
 | `POST /api/v1/purchase-receipts` | ADMIN, WAREHOUSE | Lưu nháp, trả 201. Tồn kho giữ nguyên. |
 | `POST /api/v1/purchase-receipts/{id}/complete` | ADMIN, WAREHOUSE | Trả 200, ghi tăng tồn và xếp việc tạo PDF. Gọi lại phiếu hoàn thành trả cùng document ID. |
 | `GET /api/v1/documents/{id}/pdf` | ADMIN, WAREHOUSE, ACCOUNTING | Trả `application/pdf` khi sẵn sàng. Thiếu bản ghi trả 404, tệp chưa sẵn sàng trả 409. |
 
-Đăng nhập qua ứng dụng để trình duyệt nhận cookie phiên `mya_session`. Với POST từ trình duyệt, API yêu cầu `Origin` trùng `APP_ORIGIN`. Lỗi nghiệp vụ có kiểu `application/problem+json`, với `status`, `code`, `detail` và `requestId`. Dùng các test local hiện có để kiểm quyền, thao tác ghi và đường tải PDF.
+Đăng nhập qua ứng dụng để trình duyệt nhận cookie phiên `mya_session`. Với lệnh ghi từ trình duyệt, API yêu cầu `Origin` trùng `APP_ORIGIN`. Lỗi nghiệp vụ có kiểu `application/problem+json`, với `status`, `code`, `detail` và `requestId`. Dùng các test local hiện có để kiểm quyền, thao tác ghi và đường tải PDF.
 
 ## Dữ liệu mẫu tạo phiếu nhập
 

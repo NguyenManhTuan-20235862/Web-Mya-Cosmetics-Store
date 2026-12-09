@@ -1,0 +1,30 @@
+.units-page {
+  display: grid;
+  gap: var(--mya-space-4);
+  max-width: 56rem;
+  margin-inline: auto;
+}
+
+.units-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: var(--mya-space-3);
+}
+
+.units-heading p {
+  margin: 0 0 var(--mya-space-1);
+  color: var(--mya-color-text-muted);
+}
+
+.units-table th[scope="row"] {
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+
+.units-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--mya-space-2);
+}

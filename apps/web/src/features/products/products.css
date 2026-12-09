@@ -274,3 +274,14 @@
   text-decoration: underline;
   text-underline-offset: 0.15em;
 }
+
+.product-unit-missing {
+  display: block;
+  color: var(--mya-color-text-muted);
+  font-weight: 400;
+}
+
+.product-stock-summary,
+.product-stock-value {
+  overflow-wrap: anywhere;
+}

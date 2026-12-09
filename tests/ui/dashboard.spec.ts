@@ -69,7 +69,8 @@ test('changes rankings, handles empty attendance and fits the supported widths',
       await expect(navigation.getByRole('link', { name: 'Tổng quan' })).toHaveAttribute('aria-current', 'page');
       const linkPositions = await navigation.getByRole('link').evaluateAll(links =>
         links.map(link => Math.round(link.getBoundingClientRect().top)));
-      expect(linkPositions).toHaveLength(3);
+      await expect(navigation.getByRole('link', { name: 'Thiết lập' })).toBeVisible();
+      expect(linkPositions).toHaveLength(4);
       expect(new Set(linkPositions).size).toBe(1);
       await expect(header.getByRole('button', { name: 'Menu' })).toBeHidden();
     }

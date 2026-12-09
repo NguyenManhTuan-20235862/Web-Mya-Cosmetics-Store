@@ -8,6 +8,13 @@
 - Khi phiếu hoàn thành nhưng PDF đang chờ, xem log worker theo job ID và document ID. Kiểm Chromium, quyền bucket và trạng thái job. Worker thử lại lỗi tạm thời và lưu trạng thái thất bại khi hết lần thử.
 - Khi Docker Desktop đang dừng, bật ứng dụng và chờ Linux Engine sẵn sàng. Khi pnpm bị Windows từ chối tạo symlink, dùng PowerShell có quyền phù hợp với thư mục repo và giữ store tại `.local/pnpm-store`.
 
+## Phát hành danh mục đơn vị tính
+
+1. Xác nhận backup có thể khôi phục, sau đó áp dụng migration `002_product_base_units`. Đối chiếu số SKU và số dư trước/sau. SKU cũ chưa có đơn vị sẽ xuất hiện trong bộ lọc **Chưa gán đơn vị**.
+2. Phát hành API và web cùng lượt. API mới bắt buộc `baseUnitId` khi tạo SKU, nên cần làm mới các phiên web đang mở trước khi thao tác tạo hàng.
+3. Kiểm tra với tài khoản thử trên staging. Tạo một đơn vị, tạo một SKU tồn 0 và đối chiếu audit. Chỉ gán đơn vị cho SKU cũ sau khi xác nhận đơn vị đếm thực tế.
+4. Nếu cần quay lui ứng dụng, quay cả API và web về cùng bản trước, giữ migration đã áp dụng và dữ liệu đơn vị. Xác minh đọc danh mục và phiếu nhập bằng bản cũ trước khi mở lại thao tác ghi.
+
 ## Chuẩn bị staging và production
 
 - Xây ảnh API/worker từ `infra/docker/server.Dockerfile` bằng build target `api` hoặc `worker`, chạy web tĩnh từ `apps/web/dist`, định tuyến `/api` và `/auth` cùng origin qua HTTPS. Ảnh chạy bằng người dùng không phải root.

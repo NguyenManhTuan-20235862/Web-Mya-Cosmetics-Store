@@ -18,6 +18,7 @@ export function getWorkspaceAccess(role: WorkspaceSession['role']) {
   const canWriteInventory = role === 'ADMIN' || role === 'WAREHOUSE';
   return {
     canWriteInventory,
+    canManageUnits: role === 'ADMIN',
     canSeeReceipts: canWriteInventory || role === 'ACCOUNTING',
     canSeeLedger: canWriteInventory || role === 'ACCOUNTING',
   };

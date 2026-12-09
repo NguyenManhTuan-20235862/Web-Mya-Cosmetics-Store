@@ -13,6 +13,12 @@
 - Giữ một hợp đồng API tại `docs/openapi.yaml`. Quy trình cập nhật và cách xem ở [Swagger](docs/swagger.md). Sinh lại client từ spec nếu hợp đồng đổi. Không sửa tay file generated.
 - PDF phiếu nhập đọc từ snapshot đã chốt. Lưu tệp qua adapter S3. Chỉ trả PDF khi sẵn sàng và người gọi có quyền.
 
+## Báo tiến độ trước và trong khi triển khai
+
+- Trước khi sửa code, gửi checklist trong chat chính. Dùng tên màn hình làm tiêu đề lớn (ví dụ **Danh sách hàng hóa**) và liệt kê từng phần cần làm để hoàn thành phạm vi đã chốt của màn đó. Nếu đợt này chỉ làm một số phần, ghi rõ phần đang làm và phần để lượt sau.
+- Đánh dấu hạng mục đang làm trước khi bắt đầu. Tích `[x]` khi hạng mục đã triển khai và có kết quả kiểm chứng phù hợp. Giữ `[ ]` cho hạng mục còn dở, bị chặn hoặc đang chờ người dùng nghiệm thu, kèm trạng thái cụ thể.
+- Cập nhật checklist khi chuyển hạng mục hoặc khi có kết quả kiểm chứng, thay đổi phạm vi hay vấn đề cần xử lý. Với subagent, giao việc theo các hạng mục trong checklist và tổng hợp trạng thái tại chat chính.
+
 ## Kiểm tra và review
 
 - Đọc hướng dẫn theo thư mục, diff hoặc tệp thay đổi và caller liên quan. Xem script trước khi chạy. Môi trường kiểm thử ghi dữ liệu phải là local hoặc DB riêng hậu tố `_test`. Xin phép trước khi cài đặt, chạy lệnh có mạng, hoặc ghi ngoài vùng dự án và dữ liệu thử đã được cấp quyền.

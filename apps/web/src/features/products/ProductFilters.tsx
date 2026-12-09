@@ -20,6 +20,8 @@ type ProductFiltersProps = {
   filtered: boolean;
   onReset: () => void;
   onStock: (stock: StockFilter) => void;
+  unitStatus?: 'unassigned' | undefined;
+  onUnitStatus?: ((status: string) => void) | undefined;
   onFacet: (key: ProductFacetKey, value: string) => void;
 };
 
@@ -27,7 +29,7 @@ type ActiveFacet = ProductFacet & { value: string };
 const sampleChoices = ['Tất cả', 'Có', 'Không'] as const;
 
 export function ProductFilters({
-  id, expanded, stock, facets, filtered, onReset, onStock, onFacet,
+  id, expanded, stock, facets, filtered, onReset, onStock, onFacet, unitStatus, onUnitStatus,
 }: ProductFiltersProps) {
   const [category, ...additionalFacets] = facets;
   const preview = Boolean(category);
@@ -46,6 +48,15 @@ export function ProductFilters({
           {stockOptions.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
         </select>
       </label>
+      {onUnitStatus && (
+        <label className="field">
+          <span className="product-filter-title">Đơn vị tính</span>
+          <select value={unitStatus ?? ''} onChange={event => onUnitStatus(event.target.value)}>
+            <option value="">Tất cả</option>
+            <option value="unassigned">Chưa gán đơn vị</option>
+          </select>
+        </label>
+      )}
       {additionalFacets.map(facet =>
         facet.key === 'createdOn' || facet.key === 'expectedOut'
           ? <DateFacetField key={facet.key} facet={facet} onChange={onFacet} />

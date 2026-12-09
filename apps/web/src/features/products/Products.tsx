@@ -3,7 +3,7 @@ import { useSearchParams } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
 import { ListPagination, listPageSizes } from '../../app/ListPagination.js';
 import { ProductFilters, isStockFilter } from './ProductFilters.js';
-import { ProductTable } from './ProductTable.js';
+import { ProductTable, summarizeStock } from './ProductTable.js';
 import { ProductToolbar } from './ProductToolbar.js';
 import { productCatalog, type ProductCatalog, type ProductFacetKey } from './product-catalog.js';
 import './products.css';
@@ -11,14 +11,16 @@ import './products.css';
 type ProductsProps = {
   canWrite: boolean;
   canSeeLedger: boolean;
+  canManageUnits?: boolean;
   catalog?: ProductCatalog;
 };
 
-export function Products({ canWrite, canSeeLedger, catalog = productCatalog }: ProductsProps) {
+export function Products({ canWrite, canSeeLedger, canManageUnits = false, catalog = productCatalog }: ProductsProps) {
   const [params, setParams] = useSearchParams();
   const [showFilters, setShowFilters] = useState(false);
   const [hideDesktopFilters, setHideDesktopFilters] = useState(false);
   const filterId = useId();
+  const heading = useRef<HTMLHeadingElement>(null);
   const scroller = useRef<HTMLDivElement>(null);
   const desktopToggleLabel = hideDesktopFilters ? 'Hiện bộ lọc' : 'Ẩn bộ lọc';
   const q = params.get('q') ?? '';
@@ -29,7 +31,8 @@ export function Products({ canWrite, canSeeLedger, catalog = productCatalog }: P
     return { ...facet, value: facet.options.some(option => option.value === value) ? value : '' };
   });
   const activeFacets = facets.filter(facet => facet.value);
-  const products = useQuery({ queryKey: ['products', q], queryFn: () => catalog.list(q) });
+  const unitStatus = params.get('unitStatus') === 'unassigned' ? 'unassigned' : undefined;
+  const products = useQuery({ queryKey: ['products', q, unitStatus], queryFn: () => catalog.list(q, unitStatus) });
   const rows = products.data?.filter(product => {
     const stockMatches = stock === 'all' || (stock === 'out' ? product.onHand === 0 : product.onHand > 0);
     return stockMatches && activeFacets.every(({ key, value }) => product[key] === value ||
@@ -42,17 +45,14 @@ export function Products({ canWrite, canSeeLedger, catalog = productCatalog }: P
   const page = Number.isSafeInteger(requestedPage) && requestedPage > 0 ? Math.min(requestedPage, pageCount) : 1;
   const offset = (page - 1) * pageSize;
   const visibleRows = rows?.slice(offset, offset + pageSize);
-  const filtered = Boolean(q || stock !== 'all' || activeFacets.length);
-  const summary = rows?.reduce((sum, item) => ({
-    onHand: sum.onHand + item.onHand,
-    reserved: sum.reserved + (item.reserved ?? 0),
-  }), { onHand: 0, reserved: 0 });
+  const filtered = Boolean(q || unitStatus || stock !== 'all' || activeFacets.length);
+  const summary = rows && summarizeStock(rows);
 
   useLayoutEffect(() => {
     if (scroller.current) scroller.current.scrollTop = 0;
   }, [params, page]);
 
-  function changeFilter(key: 'q' | 'stock' | ProductFacetKey, value: string) {
+  function changeFilter(key: 'q' | 'stock' | 'unitStatus' | ProductFacetKey, value: string) {
     setParams(previous => {
       const next = new URLSearchParams(previous);
       if (value) next.set(key, value);
@@ -65,7 +65,7 @@ export function Products({ canWrite, canSeeLedger, catalog = productCatalog }: P
   function resetFilters() {
     setParams(previous => {
       const next = new URLSearchParams(previous);
-      ['q', 'stock', 'page', ...facets.map(facet => facet.key)].forEach(key => next.delete(key));
+      ['q', 'stock', 'unitStatus', 'page', ...facets.map(facet => facet.key)].forEach(key => next.delete(key));
       return next;
     });
   }
@@ -92,11 +92,11 @@ export function Products({ canWrite, canSeeLedger, catalog = productCatalog }: P
   return (
     <div className="products-page list-layout viewport-workspace" data-desktop-filters-hidden={hideDesktopFilters}>
       <header className="page-heading product-heading">
-        <h1>Hàng hóa</h1>
+        <h1 ref={heading} tabIndex={-1}>Hàng hóa</h1>
         {catalog.previewFacets && <p className="product-preview-note">Dữ liệu mẫu</p>}
       </header>
 
-      <ProductToolbar catalog={catalog} canWrite={canWrite} query={q} onSearch={value => changeFilter('q', value)}
+      <ProductToolbar catalog={catalog} canWrite={canWrite} canManageUnits={canManageUnits} query={q} onSearch={value => changeFilter('q', value)}
         filterId={filterId} showFilters={showFilters} onToggleFilters={() => setShowFilters(open => !open)}
         onCreated={resetFilters} />
 
@@ -109,6 +109,7 @@ export function Products({ canWrite, canSeeLedger, catalog = productCatalog }: P
         <ProductFilters id={filterId} expanded={showFilters} stock={stock}
           facets={facets} filtered={filtered} onReset={resetFilters}
           onStock={value => changeFilter('stock', value === 'all' ? '' : value)}
+          unitStatus={unitStatus} onUnitStatus={catalog.previewFacets ? undefined : value => changeFilter('unitStatus', value)}
           onFacet={changeFilter} />
       </div>
 
@@ -122,12 +123,13 @@ export function Products({ canWrite, canSeeLedger, catalog = productCatalog }: P
               <button type="button" className="button secondary" onClick={() => void products.refetch()}>Thử lại</button>
             </div>
           )}
-          {stock !== 'all' && catalog.resultLimit && products.data?.length === catalog.resultLimit && (
-            <p className="product-list-message">Bộ lọc tồn áp dụng cho {catalog.resultLimit} kết quả API trả về.</p>
+          {catalog.resultLimit && products.data?.length === catalog.resultLimit && (
+            <p className="product-list-message">Tổng tồn chỉ tính trên tối đa {catalog.resultLimit} kết quả đã tải.</p>
           )}
           {rows?.length === 0 && <p className="product-list-message">Không có hàng hóa phù hợp.</p>}
           <ProductTable rows={visibleRows ?? []} summary={summary} catalog={catalog}
-            canSeeLedger={canSeeLedger} showDetails={Boolean(catalog.previewFacets)} />
+            canSeeLedger={canSeeLedger} canManageUnits={canManageUnits} preview={Boolean(catalog.previewFacets)}
+            onAssigned={() => heading.current?.focus()} />
         </div>
         {rows && (
           <ListPagination label="Phân trang hàng hóa" itemLabel="hàng hóa"

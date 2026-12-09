@@ -1,4 +1,5 @@
 import { useState, type KeyboardEvent } from 'react';
+import { AssignBaseUnit } from './AssignBaseUnit.js';
 import { LedgerEntries } from './StockLedgerDialog.js';
 import type { CatalogProduct, ProductCatalog } from './product-catalog.js';
 
@@ -34,12 +35,15 @@ type ProductDetailsProps = {
   product: CatalogProduct;
   catalog: ProductCatalog;
   canSeeLedger: boolean;
+  canManageUnits: boolean;
+  onAssigned?: (() => void) | undefined;
 };
 
-export function ProductDetails({ id, product, catalog, canSeeLedger }: ProductDetailsProps) {
+export function ProductDetails({ id, product, catalog, canSeeLedger, canManageUnits, onAssigned }: ProductDetailsProps) {
   const [tab, setTab] = useState<DetailTab>('info');
   const tabs = detailTabs.filter(item => canSeeLedger || item.id !== 'ledger');
-  const actual = number.format(product.onHand);
+  const quantity = (value: number) => product.baseUnit ? number.format(value) + ' ' + product.baseUnit.name : number.format(value);
+  const actual = quantity(product.onHand);
   const reserved = number.format(product.reserved ?? 0);
 
   function navigateTabs(event: KeyboardEvent<HTMLDivElement>) {
@@ -81,11 +85,16 @@ export function ProductDetails({ id, product, catalog, canSeeLedger }: ProductDe
               ['Mã hàng', product.sku],
               ['Loại hàng', product.productType ?? '—'],
               ['Tồn thực tế', actual],
+              ['Đơn vị cơ bản', product.baseUnit?.name ?? 'Chưa gán đơn vị'],
               ['Vị trí', product.location ?? '—'],
               ['Giá vốn', formatProductPrice(product.costPrice)],
               ['Giá bán', formatProductPrice(product.salePrice)],
               ['Khách đặt', reserved],
             ]} />
+            {canManageUnits && !product.baseUnit && catalog.assignBaseUnit && (
+              <AssignBaseUnit product={product} loadUnits={catalog.units}
+                assign={catalog.assignBaseUnit} onAssigned={onAssigned} />
+            )}
             <div className="product-detail-supplier">
               <h3>Nhà cung cấp</h3>
               <p>{product.supplier ?? 'Chưa có nhà cung cấp.'}</p>
@@ -97,7 +106,7 @@ export function ProductDetails({ id, product, catalog, canSeeLedger }: ProductDe
         {tab === 'stock' && <DetailFields items={[
           ['Tồn thực tế', actual],
           ['Khách đặt', reserved],
-          ['Tồn khả dụng', number.format(product.onHand - (product.reserved ?? 0))],
+          ['Tồn khả dụng', quantity(product.onHand - (product.reserved ?? 0))],
           ['Vị trí', product.location ?? '—'],
         ]} />}
       </div>

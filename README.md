@@ -81,6 +81,10 @@ Test UI chạy bằng Chromium và Vite ở cổng 5174. Các test trong `tests/
 - Docker build thành công cho cả API và worker. Smoke test với worker container không có mạng tạo PDF 21.278 byte.
 - Workflow đã có trong Git local. Lần chạy trên GitHub Actions và diễn tập phục hồi production chưa được kiểm chứng.
 
+## Đơn vị tính cho SKU
+
+Trong **Thiết lập → Hàng hóa → Đơn vị tính**, quản trị viên tạo danh mục theo hàng shop đang bán. Mỗi SKU mới phải chọn một đơn vị cơ bản. Để xử lý SKU cũ, vào **Hàng hóa**, chọn bộ lọc **Chưa gán đơn vị**, mở chi tiết SKU rồi gán đơn vị phù hợp. Thao tác gán giữ nguyên số tồn và chứng từ. Đơn vị đã gán được khóa trên SKU. Quản trị viên vẫn có thể đổi tên danh mục.
+
 ## Phạm vi hiện tại
 
 Có luồng danh mục → phiếu nhập nháp → hoàn thành → thẻ kho → PDF, kèm OIDC và phân quyền cơ bản. Danh mục và phiếu giới hạn 100 mục trong scaffold. Phân trang cursor, quản lý nhà cung cấp chính thức, sửa/đảo phiếu, cân bằng kiểm kho, giữ/xuất kho theo đơn, website nguồn, báo cáo, nhà cung cấp hóa đơn điện tử và giám sát production thuộc các chặng kế tiếp. PDF đang tạo là chứng từ nội bộ của phiếu nhập.
