@@ -1,5 +1,7 @@
 # Đặc tả website quản lý kho và xử lý đơn hàng tham chiếu KiotViet
 
+> **Tài liệu lịch sử (cập nhật 12/12/2026).** Đây là bản khảo sát ban đầu, không còn là nguồn nghiệp vụ. Phạm vi và quy tắc hiện hành nằm ở `docs/adr/` (bắt đầu từ ADR 0006), `docs-spec/07-management/decision-log.md` và Screen Spec trong `docs-spec/`. Các mục về Kênh bán, HĐĐT, giữ hàng và phạm vi "chưa đưa vào" dưới đây đã bị thay thế.
+
 **Ngày khảo sát:** 21/11/2026  
 **Trạng thái:** bản đặc tả đề xuất, cần chốt các quyết định ở mục 12 trước khi lập kế hoạch triển khai  
 **Phạm vi khách hàng đã xác nhận:** một kho; cần chứng từ PDF và hóa đơn điện tử VAT; website nguồn đơn hàng chưa được xây dựng.
