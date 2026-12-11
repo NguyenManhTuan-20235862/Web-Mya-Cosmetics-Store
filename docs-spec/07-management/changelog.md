@@ -186,3 +186,63 @@ Ghép 3 file Mẫu in; sửa 17 lượt đường dẫn ở System Pending Regis
 
 - [Quản lý tiền tệ](../02-screen-specs/thiet-lap/quan-ly-tien-te/SCR-SETTINGS-CURRENCY-001.md): Câu 02–10: chỉ VND. Câu 11–22: định dạng hiển thị 0–4 chữ số, mặc định 0. Câu 23–36: Decimal/Numeric, giá bán và thực thu/chi/công nợ/thanh toán VND nguyên; giá vốn nội bộ tối thiểu 6 chữ số thập phân, HALF_UP, bảo toàn tổng phân bổ. Precision/Scale chính xác, điểm làm tròn theo nghiệp vụ, cách định dạng mẫu in và tồn âm lịch sử vẫn cần giải quyết theo nguồn; không suy ra hợp đồng kỹ thuật hoàn chỉnh. Câu 48: không áp dụng cho số lượng, tỷ lệ, hệ số UOM.
 - [Quản lý người dùng](../02-screen-specs/thiet-lap/quan-ly-nguoi-dung/SCR-SETTINGS-USER-001.md): Câu 01–09, 26–48: một nguồn hồ sơ nhân viên/tài khoản, vòng đời tài khoản và thu hồi phiên; câu 49–60: chỉ Admin/Staff, không tạo vai trò tùy chỉnh, Admin bổ sung Pending (54/P09). Không mở rộng quyền chủ shop cho Admin bổ sung khi chưa giải quyết gate. Câu 63 giữ giới hạn Admin-only về giá. Câu 61–90: quyền nghiệp vụ, dữ liệu nhạy cảm, export độc lập, quyền own/others, backend enforcement và log; không vượt khóa sổ. Ma trận quyền kỹ thuật/mapping API P10 vẫn Pending.
+
+## PM-01 — Nguồn dữ liệu gốc Store–Origin (11/12/2026)
+
+Thêm mục “Tích hợp Store–Origin” vào Decision Log (DEC-INT-001–005) và ADR 0002. Không sửa code, không đổi đặc tả màn hình.
+
+## PM-02 — Lô/HSD (11/12/2026)
+
+Thêm mục “Lô/HSD” vào Decision Log (DEC-LOT-001–003) và ADR 0003. Cập nhật mục rủi ro trong ADR 0002. Không sửa code, không đổi đặc tả màn hình.
+
+## PM-03 — Phân quyền (11/12/2026)
+
+Thêm mục “Phân quyền” vào Decision Log (DEC-RBAC-001–004) và ADR 0004. Không sửa code, không đổi đặc tả màn hình.
+
+## PM-04 — Đơn website (11/12/2026)
+
+Thêm mục “Đơn website” vào Decision Log (DEC-WEB-001–004) và ADR 0005. Không sửa code, không đổi đặc tả màn hình.
+
+## PM-05 — Phạm vi go-live (11/12/2026)
+
+Thêm mục “Phạm vi go-live” vào Decision Log (DEC-SCOPE-001–004) và ADR 0006. Không sửa code, không đổi đặc tả màn hình.
+
+## PM-08, PM-09 — Đơn vị quy đổi và tab Thông tin (11/12/2026)
+
+Thêm Decision Log DEC-UOM-001–004, DEC-PINFO-001–004 và ADR 0007, 0008. Không sửa code, chưa sửa SCR-PRODUCT-001.
+
+## PM-07 — Mã tự sinh (11/12/2026)
+
+Thêm Decision Log DEC-CODE-001–004 và ADR 0009. Không sửa code.
+
+## PM-10 — Giá vốn (12/12/2026)
+
+Thêm Decision Log DEC-COST-001–005 và ADR 0010. Không sửa code.
+
+## PM-11 — Thao tác Hàng hóa đang hoãn (12/12/2026)
+
+Thêm Decision Log DEC-PACT-001–004 và ADR 0011. Không sửa code, chưa sửa SCR-PRODUCT-001.
+
+## PM-12 — Mẫu xuất và mẫu in (12/12/2026)
+
+Thêm Decision Log DEC-OUT-001–004 và ADR 0012. Không sửa code.
+
+## PM-14 — Thanh toán và COD (12/12/2026)
+
+Thêm Decision Log DEC-PAY-001–005 và ADR 0013. Không sửa code.
+
+## PM-23 — Hủy và đảo chứng từ (12/12/2026)
+
+Thêm Decision Log DEC-CXL-001–005 và ADR 0014. Không sửa code.
+
+## PM-16 — Pending trong 11 trang Thiết lập (12/12/2026)
+
+Thêm Decision Log DEC-SET-001–006 và ADR 0015. Không sửa code.
+
+## PM-18 — Tích hợp Store–Origin, phần nghiệp vụ (12/12/2026)
+
+Thêm Decision Log DEC-INT-006–009 và ADR 0016. Phần kỹ thuật chờ ARC-07. Không sửa code.
+
+## PM-22 — Phạm vi 3 báo cáo (12/12/2026)
+
+Thêm Decision Log DEC-RPT-001–003 và ADR 0017. Không sửa code.

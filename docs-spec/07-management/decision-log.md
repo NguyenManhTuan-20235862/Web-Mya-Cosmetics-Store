@@ -510,3 +510,191 @@ SGO-D001–105 CONFIRMED, [105 quyết định](settings-goods-decisions-v1.0.md
 
 - [Quản lý tiền tệ](../02-screen-specs/thiet-lap/quan-ly-tien-te/SCR-SETTINGS-CURRENCY-001.md): Câu 02–10: chỉ VND. Câu 11–22: định dạng hiển thị 0–4 chữ số, mặc định 0. Câu 23–36: Decimal/Numeric, giá bán và thực thu/chi/công nợ/thanh toán VND nguyên; giá vốn nội bộ tối thiểu 6 chữ số thập phân, HALF_UP, bảo toàn tổng phân bổ. Precision/Scale chính xác, điểm làm tròn theo nghiệp vụ, cách định dạng mẫu in và tồn âm lịch sử vẫn cần giải quyết theo nguồn; không suy ra hợp đồng kỹ thuật hoàn chỉnh. Câu 48: không áp dụng cho số lượng, tỷ lệ, hệ số UOM.
 - [Quản lý người dùng](../02-screen-specs/thiet-lap/quan-ly-nguoi-dung/SCR-SETTINGS-USER-001.md): Câu 01–09, 26–48: một nguồn hồ sơ nhân viên/tài khoản, vòng đời tài khoản và thu hồi phiên; câu 49–60: chỉ Admin/Staff, không tạo vai trò tùy chỉnh, Admin bổ sung Pending (54/P09). Không mở rộng quyền chủ shop cho Admin bổ sung khi chưa giải quyết gate. Câu 63 giữ giới hạn Admin-only về giá. Câu 61–90: quyền nghiệp vụ, dữ liệu nhạy cảm, export độc lập, quyền own/others, backend enforcement và log; không vượt khóa sổ. Ma trận quyền kỹ thuật/mapping API P10 vẫn Pending.
+
+## Tích hợp Store–Origin — 11/12/2026
+
+Chủ dự án chốt nguồn dữ liệu gốc (PM-01). Chi tiết và hệ quả: [ADR 0002](../../docs/adr/0002-store-source-of-truth.md).
+
+| Mã | Nội dung |
+| --- | --- |
+| DEC-INT-001 | Store là nơi duy nhất tạo/sửa hàng hóa: Product, SKU, mã, barcode, đơn vị và quy đổi, biến thể, nhóm hàng, thương hiệu, trạng thái kinh doanh. Origin giữ bản sao chỉ đọc |
+| DEC-INT-002 | Giá bán trên website lấy từ Bảng giá chung của Store. Giá gạch, coupon, tích điểm do Origin quản lý |
+| DEC-INT-003 | Store là nguồn gốc của tồn kho, chứng từ kho và giá vốn. Origin chỉ đọc tồn khả dụng |
+| DEC-INT-004 | Nội dung web (mô tả, cách dùng, thành phần, số công bố, ảnh web, slug/SEO, nổi bật, banner, đánh giá) do Origin quản lý, gắn với SKU nhận từ Store |
+| DEC-INT-005 | Cutover 17/01/2027: Origin ngừng ghi danh mục, giá và kho; dữ liệu Origin chuyển vào Store theo kế hoạch PM-19 |
+
+Chưa thuộc quyết định này: đơn website và mốc trừ kho (PM-04), lô/HSD (PM-02), cơ chế đồng bộ và xác thực (PM-18). Không thay đổi SFB-01–10.
+
+## Lô/HSD — 11/12/2026
+
+Chủ dự án chốt PM-02. Chi tiết và hệ quả: [ADR 0003](../../docs/adr/0003-no-lot-expiry-tracking.md).
+
+| Mã | Nội dung |
+| --- | --- |
+| DEC-LOT-001 | Store không quản lý lô/HSD trong phạm vi 5 tuần và bản go-live. Tồn, chứng từ, kiểm kho, thẻ kho, báo cáo đều theo SKU. SGO-D075 và SGO-P10 giữ Pending |
+| DEC-LOT-002 | Cutover chỉ chuyển tổng tồn theo SKU từ Origin, không chuyển thông tin lô. Việc có tính lô đã hết hạn vào tồn hay không thuộc PM-19 |
+| DEC-LOT-003 | Sau cutover, website không còn tự loại hàng hết hạn. Chủ shop theo dõi HSD ngoài hệ thống và loại hàng hết hạn khỏi tồn bằng phiếu Kiểm kho |
+
+Định hướng khi mở lại SGO-P10, chưa có hiệu lực: bắt buộc HSD theo cờ “Quản lý HSD” của từng SKU; cảnh báo sắp hết hạn mặc định trước 30 ngày, chỉnh được.
+
+## Phân quyền — 11/12/2026
+
+Chủ dự án chốt PM-03 trên nền SFB-09 và SCR-SETTINGS-USER-001 câu 49–90. Chi tiết và hệ quả: [ADR 0004](../../docs/adr/0004-rbac-admin-staff.md).
+
+| Mã | Nội dung |
+| --- | --- |
+| DEC-RBAC-001 | Một Admin duy nhất là chủ shop, không bị ngừng hoạt động hoặc hạ quyền; mọi tài khoản khác là Staff. P09 giữ Pending đến sau go-live |
+| DEC-RBAC-002 | [Danh mục quyền v0.1](employee-permission-catalog-v0.1.md) là bản nền cho P08. ARC-03 bổ sung quyền Báo cáo, Sổ quỹ, Thiết lập và mapping endpoint (P10); chủ dự án duyệt bản cuối trước BE-03 |
+| DEC-RBAC-003 | Không có mẫu quyền; Staff mới không có quyền nào, Admin tick từng quyền. Bỏ các vai trò kỹ thuật WAREHOUSE/ORDERS/ACCOUNTING |
+| DEC-RBAC-004 | Staff có quyền xem chứng từ mặc định chỉ thấy chứng từ của mình; “xem của người khác” và “sửa của người khác” là hai quyền riêng |
+
+## Đơn website — 11/12/2026
+
+Chủ dự án chốt PM-04. Chi tiết và hệ quả: [ADR 0005](../../docs/adr/0005-web-orders-as-bookings.md).
+
+| Mã | Nội dung |
+| --- | --- |
+| DEC-WEB-001 | Đơn website vào Store thành Phiếu đặt hàng (Phiếu tạm) và được xử lý trong Store: Xử lý đơn → Hóa đơn giao hàng → Vận đơn → trừ kho khi Đã lấy hàng. Màn quản lý đơn trên Filament chỉ đọc từ cutover |
+| DEC-WEB-002 | Phiếu lưu “Mã đơn web” làm tham chiếu ngoài để tìm, đối soát và chống trùng; không có trường, bộ lọc hay báo cáo Kênh bán (SFB-08 giữ nguyên) |
+| DEC-WEB-003 | Khách web ghép theo SĐT người nhận: đúng một khách thì gắn, chưa có thì tạo mới, trùng nhiều thì để Khách lẻ kèm cảnh báo; địa chỉ giao lưu snapshot |
+| DEC-WEB-004 | Không giữ hàng cho đơn web. Website chặn đặt khi tồn Store không đủ lúc đặt; thiếu hàng lúc tạo hóa đơn thì nhân viên xử lý với khách. Không override SFB-01 |
+
+Còn mở: phí giao hàng, coupon/điểm, thu tiền/COD (PM-14), ánh xạ trạng thái và hủy/trả đơn web (PM-18, ARC-07).
+
+## Phạm vi go-live — 11/12/2026
+
+Chủ dự án chốt PM-05. Danh sách màn theo nhóm và hệ quả: [ADR 0006](../../docs/adr/0006-go-live-scope.md).
+
+| Mã | Nội dung |
+| --- | --- |
+| DEC-SCOPE-001 | Nhóm A ghi thật 32 màn; nhóm B bản tối thiểu 5 màn (REPORT-001, 002, 004 chỉ Bán hàng; Lịch sử thao tác chỉ xem; Mẫu in dùng mẫu mặc định); nhóm C hoãn 7 màn (ORD-RET-002, REPORT-003/005/006/007, SETTINGS-SECURITY, SETTINGS-LOCK) |
+| DEC-SCOPE-002 | Bán tại quầy bằng Store: POS INV-002 bật đủ Bán thường, Bán nhanh, Bán giao hàng; ngừng bán trên KiotViet từ cutover |
+| DEC-SCOPE-003 | Đóng hoàn toàn G01, G06, G08, G09 trước go-live; G02–G05, G07 đóng đủ cho màn nhóm A/B; G10 không chặn go-live |
+| DEC-SCOPE-004 | Nếu đến ngày 28 còn màn nhóm A/B chưa xong thì giữ phạm vi và lùi go-live/cutover |
+
+Thay cho câu hỏi riêng của PM-13: RET-002 hoãn sau go-live.
+
+## Đơn vị quy đổi — 11/12/2026
+
+Chủ dự án chốt PM-08. Chi tiết: [ADR 0007](../../docs/adr/0007-conversion-units.md). Đóng phần còn mở của PRD-DEP-02/14 về độ chính xác, mã/barcode theo đơn vị và phạm vi chứng từ.
+
+| Mã | Nội dung |
+| --- | --- |
+| DEC-UOM-001 | Số lượng và hệ số quy đổi chỉ là số nguyên; hệ số đơn vị quy đổi ≥ 2 |
+| DEC-UOM-002 | Đơn vị quy đổi không có mã hàng/barcode riêng; chọn đơn vị trên dòng chứng từ |
+| DEC-UOM-003 | Dùng đơn vị quy đổi ở Nhập, Trả hàng nhập, Đặt hàng, Hóa đơn/POS, Trả hàng bán; Kiểm kho, thẻ kho, tồn, báo cáo và website theo đơn vị cơ bản |
+| DEC-UOM-004 | Khóa hệ số sau giao dịch đầu tiên; đổi thì ngừng đơn vị cũ, tạo đơn vị mới; dòng chứng từ lưu snapshot đơn vị và hệ số |
+
+## Tab Thông tin hàng hóa — 11/12/2026
+
+Chủ dự án chốt PM-09. Chi tiết: [ADR 0008](../../docs/adr/0008-product-info-tab.md).
+
+| Mã | Nội dung |
+| --- | --- |
+| DEC-PINFO-001 | Bắt buộc Tên, Nhóm hàng, Đơn vị cơ bản; trọng lượng lưu gram, nhập g/kg; NCC tự gắn khi phiếu nhập hoàn thành |
+| DEC-PINFO-002 | Chỉ có loại Hàng hóa; ẩn trường, cột, bộ lọc Loại hàng |
+| DEC-PINFO-003 | Bán trực tiếp theo từng đơn vị, mặc định bật; màn bán và website chỉ dùng đơn vị bật cờ của SKU đang kinh doanh |
+| DEC-PINFO-004 | Staff có quyền tạo/sửa hàng được tạo nhanh nhóm/thương hiệu/vị trí; sửa/xóa danh mục chỉ Admin ở Thiết lập |
+
+## Mã tự sinh — 11/12/2026
+
+Chủ dự án chốt PM-07. Bảng tiền tố đầy đủ: [ADR 0009](../../docs/adr/0009-auto-codes.md). Bổ sung cho SCR-SET-ORDER-001 câu 65–78 và BR-IC-002; đóng phần định dạng của HH22.
+
+| Mã | Nội dung |
+| --- | --- |
+| DEC-CODE-001 | Mọi mã = tiền tố + 6 chữ số đệm 0, tự dài thêm khi vượt; SP, PN, THN, KK, DH, HD, TH, VD, PT, PC, KH, NCC, NV. Phiếu thu/chi tự động cũng dùng PT/PC |
+| DEC-CODE-002 | SKU để trống mã thì sinh SP kế tiếp, bỏ qua số đã bị mã nhập tay chiếm |
+| DEC-CODE-003 | Bộ đếm nối tiếp số cuối KiotViet tại cutover; SP theo số lớn nhất đã chuyển, chứng từ/đối tượng theo số PM nhập |
+| DEC-CODE-004 | Không nhảy số: bộ đếm khóa dòng trong cùng giao dịch lưu; mã sinh khi lưu lần đầu, không dùng lại mã đã hủy |
+
+## Giá vốn — 12/12/2026
+
+Chủ dự án chốt PM-10. Công thức và ví dụ: [ADR 0010](../../docs/adr/0010-cost-contract.md). Đóng DEP-IC-003, DEP-IC-007, IMP2-D42 (phần chi phí) và phần giá vốn/tồn âm của G01.
+
+| Mã | Nội dung |
+| --- | --- |
+| DEC-COST-001 | WAC khi tồn trước > 0; khi tồn trước ≤ 0 giá vốn mới = giá nhập; nghiệp vụ xuất và kiểm kho tăng không đổi giá vốn; lưu 6 số lẻ, tiền làm tròn half-up |
+| DEC-COST-002 | Mang nguyên tồn âm từ hệ thống cũ sang; SKU tồn ≤ 0 không bán/xuất được cho tới khi tồn dương; có cảnh báo Tồn âm |
+| DEC-COST-003 | Giá vốn đầu kỳ lấy từ file KiotViet ngày cutover, thiếu thì lấy cost_price Origin |
+| DEC-COST-004 | SKU chưa có giá vốn khi kiểm kho tăng: Admin nhập giá vốn trên dòng, không gán 0 |
+| DEC-COST-005 | Chi phí nhập ngoài tiền hàng không vào giá vốn, ghi phiếu chi Sổ quỹ |
+
+## Thao tác Hàng hóa đang hoãn — 12/12/2026
+
+Chủ dự án chốt PM-11. Chi tiết: [ADR 0011](../../docs/adr/0011-product-deferred-actions.md). Thay PRD-DEC-66 cho các mục được mở.
+
+| Mã | Nội dung |
+| --- | --- |
+| DEC-PACT-001 | Mở Ngừng/Kích hoạt lại (Admin + Staff có quyền sửa hàng); SKU ngừng giữ tồn/lịch sử, ẩn khỏi màn bán và website, vẫn nhập/kiểm/trả được; chứng từ đang mở xử lý tiếp có cảnh báo |
+| DEC-PACT-002 | Mở Xóa chỉ cho Admin, chỉ SKU chưa từng có dòng chứng từ/biến động và tồn 0; xóa hẳn có audit; không đủ điều kiện thì gợi ý Ngừng kinh doanh |
+| DEC-PACT-003 | Hoãn In tem mã |
+| DEC-PACT-004 | Mở Ngừng/Kích hoạt hàng loạt (≤100 SKU, một giao dịch) và Xuất Excel theo bộ lọc; hoãn Import Excel và xóa hàng loạt |
+
+## Mẫu xuất và mẫu in — 12/12/2026
+
+Chủ dự án chốt PM-12. Chi tiết: [ADR 0012](../../docs/adr/0012-export-and-print.md). Đóng PRD-DEP-04 về định dạng xuất và phần khổ giấy của mẫu mặc định.
+
+| Mã | Nội dung |
+| --- | --- |
+| DEC-OUT-001 | Hóa đơn và Trả hàng bán có mẫu K80 và A4; các chứng từ khác A4 dọc; không làm mẫu Đổi trả |
+| DEC-OUT-002 | Mẫu mặc định gồm đầu trang shop, bảng dòng, tổng/đã trả/còn nợ; Hóa đơn in QR VietQR theo tài khoản mặc định và số còn phải trả |
+| DEC-OUT-003 | Xuất XLSX và CSV (UTF-8 BOM) toàn bộ kết quả lọc, cột tiền/giá vốn theo quyền, chống formula injection, có audit |
+| DEC-OUT-004 | Xuất tải ngay, tối đa 50.000 dòng; vượt thì yêu cầu thu hẹp bộ lọc |
+
+## Thanh toán và COD — 12/12/2026
+
+Chủ dự án chốt PM-14. Chi tiết: [ADR 0013](../../docs/adr/0013-payment-and-cod.md). Đóng G03, G04 ở mức đủ cho màn nhóm A.
+
+| Mã | Nội dung |
+| --- | --- |
+| DEC-PAY-001 | Tiền mặt + Chuyển khoản, trả kết hợp; trả thiếu thành nợ khách (bắt buộc chọn khách); thừa thì thối tiền mặt; mỗi lần thu sinh PT |
+| DEC-PAY-002 | Phiếu đặt nhận trả trước (PT), tự trừ vào hóa đơn khi chuyển; hủy phiếu đặt còn cọc chỉ Admin, kèm PC hoàn hoặc lý do giữ |
+| DEC-PAY-003 | COD là nợ khách đến khi xác nhận thủ công trên một/nhiều vận đơn với số thực nhận và tài khoản nhận; thiếu vẫn là nợ, Admin xóa nợ có lý do |
+| DEC-PAY-004 | Phí giao hàng thu khách là dòng riêng, không tính doanh thu; phí hãng trừ khi xác nhận COD tự sinh PC, phí trả riêng lập PC |
+| DEC-PAY-005 | Thời điểm tiền = lúc xác nhận (giờ VN); idempotency key; phiếu đã ghi không sửa số tiền, chỉ hủy theo PM-23 |
+
+## Hủy và đảo chứng từ — 12/12/2026
+
+Chủ dự án chốt PM-23. Ma trận đầy đủ: [ADR 0014](../../docs/adr/0014-cancel-reversal-matrix.md). Đóng G05 ở mức đủ cho màn nhóm A; đóng BR-IMP2-34, BR-RET-59, BOOK-D57, INV-D54, SHIP-D77, BR-SRET-14 về hủy.
+
+| Mã | Nội dung |
+| --- | --- |
+| DEC-CXL-001 | Phiếu nhập, Trả hàng nhập, Kiểm kho, Trả hàng bán đã hoàn thành không hủy; sửa sai bằng chứng từ ngược |
+| DEC-CXL-002 | Hóa đơn chỉ hủy khi chưa xuất kho (Admin): vận đơn hủy theo, xóa nợ/COD, tiền đã thu bắt buộc PC hoàn; đã xuất thì Trả hàng hoặc Chuyển hoàn |
+| DEC-CXL-003 | Hủy hóa đơn từ phiếu đặt: lượng trở về chưa xử lý, cọc quay về phiếu đặt, phiếu đặt mở lại |
+| DEC-CXL-004 | Staff chỉ hủy chứng từ mình tạo chưa phát sinh kho/tiền/nợ; còn lại chỉ Admin; bắt buộc lý do, audit, không hủy hàng loạt, không hồi tố |
+| DEC-CXL-005 | Phiếu thu/chi lập tay Admin hủy được (khôi phục công nợ); phiếu tự sinh chỉ hủy qua chứng từ nguồn; chuyển quỹ hủy cả hai vế |
+
+## Pending trong 11 trang Thiết lập — 12/12/2026
+
+Chủ dự án chốt PM-16. Bảng xử lý từng mục: [ADR 0015](../../docs/adr/0015-settings-pending-disposition.md).
+
+| Mã | Nội dung |
+| --- | --- |
+| DEC-SET-001 | Mục Pending chỉ thiếu ảnh giao diện: agent-fe tự thiết kế theo mẫu dùng chung, không chờ ảnh tham chiếu |
+| DEC-SET-002 | Ẩn Thu khác và In báo giá; trả hàng không giới hạn ngày, chỉ theo lượng đã mua chưa trả |
+| DEC-SET-003 | Không hạn mức/thời hạn công nợ; màn bán chỉ hiện nợ hiện tại của khách |
+| DEC-SET-004 | Chuyển hoàn: chỉ nhập lại kho lượng nhận về còn bán được (giá vốn lúc xuất); thiếu/mất/hỏng ghi trên vận đơn; bồi thường hãng lập phiếu thu tay |
+| DEC-SET-005 | Lịch sử thao tác lưu vĩnh viễn; in lại chứng từ cũ dùng snapshot thông tin cửa hàng lúc lập |
+| DEC-SET-006 | Tiền tệ chỉ VND không số lẻ, trang chỉ đọc; tiền numeric(18,0), đơn giá/giá vốn numeric(18,6) |
+
+## Tích hợp Store–Origin: nghiệp vụ — 12/12/2026
+
+Chủ dự án chốt phần nghiệp vụ của PM-18. Chi tiết: [ADR 0016](../../docs/adr/0016-store-origin-integration-business.md). Phần kỹ thuật chờ ARC-07.
+
+| Mã | Nội dung |
+| --- | --- |
+| DEC-INT-006 | Tồn khả dụng web = tồn thực tế − lượng phiếu đặt chưa xử lý; web hiện Còn hàng / Sắp hết (≤5) / Hết hàng, không hiện số |
+| DEC-INT-007 | 6 trạng thái web ánh xạ từ phiếu đặt/hóa đơn/vận đơn; khách tự hủy khi Chờ xác nhận và chưa trả trước |
+| DEC-INT-008 | Coupon giữ ở Origin, gửi sang Store thành giảm giá toàn phiếu kèm mã trong ghi chú; điểm thưởng tắt |
+| DEC-INT-009 | Thay đổi phản ánh lên web ≤1 phút qua outbox, đối soát mỗi đêm; lúc đặt hàng kiểm trực tiếp tồn và giá với Store, Store không phản hồi thì không nhận đơn |
+
+## Phạm vi 3 báo cáo — 12/12/2026
+
+Chủ dự án chốt PM-22. Chi tiết: [ADR 0017](../../docs/adr/0017-report-scope.md).
+
+| Mã | Nội dung |
+| --- | --- |
+| DEC-RPT-001 | Cuối ngày bật Bán hàng, Hàng hóa, Thu chi; Bán hàng bật Thời gian, Lợi nhuận gộp, Trả hàng (hoãn Giảm giá HĐ, Nhân viên); Hàng hóa chỉ Bán hàng |
+| DEC-RPT-002 | Doanh thu theo ngày bán (giờ VN), có cột Đã thu/Còn phải thu; ẩn cơ sở Thanh toán đủ điều kiện; không tính phí giao hàng và hóa đơn hủy |
+| DEC-RPT-003 | Staff được cấp xem Cuối ngày (mặc định giao dịch của mình); Bán hàng, Hàng hóa, giá vốn, lợi nhuận chỉ Admin; xuất/in theo cùng quyền |
