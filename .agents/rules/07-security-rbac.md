@@ -1,7 +1,7 @@
 ---
 paths:
   - "apps/server/src/**/*.ts"
-  - "apps/web/src/**/*.tsx"
+  - "apps/web/src/**/*.{ts,tsx}"
   - "tests/e2e/**/*.ts"
 ---
 
