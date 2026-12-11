@@ -6,6 +6,8 @@
 
 ## Bắt đầu tại đây — quy tắc hệ thống hiện hành
 
+**Từ 12/12/2026:** quyết định trong [ADR](../docs/adr/) thắng mọi tài liệu ở đây. Chữ "Pending" trong Screen Spec đọc theo [Đối chiếu Pending với ADR v1.0](08-system-review/System_Pending_Resolution_v1.0.md).
+
 [System Functional Baseline v1.0](08-system-review/System_Functional_Baseline_v1.0.md) ([HTML](08-system-review/System_Functional_Baseline_v1.0.html)) ưu tiên tại điểm mâu thuẫn. [Chỉ mục override](08-system-review/System_Override_Index_v1.0.md) · [AC hệ thống](06-testing/system-acceptance-v1.0.md). 30/31 màn có baseline giới hạn, RET-002 Draft, chưa production-ready.
 
 Các thư mục đánh số phân loại tài liệu theo nội dung. Trong mỗi thư mục, tài liệu riêng của từng menu và màn hình dùng đường dẫn con tương ứng, như `dashboard/` hoặc `hang-hoa/kiem-kho/`. Chỉ tạo thư mục con khi có tài liệu. Các danh mục và bảng phụ thuộc dùng chung đặt ở cấp thư mục đánh số.

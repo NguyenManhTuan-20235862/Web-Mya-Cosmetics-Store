@@ -1,5 +1,7 @@
 # SCR-SETTINGS-USER-001 — Thiết lập Quản lý người dùng
 
+> **Đối chiếu Pending 12/12/2026:** Chữ "Pending" trong đặc tả này được đọc theo [Đối chiếu Pending với ADR v1.0](../../../08-system-review/System_Pending_Resolution_v1.0.md) và [ADR](../../../../docs/adr/): mục đã có ADR/DEC thì làm theo, mục không có quyết định thì ẩn ở go-live, mục chỉ thiếu ảnh/chi tiết giao diện thì agent tự thiết kế. ADR thắng nội dung bên dưới.
+
 **Functional Baseline v1.0 giới hạn · tích hợp v1.8 · 06/12/2026**
 
 Chủ dự án đã xác nhận toàn bộ 90 đề xuất trong session; 10 mục Pending giữ nguyên. Mã SCR là mã quản lý tài liệu đề xuất do TXT chưa cấp mã màn hình. Không coi đây là lần kiểm chứng ảnh KiotViet.

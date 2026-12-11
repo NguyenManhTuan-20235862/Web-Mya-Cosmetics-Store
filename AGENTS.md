@@ -5,9 +5,10 @@
 - Web React/Vite ở `apps/web`. NestJS API và worker ở `apps/server`. Dùng client sinh từ OpenAPI ở `packages/api-client`.
 - Đọc nghiệp vụ theo thứ tự ưu tiên:
   1. [ADR](docs/adr/) — quyết định đã chốt, thắng mọi tài liệu khác.
-  2. [Decision Log](docs-spec/07-management/decision-log.md) và [System Functional Baseline](docs-spec/08-system-review/System_Functional_Baseline_v1.0.md) (SFB-01–10).
-  3. Screen Spec, business rule và AC/TC trong [docs-spec](docs-spec/).
-  4. Checklist tiến độ trong [docs/progress](docs/progress/).
+  2. [Đối chiếu Pending với ADR](docs-spec/08-system-review/System_Pending_Resolution_v1.0.md) — cách đọc chữ "Pending" trong Screen Spec.
+  3. [Decision Log](docs-spec/07-management/decision-log.md) và [System Functional Baseline](docs-spec/08-system-review/System_Functional_Baseline_v1.0.md) (SFB-01–10).
+  4. Screen Spec, business rule và AC/TC trong [docs-spec](docs-spec/).
+  5. Checklist tiến độ trong [docs/progress](docs/progress/).
 - [Kiến trúc](docs/inventory-system-architecture.md) dùng cho phần kỹ thuật chung. Các mục giữ hàng, đơn ngoài qua webhook và HĐĐT trong tài liệu đó đã bị ADR thay thế. [Đặc tả khảo sát KiotViet](docs/kiotviet-inventory-spec.md) chỉ còn là tài liệu lịch sử.
 - Phạm vi go-live theo [ADR 0006](docs/adr/0006-go-live-scope.md): 32 màn ghi thật, 5 màn bản tối thiểu, 7 màn hoãn. Bán tại quầy và đơn website (thành Phiếu đặt) đều xử lý trong Store. Không có Kênh bán, lô/HSD, HĐĐT.
 - Dùng mã nguồn và test để xác nhận phần đã triển khai. Hiện có đăng nhập, danh mục hàng hóa, nhập kho, thẻ kho và PDF phiếu nhập; các module còn lại theo lịch dự án. Các màn xem thử (component `*Preview`, dữ liệu `*-preview-data.ts` trong `apps/web/src/features`: sổ quỹ, khách hàng, đơn hàng, báo cáo, nhân viên…) chỉ chạy bằng dữ liệu mẫu, chưa có API; không coi là đã triển khai.

@@ -698,3 +698,17 @@ Chủ dự án chốt PM-22. Chi tiết: [ADR 0017](../../docs/adr/0017-report-s
 | DEC-RPT-001 | Cuối ngày bật Bán hàng, Hàng hóa, Thu chi; Bán hàng bật Thời gian, Lợi nhuận gộp, Trả hàng (hoãn Giảm giá HĐ, Nhân viên); Hàng hóa chỉ Bán hàng |
 | DEC-RPT-002 | Doanh thu theo ngày bán (giờ VN), có cột Đã thu/Còn phải thu; ẩn cơ sở Thanh toán đủ điều kiện; không tính phí giao hàng và hóa đơn hủy |
 | DEC-RPT-003 | Staff được cấp xem Cuối ngày (mặc định giao dịch của mình); Bán hàng, Hàng hóa, giá vốn, lợi nhuận chỉ Admin; xuất/in theo cùng quyền |
+
+## Pending còn lại trong Screen Spec — 12/12/2026
+
+Chủ dự án chốt 7 câu Q1–Q7 của [Đối chiếu Pending với ADR v1.0](../08-system-review/System_Pending_Resolution_v1.0.md). Chi tiết: [ADR 0018](../../docs/adr/0018-pending-resolution.md).
+
+| Mã | Nội dung |
+| --- | --- |
+| DEC-PND-001 | Không lùi ngày chứng từ; ngày = lúc hoàn thành/ghi nhận; ngày hóa đơn NCC là trường tham chiếu |
+| DEC-PND-002 | Trả hàng nhập giảm công nợ NCC; trả thừa thành khoản NCC nợ lại, thu bằng phiếu thu tay |
+| DEC-PND-003 | Thời gian giao = ngày giao dự kiến; hoàn thành = lúc Đã giao; Số ngày chờ = ngày đặt → hôm nay của phiếu chưa xong/hủy |
+| DEC-PND-004 | x/y trên phiếu đặt = đã lập hóa đơn / lượng đặt |
+| DEC-PND-005 | Có giảm giá dòng và toàn phiếu; giảm phiếu phân bổ theo tỷ lệ thành tiền, half-up, dư dồn dòng cuối |
+| DEC-PND-006 | Hóa đơn/vận đơn đã ghi nhận chỉ sửa thông tin phụ khi chưa lấy hàng; dòng, giá, tiền không sửa |
+| DEC-PND-007 | Ẩn 15 thao tác chưa có quy tắc (Gộp đơn, Kết thúc, Trả nhanh, VAT, Import NCC…); giữ Sao chép, Đổi khách, Hoàn cọc |

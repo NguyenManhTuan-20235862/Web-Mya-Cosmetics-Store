@@ -246,3 +246,7 @@ Thêm Decision Log DEC-INT-006–009 và ADR 0016. Phần kỹ thuật chờ ARC
 ## PM-22 — Phạm vi 3 báo cáo (12/12/2026)
 
 Thêm Decision Log DEC-RPT-001–003 và ADR 0017. Không sửa code.
+
+## Đối chiếu Pending trong Screen Spec với ADR (12/12/2026)
+
+Thêm [System_Pending_Resolution_v1.0](../08-system-review/System_Pending_Resolution_v1.0.md) và bảng từng dòng (.tsv) cho 695 dòng Pending của 44 Screen Spec: 389 đã có ADR/DEC, 67 thuộc màn hoãn, 82 agent tự quyết, 100 dòng ghi chú, 57 thuộc 7 câu Q1–Q7, đã chốt cùng ngày bằng DEC-PND-001–007 và [ADR 0018](../../docs/adr/0018-pending-resolution.md). Gắn banner "Đối chiếu Pending" dưới tiêu đề 44 Screen Spec Markdown và 39 bản HTML. Không sửa dòng gốc, không sửa code.

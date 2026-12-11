@@ -3,7 +3,7 @@ name: mya-stock-transaction
 description: Triển khai hoặc rà soát transaction kho của Mya (nhập, trả hàng nhập, kiểm kho, xuất bán, chuyển hoàn, trả hàng bán, tồn đầu kỳ), giá vốn bình quân, đơn vị quy đổi và thẻ kho.
 ---
 
-1. Đọc ADR 0003, 0005, 0007, 0009, 0010, 0014 và `docs-spec/04-business-rules/inventory-rules.md`, `stocktake-rules.md`. Xem migration hiện tại, `apps/server/src/modules/inventory/receive.ts` và `apps/server/src/modules/receiving/receipts.ts`. Trong `docs/inventory-system-architecture.md`, chỉ dùng phần khóa và transaction; mô hình giữ hàng `reserved` ở đó đã bị thay thế.
+1. Đọc ADR 0003, 0005, 0007, 0009, 0010, 0014, 0018 (không lùi ngày chứng từ) và `docs-spec/04-business-rules/inventory-rules.md`, `stocktake-rules.md`. Xem migration hiện tại, `apps/server/src/modules/inventory/receive.ts` và `apps/server/src/modules/receiving/receipts.ts`. Trong `docs/inventory-system-architecture.md`, chỉ dùng phần khóa và transaction; mô hình giữ hàng `reserved` ở đó đã bị thay thế.
 2. Quy tắc nghiệp vụ đã chốt:
    - **Không giữ hàng:** phiếu đặt không đổi tồn.
    - **Xuất bán:** cấm xuất vượt tồn (SFB-01). Hóa đơn giao hàng xuất kho một lần tại "Đã lấy hàng". Bán tại quầy xuất ngay khi ghi nhận.

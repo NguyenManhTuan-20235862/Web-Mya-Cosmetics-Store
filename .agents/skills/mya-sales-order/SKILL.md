@@ -3,7 +3,7 @@ name: mya-sales-order
 description: Triển khai hoặc rà soát luồng bán của Mya: phiếu đặt (gồm đơn web), hóa đơn/POS, vận đơn, giao hàng, chuyển hoàn, trả hàng bán, thanh toán, cọc, COD, công nợ khách, Sổ quỹ và hủy chứng từ.
 ---
 
-1. Đọc ADR 0005, 0006, 0013, 0014, 0015 (phần Đơn hàng, Giao hàng, Khách hàng), Screen Spec ORD-BOOK/INV/SHIP/DEL/RET-001, CUS-001, CASH-001 và business rule tương ứng trong `docs-spec/04-business-rules/`. RET-002 đã hoãn.
+1. Đọc ADR 0005, 0006, 0013, 0014, 0015 (phần Đơn hàng, Giao hàng, Khách hàng), 0018 (giảm giá, sửa hóa đơn, thao tác ẩn), Screen Spec ORD-BOOK/INV/SHIP/DEL/RET-001, CUS-001, CASH-001 và business rule tương ứng trong `docs-spec/04-business-rules/`. RET-002 đã hoãn.
 2. Luồng hàng:
    - Phiếu đặt không giữ tồn. Hóa đơn từ phiếu đặt chuyển toàn bộ phần chưa xử lý.
    - Hóa đơn giao hàng tự sinh vận đơn. Xuất kho tại "Đã lấy hàng" qua module inventory (skill `mya-stock-transaction`).
