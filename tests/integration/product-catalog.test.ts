@@ -1,0 +1,96 @@
+import { randomUUID } from 'node:crypto';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { up as initial } from '../../apps/server/migrations/001-initial.js';
+import { up as addBaseUnits } from '../../apps/server/migrations/002-product-base-units.js';
+import { up as addProductGroups } from '../../apps/server/migrations/003-product-groups.js';
+import { listProductCatalog, productCatalogQuery } from '../../apps/server/src/modules/catalog/products-page.js';
+import { listProducts } from '../../apps/server/src/modules/catalog/service.js';
+import { makeDb } from '../../apps/server/src/platform/db.js';
+
+const schema = 'product_catalog_' + randomUUID().replaceAll('-', '');
+const legacyId = randomUUID();
+const groupId = randomUUID();
+const stockedId = randomUUID();
+const emptyId = randomUUID();
+const archivedId = randomUUID();
+
+let root: ReturnType<typeof makeDb>;
+let db: ReturnType<typeof makeDb>;
+
+beforeAll(async () => {
+  const url = new URL(process.env.TEST_DATABASE_URL ?? 'postgresql://mya_dev:mya_dev_local@127.0.0.1:55432/mya_test');
+  if (!url.pathname.endsWith('_test')) throw new Error('Integration tests require an isolated *_test database');
+  root = makeDb(url.href);
+  await root.schema.createSchema(schema).execute();
+  url.searchParams.set('options', '-csearch_path=' + schema);
+  db = makeDb(url.href);
+  await initial(db);
+  await addBaseUnits(db);
+
+  await db.insertInto('products').values({ id: legacyId, sku: 'CU-001', name: 'Hàng cũ' }).execute();
+  const warehouse = await db.insertInto('warehouses').values({ code: 'TEST', name: 'Kho thử' })
+    .returning('id').executeTakeFirstOrThrow();
+  await db.insertInto('stock_balances').values({ warehouse_id: warehouse.id, product_id: legacyId, on_hand: 12 }).execute();
+
+  await db.transaction().execute(addProductGroups);
+  await db.insertInto('product_groups').values({ id: groupId, name: 'Son màu', created_at: new Date('2030-01-01T00:00:00Z') }).execute();
+  await db.insertInto('products').values([
+    { id: stockedId, sku: 'SON-01', name: 'Đỏ', product_group_id: groupId },
+    { id: emptyId, sku: 'SON-02', name: 'Cam', product_group_id: groupId },
+    { id: archivedId, sku: 'SON-03', name: 'Hồng', product_group_id: groupId, active: false },
+    ...Array.from({ length: 20 }, (_, i) => ({ sku: 'DON-' + i, name: 'Hàng đơn ' + i })),
+  ]).execute();
+  await db.insertInto('stock_balances').values({ warehouse_id: warehouse.id, product_id: stockedId, on_hand: 3 }).execute();
+});
+
+afterAll(async () => {
+  await db?.destroy();
+  if (root) {
+    await root.schema.dropSchema(schema).ifExists().cascade().execute();
+    await root.destroy();
+  }
+});
+
+describe('product catalog parent pagination', () => {
+  it('keeps old SKU identity and balances and retains the flat receipt picker', async () => {
+    const legacy = { id: legacyId, name: 'Hàng cũ', sku: 'CU-001', onHand: 12, baseUnit: null };
+    expect(await listProducts(db, 'CU-001')).toEqual([legacy]);
+    const result = await listProductCatalog(db, productCatalogQuery.parse({ q: 'CU-001' }), 'WAREHOUSE');
+    expect(result.items).toEqual([{ id: legacyId, name: 'Hàng cũ', isGroup: false, skus: [legacy] }]);
+    expect((await listProducts(db, 'SON')).map(sku => sku.sku).sort()).toEqual(['SON-01', 'SON-02']);
+  });
+
+  it('paginates parent rows, keeps children in the group, and orders deterministically', async () => {
+    const first = await listProductCatalog(db, productCatalogQuery.parse({}), 'ADMIN');
+    expect(first).toMatchObject({ page: 1, pageSize: 20, totalGroups: 22, totalSkus: 23 });
+    expect(first.items).toHaveLength(20);
+    expect(first.items[0]).toMatchObject({ id: groupId, name: 'Son màu', isGroup: true });
+    expect(first.items[0]?.skus.map(sku => sku.id).sort()).toEqual([stockedId, emptyId].sort());
+    const second = await listProductCatalog(db, productCatalogQuery.parse({ page: '2' }), 'ADMIN');
+    expect(second.items).toHaveLength(2);
+    expect([...first.items, ...second.items].map(row => row.id)).toHaveLength(22);
+    expect(new Set([...first.items, ...second.items].map(row => row.id)).size).toBe(22);
+    const clamped = await listProductCatalog(db, productCatalogQuery.parse({ page: '999', pageSize: '10' }), 'ADMIN');
+    expect(clamped).toMatchObject({ page: 3, pageSize: 10, totalGroups: 22, totalSkus: 23 });
+    expect(clamped.items).toHaveLength(2);
+  });
+
+  it('matches search and stock on the same SKU and only returns matching children', async () => {
+    const matching = await listProductCatalog(db, productCatalogQuery.parse({ q: 'SON-02', stock: 'out' }), 'ADMIN');
+    expect(matching).toMatchObject({ totalGroups: 1, totalSkus: 1 });
+    expect(matching.items[0]).toMatchObject({ id: groupId, skus: [{ id: emptyId, onHand: 0 }] });
+    const mismatched = await listProductCatalog(db, productCatalogQuery.parse({ q: 'SON-01', stock: 'out', page: '8' }), 'ADMIN');
+    expect(mismatched).toEqual({ items: [], page: 1, pageSize: 20, totalGroups: 0, totalSkus: 0 });
+    const byParent = await listProductCatalog(db, productCatalogQuery.parse({ q: 'Son màu', stock: 'in' }), 'ADMIN');
+    expect(byParent.items[0]).toMatchObject({ id: groupId, skus: [{ id: stockedId, onHand: 3 }] });
+  });
+
+  it('lets only the admin unassigned-unit queue see inactive products', async () => {
+    const query = { q: 'SON-03' };
+    expect((await listProductCatalog(db, productCatalogQuery.parse(query), 'ADMIN')).totalSkus).toBe(0);
+    const unassigned = productCatalogQuery.parse({ ...query, unitStatus: 'unassigned' });
+    expect((await listProductCatalog(db, unassigned, 'WAREHOUSE')).totalSkus).toBe(0);
+    const admin = await listProductCatalog(db, unassigned, 'ADMIN');
+    expect(admin.items[0]).toMatchObject({ id: groupId, skus: [{ id: archivedId, baseUnit: null }] });
+  });
+});

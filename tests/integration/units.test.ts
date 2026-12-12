@@ -2,6 +2,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { up as initial } from '../../apps/server/migrations/001-initial.js';
 import { up as addBaseUnits } from '../../apps/server/migrations/002-product-base-units.js';
+import { up as addColumnPreferences } from '../../apps/server/migrations/004-product-list-column-preferences.js';
 import { createApp } from '../../apps/server/src/bootstrap/app.js';
 import { assignBaseUnit, listProducts } from '../../apps/server/src/modules/catalog/service.js';
 import { createUnit, deleteUnit, listUnits, renameUnit, unitSchema } from '../../apps/server/src/modules/catalog/units.js';
@@ -59,6 +60,7 @@ beforeAll(async () => {
   legacyDocument = (await completeReceipt(db, admin, draft.id)).documentId;
   before = await inventoryHistory();
   await db.transaction().execute(addBaseUnits);
+  await db.transaction().execute(addColumnPreferences);
 
   const env: Config = {
     APP_ORIGIN: origin, API_HOST: '127.0.0.1', PORT: 3000, NODE_ENV: 'test', DATABASE_URL: url.href,
@@ -145,6 +147,32 @@ describe('base units on PostgreSQL', () => {
     expect(await listProducts(db, 'LIMIT-UOM', 'unassigned')).toEqual([
       { ...target, sku: 'LIMIT-UOM-MISSING', name: 'SKU cũ', onHand: 0, baseUnit: null },
     ]);
+  });
+
+  it('authorizes and isolates saved column preferences by the current session', async () => {
+    const fastify = app.getHttpAdapter().getInstance();
+    const url = '/api/v1/product-list-columns';
+    const owner = await session(admin);
+    const staff = await session(await user('WAREHOUSE'));
+    const saved = { columns: ['stock', 'sku'] };
+    const defaults = { columns: ['sku', 'name', 'stock', 'status'] };
+
+    expect((await fastify.inject({ method: 'GET', url })).statusCode).toBe(401);
+    expect((await fastify.inject({ method: 'GET', url, headers: owner })).json()).toEqual(defaults);
+    const put = await fastify.inject({ method: 'PUT', url, headers: owner, payload: saved });
+    expect(put.statusCode).toBe(200);
+    expect(put.json()).toEqual(saved);
+    expect((await fastify.inject({ method: 'GET', url, headers: staff })).json()).toEqual(defaults);
+    expect((await fastify.inject({
+      method: 'PUT', url, headers: staff, payload: { ...saved, userId: admin },
+    })).statusCode).toBe(422);
+    expect((await fastify.inject({ method: 'PUT', url, headers: owner, payload: { columns: [] } })).statusCode).toBe(422);
+    const wrongOrigin = await fastify.inject({
+      method: 'PUT', url, headers: { ...owner, origin: 'http://localhost:5174' }, payload: defaults,
+    });
+    expect(wrongOrigin.statusCode).toBe(403);
+    expect(wrongOrigin.json().code).toBe('ORIGIN_REJECTED');
+    expect((await fastify.inject({ method: 'GET', url, headers: owner })).json()).toEqual(saved);
   });
 
   it('enforces session, Origin, validation and roles through Fastify', async () => {

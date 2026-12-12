@@ -15,7 +15,7 @@ export type NavigationLink = {
 
 type WorkspaceRoute = NavigationLink & {
   access?: keyof WorkspaceAccess;
-  render: (access: WorkspaceAccess) => ReactNode;
+  render: (access: WorkspaceAccess, accountId: string) => ReactNode;
 };
 
 export const dashboardRoute = {
@@ -27,7 +27,10 @@ export const dashboardRoute = {
 export const productsRoute = {
   path: '/products',
   label: 'Hàng hóa',
-  render: (access: WorkspaceAccess) => <Products canWrite={access.canWriteInventory} canSeeLedger={access.canSeeLedger} canManageUnits={access.canManageUnits} />,
+  render: (access: WorkspaceAccess, accountId: string) => (
+    <Products key={accountId} accountId={accountId} canWrite={access.canWriteInventory}
+      canSeeLedger={access.canSeeLedger} canManageUnits={access.canManageUnits} />
+  ),
 } satisfies WorkspaceRoute;
 
 export const receiptsRoute = {

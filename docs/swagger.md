@@ -1,6 +1,6 @@
 # Swagger và OpenAPI của Mya
 
-[Hợp đồng OpenAPI](openapi.yaml) mô tả 13 thao tác ứng dụng ở `/api/v1`. File này cấp kiểu cho frontend. Controller triển khai một số endpoint đăng nhập và tình trạng chạy ngoài hợp đồng ứng dụng, gồm `/auth/login`, `/auth/callback`, `/auth/logout`, `/health/live` và `/health/ready`.
+[Hợp đồng OpenAPI](openapi.yaml) mô tả 16 thao tác ứng dụng ở `/api/v1`. File này cấp kiểu cho frontend. Controller triển khai một số endpoint đăng nhập và tình trạng chạy ngoài hợp đồng ứng dụng, gồm `/auth/login`, `/auth/callback`, `/auth/logout`, `/health/live` và `/health/ready`.
 
 ## Xem Swagger UI local
 
@@ -20,6 +20,9 @@ Dừng bằng `docker compose -f docs/swagger.compose.yaml down`. Xem tùy chọ
 |---|---|---|
 | `GET /api/v1/session` | Đã đăng nhập | Trả ID, tên hiển thị và vai trò. |
 | `GET /api/v1/products?q=...` | Đã đăng nhập | Tìm SKU hoặc tên, tối đa 100 kết quả. `unitStatus=unassigned` lọc SKU chưa gán trước khi áp giới hạn. Bộ lọc này bao gồm SKU ngừng kinh doanh khi người gọi là ADMIN. Mỗi SKU trả `baseUnit` gồm ID và tên, hoặc `null`. |
+| `GET /api/v1/product-catalog` | Đã đăng nhập | Phân trang theo Product, mặc định 20 dòng, chọn 10/20/50/100. Kết quả gồm nhóm, SKU khớp và hai bộ đếm riêng. Lọc trước khi phân trang, chỉ ADMIN xem SKU ngừng kinh doanh trong luồng rà đơn vị. |
+| `GET /api/v1/product-list-columns` | Đã đăng nhập | Đọc cấu hình cột của tài khoản hiện tại. |
+| `PUT /api/v1/product-list-columns` | Đã đăng nhập | Lưu danh sách 1–16 khóa cột khác nhau, giữ thứ tự và kiểm tra Origin. |
 | `POST /api/v1/products` | ADMIN, WAREHOUSE | Tạo SKU, trả 201. Bắt buộc `baseUnitId` trỏ đến đơn vị hợp lệ. SKU được trim và viết hoa. SKU trùng trả 409. |
 | `GET /api/v1/units` | ADMIN, WAREHOUSE | Trả danh mục đơn vị gồm ID, tên và số SKU đang tham chiếu, kể cả SKU ngừng kinh doanh. |
 | `POST /api/v1/units` | ADMIN | Tạo từ `{ name }`, trả 201. Tên trùng sau chuẩn hóa trả 409. |

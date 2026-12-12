@@ -725,6 +725,162 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/product-catalog": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Danh sách nhóm hàng và SKU theo trang */
+        get: {
+            parameters: {
+                query?: {
+                    q?: string;
+                    stock?: "in" | "out";
+                    unitStatus?: "unassigned";
+                    page?: number;
+                    pageSize?: 10 | 20 | 50 | 100;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Trang tính theo Product, các SKU con không chiếm dòng riêng */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProductCatalogPage"];
+                    };
+                };
+                /** @description Cần đăng nhập */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Dữ liệu không hợp lệ */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/product-list-columns": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Đọc cấu hình cột của tài khoản hiện tại */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Cấu hình cột */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProductListColumns"];
+                    };
+                };
+                /** @description Cần đăng nhập */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        /** Lưu cấu hình cột của tài khoản hiện tại */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ProductListColumns"];
+                };
+            };
+            responses: {
+                /** @description Cấu hình đã lưu */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProductListColumns"];
+                    };
+                };
+                /** @description Cần đăng nhập */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Origin không hợp lệ */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Dữ liệu không hợp lệ */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -824,6 +980,24 @@ export interface components {
             status: "COMPLETED";
             /** Format: uuid */
             documentId: string;
+        };
+        ProductCatalogPage: {
+            items: components["schemas"]["ProductCatalogGroup"][];
+            page: number;
+            /** @enum {integer} */
+            pageSize: 10 | 20 | 50 | 100;
+            totalGroups: number;
+            totalSkus: number;
+        };
+        ProductCatalogGroup: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            isGroup: boolean;
+            skus: components["schemas"]["Product"][];
+        };
+        ProductListColumns: {
+            columns: ("image" | "sku" | "barcode" | "name" | "category" | "productType" | "salePrice" | "brand" | "stock" | "location" | "reserved" | "createdAt" | "expectedOut" | "minStock" | "maxStock" | "status")[];
         };
     };
     responses: never;

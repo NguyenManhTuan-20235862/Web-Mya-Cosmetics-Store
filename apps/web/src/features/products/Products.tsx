@@ -2,10 +2,12 @@ import { useId, useLayoutEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
 import { ListPagination, listPageSizes } from '../../app/ListPagination.js';
+import { ProductColumnsDialog } from './ProductColumnsDialog.js';
 import { ProductFilters, isStockFilter } from './ProductFilters.js';
 import { ProductTable, summarizeStock } from './ProductTable.js';
 import { ProductToolbar } from './ProductToolbar.js';
-import { productCatalog, type ProductCatalog, type ProductFacetKey } from './product-catalog.js';
+import { catalogPageSizes, productCatalog, type ProductCatalog, type ProductFacetKey } from './product-catalog.js';
+import { getProductColumns, productColumnsForDisplay, productColumnsKey } from './product-list-columns.js';
 import './products.css';
 
 type ProductsProps = {
@@ -13,9 +15,10 @@ type ProductsProps = {
   canSeeLedger: boolean;
   canManageUnits?: boolean;
   catalog?: ProductCatalog;
+  accountId?: string;
 };
 
-export function Products({ canWrite, canSeeLedger, canManageUnits = false, catalog = productCatalog }: ProductsProps) {
+export function Products({ canWrite, canSeeLedger, canManageUnits = false, catalog = productCatalog, accountId }: ProductsProps) {
   const [params, setParams] = useSearchParams();
   const [showFilters, setShowFilters] = useState(false);
   const [hideDesktopFilters, setHideDesktopFilters] = useState(false);
@@ -32,19 +35,41 @@ export function Products({ canWrite, canSeeLedger, canManageUnits = false, catal
   });
   const activeFacets = facets.filter(facet => facet.value);
   const unitStatus = params.get('unitStatus') === 'unassigned' ? 'unassigned' : undefined;
-  const products = useQuery({ queryKey: ['products', q, unitStatus], queryFn: () => catalog.list(q, unitStatus) });
-  const rows = products.data?.filter(product => {
-    const stockMatches = stock === 'all' || (stock === 'out' ? product.onHand === 0 : product.onHand > 0);
+  const listPage = catalog.listPage;
+  const selectedSize = params.get('pageSize');
+  const groupPageSize = catalogPageSizes.find(size => String(size) === selectedSize) ?? 20;
+  const previewPageSize = listPageSizes.find(size => String(size) === selectedSize) ?? listPageSizes[0];
+  const requestedPage = Number(params.get('page'));
+  const validPage = Number.isSafeInteger(requestedPage) && requestedPage > 0 ? requestedPage : 1;
+  const previewRows = useQuery({
+    queryKey: ['products', 'preview', q], enabled: !listPage, queryFn: () => catalog.list(q),
+  });
+  const catalogPage = useQuery({
+    queryKey: ['products', 'grouped', q, stock, unitStatus, validPage, groupPageSize],
+    enabled: Boolean(listPage),
+    queryFn: () => listPage!({
+      q, page: validPage, pageSize: groupPageSize,
+      ...(stock !== 'all' ? { stock } : {}), ...(unitStatus ? { unitStatus } : {}),
+    }),
+  });
+  const preferences = useQuery({
+    queryKey: productColumnsKey(accountId), enabled: Boolean(accountId),
+    refetchOnWindowFocus: false, refetchOnReconnect: false,
+    queryFn: ({ signal }) => getProductColumns(signal),
+  });
+  const columns = productColumnsForDisplay(preferences.data);
+  const products = listPage ? catalogPage : previewRows;
+  const rows = listPage ? catalogPage.data?.items.flatMap(group => group.skus) : previewRows.data?.filter(product => {
+    const stockMatches = stock === 'all' || (stock === 'out' ? product.onHand <= 0 : product.onHand > 0);
     return stockMatches && activeFacets.every(({ key, value }) => product[key] === value ||
       (key === 'expectedOut' && value === 'month' && product.expectedOut === 'week'));
   });
-  const total = rows?.length ?? 0;
-  const pageSize = listPageSizes.find(size => String(size) === params.get('pageSize')) ?? listPageSizes[0];
+  const pageSize = listPage ? groupPageSize : previewPageSize;
+  const total = listPage ? (catalogPage.data?.totalGroups ?? 0) : (rows?.length ?? 0);
   const pageCount = Math.max(1, Math.ceil(total / pageSize));
-  const requestedPage = Number(params.get('page'));
-  const page = Number.isSafeInteger(requestedPage) && requestedPage > 0 ? Math.min(requestedPage, pageCount) : 1;
+  const page = catalogPage.data?.page ?? Math.min(validPage, pageCount);
   const offset = (page - 1) * pageSize;
-  const visibleRows = rows?.slice(offset, offset + pageSize);
+  const visibleRows = listPage ? rows : rows?.slice(offset, offset + pageSize);
   const filtered = Boolean(q || unitStatus || stock !== 'all' || activeFacets.length);
   const summary = rows && summarizeStock(rows);
 
@@ -83,7 +108,7 @@ export function Products({ canWrite, canSeeLedger, canManageUnits = false, catal
     setParams(previous => {
       const next = new URLSearchParams(previous);
       next.delete('page');
-      if (size === listPageSizes[0]) next.delete('pageSize');
+      if (size === (listPage ? 20 : listPageSizes[0])) next.delete('pageSize');
       else next.set('pageSize', String(size));
       return next;
     });
@@ -98,7 +123,8 @@ export function Products({ canWrite, canSeeLedger, canManageUnits = false, catal
 
       <ProductToolbar catalog={catalog} canWrite={canWrite} canManageUnits={canManageUnits} query={q} onSearch={value => changeFilter('q', value)}
         filterId={filterId} showFilters={showFilters} onToggleFilters={() => setShowFilters(open => !open)}
-        onCreated={resetFilters} />
+        onCreated={resetFilters}
+        columnsAction={accountId && <ProductColumnsDialog accountId={accountId} preferences={preferences} />} />
 
       <div className="list-filter-slot">
         <button type="button" className="button secondary list-desktop-filter-toggle"
@@ -123,17 +149,19 @@ export function Products({ canWrite, canSeeLedger, canManageUnits = false, catal
               <button type="button" className="button secondary" onClick={() => void products.refetch()}>Thử lại</button>
             </div>
           )}
-          {catalog.resultLimit && products.data?.length === catalog.resultLimit && (
-            <p className="product-list-message">Tổng tồn chỉ tính trên tối đa {catalog.resultLimit} kết quả đã tải.</p>
+          {listPage && columns.includes('stock') && !!total && (
+            <p className="product-list-message">Tổng tồn trong bảng tính trên các SKU của trang hiện tại.</p>
           )}
           {rows?.length === 0 && <p className="product-list-message">Không có hàng hóa phù hợp.</p>}
           <ProductTable rows={visibleRows ?? []} summary={summary} catalog={catalog}
             canSeeLedger={canSeeLedger} canManageUnits={canManageUnits} preview={Boolean(catalog.previewFacets)}
+            columns={columns} groups={catalogPage.data?.items} search={q.trim()}
             onAssigned={() => heading.current?.focus()} />
         </div>
         {rows && (
           <ListPagination label="Phân trang hàng hóa" itemLabel="hàng hóa"
             page={page} pageCount={pageCount} pageSize={pageSize} total={total}
+            pageSizes={listPage ? catalogPageSizes : listPageSizes} secondaryTotal={catalogPage.data?.totalSkus}
             onPage={changePage} onPageSize={changePageSize} />
         )}
       </section>

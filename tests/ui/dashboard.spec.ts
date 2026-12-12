@@ -1,5 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
+import { mockFlatProductCatalog } from './product-catalog-fixture.js';
+
 async function openDashboard(page: Page, role: 'ADMIN' | 'ORDERS' = 'ADMIN') {
   await page.route('**/api/v1/session', route => route.fulfill({
     json: { id: 'dashboard-test-user', displayName: 'Nhân viên kiểm thử', role },
@@ -84,7 +86,7 @@ test('changes rankings, handles empty attendance and fits the supported widths',
 
 test('opens the compact menu by keyboard and closes it on Escape or navigation', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 850 });
-  await page.route('**/api/v1/products*', route => route.fulfill({ json: [] }));
+  await mockFlatProductCatalog(page, () => []);
   await openDashboard(page);
 
   const header = page.getByRole('banner');

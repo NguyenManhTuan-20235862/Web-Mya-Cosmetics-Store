@@ -1,5 +1,7 @@
 import { expect, test } from '@playwright/test';
 
+import { mockFlatProductCatalog } from './product-catalog-fixture.js';
+
 const unitId = 'b0b834c5-ff6c-4681-8a3b-fd037f65d371';
 const legacyId = 'c6f94fa3-a600-477f-853e-baf1f9f286ab';
 
@@ -30,10 +32,7 @@ test('an admin manages units and assigns an existing SKU without changing the st
     return { id: legacyId, sku: 'LEGACY-SON', name: 'Son mẫu', onHand: 12,
       baseUnit: assigned ? { id: unitId, name: unit!.name } : null };
   }
-  await page.route('**/api/v1/products?*', route => {
-    const filter = new URL(route.request().url()).searchParams.get('unitStatus');
-    return route.fulfill({ json: assigned && filter === 'unassigned' ? [] : [product()] });
-  });
+  await mockFlatProductCatalog(page, () => [product()]);
   await page.route('**/api/v1/products/' + legacyId + '/base-unit', async route => {
     expect(route.request().method()).toBe('PUT');
     expect(route.request().postDataJSON()).toEqual({ baseUnitId: unitId });

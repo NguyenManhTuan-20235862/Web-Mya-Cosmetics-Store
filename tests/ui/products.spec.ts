@@ -1,6 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
 import type { components } from '@mya/api-client';
 
+import { mockFlatProductCatalog } from './product-catalog-fixture.js';
+
 type Product = components['schemas']['Product'];
 const baseUnit = { id: '1581464c-1358-4232-915d-b32bdfd47d2e', name: 'Thỏi' };
 
@@ -149,10 +151,7 @@ test('selects, stars and expands sample product rows without touching the API', 
 });
 
 test('filters products by stock and search and opens the ledger by keyboard', async ({ page }) => {
-  await page.route(/\/api\/v1\/products(?:\?.*)?$/, route => {
-    const query = new URL(route.request().url()).searchParams.get('q')?.toLowerCase() ?? '';
-    return route.fulfill({ json: [stocked, empty].filter(item => item.sku.toLowerCase().includes(query)) });
-  });
+  await mockFlatProductCatalog(page, () => [stocked, empty]);
   await page.route('**/api/v1/products/*/stock-ledger', route => route.fulfill({ json: [] }));
   await openProducts(page);
 
@@ -188,6 +187,7 @@ test('filters products by stock and search and opens the ledger by keyboard', as
 
 test('keeps product form values after an API error and refreshes the list after retry', async ({ page }) => {
   const items: Product[] = [stocked];
+  await mockFlatProductCatalog(page, () => items);
   let attempts = 0;
   await page.route('**/api/v1/units', route => route.fulfill({ json: [{ ...baseUnit, skuCount: 1 }] }));
   await page.route(/\/api\/v1\/products(?:\?.*)?$/, async route => {
@@ -224,7 +224,7 @@ test('keeps product form values after an API error and refreshes the list after 
 });
 
 test('keeps the read-only catalog usable at narrow and desktop widths', async ({ page }) => {
-  await page.route(/\/api\/v1\/products(?:\?.*)?$/, route => route.fulfill({ json: [stocked, empty] }));
+  await mockFlatProductCatalog(page, () => [stocked, empty]);
   await openProducts(page, 'ORDERS');
   await expect(page.getByRole('button', { name: 'Tạo hàng hóa' })).toHaveCount(0);
   await expect(page.getByRole('columnheader', { name: 'Thẻ kho' })).toHaveCount(0);
@@ -263,7 +263,7 @@ test('keeps the read-only catalog usable at narrow and desktop widths', async ({
 
 test('reveals the desktop filter toggle on hover and restores the panel without clearing filters', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.route(/\/api\/v1\/products(?:\?.*)?$/, route => route.fulfill({ json: [stocked, empty] }));
+  await mockFlatProductCatalog(page, () => [stocked, empty]);
   await openProducts(page, 'ORDERS');
 
   const filters = page.getByRole('complementary', { name: 'Bộ lọc' });
@@ -335,14 +335,11 @@ test('keeps the products page fixed while the list scrolls and resets list scrol
 });
 
 test('navigates and resizes product pages from the URL and resets the page after filtering', async ({ page }) => {
-  const items: Product[] = Array.from({ length: 31 }, (_, index) => ({
+  const items: Product[] = Array.from({ length: 41 }, (_, index) => ({
     id: String(index + 1), sku: `MYA-${String(index + 1).padStart(2, '0')}`,
     name: `Mặt hàng ${index + 1}`, onHand: 4, baseUnit,
   }));
-  await page.route(/\/api\/v1\/products(?:\?.*)?$/, route => {
-    const search = new URL(route.request().url()).searchParams.get('q') ?? '';
-    return route.fulfill({ json: items.filter(product => product.sku.includes(search)) });
-  });
+  await mockFlatProductCatalog(page, () => items);
   await openProducts(page, 'ORDERS');
   const pager = page.getByRole('navigation', { name: 'Phân trang hàng hóa' });
   const first = pager.getByRole('button', { name: 'Trang đầu' });
@@ -351,34 +348,34 @@ test('navigates and resizes product pages from the URL and resets the page after
   const next = pager.getByRole('button', { name: 'Trang sau' });
   const pageNumber = pager.getByRole('textbox', { name: 'Số trang' });
   const size = pager.getByRole('combobox', { name: 'Hiển thị số dòng mỗi trang' });
-  await expect(size).toHaveValue('15');
-  await expect(pager).toContainText('1 – 15 trong 31 hàng hóa');
+  await expect(size).toHaveValue('20');
+  await expect(pager).toContainText('1 – 20 trong 41 hàng hóa · 41 SKU');
   await expect(first).toBeDisabled();
   await expect(previous).toBeDisabled();
   await last.click();
-  await expect(pager).toContainText('31 – 31 trong 31 hàng hóa');
+  await expect(pager).toContainText('41 – 41 trong 41 hàng hóa');
   await expect(next).toBeDisabled();
   await expect(last).toBeDisabled();
   await previous.click();
   await expect(page).toHaveURL(/page=2/);
-  await expect(page.getByRole('row', { name: /MYA-16/ })).toBeVisible();
+  await expect(page.getByRole('row', { name: /MYA-21/ })).toBeVisible();
   await page.reload();
   await expect(pageNumber).toHaveValue('2');
   await pageNumber.fill('999');
   await pageNumber.press('Enter');
   await expect(pageNumber).toHaveValue('3');
-  await size.selectOption('30');
-  await expect(page).toHaveURL(/pageSize=30/);
-  await expect(pager).toContainText('1 – 30 trong 31 hàng hóa');
+  await size.selectOption('10');
+  await expect(page).toHaveURL(/pageSize=10/);
+  await expect(pager).toContainText('1 – 10 trong 41 hàng hóa');
   await page.reload();
-  await expect(size).toHaveValue('30');
+  await expect(size).toHaveValue('10');
   await next.click();
   await expect(pageNumber).toHaveValue('2');
   const search = page.getByRole('searchbox', { name: 'Tìm theo SKU hoặc tên' });
   await search.fill('MYA-01');
   await expect(page.getByRole('row', { name: /MYA-01/ })).toBeVisible();
   await expect(page).not.toHaveURL(/page=/);
-  await expect(size).toHaveValue('30');
+  await expect(size).toHaveValue('10');
   await search.fill('không tìm thấy');
   await expect(pager).toContainText('0 hàng hóa');
   await expect(next).toBeDisabled();

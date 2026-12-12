@@ -4,6 +4,8 @@ import { sql, type Kysely } from 'kysely';
 import { z } from 'zod';
 import { assignBaseUnit, baseUnitSchema, createProduct, listProducts, productSchema } from '../modules/catalog/service.js';
 import { createUnit, deleteUnit, listUnits, renameUnit, unitSchema } from '../modules/catalog/units.js';
+import { getProductListColumns, saveProductListColumns } from '../modules/catalog/product-list-columns.js';
+import { listProductCatalog, productCatalogQuery } from '../modules/catalog/products-page.js';
 import type { Auth } from '../modules/identity/session.js';
 import { completeReceipt, createDraft, draftSchema } from '../modules/receiving/receipts.js';
 import type { Schema } from '../platform/db.js';
@@ -38,6 +40,22 @@ export class HttpController {
     const actor = await this.auth.require(req);
     return listProducts(this.db, parse(z.string().trim().max(100), q ?? ''),
       parse(z.literal('unassigned').optional(), unitStatus), actor.role === 'ADMIN');
+  }
+
+  @Get('api/v1/product-catalog') async catalogPage(@Req() req: FastifyRequest, @Query() query: unknown) {
+    const actor = await this.auth.require(req);
+    return listProductCatalog(this.db, parse(productCatalogQuery, query), actor.role);
+  }
+
+  @Get('api/v1/product-list-columns') async productListColumns(@Req() req: FastifyRequest) {
+    const actor = await this.auth.require(req);
+    return getProductListColumns(this.db, actor.id);
+  }
+
+  @Put('api/v1/product-list-columns') async updateProductListColumns(@Req() req: FastifyRequest, @Body() body: unknown) {
+    this.auth.checkOrigin(req);
+    const actor = await this.auth.require(req);
+    return saveProductListColumns(this.db, actor.id, body);
   }
 
   @Post('api/v1/products') async addProduct(@Req() req: FastifyRequest, @Body() body: unknown) {

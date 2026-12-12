@@ -15,6 +15,12 @@
 3. Kiểm tra với tài khoản thử trên staging. Tạo một đơn vị, tạo một SKU tồn 0 và đối chiếu audit. Chỉ gán đơn vị cho SKU cũ sau khi xác nhận đơn vị đếm thực tế.
 4. Nếu cần quay lui ứng dụng, quay cả API và web về cùng bản trước, giữ migration đã áp dụng và dữ liệu đơn vị. Xác minh đọc danh mục và phiếu nhập bằng bản cũ trước khi mở lại thao tác ghi.
 
+## Phát hành danh sách theo Product
+
+1. Sao lưu và áp dụng migrations `003_product_groups` và `004_product_list_column_preferences` trước khi phát hành API và web.
+2. Kiểm tra SKU cũ giữ nguyên ID, tồn và liên kết phiếu. SKU chưa gán nhóm hiển thị như hàng đơn. Đối chiếu phân trang trên Danh sách hàng hóa và luồng chọn SKU khi nhập hàng.
+3. Khi quay lui ứng dụng, dùng cặp API và web của bản trước, giữ hai migration cộng thêm và dữ liệu đã lưu.
+
 ## Chuẩn bị staging và production
 
 - Xây ảnh API/worker từ `infra/docker/server.Dockerfile` bằng build target `api` hoặc `worker`, chạy web tĩnh từ `apps/web/dist`, định tuyến `/api` và `/auth` cùng origin qua HTTPS. Ảnh chạy bằng người dùng không phải root.

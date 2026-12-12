@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { ListToolbarIcon } from '../../app/ListToolbarIcon.js';
 import { ProductCreateDialog } from './ProductCreateDialog.js';
 import type { ProductCatalog } from './product-catalog.js';
@@ -21,10 +21,11 @@ type ProductToolbarProps = {
   showFilters: boolean;
   onToggleFilters: () => void;
   onCreated: () => void;
+  columnsAction: ReactNode;
 };
 
 export function ProductToolbar({
-  catalog, canWrite, canManageUnits, query, onSearch, filterId, showFilters, onToggleFilters, onCreated,
+  catalog, canWrite, canManageUnits, query, onSearch, filterId, showFilters, onToggleFilters, onCreated, columnsAction,
 }: ProductToolbarProps) {
   const preview = Boolean(catalog.previewFacets);
   const [panel, setPanel] = useState<'search' | 'create' | null>(null);
@@ -125,7 +126,12 @@ export function ProductToolbar({
             </button>
           ))}
         </div>
-      ) : canWrite && <ProductCreateDialog catalog={catalog} canManageUnits={canManageUnits} onCreated={onCreated} />}
+      ) : (
+        <>
+          {columnsAction}
+          {canWrite && <ProductCreateDialog catalog={catalog} canManageUnits={canManageUnits} onCreated={onCreated} />}
+        </>
+      )}
     </div>
   );
 }

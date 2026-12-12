@@ -1,5 +1,6 @@
 import { lazy, Suspense, useState, type ReactNode } from 'react';
 import { Link, Route, Routes, useLocation } from 'react-router';
+import { useQueryClient } from '@tanstack/react-query';
 import { AppShell } from './AppShell.js';
 import { invoiceCreatePath, invoiceListPath } from '../features/orders/invoice-preview-paths.js';
 import { dashboardRoute, getWorkspaceRoutes, productsRoute, receiptsRoute } from './routes.js';
@@ -81,12 +82,13 @@ function AuthenticatedApp() {
     );
   }
 
-  const access = getWorkspaceAccess(session.data.role);
+  const { id, role } = session.data;
+  const access = getWorkspaceAccess(role);
   const routes = getWorkspaceRoutes(access);
   return (
     <AppShell links={routes} account={<Account session={session.data} />}>
       <Routes>
-        {routes.map(route => <Route key={route.path} path={route.path} element={route.render(access)} />)}
+        {routes.map(route => <Route key={route.path} path={route.path} element={route.render(access, id)} />)}
         <Route path="*" element={<p>Không tìm thấy trang. <Link to={dashboardRoute.path}>Về tổng quan</Link></p>} />
       </Routes>
     </AppShell>
@@ -94,6 +96,7 @@ function AuthenticatedApp() {
 }
 
 function Account({ session }: { session: WorkspaceSession }) {
+  const cache = useQueryClient();
   const [pending, setPending] = useState(false);
   const [logoutError, setLogoutError] = useState(false);
 
@@ -102,6 +105,7 @@ function Account({ session }: { session: WorkspaceSession }) {
     setLogoutError(false);
     try {
       await signOut();
+      cache.clear();
       window.location.assign(dashboardRoute.path);
     } catch {
       setLogoutError(true);
