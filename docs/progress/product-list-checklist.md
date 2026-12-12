@@ -4,11 +4,11 @@
 
 **Cập nhật gọn:** giữ ID, sửa đúng dòng đổi trạng thái. Báo trong chat theo mẫu `HH18 · Đang làm · Agent A` hoặc `HH18 · Xong · test liên quan đạt`. Chỉ tích khi đã triển khai và kiểm chứng. **Một phần** là đã có một phần chạy thật. **Mẫu** là mới có bản xem thử. Các mục **Chờ** hoặc **Hoãn** giữ nguyên đến khi có quyết định hoặc nguồn dữ liệu.
 
-**Đợt hiện tại:** HH11 + HH12 · Đã kiểm chứng tổng tồn, khoảng giá và bốn cột · 20/44 HH hoàn tất. Sol làm API, Luna làm giao diện, chat chính ghép và chạy hồi quy cuối cụm.
+**Đợt hiện tại · 12/12/2026** — OPS-01 đã gom 88 tệp thành 4 commit đến `af59cd3`. PM-06 đang chờ chủ shop thử FS-01–07 theo [phiếu nghiệm thu](pm-06-acceptance.md). Giữ 20/44 HH hoàn tất. FE-02 chưa bắt đầu.
 
 **Từ cụm tiếp theo:** mỗi HH ghi trạng thái và ca cần chạy bên cạnh. Chạy ca trực tiếp khi ghép, kiểm quyền và dữ liệu ngay nếu có thay đổi nghiệp vụ rủi ro cao. Gom lint, kiểm tra kiểu, build và hồi quy liên quan cuối cụm. Chỉ tích khi đã kiểm chứng.
 
-**Phạm vi cụm:** tính tổng tồn theo đơn vị và khoảng giá nhóm từ các SKU khớp bộ lọc. Bật thêm Mã vạch, Giá bán và hai cột định mức. Giữ cột mặc định và thứ tự đã lưu theo tài khoản.
+**Phạm vi PM-06** — Chỉ nghiệm thu phần đã triển khai. FS-06 gồm phần đã kiểm của HH08, HH11–12, HH21, HH25, HH30 và HH32–35. Theo ADR 0008, Loại hàng phải ẩn. Bản hiện tại còn hiển thị mục này trong cấu hình cột và chi tiết SKU.
 
 ## 1. Danh sách, tìm kiếm và bộ lọc — FT-PROD-001–003
 
@@ -69,7 +69,7 @@ Liên kết kênh bán, âm lịch, tích điểm, nhãn hàng và đa kho nằm
 - [ ] **HH41** — Chốt và kiểm quyền tại API, giao dịch, audit, chống trùng, đồng thời, rollback và tương thích dữ liệu cũ theo các luồng được bật. OpenAPI và client sinh phải khớp.
 - [ ] **HH42** — Kiểm tải/rỗng/lỗi/thành công/thiếu quyền, bàn phím, focus và bố cục desktop/mobile. Chạy các AC/TC tương ứng với chức năng được bật. Các mục hoãn phải ở trạng thái an toàn trên UI và API.
 - [x] **HH43** — Kiểm thử hồi quy bản ghép. Ca bố cục chờ trang đầu cập nhật trước khi đo, đạt 6/6 lượt chạy riêng. Đợt HH25 đạt 30/30 UI liên quan, 3/3 E2E, gồm sửa SKU sau nhập và xem PDF cũ. Chạy lại khi bổ sung luồng mới.
-- [ ] **HH44** — Chủ shop nghiệm thu phạm vi phát hành. Rà diff, migration, sao lưu/khôi phục và ghi rõ các điểm còn mở trước khi kết luận deploy.
+- [ ] **HH44** — PM-06 chờ chủ shop xác nhận từng gói FS-01–07. Ngày 12/12/2026, bản `af59cd3` đạt unit 21/21, integration 78/78, UI 76/76 và E2E 8/8 trên môi trường thử. Còn nghiệm thu phạm vi phát hành, rà diff, migration, sao lưu và diễn tập khôi phục trên staging.
 
 **Bằng chứng đợt đơn vị cơ bản:** migration, lint, kiểm tra kiểu và build đạt, 5 test đơn vị, 8 test PostgreSQL và 15 ca UI liên quan đạt. Đã xác minh đăng nhập và mở màn local. E2E đầy đủ và nghiệm thu chủ shop còn mở.
 
