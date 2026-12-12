@@ -667,6 +667,7 @@
           {
             "in": "query",
             "name": "q",
+            "description": "Tìm một phần mã SKU, tên SKU/Product hoặc mã vạch. Tên hỗ trợ tiếng Việt không dấu; mã vạch khớp đúng chữ hoa/thường.",
             "schema": {
               "type": "string",
               "maxLength": 100
@@ -1152,6 +1153,402 @@
           }
         }
       }
+    },
+    "/api/v1/products/{id}/related-skus": {
+      "get": {
+        "summary": "Đọc các SKU cùng Product (đã đăng nhập)",
+        "description": "Trả danh sách theo mã SKU, gồm SKU đang xem và các SKU cùng nhóm đang hoạt động. Với SKU đơn, trả danh sách rỗng. ADMIN có thể dùng SKU ngừng kinh doanh chưa gán đơn vị làm SKU đang xem.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Các SKU thuộc cùng Product",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Product"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Cần đăng nhập",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy hàng hóa",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "ID không hợp lệ",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Thêm SKU cùng loại (ADMIN, WAREHOUSE)",
+        "description": "Dùng cùng các thuộc tính của SKU trong nhóm. Khi chuyển hàng đơn, gửi conversion với tổ hợp đã xác nhận của SKU gốc. SKU gốc giữ mã, tồn và lịch sử. SKU mới có tồn 0.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RelatedSkuInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Đã thêm SKU vào nhóm",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RelatedSkuCreated"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Cần đăng nhập",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Thiếu quyền hoặc Origin không hợp lệ",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy SKU đang kinh doanh",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "SKU_DUPLICATE, BARCODE_DUPLICATE, VARIANT_DUPLICATE hoặc PRODUCT_ALREADY_GROUPED",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dữ liệu hoặc tổ hợp thuộc tính không hợp lệ, hoặc SKU gốc cần bổ sung đơn vị hay giá bán",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/products/{id}": {
+      "patch": {
+        "summary": "Sửa thông tin một SKU đang kinh doanh (ADMIN, WAREHOUSE)",
+        "description": "Kiểm tra Origin. Chỉ cập nhật trường được gửi. Mã vạch rỗng hoặc null xóa mã vạch. Trả SKU sau khi cập nhật.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProductUpdateInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "SKU sau khi cập nhật",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Product"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Cần đăng nhập",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Thiếu quyền hoặc Origin không hợp lệ",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy hàng hóa đang kinh doanh",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "SKU_DUPLICATE hoặc BARCODE_DUPLICATE",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dữ liệu không hợp lệ",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/product-copies/{kind}/{id}": {
+      "parameters": [
+        {
+          "name": "kind",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "enum": [
+              "single",
+              "group"
+            ]
+          }
+        },
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "description": "ID SKU gốc nếu kind=single hoặc ID nhóm gốc nếu kind=group."
+        }
+      ],
+      "get": {
+        "summary": "Đọc dữ liệu điền sẵn khi sao chép hàng hóa (ADMIN, WAREHOUSE)",
+        "description": "Đọc hàng đơn hoặc mọi SKU đang kinh doanh trong nhóm theo mã SKU. Không tạo bản sao.",
+        "responses": {
+          "200": {
+            "description": "Cấu hình điền sẵn",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductCopyDraft"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Cần đăng nhập",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Thiếu quyền",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy hàng đơn hoặc nhóm có SKU đang kinh doanh",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dữ liệu hoặc nguồn sao chép không hợp lệ",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Lưu bản sao hàng đơn hoặc nhóm độc lập (ADMIN, WAREHOUSE)",
+        "description": "Nhập mã mới cho từng dòng được chọn. Lưu trong một giao dịch. Giá có thể bỏ trống ở hàng đơn và bắt buộc ở nhóm. Tồn đầu từng SKU bằng 0.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProductCopyInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Đã tạo bản sao",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductCopyCreated"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Cần đăng nhập",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Thiếu quyền hoặc Origin không hợp lệ",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy hàng đơn hoặc nhóm có SKU đang kinh doanh",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Trùng mã SKU, mã vạch hoặc tổ hợp thuộc tính",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dữ liệu hoặc nguồn sao chép không hợp lệ",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1243,13 +1640,13 @@
               "string",
               "null"
             ],
-            "description": "Mã vạch của SKU biến thể, nếu đã được nhập."
+            "description": "Mã vạch của SKU, nếu có."
           },
           "salePrice": {
             "type": "integer",
             "minimum": 0,
             "maximum": 999999999999,
-            "description": "Giá bán của SKU biến thể, tính bằng đồng Việt Nam."
+            "description": "Giá bán đã lưu của SKU, tính bằng đồng Việt Nam."
           },
           "attributes": {
             "type": "array",
@@ -1277,6 +1674,10 @@
                 "value"
               ]
             }
+          },
+          "active": {
+            "type": "boolean",
+            "description": "false với SKU ngừng kinh doanh trong bộ lọc rà đơn vị."
           }
         },
         "required": [
@@ -1784,6 +2185,339 @@
         "required": [
           "id"
         ]
+      },
+      "ProductUpdateInput": {
+        "type": "object",
+        "minProperties": 1,
+        "additionalProperties": false,
+        "properties": {
+          "sku": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "Bỏ khoảng trắng ngoài và chuẩn hóa chữ hoa trước khi lưu."
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "Tên hiển thị riêng của SKU."
+          },
+          "barcode": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 64,
+            "description": "Giữ hoa/thường và số 0 đầu. Giá trị rỗng hoặc null xóa mã vạch."
+          },
+          "salePriceVnd": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 999999999999
+          }
+        }
+      },
+      "RelatedSkuInput": {
+        "type": "object",
+        "properties": {
+          "sku": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "baseUnitId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "barcode": {
+            "type": "string",
+            "minLength": 0,
+            "maxLength": 64
+          },
+          "salePriceVnd": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 999999999999
+          },
+          "values": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "properties": {
+                "attributeId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "value": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 100
+                }
+              },
+              "required": [
+                "attributeId",
+                "value"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "conversion": {
+            "type": "object",
+            "properties": {
+              "groupName": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "sourceValues": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "attributeId": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "value": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 100
+                    }
+                  },
+                  "required": [
+                    "attributeId",
+                    "value"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "confirmsSource": {
+                "const": true
+              }
+            },
+            "required": [
+              "groupName",
+              "sourceValues",
+              "confirmsSource"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "sku",
+          "baseUnitId",
+          "salePriceVnd",
+          "values"
+        ],
+        "additionalProperties": false
+      },
+      "RelatedSkuCreated": {
+        "type": "object",
+        "properties": {
+          "groupId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "productId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "groupId",
+          "productId"
+        ]
+      },
+      "ProductCopyDraft": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "sku": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 64
+                },
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                },
+                "baseUnitId": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "format": "uuid"
+                },
+                "salePriceVnd": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "minimum": 0,
+                  "maximum": 999999999999
+                },
+                "values": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "attributeId": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 100
+                      },
+                      "value": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 100
+                      }
+                    },
+                    "required": [
+                      "attributeId",
+                      "name",
+                      "value"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "minItems": 0
+                }
+              },
+              "required": [
+                "id",
+                "sku",
+                "name",
+                "baseUnitId",
+                "salePriceVnd",
+                "values"
+              ],
+              "additionalProperties": false
+            },
+            "minItems": 1
+          }
+        },
+        "required": [
+          "name",
+          "rows"
+        ],
+        "additionalProperties": false
+      },
+      "ProductCopyInput": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "sourceId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200,
+                  "description": "Tên hiển thị của SKU khi sao chép nhóm. Bỏ qua trường này để dùng tên SKU nguồn."
+                },
+                "sku": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 64
+                },
+                "baseUnitId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "salePriceVnd": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 999999999999
+                },
+                "barcode": {
+                  "type": "string",
+                  "minLength": 0,
+                  "maxLength": 64
+                },
+                "values": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "attributeId": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "value": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 100
+                      }
+                    },
+                    "required": [
+                      "attributeId",
+                      "value"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "minItems": 0
+                }
+              },
+              "required": [
+                "sourceId",
+                "sku",
+                "baseUnitId",
+                "values"
+              ],
+              "additionalProperties": false
+            },
+            "minItems": 1
+          }
+        },
+        "required": [
+          "name",
+          "rows"
+        ],
+        "additionalProperties": false
+      },
+      "ProductCopyCreated": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "ID SKU mới hoặc ID nhóm mới, theo kind."
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "additionalProperties": false
       }
     }
   }

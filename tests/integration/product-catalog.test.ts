@@ -36,13 +36,16 @@ beforeAll(async () => {
   await db.transaction().execute(addProductGroups);
   await db.insertInto('product_groups').values({ id: groupId, name: 'Son màu', created_at: new Date('2030-01-01T00:00:00Z') }).execute();
   await db.insertInto('products').values([
-    { id: stockedId, sku: 'SON-01', name: 'Đỏ', product_group_id: groupId },
+    { id: stockedId, sku: 'SON-01', name: 'Đỏ dài'.normalize('NFD'), product_group_id: groupId },
     { id: emptyId, sku: 'SON-02', name: 'Cam', product_group_id: groupId },
     { id: archivedId, sku: 'SON-03', name: 'Hồng', product_group_id: groupId, active: false },
     ...Array.from({ length: 20 }, (_, i) => ({ sku: 'DON-' + i, name: 'Hàng đơn ' + i })),
   ]).execute();
   await db.insertInto('stock_balances').values({ warehouse_id: warehouse.id, product_id: stockedId, on_hand: 3 }).execute();
   await db.transaction().execute(addProductVariants);
+  await db.updateTable('products').set({ barcode: '001RED' }).where('id', '=', stockedId).execute();
+  await db.updateTable('products').set({ barcode: '01red%_\\tail' }).where('id', '=', emptyId).execute();
+  await db.updateTable('products').set({ barcode: '009PINK' }).where('id', '=', archivedId).execute();
 });
 
 afterAll(async () => {
@@ -59,7 +62,31 @@ describe('product catalog parent pagination', () => {
     expect(await listProducts(db, 'CU-001')).toEqual([legacy]);
     const result = await listProductCatalog(db, productCatalogQuery.parse({ q: 'CU-001' }), 'WAREHOUSE');
     expect(result.items).toEqual([{ id: legacyId, name: 'Hàng cũ', isGroup: false, skus: [legacy] }]);
+    expect(await listProducts(db, '001R')).toEqual([]);
     expect((await listProducts(db, 'SON')).map(sku => sku.sku).sort()).toEqual(['SON-01', 'SON-02']);
+  });
+
+  it.each([
+    [' son-01 ', [stockedId]],
+    [' 001R ', [stockedId]],
+    ['01red', [emptyId]],
+    ['001r', []],
+    ['%_\\', [emptyId]],
+    ['%', [emptyId]],
+    ['_', [emptyId]],
+    ['\\', [emptyId]],
+    ['DO DAI', [stockedId]],
+    ['ĐỎ DÀI', [stockedId]],
+    ['ĐỎ DÀI'.normalize('NFD'), [stockedId]],
+    ['SON MAU', [stockedId, emptyId]],
+    ['HANG CU', [legacyId]],
+    ['\u0301', []],
+    ['009P', []],
+  ] as const)('finds literal fragments for %j', async (q, ids) => {
+    const result = await listProductCatalog(db, productCatalogQuery.parse({ q, page: '9' }), 'WAREHOUSE');
+    expect(result.page).toBe(1);
+    expect(result.totalSkus).toBe(ids.length);
+    expect(result.items.flatMap(item => item.skus.map(sku => sku.id)).sort()).toEqual([...ids].sort());
   });
 
   it('paginates parent rows, keeps children in the group, and orders deterministically', async () => {
@@ -81,19 +108,29 @@ describe('product catalog parent pagination', () => {
     const matching = await listProductCatalog(db, productCatalogQuery.parse({ q: 'SON-02', stock: 'out' }), 'ADMIN');
     expect(matching).toMatchObject({ totalGroups: 1, totalSkus: 1 });
     expect(matching.items[0]).toMatchObject({ id: groupId, skus: [{ id: emptyId, onHand: 0 }] });
-    const mismatched = await listProductCatalog(db, productCatalogQuery.parse({ q: 'SON-01', stock: 'out', page: '8' }), 'ADMIN');
+    const mismatched = await listProductCatalog(db, productCatalogQuery.parse({ q: '001R', stock: 'out', page: '8' }), 'ADMIN');
     expect(mismatched).toEqual({ items: [], page: 1, pageSize: 20, totalGroups: 0, totalSkus: 0 });
-    const byParent = await listProductCatalog(db, productCatalogQuery.parse({ q: 'Son màu', stock: 'in' }), 'ADMIN');
+    const byParent = await listProductCatalog(db, productCatalogQuery.parse({ q: 'son mau', stock: 'in' }), 'ADMIN');
     expect(byParent.items[0]).toMatchObject({ id: groupId, skus: [{ id: stockedId, onHand: 3 }] });
   });
 
   it('lets only the admin unassigned-unit queue see inactive products', async () => {
-    const query = { q: 'SON-03' };
+    const query = { q: '009P' };
     expect((await listProductCatalog(db, productCatalogQuery.parse(query), 'ADMIN')).totalSkus).toBe(0);
     const unassigned = productCatalogQuery.parse({ ...query, unitStatus: 'unassigned' });
     expect((await listProductCatalog(db, unassigned, 'WAREHOUSE')).totalSkus).toBe(0);
     const admin = await listProductCatalog(db, unassigned, 'ADMIN');
-    expect(admin.items[0]).toMatchObject({ id: groupId, skus: [{ id: archivedId, baseUnit: null }] });
+    expect(admin.items[0]).toMatchObject({ id: groupId, skus: [{ id: archivedId, baseUnit: null, active: false }] });
+  });
+
+  it('returns saved barcode and a zero price for an edited standalone SKU', async () => {
+    await db.updateTable('products').set({ barcode: '000STANDALONE', sale_price_vnd: '0' }).where('id', '=', legacyId).execute();
+    const result = await listProductCatalog(db, productCatalogQuery.parse({ q: '00STANDALONE' }), 'ADMIN');
+    expect(result.items).toEqual([{
+      id: legacyId, name: 'Hàng cũ', isGroup: false, skus: [{
+        id: legacyId, sku: 'CU-001', name: 'Hàng cũ', onHand: 12, baseUnit: null, barcode: '000STANDALONE', salePrice: 0,
+      }],
+    }]);
   });
 
   it('shows only the saved variant fields and resolves the current attribute name', async () => {

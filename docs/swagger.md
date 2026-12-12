@@ -20,20 +20,25 @@ Dừng bằng `docker compose -f docs/swagger.compose.yaml down`. Xem tùy chọ
 |---|---|---|
 | `GET /api/v1/session` | Đã đăng nhập | Trả ID, tên hiển thị và vai trò. |
 | `GET /api/v1/products?q=...` | Đã đăng nhập | Tìm SKU hoặc tên, tối đa 100 kết quả. `unitStatus=unassigned` lọc SKU chưa gán trước khi áp giới hạn. Bộ lọc này bao gồm SKU ngừng kinh doanh khi người gọi là ADMIN. Mỗi SKU trả `baseUnit` gồm ID và tên, hoặc `null`. |
-| `GET /api/v1/product-catalog` | Đã đăng nhập | Phân trang theo Product, mặc định 20 dòng, chọn 10/20/50/100. Kết quả gồm nhóm, SKU khớp và hai bộ đếm riêng. Lọc trước khi phân trang, chỉ ADMIN xem SKU ngừng kinh doanh trong luồng rà đơn vị. |
+| `GET /api/v1/product-catalog` | Đã đăng nhập | Tìm một phần mã SKU, tên SKU/Product và mã vạch. Tên có thể nhập không dấu; mã vạch khớp đúng chữ hoa/thường. Lọc trước khi phân trang theo Product (10/20/50/100 dòng, mặc định 20). Chỉ ADMIN xem SKU ngừng kinh doanh trong luồng rà đơn vị. |
 | `GET /api/v1/product-list-columns` | Đã đăng nhập | Đọc cấu hình cột của tài khoản hiện tại. |
 | `PUT /api/v1/product-list-columns` | Đã đăng nhập | Lưu danh sách 1–16 khóa cột khác nhau, giữ thứ tự và kiểm tra Origin. |
 | `POST /api/v1/products` | ADMIN, WAREHOUSE | Tạo SKU, trả 201. Bắt buộc `baseUnitId` trỏ đến đơn vị hợp lệ. SKU được trim và viết hoa. SKU trùng trả 409. |
+| `PATCH /api/v1/products/{id}` | ADMIN, WAREHOUSE | Sửa mã, tên hiển thị, mã vạch hoặc giá bán của SKU đang kinh doanh. Chỉ cập nhật trường được gửi, ghi audit khi có thay đổi. Mã vạch rỗng hoặc `null` xóa mã vạch. Mã SKU hoặc mã vạch trùng trả 409. |
 | `GET /api/v1/product-attributes` | ADMIN, WAREHOUSE | Đọc ID và tên thuộc tính để tạo biến thể. |
 | `POST /api/v1/product-attributes` | ADMIN | Tạo thuộc tính từ `{ name }`, trả 201. Chặn trùng tên sau chuẩn hóa. |
 | `PATCH /api/v1/product-attributes/{id}` | ADMIN | Đổi tên và giữ ID. Các SKU giữ nguyên dữ liệu đã lưu. |
 | `DELETE /api/v1/product-attributes/{id}` | ADMIN | Trả 204 khi xóa thuộc tính chưa dùng. Trả 409 nếu có SKU tham chiếu. |
 | `POST /api/v1/product-groups` | ADMIN, WAREHOUSE | Tạo Product và các SKU được chọn trong cùng giao dịch. Tối đa 100 tổ hợp ứng viên. Trả 201 với ID nhóm, 409 khi trùng mã SKU hoặc barcode, 422 khi sai dữ liệu. |
+| `GET /api/v1/product-copies/{kind}/{id}` | ADMIN, WAREHOUSE | Đọc cấu hình của hàng đơn hoặc mọi SKU đang kinh doanh trong nhóm để điền sẵn form sao chép. |
+| `POST /api/v1/product-copies/{kind}/{id}` | ADMIN, WAREHOUSE | Lưu bản sao độc lập trong một giao dịch. Nhập tay mã mới cho các dòng được chọn. Trả 201 với ID bản sao. Tồn đầu từng SKU bằng 0. |
 | `GET /api/v1/units` | ADMIN, WAREHOUSE | Trả danh mục đơn vị gồm ID, tên và số SKU đang tham chiếu, kể cả SKU ngừng kinh doanh. |
 | `POST /api/v1/units` | ADMIN | Tạo từ `{ name }`, trả 201. Tên trùng sau chuẩn hóa trả 409. |
 | `PATCH /api/v1/units/{id}` | ADMIN | Đổi tên từ `{ name }` và giữ ID. Đơn vị không tồn tại trả 404. |
 | `DELETE /api/v1/units/{id}` | ADMIN | Xóa đơn vị chưa được dùng, trả 204. Đang được dùng trả 409. |
 | `PUT /api/v1/products/{id}/base-unit` | ADMIN | Gán `{ baseUnitId }` cho SKU cũ. Gửi lại cùng ID trả 200. Gửi ID khác sau khi đã gán trả 409. |
+| `GET /api/v1/products/{id}/related-skus` | Đã đăng nhập | Trả SKU đang xem và các SKU cùng nhóm đang hoạt động theo mã, gồm giá bán đã lưu, số tồn và đơn vị cơ bản. SKU đơn trả danh sách rỗng. ADMIN có thể dùng SKU ngừng kinh doanh chưa gán đơn vị làm SKU đang xem. |
+| `POST /api/v1/products/{id}/related-skus` | ADMIN, WAREHOUSE | Thêm một SKU có tồn 0. Khi gửi `conversion`, lưu tổ hợp đã xác nhận cho SKU gốc và tạo nhóm trong cùng giao dịch. SKU gốc giữ mã, tồn và lịch sử. Trả 201 với `groupId` và `productId`. |
 | `GET /api/v1/products/{id}/stock-ledger` | ADMIN, WAREHOUSE, ACCOUNTING | Trả tối đa 100 biến động gần nhất. |
 | `GET /api/v1/purchase-receipts` | ADMIN, WAREHOUSE, ACCOUNTING | Trả tối đa 100 phiếu, gồm trạng thái PDF. |
 | `POST /api/v1/purchase-receipts` | ADMIN, WAREHOUSE | Lưu nháp, trả 201. Tồn kho giữ nguyên. |

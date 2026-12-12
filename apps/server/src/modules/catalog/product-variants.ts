@@ -31,6 +31,20 @@ type ProductGroupInput = z.infer<typeof productGroupSchema>;
 const canonicalValue = (value: string) => value.toLowerCase().normalize('NFC');
 const invalid = (message: string) => new Problem(422, 'INVALID_INPUT', message);
 
+export function variantKey(values: { attribute_id: string; value: string }[]) {
+  const canonical = JSON.stringify(values.map(({ attribute_id, value }) => [attribute_id, canonicalValue(value)]).sort());
+  return createHash('sha256').update(canonical).digest('hex');
+}
+
+export function productConstraintProblem(error: unknown) {
+  if (error instanceof Error && 'code' in error && error.code === '23505' && 'constraint' in error) {
+    if (error.constraint === 'products_sku_key') return new Problem(409, 'SKU_DUPLICATE', 'Mã SKU đã tồn tại');
+    if (error.constraint === 'products_barcode_unique') return new Problem(409, 'BARCODE_DUPLICATE', 'Mã vạch đã tồn tại');
+    if (error.constraint === 'products_group_variant_unique') return new Problem(409, 'VARIANT_DUPLICATE', 'Tổ hợp thuộc tính đã tồn tại');
+  }
+  return error;
+}
+
 function prepareVariants(input: ProductGroupInput) {
   const attributes = input.attributes.map(({ attributeId, values }) => {
     const declared = new Map(values.map(value => [canonicalValue(value), value]));
@@ -51,10 +65,9 @@ function prepareVariants(input: ProductGroupInput) {
       const normalized = canonicalValue(value);
       const display = attribute.declared.get(normalized);
       if (!display) throw invalid('Giá trị biến thể chưa được khai báo cho thuộc tính');
-      return { attribute_id: attribute.id, value: display, normalized };
+      return { attribute_id: attribute.id, value: display };
     });
-    const canonical = JSON.stringify(values.map(({ attribute_id, normalized }) => [attribute_id, normalized]).sort());
-    const key = createHash('sha256').update(canonical).digest('hex');
+    const key = variantKey(values);
     if (variantKeys.has(key)) throw invalid('Tổ hợp thuộc tính bị trùng');
     variantKeys.add(key);
 
@@ -63,7 +76,7 @@ function prepareVariants(input: ProductGroupInput) {
     return {
       product: { sku: variant.sku, name, base_unit_id: variant.baseUnitId, barcode: variant.barcode,
         sale_price_vnd: String(variant.salePriceVnd), variant_key: key },
-      values: values.map(({ attribute_id, value }) => ({ attribute_id, value })),
+      values,
     };
   }).sort((left, right) => left.product.sku.localeCompare(right.product.sku, 'en-US'));
 }
@@ -94,15 +107,90 @@ export async function createProductGroup(db: Kysely<Schema>, actor: string, inpu
         return group;
       });
     } catch (error) {
-      if (error instanceof Error && 'code' in error) {
-        // Concurrent batches can acquire distinct barcode entries in opposite orders.
-        if (error.code === '40P01' && attempt === 0) continue;
-        if (error.code === '23505' && 'constraint' in error) {
-          if (error.constraint === 'products_sku_key') throw new Problem(409, 'SKU_DUPLICATE', 'Mã SKU đã tồn tại');
-          if (error.constraint === 'products_barcode_unique') throw new Problem(409, 'BARCODE_DUPLICATE', 'Mã vạch đã tồn tại');
-        }
-      }
-      throw error;
+      // Concurrent batches can acquire distinct barcode entries in opposite orders.
+      if (error instanceof Error && 'code' in error && error.code === '40P01' && attempt === 0) continue;
+      throw productConstraintProblem(error);
     }
+  }
+}
+
+const relatedValuesSchema = z.array(z.strictObject({
+  attributeId: idSchema,
+  value: valueSchema,
+})).min(1).refine(values => new Set(values.map(value => value.attributeId)).size === values.length, 'Thuộc tính bị trùng');
+
+export const relatedSkuSchema = productGroupSchema.shape.variants.element.extend({
+  values: relatedValuesSchema,
+  conversion: z.strictObject({
+    groupName: productGroupSchema.shape.name,
+    sourceValues: relatedValuesSchema,
+    confirmsSource: z.literal(true),
+  }).optional(),
+});
+
+type RelatedSkuInput = z.infer<typeof relatedSkuSchema>;
+
+export async function createRelatedSku(db: Kysely<Schema>, actor: string, id: string, input: RelatedSkuInput) {
+  const { conversion } = input;
+  try {
+    return await db.transaction().execute(async trx => {
+      const anchor = await trx.selectFrom('products')
+        .select(['product_group_id', 'base_unit_id', 'sale_price_vnd'])
+        .where('id', '=', id).where('active', '=', true).forUpdate().executeTakeFirst();
+      if (!anchor) throw new Problem(404, 'PRODUCT_NOT_FOUND', 'Không tìm thấy hàng hóa');
+      if (anchor.product_group_id && conversion) {
+        throw new Problem(409, 'PRODUCT_ALREADY_GROUPED', 'Hàng hóa đã thuộc nhóm');
+      }
+      if (!anchor.product_group_id && (!conversion || !anchor.base_unit_id || anchor.sale_price_vnd === null)) {
+        throw invalid('Cần có đơn vị cơ bản, giá bán và xác nhận chuyển hàng hóa vào nhóm');
+      }
+
+      const attributeIds = conversion
+        ? conversion.sourceValues.map(({ attributeId }) => attributeId)
+        : (await trx.selectFrom('product_variant_values').select('attribute_id')
+          .where('product_id', '=', id).orderBy('attribute_id').execute()).map(row => row.attribute_id);
+      const supplied = new Map(input.values.map(value => [value.attributeId, value.value]));
+      if (attributeIds.length !== supplied.size || attributeIds.some(attributeId => !supplied.has(attributeId))) {
+        throw invalid('Danh sách thuộc tính phải khớp với hàng hóa gốc');
+      }
+      const attributes = await trx.selectFrom('product_attributes').select('id')
+        .where('id', 'in', attributeIds).orderBy('id').forKeyShare().execute();
+      if (attributes.length !== attributeIds.length) throw invalid('Thuộc tính không tồn tại');
+      const unit = await trx.selectFrom('units').select('id').where('id', '=', input.baseUnitId).forKeyShare().executeTakeFirst();
+      if (!unit) throw invalid('Đơn vị cơ bản không tồn tại');
+
+      const group = anchor.product_group_id
+        ? await trx.selectFrom('product_groups').select(['id', 'name'])
+          .where('id', '=', anchor.product_group_id).executeTakeFirstOrThrow()
+        : await trx.insertInto('product_groups').values({ name: conversion!.groupName })
+          .returning(['id', 'name']).executeTakeFirstOrThrow();
+      const values = attributeIds.map(attribute_id => ({ attribute_id, value: supplied.get(attribute_id)! }));
+      const name = group.name + ' — ' + values.map(row => row.value).join(' / ');
+      if (name.length > 200) throw invalid('Tên biến thể không được vượt quá 200 ký tự');
+
+      if (conversion) {
+        const sourceValues = conversion.sourceValues.map(({ attributeId, value }) => ({ attribute_id: attributeId, value }));
+        await trx.updateTable('products').set({ product_group_id: group.id, variant_key: variantKey(sourceValues) })
+          .where('id', '=', id).execute();
+        await trx.insertInto('product_variant_values').values(sourceValues.map(value => ({ ...value, product_id: id }))).execute();
+        await trx.insertInto('audit_logs').values({
+          actor_id: actor, action: 'product.convert_to_group', entity_id: id,
+          details: JSON.stringify({ groupId: group.id, values: conversion.sourceValues }),
+        }).execute();
+      }
+
+      const product = await trx.insertInto('products').values({
+        sku: input.sku, name, product_group_id: group.id, base_unit_id: unit.id,
+        barcode: input.barcode, sale_price_vnd: String(input.salePriceVnd), variant_key: variantKey(values),
+      }).returning('id').executeTakeFirstOrThrow();
+      await trx.insertInto('product_variant_values').values(values.map(value => ({ ...value, product_id: product.id }))).execute();
+      await trx.insertInto('audit_logs').values({
+        actor_id: actor, action: 'product.related_sku_create', entity_id: product.id,
+        details: JSON.stringify({ groupId: group.id, sourceProductId: id }),
+      }).execute();
+      return { groupId: group.id, productId: product.id };
+    });
+  } catch (error) {
+    throw productConstraintProblem(error);
   }
 }

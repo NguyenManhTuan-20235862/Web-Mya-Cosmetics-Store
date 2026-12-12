@@ -1,4 +1,4 @@
-import { sql, type Kysely } from 'kysely';
+import { sql, type Kysely, type RawBuilder } from 'kysely';
 import { z } from 'zod';
 import type { Role, Schema } from '../../platform/db.js';
 
@@ -18,6 +18,7 @@ type Product = {
   baseUnit: { id: string; name: string } | null;
   barcode?: string | null;
   salePrice?: number;
+  active?: boolean;
   attributes?: { id: string; name: string; value: string }[];
 };
 
@@ -29,17 +30,27 @@ type ProductCatalogPage = {
   totalSkus: number;
 };
 
+// NFD splits Vietnamese accents from base letters, except for Đ and đ.
+const foldVietnamese = (value: RawBuilder<unknown>) =>
+  sql`translate(normalize(${value}, NFD), ${'Đđ\u0300\u0301\u0302\u0303\u0306\u0309\u031b\u0323'}, 'Dd')`;
+
 export async function listProductCatalog(db: Kysely<Schema>, query: z.infer<typeof productCatalogQuery>, role: Role) {
   const { q, stock, unitStatus, page, pageSize } = query;
   const unassigned = unitStatus === 'unassigned';
   const includeInactive = role === 'ADMIN' && unassigned;
   const like = '%' + q.replace(/[\\%_]/g, char => '\\' + char) + '%';
+  const nameLike = sql`nullif(${foldVietnamese(sql`${like}`)}, '%%')`;
+  const searchMatches = q ? sql`(
+    p.sku ilike ${like} or p.barcode like ${like}
+    or ${foldVietnamese(sql`p.name`)} ilike ${nameLike}
+    or ${foldVietnamese(sql`g.name`)} ilike ${nameLike}
+  )` : sql`true`;
   const stockMatches = stock === 'in' ? sql`coalesce(b.on_hand, 0) > 0`
     : stock === 'out' ? sql`coalesce(b.on_hand, 0) <= 0` : sql`true`;
 
   const result = await sql<ProductCatalogPage>`
     with eligible as (
-      select p.id, p.sku, p.name, p.created_at, p.barcode, p.sale_price_vnd, (p.variant_key is not null) as is_variant,
+      select p.id, p.sku, p.name, p.created_at, p.barcode, p.sale_price_vnd, p.active, (p.variant_key is not null) as is_variant,
         coalesce(b.on_hand, 0) as on_hand,
         case when u.id is not null then jsonb_build_object('id', u.id, 'name', u.name) end as base_unit,
         coalesce(g.id, p.id) as parent_id,
@@ -53,7 +64,7 @@ export async function listProductCatalog(db: Kysely<Schema>, query: z.infer<type
         and b.warehouse_id = (select id from warehouses where active)
       where (${includeInactive} or p.active)
         and (not ${unassigned} or p.base_unit_id is null)
-        and (p.sku ilike ${like} or p.name ilike ${like} or g.name ilike ${like})
+        and ${searchMatches}
         and ${stockMatches}
     ),
     groups as (
@@ -92,7 +103,9 @@ export async function listProductCatalog(db: Kysely<Schema>, query: z.infer<type
     grouped_page as (
       select p.parent_id, p.parent_name, p.parent_created_at, p.is_group,
         jsonb_agg(jsonb_build_object('id', p.id, 'name', p.name, 'sku', p.sku, 'onHand', p.on_hand, 'baseUnit', p.base_unit)
-          || case when p.is_variant then jsonb_build_object('barcode', p.barcode, 'salePrice', p.sale_price_vnd,
+          || jsonb_strip_nulls(jsonb_build_object('barcode', p.barcode, 'salePrice', p.sale_price_vnd,
+            'active', case when not p.active then false end))
+          || case when p.is_variant then jsonb_build_object('barcode', p.barcode,
             'attributes', coalesce(d.attributes, '[]'::jsonb)) else '{}'::jsonb end
           order by p.created_at desc, p.id desc) as skus
       from page_skus p

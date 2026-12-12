@@ -219,6 +219,7 @@
 }
 .product-detail-body:focus-visible { outline-offset: calc(-1 * var(--mya-focus-width)); }
 .product-detail-heading { display: flex; align-items: center; gap: var(--mya-space-4); }
+.product-detail-heading > .button { flex: none; margin-inline-start: auto; }
 .product-detail-heading .product-thumbnail { inline-size: 4rem; block-size: 4rem; }
 .product-detail-heading .product-thumbnail svg { inline-size: 2rem; }
 .product-detail-heading h2 { font-size: 1.125rem; line-height: 1.3333; font-weight: 600; }
@@ -297,6 +298,8 @@
   color: var(--mya-color-text-muted);
   font-weight: 400;
 }
+
+.product-group th > .button { margin-inline-start: var(--mya-space-2); }
 
 [data-product-variant] .product-name { padding-inline-start: var(--mya-space-4); }
 

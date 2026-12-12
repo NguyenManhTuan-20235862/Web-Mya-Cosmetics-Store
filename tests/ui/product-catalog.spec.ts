@@ -38,7 +38,7 @@ test('opens matching SKU variants and keeps group expansion separate from SKU de
   await expect(page.getByRole('region', { name: 'Chi tiết SON-02' })).toBeVisible();
   await group.click();
   await expect(group).toHaveAttribute('aria-expanded', 'false');
-  await page.getByRole('searchbox', { name: 'Tìm theo SKU hoặc tên' }).fill('SON-01');
+  await page.getByRole('searchbox', { name: 'Tìm theo mã, tên hoặc mã vạch' }).fill('SON-01');
   await expect(group).toHaveAttribute('aria-expanded', 'true');
   await expect(red).toBeVisible();
   await expect(orange).toHaveCount(0);

@@ -1,14 +1,13 @@
 import { useState, type KeyboardEvent } from 'react';
+import { AddRelatedSkuDialog } from './AddRelatedSkuDialog.js';
 import { AssignBaseUnit } from './AssignBaseUnit.js';
+import { ProductCreateDialog } from './ProductCreateDialog.js';
+import { ProductEditDialog } from './ProductEditDialog.js';
+import { RelatedSkus } from './RelatedSkus.js';
 import { LedgerEntries } from './StockLedgerDialog.js';
-import type { CatalogProduct, ProductCatalog } from './product-catalog.js';
+import { formatProductPrice, type CatalogProduct, type ProductCatalog } from './product-catalog.js';
 
 const number = new Intl.NumberFormat('vi-VN');
-const price = new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' });
-
-export function formatProductPrice(value: number | undefined) {
-  return value === undefined ? '—' : price.format(value);
-}
 
 export function ProductThumbnail() {
   return (
@@ -27,6 +26,7 @@ const detailTabs = [
   { id: 'notes', label: 'Mô tả, ghi chú' },
   { id: 'ledger', label: 'Thẻ kho' },
   { id: 'stock', label: 'Tồn kho' },
+  { id: 'related', label: 'Hàng hóa cùng loại' },
 ] as const;
 type DetailTab = (typeof detailTabs)[number]['id'];
 
@@ -36,12 +36,24 @@ type ProductDetailsProps = {
   catalog: ProductCatalog;
   canSeeLedger: boolean;
   canManageUnits: boolean;
-  onAssigned?: (() => void) | undefined;
+  canWrite: boolean;
+  isGrouped: boolean;
+  onRelatedSaved: (groupId: string) => void;
+  onCopied: () => void;
+  focusResults?: (() => void) | undefined;
 };
 
-export function ProductDetails({ id, product, catalog, canSeeLedger, canManageUnits, onAssigned }: ProductDetailsProps) {
+export function ProductDetails({
+  id, product, catalog, canSeeLedger, canManageUnits, canWrite, isGrouped, onRelatedSaved, onCopied, focusResults,
+}: ProductDetailsProps) {
   const [tab, setTab] = useState<DetailTab>('info');
-  const tabs = detailTabs.filter(item => canSeeLedger || item.id !== 'ledger');
+  const loadRelated = isGrouped ? catalog.relatedSkus : undefined;
+  const canCopy = canWrite && !isGrouped && product.active !== false && catalog.readCopy && catalog.saveCopy;
+  const addRelated = canWrite && product.active !== false && catalog.addRelatedSku && (
+    <AddRelatedSkuDialog product={product} isGrouped={isGrouped} loadUnits={catalog.units}
+      save={catalog.addRelatedSku} onSaved={onRelatedSaved} />
+  );
+  const tabs = detailTabs.filter(item => (canSeeLedger || item.id !== 'ledger') && (loadRelated || item.id !== 'related'));
   const quantity = (value: number) => product.baseUnit ? number.format(value) + ' ' + product.baseUnit.name : number.format(value);
   const actual = quantity(product.onHand);
   const reserved = number.format(product.reserved ?? 0);
@@ -80,6 +92,9 @@ export function ProductDetails({ id, product, catalog, canSeeLedger, canManageUn
                 <h2>{product.name}</h2>
                 <p>Nhóm hàng <strong>{product.category ?? '—'}</strong></p>
               </div>
+              {canWrite && product.active !== false && catalog.update && (
+                <ProductEditDialog product={product} save={catalog.update} onRemoved={focusResults} />
+              )}
             </header>
             <DetailFields items={[
               ['Mã hàng', product.sku],
@@ -100,7 +115,16 @@ export function ProductDetails({ id, product, catalog, canSeeLedger, canManageUn
             )}
             {canManageUnits && !product.baseUnit && catalog.assignBaseUnit && (
               <AssignBaseUnit product={product} loadUnits={catalog.units}
-                assign={catalog.assignBaseUnit} onAssigned={onAssigned} />
+                assign={catalog.assignBaseUnit} onAssigned={focusResults} />
+            )}
+            {!isGrouped && (addRelated || canCopy) && (
+              <div className="actions">
+                {canCopy && (
+                  <ProductCreateDialog catalog={catalog} onCreated={onCopied} canManageUnits={canManageUnits}
+                    copySource={{ kind: 'single', id: product.id }} />
+                )}
+                {addRelated}
+              </div>
             )}
             <div className="product-detail-supplier">
               <h3>Nhà cung cấp</h3>
@@ -110,6 +134,12 @@ export function ProductDetails({ id, product, catalog, canSeeLedger, canManageUn
         )}
         {tab === 'notes' && <p>Chưa có mô tả hoặc ghi chú.</p>}
         {tab === 'ledger' && <LedgerEntries catalog={catalog} productId={product.id} />}
+        {tab === 'related' && loadRelated && (
+          <>
+            {addRelated}
+            <RelatedSkus key={product.id} productId={product.id} load={loadRelated} />
+          </>
+        )}
         {tab === 'stock' && <DetailFields items={[
           ['Tồn thực tế', actual],
           ['Khách đặt', reserved],

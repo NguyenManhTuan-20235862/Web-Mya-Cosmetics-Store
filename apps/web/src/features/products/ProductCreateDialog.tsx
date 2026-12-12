@@ -4,9 +4,10 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { api, type components } from '@mya/api-client';
 import { UnitSelect } from '../units/UnitSelect.js';
 import { unitsKey } from '../units/unit-catalog.js';
+import { ProductCopyFields } from './ProductCopyFields.js';
 import { ProductVariantsFields, emptyVariantsDraft } from './ProductVariantsFields.js';
 import { buildProductGroup, type ProductGroupInput } from './product-variants.js';
-import type { ProductCatalog, ProductInput } from './product-catalog.js';
+import type { ProductCatalog, ProductCopyInput, ProductCopySource, ProductInput } from './product-catalog.js';
 import './product-variants.css';
 
 type ProductCreateDialogProps = {
@@ -14,6 +15,7 @@ type ProductCreateDialogProps = {
   onCreated: () => void;
   canManageUnits: boolean;
   launcher?: { button: ReactElement; restoreFocus: () => void };
+  copySource?: ProductCopySource;
 };
 
 async function createProductGroup(body: ProductGroupInput): Promise<components['schemas']['ProductGroupCreated']> {
@@ -22,7 +24,7 @@ async function createProductGroup(body: ProductGroupInput): Promise<components['
   return data;
 }
 
-export function ProductCreateDialog({ catalog, onCreated, canManageUnits, launcher }: ProductCreateDialogProps) {
+export function ProductCreateDialog({ catalog, onCreated, canManageUnits, launcher, copySource }: ProductCreateDialogProps) {
   const [open, setOpen] = useState(false);
   const [sku, setSku] = useState('');
   const [name, setName] = useState('');
@@ -34,7 +36,13 @@ export function ProductCreateDialog({ catalog, onCreated, canManageUnits, launch
   const canSave = isGroup ? currentVariants?.rows.some(row => !row.excluded) : baseUnitId;
   const cache = useQueryClient();
   const create = useMutation({
-    mutationFn: (input: ProductInput | ProductGroupInput) => 'variants' in input ? createProductGroup(input) : catalog.create(input),
+    mutationFn: async (input: ProductInput | ProductGroupInput | ProductCopyInput) => {
+      if ('rows' in input) {
+        if (!copySource || !catalog.saveCopy) throw new Error('Không thể lưu bản sao hàng hóa.');
+        return catalog.saveCopy(copySource, input);
+      }
+      return 'variants' in input ? createProductGroup(input) : catalog.create(input);
+    },
     onSuccess: async () => {
       setOpen(false);
       clearDraft();
@@ -89,21 +97,26 @@ export function ProductCreateDialog({ catalog, onCreated, canManageUnits, launch
   return (
     <Dialog.Root open={open} onOpenChange={changeOpen}>
       <Dialog.Trigger asChild>
-        {launcher?.button ?? <button type="button" className="button">Tạo hàng hóa</button>}
+        {launcher?.button ?? <button type="button" className={copySource ? 'button secondary' : 'button'}>
+          {copySource ? 'Sao chép' : 'Tạo hàng hóa'}
+        </button>}
       </Dialog.Trigger>
       <Dialog.Portal>
         <Dialog.Overlay className="dialog-overlay" />
-        <Dialog.Content className={isGroup ? 'dialog-content product-variants-dialog' : 'dialog-content'} onCloseAutoFocus={event => {
+        <Dialog.Content className={isGroup || copySource?.kind === 'group' ? 'dialog-content product-variants-dialog' : 'dialog-content'} onCloseAutoFocus={event => {
           if (launcher) {
             event.preventDefault();
             launcher.restoreFocus();
           }
         }}>
-          <Dialog.Title>Tạo hàng hóa</Dialog.Title>
+          <Dialog.Title>{copySource ? 'Sao chép hàng hóa' : 'Tạo hàng hóa'}</Dialog.Title>
           <Dialog.Description className="sr-only">
-            {isGroup ? 'Chọn thuộc tính và nhập thông tin từng SKU để tạo hàng nhiều biến thể.' : 'Nhập mã SKU, tên hàng và chọn đơn vị cơ bản.'}
+            {copySource ? 'Chỉnh sửa thông tin và chọn các biến thể cần sao chép.' : isGroup ? 'Chọn thuộc tính và nhập thông tin từng SKU để tạo hàng nhiều biến thể.' : 'Nhập mã SKU, tên hàng và chọn đơn vị cơ bản.'}
           </Dialog.Description>
-          <form onSubmit={event => {
+          {copySource ? (
+            <ProductCopyFields catalog={catalog} source={copySource} canManageUnits={canManageUnits}
+              pending={create.isPending} saveError={create.error} onSubmit={create.mutate} />
+          ) : <form onSubmit={event => {
             event.preventDefault();
             submit();
           }} aria-busy={create.isPending} noValidate={isGroup}>
@@ -136,7 +149,7 @@ export function ProductCreateDialog({ catalog, onCreated, canManageUnits, launch
               </div>
             </fieldset>
             {(validationError || create.error) && <p className="status-error" role="alert">{validationError || create.error?.message}</p>}
-          </form>
+          </form>}
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>

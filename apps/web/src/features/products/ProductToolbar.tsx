@@ -35,7 +35,7 @@ export function ProductToolbar({
   const createButton = useRef<HTMLButtonElement>(null);
   const searchPanelId = useId();
   const createPanelId = useId();
-  const searchLabel = preview ? 'Theo mã, tên hàng' : 'Tìm theo SKU hoặc tên';
+  const searchLabel = preview ? 'Theo mã, tên hàng' : 'Tìm theo mã, tên hoặc mã vạch';
 
   useEffect(() => {
     if (!panel) return;

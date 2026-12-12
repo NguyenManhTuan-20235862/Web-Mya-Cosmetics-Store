@@ -3,10 +3,13 @@ import type { FastifyReply, FastifyRequest } from 'fastify';
 import { sql, type Kysely } from 'kysely';
 import { z } from 'zod';
 import { attributeSchema, createAttribute, deleteAttribute, listAttributes, renameAttribute } from '../modules/catalog/attributes.js';
-import { assignBaseUnit, baseUnitSchema, createProduct, listProducts, productSchema } from '../modules/catalog/service.js';
+import {
+  assignBaseUnit, baseUnitSchema, createProduct, listProducts, listRelatedSkus, productSchema, updateProduct, updateProductSchema,
+} from '../modules/catalog/service.js';
 import { createUnit, deleteUnit, listUnits, renameUnit, unitSchema } from '../modules/catalog/units.js';
 import { getProductListColumns, saveProductListColumns } from '../modules/catalog/product-list-columns.js';
-import { createProductGroup, productGroupSchema } from '../modules/catalog/product-variants.js';
+import { createProductCopy, productCopySchema, readProductCopy } from '../modules/catalog/product-copy.js';
+import { createProductGroup, createRelatedSku, productGroupSchema, relatedSkuSchema } from '../modules/catalog/product-variants.js';
 import { listProductCatalog, productCatalogQuery } from '../modules/catalog/products-page.js';
 import type { Auth } from '../modules/identity/session.js';
 import { completeReceipt, createDraft, draftSchema } from '../modules/receiving/receipts.js';
@@ -19,6 +22,7 @@ export const AUTH = Symbol('AUTH');
 export const STORAGE = Symbol('STORAGE');
 const warehouseRoles = ['ADMIN', 'WAREHOUSE'] as const;
 const documentRoles = ['ADMIN', 'WAREHOUSE', 'ACCOUNTING'] as const;
+const productCopyKind = z.enum(['single', 'group']);
 
 @Controller()
 export class HttpController {
@@ -66,10 +70,29 @@ export class HttpController {
     return createProduct(this.db, actor.id, parse(productSchema, body));
   }
 
+  @Patch('api/v1/products/:id') async patchProduct(@Req() req: FastifyRequest, @Param('id') id: string, @Body() body: unknown) {
+    this.auth.checkOrigin(req);
+    const actor = await this.auth.require(req, [...warehouseRoles]);
+    return updateProduct(this.db, actor.id, parse(z.uuid(), id), parse(updateProductSchema, body));
+  }
+
   @Post('api/v1/product-groups') async addProductGroup(@Req() req: FastifyRequest, @Body() body: unknown) {
     this.auth.checkOrigin(req);
     const actor = await this.auth.require(req, [...warehouseRoles]);
     return createProductGroup(this.db, actor.id, parse(productGroupSchema, body));
+  }
+
+  @Get('api/v1/product-copies/:kind/:id') async productCopy(@Req() req: FastifyRequest,
+    @Param('kind') kind: string, @Param('id') id: string) {
+    await this.auth.require(req, [...warehouseRoles]);
+    return readProductCopy(this.db, parse(productCopyKind, kind), parse(z.uuid().toLowerCase(), id));
+  }
+
+  @Post('api/v1/product-copies/:kind/:id') async addProductCopy(@Req() req: FastifyRequest,
+    @Param('kind') kind: string, @Param('id') id: string, @Body() body: unknown) {
+    this.auth.checkOrigin(req);
+    const actor = await this.auth.require(req, [...warehouseRoles]);
+    return createProductCopy(this.db, actor.id, parse(productCopyKind, kind), parse(z.uuid().toLowerCase(), id), parse(productCopySchema, body));
   }
 
   @Get('api/v1/product-attributes') async productAttributes(@Req() req: FastifyRequest) {
@@ -125,6 +148,18 @@ export class HttpController {
     this.auth.checkOrigin(req);
     const actor = await this.auth.require(req, ['ADMIN']);
     return assignBaseUnit(this.db, actor.id, parse(z.uuid(), id), parse(baseUnitSchema, body).baseUnitId);
+  }
+
+  @Get('api/v1/products/:id/related-skus') async relatedSkus(@Req() req: FastifyRequest, @Param('id') id: string) {
+    const actor = await this.auth.require(req);
+    return listRelatedSkus(this.db, parse(z.uuid(), id), actor.role);
+  }
+
+  @Post('api/v1/products/:id/related-skus') async addRelatedSku(@Req() req: FastifyRequest,
+    @Param('id') id: string, @Body() body: unknown) {
+    this.auth.checkOrigin(req);
+    const actor = await this.auth.require(req, [...warehouseRoles]);
+    return createRelatedSku(this.db, actor.id, parse(z.uuid(), id), parse(relatedSkuSchema, body));
   }
 
   @Get('api/v1/products/:id/stock-ledger') async ledger(@Req() req: FastifyRequest, @Param('id') rawId: string) {

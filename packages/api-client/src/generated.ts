@@ -736,6 +736,7 @@ export interface paths {
         get: {
             parameters: {
                 query?: {
+                    /** @description Tìm một phần mã SKU, tên SKU/Product hoặc mã vạch. Tên hỗ trợ tiếng Việt không dấu; mã vạch khớp đúng chữ hoa/thường. */
                     q?: string;
                     stock?: "in" | "out";
                     unitStatus?: "unassigned";
@@ -1228,6 +1229,397 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/products/{id}/related-skus": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Đọc các SKU cùng Product (đã đăng nhập)
+         * @description Trả danh sách theo mã SKU, gồm SKU đang xem và các SKU cùng nhóm đang hoạt động. Với SKU đơn, trả danh sách rỗng. ADMIN có thể dùng SKU ngừng kinh doanh chưa gán đơn vị làm SKU đang xem.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Các SKU thuộc cùng Product */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Product"][];
+                    };
+                };
+                /** @description Cần đăng nhập */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Không tìm thấy hàng hóa */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description ID không hợp lệ */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /**
+         * Thêm SKU cùng loại (ADMIN, WAREHOUSE)
+         * @description Dùng cùng các thuộc tính của SKU trong nhóm. Khi chuyển hàng đơn, gửi conversion với tổ hợp đã xác nhận của SKU gốc. SKU gốc giữ mã, tồn và lịch sử. SKU mới có tồn 0.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["RelatedSkuInput"];
+                };
+            };
+            responses: {
+                /** @description Đã thêm SKU vào nhóm */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RelatedSkuCreated"];
+                    };
+                };
+                /** @description Cần đăng nhập */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Thiếu quyền hoặc Origin không hợp lệ */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Không tìm thấy SKU đang kinh doanh */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description SKU_DUPLICATE, BARCODE_DUPLICATE, VARIANT_DUPLICATE hoặc PRODUCT_ALREADY_GROUPED */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Dữ liệu hoặc tổ hợp thuộc tính không hợp lệ, hoặc SKU gốc cần bổ sung đơn vị hay giá bán */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/products/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Sửa thông tin một SKU đang kinh doanh (ADMIN, WAREHOUSE)
+         * @description Kiểm tra Origin. Chỉ cập nhật trường được gửi. Mã vạch rỗng hoặc null xóa mã vạch. Trả SKU sau khi cập nhật.
+         */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ProductUpdateInput"];
+                };
+            };
+            responses: {
+                /** @description SKU sau khi cập nhật */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Product"];
+                    };
+                };
+                /** @description Cần đăng nhập */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Thiếu quyền hoặc Origin không hợp lệ */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Không tìm thấy hàng hóa đang kinh doanh */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description SKU_DUPLICATE hoặc BARCODE_DUPLICATE */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Dữ liệu không hợp lệ */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/api/v1/product-copies/{kind}/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kind: "single" | "group";
+                /** @description ID SKU gốc nếu kind=single hoặc ID nhóm gốc nếu kind=group. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        /**
+         * Đọc dữ liệu điền sẵn khi sao chép hàng hóa (ADMIN, WAREHOUSE)
+         * @description Đọc hàng đơn hoặc mọi SKU đang kinh doanh trong nhóm theo mã SKU. Không tạo bản sao.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    kind: "single" | "group";
+                    /** @description ID SKU gốc nếu kind=single hoặc ID nhóm gốc nếu kind=group. */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Cấu hình điền sẵn */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProductCopyDraft"];
+                    };
+                };
+                /** @description Cần đăng nhập */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Thiếu quyền */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Không tìm thấy hàng đơn hoặc nhóm có SKU đang kinh doanh */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Dữ liệu hoặc nguồn sao chép không hợp lệ */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /**
+         * Lưu bản sao hàng đơn hoặc nhóm độc lập (ADMIN, WAREHOUSE)
+         * @description Nhập mã mới cho từng dòng được chọn. Lưu trong một giao dịch. Giá có thể bỏ trống ở hàng đơn và bắt buộc ở nhóm. Tồn đầu từng SKU bằng 0.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    kind: "single" | "group";
+                    /** @description ID SKU gốc nếu kind=single hoặc ID nhóm gốc nếu kind=group. */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ProductCopyInput"];
+                };
+            };
+            responses: {
+                /** @description Đã tạo bản sao */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProductCopyCreated"];
+                    };
+                };
+                /** @description Cần đăng nhập */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Thiếu quyền hoặc Origin không hợp lệ */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Không tìm thấy hàng đơn hoặc nhóm có SKU đang kinh doanh */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Trùng mã SKU, mã vạch hoặc tổ hợp thuộc tính */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Dữ liệu hoặc nguồn sao chép không hợp lệ */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1252,9 +1644,9 @@ export interface components {
             name: string;
             onHand: number;
             baseUnit: components["schemas"]["BaseUnit"] | null;
-            /** @description Mã vạch của SKU biến thể, nếu đã được nhập. */
+            /** @description Mã vạch của SKU, nếu có. */
             barcode?: string | null;
-            /** @description Giá bán của SKU biến thể, tính bằng đồng Việt Nam. */
+            /** @description Giá bán đã lưu của SKU, tính bằng đồng Việt Nam. */
             salePrice?: number;
             attributes?: {
                 /** Format: uuid */
@@ -1262,6 +1654,8 @@ export interface components {
                 name: string;
                 value: string;
             }[];
+            /** @description false với SKU ngừng kinh doanh trong bộ lọc rà đơn vị. */
+            active?: boolean;
         };
         ProductInput: {
             sku: string;
@@ -1383,6 +1777,87 @@ export interface components {
         };
         ProductGroupCreated: {
             /** Format: uuid */
+            id: string;
+        };
+        ProductUpdateInput: {
+            /** @description Bỏ khoảng trắng ngoài và chuẩn hóa chữ hoa trước khi lưu. */
+            sku?: string;
+            /** @description Tên hiển thị riêng của SKU. */
+            name?: string;
+            /** @description Giữ hoa/thường và số 0 đầu. Giá trị rỗng hoặc null xóa mã vạch. */
+            barcode?: string | null;
+            salePriceVnd?: number;
+        };
+        RelatedSkuInput: {
+            sku: string;
+            /** Format: uuid */
+            baseUnitId: string;
+            barcode?: string;
+            salePriceVnd: number;
+            values: {
+                /** Format: uuid */
+                attributeId: string;
+                value: string;
+            }[];
+            conversion?: {
+                groupName: string;
+                sourceValues: {
+                    /** Format: uuid */
+                    attributeId: string;
+                    value: string;
+                }[];
+                /** @constant */
+                confirmsSource: true;
+            };
+        };
+        RelatedSkuCreated: {
+            /** Format: uuid */
+            groupId: string;
+            /** Format: uuid */
+            productId: string;
+        };
+        ProductCopyDraft: {
+            name: string;
+            rows: {
+                /** Format: uuid */
+                id: string;
+                sku: string;
+                name: string;
+                /** Format: uuid */
+                baseUnitId: string | null;
+                salePriceVnd: number | null;
+                values: {
+                    /** Format: uuid */
+                    attributeId: string;
+                    name: string;
+                    value: string;
+                }[];
+            }[];
+        };
+        ProductCopyInput: {
+            name: string;
+            rows: {
+                /** Format: uuid */
+                sourceId: string;
+                /** @description Tên hiển thị của SKU khi sao chép nhóm. Bỏ qua trường này để dùng tên SKU nguồn. */
+                name?: string;
+                sku: string;
+                /** Format: uuid */
+                baseUnitId: string;
+                salePriceVnd?: number;
+                barcode?: string;
+                values: {
+                    /** Format: uuid */
+                    attributeId: string;
+                    value: string;
+                }[];
+            }[];
+        };
+        ProductCopyCreated: {
+            /**
+             * Format: uuid
+             * @description ID SKU mới hoặc ID nhóm mới, theo kind.
+             */
             id: string;
         };
     };

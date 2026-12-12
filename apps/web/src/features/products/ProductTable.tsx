@@ -1,7 +1,8 @@
 import { useId, useState, type ReactNode } from 'react';
-import { formatProductPrice, ProductDetails, ProductThumbnail } from './ProductDetails.js';
+import { ProductCreateDialog } from './ProductCreateDialog.js';
+import { ProductDetails, ProductThumbnail } from './ProductDetails.js';
 import { StockLedgerDialog } from './StockLedgerDialog.js';
-import type { CatalogProduct, ProductCatalog, ProductCatalogGroup } from './product-catalog.js';
+import { formatProductPrice, type summarizeStock, type CatalogProduct, type ProductCatalog, type ProductCatalogGroup } from './product-catalog.js';
 import { productColumnLabels, type VisibleProductColumn } from './product-list-columns.js';
 
 const stockNumber = new Intl.NumberFormat('vi-VN');
@@ -10,37 +11,24 @@ const previewColumns = ['sku', 'name', 'salePrice', 'costPrice', 'stock', 'reser
 const numericColumns = ['salePrice', 'costPrice', 'stock', 'reserved'];
 type TableColumn = typeof previewColumns[number];
 
-export function summarizeStock(rows: CatalogProduct[]) {
-  const byUnit = new Map<string, { name: string; onHand: number }>();
-  let unassigned = 0;
-  let reserved = 0;
-  for (const product of rows) {
-    reserved += product.reserved ?? 0;
-    if (!product.baseUnit) {
-      unassigned++;
-      continue;
-    }
-    const { id, name } = product.baseUnit;
-    const previous = byUnit.get(id);
-    byUnit.set(id, { name, onHand: (previous?.onHand ?? 0) + product.onHand });
-  }
-  return { byUnit, unassigned, reserved };
-}
-
 type ProductTableProps = {
   rows: CatalogProduct[];
   summary: ReturnType<typeof summarizeStock> | undefined;
   catalog: ProductCatalog;
   canSeeLedger: boolean;
+  canWrite: boolean;
   preview: boolean;
   columns: readonly VisibleProductColumn[];
   groups?: ProductCatalogGroup[] | undefined;
   search: string;
   canManageUnits: boolean;
-  onAssigned?: (() => void) | undefined;
+  onCopied: () => void;
+  focusResults?: (() => void) | undefined;
 };
 
-export function ProductTable({ rows, summary, catalog, canSeeLedger, canManageUnits, preview: showDetails, columns, groups, search, onAssigned }: ProductTableProps) {
+export function ProductTable({
+  rows, summary, catalog, canSeeLedger, canWrite, canManageUnits, preview: showDetails, columns, groups, search, onCopied, focusResults,
+}: ProductTableProps) {
   const [selected, setSelected] = useState<Set<string>>(() => new Set());
   const [starred, setStarred] = useState<Set<string>>(() => new Set());
   const [expandedId, setExpandedId] = useState<string | null>(null);
@@ -94,9 +82,8 @@ export function ProductTable({ rows, summary, catalog, canSeeLedger, canManageUn
     return (expandedGroups.search === search ? expandedGroups.values.get(id) : undefined) ?? Boolean(search);
   }
 
-  function toggleGroup(id: string) {
-    const expanded = groupIsExpanded(id);
-    setExpandedGroups(current => ({ search, values: new Map(current.search === search ? current.values : []).set(id, !expanded) }));
+  function setGroupExpanded(id: string, expanded: boolean) {
+    setExpandedGroups(current => ({ search, values: new Map(current.search === search ? current.values : []).set(id, expanded) }));
   }
 
   function renderSku(product: CatalogProduct, nested = false) {
@@ -174,8 +161,9 @@ export function ProductTable({ rows, summary, catalog, canSeeLedger, canManageUn
         </tr>
         {expanded && (
           <tr className="product-detail-row"><td colSpan={columnCount}>
-            <ProductDetails id={detailId} product={product} catalog={catalog} canSeeLedger={canSeeLedger}
-              canManageUnits={canManageUnits} onAssigned={onAssigned} />
+            <ProductDetails id={detailId} product={product} catalog={catalog} canSeeLedger={canSeeLedger} canWrite={canWrite}
+              canManageUnits={canManageUnits} isGrouped={nested}
+              onRelatedSaved={groupId => setGroupExpanded(groupId, true)} onCopied={onCopied} focusResults={focusResults} />
           </td></tr>
         )}
       </tbody>
@@ -246,18 +234,23 @@ export function ProductTable({ rows, summary, catalog, canSeeLedger, canManageUn
       )}
       {groups ? groups.map(group => group.isGroup ? (
         <ProductGroupRows key={group.id} group={group} expanded={groupIsExpanded(group.id)} columns={columnCount}
-          onToggle={() => toggleGroup(group.id)} renderSku={renderSku} />
+          onToggle={() => setGroupExpanded(group.id, !groupIsExpanded(group.id))} renderSku={renderSku}
+          copyAction={canWrite && catalog.readCopy && catalog.saveCopy && group.skus.some(sku => sku.active !== false) && (
+            <ProductCreateDialog catalog={catalog} onCreated={onCopied} canManageUnits={canManageUnits}
+              copySource={{ kind: 'group', id: group.id }} />
+          )} />
       ) : group.skus.map(product => renderSku(product))) : rows.map(product => renderSku(product))}
     </table>
   );
 }
 
-function ProductGroupRows({ group, expanded, columns, onToggle, renderSku }: {
+function ProductGroupRows({ group, expanded, columns, onToggle, renderSku, copyAction }: {
   group: ProductCatalogGroup;
   expanded: boolean;
   columns: number;
   onToggle: () => void;
   renderSku: (product: CatalogProduct, nested: boolean) => ReactNode;
+  copyAction: ReactNode;
 }) {
   return (
     <>
@@ -268,6 +261,7 @@ function ProductGroupRows({ group, expanded, columns, onToggle, renderSku }: {
             <span>{group.name}</span>
           </button>
           <span className="product-group-count">{stockNumber.format(group.skus.length)} SKU</span>
+          {copyAction}
         </th></tr>
       </tbody>
       {expanded && group.skus.map(product => renderSku(product, true))}

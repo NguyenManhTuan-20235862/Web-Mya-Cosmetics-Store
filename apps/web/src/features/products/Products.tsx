@@ -4,9 +4,9 @@ import { useQuery } from '@tanstack/react-query';
 import { ListPagination, listPageSizes } from '../../app/ListPagination.js';
 import { ProductColumnsDialog } from './ProductColumnsDialog.js';
 import { ProductFilters, isStockFilter } from './ProductFilters.js';
-import { ProductTable, summarizeStock } from './ProductTable.js';
+import { ProductTable } from './ProductTable.js';
 import { ProductToolbar } from './ProductToolbar.js';
-import { catalogPageSizes, productCatalog, type ProductCatalog, type ProductFacetKey } from './product-catalog.js';
+import { catalogPageSizes, productCatalog, summarizeStock, type ProductCatalog, type ProductFacetKey } from './product-catalog.js';
 import { getProductColumns, productColumnsForDisplay, productColumnsKey } from './product-list-columns.js';
 import './products.css';
 
@@ -22,6 +22,7 @@ export function Products({ canWrite, canSeeLedger, canManageUnits = false, catal
   const [params, setParams] = useSearchParams();
   const [showFilters, setShowFilters] = useState(false);
   const [hideDesktopFilters, setHideDesktopFilters] = useState(false);
+  const [copyCount, setCopyCount] = useState(0);
   const filterId = useId();
   const heading = useRef<HTMLHeadingElement>(null);
   const scroller = useRef<HTMLDivElement>(null);
@@ -95,6 +96,11 @@ export function Products({ canWrite, canSeeLedger, canManageUnits = false, catal
     });
   }
 
+  function showCopyResult() {
+    setCopyCount(count => count + 1);
+    resetFilters();
+  }
+
   function changePage(nextPage: number) {
     setParams(previous => {
       const next = new URLSearchParams(previous);
@@ -153,10 +159,11 @@ export function Products({ canWrite, canSeeLedger, canManageUnits = false, catal
             <p className="product-list-message">Tổng tồn trong bảng tính trên các SKU của trang hiện tại.</p>
           )}
           {rows?.length === 0 && <p className="product-list-message">Không có hàng hóa phù hợp.</p>}
+          {copyCount > 0 && <p key={copyCount} className="product-list-message" role="status">Đã sao chép hàng hóa.</p>}
           <ProductTable rows={visibleRows ?? []} summary={summary} catalog={catalog}
-            canSeeLedger={canSeeLedger} canManageUnits={canManageUnits} preview={Boolean(catalog.previewFacets)}
+            canSeeLedger={canSeeLedger} canManageUnits={canManageUnits} canWrite={canWrite} preview={Boolean(catalog.previewFacets)}
             columns={columns} groups={catalogPage.data?.items} search={q.trim()}
-            onAssigned={() => heading.current?.focus()} />
+            onCopied={showCopyResult} focusResults={() => heading.current?.focus()} />
         </div>
         {rows && (
           <ListPagination label="Phân trang hàng hóa" itemLabel="hàng hóa"

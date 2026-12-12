@@ -1,7 +1,7 @@
 import { sql, type Kysely } from 'kysely';
-import { jsonBuildObject } from 'kysely/helpers/postgres';
+import { jsonArrayFrom, jsonBuildObject } from 'kysely/helpers/postgres';
 import { z } from 'zod';
-import type { Schema } from '../../platform/db.js';
+import type { Role, Schema } from '../../platform/db.js';
 import { Problem } from '../../platform/problem.js';
 import { requireUnit } from './units.js';
 
@@ -11,6 +11,17 @@ export const productSchema = baseUnitSchema.extend({
   sku: z.string().trim().toUpperCase().regex(/^[A-Z0-9][A-Z0-9._-]{0,63}$/),
   name: z.string().trim().min(1).max(200),
 });
+
+const cleanText = z.string().refine(value => !/[\p{Cc}\p{Cs}]/u.test(value), 'Giá trị chứa ký tự không hợp lệ');
+
+export const updateProductSchema = z.strictObject({
+  sku: productSchema.shape.sku,
+  name: cleanText.pipe(productSchema.shape.name),
+  barcode: cleanText.pipe(z.string().trim().max(64)).nullable().transform(value => value || null),
+  salePriceVnd: z.number().int().min(0).max(999_999_999_999),
+}).partial().refine(input => Object.values(input).some(value => value !== undefined), 'Cần cung cấp ít nhất một trường');
+
+type ProductUpdate = z.infer<typeof updateProductSchema>;
 
 function productRows(db: Kysely<Schema>) {
   return db.selectFrom('products')
@@ -32,6 +43,25 @@ export async function listProducts(db: Kysely<Schema>, q: string, unitStatus?: '
     .orderBy('products.created_at', 'desc').orderBy('products.id', 'desc').limit(100).execute();
 }
 
+export async function listRelatedSkus(db: Kysely<Schema>, id: string, role: Role) {
+  const anchor = await db.selectFrom('products as anchor')
+    .where('anchor.id', '=', id)
+    .where(eb => role === 'ADMIN'
+      ? eb.or([eb('anchor.active', '=', true), eb('anchor.base_unit_id', 'is', null)])
+      : eb('anchor.active', '=', true))
+    .select(anchor => jsonArrayFrom(productRows(db)
+      .select('products.sale_price_vnd')
+      .where('products.product_group_id', '=', anchor.ref('anchor.product_group_id'))
+      .where(eb => eb.or([eb('products.active', '=', true), eb('products.id', '=', id)]))
+      .orderBy('products.sku', 'asc')).as('skus'))
+    .executeTakeFirst();
+
+  if (!anchor) throw new Problem(404, 'PRODUCT_NOT_FOUND', 'Không tìm thấy hàng hóa');
+  return anchor.skus.map(({ sale_price_vnd, ...sku }) => sale_price_vnd === null
+    ? sku
+    : { ...sku, salePrice: Number(sale_price_vnd) });
+}
+
 export async function createProduct(db: Kysely<Schema>, actor: string, input: z.infer<typeof productSchema>) {
   return db.transaction().execute(async trx => {
     const { baseUnitId, ...fields } = input;
@@ -43,6 +73,41 @@ export async function createProduct(db: Kysely<Schema>, actor: string, input: z.
       details: JSON.stringify({ baseUnitId: baseUnit.id }) }).execute();
     return { ...product, onHand: 0, baseUnit };
   });
+}
+
+export async function updateProduct(db: Kysely<Schema>, actor: string, id: string, input: ProductUpdate) {
+  try {
+    return await db.transaction().execute(async trx => {
+      const product = await trx.selectFrom('products').select(['sku', 'name', 'barcode', 'sale_price_vnd'])
+        .where('id', '=', id).where('active', '=', true).forUpdate().executeTakeFirst();
+      if (!product) throw new Problem(404, 'PRODUCT_NOT_FOUND', 'Không tìm thấy hàng hóa');
+
+      const { sale_price_vnd, ...fields } = product;
+      const current = { ...fields, salePriceVnd: sale_price_vnd === null ? null : Number(sale_price_vnd) };
+      const changes = Object.entries(input).filter(([field, value]) => value !== undefined && value !== current[field as keyof ProductUpdate]);
+      if (changes.length > 0) {
+        const after = Object.fromEntries(changes) as ProductUpdate;
+        await trx.updateTable('products').set({
+          sku: after.sku, name: after.name, barcode: after.barcode,
+          sale_price_vnd: after.salePriceVnd === undefined ? undefined : String(after.salePriceVnd),
+        }).where('id', '=', id).execute();
+        const before = Object.fromEntries(changes.map(([field]) => [field, current[field as keyof ProductUpdate]]));
+        await trx.insertInto('audit_logs').values({ actor_id: actor, action: 'product.update', entity_id: id,
+          details: JSON.stringify({ before, after }) }).execute();
+      }
+
+      const updated = await productRows(trx).select('products.barcode')
+        .where('products.id', '=', id).executeTakeFirstOrThrow();
+      const salePrice = input.salePriceVnd ?? current.salePriceVnd;
+      return salePrice === null ? updated : { ...updated, salePrice };
+    });
+  } catch (error) {
+    if (error instanceof Error && 'code' in error && error.code === '23505' && 'constraint' in error) {
+      if (error.constraint === 'products_sku_key') throw new Problem(409, 'SKU_DUPLICATE', 'Mã SKU đã tồn tại');
+      if (error.constraint === 'products_barcode_unique') throw new Problem(409, 'BARCODE_DUPLICATE', 'Mã vạch đã tồn tại');
+    }
+    throw error;
+  }
 }
 
 export async function assignBaseUnit(db: Kysely<Schema>, actor: string, id: string, baseUnitId: string) {

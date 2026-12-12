@@ -163,7 +163,7 @@ test('filters products by stock and search and opens the ledger by keyboard', as
   await expect(page.getByRole('row', { name: /SON-001/ })).toHaveCount(0);
   await expect(page.getByRole('row', { name: /SRM-002/ })).toBeVisible();
 
-  const search = page.getByRole('searchbox', { name: 'Tìm theo SKU hoặc tên' });
+  const search = page.getByRole('searchbox', { name: 'Tìm theo mã, tên hoặc mã vạch' });
   await search.fill('SON-001');
   await expect(stock).toHaveValue('out');
   await expect(page.getByText('Không có hàng hóa phù hợp.')).toBeVisible();
@@ -248,7 +248,7 @@ test('keeps the read-only catalog usable at narrow and desktop widths', async ({
       const results = await table.boundingBox();
       if (!side || !results) throw new Error('Expected desktop filters and results to be visible.');
       expect(side.x + side.width).toBeLessThan(results.x);
-      const search = await page.getByRole('searchbox', { name: 'Tìm theo SKU hoặc tên' }).boundingBox();
+      const search = await page.getByRole('searchbox', { name: 'Tìm theo mã, tên hoặc mã vạch' }).boundingBox();
       if (!search) throw new Error('Expected the search toolbar to be visible.');
       expect(Math.abs(search.x - results.x)).toBeLessThan(1);
       expect(search.y + search.height).toBeLessThan(results.y);
@@ -321,6 +321,7 @@ test('keeps the products page fixed while the list scrolls and resets list scrol
     await expect(pager).toContainText('16 – 30 trong 31 hàng hóa');
     await expect.poll(() => scroller.evaluate(element => element.scrollTop)).toBe(0);
     await pager.getByRole('button', { name: 'Trang đầu' }).click();
+    await expect(pager).toContainText('1 – 15 trong 31 hàng hóa');
   }
 
   const tableBounds = await scroller.boundingBox();
@@ -371,7 +372,7 @@ test('navigates and resizes product pages from the URL and resets the page after
   await expect(size).toHaveValue('10');
   await next.click();
   await expect(pageNumber).toHaveValue('2');
-  const search = page.getByRole('searchbox', { name: 'Tìm theo SKU hoặc tên' });
+  const search = page.getByRole('searchbox', { name: 'Tìm theo mã, tên hoặc mã vạch' });
   await search.fill('MYA-01');
   await expect(page.getByRole('row', { name: /MYA-01/ })).toBeVisible();
   await expect(page).not.toHaveURL(/page=/);

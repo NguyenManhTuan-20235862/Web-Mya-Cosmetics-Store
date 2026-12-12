@@ -2,7 +2,9 @@ import { createHash, randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { up as initial } from '../../apps/server/migrations/001-initial.js';
 import { up as addBaseUnits } from '../../apps/server/migrations/002-product-base-units.js';
+import { up as addProductGroups } from '../../apps/server/migrations/003-product-groups.js';
 import { up as addColumnPreferences } from '../../apps/server/migrations/004-product-list-column-preferences.js';
+import { up as addProductVariants } from '../../apps/server/migrations/005-product-variants.js';
 import { createApp } from '../../apps/server/src/bootstrap/app.js';
 import { assignBaseUnit, listProducts } from '../../apps/server/src/modules/catalog/service.js';
 import { createUnit, deleteUnit, listUnits, renameUnit, unitSchema } from '../../apps/server/src/modules/catalog/units.js';
@@ -60,7 +62,9 @@ beforeAll(async () => {
   legacyDocument = (await completeReceipt(db, admin, draft.id)).documentId;
   before = await inventoryHistory();
   await db.transaction().execute(addBaseUnits);
+  await db.transaction().execute(addProductGroups);
   await db.transaction().execute(addColumnPreferences);
+  await db.transaction().execute(addProductVariants);
 
   const env: Config = {
     APP_ORIGIN: origin, API_HOST: '127.0.0.1', PORT: 3000, NODE_ENV: 'test', DATABASE_URL: url.href,
@@ -230,5 +234,19 @@ describe('base units on PostgreSQL', () => {
     expect((await fastify.inject({ method: 'PUT', url: baseUrl, headers: owner, payload: { baseUnitId: unit.id } })).statusCode).toBe(200);
     expect((await fastify.inject({ method: 'DELETE', url: unitPath, headers: owner })).json().code).toBe('UNIT_IN_USE');
     expect((await fastify.inject({ method: 'PATCH', url: units + '/' + randomUUID(), headers: owner, payload })).statusCode).toBe(404);
+  });
+
+  it('allows warehouse staff to edit an active SKU with a valid session and Origin', async () => {
+    const fastify = app.getHttpAdapter().getInstance();
+    const staff = await session(await user('WAREHOUSE'));
+    const { id } = await db.insertInto('products').values({ sku: 'PATCH-AUTH', name: 'SKU thử quyền' })
+      .returning('id').executeTakeFirstOrThrow();
+    const url = '/api/v1/products/' + id;
+    const payload = { sku: '  patch-authorized  ', salePriceVnd: 0 };
+    expect((await fastify.inject({ method: 'PATCH', url, headers: { origin }, payload })).statusCode).toBe(401);
+    expect((await fastify.inject({ method: 'PATCH', url, headers: staff, payload: { ...payload, onHand: 20 } })).statusCode).toBe(422);
+    const updated = await fastify.inject({ method: 'PATCH', url, headers: staff, payload });
+    expect(updated.statusCode).toBe(200);
+    expect(updated.json()).toMatchObject({ id, sku: 'PATCH-AUTHORIZED', onHand: 0, salePrice: 0 });
   });
 });

@@ -2,6 +2,10 @@
   width: min(calc(100% - 2 * var(--mya-space-4)), 63rem);
 }
 
+.product-discard-overlay { z-index: 12; }
+.dialog-content.product-discard-dialog { z-index: 13; }
+.product-discard-dialog .actions { margin-block-start: var(--mya-space-4); }
+
 .product-create-types {
   display: flex;
   flex-wrap: wrap;
@@ -22,8 +26,36 @@
 }
 
 .product-create-types input,
-.product-variant-include input {
+.product-variant-include input,
+.product-copy-choice input {
   accent-color: var(--mya-color-primary);
+}
+
+.product-copy-fields {
+  display: grid;
+  min-width: 0;
+  gap: var(--mya-space-3);
+}
+
+.product-copy-row {
+  display: grid;
+  min-width: 0;
+  gap: var(--mya-space-2);
+  padding: var(--mya-space-3);
+  border: var(--mya-border-width) solid var(--mya-color-border);
+  border-radius: var(--mya-radius-panel);
+}
+
+.product-copy-choice {
+  display: flex;
+  align-items: center;
+  gap: var(--mya-space-2);
+  min-block-size: var(--mya-size-control);
+  overflow-wrap: anywhere;
+}
+
+.product-copy-row p {
+  margin: 0;
 }
 
 .product-variants-fields {
@@ -90,6 +122,10 @@
 }
 
 @media (min-width: 48rem) {
+  .product-variants-dialog .product-copy-fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
   .product-variant-attribute {
     grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) auto;
   }
