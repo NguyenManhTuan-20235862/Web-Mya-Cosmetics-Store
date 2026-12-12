@@ -5,6 +5,7 @@ import { up as addBaseUnits } from '../../apps/server/migrations/002-product-bas
 import { up as addProductGroups } from '../../apps/server/migrations/003-product-groups.js';
 import { up as addColumnPreferences } from '../../apps/server/migrations/004-product-list-column-preferences.js';
 import { up as addProductVariants } from '../../apps/server/migrations/005-product-variants.js';
+import { up as addProductStockThresholds } from '../../apps/server/migrations/008-product-stock-thresholds.js';
 import { createApp } from '../../apps/server/src/bootstrap/app.js';
 import { assignBaseUnit, listProducts } from '../../apps/server/src/modules/catalog/service.js';
 import { createUnit, deleteUnit, listUnits, renameUnit, unitSchema } from '../../apps/server/src/modules/catalog/units.js';
@@ -65,6 +66,7 @@ beforeAll(async () => {
   await db.transaction().execute(addProductGroups);
   await db.transaction().execute(addColumnPreferences);
   await db.transaction().execute(addProductVariants);
+  await addProductStockThresholds(db);
 
   const env: Config = {
     APP_ORIGIN: origin, API_HOST: '127.0.0.1', PORT: 3000, NODE_ENV: 'test', DATABASE_URL: url.href,
@@ -89,7 +91,7 @@ afterAll(async () => {
 describe('base units on PostgreSQL', () => {
   it('preserves existing SKUs, stock and documents through migration, assignment and rename', async () => {
     expect(await inventoryHistory()).toEqual(before);
-    expect(await listProducts(db, 'legacy', 'unassigned')).toEqual([{ id: legacy, sku, name: 'Son mẫu', onHand: 12, baseUnit: null }]);
+    expect(await listProducts(db, 'legacy', 'unassigned')).toEqual([{ id: legacy, sku, name: 'Son mẫu', onHand: 12, minStock: 5, maxStock: 999_999_999, baseUnit: null }]);
     const unit = await createUnit(db, admin, 'Thỏi');
     const assigned = await assignBaseUnit(db, admin, legacy, unit.id);
     expect(assigned).toMatchObject({ id: legacy, sku, onHand: 12, baseUnit: { id: unit.id, name: 'Thỏi' } });
@@ -149,7 +151,7 @@ describe('base units on PostgreSQL', () => {
     }))).execute();
     expect(await listProducts(db, 'LIMIT-UOM')).toHaveLength(100);
     expect(await listProducts(db, 'LIMIT-UOM', 'unassigned')).toEqual([
-      { ...target, sku: 'LIMIT-UOM-MISSING', name: 'SKU cũ', onHand: 0, baseUnit: null },
+      { ...target, sku: 'LIMIT-UOM-MISSING', name: 'SKU cũ', onHand: 0, minStock: 5, maxStock: 999_999_999, baseUnit: null },
     ]);
   });
 
@@ -199,7 +201,7 @@ describe('base units on PostgreSQL', () => {
     expect((await fastify.inject({ method: 'GET', url: archivedSearch, headers: owner })).json()).toEqual([]);
     expect((await fastify.inject({ method: 'GET', url: auditQueue, headers: staff })).json()).toEqual([]);
     expect((await fastify.inject({ method: 'GET', url: auditQueue, headers: owner })).json()).toEqual([
-      { id: inactive.id, sku: 'ARCHIVED-UNIT', name: 'SKU ngừng kinh doanh', onHand: 4, baseUnit: null },
+      { id: inactive.id, sku: 'ARCHIVED-UNIT', name: 'SKU ngừng kinh doanh', onHand: 4, minStock: 5, maxStock: 999_999_999, baseUnit: null },
     ]);
 
     expect((await fastify.inject({ method: 'GET', url: units })).statusCode).toBe(401);
@@ -248,5 +250,45 @@ describe('base units on PostgreSQL', () => {
     const updated = await fastify.inject({ method: 'PATCH', url, headers: staff, payload });
     expect(updated.statusCode).toBe(200);
     expect(updated.json()).toMatchObject({ id, sku: 'PATCH-AUTHORIZED', onHand: 0, salePrice: 0 });
+  });
+
+  it('enforces threshold writes, authorizes warehouse roles and returns numeric values on reads', async () => {
+    const staff = await session(await user('WAREHOUSE'));
+    const orders = await session(await user('ORDERS'));
+    const owner = await session(admin);
+    const baseUnit = await createUnit(db, admin, unitSchema.parse({ name: 'Đơn vị thử ngưỡng' }).name);
+    const productUrl = '/api/v1/products';
+    const body = { sku: 'STOCK-LIMIT-API', name: 'Ngưỡng tồn', baseUnitId: baseUnit.id };
+    const create = (thresholds: object, headers = staff) => app.inject({
+      method: 'POST', url: productUrl, headers, payload: { ...body, ...thresholds },
+    });
+
+    expect((await create({ minStock: 0 }, orders)).statusCode).toBe(403);
+    expect((await create({ minStock: 0 }, { ...staff, origin: 'http://localhost:8000' })).statusCode).toBe(403);
+    for (const thresholds of [{ maxStock: 4 }, { minStock: 1_000_000_000 }, { minStock: -1 }, { minStock: '2' },
+      { maxStock: 2.5 }, { maxStock: 2_147_483_648 }, { minStock: 10, maxStock: 9 }]) {
+      expect((await create(thresholds)).statusCode).toBe(422);
+    }
+    const created = await create({ maxStock: 2_147_483_647 });
+    expect(created.statusCode).toBe(201);
+    expect(created.json()).toMatchObject({ minStock: 5, maxStock: 2_147_483_647 });
+    const { id } = created.json();
+    const patch = (payload: object, headers = owner) => app.inject({ method: 'PATCH', url: `${productUrl}/${id}`, headers, payload });
+    expect((await patch({ maxStock: 0 }, orders)).statusCode).toBe(403);
+    expect((await patch({ maxStock: 0 }, { ...owner, origin: 'http://localhost:8000' })).statusCode).toBe(403);
+    expect((await patch({ maxStock: 0, name: 'Không được lưu' })).statusCode).toBe(422);
+    expect((await patch({ minStock: 0 })).json()).toMatchObject({ minStock: 0, maxStock: 2_147_483_647, name: body.name });
+    expect((await patch({ maxStock: 0 })).json()).toMatchObject({ minStock: 0, maxStock: 0 });
+    expect((await patch({ minStock: 7, maxStock: 7 })).json()).toMatchObject({ minStock: 7, maxStock: 7 });
+    const read = await app.inject({ method: 'GET', url: `${productUrl}?q=${body.sku}`, headers: orders });
+    expect(read.json()).toMatchObject([{ id, minStock: 7, maxStock: 7, name: body.name }]);
+    expect(await db.selectFrom('audit_logs').select('details').where('entity_id', '=', id).where('action', '=', 'product.update').execute())
+      .toEqual(expect.arrayContaining([
+        { details: { before: { minStock: 5 }, after: { minStock: 0 } } },
+        { details: { before: { maxStock: 2_147_483_647 }, after: { maxStock: 0 } } },
+        { details: { before: { minStock: 0, maxStock: 0 }, after: { minStock: 7, maxStock: 7 } } },
+      ]));
+    await expect(db.updateTable('products').set({ min_stock: 8 }).where('id', '=', id).execute())
+      .rejects.toMatchObject({ code: '23514', constraint: 'products_stock_thresholds_check' });
   });
 });

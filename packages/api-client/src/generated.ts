@@ -98,7 +98,10 @@ export interface paths {
             };
         };
         put?: never;
-        /** Tạo SKU với đơn vị cơ bản (ADMIN, WAREHOUSE) */
+        /**
+         * Tạo SKU với đơn vị cơ bản (ADMIN, WAREHOUSE)
+         * @description Tạo SKU độc lập (ADMIN, WAREHOUSE). Kiểm tra Origin. Nếu bỏ qua, tồn tối thiểu mặc định là 5 và tồn tối đa mặc định là 999999999. Tồn tối đa phải lớn hơn hoặc bằng tồn tối thiểu.
+         */
         post: {
             parameters: {
                 query?: never;
@@ -520,6 +523,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** @description Returns up to 100 movements for the requested SKU, newest first (movement ID descending breaks timestamp ties). */
         get: {
             parameters: {
                 query?: never;
@@ -635,6 +639,62 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/purchase-receipts/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Returns the saved snapshot for a completed receipt, with the current document status. Requires ADMIN, WAREHOUSE or ACCOUNTING. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Completed receipt */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CompletedReceiptDetail"];
+                    };
+                };
+                /** @description Receipt is missing or is still a draft (RECEIPT_NOT_FOUND) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Problem */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/purchase-receipts/{id}/complete": {
         parameters: {
             query?: never;
@@ -738,8 +798,23 @@ export interface paths {
                 query?: {
                     /** @description Tìm một phần mã SKU, tên SKU/Product hoặc mã vạch. Tên hỗ trợ tiếng Việt không dấu; mã vạch khớp đúng chữ hoa/thường. */
                     q?: string;
-                    stock?: "in" | "out";
+                    /** @description Tìm nâng cao theo mã SKU hoặc tên SKU/Product, hỗ trợ tên không dấu. */
+                    codeName?: string;
+                    /** @description Tìm trong mô tả hoặc ghi chú đặt hàng. Kết hợp các điều kiện tìm và lọc trên cùng SKU trước khi phân trang. */
+                    notes?: string;
+                    /** @description Từ đầu ngày theo giờ Việt Nam. */
+                    createdFrom?: string;
+                    /** @description Đến hết ngày theo giờ Việt Nam. */
+                    createdTo?: string;
+                    /** @description in: tồn > 0; out: tồn ≤ 0; below-min: tồn ≤ tối thiểu của SKU; above-max: tồn > tối đa của SKU; range: cần ít nhất một cận stockFrom hoặc stockTo. Lọc trên cùng SKU trước khi gom nhóm và phân trang. */
+                    stock?: "in" | "out" | "below-min" | "above-max" | "range";
+                    /** @description Cận dưới bao gồm giá trị tại cận. Chỉ dùng với stock=range. */
+                    stockFrom?: number;
+                    /** @description Cận trên bao gồm giá trị tại cận. Chỉ dùng với stock=range. Nếu gửi cả hai cận, stockTo phải lớn hơn hoặc bằng stockFrom. */
+                    stockTo?: number;
                     unitStatus?: "unassigned";
+                    /** @description Giới hạn danh sách theo SKU yêu thích của tài khoản hiện tại trước khi gom nhóm và phân trang. */
+                    starredOnly?: true;
                     page?: number;
                     pageSize?: 10 | 20 | 50 | 100;
                 };
@@ -1386,7 +1461,7 @@ export interface paths {
         head?: never;
         /**
          * Sửa thông tin một SKU đang kinh doanh (ADMIN, WAREHOUSE)
-         * @description Kiểm tra Origin. Chỉ cập nhật trường được gửi. Mã vạch rỗng hoặc null xóa mã vạch. Trả SKU sau khi cập nhật.
+         * @description Kiểm tra Origin. Chỉ cập nhật trường được gửi. Mã vạch rỗng hoặc null xóa mã vạch. Sau khi cập nhật, tồn tối đa phải lớn hơn hoặc bằng tồn tối thiểu. Trả SKU sau khi cập nhật.
          */
         patch: {
             parameters: {
@@ -1620,6 +1695,222 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/products/{id}/favorite": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Cập nhật trạng thái yêu thích của SKU cho tài khoản hiện tại
+         * @description Yêu cầu phiên đăng nhập và Origin hợp lệ. Gửi lặp lại cùng một trạng thái sẽ trả về kết quả thành công.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ProductFavorite"];
+                };
+            };
+            responses: {
+                /** @description Trạng thái yêu thích đã lưu */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProductFavorite"];
+                    };
+                };
+                /** @description Cần đăng nhập */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Origin không hợp lệ */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description SKU không tồn tại hoặc nằm ngoài phạm vi hiển thị của tài khoản */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Dữ liệu không hợp lệ */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/products/{id}/notes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        /**
+         * Đọc mô tả, ghi chú của SKU (đã đăng nhập)
+         * @description ADMIN có thể đọc SKU ngừng kinh doanh chưa gán đơn vị.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Mô tả và ghi chú theo SKU */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProductNotes"];
+                    };
+                };
+                /** @description Cần đăng nhập */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Không tìm thấy SKU trong phạm vi truy cập */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description ID hoặc dữ liệu không hợp lệ */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Sửa mô tả, ghi chú của một SKU đang kinh doanh (ADMIN, WAREHOUSE)
+         * @description Chỉ sửa trường đã gửi. Chuỗi rỗng dùng để xóa nội dung. Lưu dưới dạng văn bản thuần.
+         */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ProductNotesInput"];
+                };
+            };
+            responses: {
+                /** @description Mô tả và ghi chú theo SKU */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProductNotes"];
+                    };
+                };
+                /** @description Cần đăng nhập */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Thiếu quyền hoặc Origin không hợp lệ */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Không tìm thấy SKU trong phạm vi truy cập */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description ID hoặc dữ liệu không hợp lệ */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1637,12 +1928,21 @@ export interface components {
             detail: string;
             requestId: string;
         };
+        ProductFavorite: {
+            starred: boolean;
+        };
         Product: {
             /** Format: uuid */
             id: string;
+            /** @description Có trong mọi SKU của product-catalog và phản ánh trạng thái yêu thích của tài khoản hiện tại. */
+            starred?: boolean;
             sku: string;
             name: string;
             onHand: number;
+            /** @description Tồn tối thiểu của SKU. Luôn có khi đọc danh mục hoặc khi tạo hay sửa SKU. */
+            minStock?: components["schemas"]["ProductStockThreshold"];
+            /** @description Tồn tối đa của SKU. Luôn có khi đọc danh mục hoặc khi tạo hay sửa SKU. */
+            maxStock?: components["schemas"]["ProductStockThreshold"];
             baseUnit: components["schemas"]["BaseUnit"] | null;
             /** @description Mã vạch của SKU, nếu có. */
             barcode?: string | null;
@@ -1656,12 +1956,21 @@ export interface components {
             }[];
             /** @description false với SKU ngừng kinh doanh trong bộ lọc rà đơn vị. */
             active?: boolean;
+            /**
+             * Format: date-time
+             * @description Thời điểm tạo từng SKU, trả trong danh sách theo nhóm.
+             */
+            createdOn?: string;
         };
+        /** Format: int32 */
+        ProductStockThreshold: number;
         ProductInput: {
             sku: string;
             name: string;
             /** Format: uuid */
             baseUnitId: string;
+            minStock?: components["schemas"]["ProductStockThreshold"];
+            maxStock?: components["schemas"]["ProductStockThreshold"];
         };
         ProductBaseUnitInput: {
             /** Format: uuid */
@@ -1689,6 +1998,36 @@ export interface components {
             after: number;
             /** Format: date-time */
             occurredAt: string;
+            /** @enum {string} */
+            kind?: "RECEIPT";
+            receipt?: {
+                /** Format: uuid */
+                id: string;
+                code: string;
+                supplier: string;
+            };
+        };
+        CompletedReceiptDetail: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            supplier: string;
+            note: string;
+            /** Format: date-time */
+            completedAt: string;
+            lines: components["schemas"]["CompletedReceiptLine"][];
+            totalMinor: string;
+            /** Format: uuid */
+            documentId: string;
+            /** @enum {string} */
+            documentStatus: "PENDING" | "READY" | "FAILED";
+        };
+        CompletedReceiptLine: {
+            sku: string;
+            name: string;
+            quantity: number;
+            unitPriceMinor: string;
+            lineTotalMinor: string;
         };
         ReceiptSummary: {
             /** Format: uuid */
@@ -1739,6 +2078,18 @@ export interface components {
             pageSize: 10 | 20 | 50 | 100;
             totalGroups: number;
             totalSkus: number;
+            /** @description Tồn kho của tất cả SKU sau khi lọc, trước khi phân trang. */
+            stockSummary?: {
+                /** @description Tổng theo đơn vị cơ bản, sắp theo tên đơn vị rồi ID. */
+                byUnit: {
+                    /** Format: uuid */
+                    id: string;
+                    name: string;
+                    onHand: string;
+                }[];
+                /** @description Số SKU chưa gán đơn vị cơ bản. Tồn của các SKU này không được cộng vào tổng theo đơn vị. */
+                unassignedSkuCount: number;
+            };
         };
         ProductCatalogGroup: {
             /** Format: uuid */
@@ -1746,6 +2097,12 @@ export interface components {
             name: string;
             isGroup: boolean;
             skus: components["schemas"]["Product"][];
+            /** @description Khoảng giá bán (VND) của SKU con khớp bộ lọc, chỉ có trên dòng Product. Nếu tất cả SKU con chưa có giá, min và max là null. */
+            priceSummary?: {
+                min: number | null;
+                max: number | null;
+                unpricedSkuCount: number;
+            };
         };
         ProductListColumns: {
             columns: ("image" | "sku" | "barcode" | "name" | "category" | "productType" | "salePrice" | "brand" | "stock" | "location" | "reserved" | "createdAt" | "expectedOut" | "minStock" | "maxStock" | "status")[];
@@ -1787,6 +2144,8 @@ export interface components {
             /** @description Giữ hoa/thường và số 0 đầu. Giá trị rỗng hoặc null xóa mã vạch. */
             barcode?: string | null;
             salePriceVnd?: number;
+            minStock?: components["schemas"]["ProductStockThreshold"];
+            maxStock?: components["schemas"]["ProductStockThreshold"];
         };
         RelatedSkuInput: {
             sku: string;
@@ -1859,6 +2218,16 @@ export interface components {
              * @description ID SKU mới hoặc ID nhóm mới, theo kind.
              */
             id: string;
+        };
+        ProductNotes: {
+            description: string;
+            orderNote: string;
+            invoiceNote: string;
+        };
+        ProductNotesInput: {
+            description?: string;
+            orderNote?: string;
+            invoiceNote?: string;
         };
     };
     responses: never;

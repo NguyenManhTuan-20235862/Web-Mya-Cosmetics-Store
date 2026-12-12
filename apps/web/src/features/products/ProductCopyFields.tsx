@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import { useQuery } from '@tanstack/react-query';
 import { UnitSelect } from '../units/UnitSelect.js';
@@ -10,7 +10,8 @@ type CopyProps = {
   canManageUnits: boolean;
   pending: boolean;
   saveError: Error | null;
-  onSubmit: (input: ProductCopyInput) => void;
+  onSubmit: (input: ProductCopyInput, keepOpen: boolean) => void;
+  onDirtyChange: (dirty: boolean) => void;
 };
 
 export function ProductCopyFields(props: CopyProps) {
@@ -41,7 +42,7 @@ export function ProductCopyFields(props: CopyProps) {
   );
 }
 
-function ProductCopyForm({ catalog, source, canManageUnits, pending, saveError, onSubmit, draft }: CopyProps & { draft: ProductCopyDraft }) {
+function ProductCopyForm({ catalog, source, canManageUnits, pending, saveError, onSubmit, onDirtyChange, draft }: CopyProps & { draft: ProductCopyDraft }) {
   const [name, setName] = useState(draft.name);
   const [rows, setRows] = useState(() => draft.rows.map(row => ({
     id: row.id,
@@ -54,15 +55,22 @@ function ProductCopyForm({ catalog, source, canManageUnits, pending, saveError, 
     baseUnitId: row.baseUnitId ?? '',
     salePrice: row.salePriceVnd === null ? '' : String(row.salePriceVnd),
   })));
+  const baseline = useRef(JSON.stringify({ name: draft.name, rows: draft.rows.map(row => ({
+    id: row.id, sourceSku: row.sku, name: row.name, values: row.values, included: true, sku: '', barcode: '',
+    baseUnitId: row.baseUnitId ?? '', salePrice: row.salePriceVnd === null ? '' : String(row.salePriceVnd),
+  })) }));
   const group = source.kind === 'group';
   const selected = rows.filter(row => row.included);
   const canSave = selected.length > 0 && selected.every(row => row.baseUnitId && row.sku.trim());
+  useEffect(() => {
+    onDirtyChange(JSON.stringify({ name, rows }) !== baseline.current);
+  }, [name, rows, onDirtyChange]);
 
   function updateRow(id: string, change: Partial<(typeof rows)[number]>) {
     setRows(current => current.map(row => row.id === id ? { ...row, ...change } : row));
   }
 
-  function submit() {
+  function submit(keepOpen: boolean) {
     if (pending || !canSave) return;
     onSubmit({
       name,
@@ -75,11 +83,14 @@ function ProductCopyForm({ catalog, source, canManageUnits, pending, saveError, 
         ...(row.barcode.trim() ? { barcode: row.barcode } : {}),
         values: row.values.map(({ attributeId, value }) => ({ attributeId, value })),
       })),
-    });
+    }, keepOpen);
   }
 
   return (
-    <form onSubmit={event => { event.preventDefault(); submit(); }} aria-busy={pending}>
+    <form onSubmit={event => {
+      event.preventDefault();
+      submit(event.nativeEvent instanceof SubmitEvent && (event.nativeEvent.submitter as HTMLButtonElement | null)?.value === 'continue');
+    }} aria-busy={pending}>
       <fieldset className="form-fields dialog-form" disabled={pending}>
         <label className="field">Tên hàng
           <input required maxLength={200} value={name} onChange={event => setName(event.target.value)} />
@@ -127,7 +138,8 @@ function ProductCopyForm({ catalog, source, canManageUnits, pending, saveError, 
           );
         })}
         <div className="actions">
-          <button type="submit" className="button" disabled={!canSave}>{pending ? 'Đang lưu…' : 'Lưu hàng hóa'}</button>
+          <button type="submit" name="save" className="button" disabled={!canSave || pending}>{pending ? 'Đang lưu…' : 'Lưu hàng hóa'}</button>
+          <button type="submit" name="save" value="continue" className="button secondary" disabled={!canSave || pending}>{pending ? 'Đang lưu…' : 'Lưu & Tạo thêm'}</button>
           <Dialog.Close asChild><button type="button" className="button secondary">Hủy</button></Dialog.Close>
         </div>
       </fieldset>

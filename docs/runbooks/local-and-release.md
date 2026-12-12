@@ -29,6 +29,12 @@
 
 ## Chuẩn bị staging và production
 
+- Với cụm mô tả, ghi chú và tìm nâng cao, sao lưu và áp dụng migration `006_product_notes` trước khi phát hành API và web. Đối chiếu SKU cũ có ba trường ghi chú trống, giờ Việt Nam tại biên ngày và quyền sửa. Khi quay lui ứng dụng, giữ các cột và ghi chú đã lưu. Giữ job migration ở bản biết migration `006` vì bản cũ chưa biết migration này.
+- Với tính năng đánh sao SKU, sao lưu và áp dụng migration `007_product_favorites` trước khi phát hành API và web. Thử với hai tài khoản trên staging và kiểm bộ lọc sao khi phân trang. Nếu cần quay lui, phát hành lại cặp API và web trước đó, giữ dữ liệu đánh sao và dùng job migration ở bản biết migration `007`.
+- Với định mức tồn theo SKU, sao lưu và áp dụng migration `008_product_stock_thresholds` trước khi phát hành API và web. Đối chiếu định mức mặc định của SKU cũ, số tồn, thẻ kho và phiếu nhập đã hoàn thành. Kiểm tra lọc khi tồn bằng từng định mức và sau khi nhập hàng. Khi quay lui, giữ các cột và giá trị định mức đã lưu, dùng job migration ở bản biết migration `008`.
+- Với luồng đọc phiếu nhập từ Thẻ kho, phát hành API và web cùng lượt trên schema hiện có. Trên staging, mở phiếu từ SKU đã nhập, đối chiếu dòng đã chốt và trạng thái PDF, thử với vai trò bị giới hạn. Khi quay lui, dùng cặp API và web trước đó.
+- Với hàng tổng và các cột hàng hóa bổ sung, phát hành API và web cùng lượt trên schema hiện có. Trên staging, đổi trang và bộ lọc để đối chiếu tổng theo đơn vị, kiểm giá nhóm và thử lưu cột bằng hai tài khoản. Khi quay lui ứng dụng, dùng cặp API và web trước đó và giữ cấu hình cột theo tài khoản.
+
 - Xây ảnh API/worker từ `infra/docker/server.Dockerfile` bằng build target `api` hoặc `worker`, chạy web tĩnh từ `apps/web/dist`, định tuyến `/api` và `/auth` cùng origin qua HTTPS. Ảnh chạy bằng người dùng không phải root.
 - Tạo OIDC client, mapping người dùng và vai trò thực, DB được quản lý và bucket riêng tư. Dùng secret manager hoặc workload identity. Đăng ký callback đúng hostname. Cấu hình riêng thông tin ứng dụng và kết nối bên ngoài theo môi trường.
 - Chạy migrations bằng job một lần với quyền DDL. Sau khi triển khai, kiểm health, đăng nhập, quyền truy cập và luồng nhập kho mẫu staging. CI và kiểm thử runtime ảnh là hai cổng riêng.

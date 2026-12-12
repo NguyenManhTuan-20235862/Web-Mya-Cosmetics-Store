@@ -4,6 +4,7 @@ import { up as initial } from '../../apps/server/migrations/001-initial.js';
 import { up as addBaseUnits } from '../../apps/server/migrations/002-product-base-units.js';
 import { up as addProductGroups } from '../../apps/server/migrations/003-product-groups.js';
 import { up as addProductVariants } from '../../apps/server/migrations/005-product-variants.js';
+import { up as addProductStockThresholds } from '../../apps/server/migrations/008-product-stock-thresholds.js';
 import { createProductCopy, productCopySchema, readProductCopy } from '../../apps/server/src/modules/catalog/product-copy.js';
 import { createProductGroup, productGroupSchema } from '../../apps/server/src/modules/catalog/product-variants.js';
 import { listProducts } from '../../apps/server/src/modules/catalog/service.js';
@@ -30,6 +31,7 @@ beforeAll(async () => {
   await addBaseUnits(db);
   await db.transaction().execute(addProductGroups);
   await db.transaction().execute(addProductVariants);
+  await addProductStockThresholds(db);
   actor = (await db.insertInto('users').values({ issuer: 'test', subject: 'actor', display_name: 'Copy actor', role: 'WAREHOUSE' })
     .returning('id').executeTakeFirstOrThrow()).id;
   const units = await db.insertInto('units').values([
@@ -73,7 +75,7 @@ const snapshot = async () => ({
 
 it('keeps stocked A1 and its receipt intact, copying selected data without stock or the barcode', async () => {
   const source = await db.insertInto('products').values({
-    sku: 'A1', name: 'Son A1', barcode: 'stocked-source-barcode', base_unit_id: baseUnitId,
+    sku: 'A1', name: 'Son A1', barcode: 'stocked-source-barcode', base_unit_id: baseUnitId, min_stock: 2, max_stock: 12,
   }).returningAll().executeTakeFirstOrThrow();
   const draft = await createDraft(db, actor, { supplier: 'Test supplier', note: '',
     lines: [{ productId: source.id, quantity: 12, unitPriceMinor: '2000' }] });
@@ -94,6 +96,7 @@ it('keeps stocked A1 and its receipt intact, copying selected data without stock
   expect(await db.selectFrom('products').selectAll().where('id', '=', source.id).executeTakeFirst()).toEqual(source);
   expect(await db.selectFrom('products').selectAll().where('id', '=', id).executeTakeFirst()).toMatchObject({
     name: 'Son bản mới', barcode: null, sale_price_vnd: null, product_group_id: null, base_unit_id: otherUnitId,
+    min_stock: 5, max_stock: 999_999_999,
   });
   expect((await listProducts(db, 'A1')).map(({ sku, onHand }) => [sku, onHand])).toEqual([['A1-COPY', 0], ['A1', 12]]);
   expect(await history()).toEqual(originalHistory);

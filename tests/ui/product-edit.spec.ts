@@ -82,6 +82,39 @@ test('preserves edits after a duplicate response and allows retry', async ({ pag
   await expect(page.getByRole('cell', { name: 'SON-002', exact: true })).toBeVisible();
 });
 
+test('edits stock thresholds with defaults, validation, and retained errors', async ({ page }) => {
+  const current = { ...product, minStock: 5, maxStock: 999999999 };
+  await openProduct(page, current);
+  const details = page.getByRole('region', { name: `Chi tiết ${current.sku}` });
+  await details.getByRole('button', { name: 'Sửa', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Sửa hàng hóa' });
+  await expect(dialog.getByLabel('Định mức tồn ít nhất')).toHaveValue('5');
+  await expect(dialog.getByLabel('Định mức tồn nhiều nhất')).toHaveValue('999999999');
+  await dialog.getByLabel('Định mức tồn ít nhất').fill('12');
+  await dialog.getByLabel('Định mức tồn nhiều nhất').fill('10');
+  await dialog.getByRole('button', { name: 'Lưu thay đổi' }).click();
+  await expect(dialog.getByRole('alert')).toBeVisible();
+  await expect(dialog.getByLabel('Định mức tồn ít nhất')).toHaveValue('12');
+  await dialog.getByLabel('Định mức tồn nhiều nhất').fill('999999999');
+  let body: unknown;
+  await page.route(`**/api/v1/products/${current.id}`, async route => {
+    body = route.request().postDataJSON(); await route.fulfill({ json: { ...current, minStock: 12 } });
+  });
+  await dialog.getByRole('button', { name: 'Lưu thay đổi' }).click();
+  await expect(dialog).toHaveCount(0);
+  expect(body).toEqual({ minStock: 12 });
+});
+
+test('shows real stock thresholds and status in the Stock tab', async ({ page }) => {
+  await openProduct(page, { ...product, onHand: 4, baseUnit: { id: 'unit-1', name: 'tuýp' }, minStock: 5, maxStock: 20 });
+  const details = page.getByRole('region', { name: `Chi tiết ${product.sku}` });
+  await details.getByRole('tab', { name: 'Tồn kho' }).click();
+  await expect(details.getByRole('tabpanel')).toContainText('4 tuýp');
+  await expect(details.getByRole('tabpanel')).toContainText('5');
+  await expect(details.getByRole('tabpanel')).toContainText('20');
+  await expect(details.getByRole('tabpanel')).toContainText('Dưới định mức');
+});
+
 test('keeps the open dialog baseline when the catalog refreshes', async ({ page }) => {
   let current = product;
   await openProduct(page, product, 'ADMIN', () => current);

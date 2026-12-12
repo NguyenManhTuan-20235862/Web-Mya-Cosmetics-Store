@@ -33,16 +33,31 @@ test('keeps stock, ledger and PDF when editing and converting a stocked SKU', as
   await productForm.getByLabel('Mã SKU').fill(sku);
   await productForm.getByLabel('Tên hàng').fill('Mặt hàng thử PDF');
   await productForm.getByLabel('Đơn vị cơ bản').selectOption({ label: unit });
-  await productForm.getByRole('button', { name: 'Lưu hàng hóa' }).click();
+  const createMore = productForm.getByRole('button', { name: 'Lưu & Tạo thêm', exact: true });
+  await expect(createMore).toBeVisible();
+  await createMore.click();
+  await expect(productForm.getByLabel('Mã SKU', { exact: true })).toHaveValue('');
+  await expect(productForm.getByLabel('Mã SKU', { exact: true })).toBeFocused();
+  await expect(productForm.getByLabel('Tên hàng', { exact: true })).toHaveValue('');
+  await expect(productForm.getByRole('combobox', { name: 'Đơn vị cơ bản', exact: true })).toHaveValue('');
+  await productForm.getByRole('button', { name: 'Hủy', exact: true }).click();
+  await expect(productForm).toHaveCount(0);
   const product = page.getByRole('row').filter({ has: page.getByRole('cell', { name: sku, exact: true }) });
   await expect(product.getByRole('cell', { name: '0 ' + unit, exact: true })).toBeVisible();
   await page.getByRole('link', { name: 'Nhập hàng' }).click();
   await page.getByLabel('Nhà cung cấp').fill(supplier);
   await page.getByLabel('Hàng hóa 1').selectOption({ label: sku + ' · Mặt hàng thử PDF' });
   await page.getByLabel('Số lượng 1').fill('12');
+  await page.getByLabel('Đơn giá 1 (₫)', { exact: true }).fill('15000');
   await page.getByRole('button', { name: 'Lưu tạm' }).click();
   const row = page.getByRole('row').filter({ hasText: supplier });
   await expect(row.getByText('Phiếu tạm')).toBeVisible();
+  const receiptList = await page.request.get('/api/v1/purchase-receipts');
+  expect(receiptList.status()).toBe(200);
+  const draft = (await receiptList.json()).find((receipt: { supplier: string }) => receipt.supplier === supplier);
+  expect(draft).toBeDefined();
+  const receiptUrl = '/api/v1/purchase-receipts/' + draft.id;
+  expect((await page.request.get(receiptUrl)).status()).toBe(404);
   await row.getByRole('button', { name: 'Hoàn thành' }).click();
   await row.getByRole('button', { name: 'Xác nhận nhập kho' }).click();
   await expect(row.getByText('Đã nhập kho')).toBeVisible();
@@ -59,7 +74,11 @@ test('keeps stock, ledger and PDF when editing and converting a stocked SKU', as
   await product.getByRole('button', { name: `Xem thẻ kho ${sku}`, exact: true }).click();
   const ledger = page.getByRole('dialog', { name: 'Thẻ kho' });
   await expect(ledger.getByRole('row')).toHaveCount(2);
-  await expect(ledger.getByRole('row').nth(1).getByRole('cell')).toHaveText([/\S/, '+12', '0', '12']);
+  const entry = ledger.getByRole('row').filter({ has: page.getByRole('button', { name: draft.code, exact: true }) });
+  await expect(entry.getByRole('cell', { name: supplier, exact: true })).toBeVisible();
+  await expect(entry.getByRole('cell', { name: '+12', exact: true })).toBeVisible();
+  await expect(entry.getByRole('cell', { name: '0', exact: true })).toBeVisible();
+  await expect(entry.getByRole('cell', { name: '12', exact: true })).toBeVisible();
   await ledger.getByRole('button', { name: 'Đóng' }).click();
 
   const lookup = (q: string) => page.request.get('/api/v1/product-catalog', { params: { q } });
@@ -122,7 +141,23 @@ test('keeps stock, ledger and PDF when editing and converting a stocked SKU', as
   ]));
   await edited.getByRole('button', { name: `Xem thẻ kho ${newSku}`, exact: true }).click();
   await expect(ledger.getByRole('row')).toHaveCount(2);
-  await expect(ledger.getByRole('row').nth(1).getByRole('cell')).toHaveText([/\S/, '+12', '0', '12']);
+  const receiptTrigger = ledger.getByRole('button', { name: draft.code, exact: true });
+  await receiptTrigger.press('Enter');
+  const receipt = page.getByRole('dialog', { name: /Chi tiết phiếu nhập/ });
+  await expect(receipt.getByText(supplier, { exact: true })).toBeVisible();
+  const historicalLine = receipt.getByRole('row').filter({ hasText: sku });
+  await expect(historicalLine).toContainText('Mặt hàng thử PDF');
+  await expect(historicalLine.getByRole('cell', { name: '12', exact: true })).toBeVisible();
+  await expect(historicalLine.getByRole('cell', { name: /^15\.000(?:\s*₫)?$/ })).toBeVisible();
+  await expect(historicalLine.getByRole('cell', { name: /^180\.000(?:\s*₫)?$/ })).toBeVisible();
+  await expect(receipt.getByText(newSku, { exact: true })).toHaveCount(0);
+  await expect(receipt.getByRole('link', { name: 'Mở PDF', exact: true })).toHaveAttribute('href', path!);
+  await page.keyboard.press('Escape');
+  await expect(receipt).toHaveCount(0);
+  await expect(receiptTrigger).toBeFocused();
+  await ledger.getByRole('button', { name: 'Đóng', exact: true }).click();
+  await variant.getByRole('button', { name: `Xem thẻ kho ${secondSku}`, exact: true }).click();
+  await expect(ledger.getByText('Chưa có biến động.', { exact: true })).toBeVisible();
   const originalPdf = await page.request.get(path!);
   expect(originalPdf.status()).toBe(200);
   expect((await originalPdf.body()).equals(await result.body())).toBe(true);
@@ -135,6 +170,8 @@ test('orders role cannot complete a receipt through the API', async ({ page }) =
     { headers: { origin: new URL(page.url()).origin } });
   expect(result.status()).toBe(403);
   expect((await result.json()).code).toBe('FORBIDDEN');
+  expect((await page.request.get('/api/v1/purchase-receipts/' + randomUUID())).status()).toBe(403);
+  expect((await page.request.get(`/api/v1/products/${randomUUID()}/stock-ledger`)).status()).toBe(403);
   const update = await page.request.patch(`/api/v1/products/${randomUUID()}`, {
     headers: { origin: new URL(page.url()).origin }, data: { name: 'Tên mới' },
   });
@@ -150,7 +187,7 @@ test('orders role cannot complete a receipt through the API', async ({ page }) =
   expect((await page.request.post(copyUrl, { headers: { origin: new URL(page.url()).origin }, data: {} })).status()).toBe(403);
 });
 
-test('creates five variants, receives stock for one SKU and adds a sixth as warehouse staff', async ({ page }) => {
+test('creates five variants, receives stock for one SKU and continues adding to the same group', async ({ page }) => {
   const tag = randomUUID().slice(0, 8).toUpperCase();
   const name = 'Son biến thể ' + tag;
   const unit = 'Thỏi ' + tag;
@@ -260,15 +297,43 @@ test('creates five variants, receives stock for one SKU and adds a sixth as ware
   const add = page.getByRole('dialog', { name: 'Thêm hàng cùng loại', exact: true });
   await expect(add.getByLabel('Giá bán (₫)', { exact: true })).toHaveValue('175000');
   await expect(add.getByLabel('Mã vạch mới', { exact: true })).toHaveValue('');
+  await add.getByLabel('Giá bán (₫)', { exact: true }).fill('180000');
+  await add.getByLabel('Mã vạch mới', { exact: true }).fill('01' + tag);
   await add.getByLabel('Mã SKU mới').fill(`${tag}-6`);
   await add.getByLabel('Giá trị ' + color).fill('Hồng');
   await add.getByLabel('Giá trị ' + size).fill('100 ml');
+  const addMore = add.getByRole('button', { name: 'Lưu & Thêm cùng loại', exact: true });
+  await expect(addMore).toBeVisible();
+  await addMore.click();
+  await expect(add.getByLabel('Mã SKU mới')).toHaveValue('');
+  await expect(add.getByLabel('Mã SKU mới')).toBeFocused();
+  await expect(add.getByLabel('Mã vạch mới', { exact: true })).toHaveValue('');
+  await expect(add.getByLabel('Giá bán (₫)', { exact: true })).toHaveValue('180000');
+  await expect(add.getByRole('combobox', { name: 'Đơn vị cơ bản', exact: true })).toHaveValue(baseUnitId);
+  await expect(add.getByLabel('Giá trị ' + color)).toHaveValue('');
+  await expect(add.getByLabel('Giá trị ' + size)).toHaveValue('');
+  expect((await (await findGroup()).json()).totalSkus).toBe(6);
+  await add.getByLabel('Mã SKU mới').fill(`${tag}-7`);
+  await add.getByLabel('Giá trị ' + color).fill('Hồng');
+  await add.getByLabel('Giá trị ' + size).fill('100 ml');
+  const duplicate = page.waitForResponse(response =>
+    response.url().endsWith('/related-skus') && response.request().method() === 'POST');
+  await addMore.click();
+  expect((await duplicate).status()).toBe(409);
+  await expect(add.getByRole('alert')).toBeVisible();
+  await expect(add.getByLabel('Mã SKU mới')).toHaveValue(`${tag}-7`);
+  await add.getByLabel('Giá trị ' + size).fill('125 ml');
   await add.getByRole('button', { name: 'Lưu SKU mới', exact: true }).click();
   await expect(add).toHaveCount(0);
   const newRow = relatedTable.getByRole('row').filter({ has: page.getByRole('rowheader', { name: `${tag}-6`, exact: true }) });
   await expect(newRow.getByRole('cell', { name: '0 ' + unit, exact: true })).toBeVisible();
   await expect(stockedRow.getByRole('cell', { name: '2 ' + unit, exact: true })).toBeVisible();
-  expect((await (await findGroup()).json()).totalSkus).toBe(6);
+  const finalGroup = await (await findGroup()).json();
+  expect(finalGroup.totalSkus).toBe(7);
+  expect(finalGroup.items[0].id).toBe(created.items[0].id);
+  expect(finalGroup.items[0].skus).toEqual(expect.arrayContaining([
+    expect.objectContaining({ sku: `${tag}-7`, onHand: 0, salePrice: 180000 }),
+  ]));
 });
 
 test('copies a stocked standalone SKU with its configuration and zero stock', async ({ page }) => {
@@ -319,8 +384,22 @@ test('copies a stocked standalone SKU with its configuration and zero stock', as
   await expect(dialog.getByRole('combobox', { name: 'Đơn vị cơ bản', exact: true })).toHaveValue(baseUnitId);
   await dialog.getByLabel('Tên hàng', { exact: true }).fill(copyName);
   await dialog.getByLabel('Mã SKU mới', { exact: true }).fill(copiedSku.toLowerCase());
-  await dialog.getByRole('button', { name: 'Lưu hàng hóa', exact: true }).click();
-  await expect(dialog).toHaveCount(0);
+  const createMore = dialog.getByRole('button', { name: 'Lưu & Tạo thêm', exact: true });
+  await expect(createMore).toBeVisible();
+  await createMore.click();
+  const fresh = page.getByRole('dialog', { name: 'Tạo hàng hóa', exact: true });
+  await expect(fresh.getByRole('radio', { name: 'Hàng đơn', exact: true })).toBeChecked();
+  await expect(fresh.getByLabel('Mã SKU', { exact: true })).toHaveValue('');
+  await expect(fresh.getByLabel('Mã SKU', { exact: true })).toBeFocused();
+  await fresh.getByLabel('Tên hàng', { exact: true }).fill('Nháp chưa lưu ' + tag);
+  await page.keyboard.press('Escape');
+  const discard = page.getByRole('alertdialog', { name: 'Bỏ thay đổi chưa lưu?' });
+  await expect(discard).toBeVisible();
+  await discard.getByRole('button', { name: 'Tiếp tục chỉnh sửa', exact: true }).click();
+  await expect(fresh.getByLabel('Tên hàng', { exact: true })).toHaveValue('Nháp chưa lưu ' + tag);
+  await fresh.getByRole('button', { name: 'Hủy', exact: true }).click();
+  await discard.getByRole('button', { name: 'Bỏ nháp', exact: true }).click();
+  await expect(fresh).toHaveCount(0);
   const list = async (q: string) => (await page.request.get('/api/v1/product-catalog', { params: { q } })).json();
   const copied = (await list(copiedSku)).items[0].skus[0];
   expect(copied).toMatchObject({ sku: copiedSku, name: copyName, onHand: 0, salePrice: 95000, baseUnit: { id: baseUnitId, name: unit } });
@@ -394,4 +473,202 @@ test('copies five existing combinations while the catalog shows only one source 
   expect(copied.items[0].skus.find((row: { sku: string }) => row.sku === newSku(0)).name).toBe('Tên biến thể mới ' + tag);
   const original = await page.request.get('/api/v1/product-copies/group/' + id);
   expect((await original.json()).rows).toHaveLength(5);
+});
+
+test('edits notes on one SKU and combines advanced text and created-date filters', async ({ page }) => {
+  const tag = randomUUID().slice(0, 8).toUpperCase();
+  const sourceSku = 'NOTES-' + tag;
+  const title = 'Son ghi chú ' + tag;
+  await logIn(page, 'admin');
+  const headers = { origin: new URL(page.url()).origin };
+  const unit = await page.request.post('/api/v1/units', { headers, data: { name: 'Thỏi ' + tag } });
+  expect(unit.status()).toBe(201);
+  const { id: baseUnitId } = await unit.json();
+  const source = await page.request.post('/api/v1/products', { headers, data: { sku: sourceSku, name: title, baseUnitId } });
+  expect(source.status()).toBe(201);
+  const { id } = await source.json();
+
+  await page.getByRole('link', { name: 'Hàng hóa', exact: true }).click();
+  await page.getByRole('searchbox', { name: 'Tìm theo mã, tên hoặc mã vạch' }).fill(sourceSku);
+  await page.getByRole('button', { name: title, exact: true }).click();
+  const detail = page.getByRole('region', { name: 'Chi tiết ' + sourceSku });
+  await detail.getByRole('tab', { name: 'Mô tả, ghi chú' }).click();
+  await detail.getByRole('button', { name: 'Sửa mô tả, ghi chú', exact: true }).click();
+  const edit = page.getByRole('dialog', { name: 'Sửa hàng hóa' });
+  await edit.getByLabel('Mô tả', { exact: true }).fill('Giữ hộp đứng khi trưng bày');
+  await edit.getByLabel('Ghi chú đặt hàng', { exact: true }).fill('Kho gọi trước khi giao');
+  await edit.getByRole('button', { name: 'Lưu ghi chú', exact: true }).click();
+  await expect(edit).toHaveCount(0);
+  await expect(detail.getByText('Kho gọi trước khi giao', { exact: true })).toBeVisible();
+  const persisted = await page.request.get(`/api/v1/products/${id}/notes`);
+  expect(await persisted.json()).toEqual({
+    description: 'Giữ hộp đứng khi trưng bày', orderNote: 'Kho gọi trước khi giao', invoiceNote: '',
+  });
+
+  await page.getByRole('button', { name: 'Tìm kiếm nâng cao' }).click();
+  const search = page.getByRole('form', { name: 'Tìm kiếm nâng cao' });
+  await search.getByLabel('Theo mã, tên hàng').fill(sourceSku);
+  await search.getByLabel('Theo mô tả, ghi chú đặt hàng').fill('goi truoc');
+  await search.getByRole('button', { name: 'Tìm kiếm', exact: true }).click();
+  await expect(page.getByRole('button', { name: title, exact: true })).toBeVisible();
+
+  const date = page.getByRole('combobox', { name: 'Thời gian tạo' });
+  await date.selectOption('custom');
+  await page.getByLabel('Từ ngày', { exact: true }).fill('2000-01-01');
+  await page.getByLabel('Đến ngày', { exact: true }).fill('2000-01-01');
+  await page.getByRole('button', { name: 'Áp dụng ngày tạo' }).click();
+  await expect(page.getByText('Không có hàng hóa phù hợp.', { exact: true })).toBeVisible();
+  await date.selectOption('');
+  await expect(page.getByRole('button', { name: title, exact: true })).toBeVisible();
+});
+
+test('persists a SKU star and limits group selection to the filtered SKU', async ({ page }) => {
+  const tag = randomUUID().slice(0, 8).toUpperCase();
+  const name = 'Son đánh sao ' + tag;
+  const firstSku = 'STAR-' + tag + '-A1';
+  const secondSku = 'STAR-' + tag + '-A2';
+  await logIn(page, 'admin');
+  const headers = { origin: new URL(page.url()).origin };
+  const unit = await page.request.post('/api/v1/units', { headers, data: { name: 'Thỏi ' + tag } });
+  const attribute = await page.request.post('/api/v1/product-attributes', { headers, data: { name: 'Màu ' + tag } });
+  expect(unit.status()).toBe(201);
+  expect(attribute.status()).toBe(201);
+  const { id: baseUnitId } = await unit.json();
+  const { id: attributeId } = await attribute.json();
+  const group = await page.request.post('/api/v1/product-groups', { headers, data: {
+    name,
+    attributes: [{ attributeId, values: ['Đỏ', 'Hồng'] }],
+    variants: [
+      { sku: firstSku, baseUnitId, salePriceVnd: 95000, values: ['Đỏ'] },
+      { sku: secondSku, baseUnitId, salePriceVnd: 95000, values: ['Hồng'] },
+    ],
+  } });
+  expect(group.status()).toBe(201);
+
+  await page.getByRole('link', { name: 'Hàng hóa', exact: true }).click();
+  await page.getByRole('searchbox', { name: 'Tìm theo mã, tên hoặc mã vạch' }).fill(name);
+  const firstStar = 'Đánh dấu sao ' + firstSku;
+  const starred = 'Bỏ đánh dấu sao ' + firstSku;
+  await page.getByRole('button', { name: firstStar, exact: true }).click();
+  await expect(page.getByRole('button', { name: starred, exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('button', { name: 'Đánh dấu sao ' + secondSku, exact: true })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Chỉ hiện SKU đã đánh sao', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Đánh dấu sao ' + secondSku, exact: true })).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByRole('button', { name: starred, exact: true })).toBeVisible();
+  await page.getByRole('checkbox', { name: 'Chọn nhóm ' + name, exact: true }).check();
+  await expect(page.getByRole('checkbox', { name: 'Bỏ chọn ' + firstSku, exact: true })).toBeChecked();
+  await expect(page.getByText('Đã chọn 1 SKU', { exact: true })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Chỉ hiện SKU đã đánh sao', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Đánh dấu sao ' + secondSku, exact: true })).toBeVisible();
+  await expect(page.getByRole('checkbox', { name: 'Chọn ' + firstSku, exact: true })).not.toBeChecked();
+});
+
+test('uses stock thresholds, filtered group prices and saved columns after receiving', async ({ page }) => {
+  const tag = randomUUID().slice(0, 8).toUpperCase();
+  const name = 'Son định mức ' + tag;
+  const firstSku = 'LIMIT-' + tag + '-A1';
+  const secondSku = 'LIMIT-' + tag + '-A2';
+  const firstBarcode = '00' + tag;
+  await logIn(page, 'admin');
+  const headers = { origin: new URL(page.url()).origin };
+  const unit = await page.request.post('/api/v1/units', { headers, data: { name: 'Thỏi ' + tag } });
+  const attribute = await page.request.post('/api/v1/product-attributes', { headers, data: { name: 'Màu ' + tag } });
+  expect(unit.status()).toBe(201);
+  expect(attribute.status()).toBe(201);
+  const { id: baseUnitId, name: unitName } = await unit.json();
+  const { id: attributeId } = await attribute.json();
+  const group = await page.request.post('/api/v1/product-groups', { headers, data: {
+    name,
+    attributes: [{ attributeId, values: ['Đỏ', 'Hồng'] }],
+    variants: [
+      { sku: firstSku, baseUnitId, barcode: firstBarcode, salePriceVnd: 0, values: ['Đỏ'] },
+      { sku: secondSku, baseUnitId, salePriceVnd: 120000, values: ['Hồng'] },
+    ],
+  } });
+  expect(group.status()).toBe(201);
+  const catalog = async (params: Record<string, string> = {}) => {
+    const response = await page.request.get('/api/v1/product-catalog', { params: { q: name, ...params } });
+    expect(response.status()).toBe(200);
+    return response.json();
+  };
+  const initial = await catalog();
+  expect(initial).toMatchObject({ totalSkus: 2, items: [{ skus: [
+    { onHand: 0, minStock: 5, maxStock: 999999999 },
+    { onHand: 0, minStock: 5, maxStock: 999999999 },
+  ] }] });
+  const first = initial.items[0].skus.find((sku: { sku: string }) => sku.sku === firstSku);
+  expect(first).toBeDefined();
+  const draft = await page.request.post('/api/v1/purchase-receipts', { headers, data: {
+    supplier: 'NCC định mức ' + tag,
+    note: '',
+    lines: [{ productId: first.id, quantity: 5, unitPriceMinor: '0' }],
+  } });
+  expect(draft.status()).toBe(201);
+  const { id: receiptId } = await draft.json();
+  expect((await page.request.post('/api/v1/purchase-receipts/' + receiptId + '/complete', { headers })).status()).toBe(200);
+  expect(await catalog({ stock: 'below-min' })).toMatchObject({
+    totalSkus: 2,
+    stockSummary: { byUnit: [{ id: baseUnitId, name: unitName, onHand: '5' }], unassignedSkuCount: 0 },
+    items: [{ priceSummary: { min: 0, max: 120000, unpricedSkuCount: 0 } }],
+  });
+
+  await page.getByRole('link', { name: 'Hàng hóa', exact: true }).click();
+  await page.getByRole('searchbox', { name: 'Tìm theo mã, tên hoặc mã vạch' }).fill(name);
+  await expect(page.getByText('Tổng tồn của tất cả SKU khớp bộ lọc.', { exact: true })).toBeVisible();
+  const stockSummary = page.getByRole('row').filter({ has: page.getByRole('rowheader', { name: 'Tổng tồn kho', exact: true }) });
+  await expect(stockSummary.getByText('5 ' + unitName, { exact: true })).toBeVisible();
+  const item = page.getByRole('row').filter({ has: page.getByRole('cell', { name: firstSku, exact: true }) });
+  await item.getByRole('button', { name: first.name, exact: true }).click();
+  const details = page.getByRole('region', { name: 'Chi tiết ' + firstSku });
+  await details.getByRole('tab', { name: 'Tồn kho', exact: true }).click();
+  await expect(details.getByText('5 ' + unitName, { exact: true })).toBeVisible();
+  await expect(details.getByText('Dưới định mức', { exact: true })).toBeVisible();
+  await details.getByRole('tab', { name: 'Thông tin', exact: true }).click();
+  await details.getByRole('button', { name: 'Sửa', exact: true }).click();
+  const editor = page.getByRole('dialog', { name: 'Sửa hàng hóa', exact: true });
+  await editor.getByLabel('Định mức tồn ít nhất', { exact: true }).fill('4');
+  await editor.getByLabel('Định mức tồn nhiều nhất', { exact: true }).fill('4');
+  await editor.getByRole('button', { name: 'Lưu thay đổi', exact: true }).click();
+  await expect(editor).toHaveCount(0);
+
+  const filter = page.getByRole('combobox', { name: 'Tồn kho', exact: true });
+  await filter.selectOption('above-max');
+  await expect(item).toBeVisible();
+  await expect(page.getByRole('cell', { name: secondSku, exact: true })).toHaveCount(0);
+  expect(await catalog({ stock: 'range', stockFrom: '5', stockTo: '5' })).toMatchObject({
+    totalSkus: 1, items: [{
+      priceSummary: { min: 0, max: 0, unpricedSkuCount: 0 },
+      skus: [{ sku: firstSku, onHand: 5, minStock: 4, maxStock: 4 }],
+    }],
+  });
+  expect(await catalog({ q: secondSku })).toMatchObject({
+    totalSkus: 1, items: [{ skus: [{ sku: secondSku, onHand: 0, minStock: 5, maxStock: 999999999 }] }],
+  });
+
+  const preferences = await page.request.get('/api/v1/product-list-columns');
+  expect(preferences.status()).toBe(200);
+  const originalColumns = await preferences.json();
+  try {
+    await page.getByRole('button', { name: 'Hiển thị cột', exact: true }).click();
+    const columns = page.getByRole('dialog', { name: 'Hiển thị cột', exact: true });
+    for (const column of ['Mã vạch', 'Giá bán', 'Định mức tồn ít nhất', 'Định mức tồn nhiều nhất']) {
+      await columns.getByRole('checkbox', { name: column, exact: true }).check();
+    }
+    await columns.getByRole('button', { name: 'Lưu cấu hình', exact: true }).click();
+    await expect(columns).toHaveCount(0);
+    await page.reload();
+    await expect(item.getByRole('cell', { name: firstBarcode, exact: true })).toBeVisible();
+    await expect(page.getByRole('columnheader', { name: 'Định mức tồn ít nhất', exact: true })).toBeVisible();
+    await expect(page.getByRole('columnheader', { name: 'Định mức tồn nhiều nhất', exact: true })).toBeVisible();
+    const parent = page.getByRole('row').filter({ has: page.getByRole('button', { name, exact: true }) });
+    await expect(parent).toContainText(/Giá bán:\s*0\s*₫/);
+    await expect(parent).not.toContainText('120.000');
+    await filter.selectOption('all');
+    await expect(parent).toContainText(/0(?:\s*₫)?\s*[–-]\s*120\.000\s*₫/);
+  } finally {
+    expect((await page.request.put('/api/v1/product-list-columns', { headers, data: originalColumns })).status()).toBe(200);
+  }
 });

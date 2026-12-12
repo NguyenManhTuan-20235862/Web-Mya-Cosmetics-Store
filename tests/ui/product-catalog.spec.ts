@@ -45,3 +45,40 @@ test('opens matching SKU variants and keeps group expansion separate from SKU de
   await expect(page.getByRole('combobox', { name: 'Hiển thị số dòng mỗi trang' })).toHaveValue('20');
   await expect(page.getByRole('navigation', { name: 'Phân trang hàng hóa' })).toContainText('1 – 1 trong 1 hàng hóa');
 });
+
+test('applies a custom stock range atomically and resets page and row selection', async ({ page }) => {
+  const requests: URLSearchParams[] = [];
+  await page.route('**/api/v1/session', route => route.fulfill({ json: { id: 'range-user', role: 'ADMIN', displayName: 'Tài khoản thử' } }));
+  await page.route('**/api/v1/product-list-columns', route => route.fulfill({ json: { columns: ['sku', 'name', 'stock', 'status'] } }));
+  await page.route('**/api/v1/product-catalog?*', route => {
+    const query = new URL(route.request().url()).searchParams; requests.push(query);
+    return route.fulfill({ json: {
+      items: [{ ...parent, skus: [{ ...sons[0], minStock: 2, maxStock: 8 }] }], page: Number(query.get('page') ?? 1), pageSize: 20, totalGroups: 1, totalSkus: 1,
+    } });
+  });
+  await page.goto('/products?page=2');
+  await page.getByRole('checkbox', { name: 'Chọn tất cả SKU trên trang' }).check();
+  await expect(page.getByText('Đã chọn 1 SKU', { exact: true })).toBeVisible();
+  const stock = page.getByRole('combobox', { name: 'Tồn kho' });
+  await stock.selectOption('range');
+  await page.getByLabel('Tồn từ').fill('5');
+  await page.getByLabel('Tồn đến').fill('3');
+  const apply = page.getByRole('button', { name: 'Áp dụng khoảng tồn' });
+  await expect(apply).toBeDisabled();
+  await expect(page).toHaveURL(/page=2/);
+  await expect(page.getByText('Đã chọn 1 SKU', { exact: true })).toBeVisible();
+  expect(requests.some(query => query.has('stock'))).toBe(false);
+  await page.getByLabel('Tồn từ').fill('-3');
+  await page.getByLabel('Tồn đến').fill('12');
+  await apply.click();
+  await expect.poll(() => requests.at(-1)?.get('stock')).toBe('range');
+  expect(requests.at(-1)?.get('stockFrom')).toBe('-3');
+  expect(requests.at(-1)?.get('stockTo')).toBe('12');
+  await expect(page).toHaveURL(/stock=range/);
+  await expect(page).not.toHaveURL(/page=2/);
+  await expect(page.getByText('Đã chọn 1 SKU', { exact: true })).toHaveCount(0);
+  await stock.selectOption('above-max');
+  await expect.poll(() => requests.at(-1)?.get('stock')).toBe('above-max');
+  expect(requests.at(-1)?.has('stockFrom')).toBe(false);
+  expect(requests.at(-1)?.has('stockTo')).toBe(false);
+});

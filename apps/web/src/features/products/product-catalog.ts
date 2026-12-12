@@ -4,6 +4,8 @@ import { listUnits, type Unit } from '../units/unit-catalog.js';
 
 export type ProductInput = components['schemas']['ProductInput'];
 export type ProductUpdateInput = components['schemas']['ProductUpdateInput'];
+export type ProductNotes = components['schemas']['ProductNotes'];
+export type ProductNotesInput = components['schemas']['ProductNotesInput'];
 export type RelatedSkuInput = components['schemas']['RelatedSkuInput'];
 export type RelatedSkuCreated = components['schemas']['RelatedSkuCreated'];
 export type ProductCopyDraft = components['schemas']['ProductCopyDraft'];
@@ -13,11 +15,24 @@ export type ProductCopySource = { kind: 'single' | 'group'; id: string };
 export type ProductCatalogGroup = components['schemas']['ProductCatalogGroup'];
 export type ProductCatalogPage = components['schemas']['ProductCatalogPage'];
 export const catalogPageSizes = [10, 20, 50, 100] as const;
+export const stockThresholdDefaults = { minStock: 5, maxStock: 999_999_999 } as const;
+export const stockThresholdError = 'Định mức tồn phải là số nguyên từ 0 đến 2.147.483.647 và mức ít nhất không lớn hơn mức nhiều nhất.';
+
+export function isStockThreshold(value: string) {
+  return /^\d+$/u.test(value) && Number(value) <= 2_147_483_647;
+}
 
 type ProductCatalogQuery = {
   q: string;
-  stock?: 'in' | 'out';
+  codeName?: string;
+  notes?: string;
+  createdFrom?: string;
+  createdTo?: string;
+  stock?: 'in' | 'out' | 'below-min' | 'above-max' | 'range';
+  stockFrom?: number;
+  stockTo?: number;
   unitStatus?: 'unassigned';
+  starredOnly?: true;
   page: number;
   pageSize: typeof catalogPageSizes[number];
 };
@@ -44,7 +59,7 @@ export function formatProductPrice(value: number | undefined) {
 }
 
 export function summarizeStock(rows: CatalogProduct[]) {
-  const byUnit = new Map<string, { name: string; onHand: number }>();
+  const byUnit = new Map<string, { name: string; onHand: number | bigint }>();
   let unassigned = 0;
   let reserved = 0;
   for (const product of rows) {
@@ -55,7 +70,7 @@ export function summarizeStock(rows: CatalogProduct[]) {
     }
     const { id, name } = product.baseUnit;
     const previous = byUnit.get(id);
-    byUnit.set(id, { name, onHand: (previous?.onHand ?? 0) + product.onHand });
+    byUnit.set(id, { name, onHand: Number(previous?.onHand ?? 0) + product.onHand });
   }
   return { byUnit, unassigned, reserved };
 }
@@ -69,8 +84,11 @@ export type ProductCatalog = {
   saveCopy?: (source: ProductCopySource, input: ProductCopyInput) => Promise<ProductCopyCreated>;
   units: () => Promise<Unit[]>;
   assignBaseUnit?: (productId: string, baseUnitId: string) => Promise<CatalogProduct>;
+  setFavorite?: (productId: string, starred: boolean) => Promise<components['schemas']['ProductFavorite']>;
   create: (input: ProductInput) => Promise<CatalogProduct>;
   update?: (productId: string, input: ProductUpdateInput) => Promise<CatalogProduct>;
+  readNotes?: (productId: string, signal?: AbortSignal) => Promise<ProductNotes>;
+  saveNotes?: (productId: string, input: ProductNotesInput) => Promise<ProductNotes>;
   ledger: (productId: string) => Promise<StockMovement[]>;
   previewFacets?: readonly ProductFacet[];
 };
@@ -117,11 +135,28 @@ export const productCatalog: ProductCatalog = {
     if (!data) throw new Error(error?.detail ?? 'Không lưu được thay đổi.');
     return data;
   },
+  async readNotes(id, signal) {
+    const { data, error } = await api.GET('/api/v1/products/{id}/notes', { params: { path: { id } }, signal: signal ?? null });
+    if (!data) throw new Error(error?.detail ?? 'Không tải được mô tả và ghi chú.');
+    return data;
+  },
+  async saveNotes(id, body) {
+    const { data, error } = await api.PATCH('/api/v1/products/{id}/notes', { params: { path: { id } }, body });
+    if (!data) throw new Error(error?.detail ?? 'Không lưu được mô tả và ghi chú.');
+    return data;
+  },
   async assignBaseUnit(id, baseUnitId) {
     const { data, error } = await api.PUT('/api/v1/products/{id}/base-unit', {
       params: { path: { id } }, body: { baseUnitId },
     });
     if (!data) throw new Error(error?.detail ?? 'Không gán được đơn vị cơ bản.');
+    return data;
+  },
+  async setFavorite(id, starred) {
+    const { data, error } = await api.PUT('/api/v1/products/{id}/favorite', {
+      params: { path: { id } }, body: { starred },
+    });
+    if (!data) throw new Error(error?.detail ?? 'Không cập nhật được SKU đã đánh dấu sao.');
     return data;
   },
   async ledger(id) {

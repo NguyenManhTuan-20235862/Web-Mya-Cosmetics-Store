@@ -4,6 +4,7 @@ import { up as initial } from '../../apps/server/migrations/001-initial.js';
 import { up as addBaseUnits } from '../../apps/server/migrations/002-product-base-units.js';
 import { up as addProductGroups } from '../../apps/server/migrations/003-product-groups.js';
 import { up as addProductVariants } from '../../apps/server/migrations/005-product-variants.js';
+import { up as addProductStockThresholds } from '../../apps/server/migrations/008-product-stock-thresholds.js';
 import { listRelatedSkus } from '../../apps/server/src/modules/catalog/service.js';
 import { makeDb } from '../../apps/server/src/platform/db.js';
 
@@ -30,6 +31,7 @@ beforeAll(async () => {
   await addBaseUnits(db);
   await db.transaction().execute(addProductGroups);
   await db.transaction().execute(addProductVariants);
+  await addProductStockThresholds(db);
 
   const [group, unrelatedGroup] = await db.insertInto('product_groups').values([
     { name: 'Son màu' }, { name: 'Son dưỡng' },
@@ -68,8 +70,8 @@ afterAll(async () => {
 describe('related SKUs', () => {
   it('returns the current SKU and active siblings sorted by SKU with active warehouse stock', async () => {
     expect(await listRelatedSkus(db, currentId, 'ORDERS')).toStrictEqual([
-      { id: siblingId, sku: 'SON-01', name: 'Cam', onHand: 0, baseUnit: null },
-      { id: currentId, sku: 'SON-02', name: 'Đỏ', onHand: 3, baseUnit, salePrice: 0 },
+      { id: siblingId, sku: 'SON-01', name: 'Cam', onHand: 0, minStock: 5, maxStock: 999_999_999, baseUnit: null },
+      { id: currentId, sku: 'SON-02', name: 'Đỏ', onHand: 3, minStock: 5, maxStock: 999_999_999, baseUnit, salePrice: 0 },
     ]);
   });
 

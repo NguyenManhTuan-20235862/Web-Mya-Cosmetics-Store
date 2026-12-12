@@ -1,20 +1,12 @@
 import { chromium } from 'playwright';
-import { z } from 'zod';
-
-const money = z.string().regex(/^\d+$/);
-const snapshotSchema = z.object({
-  templateVersion: z.literal('receipt-v1'),
-  code: z.string(), supplier: z.string(), note: z.string(), completedAt: z.iso.datetime(),
-  totalMinor: money,
-  lines: z.array(z.object({ sku: z.string(), name: z.string(), quantity: z.number().int().positive(), unitPriceMinor: money, lineTotalMinor: money })),
-});
+import { receiptSnapshotSchema } from '../receiving/receipt-snapshot.js';
 
 const htmlEscape = (s: string) => s.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
   .replaceAll('"', '&quot;').replaceAll("'", '&#39;');
 const format = (s: string) => new Intl.NumberFormat('vi-VN').format(BigInt(s));
 
 export function renderReceiptHtml(value: unknown) {
-  const doc = snapshotSchema.parse(value);
+  const doc = receiptSnapshotSchema.parse(value);
   const date = new Intl.DateTimeFormat('vi-VN', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Asia/Ho_Chi_Minh' }).format(new Date(doc.completedAt));
   const rows = doc.lines.map(line => `<tr><td>${htmlEscape(line.sku)}</td><td>${htmlEscape(line.name)}</td>
     <td>${line.quantity}</td><td>${format(line.unitPriceMinor)}</td><td>${format(line.lineTotalMinor)}</td></tr>`).join('');

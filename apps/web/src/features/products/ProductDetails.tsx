@@ -1,11 +1,11 @@
 import { useState, type KeyboardEvent } from 'react';
 import { AddRelatedSkuDialog } from './AddRelatedSkuDialog.js';
 import { AssignBaseUnit } from './AssignBaseUnit.js';
-import { ProductCreateDialog } from './ProductCreateDialog.js';
 import { ProductEditDialog } from './ProductEditDialog.js';
 import { RelatedSkus } from './RelatedSkus.js';
 import { LedgerEntries } from './StockLedgerDialog.js';
-import { formatProductPrice, type CatalogProduct, type ProductCatalog } from './product-catalog.js';
+import { ProductNotes } from './ProductNotes.js';
+import { formatProductPrice, type CatalogProduct, type ProductCatalog, type ProductCopySource } from './product-catalog.js';
 
 const number = new Intl.NumberFormat('vi-VN');
 
@@ -39,12 +39,12 @@ type ProductDetailsProps = {
   canWrite: boolean;
   isGrouped: boolean;
   onRelatedSaved: (groupId: string) => void;
-  onCopied: () => void;
+  onCopyRequested: (source: ProductCopySource, trigger: HTMLButtonElement) => void;
   focusResults?: (() => void) | undefined;
 };
 
 export function ProductDetails({
-  id, product, catalog, canSeeLedger, canManageUnits, canWrite, isGrouped, onRelatedSaved, onCopied, focusResults,
+  id, product, catalog, canSeeLedger, canManageUnits, canWrite, isGrouped, onRelatedSaved, onCopyRequested, focusResults,
 }: ProductDetailsProps) {
   const [tab, setTab] = useState<DetailTab>('info');
   const loadRelated = isGrouped ? catalog.relatedSkus : undefined;
@@ -120,8 +120,8 @@ export function ProductDetails({
             {!isGrouped && (addRelated || canCopy) && (
               <div className="actions">
                 {canCopy && (
-                  <ProductCreateDialog catalog={catalog} onCreated={onCopied} canManageUnits={canManageUnits}
-                    copySource={{ kind: 'single', id: product.id }} />
+                  <button type="button" className="button secondary"
+                    onClick={event => onCopyRequested({ kind: 'single', id: product.id }, event.currentTarget)}>Sao chép</button>
                 )}
                 {addRelated}
               </div>
@@ -132,7 +132,14 @@ export function ProductDetails({
             </div>
           </>
         )}
-        {tab === 'notes' && <p>Chưa có mô tả hoặc ghi chú.</p>}
+        {tab === 'notes' && (catalog.readNotes ? (
+          <>
+            <ProductNotes productId={product.id} load={catalog.readNotes} />
+            {canWrite && product.active !== false && catalog.saveNotes && (
+              <ProductEditDialog product={product} notes={{ load: catalog.readNotes, save: catalog.saveNotes }} onRemoved={focusResults} />
+            )}
+          </>
+        ) : <p>Chưa có mô tả hoặc ghi chú.</p>)}
         {tab === 'ledger' && <LedgerEntries catalog={catalog} productId={product.id} />}
         {tab === 'related' && loadRelated && (
           <>
@@ -140,15 +147,30 @@ export function ProductDetails({
             <RelatedSkus key={product.id} productId={product.id} load={loadRelated} />
           </>
         )}
-        {tab === 'stock' && <DetailFields items={[
+        {tab === 'stock' && <DetailFields items={catalog.previewFacets ? [
           ['Tồn thực tế', actual],
           ['Khách đặt', reserved],
           ['Tồn khả dụng', quantity(product.onHand - (product.reserved ?? 0))],
+          ['Vị trí', product.location ?? '—'],
+        ] : [
+          ['Tồn thực tế', actual],
+          ['Đơn vị cơ bản', product.baseUnit?.name ?? 'Chưa gán đơn vị'],
+          ['Định mức tồn ít nhất', product.minStock === undefined ? '—' : number.format(product.minStock)],
+          ['Định mức tồn nhiều nhất', product.maxStock === undefined ? '—' : number.format(product.maxStock)],
+          ['Trạng thái tồn kho', stockStatus(product)],
           ['Vị trí', product.location ?? '—'],
         ]} />}
       </div>
     </section>
   );
+}
+
+function stockStatus(product: CatalogProduct) {
+  if (product.onHand <= 0) return 'Hết hàng';
+  if (product.minStock !== undefined && product.onHand <= product.minStock) return 'Dưới định mức';
+  if (product.maxStock !== undefined && product.onHand > product.maxStock) return 'Vượt định mức';
+  if (product.minStock === undefined || product.maxStock === undefined) return 'Chưa có định mức';
+  return 'Trong định mức';
 }
 
 function DetailFields({ items }: { items: readonly (readonly [string, string])[] }) {

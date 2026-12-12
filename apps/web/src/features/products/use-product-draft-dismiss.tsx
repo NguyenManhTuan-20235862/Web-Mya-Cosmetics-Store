@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useRef, useState, type FocusEvent } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 
 export function useProductDraftDismiss(dirty: boolean, pending: boolean, onDiscard: () => void) {
@@ -13,9 +13,14 @@ export function useProductDraftDismiss(dirty: boolean, pending: boolean, onDisca
       return;
     }
     if (confirming) return;
-    previousFocus.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     discarded.current = false;
     setConfirming(true);
+  }
+
+  function rememberFocus(event: FocusEvent<HTMLDivElement>) {
+    if (event.target instanceof HTMLElement && event.currentTarget.contains(event.target)) {
+      previousFocus.current = event.target;
+    }
   }
 
   const confirmation = (
@@ -43,5 +48,5 @@ export function useProductDraftDismiss(dirty: boolean, pending: boolean, onDisca
     </Dialog.Root>
   );
 
-  return { requestClose, confirmation };
+  return { requestClose, confirmation, rememberFocus };
 }

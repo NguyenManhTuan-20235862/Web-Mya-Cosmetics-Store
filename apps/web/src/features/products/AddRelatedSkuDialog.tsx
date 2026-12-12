@@ -69,7 +69,7 @@ export function AddRelatedSkuDialog({ product, isGrouped, loadUnits, save, onSav
   const dirty = Boolean(sku || barcode || confirmsSource) || baseUnitId !== baseline.baseUnitId
     || salePrice !== baseline.salePrice || groupName !== baseline.groupName
     || JSON.stringify(axes) !== JSON.stringify(baseline.axes);
-  const { requestClose, confirmation } = useProductDraftDismiss(dirty, add.isPending, () => setOpen(false));
+  const { requestClose, confirmation, rememberFocus } = useProductDraftDismiss(dirty, add.isPending, () => setOpen(false));
   const saveDisabled = !baseUnitId || (!isGrouped && (!canConvert || !confirmsSource || !axes.length
     || axes.some(axis => !axis.attributeId || !axis.sourceValue.trim() || !axis.newValue.trim())));
 
@@ -126,7 +126,7 @@ export function AddRelatedSkuDialog({ product, isGrouped, loadUnits, save, onSav
     </Dialog.Trigger>
     <Dialog.Portal>
       <Dialog.Overlay className="dialog-overlay" />
-      <Dialog.Content className="dialog-content product-variants-dialog">
+      <Dialog.Content className="dialog-content product-variants-dialog" onFocusCapture={rememberFocus}>
         <Dialog.Title>{isGrouped ? 'Thêm hàng cùng loại' : 'Chuyển thành hàng nhiều biến thể'}</Dialog.Title>
         <Dialog.Description className="sr-only">Nhập thông tin SKU mới và các giá trị thuộc tính.</Dialog.Description>
         <form onSubmit={event => {

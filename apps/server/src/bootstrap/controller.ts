@@ -8,11 +8,13 @@ import {
 } from '../modules/catalog/service.js';
 import { createUnit, deleteUnit, listUnits, renameUnit, unitSchema } from '../modules/catalog/units.js';
 import { getProductListColumns, saveProductListColumns } from '../modules/catalog/product-list-columns.js';
+import { productFavoriteSchema, setProductFavorite } from '../modules/catalog/product-favorites.js';
 import { createProductCopy, productCopySchema, readProductCopy } from '../modules/catalog/product-copy.js';
+import { productNotesUpdateSchema, readProductNotes, updateProductNotes } from '../modules/catalog/product-notes.js';
 import { createProductGroup, createRelatedSku, productGroupSchema, relatedSkuSchema } from '../modules/catalog/product-variants.js';
 import { listProductCatalog, productCatalogQuery } from '../modules/catalog/products-page.js';
 import type { Auth } from '../modules/identity/session.js';
-import { completeReceipt, createDraft, draftSchema } from '../modules/receiving/receipts.js';
+import { completeReceipt, createDraft, draftSchema, readCompletedReceipt } from '../modules/receiving/receipts.js';
 import type { Schema } from '../platform/db.js';
 import { parse, Problem } from '../platform/problem.js';
 import type { Storage } from '../platform/storage.js';
@@ -50,7 +52,7 @@ export class HttpController {
 
   @Get('api/v1/product-catalog') async catalogPage(@Req() req: FastifyRequest, @Query() query: unknown) {
     const actor = await this.auth.require(req);
-    return listProductCatalog(this.db, parse(productCatalogQuery, query), actor.role);
+    return listProductCatalog(this.db, parse(productCatalogQuery, query), actor);
   }
 
   @Get('api/v1/product-list-columns') async productListColumns(@Req() req: FastifyRequest) {
@@ -74,6 +76,25 @@ export class HttpController {
     this.auth.checkOrigin(req);
     const actor = await this.auth.require(req, [...warehouseRoles]);
     return updateProduct(this.db, actor.id, parse(z.uuid(), id), parse(updateProductSchema, body));
+  }
+
+  @Get('api/v1/products/:id/notes') async productNotes(@Req() req: FastifyRequest, @Param('id') id: string) {
+    const actor = await this.auth.require(req);
+    return readProductNotes(this.db, parse(z.uuid(), id), actor.role);
+  }
+
+  @Put('api/v1/products/:id/favorite') async putProductFavorite(@Req() req: FastifyRequest,
+    @Param('id') id: string, @Body() body: unknown) {
+    this.auth.checkOrigin(req);
+    const actor = await this.auth.require(req);
+    return setProductFavorite(this.db, actor, parse(z.uuid(), id), parse(productFavoriteSchema, body).starred);
+  }
+
+  @Patch('api/v1/products/:id/notes') async patchProductNotes(@Req() req: FastifyRequest,
+    @Param('id') id: string, @Body() body: unknown) {
+    this.auth.checkOrigin(req);
+    const actor = await this.auth.require(req, [...warehouseRoles]);
+    return updateProductNotes(this.db, actor.id, parse(z.uuid(), id), parse(productNotesUpdateSchema, body));
   }
 
   @Post('api/v1/product-groups') async addProductGroup(@Req() req: FastifyRequest, @Body() body: unknown) {
@@ -165,8 +186,19 @@ export class HttpController {
   @Get('api/v1/products/:id/stock-ledger') async ledger(@Req() req: FastifyRequest, @Param('id') rawId: string) {
     await this.auth.require(req, [...documentRoles]);
     const id = parse(z.uuid(), rawId);
-    return this.db.selectFrom('stock_movements').select(['id', 'delta', 'quantity_before as before', 'quantity_after as after',
-      'occurred_at as occurredAt']).where('product_id', '=', id).orderBy('occurred_at', 'desc').orderBy('id', 'desc').limit(100).execute();
+    const recentMovements = this.db.selectFrom('stock_movements')
+      .select(['id', 'kind', 'delta', 'quantity_before', 'quantity_after', 'occurred_at', 'receipt_line_id'])
+      .where('product_id', '=', id).orderBy('occurred_at', 'desc').orderBy('id', 'desc').limit(100);
+    const movements = await this.db.selectFrom(recentMovements.as('movement'))
+      .innerJoin('purchase_receipt_lines as line', 'line.id', 'movement.receipt_line_id')
+      .innerJoin('purchase_receipts as receipt', 'receipt.id', 'line.receipt_id')
+      .select(['movement.id', 'movement.kind', 'movement.delta', 'movement.quantity_before as before',
+        'movement.quantity_after as after', 'movement.occurred_at as occurredAt', 'receipt.id as receiptId',
+        'receipt.code', 'receipt.supplier_name as supplier'])
+      .orderBy('movement.occurred_at', 'desc').orderBy('movement.id', 'desc').execute();
+    return movements.map(({ receiptId, code, supplier, ...movement }) => ({
+      ...movement, receipt: { id: receiptId, code, supplier },
+    }));
   }
 
   @Get('api/v1/purchase-receipts') async receipts(@Req() req: FastifyRequest) {
@@ -182,6 +214,11 @@ export class HttpController {
     this.auth.checkOrigin(req);
     const actor = await this.auth.require(req, [...warehouseRoles]);
     return createDraft(this.db, actor.id, parse(draftSchema, body));
+  }
+
+  @Get('api/v1/purchase-receipts/:id') async receipt(@Req() req: FastifyRequest, @Param('id') rawId: string) {
+    await this.auth.require(req, [...documentRoles]);
+    return readCompletedReceipt(this.db, parse(z.uuid(), rawId));
   }
 
   @Post('api/v1/purchase-receipts/:id/complete') @HttpCode(200)

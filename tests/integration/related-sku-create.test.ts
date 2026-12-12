@@ -4,6 +4,7 @@ import { up as initial } from '../../apps/server/migrations/001-initial.js';
 import { up as addBaseUnits } from '../../apps/server/migrations/002-product-base-units.js';
 import { up as addProductGroups } from '../../apps/server/migrations/003-product-groups.js';
 import { up as addProductVariants } from '../../apps/server/migrations/005-product-variants.js';
+import { up as addProductStockThresholds } from '../../apps/server/migrations/008-product-stock-thresholds.js';
 import { createRelatedSku, relatedSkuSchema } from '../../apps/server/src/modules/catalog/product-variants.js';
 import { listRelatedSkus } from '../../apps/server/src/modules/catalog/service.js';
 import { createDraft, completeReceipt } from '../../apps/server/src/modules/receiving/receipts.js';
@@ -27,6 +28,7 @@ beforeAll(async () => {
   await addBaseUnits(db);
   await db.transaction().execute(addProductGroups);
   await db.transaction().execute(addProductVariants);
+  await addProductStockThresholds(db);
   actor = (await db.insertInto('users').values({ issuer: 'test', subject: 'actor', display_name: 'Test actor', role: 'WAREHOUSE' })
     .returning('id').executeTakeFirstOrThrow()).id;
   baseUnitId = (await db.insertInto('units').values({ name: 'Thỏi', normalized_name: 'thỏi' })
@@ -44,7 +46,8 @@ afterAll(async () => {
   }
 });
 
-async function source(overrides: { active?: boolean; base_unit_id?: string | null; sale_price_vnd?: string | null } = {}) {
+async function source(overrides: { active?: boolean; base_unit_id?: string | null; sale_price_vnd?: string | null;
+  min_stock?: number; max_stock?: number } = {}) {
   const sku = 'A1-' + randomUUID();
   return db.insertInto('products').values({
     sku: sku.toUpperCase(), name: 'Son A1', barcode: sku, product_group_id: null,
@@ -69,7 +72,7 @@ it('requires strict input and explicit conversion confirmation', () => {
 });
 
 it('converts A1 in place, keeps its completed receipt and stock, and starts A2 at zero', async () => {
-  const anchor = await source();
+  const anchor = await source({ min_stock: 3, max_stock: 15 });
   const draft = await createDraft(db, actor, { supplier: 'Test supplier', note: '',
     lines: [{ productId: anchor.id, quantity: 12, unitPriceMinor: '2000' }] });
   await completeReceipt(db, actor, draft.id);
@@ -81,7 +84,8 @@ it('converts A1 in place, keeps its completed receipt and stock, and starts A2 a
   const products = await db.selectFrom('products').selectAll().where('product_group_id', '=', result.groupId).orderBy('sku').execute();
   expect(products).toEqual([
     { ...anchor, product_group_id: result.groupId, variant_key: expect.any(String) },
-    expect.objectContaining({ id: result.productId, name: 'Son màu — Cam Đậm', barcode: null, sale_price_vnd: '1000' }),
+    expect.objectContaining({ id: result.productId, name: 'Son màu — Cam Đậm', barcode: null, sale_price_vnd: '1000',
+      min_stock: 5, max_stock: 999_999_999 }),
   ]);
   expect(await getHistory()).toEqual(history);
   expect(await db.selectFrom('stock_movements').select(['product_id', 'delta']).where('receipt_line_id', '=', history.id).execute())

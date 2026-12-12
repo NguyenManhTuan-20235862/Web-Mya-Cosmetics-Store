@@ -4,6 +4,9 @@ import { up as initial } from '../../apps/server/migrations/001-initial.js';
 import { up as addBaseUnits } from '../../apps/server/migrations/002-product-base-units.js';
 import { up as addProductGroups } from '../../apps/server/migrations/003-product-groups.js';
 import { up as addVariants } from '../../apps/server/migrations/005-product-variants.js';
+import { up as addNotes } from '../../apps/server/migrations/006-product-notes.js';
+import { up as addProductFavorites } from '../../apps/server/migrations/007-product-favorites.js';
+import { up as addProductStockThresholds } from '../../apps/server/migrations/008-product-stock-thresholds.js';
 import { createApp } from '../../apps/server/src/bootstrap/app.js';
 import { createProductGroup, productGroupSchema } from '../../apps/server/src/modules/catalog/product-variants.js';
 import { listProductCatalog, productCatalogQuery } from '../../apps/server/src/modules/catalog/products-page.js';
@@ -73,6 +76,9 @@ beforeAll(async () => {
     await addBaseUnits(trx);
     await addProductGroups(trx);
     await addVariants(trx);
+    await addNotes(trx);
+    await addProductFavorites(trx);
+    await addProductStockThresholds(trx);
   });
 
   admin = await user('ADMIN');
@@ -122,10 +128,10 @@ describe('product group creation', () => {
     expect(variants.map(row => row.barcode)).toEqual(['HAPPY-X', 'HAPPY-x', null, null, null]);
     const combination = JSON.stringify([[color, 'đỏ đậm'], [size, 'nhỏ']].sort());
     expect(variants[0]?.variant_key).toBe(createHash('sha256').update(combination).digest('hex'));
-    const page = await listProductCatalog(db, productCatalogQuery.parse({ q: 'HAPPY' }), 'ADMIN');
+    const page = await listProductCatalog(db, productCatalogQuery.parse({ q: 'HAPPY' }), { id: admin, role: 'ADMIN' });
     expect(page).toMatchObject({ totalGroups: 1, totalSkus: 5, items: [{ id, isGroup: true }] });
     expect(page.items[0]?.skus.find(row => row.sku === 'HAPPY-1')).toMatchObject({
-      onHand: 0, salePrice: 999_999_999_999, barcode: 'HAPPY-X', baseUnit: { id: unit, name: 'Cây' },
+      onHand: 0, minStock: 5, maxStock: 999_999_999, salePrice: 999_999_999_999, barcode: 'HAPPY-X', baseUnit: { id: unit, name: 'Cây' },
       attributes: expect.arrayContaining([{ id: color, name: 'Màu', value: 'Đỏ Đậm' }, { id: size, name: 'Cỡ', value: 'Nhỏ' }]),
     });
     expect(await db.selectFrom('audit_logs').selectAll().where('entity_id', '=', id).execute()).toEqual([

@@ -7,15 +7,16 @@ const redId = '44444444-4444-4444-8444-444444444444';
 const orangeId = '55555555-5555-4555-8555-555555555555';
 const attributeId = '66666666-6666-4666-8666-666666666666';
 
-async function prepare(page: Page, item: unknown) {
+async function prepare(page: Page, item: unknown, showSource = () => true) {
   await page.route('**/api/v1/session', route => route.fulfill({
     json: { id: 'copy-user', role: 'ADMIN', displayName: 'Nhân viên thử nghiệm' },
   }));
   await page.route('**/api/v1/product-list-columns', route => route.fulfill({ json: { columns: ['sku', 'name', 'stock', 'status'] } }));
   await page.route('**/api/v1/units', route => route.fulfill({ json: [unit] }));
-  await page.route('**/api/v1/product-catalog?*', route => route.fulfill({
-    json: { items: [item], page: 1, pageSize: 20, totalGroups: 1, totalSkus: 2 },
-  }));
+  await page.route('**/api/v1/product-catalog?*', route => {
+    const items = showSource() ? [item] : [];
+    return route.fulfill({ json: { items, page: 1, pageSize: 20, totalGroups: items.length, totalSkus: items.length } });
+  });
   await page.goto('/products');
 }
 
@@ -50,14 +51,64 @@ test('copies one SKU by source id and retains edits after a save error', async (
   await dialog.getByLabel('Tên hàng').fill('Son dưỡng bản sao');
   await dialog.getByLabel('Mã SKU mới').fill('NEW-01');
   await dialog.getByLabel('Đơn vị cơ bản').selectOption(unit.id);
-  await dialog.getByRole('button', { name: 'Lưu hàng hóa' }).click();
+  await dialog.getByRole('button', { name: 'Lưu & Tạo thêm', exact: true }).click();
   await expect(dialog.getByRole('alert')).toContainText('Mã SKU đã được sử dụng.');
   await expect(dialog.getByLabel('Tên hàng')).toHaveValue('Son dưỡng bản sao');
   await expect(dialog.getByLabel('Mã SKU mới')).toHaveValue('NEW-01');
   expect(reads).toBeGreaterThan(0);
   await page.keyboard.press('Escape');
+  const confirmDiscard = page.getByRole('alertdialog', { name: 'Bỏ thay đổi chưa lưu?' });
+  await expect(confirmDiscard).toBeVisible();
+  await confirmDiscard.getByRole('button', { name: 'Tiếp tục chỉnh sửa' }).click();
+  await page.keyboard.press('Escape');
+  await page.getByRole('alertdialog', { name: 'Bỏ thay đổi chưa lưu?' }).getByRole('button', { name: 'Bỏ nháp' }).click();
   await expect(dialog).toHaveCount(0);
   await expect(trigger).toBeFocused();
+});
+
+test('continues after copying into a blank standalone create and uses the create endpoint next', async ({ page }) => {
+  const source = { id: sourceId, sku: 'SRC-01', name: 'Son dưỡng', onHand: 4, baseUnit: unit, salePrice: 10 };
+  let copyPosts = 0;
+  let createPosts = 0;
+  await prepare(page, { id: sourceId, name: source.name, isGroup: false, skus: [source] }, () => copyPosts === 0);
+  await page.route(`**/api/v1/product-copies/single/${sourceId}`, async route => {
+    if (route.request().method() === 'GET') return route.fulfill({ json: { name: 'Son dưỡng', rows: [
+      { id: sourceId, sku: 'SRC-01', name: 'Son dưỡng', baseUnitId: unit.id, salePriceVnd: 10, values: [] },
+    ] } });
+    copyPosts++;
+    expect(route.request().postDataJSON()).toEqual({ name: 'Son dưỡng bản sao', rows: [
+      { sourceId, sku: 'COPY-01', baseUnitId: unit.id, salePriceVnd: 10, values: [] },
+    ] });
+    return route.fulfill({ status: 201, json: { id: '77777777-7777-4777-8777-777777777777' } });
+  });
+  await page.route('**/api/v1/products', async route => {
+    if (route.request().method() !== 'POST') return route.continue();
+    createPosts++;
+    expect(route.request().postDataJSON()).toEqual({ sku: 'NEXT-01', name: 'Hàng tiếp theo', baseUnitId: unit.id });
+    return route.fulfill({ status: 201, json: { id: '88888888-8888-4888-8888-888888888888', sku: 'NEXT-01', name: 'Hàng tiếp theo', onHand: 0, baseUnit: unit } });
+  });
+
+  await page.getByRole('button', { name: source.name, exact: true }).click();
+  await page.getByRole('button', { name: 'Sao chép', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Sao chép hàng hóa' });
+  await dialog.getByLabel('Tên hàng').fill('Son dưỡng bản sao');
+  await dialog.getByLabel('Mã SKU mới').fill('COPY-01');
+  await dialog.getByRole('button', { name: 'Lưu & Tạo thêm' }).click();
+
+  const createDialog = page.getByRole('dialog', { name: 'Tạo hàng hóa' });
+  await expect(createDialog.getByRole('status')).toContainText('Đã lưu hàng hóa');
+  await expect(page.getByText(source.name, { exact: true })).toHaveCount(0);
+  await expect(createDialog.getByLabel('Mã SKU')).toBeFocused();
+  await expect(createDialog.getByLabel('Mã SKU')).toHaveValue('');
+  await expect(createDialog.getByLabel('Tên hàng')).toHaveValue('');
+  await expect(createDialog.getByLabel('Đơn vị cơ bản')).toHaveValue('');
+  await createDialog.getByLabel('Mã SKU').fill('NEXT-01');
+  await createDialog.getByLabel('Tên hàng').fill('Hàng tiếp theo');
+  await createDialog.getByLabel('Đơn vị cơ bản').selectOption(unit.id);
+  await createDialog.getByRole('button', { name: 'Lưu hàng hóa' }).click();
+  await expect(createDialog).toHaveCount(0);
+  expect(copyPosts).toBe(1);
+  expect(createPosts).toBe(1);
 });
 
 test('copies only retained group rows and does not post when canceled', async ({ page }) => {

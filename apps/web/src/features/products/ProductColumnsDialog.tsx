@@ -38,7 +38,7 @@ export function ProductColumnsDialog({ accountId, preferences }: {
         <Dialog.Content className="dialog-content">
           <Dialog.Title>Hiển thị cột</Dialog.Title>
           <Dialog.Description className="dialog-description">
-            Giữ ít nhất một cột. Các cột bị khóa chưa có dữ liệu.
+            Giữ ít nhất một cột. Một số cột bị khóa chưa có dữ liệu.
           </Dialog.Description>
           {preferences.data ? (
             <ProductColumnsForm initial={preferences.data} saving={save.isPending} error={save.error}

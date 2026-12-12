@@ -4,6 +4,7 @@ import { up as initial } from '../../apps/server/migrations/001-initial.js';
 import { up as addBaseUnits } from '../../apps/server/migrations/002-product-base-units.js';
 import { up as addProductGroups } from '../../apps/server/migrations/003-product-groups.js';
 import { up as addVariants } from '../../apps/server/migrations/005-product-variants.js';
+import { up as addProductStockThresholds } from '../../apps/server/migrations/008-product-stock-thresholds.js';
 import { updateProduct, updateProductSchema } from '../../apps/server/src/modules/catalog/service.js';
 import { createProductGroup, productGroupSchema } from '../../apps/server/src/modules/catalog/product-variants.js';
 import { completeReceipt, createDraft } from '../../apps/server/src/modules/receiving/receipts.js';
@@ -28,6 +29,7 @@ beforeAll(async () => {
     await addBaseUnits(trx);
     await addProductGroups(trx);
     await addVariants(trx);
+    await addProductStockThresholds(trx);
   });
   actor = (await db.insertInto('users').values({ issuer: 'integration', subject: 'product-edit', display_name: 'Admin', role: 'ADMIN' })
     .returning('id').executeTakeFirstOrThrow()).id;
@@ -70,7 +72,7 @@ it('validates a strict patch with at least one editable field', () => {
 
 it('normalizes only supplied fields, clears barcode and audits only actual changes', async () => {
   const { id } = await addProduct('NORMALIZE', 'Old');
-  const original = { id, sku: 'NORMALIZE', name: 'NORMALIZE', onHand: 0, baseUnit: { id: baseUnitId, name: 'Cây' }, barcode: 'Old' };
+  const original = { id, sku: 'NORMALIZE', name: 'NORMALIZE', onHand: 0, minStock: 5, maxStock: 999_999_999, baseUnit: { id: baseUnitId, name: 'Cây' }, barcode: 'Old' };
   expect(await edit(id, { name: '  NORMALIZE  ' })).toEqual(original);
   expect(await audits(id)).toEqual([]);
 
@@ -125,6 +127,18 @@ it('serializes disjoint edits and commits one of two competing unique edits', as
     expect.objectContaining({ status: 'rejected', reason: expect.objectContaining({ status: 409, code: 'BARCODE_DUPLICATE' }) }),
   ]));
   expect([...await audits(left.id), ...await audits(right.id)]).toHaveLength(1);
+});
+
+it('validates partial threshold edits against the latest locked row', async () => {
+  const { id } = await addProduct('THRESHOLD-RACE');
+  const results = await Promise.allSettled([edit(id, { minStock: 8 }), edit(id, { maxStock: 7 })]);
+  expect(results).toEqual(expect.arrayContaining([
+    expect.objectContaining({ status: 'fulfilled' }),
+    expect.objectContaining({ status: 'rejected', reason: expect.objectContaining({ status: 422, code: 'INVALID_INPUT' }) }),
+  ]));
+  const product = await db.selectFrom('products').select(['min_stock', 'max_stock']).where('id', '=', id).executeTakeFirstOrThrow();
+  expect(product.min_stock).toBeLessThanOrEqual(product.max_stock);
+  expect(await audits(id)).toHaveLength(1);
 });
 
 it('rejects missing and inactive SKUs without audit mutations', async () => {

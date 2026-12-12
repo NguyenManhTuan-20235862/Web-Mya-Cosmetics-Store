@@ -199,7 +199,8 @@ test('keeps product form values after an API error and refreshes the list after 
       }
       const input = route.request().postDataJSON() as components['schemas']['ProductInput'];
       expect(input.baseUnitId).toBe(baseUnit.id);
-      const product = { ...empty, sku: input.sku, name: input.name, baseUnit };
+      expect(input).toMatchObject({ minStock: 2, maxStock: 20 });
+      const product = { ...empty, sku: input.sku, name: input.name, baseUnit, minStock: 2, maxStock: 20 };
       items.push(product);
       await route.fulfill({ status: 201, json: product });
       return;
@@ -214,9 +215,17 @@ test('keeps product form values after an API error and refreshes the list after 
   await dialog.getByLabel('Tên hàng').fill('Kem dưỡng ẩm');
   await expect(dialog.getByRole('button', { name: 'Lưu hàng hóa' })).toBeDisabled();
   await dialog.getByLabel('Đơn vị cơ bản').selectOption(baseUnit.id);
+  const minStock = dialog.getByLabel('Định mức tồn ít nhất', { exact: true });
+  const maxStock = dialog.getByLabel('Định mức tồn nhiều nhất', { exact: true });
+  await expect(minStock).toHaveValue('5');
+  await expect(maxStock).toHaveValue('999999999');
+  await minStock.fill('2');
+  await maxStock.fill('20');
   await dialog.getByRole('button', { name: 'Lưu hàng hóa' }).click();
   await expect(dialog.getByRole('alert')).toHaveText('Mã SKU đã được sử dụng.');
   await expect(dialog.getByLabel('Tên hàng')).toHaveValue('Kem dưỡng ẩm');
+  await expect(minStock).toHaveValue('2');
+  await expect(maxStock).toHaveValue('20');
   await sku.fill('KEM-003');
   await dialog.getByRole('button', { name: 'Lưu hàng hóa' }).click();
   await expect(dialog).toHaveCount(0);
@@ -380,4 +389,76 @@ test('navigates and resizes product pages from the URL and resets the page after
   await search.fill('không tìm thấy');
   await expect(pager).toContainText('0 hàng hóa');
   await expect(next).toBeDisabled();
+});
+
+test('keeps filtered stock totals across pages and updates group prices only when enabled', async ({ page }) => {
+  let selectedColumns: string[] = ['sku', 'name', 'stock'];
+  const group = {
+    id: 'dd04b134-cb18-4e1d-94ee-eed286b6d2cb', name: 'Son Mya', isGroup: true,
+    skus: [
+      { id: '27a876e8-3b23-4b9a-8e98-4223459841a1', sku: 'SON-A', name: 'Son đỏ', onHand: 0, baseUnit, salePrice: 0, barcode: '001230', minStock: 0, maxStock: 0 },
+      { id: '9b1ac47d-7d2b-480f-bbd7-206b9d797ed7', sku: 'SON-B', name: 'Son hồng', onHand: 20, baseUnit, salePrice: 120000 },
+    ],
+    priceSummary: { min: 0, max: 120000, unpricedSkuCount: 0 },
+  };
+  const otherGroups = Array.from({ length: 10 }, (_, index) => ({
+    id: 'summary-' + index, name: 'Hàng thêm ' + index, isGroup: false,
+    skus: [{
+      id: 'summary-' + index, sku: 'ADD-' + index, name: 'Hàng thêm ' + index,
+      onHand: index === 9 ? 10 : 1, baseUnit: index === 0 ? null : baseUnit,
+    }],
+  }));
+  await page.route('**/api/v1/session', route => route.fulfill({ json: { id: 'stock-summary-user', role: 'ORDERS', displayName: 'Nhân viên kho' } }));
+  await page.route('**/api/v1/product-list-columns', route => {
+    if (route.request().method() === 'PUT') selectedColumns = (route.request().postDataJSON() as { columns: string[] }).columns;
+    return route.fulfill({ json: { columns: selectedColumns } });
+  });
+  await page.route('**/api/v1/product-catalog?*', route => {
+    const query = new URL(route.request().url()).searchParams;
+    const outOfStock = query.get('stock') === 'out';
+    const currentPage = Number(query.get('page') ?? 1);
+    const matchedGroup = { ...group, skus: group.skus.slice(0, 1), priceSummary: { min: 0, max: 0, unpricedSkuCount: 0 } };
+    const matches = outOfStock ? [matchedGroup] : [group, ...otherGroups];
+    return route.fulfill({ json: {
+      items: matches.slice((currentPage - 1) * 10, currentPage * 10),
+      page: currentPage, pageSize: 10, totalGroups: matches.length, totalSkus: outOfStock ? 1 : 12,
+      stockSummary: {
+        byUnit: [{ id: baseUnit.id, name: baseUnit.name, onHand: outOfStock ? '0' : '38' }],
+        unassignedSkuCount: outOfStock ? 0 : 1,
+      },
+    } });
+  });
+  await page.goto('/products?pageSize=10');
+  await expect(page.getByText('Tổng tồn của tất cả SKU khớp bộ lọc.')).toBeVisible();
+  const summary = page.getByRole('row').filter({ has: page.getByRole('rowheader', { name: 'Tổng tồn kho', exact: true }) });
+  await expect(summary).toContainText('38 Thỏi');
+  await expect(summary).toContainText('1 SKU chưa gán đơn vị');
+  await expect(page.getByRole('row', { name: /Son Mya/ })).not.toContainText('Giá bán:');
+  const pager = page.getByRole('navigation', { name: 'Phân trang hàng hóa' });
+  await pager.getByRole('button', { name: 'Trang sau' }).click();
+  await expect(page.getByRole('cell', { name: 'ADD-9', exact: true })).toBeVisible();
+  await expect(summary).toContainText('38 Thỏi');
+  await pager.getByRole('button', { name: 'Trang trước' }).click();
+
+  await page.getByRole('button', { name: 'Hiển thị cột' }).click();
+  const columnsDialog = page.getByRole('dialog', { name: 'Hiển thị cột' });
+  for (const label of ['Giá bán', 'Mã vạch', 'Định mức tồn ít nhất', 'Định mức tồn nhiều nhất']) {
+    await columnsDialog.getByRole('checkbox', { name: label }).check();
+  }
+  await columnsDialog.getByRole('button', { name: 'Lưu cấu hình' }).click();
+  const groupRow = page.getByRole('row', { name: /Son Mya/ });
+  await expect(groupRow).toContainText('Giá bán: 0–120.000 ₫');
+  await expect(groupRow.getByRole('button', { name: 'Son Mya', exact: true })).toHaveCount(1);
+  await groupRow.getByRole('button', { name: 'Son Mya', exact: true }).click();
+  const skuRow = page.getByRole('row', { name: /SON-A/ });
+  await expect(skuRow).toContainText('001230');
+  await expect(skuRow).toContainText('0 ₫');
+  await expect(skuRow).toContainText('0');
+  const missingThresholdRow = page.getByRole('row', { name: /SON-B/ });
+  await expect(missingThresholdRow).toContainText('—');
+  await page.getByRole('complementary', { name: 'Bộ lọc' }).getByRole('combobox', { name: 'Tồn kho' }).selectOption('out');
+  await expect(page).toHaveURL(/stock=out/);
+  await expect(groupRow).toContainText('Giá bán: 0 ₫');
+  await expect(summary).toContainText('0 Thỏi');
+  await expect(summary).not.toContainText('SKU chưa gán đơn vị');
 });

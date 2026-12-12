@@ -3,10 +3,13 @@ import { useSearchParams } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
 import { ListPagination, listPageSizes } from '../../app/ListPagination.js';
 import { ProductColumnsDialog } from './ProductColumnsDialog.js';
-import { ProductFilters, isStockFilter } from './ProductFilters.js';
+import { ProductCreateDialog } from './ProductCreateDialog.js';
+import { ProductFilters, isStockFilter, isStockRange } from './ProductFilters.js';
 import { ProductTable } from './ProductTable.js';
 import { ProductToolbar } from './ProductToolbar.js';
-import { catalogPageSizes, productCatalog, summarizeStock, type ProductCatalog, type ProductFacetKey } from './product-catalog.js';
+import {
+  catalogPageSizes, productCatalog, summarizeStock, type ProductCatalog, type ProductCopySource, type ProductFacetKey,
+} from './product-catalog.js';
 import { getProductColumns, productColumnsForDisplay, productColumnsKey } from './product-list-columns.js';
 import './products.css';
 
@@ -23,19 +26,30 @@ export function Products({ canWrite, canSeeLedger, canManageUnits = false, catal
   const [showFilters, setShowFilters] = useState(false);
   const [hideDesktopFilters, setHideDesktopFilters] = useState(false);
   const [copyCount, setCopyCount] = useState(0);
+  const [copyRequest, setCopyRequest] = useState<{ source: ProductCopySource; trigger: HTMLButtonElement } | null>(null);
   const filterId = useId();
   const heading = useRef<HTMLHeadingElement>(null);
   const scroller = useRef<HTMLDivElement>(null);
   const desktopToggleLabel = hideDesktopFilters ? 'Hiện bộ lọc' : 'Ẩn bộ lọc';
   const q = params.get('q') ?? '';
+  const codeName = params.get('codeName') ?? '';
+  const notes = params.get('notes') ?? '';
+  const createdFrom = params.get('createdFrom') ?? '';
+  const createdTo = params.get('createdTo') ?? '';
   const stockParam = params.get('stock');
-  const stock = isStockFilter(stockParam) ? stockParam : 'all';
+  const stock = isStockFilter(stockParam) && catalog.previewFacets && !['all', 'in', 'out'].includes(stockParam)
+    ? 'all' : isStockFilter(stockParam) ? stockParam : 'all';
+  const stockFrom = params.get('stockFrom') ?? '';
+  const stockTo = params.get('stockTo') ?? '';
+  const rangeApplied = stock === 'range' && isStockRange(stockFrom, stockTo);
+  const stockFilter = stock === 'range' && !rangeApplied ? 'all' : stock;
   const facets = (catalog.previewFacets ?? []).map(facet => {
     const value = params.get(facet.key) ?? '';
     return { ...facet, value: facet.options.some(option => option.value === value) ? value : '' };
   });
   const activeFacets = facets.filter(facet => facet.value);
   const unitStatus = params.get('unitStatus') === 'unassigned' ? 'unassigned' : undefined;
+  const starredOnly = !catalog.previewFacets && params.get('starredOnly') === 'true';
   const listPage = catalog.listPage;
   const selectedSize = params.get('pageSize');
   const groupPageSize = catalogPageSizes.find(size => String(size) === selectedSize) ?? 20;
@@ -46,11 +60,14 @@ export function Products({ canWrite, canSeeLedger, canManageUnits = false, catal
     queryKey: ['products', 'preview', q], enabled: !listPage, queryFn: () => catalog.list(q),
   });
   const catalogPage = useQuery({
-    queryKey: ['products', 'grouped', q, stock, unitStatus, validPage, groupPageSize],
+    queryKey: ['products', accountId, 'grouped', q, stock, stockFrom, stockTo, unitStatus, codeName, notes, createdFrom, createdTo, starredOnly, validPage, groupPageSize],
     enabled: Boolean(listPage),
     queryFn: () => listPage!({
       q, page: validPage, pageSize: groupPageSize,
-      ...(stock !== 'all' ? { stock } : {}), ...(unitStatus ? { unitStatus } : {}),
+      ...(stockFilter !== 'all' ? { stock: stockFilter } : {}), ...(rangeApplied && stockFrom ? { stockFrom: Number(stockFrom) } : {}),
+      ...(rangeApplied && stockTo ? { stockTo: Number(stockTo) } : {}), ...(unitStatus ? { unitStatus } : {}),
+      ...(codeName ? { codeName } : {}), ...(notes ? { notes } : {}), ...(createdFrom ? { createdFrom } : {}), ...(createdTo ? { createdTo } : {}),
+      ...(starredOnly ? { starredOnly: true as const } : {}),
     }),
   });
   const preferences = useQuery({
@@ -71,33 +88,50 @@ export function Products({ canWrite, canSeeLedger, canManageUnits = false, catal
   const page = catalogPage.data?.page ?? Math.min(validPage, pageCount);
   const offset = (page - 1) * pageSize;
   const visibleRows = listPage ? rows : rows?.slice(offset, offset + pageSize);
-  const filtered = Boolean(q || unitStatus || stock !== 'all' || activeFacets.length);
-  const summary = rows && summarizeStock(rows);
+  const filtered = Boolean(q || unitStatus || stock !== 'all' || stockFrom || stockTo || codeName || notes || createdFrom || createdTo || activeFacets.length || starredOnly);
+  const selectionScope = catalog.previewFacets ? (accountId ?? 'preview') : JSON.stringify([accountId ?? '', q.trim(), stock, stockFrom, stockTo, unitStatus ?? '', codeName.trim(), notes.trim(), createdFrom, createdTo, starredOnly, ...activeFacets.map(({ key, value }) => [key, value])]);
+  const apiStockSummary = catalogPage.data?.stockSummary;
+  const displayStockSummary = apiStockSummary ? {
+    byUnit: new Map<string, { name: string; onHand: number | bigint }>(apiStockSummary.byUnit.map(unit => [unit.id, { name: unit.name, onHand: BigInt(unit.onHand) }])),
+    unassigned: apiStockSummary.unassignedSkuCount,
+    reserved: 0,
+  } : rows && summarizeStock(rows);
 
   useLayoutEffect(() => {
     if (scroller.current) scroller.current.scrollTop = 0;
   }, [params, page]);
 
-  function changeFilter(key: 'q' | 'stock' | 'unitStatus' | ProductFacetKey, value: string) {
+  function changeFilters(values: Record<string, string>, replace = false) {
     setParams(previous => {
       const next = new URLSearchParams(previous);
-      if (value) next.set(key, value);
-      else next.delete(key);
+      for (const [key, value] of Object.entries(values)) {
+        if (value) next.set(key, value);
+        else next.delete(key);
+      }
       next.delete('page');
       return next;
-    }, { replace: key === 'q' });
+    }, { replace });
+  }
+
+  function changeFilter(key: 'q' | 'stock' | 'unitStatus' | ProductFacetKey, value: string) {
+    if (key === 'q') changeFilters({ q: value, codeName: '', notes: '' }, true);
+    else changeFilters({ [key]: value });
+  }
+
+  function toggleStarred() {
+    changeFilters({ starredOnly: starredOnly ? '' : 'true' });
   }
 
   function resetFilters() {
     setParams(previous => {
       const next = new URLSearchParams(previous);
-      ['q', 'stock', 'unitStatus', 'page', ...facets.map(facet => facet.key)].forEach(key => next.delete(key));
+      ['q', 'stock', 'stockFrom', 'stockTo', 'unitStatus', 'codeName', 'notes', 'createdFrom', 'createdTo', 'starredOnly', 'page', ...facets.map(facet => facet.key)].forEach(key => next.delete(key));
       return next;
     });
   }
 
-  function showCopyResult() {
-    setCopyCount(count => count + 1);
+  function showCopyResult(kind: 'copy' | 'create') {
+    if (kind === 'copy') setCopyCount(count => count + 1);
     resetFilters();
   }
 
@@ -128,9 +162,19 @@ export function Products({ canWrite, canSeeLedger, canManageUnits = false, catal
       </header>
 
       <ProductToolbar catalog={catalog} canWrite={canWrite} canManageUnits={canManageUnits} query={q} onSearch={value => changeFilter('q', value)}
+        advanced={listPage ? { codeName, notes, onSearch: (codeName, notes) => changeFilters({ q: '', codeName, notes }) } : undefined}
         filterId={filterId} showFilters={showFilters} onToggleFilters={() => setShowFilters(open => !open)}
         onCreated={resetFilters}
+        starredOnly={starredOnly} onToggleStarred={toggleStarred}
         columnsAction={accountId && <ProductColumnsDialog accountId={accountId} preferences={preferences} />} />
+      {copyRequest && (
+        <ProductCreateDialog catalog={catalog} copySource={copyRequest.source} canManageUnits={canManageUnits}
+          startOpen onCreated={showCopyResult} onClosed={() => setCopyRequest(null)}
+          launcher={{ restoreFocus: () => {
+            if (copyRequest.trigger.isConnected) copyRequest.trigger.focus();
+            else heading.current?.focus();
+          } }} />
+      )}
 
       <div className="list-filter-slot">
         <button type="button" className="button secondary list-desktop-filter-toggle"
@@ -138,9 +182,13 @@ export function Products({ canWrite, canSeeLedger, canManageUnits = false, catal
           aria-expanded={!hideDesktopFilters} onClick={() => setHideDesktopFilters(hidden => !hidden)}>
           <span className="list-filter-chevron" aria-hidden="true" />
         </button>
-        <ProductFilters id={filterId} expanded={showFilters} stock={stock}
+        <ProductFilters id={filterId} expanded={showFilters} stock={stock} stockFrom={stockFrom} stockTo={stockTo}
           facets={facets} filtered={filtered} onReset={resetFilters}
-          onStock={value => changeFilter('stock', value === 'all' ? '' : value)}
+          createdDateFilter={listPage ? {
+            from: createdFrom, to: createdTo, onChange: (createdFrom, createdTo) => changeFilters({ createdFrom, createdTo }),
+          } : undefined}
+          onStock={value => changeFilters({ stock: value === 'all' ? '' : value, stockFrom: '', stockTo: '' })}
+          onStockRange={(from, to) => changeFilters({ stock: 'range', stockFrom: from, stockTo: to })}
           unitStatus={unitStatus} onUnitStatus={catalog.previewFacets ? undefined : value => changeFilter('unitStatus', value)}
           onFacet={changeFilter} />
       </div>
@@ -156,14 +204,19 @@ export function Products({ canWrite, canSeeLedger, canManageUnits = false, catal
             </div>
           )}
           {listPage && columns.includes('stock') && !!total && (
-            <p className="product-list-message">Tổng tồn trong bảng tính trên các SKU của trang hiện tại.</p>
+            <p className="product-list-message">{apiStockSummary
+              ? 'Tổng tồn của tất cả SKU khớp bộ lọc.'
+              : 'Tổng tồn trong bảng tính trên các SKU của trang hiện tại.'}</p>
           )}
           {rows?.length === 0 && <p className="product-list-message">Không có hàng hóa phù hợp.</p>}
           {copyCount > 0 && <p key={copyCount} className="product-list-message" role="status">Đã sao chép hàng hóa.</p>}
-          <ProductTable rows={visibleRows ?? []} summary={summary} catalog={catalog}
+          <ProductTable rows={visibleRows ?? []} summary={displayStockSummary} catalog={catalog}
             canSeeLedger={canSeeLedger} canManageUnits={canManageUnits} canWrite={canWrite} preview={Boolean(catalog.previewFacets)}
-            columns={columns} groups={catalogPage.data?.items} search={q.trim()}
-            onCopied={showCopyResult} focusResults={() => heading.current?.focus()} />
+            columns={columns} groups={catalogPage.data?.items}
+            search={[q.trim(), codeName, notes, createdFrom, createdTo].some(Boolean)
+              ? JSON.stringify([q.trim(), codeName, notes, createdFrom, createdTo, starredOnly]) : starredOnly ? 'starredOnly' : ''}
+            selectionScope={selectionScope} accountId={accountId} starredOnly={starredOnly} onToggleStarred={toggleStarred}
+            onCopyRequested={(source, trigger) => setCopyRequest({ source, trigger })} focusResults={() => heading.current?.focus()} />
         </div>
         {rows && (
           <ListPagination label="Phân trang hàng hóa" itemLabel="hàng hóa"

@@ -95,6 +95,7 @@
         }
       },
       "post": {
+        "description": "Tạo SKU độc lập (ADMIN, WAREHOUSE). Kiểm tra Origin. Nếu bỏ qua, tồn tối thiểu mặc định là 5 và tồn tối đa mặc định là 999999999. Tồn tối đa phải lớn hơn hoặc bằng tồn tối thiểu.",
         "requestBody": {
           "required": true,
           "content": {
@@ -491,6 +492,7 @@
     },
     "/api/v1/products/{id}/stock-ledger": {
       "get": {
+        "description": "Returns up to 100 movements for the requested SKU, newest first (movement ID descending breaks timestamp ties).",
         "parameters": [
           {
             "in": "path",
@@ -509,9 +511,8 @@
               "application/json": {
                 "schema": {
                   "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/Movement"
-                  }
+                  "maxItems": 100,
+                  "items": { "$ref": "#/components/schemas/Movement" }
                 }
               }
             }
@@ -588,6 +589,28 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/api/v1/purchase-receipts/{id}": {
+      "get": {
+        "description": "Returns the saved snapshot for a completed receipt, with the current document status. Requires ADMIN, WAREHOUSE or ACCOUNTING.",
+        "parameters": [
+          { "in": "path", "name": "id", "required": true, "schema": { "type": "string", "format": "uuid" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Completed receipt",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/CompletedReceiptDetail" } } }
+          },
+          "404": {
+            "description": "Receipt is missing or is still a draft (RECEIPT_NOT_FOUND)",
+            "content": { "application/problem+json": { "schema": { "$ref": "#/components/schemas/Problem" } } }
+          },
+          "default": {
+            "description": "Problem",
+            "content": { "application/problem+json": { "schema": { "$ref": "#/components/schemas/Problem" } } }
           }
         }
       }
@@ -675,14 +698,66 @@
           },
           {
             "in": "query",
+            "name": "codeName",
+            "schema": {
+              "type": "string",
+              "maxLength": 100
+            },
+            "description": "Tìm nâng cao theo mã SKU hoặc tên SKU/Product, hỗ trợ tên không dấu."
+          },
+          {
+            "in": "query",
+            "name": "notes",
+            "schema": {
+              "type": "string",
+              "maxLength": 100
+            },
+            "description": "Tìm trong mô tả hoặc ghi chú đặt hàng. Kết hợp các điều kiện tìm và lọc trên cùng SKU trước khi phân trang."
+          },
+          {
+            "in": "query",
+            "name": "createdFrom",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "Từ đầu ngày theo giờ Việt Nam."
+          },
+          {
+            "in": "query",
+            "name": "createdTo",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "Đến hết ngày theo giờ Việt Nam."
+          },
+          {
+            "in": "query",
             "name": "stock",
+            "description": "in: tồn > 0; out: tồn ≤ 0; below-min: tồn ≤ tối thiểu của SKU; above-max: tồn > tối đa của SKU; range: cần ít nhất một cận stockFrom hoặc stockTo. Lọc trên cùng SKU trước khi gom nhóm và phân trang.",
             "schema": {
               "type": "string",
               "enum": [
                 "in",
-                "out"
+                "out",
+                "below-min",
+                "above-max",
+                "range"
               ]
             }
+          },
+          {
+            "in": "query",
+            "name": "stockFrom",
+            "description": "Cận dưới bao gồm giá trị tại cận. Chỉ dùng với stock=range.",
+            "schema": { "type": "integer", "format": "int32", "minimum": -2147483648, "maximum": 2147483647 }
+          },
+          {
+            "in": "query",
+            "name": "stockTo",
+            "description": "Cận trên bao gồm giá trị tại cận. Chỉ dùng với stock=range. Nếu gửi cả hai cận, stockTo phải lớn hơn hoặc bằng stockFrom.",
+            "schema": { "type": "integer", "format": "int32", "minimum": -2147483648, "maximum": 2147483647 }
           },
           {
             "in": "query",
@@ -693,6 +768,15 @@
                 "unassigned"
               ],
               "description": "Khi gọi với quyền ADMIN, bao gồm SKU ngừng kinh doanh."
+            }
+          },
+          {
+            "in": "query",
+            "name": "starredOnly",
+            "description": "Giới hạn danh sách theo SKU yêu thích của tài khoản hiện tại trước khi gom nhóm và phân trang.",
+            "schema": {
+              "type": "boolean",
+              "enum": [true]
             }
           },
           {
@@ -1306,7 +1390,7 @@
     "/api/v1/products/{id}": {
       "patch": {
         "summary": "Sửa thông tin một SKU đang kinh doanh (ADMIN, WAREHOUSE)",
-        "description": "Kiểm tra Origin. Chỉ cập nhật trường được gửi. Mã vạch rỗng hoặc null xóa mã vạch. Trả SKU sau khi cập nhật.",
+        "description": "Kiểm tra Origin. Chỉ cập nhật trường được gửi. Mã vạch rỗng hoặc null xóa mã vạch. Sau khi cập nhật, tồn tối đa phải lớn hơn hoặc bằng tồn tối thiểu. Trả SKU sau khi cập nhật.",
         "parameters": [
           {
             "name": "id",
@@ -1549,6 +1633,183 @@
           }
         }
       }
+    },
+    "/api/v1/products/{id}/favorite": {
+      "put": {
+        "summary": "Cập nhật trạng thái yêu thích của SKU cho tài khoản hiện tại",
+        "description": "Yêu cầu phiên đăng nhập và Origin hợp lệ. Gửi lặp lại cùng một trạng thái sẽ trả về kết quả thành công.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": { "type": "string", "format": "uuid" }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/ProductFavorite" } }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Trạng thái yêu thích đã lưu",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/ProductFavorite" } }
+            }
+          },
+          "401": {
+            "description": "Cần đăng nhập",
+            "content": {
+              "application/problem+json": { "schema": { "$ref": "#/components/schemas/Problem" } }
+            }
+          },
+          "403": {
+            "description": "Origin không hợp lệ",
+            "content": {
+              "application/problem+json": { "schema": { "$ref": "#/components/schemas/Problem" } }
+            }
+          },
+          "404": {
+            "description": "SKU không tồn tại hoặc nằm ngoài phạm vi hiển thị của tài khoản",
+            "content": {
+              "application/problem+json": { "schema": { "$ref": "#/components/schemas/Problem" } }
+            }
+          },
+          "422": {
+            "description": "Dữ liệu không hợp lệ",
+            "content": {
+              "application/problem+json": { "schema": { "$ref": "#/components/schemas/Problem" } }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/products/{id}/notes": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "get": {
+        "summary": "Đọc mô tả, ghi chú của SKU (đã đăng nhập)",
+        "description": "ADMIN có thể đọc SKU ngừng kinh doanh chưa gán đơn vị.",
+        "responses": {
+          "200": {
+            "description": "Mô tả và ghi chú theo SKU",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductNotes"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Cần đăng nhập",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy SKU trong phạm vi truy cập",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "ID hoặc dữ liệu không hợp lệ",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "summary": "Sửa mô tả, ghi chú của một SKU đang kinh doanh (ADMIN, WAREHOUSE)",
+        "description": "Chỉ sửa trường đã gửi. Chuỗi rỗng dùng để xóa nội dung. Lưu dưới dạng văn bản thuần.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProductNotesInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Mô tả và ghi chú theo SKU",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductNotes"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Cần đăng nhập",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Thiếu quyền hoặc Origin không hợp lệ",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy SKU trong phạm vi truy cập",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "ID hoặc dữ liệu không hợp lệ",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1609,12 +1870,24 @@
           "requestId"
         ]
       },
+      "ProductFavorite": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["starred"],
+        "properties": {
+          "starred": { "type": "boolean" }
+        }
+      },
       "Product": {
         "type": "object",
         "properties": {
           "id": {
             "type": "string",
             "format": "uuid"
+          },
+          "starred": {
+            "type": "boolean",
+            "description": "Có trong mọi SKU của product-catalog và phản ánh trạng thái yêu thích của tài khoản hiện tại."
           },
           "sku": {
             "type": "string"
@@ -1624,6 +1897,14 @@
           },
           "onHand": {
             "type": "integer"
+          },
+          "minStock": {
+            "$ref": "#/components/schemas/ProductStockThreshold",
+            "description": "Tồn tối thiểu của SKU. Luôn có khi đọc danh mục hoặc khi tạo hay sửa SKU."
+          },
+          "maxStock": {
+            "$ref": "#/components/schemas/ProductStockThreshold",
+            "description": "Tồn tối đa của SKU. Luôn có khi đọc danh mục hoặc khi tạo hay sửa SKU."
           },
           "baseUnit": {
             "anyOf": [
@@ -1678,6 +1959,11 @@
           "active": {
             "type": "boolean",
             "description": "false với SKU ngừng kinh doanh trong bộ lọc rà đơn vị."
+          },
+          "createdOn": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Thời điểm tạo từng SKU, trả trong danh sách theo nhóm."
           }
         },
         "required": [
@@ -1687,6 +1973,12 @@
           "onHand",
           "baseUnit"
         ]
+      },
+      "ProductStockThreshold": {
+        "type": "integer",
+        "format": "int32",
+        "minimum": 0,
+        "maximum": 2147483647
       },
       "ProductInput": {
         "type": "object",
@@ -1700,6 +1992,12 @@
           "baseUnitId": {
             "type": "string",
             "format": "uuid"
+          },
+          "minStock": {
+            "$ref": "#/components/schemas/ProductStockThreshold"
+          },
+          "maxStock": {
+            "$ref": "#/components/schemas/ProductStockThreshold"
           }
         },
         "required": [
@@ -1793,6 +2091,16 @@
           "occurredAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "kind": { "type": "string", "enum": ["RECEIPT"] },
+          "receipt": {
+            "type": "object",
+            "properties": {
+              "id": { "type": "string", "format": "uuid" },
+              "code": { "type": "string" },
+              "supplier": { "type": "string" }
+            },
+            "required": ["id", "code", "supplier"]
           }
         },
         "required": [
@@ -1802,6 +2110,35 @@
           "after",
           "occurredAt"
         ]
+      },
+      "CompletedReceiptDetail": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string", "format": "uuid" },
+          "code": { "type": "string" },
+          "supplier": { "type": "string" },
+          "note": { "type": "string" },
+          "completedAt": { "type": "string", "format": "date-time" },
+          "lines": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/CompletedReceiptLine" }
+          },
+          "totalMinor": { "type": "string", "pattern": "^[0-9]+$" },
+          "documentId": { "type": "string", "format": "uuid" },
+          "documentStatus": { "type": "string", "enum": ["PENDING", "READY", "FAILED"] }
+        },
+        "required": ["id", "code", "supplier", "note", "completedAt", "lines", "totalMinor", "documentId", "documentStatus"]
+      },
+      "CompletedReceiptLine": {
+        "type": "object",
+        "properties": {
+          "sku": { "type": "string" },
+          "name": { "type": "string" },
+          "quantity": { "type": "integer", "minimum": 1 },
+          "unitPriceMinor": { "type": "string", "pattern": "^[0-9]+$" },
+          "lineTotalMinor": { "type": "string", "pattern": "^[0-9]+$" }
+        },
+        "required": ["sku", "name", "quantity", "unitPriceMinor", "lineTotalMinor"]
       },
       "ReceiptSummary": {
         "type": "object",
@@ -1985,6 +2322,31 @@
           "totalSkus": {
             "type": "integer",
             "minimum": 0
+          },
+          "stockSummary": {
+            "type": "object",
+            "description": "Tồn kho của tất cả SKU sau khi lọc, trước khi phân trang.",
+            "required": ["byUnit", "unassignedSkuCount"],
+            "properties": {
+              "byUnit": {
+                "type": "array",
+                "description": "Tổng theo đơn vị cơ bản, sắp theo tên đơn vị rồi ID.",
+                "items": {
+                  "type": "object",
+                  "required": ["id", "name", "onHand"],
+                  "properties": {
+                    "id": { "type": "string", "format": "uuid" },
+                    "name": { "type": "string" },
+                    "onHand": { "type": "string", "pattern": "^-?[0-9]+$" }
+                  }
+                }
+              },
+              "unassignedSkuCount": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "Số SKU chưa gán đơn vị cơ bản. Tồn của các SKU này không được cộng vào tổng theo đơn vị."
+              }
+            }
           }
         }
       },
@@ -2012,6 +2374,16 @@
             "minItems": 1,
             "items": {
               "$ref": "#/components/schemas/Product"
+            }
+          },
+          "priceSummary": {
+            "type": "object",
+            "description": "Khoảng giá bán (VND) của SKU con khớp bộ lọc, chỉ có trên dòng Product. Nếu tất cả SKU con chưa có giá, min và max là null.",
+            "required": ["min", "max", "unpricedSkuCount"],
+            "properties": {
+              "min": { "type": "integer", "nullable": true, "minimum": 0 },
+              "max": { "type": "integer", "nullable": true, "minimum": 0 },
+              "unpricedSkuCount": { "type": "integer", "minimum": 0 }
             }
           }
         }
@@ -2215,6 +2587,12 @@
             "type": "integer",
             "minimum": 0,
             "maximum": 999999999999
+          },
+          "minStock": {
+            "$ref": "#/components/schemas/ProductStockThreshold"
+          },
+          "maxStock": {
+            "$ref": "#/components/schemas/ProductStockThreshold"
           }
         }
       },
@@ -2518,6 +2896,47 @@
           "id"
         ],
         "additionalProperties": false
+      },
+      "ProductNotes": {
+        "type": "object",
+        "properties": {
+          "description": {
+            "type": "string",
+            "maxLength": 4000
+          },
+          "orderNote": {
+            "type": "string",
+            "maxLength": 4000
+          },
+          "invoiceNote": {
+            "type": "string",
+            "maxLength": 4000
+          }
+        },
+        "required": [
+          "description",
+          "orderNote",
+          "invoiceNote"
+        ]
+      },
+      "ProductNotesInput": {
+        "type": "object",
+        "properties": {
+          "description": {
+            "type": "string",
+            "maxLength": 4000
+          },
+          "orderNote": {
+            "type": "string",
+            "maxLength": 4000
+          },
+          "invoiceNote": {
+            "type": "string",
+            "maxLength": 4000
+          }
+        },
+        "additionalProperties": false,
+        "minProperties": 1
       }
     }
   }

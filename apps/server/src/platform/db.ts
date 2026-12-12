@@ -11,7 +11,9 @@ export interface Schema {
   units: { id: Generated<string>; name: string; normalized_name: string };
   product_groups: { id: Generated<string>; name: string; created_at: Timestamp };
   products: { id: Generated<string>; sku: string; name: string; product_group_id: string | null; base_unit_id: string | null; active: Generated<boolean>; created_at: Timestamp;
-    barcode: Generated<string | null>; sale_price_vnd: Generated<string | null>; variant_key: Generated<string | null> };
+    barcode: Generated<string | null>; sale_price_vnd: Generated<string | null>; variant_key: Generated<string | null>;
+    description: Generated<string>; order_note: Generated<string>; invoice_note: Generated<string>;
+    min_stock: Generated<number>; max_stock: Generated<number> };
   product_attributes: { id: Generated<string>; name: string; normalized_name: string };
   product_variant_values: { product_id: string; attribute_id: string; value: string };
   stock_balances: { warehouse_id: string; product_id: string; on_hand: Generated<number>; reserved: Generated<number>; version: Generated<number> };
@@ -21,6 +23,7 @@ export interface Schema {
   documents: { id: Generated<string>; receipt_id: string; snapshot: Json; status: 'PENDING' | 'READY' | 'FAILED'; object_key: string | null; sha256: string | null; created_at: Timestamp };
   jobs: { id: Generated<string>; document_id: string; status: 'PENDING' | 'RUNNING' | 'DONE' | 'FAILED'; attempts: Generated<number>; run_at: Timestamp; lease_until: Date | null; claim_token: string | null; last_error: string | null };
   product_list_column_preferences: { user_id: string; visible_columns: string[] };
+  product_favorites: { user_id: string; product_id: string };
   audit_logs: { id: Generated<string>; actor_id: string; action: string; entity_id: string; details: Json; created_at: Timestamp };
 }
 export type Role = 'ADMIN' | 'WAREHOUSE' | 'ORDERS' | 'ACCOUNTING';

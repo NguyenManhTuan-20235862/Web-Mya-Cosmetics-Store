@@ -3,6 +3,7 @@ import { z } from 'zod';
 import type { Schema } from '../../platform/db.js';
 import { receiveStock } from '../inventory/receive.js';
 import { Problem } from '../../platform/problem.js';
+import { receiptSnapshotSchema } from './receipt-snapshot.js';
 
 const lineSchema = z.object({
   productId: z.uuid(), quantity: z.number().int().positive().max(1_000_000),
@@ -13,6 +14,18 @@ export const draftSchema = z.object({
   lines: z.array(lineSchema).min(1).max(100)
     .refine(lines => new Set(lines.map(line => line.productId)).size === lines.length, 'Mỗi SKU chỉ có một dòng'),
 });
+
+export async function readCompletedReceipt(db: Kysely<Schema>, id: string) {
+  const receipt = await db.selectFrom('purchase_receipts as receipt')
+    .leftJoin('documents as document', 'document.receipt_id', 'receipt.id')
+    .select(['document.id as documentId', 'document.status as documentStatus', 'document.snapshot'])
+    .where('receipt.id', '=', id).where('receipt.status', '=', 'COMPLETED').executeTakeFirst();
+  if (!receipt) throw new Problem(404, 'RECEIPT_NOT_FOUND', 'Không tìm thấy phiếu nhập');
+  if (!receipt.documentId || !receipt.documentStatus) throw new Error('Completed receipt is missing its document');
+  const { code, supplier, note, completedAt, lines, totalMinor } = receiptSnapshotSchema.parse(receipt.snapshot);
+  return { id, code, supplier, note, completedAt, lines, totalMinor,
+    documentId: receipt.documentId, documentStatus: receipt.documentStatus };
+}
 
 export async function createDraft(db: Kysely<Schema>, actor: string, command: z.infer<typeof draftSchema>) {
   return db.transaction().execute(async trx => {
