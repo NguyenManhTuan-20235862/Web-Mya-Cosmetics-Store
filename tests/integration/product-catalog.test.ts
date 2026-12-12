@@ -3,6 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { up as initial } from '../../apps/server/migrations/001-initial.js';
 import { up as addBaseUnits } from '../../apps/server/migrations/002-product-base-units.js';
 import { up as addProductGroups } from '../../apps/server/migrations/003-product-groups.js';
+import { up as addProductVariants } from '../../apps/server/migrations/005-product-variants.js';
 import { listProductCatalog, productCatalogQuery } from '../../apps/server/src/modules/catalog/products-page.js';
 import { listProducts } from '../../apps/server/src/modules/catalog/service.js';
 import { makeDb } from '../../apps/server/src/platform/db.js';
@@ -41,6 +42,7 @@ beforeAll(async () => {
     ...Array.from({ length: 20 }, (_, i) => ({ sku: 'DON-' + i, name: 'Hàng đơn ' + i })),
   ]).execute();
   await db.insertInto('stock_balances').values({ warehouse_id: warehouse.id, product_id: stockedId, on_hand: 3 }).execute();
+  await db.transaction().execute(addProductVariants);
 });
 
 afterAll(async () => {
@@ -92,5 +94,23 @@ describe('product catalog parent pagination', () => {
     expect((await listProductCatalog(db, unassigned, 'WAREHOUSE')).totalSkus).toBe(0);
     const admin = await listProductCatalog(db, unassigned, 'ADMIN');
     expect(admin.items[0]).toMatchObject({ id: groupId, skus: [{ id: archivedId, baseUnit: null }] });
+  });
+
+  it('shows only the saved variant fields and resolves the current attribute name', async () => {
+    const attribute = await db.insertInto('product_attributes').values({ name: 'Màu', normalized_name: 'màu' })
+      .returning('id').executeTakeFirstOrThrow();
+    const unit = await db.insertInto('units').values({ name: 'Thỏi', normalized_name: 'thỏi' })
+      .returning('id').executeTakeFirstOrThrow();
+    await db.updateTable('products').set({ variant_key: 'fixture', barcode: '001RED', sale_price_vnd: '175000', base_unit_id: unit.id })
+      .where('id', '=', stockedId).execute();
+    await db.insertInto('product_variant_values').values({ product_id: stockedId, attribute_id: attribute.id, value: 'Đỏ' }).execute();
+    await db.updateTable('product_attributes').set({ name: 'Màu son', normalized_name: 'màu son' })
+      .where('id', '=', attribute.id).execute();
+
+    const result = await listProductCatalog(db, productCatalogQuery.parse({ q: 'SON-01' }), 'WAREHOUSE');
+    expect(result.items[0]?.skus).toMatchObject([{
+      id: stockedId, onHand: 3, barcode: '001RED', salePrice: 175000,
+      attributes: [{ id: attribute.id, name: 'Màu son', value: 'Đỏ' }],
+    }]);
   });
 });

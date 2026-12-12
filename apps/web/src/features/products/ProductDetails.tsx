@@ -83,6 +83,7 @@ export function ProductDetails({ id, product, catalog, canSeeLedger, canManageUn
             </header>
             <DetailFields items={[
               ['Mã hàng', product.sku],
+              ...(product.barcode !== undefined ? [['Mã vạch', product.barcode ?? '—'] as const] : []),
               ['Loại hàng', product.productType ?? '—'],
               ['Tồn thực tế', actual],
               ['Đơn vị cơ bản', product.baseUnit?.name ?? 'Chưa gán đơn vị'],
@@ -91,6 +92,12 @@ export function ProductDetails({ id, product, catalog, canSeeLedger, canManageUn
               ['Giá bán', formatProductPrice(product.salePrice)],
               ['Khách đặt', reserved],
             ]} />
+            {!!product.attributes?.length && (
+              <div className="product-detail-supplier">
+                <h3>Thuộc tính</h3>
+                <DetailFields items={product.attributes.map(attribute => [attribute.name, attribute.value])} />
+              </div>
+            )}
             {canManageUnits && !product.baseUnit && catalog.assignBaseUnit && (
               <AssignBaseUnit product={product} loadUnits={catalog.units}
                 assign={catalog.assignBaseUnit} onAssigned={onAssigned} />

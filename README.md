@@ -87,6 +87,6 @@ Trong **Thiết lập → Hàng hóa → Đơn vị tính**, quản trị viên 
 
 ## Phạm vi hiện tại
 
-Có luồng danh mục → phiếu nhập nháp → hoàn thành → thẻ kho → PDF, kèm OIDC và phân quyền cơ bản. Danh sách hàng hóa phân trang theo Product. Bộ chọn SKU khi lập phiếu và danh sách phiếu hiện giới hạn 100 mục. Tạo nhóm nhiều biến thể, quản lý nhà cung cấp chính thức, sửa/đảo phiếu, cân bằng kiểm kho, giữ/xuất kho theo đơn, website nguồn, báo cáo, nhà cung cấp hóa đơn điện tử và giám sát production thuộc các chặng kế tiếp. PDF đang tạo là chứng từ nội bộ của phiếu nhập.
+Có luồng danh mục → phiếu nhập nháp → hoàn thành → thẻ kho → PDF, kèm OIDC và phân quyền cơ bản. Danh sách hàng hóa phân trang theo Product. Quản trị viên quản lý tên thuộc tính trong Thiết lập. Form Hàng nhiều biến thể tạo các SKU được chọn trong cùng lượt lưu, mỗi SKU có tồn đầu 0. Nút **Hiển thị cột** lưu lựa chọn theo tài khoản cho Mã hàng, Tên hàng, Tồn thực tế và Trạng thái tồn. Bộ chọn SKU khi lập phiếu và danh sách phiếu hiện giới hạn 100 mục. Quản lý nhà cung cấp chính thức, sửa/đảo phiếu, cân bằng kiểm kho, giữ/xuất kho theo đơn, website nguồn, báo cáo, nhà cung cấp hóa đơn điện tử và giám sát production thuộc các chặng kế tiếp. PDF đang tạo là chứng từ nội bộ của phiếu nhập.
 
 Xem [kiến trúc](docs/inventory-system-architecture.md), [đặc tả](docs/kiotviet-inventory-spec.md), [quyết định lưu tệp local](docs/adr/0001-local-object-storage.md) và [runbook](docs/runbooks/local-and-release.md).

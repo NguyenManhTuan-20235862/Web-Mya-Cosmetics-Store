@@ -10,7 +10,10 @@ export interface Schema {
   oidc_flows: { state_hash: string; verifier: string; nonce: string; expires_at: Date };
   units: { id: Generated<string>; name: string; normalized_name: string };
   product_groups: { id: Generated<string>; name: string; created_at: Timestamp };
-  products: { id: Generated<string>; sku: string; name: string; product_group_id: string | null; base_unit_id: string | null; active: Generated<boolean>; created_at: Timestamp };
+  products: { id: Generated<string>; sku: string; name: string; product_group_id: string | null; base_unit_id: string | null; active: Generated<boolean>; created_at: Timestamp;
+    barcode: Generated<string | null>; sale_price_vnd: Generated<string | null>; variant_key: Generated<string | null> };
+  product_attributes: { id: Generated<string>; name: string; normalized_name: string };
+  product_variant_values: { product_id: string; attribute_id: string; value: string };
   stock_balances: { warehouse_id: string; product_id: string; on_hand: Generated<number>; reserved: Generated<number>; version: Generated<number> };
   purchase_receipts: { id: Generated<string>; code: string; status: 'DRAFT' | 'COMPLETED'; warehouse_id: string; supplier_name: string; note: string; created_by: string; created_at: Timestamp; completed_at: Date | null };
   purchase_receipt_lines: { id: Generated<string>; receipt_id: string; product_id: string; sku_snapshot: string; name_snapshot: string; quantity: number; unit_price_minor: string };

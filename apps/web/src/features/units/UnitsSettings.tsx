@@ -1,6 +1,7 @@
 import { useId, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import * as Dialog from '@radix-ui/react-dialog';
+import { GoodsSettingsNav } from '../attributes/GoodsSettingsNav.js';
 import { deleteUnit, listUnits, saveUnit, unitsKey, type Unit } from './unit-catalog.js';
 import './units.css';
 
@@ -49,6 +50,7 @@ export function UnitsSettings() {
         <button className="button" type="button" ref={createButton} aria-haspopup="dialog"
           onClick={event => open({ type: 'create' }, event.currentTarget)}>Tạo đơn vị tính</button>
       </header>
+      <GoodsSettingsNav />
       {notice && <p role="status">{notice}</p>}
       {units.isPending && <p role="status">Đang tải đơn vị tính…</p>}
       {units.isError && (

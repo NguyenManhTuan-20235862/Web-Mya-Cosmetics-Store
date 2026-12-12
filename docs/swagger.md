@@ -1,6 +1,6 @@
 # Swagger và OpenAPI của Mya
 
-[Hợp đồng OpenAPI](openapi.yaml) mô tả 16 thao tác ứng dụng ở `/api/v1`. File này cấp kiểu cho frontend. Controller triển khai một số endpoint đăng nhập và tình trạng chạy ngoài hợp đồng ứng dụng, gồm `/auth/login`, `/auth/callback`, `/auth/logout`, `/health/live` và `/health/ready`.
+[Hợp đồng OpenAPI](openapi.yaml) mô tả các thao tác ứng dụng ở `/api/v1`. File này cấp kiểu cho frontend. Controller triển khai một số endpoint đăng nhập và tình trạng chạy ngoài hợp đồng ứng dụng, gồm `/auth/login`, `/auth/callback`, `/auth/logout`, `/health/live` và `/health/ready`.
 
 ## Xem Swagger UI local
 
@@ -24,6 +24,11 @@ Dừng bằng `docker compose -f docs/swagger.compose.yaml down`. Xem tùy chọ
 | `GET /api/v1/product-list-columns` | Đã đăng nhập | Đọc cấu hình cột của tài khoản hiện tại. |
 | `PUT /api/v1/product-list-columns` | Đã đăng nhập | Lưu danh sách 1–16 khóa cột khác nhau, giữ thứ tự và kiểm tra Origin. |
 | `POST /api/v1/products` | ADMIN, WAREHOUSE | Tạo SKU, trả 201. Bắt buộc `baseUnitId` trỏ đến đơn vị hợp lệ. SKU được trim và viết hoa. SKU trùng trả 409. |
+| `GET /api/v1/product-attributes` | ADMIN, WAREHOUSE | Đọc ID và tên thuộc tính để tạo biến thể. |
+| `POST /api/v1/product-attributes` | ADMIN | Tạo thuộc tính từ `{ name }`, trả 201. Chặn trùng tên sau chuẩn hóa. |
+| `PATCH /api/v1/product-attributes/{id}` | ADMIN | Đổi tên và giữ ID. Các SKU giữ nguyên dữ liệu đã lưu. |
+| `DELETE /api/v1/product-attributes/{id}` | ADMIN | Trả 204 khi xóa thuộc tính chưa dùng. Trả 409 nếu có SKU tham chiếu. |
+| `POST /api/v1/product-groups` | ADMIN, WAREHOUSE | Tạo Product và các SKU được chọn trong cùng giao dịch. Tối đa 100 tổ hợp ứng viên. Trả 201 với ID nhóm, 409 khi trùng mã SKU hoặc barcode, 422 khi sai dữ liệu. |
 | `GET /api/v1/units` | ADMIN, WAREHOUSE | Trả danh mục đơn vị gồm ID, tên và số SKU đang tham chiếu, kể cả SKU ngừng kinh doanh. |
 | `POST /api/v1/units` | ADMIN | Tạo từ `{ name }`, trả 201. Tên trùng sau chuẩn hóa trả 409. |
 | `PATCH /api/v1/units/{id}` | ADMIN | Đổi tên từ `{ name }` và giữ ID. Đơn vị không tồn tại trả 404. |

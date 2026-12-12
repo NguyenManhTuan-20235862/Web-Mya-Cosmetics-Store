@@ -1,0 +1,100 @@
+.dialog-content.product-variants-dialog {
+  width: min(calc(100% - 2 * var(--mya-space-4)), 63rem);
+}
+
+.product-create-types {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--mya-space-1) var(--mya-space-4);
+}
+
+.product-create-types legend,
+.product-variants-fields h3 {
+  margin-block-end: var(--mya-space-1);
+  font-weight: 600;
+}
+
+.product-create-types label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--mya-space-2);
+  min-block-size: var(--mya-size-control);
+}
+
+.product-create-types input,
+.product-variant-include input {
+  accent-color: var(--mya-color-primary);
+}
+
+.product-variants-fields {
+  display: grid;
+  min-width: 0;
+  gap: var(--mya-space-2);
+}
+
+.product-variant-attribute {
+  display: grid;
+  align-items: start;
+  gap: var(--mya-space-2);
+}
+
+.product-variant-attribute select,
+.product-variant-attribute textarea {
+  overflow-wrap: anywhere;
+}
+
+.product-variant-attribute textarea {
+  width: 100%;
+  padding: var(--mya-space-2) var(--mya-space-3);
+  border: var(--mya-border-width) solid var(--mya-color-control-border);
+  border-radius: var(--mya-radius-control);
+  background: var(--mya-color-surface);
+  font-weight: 400;
+  resize: vertical;
+}
+
+.product-variants-table {
+  max-height: min(20rem, 52dvh);
+  border: var(--mya-border-width) solid var(--mya-color-border);
+  border-radius: var(--mya-radius-panel);
+}
+
+.product-variants-table table {
+  min-width: 46rem;
+}
+
+.product-variants-table thead th {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 1;
+}
+
+.product-variants-table tbody th {
+  max-width: 13rem;
+  background: var(--mya-color-surface);
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+.product-variants-table .field-cell {
+  width: 15%;
+  padding: var(--mya-space-2);
+}
+
+.product-variants-table .field > :is(input, select) {
+  width: 100%;
+}
+
+.product-variant-include {
+  text-align: center;
+}
+
+@media (min-width: 48rem) {
+  .product-variant-attribute {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) auto;
+  }
+
+  .product-variant-attribute > .button {
+    margin-block-start: 1.5rem;
+  }
+}

@@ -2,9 +2,11 @@ import { Body, Controller, Delete, Get, HttpCode, Inject, Param, Patch, Post, Pu
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { sql, type Kysely } from 'kysely';
 import { z } from 'zod';
+import { attributeSchema, createAttribute, deleteAttribute, listAttributes, renameAttribute } from '../modules/catalog/attributes.js';
 import { assignBaseUnit, baseUnitSchema, createProduct, listProducts, productSchema } from '../modules/catalog/service.js';
 import { createUnit, deleteUnit, listUnits, renameUnit, unitSchema } from '../modules/catalog/units.js';
 import { getProductListColumns, saveProductListColumns } from '../modules/catalog/product-list-columns.js';
+import { createProductGroup, productGroupSchema } from '../modules/catalog/product-variants.js';
 import { listProductCatalog, productCatalogQuery } from '../modules/catalog/products-page.js';
 import type { Auth } from '../modules/identity/session.js';
 import { completeReceipt, createDraft, draftSchema } from '../modules/receiving/receipts.js';
@@ -62,6 +64,37 @@ export class HttpController {
     this.auth.checkOrigin(req);
     const actor = await this.auth.require(req, [...warehouseRoles]);
     return createProduct(this.db, actor.id, parse(productSchema, body));
+  }
+
+  @Post('api/v1/product-groups') async addProductGroup(@Req() req: FastifyRequest, @Body() body: unknown) {
+    this.auth.checkOrigin(req);
+    const actor = await this.auth.require(req, [...warehouseRoles]);
+    return createProductGroup(this.db, actor.id, parse(productGroupSchema, body));
+  }
+
+  @Get('api/v1/product-attributes') async productAttributes(@Req() req: FastifyRequest) {
+    await this.auth.require(req, [...warehouseRoles]);
+    return listAttributes(this.db);
+  }
+
+  @Post('api/v1/product-attributes') async addProductAttribute(@Req() req: FastifyRequest, @Body() body: unknown) {
+    this.auth.checkOrigin(req);
+    const actor = await this.auth.require(req, ['ADMIN']);
+    return createAttribute(this.db, actor.id, parse(attributeSchema, body).name);
+  }
+
+  @Patch('api/v1/product-attributes/:id') async updateProductAttribute(@Req() req: FastifyRequest,
+    @Param('id') id: string, @Body() body: unknown) {
+    this.auth.checkOrigin(req);
+    const actor = await this.auth.require(req, ['ADMIN']);
+    return renameAttribute(this.db, actor.id, parse(z.uuid(), id), parse(attributeSchema, body).name);
+  }
+
+  @Delete('api/v1/product-attributes/:id') @HttpCode(204)
+  async removeProductAttribute(@Req() req: FastifyRequest, @Param('id') id: string) {
+    this.auth.checkOrigin(req);
+    const actor = await this.auth.require(req, ['ADMIN']);
+    await deleteAttribute(this.db, actor.id, parse(z.uuid(), id));
   }
 
   @Get('api/v1/units') async units(@Req() req: FastifyRequest) {

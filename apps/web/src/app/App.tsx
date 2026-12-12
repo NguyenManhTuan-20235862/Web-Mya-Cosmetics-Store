@@ -86,7 +86,7 @@ function AuthenticatedApp() {
   const access = getWorkspaceAccess(role);
   const routes = getWorkspaceRoutes(access);
   return (
-    <AppShell links={routes} account={<Account session={session.data} />}>
+    <AppShell links={routes.filter(route => route.showInNavigation?.(access) !== false)} account={<Account session={session.data} />}>
       <Routes>
         {routes.map(route => <Route key={route.path} path={route.path} element={route.render(access, id)} />)}
         <Route path="*" element={<p>Không tìm thấy trang. <Link to={dashboardRoute.path}>Về tổng quan</Link></p>} />

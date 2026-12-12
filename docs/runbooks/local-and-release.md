@@ -21,6 +21,12 @@
 2. Kiểm tra SKU cũ giữ nguyên ID, tồn và liên kết phiếu. SKU chưa gán nhóm hiển thị như hàng đơn. Đối chiếu phân trang trên Danh sách hàng hóa và luồng chọn SKU khi nhập hàng.
 3. Khi quay lui ứng dụng, dùng cặp API và web của bản trước, giữ hai migration cộng thêm và dữ liệu đã lưu.
 
+## Phát hành tạo biến thể
+
+1. Sao lưu và áp dụng migration `005_product_variants` trước khi phát hành API và web. Migration bổ sung danh mục, liên kết và các cột cho SKU, giữ nguyên hàng hóa và chứng từ hiện có.
+2. Trên staging, quản trị viên tạo hai thuộc tính. Tạo nhóm 2 × 3, bỏ một dòng, kiểm năm SKU có tồn đầu 0. Nhập hàng cho một SKU và xác nhận chỉ SKU đó tăng tồn. Thử trùng mã khi lưu để kiểm tra cả lượt được hoàn tác.
+3. Khi quay lui ứng dụng, quay lại cặp API và web trước, giữ schema và dữ liệu của migration `005`. Dùng bản migration hiện hành khi cần chạy lại job migration.
+
 ## Chuẩn bị staging và production
 
 - Xây ảnh API/worker từ `infra/docker/server.Dockerfile` bằng build target `api` hoặc `worker`, chạy web tĩnh từ `apps/web/dist`, định tuyến `/api` và `/auth` cùng origin qua HTTPS. Ảnh chạy bằng người dùng không phải root.

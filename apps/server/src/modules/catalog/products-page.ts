@@ -16,6 +16,9 @@ type Product = {
   name: string;
   onHand: number;
   baseUnit: { id: string; name: string } | null;
+  barcode?: string | null;
+  salePrice?: number;
+  attributes?: { id: string; name: string; value: string }[];
 };
 
 type ProductCatalogPage = {
@@ -36,7 +39,7 @@ export async function listProductCatalog(db: Kysely<Schema>, query: z.infer<type
 
   const result = await sql<ProductCatalogPage>`
     with eligible as (
-      select p.id, p.sku, p.name, p.created_at,
+      select p.id, p.sku, p.name, p.created_at, p.barcode, p.sale_price_vnd, (p.variant_key is not null) as is_variant,
         coalesce(b.on_hand, 0) as on_hand,
         case when u.id is not null then jsonb_build_object('id', u.id, 'name', u.name) end as base_unit,
         coalesce(g.id, p.id) as parent_id,
@@ -72,13 +75,29 @@ export async function listProductCatalog(db: Kysely<Schema>, query: z.infer<type
       limit ${pageSize}
       offset (select (page - 1)::bigint * ${pageSize} from paging)
     ),
-    grouped_page as (
-      select pg.parent_id, pg.parent_name, pg.parent_created_at, pg.is_group,
-        jsonb_agg(jsonb_build_object('id', e.id, 'name', e.name, 'sku', e.sku, 'onHand', e.on_hand, 'baseUnit', e.base_unit)
-          order by e.created_at desc, e.id desc) as skus
+    page_skus as (
+      select e.*
       from page_groups pg
       join eligible e on e.parent_id = pg.parent_id and e.is_group = pg.is_group
-      group by pg.parent_id, pg.parent_name, pg.parent_created_at, pg.is_group
+    ),
+    variant_details as (
+      select v.product_id,
+        jsonb_agg(jsonb_build_object('id', a.id, 'name', a.name, 'value', v.value) order by a.normalized_name, a.id) as attributes
+      from page_skus p
+      join product_variant_values v on v.product_id = p.id
+      join product_attributes a on a.id = v.attribute_id
+      where p.is_variant
+      group by v.product_id
+    ),
+    grouped_page as (
+      select p.parent_id, p.parent_name, p.parent_created_at, p.is_group,
+        jsonb_agg(jsonb_build_object('id', p.id, 'name', p.name, 'sku', p.sku, 'onHand', p.on_hand, 'baseUnit', p.base_unit)
+          || case when p.is_variant then jsonb_build_object('barcode', p.barcode, 'salePrice', p.sale_price_vnd,
+            'attributes', coalesce(d.attributes, '[]'::jsonb)) else '{}'::jsonb end
+          order by p.created_at desc, p.id desc) as skus
+      from page_skus p
+      left join variant_details d on d.product_id = p.id
+      group by p.parent_id, p.parent_name, p.parent_created_at, p.is_group
     )
     select page, ${pageSize}::int as "pageSize", total_groups as "totalGroups", total_skus as "totalSkus",
       coalesce((select jsonb_agg(jsonb_build_object('id', parent_id, 'name', parent_name, 'isGroup', is_group, 'skus', skus)
