@@ -169,7 +169,7 @@ Mô hình logic đề xuất (chưa phải schema triển khai): FundAccount, Vo
 | FT-CASH-011 | RBAC và Audit | 109–112 |
 | FT-CASH-012 | Biên giới tích hợp | 113–115 |
 
-[Quyết định](../../07-management/cashbook-decisions-v1.0.md) · [Ảnh](../../01-reference-analysis/so-quy/reference-notes.md) · [BR](../../04-business-rules/cashbook-rules.md) · [Flow](../../05-user-flows/so-quy/cashbook-flow.md) · [AC/TC](../../06-testing/so-quy/cashbook-ac-tc.md) · [Hợp đồng tích hợp](../../07-management/cashbook-integration-register.md)
+[Quyết định](../../07-management/decisions/cashbook-decisions-v1.0.md) · [Ảnh](../../01-reference-analysis/so-quy/reference-notes.md) · [BR](../../04-business-rules/cashbook-rules.md) · [Flow](../../05-user-flows/so-quy/cashbook-flow.md) · [AC/TC](../../06-testing/so-quy/cashbook-ac-tc.md) · [Hợp đồng tích hợp](../../07-management/integrations/cashbook-integration-register.md)
 
 ## Cập nhật phạm vi Báo cáo (05/12/2026)
 

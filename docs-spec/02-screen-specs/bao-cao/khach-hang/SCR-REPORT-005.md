@@ -66,10 +66,10 @@ FT-COMMON-005/006; phân trang, zoom, toàn màn hình; dọc/ngang. Excel/PDF/i
 
 ## 8. Traceability
 
-- [Quyết định 115+6](../../../07-management/report-customer-decisions-v1.0.md)
+- [Quyết định 115+6](../../../07-management/decisions/report-customer-decisions-v1.0.md)
 - [Reference 3 ảnh / 15 Pending](../../../01-reference-analysis/bao-cao/khach-hang/reference-notes.md)
 - [Features](../../../03-feature-specs/bao-cao/report-customer-features.md)
 - [Business Rules](../../../04-business-rules/report-customer-rules.md)
 - [Flow](../../../05-user-flows/bao-cao/report-customer-flow.md)
 - [AC/TC](../../../06-testing/bao-cao/report-customer-ac-tc.md)
-- [Integration](../../../07-management/report-customer-integration-register.md)
+- [Integration](../../../07-management/integrations/report-customer-integration-register.md)

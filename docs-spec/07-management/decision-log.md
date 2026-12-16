@@ -1,6 +1,6 @@
 # Nhật ký quyết định hệ thống
 
-> **Bản hiện hành v1.8 — 06/12/2026:** Thiết lập 13/13 trang; 955/955 quyết định có văn bản chi tiết theo số câu. 44 Screen Spec Markdown (43 baseline giới hạn, RET-002 Draft). [Báo cáo v1.8](../08-system-review/Settings_Recovery_Final_Two_Pages_v1.8.md) · [Truy vết hiện hành](settings-decision-trace-v1.8.md) · [Pending hiện hành](pending-settings-register-v1.8.md) · [Danh mục tài liệu](../08-system-review/System_Traceability_Catalog_v1.8.md). Các số liệu, mục thiếu nguồn và các nhãn hiện hành trong snapshot cũ chỉ có giá trị lịch sử. Chưa xác nhận production-ready.
+> **Bản hiện hành v1.8 — 06/12/2026:** Thiết lập 13/13 trang; 955/955 quyết định có văn bản chi tiết theo số câu. 44 Screen Spec Markdown (43 baseline giới hạn, RET-002 Draft). [Báo cáo v1.8](../08-system-review/recovery/Settings_Recovery_Final_Two_Pages_v1.8.md) · [Truy vết hiện hành](traceability/settings-decision-trace-v1.8.md) · [Pending hiện hành](pending-settings-register-v1.8.md) · [Danh mục tài liệu](../08-system-review/System_Traceability_Catalog_v1.8.md). Các số liệu, mục thiếu nguồn và các nhãn hiện hành trong snapshot cũ chỉ có giá trị lịch sử. Chưa xác nhận production-ready.
 
 ## Dashboard
 
@@ -99,7 +99,7 @@ D01–D55 đã xác nhận; D54 là quyết định hoãn hành vi quản lý b�
 
 ## Nhà cung cấp — 02/12/2026
 
-SUP-D01–62 (namespace quản lý; trong [nhật ký NCC](supplier-decisions-dependencies.md) dùng D01–62): đã xác nhận, gồm quyết định giữ Pending. D36 thay D10, D37 thay phần đổi trang của D05; D38–62 chốt logic công nợ, nhóm, import, số liệu. Không đổi quyết định Hàng hóa hoặc tự chốt nghiệp vụ module nguồn.
+SUP-D01–62 (namespace quản lý; trong [nhật ký NCC](decisions/supplier-decisions-dependencies.md) dùng D01–62): đã xác nhận, gồm quyết định giữ Pending. D36 thay D10, D37 thay phần đổi trang của D05; D38–62 chốt logic công nợ, nhóm, import, số liệu. Không đổi quyết định Hàng hóa hoặc tự chốt nghiệp vụ module nguồn.
 
 ## Nhập hàng — 02/12/2026
 
@@ -136,7 +136,7 @@ INV2-D80–131 xác nhận toàn bộ, 131/131 tổng; thay phần mở ở D09,
 BOOK-D01–63 xác nhận toàn bộ (gồm các quyết định hoãn). [Bảng đầy đủ](../04-business-rules/booking-rules.md). BOOK-D43–45 thay quy tắc giữ hàng/khả dụng INV2-D93/94 và AC-INV2-35; tiền cọc không tạo thu/ghi doanh thu hai lần. REM-ORD-001 đã phân tích danh sách, còn tạo/xử lý. D26 giữ Lịch sử thanh toán của Đặt hàng, không thay scope hai tab Hóa đơn.
 
 ## 03/12/2026 — Đặt hàng vòng 2
-BOOK-D64–115 xác nhận cả 52; tổng 115. BOOK-002/003 baseline giới hạn; D54/55 đã có nguồn ảnh. Không thu/tính doanh thu trùng tiền cọc; không ghi kho trước hóa đơn; giữ hai tab Đặt hàng. Các giải thích kỹ thuật về dữ liệu nguồn, số tiền đưa, lưu trước chuyển và khóa cạnh tranh không phải phê duyệt thêm nghiệp vụ. [Quyết định](../04-business-rules/booking-rules.md) · [Final Review](booking-final-review-v1.0.md).
+BOOK-D64–115 xác nhận cả 52; tổng 115. BOOK-002/003 baseline giới hạn; D54/55 đã có nguồn ảnh. Không thu/tính doanh thu trùng tiền cọc; không ghi kho trước hóa đơn; giữ hai tab Đặt hàng. Các giải thích kỹ thuật về dữ liệu nguồn, số tiền đưa, lưu trước chuyển và khóa cạnh tranh không phải phê duyệt thêm nghiệp vụ. [Quyết định](../04-business-rules/booking-rules.md) · [Final Review](reviews/booking-final-review-v1.0.md).
 
 ## Trả hàng bán — RET-001 (04/12/2026)
 
@@ -420,43 +420,43 @@ User: “Đồng ý cả 77 đề xuất”. Giữ nguyên các quyết định 
 
 ## Khách hàng — 04/12/2026
 
-[132 quyết định](customer-decisions-v1.0.md). CUS-D02–04 thay PRICE-D31 và phần nhóm trong D33; bỏ nhóm khách toàn hệ thống quản trị trong scope này. CUS-D112–114 superseded: bỏ Chiết khấu thanh toán khách và QR khách; không ảnh hưởng nghiệp vụ NCC/chiết khấu hàng/QR hóa đơn khác. D81–102 xác nhận lại.
+[132 quyết định](decisions/customer-decisions-v1.0.md). CUS-D02–04 thay PRICE-D31 và phần nhóm trong D33; bỏ nhóm khách toàn hệ thống quản trị trong scope này. CUS-D112–114 superseded: bỏ Chiết khấu thanh toán khách và QR khách; không ảnh hưởng nghiệp vụ NCC/chiết khấu hàng/QR hóa đơn khác. D81–102 xác nhận lại.
 
 ## Nhân viên — 04/12/2026
 
-EMP-D01–60 CONFIRMED theo [danh sách quyết định](employee-decisions-v1.0.md). D43 thay đề xuất mật khẩu 8 ký tự; password-only tối thiểu 15. Không HR/import/export nhân viên, không xóa vĩnh viễn. Quyền Staff mặc định không cấp, không hạ Admin cuối, actor/assignee tách, snapshot tên theo giao dịch. Catalog quyền chi tiết là PROPOSED, không coi là xác nhận mới.
+EMP-D01–60 CONFIRMED theo [danh sách quyết định](decisions/employee-decisions-v1.0.md). D43 thay đề xuất mật khẩu 8 ký tự; password-only tối thiểu 15. Không HR/import/export nhân viên, không xóa vĩnh viễn. Quyền Staff mặc định không cấp, không hạ Admin cuối, actor/assignee tách, snapshot tên theo giao dịch. Catalog quyền chi tiết là PROPOSED, không coi là xác nhận mới.
 
 ## Sổ quỹ — 04/12/2026
 
-CASH-D001–115 và CASH-Q01–08 CONFIRMED. [Quyết định đầy đủ](cashbook-decisions-v1.0.md). Không ví, không monthly close, multiple banks, transfer pair, actual cash posting và cap. Các ảnh thiếu Pending; không mở các nhánh tài chính nguồn chưa chốt.
+CASH-D001–115 và CASH-Q01–08 CONFIRMED. [Quyết định đầy đủ](decisions/cashbook-decisions-v1.0.md). Không ví, không monthly close, multiple banks, transfer pair, actual cash posting và cap. Các ảnh thiếu Pending; không mở các nhánh tài chính nguồn chưa chốt.
 
 ## Báo cáo cuối ngày — 05/12/2026
 
-REPORT-D001–076 và REPORT-Q01–06: CONFIRMED toàn bộ. 9 ảnh Pending. [Danh sách quyết định](report-daily-decisions-v1.0.md). Không làm Báo cáo Tài chính/Kênh bán; không bỏ dữ liệu nguồn. Chỉ chốt SCR-REPORT-001.
+REPORT-D001–076 và REPORT-Q01–06: CONFIRMED toàn bộ. 9 ảnh Pending. [Danh sách quyết định](decisions/report-daily-decisions-v1.0.md). Không làm Báo cáo Tài chính/Kênh bán; không bỏ dữ liệu nguồn. Chỉ chốt SCR-REPORT-001.
 
 ## Báo cáo bán hàng — 05/12/2026
 
-RSALES-D001–100 CONFIRMED (5 + 95). [Quyết định](report-sales-decisions-v1.0.md). Bảng giá Pending, không kênh bán, banner, chart export; năm mối quan tâm. Scope không đóng dependency.
+RSALES-D001–100 CONFIRMED (5 + 95). [Quyết định](decisions/report-sales-decisions-v1.0.md). Bảng giá Pending, không kênh bán, banner, chart export; năm mối quan tâm. Scope không đóng dependency.
 
 ## Báo cáo đặt hàng — 05/12/2026
 
-RBOOK-D001–100 CONFIRMED; [100 quyết định](report-booking-decisions-v1.0.md). 11 ảnh Pending; không tác động tồn kho, doanh thu, sổ quỹ.
+RBOOK-D001–100 CONFIRMED; [100 quyết định](decisions/report-booking-decisions-v1.0.md). 11 ảnh Pending; không tác động tồn kho, doanh thu, sổ quỹ.
 
 ## Báo cáo hàng hóa — 05/12/2026
 
-RGOODS-D001–125 và PA-01–06 CONFIRMED. [Quyết định](report-goods-decisions-v1.0.md). 16 ảnh thiếu REM-REPORT-034–049 Pending; bốn mối quan tâm chỉ nguyên tắc. Không mở gate nguồn.
+RGOODS-D001–125 và PA-01–06 CONFIRMED. [Quyết định](decisions/report-goods-decisions-v1.0.md). 16 ảnh thiếu REM-REPORT-034–049 Pending; bốn mối quan tâm chỉ nguyên tắc. Không mở gate nguồn.
 
 ## Báo cáo khách hàng — 05/12/2026
 
-RCUST-D001–115 và RCUST-PA01–06 CONFIRMED theo [decision register](report-customer-decisions-v1.0.md). UI Bán hàng chốt; ba UI còn lại Pending. Không nhóm khách hàng; không mở chức năng bị loại hoặc gate cũ.
+RCUST-D001–115 và RCUST-PA01–06 CONFIRMED theo [decision register](decisions/report-customer-decisions-v1.0.md). UI Bán hàng chốt; ba UI còn lại Pending. Không nhóm khách hàng; không mở chức năng bị loại hoặc gate cũ.
 
 ## Báo cáo nhà cung cấp — 05/12/2026
 
-RSUP-D001–072 CONFIRMED theo [decision register](report-supplier-decisions-v1.0.md); 11 ảnh Pending, 2 UI Pending; không thay baseline nguồn.
+RSUP-D001–072 CONFIRMED theo [decision register](decisions/report-supplier-decisions-v1.0.md); 11 ảnh Pending, 2 UI Pending; không thay baseline nguồn.
 
 ## Báo cáo nhân viên — 05/12/2026
 
-REMP-D001–076 CONFIRMED toàn bộ. [Decision register](report-employee-decisions-v1.0.md). REM-REPORT-076–085 Pending; UI hai mối quan tâm chưa xác minh. Không thay basis BR-REV. 7/7 màn đã có baseline giới hạn.
+REMP-D001–076 CONFIRMED toàn bộ. [Decision register](decisions/report-employee-decisions-v1.0.md). REM-REPORT-076–085 Pending; UI hai mối quan tâm chưa xác minh. Không thay basis BR-REV. 7/7 màn đã có baseline giới hạn.
 
 ## Quyết định cấp hệ thống — 05/12/2026
 
@@ -464,12 +464,12 @@ CONFIRMED: câu 1A, 8B và 8 đề xuất còn lại; SFB-01–10 theo [System F
 
 ## 05/12/2026 — Thiết lập Hàng hóa
 
-SGO-D001–105 CONFIRMED, [105 quyết định](settings-goods-decisions-v1.0.md). SGO-D075 xác nhận giữ lô/HSD Pending. SFB-01 không thay đổi.
+SGO-D001–105 CONFIRMED, [105 quyết định](decisions/settings-goods-decisions-v1.0.md). SGO-D075 xác nhận giữ lô/HSD Pending. SFB-01 không thay đổi.
 
 ## Hợp nhất v1.1 — 05/12/2026
 
 - Quản lý mẫu in: [85 quyết định đã xác nhận](../02-screen-specs/thiet-lap/mau-in/SCR-SETTINGS-PRINT-001.md), gồm Phiếu kiểm kho; 12 Pending; không đổi quy tắc nghiệp vụ nguồn.
-- 11 trang Thiết lập: [765 đề xuất được xác nhận theo chat, thiếu file nguồn](settings-source-recovery-v1.1.md). Không tự tái tạo nội dung.
+- 11 trang Thiết lập: [765 đề xuất được xác nhận theo chat, thiếu file nguồn](traceability/settings-source-recovery-v1.1.md). Không tự tái tạo nội dung.
 - Chủ dự án đồng ý 4 công việc rà soát: hợp nhất nguồn; sửa link/chỉ mục; chuẩn hóa cross-module theo quyết định cũ; phân loại Pending. Không đồng nghĩa duyệt thêm phương án kỹ thuật hoặc đóng Pending.
 
 
@@ -479,11 +479,11 @@ SGO-D001–105 CONFIRMED, [105 quyết định](settings-goods-decisions-v1.0.md
 
 ## Cập nhật truy vết v1.5
 
-[07-management/settings-decision-trace-v1.5.md](settings-decision-trace-v1.5.md): 435 câu có văn bản chi tiết, 90 tóm lược, 430 thiếu nội dung từng câu; 955/955 đã duyệt theo nguồn. [08-system-review/System_Decision_Reconciliation_v1.4.md](../08-system-review/System_Decision_Reconciliation_v1.4.md) chứa 24 hạng mục đối chiếu, ưu tiên tại điểm mâu thuẫn. Không bổ sung quyết định mới, giữ lịch sử v1.1–v1.4.
+[07-management/settings-decision-trace-v1.5.md](../09-archive/previous-versions/settings-decision-trace-v1.5.md): 435 câu có văn bản chi tiết, 90 tóm lược, 430 thiếu nội dung từng câu; 955/955 đã duyệt theo nguồn. [08-system-review/reviews/System_Decision_Reconciliation_v1.4.md](../08-system-review/reviews/System_Decision_Reconciliation_v1.4.md) chứa 24 hạng mục đối chiếu, ưu tiên tại điểm mâu thuẫn. Không bổ sung quyết định mới, giữ lịch sử v1.1–v1.4.
 
 ## Snapshot lịch sử v1.6 — 06/12/2026
 
-39 Screen Spec Markdown (38 baseline giới hạn, 1 Draft RET-002); Thiết lập 8/13 có đặc tả chi tiết; 955/955 đã duyệt, 621 chi tiết, 90 tóm lược, 244 thiếu từng câu. 334 thiếu nguyên văn. [Báo cáo](../08-system-review/Settings_Recovery_Three_Pages_v1.6.md) · [Truy vết v1.6](settings-decision-trace-v1.6.md) · [Pending v1.6](pending-settings-register-v1.6.md) · [Danh mục tài liệu v1.6](../08-system-review/System_Traceability_Catalog_v1.6.md). Các số liệu v1.5 trở về trước là snapshot lịch sử.
+39 Screen Spec Markdown (38 baseline giới hạn, 1 Draft RET-002); Thiết lập 8/13 có đặc tả chi tiết; 955/955 đã duyệt, 621 chi tiết, 90 tóm lược, 244 thiếu từng câu. 334 thiếu nguyên văn. [Báo cáo](../08-system-review/recovery/Settings_Recovery_Three_Pages_v1.6.md) · [Truy vết v1.6](../09-archive/previous-versions/settings-decision-trace-v1.6.md) · [Pending v1.6](../09-archive/previous-versions/pending-settings-register-v1.6.md) · [Danh mục tài liệu v1.6](../09-archive/previous-versions/System_Traceability_Catalog_v1.6.md). Các số liệu v1.5 trở về trước là snapshot lịch sử.
 
 | Trang | Spec hiện hành | Số câu | Pending gốc |
 |---|---|---:|---:|
@@ -493,7 +493,7 @@ SGO-D001–105 CONFIRMED, [105 quyết định](settings-goods-decisions-v1.0.md
 
 ## Snapshot lịch sử v1.7 — 06/12/2026
 
-42 Screen Spec Markdown (41 baseline giới hạn, RET-002 Draft); Thiết lập 11/13 có đặc tả chi tiết; 955/955 đã duyệt, 805 chi tiết, 90 tóm lược, 60 thiếu từng câu. 150 thiếu nguyên văn. Các số liệu trước v1.7 là snapshot lịch sử. [Báo cáo v1.7](../08-system-review/Settings_Recovery_Three_Pages_v1.7.md) · [Truy vết hiện hành](settings-decision-trace-v1.7.md) · [Pending hiện hành](pending-settings-register-v1.7.md) · [Danh mục tài liệu](../08-system-review/System_Traceability_Catalog_v1.7.md).
+42 Screen Spec Markdown (41 baseline giới hạn, RET-002 Draft); Thiết lập 11/13 có đặc tả chi tiết; 955/955 đã duyệt, 805 chi tiết, 90 tóm lược, 60 thiếu từng câu. 150 thiếu nguyên văn. Các số liệu trước v1.7 là snapshot lịch sử. [Báo cáo v1.7](../08-system-review/recovery/Settings_Recovery_Three_Pages_v1.7.md) · [Truy vết hiện hành](../09-archive/previous-versions/settings-decision-trace-v1.7.md) · [Pending hiện hành](../09-archive/previous-versions/pending-settings-register-v1.7.md) · [Danh mục tài liệu](../09-archive/previous-versions/System_Traceability_Catalog_v1.7.md).
 
 | Trang | Spec hiện hành | Số câu | Pending gốc |
 |---|---|---:|---:|

@@ -1,0 +1,88 @@
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Tổng hợp baseline Trả hàng bán — Review v0.2</title><style>body{font:16px/1.65 system-ui,sans-serif;color:#202e3d;background:#fff;max-width:1050px;margin:40px auto;padding:0 24px}h1,h2,h3{color:#163b58;line-height:1.3}h1{border-bottom:3px solid #24759b;padding-bottom:12px}table{border-collapse:collapse;width:100%;margin:16px 0;font-size:14px}td,th{border:1px solid #dbe4ec;padding:9px;text-align:left;vertical-align:top}th{background:#e9f1f6}code{background:#f1f5f9;padding:2px 4px}a{color:#12669a}blockquote{border-left:3px solid #24759b;padding-left:12px} @media print{body{margin:0;padding:0}tr{break-inside:avoid}}</style></head><body><h1>Tổng hợp baseline Trả hàng bán — Review v0.2</h1>
+<p><strong>Ngày:</strong> 04/12/2026. <strong>Trạng thái:</strong> RET-001 Functional Baseline v1.0 giới hạn; RET-002 v0.2 đã có ảnh và luồng chính, chưa phê duyệt toàn bộ hợp đồng ghi nhận. Đây là bản tổng hợp/rà soát, không phải Final Baseline v1.0 toàn module hoặc nghiệm thu production.</p>
+<h2>1. Phạm vi và bằng chứng</h2>
+<table>
+<thead>
+<tr>
+  <th>Màn</th>
+  <th>Phiên bản</th>
+  <th style="text-align:right">Ảnh</th>
+  <th>Kết luận</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>RET-001</td>
+  <td>v1.0</td>
+  <td style="text-align:right">9</td>
+  <td>77/77 quyết định đã duyệt, gồm hoãn; 45 cặp AC/TC đã đặc tả</td>
+</tr>
+<tr>
+  <td>RET-002</td>
+  <td>v0.2</td>
+  <td style="text-align:right">6</td>
+  <td>Luồng theo hóa đơn, chọn lượng, hàng đổi và hoàn tất trước in đã xác nhận; 12 cặp AC/TC bổ sung thiết kế, gồm gate Pending</td>
+</tr>
+<tr>
+  <td>Tổng</td>
+  <td>Review v0.2</td>
+  <td style="text-align:right">15</td>
+  <td>57 cặp AC/TC đặc tả, chưa chạy; không cộng quyết định mới chưa duyệt vào 77</td>
+</tr>
+</tbody>
+</table>
+<h2>2. Baseline chức năng</h2>
+<table>
+<thead>
+<tr>
+  <th>Phân nhóm</th>
+  <th>Phạm vi đã chốt / kế thừa</th>
+  <th>Còn mở</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>Danh sách</td>
+  <td>20 mặc định; 10/20/50/100; sao cá nhân; selection export; 22 cột sau loại Chi nhánh/Kênh bán; bộ lọc và tìm kiếm; hai tab Thông tin/Lịch sử thanh toán</td>
+  <td>Gear/help, nguồn vận đơn, phí/thuế, export thực tế</td>
+</tr>
+<tr>
+  <td>Tạo phiếu</td>
+  <td>Chọn hóa đơn trước; tab trả; nhập lượng giới hạn; F3/F7; hàng đổi UI; hoàn tất rồi mở in, hủy in không hủy phiếu</td>
+  <td>Form hoàn tất/transaction, cap theo state, giá/fee edit, điều kiện nguồn và đổi hàng</td>
+</tr>
+<tr>
+  <td>Kho</td>
+  <td>Chỉ restock thực nhận đủ điều kiện và đã xuất; cost lịch sử; giá vốn bình quân đúng quy tắc; không đổi giá bán/nhập cuối</td>
+  <td>Hàng hỏng, cost thiếu/nhiều sự kiện/tồn âm, giao hàng</td>
+</tr>
+<tr>
+  <td>Tài chính</td>
+  <td>Cấn nợ gốc trước; chỉ thực chi mới có phiếu chi; cash/bank; theo dõi nghĩa vụ chưa hoàn; doanh thu thực thu giảm đúng thực hoàn đủ điều kiện</td>
+  <td>COD/ship/tax/fee; đổi hàng netting, nhiều chứng từ, bank confirmation, Sổ quỹ</td>
+</tr>
+<tr>
+  <td>Loại trả</td>
+  <td>Theo hóa đơn ưu tiên; Trả nhanh giữ Pending theo xác nhận mới</td>
+  <td>Chuyển hoàn, hoàn tiền riêng</td>
+</tr>
+</tbody>
+</table>
+<h2>3. Luồng chính và invariant</h2>
+<p>Danh sách → + Trả hàng → modal chọn hóa đơn → tab trả → chọn lượng → kiểm nguồn, quyền, giá trị, thực nhận, công nợ → ghi nhận các sự kiện hợp lệ → in/bỏ in. Hàng đổi F7 là nhánh UI có bằng chứng nhưng chưa được bật ghi nhận trong baseline. Không ghi kho/tài chính ở bước lập; không trả quá lượng nguồn còn lại; không trùng restock, công nợ, chi tiền; không tạo chứng từ mới do in. Duy trì riêng trạng thái phiếu, nhận hàng và thanh toán.</p>
+<h2>4. Dữ liệu mẫu — đóng đính chính ảnh, giữ riêng hợp đồng hàng đổi</h2>
+<p>Ảnh 5: trả 16 đơn vị = 759.000, mua hàng đổi = 39.000, chênh hiển thị 720.000. Ảnh 6: giao dịch khác, chỉ minh họa print preview phiếu trả 759.000. Người dùng đã xác nhận hai giao dịch độc lập; không có sai lệch giữa hai ảnh. Đóng vấn đề bằng chứng ảnh. Hợp đồng hạch toán đổi hàng vẫn Pending vì chưa được xác nhận riêng, không phải do chênh lệch ảnh. Không suy diễn phiếu chi 720.000 đã thực chi; không đưa doanh thu 720.000 hoặc 759.000 vào báo cáo nếu chưa xác định khoản thực chi đủ điều kiện. Cần chốt thứ tự cấn nợ cũ, đối soát mua mới, thanh toán chênh hai chiều, phiếu thu/chi, COD, tồn kho hai vế và lỗi một vế. Khuyến nghị giữ luồng đổi hàng dưới feature gate đến khi đủ hợp đồng.</p>
+<h2>5. Phụ thuộc liên module</h2>
+<ul>
+<li>Hóa đơn: sourceLineId, lượng bán hợp lệ, UOM lịch sử, giá ròng, giảm giá phân bổ, giá vốn xuất, hóa đơn nguồn giữ lịch sử; chỉ phiếu trả hoàn thành được tính theo cờ trả hàng đã chốt; không coi hoàn tiền và nhận hàng luôn cùng thời điểm.</li>
+<li>Inventory: restock đủ điều kiện, cost lịch sử, chống trùng. Đặt hàng giữ trung lập tồn kho, không phát sinh restock cho phiếu đặt.</li>
+<li>Customer/Sổ quỹ: cấn nợ chính hóa đơn, liability, cash/bank confirmed; liên kết chứng từ, không sửa trực tiếp lịch sử.</li>
+<li>Dashboard: chỉ hoàn thực chi đủ điều kiện làm giảm doanh thu tiền thực thu; không giảm trùng từ cấn nợ; phí thu hộ không tự coi là doanh thu. Hàng đổi chưa đủ hợp đồng phân bổ.</li>
+<li>Giao hàng: vận đơn trả/bán, COD, chuyển hoàn, thời điểm xuất/nhận, không có đối tác tích hợp.</li>
+</ul>
+<h2>6. Điều kiện để chốt toàn bộ module</h2>
+<p>RET-001 giữ v1.0; RET-002 cần chốt hợp đồng còn mở trước v1.0 toàn mục, đặc biệt hàng đổi, trạng thái, điều kiện nhận hàng, khoản thực chi và các gate kho/tài chính. Đã hoàn thành đợt rà soát và đính chính ảnh; chuyển sang Vận đơn và Quản lý giao hàng mà không chờ mọi phần Pending, nhưng chưa bật các nghiệp vụ chưa chốt. Không yêu cầu thao tác thật trên shop.</p>
+<h2>7. Tài liệu và kiểm thử</h2>
+<p><a href="../../02-screen-specs/don-hang/tra-hang/SCR-ORD-RET-001.md">RET-001</a> · <a href="../../02-screen-specs/don-hang/tra-hang/SCR-ORD-RET-002.md">RET-002</a> · <a href="../../04-business-rules/sales-return-rules.md">BR</a> · <a href="../../03-feature-specs/don-hang/tra-hang/sales-return-features.md">Feature</a> · <a href="../../05-user-flows/don-hang/tra-hang/sales-return-flow.md">Flow</a> · <a href="../../06-testing/don-hang/tra-hang/sales-return-ac-tc.md">AC/TC</a> · <a href="../../07-management/dependency-register.md">Dependency</a> · <a href="../../07-management/decision-log.md">Decision</a></p>
+<p>Chưa chạy test ứng dụng, không sửa code, không sửa thư mục ổ D, không nghiệm thu production. Các quyết định mới chỉ ghi đúng phần người dùng trực tiếp xác nhận; mọi diễn giải thêm có nhãn đề xuất/Pending.</p>
+</body></html>

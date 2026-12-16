@@ -29,4 +29,4 @@ Trạng thái: SPECIFIED — chưa chạy; các test sau là mục tiêu nghiệ
 
 ## Bổ sung chỉ mục v1.5
 
-[06-testing/settings-security-lock-audit-ac-tc-v1.5.md](settings-security-lock-audit-ac-tc-v1.5.md) · [08-system-review/System_Decision_Reconciliation_v1.4.md](../08-system-review/System_Decision_Reconciliation_v1.4.md) · [08-system-review/System_Traceability_Catalog_v1.5.md](../08-system-review/System_Traceability_Catalog_v1.5.md). Không chạy test; AC/TC cũ trái override không dùng để nghiệm thu.
+[06-testing/settings-security-lock-audit-ac-tc-v1.5.md](settings-security-lock-audit-ac-tc-v1.5.md) · [08-system-review/reviews/System_Decision_Reconciliation_v1.4.md](../08-system-review/reviews/System_Decision_Reconciliation_v1.4.md) · [08-system-review/System_Traceability_Catalog_v1.5.md](../09-archive/previous-versions/System_Traceability_Catalog_v1.5.md). Không chạy test; AC/TC cũ trái override không dùng để nghiệm thu.

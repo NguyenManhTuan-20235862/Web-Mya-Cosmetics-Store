@@ -93,7 +93,7 @@ Xem bảng bổ sung AC-SRET-46–57 / TC-SRET-46–57 trong [AC/TC](../../../06
 
 ## 10. Tham chiếu
 
-[RET-001](SCR-ORD-RET-001.md) · [Reference 6 ảnh](../../../01-reference-analysis/don-hang/tra-hang/create-reference-notes.md) · [BR](../../../04-business-rules/sales-return-rules.md) · [Flow](../../../05-user-flows/don-hang/tra-hang/sales-return-flow.md) · [Dependency](../../../07-management/dependency-register.md) · [Review tổng hợp](../../../07-management/sales-return-consolidated-review-v0.2.md)
+[RET-001](SCR-ORD-RET-001.md) · [Reference 6 ảnh](../../../01-reference-analysis/don-hang/tra-hang/create-reference-notes.md) · [BR](../../../04-business-rules/sales-return-rules.md) · [Flow](../../../05-user-flows/don-hang/tra-hang/sales-return-flow.md) · [Dependency](../../../07-management/dependency-register.md) · [Review tổng hợp](../../../07-management/reviews/sales-return-consolidated-review-v0.2.md)
 
 ## Cập nhật DEL-D41–74 (04/12/2026) — quy tắc hiện hành
 Hóa đơn giao hàng đã ghi nhận tự sinh vận đơn Chờ xử lý; không trừ tồn khi lập hóa đơn/tạo vận đơn. Xuất kho một lần khi xác nhận **Đã lấy hàng** (bàn giao vật lý), cost hợp lệ tại thời điểm xuất; giao lại/giao thành công không xuất thêm. Chuyển hoàn chỉ nhập thực nhận đủ điều kiện từng xuất, cost lịch sử, không trùng RET. Giao thành công → Hóa đơn Hoàn thành, Đã chuyển hoàn → Không giao được; thanh toán độc lập. Hủy trước xuất chỉ xem xét, tài chính hủy/custody COD/đối soát/ngoại lệ kho Pending. Phiếu đặt vẫn không giữ/trừ tồn. Các dòng lịch sử ghi “chờ Quản lý giao hàng” về mốc xuất kho/vòng đời chính được thay thế bởi DEL; không đóng các dependency triển khai. [BR-DEL](../../../04-business-rules/delivery-rules.md).

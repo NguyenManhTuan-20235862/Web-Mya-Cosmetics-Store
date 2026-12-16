@@ -57,11 +57,11 @@ Chỉ ở Báo cáo: Xuất tất cả toàn tập có chi tiết, PDF, Excel, I
 
 ## 9. Truy vết và nghiệm thu
 - [reference-notes](../../../01-reference-analysis/bao-cao/dat-hang/reference-notes.md)
-- [report-booking-decisions-v1.0](../../../07-management/report-booking-decisions-v1.0.md)
+- [report-booking-decisions-v1.0](../../../07-management/decisions/report-booking-decisions-v1.0.md)
 - [report-booking-features](../../../03-feature-specs/bao-cao/report-booking-features.md)
 - [report-booking-rules](../../../04-business-rules/report-booking-rules.md)
 - [report-booking-flow](../../../05-user-flows/bao-cao/report-booking-flow.md)
 - [report-booking-ac-tc](../../../06-testing/bao-cao/report-booking-ac-tc.md)
-- [report-booking-integration-register](../../../07-management/report-booking-integration-register.md)
+- [report-booking-integration-register](../../../07-management/integrations/report-booking-integration-register.md)
 
 Đặc tả chức năng được duyệt; chưa phải baseline kỹ thuật hay production-ready.

@@ -137,4 +137,4 @@ Các AC/TC nằm trong file [purchase-receipt-create-ac-tc.md](../../../06-testi
 - D24 và D42: không tự sửa tồn âm qua nhập hàng, không bật hủy RECEIVED, không tự triển khai Trả hàng nhập; kiểm soát tồn âm toàn phiếu là quy tắc an toàn tạm thời đã xác nhận, không phải giải pháp định giá tồn âm.
 - D40 và D41 xác nhận giữ phần chưa rõ ở Pending và tách quyền ở mức nghiệp vụ, không phải duyệt mọi thao tác hay ma trận quyền chi tiết. Các quy tắc half-up, độ chính xác, khóa ổn định và allocation phải được xác minh tại Technical Design bằng kiểm thử thực tế.
 
-Xem [Final Review Nhập hàng](../../../07-management/purchase-receipt-final-review-v1.0.md), [Danh sách phiếu](SCR-PUR-IMP-001.md), [Dependency Register](../../../07-management/dependency-register.md).
+Xem [Final Review Nhập hàng](../../../07-management/reviews/purchase-receipt-final-review-v1.0.md), [Danh sách phiếu](SCR-PUR-IMP-001.md), [Dependency Register](../../../07-management/dependency-register.md).

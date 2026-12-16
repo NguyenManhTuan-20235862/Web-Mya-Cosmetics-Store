@@ -100,6 +100,6 @@ Admin trong quyền nghiệp vụ đã duyệt; Staff deny-by-default, phân quy
 
 ## 10. Traceability và các tài liệu liên quan
 
-[Ảnh và 9 reminder](../../../01-reference-analysis/bao-cao/cuoi-ngay/reference-notes.md) · [82 quyết định](../../../07-management/report-daily-decisions-v1.0.md) · [Feature](../../../03-feature-specs/bao-cao/report-daily-features.md) · [BR](../../../04-business-rules/report-daily-rules.md) · [Flow](../../../05-user-flows/bao-cao/report-daily-flow.md) · [AC/TC](../../../06-testing/bao-cao/report-daily-ac-tc.md) · [Hợp đồng tích hợp và Pending](../../../07-management/report-daily-integration-register.md).
+[Ảnh và 9 reminder](../../../01-reference-analysis/bao-cao/cuoi-ngay/reference-notes.md) · [82 quyết định](../../../07-management/decisions/report-daily-decisions-v1.0.md) · [Feature](../../../03-feature-specs/bao-cao/report-daily-features.md) · [BR](../../../04-business-rules/report-daily-rules.md) · [Flow](../../../05-user-flows/bao-cao/report-daily-flow.md) · [AC/TC](../../../06-testing/bao-cao/report-daily-ac-tc.md) · [Hợp đồng tích hợp và Pending](../../../07-management/integrations/report-daily-integration-register.md).
 
 Không dùng bản này làm căn cứ mở tất cả chức năng production; hợp đồng nguồn, sáu báo cáo còn lại và kiểm thử ứng dụng chưa hoàn thành.

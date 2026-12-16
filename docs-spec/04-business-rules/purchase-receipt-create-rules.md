@@ -61,4 +61,4 @@ IMP2-D42 đã có hợp đồng trả theo RET-D17–68: phiếu nguồn RECEIVE
 
 ## Hợp đồng Sổ quỹ v1.0 (04/12/2026)
 
-Nhập hàng ghi phiếu chi phần thực trả; chưa trả không sinh chi. Không tự hạch toán chi phí vận hành từ thanh toán NCC. Hủy nguồn, âm quỹ ngoại lệ và cost chưa chốt giữ Pending. [BR-CASH](cashbook-rules.md) · [Dependency](../07-management/cashbook-integration-register.md).
+Nhập hàng ghi phiếu chi phần thực trả; chưa trả không sinh chi. Không tự hạch toán chi phí vận hành từ thanh toán NCC. Hủy nguồn, âm quỹ ngoại lệ và cost chưa chốt giữ Pending. [BR-CASH](cashbook-rules.md) · [Dependency](../07-management/integrations/cashbook-integration-register.md).

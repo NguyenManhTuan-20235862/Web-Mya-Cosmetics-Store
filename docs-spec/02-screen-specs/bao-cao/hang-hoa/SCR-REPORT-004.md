@@ -126,10 +126,10 @@ Không thêm quyền sửa nguồn, không deploy. Ma trận quyền, API, hiệ
 
 ## 8. Traceability
 
-- [Quyết định 125+6](../../../07-management/report-goods-decisions-v1.0.md)
+- [Quyết định 125+6](../../../07-management/decisions/report-goods-decisions-v1.0.md)
 - [Reference 7 ảnh / 16 Pending](../../../01-reference-analysis/bao-cao/hang-hoa/reference-notes.md)
 - [Feature](../../../03-feature-specs/bao-cao/report-goods-features.md)
 - [Business Rules](../../../04-business-rules/report-goods-rules.md)
 - [Flow](../../../05-user-flows/bao-cao/report-goods-flow.md)
 - [AC/TC](../../../06-testing/bao-cao/report-goods-ac-tc.md)
-- [Integration](../../../07-management/report-goods-integration-register.md)
+- [Integration](../../../07-management/integrations/report-goods-integration-register.md)

@@ -71,4 +71,4 @@ Chi tiết inline: chỉ mở một phiếu. Hợp đồng dữ liệu tối thi
 - [Acceptance criteria và test cases](../../../06-testing/mua-hang/tra-hang-nhap/purchase-return-ac-tc.md)
 - [12 ảnh tham chiếu](../../../01-reference-analysis/mua-hang/tra-hang-nhap/reference-notes.md)
 - [Dependency register](../../../07-management/dependency-register.md)
-- [Final Review Mua hàng](../../../07-management/purchase-final-review-v1.0.md)
+- [Final Review Mua hàng](../../../07-management/reviews/purchase-final-review-v1.0.md)

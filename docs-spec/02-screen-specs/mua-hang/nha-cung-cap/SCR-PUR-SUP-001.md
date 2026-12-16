@@ -81,7 +81,7 @@ Trạng thái chính: `loading-list → list/empty/error`; `list → detail-open
 
 ## 7. Chưa chốt / phụ thuộc
 
-Xem [nhật ký quyết định](../../../07-management/supplier-decisions-dependencies.md) và [Dependency Register](../../../07-management/dependency-register.md). D36–62 đã được xác nhận; các chi tiết nguồn, quyền, hủy, nợ âm, import và xuất công nợ còn mở. Đã đối chiếu ZIP baseline Hàng hóa 54 file trong lần tích hợp này.
+Xem [nhật ký quyết định](../../../07-management/decisions/supplier-decisions-dependencies.md) và [Dependency Register](../../../07-management/dependency-register.md). D36–62 đã được xác nhận; các chi tiết nguồn, quyền, hủy, nợ âm, import và xuất công nợ còn mở. Đã đối chiếu ZIP baseline Hàng hóa 54 file trong lần tích hợp này.
 
 
 ## 8. Import file nhà cung cấp — D54–57

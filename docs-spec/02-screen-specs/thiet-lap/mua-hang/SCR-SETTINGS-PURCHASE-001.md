@@ -81,5 +81,5 @@ Nguồn nguyên bản: [Phân tích Thiết lập – Mua hàng.txt](../../../01
 
 - Giữ đúng 3 menu Mua hàng; chi phí nhập hàng chưa bật (câu 11–20); không tự phân bổ giá vốn, công nợ hoặc sinh phiếu chi.
 - WAC, giá nhập cuối, trả hàng nhập và tiền thực nhận/chi theo câu 21–28; G01/G03/G05/G08 giữ nguyên.
-- [SFB v1.0](../../../08-system-review/System_Functional_Baseline_v1.0.md); [đối chiếu v1.4](../../../08-system-review/System_Decision_Reconciliation_v1.4.md); [Dependency Register](../../../07-management/dependency-register.md). Phân biệt chủ shop/Admin bổ sung vẫn là phụ thuộc quyền; không tự mở rộng quyền.
+- [SFB v1.0](../../../08-system-review/System_Functional_Baseline_v1.0.md); [đối chiếu v1.4](../../../08-system-review/reviews/System_Decision_Reconciliation_v1.4.md); [Dependency Register](../../../07-management/dependency-register.md). Phân biệt chủ shop/Admin bổ sung vẫn là phụ thuộc quyền; không tự mở rộng quyền.
 - Không tự đóng Pending hoặc coi AC/TC đã chạy. Nguồn TXT lưu đầy đủ cả phạm vi, phân tích ảnh, nội dung đề xuất và phần lịch sử.

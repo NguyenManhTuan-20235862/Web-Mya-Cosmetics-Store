@@ -22,7 +22,7 @@
 | SCR-SETTINGS-SECURITY-001 | 70 | 70 | [02-screen-specs/thiet-lap/bao-mat/SCR-SETTINGS-SECURITY-001.md](../02-screen-specs/thiet-lap/bao-mat/SCR-SETTINGS-SECURITY-001.md) |
 | SCR-SETTINGS-LOCK-001 | 70 | 70 | [02-screen-specs/thiet-lap/khoa-so/SCR-SETTINGS-LOCK-001.md](../02-screen-specs/thiet-lap/khoa-so/SCR-SETTINGS-LOCK-001.md) |
 | SCR-SETTINGS-AUDIT-001 | 105 | 105 | [02-screen-specs/thiet-lap/lich-su-thao-tac/SCR-SETTINGS-AUDIT-001.md](../02-screen-specs/thiet-lap/lich-su-thao-tac/SCR-SETTINGS-AUDIT-001.md) |
-| SCR-SETTINGS-GOODS-001 | 105 | 105 | [07-management/settings-goods-decisions-v1.0.md](../07-management/settings-goods-decisions-v1.0.md) |
+| SCR-SETTINGS-GOODS-001 | 105 | 105 | [07-management/decisions/settings-goods-decisions-v1.0.md](../07-management/decisions/settings-goods-decisions-v1.0.md) |
 | SCR-SETTINGS-PRINT-001 | 85 | 85 | [02-screen-specs/thiet-lap/mau-in/SCR-SETTINGS-PRINT-001.md](../02-screen-specs/thiet-lap/mau-in/SCR-SETTINGS-PRINT-001.md) |
 
 ## 2. Rà soát 9 module
@@ -64,11 +64,11 @@ Không sửa văn bản nguồn. Chỉ mục dưới đây xác định chính s
 | FR-15 | P2 | ORD 65–78 / mã chứng từ module nguồn | Mã HD/DH/TH tăng dần, riêng bộ đếm, không tái dùng/reset, không giới hạn 6 chữ số. | Hợp đồng concurrent unique và failure/retry cần thiết kế; không thay prefix nguồn khác. |
 | FR-16 | P1 | CURRENCY 48 / SFB-07 / UOM inventory | Định dạng tiền không áp dụng SL/%/UOM. | Precision UOM và quy đổi vẫn gate G08. |
 
-Nguồn đối chiếu: [SFB](System_Functional_Baseline_v1.0.md) · [Override](System_Override_Index_v1.0.md) · [Reconciliation](System_Decision_Reconciliation_v1.4.md) · [BR Thiết lập](../04-business-rules/settings-cross-cutting-rules-v1.5.md) · [Decision trace](../07-management/settings-decision-trace-v1.8.md).
+Nguồn đối chiếu: [SFB](System_Functional_Baseline_v1.0.md) · [Override](System_Override_Index_v1.0.md) · [Reconciliation](reviews/System_Decision_Reconciliation_v1.4.md) · [BR Thiết lập](../04-business-rules/settings-cross-cutting-rules-v1.5.md) · [Decision trace](../07-management/traceability/settings-decision-trace-v1.8.md).
 
 ## 4. Truy vết và nghiệm thu
 
-- [TSV truy vết 955 điều khoản](../07-management/settings-requirement-br-ac-tc-v1.9.tsv): từng dòng có nguồn, số dòng nguồn, BR ở điều khoản đã duyệt, kỳ vọng nghiệm thu và TC tham chiếu. Không tự cấp mã BR chuẩn mới. 105 AC/TC Hàng hóa có cặp theo câu từ nguồn; 850 câu còn lại liên kết tới ca nhóm, không phải 850 ca chi tiết.
+- [TSV truy vết 955 điều khoản](../07-management/traceability/settings-requirement-br-ac-tc-v1.9.tsv): từng dòng có nguồn, số dòng nguồn, BR ở điều khoản đã duyệt, kỳ vọng nghiệm thu và TC tham chiếu. Không tự cấp mã BR chuẩn mới. 105 AC/TC Hàng hóa có cặp theo câu từ nguồn; 850 câu còn lại liên kết tới ca nhóm, không phải 850 ca chi tiết.
 - [Kế hoạch ca nhóm](../06-testing/settings-final-review-ac-tc-v1.9.md): 74 ca nhóm thiết kế bổ sung; tất cả NOT RUN, nhánh Pending BLOCKED. Các ca nhóm là đề xuất, cần QA tách tiếp theo từng action, state, lỗi, dữ liệu.
 - 31 tài liệu kiểm thử Markdown gốc được bảo toàn. [Danh mục tài liệu v1.8](System_Traceability_Catalog_v1.8.md) dẫn nguồn module. Chưa xác nhận RTM toàn bộ 44 màn theo từng FR/BR/AC/TC, chưa chạy UAT.
 

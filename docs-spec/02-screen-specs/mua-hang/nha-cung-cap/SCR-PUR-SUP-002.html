@@ -141,7 +141,7 @@
 </tbody>
 </table>
 <h2 id="section-6">6. Phụ thuộc và quyết định mở</h2>
-<p>Quy tắc sinh mã; normalization tên nhóm, sửa/xóa nhóm; hợp đồng chọn NCC trong Nhập hàng; RBAC; trường nhạy cảm; quy tắc validate chi tiết và yêu cầu xuất hóa đơn ở nghiệp vụ khác. Xem <a href="../../../07-management/supplier-decisions-dependencies.md">nhật ký quyết định</a>.</p>
+<p>Quy tắc sinh mã; normalization tên nhóm, sửa/xóa nhóm; hợp đồng chọn NCC trong Nhập hàng; RBAC; trường nhạy cảm; quy tắc validate chi tiết và yêu cầu xuất hóa đơn ở nghiệp vụ khác. Xem <a href="../../../07-management/decisions/supplier-decisions-dependencies.md">nhật ký quyết định</a>.</p>
 <h2 id="section-7">7. Bổ sung D49–53: nhóm, sửa và lịch sử</h2>
 <p>Popup nhóm gồm Tên nhóm bắt buộc, Ghi chú tùy chọn, Bỏ qua/Lưu (bố cục đề xuất); validate tên rỗng/trùng ở server; nhóm phẳng, không tạo quan hệ cha/con. Việc sửa thông tin NCC không làm thay đổi chứng từ, lịch sử hoặc công nợ đã phát sinh; <code>supplierId</code> và mã giữ nguyên. Lưu tên/địa chỉ lịch sử theo hợp đồng chứng từ nguồn (cấu trúc snapshot chưa chốt), không âm thầm tái ghi dữ liệu lịch sử. Không cho sửa công nợ, trạng thái chưa có nghiệp vụ, hoặc mã NCC từ modal. Nhập hàng tái sử dụng cùng modal; lựa chọn sau tạo là hành vi thiết kế, contract gắn phiếu và lỗi còn chờ module Nhập hàng.</p>
 <p>Xem <a href="../../../04-business-rules/supplier-rules.md">BR</a>, <a href="../../../06-testing/mua-hang/nha-cung-cap/supplier-ac-tc.md">AC/TC</a> và <a href="../../../05-user-flows/mua-hang/nha-cung-cap/supplier-flow.md">flow</a>. Không chốt validation pháp lý hoặc giới hạn dữ liệu chưa có nguồn.</p>

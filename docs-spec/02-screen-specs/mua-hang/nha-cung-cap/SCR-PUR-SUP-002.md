@@ -63,7 +63,7 @@ Trạng thái: `closed → open-clean/open-dirty → validating → saving → s
 
 ## 6. Phụ thuộc và quyết định mở
 
-Quy tắc sinh mã; normalization tên nhóm, sửa/xóa nhóm; hợp đồng chọn NCC trong Nhập hàng; RBAC; trường nhạy cảm; quy tắc validate chi tiết và yêu cầu xuất hóa đơn ở nghiệp vụ khác. Xem [nhật ký quyết định](../../../07-management/supplier-decisions-dependencies.md).
+Quy tắc sinh mã; normalization tên nhóm, sửa/xóa nhóm; hợp đồng chọn NCC trong Nhập hàng; RBAC; trường nhạy cảm; quy tắc validate chi tiết và yêu cầu xuất hóa đơn ở nghiệp vụ khác. Xem [nhật ký quyết định](../../../07-management/decisions/supplier-decisions-dependencies.md).
 
 
 ## 7. Bổ sung D49–53: nhóm, sửa và lịch sử

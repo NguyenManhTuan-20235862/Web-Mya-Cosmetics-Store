@@ -1,0 +1,133 @@
+<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>orders-final-review-v1.0</title><style>body{font:16px/1.65 system-ui,sans-serif;color:#243348;max-width:1120px;margin:32px auto;padding:0 22px}h1,h2,h3{color:#153c66;line-height:1.3}table{border-collapse:collapse;width:100%;margin:1em 0}td,th{border:1px solid #d8e1eb;padding:8px;vertical-align:top;text-align:left}th{background:#eaf2fa}tr:nth-child(even){background:#f8fafc}a{color:#1263aa}code{background:#f0f4f8} @media print{body{margin:0}tr{break-inside:avoid}}</style><body><h1>Final Review toàn module Đơn hàng — v1.0 giới hạn</h1>
+<p>04/12/2026 · Rà soát tài liệu, không nghiệm thu production. 5/5 mục đã phân tích, 10 màn hình. RET-002 vẫn Draft v0.2; không tuyên bố toàn bộ module đạt v1.0 chức năng đầy đủ.</p>
+<h2>1. Phạm vi và trạng thái</h2>
+<table>
+<thead>
+<tr>
+  <th>Mục</th>
+  <th>Màn</th>
+  <th style="text-align:right">Quyết định theo baseline</th>
+  <th>Trạng thái</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>Đặt hàng</td>
+  <td>BOOK-001/002/003</td>
+  <td style="text-align:right">115</td>
+  <td>v1.0.1 / v1.0 / v1.0; bổ sung quy tắc giao hàng, không tác động kho khi đặt</td>
+</tr>
+<tr>
+  <td>Hóa đơn</td>
+  <td>INV-001/002</td>
+  <td style="text-align:right">60 + 131</td>
+  <td>v1.0.2 / v1.0.3 sau đồng bộ DEL; hai tab chi tiết, ba mode bán</td>
+</tr>
+<tr>
+  <td>Trả hàng</td>
+  <td>RET-001/002</td>
+  <td style="text-align:right">77 + xác nhận trực tiếp ảnh</td>
+  <td>RET-001 v1.0; RET-002 Draft v0.2, không tự duyệt hàng đổi</td>
+</tr>
+<tr>
+  <td>Vận đơn</td>
+  <td>SHIP-001</td>
+  <td style="text-align:right">83</td>
+  <td>v1.0.1 cập nhật lifecycle/kho</td>
+</tr>
+<tr>
+  <td>Quản lý giao hàng</td>
+  <td>DEL-001/002</td>
+  <td style="text-align:right">77</td>
+  <td>v1.0 giới hạn</td>
+</tr>
+</tbody>
+</table>
+<p><strong>543 quyết định đánh số</strong> (115+60+131+77+83+77; không cộng xác nhận ảnh riêng và không coi các quyết định hoãn là tính năng hoàn tất). Không menu Đối tác giao hàng; một cửa hàng; kênh bán loại theo từng màn đã duyệt, không tự xóa ngoại lệ hóa đơn trực tiếp; Dòng tiền không có trong Quản lý giao hàng.</p>
+<h2>2. Rà soát liên module</h2>
+<table>
+<thead>
+<tr>
+  <th>Điểm kiểm tra</th>
+  <th>Quy tắc hiện hành</th>
+  <th>Kết quả tài liệu</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>Đặt hàng và kho</td>
+  <td>Không giữ/trừ tồn ở BOOK; hóa đơn đang lập không tác động</td>
+  <td>Giữ</td>
+</tr>
+<tr>
+  <td>Hóa đơn giao hàng</td>
+  <td>Một vận đơn khi ghi nhận, Chờ xử lý</td>
+  <td>Chốt</td>
+</tr>
+<tr>
+  <td>Xuất kho</td>
+  <td>Đã lấy hàng, bàn giao thực tế; cost hợp lệ lúc xuất</td>
+  <td>Đã thay Pending cũ theo DEL-D54–57</td>
+</tr>
+<tr>
+  <td>Bán tại shop</td>
+  <td>Mốc ghi nhận bán theo INV, không sinh vận đơn</td>
+  <td>Giữ</td>
+</tr>
+<tr>
+  <td>Giao lại/thành công</td>
+  <td>Không trừ tồn lần hai; invoice Hoàn thành khi giao thành công</td>
+  <td>Chốt nguyên tắc</td>
+</tr>
+<tr>
+  <td>Chuyển hoàn</td>
+  <td>Nhập thực nhận đã xuất đủ điều kiện; cost lịch sử; hóa đơn Không giao được</td>
+  <td>Chốt nguyên tắc; ngoại lệ còn mở</td>
+</tr>
+<tr>
+  <td>Trả hàng bán</td>
+  <td>Giới hạn lượng theo dòng gốc, không nhập trùng chuyển hoàn; cấn nợ gốc trước thực hoàn</td>
+  <td>Giữ; RET-002 posting còn mở</td>
+</tr>
+<tr>
+  <td>Cọc</td>
+  <td>Không thu lại khi chuyển BOOK → INV; khoản thực thu mới riêng</td>
+  <td>Giữ; cutoff/cọc dư/partial Pending</td>
+</tr>
+<tr>
+  <td>COD</td>
+  <td>Dự kiến khác thực thu và bàn giao; giao thành công không tự thu</td>
+  <td>Chốt nguyên tắc; Sổ quỹ Pending</td>
+</tr>
+<tr>
+  <td>Dashboard</td>
+  <td>Chỉ thực thu đủ điều kiện; phí thu hộ loại, hoàn thực chi hợp lệ giảm doanh thu; cấn nợ chưa thu không trừ lần nữa</td>
+  <td>Giữ</td>
+</tr>
+<tr>
+  <td>In</td>
+  <td>Cancel in không rollback hóa đơn/phiếu trả; trạng thái in vận đơn cần xác minh</td>
+  <td>Giữ</td>
+</tr>
+<tr>
+  <td>Báo cáo</td>
+  <td>DEL cùng nguồn SHIP/INV; không tự ghi trạng thái</td>
+  <td>Chốt</td>
+</tr>
+</tbody>
+</table>
+<h2>3. Mâu thuẫn và phạm vi sửa</h2>
+<p>Các đặc tả/BR/flow/AC-TC cũ được bổ sung điều khoản ưu tiên DEL, các dòng quyết định lịch sử vẫn giữ để truy vết. Các report review cũ là bản lịch sử, không dùng để phủ định quyết định mới. Dependency Register phản ánh mốc xuất kho và vòng đời chính đã chốt, không đánh dấu đóng nghiệm thu. Không chỉnh mã nguồn. Đính chính ảnh RET-002 giữ nguyên: ảnh 5 và 6 là hai giao dịch khác nhau; Print/Cancel vẫn hoàn tất; Trả nhanh Pending. Không đồng nhất loại trả nhanh với bán nhanh.</p>
+<h2>4. Release gates chưa đóng</h2>
+<ul>
+<li>RET-002: hàng đổi, ghi nhận tài chính hai vế, hoàn tiền riêng, trả nhanh; hủy đã hoàn tất, phí/VAT và xử lý hàng hỏng; không tự bật.</li>
+<li>BOOK: gộp, kết thúc, partial, hoàn cọc, x/y và mapping ngoại lệ; không giữ tồn.</li>
+<li>INV/SHIP/DEL: checkout UI và phương thức chi tiết, guard chuyển trạng thái, hủy, giữ hàng trước xuất, cost thiếu/tồn âm, nhận hàng thiếu/mất/hỏng, migration và chống trùng giao dịch; không tự bật posting chưa đủ hợp đồng.</li>
+<li>COD: xác nhận thực thu, tiền đang giữ và bàn giao, đối soát, phân bổ cọc/phí, hoàn tiền/chuyển hoàn; chờ Sổ quỹ và Customer/Revenue. Quy tắc thực thu đã chốt không tự xác nhận nguồn chưa rõ.</li>
+<li>RBAC, audit, API, tính nhất quán, template in/export, nghiệm thu end-to-end và xử lý cạnh tranh chưa hoàn tất.</li>
+</ul>
+<h2>5. Nguồn hiện hành</h2>
+<p><a href="../../00-overview/screen-inventory.md">Danh mục màn</a> · <a href="../../04-business-rules/delivery-rules.md">BR-DEL</a> · <a href="../../07-management/dependency-register.md">Dependency</a> · <a href="../../07-management/reviews/booking-final-review-v1.0.md">Booking review</a> · <a href="../../07-management/reviews/invoice-final-review-v1.0.md">Invoice review</a> · <a href="../../07-management/reviews/sales-return-consolidated-review-v0.2.md">Return review v0.2</a> · <a href="../../07-management/reviews/shipment-final-review-v1.0.md">Shipment review lịch sử</a> · <a href="../../07-management/reviews/delivery-final-review-v1.0.md">Delivery review</a>.</p>
+<h2>6. Kết luận</h2>
+<p>Hoàn tất vòng phân tích và Final Review tài liệu cả năm mục. Các nghiệp vụ Pending ghi rõ, không production-ready; chưa thực thi AC/TC. Có thể tiếp tục module Khách hàng hoặc Bán hàng theo thứ tự user chọn; không cần tái phân tích 5 mục ngay.</p>
+</body></html>

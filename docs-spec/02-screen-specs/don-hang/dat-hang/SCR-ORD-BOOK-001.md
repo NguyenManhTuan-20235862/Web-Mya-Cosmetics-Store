@@ -213,7 +213,7 @@ Danh mục trạng thái đầy đủ, vòng đời, ngày giao thực tế, s�
 - [BR](../../../04-business-rules/booking-rules.md)
 - [Flow](../../../05-user-flows/don-hang/dat-hang/booking-flow.md)
 - [AC/TC](../../../06-testing/don-hang/dat-hang/booking-ac-tc.md)
-- [Review](../../../07-management/booking-list-review-v1.0.md)
+- [Review](../../../07-management/reviews/booking-list-review-v1.0.md)
 - [Tạo hóa đơn (quy tắc khả dụng cập nhật)](../hoa-don/SCR-ORD-INV-002.md)
 - [Dependency Register](../../../07-management/dependency-register.md)
 

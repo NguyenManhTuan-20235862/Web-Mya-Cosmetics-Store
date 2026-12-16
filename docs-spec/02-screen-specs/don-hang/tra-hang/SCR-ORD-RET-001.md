@@ -190,7 +190,7 @@ Tách quyền xem, tạo, sửa, nhận hàng, hoàn tiền, hủy, xem giá v�
 | SRET-D77 | Phân quyền | Tách xem, tạo, sửa, nhận hàng, hoàn tiền, hủy, xem giá vốn. | Xác nhận; còn phụ thuộc/Pending theo nội dung |
 
 ## 11. Phụ thuộc và nghiệm thu
-[Dependency Register](../../../07-management/dependency-register.md) · [Review RET-001](../../../07-management/sales-return-list-review-v1.0.md) · [AC/TC chưa chạy](../../../06-testing/don-hang/tra-hang/sales-return-ac-tc.md)
+[Dependency Register](../../../07-management/dependency-register.md) · [Review RET-001](../../../07-management/reviews/sales-return-list-review-v1.0.md) · [AC/TC chưa chạy](../../../06-testing/don-hang/tra-hang/sales-return-ac-tc.md)
 
 Không thay mã nguồn, không nghiệm thu production. Các đề xuất kỹ thuật bổ sung được ghi rõ; toàn bộ quyết định Pending là hoãn, không phải xác nhận chức năng đã chạy.
 

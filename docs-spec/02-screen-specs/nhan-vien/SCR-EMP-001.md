@@ -78,6 +78,6 @@ Admin-only quản trị hồ sơ/tài khoản/quyền. Mọi yêu cầu backend 
 
 ## 10. Trace, nghiệm thu và Pending
 
-[60 quyết định](../../07-management/employee-decisions-v1.0.md) · [8 feature](../../03-feature-specs/nhan-vien/employee-features.md) · [15 BR](../../04-business-rules/employee-rules.md) · [Flow](../../05-user-flows/nhan-vien/employee-flow.md) · [AC/TC](../../06-testing/nhan-vien/employee-ac-tc.md) · [Dependency](../../07-management/dependency-register.md) · [Review](../../07-management/employee-final-review-v1.0.md).
+[60 quyết định](../../07-management/decisions/employee-decisions-v1.0.md) · [8 feature](../../03-feature-specs/nhan-vien/employee-features.md) · [15 BR](../../04-business-rules/employee-rules.md) · [Flow](../../05-user-flows/nhan-vien/employee-flow.md) · [AC/TC](../../06-testing/nhan-vien/employee-ac-tc.md) · [Dependency](../../07-management/dependency-register.md) · [Review](../../07-management/reviews/employee-final-review-v1.0.md).
 
 Pending: catalog quyền đầy đủ (Sổ quỹ/Báo cáo/Bán hàng/Thiết lập), mapping endpoint/field/state, chính sách MFA/session/rate limiting/khôi phục Admin, thiết kế reactivation gate, migration tên/ID và quyền cũ, dữ liệu PII và retention, API/transactions/audit, thực thi và kiểm thử. Không dùng phần Pending để mở chức năng chưa duyệt.

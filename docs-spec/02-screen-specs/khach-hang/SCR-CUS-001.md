@@ -7,7 +7,7 @@
 
 **Functional Baseline v1.0 giới hạn | 04/12/2026 | MOD-CUSTOMER**
 
-Phê duyệt 132 đề xuất, trong đó D112–114 bị thay thế bởi yêu cầu cuối: không Chiết khấu thanh toán, không Tạo QR tại Khách hàng. D02–04 xác nhận bỏ toàn bộ chức năng nhóm. Không triển khai mã nguồn. Xem [quyết định](../../07-management/customer-decisions-v1.0.md), [ảnh tham chiếu](../../01-reference-analysis/khach-hang/reference-notes.md), [nghiệp vụ](../../04-business-rules/customer-rules.md), [tính năng](../../03-feature-specs/khach-hang/customer-features.md), [luồng](../../05-user-flows/khach-hang/customer-flow.md), [AC/TC](../../06-testing/khach-hang/customer-ac-tc.md).
+Phê duyệt 132 đề xuất, trong đó D112–114 bị thay thế bởi yêu cầu cuối: không Chiết khấu thanh toán, không Tạo QR tại Khách hàng. D02–04 xác nhận bỏ toàn bộ chức năng nhóm. Không triển khai mã nguồn. Xem [quyết định](../../07-management/decisions/customer-decisions-v1.0.md), [ảnh tham chiếu](../../01-reference-analysis/khach-hang/reference-notes.md), [nghiệp vụ](../../04-business-rules/customer-rules.md), [tính năng](../../03-feature-specs/khach-hang/customer-features.md), [luồng](../../05-user-flows/khach-hang/customer-flow.md), [AC/TC](../../06-testing/khach-hang/customer-ac-tc.md).
 
 ## 1. Phạm vi và giao diện danh sách (D01–36)
 

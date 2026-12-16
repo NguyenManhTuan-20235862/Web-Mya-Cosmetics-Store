@@ -249,12 +249,12 @@ Tái sử dụng Global Layout, Common Column Settings và các quy tắc Produc
 - [Business rules](../../../04-business-rules/pricing-rules.md)
 - [User flows](../../../05-user-flows/hang-hoa/thiet-lap-gia/price-flow.md)
 - [AC/TC](../../../06-testing/hang-hoa/thiet-lap-gia/price-ac-tc.md)
-- [Báo cáo tích hợp](../../../07-management/price-draft-integration-review.md)
+- [Báo cáo tích hợp](../../../07-management/reviews/price-draft-integration-review.md)
 - [Dependency Register](../../../07-management/dependency-register.md)
 
 ## 16. Chốt phạm vi và thay đổi phiên bản
 
-02/12/2026: D01–D55 đã được xác nhận, D54 là quyết định hoãn. 11 nhóm feature theo namespace v0.2, 25 BR, 25 AC/TC; 18 ảnh tham chiếu. Functional Baseline v1.0 giới hạn; chưa triển khai production. Xem [Final Review module Hàng hóa](../../../07-management/goods-final-review-v1.0.md).
+02/12/2026: D01–D55 đã được xác nhận, D54 là quyết định hoãn. 11 nhóm feature theo namespace v0.2, 25 BR, 25 AC/TC; 18 ảnh tham chiếu. Functional Baseline v1.0 giới hạn; chưa triển khai production. Xem [Final Review module Hàng hóa](../../../07-management/reviews/goods-final-review-v1.0.md).
 
 
 ## Hiệu chỉnh phạm vi v1.0.1 — CUS-D02–04 (04/12/2026)

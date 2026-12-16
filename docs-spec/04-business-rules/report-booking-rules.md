@@ -18,4 +18,4 @@
 | BR-RBOOK-11 | Snapshot | Một query đã phân quyền làm nguồn chart/table/print/export; thay filter tạo snapshot mới; file cũ không đổi theo nguồn; không tạo chứng từ. |
 | BR-RBOOK-12 | Quyền và dữ liệu thiếu | Deny by default, quyền view/print/export riêng, kiểm row/field ở server; không giả 0; export audit và chống trùng; kỹ thuật Pending. |
 
-[report-booking-decisions-v1.0](../07-management/report-booking-decisions-v1.0.md) · [report-booking-integration-register](../07-management/report-booking-integration-register.md) · [BR-BOOK canonical](booking-rules.md)
+[report-booking-decisions-v1.0](../07-management/decisions/report-booking-decisions-v1.0.md) · [report-booking-integration-register](../07-management/integrations/report-booking-integration-register.md) · [BR-BOOK canonical](booking-rules.md)

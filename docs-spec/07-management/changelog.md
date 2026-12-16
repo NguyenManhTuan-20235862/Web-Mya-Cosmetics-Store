@@ -1,6 +1,6 @@
 # Changelog
 
-> **Bản hiện hành v1.8 — 06/12/2026:** Thiết lập 13/13 trang; 955/955 quyết định có văn bản chi tiết theo số câu. 44 Screen Spec Markdown (43 baseline giới hạn, RET-002 Draft). [Báo cáo v1.8](../08-system-review/Settings_Recovery_Final_Two_Pages_v1.8.md) · [Truy vết hiện hành](settings-decision-trace-v1.8.md) · [Pending hiện hành](pending-settings-register-v1.8.md) · [Danh mục tài liệu](../08-system-review/System_Traceability_Catalog_v1.8.md). Các số liệu, mục thiếu nguồn và các nhãn hiện hành trong snapshot cũ chỉ có giá trị lịch sử. Chưa xác nhận production-ready.
+> **Bản hiện hành v1.8 — 06/12/2026:** Thiết lập 13/13 trang; 955/955 quyết định có văn bản chi tiết theo số câu. 44 Screen Spec Markdown (43 baseline giới hạn, RET-002 Draft). [Báo cáo v1.8](../08-system-review/recovery/Settings_Recovery_Final_Two_Pages_v1.8.md) · [Truy vết hiện hành](traceability/settings-decision-trace-v1.8.md) · [Pending hiện hành](pending-settings-register-v1.8.md) · [Danh mục tài liệu](../08-system-review/System_Traceability_Catalog_v1.8.md). Các số liệu, mục thiếu nguồn và các nhãn hiện hành trong snapshot cũ chỉ có giá trị lịch sử. Chưa xác nhận production-ready.
 
 | Ngày | Tài liệu | Thay đổi |
 |---|---|---|
@@ -128,15 +128,15 @@ Thêm SCR-REPORT-001 MD/HTML, FT-COMMON-005, features, BR, flow, AC/TC, referenc
 
 ## 05/12/2026 — Báo cáo hàng hóa
 
-Bổ sung SCR-REPORT-004 v1.0 giới hạn: 125+6 xác nhận, 7 ảnh, 16 Pending, 13 feature, 14 BR, 43 cặp AC/TC chưa chạy. 11 file mới, cập nhật 8 file index/common; không xóa hoặc sửa spec nguồn. [Review](report-goods-final-review-v1.0.md).
+Bổ sung SCR-REPORT-004 v1.0 giới hạn: 125+6 xác nhận, 7 ảnh, 16 Pending, 13 feature, 14 BR, 43 cặp AC/TC chưa chạy. 11 file mới, cập nhật 8 file index/common; không xóa hoặc sửa spec nguồn. [Review](reviews/reports/report-goods-final-review-v1.0.md).
 
 ## 05/12/2026 — Báo cáo khách hàng
 
-Thêm SCR-REPORT-005 v1.0 giới hạn: 115+6 xác nhận, 3 ảnh, 15 Pending, 11 FT, 12 BR, 30 cặp AC/TC thiết kế. 11 file mới và 7 file danh mục/management cập nhật. Không sửa spec nguồn, không chạy test app. [Review](report-customer-final-review-v1.0.md).
+Thêm SCR-REPORT-005 v1.0 giới hạn: 115+6 xác nhận, 3 ảnh, 15 Pending, 11 FT, 12 BR, 30 cặp AC/TC thiết kế. 11 file mới và 7 file danh mục/management cập nhật. Không sửa spec nguồn, không chạy test app. [Review](reviews/reports/report-customer-final-review-v1.0.md).
 
 ## 05/12/2026 — Báo cáo nhà cung cấp
 
-Thêm SCR-REPORT-006 v1.0 giới hạn, 72 xác nhận, 3 ảnh, 11 Pending, 9 FT, 11 BR, 30 AC/TC thiết kế. 11 file mới, 7 file danh mục/management cập nhật. Không sửa code hoặc spec nguồn. [Review](report-supplier-final-review-v1.0.md).
+Thêm SCR-REPORT-006 v1.0 giới hạn, 72 xác nhận, 3 ảnh, 11 Pending, 9 FT, 11 BR, 30 AC/TC thiết kế. 11 file mới, 7 file danh mục/management cập nhật. Không sửa code hoặc spec nguồn. [Review](reviews/reports/report-supplier-final-review-v1.0.md).
 
 ## 05/12/2026 — Báo cáo nhân viên và tổng hợp MOD-REPORT
 
@@ -161,15 +161,15 @@ Ghép 3 file Mẫu in; sửa 17 lượt đường dẫn ở System Pending Regis
 
 ## v1.5 — đồng bộ chỉ mục và kiểm kê Pending
 
-05/12/2026: [08-system-review/System_Sync_Pending_Report_v1.5.md](../08-system-review/System_Sync_Pending_Report_v1.5.md). Bảo toàn nguồn và quyết định; bổ sung truy vết, test design, chỉ mục BR, Pending và quét nguồn. Không đóng Pending; không chạy ứng dụng.
+05/12/2026: [08-system-review/pending/System_Sync_Pending_Report_v1.5.md](../08-system-review/pending/System_Sync_Pending_Report_v1.5.md). Bảo toàn nguồn và quyết định; bổ sung truy vết, test design, chỉ mục BR, Pending và quét nguồn. Không đóng Pending; không chạy ứng dụng.
 
 ## v1.6 — phục hồi nguyên văn ba trang Thiết lập
 
-06/12/2026: 186 câu (35+85+66) và 21 Pending gốc (7+9+5); lưu 3 TXT byte-for-byte, thêm 3 spec Markdown/HTML, cập nhật chỉ mục; giữ lịch sử, không đóng gate, không chạy test. [Báo cáo](../08-system-review/Settings_Recovery_Three_Pages_v1.6.md).
+06/12/2026: 186 câu (35+85+66) và 21 Pending gốc (7+9+5); lưu 3 TXT byte-for-byte, thêm 3 spec Markdown/HTML, cập nhật chỉ mục; giữ lịch sử, không đóng gate, không chạy test. [Báo cáo](../08-system-review/recovery/Settings_Recovery_Three_Pages_v1.6.md).
 
 ## Snapshot lịch sử v1.7 — 06/12/2026
 
-42 Screen Spec Markdown (41 baseline giới hạn, RET-002 Draft); Thiết lập 11/13 có đặc tả chi tiết; 955/955 đã duyệt, 805 chi tiết, 90 tóm lược, 60 thiếu từng câu. 150 thiếu nguyên văn. Các số liệu trước v1.7 là snapshot lịch sử. [Báo cáo v1.7](../08-system-review/Settings_Recovery_Three_Pages_v1.7.md) · [Truy vết hiện hành](settings-decision-trace-v1.7.md) · [Pending hiện hành](pending-settings-register-v1.7.md) · [Danh mục tài liệu](../08-system-review/System_Traceability_Catalog_v1.7.md).
+42 Screen Spec Markdown (41 baseline giới hạn, RET-002 Draft); Thiết lập 11/13 có đặc tả chi tiết; 955/955 đã duyệt, 805 chi tiết, 90 tóm lược, 60 thiếu từng câu. 150 thiếu nguyên văn. Các số liệu trước v1.7 là snapshot lịch sử. [Báo cáo v1.7](../08-system-review/recovery/Settings_Recovery_Three_Pages_v1.7.md) · [Truy vết hiện hành](../09-archive/previous-versions/settings-decision-trace-v1.7.md) · [Pending hiện hành](../09-archive/previous-versions/pending-settings-register-v1.7.md) · [Danh mục tài liệu](../09-archive/previous-versions/System_Traceability_Catalog_v1.7.md).
 
 | Trang | Spec hiện hành | Số câu | Pending gốc |
 |---|---|---:|---:|

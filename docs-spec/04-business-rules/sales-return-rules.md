@@ -60,4 +60,4 @@ Nguồn chuẩn: customer-rules.md (BR-CUS).
 
 ## Hợp đồng Sổ quỹ v1.0 (04/12/2026)
 
-Chỉ chi tiền hoàn thực tế sau cấn nợ hóa đơn gốc và cap. RET-002 Draft v0.2, hàng đổi và refund phí/thuế/COD vẫn gate, không tạo phiếu chi giả. Không thay mốc restock. [BR-CASH](cashbook-rules.md) · [Dependency](../07-management/cashbook-integration-register.md).
+Chỉ chi tiền hoàn thực tế sau cấn nợ hóa đơn gốc và cap. RET-002 Draft v0.2, hàng đổi và refund phí/thuế/COD vẫn gate, không tạo phiếu chi giả. Không thay mốc restock. [BR-CASH](cashbook-rules.md) · [Dependency](../07-management/integrations/cashbook-integration-register.md).

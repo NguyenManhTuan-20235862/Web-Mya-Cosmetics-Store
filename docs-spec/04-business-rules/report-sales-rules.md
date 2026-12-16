@@ -18,4 +18,4 @@
 | BR-RSALES-011 | Thiếu dữ liệu | 051,053,096–098 | 0 khác N/A; source gate chưa đủ không trình bày như hoàn chỉnh; lỗi không dùng dữ liệu cũ dưới nhãn mới. |
 | BR-RSALES-012 | Tính toàn vẹn | 014,089,099–100 | Không sửa nguồn, không tạo hồ sơ báo cáo hoặc bật tính năng đã loại/Pending. |
 
-[BR-REV](revenue-rules.md) · [BR-REPORT](report-daily-rules.md) · [Hợp đồng nguồn](../07-management/report-sales-integration-register.md).
+[BR-REV](revenue-rules.md) · [BR-REPORT](report-daily-rules.md) · [Hợp đồng nguồn](../07-management/integrations/report-sales-integration-register.md).

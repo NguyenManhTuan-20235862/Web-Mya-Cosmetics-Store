@@ -97,7 +97,7 @@ Admin/Staff theo RBAC canonical. Quyền đọc báo cáo, doanh thu, cost, prof
 
 ## 11. Truy vết và điều kiện nghiệm thu
 
-[100 quyết định](../../../07-management/report-sales-decisions-v1.0.md) · [Ảnh tham chiếu](../../../01-reference-analysis/bao-cao/ban-hang/reference-notes.md) · [Features](../../../03-feature-specs/bao-cao/report-sales-features.md) · [BR](../../../04-business-rules/report-sales-rules.md) · [Flow](../../../05-user-flows/bao-cao/report-sales-flow.md) · [AC/TC](../../../06-testing/bao-cao/report-sales-ac-tc.md) · [Dependency](../../../07-management/report-sales-integration-register.md).
+[100 quyết định](../../../07-management/decisions/report-sales-decisions-v1.0.md) · [Ảnh tham chiếu](../../../01-reference-analysis/bao-cao/ban-hang/reference-notes.md) · [Features](../../../03-feature-specs/bao-cao/report-sales-features.md) · [BR](../../../04-business-rules/report-sales-rules.md) · [Flow](../../../05-user-flows/bao-cao/report-sales-flow.md) · [AC/TC](../../../06-testing/bao-cao/report-sales-ac-tc.md) · [Dependency](../../../07-management/integrations/report-sales-integration-register.md).
 
 Tái sử dụng [Viewer](../../../03-feature-specs/common/FT-COMMON-005-report-viewer.md) và [Chart](../../../03-feature-specs/common/FT-COMMON-006-report-chart.md), [BR-REV](../../../04-business-rules/revenue-rules.md). Các đề xuất kỹ thuật trong tài liệu không phải quyết định mới của chủ shop. Các source gate vẫn mở; không coi N/A là pass. 13 ảnh Pending và không cần bổ sung ngay:
 
