@@ -36,10 +36,11 @@ test('HH25 updates shared fields together and keeps the siblings’ private pric
     ],
   } });
   expect(created.status()).toBe(201);
-  await page.getByRole('link', { name: 'Hàng hóa', exact: true }).click();
-  await page.getByRole('searchbox', { name:'Tìm theo mã, tên hoặc mã vạch' }).fill(name);
+  // HH25 tests shared editing, not the transition from the unfiltered list.
+  // Open the filtered catalog directly so the group starts expanded with its actual result.
+  await page.goto('/products?' + new URLSearchParams({ q: name }));
   const toggle = page.getByRole('button', { name, exact: true });
-  if ((await toggle.getAttribute('aria-expanded')) !== 'true') await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true');
   await page.getByRole('button', { name: name + ' — Đỏ', exact: true }).click();
   await page.getByRole('region', { name: 'Chi tiết ' + firstSku }).getByRole('button', { name: 'Sửa thông tin chung' }).click();
   const form = page.getByRole('dialog', { name: 'Sửa thông tin chung' });
