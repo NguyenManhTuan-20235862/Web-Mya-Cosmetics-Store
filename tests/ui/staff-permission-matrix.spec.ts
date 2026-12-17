@@ -81,3 +81,11 @@ test('the active Staff workspace drops restricted routes and data on session ref
   await expect(page.getByRole('link', { name: 'Hàng hóa', exact: true })).toHaveCount(0);
   await expect(page).toHaveURL(/\/$/);
 });
+
+test('a Staff session without a permissions list keeps access denied', async ({ page }) => {
+  await page.route('**/api/v1/session', route => route.fulfill({ json: staff }));
+  await page.goto('/products');
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.getByRole('link', { name: 'Hàng hóa', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Thiết lập', exact: true })).toHaveCount(0);
+});

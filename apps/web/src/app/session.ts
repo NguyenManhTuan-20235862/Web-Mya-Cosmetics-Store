@@ -5,7 +5,7 @@ async function loadSession() {
   const result = await api.GET('/api/v1/session', { cache: 'no-store' });
   if (result.response.status === 401) return null;
   if (!result.data) throw new Error('Không thể kiểm tra phiên đăng nhập.');
-  return result.data;
+  return { ...result.data, permissions: Array.isArray(result.data.permissions) ? result.data.permissions : [] };
 }
 
 export type WorkspaceSession = NonNullable<Awaited<ReturnType<typeof loadSession>>>;
