@@ -597,7 +597,7 @@
   background: var(--mya-color-table-header);
 }
 .sale-payment-buttons { display: flex; gap: var(--mya-space-2); }
-.sale-payment-buttons .sale-delivery-toggle { flex: 0 0 6.5rem; }
+.sale-payment-buttons .sale-delivery-toggle { flex: 0 0 6.5rem; min-inline-size: 0; }
 .sale-payment-buttons > .button:last-child { flex: 1; }
 .sale-payment-action p, .sale-dialog-note { color: var(--mya-color-text-muted); }
 .sale-payment-action p { text-align: center; font-size: .75rem; }
