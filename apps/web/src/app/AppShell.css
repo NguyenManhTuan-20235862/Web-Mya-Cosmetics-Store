@@ -198,3 +198,12 @@
   .app-navigation-group > button > span { font-size: 0.7em; }
   .app-header-inner:has(.app-header-account):has(.app-navigation-group) .app-navigation { gap: 0; }
 }
+
+@media (48rem <= width < 55rem) {
+  .app-header-inner:has(.app-header-account):has(.app-navigation > :nth-child(5)) {
+    grid-template-columns: minmax(0, 4rem) minmax(0, 1fr);
+  }
+  .app-header-inner:has(.app-header-account) .app-navigation:has(> :nth-child(5)) {
+    flex-wrap: nowrap;
+  }
+}
