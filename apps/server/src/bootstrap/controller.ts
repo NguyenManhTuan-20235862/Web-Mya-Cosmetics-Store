@@ -37,6 +37,7 @@ import { applySharedEdit, previewSharedEdit, sharedUpdateSchema } from '../modul
 import { listProductCatalog, productCatalogQuery } from '../modules/catalog/products-page.js';
 import { forbidden, hasPermission, requireAdmin, requirePermissions } from '../modules/identity/permissions.js';
 import type { Auth } from '../modules/identity/session.js';
+import { readStaffPermissions, staffPermissionsInput, updateStaffPermissions } from '../modules/identity/staff-permissions.js';
 import type { StaffProvider } from '../modules/identity/staff-provider.js';
 import { listAvailableEmployees, createStaff, editStaff, setStaffActive, resetStaffPassword,
   staffCreateInput, staffEditInput, staffActiveInput, staffPasswordInput } from '../modules/identity/staff-accounts.js';
@@ -96,7 +97,7 @@ export class HttpController {
   @Get('auth/login') login(@Res() reply: FastifyReply) { return this.auth.start(reply); }
   @Get('auth/callback') callback(@Req() req: FastifyRequest, @Res() reply: FastifyReply) { return this.auth.callback(req, reply); }
   @Post('auth/logout') logout(@Req() req: FastifyRequest, @Res() reply: FastifyReply) { return this.auth.logout(req, reply); }
-  @Get('api/v1/session') async session(@Req() req: FastifyRequest) {
+  @Get('api/v1/session') @Header('Cache-Control', 'no-store') async session(@Req() req: FastifyRequest) {
     return { ...await this.auth.require(req), stocktakeWorkspace: this.businessStatusWrites };
   }
 
@@ -142,6 +143,19 @@ export class HttpController {
   async staffPassword(@Req() req: FastifyRequest, @Param('id') id: string, @Body() body: unknown) {
     const actor = await this.staffManager(req);
     return resetStaffPassword(this.db, actor, this.staffProvider, parse(z.uuid(), id), parse(staffPasswordInput, body));
+  }
+
+  @Get('api/v1/users/:id/permissions') @Header('Cache-Control', 'no-store')
+  async getStaffPermissions(@Req() req: FastifyRequest, @Param('id') id: string) {
+    const actor = await this.auth.require(req);
+    requireAdmin(actor);
+    return readStaffPermissions(this.db, actor, parse(z.uuid(), id));
+  }
+
+  @Put('api/v1/users/:id/permissions') @Header('Cache-Control', 'no-store')
+  async putStaffPermissions(@Req() req: FastifyRequest, @Param('id') id: string, @Body() body: unknown) {
+    const actor = await this.staffManager(req);
+    return updateStaffPermissions(this.db, actor, parse(z.uuid(), id), parse(staffPermissionsInput, body));
   }
 
   @Get('api/v1/users/:id') async userAccount(@Req() req: FastifyRequest, @Param('id') id: string) {

@@ -1,6 +1,6 @@
 # Thiết lập → Quản lý người dùng · Chặng 60–63
 
-**Chủ shop đã nghiệm thu [chặng 60](stage-60-verification.md) ngày 18/12/2026.** Phạm vi chỉ đọc đạt 51/51 ca cục bộ, gồm hai lỗi điều hướng đã sửa. Chặng 61 đã kiểm 267/267 ca cục bộ, chờ nghiệm thu. Chặng 62–63 chưa bắt đầu. Căn cứ ADR 0004, ADR 0015 và SCR-SETTINGS-USER-001.
+**Chủ shop đã nghiệm thu [chặng 60](stage-60-verification.md) ngày 18/12/2026.** Phạm vi chỉ đọc đạt 51/51 ca cục bộ, gồm hai lỗi điều hướng đã sửa. Chặng 61 đã kiểm 267/267 ca cục bộ, chờ nghiệm thu. Chặng 62 đã triển khai; Chặng 63 đang kiểm hồi quy và thu hồi quyền. Căn cứ ADR 0004, ADR 0015 và SCR-SETTINGS-USER-001.
 
 ## Nền đã có và điểm cần làm rõ
 
@@ -21,5 +21,5 @@
   - [x] Sửa tên và thông tin liên hệ, đặt mật khẩu tạm, khóa và kích hoạt lại.
   - [x] Bảo vệ chủ shop, thu hồi phiên, ghi lịch sử và khóa Store khi hồ sơ nghỉ việc.
   - [ ] Đồng bộ các trường bổ sung khi có hồ sơ Nhân viên đầy đủ. Chưa thay đổi realm thật.
-- [ ] **62 · Quyền theo module.** Admin cấu hình quyền cá nhân và phạm vi của mình/của người khác; không tự cấp quyền, không mở tính năng ngoài phạm vi. Backend áp dụng thay đổi ngay cả với phiên đang mở.
+- [x] **[62 · Quyền theo module](stage-62-implementation.md).** Admin cấu hình quyền cá nhân và phạm vi của mình/của người khác; không tự cấp quyền, không mở tính năng ngoài phạm vi. Backend áp dụng thay đổi ngay cả với phiên đang mở.
 - [ ] **63 · Nghiệm thu.** Kiểm thu hồi quyền/phiên, audit các thao tác thay đổi, hồi quy luồng đăng nhập, quyền trực tiếp API và các màn liên quan. Không triển khai hoặc sửa dữ liệu thật nếu chưa được giao riêng.

@@ -63,14 +63,24 @@ function AuthenticatedApp() {
   const cache = useQueryClient();
   const permissionRefresh = useRef(false);
   const refetchSession = session.refetch;
+  const accessVersion = session.data
+    ? JSON.stringify([session.data.id, session.data.role, [...session.data.permissions].sort(), session.data.stocktakeWorkspace])
+    : null;
+  const [appliedAccess, setAppliedAccess] = useState<string | null>(null);
+  useEffect(() => {
+    if (accessVersion !== appliedAccess) {
+      // The old routes have unmounted; do not reuse their data under a new scope.
+      cache.removeQueries({ predicate: query => query.queryKey[0] !== 'session' });
+      setAppliedAccess(accessVersion);
+    }
+  }, [accessVersion, appliedAccess, cache]);
   useEffect(() => {
     async function refreshAfterForbidden() {
       if (permissionRefresh.current) return;
       permissionRefresh.current = true;
       try {
-        const previous = cache.getQueryData<WorkspaceSession | null>(['session']);
         const next = await refetchSession();
-        if (next.isError || JSON.stringify(previous) !== JSON.stringify(next.data)) {
+        if (next.isError) {
           cache.removeQueries({ predicate: query => query.queryKey[0] !== 'session' });
         }
       } finally {
@@ -103,6 +113,7 @@ function AuthenticatedApp() {
     );
   }
 
+  if (accessVersion !== appliedAccess) return <main className="gate" role="status">Đang làm mới quyền truy cập.</main>;
   const { id } = session.data;
   const access = getWorkspaceAccess(session.data);
   const routes = getWorkspaceRoutes(access);
