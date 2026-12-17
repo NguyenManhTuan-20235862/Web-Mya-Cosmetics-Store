@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 
+import { mockCatalogSettings } from './catalog-settings-fixture.js';
 import { mockFlatProductCatalog } from './product-catalog-fixture.js';
 
 const unitId = 'b0b834c5-ff6c-4681-8a3b-fd037f65d371';
@@ -56,6 +57,12 @@ test('an admin manages units and assigns an existing SKU without changing the st
   await name.fill('Thỏi');
   await form.getByRole('button', { name: 'Lưu' }).click();
   await expect(page.getByRole('row', { name: /Thỏi/ })).toBeVisible();
+  await create.click();
+  await name.fill('  THỎI  ');
+  await expect(form.getByRole('alert')).toHaveText('Tên đơn vị tính đã tồn tại');
+  await expect(form.getByRole('button', { name: 'Lưu' })).toBeDisabled();
+  await form.getByRole('button', { name: 'Bỏ qua' }).click();
+  await form.getByRole('button', { name: 'Bỏ thay đổi' }).click();
   expect(await page.locator('html').evaluate(element => element.scrollWidth)).toBe(390);
 
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -73,7 +80,11 @@ test('an admin manages units and assigns an existing SKU without changing the st
   await page.getByRole('combobox', { name: 'Đơn vị tính', exact: true }).selectOption('');
   await expect(row.getByText('12 Thỏi')).toBeVisible();
 
+  await mockCatalogSettings(page);
+  await page.route('**/api/v1/product-attributes', route => route.fulfill({ json: [] }));
   await page.getByRole('link', { name: 'Thiết lập', exact: true }).click();
+  await page.getByRole('navigation', { name: 'Thiết lập hàng hóa', exact: true })
+    .getByRole('link', { name: 'Đơn vị tính', exact: true }).click();
   await page.getByRole('button', { name: 'Đổi tên Thỏi' }).click();
   const rename = page.getByRole('dialog', { name: 'Đổi tên đơn vị tính' });
   await rename.getByLabel('Tên đơn vị tính').fill('Trùng');

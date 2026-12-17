@@ -1,3 +1,6 @@
+import { up as addCounters } from '../../apps/server/migrations/015-document-counters.js';
+import { up as addPermissions } from '../../apps/server/migrations/014-account-permissions.js';
+import { testAccount, type Profile } from './accounts.js';
 import { createHash, randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { up as initial } from '../../apps/server/migrations/001-initial.js';
@@ -7,11 +10,12 @@ import { up as addVariants } from '../../apps/server/migrations/005-product-vari
 import { up as addNotes } from '../../apps/server/migrations/006-product-notes.js';
 import { up as addProductFavorites } from '../../apps/server/migrations/007-product-favorites.js';
 import { up as addProductStockThresholds } from '../../apps/server/migrations/008-product-stock-thresholds.js';
+import { up as addCatalog } from '../../apps/server/migrations/011-catalog-master-data.js';
 import { createApp } from '../../apps/server/src/bootstrap/app.js';
 import { createProductGroup, productGroupSchema } from '../../apps/server/src/modules/catalog/product-variants.js';
 import { listProductCatalog, productCatalogQuery } from '../../apps/server/src/modules/catalog/products-page.js';
 import type { Config } from '../../apps/server/src/platform/config.js';
-import { makeDb, type Role } from '../../apps/server/src/platform/db.js';
+import { makeDb } from '../../apps/server/src/platform/db.js';
 import { parse } from '../../apps/server/src/platform/problem.js';
 import { Storage } from '../../apps/server/src/platform/storage.js';
 
@@ -27,12 +31,11 @@ let color: string;
 let size: string;
 let originalStock: Awaited<ReturnType<typeof inventory>>;
 
-async function user(role: Role) {
-  return (await db.insertInto('users').values({ issuer: 'integration', subject: randomUUID(), display_name: role, role })
-    .returning('id').executeTakeFirstOrThrow()).id;
+async function user(role: Profile) {
+  return (await testAccount(db, role)).id;
 }
 
-async function headers(role: Role) {
+async function headers(role: Profile) {
   const token = randomUUID();
   await db.insertInto('sessions').values({ user_id: await user(role), expires_at: new Date(Date.now() + 600_000),
     token_hash: createHash('sha256').update(token).digest('hex') }).execute();
@@ -73,12 +76,15 @@ beforeAll(async () => {
   db = makeDb(url.href);
   await db.transaction().execute(async trx => {
     await initial(trx);
+    await addCounters(trx);
+    await addPermissions(trx);
     await addBaseUnits(trx);
     await addProductGroups(trx);
     await addVariants(trx);
     await addNotes(trx);
     await addProductFavorites(trx);
     await addProductStockThresholds(trx);
+    await addCatalog(trx);
   });
 
   admin = await user('ADMIN');
@@ -114,6 +120,22 @@ afterAll(async () => {
 });
 
 describe('product group creation', () => {
+  it('assigns consecutive codes in input order for blank and omitted variant SKUs', async () => {
+    const input = draft('AUTO');
+    const [first, second, third] = input.variants;
+    const { id } = await create({ ...input, variants: [
+      { ...first!, sku: ' ' }, { ...second!, sku: undefined }, { ...third!, sku: ' auto-manual ' },
+    ] });
+    const rows = await db.selectFrom('products').select(['sku', 'barcode'])
+      .where('product_group_id', '=', id).execute();
+    const firstSku = rows.find(row => row.barcode === first!.barcode.trim())?.sku;
+    const secondSku = rows.find(row => row.barcode === second!.barcode)?.sku;
+    expect(firstSku).toMatch(/^SP\d{6,}$/);
+    expect(secondSku).toMatch(/^SP\d{6,}$/);
+    expect(BigInt(secondSku!.slice(2))).toBe(BigInt(firstSku!.slice(2)) + 1n);
+    expect(rows.some(row => row.sku === 'AUTO-MANUAL')).toBe(true);
+  });
+
   it('stores five selected variant combinations and an audit entry with inventory untouched', async () => {
     const { id } = await create(draft('HAPPY'));
     const group = await db.selectFrom('product_groups').select('name').where('id', '=', id).executeTakeFirstOrThrow();
@@ -194,10 +216,11 @@ describe('product group creation', () => {
   it('requires a permitted role, a valid Origin and a stock-free payload through Fastify', async () => {
     const fastify = app.getHttpAdapter().getInstance();
     const url = '/api/v1/product-groups';
-    const staff = await headers('WAREHOUSE');
-    const payload = draft('API');
+    const staff = await headers('EDITOR');
+    const category = await db.insertInto('categories').values({ name: 'Danh mục API' }).returning('id').executeTakeFirstOrThrow();
+    const payload = { ...draft('API'), categoryId: category.id };
     expect((await fastify.inject({ method: 'POST', url, headers: { origin }, payload })).statusCode).toBe(401);
-    expect((await fastify.inject({ method: 'POST', url, headers: await headers('ORDERS'), payload })).statusCode).toBe(403);
+    expect((await fastify.inject({ method: 'POST', url, headers: await headers('NONE'), payload })).statusCode).toBe(403);
     const wrongOrigin = await fastify.inject({
       method: 'POST', url, headers: { ...staff, origin: 'http://localhost:5174' }, payload,
     });

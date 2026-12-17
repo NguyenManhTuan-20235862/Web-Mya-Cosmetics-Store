@@ -14,17 +14,43 @@ export function useSession() {
   return useQuery({ queryKey: ['session'], queryFn: loadSession });
 }
 
-export function getWorkspaceAccess(role: WorkspaceSession['role']) {
-  const canWriteInventory = role === 'ADMIN' || role === 'WAREHOUSE';
+export function getWorkspaceAccess(session: Pick<WorkspaceSession, 'role' | 'permissions' | 'stocktakeWorkspace'>) {
+  const isAdmin = session.role === 'ADMIN';
+  const has = (permission: string) => isAdmin || session.permissions.includes(permission);
+  const canViewProducts = has('product.view');
+  const canViewReceipts = has('purchase.view');
+  const canCreateReceipts = canViewReceipts && has('purchase.create');
+  const canViewPurchaseReturns = canViewReceipts && has('purchase.return.view');
   return {
-    canWriteInventory,
-    canManageUnits: role === 'ADMIN',
-    canSeeReceipts: canWriteInventory || role === 'ACCOUNTING',
-    canSeeLedger: canWriteInventory || role === 'ACCOUNTING',
+    isAdmin,
+    has,
+    canViewProducts,
+    canCreateProduct: has('product.create'),
+    canEditProduct: has('product.edit'),
+    canViewSalePrice: has('product.saleprice.view'),
+    canEditPrice: has('price.edit'),
+    canViewInactiveProducts: isAdmin || (canViewProducts && has('product.inactive.view')),
+    canViewSuppliers: has('supplier.view'),
+    canSeeLedger: canViewProducts && has('product.ledger.view'),
+    canManageUnits: isAdmin,
+    canManageProductSettings: isAdmin,
+    canViewReceipts,
+    canViewPurchaseReturns,
+    canCreatePurchaseReturns: canViewPurchaseReturns && has('purchase.return.create'),
+    canCompletePurchaseReturns: canViewPurchaseReturns && has('purchase.return.complete'),
+    canCreateReceipts,
+    canCompleteReceipts: canViewReceipts && has('purchase.complete'),
+    canPrintReceipts: canViewReceipts && has('purchase.print'),
+    canAccessReceipts: canViewReceipts,
+    canViewStocktake: (session.stocktakeWorkspace ?? import.meta.env.DEV) && has('stocktake.view'),
+    canViewBookings: canViewProducts && has('product.saleprice.view') && has('booking.view'),
+    canCreateBooking: has('booking.create'),
+    canCancelBooking: has('booking.cancel'),
+    canCreateStocktake: has('stocktake.view') && has('stocktake.create'),
   };
 }
 
 export async function signOut() {
-  const response = await fetch('/auth/logout', { method: 'POST' });
+  const { response } = await api.POST('/auth/logout');
   if (!response.ok) throw new Error('Không thể đăng xuất. Vui lòng thử lại.');
 }

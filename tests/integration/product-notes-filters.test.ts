@@ -1,3 +1,4 @@
+import { up as addPermissions } from '../../apps/server/migrations/014-account-permissions.js';
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { up as initial } from '../../apps/server/migrations/001-initial.js';
@@ -7,6 +8,7 @@ import { up as addProductVariants } from '../../apps/server/migrations/005-produ
 import { up as addProductNotes } from '../../apps/server/migrations/006-product-notes.js';
 import { up as addProductFavorites } from '../../apps/server/migrations/007-product-favorites.js';
 import { up as addProductStockThresholds } from '../../apps/server/migrations/008-product-stock-thresholds.js';
+import { up as addCatalog } from '../../apps/server/migrations/011-catalog-master-data.js';
 import {
   productNotesUpdateSchema,
   readProductNotes,
@@ -36,12 +38,12 @@ beforeAll(async () => {
   await root.schema.createSchema(schema).execute();
   url.searchParams.set('options', '-csearch_path=' + schema);
   db = makeDb(url.href);
-  for (const up of [initial, addBaseUnits, addProductGroups, addProductVariants, addProductNotes, addProductFavorites, addProductStockThresholds]) {
+  for (const up of [initial, addPermissions, addBaseUnits, addProductGroups, addProductVariants, addProductNotes, addProductFavorites, addProductStockThresholds, addCatalog]) {
     await db.transaction().execute(up);
   }
 
   await db.insertInto('users').values({
-    id: actorId, issuer: 'test', subject: 'editor', display_name: 'Editor', role: 'WAREHOUSE',
+    id: actorId, issuer: 'test', subject: 'editor', display_name: 'Editor', role: 'STAFF',
   }).execute();
   const unit = await db.insertInto('units').values({ name: 'Thỏi', normalized_name: 'thỏi' })
     .returning('id').executeTakeFirstOrThrow();
@@ -68,10 +70,11 @@ afterAll(async () => {
 
 describe('product notes', () => {
   it('reads defaults and uses the catalog visibility rule for inactive SKUs', async () => {
-    expect(await readProductNotes(db, editableId, 'ACCOUNTING')).toEqual(emptyNotes);
+    expect(await readProductNotes(db, editableId, 'STAFF')).toEqual(emptyNotes);
     expect(await readProductNotes(db, inactiveId, 'ADMIN')).toEqual(emptyNotes);
-    await expect(readProductNotes(db, inactiveId, 'WAREHOUSE')).rejects.toMatchObject({ status: 404 });
-    await expect(readProductNotes(db, inactiveAssignedId, 'ADMIN')).rejects.toMatchObject({ status: 404 });
+    await expect(readProductNotes(db, inactiveId, 'STAFF')).rejects.toMatchObject({ status: 404 });
+    expect(await readProductNotes(db, inactiveAssignedId, 'ADMIN')).toEqual(emptyNotes);
+    await expect(readProductNotes(db, inactiveAssignedId, 'STAFF')).rejects.toMatchObject({ status: 404 });
     await expect(readProductNotes(db, randomUUID(), 'ADMIN')).rejects.toMatchObject({ status: 404 });
     await expect(updateProductNotes(db, actorId, inactiveId, { orderNote: 'test' }))
       .rejects.toMatchObject({ status: 404 });
@@ -83,14 +86,14 @@ describe('product notes', () => {
       description: '  ' + text.normalize('NFD').replace('\n', '\r\n') + '  ',
       orderNote: 'Hàng mới',
     });
-    const sibling = await readProductNotes(db, siblingId, 'ORDERS');
+    const sibling = await readProductNotes(db, siblingId, 'STAFF');
     const expected = { ...emptyNotes, description: text, orderNote: 'Hàng mới' };
     expect(await updateProductNotes(db, actorId, editableId, input)).toEqual(expected);
     expect(await updateProductNotes(db, actorId, editableId, input)).toEqual(expected);
     const clear = productNotesUpdateSchema.parse({ description: ' \n\t ' });
     await updateProductNotes(db, actorId, editableId, clear);
-    expect(await readProductNotes(db, editableId, 'ORDERS')).toEqual({ ...expected, description: '' });
-    expect(await readProductNotes(db, siblingId, 'ORDERS')).toEqual(sibling);
+    expect(await readProductNotes(db, editableId, 'STAFF')).toEqual({ ...expected, description: '' });
+    expect(await readProductNotes(db, siblingId, 'STAFF')).toEqual(sibling);
     const logs = await db.selectFrom('audit_logs').select(['action', 'actor_id', 'details'])
       .where('entity_id', '=', editableId).execute();
     expect(logs).toEqual(expect.arrayContaining([
@@ -109,7 +112,7 @@ describe('product notes', () => {
     ]);
     await expect(updateProductNotes(db, randomUUID(), id, { invoiceNote: 'Không ghi' }))
       .rejects.toMatchObject({ code: '23503' });
-    expect(await readProductNotes(db, id, 'WAREHOUSE'))
+    expect(await readProductNotes(db, id, 'STAFF'))
       .toEqual({ description: 'Mô tả mới', orderNote: 'Ghi chú mới', invoiceNote: '' });
   });
 
@@ -122,7 +125,7 @@ describe('product notes', () => {
   });
 });
 
-const find = (query: Record<string, string>) => listProductCatalog(db, productCatalogQuery.parse(query), { id: actorId, role: 'WAREHOUSE' });
+const find = (query: Record<string, string>) => listProductCatalog(db, productCatalogQuery.parse(query), { id: actorId, role: 'STAFF', permissions: ['product.view', 'product.saleprice.view'] });
 const skuIds = async (query: Record<string, string>) =>
   (await find(query)).items.flatMap(item => item.skus.map(sku => sku.id));
 

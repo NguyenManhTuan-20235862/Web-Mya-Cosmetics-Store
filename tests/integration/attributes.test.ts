@@ -1,8 +1,10 @@
+import { up as addPermissions } from '../../apps/server/migrations/014-account-permissions.js';
+import { testAccount, type Profile } from './accounts.js';
 import { createHash, randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { createApp } from '../../apps/server/src/bootstrap/app.js';
 import type { Config } from '../../apps/server/src/platform/config.js';
-import { makeDb, type Role } from '../../apps/server/src/platform/db.js';
+import { makeDb } from '../../apps/server/src/platform/db.js';
 import { up as initial } from '../../apps/server/migrations/001-initial.js';
 import { up as baseUnits } from '../../apps/server/migrations/002-product-base-units.js';
 import { up as productGroups } from '../../apps/server/migrations/003-product-groups.js';
@@ -17,10 +19,8 @@ let db: ReturnType<typeof makeDb>;
 let storage: Storage;
 let app: Awaited<ReturnType<typeof createApp>>;
 
-async function session(role: Role) {
-  const { id } = await db.insertInto('users')
-    .values({ issuer: 'test', subject: randomUUID(), display_name: role, role })
-    .returning('id').executeTakeFirstOrThrow();
+async function session(role: Profile) {
+  const { id } = await testAccount(db, role);
   const token = randomUUID();
   await db.insertInto('sessions').values({
     user_id: id, expires_at: new Date(Date.now() + 600_000),
@@ -37,6 +37,7 @@ beforeAll(async () => {
   database.searchParams.set('options', '-csearch_path=' + schema);
   db = makeDb(database.href);
   await initial(db);
+  await db.transaction().execute(addPermissions);
   await db.transaction().execute(baseUnits);
   await db.transaction().execute(productGroups);
   await db.transaction().execute(variants);
@@ -64,8 +65,8 @@ afterAll(async () => {
 it('allows warehouse reads and reserves mutations for admins on the configured origin', async () => {
   const fastify = app.getHttpAdapter().getInstance();
   const admin = await session('ADMIN');
-  const warehouse = await session('WAREHOUSE');
-  const orders = await session('ORDERS');
+  const warehouse = await session('EDITOR');
+  const orders = await session('NONE');
   const payload = { name: 'Dung tích' };
   const itemUrl = url + '/' + randomUUID();
 
@@ -127,8 +128,11 @@ it('keeps SKU values intact across rename and rejects deletion of a referenced a
   expect(created.statusCode).toBe(201);
   const { id } = created.json();
   const itemUrl = url + '/' + id;
-  const product = await db.insertInto('products').values({ sku: 'REFERENCED-ATTR', name: 'Hàng mẫu' })
+  const product = await db.insertInto('products').values({ sku: 'REFERENCED-ATTR', name: 'Hàng mẫu',
+    barcode: '001300', sale_price_vnd: '19000' }).returning(['id', 'sku', 'barcode', 'sale_price_vnd']).executeTakeFirstOrThrow();
+  const warehouse = await db.insertInto('warehouses').values({ code: 'ATTR', name: 'Kho thử thuộc tính' })
     .returning('id').executeTakeFirstOrThrow();
+  await db.insertInto('stock_balances').values({ warehouse_id: warehouse.id, product_id: product.id, on_hand: 8 }).execute();
   const value = { product_id: product.id, attribute_id: id, value: 'Lớn' };
   await db.insertInto('product_variant_values').values(value).execute();
 
@@ -141,6 +145,9 @@ it('keeps SKU values intact across rename and rejects deletion of a referenced a
   expect((await fastify.inject({ method: 'GET', url, headers })).json()).toContainEqual({ id, name: 'Cỡ' });
   expect(await db.selectFrom('product_variant_values').select(['product_id', 'attribute_id', 'value'])
     .where('product_id', '=', product.id).execute()).toEqual([value]);
+  expect(await db.selectFrom('products').select(['id', 'sku', 'barcode', 'sale_price_vnd']).execute()).toEqual([product]);
+  expect(await db.selectFrom('stock_balances').select(['product_id', 'on_hand']).execute())
+    .toEqual([{ product_id: product.id, on_hand: 8 }]);
   expect(await db.selectFrom('audit_logs').select('id').where('actor_id', '=', actor)
-    .where('action', '=', 'product_attribute.delete').execute()).toEqual([]);
+    .where('entity_id', '=', id).where('action', '=', 'product_attribute.delete').execute()).toEqual([]);
 });

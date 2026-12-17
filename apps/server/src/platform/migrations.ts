@@ -1,3 +1,19 @@
+import { up as stocktakeFavorites, down as rollbackStocktakeFavorites } from '../../migrations/036-stocktake-favorites.js';
+import { up as stocktakeFinalization, down as rollbackStocktakeFinalization } from '../../migrations/033-stocktake-finalization.js';
+import { up as stocktakeDraftVersion, down as rollbackStocktakeDraftVersion } from '../../migrations/032-stocktake-draft-version.js';
+import { up as purchaseReturnAccounting, down as rollbackPurchaseReturnAccounting } from '../../migrations/030-purchase-return-accounting.js';
+import { up as purchaseReturns, down as rollbackPurchaseReturns } from '../../migrations/029-purchase-returns.js';
+import { up as stocktakeColumnExpansion, down as rollbackStocktakeColumnExpansion } from '../../migrations/035-stocktake-column-expansion.js';
+import { up as stocktakeListColumns, down as rollbackStocktakeListColumns } from '../../migrations/034-stocktake-list-columns.js';
+import { up as purchaseReturnListPreferences, down as rollbackPurchaseReturnListPreferences } from '../../migrations/031-purchase-return-list-preferences.js';
+import { up as receiptListPreferences, down as rollbackReceiptListPreferences } from '../../migrations/028-receipt-list-preferences.js';
+import { up as receiptWorkspace, down as rollbackReceiptWorkspace } from '../../migrations/026-receipt-workspace.js';
+import { up as receiptWorkspacePosting, down as rollbackReceiptWorkspacePosting } from '../../migrations/027-workspace-receipt-post.js';
+import { up as supplierListColumns, down as rollbackSupplierListColumns } from '../../migrations/025-supplier-list-columns.js';
+import { up as supplierDirectory, down as rollbackSupplierDirectory } from '../../migrations/024-supplier-directory.js';
+import { up as bookingPosLink, down as rollbackBookingPosLink } from '../../migrations/023-booking-pos-link.js';
+import { up as localPosSource, down as rollbackLocalPosSource } from '../../migrations/022-local-pos-source.js';
+import { up as bookingDemand, down as rollbackBookingDemand } from '../../migrations/021-booking-demand.js';
 import { Migrator, type Kysely } from 'kysely';
 import { up as initial } from '../../migrations/001-initial.js';
 import { up as productBaseUnits } from '../../migrations/002-product-base-units.js';
@@ -7,9 +23,22 @@ import { up as productVariants } from '../../migrations/005-product-variants.js'
 import { up as productNotes } from '../../migrations/006-product-notes.js';
 import { up as productFavorites } from '../../migrations/007-product-favorites.js';
 import { up as productStockThresholds } from '../../migrations/008-product-stock-thresholds.js';
+import { up as inventoryLedger } from '../../migrations/009-inventory-ledger.js';
+import { up as inventoryCost } from '../../migrations/010-inventory-cost.js';
+import { up as catalogMasterData } from '../../migrations/011-catalog-master-data.js';
+import { up as productUnits } from '../../migrations/012-product-units.js';
+import { up as inventoryPosts } from '../../migrations/013-inventory-posts.js';
 import type { Schema } from './db.js';
 
-const migrations = {
+import { up as accountPermissions } from '../../migrations/014-account-permissions.js';
+
+import { up as salePriceLists, down as rollbackSalePriceLists } from '../../migrations/017-sale-price-lists.js';
+import { up as stockLedgerHistory, down as rollbackStockLedgerHistory } from '../../migrations/018-stock-ledger-history.js';
+import { up as stocktakeDrafts, down as rollbackStocktakeDrafts } from '../../migrations/019-stocktake-drafts.js';
+import { up as productImages, down as rollbackProductImages } from '../../migrations/016-product-images.js';
+import { up as documentCounters } from '../../migrations/015-document-counters.js';
+
+export const migrations = {
   '001_initial': { up: initial },
   '002_product_base_units': { up: productBaseUnits },
   '003_product_groups': { up: productGroups },
@@ -18,10 +47,37 @@ const migrations = {
   '006_product_notes': { up: productNotes },
   '007_product_favorites': { up: productFavorites },
   '008_product_stock_thresholds': { up: productStockThresholds },
+  '009_inventory_ledger': { up: inventoryLedger },
+  '010_inventory_cost': { up: inventoryCost },
+  '011_catalog_master_data': { up: catalogMasterData },
+  '012_product_units': { up: productUnits },
+  '013_inventory_posts': { up: inventoryPosts },
+  '014_account_permissions': { up: accountPermissions },
+  '015_document_counters': { up: documentCounters },
+  '016_product_images': { up: productImages, down: rollbackProductImages },
+  '017_sale_price_lists': { up: salePriceLists, down: rollbackSalePriceLists },
+  '018_stock_ledger_history': { up: stockLedgerHistory, down: rollbackStockLedgerHistory },
+  '019_stocktake_drafts': { up: stocktakeDrafts, down: rollbackStocktakeDrafts },
+  '021_booking_demand': { up: bookingDemand, down: rollbackBookingDemand },
+  '022_local_pos_source': { up: localPosSource, down: rollbackLocalPosSource },
+  '023_booking_pos_link': { up: bookingPosLink, down: rollbackBookingPosLink },
+  '024_supplier_directory': { up: supplierDirectory, down: rollbackSupplierDirectory },
+  '025_supplier_list_columns': { up: supplierListColumns, down: rollbackSupplierListColumns },
+  '026_receipt_workspace': { up: receiptWorkspace, down: rollbackReceiptWorkspace },
+  '027_workspace_receipt_post': { up: receiptWorkspacePosting, down: rollbackReceiptWorkspacePosting },
+  '028_receipt_list_preferences': { up: receiptListPreferences, down: rollbackReceiptListPreferences },
+  '029_purchase_returns': { up: purchaseReturns, down: rollbackPurchaseReturns },
+  '030_purchase_return_accounting': { up: purchaseReturnAccounting, down: rollbackPurchaseReturnAccounting },
+  '031_purchase_return_list_preferences': { up: purchaseReturnListPreferences, down: rollbackPurchaseReturnListPreferences },
+  '032_stocktake_draft_version': { up: stocktakeDraftVersion, down: rollbackStocktakeDraftVersion },
+  '033_stocktake_finalization': { up: stocktakeFinalization, down: rollbackStocktakeFinalization },
+  '034_stocktake_list_columns': { up: stocktakeListColumns, down: rollbackStocktakeListColumns },
+  '035_stocktake_column_expansion': { up: stocktakeColumnExpansion, down: rollbackStocktakeColumnExpansion },
+  '036_stocktake_favorites': { up: stocktakeFavorites, down: rollbackStocktakeFavorites },
 };
 
-export async function migrate(db: Kysely<Schema>) {
-  const migrator = new Migrator({ db, provider: { async getMigrations() { return migrations; } } });
+export async function migrate(db: Kysely<Schema>, migrationTableSchema?: string) {
+  const migrator = new Migrator({ db, ...(migrationTableSchema ? { migrationTableSchema } : {}), provider: { async getMigrations() { return migrations; } } });
   const result = await migrator.migrateToLatest();
   if (result.error) throw result.error;
   return result.results ?? [];

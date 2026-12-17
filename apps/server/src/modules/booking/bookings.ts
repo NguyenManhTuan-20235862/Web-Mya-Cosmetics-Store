@@ -1,0 +1,162 @@
+import { createHash } from 'node:crypto';
+import { sql, type Kysely } from 'kysely';
+import { z } from 'zod';
+import type { Schema } from '../../platform/db.js';
+import { nextDocumentCode } from '../../platform/document-codes.js';
+import { Problem } from '../../platform/problem.js';
+
+const lineInput = z.strictObject({
+  productId: z.uuid().toLowerCase(), unitId: z.uuid().toLowerCase().optional(), quantity: z.int().positive().max(1_000_000),
+});
+export const bookingInput = z.strictObject({
+  requestId: z.uuid().toLowerCase(), note: z.string().trim().max(500).default(''),
+  lines: z.array(lineInput).min(1).max(100)
+    .refine(lines => new Set(lines.map(line => line.productId)).size === lines.length, 'Mỗi SKU chỉ có một dòng'),
+});
+export const bookingCancelInput = z.strictObject({ reason: z.string().trim().min(1).max(500) });
+type Command = z.infer<typeof bookingInput>;
+type Status = 'DRAFT' | 'OPEN' | 'CANCELLED' | 'COMPLETED';
+type Booking = { id: string; code: string; status: Status };
+type BookingLine = { productId: string; sku: string; name: string; unitId: string; unit: string;
+  quantity: number; quantityBase: number; unitPriceVnd: string };
+type ListRecord = Booking & { createdAt: Date; note: string; canOpen: boolean; canCancel: boolean; canConvert: boolean; lines: BookingLine[] };
+
+export async function listBookings(db: Kysely<Schema>, actorId: string, canViewOthers: boolean,
+  capabilities: { canOpen: boolean; canCancel: boolean; canCancelOthers: boolean; canConvert?: boolean } = { canOpen: false, canCancel: false, canCancelOthers: false, canConvert: false }) {
+  const result = await sql<ListRecord>`
+    with visible as (
+      select id, code, status, created_at, note, created_by, origin_order_code from bookings
+      where ${canViewOthers} or created_by = ${actorId}
+      order by created_at desc, id desc limit 100
+    )
+    select b.id, b.code, b.status, b.created_at as "createdAt", b.note,
+      (${capabilities.canOpen} and b.status='DRAFT' and b.created_by=${actorId}) as "canOpen",
+      (${capabilities.canCancel} and b.status in ('DRAFT','OPEN') and (b.created_by=${actorId} or ${capabilities.canCancelOthers})) as "canCancel",
+      (${capabilities.canConvert ?? false} and b.status='OPEN' and b.origin_order_code is null) as "canConvert",
+      jsonb_agg(jsonb_build_object('productId', l.product_id, 'sku', l.sku_snapshot,
+        'name', l.name_snapshot, 'unitId', l.unit_id, 'unit', l.unit_snapshot, 'quantity', l.quantity,
+        'quantityBase', l.quantity_base, 'unitPriceVnd', l.unit_price_vnd::text) order by l.position) as lines
+    from visible b join booking_lines l on l.booking_id = b.id
+    group by b.id,b.code,b.status,b.created_at,b.note,b.created_by,b.origin_order_code order by b.created_at desc,b.id desc
+  `.execute(db);
+  return { items: result.rows };
+}
+
+export async function createBooking(db: Kysely<Schema>, actorId: string, command: Command) {
+  return db.transaction().execute(async trx => {
+    const request = 'booking:' + actorId + ':' + command.requestId;
+    await sql`select pg_advisory_xact_lock(hashtextextended(${request}, 0))`.execute(trx);
+    const hash = createHash('sha256').update(JSON.stringify(command)).digest('hex');
+    const { rows: [replay] } = await sql<Booking & { input_hash: string }>`
+      select id,code,status,input_hash from bookings where created_by = ${actorId} and request_id = ${command.requestId}
+    `.execute(trx);
+    if (replay) {
+      if (replay.input_hash !== hash) throw new Problem(409, 'BOOKING_REQUEST_CONFLICT', 'Mã gửi phiếu đã dùng cho dữ liệu khác');
+      return { id: replay.id, code: replay.code, status: replay.status };
+    }
+    const ids = command.lines.map(line => line.productId);
+    const products = await trx.selectFrom('products').select(['id','sku','name','base_unit_id','active','sale_price_vnd'])
+      .where('id','in',ids).orderBy('id').forUpdate().execute();
+    if (products.length !== ids.length || products.some(product => !product.active)) {
+      throw new Problem(422, 'BOOKING_SKU_UNAVAILABLE', 'Có SKU không tồn tại hoặc đã ngừng kinh doanh');
+    }
+    const units = await trx.selectFrom('product_units as pu').innerJoin('units as u','u.id','pu.unit_id')
+      .select(['pu.product_id','pu.unit_id','pu.factor','pu.sale_price_vnd','u.name'])
+      .where('pu.product_id','in',ids).where('pu.active','=',true).where('pu.direct_sale','=',true)
+      .orderBy('pu.product_id').orderBy('pu.unit_id').forUpdate('pu').execute();
+    const lines = command.lines.map(line => {
+      const product = products.find(row => row.id === line.productId)!;
+      const unit = units.find(row => row.product_id === product.id && row.unit_id === (line.unitId ?? product.base_unit_id));
+      if (!unit) throw new Problem(422, 'BOOKING_UNIT_INVALID', 'Đơn vị đã ngừng dùng hoặc không bán trực tiếp');
+      if (line.quantity > Math.floor(2_147_483_647 / unit.factor)) {
+        throw new Problem(422, 'QUANTITY_OVERFLOW', 'Số lượng quy đổi vượt giới hạn');
+      }
+      const price = unit.sale_price_vnd ?? (product.sale_price_vnd === null
+        ? null : String(BigInt(product.sale_price_vnd) * BigInt(unit.factor)));
+      if (price === null || price.length > 18) throw new Problem(422, 'BOOKING_PRICE_MISSING', 'SKU chưa có giá bán hợp lệ');
+      return { line, product, unit, price };
+    });
+    const code = await nextDocumentCode(trx, 'DH');
+    const { rows: [booking] } = await sql<Booking>`
+      insert into bookings (code,created_by,note,request_id,input_hash)
+      values (${code},${actorId},${command.note},${command.requestId},${hash}) returning id,code,status
+    `.execute(trx);
+    if (!booking) throw new Error('Booking insert did not return a row');
+    const values = lines.map(({ line, product, unit, price }, position) => sql`(${booking.id}, ${product.id}, ${unit.unit_id},
+      ${position},${product.sku},${product.name},${unit.name},${line.quantity},${unit.factor},${price})`);
+    await sql`insert into booking_lines (booking_id,product_id,unit_id,position,sku_snapshot,name_snapshot,unit_snapshot,quantity,unit_factor,unit_price_vnd)
+      values ${sql.join(values)}`.execute(trx);
+    const used = lines.map(({ product, unit }) => sql`(${product.id}::uuid,${unit.unit_id}::uuid)`);
+    await sql`update product_units set used = true where (product_id,unit_id) in (${sql.join(used)}) and not used`.execute(trx);
+    await trx.insertInto('audit_logs').values({ actor_id: actorId, action: 'booking.draft', entity_id: booking.id,
+      details: JSON.stringify({ lineCount: lines.length }) }).execute();
+    return booking;
+  });
+}
+
+export async function openBooking(db: Kysely<Schema>, actorId: string, id: string, canViewOthers: boolean) {
+  return db.transaction().execute(async trx => {
+    const { rows: [current] } = await sql<Booking & { created_by: string }>`
+      select id,code,status,created_by from bookings where id=${id} for update
+    `.execute(trx);
+    if (!current || (!canViewOthers && current.created_by !== actorId)) {
+      throw new Problem(404, 'BOOKING_NOT_FOUND', 'Không tìm thấy phiếu đặt');
+    }
+    if (current.created_by !== actorId) throw new Problem(403, 'FORBIDDEN', 'Bạn không có quyền mở phiếu đặt của người khác');
+    if (current.status === 'OPEN') return { id, code: current.code, status: current.status };
+    if (current.status === 'COMPLETED') throw new Problem(409, 'BOOKING_COMPLETED', 'Phiếu đặt đã lập hóa đơn');
+    if (current.status !== 'DRAFT') throw new Problem(409, 'BOOKING_CANCELLED', 'Phiếu đặt đã hủy');
+    const lines = await sql<{ product_id: string; unit_id: string; unit_factor: number }>`
+      select product_id,unit_id,unit_factor from booking_lines where booking_id=${id}
+    `.execute(trx);
+    const ids = lines.rows.map(line => line.product_id);
+    const products = await trx.selectFrom('products').select(['id','active'])
+      .where('id','in',ids).orderBy('id').forUpdate().execute();
+    if (!products.length || products.length !== ids.length || products.some(product => !product.active)) {
+      throw new Problem(409,'BOOKING_SKU_UNAVAILABLE','Có SKU đã ngừng kinh doanh');
+    }
+    const units = await trx.selectFrom('product_units').select(['product_id','unit_id','factor'])
+      .where('product_id','in',ids).where('active','=',true).where('direct_sale','=',true)
+      .orderBy('product_id').orderBy('unit_id').forUpdate().execute();
+    if (lines.rows.some(line => !units.some(unit => unit.product_id === line.product_id && unit.unit_id === line.unit_id && unit.factor === line.unit_factor))) {
+      throw new Problem(409, 'BOOKING_UNIT_INVALID', 'Đơn vị không còn hợp lệ');
+    }
+    const { rows: [opened] } = await sql<Booking>`update bookings set status='OPEN' where id=${id} returning id,code,status`.execute(trx);
+    await trx.insertInto('audit_logs').values({ actor_id: actorId, action: 'booking.open', entity_id: id, details: '{}' }).execute();
+    return opened!;
+  });
+}
+
+export async function cancelBooking(db: Kysely<Schema>, actorId: string, id: string,
+  input: z.infer<typeof bookingCancelInput>, canViewOthers: boolean, canCancelOthers: boolean) {
+  return db.transaction().execute(async trx => {
+    const { rows: [current] } = await sql<Booking & { created_by: string }>`
+      select id,code,status,created_by from bookings where id=${id} for update
+    `.execute(trx);
+    if (!current || (!canViewOthers && current.created_by !== actorId)) {
+      throw new Problem(404, 'BOOKING_NOT_FOUND', 'Không tìm thấy phiếu đặt');
+    }
+    if (!canCancelOthers && current.created_by !== actorId) {
+      throw new Problem(403, 'FORBIDDEN', 'Bạn không có quyền hủy phiếu đặt của người khác');
+    }
+    if (current.status === 'COMPLETED') throw new Problem(409, 'BOOKING_COMPLETED', 'Phiếu đặt đã lập hóa đơn');
+    if (current.status === 'CANCELLED') return { id, code: current.code, status: current.status };
+    const { rows: [cancelled] } = await sql<Booking>`
+      update bookings set status='CANCELLED', cancelled_at=now(), cancelled_by=${actorId}, cancellation_reason=${input.reason}
+      where id=${id} returning id,code,status
+    `.execute(trx);
+    await trx.insertInto('audit_logs').values({ actor_id: actorId, action: 'booking.cancel', entity_id: id, details: '{}' }).execute();
+    return cancelled!;
+  });
+}
+
+// Quantities are in the base unit. Never use this read as an inventory reservation.
+export async function bookingDemandTotals(db: Kysely<Schema>, productIds: readonly string[]) {
+  if (!productIds.length) return new Map<string, string>();
+  const { rows } = await sql<{ id: string; quantity: string }>`
+    select l.product_id as id,sum(l.quantity_base)::text as quantity
+    from booking_lines l join bookings b on b.id=l.booking_id and b.status='OPEN'
+    where l.product_id = any(${productIds}::uuid[]) group by l.product_id
+  `.execute(db);
+  return new Map(rows.map(({ id, quantity }) => [id, quantity] as const));
+}

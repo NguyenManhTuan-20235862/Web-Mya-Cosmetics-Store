@@ -1,0 +1,21 @@
+# Thiết lập → Quản lý người dùng · Chặng 60–63
+
+**Chủ shop đã nghiệm thu [chặng 60](stage-60-verification.md) ngày 18/12/2026.** Phạm vi chỉ đọc đạt 51/51 ca cục bộ, gồm hai lỗi điều hướng đã sửa. Chặng 61–63 chưa bắt đầu. Căn cứ ADR 0004, ADR 0015 và SCR-SETTINGS-USER-001.
+
+## Nền đã có và điểm cần làm rõ
+
+- PM-03, DB-05, BE-03 là nền đã nghiệm thu. Migration 014 giới hạn Admin đang hoạt động duy nhất, bảo vệ chủ shop, có bảng quyền theo tài khoản và khóa duy nhất trên liên kết `employees.user_id`; phiên đọc trạng thái và quyền từ DB ở từng yêu cầu.
+- Kho lưu `users` và hồ sơ `employees` dùng chung, nhưng chưa có trường tên đăng nhập, điện thoại, email trong hai bảng này. Màn Nhân viên hiện là bản xem thử. Không lấy dữ liệu mẫu, tên hiển thị, ID OIDC hay dữ liệu Keycloak chưa đối soát làm thông tin thật. Trường thiếu hiển thị `—`; tìm theo các trường có nguồn lưu đúng. Không tự tạo hồ sơ giả cho dòng cũ thiếu liên kết.
+- Không quản lý theo chi nhánh, không có vai trò tùy chỉnh, chỉ một Admin chủ shop; Staff mới không có quyền và phải liên kết một hồ sơ nhân viên bằng ID nội bộ. Ẩn chọn nhiều và khung giờ truy cập ở cả UI lẫn API.
+
+## Chặng 60 · Chỉ đọc thông tin tài khoản
+
+- [x] **Backend.** Danh sách và chi tiết chỉ dành cho Admin. Đề xuất `GET /api/v1/users` và `GET /api/v1/users/{id}` (hợp đồng chốt trước khi lập trình). Danh sách phân trang ổn định, tìm tên có/không dấu; tìm tên đăng nhập/điện thoại/email nếu có nguồn đã lưu; lọc vai trò và trạng thái, mặc định đang hoạt động. Detail hiển thị liên kết hồ sơ theo ID, có trạng thái rõ cho dữ liệu cũ thiếu liên kết, không ghi thay đổi tài khoản. Trả về đúng trường cần hiển thị; không trả thông tin xác thực hay ID nội bộ của Keycloak. Chưa mở API cấp quyền hoặc audit biến động trong chặng chỉ đọc này.
+- [x] **Giao diện.** Mở từ Thiết lập → Quản lý người dùng. Tab mặc định Tài khoản người dùng; tab vai trò chỉ giải thích Admin/Staff. Năm cột mặc định theo đặc tả, hiển thị thiếu dữ liệu bằng `—`; nhãn Tôi, trạng thái, chi tiết tài khoản, tìm kiếm, bộ lọc và nút Đặt lại về Đang hoạt động. Đóng bộ lọc không xóa điều kiện. Chỉ cấu hình cột bổ sung có nguồn dữ liệu, giữ ít nhất một cột nếu bật cấu hình. Không hiện nút thao tác chưa hoạt động.
+- [x] **Hợp đồng và nghiệm thu.** Đối chiếu ADR và bộ dữ liệu thử, chốt OpenAPI và hợp đồng lỗi, sinh lại typed client, ghép UI/API, kiểm tải/rỗng/lỗi, mobile và deep link. Admin thấy đúng dữ liệu, Staff và phiên chưa đăng nhập bị chặn tại API; Staff không có menu/route. Kiểm mức tối thiểu dữ liệu trả về, các bộ lọc và mock không lọt vào màn thật. Chỉ ghi kết quả đã chạy local.
+
+## Chặng sau
+
+- [ ] **61 · Vòng đời.** Tạo, sửa, khóa/kích hoạt lại Staff, liên kết hồ sơ thực, tên đăng nhập duy nhất không phân biệt hoa thường; tích hợp Keycloak và thu hồi phiên khi khóa, không có đường hạ quyền/khóa chủ shop. Đặt lại mật khẩu theo luồng được chốt, không bao giờ đọc mật khẩu hiện tại hoặc ghi mật khẩu vào audit; chưa đụng realm thật.
+- [ ] **62 · Quyền theo module.** Admin cấu hình quyền cá nhân và phạm vi của mình/của người khác; không tự cấp quyền, không mở tính năng ngoài phạm vi. Backend áp dụng thay đổi ngay cả với phiên đang mở.
+- [ ] **63 · Nghiệm thu.** Kiểm thu hồi quyền/phiên, audit các thao tác thay đổi, hồi quy luồng đăng nhập, quyền trực tiếp API và các màn liên quan. Không triển khai hoặc sửa dữ liệu thật nếu chưa được giao riêng.

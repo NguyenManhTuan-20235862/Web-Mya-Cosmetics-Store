@@ -38,7 +38,7 @@ jobs:
       - run: docker compose -f infra/compose.yaml up -d --wait --wait-timeout 220
       - run: cp .env.example .env
       - run: pnpm db:migrate
-      - run: pnpm db:seed:dev
+      - run: pnpm --filter @mya/server run db:seed:dev --e2e
       - run: pnpm storage:setup:dev
       - run: pnpm test:integration
       - run: pnpm test:e2e

@@ -1,3 +1,4 @@
+import { up as addPermissions } from '../../apps/server/migrations/014-account-permissions.js';
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { up as initial } from '../../apps/server/migrations/001-initial.js';
@@ -28,6 +29,7 @@ beforeAll(async () => {
   url.searchParams.set('options', '-csearch_path=' + schema);
   db = makeDb(url.href);
   await initial(db);
+  await db.transaction().execute(addPermissions);
   await addBaseUnits(db);
   await db.transaction().execute(addProductGroups);
   await db.transaction().execute(addProductVariants);
@@ -69,23 +71,25 @@ afterAll(async () => {
 
 describe('related SKUs', () => {
   it('returns the current SKU and active siblings sorted by SKU with active warehouse stock', async () => {
-    expect(await listRelatedSkus(db, currentId, 'ORDERS')).toStrictEqual([
+    expect(await listRelatedSkus(db, currentId, 'STAFF')).toStrictEqual([
       { id: siblingId, sku: 'SON-01', name: 'Cam', onHand: 0, minStock: 5, maxStock: 999_999_999, baseUnit: null },
       { id: currentId, sku: 'SON-02', name: 'Đỏ', onHand: 3, minStock: 5, maxStock: 999_999_999, baseUnit, salePrice: 0 },
     ]);
   });
 
-  it('includes only the requested archived SKU for the admin unassigned-unit audit', async () => {
+  it('includes only the requested archived SKU for an admin, including an assigned SKU', async () => {
     const rows = await listRelatedSkus(db, archivedUnassignedId, 'ADMIN');
     expect(rows.map(row => row.id)).toEqual([siblingId, currentId, archivedUnassignedId]);
-    await expect(listRelatedSkus(db, archivedUnassignedId, 'WAREHOUSE'))
+    await expect(listRelatedSkus(db, archivedUnassignedId, 'STAFF'))
       .rejects.toMatchObject({ status: 404, code: 'PRODUCT_NOT_FOUND' });
-    await expect(listRelatedSkus(db, archivedAssignedId, 'ADMIN'))
+    expect((await listRelatedSkus(db, archivedAssignedId, 'ADMIN')).map(row => row.id))
+      .toEqual([siblingId, currentId, archivedAssignedId]);
+    await expect(listRelatedSkus(db, archivedAssignedId, 'STAFF'))
       .rejects.toMatchObject({ status: 404, code: 'PRODUCT_NOT_FOUND' });
   });
 
   it('returns an empty array for standalone SKUs and a 404 for unknown SKUs', async () => {
-    expect(await listRelatedSkus(db, standaloneId, 'ACCOUNTING')).toEqual([]);
+    expect(await listRelatedSkus(db, standaloneId, 'STAFF')).toEqual([]);
     await expect(listRelatedSkus(db, randomUUID(), 'ADMIN'))
       .rejects.toMatchObject({ status: 404, code: 'PRODUCT_NOT_FOUND' });
   });

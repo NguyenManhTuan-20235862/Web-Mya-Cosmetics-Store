@@ -3,26 +3,24 @@ import { z } from 'zod';
 import type { Role, Schema } from '../../platform/db.js';
 import { Problem } from '../../platform/problem.js';
 
-const note = z.string()
+export const productNoteText = z.string()
   .transform(value => value.replaceAll('\r\n', '\n').normalize('NFC'))
   .refine(value => !/[\p{Cc}\p{Cs}]/u.test(value.replace(/[\n\t]/g, '')), 'Ghi chú chứa ký tự không hợp lệ')
   .transform(value => value.trim())
   .refine(value => [...value].length <= 4000, 'Ghi chú tối đa 4000 ký tự');
 
 export const productNotesUpdateSchema = z.strictObject({
-  description: note.optional(),
-  orderNote: note.optional(),
-  invoiceNote: note.optional(),
+  description: productNoteText.optional(),
+  orderNote: productNoteText.optional(),
+  invoiceNote: productNoteText.optional(),
 }).refine(notes => Object.values(notes).some(value => value !== undefined), 'Cần ít nhất một trường ghi chú');
 
 const noteColumns = ['description', 'order_note as orderNote', 'invoice_note as invoiceNote'] as const;
 const notFound = () => new Problem(404, 'PRODUCT_NOT_FOUND', 'Không tìm thấy hàng hóa');
 
-export async function readProductNotes(db: Kysely<Schema>, id: string, role: Role) {
+export async function readProductNotes(db: Kysely<Schema>, id: string, role: Role, includeInactive = role === 'ADMIN') {
   const query = db.selectFrom('products').select(noteColumns).where('id', '=', id);
-  const notes = await (role === 'ADMIN'
-    ? query.where(eb => eb.or([eb('active', '=', true), eb('base_unit_id', 'is', null)]))
-    : query.where('active', '=', true)).executeTakeFirst();
+  const notes = await (includeInactive ? query : query.where('active', '=', true)).executeTakeFirst();
   if (!notes) throw notFound();
   return notes;
 }

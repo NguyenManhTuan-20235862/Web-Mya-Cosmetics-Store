@@ -1,3 +1,4 @@
+import { catalogSession } from './staff.js';
 import { expect, test } from '@playwright/test';
 
 const id = 'c6f94fa3-a600-477f-853e-baf1f9f286ab';
@@ -45,6 +46,12 @@ test('an admin navigates to attributes, searches, renames, and handles a referen
   await form.getByLabel('Tên thuộc tính').fill('Màu sắc');
   await form.getByRole('button', { name: 'Lưu' }).click();
   await expect(page.getByRole('row', { name: /Màu sắc/ })).toBeVisible();
+  await create.click();
+  await form.getByLabel('Tên thuộc tính').fill('  MÀU   SẮC  ');
+  await expect(form.getByRole('alert')).toHaveText('Tên thuộc tính đã tồn tại');
+  await expect(form.getByRole('button', { name: 'Lưu' })).toBeDisabled();
+  await form.getByRole('button', { name: 'Bỏ qua' }).click();
+  await form.getByRole('button', { name: 'Bỏ thay đổi' }).click();
 
   const search = page.getByRole('searchbox', { name: 'Tìm thuộc tính' });
   await search.fill('mau');
@@ -79,15 +86,15 @@ test('an admin navigates to attributes, searches, renames, and handles a referen
   await expect(page.getByRole('heading', { name: 'Đơn vị tính' })).toBeVisible();
 });
 
-test('warehouse staff can search the attributes list without mutation controls', async ({ page }) => {
+test('staff cannot enter the attribute settings page by URL', async ({ page }) => {
   await page.route('**/api/v1/session', route => route.fulfill({
-    json: { id, role: 'WAREHOUSE', displayName: 'Nhân viên kho thử' },
+    json: { id, ...catalogSession('EDITOR'), displayName: 'Nhân viên kho thử' },
   }));
   await page.route(apiPath, route => route.fulfill({ json: [{ id, name: 'Màu sắc' }] }));
 
   await page.goto('/settings/goods/attributes');
-  await expect(page.getByRole('row', { name: 'Màu sắc' })).toBeVisible();
-  await expect(page.getByRole('searchbox', { name: 'Tìm thuộc tính' })).toBeVisible();
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.getByRole('searchbox', { name: 'Tìm thuộc tính' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: /Tạo thuộc tính|Đổi tên|Xóa/ })).toHaveCount(0);
   await expect(page.getByRole('link', { name: 'Đơn vị tính', exact: true })).toHaveCount(0);
 });

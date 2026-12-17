@@ -1,0 +1,33 @@
+.user-settings { display: grid; gap: var(--mya-space-4); min-width: 0; }
+.user-settings header h1 { margin: var(--mya-space-2) 0 0; }
+.user-settings header p { margin-block: var(--mya-space-1) 0; }
+.user-hint { color: var(--mya-color-text-muted); }
+.user-settings-tabs { display: flex; gap: var(--mya-space-4); border-block-end: 1px solid var(--mya-color-border); }
+.user-settings-tabs a { display: flex; align-items: center; padding: var(--mya-space-2) 0; min-height: var(--mya-size-control);
+  color: var(--mya-color-text-muted); text-decoration: none; border-block-end: 2px solid transparent; }
+.user-settings-tabs a[aria-current] { border-color: var(--mya-color-primary); color: var(--mya-color-primary); font-weight: 700; }
+.user-settings-grid { display: grid; gap: var(--mya-space-4); min-width: 0; align-items: start; }
+.user-filters, .user-results { display: grid; gap: var(--mya-space-3); min-width: 0; align-content: start; }
+.user-filters h2, .user-results h2 { margin: 0; }
+.user-between { justify-content: space-between; align-items: center; }
+.user-search { align-items: end; }
+.user-search label { flex: 1 1 14rem; }
+.user-page { justify-content: flex-end; }
+.user-page > span:first-child { margin-inline-end: auto; }
+.user-table { min-width: 35rem; }
+.user-table td:not(:first-child) { white-space: nowrap; }
+.user-self, .user-state { display: inline-block; border-radius: var(--mya-radius-badge); padding: var(--mya-space-1) var(--mya-space-2); font-weight: 600; }
+.user-self { margin-inline-start: var(--mya-space-2); color: var(--mya-color-primary); background: var(--mya-color-selected); }
+.user-state.is-active { color: var(--mya-color-posted-text); background: var(--mya-color-posted-surface); }
+.user-state.is-inactive { color: var(--mya-color-text-muted); background: var(--mya-color-disabled-surface); }
+.user-detail-dialog { display: grid; gap: var(--mya-space-3); max-height: 88dvh; overflow-y: auto; }
+.user-detail-fields { display: grid; gap: var(--mya-space-3); margin: 0; }
+.user-detail-fields > div { display: grid; gap: var(--mya-space-1); border-block-end: 1px solid var(--mya-color-border); padding-block-end: var(--mya-space-2); }
+.user-detail-fields dt { color: var(--mya-color-text-muted); }
+.user-detail-fields dd { margin: 0; overflow-wrap: anywhere; }
+.user-roles dt { font-weight: 700; }
+.user-roles dd { margin: var(--mya-space-1) 0 var(--mya-space-4); }
+@media(min-width: 75rem) {
+  .user-settings-grid:not(.filters-hidden) { grid-template-columns: var(--mya-size-filter) minmax(0, 1fr); }
+  .user-detail-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

@@ -1,3 +1,5 @@
+import { catalogCategory, mockCatalogSettings } from './catalog-settings-fixture';
+import { catalogSession } from './staff.js';
 import { expect, test, type Page } from '@playwright/test';
 import type { components } from '@mya/api-client';
 
@@ -22,9 +24,9 @@ const empty: Product = {
   baseUnit: null,
 };
 
-async function openProducts(page: Page, role: 'ADMIN' | 'ORDERS' = 'ADMIN') {
+async function openProducts(page: Page, role: 'ADMIN' | 'READER' = 'ADMIN') {
   await page.route('**/api/v1/session', route => route.fulfill({
-    json: { id: 'preview-user', role, displayName: 'Nhân viên kiểm thử' },
+    json: { id: 'preview-user', ...catalogSession(role), displayName: 'Nhân viên kiểm thử' },
   }));
   await page.goto('/products');
 }
@@ -187,6 +189,7 @@ test('filters products by stock and search and opens the ledger by keyboard', as
 
 test('keeps product form values after an API error and refreshes the list after retry', async ({ page }) => {
   const items: Product[] = [stocked];
+  await mockCatalogSettings(page);
   await mockFlatProductCatalog(page, () => items);
   let attempts = 0;
   await page.route('**/api/v1/units', route => route.fulfill({ json: [{ ...baseUnit, skuCount: 1 }] }));
@@ -215,6 +218,8 @@ test('keeps product form values after an API error and refreshes the list after 
   await dialog.getByLabel('Tên hàng').fill('Kem dưỡng ẩm');
   await expect(dialog.getByRole('button', { name: 'Lưu hàng hóa' })).toBeDisabled();
   await dialog.getByLabel('Đơn vị cơ bản').selectOption(baseUnit.id);
+  await expect(dialog.getByRole('button', { name: 'Lưu hàng hóa' })).toBeDisabled();
+  await dialog.getByRole('combobox', { name: 'Nhóm hàng', exact: true }).selectOption(catalogCategory.id);
   const minStock = dialog.getByLabel('Định mức tồn ít nhất', { exact: true });
   const maxStock = dialog.getByLabel('Định mức tồn nhiều nhất', { exact: true });
   await expect(minStock).toHaveValue('5');
@@ -234,7 +239,7 @@ test('keeps product form values after an API error and refreshes the list after 
 
 test('keeps the read-only catalog usable at narrow and desktop widths', async ({ page }) => {
   await mockFlatProductCatalog(page, () => [stocked, empty]);
-  await openProducts(page, 'ORDERS');
+  await openProducts(page, 'READER');
   await expect(page.getByRole('button', { name: 'Tạo hàng hóa' })).toHaveCount(0);
   await expect(page.getByRole('columnheader', { name: 'Thẻ kho' })).toHaveCount(0);
 
@@ -273,7 +278,7 @@ test('keeps the read-only catalog usable at narrow and desktop widths', async ({
 test('reveals the desktop filter toggle on hover and restores the panel without clearing filters', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await mockFlatProductCatalog(page, () => [stocked, empty]);
-  await openProducts(page, 'ORDERS');
+  await openProducts(page, 'READER');
 
   const filters = page.getByRole('complementary', { name: 'Bộ lọc' });
   const results = page.getByRole('region', { name: 'Danh sách hàng hóa', exact: true });
@@ -350,7 +355,7 @@ test('navigates and resizes product pages from the URL and resets the page after
     name: `Mặt hàng ${index + 1}`, onHand: 4, baseUnit,
   }));
   await mockFlatProductCatalog(page, () => items);
-  await openProducts(page, 'ORDERS');
+  await openProducts(page, 'READER');
   const pager = page.getByRole('navigation', { name: 'Phân trang hàng hóa' });
   const first = pager.getByRole('button', { name: 'Trang đầu' });
   const last = pager.getByRole('button', { name: 'Trang cuối' });
@@ -408,7 +413,7 @@ test('keeps filtered stock totals across pages and updates group prices only whe
       onHand: index === 9 ? 10 : 1, baseUnit: index === 0 ? null : baseUnit,
     }],
   }));
-  await page.route('**/api/v1/session', route => route.fulfill({ json: { id: 'stock-summary-user', role: 'ORDERS', displayName: 'Nhân viên kho' } }));
+  await page.route('**/api/v1/session', route => route.fulfill({ json: { id: 'stock-summary-user', ...catalogSession('READER'), displayName: 'Nhân viên kho' } }));
   await page.route('**/api/v1/product-list-columns', route => {
     if (route.request().method() === 'PUT') selectedColumns = (route.request().postDataJSON() as { columns: string[] }).columns;
     return route.fulfill({ json: { columns: selectedColumns } });

@@ -1,14 +1,67 @@
 # Danh sách hàng hóa — Checklist triển khai
 
+**Đã chốt giai đoạn 1 trên bản local ngày 17/12/2026.** Chủ shop đã nghiệm thu đủ **34/44 HH** và xác nhận phần Danh sách hàng hóa đã kiểm ở chặng 26–34. Mười mục dưới đây giữ trạng thái mở. Mốc này chưa phê duyệt phát hành, tích hợp Origin hay nghiệm thu các phân hệ liên quan.
+
+| Mục còn mở | Khi nào kiểm tiếp |
+|---|---|
+| HH11, HH35 | Khi có đơn website và giao hàng để đối chiếu lượng Khách đặt. |
+| HH12, HH32, HH36 | Khi có đủ dữ liệu bán và trả của 30 ngày đã kết thúc để kiểm dự báo. |
+| HH30, HH33, HH38 | Khi có các thao tác và nguồn chứng từ còn thiếu, gồm bán, trả và website. |
+| HH42, HH44 | Khi có đủ luồng để kiểm quyền, giao diện và diễn tập khôi phục trên staging. |
+
+Xem [bằng chứng và điều kiện nghiệm thu từng mục](hang-hoa-acceptance-readiness.md). Các mốc dưới đây ghi nhận tiến độ tại thời điểm từng chặng.
+
 **Phạm vi:** `SCR-PRODUCT-001` của Store. **Mốc 09/12/2026:** luồng đơn vị cơ bản đã chạy local. **HH18** đã qua test PostgreSQL. Đợt **HH02–HH03** đạt kiểm thử. Phần lõi **HH12** đã qua kiểm thử API. Mốc nền `486e8a9`. Nguồn: [Đặc tả màn](../../docs-spec/02-screen-specs/hang-hoa/danh-sach-hang-hoa/SCR-PRODUCT-001.md), [Baseline hệ thống](../../docs-spec/08-system-review/System_Functional_Baseline_v1.0.md), [Ca kiểm thử](../../docs-spec/06-testing/hang-hoa/danh-sach-hang-hoa/product-ac-tc.md).
 
 **Cập nhật gọn:** giữ ID, sửa đúng dòng đổi trạng thái. Báo trong chat theo mẫu `HH18 · Đang làm · Agent A` hoặc `HH18 · Xong · test liên quan đạt`. Chỉ tích khi đã triển khai và kiểm chứng. **Một phần** là đã có một phần chạy thật. **Mẫu** là mới có bản xem thử. Các mục **Chờ** hoặc **Hoãn** giữ nguyên đến khi có quyết định hoặc nguồn dữ liệu.
 
-**Đợt hiện tại · 12/12/2026** — OPS-01 đã gom 88 tệp thành 4 commit đến `af59cd3`. PM-06 đang chờ chủ shop thử FS-01–07 theo [phiếu nghiệm thu](pm-06-acceptance.md). Giữ 20/44 HH hoàn tất. FE-02 chưa bắt đầu.
+**Chặng 3 · 12/12/2026** — Chủ shop đã nghiệm thu [FS-01–07](pm-06-acceptance.md), ARC-01, ARC-02, DOC-01 và [DB-01–03](stage-3-verification.md). OPS-01 đã gom 88 tệp thành 4 commit đến `af59cd3`. Đã kiểm chứng **21/44 HH**. FE-02 và API-02 đang làm.
+
+**Chặng 4 · 13/12/2026** — Đã kiểm chứng **22/44 HH**. Chủ shop đã duyệt [ARC-03](../../docs-spec/07-management/employee-permission-catalog-v0.2.md). [Kết quả kiểm tra](stage-4-verification.md). FE-02 còn 3 cột HH12, API-02 còn danh mục, thẻ kho đa nguồn và quyền phiên.
+
+**Chặng 5 · 16/12/2026** — Chủ shop đã nghiệm thu BE-02 và DB-04. Đã kiểm **23/44 HH** cho các luồng đang bật. [Báo cáo kiểm tra](stage-5-verification.md). Chủ shop đã nghiệm thu DB-05, BE-03 và SEC-02 ngày 16/12/2026. API-02 đã thêm quyền phiên, còn danh mục và thẻ kho đa nguồn.
+
+**Chặng 6 · 16/12/2026** — Chủ shop đã nghiệm thu DB-14 và HH22. Đã kiểm chứng **24/44 HH**. [Báo cáo kiểm tra](stage-6-verification.md).
+
+**Chặng 7 · 16/12/2026** — API nhóm hàng, thương hiệu, vị trí của BE-04/API-02 đã kiểm tra, chờ nghiệm thu phần danh mục. HH20/FE-03 chưa nối giao diện; giữ **24/44 HH**. [Báo cáo kiểm tra](stage-7-verification.md).
+
+**Chặng 8 · 16/12/2026** — Đã nối và kiểm tra form tạo/sửa nhóm hàng, thương hiệu, vị trí, trọng lượng. HH20/FE-03 mới một phần; tổng vẫn **24/44 HH**. [Báo cáo kiểm tra](stage-8-verification.md).
+
+**Chặng 9 · 16/12/2026** — Chủ shop đã nghiệm thu HH20; **25/44 HH** hoàn tất. [Báo cáo kiểm tra](stage-9-verification.md).
+
+**Chặng 10 · 16/12/2026** — HH20 đã nghiệm thu, **25/44 HH**. Phần ảnh HH21 đã kiểm kỹ thuật; chờ chủ shop nghiệm thu. [Báo cáo kiểm tra](stage-10-verification.md).
+
+**Chặng 11 · 16/12/2026** — Chủ shop đã nghiệm thu HH23/BE-06; **26/44 HH** hoàn tất. [Báo cáo kiểm tra](stage-11-verification.md).
+
+**Chặng 12 · 16/12/2026** — Chủ shop đã nghiệm thu HH25 trên bản local; **27/44 HH**. Production vẫn tắt. [Báo cáo kiểm tra](stage-12-verification.md).
+
+**Chặng 13 · 16/12/2026** — Chủ shop đã nghiệm thu HH21 (ảnh và bảng giá phụ) trên bản local; **28/44 HH** hoàn tất. Chưa deploy. [Báo cáo kiểm tra](stage-13-verification.md).
+
+**Chặng 14 · 16/12/2026** — Cột Hình ảnh HH12 đã được chủ shop nghiệm thu local. **13/15 cột HH12** đã kiểm kỹ thuật; tổng vẫn **28/44 HH**. [Báo cáo kiểm tra](stage-14-verification.md).
+
+**Chặng 15 · 16/12/2026** — BE-05 đã đối chiếu AC-31/32; HH38 đã có luồng đổi trạng thái ở Danh sách hàng hóa và luồng nhập hiện tại trên bản thử. Chờ nghiệm thu local, chưa bật production, giữ **28/44 HH**. [Báo cáo kiểm tra](stage-15-verification.md).
+
+**Chặng 16 · 16/12/2026** — Chủ shop đã nghiệm thu đổi trạng thái hàng loạt HH39 trên bản local; **29/44 HH** hoàn tất. Không bật production. [Báo cáo kiểm tra](stage-16-verification.md).
+
+**Chặng 17 · 16/12/2026** — Chủ shop đã nghiệm thu HH40 trên bản local; xuất XLSX/CSV theo bộ lọc và cấu hình cột. **30/44 HH** hoàn tất. [Báo cáo kiểm tra](stage-17-verification.md).
+
+**Chặng 18 · 16/12/2026** — Chủ shop đã nghiệm thu HH37 trên bản local: xóa từng SKU đủ điều kiện. **31/44 HH** hoàn tất. [Báo cáo kiểm tra](stage-18-verification.md).
+
+**Chặng 19 · 16/12/2026** — Chủ shop đã nghiệm thu HH34 trên bản local: mở chứng từ và xuất Thẻ kho Excel/CSV. **32/44 HH** đã nghiệm thu. [Báo cáo kiểm tra](stage-19-verification.md).
+
+**Chặng 20–24 · nghiệm thu local 17/12/2026** — Chủ shop đã nghiệm thu HH08 và phần đã làm của HH32, HH33, HH42, HH44. **33/44 HH** đã nghiệm thu. Các phần chưa có nguồn và diễn tập staging vẫn mở. [Checklist nghiệm thu một lượt](stage-20-24-acceptance.md).
+
+**Chặng 25 · 17/12/2026** — Chủ shop đã nghiệm thu HH29 trên bản local: tạo SKU từ phiếu kiểm kho và lưu phiếu tạm. **34/44 HH** đã nghiệm thu. [Báo cáo kiểm tra](stage-25-verification.md).
+
+**Chặng 26–30 · 17/12/2026** — Đã kiểm Phiếu đặt/Khách đặt, cân bằng Kiểm kho và nguồn Thẻ kho, nền POS nội bộ, hồi quy quyền và khôi phục PostgreSQL/PDF thử riêng. **34/44 HH** đã nghiệm thu; không tự đóng phần mới hoặc staging. [Checklist nghiệm thu chung](stage-26-30-acceptance.md).
 
 **Từ cụm tiếp theo:** mỗi HH ghi trạng thái và ca cần chạy bên cạnh. Chạy ca trực tiếp khi ghép, kiểm quyền và dữ liệu ngay nếu có thay đổi nghiệp vụ rủi ro cao. Gom lint, kiểm tra kiểu, build và hồi quy liên quan cuối cụm. Chỉ tích khi đã kiểm chứng.
 
-**Phạm vi PM-06** — Chỉ nghiệm thu phần đã triển khai. FS-06 gồm phần đã kiểm của HH08, HH11–12, HH21, HH25, HH30 và HH32–35. Theo ADR 0008, Loại hàng phải ẩn. Bản hiện tại còn hiển thị mục này trong cấu hình cột và chi tiết SKU.
+**Chặng 31–32 · 17/12/2026** — Đã kiểm chuyển toàn bộ Phiếu đặt sang hóa đơn tiền mặt trên bản thử và phép tính tồn khả dụng web nội bộ. Chưa nối Origin hoặc bật dự báo; giữ **34/44 HH đã nghiệm thu**. [Bằng chứng kiểm thử](stage-31-32-verification.md).
+
+**Chặng 33–34 · 17/12/2026** — Thẻ kho có chứng từ bán/trả đã ghi trong bản thử; đã kiểm SKU ngừng và phục hồi PostgreSQL/PDF có chứng từ POS. **34/44 HH đã nghiệm thu.** [Bảng đối chiếu nghiệm thu chung](hang-hoa-acceptance-readiness.md).
+
+**Phạm vi PM-06** — Chỉ nghiệm thu phần đã triển khai. FS-06 gồm phần đã kiểm của HH08, HH11–12, HH21, HH25, HH30 và HH32–35. Theo ADR 0008, Loại hàng phải ẩn. Chặng 3 đã ẩn mục này ở cấu hình cột, bộ lọc và chi tiết SKU.
 
 ## 1. Danh sách, tìm kiếm và bộ lọc — FT-PROD-001–003
 
@@ -18,14 +71,20 @@
 - [x] **HH04** — Tìm một phần mã SKU hoặc tên qua API thật.
 - [x] **HH05** — Tìm một phần mã SKU, mã vạch và tên SKU/Product có dấu hoặc không dấu. Mã vạch khớp đúng hoa/thường và giữ số 0 đầu. Bộ lọc áp dụng trên cùng SKU, rồi phân trang theo Product. Bảng tự bung nhóm để hiện các SKU khớp. PostgreSQL, UI và E2E đạt.
 - [x] **HH06** — Tìm nâng cao theo mã/tên và nội dung mô tả hoặc ghi chú đặt hàng. Đã kiểm hai điều kiện cùng khớp một SKU, kể cả khi nhóm có nhiều SKU. Tìm kiếm nâng cao bỏ qua ghi chú hóa đơn.
-- [ ] **HH07** — Bộ lọc nhóm cha/con, thuộc tính, NCC, thương hiệu, vị trí và loại hàng. OR trong một nhóm, AND giữa nhóm trên cùng SKU. Chốt số đếm trên cây nhóm và cách chọn tất cả. **Mẫu / chờ dữ liệu danh mục**.
-- [ ] **HH08** — **Đã kiểm chứng phần lọc danh sách.** Dưới định mức `tồn ≤ min`, vượt định mức `tồn > max`. Khoảng tùy chỉnh cho nhập một hoặc hai cận nguyên, tính cả điểm bằng cận. Chỉ đặt lại trang và vùng chọn khi áp dụng. Đã kiểm biên 0, bằng min/max, vượt max và tổ hợp bộ lọc trên cùng SKU. Liên kết KPI Dashboard `0 < tồn ≤ min` còn mở.
+- [x] **HH07** — Lọc cây nhóm, thuộc tính, nhà cung cấp, thương hiệu và vị trí. Chọn nhiều giá trị trong cùng loại theo OR, kết hợp các loại theo AND trên cùng SKU. Đã kiểm nhóm cha gồm nhóm con, đếm theo [M1](../../docs-spec/08-system-review/System_Pending_Resolution_v1.0.md), quyền API, tìm và chọn tất cả, áp dụng, tải lại, xóa lọc. Dữ liệu nhóm, thương hiệu và vị trí do DB-03 cung cấp. Giao diện quản lý danh mục thuộc BE-04 và phần Thiết lập.
+- [x] **HH08** — **Đã nghiệm thu local ngày 17/12/2026.** Dưới định mức `tồn ≤ min`, vượt định mức `tồn > max`. Khoảng tùy chỉnh cho nhập một hoặc hai cận nguyên, tính cả điểm bằng cận. Chỉ đặt lại trang và vùng chọn khi áp dụng. Đã kiểm biên 0, bằng min/max, vượt max và tổ hợp bộ lọc trên cùng SKU. KPI Sắp hết hàng đã liên kết danh mục, cùng đếm SKU đang kinh doanh có `0 < tồn ≤ min`.
 - [x] **HH09** — Lọc ngày tạo từng SKU theo mốc có sẵn hoặc khoảng dương lịch theo giờ Việt Nam. Đã kiểm biên 00:00, hết ngày Đến, tuần bắt đầu thứ Hai, 7/30 ngày gồm hôm nay và áp cùng từ khóa trước khi phân trang. Bộ lọc dự kiến hết hàng thuộc **HH36**.
-- [ ] **HH10** — Lọc Tất cả/Đang/Ngừng kinh doanh, mặc định Đang kinh doanh. Lọc Bán trực tiếp khi chốt cờ theo SKU/đơn vị và nguồn bán. **Một phần:** API mặc định lấy SKU hoạt động.
-- [ ] **HH11** — **Đã kiểm chứng tổng tồn và giá nhóm.** Tổng theo toàn bộ SKU khớp bộ lọc trước phân trang, mỗi SKU tính một lần. Cộng theo đơn vị cơ bản và báo riêng số SKU chưa gán. Giá nhóm lấy các SKU con khớp, giữ giá 0 và báo số SKU thiếu giá. Đã kiểm tổng qua hai trang, đổi lọc, nhiều đơn vị, SKU chưa gán và giá thiếu. Khách đặt còn mở.
-- [ ] **HH12** — **Đã kiểm chứng 9/16 cột.** Mở thêm Mã vạch, Giá bán, Định mức tồn ít nhất và Định mức tồn nhiều nhất. Giữ thứ tự đã lưu, mặc định hiện có và ít nhất một cột. Đã kiểm tải lại, thử lại sau lỗi lưu, đổi tài khoản, số 0 và mã vạch có số 0 đầu. Bảy cột chưa có dữ liệu và kéo thả đổi thứ tự còn mở.
+- [x] **HH10** — Đã kiểm trạng thái và Bán trực tiếp theo [ADR 0008](../adr/0008-product-info-tab.md). ADMIN và Staff có product.view cùng product.inactive.view được xem SKU ngừng. HH18 vẫn chỉ dành cho ADMIN.
+- [ ] **HH11** — **Đã kiểm chứng tổng tồn và giá nhóm.** Tổng theo toàn bộ SKU khớp bộ lọc trước phân trang, mỗi SKU tính một lần. Cộng theo đơn vị cơ bản và báo riêng số SKU chưa gán. Giá nhóm lấy các SKU con khớp, giữ giá 0 và báo số SKU thiếu giá. Đã kiểm tổng qua hai trang, đổi lọc, nhiều đơn vị, SKU chưa gán và giá thiếu. Đã đối chiếu tổng Khách đặt từ phiếu OPEN theo đơn vị, cả khi qua nhiều trang; chuyển hóa đơn tiền mặt tại quầy đã kiểm trên fixture; chưa nối Origin/giao hàng.
+- [ ] **HH12** — Đã kiểm **14/15 cột** trên bản thử khi bật Khách đặt. Cột Hình ảnh dùng ảnh đầu của SKU, đã nghiệm thu local ngày 16/12/2026. Đã ẩn Loại hàng, kiểm Nhóm hàng, Thương hiệu, Vị trí, cấu hình cũ, kéo thả, nút lên/xuống và lưu theo tài khoản. [Khách đặt](stage-26-30-acceptance.md) đã kiểm hiển thị và xuất theo quyền. Còn Dự kiến hết hàng, chờ BE-21 đủ dữ liệu bán và trả trong 30 ngày lịch đã kết thúc.
 - [x] **HH13** — Đánh sao theo tài khoản và SKU. Lọc từ sao ở đầu bảng trước khi phân trang, giữ sau tải lại. Đã kiểm hai tài khoản độc lập, chỉ A1 được đánh sao trong nhóm A1/A2, lỗi lưu và gửi lặp.
 - [x] **HH14** — Chọn theo ID SKU. Checkbox đầu bảng chọn trang hiện tại. Product cha chọn đúng các SKU khớp bộ lọc. Giữ lựa chọn qua trang và xóa khi đổi từ khóa hoặc bộ lọc. Đã kiểm chọn một phần, đếm không trùng, thao tác bằng bàn phím và giữ lựa chọn qua hai trang.
+
+### Ca kiểm FE-02 · HH07 / HH10 / HH12 (12–13/12/2026)
+
+- **HH07** — PostgreSQL và HTTP đã kiểm hai SKU cùng Product chỉ khớp từng phần, nhiều vị trí không nhân tồn, đếm nhóm cha trước lọc nhóm, phiếu hoàn thành gắn NCC, tham số sai 422, quyền thiếu 403. Cần product.view và thêm supplier.view cho bộ lọc nhà cung cấp. Playwright đã kiểm “Chọn tất cả” trong kết quả tìm, chọn cha gồm con, đổi trang về 1, kết hợp và xóa lọc. Không có từ khóa thì toàn cây được chọn.
+- **HH10** — [API](../../tests/integration/product-notes-http.test.ts) và [giao diện](../../tests/ui/catalog-business-filters.spec.ts) đạt. Mặc định Đang kinh doanh, ngoài quyền yêu cầu Tất cả/Ngừng trả 403. Kiểm HH18 khi chọn lại Đang kinh doanh, cờ Bán trực tiếp theo đơn vị cơ bản, kết hợp HH07, đặt lại trang, tải lại URL và xóa lọc.
+- **HH12** — Playwright đã kiểm 15 lựa chọn, cột khóa, giá 0, mã vạch có số 0 đầu, ít nhất một cột, đổi thứ tự, thử lại sau lỗi, tải lại và hai tài khoản. PostgreSQL đã kiểm cấu hình cũ chỉ có Loại hàng quay về mặc định. Đã kiểm [Hình ảnh](stage-14-verification.md) và [Khách đặt](stage-26-30-acceptance.md). Khi đủ dữ liệu, kiểm cột Dự kiến hết hàng cùng HH36.
 
 ## 2. Đơn vị, hàng đơn, biến thể và chỉnh sửa — FT-PROD-004/007/008
 
@@ -34,42 +93,42 @@
 - [x] **HH17** — Quản trị viên lọc và gán đơn vị cho SKU cũ đang hoạt động. Giữ ID, mã, tồn và chứng từ.
 - [x] **HH18** — Bộ lọc **Chưa gán đơn vị** của quản trị viên gồm SKU ngừng kinh doanh còn tồn. Danh sách mặc định, quyền nhân viên kho và bộ chọn nhập hàng giữ phạm vi hiện hành. Test PostgreSQL đạt.
 - [x] **HH19** — Tạo SKU đơn từ mã nhập tay, tên và đơn vị, tồn đầu 0. Chặn trùng mã và đơn vị không hợp lệ.
-- [ ] **HH20** — Hoàn thiện tab Thông tin: barcode tùy chọn, nhóm, thương hiệu, NCC, vị trí, loại hàng, trọng lượng g/kg và Bán trực tiếp. Dùng danh mục chung, tạo nhanh nhóm/thương hiệu/vị trí theo quyền và phần đã chốt. Chốt trường bắt buộc, nguồn quan hệ và các thao tác tạo nhanh còn mở.
-- [ ] **HH21** — **Đã kiểm chứng phần định mức.** Tạo hàng đơn, sửa riêng SKU, mặc định 5–999.999.999, kiểm số nguyên không âm và min ≤ max. Đã kiểm quyền, SKU cũ, mặc định biến thể và bản sao, lưu từng trường đã đổi và cập nhật đồng thời. Ảnh tối đa 5 (≤ 2 MB/ảnh), xử lý ảnh và hợp đồng bảng giá còn mở. Giá bán ≥ 0.
-- [ ] **HH22** — Sinh mã tự động và chặn trùng mã/barcode khi lưu đồng thời. Chốt định dạng mã tự sinh và nhận diện barcode theo đơn vị.
-- [ ] **HH23** — Đơn vị lốc/thùng theo từng SKU, hệ số dương, dùng chung tồn, giá gợi ý sửa được và bảo toàn hệ số lịch sử. **Chờ hợp đồng** mã nhận diện, giới hạn và quy đổi xuyên chứng từ.
+- [x] **HH20** — Chủ shop đã nghiệm thu ngày 16/12/2026: Tên, Nhóm, Đơn vị cơ bản; chọn/tạo nhanh danh mục; g/kg và NCC theo quyền. Kiểm bốn đường tạo, sửa hàng cũ chưa nhóm và giữ phiếu nhập đã chốt.
+- [x] **HH21** — [Hồi quy chặng 35](../../tests/e2e/receiving.spec.ts#L806) đã kiểm cuộn tới ảnh, giải mã, thứ tự và bỏ ảnh đã lưu. Định mức đã kiểm trước đó. Phần ảnh đã kiểm: tối đa 5 ảnh/SKU, mỗi ảnh ≤ 2 MiB; xem, sắp xếp và bỏ ảnh. Bảng giá phụ đã nối theo SKU × đơn vị bán. Ô trống không ghi giá; 0 là giá 0. **Xong** chỉ giữ nháp; chỉ ghi khi lưu hàng hóa. Chủ shop đã nghiệm thu HH21 trên bản local ngày 16/12/2026.
+- [x] **HH22** — Chủ shop đã nghiệm thu mã hàng tự sinh cùng DB-14 ngày 16/12/2026. Mã tự sinh SP có ít nhất 6 chữ số theo [ADR 0009](../adr/0009-auto-codes.md). Kiểm tránh mã nhập tay, lưu đồng thời không trùng mã/barcode và rollback không mất số.
+- [x] **HH23** — Chủ shop đã nghiệm thu ngày 16/12/2026: thêm/sửa/ngừng đơn vị theo SKU, giá gợi ý và giá riêng, cờ Bán trực tiếp; nhập 2 hộp × 6 chai = 12 chai, khóa hệ số đã dùng và không đổi phiếu cũ.
 - [x] **HH24** — ADMIN quản lý tên thuộc tính, người tạo nhập giá trị trên form. Tối đa 100 tổ hợp trước khi bỏ dòng, giữ nháp của tổ hợp còn lại khi sinh lại. Mã nhập tay duy nhất, barcode tùy chọn, giá nguyên VND không âm, tồn đầu 0. Một dòng lỗi thì hoàn tác cả lượt lưu và giữ form. E2E đạt ca 2 × 3, bỏ một dòng, lưu 5 SKU và nhập đúng SKU đã chọn.
-- [ ] **HH25** — **Một phần đã kiểm chứng:** ADMIN/WAREHOUSE sửa mã, tên hiển thị, barcode và giá của một SKU đang kinh doanh. Chỉ lưu trường đã sửa từ lúc mở form, ghi audit giá trị trước/sau. E2E kiểm đổi mã, tìm mã mới và giữ ID, tồn, thẻ kho, PDF cũ. Áp dụng cho cả nhóm chờ quyền, phạm vi đích, xung đột và rollback.
-- [x] **HH26** — ADMIN/WAREHOUSE thêm SKU cùng loại vào nhóm có sẵn hoặc chuyển hàng đơn thành nhóm sau khi xác nhận tổ hợp của SKU gốc. SKU mới có mã riêng và tồn 0. E2E kiểm nhóm 5 → 6, A1 giữ ID và 12 thỏi, A2 có 0, thẻ kho và PDF cũ giữ nguyên.
-- [x] **HH27** — ADMIN/WAREHOUSE sao chép hàng đơn hoặc nhóm hàng đang kinh doanh thành Product độc lập. Điền sẵn tên, đơn vị, giá bán và tổ hợp từng SKU, cho sửa và bỏ dòng của nhóm. Nhập tay mọi mã SKU mới, barcode mặc định trống, tồn từng SKU mới bằng 0. Chỉ ghi khi Lưu, một dòng lỗi thì hoàn tác cả lượt và giữ form. Ảnh, bảng giá phụ, định mức, quy đổi, mô tả và ghi chú chờ các chức năng tương ứng. E2E đạt ca A1 giữ 12 thỏi, bản sao tồn 0 và ca sao chép đúng 5 SKU khi bảng chỉ hiện 1 SKU nguồn.
+- [x] **HH25** — Chủ shop đã nghiệm thu local ngày 16/12/2026. Sửa riêng SKU và sửa thông tin chung có xem trước, xác nhận, kiểm xung đột và rollback nguyên tử. Production vẫn tắt. Giá, mã, mã vạch, tồn và trường riêng không lan sang SKU khác.
+- [x] **HH26** — Tài khoản có product.view, product.create và price.edit thêm SKU cùng loại vào nhóm có sẵn hoặc chuyển hàng đơn thành nhóm sau khi xác nhận tổ hợp của SKU gốc. SKU mới có mã riêng và tồn 0. E2E kiểm nhóm 5 → 6, A1 giữ ID và 12 thỏi, A2 có 0, thẻ kho và PDF cũ giữ nguyên.
+- [x] **HH27** — Tài khoản có product.view và product.create sao chép hàng đơn hoặc nhóm hàng đang kinh doanh thành Product độc lập. Điền sẵn tên, đơn vị, giá bán và tổ hợp từng SKU, cho sửa và bỏ dòng của nhóm. Nhập mã cho từng SKU hoặc để trống để Store [tự cấp mã SP](../../tests/integration/product-copy.test.ts#L116), barcode mặc định trống, tồn từng SKU mới bằng 0. Chỉ ghi khi Lưu, một dòng lỗi thì hoàn tác cả lượt và giữ form. Không tự chép giá phụ. Việc sao chép ảnh, định mức, quy đổi, mô tả và ghi chú cần kiểm riêng. E2E đạt ca A1 giữ 12 thỏi, bản sao tồn 0 và ca sao chép đúng 5 SKU khi bảng chỉ hiện 1 SKU nguồn.
 - [x] **HH28** — Lưu & Tạo thêm trên form Tạo/Sao chép mở Hàng đơn trống ngay cả khi dòng nguồn rời bảng sau làm mới. Lưu & Thêm cùng loại giữ nhóm, thuộc tính, đơn vị và giá vừa lưu, để trống mã SKU, barcode và giá trị thuộc tính mới. Tồn từng SKU mới bằng 0. Lưu lỗi giữ nháp. Hủy, Escape và bấm ngoài form hỏi xác nhận khi nháp đã sửa. Đã kiểm bàn phím và trả focus trên màn nhỏ.
-- [ ] **HH29** — Dùng chung form tạo SKU đơn với Lập phiếu kiểm kho. Khi tạo từ kiểm kho, thêm SKU vào phiếu và để trống số thực tế. **Chờ** luồng Kiểm kho, nhánh nhiều biến thể giữ Pending.
+- [x] **HH29** — **Chủ shop đã nghiệm thu local ngày 17/12/2026.** Tạo SKU đơn ngay trong phiếu kiểm, tự thêm dòng với Thực tế trống, giữ các dòng và ghi chú đang nhập. Lưu tạm không đổi tồn; mở lại đúng dữ liệu đã lưu. Không hiện nhánh tạo nhiều biến thể. FE-08 còn chỉnh sửa nháp đã lưu, cân bằng/hủy và nhập Excel.
 
 ## 3. Chi tiết, thẻ kho và dự báo — FT-PROD-005/006/009
 
-- [ ] **HH30** — Chi tiết nội tuyến: chỉ một SKU mở mỗi lúc, có tab Thông tin, Mô tả/ghi chú, Thẻ kho, Tồn kho và Hàng hóa cùng loại khi có biến thể. **Một phần:** đã kiểm thuộc tính, barcode, giá đã lưu, ghi chú, định mức, tồn theo SKU và mở phiếu nhập từ Thẻ kho. Còn các trường và thao tác chưa có nguồn.
+- [ ] **HH30** — Chi tiết nội tuyến: chỉ một SKU mở mỗi lúc, có tab Thông tin, Mô tả/ghi chú, Thẻ kho, Tồn kho và Hàng hóa cùng loại khi có biến thể. **Một phần:** đã kiểm thuộc tính, barcode, giá đã lưu, ghi chú, định mức, tồn theo SKU và mở phiếu nhập từ Thẻ kho. Đã kiểm lại điều hướng bằng bàn phím, chỉ mở một SKU và trạng thái tải/lỗi/thử lại; phần dự báo và những thao tác phụ thuộc luồng chưa bật vẫn mở.
 - [x] **HH31** — Xem và sửa mô tả, ghi chú đặt hàng và ghi chú hóa đơn theo SKU. Đã kiểm mở đúng phần ghi chú, lưu SKU A1 giữ nguyên A2, tải lại vẫn thấy nội dung, lỗi lưu giữ nháp và API chặn người thiếu quyền. Bản sao để trống ba trường.
-- [ ] **HH32** — **Đã kiểm chứng phần tồn và định mức.** Tab Tồn kho hiện tồn thực tế, đơn vị cơ bản, hai định mức và trạng thái theo SKU. E2E nhập 5 thỏi cho A1, sửa định mức A1 thành 4–4 và lọc Vượt định mức chỉ ra A1. A2 vẫn tồn 0 và dùng định mức mặc định. Khách đặt, dự báo và giá vốn cần nguồn.
-- [ ] **HH33** — **Đã kiểm chứng phần phiếu nhập.** Hiện mã phiếu, loại, thời gian, lượng, tồn trước/sau và nhà cung cấp trong 100 biến động gần nhất theo SKU. Đã kiểm giới hạn, thứ tự khi trùng thời điểm và lịch sử riêng của A1/A2. Giá vốn và biến động lượng 0 còn mở.
-- [ ] **HH34** — **Đã kiểm chứng phần mở chứng từ.** Mở đúng phiếu nhập đã hoàn thành từ tab hoặc hộp thoại Thẻ kho, theo quyền ADMIN, WAREHOUSE và ACCOUNTING. Đã kiểm phiếu dùng mã/tên đã chốt sau khi đổi SKU, số tiền chính xác, xem khi PDF đang tạo, mở PDF khi sẵn sàng và chặn phiếu nháp hoặc người thiếu quyền. Xuất Excel/CSV qua Common Export còn mở.
-- [ ] **HH35** — Tab Hàng hóa cùng loại có mã, tên, giá, tồn và Khách đặt của SKU con. **Một phần đã kiểm chứng:** xem SKU đang mở và các SKU cùng nhóm đang hoạt động, kể cả khi bảng chính lọc còn một mã. Có mã, tên, giá đã lưu, tồn từng SKU và tổng theo đơn vị cơ bản. Tách riêng số SKU chưa gán đơn vị. Khách đặt chờ nguồn đơn hàng.
-- [ ] **HH36** — Dự kiến hết hàng từ lượng bán ròng 30 ngày lịch đã kết thúc, kèm lọc preset/khoảng ngày. **Chờ** nguồn Sales/Return, quy ước thiếu dữ liệu và tập SKU cha. Công thức ở §17.5.
+- [ ] **HH32** — **Đã kiểm chứng phần tồn và định mức.** Tab Tồn kho hiện tồn thực tế, đơn vị cơ bản, hai định mức và trạng thái theo SKU. E2E nhập 5 thỏi cho A1, sửa định mức A1 thành 4–4 và lọc Vượt định mức chỉ ra A1. A2 vẫn tồn 0 và dùng định mức mặc định. Đã kiểm giá vốn bình quân chỉ Admin, giữ nguyên giá 0 và chưa có dữ liệu; Đã nối Khách đặt vào tab Tồn kho theo quyền; dự báo vẫn chưa có nguồn đủ. Chủ shop đã nghiệm thu phần giá vốn trên local ngày 17/12/2026.
+- [ ] **HH33** — **Đã kiểm chứng phần phiếu nhập.** Hiện mã phiếu, loại, thời gian, lượng, tồn trước/sau và nhà cung cấp trong 100 biến động gần nhất theo SKU. Đã kiểm giới hạn, thứ tự khi trùng thời điểm và lịch sử riêng của A1/A2. Đã kiểm đọc thêm các loại biến động đã ghi và giá vốn lịch sử chỉ Admin, đồng nhất với xuất Thẻ kho. Chủ shop đã nghiệm thu phạm vi local ngày 17/12/2026. Đã nối phiếu kiểm đã cân bằng theo quyền đọc từng phiếu. Chặng 33 thêm nguồn hóa đơn/trả tại quầy có bằng chứng kho và tiền, chỉ Admin trên fixture; UI và file xuất dùng cùng quyền. Các chứng từ chưa tích hợp và nghiệp vụ điều chỉnh giá vốn lượng 0 chưa được duyệt vẫn mở.
+- [x] **HH34** — **Chủ shop đã nghiệm thu phần mở chứng từ và xuất Excel/CSV trên bản local ngày 16/12/2026.** Tab và hộp thoại Thẻ kho dùng cùng luồng xuất đúng SKU, tối đa 100 giao dịch nhập mới nhất theo màn hình; bỏ mã phiếu và đối tác ngoài quyền. Có audit và từ chối Thẻ kho rỗng. Thẻ kho đa nguồn/giá vốn vẫn thuộc BE-11/FE-10.
+- [ ] **HH35** — Tab Hàng hóa cùng loại có mã, tên, giá, tồn và Khách đặt của SKU con. **Một phần đã kiểm chứng:** xem SKU đang mở và các SKU cùng nhóm đang hoạt động, kể cả khi bảng chính lọc còn một mã. Có mã, tên, giá đã lưu, tồn từng SKU và tổng theo đơn vị cơ bản. Tách riêng số SKU chưa gán đơn vị. Đã kiểm cột Khách đặt theo từng SKU con trên nguồn Phiếu đặt local; đã kiểm phần chuyển hóa đơn tại quầy trên fixture; chưa nối Origin/giao hàng.
+- [ ] **HH36** — Dự kiến hết hàng từ lượng bán ròng 30 ngày lịch đã kết thúc, kèm lọc preset/khoảng ngày. **Đã kiểm phần tính 30 ngày lịch, giờ Việt Nam và bộ đọc POS tiền mặt nội bộ. Chưa bật trên giao diện vì nguồn Sales/Return chưa đủ độ phủ.** Công thức ở §17.5.
 
-## 4. Hạng mục hoãn hoặc cần chốt thêm — FT-PROD-010
+## 4. Thao tác hàng hóa theo [ADR 0011](../adr/0011-product-deferred-actions.md) — FT-PROD-010
 
-- [ ] **HH37** — Xóa hàng hóa. **Hoãn** theo DEC-52/53.
-- [ ] **HH38** — Ngừng kinh doanh và kích hoạt lại. **Hoãn** thao tác ghi. Cần chốt quyền và tác động với đơn đang xử lý, giữ tồn và lịch sử của SKU.
-- [ ] **HH39** — In tem mã và thao tác hàng loạt. **Hoãn** đến khi chốt mẫu, quyền và phạm vi tác động.
-- [ ] **HH40** — Import/xuất danh sách, icon phụ, trợ giúp và lựa chọn menu lưu phụ. **Chờ xác nhận phạm vi**. Các nút quan sát hoặc xuất hiện trong bản mẫu chưa đủ điều kiện bật trên dữ liệu thật.
+- [x] **HH37** — Đã nghiệm thu local ngày 16/12/2026: Admin kiểm điều kiện và nhập lại đúng mã để xóa từng SKU. Chặn tồn khác 0, mọi dòng chứng từ không theo trạng thái và SKU có lịch sử kho. Ghi snapshot trước xóa, dọn ảnh qua worker và chỉ dọn Product khi hết SKU. Production vẫn tắt.
+- [ ] **HH38** — Đã triển khai và kiểm local: ngừng hoặc mở bán lại một SKU/cả nhóm, xem trước danh sách thực tế, kiểm quyền và audit từng SKU; giữ nguyên tồn, giá vốn và chứng từ. Phiếu nhập mới vẫn chọn được SKU ngừng với cảnh báo, phiếu nhập đang mở vẫn xử lý được. Đã chốt phần local ở giai đoạn 1. Đã kiểm chặn mở Phiếu đặt với SKU ngừng, Kiểm kho vẫn chọn được và POS nội bộ chặn xuất bán. Đã kiểm chuyển Phiếu đặt tiền mặt trên fixture và phép tính tồn khả dụng theo trạng thái SKU. Đã kiểm SKU ngừng không bán mới/không đưa vào tồn web, nhưng trả từ hóa đơn gốc vẫn ghi kho và phiếu chi trên fixture. Website, POS thực và các luồng trả khác chưa nối. Production tắt.
+- [x] **HH39** — Đã nghiệm thu local ngày 16/12/2026: chỉ thực hiện cho SKU đã chọn trên trang hiện tại, tối đa 100 SKU một lượt. Có xem trước, xác nhận, đếm đã đổi/bỏ qua, audit và giao dịch toàn vẹn. Production tắt. Không xóa hàng loạt; in tem vẫn hoãn.
+- [x] **HH40** — Đã nghiệm thu local ngày 16/12/2026: xuất XLSX/CSV qua Common Export theo [ADR 0012](../adr/0012-export-and-print.md): toàn bộ SKU khớp bộ lọc, cột đã lưu theo tài khoản và quyền, audit, giới hạn 50.000 SKU. Chưa bật production; hoãn nhập Excel.
 
-Liên kết kênh bán, âm lịch, tích điểm, nhãn hàng và đa kho nằm ngoài phạm vi màn này. Quản lý lô/HSD và ghi biến động tồn thuộc thiết kế Inventory.
+Liên kết kênh bán, âm lịch, tích điểm, nhãn hàng, đa kho và quản lý lô/HSD nằm ngoài phạm vi màn này. Chỉ Inventory được ghi biến động tồn.
 
 ## 5. Nghiệm thu màn
 
-- [ ] **HH41** — Chốt và kiểm quyền tại API, giao dịch, audit, chống trùng, đồng thời, rollback và tương thích dữ liệu cũ theo các luồng được bật. OpenAPI và client sinh phải khớp.
-- [ ] **HH42** — Kiểm tải/rỗng/lỗi/thành công/thiếu quyền, bàn phím, focus và bố cục desktop/mobile. Chạy các AC/TC tương ứng với chức năng được bật. Các mục hoãn phải ở trạng thái an toàn trên UI và API.
-- [x] **HH43** — Kiểm thử hồi quy bản ghép. Ca bố cục chờ trang đầu cập nhật trước khi đo, đạt 6/6 lượt chạy riêng. Đợt HH25 đạt 30/30 UI liên quan, 3/3 E2E, gồm sửa SKU sau nhập và xem PDF cũ. Chạy lại khi bổ sung luồng mới.
-- [ ] **HH44** — PM-06 chờ chủ shop xác nhận từng gói FS-01–07. Ngày 12/12/2026, bản `af59cd3` đạt unit 21/21, integration 78/78, UI 76/76 và E2E 8/8 trên môi trường thử. Còn nghiệm thu phạm vi phát hành, rà diff, migration, sao lưu và diễn tập khôi phục trên staging.
+- [x] **HH41** — Đã kiểm quyền trên [29 API nghiệp vụ](../../tests/integration/rbac.test.ts#L97), gồm Origin, giới hạn trường, thu hồi trong phiên và phiếu được giao. [Chuyển vai trò cũ](../../tests/integration/account-permissions.test.ts), audit, chống trùng, đồng thời, rollback và sinh lại client đạt cho các luồng đang bật. Kiểm lại khi mở nghiệp vụ mới.
+- [ ] **HH42** — [Ba ca thiếu và thu hồi quyền](../../tests/ui/permissions.spec.ts) đã đạt. Chặng 23 bổ sung kiểm quyền giá vốn/Thẻ kho, phạm vi chứng từ và thao tác bàn phím/mobile; chủ shop đã nghiệm thu phần local ngày 17/12/2026. Đã bổ sung kiểm chi tiết SKU, quyền chứng từ và bàn phím/màn hẹp. Còn đối chiếu đầy đủ AC/TC của các luồng chưa bật. Kiểm tải/rỗng/lỗi/thành công/thiếu quyền, bàn phím, focus và bố cục desktop/mobile. Chạy các AC/TC tương ứng với chức năng được bật. Các mục hoãn phải ở trạng thái an toàn trên UI và API.
+- [x] **HH43** — [Hồi quy chặng 33–34](hang-hoa-acceptance-readiness.md) ngày 17/12/2026 đạt **275/275 ca** trên bản thử, gồm 178 ca đơn vị và tích hợp, 95 ca giao diện Chromium và 2 ca đầu cuối. Đã kiểm quyền và CSV qua API. Các bước sinh client OpenAPI, lint, kiểm tra kiểu, build và kiểm diff đều đạt. Đã chốt phạm vi Danh sách hàng hóa giai đoạn 1 trên bản thử. [Kết quả chặng 13](stage-13-verification.md) giữ để đối chiếu.
+- [ ] **HH44** — Chủ shop đã xác nhận PM-06 cho FS-01–07. Bản `af59cd3` đạt unit 21/21, integration 78/78, UI 76/76 và E2E 8/8 trên môi trường thử. Chặng 24 đã thử migration 018 lên/xuống/lên, sao lưu và phục hồi PostgreSQL thử có đối chiếu API. Đã nghiệm thu phần hồi quy/khôi phục local ngày 17/12/2026. Đã kiểm khôi phục PDF thật và DB riêng, đối chiếu SHA-256 và quyền tải qua kho tương thích S3 giả lập. Đã diễn tập PITR cục bộ riêng đến mốc chỉ định. Đã diễn tập lại với migration 023, phục hồi liên kết Phiếu đặt–hóa đơn, biến động bán/trả, phiếu thu/chi và PDF. Còn phát hành, staging, PITR theo cấu hình thật và kho đối tượng thật.
 
 **Bằng chứng đợt đơn vị cơ bản:** migration, lint, kiểm tra kiểu và build đạt, 5 test đơn vị, 8 test PostgreSQL và 15 ca UI liên quan đạt. Đã xác minh đăng nhập và mở màn local. E2E đầy đủ và nghiệm thu chủ shop còn mở.
 

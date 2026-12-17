@@ -1,3 +1,7 @@
+import { up as addCounters } from '../../apps/server/migrations/015-document-counters.js';
+import { up as addPermissions } from '../../apps/server/migrations/014-account-permissions.js';
+import { up as addProductUnits } from '../../apps/server/migrations/012-product-units.js';
+import { up as addInventoryPosts } from '../../apps/server/migrations/013-inventory-posts.js';
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { up as initial } from '../../apps/server/migrations/001-initial.js';
@@ -5,6 +9,8 @@ import { up as addBaseUnits } from '../../apps/server/migrations/002-product-bas
 import { up as addProductGroups } from '../../apps/server/migrations/003-product-groups.js';
 import { up as addProductVariants } from '../../apps/server/migrations/005-product-variants.js';
 import { up as addProductStockThresholds } from '../../apps/server/migrations/008-product-stock-thresholds.js';
+import { up as addInventoryLedger } from '../../apps/server/migrations/009-inventory-ledger.js';
+import { up as addInventoryCost } from '../../apps/server/migrations/010-inventory-cost.js';
 import { createRelatedSku, relatedSkuSchema } from '../../apps/server/src/modules/catalog/product-variants.js';
 import { listRelatedSkus } from '../../apps/server/src/modules/catalog/service.js';
 import { createDraft, completeReceipt } from '../../apps/server/src/modules/receiving/receipts.js';
@@ -25,11 +31,17 @@ beforeAll(async () => {
   url.searchParams.set('options', '-csearch_path=' + schema);
   db = makeDb(url.href);
   await initial(db);
+  await db.transaction().execute(addCounters);
+  await db.transaction().execute(addPermissions);
   await addBaseUnits(db);
   await db.transaction().execute(addProductGroups);
   await db.transaction().execute(addProductVariants);
   await addProductStockThresholds(db);
-  actor = (await db.insertInto('users').values({ issuer: 'test', subject: 'actor', display_name: 'Test actor', role: 'WAREHOUSE' })
+  await db.transaction().execute(addInventoryLedger);
+  await db.transaction().execute(addInventoryCost);
+  await db.transaction().execute(addProductUnits);
+  await db.transaction().execute(addInventoryPosts);
+  actor = (await db.insertInto('users').values({ issuer: 'test', subject: 'actor', display_name: 'Test actor', role: 'STAFF' })
     .returning('id').executeTakeFirstOrThrow()).id;
   baseUnitId = (await db.insertInto('units').values({ name: 'Thỏi', normalized_name: 'thỏi' })
     .returning('id').executeTakeFirstOrThrow()).id;
@@ -69,6 +81,16 @@ it('requires strict input and explicit conversion confirmation', () => {
   expect(relatedSkuSchema.safeParse({ ...valid, conversion: { ...conversion(), confirmsSource: false } }).success).toBe(false);
   expect(relatedSkuSchema.safeParse({ ...valid, values: [{ attributeId, value: '  ' }] }).success).toBe(false);
   expect(relatedSkuSchema.safeParse({ ...valid, values: [...valid.values, ...valid.values] }).success).toBe(false);
+});
+
+it('assigns an automatic SKU when creating a related item with a blank code', async () => {
+  const anchor = await source();
+  const result = await createRelatedSku(db, actor, anchor.id, relatedSkuSchema.parse({
+    ...payload(' '), conversion: conversion(),
+  }));
+  expect(await db.selectFrom('products').select('sku').where('id', '=', result.productId).executeTakeFirst())
+    .toEqual({ sku: result.sku });
+  expect(result.sku).toMatch(/^SP\d{6,}$/);
 });
 
 it('converts A1 in place, keeps its completed receipt and stock, and starts A2 at zero', async () => {
@@ -145,6 +167,9 @@ it('serializes concurrent conversion of the same anchor', async () => {
   expect(results.filter(({ status }) => status === 'fulfilled')).toHaveLength(1);
   expect(results.find(({ status }) => status === 'rejected')).toMatchObject({
     reason: { status: 409, code: 'PRODUCT_ALREADY_GROUPED' },
+  });
+  await expect(createRelatedSku(db, actor, anchor.id, first)).rejects.toMatchObject({
+    status: 409, code: 'PRODUCT_ALREADY_GROUPED',
   });
   expect(await listRelatedSkus(db, anchor.id, 'ADMIN')).toHaveLength(2);
 });

@@ -3,6 +3,7 @@ import pino from 'pino';
 import { config } from '../platform/config.js';
 import { makeDb } from '../platform/db.js';
 import { Storage } from '../platform/storage.js';
+import { cleanProductImage } from '../modules/catalog/product-images.js';
 import { processPdfJob } from '../platform/pdf-jobs.js';
 
 const env = config();
@@ -23,6 +24,16 @@ async function poll() {
     }
   }
 }
-await Promise.all(Array.from({ length: env.WORKER_CONCURRENCY }, poll));
+async function cleanImages() {
+  while (!closing) {
+    try {
+      if (!(await cleanProductImage(db, storage))) await sleep(5_000);
+    } catch (error) {
+      log.error({ errorType: error instanceof Error ? error.name : 'Unknown' }, 'Product image cleanup failed');
+      await sleep(5_000);
+    }
+  }
+}
+await Promise.all([...Array.from({ length: env.WORKER_CONCURRENCY }, poll), cleanImages()]);
 storage.destroy();
 await db.destroy();

@@ -1,13 +1,15 @@
+import { catalogCategory, mockCatalogSettings } from './catalog-settings-fixture';
 import { expect, test } from '@playwright/test';
 
 const unit = { id: 'a4137a53-c4e5-4e6b-b687-dad508c76b9c', name: 'thỏi' };
 const alternateUnit = { id: 'b4137a53-c4e5-4e6b-b687-dad508c76b9c', name: 'hộp' };
 const product = {
-  id: '11111111-1111-4111-8111-111111111111', sku: 'LIP-01', name: 'Son đỏ', onHand: 12,
+  id: '11111111-1111-4111-8111-111111111111', sku: 'LIP-01', categoryId: catalogCategory.id, name: 'Son đỏ', onHand: 12,
   baseUnit: unit, salePrice: 90000, attributes: [{ id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', name: 'Màu', value: 'Đỏ' }],
 };
 
 test('continues adding SKUs in the same group and preserves the draft after a duplicate', async ({ page }) => {
+  await mockCatalogSettings(page);
   await page.route('**/api/v1/session', route => route.fulfill({ json: { id: 'user', role: 'ADMIN', displayName: 'Quản trị' } }));
   await page.route('**/api/v1/units', route => route.fulfill({ json: [unit, alternateUnit] }));
   await page.route('**/api/v1/product-attributes', route => route.fulfill({ json: product.attributes.map(({ id, name }) => ({ id, name })) }));
@@ -29,7 +31,7 @@ test('continues adding SKUs in the same group and preserves the draft after a du
   await page.getByRole('button', { name: 'Thêm hàng cùng loại' }).click();
   const sku = page.getByLabel('Mã SKU mới');
   const barcode = page.getByLabel('Mã vạch mới');
-  const baseUnit = page.getByLabel('Đơn vị cơ bản');
+  const baseUnit = page.getByRole('combobox', { name: 'Đơn vị cơ bản', exact: true });
   const price = page.getByLabel('Giá bán (₫)');
   const color = page.getByLabel('Giá trị Màu');
   const continueButton = page.getByRole('button', { name: 'Lưu & Thêm cùng loại' });
@@ -55,20 +57,21 @@ test('continues adding SKUs in the same group and preserves the draft after a du
   await expect(color).toHaveValue('');
   await expect(page.getByRole('status')).toContainText('LIP-03');
   expect(submissions).toHaveLength(2);
-  await sku.fill('LIP-04');
+  await expect(sku).toHaveValue('');
   await color.fill('Hồng');
   await sku.press('Enter');
   await expect(page.getByRole('dialog')).toHaveCount(0);
   expect(submissions).toHaveLength(3);
   for (const { url } of submissions) expect(url).toContain(`/products/${product.id}/related-skus`);
   expect(submissions[2]?.input).toEqual({
-    sku: 'LIP-04', baseUnitId: alternateUnit.id, salePriceVnd: 0,
+    sku: '', categoryId: catalogCategory.id, baseUnitId: alternateUnit.id, salePriceVnd: 0,
     values: [{ attributeId: product.attributes[0]!.id, value: 'Hồng' }],
   });
 });
 
 test('conversion requires complete base data, an attribute combination, and confirmation', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 740 });
+  await mockCatalogSettings(page);
   await page.route('**/api/v1/session', route => route.fulfill({ json: { id: 'user', role: 'ADMIN', displayName: 'Quản trị' } }));
   await page.route('**/api/v1/units', route => route.fulfill({ json: [unit, alternateUnit] }));
   await page.route('**/api/v1/product-attributes', route => route.fulfill({ json: product.attributes.map(({ id, name }) => ({ id, name })) }));

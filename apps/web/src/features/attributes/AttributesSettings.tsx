@@ -1,6 +1,7 @@
 import { useId, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import * as Dialog from '@radix-ui/react-dialog';
+import { catalogNameKey, DiscardNotice, normalizeCatalogName, useDraftDismiss, useSubmitOnce, validCatalogName } from './catalog-form.js';
 import {
   deleteProductAttribute, listProductAttributes, productAttributesKey, saveProductAttribute, type ProductAttribute,
 } from './attribute-catalog.js';
@@ -9,6 +10,7 @@ import '../units/units.css';
 
 type Action = { type: 'create' } | { type: 'rename' | 'delete'; attribute: ProductAttribute };
 const titles = { create: 'Tạo thuộc tính', rename: 'Đổi tên thuộc tính', delete: 'Xóa thuộc tính' };
+
 
 function searchText(text: string) {
   return text.trim().replace(/\s+/gu, ' ').toLocaleLowerCase('vi').normalize('NFD')
@@ -24,11 +26,13 @@ export function AttributesSettings({ canManage }: { canManage: boolean }) {
   const opener = useRef<HTMLButtonElement | null>(null);
   const errorId = useId();
   const client = useQueryClient();
+  const dismiss = useDraftDismiss();
+  const submitOnce = useSubmitOnce();
   const attributes = useQuery({ queryKey: productAttributesKey, queryFn: listProductAttributes });
   const change = useMutation({
     mutationFn: (current: Action) => current.type === 'delete'
       ? deleteProductAttribute(current.attribute.id)
-      : saveProductAttribute(name, current.type === 'rename' ? current.attribute.id : undefined),
+      : saveProductAttribute(normalizeCatalogName(name), current.type === 'rename' ? current.attribute.id : undefined),
     onSuccess: async (_data, current) => {
       await Promise.all([
         client.invalidateQueries({ queryKey: productAttributesKey }),
@@ -40,6 +44,7 @@ export function AttributesSettings({ canManage }: { canManage: boolean }) {
   });
 
   function open(current: Action, button: HTMLButtonElement) {
+    dismiss.reset();
     opener.current = button;
     setName(current.type === 'create' ? '' : current.attribute.name);
     setNotice('');
@@ -50,6 +55,10 @@ export function AttributesSettings({ canManage }: { canManage: boolean }) {
   const query = searchText(search);
   const visible = attributes.data?.filter(attribute => searchText(attribute.name).includes(query)) ?? [];
   const deleting = action?.type === 'delete';
+  const normalized = normalizeCatalogName(name);
+  const dirty = !deleting && normalized !== (action?.type === 'rename' ? normalizeCatalogName(action.attribute.name) : '');
+  const duplicate = !deleting && !!normalized && attributes.data?.some(attribute =>
+    attribute.id !== (action?.type === 'rename' ? action.attribute.id : '') && catalogNameKey(attribute.name) === catalogNameKey(normalized));
 
   return (
     <section className="units-page">
@@ -95,7 +104,7 @@ export function AttributesSettings({ canManage }: { canManage: boolean }) {
           </table>
         </div>
       )}
-      <Dialog.Root open={action !== null} onOpenChange={next => { if (!next && !change.isPending) setAction(null); }}>
+      <Dialog.Root open={action !== null} onOpenChange={next => { if (!next && !change.isPending) dismiss.request(dirty, () => setAction(null)); }}>
         <Dialog.Portal>
           <Dialog.Overlay className="dialog-overlay" />
           <Dialog.Content className="dialog-content" onCloseAutoFocus={event => {
@@ -111,23 +120,27 @@ export function AttributesSettings({ canManage }: { canManage: boolean }) {
                 </Dialog.Description>
                 <form aria-busy={change.isPending} onSubmit={event => {
                   event.preventDefault();
-                  if (!change.isPending) change.mutate(action);
+                  if (!change.isPending && !dismiss.confirming && (deleting || (validCatalogName(normalized) && !duplicate))) {
+                    submitOnce(() => change.mutateAsync(action));
+                  }
                 }}>
-                  <fieldset className="form-fields dialog-form" disabled={change.isPending}>
+                  <fieldset className="form-fields dialog-form" disabled={change.isPending || dismiss.confirming}>
                     {!deleting && <label className="field">Tên thuộc tính
-                      <input required value={name} aria-invalid={change.isError || undefined}
+                      <input required maxLength={100} value={name} aria-invalid={change.isError || duplicate || undefined}
                         aria-describedby={change.isError ? errorId : undefined}
                         onChange={event => { setName(event.target.value); change.reset(); }} />
                     </label>}
+                    {duplicate && <p className="status-error" role="alert">Tên thuộc tính đã tồn tại</p>}
                     {change.isError && <p id={errorId} className="status-error" role="alert">{change.error.message}</p>}
                     <div className="actions">
                       <Dialog.Close asChild><button className="button secondary" type="button">Bỏ qua</button></Dialog.Close>
-                      <button className="button" type="submit">
+                      <button className="button" type="submit" disabled={!deleting && (!validCatalogName(normalized) || !!duplicate)}>
                         {change.isPending ? 'Đang xử lý…' : deleting ? 'Xóa thuộc tính' : 'Lưu'}
                       </button>
                     </div>
                   </fieldset>
                 </form>
+                {dismiss.confirming && <DiscardNotice onKeep={dismiss.keep} onDiscard={() => { dismiss.reset(); setAction(null); }} />}
               </>
             )}
           </Dialog.Content>

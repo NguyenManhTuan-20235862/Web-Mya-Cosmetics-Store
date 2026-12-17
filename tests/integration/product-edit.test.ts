@@ -1,3 +1,6 @@
+import { up as addCounters } from '../../apps/server/migrations/015-document-counters.js';
+import { up as addProductUnits } from '../../apps/server/migrations/012-product-units.js';
+import { up as addInventoryPosts } from '../../apps/server/migrations/013-inventory-posts.js';
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { up as initial } from '../../apps/server/migrations/001-initial.js';
@@ -5,6 +8,8 @@ import { up as addBaseUnits } from '../../apps/server/migrations/002-product-bas
 import { up as addProductGroups } from '../../apps/server/migrations/003-product-groups.js';
 import { up as addVariants } from '../../apps/server/migrations/005-product-variants.js';
 import { up as addProductStockThresholds } from '../../apps/server/migrations/008-product-stock-thresholds.js';
+import { up as addInventoryLedger } from '../../apps/server/migrations/009-inventory-ledger.js';
+import { up as addInventoryCost } from '../../apps/server/migrations/010-inventory-cost.js';
 import { updateProduct, updateProductSchema } from '../../apps/server/src/modules/catalog/service.js';
 import { createProductGroup, productGroupSchema } from '../../apps/server/src/modules/catalog/product-variants.js';
 import { completeReceipt, createDraft } from '../../apps/server/src/modules/receiving/receipts.js';
@@ -26,10 +31,15 @@ beforeAll(async () => {
   db = makeDb(url.href);
   await db.transaction().execute(async trx => {
     await initial(trx);
+    await addCounters(trx);
     await addBaseUnits(trx);
     await addProductGroups(trx);
     await addVariants(trx);
     await addProductStockThresholds(trx);
+    await addInventoryLedger(trx);
+    await addInventoryCost(trx);
+    await addProductUnits(trx);
+    await addInventoryPosts(trx);
   });
   actor = (await db.insertInto('users').values({ issuer: 'integration', subject: 'product-edit', display_name: 'Admin', role: 'ADMIN' })
     .returning('id').executeTakeFirstOrThrow()).id;
@@ -60,7 +70,7 @@ function audits(id: string) {
 
 it('validates a strict patch with at least one editable field', () => {
   for (const input of [
-    {}, { sku: undefined }, { sku: 'invalid sku' }, { sku: 'X'.repeat(65) }, { sku: null },
+    {}, { sku: undefined }, { sku: ' ' }, { sku: 'invalid sku' }, { sku: 'X'.repeat(65) }, { sku: null },
     { name: '  ' }, { name: 'X'.repeat(201) }, { name: '\tcontrol' }, { name: '\ud800' },
     { barcode: 'X'.repeat(65) }, { barcode: '\u0000' }, { barcode: '\udfff' },
     { salePriceVnd: -1 }, { salePriceVnd: 0.5 }, { salePriceVnd: 1_000_000_000_000 },
@@ -156,7 +166,7 @@ it('preserves the group, sibling, stock and receipt snapshots after editing a gr
     name: 'Son',
     attributes: [{ attributeId: attribute.id, values: ['Đỏ', 'Cam'] }],
     variants: [
-      { sku: 'SON-DO', baseUnitId, salePriceVnd: 20000, values: ['Đỏ'] },
+      { sku: 'SON-DO', baseUnitId, barcode: '00893001', salePriceVnd: 20000, values: ['Đỏ'] },
       { sku: 'SON-CAM', baseUnitId, salePriceVnd: 20000, values: ['Cam'] },
     ],
   }));
@@ -185,4 +195,42 @@ it('preserves the group, sibling, stock and receipt snapshots after editing a gr
   expect(await persistedHistory()).toEqual(before);
   const after = await db.selectFrom('products').selectAll().where('id', '=', product.id).executeTakeFirstOrThrow();
   expect(after).toMatchObject({ product_group_id: group.id, variant_key: product.variant_key, base_unit_id: baseUnitId });
+
+  const changeColor = (expectedValue: string, value: string) =>
+    ({ variantValues: [{ attributeId: attribute.id, expectedValue, value }] });
+  await expect(edit(product.id, { ...changeColor('Đỏ', '  CAM  '), name: 'Không được lưu' }))
+    .rejects.toMatchObject({ status: 409, code: 'VARIANT_DUPLICATE' });
+  expect(await persistedHistory()).toEqual(before);
+  expect(await db.selectFrom('products').selectAll().where('id', '=', product.id).executeTakeFirstOrThrow()).toEqual(after);
+
+  const { variant_key: oldKey, ...unchanged } = after;
+  const patched = await edit(product.id, changeColor('Đỏ', '  Hồng  '));
+  expect(patched).toMatchObject({ id: product.id, sku: 'SON-01', name: 'Son mới', barcode: '00893001', salePrice: 25000, onHand: 3 });
+  const { variant_key: newKey, ...actual } = await db.selectFrom('products').selectAll()
+    .where('id', '=', product.id).executeTakeFirstOrThrow();
+  expect(newKey).not.toBe(oldKey);
+  expect(actual).toEqual(unchanged);
+  expect(await persistedHistory()).toEqual({
+    ...before, attrs: [{ product_id: product.id, attribute_id: attribute.id, value: 'Hồng' }],
+  });
+  const siblingValue = before.sibling.id;
+  expect(await db.selectFrom('product_variant_values').select('value')
+    .where('product_id', '=', siblingValue).execute()).toEqual([{ value: 'Cam' }]);
+  const entries = await audits(product.id);
+  expect(entries.filter(entry => entry.action === 'product.variant_values_update')).toHaveLength(1);
+  await expect(edit(product.id, changeColor('Đỏ', 'Tím'))).rejects.toMatchObject({ status: 409, code: 'VARIANT_CHANGED' });
+  await expect(edit(product.id, { variantValues: [{ attributeId: randomUUID(), expectedValue: 'Hồng', value: 'Tím' }] }))
+    .rejects.toMatchObject({ status: 422, code: 'INVALID_INPUT' });
+  expect(await audits(product.id)).toEqual(entries);
+});
+
+it('rejects variant changes on a standalone SKU and invalid variant patches', async () => {
+  const { id } = await addProduct('STANDALONE-ATTRIBUTE');
+  const attributeId = randomUUID();
+  const row = { attributeId, expectedValue: 'Đỏ', value: 'Cam' };
+  await expect(edit(id, { variantValues: [row] })).rejects.toMatchObject({ status: 422, code: 'INVALID_INPUT' });
+  for (const variantValues of [[], [row, row], [{ ...row, value: ' ' }], [{ ...row, value: 'X'.repeat(101) }]]) {
+    expect(updateProductSchema.safeParse({ variantValues }).success).toBe(false);
+  }
+  expect(await audits(id)).toEqual([]);
 });

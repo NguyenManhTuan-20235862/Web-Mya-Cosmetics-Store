@@ -7,6 +7,7 @@ const stockOptions = [
   { value: 'in', label: 'Còn hàng' },
   { value: 'out', label: 'Hết hàng' },
   { value: 'below-min', label: 'Dưới định mức' },
+  { value: 'low-stock', label: 'Sắp hết hàng' },
   { value: 'above-max', label: 'Vượt định mức' },
   { value: 'range', label: 'Khoảng tùy chỉnh' },
 ] as const;
@@ -26,6 +27,7 @@ export function isStockRange(from: string, to: string) {
 }
 
 type ProductFiltersProps = {
+  children?: React.ReactNode;
   id: string;
   expanded: boolean;
   stock: StockFilter;
@@ -38,6 +40,10 @@ type ProductFiltersProps = {
   onStockRange?: (from: string, to: string) => void;
   unitStatus?: 'unassigned' | undefined;
   onUnitStatus?: ((status: string) => void) | undefined;
+  businessStatus?: 'active' | 'inactive' | 'all';
+  onBusinessStatus?: ((status: string) => void) | undefined;
+  directSale?: 'yes' | 'no' | undefined;
+  onDirectSale?: ((value: string) => void) | undefined;
   onFacet: (key: ProductFacetKey, value: string) => void;
   createdDateFilter?: { from: string; to: string; onChange: (from: string, to: string) => void } | undefined;
 };
@@ -46,7 +52,9 @@ type ActiveFacet = ProductFacet & { value: string };
 const sampleChoices = ['Tất cả', 'Có', 'Không'] as const;
 
 export function ProductFilters({
-  id, expanded, stock, facets, filtered, onReset, onStock, stockFrom = '', stockTo = '', onStockRange, onFacet, unitStatus, onUnitStatus, createdDateFilter,
+  children,
+  id, expanded, stock, facets, filtered, onReset, onStock, stockFrom = '', stockTo = '', onStockRange, onFacet, unitStatus, onUnitStatus,
+  businessStatus, onBusinessStatus, directSale, onDirectSale, createdDateFilter,
 }: ProductFiltersProps) {
   const [rangeDraft, setRangeDraft] = useState<{ from: string; to: string } | null>(null);
   const range = rangeDraft ?? { from: stockFrom, to: stockTo };
@@ -59,6 +67,7 @@ export function ProductFilters({
       aria-labelledby={id + '-heading'}>
       <h2 id={id + '-heading'} className="sr-only">Bộ lọc</h2>
       {category && <FacetField facet={category} onChange={onFacet} createAction />}
+      {children}
       <label className="field">
         <span className="product-filter-title">Tồn kho</span>
         {preview && <span className="product-filter-caption" aria-hidden="true">Tiêu chí tồn</span>}
@@ -91,6 +100,26 @@ export function ProductFilters({
           <select value={unitStatus ?? ''} onChange={event => onUnitStatus(event.target.value)}>
             <option value="">Tất cả</option>
             <option value="unassigned">Chưa gán đơn vị</option>
+          </select>
+        </label>
+      )}
+      {onBusinessStatus && (
+        <label className="field">
+          <span className="product-filter-title">Trạng thái hàng hóa</span>
+          <select aria-label="Trạng thái hàng hóa" value={businessStatus ?? 'active'} onChange={event => onBusinessStatus(event.target.value)}>
+            <option value="all">Tất cả</option>
+            <option value="active">Đang kinh doanh</option>
+            <option value="inactive">Ngừng kinh doanh</option>
+          </select>
+        </label>
+      )}
+      {onDirectSale && (
+        <label className="field">
+          <span className="product-filter-title">Bán trực tiếp</span>
+          <select aria-label="Bán trực tiếp" value={directSale ?? ''} onChange={event => onDirectSale(event.target.value)}>
+            <option value="">Tất cả</option>
+            <option value="yes">Có</option>
+            <option value="no">Không</option>
           </select>
         </label>
       )}
@@ -181,7 +210,6 @@ const samplePlaceholders: Partial<Record<ProductFacetKey, string>> = {
   category: 'Chọn nhóm hàng',
   supplier: 'Chọn nhà cung cấp',
   location: 'Chọn vị trí',
-  productType: 'Chọn loại hàng',
 };
 
 type FacetFieldProps = { facet: ActiveFacet; onChange: ProductFiltersProps['onFacet'] };

@@ -1,11 +1,15 @@
-import { useId, useLayoutEffect, useRef, useState } from 'react';
+import { Link } from 'react-router';
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
 import { ListPagination, listPageSizes } from '../../app/ListPagination.js';
+import { ProductCatalogExport } from './ProductCatalogExport.js';
 import { ProductColumnsDialog } from './ProductColumnsDialog.js';
 import { ProductCreateDialog } from './ProductCreateDialog.js';
 import { ProductFilters, isStockFilter, isStockRange } from './ProductFilters.js';
 import { ProductTable } from './ProductTable.js';
+import { CatalogFilters, catalogFilterKeys } from './CatalogFilters.js';
+import type { CatalogSelection, ProductCatalogQuery } from './product-catalog.js';
 import { ProductToolbar } from './ProductToolbar.js';
 import {
   catalogPageSizes, productCatalog, summarizeStock, type ProductCatalog, type ProductCopySource, type ProductFacetKey,
@@ -14,24 +18,47 @@ import { getProductColumns, productColumnsForDisplay, productColumnsKey } from '
 import './products.css';
 
 type ProductsProps = {
-  canWrite: boolean;
-  canSeeLedger: boolean;
+  canCreate?: boolean;
+  canEdit?: boolean;
+  canDelete?: boolean;
+  canSeeSalePrice?: boolean;
+  canAccessBookings?: boolean;
+  canEditPrice?: boolean;
+  canSeeLedger?: boolean;
+  canSeeReceipts?: boolean;
+  canPrint?: boolean;
+  canSeeInactive?: boolean;
+  canSeeSuppliers?: boolean;
+  /** Preview-only compatibility. Live routes pass explicit permission flags. */
+  canWrite?: boolean;
   canManageUnits?: boolean;
   catalog?: ProductCatalog;
   accountId?: string;
 };
 
-export function Products({ canWrite, canSeeLedger, canManageUnits = false, catalog = productCatalog, accountId }: ProductsProps) {
+export function Products({
+  canCreate = false, canEdit = false, canDelete = false, canSeeSalePrice = false, canAccessBookings = false, canEditPrice = false,
+  canSeeLedger = false, canSeeReceipts = false, canSeeInactive = false, canSeeSuppliers = false, canWrite = false,
+  canPrint = false,
+  canManageUnits = false, catalog = productCatalog, accountId,
+}: ProductsProps) {
+  const preview = Boolean(catalog.previewFacets);
+  const allowCreate = preview ? canWrite : canCreate;
+  const allowEdit = preview ? canWrite : canEdit;
+  const allowSalePrice = preview || canSeeSalePrice;
+  const allowPriceEdit = preview || canEditPrice;
   const [params, setParams] = useSearchParams();
   const [showFilters, setShowFilters] = useState(false);
   const [hideDesktopFilters, setHideDesktopFilters] = useState(false);
   const [copyCount, setCopyCount] = useState(0);
+  const [businessMessage, setBusinessMessage] = useState('');
   const [copyRequest, setCopyRequest] = useState<{ source: ProductCopySource; trigger: HTMLButtonElement } | null>(null);
   const filterId = useId();
   const heading = useRef<HTMLHeadingElement>(null);
   const scroller = useRef<HTMLDivElement>(null);
   const desktopToggleLabel = hideDesktopFilters ? 'Hiện bộ lọc' : 'Ẩn bộ lọc';
   const q = params.get('q') ?? '';
+  const inspect = params.get('inspect') ?? '';
   const codeName = params.get('codeName') ?? '';
   const notes = params.get('notes') ?? '';
   const createdFrom = params.get('createdFrom') ?? '';
@@ -43,14 +70,58 @@ export function Products({ canWrite, canSeeLedger, canManageUnits = false, catal
   const stockTo = params.get('stockTo') ?? '';
   const rangeApplied = stock === 'range' && isStockRange(stockFrom, stockTo);
   const stockFilter = stock === 'range' && !rangeApplied ? 'all' : stock;
+  const listPage = catalog.listPage;
   const facets = (catalog.previewFacets ?? []).map(facet => {
     const value = params.get(facet.key) ?? '';
     return { ...facet, value: facet.options.some(option => option.value === value) ? value : '' };
   });
   const activeFacets = facets.filter(facet => facet.value);
-  const unitStatus = params.get('unitStatus') === 'unassigned' ? 'unassigned' : undefined;
+  const rawUnitStatus = params.getAll('unitStatus');
+  const unitStatus = listPage && canManageUnits && rawUnitStatus.length === 1 && rawUnitStatus[0] === 'unassigned' ? 'unassigned' : undefined;
+  const rawBusinessStatus = params.getAll('businessStatus');
+  const businessStatus = listPage && canSeeInactive && rawBusinessStatus.length === 1 &&
+      ['active', 'inactive', 'all'].includes(rawBusinessStatus[0]!)
+    ? rawBusinessStatus[0] as 'active' | 'inactive' | 'all' : undefined;
+  const rawDirectSale = params.getAll('directSale');
+  const directSale = listPage && rawDirectSale.length === 1 && ['yes', 'no'].includes(rawDirectSale[0]!)
+    ? rawDirectSale[0] as 'yes' | 'no' : undefined;
   const starredOnly = !catalog.previewFacets && params.get('starredOnly') === 'true';
-  const listPage = catalog.listPage;
+  const allowFilters = Boolean(listPage && !preview);
+  const businessStatusForDisplay = businessStatus ?? (canManageUnits && unitStatus === 'unassigned' ? 'all' : 'active');
+  const selectedFilters: CatalogSelection = {};
+  if (allowFilters) {
+    for (const key of catalogFilterKeys) {
+      if (key === 'supplierId' && !canSeeSuppliers) continue;
+      const values = params.getAll(key);
+      if (values.length) selectedFilters[key] = values;
+    }
+  }
+  useEffect(() => {
+    if (!listPage) return;
+    const businessValues = params.getAll('businessStatus');
+    const directValues = params.getAll('directSale');
+    const unitValues = params.getAll('unitStatus');
+    const removeSupplier = !canSeeSuppliers && params.has('supplierId');
+    const removeUnitStatus = params.has('unitStatus') && (
+      !canManageUnits || unitValues.length !== 1 || unitValues[0] !== 'unassigned'
+    );
+    const removeBusinessStatus = params.has('businessStatus') && (
+      !canSeeInactive || businessValues.length !== 1 || !['active', 'inactive', 'all'].includes(businessValues[0]!)
+    );
+    const removeDirectSale = params.has('directSale') && (
+      directValues.length !== 1 || !['yes', 'no'].includes(directValues[0]!)
+    );
+    if (!removeSupplier && !removeUnitStatus && !removeBusinessStatus && !removeDirectSale) return;
+    setParams(previous => {
+      const next = new URLSearchParams(previous);
+      if (removeSupplier) next.delete('supplierId');
+      if (removeUnitStatus) next.delete('unitStatus');
+      if (removeBusinessStatus) next.delete('businessStatus');
+      if (removeDirectSale) next.delete('directSale');
+      return next;
+    }, { replace: true });
+  }, [canManageUnits, canSeeSuppliers, canSeeInactive, listPage, params, setParams]);
+  const hasSelection = Object.keys(selectedFilters).length > 0;
   const selectedSize = params.get('pageSize');
   const groupPageSize = catalogPageSizes.find(size => String(size) === selectedSize) ?? 20;
   const previewPageSize = listPageSizes.find(size => String(size) === selectedSize) ?? listPageSizes[0];
@@ -59,23 +130,32 @@ export function Products({ canWrite, canSeeLedger, canManageUnits = false, catal
   const previewRows = useQuery({
     queryKey: ['products', 'preview', q], enabled: !listPage, queryFn: () => catalog.list(q),
   });
-  const catalogPage = useQuery({
-    queryKey: ['products', accountId, 'grouped', q, stock, stockFrom, stockTo, unitStatus, codeName, notes, createdFrom, createdTo, starredOnly, validPage, groupPageSize],
-    enabled: Boolean(listPage),
-    queryFn: () => listPage!({
-      q, page: validPage, pageSize: groupPageSize,
-      ...(stockFilter !== 'all' ? { stock: stockFilter } : {}), ...(rangeApplied && stockFrom ? { stockFrom: Number(stockFrom) } : {}),
-      ...(rangeApplied && stockTo ? { stockTo: Number(stockTo) } : {}), ...(unitStatus ? { unitStatus } : {}),
-      ...(codeName ? { codeName } : {}), ...(notes ? { notes } : {}), ...(createdFrom ? { createdFrom } : {}), ...(createdTo ? { createdTo } : {}),
-      ...(starredOnly ? { starredOnly: true as const } : {}),
-    }),
-  });
   const preferences = useQuery({
     queryKey: productColumnsKey(accountId), enabled: Boolean(accountId),
     refetchOnWindowFocus: false, refetchOnReconnect: false,
     queryFn: ({ signal }) => getProductColumns(signal),
   });
-  const columns = productColumnsForDisplay(preferences.data);
+  const preferenceColumns = productColumnsForDisplay(preferences.data, allowSalePrice, true);
+  const includePrimaryImage = !preview && preferenceColumns.includes('image');
+  const pageQuery:ProductCatalogQuery={
+      q, page:validPage, pageSize:groupPageSize,
+      ...(allowFilters ? selectedFilters : {}),
+      ...(stockFilter !== 'all' ? { stock: stockFilter } : {}), ...(rangeApplied && stockFrom ? { stockFrom: Number(stockFrom) } : {}),
+      ...(rangeApplied && stockTo ? { stockTo: Number(stockTo) } : {}), ...(unitStatus ? { unitStatus } : {}),
+      ...(businessStatus ? { businessStatus } : {}), ...(directSale ? { directSale } : {}),
+      ...(codeName ? { codeName } : {}), ...(notes ? { notes } : {}), ...(createdFrom ? { createdFrom } : {}), ...(createdTo ? { createdTo } : {}),
+      ...(starredOnly ? { starredOnly: true as const } : {}),
+  };
+  const catalogPage = useQuery({
+    queryKey: ['products', accountId, 'grouped', pageQuery, allowFilters, includePrimaryImage],
+    enabled: Boolean(listPage),
+    queryFn: () => listPage!({...pageQuery,
+      ...(allowFilters ? {includeFilters:true as const}:{}),
+      ...(includePrimaryImage ? {includePrimaryImage:true as const}:{}),
+    }),
+  });
+  const bulkPageQuery = catalogPage.data ? Object.fromEntries(Object.entries({...pageQuery,page:catalogPage.data.page})
+    .map(([name,value])=>[name,Array.isArray(value)?value:String(value)])) : undefined;
   const products = listPage ? catalogPage : previewRows;
   const rows = listPage ? catalogPage.data?.items.flatMap(group => group.skus) : previewRows.data?.filter(product => {
     const stockMatches = stock === 'all' || (stock === 'out' ? product.onHand <= 0 : product.onHand > 0);
@@ -88,11 +168,14 @@ export function Products({ canWrite, canSeeLedger, canManageUnits = false, catal
   const page = catalogPage.data?.page ?? Math.min(validPage, pageCount);
   const offset = (page - 1) * pageSize;
   const visibleRows = listPage ? rows : rows?.slice(offset, offset + pageSize);
-  const filtered = Boolean(q || unitStatus || stock !== 'all' || stockFrom || stockTo || codeName || notes || createdFrom || createdTo || activeFacets.length || starredOnly);
-  const selectionScope = catalog.previewFacets ? (accountId ?? 'preview') : JSON.stringify([accountId ?? '', q.trim(), stock, stockFrom, stockTo, unitStatus ?? '', codeName.trim(), notes.trim(), createdFrom, createdTo, starredOnly, ...activeFacets.map(({ key, value }) => [key, value])]);
+  const filtered = Boolean(hasSelection || q || unitStatus || stock !== 'all' || stockFrom || stockTo || codeName || notes || createdFrom || createdTo || activeFacets.length || starredOnly || businessStatus || directSale);
+  const selectionScope = catalog.previewFacets ? (accountId ?? 'preview') : JSON.stringify([accountId ?? '', q.trim(), stock, stockFrom, stockTo, unitStatus ?? '', businessStatus ?? '', directSale ?? '', codeName.trim(), notes.trim(), createdFrom, createdTo, starredOnly, selectedFilters]);
+  const bookingAvailable = catalogPage.data?.bookingDemandAvailable === true;
+  const columns = productColumnsForDisplay(preferences.data, allowSalePrice, bookingAvailable);
   const apiStockSummary = catalogPage.data?.stockSummary;
   const displayStockSummary = apiStockSummary ? {
     byUnit: new Map<string, { name: string; onHand: number | bigint }>(apiStockSummary.byUnit.map(unit => [unit.id, { name: unit.name, onHand: BigInt(unit.onHand) }])),
+    bookedByUnit: new Map(apiStockSummary.byUnit.flatMap(unit => unit.bookedQuantity === undefined ? [] : [[unit.id, { name: unit.name, quantity: BigInt(unit.bookedQuantity) }] as const])),
     unassigned: apiStockSummary.unassignedSkuCount,
     reserved: 0,
   } : rows && summarizeStock(rows);
@@ -101,12 +184,13 @@ export function Products({ canWrite, canSeeLedger, canManageUnits = false, catal
     if (scroller.current) scroller.current.scrollTop = 0;
   }, [params, page]);
 
-  function changeFilters(values: Record<string, string>, replace = false) {
+  function changeFilters(values: Record<string, string | string[]>, replace = false) {
     setParams(previous => {
       const next = new URLSearchParams(previous);
       for (const [key, value] of Object.entries(values)) {
-        if (value) next.set(key, value);
-        else next.delete(key);
+        next.delete(key);
+        if (Array.isArray(value)) value.forEach(id => next.append(key, id));
+        else if (value) next.set(key, value);
       }
       next.delete('page');
       return next;
@@ -125,7 +209,7 @@ export function Products({ canWrite, canSeeLedger, canManageUnits = false, catal
   function resetFilters() {
     setParams(previous => {
       const next = new URLSearchParams(previous);
-      ['q', 'stock', 'stockFrom', 'stockTo', 'unitStatus', 'codeName', 'notes', 'createdFrom', 'createdTo', 'starredOnly', 'page', ...facets.map(facet => facet.key)].forEach(key => next.delete(key));
+      ['q', 'stock', 'stockFrom', 'stockTo', 'unitStatus', 'businessStatus', 'directSale', 'codeName', 'notes', 'createdFrom', 'createdTo', 'starredOnly', 'page', ...catalogFilterKeys, ...facets.map(facet => facet.key)].forEach(key => next.delete(key));
       return next;
     });
   }
@@ -161,14 +245,19 @@ export function Products({ canWrite, canSeeLedger, canManageUnits = false, catal
         {catalog.previewFacets && <p className="product-preview-note">Dữ liệu mẫu</p>}
       </header>
 
-      <ProductToolbar catalog={catalog} canWrite={canWrite} canManageUnits={canManageUnits} query={q} onSearch={value => changeFilter('q', value)}
+      {canManageUnits && !preview && <p className="book-settings-link"><a href="/settings/goods/price-lists">Thiết lập giá</a></p>}
+      {import.meta.env.DEV && canAccessBookings && <p className="book-settings-link"><Link to="/orders/bookings">Phiếu đặt</Link></p>}
+      <ProductToolbar catalog={catalog} canSeeSuppliers={canSeeSuppliers} canCreate={allowCreate} canSeeSalePrice={allowSalePrice}
+        canEditPrice={allowPriceEdit} canManageUnits={canManageUnits} query={q} onSearch={value => changeFilter('q', value)}
         advanced={listPage ? { codeName, notes, onSearch: (codeName, notes) => changeFilters({ q: '', codeName, notes }) } : undefined}
         filterId={filterId} showFilters={showFilters} onToggleFilters={() => setShowFilters(open => !open)}
         onCreated={resetFilters}
         starredOnly={starredOnly} onToggleStarred={toggleStarred}
-        columnsAction={accountId && <ProductColumnsDialog accountId={accountId} preferences={preferences} />} />
+        exportAction={import.meta.env.DEV && !preview && bulkPageQuery && <ProductCatalogExport filters={bulkPageQuery} />}
+        columnsAction={accountId && <ProductColumnsDialog accountId={accountId} bookingAvailable={bookingAvailable} preferences={preferences} canSeeSalePrice={allowSalePrice} />} />
       {copyRequest && (
-        <ProductCreateDialog catalog={catalog} copySource={copyRequest.source} canManageUnits={canManageUnits}
+        <ProductCreateDialog catalog={catalog} canSeeSuppliers={canSeeSuppliers} copySource={copyRequest.source} canManageUnits={canManageUnits}
+          canSeeSalePrice={allowSalePrice} canEditPrice={allowPriceEdit}
           startOpen onCreated={showCopyResult} onClosed={() => setCopyRequest(null)}
           launcher={{ restoreFocus: () => {
             if (copyRequest.trigger.isConnected) copyRequest.trigger.focus();
@@ -189,8 +278,14 @@ export function Products({ canWrite, canSeeLedger, canManageUnits = false, catal
           } : undefined}
           onStock={value => changeFilters({ stock: value === 'all' ? '' : value, stockFrom: '', stockTo: '' })}
           onStockRange={(from, to) => changeFilters({ stock: 'range', stockFrom: from, stockTo: to })}
-          unitStatus={unitStatus} onUnitStatus={catalog.previewFacets ? undefined : value => changeFilter('unitStatus', value)}
-          onFacet={changeFilter} />
+          unitStatus={unitStatus} onUnitStatus={canManageUnits && listPage ? value => changeFilter('unitStatus', value) : undefined}
+          businessStatus={businessStatusForDisplay} onBusinessStatus={canSeeInactive && listPage
+            ? value => changeFilters({ businessStatus: value === 'active' && unitStatus !== 'unassigned' ? '' : value }) : undefined}
+          directSale={directSale} onDirectSale={listPage ? value => changeFilters({ directSale: value }) : undefined}
+          onFacet={changeFilter}>
+          {allowFilters && catalogPage.data?.filterOptions && <CatalogFilters canSeeSuppliers={canSeeSuppliers} options={catalogPage.data.filterOptions}
+            selection={selectedFilters} onApply={(key, values) => changeFilters({ [key]: values })} />}
+        </ProductFilters>
       </div>
 
       <section className="product-results" aria-label="Danh sách hàng hóa">
@@ -210,11 +305,18 @@ export function Products({ canWrite, canSeeLedger, canManageUnits = false, catal
           )}
           {rows?.length === 0 && <p className="product-list-message">Không có hàng hóa phù hợp.</p>}
           {copyCount > 0 && <p key={copyCount} className="product-list-message" role="status">Đã sao chép hàng hóa.</p>}
-          <ProductTable rows={visibleRows ?? []} summary={displayStockSummary} catalog={catalog}
-            canSeeLedger={canSeeLedger} canManageUnits={canManageUnits} canWrite={canWrite} preview={Boolean(catalog.previewFacets)}
+          {businessMessage && <p role="status" className="product-list-message">{businessMessage}</p>}
+          <ProductTable initialExpandedId={inspect || undefined} canDelete={canDelete && !preview} onProductDeleted={sku=>setBusinessMessage('Đã xóa SKU '+sku+'.')} canSeeInactive={canSeeInactive} bulkPageQuery={bulkPageQuery} onBusinessStatusSaved={(quantity,active,skipped)=>{
+            const message=quantity ? (active?'Đã mở bán lại ':'Đã ngừng kinh doanh ')+quantity+' SKU.' : 'Không có SKU nào đổi trạng thái.';
+            setBusinessMessage(skipped===undefined ? message : message+' Bỏ qua '+skipped+' SKU đã đúng trạng thái.');
+          }} rows={visibleRows ?? []} summary={displayStockSummary} catalog={catalog}
+            canSeeLedger={canSeeLedger} canSeeReceipts={canSeeReceipts} canSeeSuppliers={canSeeSuppliers} canManageUnits={canManageUnits} canCreate={allowCreate} canEdit={allowEdit} canEditPrice={allowPriceEdit}
+            canSeeSalePrice={allowSalePrice} canPrint={canPrint} preview={preview}
             columns={columns} groups={catalogPage.data?.items}
-            search={[q.trim(), codeName, notes, createdFrom, createdTo].some(Boolean)
-              ? JSON.stringify([q.trim(), codeName, notes, createdFrom, createdTo, starredOnly]) : starredOnly ? 'starredOnly' : ''}
+            search={hasSelection ? selectionScope : [q.trim(), stock !== 'all' ? stock : '', stockFrom, stockTo, unitStatus,
+              codeName, notes, createdFrom, createdTo, businessStatus, directSale, starredOnly ? 'starredOnly' : ''].some(Boolean)
+              ? JSON.stringify([q.trim(), stock, stockFrom, stockTo, unitStatus, codeName, notes, createdFrom, createdTo,
+                businessStatus, directSale, starredOnly]) : ''}
             selectionScope={selectionScope} accountId={accountId} starredOnly={starredOnly} onToggleStarred={toggleStarred}
             onCopyRequested={(source, trigger) => setCopyRequest({ source, trigger })} focusResults={() => heading.current?.focus()} />
         </div>

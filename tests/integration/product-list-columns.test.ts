@@ -1,3 +1,4 @@
+import { up as addPermissions } from '../../apps/server/migrations/014-account-permissions.js';
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { up as initial } from '../../apps/server/migrations/001-initial.js';
@@ -17,6 +18,7 @@ beforeAll(async () => {
   url.searchParams.set('options', '-csearch_path=' + schema);
   db = makeDb(url.href);
   await initial(db);
+  await db.transaction().execute(addPermissions);
   await db.transaction().execute(productListColumnPreferences);
 });
 
@@ -30,11 +32,20 @@ afterAll(async () => {
 
 async function createAccount() {
   return (await db.insertInto('users').values({
-    issuer: 'test', subject: randomUUID(), display_name: 'Test account', role: 'WAREHOUSE',
+    issuer: 'test', subject: randomUUID(), display_name: 'Test account', role: 'STAFF',
   }).returning('id').executeTakeFirstOrThrow()).id;
 }
 
 describe('per-account product list columns', () => {
+  it('ignores retired product type in old preferences and rejects it on write', async () => {
+    const id = await createAccount();
+    await db.insertInto('product_list_column_preferences').values({ user_id: id, visible_columns: ['brand', 'productType', 'sku'] }).execute();
+    expect(await getProductListColumns(db, id)).toEqual({ columns: ['brand', 'sku'] });
+    await db.updateTable('product_list_column_preferences').set({ visible_columns: ['productType'] }).where('user_id', '=', id).execute();
+    expect(await getProductListColumns(db, id)).toEqual({ columns: ['sku', 'name', 'stock', 'status'] });
+    await expect(saveProductListColumns(db, id, { columns: ['productType'] })).rejects.toMatchObject({ status: 422 });
+  });
+
   it('returns defaults for an account without creating a preference', async () => {
     const account = await createAccount();
     expect(await getProductListColumns(db, account)).toEqual({ columns: ['sku', 'name', 'stock', 'status'] });

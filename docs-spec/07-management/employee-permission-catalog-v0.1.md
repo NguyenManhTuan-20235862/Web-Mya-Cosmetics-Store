@@ -1,5 +1,7 @@
 # Danh mục quyền sơ bộ v0.1 — PROPOSED
 
+Xem [bản bổ sung ARC-03](employee-permission-catalog-v0.2.md) để đối chiếu quyền từng API, phạm vi chứng từ, báo cáo, sổ quỹ và thiết lập.
+
 Phân nhóm tham chiếu 60 quyết định và feature/screen hiện hành. Prefix và tên quyền trong bảng là tên logic ứng viên, chưa phải mã API đã xác nhận. Quy tắc quyền nền đã chốt, ma trận role/field/state/endpoint còn Pending. Không dùng bảng để bật tính năng chưa hoàn thiện.
 
 | Module | Prefix | Quyền ứng viên | Căn cứ / giới hạn |

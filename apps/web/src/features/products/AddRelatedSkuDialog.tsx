@@ -5,6 +5,10 @@ import { listProductAttributes, productAttributesKey } from '../attributes/attri
 import { UnitSelect } from '../units/UnitSelect.js';
 import { unitsKey } from '../units/unit-catalog.js';
 import type { CatalogProduct, ProductCatalog, RelatedSkuCreated, RelatedSkuInput } from './product-catalog.js';
+import { PriceListPicker, type SpecialPrice } from './PriceListPicker.js';
+import { UnitSetupEditor, type UnitDraft } from './UnitSetupEditor.js';
+import { ProductPhotoEditor } from './ProductPhotos.js';
+import { CategoryField } from './ProductInfoFields.js';
 import { useProductDraftDismiss } from './use-product-draft-dismiss.js';
 import './product-variants.css';
 
@@ -12,14 +16,21 @@ type Axis = { attributeId: string; sourceValue: string; newValue: string };
 const emptyAxis = { attributeId: '', sourceValue: '', newValue: '' };
 const number = new Intl.NumberFormat('vi-VN');
 
-export function AddRelatedSkuDialog({ product, isGrouped, loadUnits, save, onSaved }: {
+export function AddRelatedSkuDialog({ product, isGrouped, canSeeSalePrice, loadUnits, save, onSaved }: {
   product: CatalogProduct;
   isGrouped: boolean;
+  canSeeSalePrice: boolean;
   loadUnits: ProductCatalog['units'];
   save: (id: string, input: RelatedSkuInput) => Promise<RelatedSkuCreated>;
   onSaved: (groupId: string) => void;
 }) {
   const [open, setOpen] = useState(false);
+  const [images, setImages] = useState<string[]>();
+  const [unitDraft, setUnitDraft] = useState<UnitDraft>({});
+  const [priceDraft, setPriceDraft] = useState<SpecialPrice[]>([]);
+  const [photosBusy, setPhotosBusy] = useState(false);
+  const [photoDraft, setPhotoDraft] = useState(0);
+  const [categoryId, setCategoryId] = useState(product.categoryId ?? '');
   const [sku, setSku] = useState('');
   const [barcode, setBarcode] = useState('');
   const [salePrice, setSalePrice] = useState('');
@@ -44,6 +55,10 @@ export function AddRelatedSkuDialog({ product, isGrouped, loadUnits, save, onSav
     mutationFn: ({ input }: { input: RelatedSkuInput; keepAdding: boolean }) => save(product.id, input),
     onSuccess: async (result, { input, keepAdding }) => {
       if (keepAdding) {
+        setImages(undefined);
+        setUnitDraft({});
+        setPriceDraft([]);
+        setPhotoDraft(value => value + 1);
         const nextAxes = input.values.map(({ attributeId }) => ({ ...emptyAxis, attributeId }));
         const nextPrice = String(input.salePriceVnd);
         setSku('');
@@ -52,7 +67,7 @@ export function AddRelatedSkuDialog({ product, isGrouped, loadUnits, save, onSav
         setSalePrice(nextPrice);
         setAxes(nextAxes);
         setBaseline({ baseUnitId: input.baseUnitId, salePrice: nextPrice, groupName, axes: nextAxes });
-        setLastSavedSku(input.sku.trim().toUpperCase());
+        setLastSavedSku((result.sku ?? input.sku ?? '').trim().toUpperCase());
         focusNextSku.current = true;
       } else {
         setOpen(false);
@@ -66,11 +81,11 @@ export function AddRelatedSkuDialog({ product, isGrouped, loadUnits, save, onSav
     },
   });
 
-  const dirty = Boolean(sku || barcode || confirmsSource) || baseUnitId !== baseline.baseUnitId
+  const dirty = Boolean(priceDraft.length || images?.length || unitDraft.setup || unitDraft.error) || categoryId !== (product.categoryId ?? '') || Boolean(sku || barcode || confirmsSource) || baseUnitId !== baseline.baseUnitId
     || salePrice !== baseline.salePrice || groupName !== baseline.groupName
     || JSON.stringify(axes) !== JSON.stringify(baseline.axes);
-  const { requestClose, confirmation, rememberFocus } = useProductDraftDismiss(dirty, add.isPending, () => setOpen(false));
-  const saveDisabled = !baseUnitId || (!isGrouped && (!canConvert || !confirmsSource || !axes.length
+  const { requestClose, confirmation, rememberFocus } = useProductDraftDismiss(dirty, add.isPending || photosBusy, () => setOpen(false));
+  const saveDisabled = Boolean(unitDraft.error) || photosBusy || !categoryId || !baseUnitId || (!isGrouped && (!canConvert || !confirmsSource || !axes.length
     || axes.some(axis => !axis.attributeId || !axis.sourceValue.trim() || !axis.newValue.trim())));
 
   useEffect(() => {
@@ -84,18 +99,23 @@ export function AddRelatedSkuDialog({ product, isGrouped, loadUnits, save, onSav
     const defaults = {
       axes: isGrouped ? sourceAttributes.map(({ id }) => ({ ...emptyAxis, attributeId: id })) : [emptyAxis],
       baseUnitId: product.baseUnit?.id ?? '',
-      salePrice: String(product.salePrice ?? ''),
+      salePrice: canSeeSalePrice ? String(product.salePrice ?? '') : '',
       groupName: product.name,
     };
     setSku('');
     setBarcode('');
     setAxes(defaults.axes);
     setConfirmsSource(false);
+    setCategoryId(product.categoryId ?? '');
     setBaseUnitId(defaults.baseUnitId);
     setSalePrice(defaults.salePrice);
     setGroupName(defaults.groupName);
     setBaseline(defaults);
     setLastSavedSku('');
+    setImages(undefined);
+    setUnitDraft({});
+    setPriceDraft([]);
+    setPhotoDraft(value => value + 1);
     add.reset();
   }
 
@@ -106,7 +126,7 @@ export function AddRelatedSkuDialog({ product, isGrouped, loadUnits, save, onSav
   function submit(keepAdding: boolean) {
     if (add.isPending || saveDisabled) return;
     const input: RelatedSkuInput = {
-      sku, baseUnitId, salePriceVnd: Number(salePrice), ...(barcode.trim() ? { barcode: barcode.trim() } : {}),
+      sku, baseUnitId, categoryId, ...(images?.length ? { imageIds: images } : {}), ...(unitDraft.setup ? { unitSetup: unitDraft.setup } : {}), ...(canSeeSalePrice && priceDraft.length ? { specialPrices: priceDraft } : {}), salePriceVnd: Number(salePrice), ...(barcode.trim() ? { barcode: barcode.trim() } : {}),
       values: axes.map(({ attributeId, newValue }) => ({ attributeId, value: newValue })),
       ...(!isGrouped ? { conversion: {
         groupName: groupName.trim(),
@@ -134,7 +154,13 @@ export function AddRelatedSkuDialog({ product, isGrouped, loadUnits, save, onSav
           const submitter = (event.nativeEvent as SubmitEvent).submitter;
           submit(isGrouped && submitter instanceof HTMLButtonElement && submitter.value === 'continue');
         }} aria-busy={add.isPending}>
-          <fieldset className="form-fields dialog-form" disabled={add.isPending}>
+          <fieldset className="form-fields dialog-form" disabled={add.isPending || photosBusy}>
+            <ProductPhotoEditor key={photoDraft} onChange={setImages} onBusy={setPhotosBusy} />
+            <UnitSetupEditor key={photoDraft + ':' + baseUnitId} baseUnitId={baseUnitId} basePrice={salePrice}
+              canSeePrice={canSeeSalePrice} canEditPrice={canSeeSalePrice} onChange={setUnitDraft} />
+            {canSeeSalePrice && <PriceListPicker baseUnitId={baseUnitId} unitSetup={unitDraft.setup}
+              draft={priceDraft} onChange={setPriceDraft} />}
+            <CategoryField value={categoryId} onChange={setCategoryId} />
             {!isGrouped && <>
               {!canConvert ? <p role="alert">Hãy hoàn tất Đơn vị cơ bản và Giá bán trong thông tin hàng hóa trước khi chuyển đổi.</p> : <>
                 <label className="field">Tên nhóm hàng<input required maxLength={200} value={groupName} onChange={event => setGroupName(event.target.value)} /></label>
@@ -174,9 +200,9 @@ export function AddRelatedSkuDialog({ product, isGrouped, loadUnits, save, onSav
                 <label className="product-create-types"><input type="checkbox" checked={confirmsSource} onChange={event => setConfirmsSource(event.target.checked)} /> Xác nhận tổ hợp của SKU gốc</label>
               </>}
             </>}
-            <label className="field">Mã SKU mới<input ref={skuInput} required maxLength={64} value={sku} onChange={event => setSku(event.target.value)} /></label>
+            <label className="field">Mã SKU mới<input ref={skuInput} placeholder="Tự cấp nếu để trống" maxLength={64} value={sku} onChange={event => setSku(event.target.value)} /></label>
             <label className="field">Mã vạch mới<input maxLength={64} value={barcode} onChange={event => setBarcode(event.target.value)} /></label>
-            <UnitSelect loadUnits={loadUnits} value={baseUnitId} onChange={setBaseUnitId} canManage={false} />
+            <UnitSelect loadUnits={loadUnits} value={baseUnitId} onChange={id => { setBaseUnitId(id); setUnitDraft({}); setPriceDraft([]); }} canManage={false} />
             <label className="field">Giá bán (₫)<input required inputMode="numeric" pattern="[0-9]{1,12}" value={salePrice}
               onChange={event => setSalePrice(event.target.value)} /></label>
             {isGrouped && axes.map((axis, index) => <label className="field" key={axis.attributeId}>Giá trị {sourceAttributes.find(attribute => attribute.id === axis.attributeId)?.name}

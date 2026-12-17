@@ -15,7 +15,7 @@ Tra [quyết định kiến trúc và nghiệp vụ (ADR)](../docs/adr/) trướ
 | [04 · Quy tắc nghiệp vụ](04-business-rules/) | Tra điều kiện xử lý và mã quy tắc BR |
 | [05 · Luồng thao tác](05-user-flows/) | Theo dõi các bước người dùng thực hiện |
 | [06 · Kiểm thử](06-testing/) | [Nghiệm thu hệ thống](06-testing/system-acceptance-v1.0.md) · [Kiểm thử Thiết lập](06-testing/settings-final-review-ac-tc-v1.9.md) |
-| [07 · Quản lý](07-management/README.md) | [Nhật ký quyết định](07-management/decision-log.md) · [Phụ thuộc](07-management/dependency-register.md) · Ma trận quyền (employee-permission-catalog-v0.2.md) |
+| [07 · Quản lý](07-management/README.md) | [Nhật ký quyết định](07-management/decision-log.md) · [Phụ thuộc](07-management/dependency-register.md) · [Ma trận quyền](07-management/employee-permission-catalog-v0.2.md) |
 | [08 · Rà soát hệ thống](08-system-review/README.md) | [Phạm vi chức năng](08-system-review/System_Functional_Baseline_v1.0.md) · [Quy ước liên phân hệ](08-system-review/System_Cross_Module_Contracts_v1.1.md) |
 | [09 · Lưu trữ](09-archive/README.md) | [Mục lục chi tiết trước khi sắp xếp](09-archive/spec-index-before-cleanup-04.md) · [Các phiên bản trước](09-archive/previous-versions/) |
 

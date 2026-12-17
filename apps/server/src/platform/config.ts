@@ -2,6 +2,7 @@ import { z } from 'zod';
 
 const url = z.url();
 const envSchema = z.object({
+  LOCAL_POS_FIXTURE: z.literal('1').optional(),
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   APP_ORIGIN: url.default('http://localhost:5173'),
   API_HOST: z.string().default('127.0.0.1'),

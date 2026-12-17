@@ -1,0 +1,113 @@
+import { createHash, randomUUID } from 'node:crypto';
+import { afterAll, beforeAll, expect, it } from 'vitest';
+import { createApp } from '../../apps/server/src/bootstrap/app.js';
+import type { Config } from '../../apps/server/src/platform/config.js';
+import { makeDb } from '../../apps/server/src/platform/db.js';
+import { migrate } from '../../apps/server/src/platform/migrations.js';
+import { Storage } from '../../apps/server/src/platform/storage.js';
+
+const schema = 'stage60_' + randomUUID().replaceAll('-', '');
+const path = '/api/v1/users';
+const actor: Record<string, string> = {};
+const cookies: Record<string, string> = {};
+let root: ReturnType<typeof makeDb>;
+let db: ReturnType<typeof makeDb>;
+let storage: Storage;
+let app: Awaited<ReturnType<typeof createApp>>;
+let employeeId: string;
+
+beforeAll(async () => {
+  if (!process.env.TEST_DATABASE_URL) throw new Error('Use a dedicated TEST_DATABASE_URL');
+  const url = new URL(process.env.TEST_DATABASE_URL);
+  if (url.hostname !== '127.0.0.1' || !url.pathname.endsWith('_test')) throw new Error('Use a local _test database');
+  root = makeDb(url.href);
+  await root.schema.createSchema(schema).execute();
+  url.searchParams.set('options', '-csearch_path=' + schema);
+  db = makeDb(url.href);
+  await migrate(db, schema);
+  for (const [key, label, active] of [
+    ['owner', 'Chủ shop thử', true], ['staff', 'ĐỖ HẢI % THỬ', true],
+    ['former', 'Tài khoản cũ', false], ['legacy', 'Chưa liên kết', true],
+  ] as const) {
+    const row = await db.insertInto('users').values({ issuer: 'fixture-private-issuer', subject: 'fixture-private-' + key,
+      display_name: label, active, role: key === 'owner' ? 'ADMIN' : 'STAFF' }).returning('id').executeTakeFirstOrThrow();
+    actor[key] = row.id;
+    const token = randomUUID();
+    cookies[key] = 'mya_session=' + token;
+    await db.insertInto('sessions').values({ token_hash: createHash('sha256').update(token).digest('hex'),
+      user_id: row.id, expires_at: new Date(Date.now() + 300000) }).execute();
+  }
+  employeeId = (await db.insertInto('employees').values({ user_id: actor.staff!, display_name: 'Hồ sơ Hồng', active: false })
+    .returning('id').executeTakeFirstOrThrow()).id;
+  await db.insertInto('employees').values({ user_id: null, display_name: 'Chưa được cấp tài khoản' }).execute();
+  await db.insertInto('user_permissions').values({ user_id: actor.staff!, permission_code: 'product.view' }).execute();
+  const config: Config = { NODE_ENV: 'test', APP_ORIGIN: 'http://localhost:5197', API_HOST: '127.0.0.1', PORT: 3016,
+    DATABASE_URL: url.href, OIDC_ISSUER: 'http://127.0.0.1:58080/realms/test', OIDC_CLIENT_ID: 'fixture',
+    OIDC_CLIENT_SECRET: 'fixture-only', S3_REGION: 'us-east-1', S3_BUCKET: 'fixture-users', PINO_LEVEL: 'silent', WORKER_CONCURRENCY: 1 };
+  storage = new Storage(config);
+  app = await createApp(config, db, storage);
+  await app.init();
+}, 30000);
+afterAll(async () => {
+  await app?.close();
+  storage?.destroy();
+  await db?.destroy();
+  if (root) {
+    await root.schema.dropSchema(schema).ifExists().cascade().execute();
+    await root.destroy();
+  }
+});
+const get = (url: string, key: string | null = 'owner') =>
+  app.inject({ method: 'GET', url, headers: key ? { cookie: cookies[key]! } : {} });
+
+it('requires the owner for protected reads, including direct detail requests', async () => {
+  for (const url of [path, path + '/' + actor.staff, path + '/' + randomUUID()]) {
+    expect((await get(url, null)).statusCode).toBe(401);
+    expect((await get(url, 'staff')).statusCode).toBe(403);
+    expect((await get(url, 'former')).statusCode).toBe(401);
+  }
+  const absent = await get(path + '/' + randomUUID());
+  expect(absent.statusCode).toBe(404);
+  expect(absent.json()).toMatchObject({ code: 'USER_ACCOUNT_NOT_FOUND' });
+  const router = app.getHttpAdapter().getInstance();
+  expect(router.hasRoute({ method: 'POST', url: path })).toBe(false);
+  expect(router.hasRoute({ method: 'PATCH', url: path + '/:id' })).toBe(false);
+});
+
+it('uses local relations and expected fields, respects actual status and never invents identity details', async () => {
+  const active = await get(path);
+  expect(active.statusCode, active.body).toBe(200);
+  expect(active.headers['cache-control']).toBe('no-store');
+  expect(active.json()).toMatchObject({ page: 1, pageSize: 20, total: 3, hasMore: false,
+    items: expect.arrayContaining([{ id: actor.owner, displayName: 'Chủ shop thử', role: 'ADMIN', active: true,
+      isSelf: true, username: null, phone: null, email: null, employee: null }]) });
+  expect(active.body).not.toContain('Chưa được cấp tài khoản');
+  expect(active.body).not.toContain('fixture-private');
+  const detail = (await get(path + '/' + actor.staff)).json();
+  expect(detail).toEqual({ id: actor.staff, displayName: 'ĐỖ HẢI % THỬ', active: true, role: 'STAFF',
+    isSelf: false, username: null, phone: null, email: null, employee: { id: employeeId, displayName: 'Hồ sơ Hồng', active: false } });
+  expect((await get(path + '?status=inactive&role=STAFF')).json()).toMatchObject({ total: 1, items: [{ id: actor.former, active: false }] });
+  expect((await get(path + '?status=all')).json().total).toBe(4);
+});
+
+it('folds Vietnamese names, treats wildcard characters literally, and validates filters', async () => {
+  for (const q of ['do hai', 'Đỗ Hải', 'ho so hong', '%']) {
+    expect((await get(path + '?q=' + encodeURIComponent(q))).json()).toMatchObject({ total: 1, items: [{ id: actor.staff }] });
+  }
+  for (const suffix of ['?role=OWNER', '?status=blocked', '?page=0', '?page=1.5', '?pageSize=11', '?fake=true', '?q=' + 'x'.repeat(101), '/not-an-id']) {
+    expect((await get(path + suffix)).statusCode, suffix).toBe(422);
+  }
+});
+
+it('keeps stable page boundaries for duplicate display names and remains read-only', async () => {
+  const rows = Array.from({ length: 13 }, (_, index) =>
+    ({ issuer: 'fixture-page', subject: 'tie-' + index, display_name: 'Cùng tên', role: 'STAFF' as const }));
+  const ids = (await db.insertInto('users').values(rows).returning('id').execute()).map(row => row.id).sort();
+  const beforeAudit = await db.selectFrom('audit_logs').select('id').execute();
+  const first = (await get(path + '?q=cung%20ten&pageSize=10')).json();
+  const second = (await get(path + '?q=cung%20ten&pageSize=10&page=2')).json();
+  expect(first).toMatchObject({ total: 13, page: 1, hasMore: true });
+  expect(second).toMatchObject({ total: 13, page: 2, hasMore: false });
+  expect([...first.items, ...second.items].map((row: { id: string }) => row.id)).toEqual(ids);
+  expect(await db.selectFrom('audit_logs').select('id').execute()).toEqual(beforeAudit);
+});

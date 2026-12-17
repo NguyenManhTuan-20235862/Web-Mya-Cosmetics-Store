@@ -1,6 +1,6 @@
 # Danh sách hàng hóa · Phiếu nghiệm thu PM-06
 
-**Chủ shop** ____________________  **Ngày thử** __________  **Bản Store** `af59cd3`
+**Chủ shop đã xác nhận nghiệm thu FS-01–07 trong chat ngày 12/12/2026** · Bản Store `af59cd3`. Phạm vi là các chức năng đã có trong PM-06. Nghiệm thu phát hành HH44 vẫn mở.
 
 Mở [Danh sách hàng hóa](http://localhost:5173/products) bằng tài khoản thử của chủ shop. Chỉ dùng dữ liệu mẫu. Nếu không thấy A1, A2 và phiếu PN1 như bảng dưới, dừng các thao tác ghi và kiểm tra lại môi trường. Không ghi mật khẩu hoặc thông tin khách thật vào phiếu.
 
@@ -11,17 +11,17 @@ Mở [Danh sách hàng hóa](http://localhost:5173/products) bằng tài khoản
 | Hàng đơn | 21 mã `PM06-P01` đến `PM06-P21` và một mã cũ `PM06-CU` chưa gán đơn vị. |
 | Tổng ban đầu | 23 hàng hóa, 24 SKU. Dùng cỡ trang 10 để thử chọn qua trang. |
 
-Ghi **Đạt**, **Lỗi**, **Chưa thử** hoặc **Bị chặn** cạnh từng gói. Nếu có lỗi, ghi bước, mã hàng hoặc mã phiếu, kết quả thực tế và điều mong đợi. Có thể trả lời trong chat bằng mã FS và kết quả. Chỉ chủ shop xác nhận nghiệm thu.
+Bảng dưới ghi nhận xác nhận chung của chủ shop. Các bước bên dưới dùng để thử lại khi cần. Nếu gặp lỗi, ghi bước, mã hàng hoặc mã phiếu, kết quả thực tế và điều mong đợi.
 
 | Gói | Kết quả chủ shop | Mã thử và ghi chú |
 |---|---|---|
-| FS-01 · Danh sách và tìm kiếm | Chưa thử | |
-| FS-02 · Ngày tạo, sao và chọn nhiều | Chưa thử | |
-| FS-03 · Đơn vị và hàng đơn | Chưa thử | |
-| FS-04 · Biến thể và sao chép | Chưa thử | |
-| FS-05 · Ghi chú và hồi quy | Chưa thử | |
-| FS-06 · Phần đã làm của các mục còn mở | Chưa thử | Còn thấy Loại hàng, xem bên dưới. |
-| FS-07 · Nhập hàng và PDF | Chưa thử | |
+| FS-01 · Danh sách và tìm kiếm | Đã nghiệm thu | |
+| FS-02 · Ngày tạo, sao và chọn nhiều | Đã nghiệm thu | |
+| FS-03 · Đơn vị và hàng đơn | Đã nghiệm thu | |
+| FS-04 · Biến thể và sao chép | Đã nghiệm thu | |
+| FS-05 · Ghi chú và hồi quy | Đã nghiệm thu | |
+| FS-06 · Phần đã làm của các mục còn mở | Đã nghiệm thu | Còn thấy Loại hàng, xem bên dưới. |
+| FS-07 · Nhập hàng và PDF | Đã nghiệm thu | |
 
 ## FS-01 · Danh sách và tìm kiếm
 
@@ -72,7 +72,7 @@ HH08, HH11–12, HH21, HH25, HH30, HH32–35
 2. Trong **Hiển thị cột**, kiểm tra 9 cột dùng được gồm mã hàng, tên hàng, tồn thực tế, trạng thái tồn, thời gian tạo, mã vạch, giá bán và hai định mức. Giữ ít nhất một cột. Tải lại và đổi tài khoản để kiểm tra cấu hình riêng.
 3. Sửa định mức A1 thành 12–12. Với tồn 12, A1 phải nằm trong “Dưới định mức” và không thuộc “Vượt định mức”. Đổi thành 4–4, A1 phải vượt định mức. A2 vẫn dùng mặc định. Kiểm tra tab Tồn kho và trả A1 về 5–999.999.999.
 4. Sửa tên của một SKU thử rồi tìm lại. Kiểm tra mã, tồn và SKU cùng loại. Mở Thẻ kho A1 và xem PN1, đối chiếu mức tăng 12, tồn trước 0 và sau 12. A2 không có biến động này.
-5. **Điểm còn mở** — Theo [ADR 0008](../adr/0008-product-info-tab.md), phải ẩn Loại hàng. Bản hiện tại còn hiển thị ở menu cột và chi tiết. Ghi nhận riêng nếu gặp. Không tính các cột thiếu nguồn, kéo thả, Khách đặt, dự báo hay xuất file là đã hoàn tất.
+5. **Phạm vi bản PM-06** — Theo [ADR 0008](../adr/0008-product-info-tab.md), phải ẩn Loại hàng. Bản PM-06 còn hiển thị ở menu cột và chi tiết. Chặng 3 đã ẩn cả hai và kiểm kéo thả. Xem [checklist](product-list-checklist.md) để theo dõi các cột thiếu nguồn, Khách đặt, dự báo và xuất file.
 
 ## FS-07 · Phiếu nhập rút gọn và PDF
 

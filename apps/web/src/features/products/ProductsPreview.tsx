@@ -17,7 +17,6 @@ const previewFacets: ProductFacet[] = [
     options: creationDates.map(value => ({ value, label: date.format(new Date(value)) })) },
   { key: 'supplier', label: 'Nhà cung cấp', allLabel: 'Tất cả nhà cung cấp', options: nameOptions(suppliers) },
   { key: 'location', label: 'Vị trí', allLabel: 'Tất cả vị trí', options: nameOptions(locations) },
-  { key: 'productType', label: 'Loại hàng', allLabel: 'Tất cả loại hàng', options: nameOptions(['Mỹ phẩm', 'Phụ kiện']) },
 ];
 const sampleUnit = { id: 'b0b834c5-ff6c-4681-8a3b-fd037f65d371', name: 'Món' };
 
@@ -62,7 +61,6 @@ function createPreviewCatalog(): ProductCatalog {
     createdOn: creationDates[Math.min(Math.floor(index / 5), creationDates.length - 1)] ?? creationDates[0],
     supplier: index % 2 === 0 ? suppliers[0] : suppliers[1],
     location: locations[index % locations.length] ?? locations[0],
-    productType: product.category === 'Phụ kiện' ? 'Phụ kiện' : 'Mỹ phẩm',
     ...(product.onHand > 0 && product.onHand <= 24 ? { expectedOut: product.onHand <= 12 ? 'week' : 'month' } : {}),
     reserved: product.onHand > 0 && index < 8 ? index % 4 : 0,
   }));
@@ -76,7 +74,7 @@ function createPreviewCatalog(): ProductCatalog {
         `${product.sku} ${product.name}`.toLocaleLowerCase('vi').includes(keyword));
     },
     async create(input) {
-      const sku = input.sku.trim().toUpperCase();
+      const sku = (input.sku ?? '').trim().toUpperCase();
       const name = input.name.trim();
       if (!sku || !name || input.baseUnitId !== sampleUnit.id) throw new Error('Nhập mã SKU, tên hàng và chọn đơn vị tính.');
       if (products.some(product => product.sku.toUpperCase() === sku)) {
@@ -102,7 +100,7 @@ export default function ProductsPreview({ children }: { children?: ReactNode }) 
   const [queries] = useState(() => new QueryClient({ defaultOptions: { queries: { retry: false } } }));
   return (
     <QueryClientProvider client={queries}>
-      {children ?? <Products canWrite canSeeLedger catalog={catalog} />}
+      {children ?? <Products canWrite canSeeLedger canSeeSuppliers catalog={catalog} />}
     </QueryClientProvider>
   );
 }

@@ -5,7 +5,8 @@ import { Problem } from '../../platform/problem.js';
 
 export const unitSchema = z.object({
   name: z.string().transform(name => name.normalize('NFC').trim().replace(/\s+/gu, ' '))
-    .pipe(z.string().min(1).max(100)),
+    .refine(name => !/[\p{Cc}\p{Cf}\p{Cs}]/u.test(name), 'Tên đơn vị không được chứa ký tự điều khiển')
+    .refine(name => name.length > 0 && [...name].length <= 100, 'Tên đơn vị phải có từ 1 đến 100 ký tự'),
 });
 
 const duplicateName = () => new Problem(409, 'UNIT_DUPLICATE', 'Tên đơn vị tính đã tồn tại');
@@ -13,8 +14,8 @@ const unitNotFound = () => new Problem(404, 'UNIT_NOT_FOUND', 'Không tìm thấ
 
 function unitRows(db: Kysely<Schema>) {
   return db.selectFrom('units').select(['units.id', 'units.name'])
-    .select(eb => eb.selectFrom('products').select(count => count.fn.countAll<string>().as('total'))
-      .whereRef('products.base_unit_id', '=', 'units.id').as('skuCount'));
+    .select(eb => eb.selectFrom('product_units').select(count => count.fn.countAll<string>().as('total'))
+      .whereRef('product_units.unit_id', '=', 'units.id').as('skuCount'));
 }
 
 export async function listUnits(db: Kysely<Schema>) {

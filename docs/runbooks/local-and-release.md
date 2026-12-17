@@ -40,4 +40,11 @@
 - Chạy migrations bằng job một lần với quyền DDL. Sau khi triển khai, kiểm health, đăng nhập, quyền truy cập và luồng nhập kho mẫu staging. CI và kiểm thử runtime ảnh là hai cổng riêng.
 - Trước phát hành dữ liệu thật, cần kiểm chứng backup/PITR, restore, logging/metrics, audit phụ thuộc/ảnh, vòng đời session/job và rollback. Nếu ứng dụng rollback, dùng ảnh cũ còn tương thích schema. Các tác động xuất ra bên ngoài cần đối soát riêng.
 
+### OPS-03 / HH44: điều kiện qua cổng khôi phục trên staging
+
+- Cần đúng staging và một đích khôi phục riêng, dữ liệu mẫu hoặc snapshot đã ẩn danh, quyền đọc điểm khôi phục và kho đối tượng; không khôi phục đè. Tắt tác vụ gửi ra ngoài (Origin, thanh toán, thông báo) trên đích khôi phục.
+- Ghi phiên bản ứng dụng, migration, mốc UTC đã chọn và các mốc kiểm trước/sau. Khôi phục DB bằng chính dịch vụ PITR staging và phục hồi bản PDF từ đúng phiên bản trong kho đối tượng. Ghi thời gian gián đoạn và độ lệch mốc dữ liệu thực tế; đối chiếu với RPO/RTO đã được phê duyệt, không tự đặt số đạt.
+- Kiểm mốc trước còn và mốc sau không còn; đối chiếu tồn trước/sau và giá vốn, gắn phiếu nhập/kiểm/bán/trả theo nguồn hiện có, kiểm không trùng phiếu thu/chi, tải PDF kiểm SHA-256 và thử Admin/Staff/không đăng nhập. Trước phát hành, kiểm cấu hình lưu phiên bản và thời hạn giữ của bucket, thời gian/khóa migration với dữ liệu đại diện.
+- Nếu migration 023 đã có liên kết hóa đơn, không chạy down phá dữ liệu; rollback app chỉ khi bản cũ còn tương thích schema. Cho chạy lại tác vụ tích hợp chỉ sau khi đã đối soát. Fixture local đạt không thay thế bước này.
+
 - Khi nâng phiên bản Playwright, cập nhật tag image worker và điều kiện kiểm tra phiên bản trong Dockerfile cùng với lockfile. Kiểm tra lại PDF trong container trước khi phát hành.

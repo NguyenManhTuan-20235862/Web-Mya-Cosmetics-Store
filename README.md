@@ -11,6 +11,12 @@ Monorepo cho hệ thống kho nội bộ. Luồng đầu tiên gồm đăng nh�
 | `tests` | Kiểm thử đơn vị, PostgreSQL thật và Playwright |
 | `docs` | Đặc tả KiotViet, kiến trúc, ADR, OpenAPI và hướng dẫn vận hành |
 
+## Phân quyền theo tài khoản
+
+Sau [migration 014](apps/server/migrations/014-account-permissions.ts), giữ một ADMIN đang hoạt động. Tài khoản còn lại chuyển thành STAFF chưa có quyền. Xem [quyền theo API](docs/swagger.md) và [quy trình chuyển đổi](docs/progress/stage-5-verification.md) trước khi nâng cấp.
+
+Lệnh `pnpm db:seed:dev` để Staff trống quyền. Riêng lần khởi tạo cơ sở dữ liệu dev mới dành cho E2E, dùng `pnpm --filter @mya/server run db:seed:dev --e2e` thay lệnh seed thường. Tài khoản thử warehouse nhận quyền tạo, sửa và xem giá hàng hóa. Lệnh không cấp lại quyền cho tài khoản đã tồn tại.
+
 ## Chạy local trên Windows
 
 Cần Node.js 24.16.0, pnpm 11.25.0 và Docker Desktop ở chế độ Linux containers. Mở PowerShell tại thư mục repo. Chạy từ trên xuống khi thiết lập máy mới.
@@ -27,7 +33,7 @@ pnpm exec playwright install chromium
 pnpm dev
 ```
 
-Mở [http://localhost:5173](http://localhost:5173). Chọn **Đăng nhập**. Tài khoản mẫu và mật khẩu chỉ dành cho local được khai báo trong [realm Keycloak thử](infra/keycloak/mya-local-realm.json). Tài khoản `admin` và `warehouse` có thể tạo SKU và phiếu nhập. `accounting` có thể đọc chứng từ. `orders` đọc được danh mục và không được hoàn thành phiếu.
+Mở [http://localhost:5173](http://localhost:5173). Chọn **Đăng nhập**. Tài khoản mẫu và mật khẩu chỉ dành cho local được khai báo trong [realm Keycloak thử](infra/keycloak/mya-local-realm.json). Chỉ `admin` có toàn quyền. Các tài khoản còn lại là Staff, nhận quyền theo từng tài khoản.
 
 | Dịch vụ | Cổng local |
 |---|---|

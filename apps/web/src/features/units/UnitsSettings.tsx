@@ -1,12 +1,14 @@
 import { useId, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import * as Dialog from '@radix-ui/react-dialog';
+import { catalogNameKey, DiscardNotice, normalizeCatalogName, useDraftDismiss, useSubmitOnce, validCatalogName } from '../attributes/catalog-form.js';
 import { GoodsSettingsNav } from '../attributes/GoodsSettingsNav.js';
 import { deleteUnit, listUnits, saveUnit, unitsKey, type Unit } from './unit-catalog.js';
 import './units.css';
 
 type Action = { type: 'create' } | { type: 'rename' | 'delete'; unit: Unit };
 const titles = { create: 'Tạo đơn vị tính', rename: 'Đổi tên đơn vị tính', delete: 'Xóa đơn vị tính' };
+
 
 export function UnitsSettings() {
   const [action, setAction] = useState<Action | null>(null);
@@ -16,11 +18,13 @@ export function UnitsSettings() {
   const opener = useRef<HTMLButtonElement | null>(null);
   const errorId = useId();
   const client = useQueryClient();
+  const dismiss = useDraftDismiss();
+  const submitOnce = useSubmitOnce();
   const units = useQuery({ queryKey: unitsKey, queryFn: listUnits });
   const change = useMutation({
     mutationFn: (current: Action) => current.type === 'delete'
       ? deleteUnit(current.unit.id)
-      : saveUnit(name, current.type === 'rename' ? current.unit.id : undefined),
+      : saveUnit(normalizeCatalogName(name), current.type === 'rename' ? current.unit.id : undefined),
     onSuccess: async (_data, current) => {
       await Promise.all([
         client.invalidateQueries({ queryKey: unitsKey }),
@@ -32,6 +36,7 @@ export function UnitsSettings() {
   });
 
   function open(current: Action, button: HTMLButtonElement) {
+    dismiss.reset();
     opener.current = button;
     setName(current.type === 'create' ? '' : current.unit.name);
     setNotice('');
@@ -40,6 +45,10 @@ export function UnitsSettings() {
   }
 
   const deleting = action?.type === 'delete';
+  const normalized = normalizeCatalogName(name);
+  const dirty = !deleting && normalized !== (action?.type === 'rename' ? normalizeCatalogName(action.unit.name) : '');
+  const duplicate = !deleting && !!normalized && units.data?.some(unit =>
+    unit.id !== (action?.type === 'rename' ? action.unit.id : '') && catalogNameKey(unit.name) === catalogNameKey(normalized));
   return (
     <section className="units-page">
       <header className="page-heading units-heading">
@@ -79,7 +88,7 @@ export function UnitsSettings() {
           </table>
         </div>
       )}
-      <Dialog.Root open={action !== null} onOpenChange={next => { if (!next && !change.isPending) setAction(null); }}>
+      <Dialog.Root open={action !== null} onOpenChange={next => { if (!next && !change.isPending) dismiss.request(dirty, () => setAction(null)); }}>
         <Dialog.Portal>
           <Dialog.Overlay className="dialog-overlay" />
           <Dialog.Content className="dialog-content" onCloseAutoFocus={event => {
@@ -95,23 +104,27 @@ export function UnitsSettings() {
                 </Dialog.Description>
                 <form aria-busy={change.isPending} onSubmit={event => {
                   event.preventDefault();
-                  if (!change.isPending) change.mutate(action);
+                  if (!change.isPending && !dismiss.confirming && (deleting || (validCatalogName(normalized) && !duplicate))) {
+                    submitOnce(() => change.mutateAsync(action));
+                  }
                 }}>
-                  <fieldset className="form-fields dialog-form" disabled={change.isPending}>
+                  <fieldset className="form-fields dialog-form" disabled={change.isPending || dismiss.confirming}>
                     {!deleting && <label className="field">Tên đơn vị tính
                       <input required maxLength={100} value={name} aria-invalid={change.isError || undefined}
                         aria-describedby={change.isError ? errorId : undefined}
-                        onChange={event => setName(event.target.value)} />
+                        onChange={event => { setName(event.target.value); change.reset(); }} />
                     </label>}
+                    {duplicate && <p className="status-error" role="alert">Tên đơn vị tính đã tồn tại</p>}
                     {change.isError && <p id={errorId} className="status-error" role="alert">{change.error.message}</p>}
                     <div className="actions">
                       <Dialog.Close asChild><button className="button secondary" type="button">Bỏ qua</button></Dialog.Close>
-                      <button className="button" type="submit">
+                      <button className="button" type="submit" disabled={!deleting && (!validCatalogName(normalized) || !!duplicate)}>
                         {change.isPending ? 'Đang xử lý…' : deleting ? 'Xóa đơn vị tính' : 'Lưu'}
                       </button>
                     </div>
                   </fieldset>
                 </form>
+                {dismiss.confirming && <DiscardNotice onKeep={dismiss.keep} onDiscard={() => { dismiss.reset(); setAction(null); }} />}
               </>
             )}
           </Dialog.Content>

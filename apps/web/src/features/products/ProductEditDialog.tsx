@@ -1,6 +1,11 @@
 import { useRef, useState } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { infoChanges, infoDraft, ProductInfoFields } from './ProductInfoFields.js';
+import { ProductSupplierFields, supplierIds, type SupplierChoice } from './ProductSupplierFields.js';
+import { ExistingUnitSetup, type UnitDraft } from './UnitSetupEditor.js';
+import { PriceListPicker, type SpecialPrice } from './PriceListPicker.js';
+import { ExistingProductPhotos } from './ProductPhotos.js';
 import { ProductNotes, productNotesKey } from './ProductNotes.js';
 import {
   isStockThreshold, stockThresholdDefaults, stockThresholdError, type CatalogProduct, type ProductCatalog,
@@ -8,16 +13,21 @@ import {
 } from './product-catalog.js';
 
 const maxPriceVnd = 999_999_999_999;
+const normalizeVariantValue = (value: string) => value.normalize('NFC').trim().replace(/\s+/gu, ' ');
 
-function editableValues(product: CatalogProduct) {
+function editableValues(product: CatalogProduct, canSeeSalePrice: boolean) {
   return {
-    sku: product.sku, name: product.name, barcode: product.barcode, salePrice: product.salePrice,
+    sku: product.sku, name: product.name, barcode: product.barcode, salePrice: canSeeSalePrice ? product.salePrice : undefined,
     minStock: product.minStock ?? stockThresholdDefaults.minStock,
     maxStock: product.maxStock ?? stockThresholdDefaults.maxStock,
   };
 }
 
 type ProductEditDialogProps = {
+  canEditPrice?: boolean;
+  showInfo?: boolean;
+  canSeeSuppliers?: boolean;
+  canSeeSalePrice?: boolean;
   product: CatalogProduct;
   onRemoved?: (() => void) | undefined;
 } & (
@@ -25,14 +35,24 @@ type ProductEditDialogProps = {
   | { save?: never; notes: { load: NonNullable<ProductCatalog['readNotes']>; save: NonNullable<ProductCatalog['saveNotes']> } }
 );
 
-export function ProductEditDialog({ product, save, notes, onRemoved }: ProductEditDialogProps) {
+export function ProductEditDialog({ product, save, notes, onRemoved, showInfo = false, canSeeSuppliers = false, canEditPrice = false, canSeeSalePrice = false }: ProductEditDialogProps) {
   const [open, setOpen] = useState(false);
+  const [imageIds, setImageIds] = useState<string[]>();
+  const [photoBusy, setPhotoBusy] = useState(false);
+  const [unitDraft, setUnitDraft] = useState<UnitDraft>({});
+  const [priceDraft, setPriceDraft] = useState<SpecialPrice[]>([]);
   const trigger = useRef<HTMLButtonElement>(null);
-  const [original, setOriginal] = useState(() => editableValues(product));
+  const [original, setOriginal] = useState(() => editableValues(product, canSeeSalePrice));
+  const [originalAttributes, setOriginalAttributes] = useState(product.attributes ?? []);
+  const [attributeDraft, setAttributeDraft] = useState<Record<string, string>>({});
+  const [originalInfo, setOriginalInfo] = useState(() => infoDraft(product));
+  const [info, setInfo] = useState(() => infoDraft(product));
+  const [originalSuppliers, setOriginalSuppliers] = useState(product.suppliers ?? []);
+  const [suppliers, setSuppliers] = useState<SupplierChoice[]>(product.suppliers ?? []);
   const [sku, setSku] = useState(product.sku);
   const [name, setName] = useState(product.name);
   const [barcode, setBarcode] = useState(product.barcode ?? '');
-  const [salePrice, setSalePrice] = useState(product.salePrice === undefined ? '' : String(product.salePrice));
+  const [salePrice, setSalePrice] = useState(!canSeeSalePrice || product.salePrice === undefined ? '' : String(product.salePrice));
   const [minStock, setMinStock] = useState(String(original.minStock));
   const [maxStock, setMaxStock] = useState(String(original.maxStock));
   const [validationError, setValidationError] = useState('');
@@ -73,11 +93,20 @@ export function ProductEditDialog({ product, save, notes, onRemoved }: ProductEd
   const priceChanged = nextPrice
     ? !/^\d+$/u.test(nextPrice) || Number(nextPrice) !== original.salePrice
     : original.salePrice !== undefined;
-  const dirty = nextSku !== original.sku || nextName !== original.name.trim() ||
-    nextBarcode !== (original.barcode ?? '').trim() || priceChanged || minStockChanged || maxStockChanged;
+  const linksChanged = canSeeSuppliers && JSON.stringify(supplierIds(suppliers)) !== JSON.stringify(supplierIds(originalSuppliers));
+  const variantValues = originalAttributes.flatMap(attribute => {
+    const raw = attributeDraft[attribute.id];
+    if (raw === undefined) return [];
+    const value = normalizeVariantValue(raw);
+    const expectedValue = normalizeVariantValue(attribute.value);
+    return value === expectedValue ? [] : [{ attributeId: attribute.id, expectedValue, value }];
+  });
+  const dirty = variantValues.length > 0 || priceDraft.length > 0 || Boolean(unitDraft.setup || unitDraft.error) || imageIds !== undefined || linksChanged || nextSku !== original.sku || nextName !== original.name.trim() ||
+    nextBarcode !== (original.barcode ?? '').trim() || priceChanged || minStockChanged || maxStockChanged ||
+    (showInfo && JSON.stringify(info) !== JSON.stringify(originalInfo));
 
   function changeOpen(next: boolean) {
-    if (update.isPending || saveNotes.isPending) return;
+    if (update.isPending || saveNotes.isPending || photoBusy) return;
     setOpen(next);
     if (notes) {
       if (!next) saveNotes.reset();
@@ -85,19 +114,28 @@ export function ProductEditDialog({ product, save, notes, onRemoved }: ProductEd
     }
     if (next) {
       setValidationError('');
-      const snapshot = editableValues(product);
+      const snapshot = editableValues(product, canSeeSalePrice);
       setOriginal(snapshot);
+      setOriginalAttributes(product.attributes ?? []);
+      setAttributeDraft({});
+      setImageIds(undefined);
+      setUnitDraft({});
+      setPriceDraft([]);
+      setOriginalInfo(infoDraft(product));
+      setInfo(infoDraft(product));
+      setOriginalSuppliers(product.suppliers ?? []);
+      setSuppliers(product.suppliers ?? []);
       setSku(snapshot.sku);
       setName(snapshot.name);
       setBarcode(snapshot.barcode ?? '');
-      setSalePrice(snapshot.salePrice === undefined ? '' : String(snapshot.salePrice));
+      setSalePrice(!canSeeSalePrice || snapshot.salePrice === undefined ? '' : String(snapshot.salePrice));
       setMinStock(String(snapshot.minStock));
       setMaxStock(String(snapshot.maxStock));
     } else update.reset();
   }
 
   function submit() {
-    if (!dirty || update.isPending) return;
+    if (!dirty || update.isPending || photoBusy || unitDraft.error) return;
     if (!/^[A-Z0-9][A-Z0-9._-]{0,63}$/u.test(nextSku)) {
       update.reset();
       setValidationError('Mã SKU chỉ gồm chữ in hoa, số, dấu chấm, gạch dưới hoặc gạch ngang.');
@@ -128,12 +166,24 @@ export function ProductEditDialog({ product, save, notes, onRemoved }: ProductEd
       setValidationError(stockThresholdError);
       return;
     }
+    if (variantValues.some(({ value }) => !value || value.length > 100 || /[\p{Cc}\p{Cs}]/u.test(value))) {
+      setValidationError('Giá trị thuộc tính phải từ 1 đến 100 ký tự và không chứa ký tự điều khiển.');
+      return;
+    }
     setValidationError('');
+    const details = showInfo ? infoChanges(info, originalInfo) : {};
+    if ('error' in details && details.error) { setValidationError(details.error); return; }
     const input: ProductUpdateInput = {
+      ...details,
+      ...(variantValues.length ? { variantValues } : {}),
+      ...(imageIds === undefined ? {} : { imageIds }),
+      ...(unitDraft.setup ? { unitSetup: unitDraft.setup } : {}),
+      ...(canSeeSalePrice && canEditPrice && priceDraft.length ? { specialPrices: priceDraft } : {}),
+      ...(linksChanged ? { supplierIds: supplierIds(suppliers) } : {}),
       ...(nextSku !== original.sku ? { sku: nextSku } : {}),
       ...(nextName !== original.name.trim() ? { name: nextName } : {}),
       ...(nextBarcode !== (original.barcode ?? '').trim() ? { barcode: nextBarcode || null } : {}),
-      ...(priceChanged ? { salePriceVnd: Number(nextPrice) } : {}),
+      ...(canEditPrice && priceChanged ? { salePriceVnd: Number(nextPrice) } : {}),
       ...(minStockChanged ? { minStock: nextMinStock } : {}),
       ...(maxStockChanged ? { maxStock: nextMaxStock } : {}),
     };
@@ -158,7 +208,7 @@ export function ProductEditDialog({ product, save, notes, onRemoved }: ProductEd
               saving: saveNotes.isPending, saveError: saveNotes.error, onSave: saveNotes.mutate,
             }} />
           ) : <form onSubmit={event => { event.preventDefault(); submit(); }} aria-busy={update.isPending} noValidate>
-            <fieldset className="form-fields dialog-form" disabled={update.isPending}>
+            <fieldset className="form-fields dialog-form" disabled={update.isPending || photoBusy}>
               <label className="field">Mã SKU<input maxLength={64} value={sku} onChange={event => {
                 setSku(event.target.value); setValidationError(''); update.reset();
               }} /></label>
@@ -168,9 +218,28 @@ export function ProductEditDialog({ product, save, notes, onRemoved }: ProductEd
               <label className="field">Mã vạch<input maxLength={64} value={barcode} onChange={event => {
                 setBarcode(event.target.value); setValidationError(''); update.reset();
               }} /></label>
-              <label className="field">Giá bán (₫)<input inputMode="numeric" maxLength={12} value={salePrice} onChange={event => {
+              {originalAttributes.length > 0 && <>
+                <p className="dialog-description">Thuộc tính chỉ áp dụng cho SKU đang sửa.</p>
+                {originalAttributes.map(attribute => (
+                  <label className="field" key={attribute.id}>Giá trị: {attribute.name}
+                    <input required maxLength={100} value={attributeDraft[attribute.id] ?? attribute.value} onChange={event => {
+                      const value = event.target.value;
+                      setAttributeDraft(current => ({ ...current, [attribute.id]: value }));
+                      setValidationError(''); update.reset();
+                    }} />
+                  </label>
+                ))}
+              </>}
+              {showInfo && <ProductInfoFields draft={info} onChange={value => { setInfo(value); setValidationError(''); update.reset(); }} />}
+              {showInfo && <ExistingUnitSetup productId={product.id} baseUnitId={product.baseUnit?.id ?? ''}
+                basePrice={salePrice} canEditPrice={canEditPrice} canSeePrice={canSeeSalePrice} onChange={setUnitDraft} />}
+              {showInfo && canSeeSalePrice && canEditPrice && <PriceListPicker productId={product.id}
+                baseUnitId={product.baseUnit?.id ?? ''} unitSetup={unitDraft.setup} draft={priceDraft} onChange={setPriceDraft} />}
+              {showInfo && <ExistingProductPhotos productId={product.id} onChange={setImageIds} onBusy={setPhotoBusy} />}
+              {showInfo && canSeeSuppliers && <ProductSupplierFields selected={suppliers} onChange={setSuppliers} />}
+              {canEditPrice && <label className="field">Giá bán (₫)<input inputMode="numeric" maxLength={12} value={salePrice} onChange={event => {
                 setSalePrice(event.target.value); setValidationError(''); update.reset();
-              }} /></label>
+              }} /></label>}
               <label className="field">Định mức tồn ít nhất<input aria-label="Định mức tồn ít nhất" inputMode="numeric" value={minStock} onChange={event => {
                 setMinStock(event.target.value); setValidationError(''); update.reset();
               }} /></label>
@@ -178,7 +247,7 @@ export function ProductEditDialog({ product, save, notes, onRemoved }: ProductEd
                 setMaxStock(event.target.value); setValidationError(''); update.reset();
               }} /></label>
               <div className="actions">
-                <button type="submit" className="button" disabled={!dirty}>{update.isPending ? 'Đang lưu…' : 'Lưu thay đổi'}</button>
+                <button type="submit" className="button" disabled={!dirty || photoBusy || Boolean(unitDraft.error)}>{update.isPending ? 'Đang lưu…' : 'Lưu thay đổi'}</button>
                 <Dialog.Close asChild><button type="button" className="button secondary">Hủy</button></Dialog.Close>
               </div>
             </fieldset>

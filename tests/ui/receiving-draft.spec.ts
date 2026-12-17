@@ -6,7 +6,7 @@ test('locks draft edits while saving and keeps the values on failure', async ({ 
   await page.route('**/api/v1/session', route => route.fulfill({
     json: { id: 'preview-user', role: 'ADMIN', displayName: 'Nhân viên kiểm thử' },
   }));
-  await page.route('**/api/v1/products', route => route.fulfill({ json: [product] }));
+  await page.route('**/api/v1/products?usage=receiving', route => route.fulfill({ json: [product] }));
   await page.route('**/api/v1/purchase-receipts', async route => {
     if (route.request().method() === 'GET') {
       await route.fulfill({ json: [] });
@@ -17,7 +17,7 @@ test('locks draft edits while saving and keeps the values on failure', async ({ 
   });
 
   try {
-    await page.goto('/warehouse/receipts');
+    await page.goto('/warehouse/receipts/legacy');
     const supplier = page.getByLabel('Nhà cung cấp');
     const note = page.getByLabel('Ghi chú', { exact: true });
     await supplier.fill('Nhà cung cấp mẫu');
@@ -42,4 +42,38 @@ test('locks draft edits while saving and keeps the values on failure', async ({ 
   } finally {
     response.resolve();
   }
+});
+
+test('creates a selected supplier without clearing the current receipt draft', async ({ page }) => {
+  const product = { id: 'b0b834c5-ff6c-4681-8a3b-fd037f65d371', sku: 'PN-042', name: 'Dòng cần giữ' };
+  const added = { id: 'b0b834c5-ff6c-4681-8a3b-fd037f65d312', name: 'NCC trong phiếu', code: 'NCC000421',
+    groupId: null, groupName: null, createdAt: null, version: 1 };
+  await page.route('**/api/v1/session', route => route.fulfill({ json: { id: 'ui42', role: 'ADMIN', permissions: [], displayName: 'Kiểm thử' } }));
+  await page.route('**/api/v1/supplier-groups', route => route.fulfill({ json: [] }));
+  await page.route('**/api/v1/suppliers', route => route.fulfill({ status: 201, json: added }));
+  await page.route('**/api/v1/products?usage=receiving', route => route.fulfill({ json: [product] }));
+  await page.route('**/receiving-units', route => route.fulfill({ json: [] }));
+  await page.route('**/api/v1/purchase-receipts', route => route.request().method() === 'POST'
+    ? route.fulfill({ status: 422, json: { detail: 'Nhà cung cấp đã chọn không tồn tại. Hãy chọn lại.' } })
+    : route.fulfill({ json: [] }));
+  await page.goto('/warehouse/receipts/legacy');
+  await page.getByLabel('Ghi chú', { exact: true }).fill('Bản nháp cần giữ');
+  await page.getByLabel('Hàng hóa 1').selectOption(product.id);
+  await page.getByLabel('Số lượng 1').fill('7');
+  await page.getByLabel('Đơn giá 1 (₫)', { exact: true }).fill('2800');
+  await page.getByRole('button', { name: 'Thêm nhà cung cấp', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Thêm nhà cung cấp' });
+  await dialog.getByLabel('Tên nhà cung cấp').fill(added.name);
+  await dialog.getByRole('button', { name: 'Lưu', exact: true }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(page.getByLabel('Nhà cung cấp', { exact: true })).toHaveValue(added.name);
+  await expect(page.getByLabel('Ghi chú', { exact: true })).toHaveValue('Bản nháp cần giữ');
+  await expect(page.getByLabel('Số lượng 1')).toHaveValue('7');
+  await expect(page.getByLabel('Đơn giá 1 (₫)')).toHaveValue('2800');
+  const post = page.waitForRequest(request => request.method() === 'POST' && request.url().endsWith('/purchase-receipts'));
+  await page.getByRole('button', { name: 'Lưu tạm' }).click();
+  expect((await post).postDataJSON()).toEqual({ supplierId: added.id, note: 'Bản nháp cần giữ',
+    lines: [{ productId: product.id, quantity: 7, unitPriceMinor: '2800' }] });
+  await expect(page.getByRole('alert')).toContainText('Hãy chọn lại.');
+  await expect(page.getByLabel('Hàng hóa 1')).toHaveValue(product.id);
 });

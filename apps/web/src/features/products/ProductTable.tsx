@@ -1,6 +1,9 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
+import { BulkProductStatus } from './BulkProductStatus.js';
+import { ProductBusinessStatus } from './ProductBusinessStatus.js';
 import { ProductDetails, ProductThumbnail } from './ProductDetails.js';
+import { productPhotoUrl } from './ProductPhotos.js';
 import { StockLedgerDialog } from './StockLedgerDialog.js';
 import {
   formatProductPrice, type summarizeStock, type CatalogProduct, type ProductCatalog, type ProductCatalogGroup, type ProductCopySource,
@@ -11,14 +14,26 @@ const stockNumber = new Intl.NumberFormat('vi-VN');
 const date = new Intl.DateTimeFormat('vi-VN', { dateStyle: 'short', timeZone: 'Asia/Ho_Chi_Minh' });
 const previewColumns = ['sku', 'name', 'salePrice', 'costPrice', 'stock', 'reserved', 'createdAt', 'expectedOut', 'status'] as const;
 const numericColumns = ['salePrice', 'costPrice', 'stock', 'reserved'];
-type TableColumn = typeof previewColumns[number] | 'barcode' | 'minStock' | 'maxStock';
+type TableColumn = typeof previewColumns[number] | 'barcode' | 'minStock' | 'maxStock' | 'category' | 'brand' | 'location' | 'image';
 
 type ProductTableProps = {
   rows: CatalogProduct[];
-  summary: ReturnType<typeof summarizeStock> | undefined;
+  initialExpandedId?: string | undefined;
+  summary: (ReturnType<typeof summarizeStock> & { bookedByUnit?: ReadonlyMap<string, { name: string; quantity: bigint }> }) | undefined;
   catalog: ProductCatalog;
   canSeeLedger: boolean;
-  canWrite: boolean;
+  canSeeReceipts: boolean;
+  canSeeSuppliers: boolean;
+  canEdit: boolean;
+  canDelete: boolean;
+  onProductDeleted: (sku:string)=>void;
+  canSeeInactive: boolean;
+  onBusinessStatusSaved: (quantity: number, active: boolean, skipped?: number) => void;
+  bulkPageQuery?: Record<string,string|string[]> | undefined;
+  canCreate: boolean;
+  canSeeSalePrice: boolean;
+  canEditPrice: boolean;
+  canPrint: boolean;
   preview: boolean;
   columns: readonly VisibleProductColumn[];
   groups?: ProductCatalogGroup[] | undefined;
@@ -33,8 +48,8 @@ type ProductTableProps = {
 };
 
 export function ProductTable({
-  rows, summary, catalog, canSeeLedger, canWrite, canManageUnits, preview: showDetails, columns, groups, search, onCopyRequested, focusResults,
-  selectionScope, accountId, starredOnly, onToggleStarred,
+  rows, initialExpandedId, summary, catalog, canSeeLedger, canSeeReceipts, canSeeSuppliers, canEdit, canCreate, canSeeSalePrice, canEditPrice, canPrint, canManageUnits, preview: showDetails, columns, groups, search, onCopyRequested, focusResults,
+  selectionScope, accountId, starredOnly, onToggleStarred, canSeeInactive, onBusinessStatusSaved, bulkPageQuery, canDelete, onProductDeleted,
 }: ProductTableProps) {
   const [selected, setSelected] = useState<Set<string>>(() => new Set());
   const [previewStars, setPreviewStars] = useState<Set<string>>(() => new Set());
@@ -45,7 +60,7 @@ export function ProductTable({
   const currentScope = useRef(selectionScope);
   currentAccount.current = accountId;
   currentScope.current = selectionScope;
-  const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [expandedId, setExpandedId] = useState<string | null>(initialExpandedId ?? null);
   const [expandedGroups, setExpandedGroups] = useState({ search: '', values: new Map<string, boolean>() });
   const detailId = useId();
   useEffect(() => {
@@ -53,13 +68,14 @@ export function ProductTable({
   }, [selectionScope]);
   if (!rows.length || !summary) return null;
   const currentPageIds = groups?.flatMap(group => group.skus.map(sku => sku.id)) ?? rows.map(product => product.id);
-  const selectedOnPage = currentPageIds.filter(id => selected.has(id)).length;
+  const selectedPageIds=currentPageIds.filter(id=>selected.has(id));
+  const selectedOnPage=selectedPageIds.length;
   const allSelected = selectedOnPage > 0 && selectedOnPage === currentPageIds.length;
   const showLedgerColumn = canSeeLedger && !showDetails;
   const tableColumns: readonly TableColumn[] = showDetails ? previewColumns : columns;
   const columnCount = tableColumns.length + 2 + Number(showLedgerColumn);
-  const showSummary = tableColumns.includes('stock');
-  const summaryLabelColumn = tableColumns.find(column => column !== 'stock');
+  const showSummary = tableColumns.includes('stock') || (tableColumns.includes('reserved') && !showDetails);
+  const summaryLabelColumn = tableColumns.find(column => column !== 'stock' && column !== 'reserved');
   const showName = tableColumns.includes('name');
   const stockTotals = (
     <>
@@ -116,6 +132,12 @@ export function ProductTable({
     }
   }
 
+  function statusSaved(quantity: number, active: boolean) {
+    setExpandedId(null);
+    setSelected(new Set());
+    onBusinessStatusSaved(quantity,active);
+  }
+
   function toggleDetails(id: string) {
     setExpandedId(current => current === id ? null : id);
   }
@@ -136,8 +158,17 @@ export function ProductTable({
       onClick: () => toggleDetails(product.id),
     };
     const cells: Record<TableColumn, { className?: string; value: ReactNode }> = {
+      image: {
+        className: 'product-list-photo-cell',
+        value: product.primaryImageId
+          ? <ProductListPhoto key={product.primaryImageId} id={product.primaryImageId} name={product.name} />
+          : <ProductListPhotoFallback label="Chưa có ảnh" />,
+      },
       sku: { className: 'product-code', value: product.sku },
       barcode: { className: 'product-code', value: product.barcode ?? '—' },
+      category: { value: product.category ?? '—' },
+      brand: { value: product.brand ?? '—' },
+      location: { value: product.locations?.join(', ') || '—' },
       name: {
         className: 'product-name',
         value: (
@@ -158,7 +189,7 @@ export function ProductTable({
           </>
         ),
       },
-      reserved: { className: 'numeric', value: stockNumber.format(product.reserved ?? 0) },
+      reserved: { className: 'numeric', value: showDetails ? stockNumber.format(product.reserved ?? 0) : product.bookedQuantity === undefined ? '—' : stockNumber.format(BigInt(product.bookedQuantity)) },
       minStock: { className: 'numeric', value: product.minStock == null ? '—' : stockNumber.format(product.minStock) },
       maxStock: { className: 'numeric', value: product.maxStock == null ? '—' : stockNumber.format(product.maxStock) },
       createdAt: { value: product.createdOn ? <time dateTime={product.createdOn}>{date.format(new Date(product.createdOn))}</time> : '—' },
@@ -199,12 +230,13 @@ export function ProductTable({
               )}
             </td>
           ))}
-          {showLedgerColumn && <td><StockLedgerDialog catalog={catalog} productId={product.id} sku={product.sku} /></td>}
+          {showLedgerColumn && <td><StockLedgerDialog canPrint={canPrint} canSeeReceipts={canSeeReceipts} canSeeCost={canManageUnits} catalog={catalog} productId={product.id} sku={product.sku} /></td>}
         </tr>
         {expanded && (
           <tr className="product-detail-row"><td colSpan={columnCount}>
-            <ProductDetails id={detailId} product={product} catalog={catalog} canSeeLedger={canSeeLedger} canWrite={canWrite}
-              canManageUnits={canManageUnits} isGrouped={nested}
+            <ProductDetails id={detailId} product={product} catalog={catalog} canSeeLedger={canSeeLedger} canSeeReceipts={canSeeReceipts} canSeeSuppliers={canSeeSuppliers} canManageUnits={canManageUnits} canWrite={canEdit} canCreate={canCreate} canSeeSalePrice={canSeeSalePrice} canEditPrice={canEditPrice} canPrint={canPrint}
+              isGrouped={nested} canSeeInactive={canSeeInactive} onBusinessStatusSaved={statusSaved} canDelete={canDelete}
+              onProductDeleted={sku=>{selectRows([product.id],false);setExpandedId(null);onProductDeleted(sku);}}
               onRelatedSaved={groupId => setGroupExpanded(groupId, true)} onCopyRequested={onCopyRequested} focusResults={focusResults} />
           </td></tr>
         )}
@@ -213,6 +245,17 @@ export function ProductTable({
   }
 
   return (
+    <>
+    {import.meta.env.DEV && !showDetails && canEdit && bulkPageQuery && selectedOnPage>0 &&
+      <BulkProductStatus key={selectionScope+'|'+bulkPageQuery.page} ids={selectedPageIds} pageQuery={bulkPageQuery}
+        canSeeInactive={canSeeInactive} focusResults={focusResults}
+        onDone={(input,result)=>{
+          selectRows(input.ids,false);
+          if(result){
+            setExpandedId(null);
+            onBusinessStatusSaved(result.updatedSkus,input.active,result.skippedSkus);
+          }
+        }} />}
     <table className={showDetails ? 'data-table product-table product-table-preview' : 'data-table product-table'}
       data-compact={!showDetails && tableColumns.length + Number(showLedgerColumn) <= 2 || undefined}>
       <caption className={selected.size && !showDetails ? 'product-selection-count' : 'sr-only'} aria-live="polite">Đã chọn {selected.size} SKU</caption>
@@ -263,6 +306,13 @@ export function ProductTable({
             <tr>
               <td colSpan={2} />
               {tableColumns.map(column => {
+                if (column === 'reserved') {
+                  const amounts = [...(summary.bookedByUnit?.values() ?? [])]
+                    .map(unit => stockNumber.format(unit.quantity) + ' ' + unit.name).join(' · ') || '—';
+                  return !summaryLabelColumn && !tableColumns.includes('stock') && !showLedgerColumn
+                    ? <th key={column} scope="row" aria-label="Tổng khách đặt theo đơn vị" className="numeric">{amounts}</th>
+                    : <td key={column} className="numeric" aria-label="Tổng khách đặt theo đơn vị">{amounts}</td>;
+                }
                 if (column === 'stock') {
                   return !summaryLabelColumn && !showLedgerColumn
                     ? <th key={column} scope="row" aria-label="Tổng tồn kho" className="numeric product-stock-summary">{stockTotals}</th>
@@ -280,16 +330,25 @@ export function ProductTable({
           showPriceSummary={tableColumns.includes('salePrice')}
           onToggle={() => setGroupExpanded(group.id, !groupIsExpanded(group.id))} renderSku={renderSku}
           selected={selected} onSelect={selectRows}
-          copyAction={canWrite && catalog.readCopy && catalog.saveCopy && group.skus.some(sku => sku.active !== false) && (
+          businessActions={import.meta.env.DEV && !showDetails && canEdit && (
+            <span className="product-group-business-actions">
+              {group.skus.some(sku=>sku.active!==false) && <ProductBusinessStatus scope="group" id={group.id}
+                label={group.name} active={false} onSaved={statusSaved} focusResults={focusResults} />}
+              {canSeeInactive && group.skus.some(sku=>sku.active===false) && <ProductBusinessStatus scope="group" id={group.id}
+                label={group.name} active onSaved={statusSaved} focusResults={focusResults} />}
+            </span>
+          )}
+          copyAction={canCreate && canEditPrice && catalog.readCopy && catalog.saveCopy && group.skus.some(sku => sku.active !== false) && (
             <button type="button" className="button secondary"
               onClick={event => onCopyRequested({ kind: 'group', id: group.id }, event.currentTarget)}>Sao chép</button>
           )} />
       ) : group.skus.map(product => renderSku(product))) : rows.map(product => renderSku(product))}
     </table>
+    </>
   );
 }
 
-function ProductGroupRows({ group, expanded, columns, showPriceSummary, onToggle, renderSku, copyAction, selected, onSelect }: {
+function ProductGroupRows({ group, expanded, columns, showPriceSummary, onToggle, renderSku, copyAction, businessActions, selected, onSelect }: {
   group: ProductCatalogGroup;
   expanded: boolean;
   columns: number;
@@ -297,6 +356,7 @@ function ProductGroupRows({ group, expanded, columns, showPriceSummary, onToggle
   onToggle: () => void;
   renderSku: (product: CatalogProduct, nested: boolean) => ReactNode;
   copyAction: ReactNode;
+  businessActions: ReactNode;
   selected: Set<string>;
   onSelect: (ids: string[], checked: boolean) => void;
 }) {
@@ -322,12 +382,25 @@ function ProductGroupRows({ group, expanded, columns, showPriceSummary, onToggle
           {showPriceSummary && priceSummary && <span className="product-group-price">
             Giá bán: {priceRange ?? '—'}{priceSummary.unpricedSkuCount > 0 && ` · ${stockNumber.format(priceSummary.unpricedSkuCount)} SKU chưa có giá`}
           </span>}
-          {copyAction}
+          {copyAction}{businessActions}
         </th></tr>
       </tbody>
       {expanded && group.skus.map(product => renderSku(product, true))}
     </>
   );
+}
+
+function ProductListPhoto({ id, name }: { id: string; name: string }) {
+  const [failed, setFailed] = useState(false);
+  return failed ? <ProductListPhotoFallback label="Không tải được ảnh" />
+    : <img className="product-list-photo" src={productPhotoUrl(id)} alt={`Ảnh ${name}`}
+        width={36} height={36} loading="lazy" decoding="async" onError={() => setFailed(true)} />;
+}
+
+function ProductListPhotoFallback({ label }: { label: string }) {
+  return <span className="product-list-photo product-list-photo-empty">
+    <span aria-hidden="true">—</span><span className="sr-only">{label}</span>
+  </span>;
 }
 
 function ProductStar() {

@@ -1,4 +1,6 @@
 import type { components } from '@mya/api-client';
+import type { SpecialPrice } from './PriceListPicker.js';
+import type { UnitDraft } from './UnitSetupEditor.js';
 
 export type ProductGroupInput = components['schemas']['ProductGroupInput'];
 export type VariantAttributeDraft = { attributeId: string; rawValues: string };
@@ -10,6 +12,9 @@ export type VariantRowDraft = {
   salePrice: string;
   baseUnitId: string;
   excluded: boolean;
+  imageIds?: string[] | undefined;
+  unitDraft?: UnitDraft | undefined;
+  specialPrices?: SpecialPrice[] | undefined;
 };
 
 type VariantAttribute = ProductGroupInput['attributes'][number];
@@ -75,7 +80,7 @@ export function buildProductGroup(
   rawName: string,
   attributes: VariantAttribute[],
   rows: VariantRowDraft[],
-): ProductGroupInput | ValidationError {
+): Omit<ProductGroupInput, 'categoryId'> | ValidationError {
   const name = normalize(rawName);
   if (!name || name.length > 200 || control.test(name)) {
     return { error: 'Nhập tên hàng hợp lệ, tối đa 200 ký tự.' };
@@ -86,6 +91,7 @@ export function buildProductGroup(
   const barcodes = new Set<string>();
   for (const row of rows) {
     if (row.excluded) continue;
+    if (row.unitDraft?.error) return { error: row.values.join(' / ') + ': ' + row.unitDraft.error };
 
     const suffix = row.values.join(' / ');
     const label = 'Biến thể ' + suffix + '. ';
@@ -96,10 +102,10 @@ export function buildProductGroup(
     if ((name + ' — ' + suffix).length > 200) {
       return { error: label + 'Tên hàng ghép với giá trị thuộc tính vượt 200 ký tự.' };
     }
-    if (!/^[A-Z0-9][A-Z0-9._-]{0,63}$/u.test(sku)) {
+    if (sku && !/^[A-Z0-9][A-Z0-9._-]{0,63}$/u.test(sku)) {
       return { error: label + 'Mã SKU phải bắt đầu bằng chữ hoặc số và chỉ gồm chữ cái A–Z, số, dấu chấm, gạch dưới hoặc gạch nối (tối đa 64 ký tự).' };
     }
-    if (skus.has(sku)) {
+    if (sku && skus.has(sku)) {
       return { error: label + 'Mã SKU bị trùng.' };
     }
     if (barcode.length > 64 || control.test(barcode)) {
@@ -115,9 +121,10 @@ export function buildProductGroup(
       return { error: label + 'Chọn đơn vị cơ bản.' };
     }
 
-    skus.add(sku);
+    if (sku) skus.add(sku);
     if (barcode) barcodes.add(barcode);
-    variants.push({ values: row.values, sku, baseUnitId: row.baseUnitId, salePriceVnd, ...(barcode ? { barcode } : {}) });
+    variants.push({ values: row.values, sku, baseUnitId: row.baseUnitId, salePriceVnd, ...(barcode ? { barcode } : {}), ...(row.imageIds?.length ? { imageIds: row.imageIds } : {}), ...(row.unitDraft?.setup ? { unitSetup: row.unitDraft.setup } : {}),
+      ...(row.specialPrices?.length ? { specialPrices: row.specialPrices } : {}) });
   }
 
   return variants.length ? { name, attributes, variants } : { error: 'Chọn ít nhất một biến thể để lưu.' };

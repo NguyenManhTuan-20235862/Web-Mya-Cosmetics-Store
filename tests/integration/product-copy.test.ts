@@ -1,3 +1,7 @@
+import { up as addCounters } from '../../apps/server/migrations/015-document-counters.js';
+import { up as addPermissions } from '../../apps/server/migrations/014-account-permissions.js';
+import { up as addProductUnits } from '../../apps/server/migrations/012-product-units.js';
+import { up as addInventoryPosts } from '../../apps/server/migrations/013-inventory-posts.js';
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { up as initial } from '../../apps/server/migrations/001-initial.js';
@@ -5,6 +9,9 @@ import { up as addBaseUnits } from '../../apps/server/migrations/002-product-bas
 import { up as addProductGroups } from '../../apps/server/migrations/003-product-groups.js';
 import { up as addProductVariants } from '../../apps/server/migrations/005-product-variants.js';
 import { up as addProductStockThresholds } from '../../apps/server/migrations/008-product-stock-thresholds.js';
+import { up as addInventoryLedger } from '../../apps/server/migrations/009-inventory-ledger.js';
+import { up as addMasterData } from '../../apps/server/migrations/011-catalog-master-data.js';
+import { up as addInventoryCost } from '../../apps/server/migrations/010-inventory-cost.js';
 import { createProductCopy, productCopySchema, readProductCopy } from '../../apps/server/src/modules/catalog/product-copy.js';
 import { createProductGroup, productGroupSchema } from '../../apps/server/src/modules/catalog/product-variants.js';
 import { listProducts } from '../../apps/server/src/modules/catalog/service.js';
@@ -28,11 +35,18 @@ beforeAll(async () => {
   url.searchParams.set('options', '-csearch_path=' + schema);
   db = makeDb(url.href);
   await initial(db);
+  await db.transaction().execute(addCounters);
+  await db.transaction().execute(addPermissions);
   await addBaseUnits(db);
   await db.transaction().execute(addProductGroups);
   await db.transaction().execute(addProductVariants);
   await addProductStockThresholds(db);
-  actor = (await db.insertInto('users').values({ issuer: 'test', subject: 'actor', display_name: 'Copy actor', role: 'WAREHOUSE' })
+  await db.transaction().execute(addInventoryLedger);
+  await db.transaction().execute(addInventoryCost);
+  await db.transaction().execute(addMasterData);
+  await db.transaction().execute(addProductUnits);
+  await db.transaction().execute(addInventoryPosts);
+  actor = (await db.insertInto('users').values({ issuer: 'test', subject: 'actor', display_name: 'Copy actor', role: 'STAFF' })
     .returning('id').executeTakeFirstOrThrow()).id;
   const units = await db.insertInto('units').values([
     { name: 'Thỏi', normalized_name: 'thỏi' }, { name: 'Hộp', normalized_name: 'hộp' },
@@ -99,6 +113,11 @@ it('keeps stocked A1 and its receipt intact, copying selected data without stock
     min_stock: 5, max_stock: 999_999_999,
   });
   expect((await listProducts(db, 'A1')).map(({ sku, onHand }) => [sku, onHand])).toEqual([['A1-COPY', 0], ['A1', 12]]);
+  const generated = await createProductCopy(db, actor, 'single', source.id, productCopySchema.parse({
+    name: 'Son mã tự sinh', rows: [{ sourceId: source.id, baseUnitId: otherUnitId, values: [] }],
+  }));
+  expect(await db.selectFrom('products').select('sku').where('id', '=', generated.id).executeTakeFirst())
+    .toEqual({ sku: expect.stringMatching(/^SP\d{6,}$/) });
   expect(await history()).toEqual(originalHistory);
   expect(await movements()).toEqual(originalMovements);
   expect(await db.selectFrom('audit_logs').select(['action', 'actor_id', 'details']).where('entity_id', '=', id).executeTakeFirst())

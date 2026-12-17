@@ -559,7 +559,7 @@ Chủ dự án chốt PM-04. Chi tiết và hệ quả: [ADR 0005](../../docs/ad
 | DEC-WEB-003 | Khách web ghép theo SĐT người nhận: đúng một khách thì gắn, chưa có thì tạo mới, trùng nhiều thì để Khách lẻ kèm cảnh báo; địa chỉ giao lưu snapshot |
 | DEC-WEB-004 | Không giữ hàng cho đơn web. Website chặn đặt khi tồn Store không đủ lúc đặt; thiếu hàng lúc tạo hóa đơn thì nhân viên xử lý với khách. Không override SFB-01 |
 
-Còn mở: phí giao hàng, coupon/điểm, thu tiền/COD (PM-14), ánh xạ trạng thái và hủy/trả đơn web (PM-18, ARC-07).
+Cập nhật 12/12/2026 — Thanh toán, COD và phí giao hàng theo PM-14/[ADR 0013](../../docs/adr/0013-payment-and-cod.md). Nghiệp vụ coupon, trạng thái, hủy và trả đơn web đã chốt tại PM-18/[ADR 0016](../../docs/adr/0016-store-origin-integration-business.md). Phần kỹ thuật còn chờ ARC-07 thiết kế và PM-18 duyệt.
 
 ## Phạm vi go-live — 11/12/2026
 
@@ -712,3 +712,10 @@ Chủ dự án chốt 7 câu Q1–Q7 của [Đối chiếu Pending với ADR v1.
 | DEC-PND-005 | Có giảm giá dòng và toàn phiếu; giảm phiếu phân bổ theo tỷ lệ thành tiền, half-up, dư dồn dòng cuối |
 | DEC-PND-006 | Hóa đơn/vận đơn đã ghi nhận chỉ sửa thông tin phụ khi chưa lấy hàng; dòng, giá, tiền không sửa |
 | DEC-PND-007 | Ẩn 15 thao tác chưa có quy tắc (Gộp đơn, Kết thúc, Trả nhanh, VAT, Import NCC…); giữ Sao chép, Đổi khách, Hoàn cọc |
+
+## Chọn bảng giá khi lưu hàng hóa — 16/12/2026
+
+Chủ shop chốt cho [C13 của SCR-PRODUCT-001](../02-screen-specs/hang-hoa/danh-sach-hang-hoa/SCR-PRODUCT-001.md), theo khóa SKU × đơn vị bán của [SCR-PRICE-001](../02-screen-specs/hang-hoa/thiet-lap-gia/SCR-PRICE-001.md):
+- Ô trống không ghi giá riêng và không xóa giá đã lưu; nhập 0 là đặt giá 0.
+- **Xong** chỉ giữ nháp trong form. Lưu hàng hóa mới ghi giá phụ cùng thay đổi của SKU.
+- Không sửa Bảng giá chung, giá website, giá vốn hay tồn. Quản trị toàn màn Thiết lập giá, công thức, áp dụng tại quầy và các mục Pending khác không thuộc đợt nối C13.

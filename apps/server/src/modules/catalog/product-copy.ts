@@ -2,12 +2,15 @@ import { type Kysely } from 'kysely';
 import { jsonArrayFrom } from 'kysely/helpers/postgres';
 import { z } from 'zod';
 import type { Schema } from '../../platform/db.js';
+import { allocateSkus } from '../../platform/document-codes.js';
 import { Problem } from '../../platform/problem.js';
+import { infoShape, validateProductInfo } from './product-info.js';
 import { productConstraintProblem, productGroupSchema, relatedSkuSchema, variantKey } from './product-variants.js';
 
 type CopyKind = 'single' | 'group';
 
 export const productCopySchema = z.strictObject({
+  categoryId: infoShape.categoryId,
   name: productGroupSchema.shape.name,
   rows: z.array(z.strictObject({
     sourceId: relatedSkuSchema.shape.baseUnitId,
@@ -31,12 +34,12 @@ function activeSources(db: Kysely<Schema>, kind: CopyKind, id: string) {
     .$if(kind === 'single', query => query.where('products.id', '=', id).where('products.product_group_id', 'is', null));
 }
 
-export async function readProductCopy(db: Kysely<Schema>, kind: CopyKind, id: string) {
+export async function readProductCopy(db: Kysely<Schema>, kind: CopyKind, id: string, includeSalePrice = true) {
   const sources = await activeSources(db, kind, id)
     .leftJoin('product_groups', 'product_groups.id', 'products.product_group_id')
     .select([
       'products.id', 'products.sku', 'products.name', 'products.base_unit_id as baseUnitId',
-      'products.sale_price_vnd', 'product_groups.name as groupName',
+      'products.sale_price_vnd', 'product_groups.name as groupName', 'products.category_id as categoryId',
     ])
     .select(eb => jsonArrayFrom(eb.selectFrom('product_variant_values as variant')
       .innerJoin('product_attributes as attribute', 'attribute.id', 'variant.attribute_id')
@@ -47,8 +50,10 @@ export async function readProductCopy(db: Kysely<Schema>, kind: CopyKind, id: st
   if (!first) throw unavailable();
   return {
     name: first.groupName ?? first.name,
+    ...(first.categoryId && sources.every(row => row.categoryId === first.categoryId) ? { categoryId: first.categoryId } : {}),
     rows: sources.map(({ id, sku, name, baseUnitId, sale_price_vnd, values }) => ({
-      id, sku, name, baseUnitId, salePriceVnd: sale_price_vnd === null ? null : Number(sale_price_vnd), values,
+      id, sku, name, baseUnitId, values,
+      ...(includeSalePrice ? { salePriceVnd: sale_price_vnd === null ? null : Number(sale_price_vnd) } : {}),
     })),
   };
 }
@@ -75,6 +80,7 @@ export async function createProductCopy(db: Kysely<Schema>, actor: string, kind:
           if (kind === 'single') throw unavailable();
           throw invalid('Danh sách SKU không còn khớp với nhóm gốc');
         }
+        const skus = await allocateSkus(trx, input.rows.map(row => row.sku));
         const sourceNames = new Map(sources.map(source => [source.id, source.name]));
 
         const sourceAxes = new Map<string, string[]>();
@@ -85,7 +91,7 @@ export async function createProductCopy(db: Kysely<Schema>, actor: string, kind:
           ids.push(attribute_id);
           sourceAxes.set(product_id, ids);
         }
-        const variants = input.rows.map(row => {
+        const variants = input.rows.map((row, index) => {
           const attributeIds = sourceAxes.get(row.sourceId) ?? [];
           const supplied = new Map(row.values.map(({ attributeId, value }) => [attributeId, value]));
           if (kind === 'group' && (row.salePriceVnd === undefined || attributeIds.length === 0
@@ -97,7 +103,7 @@ export async function createProductCopy(db: Kysely<Schema>, actor: string, kind:
           return {
             values,
             product: {
-              sku: row.sku, name, base_unit_id: row.baseUnitId, barcode: row.barcode,
+              sku: skus[index]!, name, base_unit_id: row.baseUnitId, barcode: row.barcode,
               sale_price_vnd: row.salePriceVnd === undefined ? null : String(row.salePriceVnd),
               variant_key: kind === 'group' ? variantKey(values) : null,
             },
@@ -107,11 +113,12 @@ export async function createProductCopy(db: Kysely<Schema>, actor: string, kind:
         const units = await trx.selectFrom('units').select('id').where('id', 'in', unitIds).orderBy('id').forKeyShare().execute();
         if (units.length !== unitIds.length) throw invalid('Đơn vị cơ bản không tồn tại');
 
+        const info = await validateProductInfo(trx, { categoryId: input.categoryId });
         const group = kind === 'group'
           ? await trx.insertInto('product_groups').values({ name: input.name }).returning('id').executeTakeFirstOrThrow()
           : null;
         const products = await trx.insertInto('products')
-          .values(variants.map(({ product }) => ({ ...product, product_group_id: group?.id ?? null })))
+          .values(variants.map(({ product }) => ({ ...product, ...info, product_group_id: group?.id ?? null })))
           .returning(['id', 'sku']).execute();
         if (group) {
           const productIds = new Map(products.map(({ id, sku }) => [sku, id]));
@@ -121,7 +128,7 @@ export async function createProductCopy(db: Kysely<Schema>, actor: string, kind:
         const copyId = group?.id ?? products[0]!.id;
         await trx.insertInto('audit_logs').values({
           actor_id: actor, action: 'product.copy', entity_id: copyId,
-          details: JSON.stringify({ sourceKind: kind, sourceId: id, skuCount: products.length }),
+          details: JSON.stringify({ sourceKind: kind, sourceId: id, skuCount: products.length, categoryId: input.categoryId }),
         }).execute();
         return { id: copyId };
       });

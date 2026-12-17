@@ -2,6 +2,9 @@ import { useId, useState } from 'react';
 import { Link } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
 import { goodsAttributesPath, listProductAttributes, productAttributesKey } from '../attributes/attribute-catalog.js';
+import { PriceListPicker } from './PriceListPicker.js';
+import { UnitSetupEditor } from './UnitSetupEditor.js';
+import { ProductPhotoEditor } from './ProductPhotos.js';
 import { unitsKey, type Unit } from '../units/unit-catalog.js';
 import {
   generateVariants, type ProductGroupInput, type VariantAttributeDraft, type VariantRowDraft,
@@ -25,12 +28,18 @@ type ProductVariantsFieldsProps = {
   loadUnits: () => Promise<Unit[]>;
   baseUnitId: string;
   canManageAttributes: boolean;
+  onPhotoBusy: (busy: boolean) => void;
+  photoBusy: boolean;
+  canSeePrice: boolean;
+  canEditPrice: boolean;
 };
 
-export function ProductVariantsFields({ value, onChange, loadUnits, baseUnitId, canManageAttributes }: ProductVariantsFieldsProps) {
+export function ProductVariantsFields({ value, onChange, loadUnits, baseUnitId, canManageAttributes, onPhotoBusy, photoBusy, canSeePrice, canEditPrice }: ProductVariantsFieldsProps) {
   const attributes = useQuery({ queryKey: productAttributesKey, queryFn: listProductAttributes });
   const units = useQuery({ queryKey: unitsKey, queryFn: loadUnits });
   const [generationError, setGenerationError] = useState('');
+  const [photoRows, setPhotoRows] = useState<string[]>([]);
+  const [unitRows, setUnitRows] = useState<string[]>([]);
   const valuesHelpId = useId();
   const options = attributes.data ?? [];
   const { generated } = value;
@@ -156,7 +165,7 @@ export function ProductVariantsFields({ value, onChange, loadUnits, baseUnitId, 
                     <tr key={row.key}>
                       <th scope="row">{label}</th>
                       <td className="field-cell">
-                        <span className="field"><input aria-label={'Mã SKU ' + label} required maxLength={64}
+                        <span className="field"><input aria-label={'Mã SKU ' + label} placeholder="Tự cấp nếu để trống" maxLength={64}
                           disabled={row.excluded} value={row.sku} onChange={event => updateRow(row.key, { sku: event.target.value })} /></span>
                       </td>
                       <td className="field-cell">
@@ -170,7 +179,7 @@ export function ProductVariantsFields({ value, onChange, loadUnits, baseUnitId, 
                       <td className="field-cell">
                         <span className="field">
                           <select aria-label={'Đơn vị ' + label} disabled={row.excluded} required value={row.baseUnitId}
-                            onChange={event => updateRow(row.key, { baseUnitId: event.target.value })}>
+                            onChange={event => updateRow(row.key, { baseUnitId: event.target.value, unitDraft: undefined, specialPrices: undefined })}>
                             {units.data?.map(unit => <option key={unit.id} value={unit.id}>{unit.name}</option>)}
                           </select>
                         </span>
@@ -185,6 +194,33 @@ export function ProductVariantsFields({ value, onChange, loadUnits, baseUnitId, 
               </tbody>
             </table>
           </div>
+          <details hidden={generated.source !== value.attributes}>
+            <summary>Đơn vị quy đổi theo biến thể</summary>
+            {rows.map(row => <details key={row.key} hidden={row.excluded} onToggle={event => {
+              if (event.currentTarget.open) setUnitRows(previous => previous.includes(row.key) ? previous : [...previous, row.key]);
+            }}>
+              <summary>{row.values.join(' / ')}</summary>
+              {unitRows.includes(row.key) && <UnitSetupEditor key={row.baseUnitId || 'no-base'} baseUnitId={row.baseUnitId}
+                basePrice={row.salePrice} canEditPrice={canEditPrice} canSeePrice={canSeePrice}
+                onChange={unitDraft => updateRow(row.key, { unitDraft })} />}
+              {unitRows.includes(row.key) && canSeePrice && canEditPrice && <PriceListPicker
+                baseUnitId={row.baseUnitId} unitSetup={row.unitDraft?.setup} draft={row.specialPrices}
+                onChange={specialPrices => updateRow(row.key, { specialPrices })} />}
+            </details>)}
+          </details>
+          <details aria-label="Ảnh theo biến thể" hidden={generated.source !== value.attributes}>
+            <summary>Ảnh theo biến thể</summary>
+            {rows.map(row => <details key={row.key} hidden={row.excluded}
+              onToggle={event => {
+                if (event.currentTarget.open && !photoBusy) {
+                  setPhotoRows(previous => previous.includes(row.key) ? previous : [...previous, row.key]);
+                }
+              }}>
+              <summary>{row.values.join(' / ')}{row.imageIds?.length ? ' · ' + row.imageIds.length + ' ảnh' : ''}</summary>
+              {photoRows.includes(row.key) && <ProductPhotoEditor label={'Ảnh ' + row.values.join(' / ')}
+                onChange={ids => updateRow(row.key, { imageIds: ids })} onBusy={onPhotoBusy} />}
+            </details>)}
+          </details>
         </div>
       )}
     </>

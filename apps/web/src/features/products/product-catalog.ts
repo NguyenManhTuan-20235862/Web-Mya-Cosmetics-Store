@@ -2,7 +2,8 @@ import { api, type components } from '@mya/api-client';
 
 import { listUnits, type Unit } from '../units/unit-catalog.js';
 
-export type ProductInput = components['schemas']['ProductInput'];
+type LiveProductInput = components['schemas']['ProductInput'];
+export type ProductInput = Omit<LiveProductInput, 'categoryId'> & { categoryId?: string };
 export type ProductUpdateInput = components['schemas']['ProductUpdateInput'];
 export type ProductNotes = components['schemas']['ProductNotes'];
 export type ProductNotesInput = components['schemas']['ProductNotesInput'];
@@ -22,23 +23,29 @@ export function isStockThreshold(value: string) {
   return /^\d+$/u.test(value) && Number(value) <= 2_147_483_647;
 }
 
-type ProductCatalogQuery = {
+export type FilterOption = NonNullable<ProductCatalogPage['filterOptions']>[number];
+export type CatalogSelection = Partial<Record<FilterOption['key'], string[]>>;
+export type ProductCatalogQuery = CatalogSelection & {
+  includeFilters?: true;
+  includePrimaryImage?: true;
   q: string;
   codeName?: string;
   notes?: string;
   createdFrom?: string;
   createdTo?: string;
-  stock?: 'in' | 'out' | 'below-min' | 'above-max' | 'range';
+  stock?: 'in' | 'out' | 'below-min' | 'low-stock' | 'above-max' | 'range';
   stockFrom?: number;
   stockTo?: number;
   unitStatus?: 'unassigned';
+  businessStatus?: 'active' | 'inactive' | 'all';
+  directSale?: 'yes' | 'no';
   starredOnly?: true;
   page: number;
   pageSize: typeof catalogPageSizes[number];
 };
 
 export type StockMovement = components['schemas']['Movement'];
-export type ProductFacetKey = 'category' | 'expectedOut' | 'createdOn' | 'supplier' | 'location' | 'productType';
+export type ProductFacetKey = 'category' | 'expectedOut' | 'createdOn' | 'supplier' | 'location';
 export type ProductFacet = {
   key: ProductFacetKey;
   label: string;
@@ -93,18 +100,20 @@ export type ProductCatalog = {
   previewFacets?: readonly ProductFacet[];
 };
 
+export async function listProductCatalogPage(query: ProductCatalogQuery, signal?: AbortSignal) {
+  const { data, error } = await api.GET('/api/v1/product-catalog', { params: { query }, signal: signal ?? null });
+  if (!data) throw new Error(error?.detail ?? 'Không tải được danh sách hàng hóa');
+  return data;
+}
+
 export const productCatalog: ProductCatalog = {
   units: listUnits,
   async list(q, unitStatus) {
     const { data, error } = await api.GET('/api/v1/products', { params: { query: { q, ...(unitStatus ? { unitStatus } : {}) } } });
     if (!data) throw new Error(error?.detail ?? 'Không tải được hàng hóa');
-    return data;
+    return data.filter(row => 'onHand' in row);
   },
-  async listPage(query) {
-    const { data, error } = await api.GET('/api/v1/product-catalog', { params: { query } });
-    if (!data) throw new Error(error?.detail ?? 'Không tải được danh sách hàng hóa');
-    return data;
-  },
+  listPage: listProductCatalogPage,
   async relatedSkus(id, signal) {
     const { data, error } = await api.GET('/api/v1/products/{id}/related-skus', { params: { path: { id } }, signal });
     if (!data) throw new Error(error?.detail ?? 'Không tải được hàng hóa cùng loại.');
@@ -126,7 +135,8 @@ export const productCatalog: ProductCatalog = {
     return data;
   },
   async create(body) {
-    const { data, error } = await api.POST('/api/v1/products', { body });
+    if (!body.categoryId) throw new Error('Cần chọn Nhóm hàng.');
+    const { data, error } = await api.POST('/api/v1/products', { body: { ...body, categoryId: body.categoryId } });
     if (!data) throw new Error(error?.detail ?? 'Không tạo được hàng hóa');
     return data;
   },

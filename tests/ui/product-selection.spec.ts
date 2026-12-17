@@ -1,3 +1,4 @@
+import { catalogSession } from './staff.js';
 import { expect, test } from '@playwright/test';
 import type { components } from '@mya/api-client';
 
@@ -10,7 +11,7 @@ test('selects SKU IDs across pages, supports partial groups and clears selection
     name: `Mặt hàng ${index + 1}`, onHand: 2, baseUnit: unit, starred: index === 0,
   }));
   await page.route('**/api/v1/session', route => route.fulfill({
-    json: { id: 'account-a', role: 'ORDERS', displayName: 'Nhân viên' },
+    json: { id: 'account-a', ...catalogSession('READER'), displayName: 'Nhân viên' },
   }));
   await page.route('**/api/v1/product-list-columns', route => route.fulfill({ json: { columns: ['sku', 'name', 'stock'] } }));
   await page.route('**/api/v1/product-catalog?*', route => {
@@ -59,7 +60,7 @@ test('keeps favorite state from the server and exposes failed saves before a suc
   let starred = false;
   let attempts = 0;
   await page.route('**/api/v1/session', route => route.fulfill({
-    json: { id: 'account-a', role: 'ORDERS', displayName: 'Nhân viên' },
+    json: { id: 'account-a', ...catalogSession('READER'), displayName: 'Nhân viên' },
   }));
   await page.route('**/api/v1/product-list-columns', route => route.fulfill({ json: { columns: ['sku', 'name', 'stock'] } }));
   await page.route('**/api/v1/product-catalog?*', route => route.fulfill({

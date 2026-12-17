@@ -9,7 +9,6 @@ export const productColumnLabels: Record<Column, string> = {
   barcode: 'Mã vạch',
   name: 'Tên hàng',
   category: 'Nhóm hàng',
-  productType: 'Loại hàng',
   salePrice: 'Giá bán',
   brand: 'Thương hiệu',
   stock: 'Tồn thực tế',
@@ -23,15 +22,15 @@ export const productColumnLabels: Record<Column, string> = {
 };
 
 export const defaultProductColumns = ['sku', 'name', 'stock', 'status'] as const satisfies readonly Column[];
-const visibleProductColumns = [...defaultProductColumns, 'createdAt', 'barcode', 'salePrice', 'minStock', 'maxStock'] as const satisfies readonly Column[];
+const visibleProductColumns = [...defaultProductColumns, 'createdAt', 'barcode', 'salePrice', 'minStock', 'maxStock', 'category', 'brand', 'location', 'image', 'reserved'] as const satisfies readonly Column[];
 export type VisibleProductColumn = typeof visibleProductColumns[number];
 
-export function isVisibleProductColumn(column: string): column is VisibleProductColumn {
-  return visibleProductColumns.some(available => column === available);
+export function isVisibleProductColumn(column: string, bookingAvailable = false): column is VisibleProductColumn {
+  return (column !== 'reserved' || bookingAvailable) && visibleProductColumns.some(available => column === available);
 }
 
-export function productColumnsForDisplay(preferences?: ProductListColumns) {
-  const columns = preferences?.columns.filter(isVisibleProductColumn);
+export function productColumnsForDisplay(preferences?: ProductListColumns, canSeeSalePrice = true, bookingAvailable = false): readonly VisibleProductColumn[] {
+  const columns = preferences?.columns.filter((key): key is VisibleProductColumn => isVisibleProductColumn(key, bookingAvailable)).filter(key => canSeeSalePrice || key !== 'salePrice');
   return columns?.length ? columns : defaultProductColumns;
 }
 

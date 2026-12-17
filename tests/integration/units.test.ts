@@ -1,3 +1,8 @@
+import { up as addCounters } from '../../apps/server/migrations/015-document-counters.js';
+import { up as addPermissions } from '../../apps/server/migrations/014-account-permissions.js';
+import { testAccount, type Profile } from './accounts.js';
+import { up as addProductUnits } from '../../apps/server/migrations/012-product-units.js';
+import { up as addInventoryPosts } from '../../apps/server/migrations/013-inventory-posts.js';
 import { createHash, randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { up as initial } from '../../apps/server/migrations/001-initial.js';
@@ -6,12 +11,15 @@ import { up as addProductGroups } from '../../apps/server/migrations/003-product
 import { up as addColumnPreferences } from '../../apps/server/migrations/004-product-list-column-preferences.js';
 import { up as addProductVariants } from '../../apps/server/migrations/005-product-variants.js';
 import { up as addProductStockThresholds } from '../../apps/server/migrations/008-product-stock-thresholds.js';
+import { up as addInventoryLedger } from '../../apps/server/migrations/009-inventory-ledger.js';
+import { up as addMasterData } from '../../apps/server/migrations/011-catalog-master-data.js';
+import { up as addInventoryCost } from '../../apps/server/migrations/010-inventory-cost.js';
 import { createApp } from '../../apps/server/src/bootstrap/app.js';
 import { assignBaseUnit, listProducts } from '../../apps/server/src/modules/catalog/service.js';
 import { createUnit, deleteUnit, listUnits, renameUnit, unitSchema } from '../../apps/server/src/modules/catalog/units.js';
 import { completeReceipt, createDraft } from '../../apps/server/src/modules/receiving/receipts.js';
 import type { Config } from '../../apps/server/src/platform/config.js';
-import { makeDb, type Role } from '../../apps/server/src/platform/db.js';
+import { makeDb } from '../../apps/server/src/platform/db.js';
 import { Storage } from '../../apps/server/src/platform/storage.js';
 
 const schema = 'units_' + randomUUID().replaceAll('-', '');
@@ -34,9 +42,8 @@ async function inventoryHistory() {
   };
 }
 
-async function user(role: Role) {
-  return (await db.insertInto('users').values({ issuer: 'integration', subject: randomUUID(), display_name: role, role })
-    .returning('id').executeTakeFirstOrThrow()).id;
+async function user(role: Profile) {
+  return (await testAccount(db, role)).id;
 }
 
 async function session(userId: string, expiresAt = new Date(Date.now() + 600_000)) {
@@ -54,6 +61,19 @@ beforeAll(async () => {
   url.searchParams.set('options', '-csearch_path=' + schema);
   db = makeDb(url.href);
   await initial(db);
+  await db.transaction().execute(addCounters);
+  await db.transaction().execute(addPermissions);
+  await db.transaction().execute(addBaseUnits);
+  await db.transaction().execute(addProductGroups);
+  await db.transaction().execute(addColumnPreferences);
+  await db.transaction().execute(addProductVariants);
+  await addProductStockThresholds(db);
+
+  await db.transaction().execute(addInventoryLedger);
+  await db.transaction().execute(addInventoryCost);
+  await db.transaction().execute(addMasterData);
+  await db.transaction().execute(addProductUnits);
+  await db.transaction().execute(addInventoryPosts);
   admin = await user('ADMIN');
   await db.insertInto('warehouses').values({ code: 'TEST', name: 'Kho thử' }).execute();
   legacy = (await db.insertInto('products').values({ sku, name: 'Son mẫu' })
@@ -62,12 +82,6 @@ beforeAll(async () => {
     lines: [{ productId: legacy, quantity: 12, unitPriceMinor: '2000' }] });
   legacyDocument = (await completeReceipt(db, admin, draft.id)).documentId;
   before = await inventoryHistory();
-  await db.transaction().execute(addBaseUnits);
-  await db.transaction().execute(addProductGroups);
-  await db.transaction().execute(addColumnPreferences);
-  await db.transaction().execute(addProductVariants);
-  await addProductStockThresholds(db);
-
   const env: Config = {
     APP_ORIGIN: origin, API_HOST: '127.0.0.1', PORT: 3000, NODE_ENV: 'test', DATABASE_URL: url.href,
     OIDC_ISSUER: 'http://localhost/unused-test-provider', OIDC_CLIENT_ID: 'test', OIDC_CLIENT_SECRET: 'test',
@@ -111,7 +125,9 @@ describe('base units on PostgreSQL', () => {
   });
 
   it('serializes competing names and competing assignments', async () => {
-    const named = await Promise.allSettled(['  Chai  ', 'CHAI'].map(name => createUnit(db, admin, unitSchema.parse({ name }).name)));
+    expect(unitSchema.safeParse({ name: 'Th\u200bỏi' }).success).toBe(false);
+    const named = await Promise.allSettled(['  Cha\u0301i   Lớn  ', 'CHÁI LỚN']
+      .map(name => createUnit(db, admin, unitSchema.parse({ name }).name)));
     expect(named.filter(result => result.status === 'fulfilled')).toHaveLength(1);
     expect(named.find(result => result.status === 'rejected')).toMatchObject({ reason: { code: 'UNIT_DUPLICATE' } });
     const existing = (await db.insertInto('products').values({ sku: 'ASSIGN-RACE', name: 'SKU gán đồng thời' })
@@ -159,7 +175,7 @@ describe('base units on PostgreSQL', () => {
     const fastify = app.getHttpAdapter().getInstance();
     const url = '/api/v1/product-list-columns';
     const owner = await session(admin);
-    const staff = await session(await user('WAREHOUSE'));
+    const staff = await session(await user('EDITOR'));
     const saved = { columns: ['stock', 'sku'] };
     const defaults = { columns: ['sku', 'name', 'stock', 'status'] };
 
@@ -184,11 +200,12 @@ describe('base units on PostgreSQL', () => {
   it('enforces session, Origin, validation and roles through Fastify', async () => {
     const fastify = app.getHttpAdapter().getInstance();
     const owner = await session(admin);
-    const staff = await session(await user('WAREHOUSE'));
-    const orders = await session(await user('ORDERS'));
+    const staff = await session(await user('EDITOR'));
+    const orders = await session(await user('NONE'));
     const expired = await session(admin, new Date(0));
     const units = '/api/v1/units';
     const products = '/api/v1/products';
+    const { id: categoryId } = await db.insertInto('categories').values({ name: 'Danh mục đơn vị' }).returning('id').executeTakeFirstOrThrow();
     const payload = { name: 'Chiếc' };
     const inactive = await db.insertInto('products').values({
       sku: 'ARCHIVED-UNIT', name: 'SKU ngừng kinh doanh', active: false,
@@ -199,7 +216,7 @@ describe('base units on PostgreSQL', () => {
     const archivedSearch = products + '?q=ARCHIVED-UNIT';
     const auditQueue = archivedSearch + '&unitStatus=unassigned';
     expect((await fastify.inject({ method: 'GET', url: archivedSearch, headers: owner })).json()).toEqual([]);
-    expect((await fastify.inject({ method: 'GET', url: auditQueue, headers: staff })).json()).toEqual([]);
+    expect((await fastify.inject({ method: 'GET', url: auditQueue, headers: staff })).statusCode).toBe(403);
     expect((await fastify.inject({ method: 'GET', url: auditQueue, headers: owner })).json()).toEqual([
       { id: inactive.id, sku: 'ARCHIVED-UNIT', name: 'SKU ngừng kinh doanh', onHand: 4, minStock: 5, maxStock: 999_999_999, baseUnit: null },
     ]);
@@ -224,11 +241,11 @@ describe('base units on PostgreSQL', () => {
     expect(rename.json()).toMatchObject({ id: unit.id, name: 'Miếng' });
     for (const baseUnitId of [undefined, 'bad-id', randomUUID()]) {
       const response = await fastify.inject({ method: 'POST', url: products, headers: staff,
-        payload: { sku: 'API-UNIT', name: 'SKU thử', baseUnitId } });
+        payload: { sku: 'API-UNIT', name: 'SKU thử', baseUnitId, categoryId } });
       expect(response.statusCode).toBe(422);
     }
     const product = await fastify.inject({ method: 'POST', url: products, headers: staff,
-      payload: { sku: 'API-UNIT', name: 'SKU thử', baseUnitId: unit.id } });
+      payload: { sku: 'API-UNIT', name: 'SKU thử', baseUnitId: unit.id, categoryId } });
     expect(product.statusCode).toBe(201);
     expect(product.json()).toMatchObject({ sku: 'API-UNIT', onHand: 0, baseUnit: { id: unit.id, name: 'Miếng' } });
     const baseUrl = products + '/' + product.json().id + '/base-unit';
@@ -240,7 +257,7 @@ describe('base units on PostgreSQL', () => {
 
   it('allows warehouse staff to edit an active SKU with a valid session and Origin', async () => {
     const fastify = app.getHttpAdapter().getInstance();
-    const staff = await session(await user('WAREHOUSE'));
+    const staff = await session(await user('EDITOR'));
     const { id } = await db.insertInto('products').values({ sku: 'PATCH-AUTH', name: 'SKU thử quyền' })
       .returning('id').executeTakeFirstOrThrow();
     const url = '/api/v1/products/' + id;
@@ -252,13 +269,14 @@ describe('base units on PostgreSQL', () => {
     expect(updated.json()).toMatchObject({ id, sku: 'PATCH-AUTHORIZED', onHand: 0, salePrice: 0 });
   });
 
-  it('enforces threshold writes, authorizes warehouse roles and returns numeric values on reads', async () => {
-    const staff = await session(await user('WAREHOUSE'));
-    const orders = await session(await user('ORDERS'));
+  it('enforces threshold writes, checks per-account permissions and returns numeric values on reads', async () => {
+    const staff = await session(await user('EDITOR'));
+    const orders = await session(await user('NONE'));
     const owner = await session(admin);
     const baseUnit = await createUnit(db, admin, unitSchema.parse({ name: 'Đơn vị thử ngưỡng' }).name);
     const productUrl = '/api/v1/products';
-    const body = { sku: 'STOCK-LIMIT-API', name: 'Ngưỡng tồn', baseUnitId: baseUnit.id };
+    const { id: categoryId } = await db.insertInto('categories').values({ name: 'Danh mục định mức' }).returning('id').executeTakeFirstOrThrow();
+    const body = { sku: 'STOCK-LIMIT-API', name: 'Ngưỡng tồn', baseUnitId: baseUnit.id, categoryId };
     const create = (thresholds: object, headers = staff) => app.inject({
       method: 'POST', url: productUrl, headers, payload: { ...body, ...thresholds },
     });
@@ -280,7 +298,7 @@ describe('base units on PostgreSQL', () => {
     expect((await patch({ minStock: 0 })).json()).toMatchObject({ minStock: 0, maxStock: 2_147_483_647, name: body.name });
     expect((await patch({ maxStock: 0 })).json()).toMatchObject({ minStock: 0, maxStock: 0 });
     expect((await patch({ minStock: 7, maxStock: 7 })).json()).toMatchObject({ minStock: 7, maxStock: 7 });
-    const read = await app.inject({ method: 'GET', url: `${productUrl}?q=${body.sku}`, headers: orders });
+    const read = await app.inject({ method: 'GET', url: `${productUrl}?q=${body.sku}`, headers: await session(await user('READER')) });
     expect(read.json()).toMatchObject([{ id, minStock: 7, maxStock: 7, name: body.name }]);
     expect(await db.selectFrom('audit_logs').select('details').where('entity_id', '=', id).where('action', '=', 'product.update').execute())
       .toEqual(expect.arrayContaining([

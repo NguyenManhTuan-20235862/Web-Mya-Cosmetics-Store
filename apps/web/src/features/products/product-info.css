@@ -1,0 +1,5 @@
+.product-info-picker, .product-info-weight { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: var(--mya-space-2); }
+.product-info-locations { margin: 0; border: 1px solid var(--mya-color-border); border-radius: var(--mya-radius-control); padding: var(--mya-space-2); min-width: 0; }
+.product-info-locations legend { font-weight: 600; }
+.product-info-location-list { display: flex; flex-wrap: wrap; gap: var(--mya-space-2) var(--mya-space-4); max-height: 8rem; overflow-y: auto; margin-bottom: var(--mya-space-2); }
+@media (max-width: 340px) { .product-info-picker, .product-info-weight { grid-template-columns: minmax(0, 1fr); } }

@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { GoodsSettingsLink } from '../attributes/GoodsSettingsNav.js';
 import { ListToolbarIcon } from '../../app/ListToolbarIcon.js';
 import { ProductCreateDialog } from './ProductCreateDialog.js';
 import type { ProductCatalog } from './product-catalog.js';
@@ -13,7 +14,10 @@ const sampleActions = [
 
 type ProductToolbarProps = {
   catalog: ProductCatalog;
-  canWrite: boolean;
+  canCreate: boolean;
+  canSeeSuppliers: boolean;
+  canSeeSalePrice: boolean;
+  canEditPrice: boolean;
   canManageUnits: boolean;
   query: string;
   onSearch: (query: string) => void;
@@ -25,11 +29,12 @@ type ProductToolbarProps = {
   starredOnly: boolean;
   onToggleStarred: () => void;
   columnsAction: ReactNode;
+  exportAction?: ReactNode;
 };
 
 export function ProductToolbar({
-  catalog, canWrite, canManageUnits, query, onSearch, advanced, filterId, showFilters, onToggleFilters, onCreated, columnsAction,
-  starredOnly, onToggleStarred,
+  catalog, canCreate, canSeeSuppliers, canSeeSalePrice, canEditPrice, canManageUnits, query, onSearch, advanced, filterId, showFilters, onToggleFilters, onCreated, columnsAction,
+  starredOnly, onToggleStarred, exportAction,
 }: ProductToolbarProps) {
   const preview = Boolean(catalog.previewFacets);
   const [panel, setPanel] = useState<'search' | 'create' | null>(null);
@@ -116,14 +121,15 @@ export function ProductToolbar({
         aria-pressed={starredOnly} onClick={onToggleStarred}>★ {starredOnly ? 'Đang lọc SKU đã đánh sao' : 'SKU đã đánh sao'}</button>}
       {preview ? (
         <div className="list-toolbar-actions" role="group" aria-label="Thao tác hàng hóa">
-          {canWrite && (
+          {canCreate && (
             <div className="product-create-menu">
               <button type="button" className="button" ref={createButton} aria-expanded={panel === 'create'}
                 aria-controls={createPanelId} onClick={() => setPanel(panel === 'create' ? null : 'create')}>
                 <ListToolbarIcon name="plus" /> Tạo mới <ListToolbarIcon name="chevron" />
               </button>
               <div id={createPanelId} className="list-toolbar-popover product-create-options" hidden={panel !== 'create'}>
-                <ProductCreateDialog catalog={catalog} canManageUnits={canManageUnits} onCreated={onCreated} launcher={{
+                <ProductCreateDialog catalog={catalog} canManageUnits={canManageUnits} canSeeSalePrice={canSeeSalePrice}
+                  canEditPrice={canEditPrice} onCreated={onCreated} launcher={{
                   button: <button type="button" className="button secondary" onClick={() => setPanel(null)}>Tạo hàng hóa</button>,
                   restoreFocus: () => createButton.current?.focus(),
                 }} />
@@ -140,7 +146,10 @@ export function ProductToolbar({
       ) : (
         <>
           {columnsAction}
-          {canWrite && <ProductCreateDialog catalog={catalog} canManageUnits={canManageUnits} onCreated={onCreated} />}
+          {canManageUnits && <GoodsSettingsLink />}
+          {exportAction}
+          {canCreate && <ProductCreateDialog catalog={catalog} canSeeSuppliers={canSeeSuppliers} canManageUnits={canManageUnits} canSeeSalePrice={canSeeSalePrice}
+            canEditPrice={canEditPrice} onCreated={onCreated} />}
         </>
       )}
     </div>

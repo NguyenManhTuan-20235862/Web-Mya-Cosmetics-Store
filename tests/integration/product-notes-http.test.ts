@@ -1,3 +1,6 @@
+import { up as addPermissions } from '../../apps/server/migrations/014-account-permissions.js';
+import { testAccount, type Profile } from './accounts.js';
+import { up as addProductUnits } from '../../apps/server/migrations/012-product-units.js';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { up as initial } from '../../apps/server/migrations/001-initial.js';
@@ -7,9 +10,10 @@ import { up as addProductVariants } from '../../apps/server/migrations/005-produ
 import { up as addProductNotes } from '../../apps/server/migrations/006-product-notes.js';
 import { up as addProductFavorites } from '../../apps/server/migrations/007-product-favorites.js';
 import { up as addProductStockThresholds } from '../../apps/server/migrations/008-product-stock-thresholds.js';
+import { up as addCatalog } from '../../apps/server/migrations/011-catalog-master-data.js';
 import { createApp } from '../../apps/server/src/bootstrap/app.js';
 import type { Config } from '../../apps/server/src/platform/config.js';
-import { makeDb, type Role } from '../../apps/server/src/platform/db.js';
+import { makeDb } from '../../apps/server/src/platform/db.js';
 import { Storage } from '../../apps/server/src/platform/storage.js';
 
 const schema = 'product_notes_http_' + randomUUID().replaceAll('-', '');
@@ -19,7 +23,7 @@ const first = randomUUID();
 const sibling = randomUUID();
 const legacy = randomUUID();
 let groupId: string;
-const cookies = new Map<Role, string>();
+const cookies = new Map<Profile, string>();
 let root: ReturnType<typeof makeDb>;
 let db: ReturnType<typeof makeDb>;
 let storage: Storage;
@@ -32,7 +36,7 @@ beforeAll(async () => {
   await root.schema.createSchema(schema).execute();
   url.searchParams.set('options', '-csearch_path=' + schema);
   db = makeDb(url.href);
-  for (const up of [initial, addBaseUnits, addProductGroups, addProductVariants, addProductNotes, addProductFavorites, addProductStockThresholds]) {
+  for (const up of [initial, addPermissions, addBaseUnits, addProductGroups, addProductVariants, addProductNotes, addProductFavorites, addProductStockThresholds, addCatalog, addProductUnits]) {
     await db.transaction().execute(up);
   }
   const group = await db.insertInto('product_groups').values({ name: 'Nhóm son' }).returning('id').executeTakeFirstOrThrow();
@@ -41,10 +45,9 @@ beforeAll(async () => {
     { id: first, sku: 'A1', name: 'Son A1', product_group_id: group.id, base_unit_id: null, invoice_note: 'In riêng cho A1' },
     { id: sibling, sku: 'A2', name: 'Son A2', product_group_id: group.id, base_unit_id: null, order_note: 'Hồng' },
   ]).execute();
-  const roles = ['ADMIN', 'WAREHOUSE', 'ORDERS'] as const;
+  const roles = ['ADMIN', 'EDITOR', 'READER'] as const;
   for (const role of roles) {
-    const user = await db.insertInto('users').values({ issuer, subject: role, display_name: role, role })
-      .returning('id').executeTakeFirstOrThrow();
+    const user = await testAccount(db, role, issuer);
     const token = randomBytes(32).toString('base64url');
     await db.insertInto('sessions').values({
       token_hash: createHash('sha256').update(token).digest('hex'), user_id: user.id, expires_at: new Date(Date.now() + 300_000),
@@ -61,8 +64,60 @@ beforeAll(async () => {
   await app.init();
 });
 
+it('HH10 authorizes inactive rows and checks only the base direct-sale flag, preserving HH18', async () => {
+  const get = (query: string, role: Profile = 'ADMIN') => app.inject({ method: 'GET',
+    url: '/api/v1/product-catalog?q=HH10&' + query, headers: { cookie: cookies.get(role)! } });
+  const base = randomUUID(), box = randomUUID(), brand = randomUUID();
+  const a = randomUUID(), b = randomUUID();
+  await db.insertInto('units').values([{ id: base, name: 'Thỏi', normalized_name: 'thỏi' },
+    { id: box, name: 'Hộp', normalized_name: 'hộp' }]).execute();
+  await db.insertInto('brands').values({ id: brand, name: 'HH10' }).execute();
+  await db.insertInto('products').values([
+    { id: a, sku: 'HH10-A', name: 'Đỏ', base_unit_id: base, brand_id: brand },
+    { id: b, sku: 'HH10-B', name: 'Cam', base_unit_id: base, active: false },
+    { sku: 'HH10-C', name: 'Hồng', active: false },
+  ]).execute();
+  await db.updateTable('product_units').set({ direct_sale: false }).where('product_id', '=', b).execute();
+  await db.insertInto('product_units').values([{ product_id: a, unit_id: box, factor: 6, direct_sale: false },
+    { product_id: b, unit_id: box, factor: 6, direct_sale: true }]).execute();
+  expect((await get('')).json().totalSkus).toBe(1);
+  expect((await get('businessStatus=all')).json().totalSkus).toBe(3);
+  expect((await get('businessStatus=inactive&directSale=no')).json()).toMatchObject({
+    totalSkus: 1, items: [{ skus: [{ id: b, active: false }] }],
+  });
+  expect((await get('businessStatus=all&directSale=no&brandId=' + brand)).json().totalSkus).toBe(0);
+  expect((await get('directSale=yes', 'READER')).json().totalSkus).toBe(1);
+  expect((await get('directSale=no', 'EDITOR')).json().totalSkus).toBe(0);
+  expect((await get('unitStatus=unassigned')).json().totalSkus).toBe(1);
+  expect((await get('unitStatus=unassigned&businessStatus=active')).json().totalSkus).toBe(0);
+  expect((await get('unitStatus=unassigned&directSale=no')).json().totalSkus).toBe(0);
+  for (const value of ['all','inactive']) expect((await get('businessStatus=' + value, 'EDITOR')).statusCode).toBe(403);
+  for (const query of ['businessStatus=other', 'directSale=1', 'directSale=yes&directSale=no']) {
+    expect((await get(query)).statusCode).toBe(422);
+  }
+  const set = (role: Profile) => app.inject({ method: 'PUT', url: '/api/v1/products/' + b + '/favorite',
+    headers: { origin, cookie: cookies.get(role)! }, payload: { starred: true } });
+  expect((await set('EDITOR')).statusCode).toBe(404);
+  expect((await set('ADMIN')).statusCode).toBe(200);
+  await db.deleteFrom('product_favorites').where('product_id', '=', b).execute();
+  await db.deleteFrom('products').where('sku', 'like', 'HH10-%').execute();
+  await db.deleteFrom('brands').where('id', '=', brand).execute();
+});
+
+it('protects catalog filter metadata and accepts repeated choices', async () => {
+  const get = (query: string, role: Profile) => app.inject({ method: 'GET', url: '/api/v1/product-catalog?' + query,
+    headers: { cookie: cookies.get(role)! } });
+  expect((await get('includeFilters=true', 'READER')).statusCode).toBe(200);
+  expect((await get('supplierId=' + randomUUID(), 'READER')).statusCode).toBe(403);
+  expect((await get('categoryId=invalid', 'ADMIN')).statusCode).toBe(422);
+  expect((await get('attributeValue=invalid', 'ADMIN')).statusCode).toBe(422);
+  const result = await get('includeFilters=true&brandId=' + randomUUID() + '&brandId=' + randomUUID(), 'EDITOR');
+  expect(result.statusCode).toBe(200);
+  expect(result.json()).toMatchObject({ filterOptions: [], totalSkus: 0 });
+});
+
 it('keeps favorites private and filters eligible SKUs before grouping and pagination', async () => {
-  const orders = { cookie: cookies.get('ORDERS')!, origin };
+  const orders = { cookie: cookies.get('READER')!, origin };
   const admin = { cookie: cookies.get('ADMIN')!, origin };
   const set = (id: string, payload: object, headers = orders) => app.inject({
     method: 'PUT', url: `/api/v1/products/${id}/favorite`, headers, payload,
@@ -126,7 +181,7 @@ it('enforces authenticated reads, write roles and Origin on the notes route', as
   const url = `/api/v1/products/${first}/notes`;
   expect((await app.inject({ method: 'GET', url })).statusCode).toBe(401);
   const requests = [
-    { role: 'ORDERS', requestOrigin: origin, code: 'FORBIDDEN' },
+    { role: 'READER', requestOrigin: origin, code: 'FORBIDDEN' },
     { role: 'ADMIN', requestOrigin: 'http://localhost:5199', code: 'ORIGIN_REJECTED' },
   ] as const;
   for (const { role, requestOrigin, code } of requests) {
@@ -136,14 +191,14 @@ it('enforces authenticated reads, write roles and Origin on the notes route', as
     expect(response.statusCode).toBe(403);
     expect(response.json().code).toBe(code);
   }
-  const read = await app.inject({ method: 'GET', url, headers: { cookie: cookies.get('ORDERS')! } });
+  const read = await app.inject({ method: 'GET', url, headers: { cookie: cookies.get('READER')! } });
   expect(read.statusCode).toBe(200);
   expect(read.json()).toEqual({ description: '', orderNote: '', invoiceNote: 'In riêng cho A1' });
 });
 
 it('allows a warehouse user to edit only the requested SKU fields', async () => {
   const url = `/api/v1/products/${first}/notes`;
-  const headers = { cookie: cookies.get('WAREHOUSE')!, origin };
+  const headers = { cookie: cookies.get('EDITOR')!, origin };
   expect((await app.inject({ method: 'PATCH', url, headers, payload: {} })).statusCode).toBe(422);
   const response = await app.inject({
     method: 'PATCH', url, headers, payload: { description: 'Son đỏ\r\nDòng hai', orderNote: 'Thử màu' },

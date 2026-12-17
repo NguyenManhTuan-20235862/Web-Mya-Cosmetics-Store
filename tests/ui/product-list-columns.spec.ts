@@ -1,5 +1,7 @@
+import { catalogSession } from './staff.js';
 import { expect, test, type Page } from '@playwright/test';
 import type { components } from '@mya/api-client';
+import { testPng } from '../product-image-fixture.js';
 
 type Columns = components['schemas']['ProductListColumns']['columns'];
 
@@ -23,7 +25,7 @@ test('saves supported product columns by account and keeps SKU details accessibl
   const saved: Record<'A' | 'B', Columns> = { A: ['stock', 'createdAt', 'sku'], B: ['status', 'name'] };
   const writes: Columns[] = [];
   await page.route('**/api/v1/session', route => account
-    ? route.fulfill({ json: { id: account, role: 'ORDERS', displayName: 'Tài khoản ' + account } })
+    ? route.fulfill({ json: { id: account, ...catalogSession('READER'), displayName: 'Tài khoản ' + account } })
     : route.fulfill({ status: 401, json: {} }));
   await page.route('**/auth/logout', route => {
     account = null;
@@ -54,7 +56,8 @@ test('saves supported product columns by account and keeps SKU details accessibl
   const opener = page.getByRole('button', { name: 'Hiển thị cột' });
   await opener.press('Enter');
   const dialog = page.getByRole('dialog', { name: 'Hiển thị cột' });
-  await expect(dialog.getByRole('checkbox')).toHaveCount(16);
+  await expect(dialog.getByRole('checkbox')).toHaveCount(15);
+  await expect(dialog.getByRole('checkbox', { name: 'Loại hàng' })).toHaveCount(0);
   const date = dialog.getByRole('checkbox', { name: 'Thời gian tạo' });
   await expect(date).toBeEnabled();
   await dialog.getByRole('checkbox', { name: 'Mã hàng' }).press('Space');
@@ -113,7 +116,7 @@ test('saves supported product columns by account and keeps SKU details accessibl
 test('uses default columns for an unavailable configuration and retries loading', async ({ page }) => {
   let rejectRead = true;
   await page.route('**/api/v1/session', route => route.fulfill({
-    json: { id: 'read-retry', role: 'ORDERS', displayName: 'Tài khoản thử' },
+    json: { id: 'read-retry', ...catalogSession('READER'), displayName: 'Tài khoản thử' },
   }));
   await page.route('**/api/v1/product-list-columns', route => {
     return rejectRead ? route.fulfill({ status: 503, json: {} }) : route.fulfill({ json: { columns: ['createdAt'] } });
@@ -133,4 +136,102 @@ test('uses default columns for an unavailable configuration and retries loading'
   await expect(dialog.getByRole('checkbox', { name: 'Thời gian tạo' })).toBeDisabled();
   await dialog.getByRole('button', { name: 'Hủy' }).click();
   await expect(configurableHeaders(page)).toHaveText(['Thời gian tạo']);
+});
+
+test('reorders columns by keyboard or drag and persists the table order', async ({ page }) => {
+  let saved: Columns = ['category', 'brand', 'location'];
+  await page.route('**/api/v1/session', route => route.fulfill({
+    json: { id: 'reorder-account', ...catalogSession('READER'), displayName: 'Tài khoản thử' },
+  }));
+  await page.route('**/api/v1/product-list-columns', route => {
+    if (route.request().method() === 'GET') return route.fulfill({ json: { columns: saved } });
+    saved = (route.request().postDataJSON() as { columns: Columns }).columns;
+    return route.fulfill({ json: { columns: saved } });
+  });
+  await page.route('**/api/v1/product-catalog?*', route => route.fulfill({ json: {
+    items: [{ ...group, isGroup: false, skus: [{ ...group.skus[0], id: 'one', sku: 'SKU-1', name: 'Hàng thử',
+      category: 'Chăm sóc da', brand: 'Mya', locations: ['Kệ A1', 'Kệ B2'] }] }],
+    page: 1, pageSize: 20, totalGroups: 1, totalSkus: 1,
+  } }));
+
+  await page.goto('/products');
+  const headers = configurableHeaders(page);
+  await expect(headers).toHaveText(['Nhóm hàng', 'Thương hiệu', 'Vị trí']);
+  const opener = page.getByRole('button', { name: 'Hiển thị cột' });
+  await opener.click();
+  const dialog = page.getByRole('dialog', { name: 'Hiển thị cột' });
+  const order = dialog.getByRole('list', { name: 'Thứ tự cột đang hiển thị' });
+  await order.getByRole('button', { name: 'Đưa Thương hiệu lên' }).click();
+  await expect(order.locator('li')).toHaveText(['Thương hiệuLênXuống', 'Nhóm hàngLênXuống', 'Vị tríLênXuống']);
+  await dialog.getByRole('button', { name: 'Lưu cấu hình' }).click();
+  await expect(headers).toHaveText(['Thương hiệu', 'Nhóm hàng', 'Vị trí']);
+  expect(saved).toEqual(['brand', 'category', 'location']);
+  const table = page.locator('.product-table');
+  await expect(table).toContainText('Mya');
+  await expect(table).toContainText('Chăm sóc da');
+  await expect(table).toContainText('Kệ A1, Kệ B2');
+
+  await opener.click();
+  const reordered = page.getByRole('dialog', { name: 'Hiển thị cột' })
+    .getByRole('list', { name: 'Thứ tự cột đang hiển thị' });
+  await reordered.locator('li').nth(2).dragTo(reordered.locator('li').nth(0));
+  await expect(reordered.locator('li')).toHaveText(['Vị tríLênXuống', 'Thương hiệuLênXuống', 'Nhóm hàngLênXuống']);
+  await page.getByRole('dialog', { name: 'Hiển thị cột' }).getByRole('button', { name: 'Lưu cấu hình' }).click();
+  await expect(headers).toHaveText(['Vị trí', 'Thương hiệu', 'Nhóm hàng']);
+  expect(saved).toEqual(['location', 'brand', 'category']);
+  await page.reload();
+  await expect(configurableHeaders(page)).toHaveText(['Vị trí', 'Thương hiệu', 'Nhóm hàng']);
+});
+
+test('enables the image column per account and requests only visible SKU photos',async({page})=>{
+  await page.setViewportSize({width:390,height:844});
+  const first='a8149946-bf7d-4c84-bf4b-453be54fc030';
+  const broken='00618938-e997-4f68-80fa-d7a7eeba07c6';
+  const fetches:string[]=[];
+  let columns:Columns=['sku','name'];
+  await page.route('**/api/v1/session',route=>route.fulfill({json:{id:'photos-hh12',...catalogSession('READER')}}));
+  await page.route('**/api/v1/product-list-columns',route=>{
+    if(route.request().method()==='PUT')columns=(route.request().postDataJSON() as {columns:Columns}).columns;
+    return route.fulfill({json:{columns}});
+  });
+  await page.route('**/api/v1/product-catalog?*',route=>{
+    const include=new URL(route.request().url()).searchParams.get('includePrimaryImage')==='true';
+    const skus=[
+      { ...group.skus[0]!, sku:'HH12-A', name:'Son có ảnh', ...(include ? {primaryImageId:first} : {}) },
+      { ...group.skus[0]!, id:'b4137a53-c4e5-4e6b-b687-dad508c76b9c',sku:'HH12-B',name:'Son chưa có ảnh' },
+      { ...group.skus[0]!, id:'c4137a53-c4e5-4e6b-b687-dad508c76b9c',sku:'HH12-C',name:'Son lỗi ảnh',
+        ...(include ? {primaryImageId:broken} : {}) },
+    ];
+    return route.fulfill({json:{items:skus.map(sku=>({id:sku.id,name:sku.name,isGroup:false,skus:[sku]})),
+      page:1,pageSize:20,totalGroups:3,totalSkus:3}});
+  });
+  await page.route('**/api/v1/product-images/*',route=>{
+    const id=route.request().url().split('/').at(-1)!;
+    fetches.push(id);
+    return id===first ? route.fulfill({contentType:'image/png',body:testPng()}) : route.fulfill({status:404});
+  });
+  await page.goto('/products');
+  await expect(page.getByText('HH12-A',{exact:true})).toBeVisible();
+  expect(fetches).toEqual([]);
+  const open=page.getByRole('button',{name:'Hiển thị cột'});
+  await open.click();
+  const dialog=page.getByRole('dialog',{name:'Hiển thị cột'});
+  await dialog.getByRole('checkbox',{name:'Hình ảnh',exact:true}).check();
+  await dialog.getByRole('button',{name:'Lưu cấu hình'}).click();
+  await expect(page.getByRole('columnheader',{name:'Hình ảnh',exact:true})).toBeVisible();
+  const actual=page.getByRole('img',{name:'Ảnh Son có ảnh',exact:true});
+  await expect(actual).toHaveAttribute('src','/api/v1/product-images/'+first);
+  await actual.scrollIntoViewIfNeeded();
+  await expect.poll(()=>actual.evaluate((img:HTMLImageElement)=>img.naturalWidth)).toBe(1);
+  await expect(page.getByText('Chưa có ảnh',{exact:true})).toHaveCount(1);
+  await expect(page.getByText('Không tải được ảnh',{exact:true})).toHaveCount(1);
+  expect(fetches.sort()).toEqual([first,broken].sort());
+  expect(await page.locator('html').evaluate(element=>element.scrollWidth)).toBe(390);
+  await page.reload();
+  await expect(page.getByRole('img',{name:'Ảnh Son có ảnh',exact:true})).toBeVisible();
+  await open.click();
+  await dialog.getByRole('checkbox',{name:'Hình ảnh',exact:true}).uncheck();
+  await dialog.getByRole('button',{name:'Lưu cấu hình'}).click();
+  await expect(page.getByRole('columnheader',{name:'Hình ảnh',exact:true})).toHaveCount(0);
+  expect(columns).toEqual(['sku','name']);
 });

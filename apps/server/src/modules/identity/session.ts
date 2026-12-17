@@ -3,7 +3,9 @@ import type { FastifyReply, FastifyRequest } from 'fastify';
 import type { Kysely } from 'kysely';
 import * as oidc from 'openid-client';
 import type { Config } from '../../platform/config.js';
-import type { Role, Schema } from '../../platform/db.js';
+import type { Schema } from '../../platform/db.js';
+import { sql } from '../../platform/db.js';
+import { requirePermissions } from './permissions.js';
 import { Problem } from '../../platform/problem.js';
 
 const stateName = 'mya_oidc_state';
@@ -74,14 +76,19 @@ export class Auth {
     return reply.setCookie(sessionName, token, this.cookie('/', 28_800)).redirect('/', 302);
   }
 
-  async require(req: FastifyRequest, roles?: Role[]) {
+  async require(req: FastifyRequest, ...permissions: string[]) {
     const cookie = req.cookies[sessionName];
     if (!cookie) throw new Problem(401, 'AUTH_REQUIRED', 'Bạn cần đăng nhập');
     const user = await this.db.selectFrom('sessions').innerJoin('users', 'users.id', 'sessions.user_id')
       .select(['users.id', 'users.display_name as displayName', 'users.role'])
+      .select(sql<string[]>`case when users.role = 'ADMIN' then array(
+        select permission_code from role_permissions where role = 'ADMIN' order by permission_code
+      ) else array(
+        select permission_code from user_permissions where user_id = users.id order by permission_code
+      ) end`.as('permissions'))
       .where('token_hash', '=', SHA(cookie)).where('expires_at', '>', new Date()).where('users.active', '=', true).executeTakeFirst();
     if (!user) throw new Problem(401, 'AUTH_REQUIRED', 'Bạn cần đăng nhập');
-    if (roles && !roles.includes(user.role)) throw new Problem(403, 'FORBIDDEN', 'Bạn chưa được cấp quyền cho thao tác này');
+    requirePermissions(user, ...permissions);
     return user;
   }
 
@@ -91,6 +98,7 @@ export class Auth {
 
   async logout(req: FastifyRequest, reply: FastifyReply) {
     this.checkOrigin(req);
+    await this.require(req);
     const token = req.cookies[sessionName];
     if (token) await this.db.deleteFrom('sessions').where('token_hash', '=', SHA(token)).execute();
     return reply.clearCookie(sessionName, { path: '/' }).code(204).send();

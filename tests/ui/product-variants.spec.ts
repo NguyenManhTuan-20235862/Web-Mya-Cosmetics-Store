@@ -1,3 +1,4 @@
+import { catalogCategory, mockCatalogSettings } from './catalog-settings-fixture';
 import { expect, test, type Page } from '@playwright/test';
 import { mockFlatProductCatalog } from './product-catalog-fixture';
 
@@ -7,6 +8,7 @@ const bottle = { id: 'd8850f21-4262-4e2c-9add-de9a32baee2b', name: 'Chai', skuCo
 const box = { id: 'c8850f21-4262-4e2c-9add-de9a32baee2b', name: 'Hộp', skuCount: 0 };
 
 async function openVariantForm(page: Page) {
+  await mockCatalogSettings(page);
   await page.route('**/api/v1/session', route => route.fulfill({
     json: { id: 'product-variant-tester', role: 'ADMIN', displayName: 'Tài khoản thử' },
   }));
@@ -17,6 +19,7 @@ async function openVariantForm(page: Page) {
   const dialog = page.getByRole('dialog', { name: 'Tạo hàng hóa' });
   await dialog.getByRole('radio', { name: 'Hàng nhiều biến thể' }).check();
   await dialog.getByLabel('Tên hàng', { exact: true }).fill('Son tint');
+  await dialog.getByRole('combobox', { name: 'Nhóm hàng', exact: true }).selectOption(catalogCategory.id);
   await dialog.getByRole('combobox', { name: 'Đơn vị cơ bản', exact: true }).selectOption(bottle.id);
   await dialog.getByRole('combobox', { name: 'Thuộc tính 1', exact: true }).selectOption(color.id);
   await dialog.getByLabel('Giá trị Màu sắc').fill('Hồng\nXanh');
@@ -47,7 +50,7 @@ test('retains row edits, exclusions and attribute values after regeneration and 
   await expect(skuInputs).toHaveCount(6);
   await dialog.getByLabel('Lưu biến thể Xanh / 50 ml', { exact: true }).uncheck();
   for (const [index, label] of ['Hồng / 30 ml', 'Hồng / 50 ml', 'Hồng / 100 ml', 'Xanh / 30 ml', 'Xanh / 100 ml'].entries()) {
-    await dialog.getByLabel('Mã SKU ' + label, { exact: true }).fill('son-0' + (index + 1));
+    if (index < 3) await dialog.getByLabel('Mã SKU ' + label, { exact: true }).fill('son-0' + (index + 1));
   }
 
   const firstSku = dialog.getByLabel('Mã SKU Hồng / 30 ml', { exact: true });
@@ -79,7 +82,7 @@ test('retains row edits, exclusions and attribute values after regeneration and 
   await refetch;
   expect(requests).toHaveLength(3);
   expect(requests[2]).toEqual({
-    name: 'Son tint',
+    name: 'Son tint', categoryId: catalogCategory.id,
     attributes: [
       { attributeId: color.id, values: ['Hồng', 'Xanh'] },
       { attributeId: size.id, values: ['100 ml', '30 ml', '50 ml'] },
@@ -88,8 +91,8 @@ test('retains row edits, exclusions and attribute values after regeneration and 
       { values: ['Hồng', '100 ml'], sku: 'SON-03', baseUnitId: bottle.id, salePriceVnd: 0 },
       { values: ['Hồng', '30 ml'], sku: 'SON-01', baseUnitId: box.id, barcode: 'Box01', salePriceVnd: 45000 },
       { values: ['Hồng', '50 ml'], sku: 'SON-02', baseUnitId: bottle.id, salePriceVnd: 0 },
-      { values: ['Xanh', '100 ml'], sku: 'SON-05', baseUnitId: bottle.id, salePriceVnd: 0 },
-      { values: ['Xanh', '30 ml'], sku: 'SON-04', baseUnitId: bottle.id, salePriceVnd: 0 },
+      { values: ['Xanh', '100 ml'], sku: '', baseUnitId: bottle.id, salePriceVnd: 0 },
+      { values: ['Xanh', '30 ml'], sku: '', baseUnitId: bottle.id, salePriceVnd: 0 },
     ],
   });
 });

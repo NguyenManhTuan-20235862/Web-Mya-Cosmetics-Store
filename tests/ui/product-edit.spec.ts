@@ -1,3 +1,4 @@
+import { catalogSession } from './staff.js';
 import { expect, test, type Page } from '@playwright/test';
 import type { components } from '@mya/api-client';
 
@@ -7,9 +8,9 @@ const product: Product = {
   baseUnit: null, barcode: '8930001', salePrice: 0,
 };
 
-async function openProduct(page: Page, current: Product, role: 'ADMIN' | 'WAREHOUSE' | 'ORDERS' = 'ADMIN', source: () => Product = () => current) {
+async function openProduct(page: Page, current: Product, role: 'ADMIN' | 'EDITOR' | 'READER' = 'ADMIN', source: () => Product = () => current) {
   await page.route('**/api/v1/session', route => route.fulfill({
-    json: { id: 'edit-user', role, displayName: 'Nhân viên thử nghiệm' },
+    json: { id: 'edit-user', ...catalogSession(role), displayName: 'Nhân viên thử nghiệm' },
   }));
   await page.route('**/api/v1/product-list-columns', route => route.fulfill({ json: { columns: ['sku', 'name', 'stock', 'status'] } }));
   await page.route('**/api/v1/product-catalog?*', route => route.fulfill({
@@ -25,7 +26,7 @@ test('prefills legacy blanks, sends only changed fields, and refreshes after sav
   delete legacy.salePrice;
   let saved = legacy;
   await page.setViewportSize({ width: 390, height: 844 });
-  await openProduct(page, legacy, 'WAREHOUSE', () => saved);
+  await openProduct(page, legacy, 'EDITOR', () => saved);
   const details = page.getByRole('region', { name: `Chi tiết ${legacy.sku}` });
   await details.getByRole('button', { name: 'Sửa', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'Sửa hàng hóa' });
@@ -142,11 +143,44 @@ test('keeps the open dialog baseline when the catalog refreshes', async ({ page 
 });
 
 test('does not expose editing to a read-only role', async ({ page }) => {
-  await openProduct(page, product, 'ORDERS');
+  await openProduct(page, product, 'READER');
   await expect(page.getByRole('region', { name: `Chi tiết ${product.sku}` }).getByRole('button', { name: 'Sửa' })).toHaveCount(0);
 });
 
 test('keeps the edit action out of inactive SKU details', async ({ page }) => {
   await openProduct(page, { ...product, active: false });
   await expect(page.getByRole('region', { name: `Chi tiết ${product.sku}` }).getByRole('button', { name: 'Sửa' })).toHaveCount(0);
+});
+
+test('edits only one loaded variant value and retains the draft on a duplicate response', async ({ page }) => {
+  const attributeId = 'b3bfb91c-62b2-41c6-93eb-0344775563d6';
+  const original = { ...product, attributes: [{ id: attributeId, name: 'Màu', value: 'Đỏ' }] };
+  let saved: Product = original;
+  const requests: unknown[] = [];
+  await page.route('**/api/v1/products/' + product.id, async route => {
+    const patch = route.request().postDataJSON();
+    requests.push(patch);
+    if (requests.length === 1) {
+      await route.fulfill({ status: 409, json: { code: 'VARIANT_DUPLICATE', detail: 'Tổ hợp thuộc tính đã tồn tại' } });
+    } else {
+      saved = { ...original, attributes: [{ id: attributeId, name: 'Màu', value: 'Hồng' }] };
+      await route.fulfill({ json: saved });
+    }
+  });
+  await openProduct(page, original, 'EDITOR', () => saved);
+  await page.getByRole('button', { name: 'Sửa', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Sửa hàng hóa' });
+  const value = dialog.getByLabel('Giá trị: Màu');
+  await expect(value).toHaveValue('Đỏ');
+  await value.fill('Cam');
+  await dialog.getByRole('button', { name: 'Lưu thay đổi' }).click();
+  await expect(dialog.getByRole('alert')).toHaveText('Tổ hợp thuộc tính đã tồn tại');
+  await expect(value).toHaveValue('Cam');
+  await value.fill('  Hồng  ');
+  await dialog.getByRole('button', { name: 'Lưu thay đổi' }).click();
+  await expect(dialog).toHaveCount(0);
+  expect(requests).toEqual(['Cam', 'Hồng'].map(next => ({
+    variantValues: [{ attributeId, expectedValue: 'Đỏ', value: next }],
+  })));
+  await expect(page.getByRole('region', { name: 'Chi tiết SON-001' })).toContainText('Hồng');
 });

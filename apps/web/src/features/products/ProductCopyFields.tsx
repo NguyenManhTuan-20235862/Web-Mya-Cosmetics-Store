@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import { useQuery } from '@tanstack/react-query';
+import { CategoryField } from './ProductInfoFields.js';
 import { UnitSelect } from '../units/UnitSelect.js';
 import type { ProductCatalog, ProductCopyDraft, ProductCopyInput, ProductCopySource } from './product-catalog.js';
 
@@ -8,6 +9,8 @@ type CopyProps = {
   catalog: ProductCatalog;
   source: ProductCopySource;
   canManageUnits: boolean;
+  canSeeSalePrice: boolean;
+  canEditPrice: boolean;
   pending: boolean;
   saveError: Error | null;
   onSubmit: (input: ProductCopyInput, keepOpen: boolean) => void;
@@ -42,8 +45,9 @@ export function ProductCopyFields(props: CopyProps) {
   );
 }
 
-function ProductCopyForm({ catalog, source, canManageUnits, pending, saveError, onSubmit, onDirtyChange, draft }: CopyProps & { draft: ProductCopyDraft }) {
+function ProductCopyForm({ catalog, source, canManageUnits, canEditPrice, canSeeSalePrice, pending, saveError, onSubmit, onDirtyChange, draft }: CopyProps & { draft: ProductCopyDraft }) {
   const [name, setName] = useState(draft.name);
+  const [categoryId, setCategoryId] = useState(draft.categoryId ?? '');
   const [rows, setRows] = useState(() => draft.rows.map(row => ({
     id: row.id,
     sourceSku: row.sku,
@@ -53,18 +57,18 @@ function ProductCopyForm({ catalog, source, canManageUnits, pending, saveError, 
     sku: '',
     barcode: '',
     baseUnitId: row.baseUnitId ?? '',
-    salePrice: row.salePriceVnd === null ? '' : String(row.salePriceVnd),
+    salePrice: !canSeeSalePrice || row.salePriceVnd == null ? '' : String(row.salePriceVnd),
   })));
   const baseline = useRef(JSON.stringify({ name: draft.name, rows: draft.rows.map(row => ({
     id: row.id, sourceSku: row.sku, name: row.name, values: row.values, included: true, sku: '', barcode: '',
-    baseUnitId: row.baseUnitId ?? '', salePrice: row.salePriceVnd === null ? '' : String(row.salePriceVnd),
+    baseUnitId: row.baseUnitId ?? '', salePrice: !canSeeSalePrice || row.salePriceVnd == null ? '' : String(row.salePriceVnd),
   })) }));
   const group = source.kind === 'group';
   const selected = rows.filter(row => row.included);
-  const canSave = selected.length > 0 && selected.every(row => row.baseUnitId && row.sku.trim());
+  const canSave = Boolean(categoryId) && selected.length > 0 && selected.every(row => row.baseUnitId);
   useEffect(() => {
-    onDirtyChange(JSON.stringify({ name, rows }) !== baseline.current);
-  }, [name, rows, onDirtyChange]);
+    onDirtyChange(categoryId !== (draft.categoryId ?? '') || JSON.stringify({ name, rows }) !== baseline.current);
+  }, [categoryId, draft.categoryId, name, rows, onDirtyChange]);
 
   function updateRow(id: string, change: Partial<(typeof rows)[number]>) {
     setRows(current => current.map(row => row.id === id ? { ...row, ...change } : row));
@@ -73,13 +77,13 @@ function ProductCopyForm({ catalog, source, canManageUnits, pending, saveError, 
   function submit(keepOpen: boolean) {
     if (pending || !canSave) return;
     onSubmit({
-      name,
+      name, categoryId,
       rows: selected.map(row => ({
         sourceId: row.id,
         sku: row.sku,
         baseUnitId: row.baseUnitId,
         ...(group ? { name: row.name } : {}),
-        ...(row.salePrice !== '' ? { salePriceVnd: Number(row.salePrice) } : {}),
+        ...(canEditPrice && row.salePrice !== '' ? { salePriceVnd: Number(row.salePrice) } : {}),
         ...(row.barcode.trim() ? { barcode: row.barcode } : {}),
         values: row.values.map(({ attributeId, value }) => ({ attributeId, value })),
       })),
@@ -95,6 +99,7 @@ function ProductCopyForm({ catalog, source, canManageUnits, pending, saveError, 
         <label className="field">Tên hàng
           <input required maxLength={200} value={name} onChange={event => setName(event.target.value)} />
         </label>
+        <CategoryField value={categoryId} onChange={setCategoryId} />
         {group && <p role="status">Sẽ sao chép {selected.length} / {rows.length} SKU.</p>}
         {rows.map(row => {
           const label = group ? ' ' + row.sourceSku : '';
@@ -121,17 +126,17 @@ function ProductCopyForm({ catalog, source, canManageUnits, pending, saveError, 
                   </label>
                 ))}
                 <label className="field">Mã SKU mới{label}
-                  <input required maxLength={64} value={row.sku} onChange={event => updateRow(row.id, { sku: event.target.value })} />
+                  <input placeholder="Tự cấp nếu để trống" maxLength={64} value={row.sku} onChange={event => updateRow(row.id, { sku: event.target.value })} />
                 </label>
                 <label className="field">Mã vạch mới{label}
                   <input maxLength={64} value={row.barcode} onChange={event => updateRow(row.id, { barcode: event.target.value })} />
                 </label>
                 <UnitSelect loadUnits={catalog.units} value={row.baseUnitId} canManage={canManageUnits}
                   onChange={baseUnitId => updateRow(row.id, { baseUnitId })} />
-                <label className="field">Giá bán (₫){label}
+                {canEditPrice && <label className="field">Giá bán (₫){label}
                   <input required={group} inputMode="numeric" pattern="[0-9]{1,12}" value={row.salePrice}
                     onChange={event => updateRow(row.id, { salePrice: event.target.value })} />
-                </label>
+                </label>}
                 <p>Tồn đầu 0</p>
               </fieldset>
             </div>

@@ -1,3 +1,4 @@
+import { catalogSession } from './staff.js';
 import { expect, test, type Page } from '@playwright/test';
 import type { components } from '@mya/api-client';
 
@@ -10,7 +11,7 @@ const catalogUrl = '**/api/v1/product-catalog?*';
 const notesUrl = '**/api/v1/products/' + product.id + '/notes';
 
 async function mockCatalog(page: Page, role = 'ADMIN') {
-  await page.route('**/api/v1/session', route => route.fulfill({ json: { id: 'ui-notes', role, displayName: 'Nhân viên' } }));
+  await page.route('**/api/v1/session', route => route.fulfill({ json: { id: 'ui-notes', ...catalogSession(role), displayName: 'Nhân viên' } }));
   await page.route('**/api/v1/product-list-columns', route => route.fulfill({
     json: { columns: ['sku', 'name', 'stock', 'status', 'createdAt'] },
   }));
@@ -29,7 +30,7 @@ async function openNotes(page: Page) {
 }
 
 test('opens the notes section of the edit dialog and preserves its draft after a failed save', async ({ page }) => {
-  await mockCatalog(page, 'WAREHOUSE');
+  await mockCatalog(page, 'EDITOR');
   let saved = initialNotes;
   let writes = 0;
   await page.route(notesUrl, route => {
@@ -61,7 +62,7 @@ test('opens the notes section of the edit dialog and preserves its draft after a
 });
 
 test('reads notes without offering edit to a read-only user', async ({ page }) => {
-  await mockCatalog(page, 'ORDERS');
+  await mockCatalog(page, 'READER');
   await page.route(notesUrl, route => route.fulfill({ json: initialNotes }));
   const details = await openNotes(page);
   await expect(details.getByText(initialNotes.description, { exact: true })).toBeVisible();

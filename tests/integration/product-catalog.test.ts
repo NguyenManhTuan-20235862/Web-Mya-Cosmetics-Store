@@ -1,3 +1,4 @@
+import { up as addPermissions } from '../../apps/server/migrations/014-account-permissions.js';
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { up as initial } from '../../apps/server/migrations/001-initial.js';
@@ -7,6 +8,7 @@ import { up as addProductVariants } from '../../apps/server/migrations/005-produ
 import { up as addProductNotes } from '../../apps/server/migrations/006-product-notes.js';
 import { up as addProductFavorites } from '../../apps/server/migrations/007-product-favorites.js';
 import { up as addProductStockThresholds } from '../../apps/server/migrations/008-product-stock-thresholds.js';
+import { up as addCatalog } from '../../apps/server/migrations/011-catalog-master-data.js';
 import { readProductNotes } from '../../apps/server/src/modules/catalog/product-notes.js';
 import { listProductCatalog, productCatalogQuery } from '../../apps/server/src/modules/catalog/products-page.js';
 import { listProducts } from '../../apps/server/src/modules/catalog/service.js';
@@ -31,6 +33,7 @@ beforeAll(async () => {
   url.searchParams.set('options', '-csearch_path=' + schema);
   db = makeDb(url.href);
   await initial(db);
+  await db.transaction().execute(addPermissions);
   await addBaseUnits(db);
 
   await db.insertInto('products').values({ id: legacyId, sku: 'CU-001', name: 'Hàng cũ' }).execute();
@@ -51,6 +54,7 @@ beforeAll(async () => {
   await addProductNotes(db);
   await addProductFavorites(db);
   await addProductStockThresholds(db);
+  await addCatalog(db);
   await db.insertInto('users').values({ id: actorId, issuer: 'test', subject: 'catalog', display_name: 'Catalog', role: 'ADMIN' }).execute();
   await db.updateTable('products').set({ barcode: '001RED' }).where('id', '=', stockedId).execute();
   await db.updateTable('products').set({ barcode: '01red%_\\tail' }).where('id', '=', emptyId).execute();
@@ -69,8 +73,8 @@ describe('product catalog parent pagination', () => {
   it('keeps old SKU identity and balances and retains the flat receipt picker', async () => {
     const legacy = { id: legacyId, name: 'Hàng cũ', sku: 'CU-001', onHand: 12, minStock: 5, maxStock: 999_999_999, baseUnit: null };
     expect(await listProducts(db, 'CU-001')).toEqual([legacy]);
-    expect(await readProductNotes(db, legacyId, 'WAREHOUSE')).toEqual({ description: '', orderNote: '', invoiceNote: '' });
-    const result = await listProductCatalog(db, productCatalogQuery.parse({ q: 'CU-001' }), { id: actorId, role: 'WAREHOUSE' });
+    expect(await readProductNotes(db, legacyId, 'STAFF')).toEqual({ description: '', orderNote: '', invoiceNote: '' });
+    const result = await listProductCatalog(db, productCatalogQuery.parse({ q: 'CU-001' }), { id: actorId, role: 'STAFF', permissions: ['product.view', 'product.saleprice.view'] });
     expect(result.items).toEqual([{ id: legacyId, name: 'Hàng cũ', isGroup: false, skus: [{ ...legacy, starred: false, createdOn: expect.any(String) }] }]);
     expect(await listProducts(db, '001R')).toEqual([]);
     expect((await listProducts(db, 'SON')).map(sku => sku.sku).sort()).toEqual(['SON-01', 'SON-02']);
@@ -101,7 +105,7 @@ describe('product catalog parent pagination', () => {
     ['\u0301', []],
     ['009P', []],
   ] as const)('finds literal fragments for %j', async (q, ids) => {
-    const result = await listProductCatalog(db, productCatalogQuery.parse({ q, page: '9' }), { id: actorId, role: 'WAREHOUSE' });
+    const result = await listProductCatalog(db, productCatalogQuery.parse({ q, page: '9' }), { id: actorId, role: 'STAFF', permissions: ['product.view', 'product.saleprice.view'] });
     expect(result.page).toBe(1);
     expect(result.totalSkus).toBe(ids.length);
     expect(result.items.flatMap(item => item.skus.map(sku => sku.id)).sort()).toEqual([...ids].sort());
@@ -135,11 +139,11 @@ describe('product catalog parent pagination', () => {
     expect(byParent.items[0]).toMatchObject({ id: groupId, skus: [{ id: stockedId, onHand: 3 }] });
   });
 
-  it('lets only the admin unassigned-unit queue see inactive products', async () => {
+  it('keeps the admin unassigned-unit queue exception when no business status is specified', async () => {
     const query = { q: '009P' };
     expect((await listProductCatalog(db, productCatalogQuery.parse(query), { id: actorId, role: 'ADMIN' })).totalSkus).toBe(0);
     const unassigned = productCatalogQuery.parse({ ...query, unitStatus: 'unassigned' });
-    expect((await listProductCatalog(db, unassigned, { id: actorId, role: 'WAREHOUSE' })).totalSkus).toBe(0);
+    await expect(listProductCatalog(db, unassigned, { id: actorId, role: 'STAFF', permissions: ['product.view', 'product.saleprice.view'] })).rejects.toMatchObject({ status: 403 });
     const admin = await listProductCatalog(db, unassigned, { id: actorId, role: 'ADMIN' });
     expect(admin.items[0]).toMatchObject({ id: groupId, skus: [{ id: archivedId, baseUnit: null, active: false }] });
   });
@@ -165,7 +169,7 @@ describe('product catalog parent pagination', () => {
     await db.updateTable('product_attributes').set({ name: 'Màu son', normalized_name: 'màu son' })
       .where('id', '=', attribute.id).execute();
 
-    const result = await listProductCatalog(db, productCatalogQuery.parse({ q: 'SON-01' }), { id: actorId, role: 'WAREHOUSE' });
+    const result = await listProductCatalog(db, productCatalogQuery.parse({ q: 'SON-01' }), { id: actorId, role: 'STAFF', permissions: ['product.view', 'product.saleprice.view'] });
     expect(result.items[0]?.skus).toMatchObject([{
       id: stockedId, onHand: 3, barcode: '001RED', salePrice: 175000,
       attributes: [{ id: attribute.id, name: 'Màu son', value: 'Đỏ' }],
@@ -187,17 +191,24 @@ describe('product catalog parent pagination', () => {
 
     const list = (stock: string, stockFrom?: string, stockTo?: string, codeName?: string) => listProductCatalog(db,
       productCatalogQuery.parse({ q: 'THRESHOLD-', stock, stockFrom, stockTo, codeName, page: '9', pageSize: '10' }),
-      { id: actorId, role: 'WAREHOUSE' });
+      { id: actorId, role: 'STAFF', permissions: ['product.view', 'product.saleprice.view'] });
     const skus = (page: Awaited<ReturnType<typeof list>>) => page.items.flatMap(item => item.skus.map(sku => sku.sku)).sort();
     const below = await list('below-min');
     expect(below).toMatchObject({ totalGroups: 1, totalSkus: 2, page: 1 });
     expect(skus(below)).toEqual(['THRESHOLD-AT-MIN', 'THRESHOLD-NO-BALANCE']);
+    expect(skus(await list('low-stock'))).toEqual(['THRESHOLD-AT-MIN']);
     expect(skus(await list('above-max'))).toEqual(['THRESHOLD-ABOVE']);
     expect(skus(await list('above-max', undefined, undefined, 'THRESHOLD-AT-MAX'))).toEqual([]);
     expect(skus(await list('range', '4', '4'))).toEqual(['THRESHOLD-ABOVE', 'THRESHOLD-AT-MAX', 'THRESHOLD-AT-MIN']);
     expect(skus(await list('range', '4'))).toEqual(skus(await list('in')));
     expect(skus(await list('range', '-2147483648', '0'))).toEqual(skus(await list('out')));
     expect(skus(await list('range', undefined, '0'))).toEqual(['THRESHOLD-NO-BALANCE']);
+
+    await db.updateTable('products').set({ active: false }).where('sku', '=', 'THRESHOLD-AT-MIN').execute();
+    const stopped = await listProductCatalog(db,
+      productCatalogQuery.parse({ q: 'THRESHOLD-', stock: 'low-stock', businessStatus: 'all' }),
+      { id: actorId, role: 'ADMIN' });
+    expect(stopped).toMatchObject({ totalGroups: 0, totalSkus: 0 });
   });
 
   it('summarizes eligible stock across pages and prices across matching children only', async () => {
@@ -230,7 +241,7 @@ describe('product catalog parent pagination', () => {
 
     const find = (filters: Record<string, string> = {}) => listProductCatalog(db,
       productCatalogQuery.parse({ q: 'SUMMARY', pageSize: '10', ...filters }),
-      { id: actorId, role: 'WAREHOUSE' });
+      { id: actorId, role: 'STAFF', permissions: ['product.view', 'product.saleprice.view'] });
     const first = await find();
     const second = await find({ page: '2' });
     expect(first).toMatchObject({ totalGroups: 11, totalSkus: 13 });
