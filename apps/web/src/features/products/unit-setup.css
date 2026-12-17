@@ -1,0 +1,4 @@
+.unit-setup, .unit-setup-entry { min-width: 0; border: 1px solid var(--mya-color-border); border-radius: var(--mya-radius-control); margin: var(--mya-space-2) 0; padding: var(--mya-space-3); }
+.unit-setup legend, .unit-setup-entry legend { font-weight: 600; }
+.unit-setup-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(10rem, 100%), 1fr)); gap: var(--mya-space-2); }
+.unit-toggle { display: block; margin: var(--mya-space-2) 0; }

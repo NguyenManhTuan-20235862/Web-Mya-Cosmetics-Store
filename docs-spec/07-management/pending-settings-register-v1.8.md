@@ -42,23 +42,23 @@ Mã P01... chỉ duy nhất trong phạm vi màn hình. Không gộp P01 ở hai
 | PRINT:P10 | Giao diện chọn mẫu từ các module | Pending (tiêu đề nguồn) | N | [SCR-SETTINGS-PRINT-001.md](../02-screen-specs/thiet-lap/mau-in/SCR-SETTINGS-PRINT-001.md) |
 | PRINT:P11 | Mẫu tem mã vạch (không thuộc 10 loại đã duyệt) | Pending (tiêu đề nguồn) | B | [SCR-SETTINGS-PRINT-001.md](../02-screen-specs/thiet-lap/mau-in/SCR-SETTINGS-PRINT-001.md) |
 | PRINT:P12 | Mẫu gợi ý chi tiết ngoài hóa đơn | Pending (tiêu đề nguồn) | N | [SCR-SETTINGS-PRINT-001.md](../02-screen-specs/thiet-lap/mau-in/SCR-SETTINGS-PRINT-001.md) |
-| GOODS:SGO-P01 | Danh sách đơn vị tính khi đã có dữ liệu | Pending | N | [settings-goods-pending-v1.0.md](settings-goods-pending-v1.0.md) |
-| GOODS:SGO-P02 | Danh sách thuộc tính khi đã có dữ liệu | Pending | N | [settings-goods-pending-v1.0.md](settings-goods-pending-v1.0.md) |
-| GOODS:SGO-P03 | Popup sửa thuộc tính | Pending | N | [settings-goods-pending-v1.0.md](settings-goods-pending-v1.0.md) |
-| GOODS:SGO-P04 | Popup xác nhận xóa nhóm hàng | Pending | N | [settings-goods-pending-v1.0.md](settings-goods-pending-v1.0.md) |
-| GOODS:SGO-P05 | Đổi thứ tự hiển thị nhóm hàng cấp con | Pending | N | [settings-goods-pending-v1.0.md](settings-goods-pending-v1.0.md) |
-| GOODS:SGO-P06 | Danh sách thương hiệu khi đã có dữ liệu | Pending | N | [settings-goods-pending-v1.0.md](settings-goods-pending-v1.0.md) |
-| GOODS:SGO-P07 | Popup sửa, xóa thương hiệu | Pending | N | [settings-goods-pending-v1.0.md](settings-goods-pending-v1.0.md) |
-| GOODS:SGO-P08 | Danh sách vị trí khi đã có dữ liệu | Pending | N | [settings-goods-pending-v1.0.md](settings-goods-pending-v1.0.md) |
-| GOODS:SGO-P09 | Popup sửa, xóa vị trí | Pending | N | [settings-goods-pending-v1.0.md](settings-goods-pending-v1.0.md) |
-| GOODS:SGO-P10 | Thiết lập chi tiết quản lý lô, hạn sử dụng | Pending | B | [settings-goods-pending-v1.0.md](settings-goods-pending-v1.0.md) |
-| SGO-DEP-01 | Product / danh mục, ID, quy ước đếm và quan hệ lịch sử, API dùng chung; hợp đồng kỹ thuật Pending. | Theo nguồn; không đóng | B | [settings-goods-pending-v1.0.md](settings-goods-pending-v1.0.md) |
-| SGO-DEP-02 | Inventory / Purchase / Returns / Invoice / Stocktake; SFB-01 và phương pháp WAC đã chốt, G01 và các gate giá vốn/tồn âm/đồng thời vẫn Pending. | Theo nguồn; không đóng | B | [settings-goods-pending-v1.0.md](settings-goods-pending-v1.0.md) |
-| SGO-DEP-03 | RBAC / Audit; mã quyền, endpoint, định danh actor, đồng bộ cache, giao dịch và test phân quyền còn Pending; không cho staff tự cấp quyền. | Theo nguồn; không đóng | B | [settings-goods-pending-v1.0.md](settings-goods-pending-v1.0.md) |
-| SGO-DEP-04 | Thiết lập Đơn hàng, chính sách sửa thời gian và đường dẫn đích; chờ màn tương ứng, không bật cấu hình tạm. | Theo nguồn; không đóng | B | [settings-goods-pending-v1.0.md](settings-goods-pending-v1.0.md) |
-| SGO-DEP-05 | Lô/HSD xuyên Nhập, Trả nhập, Hóa đơn, Trả bán, Kiểm kho, Báo cáo, Thẻ kho; Pending, không kích hoạt. | Theo nguồn; không đóng | B | [settings-goods-pending-v1.0.md](settings-goods-pending-v1.0.md) |
-| SGO-DEP-06 | Bảng giá, bộ lọc, báo cáo và tìm kiếm; thứ tự nhóm dùng chung; chi tiết gắn danh mục lịch sử và cập nhật cache chưa chốt. | Theo nguồn; không đóng | B | [settings-goods-pending-v1.0.md](settings-goods-pending-v1.0.md) |
-| SGO-DEP-07 | 10 hạng mục ảnh P01–P10, không yêu cầu thử thao tác xóa trên dữ liệu thật. Hình thức populated list/confirm chưa quan sát; yêu cầu chức năng đã được chốt, không đồng nghĩa mẫu UI thật đã xác minh. | Theo nguồn; không đóng | B | [settings-goods-pending-v1.0.md](settings-goods-pending-v1.0.md) |
+| GOODS:SGO-P01 | Danh sách đơn vị tính khi đã có dữ liệu | Pending | N | [settings-goods-pending-v1.0.md](traceability/settings-goods-pending-v1.0.md) |
+| GOODS:SGO-P02 | Danh sách thuộc tính khi đã có dữ liệu | Pending | N | [settings-goods-pending-v1.0.md](traceability/settings-goods-pending-v1.0.md) |
+| GOODS:SGO-P03 | Popup sửa thuộc tính | Pending | N | [settings-goods-pending-v1.0.md](traceability/settings-goods-pending-v1.0.md) |
+| GOODS:SGO-P04 | Popup xác nhận xóa nhóm hàng | Pending | N | [settings-goods-pending-v1.0.md](traceability/settings-goods-pending-v1.0.md) |
+| GOODS:SGO-P05 | Đổi thứ tự hiển thị nhóm hàng cấp con | Pending | N | [settings-goods-pending-v1.0.md](traceability/settings-goods-pending-v1.0.md) |
+| GOODS:SGO-P06 | Danh sách thương hiệu khi đã có dữ liệu | Pending | N | [settings-goods-pending-v1.0.md](traceability/settings-goods-pending-v1.0.md) |
+| GOODS:SGO-P07 | Popup sửa, xóa thương hiệu | Pending | N | [settings-goods-pending-v1.0.md](traceability/settings-goods-pending-v1.0.md) |
+| GOODS:SGO-P08 | Danh sách vị trí khi đã có dữ liệu | Pending | N | [settings-goods-pending-v1.0.md](traceability/settings-goods-pending-v1.0.md) |
+| GOODS:SGO-P09 | Popup sửa, xóa vị trí | Pending | N | [settings-goods-pending-v1.0.md](traceability/settings-goods-pending-v1.0.md) |
+| GOODS:SGO-P10 | Thiết lập chi tiết quản lý lô, hạn sử dụng | Pending | B | [settings-goods-pending-v1.0.md](traceability/settings-goods-pending-v1.0.md) |
+| SGO-DEP-01 | Product / danh mục, ID, quy ước đếm và quan hệ lịch sử, API dùng chung; hợp đồng kỹ thuật Pending. | Theo nguồn; không đóng | B | [settings-goods-pending-v1.0.md](traceability/settings-goods-pending-v1.0.md) |
+| SGO-DEP-02 | Inventory / Purchase / Returns / Invoice / Stocktake; SFB-01 và phương pháp WAC đã chốt, G01 và các gate giá vốn/tồn âm/đồng thời vẫn Pending. | Theo nguồn; không đóng | B | [settings-goods-pending-v1.0.md](traceability/settings-goods-pending-v1.0.md) |
+| SGO-DEP-03 | RBAC / Audit; mã quyền, endpoint, định danh actor, đồng bộ cache, giao dịch và test phân quyền còn Pending; không cho staff tự cấp quyền. | Theo nguồn; không đóng | B | [settings-goods-pending-v1.0.md](traceability/settings-goods-pending-v1.0.md) |
+| SGO-DEP-04 | Thiết lập Đơn hàng, chính sách sửa thời gian và đường dẫn đích; chờ màn tương ứng, không bật cấu hình tạm. | Theo nguồn; không đóng | B | [settings-goods-pending-v1.0.md](traceability/settings-goods-pending-v1.0.md) |
+| SGO-DEP-05 | Lô/HSD xuyên Nhập, Trả nhập, Hóa đơn, Trả bán, Kiểm kho, Báo cáo, Thẻ kho; Pending, không kích hoạt. | Theo nguồn; không đóng | B | [settings-goods-pending-v1.0.md](traceability/settings-goods-pending-v1.0.md) |
+| SGO-DEP-06 | Bảng giá, bộ lọc, báo cáo và tìm kiếm; thứ tự nhóm dùng chung; chi tiết gắn danh mục lịch sử và cập nhật cache chưa chốt. | Theo nguồn; không đóng | B | [settings-goods-pending-v1.0.md](traceability/settings-goods-pending-v1.0.md) |
+| SGO-DEP-07 | 10 hạng mục ảnh P01–P10, không yêu cầu thử thao tác xóa trên dữ liệu thật. Hình thức populated list/confirm chưa quan sát; yêu cầu chức năng đã được chốt, không đồng nghĩa mẫu UI thật đã xác minh. | Theo nguồn; không đóng | B | [settings-goods-pending-v1.0.md](traceability/settings-goods-pending-v1.0.md) |
 
 ## Gate cấp hệ thống G01–G10
 

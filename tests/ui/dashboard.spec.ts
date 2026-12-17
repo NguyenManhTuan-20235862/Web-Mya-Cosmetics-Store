@@ -1,8 +1,11 @@
+import { catalogSession } from './staff.js';
 import { expect, test, type Page } from '@playwright/test';
 
-async function openDashboard(page: Page, role: 'ADMIN' | 'ORDERS' = 'ADMIN') {
+import { mockFlatProductCatalog } from './product-catalog-fixture.js';
+
+async function openDashboard(page: Page, role: 'ADMIN' | 'READER' = 'ADMIN') {
   await page.route('**/api/v1/session', route => route.fulfill({
-    json: { id: 'dashboard-test-user', displayName: 'Nhân viên kiểm thử', role },
+    json: { id: 'dashboard-test-user', displayName: 'Nhân viên kiểm thử', ...catalogSession(role) },
   }));
   await page.goto('/');
 }
@@ -67,10 +70,13 @@ test('changes rankings, handles empty attendance and fits the supported widths',
     } else {
       const navigation = header.getByRole('navigation', { name: 'Quản lý' });
       await expect(navigation.getByRole('link', { name: 'Tổng quan' })).toHaveAttribute('aria-current', 'page');
-      const linkPositions = await navigation.getByRole('link').evaluateAll(links =>
-        links.map(link => Math.round(link.getBoundingClientRect().top)));
-      expect(linkPositions).toHaveLength(3);
-      expect(new Set(linkPositions).size).toBe(1);
+      await expect(navigation.getByRole('button', { name: 'Mua hàng', exact: true })).toBeVisible();
+      const linkPositions = await navigation.locator(':scope > a, :scope > .app-navigation-group > button').evaluateAll(items =>
+        items.map(item => Math.round(item.getBoundingClientRect().top)));
+      await expect(navigation.getByRole('link', { name: 'Thiết lập' })).toBeVisible();
+      await expect(navigation.getByRole('link', { name: 'Kiểm kho', exact: true })).toBeVisible();
+      expect(linkPositions).toHaveLength(5);
+      expect(Math.max(...linkPositions) - Math.min(...linkPositions), 'Navigation must fit one row at ' + width + 'px').toBeLessThanOrEqual(1);
       await expect(header.getByRole('button', { name: 'Menu' })).toBeHidden();
     }
     const dimensions = await page.locator('html').evaluate(element => ({
@@ -83,7 +89,7 @@ test('changes rankings, handles empty attendance and fits the supported widths',
 
 test('opens the compact menu by keyboard and closes it on Escape or navigation', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 850 });
-  await page.route('**/api/v1/products*', route => route.fulfill({ json: [] }));
+  await mockFlatProductCatalog(page, () => []);
   await openDashboard(page);
 
   const header = page.getByRole('banner');
@@ -140,7 +146,7 @@ test('uses a full right column for recent activity on desktop and stacks it belo
 
 test('keeps access-controlled links out of the shared header for the orders role', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await openDashboard(page, 'ORDERS');
+  await openDashboard(page, 'READER');
   const header = page.getByRole('banner');
   await expect(header.getByRole('link', { name: 'Hàng hóa' })).toBeVisible();
   await expect(header.getByRole('link', { name: 'Nhập hàng' })).toHaveCount(0);
@@ -152,4 +158,25 @@ test('keeps the standard dashboard behind the existing session gate', async ({ p
   await page.goto('/');
   await expect(page.getByRole('link', { name: 'Đăng nhập' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Tổng quan', exact: true })).toHaveCount(0);
+});
+
+test('drills into the same live SKU scope as the low-stock count', async ({ page }) => {
+  const sku = { id: 'low-stock-1', sku: 'SON-LOW', name: 'Son sắp hết', onHand: 2, minStock: 2, maxStock: 10, baseUnit: null, active: true };
+  const requests: URLSearchParams[] = [];
+  await page.route('**/api/v1/product-list-columns', route => route.fulfill({ json: { columns: ['sku', 'name', 'stock', 'status'] } }));
+  await page.route('**/api/v1/product-catalog?*', route => {
+    const query = new URL(route.request().url()).searchParams;
+    requests.push(query);
+    const items = query.get('stock') === 'low-stock' ? [{ id: sku.id, name: sku.name, isGroup: false, skus: [sku] }] : [];
+    return route.fulfill({ json: { items, page: 1, pageSize: 20, totalGroups: items.length, totalSkus: items.length } });
+  });
+  await openDashboard(page, 'READER');
+  const kpi = page.getByRole('region', { name: 'Sắp hết hàng', exact: true });
+  await expect(kpi.getByText('1 SKU')).toBeVisible();
+  expect(requests[0]?.get('stock')).toBe('low-stock');
+  expect(requests[0]?.get('businessStatus')).toBe('active');
+  await kpi.getByRole('link', { name: 'Xem hàng sắp hết' }).click();
+  await expect(page).toHaveURL(/\/products\?stock=low-stock/);
+  await expect(page.getByText('SON-LOW', { exact: true })).toBeVisible();
+  expect(requests.at(-1)?.get('stock')).toBe('low-stock');
 });

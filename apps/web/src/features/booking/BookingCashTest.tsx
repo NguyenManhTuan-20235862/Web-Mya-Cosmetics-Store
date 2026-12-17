@@ -1,0 +1,52 @@
+import { useState } from 'react';
+import { useMutation } from '@tanstack/react-query';
+import { api } from '@mya/api-client';
+
+type Warehouse = { id: string; name: string };
+
+export function BookingCashTest({ bookingId, code, amount, warehouses, disabled, onSuccess }: {
+  bookingId: string; code: string; amount: bigint; warehouses: Warehouse[]; disabled: boolean;
+  onSuccess: (code: string) => Promise<void>;
+}) {
+  const [expanded, setExpanded] = useState(false);
+  const [warehouseId, setWarehouseId] = useState(warehouses.length === 1 ? warehouses[0]!.id : '');
+  const [cash, setCash] = useState('');
+  const [key, setKey] = useState(() => crypto.randomUUID());
+  const sale = useMutation({
+    mutationFn: async () => {
+      const { data, error } = await api.POST('/api/v1/bookings/{id}/confirm-local-pos', {
+        params: { path: { id: bookingId } }, body: { warehouseId, requestId: key, receivedCashVnd: cash },
+      });
+      if (!data) throw new Error(error?.detail ?? 'Không ghi được hóa đơn thử. Hãy gửi lại trước khi thao tác khác.');
+      return data;
+    },
+    onSuccess: async data => { setExpanded(false); await onSuccess(data.code); },
+  });
+  const valid = cash === amount.toString() && cash.length <= 18 && warehouses.some(w => w.id === warehouseId);
+  if (!expanded) {
+    return <button type="button" className="button secondary" disabled={disabled} onClick={() => setExpanded(true)}>Lập hóa đơn thử</button>;
+  }
+  return <form className="form-fields" aria-label={'Hóa đơn thử ' + code} onSubmit={event => {
+    event.preventDefault();
+    if (valid && !disabled && !sale.isPending) sale.mutate();
+  }}>
+    <p>Bản thử: bán tại quầy, toàn bộ phiếu, không cọc và không giao hàng. Chỉ trừ tồn thử khi xác nhận.</p>
+    <p>Tổng theo giá đã lưu: {amount.toLocaleString('vi-VN')} ₫</p>
+    <label className="field">Kho bán thử
+      <select required value={warehouseId} disabled={disabled || sale.isPending} onChange={event => {
+        setWarehouseId(event.target.value); setKey(crypto.randomUUID()); sale.reset();
+      }}>
+        <option value="">Chọn kho</option>
+        {warehouses.map(w => <option key={w.id} value={w.id}>{w.name}</option>)}
+      </select>
+    </label>
+    <label className="field">Tiền mặt xác nhận (₫)
+      <input required inputMode="numeric" maxLength={18} value={cash} disabled={disabled || sale.isPending}
+        onChange={event => { setCash(event.target.value.trim()); setKey(crypto.randomUUID()); sale.reset(); }} />
+    </label>
+    {cash !== '' && cash !== amount.toString() && <p>Nhập đúng tổng tiền của phiếu, không dùng dấu phân cách.</p>}
+    {sale.error && <p role="alert">{sale.error.message}</p>}
+    <button type="submit" className="button" disabled={!valid || disabled || sale.isPending}>Xác nhận hóa đơn thử</button>
+    <button type="button" className="button secondary" disabled={sale.isPending} onClick={() => setExpanded(false)}>Quay lại</button>
+  </form>;
+}

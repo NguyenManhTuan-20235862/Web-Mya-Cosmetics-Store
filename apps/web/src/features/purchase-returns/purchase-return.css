@@ -1,0 +1,17 @@
+.purchase-return .receipt-status { font-weight: 600; }
+.purchase-return-source-list { display: grid; gap: var(--mya-space-2); }
+.purchase-return-source-list button { justify-content: flex-start; text-align: start; }
+.purchase-return-source-meta { display: flex; flex-wrap: wrap; gap: var(--mya-space-3); padding-block: var(--mya-space-2); }
+.purchase-return-print { margin-block: var(--mya-space-4); }
+.purchase-return-print :is(h2, p) { margin-block: var(--mya-space-2); }
+.purchase-return .receipt-picker, .purchase-return .receipt-line-edit { min-width: 0; }
+@media print {
+  body:has(.purchase-return-print) * { visibility: hidden; }
+  body:has(.purchase-return-print) .purchase-return-print,
+  body:has(.purchase-return-print) .purchase-return-print * { visibility: visible; }
+  body:has(.purchase-return-print) .dialog-content:has(.purchase-return-print) {
+    position: absolute; inset: 0; transform: none; width: auto; max-height: none; overflow: visible;
+    max-width: none; border: 0; box-shadow: none; padding: 4mm;
+  }
+  .purchase-return-print { position: absolute; inset: 0; margin: 0; }
+}

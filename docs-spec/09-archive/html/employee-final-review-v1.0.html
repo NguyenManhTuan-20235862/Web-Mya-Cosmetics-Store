@@ -1,0 +1,48 @@
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>employee-final-review-v1.0</title><style>body{font-family:system-ui,Arial,sans-serif;color:#172337;background:#fff;margin:0}main{max-width:1120px;margin:auto;padding:36px 26px 70px}h1{font-size:2rem;color:#173b69;border-bottom:3px solid #1672cf;padding-bottom:13px}h2{color:#174a7e;margin-top:30px}p,li{line-height:1.6}table{border-collapse:collapse;width:100%;margin:18px 0;font-size:14px}td,th{padding:9px 10px;border:1px solid #d6e0e9;text-align:left;vertical-align:top}th{background:#e6eff9}tr:nth-child(even){background:#f6f8fa}a{color:#075ea7}code{background:#eff2f5;padding:2px 4px}</style></head><body><main><h1>Final Review — Nhân viên v1.0 giới hạn</h1>
+<p>Ngày 04/12/2026. 60/60 quyết định xác nhận; 1 màn quản trị chính + điểm vào self-account; 8 feature; 15 BR; 38 cặp AC/TC thiết kế chưa chạy. Không có ảnh tham chiếu; thiết kế dựa yêu cầu và xác nhận của người dùng.</p>
+<h2>Kết quả</h2>
+<table>
+<thead>
+<tr>
+  <th>Hạng mục</th>
+  <th>Trạng thái</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>Hồ sơ, danh sách, inline, lọc</td>
+  <td>Baseline</td>
+</tr>
+<tr>
+  <td>Cấp tài khoản, reset, self-change</td>
+  <td>Baseline nguyên tắc; auth Technical Design Pending</td>
+</tr>
+<tr>
+  <td>Admin/Staff, deny-by-default, last Admin, kiểm tra server</td>
+  <td>Baseline nguyên tắc</td>
+</tr>
+<tr>
+  <td>Quyền tài chính tách riêng</td>
+  <td>Baseline nguyên tắc; ma trận chi tiết Pending</td>
+</tr>
+<tr>
+  <td>Dropdown liên module, actor/assignee, snapshot</td>
+  <td>Baseline hợp đồng</td>
+</tr>
+<tr>
+  <td>Vô hiệu hóa/kích hoạt, audit</td>
+  <td>Baseline nguyên tắc; migration/session design Pending</td>
+</tr>
+<tr>
+  <td>Lương, chấm công, HR, import/export nhân viên</td>
+  <td>EXCLUDED</td>
+</tr>
+</tbody>
+</table>
+<h2>Đồng bộ dự án</h2>
+<p>Các quy tắc nhân viên dùng chung được đặt tại FT-COMMON-004 và BR-EMP. Dashboard, Hàng hóa, Mua hàng, Đơn hàng, Khách hàng liên kết hợp đồng này. Nguồn Employee ID và màn hồ sơ đã chốt; phân quyền cụ thể, migration, guard chứng từ, actor hệ thống vẫn mở. Không xóa hồ sơ cũ hoặc viết lại chứng từ. Không thay đổi nghiệp vụ kho, tiền, scope đã duyệt; RET-002 vẫn Draft v0.2; nhóm khách, QR/chiết khấu thanh toán khách, đối tác giao hàng vẫn loại. Sổ quỹ, Báo cáo, Bán hàng, Thiết lập chưa hoàn tất nên không tuyên bố ma trận quyền toàn hệ thống đã chốt. D43 thay mức 8 ký tự cũ; các đề xuất kỹ thuật được ghi riêng chưa phê duyệt riêng.</p>
+<h2>Điều kiện trước triển khai</h2>
+<p>Hoàn tất chính sách xác thực/session/MFA, mapping RBAC API/field/state, last-admin atomic guard, migration employee IDs/username và lịch sử, kiểm thử security, dữ liệu cá nhân/retention. Các dependency tài chính tiếp tục ở Sổ quỹ. Không production-ready. Không chạy test ứng dụng và không chỉnh mã nguồn.</p>
+<p><a href="../../02-screen-specs/nhan-vien/SCR-EMP-001.md">Screen</a> · <a href="../../07-management/decisions/employee-decisions-v1.0.md">Quyết định</a> · <a href="../../07-management/employee-permission-catalog-v0.1.md">Catalog quyền sơ bộ</a> · <a href="../../06-testing/nhan-vien/employee-ac-tc.md">AC/TC</a> · <a href="../../07-management/dependency-register.md">Dependency</a>.</p>
+<p>Tiếp theo: Sổ quỹ.</p>
+</main></body></html>

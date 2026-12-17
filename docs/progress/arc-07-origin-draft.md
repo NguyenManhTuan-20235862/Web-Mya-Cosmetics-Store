@@ -1,0 +1,13 @@
+# ARC-07 · Nháp kỹ thuật Store–Origin cho phần Hàng hóa
+
+**Đề xuất để đối chiếu theo PM-18, không phải ADR đã duyệt.** Phần nghiệp vụ áp dụng [ADR 0016](../adr/0016-store-origin-integration-business.md) và DEC-INT-006–009. Không mở lưu lượng tới Origin thật theo tài liệu này.
+
+| Nhóm | Đề xuất hợp đồng | Tiêu chí kiểm |
+|---|---|---|
+| Catalog | Định danh SKU bằng ID Store ổn định, SKU dùng trình bày và đối chiếu. Pull có cursor và ETag; lần đồng bộ đầy đủ dùng mốc snapshot; lần tăng dần trả tombstone nếu SKU ngừng kinh doanh hoặc mất điều kiện bán. | Không bỏ SKU khi đổi mã hay khi nhiều SKU chung thời điểm cập nhật; lặp truyền không nhân bản; 10.000 SKU trong <30 giây trên staging. |
+| Kiểm khi đặt | Origin gửi SKU/SL/giá đang hiển thị, Store kiểm giá Bảng giá chung và khả năng mua theo đơn vị cơ bản. Chỉ trả kết quả đủ/thiếu cùng mức còn/sắp hết/hết, không trả số tồn hoặc giá vốn ra web. Kiểm lại khi ghi phiếu, không xem kết quả đọc là giữ hàng. | Giá đổi, SKU ẩn, thiếu hàng, Store mất phản hồi và hai yêu cầu tranh khách mua món cuối. Luồng quầy tiếp tục dùng tồn thực tế. |
+| Lập và hủy phiếu | Mã đơn web bất biến và duy nhất; cùng ID và dữ liệu trả kết quả cũ, cùng ID khác nội dung trả xung đột. Kiểm và tạo trong cùng transaction; các lệnh trên cùng SKU khóa theo thứ tự ổn định. Giữ coupon, phí và cọc theo ADR; khớp khách theo SĐT. Hủy chỉ trước hóa đơn và khi chưa cọc. | Kiểm đúp do retry, phản hồi thất lạc, tranh chấp giữa checkout/hủy/chuyển hóa đơn, khớp 0/1/nhiều khách, tiền đã nhận không nhân đôi. |
+| Sự kiện | Outbox cùng transaction nghiệp vụ. Sự kiện gồm ID, ID thực thể, phiên bản tăng dần, loại, thời điểm UTC. Origin loại trùng theo ID, bỏ phiên bản cũ; nếu thiếu phiên bản thì đọc lại trạng thái mới nhất. Phân tách nhóm catalog và trạng thái đơn, payload không chứa thông tin người mua không cần thiết. | Đồng bộ gián đoạn rồi chạy lại; lỗi đóng gói không làm mất sự kiện; trạng thái hội tụ đúng dù đảo thứ tự. Đo ≤1 phút và đối soát mỗi đêm, ghi rõ drift và sửa được. |
+| Quyền và vận hành | Kết nối server-to-server qua TLS, credential riêng mỗi môi trường, quyền tách đọc catalog và ghi đơn, hỗ trợ xoay vòng. Không mở endpoint cho trình duyệt khách cá nhân; không log token hoặc dữ liệu người mua. | Sai quyền, hết hạn, xoay credential, cảnh báo backlog, rollback và diễn tập trên staging. |
+
+**Cần chốt với Origin trước khi bật:** định dạng API/sự kiện chính xác, cơ chế xác thực đã phê duyệt, quy tắc chuẩn hóa mã và SĐT, vị trí cấu hình ngưỡng sắp hết, mã lỗi hai phía, cách đối soát khi một bên mất dữ liệu, và đầu mối quyền staging. Các khả năng này chưa được xác minh từ một hệ thống Origin thực.

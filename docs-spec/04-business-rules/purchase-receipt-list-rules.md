@@ -43,4 +43,4 @@ Liên kết Trả hàng từ phiếu RECEIVED đủ lượng trả mở form t�
 
 ## Hợp đồng Sổ quỹ v1.0 (04/12/2026)
 
-Phiếu chi liên kết nguồn, không sửa tiền đã ghi trực tiếp. Hủy cần kiểm tra nguồn và hoàn tác nguyên tử; không bật hủy tài chính chưa chốt. [BR-CASH](cashbook-rules.md) · [Dependency](../07-management/cashbook-integration-register.md).
+Phiếu chi liên kết nguồn, không sửa tiền đã ghi trực tiếp. Hủy cần kiểm tra nguồn và hoàn tác nguyên tử; không bật hủy tài chính chưa chốt. [BR-CASH](cashbook-rules.md) · [Dependency](../07-management/integrations/cashbook-integration-register.md).

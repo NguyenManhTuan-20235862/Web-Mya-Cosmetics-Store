@@ -45,4 +45,4 @@
 | AC-RBOOK-41 / TC-RBOOK-41 | Audit/idempotence | Xuất dữ liệu nhạy cảm, double-click | Audit đúng quyền, không tạo trùng yêu cầu theo hợp đồng | 097–098 |
 | AC-RBOOK-42 / TC-RBOOK-42 | State | Không có dòng, zero hợp lệ, dữ liệu thiếu, lỗi, forbidden | Phân biệt Empty/0/N/A/Error/Forbidden | 055,099 |
 
-Các trường hợp gate Pending chỉ xác nhận không giả kết quả hoặc mở nghiệp vụ; không chứng minh tính năng Pending đã triển khai. [report-booking-decisions-v1.0](../../07-management/report-booking-decisions-v1.0.md)
+Các trường hợp gate Pending chỉ xác nhận không giả kết quả hoặc mở nghiệp vụ; không chứng minh tính năng Pending đã triển khai. [report-booking-decisions-v1.0](../../07-management/decisions/report-booking-decisions-v1.0.md)

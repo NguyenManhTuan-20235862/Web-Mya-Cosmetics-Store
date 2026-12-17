@@ -1,5 +1,7 @@
 # SCR-SETTINGS-CASH-001 — Thiết lập Sổ quỹ
 
+> **Đối chiếu Pending 12/12/2026:** Chữ "Pending" trong đặc tả này được đọc theo [Đối chiếu Pending với ADR v1.0](../../../08-system-review/System_Pending_Resolution_v1.0.md) và [ADR](../../../../docs/adr/): mục đã có ADR/DEC thì làm theo, mục không có quyết định thì ẩn ở go-live, mục chỉ thiếu ảnh/chi tiết giao diện thì agent tự thiết kế. ADR thắng nội dung bên dưới.
+
 **Functional Baseline v1.0 giới hạn · tích hợp v1.7 · 06/12/2026**
 
 Chủ dự án đã xác nhận toàn bộ 68 đề xuất trong session; 8 mục Pending giữ nguyên. 6 ảnh được nêu trong TXT nguồn, không coi đây là lần kiểm chứng lại ảnh KiotViet. Mã SCR là mã quản lý tài liệu đề xuất do nguồn chưa cấp mã màn hình.

@@ -90,4 +90,4 @@ Hóa đơn giao hàng đã ghi nhận tự sinh vận đơn Chờ xử lý; khô
 
 ## Hợp đồng Sổ quỹ v1.0 (04/12/2026)
 
-Chi tiết chứng từ có liên kết tài chính đúng quyền, không khôi phục hai tab tài chính đã loại. Phiếu tiền không sửa trực tiếp; hủy theo gate nguồn. Hợp đồng tài chính còn mở không được bật. [BR-CASH](cashbook-rules.md) · [Dependency](../07-management/cashbook-integration-register.md).
+Chi tiết chứng từ có liên kết tài chính đúng quyền, không khôi phục hai tab tài chính đã loại. Phiếu tiền không sửa trực tiếp; hủy theo gate nguồn. Hợp đồng tài chính còn mở không được bật. [BR-CASH](cashbook-rules.md) · [Dependency](../07-management/integrations/cashbook-integration-register.md).

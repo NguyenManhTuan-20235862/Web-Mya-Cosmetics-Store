@@ -13,4 +13,4 @@
 | FT-REPORT-028 | Xuất và snapshot | 087–093 | Chỉ Report, PDF/Excel/In, toàn bộ chi tiết cùng snapshot, không tạo chứng từ. |
 | FT-REPORT-029 | RBAC, audit, lỗi | 094–100 | Kiểm quyền server trước tổng hợp, audit xuất nhạy cảm, chống trùng, N/A khác 0. |
 
-[SCR-REPORT-003](../../02-screen-specs/bao-cao/dat-hang/SCR-REPORT-003.md) · [report-booking-decisions-v1.0](../../07-management/report-booking-decisions-v1.0.md) · [report-booking-ac-tc](../../06-testing/bao-cao/report-booking-ac-tc.md)
+[SCR-REPORT-003](../../02-screen-specs/bao-cao/dat-hang/SCR-REPORT-003.md) · [report-booking-decisions-v1.0](../../07-management/decisions/report-booking-decisions-v1.0.md) · [report-booking-ac-tc](../../06-testing/bao-cao/report-booking-ac-tc.md)

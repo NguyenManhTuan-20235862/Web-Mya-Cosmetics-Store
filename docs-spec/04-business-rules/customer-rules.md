@@ -25,7 +25,7 @@ Chỉ cấn trừ phần nợ còn lại của hóa đơn gốc trước khi ho�
 
 ## Quản trị khách hàng — baseline CUS v1.0 (04/12/2026)
 
-BR-CUST-001–011 phía trên là **quy tắc Top khách Dashboard**, không dùng thay cho Tổng bán trong hồ sơ. Nguồn [SCR-CUS-001](../02-screen-specs/khach-hang/SCR-CUS-001.md) và [quyết định](../07-management/customer-decisions-v1.0.md).
+BR-CUST-001–011 phía trên là **quy tắc Top khách Dashboard**, không dùng thay cho Tổng bán trong hồ sơ. Nguồn [SCR-CUS-001](../02-screen-specs/khach-hang/SCR-CUS-001.md) và [quyết định](../07-management/decisions/customer-decisions-v1.0.md).
 
 | ID | Quy tắc hiện hành |
 |---|---|
@@ -54,4 +54,4 @@ Nguồn giao dịch: [revenue](revenue-rules.md), [booking](booking-rules.md), [
 
 ## Hợp đồng Sổ quỹ v1.0 (04/12/2026)
 
-Thu nợ thực nhận dùng chung voucher; FIFO/manual, tiền chưa phân bổ, cap nghĩa vụ đủ điều kiện; không trừ credit hai lần. Vượt nợ chặn trừ trả trước đã hỗ trợ. Điều chỉnh không tiền không tạo voucher. Nghĩa vụ hoàn chưa trả không là chi. Nợ âm, đối chiếu tổng/chi tiết và refund/hàng đổi vẫn Pending. [BR-CASH](cashbook-rules.md) · [Dependency](../07-management/cashbook-integration-register.md).
+Thu nợ thực nhận dùng chung voucher; FIFO/manual, tiền chưa phân bổ, cap nghĩa vụ đủ điều kiện; không trừ credit hai lần. Vượt nợ chặn trừ trả trước đã hỗ trợ. Điều chỉnh không tiền không tạo voucher. Nghĩa vụ hoàn chưa trả không là chi. Nợ âm, đối chiếu tổng/chi tiết và refund/hàng đổi vẫn Pending. [BR-CASH](cashbook-rules.md) · [Dependency](../07-management/integrations/cashbook-integration-register.md).

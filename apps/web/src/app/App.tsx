@@ -1,5 +1,6 @@
-import { lazy, Suspense, useState, type ReactNode } from 'react';
-import { Link, Route, Routes, useLocation } from 'react-router';
+import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Navigate, Route, Routes, useLocation } from 'react-router';
+import { useQueryClient } from '@tanstack/react-query';
 import { AppShell } from './AppShell.js';
 import { invoiceCreatePath, invoiceListPath } from '../features/orders/invoice-preview-paths.js';
 import { dashboardRoute, getWorkspaceRoutes, productsRoute, receiptsRoute } from './routes.js';
@@ -59,6 +60,27 @@ export function App() {
 
 function AuthenticatedApp() {
   const session = useSession();
+  const cache = useQueryClient();
+  const permissionRefresh = useRef(false);
+  const refetchSession = session.refetch;
+  useEffect(() => {
+    async function refreshAfterForbidden() {
+      if (permissionRefresh.current) return;
+      permissionRefresh.current = true;
+      try {
+        const previous = cache.getQueryData<WorkspaceSession | null>(['session']);
+        const next = await refetchSession();
+        if (next.isError || JSON.stringify(previous) !== JSON.stringify(next.data)) {
+          cache.removeQueries({ predicate: query => query.queryKey[0] !== 'session' });
+        }
+      } finally {
+        permissionRefresh.current = false;
+      }
+    }
+    window.addEventListener('mya:permission-denied', refreshAfterForbidden);
+    return () => window.removeEventListener('mya:permission-denied', refreshAfterForbidden);
+  }, [cache, refetchSession]);
+
   if (session.isPending) return <main className="gate">Đang kiểm tra phiên đăng nhập…</main>;
   if (session.isError) {
     return (
@@ -81,19 +103,21 @@ function AuthenticatedApp() {
     );
   }
 
-  const access = getWorkspaceAccess(session.data.role);
+  const { id } = session.data;
+  const access = getWorkspaceAccess(session.data);
   const routes = getWorkspaceRoutes(access);
   return (
-    <AppShell links={routes} account={<Account session={session.data} />}>
-      <Routes>
-        {routes.map(route => <Route key={route.path} path={route.path} element={route.render(access)} />)}
-        <Route path="*" element={<p>Không tìm thấy trang. <Link to={dashboardRoute.path}>Về tổng quan</Link></p>} />
+    <AppShell links={routes.filter(route => route.showInNavigation?.(access) !== false)} account={<Account session={session.data} />}>
+      <Routes key={JSON.stringify([id, session.data.role, session.data.permissions])}>
+        {routes.map(route => <Route key={route.path} path={route.path} element={route.render(access, id)} />)}
+        <Route path="*" element={<Navigate to={dashboardRoute.path} replace />} />
       </Routes>
     </AppShell>
   );
 }
 
 function Account({ session }: { session: WorkspaceSession }) {
+  const cache = useQueryClient();
   const [pending, setPending] = useState(false);
   const [logoutError, setLogoutError] = useState(false);
 
@@ -102,6 +126,7 @@ function Account({ session }: { session: WorkspaceSession }) {
     setLogoutError(false);
     try {
       await signOut();
+      cache.clear();
       window.location.assign(dashboardRoute.path);
     } catch {
       setLogoutError(true);

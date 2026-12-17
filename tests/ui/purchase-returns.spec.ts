@@ -1,0 +1,92 @@
+import { expect, test, type Page } from '@playwright/test';
+
+const home = '/warehouse/purchase-returns';
+const sourceId = '62c29641-2bb9-4194-b414-a0da6b607ce5';
+const lineId = '16cb4219-a3e5-4c38-8abe-56d443d085ea';
+const returnId = '9de65b15-977b-49d8-bafa-7cc4dc2aa928';
+const source = { id: sourceId, code: 'PN000456', supplier: 'NCC Thử', supplierId: '6f49e46b-2335-4fc8-a0ee-e0f49699cbfc',
+  completedAt: '2026-12-17T09:00:00Z', lines: [{ id: lineId, productId: '323c6ea4-49a9-466f-85da-6e42db4f8587',
+    sku: 'H-456', name: 'Hàng đang trả', unitId: 'f4603a67-04be-4443-9b12-a461817915dd', unitName: 'Hộp',
+    unitFactor: 3, quantity: 3, quantityBase: 9, remainingQuantityBase: 6, onHand: 9, netMinor: '100000', unitPriceMinor: '33333.333333' }] };
+const summary = { id: returnId, code: 'THN000123', status: 'DRAFT', receiptId: sourceId, receiptCode: source.code, supplierId: source.supplierId,
+  supplier: source.supplier, note: 'Nháp thử', createdAt: '2026-12-17T09:10:00Z', completedAt: null, createdByName: 'Kiểm thử', creatorId: 'admin',
+  version: 1, totalMinor: null, starred: false, canEdit: true, canCancel: true, canComplete: true };
+
+async function mock(page: Page) {
+  const writes: unknown[] = [];
+  await page.route('**/api/v1/session', route => route.fulfill({ json: { id: 'admin', role: 'ADMIN', displayName: 'Kiểm thử', permissions: [] } }));
+  await page.route('**/api/v1/purchase-return-sources?*', route => route.fulfill({ json: { items: [source], total: 1, page: 1, pageSize: 20 } }));
+  await page.route('**/api/v1/purchase-return-sources/' + sourceId, route => route.fulfill({ json: source }));
+  await page.route('**/api/v1/purchase-return-list-columns', route => route.fulfill({ json: { columns: ['code','supplier','status'] } }));
+  await page.route('**/api/v1/purchase-returns?*', route => route.fulfill({ json: { items: [summary], total: 1, page: 1, pageSize: 20, completedTotalMinor: '0' } }));
+  await page.route('**/api/v1/purchase-returns', route => {
+    writes.push(route.request().postDataJSON()); return route.fulfill({ status: 201, json: summary });
+  });
+  await page.route('**/api/v1/purchase-returns/' + returnId, route => route.fulfill({ json: { ...summary, lines: [] } }));
+  return writes;
+}
+
+test('chooses one completed source, enforces its remaining quantity, and saves only source line IDs', async ({ page }) => {
+  const writes = await mock(page);
+  await page.goto(home);
+  await page.getByRole('link', { name: 'Lập phiếu trả hàng nhập', exact: true }).click();
+  await page.getByRole('button', { name: /PN000456/ }).click();
+  await expect(page.getByText('NCC Thử', { exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Thêm nhà cung cấp' })).toHaveCount(0);
+  const lookup = page.getByRole('searchbox', { name: 'Tìm hàng trong phiếu gốc' });
+  await expect(lookup).toBeVisible();
+  await page.getByRole('link', { name: 'Quay lại', exact: true }).press('F3');
+  await expect(lookup).toBeFocused();
+  await page.getByRole('button', { name: /H-456.*Hàng đang trả/ }).click();
+  await page.getByRole('spinbutton', { name: 'Số lượng trả H-456' }).fill('3');
+  await page.getByRole('button', { name: 'Lưu tạm', exact: true }).click();
+  await expect(page.getByRole('alert')).toContainText('vượt lượng còn trả');
+  expect(writes).toHaveLength(0);
+  await page.getByRole('spinbutton', { name: 'Số lượng trả H-456' }).fill('2');
+  await page.getByRole('button', { name: 'Lưu tạm', exact: true }).click();
+  await expect(page.getByRole('region', { name: 'Chi tiết phiếu trả' })).toContainText('THN000123');
+  expect(writes).toHaveLength(1);
+  expect(writes[0]).toMatchObject({ receiptId: sourceId, lines: [{ receiptLineId: lineId, quantity: 2 }] });
+  expect(writes[0]).not.toHaveProperty('supplierId');
+  expect(writes[0]).not.toHaveProperty('totalMinor');
+});
+
+
+test('retries an uncertain completion with the same key and prints a posted return without another write', async ({ page }) => {
+  await mock(page);
+  const writes: unknown[] = [];
+  let posted = false;
+  const active = () => posted ? { ...summary, status: 'RETURNED', totalMinor: '33333', version: 2, canEdit: false,
+    canCancel: false, canComplete: false, completedAt: '2026-12-17T09:30:00Z' } : summary;
+  await page.route('**/api/v1/purchase-returns?*', route => route.fulfill({ json: {
+    items: [active()], total: 1, page: 1, pageSize: 20, completedTotalMinor: posted ? '33333' : '0',
+  } }));
+  await page.route('**/api/v1/purchase-returns/' + returnId, route => route.fulfill({ json: {
+    ...active(), lines: [{ ...source.lines[0], id: 'return-line', receiptLineId: lineId,
+      quantity: 1, quantityBase: 3, netMinor: posted ? '33333' : null, note: '' }],
+  } }));
+  await page.route('**/api/v1/purchase-returns/' + returnId + '/preview', route => route.fulfill({ json: {
+    id: returnId, version: 1, totalMinor: '33333', debtDeltaMinor: '-33333',
+    lines: [{ id: 'return-line', receiptLineId: lineId, quantityBase: 3, netMinor: '33333' }],
+  } }));
+  await page.route('**/api/v1/purchase-returns/' + returnId + '/post', route => {
+    writes.push(route.request().postDataJSON());
+    posted = true;
+    if (writes.length === 1) return route.abort();
+    return route.fulfill({ json: active() });
+  });
+  await page.goto(home);
+  await page.getByRole('button', { name: 'THN000123', exact: true }).click();
+  await page.getByRole('button', { name: 'Hoàn thành', exact: true }).click();
+  const confirm = page.getByRole('dialog', { name: 'Hoàn thành THN000123' });
+  await expect(confirm.getByText('Biến động công nợ')).toBeVisible();
+  await confirm.getByRole('button', { name: 'Xác nhận trả hàng', exact: true }).click();
+  await expect(confirm.getByRole('alert')).toContainText('Chưa nhận được kết quả');
+  await confirm.getByRole('button', { name: 'Kiểm tra lại yêu cầu' }).click();
+  await expect(confirm).toHaveCount(0);
+  expect(writes).toHaveLength(2);
+  expect(writes[0]).toEqual(writes[1]);
+  await page.getByRole('button', { name: 'In phiếu trả', exact: true }).click();
+  await expect(page.getByRole('dialog', { name: 'In phiếu THN000123' })).toContainText('PN000456');
+  expect(writes).toHaveLength(2);
+});

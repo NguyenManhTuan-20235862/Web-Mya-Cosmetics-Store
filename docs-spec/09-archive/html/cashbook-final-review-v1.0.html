@@ -1,0 +1,50 @@
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>cashbook-final-review-v1.0</title><style>body{font:16px/1.65 system-ui,sans-serif;color:#202b38;max-width:1080px;margin:42px auto;padding:0 24px}h1{font-size:32px;color:#143b62;border-bottom:3px solid #2c72aa;padding-bottom:12px}h2{font-size:23px;margin-top:32px;color:#143b62}table{border-collapse:collapse;width:100%;margin:16px 0;font-size:14px}th,td{border:1px solid #dce5ee;padding:9px;text-align:left;vertical-align:top}th{background:#edf4fa}tr:nth-child(even){background:#f8fafc}a{color:#1f69a7}code{background:#eff3f7;padding:2px 4px} @media print{body{margin:0;max-width:none}tr{break-inside:avoid}a{color:#222}}</style></head><body><h1>Final Review — Sổ quỹ v1.0 giới hạn</h1>
+<p><strong>04/12/2026 · SCR-CASH-001 / MOD-CASHBOOK</strong></p>
+<table>
+<thead>
+<tr>
+  <th>Hạng mục</th>
+  <th>Kết quả</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>Quyết định</td>
+  <td>115/115 confirmed</td>
+</tr>
+<tr>
+  <td>Phương án</td>
+  <td>8/8 confirmed</td>
+</tr>
+<tr>
+  <td>Ảnh đã phân tích</td>
+  <td>16</td>
+</tr>
+<tr>
+  <td>Yêu cầu ảnh thiếu</td>
+  <td>13 Pending</td>
+</tr>
+<tr>
+  <td>Feature</td>
+  <td>12</td>
+</tr>
+<tr>
+  <td>Business Rules</td>
+  <td>17</td>
+</tr>
+<tr>
+  <td>AC/TC</td>
+  <td>56/56 thiết kế, NOT RUN</td>
+</tr>
+<tr>
+  <td>Trạng thái</td>
+  <td>Functional Baseline v1.0 giới hạn</td>
+</tr>
+</tbody>
+</table>
+<p>Giữ Tiền mặt, Ngân hàng nhiều account, Tổng quỹ; không ví, không API ngân hàng, không khóa sổ tháng. KPI theo quỹ/kỳ, không thay đổi khi lọc list. Transfer hai vế, không làm đổi tổng quỹ. Phiếu số tiền bất biến; hủy ghi nhận sai có lý do/gate; hoàn tiền thực tế ghi phiếu đối ứng. Khoản cọc không thu hai lần, COD chỉ thực nhận, không đếm ship thu hộ thành doanh thu. Công nợ có cap, FIFO/manual; điều chỉnh không tiền không sinh phiếu. Không có thay đổi kho trực tiếp từ Sổ quỹ.</p>
+<p>Các nguyên tắc này nối hợp đồng tài chính đã chờ, không thay thế toàn bộ thiết kế kế toán, refund/hàng đổi, COD custody, cutoff/backdate/reversal, API hay nghiệm thu. RET-002 giữ Draft v0.2. Ví điện tử mới EXCLUDED; lịch sử không tự chuyển thành bank/cash. Không đụng nhóm NCC hoặc phục hồi nhóm khách; không phục hồi hai tab Hóa đơn đã loại. Ma trận quyền vẫn sơ bộ. Các điểm UI/technical thêm để diễn giải đều được đánh dấu đề xuất, không phải quan sát từ KiotViet.</p>
+<h2>Truy cập</h2>
+<p><a href="../../02-screen-specs/so-quy/SCR-CASH-001.md">Đặc tả</a> · <a href="../../07-management/decisions/cashbook-decisions-v1.0.md">Quyết định</a> · <a href="../../07-management/integrations/cashbook-integration-register.md">Tích hợp</a> · <a href="../../06-testing/so-quy/cashbook-ac-tc.md">AC/TC</a> · <a href="../../01-reference-analysis/so-quy/reference-notes.md">Ảnh và Pending</a>.</p>
+<p>Bước tiếp theo: Báo cáo, sau đó Bán hàng/Thiết lập. Không sửa code hoặc thư mục máy người dùng, chưa chạy test thực tế, chưa production-ready.</p>
+</body></html>

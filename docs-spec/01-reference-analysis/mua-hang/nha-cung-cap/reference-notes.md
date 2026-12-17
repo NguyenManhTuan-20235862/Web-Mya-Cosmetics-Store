@@ -14,4 +14,4 @@
 | 10 | Lịch sử nhập/trả, mã phiếu, trạng thái, xuất. |
 | 11 | Nợ phải trả, dropdown loại giao dịch, thanh toán/điều chỉnh/chiết khấu/xuất. |
 
-D38–62 là nghiệp vụ đề xuất được người dùng xác nhận, không phải quan sát popup thực tế. Xóa/ngừng và xuất công nợ giữ Pending. Xem [quyết định](../../../07-management/supplier-decisions-dependencies.md).
+D38–62 là nghiệp vụ đề xuất được người dùng xác nhận, không phải quan sát popup thực tế. Xóa/ngừng và xuất công nợ giữ Pending. Xem [quyết định](../../../07-management/decisions/supplier-decisions-dependencies.md).

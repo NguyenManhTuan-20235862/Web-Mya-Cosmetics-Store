@@ -1,5 +1,7 @@
 # SCR-EMP-001 — Quản lý nhân viên
 
+> **Đối chiếu Pending 12/12/2026:** Chữ "Pending" trong đặc tả này được đọc theo [Đối chiếu Pending với ADR v1.0](../../08-system-review/System_Pending_Resolution_v1.0.md) và [ADR](../../../docs/adr/): mục đã có ADR/DEC thì làm theo, mục không có quyết định thì ẩn ở go-live, mục chỉ thiếu ảnh/chi tiết giao diện thì agent tự thiết kế. ADR thắng nội dung bên dưới.
+
 > **Quy tắc hiện hành 05/12/2026:** Áp dụng [System Functional Baseline v1.0](../../08-system-review/System_Functional_Baseline_v1.0.md). Khi mâu thuẫn, SFB-01–10 ưu tiên. Các rule và Pending không mâu thuẫn giữ nguyên; không phải xác nhận đã triển khai.
 
 
@@ -76,6 +78,6 @@ Admin-only quản trị hồ sơ/tài khoản/quyền. Mọi yêu cầu backend 
 
 ## 10. Trace, nghiệm thu và Pending
 
-[60 quyết định](../../07-management/employee-decisions-v1.0.md) · [8 feature](../../03-feature-specs/nhan-vien/employee-features.md) · [15 BR](../../04-business-rules/employee-rules.md) · [Flow](../../05-user-flows/nhan-vien/employee-flow.md) · [AC/TC](../../06-testing/nhan-vien/employee-ac-tc.md) · [Dependency](../../07-management/dependency-register.md) · [Review](../../07-management/employee-final-review-v1.0.md).
+[60 quyết định](../../07-management/decisions/employee-decisions-v1.0.md) · [8 feature](../../03-feature-specs/nhan-vien/employee-features.md) · [15 BR](../../04-business-rules/employee-rules.md) · [Flow](../../05-user-flows/nhan-vien/employee-flow.md) · [AC/TC](../../06-testing/nhan-vien/employee-ac-tc.md) · [Dependency](../../07-management/dependency-register.md) · [Review](../../07-management/reviews/employee-final-review-v1.0.md).
 
 Pending: catalog quyền đầy đủ (Sổ quỹ/Báo cáo/Bán hàng/Thiết lập), mapping endpoint/field/state, chính sách MFA/session/rate limiting/khôi phục Admin, thiết kế reactivation gate, migration tên/ID và quyền cũ, dữ liệu PII và retention, API/transactions/audit, thực thi và kiểm thử. Không dùng phần Pending để mở chức năng chưa duyệt.

@@ -200,4 +200,4 @@ Nguồn chuẩn: customer-rules.md (BR-CUS).
 
 ## Hợp đồng Sổ quỹ v1.0 (04/12/2026)
 
-Tiền cọc thật sinh một phiếu thu; chuyển hóa đơn phân bổ, không thu lại. Hoàn cọc sinh chi khi thực trả và nguồn đủ điều kiện; hủy đơn có cọc, dư cọc, partial conversion, cutoff Pending. Đặt hàng vẫn không giữ/trừ kho. [BR-CASH](cashbook-rules.md) · [Dependency](../07-management/cashbook-integration-register.md).
+Tiền cọc thật sinh một phiếu thu; chuyển hóa đơn phân bổ, không thu lại. Hoàn cọc sinh chi khi thực trả và nguồn đủ điều kiện; hủy đơn có cọc, dư cọc, partial conversion, cutoff Pending. Đặt hàng vẫn không giữ/trừ kho. [BR-CASH](cashbook-rules.md) · [Dependency](../07-management/integrations/cashbook-integration-register.md).

@@ -4,6 +4,3907 @@
  */
 
 export interface paths {
+    "/api/v1/users": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Danh sách tài khoản trong Store · Admin */
+        get: {
+            parameters: {
+                query?: {
+                    q?: string;
+                    role?: "ADMIN" | "STAFF";
+                    status?: "active" | "inactive" | "all";
+                    page?: number;
+                    pageSize?: 10 | 20 | 50;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["UserDirectoryPage"];
+                    };
+                };
+                /** @description Cần đăng nhập */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Chỉ Admin được xem tài khoản */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Dữ liệu không hợp lệ */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Lỗi */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Admin tạo Staff với mật khẩu tạm */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        username: string;
+                        password: string;
+                        /** Format: uuid */
+                        employeeId?: string;
+                        displayName?: string;
+                        phone?: string | null;
+                        /** Format: email */
+                        email?: string | null;
+                    } & (unknown | unknown);
+                };
+            };
+            responses: {
+                /** @description Thành công */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["UserDirectoryAccount"];
+                    };
+                };
+                /** @description Từ chối, dữ liệu không hợp lệ hoặc chưa đồng bộ được */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/users/available-employees": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Nhân viên đang làm việc chưa có tài khoản */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            displayName: string;
+                        }[];
+                    };
+                };
+                /** @description Từ chối, dữ liệu không hợp lệ hoặc chưa đồng bộ được */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/users/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Chi tiết một tài khoản · Admin */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["UserDirectoryAccount"];
+                    };
+                };
+                /** @description Cần đăng nhập */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Chỉ Admin được xem tài khoản */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Không tìm thấy tài khoản */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Dữ liệu không hợp lệ */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Lỗi */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Admin cập nhật hồ sơ Staff */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        displayName: string;
+                        phone: string | null;
+                        /** Format: email */
+                        email: string | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["UserDirectoryAccount"];
+                    };
+                };
+                /** @description Từ chối, dữ liệu không hợp lệ hoặc chưa đồng bộ được */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/api/v1/users/{id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Admin khóa hoặc kích hoạt Staff */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        active: boolean;
+                    };
+                };
+            };
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["UserDirectoryAccount"];
+                    };
+                };
+                /** @description Từ chối, dữ liệu không hợp lệ hoặc chưa đồng bộ được */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/users/{id}/reset-password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Admin đặt mật khẩu tạm */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        password: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["UserDirectoryAccount"];
+                    };
+                };
+                /** @description Từ chối, dữ liệu không hợp lệ hoặc chưa đồng bộ được */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/logout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Đăng xuất */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Đã đăng xuất */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Phiên không hợp lệ */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Nguồn yêu cầu bị từ chối */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/stocktakes/{id}/balance-preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Admin xem trước cân bằng và xác định dòng cần đếm lại */
+        post: operations["previewStocktakeBalance"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/stocktakes/{id}/balance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Admin cân bằng phiếu kiểm trên bản local/thử */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        initialCosts?: {
+                            /** Format: uuid */
+                            productId: string;
+                            unitCost: string;
+                        }[];
+                        expectedVersion: number;
+                        /** Format: uuid */
+                        operationId: string;
+                        previewToken: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StocktakeDetail"];
+                    };
+                };
+                /** @description Thiếu quyền, trạng thái không hợp lệ hoặc dữ liệu thay đổi */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/stocktakes/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Người tạo hoặc Admin hủy phiếu kiểm tạm */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        reason: string;
+                        expectedVersion?: number;
+                        /** Format: uuid */
+                        operationId?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StocktakeDetail"];
+                    };
+                };
+                /** @description Thiếu quyền, trạng thái không hợp lệ hoặc dữ liệu thay đổi */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/bookings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Danh sách phiếu đặt local/thử theo quyền và phạm vi phiếu */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            items: components["schemas"]["BookingListItem"][];
+                            cashWarehouses?: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Thiếu quyền, trạng thái không hợp lệ hoặc dữ liệu thay đổi */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Lập phiếu đặt nháp không giữ tồn (local/thử) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["BookingInput"];
+                };
+            };
+            responses: {
+                /** @description Thành công */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BookingMutationResult"];
+                    };
+                };
+                /** @description Thiếu quyền, trạng thái không hợp lệ hoặc dữ liệu thay đổi */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/bookings/{id}/open": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mở phiếu đặt nháp, không trừ tồn (local/thử) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BookingMutationResult"];
+                    };
+                };
+                /** @description Thiếu quyền, trạng thái không hợp lệ hoặc dữ liệu thay đổi */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/bookings/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Hủy phiếu đặt, giảm lượng Khách đặt nếu phiếu đang mở (local/thử) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        reason: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BookingMutationResult"];
+                    };
+                };
+                /** @description Thiếu quyền, trạng thái không hợp lệ hoặc dữ liệu thay đổi */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/bookings/{id}/confirm-local-pos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ghi hóa đơn tiền mặt từ toàn bộ phiếu đặt local (Admin, database thử loopback) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        requestId: string;
+                        /** Format: uuid */
+                        warehouseId: string;
+                        receivedCashVnd: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Hóa đơn đã ghi trên bản thử; gửi lại đúng khóa trả cùng kết quả */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            code: string;
+                            amount: string;
+                        };
+                    };
+                };
+                /** @description Không bật, thiếu quyền, phiếu không hợp lệ, thiếu tồn hoặc thanh toán không khớp */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/stocktake-favorites": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Danh sách ID phiếu quan trọng của tài khoản hiện tại trong phạm vi xem. Không ghi dữ liệu kho. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Danh sách phiếu quan trọng */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            ids: string[];
+                        };
+                    };
+                };
+                /** @description Lỗi quyền, phạm vi phiếu hoặc dữ liệu */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/stocktakes/{id}/favorite": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** @description Đặt hoặc bỏ sao cho phiếu kiểm kho được quyền xem, riêng cho tài khoản hiện tại. */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        starred: boolean;
+                    };
+                };
+            };
+            responses: {
+                /** @description Cập nhật dấu sao */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            starred: boolean;
+                        };
+                    };
+                };
+                /** @description Lỗi quyền, phạm vi phiếu hoặc dữ liệu */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/stocktake-list-columns": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Đọc cột phiếu kiểm theo tài khoản */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StocktakeListColumns"];
+                    };
+                };
+                /** @description Cần đăng nhập */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Không có quyền hoặc Origin không hợp lệ */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Không tìm thấy hoặc chưa bật tính năng */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Không thể xử lý yêu cầu */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        /**
+         * Lưu cột hoặc đặt lại mặc định khi gửi mảng rỗng
+         * @description Chỉ Admin dùng được valueVnd, increaseValueVnd, decreaseValueVnd. Không suy ra giá trị tồn thực tế.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["StocktakeListColumns"];
+                };
+            };
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StocktakeListColumns"];
+                    };
+                };
+                /** @description Cần đăng nhập */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Không có quyền hoặc Origin không hợp lệ */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Không tìm thấy hoặc chưa bật tính năng */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Dữ liệu không hợp lệ, không có phiếu hoặc vượt giới hạn */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Không thể xử lý yêu cầu */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/stocktake-template": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Tải mẫu XLSX Kiểm kho của Mya */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Tệp đính kèm */
+                200: {
+                    headers: {
+                        "Content-Disposition"?: string;
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                    };
+                };
+                /** @description Cần đăng nhập */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Không có quyền hoặc Origin không hợp lệ */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Không tìm thấy hoặc chưa bật tính năng */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Không thể xử lý yêu cầu */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/stocktake-import/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Xem trước nhập XLSX bằng SKU chính xác; không ghi nháp */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["StocktakeImportInput"];
+                };
+            };
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StocktakeImportPreview"];
+                    };
+                };
+                /** @description Cần đăng nhập */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Không có quyền hoặc Origin không hợp lệ */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Không tìm thấy hoặc chưa bật tính năng */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Lựa chọn hoặc kho đã thay đổi */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Dữ liệu không hợp lệ, không có phiếu hoặc vượt giới hạn */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Không thể xử lý yêu cầu */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/stocktakes/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Xuất danh sách Kiểm kho, theo lọc hoặc đúng ID đã chọn
+         * @description Chỉ Admin; không xuất giá vốn.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["StocktakeExportInput"];
+                };
+            };
+            responses: {
+                /** @description Tệp đính kèm */
+                200: {
+                    headers: {
+                        "Content-Disposition"?: string;
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/csv": string;
+                        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                    };
+                };
+                /** @description Cần đăng nhập */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Không có quyền hoặc Origin không hợp lệ */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Không tìm thấy hoặc chưa bật tính năng */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Lựa chọn hoặc kho đã thay đổi */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Dữ liệu không hợp lệ, không có phiếu hoặc vượt giới hạn */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Đang có lượt xuất khác */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Không thể xử lý yêu cầu */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/stocktakes/{id}/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Xuất chi tiết phiếu kiểm, không xuất giá vốn
+         * @description Chỉ Admin.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["StocktakeDetailExportInput"];
+                };
+            };
+            responses: {
+                /** @description Tệp đính kèm */
+                200: {
+                    headers: {
+                        "Content-Disposition"?: string;
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/csv": string;
+                        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                    };
+                };
+                /** @description Cần đăng nhập */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Không có quyền hoặc Origin không hợp lệ */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Không tìm thấy hoặc chưa bật tính năng */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Dữ liệu không hợp lệ, không có phiếu hoặc vượt giới hạn */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Không thể xử lý yêu cầu */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/stocktake-products": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Tìm SKU đã có đơn vị cơ bản cho phiếu kiểm (local/thử; quyền stocktake.view và stocktake.create). */
+        get: {
+            parameters: {
+                query?: {
+                    q?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StocktakeSearchItem"][];
+                    };
+                };
+                /** @description Lỗi phiên, quyền, phạm vi hoặc dữ liệu */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/stocktakes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Danh sách theo phạm vi quyền stocktake.view. Ngày lọc là ngày tạo theo giờ Việt Nam; categoryId khớp nhóm hiện tại và nhóm con. */
+        get: {
+            parameters: {
+                query?: {
+                    q?: string;
+                    product?: string;
+                    status?: "DRAFT" | "BALANCED" | "CANCELLED";
+                    from?: string;
+                    to?: string;
+                    creatorId?: string;
+                    categoryId?: string;
+                    page?: number;
+                    pageSize?: 10 | 20 | 50 | 100;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            items: components["schemas"]["StocktakeItem"][];
+                            hasMore: boolean;
+                            total: number;
+                            page: number;
+                            /** @enum {integer} */
+                            pageSize: 10 | 20 | 50 | 100;
+                            people: {
+                                creators: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                    active: boolean;
+                                }[];
+                            };
+                            categories: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                /** Format: uuid */
+                                parentId: string | null;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Lỗi phiên, quyền, phạm vi hoặc dữ liệu */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** @description Lưu nháp (local/thử), kiểm Origin, stocktake.view + stocktake.create. requestId lặp lại cùng nội dung không sinh phiếu khác. Không ghi tồn. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["StocktakeDraftInput"];
+                };
+            };
+            responses: {
+                /** @description Thành công */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StocktakeDetail"];
+                    };
+                };
+                /** @description Lỗi phiên, quyền, phạm vi hoặc dữ liệu */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/stocktakes/{id}/note": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** @description Sửa ghi chú có audit trên phiếu tạm hoặc đã cân bằng. */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["StocktakeEditNoteInput"];
+                };
+            };
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StocktakeDetail"];
+                    };
+                };
+                /** @description Lỗi phiên, quyền, phiên bản hoặc dữ liệu */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/api/v1/stocktakes/{id}/copy-candidate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Đọc SKU và tồn hiện tại để chuẩn bị bản sao; không sao chép số đếm hoặc tạo chứng từ. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StocktakeCopyCandidate"];
+                    };
+                };
+                /** @description Lỗi phiên, quyền, phiên bản hoặc dữ liệu */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/stocktakes/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Mở lại phiếu nháp đã lưu, cùng phạm vi quyền như danh sách. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StocktakeDetail"];
+                    };
+                };
+                /** @description Lỗi phiên, quyền, phạm vi hoặc dữ liệu */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** @description Sửa phiếu tạm theo phiên bản; không ghi tồn. */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["StocktakeEditDraftInput"];
+                };
+            };
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StocktakeDetail"];
+                    };
+                };
+                /** @description Lỗi phiên, quyền, phiên bản hoặc dữ liệu */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/api/v1/products/{id}/delete-check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Admin kiểm điều kiện xóa SKU (local/thử) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Thông tin xác nhận */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProductDeleteCheck"];
+                    };
+                };
+                /** @description Thiếu quyền, chưa bật, SKU không còn tồn tại hoặc không đủ điều kiện xóa */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/product-catalog/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Xuất XLSX hoặc CSV toàn bộ SKU theo bộ lọc và cột đã lưu (local/thử) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CatalogExportInput"];
+                };
+            };
+            responses: {
+                /** @description Tệp tải xuống, tối đa 50.000 SKU */
+                200: {
+                    headers: {
+                        "Content-Disposition"?: string;
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/csv": string;
+                        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                    };
+                };
+                /** @description Thiếu quyền, không có dữ liệu, vượt giới hạn hoặc lỗi tạo tệp */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/product-business-status/bulk/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Xem trước các SKU đã chọn trên trang hiện tại (local/thử) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["BulkStatusPreviewInput"];
+                };
+            };
+            responses: {
+                /** @description Kết quả trạng thái */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BulkStatusPreview"];
+                    };
+                };
+                /** @description Không đủ quyền, dữ liệu không hợp lệ hoặc trang/SKU đã thay đổi */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/product-business-status/bulk": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Đổi trạng thái lô SKU đã xác nhận trong một giao dịch (local/thử) */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["BulkStatusInput"];
+                };
+            };
+            responses: {
+                /** @description Kết quả trạng thái */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BulkStatusResult"];
+                    };
+                };
+                /** @description Không đủ quyền, dữ liệu không hợp lệ hoặc trang/SKU đã thay đổi */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/api/v1/product-business-status/{scope}/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                scope: "sku" | "group";
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** Xem chính xác SKU sẽ đổi trạng thái (chỉ local/thử) */
+        get: {
+            parameters: {
+                query: {
+                    active: boolean;
+                };
+                header?: never;
+                path: {
+                    scope: "sku" | "group";
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Đích thay đổi */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BusinessStatusPreview"];
+                    };
+                };
+                /** @description Chưa bật, hết phiên, thiếu quyền, yêu cầu không hợp lệ hoặc hàng đã thay đổi */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Đổi trạng thái đã xác nhận và ghi audit từng SKU (chỉ local/thử) */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    scope: "sku" | "group";
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["BusinessStatusInput"];
+                };
+            };
+            responses: {
+                /** @description Số SKU cập nhật */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BusinessStatusResult"];
+                    };
+                };
+                /** @description Chưa bật, hết phiên, thiếu quyền, yêu cầu không hợp lệ hoặc hàng đã thay đổi */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/api/v1/price-lists": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Đọc bảng giá phụ theo quyền xem giá */
+        get: {
+            parameters: {
+                query?: {
+                    activeOnly?: "true" | "false";
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Danh sách bảng giá */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SalePriceList"][];
+                    };
+                };
+                /** @description Không xử lý được bảng giá */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Tạo bảng phụ rỗng, chỉ Admin */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CreateSalePriceList"];
+                };
+            };
+            responses: {
+                /** @description Đã tạo */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SalePriceList"];
+                    };
+                };
+                /** @description Không xử lý được bảng giá */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/products/{id}/special-prices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** Đọc giá riêng đã lưu của SKU trong các bảng hiệu lực */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Giá riêng */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SpecialPrice"][];
+                    };
+                };
+                /** @description Không xử lý được bảng giá */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/products/{id}/shared-edit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** Xem trước các SKU đang hoạt động trong nhóm (chỉ local/thử) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SharedEditPreview"];
+                    };
+                };
+                /** @description Không thể sửa thông tin chung */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Lưu thông tin dùng chung sau khi xác nhận đúng bản xem trước (chỉ local/thử) */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SharedEditInput"];
+                };
+            };
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SharedEditResult"];
+                    };
+                };
+                /** @description Không thể sửa thông tin chung */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Không thể sửa thông tin chung */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/api/v1/products/{id}/units": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** Đọc cấu hình đơn vị của SKU theo quyền */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Danh sách đơn vị */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProductUnitSetting"][];
+                    };
+                };
+                /** @description Không tải được đơn vị */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/products/{id}/receiving-units": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** Đọc đơn vị đang dùng để nhập hàng, không trả giá bán */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Danh sách đơn vị */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ReceivingUnit"][];
+                    };
+                };
+                /** @description Không tải được đơn vị */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/product-image-uploads": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Tải ảnh nháp của tài khoản hiện tại */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/octet-stream": string;
+                };
+            };
+            responses: {
+                /** @description Ảnh nháp sẵn sàng */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                        };
+                    };
+                };
+                /** @description Không thể xử lý ảnh */
+                413: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Không thể xử lý ảnh */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/product-image-uploads/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Bỏ ảnh nháp chưa liên kết */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Ảnh nháp được lên lịch dọn */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Không thể xử lý ảnh */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/products/{id}/images": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** Đọc danh sách ảnh SKU được phép xem */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Danh sách theo thứ tự */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProductImage"][];
+                    };
+                };
+                /** @description Không thể xử lý ảnh */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/product-images/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** Đọc nội dung ảnh SKU qua phiên đăng nhập */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Ảnh */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "image/png": string;
+                        "image/jpeg": string;
+                        "image/webp": string;
+                    };
+                };
+                /** @description Không thể xử lý ảnh */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/suppliers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Danh sách nhà cung cấp
+         * @description Cần supplier.view. Staff chỉ đọc mã, tên, nhóm và metadata cơ bản; tìm điện thoại/ghi chú và đọc thông tin liên hệ/định danh chỉ Admin.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    q?: string;
+                    notes?: string;
+                    groupId?: string;
+                    page?: number;
+                    pageSize?: 10 | 20 | 50 | 100;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SupplierDirectoryPage"];
+                    };
+                };
+                /** @description Cần đăng nhập */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Không có quyền hoặc Origin không hợp lệ */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Dữ liệu không hợp lệ */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Không thể xử lý yêu cầu */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /**
+         * Tạo nhà cung cấp
+         * @description Chỉ Admin, giữ kiểm tra Origin. Mã NCC do server cấp. Gửi lại cùng requestId và nội dung không tạo bản ghi mới.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SupplierCreateInput"];
+                };
+            };
+            responses: {
+                /** @description Thành công */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SupplierDirectoryRecord"];
+                    };
+                };
+                /** @description Cần đăng nhập */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Không có quyền hoặc Origin không hợp lệ */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Trùng tên, requestId dùng cho dữ liệu khác hoặc cần đối soát bộ đếm */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Dữ liệu không hợp lệ */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Không thể xử lý yêu cầu */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchase-returns": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Danh sách phiếu trả hàng nhập */
+        get: operations["listPurchaseReturns"];
+        put?: never;
+        post: operations["createPurchaseReturnDraft"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchase-returns/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Chi tiết phiếu trả hàng nhập */
+        get: operations["readPurchaseReturn"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["updatePurchaseReturnDraft"];
+        trace?: never;
+    };
+    "/api/v1/purchase-returns/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["cancelPurchaseReturnDraft"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchase-returns/{id}/note": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["updatePurchaseReturnNote"];
+        trace?: never;
+    };
+    "/api/v1/purchase-return-sources": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Phiếu nhập đã hoàn thành có thể làm nguồn trả */
+        get: operations["listPurchaseReturnSources"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchase-return-sources/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Xem các dòng và lượng còn trả được của phiếu gốc */
+        get: operations["readPurchaseReturnSource"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/suppliers/{id}/purchase-returns": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lịch sử phiếu trả hàng nhập của nhà cung cấp */
+        get: operations["listSupplierPurchaseReturns"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/suppliers/{id}/receipts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lịch sử phiếu nhập đã hoàn thành, theo quyền xem phiếu */
+        get: operations["listSupplierReceiptHistory"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/suppliers/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Xem thông tin nhà cung cấp
+         * @description Cần supplier.view; trường liên hệ và định danh chỉ trả cho Admin.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SupplierDirectoryRecord"];
+                    };
+                };
+                /** @description Cần đăng nhập */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Không có quyền hoặc Origin không hợp lệ */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Không tìm thấy nhà cung cấp */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Dữ liệu không hợp lệ */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Không thể xử lý yêu cầu */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Sửa thông tin nhà cung cấp
+         * @description Chỉ Admin. Gửi expectedVersion để tránh ghi đè. Không sửa mã, công nợ hay chứng từ; chỉ đổi các trường khách gửi.
+         */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SupplierPatchInput"];
+                };
+            };
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SupplierDirectoryRecord"];
+                    };
+                };
+                /** @description Cần đăng nhập */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Không có quyền hoặc Origin không hợp lệ */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Không tìm thấy nhà cung cấp */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Tên trùng hoặc phiên bản đã thay đổi */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Dữ liệu không hợp lệ */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Không thể xử lý yêu cầu */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/api/v1/supplier-list-columns": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Đọc cấu hình cột nhà cung cấp theo tài khoản */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SupplierListColumns"];
+                    };
+                };
+                /** @description Cần đăng nhập */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Không có quyền hoặc Origin không hợp lệ */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Không thể xử lý yêu cầu */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        /**
+         * Lưu hoặc khôi phục cột nhà cung cấp
+         * @description Danh sách rỗng khôi phục cột mặc định theo quyền. Staff chỉ dùng các cột cơ bản.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SupplierListColumns"];
+                };
+            };
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SupplierListColumns"];
+                    };
+                };
+                /** @description Cần đăng nhập */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Không có quyền hoặc Origin không hợp lệ */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Dữ liệu không hợp lệ, không có bản ghi hoặc vượt giới hạn */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Không thể xử lý yêu cầu */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/suppliers/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Xuất danh sách nhà cung cấp
+         * @description Chỉ Admin. Xuất đúng ID đã chọn hoặc toàn bộ kết quả lọc, với thứ tự cột đã lưu. Không xuất công nợ.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SupplierExportInput"];
+                };
+            };
+            responses: {
+                /** @description Tệp đính kèm */
+                200: {
+                    headers: {
+                        "Content-Disposition"?: string;
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/csv": string;
+                        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                    };
+                };
+                /** @description Cần đăng nhập */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Không có quyền hoặc Origin không hợp lệ */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Lựa chọn đã thay đổi */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Dữ liệu không hợp lệ, không có bản ghi hoặc vượt giới hạn */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Đang có lượt xuất khác */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Không thể xử lý yêu cầu */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/supplier-groups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Danh sách nhóm nhà cung cấp
+         * @description Cần supplier.view; ghi chú nhóm chỉ trả cho Admin.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SupplierDirectoryGroup"][];
+                    };
+                };
+                /** @description Cần đăng nhập */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Không có quyền hoặc Origin không hợp lệ */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Dữ liệu không hợp lệ */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Không thể xử lý yêu cầu */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /**
+         * Tạo nhóm nhà cung cấp
+         * @description Nhóm phẳng, không có nhóm cha. Chỉ Admin.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SupplierGroupCreateInput"];
+                };
+            };
+            responses: {
+                /** @description Thành công */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SupplierDirectoryGroup"];
+                    };
+                };
+                /** @description Cần đăng nhập */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Không có quyền hoặc Origin không hợp lệ */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Trùng tên nhóm nhà cung cấp */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Dữ liệu không hợp lệ */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Không thể xử lý yêu cầu */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/product-suppliers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Tìm nhà cung cấp để gán vào hàng hóa
+         * @description Cần product.view và supplier.view. Trả tối đa 100 ID và tên.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    q?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Danh sách nhà cung cấp */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            name: string;
+                        }[];
+                    };
+                };
+                /** @description Không thể tải danh sách */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/catalog-settings/{kind}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kind: "categories" | "brands" | "locations";
+            };
+            cookie?: never;
+        };
+        /**
+         * Đọc danh mục hàng hóa
+         * @description Cần product.view. Số SKU gán trực tiếp, không cộng nhóm con; chỉ người có quyền xem hàng ngừng bán mới được tính các SKU đó.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Tìm theo một phần tên, không phân biệt hoa thường. */
+                    q?: string;
+                };
+                header?: never;
+                path: {
+                    kind: "categories" | "brands" | "locations";
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Danh mục */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CatalogSettingListItem"][];
+                    };
+                };
+                /** @description Cần đăng nhập */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Không đủ quyền hoặc Origin không hợp lệ */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Dữ liệu không hợp lệ */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Lỗi hệ thống */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /**
+         * Tạo mục danh mục
+         * @description Admin hoặc Staff có product.create hay product.edit. Vị trí được tạo trong kho duy nhất đang hoạt động.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    kind: "categories" | "brands" | "locations";
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CatalogSettingInput"];
+                };
+            };
+            responses: {
+                /** @description Đã tạo */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CatalogSetting"];
+                    };
+                };
+                /** @description Cần đăng nhập */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Không đủ quyền hoặc Origin không hợp lệ */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Trùng tên, mục đang dùng, nhóm cha gây vòng hoặc trạng thái không cho phép */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Dữ liệu không hợp lệ */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Lỗi hệ thống */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/catalog-settings/{kind}/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kind: "categories" | "brands" | "locations";
+                id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Xóa mục danh mục
+         * @description Chỉ Admin. Không xóa nhóm còn con hoặc danh mục đang có SKU sử dụng.
+         */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    kind: "categories" | "brands" | "locations";
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Đã xóa */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Cần đăng nhập */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Không đủ quyền hoặc Origin không hợp lệ */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Không tìm thấy mục danh mục */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Trùng tên, mục đang dùng, nhóm cha gây vòng hoặc trạng thái không cho phép */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Dữ liệu không hợp lệ */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Lỗi hệ thống */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        /**
+         * Sửa mục danh mục
+         * @description Chỉ Admin. Nhóm chuyển cha được xếp cuối danh sách cùng cấp mới.
+         */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    kind: "categories" | "brands" | "locations";
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CatalogSettingInput"];
+                };
+            };
+            responses: {
+                /** @description Đã cập nhật */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CatalogSetting"];
+                    };
+                };
+                /** @description Cần đăng nhập */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Không đủ quyền hoặc Origin không hợp lệ */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Không tìm thấy mục danh mục */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Trùng tên, mục đang dùng, nhóm cha gây vòng hoặc trạng thái không cho phép */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Dữ liệu không hợp lệ */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Lỗi hệ thống */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/api/v1/catalog-settings/categories/order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Đổi thứ tự nhóm hàng cùng cấp
+         * @description Chỉ Admin. Gửi đủ các nhóm trực thuộc một cha theo thứ tự mới. Không đổi nhóm cha.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CategoryOrderInput"];
+                };
+            };
+            responses: {
+                /** @description Đã sắp xếp */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Cần đăng nhập */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Không đủ quyền hoặc Origin không hợp lệ */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Danh sách nhóm cùng cấp đã thay đổi; cần tải lại */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Dữ liệu không hợp lệ */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Lỗi hệ thống */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/session": {
         parameters: {
             query?: never;
@@ -27,6 +3928,15 @@ export interface paths {
                     };
                     content: {
                         "application/json": components["schemas"]["User"];
+                    };
+                };
+                /** @description Cần đăng nhập */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
                     };
                 };
                 /** @description Problem */
@@ -58,7 +3968,11 @@ export interface paths {
         get: {
             parameters: {
                 query?: {
+                    /** @description Chỉ với purchase.view và purchase.create. Trả trường tối thiểu, gồm cả SKU ngừng kinh doanh và cờ active. Không kết hợp unitStatus. */
+                    usage?: "receiving";
                     q?: string;
+                    /** @description ADMIN có thể rà cả SKU ngừng kinh doanh chưa gán đơn vị. */
+                    unitStatus?: "unassigned";
                 };
                 header?: never;
                 path?: never;
@@ -72,7 +3986,34 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["Product"][];
+                        "application/json": (components["schemas"]["Product"] | components["schemas"]["PurchasePickerProduct"])[];
+                    };
+                };
+                /** @description Cần đăng nhập */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Không đủ quyền */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Dữ liệu không hợp lệ */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
                     };
                 };
                 /** @description Problem */
@@ -87,6 +4028,10 @@ export interface paths {
             };
         };
         put?: never;
+        /**
+         * Tạo SKU với đơn vị cơ bản (product.create)
+         * @description Tạo SKU độc lập (product.create). Kiểm tra Origin. Nếu bỏ qua, tồn tối thiểu mặc định là 5 và tồn tối đa mặc định là 999999999. Tồn tối đa phải lớn hơn hoặc bằng tồn tối thiểu.
+         */
         post: {
             parameters: {
                 query?: never;
@@ -109,7 +4054,513 @@ export interface paths {
                         "application/json": components["schemas"]["Product"];
                     };
                 };
+                /** @description Cần đăng nhập */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Không đủ quyền */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Xung đột dữ liệu */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Dữ liệu không hợp lệ */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
                 /** @description Problem */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/units": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Danh mục đơn vị tính (product.view) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Danh mục được sắp theo tên */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Unit"][];
+                    };
+                };
+                /** @description Cần đăng nhập */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Thiếu quyền hoặc Origin không hợp lệ */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Tạo đơn vị tính (ADMIN) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["UnitInput"];
+                };
+            };
+            responses: {
+                /** @description Đã tạo */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Unit"];
+                    };
+                };
+                /** @description Cần đăng nhập */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Thiếu quyền hoặc Origin không hợp lệ */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Xung đột dữ liệu */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Dữ liệu không hợp lệ */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/units/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Xóa đơn vị tính chưa được dùng (ADMIN) */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Đã xóa */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Cần đăng nhập */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Thiếu quyền hoặc Origin không hợp lệ */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Không tìm thấy bản ghi */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Xung đột dữ liệu */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Dữ liệu không hợp lệ */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        /** Đổi tên đơn vị tính (ADMIN) */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["UnitInput"];
+                };
+            };
+            responses: {
+                /** @description Đã lưu */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Unit"];
+                    };
+                };
+                /** @description Cần đăng nhập */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Thiếu quyền hoặc Origin không hợp lệ */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Không tìm thấy bản ghi */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Xung đột dữ liệu */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Dữ liệu không hợp lệ */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/api/v1/products/{id}/base-unit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /** Gán đơn vị cơ bản cho SKU (ADMIN) */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ProductBaseUnitInput"];
+                };
+            };
+            responses: {
+                /** @description SKU đã gán đơn vị */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Product"];
+                    };
+                };
+                /** @description Cần đăng nhập */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Thiếu quyền hoặc Origin không hợp lệ */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Không tìm thấy bản ghi */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Xung đột dữ liệu */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Dữ liệu không hợp lệ */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/products/{id}/stock-balance-cost": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Đọc giá vốn hiện tại của một SKU (chỉ Admin)
+         * @description Cần phiên Admin và product.view. Giá vốn bình quân theo đơn vị cơ bản của kho đang hoạt động; null là chưa biết. Không thay đổi tồn kho.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Giá vốn bình quân hiện tại */
+                200: {
+                    headers: {
+                        "Cache-Control"?: string;
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            averageCost: string | null;
+                        };
+                    };
+                };
+                /** @description Thiếu phiên/quyền hoặc không tìm thấy SKU */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/products/{id}/stock-ledger/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Xuất tối đa 100 giao dịch mới nhất trong Thẻ kho của SKU (local/thử)
+         * @description Yêu cầu product.view, product.ledger.view và Origin hợp lệ. Giữ cùng phạm vi SKU, quyền xem chứng từ và thứ tự như Thẻ kho.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        format: "xlsx" | "csv";
+                    };
+                };
+            };
+            responses: {
+                /** @description Tệp tải xuống, không lưu cache */
+                200: {
+                    headers: {
+                        "Content-Disposition"?: string;
+                        "Cache-Control"?: string;
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/csv": string;
+                        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                    };
+                };
+                /** @description Chưa bật, không có quyền, SKU không có trong phạm vi, hoặc Thẻ kho trống */
                 default: {
                     headers: {
                         [name: string]: unknown;
@@ -133,6 +4584,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** @description Tối đa 100 biến động đã ghi sổ của SKU, mới nhất theo phiên bản số dư rồi ID. Chỉ phiếu nhập có chi tiết nguồn theo quyền. Giá vốn chỉ trả cho Admin. */
         get: {
             parameters: {
                 query?: never;
@@ -147,10 +4599,29 @@ export interface paths {
                 /** @description Success */
                 200: {
                     headers: {
+                        "Cache-Control"?: string;
                         [name: string]: unknown;
                     };
                     content: {
                         "application/json": components["schemas"]["Movement"][];
+                    };
+                };
+                /** @description Cần đăng nhập */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Không đủ quyền */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
                     };
                 };
                 /** @description Problem */
@@ -170,6 +4641,91 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/api/v1/receipt-workspace-products": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** listReceiptWorkspaceProducts */
+        get: operations["listReceiptWorkspaceProducts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/receipt-workspace-receivers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** listReceiptWorkspaceReceivers */
+        get: operations["listReceiptWorkspaceReceivers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchase-receipts/workspace": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** createReceiptWorkspace */
+        post: operations["createReceiptWorkspace"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchase-receipts/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** cancelReceiptWorkspace */
+        post: operations["cancelReceiptWorkspace"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchase-receipts/{id}/note": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** updateCompletedReceiptNote */
+        patch: operations["updateCompletedReceiptNote"];
         trace?: never;
     };
     "/api/v1/purchase-receipts": {
@@ -195,6 +4751,24 @@ export interface paths {
                     };
                     content: {
                         "application/json": components["schemas"]["ReceiptSummary"][];
+                    };
+                };
+                /** @description Cần đăng nhập */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Không đủ quyền */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
                     };
                 };
                 /** @description Problem */
@@ -231,6 +4805,24 @@ export interface paths {
                         "application/json": components["schemas"]["ReceiptState"];
                     };
                 };
+                /** @description Cần đăng nhập */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Không đủ quyền */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
                 /** @description Problem */
                 default: {
                     headers: {
@@ -242,6 +4834,181 @@ export interface paths {
                 };
             };
         };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchase-receipts/directory": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Danh sách phiếu nhập theo bộ lọc và quyền */
+        get: operations["listReceiptDirectory"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchase-receipts/{id}/workspace": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Đọc phiếu nhập theo quyền */
+        get: operations["readReceiptWorkspace"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** updateReceiptWorkspace */
+        patch: operations["updateReceiptWorkspace"];
+        trace?: never;
+    };
+    "/api/v1/purchase-receipts/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Returns the saved snapshot for a completed receipt, with the current document status. Requires purchase.view within the document scope. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Completed receipt */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CompletedReceiptDetail"];
+                    };
+                };
+                /** @description Cần đăng nhập */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Không đủ quyền */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Receipt is missing or is still a draft (RECEIPT_NOT_FOUND) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Problem */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchase-returns/{id}/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Xem trước phiếu trả hàng nhập */
+        post: operations["previewPurchaseReturn"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchase-returns/{id}/post": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Hoàn thành phiếu trả hàng nhập */
+        post: operations["postPurchaseReturn"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchase-receipts/{id}/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["previewReceiptWorkspace"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchase-receipts/{id}/post": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["postReceiptWorkspace"];
         delete?: never;
         options?: never;
         head?: never;
@@ -275,6 +5042,24 @@ export interface paths {
                     };
                     content: {
                         "application/json": components["schemas"]["CompletedReceipt"];
+                    };
+                };
+                /** @description Cần đăng nhập */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Không đủ quyền */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
                     };
                 };
                 /** @description Problem */
@@ -321,6 +5106,24 @@ export interface paths {
                         "application/pdf": string;
                     };
                 };
+                /** @description Cần đăng nhập */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Không đủ quyền */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
                 /** @description Problem */
                 default: {
                     headers: {
@@ -338,16 +5141,2678 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/product-catalog": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Danh sách nhóm hàng và SKU theo trang */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Mặc định đang kinh doanh. Cần product.inactive.view để chọn inactive hoặc all. Khi bỏ qua tham số, ADMIN rà đơn vị chưa gán vẫn thấy cả SKU ngừng. */
+                    businessStatus?: "active" | "inactive" | "all";
+                    /** @description Bán trực tiếp theo cờ của đơn vị cơ bản. Bỏ qua để lấy cả SKU chưa gán đơn vị. */
+                    directSale?: "yes" | "no";
+                    /** @description Chỉ kèm ID ảnh đầu của mỗi SKU trên trang. Xem tệp vẫn cần quyền xem hàng hóa. */
+                    includePrimaryImage?: true;
+                    /** @description product.view. Trả lựa chọn lọc và số SKU theo các điều kiện khác. */
+                    includeFilters?: true;
+                    /** @description Lặp tham số để chọn nhiều giá trị. Nhóm hàng gồm cả nhóm con. */
+                    categoryId?: string[];
+                    /** @description Lặp tham số để chọn nhiều giá trị. Nhóm hàng gồm cả nhóm con. */
+                    brandId?: string[];
+                    /** @description Lặp tham số để chọn nhiều giá trị. Nhóm hàng gồm cả nhóm con. */
+                    locationId?: string[];
+                    /** @description Lặp tham số để chọn nhiều giá trị. Nhóm hàng gồm cả nhóm con. */
+                    supplierId?: string[];
+                    /** @description UUID thuộc tính, dấu hai chấm, giá trị. Các thuộc tính phải khớp cùng SKU. */
+                    attributeValue?: string[];
+                    /** @description Tìm một phần mã SKU, tên SKU/Product hoặc mã vạch. Tên hỗ trợ tiếng Việt không dấu; mã vạch khớp đúng chữ hoa/thường. */
+                    q?: string;
+                    /** @description Tìm nâng cao theo mã SKU hoặc tên SKU/Product, hỗ trợ tên không dấu. */
+                    codeName?: string;
+                    /** @description Tìm trong mô tả hoặc ghi chú đặt hàng. Kết hợp các điều kiện tìm và lọc trên cùng SKU trước khi phân trang. */
+                    notes?: string;
+                    /** @description Từ đầu ngày theo giờ Việt Nam. */
+                    createdFrom?: string;
+                    /** @description Đến hết ngày theo giờ Việt Nam. */
+                    createdTo?: string;
+                    /** @description in: tồn > 0; out: tồn ≤ 0; below-min: tồn ≤ tối thiểu của SKU; low-stock: SKU đang kinh doanh với 0 < tồn ≤ tối thiểu; above-max: tồn > tối đa của SKU; range: cần ít nhất một cận stockFrom hoặc stockTo. Lọc trên cùng SKU trước khi gom nhóm và phân trang. */
+                    stock?: "in" | "out" | "below-min" | "low-stock" | "above-max" | "range";
+                    /** @description Cận dưới bao gồm giá trị tại cận. Chỉ dùng với stock=range. */
+                    stockFrom?: number;
+                    /** @description Cận trên bao gồm giá trị tại cận. Chỉ dùng với stock=range. Nếu gửi cả hai cận, stockTo phải lớn hơn hoặc bằng stockFrom. */
+                    stockTo?: number;
+                    unitStatus?: "unassigned";
+                    /** @description Giới hạn danh sách theo SKU yêu thích của tài khoản hiện tại trước khi gom nhóm và phân trang. */
+                    starredOnly?: true;
+                    page?: number;
+                    pageSize?: 10 | 20 | 50 | 100;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Trang tính theo Product, các SKU con không chiếm dòng riêng */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProductCatalogPage"];
+                    };
+                };
+                /** @description Cần đăng nhập */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Không có quyền dùng bộ lọc danh mục */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Dữ liệu không hợp lệ */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/receipt-list-columns": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Đọc cột phiếu nhập theo tài khoản */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ReceiptListColumns"];
+                    };
+                };
+                /** @description Cần đăng nhập */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Không có quyền hoặc Origin không hợp lệ */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Không thể xử lý yêu cầu */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        /**
+         * Lưu cột phiếu nhập theo tài khoản
+         * @description Gửi danh sách rỗng để đặt lại cột mặc định. Cột tiền chỉ Admin.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ReceiptListColumns"];
+                };
+            };
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ReceiptListColumns"];
+                    };
+                };
+                /** @description Cần đăng nhập */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Không có quyền hoặc Origin không hợp lệ */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Dữ liệu không hợp lệ, không có phiếu hoặc vượt giới hạn */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Không thể xử lý yêu cầu */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchase-receipts/{id}/favorite": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Đánh dấu sao phiếu nhập theo tài khoản */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ReceiptFavorite"];
+                };
+            };
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ReceiptFavorite"];
+                    };
+                };
+                /** @description Cần đăng nhập */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Không có quyền hoặc Origin không hợp lệ */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Không tìm thấy phiếu nhập */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Dữ liệu không hợp lệ, không có phiếu hoặc vượt giới hạn */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Không thể xử lý yêu cầu */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchase-receipts/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Xuất Excel hoặc CSV phiếu nhập đã chọn hoặc theo toàn bộ bộ lọc
+         * @description Chỉ Admin. Dùng cột hiện hành theo tài khoản và không thay đổi chứng từ.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ReceiptExportInput"];
+                };
+            };
+            responses: {
+                /** @description Tệp phiếu nhập */
+                200: {
+                    headers: {
+                        "Content-Disposition"?: string;
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/csv": string;
+                        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                    };
+                };
+                /** @description Cần đăng nhập */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Không có quyền hoặc Origin không hợp lệ */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Phiếu đã chọn không còn truy cập được */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Dữ liệu không hợp lệ, không có phiếu hoặc vượt giới hạn */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Đang có lượt xuất khác */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Không thể xử lý yêu cầu */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchase-return-sources/{id}/template": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Tải mẫu XLSX theo phiếu nhập nguồn của phiếu trả
+         * @description Cần purchase.view, purchase.return.view, purchase.return.create và quyền xem phiếu gốc. Mẫu chỉ chứa ID các dòng gốc còn được trả, không ghi bản nháp.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Mẫu ba cột trả hàng nhập */
+                200: {
+                    headers: {
+                        "Content-Disposition"?: string;
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                    };
+                };
+                /** @description Cần đăng nhập */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Không có quyền */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Không tìm thấy phiếu nhập nguồn */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Nguồn không còn đủ điều kiện */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Không đúng ID phiếu */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Không thể tải mẫu */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchase-return-list-columns": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Đọc cột phiếu trả hàng nhập theo tài khoản */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PurchaseReturnListColumns"];
+                    };
+                };
+                /** @description Cần đăng nhập */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Không có quyền hoặc Origin không hợp lệ */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Không thể xử lý yêu cầu */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        /**
+         * Lưu cột phiếu trả hàng nhập theo tài khoản
+         * @description Gửi danh sách rỗng để đặt lại cột mặc định. Cột tiền chỉ Admin.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["PurchaseReturnListColumns"];
+                };
+            };
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PurchaseReturnListColumns"];
+                    };
+                };
+                /** @description Cần đăng nhập */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Không có quyền hoặc Origin không hợp lệ */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Dữ liệu không hợp lệ, không có phiếu hoặc vượt giới hạn */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Không thể xử lý yêu cầu */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchase-returns/{id}/favorite": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Đánh dấu sao phiếu trả hàng nhập theo tài khoản */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["PurchaseReturnFavorite"];
+                };
+            };
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PurchaseReturnFavorite"];
+                    };
+                };
+                /** @description Cần đăng nhập */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Không có quyền hoặc Origin không hợp lệ */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Không tìm thấy phiếu trả hàng nhập */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Dữ liệu không hợp lệ, không có phiếu hoặc vượt giới hạn */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Không thể xử lý yêu cầu */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchase-returns/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Xuất Excel hoặc CSV phiếu trả hàng nhập theo tập chọn hoặc bộ lọc
+         * @description Chỉ Admin. Dùng cột hiện hành theo tài khoản và không thay đổi chứng từ.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["PurchaseReturnExportInput"];
+                };
+            };
+            responses: {
+                /** @description Tệp danh sách phiếu */
+                200: {
+                    headers: {
+                        "Content-Disposition"?: string;
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/csv": string;
+                        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                    };
+                };
+                /** @description Cần đăng nhập */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Không có quyền hoặc Origin không hợp lệ */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Phiếu đã chọn không còn truy cập được */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Dữ liệu không hợp lệ, không có phiếu hoặc vượt giới hạn */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Đang có lượt xuất khác */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Không thể xử lý yêu cầu */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/product-list-columns": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Đọc cấu hình cột của tài khoản hiện tại */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Cấu hình cột */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProductListColumns"];
+                    };
+                };
+                /** @description Cần đăng nhập */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Không đủ quyền */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        /** Lưu cấu hình cột của tài khoản hiện tại */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ProductListColumns"];
+                };
+            };
+            responses: {
+                /** @description Cấu hình đã lưu */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProductListColumns"];
+                    };
+                };
+                /** @description Cần đăng nhập */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Origin không hợp lệ */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Dữ liệu không hợp lệ */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/product-attributes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Đọc danh mục thuộc tính (product.view) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Danh sách theo tên */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProductAttribute"][];
+                    };
+                };
+                /** @description Cần đăng nhập */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Thiếu quyền hoặc Origin không hợp lệ */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Tạo thuộc tính (ADMIN) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ProductAttributeInput"];
+                };
+            };
+            responses: {
+                /** @description Đã tạo */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProductAttribute"];
+                    };
+                };
+                /** @description Cần đăng nhập */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Thiếu quyền hoặc Origin không hợp lệ */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description ATTRIBUTE_DUPLICATE: Tên thuộc tính đã tồn tại */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Dữ liệu không hợp lệ */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/product-attributes/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Xóa thuộc tính chưa được sử dụng (ADMIN) */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Đã xóa */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Cần đăng nhập */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Thiếu quyền hoặc Origin không hợp lệ */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Không tìm thấy thuộc tính */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description ATTRIBUTE_IN_USE: Thuộc tính đang được sử dụng */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Dữ liệu không hợp lệ */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        /** Đổi tên thuộc tính (ADMIN) */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ProductAttributeInput"];
+                };
+            };
+            responses: {
+                /** @description Đã lưu */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProductAttribute"];
+                    };
+                };
+                /** @description Cần đăng nhập */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Thiếu quyền hoặc Origin không hợp lệ */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Không tìm thấy thuộc tính */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description ATTRIBUTE_DUPLICATE: Tên thuộc tính đã tồn tại */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Dữ liệu không hợp lệ */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/api/v1/product-groups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Tạo Product và các SKU biến thể trong một giao dịch (product.create + price.edit)
+         * @description Chỉ gửi tổ hợp sẽ lưu. Tối đa 100 tổ hợp tính từ toàn bộ giá trị khai báo. Tồn đầu của từng SKU bằng 0.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ProductGroupInput"];
+                };
+            };
+            responses: {
+                /** @description Đã tạo nhóm và các SKU */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProductGroupCreated"];
+                    };
+                };
+                /** @description Cần đăng nhập */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Thiếu quyền hoặc Origin không hợp lệ */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description SKU_DUPLICATE hoặc BARCODE_DUPLICATE */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Dữ liệu không hợp lệ */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/products/{id}/related-skus": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Đọc các SKU cùng Product (đã đăng nhập)
+         * @description Trả danh sách theo mã SKU, gồm SKU đang xem và các SKU cùng nhóm đang hoạt động. Với SKU đơn, trả danh sách rỗng. Quyền product.inactive.view cho phép mở SKU ngừng kinh doanh.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Các SKU thuộc cùng Product */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Product"][];
+                    };
+                };
+                /** @description Cần đăng nhập */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Không đủ quyền */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Không tìm thấy hàng hóa */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description ID không hợp lệ */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /**
+         * Thêm SKU cùng loại (product.create + price.edit)
+         * @description Dùng cùng các thuộc tính của SKU trong nhóm. Khi chuyển hàng đơn, gửi conversion với tổ hợp đã xác nhận của SKU gốc. SKU gốc giữ mã, tồn và lịch sử. SKU mới có tồn 0.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["RelatedSkuInput"];
+                };
+            };
+            responses: {
+                /** @description Đã thêm SKU vào nhóm */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RelatedSkuCreated"];
+                    };
+                };
+                /** @description Cần đăng nhập */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Thiếu quyền hoặc Origin không hợp lệ */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Không tìm thấy SKU đang kinh doanh */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description SKU_DUPLICATE, BARCODE_DUPLICATE, VARIANT_DUPLICATE hoặc PRODUCT_ALREADY_GROUPED */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Dữ liệu hoặc tổ hợp thuộc tính không hợp lệ, hoặc SKU gốc cần bổ sung đơn vị hay giá bán */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/products/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Admin xóa vĩnh viễn SKU đủ điều kiện khi xác nhận chính xác mã (local/thử) */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ProductDeletionInput"];
+                };
+            };
+            responses: {
+                /** @description Đã xóa */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Thiếu quyền, chưa bật, SKU không còn tồn tại hoặc không đủ điều kiện xóa */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        /**
+         * Sửa thông tin một SKU đang kinh doanh (product.edit)
+         * @description Kiểm tra Origin. Chỉ cập nhật trường được gửi. Mã vạch rỗng hoặc null xóa mã vạch. Sau khi cập nhật, tồn tối đa phải lớn hơn hoặc bằng tồn tối thiểu. Trả SKU sau khi cập nhật.
+         */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ProductUpdateInput"];
+                };
+            };
+            responses: {
+                /** @description SKU sau khi cập nhật */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Product"];
+                    };
+                };
+                /** @description Cần đăng nhập */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Thiếu quyền hoặc Origin không hợp lệ */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Không tìm thấy hàng hóa đang kinh doanh */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description SKU_DUPLICATE, BARCODE_DUPLICATE, VARIANT_DUPLICATE hoặc VARIANT_CHANGED */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Dữ liệu không hợp lệ */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/api/v1/product-copies/{kind}/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kind: "single" | "group";
+                /** @description ID SKU gốc nếu kind=single hoặc ID nhóm gốc nếu kind=group. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        /**
+         * Đọc dữ liệu điền sẵn khi sao chép hàng hóa (product.create)
+         * @description Đọc hàng đơn hoặc mọi SKU đang kinh doanh trong nhóm theo mã SKU. Không tạo bản sao.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    kind: "single" | "group";
+                    /** @description ID SKU gốc nếu kind=single hoặc ID nhóm gốc nếu kind=group. */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Cấu hình điền sẵn */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProductCopyDraft"];
+                    };
+                };
+                /** @description Cần đăng nhập */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Thiếu quyền */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Không tìm thấy hàng đơn hoặc nhóm có SKU đang kinh doanh */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Dữ liệu hoặc nguồn sao chép không hợp lệ */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /**
+         * Lưu bản sao hàng đơn hoặc nhóm độc lập (product.create)
+         * @description Nhập mã mới cho từng dòng được chọn. Lưu trong một giao dịch. Giá có thể bỏ trống ở hàng đơn và bắt buộc ở nhóm. Tồn đầu từng SKU bằng 0.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    kind: "single" | "group";
+                    /** @description ID SKU gốc nếu kind=single hoặc ID nhóm gốc nếu kind=group. */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ProductCopyInput"];
+                };
+            };
+            responses: {
+                /** @description Đã tạo bản sao */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProductCopyCreated"];
+                    };
+                };
+                /** @description Cần đăng nhập */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Thiếu quyền hoặc Origin không hợp lệ */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Không tìm thấy hàng đơn hoặc nhóm có SKU đang kinh doanh */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Trùng mã SKU, mã vạch hoặc tổ hợp thuộc tính */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Dữ liệu hoặc nguồn sao chép không hợp lệ */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/products/{id}/favorite": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Cập nhật trạng thái yêu thích của SKU cho tài khoản hiện tại
+         * @description Yêu cầu phiên đăng nhập và Origin hợp lệ. Gửi lặp lại cùng một trạng thái sẽ trả về kết quả thành công.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ProductFavorite"];
+                };
+            };
+            responses: {
+                /** @description Trạng thái yêu thích đã lưu */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProductFavorite"];
+                    };
+                };
+                /** @description Cần đăng nhập */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Origin không hợp lệ */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description SKU không tồn tại hoặc nằm ngoài phạm vi hiển thị của tài khoản */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Dữ liệu không hợp lệ */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/products/{id}/notes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        /**
+         * Đọc mô tả, ghi chú của SKU (đã đăng nhập)
+         * @description ADMIN có thể đọc ghi chú của SKU ngừng kinh doanh.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Mô tả và ghi chú theo SKU */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProductNotes"];
+                    };
+                };
+                /** @description Cần đăng nhập */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Không đủ quyền */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Không tìm thấy SKU trong phạm vi truy cập */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description ID hoặc dữ liệu không hợp lệ */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Sửa mô tả, ghi chú của một SKU đang kinh doanh (product.edit)
+         * @description Chỉ sửa trường đã gửi. Chuỗi rỗng dùng để xóa nội dung. Lưu dưới dạng văn bản thuần.
+         */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ProductNotesInput"];
+                };
+            };
+            responses: {
+                /** @description Mô tả và ghi chú theo SKU */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProductNotes"];
+                    };
+                };
+                /** @description Cần đăng nhập */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Thiếu quyền hoặc Origin không hợp lệ */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Không tìm thấy SKU trong phạm vi truy cập */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description ID hoặc dữ liệu không hợp lệ */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
-        User: {
+        BookingMutationResult: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            /** @enum {string} */
+            status: "DRAFT" | "OPEN" | "CANCELLED" | "COMPLETED";
+        };
+        BookingInput: {
+            /** Format: uuid */
+            requestId: string;
+            note?: string;
+            lines: {
+                /** Format: uuid */
+                productId: string;
+                /** Format: uuid */
+                unitId?: string;
+                quantity: number;
+            }[];
+        };
+        BookingListItem: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            /** @enum {string} */
+            status: "DRAFT" | "OPEN" | "CANCELLED" | "COMPLETED";
+            /** Format: date-time */
+            createdAt: string;
+            note: string;
+            canOpen: boolean;
+            canCancel: boolean;
+            canConvert: boolean;
+            lines: {
+                /** Format: uuid */
+                productId: string;
+                sku: string;
+                name: string;
+                /** Format: uuid */
+                unitId: string;
+                unit: string;
+                quantity: number;
+                quantityBase: number;
+                unitPriceVnd: string;
+            }[];
+        };
+        StocktakeItem: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            /** @enum {string} */
+            status: "DRAFT" | "BALANCED" | "CANCELLED";
+            note: string;
+            /** Format: date-time */
+            createdAt: string;
+            creator: string;
+            /** Format: uuid */
+            creatorId: string;
+            /** Format: date-time */
+            updatedAt: string;
+            /** Format: date-time */
+            finalizedAt: string | null;
+            /** Format: uuid */
+            finalizedBy: string | null;
+            finalizedByName: string | null;
+            cancelReason: string | null;
+            version: number;
+            lineCount: number;
+            countedCount: number;
+            differenceCount: number;
+            netDelta: number | null;
+            totalActual: number | null;
+            totalIncrease: number | null;
+            totalDecrease: number | null;
+            increaseValueVnd: string | null;
+            decreaseValueVnd: string | null;
+            canEdit: boolean;
+            canEditNote: boolean;
+            canUpdateNote: boolean;
+            canCopy: boolean;
+            canBalance: boolean;
+            canCancel: boolean;
+            /** @description Giá trị lệch ròng chính xác sau cân bằng; chỉ Admin được đọc. */
+            valueVnd: string | null;
+        };
+        StocktakeBalancePreview: {
+            /** Format: uuid */
+            id: string;
+            version: number;
+            canBalance: boolean;
+            previewToken: string | null;
+            lines: {
+                /** Format: uuid */
+                productId: string;
+                sku: string;
+                unit: string;
+                onHand: number;
+                actual: number | null;
+                delta: number | null;
+                currentOnHand: number;
+                currentVersion: number;
+                requiresInitialCost: boolean;
+                /** @enum {string|null} */
+                issue: "UNCOUNTED" | "RECOUNT" | "UNIT_CHANGED" | "COST_REQUIRED" | "COST_INVALID" | null;
+                valueVnd: string | null;
+            }[];
+            totalIncrease: number;
+            totalDecrease: number;
+            netDelta: number;
+            reason: string | null;
+            valueVnd: string | null;
+        };
+        StocktakeDetail: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            /** @enum {string} */
+            status: "DRAFT" | "BALANCED" | "CANCELLED";
+            note: string;
+            /** Format: date-time */
+            createdAt: string;
+            creator: string;
+            lines: {
+                /** Format: uuid */
+                productId: string;
+                sku: string;
+                name: string;
+                unit: string;
+                active: boolean;
+                onHand: number;
+                version: number;
+                actual: number | null;
+                /** Format: uuid */
+                id: string;
+                /** Format: uuid */
+                unitId: string;
+                difference: number | null;
+                currentSku: string | null;
+            }[];
+            /** Format: uuid */
+            creatorId: string;
+            /** Format: date-time */
+            updatedAt: string;
+            /** Format: date-time */
+            finalizedAt: string | null;
+            /** Format: uuid */
+            finalizedBy: string | null;
+            finalizedByName: string | null;
+            cancelReason: string | null;
+            version: number;
+            lineCount: number;
+            countedCount: number;
+            differenceCount: number;
+            netDelta: number | null;
+            totalActual: number | null;
+            totalIncrease: number | null;
+            totalDecrease: number | null;
+            increaseValueVnd: string | null;
+            decreaseValueVnd: string | null;
+            canEdit: boolean;
+            canEditNote: boolean;
+            canUpdateNote: boolean;
+            canCopy: boolean;
+            canBalance: boolean;
+            canCancel: boolean;
+            /** @description Giá trị lệch ròng chính xác sau cân bằng; chỉ Admin được đọc. */
+            valueVnd: string | null;
+        };
+        /** @enum {string} */
+        StocktakeColumnKey: "code" | "createdAt" | "status" | "creator" | "lineCount" | "note" | "countedCount" | "differenceCount" | "finalizedByName" | "finalizedAt" | "totalActual" | "netDelta" | "totalIncrease" | "totalDecrease" | "valueVnd" | "increaseValueVnd" | "decreaseValueVnd";
+        StocktakeListColumns: {
+            columns: components["schemas"]["StocktakeColumnKey"][];
+        };
+        StocktakeImportInput: {
+            lines: {
+                sku: string;
+                actual: number | null;
+            }[];
+        };
+        StocktakeImportPreview: {
+            items: (components["schemas"]["StocktakeSearchItem"] & {
+                actual: number | null;
+            })[];
+            errors: string[];
+        };
+        StocktakeDetailExportInput: {
+            /** @enum {string} */
+            format: "xlsx" | "csv";
+        };
+        StocktakeExportInput: {
+            /** @enum {string} */
+            format: "xlsx" | "csv";
+            /** @enum {string} */
+            scope: "selected" | "filtered";
+            ids?: string[];
+            filters?: {
+                q?: string;
+                product?: string;
+                /** @enum {string} */
+                status?: "DRAFT" | "BALANCED" | "CANCELLED";
+                /** Format: date */
+                from?: string;
+                /** Format: date */
+                to?: string;
+                /** Format: uuid */
+                creatorId?: string;
+                /** Format: uuid */
+                categoryId?: string;
+            };
+        };
+        StocktakeSearchItem: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            unitId: string;
+            sku: string;
+            name: string;
+            unit: string;
+            active: boolean;
+            onHand: number;
+            version: number;
+        };
+        StocktakeEditDraftInput: {
+            expectedVersion: number;
+            note: string;
+            lines: {
+                /** Format: uuid */
+                productId: string;
+                version: number;
+                actual: number | null;
+            }[];
+        };
+        StocktakeEditNoteInput: {
+            expectedVersion: number;
+            note: string;
+        };
+        StocktakeCopyCandidate: {
+            lines: {
+                /** Format: uuid */
+                id: string;
+                sku: string;
+                name: string;
+                active: boolean;
+                /** Format: uuid */
+                unitId: string;
+                unit: string;
+                onHand: number;
+                version: number;
+                actual: number | null;
+            }[];
+            omittedSkus: string[];
+        };
+        StocktakeDraftInput: {
+            /** Format: uuid */
+            requestId: string;
+            note: string;
+            lines: {
+                /** Format: uuid */
+                productId: string;
+                version: number;
+                actual: number | null;
+            }[];
+        };
+        ProductDeleteCheck: {
+            sku: string;
+            name: string;
+            active: boolean;
+            version: string | null;
+            reasons: ("NONZERO_STOCK" | "HAS_DOCUMENTS" | "HAS_MOVEMENTS")[];
+        };
+        ProductDeletionInput: {
+            version: string;
+            /** @enum {boolean} */
+            confirmed: true;
+            typedSku: string;
+        };
+        CatalogExportInput: {
+            /** @enum {string} */
+            format: "xlsx" | "csv";
+            /** @description Tham số lọc của danh mục ở dạng chuỗi, bỏ qua phân trang. Không xuất cột ngoài cấu hình đã lưu. */
+            filters: {
+                [key: string]: string | string[];
+            };
+        };
+        BulkStatusPreviewInput: {
+            active: boolean;
+            ids: string[];
+            /** @description Tham số trang và bộ lọc như danh mục, dạng chuỗi hoặc danh sách chuỗi. Không dùng trường yêu cầu ảnh/bộ lọc phụ. */
+            pageQuery: {
+                [key: string]: string | string[];
+            };
+        };
+        BulkStatusInput: components["schemas"]["BulkStatusPreviewInput"] & {
+            /** @enum {boolean} */
+            confirmed: true;
+            version: string;
+        };
+        BulkStatusPreview: components["schemas"]["BusinessStatusPreview"] & components["schemas"]["BulkStatusResult"];
+        BulkStatusResult: {
+            updatedSkus: number;
+            skippedSkus: number;
+        };
+        BusinessStatusPreview: {
+            version: string;
+            skus: {
+                /** Format: uuid */
+                id: string;
+                sku: string;
+                name: string;
+                active: boolean;
+            }[];
+        };
+        BusinessStatusInput: {
+            active: boolean;
+            version: string;
+            /** @enum {boolean} */
+            confirmed: true;
+        };
+        BusinessStatusResult: {
+            updatedSkus: number;
+        };
+        SalePriceList: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            active: boolean;
+            /** Format: date-time */
+            startsAt: string;
+            /** Format: date-time */
+            endsAt: string;
+        };
+        CreateSalePriceList: {
+            name: string;
+            active?: boolean;
+            /** Format: date-time */
+            startsAt?: string;
+            /** Format: date-time */
+            endsAt?: string;
+        };
+        SpecialPrice: {
+            /** Format: uuid */
+            priceListId: string;
+            /** Format: uuid */
+            unitId: string;
+            priceVnd: number;
+        };
+        SpecialPriceInput: {
+            /** Format: uuid */
+            priceListId: string;
+            /** Format: uuid */
+            unitId: string;
+            priceVnd: number;
+            expectedPriceVnd: number | null;
+        };
+        SharedEditPreview: {
+            version: string;
+            fields: {
+                baseName: string;
+                /** Format: uuid */
+                categoryId: string | null;
+                /** Format: uuid */
+                brandId: string | null;
+                description: string;
+                orderNote: string;
+                invoiceNote: string;
+            };
+            skus: {
+                /** Format: uuid */
+                id: string;
+                sku: string;
+                name: string;
+            }[];
+        };
+        SharedEditInput: {
+            version: string;
+            /** @enum {boolean} */
+            confirmed: true;
+            changes: {
+                baseName?: string;
+                /** Format: uuid */
+                categoryId?: string;
+                /** Format: uuid */
+                brandId?: string | null;
+                description?: string;
+                orderNote?: string;
+                invoiceNote?: string;
+            };
+        };
+        SharedEditResult: {
+            /** Format: uuid */
+            groupId: string;
+            updatedSkus: number;
+        };
+        ProductUnitSetup: {
+            baseDirectSale?: boolean;
+            conversions?: {
+                /** Format: uuid */
+                unitId: string;
+                factor?: number;
+                salePriceVnd?: number | null;
+                active?: boolean;
+                directSale?: boolean;
+            }[];
+        };
+        ReceivingUnit: {
+            /** Format: uuid */
+            unitId: string;
+            name: string;
+            factor: number;
+        };
+        ProductUnitSetting: {
+            /** Format: uuid */
+            unitId: string;
+            name: string;
+            factor: number;
+            active: boolean;
+            directSale: boolean;
+            used: boolean;
+            salePriceVnd?: number | null;
+        };
+        ProductImage: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            contentType: "image/png" | "image/jpeg" | "image/webp";
+            byteSize: number;
+            position: number;
+        };
+        CatalogSettingInput: {
+            /** @description Tên sau chuẩn hóa khoảng trắng và Unicode. */
+            name: string;
+            /**
+             * Format: uuid
+             * @description Chỉ gửi cho nhóm hàng. null chọn nhóm gốc; bỏ qua khi sửa thì giữ nhóm cha.
+             */
+            parentId?: string | null;
+        };
+        SupplierDirectoryRecord: {
+            /** Format: uuid */
+            id: string;
+            /** @description Có thể null với dòng cũ chưa đối soát mã. */
+            code: string | null;
+            name: string;
+            /** Format: uuid */
+            groupId: string | null;
+            groupName: string | null;
+            /** Format: date-time */
+            createdAt: string | null;
+            version: number;
+            phone?: string | null;
+            email?: string | null;
+            address?: string | null;
+            notes?: string | null;
+            companyName?: string | null;
+            taxCode?: string | null;
+            identityNumber?: string | null;
+        };
+        SupplierDirectoryPage: {
+            items: components["schemas"]["SupplierDirectoryRecord"][];
+            total: number;
+            page: number;
+            /** @enum {integer} */
+            pageSize: 10 | 20 | 50 | 100;
+        };
+        SupplierCreateInput: {
+            /** Format: uuid */
+            requestId: string;
+            name: string;
+            /** Format: uuid */
+            groupId?: string | null;
+            phone?: string | null;
+            email?: string | null;
+            address?: string | null;
+            notes?: string | null;
+            companyName?: string | null;
+            taxCode?: string | null;
+            identityNumber?: string | null;
+        };
+        SupplierPatchInput: {
+            expectedVersion: number;
+            name?: string;
+            /** Format: uuid */
+            groupId?: string | null;
+            phone?: string | null;
+            email?: string | null;
+            address?: string | null;
+            notes?: string | null;
+            companyName?: string | null;
+            taxCode?: string | null;
+            identityNumber?: string | null;
+        };
+        /** @enum {string} */
+        SupplierColumnKey: "code" | "name" | "groupName" | "createdAt" | "phone" | "email" | "address" | "notes" | "companyName" | "taxCode" | "identityNumber";
+        SupplierListColumns: {
+            columns: components["schemas"]["SupplierColumnKey"][];
+        };
+        SupplierExportInput: {
+            /** @enum {string} */
+            format: "csv" | "xlsx";
+            /** @enum {string} */
+            scope: "selected" | "filtered";
+            ids?: string[];
+            filters?: {
+                q?: string;
+                notes?: string;
+                /** Format: uuid */
+                groupId?: string;
+            };
+        };
+        PurchaseReturnDraftLineInput: {
+            /** Format: uuid */
+            receiptLineId: string;
+            quantity: number;
+            note?: string;
+        };
+        PurchaseReturnDraftCreate: {
+            lines: components["schemas"]["PurchaseReturnDraftLineInput"][];
+            note?: string;
+            /** Format: uuid */
+            receiptId: string;
+            /** Format: uuid */
+            requestId: string;
+        };
+        PurchaseReturnDraftPatch: {
+            lines: components["schemas"]["PurchaseReturnDraftLineInput"][];
+            note?: string;
+            expectedVersion: number;
+        };
+        PurchaseReturnDraftCancel: {
+            expectedVersion: number;
+            reason: string;
+        };
+        PurchaseReturnNotePatch: {
+            expectedVersion: number;
+            note: string;
+        };
+        PurchaseReturnMutationResult: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            /** @enum {string} */
+            status: "DRAFT" | "RETURNED" | "CANCELLED";
+            version: number;
+        };
+        PurchaseReturnDirectoryRow: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            /** @enum {string} */
+            status: "DRAFT" | "RETURNED" | "CANCELLED";
+            /** Format: uuid */
+            receiptId: string;
+            receiptCode: string;
+            /** Format: uuid */
+            supplierId: string | null;
+            supplierCode: string | null;
+            supplier: string;
+            note: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            completedAt: string | null;
+            createdByName: string;
+            /** Format: uuid */
+            creatorId: string;
+            version: number;
+            totalMinor: string | null;
+            starred: boolean;
+            canEdit: boolean;
+            canCancel: boolean;
+            canComplete: boolean;
+            itemCount: number;
+            quantityTotal: number;
+            /** Format: uuid */
+            returnedById: string | null;
+            returnedByName: string | null;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        PurchaseReturnDirectoryDetail: components["schemas"]["PurchaseReturnDirectoryRow"] & {
+            cancelReason: string | null;
+            lines: {
+                /** Format: uuid */
+                id: string;
+                /** Format: uuid */
+                receiptLineId: string;
+                /** Format: uuid */
+                productId: string | null;
+                sku: string;
+                name: string;
+                /** Format: uuid */
+                unitId: string | null;
+                unitName: string | null;
+                unitFactor: number;
+                quantity: number;
+                quantityBase: number;
+                note: string;
+                currentSku: string | null;
+                netMinor: string | null;
+            }[];
+            canEditNote: boolean;
+        };
+        PurchaseReturnDirectoryPage: {
+            items: components["schemas"]["PurchaseReturnDirectoryRow"][];
+            total: number;
+            page: number;
+            pageSize: number;
+            completedTotalMinor: string | null;
+            people: {
+                creators: {
+                    /** Format: uuid */
+                    id: string;
+                    name: string;
+                    active: boolean;
+                }[];
+                receivers: {
+                    /** Format: uuid */
+                    id: string;
+                    name: string;
+                    active: boolean;
+                }[];
+            };
+        };
+        PurchaseReturnSourceRow: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            /** Format: uuid */
+            supplierId: string;
+            supplier: string;
+            /** Format: date-time */
+            completedAt: string;
+        };
+        PurchaseReturnSourceDetail: components["schemas"]["PurchaseReturnSourceRow"] & {
+            /** Format: uuid */
+            warehouseId: string;
+            lines: {
+                /** Format: uuid */
+                id: string;
+                /** Format: uuid */
+                sourceMovementId: string;
+                /** Format: uuid */
+                productId: string;
+                sku: string;
+                name: string;
+                /** Format: uuid */
+                unitId: string;
+                unitName: string | null;
+                unitFactor: number;
+                quantity: number;
+                quantityBase: number;
+                remainingQuantity: number;
+                remainingQuantityBase: number;
+                returnedQuantityBase: number;
+                onHand: number;
+                barcode: string | null;
+                netMinor: string | null;
+                unitPriceMinor: string | null;
+            }[];
+        };
+        PurchaseReturnSourcePage: {
+            items: components["schemas"]["PurchaseReturnSourceRow"][];
+            total: number;
+            page: number;
+            pageSize: number;
+        };
+        SupplierDirectoryGroup: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            notes?: string | null;
+        };
+        SupplierGroupCreateInput: {
+            name: string;
+            notes?: string | null;
+        };
+        CatalogSetting: {
+            /** @enum {string} */
+            kind: "categories" | "brands" | "locations";
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /**
+             * Format: uuid
+             * @description Chỉ trả về cho nhóm hàng.
+             */
+            parentId?: string | null;
+            /** @description Chỉ trả về cho nhóm hàng. */
+            sortOrder?: number;
+            /**
+             * Format: uuid
+             * @description Chỉ trả về cho vị trí.
+             */
+            warehouseId?: string;
+        };
+        CatalogSettingListItem: components["schemas"]["CatalogSetting"] & {
+            skuCount: number;
+        };
+        CategoryOrderInput: {
+            /** Format: uuid */
+            parentId: string | null;
+            ids: string[];
+        };
+        UserDirectoryAccount: {
             /** Format: uuid */
             id: string;
             displayName: string;
             /** @enum {string} */
-            role: "ADMIN" | "WAREHOUSE" | "ORDERS" | "ACCOUNTING";
+            role: "ADMIN" | "STAFF";
+            active: boolean;
+            isSelf: boolean;
+            username: string | null;
+            phone: string | null;
+            email: string | null;
+            employee: {
+                /** Format: uuid */
+                id: string;
+                displayName: string;
+                active: boolean;
+            } | null;
+        };
+        UserDirectoryPage: {
+            items: components["schemas"]["UserDirectoryAccount"][];
+            total: number;
+            page: number;
+            pageSize: number;
+            hasMore: boolean;
+        };
+        User: {
+            /** @description Máy chủ đã mở luồng Kiểm kho */
+            stocktakeWorkspace?: boolean;
+            /** Format: uuid */
+            id: string;
+            displayName: string;
+            permissions: string[];
+            /** @enum {string} */
+            role: "ADMIN" | "STAFF";
         };
         Problem: {
             status: number;
@@ -355,18 +7820,126 @@ export interface components {
             detail: string;
             requestId: string;
         };
-        Product: {
+        ProductFavorite: {
+            starred: boolean;
+        };
+        PurchasePickerProduct: {
+            /** @description Trạng thái kinh doanh khi tra cứu để nhập hàng. */
+            active?: boolean;
             /** Format: uuid */
             id: string;
             sku: string;
             name: string;
-            onHand: number;
+            baseUnit: components["schemas"]["Product"]["baseUnit"];
         };
-        ProductInput: {
+        Product: {
+            /** @description Tổng Khách đặt theo ĐVT cơ bản; bỏ khi thiếu quyền hoặc nguồn. */
+            bookedQuantity?: string;
+            suppliers?: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+            }[];
+            /**
+             * Format: uuid
+             * @description Nhóm hàng. Form yêu cầu ở luồng tạo mới; client cũ có thể bỏ qua.
+             */
+            categoryId?: string;
+            /** Format: uuid */
+            brandId?: string | null;
+            locationIds?: string[];
+            weightGrams?: number | null;
+            category?: string;
+            brand?: string;
+            locations?: string[];
+            /** Format: uuid */
+            id: string;
+            /**
+             * Format: uuid
+             * @description Chỉ có trong danh mục khi includePrimaryImage=true và SKU có ảnh đầu.
+             */
+            primaryImageId?: string;
+            /** @description Có trong mọi SKU của product-catalog và phản ánh trạng thái yêu thích của tài khoản hiện tại. */
+            starred?: boolean;
             sku: string;
+            name: string;
+            onHand: number;
+            /** @description Tồn tối thiểu của SKU. Luôn có khi đọc danh mục hoặc khi tạo hay sửa SKU. */
+            minStock?: components["schemas"]["ProductStockThreshold"];
+            /** @description Tồn tối đa của SKU. Luôn có khi đọc danh mục hoặc khi tạo hay sửa SKU. */
+            maxStock?: components["schemas"]["ProductStockThreshold"];
+            baseUnit: components["schemas"]["BaseUnit"] | null;
+            /** @description Mã vạch của SKU, nếu có. */
+            barcode?: string | null;
+            /** @description Giá bán đã lưu của SKU, tính bằng đồng Việt Nam. */
+            salePrice?: number;
+            attributes?: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                value: string;
+            }[];
+            /** @description false với SKU ngừng kinh doanh. */
+            active?: boolean;
+            /**
+             * Format: date-time
+             * @description Thời điểm tạo từng SKU, trả trong danh sách theo nhóm.
+             */
+            createdOn?: string;
+        };
+        /** Format: int32 */
+        ProductStockThreshold: number;
+        ProductInput: {
+            /** @description Chỉ gửi giá đã nhập và thay đổi; không gửi ô trống. expectedPriceVnd null khi chưa có giá riêng. */
+            specialPrices?: components["schemas"]["SpecialPriceInput"][];
+            unitSetup?: components["schemas"]["ProductUnitSetup"];
+            salePriceVnd?: number;
+            imageIds?: string[];
+            supplierIds?: string[];
+            /**
+             * Format: uuid
+             * @description Bắt buộc khi tạo SKU mới.
+             */
+            categoryId: string;
+            /** Format: uuid */
+            brandId?: string | null;
+            locationIds?: string[];
+            weightGrams?: number | null;
+            barcode?: string | null;
+            /** @description Bỏ qua hoặc để trống để sinh mã SP khi lưu. Mã nhập tay được chuẩn hóa chữ hoa. */
+            sku?: string;
+            name: string;
+            /** Format: uuid */
+            baseUnitId: string;
+            minStock?: components["schemas"]["ProductStockThreshold"];
+            maxStock?: components["schemas"]["ProductStockThreshold"];
+        };
+        ProductBaseUnitInput: {
+            /** Format: uuid */
+            baseUnitId: string;
+        };
+        BaseUnit: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+        };
+        Unit: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            skuCount: number;
+        };
+        UnitInput: {
             name: string;
         };
         Movement: {
+            /** @description Phiếu trả hàng nhập chỉ hiện khi được phép mở chứng từ nguồn. */
+            purchaseReturn?: {
+                /** Format: uuid */
+                id: string;
+                code: string;
+                supplier: string;
+            };
             /** Format: uuid */
             id: string;
             delta: number;
@@ -374,8 +7947,64 @@ export interface components {
             after: number;
             /** Format: date-time */
             occurredAt: string;
+            /** @enum {string} */
+            kind?: "RECEIPT" | "STOCKTAKE" | "POS_SALE" | "PICKUP" | "SALES_RETURN" | "PURCHASE_RETURN" | "DELIVERY_RETURN" | "OPENING";
+            /** @description Giá vốn đơn vị chính xác, chỉ Admin; null là chưa biết. */
+            unitCost?: string | null;
+            /** @description Giá vốn bình quân sau biến động, chỉ Admin; null là chưa biết. */
+            avgCostAfter?: string | null;
+            stocktake?: {
+                /** Format: uuid */
+                id: string;
+                code: string;
+            };
+            /** @description Dòng chứng từ POS tiền mặt đã ghi sổ trên fixture; chỉ Admin. */
+            pos?: {
+                /** @enum {string} */
+                kind: "INVOICE" | "RETURN";
+                code: string;
+                originalCode: string | null;
+                sku: string;
+                unit: string;
+                quantity: number;
+                unitPriceVnd: string;
+                voucherCode: string | null;
+            };
+            receipt?: {
+                /** Format: uuid */
+                id: string;
+                code: string;
+                supplier: string;
+            };
+        };
+        CompletedReceiptDetail: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            supplier: string;
+            note: string;
+            /** Format: date-time */
+            completedAt: string;
+            lines: components["schemas"]["CompletedReceiptLine"][];
+            totalMinor: string;
+            /** Format: uuid */
+            documentId: string;
+            /** @enum {string} */
+            documentStatus: "PENDING" | "READY" | "FAILED";
+        };
+        CompletedReceiptLine: {
+            unitName?: string;
+            unitFactor?: number;
+            quantityBase?: number;
+            sku: string;
+            name: string;
+            quantity: number;
+            unitPriceMinor: string;
+            lineTotalMinor: string;
         };
         ReceiptSummary: {
+            /** @description Quyền hoàn thành nháp này theo phạm vi tài khoản. */
+            canComplete: boolean;
             /** Format: uuid */
             id: string;
             code: string;
@@ -390,12 +8019,291 @@ export interface components {
             /** @enum {string|null} */
             documentStatus: "PENDING" | "READY" | "FAILED" | null;
         };
+        ReceiptPreviewInput: {
+            expectedVersion: number;
+        };
+        ReceiptPostInput: {
+            expectedVersion: number;
+            /** Format: uuid */
+            operationId: string;
+            paidVnd?: string;
+            /** Format: uuid */
+            cashAccountId?: string;
+        };
+        PurchaseReturnPreviewInput: {
+            expectedVersion: number;
+        };
+        PurchaseReturnPostInput: {
+            expectedVersion: number;
+            /** Format: uuid */
+            operationId: string;
+        };
+        PurchaseReturnPreview: {
+            /** Format: uuid */
+            id: string;
+            version: number;
+            totalMinor: string;
+            debtDeltaMinor: string;
+            lines: {
+                /** Format: uuid */
+                id: string;
+                /** Format: uuid */
+                receiptLineId: string;
+                quantityBase: number;
+                netMinor: string;
+            }[];
+        };
+        PurchaseReturnPosted: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            /** @enum {string} */
+            status: "RETURNED";
+            version: number;
+            totalMinor: string;
+        };
+        ReceiptWorkspacePreview: {
+            /** Format: uuid */
+            id: string;
+            version: number;
+            /** Format: uuid */
+            supplierId: string;
+            merchandiseVnd: string;
+            discountVnd: string;
+            payableVnd: string;
+            lines: {
+                /** Format: uuid */
+                id: string;
+                /** Format: uuid */
+                productId: string;
+                quantityBase: number;
+                grossVnd: string;
+                discountVnd: string;
+                allocatedDiscountVnd: string;
+                netVnd: string;
+            }[];
+            cashAccounts: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+            }[];
+        };
+        ReceiptWorkspacePosted: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            /** @enum {string} */
+            status: "COMPLETED";
+            /** Format: uuid */
+            documentId: string;
+        };
+        SupplierReceiptHistory: {
+            items: {
+                /** Format: uuid */
+                id: string;
+                code: string;
+                supplier: string;
+                /** Format: date-time */
+                completedAt: string;
+                totalMinor: string;
+                createdByName: string | null;
+                /** @enum {string} */
+                status: "COMPLETED";
+            }[];
+            page: number;
+            hasNext: boolean;
+        };
+        ReceiptDirectoryRow: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            /** @enum {string} */
+            status: "DRAFT" | "COMPLETED" | "CANCELLED";
+            supplier: string | null;
+            /** Format: uuid */
+            supplierId: string | null;
+            supplierCode: string | null;
+            note: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            completedAt: string | null;
+            createdByName: string;
+            receiverName: string | null;
+            /** Format: uuid */
+            receiverId: string | null;
+            /** Format: uuid */
+            documentId: string | null;
+            /** @enum {string|null} */
+            documentStatus: "PENDING" | "READY" | "FAILED" | null;
+            totalMinor: string | null;
+            itemCount: number;
+            workspace: boolean;
+            version: number;
+            canComplete: boolean;
+            starred: boolean;
+        };
+        ReceiptWorkspace: components["schemas"]["ReceiptDirectoryRow"] & {
+            /** Format: uuid */
+            creatorId: string;
+            /** Format: uuid */
+            assignedTo: string | null;
+            canEdit: boolean;
+            canCancel: boolean;
+            canEditNote: boolean;
+            merchandiseMinor: string | null;
+            discountMinor: string | null;
+            paidMinor: string | null;
+            cashVoucherCode: string | null;
+            cancelReason: string | null;
+            /** @enum {string|null} */
+            discountType: "AMOUNT" | "PERCENT" | null;
+            discountValue: string | null;
+            lines: {
+                /** Format: uuid */
+                id: string;
+                /** Format: uuid */
+                productId: string | null;
+                sku: string;
+                name: string;
+                quantity: number;
+                /** Format: uuid */
+                unitId: string | null;
+                unitName: string | null;
+                unitFactor: number;
+                note: string;
+                unitPriceMinor: string | null;
+                lineTotalMinor: string | null;
+                lineDiscountMinor: string | null;
+                receiptDiscountMinor: string | null;
+                /** @enum {string|null} */
+                discountType: "AMOUNT" | "PERCENT" | null;
+                discountValue: string | null;
+                /** @description Mã hiện tại, chỉ trả khi có quyền xem SKU đích. */
+                currentSku?: string | null;
+            }[];
+        };
+        ReceiptDirectoryPage: {
+            items: components["schemas"]["ReceiptDirectoryRow"][];
+            total: number;
+            completedTotalMinor: string | null;
+            page: number;
+            /** @enum {integer} */
+            pageSize: 10 | 20 | 50 | 100;
+            people: {
+                creators: {
+                    /** Format: uuid */
+                    id: string;
+                    name: string;
+                }[];
+                receivers: {
+                    /** Format: uuid */
+                    id: string;
+                    name: string;
+                }[];
+            };
+        };
+        /** @enum {string} */
+        ReceiptColumnKey: "code" | "completedAt" | "createdAt" | "supplierCode" | "supplier" | "receiverName" | "createdByName" | "itemCount" | "totalMinor" | "note" | "status";
+        ReceiptListColumns: {
+            columns: components["schemas"]["ReceiptColumnKey"][];
+        };
+        ReceiptFavorite: {
+            starred: boolean;
+        };
+        ReceiptExportInput: {
+            /** @enum {string} */
+            format: "csv" | "xlsx";
+            /** @enum {string} */
+            scope: "selected" | "filtered";
+            ids?: string[];
+            filters?: {
+                q?: string;
+                product?: string;
+                supplier?: string;
+                note?: string;
+                lineNote?: string;
+                /** @enum {string} */
+                status?: "DRAFT" | "COMPLETED" | "CANCELLED";
+                /** Format: date */
+                from?: string;
+                /** Format: date */
+                to?: string;
+                /** Format: uuid */
+                creatorId?: string;
+                /** Format: uuid */
+                receiverId?: string;
+                /** @enum {string} */
+                starred?: "1";
+            };
+        };
+        /** @description Cung cấp đúng một supplierId hoặc supplier nhập tay. */
         CreateReceipt: {
-            supplier: string;
+            /** Format: uuid */
+            supplierId?: string;
+            supplier?: string;
             note?: string;
             lines: components["schemas"]["CreateReceiptLine"][];
         };
+        ReceiptWorkspaceLineInput: {
+            /** Format: uuid */
+            productId: string;
+            /** Format: uuid */
+            unitId?: string | null;
+            quantity: number;
+            unitPriceMinor?: string | null;
+            note?: string;
+            /** @enum {string} */
+            discountType?: "AMOUNT" | "PERCENT";
+            discountValue?: string;
+        };
+        ReceiptWorkspaceCreateInput: {
+            /** Format: uuid */
+            supplierId?: string | null;
+            /** Format: uuid */
+            receiverId?: string | null;
+            note?: string;
+            /** @enum {string} */
+            discountType?: "AMOUNT" | "PERCENT";
+            discountValue?: string;
+            lines: components["schemas"]["ReceiptWorkspaceLineInput"][];
+            /** Format: uuid */
+            requestId: string;
+        };
+        ReceiptWorkspaceUpdateInput: {
+            /** Format: uuid */
+            supplierId?: string | null;
+            /** Format: uuid */
+            receiverId?: string | null;
+            note?: string;
+            /** @enum {string} */
+            discountType?: "AMOUNT" | "PERCENT";
+            discountValue?: string;
+            lines: components["schemas"]["ReceiptWorkspaceLineInput"][];
+            expectedVersion: number;
+        };
+        ReceiptWorkspaceCancelInput: {
+            expectedVersion: number;
+            reason: string;
+        };
+        ReceiptWorkspaceNoteInput: {
+            expectedVersion: number;
+            note: string;
+        };
+        ReceiptWorkspaceMutation: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            /** @enum {string} */
+            status: "DRAFT" | "COMPLETED" | "CANCELLED";
+            version: number;
+        };
         CreateReceiptLine: {
+            /**
+             * Format: uuid
+             * @description Đơn vị đang dùng của SKU. Bỏ qua để nhập theo đơn vị cơ bản. Đơn giá trên dòng là giá mỗi đơn vị đã chọn.
+             */
+            unitId?: string;
             /** Format: uuid */
             productId: string;
             quantity: number;
@@ -417,6 +8325,267 @@ export interface components {
             /** Format: uuid */
             documentId: string;
         };
+        ProductCatalogPage: {
+            filterOptions?: {
+                /** @enum {string} */
+                key: "categoryId" | "brandId" | "locationId" | "supplierId" | "attributeValue";
+                id: string;
+                name: string;
+                /** Format: uuid */
+                parentId?: string;
+                count?: number;
+                attributeName?: string;
+            }[];
+            items: components["schemas"]["ProductCatalogGroup"][];
+            page: number;
+            /** @enum {integer} */
+            pageSize: 10 | 20 | 50 | 100;
+            totalGroups: number;
+            totalSkus: number;
+            /** @enum {boolean} */
+            bookingDemandAvailable?: true;
+            /** @description Tồn kho của tất cả SKU sau khi lọc, trước khi phân trang. */
+            stockSummary?: {
+                /** @description Tổng theo đơn vị cơ bản, sắp theo tên đơn vị rồi ID. */
+                byUnit: {
+                    /** Format: uuid */
+                    id: string;
+                    name: string;
+                    onHand: string;
+                    bookedQuantity?: string;
+                }[];
+                /** @description Số SKU chưa gán đơn vị cơ bản. Tồn của các SKU này không được cộng vào tổng theo đơn vị. */
+                unassignedSkuCount: number;
+            };
+        };
+        ProductCatalogGroup: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            isGroup: boolean;
+            skus: components["schemas"]["Product"][];
+            /** @description Khoảng giá bán (VND) của SKU con khớp bộ lọc, chỉ có trên dòng Product. Nếu tất cả SKU con chưa có giá, min và max là null. */
+            priceSummary?: {
+                min: number | null;
+                max: number | null;
+                unpricedSkuCount: number;
+            };
+        };
+        /** @enum {string} */
+        PurchaseReturnColumnKey: "code" | "receiptCode" | "completedAt" | "createdAt" | "supplier" | "returnedByName" | "createdByName" | "note" | "quantityTotal" | "itemCount" | "status" | "supplierCode" | "totalMinor";
+        PurchaseReturnListColumns: {
+            columns: components["schemas"]["PurchaseReturnColumnKey"][];
+        };
+        PurchaseReturnFavorite: {
+            starred: boolean;
+        };
+        PurchaseReturnExportInput: {
+            /** @enum {string} */
+            format: "csv" | "xlsx";
+            /** @enum {string} */
+            scope: "selected" | "filtered";
+            ids?: string[];
+            filters?: {
+                q?: string;
+                source?: string;
+                product?: string;
+                supplier?: string;
+                lineNote?: string;
+                note?: string;
+                /** @enum {string} */
+                status?: "DRAFT" | "RETURNED" | "CANCELLED";
+                /** Format: date */
+                from?: string;
+                /** Format: date */
+                to?: string;
+                /** Format: uuid */
+                creatorId?: string;
+                /** Format: uuid */
+                receiverId?: string;
+                /** @enum {string} */
+                starred?: "1";
+            };
+        };
+        ProductListColumns: {
+            columns: ("image" | "sku" | "barcode" | "name" | "category" | "salePrice" | "brand" | "stock" | "location" | "reserved" | "createdAt" | "expectedOut" | "minStock" | "maxStock" | "status")[];
+        };
+        ProductAttribute: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+        };
+        ProductAttributeInput: {
+            name: string;
+        };
+        ProductGroupInput: {
+            supplierIds?: string[];
+            /**
+             * Format: uuid
+             * @description Bắt buộc khi tạo SKU mới.
+             */
+            categoryId: string;
+            /** Format: uuid */
+            brandId?: string | null;
+            locationIds?: string[];
+            weightGrams?: number | null;
+            name: string;
+            attributes: {
+                /** Format: uuid */
+                attributeId: string;
+                values: string[];
+            }[];
+            variants: {
+                /** @description Chỉ gửi giá đã nhập và thay đổi; không gửi ô trống. expectedPriceVnd null khi chưa có giá riêng. */
+                specialPrices?: components["schemas"]["SpecialPriceInput"][];
+                unitSetup?: components["schemas"]["ProductUnitSetup"];
+                imageIds?: string[];
+                /** @description Bỏ qua hoặc để trống để sinh mã SP khi lưu. Mã nhập tay được chuẩn hóa chữ hoa. */
+                sku?: string;
+                /** Format: uuid */
+                baseUnitId: string;
+                barcode?: string;
+                salePriceVnd: number;
+                /** @description Các giá trị theo đúng thứ tự thuộc tính khai báo. */
+                values: string[];
+            }[];
+        };
+        ProductGroupCreated: {
+            /** Format: uuid */
+            id: string;
+        };
+        ProductUpdateInput: {
+            /** @description Chỉ gửi giá trị đã đổi của thuộc tính hiện có trên một SKU; không thêm, xóa hoặc gộp biến thể. expectedValue là giá trị đang hiển thị khi mở form. */
+            variantValues?: {
+                /** Format: uuid */
+                attributeId: string;
+                expectedValue: string;
+                value: string;
+            }[];
+            /** @description Chỉ gửi giá đã nhập và thay đổi; không gửi ô trống. expectedPriceVnd null khi chưa có giá riêng. */
+            specialPrices?: components["schemas"]["SpecialPriceInput"][];
+            unitSetup?: components["schemas"]["ProductUnitSetup"];
+            imageIds?: string[];
+            supplierIds?: string[];
+            /**
+             * Format: uuid
+             * @description Nhóm hàng. Form yêu cầu ở luồng tạo mới; client cũ có thể bỏ qua.
+             */
+            categoryId?: string;
+            /** Format: uuid */
+            brandId?: string | null;
+            locationIds?: string[];
+            weightGrams?: number | null;
+            /** @description Bỏ khoảng trắng ngoài và chuẩn hóa chữ hoa trước khi lưu. */
+            sku?: string;
+            /** @description Tên hiển thị riêng của SKU. */
+            name?: string;
+            /** @description Giữ hoa/thường và số 0 đầu. Giá trị rỗng hoặc null xóa mã vạch. */
+            barcode?: string | null;
+            salePriceVnd?: number;
+            minStock?: components["schemas"]["ProductStockThreshold"];
+            maxStock?: components["schemas"]["ProductStockThreshold"];
+        };
+        RelatedSkuInput: {
+            /** @description Chỉ gửi giá đã nhập và thay đổi; không gửi ô trống. expectedPriceVnd null khi chưa có giá riêng. */
+            specialPrices?: components["schemas"]["SpecialPriceInput"][];
+            unitSetup?: components["schemas"]["ProductUnitSetup"];
+            imageIds?: string[];
+            /**
+             * Format: uuid
+             * @description Bắt buộc khi tạo SKU mới.
+             */
+            categoryId: string;
+            /** @description Bỏ qua hoặc để trống để sinh mã SP khi lưu. Mã nhập tay được chuẩn hóa chữ hoa. */
+            sku?: string;
+            /** Format: uuid */
+            baseUnitId: string;
+            barcode?: string;
+            salePriceVnd: number;
+            values: {
+                /** Format: uuid */
+                attributeId: string;
+                value: string;
+            }[];
+            conversion?: {
+                groupName: string;
+                sourceValues: {
+                    /** Format: uuid */
+                    attributeId: string;
+                    value: string;
+                }[];
+                /** @constant */
+                confirmsSource: true;
+            };
+        };
+        RelatedSkuCreated: {
+            sku?: string;
+            /** Format: uuid */
+            groupId: string;
+            /** Format: uuid */
+            productId: string;
+        };
+        ProductCopyDraft: {
+            /** Format: uuid */
+            categoryId?: string;
+            name: string;
+            rows: {
+                /** Format: uuid */
+                id: string;
+                sku: string;
+                name: string;
+                /** Format: uuid */
+                baseUnitId: string | null;
+                salePriceVnd?: number | null;
+                values: {
+                    /** Format: uuid */
+                    attributeId: string;
+                    name: string;
+                    value: string;
+                }[];
+            }[];
+        };
+        ProductCopyInput: {
+            /**
+             * Format: uuid
+             * @description Bắt buộc khi tạo SKU mới.
+             */
+            categoryId: string;
+            name: string;
+            rows: {
+                /** Format: uuid */
+                sourceId: string;
+                /** @description Tên hiển thị của SKU khi sao chép nhóm. Bỏ qua trường này để dùng tên SKU nguồn. */
+                name?: string;
+                /** @description Bỏ qua hoặc để trống để sinh mã SP khi lưu. Mã nhập tay được chuẩn hóa chữ hoa. */
+                sku?: string;
+                /** Format: uuid */
+                baseUnitId: string;
+                salePriceVnd?: number;
+                barcode?: string;
+                values: {
+                    /** Format: uuid */
+                    attributeId: string;
+                    value: string;
+                }[];
+            }[];
+        };
+        ProductCopyCreated: {
+            /**
+             * Format: uuid
+             * @description ID SKU mới hoặc ID nhóm mới, theo kind.
+             */
+            id: string;
+        };
+        ProductNotes: {
+            description: string;
+            orderNote: string;
+            invoiceNote: string;
+        };
+        ProductNotesInput: {
+            description?: string;
+            orderNote?: string;
+            invoiceNote?: string;
+        };
     };
     responses: never;
     parameters: never;
@@ -425,4 +8594,1415 @@ export interface components {
     pathItems: never;
 }
 export type $defs = Record<string, never>;
-export type operations = Record<string, never>;
+export interface operations {
+    previewStocktakeBalance: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    expectedVersion: number;
+                    initialCosts?: {
+                        /** Format: uuid */
+                        productId: string;
+                        unitCost: string;
+                    }[];
+                };
+            };
+        };
+        responses: {
+            /** @description Kết quả xem trước */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StocktakeBalancePreview"];
+                };
+            };
+            /** @description Thiếu quyền, trạng thái không hợp lệ hoặc dữ liệu thay đổi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    listPurchaseReturns: {
+        parameters: {
+            query?: {
+                q?: string;
+                source?: string;
+                product?: string;
+                supplier?: string;
+                note?: string;
+                lineNote?: string;
+                from?: string;
+                to?: string;
+                status?: "DRAFT" | "RETURNED" | "CANCELLED";
+                creatorId?: string;
+                receiverId?: string;
+                starred?: "1";
+                page?: number;
+                pageSize?: 10 | 20 | 50 | 100;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PurchaseReturnDirectoryPage"];
+                };
+            };
+            /** @description Cần đăng nhập */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Không đủ quyền */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Dữ liệu không hợp lệ */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    createPurchaseReturnDraft: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PurchaseReturnDraftCreate"];
+            };
+        };
+        responses: {
+            /** @description Phiếu trả được cập nhật */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PurchaseReturnMutationResult"];
+                };
+            };
+            /** @description Không thể cập nhật phiếu */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Không thể cập nhật phiếu */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Không thể cập nhật phiếu */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Không thể cập nhật phiếu */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Không thể cập nhật phiếu */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    readPurchaseReturn: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PurchaseReturnDirectoryDetail"];
+                };
+            };
+            /** @description Cần đăng nhập */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Không đủ quyền */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Không tìm thấy nguồn hoặc phiếu trả trong phạm vi */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Dữ liệu không hợp lệ */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    updatePurchaseReturnDraft: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PurchaseReturnDraftPatch"];
+            };
+        };
+        responses: {
+            /** @description Phiếu trả được cập nhật */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PurchaseReturnMutationResult"];
+                };
+            };
+            /** @description Không thể cập nhật phiếu */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Không thể cập nhật phiếu */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Không thể cập nhật phiếu */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Không thể cập nhật phiếu */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Không thể cập nhật phiếu */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    cancelPurchaseReturnDraft: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PurchaseReturnDraftCancel"];
+            };
+        };
+        responses: {
+            /** @description Phiếu trả được cập nhật */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PurchaseReturnMutationResult"];
+                };
+            };
+            /** @description Không thể cập nhật phiếu */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Không thể cập nhật phiếu */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Không thể cập nhật phiếu */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Không thể cập nhật phiếu */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Không thể cập nhật phiếu */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    updatePurchaseReturnNote: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PurchaseReturnNotePatch"];
+            };
+        };
+        responses: {
+            /** @description Phiếu trả được cập nhật */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PurchaseReturnMutationResult"];
+                };
+            };
+            /** @description Không thể cập nhật phiếu */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Không thể cập nhật phiếu */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Không thể cập nhật phiếu */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Không thể cập nhật phiếu */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Không thể cập nhật phiếu */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    listPurchaseReturnSources: {
+        parameters: {
+            query?: {
+                q?: string;
+                page?: number;
+                pageSize?: 10 | 20 | 50 | 100;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PurchaseReturnSourcePage"];
+                };
+            };
+            /** @description Cần đăng nhập */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Không đủ quyền */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Dữ liệu không hợp lệ */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    readPurchaseReturnSource: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PurchaseReturnSourceDetail"];
+                };
+            };
+            /** @description Cần đăng nhập */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Không đủ quyền */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Không tìm thấy nguồn hoặc phiếu trả trong phạm vi */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Nguồn chưa đủ dữ liệu đối soát */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Dữ liệu không hợp lệ */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    listSupplierPurchaseReturns: {
+        parameters: {
+            query?: {
+                page?: number;
+                pageSize?: 10 | 20 | 50 | 100;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PurchaseReturnDirectoryPage"];
+                };
+            };
+            /** @description Cần đăng nhập */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Không đủ quyền */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Dữ liệu không hợp lệ */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    listSupplierReceiptHistory: {
+        parameters: {
+            query?: {
+                page?: number;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Tối đa 20 phiếu mỗi trang */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierReceiptHistory"];
+                };
+            };
+            /** @description Cần đăng nhập */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Không có quyền hoặc Origin không hợp lệ */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Không tìm thấy nhà cung cấp */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Dữ liệu không hợp lệ */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    listReceiptWorkspaceProducts: {
+        parameters: {
+            query?: {
+                q?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Kết quả bộ chọn */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        sku: string;
+                        name: string;
+                        barcode: string | null;
+                        units: {
+                            /** Format: uuid */
+                            id: string | null;
+                            name: string;
+                            factor: number;
+                            referencePrice: string | null;
+                            onHand: number | null;
+                        }[];
+                    }[];
+                };
+            };
+            /** @description Không được phép */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Không được phép */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Không được phép */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    listReceiptWorkspaceReceivers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Kết quả bộ chọn */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        name: string;
+                    }[];
+                };
+            };
+            /** @description Không được phép */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Không được phép */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Không được phép */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    createReceiptWorkspace: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReceiptWorkspaceCreateInput"];
+            };
+        };
+        responses: {
+            /** @description Phiếu nhập */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReceiptWorkspaceMutation"];
+                };
+            };
+            /** @description Thao tác không hợp lệ */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Thao tác không hợp lệ */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Thao tác không hợp lệ */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Thao tác không hợp lệ */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Thao tác không hợp lệ */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    cancelReceiptWorkspace: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReceiptWorkspaceCancelInput"];
+            };
+        };
+        responses: {
+            /** @description Phiếu nhập */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReceiptWorkspaceMutation"];
+                };
+            };
+            /** @description Thao tác không hợp lệ */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Thao tác không hợp lệ */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Thao tác không hợp lệ */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Thao tác không hợp lệ */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Thao tác không hợp lệ */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    updateCompletedReceiptNote: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReceiptWorkspaceNoteInput"];
+            };
+        };
+        responses: {
+            /** @description Phiếu nhập */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReceiptWorkspaceMutation"];
+                };
+            };
+            /** @description Thao tác không hợp lệ */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Thao tác không hợp lệ */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Thao tác không hợp lệ */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Thao tác không hợp lệ */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Thao tác không hợp lệ */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    listReceiptDirectory: {
+        parameters: {
+            query?: {
+                q?: string;
+                product?: string;
+                supplier?: string;
+                note?: string;
+                lineNote?: string;
+                status?: "DRAFT" | "COMPLETED" | "CANCELLED";
+                from?: string;
+                to?: string;
+                creatorId?: string;
+                receiverId?: string;
+                starred?: "1";
+                page?: number;
+                pageSize?: 10 | 20 | 50 | 100;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReceiptDirectoryPage"];
+                };
+            };
+            /** @description Cần đăng nhập */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Không đủ quyền */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Receipt is missing or is still a draft (RECEIPT_NOT_FOUND) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    readReceiptWorkspace: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReceiptWorkspace"];
+                };
+            };
+            /** @description Cần đăng nhập */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Không đủ quyền */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Receipt is missing or is still a draft (RECEIPT_NOT_FOUND) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    updateReceiptWorkspace: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReceiptWorkspaceUpdateInput"];
+            };
+        };
+        responses: {
+            /** @description Phiếu nhập */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReceiptWorkspaceMutation"];
+                };
+            };
+            /** @description Thao tác không hợp lệ */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Thao tác không hợp lệ */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Thao tác không hợp lệ */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Thao tác không hợp lệ */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Thao tác không hợp lệ */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    previewPurchaseReturn: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PurchaseReturnPreviewInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PurchaseReturnPreview"];
+                };
+            };
+            /** @description Cần đăng nhập */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Không đủ quyền */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Không tìm thấy hoặc ngoài phạm vi */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Phiếu thay đổi, vượt lượng, thiếu tồn hoặc cần đối soát */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Dữ liệu không hợp lệ */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    postPurchaseReturn: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PurchaseReturnPostInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PurchaseReturnPosted"];
+                };
+            };
+            /** @description Cần đăng nhập */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Không đủ quyền */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Không tìm thấy hoặc ngoài phạm vi */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Phiếu thay đổi, vượt lượng, thiếu tồn hoặc cần đối soát */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Dữ liệu không hợp lệ */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    previewReceiptWorkspace: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReceiptPreviewInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReceiptWorkspacePreview"];
+                };
+            };
+            /** @description Cần đăng nhập */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Không đủ quyền */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    postReceiptWorkspace: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReceiptPostInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReceiptWorkspacePosted"];
+                };
+            };
+            /** @description Cần đăng nhập */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Không đủ quyền */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+}

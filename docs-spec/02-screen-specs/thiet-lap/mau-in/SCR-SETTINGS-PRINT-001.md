@@ -1,5 +1,7 @@
 # SCR-SETTINGS-PRINT-001 — Quản lý mẫu in
 
+> **Đối chiếu Pending 12/12/2026:** Chữ "Pending" trong đặc tả này được đọc theo [Đối chiếu Pending với ADR v1.0](../../../08-system-review/System_Pending_Resolution_v1.0.md) và [ADR](../../../../docs/adr/): mục đã có ADR/DEC thì làm theo, mục không có quyết định thì ẩn ở go-live, mục chỉ thiếu ảnh/chi tiết giao diện thì agent tự thiết kế. ADR thắng nội dung bên dưới.
+
 **MOD-SETTINGS · Functional Baseline v1.0 giới hạn · 05/12/2026**
 
 **Xác nhận:** “Đồng ý cả 85 đề xuất, bao gồm bổ sung mẫu Phiếu kiểm kho. Các ảnh và chức năng còn thiếu để Pending.” 85/85 quyết định; 12 hạng mục Pending; chưa triển khai, chưa UAT, chưa production-ready. Tài liệu bổ sung độc lập; không ghi đè baseline chung. Các yêu cầu đã duyệt là yêu cầu Mya, không mặc nhiên là hành vi KiotViet đã kiểm chứng.

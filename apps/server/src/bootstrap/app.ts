@@ -1,12 +1,14 @@
 import 'reflect-metadata';
-import { ArgumentsHost, Catch, Module, type ExceptionFilter } from '@nestjs/common';
+import { ArgumentsHost, Catch, HttpException, Module, type ExceptionFilter } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { FastifyAdapter, type NestFastifyApplication } from '@nestjs/platform-fastify';
 import cookie from '@fastify/cookie';
 import type { FastifyReply } from 'fastify';
 import pino from 'pino';
 import type { Kysely } from 'kysely';
-import { AUTH, DB, HttpController, STORAGE } from './controller.js';
+import { AUTH, BUSINESS_STATUS_WRITES, DB, GROUP_EDITS, LOCAL_BOOKING_POS, HttpController, STAFF_PROVIDER, STORAGE } from './controller.js';
+import { imageLimit } from '../modules/catalog/product-images.js';
+import { keycloakStaffProvider } from '../modules/identity/staff-provider.js';
 import { Auth } from '../modules/identity/session.js';
 import type { Config } from '../platform/config.js';
 import type { Schema } from '../platform/db.js';
@@ -14,13 +16,21 @@ import { Problem } from '../platform/problem.js';
 import { Storage } from '../platform/storage.js';
 
 export async function createApp(env: Config, db: Kysely<Schema>, storage: Storage) {
+  const dbUrl = new URL(env.DATABASE_URL);
+  // Fixture-only write surface: even a development or production DB with a test server cannot enable it.
+  const localBookingPos = env.LOCAL_POS_FIXTURE === '1' && env.NODE_ENV === 'test' &&
+    dbUrl.hostname === '127.0.0.1' && dbUrl.pathname.endsWith('_test');
   const log = pino({ level: env.PINO_LEVEL });
   @Catch()
   class ProblemFilter implements ExceptionFilter {
     catch(error: unknown, host: ArgumentsHost) {
       const reply = host.switchToHttp().getResponse<FastifyReply>();
-      const problem = error instanceof Problem ? error : new Problem(500, 'INTERNAL_ERROR', 'Lỗi hệ thống');
-      if (!(error instanceof Problem)) log.error({ requestId: reply.request.id, errorType: error instanceof Error ? error.name : 'Unknown' }, 'Request failed');
+      const problem = error instanceof Problem ? error
+        : (error instanceof HttpException && error.getStatus() === 413)
+          || (error instanceof Error && 'statusCode' in error && error.statusCode === 413)
+          ? new Problem(413, 'BODY_TOO_LARGE', 'Tệp hoặc nội dung gửi lên quá lớn')
+          : new Problem(500, 'INTERNAL_ERROR', 'Lỗi hệ thống');
+      if (problem.status >= 500 && !(error instanceof Problem)) log.error({ requestId: reply.request.id, errorType: error instanceof Error ? error.name : 'Unknown' }, 'Request failed');
       return reply.code(problem.status).type('application/problem+json').send({
         status: problem.status, code: problem.code, detail: problem.message, requestId: reply.request.id,
       });
@@ -29,13 +39,23 @@ export async function createApp(env: Config, db: Kysely<Schema>, storage: Storag
 
   @Module({
     controllers: [HttpController],
-    providers: [{ provide: DB, useValue: db }, { provide: AUTH, useValue: new Auth(db, env) }, { provide: STORAGE, useValue: storage }],
+    providers: [{ provide: DB, useValue: db }, { provide: AUTH, useValue: new Auth(db, env) }, { provide: STORAGE, useValue: storage },
+      { provide: STAFF_PROVIDER, useValue: keycloakStaffProvider(env) },
+      { provide: LOCAL_BOOKING_POS, useValue: localBookingPos },
+      { provide: GROUP_EDITS, useValue: env.NODE_ENV !== 'production' },
+      { provide: BUSINESS_STATUS_WRITES, useValue: env.NODE_ENV !== 'production' }],
   })
   class RuntimeModule {}
 
   const adapter = new FastifyAdapter({ bodyLimit: 256 * 1024, requestTimeout: 15000 });
   const app = await NestFactory.create<NestFastifyApplication>(RuntimeModule, adapter, { logger: ['error', 'warn'] });
   await app.register(cookie);
+  adapter.getInstance().addContentTypeParser('application/octet-stream', { parseAs: 'buffer', bodyLimit: imageLimit },
+    (request, body, done) => {
+      if (request.method !== 'POST' || request.url !== '/api/v1/product-image-uploads') {
+        done(new Problem(415, 'UNSUPPORTED_MEDIA_TYPE', 'Định dạng nội dung không được hỗ trợ'));
+      } else done(null, body);
+    });
   adapter.getInstance().addHook('onSend', async (_request, reply, payload) => {
     reply.header('cache-control', 'no-store').header('x-content-type-options', 'nosniff')
       .header('referrer-policy', 'no-referrer').header('x-robots-tag', 'noindex, nofollow');

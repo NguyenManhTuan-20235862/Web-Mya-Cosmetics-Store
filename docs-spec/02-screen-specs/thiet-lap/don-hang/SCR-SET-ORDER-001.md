@@ -1,5 +1,7 @@
 # SCR-SET-ORDER-001 — Thiết lập Đơn hàng
 
+> **Đối chiếu Pending 12/12/2026:** Chữ "Pending" trong đặc tả này được đọc theo [Đối chiếu Pending với ADR v1.0](../../../08-system-review/System_Pending_Resolution_v1.0.md) và [ADR](../../../../docs/adr/): mục đã có ADR/DEC thì làm theo, mục không có quyết định thì ẩn ở go-live, mục chỉ thiếu ảnh/chi tiết giao diện thì agent tự thiết kế. ADR thắng nội dung bên dưới.
+
 **MOD-SETTINGS · Functional Baseline v1.0 giới hạn · Hợp nhất 06/12/2026**
 
 Chủ dự án xác nhận trong lượt gửi 3 file: “bắt đầu với 3 mục đầu này đã , lưu ý là tôi đều đã đồng ý với đề xuất và để pending những ảnh và chức năng còn thiếu.” **85/85 quyết định CONFIRMED; 9 mã Pending gốc; 7 ảnh được nêu trong nguồn.** Mã được giữ từ bản nguồn. Chưa triển khai, chưa UAT, không bật nghiệp vụ Pending.
@@ -153,5 +155,5 @@ Nguồn nguyên bản: [Phân tích Thiết lập – Đơn hàng v0.1.txt](../.
 - Câu 38–49 cấu hình thời gian tập trung; không vượt qua khóa sổ; mốc nghiệp vụ giao hàng theo SFB và nguồn DEL/SHIP.
 - Câu 50–64: thu khác mặc định tắt; công thức % và tự động áp dụng/hoàn trả/sửa xóa Pending; không coi thu hộ là doanh thu.
 - Câu 65–78: mã tăng dần, bộ đếm riêng, giữ tiền tố module; cơ chế đồng thời/idempotency cần technical design.
-- [SFB v1.0](../../../08-system-review/System_Functional_Baseline_v1.0.md); [đối chiếu v1.4](../../../08-system-review/System_Decision_Reconciliation_v1.4.md); [Dependency Register](../../../07-management/dependency-register.md). Phân biệt chủ shop/Admin bổ sung vẫn là phụ thuộc quyền; không tự mở rộng quyền.
+- [SFB v1.0](../../../08-system-review/System_Functional_Baseline_v1.0.md); [đối chiếu v1.4](../../../08-system-review/reviews/System_Decision_Reconciliation_v1.4.md); [Dependency Register](../../../07-management/dependency-register.md). Phân biệt chủ shop/Admin bổ sung vẫn là phụ thuộc quyền; không tự mở rộng quyền.
 - Không tự đóng Pending hoặc coi AC/TC đã chạy. Nguồn TXT lưu đầy đủ cả phạm vi, phân tích ảnh, nội dung đề xuất và phần lịch sử.
