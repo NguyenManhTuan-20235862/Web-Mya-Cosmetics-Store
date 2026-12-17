@@ -1,7 +1,27 @@
+import { BookingWorkspace } from '../features/booking/BookingWorkspace.js';
 import type { ReactNode } from 'react';
+import { Navigate } from 'react-router';
+import { AttributesSettings } from '../features/attributes/AttributesSettings.js';
+import { GoodsSettings } from '../features/attributes/GoodsSettings.js';
+import { CatalogManagement } from '../features/attributes/CatalogManagement.js';
+import { catalogSettingsPages } from '../features/attributes/catalog-settings-pages.js';
+import { goodsAttributesPath } from '../features/attributes/attribute-catalog.js';
 import { Dashboard } from '../features/dashboard/Dashboard.js';
+import { OrderSettings, orderSettingsPath } from '../features/orders/OrderSettings.js';
+import { PriceListSettings, priceSettingsPath } from '../features/products/PriceListSettings.js';
 import { Products } from '../features/products/Products.js';
+import { UnitsSettings } from '../features/units/UnitsSettings.js';
+import { goodsUnitsPath } from '../features/units/unit-catalog.js';
 import { Receipts } from '../features/receiving/Receipts.js';
+import { ReceiptDirectory } from '../features/receiving/ReceiptDirectory.js';
+import { ReceiptWorkspaceEditor } from '../features/receiving/ReceiptWorkspaceEditor.js';
+import { receiptPath, workspaceNewPath } from '../features/receiving/receipt-workspace.js';
+import { Stocktakes, stocktakesPath } from '../features/stocktake/Stocktakes.js';
+import { PurchaseReturnDirectory } from '../features/purchase-returns/PurchaseReturnDirectory.js';
+import { PurchaseReturnEditor } from '../features/purchase-returns/PurchaseReturnEditor.js';
+import { newPurchaseReturnPath, purchaseReturnPath } from '../features/purchase-returns/purchase-return.js';
+import { Suppliers, suppliersPath } from '../features/suppliers/Suppliers.js';
+import { UserSettings, usersSettingsPath } from '../features/users/UserSettings.js';
 import type { getWorkspaceAccess } from './session.js';
 
 type WorkspaceAccess = ReturnType<typeof getWorkspaceAccess>;
@@ -9,33 +29,151 @@ type WorkspaceAccess = ReturnType<typeof getWorkspaceAccess>;
 export type NavigationLink = {
   path: string;
   label: string;
+  group?: 'Mua hàng';
 };
 
 type WorkspaceRoute = NavigationLink & {
   access?: keyof WorkspaceAccess;
-  render: (access: WorkspaceAccess) => ReactNode;
+  showInNavigation?: (access: WorkspaceAccess) => boolean;
+  render: (access: WorkspaceAccess, accountId: string) => ReactNode;
 };
 
 export const dashboardRoute = {
   path: '/',
   label: 'Tổng quan',
-  render: () => <Dashboard />,
+  render: (access?: WorkspaceAccess, accountId?: string) => <Dashboard canViewData={access?.isAdmin ?? true} {...(access?.canViewProducts && accountId ? { stockAccountId: accountId } : {})}
+    {...(access?.canViewStocktake && accountId ? { stocktakeAccountId: accountId } : {})} />,
 } satisfies WorkspaceRoute;
 
 export const productsRoute = {
   path: '/products',
   label: 'Hàng hóa',
-  render: (access: WorkspaceAccess) => <Products canWrite={access.canWriteInventory} canSeeLedger={access.canSeeLedger} />,
+  access: 'canViewProducts',
+  render: (access, accountId) => (
+    <Products key={accountId} accountId={accountId}
+      canCreate={access.canCreateProduct} canEdit={access.canEditProduct} canDelete={access.isAdmin}
+      canAccessBookings={access.canViewBookings} canSeeSalePrice={access.canViewSalePrice} canEditPrice={access.canEditPrice}
+      canPrint={access.canPrintReceipts} canSeeLedger={access.canSeeLedger} canSeeReceipts={access.canViewReceipts} canSeeInactive={access.canViewInactiveProducts}
+      canSeeSuppliers={access.canViewSuppliers} canManageUnits={access.canManageUnits} />
+  ),
 } satisfies WorkspaceRoute;
+
+function receiptAccess(access: WorkspaceAccess, accountId: string) {
+  return {
+    accountId, admin: access.isAdmin, canCreate: access.canCreateReceipts, canComplete: access.canCompleteReceipts,
+    canPrint: access.canPrintReceipts, canStartPurchaseReturn: access.canCreatePurchaseReturns, canSelectSupplier: access.canViewSuppliers, canViewProducts: access.canViewProducts,
+    canCreateProduct: access.canViewProducts && access.canCreateProduct, canEditPrice: access.canEditPrice,
+  };
+}
 
 export const receiptsRoute = {
-  path: '/warehouse/receipts',
-  label: 'Nhập hàng',
-  access: 'canSeeReceipts',
-  render: access => <Receipts canWrite={access.canWriteInventory} />,
+  path: receiptPath, label: 'Nhập hàng', group: 'Mua hàng', access: 'canAccessReceipts',
+  render: (access, accountId) => <ReceiptDirectory key={accountId} {...receiptAccess(access, accountId)} />,
 } satisfies WorkspaceRoute;
 
-const routes: WorkspaceRoute[] = [dashboardRoute, productsRoute, receiptsRoute];
+const receiptFormRoutes = [workspaceNewPath, receiptPath + '/:id/edit'].map(path => ({
+  path, label: 'Lập phiếu nhập', access: 'canCreateReceipts', showInNavigation: () => false,
+  render: (access, accountId) => <ReceiptWorkspaceEditor key={accountId} {...receiptAccess(access, accountId)} />,
+} satisfies WorkspaceRoute));
+
+const legacyReceiving = {
+  path: receiptPath + '/legacy', label: 'Lập nhanh theo luồng cũ', access: 'canAccessReceipts', showInNavigation: () => false,
+  render: (access, accountId) => <Receipts key={accountId} accountId={accountId} canSelectSupplier={access.canViewSuppliers}
+    canCreateSupplier={access.isAdmin} canView={access.canViewReceipts} canCreate={access.canCreateReceipts}
+    canComplete={access.canCompleteReceipts} canPrint={access.canPrintReceipts} />,
+} satisfies WorkspaceRoute;
+
+function purchaseReturnAccess(access: WorkspaceAccess, accountId: string) {
+  return {
+    accountId, admin: access.isAdmin, canCreate: access.canCreatePurchaseReturns, canComplete: access.canCompletePurchaseReturns,
+    canPrint: access.canPrintReceipts, canViewSupplier: access.canViewSuppliers, canViewProduct: access.canViewProducts,
+  };
+}
+
+const purchaseReturnRoute = {
+  path: purchaseReturnPath, label: 'Trả hàng nhập', group: 'Mua hàng', access: 'canViewPurchaseReturns',
+  render: (access, id) => <PurchaseReturnDirectory key={id} {...purchaseReturnAccess(access, id)} />,
+} satisfies WorkspaceRoute;
+
+const purchaseReturnForms = [newPurchaseReturnPath, purchaseReturnPath + '/:id/edit'].map(path => ({
+  path, label: 'Lập phiếu trả hàng nhập', access: 'canCreatePurchaseReturns', showInNavigation: () => false,
+  render: (access, id) => <PurchaseReturnEditor key={id} {...purchaseReturnAccess(access, id)} />,
+} satisfies WorkspaceRoute));
+
+const suppliersRoute = {
+  path: suppliersPath, label: 'Nhà cung cấp', group: 'Mua hàng', access: 'canViewSuppliers',
+  render: (access, id) => <Suppliers key={id} accountId={id} canManage={access.isAdmin} canViewReceipts={access.canViewReceipts} canViewReturns={access.canViewPurchaseReturns} />,
+} satisfies WorkspaceRoute;
+
+const unitsRoute = {
+  path: goodsUnitsPath,
+  label: 'Đơn vị tính',
+  showInNavigation: () => false,
+  access: 'canManageProductSettings',
+  render: () => <UnitsSettings />,
+} satisfies WorkspaceRoute;
+
+const goodsSettingsRoute = {
+  path: '/settings/goods', label: 'Thiết lập', access: 'canManageProductSettings',
+  render: () => <GoodsSettings />,
+} satisfies WorkspaceRoute;
+
+const attributesRoute = {
+  path: goodsAttributesPath,
+  label: 'Thuộc tính',
+  access: 'canManageProductSettings',
+  showInNavigation: () => false,
+  render: () => <AttributesSettings canManage />,
+} satisfies WorkspaceRoute;
+
+const catalogRoutes = catalogSettingsPages.map(page => ({
+  path: page.path, label: page.name, access: 'canManageProductSettings', showInNavigation: () => false,
+  render: () => <CatalogManagement key={page.kind} kind={page.kind} />,
+} satisfies WorkspaceRoute));
+
+const orderSettingsRoute = {
+  path: orderSettingsPath, label: 'Thiết lập Đơn hàng', access: 'canManageProductSettings',
+  showInNavigation: () => false,
+  render: () => <OrderSettings />,
+} satisfies WorkspaceRoute;
+
+const settingsAliasRoute = {
+  path: '/settings',
+  label: 'Thiết lập',
+  access: 'canManageProductSettings',
+  showInNavigation: () => false,
+  render: () => <Navigate to="/settings/goods" replace />,
+} satisfies WorkspaceRoute;
+
+const usersSettingsRoute = {
+  path: usersSettingsPath, label: 'Quản lý người dùng', access: 'isAdmin',
+  showInNavigation: () => false, render: (_, id) => <UserSettings key={id} viewerId={id} />,
+} satisfies WorkspaceRoute;
+
+const priceSettingsRoute = {
+  path: priceSettingsPath, label:'Thiết lập giá', access:'canManageProductSettings', showInNavigation:() => false,
+  render:() => <PriceListSettings />,
+} satisfies WorkspaceRoute;
+
+const stocktakesRoute = {
+  path: stocktakesPath,
+  label: 'Kiểm kho',
+  access: 'canViewStocktake',
+  render: (access, id) => <Stocktakes key={id} accountId={id} canCreate={access.canCreateStocktake}
+    canViewProduct={access.canViewProducts} canPrint={access.isAdmin} canExport={access.isAdmin}
+    canCreateProduct={access.canViewProducts && access.canCreateProduct} canManageUnits={access.canManageUnits}
+    canSeeSalePrice={access.canViewSalePrice} canEditPrice={access.canEditPrice} canSeeSuppliers={access.canViewSuppliers} />,
+} satisfies WorkspaceRoute;
+
+const bookingsRoute = {
+  path: '/orders/bookings',
+  label: 'Phiếu đặt',
+  access: 'canViewBookings',
+  showInNavigation: () => false,
+  render: (access, id) => <BookingWorkspace accountId={id} canCreate={access.canCreateBooking} canCancel={access.canCancelBooking} />,
+} satisfies WorkspaceRoute;
+
+const routes: WorkspaceRoute[] = [dashboardRoute, productsRoute, suppliersRoute, receiptsRoute, purchaseReturnRoute, ...purchaseReturnForms, ...receiptFormRoutes, ...(import.meta.env.DEV ? [legacyReceiving] : []), goodsSettingsRoute, unitsRoute, attributesRoute, ...catalogRoutes, settingsAliasRoute, usersSettingsRoute, orderSettingsRoute, priceSettingsRoute, stocktakesRoute, ...(import.meta.env.DEV ? [bookingsRoute] : [])];
 
 export function getWorkspaceRoutes(access: WorkspaceAccess) {
   return routes.filter(route => !route.access || access[route.access]);

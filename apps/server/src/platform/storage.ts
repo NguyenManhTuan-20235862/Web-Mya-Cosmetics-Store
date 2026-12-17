@@ -1,4 +1,4 @@
-import { S3Client, GetObjectCommand, PutObjectCommand } from '@aws-sdk/client-s3';
+import { S3Client, DeleteObjectCommand, GetObjectCommand, PutObjectCommand } from '@aws-sdk/client-s3';
 import type { Config } from './config.js';
 
 export class Storage {
@@ -20,6 +20,22 @@ export class Storage {
 
   async getPdf(key: string) {
     return this.client.send(new GetObjectCommand({ Bucket: this.env.S3_BUCKET, Key: key }),
+      { abortSignal: AbortSignal.timeout(15_000) });
+  }
+
+  async putImage(key: string, bytes: Buffer, type: string) {
+    await this.client.send(new PutObjectCommand({
+      Bucket: this.env.S3_BUCKET, Key: key, Body: bytes, ContentType: type,
+    }), { abortSignal: AbortSignal.timeout(15_000) });
+  }
+
+  async getImage(key: string) {
+    return this.client.send(new GetObjectCommand({ Bucket: this.env.S3_BUCKET, Key: key }),
+      { abortSignal: AbortSignal.timeout(15_000) });
+  }
+
+  async removeImage(key: string) {
+    await this.client.send(new DeleteObjectCommand({ Bucket: this.env.S3_BUCKET, Key: key }),
       { abortSignal: AbortSignal.timeout(15_000) });
   }
 

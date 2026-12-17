@@ -1,29 +1,90 @@
-import { useId, useState } from 'react';
-import { formatProductPrice, ProductDetails, ProductThumbnail } from './ProductDetails.js';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { BulkProductStatus } from './BulkProductStatus.js';
+import { ProductBusinessStatus } from './ProductBusinessStatus.js';
+import { ProductDetails, ProductThumbnail } from './ProductDetails.js';
+import { productPhotoUrl } from './ProductPhotos.js';
 import { StockLedgerDialog } from './StockLedgerDialog.js';
-import type { CatalogProduct, ProductCatalog } from './product-catalog.js';
+import {
+  formatProductPrice, type summarizeStock, type CatalogProduct, type ProductCatalog, type ProductCatalogGroup, type ProductCopySource,
+} from './product-catalog.js';
+import { productColumnLabels, type VisibleProductColumn } from './product-list-columns.js';
 
 const stockNumber = new Intl.NumberFormat('vi-VN');
-const date = new Intl.DateTimeFormat('vi-VN', { dateStyle: 'short', timeZone: 'UTC' });
+const date = new Intl.DateTimeFormat('vi-VN', { dateStyle: 'short', timeZone: 'Asia/Ho_Chi_Minh' });
+const previewColumns = ['sku', 'name', 'salePrice', 'costPrice', 'stock', 'reserved', 'createdAt', 'expectedOut', 'status'] as const;
+const numericColumns = ['salePrice', 'costPrice', 'stock', 'reserved'];
+type TableColumn = typeof previewColumns[number] | 'barcode' | 'minStock' | 'maxStock' | 'category' | 'brand' | 'location' | 'image';
 
 type ProductTableProps = {
   rows: CatalogProduct[];
-  summary: { onHand: number; reserved: number } | undefined;
+  initialExpandedId?: string | undefined;
+  summary: (ReturnType<typeof summarizeStock> & { bookedByUnit?: ReadonlyMap<string, { name: string; quantity: bigint }> }) | undefined;
   catalog: ProductCatalog;
   canSeeLedger: boolean;
-  showDetails: boolean;
+  canSeeReceipts: boolean;
+  canSeeSuppliers: boolean;
+  canEdit: boolean;
+  canDelete: boolean;
+  onProductDeleted: (sku:string)=>void;
+  canSeeInactive: boolean;
+  onBusinessStatusSaved: (quantity: number, active: boolean, skipped?: number) => void;
+  bulkPageQuery?: Record<string,string|string[]> | undefined;
+  canCreate: boolean;
+  canSeeSalePrice: boolean;
+  canEditPrice: boolean;
+  canPrint: boolean;
+  preview: boolean;
+  columns: readonly VisibleProductColumn[];
+  groups?: ProductCatalogGroup[] | undefined;
+  search: string;
+  canManageUnits: boolean;
+  onCopyRequested: (source: ProductCopySource, trigger: HTMLButtonElement) => void;
+  focusResults?: (() => void) | undefined;
+  selectionScope: string;
+  accountId?: string | undefined;
+  starredOnly: boolean;
+  onToggleStarred: () => void;
 };
 
-export function ProductTable({ rows, summary, catalog, canSeeLedger, showDetails }: ProductTableProps) {
+export function ProductTable({
+  rows, initialExpandedId, summary, catalog, canSeeLedger, canSeeReceipts, canSeeSuppliers, canEdit, canCreate, canSeeSalePrice, canEditPrice, canPrint, canManageUnits, preview: showDetails, columns, groups, search, onCopyRequested, focusResults,
+  selectionScope, accountId, starredOnly, onToggleStarred, canSeeInactive, onBusinessStatusSaved, bulkPageQuery, canDelete, onProductDeleted,
+}: ProductTableProps) {
   const [selected, setSelected] = useState<Set<string>>(() => new Set());
-  const [starred, setStarred] = useState<Set<string>>(() => new Set());
-  const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [previewStars, setPreviewStars] = useState<Set<string>>(() => new Set());
+  const [pendingStars, setPendingStars] = useState<Map<string, string>>(() => new Map());
+  const [starErrors, setStarErrors] = useState<Map<string, string>>(() => new Map());
+  const queryClient = useQueryClient();
+  const currentAccount = useRef(accountId);
+  const currentScope = useRef(selectionScope);
+  currentAccount.current = accountId;
+  currentScope.current = selectionScope;
+  const [expandedId, setExpandedId] = useState<string | null>(initialExpandedId ?? null);
+  const [expandedGroups, setExpandedGroups] = useState({ search: '', values: new Map<string, boolean>() });
   const detailId = useId();
+  useEffect(() => {
+    setSelected(new Set());
+  }, [selectionScope]);
   if (!rows.length || !summary) return null;
-
-  const selectedOnPage = rows.filter(product => selected.has(product.id)).length;
-  const allSelected = selectedOnPage === rows.length;
+  const currentPageIds = groups?.flatMap(group => group.skus.map(sku => sku.id)) ?? rows.map(product => product.id);
+  const selectedPageIds=currentPageIds.filter(id=>selected.has(id));
+  const selectedOnPage=selectedPageIds.length;
+  const allSelected = selectedOnPage > 0 && selectedOnPage === currentPageIds.length;
   const showLedgerColumn = canSeeLedger && !showDetails;
+  const tableColumns: readonly TableColumn[] = showDetails ? previewColumns : columns;
+  const columnCount = tableColumns.length + 2 + Number(showLedgerColumn);
+  const showSummary = tableColumns.includes('stock') || (tableColumns.includes('reserved') && !showDetails);
+  const summaryLabelColumn = tableColumns.find(column => column !== 'stock' && column !== 'reserved');
+  const showName = tableColumns.includes('name');
+  const stockTotals = (
+    <>
+      {[...summary.byUnit.entries()].map(([id, unit]) => (
+        <div key={id}>{typeof unit.onHand === 'bigint' ? unit.onHand.toLocaleString('vi-VN') : stockNumber.format(unit.onHand)} {unit.name}</div>
+      ))}
+      {summary.unassigned > 0 && <div>{stockNumber.format(summary.unassigned)} SKU chưa gán đơn vị</div>}
+    </>
+  );
   const stockForecast = catalog.previewFacets?.find(facet => facet.key === 'expectedOut');
 
   function selectRows(ids: string[], checked: boolean) {
@@ -37,21 +98,167 @@ export function ProductTable({ rows, summary, catalog, canSeeLedger, showDetails
     });
   }
 
-  function toggleStar(id: string) {
-    setStarred(current => {
-      const next = new Set(current);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
+  async function toggleStar(id: string, starred: boolean) {
+    if (showDetails) {
+      setPreviewStars(current => {
+        const next = new Set(current);
+        if (next.has(id)) next.delete(id);
+        else next.add(id);
+        return next;
+      });
+      return;
+    }
+    if (!catalog.setFavorite) {
+      setStarErrors(current => new Map(current).set(id, 'Không có thao tác cập nhật dấu sao.'));
+      return;
+    }
+    const token = crypto.randomUUID();
+    const requestAccount = accountId;
+    const requestScope = selectionScope;
+    setPendingStars(current => new Map(current).set(id, token));
+    setStarErrors(current => { const next = new Map(current); next.delete(id); return next; });
+    try {
+      await catalog.setFavorite(id, !starred);
+      await queryClient.invalidateQueries({ queryKey: ['products', accountId] });
+    } catch (error) {
+      if (currentAccount.current === requestAccount && currentScope.current === requestScope) {
+        setStarErrors(current => new Map(current).set(id, error instanceof Error ? error.message : 'Không cập nhật được dấu sao.'));
+      }
+    } finally {
+      setPendingStars(current => {
+        if (current.get(id) !== token) return current;
+        const next = new Map(current); next.delete(id); return next;
+      });
+    }
+  }
+
+  function statusSaved(quantity: number, active: boolean) {
+    setExpandedId(null);
+    setSelected(new Set());
+    onBusinessStatusSaved(quantity,active);
   }
 
   function toggleDetails(id: string) {
     setExpandedId(current => current === id ? null : id);
   }
 
+  function groupIsExpanded(id: string) {
+    return (expandedGroups.search === search ? expandedGroups.values.get(id) : undefined) ?? Boolean(search);
+  }
+
+  function setGroupExpanded(id: string, expanded: boolean) {
+    setExpandedGroups(current => ({ search, values: new Map(current.search === search ? current.values : []).set(id, expanded) }));
+  }
+
+  function renderSku(product: CatalogProduct, nested = false) {
+    const expanded = expandedId === product.id;
+    const toggle = {
+      'aria-expanded': expanded,
+      'aria-controls': expanded ? detailId : undefined,
+      onClick: () => toggleDetails(product.id),
+    };
+    const cells: Record<TableColumn, { className?: string; value: ReactNode }> = {
+      image: {
+        className: 'product-list-photo-cell',
+        value: product.primaryImageId
+          ? <ProductListPhoto key={product.primaryImageId} id={product.primaryImageId} name={product.name} />
+          : <ProductListPhotoFallback label="Chưa có ảnh" />,
+      },
+      sku: { className: 'product-code', value: product.sku },
+      barcode: { className: 'product-code', value: product.barcode ?? '—' },
+      category: { value: product.category ?? '—' },
+      brand: { value: product.brand ?? '—' },
+      location: { value: product.locations?.join(', ') || '—' },
+      name: {
+        className: 'product-name',
+        value: (
+          <button type="button" className="product-row-name" {...toggle}>
+            {showDetails && <ProductThumbnail />}
+            <span className="product-name-text" title={product.name}>{product.name}</span>
+          </button>
+        ),
+      },
+      salePrice: { className: 'numeric', value: formatProductPrice(product.salePrice) },
+      costPrice: { className: 'numeric', value: formatProductPrice(product.costPrice) },
+      stock: {
+        className: 'numeric product-stock-value',
+        value: (
+          <>
+            {stockNumber.format(product.onHand)}{product.baseUnit && ' ' + product.baseUnit.name}
+            {!product.baseUnit && <small className="product-unit-missing">Chưa gán đơn vị</small>}
+          </>
+        ),
+      },
+      reserved: { className: 'numeric', value: showDetails ? stockNumber.format(product.reserved ?? 0) : product.bookedQuantity === undefined ? '—' : stockNumber.format(BigInt(product.bookedQuantity)) },
+      minStock: { className: 'numeric', value: product.minStock == null ? '—' : stockNumber.format(product.minStock) },
+      maxStock: { className: 'numeric', value: product.maxStock == null ? '—' : stockNumber.format(product.maxStock) },
+      createdAt: { value: product.createdOn ? <time dateTime={product.createdOn}>{date.format(new Date(product.createdOn))}</time> : '—' },
+      expectedOut: { value: stockForecast?.options.find(option => option.value === product.expectedOut)?.label ?? '—' },
+      status: {
+        value: (
+          <span className="product-stock-status" data-in-stock={product.onHand > 0}>
+            {product.onHand > 0 ? 'Còn hàng' : 'Hết hàng'}
+          </span>
+        ),
+      },
+    };
+    return (
+      <tbody key={product.id} data-expanded={expanded || undefined}>
+        <tr data-product-variant={nested || undefined} className={showDetails ? 'product-preview-row' : undefined}
+          data-checked={selected.has(product.id) || undefined}
+          onClick={showDetails ? event => {
+            if (event.target instanceof Element && !event.target.closest('button, input, label')) toggleDetails(product.id);
+          } : undefined}>
+          <td className="product-row-control"><label className="product-checkbox">
+            <input type="checkbox" aria-label={showDetails ? `Chọn ${product.sku}` : `${selected.has(product.id) ? 'Bỏ chọn' : 'Chọn'} ${product.sku}`} checked={selected.has(product.id)}
+              onChange={event => selectRows([product.id], event.target.checked)} />
+          </label></td>
+          <td className="product-row-control">
+            <button type="button" className="product-star-button" aria-label={`${showDetails ? 'Đánh dấu sao' : product.starred ? 'Bỏ đánh dấu sao' : 'Đánh dấu sao'} ${product.sku}`}
+              aria-pressed={showDetails ? previewStars.has(product.id) : Boolean(product.starred)} aria-busy={pendingStars.has(product.id)} disabled={pendingStars.has(product.id)}
+              onClick={() => void toggleStar(product.id, Boolean(product.starred))}><ProductStar /></button>
+            {pendingStars.has(product.id) && <span className="product-favorite-pending" role="status">Đang lưu…</span>}
+            {starErrors.has(product.id) && <span className="product-favorite-error status-error" role="alert">{starErrors.get(product.id)}</span>}
+          </td>
+          {tableColumns.map((column, index) => (
+            <td key={column} className={cells[column].className}>
+              {cells[column].value}
+              {!showName && index === 0 && (
+                <button type="button" className="button secondary" aria-label={`Xem chi tiết ${product.sku}`} {...toggle}>
+                  Chi tiết
+                </button>
+              )}
+            </td>
+          ))}
+          {showLedgerColumn && <td><StockLedgerDialog canPrint={canPrint} canSeeReceipts={canSeeReceipts} canSeeCost={canManageUnits} catalog={catalog} productId={product.id} sku={product.sku} /></td>}
+        </tr>
+        {expanded && (
+          <tr className="product-detail-row"><td colSpan={columnCount}>
+            <ProductDetails id={detailId} product={product} catalog={catalog} canSeeLedger={canSeeLedger} canSeeReceipts={canSeeReceipts} canSeeSuppliers={canSeeSuppliers} canManageUnits={canManageUnits} canWrite={canEdit} canCreate={canCreate} canSeeSalePrice={canSeeSalePrice} canEditPrice={canEditPrice} canPrint={canPrint}
+              isGrouped={nested} canSeeInactive={canSeeInactive} onBusinessStatusSaved={statusSaved} canDelete={canDelete}
+              onProductDeleted={sku=>{selectRows([product.id],false);setExpandedId(null);onProductDeleted(sku);}}
+              onRelatedSaved={groupId => setGroupExpanded(groupId, true)} onCopyRequested={onCopyRequested} focusResults={focusResults} />
+          </td></tr>
+        )}
+      </tbody>
+    );
+  }
+
   return (
-    <table className={showDetails ? 'data-table product-table product-table-preview' : 'data-table product-table'}>
+    <>
+    {import.meta.env.DEV && !showDetails && canEdit && bulkPageQuery && selectedOnPage>0 &&
+      <BulkProductStatus key={selectionScope+'|'+bulkPageQuery.page} ids={selectedPageIds} pageQuery={bulkPageQuery}
+        canSeeInactive={canSeeInactive} focusResults={focusResults}
+        onDone={(input,result)=>{
+          selectRows(input.ids,false);
+          if(result){
+            setExpandedId(null);
+            onBusinessStatusSaved(result.updatedSkus,input.active,result.skippedSkus);
+          }
+        }} />}
+    <table className={showDetails ? 'data-table product-table product-table-preview' : 'data-table product-table'}
+      data-compact={!showDetails && tableColumns.length + Number(showLedgerColumn) <= 2 || undefined}>
+      <caption className={selected.size && !showDetails ? 'product-selection-count' : 'sr-only'} aria-live="polite">Đã chọn {selected.size} SKU</caption>
       {showDetails && (
         <colgroup>
           <col className="product-control-col" span={2} />
@@ -64,97 +271,136 @@ export function ProductTable({ rows, summary, catalog, canSeeLedger, showDetails
       )}
       <thead>
         <tr>
-          {showDetails && (
-            <>
-              <th scope="col" className="product-row-control">
+          <th scope="col" className="product-row-control">
                 <label className="product-checkbox">
-                  <input type="checkbox" aria-label="Chọn tất cả hàng trên trang" checked={allSelected}
+                  <input type="checkbox" aria-label={showDetails ? 'Chọn tất cả hàng trên trang' : `${allSelected ? 'Bỏ chọn' : 'Chọn'} tất cả SKU trên trang`} checked={allSelected}
                     ref={input => { if (input) input.indeterminate = selectedOnPage > 0 && !allSelected; }}
-                    onChange={event => selectRows(rows.map(product => product.id), event.target.checked)} />
+                    onChange={event => selectRows(currentPageIds, event.target.checked)} />
                 </label>
-              </th>
-              <th scope="col" className="product-row-control">
-                <span className="sr-only">Đánh dấu sao</span><ProductStar />
-              </th>
-            </>
-          )}
-          <th scope="col">Mã hàng</th>
-          <th scope="col" className={showDetails ? 'product-name-header' : undefined}>Tên hàng</th>
-          {showDetails && <th scope="col" className="numeric">Giá bán</th>}
-          {showDetails && <th scope="col" className="numeric">Giá vốn</th>}
-          <th scope="col" className="numeric">Tồn thực tế</th>
-          {showDetails && <th scope="col" className="numeric">Khách đặt</th>}
-          {showDetails && <th scope="col">Thời gian tạo</th>}
-          {showDetails && <th scope="col">Dự kiến hết hàng</th>}
-          <th scope="col">Trạng thái tồn</th>
+          </th>
+          <th scope="col" className="product-row-control">
+            {showDetails ? <><span className="sr-only">Đánh dấu sao</span><ProductStar /></> : (
+              <button type="button" className="product-star-button" aria-label="Lọc theo dấu sao" title="Lọc theo dấu sao"
+                aria-pressed={starredOnly} onClick={onToggleStarred}><ProductStar /></button>
+            )}
+          </th>
+          {tableColumns.map(column => (
+            <th scope="col" key={column}
+              className={numericColumns.includes(column) ? 'numeric' : showDetails && column === 'name' ? 'product-name-header' : undefined}>
+              {column === 'costPrice' ? 'Giá vốn' : productColumnLabels[column]}
+            </th>
+          ))}
           {showLedgerColumn && <th scope="col">Thẻ kho</th>}
         </tr>
       </thead>
-      <tbody className="product-table-summary">
-        <tr>
-          <th scope="row" colSpan={showDetails ? 6 : 2}
-            aria-label={showDetails ? 'Tổng tồn kho và khách đặt' : 'Tổng tồn kho'} />
-          <td className="numeric">{stockNumber.format(summary.onHand)}</td>
-          {showDetails && <td className="numeric">{stockNumber.format(summary.reserved)}</td>}
-          <td colSpan={showDetails ? 3 : 1 + Number(showLedgerColumn)} />
-        </tr>
-      </tbody>
-      {rows.map(product => {
-        const expanded = showDetails && expandedId === product.id;
-        return (
-          <tbody key={product.id} data-expanded={expanded || undefined}>
-            <tr className={showDetails ? 'product-preview-row' : undefined}
-              data-checked={showDetails && selected.has(product.id) || undefined}
-              onClick={showDetails ? event => {
-                if (event.target instanceof Element && !event.target.closest('button, input, label')) toggleDetails(product.id);
-              } : undefined}>
-              {showDetails && (
-                <>
-                  <td className="product-row-control">
-                    <label className="product-checkbox">
-                      <input type="checkbox" aria-label={`Chọn ${product.sku}`} checked={selected.has(product.id)}
-                        onChange={event => selectRows([product.id], event.target.checked)} />
-                    </label>
-                  </td>
-                  <td className="product-row-control">
-                    <button type="button" className="product-star-button" aria-label={`Đánh dấu sao ${product.sku}`}
-                      aria-pressed={starred.has(product.id)} onClick={() => toggleStar(product.id)}><ProductStar /></button>
-                  </td>
-                </>
-              )}
-              <td className="product-code">{product.sku}</td>
-              <td className="product-name">
-                {showDetails ? (
-                  <button type="button" className="product-row-name" aria-expanded={expanded}
-                    aria-controls={expanded ? detailId : undefined} onClick={() => toggleDetails(product.id)}>
-                    <ProductThumbnail />
-                    <span className="product-name-text" title={product.name}>{product.name}</span>
-                  </button>
-                ) : product.name}
-              </td>
-              {showDetails && <td className="numeric">{formatProductPrice(product.salePrice)}</td>}
-              {showDetails && <td className="numeric">{formatProductPrice(product.costPrice)}</td>}
-              <td className="numeric product-stock-value">{stockNumber.format(product.onHand)}</td>
-              {showDetails && <td className="numeric">{stockNumber.format(product.reserved ?? 0)}</td>}
-              {showDetails && <td>{product.createdOn ? <time dateTime={product.createdOn}>{date.format(new Date(product.createdOn))}</time> : '—'}</td>}
-              {showDetails && <td>{stockForecast?.options.find(option => option.value === product.expectedOut)?.label ?? '—'}</td>}
-              <td>
-                <span className="product-stock-status" data-in-stock={product.onHand > 0}>
-                  {product.onHand > 0 ? 'Còn hàng' : 'Hết hàng'}
-                </span>
-              </td>
-              {showLedgerColumn && <td><StockLedgerDialog catalog={catalog} productId={product.id} sku={product.sku} /></td>}
+      {showSummary && (
+        <tbody className="product-table-summary">
+          {showDetails ? (
+            <tr>
+              <th scope="row" colSpan={6} aria-label="Tổng tồn kho và khách đặt" />
+              <td className="numeric product-stock-summary">{stockTotals}</td>
+              <td className="numeric">{stockNumber.format(summary.reserved)}</td>
+              <td colSpan={3} />
             </tr>
-            {expanded && (
-              <tr className="product-detail-row"><td colSpan={11}>
-                <ProductDetails id={detailId} product={product} catalog={catalog} canSeeLedger={canSeeLedger} />
-              </td></tr>
-            )}
-          </tbody>
-        );
-      })}
+          ) : (
+            <tr>
+              <td colSpan={2} />
+              {tableColumns.map(column => {
+                if (column === 'reserved') {
+                  const amounts = [...(summary.bookedByUnit?.values() ?? [])]
+                    .map(unit => stockNumber.format(unit.quantity) + ' ' + unit.name).join(' · ') || '—';
+                  return !summaryLabelColumn && !tableColumns.includes('stock') && !showLedgerColumn
+                    ? <th key={column} scope="row" aria-label="Tổng khách đặt theo đơn vị" className="numeric">{amounts}</th>
+                    : <td key={column} className="numeric" aria-label="Tổng khách đặt theo đơn vị">{amounts}</td>;
+                }
+                if (column === 'stock') {
+                  return !summaryLabelColumn && !showLedgerColumn
+                    ? <th key={column} scope="row" aria-label="Tổng tồn kho" className="numeric product-stock-summary">{stockTotals}</th>
+                    : <td key={column} className="numeric product-stock-summary">{stockTotals}</td>;
+                }
+                return column === summaryLabelColumn ? <th key={column} scope="row" aria-label="Tổng tồn kho" /> : <td key={column} />;
+              })}
+              {showLedgerColumn && (summaryLabelColumn ? <td /> : <th scope="row" aria-label="Tổng tồn kho" />)}
+            </tr>
+          )}
+        </tbody>
+      )}
+      {groups ? groups.map(group => group.isGroup ? (
+        <ProductGroupRows key={group.id} group={group} expanded={groupIsExpanded(group.id)} columns={columnCount}
+          showPriceSummary={tableColumns.includes('salePrice')}
+          onToggle={() => setGroupExpanded(group.id, !groupIsExpanded(group.id))} renderSku={renderSku}
+          selected={selected} onSelect={selectRows}
+          businessActions={import.meta.env.DEV && !showDetails && canEdit && (
+            <span className="product-group-business-actions">
+              {group.skus.some(sku=>sku.active!==false) && <ProductBusinessStatus scope="group" id={group.id}
+                label={group.name} active={false} onSaved={statusSaved} focusResults={focusResults} />}
+              {canSeeInactive && group.skus.some(sku=>sku.active===false) && <ProductBusinessStatus scope="group" id={group.id}
+                label={group.name} active onSaved={statusSaved} focusResults={focusResults} />}
+            </span>
+          )}
+          copyAction={canCreate && canEditPrice && catalog.readCopy && catalog.saveCopy && group.skus.some(sku => sku.active !== false) && (
+            <button type="button" className="button secondary"
+              onClick={event => onCopyRequested({ kind: 'group', id: group.id }, event.currentTarget)}>Sao chép</button>
+          )} />
+      ) : group.skus.map(product => renderSku(product))) : rows.map(product => renderSku(product))}
     </table>
+    </>
   );
+}
+
+function ProductGroupRows({ group, expanded, columns, showPriceSummary, onToggle, renderSku, copyAction, businessActions, selected, onSelect }: {
+  group: ProductCatalogGroup;
+  expanded: boolean;
+  columns: number;
+  showPriceSummary: boolean;
+  onToggle: () => void;
+  renderSku: (product: CatalogProduct, nested: boolean) => ReactNode;
+  copyAction: ReactNode;
+  businessActions: ReactNode;
+  selected: Set<string>;
+  onSelect: (ids: string[], checked: boolean) => void;
+}) {
+  const ids = group.skus.map(sku => sku.id);
+  const selectedCount = ids.filter(id => selected.has(id)).length;
+  const allSelected = ids.length > 0 && selectedCount === ids.length;
+  const priceSummary = group.priceSummary;
+  const priceRange = priceSummary?.min === null || priceSummary?.min === undefined ? null
+    : priceSummary.min === priceSummary.max ? `${stockNumber.format(priceSummary.min)} ₫`
+      : `${stockNumber.format(priceSummary.min)}–${stockNumber.format(priceSummary.max ?? priceSummary.min)} ₫`;
+  return (
+    <>
+      <tbody className="product-group">
+        <tr><th scope="row" colSpan={columns}>
+          <label className="product-checkbox"><input type="checkbox" aria-label={`${allSelected ? 'Bỏ chọn' : 'Chọn'} nhóm ${group.name}`}
+            checked={allSelected} ref={input => { if (input) input.indeterminate = selectedCount > 0 && !allSelected; }}
+            onChange={event => onSelect(ids, event.target.checked)} /></label>
+          <button type="button" className="product-row-name" aria-expanded={expanded} onClick={onToggle}>
+            <span aria-hidden="true">{expanded ? '▾' : '▸'}</span>
+            <span>{group.name}</span>
+          </button>
+          <span className="product-group-count">{stockNumber.format(group.skus.length)} SKU</span>
+          {showPriceSummary && priceSummary && <span className="product-group-price">
+            Giá bán: {priceRange ?? '—'}{priceSummary.unpricedSkuCount > 0 && ` · ${stockNumber.format(priceSummary.unpricedSkuCount)} SKU chưa có giá`}
+          </span>}
+          {copyAction}{businessActions}
+        </th></tr>
+      </tbody>
+      {expanded && group.skus.map(product => renderSku(product, true))}
+    </>
+  );
+}
+
+function ProductListPhoto({ id, name }: { id: string; name: string }) {
+  const [failed, setFailed] = useState(false);
+  return failed ? <ProductListPhotoFallback label="Không tải được ảnh" />
+    : <img className="product-list-photo" src={productPhotoUrl(id)} alt={`Ảnh ${name}`}
+        width={36} height={36} loading="lazy" decoding="async" onError={() => setFailed(true)} />;
+}
+
+function ProductListPhotoFallback({ label }: { label: string }) {
+  return <span className="product-list-photo product-list-photo-empty">
+    <span aria-hidden="true">—</span><span className="sr-only">{label}</span>
+  </span>;
 }
 
 function ProductStar() {

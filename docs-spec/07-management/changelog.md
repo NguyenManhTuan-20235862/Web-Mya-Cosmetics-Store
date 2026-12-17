@@ -1,6 +1,6 @@
 # Changelog
 
-> **Bản hiện hành v1.8 — 06/12/2026:** Thiết lập 13/13 trang; 955/955 quyết định có văn bản chi tiết theo số câu. 44 Screen Spec Markdown (43 baseline giới hạn, RET-002 Draft). [Báo cáo v1.8](../08-system-review/Settings_Recovery_Final_Two_Pages_v1.8.md) · [Truy vết hiện hành](settings-decision-trace-v1.8.md) · [Pending hiện hành](pending-settings-register-v1.8.md) · [Danh mục tài liệu](../08-system-review/System_Traceability_Catalog_v1.8.md). Các số liệu, mục thiếu nguồn và các nhãn hiện hành trong snapshot cũ chỉ có giá trị lịch sử. Chưa xác nhận production-ready.
+> **Bản hiện hành v1.8 — 06/12/2026:** Thiết lập 13/13 trang; 955/955 quyết định có văn bản chi tiết theo số câu. 44 Screen Spec Markdown (43 baseline giới hạn, RET-002 Draft). [Báo cáo v1.8](../08-system-review/recovery/Settings_Recovery_Final_Two_Pages_v1.8.md) · [Truy vết hiện hành](traceability/settings-decision-trace-v1.8.md) · [Pending hiện hành](pending-settings-register-v1.8.md) · [Danh mục tài liệu](../08-system-review/System_Traceability_Catalog_v1.8.md). Các số liệu, mục thiếu nguồn và các nhãn hiện hành trong snapshot cũ chỉ có giá trị lịch sử. Chưa xác nhận production-ready.
 
 | Ngày | Tài liệu | Thay đổi |
 |---|---|---|
@@ -128,15 +128,15 @@ Thêm SCR-REPORT-001 MD/HTML, FT-COMMON-005, features, BR, flow, AC/TC, referenc
 
 ## 05/12/2026 — Báo cáo hàng hóa
 
-Bổ sung SCR-REPORT-004 v1.0 giới hạn: 125+6 xác nhận, 7 ảnh, 16 Pending, 13 feature, 14 BR, 43 cặp AC/TC chưa chạy. 11 file mới, cập nhật 8 file index/common; không xóa hoặc sửa spec nguồn. [Review](report-goods-final-review-v1.0.md).
+Bổ sung SCR-REPORT-004 v1.0 giới hạn: 125+6 xác nhận, 7 ảnh, 16 Pending, 13 feature, 14 BR, 43 cặp AC/TC chưa chạy. 11 file mới, cập nhật 8 file index/common; không xóa hoặc sửa spec nguồn. [Review](reviews/reports/report-goods-final-review-v1.0.md).
 
 ## 05/12/2026 — Báo cáo khách hàng
 
-Thêm SCR-REPORT-005 v1.0 giới hạn: 115+6 xác nhận, 3 ảnh, 15 Pending, 11 FT, 12 BR, 30 cặp AC/TC thiết kế. 11 file mới và 7 file danh mục/management cập nhật. Không sửa spec nguồn, không chạy test app. [Review](report-customer-final-review-v1.0.md).
+Thêm SCR-REPORT-005 v1.0 giới hạn: 115+6 xác nhận, 3 ảnh, 15 Pending, 11 FT, 12 BR, 30 cặp AC/TC thiết kế. 11 file mới và 7 file danh mục/management cập nhật. Không sửa spec nguồn, không chạy test app. [Review](reviews/reports/report-customer-final-review-v1.0.md).
 
 ## 05/12/2026 — Báo cáo nhà cung cấp
 
-Thêm SCR-REPORT-006 v1.0 giới hạn, 72 xác nhận, 3 ảnh, 11 Pending, 9 FT, 11 BR, 30 AC/TC thiết kế. 11 file mới, 7 file danh mục/management cập nhật. Không sửa code hoặc spec nguồn. [Review](report-supplier-final-review-v1.0.md).
+Thêm SCR-REPORT-006 v1.0 giới hạn, 72 xác nhận, 3 ảnh, 11 Pending, 9 FT, 11 BR, 30 AC/TC thiết kế. 11 file mới, 7 file danh mục/management cập nhật. Không sửa code hoặc spec nguồn. [Review](reviews/reports/report-supplier-final-review-v1.0.md).
 
 ## 05/12/2026 — Báo cáo nhân viên và tổng hợp MOD-REPORT
 
@@ -161,15 +161,15 @@ Ghép 3 file Mẫu in; sửa 17 lượt đường dẫn ở System Pending Regis
 
 ## v1.5 — đồng bộ chỉ mục và kiểm kê Pending
 
-05/12/2026: [08-system-review/System_Sync_Pending_Report_v1.5.md](../08-system-review/System_Sync_Pending_Report_v1.5.md). Bảo toàn nguồn và quyết định; bổ sung truy vết, test design, chỉ mục BR, Pending và quét nguồn. Không đóng Pending; không chạy ứng dụng.
+05/12/2026: [08-system-review/pending/System_Sync_Pending_Report_v1.5.md](../08-system-review/pending/System_Sync_Pending_Report_v1.5.md). Bảo toàn nguồn và quyết định; bổ sung truy vết, test design, chỉ mục BR, Pending và quét nguồn. Không đóng Pending; không chạy ứng dụng.
 
 ## v1.6 — phục hồi nguyên văn ba trang Thiết lập
 
-06/12/2026: 186 câu (35+85+66) và 21 Pending gốc (7+9+5); lưu 3 TXT byte-for-byte, thêm 3 spec Markdown/HTML, cập nhật chỉ mục; giữ lịch sử, không đóng gate, không chạy test. [Báo cáo](../08-system-review/Settings_Recovery_Three_Pages_v1.6.md).
+06/12/2026: 186 câu (35+85+66) và 21 Pending gốc (7+9+5); lưu 3 TXT byte-for-byte, thêm 3 spec Markdown/HTML, cập nhật chỉ mục; giữ lịch sử, không đóng gate, không chạy test. [Báo cáo](../08-system-review/recovery/Settings_Recovery_Three_Pages_v1.6.md).
 
 ## Snapshot lịch sử v1.7 — 06/12/2026
 
-42 Screen Spec Markdown (41 baseline giới hạn, RET-002 Draft); Thiết lập 11/13 có đặc tả chi tiết; 955/955 đã duyệt, 805 chi tiết, 90 tóm lược, 60 thiếu từng câu. 150 thiếu nguyên văn. Các số liệu trước v1.7 là snapshot lịch sử. [Báo cáo v1.7](../08-system-review/Settings_Recovery_Three_Pages_v1.7.md) · [Truy vết hiện hành](settings-decision-trace-v1.7.md) · [Pending hiện hành](pending-settings-register-v1.7.md) · [Danh mục tài liệu](../08-system-review/System_Traceability_Catalog_v1.7.md).
+42 Screen Spec Markdown (41 baseline giới hạn, RET-002 Draft); Thiết lập 11/13 có đặc tả chi tiết; 955/955 đã duyệt, 805 chi tiết, 90 tóm lược, 60 thiếu từng câu. 150 thiếu nguyên văn. Các số liệu trước v1.7 là snapshot lịch sử. [Báo cáo v1.7](../08-system-review/recovery/Settings_Recovery_Three_Pages_v1.7.md) · [Truy vết hiện hành](../09-archive/previous-versions/settings-decision-trace-v1.7.md) · [Pending hiện hành](../09-archive/previous-versions/pending-settings-register-v1.7.md) · [Danh mục tài liệu](../09-archive/previous-versions/System_Traceability_Catalog_v1.7.md).
 
 | Trang | Spec hiện hành | Số câu | Pending gốc |
 |---|---|---:|---:|
@@ -186,3 +186,67 @@ Ghép 3 file Mẫu in; sửa 17 lượt đường dẫn ở System Pending Regis
 
 - [Quản lý tiền tệ](../02-screen-specs/thiet-lap/quan-ly-tien-te/SCR-SETTINGS-CURRENCY-001.md): Câu 02–10: chỉ VND. Câu 11–22: định dạng hiển thị 0–4 chữ số, mặc định 0. Câu 23–36: Decimal/Numeric, giá bán và thực thu/chi/công nợ/thanh toán VND nguyên; giá vốn nội bộ tối thiểu 6 chữ số thập phân, HALF_UP, bảo toàn tổng phân bổ. Precision/Scale chính xác, điểm làm tròn theo nghiệp vụ, cách định dạng mẫu in và tồn âm lịch sử vẫn cần giải quyết theo nguồn; không suy ra hợp đồng kỹ thuật hoàn chỉnh. Câu 48: không áp dụng cho số lượng, tỷ lệ, hệ số UOM.
 - [Quản lý người dùng](../02-screen-specs/thiet-lap/quan-ly-nguoi-dung/SCR-SETTINGS-USER-001.md): Câu 01–09, 26–48: một nguồn hồ sơ nhân viên/tài khoản, vòng đời tài khoản và thu hồi phiên; câu 49–60: chỉ Admin/Staff, không tạo vai trò tùy chỉnh, Admin bổ sung Pending (54/P09). Không mở rộng quyền chủ shop cho Admin bổ sung khi chưa giải quyết gate. Câu 63 giữ giới hạn Admin-only về giá. Câu 61–90: quyền nghiệp vụ, dữ liệu nhạy cảm, export độc lập, quyền own/others, backend enforcement và log; không vượt khóa sổ. Ma trận quyền kỹ thuật/mapping API P10 vẫn Pending.
+
+## PM-01 — Nguồn dữ liệu gốc Store–Origin (11/12/2026)
+
+Thêm mục “Tích hợp Store–Origin” vào Decision Log (DEC-INT-001–005) và ADR 0002. Không sửa code, không đổi đặc tả màn hình.
+
+## PM-02 — Lô/HSD (11/12/2026)
+
+Thêm mục “Lô/HSD” vào Decision Log (DEC-LOT-001–003) và ADR 0003. Cập nhật mục rủi ro trong ADR 0002. Không sửa code, không đổi đặc tả màn hình.
+
+## PM-03 — Phân quyền (11/12/2026)
+
+Thêm mục “Phân quyền” vào Decision Log (DEC-RBAC-001–004) và ADR 0004. Không sửa code, không đổi đặc tả màn hình.
+
+## PM-04 — Đơn website (11/12/2026)
+
+Thêm mục “Đơn website” vào Decision Log (DEC-WEB-001–004) và ADR 0005. Không sửa code, không đổi đặc tả màn hình.
+
+## PM-05 — Phạm vi go-live (11/12/2026)
+
+Thêm mục “Phạm vi go-live” vào Decision Log (DEC-SCOPE-001–004) và ADR 0006. Không sửa code, không đổi đặc tả màn hình.
+
+## PM-08, PM-09 — Đơn vị quy đổi và tab Thông tin (11/12/2026)
+
+Thêm Decision Log DEC-UOM-001–004, DEC-PINFO-001–004 và ADR 0007, 0008. Không sửa code, chưa sửa SCR-PRODUCT-001.
+
+## PM-07 — Mã tự sinh (11/12/2026)
+
+Thêm Decision Log DEC-CODE-001–004 và ADR 0009. Không sửa code.
+
+## PM-10 — Giá vốn (12/12/2026)
+
+Thêm Decision Log DEC-COST-001–005 và ADR 0010. Không sửa code.
+
+## PM-11 — Thao tác Hàng hóa đang hoãn (12/12/2026)
+
+Thêm Decision Log DEC-PACT-001–004 và ADR 0011. Không sửa code, chưa sửa SCR-PRODUCT-001.
+
+## PM-12 — Mẫu xuất và mẫu in (12/12/2026)
+
+Thêm Decision Log DEC-OUT-001–004 và ADR 0012. Không sửa code.
+
+## PM-14 — Thanh toán và COD (12/12/2026)
+
+Thêm Decision Log DEC-PAY-001–005 và ADR 0013. Không sửa code.
+
+## PM-23 — Hủy và đảo chứng từ (12/12/2026)
+
+Thêm Decision Log DEC-CXL-001–005 và ADR 0014. Không sửa code.
+
+## PM-16 — Pending trong 11 trang Thiết lập (12/12/2026)
+
+Thêm Decision Log DEC-SET-001–006 và ADR 0015. Không sửa code.
+
+## PM-18 — Tích hợp Store–Origin, phần nghiệp vụ (12/12/2026)
+
+Thêm Decision Log DEC-INT-006–009 và ADR 0016. Phần kỹ thuật chờ ARC-07. Không sửa code.
+
+## PM-22 — Phạm vi 3 báo cáo (12/12/2026)
+
+Thêm Decision Log DEC-RPT-001–003 và ADR 0017. Không sửa code.
+
+## Đối chiếu Pending trong Screen Spec với ADR (12/12/2026)
+
+Thêm [System_Pending_Resolution_v1.0](../08-system-review/System_Pending_Resolution_v1.0.md) và bảng từng dòng (.tsv) cho 695 dòng Pending của 44 Screen Spec: 389 đã có ADR/DEC, 67 thuộc màn hoãn, 82 agent tự quyết, 100 dòng ghi chú, 57 thuộc 7 câu Q1–Q7, đã chốt cùng ngày bằng DEC-PND-001–007 và [ADR 0018](../../docs/adr/0018-pending-resolution.md). Gắn banner "Đối chiếu Pending" dưới tiêu đề 44 Screen Spec Markdown và 39 bản HTML. Không sửa dòng gốc, không sửa code.

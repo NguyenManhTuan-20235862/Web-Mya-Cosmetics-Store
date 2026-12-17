@@ -1,11 +1,13 @@
 # SCR-CUS-001 — Khách hàng
 
+> **Đối chiếu Pending 12/12/2026:** Chữ "Pending" trong đặc tả này được đọc theo [Đối chiếu Pending với ADR v1.0](../../08-system-review/System_Pending_Resolution_v1.0.md) và [ADR](../../../docs/adr/): mục đã có ADR/DEC thì làm theo, mục không có quyết định thì ẩn ở go-live, mục chỉ thiếu ảnh/chi tiết giao diện thì agent tự thiết kế. ADR thắng nội dung bên dưới.
+
 > **Quy tắc hiện hành 05/12/2026:** Áp dụng [System Functional Baseline v1.0](../../08-system-review/System_Functional_Baseline_v1.0.md). Khi mâu thuẫn, SFB-01–10 ưu tiên. Các rule và Pending không mâu thuẫn giữ nguyên; không phải xác nhận đã triển khai.
 
 
 **Functional Baseline v1.0 giới hạn | 04/12/2026 | MOD-CUSTOMER**
 
-Phê duyệt 132 đề xuất, trong đó D112–114 bị thay thế bởi yêu cầu cuối: không Chiết khấu thanh toán, không Tạo QR tại Khách hàng. D02–04 xác nhận bỏ toàn bộ chức năng nhóm. Không triển khai mã nguồn. Xem [quyết định](../../07-management/customer-decisions-v1.0.md), [ảnh tham chiếu](../../01-reference-analysis/khach-hang/reference-notes.md), [nghiệp vụ](../../04-business-rules/customer-rules.md), [tính năng](../../03-feature-specs/khach-hang/customer-features.md), [luồng](../../05-user-flows/khach-hang/customer-flow.md), [AC/TC](../../06-testing/khach-hang/customer-ac-tc.md).
+Phê duyệt 132 đề xuất, trong đó D112–114 bị thay thế bởi yêu cầu cuối: không Chiết khấu thanh toán, không Tạo QR tại Khách hàng. D02–04 xác nhận bỏ toàn bộ chức năng nhóm. Không triển khai mã nguồn. Xem [quyết định](../../07-management/decisions/customer-decisions-v1.0.md), [ảnh tham chiếu](../../01-reference-analysis/khach-hang/reference-notes.md), [nghiệp vụ](../../04-business-rules/customer-rules.md), [tính năng](../../03-feature-specs/khach-hang/customer-features.md), [luồng](../../05-user-flows/khach-hang/customer-flow.md), [AC/TC](../../06-testing/khach-hang/customer-ac-tc.md).
 
 ## 1. Phạm vi và giao diện danh sách (D01–36)
 

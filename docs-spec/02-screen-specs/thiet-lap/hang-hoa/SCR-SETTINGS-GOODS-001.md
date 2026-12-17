@@ -1,5 +1,7 @@
 # SCR-SETTINGS-GOODS-001 — Thiết lập Hàng hóa
 
+> **Đối chiếu Pending 12/12/2026:** Chữ "Pending" trong đặc tả này được đọc theo [Đối chiếu Pending với ADR v1.0](../../../08-system-review/System_Pending_Resolution_v1.0.md) và [ADR](../../../../docs/adr/): mục đã có ADR/DEC thì làm theo, mục không có quyết định thì ẩn ở go-live, mục chỉ thiếu ảnh/chi tiết giao diện thì agent tự thiết kế. ADR thắng nội dung bên dưới.
+
 **Functional Baseline v1.0 giới hạn · 05/12/2026**  
 **Trạng thái:** 105/105 quyết định được người dùng xác nhận; 10 hạng mục ảnh Pending, nghiệp vụ lô/HSD Pending (P10). Chưa production-ready. Không có bằng chứng triển khai hay UAT.
 

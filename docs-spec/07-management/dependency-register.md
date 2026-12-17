@@ -1,6 +1,6 @@
 # Danh sách phụ thuộc hệ thống
 
-> **Bản hiện hành v1.8 — 06/12/2026:** Thiết lập 13/13 trang; 955/955 quyết định có văn bản chi tiết theo số câu. 44 Screen Spec Markdown (43 baseline giới hạn, RET-002 Draft). [Báo cáo v1.8](../08-system-review/Settings_Recovery_Final_Two_Pages_v1.8.md) · [Truy vết hiện hành](settings-decision-trace-v1.8.md) · [Pending hiện hành](pending-settings-register-v1.8.md) · [Danh mục tài liệu](../08-system-review/System_Traceability_Catalog_v1.8.md). Các số liệu, mục thiếu nguồn và các nhãn hiện hành trong snapshot cũ chỉ có giá trị lịch sử. Chưa xác nhận production-ready.
+> **Bản hiện hành v1.8 — 06/12/2026:** Thiết lập 13/13 trang; 955/955 quyết định có văn bản chi tiết theo số câu. 44 Screen Spec Markdown (43 baseline giới hạn, RET-002 Draft). [Báo cáo v1.8](../08-system-review/recovery/Settings_Recovery_Final_Two_Pages_v1.8.md) · [Truy vết hiện hành](traceability/settings-decision-trace-v1.8.md) · [Pending hiện hành](pending-settings-register-v1.8.md) · [Danh mục tài liệu](../08-system-review/System_Traceability_Catalog_v1.8.md). Các số liệu, mục thiếu nguồn và các nhãn hiện hành trong snapshot cũ chỉ có giá trị lịch sử. Chưa xác nhận production-ready.
 
 ## Dashboard
 
@@ -182,7 +182,7 @@ Các mục trên là tiến độ **functional**, không đóng ticket kỹ thu�
 | DEP-RET-006 | RBAC, transaction, idempotency, concurrency, audit, precision | Pending kỹ thuật, release gate |
 | DEP-RET-007 | Dashboard activity mapping, search matching và reporting | Pending tích hợp |
 
-Nguồn: [SCR-PUR-RET-002](../02-screen-specs/mua-hang/tra-hang-nhap/SCR-PUR-RET-002.md); [Final Review](purchase-final-review-v1.0.md). DEP-IMP-005/016 và DEP-SUP/PRICE/IC/DASH liên quan đã có nguồn chức năng trả hàng; các nhánh mở và ticket kỹ thuật không đóng tự động.
+Nguồn: [SCR-PUR-RET-002](../02-screen-specs/mua-hang/tra-hang-nhap/SCR-PUR-RET-002.md); [Final Review](reviews/purchase-final-review-v1.0.md). DEP-IMP-005/016 và DEP-SUP/PRICE/IC/DASH liên quan đã có nguồn chức năng trả hàng; các nhánh mở và ticket kỹ thuật không đóng tự động.
 
 
 ## Hóa đơn chính — Functional Baseline v1.0 giới hạn
@@ -207,7 +207,7 @@ Nguồn: [SCR-PUR-RET-002](../02-screen-specs/mua-hang/tra-hang-nhap/SCR-PUR-RET
 | REM-ORD-005 | Menu ba chấm toolbar chưa có ảnh. |
 | REM-ORD-006 | Khối giao hàng mở rộng chưa có ảnh. |
 
-[Review](invoice-list-review-v1.0.md).
+[Review](reviews/invoice-list-review-v1.0.md).
 
 
 ## Tạo hóa đơn — Functional Baseline v1.0 giới hạn
@@ -224,7 +224,7 @@ Nguồn: [SCR-PUR-RET-002](../02-screen-specs/mua-hang/tra-hang-nhap/SCR-PUR-RET
 | DEP-INV2-008 | Ngân hàng, QR, xác nhận tiền chuyển khoản | Pending form và tích hợp; quyền và cash không cần ngân hàng đã chốt |
 | DEP-INV2-009 | Inventory posting, giá vốn tồn âm, atomicity/idempotency | Pending kỹ thuật, release gate; không tự post hai lần |
 
-REM-ORD-004: hoàn thành phân tích ba mode; giữ checkout UI và nghiệp vụ chưa chốt trong DEP-INV2-005/008/009. REM-ORD-002/003 đóng do loại UI; REM-ORD-001 đã đóng chờ ảnh, xem DEP-BOOK còn mở; REM-ORD-005/006 vẫn Pending. [Spec](../02-screen-specs/don-hang/hoa-don/SCR-ORD-INV-002.md) · [Final Review Hóa đơn](invoice-final-review-v1.0.md).
+REM-ORD-004: hoàn thành phân tích ba mode; giữ checkout UI và nghiệp vụ chưa chốt trong DEP-INV2-005/008/009. REM-ORD-002/003 đóng do loại UI; REM-ORD-001 đã đóng chờ ảnh, xem DEP-BOOK còn mở; REM-ORD-005/006 vẫn Pending. [Spec](../02-screen-specs/don-hang/hoa-don/SCR-ORD-INV-002.md) · [Final Review Hóa đơn](reviews/invoice-final-review-v1.0.md).
 
 ## Đặt hàng — BOOK-001 giới hạn
 
@@ -239,13 +239,13 @@ REM-ORD-004: hoàn thành phân tích ba mode; giữ checkout UI và nghiệp v�
 | DEP-BOOK-007 | RBAC, concurrency, audit, API, nghiệm thu | Pending |
 | DEP-BOOK-008 | Mẫu in/export, gear/help | Pending |
 
-REM-ORD-001 cập nhật: cả ba màn đã phân tích; đóng nhắc chờ ảnh. Rà soát DEP-BOOK-001–008 trước Final Review Đơn hàng. REM-ORD-002/003 (hai tab Hóa đơn) vẫn đóng. [Review](booking-list-review-v1.0.md).
+REM-ORD-001 cập nhật: cả ba màn đã phân tích; đóng nhắc chờ ảnh. Rà soát DEP-BOOK-001–008 trước Final Review Đơn hàng. REM-ORD-002/003 (hai tab Hóa đơn) vẫn đóng. [Review](reviews/booking-list-review-v1.0.md).
 
 ## Bổ sung sau Final Review Đặt hàng
 - DEP-BOOK-009: chính sách sửa chưa lưu khi chuyển, thay đổi dữ liệu hóa đơn liên kết, xử lý nhiều tab cạnh tranh nguồn/cọc, idempotency — thiết kế/kiểm thử Pending.
 - DEP-BOOK-010: mốc xuất Đã lấy hàng và mapping hóa đơn đã chốt DEL; mapping phiếu đặt/ngoại lệ còn Pending; phiếu đặt không phát sinh kho.
 - DEP-BOOK-011: tiền thừa tiền mặt đã xác nhận riêng cho Đặt hàng; chuyển khoản dư, split tender, xác nhận tiền, UI checkout và hoàn tiền chưa chốt. Không tự mở rộng sang hóa đơn trực tiếp.
-[Xem Final Review](booking-final-review-v1.0.md).
+[Xem Final Review](reviews/booking-final-review-v1.0.md).
 
 ## Trả hàng bán — RET-001 v1.0 giới hạn
 | ID | Phạm vi | Trạng thái |
@@ -261,12 +261,12 @@ REM-ORD-001 cập nhật: cả ba màn đã phân tích; đóng nhắc chờ ả
 | DEP-SRET-009 | Export/in mẫu, gear/help | Pending |
 
 DEP-DASH-003 và DEP-INV-005: đã có hợp đồng giới hạn về lượng, giá trị, restock, cấn nợ gốc, hoàn thực chi một lần theo SRET-D46–70; chưa đóng triển khai/nguồn, RET-002 đã có ảnh; posting, hủy và giao hàng vẫn Pending.
-[Spec RET-001](../02-screen-specs/don-hang/tra-hang/SCR-ORD-RET-001.md) · [Review](sales-return-list-review-v1.0.md)
+[Spec RET-001](../02-screen-specs/don-hang/tra-hang/SCR-ORD-RET-001.md) · [Review](reviews/sales-return-list-review-v1.0.md)
 
 ## Bổ sung RET-002
 - DEP-SRET-010: hàng đổi F7, thứ tự cấn nợ/đối soát mua mới, chênh hai chiều, hóa đơn mua mới/phiếu trả và chứng từ tài chính, allocation doanh thu, tồn kho hai vế, atomicity và lỗi một vế — Pending vì hợp đồng nghiệp vụ chưa xác nhận, không bật commit; không phụ thuộc vấn đề đính chính ảnh.
 - DEP-SRET-011: in sau ghi nhận; Print/Cancel không đổi hoàn tất đã xác nhận; template, reprint và lỗi kỹ thuật Pending theo DEP-SRET-009. Ảnh 6 là giao dịch khác, chỉ minh họa in; không phải bản in của giao dịch đổi hàng ảnh 5. Đính chính bằng chứng ảnh đã đóng; không mở dependency về sai lệch số tiền.
-- [Review tổng hợp](sales-return-consolidated-review-v0.2.md).
+- [Review tổng hợp](reviews/sales-return-consolidated-review-v0.2.md).
 
 ## Vận đơn — SHIP-001 v1.0 giới hạn
 
@@ -281,7 +281,7 @@ DEP-DASH-003 và DEP-INV-005: đã có hợp đồng giới hạn về lượng,
 | DEP-SHIP-07 | Ma trận field/state/role, phân công nhân viên, API, audit, retry/concurrency | RBAC/Technical Design — Pending |
 | DEP-SHIP-08 | Nguồn số kiện, đơn vị và tính chỉnh sửa thông tin kiện; dữ liệu phí người gửi/nhận, địa chỉ | Hóa đơn/Khách hàng — Pending |
 
-Liên kết DEP-BOOK-010, DEP-SRET-003/004/005/007 và các dependency Hóa đơn/Inventory/COD. Mốc xuất kho và vòng đời chính đã chốt theo DEL; đối soát nội bộ vẫn Pending. [Review](shipment-final-review-v1.0.md).
+Liên kết DEP-BOOK-010, DEP-SRET-003/004/005/007 và các dependency Hóa đơn/Inventory/COD. Mốc xuất kho và vòng đời chính đã chốt theo DEL; đối soát nội bộ vẫn Pending. [Review](reviews/shipment-final-review-v1.0.md).
 
 
 ## Quản lý giao hàng — DEL v1.0 giới hạn
@@ -294,7 +294,7 @@ Liên kết DEP-BOOK-010, DEP-SRET-003/004/005/007 và các dependency Hóa đơ
 | DEP-DEL-05 | Deadline và điều kiện đóng cảnh báo thất bại, dropdown Khác, tab config, mẫu in/export | UI/SHIP; Pending chi tiết |
 | DEP-DEL-06 | Quyền lượng/tiền/export, audit, concurrency/idempotency, API và nghiệm thu | RBAC/Technical Design; Pending |
 | DEP-DEL-07 | GTB Thu tiền | Pending, không bật; carrier bồi hoàn đã loại khỏi báo cáo |
-[BR-DEL](../04-business-rules/delivery-rules.md) · [Final Review Đơn hàng](orders-final-review-v1.0.md).
+[BR-DEL](../04-business-rules/delivery-rules.md) · [Final Review Đơn hàng](reviews/orders-final-review-v1.0.md).
 
 
 ## Khách hàng — CUS v1.0 giới hạn
@@ -324,35 +324,35 @@ DEP-DASH-008: đã xác định màn nhân viên; tích hợp chưa chạy. DEP-
 
 ## Sổ quỹ — cập nhật 04/12/2026
 
-[DEP-CASH-01–11 và cập nhật các dependency liên module](cashbook-integration-register.md). Các ghi chú “chờ Sổ quỹ” trước đây đã có hợp đồng chức năng cơ sở (CASH-D068–097), nhưng không tự động đóng DEP-BOOK-004, DEP-SRET-005/010, DEP-SHIP-03, DEP-DEL-03/04, DEP-CUS-01/02, DEP-INV2-005, DEP-SUP/IMP/RET khi còn thiếu triển khai, cutoff, credit, custody hoặc reversal. RET-002 vẫn Draft v0.2.
+[DEP-CASH-01–11 và cập nhật các dependency liên module](integrations/cashbook-integration-register.md). Các ghi chú “chờ Sổ quỹ” trước đây đã có hợp đồng chức năng cơ sở (CASH-D068–097), nhưng không tự động đóng DEP-BOOK-004, DEP-SRET-005/010, DEP-SHIP-03, DEP-DEL-03/04, DEP-CUS-01/02, DEP-INV2-005, DEP-SUP/IMP/RET khi còn thiếu triển khai, cutoff, credit, custody hoặc reversal. RET-002 vẫn Draft v0.2.
 
 ## Báo cáo cuối ngày
 
-DEP-REPORT-001–008 và REM-REPORT-001–009 Pending theo [hợp đồng tích hợp](report-daily-integration-register.md) và [reference](../01-reference-analysis/bao-cao/cuoi-ngay/reference-notes.md). BR-REV/BR-CASH không bị thay thế; các dependency nguồn chưa tự đóng.
+DEP-REPORT-001–008 và REM-REPORT-001–009 Pending theo [hợp đồng tích hợp](integrations/report-daily-integration-register.md) và [reference](../01-reference-analysis/bao-cao/cuoi-ngay/reference-notes.md). BR-REV/BR-CASH không bị thay thế; các dependency nguồn chưa tự đóng.
 
 ## Báo cáo bán hàng — 05/12/2026
 
-[DEP-RSALES-001–008](report-sales-integration-register.md), [REM-REPORT-010–022](../01-reference-analysis/bao-cao/ban-hang/reference-notes.md) Pending. DEP-REPORT-008 hiện còn 5 màn chưa phân tích. Không đóng các gate cũ.
+[DEP-RSALES-001–008](integrations/report-sales-integration-register.md), [REM-REPORT-010–022](../01-reference-analysis/bao-cao/ban-hang/reference-notes.md) Pending. DEP-REPORT-008 hiện còn 5 màn chưa phân tích. Không đóng các gate cũ.
 
 ## Báo cáo đặt hàng — 05/12/2026
 
-[DEP-RBOOK-001–008](report-booking-integration-register.md) · [REM-REPORT-023–033](../01-reference-analysis/bao-cao/dat-hang/reference-notes.md) Pending. DEP-REPORT-008 hiện còn 4 màn chưa phân tích; không đóng các gate nguồn.
+[DEP-RBOOK-001–008](integrations/report-booking-integration-register.md) · [REM-REPORT-023–033](../01-reference-analysis/bao-cao/dat-hang/reference-notes.md) Pending. DEP-REPORT-008 hiện còn 4 màn chưa phân tích; không đóng các gate nguồn.
 
 ## Báo cáo hàng hóa — 05/12/2026
 
-[DEP-RGOODS-001–008](report-goods-integration-register.md) · [REM-REPORT-034–049](../01-reference-analysis/bao-cao/hang-hoa/reference-notes.md) Pending. DEP-REPORT-008 hiện còn 3 màn hình chưa phân tích; bốn UI trong Hàng hóa vẫn Pending. Không đóng các gate nguồn.
+[DEP-RGOODS-001–008](integrations/report-goods-integration-register.md) · [REM-REPORT-034–049](../01-reference-analysis/bao-cao/hang-hoa/reference-notes.md) Pending. DEP-REPORT-008 hiện còn 3 màn hình chưa phân tích; bốn UI trong Hàng hóa vẫn Pending. Không đóng các gate nguồn.
 
 ## Báo cáo khách hàng — 05/12/2026
 
-[DEP-RCUST-001–008](report-customer-integration-register.md) · [REM-REPORT-050–064](../01-reference-analysis/bao-cao/khach-hang/reference-notes.md) Pending. DEP-REPORT-008 hiện còn 2 màn chưa phân tích; không đóng gate nguồn.
+[DEP-RCUST-001–008](integrations/report-customer-integration-register.md) · [REM-REPORT-050–064](../01-reference-analysis/bao-cao/khach-hang/reference-notes.md) Pending. DEP-REPORT-008 hiện còn 2 màn chưa phân tích; không đóng gate nguồn.
 
 ## Báo cáo nhà cung cấp — 05/12/2026
 
-[DEP-RSUP-001–008](report-supplier-integration-register.md) · [REM-REPORT-065–075](../01-reference-analysis/bao-cao/nha-cung-cap/reference-notes.md) Pending. DEP-REPORT-008 hiện còn 1 màn chưa phân tích (Nhân viên). Không đóng các gate nguồn.
+[DEP-RSUP-001–008](integrations/report-supplier-integration-register.md) · [REM-REPORT-065–075](../01-reference-analysis/bao-cao/nha-cung-cap/reference-notes.md) Pending. DEP-REPORT-008 hiện còn 1 màn chưa phân tích (Nhân viên). Không đóng các gate nguồn.
 
 ## Báo cáo nhân viên / MOD-REPORT — 05/12/2026
 
-[DEP-REMP-001–006](report-employee-integration-register.md) và [REM-REPORT-076–085](../01-reference-analysis/bao-cao/nhan-vien/reference-notes.md) Pending. DEP-REPORT-008: coverage 7/7 hoàn tất; hạng mục ảnh/UI REM-REPORT-001–085 và dependency nguồn, RBAC, kỹ thuật vẫn mở. Các mốc coverage phía trên là lịch sử, không phải số màn còn thiếu hiện tại. [Final Review](report-module-final-review-v1.0.md).
+[DEP-REMP-001–006](integrations/report-employee-integration-register.md) và [REM-REPORT-076–085](../01-reference-analysis/bao-cao/nhan-vien/reference-notes.md) Pending. DEP-REPORT-008: coverage 7/7 hoàn tất; hạng mục ảnh/UI REM-REPORT-001–085 và dependency nguồn, RBAC, kỹ thuật vẫn mở. Các mốc coverage phía trên là lịch sử, không phải số màn còn thiếu hiện tại. [Final Review](reviews/reports/report-module-final-review-v1.0.md).
 
 ## System gate update — 05/12/2026
 
@@ -360,13 +360,13 @@ DEP-REPORT-001–008 và REM-REPORT-001–009 Pending theo [hợp đồng tích 
 
 ## Thiết lập Hàng hóa — 05/12/2026
 
-[SGO-P01–10 và SGO-DEP-01–07](settings-goods-pending-v1.0.md). Không đóng gate hệ thống hoặc ảnh chưa cung cấp.
+[SGO-P01–10 và SGO-DEP-01–07](traceability/settings-goods-pending-v1.0.md). Không đóng gate hệ thống hoặc ảnh chưa cung cấp.
 
 ## Hợp nhất v1.1
 
 - [Mẫu in — P01–P12 và phụ thuộc nguồn](../02-screen-specs/thiet-lap/mau-in/SCR-SETTINGS-PRINT-001.md) vẫn Pending. Có mẫu không cấp quyền bật nghiệp vụ chứng từ.
-- [11 nguồn Thiết lập cần thu hồi](settings-source-recovery-v1.1.md); đây là blocker hợp nhất và kiểm chứng, không thay trạng thái nghiệp vụ gốc.
-- [Triage Pending hiện hành](../08-system-review/System_Pending_Triage_v1.1.md): lớp phân loại, không thay đổi trạng thái gốc.
+- [11 nguồn Thiết lập cần thu hồi](traceability/settings-source-recovery-v1.1.md); đây là blocker hợp nhất và kiểm chứng, không thay trạng thái nghiệp vụ gốc.
+- [Triage Pending hiện hành](../08-system-review/pending/System_Pending_Triage_v1.1.md): lớp phân loại, không thay đổi trạng thái gốc.
 - [Hợp đồng liên module hiện hành](../08-system-review/System_Cross_Module_Contracts_v1.1.md), giữ nguyên G01–G10.
 
 
@@ -376,11 +376,11 @@ DEP-REPORT-001–008 và REM-REPORT-001–009 Pending theo [hợp đồng tích 
 
 ## Chỉ mục v1.5 (snapshot lịch sử)
 
-[07-management/pending-settings-register-v1.5.md](pending-settings-register-v1.5.md) · [08-system-review/System_Decision_Reconciliation_v1.4.md](../08-system-review/System_Decision_Reconciliation_v1.4.md) · [08-system-review/Settings_Exact_Recovery_v1.3.md](../08-system-review/Settings_Exact_Recovery_v1.3.md). 8 trang thiếu nguyên văn (520 câu); 3 trang phục hồi nguyên văn. G01–G10 giữ nguyên. Các dòng v1.1/v1.2 nói 11 trang thiếu nguồn là lịch sử. Không đóng dependency chỉ vì bổ sung test hoặc mẫu in.
+[07-management/pending-settings-register-v1.5.md](../09-archive/previous-versions/pending-settings-register-v1.5.md) · [08-system-review/reviews/System_Decision_Reconciliation_v1.4.md](../08-system-review/reviews/System_Decision_Reconciliation_v1.4.md) · [08-system-review/recovery/Settings_Exact_Recovery_v1.3.md](../08-system-review/recovery/Settings_Exact_Recovery_v1.3.md). 8 trang thiếu nguyên văn (520 câu); 3 trang phục hồi nguyên văn. G01–G10 giữ nguyên. Các dòng v1.1/v1.2 nói 11 trang thiếu nguồn là lịch sử. Không đóng dependency chỉ vì bổ sung test hoặc mẫu in.
 
 ## Snapshot lịch sử v1.6 — 06/12/2026
 
-39 Screen Spec Markdown (38 baseline giới hạn, 1 Draft RET-002); Thiết lập 8/13 có đặc tả chi tiết; 955/955 đã duyệt, 621 chi tiết, 90 tóm lược, 244 thiếu từng câu. 334 thiếu nguyên văn. [Báo cáo](../08-system-review/Settings_Recovery_Three_Pages_v1.6.md) · [Truy vết v1.6](settings-decision-trace-v1.6.md) · [Pending v1.6](pending-settings-register-v1.6.md) · [Danh mục tài liệu v1.6](../08-system-review/System_Traceability_Catalog_v1.6.md). Các số liệu v1.5 trở về trước là snapshot lịch sử.
+39 Screen Spec Markdown (38 baseline giới hạn, 1 Draft RET-002); Thiết lập 8/13 có đặc tả chi tiết; 955/955 đã duyệt, 621 chi tiết, 90 tóm lược, 244 thiếu từng câu. 334 thiếu nguyên văn. [Báo cáo](../08-system-review/recovery/Settings_Recovery_Three_Pages_v1.6.md) · [Truy vết v1.6](../09-archive/previous-versions/settings-decision-trace-v1.6.md) · [Pending v1.6](../09-archive/previous-versions/pending-settings-register-v1.6.md) · [Danh mục tài liệu v1.6](../09-archive/previous-versions/System_Traceability_Catalog_v1.6.md). Các số liệu v1.5 trở về trước là snapshot lịch sử.
 
 | Trang | Spec hiện hành | Số câu | Pending gốc |
 |---|---|---:|---:|
@@ -390,7 +390,7 @@ DEP-REPORT-001–008 và REM-REPORT-001–009 Pending theo [hợp đồng tích 
 
 ## Snapshot lịch sử v1.7 — 06/12/2026
 
-42 Screen Spec Markdown (41 baseline giới hạn, RET-002 Draft); Thiết lập 11/13 có đặc tả chi tiết; 955/955 đã duyệt, 805 chi tiết, 90 tóm lược, 60 thiếu từng câu. 150 thiếu nguyên văn. Các số liệu trước v1.7 là snapshot lịch sử. [Báo cáo v1.7](../08-system-review/Settings_Recovery_Three_Pages_v1.7.md) · [Truy vết hiện hành](settings-decision-trace-v1.7.md) · [Pending hiện hành](pending-settings-register-v1.7.md) · [Danh mục tài liệu](../08-system-review/System_Traceability_Catalog_v1.7.md).
+42 Screen Spec Markdown (41 baseline giới hạn, RET-002 Draft); Thiết lập 11/13 có đặc tả chi tiết; 955/955 đã duyệt, 805 chi tiết, 90 tóm lược, 60 thiếu từng câu. 150 thiếu nguyên văn. Các số liệu trước v1.7 là snapshot lịch sử. [Báo cáo v1.7](../08-system-review/recovery/Settings_Recovery_Three_Pages_v1.7.md) · [Truy vết hiện hành](../09-archive/previous-versions/settings-decision-trace-v1.7.md) · [Pending hiện hành](../09-archive/previous-versions/pending-settings-register-v1.7.md) · [Danh mục tài liệu](../09-archive/previous-versions/System_Traceability_Catalog_v1.7.md).
 
 | Trang | Spec hiện hành | Số câu | Pending gốc |
 |---|---|---:|---:|

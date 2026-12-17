@@ -41,7 +41,7 @@ Nguồn chuẩn: customer-rules.md (BR-CUS).
 
 ## Hợp đồng Sổ quỹ v1.0 (04/12/2026)
 
-Cashbook thực thu/chi và BR-REV là hai đại lượng khác nhau. Cọc khi thu vào quỹ chưa là doanh thu, ghi khi phân bổ vào hóa đơn đủ điều kiện; không thu lại. Thu nợ chỉ phần tiền mới đủ điều kiện, refund thực chi phần hàng, phí ship thu hộ không tính; chưa phân bổ/cutoff qua kỳ và reversal vẫn Pending. [BR-CASH](cashbook-rules.md) · [Dependency](../07-management/cashbook-integration-register.md).
+Cashbook thực thu/chi và BR-REV là hai đại lượng khác nhau. Cọc khi thu vào quỹ chưa là doanh thu, ghi khi phân bổ vào hóa đơn đủ điều kiện; không thu lại. Thu nợ chỉ phần tiền mới đủ điều kiện, refund thực chi phần hàng, phí ship thu hộ không tính; chưa phân bổ/cutoff qua kỳ và reversal vẫn Pending. [BR-CASH](cashbook-rules.md) · [Dependency](../07-management/integrations/cashbook-integration-register.md).
 
 ## Báo cáo cuối ngày (05/12/2026)
 

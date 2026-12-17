@@ -1,13 +1,17 @@
 import { useState } from 'react';
+import { Link } from 'react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '@mya/api-client';
 import { ReceiptDraftForm } from './ReceiptDraftForm.js';
 
-export function Receipts({ canWrite }: { canWrite: boolean }) {
+export function Receipts({ accountId, canSelectSupplier, canCreateSupplier, canView, canCreate, canComplete, canPrint }: {
+  accountId: string; canSelectSupplier: boolean; canCreateSupplier: boolean; canView: boolean; canCreate: boolean; canComplete: boolean; canPrint: boolean;
+}) {
   const cache = useQueryClient();
   const [confirmation, setConfirmation] = useState<string>();
   const receipts = useQuery({
     queryKey: ['receipts'],
+    enabled: canView,
     queryFn: async () => {
       const { data, error } = await api.GET('/api/v1/purchase-receipts');
       if (!data) throw new Error(error?.detail ?? 'Không tải được phiếu nhập');
@@ -27,6 +31,7 @@ export function Receipts({ canWrite }: { canWrite: boolean }) {
         cache.invalidateQueries({ queryKey: ['receipts'] }),
         cache.invalidateQueries({ queryKey: ['products'] }),
         cache.invalidateQueries({ queryKey: ['ledger'] }),
+        cache.invalidateQueries({ queryKey: ['supplier-receipt-history'] }),
       ]);
     },
   });
@@ -38,9 +43,9 @@ export function Receipts({ canWrite }: { canWrite: boolean }) {
 
   return (
     <>
-      <header className="page-heading"><h1>Nhập hàng</h1><p>Lưu tạm phiếu trước khi ghi tăng tồn.</p></header>
-      {canWrite && <ReceiptDraftForm />}
-      <section className="card">
+      <header className="page-heading"><h1>Nhập hàng</h1><p>Lập nhanh theo luồng cũ. <Link className="text-link" to="/warehouse/receipts">Quay về danh sách mới</Link></p></header>
+      {canView && canCreate && <ReceiptDraftForm accountId={accountId} canSelectSupplier={canSelectSupplier} canCreateSupplier={canCreateSupplier} />}
+      {canView && <section className="card">
         <h2>Danh sách phiếu nhập</h2>
         {receipts.isPending && <p role="status">Đang tải…</p>}
         {receipts.error && <p className="status-error" role="alert">{receipts.error.message}</p>}
@@ -65,7 +70,7 @@ export function Receipts({ canWrite }: { canWrite: boolean }) {
                     <td>{row.note}</td>
                     <td>{row.status === 'DRAFT' ? 'Phiếu tạm' : 'Đã nhập kho'}</td>
                     <td>
-                      {row.status === 'DRAFT' && canWrite && (
+                      {row.status === 'DRAFT' && canComplete && row.canComplete && (
                         confirmation === row.id ? (
                           <div className="actions">
                             <button type="button" className="button" disabled={complete.isPending}
@@ -78,9 +83,9 @@ export function Receipts({ canWrite }: { canWrite: boolean }) {
                             onClick={() => setConfirmation(row.id)}>Hoàn thành</button>
                         )
                       )}
-                      {row.documentStatus === 'PENDING' && 'Đang tạo PDF'}
-                      {row.documentStatus === 'FAILED' && 'Tạo PDF thất bại'}
-                      {row.documentStatus === 'READY' && row.documentId && (
+                      {canPrint && row.documentStatus === 'PENDING' && 'Đang tạo PDF'}
+                      {canPrint && row.documentStatus === 'FAILED' && 'Tạo PDF thất bại'}
+                      {canPrint && row.documentStatus === 'READY' && row.documentId && (
                         <a className="text-link" href={'/api/v1/documents/' + row.documentId + '/pdf'}
                           target="_blank" rel="noreferrer">Mở PDF</a>
                       )}
@@ -92,7 +97,7 @@ export function Receipts({ canWrite }: { canWrite: boolean }) {
           </div>
         )}
         {complete.error && <p className="status-error" role="alert">{complete.error.message}</p>}
-      </section>
+      </section>}
     </>
   );
 }

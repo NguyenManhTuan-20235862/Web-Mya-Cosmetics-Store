@@ -123,4 +123,4 @@ Tách xem lượng, xem tài chính, xuất, sửa vận đơn, phân công, chu
 
 ## Hợp đồng Sổ quỹ v1.0 (04/12/2026)
 
-Q07 dùng chung handler INV/SHIP xác nhận COD thực nhận; không mở trang Dòng tiền hay đối tác. Giữ xuất kho tại Đã lấy hàng. Custody, ship, cutoff, hoàn tiền chuyển hoàn và đối soát nội bộ vẫn Pending. [BR-CASH](cashbook-rules.md) · [Dependency](../07-management/cashbook-integration-register.md).
+Q07 dùng chung handler INV/SHIP xác nhận COD thực nhận; không mở trang Dòng tiền hay đối tác. Giữ xuất kho tại Đã lấy hàng. Custody, ship, cutoff, hoàn tiền chuyển hoàn và đối soát nội bộ vẫn Pending. [BR-CASH](cashbook-rules.md) · [Dependency](../07-management/integrations/cashbook-integration-register.md).

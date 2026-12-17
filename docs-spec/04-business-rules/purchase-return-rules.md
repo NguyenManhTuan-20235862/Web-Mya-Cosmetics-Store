@@ -84,4 +84,4 @@ Công thức, trạng thái và ví dụ tại [SCR-PUR-RET-002](../02-screen-sp
 
 ## Hợp đồng Sổ quỹ v1.0 (04/12/2026)
 
-NCC thực trả tiền mới tạo phiếu thu; cấn nợ không sinh tiền. Nợ âm/receivable và reversal vẫn Pending. Không đổi kho trực tiếp từ voucher. [BR-CASH](cashbook-rules.md) · [Dependency](../07-management/cashbook-integration-register.md).
+NCC thực trả tiền mới tạo phiếu thu; cấn nợ không sinh tiền. Nợ âm/receivable và reversal vẫn Pending. Không đổi kho trực tiếp từ voucher. [BR-CASH](cashbook-rules.md) · [Dependency](../07-management/integrations/cashbook-integration-register.md).

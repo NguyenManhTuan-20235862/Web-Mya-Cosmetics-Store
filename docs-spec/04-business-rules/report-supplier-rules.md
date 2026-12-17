@@ -17,4 +17,4 @@
 | BR-RSUP-010 | 055–063 | Snapshot, hướng dọc/ngang, export toàn tập, số/text đúng kiểu, chống formula injection, state riêng. |
 | BR-RSUP-011 | 064–072 | RBAC backend, audit, không ghi nguồn, test thiết kế, technical gates Pending. |
 
-[Integration](../07-management/report-supplier-integration-register.md). Không thay baseline nguồn.
+[Integration](../07-management/integrations/report-supplier-integration-register.md). Không thay baseline nguồn.

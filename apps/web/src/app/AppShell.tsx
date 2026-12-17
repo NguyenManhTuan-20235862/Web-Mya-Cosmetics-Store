@@ -1,5 +1,5 @@
 import { useId, useRef, useState, type ReactNode } from 'react';
-import { Link, NavLink, type To } from 'react-router';
+import { Link, NavLink, useLocation, type To } from 'react-router';
 import type { NavigationLink } from './routes.js';
 import { ListToolbarIcon } from './ListToolbarIcon.js';
 import './AppShell.css';
@@ -14,9 +14,16 @@ type AppShellProps = {
 export function AppShell({ children, links, account, saleTo }: AppShellProps) {
   const [expanded, setExpanded] = useState(false);
   const menuId = useId();
+  const purchaseId = useId();
+  const purchaseButton = useRef<HTMLButtonElement>(null);
+  const [purchasesOpen, setPurchasesOpen] = useState(false);
+  const { pathname } = useLocation();
+  const purchaseLinks = links.filter(link => link.group === 'Mua hàng');
+  const showPurchase = purchaseLinks.some(link => pathname === link.path || pathname.startsWith(link.path + '/'));
   const toggle = useRef<HTMLButtonElement>(null);
   function closeMenu() {
     setExpanded(false);
+    setPurchasesOpen(false);
   }
 
   return (
@@ -40,9 +47,31 @@ export function AppShell({ children, links, account, saleTo }: AppShellProps) {
           </button>
           <div className="app-header-menu" id={menuId} data-expanded={expanded}>
             <nav className="app-navigation" aria-label="Quản lý">
-              {links.map(link => (
-                <NavLink key={link.path} to={link.path} end={link.path === '/'} onClick={closeMenu}>{link.label}</NavLink>
-              ))}
+              {links.map(link => {
+                if (!link.group) {
+                  return <NavLink key={link.path} to={link.path} end={link.path === '/'} onClick={closeMenu}>{link.label}</NavLink>;
+                }
+                if (link !== purchaseLinks[0]) return null;
+                return <div key={link.group} className="app-navigation-group"
+                  onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setPurchasesOpen(false); }}
+                  onKeyDown={event => {
+                    if (event.key === 'Escape' && purchasesOpen) {
+                      event.stopPropagation(); setPurchasesOpen(false); purchaseButton.current?.focus();
+                    }
+                  }}>
+                  <button ref={purchaseButton} type="button" aria-expanded={purchasesOpen} aria-controls={purchaseId}
+                    data-active={showPurchase || undefined} onClick={() => setPurchasesOpen(open => !open)}>
+                    Mua hàng <span aria-hidden="true">▾</span>
+                  </button>
+                  <div id={purchaseId} className="app-navigation-submenu" hidden={!purchasesOpen}>
+                    {purchaseLinks.map(child => <NavLink key={child.path} to={child.path} onClick={() => {
+                      closeMenu();
+                      const narrow = window.matchMedia('(width < 48rem)').matches;
+                      (narrow ? toggle.current : purchaseButton.current)?.focus();
+                    }}>{child.label}</NavLink>)}
+                  </div>
+                </div>;
+              })}
             </nav>
             {account}
           </div>

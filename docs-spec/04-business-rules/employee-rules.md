@@ -36,4 +36,4 @@ Hash ưu tiên Argon2id với tham số theo hạ tầng, salt riêng và nâng 
 
 ## Hợp đồng Sổ quỹ v1.0 (04/12/2026)
 
-Sổ quỹ dùng chung Employee Selector, actor bất biến, assignee hoạt động và historical filter gồm inactive. Admin-only quản lý quỹ/tài khoản/loại/số dư khởi tạo; các quyền thao tác tiền tách riêng. Không mở HR/tính lương; chi lương chỉ là voucher thủ công. [BR-CASH](cashbook-rules.md) · [Dependency](../07-management/cashbook-integration-register.md).
+Sổ quỹ dùng chung Employee Selector, actor bất biến, assignee hoạt động và historical filter gồm inactive. Admin-only quản lý quỹ/tài khoản/loại/số dư khởi tạo; các quyền thao tác tiền tách riêng. Không mở HR/tính lương; chi lương chỉ là voucher thủ công. [BR-CASH](cashbook-rules.md) · [Dependency](../07-management/integrations/cashbook-integration-register.md).

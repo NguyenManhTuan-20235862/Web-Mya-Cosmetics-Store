@@ -1,0 +1,83 @@
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>MOD-REPORT — Final Review Functional Baseline v1.0 giới hạn</title><style>body{font:16px/1.65 system-ui,sans-serif;max-width:1150px;margin:36px auto;padding:0 24px;color:#182634}h1,h2,h3{color:#173f68;line-height:1.25}h2{border-bottom:1px solid #cad8e6;padding-bottom:8px}table{border-collapse:collapse;width:100%;margin:18px 0;font-size:14px}th,td{border:1px solid #cbd5e1;padding:9px;text-align:left;vertical-align:top}th{background:#e5eff8}tr:nth-child(even){background:#f6f8fa}code{background:#edf2f7;padding:2px 4px}a{color:#155a93}@media print{body{margin:0;max-width:none}tr{break-inside:avoid}}</style></head><body><h1>MOD-REPORT — Final Review Functional Baseline v1.0 giới hạn</h1>
+<p>05/12/2026 · 7/7 màn hình trong scope đã có baseline chức năng. Kênh bán hàng và Tài chính ngoài scope UI; dữ liệu nguồn vẫn giữ.</p>
+<table>
+<thead>
+<tr>
+  <th>Màn hình</th>
+  <th style="text-align:right">Quyết định/phương án xác nhận</th>
+  <th style="text-align:right">Ảnh tham chiếu</th>
+  <th style="text-align:right">Hạng mục ảnh Pending</th>
+  <th>Review</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td><a href="../../../02-screen-specs/bao-cao/cuoi-ngay/SCR-REPORT-001.md">SCR-REPORT-001 — Cuối ngày</a></td>
+  <td style="text-align:right">82</td>
+  <td style="text-align:right">4</td>
+  <td style="text-align:right">9</td>
+  <td><a href="report-daily-final-review-v1.0.md">Review</a></td>
+</tr>
+<tr>
+  <td><a href="../../../02-screen-specs/bao-cao/ban-hang/SCR-REPORT-002.md">SCR-REPORT-002 — Bán hàng</a></td>
+  <td style="text-align:right">100</td>
+  <td style="text-align:right">4</td>
+  <td style="text-align:right">13</td>
+  <td><a href="report-sales-final-review-v1.0.md">Review</a></td>
+</tr>
+<tr>
+  <td><a href="../../../02-screen-specs/bao-cao/dat-hang/SCR-REPORT-003.md">SCR-REPORT-003 — Đặt hàng</a></td>
+  <td style="text-align:right">100</td>
+  <td style="text-align:right">5</td>
+  <td style="text-align:right">11</td>
+  <td><a href="report-booking-final-review-v1.0.md">Review</a></td>
+</tr>
+<tr>
+  <td><a href="../../../02-screen-specs/bao-cao/hang-hoa/SCR-REPORT-004.md">SCR-REPORT-004 — Hàng hóa</a></td>
+  <td style="text-align:right">131</td>
+  <td style="text-align:right">7</td>
+  <td style="text-align:right">16</td>
+  <td><a href="report-goods-final-review-v1.0.md">Review</a></td>
+</tr>
+<tr>
+  <td><a href="../../../02-screen-specs/bao-cao/khach-hang/SCR-REPORT-005.md">SCR-REPORT-005 — Khách hàng</a></td>
+  <td style="text-align:right">121</td>
+  <td style="text-align:right">3</td>
+  <td style="text-align:right">15</td>
+  <td><a href="report-customer-final-review-v1.0.md">Review</a></td>
+</tr>
+<tr>
+  <td><a href="../../../02-screen-specs/bao-cao/nha-cung-cap/SCR-REPORT-006.md">SCR-REPORT-006 — Nhà cung cấp</a></td>
+  <td style="text-align:right">72</td>
+  <td style="text-align:right">3</td>
+  <td style="text-align:right">11</td>
+  <td><a href="report-supplier-final-review-v1.0.md">Review</a></td>
+</tr>
+<tr>
+  <td><a href="../../../02-screen-specs/bao-cao/nhan-vien/SCR-REPORT-007.md">SCR-REPORT-007 — Nhân viên</a></td>
+  <td style="text-align:right">76</td>
+  <td style="text-align:right">3</td>
+  <td style="text-align:right">10</td>
+  <td><a href="report-employee-final-review-v1.0.md">Review</a></td>
+</tr>
+<tr>
+  <td><strong>Tổng</strong></td>
+  <td style="text-align:right"><strong>682</strong></td>
+  <td style="text-align:right"><strong>29</strong></td>
+  <td style="text-align:right"><strong>85</strong></td>
+  <td></td>
+</tr>
+</tbody>
+</table>
+<p>Số liệu đếm theo các review/module đã duyệt, không phải số ca test đã chạy.</p>
+<h2>Hợp đồng xuyên module</h2>
+<ul>
+<li>Không dùng chung tên doanh thu để đánh đồng basis: Cuối ngày/thực thu theo BR-REV; Bán hàng có basis riêng theo đặc tả; hàng hóa, khách hàng và nhân viên dùng giá trị giao dịch hợp lệ. Đối soát chỉ khi cùng basis, kỳ và scope.</li>
+<li>Đặt hàng phản ánh nhu cầu, không tạo tồn kho, doanh thu hoặc tiền; chỉ sự kiện nguồn đã đủ điều kiện được đưa vào các báo cáo tương ứng.</li>
+<li>NCC: giá trị nhập thuần khác tiền thực chi; công nợ đọc ledger. Không mở gate kho/trả hàng/COD/giá vốn/cutoff.</li>
+<li>Dùng FT-COMMON-005/006, phân quyền backend theo scope và field; báo cáo chỉ đọc.</li>
+<li>DEP-REPORT-008: phần coverage 7 màn đã xong; REM-REPORT-001–085 vẫn Pending, không đóng UI chưa xác minh hoặc hợp đồng nguồn. Các điều kiện về RBAC, API, snapshot, hiệu năng và kiểm thử thực tế tiếp tục Pending.</li>
+</ul>
+<h2>Điều kiện trước triển khai</h2>
+<p>Chốt dependency nguồn, xác minh các UI/file mẫu còn thiếu, thống nhất RBAC và Technical Design, chạy AC/TC + đối soát dữ liệu xuyên module. Không khẳng định production-ready. Không sửa ứng dụng hoặc deploy.</p>
+</body></html>

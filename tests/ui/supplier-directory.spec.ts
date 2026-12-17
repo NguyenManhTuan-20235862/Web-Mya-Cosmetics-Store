@@ -1,0 +1,296 @@
+import { expect, test, type Page } from '@playwright/test';
+
+const legacy = { id: 'legacy', name: 'Mỹ phẩm B', code: null, version: 1, groupId: null, groupName: null, createdAt: null };
+const sample = { ...legacy, id: 'new', name: 'Mỹ phẩm A', code: 'NCC000001', phone: '000000102', notes: 'Đối tác ưu tiên' };
+const group = { id: 'group-1', name: 'Chăm sóc da' };
+
+async function setup(page: Page, role: 'ADMIN' | 'STAFF' = 'ADMIN', permissions = ['supplier.view']) {
+  const rows = [sample, legacy].map(row => ({ ...row }));
+  const groups = [group];
+  const writes: { method: string; body: Record<string, unknown> }[] = [];
+  const searches: URLSearchParams[] = [];
+  const savedColumns = role === 'ADMIN' ? ['code', 'name', 'groupName', 'phone', 'createdAt'] : ['code', 'name', 'groupName', 'createdAt'];
+  let preferred = savedColumns;
+  await page.route('**/api/v1/supplier-list-columns', route => {
+    if (route.request().method() === 'PUT') {
+      const body = route.request().postDataJSON();
+      preferred = body.columns.length ? body.columns : savedColumns;
+    }
+    return route.fulfill({ json: { columns: preferred } });
+  });
+  let loseReply = false;
+  let listError = false;
+  const accepted = new Map<string, typeof sample>();
+  await page.route('**/api/v1/catalog-settings/**', route => route.fulfill({ json: [] }));
+  await page.route('**/api/v1/units', route => route.fulfill({ json: [] }));
+  await page.route('**/api/v1/product-attributes', route => route.fulfill({ json: [] }));
+  await page.route('**/api/v1/session', route => route.fulfill({ json: { id: 's41', role, permissions, displayName: 'Kiểm thử' } }));
+  await page.route(/\/api\/v1\/supplier(s|-groups)(\/|\?|$)/, async route => {
+    const request = route.request();
+    const url = new URL(request.url());
+    const params = url.searchParams;
+    const method = request.method();
+    const id = url.pathname.split('/')[4];
+    const present = (row: (typeof rows)[number]) => role === 'ADMIN' ? row : {
+      id: row.id, name: row.name, code: row.code, groupId: row.groupId,
+      groupName: row.groupName, createdAt: row.createdAt, version: row.version,
+    };
+    if (url.pathname.endsWith('/supplier-groups')) {
+      if (method === 'GET') return route.fulfill({ json: groups });
+      const body = request.postDataJSON();
+      writes.push({ method, body });
+      const added = { id: 'group-2', name: body.name };
+      groups.push(added);
+      return route.fulfill({ status: 201, json: added });
+    }
+    if (id && method === 'GET') return route.fulfill({ json: present(rows.find(row => row.id === id)!) });
+    if (method === 'GET') {
+      searches.push(params);
+      if (listError) return route.fulfill({ status: 503, json: { detail: 'Tạm gián đoạn' } });
+      const q = params.get('q')?.toLowerCase() ?? '';
+      const notes = params.get('notes')?.toLowerCase() ?? '';
+      const groupId = params.get('groupId');
+      const pageNumber = Number(params.get('page') ?? 1);
+      const pageSize = Number(params.get('pageSize') ?? 20);
+      const found = rows.filter(row => (!groupId || row.groupId === groupId) &&
+        [row.name, row.code, role === 'ADMIN' && 'phone' in row ? row.phone : ''].some(value => (value ?? '').toLowerCase().includes(q)) &&
+        ('notes' in row ? row.notes ?? '' : '').toLowerCase().includes(notes));
+      return route.fulfill({ json: { items: found.slice((pageNumber - 1) * pageSize, pageNumber * pageSize).map(present),
+        total: found.length, page: pageNumber, pageSize } });
+    }
+    const body = request.postDataJSON();
+    writes.push({ method, body });
+    if (method === 'PATCH') {
+      const existing = rows.find(row => row.id === id)!;
+      if (existing.version !== body.expectedVersion) return route.fulfill({ status: 409, json: { code: 'SUPPLIER_CHANGED', detail: 'Nhà cung cấp đã được cập nhật' } });
+      Object.assign(existing, body, { version: existing.version + 1 });
+      return route.fulfill({ json: existing });
+    }
+    const prior = accepted.get(body.requestId);
+    if (prior) return route.fulfill({ status: 201, json: prior });
+    if (rows.some(row => row.name === body.name)) return route.fulfill({ status: 409, json: { code: 'SUPPLIER_DUPLICATE', detail: 'Tên nhà cung cấp đã tồn tại' } });
+    const created = { ...sample, id: 'created', code: 'NCC000002', phone: null, notes: null, ...body };
+    accepted.set(body.requestId, created);
+    rows.unshift(created);
+    if (loseReply) { loseReply = false; return route.abort(); }
+    return route.fulfill({ status: 201, json: created });
+  });
+  return { rows, groups, writes, searches, loseNextReply: () => { loseReply = true; },
+    listError: (value: boolean) => { listError = value; } };
+}
+
+const add = (page: Page) => page.getByRole('button', { name: 'Thêm nhà cung cấp', exact: true });
+const edit = (page: Page) => page.getByRole('button', { name: 'Chỉnh sửa', exact: true });
+const supplier = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
+
+test('opens from Mua hàng, searches and paginates server-side, and opens only one profile', async ({ page }) => {
+  const ctx = await setup(page);
+  ctx.rows.push(...Array.from({ length: 21 }, (_, i) => ({ ...legacy, id: 'x-' + i, name: 'NCC thử ' + (i + 1) })));
+  await page.goto('/settings/goods');
+  await page.getByRole('button', { name: 'Mua hàng', exact: true }).click();
+  await page.getByRole('link', { name: 'Nhà cung cấp', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Nhà cung cấp', exact: true })).toBeVisible();
+  await expect(page.getByLabel('Số dòng mỗi trang')).toHaveValue('20');
+  await supplier(page, 'Mỹ phẩm A').click();
+  await expect(page.getByRole('tab', { name: 'Thông tin' })).toBeVisible();
+  await page.getByRole('tab', { name: 'Lịch sử nhập/trả hàng' }).press('ArrowRight');
+  await expect(page.getByRole('tab', { name: 'Nợ cần trả NCC' })).toBeFocused();
+  await expect(page.getByRole('tabpanel')).toContainText('Chưa');
+  await supplier(page, 'Mỹ phẩm B').click();
+  await expect(supplier(page, 'Mỹ phẩm A')).toHaveAttribute('aria-expanded', 'false');
+  await expect(page.getByRole('tabpanel')).toContainText('Chưa đối soát');
+  await page.getByRole('button', { name: 'Trang sau' }).click();
+  await expect(supplier(page, 'NCC thử 21')).toBeVisible();
+  expect(ctx.searches.at(-1)?.get('page')).toBe('2');
+  await page.getByRole('searchbox').fill('000000102');
+  await expect(supplier(page, 'Mỹ phẩm A')).toBeVisible();
+  await expect(supplier(page, 'Mỹ phẩm B')).toHaveCount(0);
+  expect(ctx.searches.at(-1)?.get('page')).toBe('1');
+  await page.getByRole('searchbox').clear();
+  await page.getByRole('button', { name: 'Tìm nâng cao' }).click();
+  await page.getByLabel('Theo ghi chú').fill('ưu tiên');
+  await page.getByRole('button', { name: 'Tìm kiếm', exact: true }).click();
+  await expect(supplier(page, 'Mỹ phẩm B')).toHaveCount(0);
+  expect(ctx.searches.at(-1)?.get('notes')).toBe('ưu tiên');
+});
+
+test('admin creates after validation and duplicate rejection; invoice edit keeps immutable fields and uses version', async ({ page }) => {
+  const { writes } = await setup(page);
+  await page.goto('/purchase/suppliers');
+  await add(page).click();
+  const modal = page.getByRole('dialog', { name: 'Thêm nhà cung cấp' });
+  await expect(modal.getByLabel('Mã nhà cung cấp')).toHaveValue('Tự động');
+  await expect(modal.getByLabel('Mã nhà cung cấp')).not.toBeEditable();
+  await modal.getByLabel('Tên nhà cung cấp').fill('Mỹ phẩm A');
+  await modal.getByLabel('Điện thoại').fill('sai');
+  await modal.getByRole('button', { name: 'Lưu', exact: true }).click();
+  await expect(modal.getByLabel('Điện thoại')).toHaveAttribute('aria-invalid', 'true');
+  expect(writes).toHaveLength(0);
+  await modal.getByLabel('Điện thoại').fill('0000123');
+  await modal.getByRole('button', { name: 'Lưu', exact: true }).click();
+  await expect(modal.getByRole('alert')).toContainText('đã tồn tại');
+  await page.keyboard.press('Escape');
+  await expect(modal.getByRole('button', { name: 'Tiếp tục chỉnh' })).toBeFocused();
+  await modal.getByRole('button', { name: 'Tiếp tục chỉnh' }).click();
+  await modal.getByLabel('Tên nhà cung cấp').fill('  Nhà   mới  ');
+  await modal.locator('form').evaluate(form => {
+    for (let i = 0; i < 2; i++) form.dispatchEvent(new SubmitEvent('submit', { bubbles: true, cancelable: true }));
+  });
+  await expect(modal).toHaveCount(0);
+  expect(writes).toHaveLength(2);
+  expect(writes[1]?.body).toMatchObject({ name: 'Nhà mới', phone: '0000123' });
+  expect(writes[1]?.body).not.toHaveProperty('code');
+  await supplier(page, 'Nhà mới').click();
+  await page.getByRole('button', { name: 'Thêm thông tin xuất hóa đơn' }).click();
+  const editor = page.getByRole('dialog', { name: 'Sửa nhà cung cấp' });
+  await expect(editor.getByLabel('Tên công ty')).toBeFocused();
+  await editor.getByLabel('Mã số thuế').fill('0000102');
+  await editor.getByRole('button', { name: 'Lưu', exact: true }).click();
+  await expect(editor).toHaveCount(0);
+  await expect(page.getByText('0000102', { exact: true })).toBeVisible();
+  expect(writes.at(-1)).toEqual({ method: 'PATCH', body: { expectedVersion: 1, taxCode: '0000102' } });
+});
+
+test('retains draft across nested group creation and filters by assigned group', async ({ page }) => {
+  const { writes } = await setup(page);
+  await page.goto('/purchase/suppliers');
+  await add(page).click();
+  const modal = page.getByRole('dialog', { name: 'Thêm nhà cung cấp' });
+  await modal.getByLabel('Tên nhà cung cấp').fill('NCC theo nhóm');
+  await modal.getByRole('button', { name: 'Tạo nhóm nhà cung cấp' }).click();
+  const groupDialog = page.getByRole('dialog', { name: 'Tạo nhóm nhà cung cấp' });
+  await groupDialog.getByLabel('Tên nhóm nhà cung cấp').fill('Nhóm mới');
+  await groupDialog.getByRole('button', { name: 'Lưu', exact: true }).click();
+  await expect(modal.getByLabel('Tên nhà cung cấp')).toHaveValue('NCC theo nhóm');
+  await expect(modal.getByLabel('Nhóm nhà cung cấp', { exact: true })).toHaveValue('group-2');
+  await modal.getByRole('button', { name: 'Lưu', exact: true }).click();
+  await expect(modal).toHaveCount(0);
+  expect(writes.at(-1)?.body).toMatchObject({ groupId: 'group-2' });
+  await page.getByLabel('Lọc theo nhóm').selectOption('group-2');
+  await expect(supplier(page, 'NCC theo nhóm')).toBeVisible();
+  await expect(supplier(page, 'Mỹ phẩm A')).toHaveCount(0);
+});
+
+test('retries an uncertain create using the same payload, and rejects a stale edit without losing text', async ({ page }) => {
+  const ctx = await setup(page);
+  await page.goto('/purchase/suppliers');
+  await add(page).click();
+  const create = page.getByRole('dialog', { name: 'Thêm nhà cung cấp' });
+  await create.getByLabel('Tên nhà cung cấp').fill('Có thể đã lưu');
+  ctx.loseNextReply();
+  await create.getByRole('button', { name: 'Lưu', exact: true }).click();
+  await expect(create.getByRole('alert')).toContainText('Chưa xác nhận');
+  await expect(create.getByLabel('Tên nhà cung cấp')).not.toBeEditable();
+  await create.getByRole('button', { name: 'Thử lại', exact: true }).click();
+  await expect(create).toHaveCount(0);
+  expect(ctx.writes[0]).toEqual(ctx.writes[1]);
+  await supplier(page, 'Mỹ phẩm A').click();
+  await edit(page).click();
+  const editor = page.getByRole('dialog', { name: 'Sửa nhà cung cấp' });
+  await editor.getByLabel('Tên nhà cung cấp').fill('Tên tôi nhập');
+  ctx.rows.find(row => row.id === 'new')!.version = 4;
+  await editor.getByRole('button', { name: 'Lưu', exact: true }).click();
+  await expect(editor.getByRole('alert')).toContainText('đã được cập nhật');
+  await expect(editor.getByLabel('Tên nhà cung cấp')).toHaveValue('Tên tôi nhập');
+  await expect(editor.getByRole('button', { name: 'Lưu', exact: true })).toBeDisabled();
+});
+
+test('staff with view can only see basic data; without view the route never loads supplier data', async ({ page }) => {
+  const ctx = await setup(page, 'STAFF');
+  await page.goto('/purchase/suppliers');
+  await supplier(page, 'Mỹ phẩm A').click();
+  await expect(page.getByText('000000102', { exact: true })).toHaveCount(0);
+  await expect(page.getByRole('columnheader', { name: 'Điện thoại' })).toHaveCount(0);
+  await expect(add(page)).toHaveCount(0);
+  await expect(edit(page)).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Tìm nâng cao' })).toHaveCount(0);
+  expect(ctx.writes).toHaveLength(0);
+  const forbidden = await setup(page, 'STAFF', []);
+  await page.goto('/purchase/suppliers');
+  await expect(page).toHaveURL(/\/$/);
+  expect(forbidden.searches).toHaveLength(0);
+});
+
+for (const width of [390, 768, 1440]) {
+  test('empty and retryable list fit a ' + width + 'px screen', async ({ page }) => {
+    await page.setViewportSize({ width, height: 850 });
+    const ctx = await setup(page);
+    ctx.listError(true);
+    await page.goto('/purchase/suppliers');
+    if (width === 390) {
+      const menu = page.getByRole('button', { name: 'Menu', exact: true });
+      await menu.press('Enter');
+      const purchase = page.getByRole('button', { name: 'Mua hàng', exact: true });
+      await purchase.press('Enter');
+      await expect(page.getByRole('link', { name: 'Nhà cung cấp', exact: true })).toHaveAttribute('aria-current', 'page');
+      await purchase.press('Escape');
+      await expect(purchase).toBeFocused();
+      await expect(purchase).toHaveAttribute('aria-expanded', 'false');
+      await purchase.press('Escape');
+      await expect(menu).toBeFocused();
+    }
+    await expect(page.getByRole('alert')).toContainText('Tạm gián đoạn');
+    ctx.listError(false);
+    await page.getByRole('button', { name: 'Thử lại', exact: true }).click();
+    await expect(supplier(page, 'Mỹ phẩm A')).toBeVisible();
+    expect(await page.locator('html').evaluate(node => node.scrollWidth)).toBe(width);
+    await page.getByRole('searchbox').fill('no-match');
+    await expect(page.getByText('Không tìm thấy nhà cung cấp phù hợp.')).toBeVisible();
+  });
+}
+
+test('keeps selection through pages and page sizes, resets it on filters, and downloads the proper scope', async ({ page }) => {
+  const ctx = await setup(page);
+  ctx.rows.push(...Array.from({ length: 22 }, (_, i) => ({ ...legacy, id: 'scope-' + i, name: 'NCC lựa chọn ' + i })));
+  const exports: unknown[] = [];
+  await page.route('**/api/v1/suppliers/export', route => {
+    exports.push(route.request().postDataJSON());
+    return route.fulfill({ status: 200, contentType: 'text/csv',
+      headers: { 'content-disposition': 'attachment; filename="NhaCungCap_20261217-1655.csv"' }, body: '"Mã"\n"NCC000001"' });
+  });
+  await page.goto('/purchase/suppliers');
+  await page.getByRole('checkbox', { name: 'Chọn Mỹ phẩm A', exact: true }).check();
+  await page.getByRole('button', { name: 'Trang sau' }).click();
+  await page.getByRole('checkbox', { name: 'Chọn NCC lựa chọn 21', exact: true }).check();
+  await page.getByLabel('Số dòng mỗi trang').selectOption('50');
+  await expect(page.getByText('Đã chọn 2 nhà cung cấp')).toBeVisible();
+  const download = async () => {
+    await page.getByRole('button', { name: 'Xuất file' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Xuất danh sách nhà cung cấp' });
+    await dialog.getByLabel('Định dạng').selectOption('csv');
+    const file = page.waitForEvent('download');
+    await dialog.getByRole('button', { name: 'Tải xuống' }).click();
+    expect((await file).suggestedFilename()).toBe('NhaCungCap_20261217-1655.csv');
+    await expect(dialog).toHaveCount(0);
+  };
+  await download();
+  expect(exports[0]).toMatchObject({ format: 'csv', scope: 'selected', ids: ['new', 'scope-21'] });
+  await page.getByRole('searchbox').fill('Mỹ phẩm');
+  await expect(supplier(page, 'NCC lựa chọn 21')).toHaveCount(0);
+  await expect(page.getByText('Đã chọn 2 nhà cung cấp')).toHaveCount(0);
+  await download();
+  expect(exports[1]).toEqual({ format: 'csv', scope: 'filtered', filters: { q: 'Mỹ phẩm' } });
+});
+
+test('saves column order, reloads it, and restores defaults', async ({ page }) => {
+  await setup(page);
+  await page.goto('/purchase/suppliers');
+  const button = page.getByRole('button', { name: 'Cấu hình cột' });
+  await button.click();
+  const dialog = page.getByRole('dialog', { name: 'Cấu hình cột nhà cung cấp' });
+  await dialog.getByRole('checkbox', { name: 'Tên nhà cung cấp', exact: true }).uncheck();
+  await dialog.getByRole('checkbox', { name: 'Email', exact: true }).check();
+  await dialog.getByRole('button', { name: 'Đưa lên: Email' }).click();
+  await dialog.getByRole('button', { name: 'Lưu cột' }).click();
+  await expect(page.getByRole('columnheader').filter({ hasText: 'Email' })).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole('columnheader').filter({ hasText: 'Email' })).toBeVisible();
+  const headers = await page.getByRole('columnheader').allTextContents();
+  expect(headers.slice(1)).toEqual(['Mã nhà cung cấp', 'Nhóm', 'Điện thoại', 'Email', 'Ngày tạo']);
+  await supplier(page, 'Xem hồ sơ Mỹ phẩm A').click();
+  await expect(page.getByRole('tabpanel')).toContainText('Mỹ phẩm A');
+  await button.click();
+  await dialog.getByRole('button', { name: 'Khôi phục mặc định' }).click();
+  await expect(page.getByRole('columnheader', { name: 'Tên nhà cung cấp', exact: true })).toBeVisible();
+  await expect(page.getByRole('columnheader', { name: 'Email', exact: true })).toHaveCount(0);
+});

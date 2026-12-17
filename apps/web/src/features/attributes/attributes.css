@@ -1,0 +1,19 @@
+.goods-settings-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--mya-space-2);
+}
+
+.goods-settings-links [aria-current="page"] {
+  background: var(--mya-color-selected);
+}
+
+.attribute-search {
+  max-inline-size: 24rem;
+}
+
+.attributes-table th[scope="row"],
+.attribute-confirmation {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}

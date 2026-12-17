@@ -1,0 +1,71 @@
+import { expect, test, type Page } from '@playwright/test';
+
+const path = '/warehouse/receipts';
+const product = { id: '9af795ed-b92b-470b-8c34-273c1b9358be', sku: 'MH101', name: 'Sữa rửa mặt', barcode: '000101', active: true };
+const row = { id: '3521a6c8-21ec-4d75-95a4-19b231a28ec2', code: 'PN000424', status: 'DRAFT',
+  supplier: 'NCC thử', supplierId: null, supplierCode: null, note: 'Bản nháp thử', createdAt: '2026-12-17T09:00:00.000Z',
+  completedAt: null, createdByName: 'Kiểm thử', receiverName: 'Kiểm thử', receiverId: null, documentId: null,
+  documentStatus: null, totalMinor: null, canComplete: false, canEdit: true, canCancel: true, starred: false,
+  itemCount: 1, version: 1, workspace: true };
+const line = { id: crypto.randomUUID(), productId: product.id, sku: product.sku, name: product.name, quantity: 2,
+  unitId: null, unitName: null, unitFactor: 1, unitPriceMinor: null, lineTotalMinor: null, note: '', discountType: 'AMOUNT', discountValue: '0' };
+
+async function setup(page: Page) {
+  const writes: unknown[] = [];
+  let drafted = row;
+  await page.route('**/api/v1/session', route => route.fulfill({ json: { id: 'admin44', displayName: 'Kiểm thử', role: 'ADMIN', permissions: [] } }));
+  await page.route('**/api/v1/purchase-receipts/directory?*', route => {
+    const query = new URL(route.request().url()).searchParams;
+    const matches = !query.get('q') || drafted.code.includes(query.get('q')!);
+    return route.fulfill({ json: { items: matches ? [drafted] : [], total: matches ? 1 : 0, page: 1, pageSize: 20, completedTotalMinor: '0' } });
+  });
+  await page.route('**/api/v1/purchase-receipts/*/workspace', route => route.fulfill({ json: { ...drafted, lines: [line] } }));
+  await page.route('**/api/v1/purchase-receipts/workspace', route => {
+    if (route.request().method() === 'POST') writes.push(route.request().postDataJSON());
+    return route.fulfill({ status: 201, json: { id: drafted.id, code: drafted.code, status: drafted.status, version: drafted.version } });
+  });
+  await page.route('**/api/v1/receipt-list-columns', route => route.fulfill({ json: { columns: ['code', 'supplier', 'status'] } }));
+  await page.route('**/api/v1/receipt-workspace-products?*', route => route.fulfill({ json: [
+    { ...product, units: [{ id: null, name: 'Đơn vị cơ bản', factor: 1, referencePrice: null, onHand: 0 }] },
+  ] }));
+  await page.route('**/api/v1/receipt-workspace-receivers', route => route.fulfill({ json: [] }));
+  await page.route('**/api/v1/products/*/receiving-units', route => route.fulfill({ json: [] }));
+  await page.route('**/api/v1/purchase-receipts/*/favorite', route => {
+    drafted = { ...drafted, starred: route.request().postDataJSON().starred };
+    return route.fulfill({ json: { starred: drafted.starred } });
+  });
+  return { writes };
+}
+
+test('uses a dedicated list, searches, opens real inline data and marks a receipt', async ({ page }) => {
+  await setup(page);
+  await page.goto(path);
+  await expect(page.getByRole('heading', { name: 'Nhập hàng', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Lập phiếu nhập', exact: true })).toHaveCount(0);
+  const button = page.getByRole('button', { name: 'PN000424', exact: true });
+  await button.click();
+  await expect(page.getByRole('region', { name: 'Chi tiết phiếu nhập' })).toContainText('Sữa rửa mặt');
+  const favorite = page.getByRole('button', { name: 'Đánh dấu PN000424' });
+  await favorite.click();
+  await expect(page.getByRole('button', { name: 'Bỏ đánh dấu PN000424' })).toBeVisible();
+  await page.getByRole('searchbox', { name: 'Tìm theo mã phiếu nhập' }).fill('KHONG-CO');
+  await expect(page.getByText('Không tìm thấy phiếu nhập phù hợp.')).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Chi tiết phiếu nhập' })).toHaveCount(0);
+});
+
+test('presses F3 and saves an incomplete draft without replacing an empty price with zero', async ({ page }) => {
+  const { writes } = await setup(page);
+  await page.goto(path);
+  await page.getByRole('link', { name: 'Lập phiếu nhập', exact: true }).click();
+  const find = page.getByRole('searchbox', { name: 'Tìm SKU, tên hoặc mã vạch' });
+  await expect(find).toBeVisible();
+  await page.getByRole('link', { name: 'Quay lại' }).press('F3');
+  await expect(find).toBeFocused();
+  await find.fill('000101');
+  await page.getByRole('button', { name: /MH101.*Sữa rửa mặt/ }).click();
+  await expect(page.getByLabel('Đơn giá 1 (₫)')).toHaveValue('');
+  await page.getByRole('button', { name: 'Lưu tạm', exact: true }).click();
+  await expect(page.getByRole('region', { name: 'Chi tiết phiếu nhập' })).toBeVisible();
+  expect(writes).toHaveLength(1);
+  expect(writes[0]).toMatchObject({ supplierId: null, lines: [{ productId: product.id, quantity: 1, unitPriceMinor: null }] });
+});

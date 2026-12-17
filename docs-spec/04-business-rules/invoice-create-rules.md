@@ -182,4 +182,4 @@ Nguồn chuẩn: customer-rules.md (BR-CUS).
 
 ## Hợp đồng Sổ quỹ v1.0 (04/12/2026)
 
-Hóa đơn thu phần tiền thực nhận, ghi nợ toàn bộ không sinh thu; cọc đã phân bổ không thu lại. COD xác nhận vào quỹ qua handler chung từ INV/SHIP, không theo trạng thái giao. Ví điện tử mới ngoài phạm vi Sổ quỹ; không tự remap lịch sử. Nhiều phương thức/thẻ, ship và cutoff Pending. [BR-CASH](cashbook-rules.md) · [Dependency](../07-management/cashbook-integration-register.md).
+Hóa đơn thu phần tiền thực nhận, ghi nợ toàn bộ không sinh thu; cọc đã phân bổ không thu lại. COD xác nhận vào quỹ qua handler chung từ INV/SHIP, không theo trạng thái giao. Ví điện tử mới ngoài phạm vi Sổ quỹ; không tự remap lịch sử. Nhiều phương thức/thẻ, ship và cutoff Pending. [BR-CASH](cashbook-rules.md) · [Dependency](../07-management/integrations/cashbook-integration-register.md).

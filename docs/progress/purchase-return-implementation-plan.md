@@ -1,0 +1,19 @@
+# Trả hàng nhập · Kế hoạch Chặng 49–53 · 17/12/2026
+
+- [x] Chủ shop đã nghiệm thu [chặng 59](stage-59-verification.md) ngày 17/12/2026. Kiểm nguồn và số lượng được trả, gửi lại không trừ tồn lần hai. Cả bốn ca xuất phiếu đạt.
+
+## Hiện trạng và nguyên tắc
+
+Chặng 44–48 Nhập hàng đã có phiếu hoàn thành, snapshot dòng (ID, đơn vị, hệ số, giá trị nhập ròng), tồn/thẻ kho và sổ khoản phải trả phát sinh từ phiếu mới. Inventory hỗ trợ loại biến động PURCHASE_RETURN và ràng buộc nguồn RECEIPT nhưng chưa có phân hệ chứng từ Trả hàng nhập hoặc menu thật. Không giả định phiếu legacy có đủ dữ liệu hoặc số dư lịch sử đã đối soát.
+
+Nguồn: [Danh sách](../../docs-spec/02-screen-specs/mua-hang/tra-hang-nhap/SCR-PUR-RET-001.md), [Lập phiếu](../../docs-spec/02-screen-specs/mua-hang/tra-hang-nhap/SCR-PUR-RET-002.md), [AC/TC](../../docs-spec/06-testing/mua-hang/tra-hang-nhap/purchase-return-ac-tc.md), [ADR 0009](../adr/0009-auto-codes.md), [ADR 0010](../adr/0010-cost-contract.md), [ADR 0014](../adr/0014-cancel-reversal-matrix.md), [ADR 0018](../adr/0018-pending-resolution.md), [ADR 0019](../adr/0019-inventory-ledger.md). ADR mới thắng đặc tả cũ khi mâu thuẫn.
+
+| Chặng | Phạm vi | Điều kiện chốt local |
+|---|---|---|
+| 49 · Dữ liệu nguồn và API đọc | Chọn đúng một phiếu nhập đã hoàn thành, từ danh sách hoặc từ chi tiết Nhập hàng. Trả về dòng nguồn, NCC, hệ số lúc nhập, lượng đã trả/còn trả và tồn hiện có theo quyền. Định nghĩa quyền xem/tạo/hoàn thành/tiền; không cấp mới cho Staff mặc định. | Chỉ nguồn hợp lệ và đủ dữ liệu tin cậy; legacy thiếu ID, giá trị ròng, liên kết kho hoặc số dư cần đối soát thì không cho ghi. Nguồn chưa hoàn thành, đã trả hết hoặc ngoài phạm vi bị chặn. |
+| 50 · Danh sách và lập nháp | Thêm menu Mua hàng → Trả hàng nhập; tìm/lọc, phân trang, chi tiết, chọn nguồn và F3 chỉ trong dòng gốc. NCC, ĐVT và giá chỉ đọc. Lưu/mở sửa nháp, cấp mã THN, hủy nháp có lý do, sao chép ra nháp mới. | Không được trộn nguồn, thêm SKU ngoài nguồn hoặc sửa giá; nháp không giữ tồn, không ghi kho/tiền; ghi theo phiên bản và giữ form khi lỗi. |
+| 51 · Tính giá trị, ghi kho và chống ghi trùng | Tính tiền trả theo giá trị nhập ròng và lượng lũy kế đã trả từng dòng; quy đổi theo hệ số gốc. Kiểm đồng thời lượng nguồn và tồn cơ bản gộp theo SKU; ghi xuất theo giá vốn bình quân hiện tại. Giữ nguyên phiếu nhập, giá nhập cuối và giá bán. Chưa bật hoàn thành trên luồng mới nếu phần tài chính chưa cùng giao dịch. | Thử hai phiếu trả tranh cùng lượng, lặp yêu cầu, tồn không đủ; trả ba lần từ 100.000/3 cộng đúng 100.000. Thiếu giá vốn hoặc nguồn sai thì không ghi gì. |
+| 52 · Công nợ, nhận tiền và lịch sử NCC | Áp dụng DEC-PND-002: trả hàng giảm nợ, có thể thành NCC nợ lại nếu chưa hoàn tiền; không tự lập phiếu thu. Khi tiền thực về, ghi phiếu thu riêng tham chiếu phiếu trả, chống trùng. Nối lịch sử trả trên hồ sơ NCC. Không giả định tổng ledger mới là số dư lịch sử đầy đủ. | Ghi hoàn thành, tồn/thẻ kho và nghiệp vụ nợ tương ứng có tính nguyên tử; thất bại hoàn tác. Phiếu thu chỉ sau khi nhận tiền, không ghi doanh thu, không ghi giảm nợ hai lần. Không mở chuyển khoản khi chưa có tài khoản/quyền đối soát. |
+| 53 · Công cụ và kiểm thử | Cột, sao và chọn qua trang theo tài khoản; xuất Excel/CSV theo quyền, in sau hoàn thành. Chỉ bật nhập XLSX nếu mẫu và quy tắc khớp dòng gốc đã rõ. Kiểm liên phân hệ Nhập → Trả → Kho → NCC → Sổ quỹ. | Chứng minh đúng quyền, đúng dữ liệu, không xuất nhầm phiếu, không in hoặc ghi lại giao dịch khi retry. Không deploy/migrate dữ liệu thật trong các lượt local. |
+
+Không bật trả không có phiếu gốc, sửa giá/giảm giá lúc trả, hoặc hủy phiếu đã hoàn thành; ngày ghi nhận theo giờ Việt Nam và không ghi lùi ngày. Các mốc là thứ tự thực hiện, không phải lịch cam kết. Đã triển khai phạm vi cốt lõi trên local; xem [kết quả kiểm chứng](stage-49-53-verification.md). Chưa bật phiếu thu hoàn NCC vì chưa đối soát được số dư lịch sử; không có số dư tổng hợp giả.
