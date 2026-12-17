@@ -1,5 +1,21 @@
 # Chỉ mục override — System Functional Baseline v1.0
 
+## Quyết định của chủ dự án áp dụng cho Store
+
+Khi đặc tả cũ khác với quyết định đã chốt, áp dụng ADR liên quan. Mã quyết định dùng để tra [nhật ký quyết định](../07-management/decision-log.md). Các đề xuất đang chờ duyệt chưa thay đổi quy tắc hiện hành.
+
+| Việc | Ngày chốt | Mã quyết định | Phạm vi và nguồn |
+|---|---|---|---|
+| PM-01 | 11/12/2026 | DEC-INT-001–005 | [ADR 0002](../../docs/adr/0002-store-source-of-truth.md) · Store quản lý hàng, giá bán, tồn và giá vốn. Origin quản lý nội dung web, giá gạch và coupon. |
+| PM-02 | 11/12/2026 | DEC-LOT-001–003 | [ADR 0003](../../docs/adr/0003-no-lot-expiry-tracking.md) · Tồn theo SKU, chưa quản lý lô và hạn sử dụng. |
+| PM-03 | 11/12/2026 | DEC-RBAC-001–004 | [ADR 0004](../../docs/adr/0004-rbac-admin-staff.md) · Một Admin và Staff được cấp quyền cụ thể. Ma trận kỹ thuật thuộc ARC-03. |
+| PM-04 | 11/12/2026 | DEC-WEB-001–004 | [ADR 0005](../../docs/adr/0005-web-orders-as-bookings.md) · Đơn web thành Phiếu đặt. Xuất kho khi vận đơn chuyển sang Đã lấy hàng. |
+| PM-05 | 11/12/2026 | DEC-SCOPE-001–004 | [ADR 0006](../../docs/adr/0006-go-live-scope.md) · 32 màn ghi thật, 5 màn tối thiểu, 7 màn hoãn. |
+
+Ngày 12/12/2026, [ADR 0016](../../docs/adr/0016-store-origin-integration-business.md) bổ sung cách tính tồn khả dụng trên web. Khách đặt làm giảm lượng cho phép đặt trên web, không ghi giảm số dư kho.
+
+## Danh sách đặc tả đã đối chiếu với baseline
+
 Các file được gắn banner dẫn tới baseline. Cột “dòng khớp từ khóa” là số dòng trước cập nhật khớp regex tồn âm/vượt tồn/Kênh bán, **không phải số lỗi**. Có cả các điều đã loại đúng, quan sát và cảnh báo hợp lệ. Không thay tự động nội dung quyết định cũ; áp dụng override tại điểm mâu thuẫn.
 
 | File Markdown | Dòng khớp từ khóa |

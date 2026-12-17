@@ -20,17 +20,17 @@
 
 ## Chính sách tích hợp
 
-- [Nguồn thiếu v1.1](../../../07-management/settings-source-recovery-v1.1.md) giữ nguyên làm hồ sơ lịch sử.
+- [Nguồn thiếu v1.1](../../../07-management/traceability/settings-source-recovery-v1.1.md) giữ nguyên làm hồ sơ lịch sử.
 - [System baseline](../../../08-system-review/System_Functional_Baseline_v1.0.md) và [Cross-module contracts](../../../08-system-review/System_Cross_Module_Contracts_v1.1.md) giữ quyền ưu tiên.
-- [Pending triage v1.1](../../../08-system-review/System_Pending_Triage_v1.1.md) không sửa/xóa trạng thái.
+- [Pending triage v1.1](../../../08-system-review/pending/System_Pending_Triage_v1.1.md) không sửa/xóa trạng thái.
 - Không thêm 11 màn này vào số màn đã đạt Functional Baseline; tài liệu tham chiếu không thay thế quyết định.
 
 
-> Cập nhật phạm vi phục hồi v1.3: xem [báo cáo và danh mục tài liệu mới](../../../08-system-review/Settings_Exact_Recovery_v1.3.md). 245 câu nguyên văn, 90 câu tóm lược, 430 câu chưa có văn bản từng câu. Số liệu v1.1/v1.2 ở trên là lịch sử.
+> Cập nhật phạm vi phục hồi v1.3: xem [báo cáo và danh mục tài liệu mới](../../../08-system-review/recovery/Settings_Exact_Recovery_v1.3.md). 245 câu nguyên văn, 90 câu tóm lược, 430 câu chưa có văn bản từng câu. Số liệu v1.1/v1.2 ở trên là lịch sử.
 
 ## Cập nhật hiện hành v1.7 — 06/12/2026
 
-42 Screen Spec Markdown (41 baseline giới hạn, RET-002 Draft); Thiết lập 11/13 có đặc tả chi tiết; 955/955 đã duyệt, 805 chi tiết, 90 tóm lược, 60 thiếu từng câu. 150 thiếu nguyên văn. Các số liệu trước v1.7 là snapshot lịch sử. [Báo cáo v1.7](../../../08-system-review/Settings_Recovery_Three_Pages_v1.7.md) · [Truy vết hiện hành](../../../07-management/settings-decision-trace-v1.7.md) · [Pending hiện hành](../../../07-management/pending-settings-register-v1.7.md) · [Danh mục tài liệu](../../../08-system-review/System_Traceability_Catalog_v1.7.md).
+42 Screen Spec Markdown (41 baseline giới hạn, RET-002 Draft); Thiết lập 11/13 có đặc tả chi tiết; 955/955 đã duyệt, 805 chi tiết, 90 tóm lược, 60 thiếu từng câu. 150 thiếu nguyên văn. Các số liệu trước v1.7 là snapshot lịch sử. [Báo cáo v1.7](../../../08-system-review/recovery/Settings_Recovery_Three_Pages_v1.7.md) · [Truy vết hiện hành](../../../09-archive/previous-versions/settings-decision-trace-v1.7.md) · [Pending hiện hành](../../../09-archive/previous-versions/pending-settings-register-v1.7.md) · [Danh mục tài liệu](../../../09-archive/previous-versions/System_Traceability_Catalog_v1.7.md).
 
 | Trang | Spec hiện hành | Số câu | Pending gốc |
 |---|---|---:|---:|

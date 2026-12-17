@@ -1,5 +1,7 @@
 # SCR-PRICE-001 — Thiết lập giá v1.0.1
 
+> **Đối chiếu Pending 12/12/2026:** Chữ "Pending" trong đặc tả này được đọc theo [Đối chiếu Pending với ADR v1.0](../../../08-system-review/System_Pending_Resolution_v1.0.md) và [ADR](../../../../docs/adr/): mục đã có ADR/DEC thì làm theo, mục không có quyết định thì ẩn ở go-live, mục chỉ thiếu ảnh/chi tiết giao diện thì agent tự thiết kế. ADR thắng nội dung bên dưới.
+
 > **Quy tắc hiện hành 05/12/2026:** Áp dụng [System Functional Baseline v1.0](../../../08-system-review/System_Functional_Baseline_v1.0.md). Khi mâu thuẫn, SFB-01–10 ưu tiên. SFB-01 cấm bán/xuất vượt tồn (không cấm lập phiếu đặt vượt tồn, không sửa dấu tồn âm lịch sử); SFB-08 bỏ Kênh bán toàn hệ thống. Các mô tả/AC cũ trái hai quy tắc này chỉ còn giá trị lịch sử. Các rule và Pending không mâu thuẫn giữ nguyên; không phải xác nhận đã triển khai.
 
 
@@ -247,12 +249,12 @@ Tái sử dụng Global Layout, Common Column Settings và các quy tắc Produc
 - [Business rules](../../../04-business-rules/pricing-rules.md)
 - [User flows](../../../05-user-flows/hang-hoa/thiet-lap-gia/price-flow.md)
 - [AC/TC](../../../06-testing/hang-hoa/thiet-lap-gia/price-ac-tc.md)
-- [Báo cáo tích hợp](../../../07-management/price-draft-integration-review.md)
+- [Báo cáo tích hợp](../../../07-management/reviews/price-draft-integration-review.md)
 - [Dependency Register](../../../07-management/dependency-register.md)
 
 ## 16. Chốt phạm vi và thay đổi phiên bản
 
-02/12/2026: D01–D55 đã được xác nhận, D54 là quyết định hoãn. 11 nhóm feature theo namespace v0.2, 25 BR, 25 AC/TC; 18 ảnh tham chiếu. Functional Baseline v1.0 giới hạn; chưa triển khai production. Xem [Final Review module Hàng hóa](../../../07-management/goods-final-review-v1.0.md).
+02/12/2026: D01–D55 đã được xác nhận, D54 là quyết định hoãn. 11 nhóm feature theo namespace v0.2, 25 BR, 25 AC/TC; 18 ảnh tham chiếu. Functional Baseline v1.0 giới hạn; chưa triển khai production. Xem [Final Review module Hàng hóa](../../../07-management/reviews/goods-final-review-v1.0.md).
 
 
 ## Hiệu chỉnh phạm vi v1.0.1 — CUS-D02–04 (04/12/2026)

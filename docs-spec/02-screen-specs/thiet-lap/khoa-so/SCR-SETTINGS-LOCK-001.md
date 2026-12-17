@@ -1,5 +1,7 @@
 # Thiết lập → Khóa sổ — SCR-SETTINGS-LOCK-001
 
+> **Đối chiếu Pending 12/12/2026:** Chữ "Pending" trong đặc tả này được đọc theo [Đối chiếu Pending với ADR v1.0](../../../08-system-review/System_Pending_Resolution_v1.0.md) và [ADR](../../../../docs/adr/): mục đã có ADR/DEC thì làm theo, mục không có quyết định thì ẩn ở go-live, mục chỉ thiếu ảnh/chi tiết giao diện thì agent tự thiết kế. ADR thắng nội dung bên dưới.
+
 **Functional Baseline v1.0 giới hạn — nguyên văn đề xuất đã duyệt.**
 
 Nguồn: cuộc trò chuyện Mya Cosmetics, ngày 05/12/2026. Chủ dự án xác nhận toàn bộ 70 đề xuất; các ảnh và chức năng còn thiếu giữ Pending. Nội dung bảng dưới đây được chép từ các đề xuất hiển thị trong hội thoại, giữ số thứ tự.

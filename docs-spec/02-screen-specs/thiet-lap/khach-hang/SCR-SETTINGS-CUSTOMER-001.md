@@ -1,5 +1,7 @@
 # SCR-SETTINGS-CUSTOMER-001 — Thiết lập Khách hàng
 
+> **Đối chiếu Pending 12/12/2026:** Chữ "Pending" trong đặc tả này được đọc theo [Đối chiếu Pending với ADR v1.0](../../../08-system-review/System_Pending_Resolution_v1.0.md) và [ADR](../../../../docs/adr/): mục đã có ADR/DEC thì làm theo, mục không có quyết định thì ẩn ở go-live, mục chỉ thiếu ảnh/chi tiết giao diện thì agent tự thiết kế. ADR thắng nội dung bên dưới.
+
 **MOD-SETTINGS · Functional Baseline v1.0 giới hạn · Hợp nhất 06/12/2026**
 
 Chủ dự án xác nhận trong lượt gửi 3 file: “bắt đầu với 3 mục đầu này đã , lưu ý là tôi đều đã đồng ý với đề xuất và để pending những ảnh và chức năng còn thiếu.” **66/66 quyết định CONFIRMED; 5 mã Pending gốc; 2 ảnh được nêu trong nguồn.** Mã SCR-SETTINGS-CUSTOMER-001 là mã tài liệu đề xuất khi hợp nhất; bản TXT không nêu mã. Không phải quyết định nghiệp vụ mới. Chưa triển khai, chưa UAT, không bật nghiệp vụ Pending.
@@ -114,5 +116,5 @@ Nguồn nguyên bản: [Thiết lập Khách hàng – Phân tích và.txt](../.
 - Câu 07–14: bỏ nhóm khách hàng/loyalty/khuyến mại tự động/voucher/coupon trong **web quản lý cửa hàng**; giữ bảng giá Ưu đãi và giảm giá hóa đơn. Không suy ra thay đổi storefront.
 - Câu 15–44: validation tập trung; chỉ tên bắt buộc mặc định; khách cũ vẫn dùng được, sửa hồ sơ phải bổ sung; Khách lẻ ngoại lệ.
 - Câu 45–54: cảnh báo công nợ giữ trong phạm vi thiết kế, mặc định tắt; logic chi tiết Pending.
-- [SFB v1.0](../../../08-system-review/System_Functional_Baseline_v1.0.md); [đối chiếu v1.4](../../../08-system-review/System_Decision_Reconciliation_v1.4.md); [Dependency Register](../../../07-management/dependency-register.md). Phân biệt chủ shop/Admin bổ sung vẫn là phụ thuộc quyền; không tự mở rộng quyền.
+- [SFB v1.0](../../../08-system-review/System_Functional_Baseline_v1.0.md); [đối chiếu v1.4](../../../08-system-review/reviews/System_Decision_Reconciliation_v1.4.md); [Dependency Register](../../../07-management/dependency-register.md). Phân biệt chủ shop/Admin bổ sung vẫn là phụ thuộc quyền; không tự mở rộng quyền.
 - Không tự đóng Pending hoặc coi AC/TC đã chạy. Nguồn TXT lưu đầy đủ cả phạm vi, phân tích ảnh, nội dung đề xuất và phần lịch sử.

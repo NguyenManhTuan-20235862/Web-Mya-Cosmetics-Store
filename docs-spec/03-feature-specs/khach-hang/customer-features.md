@@ -17,4 +17,4 @@ Nguồn [SCR-CUS-001](../../02-screen-specs/khach-hang/SCR-CUS-001.md).
 | FT-CUS-011 | Trạng thái và xóa | CUS-D118–123 |
 | FT-CUS-012 | Import/export, RBAC, audit | CUS-D124–132 |
 
-FT-CUS-010 không có chiết khấu thanh toán hoặc QR khách. Các quyết định và ngoại lệ xem [trace](../../07-management/customer-decisions-v1.0.md).
+FT-CUS-010 không có chiết khấu thanh toán hoặc QR khách. Các quyết định và ngoại lệ xem [trace](../../07-management/decisions/customer-decisions-v1.0.md).

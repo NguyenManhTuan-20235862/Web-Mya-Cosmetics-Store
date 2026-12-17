@@ -1,5 +1,7 @@
 # SCR-PUR-IMP-002 — Lập phiếu nhập hàng
 
+> **Đối chiếu Pending 12/12/2026:** Chữ "Pending" trong đặc tả này được đọc theo [Đối chiếu Pending với ADR v1.0](../../../08-system-review/System_Pending_Resolution_v1.0.md) và [ADR](../../../../docs/adr/): mục đã có ADR/DEC thì làm theo, mục không có quyết định thì ẩn ở go-live, mục chỉ thiếu ảnh/chi tiết giao diện thì agent tự thiết kế. ADR thắng nội dung bên dưới.
+
 > **Quy tắc hiện hành 05/12/2026:** Áp dụng [System Functional Baseline v1.0](../../../08-system-review/System_Functional_Baseline_v1.0.md). Khi mâu thuẫn, SFB-01–10 ưu tiên. SFB-01 cấm bán/xuất vượt tồn (không cấm lập phiếu đặt vượt tồn, không sửa dấu tồn âm lịch sử); SFB-08 bỏ Kênh bán toàn hệ thống. Các mô tả/AC cũ trái hai quy tắc này chỉ còn giá trị lịch sử. Các rule và Pending không mâu thuẫn giữ nguyên; không phải xác nhận đã triển khai.
 
 
@@ -135,4 +137,4 @@ Các AC/TC nằm trong file [purchase-receipt-create-ac-tc.md](../../../06-testi
 - D24 và D42: không tự sửa tồn âm qua nhập hàng, không bật hủy RECEIVED, không tự triển khai Trả hàng nhập; kiểm soát tồn âm toàn phiếu là quy tắc an toàn tạm thời đã xác nhận, không phải giải pháp định giá tồn âm.
 - D40 và D41 xác nhận giữ phần chưa rõ ở Pending và tách quyền ở mức nghiệp vụ, không phải duyệt mọi thao tác hay ma trận quyền chi tiết. Các quy tắc half-up, độ chính xác, khóa ổn định và allocation phải được xác minh tại Technical Design bằng kiểm thử thực tế.
 
-Xem [Final Review Nhập hàng](../../../07-management/purchase-receipt-final-review-v1.0.md), [Danh sách phiếu](SCR-PUR-IMP-001.md), [Dependency Register](../../../07-management/dependency-register.md).
+Xem [Final Review Nhập hàng](../../../07-management/reviews/purchase-receipt-final-review-v1.0.md), [Danh sách phiếu](SCR-PUR-IMP-001.md), [Dependency Register](../../../07-management/dependency-register.md).

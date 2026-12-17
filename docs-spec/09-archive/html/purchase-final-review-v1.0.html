@@ -1,0 +1,65 @@
+<!DOCTYPE html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Purchase_Final_Review_v1.0</title><style>body{font:16px/1.65 system-ui,sans-serif;color:#172033;background:#f4f6fa;margin:0}main{max-width:1040px;margin:28px auto;background:white;padding:40px;border:1px solid #e2e8f0;border-radius:12px}h1{font-size:30px;color:#17447b}h2{font-size:22px;margin-top:30px;border-bottom:1px solid #dbe5ef;padding-bottom:7px}table{width:100%;border-collapse:collapse;font-size:14px}th,td{border:1px solid #dbe5ef;padding:8px;text-align:left;vertical-align:top}th{background:#eaf1fa}tr:nth-child(even){background:#f9fbfd}code{background:#eef2f7;padding:2px 4px;overflow-wrap:anywhere}a{color:#1358a8} @media(max-width:700px){main{padding:16px;margin:0;border:0}table{display:block;overflow:auto}}</style></head><body><main><h1>Final Review module Mua hàng v1.0 — Functional Baseline giới hạn</h1>
+<p>Ngày 02/12/2026. Phạm vi menu đã được xác nhận chỉ có Nhà cung cấp, Nhập hàng và Trả hàng nhập; không có trang hóa đơn đầu vào/mua dịch vụ. Các đề mục không click. 6 đặc tả logic, 3 mục menu. Tổng 218 quyết định (62 NCC + 46 danh sách nhập + 42 lập nhập + 68 trả hàng), gồm quyết định hoãn, không phải 218 tính năng đã thực thi. 36 ảnh tham chiếu (11+9+4+12).</p>
+<h2>1. Baseline và truy vết</h2>
+<ul>
+<li><a href="../../02-screen-specs/mua-hang/nha-cung-cap/SCR-PUR-SUP-001.md">NCC danh sách</a></li>
+<li><a href="../../02-screen-specs/mua-hang/nha-cung-cap/SCR-PUR-SUP-002.md">NCC modal</a></li>
+<li><a href="../../02-screen-specs/mua-hang/nhap-hang/SCR-PUR-IMP-001.md">Nhập danh sách</a></li>
+<li><a href="../../02-screen-specs/mua-hang/nhap-hang/SCR-PUR-IMP-002.md">Lập nhập</a></li>
+<li><a href="../../02-screen-specs/mua-hang/tra-hang-nhap/SCR-PUR-RET-001.md">Trả danh sách</a></li>
+<li><a href="../../02-screen-specs/mua-hang/tra-hang-nhap/SCR-PUR-RET-002.md">Lập trả</a></li>
+<li><a href="../../06-testing/mua-hang/tra-hang-nhap/purchase-return-ac-tc.md">AC/TC Trả hàng</a></li>
+<li><a href="../../07-management/dependency-register.md">Dependency Register</a></li>
+</ul>
+<h2>2. Rà soát chéo nghiệp vụ</h2>
+<table>
+<thead>
+<tr>
+  <th>Hợp đồng</th>
+  <th>Kết quả review chức năng</th>
+  <th>Phần còn mở</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>Product/Inventory</td>
+  <td>Nhập + lượng cơ bản, trả − lượng cơ bản snapshot; một SKU vật lý; aggregate nhiều đơn vị; không cho post trả vượt tồn</td>
+  <td>precision, kho âm, nhập bù, hồi tố, race và thẻ kho</td>
+</tr>
+<tr>
+  <td>Giá vốn</td>
+  <td>Nhập bình quân gia quyền; trả xuất cost hiện tại, R theo giá ròng gốc; theo dõi chênh R−K, không hồi tố</td>
+  <td>policy zero-stock cost, định giá tồn âm, variance/accounting</td>
+</tr>
+<tr>
+  <td>Price</td>
+  <td>Nhập cập nhật last purchase, zero khác null; trả không đổi last purchase; không đổi bảng giá</td>
+  <td>API, reversal</td>
+</tr>
+<tr>
+  <td>NCC</td>
+  <td>Gross mua P, net mua P−R theo kỳ; ledger nhập +P−payment; trả −R+F, net −O; không trừ hai lần</td>
+  <td>opening balance, nợ âm, receivable, adjustment/discount cap, hủy</td>
+</tr>
+<tr>
+  <td>Sổ quỹ</td>
+  <td>Phiếu chi khi trả NCC thực tế; phiếu thu khi NCC hoàn thực tế; không tạo với 0; link nguồn, chống trùng</td>
+  <td>tài khoản quỹ, đối soát, reversal, RBAC, atomic kỹ thuật</td>
+</tr>
+<tr>
+  <td>Dashboard</td>
+  <td>Tồn cập nhật qua Inventory; tiền NCC hoàn không phải doanh thu bán hàng</td>
+  <td>Activity mapping, dữ liệu báo cáo, kiểm thử</td>
+</tr>
+<tr>
+  <td>Nhập ↔ Trả</td>
+  <td>Một nguồn RECEIVED; residual theo dòng gốc; partial return, tổng value không vượt nguồn; không trả vượt tồn vật lý</td>
+  <td>Hủy completed, UI inline, màn chọn nguồn chi tiết</td>
+</tr>
+</tbody>
+</table>
+<h2>3. Release gates</h2>
+<p>Chốt functional baseline giới hạn; không production-ready. Không bật hủy chứng từ hoàn thành, trả không nguồn, trả hồi tố, NCC còn phải hoàn sau post, tồn âm hoặc nhánh chưa được đặc tả. Không coi các popup do thiết kế đề xuất là bằng chứng hành vi KiotViet. Cần Technical Design (atomic/idempotency, khóa nguồn/kho/nợ, tiền/quỹ, precision, audit, RBAC), migration, test integration/financial reconciliation và UAT trước phát hành. Chưa chạy test ứng dụng. Không sửa mã nguồn hay máy người dùng.</p>
+<h2>4. Kiểm tra tài liệu</h2>
+<p>Các đặc tả trước được bảo toàn; bổ sung liên kết và addendum nghiệp vụ tại các tài liệu chung. Kiểm tra ZIP và liên kết nội bộ được thực hiện khi đóng gói; xem kết quả thực tế trong phản hồi bàn giao. Không đổi trạng thái các dependency kỹ thuật cũ chỉ vì có hợp đồng chức năng mới.</p>
+</main></body></html>

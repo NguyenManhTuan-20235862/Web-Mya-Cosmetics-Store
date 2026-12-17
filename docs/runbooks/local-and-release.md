@@ -8,11 +8,43 @@
 - Khi phiếu hoàn thành nhưng PDF đang chờ, xem log worker theo job ID và document ID. Kiểm Chromium, quyền bucket và trạng thái job. Worker thử lại lỗi tạm thời và lưu trạng thái thất bại khi hết lần thử.
 - Khi Docker Desktop đang dừng, bật ứng dụng và chờ Linux Engine sẵn sàng. Khi pnpm bị Windows từ chối tạo symlink, dùng PowerShell có quyền phù hợp với thư mục repo và giữ store tại `.local/pnpm-store`.
 
+## Phát hành danh mục đơn vị tính
+
+1. Xác nhận backup có thể khôi phục, sau đó áp dụng migration `002_product_base_units`. Đối chiếu số SKU và số dư trước/sau. SKU cũ chưa có đơn vị sẽ xuất hiện trong bộ lọc **Chưa gán đơn vị**.
+2. Phát hành API và web cùng lượt. API mới bắt buộc `baseUnitId` khi tạo SKU, nên cần làm mới các phiên web đang mở trước khi thao tác tạo hàng.
+3. Kiểm tra với tài khoản thử trên staging. Tạo một đơn vị, tạo một SKU tồn 0 và đối chiếu audit. Chỉ gán đơn vị cho SKU cũ sau khi xác nhận đơn vị đếm thực tế.
+4. Nếu cần quay lui ứng dụng, quay cả API và web về cùng bản trước, giữ migration đã áp dụng và dữ liệu đơn vị. Xác minh đọc danh mục và phiếu nhập bằng bản cũ trước khi mở lại thao tác ghi.
+
+## Phát hành danh sách theo Product
+
+1. Sao lưu và áp dụng migrations `003_product_groups` và `004_product_list_column_preferences` trước khi phát hành API và web.
+2. Kiểm tra SKU cũ giữ nguyên ID, tồn và liên kết phiếu. SKU chưa gán nhóm hiển thị như hàng đơn. Đối chiếu phân trang trên Danh sách hàng hóa và luồng chọn SKU khi nhập hàng.
+3. Khi quay lui ứng dụng, dùng cặp API và web của bản trước, giữ hai migration cộng thêm và dữ liệu đã lưu.
+
+## Phát hành tạo biến thể
+
+1. Sao lưu và áp dụng migration `005_product_variants` trước khi phát hành API và web. Migration bổ sung danh mục, liên kết và các cột cho SKU, giữ nguyên hàng hóa và chứng từ hiện có.
+2. Trên staging, quản trị viên tạo hai thuộc tính. Tạo nhóm 2 × 3, bỏ một dòng, kiểm năm SKU có tồn đầu 0. Nhập hàng cho một SKU và xác nhận chỉ SKU đó tăng tồn. Thử trùng mã khi lưu để kiểm tra cả lượt được hoàn tác.
+3. Khi quay lui ứng dụng, quay lại cặp API và web trước, giữ schema và dữ liệu của migration `005`. Dùng bản migration hiện hành khi cần chạy lại job migration.
+
 ## Chuẩn bị staging và production
+
+- Với cụm mô tả, ghi chú và tìm nâng cao, sao lưu và áp dụng migration `006_product_notes` trước khi phát hành API và web. Đối chiếu SKU cũ có ba trường ghi chú trống, giờ Việt Nam tại biên ngày và quyền sửa. Khi quay lui ứng dụng, giữ các cột và ghi chú đã lưu. Giữ job migration ở bản biết migration `006` vì bản cũ chưa biết migration này.
+- Với tính năng đánh sao SKU, sao lưu và áp dụng migration `007_product_favorites` trước khi phát hành API và web. Thử với hai tài khoản trên staging và kiểm bộ lọc sao khi phân trang. Nếu cần quay lui, phát hành lại cặp API và web trước đó, giữ dữ liệu đánh sao và dùng job migration ở bản biết migration `007`.
+- Với định mức tồn theo SKU, sao lưu và áp dụng migration `008_product_stock_thresholds` trước khi phát hành API và web. Đối chiếu định mức mặc định của SKU cũ, số tồn, thẻ kho và phiếu nhập đã hoàn thành. Kiểm tra lọc khi tồn bằng từng định mức và sau khi nhập hàng. Khi quay lui, giữ các cột và giá trị định mức đã lưu, dùng job migration ở bản biết migration `008`.
+- Với luồng đọc phiếu nhập từ Thẻ kho, phát hành API và web cùng lượt trên schema hiện có. Trên staging, mở phiếu từ SKU đã nhập, đối chiếu dòng đã chốt và trạng thái PDF, thử với vai trò bị giới hạn. Khi quay lui, dùng cặp API và web trước đó.
+- Với hàng tổng và các cột hàng hóa bổ sung, phát hành API và web cùng lượt trên schema hiện có. Trên staging, đổi trang và bộ lọc để đối chiếu tổng theo đơn vị, kiểm giá nhóm và thử lưu cột bằng hai tài khoản. Khi quay lui ứng dụng, dùng cặp API và web trước đó và giữ cấu hình cột theo tài khoản.
 
 - Xây ảnh API/worker từ `infra/docker/server.Dockerfile` bằng build target `api` hoặc `worker`, chạy web tĩnh từ `apps/web/dist`, định tuyến `/api` và `/auth` cùng origin qua HTTPS. Ảnh chạy bằng người dùng không phải root.
 - Tạo OIDC client, mapping người dùng và vai trò thực, DB được quản lý và bucket riêng tư. Dùng secret manager hoặc workload identity. Đăng ký callback đúng hostname. Cấu hình riêng thông tin ứng dụng và kết nối bên ngoài theo môi trường.
 - Chạy migrations bằng job một lần với quyền DDL. Sau khi triển khai, kiểm health, đăng nhập, quyền truy cập và luồng nhập kho mẫu staging. CI và kiểm thử runtime ảnh là hai cổng riêng.
 - Trước phát hành dữ liệu thật, cần kiểm chứng backup/PITR, restore, logging/metrics, audit phụ thuộc/ảnh, vòng đời session/job và rollback. Nếu ứng dụng rollback, dùng ảnh cũ còn tương thích schema. Các tác động xuất ra bên ngoài cần đối soát riêng.
+
+### OPS-03 / HH44: điều kiện qua cổng khôi phục trên staging
+
+- Cần đúng staging và một đích khôi phục riêng, dữ liệu mẫu hoặc snapshot đã ẩn danh, quyền đọc điểm khôi phục và kho đối tượng; không khôi phục đè. Tắt tác vụ gửi ra ngoài (Origin, thanh toán, thông báo) trên đích khôi phục.
+- Ghi phiên bản ứng dụng, migration, mốc UTC đã chọn và các mốc kiểm trước/sau. Khôi phục DB bằng chính dịch vụ PITR staging và phục hồi bản PDF từ đúng phiên bản trong kho đối tượng. Ghi thời gian gián đoạn và độ lệch mốc dữ liệu thực tế; đối chiếu với RPO/RTO đã được phê duyệt, không tự đặt số đạt.
+- Kiểm mốc trước còn và mốc sau không còn; đối chiếu tồn trước/sau và giá vốn, gắn phiếu nhập/kiểm/bán/trả theo nguồn hiện có, kiểm không trùng phiếu thu/chi, tải PDF kiểm SHA-256 và thử Admin/Staff/không đăng nhập. Trước phát hành, kiểm cấu hình lưu phiên bản và thời hạn giữ của bucket, thời gian/khóa migration với dữ liệu đại diện.
+- Nếu migration 023 đã có liên kết hóa đơn, không chạy down phá dữ liệu; rollback app chỉ khi bản cũ còn tương thích schema. Cho chạy lại tác vụ tích hợp chỉ sau khi đã đối soát. Fixture local đạt không thay thế bước này.
 
 - Khi nâng phiên bản Playwright, cập nhật tag image worker và điều kiện kiểm tra phiên bản trong Dockerfile cùng với lockfile. Kiểm tra lại PDF trong container trước khi phát hành.

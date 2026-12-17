@@ -1,0 +1,258 @@
+import { createHash, randomUUID } from 'node:crypto';
+import { sql, type Kysely, type Transaction } from 'kysely';
+import { z } from 'zod';
+import type { Schema } from '../../platform/db.js';
+import { nextDocumentCode } from '../../platform/document-codes.js';
+import { Problem } from '../../platform/problem.js';
+import { lockPosCashAccount, postPosCash } from '../cashbook/pos-cash.js';
+import { postStock, withStockTransaction } from '../inventory/post.js';
+
+const uuid = z.uuid().toLowerCase();
+const quantity = z.number().int().min(1).max(2_147_483_647);
+const amount = z.string().regex(/^(0|[1-9][0-9]{0,17})$/u);
+const warehouseMissing = () => new Problem(409, 'POS_WAREHOUSE_REQUIRED', 'Không có kho POS đang hoạt động.');
+const invalid = () => new Problem(409, 'POS_SKU_NOT_SELLABLE', 'SKU hoặc đơn vị không được bán trực tiếp.');
+const stale = () => new Problem(409, 'POS_PRICE_CHANGED', 'Số tiền thực nhận không khớp giá đang áp dụng. Hãy đối chiếu lại.');
+const replayConflict = () => new Problem(409, 'POS_REPLAY_MISMATCH', 'Khóa xác nhận đã ghi nội dung khác.');
+const maxQty = 2_147_483_647n;
+const maxAmount = 999_999_999_999_999_999n;
+
+export const confirmLocalPosInput = z.strictObject({
+  requestId: uuid, warehouseId: uuid, receivedCashVnd: amount,
+  lines: z.array(z.strictObject({ productId: uuid, unitId: uuid, quantity })).min(1).max(100)
+    .refine(lines => new Set(lines.map(line => line.productId + '/' + line.unitId)).size === lines.length),
+});
+export const confirmLocalReturnInput = z.strictObject({
+  requestId: uuid, invoiceId: uuid, refundedCashVnd: amount, reason: z.string().trim().min(1).max(1000),
+  lines: z.array(z.strictObject({ invoiceLineId: uuid, quantity })).min(1).max(100)
+    .refine(lines => new Set(lines.map(line => line.invoiceLineId)).size === lines.length),
+});
+export const bookingPosBody = z.strictObject({ requestId: uuid, warehouseId: uuid, receivedCashVnd: amount });
+const bookingPosInput = bookingPosBody.extend({ bookingId: uuid });
+type SaleInput = z.infer<typeof confirmLocalPosInput>;
+type BookingInput = z.infer<typeof bookingPosInput>;
+type BookingLine = SaleInput['lines'][number] & {
+  bookingLineId: string; factor: number; sku: string; name: string; unitName: string; unitPriceVnd: string;
+};
+
+async function lockReadyBooking(trx: Transaction<Schema>, id: string) {
+  const { rows: [source] } = await sql<{ status: string; origin_order_code: string | null }>`
+    select status, origin_order_code from bookings where id=${id} for update
+  `.execute(trx);
+  if (!source) throw new Problem(404, 'BOOKING_NOT_FOUND', 'Không tìm thấy phiếu đặt.');
+  if (source.origin_order_code !== null) {
+    throw new Problem(409, 'BOOKING_ORIGIN_NOT_SUPPORTED', 'Đơn website phải xử lý theo luồng giao hàng.');
+  }
+  if (source.status !== 'OPEN') throw new Problem(409, 'BOOKING_NOT_OPEN', 'Chỉ phiếu đặt đang mở mới lập được hóa đơn.');
+  const { rows } = await sql<BookingLine>`
+    select id as "bookingLineId", product_id as "productId", unit_id as "unitId", quantity,
+      unit_factor as factor, sku_snapshot as sku, name_snapshot as name, unit_snapshot as "unitName",
+      unit_price_vnd::text as "unitPriceVnd"
+    from booking_lines where booking_id=${id} order by position for share
+  `.execute(trx);
+  if (!rows.length) throw new Problem(409, 'BOOKING_EMPTY', 'Phiếu đặt không còn hàng chưa xử lý.');
+  return rows;
+}
+type Access = { id: string; role: 'ADMIN' | 'STAFF' };
+type Context = { environment: 'test' | 'development' | 'production'; actor: Access };
+type Document = { id: string; code: string; amount: string; hash: string };
+type Result = Omit<Document, 'hash'>;
+
+function authorize(ctx: Context) {
+  if (ctx.environment === 'production') throw new Problem(404, 'POS_DISABLED', 'Phạm vi POS này chưa bật trên production.');
+  if (ctx.actor.role !== 'ADMIN') throw new Problem(403, 'POS_ADMIN_REQUIRED', 'Chỉ Admin được ghi giao dịch thử.');
+  return ctx.actor.id;
+}
+const hash = (data: unknown) => createHash('sha256').update(JSON.stringify(data)).digest('hex');
+function replay(row: Document, expected: string): Result {
+  if (row.hash !== expected) throw replayConflict();
+  return { id: row.id, code: row.code, amount: row.amount };
+}
+async function lockRequest(trx: Transaction<Schema>, namespace: 'sale' | 'return', actorId: string, key: string) {
+  await sql`select pg_advisory_xact_lock(hashtextextended(${'pos:' + namespace + ':' + actorId + ':' + key}, 0))`.execute(trx);
+}
+
+type PosItem = {
+  lineId: string; productId: string; unitId: string; sku: string; name: string; unitName: string;
+  factor: number; quantity: number; quantityBase: number; unitPriceVnd: string; bookingLineId: string | null;
+};
+
+async function priceAndLock(
+  trx: Transaction<Schema>, lines: (SaleInput['lines'][number] | BookingLine)[], warehouseId: string,
+): Promise<PosItem[]> {
+  const warehouse = await trx.selectFrom('warehouses').select('id').where('id', '=', warehouseId)
+    .where('active', '=', true).forShare().executeTakeFirst();
+  if (!warehouse) throw warehouseMissing();
+  const ids = [...new Set(lines.map(line => line.productId))].sort();
+  const products = await trx.selectFrom('products').select(['id', 'sku', 'name', 'active', 'base_unit_id', 'sale_price_vnd'])
+    .where('id', 'in', ids).orderBy('id').forNoKeyUpdate().execute();
+  if (products.length !== ids.length || products.some(product => !product.active)) throw invalid();
+  const byProduct = new Map(products.map(product => [product.id, product]));
+  const unitIds = [...new Set(lines.map(line => line.unitId))].sort();
+  const units = await trx.selectFrom('product_units as p').innerJoin('units as u', 'u.id', 'p.unit_id')
+    .select(['p.product_id', 'p.unit_id', 'p.active', 'p.direct_sale', 'p.factor', 'p.sale_price_vnd', 'u.name'])
+    .where('p.product_id', 'in', ids).where('p.unit_id', 'in', unitIds)
+    .orderBy('p.product_id').orderBy('p.unit_id').forUpdate('p').execute();
+  const byUnit = new Map(units.map(unit => [unit.product_id + '/' + unit.unit_id, unit]));
+  return lines.map(line => {
+    const product = byProduct.get(line.productId)!;
+    const unit = byUnit.get(line.productId + '/' + line.unitId);
+    if (!unit || !unit.active || !unit.direct_sale) throw invalid();
+    const isBase = product.base_unit_id === line.unitId;
+    if (isBase ? unit.factor !== 1 : unit.factor < 2) throw invalid();
+    const snapshot = 'bookingLineId' in line ? line : null;
+    if (snapshot && unit.factor !== snapshot.factor) throw invalid();
+    // Linked sales honor the saved price; standalone conversion units require explicit prices.
+    const price = snapshot?.unitPriceVnd ?? (isBase ? product.sale_price_vnd : unit.sale_price_vnd);
+    if (price === null) throw new Problem(409, 'POS_PRICE_MISSING', 'Chưa có giá bán cho đơn vị đã chọn.');
+    const qty = BigInt(line.quantity) * BigInt(unit.factor);
+    if (qty > maxQty) throw new Problem(422, 'POS_QUANTITY_LIMIT', 'Số lượng quy đổi vượt giới hạn.');
+    return { productId: line.productId, unitId: line.unitId, quantity: line.quantity,
+      lineId: randomUUID(), sku: snapshot?.sku ?? product.sku, name: snapshot?.name ?? product.name,
+      unitName: snapshot?.unitName ?? unit.name, factor: unit.factor,
+      quantityBase: Number(qty), unitPriceVnd: price, bookingLineId: snapshot?.bookingLineId ?? null };
+  });
+}
+
+function exactCash(total: bigint, input: string) {
+  if (total < 0n || total > maxAmount || BigInt(input) !== total) throw stale();
+}
+
+async function insertInvoiceLines(trx: Transaction<Schema>, id: string, lines: PosItem[]) {
+  await sql`
+    insert into sales_pos_invoice_lines(id, invoice_id, product_id, unit_id, sku, name, unit_name, unit_factor,
+      quantity, quantity_base, unit_price_vnd, booking_line_id)
+    select x.id, ${id}, x.product_id, x.unit_id, x.sku, x.name, x.unit_name, x.unit_factor,
+      x.quantity, x.quantity_base, x.unit_price_vnd, x.booking_line_id
+    from jsonb_to_recordset(${JSON.stringify(lines.map(line => ({ id: line.lineId, product_id: line.productId,
+      unit_id: line.unitId, sku: line.sku, name: line.name, unit_name: line.unitName, unit_factor: line.factor,
+      quantity: line.quantity, quantity_base: line.quantityBase, unit_price_vnd: line.unitPriceVnd,
+      booking_line_id: line.bookingLineId ?? null })))}::jsonb)
+    as x(id uuid, product_id uuid, unit_id uuid, sku text, name text, unit_name text, unit_factor int,
+      quantity int, quantity_base int, unit_price_vnd numeric, booking_line_id uuid)
+  `.execute(trx);
+}
+
+/** Internal local/test foundation. No public route, no integrated checkout. */
+export async function confirmLocalPos(db: Kysely<Schema>, ctx: Context, raw: unknown): Promise<Result> {
+  const actorId = authorize(ctx);
+  return settlePos(db, actorId, confirmLocalPosInput.parse(raw));
+}
+
+/** Entire open manual booking, in-store exact cash only. No deposit, delivery or Origin path. */
+export async function confirmLocalBookingPos(db: Kysely<Schema>, ctx: Context, raw: unknown): Promise<Result> {
+  const actorId = authorize(ctx);
+  return settlePos(db, actorId, bookingPosInput.parse(raw));
+}
+
+async function settlePos(db: Kysely<Schema>, actorId: string, input: SaleInput | BookingInput): Promise<Result> {
+  const bookingId = 'bookingId' in input ? input.bookingId : null;
+  const ordered = 'lines' in input
+    ? [...input.lines].sort((a,b) => (a.productId + '/' + a.unitId).localeCompare(b.productId + '/' + b.unitId))
+    : [];
+  const digest = hash([input.warehouseId, input.receivedCashVnd, bookingId ? { bookingId } : ordered]);
+  return withStockTransaction(db, async trx => {
+    await lockRequest(trx, 'sale', actorId, input.requestId);
+    const previous = await sql<Document>`
+      select id,code,total_vnd::text as amount,input_hash as hash from sales_pos_invoices
+      where created_by = ${actorId} and request_id = ${input.requestId}
+    `.execute(trx);
+    if (previous.rows[0]) return replay(previous.rows[0], digest);
+
+    const lines = await priceAndLock(trx, bookingId ? await lockReadyBooking(trx, bookingId) : ordered, input.warehouseId);
+    const total = lines.reduce((sum,line) => sum + BigInt(line.quantity) * BigInt(line.unitPriceVnd), 0n);
+    exactCash(total, input.receivedCashVnd);
+    const accountId = await lockPosCashAccount(trx, input.warehouseId);
+    const id = randomUUID();
+    const code = await nextDocumentCode(trx, 'HD');
+    await postStock(trx, { kind: 'POS_SALE', warehouseId: input.warehouseId, documentId: id }, lines);
+    const at = new Date();
+    await sql`
+      insert into sales_pos_invoices (id, warehouse_id, cash_account_id, created_by, request_id, input_hash, code, total_vnd, completed_at)
+      values (${id}, ${input.warehouseId}, ${accountId}, ${actorId}, ${input.requestId}, ${digest}, ${code}, ${total.toString()}, ${at})
+    `.execute(trx);
+    await insertInvoiceLines(trx, id, lines);
+    for (const line of lines) {
+      await trx.updateTable('product_units').set({ used: true }).where('product_id', '=', line.productId)
+        .where('unit_id', '=', line.unitId).execute();
+    }
+    const cash = await postPosCash(trx, actorId, accountId, { kind: 'INVOICE', id }, total, at);
+    await trx.insertInto('audit_logs').values({ actor_id: actorId, action: 'pos.local_completed', entity_id: id,
+      details: JSON.stringify({ code, cash, lineCount: lines.length }) }).execute();
+    if (bookingId) {
+      await sql`update bookings set status='COMPLETED', completed_invoice_id=${id} where id=${bookingId}`.execute(trx);
+      await trx.insertInto('audit_logs').values({ actor_id: actorId, action: 'booking.local_pos_completed', entity_id: bookingId,
+        details: JSON.stringify({ invoiceId: id, lineCount: lines.length }) }).execute();
+    }
+    return { id, code, amount: total.toString() };
+  });
+}
+
+type Original = { id: string; product_id: string; quantity: number; unit_factor: number; unit_price_vnd: string; movement_id: string };
+type OriginalInvoice = { id: string; warehouse_id: string; cash_account_id: string };
+
+export async function confirmLocalPosReturn(db: Kysely<Schema>, ctx: Context, raw: unknown): Promise<Result> {
+  const actorId = authorize(ctx);
+  const input = confirmLocalReturnInput.parse(raw);
+  const ordered = [...input.lines].sort((a,b) => a.invoiceLineId.localeCompare(b.invoiceLineId));
+  const digest = hash([input.invoiceId, input.refundedCashVnd, input.reason, ordered]);
+  return withStockTransaction(db, async trx => {
+    await lockRequest(trx, 'return', actorId, input.requestId);
+    const previous = await sql<Document>`
+      select id,code,refund_vnd::text as amount,input_hash as hash from sales_pos_returns
+      where created_by = ${actorId} and request_id = ${input.requestId}
+    `.execute(trx);
+    if (previous.rows[0]) return replay(previous.rows[0], digest);
+
+    const sources = await sql<OriginalInvoice>`
+      select i.id,i.warehouse_id,i.cash_account_id from sales_pos_invoices i where i.id = ${input.invoiceId}
+        and (i.total_vnd = 0 or exists (
+          select 1 from cashbook_cash_entries c where c.invoice_id=i.id and c.account_id=i.cash_account_id
+            and c.amount_vnd=i.total_vnd
+        )) for update of i
+    `.execute(trx);
+    const invoice = sources.rows[0];
+    if (!invoice) throw new Problem(404, 'POS_INVOICE_NOT_FOUND', 'Không tìm thấy hóa đơn tại quầy.');
+    const originals = await sql<Original>`
+      select l.id,l.product_id,l.quantity,l.unit_factor,l.unit_price_vnd::text,m.id as movement_id
+      from sales_pos_invoice_lines l join stock_movements m on m.document_id=l.invoice_id and m.line_id=l.id
+        and m.kind='POS_SALE' and m.document_type='POS_INVOICE' and m.product_id=l.product_id
+        and m.warehouse_id=${invoice.warehouse_id} and m.delta=-l.quantity_base
+      where l.invoice_id=${invoice.id}
+        and l.id = any(${ordered.map(line => line.invoiceLineId)}::uuid[])
+    `.execute(trx);
+    if (originals.rows.length !== ordered.length) throw new Problem(422, 'POS_RETURN_LINE_INVALID', 'Dòng trả không thuộc hóa đơn gốc.');
+    const byId = new Map(originals.rows.map(row => [row.id, row]));
+    let refund = 0n;
+    const lines = ordered.map(line => {
+      const original = byId.get(line.invoiceLineId)!;
+      if (line.quantity > original.quantity) {
+        throw new Problem(409, 'POS_RETURN_EXCEEDS_SALE', 'Số lượng trả vượt lượng bán.');
+      }
+      refund += BigInt(line.quantity) * BigInt(original.unit_price_vnd);
+      return { ...line, lineId: randomUUID(), productId: original.product_id, sourceMovementId: original.movement_id,
+        quantityBase: line.quantity * original.unit_factor };
+    });
+    exactCash(refund, input.refundedCashVnd);
+    const accountId = await lockPosCashAccount(trx, invoice.warehouse_id, invoice.cash_account_id);
+    const id = randomUUID();
+    const code = await nextDocumentCode(trx, 'TH');
+    await postStock(trx, { kind: 'SALES_RETURN', warehouseId: invoice.warehouse_id, documentId: id }, lines);
+    const at = new Date();
+    await sql`
+      insert into sales_pos_returns (id, invoice_id, created_by, request_id, input_hash, reason, code, refund_vnd, completed_at)
+      values (${id}, ${invoice.id}, ${actorId}, ${input.requestId}, ${digest}, ${input.reason}, ${code}, ${refund.toString()}, ${at})
+    `.execute(trx);
+    await sql`
+      insert into sales_pos_return_lines(id,return_id,invoice_line_id,quantity,quantity_base,source_movement_id)
+      select x.id,${id},x.invoice_line_id,x.quantity,x.quantity_base,x.source_movement_id
+      from jsonb_to_recordset(${JSON.stringify(lines.map(line => ({ id: line.lineId, invoice_line_id: line.invoiceLineId,
+        quantity: line.quantity, quantity_base: line.quantityBase, source_movement_id: line.sourceMovementId })))}::jsonb)
+      as x(id uuid, invoice_line_id uuid, quantity int, quantity_base int, source_movement_id uuid)
+    `.execute(trx);
+    const cash = await postPosCash(trx, actorId, accountId, { kind: 'RETURN', id }, refund, at);
+    await trx.insertInto('audit_logs').values({ actor_id: actorId, action: 'pos.local_return_completed', entity_id: id,
+      details: JSON.stringify({ code, cash, invoiceId: invoice.id, lineCount: lines.length }) }).execute();
+    return { id, code, amount: refund.toString() };
+  });
+}

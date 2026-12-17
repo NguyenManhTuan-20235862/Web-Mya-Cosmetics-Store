@@ -1,5 +1,12 @@
 # Kiến trúc hệ thống quản lý kho và xử lý đơn hàng
 
+> **Phần đã bị thay thế (cập nhật 12/12/2026).** Vẫn dùng tài liệu này cho stack, cấu trúc module, quy ước khóa/transaction, worker và vận hành. Các nội dung sau không còn hiệu lực, theo ADR trong `docs/adr/`:
+>
+> - Giữ hàng (`reserved`, `stock_reservations`, luồng `RESERVED → DISPATCHED`): phiếu đặt không giữ tồn; xuất kho tại "Đã lấy hàng" (ADR 0005, 0013, 0014).
+> - Nhận đơn ngoài qua webhook từ website nguồn: thay bằng mô hình Store là nguồn, đơn web thành Phiếu đặt (ADR 0002, 0005, 0016).
+> - HĐĐT, nhiều vai trò WAREHOUSE/ORDERS/ACCOUNTING (ADR 0004, 0006).
+> - Các quyết định "cần chốt" ở mục 11 đã được chốt trong ADR 0003, 0007, 0010, 0014.
+
 **Trạng thái đề xuất · 21/11/2026**  
 Tài liệu nghiệp vụ gốc: [Đặc tả quản lý kho tham chiếu KiotViet](kiotviet-inventory-spec.md).
 

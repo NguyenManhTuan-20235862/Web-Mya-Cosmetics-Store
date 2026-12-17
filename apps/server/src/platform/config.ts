@@ -2,12 +2,15 @@ import { z } from 'zod';
 
 const url = z.url();
 const envSchema = z.object({
+  LOCAL_POS_FIXTURE: z.literal('1').optional(),
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   APP_ORIGIN: url.default('http://localhost:5173'),
   API_HOST: z.string().default('127.0.0.1'),
   PORT: z.coerce.number().int().min(1).max(65535).default(3000),
   DATABASE_URL: url,
   OIDC_ISSUER: url,
+  STAFF_CLIENT_ID: z.string().min(1).optional(),
+  STAFF_CLIENT_SECRET: z.string().min(1).optional(),
   OIDC_CLIENT_ID: z.string().min(1),
   OIDC_CLIENT_SECRET: z.string().min(1),
   S3_ENDPOINT: url.optional(),
@@ -34,6 +37,8 @@ export function config() {
     if (env.OIDC_CLIENT_SECRET === 'mya-oidc-local-only')
       throw new Error('Production needs a distinct OIDC client secret');
   }
+  if (Boolean(env.STAFF_CLIENT_ID) !== Boolean(env.STAFF_CLIENT_SECRET) ||
+      env.STAFF_CLIENT_ID === env.OIDC_CLIENT_ID) throw new Error('Use a separate staff management client and secret');
   if (Boolean(env.S3_ACCESS_KEY) !== Boolean(env.S3_SECRET_KEY)) throw new Error('Set both S3 credential fields or neither');
   return env;
 }

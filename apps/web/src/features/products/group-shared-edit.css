@@ -1,0 +1,5 @@
+.shared-edit-list { max-height: 12rem; overflow: auto; padding-left: var(--mya-space-5); margin-block: var(--mya-space-3); }
+.shared-edit-changes { border-block: 1px solid var(--mya-color-border); margin-block: var(--mya-space-3); padding-block: var(--mya-space-2); overflow-wrap: anywhere; }
+.shared-edit-changes div { padding-block: var(--mya-space-1); }
+.shared-edit-changes dt { font-weight: 600; }
+.shared-edit-changes dd { margin: 0; white-space: pre-wrap; }

@@ -32,6 +32,7 @@ test('opens the cashbook with balances, filters, search, and inline voucher deta
   await expect(mark).toBeHidden();
   const filters = page.getByRole('complementary', { name: 'Bộ lọc sổ quỹ' });
   await filters.getByRole('button', { name: 'Xóa bộ lọc' }).click();
+  await expect(mark).toBeVisible();
   const bank = filters.getByRole('radio', { name: 'Ngân hàng', exact: true });
   await bank.click();
   await expect(bank).toBeChecked();

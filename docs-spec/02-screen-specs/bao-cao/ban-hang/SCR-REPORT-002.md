@@ -1,5 +1,7 @@
 # SCR-REPORT-002 — Báo cáo bán hàng
 
+> **Đối chiếu Pending 12/12/2026:** Chữ "Pending" trong đặc tả này được đọc theo [Đối chiếu Pending với ADR v1.0](../../../08-system-review/System_Pending_Resolution_v1.0.md) và [ADR](../../../../docs/adr/): mục đã có ADR/DEC thì làm theo, mục không có quyết định thì ẩn ở go-live, mục chỉ thiếu ảnh/chi tiết giao diện thì agent tự thiết kế. ADR thắng nội dung bên dưới.
+
 > **Quy tắc hiện hành 05/12/2026:** Áp dụng [System Functional Baseline v1.0](../../../08-system-review/System_Functional_Baseline_v1.0.md). Khi mâu thuẫn, SFB-01–10 ưu tiên. SFB-01 cấm bán/xuất vượt tồn (không cấm lập phiếu đặt vượt tồn, không sửa dấu tồn âm lịch sử); SFB-08 bỏ Kênh bán toàn hệ thống. Các mô tả/AC cũ trái hai quy tắc này chỉ còn giá trị lịch sử. Các rule và Pending không mâu thuẫn giữ nguyên; không phải xác nhận đã triển khai.
 
 
@@ -95,7 +97,7 @@ Admin/Staff theo RBAC canonical. Quyền đọc báo cáo, doanh thu, cost, prof
 
 ## 11. Truy vết và điều kiện nghiệm thu
 
-[100 quyết định](../../../07-management/report-sales-decisions-v1.0.md) · [Ảnh tham chiếu](../../../01-reference-analysis/bao-cao/ban-hang/reference-notes.md) · [Features](../../../03-feature-specs/bao-cao/report-sales-features.md) · [BR](../../../04-business-rules/report-sales-rules.md) · [Flow](../../../05-user-flows/bao-cao/report-sales-flow.md) · [AC/TC](../../../06-testing/bao-cao/report-sales-ac-tc.md) · [Dependency](../../../07-management/report-sales-integration-register.md).
+[100 quyết định](../../../07-management/decisions/report-sales-decisions-v1.0.md) · [Ảnh tham chiếu](../../../01-reference-analysis/bao-cao/ban-hang/reference-notes.md) · [Features](../../../03-feature-specs/bao-cao/report-sales-features.md) · [BR](../../../04-business-rules/report-sales-rules.md) · [Flow](../../../05-user-flows/bao-cao/report-sales-flow.md) · [AC/TC](../../../06-testing/bao-cao/report-sales-ac-tc.md) · [Dependency](../../../07-management/integrations/report-sales-integration-register.md).
 
 Tái sử dụng [Viewer](../../../03-feature-specs/common/FT-COMMON-005-report-viewer.md) và [Chart](../../../03-feature-specs/common/FT-COMMON-006-report-chart.md), [BR-REV](../../../04-business-rules/revenue-rules.md). Các đề xuất kỹ thuật trong tài liệu không phải quyết định mới của chủ shop. Các source gate vẫn mở; không coi N/A là pass. 13 ảnh Pending và không cần bổ sung ngay:
 

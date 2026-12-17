@@ -8,13 +8,16 @@ type ListPaginationProps = {
   pageCount: number;
   pageSize: number;
   total: number;
+  pageSizes?: readonly number[];
+  secondaryTotal?: number | undefined;
   label: string;
   itemLabel: string;
   onPage: (page: number) => void;
   onPageSize: (size: number) => void;
 };
 
-export function ListPagination({ page, pageCount, pageSize, total, label, itemLabel, onPage, onPageSize }: ListPaginationProps) {
+export function ListPagination({ page, pageCount, pageSize, total, label, itemLabel, onPage, onPageSize,
+  pageSizes = listPageSizes, secondaryTotal }: ListPaginationProps) {
   const [draft, setDraft] = useState<string | null>(null);
   const start = (page - 1) * pageSize + 1;
   const end = Math.min(page * pageSize, total);
@@ -34,7 +37,7 @@ export function ListPagination({ page, pageCount, pageSize, total, label, itemLa
       <label className="list-page-size">
         Hiển thị
         <select aria-label="Hiển thị số dòng mỗi trang" value={pageSize} onChange={event => onPageSize(Number(event.target.value))}>
-          {listPageSizes.map(size => <option key={size} value={size}>{size} dòng</option>)}
+          {pageSizes.map(size => <option key={size} value={size}>{size} dòng</option>)}
         </select>
       </label>
       <div className="list-page-navigation">
@@ -54,6 +57,7 @@ export function ListPagination({ page, pageCount, pageSize, total, label, itemLa
       </div>
       <p className="list-page-count" aria-live="polite">
         {total ? `${formatCount.format(start)} – ${formatCount.format(end)} trong ${formatCount.format(total)} ${itemLabel}` : `0 ${itemLabel}`}
+        {secondaryTotal !== undefined && ` · ${formatCount.format(secondaryTotal)} SKU`}
       </p>
     </nav>
   );

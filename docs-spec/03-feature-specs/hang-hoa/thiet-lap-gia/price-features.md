@@ -16,4 +16,4 @@ Nguồn chuẩn: [SCR-PRICE-001](../../../02-screen-specs/hang-hoa/thiet-lap-gia
 | FT-PRICE-010 | Phạm vi/thu ngân | Người tạo: tất cả hoặc cụ thể; bỏ chi nhánh và nhóm khách (CUS-D02–04). Thu ngân chọn một bảng hợp lệ, mặc định Bảng giá chung. |
 | FT-PRICE-011 | Quyền và audit | Tách quyền xem/sửa/tạo/bulk; ghi giá cũ/mới, người, thời gian. Mã quyền chờ RBAC. |
 
-Các mã v0.2 do tài liệu nguồn đã dùng; v0.1 là draft được thay thế, không tham chiếu mã v0.1 theo nghĩa v0.2. Xem crosswalk tại [báo cáo tích hợp](../../../07-management/price-draft-integration-review.md).
+Các mã v0.2 do tài liệu nguồn đã dùng; v0.1 là draft được thay thế, không tham chiếu mã v0.1 theo nghĩa v0.2. Xem crosswalk tại [báo cáo tích hợp](../../../07-management/reviews/price-draft-integration-review.md).

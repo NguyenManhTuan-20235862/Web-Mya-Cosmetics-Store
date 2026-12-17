@@ -126,4 +126,4 @@ Nguồn chuẩn: customer-rules.md (BR-CUS).
 
 ## Hợp đồng Sổ quỹ v1.0 (04/12/2026)
 
-Q07 xác nhận COD tại Vận đơn/Hóa đơn qua cùng handler; chỉ nhận thực tế vào quỹ, có từng phần. Giao thành công không tự thu; custody/ship allocation/đối soát chi tiết Pending. Không có đối tác. [BR-CASH](cashbook-rules.md) · [Dependency](../07-management/cashbook-integration-register.md).
+Q07 xác nhận COD tại Vận đơn/Hóa đơn qua cùng handler; chỉ nhận thực tế vào quỹ, có từng phần. Giao thành công không tự thu; custody/ship allocation/đối soát chi tiết Pending. Không có đối tác. [BR-CASH](cashbook-rules.md) · [Dependency](../07-management/integrations/cashbook-integration-register.md).

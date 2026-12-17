@@ -1,5 +1,7 @@
 # SCR-CASH-001 — Sổ quỹ
 
+> **Đối chiếu Pending 12/12/2026:** Chữ "Pending" trong đặc tả này được đọc theo [Đối chiếu Pending với ADR v1.0](../../08-system-review/System_Pending_Resolution_v1.0.md) và [ADR](../../../docs/adr/): mục đã có ADR/DEC thì làm theo, mục không có quyết định thì ẩn ở go-live, mục chỉ thiếu ảnh/chi tiết giao diện thì agent tự thiết kế. ADR thắng nội dung bên dưới.
+
 > **Quy tắc hiện hành 05/12/2026:** Áp dụng [System Functional Baseline v1.0](../../08-system-review/System_Functional_Baseline_v1.0.md). Khi mâu thuẫn, SFB-01–10 ưu tiên. SFB-01 cấm bán/xuất vượt tồn (không cấm lập phiếu đặt vượt tồn, không sửa dấu tồn âm lịch sử); SFB-08 bỏ Kênh bán toàn hệ thống. Các mô tả/AC cũ trái hai quy tắc này chỉ còn giá trị lịch sử. Các rule và Pending không mâu thuẫn giữ nguyên; không phải xác nhận đã triển khai.
 
 
@@ -167,7 +169,7 @@ Mô hình logic đề xuất (chưa phải schema triển khai): FundAccount, Vo
 | FT-CASH-011 | RBAC và Audit | 109–112 |
 | FT-CASH-012 | Biên giới tích hợp | 113–115 |
 
-[Quyết định](../../07-management/cashbook-decisions-v1.0.md) · [Ảnh](../../01-reference-analysis/so-quy/reference-notes.md) · [BR](../../04-business-rules/cashbook-rules.md) · [Flow](../../05-user-flows/so-quy/cashbook-flow.md) · [AC/TC](../../06-testing/so-quy/cashbook-ac-tc.md) · [Hợp đồng tích hợp](../../07-management/cashbook-integration-register.md)
+[Quyết định](../../07-management/decisions/cashbook-decisions-v1.0.md) · [Ảnh](../../01-reference-analysis/so-quy/reference-notes.md) · [BR](../../04-business-rules/cashbook-rules.md) · [Flow](../../05-user-flows/so-quy/cashbook-flow.md) · [AC/TC](../../06-testing/so-quy/cashbook-ac-tc.md) · [Hợp đồng tích hợp](../../07-management/integrations/cashbook-integration-register.md)
 
 ## Cập nhật phạm vi Báo cáo (05/12/2026)
 

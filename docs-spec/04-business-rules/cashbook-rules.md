@@ -30,7 +30,7 @@
 - Transaction boundary theo từng sự kiện thực tế, không giả hoàn tiền đã xảy ra cùng lúc nhận hàng. Việc ghi nhận nội bộ không được tự gọi là xác minh ngân hàng.
 - Số tiền VND nguyên, timestamp và unique event ID là đề xuất kỹ thuật; DB/API và nghiệm thu vẫn Pending.
 
-[SCR-CASH-001](../02-screen-specs/so-quy/SCR-CASH-001.md) · [BR-REV](revenue-rules.md) · [BR-CUS](customer-rules.md) · [BR-SUP](supplier-rules.md) · [Tích hợp](../07-management/cashbook-integration-register.md)
+[SCR-CASH-001](../02-screen-specs/so-quy/SCR-CASH-001.md) · [BR-REV](revenue-rules.md) · [BR-CUS](customer-rules.md) · [BR-SUP](supplier-rules.md) · [Tích hợp](../07-management/integrations/cashbook-integration-register.md)
 
 ## Phạm vi Báo cáo (05/12/2026)
 

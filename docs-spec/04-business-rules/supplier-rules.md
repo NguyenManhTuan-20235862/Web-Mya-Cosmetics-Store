@@ -50,4 +50,4 @@ Trả hàng nhập hoàn thành: gross không đổi, net mua trừ R kỳ trả
 
 ## Hợp đồng Sổ quỹ v1.0 (04/12/2026)
 
-Thực chi/thu NCC qua cùng handler, cap và FIFO/manual, không phiếu cho cấn nợ hoặc điều chỉnh không tiền. Không loại chiết khấu thanh toán NCC do loại chức năng phía KH; cap/reversal và nợ âm vẫn Pending. [BR-CASH](cashbook-rules.md) · [Dependency](../07-management/cashbook-integration-register.md).
+Thực chi/thu NCC qua cùng handler, cap và FIFO/manual, không phiếu cho cấn nợ hoặc điều chỉnh không tiền. Không loại chiết khấu thanh toán NCC do loại chức năng phía KH; cap/reversal và nợ âm vẫn Pending. [BR-CASH](cashbook-rules.md) · [Dependency](../07-management/integrations/cashbook-integration-register.md).

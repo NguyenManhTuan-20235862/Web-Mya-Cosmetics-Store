@@ -1,8 +1,8 @@
 # Quy tắc Thiết lập xuyên module — chỉ mục v1.5
 
-> **Bản hiện hành v1.8 — 06/12/2026:** Thiết lập 13/13 trang; 955/955 quyết định có văn bản chi tiết theo số câu. 44 Screen Spec Markdown (43 baseline giới hạn, RET-002 Draft). [Báo cáo v1.8](../08-system-review/Settings_Recovery_Final_Two_Pages_v1.8.md) · [Truy vết hiện hành](../07-management/settings-decision-trace-v1.8.md) · [Pending hiện hành](../07-management/pending-settings-register-v1.8.md) · [Danh mục tài liệu](../08-system-review/System_Traceability_Catalog_v1.8.md). Các số liệu, mục thiếu nguồn và các nhãn hiện hành trong snapshot cũ chỉ có giá trị lịch sử. Chưa xác nhận production-ready.
+> **Bản hiện hành v1.8 — 06/12/2026:** Thiết lập 13/13 trang; 955/955 quyết định có văn bản chi tiết theo số câu. 44 Screen Spec Markdown (43 baseline giới hạn, RET-002 Draft). [Báo cáo v1.8](../08-system-review/recovery/Settings_Recovery_Final_Two_Pages_v1.8.md) · [Truy vết hiện hành](../07-management/traceability/settings-decision-trace-v1.8.md) · [Pending hiện hành](../07-management/pending-settings-register-v1.8.md) · [Danh mục tài liệu](../08-system-review/System_Traceability_Catalog_v1.8.md). Các số liệu, mục thiếu nguồn và các nhãn hiện hành trong snapshot cũ chỉ có giá trị lịch sử. Chưa xác nhận production-ready.
 
-Áp dụng đúng phạm vi đã duyệt; các mã IDX-BR chỉ là chỉ mục. Không thay đổi trạng thái nghiệp vụ hoặc mở nhánh Pending. Thứ tự ưu tiên: [08-system-review/System_Decision_Reconciliation_v1.4.md](../08-system-review/System_Decision_Reconciliation_v1.4.md); [08-system-review/System_Functional_Baseline_v1.0.md](../08-system-review/System_Functional_Baseline_v1.0.md).
+Áp dụng đúng phạm vi đã duyệt; các mã IDX-BR chỉ là chỉ mục. Không thay đổi trạng thái nghiệp vụ hoặc mở nhánh Pending. Thứ tự ưu tiên: [08-system-review/reviews/System_Decision_Reconciliation_v1.4.md](../08-system-review/reviews/System_Decision_Reconciliation_v1.4.md); [08-system-review/System_Functional_Baseline_v1.0.md](../08-system-review/System_Functional_Baseline_v1.0.md).
 
 | Chủ đề | Nguồn và điều khoản | Điều kiện áp dụng / giới hạn |
 | --- | --- | --- |
@@ -52,7 +52,7 @@
 
 ## Snapshot lịch sử v1.7 — 06/12/2026
 
-42 Screen Spec Markdown (41 baseline giới hạn, RET-002 Draft); Thiết lập 11/13 có đặc tả chi tiết; 955/955 đã duyệt, 805 chi tiết, 90 tóm lược, 60 thiếu từng câu. 150 thiếu nguyên văn. Các số liệu trước v1.7 là snapshot lịch sử. [Báo cáo v1.7](../08-system-review/Settings_Recovery_Three_Pages_v1.7.md) · [Truy vết hiện hành](../07-management/settings-decision-trace-v1.7.md) · [Pending hiện hành](../07-management/pending-settings-register-v1.7.md) · [Danh mục tài liệu](../08-system-review/System_Traceability_Catalog_v1.7.md).
+42 Screen Spec Markdown (41 baseline giới hạn, RET-002 Draft); Thiết lập 11/13 có đặc tả chi tiết; 955/955 đã duyệt, 805 chi tiết, 90 tóm lược, 60 thiếu từng câu. 150 thiếu nguyên văn. Các số liệu trước v1.7 là snapshot lịch sử. [Báo cáo v1.7](../08-system-review/recovery/Settings_Recovery_Three_Pages_v1.7.md) · [Truy vết hiện hành](../09-archive/previous-versions/settings-decision-trace-v1.7.md) · [Pending hiện hành](../09-archive/previous-versions/pending-settings-register-v1.7.md) · [Danh mục tài liệu](../09-archive/previous-versions/System_Traceability_Catalog_v1.7.md).
 
 | Trang | Spec hiện hành | Số câu | Pending gốc |
 |---|---|---:|---:|

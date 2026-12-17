@@ -1,5 +1,7 @@
 # SCR-ORD-RET-002 — Tạo phiếu trả hàng theo hóa đơn
 
+> **Đối chiếu Pending 12/12/2026:** Chữ "Pending" trong đặc tả này được đọc theo [Đối chiếu Pending với ADR v1.0](../../../08-system-review/System_Pending_Resolution_v1.0.md) và [ADR](../../../../docs/adr/): mục đã có ADR/DEC thì làm theo, mục không có quyết định thì ẩn ở go-live, mục chỉ thiếu ảnh/chi tiết giao diện thì agent tự thiết kế. ADR thắng nội dung bên dưới.
+
 > **Quy tắc hiện hành 05/12/2026:** Áp dụng [System Functional Baseline v1.0](../../../08-system-review/System_Functional_Baseline_v1.0.md). Khi mâu thuẫn, SFB-01–10 ưu tiên. SFB-01 cấm bán/xuất vượt tồn (không cấm lập phiếu đặt vượt tồn, không sửa dấu tồn âm lịch sử); SFB-08 bỏ Kênh bán toàn hệ thống. Các mô tả/AC cũ trái hai quy tắc này chỉ còn giá trị lịch sử. Các rule và Pending không mâu thuẫn giữ nguyên; không phải xác nhận đã triển khai.
 
 
@@ -91,7 +93,7 @@ Xem bảng bổ sung AC-SRET-46–57 / TC-SRET-46–57 trong [AC/TC](../../../06
 
 ## 10. Tham chiếu
 
-[RET-001](SCR-ORD-RET-001.md) · [Reference 6 ảnh](../../../01-reference-analysis/don-hang/tra-hang/create-reference-notes.md) · [BR](../../../04-business-rules/sales-return-rules.md) · [Flow](../../../05-user-flows/don-hang/tra-hang/sales-return-flow.md) · [Dependency](../../../07-management/dependency-register.md) · [Review tổng hợp](../../../07-management/sales-return-consolidated-review-v0.2.md)
+[RET-001](SCR-ORD-RET-001.md) · [Reference 6 ảnh](../../../01-reference-analysis/don-hang/tra-hang/create-reference-notes.md) · [BR](../../../04-business-rules/sales-return-rules.md) · [Flow](../../../05-user-flows/don-hang/tra-hang/sales-return-flow.md) · [Dependency](../../../07-management/dependency-register.md) · [Review tổng hợp](../../../07-management/reviews/sales-return-consolidated-review-v0.2.md)
 
 ## Cập nhật DEL-D41–74 (04/12/2026) — quy tắc hiện hành
 Hóa đơn giao hàng đã ghi nhận tự sinh vận đơn Chờ xử lý; không trừ tồn khi lập hóa đơn/tạo vận đơn. Xuất kho một lần khi xác nhận **Đã lấy hàng** (bàn giao vật lý), cost hợp lệ tại thời điểm xuất; giao lại/giao thành công không xuất thêm. Chuyển hoàn chỉ nhập thực nhận đủ điều kiện từng xuất, cost lịch sử, không trùng RET. Giao thành công → Hóa đơn Hoàn thành, Đã chuyển hoàn → Không giao được; thanh toán độc lập. Hủy trước xuất chỉ xem xét, tài chính hủy/custody COD/đối soát/ngoại lệ kho Pending. Phiếu đặt vẫn không giữ/trừ tồn. Các dòng lịch sử ghi “chờ Quản lý giao hàng” về mốc xuất kho/vòng đời chính được thay thế bởi DEL; không đóng các dependency triển khai. [BR-DEL](../../../04-business-rules/delivery-rules.md).

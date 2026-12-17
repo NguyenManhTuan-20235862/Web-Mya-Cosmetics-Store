@@ -17,9 +17,10 @@ const previewFacets: ProductFacet[] = [
     options: creationDates.map(value => ({ value, label: date.format(new Date(value)) })) },
   { key: 'supplier', label: 'Nhà cung cấp', allLabel: 'Tất cả nhà cung cấp', options: nameOptions(suppliers) },
   { key: 'location', label: 'Vị trí', allLabel: 'Tất cả vị trí', options: nameOptions(locations) },
-  { key: 'productType', label: 'Loại hàng', allLabel: 'Tất cả loại hàng', options: nameOptions(['Mỹ phẩm', 'Phụ kiện']) },
 ];
-const samples: CatalogProduct[] = [
+const sampleUnit = { id: 'b0b834c5-ff6c-4681-8a3b-fd037f65d371', name: 'Món' };
+
+const samples: Omit<CatalogProduct, 'baseUnit'>[] = [
   { id: '1', sku: 'MYA-001', name: 'Sữa rửa mặt dịu nhẹ 150 ml', category: 'Chăm sóc da', salePrice: 189000, costPrice: 104000, onHand: 48 },
   { id: '2', sku: 'MYA-002', name: 'Kem chống nắng Daily SPF50+ 50 ml', category: 'Chống nắng', salePrice: 315000, costPrice: 182000, onHand: 32 },
   { id: '3', sku: 'MYA-003', name: 'Son dưỡng có màu M03', category: 'Trang điểm', salePrice: 140000, costPrice: 76000, onHand: 74 },
@@ -56,28 +57,30 @@ const samples: CatalogProduct[] = [
 function createPreviewCatalog(): ProductCatalog {
   const products = samples.map<CatalogProduct>((product, index) => ({
     ...product,
+    baseUnit: sampleUnit,
     createdOn: creationDates[Math.min(Math.floor(index / 5), creationDates.length - 1)] ?? creationDates[0],
     supplier: index % 2 === 0 ? suppliers[0] : suppliers[1],
     location: locations[index % locations.length] ?? locations[0],
-    productType: product.category === 'Phụ kiện' ? 'Phụ kiện' : 'Mỹ phẩm',
     ...(product.onHand > 0 && product.onHand <= 24 ? { expectedOut: product.onHand <= 12 ? 'week' : 'month' } : {}),
     reserved: product.onHand > 0 && index < 8 ? index % 4 : 0,
   }));
   return {
     previewFacets,
-    async list(query) {
+    async units() { return [{ ...sampleUnit, skuCount: products.length }]; },
+    async list(query, unitStatus) {
+      if (unitStatus === 'unassigned') return [];
       const keyword = query.trim().toLocaleLowerCase('vi');
       return products.filter(product =>
         `${product.sku} ${product.name}`.toLocaleLowerCase('vi').includes(keyword));
     },
     async create(input) {
-      const sku = input.sku.trim().toUpperCase();
+      const sku = (input.sku ?? '').trim().toUpperCase();
       const name = input.name.trim();
-      if (!sku || !name) throw new Error('Nhập mã SKU và tên hàng.');
+      if (!sku || !name || input.baseUnitId !== sampleUnit.id) throw new Error('Nhập mã SKU, tên hàng và chọn đơn vị tính.');
       if (products.some(product => product.sku.toUpperCase() === sku)) {
         throw new Error('Mã SKU đã được sử dụng.');
       }
-      const product = { id: crypto.randomUUID(), sku, name, onHand: 0, reserved: 0, createdOn: creationDates[0] };
+      const product = { id: crypto.randomUUID(), sku, name, onHand: 0, baseUnit: sampleUnit, reserved: 0, createdOn: creationDates[0] };
       products.unshift(product);
       return product;
     },
@@ -97,7 +100,7 @@ export default function ProductsPreview({ children }: { children?: ReactNode }) 
   const [queries] = useState(() => new QueryClient({ defaultOptions: { queries: { retry: false } } }));
   return (
     <QueryClientProvider client={queries}>
-      {children ?? <Products canWrite canSeeLedger catalog={catalog} />}
+      {children ?? <Products canWrite canSeeLedger canSeeSuppliers catalog={catalog} />}
     </QueryClientProvider>
   );
 }

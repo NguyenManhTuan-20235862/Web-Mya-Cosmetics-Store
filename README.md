@@ -11,6 +11,16 @@ Monorepo cho hệ thống kho nội bộ. Luồng đầu tiên gồm đăng nh�
 | `tests` | Kiểm thử đơn vị, PostgreSQL thật và Playwright |
 | `docs` | Đặc tả KiotViet, kiến trúc, ADR, OpenAPI và hướng dẫn vận hành |
 
+## Phân quyền theo tài khoản
+
+Sau [migration 014](apps/server/migrations/014-account-permissions.ts), giữ một ADMIN đang hoạt động. Tài khoản còn lại chuyển thành STAFF chưa có quyền. Xem [quyền theo API](docs/swagger.md) và [quy trình chuyển đổi](docs/progress/stage-5-verification.md) trước khi nâng cấp.
+
+Lệnh `pnpm db:seed:dev` để Staff trống quyền. Riêng lần khởi tạo cơ sở dữ liệu dev mới dành cho E2E, dùng `pnpm --filter @mya/server run db:seed:dev --e2e` thay lệnh seed thường. Tài khoản thử warehouse nhận quyền tạo, sửa và xem giá hàng hóa. Lệnh không cấp lại quyền cho tài khoản đã tồn tại.
+
+### Tài khoản Staff từ chặng 61
+
+Chạy migration 037 trước khi cập nhật API, sau đó cập nhật web. Tài khoản cũ giữ nguyên ID và không được tự ghép theo tên. Xem [hướng dẫn cấu hình và kiểm tra](docs/progress/stage-61-verification.md). Các thao tác với Keycloak cần một client dịch vụ riêng, cấu hình trên server bằng `STAFF_CLIENT_ID` và `STAFF_CLIENT_SECRET`. Không dùng client đăng nhập làm client quản trị. Không đưa bí mật vào web hoặc Git.
+
 ## Chạy local trên Windows
 
 Cần Node.js 24.16.0, pnpm 11.25.0 và Docker Desktop ở chế độ Linux containers. Mở PowerShell tại thư mục repo. Chạy từ trên xuống khi thiết lập máy mới.
@@ -27,7 +37,7 @@ pnpm exec playwright install chromium
 pnpm dev
 ```
 
-Mở [http://localhost:5173](http://localhost:5173). Chọn **Đăng nhập**. Tài khoản mẫu và mật khẩu chỉ dành cho local được khai báo trong [realm Keycloak thử](infra/keycloak/mya-local-realm.json). Tài khoản `admin` và `warehouse` có thể tạo SKU và phiếu nhập. `accounting` có thể đọc chứng từ. `orders` đọc được danh mục và không được hoàn thành phiếu.
+Mở [http://localhost:5173](http://localhost:5173). Chọn **Đăng nhập**. Tài khoản mẫu và mật khẩu chỉ dành cho local được khai báo trong [realm Keycloak thử](infra/keycloak/mya-local-realm.json). Chỉ `admin` có toàn quyền. Các tài khoản còn lại là Staff, nhận quyền theo từng tài khoản.
 
 | Dịch vụ | Cổng local |
 |---|---|
@@ -81,8 +91,12 @@ Test UI chạy bằng Chromium và Vite ở cổng 5174. Các test trong `tests/
 - Docker build thành công cho cả API và worker. Smoke test với worker container không có mạng tạo PDF 21.278 byte.
 - Workflow đã có trong Git local. Lần chạy trên GitHub Actions và diễn tập phục hồi production chưa được kiểm chứng.
 
+## Đơn vị tính cho SKU
+
+Trong **Thiết lập → Hàng hóa → Đơn vị tính**, quản trị viên tạo danh mục theo hàng shop đang bán. Mỗi SKU mới phải chọn một đơn vị cơ bản. Để xử lý SKU cũ, vào **Hàng hóa**, chọn bộ lọc **Chưa gán đơn vị**, mở chi tiết SKU rồi gán đơn vị phù hợp. Thao tác gán giữ nguyên số tồn và chứng từ. Đơn vị đã gán được khóa trên SKU. Quản trị viên vẫn có thể đổi tên danh mục.
+
 ## Phạm vi hiện tại
 
-Có luồng danh mục → phiếu nhập nháp → hoàn thành → thẻ kho → PDF, kèm OIDC và phân quyền cơ bản. Danh mục và phiếu giới hạn 100 mục trong scaffold. Phân trang cursor, quản lý nhà cung cấp chính thức, sửa/đảo phiếu, cân bằng kiểm kho, giữ/xuất kho theo đơn, website nguồn, báo cáo, nhà cung cấp hóa đơn điện tử và giám sát production thuộc các chặng kế tiếp. PDF đang tạo là chứng từ nội bộ của phiếu nhập.
+Có luồng danh mục → phiếu nhập nháp → hoàn thành → thẻ kho → PDF, kèm OIDC và phân quyền cơ bản. Danh sách hàng hóa phân trang theo Product. Quản trị viên quản lý tên thuộc tính trong Thiết lập. Form Hàng nhiều biến thể tạo các SKU được chọn trong cùng lượt lưu, mỗi SKU có tồn đầu 0. Nút **Hiển thị cột** lưu lựa chọn theo tài khoản cho Mã hàng, Tên hàng, Tồn thực tế và Trạng thái tồn. Bộ chọn SKU khi lập phiếu và danh sách phiếu hiện giới hạn 100 mục. Quản lý nhà cung cấp chính thức, sửa/đảo phiếu, cân bằng kiểm kho, giữ/xuất kho theo đơn, website nguồn, báo cáo, nhà cung cấp hóa đơn điện tử và giám sát production thuộc các chặng kế tiếp. PDF đang tạo là chứng từ nội bộ của phiếu nhập.
 
 Xem [kiến trúc](docs/inventory-system-architecture.md), [đặc tả](docs/kiotviet-inventory-spec.md), [quyết định lưu tệp local](docs/adr/0001-local-object-storage.md) và [runbook](docs/runbooks/local-and-release.md).

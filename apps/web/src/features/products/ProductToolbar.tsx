@@ -1,4 +1,5 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { GoodsSettingsLink } from '../attributes/GoodsSettingsNav.js';
 import { ListToolbarIcon } from '../../app/ListToolbarIcon.js';
 import { ProductCreateDialog } from './ProductCreateDialog.js';
 import type { ProductCatalog } from './product-catalog.js';
@@ -13,27 +14,40 @@ const sampleActions = [
 
 type ProductToolbarProps = {
   catalog: ProductCatalog;
-  canWrite: boolean;
+  canCreate: boolean;
+  canSeeSuppliers: boolean;
+  canSeeSalePrice: boolean;
+  canEditPrice: boolean;
+  canManageUnits: boolean;
   query: string;
   onSearch: (query: string) => void;
+  advanced?: { codeName: string; notes: string; onSearch: (codeName: string, notes: string) => void } | undefined;
   filterId: string;
   showFilters: boolean;
   onToggleFilters: () => void;
   onCreated: () => void;
+  starredOnly: boolean;
+  onToggleStarred: () => void;
+  columnsAction: ReactNode;
+  exportAction?: ReactNode;
 };
 
 export function ProductToolbar({
-  catalog, canWrite, query, onSearch, filterId, showFilters, onToggleFilters, onCreated,
+  catalog, canCreate, canSeeSuppliers, canSeeSalePrice, canEditPrice, canManageUnits, query, onSearch, advanced, filterId, showFilters, onToggleFilters, onCreated, columnsAction,
+  starredOnly, onToggleStarred, exportAction,
 }: ProductToolbarProps) {
   const preview = Boolean(catalog.previewFacets);
   const [panel, setPanel] = useState<'search' | 'create' | null>(null);
   const [draft, setDraft] = useState('');
+  const [notesDraft, setNotesDraft] = useState('');
   const toolbar = useRef<HTMLDivElement>(null);
   const searchButton = useRef<HTMLButtonElement>(null);
   const createButton = useRef<HTMLButtonElement>(null);
   const searchPanelId = useId();
   const createPanelId = useId();
-  const searchLabel = preview ? 'Theo mã, tên hàng' : 'Tìm theo SKU hoặc tên';
+  const searchLabel = preview ? 'Theo mã, tên hàng' : 'Tìm theo mã, tên hoặc mã vạch';
+  const advancedLabel = 'Theo mã, tên hàng';
+  const notesLabel = 'Theo mô tả, ghi chú đặt hàng';
 
   useEffect(() => {
     if (!panel) return;
@@ -45,7 +59,7 @@ export function ProductToolbar({
   }, [panel]);
 
   return (
-    <div className="list-toolbar" data-preview={preview} ref={toolbar} onKeyDown={event => {
+    <div className="list-toolbar" data-preview={preview} data-advanced={Boolean(advanced) || undefined} ref={toolbar} onKeyDown={event => {
       if (event.key !== 'Escape' || !panel) return;
       event.preventDefault();
       setPanel(null);
@@ -61,13 +75,14 @@ export function ProductToolbar({
               onSearch(event.target.value);
             }} />
         </label>
-        {preview && (
+        {(preview || advanced) && (
           <>
             <button type="button" ref={searchButton} className="list-advanced-toggle"
               aria-label="Tìm kiếm nâng cao" title="Tìm kiếm nâng cao"
               aria-controls={panel === 'search' ? searchPanelId : undefined} aria-expanded={panel === 'search'}
               onClick={() => {
-                setDraft(query);
+                setDraft(advanced ? advanced.codeName || query : query);
+                setNotesDraft(advanced?.notes ?? '');
                 setPanel(panel === 'search' ? null : 'search');
               }}>
               <ListToolbarIcon name="sliders" />
@@ -75,20 +90,21 @@ export function ProductToolbar({
             {panel === 'search' && (
               <form id={searchPanelId} aria-label="Tìm kiếm nâng cao" className="list-toolbar-popover" onSubmit={event => {
                 event.preventDefault();
-                onSearch(draft.trim());
+                if (advanced) advanced.onSearch(draft.trim(), notesDraft.trim());
+                else onSearch(draft.trim());
                 setPanel(null);
                 searchButton.current?.focus();
               }}>
                 <div className="list-advanced-fields">
                   <label className="field">
-                    <span className="sr-only">{searchLabel}</span>
-                    <input type="text" placeholder={searchLabel} maxLength={100} value={draft} autoFocus
+                    <span className="sr-only">{advancedLabel}</span>
+                    <input type="text" placeholder={advancedLabel} maxLength={100} value={draft} autoFocus
                       onChange={event => setDraft(event.target.value)} />
                   </label>
                   <label className="field">
-                    <span className="sr-only">Theo ghi chú, mô tả đặt hàng</span>
-                    <input type="text" placeholder="Theo ghi chú, mô tả đặt hàng"
-                      title="Bản xem thử chưa có dữ liệu ghi chú hoặc mô tả đặt hàng." disabled />
+                    <span className="sr-only">{advanced ? notesLabel : 'Theo ghi chú, mô tả đặt hàng'}</span>
+                    <input type="text" placeholder={advanced ? notesLabel : 'Theo ghi chú, mô tả đặt hàng'}
+                      maxLength={100} value={notesDraft} disabled={!advanced} onChange={event => setNotesDraft(event.target.value)} />
                   </label>
                 </div>
                 <div className="list-advanced-footer">
@@ -101,16 +117,19 @@ export function ProductToolbar({
       </div>
       <button type="button" className="button secondary list-filter-toggle" aria-controls={filterId}
         aria-expanded={showFilters} onClick={onToggleFilters}>Bộ lọc</button>
+      {!preview && <button type="button" className="button secondary product-favorite-filter" aria-label="Chỉ hiện SKU đã đánh sao"
+        aria-pressed={starredOnly} onClick={onToggleStarred}>★ {starredOnly ? 'Đang lọc SKU đã đánh sao' : 'SKU đã đánh sao'}</button>}
       {preview ? (
         <div className="list-toolbar-actions" role="group" aria-label="Thao tác hàng hóa">
-          {canWrite && (
+          {canCreate && (
             <div className="product-create-menu">
               <button type="button" className="button" ref={createButton} aria-expanded={panel === 'create'}
                 aria-controls={createPanelId} onClick={() => setPanel(panel === 'create' ? null : 'create')}>
                 <ListToolbarIcon name="plus" /> Tạo mới <ListToolbarIcon name="chevron" />
               </button>
               <div id={createPanelId} className="list-toolbar-popover product-create-options" hidden={panel !== 'create'}>
-                <ProductCreateDialog catalog={catalog} onCreated={onCreated} launcher={{
+                <ProductCreateDialog catalog={catalog} canManageUnits={canManageUnits} canSeeSalePrice={canSeeSalePrice}
+                  canEditPrice={canEditPrice} onCreated={onCreated} launcher={{
                   button: <button type="button" className="button secondary" onClick={() => setPanel(null)}>Tạo hàng hóa</button>,
                   restoreFocus: () => createButton.current?.focus(),
                 }} />
@@ -124,7 +143,15 @@ export function ProductToolbar({
             </button>
           ))}
         </div>
-      ) : canWrite && <ProductCreateDialog catalog={catalog} onCreated={onCreated} />}
+      ) : (
+        <>
+          {columnsAction}
+          {canManageUnits && <GoodsSettingsLink />}
+          {exportAction}
+          {canCreate && <ProductCreateDialog catalog={catalog} canSeeSuppliers={canSeeSuppliers} canManageUnits={canManageUnits} canSeeSalePrice={canSeeSalePrice}
+            canEditPrice={canEditPrice} onCreated={onCreated} />}
+        </>
+      )}
     </div>
   );
 }

@@ -18,4 +18,4 @@
 | BR-RCUST-011 | 101–107 | Export toàn tập/snapshot; Excel số; viewer chung. |
 | BR-RCUST-012 | 108–115 | RBAC backend theo trường, audit, state phân biệt, không mutation nguồn. |
 
-Không thay hợp đồng nguồn; [Integration](../07-management/report-customer-integration-register.md).
+Không thay hợp đồng nguồn; [Integration](../07-management/integrations/report-customer-integration-register.md).

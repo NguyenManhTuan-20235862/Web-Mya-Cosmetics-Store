@@ -1,5 +1,8 @@
 import { useState } from 'react';
-import { useSearchParams } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
+import { useQuery } from '@tanstack/react-query';
+import { api } from '@mya/api-client';
+import { listProductCatalogPage } from '../products/product-catalog.js';
 import {
   activities, attendance, customers, demoDate, formatMoney, formatNumber, getRanking,
   products, staff, today,
@@ -8,7 +11,7 @@ import {
 import { RevenuePanel } from './RevenuePanel.js';
 import './dashboard.css';
 
-export function Dashboard() {
+export function Dashboard({ canViewData = true, stockAccountId, stocktakeAccountId }: { canViewData?: boolean; stockAccountId?: string; stocktakeAccountId?: string }) {
   const [params, setParams] = useSearchParams();
   const groupParam = params.get('group');
   const grouping: RevenueGrouping = groupParam === 'hour' || groupParam === 'weekday' ? groupParam : 'day';
@@ -35,6 +38,11 @@ export function Dashboard() {
           <time dateTime={demoDate.iso}>{demoDate.label}</time>
         </div>
       </header>
+
+      {stockAccountId && <LowStockCard accountId={stockAccountId} />}
+      {stocktakeAccountId && <StocktakeActivity accountId={stocktakeAccountId} />}
+
+      {!canViewData ? <p role="status">Bạn chưa được cấp quyền xem dữ liệu tổng quan.</p> : (
 
       <div className="dashboard-body">
         <section className="dashboard-today" aria-labelledby="dashboard-today">
@@ -74,8 +82,58 @@ export function Dashboard() {
           <AttendancePanel />
         </div>
       </div>
+      )}
     </div>
   );
+}
+
+function LowStockCard({ accountId }: { accountId: string }) {
+  const inventory = useQuery({
+    queryKey: ['dashboard', 'low-stock', accountId],
+    queryFn: ({ signal }) => listProductCatalogPage({ q: '', stock: 'low-stock', businessStatus: 'active', page: 1, pageSize: 10 }, signal),
+  });
+  return (
+    <section className="dashboard-panel" aria-labelledby="dashboard-low-stock">
+      <div className="dashboard-panel-heading">
+        <h2 id="dashboard-low-stock">Sắp hết hàng</h2>
+        <span className="dashboard-note">Tồn kho thực tế</span>
+      </div>
+      {inventory.isPending ? <p role="status">Đang tải tồn kho…</p> : inventory.isError ? (
+        <div>
+          <p role="alert">Không tải được cảnh báo tồn kho.</p>
+          <button type="button" className="button secondary" onClick={() => void inventory.refetch()}>Thử lại</button>
+        </div>
+      ) : <p>{formatNumber(inventory.data.totalSkus)} SKU</p>}
+      <Link to="/products?stock=low-stock">Xem hàng sắp hết</Link>
+    </section>
+  );
+}
+
+function StocktakeActivity({ accountId }: { accountId: string }) {
+  const query = useQuery({ queryKey: ['dashboard', 'stocktake', accountId], queryFn: async ({ signal }) => {
+    const { data, error } = await api.GET('/api/v1/stocktakes', { params: { query: { status: 'BALANCED', page: 1, pageSize: 10 } }, signal });
+    if (!data) throw new Error(error?.detail ?? 'Không tải được phiếu kiểm kho.');
+    return data.items;
+  } });
+  return <section className="dashboard-panel" aria-labelledby="dashboard-stocktake">
+    <div className="dashboard-panel-heading">
+      <h2 id="dashboard-stocktake">Phiếu kiểm kho đã cân bằng</h2>
+      <span className="dashboard-note">Dữ liệu thực tế</span>
+    </div>
+    {query.isPending ? <p role="status">Đang tải phiếu kiểm kho…</p> : query.isError ? <>
+      <p role="alert">{query.error.message}</p>
+      <button type="button" className="button secondary" onClick={() => void query.refetch()}>Thử lại</button>
+    </> : query.data.length ? <ol className="dashboard-activity-list">
+      {query.data.slice(0, 5).map(row => <li key={row.id}>
+        <div><Link to={'/inventory/stocktakes?draft=' + row.id}>{row.code}</Link>
+          <p>{row.finalizedByName ?? row.creator} · {row.lineCount} SKU</p></div>
+        {row.finalizedAt && <time dateTime={row.finalizedAt}>{new Intl.DateTimeFormat('vi-VN', {
+          dateStyle: 'short', timeStyle: 'short', timeZone: 'Asia/Ho_Chi_Minh',
+        }).format(new Date(row.finalizedAt))}</time>}
+      </li>)}
+    </ol> : <p>Chưa có phiếu đã cân bằng.</p>}
+    <Link to="/inventory/stocktakes?status=BALANCED">Xem phiếu kiểm kho</Link>
+  </section>;
 }
 
 function ActivityPanel() {

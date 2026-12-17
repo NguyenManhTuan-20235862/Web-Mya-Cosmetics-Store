@@ -4,7 +4,7 @@
 
 ## 1. Thẩm quyền và phạm vi
 
-Nguồn: `docs-spec_system_review_v1.0.zip` (278 file); [báo cáo rà soát](System_Cross_Module_Review_v1.0.md). Chủ dự án xác nhận: Câu 1 A, câu 8 B, đồng ý 8 đề xuất còn lại. Tài liệu này là lớp quy tắc hiện hành, ưu tiên hơn nội dung cũ chỉ tại điểm mâu thuẫn được nêu. Các tài liệu cũ tiếp tục có hiệu lực ở phần không mâu thuẫn; tài liệu tham khảo ảnh và decision log lịch sử không phải lệnh triển khai. Không thay trạng thái SCR-ORD-RET-002 Draft v0.2; 30/31 màn có baseline chức năng giới hạn. 8 module, 31 màn; không bổ sung Kênh bán, nhóm khách hàng, đối tác giao hàng, dòng tiền giao hàng, báo cáo tài chính, tính lương. Không thay mã nguồn hoặc dữ liệu shop.
+Nguồn: `docs-spec_system_review_v1.0.zip` (278 file); [báo cáo rà soát](reviews/System_Cross_Module_Review_v1.0.md). Chủ dự án xác nhận: Câu 1 A, câu 8 B, đồng ý 8 đề xuất còn lại. Tài liệu này là lớp quy tắc hiện hành, ưu tiên hơn nội dung cũ chỉ tại điểm mâu thuẫn được nêu. Các tài liệu cũ tiếp tục có hiệu lực ở phần không mâu thuẫn; tài liệu tham khảo ảnh và decision log lịch sử không phải lệnh triển khai. Không thay trạng thái SCR-ORD-RET-002 Draft v0.2; 30/31 màn có baseline chức năng giới hạn. 8 module, 31 màn; không bổ sung Kênh bán, nhóm khách hàng, đối tác giao hàng, dòng tiền giao hàng, báo cáo tài chính, tính lương. Không thay mã nguồn hoặc dữ liệu shop.
 
 ## 2. Quyết định cấp hệ thống (CONFIRMED)
 
@@ -79,7 +79,7 @@ Xem [danh mục đối chiếu file](System_Override_Index_v1.0.md). Nội dung 
 | G09 – Scope cleanup | Pending implementation | Không Kênh bán toàn hệ thống; xử lý tương thích dữ liệu cũ |
 | G10 – Reference UI | Pending evidence | Giữ toàn bộ mục ảnh thiếu, không yêu cầu thao tác dữ liệu thật |
 
-Không đóng dependency cũ chỉ vì quyết định cấp hệ thống đã chốt. Xem [pending lịch sử](System_Pending_Register_v1.0.md) và [dependency hiện hành](../07-management/dependency-register.md).
+Không đóng dependency cũ chỉ vì quyết định cấp hệ thống đã chốt. Xem [pending lịch sử](pending/System_Pending_Register_v1.0.md) và [dependency hiện hành](../07-management/dependency-register.md).
 
 ## 6. Acceptance criteria cấp hệ thống (đặc tả, chưa chạy)
 

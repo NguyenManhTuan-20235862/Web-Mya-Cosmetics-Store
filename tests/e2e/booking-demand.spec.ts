@@ -1,0 +1,122 @@
+import { randomUUID } from 'node:crypto';
+import { expect, test } from '@playwright/test';
+
+test('a local draft becomes demand only when opened, then cancellation removes demand', async ({ page, baseURL }) => {
+  const session = process.env.MYA_BOOKING_E2E_SESSION;
+  const origin = new URL(baseURL!).origin;
+  test.skip(!session || origin !== 'http://localhost:5192', 'Run against isolated booking service');
+  await page.context().addCookies([{ name: 'mya_session', value: session!, url: origin }]);
+  const tag = 'BOOKING-' + randomUUID().slice(0,8).toUpperCase();
+  const post = (path: string, data: object) => page.request.post(path, { headers: { origin }, data });
+  const unit = await post('/api/v1/units', { name: 'Thỏi ' + tag });
+  const category = await post('/api/v1/catalog-settings/categories', { name: 'Nhóm ' + tag });
+  expect(unit.status()).toBe(201);
+  expect(category.status()).toBe(201);
+  const created = await post('/api/v1/products', { sku: tag, name: 'Hàng ' + tag,
+    categoryId: (await category.json()).id, baseUnitId: (await unit.json()).id, salePriceVnd: 10000 });
+  expect(created.status()).toBe(201);
+  const expectDemand = async (expected: string) => {
+    const response = await page.request.get('/api/v1/product-catalog?q=' + tag);
+    expect(response.status()).toBe(200);
+    const { items } = await response.json();
+    expect(items[0].skus[0]).toMatchObject({ sku: tag, bookedQuantity: expected, onHand: 0 });
+  };
+  await page.goto('/orders/bookings');
+  await expect(page.getByRole('heading', { name: 'Phiếu đặt', exact: true })).toBeVisible();
+  await page.getByLabel('Tìm theo SKU hoặc tên').fill(tag);
+  await page.getByRole('button', { name: 'Tìm hàng' }).click();
+  await page.getByRole('button', { name: new RegExp('^Thêm ' + tag) }).click();
+  await page.getByLabel('Số lượng ' + tag + ' (đơn vị cơ bản)').fill('7');
+  await page.getByRole('button', { name: 'Lưu phiếu tạm' }).click();
+  await expect(page.getByRole('heading', { name: /DH\d+ · Phiếu tạm/ })).toBeVisible();
+  await expectDemand('0');
+  await page.getByRole('button', { name: 'Mở phiếu đặt' }).click();
+  await expect(page.getByRole('heading', { name: /DH\d+ · Phiếu đặt mở/ })).toBeVisible();
+  await expectDemand('7');
+  await page.getByRole('button', { name: 'Hủy phiếu' }).click();
+  await page.getByLabel(/Lý do hủy DH/).fill('Khách không nhận');
+  await page.getByRole('button', { name: 'Xác nhận hủy' }).click();
+  await expect(page.getByRole('heading', { name: /DH\d+ · Đã hủy/ })).toBeVisible();
+  await expectDemand('0');
+});
+
+test('the isolated cash confirmation reduces demand and on-hand exactly once', async ({ page, browser, baseURL }) => {
+  const session = process.env.MYA_BOOKING_E2E_SESSION;
+  const origin = new URL(baseURL!).origin;
+  test.skip(!session || origin !== 'http://localhost:5192', 'Run against isolated booking service');
+  await page.context().addCookies([{ name: 'mya_session', value: session!, url: origin }]);
+  const tag = 'BOOK-POS-' + randomUUID().slice(0, 8).toUpperCase();
+  const post = (path: string, data: object) => page.request.post(path, { headers: { origin }, data });
+  const unit = await post('/api/v1/units', { name: 'Thỏi ' + tag });
+  const category = await post('/api/v1/catalog-settings/categories', { name: 'Nhóm ' + tag });
+  const product = await post('/api/v1/products', { sku: tag, name: 'Hàng ' + tag,
+    categoryId: (await category.json()).id, baseUnitId: (await unit.json()).id, salePriceVnd: 10000 });
+  expect(product.status()).toBe(201);
+  const productId = (await product.json()).id;
+  const receipt = await post('/api/v1/purchase-receipts', { supplier: 'Fixture', lines: [{ productId, quantity: 5, unitPriceMinor: '5000' }] });
+  expect(receipt.status()).toBe(201);
+  expect((await post('/api/v1/purchase-receipts/' + (await receipt.json()).id + '/complete', {})).status()).toBe(200);
+  const draft = await post('/api/v1/bookings', { requestId: randomUUID(), lines: [{ productId, quantity: 2 }] });
+  expect(draft.status()).toBe(201);
+  const booking = await draft.json();
+  expect((await post('/api/v1/bookings/' + booking.id + '/open', {})).status()).toBe(200);
+  const demand = async (bookedQuantity: string, onHand: number) => {
+    const response = await page.request.get('/api/v1/product-catalog?q=' + tag);
+    expect(response.status()).toBe(200);
+    expect((await response.json()).items[0].skus[0]).toMatchObject({ sku: tag, bookedQuantity, onHand });
+  };
+  await demand('2', 5);
+  await page.goto('/orders/bookings');
+  const row = page.locator('article').filter({ has: page.getByRole('heading', { name: booking.code + ' · Phiếu đặt mở' }) });
+  await row.getByRole('button', { name: 'Lập hóa đơn thử' }).click();
+  const confirm = row.getByRole('button', { name: 'Xác nhận hóa đơn thử' });
+  await expect(confirm).toBeDisabled();
+  await row.getByLabel('Tiền mặt xác nhận (₫)').fill('19000');
+  await expect(confirm).toBeDisabled();
+  await demand('2', 5);
+  await row.getByLabel('Tiền mặt xác nhận (₫)').fill('20000');
+  await confirm.click();
+  await expect(page.getByRole('status').filter({ hasText: /Đã ghi hóa đơn thử HD\d+/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: booking.code + ' · Đã lập hóa đơn' })).toBeVisible();
+  await demand('0', 3);
+  await page.reload();
+  await expect(page.getByRole('heading', { name: booking.code + ' · Đã lập hóa đơn' })).toBeVisible();
+  await demand('0', 3);
+
+  const response = await page.request.get('/api/v1/products/' + productId + '/stock-ledger');
+  expect(response.status()).toBe(200);
+  const sale = (await response.json()).find((move: { kind: string }) => move.kind === 'POS_SALE');
+  expect(sale).toMatchObject({ delta: -2, pos: { kind: 'INVOICE', sku: tag, quantity: 2 } });
+  await page.setViewportSize({ width: 420, height: 850 });
+  await page.goto('/products?q=' + tag);
+  await page.getByRole('button', { name: 'Xem thẻ kho ' + tag }).click();
+  const ledger = page.getByRole('dialog', { name: 'Thẻ kho' });
+  const source = ledger.getByRole('button', { name: sale.pos.code, exact: true });
+  await source.click();
+  const detail = page.getByRole('dialog', { name: 'Chi tiết hóa đơn tại quầy' });
+  await expect(detail.getByText(tag, { exact: true })).toBeVisible();
+  await expect(detail.getByText(sale.pos.voucherCode, { exact: true })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(source).toBeFocused();
+  const file = await post('/api/v1/products/' + productId + '/stock-ledger/export', { format: 'csv' });
+  expect(file.status()).toBe(200);
+  expect(await file.text()).toContain(sale.pos.code);
+
+  const staffToken = process.env.MYA_BOOKING_E2E_STAFF_SESSION;
+  expect(staffToken).toBeTruthy();
+  const staff = await browser.newContext({ baseURL });
+  try {
+    await staff.addCookies([{ name: 'mya_session', value: staffToken!, url: origin }]);
+    const staffLedger = await staff.request.get('/api/v1/products/' + productId + '/stock-ledger');
+    expect(staffLedger.status()).toBe(200);
+    expect((await staffLedger.json()).find((move: { kind: string }) => move.kind === 'POS_SALE'))
+      .not.toHaveProperty('pos');
+    const staffCsv = await staff.request.post('/api/v1/products/' + productId + '/stock-ledger/export', {
+      headers: { origin }, data: { format: 'csv' },
+    });
+    expect(staffCsv.status()).toBe(200);
+    const text = await staffCsv.text();
+    expect(text).not.toContain(sale.pos.code);
+    expect(text).not.toContain('Đơn giá vốn');
+  } finally { await staff.close(); }
+});

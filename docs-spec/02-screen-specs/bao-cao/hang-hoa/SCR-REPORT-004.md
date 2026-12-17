@@ -1,5 +1,7 @@
 # SCR-REPORT-004 — Báo cáo hàng hóa
 
+> **Đối chiếu Pending 12/12/2026:** Chữ "Pending" trong đặc tả này được đọc theo [Đối chiếu Pending với ADR v1.0](../../../08-system-review/System_Pending_Resolution_v1.0.md) và [ADR](../../../../docs/adr/): mục đã có ADR/DEC thì làm theo, mục không có quyết định thì ẩn ở go-live, mục chỉ thiếu ảnh/chi tiết giao diện thì agent tự thiết kế. ADR thắng nội dung bên dưới.
+
 > **Quy tắc hiện hành 05/12/2026:** Áp dụng [System Functional Baseline v1.0](../../../08-system-review/System_Functional_Baseline_v1.0.md). Khi mâu thuẫn, SFB-01–10 ưu tiên. SFB-01 cấm bán/xuất vượt tồn (không cấm lập phiếu đặt vượt tồn, không sửa dấu tồn âm lịch sử); SFB-08 bỏ Kênh bán toàn hệ thống. Các mô tả/AC cũ trái hai quy tắc này chỉ còn giá trị lịch sử. Các rule và Pending không mâu thuẫn giữ nguyên; không phải xác nhận đã triển khai.
 
 
@@ -124,10 +126,10 @@ Không thêm quyền sửa nguồn, không deploy. Ma trận quyền, API, hiệ
 
 ## 8. Traceability
 
-- [Quyết định 125+6](../../../07-management/report-goods-decisions-v1.0.md)
+- [Quyết định 125+6](../../../07-management/decisions/report-goods-decisions-v1.0.md)
 - [Reference 7 ảnh / 16 Pending](../../../01-reference-analysis/bao-cao/hang-hoa/reference-notes.md)
 - [Feature](../../../03-feature-specs/bao-cao/report-goods-features.md)
 - [Business Rules](../../../04-business-rules/report-goods-rules.md)
 - [Flow](../../../05-user-flows/bao-cao/report-goods-flow.md)
 - [AC/TC](../../../06-testing/bao-cao/report-goods-ac-tc.md)
-- [Integration](../../../07-management/report-goods-integration-register.md)
+- [Integration](../../../07-management/integrations/report-goods-integration-register.md)
