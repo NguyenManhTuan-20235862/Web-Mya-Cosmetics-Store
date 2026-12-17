@@ -104,6 +104,7 @@
   .app-header-inner:has(.app-header-account) .app-navigation :is(a, .app-navigation-group > button) { padding-inline: var(--mya-space-2); }
   .app-header-inner:has(.app-header-account .app-header-identity):has(.app-navigation > :nth-child(5)) {
     column-gap: var(--mya-space-2);
+    grid-template-columns: minmax(0, 9rem) minmax(0, 1fr);
   }
   .app-header-inner:has(.app-header-account):has(.app-navigation > :nth-child(5)) .app-navigation :is(a, .app-navigation-group > button) {
     padding-inline: var(--mya-space-1);
