@@ -1,11 +1,11 @@
 # Thiết lập → Quản lý người dùng · Chặng 60–63
 
-**Chủ shop đã nghiệm thu [chặng 60](stage-60-verification.md) ngày 18/12/2026.** Phạm vi chỉ đọc đạt 51/51 ca cục bộ, gồm hai lỗi điều hướng đã sửa. Chặng 61–63 chưa bắt đầu. Căn cứ ADR 0004, ADR 0015 và SCR-SETTINGS-USER-001.
+**Chủ shop đã nghiệm thu [chặng 60](stage-60-verification.md) ngày 18/12/2026.** Phạm vi chỉ đọc đạt 51/51 ca cục bộ, gồm hai lỗi điều hướng đã sửa. Chặng 61 đã kiểm 267/267 ca cục bộ, chờ nghiệm thu. Chặng 62–63 chưa bắt đầu. Căn cứ ADR 0004, ADR 0015 và SCR-SETTINGS-USER-001.
 
 ## Nền đã có và điểm cần làm rõ
 
 - PM-03, DB-05, BE-03 là nền đã nghiệm thu. Migration 014 giới hạn Admin đang hoạt động duy nhất, bảo vệ chủ shop, có bảng quyền theo tài khoản và khóa duy nhất trên liên kết `employees.user_id`; phiên đọc trạng thái và quyền từ DB ở từng yêu cầu.
-- Kho lưu `users` và hồ sơ `employees` dùng chung, nhưng chưa có trường tên đăng nhập, điện thoại, email trong hai bảng này. Màn Nhân viên hiện là bản xem thử. Không lấy dữ liệu mẫu, tên hiển thị, ID OIDC hay dữ liệu Keycloak chưa đối soát làm thông tin thật. Trường thiếu hiển thị `—`; tìm theo các trường có nguồn lưu đúng. Không tự tạo hồ sơ giả cho dòng cũ thiếu liên kết.
+- Migration 037 bổ sung tên đăng nhập ở users và điện thoại, email ở employees. Bản ghi cũ chưa đối soát vẫn hiển thị —. Chưa có nguồn thật cho sinh nhật, địa chỉ và ghi chú. Không dùng dữ liệu từ màn Nhân viên xem thử.
 - Không quản lý theo chi nhánh, không có vai trò tùy chỉnh, chỉ một Admin chủ shop; Staff mới không có quyền và phải liên kết một hồ sơ nhân viên bằng ID nội bộ. Ẩn chọn nhiều và khung giờ truy cập ở cả UI lẫn API.
 
 ## Chặng 60 · Chỉ đọc thông tin tài khoản
@@ -16,6 +16,10 @@
 
 ## Chặng sau
 
-- [ ] **61 · Vòng đời.** Tạo, sửa, khóa/kích hoạt lại Staff, liên kết hồ sơ thực, tên đăng nhập duy nhất không phân biệt hoa thường; tích hợp Keycloak và thu hồi phiên khi khóa, không có đường hạ quyền/khóa chủ shop. Đặt lại mật khẩu theo luồng được chốt, không bao giờ đọc mật khẩu hiện tại hoặc ghi mật khẩu vào audit; chưa đụng realm thật.
+- [ ] **61 · [Vòng đời Staff](stage-61-verification.md)** · Chờ chủ shop nghiệm thu.
+  - [x] Tạo Staff với hồ sơ mới hoặc hồ sơ có sẵn, kiểm trùng tên, không tự cấp quyền.
+  - [x] Sửa tên và thông tin liên hệ, đặt mật khẩu tạm, khóa và kích hoạt lại.
+  - [x] Bảo vệ chủ shop, thu hồi phiên, ghi lịch sử và khóa Store khi hồ sơ nghỉ việc.
+  - [ ] Đồng bộ các trường bổ sung khi có hồ sơ Nhân viên đầy đủ. Chưa thay đổi realm thật.
 - [ ] **62 · Quyền theo module.** Admin cấu hình quyền cá nhân và phạm vi của mình/của người khác; không tự cấp quyền, không mở tính năng ngoài phạm vi. Backend áp dụng thay đổi ngay cả với phiên đang mở.
 - [ ] **63 · Nghiệm thu.** Kiểm thu hồi quyền/phiên, audit các thao tác thay đổi, hồi quy luồng đăng nhập, quyền trực tiếp API và các màn liên quan. Không triển khai hoặc sửa dữ liệu thật nếu chưa được giao riêng.

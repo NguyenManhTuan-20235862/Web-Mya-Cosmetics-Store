@@ -69,6 +69,10 @@ export class Auth {
     if (!user) throw new Problem(403, 'USER_NOT_PROVISIONED', 'Tài khoản chưa được cấp quyền');
     const token = randomBytes(32).toString('base64url');
     await this.db.transaction().execute(async trx => {
+      // Serialize issuance with account locks so no session survives a concurrent disable.
+      const active = await trx.selectFrom('users').select('id').where('id', '=', user.id)
+        .where('active', '=', true).forShare().executeTakeFirst();
+      if (!active) throw new Problem(403, 'USER_NOT_PROVISIONED', 'Tài khoản chưa được cấp quyền');
       const previous = req.cookies[sessionName];
       if (previous) await trx.deleteFrom('sessions').where('token_hash', '=', SHA(previous)).execute();
       await trx.insertInto('sessions').values({ token_hash: SHA(token), user_id: user.id, expires_at: new Date(Date.now() + 28_800_000) }).execute();

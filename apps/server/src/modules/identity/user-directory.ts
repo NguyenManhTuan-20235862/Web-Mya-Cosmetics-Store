@@ -15,7 +15,7 @@ export const userDirectoryQuery = z.strictObject({
 
 function accounts(db: Kysely<Schema>) {
   return db.selectFrom('users as u').leftJoin('employees as e', 'e.user_id', 'u.id')
-    .select(['u.id', 'u.display_name as displayName', 'u.role', 'u.active',
+    .select(['u.id', 'u.username', 'e.phone', 'e.email', 'u.display_name as displayName', 'u.role', 'u.active',
       'e.id as employeeId', 'e.display_name as employeeName', 'e.active as employeeActive']);
 }
 
@@ -23,8 +23,7 @@ type Row = Awaited<ReturnType<ReturnType<typeof accounts>['execute']>>[number];
 function present(row: Row, actor: Actor) {
   return {
     id: row.id, displayName: row.displayName, role: row.role, active: row.active, isSelf: row.id === actor.id,
-    // The Store does not yet store these values. Never alias OIDC subject to username.
-    username: null, phone: null, email: null,
+    username: row.username, phone: row.phone, email: row.email,
     employee: row.employeeId !== null && row.employeeName !== null && row.employeeActive !== null
       ? { id: row.employeeId, displayName: row.employeeName, active: row.employeeActive } : null,
   };
@@ -44,7 +43,8 @@ export async function listUserAccounts(db: Kysely<Schema>, actor: Actor, input: 
     const query = accounts(trx)
       .$if(role !== undefined, builder => builder.where('u.role', '=', role!))
       .$if(status !== 'all', builder => builder.where('u.active', '=', status === 'active'))
-      .$if(term.length > 0, builder => builder.where(sql<boolean>`(${matches(sql`u.display_name`, term)} or ${matches(sql`e.display_name`, term)})`));
+      .$if(term.length > 0, builder => builder.where(sql<boolean>`(${matches(sql`u.display_name`, term)} or ${matches(sql`e.display_name`, term)}
+        or ${matches(sql`u.username`, term)} or ${matches(sql`e.phone`, term)} or ${matches(sql`e.email`, term)})`));
     const { total } = await query.clearSelect().select(sql<number>`count(*)::int`.as('total')).executeTakeFirstOrThrow();
     const rows = await query.orderBy('u.display_name').orderBy('u.id').offset((page - 1) * pageSize).limit(pageSize).execute();
     return { items: rows.map(row => present(row, actor)), total, page, pageSize, hasMore: page * pageSize < total };

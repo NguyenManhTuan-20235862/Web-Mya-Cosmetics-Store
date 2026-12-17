@@ -1,3 +1,4 @@
+import { up as staffAccounts, down as rollbackStaffAccounts } from '../../migrations/037-staff-accounts.js';
 import { up as stocktakeFavorites, down as rollbackStocktakeFavorites } from '../../migrations/036-stocktake-favorites.js';
 import { up as stocktakeFinalization, down as rollbackStocktakeFinalization } from '../../migrations/033-stocktake-finalization.js';
 import { up as stocktakeDraftVersion, down as rollbackStocktakeDraftVersion } from '../../migrations/032-stocktake-draft-version.js';
@@ -74,6 +75,7 @@ export const migrations = {
   '034_stocktake_list_columns': { up: stocktakeListColumns, down: rollbackStocktakeListColumns },
   '035_stocktake_column_expansion': { up: stocktakeColumnExpansion, down: rollbackStocktakeColumnExpansion },
   '036_stocktake_favorites': { up: stocktakeFavorites, down: rollbackStocktakeFavorites },
+  '037_staff_accounts': { up: staffAccounts, down: rollbackStaffAccounts },
 };
 
 export async function migrate(db: Kysely<Schema>, migrationTableSchema?: string) {

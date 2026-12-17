@@ -17,6 +17,10 @@ Sau [migration 014](apps/server/migrations/014-account-permissions.ts), giữ m�
 
 Lệnh `pnpm db:seed:dev` để Staff trống quyền. Riêng lần khởi tạo cơ sở dữ liệu dev mới dành cho E2E, dùng `pnpm --filter @mya/server run db:seed:dev --e2e` thay lệnh seed thường. Tài khoản thử warehouse nhận quyền tạo, sửa và xem giá hàng hóa. Lệnh không cấp lại quyền cho tài khoản đã tồn tại.
 
+### Tài khoản Staff từ chặng 61
+
+Chạy migration 037 trước khi cập nhật API, sau đó cập nhật web. Tài khoản cũ giữ nguyên ID và không được tự ghép theo tên. Xem [hướng dẫn cấu hình và kiểm tra](docs/progress/stage-61-verification.md). Các thao tác với Keycloak cần một client dịch vụ riêng, cấu hình trên server bằng `STAFF_CLIENT_ID` và `STAFF_CLIENT_SECRET`. Không dùng client đăng nhập làm client quản trị. Không đưa bí mật vào web hoặc Git.
+
 ## Chạy local trên Windows
 
 Cần Node.js 24.16.0, pnpm 11.25.0 và Docker Desktop ở chế độ Linux containers. Mở PowerShell tại thư mục repo. Chạy từ trên xuống khi thiết lập máy mới.

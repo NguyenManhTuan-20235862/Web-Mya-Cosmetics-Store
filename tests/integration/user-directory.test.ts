@@ -69,9 +69,31 @@ it('requires the owner for protected reads, including direct detail requests', a
   const absent = await get(path + '/' + randomUUID());
   expect(absent.statusCode).toBe(404);
   expect(absent.json()).toMatchObject({ code: 'USER_ACCOUNT_NOT_FOUND' });
-  const router = app.getHttpAdapter().getInstance();
-  expect(router.hasRoute({ method: 'POST', url: path })).toBe(false);
-  expect(router.hasRoute({ method: 'PATCH', url: path + '/:id' })).toBe(false);
+  expect((await get(path + '/available-employees', 'staff')).statusCode).toBe(403);
+  expect((await get(path + '/available-employees')).json()).toEqual([
+    { id: expect.any(String), displayName: 'Chưa được cấp tài khoản' },
+  ]);
+});
+
+it('guards every management operation before validation and fails closed without a provider', async () => {
+  const origin = 'http://localhost:5197';
+  for (const [method, suffix] of [['POST', ''], ['PATCH', '/' + actor.staff],
+    ['POST', '/' + actor.staff + '/status'], ['POST', '/' + actor.staff + '/reset-password']] as const) {
+    const write = (key: string, from: string, payload: object = {}) => app.inject({
+      method, url: path + suffix, headers: { origin: from, cookie: cookies[key]! }, payload,
+    });
+    expect((await write('staff', origin)).statusCode).toBe(403);
+    expect((await write('owner', 'http://localhost:9999')).statusCode).toBe(403);
+    expect((await write('owner', origin)).statusCode).toBe(422);
+    if (suffix === '') {
+      const input = { username: 'test-noprovider', displayName: 'No provider', password: randomUUID() };
+      expect((await write('owner', origin, { ...input, role: 'ADMIN' })).statusCode).toBe(422);
+      const result = await write('owner', origin, input);
+      expect(result.statusCode).toBe(503);
+      expect(result.body).not.toContain(input.password);
+      expect(await db.selectFrom('employees').select('id').where('display_name', '=', input.displayName).execute()).toEqual([]);
+    }
+  }
 });
 
 it('uses local relations and expected fields, respects actual status and never invents identity details', async () => {

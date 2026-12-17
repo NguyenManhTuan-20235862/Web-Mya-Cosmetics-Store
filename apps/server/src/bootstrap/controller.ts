@@ -37,6 +37,9 @@ import { applySharedEdit, previewSharedEdit, sharedUpdateSchema } from '../modul
 import { listProductCatalog, productCatalogQuery } from '../modules/catalog/products-page.js';
 import { forbidden, hasPermission, requireAdmin, requirePermissions } from '../modules/identity/permissions.js';
 import type { Auth } from '../modules/identity/session.js';
+import type { StaffProvider } from '../modules/identity/staff-provider.js';
+import { listAvailableEmployees, createStaff, editStaff, setStaffActive, resetStaffPassword,
+  staffCreateInput, staffEditInput, staffActiveInput, staffPasswordInput } from '../modules/identity/staff-accounts.js';
 import { listUserAccounts, readUserAccount, userDirectoryQuery } from '../modules/identity/user-directory.js';
 import { exportStockLedger, readStockLedger, stockLedgerExportInput } from '../modules/inventory/stock-ledger.js';
 import { readStockBalanceCost } from '../modules/inventory/stock-balance.js';
@@ -67,6 +70,7 @@ import { listStocktakeDirectory, stocktakeDirectoryQuery } from '../modules/stoc
 export const LOCAL_BOOKING_POS = Symbol('LOCAL_BOOKING_POS');
 export const BUSINESS_STATUS_WRITES = Symbol('BUSINESS_STATUS_WRITES');
 export const GROUP_EDITS = Symbol('GROUP_EDITS');
+export const STAFF_PROVIDER = Symbol('STAFF_PROVIDER');
 export const DB = Symbol('DB');
 export const AUTH = Symbol('AUTH');
 export const STORAGE = Symbol('STORAGE');
@@ -76,6 +80,7 @@ const productCopyKind = z.enum(['single', 'group']);
 @Controller()
 export class HttpController {
   constructor(@Inject(DB) private readonly db: Kysely<Schema>, @Inject(AUTH) private readonly auth: Auth,
+    @Inject(STAFF_PROVIDER) private readonly staffProvider: StaffProvider,
     @Inject(STORAGE) private readonly storage: Storage, @Inject(GROUP_EDITS) private readonly groupEdits: boolean,
     @Inject(BUSINESS_STATUS_WRITES) private readonly businessStatusWrites: boolean,
     @Inject(LOCAL_BOOKING_POS) private readonly localBookingPos: boolean) {}
@@ -99,6 +104,44 @@ export class HttpController {
     const actor = await this.auth.require(req);
     requireAdmin(actor);
     return listUserAccounts(this.db, actor, parse(userDirectoryQuery, query));
+  }
+
+  @Get('api/v1/users/available-employees')
+  async availableEmployees(@Req() req: FastifyRequest) {
+    const actor = await this.auth.require(req);
+    requireAdmin(actor);
+    return listAvailableEmployees(this.db, actor);
+  }
+
+  private async staffManager(req: FastifyRequest) {
+    this.auth.checkOrigin(req);
+    const actor = await this.auth.require(req);
+    requireAdmin(actor);
+    return actor;
+  }
+
+  @Post('api/v1/users')
+  async addStaff(@Req() req: FastifyRequest, @Body() body: unknown) {
+    const actor = await this.staffManager(req);
+    return createStaff(this.db, actor, this.staffProvider, parse(staffCreateInput, body));
+  }
+
+  @Patch('api/v1/users/:id')
+  async updateStaff(@Req() req: FastifyRequest, @Param('id') id: string, @Body() body: unknown) {
+    const actor = await this.staffManager(req);
+    return editStaff(this.db, actor, parse(z.uuid(), id), parse(staffEditInput, body));
+  }
+
+  @Post('api/v1/users/:id/status') @HttpCode(200)
+  async staffStatus(@Req() req: FastifyRequest, @Param('id') id: string, @Body() body: unknown) {
+    const actor = await this.staffManager(req);
+    return setStaffActive(this.db, actor, this.staffProvider, parse(z.uuid(), id), parse(staffActiveInput, body));
+  }
+
+  @Post('api/v1/users/:id/reset-password') @HttpCode(200)
+  async staffPassword(@Req() req: FastifyRequest, @Param('id') id: string, @Body() body: unknown) {
+    const actor = await this.staffManager(req);
+    return resetStaffPassword(this.db, actor, this.staffProvider, parse(z.uuid(), id), parse(staffPasswordInput, body));
   }
 
   @Get('api/v1/users/:id') async userAccount(@Req() req: FastifyRequest, @Param('id') id: string) {

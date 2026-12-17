@@ -6,8 +6,9 @@ import cookie from '@fastify/cookie';
 import type { FastifyReply } from 'fastify';
 import pino from 'pino';
 import type { Kysely } from 'kysely';
-import { AUTH, BUSINESS_STATUS_WRITES, DB, GROUP_EDITS, LOCAL_BOOKING_POS, HttpController, STORAGE } from './controller.js';
+import { AUTH, BUSINESS_STATUS_WRITES, DB, GROUP_EDITS, LOCAL_BOOKING_POS, HttpController, STAFF_PROVIDER, STORAGE } from './controller.js';
 import { imageLimit } from '../modules/catalog/product-images.js';
+import { keycloakStaffProvider } from '../modules/identity/staff-provider.js';
 import { Auth } from '../modules/identity/session.js';
 import type { Config } from '../platform/config.js';
 import type { Schema } from '../platform/db.js';
@@ -39,6 +40,7 @@ export async function createApp(env: Config, db: Kysely<Schema>, storage: Storag
   @Module({
     controllers: [HttpController],
     providers: [{ provide: DB, useValue: db }, { provide: AUTH, useValue: new Auth(db, env) }, { provide: STORAGE, useValue: storage },
+      { provide: STAFF_PROVIDER, useValue: keycloakStaffProvider(env) },
       { provide: LOCAL_BOOKING_POS, useValue: localBookingPos },
       { provide: GROUP_EDITS, useValue: env.NODE_ENV !== 'production' },
       { provide: BUSINESS_STATUS_WRITES, useValue: env.NODE_ENV !== 'production' }],

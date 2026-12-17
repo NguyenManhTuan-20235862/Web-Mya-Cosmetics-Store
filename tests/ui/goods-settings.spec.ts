@@ -143,7 +143,9 @@ test('SGO011–015 barcode stays optional without a global switch or automatic s
 
 test('SGO002 Admin can reach goods settings from prices and stocktakes', async ({ page }) => {
   await session(page);
-  await page.route('**/api/v1/stocktakes?*', route => route.fulfill({ json: { items: [], page: 1, total: 0 } }));
+  await page.route('**/api/v1/stocktakes?*', route => route.fulfill({ json: {
+    items: [], page: 1, pageSize: 20, total: 0, hasMore: false, people: { creators: [] }, categories: [],
+  } }));
   await page.route('**/api/v1/price-lists?*', route => route.fulfill({ json: [] }));
   for (const path of ['/settings/goods/price-lists', '/inventory/stocktakes']) {
     await page.goto(path);

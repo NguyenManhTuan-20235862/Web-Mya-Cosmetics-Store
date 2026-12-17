@@ -1,4 +1,5 @@
 .user-settings { display: grid; gap: var(--mya-space-4); min-width: 0; }
+.user-contact-fields { display: grid; gap: var(--mya-space-3); min-width: 0; }
 .user-settings header h1 { margin: var(--mya-space-2) 0 0; }
 .user-settings header p { margin-block: var(--mya-space-1) 0; }
 .user-hint { color: var(--mya-color-text-muted); }

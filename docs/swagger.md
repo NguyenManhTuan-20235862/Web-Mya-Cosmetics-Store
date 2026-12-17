@@ -143,6 +143,20 @@ Theo [ARC-03](../docs-spec/07-management/employee-permission-catalog-v0.2.md), A
 
 Admin gọi `POST /api/v1/stocktakes/{id}/balance-preview` với `expectedVersion` và giá vốn ban đầu nếu cần. Khi `canBalance` là true, gửi cùng dữ liệu đến `POST /api/v1/stocktakes/{id}/balance` kèm `previewToken` vừa nhận và `operationId` dạng UUID. Ba trường phiên bản, mã xem trước và mã thao tác bắt buộc cả với phiếu phiên bản 1. Thiếu trường trả 422. Nếu mất phản hồi, gửi lại nguyên nội dung và mã thao tác. Khi dữ liệu thay đổi, tải lại phiếu, kiểm lại tồn và xem trước lại trước khi xác nhận.
 
+## Quản lý Staff
+
+Chỉ Admin được truy cập. Mọi lệnh ghi cần Origin của Store và phiên hợp lệ. Không cấp quyền nghiệp vụ khi tạo tài khoản. Danh sách và chi tiết không trả mật khẩu hoặc ID Keycloak.
+
+| API | Quy tắc |
+|---|---|
+| GET /api/v1/users/available-employees | Hồ sơ đang làm việc và chưa có tài khoản |
+| POST /api/v1/users | Chọn đúng một trong employeeId hoặc displayName. Tên đăng nhập duy nhất, mật khẩu tạm buộc đổi. Trả 201 |
+| PATCH /api/v1/users/{id} | Cập nhật tên, điện thoại và email trên hồ sơ liên kết. Dùng null để xóa thông tin liên lạc |
+| POST /api/v1/users/{id}/status | active=false khóa Store và thu hồi phiên. Chỉ bật lại khi hồ sơ còn hoạt động |
+| POST /api/v1/users/{id}/reset-password | Đặt mật khẩu tạm cho Staff đang hoạt động, thu hồi phiên |
+
+Nếu nhận 503 STAFF_SYNC_FAILED lúc khóa, Store đã khóa tài khoản. Gửi lại cùng lệnh khóa để đồng bộ Keycloak. Khi mất phản hồi tạo tài khoản, kiểm tra cả hai hệ thống trước khi thử lại. Nếu chỉ có bản ghi bên Keycloak, đối soát bằng ID trước khi xử lý, không tự ghép theo tên.
+
 ## Dữ liệu mẫu tạo phiếu nhập
 
 ```json
