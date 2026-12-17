@@ -21,12 +21,12 @@ EXPOSE 3000
 CMD ["node", "apps/server/dist/src/bootstrap/api.js"]
 
 # Keep this tag in sync with the Playwright version in pnpm-lock.yaml.
-FROM mcr.microsoft.com/playwright:v1.65.1-noble AS worker
+FROM mcr.microsoft.com/playwright:v1.65.2-noble AS worker
 ENV NODE_ENV=production PLAYWRIGHT_BROWSERS_PATH=/ms-playwright
 WORKDIR /app
 COPY --from=tools /usr/local/bin/node /usr/local/bin/node
 COPY --from=api /app/ /app/
 RUN test "$(node --version)" = "v24.16.0" \
-  && node -e "if (require('./apps/server/node_modules/playwright/package.json').version !== '1.65.1') process.exit(1)"
+  && node -e "if (require('./apps/server/node_modules/playwright/package.json').version !== '1.65.2') process.exit(1)"
 USER pwuser
 CMD ["node", "apps/server/dist/src/bootstrap/worker.js"]
