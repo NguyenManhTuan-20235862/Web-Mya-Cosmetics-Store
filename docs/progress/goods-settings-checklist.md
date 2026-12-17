@@ -2,7 +2,7 @@
 
 [Đặc tả](../../docs-spec/02-screen-specs/thiet-lap/hang-hoa/SCR-SETTINGS-GOODS-001.md) · [105 tiêu chí và 10 ca bổ sung](../../docs-spec/06-testing/settings-goods-acceptance-test-cases.md) · [Phạm vi lô và hạn sử dụng](../adr/0003-no-lot-expiry-tracking.md)
 
-Ngày 17/12/2026 · [Chặng 35](stage-35-verification.md) đã kiểm khung SGO001–010 trên giao diện với dữ liệu thử. Chủ shop đã nghiệm thu SGO001–010. Chặng 36 đã kiểm cục bộ SGO011–035 (25/25). [Chặng 37](stage-37-verification.md) đã kiểm cục bộ SGO036–066 (31/31). [Chặng 38](stage-38-verification.md) đã kiểm cục bộ 20/21 mục; SGO082 giữ mở đến lúc làm phân hệ Nhân viên theo quyết định ngày 17/12/2026. [Chặng 39](stage-39-verification.md) đã kiểm SGO088–105 (18/18) và 9/10 ca liên phân hệ. Chưa phải nghiệm thu chủ shop hoặc phát hành. SGO001 tương ứng AC-SGO-001 và TC-SGO-001. Các mục còn lại ghi chặng đối chiếu, kể cả chức năng đã có ở màn con.
+Ngày 17/12/2026 · [Chặng 35](stage-35-verification.md) đã kiểm khung SGO001–010 trên giao diện với dữ liệu thử. Chủ shop đã nghiệm thu SGO001–010. Chặng 36 đã kiểm cục bộ SGO011–035 (25/25). [Chặng 37](stage-37-verification.md) đã kiểm cục bộ SGO036–066 (31/31). [Chặng 38](stage-38-verification.md) đã kiểm cục bộ 20/21 mục; SGO082 được bổ sung và kiểm cục bộ trong [Chặng 63](stage-63-verification.md). [Chặng 39](stage-39-verification.md) đã kiểm SGO088–105 (18/18) và 9/10 ca liên phân hệ. Chưa phải nghiệm thu chủ shop hoặc phát hành. SGO001 tương ứng AC-SGO-001 và TC-SGO-001. Các mục còn lại ghi chặng đối chiếu, kể cả chức năng đã có ở màn con.
 
 ## A. Giao diện và điều hướng chung
 
@@ -117,7 +117,7 @@ Bằng chứng Thuộc tính: [Kiểm thử Chặng 36](stage-36-verification.md
 - [x] **SGO079** · Đã kiểm chặng 38 · Bỏ sản xuất hàng hóa.
 - [x] **SGO080** · Đã kiểm chặng 38 · Bỏ quản lý nguyên liệu và định mức sản xuất.
 - [x] **SGO081** · Đã kiểm chặng 38 · Bỏ phân quyền nhân viên theo từng nhóm hàng.
-- [ ] **SGO082** · Một phần · Backend đã kiểm phân quyền theo module và hành động; Quản lý người dùng hiện chỉ có bản xem thử, chưa có luồng quản trị quyền thật. Không coi cấu hình mẫu hoặc dữ liệu thử là hoàn tất.
+- [x] **SGO082** · Đã kiểm cục bộ · Admin quản lý quyền theo module và thao tác trên màn thật. Chromium và API xác nhận Staff được cấp rồi bị thu hồi quyền Hàng hóa trong cùng phiên; Thiết lập vẫn chỉ dành cho chủ shop. Chờ nghiệm thu.
 
 ## J. Thiết lập khác
 
