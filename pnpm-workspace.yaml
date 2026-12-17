@@ -7,3 +7,5 @@ allowBuilds:
   esbuild: true
   '@swc/core': false
   msgpackr-extract: false
+overrides:
+  cross-spawn: 7.1.2
