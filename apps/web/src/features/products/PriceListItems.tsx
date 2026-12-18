@@ -12,7 +12,7 @@ const currency = new Intl.NumberFormat('vi-VN');
 export function PriceListItems({ list }: { list: SalePriceList }) {
   const [search, setSearch] = useState('');
   const [q, setQ] = useState('');
-  const [notice, setNotice] = useState('');
+  const [notice, setNotice] = useState<{ message: string; unit: string } | null>(null);
   const [membership, setMembership] = useState<Membership>('all');
   const [page, setPage] = useState(1);
   const cache = useQueryClient();
@@ -30,7 +30,7 @@ export function PriceListItems({ list }: { list: SalePriceList }) {
     <h2>Mặt hàng: {list.name}</h2>
     <p>Giá bảng phụ không đổi giá chung hoặc giá website. Bỏ trống không xóa giá; nhập 0 để lưu giá 0.</p>
     {!editable && <p role="status">Bảng chưa có hiệu lực. Chỉ xem giá.</p>}
-    {notice && <p role="status">{notice}</p>}
+    {notice && <p role="status"><span>{notice.message}</span> Đơn vị {notice.unit}.</p>}
     <form className="form-row" onSubmit={event => { event.preventDefault(); setPage(1); setQ(search.trim()); }}>
       <label className="field">SKU hoặc tên hàng<input type="search" maxLength={100} value={search} onChange={e => setSearch(e.target.value)} /></label>
       <label className="field">Thành viên<select value={membership} onChange={e => { setMembership(e.target.value as Membership); setPage(1); }}>
@@ -38,16 +38,18 @@ export function PriceListItems({ list }: { list: SalePriceList }) {
       </select></label>
       <div className="actions"><button className="button secondary" type="submit">Lọc mặt hàng</button></div>
     </form>
-    {result.isPending ? <p role="status">Đang tải mặt hàng…</p>
-      : result.isError ? <div><p className="status-error" role="alert">{result.error.message}</p>
-        <button type="button" className="button secondary" onClick={() => void result.refetch()}>Tải lại mặt hàng</button></div>
-      : <>
+    {result.isPending && <p role="status">Đang tải mặt hàng…</p>}
+    {result.isError && <div><p className="status-error" role="alert">{result.error.message}</p>
+      <button type="button" className="button secondary" disabled={result.isFetching}
+        onClick={() => void result.refetch()}>Tải lại mặt hàng</button></div>}
+    {result.data && <>
         {result.data.items.length === 0 ? <p>Không có mặt hàng phù hợp.</p> :
           <div className="table-scroll" role="region" aria-label="Danh sách giá" tabIndex={0}><table className="data-table">
             <thead><tr><th scope="col">SKU / tên hàng</th><th scope="col">Đơn vị</th><th scope="col">Giá chung (₫)</th><th scope="col">Giá riêng (₫)</th></tr></thead>
             <tbody>{result.data.items.map(item => <PriceRow key={[item.productId, item.unitId, item.commonPriceVnd, item.specialPriceVnd].join(':')}
               item={item} listId={list.id} editable={editable && item.active}
-              onSaved={setNotice} reload={() => cache.invalidateQueries({ queryKey: key })} />)}</tbody>
+              onNotice={message => setNotice(message ? { message, unit: item.unitName } : null)}
+              reload={() => cache.invalidateQueries({ queryKey: key }, { throwOnError: true })} />)}</tbody>
           </table></div>}
         <div className="actions">
           <button type="button" className="button secondary" disabled={page === 1 || result.isFetching} onClick={() => setPage(page - 1)}>Trang trước</button>
@@ -58,8 +60,8 @@ export function PriceListItems({ list }: { list: SalePriceList }) {
   </section>;
 }
 
-function PriceRow({ item, listId, editable, reload, onSaved }: {
-  item: Item; listId: string; editable: boolean; reload: () => Promise<void>; onSaved: (message: string) => void;
+function PriceRow({ item, listId, editable, reload, onNotice }: {
+  item: Item; listId: string; editable: boolean; reload: () => Promise<void>; onNotice: (message: string | null) => void;
 }) {
   const [draft, setDraft] = useState(item.specialPriceVnd?.toString() ?? '');
   const [saving, setSaving] = useState(false);
@@ -72,6 +74,7 @@ function PriceRow({ item, listId, editable, reload, onSaved }: {
     if (item.specialPriceVnd !== null && (!legal || Number(draft) === item.specialPriceVnd)) return;
     if (!member && item.commonPriceVnd === null) return;
     setSaving(true);
+    onNotice(null);
     setError('');
     try {
       const result = await api.PUT(write, {
@@ -85,8 +88,9 @@ function PriceRow({ item, listId, editable, reload, onSaved }: {
         setError(result.error?.detail ?? 'Không lưu được giá.');
       } else {
         setStale(true);
-        onSaved(member ? 'Đã lưu giá riêng cho ' + item.sku + '.' : 'Đã thêm ' + item.sku + ' vào bảng.');
-        await reload();
+        onNotice(member ? 'Đã lưu giá riêng cho ' + item.sku + '.' : 'Đã thêm ' + item.sku + ' vào bảng.');
+        // A failed list refresh is reported above the table. The write already succeeded.
+        await reload().catch(() => undefined);
       }
     } catch {
       setStale(true);
@@ -111,7 +115,7 @@ function PriceRow({ item, listId, editable, reload, onSaved }: {
       {stale && error && <button type="button" className="button secondary" onClick={() => {
         void reload().then(() => {
           setStale(false); setError(''); setDraft(item.specialPriceVnd?.toString() ?? '');
-        });
+        }).catch(() => undefined);
       }}>Tải lại giá</button>}
     </td>
   </tr>;

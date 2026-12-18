@@ -5,6 +5,7 @@ import type { Config } from '../../apps/server/src/platform/config.js';
 import { makeDb } from '../../apps/server/src/platform/db.js';
 import { migrate } from '../../apps/server/src/platform/migrations.js';
 import { Storage } from '../../apps/server/src/platform/storage.js';
+import { completeReceipt, createDraft, readCompletedReceipt } from '../../apps/server/src/modules/receiving/receipts.js';
 
 const schema = 'pricing_workspace_' + randomUUID().replaceAll('-', '');
 const origin = 'http://localhost:5173';
@@ -105,7 +106,21 @@ it('adds one member from common price and saves zero without changing the Store 
   const path = url(listId, sku, single);
   const add = { action: 'add', expectedCommonPriceVnd: 15000 };
   const getWeb = async () => (await readWebStockAvailability(db, warehouse, ['PRICE-A'])).get('PRICE-A');
-  expect(await getWeb()).toEqual({ sku: 'PRICE-A', availableBase: '0', salePriceVnd: '15000' });
+  const receipt = await createDraft(db, owner.id, {
+    supplier: 'NCC thử', note: '', lines: [{ productId: sku, quantity: 3, unitPriceMinor: '9000' }],
+  });
+  await completeReceipt(db, owner.id, receipt.id);
+  const readHistory = async () => ({
+    document: await readCompletedReceipt(db, receipt.id),
+    lines: await db.selectFrom('purchase_receipt_lines').selectAll().where('receipt_id', '=', receipt.id).execute(),
+    balance: await db.selectFrom('stock_balances').selectAll().where('product_id', '=', sku)
+      .where('warehouse_id', '=', warehouse).executeTakeFirstOrThrow(),
+    movements: await db.selectFrom('stock_movements').selectAll().where('product_id', '=', sku).execute(),
+  });
+  const before = await readHistory();
+  expect(before.balance).toMatchObject({ on_hand: 3, avg_cost: '9000.000000' });
+  expect(before.movements).toHaveLength(1);
+  expect(await getWeb()).toEqual({ sku: 'PRICE-A', availableBase: '3', salePriceVnd: '15000' });
   expect((await write('PUT', url(listId, sku, bundle), owner.cookie, add)).json().code).toBe('PRICE_SOURCE_MISSING');
   expect((await write('PUT', url(draftListId, sku, single), owner.cookie, add)).json().code).toBe('PRICE_LIST_UNAVAILABLE');
   expect((await write('PUT', path, owner.cookie, { ...add, expectedCommonPriceVnd: 14000 })).statusCode).toBe(409);
@@ -119,10 +134,11 @@ it('adds one member from common price and saves zero without changing the Store 
   expect(modification.json()).toEqual({ priceVnd: 0 });
   expect((await write('PUT', path, owner.cookie, { action: 'edit', expectedPriceVnd: 15000, priceVnd: 123 })).statusCode).toBe(409);
   expect((await write('PUT', path, owner.cookie, { action: 'edit', expectedPriceVnd: 0, priceVnd: -1 })).statusCode).toBe(422);
-  expect(await getWeb()).toEqual({ sku: 'PRICE-A', availableBase: '0', salePriceVnd: '15000' });
+  expect(await readHistory()).toEqual(before);
+  expect(await getWeb()).toEqual({ sku: 'PRICE-A', availableBase: '3', salePriceVnd: '15000' });
   const base = await write('PATCH', '/api/v1/products/' + sku, owner.cookie, { salePriceVnd: 17000 });
   expect(base.statusCode).toBe(200);
-  expect(await getWeb()).toEqual({ sku: 'PRICE-A', availableBase: '0', salePriceVnd: '17000' });
+  expect(await getWeb()).toEqual({ sku: 'PRICE-A', availableBase: '3', salePriceVnd: '17000' });
   expect((await get(url(listId) + '?membership=member', owner.cookie)).json().items).toMatchObject([
     { commonPriceVnd: 17000, specialPriceVnd: 0 },
   ]);
@@ -132,5 +148,6 @@ it('adds one member from common price and saves zero without changing the Store 
     { actor_id: owner.id, details: [{ priceListId: listId, unitId: single, before: null, after: 15000 }] },
     { actor_id: owner.id, details: [{ priceListId: listId, unitId: single, before: 15000, after: 0 }] },
   ]);
-  expect(await db.selectFrom('purchase_receipts').select('id').execute()).toEqual([]);
+  expect(await readHistory()).toEqual(before);
+  expect(await db.selectFrom('purchase_receipts').select('id').execute()).toEqual([{ id: receipt.id }]);
 });

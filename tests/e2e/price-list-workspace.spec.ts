@@ -4,8 +4,11 @@ import { makeDb } from '../../apps/server/src/platform/db.js';
 
 test('saves a real price-list member and zero price without changing common price', async ({ page, baseURL }) => {
   const database = process.env.MYA_PRICING_E2E_DB;
-  test.skip(!database || baseURL !== 'http://localhost:5173', 'Requires an explicit disposable pricing database');
-  const url = new URL(database!);
+  test.skip(!process.env.CI && !database, 'Requires an explicit disposable pricing database');
+  if (!database || database !== process.env.DATABASE_URL || baseURL !== 'http://localhost:5173') {
+    throw Error('Point the API and pricing test at the same disposable local database');
+  }
+  const url = new URL(database);
   if (url.hostname !== '127.0.0.1' || url.pathname !== '/mya_pricing_test') throw Error('Only isolated pricing E2E DB');
   const db = makeDb(url.href);
   try {
