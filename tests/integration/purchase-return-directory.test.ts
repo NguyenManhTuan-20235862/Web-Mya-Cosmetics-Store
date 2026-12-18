@@ -183,3 +183,12 @@ it('downloads the one-source template without creating a return and rejects out-
   expect(sheet).not.toContain(foreign.receiptLineId);
   expect(await db.selectFrom('purchase_returns').select(eb => eb.fn.countAll<string>().as('count')).executeTakeFirstOrThrow()).toEqual(before);
 });
+
+it('does not register purchase settings or deferred purchase-cost APIs', () => {
+  const http = app.getHttpAdapter().getInstance();
+  for (const url of ['/api/v1/settings/purchase', '/api/v1/purchase-import-costs']) {
+    for (const method of ['GET', 'POST', 'PUT', 'PATCH', 'DELETE']) {
+      expect(http.hasRoute({ method, url }), method + ' ' + url).toBe(false);
+    }
+  }
+});
