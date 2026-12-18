@@ -2,6 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '@mya/api-client';
 import { useSearchParams } from 'react-router';
 import { Fragment, useEffect, useId, useRef, useState } from 'react';
+import { PurchaseSettingsLink } from '../purchase-settings/purchase-settings-link.js';
 import { SupplierEditor, SupplierGroupEditor } from './SupplierEditor.js';
 import { supplierCode, supplierKeys, supplierResult, useSupplierGroups, type PageSize, type Supplier, type SupplierKeys } from './supplier-directory.js';
 import { allowedColumns, columnLabels, columnValue, defaultColumns, SupplierColumnsControl, SupplierExport, useSupplierColumns, type Column } from './SupplierListControls.js';
@@ -246,6 +247,7 @@ export function Suppliers({ accountId, canManage, canViewReceipts, canViewReturn
             {preference.isPending && <span role="status">Đang tải cấu hình cột…</span>}
             {preference.isError && <button className="button secondary" type="button"
               onClick={() => void preference.refetch()}>Tải lại cấu hình cột</button>}
+            {canManage && <PurchaseSettingsLink />}
             {preference.isSuccess && <SupplierColumnsControl columns={visible} accountId={accountId} canManage={canManage} />}
             {canManage && <SupplierExport ids={[...marked]} filters={filtered}
               disabled={!preference.isSuccess || list.isError || list.isPending || quickPending || (!marked.size && !total)} />}

@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ReceiptChangeDialog, ReceiptColumnsControl, ReceiptComplete, ReceiptExport, receiptColumns, receiptDefaultColumns } from './ReceiptActions.js';
 import { isReceiptId, receiptApi, receiptDateTime, receiptMoney, receiptPath, receiptPageSizes, receiptStatus, workspaceEditPath, workspaceNewPath,
   type ReceiptColumn, type ReceiptDetail, type ReceiptFilters, type ReceiptRow, type ReceiptStatus } from './receipt-workspace.js';
+import { PurchaseSettingsLink } from '../purchase-settings/purchase-settings-link.js';
 import { newPurchaseReturnPath } from '../purchase-returns/purchase-return.js';
 import './receipt-workspace.css';
 
@@ -250,6 +251,7 @@ export function ReceiptDirectory(access: ReceiptAccess) {
         {!showAdvanced && (filters.product || filters.supplier || filters.note || filters.lineNote) &&
           <p className="receipt-caption">Đang áp dụng điều kiện tìm nâng cao.</p>}
         <div className="receipt-actions">
+          {access.admin && <PurchaseSettingsLink />}
           {prefs.isSuccess && <ReceiptColumnsControl columns={columns} admin={access.admin}
             onSaved={value => cache.setQueryData(preferenceKey, value)} />}
           {prefs.isError && <button type="button" className="button secondary" onClick={() => void prefs.refetch()}>Tải lại cấu hình cột</button>}

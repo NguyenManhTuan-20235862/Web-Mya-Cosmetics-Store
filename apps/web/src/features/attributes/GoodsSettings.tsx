@@ -7,6 +7,7 @@ import { listProductAttributes, productAttributesKey, goodsAttributesPath } from
 import { catalogSettingsPages } from './catalog-settings-pages.js';
 import { orderSettingsPath, transactionTimeSection } from '../orders/OrderSettings.js';
 import { usersSettingsPath } from '../users/UserSettings.js';
+import { SettingsSidebar } from './SettingsSidebar.js';
 import './goods-settings.css';
 
 const sections = [
@@ -50,7 +51,7 @@ export function GoodsSettings() {
     return () => window.removeEventListener('scroll', update);
   }, []);
   return <div className="goods-settings-layout">
-    <aside><nav aria-label="Thiết lập hàng hóa"><Link to="/settings/goods" aria-current="page">Thiết lập hàng hóa</Link><Link to={goodsUnitsPath}>Đơn vị tính</Link><Link to={goodsAttributesPath}>Thuộc tính</Link><Link to={usersSettingsPath}>Quản lý người dùng</Link></nav></aside>
+    <SettingsSidebar label="Thiết lập hàng hóa" />
     <article><h1>Thiết lập hàng hóa</h1>
       <label className="field">Tìm thiết lập hàng hóa<input value={search} onChange={e => setSearch(e.target.value)} /></label>
       {search && <nav aria-label="Kết quả tìm kiếm">{matches.length ? matches.map(s => s.href.startsWith('#')

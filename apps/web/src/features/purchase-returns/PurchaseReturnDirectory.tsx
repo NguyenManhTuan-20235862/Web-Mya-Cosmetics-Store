@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useId, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { PurchaseSettingsLink } from '../purchase-settings/purchase-settings-link.js';
 import { ReceiptRetry } from '../receiving/ReceiptDirectory.js';
 import { receiptMoney, receiptPath } from '../receiving/receipt-workspace.js';
 import { CompleteReturn, defaultReturnColumns, PrintReturn, ReturnColumnEditor, returnColumnLabels, ReturnExport, ReturnNoteOrCancel } from './PurchaseReturnActions.js';
@@ -213,6 +214,7 @@ export function PurchaseReturnDirectory(access: ReturnAccess) {
         {!advanced && (filters.source || filters.product || filters.supplier || filters.note || filters.lineNote) &&
           <p className="receipt-caption">Đang áp dụng điều kiện tìm nâng cao.</p>}
         <div className="receipt-actions">
+          {access.admin && <PurchaseSettingsLink />}
           {prefs.isSuccess && <ReturnColumnEditor columns={columns} admin={access.admin} onSaved={saved => client.setQueryData(columnKey(access), saved)} />}
           {prefs.isError && <button className="button secondary" type="button" onClick={() => void prefs.refetch()}>Tải lại cấu hình cột</button>}
           {access.admin && <ReturnExport ids={[...selected]} filters={filters}

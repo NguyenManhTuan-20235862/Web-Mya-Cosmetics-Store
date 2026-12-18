@@ -4,6 +4,7 @@
   gap: 24px;
   align-items: start;
 }
+.goods-settings-layout.purchase-settings-layout { grid-template-columns: 180px minmax(0, 1fr); }
 .goods-settings-layout nav { display: grid; gap: 12px; }
 .goods-settings-layout aside, .goods-settings-layout article {
   background: var(--mya-color-surface);
@@ -19,6 +20,6 @@
 .goods-policy-list dd { margin: 0 0 var(--mya-space-2); }
 .goods-settings-layout [aria-current] { font-weight: 700; background: var(--mya-color-selected); }
 @media (max-width: 800px) {
-  .goods-settings-layout { grid-template-columns: 1fr; }
+  .goods-settings-layout, .goods-settings-layout.purchase-settings-layout { grid-template-columns: 1fr; }
   .goods-settings-layout aside { position: static; }
 }
