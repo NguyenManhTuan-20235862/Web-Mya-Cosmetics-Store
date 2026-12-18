@@ -1,6 +1,6 @@
 # Thiết lập Thông tin cửa hàng · Chặng 70–73
 
-Mốc rà soát: `94964cb` trên main, đã gồm PR #12. Chặng 70 chốt thiết kế để triển khai, chưa có API, migration hay UAT mới. [Đặc tả 64 quyết định](../../docs-spec/02-screen-specs/thiet-lap/thong-tin-cua-hang/SCR-SETTINGS-STORE-001.md) đọc theo [ADR 0004](../adr/0004-rbac-admin-staff.md), [ADR 0012](../adr/0012-export-and-print.md) và [ADR 0015](../adr/0015-settings-pending-disposition.md).
+Mốc rà soát: `94964cb` trên main, đã gồm PR #12. Chặng 70 chốt thiết kế; Chặng 71 đã triển khai và kiểm cục bộ theo [biên bản kiểm thử](stage-71-store-profile-verification.md). Chưa UAT. [Đặc tả 64 quyết định](../../docs-spec/02-screen-specs/thiet-lap/thong-tin-cua-hang/SCR-SETTINGS-STORE-001.md) đọc theo [ADR 0004](../adr/0004-rbac-admin-staff.md), [ADR 0012](../adr/0012-export-and-print.md) và [ADR 0015](../adr/0015-settings-pending-disposition.md).
 
 ## Hiện trạng và ranh giới
 
@@ -111,7 +111,7 @@ Chặng bên dưới là nơi thực hiện; tất cả tiêu chí vẫn cần k
 ## Các cổng hoàn thành
 
 - [x] **70:** đối chiếu đủ 64 câu, đối chiếu PENDING-01/02 tự thiết kế, PENDING-03 theo kích thước ADR, PENDING-04 dùng snapshot. Ghi thiết kế dữ liệu/API và đường in legacy.
-- [ ] **71:** migration, danh mục dùng chung có nguồn thật, hồ sơ/API/UI và audit; kiểm quyền, validator, no-op và hai phiên cạnh tranh.
+- [x] **71:** migration, danh mục dùng chung có nguồn thật, hồ sơ/API/UI và audit; kiểm quyền, validator, no-op và hai phiên cạnh tranh.
 - [ ] **72:** logo thực qua S3, giữ asset lịch sử; nối hồ sơ lúc chốt phiếu, worker mẫu A4 và quyền tài liệu. Ghi rõ module phụ thuộc chưa có luồng thật.
 - [ ] **73:** PostgreSQL thật tách biệt + trình duyệt + PDF/S3 thử; test chuỗi Chốt A → đổi tên/địa chỉ/logo → Chốt B → in A/B/legacy; xóa và thay logo không làm mất ảnh A; staff quyền hạn đúng; xung đột và lỗi S3 giữ giá trị cũ; so sánh kho, giá vốn, công nợ và chứng từ trước/sau. UAT của chủ shop và deploy là bước riêng.
 - Nhánh `feature/store-profile-settings`, một commit mỗi chặng, một PR 70–73. Không merge hoặc deploy trong Chặng 70.

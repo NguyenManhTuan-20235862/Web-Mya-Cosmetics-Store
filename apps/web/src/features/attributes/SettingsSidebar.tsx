@@ -3,6 +3,7 @@ import { Link, NavLink } from 'react-router';
 import { goodsUnitsPath } from '../units/unit-catalog.js';
 import { usersSettingsPath } from '../users/UserSettings.js';
 import { purchaseSettingsPath } from '../purchase-settings/purchase-settings-link.js';
+import { storeProfilePath } from '../store-profile/store-profile-path.js';
 import { goodsAttributesPath } from './attribute-catalog.js';
 
 const pages = [
@@ -11,6 +12,7 @@ const pages = [
   { name: 'Thuộc tính', href: goodsAttributesPath },
   { name: 'Quản lý người dùng', href: usersSettingsPath },
   { name: 'Mua hàng', href: purchaseSettingsPath },
+  { name: 'Thông tin cửa hàng', href: storeProfilePath },
 ];
 
 const normalize = (s: string) => s.toLocaleLowerCase('vi').normalize('NFD').replace(/\p{Diacritic}/gu, '').replace(/đ/g, 'd').trim();

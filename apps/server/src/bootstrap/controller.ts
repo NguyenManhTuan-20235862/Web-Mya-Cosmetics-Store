@@ -67,6 +67,8 @@ import { exportStocktakeDetail, exportStocktakes, getStocktakeColumns, previewSt
 import { createStocktakeDraft, readStocktakeDraft, searchStocktakeProducts,
   stocktakeDraftInput, stocktakeSearch } from '../modules/stocktake/drafts.js';
 
+import { administrativeAreasQuery, listAdministrativeAreas } from '../modules/administrative-areas/catalog.js';
+import { readStoreProfile, storeProfilePatch, updateStoreProfile } from '../modules/store-profile/store-profile.js';
 import { listStocktakeDirectory, stocktakeDirectoryQuery } from '../modules/stocktake/directory.js';
 
 export const LOCAL_BOOKING_POS = Symbol('LOCAL_BOOKING_POS');
@@ -75,6 +77,7 @@ export const GROUP_EDITS = Symbol('GROUP_EDITS');
 export const STAFF_PROVIDER = Symbol('STAFF_PROVIDER');
 export const DB = Symbol('DB');
 export const AUTH = Symbol('AUTH');
+export const APP_ORIGIN = Symbol('APP_ORIGIN');
 export const STORAGE = Symbol('STORAGE');
 const requiredCategory = { categoryId: z.uuid({ error: 'Cần chọn Nhóm hàng hợp lệ' }).toLowerCase() };
 const productCopyKind = z.enum(['single', 'group']);
@@ -85,7 +88,8 @@ export class HttpController {
     @Inject(STAFF_PROVIDER) private readonly staffProvider: StaffProvider,
     @Inject(STORAGE) private readonly storage: Storage, @Inject(GROUP_EDITS) private readonly groupEdits: boolean,
     @Inject(BUSINESS_STATUS_WRITES) private readonly businessStatusWrites: boolean,
-    @Inject(LOCAL_BOOKING_POS) private readonly localBookingPos: boolean) {}
+    @Inject(LOCAL_BOOKING_POS) private readonly localBookingPos: boolean,
+    @Inject(APP_ORIGIN) private readonly appOrigin: string) {}
 
   @Get('health/live') live() { return { status: 'ok' }; }
 
@@ -100,6 +104,23 @@ export class HttpController {
   @Post('auth/logout') logout(@Req() req: FastifyRequest, @Res() reply: FastifyReply) { return this.auth.logout(req, reply); }
   @Get('api/v1/session') @Header('Cache-Control', 'no-store') async session(@Req() req: FastifyRequest) {
     return { ...await this.auth.require(req), stocktakeWorkspace: this.businessStatusWrites };
+  }
+
+  @Get('api/v1/settings/store-profile') async storeProfile(@Req() req: FastifyRequest) {
+    requireAdmin(await this.auth.require(req));
+    return readStoreProfile(this.db, this.appOrigin);
+  }
+
+  @Patch('api/v1/settings/store-profile') async patchStoreProfile(@Req() req: FastifyRequest, @Body() body: unknown) {
+    const actor = await this.auth.require(req);
+    requireAdmin(actor);
+    this.auth.checkOrigin(req);
+    return updateStoreProfile(this.db, actor.id, this.appOrigin, parse(storeProfilePatch, body));
+  }
+
+  @Get('api/v1/settings/store-profile/administrative-areas') async storeAdministrativeAreas(@Req() req: FastifyRequest, @Query() query: unknown) {
+    requireAdmin(await this.auth.require(req));
+    return listAdministrativeAreas(parse(administrativeAreasQuery, query).provinceCode);
   }
 
   @Get('api/v1/users') async userAccounts(@Req() req: FastifyRequest, @Query() query: unknown) {
