@@ -127,4 +127,17 @@ test('returns only from a posted source, updates stock once, and links from supp
   const history = page.getByRole('region',{name:'Phiếu trả hàng nhập đã hoàn thành'});
   await history.getByRole('link',{name:draft.code,exact:true}).click();
   await expect(detail.getByText('Đã trả hàng',{exact:true})).toBeVisible();
+  // Viewing settings after posting must leave both historical documents and stock untouched.
+  const receiptDetailUrl = '/api/v1/purchase-receipts/' + original.id;
+  const read = async (url: string) => {
+    const response = await page.request.get(url);
+    expect(response.ok(), await response.text()).toBe(true);
+    return response.json();
+  };
+  const receiptBeforeSettings = await read(receiptDetailUrl);
+  await page.getByRole('link', { name: 'Thiết lập Mua hàng', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Thiết lập Mua hàng', exact: true })).toBeVisible();
+  expect(await read(receiptDetailUrl)).toEqual(receiptBeforeSettings);
+  expect(await read(detailUrl)).toEqual(completed);
+  expect(await read(ledgerUrl)).toEqual(movements);
 });

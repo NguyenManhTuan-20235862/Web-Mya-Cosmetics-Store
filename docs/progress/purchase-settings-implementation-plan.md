@@ -1,6 +1,6 @@
 # Thiết lập Mua hàng · Chặng 67–69
 
-Mốc rà soát: main 1e8f783. Chặng 67 chỉ rà soát và lập checklist, chưa phải triển khai hay nghiệm thu.
+Mốc rà soát: main 1e8f783. Đã triển khai và kiểm thử cục bộ Chặng 68–69; chưa nghiệm thu bởi chủ shop.
 
 ## Nguồn quyết định và hiện trạng
 
@@ -12,9 +12,9 @@ Mốc rà soát: main 1e8f783. Chặng 67 chỉ rà soát và lập checklist, c
 ## Checklist và phạm vi
 
 - [x] **67 · Rà soát:** phân loại 35 quyết định và 7 mục ẩn theo bảng dưới, đối chiếu các route và hợp đồng API hiện có.
-- [ ] **68 · FE-28:** thêm trang chỉ đọc ở Thiết lập → Mua hàng cho Admin, tái sử dụng khung điều hướng hiện có. Gắn lối vào dành cho Admin từ trang danh sách Nhà cung cấp, Nhập hàng và Trả hàng nhập. Staff có quyền nghiệp vụ vẫn dùng các màn đó nhưng không thấy nút và không vào được trang thiết lập bằng URL trực tiếp. Không thêm form, nút lưu, dữ liệu giả hay menu nghiệp vụ thứ tư.
-- [ ] **68 · BE-31:** ghi nhận không có API cấu hình cần triển khai trong phạm vi hiện tại. Không dựng endpoint giả, endpoint cho chi phí nhập, migration hay kho cấu hình riêng. Không đánh dấu BE-31 hoàn thành triển khai; cập nhật lịch sau khi chốt cách ghi nhận phạm vi.
-- [ ] **69 · TEST-10 (phần Mua hàng):** kiểm Admin/Staff/khách chưa đăng nhập; kiểm ba liên kết và URL trực tiếp; kiểm UI và hợp đồng/route không có chức năng bị ẩn. Đối chiếu dữ liệu trước/sau khi mở trang; chạy hồi quy local với dữ liệu thử trên Nhập hàng, Trả hàng nhập, tồn, giá vốn, công nợ, bút toán Sổ quỹ đang được hỗ trợ và snapshot chứng từ. Không đóng toàn bộ TEST-10 hay coi hồi quy local là UAT.
+- [x] **68 · FE-28:** thêm trang chỉ đọc ở Thiết lập → Mua hàng cho Admin, tái sử dụng khung điều hướng hiện có. Gắn lối vào dành cho Admin từ trang danh sách Nhà cung cấp, Nhập hàng và Trả hàng nhập. Staff có quyền nghiệp vụ vẫn dùng các màn đó nhưng không thấy nút và không vào được trang thiết lập bằng URL trực tiếp. Không thêm form, nút lưu, dữ liệu giả hay menu nghiệp vụ thứ tư.
+- [x] **68 · Xác định phạm vi BE-31 (không triển khai API):** ghi nhận không có API cấu hình cần triển khai trong phạm vi hiện tại. Không dựng endpoint giả, endpoint cho chi phí nhập, migration hay kho cấu hình riêng. Không đánh dấu BE-31 hoàn thành triển khai; cập nhật lịch sau khi chốt cách ghi nhận phạm vi.
+- [x] **69 · TEST-10 (phần Mua hàng):** kiểm Admin/Staff/khách chưa đăng nhập; kiểm ba liên kết và URL trực tiếp; kiểm UI và hợp đồng/route không có chức năng bị ẩn. Đối chiếu dữ liệu trước/sau khi mở trang; chạy hồi quy local với dữ liệu thử trên Nhập hàng, Trả hàng nhập, tồn, giá vốn, công nợ, bút toán Sổ quỹ đang được hỗ trợ và snapshot chứng từ. Không đóng toàn bộ TEST-10 hay coi hồi quy local là UAT.
 
 | Phạm vi đặc tả | Cách xử lý |
 | --- | --- |
