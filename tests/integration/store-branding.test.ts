@@ -8,7 +8,7 @@ import { makeDb, sql } from '../../apps/server/src/platform/db.js';
 import { migrations } from '../../apps/server/src/platform/migrations.js';
 import { processPdfJob } from '../../apps/server/src/platform/pdf-jobs.js';
 import { Storage } from '../../apps/server/src/platform/storage.js';
-import { renderReceiptHtml } from '../../apps/server/src/modules/documents/receipt-pdf.js';
+import { renderA4Html, renderReceiptHtml } from '../../apps/server/src/modules/documents/receipt-pdf.js';
 import { renderPurchaseReturnHtml } from '../../apps/server/src/modules/documents/purchase-return-pdf.js';
 
 const schema = 'branding72_' + randomUUID().replaceAll('-', '');
@@ -167,6 +167,12 @@ async function businessState() {
   `.execute(db)).rows.map(row => row.record)));
   return Object.fromEntries(businessTables.map((table, index) => [table, rows[index]!]));
 }
+// Chromium timestamps vary between renders. Keep all page, font and image streams in the comparison.
+function pdfDigest(pdf: Buffer) {
+  const normalized = pdf.toString('latin1').replace(/\/(CreationDate|ModDate) \(D:\d{14}/gu, '/$1 (D:00000000000000');
+  return createHash('sha256').update(normalized, 'latin1').digest('hex');
+}
+
 async function postedReceipt(paid = '0', quantity = 4, unitPriceMinor = '123456') {
   const draft = await mut('POST', receipts + '/workspace', {
     supplierId, requestId: randomUUID(), discountType: 'AMOUNT', discountValue: '0',
@@ -295,12 +301,16 @@ it.skipIf(!browserRequired)('keeps historic logos and metadata through S3, recei
     expect(response.rawPayload.subarray(0, 5).toString()).toBe('%PDF-');
   }
   expect(pdf.rawPayload.equals(staffPdf.rawPayload)).toBe(false);
+  const swappedLogo = await renderA4Html(renderReceiptHtml(aDoc.snapshot, { bytes: b, type: 'image/png' }));
+  expect(pdfDigest(receiptPdf.rawPayload)).not.toBe(pdfDigest(swappedLogo));
   for (const [doc, bytes, name, unitPrice, total, firstPdf] of [
     [aDoc, a, 'Mya A', '120.000,125', '960.001', receiptPdf],
     [bDoc, b, 'Mya B', '125.000,125', '1.000.001', receiptBPdf],
   ] as const) {
     const html = renderReceiptHtml(doc.snapshot, { bytes, type: 'image/png' });
     for (const content of [name, unitPrice, total, bytes.toString('base64')]) expect(html).toContain(content);
+    const expectedPdf = await renderA4Html(html);
+    expect(pdfDigest(firstPdf.rawPayload)).toBe(pdfDigest(expectedPdf));
     const replayed = await read('/api/v1/documents/' + doc.id + '/pdf');
     expect(replayed.statusCode).toBe(200);
     expect(replayed.rawPayload.equals(firstPdf.rawPayload)).toBe(true);
