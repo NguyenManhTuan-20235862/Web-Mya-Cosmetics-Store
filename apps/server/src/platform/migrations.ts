@@ -42,6 +42,8 @@ import { up as stocktakeDrafts, down as rollbackStocktakeDrafts } from '../../mi
 import { up as productImages, down as rollbackProductImages } from '../../migrations/016-product-images.js';
 import { up as documentCounters } from '../../migrations/015-document-counters.js';
 
+import { up as customerFoundation, down as rollbackCustomerFoundation } from '../../migrations/041-customer-directory-foundation.js';
+
 export const migrations = {
   '001_initial': { up: initial },
   '002_product_base_units': { up: productBaseUnits },
@@ -82,6 +84,7 @@ export const migrations = {
   '038_store_profile': { up: storeProfile, down: rollbackStoreProfile },
   '039_store_branding': { up: storeBranding, down: rollbackStoreBranding },
   '040_purchase_return_pdf': { up: purchaseReturnPdf, down: rollbackPurchaseReturnPdf },
+  '041_customer_directory_foundation': { up: customerFoundation, down: rollbackCustomerFoundation },
 };
 
 export async function migrate(db: Kysely<Schema>, migrationTableSchema?: string) {
