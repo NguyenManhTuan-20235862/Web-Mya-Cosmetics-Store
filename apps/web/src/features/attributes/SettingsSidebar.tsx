@@ -1,15 +1,37 @@
-import { NavLink } from 'react-router';
+import { useState } from 'react';
+import { Link, NavLink } from 'react-router';
 import { goodsUnitsPath } from '../units/unit-catalog.js';
 import { usersSettingsPath } from '../users/UserSettings.js';
 import { purchaseSettingsPath } from '../purchase-settings/purchase-settings-link.js';
 import { goodsAttributesPath } from './attribute-catalog.js';
 
+const pages = [
+  { name: 'Thiết lập hàng hóa', href: '/settings/goods' },
+  { name: 'Đơn vị tính', href: goodsUnitsPath },
+  { name: 'Thuộc tính', href: goodsAttributesPath },
+  { name: 'Quản lý người dùng', href: usersSettingsPath },
+  { name: 'Mua hàng', href: purchaseSettingsPath },
+];
+
+const normalize = (s: string) => s.toLocaleLowerCase('vi').normalize('NFD').replace(/\p{Diacritic}/gu, '').replace(/đ/g, 'd').trim();
+
+export function SettingsSearch({ label = 'Tìm thiết lập', extra = [] }: {
+  label?: string;
+  extra?: { name: string; href: string }[];
+}) {
+  const [search, setSearch] = useState('');
+  const query = normalize(search);
+  const matches = [...pages, ...extra].filter(item => normalize(item.name).includes(query));
+  return <>
+    <label className="field">{label}<input type="search" value={search} onChange={e => setSearch(e.target.value)} /></label>
+    {query && <nav aria-label="Kết quả tìm kiếm">{matches.length ? matches.map(item => item.href.startsWith('#')
+      ? <a key={item.name} href={item.href}>{item.name}</a>
+      : <Link key={item.href} to={item.href}>{item.name}</Link>) : <p>Không có kết quả.</p>}</nav>}
+  </>;
+}
+
 export function SettingsSidebar({ label }: { label: string }) {
   return <aside><nav aria-label={label}>
-    <NavLink to="/settings/goods" end>Thiết lập hàng hóa</NavLink>
-    <NavLink to={goodsUnitsPath}>Đơn vị tính</NavLink>
-    <NavLink to={goodsAttributesPath}>Thuộc tính</NavLink>
-    <NavLink to={usersSettingsPath}>Quản lý người dùng</NavLink>
-    <NavLink to={purchaseSettingsPath} end>Mua hàng</NavLink>
+    {pages.map(page => <NavLink key={page.href} to={page.href} end>{page.name}</NavLink>)}
   </nav></aside>;
 }

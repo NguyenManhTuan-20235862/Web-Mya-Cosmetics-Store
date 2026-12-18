@@ -35,6 +35,30 @@ test('Admin opens purchase settings from the sidebar and all three purchase list
   }
 });
 
+test('settings search finds enabled pages with and without accents and excludes deferred costs', async ({ page }) => {
+  await fixture(page, 'ADMIN');
+  await page.goto('/settings/goods');
+  const results = page.getByRole('navigation', { name: 'Kết quả tìm kiếm' });
+  const search = page.getByLabel('Tìm thiết lập hàng hóa');
+  const purchase = results.getByRole('link', { name: 'Mua hàng', exact: true });
+  for (const query of ['Mua hàng', '  MUA HANG  ']) {
+    await search.fill(query);
+    await expect(purchase).toHaveAttribute('href', path);
+  }
+  await search.press('Tab');
+  await expect(purchase).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/\/settings\/purchase$/);
+  const shared = page.getByLabel('Tìm thiết lập', { exact: true });
+  for (const query of ['Chi phí nhập', 'chi phi nhap', 'Đặt hàng nhập', 'Mua dịch vụ']) {
+    await shared.fill(query);
+    await expect(results).toHaveText('Không có kết quả.');
+  }
+  await shared.fill('quan ly nguoi dung');
+  await results.getByRole('link', { name: 'Quản lý người dùng' }).click();
+  await expect(page).toHaveURL(/\/settings\/users$/);
+});
+
 test('Staff keeps purchase access but sees no settings links or direct page', async ({ page }) => {
   await fixture(page, 'STAFF');
   for (const { url, heading } of entries) {
@@ -68,7 +92,10 @@ test('narrow purchase settings is read-only, does not call purchase APIs and omi
   const content = page.getByRole('article');
   await expect(content.getByRole('heading', { name: linkName, exact: true })).toBeVisible();
   await expect(content.getByText(/chỉ đọc/i)).toBeVisible();
-  await expect(content.locator('form, button, input, select, textarea, [role="switch"]')).toHaveCount(0);
+  await expect(content.getByRole('searchbox', { name: 'Tìm thiết lập' })).toBeVisible();
+  await expect(content.locator('form, button, input:not([type="search"]), select, textarea, [role="switch"]')).toHaveCount(0);
+  await content.getByRole('searchbox').fill('mua hang');
+  await expect(content.getByRole('link', { name: 'Mua hàng', exact: true })).toBeVisible();
   await expect(content.getByText(/chi phí nhập|đặt hàng nhập|mua dịch vụ/i)).toHaveCount(0);
   expect(await page.locator('html').evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
   expect(requests).toEqual([]);

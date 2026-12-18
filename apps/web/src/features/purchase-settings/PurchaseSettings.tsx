@@ -1,4 +1,4 @@
-import { SettingsSidebar } from '../attributes/SettingsSidebar.js';
+import { SettingsSearch, SettingsSidebar } from '../attributes/SettingsSidebar.js';
 import '../attributes/goods-settings.css';
 
 export function PurchaseSettings() {
@@ -10,6 +10,7 @@ export function PurchaseSettings() {
         <h1>Thiết lập Mua hàng</h1>
         <p>Chỉ đọc. Các quy tắc dưới đây áp dụng cho toàn cửa hàng.</p>
       </header>
+      <SettingsSearch />
       <section aria-labelledby="purchase-policy">
         <h2 id="purchase-policy">Quy tắc mua hàng</h2>
         <dl className="goods-policy-list">

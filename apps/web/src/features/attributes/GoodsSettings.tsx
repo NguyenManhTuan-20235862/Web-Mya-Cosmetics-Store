@@ -6,8 +6,7 @@ import { listUnits, unitsKey, goodsUnitsPath } from '../units/unit-catalog.js';
 import { listProductAttributes, productAttributesKey, goodsAttributesPath } from './attribute-catalog.js';
 import { catalogSettingsPages } from './catalog-settings-pages.js';
 import { orderSettingsPath, transactionTimeSection } from '../orders/OrderSettings.js';
-import { usersSettingsPath } from '../users/UserSettings.js';
-import { SettingsSidebar } from './SettingsSidebar.js';
+import { SettingsSearch, SettingsSidebar } from './SettingsSidebar.js';
 import './goods-settings.css';
 
 const sections = [
@@ -16,14 +15,11 @@ const sections = [
   { id: 'thiet-lap-khac', name: 'Thiết lập khác' },
   { id: 'gia-von', name: 'Giá vốn và tồn kho' },
 ] as const;
-const normalize = (s: string) => s.toLocaleLowerCase('vi').normalize('NFD').replace(/\p{Diacritic}/gu, '').replace(/đ/g, 'd').trim();
 const catalogs = catalogSettingsPages;
 const targets = [
-  { name: 'Quản lý người dùng', href: usersSettingsPath },
   { name: 'Mã vạch', href: '#thong-tin' },
   { name: 'Cho phép thay đổi thời gian giao dịch', href: orderSettingsPath + '#' + transactionTimeSection },
   ...sections.map(s => ({ name: s.name, href: '#' + s.id })),
-  { name: 'Đơn vị tính', href: goodsUnitsPath }, { name: 'Thuộc tính', href: goodsAttributesPath },
   ...catalogs.map(c => ({ name: c.name, href: '#' + c.kind })),
 ];
 
@@ -35,11 +31,9 @@ function CatalogCount({ kind, name, path }: typeof catalogs[number]) {
 }
 
 export function GoodsSettings() {
-  const [search, setSearch] = useState('');
   const [active, setActive] = useState<string>(sections[0].id);
   const units = useQuery({ queryKey: unitsKey, queryFn: listUnits });
   const attributes = useQuery({ queryKey: productAttributesKey, queryFn: listProductAttributes });
-  const matches = targets.filter(item => normalize(item.name).includes(normalize(search)));
   useEffect(() => {
     const update = () => {
       let current: string = sections[0].id;
@@ -53,10 +47,7 @@ export function GoodsSettings() {
   return <div className="goods-settings-layout">
     <SettingsSidebar label="Thiết lập hàng hóa" />
     <article><h1>Thiết lập hàng hóa</h1>
-      <label className="field">Tìm thiết lập hàng hóa<input value={search} onChange={e => setSearch(e.target.value)} /></label>
-      {search && <nav aria-label="Kết quả tìm kiếm">{matches.length ? matches.map(s => s.href.startsWith('#')
-        ? <a key={s.name} href={s.href}>{s.name}</a>
-        : <Link key={s.href} to={s.href}>{s.name}</Link>) : <p>Không có kết quả.</p>}</nav>}
+      <SettingsSearch label="Tìm thiết lập hàng hóa" extra={targets} />
       <section tabIndex={-1} id="thong-tin"><h2>Thông tin hàng hóa</h2><p>Mã vạch luôn được hỗ trợ và không bắt buộc.</p></section>
       <section tabIndex={-1} id="danh-muc"><h2>Danh mục hàng hóa</h2>
         <p><Link to={goodsUnitsPath}>Đơn vị tính</Link> {units.isPending ? 'Đang tải…' : units.isError ? <>Không tải được <button type="button" onClick={() => void units.refetch()}>Thử lại</button></> : units.data.length}</p>
