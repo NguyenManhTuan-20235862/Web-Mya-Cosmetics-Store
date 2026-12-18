@@ -39,23 +39,31 @@ function columnName(index:number){
   while(num>0){num--;name=String.fromCharCode(65+num%26)+name;num=Math.floor(num/26);}
   return name;
 }
-function workbookCell(cell:ExportCell,ref:string,header:boolean){
+function workbookCell(cell:ExportCell,ref:string,header:boolean,decimalAmount:boolean){
   const start='<c r="'+ref+'"';
   if(cell===null)return start+'/>';
   if(cell instanceof Date)return start+' s="1"><v>'+excelDate(cell)+'</v></c>';
   if(typeof cell==='number')return Number.isFinite(cell)?start+'><v>'+cell+'</v></c>':start+'/>';
+  // Excel retains at most 15 significant digits; preserve larger amounts as literal text.
+  // Only opt-in financial columns use this rule; numeric-looking codes are never converted.
+  if (!header && decimalAmount && /^-?\d+(?:\.\d+)?$/u.exec(cell)?.[0] === cell) {
+    const digits=cell.replace(/[-.]/gu,'').replace(/^0+|0+$/gu,'');
+    if (digits.length<=15) return start+'><v>'+cell+'</v></c>';
+    return start+' t="inlineStr"><is><t>'+cell+'</t></is></c>';
+  }
   return start+(header?' s="2"':'')+' t="inlineStr"><is><t xml:space="preserve">'+xml(normalizedText(cell))+'</t></is></c>';
 }
-async function xlsxBytes(headers:readonly string[],items:readonly (readonly ExportCell[])[],sheetName:string,textColumns:readonly number[]){
+async function xlsxBytes(headers:readonly string[],items:readonly (readonly ExportCell[])[],sheetName:string,textColumns:readonly number[],decimalAmountColumns:readonly number[]){
   const col=headers.map((_,i)=>columnName(i));
   const formatted=[...new Set(textColumns)].filter(index=>Number.isInteger(index)&&index>=0&&index<col.length).sort((a,b)=>a-b);
   const textStyles=formatted.length>0;
   const columnStyles=textStyles
     ? '<cols>'+formatted.map(index=>'<col min="'+(index+1)+'" max="'+(index+1)+'" style="3"/>').join('')+'</cols>'
     : '';
+  const decimalAmounts=new Set(decimalAmountColumns.filter(index=>!formatted.includes(index)));
   const rows=[headers,...items].map((cells,index)=>{
     const row=index+1;
-    return '<row r="'+row+'">'+cells.map((value,i)=>workbookCell(value,col[i]!+row,index===0)).join('')+'</row>';
+    return '<row r="'+row+'">'+cells.map((value,i)=>workbookCell(value,col[i]!+row,index===0,decimalAmounts.has(i))).join('')+'</row>';
   }).join('');
   return zipParts([
     ['[Content_Types].xml',prefix+'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'+
@@ -86,8 +94,8 @@ export function renderExportName(prefixName:'HangHoa_TongQuan'|'TheKho_ChiTiet'|
   const p=dateParts(value);
   return prefixName+'_'+p.year+p.month+p.day+'-'+p.hour+p.minute+'.'+format;
 }
-export async function renderTableExport(format:ExportFormat,headers:readonly string[],rows:readonly (readonly ExportCell[])[],sheetName='Hàng hóa',options:{textColumns?:readonly number[]}={}){
+export async function renderTableExport(format:ExportFormat,headers:readonly string[],rows:readonly (readonly ExportCell[])[],sheetName='Hàng hóa',options:{textColumns?:readonly number[];decimalAmountColumns?:readonly number[]}={}){
   return format==='csv'
     ? {type:'text/csv; charset=utf-8',body:Buffer.from('\ufeff'+[headers,...rows].map(row=>row.map(csvCell).join(',')).join('\r\n')+'\r\n','utf8')}
-    : {type:excelType,body:await xlsxBytes(headers,rows,sheetName,options.textColumns??[])};
+    : {type:excelType,body:await xlsxBytes(headers,rows,sheetName,options.textColumns??[],options.decimalAmountColumns??[])};
 }

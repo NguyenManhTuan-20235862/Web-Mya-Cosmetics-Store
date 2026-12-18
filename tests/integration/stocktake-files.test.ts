@@ -1,3 +1,4 @@
+import { zipEntry } from '../xlsx-zip-fixture.js';
 import { inflateRawSync } from 'node:zlib';
 import { createHash, randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, expect, it } from 'vitest';
@@ -189,6 +190,12 @@ it('admits 17 grounded columns, hides saved financial keys from Staff, and expor
   const exact = await receiver('POST',outbound,payload);
   expect(exact.statusCode,exact.body).toBe(200);
   expect(exact.body).toContain('"admin","2026-12-18 00:00",2,-1,2,3,"10.123456","12.123456","2.000000"');
+  const workbook = await receiver('POST', outbound, { ...payload, format: 'xlsx' });
+  expect(workbook.statusCode, workbook.body).toBe(200);
+  const sheet = zipEntry(workbook.rawPayload, 'xl/worksheets/sheet1.xml');
+  expect(sheet).toContain('<c r="G2"><v>10.123456</v></c>');
+  expect(sheet).toContain('<c r="H2"><v>12.123456</v></c>');
+  expect(sheet).toContain('<c r="I2"><v>2.000000</v></c>');
   const visible = await get(path+'?q='+encodeURIComponent(draft.code),'creator');
   expect(visible.json().items).toMatchObject([{ valueVnd:null,increaseValueVnd:null,decreaseValueVnd:null }]);
 });
