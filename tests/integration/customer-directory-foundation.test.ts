@@ -34,8 +34,23 @@ it('keeps immutable profile links, permits shared phones, isolates address roles
     expect(await hasDuplicateCustomerPhone(db, '0901234567', a.id)).toBe(true);
     expect(b.id).not.toBe(a.id);
     await expect(db.insertInto('customers').values({ ...base, code: 'kh01' }).execute()).rejects.toMatchObject({ code: '23505' });
-    await expect(db.insertInto('customers').values({ ...base, code: 'KH03', name: ' ' }).execute()).rejects.toMatchObject({ code: '23514' });
+    const other = await db.insertInto('users').values({ issuer: 'fixture', subject: randomUUID(), role: 'STAFF',
+      username: null, display_name: 'Other' }).returning('id').executeTakeFirstOrThrow();
+    for (const change of [{ id: randomUUID() }, { created_by: other.id }, { created_at: new Date(0) }]) {
+      await expect(db.updateTable('customers').set(change).where('id', '=', b.id).execute())
+        .rejects.toMatchObject({ code: '23514' });
+    }
+    for (const blank of [' ', '\t', '\n', '\r\n', '\u00a0', '\u3000']) {
+      for (const fields of [{ name: blank }, { code: blank }, { name: blank + 'Tên' }, { code: 'KH03' + blank }]) {
+        await expect(db.insertInto('customers').values({ ...base, code: 'KH03', ...fields }).execute())
+          .rejects.toMatchObject({ code: '23514' });
+      }
+    }
     const shared = { customer_id: a.id, label: 'Nhà', address_line: 'Đường thử' };
+    for (const fields of [{ label: '\t' }, { recipient: '\n' }, { address_line: ' \u00a0\t' }]) {
+      await expect(db.insertInto('customer_addresses').values({ ...shared, purpose: 'PROFILE', ...fields })
+        .execute()).rejects.toMatchObject({ code: '23514' });
+    }
     await db.insertInto('customer_addresses').values([
       { ...shared, purpose: 'PROFILE' }, { ...shared, purpose: 'BILLING' },
     ]).execute();
