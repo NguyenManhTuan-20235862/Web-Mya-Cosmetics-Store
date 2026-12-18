@@ -33,6 +33,7 @@ function ReturnDetails({ id, sectionId, access, refresh }: { id: string; section
   const detail = useQuery({
     queryKey: returnDetailKey(access.accountId, id),
     queryFn: ({ signal }) => purchaseReturns.detail(id, signal),
+    refetchInterval: query => query.state.data?.documentStatus === 'PENDING' ? 3000 : false,
   });
   const row = detail.data;
   return <section className="receipt-inline" aria-label="Chi tiết phiếu trả" id={sectionId}>
@@ -69,7 +70,12 @@ function ReturnDetails({ id, sectionId, access, refresh }: { id: string; section
           to={newPurchaseReturnPath + '?' + idString('copy', row.id)}>Sao chép thành nháp</Link>}
         {row.canEditNote && <ReturnNoteOrCancel row={row} mode="note" onDone={refresh} />}
         {row.canComplete && access.canComplete && <CompleteReturn row={row} key={row.version} onDone={refresh} />}
-        {row.status === 'RETURNED' && access.canPrint && <PrintReturn row={row} admin={access.admin} />}
+        {row.status === 'RETURNED' && access.canPrint && (row.documentStatus === 'READY'
+          ? <a className="button secondary" href={'/api/v1/purchase-returns/' + encodeURIComponent(row.id) + '/pdf'}
+            target="_blank" rel="noreferrer">Mở PDF</a>
+          : row.documentStatus === 'PENDING' ? <span role="status">Đang tạo PDF…</span>
+            : row.documentStatus === 'FAILED' ? <span role="status">Không tạo được PDF.</span>
+              : <PrintReturn row={row} admin={access.admin} />)}
       </div>
     </> : <p role="status">Đang tải phiếu trả…</p>}
   </section>;

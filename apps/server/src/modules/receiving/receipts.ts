@@ -4,6 +4,7 @@ import { z } from 'zod';
 import type { Schema } from '../../platform/db.js';
 import { postStock, withStockTransaction } from '../inventory/post.js';
 import { Problem } from '../../platform/problem.js';
+import { captureStoreBrand } from '../store-profile/store-brand.js';
 import { receiptSnapshotSchema } from './receipt-snapshot.js';
 
 const lineSchema = z.object({
@@ -148,13 +149,14 @@ export async function completeReceipt(db: Kysely<Schema>, actor: string, id: str
       ...(line.unit_name ? { unitName: line.unit_name, unitFactor: line.unit_factor, quantityBase: line.quantity_base } : {}),
       lineTotalMinor: (BigInt(line.quantity) * BigInt(line.unit_price_minor)).toString(),
     }));
-    const snapshot = {
+    const storeBrand = await captureStoreBrand(trx);
+    const snapshot = { storeBrand,
       templateVersion: 'receipt-v1', code: receipt.code, supplier: receipt.supplier_name, note: receipt.note,
       completedAt: completedAt.toISOString(), lines: snapshotLines,
       totalMinor: snapshotLines.reduce((sum, line) => sum + BigInt(line.lineTotalMinor), 0n).toString(),
     };
     const document = await trx.insertInto('documents').values({
-      receipt_id: id, status: 'PENDING', snapshot: JSON.stringify(snapshot), object_key: null, sha256: null,
+      receipt_id: id, brand_logo_asset_id: storeBrand.logoAssetId, status: 'PENDING', snapshot: JSON.stringify(snapshot), object_key: null, sha256: null,
     }).returning('id').executeTakeFirstOrThrow();
     await trx.insertInto('jobs').values({ document_id: document.id, status: 'PENDING', lease_until: null, claim_token: null, last_error: null }).execute();
     await trx.insertInto('audit_logs').values({

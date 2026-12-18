@@ -27,8 +27,7 @@ beforeAll(async () => {
   await root.schema.createSchema(namespace).execute();
   url.searchParams.set('options', '-c search_path=' + namespace);
   db = makeDb(url.href);
-  for (const [key, migration] of Object.entries(migrations)) {
-    if (key > '033_stocktake_finalization') break;
+  for (const migration of Object.values(migrations)) {
     await db.transaction().execute(trx => migration.up(trx as unknown as Parameters<typeof migration.up>[0]));
   }
   const account = async (role: 'ADMIN' | 'STAFF') =>

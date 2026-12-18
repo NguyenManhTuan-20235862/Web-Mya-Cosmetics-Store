@@ -3,6 +3,7 @@ import { Problem } from '../../platform/problem.js';
 import { provinces, wards } from './vn-2025-07-01.js';
 
 const provinceNames = new Map(provinces);
+const wardNames = new Map(wards.map(([code, , name]) => [code, name]));
 const wardParents = new Map(wards.map(([code, parent]) => [code, parent]));
 const toItem = ([code, name]: readonly [string, string]) => ({ code, name });
 const provinceItems = provinces.map(toItem);
@@ -19,6 +20,9 @@ export const administrativeAreasQuery = z.strictObject({ provinceCode: provinceC
 export const hasProvince = (code: string) => provinceNames.has(code);
 export const wardBelongsTo = (ward: string, province: string) => wardParents.get(ward) === province;
 
+export function administrativeAreaNames(province: string | null, ward: string | null) {
+  return { province: province ? provinceNames.get(province) ?? null : null, ward: ward ? wardNames.get(ward) ?? null : null };
+}
 export function listAdministrativeAreas(provinceCode?: string) {
   if (provinceCode !== undefined && !hasProvince(provinceCode)) {
     throw new Problem(422, 'INVALID_PROVINCE', 'Tỉnh/Thành phố không có trong danh mục.');

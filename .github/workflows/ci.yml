@@ -34,6 +34,7 @@ jobs:
       - run: pnpm build
       - run: pnpm audit --audit-level high
       - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm --filter @mya/server exec playwright install chromium
       - run: pnpm test:ui
       - run: docker compose -f infra/compose.yaml up -d --wait --wait-timeout 220
       - run: cp .env.example .env

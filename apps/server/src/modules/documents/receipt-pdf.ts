@@ -1,35 +1,56 @@
 import { chromium } from 'playwright';
 import { receiptSnapshotSchema } from '../receiving/receipt-snapshot.js';
 
-const htmlEscape = (s: string) => s.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
+import type { storeBrandSchema } from '../store-profile/store-brand.js';
+import type { z } from 'zod';
+
+export type PrintLogo = { bytes: Buffer; type: 'image/jpeg' | 'image/png' | 'image/webp' };
+export const escapeReceiptText = (s: string) => s.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
   .replaceAll('"', '&quot;').replaceAll("'", '&#39;');
 const vnd = new Intl.NumberFormat('vi-VN');
-const format = (s: string) => {
+export const printMoney = (s: string) => {
   const [whole, fraction] = s.split('.');
   const decimals = fraction?.replace(/0+$/u, '');
   return vnd.format(BigInt(whole!)) + (decimals ? ',' + decimals : '');
 };
 
-export function renderReceiptHtml(value: unknown) {
+export const printTime = (value: string) =>
+  new Intl.DateTimeFormat('vi-VN', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Asia/Ho_Chi_Minh' }).format(new Date(value));
+
+export function storeHeaderHtml(brand: z.infer<typeof storeBrandSchema> | undefined, logo?: PrintLogo) {
+  if (!brand) return '<p>Mya Cosmetics Store</p>';
+  if (brand.logoAssetId !== null && !logo) throw new Error('Pinned store logo is not available');
+  const e = escapeReceiptText;
+  const image = brand.logoAssetId && logo
+    ? '<img class="store-print-logo" alt="Logo cửa hàng" src="data:' + logo.type + ';base64,' + logo.bytes.toString('base64') + '">' : '';
+  return image + '<p><strong>' + e(brand.name) + '</strong></p>' +
+    (brand.address ? '<p>' + e(brand.address) + '</p>' : '') + (brand.phone ? '<p>' + e(brand.phone) + '</p>' : '');
+}
+
+export function renderReceiptHtml(value: unknown, logo?: PrintLogo) {
   const doc = receiptSnapshotSchema.parse(value);
-  const date = new Intl.DateTimeFormat('vi-VN', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Asia/Ho_Chi_Minh' }).format(new Date(doc.completedAt));
-  const rows = doc.lines.map(line => `<tr><td>${htmlEscape(line.sku)}</td><td>${htmlEscape(line.name)}</td>
-    <td>${line.quantity}${line.unitName ? ' ' + htmlEscape(line.unitName) : ''}</td><td>${format(line.unitPriceMinor)}</td><td>${format(line.lineTotalMinor)}</td></tr>`).join('');
+  const date = printTime(doc.completedAt);
+  const rows = doc.lines.map(line => `<tr><td>${escapeReceiptText(line.sku)}</td><td>${escapeReceiptText(line.name)}</td>
+    <td>${line.quantity}${line.unitName ? ' ' + escapeReceiptText(line.unitName) : ''}</td><td>${printMoney(line.unitPriceMinor)}</td><td>${printMoney(line.lineTotalMinor)}</td></tr>`).join('');
   return `<!doctype html><html lang="vi"><meta charset="utf-8">
     <style>body{font:14px 'Noto Sans',Arial,sans-serif;color:#20252a}
     table{border-collapse:collapse;width:100%;margin:16px 0}td,th{padding:8px;border:1px solid #ddd}
-    th{background:#f4f4f4;text-align:left}h1{margin-bottom:0}thead{display:table-header-group}tr{break-inside:avoid}</style>
-    <p>Mya Cosmetics Store</p><h1>Phiếu nhập kho</h1>
-    <p>Mã phiếu: ${htmlEscape(doc.code)} · ${htmlEscape(date)}</p>
-    <p>Nhà cung cấp: ${htmlEscape(doc.supplier)}</p>
+    th{background:#f4f4f4;text-align:left}h1{margin-bottom:0}thead{display:table-header-group}tr{break-inside:avoid}
+    .store-print-logo{display:block;max-height:20mm;max-width:55mm;width:auto;height:auto;object-fit:contain}</style>
+    ${storeHeaderHtml(doc.storeBrand, logo)}<h1>Phiếu nhập kho</h1>
+    <p>Mã phiếu: ${escapeReceiptText(doc.code)} · ${escapeReceiptText(date)}</p>
+    <p>Nhà cung cấp: ${escapeReceiptText(doc.supplier)}</p>
     <table><thead><tr><th>SKU</th><th>Hàng hóa</th><th>SL</th><th>Đơn giá (₫)</th><th>Thành tiền (₫)</th></tr></thead><tbody>${rows}</tbody></table>
-    ${doc.merchandiseMinor !== undefined ? '<p>Tiền hàng sau giảm dòng: ' + format(doc.merchandiseMinor) +
-      ' ₫ · Giảm toàn phiếu: ' + format(doc.discountMinor ?? '0') + ' ₫</p>' : ''}
-    ${doc.paidMinor !== undefined ? '<p>Đã trả: ' + format(doc.paidMinor) + ' ₫</p>' : ''}
-    <p><strong>Tổng tiền: ${format(doc.totalMinor)} ₫</strong></p><p>Ghi chú: ${htmlEscape(doc.note)}</p></html>`;
+    ${doc.merchandiseMinor !== undefined ? '<p>Tiền hàng sau giảm dòng: ' + printMoney(doc.merchandiseMinor) +
+      ' ₫ · Giảm toàn phiếu: ' + printMoney(doc.discountMinor ?? '0') + ' ₫</p>' : ''}
+    ${doc.paidMinor !== undefined ? '<p>Đã trả: ' + printMoney(doc.paidMinor) + ' ₫</p>' : ''}
+    <p><strong>Tổng tiền: ${printMoney(doc.totalMinor)} ₫</strong></p><p>Ghi chú: ${escapeReceiptText(doc.note)}</p></html>`;
 }
-export async function renderReceiptPdf(snapshot: unknown) {
-  const html = renderReceiptHtml(snapshot);
+export function renderReceiptPdf(snapshot: unknown, logo?: PrintLogo) {
+  return renderA4Html(renderReceiptHtml(snapshot, logo));
+}
+
+export async function renderA4Html(html: string) {
   const browser = await chromium.launch({ headless: true, timeout: 15_000 });
   try {
     const context = await browser.newContext({ javaScriptEnabled: false, offline: true, serviceWorkers: 'block' });

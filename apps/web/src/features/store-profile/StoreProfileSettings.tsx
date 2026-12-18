@@ -4,6 +4,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '@mya/api-client';
 import { SettingsSearch, SettingsSidebar } from '../attributes/SettingsSidebar.js';
 import '../attributes/goods-settings.css';
+import { StoreLogoEditor } from './StoreLogoEditor.js';
 import './store-profile.css';
 
 const profilePath = '/api/v1/settings/store-profile';
@@ -228,6 +229,7 @@ export function StoreProfileSettings({ accountId }: { accountId: string }) {
             }} onClose={() => setEditing(undefined)} />}
         </Dialog.Root>
       </section>}
+      {data && <StoreLogoEditor profile={data} onSaved={next => cache.setQueryData(queryKey, next)} />}
     </article>
   </div>;
 }

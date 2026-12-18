@@ -4,7 +4,12 @@ import type { Schema } from '../../platform/db.js';
 import { Problem } from '../../platform/problem.js';
 import { hasProvince, provinceCodeInput, wardBelongsTo, wardCodeInput } from '../administrative-areas/catalog.js';
 
-const profileId = '00000000-0000-4000-8000-000000000001';
+export const storeProfileId = '00000000-0000-4000-8000-000000000001';
+export function assertStoreProfileVersion(actual: number, expected: number) {
+  if (actual !== expected) {
+    throw new Problem(409, 'STORE_PROFILE_VERSION_CONFLICT', 'Hồ sơ đã được cập nhật ở phiên khác. Hãy tải bản mới trước khi lưu.');
+  }
+}
 const validPhone = /^(?:0|\+84)(?:[35789][0-9]{8}|2[0-9]{9})$/u;
 const strip = (value: string) => value.trim().normalize('NFC');
 const safeText = (limit: number) => z.string().max(limit).regex(/^[^\p{Cc}]*$/u, 'Không nhập ký tự điều khiển.');
@@ -26,20 +31,18 @@ type ProfileRow = Selectable<Schema['store_profile']>;
 const fields = (row: ProfileRow) => ({
   name: row.name, phone: row.phone, addressLine: row.address_line, provinceCode: row.province_code, wardCode: row.ward_code,
 });
-function response(row: ProfileRow, accessUrl: string) {
-  return { ...fields(row), countryCode: 'VN' as const, accessUrl, logo: null, version: row.version, updatedAt: row.updated_at.toISOString() };
+export function storeProfileResponse(row: ProfileRow, accessUrl: string) {
+  return { ...fields(row), countryCode: 'VN' as const, accessUrl, logo: row.logo_asset_id ? { id: row.logo_asset_id } : null, version: row.version, updatedAt: row.updated_at.toISOString() };
 }
 export async function readStoreProfile(db: Kysely<Schema>, accessUrl: string) {
-  const row = await db.selectFrom('store_profile').selectAll().where('id', '=', profileId).executeTakeFirstOrThrow();
-  return response(row, accessUrl);
+  const row = await db.selectFrom('store_profile').selectAll().where('id', '=', storeProfileId).executeTakeFirstOrThrow();
+  return storeProfileResponse(row, accessUrl);
 }
 
 export async function updateStoreProfile(db: Kysely<Schema>, actorId: string, accessUrl: string, input: z.output<typeof storeProfilePatch>) {
   return db.transaction().execute(async trx => {
-    const initial = await trx.selectFrom('store_profile').selectAll().where('id', '=', profileId).forUpdate().executeTakeFirstOrThrow();
-    if (initial.version !== input.expectedVersion) {
-      throw new Problem(409, 'STORE_PROFILE_VERSION_CONFLICT', 'Hồ sơ đã được cập nhật ở phiên khác. Hãy tải bản mới trước khi lưu.');
-    }
+    const initial = await trx.selectFrom('store_profile').selectAll().where('id', '=', storeProfileId).forUpdate().executeTakeFirstOrThrow();
+    assertStoreProfileVersion(initial.version, input.expectedVersion);
     const province = input.provinceCode !== undefined ? input.provinceCode : initial.province_code;
     if (province !== null && !hasProvince(province)) throw new Problem(422, 'INVALID_PROVINCE', 'Tỉnh/Thành phố không có trong danh mục.');
     const ward = input.wardCode !== undefined ? input.wardCode
@@ -54,15 +57,15 @@ export async function updateStoreProfile(db: Kysely<Schema>, actorId: string, ac
       province_code: province, ward_code: ward,
     };
     if (Object.entries(next).every(([key, value]) => initial[key as keyof typeof next] === value)) {
-      return response(initial, accessUrl);
+      return storeProfileResponse(initial, accessUrl);
     }
     const saved = await trx.updateTable('store_profile').set({
       ...next, version: initial.version + 1, updated_at: new Date(),
-    }).where('id', '=', profileId).returningAll().executeTakeFirstOrThrow();
+    }).where('id', '=', storeProfileId).returningAll().executeTakeFirstOrThrow();
     await trx.insertInto('audit_logs').values({
-      actor_id: actorId, action: 'store_profile.updated', entity_id: profileId,
+      actor_id: actorId, action: 'store_profile.updated', entity_id: storeProfileId,
       details: JSON.stringify({ before: { ...fields(initial), version: initial.version }, after: { ...fields(saved), version: saved.version } }),
     }).execute();
-    return response(saved, accessUrl);
+    return storeProfileResponse(saved, accessUrl);
   });
 }

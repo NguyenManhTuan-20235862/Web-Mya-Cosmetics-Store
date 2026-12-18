@@ -8,7 +8,9 @@ export type StockMovementKind = 'RECEIPT' | 'STOCKTAKE' | 'POS_SALE' | 'PICKUP' 
   'PURCHASE_RETURN' | 'DELIVERY_RETURN' | 'OPENING';
 export interface Schema {
   store_profile: { id: string; name: string; phone: string | null; address_line: string | null;
-    province_code: string | null; ward_code: string | null; version: Generated<number>; updated_at: Timestamp };
+    province_code: string | null; ward_code: string | null; version: Generated<number>; updated_at: Timestamp;
+    logo_asset_id: Generated<string | null> };
+  store_logo_assets: { id: string; content_type: string; byte_size: number; sha256: string; ready: Generated<boolean>; created_at: Timestamp };
   document_counters: { prefix: string; last_number: string };
   warehouses: { id: Generated<string>; code: string; name: string; active: Generated<boolean> };
   users: { id: Generated<string>; issuer: string; subject: string; username: string | null; display_name: string; role: Role; active: Generated<boolean> };
@@ -86,7 +88,8 @@ export interface Schema {
   inventory_posts: { kind: StockMovementKind; document_id: string; warehouse_id: string; input_hash: string;
     result: ColumnType<unknown, string | null | undefined, string> };
   inventory_post_requests: { actor_id: string; kind: StockMovementKind; request_key: string; document_id: string };
-  documents: { id: Generated<string>; receipt_id: string; snapshot: Json; status: 'PENDING' | 'READY' | 'FAILED'; object_key: string | null; sha256: string | null; created_at: Timestamp };
+  documents: { id: Generated<string>; receipt_id: Generated<string | null>; purchase_return_id: Generated<string | null>;
+    brand_logo_asset_id: Generated<string | null>; staff_object_key: Generated<string | null>; snapshot: Json; status: 'PENDING' | 'READY' | 'FAILED'; object_key: string | null; sha256: string | null; created_at: Timestamp };
   jobs: { id: Generated<string>; document_id: string; status: 'PENDING' | 'RUNNING' | 'DONE' | 'FAILED'; attempts: Generated<number>; run_at: Timestamp; lease_until: Date | null; claim_token: string | null; last_error: string | null };
   product_list_column_preferences: { user_id: string; visible_columns: string[] };
   supplier_list_column_preferences: { user_id: string; visible_columns: string[] };

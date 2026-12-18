@@ -1,3 +1,5 @@
+import { up as storeBranding, down as rollbackStoreBranding } from '../../migrations/039-store-branding.js';
+import { up as purchaseReturnPdf, down as rollbackPurchaseReturnPdf } from '../../migrations/040-purchase-return-pdf.js';
 import { up as storeProfile, down as rollbackStoreProfile } from '../../migrations/038-store-profile.js';
 import { up as staffAccounts, down as rollbackStaffAccounts } from '../../migrations/037-staff-accounts.js';
 import { up as stocktakeFavorites, down as rollbackStocktakeFavorites } from '../../migrations/036-stocktake-favorites.js';
@@ -78,6 +80,8 @@ export const migrations = {
   '036_stocktake_favorites': { up: stocktakeFavorites, down: rollbackStocktakeFavorites },
   '037_staff_accounts': { up: staffAccounts, down: rollbackStaffAccounts },
   '038_store_profile': { up: storeProfile, down: rollbackStoreProfile },
+  '039_store_branding': { up: storeBranding, down: rollbackStoreBranding },
+  '040_purchase_return_pdf': { up: purchaseReturnPdf, down: rollbackPurchaseReturnPdf },
 };
 
 export async function migrate(db: Kysely<Schema>, migrationTableSchema?: string) {

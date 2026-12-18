@@ -90,3 +90,18 @@ test('retries an uncertain completion with the same key and prints a posted retu
   await expect(page.getByRole('dialog', { name: 'In phiếu THN000123' })).toContainText('PN000456');
   expect(writes).toHaveLength(2);
 });
+
+test('new posted returns wait for the stored PDF instead of printing live data', async ({ page }) => {
+  await mock(page);
+  let ready = false;
+  await page.route('**/api/v1/purchase-returns/' + returnId, route => route.fulfill({ json: {
+    ...summary, status: 'RETURNED', documentStatus: ready ? 'READY' : 'PENDING', lines: [],
+  } }));
+  await page.goto(home + '?return=' + returnId);
+  const detail = page.getByRole('region', { name: 'Chi tiết phiếu trả' });
+  await expect(detail.getByText('Đang tạo PDF…')).toBeVisible();
+  await expect(detail.getByRole('button', { name: 'In phiếu trả', exact: true })).toHaveCount(0);
+  ready = true;
+  await expect(detail.getByRole('link', { name: 'Mở PDF', exact: true }))
+    .toHaveAttribute('href', '/api/v1/purchase-returns/' + returnId + '/pdf');
+});
