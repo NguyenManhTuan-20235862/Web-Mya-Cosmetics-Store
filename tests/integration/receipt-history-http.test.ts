@@ -1,3 +1,5 @@
+import { up as addStoreProfile } from '../../apps/server/migrations/038-store-profile.js';
+import { up as addStoreBranding } from '../../apps/server/migrations/039-store-branding.js';
 import { up as addCounters } from '../../apps/server/migrations/015-document-counters.js';
 import { up as addPermissions } from '../../apps/server/migrations/014-account-permissions.js';
 import { testAccount, type Profile } from './accounts.js';
@@ -42,7 +44,7 @@ beforeAll(async () => {
   await root.schema.createSchema(schema).execute();
   url.searchParams.set('options', '-csearch_path=' + schema);
   db = makeDb(url.href);
-  for (const up of [initial, addCounters, addPermissions, addBaseUnits, addProductGroups, addVariants, addInventoryLedger, addInventoryCost, addProductUnits, addInventoryPosts, addLedgerHistory, stocktakeDrafts, stocktakeVersion, stocktakeFinalization]) {
+  for (const up of [initial, addCounters, addPermissions, addBaseUnits, addProductGroups, addVariants, addInventoryLedger, addInventoryCost, addProductUnits, addInventoryPosts, addLedgerHistory, stocktakeDrafts, stocktakeVersion, stocktakeFinalization, addStoreProfile, addStoreBranding]) {
     await db.transaction().execute(up);
   }
   warehouse = (await db.insertInto('warehouses').values({ code: 'TEST', name: 'Test warehouse' })

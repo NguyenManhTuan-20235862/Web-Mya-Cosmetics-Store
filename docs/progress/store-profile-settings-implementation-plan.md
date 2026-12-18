@@ -113,5 +113,6 @@ Chặng bên dưới là nơi thực hiện; tất cả tiêu chí vẫn cần k
 - [x] **70:** đối chiếu đủ 64 câu, đối chiếu PENDING-01/02 tự thiết kế, PENDING-03 theo kích thước ADR, PENDING-04 dùng snapshot. Ghi thiết kế dữ liệu/API và đường in legacy.
 - [x] **71:** migration, danh mục dùng chung có nguồn thật, hồ sơ/API/UI và audit; kiểm quyền, validator, no-op và hai phiên cạnh tranh.
 - [x] **72:** logo thực qua S3, giữ asset lịch sử; nối hồ sơ lúc chốt phiếu, worker mẫu A4 và quyền tài liệu. Phạm vi thực tế và bằng chứng ở [biên bản Chặng 72](stage-72-store-branding-verification.md).
-- [ ] **73:** PostgreSQL thật tách biệt + trình duyệt + PDF/S3 thử; test chuỗi Chốt A → đổi tên/địa chỉ/logo → Chốt B → in A/B/legacy; xóa và thay logo không làm mất ảnh A; staff quyền hạn đúng; xung đột và lỗi S3 giữ giá trị cũ; so sánh kho, giá vốn, công nợ và chứng từ trước/sau. UAT của chủ shop và deploy là bước riêng.
-- Nhánh `feature/store-profile-settings`, một commit mỗi chặng, một PR 70–73. Không merge hoặc deploy trong Chặng 70.
+- [x] **73 · nghiệm thu kỹ thuật cục bộ:** PostgreSQL, bản in legacy và A/B, lưu trữ thử, phân quyền, xung đột và đối chiếu kho/tiền. Xem [biên bản nghiệm thu](stage-73-store-profile-acceptance.md).
+- [ ] **Cổng phát hành:** xác nhận CI/Docker/MinIO và UAT chủ shop; không deploy ở cụm này.
+- Nhánh `feature/store-profile-settings`, một commit mỗi chặng, một PR 70–73. Không tự merge hoặc deploy trong cụm này.

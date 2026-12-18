@@ -26,7 +26,8 @@ export async function processPdfJob(db: Kysely<Schema>, storage: Storage, log: P
     }
     return trx.updateTable('jobs').set({
       status: 'RUNNING', attempts: candidate.attempts + 1, claim_token: randomUUID(),
-      lease_until: sql<Date>`now() + interval '2 minutes'`,
+      // A purchase return job renders two variants and can read/write three S3 objects.
+      lease_until: sql<Date>`now() + interval '3 minutes'`,
     }).where('id', '=', candidate.id).returningAll().executeTakeFirstOrThrow();
   });
   if (!job?.claim_token) return false;

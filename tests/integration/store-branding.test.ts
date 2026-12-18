@@ -4,7 +4,7 @@ import { crc32, deflateSync } from 'node:zlib';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { createApp } from '../../apps/server/src/bootstrap/app.js';
 import type { Config } from '../../apps/server/src/platform/config.js';
-import { makeDb } from '../../apps/server/src/platform/db.js';
+import { makeDb, sql } from '../../apps/server/src/platform/db.js';
 import { migrations } from '../../apps/server/src/platform/migrations.js';
 import { processPdfJob } from '../../apps/server/src/platform/pdf-jobs.js';
 import { Storage } from '../../apps/server/src/platform/storage.js';
@@ -30,7 +30,10 @@ let noPrint: string;
 let unitId: string;
 let supplierId: string;
 let productId: string;
+let fundId: string;
+let legacyDocId: string;
 let denyUpload = false;
+let pauseUpload: { arrived: () => void; released: Promise<void> } | undefined;
 const objects = new Map<string, { body: Buffer; type: string }>();
 
 const s3 = createServer(async (req, res) => {
@@ -39,6 +42,12 @@ const s3 = createServer(async (req, res) => {
     const chunks: Buffer[] = [];
     for await (const piece of req) chunks.push(piece as Buffer);
     if (denyUpload) { res.writeHead(503, { 'content-type': 'application/xml' }).end('<Error><Code>ServiceUnavailable</Code></Error>'); return; }
+    if (pauseUpload) {
+      const pending = pauseUpload;
+      pauseUpload = undefined;
+      pending.arrived();
+      await pending.released;
+    }
     objects.set(key, { body: Buffer.concat(chunks), type: req.headers['content-type'] ?? '' });
     res.writeHead(200, { etag: '"test-s3"' }).end();
   } else if (req.method === 'GET') {
@@ -57,7 +66,7 @@ async function account(role: 'ADMIN' | 'STAFF', permissions: string[] = []) {
   await db.insertInto('sessions').values({
     token_hash: createHash('sha256').update(token).digest('hex'), user_id: id, expires_at: new Date(Date.now() + 300_000),
   }).execute();
-  return 'mya_session=' + token;
+  return { id, cookie: 'mya_session=' + token };
 }
 
 beforeAll(async () => {
@@ -68,18 +77,38 @@ beforeAll(async () => {
   await root.schema.createSchema(schema).execute();
   url.searchParams.set('options', '-csearch_path=' + schema);
   db = makeDb(url.href);
-  for (const migration of Object.values(migrations)) {
+  for (const [key, migration] of Object.entries(migrations)) {
+    if (key > '038_store_profile') break;
     await db.transaction().execute(trx => migration.up(trx as unknown as Parameters<typeof migration.up>[0]));
   }
-  admin = await account('ADMIN');
-  staff = await account('STAFF', ['purchase.view', 'purchase.view.others', 'purchase.return.view', 'purchase.print']);
-  privateStaff = await account('STAFF', ['purchase.view', 'purchase.return.view', 'purchase.print']);
-  noPrint = await account('STAFF', ['purchase.view', 'purchase.view.others', 'purchase.return.view']);
+  const owner = await account('ADMIN');
+  admin = owner.cookie;
+  staff = (await account('STAFF', ['purchase.view', 'purchase.view.others', 'purchase.return.view', 'purchase.print'])).cookie;
+  privateStaff = (await account('STAFF', ['purchase.view', 'purchase.return.view', 'purchase.print'])).cookie;
+  noPrint = (await account('STAFF', ['purchase.view', 'purchase.view.others', 'purchase.return.view'])).cookie;
   unitId = (await db.insertInto('units').values({ name: 'Chai', normalized_name: 'chai' }).returning('id').executeTakeFirstOrThrow()).id;
   productId = (await db.insertInto('products').values({ name: 'Sản phẩm thử', sku: 'BRAND-01', base_unit_id: unitId })
     .returning('id').executeTakeFirstOrThrow()).id;
   supplierId = (await db.insertInto('suppliers').values({ name: 'Nhà cung cấp thử' }).returning('id').executeTakeFirstOrThrow()).id;
-  await db.insertInto('warehouses').values({ code: 'CENTRAL', name: 'Kho thử' }).execute();
+  const { id: warehouse } = await db.insertInto('warehouses').values({ code: 'CENTRAL', name: 'Kho thử' }).returning('id').executeTakeFirstOrThrow();
+  fundId = (await sql<{ id: string }>`insert into cashbook_cash_accounts(warehouse_id,name)
+    values (${warehouse},'Quỹ nghiệm thu') returning id`.execute(db)).rows[0]!.id;
+  const sale = (await sql<{ id: string }>`insert into sales_pos_invoices(warehouse_id,cash_account_id,created_by,request_id,input_hash,code,total_vnd,completed_at)
+    values (${warehouse},${fundId},${owner.id},${randomUUID()},'fixture','HD-S73',500000,now()) returning id`.execute(db)).rows[0]!.id;
+  await sql`insert into cashbook_cash_entries (account_id,code,amount_vnd,invoice_id,created_by,posted_at)
+    values (${fundId},'PT-S73',500000,${sale},${owner.id},now())`.execute(db);
+
+  // A document already queued before the branding/PDF migrations must retain the previous template.
+  const old = (await sql<{ id: string }>`insert into purchase_receipts(code,status,warehouse_id,supplier_name,note,created_by,completed_at)
+    values ('LEGACY-S73','COMPLETED',${warehouse},'NCC cũ','',${owner.id},'2026-01-01T01:00:00Z') returning id`.execute(db)).rows[0]!.id;
+  const legacy = { templateVersion: 'receipt-v1', code: 'LEGACY-S73', supplier: 'NCC cũ', note: '', completedAt: '2026-01-01T01:00:00Z',
+    totalMinor: '1000', lines: [{sku: 'LEGACY', name: 'Hàng cũ', quantity: 1, unitPriceMinor: '1000', lineTotalMinor: '1000'}] };
+  legacyDocId = (await db.insertInto('documents').values({ receipt_id: old, snapshot: JSON.stringify(legacy),
+    status: 'PENDING', object_key: null, sha256: null }).returning('id').executeTakeFirstOrThrow()).id;
+  await db.insertInto('jobs').values({ document_id: legacyDocId, status:'PENDING', lease_until: null, claim_token: null, last_error: null }).execute();
+  for (const migration of [migrations['039_store_branding'], migrations['040_purchase_return_pdf']]) {
+    await db.transaction().execute(trx => migration.up(trx as unknown as Parameters<typeof migration.up>[0]));
+  }
   await new Promise<void>(resolve => { s3.listen(0, '127.0.0.1', resolve); });
   const address = s3.address();
   if (!address || typeof address === 'string') throw Error('No local S3 fixture port');
@@ -128,14 +157,24 @@ function put(version: number, payload: Buffer, contentType = 'image/png', cookie
   return app.inject({ method: 'PUT', url: logo + '?expectedVersion=' + version, payload,
     headers: { cookie, origin: sender, 'content-type': contentType } });
 }
-async function postedReceipt() {
+const businessTables = [
+  'stock_balances', 'stock_movements', 'purchase_receipts', 'purchase_receipt_lines', 'purchase_returns', 'purchase_return_lines',
+  'supplier_receipt_debt_entries', 'supplier_purchase_return_debt_entries', 'cashbook_cash_entries', 'sales_pos_invoices', 'documents',
+];
+async function businessState() {
+  const rows = await Promise.all(businessTables.map(async table => (await sql<{ record: unknown }>`
+    select to_jsonb(t) as record from ${sql.table(table)} as t order by to_jsonb(t)::text
+  `.execute(db)).rows.map(row => row.record)));
+  return Object.fromEntries(businessTables.map((table, index) => [table, rows[index]!]));
+}
+async function postedReceipt(paid = '0') {
   const draft = await mut('POST', receipts + '/workspace', {
     supplierId, requestId: randomUUID(), discountType: 'AMOUNT', discountValue: '0',
     lines: [{ productId, unitId, quantity: 4, unitPriceMinor: '123456', discountType: 'AMOUNT', discountValue: '0' }],
   });
   expect(draft.statusCode, draft.body).toBe(201);
   const { id, version } = draft.json();
-  const posted = await mut('POST', receipts + '/' + id + '/post', { expectedVersion: version, operationId: randomUUID(), paidVnd: '0' });
+  const posted = await mut('POST', receipts + '/' + id + '/post', { expectedVersion: version, operationId: randomUUID(), paidVnd: paid, ...(paid === '0' ? {} : { cashAccountId: fundId }) });
   expect(posted.statusCode, posted.body).toBe(200);
   return { id, documentId: posted.json().documentId as string };
 }
@@ -160,9 +199,19 @@ it.skipIf(!browserRequired)('keeps historic logos and metadata through S3, recei
   denyUpload = false;
   expect((await read(profile)).json().logo.id).toBe(aId);
 
-  expect((await mut('PATCH', profile, { expectedVersion: 2, name: 'Mya A', addressLine: 'Đường A', provinceCode: '01',
-    wardCode: '00004', phone: '0901234567' })).statusCode).toBe(200);
-  const receiptA = await postedReceipt();
+  let arrived!: () => void; let resume!: () => void;
+  const reachedS3 = new Promise<void>(resolve => { arrived = resolve; });
+  const released = new Promise<void>(resolve => { resume = resolve; });
+  pauseUpload = { arrived, released };
+  const competingUpload = put(2, b);
+  try {
+    await Promise.race([reachedS3, competingUpload.then(response => { throw new Error('Expected staged S3 upload, got ' + response.statusCode); })]);
+    expect((await mut('PATCH', profile, { expectedVersion: 2, name: 'Mya A', addressLine: 'Đường A', provinceCode: '01',
+      wardCode: '00004', phone: '0901234567' })).statusCode).toBe(200);
+  } finally { resume(); }
+  expect((await competingUpload).statusCode).toBe(409);
+  expect((await read(profile)).json()).toMatchObject({ name: 'Mya A', logo: { id: aId }, version: 3 });
+  const receiptA = await postedReceipt('10000');
   const source = await read('/api/v1/purchase-return-sources/' + receiptA.id);
   expect(source.statusCode, source.body).toBe(200);
   const sourceLine = source.json().lines[0].id;
@@ -170,10 +219,12 @@ it.skipIf(!browserRequired)('keeps historic logos and metadata through S3, recei
     lines: [{ receiptLineId: sourceLine, quantity: 1 }] });
   expect(draft.statusCode, draft.body).toBe(201);
   const ret = draft.json();
+  const beforeSettings = await businessState();
   const replacement = await put(3, b);
   expect(replacement.statusCode, replacement.body).toBe(200);
   const bId = replacement.json().logo.id;
   expect((await mut('PATCH', profile, { expectedVersion: 4, name: 'Mya B', addressLine: 'Đường B' })).statusCode).toBe(200);
+  expect(await businessState()).toEqual(beforeSettings);
   const receiptB = await postedReceipt();
 
   const action = { expectedVersion: ret.version, operationId: randomUUID() };
@@ -181,7 +232,7 @@ it.skipIf(!browserRequired)('keeps historic logos and metadata through S3, recei
   expect(result.statusCode, result.body).toBe(200);
   expect((await mut('POST', returns + '/' + ret.id + '/post', action)).json()).toMatchObject(result.json());
   const docs = await db.selectFrom('documents').selectAll().execute();
-  expect(docs).toHaveLength(3);
+  expect(docs).toHaveLength(4);
   const aDoc = docs.find(d => d.id === receiptA.documentId)!;
   const bDoc = docs.find(d => d.id === receiptB.documentId)!;
   const returned = docs.find(d => d.purchase_return_id === ret.id)!;
@@ -191,8 +242,13 @@ it.skipIf(!browserRequired)('keeps historic logos and metadata through S3, recei
   expect(bDoc.snapshot).toMatchObject({ storeBrand: { name: 'Mya B', logoAssetId: bId } });
   expect(returned.snapshot).toMatchObject({ storeBrand: { name: 'Mya B', address: expect.stringContaining('Đường B'), logoAssetId: bId } });
 
+  const beforeRemove = await businessState();
+  expect(beforeRemove.cashbook_cash_entries).toHaveLength(2);
+  expect(beforeRemove.supplier_receipt_debt_entries).toHaveLength(3);
+  expect(beforeRemove.supplier_purchase_return_debt_entries).toHaveLength(1);
   expect((await mut('DELETE', logo + '?expectedVersion=5')).json()).toMatchObject({ logo: null, version: 6 });
   expect((await read(logo)).statusCode).toBe(404);
+  expect(await businessState()).toEqual(beforeRemove);
   expect(objects.get('store-logos/' + aId)?.body.equals(a)).toBe(true);
   expect(objects.get('store-logos/' + bId)?.body.equals(b)).toBe(true);
   const audits = await db.selectFrom('audit_logs').select(['action', 'details'])
@@ -206,12 +262,31 @@ it.skipIf(!browserRequired)('keeps historic logos and metadata through S3, recei
   expect((await read(url, noPrint)).statusCode).toBe(403);
   expect((await read(url, privateStaff)).statusCode).toBe(404);
 
+  const legacyBefore = docs.find(d => d.id === legacyDocId)!;
+  expect(legacyBefore.brand_logo_asset_id).toBeNull();
+  expect(legacyBefore.snapshot).not.toHaveProperty('storeBrand');
+  expect(renderReceiptHtml(legacyBefore.snapshot)).toContain('Mya Cosmetics Store');
+  expect(await processPdfJob(db, storage, log)).toBe(true); // older job is served first
+  const assetKey = 'store-logos/' + aId;
+  const savedAsset = objects.get(assetKey)!;
+  objects.delete(assetKey);
+  try {
+    expect(await processPdfJob(db, storage, log)).toBe(true);
+    const failed = await db.selectFrom('jobs').select(['status', 'last_error']).where('document_id', '=', aDoc.id).executeTakeFirstOrThrow();
+    expect(failed).toEqual({ status: 'PENDING', last_error: 'PDF_FAILED' });
+    const notSubstituted = await db.selectFrom('documents').select(['object_key', 'status']).where('id', '=', aDoc.id).executeTakeFirstOrThrow();
+    expect(notSubstituted).toEqual({ status: 'PENDING', object_key: null });
+  } finally { objects.set(assetKey, savedAsset); }
+  await db.updateTable('jobs').set({ run_at: new Date(0) }).where('document_id', '=', aDoc.id).execute();
   for (let i = 0; i < 3; i++) expect(await processPdfJob(db, storage, log)).toBe(true);
+  const legacyAfter = await db.selectFrom('documents').select('snapshot').where('id', '=', legacyDocId).executeTakeFirstOrThrow();
+  expect(legacyAfter.snapshot).toEqual(legacyBefore.snapshot);
   expect(await processPdfJob(db, storage, log)).toBe(false);
   const pdf = await read(url);
   const staffPdf = await read(url, staff);
   const receiptPdf = await read('/api/v1/documents/' + receiptA.documentId + '/pdf');
-  for (const response of [pdf, staffPdf, receiptPdf]) {
+  const legacyPdf = await read('/api/v1/documents/' + legacyDocId + '/pdf');
+  for (const response of [pdf, staffPdf, receiptPdf, legacyPdf]) {
     expect(response.statusCode, response.body.slice(0, 180)).toBe(200);
     expect(response.rawPayload.subarray(0, 5).toString()).toBe('%PDF-');
   }
