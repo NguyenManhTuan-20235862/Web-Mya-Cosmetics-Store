@@ -47,7 +47,9 @@ function workbookCell(cell:ExportCell,ref:string,header:boolean,decimalAmount:bo
   // Excel retains at most 15 significant digits; preserve larger amounts as literal text.
   // Only opt-in financial columns use this rule; numeric-looking codes are never converted.
   if (!header && decimalAmount && /^-?\d+(?:\.\d+)?$/u.exec(cell)?.[0] === cell) {
-    const digits=cell.replace(/[-.]/gu,'').replace(/^0+|0+$/gu,'');
+    // Only fractional padding can be discarded. Integer zeros count toward Excel's limit.
+    const [whole,fraction='']=cell.split('.');
+    const digits=(whole!.replace(/^-/u,'')+fraction.replace(/0+$/u,'')).replace(/^0+/u,'');
     if (digits.length<=15) return start+'><v>'+cell+'</v></c>';
     return start+' t="inlineStr"><is><t>'+cell+'</t></is></c>';
   }

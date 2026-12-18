@@ -31,6 +31,16 @@ describe('Safe tabular exports',()=>{
     expect(sheet).not.toContain('<f>');
     expect(zipEntry(result.body,'xl/styles.xml')).toContain('dd/mm/yyyy hh:mm');
   });
+  it('preserves trailing integer zeros for exact reconciliation of large stocktake amounts', async () => {
+    const amounts=['998999999999001000.000000','-998999999999000000.000000','1000000000000000','999999999999999.000000'];
+    const result=await renderTableExport('xlsx',['VND'],amounts.map(value=>[value]),'Kiểm kho',{decimalAmountColumns:[0]});
+    const sheet=zipEntry(result.body,'xl/worksheets/sheet1.xml');
+    const textAmounts=Array.from(sheet.matchAll(/<c r="A\d+" t="inlineStr"><is><t>(-?[\d.]+)<\/t>/gu),match=>match[1]!);
+    expect(textAmounts).toEqual(amounts.slice(0,3));
+    const net=textAmounts.slice(0,2).reduce((sum,value)=>sum+BigInt(value.replace('.','')),0n);
+    expect(net).toBe(1000n * 1_000_000n);
+    expect(sheet).toContain('<c r="A5"><v>999999999999999.000000</v></c>');
+  });
   it('emits decimal money in XLSX, with text fallback beyond Excel precision', async () => {
     const labels=['Mã', 'Chênh lệch'];
     const rows=[['000124','-12.123456'],['000125','1000000000000001'],['000126','-1000000000000001'],
