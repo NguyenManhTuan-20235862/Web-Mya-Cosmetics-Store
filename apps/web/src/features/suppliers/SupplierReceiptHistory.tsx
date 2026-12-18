@@ -1,3 +1,4 @@
+import { formatVnd, formatVndDecimal } from '../../shared/vnd-format.js';
 import { useState } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import { useQuery } from '@tanstack/react-query';
@@ -7,12 +8,6 @@ import { formatReturnDate, purchaseReturnPath, purchaseReturns } from '../purcha
 import { supplierResult } from './supplier-directory.js';
 
 const date = new Intl.DateTimeFormat('vi-VN', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Asia/Ho_Chi_Minh' });
-const vnd = new Intl.NumberFormat('vi-VN');
-const money = (value: string) => {
-  const [whole, fraction] = value.split('.');
-  const decimals = fraction?.replace(/0+$/u, '');
-  return vnd.format(BigInt(whole!)) + (decimals ? ',' + decimals : '') + ' ₫';
-};
 
 function ErrorNotice({ text, retry }: { text: string; retry: () => void }) {
   return <div className="supplier-state"><p role="alert" className="status-error">{text}</p>
@@ -33,7 +28,7 @@ function ReceiptDocument({ id, accountId }: { id: string; accountId: string }) {
     <dl className="supplier-receipt-summary">
       <div><dt>Nhà cung cấp trên phiếu</dt><dd>{row.supplier}</dd></div>
       <div><dt>Hoàn thành</dt><dd>{date.format(new Date(row.completedAt))}</dd></div>
-      <div><dt>Tổng cộng</dt><dd>{money(row.totalMinor)}</dd></div>
+      <div><dt>Tổng cộng</dt><dd>{formatVnd(row.totalMinor)}</dd></div>
       <div><dt>Ghi chú</dt><dd>{row.note || '—'}</dd></div>
     </dl>
     <div className="supplier-table-scroll" tabIndex={0} role="region" aria-label="Dòng hàng trên phiếu nhập">
@@ -42,7 +37,7 @@ function ReceiptDocument({ id, accountId }: { id: string; accountId: string }) {
           <th scope="col">Đơn giá</th><th scope="col">Thành tiền</th></tr></thead>
         <tbody>{row.lines.map((line, index) => <tr key={line.sku + '-' + index}>
           <td>{line.sku}</td><td>{line.name}</td><td>{line.quantity}{line.unitName ? ' ' + line.unitName : ''}</td>
-          <td>{money(line.unitPriceMinor)}</td><td>{money(line.lineTotalMinor)}</td>
+          <td>{formatVndDecimal(line.unitPriceMinor)}</td><td>{formatVnd(line.lineTotalMinor)}</td>
         </tr>)}</tbody>
       </table>
     </div>
@@ -85,7 +80,7 @@ export function SupplierReceiptHistory({ id, accountId, canViewReturns }: { id: 
             <tbody>{result.items.map(row => <tr key={row.id}>
               <th scope="row"><ReceiptButton id={row.id} code={row.code} accountId={accountId} /></th>
               <td>{date.format(new Date(row.completedAt))}</td><td>{row.createdByName || '—'}</td>
-              <td>{money(row.totalMinor)}</td><td>Đã nhập kho</td>
+              <td>{formatVnd(row.totalMinor)}</td><td>Đã nhập kho</td>
             </tr>)}</tbody>
           </table>
         </div> : <p>Không có phiếu nhập đã hoàn thành trên trang này.</p>}
@@ -118,7 +113,7 @@ function SupplierReturnHistory({ id, accountId }: { id: string; accountId: strin
             <th scope="col">Ngày trả</th><th scope="col">Giá trị trả</th></tr></thead>
             <tbody>{result.items.map(row => <tr key={row.id}>
               <th scope="row"><Link className="text-link" to={purchaseReturnPath + '?' + new URLSearchParams({ return: row.id })}>{row.code}</Link></th>
-              <td>{row.receiptCode}</td><td>{formatReturnDate(row.completedAt)}</td><td>{row.totalMinor == null ? '—' : money(row.totalMinor)}</td>
+              <td>{row.receiptCode}</td><td>{formatReturnDate(row.completedAt)}</td><td>{row.totalMinor == null ? '—' : formatVnd(row.totalMinor)}</td>
             </tr>)}</tbody>
           </table>
         </div> : <p>Không có phiếu trả đã hoàn thành trên trang này.</p>}

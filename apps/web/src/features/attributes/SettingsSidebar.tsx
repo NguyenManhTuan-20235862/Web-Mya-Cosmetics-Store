@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link, NavLink } from 'react-router';
+import { currencySettingsPath } from '../currency-settings/currency-settings-path.js';
 import { goodsUnitsPath } from '../units/unit-catalog.js';
 import { usersSettingsPath } from '../users/UserSettings.js';
 import { purchaseSettingsPath } from '../purchase-settings/purchase-settings-link.js';
@@ -13,6 +14,7 @@ const pages = [
   { name: 'Quản lý người dùng', href: usersSettingsPath },
   { name: 'Mua hàng', href: purchaseSettingsPath },
   { name: 'Thông tin cửa hàng', href: storeProfilePath },
+  { name: 'Quản lý tiền tệ', href: currencySettingsPath },
 ];
 
 const normalize = (s: string) => s.toLocaleLowerCase('vi').normalize('NFD').replace(/\p{Diacritic}/gu, '').replace(/đ/g, 'd').trim();

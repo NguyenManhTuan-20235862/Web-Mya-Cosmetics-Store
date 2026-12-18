@@ -1,3 +1,4 @@
+import { formatVnd } from '../../shared/vnd-format.js';
 import { api } from '@mya/api-client';
 
 export const receiptPath = '/warehouse/receipts';
@@ -110,13 +111,7 @@ export const receiptApi = {
 };
 
 export const receiptDateTime = new Intl.DateTimeFormat('vi-VN', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Asia/Ho_Chi_Minh' });
-const quantity = new Intl.NumberFormat('vi-VN');
-export function receiptMoney(amount: string | null | undefined) {
-  if (amount == null || amount === '') return '—';
-  const [whole = '0', fraction = ''] = amount.split('.');
-  const decimals = fraction.replace(/0+$/u, '');
-  return quantity.format(BigInt(whole)) + (decimals ? ',' + decimals : '') + ' ₫';
-}
+export const receiptMoney = formatVnd;
 export const receiptStatus: Record<ReceiptStatus, string> = { DRAFT: 'Phiếu tạm', COMPLETED: 'Đã nhập kho', CANCELLED: 'Đã hủy' };
 export function isUncertain(error: unknown) {
   return !(error instanceof ReceiptProblem) || error.status >= 500 || error.status === 408;

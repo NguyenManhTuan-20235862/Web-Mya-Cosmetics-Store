@@ -1,3 +1,4 @@
+import { formatVnd } from '../../shared/vnd-format.js';
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, type components } from '@mya/api-client';
@@ -7,7 +8,6 @@ type SalePriceList = components['schemas']['SalePriceList'];
 type Membership = 'all' | 'member' | 'candidate';
 const lookup = '/api/v1/price-lists/{id}/items';
 const write = '/api/v1/price-lists/{id}/items/{productId}/{unitId}';
-const currency = new Intl.NumberFormat('vi-VN');
 
 export function PriceListItems({ list }: { list: SalePriceList }) {
   const [search, setSearch] = useState('');
@@ -100,8 +100,8 @@ function PriceRow({ item, listId, editable, reload, onNotice }: {
   return <tr>
     <th scope="row">{item.sku}<br />{item.name}{!item.active && <small> · Ngừng bán</small>}</th>
     <td>{item.unitName}</td>
-    <td>{item.commonPriceVnd === null ? 'Chưa có giá' : currency.format(item.commonPriceVnd)}</td>
-    <td>{!editable ? (member ? currency.format(item.specialPriceVnd!) : 'Chưa thuộc bảng')
+    <td>{item.commonPriceVnd === null ? 'Chưa có giá' : formatVnd(item.commonPriceVnd, '')}</td>
+    <td>{!editable ? (member ? formatVnd(item.specialPriceVnd, '') : 'Chưa thuộc bảng')
       : member ? <form className="actions" onSubmit={event => { event.preventDefault(); void save(); }}>
         <input aria-label={'Giá riêng ' + item.sku + ' · ' + item.unitName} inputMode="numeric" maxLength={12}
           value={draft} disabled={saving || stale} onChange={event => setDraft(event.target.value)}
