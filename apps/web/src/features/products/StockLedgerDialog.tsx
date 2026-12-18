@@ -1,3 +1,4 @@
+import { formatVnd, formatVndDecimal } from '../../shared/vnd-format.js';
 import * as Dialog from '@radix-ui/react-dialog';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router';
@@ -8,27 +9,12 @@ import { StockLedgerExport } from './ProductCatalogExport.js';
 const dateTime = new Intl.DateTimeFormat('vi-VN', { dateStyle: 'short', timeStyle: 'medium', timeZone: 'Asia/Ho_Chi_Minh' });
 const quantity = new Intl.NumberFormat('vi-VN');
 const delta = new Intl.NumberFormat('vi-VN', { signDisplay: 'exceptZero' });
-const money = new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' });
-const minorMoney = (value: string) => {
-  const [whole, fraction] = value.split('.');
-  const decimals = fraction?.replace(/0+$/u, '');
-  const parts = money.formatToParts(BigInt(whole!));
-  const last = parts.findLastIndex(part => part.type === 'integer');
-  return parts.map((part, index) => part.value + (index === last && decimals ? ',' + decimals : '')).join('');
-};
 
 const movementLabels = {
   RECEIPT: 'Nhập hàng', STOCKTAKE: 'Kiểm kho', POS_SALE: 'Bán tại quầy',
   PICKUP: 'Lấy hàng giao', SALES_RETURN: 'Trả hàng bán', PURCHASE_RETURN: 'Trả hàng nhập',
   DELIVERY_RETURN: 'Chuyển hoàn', OPENING: 'Tồn đầu kỳ',
 } satisfies Record<NonNullable<StockMovement['kind']>, string>;
-
-function historicalCost(value: string | null | undefined) {
-  if (value == null) return '—';
-  const [whole = '', fraction = ''] = value.split('.');
-  const decimals = fraction.replace(/0+$/g, '');
-  return quantity.format(BigInt(whole)) + (decimals ? ',' + decimals : '') + ' ₫';
-}
 
 export function StockLedgerDialog({ canPrint, canSeeReceipts, canSeeCost = false, catalog, productId, sku }: { canPrint: boolean; canSeeReceipts: boolean; canSeeCost?: boolean; catalog: ProductCatalog; productId: string; sku: string }) {
   return (
@@ -86,7 +72,7 @@ export function LedgerEntries({ canPrint, canSeeReceipts, canSeeCost = false, ca
               <td className="numeric">{delta.format(row.delta)}</td>
               <td className="numeric">{quantity.format(row.before)}</td>
               <td className="numeric">{quantity.format(row.after)}</td>
-              {canSeeCost && <><td className="numeric">{historicalCost(row.unitCost)}</td><td className="numeric">{historicalCost(row.avgCostAfter)}</td></>}
+              {canSeeCost && <><td className="numeric">{formatVndDecimal(row.unitCost)}</td><td className="numeric">{formatVndDecimal(row.avgCostAfter)}</td></>}
             </tr>
           ))}</tbody>
         </table>
@@ -109,7 +95,7 @@ function PosLedgerDialog({ source }: { source: NonNullable<StockMovement['pos']>
             {source.originalCode && <div><dt>Hóa đơn gốc</dt><dd>{source.originalCode}</dd></div>}
             <div><dt>Mã hàng đã lưu</dt><dd>{source.sku}</dd></div>
             <div><dt>Số lượng trên chứng từ</dt><dd>{quantity.format(source.quantity)} {source.unit}</dd></div>
-            <div><dt>Đơn giá đã lưu</dt><dd>{minorMoney(source.unitPriceVnd)}</dd></div>
+            <div><dt>Đơn giá đã lưu</dt><dd>{formatVnd(source.unitPriceVnd, '\u00a0₫')}</dd></div>
             <div><dt>{invoice ? 'Phiếu thu' : 'Phiếu chi'}</dt><dd>{source.voucherCode ?? 'Không phát sinh'}</dd></div>
           </dl>
           <Dialog.Close asChild><button type="button" className="button secondary">Đóng</button></Dialog.Close>
@@ -176,14 +162,14 @@ function ReceiptContent({ canPrint, receiptId }: { canPrint: boolean; receiptId:
               <td>{line.sku}</td>
               <td>{line.name}</td>
               <td className="numeric">{quantity.format(line.quantity)}{line.unitName && ' ' + line.unitName}</td>
-              <td className="numeric">{minorMoney(line.unitPriceMinor)}</td>
-              <td className="numeric">{minorMoney(line.lineTotalMinor)}</td>
+              <td className="numeric">{formatVndDecimal(line.unitPriceMinor, '\u00a0₫')}</td>
+              <td className="numeric">{formatVnd(line.lineTotalMinor, '\u00a0₫')}</td>
             </tr>
           ))}</tbody>
         </table>
       </div>
       <label className="field">Ghi chú<textarea readOnly rows={3} value={data.note} placeholder="Chưa có ghi chú" /></label>
-      <p><strong>Tổng cộng</strong> <span className="numeric">{minorMoney(data.totalMinor)}</span></p>
+      <p><strong>Tổng cộng</strong> <span className="numeric">{formatVnd(data.totalMinor, '\u00a0₫')}</span></p>
       {canPrint && (data.documentStatus === 'READY' && data.documentId ? <a className="text-link" href={`/api/v1/documents/${data.documentId}/pdf`} target="_blank" rel="noreferrer">Mở PDF</a>
         : data.documentStatus === 'FAILED' ? <p className="status-error" role="status">Tạo PDF thất bại.</p>
           : <p role="status">Đang tạo PDF…</p>)}

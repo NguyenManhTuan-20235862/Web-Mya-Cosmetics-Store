@@ -1,9 +1,10 @@
+import { formatVndDecimal } from '../../shared/vnd-format.js';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSubmitOnce } from '../attributes/catalog-form.js';
 import { ReceiptRetry } from '../receiving/ReceiptDirectory.js';
-import { receiptMoney, receiptPath } from '../receiving/receipt-workspace.js';
+import { receiptPath } from '../receiving/receipt-workspace.js';
 import { PurchaseReturnImport } from './PurchaseReturnImport.js';
 import { returnDetailKey, returnQueries, trimReturnSearch } from './PurchaseReturnDirectory.js';
 import { formatReturnDate, isUncertainReturn, purchaseReturnPath, purchaseReturns, returnUuid, sourceBalance,
@@ -251,7 +252,7 @@ function ReturnForm({ access, source, original, copying }: {
             <label className="field">Ghi chú dòng {index + 1}<input maxLength={500} value={line.note}
               onChange={event => edit(line, { note: event.target.value })} /></label>
             <div className="receipt-line-total"><span>Còn trả: {from ? sourceBalance(from) : '—'}</span>
-              {access.admin && <span>Đơn giá gốc ròng: {receiptMoney(from?.unitPriceMinor)}</span>}</div>
+              {access.admin && <span>Đơn giá gốc ròng: {formatVndDecimal(from?.unitPriceMinor)}</span>}</div>
             <button type="button" className="button secondary" onClick={() => setDraft(current => ({
               ...current, lines: current.lines.filter(item => item.receiptLineId !== line.receiptLineId),
             }))}>Bỏ dòng {index + 1}</button>

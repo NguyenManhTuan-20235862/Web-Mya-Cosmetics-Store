@@ -1,3 +1,4 @@
+import { formatVnd } from '../../shared/vnd-format.js';
 import { Fragment, useState, type ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useSearchParams } from 'react-router';
@@ -12,7 +13,7 @@ export function formatStocktakeVnd(value: string) {
   const match = /^(-?)([0-9]+)(?:[.]([0-9]+))?$/.exec(value);
   if (!match) return '—';
   const magnitude = BigInt(match[2]!) + (Number(match[3]?.[0] ?? 0) >= 5 ? 1n : 0n);
-  return stocktakeNumber.format(match[1] && magnitude ? -magnitude : magnitude) + ' ₫';
+  return formatVnd(match[1] && magnitude ? -magnitude : magnitude);
 }
 const validStatus = (value: string): value is keyof typeof stocktakeStatus => Object.hasOwn(stocktakeStatus, value);
 type Filters = NonNullable<paths['/api/v1/stocktakes']['get']['parameters']['query']>;

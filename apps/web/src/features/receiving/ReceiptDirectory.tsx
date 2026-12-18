@@ -1,3 +1,4 @@
+import { formatVndDecimal } from '../../shared/vnd-format.js';
 import { Fragment, useEffect, useId, useState, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -81,7 +82,7 @@ function ReceiptDetails({ id, sectionId, access, listSearch, refresh }: {
               <tr key={line.id}><td>{access.canViewProducts && line.productId && line.currentSku ?
                 <Link className="text-link" to={'/products?' + new URLSearchParams({ q: line.currentSku, inspect: line.productId })}>{line.sku}</Link> : line.sku}</td>
                 <td>{line.name}</td><td>{line.unitName || '—'}</td><td>{line.quantity}</td>
-                {access.admin && <><td>{receiptMoney(line.unitPriceMinor)}</td><td>{receiptMoney(line.lineTotalMinor)}</td></>}
+                {access.admin && <><td>{formatVndDecimal(line.unitPriceMinor)}</td><td>{receiptMoney(line.lineTotalMinor)}</td></>}
                 <td>{line.note || '—'}</td></tr>)}</tbody>
           </table>
         </div>

@@ -6,6 +6,8 @@ import { GoodsSettings } from '../features/attributes/GoodsSettings.js';
 import { CatalogManagement } from '../features/attributes/CatalogManagement.js';
 import { catalogSettingsPages } from '../features/attributes/catalog-settings-pages.js';
 import { goodsAttributesPath } from '../features/attributes/attribute-catalog.js';
+import { CurrencySettings } from '../features/currency-settings/CurrencySettings.js';
+import { currencySettingsPath } from '../features/currency-settings/currency-settings-path.js';
 import { Dashboard } from '../features/dashboard/Dashboard.js';
 import { OrderSettings, orderSettingsPath } from '../features/orders/OrderSettings.js';
 import { PriceListSettings, priceSettingsPath } from '../features/products/PriceListSettings.js';
@@ -159,6 +161,11 @@ const storeProfileRoute = {
   showInNavigation: () => false, render: (_, id) => <StoreProfileSettings key={id} accountId={id} />,
 } satisfies WorkspaceRoute;
 
+const currencySettingsRoute = {
+  path: currencySettingsPath, label: 'Quản lý tiền tệ', access: 'isAdmin',
+  showInNavigation: () => false, render: () => <CurrencySettings />,
+} satisfies WorkspaceRoute;
+
 const purchaseSettingsRoute = {
   path: purchaseSettingsPath, label: 'Thiết lập Mua hàng', access: 'isAdmin',
   showInNavigation: () => false, render: () => <PurchaseSettings />,
@@ -187,7 +194,7 @@ const bookingsRoute = {
   render: (access, id) => <BookingWorkspace accountId={id} canCreate={access.canCreateBooking} canCancel={access.canCancelBooking} />,
 } satisfies WorkspaceRoute;
 
-const routes: WorkspaceRoute[] = [dashboardRoute, productsRoute, suppliersRoute, receiptsRoute, purchaseReturnRoute, ...purchaseReturnForms, ...receiptFormRoutes, ...(import.meta.env.DEV ? [legacyReceiving] : []), goodsSettingsRoute, unitsRoute, attributesRoute, ...catalogRoutes, settingsAliasRoute, usersSettingsRoute, orderSettingsRoute, priceSettingsRoute, purchaseSettingsRoute, storeProfileRoute, stocktakesRoute, ...(import.meta.env.DEV ? [bookingsRoute] : [])];
+const routes: WorkspaceRoute[] = [dashboardRoute, productsRoute, suppliersRoute, receiptsRoute, purchaseReturnRoute, ...purchaseReturnForms, ...receiptFormRoutes, ...(import.meta.env.DEV ? [legacyReceiving] : []), goodsSettingsRoute, unitsRoute, attributesRoute, ...catalogRoutes, settingsAliasRoute, usersSettingsRoute, orderSettingsRoute, priceSettingsRoute, purchaseSettingsRoute, storeProfileRoute, currencySettingsRoute, stocktakesRoute, ...(import.meta.env.DEV ? [bookingsRoute] : [])];
 
 export function getWorkspaceRoutes(access: WorkspaceAccess) {
   return routes.filter(route => !route.access || access[route.access]);

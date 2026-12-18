@@ -117,7 +117,9 @@ export async function exportStocktakes(db: Kysely<Schema>, actor: Actor, input: 
     if (rows.length > exportLimit) throw new Problem(422, 'EXPORT_ROW_LIMIT', 'Kết quả vượt quá 50.000 dòng. Hãy thu hẹp bộ lọc.');
     if (!rows.length) throw new Problem(422, 'EXPORT_EMPTY', 'Không có phiếu kiểm phù hợp để xuất.');
     const file = await renderTableExport(input.format, keys.map(key => labels[key]),
-      rows.map(row => keys.map(key => key === 'status' ? statuses[row.status] : row[key] ?? null)), 'Kiểm kho');
+      rows.map(row => keys.map(key => key === 'status' ? statuses[row.status] : row[key] ?? null)), 'Kiểm kho', {
+        decimalAmountColumns: keys.flatMap((key, index) => key === 'valueVnd' || key === 'increaseValueVnd' || key === 'decreaseValueVnd' ? [index] : []),
+      });
     await log(db, actor, input.scope, input.format, rows.length, keys);
     return { ...file, name: renderExportName('KiemKho_DanhSach', input.format) };
   } finally { active--; }

@@ -1,3 +1,4 @@
+import { formatVndDecimal } from '../../shared/vnd-format.js';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -255,7 +256,7 @@ function Editor({ access, record, copy, fromList }: { access: ReceiptAccess; rec
               <button key={item.id + ':' + unit.id} className="button secondary" type="button" onClick={() => pick(item, unit)}
                 disabled={disabled || draft.lines.length >= 100 && !draft.lines.some(line => line.productId === item.id && line.unitId === unit.id)}>
                 {item.sku} · {item.name} · {unit.name}{unit.onHand == null ? '' : ' · Tồn ' + unit.onHand}
-                {access.admin && unit.referencePrice != null ? ' · Giá nhập cuối ' + receiptMoney(unit.referencePrice) : ''}
+                {access.admin && unit.referencePrice != null ? ' · Giá nhập cuối ' + formatVndDecimal(unit.referencePrice) : ''}
               </button>))}
           </div>)}
     </div>

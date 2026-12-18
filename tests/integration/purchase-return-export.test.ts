@@ -1,3 +1,4 @@
+import { zipEntry } from '../xlsx-zip-fixture.js';
 import { createHash, randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { createApp } from '../../apps/server/src/bootstrap/app.js';
@@ -158,4 +159,9 @@ it('exports exact completed return value, leaving drafts blank', async () => {
   expect(csv.statusCode).toBe(200);
   expect(csv.body).toContain('"THN53-AMOUNT","1000000000000001","2026-12-17 00:00"');
   expect(csv.body).toContain('"00000100",,\r\n');
+  const file = await download({ scope: 'selected', format: 'xlsx', ids: [completed.id, ownId] });
+  expect(file.statusCode, file.body).toBe(200);
+  const sheet = zipEntry(file.rawPayload, 'xl/worksheets/sheet1.xml');
+  expect(sheet).toMatch(/<c r="B\d+" t="inlineStr"><is><t xml:space="preserve">1000000000000001<\/t>/);
+  expect(sheet).toMatch(/<c r="B\d+"\/>/);
 });

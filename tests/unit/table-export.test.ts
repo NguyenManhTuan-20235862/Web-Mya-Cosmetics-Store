@@ -1,17 +1,6 @@
-import { inflateRawSync } from 'node:zlib';
+import { zipEntry } from '../xlsx-zip-fixture.js';
 import { describe,expect,it } from 'vitest';
 import { renderExportName, renderTableExport } from '../../apps/server/src/modules/common-export/table-export.js';
-
-export function zipEntry(zip:Buffer,wanted:string){
-  for(let pos=0;zip.readUInt32LE(pos)===0x04034b50;){
-    const size=zip.readUInt32LE(pos+18),nameSize=zip.readUInt16LE(pos+26),extra=zip.readUInt16LE(pos+28);
-    const name=zip.toString('ascii',pos+30,pos+30+nameSize);
-    const data=pos+30+nameSize+extra;
-    if(name===wanted)return inflateRawSync(zip.subarray(data,data+size)).toString('utf8');
-    pos=data+size;
-  }
-  throw new Error('Missing ZIP entry: '+wanted);
-}
 
 describe('Safe tabular exports',()=>{
   const date=new Date('2026-12-16T18:04:00Z');
@@ -41,5 +30,32 @@ describe('Safe tabular exports',()=>{
     expect(sheet).toMatch(/<c r="D2" s="1"><v>\d+\.\d+<\/v>/);
     expect(sheet).not.toContain('<f>');
     expect(zipEntry(result.body,'xl/styles.xml')).toContain('dd/mm/yyyy hh:mm');
+  });
+  it('preserves trailing integer zeros for exact reconciliation of large stocktake amounts', async () => {
+    const amounts=['998999999999001000.000000','-998999999999000000.000000','1000000000000000','999999999999999.000000'];
+    const result=await renderTableExport('xlsx',['VND'],amounts.map(value=>[value]),'Kiểm kho',{decimalAmountColumns:[0]});
+    const sheet=zipEntry(result.body,'xl/worksheets/sheet1.xml');
+    const textAmounts=Array.from(sheet.matchAll(/<c r="A\d+" t="inlineStr"><is><t>(-?[\d.]+)<\/t>/gu),match=>match[1]!);
+    expect(textAmounts).toEqual(amounts.slice(0,3));
+    const net=textAmounts.slice(0,2).reduce((sum,value)=>sum+BigInt(value.replace('.','')),0n);
+    expect(net).toBe(1000n * 1_000_000n);
+    expect(sheet).toContain('<c r="A5"><v>999999999999999.000000</v></c>');
+  });
+  it('emits decimal money in XLSX, with text fallback beyond Excel precision', async () => {
+    const labels=['Mã', 'Chênh lệch'];
+    const rows=[['000124','-12.123456'],['000125','1000000000000001'],['000126','-1000000000000001'],
+      ['000127','0.000000'],['000128',null],['000129','=1+1']] as const;
+    const options={decimalAmountColumns:[1]};
+    const result=await renderTableExport('xlsx',labels,rows,'Kiểm kho',options);
+    const sheet=zipEntry(result.body,'xl/worksheets/sheet1.xml');
+    expect(sheet).toContain('>000124</t>');
+    expect(sheet).toContain('<c r="B2"><v>-12.123456</v></c>');
+    expect(sheet).toContain('<c r="B3" t="inlineStr"><is><t>1000000000000001</t>');
+    expect(sheet).toContain('<c r="B4" t="inlineStr"><is><t>-1000000000000001</t>');
+    expect(sheet).toContain('<c r="B5"><v>0.000000</v></c>');
+    expect(sheet).toContain('<c r="B6"/>');
+    expect(sheet).toContain(">'=1+1</t>");
+    const csv=await renderTableExport('csv',labels,rows,'Kiểm kho',options);
+    expect(csv.body).toEqual((await renderTableExport('csv',labels,rows,'Kiểm kho')).body);
   });
 });
