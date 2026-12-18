@@ -18,4 +18,4 @@ Căn cứ SCR-PRICE-001 (D12, D18, D41–55), ARC-03 và ADR 0002/0016. PR #10 �
 
 ## Kiểm
 
-Chặng 66: quyền Admin/Origin của request ghi, giá 0/giá nguồn thiếu, cạnh tranh thêm/sửa, audit, biên hiệu lực, giá chung/giá phụ và giá/tồn mà Store trả về cho web. Dùng dữ liệu thử.
+[Chặng 66](stage-66-pricing-verification.md) đã kiểm cục bộ quyền Admin/Origin của request ghi, giá 0/giá nguồn thiếu, cạnh tranh thêm/sửa, nhật ký, bảng chưa hiệu lực và nguồn giá/tồn mà Store cung cấp cho web.
