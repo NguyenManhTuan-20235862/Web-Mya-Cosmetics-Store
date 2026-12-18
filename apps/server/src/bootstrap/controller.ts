@@ -52,7 +52,8 @@ import { exportSuppliers, getSupplierListColumns, saveSupplierListColumns, suppl
 import { listProductSuppliers, supplierLookup } from '../modules/parties/product-suppliers.js';
 import { createSupplier, createSupplierGroup, listSupplierGroups, listSuppliers, readSupplier,
   supplierCreate, supplierGroupInput, supplierListQuery, supplierPatch, updateSupplier } from '../modules/parties/suppliers.js';
-import { createPriceListSchema, createSalePriceList, listSalePriceLists, priceListQuery, readSpecialPrices } from '../modules/pricing/product-prices.js';
+import { createPriceListSchema, createSalePriceList, listSalePriceLists, priceListQuery, readSpecialPrices,
+  listPriceListItems, priceListItemsQuery, priceListItemWrite, writePriceListItem } from '../modules/pricing/product-prices.js';
 import { listPurchaseReturns, listPurchaseReturnSources, purchaseReturnDirectoryQuery, purchaseReturnHistoryQuery,
   purchaseReturnSourceQuery, readPurchaseReturn, readPurchaseReturnSourceForViewer } from '../modules/receiving/purchase-return-directory.js';
 import { listReceiptDirectory, readReceiptWorkspace, receiptDirectoryQuery } from '../modules/receiving/receipt-directory.js';
@@ -603,6 +604,23 @@ export class HttpController {
     const actor = await this.auth.require(req);
     requireAdmin(actor);
     return createSalePriceList(this.db, actor.id, parse(createPriceListSchema, body));
+  }
+
+  @Get('api/v1/price-lists/:id/items')
+  async priceListItems(@Req() req: FastifyRequest, @Param('id') id: string, @Query() query: unknown) {
+    requireAdmin(await this.auth.require(req));
+    return listPriceListItems(this.db, parse(z.uuid().toLowerCase(), id), parse(priceListItemsQuery, query));
+  }
+
+  @Put('api/v1/price-lists/:id/items/:productId/:unitId')
+  async putPriceListItem(@Req() req: FastifyRequest, @Param('id') id: string, @Param('productId') productId: string,
+    @Param('unitId') unitId: string, @Body() body: unknown) {
+    this.auth.checkOrigin(req);
+    const actor = await this.auth.require(req);
+    requireAdmin(actor);
+    const uuid = z.uuid().toLowerCase();
+    return writePriceListItem(this.db, actor.id, parse(uuid, id), parse(uuid, productId), parse(uuid, unitId),
+      parse(priceListItemWrite, body));
   }
 
   @Get('api/v1/products/:id/special-prices') async specialPrices(@Req() req: FastifyRequest, @Param('id') id: string) {

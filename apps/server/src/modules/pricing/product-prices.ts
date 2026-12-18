@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { Kysely, Transaction } from 'kysely';
+import { sql, type Kysely, type Transaction } from 'kysely';
 import type { Schema } from '../../platform/db.js';
 import { Problem } from '../../platform/problem.js';
 
@@ -64,7 +64,7 @@ export async function readSpecialPrices(db: Kysely<Schema>, productId:string, ca
     .orderBy('p.price_list_id').orderBy('p.unit_id').execute();
   return rows.map(({price_vnd,...row})=>({ ...row,priceVnd:Number(price_vnd) }));
 }
-// Called only by SKU create/update after product-unit updates, within that same transaction.
+// Call while creating a SKU or while holding the SKU write lock, in the same transaction.
 export async function saveSpecialPrices(trx: Transaction<Schema>, actor:string, productId:string, input:Entries) {
   const listIds=[...new Set(input.map(row=>row.priceListId))];
   const unitIds=[...new Set(input.map(row=>row.unitId))];
@@ -89,4 +89,68 @@ export async function saveSpecialPrices(trx: Transaction<Schema>, actor:string, 
   }))).onConflict(c=>c.columns(['price_list_id','product_id','unit_id']).doUpdateSet(eb=>({price_vnd:eb.ref('excluded.price_vnd')}))).execute();
   await trx.insertInto('audit_logs').values({actor_id:actor,action:'product.special_prices',entity_id:productId,
     details:JSON.stringify(rows.map(({priceListId,unitId,priceVnd,old})=>({priceListId,unitId,before:old,after:priceVnd}))) }).execute();
+}
+
+export const priceListItemsQuery = z.strictObject({
+  q: z.string().trim().max(100).default(''),
+  membership: z.enum(['all', 'member', 'candidate']).default('all'),
+  page: z.coerce.number().int().min(1).max(10_000).default(1),
+});
+export const priceListItemWrite = z.discriminatedUnion('action', [
+  z.strictObject({ action: z.literal('add'), expectedCommonPriceVnd: price }),
+  z.strictObject({ action: z.literal('edit'), expectedPriceVnd: price, priceVnd: price }),
+]);
+const itemPageSize = 25;
+const asPrice = (value: string | null) => value === null ? null : Number(value);
+
+export async function listPriceListItems(db: Kysely<Schema>, listId: string, input: z.infer<typeof priceListItemsQuery>) {
+  const list = await db.selectFrom('sale_price_lists').select('id').where('id', '=', listId).executeTakeFirst();
+  if (!list) throw new Problem(404, 'PRICE_LIST_NOT_FOUND', 'Không tìm thấy bảng giá.');
+  const { q, page, membership } = input;
+  const rows = await db.selectFrom('product_units as pu')
+    .innerJoin('products as p', 'p.id', 'pu.product_id')
+    .innerJoin('units as u', 'u.id', 'pu.unit_id')
+    .leftJoin('sale_price_overrides as o', join => join.onRef('o.product_id', '=', 'p.id')
+      .onRef('o.unit_id', '=', 'u.id').on('o.price_list_id', '=', listId))
+    .select(['p.id as productId', 'p.sku', 'p.name', 'p.active', 'u.id as unitId', 'u.name as unitName',
+      'pu.sale_price_vnd as commonPrice', 'o.price_vnd as specialPrice'])
+    .where('pu.active', '=', true).where('pu.direct_sale', '=', true)
+    .$if(q.length > 0, query => query.where(sql<boolean>`(position(lower(${q}) in lower(p.sku)) > 0
+      or position(lower(${q}) in lower(p.name)) > 0)`))
+    .$if(membership === 'member', query => query.where('o.price_vnd', 'is not', null))
+    .$if(membership === 'candidate', query => query.where('o.price_vnd', 'is', null).where('p.active', '=', true))
+    .orderBy('p.sku').orderBy('p.id').orderBy('u.id').offset((page - 1) * itemPageSize).limit(itemPageSize + 1).execute();
+  return {
+    page, hasNext: rows.length > itemPageSize,
+    items: rows.slice(0, itemPageSize).map(({ commonPrice, specialPrice, ...item }) => ({
+      ...item, commonPriceVnd: asPrice(commonPrice), specialPriceVnd: asPrice(specialPrice),
+    })),
+  };
+}
+
+export async function writePriceListItem(db: Kysely<Schema>, actor: string, priceListId: string,
+  productId: string, unitId: string, input: z.infer<typeof priceListItemWrite>) {
+  return db.transaction().execute(async trx => {
+    // Same SKU lock as the Product form; serializes edits and locks the common-price snapshot.
+    const product = await trx.selectFrom('products').select('active').where('id', '=', productId)
+      .forNoKeyUpdate().executeTakeFirst();
+    if (!product) throw new Problem(404, 'PRODUCT_NOT_FOUND', 'Không tìm thấy hàng hóa.');
+    if (!product.active) throw new Problem(409, 'PRICE_PRODUCT_INACTIVE', 'Hàng hóa đã ngừng bán. Không được thay giá.');
+    let priceVnd: number;
+    let expectedPriceVnd: number | null;
+    if (input.action === 'add') {
+      const unit = await trx.selectFrom('product_units').select('sale_price_vnd')
+        .where('product_id', '=', productId).where('unit_id', '=', unitId)
+        .where('active', '=', true).where('direct_sale', '=', true).forShare().executeTakeFirst();
+      if (!unit) throw new Problem(422, 'PRICE_UNIT_INVALID', 'Chỉ thêm đơn vị đang dùng và được bán trực tiếp.');
+      if (unit.sale_price_vnd === null) throw new Problem(422, 'PRICE_SOURCE_MISSING', 'Thiếu giá chung của đơn vị.');
+      priceVnd = Number(unit.sale_price_vnd);
+      if (priceVnd !== input.expectedCommonPriceVnd) throw conflict();
+      expectedPriceVnd = null;
+    } else {
+      ({ priceVnd, expectedPriceVnd } = input);
+    }
+    await saveSpecialPrices(trx, actor, productId, [{ priceListId, unitId, priceVnd, expectedPriceVnd }]);
+    return { priceVnd };
+  });
 }
