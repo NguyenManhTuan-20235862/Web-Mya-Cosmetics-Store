@@ -105,3 +105,29 @@ test('new posted returns wait for the stored PDF instead of printing live data',
   await expect(detail.getByRole('link', { name: 'Mở PDF', exact: true }))
     .toHaveAttribute('href', '/api/v1/purchase-returns/' + returnId + '/pdf');
 });
+
+test('PDF polling keeps a note draft on 503 and hides the return when access is revoked', async ({ page }) => {
+  await mock(page);
+  let status = 200;
+  await page.route('**/api/v1/purchase-returns/' + returnId, route => route.fulfill({
+    status, json: status === 200 ? {
+      ...summary, status: 'RETURNED', documentStatus: 'PENDING', canEditNote: true,
+      canEdit: false, canComplete: false, lines: [],
+    } : { detail: status === 503 ? 'Lỗi tải phiếu' : 'Không có quyền' },
+  }));
+  await page.goto(home + '?return=' + returnId);
+  await page.getByRole('button', { name: 'Sửa ghi chú' }).click();
+  const note = page.getByRole('dialog').locator('textarea');
+  await note.fill('Ghi chú chưa lưu');
+  status = 503;
+  await expect(page.getByText('Lỗi tải phiếu')).toBeVisible({ timeout: 8000 });
+  await expect(note).toHaveValue('Ghi chú chưa lưu');
+  status = 403;
+  await expect(page.getByText('Không có quyền')).toBeVisible({ timeout: 8000 });
+  await expect(note).toHaveCount(0);
+  const details = page.getByRole('region', { name: 'Chi tiết phiếu trả' });
+  status = 503;
+  await details.getByRole('button', { name: 'Thử lại' }).click();
+  await expect(details.getByText('Lỗi tải phiếu')).toBeVisible();
+  await expect(details.getByRole('heading', { name: summary.code })).toHaveCount(0);
+});

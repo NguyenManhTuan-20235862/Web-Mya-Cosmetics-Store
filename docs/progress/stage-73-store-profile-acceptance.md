@@ -14,9 +14,16 @@
 
 - Sinh lại API client không đổi; lint, typecheck, build và 40 ca unit đạt. Bộ API Thiết lập Hàng hóa gồm 20 ca đạt khi chạy riêng trên Windows; ca 50.001 bản ghi vượt ngưỡng 30 giây ở lượt chạy song song, nên lần kiểm cục bộ riêng dùng ngưỡng 90 giây (không thay cổng CI). Biên bản này tách kết quả cục bộ khỏi các cổng chỉ chạy trên CI.
 
+## Hồi quy sau review PR #13
+
+- Hồ sơ cửa hàng yêu cầu xác nhận khi bấm Quay lại. Tiếp tục chỉnh sửa giữ bản nháp, xác nhận bỏ mới chuyển trang và không gửi lệnh lưu.
+- Ảnh đã chọn dùng phiên bản mới sau khi sửa thông tin liên hệ. Khi gặp 409, tải lại hồ sơ để đối chiếu với logo hiện tại, giữ ảnh xem trước và chỉ gửi lại khi chủ shop bấm lưu.
+- Khi chờ PDF phiếu trả, lỗi 503 giữ ghi chú đang nhập. Nếu API trả 403, chi tiết bị gỡ và không hiện lại khi lần thử tiếp theo gặp 503.
+- Kiểm cục bộ đạt 40/40 unit, 24/24 ca tích hợp liên quan trên PostgreSQL thử, 154/154 UI trên Chromium, lint, kiểm tra kiểu và build web. Ba ca mới nằm trong store-profile.spec.ts, store-logo.spec.ts và purchase-returns.spec.ts.
+
 ## Cổng GitHub và phát hành
 
-- Một PR cho bốn commit Chặng 70–73. CI phải đạt lint, typecheck, unit, UI, integration, E2E và build hai ảnh Docker.
+- PR #13 gồm chặng 70–73 và bản sửa sau review. CI phải đạt lint, typecheck, unit, UI, integration, E2E và build hai ảnh Docker.
 - Thêm ca E2E chạy với MinIO của CI, đọc lại đúng byte logo sau lưu và xác nhận gỡ. Thêm smoke test chạy Chromium offline trong **cả ảnh API và worker**. Docker Engine trên máy làm việc không hoạt động: hai mục này cần kết quả GitHub Actions, không tính đã chạy cục bộ.
 - Trước phát hành: sao lưu dữ liệu và bucket, chạy migration cộng thêm trước khi đưa writer mới nhận giao dịch; không để writer cũ tiếp tục chốt chứng từ khi đã bật snapshot. Khi phải lùi ứng dụng, không drop schema hay xóa tài sản đã được ghim. Sau phát hành cần kiểm trình in/đối chiếu A4 với chủ shop; không coi kiểm thử cục bộ là UAT.
 - K80, nhận diện ở các luồng chưa nối và đồng bộ Origin không nằm trong bàn giao này. Không triển khai production trong Chặng 73.

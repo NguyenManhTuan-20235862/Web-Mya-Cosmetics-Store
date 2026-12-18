@@ -40,3 +40,41 @@ test('previews the logo, keeps it on upload error, then supports explicit replac
   await logo.getByRole('button', { name: 'Xác nhận gỡ logo' }).click();
   await expect(logo.getByText('Mya', { exact: true })).toBeVisible();
 });
+
+test('a local profile save keeps the chosen logo valid and a remote conflict requires review', async ({ page }) => {
+  const api = '/api/v1/settings/store-profile';
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aKvwAAAAASUVORK5CYII=', 'base64');
+  const profile = { name: 'Mya', logo: null as null | { id: string }, version: 1, phone: null, addressLine: null, provinceCode: null, wardCode: null };
+  const sent: number[] = [];
+  await page.route('**/api/v1/session', r => r.fulfill({ json: { id: 'test', role: 'ADMIN', displayName: 'Mya' } }));
+  await page.route('**' + api + '/administrative-areas', r => r.fulfill({ json: { items: [] } }));
+  await page.route('**' + api, r => {
+    if (r.request().method() === 'PATCH') { profile.name = 'Mya mới'; profile.version++; }
+    return r.fulfill({ json: profile });
+  });
+  await page.route('**' + api + '/logo?*', r => {
+    if (r.request().method() === 'GET') return r.fulfill({ body: png, contentType: 'image/png' });
+    sent.push(Number(new URL(r.request().url()).searchParams.get('expectedVersion')));
+    if (sent.length === 1) {
+      profile.version++; profile.logo = { id: 'remote' };
+      return r.fulfill({ status: 409, json: { detail: 'Hồ sơ đã đổi' } });
+    }
+    return r.fulfill({ json: { ...profile, version: 4, logo: { id: 'new' } } });
+  });
+  await page.goto('/settings/store-profile');
+  await page.getByLabel('Tệp logo cửa hàng').setInputFiles({ name: 'logo.png', mimeType: 'image/png', buffer: png });
+  await page.getByRole('button', { name: 'Chỉnh sửa' }).click();
+  await page.getByLabel('Tên cửa hàng', { exact: true }).fill('Mya mới');
+  await page.getByRole('button', { name: 'Lưu', exact: true }).click();
+  const save = page.getByRole('button', { name: 'Lưu logo' });
+  await save.click();
+  await expect(page.getByRole('alert')).toHaveText('Hồ sơ đã đổi');
+  await expect(save).toBeDisabled();
+  await page.getByRole('button', { name: /Tải bản mới và giữ/ }).click();
+  await expect(page.getByAltText('Logo hiện tại')).toHaveAttribute('src', /remote$/);
+  await expect(page.getByAltText('Logo xem trước')).toBeVisible();
+  expect(sent).toEqual([2]);
+  await save.click();
+  await expect(page.getByAltText('Logo hiện tại')).toHaveAttribute('src', /new$/);
+  expect(sent).toEqual([2, 3]);
+});

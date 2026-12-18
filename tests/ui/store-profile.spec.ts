@@ -55,6 +55,23 @@ test('Admin can find the page, filter province without accents and save a normal
   expect(calls).toEqual([{ expectedVersion: 1, name: 'Mya mới', phone: '0901234567', addressLine: null, provinceCode: '79', wardCode: '26740' }]);
 });
 
+test('browser Back requires confirmation and preserves the profile until discard', async ({ page }) => {
+  const { calls } = await fixture(page);
+  await page.goto('/settings/goods');
+  await page.getByRole('navigation', { name: 'Thiết lập hàng hóa' }).getByRole('link', { name: 'Thông tin cửa hàng' }).click();
+  await page.getByRole('button', { name: 'Chỉnh sửa' }).click();
+  const field = page.getByLabel('Tên cửa hàng', { exact: true });
+  await field.fill('Bản nháp');
+  await page.goBack();
+  await page.getByRole('button', { name: 'Tiếp tục chỉnh sửa' }).click();
+  await expect(field).toHaveValue('Bản nháp');
+  await expect(page).toHaveURL(/\/settings\/store-profile$/);
+  await page.goBack();
+  await page.getByRole('button', { name: 'Bỏ thay đổi' }).click();
+  await expect(page).toHaveURL(/\/settings\/goods$/);
+  expect(calls).toEqual([]);
+});
+
 test('Staff cannot open the profile route or trigger a profile API request', async ({ page }) => {
   await fixture(page, 'STAFF');
   const requests: string[] = [];

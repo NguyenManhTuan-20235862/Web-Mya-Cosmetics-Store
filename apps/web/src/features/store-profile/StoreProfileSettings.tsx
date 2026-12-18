@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
+import { useBlocker } from 'react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '@mya/api-client';
 import { SettingsSearch, SettingsSidebar } from '../attributes/SettingsSidebar.js';
@@ -74,13 +75,23 @@ function ProfileEditor({ accountId, initial, onSaved, onReload, onClose }: {
 }) {
   const [draft, setDraft] = useState(() => initialFields(initial));
   const [message, setMessage] = useState<{ text: string; conflict?: boolean } | null>(null);
-  const [confirm, setConfirm] = useState(false);
+  const [closing, setClosing] = useState(false);
   const [busy, setBusy] = useState(false);
   const inFlight = useRef(false);
   const provinces = useAreas(accountId);
   const wards = useAreas(accountId, draft.provinceCode);
   const clean = normalized(draft);
   const dirty = Object.keys(clean).some(key => clean[key as keyof Fields] !== initial[key as keyof Fields]);
+  const blocker = useBlocker(dirty);
+  const confirm = closing || (blocker.state === 'blocked' && !busy);
+  function resume() {
+    setClosing(false);
+    blocker.reset?.();
+  }
+  function discard() {
+    if (blocker.state === 'blocked') blocker.proceed();
+    else onClose();
+  }
   const hasInput = Boolean(draft.phone?.trim());
   const phoneValid = !hasInput || phonePattern.test(trim(draft.phone!).replace(/[ .-]/gu, ''));
   const safeText = /^[^\p{Cc}]*$/u;
@@ -105,7 +116,7 @@ function ProfileEditor({ accountId, initial, onSaved, onReload, onClose }: {
   }, [dirty]);
   function close() {
     if (inFlight.current) return;
-    if (dirty) setConfirm(true);
+    if (dirty) setClosing(true);
     else onClose();
   }
   function change<K extends keyof Fields>(key: K, value: Fields[K]) {
@@ -144,7 +155,7 @@ function ProfileEditor({ accountId, initial, onSaved, onReload, onClose }: {
     <Dialog.Overlay className="dialog-overlay" />
     <Dialog.Content className="dialog-content store-profile-dialog" onEscapeKeyDown={event => {
       event.preventDefault();
-      if (confirm) setConfirm(false);
+      if (confirm) resume();
       else close();
     }} onPointerDownOutside={event => { event.preventDefault(); close(); }}>
       <Dialog.Title>Chỉnh sửa thông tin cửa hàng</Dialog.Title>
@@ -170,8 +181,8 @@ function ProfileEditor({ accountId, initial, onSaved, onReload, onClose }: {
         {confirm ? <section aria-label="Xác nhận bỏ thay đổi" className="store-profile-confirm">
           <p>Bỏ các thay đổi chưa lưu?</p>
           <div className="actions">
-            <button ref={discardButton} type="button" className="button secondary" onClick={() => setConfirm(false)}>Tiếp tục chỉnh sửa</button>
-            <button type="button" className="button" onClick={onClose}>Bỏ thay đổi</button>
+            <button ref={discardButton} type="button" className="button secondary" onClick={resume}>Tiếp tục chỉnh sửa</button>
+            <button type="button" className="button" onClick={discard}>Bỏ thay đổi</button>
           </div>
         </section> : <div className="actions">
           {message?.conflict && <button type="button" className="button secondary" disabled={busy}
@@ -189,6 +200,10 @@ export function StoreProfileSettings({ accountId }: { accountId: string }) {
   const profile = useQuery({ queryKey, queryFn: ({ signal }) => readProfile(signal), retry: false });
   const cache = useQueryClient();
   const data = profile.data;
+  async function reloadProfile() {
+    const result = await profile.refetch();
+    return result.isSuccess ? result.data : undefined;
+  }
   const [editing, setEditing] = useState<Profile>();
   const [saved, setSaved] = useState(false);
   const provinces = useAreas(accountId);
@@ -222,14 +237,10 @@ export function StoreProfileSettings({ accountId }: { accountId: string }) {
           <Dialog.Trigger asChild><button type="button" className="button">Chỉnh sửa</button></Dialog.Trigger>
           {editing && <ProfileEditor accountId={accountId} initial={editing}
             onSaved={profile => { cache.setQueryData(queryKey, profile); setSaved(true); }}
-            onReload={async () => {
-              const result = await profile.refetch();
-              if (!result.isSuccess || !result.data) return false;
-              return true;
-            }} onClose={() => setEditing(undefined)} />}
+            onReload={async () => Boolean(await reloadProfile())} onClose={() => setEditing(undefined)} />}
         </Dialog.Root>
       </section>}
-      {data && <StoreLogoEditor profile={data} onSaved={next => cache.setQueryData(queryKey, next)} />}
+      {data && <StoreLogoEditor profile={data} onSaved={next => cache.setQueryData(queryKey, next)} onReload={reloadProfile} />}
     </article>
   </div>;
 }
