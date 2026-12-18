@@ -1,8 +1,8 @@
 # Thiết lập Thông tin cửa hàng · Chặng 70–73
 
-Mốc rà soát: `94964cb` trên main, đã gồm PR #12. Chặng 70 chốt thiết kế; Chặng 71 đã triển khai và kiểm cục bộ theo [biên bản kiểm thử](stage-71-store-profile-verification.md). Chưa UAT. [Đặc tả 64 quyết định](../../docs-spec/02-screen-specs/thiet-lap/thong-tin-cua-hang/SCR-SETTINGS-STORE-001.md) đọc theo [ADR 0004](../adr/0004-rbac-admin-staff.md), [ADR 0012](../adr/0012-export-and-print.md) và [ADR 0015](../adr/0015-settings-pending-disposition.md).
+**Chủ shop đã nghiệm thu chặng 70–73 ngày 18/12/2026.** [PR #13](https://github.com/NguyenManhTuan-20235862/Web-Mya-Cosmetics-Store/pull/13) đã merge vào `main` tại `30efd5a`. Chưa deploy. [Đặc tả 64 quyết định](../../docs-spec/02-screen-specs/thiet-lap/thong-tin-cua-hang/SCR-SETTINGS-STORE-001.md) đọc theo [ADR 0004](../adr/0004-rbac-admin-staff.md), [ADR 0012](../adr/0012-export-and-print.md) và [ADR 0015](../adr/0015-settings-pending-disposition.md).
 
-## Hiện trạng và ranh giới
+## Hiện trạng lúc rà soát chặng 70 (main 94964cb)
 
 - Chưa có bảng hồ sơ hay API quản trị tương ứng. Tái sử dụng session/Admin, khung Thiết lập và `audit_logs`; không thêm phiên đăng nhập, quyền Staff hoặc audit store riêng. `APP_ORIGIN` là nguồn chỉ đọc của địa chỉ truy cập, không nhận từ host header hoặc form.
 - Chưa thấy danh mục tỉnh/phường dùng chung trên đường chạy thật. Có danh sách khu vực trong giao diện Khách hàng xem thử, không dùng làm dữ liệu chuẩn. Chặng 71 cần nguồn địa giới chính thức có mã, quan hệ cha–con và phiên bản cố định cùng nguồn/mốc hiệu lực. Giao diện Khách hàng, NCC, Vận đơn dùng cùng hợp đồng khi nối nghiệp vụ; không ép đổi địa chỉ cũ hay mở bộ chọn dùng dữ liệu giả.
@@ -15,9 +15,9 @@ Mốc rà soát: `94964cb` trên main, đã gồm PR #12. Chặng 70 chốt thi�
 - Chuẩn hóa trim và null, kiểm tên 150/địa chỉ 500 ký tự, số liên hệ hợp lệ 0/+84, phường thuộc tỉnh. Phiên bản cũ bị từ chối, không tự ghi đè hay tự trộn nháp. Khóa hàng và kiểm phiên bản trong transaction; chỉ khi giá trị chuẩn hóa thay đổi mới tăng version, cập nhật và ghi audit trước/sau, actor, timestamp. Không log ảnh, đường dẫn có chữ ký hoặc dữ liệu liên hệ trong log vận hành.
 - Logo là tài sản bất biến với ID riêng và key nội bộ, không ghi đè object. Upload và kiểm byte/dung lượng/ảnh thực ở server trước khi đổi tham chiếu DB; nếu lỗi mạng, xung đột hay rollback, logo cũ vẫn dùng được. Chỉ cho đọc qua endpoint được phân quyền, không URL bucket công khai. Hàng hồ sơ chỉ bỏ liên kết khi xóa logo; giữ tài sản mà chứng từ còn tham chiếu (có FK hoặc sổ tham chiếu kiểm được, không chỉ dựa vào tìm JSON). Nếu dọn tệp bỏ dở, chỉ dọn key thuộc lần upload và chắc chắn không có tham chiếu. Không thêm job xóa lịch sử trong đợt này.
 
-## Hợp đồng API dự thảo · BE-32 / API-03
+## Thiết kế ban đầu chặng 70 · BE-32 / API-03
 
-Chặng 70 ghi hợp đồng dự thảo ở đây; khi triển khai mới cập nhật `docs/openapi.yaml`, sinh client và kiểm thử theo contract. Quyền của API quản trị: Admin cho cả đọc/ghi, session bắt buộc, kiểm Origin cho lệnh ghi. Trả lỗi theo `application/problem+json`.
+Hợp đồng đã triển khai ở [OpenAPI](../openapi.yaml). Bảng dưới ghi thiết kế lúc rà soát. Quyền của API quản trị: Admin cho cả đọc/ghi, session bắt buộc, kiểm Origin cho lệnh ghi. Trả lỗi theo `application/problem+json`.
 
 | Chặng | API dự kiến | Request / response |
 | --- | --- | --- |
@@ -114,5 +114,5 @@ Chặng bên dưới là nơi thực hiện; tất cả tiêu chí vẫn cần k
 - [x] **71:** migration, danh mục dùng chung có nguồn thật, hồ sơ/API/UI và audit; kiểm quyền, validator, no-op và hai phiên cạnh tranh.
 - [x] **72:** logo thực qua S3, giữ asset lịch sử; nối hồ sơ lúc chốt phiếu, worker mẫu A4 và quyền tài liệu. Phạm vi thực tế và bằng chứng ở [biên bản Chặng 72](stage-72-store-branding-verification.md).
 - [x] **73 · nghiệm thu kỹ thuật cục bộ:** PostgreSQL, bản in legacy và A/B, lưu trữ thử, phân quyền, xung đột và đối chiếu kho/tiền. Xem [biên bản nghiệm thu](stage-73-store-profile-acceptance.md).
-- [ ] **Cổng phát hành:** xác nhận CI/Docker/MinIO và UAT chủ shop; không deploy ở cụm này.
-- Nhánh `feature/store-profile-settings`, một commit mỗi chặng, một PR 70–73. Không tự merge hoặc deploy trong cụm này.
+- [x] **Nghiệm thu 70–73.** BE-32 và FE-29 đã nghiệm thu trong phạm vi hồ sơ, logo và PDF A4 nhập, trả hàng nhập. CI, MinIO và Chromium trong hai ảnh Docker đã đạt.
+- DB-12, API-03 và TEST-10 còn các phần khác. K80, các luồng chưa nối và đồng bộ Origin nằm ngoài đợt nghiệm thu này.

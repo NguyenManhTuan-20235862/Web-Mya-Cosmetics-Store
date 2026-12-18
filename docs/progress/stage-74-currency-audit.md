@@ -4,6 +4,8 @@ Mốc rà soát: `main` tại `30efd5a`, sau PR #13. Chặng 74 chỉ đọc mã
 
 Nguồn: [SCR-SETTINGS-CURRENCY-001](../../docs-spec/02-screen-specs/thiet-lap/quan-ly-tien-te/SCR-SETTINGS-CURRENCY-001.md), [ADR 0015](../adr/0015-settings-pending-disposition.md), [ADR 0010](../adr/0010-cost-contract.md), [ADR 0018](../adr/0018-pending-resolution.md), DEC-SET-006 và IMP2-D15. ADR thắng đề xuất gốc về tùy chỉnh thập phân và luồng lưu.
 
+**Đã nghiệm thu chặng 74–76 ngày 19/12/2026.** Xem [kết quả, giới hạn XLSX và phần BE-33 còn mở](stage-76-currency-verification.md). Các quyết định dưới đây giữ nguyên theo thời điểm kiểm kê.
+
 ## Checklist 60 quyết định
 
 Các dòng là kết quả đối chiếu/phân công, không phải tiêu chí đã chạy thử. **Nền**: đã thấy trong mã nguồn, còn kiểm hồi quy. **ADR**: ràng buộc cố định hoặc thay nội dung cũ. **Biên/Hoãn**: không mở chức năng mới và không tính là đã nghiệm thu.

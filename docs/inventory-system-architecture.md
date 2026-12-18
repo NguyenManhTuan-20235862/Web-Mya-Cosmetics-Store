@@ -10,6 +10,15 @@
 **Trạng thái đề xuất · 21/11/2026**  
 Tài liệu nghiệp vụ gốc: [Đặc tả quản lý kho tham chiếu KiotViet](kiotviet-inventory-spec.md).
 
+## Mốc triển khai giai đoạn 3 · 19/12/2026
+
+Mốc mã `7635d5e`; xem [ma trận Chặng 77](progress/stage-77-phase-3-review.md). Phần dưới tiếp tục là tài liệu thiết kế lịch sử; khi có mâu thuẫn, áp dụng ADR và mã chạy hiện hành.
+
+- API NestJS/Fastify, phiên OIDC + quyền Admin/Staff, Kysely/PostgreSQL. Hàng hóa, danh mục NCC, nhập/trả hàng nhập, kiểm kho và giá đã có luồng sử dụng thật trong mã; không xem các màn `*Preview` là chức năng đã nối.
+- Nhập/trả hoàn thành ghi tồn và bút toán liên quan theo transaction, chống ghi lặp. Công nợ NCC đã có bút toán của luồng nhập/trả; chưa có sổ tổng hợp/đối soát đầu kỳ. Kiểm kho dùng phiên bản và snapshot khi cân bằng.
+- PDF A4 nhận diện cửa hàng từ snapshot và logo bất biến trong kho tệp riêng. Luồng cũ dùng snapshot/renderer tương thích; không lấy logo mới để thay chứng từ cũ. API và worker kiểm riêng quyền và khả năng chạy Chromium.
+- Giá phụ không sửa giá nguồn website. Origin đọc giá chung theo ADR; chưa có bằng chứng đo đồng bộ trên website thật. Tiền tệ chỉ đọc VND; đơn giá/giá vốn nội bộ bảo toàn phần lẻ. Không áp dụng định dạng tiền lên số lượng, hệ số hoặc tỷ lệ.
+
 ## 1. Phạm vi và giả định thiết kế
 
 Hệ thống phục vụ một doanh nghiệp với một kho đang hoạt động. Nhân viên quản lý SKU, nhà cung cấp, phiếu nhập, kiểm kho, đơn nhận từ website ngoài, xuất kho, chứng từ PDF và hóa đơn điện tử. Giao diện là ứng dụng quản trị nội bộ, ưu tiên bảng dữ liệu và thao tác bàn phím trên desktop.

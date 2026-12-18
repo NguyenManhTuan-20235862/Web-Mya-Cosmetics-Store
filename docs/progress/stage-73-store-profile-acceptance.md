@@ -1,5 +1,7 @@
 # Chặng 73 · Nghiệm thu kỹ thuật Thông tin cửa hàng
 
+**Chủ shop đã nghiệm thu chặng 70–73 ngày 18/12/2026.** [PR #13](https://github.com/NguyenManhTuan-20235862/Web-Mya-Cosmetics-Store/pull/13) đã merge vào `main` tại `30efd5a`. Chưa deploy.
+
 ## Kết quả theo phạm vi
 
 | Phạm vi | Bằng chứng |
@@ -23,7 +25,7 @@
 
 ## Cổng GitHub và phát hành
 
-- PR #13 gồm chặng 70–73 và bản sửa sau review. CI phải đạt lint, typecheck, unit, UI, integration, E2E và build hai ảnh Docker.
-- Thêm ca E2E chạy với MinIO của CI, đọc lại đúng byte logo sau lưu và xác nhận gỡ. Thêm smoke test chạy Chromium offline trong **cả ảnh API và worker**. Docker Engine trên máy làm việc không hoạt động: hai mục này cần kết quả GitHub Actions, không tính đã chạy cục bộ.
+- [CI trên 3f3728a](https://github.com/NguyenManhTuan-20235862/Web-Mya-Cosmetics-Store/actions/runs/50304099769) đạt lint, kiểm tra kiểu, unit, tích hợp, build và 154 UI. E2E chung đạt 19, bỏ qua 16. Hai ca riêng giá và quyền Staff đều đạt. Kiểm tra thư viện còn một cảnh báo mức thấp.
+- GitHub Actions đã kiểm tra sửa hồ sơ, lưu và đọc lại logo trên MinIO, gỡ logo, dựng hai ảnh Docker API và worker, chạy Chromium ngoại tuyến và tạo PDF A4 trong cả hai ảnh.
 - Trước phát hành: sao lưu dữ liệu và bucket, chạy migration cộng thêm trước khi đưa writer mới nhận giao dịch; không để writer cũ tiếp tục chốt chứng từ khi đã bật snapshot. Khi phải lùi ứng dụng, không drop schema hay xóa tài sản đã được ghim. Sau phát hành cần kiểm trình in/đối chiếu A4 với chủ shop; không coi kiểm thử cục bộ là UAT.
 - K80, nhận diện ở các luồng chưa nối và đồng bộ Origin không nằm trong bàn giao này. Không triển khai production trong Chặng 73.
