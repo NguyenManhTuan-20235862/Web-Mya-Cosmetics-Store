@@ -2,16 +2,16 @@ import { useQuery } from '@tanstack/react-query';
 import { api } from '@mya/api-client';
 
 async function loadSession() {
-  const result = await api.GET('/api/v1/session');
-  if (result.response.status === 401) return null;
+  const result = await api.GET('/api/v1/session', { cache: 'no-store' });
+  if (result.response.status === 401 || result.response.status === 403) return null;
   if (!result.data) throw new Error('Không thể kiểm tra phiên đăng nhập.');
-  return result.data;
+  return { ...result.data, permissions: Array.isArray(result.data.permissions) ? result.data.permissions : [] };
 }
 
 export type WorkspaceSession = NonNullable<Awaited<ReturnType<typeof loadSession>>>;
 
 export function useSession() {
-  return useQuery({ queryKey: ['session'], queryFn: loadSession });
+  return useQuery({ queryKey: ['session'], queryFn: loadSession, refetchInterval: 30_000 });
 }
 
 export function getWorkspaceAccess(session: Pick<WorkspaceSession, 'role' | 'permissions' | 'stocktakeWorkspace'>) {

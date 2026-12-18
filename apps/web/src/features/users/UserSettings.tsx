@@ -4,6 +4,7 @@ import * as Dialog from '@radix-ui/react-dialog';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router';
 import { api } from '@mya/api-client';
 import { StaffAction } from './StaffAction.js';
+import { StaffPermissions } from './StaffPermissions.js';
 import './user-settings.css';
 
 export const usersSettingsPath = '/settings/users';
@@ -60,6 +61,7 @@ function AccountDetail({ id, viewerId, close }: { id: string; viewerId: string; 
             <dl className="user-detail-fields">{info.map(item => <div key={item.label}><dt>{item.label}</dt><dd>{item.content}</dd></div>)}</dl>
             {account?.role === 'STAFF' && !account.employee && <p className="user-hint">Tài khoản cũ chưa có hồ sơ nhân viên liên kết.</p>}
             {account?.role === 'STAFF' && !account.isSelf && <div className="actions">
+              <StaffPermissions account={account} viewerId={viewerId} />
               {account.employee && <StaffAction mode="edit" account={account} viewerId={viewerId} />}
               {account.active && account.employee?.active && <StaffAction mode="reset" account={account} viewerId={viewerId} />}
               {(account.active || account.employee?.active) && <StaffAction mode="status" account={account} viewerId={viewerId} />}
