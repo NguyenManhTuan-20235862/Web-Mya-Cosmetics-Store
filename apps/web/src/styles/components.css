@@ -368,6 +368,9 @@
 .status-error { color: var(--mya-color-error-text); }
 
 .gate { display: grid; place-items: center; align-content: center; min-height: 100dvh; padding: var(--mya-space-4); }
+/* Hide the workspace and its portals without unmounting drafts during a failed session refresh. */
+body:has(> .session-lock) > :not(.session-lock) { display: none !important; }
+.session-lock { position: fixed; inset: 0; background: var(--mya-color-page); gap: var(--mya-space-4); }
 .gate-card { padding: var(--mya-space-6); }
 .gate-card h1 { margin-top: var(--mya-space-3); }
 

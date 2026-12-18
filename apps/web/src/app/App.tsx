@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
+import * as Dialog from '@radix-ui/react-dialog';
 import { AppShell } from './AppShell.js';
 import { invoiceCreatePath, invoiceListPath } from '../features/orders/invoice-preview-paths.js';
 import { dashboardRoute, getWorkspaceRoutes, productsRoute, receiptsRoute } from './routes.js';
@@ -79,20 +80,17 @@ function AuthenticatedApp() {
       if (permissionRefresh.current) return;
       permissionRefresh.current = true;
       try {
-        const next = await refetchSession();
-        if (next.isError) {
-          cache.removeQueries({ predicate: query => query.queryKey[0] !== 'session' });
-        }
+        await refetchSession();
       } finally {
         permissionRefresh.current = false;
       }
     }
     window.addEventListener('mya:permission-denied', refreshAfterForbidden);
     return () => window.removeEventListener('mya:permission-denied', refreshAfterForbidden);
-  }, [cache, refetchSession]);
+  }, [refetchSession]);
 
   if (session.isPending) return <main className="gate">Đang kiểm tra phiên đăng nhập…</main>;
-  if (session.isError) {
+  if (session.isError && !session.data) {
     return (
       <main className="gate">
         <p className="status-error" role="alert">{session.error.message}</p>
@@ -118,12 +116,28 @@ function AuthenticatedApp() {
   const access = getWorkspaceAccess(session.data);
   const routes = getWorkspaceRoutes(access);
   return (
-    <AppShell links={routes.filter(route => route.showInNavigation?.(access) !== false)} account={<Account session={session.data} />}>
-      <Routes key={JSON.stringify([id, session.data.role, session.data.permissions])}>
-        {routes.map(route => <Route key={route.path} path={route.path} element={route.render(access, id)} />)}
-        <Route path="*" element={<Navigate to={dashboardRoute.path} replace />} />
-      </Routes>
-    </AppShell>
+    <>
+      <AppShell links={routes.filter(route => route.showInNavigation?.(access) !== false)} account={<Account session={session.data} />}>
+        <Routes key={accessVersion}>
+          {routes.map(route => <Route key={route.path} path={route.path} element={route.render(access, id)} />)}
+          <Route path="*" element={<Navigate to={dashboardRoute.path} replace />} />
+        </Routes>
+      </AppShell>
+      {session.isError && (
+        <Dialog.Root open>
+          <Dialog.Portal>
+            <Dialog.Content className="gate session-lock" onEscapeKeyDown={event => event.preventDefault()}
+              onKeyDown={event => event.stopPropagation()}>
+              <Dialog.Title>Chưa xác minh được phiên đăng nhập</Dialog.Title>
+              <Dialog.Description>Thử lại để tiếp tục làm việc với bản nháp hiện tại.</Dialog.Description>
+              <button type="button" className="button" disabled={session.isFetching} onClick={() => void session.refetch()}>
+                {session.isFetching ? 'Đang kiểm tra…' : 'Thử lại'}
+              </button>
+            </Dialog.Content>
+          </Dialog.Portal>
+        </Dialog.Root>
+      )}
+    </>
   );
 }
 

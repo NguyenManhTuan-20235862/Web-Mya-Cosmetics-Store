@@ -67,6 +67,40 @@ test('the owner edits explicit Staff scope, reloads after conflict and sees a sa
   expect(await page.locator('html').evaluate(element => element.scrollWidth)).toBe(390);
 });
 
+test('a failed session refresh locks open dialogs and preserves drafts only until logout', async ({ page }) => {
+  let status = 200;
+  let writes = 0;
+  await page.route('**/api/v1/session', route =>
+    route.fulfill({ status, json: status === 200 ? { ...owner, permissions: [] } : {} }));
+  await page.route('**/api/v1/users?*', route =>
+    route.fulfill({ json: { items: [staff], page: 1, pageSize: 20, total: 1, hasMore: false } }));
+  await page.route('**/api/v1/users/' + staff.id, route => route.fulfill({ json: staff }));
+  await page.route('**/api/v1/users/' + staff.id + '/permissions', route => {
+    if (route.request().method() !== 'GET') writes++;
+    return route.fulfill({ json: matrix });
+  });
+  await page.goto('/settings/users');
+  await page.getByRole('link', { name: staff.displayName, exact: true }).click();
+  await page.getByRole('button', { name: 'Phân quyền', exact: true }).click();
+  const draft = page.getByRole('checkbox', { name: /^Xem phiếu của mình/ });
+  await draft.check();
+  const retry = page.getByRole('button', { name: 'Thử lại' });
+  for (const recovery of [200, 401]) {
+    status = 503;
+    await page.evaluate(() => window.dispatchEvent(new Event('mya:permission-denied')));
+    await expect(retry).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.locator('.staff-permissions-dialog')).toBeHidden();
+    await expect(page.getByText(owner.displayName, { exact: true })).toBeHidden();
+    status = recovery;
+    await retry.click();
+    if (recovery === 200) await expect(draft).toBeChecked();
+  }
+  await expect(page.getByRole('link', { name: 'Đăng nhập' })).toBeVisible();
+  await expect(page.locator('.staff-permissions-dialog')).toHaveCount(0);
+  expect(writes).toBe(0);
+});
+
 test('the active Staff workspace drops restricted routes and data on session refresh', async ({ page }) => {
   let permissions = ['product.view'];
   await page.route('**/api/v1/session', route => route.fulfill({ json: { ...staff, permissions } }));

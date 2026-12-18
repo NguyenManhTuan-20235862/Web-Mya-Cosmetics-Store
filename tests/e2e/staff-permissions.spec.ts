@@ -4,8 +4,11 @@ import { makeDb } from '../../apps/server/src/platform/db.js';
 
 test('Admin grants and revokes product access for an already signed-in Staff account', async ({ page, browser, baseURL }) => {
   const dbUrl = process.env.MYA_PERMISSION_E2E_DB;
-  test.skip(!dbUrl || baseURL !== 'http://localhost:5173', 'Explicit local disposable Store database required');
-  const url = new URL(dbUrl!);
+  test.skip(!process.env.CI && !dbUrl, 'Explicit local disposable Store database required');
+  if (!dbUrl || dbUrl !== process.env.DATABASE_URL || baseURL !== 'http://localhost:5173') {
+    throw Error('Point the API and permissions test at the same disposable local database');
+  }
+  const url = new URL(dbUrl);
   if (url.hostname !== '127.0.0.1' || url.pathname !== '/mya_permissions_test') throw Error('Only the disposable permissions DB');
   const db = makeDb(url.href);
   const staffContext = await browser.newContext({ baseURL });
