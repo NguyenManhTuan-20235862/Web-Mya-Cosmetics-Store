@@ -47,6 +47,9 @@ beforeAll(async () => {
     if (key === '024_supplier_directory') break;
     await db.transaction().execute(trx => migration.up(trx as unknown as Parameters<typeof migration.up>[0]));
   }
+  for (const migration of [migrations['038_store_profile'], migrations['039_store_branding']]) {
+    await db.transaction().execute(trx => migration.up(trx as unknown as Parameters<typeof migration.up>[0]));
+  }
   const owner = await account('ADMIN');
   admin = owner.cookie;
   staff = (await account('STAFF', true)).cookie;

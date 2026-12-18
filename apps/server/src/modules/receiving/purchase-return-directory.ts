@@ -133,8 +133,18 @@ export async function readPurchaseReturn(db: Kysely<Schema>, actor: Actor, id: s
         (productLink || row.canEdit ? sql<string | null>`l.product_id` : sql<null>`null`).as('productId'),
         (money ? sql<string | null>`l.net_minor::text` : sql<null>`null`).as('netMinor'),
       ]).where('l.return_id', '=', id).orderBy('l.position').orderBy('l.id').execute();
-    return { ...row, canEditNote, lines };
+    const document = row.status === 'RETURNED' && hasPermission(actor, 'purchase.print')
+      ? await trx.selectFrom('documents').select('status').where('purchase_return_id', '=', id).executeTakeFirst() : undefined;
+    return { ...row, canEditNote, lines, documentStatus: document?.status ?? null };
   });
+}
+
+export async function readPurchaseReturnPdfRecord(db: Kysely<Schema>, actor: Actor, id: string) {
+  requirePermissions(actor, 'purchase.print');
+  return purchaseReturnDirectoryRows(db, actor, {}, [id]).clearSelect()
+    .innerJoin('documents as print_document', 'print_document.purchase_return_id', 'r.id')
+    .where('r.status', '=', 'RETURNED')
+    .select(['print_document.status', 'print_document.object_key', 'print_document.staff_object_key']).executeTakeFirst();
 }
 
 function sourceReceiptRows(db: Kysely<Schema>, actor: Actor) {

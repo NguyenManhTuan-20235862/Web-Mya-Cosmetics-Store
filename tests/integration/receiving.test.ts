@@ -7,6 +7,8 @@ import { createProduct } from '../../apps/server/src/modules/catalog/service.js'
 import { createDraft, completeReceipt, draftSchema, readCompletedReceipt } from '../../apps/server/src/modules/receiving/receipts.js';
 import { renderReceiptHtml } from '../../apps/server/src/modules/documents/receipt-pdf.js';
 
+const schema = 'receiving_' + randomUUID().replaceAll('-', '');
+let root: ReturnType<typeof makeDb>;
 let db: ReturnType<typeof makeDb>;
 let user: string;
 let warehouse: string;
@@ -15,15 +17,25 @@ let baseUnitId: string;
 beforeAll(async () => {
   const url = process.env.TEST_DATABASE_URL ?? 'postgresql://mya_dev:mya_dev_local@127.0.0.1:55432/mya_test';
   if (!new URL(url).pathname.endsWith('_test')) throw new Error('Integration tests require an isolated *_test database');
-  db = makeDb(url);
-  await migrate(db);
+  const isolated = new URL(url);
+  root = makeDb(url);
+  await root.schema.createSchema(schema).execute();
+  isolated.searchParams.set('options', '-csearch_path=' + schema);
+  db = makeDb(isolated.href);
+  await migrate(db, schema);
   await db.insertInto('warehouses').values({ code: 'TEST', name: 'Test warehouse' }).onConflict(c => c.column('code').doNothing()).execute();
   warehouse = (await db.selectFrom('warehouses').select('id').where('code', '=', 'TEST').executeTakeFirstOrThrow()).id;
   user = (await db.insertInto('users').values({ issuer: 'test', subject: randomUUID(), display_name: 'Test actor', role: 'STAFF' })
     .returning('id').executeTakeFirstOrThrow()).id;
   baseUnitId = (await createUnit(db, user, 'Món ' + randomUUID())).id;
 });
-afterAll(async () => { await db?.destroy(); });
+afterAll(async () => {
+  await db?.destroy();
+  if (root) {
+    await root.schema.dropSchema(schema).ifExists().cascade().execute();
+    await root.destroy();
+  }
+});
 
 async function starter(quantity: number) {
   const product = await createProduct(db, user, { sku: 'TEST-' + randomUUID().slice(0, 12).toUpperCase(), name: 'Test SKU', baseUnitId });

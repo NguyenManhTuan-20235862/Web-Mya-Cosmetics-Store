@@ -138,6 +138,6 @@ test('returns only from a posted source, updates stock once, and links from supp
   await page.getByRole('link', { name: 'Thiết lập Mua hàng', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Thiết lập Mua hàng', exact: true })).toBeVisible();
   expect(await read(receiptDetailUrl)).toEqual(receiptBeforeSettings);
-  expect(await read(detailUrl)).toEqual(completed);
+  expect(await read(detailUrl)).toEqual({ ...completed, documentStatus: expect.stringMatching(/^(PENDING|READY|FAILED)$/u) });
   expect(await read(ledgerUrl)).toEqual(movements);
 });

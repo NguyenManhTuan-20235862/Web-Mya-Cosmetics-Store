@@ -4,6 +4,8 @@ import { up as addProductUnits } from '../../apps/server/migrations/012-product-
 import { up as addInventoryPosts } from '../../apps/server/migrations/013-inventory-posts.js';
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, expect, it } from 'vitest';
+import { up as addStoreProfile } from '../../apps/server/migrations/038-store-profile.js';
+import { up as addStoreBranding } from '../../apps/server/migrations/039-store-branding.js';
 import { up as initial } from '../../apps/server/migrations/001-initial.js';
 import { up as addBaseUnits } from '../../apps/server/migrations/002-product-base-units.js';
 import { up as addProductGroups } from '../../apps/server/migrations/003-product-groups.js';
@@ -46,6 +48,8 @@ beforeAll(async () => {
   await db.transaction().execute(addMasterData);
   await db.transaction().execute(addProductUnits);
   await db.transaction().execute(addInventoryPosts);
+  await db.transaction().execute(addStoreProfile);
+  await db.transaction().execute(addStoreBranding);
   actor = (await db.insertInto('users').values({ issuer: 'test', subject: 'actor', display_name: 'Copy actor', role: 'STAFF' })
     .returning('id').executeTakeFirstOrThrow()).id;
   const units = await db.insertInto('units').values([

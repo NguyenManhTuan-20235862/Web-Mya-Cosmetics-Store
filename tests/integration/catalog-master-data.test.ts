@@ -15,6 +15,8 @@ import { up as ledger } from '../../apps/server/migrations/009-inventory-ledger.
 import { up as cost } from '../../apps/server/migrations/010-inventory-cost.js';
 import { listProductCatalog, productCatalogQuery } from '../../apps/server/src/modules/catalog/products-page.js';
 import { completeReceipt, createDraft } from '../../apps/server/src/modules/receiving/receipts.js';
+import { up as addStoreProfile } from '../../apps/server/migrations/038-store-profile.js';
+import { up as addStoreBranding } from '../../apps/server/migrations/039-store-branding.js';
 import { up as initial } from '../../apps/server/migrations/001-initial.js';
 
 const schema = 'master_' + randomUUID().replaceAll('-', '');
@@ -30,7 +32,7 @@ beforeAll(async () => {
   await root.schema.createSchema(schema).execute();
   url.searchParams.set('options', '-csearch_path=' + schema);
   db = makeDb(url.href);
-  for (const step of [initial, addCounters, units, groups, variants, notes, stars, thresholds, ledger, cost, up, addProductUnits, addInventoryPosts]) {
+  for (const step of [initial, addCounters, units, groups, variants, notes, stars, thresholds, ledger, cost, up, addProductUnits, addInventoryPosts, addStoreProfile, addStoreBranding]) {
     await db.transaction().execute(step);
   }
   warehouse = (await db.insertInto('warehouses').values({ code: 'T', name: 'Kho' }).returning('id').executeTakeFirstOrThrow()).id;

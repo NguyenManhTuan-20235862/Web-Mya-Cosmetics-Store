@@ -55,7 +55,7 @@ import { createSupplier, createSupplierGroup, listSupplierGroups, listSuppliers,
 import { createPriceListSchema, createSalePriceList, listSalePriceLists, priceListQuery, readSpecialPrices,
   listPriceListItems, priceListItemsQuery, priceListItemWrite, writePriceListItem } from '../modules/pricing/product-prices.js';
 import { listPurchaseReturns, listPurchaseReturnSources, purchaseReturnDirectoryQuery, purchaseReturnHistoryQuery,
-  purchaseReturnSourceQuery, readPurchaseReturn, readPurchaseReturnSourceForViewer } from '../modules/receiving/purchase-return-directory.js';
+  purchaseReturnSourceQuery, readPurchaseReturn, readPurchaseReturnPdfRecord, readPurchaseReturnSourceForViewer } from '../modules/receiving/purchase-return-directory.js';
 import { listReceiptDirectory, readReceiptWorkspace, receiptDirectoryQuery } from '../modules/receiving/receipt-directory.js';
 import { completeReceipt, createDraft, draftSchema, listSupplierReceiptHistory, readCompletedReceipt, supplierReceiptHistoryQuery } from '../modules/receiving/receipts.js';
 import { postWorkspaceReceipt, previewWorkspaceReceipt, receiptPostInput, receiptPreviewInput } from '../modules/receiving/receipt-workspace-post.js';
@@ -67,6 +67,9 @@ import { exportStocktakeDetail, exportStocktakes, getStocktakeColumns, previewSt
 import { createStocktakeDraft, readStocktakeDraft, searchStocktakeProducts,
   stocktakeDraftInput, stocktakeSearch } from '../modules/stocktake/drafts.js';
 
+import { administrativeAreasQuery, listAdministrativeAreas } from '../modules/administrative-areas/catalog.js';
+import { putStoreLogo, readCurrentStoreLogo, removeStoreLogo, storeLogoVersion } from '../modules/store-profile/store-logo.js';
+import { readStoreProfile, storeProfilePatch, updateStoreProfile } from '../modules/store-profile/store-profile.js';
 import { listStocktakeDirectory, stocktakeDirectoryQuery } from '../modules/stocktake/directory.js';
 
 export const LOCAL_BOOKING_POS = Symbol('LOCAL_BOOKING_POS');
@@ -75,6 +78,7 @@ export const GROUP_EDITS = Symbol('GROUP_EDITS');
 export const STAFF_PROVIDER = Symbol('STAFF_PROVIDER');
 export const DB = Symbol('DB');
 export const AUTH = Symbol('AUTH');
+export const APP_ORIGIN = Symbol('APP_ORIGIN');
 export const STORAGE = Symbol('STORAGE');
 const requiredCategory = { categoryId: z.uuid({ error: 'Cần chọn Nhóm hàng hợp lệ' }).toLowerCase() };
 const productCopyKind = z.enum(['single', 'group']);
@@ -85,7 +89,8 @@ export class HttpController {
     @Inject(STAFF_PROVIDER) private readonly staffProvider: StaffProvider,
     @Inject(STORAGE) private readonly storage: Storage, @Inject(GROUP_EDITS) private readonly groupEdits: boolean,
     @Inject(BUSINESS_STATUS_WRITES) private readonly businessStatusWrites: boolean,
-    @Inject(LOCAL_BOOKING_POS) private readonly localBookingPos: boolean) {}
+    @Inject(LOCAL_BOOKING_POS) private readonly localBookingPos: boolean,
+    @Inject(APP_ORIGIN) private readonly appOrigin: string) {}
 
   @Get('health/live') live() { return { status: 'ok' }; }
 
@@ -100,6 +105,47 @@ export class HttpController {
   @Post('auth/logout') logout(@Req() req: FastifyRequest, @Res() reply: FastifyReply) { return this.auth.logout(req, reply); }
   @Get('api/v1/session') @Header('Cache-Control', 'no-store') async session(@Req() req: FastifyRequest) {
     return { ...await this.auth.require(req), stocktakeWorkspace: this.businessStatusWrites };
+  }
+
+  @Get('api/v1/settings/store-profile') async storeProfile(@Req() req: FastifyRequest) {
+    requireAdmin(await this.auth.require(req));
+    return readStoreProfile(this.db, this.appOrigin);
+  }
+
+  @Patch('api/v1/settings/store-profile') async patchStoreProfile(@Req() req: FastifyRequest, @Body() body: unknown) {
+    const actor = await this.auth.require(req);
+    requireAdmin(actor);
+    this.auth.checkOrigin(req);
+    return updateStoreProfile(this.db, actor.id, this.appOrigin, parse(storeProfilePatch, body));
+  }
+
+  @Get('api/v1/settings/store-profile/logo')
+  async storeLogo(@Req() req: FastifyRequest, @Res() reply: FastifyReply) {
+    requireAdmin(await this.auth.require(req));
+    const file = await readCurrentStoreLogo(this.db, this.storage);
+    return reply.type(file.type).send(file.bytes);
+  }
+
+  @Put('api/v1/settings/store-profile/logo')
+  async uploadStoreLogo(@Req() req: FastifyRequest, @Query() query: unknown, @Body() body: unknown) {
+    const actor = await this.auth.require(req);
+    requireAdmin(actor);
+    this.auth.checkOrigin(req);
+    return putStoreLogo(this.db, this.storage, actor.id, this.appOrigin, parse(storeLogoVersion, query).expectedVersion,
+      body, req.headers['content-type']);
+  }
+
+  @Delete('api/v1/settings/store-profile/logo')
+  async deleteStoreLogo(@Req() req: FastifyRequest, @Query() query: unknown) {
+    const actor = await this.auth.require(req);
+    requireAdmin(actor);
+    this.auth.checkOrigin(req);
+    return removeStoreLogo(this.db, actor.id, this.appOrigin, parse(storeLogoVersion, query).expectedVersion);
+  }
+
+  @Get('api/v1/settings/store-profile/administrative-areas') async storeAdministrativeAreas(@Req() req: FastifyRequest, @Query() query: unknown) {
+    requireAdmin(await this.auth.require(req));
+    return listAdministrativeAreas(parse(administrativeAreasQuery, query).provinceCode);
   }
 
   @Get('api/v1/users') async userAccounts(@Req() req: FastifyRequest, @Query() query: unknown) {
@@ -1060,6 +1106,18 @@ export class HttpController {
         viewOthers: hasPermission(actor, 'purchase.view.others'),
         editOthers: hasPermission(actor, 'purchase.edit.others'),
       });
+  }
+
+  @Get('api/v1/purchase-returns/:id/pdf')
+  async purchaseReturnPdf(@Req() req: FastifyRequest, @Res() reply: FastifyReply, @Param('id') rawId: string) {
+    const actor = await this.auth.require(req, 'purchase.return.view', 'purchase.view', 'purchase.print');
+    const record = await readPurchaseReturnPdfRecord(this.db, actor, parse(z.uuid(), rawId));
+    if (!record) throw new Problem(404, 'DOCUMENT_NOT_FOUND', 'Không tìm thấy chứng từ.');
+    const key = actor.role === 'ADMIN' ? record.object_key : record.staff_object_key;
+    if (record.status !== 'READY' || !key) throw new Problem(409, 'PDF_UNAVAILABLE', 'PDF phiếu trả chưa sẵn sàng.');
+    const file = await this.storage.getPdf(key).catch(() => null);
+    if (!file?.Body) throw new Problem(503, 'PDF_UNAVAILABLE', 'PDF phiếu trả chưa sẵn sàng.');
+    return reply.type('application/pdf').header('content-disposition', 'inline; filename="phieu-tra-hang-nhap.pdf"').send(file.Body);
   }
 
   @Get('api/v1/documents/:id/pdf')

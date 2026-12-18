@@ -8,6 +8,7 @@ import { postStock, withStockTransaction } from '../inventory/post.js';
 import { costScale, parseCost } from '../inventory/stock-cost.js';
 import { receiptSnapshotSchema } from '../receiving/receipt-snapshot.js';
 import { readPurchaseReturnSource } from '../receiving/purchase-return-directory.js';
+import { captureStoreBrand } from '../store-profile/store-brand.js';
 import { returnLineValue } from './return-value.js';
 
 export const purchaseReturnPreviewInput = z.strictObject({ expectedVersion: z.number().int().positive().max(2147483646) });
@@ -115,7 +116,8 @@ async function calculate(db: Kysely<Schema>, actor: Actor, row: Header, expected
     requestedBySku.set(line.product_id, requested);
     const net = returnLineValue(BigInt(original.netMinor), original.quantity, line.quantity, previousQuantity, BigInt(previous?.value ?? '0'));
     return { id: line.id, receiptLineId: line.receipt_line_id, sourceMovementId: original.sourceMovementId,
-      productId: line.product_id, quantityBase: line.quantity_base, netMinor: net.toString() };
+      productId: line.product_id, quantityBase: line.quantity_base, netMinor: net.toString(),
+      sku: line.sku_snapshot, name: line.name_snapshot, quantity: line.quantity, unitName: line.unit_name };
   });
   const total = items.reduce((sum, line) => sum + BigInt(line.netMinor), 0n);
   if (total > 999_999_999_999_999_999n) throw new Problem(422, 'PURCHASE_RETURN_VALUE_RANGE', 'Giá trị trả vượt giới hạn.');
@@ -177,6 +179,16 @@ export async function postPurchaseReturn(db: Kysely<Schema>, actor: Actor, id: s
       return_id: id, supplier_id: row.supplier_id, receipt_id: row.receipt_id, amount_vnd: (-total).toString(),
       actor_id: actor.id, posted_at: when,
     }).execute();
+    const storeBrand = await captureStoreBrand(trx);
+    const document = await trx.insertInto('documents').values({
+      purchase_return_id: id, brand_logo_asset_id: storeBrand.logoAssetId, status: 'PENDING', object_key: null, sha256: null,
+      snapshot: JSON.stringify({
+        templateVersion: 'purchase-return-v1', storeBrand, code: row.code, receiptCode: row.receipt_code,
+        supplier: row.supplier_name, note: row.note, completedAt: when.toISOString(), totalMinor: total.toString(),
+        lines: items.map(({ sku, name, quantity, unitName, netMinor }) => ({ sku, name, quantity, unitName, netMinor })),
+      }),
+    }).returning('id').executeTakeFirstOrThrow();
+    await trx.insertInto('jobs').values({ document_id: document.id, status: 'PENDING', lease_until: null, claim_token: null, last_error: null }).execute();
     await trx.insertInto('audit_logs').values({
       actor_id: actor.id, action: 'purchase_return.post', entity_id: id, details: JSON.stringify({ receiptId: row.receipt_id, lineCount: items.length }),
     }).execute();

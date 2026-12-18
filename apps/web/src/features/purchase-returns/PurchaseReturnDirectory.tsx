@@ -5,7 +5,7 @@ import { PurchaseSettingsLink } from '../purchase-settings/purchase-settings-lin
 import { ReceiptRetry } from '../receiving/ReceiptDirectory.js';
 import { receiptMoney, receiptPath } from '../receiving/receipt-workspace.js';
 import { CompleteReturn, defaultReturnColumns, PrintReturn, ReturnColumnEditor, returnColumnLabels, ReturnExport, ReturnNoteOrCancel } from './PurchaseReturnActions.js';
-import { editPurchaseReturnPath, formatReturnDate, newPurchaseReturnPath, purchaseReturns, returnPageSizes, returnStatus, returnUuid,
+import { editPurchaseReturnPath, formatReturnDate, isUncertainReturn, newPurchaseReturnPath, purchaseReturns, returnPageSizes, returnStatus, returnUuid,
   type ReturnAccess, type ReturnColumn, type ReturnFilters, type ReturnRow, type ReturnStatus } from './purchase-return.js';
 import '../receiving/receipt-workspace.css';
 import './purchase-return.css';
@@ -30,13 +30,24 @@ const columnKey = (access: ReturnAccess) => ['purchase-return-columns', access.a
 const idString = (k: string, id: string) => new URLSearchParams({ [k]: id }).toString();
 
 function ReturnDetails({ id, sectionId, access, refresh }: { id: string; sectionId: string; access: ReturnAccess; refresh: () => void }) {
+  const client = useQueryClient();
   const detail = useQuery({
     queryKey: returnDetailKey(access.accountId, id),
-    queryFn: ({ signal }) => purchaseReturns.detail(id, signal),
+    queryFn: async ({ signal, queryKey }) => {
+      try { return await purchaseReturns.detail(id, signal); }
+      catch (error) {
+        // A later network error must not restore details after access was denied.
+        if (!signal.aborted && !isUncertainReturn(error)) client.setQueryData(queryKey, null);
+        throw error;
+      }
+    },
+    refetchInterval: query => query.state.data?.documentStatus === 'PENDING' ? 3000 : false,
   });
-  const row = detail.data;
+  const row = !detail.error || (detail.data?.documentStatus === 'PENDING' && isUncertainReturn(detail.error))
+    ? detail.data : undefined;
   return <section className="receipt-inline" aria-label="Chi tiết phiếu trả" id={sectionId}>
-    {detail.error ? <ReceiptRetry error={detail.error} onRetry={() => void detail.refetch()} /> : row ? <>
+    {detail.error && <ReceiptRetry error={detail.error} onRetry={() => void detail.refetch()} />}
+    {row ? <>
       <div className="receipt-inline-heading"><h2>{row.code}</h2><Status status={row.status} /></div>
       <dl className="receipt-metadata">
         <div><dt>Phiếu nhập gốc</dt><dd><Link className="text-link" to={receiptPath + '?' + idString('receipt', row.receiptId)}>{row.receiptCode}</Link></dd></div>
@@ -69,9 +80,14 @@ function ReturnDetails({ id, sectionId, access, refresh }: { id: string; section
           to={newPurchaseReturnPath + '?' + idString('copy', row.id)}>Sao chép thành nháp</Link>}
         {row.canEditNote && <ReturnNoteOrCancel row={row} mode="note" onDone={refresh} />}
         {row.canComplete && access.canComplete && <CompleteReturn row={row} key={row.version} onDone={refresh} />}
-        {row.status === 'RETURNED' && access.canPrint && <PrintReturn row={row} admin={access.admin} />}
+        {row.status === 'RETURNED' && access.canPrint && (row.documentStatus === 'READY'
+          ? <a className="button secondary" href={'/api/v1/purchase-returns/' + encodeURIComponent(row.id) + '/pdf'}
+            target="_blank" rel="noreferrer">Mở PDF</a>
+          : row.documentStatus === 'PENDING' ? <span role="status">Đang tạo PDF…</span>
+            : row.documentStatus === 'FAILED' ? <span role="status">Không tạo được PDF.</span>
+              : <PrintReturn row={row} admin={access.admin} />)}
       </div>
-    </> : <p role="status">Đang tải phiếu trả…</p>}
+    </> : !detail.error && <p role="status">Đang tải phiếu trả…</p>}
   </section>;
 }
 

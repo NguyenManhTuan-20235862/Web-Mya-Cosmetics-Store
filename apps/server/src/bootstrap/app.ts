@@ -6,7 +6,8 @@ import cookie from '@fastify/cookie';
 import type { FastifyReply } from 'fastify';
 import pino from 'pino';
 import type { Kysely } from 'kysely';
-import { AUTH, BUSINESS_STATUS_WRITES, DB, GROUP_EDITS, LOCAL_BOOKING_POS, HttpController, STAFF_PROVIDER, STORAGE } from './controller.js';
+import { APP_ORIGIN, AUTH, BUSINESS_STATUS_WRITES, DB, GROUP_EDITS, LOCAL_BOOKING_POS, HttpController, STAFF_PROVIDER, STORAGE } from './controller.js';
+import { storeLogoPath, storeLogoTypes } from '../modules/store-profile/store-logo.js';
 import { imageLimit } from '../modules/catalog/product-images.js';
 import { keycloakStaffProvider } from '../modules/identity/staff-provider.js';
 import { Auth } from '../modules/identity/session.js';
@@ -29,7 +30,10 @@ export async function createApp(env: Config, db: Kysely<Schema>, storage: Storag
         : (error instanceof HttpException && error.getStatus() === 413)
           || (error instanceof Error && 'statusCode' in error && error.statusCode === 413)
           ? new Problem(413, 'BODY_TOO_LARGE', 'Tệp hoặc nội dung gửi lên quá lớn')
-          : new Problem(500, 'INTERNAL_ERROR', 'Lỗi hệ thống');
+          : (error instanceof HttpException && error.getStatus() === 415)
+            || (error instanceof Error && 'statusCode' in error && error.statusCode === 415)
+            ? new Problem(415, 'UNSUPPORTED_MEDIA_TYPE', 'Định dạng nội dung không được hỗ trợ')
+            : new Problem(500, 'INTERNAL_ERROR', 'Lỗi hệ thống');
       if (problem.status >= 500 && !(error instanceof Problem)) log.error({ requestId: reply.request.id, errorType: error instanceof Error ? error.name : 'Unknown' }, 'Request failed');
       return reply.code(problem.status).type('application/problem+json').send({
         status: problem.status, code: problem.code, detail: problem.message, requestId: reply.request.id,
@@ -40,7 +44,7 @@ export async function createApp(env: Config, db: Kysely<Schema>, storage: Storag
   @Module({
     controllers: [HttpController],
     providers: [{ provide: DB, useValue: db }, { provide: AUTH, useValue: new Auth(db, env) }, { provide: STORAGE, useValue: storage },
-      { provide: STAFF_PROVIDER, useValue: keycloakStaffProvider(env) },
+      { provide: STAFF_PROVIDER, useValue: keycloakStaffProvider(env) }, { provide: APP_ORIGIN, useValue: env.APP_ORIGIN },
       { provide: LOCAL_BOOKING_POS, useValue: localBookingPos },
       { provide: GROUP_EDITS, useValue: env.NODE_ENV !== 'production' },
       { provide: BUSINESS_STATUS_WRITES, useValue: env.NODE_ENV !== 'production' }],
@@ -56,7 +60,16 @@ export async function createApp(env: Config, db: Kysely<Schema>, storage: Storag
         done(new Problem(415, 'UNSUPPORTED_MEDIA_TYPE', 'Định dạng nội dung không được hỗ trợ'));
       } else done(null, body);
     });
-  adapter.getInstance().addHook('onSend', async (_request, reply, payload) => {
+  const http = adapter.getInstance();
+  http.addHook('onRoute', route => {
+    if (route.method === 'PUT' && route.url === storeLogoPath) route.bodyLimit = imageLimit;
+  });
+  http.addContentTypeParser([...storeLogoTypes], { parseAs: 'buffer' }, (request, body, done) => {
+    if (request.method !== 'PUT' || request.routeOptions.url !== storeLogoPath) {
+      done(new Problem(415, 'UNSUPPORTED_MEDIA_TYPE', 'Định dạng nội dung không được hỗ trợ'));
+    } else done(null, body);
+  });
+  http.addHook('onSend', async (_request, reply, payload) => {
     reply.header('cache-control', 'no-store').header('x-content-type-options', 'nosniff')
       .header('referrer-policy', 'no-referrer').header('x-robots-tag', 'noindex, nofollow');
     return payload;

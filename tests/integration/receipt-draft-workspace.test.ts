@@ -43,6 +43,9 @@ beforeAll(async () => {
     await db.transaction().execute(trx => migration.up(trx as unknown as Parameters<typeof migration.up>[0]));
     if (key === '027_workspace_receipt_post') break;
   }
+  for (const migration of [migrations['038_store_profile'], migrations['039_store_branding']]) {
+    await db.transaction().execute(trx => migration.up(trx as unknown as Parameters<typeof migration.up>[0]));
+  }
   admin = await account('ADMIN');
   staff = await account('STAFF', ['purchase.view','purchase.create']);
   other = await account('STAFF', ['purchase.view','purchase.create','purchase.view.others','purchase.edit.others']);

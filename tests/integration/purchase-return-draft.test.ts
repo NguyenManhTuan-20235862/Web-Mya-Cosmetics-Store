@@ -41,9 +41,8 @@ beforeAll(async () => {
   await root.schema.createSchema(schema).execute();
   url.searchParams.set('options', '-csearch_path=' + schema);
   db = makeDb(url.href);
-  for (const [key, migration] of Object.entries(migrations)) {
+  for (const migration of Object.values(migrations)) {
     await db.transaction().execute(trx => migration.up(trx as unknown as Parameters<typeof migration.up>[0]));
-    if (key === '029_purchase_returns') break;
   }
   admin = await account('ADMIN');
   staff = await account('STAFF', ['purchase.view','purchase.return.view','purchase.return.create']);

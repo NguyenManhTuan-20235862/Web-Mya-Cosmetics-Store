@@ -28,7 +28,7 @@ export type ReturnLine = {
   note: string; currentSku?: string | null;
 };
 export type ReturnDetail = ReturnRow & {
-  lines: ReturnLine[]; cancelReason?: string | null; canEditNote?: boolean; refund?: { voucherCode: string; amountMinor: string } | null;
+  lines: ReturnLine[]; documentStatus?: 'PENDING' | 'READY' | 'FAILED' | null; cancelReason?: string | null; canEditNote?: boolean; refund?: { voucherCode: string; amountMinor: string } | null;
 };
 export type SourceReceipt = { id: string; code: string; supplierId: string | null; supplier: string; completedAt: string };
 export type SourceLine = {

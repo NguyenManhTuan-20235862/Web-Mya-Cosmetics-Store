@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { sql, type Kysely, type Transaction } from 'kysely';
 import { z } from 'zod';
 import type { Schema } from '../../platform/db.js';
+import { captureStoreBrand } from '../store-profile/store-brand.js';
 import { nextDocumentCode } from '../../platform/document-codes.js';
 import { Problem } from '../../platform/problem.js';
 import { lockPosCashAccount } from '../cashbook/pos-cash.js';
@@ -149,7 +150,8 @@ export async function postWorkspaceReceipt(db: Kysely<Schema>, id: string, actor
       update purchase_receipts set status = 'COMPLETED', completed_at = ${when}, version = version + 1,
         posting_operation_id = ${input.operationId}, posting_hash = ${hash}, posted_by = ${actor.id} where id = ${id}
     `.execute(trx);
-    const snapshot = {
+    const storeBrand = await captureStoreBrand(trx);
+    const snapshot = { storeBrand,
       templateVersion: 'receipt-v1', code: receipt.code, supplier: supplierName, note: receipt.note, completedAt: when.toISOString(),
       totalMinor: totals.payableVnd, merchandiseMinor: totals.merchandiseVnd, discountMinor: totals.discountVnd,
       paidMinor: paid.toString(), ...(voucher ? { cashVoucherCode: voucher.code } : {}),
@@ -161,7 +163,7 @@ export async function postWorkspaceReceipt(db: Kysely<Schema>, id: string, actor
       })),
     };
     const document = await trx.insertInto('documents').values({
-      receipt_id: id, status: 'PENDING', snapshot: JSON.stringify(snapshot), object_key: null, sha256: null,
+      receipt_id: id, brand_logo_asset_id: storeBrand.logoAssetId, status: 'PENDING', snapshot: JSON.stringify(snapshot), object_key: null, sha256: null,
     }).returning('id').executeTakeFirstOrThrow();
     await trx.insertInto('jobs').values({ document_id: document.id, status: 'PENDING', lease_until: null, claim_token: null, last_error: null }).execute();
     await trx.insertInto('audit_logs').values({

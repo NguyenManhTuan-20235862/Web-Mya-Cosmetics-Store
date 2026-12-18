@@ -1,8 +1,10 @@
 import { z } from 'zod';
 
+import { storeBrandSchema } from '../store-profile/store-brand.js';
+
 const money = z.string().regex(/^\d+$/);
 export const receiptSnapshotSchema = z.object({
-  templateVersion: z.literal('receipt-v1'),
+  templateVersion: z.literal('receipt-v1'), storeBrand: storeBrandSchema.optional(),
   code: z.string(), supplier: z.string(), note: z.string(), completedAt: z.iso.datetime(),
   totalMinor: money, merchandiseMinor: money.optional(), discountMinor: money.optional(), paidMinor: money.optional(),
   cashVoucherCode: z.string().optional(),
