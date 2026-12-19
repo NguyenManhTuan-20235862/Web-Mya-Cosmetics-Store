@@ -5,6 +5,9 @@ import type { Schema } from '../../platform/db.js';
 import { nextDocumentCode } from '../../platform/document-codes.js';
 import { Problem } from '../../platform/problem.js';
 import { hasDuplicateCustomerPhone } from './customer-identity.js';
+import { provinceCodeInput, wardCodeInput } from '../administrative-areas/catalog.js';
+import { checkCustomerPolicy } from './customer-policy.js';
+import { hasValidProfileAddress, saveCustomerProfileAddress, validateCustomerArea } from './customer-profile-address.js';
 import { readCustomer } from './customers.js';
 
 export const customerVersion = z.number().int().min(1).max(2147483647);
@@ -18,6 +21,7 @@ const profile = {
     timeZone: 'Asia/Ho_Chi_Minh', dateStyle: 'short',
   }).format(), 'Ngày sinh không hợp lệ').nullable().optional(),
   facebook: customerText(254).nullable().optional(), notes: customerText(1000).nullable().optional(),
+  profileAddress: z.strictObject({ addressLine: customerText(500), provinceCode: provinceCodeInput, wardCode: wardCodeInput }).optional(),
   allowSharedPhone: z.boolean().default(false),
 };
 export const createCustomerInput = z.strictObject({ ...profile, requestId: z.uuid().toLowerCase() });
@@ -53,9 +57,14 @@ async function checkShared(trx: Trx, phones: readonly (string | null)[], allowed
   }
 }
 
+function customerPolicyFields(input: Input, profileAddress: boolean) {
+  return { primaryPhone: input.primaryPhone, email: input.email, gender: input.gender,
+    birthDate: input.birthDate, facebook: input.facebook, profileAddress };
+}
+
 export async function createCustomer(db: Kysely<Schema>, actorId: string, input: z.infer<typeof createCustomerInput>) {
   const record = toFields(input);
-  const signature = createHash('sha256').update(JSON.stringify(record)).digest('hex');
+  const signature = createHash('sha256').update(JSON.stringify(input.profileAddress ? [record, input.profileAddress] : record)).digest('hex');
   return db.transaction().execute(async trx => {
     await sql`select pg_advisory_xact_lock(hashtextextended(${'customer:request:' + actorId + ':' + input.requestId}, 0::bigint))`.execute(trx);
     const prior = await trx.selectFrom('customers').select(['id', 'create_request_hash'])
@@ -64,6 +73,8 @@ export async function createCustomer(db: Kysely<Schema>, actorId: string, input:
       if (prior.create_request_hash !== signature) throw new Problem(409, 'CUSTOMER_REQUEST_CONFLICT', 'Lượt gửi đã dùng cho nội dung khác.');
       return readCustomer(trx, prior.id, true);
     }
+    if (input.profileAddress) validateCustomerArea(input.profileAddress.provinceCode, input.profileAddress.wardCode);
+    await checkCustomerPolicy(trx, customerPolicyFields(input, Boolean(input.profileAddress)));
     await checkShared(trx, [record.primary_phone, record.secondary_phone], input.allowSharedPhone);
     // Use the same counter lock when editing a code, so creation cannot race manual renames.
     let code = await nextDocumentCode(trx, 'KH');
@@ -73,7 +84,8 @@ export async function createCustomer(db: Kysely<Schema>, actorId: string, input:
       if (!match) {
         const { id } = await trx.insertInto('customers').values({ ...record, code, created_by: actorId,
           create_request_id: input.requestId, create_request_hash: signature }).returning('id').executeTakeFirstOrThrow();
-        await auditCustomer(trx, actorId, 'customer.create', id, { version: 1 });
+        if (input.profileAddress) await saveCustomerProfileAddress(trx, id, input.profileAddress);
+        await auditCustomer(trx, actorId, 'customer.create', id, { version: 1, hasProfileAddress: Boolean(input.profileAddress) });
         return readCustomer(trx, id, true);
       }
       code = await nextDocumentCode(trx, 'KH');
@@ -85,7 +97,17 @@ export async function createCustomer(db: Kysely<Schema>, actorId: string, input:
 export async function updateCustomer(db: Kysely<Schema>, actorId: string, id: string, input: z.infer<typeof updateCustomerInput>) {
   return db.transaction().execute(async trx => {
     const old = await lockCustomer(trx, id, input.expectedVersion);
-    const record = toFields(input);
+    const merged = {
+      ...input,
+      primaryPhone: input.primaryPhone === undefined ? old.primary_phone : input.primaryPhone,
+      secondaryPhone: input.secondaryPhone === undefined ? old.secondary_phone : input.secondaryPhone,
+      email: input.email === undefined ? old.email : input.email, gender: input.gender === undefined ? old.gender : input.gender,
+      birthDate: input.birthDate === undefined ? old.birth_date : input.birthDate,
+      facebook: input.facebook === undefined ? old.facebook : input.facebook, notes: input.notes === undefined ? old.notes : input.notes,
+    };
+    const record = toFields(merged);
+    if (input.profileAddress) validateCustomerArea(input.profileAddress.provinceCode, input.profileAddress.wardCode);
+    await checkCustomerPolicy(trx, customerPolicyFields(merged, Boolean(input.profileAddress) || await hasValidProfileAddress(trx, id)));
     await checkShared(trx, [record.primary_phone !== old.primary_phone ? record.primary_phone : null,
       record.secondary_phone !== old.secondary_phone ? record.secondary_phone : null], input.allowSharedPhone, id);
     const code = input.code ?? old.code;
@@ -97,9 +119,10 @@ export async function updateCustomer(db: Kysely<Schema>, actorId: string, id: st
     }
     const next = { ...record, code };
     const changed = (Object.keys(next) as Array<keyof typeof next>).filter(key => next[key] !== old[key]);
-    if (changed.length) {
+    if (changed.length || input.profileAddress) {
+      if (input.profileAddress) await saveCustomerProfileAddress(trx, id, input.profileAddress);
       await trx.updateTable('customers').set({ ...next, version: old.version + 1 }).where('id', '=', id).execute();
-      await auditCustomer(trx, actorId, 'customer.update', id, { fields: changed, beforeVersion: old.version, afterVersion: old.version + 1 });
+      await auditCustomer(trx, actorId, 'customer.update', id, { fields: input.profileAddress ? [...changed, 'profileAddress'] : changed, beforeVersion: old.version, afterVersion: old.version + 1 });
     }
     return readCustomer(trx, id, true);
   });

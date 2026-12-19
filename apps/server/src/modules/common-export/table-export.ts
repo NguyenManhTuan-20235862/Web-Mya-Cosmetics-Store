@@ -92,7 +92,7 @@ async function xlsxBytes(headers:readonly string[],items:readonly (readonly Expo
       '<pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>'+columnStyles+'<sheetData>'+rows+'</sheetData></worksheet>'],
   ]);
 }
-export function renderExportName(prefixName:'HangHoa_TongQuan'|'TheKho_ChiTiet'|'NhaCungCap'|'PhieuNhap_DanhSach'|'TraHangNhap_DanhSach'|'KiemKho_DanhSach'|'KiemKho_ChiTiet',format:ExportFormat,value=new Date()){
+export function renderExportName(prefixName:'HangHoa_TongQuan'|'TheKho_ChiTiet'|'NhaCungCap'|'PhieuNhap_DanhSach'|'TraHangNhap_DanhSach'|'KiemKho_DanhSach'|'KiemKho_ChiTiet'|'KhachHang',format:ExportFormat,value=new Date()){
   const p=dateParts(value);
   return prefixName+'_'+p.year+p.month+p.day+'-'+p.hour+p.minute+'.'+format;
 }

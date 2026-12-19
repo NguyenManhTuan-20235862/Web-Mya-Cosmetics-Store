@@ -30,6 +30,7 @@ const groups = [
     rule('customer.address.edit', 'Quản lý địa chỉ khách hàng', 'customer.view', 'customer.sensitive.view'),
     rule('customer.deactivate', 'Ngừng hoạt động khách hàng', 'customer.view'),
     rule('customer.reactivate', 'Kích hoạt lại khách hàng', 'customer.view'),
+    rule('customer.export', 'Xuất danh sách khách hàng', 'customer.view'),
   ] },
   { key: 'suppliers', label: 'Nhà cung cấp', permissions: [
     rule('supplier.view', 'Xem danh mục nhà cung cấp'),

@@ -1,4 +1,7 @@
 import { Fragment, useState, type FormEvent } from 'react';
+import { Link } from 'react-router';
+import { TableExport } from '../products/ProductCatalogExport.js';
+import { customerSettingsPath } from './customer-settings-path.js';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { CustomerLocations } from './CustomerLocations.js';
 import { CustomerEditor } from './CustomerEditor.js';
@@ -82,11 +85,12 @@ function CustomerDetail({ id, accountId, canReadContact, edit, canEditAddress, c
     {canReadContact && <CustomerLocations id={id} accountId={accountId} canEdit={canEditAddress} />}</>;
 }
 
-export function Customers({ accountId, canReadContact, canCreate, canEdit, canEditAddress, canDeactivate, canReactivate }: {
+export function Customers({ accountId, canReadContact, canCreate, canEdit, canEditAddress, canDeactivate, canReactivate, canExport, canManageSettings }: {
   accountId: string; canReadContact: boolean; canCreate: boolean; canEdit: boolean;
-  canEditAddress: boolean; canDeactivate: boolean; canReactivate: boolean;
+  canEditAddress: boolean; canDeactivate: boolean; canReactivate: boolean; canExport: boolean; canManageSettings: boolean;
 }) {
   const cache = useQueryClient();
+  const [selected, setSelected] = useState<string[]>([]);
   const [editor, setEditor] = useState<{ customer?: Profile } | null>(null);
   const [notice, setNotice] = useState('');
   // Keep search terms out of browser history, referrers and query strings.
@@ -113,14 +117,28 @@ export function Customers({ accountId, canReadContact, canCreate, canEdit, canEd
       setError('Ngày đến phải từ ngày bắt đầu trở đi.');
       return;
     }
-    setError(''); setFilters({ ...draft, q: draft.q.trim() }); go(1);
+    setError(''); setSelected([]); setFilters({ ...draft, q: draft.q.trim() }); go(1);
   }
   const rows = list.isError ? [] : list.data?.items ?? [];
   const last = Math.min(10000, Math.max(1, Math.ceil((list.data?.total ?? 0) / pageSize)));
-  const colCount = canReadContact ? 5 : 4;
+  const colCount = (canReadContact ? 5 : 4) + (canExport ? 1 : 0);
   return <div className="customers-page">
     <header className="customers-heading"><div><h1>Khách hàng</h1><p>Tra cứu danh sách và thông tin hồ sơ.</p></div>
-      {canCreate && <button className="button" type="button" onClick={() => { setNotice(''); setEditor({}); }}>Thêm khách hàng</button>}
+      <div className="customers-actions">
+        {canManageSettings && <Link to={customerSettingsPath} className="button secondary">Thiết lập Khách hàng</Link>}
+        {canExport && <TableExport title="Xuất danh sách khách hàng" prefix="KhachHang"
+          description={selected.length ? 'Xuất ' + selected.length + ' hồ sơ đã chọn, không gồm thông tin liên hệ hay công nợ.'
+            : 'Xuất kết quả theo bộ lọc, tối đa 50.000 dòng; chỉ có mã, tên, trạng thái và ngày tạo.'}
+          disabled={list.isPending || list.isError || !list.data?.total}
+          success="Đã tạo tệp danh sách khách hàng."
+          request={format => api.POST('/api/v1/customers/export', { parseAs: 'blob', body: selected.length
+            ? { format, scope: 'selected', ids: selected }
+            : { format, scope: 'filtered', filters: { q: filters.q, status: filters.status,
+              ...(filters.createdFrom ? { createdFrom: filters.createdFrom } : {}),
+              ...(filters.createdTo ? { createdTo: filters.createdTo } : {}) } },
+          })} />}
+        {canCreate && <button className="button" type="button" onClick={() => { setNotice(''); setEditor({}); }}>Thêm khách hàng</button>}
+      </div>
     </header>
     {notice && <p role="status">{notice}</p>}
     {editor && <CustomerEditor {...editor} onClose={() => setEditor(null)} onSaved={() => {
@@ -144,7 +162,7 @@ export function Customers({ accountId, canReadContact, canCreate, canEdit, canEd
         onChange={event => { setError(''); setDraft({ ...draft, createdTo: event.target.value }); }} /></label>
       <div className="customers-actions">
         <button className="button">Lọc</button>
-        <button type="button" className="button secondary" onClick={() => { setError(''); setDraft(empty); setFilters(empty); go(1); }}>Đặt lại</button>
+        <button type="button" className="button secondary" onClick={() => { setError(''); setDraft(empty); setFilters(empty); setSelected([]); go(1); }}>Đặt lại</button>
       </div>
       {error && <p id="customer-date-error" className="status-error" role="alert">{error}</p>}
     </form>
@@ -154,13 +172,16 @@ export function Customers({ accountId, canReadContact, canCreate, canEdit, canEd
         <>
           <div className="customers-scroll" tabIndex={0} role="region" aria-label="Bảng khách hàng">
             <table>
-              <thead><tr><th scope="col">Mã khách hàng</th><th scope="col">Tên khách hàng</th>
+              <thead><tr>{canExport && <th scope="col">Chọn</th>}<th scope="col">Mã khách hàng</th><th scope="col">Tên khách hàng</th>
                 {canReadContact && <th scope="col">Điện thoại</th>}<th scope="col">Trạng thái</th><th scope="col">Ngày tạo</th>
               </tr></thead>
               <tbody>
                 {rows.length === 0 && <tr><td colSpan={colCount}>Không có khách hàng phù hợp.</td></tr>}
                 {rows.map(row => <Fragment key={row.id}>
                   <tr data-selected={open === row.id || undefined}>
+                    {canExport && <td><input type="checkbox" aria-label={'Chọn ' + row.code} checked={selected.includes(row.id)}
+                      disabled={selected.length >= 5000 && !selected.includes(row.id)} onChange={event => setSelected(previous =>
+                        event.target.checked ? [...previous, row.id] : previous.filter(id => id !== row.id))} /></td>}
                     <th scope="row"><button type="button" className="customers-code"
                       aria-expanded={open === row.id} aria-controls={open === row.id ? 'customer-' + row.id : undefined}
                       onClick={() => setOpen(open === row.id ? '' : row.id)}>{row.code}</button></th>

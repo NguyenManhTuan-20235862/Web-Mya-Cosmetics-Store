@@ -52,6 +52,8 @@ import { exportSuppliers, getSupplierListColumns, saveSupplierListColumns, suppl
 import { listProductSuppliers, supplierLookup } from '../modules/parties/product-suppliers.js';
 import { changeCustomerStatus, customerAddressInput, customerStatusInput, readCustomerAddresses,
   saveCustomerAddress } from '../modules/parties/customer-addresses.js';
+import { customerPolicyInput, readCustomerPolicy, updateCustomerPolicy } from '../modules/parties/customer-policy.js';
+import { customerExportInput, exportCustomers } from '../modules/parties/customer-export.js';
 import { createCustomer, createCustomerInput, updateCustomer, updateCustomerInput } from '../modules/parties/customer-profile.js';
 import { customerSearchInput, readCustomer, searchCustomers } from '../modules/parties/customers.js';
 import { createSupplier, createSupplierGroup, listSupplierGroups, listSuppliers, readSupplier,
@@ -493,6 +495,35 @@ export class HttpController {
     this.auth.checkOrigin(req);
     const actor = await this.auth.require(req, 'customer.view', 'customer.sensitive.view', 'customer.edit');
     return updateCustomer(this.db, actor.id, parse(z.uuid(), id), parse(updateCustomerInput, body));
+  }
+
+  @Get('api/v1/settings/customers')
+  async customerSettings(@Req() req: FastifyRequest) {
+    requireAdmin(await this.auth.require(req));
+    return readCustomerPolicy(this.db);
+  }
+
+  @Patch('api/v1/settings/customers')
+  async customerSettingsUpdate(@Req() req: FastifyRequest, @Body() body: unknown) {
+    this.auth.checkOrigin(req);
+    const actor = await this.auth.require(req);
+    requireAdmin(actor);
+    return updateCustomerPolicy(this.db, actor.id, parse(customerPolicyInput, body));
+  }
+
+  @Get('api/v1/customer-form-policy')
+  async customerFormPolicy(@Req() req: FastifyRequest) {
+    const actor = await this.auth.require(req, 'customer.view', 'customer.sensitive.view');
+    if (!['customer.create', 'customer.edit'].some(code => hasPermission(actor, code))) throw forbidden();
+    return readCustomerPolicy(this.db);
+  }
+
+  @Post('api/v1/customers/export') @HttpCode(200)
+  async customerExport(@Req() req: FastifyRequest, @Res() reply: FastifyReply, @Body() body: unknown) {
+    this.auth.checkOrigin(req);
+    const actor = await this.auth.require(req, 'customer.view', 'customer.export');
+    const file = await exportCustomers(this.db, actor.id, parse(customerExportInput, body), hasPermission(actor, 'customer.sensitive.view'));
+    return reply.type(file.type).header('content-disposition', 'attachment; filename="' + file.name + '"').send(file.body);
   }
 
   @Get('api/v1/customer-administrative-areas')
