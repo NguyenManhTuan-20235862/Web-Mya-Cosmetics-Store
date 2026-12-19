@@ -52,3 +52,23 @@ test('ungranted Staff sees neither the route nor a customer request', async ({ p
   await expect(page.getByRole('link', { name: 'Khách hàng' })).toHaveCount(0);
   expect(called).toBe(false);
 });
+
+test('the real Admin workspace fits phone, tablet and desktop and links to customer settings', async ({ page }) => {
+  await page.route('**/api/v1/session', route => route.fulfill({ json: {
+    id: 'customer-ui-admin', role: 'ADMIN', displayName: 'Chủ cửa hàng', permissions: [],
+  } }));
+  await page.route('**/api/v1/customers/search', route => route.fulfill({ json: {
+    page: 1, pageSize: 20, total: 1, items: [{ ...customer, primaryPhone: '0900000001' }],
+  } }));
+  await page.route('**/api/v1/settings/customers', route => route.fulfill({ json: { required: [], version: 1 } }));
+  await page.goto('/customers');
+  await expect(page.getByRole('button', { name: 'KH001' })).toBeVisible();
+  for (const width of [390, 768, 1440]) {
+    await page.setViewportSize({ width, height: 840 });
+    expect(await page.locator('html').evaluate(documentRoot => documentRoot.scrollWidth)).toBeLessThanOrEqual(width);
+  }
+  await page.getByRole('link', { name: 'Thiết lập Khách hàng', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Thiết lập Khách hàng' })).toBeVisible();
+  await expect(page.getByRole('checkbox', { name: 'Điện thoại chính' })).not.toBeChecked();
+  await expect(page.getByText('Hạn mức công nợ')).toHaveCount(0);
+});

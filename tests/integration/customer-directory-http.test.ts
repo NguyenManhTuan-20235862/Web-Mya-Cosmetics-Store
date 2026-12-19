@@ -140,7 +140,13 @@ it('isolates addresses by customer, preserves the only default under competing c
   expect(disabled).toMatchObject({ id: target, active: false, version: result.version + 1 });
   expect((await detail(target, owner.cookie)).json().active).toBe(false);
   expect((await change({ active: true, expectedVersion: disabled.version })).json().active).toBe(true);
-  expect((await getAddresses(route, owner.cookie)).json().items).toHaveLength(saved.items.length);
+  const after = (await getAddresses(route, owner.cookie)).json();
+  expect(after.items).toHaveLength(saved.items.length);
+  const addressDisabled = await save(route, { ...input, active: false, isDefault: false, addressId: result.id, expectedVersion: after.version });
+  expect(addressDisabled.statusCode).toBe(200);
+  const inactive = (await getAddresses(route, owner.cookie)).json().items;
+  expect(inactive.find((item: { id: string }) => item.id === result.id)).toMatchObject({ active: false, isDefault: false });
+  expect(inactive.filter((item: { isDefault: boolean }) => item.isDefault)).toEqual([]);
 });
 
 const getAddresses = (url: string, cookie: string) => app.inject({ method: 'GET', url, headers: { cookie } });
@@ -175,6 +181,13 @@ it('stores versioned Admin-only required fields, enforces them atomically, and e
   const created = await write(base, { ...required, profileAddress: address });
   expect(created.statusCode).toBe(201);
   expect(created.json()).toMatchObject({ profileAddress: address.addressLine, profileAddressReady: true });
+  const current = created.json();
+  const renamed = await write(base + '/' + current.id, { name: 'Hồ sơ đổi tên', expectedVersion: current.version }, owner.cookie, 'PATCH');
+  expect(renamed.statusCode).toBe(200);
+  expect(renamed.json()).toMatchObject({ name: 'Hồ sơ đổi tên', email: required.email, primaryPhone: required.primaryPhone,
+    profileAddress: address.addressLine, profileAddressReady: true });
+  expect(renamed.json()).not.toHaveProperty('currentDebt');
+  expect(renamed.json()).not.toHaveProperty('totalSales');
   const old = (await detail(target, owner.cookie)).json();
   expect((await write(base + '/' + target, { expectedVersion: old.version, name: 'Không tự sửa' }, owner.cookie, 'PATCH')).json().code)
     .toBe('CUSTOMER_REQUIRED_FIELDS');
@@ -191,7 +204,7 @@ it('stores versioned Admin-only required fields, enforces them atomically, and e
   const file = await write(exportPath, csv, staff.cookie);
   expect(file.statusCode).toBe(200);
   expect(file.headers['content-disposition']).toContain('KhachHang_');
-  expect(file.body).toContain('Hồ sơ theo chính sách');
+  expect(file.body).toContain('Hồ sơ đổi tên');
   for (const value of [required.email, required.primaryPhone, address.addressLine, 'Công nợ']) expect(file.body).not.toContain(value);
   expect((await write(exportPath, { format: 'csv', scope: 'filtered', filters: { q: required.primaryPhone } }, staff.cookie)).json().code)
     .toBe('EXPORT_EMPTY');

@@ -2,7 +2,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { expect, test } from '@playwright/test';
 import { makeDb } from '../../apps/server/src/platform/db.js';
 
-test('Admin grants and revokes product access for an already signed-in Staff account', async ({ page, browser, baseURL }) => {
+test('Admin verifies Staff permissions and the customer profile, address and export workflow', async ({ page, browser, baseURL }) => {
   const dbUrl = process.env.MYA_PERMISSION_E2E_DB;
   test.skip(!process.env.CI && !dbUrl, 'Explicit local disposable Store database required');
   if (!dbUrl || dbUrl !== process.env.DATABASE_URL || baseURL !== 'http://localhost:5173') {
@@ -90,6 +90,49 @@ test('Admin grants and revokes product access for an already signed-in Staff acc
     await staffPage.getByRole('button', { name: 'KH-TEST-01' }).click();
     await expect(staffPage.getByRole('region', { name: 'Hồ sơ khách hàng' })).toContainText('0900100011');
     await expect(staffPage).toHaveURL(/\/customers$/);
+
+    await page.goto('/settings/customers');
+    const requirePhone = page.getByRole('checkbox', { name: 'Điện thoại chính', exact: true });
+    await requirePhone.click();
+    await expect(page.getByText('Đã lưu thiết lập.')).toBeVisible();
+    await expect(requirePhone).toBeChecked();
+    await page.goto('/customers');
+    await page.getByRole('button', { name: 'Thêm khách hàng' }).click();
+    const editor = page.getByRole('dialog', { name: 'Thêm khách hàng' });
+    await editor.getByLabel('Tên khách hàng', { exact: true }).fill('Hồ sơ thử xuyên hệ thống');
+    const mainPhone = editor.getByLabel('Điện thoại chính', { exact: true });
+    await expect(mainPhone).toHaveAttribute('required', '');
+    await mainPhone.fill('0900100011');
+    await editor.getByRole('button', { name: 'Lưu hồ sơ' }).click();
+    await expect(editor.getByRole('alert')).toContainText('đã được dùng');
+    await editor.getByRole('button', { name: 'Xác nhận dùng chung số' }).click();
+    await expect(page.getByText('Đã thêm khách hàng.')).toBeVisible();
+    const created = await db.selectFrom('customers').select(['id', 'code']).where('name', '=', 'Hồ sơ thử xuyên hệ thống').executeTakeFirstOrThrow();
+    const rowButton = page.getByRole('button', { name: created.code, exact: true });
+    await rowButton.click();
+    const panel = page.getByRole('region', { name: 'Hồ sơ khách hàng' });
+    await panel.getByRole('button', { name: 'Thêm địa chỉ nhận hàng' }).click();
+    const address = page.getByRole('dialog', { name: 'Địa chỉ nhận hàng mới' });
+    await address.getByLabel('Tên địa chỉ').fill('Nhà thử');
+    await address.getByLabel('Người nhận', { exact: true }).fill('Mya thử');
+    await address.getByLabel('Điện thoại người nhận').fill('0900100011');
+    await address.getByLabel('Địa chỉ chi tiết').fill('Đường thử');
+    await address.getByLabel('Tỉnh/Thành phố').selectOption('01');
+    await address.getByLabel('Phường/Xã').selectOption('00004');
+    await address.getByRole('checkbox', { name: 'Đặt làm mặc định' }).check();
+    await address.getByRole('button', { name: 'Lưu địa chỉ' }).click();
+    await expect(panel.getByText('Nhà thử', { exact: true })).toBeVisible();
+    await expect(panel.getByText('(Mặc định)', { exact: false })).toBeVisible();
+
+    await page.getByRole('checkbox', { name: 'Chọn ' + created.code }).check();
+    await page.getByRole('button', { name: 'Xuất file' }).click();
+    const exporting = page.getByRole('dialog', { name: 'Xuất danh sách khách hàng' });
+    await exporting.getByLabel('Định dạng').selectOption('csv');
+    const downloading = page.waitForEvent('download');
+    await exporting.getByRole('button', { name: 'Tải xuống' }).click();
+    const file = await downloading;
+    expect(file.suggestedFilename()).toMatch(/^KhachHang_\d{8}-\d{4}\.csv$/);
+    expect(await (await page.request.get('/api/v1/customers/' + created.id)).json()).not.toHaveProperty('currentDebt');
   } finally {
     await staffContext.close();
     await db.destroy();
