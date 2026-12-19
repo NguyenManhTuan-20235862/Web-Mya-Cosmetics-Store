@@ -51,6 +51,7 @@ import { up as customerProfile, down as rollbackCustomerProfile } from '../../mi
 import { up as customerAddresses, down as rollbackCustomerAddresses } from '../../migrations/044-customer-address-permissions.js';
 
 import { up as customerSettings, down as rollbackCustomerSettings } from '../../migrations/045-customer-settings.js';
+import { up as bookingCustomer, down as rollbackBookingCustomer } from '../../migrations/046-booking-customer.js';
 
 export const migrations = {
   '001_initial': { up: initial },
@@ -97,6 +98,7 @@ export const migrations = {
   '043_customer_profile': { up: customerProfile, down: rollbackCustomerProfile },
   '044_customer_address_permissions': { up: customerAddresses, down: rollbackCustomerAddresses },
   '045_customer_settings': { up: customerSettings, down: rollbackCustomerSettings },
+  '046_booking_customer': { up: bookingCustomer, down: rollbackBookingCustomer },
 };
 
 export async function migrate(db: Kysely<Schema>, migrationTableSchema?: string) {

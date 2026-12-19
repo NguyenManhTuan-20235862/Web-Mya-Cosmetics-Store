@@ -1,0 +1,16 @@
+.booking-workspace { overflow-wrap: anywhere; }
+.booking-workspace :is(.field, textarea, select, .text-link) { max-width: 100%; min-width: 0; }
+.booking-workspace .text-link { white-space: normal; text-align: start; }
+.booking-customer {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--mya-space-2);
+  padding: var(--mya-space-3);
+  margin-bottom: var(--mya-space-4);
+  background: var(--mya-color-table-header);
+  border-radius: var(--mya-radius-panel);
+}
+.booking-customer .form-row > .field { flex: 1 1 16rem; }
+.booking-customer :is(ul, p) { margin: 0; }
+.booking-customer ul { padding: 0; list-style: none; }
+.booking-customer .text-link { min-height: var(--mya-size-control); }

@@ -300,6 +300,7 @@
       },
       "post": {
         "summary": "Lập phiếu đặt nháp không giữ tồn (local/thử)",
+        "description": "Bỏ cả hai ID cho khách lẻ. Máy chủ lưu thông tin khách và địa chỉ tại lúc lập phiếu. Khách hoặc địa chỉ đã ngừng sử dụng trả 409.",
         "requestBody": {
           "required": true,
           "content": {
@@ -4195,6 +4196,8 @@
           "lines"
         ],
         "properties": {
+          "customerId": { "type": "string", "format": "uuid", "description": "Khách đang hoạt động. Cần quyền customer.view." },
+          "shippingAddressId": { "type": "string", "format": "uuid", "description": "Địa chỉ giao đang hoạt động của customerId. Cần thêm customer.sensitive.view." },
           "requestId": {
             "type": "string",
             "format": "uuid"
@@ -4268,7 +4271,32 @@
           },
           "canOpen": { "type": "boolean" },
           "canCancel": { "type": "boolean" },
-          "canConvert": { "type": "boolean" },
+          "canConvert": { "type": "boolean", "description": "POS thử chỉ nhận phiếu khách lẻ đủ điều kiện." },
+          "customer": {
+            "description": "Thông tin lúc lập phiếu. Khách lẻ trả null. Ẩn cả trường nếu thiếu quyền xem khách, ẩn điện thoại và địa chỉ nếu thiếu quyền xem liên hệ.",
+            "type": "object",
+            "nullable": true,
+            "required": ["id", "code", "name"],
+            "properties": {
+              "id": { "type": "string", "format": "uuid" },
+              "code": { "type": "string" },
+              "name": { "type": "string" },
+              "primaryPhone": { "type": "string", "nullable": true },
+              "shippingAddress": {
+                "type": "object",
+                "required": ["id", "label", "recipient", "phone", "addressLine", "province", "ward"],
+                "properties": {
+                  "id": { "type": "string", "format": "uuid" },
+                  "label": { "type": "string" },
+                  "recipient": { "type": "string" },
+                  "phone": { "type": "string" },
+                  "addressLine": { "type": "string" },
+                  "province": { "type": "string" },
+                  "ward": { "type": "string" }
+                }
+              }
+            }
+          },
           "lines": {
             "type": "array",
             "items": {

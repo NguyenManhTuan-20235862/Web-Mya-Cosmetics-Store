@@ -2371,7 +2371,10 @@ export interface paths {
             };
         };
         put?: never;
-        /** Lập phiếu đặt nháp không giữ tồn (local/thử) */
+        /**
+         * Lập phiếu đặt nháp không giữ tồn (local/thử)
+         * @description Bỏ cả hai ID cho khách lẻ. Máy chủ lưu thông tin khách và địa chỉ tại lúc lập phiếu. Khách hoặc địa chỉ đã ngừng sử dụng trả 409.
+         */
         post: {
             parameters: {
                 query?: never;
@@ -9196,6 +9199,16 @@ export interface components {
             status: "DRAFT" | "OPEN" | "CANCELLED" | "COMPLETED";
         };
         BookingInput: {
+            /**
+             * Format: uuid
+             * @description Khách đang hoạt động. Cần quyền customer.view.
+             */
+            customerId?: string;
+            /**
+             * Format: uuid
+             * @description Địa chỉ giao đang hoạt động của customerId. Cần thêm customer.sensitive.view.
+             */
+            shippingAddressId?: string;
             /** Format: uuid */
             requestId: string;
             note?: string;
@@ -9218,7 +9231,26 @@ export interface components {
             note: string;
             canOpen: boolean;
             canCancel: boolean;
+            /** @description POS thử chỉ nhận phiếu khách lẻ đủ điều kiện. */
             canConvert: boolean;
+            /** @description Thông tin lúc lập phiếu. Khách lẻ trả null. Ẩn cả trường nếu thiếu quyền xem khách, ẩn điện thoại và địa chỉ nếu thiếu quyền xem liên hệ. */
+            customer?: {
+                /** Format: uuid */
+                id: string;
+                code: string;
+                name: string;
+                primaryPhone?: string | null;
+                shippingAddress?: {
+                    /** Format: uuid */
+                    id: string;
+                    label: string;
+                    recipient: string;
+                    phone: string;
+                    addressLine: string;
+                    province: string;
+                    ward: string;
+                };
+            } | null;
             lines: {
                 /** Format: uuid */
                 productId: string;

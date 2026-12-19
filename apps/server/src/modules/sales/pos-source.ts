@@ -36,10 +36,13 @@ type BookingLine = SaleInput['lines'][number] & {
 };
 
 async function lockReadyBooking(trx: Transaction<Schema>, id: string) {
-  const { rows: [source] } = await sql<{ status: string; origin_order_code: string | null }>`
-    select status, origin_order_code from bookings where id=${id} for update
+  const { rows: [source] } = await sql<{ status: string; origin_order_code: string | null; customer_id: string | null }>`
+    select status, origin_order_code, customer_id from bookings where id=${id} for update
   `.execute(trx);
   if (!source) throw new Problem(404, 'BOOKING_NOT_FOUND', 'Không tìm thấy phiếu đặt.');
+  if (source.customer_id) {
+    throw new Problem(409, 'BOOKING_CUSTOMER_NOT_SUPPORTED', 'Hóa đơn thử chỉ hỗ trợ khách lẻ.');
+  }
   if (source.origin_order_code !== null) {
     throw new Problem(409, 'BOOKING_ORIGIN_NOT_SUPPORTED', 'Đơn website phải xử lý theo luồng giao hàng.');
   }

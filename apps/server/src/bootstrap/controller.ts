@@ -1002,6 +1002,7 @@ export class HttpController {
       listBookings(this.db, actor.id, hasPermission(actor, 'booking.view.others'), {
         canOpen: hasPermission(actor, 'booking.create'), canCancel: hasPermission(actor, 'booking.cancel'),
         canCancelOthers: hasPermission(actor, 'booking.cancel.others'), canConvert,
+        canViewCustomer: hasPermission(actor, 'customer.view'), canViewContact: hasPermission(actor, 'customer.sensitive.view'),
       }),
       canConvert ? listPosCashWarehouses(this.db) : Promise.resolve([]),
     ]);
@@ -1023,7 +1024,9 @@ export class HttpController {
     this.bookingAvailable();
     this.auth.checkOrigin(req);
     const actor = await this.auth.require(req, 'booking.view', 'booking.create', 'product.view', 'product.saleprice.view');
-    return createBooking(this.db, actor.id, parse(bookingInput, body));
+    return createBooking(this.db, actor.id, parse(bookingInput, body), {
+      canViewCustomer: hasPermission(actor, 'customer.view'), canViewContact: hasPermission(actor, 'customer.sensitive.view'),
+    });
   }
 
   @Post('api/v1/bookings/:id/open') @HttpCode(200)
@@ -1031,7 +1034,9 @@ export class HttpController {
     this.bookingAvailable();
     this.auth.checkOrigin(req);
     const actor = await this.auth.require(req, 'booking.view', 'booking.create', 'product.view', 'product.saleprice.view');
-    return openBooking(this.db, actor.id, parse(z.uuid(), id), false);
+    return openBooking(this.db, actor.id, parse(z.uuid(), id), false, {
+      canViewCustomer: hasPermission(actor, 'customer.view'), canViewContact: hasPermission(actor, 'customer.sensitive.view'),
+    });
   }
 
   @Post('api/v1/bookings/:id/cancel') @HttpCode(200)

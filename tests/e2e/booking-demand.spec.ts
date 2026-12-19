@@ -120,3 +120,45 @@ test('the isolated cash confirmation reduces demand and on-hand exactly once', a
     expect(text).not.toContain('Đơn giá vốn');
   } finally { await staff.close(); }
 });
+
+test('booking retains customer and shipping details after the live profile changes', async ({ page, baseURL }) => {
+  const session = process.env.MYA_BOOKING_E2E_SESSION;
+  const origin = new URL(baseURL!).origin;
+  test.skip(!session || origin !== 'http://localhost:5192', 'Run against isolated booking service');
+  await page.context().addCookies([{ name: 'mya_session', value: session!, url: origin }]);
+  const write = async (path: string, data: object, method = 'POST') => {
+    const response = await page.request.fetch('/api/v1/' + path, { method, data, headers: { origin } });
+    expect(response.ok(), path + ' ' + response.status()).toBe(true);
+    return response.json();
+  };
+  const tag = 'KH87' + randomUUID().slice(0, 8).toUpperCase();
+  const unit = await write('units', { name: 'Thỏi ' + tag });
+  const category = await write('catalog-settings/categories', { name: 'Nhóm ' + tag });
+  await write('products', { sku: tag, name: 'Hàng ' + tag, categoryId: category.id, baseUnitId: unit.id, salePriceVnd: 10000 });
+  const customer = await write('customers', { name: 'Khách ' + tag, requestId: randomUUID() });
+  const path = 'customers/' + customer.id;
+  const shipping = { purpose: 'SHIPPING', label: 'Nhà', recipient: 'An', phone: '0900000001',
+    addressLine: 'Địa chỉ ban đầu', active: true, isDefault: true, provinceCode: '01', wardCode: '00004' };
+  const saved = await write(path + '/addresses', { ...shipping, expectedVersion: customer.version }, 'PUT');
+  await page.goto('/orders/bookings');
+  await page.getByLabel('Mã, tên hoặc điện thoại khách hàng').fill(customer.code);
+  await page.getByRole('button', { name: 'Tìm khách', exact: true }).click();
+  await page.getByRole('button', { name: 'Chọn ' + customer.code }).click();
+  await page.getByLabel('Địa chỉ nhận hàng').selectOption(saved.id);
+  await page.getByLabel('Tìm theo SKU hoặc tên').fill(tag);
+  await page.getByRole('button', { name: 'Tìm hàng' }).click();
+  await page.getByRole('button', { name: new RegExp('^Thêm ' + tag) }).click();
+  await page.getByRole('button', { name: 'Lưu phiếu tạm' }).click();
+  const card = page.locator('article').filter({ hasText: tag });
+  await expect(card).toContainText(shipping.addressLine);
+  const edited = await write(path, { name: 'Đã đổi tên', expectedVersion: saved.version }, 'PATCH');
+  await write(path + '/addresses', { ...shipping, addressId: saved.id, addressLine: 'Địa chỉ mới', expectedVersion: edited.version }, 'PUT');
+  await page.reload();
+  await expect(card).toContainText(customer.name);
+  await expect(card).toContainText(shipping.addressLine);
+  await expect(card).not.toContainText('Địa chỉ mới');
+  await card.getByRole('button', { name: 'Mở phiếu đặt' }).click();
+  await expect(card.getByRole('heading')).toContainText('Phiếu đặt mở');
+  const catalog = await page.request.get('/api/v1/product-catalog?q=' + tag);
+  expect((await catalog.json()).items[0].skus[0]).toMatchObject({ onHand: 0, bookedQuantity: '1' });
+});
