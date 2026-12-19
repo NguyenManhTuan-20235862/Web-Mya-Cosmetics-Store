@@ -9,6 +9,7 @@ import { cancelReceiptWorkspace, createReceiptWorkspace, receiptWorkspaceCancelI
 import { bookingPosBody, confirmLocalBookingPos } from '../modules/sales/pos-source.js';
 import { listPosCashWarehouses } from '../modules/cashbook/pos-cash.js';
 import { canReadBookingDemand } from '../modules/catalog/booking-demand.js';
+import { bookingListQuery } from '../modules/booking/booking-search.js';
 import { bookingInput, bookingCancelInput, listBookings, createBooking, openBooking, cancelBooking } from '../modules/booking/bookings.js';
 import { balanceStocktake, cancelStocktake, previewStocktake, stocktakeBalanceInput, stocktakeCancelInput, stocktakePreviewInput } from '../modules/stocktake/finalize.js';
 import { Body, Controller, Delete, Get, Header, HttpCode, Inject, Param, Patch, Post, Put, Query, Req, Res } from '@nestjs/common';
@@ -994,7 +995,7 @@ export class HttpController {
     if (!this.businessStatusWrites) throw new Problem(404, 'FEATURE_UNAVAILABLE', 'Chưa bật phiếu đặt.');
   }
 
-  @Get('api/v1/bookings') async bookings(@Req() req: FastifyRequest) {
+  @Get('api/v1/bookings') async bookings(@Req() req: FastifyRequest, @Query() query: unknown) {
     this.bookingAvailable();
     const actor = await this.auth.require(req, 'booking.view', 'product.view', 'product.saleprice.view');
     const canConvert = this.localBookingPos && actor.role === 'ADMIN';
@@ -1003,7 +1004,7 @@ export class HttpController {
         canOpen: hasPermission(actor, 'booking.create'), canCancel: hasPermission(actor, 'booking.cancel'),
         canCancelOthers: hasPermission(actor, 'booking.cancel.others'), canConvert,
         canViewCustomer: hasPermission(actor, 'customer.view'), canViewContact: hasPermission(actor, 'customer.sensitive.view'),
-      }),
+      }, parse(bookingListQuery, query)),
       canConvert ? listPosCashWarehouses(this.db) : Promise.resolve([]),
     ]);
     return { ...list, ...(canConvert ? { cashWarehouses } : {}) };

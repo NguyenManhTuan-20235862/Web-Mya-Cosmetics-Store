@@ -4,6 +4,7 @@ import { z } from 'zod';
 import type { Schema } from '../../platform/db.js';
 import { nextDocumentCode } from '../../platform/document-codes.js';
 import { Problem } from '../../platform/problem.js';
+import type { BookingSearch } from './booking-search.js';
 import { bookingCustomerSnapshot, lockActiveCustomer, requireCustomerAccess, type CustomerAccess, type CustomerSnapshot } from './booking-customer.js';
 
 const lineInput = z.strictObject({
@@ -21,10 +22,27 @@ type Status = 'DRAFT' | 'OPEN' | 'CANCELLED' | 'COMPLETED';
 type Booking = { id: string; code: string; status: Status };
 type BookingLine = { productId: string; sku: string; name: string; unitId: string; unit: string;
   quantity: number; quantityBase: number; unitPriceVnd: string };
-type ListRecord = Booking & { createdAt: Date; note: string; canOpen: boolean; canCancel: boolean; canConvert: boolean; lines: BookingLine[] };
+type ListRecord = Booking & { createdAt: Date; note: string; originOrderCode: string | null; creator: string; canOpen: boolean; canCancel: boolean; canConvert: boolean; lines: BookingLine[] };
 
 export async function listBookings(db: Kysely<Schema>, actorId: string, canViewOthers: boolean,
-  capabilities: CustomerAccess & { canOpen: boolean; canCancel: boolean; canCancelOthers: boolean; canConvert?: boolean } = { canOpen: false, canCancel: false, canCancelOthers: false, canConvert: false }) {
+  capabilities: CustomerAccess & { canOpen: boolean; canCancel: boolean; canCancelOthers: boolean; canConvert?: boolean } = { canOpen: false, canCancel: false, canCancelOthers: false, canConvert: false }, query?: BookingSearch) {
+  const limit = query ? query.pageSize + 1 : 100;
+  const offset = query ? (query.page - 1) * query.pageSize : 0;
+  const folded = (value: unknown) => sql`lower(translate(normalize(${value}, NFD), ${'Đđ\u0300\u0301\u0302\u0303\u0306\u0309\u031b\u0323'}, 'Dd'))`;
+  const term = query?.q?.normalize('NFC');
+  const conditions = [
+    query?.status?.length ? sql`b.status = any(${query.status}::text[])` : sql`true`,
+    query?.from ? sql`b.created_at >= (${query.from}::date::timestamp at time zone 'Asia/Ho_Chi_Minh')` : sql`true`,
+    query?.to ? sql`b.created_at < ((${query.to}::date + 1)::timestamp at time zone 'Asia/Ho_Chi_Minh')` : sql`true`,
+    term ? sql`(strpos(${folded(sql.ref('b.code'))}, ${folded(term)}) > 0
+      or strpos(${folded(sql.ref('b.origin_order_code'))}, ${folded(term)}) > 0
+      or (${capabilities.canViewCustomer ?? false} and (
+        strpos(${folded(sql`b.customer_snapshot->>'code'`)}, ${folded(term)}) > 0
+        or strpos(${folded(sql`b.customer_snapshot->>'name'`)}, ${folded(term)}) > 0))
+      or exists (select 1 from booking_lines m where m.booking_id=b.id and (
+        strpos(${folded(sql.ref('m.sku_snapshot'))}, ${folded(term)}) > 0
+        or strpos(${folded(sql.ref('m.name_snapshot'))}, ${folded(term)}) > 0)))` : sql`true`,
+  ];
   const result = await sql<ListRecord & { customer: CustomerSnapshot | null; identified: boolean }>`
     with visible as (
       select id, code, status, created_at, note, created_by, origin_order_code, customer_id,
@@ -32,11 +50,11 @@ export async function listBookings(db: Kysely<Schema>, actorId: string, canViewO
         case when not ${capabilities.canViewCustomer ?? false} then null
           when ${capabilities.canViewContact ?? false} then customer_snapshot
           else customer_snapshot - 'primaryPhone' - 'shippingAddress' end as customer
-      from bookings
-      where ${canViewOthers} or created_by = ${actorId}
-      order by created_at desc, id desc limit 100
+      from bookings b
+      where (${canViewOthers} or b.created_by = ${actorId}) and ${sql.join(conditions, sql` and `)}
+      order by created_at desc, id desc limit ${limit} offset ${offset}
     )
-    select b.id, b.code, b.status, b.created_at as "createdAt", b.note,
+    select b.id, b.code, b.status, b.created_at as "createdAt", b.note, b.origin_order_code as "originOrderCode", u.display_name as creator,
       b.customer_id is not null as identified, b.customer,
       (${capabilities.canOpen} and b.status='DRAFT' and b.created_by=${actorId}
         and (b.customer_id is null or (b.customer is not null and (not b.shipping or ${capabilities.canViewContact ?? false})))) as "canOpen",
@@ -45,12 +63,13 @@ export async function listBookings(db: Kysely<Schema>, actorId: string, canViewO
       jsonb_agg(jsonb_build_object('productId', l.product_id, 'sku', l.sku_snapshot,
         'name', l.name_snapshot, 'unitId', l.unit_id, 'unit', l.unit_snapshot, 'quantity', l.quantity,
         'quantityBase', l.quantity_base, 'unitPriceVnd', l.unit_price_vnd::text) order by l.position) as lines
-    from visible b join booking_lines l on l.booking_id = b.id
-    group by b.id,b.code,b.status,b.created_at,b.note,b.created_by,b.origin_order_code,b.customer_id,b.customer,b.shipping
+    from visible b join booking_lines l on l.booking_id = b.id join users u on u.id=b.created_by
+    group by b.id,b.code,b.status,b.created_at,b.note,b.created_by,b.origin_order_code,b.customer_id,b.customer,b.shipping,u.display_name
     order by b.created_at desc,b.id desc
   `.execute(db);
-  return { items: result.rows.map(({ identified, customer, ...item }) =>
-    identified && !customer ? item : { ...item, customer }) };
+  return { items: result.rows.slice(0, query?.pageSize ?? 100).map(({ identified, customer, ...item }) =>
+    identified && !customer ? item : { ...item, customer }),
+  ...(query && { page: query.page, pageSize: query.pageSize, hasNext: result.rows.length > query.pageSize }) };
 }
 
 export async function createBooking(db: Kysely<Schema>, actorId: string, command: Command, access: CustomerAccess = {}) {

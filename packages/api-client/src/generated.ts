@@ -2333,10 +2333,20 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Danh sách phiếu đặt local/thử theo quyền và phạm vi phiếu */
+        /**
+         * Danh sách phiếu đặt local/thử theo quyền và phạm vi phiếu
+         * @description Tìm mã phiếu, mã đơn web, hàng hóa và mã/tên khách khi có quyền. Không tìm theo điện thoại. Ngày tính theo giờ Việt Nam. Kết quả sắp xếp mới nhất trước.
+         */
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    q?: string;
+                    status?: ("DRAFT" | "OPEN" | "CANCELLED" | "COMPLETED")[];
+                    from?: string;
+                    to?: string;
+                    page?: number;
+                    pageSize?: "10" | "20" | "50" | "100";
+                };
                 header?: never;
                 path?: never;
                 cookie?: never;
@@ -2351,6 +2361,9 @@ export interface paths {
                     content: {
                         "application/json": {
                             items: components["schemas"]["BookingListItem"][];
+                            page?: number;
+                            pageSize?: number;
+                            hasNext?: boolean;
                             cashWarehouses?: {
                                 /** Format: uuid */
                                 id: string;
@@ -9229,6 +9242,8 @@ export interface components {
             /** Format: date-time */
             createdAt: string;
             note: string;
+            creator?: string;
+            originOrderCode?: string | null;
             canOpen: boolean;
             canCancel: boolean;
             /** @description POS thử chỉ nhận phiếu khách lẻ đủ điều kiện. */

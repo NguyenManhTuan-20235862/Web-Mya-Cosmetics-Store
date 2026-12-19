@@ -7,6 +7,8 @@ import { BookingCustomerPicker, BookingCustomerSummary, type BookingSelection } 
 import { listProductCatalogPage } from '../products/product-catalog.js';
 
 type Line = { id: string; sku: string; name: string; quantity: string };
+type Filters = { q: string; status: (keyof typeof statuses)[]; from: string; to: string };
+const defaultFilters: Filters = { q: '', status: [], from: '', to: '' };
 const statuses = { DRAFT: 'Phiếu tạm', OPEN: 'Phiếu đặt mở', CANCELLED: 'Đã hủy', COMPLETED: 'Đã lập hóa đơn' } as const;
 
 export function BookingWorkspace({ accountId, canCreate, canCancel, canViewCustomers, canReadContact }: {
@@ -14,6 +16,12 @@ export function BookingWorkspace({ accountId, canCreate, canCancel, canViewCusto
 }) {
   const queryClient = useQueryClient();
   const cacheKey = ['bookings', accountId, canViewCustomers, canReadContact];
+  const [filters, setFilters] = useState<Filters>(defaultFilters);
+  const [applied, setApplied] = useState<Filters>(defaultFilters);
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState<'10' | '20' | '50' | '100'>('20');
+  const [opened, setOpened] = useState<string | null>();
+  const [filterFailure, setFilterFailure] = useState('');
   const [selection, setSelection] = useState<BookingSelection>();
   const [search, setSearch] = useState('');
   const [targetSearch, setTargetSearch] = useState('');
@@ -24,8 +32,11 @@ export function BookingWorkspace({ accountId, canCreate, canCancel, canViewCusto
   const [reason, setReason] = useState('');
   const [message, setMessage] = useState('');
   const [failure, setFailure] = useState('');
-  const list = useQuery({ queryKey: cacheKey, gcTime: 0, queryFn: async ({ signal }) => {
-    const { data, error } = await api.GET('/api/v1/bookings', { signal });
+  const list = useQuery({ queryKey: [...cacheKey, applied, page, pageSize], gcTime: 0, queryFn: async ({ signal }) => {
+    const { q, status, from, to } = applied;
+    const query = { ...(q && { q }), ...(status.length && { status }), ...(from && { from }), ...(to && { to }),
+      ...(page !== 1 && { page }), ...(pageSize !== '20' && { pageSize }) };
+    const { data, error } = await api.GET('/api/v1/bookings', { signal, params: { query } });
     if (!data) throw new Error(error?.detail ?? 'Không tải được phiếu đặt.');
     return data;
   } });
@@ -52,7 +63,10 @@ export function BookingWorkspace({ accountId, canCreate, canCancel, canViewCusto
     },
     onSuccess: async (data, operation) => {
       setMessage(data.code + ': ' + statuses[data.status]);
-      if (operation.type === 'draft') { setSelection(undefined); setLines([]); setNote(''); setRequestId(crypto.randomUUID()); }
+      if (operation.type === 'draft') {
+        setSelection(undefined); setLines([]); setNote(''); setRequestId(crypto.randomUUID());
+        setOpened(data.id); setPage(1); setApplied(defaultFilters); setFilters(defaultFilters);
+      }
       if (operation.type === 'cancel') { setCancelId(null); setReason(''); }
       await refresh();
     },
@@ -106,13 +120,49 @@ export function BookingWorkspace({ accountId, canCreate, canCancel, canViewCusto
         </form>
       </section>}
       <section aria-labelledby="booking-list">
-        <h2 id="booking-list">Phiếu đặt gần đây</h2>
+        <h2 id="booking-list">Danh sách phiếu đặt</h2>
+        <form className="form-fields" onSubmit={event => {
+          event.preventDefault();
+          if (filters.from && filters.to && filters.from > filters.to) { setFilterFailure('Ngày đến phải từ ngày bắt đầu.'); return; }
+          setFilterFailure(''); setOpened(null); setPage(1); setApplied({ ...filters, q: filters.q.trim() });
+        }}>
+          <label className="field">Tìm phiếu đặt
+            <input value={filters.q} maxLength={100} placeholder="Mã phiếu, mã web hoặc hàng hóa"
+              onChange={event => setFilters({ ...filters, q: event.target.value })} />
+          </label>
+          <div className="actions">
+            <label className="field">Từ ngày<input type="date" value={filters.from}
+              onChange={event => setFilters({ ...filters, from: event.target.value })} /></label>
+            <label className="field">Đến ngày<input type="date" value={filters.to}
+              onChange={event => setFilters({ ...filters, to: event.target.value })} /></label>
+          </div>
+          <fieldset><legend>Trạng thái</legend><div className="actions">
+            {(Object.keys(statuses) as (keyof typeof statuses)[]).map(status => <label key={status}>
+              <input type="checkbox" checked={filters.status.includes(status)} onChange={event => setFilters({
+                ...filters, status: event.target.checked ? [...filters.status, status] : filters.status.filter(value => value !== status),
+              })} /> {statuses[status]}
+            </label>)}
+          </div></fieldset>
+          {filterFailure && <p role="alert">{filterFailure}</p>}
+          <div className="actions"><button type="submit" className="button secondary">Lọc phiếu</button>
+            <button type="button" className="button secondary" onClick={() => {
+              setFilterFailure(''); setFilters(defaultFilters); setApplied(defaultFilters); setPage(1); setOpened(null);
+            }}>Xóa bộ lọc</button></div>
+        </form>
         {list.isPending && <p role="status">Đang tải phiếu đặt…</p>}
         {list.isError && <><p role="alert">{list.error.message}</p>
           <button type="button" className="button secondary" onClick={() => void list.refetch()}>Thử lại</button></>}
         {list.data?.items.length === 0 && <p>Chưa có phiếu đặt.</p>}
-        {list.data?.items.map(booking => <article key={booking.id}>
+        {list.data?.items.map((booking, index) => {
+          const expanded = opened === undefined ? index === 0 : opened === booking.id;
+          return <article key={booking.id}>
           <h3>{booking.code} · {statuses[booking.status]}</h3>
+          <button type="button" className="text-link" aria-expanded={expanded} onClick={() => setOpened(expanded ? null : booking.id)}>
+            {expanded ? 'Thu gọn' : 'Xem chi tiết'} {booking.code}
+          </button>
+          {expanded && <>
+          {booking.originOrderCode && <p>Mã đơn web: {booking.originOrderCode}</p>}
+          {booking.creator && <p>Người tạo: {booking.creator}</p>}
           <BookingCustomerSummary customer={booking.customer} canViewCustomers={canViewCustomers} canReadContact={canReadContact} />
           {booking.note && <p>{booking.note}</p>}
           <ul>{booking.lines.map(line => <li key={line.productId}>{line.sku} · {line.name} · {line.quantity} {line.unit}</li>)}</ul>
@@ -136,7 +186,19 @@ export function BookingWorkspace({ accountId, canCreate, canCancel, canViewCusto
             <button type="submit" className="button" disabled={!reason.trim() || put.isPending}>Xác nhận hủy</button>
             <button type="button" className="button secondary" disabled={put.isPending} onClick={() => setCancelId(null)}>Quay lại</button>
           </form>}
-        </article>)}
+          </>}
+        </article>; })}
+        {list.data && <div className="actions" aria-label="Phân trang phiếu đặt">
+          <button type="button" className="button secondary" disabled={page <= 1} onClick={() => { setPage(page - 1); setOpened(null); }}>Trang trước</button>
+          <span>Trang {page}</span>
+          <button type="button" className="button secondary" disabled={!list.data.hasNext || page >= 10000}
+            onClick={() => { setPage(page + 1); setOpened(null); }}>Trang sau</button>
+          <label className="field">Số phiếu mỗi trang
+            <select value={pageSize} onChange={event => { setPageSize(event.target.value as typeof pageSize); setPage(1); setOpened(null); }}>
+              {(['10', '20', '50', '100'] as const).map(size => <option key={size}>{size}</option>)}
+            </select>
+          </label>
+        </div>}
       </section>
       <Link to="/products">Quay về Hàng hóa</Link>
     </div>

@@ -5,6 +5,7 @@ import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { makeDb, sql } from '../../apps/server/src/platform/db.js';
 import { up as addCustomers, down as removeCustomers } from '../../apps/server/migrations/046-booking-customer.js';
+import { bookingListQuery } from '../../apps/server/src/modules/booking/booking-search.js';
 import { migrate } from '../../apps/server/src/platform/migrations.js';
 import { up as bookingMigration } from '../../apps/server/migrations/021-booking-demand.js';
 import { bookingDemandTotals, bookingInput, cancelBooking, createBooking, listBookings, openBooking } from '../../apps/server/src/modules/booking/bookings.js';
@@ -119,6 +120,15 @@ it('pins the active customer and shipping address, respects visibility and prote
   expect(await read(true, false)).toHaveProperty('customer', { id: customerId, code: 'KH01', name: 'An' });
   expect(await read(true, true)).toMatchObject({ customer: { id: customerId, name: 'An', primaryPhone: '0900000001',
     shippingAddress: { id: shippingAddressId, recipient: 'Anh', phone: '0900000002', addressLine: 'Đường A' } } });
+  const search = async (q: string, canViewCustomer = true) => listBookings(db, ownerId, false, { ...capabilities, canViewCustomer },
+    bookingListQuery.parse({ q, status: ['DRAFT', 'OPEN'], pageSize: '10' }));
+  expect((await search('KH01')).items.map(row => row.id)).toEqual([draft.id]);
+  expect((await search('KH01', false)).items).toEqual([]);
+  expect((await search('hang thu dat')).items.map(row => row.id)).toContain(draft.id);
+  expect((await search('0900000001')).items).toEqual([]);
+  expect((await listBookings(db, otherId, false, capabilities, bookingListQuery.parse({ q: 'DEMAND-A' }))).items).toEqual([]);
+  expect((await listBookings(db, ownerId, false, capabilities, bookingListQuery.parse({ from: '2000-01-01', to: '2000-01-02' }))).items).toEqual([]);
+  expect(bookingListQuery.safeParse({ from: '2000-01-02', to: '2000-01-01' }).success).toBe(false);
   await expect(openBooking(db, ownerId, draft.id, false)).rejects.toMatchObject({ status: 403 });
   await expect(sql`update bookings set customer_snapshot = null, customer_id = null where id = ${draft.id}`.execute(db))
     .rejects.toMatchObject({ code: '23514' });
