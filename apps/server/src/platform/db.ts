@@ -7,6 +7,12 @@ type Json = ColumnType<unknown, string, string>;
 export type StockMovementKind = 'RECEIPT' | 'STOCKTAKE' | 'POS_SALE' | 'PICKUP' | 'SALES_RETURN' |
   'PURCHASE_RETURN' | 'DELIVERY_RETURN' | 'OPENING';
 export interface Schema {
+  customers: { id: Generated<string>; code: string; name: string; primary_phone: Generated<string | null>;
+    secondary_phone: Generated<string | null>; active: Generated<boolean>; version: Generated<number>; created_by: string; created_at: Timestamp };
+  customer_addresses: { id: Generated<string>; customer_id: string; purpose: 'PROFILE' | 'BILLING' | 'SHIPPING';
+    label: string; recipient: Generated<string | null>; phone: Generated<string | null>; address_line: string;
+    province_code: Generated<string | null>; ward_code: Generated<string | null>; active: Generated<boolean>;
+    is_default: Generated<boolean>; created_at: Timestamp };
   store_profile: { id: string; name: string; phone: string | null; address_line: string | null;
     province_code: string | null; ward_code: string | null; version: Generated<number>; updated_at: Timestamp;
     logo_asset_id: Generated<string | null> };
