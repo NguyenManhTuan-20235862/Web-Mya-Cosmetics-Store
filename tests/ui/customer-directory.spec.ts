@@ -41,6 +41,27 @@ test('authorized Staff can filter, recover from error, page and open a private p
   await expect(page.getByRole('region', { name: 'Hồ sơ khách hàng' })).toHaveCount(0);
 });
 
+test('profile editors without address rights cannot fill a missing mandatory address', async ({ page }) => {
+  await page.route('**/api/v1/session', route => route.fulfill({ json: {
+    id: 'profile-editor', role: 'STAFF', displayName: 'Staff', permissions: ['customer.view', 'customer.sensitive.view', 'customer.edit'],
+  } }));
+  await page.route('**/api/v1/customers/search', route => route.fulfill({ json: {
+    page: 1, pageSize: 20, total: 1, items: [customer],
+  } }));
+  await page.route('**/api/v1/customers/' + customer.id, route => route.fulfill({
+    json: { ...customer, version: 1, creatorName: 'Admin', profileAddressReady: false },
+  }));
+  await page.route('**/api/v1/customers/*/addresses', route => route.fulfill({ json: { items: [], version: 1 } }));
+  await page.route('**/api/v1/customer-form-policy', route => route.fulfill({ json: { required: ['profileAddress'], version: 1 } }));
+  await page.goto('/customers');
+  await page.getByRole('button', { name: 'KH001' }).click();
+  await page.getByRole('button', { name: 'Sửa hồ sơ' }).click();
+  const form = page.getByRole('dialog');
+  await expect(form.getByRole('alert')).toContainText('quyền quản lý địa chỉ');
+  await expect(form.locator('input[name="addressLine"]')).toHaveCount(0);
+  await expect(form.getByRole('button', { name: 'Lưu hồ sơ' })).toBeDisabled();
+});
+
 test('ungranted Staff sees neither the route nor a customer request', async ({ page }) => {
   let called = false;
   await page.route('**/api/v1/session', route => route.fulfill({ json: {

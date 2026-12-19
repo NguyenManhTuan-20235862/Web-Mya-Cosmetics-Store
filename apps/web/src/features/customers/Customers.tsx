@@ -141,7 +141,7 @@ export function Customers({ accountId, canReadContact, canCreate, canEdit, canEd
       </div>
     </header>
     {notice && <p role="status">{notice}</p>}
-    {editor && <CustomerEditor {...editor} onClose={() => setEditor(null)} onSaved={() => {
+    {editor && <CustomerEditor {...editor} canEditAddress={canEditAddress} onClose={() => setEditor(null)} onSaved={() => {
       setNotice(editor.customer ? 'Đã cập nhật hồ sơ khách hàng.' : 'Đã thêm khách hàng.');
       setEditor(null); void cache.invalidateQueries({ queryKey: ['customers', accountId] });
     }} />}

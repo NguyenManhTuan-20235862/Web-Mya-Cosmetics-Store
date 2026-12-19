@@ -8,7 +8,8 @@ type Profile = components['schemas']['CustomerDirectoryDetail'];
 type Gender = 'FEMALE' | 'MALE' | 'OTHER';
 const optional = (value: FormDataEntryValue | null) => String(value ?? '').trim() || null;
 
-export function CustomerEditor({ customer, onClose, onSaved }: {
+export function CustomerEditor({ customer, canEditAddress, onClose, onSaved }: {
+  canEditAddress: boolean;
   customer?: Profile; onClose: () => void; onSaved: (id: string) => void;
 }) {
   const [requestId] = useState(() => crypto.randomUUID());
@@ -25,12 +26,14 @@ export function CustomerEditor({ customer, onClose, onSaved }: {
   const required = (field: components['schemas']['CustomerProfilePolicy']['required'][number]) =>
     policy.data?.required.includes(field) ?? false;
   const needsAddress = !customer?.profileAddressReady;
+  const showAddress = needsAddress && (!customer || canEditAddress);
+  const missingAddressPermission = needsAddress && !showAddress && required('profileAddress');
   function dismiss() {
     if (!busy && (!dirty || window.confirm('Bỏ các thay đổi chưa lưu?'))) onClose();
   }
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (busy || !policy.data || policy.isError) return;
+    if (busy || !policy.data || policy.isError || missingAddressPermission) return;
     const form = new FormData(event.currentTarget);
     const allowSharedPhone = (event.nativeEvent as SubmitEvent).submitter?.getAttribute('value') === 'allow-shared';
     const addressLine = optional(form.get('addressLine'));
@@ -83,17 +86,20 @@ export function CustomerEditor({ customer, onClose, onSaved }: {
             <label>Ngày sinh<input name="birthDate" type="date" required={required('birthDate')} min="1900-01-01" defaultValue={customer?.birthDate ?? ''} /></label>
             <label>Facebook<input name="facebook" required={required('facebook')} defaultValue={customer?.facebook ?? ''} maxLength={254} /></label>
             <label>Ghi chú<textarea name="notes" defaultValue={customer?.notes ?? ''} maxLength={1000} /></label>
-            {needsAddress && <>
+            {showAddress && <>
               <label>Địa chỉ hồ sơ<input name="addressLine" maxLength={500} required={required('profileAddress')} /></label>
               <CustomerAreaFields required={required('profileAddress')} />
             </>}
           </fieldset>
+          {missingAddressPermission && <p role="alert">Cần người có quyền quản lý địa chỉ bổ sung địa chỉ hồ sơ trước khi lưu.</p>}
           {error && <p className="status-error" role="alert">{error}</p>}
           {warning && <p role="alert">Số điện thoại đã được dùng. Bạn có thể lưu nếu hai khách thực sự dùng chung số.</p>}
           <footer className="customers-actions">
             <button type="button" className="button secondary" disabled={busy} onClick={dismiss}>Bỏ qua</button>
-            {!warning && <button className="button" disabled={busy || !policy.data || policy.isError}>{busy ? 'Đang lưu…' : 'Lưu hồ sơ'}</button>}
-            {warning && <button className="button" value="allow-shared" disabled={busy || !policy.data || policy.isError}>Xác nhận dùng chung số</button>}
+            <button className="button" value={warning ? 'allow-shared' : 'save'}
+              disabled={busy || !policy.data || policy.isError || missingAddressPermission}>
+              {busy ? 'Đang lưu…' : warning ? 'Xác nhận dùng chung số' : 'Lưu hồ sơ'}
+            </button>
           </footer>
         </form>
       </Dialog.Content>

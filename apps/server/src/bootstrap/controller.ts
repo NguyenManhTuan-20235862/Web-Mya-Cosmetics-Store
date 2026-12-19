@@ -494,7 +494,9 @@ export class HttpController {
   async customerUpdate(@Req() req: FastifyRequest, @Param('id') id: string, @Body() body: unknown) {
     this.auth.checkOrigin(req);
     const actor = await this.auth.require(req, 'customer.view', 'customer.sensitive.view', 'customer.edit');
-    return updateCustomer(this.db, actor.id, parse(z.uuid(), id), parse(updateCustomerInput, body));
+    const input = parse(updateCustomerInput, body);
+    if (input.profileAddress) requirePermissions(actor, 'customer.address.edit');
+    return updateCustomer(this.db, actor.id, parse(z.uuid(), id), input);
   }
 
   @Get('api/v1/settings/customers')

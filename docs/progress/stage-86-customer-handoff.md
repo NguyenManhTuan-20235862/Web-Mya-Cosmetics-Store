@@ -18,6 +18,14 @@
 - 28 ca Chromium UI đạt, có kiểm 390/768/1440 px và các trang Thiết lập. CI PR nền phát hiện tràn thanh điều hướng ở 768 px và kỳ vọng cũ chỉ có 5 mục; đã sửa và chạy lại 21 ca liên quan, gồm 3 ca CI báo đỏ, đều đạt cục bộ.
 - 1 E2E Chromium + API + PostgreSQL đạt: cấp quyền, tìm khách, bật trường bắt buộc, tạo khách dùng chung số, lưu địa chỉ mặc định, tải CSV.
 
+## Hồi quy sau review PR #17 và #18
+
+- [x] B01 · Khi kết nối lại, bản nháp địa chỉ giữ phiên bản lúc mở. Ca Chromium kiểm tra phiên bản gửi đi và nội dung còn lại sau lỗi 409.
+- [x] M01 · Khi mất phản hồi, sửa nội dung rồi gặp xung đột, gửi lại dữ liệu ban đầu vẫn dùng cùng mã yêu cầu. Đã kiểm ba lần gửi trên Chromium với API giả lập.
+- [x] B02 · Với khách hiện có, cập nhật địa chỉ qua hồ sơ cũng cần quyền `customer.address.edit`. Đã kiểm từ chối, cấp và thu hồi quyền trên PostgreSQL 18. Nếu địa chỉ bắt buộc còn thiếu, form báo cho người thiếu quyền biết và khóa lưu. Tạo mới vẫn dùng quyền tạo hồ sơ.
+
+Hồi quy cục bộ sau khi ghép hai nhánh đạt 62 ca unit, 13 ca Chromium của Khách hàng và Dashboard, 7 ca tích hợp trong hai bộ Khách hàng. Ca đối chiếu riêng cho B02 cũng đạt.
+
 ## Kịch bản chủ shop có thể kiểm
 
 1. Tạo một hồ sơ có điện thoại dùng chung. Bỏ qua lần cảnh báo thì không tạo, xác nhận thì có một hồ sơ với mã KH riêng. Gõ lại nội dung sau lỗi mạng không được tạo thêm bản ghi.

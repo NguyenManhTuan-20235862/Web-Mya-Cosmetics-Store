@@ -151,6 +151,40 @@ it('isolates addresses by customer, preserves the only default under competing c
 
 const getAddresses = (url: string, cookie: string) => app.inject({ method: 'GET', url, headers: { cookie } });
 
+it('requires address permission on both write paths and keeps ordinary profile edits available', async () => {
+  const staff = await account('STAFF');
+  const headers = { cookie: staff.cookie, origin };
+  const { id: profileId } = await db.selectFrom('customers').select('id').where('code', '=', 'PAGE-0').executeTakeFirstOrThrow();
+  const url = base + '/' + profileId;
+  const permissionsUrl = '/api/v1/users/' + staff.id + '/permissions';
+  const grant = async (permissions: string[]) => {
+    const admin = { cookie: owner.cookie, origin };
+    const { version } = (await app.inject({ method: 'GET', url: permissionsUrl, headers: admin })).json();
+    const response = await app.inject({ method: 'PUT', url: permissionsUrl, headers: admin, payload: { permissions, version } });
+    expect(response.statusCode).toBe(200);
+  };
+  const rights = ['customer.view', 'customer.sensitive.view', 'customer.edit'];
+  await grant(rights);
+  const old = (await detail(profileId, staff.cookie)).json();
+  const profileAddress = { addressLine: 'Địa chỉ mới', provinceCode: '01', wardCode: '00004' };
+  const update = (expectedVersion: number) => app.inject({ method: 'PATCH', url, headers,
+    payload: { name: old.name, profileAddress, expectedVersion } });
+  const denied = await app.inject({ method: 'PUT', url: url + '/addresses', headers,
+    payload: { ...profileAddress, purpose: 'PROFILE', expectedVersion: old.version } });
+  expect(denied.statusCode).toBe(403);
+  expect((await update(old.version)).statusCode).toBe(403);
+  expect((await detail(profileId, owner.cookie)).json()).toEqual(old);
+  const edit = await app.inject({ method: 'PATCH', url, headers, payload: { name: old.name, notes: 'Ghi chú', expectedVersion: old.version } });
+  expect(edit.statusCode).toBe(200);
+  await grant([...rights, 'customer.address.edit']);
+  const saved = await update(edit.json().version);
+  expect(saved.statusCode).toBe(200);
+  expect(saved.json().profileAddress).toBe(profileAddress.addressLine);
+  await grant(rights);
+  expect((await update(saved.json().version)).statusCode).toBe(403);
+  await grant([]);
+});
+
 it('stores versioned Admin-only required fields, enforces them atomically, and exports only allowed columns', async () => {
   const settings = '/api/v1/settings/customers';
   const staff = await account('STAFF');
