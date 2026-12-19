@@ -4,6 +4,7 @@ import { z } from 'zod';
 import type { Schema } from '../../platform/db.js';
 import { nextDocumentCode } from '../../platform/document-codes.js';
 import { Problem } from '../../platform/problem.js';
+import { lockActiveCustomer } from '../booking/booking-customer.js';
 import { lockPosCashAccount, postPosCash } from '../cashbook/pos-cash.js';
 import { postStock, withStockTransaction } from '../inventory/post.js';
 
@@ -27,7 +28,10 @@ export const confirmLocalReturnInput = z.strictObject({
   lines: z.array(z.strictObject({ invoiceLineId: uuid, quantity })).min(1).max(100)
     .refine(lines => new Set(lines.map(line => line.invoiceLineId)).size === lines.length),
 });
-export const bookingPosBody = z.strictObject({ requestId: uuid, warehouseId: uuid, receivedCashVnd: amount });
+export const bookingPosBody = z.strictObject({
+  requestId: uuid, warehouseId: uuid, receivedCashVnd: amount,
+  expectedVersion: z.int().min(1).max(2_147_483_646).optional(),
+});
 const bookingPosInput = bookingPosBody.extend({ bookingId: uuid });
 type SaleInput = z.infer<typeof confirmLocalPosInput>;
 type BookingInput = z.infer<typeof bookingPosInput>;
@@ -35,18 +39,24 @@ type BookingLine = SaleInput['lines'][number] & {
   bookingLineId: string; factor: number; sku: string; name: string; unitName: string; unitPriceVnd: string;
 };
 
-async function lockReadyBooking(trx: Transaction<Schema>, id: string) {
-  const { rows: [source] } = await sql<{ status: string; origin_order_code: string | null; customer_id: string | null }>`
-    select status, origin_order_code, customer_id from bookings where id=${id} for update
+type SaleCustomer = { id: string; code: string; name: string };
+async function lockReadyBooking(trx: Transaction<Schema>, id: string, expectedVersion?: number) {
+  const { rows: [source] } = await sql<{ status: string; version: number; origin_order_code: string | null;
+    customer_id: string | null; customer_snapshot: SaleCustomer | null; shipping: boolean | null }>`
+    select status, version, origin_order_code, customer_id,
+      case when customer_id is not null then customer_snapshot - 'primaryPhone' - 'shippingAddress' end as customer_snapshot,
+      customer_snapshot ? 'shippingAddress' as shipping from bookings where id=${id} for update
   `.execute(trx);
   if (!source) throw new Problem(404, 'BOOKING_NOT_FOUND', 'Không tìm thấy phiếu đặt.');
-  if (source.customer_id) {
-    throw new Problem(409, 'BOOKING_CUSTOMER_NOT_SUPPORTED', 'Hóa đơn thử chỉ hỗ trợ khách lẻ.');
-  }
   if (source.origin_order_code !== null) {
     throw new Problem(409, 'BOOKING_ORIGIN_NOT_SUPPORTED', 'Đơn website phải xử lý theo luồng giao hàng.');
   }
   if (source.status !== 'OPEN') throw new Problem(409, 'BOOKING_NOT_OPEN', 'Chỉ phiếu đặt đang mở mới lập được hóa đơn.');
+  if (source.shipping) throw new Problem(409, 'BOOKING_SHIPPING_NOT_SUPPORTED', 'Phiếu có địa chỉ giao phải xử lý theo luồng giao hàng.');
+  if ((expectedVersion !== undefined && expectedVersion !== source.version) || (source.customer_id && expectedVersion === undefined)) {
+    throw new Problem(409, 'BOOKING_VERSION_CONFLICT', 'Phiếu đã thay đổi hoặc chưa xác nhận phiên bản. Hãy tải lại phiếu.');
+  }
+  if (source.customer_id) await lockActiveCustomer(trx, source.customer_id, false);
   const { rows } = await sql<BookingLine>`
     select id as "bookingLineId", product_id as "productId", unit_id as "unitId", quantity,
       unit_factor as factor, sku_snapshot as sku, name_snapshot as name, unit_snapshot as "unitName",
@@ -54,7 +64,7 @@ async function lockReadyBooking(trx: Transaction<Schema>, id: string) {
     from booking_lines where booking_id=${id} order by position for share
   `.execute(trx);
   if (!rows.length) throw new Problem(409, 'BOOKING_EMPTY', 'Phiếu đặt không còn hàng chưa xử lý.');
-  return rows;
+  return { lines: rows, customer: source.customer_snapshot };
 }
 type Access = { id: string; role: 'ADMIN' | 'STAFF' };
 type Context = { environment: 'test' | 'development' | 'production'; actor: Access };
@@ -153,7 +163,9 @@ async function settlePos(db: Kysely<Schema>, actorId: string, input: SaleInput |
   const ordered = 'lines' in input
     ? [...input.lines].sort((a,b) => (a.productId + '/' + a.unitId).localeCompare(b.productId + '/' + b.unitId))
     : [];
-  const digest = hash([input.warehouseId, input.receivedCashVnd, bookingId ? { bookingId } : ordered]);
+  const expectedVersion = 'bookingId' in input ? input.expectedVersion : undefined;
+  const digest = hash([input.warehouseId, input.receivedCashVnd,
+    bookingId ? { bookingId, ...(expectedVersion !== undefined && { expectedVersion }) } : ordered]);
   return withStockTransaction(db, async trx => {
     await lockRequest(trx, 'sale', actorId, input.requestId);
     const previous = await sql<Document>`
@@ -162,7 +174,8 @@ async function settlePos(db: Kysely<Schema>, actorId: string, input: SaleInput |
     `.execute(trx);
     if (previous.rows[0]) return replay(previous.rows[0], digest);
 
-    const lines = await priceAndLock(trx, bookingId ? await lockReadyBooking(trx, bookingId) : ordered, input.warehouseId);
+    const source = bookingId ? await lockReadyBooking(trx, bookingId, expectedVersion) : null;
+    const lines = await priceAndLock(trx, source?.lines ?? ordered, input.warehouseId);
     const total = lines.reduce((sum,line) => sum + BigInt(line.quantity) * BigInt(line.unitPriceVnd), 0n);
     exactCash(total, input.receivedCashVnd);
     const accountId = await lockPosCashAccount(trx, input.warehouseId);
@@ -171,8 +184,10 @@ async function settlePos(db: Kysely<Schema>, actorId: string, input: SaleInput |
     await postStock(trx, { kind: 'POS_SALE', warehouseId: input.warehouseId, documentId: id }, lines);
     const at = new Date();
     await sql`
-      insert into sales_pos_invoices (id, warehouse_id, cash_account_id, created_by, request_id, input_hash, code, total_vnd, completed_at)
-      values (${id}, ${input.warehouseId}, ${accountId}, ${actorId}, ${input.requestId}, ${digest}, ${code}, ${total.toString()}, ${at})
+      insert into sales_pos_invoices (id, warehouse_id, cash_account_id, created_by, request_id, input_hash, code, total_vnd,
+        completed_at, customer_id, customer_snapshot)
+      values (${id}, ${input.warehouseId}, ${accountId}, ${actorId}, ${input.requestId}, ${digest}, ${code}, ${total.toString()}, ${at},
+        ${source?.customer?.id ?? null}, ${source?.customer ? JSON.stringify(source.customer) : null}::jsonb)
     `.execute(trx);
     await insertInvoiceLines(trx, id, lines);
     for (const line of lines) {
@@ -183,7 +198,7 @@ async function settlePos(db: Kysely<Schema>, actorId: string, input: SaleInput |
     await trx.insertInto('audit_logs').values({ actor_id: actorId, action: 'pos.local_completed', entity_id: id,
       details: JSON.stringify({ code, cash, lineCount: lines.length }) }).execute();
     if (bookingId) {
-      await sql`update bookings set status='COMPLETED', completed_invoice_id=${id} where id=${bookingId}`.execute(trx);
+      await sql`update bookings set status='COMPLETED', version=version+1, completed_invoice_id=${id} where id=${bookingId}`.execute(trx);
       await trx.insertInto('audit_logs').values({ actor_id: actorId, action: 'booking.local_pos_completed', entity_id: bookingId,
         details: JSON.stringify({ invoiceId: id, lineCount: lines.length }) }).execute();
     }

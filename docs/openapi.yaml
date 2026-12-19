@@ -447,6 +447,7 @@
     "/api/v1/bookings/{id}/confirm-local-pos": {
       "post": {
         "summary": "Ghi hóa đơn tiền mặt từ toàn bộ phiếu đặt local (Admin, database thử loopback)",
+        "description": "Giữ UUID của khách cụ thể đã chọn. Không áp dụng cho đơn website, giao hàng, cọc hay COD. Phiếu có hồ sơ khách phải truyền expectedVersion.",
         "parameters": [
           {
             "in": "path",
@@ -479,6 +480,7 @@
                     "type": "string",
                     "format": "uuid"
                   },
+                  "expectedVersion": {"type":"integer","minimum":1,"maximum":2147483646},
                   "receivedCashVnd": {
                     "type": "string",
                     "pattern": "^(0|[1-9][0-9]{0,17})$"
@@ -4288,7 +4290,7 @@
           "originOrderCode": { "type": "string", "nullable": true },
           "canOpen": { "type": "boolean" },
           "canCancel": { "type": "boolean" },
-          "canConvert": { "type": "boolean", "description": "POS thử chỉ nhận phiếu khách lẻ đủ điều kiện." },
+          "canConvert": { "type": "boolean", "description": "POS thử chỉ nhận phiếu thủ công đủ điều kiện, không giao hàng." },
           "customer": {
             "description": "Thông tin lúc lập phiếu. Khách lẻ trả null. Ẩn cả trường nếu thiếu quyền xem khách, ẩn điện thoại và địa chỉ nếu thiếu quyền xem liên hệ.",
             "type": "object",

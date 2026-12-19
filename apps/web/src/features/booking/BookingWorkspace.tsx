@@ -180,7 +180,7 @@ export function BookingWorkspace({ accountId, canCreate, canCancel, canViewCusto
             booking={{ ...booking, version: booking.version }} onClose={() => { setEditId(null); void refresh(); }}
             onDone={async () => { setEditId(null); setMessage('Đã lưu ' + booking.code); await refresh(); }} />}
           {editId !== booking.id && booking.canConvert && !!list.data?.cashWarehouses?.length &&
-            <BookingCashTest bookingId={booking.id} code={booking.code} warehouses={list.data.cashWarehouses}
+            <BookingCashTest key={booking.id + ':' + booking.version} bookingId={booking.id} version={booking.version} code={booking.code} warehouses={list.data.cashWarehouses}
               disabled={put.isPending || cancelId === booking.id}
               amount={booking.lines.reduce((total, line) => total + BigInt(line.quantity) * BigInt(line.unitPriceVnd), 0n)}
               onSuccess={async code => { setFailure(''); setMessage('Đã ghi hóa đơn thử ' + code); await refresh(); }} />}

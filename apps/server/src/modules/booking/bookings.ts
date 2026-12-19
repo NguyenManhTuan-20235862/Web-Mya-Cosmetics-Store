@@ -62,7 +62,8 @@ export async function listBookings(db: Kysely<Schema>, actorId: string, canViewO
         and (b.created_by=${actorId} or ${capabilities.canEditOthers ?? false})
         and (b.customer_id is null or (b.customer is not null and (not b.shipping or ${capabilities.canViewContact ?? false})))) as "canEdit",
       (${capabilities.canCancel} and b.status in ('DRAFT','OPEN') and (b.created_by=${actorId} or ${capabilities.canCancelOthers})) as "canCancel",
-      (${capabilities.canConvert ?? false} and b.status='OPEN' and b.origin_order_code is null and b.customer_id is null) as "canConvert",
+      (${capabilities.canConvert ?? false} and b.status='OPEN' and b.origin_order_code is null
+        and (b.customer_id is null or (b.customer is not null and not b.shipping))) as "canConvert",
       jsonb_agg(jsonb_build_object('productId', l.product_id, 'sku', l.sku_snapshot,
         'name', l.name_snapshot, 'unitId', l.unit_id, 'unit', l.unit_snapshot, 'quantity', l.quantity,
         'quantityBase', l.quantity_base, 'unitPriceVnd', l.unit_price_vnd::text) order by l.position) as lines

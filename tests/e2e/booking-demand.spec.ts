@@ -134,7 +134,7 @@ test('booking retains customer and shipping details after the live profile chang
   const tag = 'KH87' + randomUUID().slice(0, 8).toUpperCase();
   const unit = await write('units', { name: 'Thỏi ' + tag });
   const category = await write('catalog-settings/categories', { name: 'Nhóm ' + tag });
-  await write('products', { sku: tag, name: 'Hàng ' + tag, categoryId: category.id, baseUnitId: unit.id, salePriceVnd: 10000 });
+  const product = await write('products', { sku: tag, name: 'Hàng ' + tag, categoryId: category.id, baseUnitId: unit.id, salePriceVnd: 10000 });
   const customer = await write('customers', { name: 'Khách ' + tag, requestId: randomUUID() });
   const path = 'customers/' + customer.id;
   const shipping = { purpose: 'SHIPPING', label: 'Nhà', recipient: 'An', phone: '0900000001',
@@ -161,4 +161,20 @@ test('booking retains customer and shipping details after the live profile chang
   await expect(card.getByRole('heading')).toContainText('Phiếu đặt mở');
   const catalog = await page.request.get('/api/v1/product-catalog?q=' + tag);
   expect((await catalog.json()).items[0].skus[0]).toMatchObject({ onHand: 0, bookedQuantity: '1' });
+  await expect(card.getByRole('button', { name: 'Lập hóa đơn thử' })).toHaveCount(0);
+
+  const receipt = await write('purchase-receipts', { supplier: 'Fixture',
+    lines: [{ productId: product.id, quantity: 1, unitPriceMinor: '5000' }] });
+  await write('purchase-receipts/' + receipt.id + '/complete', {});
+  const counter = await write('bookings', { requestId: randomUUID(), customerId: customer.id, lines: [{ productId: product.id, quantity: 1 }] });
+  await write('bookings/' + counter.id + '/open', {});
+  await page.reload();
+  const atCounter = page.locator('article').filter({ has: page.getByRole('heading', { name: new RegExp('^' + counter.code + ' ·') }) });
+  await atCounter.getByRole('button', { name: 'Lập hóa đơn thử' }).click();
+  await atCounter.getByLabel('Tiền mặt xác nhận (₫)').fill('10000');
+  await atCounter.getByRole('button', { name: 'Xác nhận hóa đơn thử' }).click();
+  await expect(page.getByRole('heading', { name: counter.code + ' · Đã lập hóa đơn' })).toBeVisible();
+  await expect(atCounter).toContainText('Đã đổi tên');
+  const after = await page.request.get('/api/v1/product-catalog?q=' + tag);
+  expect((await after.json()).items[0].skus[0]).toMatchObject({ onHand: 0, bookedQuantity: '1' });
 });
