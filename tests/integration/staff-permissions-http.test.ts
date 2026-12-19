@@ -109,6 +109,24 @@ it('protects the owner, validates the grant surface and does not overwrite a new
   expect(await db.selectFrom('audit_logs').select('id').where('entity_id', '=', staff.id).execute()).toHaveLength(1);
 });
 
+it('grants only supported trial booking actions and revokes read access in the existing session', async () => {
+  const staff = await createAccount();
+  const url = path(staff.id);
+  const endpoint = '/api/v1/bookings';
+  const initial = (await get(url, owner.cookie)).json();
+  expect(initial.groups.find((group: { key: string }) => group.key === 'bookings').permissions)
+    .toEqual(expect.arrayContaining([expect.objectContaining({ code: 'booking.edit' })]));
+  expect((await get(endpoint, staff.cookie)).statusCode).toBe(403);
+  expect((await put(url, owner.cookie, { version: initial.version, permissions: ['booking.view'] })).json().code).toBe('PERMISSION_DEPENDENCY');
+  const granted = ['product.view', 'product.saleprice.view', 'booking.view', 'booking.create', 'booking.edit', 'booking.cancel'];
+  expect((await put(url, owner.cookie, { version: initial.version, permissions: [...granted, 'booking.cancel.others'] })).statusCode).toBe(422);
+  const authorized = await put(url, owner.cookie, { version: initial.version, permissions: granted });
+  expect(authorized.statusCode).toBe(200);
+  expect((await get(endpoint, staff.cookie)).statusCode).toBe(200);
+  expect((await put(url, owner.cookie, { version: authorized.json().version, permissions: [] })).statusCode).toBe(200);
+  expect((await get(endpoint, staff.cookie)).statusCode).toBe(403);
+});
+
 it('separates own and assigned receipts from others, independently of the right to edit', async () => {
   const staff = await createAccount();
   const other = await createAccount();

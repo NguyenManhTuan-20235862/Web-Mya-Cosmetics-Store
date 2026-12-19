@@ -149,7 +149,7 @@ const catalogRoutes = catalogSettingsPages.map(page => ({
 } satisfies WorkspaceRoute));
 
 const orderSettingsRoute = {
-  path: orderSettingsPath, label: 'Thiết lập Đơn hàng', access: 'canManageProductSettings',
+  path: orderSettingsPath, label: 'Thiết lập Đơn hàng', access: 'isAdmin',
   showInNavigation: () => false,
   render: () => <OrderSettings />,
 } satisfies WorkspaceRoute;

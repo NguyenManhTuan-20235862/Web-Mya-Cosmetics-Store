@@ -204,13 +204,13 @@ export class HttpController {
   async getStaffPermissions(@Req() req: FastifyRequest, @Param('id') id: string) {
     const actor = await this.auth.require(req);
     requireAdmin(actor);
-    return readStaffPermissions(this.db, actor, parse(z.uuid(), id));
+    return readStaffPermissions(this.db, actor, parse(z.uuid(), id), this.businessStatusWrites);
   }
 
   @Put('api/v1/users/:id/permissions') @Header('Cache-Control', 'no-store')
   async putStaffPermissions(@Req() req: FastifyRequest, @Param('id') id: string, @Body() body: unknown) {
     const actor = await this.staffManager(req);
-    return updateStaffPermissions(this.db, actor, parse(z.uuid(), id), parse(staffPermissionsInput, body));
+    return updateStaffPermissions(this.db, actor, parse(z.uuid(), id), parse(staffPermissionsInput, body), this.businessStatusWrites);
   }
 
   @Get('api/v1/users/:id') async userAccount(@Req() req: FastifyRequest, @Param('id') id: string) {
@@ -1003,7 +1003,7 @@ export class HttpController {
     const [list, cashWarehouses] = await Promise.all([
       listBookings(this.db, actor.id, hasPermission(actor, 'booking.view.others'), {
         canOpen: hasPermission(actor, 'booking.create'), canCancel: hasPermission(actor, 'booking.cancel'),
-        canCancelOthers: hasPermission(actor, 'booking.cancel.others'), canConvert,
+        canCancelOthers: actor.role === 'ADMIN', canConvert,
         canViewCustomer: hasPermission(actor, 'customer.view'), canViewContact: hasPermission(actor, 'customer.sensitive.view'),
         canEdit: hasPermission(actor, 'booking.edit'), canEditOthers: actor.role === 'ADMIN',
       }, parse(bookingListQuery, query)),
@@ -1059,7 +1059,7 @@ export class HttpController {
     this.auth.checkOrigin(req);
     const actor = await this.auth.require(req, 'booking.view', 'booking.cancel', 'product.view', 'product.saleprice.view');
     return cancelBooking(this.db, actor.id, parse(z.uuid(), id), parse(bookingCancelInput, body),
-      hasPermission(actor, 'booking.view.others'), hasPermission(actor, 'booking.cancel.others'));
+      hasPermission(actor, 'booking.view.others'), actor.role === 'ADMIN');
   }
 
   @Get('api/v1/receipt-list-columns') async receiptListColumns(@Req() req: FastifyRequest) {
