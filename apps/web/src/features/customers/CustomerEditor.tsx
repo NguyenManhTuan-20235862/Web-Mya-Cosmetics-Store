@@ -9,7 +9,7 @@ const optional = (value: FormDataEntryValue | null) => String(value ?? '').trim(
 export function CustomerEditor({ customer, onClose, onSaved }: {
   customer?: Profile; onClose: () => void; onSaved: (id: string) => void;
 }) {
-  const [requestId, setRequestId] = useState(() => crypto.randomUUID());
+  const [requestId] = useState(() => crypto.randomUUID());
   const [busy, setBusy] = useState(false);
   const [warning, setWarning] = useState(false);
   const [error, setError] = useState('');
@@ -34,7 +34,10 @@ export function CustomerEditor({ customer, onClose, onSaved }: {
         : await api.POST('/api/v1/customers', { body: { ...profile, requestId } });
       if (answer.data) { onSaved(answer.data.id); return; }
       if (answer.error?.code === 'CUSTOMER_PHONE_SHARED') { setWarning(true); return; }
-      if (answer.error?.code === 'CUSTOMER_REQUEST_CONFLICT') setRequestId(crypto.randomUUID());
+      if (answer.error?.code === 'CUSTOMER_REQUEST_CONFLICT') {
+        setError('Lượt lưu trước đã tạo hồ sơ. Hãy gửi lại nội dung ban đầu hoặc kiểm tra danh sách trước khi tạo khách mới.');
+        return;
+      }
       if (answer.response.status === 403) window.dispatchEvent(new Event('mya:permission-denied'));
       setError(answer.error?.detail ?? 'Không lưu được hồ sơ. Vui lòng thử lại.');
     } catch {

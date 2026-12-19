@@ -40,6 +40,8 @@ function AddressEditor({ id, version, edit, finish }: {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [dirty, setDirty] = useState(false);
+  // A background refresh must not advance the version of an open draft.
+  const [expectedVersion] = useState(version);
   const [active, setActive] = useState(edit.address?.active ?? true);
   const [isDefault, setDefault] = useState(edit.address?.isDefault ?? false);
   const dismiss = () => { if (!busy && (!dirty || window.confirm('Bỏ thay đổi địa chỉ chưa lưu?'))) finish(false); };
@@ -48,7 +50,7 @@ function AddressEditor({ id, version, edit, finish }: {
     if (busy) return;
     const form = new FormData(event.currentTarget);
     const get = (name: string) => String(form.get(name) ?? '').trim();
-    const base = { expectedVersion: version, addressLine: get('addressLine'), provinceCode: get('provinceCode'), wardCode: get('wardCode') };
+    const base = { expectedVersion, addressLine: get('addressLine'), provinceCode: get('provinceCode'), wardCode: get('wardCode') };
     const body = edit.purpose === 'PROFILE' ? { ...base, purpose: 'PROFILE' as const } : {
       ...base, purpose: 'SHIPPING' as const, active, isDefault: active && isDefault, label: get('label'),
       recipient: get('recipient'), phone: get('phone'), ...(edit.address ? { addressId: edit.address.id } : {}),
