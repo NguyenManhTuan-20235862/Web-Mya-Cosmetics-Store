@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router';
 import { api } from '@mya/api-client';
+import { BookingEditor } from './BookingEditor.js';
 import { BookingCashTest } from './BookingCashTest.js';
 import { BookingCustomerPicker, BookingCustomerSummary, type BookingSelection } from './BookingCustomer.js';
 import { listProductCatalogPage } from '../products/product-catalog.js';
@@ -21,6 +22,7 @@ export function BookingWorkspace({ accountId, canCreate, canCancel, canViewCusto
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState<'10' | '20' | '50' | '100'>('20');
   const [opened, setOpened] = useState<string | null>();
+  const [editId, setEditId] = useState<string | null>(null);
   const [filterFailure, setFilterFailure] = useState('');
   const [selection, setSelection] = useState<BookingSelection>();
   const [search, setSearch] = useState('');
@@ -167,12 +169,17 @@ export function BookingWorkspace({ accountId, canCreate, canCancel, canViewCusto
           {booking.note && <p>{booking.note}</p>}
           <ul>{booking.lines.map(line => <li key={line.productId}>{line.sku} · {line.name} · {line.quantity} {line.unit}</li>)}</ul>
           <div className="actions">
-            {canCreate && booking.canOpen &&
+            {booking.canEdit && booking.version && editId !== booking.id && <button type="button" className="button secondary"
+              onClick={() => { setCancelId(null); setEditId(booking.id); }} disabled={put.isPending}>Sửa phiếu</button>}
+            {canCreate && booking.canOpen && editId !== booking.id &&
               <button type="button" className="button" disabled={put.isPending} onClick={() => submit({ type: 'open', id: booking.id })}>Mở phiếu đặt</button>}
-            {canCancel && booking.canCancel && cancelId !== booking.id &&
+            {canCancel && booking.canCancel && cancelId !== booking.id && editId !== booking.id &&
               <button type="button" className="button secondary" disabled={put.isPending} onClick={() => { setCancelId(booking.id); setReason(''); }}>Hủy phiếu</button>}
           </div>
-          {booking.canConvert && !!list.data?.cashWarehouses?.length &&
+          {editId === booking.id && booking.canEdit && booking.version && <BookingEditor key={booking.id}
+            booking={{ ...booking, version: booking.version }} onClose={() => { setEditId(null); void refresh(); }}
+            onDone={async () => { setEditId(null); setMessage('Đã lưu ' + booking.code); await refresh(); }} />}
+          {editId !== booking.id && booking.canConvert && !!list.data?.cashWarehouses?.length &&
             <BookingCashTest bookingId={booking.id} code={booking.code} warehouses={list.data.cashWarehouses}
               disabled={put.isPending || cancelId === booking.id}
               amount={booking.lines.reduce((total, line) => total + BigInt(line.quantity) * BigInt(line.unitPriceVnd), 0n)}
@@ -180,6 +187,7 @@ export function BookingWorkspace({ accountId, canCreate, canCancel, canViewCusto
           {cancelId === booking.id && <form className="form-fields" onSubmit={event => {
             event.preventDefault(); if (reason.trim()) submit({ type: 'cancel', id: booking.id });
           }}>
+            <p>Hủy phiếu sẽ bỏ nhu cầu khách đặt, không đổi tồn kho hay số tiền.</p>
             <label className="field">Lý do hủy {booking.code}
               <textarea value={reason} required maxLength={500} onChange={event => setReason(event.target.value)} disabled={put.isPending} />
             </label>

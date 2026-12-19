@@ -22,10 +22,10 @@ type Status = 'DRAFT' | 'OPEN' | 'CANCELLED' | 'COMPLETED';
 type Booking = { id: string; code: string; status: Status };
 type BookingLine = { productId: string; sku: string; name: string; unitId: string; unit: string;
   quantity: number; quantityBase: number; unitPriceVnd: string };
-type ListRecord = Booking & { createdAt: Date; note: string; originOrderCode: string | null; creator: string; canOpen: boolean; canCancel: boolean; canConvert: boolean; lines: BookingLine[] };
+type ListRecord = Booking & { createdAt: Date; note: string; originOrderCode: string | null; creator: string; version: number; canEdit: boolean; canOpen: boolean; canCancel: boolean; canConvert: boolean; lines: BookingLine[] };
 
 export async function listBookings(db: Kysely<Schema>, actorId: string, canViewOthers: boolean,
-  capabilities: CustomerAccess & { canOpen: boolean; canCancel: boolean; canCancelOthers: boolean; canConvert?: boolean } = { canOpen: false, canCancel: false, canCancelOthers: false, canConvert: false }, query?: BookingSearch) {
+  capabilities: CustomerAccess & { canOpen: boolean; canCancel: boolean; canCancelOthers: boolean; canConvert?: boolean; canEdit?: boolean; canEditOthers?: boolean } = { canOpen: false, canCancel: false, canCancelOthers: false, canConvert: false }, query?: BookingSearch) {
   const limit = query ? query.pageSize + 1 : 100;
   const offset = query ? (query.page - 1) * query.pageSize : 0;
   const folded = (value: unknown) => sql`lower(translate(normalize(${value}, NFD), ${'Đđ\u0300\u0301\u0302\u0303\u0306\u0309\u031b\u0323'}, 'Dd'))`;
@@ -45,7 +45,7 @@ export async function listBookings(db: Kysely<Schema>, actorId: string, canViewO
   ];
   const result = await sql<ListRecord & { customer: CustomerSnapshot | null; identified: boolean }>`
     with visible as (
-      select id, code, status, created_at, note, created_by, origin_order_code, customer_id,
+      select id, code, status, created_at, note, created_by, origin_order_code, customer_id, version,
         customer_snapshot ? 'shippingAddress' as shipping,
         case when not ${capabilities.canViewCustomer ?? false} then null
           when ${capabilities.canViewContact ?? false} then customer_snapshot
@@ -54,17 +54,20 @@ export async function listBookings(db: Kysely<Schema>, actorId: string, canViewO
       where (${canViewOthers} or b.created_by = ${actorId}) and ${sql.join(conditions, sql` and `)}
       order by created_at desc, id desc limit ${limit} offset ${offset}
     )
-    select b.id, b.code, b.status, b.created_at as "createdAt", b.note, b.origin_order_code as "originOrderCode", u.display_name as creator,
+    select b.id, b.code, b.status, b.created_at as "createdAt", b.note, b.origin_order_code as "originOrderCode", u.display_name as creator, b.version,
       b.customer_id is not null as identified, b.customer,
       (${capabilities.canOpen} and b.status='DRAFT' and b.created_by=${actorId}
         and (b.customer_id is null or (b.customer is not null and (not b.shipping or ${capabilities.canViewContact ?? false})))) as "canOpen",
+      (${capabilities.canEdit ?? false} and b.status in ('DRAFT','OPEN') and b.origin_order_code is null
+        and (b.created_by=${actorId} or ${capabilities.canEditOthers ?? false})
+        and (b.customer_id is null or (b.customer is not null and (not b.shipping or ${capabilities.canViewContact ?? false})))) as "canEdit",
       (${capabilities.canCancel} and b.status in ('DRAFT','OPEN') and (b.created_by=${actorId} or ${capabilities.canCancelOthers})) as "canCancel",
       (${capabilities.canConvert ?? false} and b.status='OPEN' and b.origin_order_code is null and b.customer_id is null) as "canConvert",
       jsonb_agg(jsonb_build_object('productId', l.product_id, 'sku', l.sku_snapshot,
         'name', l.name_snapshot, 'unitId', l.unit_id, 'unit', l.unit_snapshot, 'quantity', l.quantity,
         'quantityBase', l.quantity_base, 'unitPriceVnd', l.unit_price_vnd::text) order by l.position) as lines
     from visible b join booking_lines l on l.booking_id = b.id join users u on u.id=b.created_by
-    group by b.id,b.code,b.status,b.created_at,b.note,b.created_by,b.origin_order_code,b.customer_id,b.customer,b.shipping,u.display_name
+    group by b.id,b.code,b.status,b.created_at,b.note,b.created_by,b.origin_order_code,b.customer_id,b.customer,b.shipping,u.display_name,b.version
     order by b.created_at desc,b.id desc
   `.execute(db);
   return { items: result.rows.slice(0, query?.pageSize ?? 100).map(({ identified, customer, ...item }) =>
@@ -156,7 +159,7 @@ export async function openBooking(db: Kysely<Schema>, actorId: string, id: strin
     if (lines.rows.some(line => !units.some(unit => unit.product_id === line.product_id && unit.unit_id === line.unit_id && unit.factor === line.unit_factor))) {
       throw new Problem(409, 'BOOKING_UNIT_INVALID', 'Đơn vị không còn hợp lệ');
     }
-    const { rows: [opened] } = await sql<Booking>`update bookings set status='OPEN' where id=${id} returning id,code,status`.execute(trx);
+    const { rows: [opened] } = await sql<Booking>`update bookings set status='OPEN', version=version+1 where id=${id} returning id,code,status`.execute(trx);
     await trx.insertInto('audit_logs').values({ actor_id: actorId, action: 'booking.open', entity_id: id, details: '{}' }).execute();
     return opened!;
   });
@@ -177,10 +180,10 @@ export async function cancelBooking(db: Kysely<Schema>, actorId: string, id: str
     if (current.status === 'COMPLETED') throw new Problem(409, 'BOOKING_COMPLETED', 'Phiếu đặt đã lập hóa đơn');
     if (current.status === 'CANCELLED') return { id, code: current.code, status: current.status };
     const { rows: [cancelled] } = await sql<Booking>`
-      update bookings set status='CANCELLED', cancelled_at=now(), cancelled_by=${actorId}, cancellation_reason=${input.reason}
+      update bookings set status='CANCELLED', version=version+1, cancelled_at=now(), cancelled_by=${actorId}, cancellation_reason=${input.reason}
       where id=${id} returning id,code,status
     `.execute(trx);
-    await trx.insertInto('audit_logs').values({ actor_id: actorId, action: 'booking.cancel', entity_id: id, details: '{}' }).execute();
+    await trx.insertInto('audit_logs').values({ actor_id: actorId, action: 'booking.cancel', entity_id: id, details: JSON.stringify({ before: current.status, after: 'CANCELLED' }) }).execute();
     return cancelled!;
   });
 }

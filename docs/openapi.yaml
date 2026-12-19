@@ -347,6 +347,7 @@
         }
       }
     },
+    "/api/v1/bookings/{id}": {"patch":{"summary":"Sửa số lượng và ghi chú Phiếu đặt (local/thử)","parameters":[{"in":"path","name":"id","required":true,"schema":{"type":"string","format":"uuid"}}],"requestBody":{"required":true,"content":{"application/json":{"schema":{"type":"object","required":["requestId","expectedVersion","note","lines"],"properties":{"requestId":{"type":"string","format":"uuid"},"expectedVersion":{"type":"integer","minimum":1},"note":{"type":"string","maxLength":500},"lines":{"type":"array","minItems":1,"maxItems":100,"items":{"type":"object","required":["productId","quantity"],"properties":{"productId":{"type":"string","format":"uuid"},"quantity":{"type":"integer","minimum":1,"maximum":1000000}},"additionalProperties":false}}},"additionalProperties":false}}}},"responses":{"200":{"description":"Đã lưu","content":{"application/json":{"schema":{"allOf":[{"$ref":"#/components/schemas/BookingMutationResult"},{"type":"object","required":["version"],"properties":{"version":{"type":"integer"}}}]}}}},"default":{"description":"Không thể cập nhật","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}}}}},
     "/api/v1/bookings/{id}/open": {
       "post": {
         "summary": "Mở phiếu đặt nháp, không trừ tồn (local/thử)",
@@ -4282,6 +4283,8 @@
             "type": "string"
           },
           "creator": { "type": "string" },
+          "version": { "type": "integer", "minimum": 1 },
+          "canEdit": { "type": "boolean" },
           "originOrderCode": { "type": "string", "nullable": true },
           "canOpen": { "type": "boolean" },
           "canCancel": { "type": "boolean" },

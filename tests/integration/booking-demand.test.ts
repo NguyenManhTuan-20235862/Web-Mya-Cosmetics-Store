@@ -5,6 +5,7 @@ import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { makeDb, sql } from '../../apps/server/src/platform/db.js';
 import { up as addCustomers, down as removeCustomers } from '../../apps/server/migrations/046-booking-customer.js';
+import { bookingEditInput, editBooking } from '../../apps/server/src/modules/booking/booking-edit.js';
 import { bookingListQuery } from '../../apps/server/src/modules/booking/booking-search.js';
 import { migrate } from '../../apps/server/src/platform/migrations.js';
 import { up as bookingMigration } from '../../apps/server/migrations/021-booking-demand.js';
@@ -133,6 +134,28 @@ it('pins the active customer and shipping address, respects visibility and prote
   await expect(sql`update bookings set customer_snapshot = null, customer_id = null where id = ${draft.id}`.execute(db))
     .rejects.toMatchObject({ code: '23514' });
   await expect(db.transaction().execute(removeCustomers)).rejects.toThrow('Cannot remove customer snapshots');
+});
+
+it('versions edits, preserves the saved price, and changes demand without touching on-hand', async () => {
+  const d = await createBooking(db, ownerId, bookingInput.parse({ requestId: randomUUID(), lines: [{ productId, quantity: 2 }] }));
+  await openBooking(db, ownerId, d.id, false);
+  const input = bookingEditInput.parse({ requestId: randomUUID(), expectedVersion: 2, note: 'Mới', lines: [{ productId, quantity: 9 }] });
+  const owner = { admin: false, viewOthers: false };
+  await expect(editBooking(db, otherId, d.id, input, owner)).rejects.toMatchObject({ status: 404 });
+  await expect(editBooking(db, otherId, d.id, input, { ...owner, viewOthers: true })).rejects.toMatchObject({ status: 403 });
+  const [one, duplicate] = await Promise.all([editBooking(db, ownerId, d.id, input, owner), editBooking(db, ownerId, d.id, input, owner)]);
+  expect(one).toEqual(duplicate);
+  expect(one).toMatchObject({ version: 3, status: 'OPEN' });
+  await expect(editBooking(db, ownerId, d.id, { ...input, requestId: randomUUID() }, owner)).rejects.toMatchObject({ code: 'BOOKING_VERSION_CONFLICT' });
+  await expect(editBooking(db, ownerId, d.id, { ...input, note: 'Khác' }, owner)).rejects.toMatchObject({ code: 'BOOKING_REQUEST_CONFLICT' });
+  expect((await listBookings(db, ownerId, false)).items.find(row => row.id === d.id)).toMatchObject({
+    lines: [{ quantity: 9, unitPriceVnd: '12000' }], note: 'Mới',
+  });
+  expect((await bookingDemandTotals(db, [productId])).get(productId)).toBe('9');
+  expect(await db.selectFrom('stock_balances').selectAll().execute()).toEqual([]);
+  expect(await db.selectFrom('stock_movements').selectAll().execute()).toEqual([]);
+  await cancelBooking(db, ownerId, d.id, { reason: 'Đã thử sửa' }, false, false);
+  await expect(editBooking(db, ownerId, d.id, { ...input, requestId: randomUUID() }, owner)).rejects.toMatchObject({ code: 'BOOKING_NOT_EDITABLE' });
 });
 
 it('rejects inactive SKUs on new drafts and on opening an existing draft', async () => {

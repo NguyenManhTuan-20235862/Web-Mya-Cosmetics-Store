@@ -2427,6 +2427,69 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/bookings/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Sửa số lượng và ghi chú Phiếu đặt (local/thử) */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        requestId: string;
+                        expectedVersion: number;
+                        note: string;
+                        lines: {
+                            /** Format: uuid */
+                            productId: string;
+                            quantity: number;
+                        }[];
+                    };
+                };
+            };
+            responses: {
+                /** @description Đã lưu */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BookingMutationResult"] & {
+                            version: number;
+                        };
+                    };
+                };
+                /** @description Không thể cập nhật */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
     "/api/v1/bookings/{id}/open": {
         parameters: {
             query?: never;
@@ -9243,6 +9306,8 @@ export interface components {
             createdAt: string;
             note: string;
             creator?: string;
+            version?: number;
+            canEdit?: boolean;
             originOrderCode?: string | null;
             canOpen: boolean;
             canCancel: boolean;
