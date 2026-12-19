@@ -14,8 +14,13 @@ it('keeps immutable profile links, permits shared phones, isolates address roles
   const db = makeDb(url.href);
   try {
     await root.schema.createSchema(schema).execute();
-    for (const migration of Object.values(migrations)) {
-      await db.transaction().execute(trx => migration.up(trx as unknown as Parameters<typeof up>[0]));
+    // Exercise 041 in the schema it owns, before later migrations add foreign keys.
+    const target = '041_customer_directory_foundation';
+    const history = Object.keys(migrations).sort() as (keyof typeof migrations)[];
+    const stop = history.indexOf(target);
+    expect(stop).toBeGreaterThanOrEqual(0);
+    for (const name of history.slice(0, stop + 1)) {
+      await db.transaction().execute(trx => migrations[name].up(trx as unknown as Parameters<typeof up>[0]));
     }
     expect((await db.selectFrom('customers').select('id').execute())).toEqual([]);
     // Rollback an empty schema, then reapply before operational data exists.
