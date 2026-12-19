@@ -1,0 +1,210 @@
+import { createHash, randomUUID } from 'node:crypto';
+import { afterAll, beforeAll, expect, it } from 'vitest';
+import { createApp } from '../../apps/server/src/bootstrap/app.js';
+import type { Config } from '../../apps/server/src/platform/config.js';
+import { makeDb } from '../../apps/server/src/platform/db.js';
+import { migrate } from '../../apps/server/src/platform/migrations.js';
+import { up, down } from '../../apps/server/migrations/042-customer-directory-read.js';
+import { Storage } from '../../apps/server/src/platform/storage.js';
+
+const schema = 'customer81_' + randomUUID().replaceAll('-', '');
+const origin = 'http://localhost:5173';
+const base = '/api/v1/customers';
+let db: ReturnType<typeof makeDb>;
+let root: ReturnType<typeof makeDb>;
+let storage: Storage;
+let app: Awaited<ReturnType<typeof createApp>>;
+let owner: Awaited<ReturnType<typeof account>>;
+let target: string;
+let stopped: string;
+const phone = '0901234567';
+const otherPhone = '0912345678';
+
+async function account(role: 'ADMIN' | 'STAFF') {
+  const { id } = await db.insertInto('users').values({ role, issuer: 'fixture', subject: randomUUID(), display_name: 'Người tạo thử' })
+    .returning('id').executeTakeFirstOrThrow();
+  const token = randomUUID();
+  await db.insertInto('sessions').values({
+    user_id: id, token_hash: createHash('sha256').update(token).digest('hex'), expires_at: new Date(Date.now() + 300_000),
+  }).execute();
+  return { id, cookie: 'mya_session=' + token };
+}
+
+beforeAll(async () => {
+  const url = new URL(process.env.TEST_DATABASE_URL!);
+  if (url.hostname !== '127.0.0.1' || !url.pathname.endsWith('_test')) throw Error('Only isolated local tests');
+  root = makeDb(url.href);
+  await root.schema.createSchema(schema).execute();
+  url.searchParams.set('options', '-csearch_path=' + schema);
+  db = makeDb(url.href);
+  await migrate(db, schema);
+  const env: Config = {
+    NODE_ENV: 'test', APP_ORIGIN: origin, API_HOST: '127.0.0.1', PORT: 3000, DATABASE_URL: url.href,
+    OIDC_ISSUER: origin, OIDC_CLIENT_ID: 'test', OIDC_CLIENT_SECRET: 'fixture',
+    S3_REGION: 'us-east-1', S3_BUCKET: 'customer-fixture', PINO_LEVEL: 'silent', WORKER_CONCURRENCY: 1,
+  };
+  owner = await account('ADMIN');
+  storage = new Storage(env);
+  app = await createApp(env, db, storage);
+  await app.init();
+  const [one, two] = await db.insertInto('customers').values([
+    { code: 'KH001', name: 'Đỗ Mỹ', primary_phone: phone, secondary_phone: otherPhone, created_by: owner.id,
+      created_at: new Date('2026-12-19T17:00:00Z') },
+    { code: 'KH002', name: 'Khách %_ riêng', active: false, created_by: owner.id,
+      created_at: new Date('2026-12-19T16:59:59Z') },
+  ]).returning('id').execute();
+  target = one!.id; stopped = two!.id;
+  await db.insertInto('customer_addresses').values([
+    { customer_id: target, purpose: 'PROFILE', label: 'Hồ sơ', address_line: 'Địa chỉ riêng' },
+    { customer_id: target, purpose: 'BILLING', label: 'Hóa đơn', address_line: 'Thông tin không xuất' },
+    { customer_id: target, purpose: 'SHIPPING', label: 'Nhận hàng', address_line: 'Không xuất nơi giao',
+      recipient: 'Người nhận', phone, province_code: '01', ward_code: '00004' },
+  ]).execute();
+  await db.insertInto('customers').values(Array.from({ length: 11 }, (_, i) => ({
+    code: 'PAGE-' + i, name: 'Khách phân trang', created_by: owner.id, created_at: new Date('2025-01-01T00:00:00Z'),
+  }))).execute();
+}, 60000);
+
+afterAll(async () => {
+  await app?.close();
+  storage?.destroy();
+  await db?.destroy();
+  if (root) {
+    await root.schema.dropSchema(schema).ifExists().cascade().execute();
+    await root.destroy();
+  }
+});
+
+const search = (payload: object, cookie?: string, from = origin) => app.inject({
+  method: 'POST', url: base + '/search', headers: { origin: from, ...(cookie ? { cookie } : {}) }, payload,
+});
+const detail = (id: string, cookie?: string) => app.inject({
+  method: 'GET', url: base + '/' + id, headers: cookie ? { cookie } : {},
+});
+it('creates transactional KH codes, retries by request, warns without leaking the matching customer, and preserves immutable identity', async () => {
+  const send = (method: 'POST' | 'PATCH', url: string, payload: object, cookie = owner.cookie, from = origin) =>
+    app.inject({ method, url, payload, headers: { cookie, origin: from } });
+  const payload = { requestId: randomUUID(), name: 'Khách hồ sơ mới', primaryPhone: phone, gender: 'OTHER' };
+  const staff = await account('STAFF');
+  expect((await send('POST', base, payload, staff.cookie)).statusCode).toBe(403);
+  expect((await send('POST', base, payload, owner.cookie, 'https://outside.invalid')).statusCode).toBe(403);
+  const dup = await send('POST', base, payload);
+  expect(dup.json().code).toBe('CUSTOMER_PHONE_SHARED');
+  expect(dup.body).not.toContain(phone);
+  expect(dup.body).not.toContain(target);
+  const before = await db.selectFrom('document_counters').select('last_number').where('prefix', '=', 'KH').executeTakeFirstOrThrow();
+  const accepted = { ...payload, allowSharedPhone: true };
+  const pair = await Promise.all([send('POST', base, accepted), send('POST', base, accepted)]);
+  expect(pair.map(res => res.statusCode)).toEqual([201, 201]);
+  const first = pair[0]!.json();
+  expect(pair[1]!.json().id).toBe(first.id);
+  expect(first.code).toBe('KH' + (BigInt(before.last_number) + 1n).toString().padStart(6, '0'));
+  expect((await send('POST', base, { ...accepted, name: 'Không ghi đè' })).json().code).toBe('CUSTOMER_REQUEST_CONFLICT');
+  const update = { name: 'Đã sửa', expectedVersion: first.version, primaryPhone: null, email: 'sample@example.invalid' };
+  const url = base + '/' + first.id;
+  const changed = await send('PATCH', url, update);
+  expect(changed.json()).toMatchObject({ id: first.id, code: first.code, createdAt: first.createdAt,
+    creatorName: first.creatorName, version: first.version + 1, email: 'sample@example.invalid' });
+  expect((await send('PATCH', url, update)).json().code).toBe('CUSTOMER_CHANGED');
+  expect((await send('PATCH', url, { ...update, expectedVersion: first.version + 1, code: 'kh001' })).json().code).toBe('CUSTOMER_CODE_CONFLICT');
+  const logs = JSON.stringify(await db.selectFrom('audit_logs').select('details').where('entity_id', '=', first.id).execute());
+  expect(logs).not.toMatch(/0901234567|sample@example|Khách hồ sơ mới/);
+});
+
+it('isolates addresses by customer, preserves the only default under competing changes, and versions status', async () => {
+  const route = base + '/' + target + '/addresses';
+  const staff = await account('STAFF');
+  const initial = (await getAddresses(route, owner.cookie)).json();
+  expect(initial.items.map((item: { purpose: string }) => item.purpose)).not.toContain('BILLING');
+  expect((await getAddresses(route, staff.cookie)).statusCode).toBe(403);
+  const current = initial.items.find((item: { purpose: string }) => item.purpose === 'SHIPPING');
+  const input = { purpose: 'SHIPPING', expectedVersion: initial.version, label: 'Địa chỉ thử khác', recipient: 'Người thử',
+    phone: '0901234599', addressLine: 'Đường thử khác', provinceCode: '01', wardCode: '00004', active: true, isDefault: true };
+  const save = (url: string, payload: object, cookie = owner.cookie) =>
+    app.inject({ method: 'PUT', url, payload, headers: { cookie, origin } });
+  const change = (payload: object, cookie = owner.cookie) =>
+    app.inject({ method: 'PATCH', url: base + '/' + target + '/status', payload, headers: { cookie, origin } });
+  expect((await save(route, input, staff.cookie)).statusCode).toBe(403);
+  expect((await save(route, { ...input, provinceCode: '79' })).json().code).toBe('CUSTOMER_ADDRESS_AREA');
+  const other = (await getAddresses(base + '/' + stopped + '/addresses', owner.cookie)).json();
+  expect((await save(base + '/' + stopped + '/addresses', { ...input, addressId: current.id,
+    expectedVersion: other.version })).json().code).toBe('CUSTOMER_ADDRESS_NOT_FOUND');
+  const both = await Promise.all([save(route, input), save(route, { ...input, label: 'Địa chỉ cạnh tranh' })]);
+  expect(both.map(response => response.statusCode).sort()).toEqual([200, 409]);
+  const result = both.find(response => response.statusCode === 200)!.json();
+  const saved = (await getAddresses(route, owner.cookie)).json();
+  expect(saved.items.filter((item: { isDefault: boolean }) => item.isDefault).map((item: { id: string }) => item.id)).toEqual([result.id]);
+  expect((await change({ active: false, expectedVersion: initial.version })).json().code).toBe('CUSTOMER_CHANGED');
+  expect((await change({ active: false, expectedVersion: result.version }, staff.cookie)).statusCode).toBe(403);
+  const disabled = (await change({ active: false, expectedVersion: result.version })).json();
+  expect(disabled).toMatchObject({ id: target, active: false, version: result.version + 1 });
+  expect((await detail(target, owner.cookie)).json().active).toBe(false);
+  expect((await change({ active: true, expectedVersion: disabled.version })).json().active).toBe(true);
+  expect((await getAddresses(route, owner.cookie)).json().items).toHaveLength(saved.items.length);
+});
+
+const getAddresses = (url: string, cookie: string) => app.inject({ method: 'GET', url, headers: { cookie } });
+
+const ids = (body: { items: Array<{ id: string }> }) => body.items.map(row => row.id);
+
+it('finds Vietnamese names and codes, treats wildcard characters as literal, and applies date and status together', async () => {
+  for (const q of ['do my', 'ĐỖ MỸ', 'KH001']) {
+    const answer = await search({ q }, owner.cookie);
+    expect(answer.statusCode).toBe(200);
+    expect(ids(answer.json())).toEqual([target]);
+    expect(answer.headers['cache-control']).toBe('no-store');
+  }
+  expect(ids((await search({ q: '%_' }, owner.cookie)).json())).toEqual([stopped]);
+  expect(ids((await search({ createdTo: '2026-12-19', createdFrom: '2026-12-19', status: 'inactive' }, owner.cookie)).json())).toEqual([stopped]);
+  expect(ids((await search({ createdTo: '2026-12-20', createdFrom: '2026-12-20', status: 'active' }, owner.cookie)).json())).toEqual([target]);
+  expect((await search({ createdFrom: '2026-12-20', createdTo: '2026-12-19' }, owner.cookie)).statusCode).toBe(422);
+  expect((await search({ pageSize: 101 }, owner.cookie)).statusCode).toBe(422);
+  expect((await search({ debt: true }, owner.cookie)).statusCode).toBe(422);
+  const page1 = (await search({ q: 'PAGE-', pageSize: 10 }, owner.cookie)).json();
+  const page2 = (await search({ q: 'PAGE-', page: 2, pageSize: 10 }, owner.cookie)).json();
+  expect(page1).toMatchObject({ total: 11, page: 1, pageSize: 10 });
+  expect(ids(page1)).toHaveLength(10);
+  expect(ids(page2)).toHaveLength(1);
+  const combined = [...ids(page1), ...ids(page2)];
+  expect(combined).toEqual([...new Set(combined)].sort().reverse());
+});
+
+it('denies ungranted Staff, hides contact from reads and predicates, and applies permission changes without login', async () => {
+  const staff = await account('STAFF');
+  expect((await search({})).statusCode).toBe(401);
+  expect((await detail(target)).statusCode).toBe(401);
+  expect((await search({}, owner.cookie, 'https://outside.invalid')).json().code).toBe('ORIGIN_REJECTED');
+  expect((await search({}, staff.cookie)).statusCode).toBe(403);
+  expect((await detail(target, staff.cookie)).statusCode).toBe(403);
+  const permissions = '/api/v1/users/' + staff.id + '/permissions';
+  async function grant(codes: string[]) {
+    const before = (await app.inject({ method: 'GET', url: permissions, headers: { cookie: owner.cookie } })).json();
+    return app.inject({ method: 'PUT', url: permissions, headers: { cookie: owner.cookie, origin },
+      payload: { permissions: codes, version: before.version } });
+  }
+  await db.transaction().execute(trx => down(trx as unknown as Parameters<typeof down>[0]));
+  await db.transaction().execute(trx => up(trx as unknown as Parameters<typeof up>[0]));
+  expect((await grant(['customer.sensitive.view'])).json().code).toBe('PERMISSION_DEPENDENCY');
+  expect((await grant(['customer.view'])).statusCode).toBe(200);
+  await expect(db.transaction().execute(trx => down(trx as unknown as Parameters<typeof down>[0])))
+    .rejects.toThrow('Cannot remove customer permissions while assigned');
+  const basic = (await detail(target, staff.cookie)).json();
+  expect(basic).toMatchObject({ id: target, code: 'KH001', creatorName: 'Người tạo thử' });
+  for (const key of ['primaryPhone', 'secondaryPhone', 'profileAddress']) expect(basic).not.toHaveProperty(key);
+  expect((await search({ q: phone }, staff.cookie)).json().total).toBe(0);
+  expect((await search({ q: otherPhone }, staff.cookie)).json().total).toBe(0);
+  expect((await search({ q: 'KH001' }, staff.cookie)).json().items[0]).not.toHaveProperty('primaryPhone');
+  expect((await grant(['customer.view', 'customer.sensitive.view'])).statusCode).toBe(200);
+  for (const q of [phone, otherPhone]) {
+    expect((await search({ q }, staff.cookie)).json().items).toEqual([expect.objectContaining({ id: target, primaryPhone: phone })]);
+  }
+  const full = await detail(target, staff.cookie);
+  expect(full.json()).toMatchObject({ primaryPhone: phone, secondaryPhone: otherPhone, profileAddress: 'Địa chỉ riêng' });
+  expect(full.body).not.toMatch(/Thông tin không xuất|Không xuất nơi giao/);
+  expect((await detail(randomUUID(), staff.cookie)).statusCode).toBe(404);
+  expect((await detail('incorrect', staff.cookie)).statusCode).toBe(422);
+  expect((await grant(['customer.view'])).statusCode).toBe(200);
+  expect((await detail(target, staff.cookie)).json()).not.toHaveProperty('profileAddress');
+  expect((await grant([])).statusCode).toBe(200);
+  expect((await detail(target, staff.cookie)).statusCode).toBe(403);
+});

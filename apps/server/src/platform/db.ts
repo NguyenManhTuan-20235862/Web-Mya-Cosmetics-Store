@@ -8,7 +8,10 @@ export type StockMovementKind = 'RECEIPT' | 'STOCKTAKE' | 'POS_SALE' | 'PICKUP' 
   'PURCHASE_RETURN' | 'DELIVERY_RETURN' | 'OPENING';
 export interface Schema {
   customers: { id: Generated<string>; code: string; name: string; primary_phone: Generated<string | null>;
-    secondary_phone: Generated<string | null>; active: Generated<boolean>; version: Generated<number>; created_by: string; created_at: Timestamp };
+    secondary_phone: Generated<string | null>; active: Generated<boolean>; version: Generated<number>; created_by: string; created_at: Timestamp;
+    email: Generated<string | null>; gender: Generated<'FEMALE' | 'MALE' | 'OTHER' | null>; birth_date: Generated<string | null>;
+    facebook: Generated<string | null>; notes: Generated<string | null>; create_request_id: Generated<string | null>;
+    create_request_hash: Generated<string | null> };
   customer_addresses: { id: Generated<string>; customer_id: string; purpose: 'PROFILE' | 'BILLING' | 'SHIPPING';
     label: string; recipient: Generated<string | null>; phone: Generated<string | null>; address_line: string;
     province_code: Generated<string | null>; ward_code: Generated<string | null>; active: Generated<boolean>;

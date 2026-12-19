@@ -1,0 +1,77 @@
+import * as Dialog from '@radix-ui/react-dialog';
+import { useState, type FormEvent } from 'react';
+import { api, type components } from '@mya/api-client';
+
+type Profile = components['schemas']['CustomerDirectoryDetail'];
+type Gender = 'FEMALE' | 'MALE' | 'OTHER';
+const optional = (value: FormDataEntryValue | null) => String(value ?? '').trim() || null;
+
+export function CustomerEditor({ customer, onClose, onSaved }: {
+  customer?: Profile; onClose: () => void; onSaved: (id: string) => void;
+}) {
+  const [requestId] = useState(() => crypto.randomUUID());
+  const [busy, setBusy] = useState(false);
+  const [warning, setWarning] = useState(false);
+  const [error, setError] = useState('');
+  const [dirty, setDirty] = useState(false);
+  function dismiss() {
+    if (!busy && (!dirty || window.confirm('Bỏ các thay đổi chưa lưu?'))) onClose();
+  }
+  async function save(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (busy) return;
+    const form = new FormData(event.currentTarget);
+    const allowSharedPhone = (event.nativeEvent as SubmitEvent).submitter?.getAttribute('value') === 'allow-shared';
+    const profile = { name: String(form.get('name') ?? '').trim(), primaryPhone: optional(form.get('primaryPhone')),
+      secondaryPhone: optional(form.get('secondaryPhone')), email: optional(form.get('email')),
+      gender: optional(form.get('gender')) as Gender | null, birthDate: optional(form.get('birthDate')),
+      facebook: optional(form.get('facebook')), notes: optional(form.get('notes')), allowSharedPhone };
+    setBusy(true); setError(''); setWarning(false);
+    try {
+      const answer = customer
+        ? await api.PATCH('/api/v1/customers/{id}', { params: { path: { id: customer.id } },
+          body: { ...profile, expectedVersion: customer.version, ...(form.get('code') !== customer.code ? { code: String(form.get('code')) } : {}) } })
+        : await api.POST('/api/v1/customers', { body: { ...profile, requestId } });
+      if (answer.data) { onSaved(answer.data.id); return; }
+      if (answer.error?.code === 'CUSTOMER_PHONE_SHARED') { setWarning(true); return; }
+      if (answer.error?.code === 'CUSTOMER_REQUEST_CONFLICT') {
+        setError('Lượt lưu trước đã tạo hồ sơ. Hãy gửi lại nội dung ban đầu hoặc kiểm tra danh sách trước khi tạo khách mới.');
+        return;
+      }
+      if (answer.response.status === 403) window.dispatchEvent(new Event('mya:permission-denied'));
+      setError(answer.error?.detail ?? 'Không lưu được hồ sơ. Vui lòng thử lại.');
+    } catch {
+      setError('Mất kết nối. Giữ nguyên nội dung và thử lưu lại.');
+    } finally { setBusy(false); }
+  }
+  return <Dialog.Root open onOpenChange={open => { if (!open) dismiss(); }}>
+    <Dialog.Portal><Dialog.Overlay className="dialog-overlay" />
+      <Dialog.Content className="card customers-dialog" onInteractOutside={event => event.preventDefault()}>
+        <Dialog.Title>{customer ? 'Sửa hồ sơ khách hàng' : 'Thêm khách hàng'}</Dialog.Title>
+        <Dialog.Description>{customer ? 'Cập nhật hồ sơ, không đổi chứng từ lịch sử.' : 'Mã KH được cấp khi lưu thành công.'}</Dialog.Description>
+        <form onSubmit={event => void save(event)} onChange={() => {setDirty(true); setWarning(false);}}>
+          <fieldset disabled={busy} className="customers-fields">
+            {customer && <label>Mã khách hàng<input name="code" defaultValue={customer.code} required maxLength={50} /></label>}
+            <label>Tên khách hàng<input name="name" defaultValue={customer?.name ?? ''} required maxLength={150} /></label>
+            <label>Điện thoại chính<input name="primaryPhone" type="tel" defaultValue={customer?.primaryPhone ?? ''} maxLength={16} /></label>
+            <label>Điện thoại phụ<input name="secondaryPhone" type="tel" defaultValue={customer?.secondaryPhone ?? ''} maxLength={16} /></label>
+            <label>Email<input name="email" type="email" defaultValue={customer?.email ?? ''} maxLength={254} /></label>
+            <label>Giới tính<select name="gender" defaultValue={customer?.gender ?? ''}>
+              <option value="">Chưa có</option><option value="FEMALE">Nữ</option><option value="MALE">Nam</option><option value="OTHER">Khác</option>
+            </select></label>
+            <label>Ngày sinh<input name="birthDate" type="date" min="1900-01-01" defaultValue={customer?.birthDate ?? ''} /></label>
+            <label>Facebook<input name="facebook" defaultValue={customer?.facebook ?? ''} maxLength={254} /></label>
+            <label>Ghi chú<textarea name="notes" defaultValue={customer?.notes ?? ''} maxLength={1000} /></label>
+          </fieldset>
+          {error && <p className="status-error" role="alert">{error}</p>}
+          {warning && <p role="alert">Số điện thoại đã được dùng. Bạn có thể lưu nếu hai khách thực sự dùng chung số.</p>}
+          <footer className="customers-actions">
+            <button type="button" className="button secondary" disabled={busy} onClick={dismiss}>Bỏ qua</button>
+            {!warning && <button className="button" disabled={busy}>{busy ? 'Đang lưu…' : 'Lưu hồ sơ'}</button>}
+            {warning && <button className="button" value="allow-shared" disabled={busy}>Xác nhận dùng chung số</button>}
+          </footer>
+        </form>
+      </Dialog.Content>
+    </Dialog.Portal>
+  </Dialog.Root>;
+}

@@ -203,6 +203,9 @@
   .app-header-inner:has(.app-header-account):has(.app-navigation > :nth-child(5)) {
     grid-template-columns: minmax(0, 4rem) minmax(0, 1fr);
   }
+  .app-header-inner:has(.app-header-account .app-header-identity):has(.app-navigation > :nth-child(6)) {
+    grid-template-columns: minmax(0, 4rem) minmax(0, 1fr);
+  }
   .app-header-inner:has(.app-header-account) .app-navigation:has(> :nth-child(5)) {
     flex-wrap: nowrap;
   }

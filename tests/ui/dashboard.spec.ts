@@ -75,7 +75,8 @@ test('changes rankings, handles empty attendance and fits the supported widths',
         items.map(item => Math.round(item.getBoundingClientRect().top)));
       await expect(navigation.getByRole('link', { name: 'Thiết lập' })).toBeVisible();
       await expect(navigation.getByRole('link', { name: 'Kiểm kho', exact: true })).toBeVisible();
-      expect(linkPositions).toHaveLength(5);
+      await expect(navigation.getByRole('link', { name: 'Khách hàng', exact: true })).toBeVisible();
+      expect(linkPositions).toHaveLength(6);
       expect(Math.max(...linkPositions) - Math.min(...linkPositions), 'Navigation must fit one row at ' + width + 'px').toBeLessThanOrEqual(1);
       await expect(header.getByRole('button', { name: 'Menu' })).toBeHidden();
     }
