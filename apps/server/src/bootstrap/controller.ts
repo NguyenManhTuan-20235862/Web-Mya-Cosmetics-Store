@@ -50,6 +50,8 @@ import { exportReceiptDirectory, getReceiptListColumns, receiptColumnsInput, rec
   saveReceiptListColumns, setReceiptFavorite } from '../modules/receiving/receipt-list-tools.js';
 import { exportSuppliers, getSupplierListColumns, saveSupplierListColumns, supplierColumnsInput, supplierExportInput } from '../modules/parties/supplier-export.js';
 import { listProductSuppliers, supplierLookup } from '../modules/parties/product-suppliers.js';
+import { changeCustomerStatus, customerAddressInput, customerStatusInput, readCustomerAddresses,
+  saveCustomerAddress } from '../modules/parties/customer-addresses.js';
 import { createCustomer, createCustomerInput, updateCustomer, updateCustomerInput } from '../modules/parties/customer-profile.js';
 import { customerSearchInput, readCustomer, searchCustomers } from '../modules/parties/customers.js';
 import { createSupplier, createSupplierGroup, listSupplierGroups, listSuppliers, readSupplier,
@@ -491,6 +493,35 @@ export class HttpController {
     this.auth.checkOrigin(req);
     const actor = await this.auth.require(req, 'customer.view', 'customer.sensitive.view', 'customer.edit');
     return updateCustomer(this.db, actor.id, parse(z.uuid(), id), parse(updateCustomerInput, body));
+  }
+
+  @Get('api/v1/customer-administrative-areas')
+  async customerAreas(@Req() req: FastifyRequest, @Query() query: unknown) {
+    const actor = await this.auth.require(req, 'customer.view');
+    if (!['customer.address.edit', 'customer.create', 'customer.edit'].some(code => hasPermission(actor, code))) throw forbidden();
+    return listAdministrativeAreas(parse(administrativeAreasQuery, query).provinceCode);
+  }
+
+  @Get('api/v1/customers/:id/addresses')
+  async customerAddresses(@Req() req: FastifyRequest, @Param('id') id: string) {
+    await this.auth.require(req, 'customer.view', 'customer.sensitive.view');
+    return readCustomerAddresses(this.db, parse(z.uuid(), id));
+  }
+
+  @Put('api/v1/customers/:id/addresses')
+  async customerAddressSave(@Req() req: FastifyRequest, @Param('id') id: string, @Body() body: unknown) {
+    this.auth.checkOrigin(req);
+    const actor = await this.auth.require(req, 'customer.view', 'customer.sensitive.view', 'customer.address.edit');
+    return saveCustomerAddress(this.db, actor.id, parse(z.uuid(), id), parse(customerAddressInput, body));
+  }
+
+  @Patch('api/v1/customers/:id/status')
+  async customerStatus(@Req() req: FastifyRequest, @Param('id') id: string, @Body() body: unknown) {
+    this.auth.checkOrigin(req);
+    const actor = await this.auth.require(req, 'customer.view');
+    const input = parse(customerStatusInput, body);
+    requirePermissions(actor, input.active ? 'customer.reactivate' : 'customer.deactivate');
+    return changeCustomerStatus(this.db, actor.id, parse(z.uuid(), id), input);
   }
 
   @Get('api/v1/customers/:id')

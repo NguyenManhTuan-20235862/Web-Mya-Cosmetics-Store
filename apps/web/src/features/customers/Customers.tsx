@@ -1,5 +1,6 @@
 import { Fragment, useState, type FormEvent } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { CustomerLocations } from './CustomerLocations.js';
 import { CustomerEditor } from './CustomerEditor.js';
 import { api, type components } from '@mya/api-client';
 import './customers.css';
@@ -30,9 +31,12 @@ function Retry({ error, retry }: { error: Error; retry: () => void }) {
 
 type Profile = components['schemas']['CustomerDirectoryDetail'];
 
-function CustomerDetail({ id, accountId, canReadContact, edit }: {
-  id: string; accountId: string; canReadContact: boolean; edit?: ((customer: Profile) => void) | undefined;
+function CustomerDetail({ id, accountId, canReadContact, edit, canEditAddress, canDeactivate, canReactivate }: {
+  id: string; accountId: string; canReadContact: boolean; canEditAddress: boolean; canDeactivate: boolean; canReactivate: boolean; edit?: ((customer: Profile) => void) | undefined;
 }) {
+  const cache = useQueryClient();
+  const [issue, setIssue] = useState('');
+  const [pending, setPending] = useState(false);
   const detail = useQuery({
     queryKey: ['customers', accountId, canReadContact, 'detail', id],
     retry: false, gcTime: 0,
@@ -51,13 +55,36 @@ function CustomerDetail({ id, accountId, canReadContact, edit }: {
       ['Ngày sinh', row.birthDate ? formatDate(row.birthDate) : null], ['Facebook', row.facebook], ['Ghi chú', row.notes],
     ] : []),
   ];
-  return <>{edit && <button className="button secondary" type="button" onClick={() => edit(row)}>Sửa hồ sơ</button>}
+  async function toggleStatus() {
+    if (pending || (!row.active ? !canReactivate : !canDeactivate)) return;
+    if (!window.confirm(row.active ? 'Ngừng hoạt động khách hàng này? Hồ sơ và lịch sử được giữ nguyên.' : 'Kích hoạt lại khách hàng này?')) return;
+    setPending(true); setIssue('');
+    try {
+      const response = await api.PATCH('/api/v1/customers/{id}/status', {
+        params: { path: { id } }, body: { active: !row.active, expectedVersion: row.version },
+      });
+      if (response.data) await cache.invalidateQueries({ queryKey: ['customers', accountId] });
+      else {
+        if (response.response.status === 403) window.dispatchEvent(new Event('mya:permission-denied'));
+        setIssue(response.error?.detail ?? 'Không đổi được trạng thái.');
+      }
+    } catch { setIssue('Mất kết nối. Vui lòng thử lại.'); }
+    finally { setPending(false); }
+  }
+  return <><div className="customers-actions">
+    {edit && <button className="button secondary" type="button" onClick={() => edit(row)}>Sửa hồ sơ</button>}
+    {(row.active ? canDeactivate : canReactivate) && <button className="button secondary" type="button" disabled={pending}
+      onClick={() => void toggleStatus()}>{row.active ? 'Ngừng hoạt động' : 'Kích hoạt lại'}</button>}
+    </div>
+    {issue && <p role="alert" className="status-error">{issue}</p>}
     <dl className="customers-profile">{fields.map(([label, value]) =>
-    <div key={label}><dt>{label}</dt><dd>{value || 'Chưa có'}</dd></div>)}</dl></>;
+    <div key={label}><dt>{label}</dt><dd>{value || 'Chưa có'}</dd></div>)}</dl>
+    {canReadContact && <CustomerLocations id={id} accountId={accountId} canEdit={canEditAddress} />}</>;
 }
 
-export function Customers({ accountId, canReadContact, canCreate, canEdit }: {
+export function Customers({ accountId, canReadContact, canCreate, canEdit, canEditAddress, canDeactivate, canReactivate }: {
   accountId: string; canReadContact: boolean; canCreate: boolean; canEdit: boolean;
+  canEditAddress: boolean; canDeactivate: boolean; canReactivate: boolean;
 }) {
   const cache = useQueryClient();
   const [editor, setEditor] = useState<{ customer?: Profile } | null>(null);
@@ -142,7 +169,8 @@ export function Customers({ accountId, canReadContact, canCreate, canEdit }: {
                     <td>{formatDate(row.createdAt)}</td>
                   </tr>
                   {open === row.id && <tr><td colSpan={colCount}><section id={'customer-' + row.id} aria-label="Hồ sơ khách hàng">
-                    <h2>Thông tin hồ sơ</h2><CustomerDetail id={row.id} accountId={accountId} canReadContact={canReadContact}
+                    <h2>Thông tin hồ sơ</h2><CustomerDetail id={row.id} accountId={accountId} canReadContact={canReadContact} canEditAddress={canEditAddress}
+                      canDeactivate={canDeactivate} canReactivate={canReactivate}
                       edit={canEdit ? (customer => { setNotice(''); setEditor({ customer }); }) : undefined} />
                   </section></td></tr>}
                 </Fragment>)}

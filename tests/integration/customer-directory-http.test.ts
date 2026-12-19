@@ -111,6 +111,40 @@ it('creates transactional KH codes, retries by request, warns without leaking th
   expect(logs).not.toMatch(/0901234567|sample@example|Khách hồ sơ mới/);
 });
 
+it('isolates addresses by customer, preserves the only default under competing changes, and versions status', async () => {
+  const route = base + '/' + target + '/addresses';
+  const staff = await account('STAFF');
+  const initial = (await getAddresses(route, owner.cookie)).json();
+  expect(initial.items.map((item: { purpose: string }) => item.purpose)).not.toContain('BILLING');
+  expect((await getAddresses(route, staff.cookie)).statusCode).toBe(403);
+  const current = initial.items.find((item: { purpose: string }) => item.purpose === 'SHIPPING');
+  const input = { purpose: 'SHIPPING', expectedVersion: initial.version, label: 'Địa chỉ thử khác', recipient: 'Người thử',
+    phone: '0901234599', addressLine: 'Đường thử khác', provinceCode: '01', wardCode: '00004', active: true, isDefault: true };
+  const save = (url: string, payload: object, cookie = owner.cookie) =>
+    app.inject({ method: 'PUT', url, payload, headers: { cookie, origin } });
+  const change = (payload: object, cookie = owner.cookie) =>
+    app.inject({ method: 'PATCH', url: base + '/' + target + '/status', payload, headers: { cookie, origin } });
+  expect((await save(route, input, staff.cookie)).statusCode).toBe(403);
+  expect((await save(route, { ...input, provinceCode: '79' })).json().code).toBe('CUSTOMER_ADDRESS_AREA');
+  const other = (await getAddresses(base + '/' + stopped + '/addresses', owner.cookie)).json();
+  expect((await save(base + '/' + stopped + '/addresses', { ...input, addressId: current.id,
+    expectedVersion: other.version })).json().code).toBe('CUSTOMER_ADDRESS_NOT_FOUND');
+  const both = await Promise.all([save(route, input), save(route, { ...input, label: 'Địa chỉ cạnh tranh' })]);
+  expect(both.map(response => response.statusCode).sort()).toEqual([200, 409]);
+  const result = both.find(response => response.statusCode === 200)!.json();
+  const saved = (await getAddresses(route, owner.cookie)).json();
+  expect(saved.items.filter((item: { isDefault: boolean }) => item.isDefault).map((item: { id: string }) => item.id)).toEqual([result.id]);
+  expect((await change({ active: false, expectedVersion: initial.version })).json().code).toBe('CUSTOMER_CHANGED');
+  expect((await change({ active: false, expectedVersion: result.version }, staff.cookie)).statusCode).toBe(403);
+  const disabled = (await change({ active: false, expectedVersion: result.version })).json();
+  expect(disabled).toMatchObject({ id: target, active: false, version: result.version + 1 });
+  expect((await detail(target, owner.cookie)).json().active).toBe(false);
+  expect((await change({ active: true, expectedVersion: disabled.version })).json().active).toBe(true);
+  expect((await getAddresses(route, owner.cookie)).json().items).toHaveLength(saved.items.length);
+});
+
+const getAddresses = (url: string, cookie: string) => app.inject({ method: 'GET', url, headers: { cookie } });
+
 const ids = (body: { items: Array<{ id: string }> }) => body.items.map(row => row.id);
 
 it('finds Vietnamese names and codes, treats wildcard characters as literal, and applies date and status together', async () => {
