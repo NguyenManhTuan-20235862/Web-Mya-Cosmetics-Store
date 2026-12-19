@@ -65,6 +65,31 @@ test('Admin grants and revokes product access for an already signed-in Staff acc
     expect((await page.request.get('/api/v1/product-catalog')).status()).toBe(200);
     expect(await db.selectFrom('audit_logs').select('actor_id').where('entity_id', '=', staffId)
       .where('action', '=', 'staff.permissions_updated').execute()).toEqual([{ actor_id: ownerId }, { actor_id: ownerId }]);
+    await db.insertInto('customers').values({
+      code: 'KH-TEST-01', name: 'Đỗ Mỹ thử', secondary_phone: '0900100011', created_by: ownerId,
+    }).execute();
+    await open.click();
+    const viewCustomers = dialog.getByRole('checkbox', { name: 'Xem hồ sơ khách hàng', exact: true });
+    await viewCustomers.check();
+    await dialog.getByRole('button', { name: 'Lưu quyền' }).click();
+    await expect(page.getByText('Đã cập nhật quyền.', { exact: true })).toBeVisible();
+    await staffPage.goto('/customers');
+    await staffPage.getByRole('searchbox', { name: 'Tìm khách hàng' }).fill('do my');
+    await staffPage.getByRole('button', { name: 'Lọc', exact: true }).click();
+    await staffPage.getByRole('button', { name: 'KH-TEST-01' }).click();
+    await expect(staffPage.getByRole('region', { name: 'Hồ sơ khách hàng' })).toContainText('Đỗ Mỹ thử');
+    await expect(staffPage.getByText('0900100011', { exact: true })).toHaveCount(0);
+
+    await open.click();
+    await dialog.getByRole('checkbox', { name: 'Xem và tìm theo thông tin liên hệ', exact: true }).check();
+    await dialog.getByRole('button', { name: 'Lưu quyền' }).click();
+    await expect(page.getByText('Đã cập nhật quyền.', { exact: true })).toBeVisible();
+    await staffPage.reload();
+    await staffPage.getByRole('searchbox', { name: 'Tìm khách hàng' }).fill('0900100011');
+    await staffPage.getByRole('button', { name: 'Lọc', exact: true }).click();
+    await staffPage.getByRole('button', { name: 'KH-TEST-01' }).click();
+    await expect(staffPage.getByRole('region', { name: 'Hồ sơ khách hàng' })).toContainText('0900100011');
+    await expect(staffPage).toHaveURL(/\/customers$/);
   } finally {
     await staffContext.close();
     await db.destroy();

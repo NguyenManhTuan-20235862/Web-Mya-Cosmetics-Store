@@ -1,0 +1,31 @@
+.customers-page { display: grid; gap: var(--mya-space-4); min-width: 0; }
+.customers-page h1 { margin: 0; font-size: 1.5rem; }
+.customers-page header p { margin: var(--mya-space-1) 0 0; color: var(--mya-color-text-muted); }
+.customers-filters, .customers-pagination, .customers-actions { display: flex; flex-wrap: wrap; gap: var(--mya-space-3); align-items: end; }
+.customers-filters label { display: grid; gap: var(--mya-space-1); font-weight: 600; }
+.customers-search { flex: 1 1 13rem; }
+.customers-filters input, .customers-page select {
+  min-width: 0; min-height: var(--mya-size-control); border: 1px solid var(--mya-color-control-border);
+  background: var(--mya-color-surface); border-radius: var(--mya-radius-control); padding: 0 var(--mya-space-2);
+  color: var(--mya-color-text); font: inherit;
+}
+.customers-filters .status-error { flex-basis: 100%; margin: 0; }
+.customers-table-card { padding: 0; min-width: 0; }
+.customers-state, .customers-pagination { padding: var(--mya-space-3) var(--mya-space-4); }
+.customers-scroll { overflow-x: auto; }
+.customers-scroll table { border-collapse: collapse; width: 100%; text-align: left; }
+.customers-scroll th, .customers-scroll td { padding: var(--mya-space-3); border-bottom: 1px solid var(--mya-color-border); }
+.customers-scroll thead { background: var(--mya-color-table-header); font-size: .8125rem; }
+.customers-scroll tr[data-selected] { background: var(--mya-color-selected); }
+.customers-code {
+  border: 0; background: transparent; padding: .3rem; font: inherit; font-weight: 700; cursor: pointer;
+  color: var(--mya-color-primary); text-decoration: underline;
+}
+.customers-profile { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: var(--mya-space-3); }
+.customers-profile dt { color: var(--mya-color-text-muted); font-size: .8125rem; }
+.customers-profile dd { margin: 0; overflow-wrap: anywhere; }
+.customers-status { display: inline-block; background: var(--mya-color-disabled-surface); padding: .2rem .4rem; border-radius: var(--mya-radius-badge); }
+.customers-status[data-active="true"] { background: var(--mya-color-posted-surface); color: var(--mya-color-posted-text); }
+.customers-pagination { align-items: center; }
+.customers-pagination > span:first-child { margin-inline-end: auto; }
+@media (width < 30rem) { .customers-filters label { flex: 1 1 100%; } }

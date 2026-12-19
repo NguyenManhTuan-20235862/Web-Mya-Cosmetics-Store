@@ -50,6 +50,7 @@ import { exportReceiptDirectory, getReceiptListColumns, receiptColumnsInput, rec
   saveReceiptListColumns, setReceiptFavorite } from '../modules/receiving/receipt-list-tools.js';
 import { exportSuppliers, getSupplierListColumns, saveSupplierListColumns, supplierColumnsInput, supplierExportInput } from '../modules/parties/supplier-export.js';
 import { listProductSuppliers, supplierLookup } from '../modules/parties/product-suppliers.js';
+import { customerSearchInput, readCustomer, searchCustomers } from '../modules/parties/customers.js';
 import { createSupplier, createSupplierGroup, listSupplierGroups, listSuppliers, readSupplier,
   supplierCreate, supplierGroupInput, supplierListQuery, supplierPatch, updateSupplier } from '../modules/parties/suppliers.js';
 import { createPriceListSchema, createSalePriceList, listSalePriceLists, priceListQuery, readSpecialPrices,
@@ -468,6 +469,19 @@ export class HttpController {
     return reply.type(file.type).header('content-disposition', 'inline')
       .header('content-security-policy', "default-src 'none'; sandbox")
       .header('cross-origin-resource-policy', 'same-origin').send(file.body);
+  }
+
+  @Post('api/v1/customers/search') @HttpCode(200)
+  async customerSearch(@Req() req: FastifyRequest, @Body() body: unknown) {
+    this.auth.checkOrigin(req);
+    const actor = await this.auth.require(req, 'customer.view');
+    return searchCustomers(this.db, parse(customerSearchInput, body), hasPermission(actor, 'customer.sensitive.view'));
+  }
+
+  @Get('api/v1/customers/:id')
+  async customerDetail(@Req() req: FastifyRequest, @Param('id') id: string) {
+    const actor = await this.auth.require(req, 'customer.view');
+    return readCustomer(this.db, parse(z.uuid(), id), hasPermission(actor, 'customer.sensitive.view'));
   }
 
   @Get('api/v1/suppliers') async supplierList(@Req() req: FastifyRequest, @Query() query: unknown) {

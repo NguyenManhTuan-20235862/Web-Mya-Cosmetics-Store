@@ -4,6 +4,189 @@
  */
 
 export interface paths {
+    "/api/v1/customers/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Tìm kiếm danh sách khách hàng
+         * @description Chỉ đọc; kiểm Origin và customer.view. Chỉ tìm theo điện thoại và trả primaryPhone khi có customer.sensitive.view. Ngày lọc theo Việt Nam; không truyền từ khóa trong URL.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        q?: string;
+                        /**
+                         * @default all
+                         * @enum {string}
+                         */
+                        status?: "all" | "active" | "inactive";
+                        /** Format: date */
+                        createdFrom?: string;
+                        /** Format: date */
+                        createdTo?: string;
+                        /** @default 1 */
+                        page?: number;
+                        /**
+                         * @default 20
+                         * @enum {integer}
+                         */
+                        pageSize?: 10 | 20 | 50 | 100;
+                    };
+                };
+            };
+            responses: {
+                /** @description Danh sách theo ngày tạo mới nhất */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CustomerDirectoryPage"];
+                    };
+                };
+                /** @description Chưa đăng nhập */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Không đủ quyền hoặc Origin không hợp lệ */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Dữ liệu không hợp lệ */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Không thể xử lý yêu cầu */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/customers/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Xem hồ sơ khách hàng
+         * @description Cần customer.view. Điện thoại và địa chỉ hồ sơ chỉ trả khi có customer.sensitive.view. Không trả hồ sơ xuất hóa đơn, địa chỉ nhận hàng hoặc công nợ.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Hồ sơ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CustomerDirectoryDetail"];
+                    };
+                };
+                /** @description Chưa đăng nhập */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Không đủ quyền hoặc Origin không hợp lệ */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Không tìm thấy khách hàng */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Dữ liệu không hợp lệ */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Không thể xử lý yêu cầu */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/settings/store-profile/logo": {
         parameters: {
             query?: never;
@@ -7995,6 +8178,27 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        CustomerDirectoryItem: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            name: string;
+            active: boolean;
+            /** Format: date-time */
+            createdAt: string;
+            primaryPhone?: string | null;
+        };
+        CustomerDirectoryDetail: components["schemas"]["CustomerDirectoryItem"] & {
+            creatorName: string;
+            secondaryPhone?: string | null;
+            profileAddress?: string | null;
+        };
+        CustomerDirectoryPage: {
+            items: components["schemas"]["CustomerDirectoryItem"][];
+            total: number;
+            page: number;
+            pageSize: number;
+        };
         StoreProfile: {
             name: string;
             phone: string | null;

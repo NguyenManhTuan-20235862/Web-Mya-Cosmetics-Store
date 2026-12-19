@@ -22,6 +22,10 @@ const groups = [
     rule('product.edit', 'Sửa hàng hóa', 'product.view'),
     rule('price.edit', 'Sửa giá bán', 'product.view', 'product.saleprice.view'),
   ] },
+  { key: 'customers', label: 'Khách hàng', permissions: [
+    rule('customer.view', 'Xem hồ sơ khách hàng'),
+    rule('customer.sensitive.view', 'Xem và tìm theo thông tin liên hệ', 'customer.view'),
+  ] },
   { key: 'suppliers', label: 'Nhà cung cấp', permissions: [
     rule('supplier.view', 'Xem danh mục nhà cung cấp'),
   ] },
