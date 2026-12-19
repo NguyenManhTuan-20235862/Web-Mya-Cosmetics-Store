@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link, NavLink } from 'react-router';
+import { customerSettingsPath } from '../customers/customer-settings-path.js';
 import { currencySettingsPath } from '../currency-settings/currency-settings-path.js';
 import { goodsUnitsPath } from '../units/unit-catalog.js';
 import { usersSettingsPath } from '../users/UserSettings.js';
@@ -13,6 +14,7 @@ const pages = [
   { name: 'Thuộc tính', href: goodsAttributesPath },
   { name: 'Quản lý người dùng', href: usersSettingsPath },
   { name: 'Mua hàng', href: purchaseSettingsPath },
+  { name: 'Khách hàng', href: customerSettingsPath },
   { name: 'Thông tin cửa hàng', href: storeProfilePath },
   { name: 'Quản lý tiền tệ', href: currencySettingsPath },
 ];

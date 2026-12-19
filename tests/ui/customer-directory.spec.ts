@@ -41,6 +41,27 @@ test('authorized Staff can filter, recover from error, page and open a private p
   await expect(page.getByRole('region', { name: 'Hồ sơ khách hàng' })).toHaveCount(0);
 });
 
+test('profile editors without address rights cannot fill a missing mandatory address', async ({ page }) => {
+  await page.route('**/api/v1/session', route => route.fulfill({ json: {
+    id: 'profile-editor', role: 'STAFF', displayName: 'Staff', permissions: ['customer.view', 'customer.sensitive.view', 'customer.edit'],
+  } }));
+  await page.route('**/api/v1/customers/search', route => route.fulfill({ json: {
+    page: 1, pageSize: 20, total: 1, items: [customer],
+  } }));
+  await page.route('**/api/v1/customers/' + customer.id, route => route.fulfill({
+    json: { ...customer, version: 1, creatorName: 'Admin', profileAddressReady: false },
+  }));
+  await page.route('**/api/v1/customers/*/addresses', route => route.fulfill({ json: { items: [], version: 1 } }));
+  await page.route('**/api/v1/customer-form-policy', route => route.fulfill({ json: { required: ['profileAddress'], version: 1 } }));
+  await page.goto('/customers');
+  await page.getByRole('button', { name: 'KH001' }).click();
+  await page.getByRole('button', { name: 'Sửa hồ sơ' }).click();
+  const form = page.getByRole('dialog');
+  await expect(form.getByRole('alert')).toContainText('quyền quản lý địa chỉ');
+  await expect(form.locator('input[name="addressLine"]')).toHaveCount(0);
+  await expect(form.getByRole('button', { name: 'Lưu hồ sơ' })).toBeDisabled();
+});
+
 test('ungranted Staff sees neither the route nor a customer request', async ({ page }) => {
   let called = false;
   await page.route('**/api/v1/session', route => route.fulfill({ json: {
@@ -51,4 +72,24 @@ test('ungranted Staff sees neither the route nor a customer request', async ({ p
   await expect(page).toHaveURL(/\/$/);
   await expect(page.getByRole('link', { name: 'Khách hàng' })).toHaveCount(0);
   expect(called).toBe(false);
+});
+
+test('the real Admin workspace fits phone, tablet and desktop and links to customer settings', async ({ page }) => {
+  await page.route('**/api/v1/session', route => route.fulfill({ json: {
+    id: 'customer-ui-admin', role: 'ADMIN', displayName: 'Chủ cửa hàng', permissions: [],
+  } }));
+  await page.route('**/api/v1/customers/search', route => route.fulfill({ json: {
+    page: 1, pageSize: 20, total: 1, items: [{ ...customer, primaryPhone: '0900000001' }],
+  } }));
+  await page.route('**/api/v1/settings/customers', route => route.fulfill({ json: { required: [], version: 1 } }));
+  await page.goto('/customers');
+  await expect(page.getByRole('button', { name: 'KH001' })).toBeVisible();
+  for (const width of [390, 768, 1440]) {
+    await page.setViewportSize({ width, height: 840 });
+    expect(await page.locator('html').evaluate(documentRoot => documentRoot.scrollWidth)).toBeLessThanOrEqual(width);
+  }
+  await page.getByRole('link', { name: 'Thiết lập Khách hàng', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Thiết lập Khách hàng' })).toBeVisible();
+  await expect(page.getByRole('checkbox', { name: 'Điện thoại chính' })).not.toBeChecked();
+  await expect(page.getByText('Hạn mức công nợ')).toHaveCount(0);
 });

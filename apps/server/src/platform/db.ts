@@ -12,6 +12,7 @@ export interface Schema {
     email: Generated<string | null>; gender: Generated<'FEMALE' | 'MALE' | 'OTHER' | null>; birth_date: Generated<string | null>;
     facebook: Generated<string | null>; notes: Generated<string | null>; create_request_id: Generated<string | null>;
     create_request_hash: Generated<string | null> };
+  customer_profile_policy: { singleton: Generated<boolean>; required_fields: Generated<string[]>; version: Generated<number> };
   customer_addresses: { id: Generated<string>; customer_id: string; purpose: 'PROFILE' | 'BILLING' | 'SHIPPING';
     label: string; recipient: Generated<string | null>; phone: Generated<string | null>; address_line: string;
     province_code: Generated<string | null>; ward_code: Generated<string | null>; active: Generated<boolean>;

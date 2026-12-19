@@ -140,10 +140,117 @@ it('isolates addresses by customer, preserves the only default under competing c
   expect(disabled).toMatchObject({ id: target, active: false, version: result.version + 1 });
   expect((await detail(target, owner.cookie)).json().active).toBe(false);
   expect((await change({ active: true, expectedVersion: disabled.version })).json().active).toBe(true);
-  expect((await getAddresses(route, owner.cookie)).json().items).toHaveLength(saved.items.length);
+  const after = (await getAddresses(route, owner.cookie)).json();
+  expect(after.items).toHaveLength(saved.items.length);
+  const addressDisabled = await save(route, { ...input, active: false, isDefault: false, addressId: result.id, expectedVersion: after.version });
+  expect(addressDisabled.statusCode).toBe(200);
+  const inactive = (await getAddresses(route, owner.cookie)).json().items;
+  expect(inactive.find((item: { id: string }) => item.id === result.id)).toMatchObject({ active: false, isDefault: false });
+  expect(inactive.filter((item: { isDefault: boolean }) => item.isDefault)).toEqual([]);
 });
 
 const getAddresses = (url: string, cookie: string) => app.inject({ method: 'GET', url, headers: { cookie } });
+
+it('requires address permission on both write paths and keeps ordinary profile edits available', async () => {
+  const staff = await account('STAFF');
+  const headers = { cookie: staff.cookie, origin };
+  const { id: profileId } = await db.selectFrom('customers').select('id').where('code', '=', 'PAGE-0').executeTakeFirstOrThrow();
+  const url = base + '/' + profileId;
+  const permissionsUrl = '/api/v1/users/' + staff.id + '/permissions';
+  const grant = async (permissions: string[]) => {
+    const admin = { cookie: owner.cookie, origin };
+    const { version } = (await app.inject({ method: 'GET', url: permissionsUrl, headers: admin })).json();
+    const response = await app.inject({ method: 'PUT', url: permissionsUrl, headers: admin, payload: { permissions, version } });
+    expect(response.statusCode).toBe(200);
+  };
+  const rights = ['customer.view', 'customer.sensitive.view', 'customer.edit'];
+  await grant(rights);
+  const old = (await detail(profileId, staff.cookie)).json();
+  const profileAddress = { addressLine: 'Địa chỉ mới', provinceCode: '01', wardCode: '00004' };
+  const update = (expectedVersion: number) => app.inject({ method: 'PATCH', url, headers,
+    payload: { name: old.name, profileAddress, expectedVersion } });
+  const denied = await app.inject({ method: 'PUT', url: url + '/addresses', headers,
+    payload: { ...profileAddress, purpose: 'PROFILE', expectedVersion: old.version } });
+  expect(denied.statusCode).toBe(403);
+  expect((await update(old.version)).statusCode).toBe(403);
+  expect((await detail(profileId, owner.cookie)).json()).toEqual(old);
+  const edit = await app.inject({ method: 'PATCH', url, headers, payload: { name: old.name, notes: 'Ghi chú', expectedVersion: old.version } });
+  expect(edit.statusCode).toBe(200);
+  await grant([...rights, 'customer.address.edit']);
+  const saved = await update(edit.json().version);
+  expect(saved.statusCode).toBe(200);
+  expect(saved.json().profileAddress).toBe(profileAddress.addressLine);
+  await grant(rights);
+  expect((await update(saved.json().version)).statusCode).toBe(403);
+  await grant([]);
+});
+
+it('stores versioned Admin-only required fields, enforces them atomically, and exports only allowed columns', async () => {
+  const settings = '/api/v1/settings/customers';
+  const staff = await account('STAFF');
+  const write = (url: string, payload: object, cookie = owner.cookie, method: 'POST' | 'PATCH' = 'POST') =>
+    app.inject({ method, url, payload, headers: { cookie, origin } });
+  const get = (url: string, cookie = owner.cookie) => app.inject({ method: 'GET', url, headers: { cookie } });
+  const initial = (await get(settings)).json();
+  expect(initial.required).toEqual([]);
+  expect((await get(settings, staff.cookie)).statusCode).toBe(403);
+  expect((await write(settings, { required: [], expectedVersion: initial.version }, staff.cookie, 'PATCH')).statusCode).toBe(403);
+  const policy = { expectedVersion: initial.version, required: ['primaryPhone', 'birthDate', 'profileAddress', 'email', 'gender', 'facebook'] };
+  const changed = (await write(settings, policy, owner.cookie, 'PATCH')).json();
+  expect(changed.required).toHaveLength(6);
+  expect(changed.version).toBeGreaterThan(initial.version);
+  expect((await write(settings, policy, owner.cookie, 'PATCH')).json().code).toBe('CUSTOMER_POLICY_CHANGED');
+  expect((await get('/api/v1/customer-form-policy')).json()).toEqual(changed);
+  expect((await get('/api/v1/customer-form-policy', staff.cookie)).statusCode).toBe(403);
+  expect((await detail(target, owner.cookie)).json().profileAddressReady).toBe(false);
+
+  const required = { name: 'Hồ sơ theo chính sách', requestId: randomUUID(), email: 'fixture@example.invalid', gender: 'FEMALE',
+    birthDate: '2002-02-28', facebook: 'Facebook thử', primaryPhone: '0922000099' };
+  const count = async () => (await db.selectFrom('customers').select(eb => eb.fn.countAll<string>().as('total')).executeTakeFirstOrThrow()).total;
+  const before = await count();
+  expect((await write(base, { requestId: randomUUID(), name: 'Thiếu trường' })).json().code).toBe('CUSTOMER_REQUIRED_FIELDS');
+  const address = { addressLine: 'Địa chỉ theo chính sách', provinceCode: '01', wardCode: '00004' };
+  expect((await write(base, { ...required, profileAddress: { ...address, provinceCode: '79' } })).json().code).toBe('CUSTOMER_ADDRESS_AREA');
+  expect(await count()).toBe(before);
+  const created = await write(base, { ...required, profileAddress: address });
+  expect(created.statusCode).toBe(201);
+  expect(created.json()).toMatchObject({ profileAddress: address.addressLine, profileAddressReady: true });
+  const current = created.json();
+  const renamed = await write(base + '/' + current.id, { name: 'Hồ sơ đổi tên', expectedVersion: current.version }, owner.cookie, 'PATCH');
+  expect(renamed.statusCode).toBe(200);
+  expect(renamed.json()).toMatchObject({ name: 'Hồ sơ đổi tên', email: required.email, primaryPhone: required.primaryPhone,
+    profileAddress: address.addressLine, profileAddressReady: true });
+  expect(renamed.json()).not.toHaveProperty('currentDebt');
+  expect(renamed.json()).not.toHaveProperty('totalSales');
+  const old = (await detail(target, owner.cookie)).json();
+  expect((await write(base + '/' + target, { expectedVersion: old.version, name: 'Không tự sửa' }, owner.cookie, 'PATCH')).json().code)
+    .toBe('CUSTOMER_REQUIRED_FIELDS');
+  expect((await detail(target, owner.cookie)).json().version).toBe(old.version);
+
+  const exportPath = base + '/export';
+  const csv = { format: 'csv', scope: 'selected', ids: [created.json().id] };
+  expect((await write(exportPath, csv, staff.cookie)).statusCode).toBe(403);
+  const permissionsUrl = '/api/v1/users/' + staff.id + '/permissions';
+  const { version } = (await get(permissionsUrl)).json();
+  const grant = await app.inject({ method: 'PUT', url: permissionsUrl, payload: { version, permissions: ['customer.view','customer.export'] },
+    headers: { origin, cookie: owner.cookie } });
+  expect(grant.statusCode).toBe(200);
+  const file = await write(exportPath, csv, staff.cookie);
+  expect(file.statusCode).toBe(200);
+  expect(file.headers['content-disposition']).toContain('KhachHang_');
+  expect(file.body).toContain('Hồ sơ đổi tên');
+  for (const value of [required.email, required.primaryPhone, address.addressLine, 'Công nợ']) expect(file.body).not.toContain(value);
+  expect((await write(exportPath, { format: 'csv', scope: 'filtered', filters: { q: required.primaryPhone } }, staff.cookie)).json().code)
+    .toBe('EXPORT_EMPTY');
+  expect((await write(exportPath, { format: 'xlsx', scope: 'filtered', filters: { q: required.primaryPhone } })).rawPayload.subarray(0, 2).toString())
+    .toBe('PK');
+  expect((await write(exportPath, { ...csv, ids: [randomUUID()] })).statusCode).toBe(409);
+  const latestGrant = (await get(permissionsUrl)).json();
+  const revoked = await app.inject({ method: 'PUT', url: permissionsUrl,
+    payload: { version: latestGrant.version, permissions: [] }, headers: { origin, cookie: owner.cookie } });
+  expect(revoked.statusCode).toBe(200);
+  expect((await write(settings, { required: [], expectedVersion: changed.version }, owner.cookie, 'PATCH')).statusCode).toBe(200);
+});
 
 const ids = (body: { items: Array<{ id: string }> }) => body.items.map(row => row.id);
 

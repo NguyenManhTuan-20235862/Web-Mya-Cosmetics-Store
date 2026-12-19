@@ -2,8 +2,9 @@ import { z } from 'zod';
 import type { Kysely, Transaction } from 'kysely';
 import type { Schema } from '../../platform/db.js';
 import { Problem } from '../../platform/problem.js';
-import { administrativeAreaNames, hasProvince, provinceCodeInput, wardBelongsTo, wardCodeInput } from '../administrative-areas/catalog.js';
+import { administrativeAreaNames, provinceCodeInput, wardCodeInput } from '../administrative-areas/catalog.js';
 import { auditCustomer, customerPhone, customerText, customerVersion, lockCustomer } from './customer-profile.js';
+import { saveCustomerProfileAddress, validateCustomerArea } from './customer-profile-address.js';
 
 const location = {
   addressLine: customerText(500), provinceCode: provinceCodeInput, wardCode: wardCodeInput,
@@ -18,12 +19,6 @@ export const customerAddressInput = z.discriminatedUnion('purpose', [profileAddr
 export const customerStatusInput = z.strictObject({ active: z.boolean(), expectedVersion: customerVersion });
 type Input = z.infer<typeof customerAddressInput>;
 type Trx = Transaction<Schema>;
-
-export function validateCustomerArea(provinceCode: string, wardCode: string) {
-  if (!hasProvince(provinceCode) || !wardBelongsTo(wardCode, provinceCode)) {
-    throw new Problem(422, 'CUSTOMER_ADDRESS_AREA', 'Phường/Xã không thuộc Tỉnh/Thành phố đã chọn.');
-  }
-}
 
 export async function readCustomerAddresses(db: Kysely<Schema>, id: string) {
   return db.transaction().setAccessMode('read only').setIsolationLevel('repeatable read').execute(async trx => {
@@ -61,18 +56,6 @@ async function saveShipping(trx: Trx, id: string, input: z.infer<typeof shipping
     return input.addressId;
   }
   return (await trx.insertInto('customer_addresses').values({ ...values, customer_id: id, purpose: 'SHIPPING' }).returning('id').executeTakeFirstOrThrow()).id;
-}
-
-export async function saveCustomerProfileAddress(trx: Trx, id: string, input: Pick<z.infer<typeof profileAddress>, 'addressLine' | 'provinceCode' | 'wardCode'>) {
-  const previous = await trx.selectFrom('customer_addresses').select('id').where('customer_id', '=', id)
-    .where('purpose', '=', 'PROFILE').where('active', '=', true).executeTakeFirst();
-  const locationFields = { address_line: input.addressLine, province_code: input.provinceCode, ward_code: input.wardCode };
-  if (previous) {
-    await trx.updateTable('customer_addresses').set(locationFields).where('id', '=', previous.id).execute();
-    return previous.id;
-  }
-  return (await trx.insertInto('customer_addresses').values({ ...locationFields, customer_id: id, purpose: 'PROFILE',
-    label: 'Địa chỉ hồ sơ' }).returning('id').executeTakeFirstOrThrow()).id;
 }
 
 export async function saveCustomerAddress(db: Kysely<Schema>, actorId: string, id: string, input: Input) {
