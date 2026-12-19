@@ -1,6 +1,6 @@
 # Chặng 66 · Kiểm Thiết lập giá
 
-**Đã kiểm cục bộ trên dữ liệu thử; chưa phải nghiệm thu chủ shop hoặc phát hành.**
+**Chủ shop đã nghiệm thu chặng 64–66 ngày 18/12/2026.** [PR #11](https://github.com/NguyenManhTuan-20235862/Web-Mya-Cosmetics-Store/pull/11) đã merge vào `main` tại `1e8f783`. Chưa deploy.
 
 - **40 unit, 14 integration, 12 UI và 1 E2E**. E2E chạy Chromium, NestJS và PostgreSQL riêng: tạo bảng, thêm từng SKU/đơn vị từ giá chung, chỉnh giá riêng về 0; giá chung vẫn giữ nguyên.
 - Integration xác nhận Staff dù có quyền giá trong Hàng hóa vẫn không vào API quản trị; lệnh ghi sai Origin bị từ chối. Bảng chưa áp dụng, thiếu giá nguồn, giá âm, dữ liệu cũ và hai yêu cầu thêm trùng không ghi sai. Nhật ký chứa giá trước/sau; giá 0 là thành viên, khác ô trống.
@@ -8,6 +8,8 @@
 - **BE-12 và FE-09 vẫn đang làm.** Công thức, thêm hàng loạt nhiều trang và gỡ thành viên còn mở. Theo D54, chưa mở sửa/xóa/sao chép/chuyển trạng thái bảng; chưa áp dụng tại quầy.
 
 ## Hồi quy sau review PR #11
+
+- [CI trên commit 1ce1108](https://github.com/NguyenManhTuan-20235862/Web-Mya-Cosmetics-Store/actions/runs/50234529629) đạt lint, kiểm tra kiểu, build, unit, tích hợp, 141 UI và hai bản dựng Docker. E2E chung đạt 17, bỏ qua 16. Hai ca riêng cho bảng giá và phân quyền Staff đều đạt.
 
 - Mở hai đơn vị của cùng SKU. Nhập nháp 17.500đ cho Hộp, lưu Chai về 0đ. Khi tải lại gặp 503, giá nháp của Hộp vẫn còn cả trước và sau khi thử lại.
 - Lần lưu tiếp theo bị từ chối với 409. Thông báo thành công cũ biến mất. Nếu tải lại giá tiếp tục gặp 503, cả hai giá đang nhập đều được giữ lại.

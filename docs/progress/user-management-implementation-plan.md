@@ -1,6 +1,6 @@
 # Thiết lập → Quản lý người dùng · Chặng 60–63
 
-**Chủ shop đã nghiệm thu [chặng 60](stage-60-verification.md) ngày 18/12/2026.** Phạm vi chỉ đọc đạt 51/51 ca cục bộ, gồm hai lỗi điều hướng đã sửa. Chặng 61 đã kiểm 267/267 ca cục bộ, chờ nghiệm thu. Chặng 62 đã triển khai; Chặng 63 đã kiểm cục bộ và chờ nghiệm thu. Căn cứ ADR 0004, ADR 0015 và SCR-SETTINGS-USER-001.
+**Chủ shop đã nghiệm thu [chặng 60](stage-60-verification.md) ngày 18/12/2026.** Phạm vi chỉ đọc đạt 51/51 ca cục bộ, gồm hai lỗi điều hướng đã sửa. Chặng 61 đã kiểm 267/267 ca cục bộ, chờ nghiệm thu. Chặng 62–63 đã qua CI và merge vào `main` ngày 18/12/2026 qua [PR #10](https://github.com/NguyenManhTuan-20235862/Web-Mya-Cosmetics-Store/pull/10) (`cd26f95`). Chờ xác nhận nghiệm thu của chủ shop. Căn cứ ADR 0004, ADR 0015 và SCR-SETTINGS-USER-001.
 
 ## Nền đã có và điểm cần làm rõ
 
@@ -22,4 +22,5 @@
   - [x] Bảo vệ chủ shop, thu hồi phiên, ghi lịch sử và khóa Store khi hồ sơ nghỉ việc.
   - [ ] Đồng bộ các trường bổ sung khi có hồ sơ Nhân viên đầy đủ. Chưa thay đổi realm thật.
 - [x] **[62 · Quyền theo module](stage-62-implementation.md).** Admin cấu hình quyền cá nhân và phạm vi của mình/của người khác; không tự cấp quyền, không mở tính năng ngoài phạm vi. Backend áp dụng thay đổi ngay cả với phiên đang mở.
-- [ ] **[63 · Nghiệm thu](stage-63-verification.md).** Đã kiểm cục bộ; chờ chủ shop nghiệm thu. Kiểm thu hồi quyền/phiên, audit các thao tác thay đổi, hồi quy luồng đăng nhập, quyền trực tiếp API và các màn liên quan. Không triển khai hoặc sửa dữ liệu thật nếu chưa được giao riêng.
+- [x] **[63 · Hồi quy phân quyền](stage-63-verification.md).** Admin cấp rồi thu hồi quyền trên cùng phiên Staff. API chặn ngay, giao diện gỡ dữ liệu khi làm mới phiên, nhật ký ghi đủ hai lần. Lỗi 503 giữ nháp, hết phiên 401 gỡ form. CI đã chạy E2E riêng trên DB trống.
+- [ ] **Chủ shop nghiệm thu 62–63.** Mở hai phiên Admin và Staff, cấp quyền xem danh mục rồi thu hồi. Kiểm tra Staff mất quyền xem hàng sau khi phiên làm mới và Admin vẫn xem được.

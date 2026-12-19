@@ -8,7 +8,7 @@ import { makeDb, sql } from '../../apps/server/src/platform/db.js';
 import { migrations } from '../../apps/server/src/platform/migrations.js';
 import { processPdfJob } from '../../apps/server/src/platform/pdf-jobs.js';
 import { Storage } from '../../apps/server/src/platform/storage.js';
-import { renderReceiptHtml } from '../../apps/server/src/modules/documents/receipt-pdf.js';
+import { renderA4Html, renderReceiptHtml } from '../../apps/server/src/modules/documents/receipt-pdf.js';
 import { renderPurchaseReturnHtml } from '../../apps/server/src/modules/documents/purchase-return-pdf.js';
 
 const schema = 'branding72_' + randomUUID().replaceAll('-', '');
@@ -167,10 +167,16 @@ async function businessState() {
   `.execute(db)).rows.map(row => row.record)));
   return Object.fromEntries(businessTables.map((table, index) => [table, rows[index]!]));
 }
-async function postedReceipt(paid = '0') {
+// Chromium timestamps vary between renders. Keep all page, font and image streams in the comparison.
+function pdfDigest(pdf: Buffer) {
+  const normalized = pdf.toString('latin1').replace(/\/(CreationDate|ModDate) \(D:\d{14}/gu, '/$1 (D:00000000000000');
+  return createHash('sha256').update(normalized, 'latin1').digest('hex');
+}
+
+async function postedReceipt(paid = '0', quantity = 4, unitPriceMinor = '123456') {
   const draft = await mut('POST', receipts + '/workspace', {
     supplierId, requestId: randomUUID(), discountType: 'AMOUNT', discountValue: '0',
-    lines: [{ productId, unitId, quantity: 4, unitPriceMinor: '123456', discountType: 'AMOUNT', discountValue: '0' }],
+    lines: [{ productId, unitId, quantity, unitPriceMinor, discountType: 'AMOUNT', discountValue: '0' }],
   });
   expect(draft.statusCode, draft.body).toBe(201);
   const { id, version } = draft.json();
@@ -211,7 +217,7 @@ it.skipIf(!browserRequired)('keeps historic logos and metadata through S3, recei
   } finally { resume(); }
   expect((await competingUpload).statusCode).toBe(409);
   expect((await read(profile)).json()).toMatchObject({ name: 'Mya A', logo: { id: aId }, version: 3 });
-  const receiptA = await postedReceipt('10000');
+  const receiptA = await postedReceipt('10000', 8, '120000.125');
   const source = await read('/api/v1/purchase-return-sources/' + receiptA.id);
   expect(source.statusCode, source.body).toBe(200);
   const sourceLine = source.json().lines[0].id;
@@ -225,7 +231,7 @@ it.skipIf(!browserRequired)('keeps historic logos and metadata through S3, recei
   const bId = replacement.json().logo.id;
   expect((await mut('PATCH', profile, { expectedVersion: 4, name: 'Mya B', addressLine: 'Đường B' })).statusCode).toBe(200);
   expect(await businessState()).toEqual(beforeSettings);
-  const receiptB = await postedReceipt();
+  const receiptB = await postedReceipt('0', 8, '125000.125');
 
   const action = { expectedVersion: ret.version, operationId: randomUUID() };
   const result = await mut('POST', returns + '/' + ret.id + '/post', action);
@@ -240,6 +246,8 @@ it.skipIf(!browserRequired)('keeps historic logos and metadata through S3, recei
     name: 'Mya A', address: 'Đường A, Phường Ba Đình, Thành phố Hà Nội', phone: '0901234567', logoAssetId: aId,
   } });
   expect(bDoc.snapshot).toMatchObject({ storeBrand: { name: 'Mya B', logoAssetId: bId } });
+  expect(aDoc.snapshot).toMatchObject({ totalMinor: '960001', lines: [{ quantity: 8, unitPriceMinor: '120000.125', lineTotalMinor: '960001' }] });
+  expect(bDoc.snapshot).toMatchObject({ totalMinor: '1000001', lines: [{ quantity: 8, unitPriceMinor: '125000.125', lineTotalMinor: '1000001' }] });
   expect(returned.snapshot).toMatchObject({ storeBrand: { name: 'Mya B', address: expect.stringContaining('Đường B'), logoAssetId: bId } });
 
   const beforeRemove = await businessState();
@@ -282,15 +290,32 @@ it.skipIf(!browserRequired)('keeps historic logos and metadata through S3, recei
   const legacyAfter = await db.selectFrom('documents').select('snapshot').where('id', '=', legacyDocId).executeTakeFirstOrThrow();
   expect(legacyAfter.snapshot).toEqual(legacyBefore.snapshot);
   expect(await processPdfJob(db, storage, log)).toBe(false);
+  const beforeReprint = await businessState();
   const pdf = await read(url);
   const staffPdf = await read(url, staff);
   const receiptPdf = await read('/api/v1/documents/' + receiptA.documentId + '/pdf');
   const legacyPdf = await read('/api/v1/documents/' + legacyDocId + '/pdf');
-  for (const response of [pdf, staffPdf, receiptPdf, legacyPdf]) {
+  const receiptBPdf = await read('/api/v1/documents/' + receiptB.documentId + '/pdf');
+  for (const response of [pdf, staffPdf, receiptPdf, receiptBPdf, legacyPdf]) {
     expect(response.statusCode, response.body.slice(0, 180)).toBe(200);
     expect(response.rawPayload.subarray(0, 5).toString()).toBe('%PDF-');
   }
   expect(pdf.rawPayload.equals(staffPdf.rawPayload)).toBe(false);
+  const swappedLogo = await renderA4Html(renderReceiptHtml(aDoc.snapshot, { bytes: b, type: 'image/png' }));
+  expect(pdfDigest(receiptPdf.rawPayload)).not.toBe(pdfDigest(swappedLogo));
+  for (const [doc, bytes, name, unitPrice, total, firstPdf] of [
+    [aDoc, a, 'Mya A', '120.000,125', '960.001', receiptPdf],
+    [bDoc, b, 'Mya B', '125.000,125', '1.000.001', receiptBPdf],
+  ] as const) {
+    const html = renderReceiptHtml(doc.snapshot, { bytes, type: 'image/png' });
+    for (const content of [name, unitPrice, total, bytes.toString('base64')]) expect(html).toContain(content);
+    const expectedPdf = await renderA4Html(html);
+    expect(pdfDigest(firstPdf.rawPayload)).toBe(pdfDigest(expectedPdf));
+    const replayed = await read('/api/v1/documents/' + doc.id + '/pdf');
+    expect(replayed.statusCode).toBe(200);
+    expect(replayed.rawPayload.equals(firstPdf.rawPayload)).toBe(true);
+  }
+  expect(await businessState()).toEqual(beforeReprint);
   const html = renderPurchaseReturnHtml(returned.snapshot, false, { bytes: b, type: 'image/png' });
   expect(html).toContain('Mya B');
   expect(html).not.toContain('Giá trị trả');
