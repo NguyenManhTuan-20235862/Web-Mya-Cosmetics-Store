@@ -114,7 +114,8 @@ const suppliersRoute = {
 
 const customersRoute = {
   path: '/customers', label: 'Khách hàng', access: 'canViewCustomers',
-  render: (access, id) => <Customers key={id} accountId={id} canReadContact={access.canReadCustomerContact} />,
+  render: (access, id) => <Customers key={id} accountId={id} canReadContact={access.canReadCustomerContact}
+    canCreate={access.canCreateCustomer} canEdit={access.canEditCustomer} />,
 } satisfies WorkspaceRoute;
 
 const unitsRoute = {

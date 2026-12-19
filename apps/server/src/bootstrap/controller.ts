@@ -50,6 +50,7 @@ import { exportReceiptDirectory, getReceiptListColumns, receiptColumnsInput, rec
   saveReceiptListColumns, setReceiptFavorite } from '../modules/receiving/receipt-list-tools.js';
 import { exportSuppliers, getSupplierListColumns, saveSupplierListColumns, supplierColumnsInput, supplierExportInput } from '../modules/parties/supplier-export.js';
 import { listProductSuppliers, supplierLookup } from '../modules/parties/product-suppliers.js';
+import { createCustomer, createCustomerInput, updateCustomer, updateCustomerInput } from '../modules/parties/customer-profile.js';
 import { customerSearchInput, readCustomer, searchCustomers } from '../modules/parties/customers.js';
 import { createSupplier, createSupplierGroup, listSupplierGroups, listSuppliers, readSupplier,
   supplierCreate, supplierGroupInput, supplierListQuery, supplierPatch, updateSupplier } from '../modules/parties/suppliers.js';
@@ -476,6 +477,20 @@ export class HttpController {
     this.auth.checkOrigin(req);
     const actor = await this.auth.require(req, 'customer.view');
     return searchCustomers(this.db, parse(customerSearchInput, body), hasPermission(actor, 'customer.sensitive.view'));
+  }
+
+  @Post('api/v1/customers')
+  async customerCreate(@Req() req: FastifyRequest, @Body() body: unknown) {
+    this.auth.checkOrigin(req);
+    const actor = await this.auth.require(req, 'customer.view', 'customer.sensitive.view', 'customer.create');
+    return createCustomer(this.db, actor.id, parse(createCustomerInput, body));
+  }
+
+  @Patch('api/v1/customers/:id')
+  async customerUpdate(@Req() req: FastifyRequest, @Param('id') id: string, @Body() body: unknown) {
+    this.auth.checkOrigin(req);
+    const actor = await this.auth.require(req, 'customer.view', 'customer.sensitive.view', 'customer.edit');
+    return updateCustomer(this.db, actor.id, parse(z.uuid(), id), parse(updateCustomerInput, body));
   }
 
   @Get('api/v1/customers/:id')

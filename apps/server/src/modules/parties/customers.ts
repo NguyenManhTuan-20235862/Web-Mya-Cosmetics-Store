@@ -52,10 +52,11 @@ export async function searchCustomers(db: Kysely<Schema>, input: z.infer<typeof 
 
 export async function readCustomer(db: Kysely<Schema>, id: string, canReadContact: boolean) {
   const row = await profiles(db, canReadContact).innerJoin('users as u', 'u.id', 'c.created_by')
-    .select('u.display_name as creatorName')
+    .select(['u.display_name as creatorName', 'c.version'])
     .$if(canReadContact, query => query.leftJoin('customer_addresses as a', join => join.onRef('a.customer_id', '=', 'c.id')
       .on('a.purpose', '=', 'PROFILE').on('a.active', '=', true))
-      .select(['c.secondary_phone as secondaryPhone', 'a.address_line as profileAddress']))
+      .select(['c.secondary_phone as secondaryPhone', 'a.address_line as profileAddress', 'c.email', 'c.gender',
+        'c.birth_date as birthDate', 'c.facebook', 'c.notes']))
     .where('c.id', '=', id).executeTakeFirst();
   if (!row) throw new Problem(404, 'CUSTOMER_NOT_FOUND', 'Không tìm thấy khách hàng.');
   return row;

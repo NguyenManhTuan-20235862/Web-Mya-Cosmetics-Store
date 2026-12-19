@@ -32,6 +32,8 @@ export function getWorkspaceAccess(session: Pick<WorkspaceSession, 'role' | 'per
     canViewInactiveProducts: isAdmin || (canViewProducts && has('product.inactive.view')),
     canViewCustomers: has('customer.view'),
     canReadCustomerContact: has('customer.view') && has('customer.sensitive.view'),
+    canCreateCustomer: has('customer.sensitive.view') && has('customer.create'),
+    canEditCustomer: has('customer.sensitive.view') && has('customer.edit'),
     canViewSuppliers: has('supplier.view'),
     canSeeLedger: canViewProducts && has('product.ledger.view'),
     canManageUnits: isAdmin,

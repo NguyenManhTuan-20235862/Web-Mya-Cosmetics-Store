@@ -81,6 +81,36 @@ const search = (payload: object, cookie?: string, from = origin) => app.inject({
 const detail = (id: string, cookie?: string) => app.inject({
   method: 'GET', url: base + '/' + id, headers: cookie ? { cookie } : {},
 });
+it('creates transactional KH codes, retries by request, warns without leaking the matching customer, and preserves immutable identity', async () => {
+  const send = (method: 'POST' | 'PATCH', url: string, payload: object, cookie = owner.cookie, from = origin) =>
+    app.inject({ method, url, payload, headers: { cookie, origin: from } });
+  const payload = { requestId: randomUUID(), name: 'Khách hồ sơ mới', primaryPhone: phone, gender: 'OTHER' };
+  const staff = await account('STAFF');
+  expect((await send('POST', base, payload, staff.cookie)).statusCode).toBe(403);
+  expect((await send('POST', base, payload, owner.cookie, 'https://outside.invalid')).statusCode).toBe(403);
+  const dup = await send('POST', base, payload);
+  expect(dup.json().code).toBe('CUSTOMER_PHONE_SHARED');
+  expect(dup.body).not.toContain(phone);
+  expect(dup.body).not.toContain(target);
+  const before = await db.selectFrom('document_counters').select('last_number').where('prefix', '=', 'KH').executeTakeFirstOrThrow();
+  const accepted = { ...payload, allowSharedPhone: true };
+  const pair = await Promise.all([send('POST', base, accepted), send('POST', base, accepted)]);
+  expect(pair.map(res => res.statusCode)).toEqual([201, 201]);
+  const first = pair[0]!.json();
+  expect(pair[1]!.json().id).toBe(first.id);
+  expect(first.code).toBe('KH' + (BigInt(before.last_number) + 1n).toString().padStart(6, '0'));
+  expect((await send('POST', base, { ...accepted, name: 'Không ghi đè' })).json().code).toBe('CUSTOMER_REQUEST_CONFLICT');
+  const update = { name: 'Đã sửa', expectedVersion: first.version, primaryPhone: null, email: 'sample@example.invalid' };
+  const url = base + '/' + first.id;
+  const changed = await send('PATCH', url, update);
+  expect(changed.json()).toMatchObject({ id: first.id, code: first.code, createdAt: first.createdAt,
+    creatorName: first.creatorName, version: first.version + 1, email: 'sample@example.invalid' });
+  expect((await send('PATCH', url, update)).json().code).toBe('CUSTOMER_CHANGED');
+  expect((await send('PATCH', url, { ...update, expectedVersion: first.version + 1, code: 'kh001' })).json().code).toBe('CUSTOMER_CODE_CONFLICT');
+  const logs = JSON.stringify(await db.selectFrom('audit_logs').select('details').where('entity_id', '=', first.id).execute());
+  expect(logs).not.toMatch(/0901234567|sample@example|Khách hồ sơ mới/);
+});
+
 const ids = (body: { items: Array<{ id: string }> }) => body.items.map(row => row.id);
 
 it('finds Vietnamese names and codes, treats wildcard characters as literal, and applies date and status together', async () => {

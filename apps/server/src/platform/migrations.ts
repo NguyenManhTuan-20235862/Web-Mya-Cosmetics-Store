@@ -46,6 +46,8 @@ import { up as customerFoundation, down as rollbackCustomerFoundation } from '..
 
 import { up as customerDirectoryRead, down as rollbackCustomerDirectoryRead } from '../../migrations/042-customer-directory-read.js';
 
+import { up as customerProfile, down as rollbackCustomerProfile } from '../../migrations/043-customer-profile.js';
+
 export const migrations = {
   '001_initial': { up: initial },
   '002_product_base_units': { up: productBaseUnits },
@@ -88,6 +90,7 @@ export const migrations = {
   '040_purchase_return_pdf': { up: purchaseReturnPdf, down: rollbackPurchaseReturnPdf },
   '041_customer_directory_foundation': { up: customerFoundation, down: rollbackCustomerFoundation },
   '042_customer_directory_read': { up: customerDirectoryRead, down: rollbackCustomerDirectoryRead },
+  '043_customer_profile': { up: customerProfile, down: rollbackCustomerProfile },
 };
 
 export async function migrate(db: Kysely<Schema>, migrationTableSchema?: string) {

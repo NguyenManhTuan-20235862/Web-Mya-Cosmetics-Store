@@ -25,6 +25,8 @@ const groups = [
   { key: 'customers', label: 'Khách hàng', permissions: [
     rule('customer.view', 'Xem hồ sơ khách hàng'),
     rule('customer.sensitive.view', 'Xem và tìm theo thông tin liên hệ', 'customer.view'),
+    rule('customer.create', 'Tạo hồ sơ khách hàng', 'customer.view', 'customer.sensitive.view'),
+    rule('customer.edit', 'Sửa hồ sơ khách hàng', 'customer.view', 'customer.sensitive.view'),
   ] },
   { key: 'suppliers', label: 'Nhà cung cấp', permissions: [
     rule('supplier.view', 'Xem danh mục nhà cung cấp'),

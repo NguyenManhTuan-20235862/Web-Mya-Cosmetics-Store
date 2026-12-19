@@ -1,6 +1,7 @@
 import { Fragment, useState, type FormEvent } from 'react';
-import { useQuery } from '@tanstack/react-query';
-import { api } from '@mya/api-client';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { CustomerEditor } from './CustomerEditor.js';
+import { api, type components } from '@mya/api-client';
 import './customers.css';
 
 type Status = 'all' | 'active' | 'inactive';
@@ -27,7 +28,11 @@ function Retry({ error, retry }: { error: Error; retry: () => void }) {
   </div>;
 }
 
-function CustomerDetail({ id, accountId, canReadContact }: { id: string; accountId: string; canReadContact: boolean }) {
+type Profile = components['schemas']['CustomerDirectoryDetail'];
+
+function CustomerDetail({ id, accountId, canReadContact, edit }: {
+  id: string; accountId: string; canReadContact: boolean; edit?: ((customer: Profile) => void) | undefined;
+}) {
   const detail = useQuery({
     queryKey: ['customers', accountId, canReadContact, 'detail', id],
     retry: false, gcTime: 0,
@@ -42,13 +47,21 @@ function CustomerDetail({ id, accountId, canReadContact }: { id: string; account
     ['Người tạo', row.creatorName], ['Ngày tạo', formatDate(row.createdAt)],
     ...(canReadContact && 'primaryPhone' in row ? [
       ['Điện thoại chính', row.primaryPhone], ['Điện thoại phụ', row.secondaryPhone], ['Địa chỉ hồ sơ', row.profileAddress],
+      ['Email', row.email], ['Giới tính', row.gender ? ({ FEMALE: 'Nữ', MALE: 'Nam', OTHER: 'Khác' }[row.gender]) : null],
+      ['Ngày sinh', row.birthDate ? formatDate(row.birthDate) : null], ['Facebook', row.facebook], ['Ghi chú', row.notes],
     ] : []),
   ];
-  return <dl className="customers-profile">{fields.map(([label, value]) =>
-    <div key={label}><dt>{label}</dt><dd>{value || 'Chưa có'}</dd></div>)}</dl>;
+  return <>{edit && <button className="button secondary" type="button" onClick={() => edit(row)}>Sửa hồ sơ</button>}
+    <dl className="customers-profile">{fields.map(([label, value]) =>
+    <div key={label}><dt>{label}</dt><dd>{value || 'Chưa có'}</dd></div>)}</dl></>;
 }
 
-export function Customers({ accountId, canReadContact }: { accountId: string; canReadContact: boolean }) {
+export function Customers({ accountId, canReadContact, canCreate, canEdit }: {
+  accountId: string; canReadContact: boolean; canCreate: boolean; canEdit: boolean;
+}) {
+  const cache = useQueryClient();
+  const [editor, setEditor] = useState<{ customer?: Profile } | null>(null);
+  const [notice, setNotice] = useState('');
   // Keep search terms out of browser history, referrers and query strings.
   const [draft, setDraft] = useState(empty);
   const [filters, setFilters] = useState(empty);
@@ -79,7 +92,14 @@ export function Customers({ accountId, canReadContact }: { accountId: string; ca
   const last = Math.min(10000, Math.max(1, Math.ceil((list.data?.total ?? 0) / pageSize)));
   const colCount = canReadContact ? 5 : 4;
   return <div className="customers-page">
-    <header><h1>Khách hàng</h1><p>Tra cứu danh sách và thông tin hồ sơ.</p></header>
+    <header className="customers-heading"><div><h1>Khách hàng</h1><p>Tra cứu danh sách và thông tin hồ sơ.</p></div>
+      {canCreate && <button className="button" type="button" onClick={() => { setNotice(''); setEditor({}); }}>Thêm khách hàng</button>}
+    </header>
+    {notice && <p role="status">{notice}</p>}
+    {editor && <CustomerEditor {...editor} onClose={() => setEditor(null)} onSaved={() => {
+      setNotice(editor.customer ? 'Đã cập nhật hồ sơ khách hàng.' : 'Đã thêm khách hàng.');
+      setEditor(null); void cache.invalidateQueries({ queryKey: ['customers', accountId] });
+    }} />}
     <form className="card customers-filters" onSubmit={apply}>
       <label className="customers-search">Tìm khách hàng
         <input type="search" maxLength={100} placeholder={canReadContact ? 'Mã, tên hoặc điện thoại' : 'Mã hoặc tên'}
@@ -122,7 +142,8 @@ export function Customers({ accountId, canReadContact }: { accountId: string; ca
                     <td>{formatDate(row.createdAt)}</td>
                   </tr>
                   {open === row.id && <tr><td colSpan={colCount}><section id={'customer-' + row.id} aria-label="Hồ sơ khách hàng">
-                    <h2>Thông tin hồ sơ</h2><CustomerDetail id={row.id} accountId={accountId} canReadContact={canReadContact} />
+                    <h2>Thông tin hồ sơ</h2><CustomerDetail id={row.id} accountId={accountId} canReadContact={canReadContact}
+                      edit={canEdit ? (customer => { setNotice(''); setEditor({ customer }); }) : undefined} />
                   </section></td></tr>}
                 </Fragment>)}
               </tbody>
