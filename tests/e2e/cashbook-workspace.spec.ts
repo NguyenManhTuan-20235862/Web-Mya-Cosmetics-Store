@@ -1,0 +1,44 @@
+import { randomUUID } from 'node:crypto';
+import { expect,test } from '@playwright/test';
+
+test.use({actionTimeout:8000});
+
+test('the isolated cashbook posts confirmed cash and reconciles after reload',async({page,baseURL})=>{
+  const session=process.env.MYA_BOOKING_E2E_SESSION;
+  const origin=new URL(baseURL!).origin;
+  test.skip(!session||origin!=='http://localhost:5192','Requires isolated cashbook fixture');
+  await page.context().addCookies([{name:'mya_session',value:session!,url:origin}]);
+  const tag='E2E-'+randomUUID().slice(0,8);
+  await page.goto('/cashbook');
+  await expect(page.getByRole('heading',{name:'Sổ quỹ',exact:true})).toBeVisible();
+  await page.getByRole('link',{name:'Thiết lập Sổ quỹ',exact:true}).click();
+  await expect(page.getByRole('heading',{name:'Thiết lập Sổ quỹ'})).toBeVisible();
+  await page.getByLabel('Tên quỹ').fill(tag);
+  await page.getByRole('combobox',{name:'Ngân hàng',exact:true}).selectOption('VCB');
+  await page.getByLabel('Số tài khoản').fill('00'+Date.now().toString());
+  await page.getByLabel('Chủ tài khoản').fill('Tên thử');
+  await page.getByRole('button',{name:'Lưu quỹ'}).click();
+  await expect(page.getByRole('status').filter({hasText:'Đã lưu thiết lập quỹ'})).toBeVisible();
+  await page.getByRole('link',{name:'Về Sổ quỹ'}).click();
+  await page.getByText('Ghi thu, chi hoặc chuyển quỹ thử',{exact:true}).click();
+  const entry=page.locator('details').filter({hasText:'Ghi thu, chi hoặc chuyển quỹ thử'});
+  await entry.getByRole('combobox',{name:'Quỹ',exact:true}).selectOption({label:tag});
+  await entry.getByLabel('Người nộp/nhận').fill('Khách giả lập');
+  await entry.getByLabel('Số tiền VND').fill('100000');
+  await entry.getByLabel('Diễn giải').fill('Đã nhận tiền trong môi trường thử');
+  const save=entry.getByRole('button',{name:'Ghi phiếu'});
+  await expect(save).toBeDisabled();
+  await entry.getByRole('checkbox').check();
+  await save.click();
+  const posted=entry.getByRole('status').filter({hasText:/Đã ghi PT\d+/});
+  await expect(posted).toBeVisible();
+  const code=(await posted.innerText()).replace('Đã ghi ','');
+  await page.reload();
+  await page.getByLabel('Tìm mã phiếu').fill(code);
+  const row=page.getByRole('button',{name:code,exact:true});
+  await row.click();
+  await expect(page.getByRole('heading',{name:'Phiếu '+code})).toBeVisible();
+  await expect(page.getByText('Đã nhận tiền trong môi trường thử',{exact:false})).toBeVisible();
+  await page.getByRole('button',{name:'Đối soát nội bộ'}).click();
+  await expect(page.getByText('Không thấy lệch trong các kiểm tra dưới đây.')).toBeVisible();
+});

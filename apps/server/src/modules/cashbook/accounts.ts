@@ -76,6 +76,7 @@ export async function createFund(db: Kysely<Schema>, actor: string, input: z.inf
 export async function updateFund(db: Kysely<Schema>, actor: string, id: string, input: z.infer<typeof updateFundInput>) {
   return cashOperation(db, actor, 'account.update', input.requestId, { id, ...input }, async trx => {
     await lockedSettings(trx);
+    await sql`select id from cashbook_cash_accounts where id=${id} or is_default order by id for update`.execute(trx);
     const before = await account(trx,id,input.expectedVersion);
     const bankCode = input.bankCode ?? before.bankCode, bankNumber = input.bankNumber ?? before.bankNumber;
     const holder = input.holder ?? before.holder;
@@ -87,6 +88,13 @@ export async function updateFund(db: Kysely<Schema>, actor: string, id: string, 
     }
     if (before.active && !input.active && await cashBalance(trx,id) !== 0n) {
       throw new Problem(409, 'CASH_ACCOUNT_NOT_EMPTY', 'Quỹ còn số dư theo sổ.');
+    }
+    if (before.active && !input.active) {
+      const {rows:[deposit]}=await sql<{pending:boolean}>`select exists(select 1 from cashbook_cash_entries d
+        join bookings b on b.id=d.booking_id where d.account_id=${id} and d.entry_kind='DEPOSIT' and b.status='OPEN'
+        and d.amount_vnd+coalesce((select sum(r.amount_vnd) from cashbook_cash_entries r where r.refunds_id=d.id),0)
+        -coalesce((select x.amount_vnd from cashbook_deposit_allocations x where x.receipt_id=d.id),0)>0) as pending`.execute(trx);
+      if (deposit?.pending) throw new Problem(409,'CASH_ACCOUNT_PENDING_DEPOSIT','Quỹ còn phiếu đặt có cọc chưa xử lý.');
     }
     if (input.isDefault) await clearDefault(trx, actor,id);
     const { rows: [row] } = await sql<Account>`update cashbook_cash_accounts set

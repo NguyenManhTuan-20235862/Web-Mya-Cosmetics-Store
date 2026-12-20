@@ -13,14 +13,18 @@ export const voucherQuery = z.strictObject({
 }).refine(q => !(q.from && q.to && q.from > q.to));
 
 type Row = { id: string; accountId: string; accountName: string; code: string; amountVnd: string; postedAt: Date;
-  sourceKind: string; sourceId: string; sourceCode: string | null };
+  sourceKind: string; sourceId: string; sourceCode: string | null; note: string | null;
+  counterparty: string | null; cancelled: boolean; hasAccountSnapshot: boolean };
 type Totals = { openingVnd: string; receivedVnd: string; paidVnd: string; balanceVnd: string };
-const select = sql`e.id,e.account_id as "accountId",a.name as "accountName",e.code,e.amount_vnd::text as "amountVnd",
-  e.posted_at as "postedAt", case when i.id is not null then 'POS_INVOICE' when s.id is not null then 'POS_RETURN'
-  else 'PURCHASE_RECEIPT' end as "sourceKind",coalesce(i.id,s.id,p.id) as "sourceId",coalesce(i.code,s.code,p.code) as "sourceCode"`;
+const select = sql`e.id,e.account_id as "accountId",coalesce(e.account_name_snapshot,a.name) as "accountName",e.code,e.amount_vnd::text as "amountVnd",
+  e.posted_at as "postedAt", coalesce(e.entry_kind,case when i.id is not null then 'POS_INVOICE' when s.id is not null then 'POS_RETURN'
+  else 'PURCHASE_RECEIPT' end) as "sourceKind",coalesce(i.id,s.id,p.id,e.transfer_id,e.booking_id,e.reverses_id,e.id) as "sourceId",
+  coalesce(i.code,s.code,p.code,b.code,original.code) as "sourceCode",e.note,e.counterparty,
+  exists(select 1 from cashbook_cash_entries reversal where reversal.reverses_id=e.id) as cancelled,
+  e.account_name_snapshot is not null as "hasAccountSnapshot"`;
 const joins = sql`from cashbook_cash_entries e join cashbook_cash_accounts a on a.id=e.account_id
   left join sales_pos_invoices i on i.id=e.invoice_id left join sales_pos_returns s on s.id=e.return_id
-  left join purchase_receipts p on p.id=e.purchase_receipt_id`;
+  left join purchase_receipts p on p.id=e.purchase_receipt_id left join bookings b on b.id=e.booking_id left join cashbook_cash_entries original on original.id=e.reverses_id`;
 const dto = (row: Row) => ({ ...row, postedAt: row.postedAt.toISOString() });
 
 export async function listCashVouchers(db: Kysely<Schema>, query: z.infer<typeof voucherQuery>) {
@@ -38,12 +42,15 @@ export async function listCashVouchers(db: Kysely<Schema>, query: z.infer<typeof
         offset ${(query.page-1)*query.pageSize}`.execute(trx),
       sql<{ total: number }>`select count(*)::int as total from cashbook_cash_entries e ${filter}`.execute(trx),
       sql<Totals>`select
-        coalesce(sum(amount_vnd) filter(where posted_at<${lower}::timestamptz),0)::text as "openingVnd",
-        coalesce(sum(amount_vnd) filter(where (${lower}::timestamptz is null or posted_at>=${lower}) and amount_vnd>0),0)::text as "receivedVnd",
-        coalesce(-sum(amount_vnd) filter(where (${lower}::timestamptz is null or posted_at>=${lower}) and amount_vnd<0),0)::text as "paidVnd",
-        coalesce(sum(amount_vnd),0)::text as "balanceVnd"
-        from cashbook_cash_entries where (${account}::uuid is null or account_id=${account}) and
-          (${upper}::timestamptz is null or posted_at<${upper})`.execute(trx),
+        coalesce(sum(e.amount_vnd) filter(where e.posted_at<${lower}::timestamptz),0)::text as "openingVnd",
+        coalesce(sum(e.amount_vnd) filter(where (${lower}::timestamptz is null or e.posted_at>=${lower})
+          and coalesce(o.amount_vnd,e.amount_vnd)>0 and (${account}::uuid is not null or coalesce(e.transfer_id,o.transfer_id) is null)),0)::text as "receivedVnd",
+        coalesce(-sum(e.amount_vnd) filter(where (${lower}::timestamptz is null or e.posted_at>=${lower})
+          and coalesce(o.amount_vnd,e.amount_vnd)<0 and (${account}::uuid is not null or coalesce(e.transfer_id,o.transfer_id) is null)),0)::text as "paidVnd",
+        coalesce(sum(e.amount_vnd),0)::text as "balanceVnd"
+        from cashbook_cash_entries e left join cashbook_cash_entries o on o.id=e.reverses_id
+        where (${account}::uuid is null or e.account_id=${account}) and
+          (${upper}::timestamptz is null or e.posted_at<${upper})`.execute(trx),
       sql<{ id: string; name: string; kind: 'CASH' | 'BANK'; active: boolean }>`
         select id,name,kind,active from cashbook_cash_accounts order by kind,name,id`.execute(trx),
     ]);

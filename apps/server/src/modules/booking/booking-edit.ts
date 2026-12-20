@@ -1,3 +1,4 @@
+import { availableDepositAmount, bookingDeposits } from '../cashbook/booking-deposits.js';
 import { createHash } from 'node:crypto';
 import { sql, type Kysely } from 'kysely';
 import { z } from 'zod';
@@ -46,6 +47,9 @@ export async function editBooking(db: Kysely<Schema>, actorId: string, id: strin
       throw new Problem(422, 'BOOKING_LINES_CHANGED', 'Hiện chỉ sửa số lượng các dòng hàng đã có.');
     }
     const changes = before.filter(line => quantities.get(line.product_id) !== line.quantity);
+    if (changes.length && availableDepositAmount(await bookingDeposits(trx,id))>0n) {
+      throw new Problem(409,'BOOKING_HAS_DEPOSIT','Hoàn tiền cọc trước khi sửa số lượng của phiếu thử.');
+    }
     for (const line of changes) {
       const quantity = quantities.get(line.product_id)!;
       if (quantity > Math.floor(2_147_483_647 / line.unit_factor)) throw new Problem(422, 'QUANTITY_OVERFLOW', 'Số lượng quy đổi vượt giới hạn.');
