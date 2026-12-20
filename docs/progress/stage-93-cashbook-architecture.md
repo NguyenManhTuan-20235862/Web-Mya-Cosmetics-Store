@@ -1,5 +1,7 @@
 # Chặng 93 · ARC-05 và nền Sổ quỹ
 
+- [x] Chủ shop đã nghiệm thu thiết kế ARC-05 ngày 20/12/2026. Xem [kết quả chặng 93–98 và phần còn mở](stage-98-cashbook-acceptance.md).
+
 Mốc khảo sát: main `665127c`, 20/12/2026. Tài liệu thiết kế, không phải nghiệm thu vận hành. [ADR 0013](../adr/0013-payment-and-cod.md), [ADR 0014](../adr/0014-cancel-reversal-matrix.md) và [ADR 0016](../adr/0016-store-origin-integration-business.md) thắng đặc tả lịch sử. Xem [API-04 dự kiến](stage-93-cashbook-api-and-acceptance.md).
 
 ## Bằng chứng hiện trạng

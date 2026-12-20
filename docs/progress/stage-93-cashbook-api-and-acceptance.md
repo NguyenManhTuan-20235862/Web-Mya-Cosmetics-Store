@@ -1,6 +1,8 @@
 # Chặng 93 · Hợp đồng API-04 dự kiến và kiểm thử Sổ quỹ
 
-Chưa thêm đường dẫn vào `docs/openapi.yaml` khi backend chưa có. Khi triển khai đồng bộ controller, OpenAPI và client sinh. Mọi đường dưới dùng tiền tố `/api/v1`.
+- [x] Chủ shop đã nghiệm thu hợp đồng và ca kiểm thử Sổ quỹ ngày 20/12/2026. Xem [kết quả chặng 93–98 và phần còn mở](stage-98-cashbook-acceptance.md).
+
+Bảng dưới ghi lại thiết kế ban đầu ở chặng 93. Các API đã triển khai từ chặng 94 đến 98 dùng hợp đồng trong [OpenAPI](../openapi.yaml) và client sinh từ hợp đồng đó. Mọi đường dưới dùng tiền tố `/api/v1`.
 
 | Chặng | Hợp đồng dự kiến | Ràng buộc |
 | --- | --- | --- |

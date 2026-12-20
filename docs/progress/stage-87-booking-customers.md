@@ -1,5 +1,7 @@
 # Chặng 87 · Khách hàng trên Phiếu đặt
 
+**Chủ shop đã nghiệm thu ngày 20/12/2026.** Xem [tổng hợp chặng 87–92](stage-92-booking-pos-handoff.md).
+
 Đối chiếu BOOK-001 (danh sách và quyền), BOOK-002 (lập phiếu, khách lẻ và người nhận), BOOK-003 (xử lý phiếu), ADR 0004/0005/0013/0014/0018 và Schedule (DB-09, BE-14, BE-34, API-04, FE-12). Chặng này chỉ hoàn thiện lát cắt khách hàng của màn thử, không đóng các mã công việc trên.
 
 | Hạng mục | Kết quả chặng 87 |
