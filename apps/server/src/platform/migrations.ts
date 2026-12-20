@@ -1,3 +1,4 @@
+import { up as cashbookAccounts, down as rollbackCashbookAccounts } from '../../migrations/049-cashbook-accounts.js';
 import { up as storeBranding, down as rollbackStoreBranding } from '../../migrations/039-store-branding.js';
 import { up as purchaseReturnPdf, down as rollbackPurchaseReturnPdf } from '../../migrations/040-purchase-return-pdf.js';
 import { up as storeProfile, down as rollbackStoreProfile } from '../../migrations/038-store-profile.js';
@@ -103,6 +104,7 @@ export const migrations = {
   '046_booking_customer': { up: bookingCustomer, down: rollbackBookingCustomer },
   '047_booking_edit': { up: bookingEdits, down: rollbackBookingEdits },
   '048_booking_pos_customer': { up: bookingPosCustomer, down: rollbackBookingPosCustomer },
+  '049_cashbook_accounts': { up: cashbookAccounts, down: rollbackCashbookAccounts },
 };
 
 export async function migrate(db: Kysely<Schema>, migrationTableSchema?: string) {

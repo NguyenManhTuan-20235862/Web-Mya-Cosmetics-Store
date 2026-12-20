@@ -65,7 +65,7 @@ function AuthenticatedApp() {
   const permissionRefresh = useRef(false);
   const refetchSession = session.refetch;
   const accessVersion = session.data
-    ? JSON.stringify([session.data.id, session.data.role, [...session.data.permissions].sort(), session.data.stocktakeWorkspace])
+    ? JSON.stringify([session.data.id, session.data.role, [...session.data.permissions].sort(), session.data.stocktakeWorkspace, session.data.cashbookWorkspace])
     : null;
   const [appliedAccess, setAppliedAccess] = useState<string | null>(null);
   useEffect(() => {
