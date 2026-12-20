@@ -10,6 +10,341 @@
     }
   ],
   "paths": {
+    "/api/v1/invoices": {
+      "get": {
+        "operationId": "listInvoices",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "bookingCode",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "product",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "customer",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "createdBy",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "enum": [
+                10,
+                20,
+                50,
+                100
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "items",
+                    "page",
+                    "pageSize",
+                    "total"
+                  ],
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "id",
+                          "code",
+                          "warehouseId",
+                          "createdBy",
+                          "completedAt",
+                          "customerId",
+                          "customerCode",
+                          "customerName",
+                          "bookingCode",
+                          "totalVnd",
+                          "status"
+                        ],
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "code": {
+                            "type": "string"
+                          },
+                          "warehouseId": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "createdBy": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "completedAt": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "customerId": {
+                            "type": "string",
+                            "format": "uuid",
+                            "nullable": true
+                          },
+                          "customerCode": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "customerName": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "bookingCode": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "totalVnd": {
+                            "type": "string"
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "COMPLETED"
+                            ]
+                          }
+                        }
+                      }
+                    },
+                    "page": {
+                      "type": "integer"
+                    },
+                    "pageSize": {
+                      "type": "integer"
+                    },
+                    "total": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Problem", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}
+          },
+          "401": {
+            "description": "Problem", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}
+          },
+          "403": {
+            "description": "Problem", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}
+          },
+          "404": {
+            "description": "Problem", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}
+          }
+        }
+      }
+    },
+    "/api/v1/invoices/{id}": {
+      "get": {
+        "operationId": "readInvoice",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "id",
+                    "code",
+                    "warehouseId",
+                    "createdBy",
+                    "completedAt",
+                    "customerId",
+                    "customerCode",
+                    "customerName",
+                    "bookingCode",
+                    "totalVnd",
+                    "status",
+                    "lines"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "warehouseId": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "createdBy": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "completedAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "customerId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "nullable": true
+                    },
+                    "customerCode": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "customerName": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "bookingCode": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "totalVnd": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "COMPLETED"
+                      ]
+                    },
+                    "lines": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "id",
+                          "productId",
+                          "sku",
+                          "name",
+                          "unitName",
+                          "factor",
+                          "quantity",
+                          "quantityBase",
+                          "unitPriceVnd"
+                        ],
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "productId": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "sku": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "unitName": {
+                            "type": "string"
+                          },
+                          "factor": {
+                            "type": "integer"
+                          },
+                          "quantity": {
+                            "type": "integer"
+                          },
+                          "quantityBase": {
+                            "type": "integer"
+                          },
+                          "unitPriceVnd": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Problem", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}
+          },
+          "401": {
+            "description": "Problem", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}
+          },
+          "403": {
+            "description": "Problem", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}
+          },
+          "404": {
+            "description": "Problem", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}
+          }
+        }
+      }
+    },
     "/api/v1/cashbook/reconciliation": {"get":{"summary":"Đối soát nội bộ, không thay đổi số dư","description":"Chỉ Admin, giới hạn môi trường thử cô lập.","responses":{"200":{"description":"Thành công","content":{"application/json":{"schema":{"type":"object","additionalProperties":false,"properties":{"ok":{"type":"boolean"},"retainedDepositVnd":{"type":"string"},"checks":{"type":"object","additionalProperties":false,"properties":{"brokenTransfers":{"type":"integer","minimum":0},"brokenReversals":{"type":"integer","minimum":0},"brokenDeposits":{"type":"integer","minimum":0},"brokenInvoices":{"type":"integer","minimum":0},"inactiveNonzero":{"type":"integer","minimum":0},"retainedDepositVnd":{"type":"string"}},"required":["brokenTransfers","brokenReversals","brokenDeposits","brokenInvoices","inactiveNonzero","retainedDepositVnd"]}},"required":["ok","retainedDepositVnd","checks"]}}}},"default":{"description":"Từ chối, không bật hoặc dữ liệu không hợp lệ","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}}}}},
     "/api/v1/bookings/{id}/deposits": {"get":{"summary":"Đọc cọc cho phiếu thử","description":"Chỉ Admin, giới hạn môi trường thử cô lập.","parameters":[{"name":"id","in":"path","required":true,"schema":{"type":"string","format":"uuid"}}],"responses":{"200":{"description":"Thành công","content":{"application/json":{"schema":{"$ref":"#/components/schemas/CashbookBookingDeposit"}}}},"default":{"description":"Từ chối, không bật hoặc dữ liệu không hợp lệ","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}}}},"post":{"summary":"Xác nhận đã nhận cọc tiền mặt","description":"Chỉ Admin, giới hạn môi trường thử cô lập.","parameters":[{"name":"id","in":"path","required":true,"schema":{"type":"string","format":"uuid"}}],"requestBody":{"required":true,"content":{"application/json":{"schema":{"type":"object","additionalProperties":false,"properties":{"requestId":{"type":"string","format":"uuid"},"expectedVersion":{"type":"integer","minimum":1},"note":{"type":"string","minLength":1,"maxLength":500},"confirmed":{"type":"boolean","enum":[true]},"accountId":{"type":"string","format":"uuid"},"amountVnd":{"type":"string","pattern":"^[1-9][0-9]{0,17}$"}},"required":["requestId","expectedVersion","note","confirmed","accountId","amountVnd"]}}}},"responses":{"201":{"description":"Thành công","content":{"application/json":{"schema":{"$ref":"#/components/schemas/CashMovement"}}}},"default":{"description":"Từ chối, không bật hoặc dữ liệu không hợp lệ","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}}}}},
     "/api/v1/bookings/{id}/deposits/{receiptId}/refund": {"post":{"summary":"Hoàn tiền cọc thực chi","description":"Chỉ Admin, giới hạn môi trường thử cô lập.","parameters":[{"name":"id","in":"path","required":true,"schema":{"type":"string","format":"uuid"}},{"name":"receiptId","in":"path","required":true,"schema":{"type":"string","format":"uuid"}}],"requestBody":{"required":true,"content":{"application/json":{"schema":{"type":"object","additionalProperties":false,"properties":{"requestId":{"type":"string","format":"uuid"},"expectedVersion":{"type":"integer","minimum":1},"note":{"type":"string","minLength":1,"maxLength":500},"confirmed":{"type":"boolean","enum":[true]},"amountVnd":{"type":"string","pattern":"^[1-9][0-9]{0,17}$"}},"required":["requestId","expectedVersion","note","confirmed","amountVnd"]}}}},"responses":{"200":{"description":"Thành công","content":{"application/json":{"schema":{"$ref":"#/components/schemas/CashMovement"}}}},"default":{"description":"Từ chối, không bật hoặc dữ liệu không hợp lệ","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}}}}},

@@ -12,6 +12,7 @@ import { cancelPurchaseReturnDraft, createPurchaseReturnDraft, purchaseReturnCan
 import { listReceiptWorkspaceProducts, listReceiptWorkspaceReceivers, receiptWorkspaceProductQuery } from '../modules/receiving/receipt-picker.js';
 import { cancelReceiptWorkspace, createReceiptWorkspace, receiptWorkspaceCancelInput, receiptWorkspaceCreateInput,
   receiptWorkspaceNoteInput, receiptWorkspaceUpdateInput, updateCompletedReceiptNote, updateReceiptWorkspace } from '../modules/receiving/receipt-draft.js';
+import { invoiceQuery, listInvoices, readInvoice } from '../modules/sales/invoice-directory.js';
 import { bookingPosBody, confirmLocalBookingPos } from '../modules/sales/pos-source.js';
 import { listPosCashWarehouses } from '../modules/cashbook/pos-cash.js';
 import { canReadBookingDemand } from '../modules/catalog/booking-demand.js';
@@ -115,6 +116,23 @@ export class HttpController {
     return actor;
   }
 
+  private async invoiceAdmin(req: FastifyRequest, writes = false) {
+    if (!this.localBookingPos) throw new Problem(404,'INVOICE_DISABLED','Hóa đơn chỉ bật trên môi trường thử cô lập.');
+    if (writes) this.auth.checkOrigin(req);
+    const actor=await this.auth.require(req);
+    requireAdmin(actor);
+    return actor;
+  }
+  @Get('api/v1/invoices') @Header('Cache-Control','no-store')
+  async invoices(@Req() req: FastifyRequest, @Query() query: unknown) {
+    await this.invoiceAdmin(req);
+    return listInvoices(this.db,parse(invoiceQuery,query));
+  }
+  @Get('api/v1/invoices/:id') @Header('Cache-Control','no-store')
+  async invoice(@Req() req: FastifyRequest,@Param('id') id: string) {
+    await this.invoiceAdmin(req);
+    return readInvoice(this.db,parse(z.uuid(),id));
+  }
   @Get('api/v1/cashbook/accounts') @Header('Cache-Control','no-store')
   async fundSettings(@Req() req: FastifyRequest) {
     await this.cashbookAdmin(req);
