@@ -1,0 +1,82 @@
+import {useState} from 'react';
+import {useQuery} from '@tanstack/react-query';
+import {Link} from 'react-router';
+import {api,type paths} from '@mya/api-client';
+import {formatVnd} from '../cashbook/cashbook-request.js';
+
+export const posWorkspacePath='/orders/pos';
+type Item=paths['/api/v1/pos/items']['get']['responses'][200]['content']['application/json']['items'][number];
+type Customer={id:string;code:string;name:string};
+type Line=Item&{quantity:number};
+const lineKey=(l:Item)=>l.productId+'/'+l.unitId;
+export function PosWorkspace() {
+  const [warehouseId,warehouse]=useState('');
+  const [priceListId,priceList]=useState('');
+  const [mode,setMode]=useState<'quick'|'regular'>('quick');
+  const [term,setTerm]=useState('');
+  const [name,setName]=useState('');
+  const [customer,setCustomer]=useState<Customer>();
+  const [lines,setLines]=useState<Line[]>([]);
+  const [notice,setNotice]=useState('');
+  const options=useQuery({queryKey:['pos-options'],queryFn:async ({signal})=>{
+    const r=await api.GET('/api/v1/pos/options',{signal});
+    if(!r.data) throw new Error(r.error?.detail??'Không tải được kho và bảng giá.');
+    return r.data;
+  }});
+  const picked=warehouseId||options.data?.warehouses[0]?.id||'';
+  const items=useQuery({queryKey:['pos-items',picked,priceListId,term],enabled:!!picked&&(mode==='regular'||!!term.trim()),queryFn:async ({signal})=>{
+    const r=await api.GET('/api/v1/pos/items',{signal,params:{query:{warehouseId:picked,...(priceListId&&{priceListId}),q:term}}});
+    if(!r.data) throw new Error(r.error?.detail??'Không tải được hàng.');
+    return r.data.items;
+  }});
+  const customers=useQuery({queryKey:['pos-customers',name],enabled:!!name.trim(),queryFn:async ({signal})=>{
+    const r=await api.GET('/api/v1/pos/customers',{signal,params:{query:{q:name}}});
+    if(!r.data) throw new Error(r.error?.detail??'Không tải được khách.');
+    return r.data.items;
+  }});
+  const total=lines.reduce((sum,l)=>sum+BigInt(l.unitPriceVnd!)*BigInt(l.quantity),0n);
+  const demand=new Map<string,number>();
+  for(const l of lines) demand.set(l.productId,(demand.get(l.productId)??0)+l.quantity*l.factor);
+  function add(item:Item) {
+    if(item.unitPriceVnd===null) return;
+    const key=lineKey(item);
+    setLines(previous=>previous.some(l=>lineKey(l)===key)?previous.map(l=>lineKey(l)===key?{...l,quantity:l.quantity+1}:l):[...previous,{...item,quantity:1}]);
+  }
+  function changeSource(kind:'warehouse'|'price',value:string) {
+    if(lines.length&&!window.confirm('Đổi kho hoặc bảng giá sẽ xóa các dòng đang chọn. Bạn có muốn tiếp tục?')) return;
+    setLines([]);setNotice('');
+    if(kind==='warehouse') warehouse(value); else priceList(value);
+  }
+  return <main className="card" onKeyDown={e=>{
+    if(e.key==='F3'||e.key==='F4'){e.preventDefault();document.getElementById(e.key==='F3'?'pos-items':'pos-customers')?.focus();}
+  }}>
+    <h1>Bán hàng POS</h1><Link to="/orders/invoices">Hóa đơn</Link><p>Môi trường thử, không dùng cho giao dịch cửa hàng.</p>
+    <div className="form-fields">
+      <label className="field">Chế độ<select value={mode} onChange={e=>setMode(e.target.value==='quick'?'quick':'regular')}><option value="quick">Bán nhanh</option><option value="regular">Bán thường</option></select></label>
+      <label className="field">Kho<select value={picked} onChange={e=>changeSource('warehouse',e.target.value)}>{options.data?.warehouses.map(w=><option key={w.id} value={w.id}>{w.name}</option>)}</select></label>
+      <label className="field">Bảng giá<select value={priceListId} onChange={e=>changeSource('price',e.target.value)}><option value="">Bảng giá chung</option>
+        {options.data?.priceLists.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
+      <label className="field">Hàng hóa (F3)<input id="pos-items" value={term} maxLength={100} onChange={e=>setTerm(e.target.value)}/></label>
+      <label className="field">Khách hàng (F4)<input id="pos-customers" value={name} maxLength={100} onChange={e=>setName(e.target.value)}/></label>
+    </div>
+    {options.error&&<p role="alert">{options.error.message}</p>}
+    {options.data&&!picked&&<p role="alert">Chưa có kho đang hoạt động.</p>}
+    {items.error&&<p role="alert">{items.error.message}</p>}
+    {customers.error&&<p role="alert">{customers.error.message}</p>}
+    <p>Khách: {customer?customer.code+' · '+customer.name:'Khách lẻ'} {customer&&<button type="button" onClick={()=>setCustomer(undefined)}>Bỏ chọn khách</button>}</p>
+    {customers.data?.length?<ul>{customers.data.map(c=><li key={c.id}><button type="button" onClick={()=>{setCustomer(c);setName('');}}>{c.code} · {c.name}</button></li>)}</ul>:null}
+    {items.data&&<section aria-label="Hàng có thể chọn">{items.data.length===0&&<p>Không tìm thấy hàng.</p>}
+      <ul>{items.data.map(i=><li key={lineKey(i)}><button type="button" disabled={i.unitPriceVnd===null} onClick={()=>add(i)}>
+        {i.sku} · {i.name} · {i.unitName} · {i.unitPriceVnd===null?'Chưa có giá':formatVnd(i.unitPriceVnd)}</button> · Tồn cơ bản {i.onHand}</li>)}</ul></section>}
+    <h2>Giỏ hàng</h2>{!lines.length&&<p>Chưa có hàng.</p>}
+    <ul>{lines.map(l=><li key={lineKey(l)}>{l.sku} · {l.name} ({l.unitName}) {formatVnd(l.unitPriceVnd!)}{' '}
+      <label>Số lượng <input type="number" min="1" max="1000000" value={l.quantity} onChange={e=>{
+        const n=e.target.valueAsNumber;
+        if(Number.isInteger(n)&&n>=1&&n<=1000000)setLines(lines.map(x=>lineKey(x)===lineKey(l)?{...x,quantity:n}:x));
+      }}/></label>{' '}
+      <button type="button" onClick={()=>setLines(lines.filter(x=>lineKey(x)!==lineKey(l)))}>Bỏ dòng {l.sku}</button>
+      {(demand.get(l.productId)??0)>l.onHand&&<span role="alert"> Tổng lượng quy đổi vượt tồn đã đọc.</span>}</li>)}</ul>
+    <p><strong>Tổng tiền hàng: {formatVnd(String(total))}</strong></p>
+    {notice&&<p role="status">{notice}</p>}
+  </main>;
+}

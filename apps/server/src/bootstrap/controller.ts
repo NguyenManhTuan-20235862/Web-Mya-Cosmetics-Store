@@ -12,6 +12,7 @@ import { cancelPurchaseReturnDraft, createPurchaseReturnDraft, purchaseReturnCan
 import { listReceiptWorkspaceProducts, listReceiptWorkspaceReceivers, receiptWorkspaceProductQuery } from '../modules/receiving/receipt-picker.js';
 import { cancelReceiptWorkspace, createReceiptWorkspace, receiptWorkspaceCancelInput, receiptWorkspaceCreateInput,
   receiptWorkspaceNoteInput, receiptWorkspaceUpdateInput, updateCompletedReceiptNote, updateReceiptWorkspace } from '../modules/receiving/receipt-draft.js';
+import { posCustomerQuery, posCustomers, posItemQuery, posItems, posOptions } from '../modules/sales/pos-picker.js';
 import { invoiceQuery, listInvoices, readInvoice } from '../modules/sales/invoice-directory.js';
 import { bookingPosBody, confirmLocalBookingPos } from '../modules/sales/pos-source.js';
 import { listPosCashWarehouses } from '../modules/cashbook/pos-cash.js';
@@ -122,6 +123,21 @@ export class HttpController {
     const actor=await this.auth.require(req);
     requireAdmin(actor);
     return actor;
+  }
+  @Get('api/v1/pos/options') @Header('Cache-Control','no-store')
+  async posChoices(@Req() req: FastifyRequest) {
+    await this.invoiceAdmin(req);
+    return posOptions(this.db);
+  }
+  @Get('api/v1/pos/items') @Header('Cache-Control','no-store')
+  async posItemChoices(@Req() req: FastifyRequest,@Query() query:unknown) {
+    await this.invoiceAdmin(req);
+    return posItems(this.db,parse(posItemQuery,query));
+  }
+  @Get('api/v1/pos/customers') @Header('Cache-Control','no-store')
+  async posCustomerChoices(@Req() req: FastifyRequest,@Query() query:unknown) {
+    await this.invoiceAdmin(req);
+    return posCustomers(this.db,parse(posCustomerQuery,query).q);
   }
   @Get('api/v1/invoices') @Header('Cache-Control','no-store')
   async invoices(@Req() req: FastifyRequest, @Query() query: unknown) {

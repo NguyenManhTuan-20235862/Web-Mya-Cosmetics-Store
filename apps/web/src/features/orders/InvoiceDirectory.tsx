@@ -1,3 +1,4 @@
+import {Link} from 'react-router';
 import {useState} from 'react';
 import {useQuery} from '@tanstack/react-query';
 import {api} from '@mya/api-client';
@@ -29,7 +30,7 @@ export function InvoiceDirectory() {
     return r.data;
   }});
   function go(p:number){setPage(p);select(undefined);}
-  return <main className="card"><h1>Hóa đơn</h1><p>Dữ liệu bán tại quầy trên môi trường thử.</p>
+  return <main className="card"><h1>Hóa đơn</h1><Link to="/orders/pos">Bán hàng POS</Link><p>Dữ liệu bán tại quầy trên môi trường thử.</p>
     <div className="form-fields">{fields.map(([key,label])=><label key={key} className="field">{label}<input value={filters[key]}
       type={key==='from'||key==='to'?'date':'text'} maxLength={100}
       onChange={e=>{update({...filters,[key]:e.target.value});go(1);}}/></label>)}
