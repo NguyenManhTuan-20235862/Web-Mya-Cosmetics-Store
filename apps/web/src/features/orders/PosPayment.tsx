@@ -38,7 +38,7 @@ export function PosPayment({cart,banks,allowed,lock,completed}:{cart:Cart;banks:
       const r=await api.POST('/api/v1/pos/checkout',{body});
       if(!r.data) {
         const message=r.error?.detail??'Chưa xác minh được kết quả.';
-        if(r.response.status>=400&&r.response.status<500&&(!attempt||r.response.status===409||r.response.status===422)) {
+        if(r.error?.code!=='POS_REPLAY_MISMATCH'&&r.response.status>=400&&r.response.status<500&&(!attempt||r.response.status===409||r.response.status===422)) {
           setAttempt(undefined);lock(false);confirm(false);setError(message);
         } else setError(message+' Hãy gửi lại cùng yêu cầu để kiểm tra.');
         return;

@@ -37,7 +37,7 @@ export function InvoiceDirectory() {
       <label className="field">Dòng mỗi trang<select value={pageSize} onChange={e=>{setSize(Number(e.target.value) as typeof pageSize);go(1);}}>
         {[10,20,50,100].map(n=><option key={n}>{n}</option>)}</select></label></div>
     {list.isPending&&<p role="status">Đang tải hóa đơn…</p>}{list.error&&<p role="alert">{list.error.message}</p>}
-    {list.data&&<><p>{list.data.total?list.data.total+' hóa đơn.':'Không có hóa đơn khớp bộ lọc.'}</p>
+    {list.data&&!list.error&&<><p>{list.data.total?list.data.total+' hóa đơn.':'Không có hóa đơn khớp bộ lọc.'}</p>
       <div style={{overflowX:'auto'}}><table><thead><tr><th scope="col">Mã</th><th scope="col">Ghi nhận</th>
         <th scope="col">Khách</th><th scope="col">Tổng tiền</th></tr></thead><tbody>{list.data.items.map(x=><tr key={x.id}>
         <td><button type="button" className="button secondary" aria-expanded={id===x.id} onClick={()=>select(id===x.id?undefined:x.id)}>{x.code}</button></td>
@@ -47,7 +47,7 @@ export function InvoiceDirectory() {
       <p>Trang {page}</p></>}
     {id&&<section aria-label="Chi tiết hóa đơn">{detail.isPending&&<p role="status">Đang tải chi tiết…</p>}
       {detail.error&&<p role="alert">{detail.error.message}</p>}
-      {detail.data&&<><h2>Hóa đơn {detail.data.code}</h2><p>Hoàn thành · {stamp.format(new Date(detail.data.completedAt))}</p>
+      {detail.data&&!detail.error&&<><h2>Hóa đơn {detail.data.code}</h2><p>Hoàn thành · {stamp.format(new Date(detail.data.completedAt))}</p>
       <p>{detail.data.customerCode} {detail.data.customerName??'Không có hồ sơ khách'}</p>
       {detail.data.bookingCode&&<p>Phiếu đặt {detail.data.bookingCode}</p>}
       <ul>{detail.data.lines.map(l=><li key={l.id}>{l.sku} · {l.name} · {l.quantity} {l.unitName} × {formatVnd(l.unitPriceVnd)}</li>)}</ul>

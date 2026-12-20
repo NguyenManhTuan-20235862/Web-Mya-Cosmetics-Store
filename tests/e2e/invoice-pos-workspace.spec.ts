@@ -1,0 +1,41 @@
+import {expect,test} from '@playwright/test';
+
+const session=process.env.MYA_INVOICE_E2E_SESSION;
+test.skip(!session,'Requires isolated invoice POS fixture');
+
+test('sells at the counter and prints both layouts from the saved invoice',async({context,page,baseURL})=>{
+  await context.addCookies([{name:'mya_session',value:session!,url:baseURL!}]);
+  await page.goto('/orders/invoices');
+  await expect(page.getByRole('heading',{name:'Hóa đơn',exact:true})).toBeVisible();
+  await page.getByRole('link',{name:'Bán hàng POS'}).click();
+  await page.getByLabel('Chế độ').press('F3');
+  await expect(page.getByLabel('Hàng hóa (F3)')).toBeFocused();
+  await page.getByLabel('Hàng hóa (F3)').fill('son do');
+  await page.getByRole('button',{name:/INVOICE-E2E.*Son Đỏ/}).click();
+  await page.getByLabel('Tiền mặt khách đưa').fill('20000');
+  await expect(page.getByText(/Tiền thối: 10\.000\s*₫/u)).toBeVisible();
+  await page.getByLabel('Xác nhận khoản tiền đã nhận').check();
+  await page.getByRole('button',{name:'Ghi nhận hóa đơn'}).click();
+  const receipt=page.getByRole('status').filter({hasText:'Đã lưu'});
+  await expect(receipt).toContainText('Đã lưu HD');
+  const code=(await receipt.textContent())?.match(/HD[\w-]+/)?.[0];
+  expect(code).toBeTruthy();
+  await page.getByRole('link',{name:'Hóa đơn',exact:true}).last().click();
+  await page.getByLabel('Mã hóa đơn').fill(code!);
+  await page.getByRole('button',{name:code!,exact:true}).click();
+  await expect(page.getByRole('region',{name:'Chi tiết hóa đơn'})).toContainText('Son Đỏ');
+  await page.getByRole('link',{name:'In K80'}).click();
+  await expect(page.getByRole('heading',{name:'Hóa đơn bán hàng '+code})).toBeVisible();
+  await expect(page.locator('.invoice-sheet-k80')).toBeVisible();
+  await page.emulateMedia({media:'print'});
+  await expect(page.getByRole('button',{name:'In K80'})).toBeHidden();
+  const k80=await page.pdf({preferCSSPageSize:true});
+  expect(k80.subarray(0,5).toString()).toBe('%PDF-');
+  await page.emulateMedia({media:'screen'});
+  await page.goto(page.url().replace(/\/k80$/u,'/a4'));
+  await expect(page.locator('.invoice-sheet-a4')).toContainText(code!);
+  await page.emulateMedia({media:'print'});
+  await expect(page.getByRole('button',{name:'In A4'})).toBeHidden();
+  const a4=await page.pdf({preferCSSPageSize:true});
+  expect(a4.subarray(0,5).toString()).toBe('%PDF-');
+});

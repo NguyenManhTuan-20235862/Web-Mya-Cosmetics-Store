@@ -13,15 +13,24 @@ export async function readPosLedgerSources(db: Kysely<Schema>, movementIds: read
     with wanted as (
       select id,kind,document_type,document_id,line_id,product_id,warehouse_id,delta,source_movement_id
       from stock_movements where id=any(${movementIds}::uuid[])
+    ), settlement as (
+      select i.id,i.total_vnd,count(v.id) as receipts,min(v.code) as voucher,
+        coalesce(sum(v.amount_vnd),0)+coalesce(d.amount_vnd,0)+coalesce(a.amount,0) as explained
+      from sales_pos_invoices i join (select distinct document_id from wanted where kind='POS_SALE' and document_type='POS_INVOICE') wi
+        on wi.document_id=i.id
+      left join cashbook_cash_entries v on v.invoice_id=i.id
+      left join sales_pos_receivables d on d.invoice_id=i.id and d.customer_id=i.customer_id
+      left join lateral (select sum(amount_vnd) amount from cashbook_deposit_allocations where invoice_id=i.id) a on true
+      group by i.id,d.amount_vnd,a.amount
     ), matching as (
       select w.id,'INVOICE'::text as kind,i.code,null::text as original_code,
-        l.sku,l.unit_name,l.quantity,l.unit_price_vnd,c.code as voucher_code
+        l.sku,l.unit_name,l.quantity,l.unit_price_vnd,case when s.receipts=1 then s.voucher end as voucher_code
       from wanted w
       join sales_pos_invoice_lines l on l.id=w.line_id and l.invoice_id=w.document_id
         and l.product_id=w.product_id and -l.quantity_base=w.delta
       join sales_pos_invoices i on i.id=l.invoice_id and i.warehouse_id=w.warehouse_id
-      left join cashbook_cash_entries c on c.invoice_id=i.id and c.account_id=i.cash_account_id and c.amount_vnd=i.total_vnd
-      where w.kind='POS_SALE' and w.document_type='POS_INVOICE' and (i.total_vnd=0 or c.id is not null)
+      join settlement s on s.id=i.id and s.explained=s.total_vnd
+      where w.kind='POS_SALE' and w.document_type='POS_INVOICE'
       union all
       select w.id,'RETURN',r.code,i.code,l.sku,l.unit_name,rl.quantity,l.unit_price_vnd,c.code
       from wanted w

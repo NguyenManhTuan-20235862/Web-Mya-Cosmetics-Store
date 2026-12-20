@@ -3,7 +3,8 @@ import {z} from 'zod';
 import type {Schema} from '../../platform/db.js';
 import {Problem} from '../../platform/problem.js';
 
-const term=z.string().trim().max(100).optional();
+export const searchTerm=z.string().trim().max(100).refine(value=>!/[\p{Cc}\p{Cs}]/u.test(value));
+const term=searchTerm.optional();
 export const invoiceQuery=z.strictObject({
   code:term,bookingCode:term,product:term,customer:term,createdBy:z.uuid().optional(),
   from:z.iso.date().optional(),to:z.iso.date().optional(),page:z.coerce.number().int().min(1).max(10000).default(1),

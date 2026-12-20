@@ -3,9 +3,9 @@ import {z} from 'zod';
 import type {Schema} from '../../platform/db.js';
 import {Problem} from '../../platform/problem.js';
 import {listSalePriceLists} from '../pricing/product-prices.js';
-import {matches} from './invoice-directory.js';
+import {matches,searchTerm} from './invoice-directory.js';
 
-export const posCustomerQuery=z.strictObject({q:z.string().trim().max(100).default('')});
+export const posCustomerQuery=z.strictObject({q:searchTerm.default('')});
 export const posItemQuery=posCustomerQuery.extend({warehouseId:z.uuid(),priceListId:z.uuid().optional()});
 export async function posOptions(db:Kysely<Schema>) {
   const [warehouses,lists,banks]=await Promise.all([

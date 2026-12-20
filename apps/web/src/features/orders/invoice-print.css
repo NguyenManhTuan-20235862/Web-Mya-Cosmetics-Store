@@ -6,10 +6,11 @@
 @page invoice-k80 { size: 80mm 210mm; margin: 3mm; }
 @page invoice-a4 { size: A4 portrait; margin: 12mm; }
 @media print {
-  body:has(.invoice-sheet) * { visibility: hidden; }
-  body:has(.invoice-sheet) .invoice-sheet, body:has(.invoice-sheet) .invoice-sheet * { visibility: visible; }
-  .invoice-print-controls { display: none; }
-  .invoice-sheet { position: absolute; top: 0; left: 0; inline-size: 100%; margin: 0; }
+  body:has(.invoice-sheet) .app-header, .invoice-print-controls { display: none !important; }
+  body:has(.invoice-sheet) .shell, body:has(.invoice-sheet) .content, .invoice-print {
+    display: block; inline-size: auto; max-inline-size: none; margin: 0; padding: 0; border: 0; box-shadow: none;
+  }
+  .invoice-sheet { inline-size: 100%; margin: 0; }
   .invoice-sheet-k80 { page: invoice-k80; }
   .invoice-sheet-a4 { page: invoice-a4; }
 }
