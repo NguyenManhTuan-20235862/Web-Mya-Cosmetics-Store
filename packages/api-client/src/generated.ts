@@ -4,6 +4,65 @@
  */
 
 export interface paths {
+    "/api/v1/cashbook/reconciliation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Đối soát nội bộ, không thay đổi số dư
+         * @description Chỉ Admin, giới hạn môi trường thử cô lập.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            ok: boolean;
+                            retainedDepositVnd: string;
+                            checks: {
+                                brokenTransfers: number;
+                                brokenReversals: number;
+                                brokenDeposits: number;
+                                brokenInvoices: number;
+                                inactiveNonzero: number;
+                                retainedDepositVnd: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Từ chối, không bật hoặc dữ liệu không hợp lệ */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/bookings/{id}/deposits": {
         parameters: {
             query?: never;

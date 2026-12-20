@@ -1,3 +1,4 @@
+import { reconcileCashbook } from '../modules/cashbook/reconciliation.js';
 import { bookingDepositInfo, cancelBookingWithDeposit, cancelDepositInput, receiveBookingDeposit, receiveDepositInput, refundBookingDeposit, refundDepositInput } from '../modules/cashbook/booking-deposits.js';
 import { createCashTransfer, createManualVoucher, manualVoucherInput, transferInput, voidCashInput, voidCashTransfer, voidManualVoucher } from '../modules/cashbook/workflow.js';
 import { listCashVouchers, readCashVoucher, voucherQuery } from '../modules/cashbook/directory.js';
@@ -189,6 +190,13 @@ export class HttpController {
   @Post('api/v1/bookings/:id/deposits/cancel-booking') @HttpCode(200)
   async depositCancel(@Req() req:FastifyRequest,@Param('id') id:string,@Body() body:unknown) {
     return cancelBookingWithDeposit(this.db,(await this.cashbookAdmin(req,true)).id,parse(cashId,id),parse(cancelDepositInput,body));
+  }
+
+
+  @Get('api/v1/cashbook/reconciliation') @Header('Cache-Control','no-store')
+  async cashbookReconciliation(@Req() req:FastifyRequest) {
+    await this.cashbookAdmin(req);
+    return reconcileCashbook(this.db);
   }
 
   @Get('health/live') live() { return { status: 'ok' }; }

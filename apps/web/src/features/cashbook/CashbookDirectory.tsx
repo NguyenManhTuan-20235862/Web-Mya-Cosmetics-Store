@@ -1,3 +1,4 @@
+import { CashbookReconciliation } from './CashbookReconciliation.js';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Link } from 'react-router';
@@ -34,6 +35,7 @@ export function CashbookDirectory() {
   return <main className="card" aria-labelledby="cashbook-title">
     <h1 id="cashbook-title">Sổ quỹ</h1>
     <Link to="/settings/cashbook">Thiết lập Sổ quỹ</Link>
+    <CashbookReconciliation />
     <p>Đang dùng dữ liệu từ môi trường thử. Số dư là số theo sổ, không phải số dư xác minh tại ngân hàng.</p>
     <div className="form-fields">
       <label className="field">Tìm mã phiếu<input value={query.q} maxLength={80} onChange={e=>change('q',e.target.value)}/></label>
