@@ -1,0 +1,39 @@
+# Chặng 99 · Hóa đơn & POS: hiện trạng và hợp đồng đọc
+
+Đối chiếu trên `main` tại `fb135ee` (20/12/2026). Chặng này chỉ thiết kế: không đổi mã chạy, OpenAPI, Schedule, quyền đang cấp hay dữ liệu. Không coi bản thử hoặc PR đã merge là triển khai thực tế.
+
+## Nguồn và hiện trạng
+
+- [INV-001](../../docs-spec/02-screen-specs/don-hang/hoa-don/SCR-ORD-INV-001.md): 60 quyết định, 26 AC/TC. [INV-002](../../docs-spec/02-screen-specs/don-hang/hoa-don/SCR-ORD-INV-002.md): 131 quyết định, 45 AC/TC. Bảng dưới phân nhóm để triển khai, không đánh dấu các AC/TC đã đạt.
+- `InvoicesPreview` và `InvoiceCreatePreview` thuộc Vite DEV, mode `products-preview`; fixture/preview không phải nguồn dữ liệu. Không dùng để lấp chỗ trống ở giao diện có dữ liệu.
+- Migration 022 có hóa đơn bán tại quầy đã hoàn tất và snapshot dòng SKU/đơn vị/giá; 023 nối Phiếu đặt; 048/052 giữ UUID và tên/mã khách đã chọn; 049–051 có tài khoản, chứng từ tiền và phân bổ cọc. Không có trường ngày bán tách biệt, snapshot bảng giá hoặc người bán tách khỏi người tạo trong nguồn POS hiện tại.
+- `sales/pos-source.ts` có hàm bán độc lập nội bộ, không có HTTP checkout độc lập. Đường ghi hóa đơn hiện có là `POST /api/v1/bookings/{id}/confirm-local-pos`: Admin, fixture test, toàn bộ Phiếu đặt thủ công tại quầy, tiền mặt chính xác, cọc cùng quỹ. Ghi hóa đơn, xuất tồn, thu phần còn lại và cấn cọc trong một transaction; phiên bản và mã yêu cầu chống ghi trùng. Không suy ra đã hỗ trợ chuyển khoản, tiền thối, COD, giao hàng hoặc bán trả thiếu.
+- CI của [main](https://github.com/NguyenManhTuan-20235862/Web-Mya-Cosmetics-Store/actions/runs/50608434211) xanh ở mốc khảo sát. ARC-05 đã nghiệm thu thiết kế; DB-09, DB-10, BE-15 chưa đóng; FE-13 có preview nhưng chưa có danh sách/POS dùng API chính thức; BE-40 ngoài chặng.
+
+## Checklist theo nguồn dữ liệu
+
+| Đặc tả | Phạm vi triển khai/kế thừa | Hoãn hoặc giữ ẩn |
+| --- | --- | --- |
+| INV-D01–11, 39–42 · AC 001–005, 024 | Chặng 100: danh sách thật, cỡ trang 10/20/50/100, chi tiết inline, bỏ cột Chi nhánh/Kênh bán/Đối tác | Sao, cấu hình cột theo tài khoản, checkbox/xuất và toolbar pending chưa nằm trong lát cắt 100. Không hiện mã đối soát/VAT. |
+| INV-D12–33 · AC 006–014 | Chặng 100: mặc định tháng này theo giờ VN, loại không giao hàng, trạng thái Hoàn thành và người tạo nếu nguồn xác thực | Không đồng nhất người bán với người tạo. Hoãn bộ lọc trạng thái giao, bảng giá lịch sử, tiền/ship/COD và khu vực. Trạng thái Có trả chỉ dựa vào chứng từ trả đã hoàn thành và nguồn đó được phép hiển thị; không suy từ dữ liệu thiếu. |
+| INV-D34–38, 43 · AC 015–017, 025 | Chặng 100: mã hóa đơn, mã Phiếu đặt nếu liên kết tồn tại, snapshot tên/mã khách có quyền, mã/tên SKU. Tìm chữ không dấu, chuỗi tìm literal, AND giữa điều kiện, OR trong nhóm; không nhân dòng khi khớp nhiều SKU. | Không tìm điện thoại/địa chỉ; không hiện hàng tổng tài chính cho đến khi có công thức và tập nguồn đủ. |
+| INV-D44–53 · AC 018–021, 026 | Chặng 100: tab Thông tin từ snapshot; link khách/SKU chỉ khi có quyền tương ứng; thu hồi quyền ở API có hiệu lực ngay. | Không trả hai tab tài chính. Lịch sử giao hàng chỉ bật khi có nguồn vận đơn; không gắn timeline ảo. Không sửa ngày bán/người tạo; không lấy giá hiện hành để dựng lịch sử. |
+| INV-D54–60 · AC 022–024 | Chặng 100 chỉ đọc; nút chưa hỗ trợ không hiển thị như chức năng thật. | Hủy/sửa/sao chép/trả hàng/in/QR tách khỏi API đọc. In ở 103 nếu BE-40 đủ điều kiện; hủy theo ADR 0014, không hủy POS đã xuất kho. |
+| INV2-D01–115 · AC 01–15, 19–40 | Chặng 101: Bán nhanh/Bán thường, F3/F4, SKU đang bán + đơn vị bật Bán trực tiếp, khách đang hoạt động hoặc khách lẻ, giá chung/phụ đúng hiệu lực, kiểm số lượng quy đổi theo tồn vật lý. Đổi bảng giá phải xem trước giá. Nháp không phát sinh tồn/tiền/mã chính thức. | Bán giao hàng theo module Vận đơn; không bật Kênh bán, dòng phụ cùng SKU hay tạo hàng từ POS theo ADR. Không mở Tra cứu MST, đối tác ship, QR ngân hàng hoặc khôi phục nháp khi chưa có quyết định. |
+| INV2-D116–131 · AC 16–18, 41–45 | Chặng 102–104: tính chính xác VND, giảm dòng + giảm tổng phân bổ half-up theo ADR 0018, snapshot giá; ADR 0013: cọc không ghi thu lại, tiền thối không tạo số dư có, mỗi khoản thu có chứng từ. Trả thiếu ở 103 chỉ khi có khách thật và sổ công nợ đã sẵn sàng. | Chuyển khoản/kết hợp ở 102 phụ thuộc xác nhận khoản đã nhận và thay đổi mô hình: liên kết thu hiện không thể mặc nhiên dùng như nhiều khoản thu/hóa đơn. Không đánh dấu là đã trả nếu mới chọn ngân hàng; COD không phải tiền thực thu. Không mở Origin, đi giao, công nợ, in hoặc tự động hóa ngân hàng chỉ để đủ checklist. |
+
+ADRs áp dụng: [0005](../adr/0005-web-orders-as-bookings.md), [0013](../adr/0013-payment-and-cod.md), [0014](../adr/0014-cancel-reversal-matrix.md), [0015](../adr/0015-settings-pending-disposition.md), [0018](../adr/0018-pending-resolution.md). Điều khoản ADR mới hơn thắng mô tả preview cũ. Lát cắt 100 không làm phát sinh tồn, tiền, nợ, in ấn hay đồng bộ Origin.
+
+## Hợp đồng dự kiến cho chặng 100
+
+- `GET /api/v1/invoices` → `{items, page, pageSize, total}`. Bộ lọc: `code`, `bookingCode`, `product`, `customer` (tên/mã snapshot, có quyền riêng), `createdBy`, `from`, `to`, `page`, `pageSize`. Không có tham số điện thoại. Chuỗi tối đa 100 ký tự sau trim; ngày `YYYY-MM-DD` hợp lệ, khoảng ngày VN bao gồm ngày cuối, chuyển nội bộ thành cận trên loại trừ; từ lớn hơn đến trả 400. UI mặc định tháng này; API không áp bộ lọc thời gian ngầm khi vắng cả hai cận. Sắp xếp `completed_at DESC, id DESC`, đây là mốc ghi nhận duy nhất trên nguồn hiện nay và được dán nhãn đúng, không giả một ngày khác. `total` dùng cùng bộ lọc và cùng phạm vi quyền; đếm hóa đơn, không đếm dòng hàng. Lỗi truy vấn không lộ dữ liệu riêng tư.
+- `GET /api/v1/invoices/{id}` → trường danh sách và `lines` từ snapshot. Chỉ trả UUID, mã, kho, ngày ghi nhận, người tạo được phép xem, trạng thái và loại thực sự có nguồn, tổng VND dạng chuỗi nguyên, thông tin khách/mã phiếu đặt theo quyền. Dòng trả SKU, tên, tên đơn vị, hệ số, lượng, lượng cơ bản và giá VND từ lúc ghi nhận. Không serialize thẳng `customer_snapshot`; cho phép riêng từng trường mã/tên theo quyền, không trả địa chỉ, điện thoại, định danh nhạy cảm, quỹ, tiền mặt thực thu, khóa chống trùng, audit hay chi phí.
+- Chặng 100 ưu tiên chỉ Admin trên môi trường thử, dùng cùng cổng dữ liệu fixture hiện tại; môi trường thường không nhận dữ liệu thử. Quyền đọc Hóa đơn dành cho Staff (own/all, quyền tiền, khách và thu hồi) cần hợp đồng riêng trước khi bật; không kế thừa ngầm từ `booking.view` hoặc `product.view`. Nhận 401 nếu chưa đăng nhập, 403 nếu không được phép, 404 cho ID không tồn tại/ngoài phạm vi hoặc cổng môi trường chưa mở, 400 cho input không hợp lệ. Bộ lọc khách/phiếu đặt không được làm lộ chứng từ bên ngoài quyền đối tượng. Đồng bộ controller/OpenAPI/generated client khi code thật, không thêm endpoint giả vào OpenAPI ở chặng 99.
+- Không backfill, không trộn fixture UI với snapshot DB, không tự đổi khách lẻ thành hồ sơ thật. Thiếu trường thật thì bỏ/ghi chưa có thông tin; không tự suy ra bảng giá, trạng thái giao hàng, công nợ hoặc doanh thu.
+
+## Cổng kiểm trước khi ghép chặng 100
+
+- [ ] PostgreSQL/API: >20 hóa đơn, lệch biên tháng VN, hai dòng cùng khớp tìm kiếm, tiếng Việt không dấu/%/_ literal, đúng thứ tự khi trùng giờ; hóa đơn/dòng giữ snapshot khi khách, tên SKU hoặc bảng giá đổi.
+- [ ] Quyền: chưa đăng nhập/Staff/thu hồi quyền/ID ngoài phạm vi; không lộ PII qua payload, bộ lọc, tổng hoặc lỗi. API bị chặn ngoài môi trường thử.
+- [ ] Chromium: đọc dữ liệu API, lọc và phân trang, chỉ mở một chi tiết; trạng thái trống/lỗi rõ; không fallback sang chứng từ giả hoặc nút giao dịch chưa hỗ trợ.
+- [ ] Regression: đối chiếu số dòng tồn, Sổ quỹ, công nợ và audit nghiệp vụ trước/sau khi đọc; không phát sinh chứng từ. Không đóng BE-15/FE-13/BE-40 sau riêng lát cắt đọc.
