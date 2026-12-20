@@ -4,6 +4,54 @@
  */
 
 export interface paths {
+    "/api/v1/shipments/{id}/transitions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["transitionShipment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/delivery-invoices/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["cancelDeliveryInvoice"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/delivery/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["deliveryOverview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/settings/delivery": {
         parameters: {
             query?: never;
@@ -11976,6 +12024,152 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    transitionShipment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    requestId: string;
+                    expectedVersion: number;
+                    /** @enum {string} */
+                    to: "PENDING" | "PICKING" | "PICKUP_RETRY" | "PICKED_UP" | "IN_TRANSIT" | "DELIVERY_RETRY" | "DELIVERED" | "RETURN_PENDING" | "RETURNING" | "RETURN_RETRY" | "RETURNED" | "CANCELLED";
+                    reason?: string;
+                    /** @enum {boolean} */
+                    confirmed: true;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        /** @enum {string} */
+                        state: "PENDING" | "PICKING" | "PICKUP_RETRY" | "PICKED_UP" | "IN_TRANSIT" | "DELIVERY_RETRY" | "DELIVERED" | "RETURN_PENDING" | "RETURNING" | "RETURN_RETRY" | "RETURNED" | "CANCELLED";
+                        version: number;
+                    };
+                };
+            };
+            /** @description Problem */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    cancelDeliveryInvoice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    requestId: string;
+                    expectedVersion: number;
+                    reason: string;
+                    /** @enum {boolean} */
+                    confirmed: true;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        /** @enum {string} */
+                        state: "PENDING" | "PICKING" | "PICKUP_RETRY" | "PICKED_UP" | "IN_TRANSIT" | "DELIVERY_RETRY" | "DELIVERED" | "RETURN_PENDING" | "RETURNING" | "RETURN_RETRY" | "RETURNED" | "CANCELLED";
+                        version: number;
+                    };
+                };
+            };
+            /** @description Problem */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    deliveryOverview: {
+        parameters: {
+            query?: {
+                from?: string;
+                to?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        from: string;
+                        to: string;
+                        asOf: string;
+                        rows: {
+                            /** @enum {string} */
+                            state: "PENDING" | "PICKING" | "PICKUP_RETRY" | "PICKED_UP" | "IN_TRANSIT" | "DELIVERY_RETRY" | "DELIVERED" | "RETURN_PENDING" | "RETURNING" | "RETURN_RETRY" | "RETURNED" | "CANCELLED";
+                            count: number;
+                            codVnd: string;
+                            shippingVnd: string;
+                        }[];
+                        alerts: {
+                            failed: number;
+                            returnPending: number;
+                            late: number;
+                        };
+                    };
+                };
+            };
+            /** @description Problem */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     readDeliverySettings: {
         parameters: {
             query?: never;
@@ -12232,6 +12426,8 @@ export interface operations {
                             /** Format: date-time */
                             at: string;
                         }[];
+                        allowed: ("PENDING" | "PICKING" | "PICKUP_RETRY" | "PICKED_UP" | "IN_TRANSIT" | "DELIVERY_RETRY" | "DELIVERED" | "RETURN_PENDING" | "RETURNING" | "RETURN_RETRY" | "RETURNED" | "CANCELLED")[];
+                        cancellable: boolean;
                     };
                 };
             };

@@ -10,6 +10,358 @@
     }
   ],
   "paths": {
+    "/api/v1/shipments/{id}/transitions": {
+      "post": {
+        "operationId": "transitionShipment",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "requestId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "expectedVersion": {
+                    "type": "integer"
+                  },
+                  "to": {
+                    "type": "string",
+                    "enum": [
+                      "PENDING",
+                      "PICKING",
+                      "PICKUP_RETRY",
+                      "PICKED_UP",
+                      "IN_TRANSIT",
+                      "DELIVERY_RETRY",
+                      "DELIVERED",
+                      "RETURN_PENDING",
+                      "RETURNING",
+                      "RETURN_RETRY",
+                      "RETURNED",
+                      "CANCELLED"
+                    ]
+                  },
+                  "reason": {
+                    "type": "string"
+                  },
+                  "confirmed": {
+                    "type": "boolean",
+                    "enum": [
+                      true
+                    ]
+                  }
+                },
+                "required": [
+                  "requestId",
+                  "expectedVersion",
+                  "to",
+                  "confirmed"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "state": {
+                      "type": "string",
+                      "enum": [
+                        "PENDING",
+                        "PICKING",
+                        "PICKUP_RETRY",
+                        "PICKED_UP",
+                        "IN_TRANSIT",
+                        "DELIVERY_RETRY",
+                        "DELIVERED",
+                        "RETURN_PENDING",
+                        "RETURNING",
+                        "RETURN_RETRY",
+                        "RETURNED",
+                        "CANCELLED"
+                      ]
+                    },
+                    "version": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "state",
+                    "version"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/delivery-invoices/{id}/cancel": {
+      "post": {
+        "operationId": "cancelDeliveryInvoice",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "requestId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "expectedVersion": {
+                    "type": "integer"
+                  },
+                  "reason": {
+                    "type": "string"
+                  },
+                  "confirmed": {
+                    "type": "boolean",
+                    "enum": [
+                      true
+                    ]
+                  }
+                },
+                "required": [
+                  "requestId",
+                  "expectedVersion",
+                  "reason",
+                  "confirmed"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "state": {
+                      "type": "string",
+                      "enum": [
+                        "PENDING",
+                        "PICKING",
+                        "PICKUP_RETRY",
+                        "PICKED_UP",
+                        "IN_TRANSIT",
+                        "DELIVERY_RETRY",
+                        "DELIVERED",
+                        "RETURN_PENDING",
+                        "RETURNING",
+                        "RETURN_RETRY",
+                        "RETURNED",
+                        "CANCELLED"
+                      ]
+                    },
+                    "version": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "state",
+                    "version"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/delivery/overview": {
+      "get": {
+        "operationId": "deliveryOverview",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "from": {
+                      "type": "string"
+                    },
+                    "to": {
+                      "type": "string"
+                    },
+                    "asOf": {
+                      "type": "string"
+                    },
+                    "rows": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "state": {
+                            "type": "string",
+                            "enum": [
+                              "PENDING",
+                              "PICKING",
+                              "PICKUP_RETRY",
+                              "PICKED_UP",
+                              "IN_TRANSIT",
+                              "DELIVERY_RETRY",
+                              "DELIVERED",
+                              "RETURN_PENDING",
+                              "RETURNING",
+                              "RETURN_RETRY",
+                              "RETURNED",
+                              "CANCELLED"
+                            ]
+                          },
+                          "count": {
+                            "type": "integer"
+                          },
+                          "codVnd": {
+                            "type": "string",
+                            "pattern": "^(0|[1-9][0-9]{0,17})$"
+                          },
+                          "shippingVnd": {
+                            "type": "string",
+                            "pattern": "^(0|[1-9][0-9]{0,17})$"
+                          }
+                        },
+                        "required": [
+                          "state",
+                          "count",
+                          "codVnd",
+                          "shippingVnd"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "alerts": {
+                      "type": "object",
+                      "properties": {
+                        "failed": {
+                          "type": "integer"
+                        },
+                        "returnPending": {
+                          "type": "integer"
+                        },
+                        "late": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "failed",
+                        "returnPending",
+                        "late"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "from",
+                    "to",
+                    "asOf",
+                    "rows",
+                    "alerts"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/settings/delivery": {
       "get": {
         "operationId": "readDeliverySettings",
@@ -646,6 +998,29 @@
                         ],
                         "additionalProperties": false
                       }
+                    },
+                    "allowed": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "PENDING",
+                          "PICKING",
+                          "PICKUP_RETRY",
+                          "PICKED_UP",
+                          "IN_TRANSIT",
+                          "DELIVERY_RETRY",
+                          "DELIVERED",
+                          "RETURN_PENDING",
+                          "RETURNING",
+                          "RETURN_RETRY",
+                          "RETURNED",
+                          "CANCELLED"
+                        ]
+                      }
+                    },
+                    "cancellable": {
+                      "type": "boolean"
                     }
                   },
                   "required": [
@@ -667,7 +1042,9 @@
                     "shippingVnd",
                     "codVnd",
                     "lines",
-                    "events"
+                    "events",
+                    "allowed",
+                    "cancellable"
                   ],
                   "additionalProperties": false
                 }

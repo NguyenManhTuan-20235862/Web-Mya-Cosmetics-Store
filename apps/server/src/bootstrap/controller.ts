@@ -14,6 +14,8 @@ import { cancelReceiptWorkspace, createReceiptWorkspace, receiptWorkspaceCancelI
   receiptWorkspaceNoteInput, receiptWorkspaceUpdateInput, updateCompletedReceiptNote, updateReceiptWorkspace } from '../modules/receiving/receipt-draft.js';
 import { posCustomerQuery, posCustomers, posItemQuery, posItems, posOptions } from '../modules/sales/pos-picker.js';
 import { createDeliveryInvoice, deliveryInput, deliverySettings, settingsInput, updateDeliverySettings } from '../modules/delivery/create.js';
+import { cancelDeliveryInvoice, cancelInput, transitionInput, transitionShipment } from '../modules/delivery/workflow.js';
+import { deliveryOverview, overviewQuery } from '../modules/delivery/overview.js';
 import { listShipments, readShipment, shipmentQuery } from '../modules/delivery/directory.js';
 import { invoiceQuery, listInvoices, readInvoice } from '../modules/sales/invoice-directory.js';
 import { bookingPosBody, checkoutPos, confirmLocalBookingPos, posCheckoutInput } from '../modules/sales/pos-source.js';
@@ -157,6 +159,21 @@ export class HttpController {
     return createDeliveryInvoice(this.db,actor.id,parse(deliveryInput,body));
   }
 
+  @Post('api/v1/shipments/:id/transitions') @HttpCode(200) @Header('Cache-Control','no-store')
+  async moveShipment(@Req() req:FastifyRequest,@Param('id') id:string,@Body() body:unknown) {
+    const actor=await this.deliveryAdmin(req,true);
+    return transitionShipment(this.db,actor.id,parse(z.uuid(),id),parse(transitionInput,body));
+  }
+  @Post('api/v1/delivery-invoices/:id/cancel') @HttpCode(200) @Header('Cache-Control','no-store')
+  async cancelShipmentInvoice(@Req() req:FastifyRequest,@Param('id') id:string,@Body() body:unknown) {
+    const actor=await this.deliveryAdmin(req,true);
+    return cancelDeliveryInvoice(this.db,actor.id,parse(z.uuid(),id),parse(cancelInput,body));
+  }
+  @Get('api/v1/delivery/overview') @Header('Cache-Control','no-store')
+  async deliveryDashboard(@Req() req:FastifyRequest,@Query() query:unknown) {
+    await this.deliveryAdmin(req);
+    return deliveryOverview(this.db,parse(overviewQuery,query));
+  }
   @Get('api/v1/shipments') @Header('Cache-Control','no-store')
   async shipments(@Req() req:FastifyRequest,@Query() query:unknown) {
     await this.deliveryAdmin(req);

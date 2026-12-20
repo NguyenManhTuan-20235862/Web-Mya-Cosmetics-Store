@@ -2,6 +2,7 @@ import {sql,type Kysely,type RawBuilder} from 'kysely';
 import {z} from 'zod';
 import type {Schema} from '../../platform/db.js';
 import {Problem} from '../../platform/problem.js';
+import {beforePickup,routes} from './state.js';
 import {matches,searchTerm} from '../sales/invoice-directory.js';
 
 export const shipmentStates=["PENDING","PICKING","PICKUP_RETRY","PICKED_UP","IN_TRANSIT","DELIVERY_RETRY","DELIVERED","RETURN_PENDING","RETURNING","RETURN_RETRY","RETURNED","CANCELLED"] as const;
@@ -46,6 +47,6 @@ export async function readShipment(db:Kysely<Schema>,id:string) {
       from delivery_invoice_lines where invoice_id=${r.invoiceId} order by sku,unit_name,id`.execute(trx);
     const events=await sql<Event>`select from_state as "fromState",to_state as "toState",reason,actor_id as "actorId",at
       from shipment_events where shipment_id=${id} order by version`.execute(trx);
-    return {...dto(r),expectedAt:r.expectedAt?.toISOString()??null,lines:lines.rows,events:events.rows.map(e=>({...e,at:e.at.toISOString()}))};
+    return {...dto(r),allowed:routes[r.state],cancellable:beforePickup(r.state),expectedAt:r.expectedAt?.toISOString()??null,lines:lines.rows,events:events.rows.map(e=>({...e,at:e.at.toISOString()}))};
   });
 }

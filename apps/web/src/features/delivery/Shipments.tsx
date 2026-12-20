@@ -1,4 +1,5 @@
-import {Link} from 'react-router';
+import {Link,useSearchParams} from 'react-router';
+import {ShipmentActions} from './ShipmentActions.js';
 import {useState} from 'react';
 import {useQuery} from '@tanstack/react-query';
 import {api,type paths} from '@mya/api-client';
@@ -13,7 +14,10 @@ export const labels:Record<State,string>={PENDING:'Chờ xử lý',PICKING:'Đan
   RETURNED:'Đã chuyển hoàn',CANCELLED:'Đã hủy'};
 const clock=new Intl.DateTimeFormat('vi-VN',{dateStyle:'short',timeStyle:'short',timeZone:'Asia/Ho_Chi_Minh'});
 export function Shipments() {
-  const [q,search]=useState(''),[state,filter]=useState<State|''>(''),[from,setFrom]=useState(''),[to,setTo]=useState('');
+  const [params]=useSearchParams();
+  const selected=params.get('state') as State|null;
+  const [q,search]=useState(''),[state,filter]=useState<State|''>(selected&&Object.hasOwn(labels,selected)?selected:''),
+    [from,setFrom]=useState(params.get('from')??''),[to,setTo]=useState(params.get('to')??'');
   const [page,setPage]=useState(1),[pageSize,size]=useState<10|20|50|100>(20),[id,open]=useState<string>();
   function go(n:number){setPage(n);open(undefined);}
   const list=useQuery({queryKey:['shipments',q,state,from,to,page,pageSize],queryFn:async({signal})=>{
@@ -26,7 +30,7 @@ export function Shipments() {
     if(!r.data)throw new Error(r.error?.detail??'Không tải được chi tiết.');
     return r.data;
   }});
-  return <section className="card"><h1>Vận đơn</h1><p><Link to="/orders/pos?mode=delivery">Bán giao hàng</Link>{' · '}<Link to="/settings/delivery">Thiết lập Giao hàng</Link></p><p>Dữ liệu môi trường thử.</p>
+  return <section className="card"><h1>Vận đơn</h1><p><Link to="/orders/pos?mode=delivery">Bán giao hàng</Link>{' · '}<Link to="/settings/delivery">Thiết lập Giao hàng</Link>{' · '}<Link to="/orders/delivery">Quản lý giao hàng</Link></p><p>Dữ liệu môi trường thử.</p>
     <div className="form-fields">
       <label className="field">Mã vận đơn / hóa đơn<input value={q} maxLength={100} onChange={e=>{search(e.target.value);go(1);}}/></label>
       <label className="field">Trạng thái<select value={state} onChange={e=>{filter(e.target.value as State|'');go(1);}}>
@@ -59,6 +63,7 @@ function ShipmentDetail({shipment:s}:{shipment:Detail}) {
     {s.expectedAt&&<p>Dự kiến giao: {clock.format(new Date(s.expectedAt))}</p>}
     <p>Phí giao hàng {formatVnd(s.shippingVnd)} · COD dự kiến {formatVnd(s.codVnd)}</p>
     <ul>{s.lines.map(l=><li key={l.id}>{l.sku} · {l.name} · {l.quantity} {l.unitName}</li>)}</ul>
+    <ShipmentActions key={s.id+':'+s.version} shipment={s}/>
     <h3>Lịch sử</h3><ol>{s.events.map(e=><li key={e.at+e.toState}>{clock.format(new Date(e.at))} · {labels[e.toState]}{e.reason?' · '+e.reason:''}</li>)}</ol>
   </>;
 }
