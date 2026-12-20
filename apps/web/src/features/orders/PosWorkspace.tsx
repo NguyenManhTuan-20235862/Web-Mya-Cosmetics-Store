@@ -2,6 +2,7 @@ import {useState} from 'react';
 import {useQuery} from '@tanstack/react-query';
 import {Link} from 'react-router';
 import {api,type paths} from '@mya/api-client';
+import {PosPayment} from './PosPayment.js';
 import {formatVnd} from '../cashbook/cashbook-request.js';
 
 export const posWorkspacePath='/orders/pos';
@@ -18,6 +19,7 @@ export function PosWorkspace() {
   const [customer,setCustomer]=useState<Customer>();
   const [lines,setLines]=useState<Line[]>([]);
   const [notice,setNotice]=useState('');
+  const [locked,lock]=useState(false);
   const options=useQuery({queryKey:['pos-options'],queryFn:async ({signal})=>{
     const r=await api.GET('/api/v1/pos/options',{signal});
     if(!r.data) throw new Error(r.error?.detail??'Không tải được kho và bảng giá.');
@@ -51,7 +53,7 @@ export function PosWorkspace() {
     if(e.key==='F3'||e.key==='F4'){e.preventDefault();document.getElementById(e.key==='F3'?'pos-items':'pos-customers')?.focus();}
   }}>
     <h1>Bán hàng POS</h1><Link to="/orders/invoices">Hóa đơn</Link><p>Môi trường thử, không dùng cho giao dịch cửa hàng.</p>
-    <div className="form-fields">
+    <fieldset disabled={locked}><legend>Giỏ bán hàng</legend><div className="form-fields">
       <label className="field">Chế độ<select value={mode} onChange={e=>setMode(e.target.value==='quick'?'quick':'regular')}><option value="quick">Bán nhanh</option><option value="regular">Bán thường</option></select></label>
       <label className="field">Kho<select value={picked} onChange={e=>changeSource('warehouse',e.target.value)}>{options.data?.warehouses.map(w=><option key={w.id} value={w.id}>{w.name}</option>)}</select></label>
       <label className="field">Bảng giá<select value={priceListId} onChange={e=>changeSource('price',e.target.value)}><option value="">Bảng giá chung</option>
@@ -76,7 +78,12 @@ export function PosWorkspace() {
       }}/></label>{' '}
       <button type="button" onClick={()=>setLines(lines.filter(x=>lineKey(x)!==lineKey(l)))}>Bỏ dòng {l.sku}</button>
       {(demand.get(l.productId)??0)>l.onHand&&<span role="alert"> Tổng lượng quy đổi vượt tồn đã đọc.</span>}</li>)}</ul>
-    <p><strong>Tổng tiền hàng: {formatVnd(String(total))}</strong></p>
+    <p><strong>Tổng tiền hàng: {formatVnd(String(total))}</strong></p></fieldset>
+    <PosPayment banks={options.data?.banks??[]} allowed={!!picked&&lines.length>0&&lines.length<=100
+      &&total<=999999999999999999n&&lines.every(l=>(demand.get(l.productId)??0)<=l.onHand)}
+      cart={{warehouseId:picked,...(priceListId&&{priceListId}),...(customer&&{customerId:customer.id}),expectedTotalVnd:String(total),
+        lines:lines.map(l=>({productId:l.productId,unitId:l.unitId,quantity:l.quantity,expectedUnitPriceVnd:l.unitPriceVnd!}))}}
+      lock={lock} completed={r=>{setNotice('Đã lưu '+r.code+' · Tiền thối: '+formatVnd(r.changeVnd));setLines([]);setCustomer(undefined);}}/>
     {notice&&<p role="status">{notice}</p>}
   </main>;
 }

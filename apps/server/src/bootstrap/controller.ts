@@ -14,7 +14,7 @@ import { cancelReceiptWorkspace, createReceiptWorkspace, receiptWorkspaceCancelI
   receiptWorkspaceNoteInput, receiptWorkspaceUpdateInput, updateCompletedReceiptNote, updateReceiptWorkspace } from '../modules/receiving/receipt-draft.js';
 import { posCustomerQuery, posCustomers, posItemQuery, posItems, posOptions } from '../modules/sales/pos-picker.js';
 import { invoiceQuery, listInvoices, readInvoice } from '../modules/sales/invoice-directory.js';
-import { bookingPosBody, confirmLocalBookingPos } from '../modules/sales/pos-source.js';
+import { bookingPosBody, checkoutPos, confirmLocalBookingPos, posCheckoutInput } from '../modules/sales/pos-source.js';
 import { listPosCashWarehouses } from '../modules/cashbook/pos-cash.js';
 import { canReadBookingDemand } from '../modules/catalog/booking-demand.js';
 import { bookingEditInput, editBooking } from '../modules/booking/booking-edit.js';
@@ -123,6 +123,11 @@ export class HttpController {
     const actor=await this.auth.require(req);
     requireAdmin(actor);
     return actor;
+  }
+  @Post('api/v1/pos/checkout') @HttpCode(200) @Header('Cache-Control','no-store')
+  async postPosCheckout(@Req() req: FastifyRequest,@Body() body:unknown) {
+    const actor=await this.invoiceAdmin(req,true);
+    return checkoutPos(this.db,actor.id,parse(posCheckoutInput,body));
   }
   @Get('api/v1/pos/options') @Header('Cache-Control','no-store')
   async posChoices(@Req() req: FastifyRequest) {

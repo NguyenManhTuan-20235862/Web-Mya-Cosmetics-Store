@@ -4,6 +4,22 @@
  */
 
 export interface paths {
+    "/api/v1/pos/checkout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["checkoutPos"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/pos/options": {
         parameters: {
             query?: never;
@@ -11895,6 +11911,69 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    checkoutPos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    requestId: string;
+                    /** Format: uuid */
+                    warehouseId: string;
+                    /** Format: uuid */
+                    customerId?: string;
+                    /** Format: uuid */
+                    priceListId?: string;
+                    expectedTotalVnd: string;
+                    cashTenderVnd: string;
+                    bankVnd: string;
+                    /** Format: uuid */
+                    bankAccountId?: string;
+                    /** @enum {boolean} */
+                    confirmed: true;
+                    lines: {
+                        /** Format: uuid */
+                        productId: string;
+                        /** Format: uuid */
+                        unitId: string;
+                        quantity: number;
+                        expectedUnitPriceVnd: string;
+                    }[];
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        code: string;
+                        amount: string;
+                        changeVnd: string;
+                    };
+                };
+            };
+            /** @description Problem */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     posOptions: {
         parameters: {
             query?: never;

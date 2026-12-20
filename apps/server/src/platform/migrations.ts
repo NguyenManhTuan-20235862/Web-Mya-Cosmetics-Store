@@ -54,6 +54,7 @@ import { up as customerProfile, down as rollbackCustomerProfile } from '../../mi
 import { up as customerAddresses, down as rollbackCustomerAddresses } from '../../migrations/044-customer-address-permissions.js';
 
 import { up as bookingPosCustomer, down as rollbackBookingPosCustomer } from '../../migrations/048-booking-pos-customer.js';
+import { up as posTenders, down as rollbackPosTenders } from '../../migrations/053-pos-tenders.js';
 import { up as posSnapshot, down as rollbackPosSnapshot } from '../../migrations/052-pos-customer-snapshot.js';
 import { up as bookingEdits, down as rollbackBookingEdits } from '../../migrations/047-booking-edit.js';
 import { up as customerSettings, down as rollbackCustomerSettings } from '../../migrations/045-customer-settings.js';
@@ -111,6 +112,7 @@ export const migrations = {
   '050_cashbook_vouchers': { up: cashbookVouchers, down: rollbackCashbookVouchers },
   '051_cashbook_booking_deposits': { up: bookingDeposits, down: rollbackBookingDeposits },
   '052_pos_customer_snapshot': { up: posSnapshot, down: rollbackPosSnapshot },
+  '053_pos_tenders': { up: posTenders, down: rollbackPosTenders },
 };
 
 export async function migrate(db: Kysely<Schema>, migrationTableSchema?: string) {
