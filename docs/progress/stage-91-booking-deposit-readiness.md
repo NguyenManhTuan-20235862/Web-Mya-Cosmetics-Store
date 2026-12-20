@@ -1,5 +1,7 @@
 # Chặng 91 · Kiểm tra nền đặt cọc và hoàn cọc
 
+**Chủ shop đã nghiệm thu kết quả rà soát ngày 20/12/2026.** Việc nhận và hoàn cọc vẫn chờ Sổ quỹ. Xem [tổng hợp chặng 87–92](stage-92-booking-pos-handoff.md).
+
 **Chưa mở đặt cọc và hoàn cọc.** Đã đối chiếu BOOK-D82–92, BOOK-D104–106, ADR 0013, ADR 0014 và mô hình Sổ quỹ đang chạy.
 
 - Nguồn tiền mặt POS hiện chỉ cho một bút toán dương theo hóa đơn hoặc âm theo phiếu trả. Hai cột tham chiếu có CHECK loại trừ nhau. Không có nguồn Phiếu đặt, phân bổ cọc sang hóa đơn hay dòng hoàn/giữ cọc được xác minh. Luồng tiền nhập hàng dùng chứng từ nguồn khác; không thể mượn tham chiếu của nó.
