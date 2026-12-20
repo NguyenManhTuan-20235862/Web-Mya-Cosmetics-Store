@@ -4,6 +4,864 @@
  */
 
 export interface paths {
+    "/api/v1/cashbook/reconciliation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Đối soát nội bộ, không thay đổi số dư
+         * @description Chỉ Admin, giới hạn môi trường thử cô lập.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            ok: boolean;
+                            retainedDepositVnd: string;
+                            checks: {
+                                brokenTransfers: number;
+                                brokenReversals: number;
+                                brokenDeposits: number;
+                                brokenInvoices: number;
+                                inactiveNonzero: number;
+                                retainedDepositVnd: string;
+                            };
+                        };
+                    };
+                };
+                /** @description Từ chối, không bật hoặc dữ liệu không hợp lệ */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/bookings/{id}/deposits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Đọc cọc cho phiếu thử
+         * @description Chỉ Admin, giới hạn môi trường thử cô lập.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CashbookBookingDeposit"];
+                    };
+                };
+                /** @description Từ chối, không bật hoặc dữ liệu không hợp lệ */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /**
+         * Xác nhận đã nhận cọc tiền mặt
+         * @description Chỉ Admin, giới hạn môi trường thử cô lập.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        requestId: string;
+                        expectedVersion: number;
+                        note: string;
+                        /** @enum {boolean} */
+                        confirmed: true;
+                        /** Format: uuid */
+                        accountId: string;
+                        amountVnd: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Thành công */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CashMovement"];
+                    };
+                };
+                /** @description Từ chối, không bật hoặc dữ liệu không hợp lệ */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/bookings/{id}/deposits/{receiptId}/refund": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Hoàn tiền cọc thực chi
+         * @description Chỉ Admin, giới hạn môi trường thử cô lập.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                    receiptId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        requestId: string;
+                        expectedVersion: number;
+                        note: string;
+                        /** @enum {boolean} */
+                        confirmed: true;
+                        amountVnd: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CashMovement"];
+                    };
+                };
+                /** @description Từ chối, không bật hoặc dữ liệu không hợp lệ */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/bookings/{id}/deposits/cancel-booking": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Hủy phiếu có cọc và ghi hoàn hoặc lý do giữ
+         * @description Chỉ Admin, giới hạn môi trường thử cô lập.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        requestId: string;
+                        expectedVersion: number;
+                        note: string;
+                        /** @enum {boolean} */
+                        confirmed: true;
+                        /** @enum {string} */
+                        disposition: "refund" | "keep";
+                    };
+                };
+            };
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            entries: components["schemas"]["CashMovement"][];
+                        };
+                    };
+                };
+                /** @description Từ chối, không bật hoặc dữ liệu không hợp lệ */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cashbook/vouchers/{id}/void": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Hủy phiếu lập tay qua bút toán đảo
+         * @description Chỉ Admin, giới hạn môi trường thử cô lập.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        requestId: string;
+                        /** @enum {boolean} */
+                        confirmed: true;
+                        reason: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CashMovement"];
+                    };
+                };
+                /** @description Từ chối, không bật hoặc dữ liệu không hợp lệ */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cashbook/transfers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ghi cả hai vế chuyển quỹ
+         * @description Chỉ Admin, giới hạn môi trường thử cô lập.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        requestId: string;
+                        /** @enum {boolean} */
+                        confirmed: true;
+                        amountVnd: string;
+                        note: string;
+                        /** Format: uuid */
+                        fromAccountId: string;
+                        /** Format: uuid */
+                        toAccountId: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Thành công */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            entries: components["schemas"]["CashMovement"][];
+                        };
+                    };
+                };
+                /** @description Từ chối, không bật hoặc dữ liệu không hợp lệ */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cashbook/transfers/{id}/void": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Hủy cả hai vế chuyển quỹ
+         * @description Chỉ Admin, giới hạn môi trường thử cô lập.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        requestId: string;
+                        /** @enum {boolean} */
+                        confirmed: true;
+                        reason: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            entries: components["schemas"]["CashMovement"][];
+                        };
+                    };
+                };
+                /** @description Từ chối, không bật hoặc dữ liệu không hợp lệ */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cashbook/vouchers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Danh sách phiếu Sổ quỹ, đọc dữ liệu thử
+         * @description Chỉ Admin, giới hạn môi trường thử cô lập.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    accountId?: string;
+                    q?: string;
+                    direction?: "receipt" | "expense";
+                    from?: string;
+                    to?: string;
+                    page?: number;
+                    pageSize?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            items: components["schemas"]["CashVoucher"][];
+                            page: number;
+                            pageSize: number;
+                            total: number;
+                            totals: {
+                                openingVnd: string;
+                                receivedVnd: string;
+                                paidVnd: string;
+                                balanceVnd: string;
+                            };
+                            funds: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                /** @enum {string} */
+                                kind: "CASH" | "BANK";
+                                active: boolean;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Từ chối, không bật hoặc dữ liệu không hợp lệ */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /**
+         * Ghi phiếu tay đã thực thu/chi
+         * @description Chỉ Admin, giới hạn môi trường thử cô lập.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        requestId: string;
+                        /** @enum {boolean} */
+                        confirmed: true;
+                        amountVnd: string;
+                        note: string;
+                        /** Format: uuid */
+                        accountId: string;
+                        /** @enum {string} */
+                        direction: "receipt" | "expense";
+                        counterparty: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Thành công */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CashMovement"];
+                    };
+                };
+                /** @description Từ chối, không bật hoặc dữ liệu không hợp lệ */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cashbook/vouchers/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Chi tiết phiếu Sổ quỹ
+         * @description Chỉ Admin, giới hạn môi trường thử cô lập.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CashVoucher"];
+                    };
+                };
+                /** @description Từ chối, không bật hoặc dữ liệu không hợp lệ */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cashbook/accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Đọc thiết lập quỹ, Admin
+         * @description Chỉ Admin, giới hạn môi trường thử cô lập.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CashbookSettings"];
+                    };
+                };
+                /** @description Từ chối, không bật hoặc dữ liệu không hợp lệ */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /**
+         * Tạo quỹ thử
+         * @description Chỉ Admin, giới hạn môi trường thử cô lập.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CashFundCreate"];
+                };
+            };
+            responses: {
+                /** @description Thành công */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            version: number;
+                        };
+                    };
+                };
+                /** @description Từ chối, không bật hoặc dữ liệu không hợp lệ */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cashbook/accounts/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Sửa quỹ theo phiên bản
+         * @description Chỉ Admin, giới hạn môi trường thử cô lập.
+         */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CashFundUpdate"];
+                };
+            };
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            version: number;
+                        };
+                    };
+                };
+                /** @description Từ chối, không bật hoặc dữ liệu không hợp lệ */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/api/v1/cashbook/accounts/{id}/remove": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Xóa quỹ chưa phát sinh
+         * @description Chỉ Admin, giới hạn môi trường thử cô lập.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        requestId: string;
+                        expectedVersion: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                        };
+                    };
+                };
+                /** @description Từ chối, không bật hoặc dữ liệu không hợp lệ */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/settings/customers": {
         parameters: {
             query?: never;
@@ -2601,7 +3459,7 @@ export interface paths {
         put?: never;
         /**
          * Ghi hóa đơn tiền mặt từ toàn bộ phiếu đặt local (Admin, database thử loopback)
-         * @description Giữ UUID của khách cụ thể đã chọn. Không áp dụng cho đơn website, giao hàng, cọc hay COD. Mọi phiếu phải truyền expectedVersion, kể cả phiếu khách lẻ. Thiếu phiên bản trả 422, phiên bản cũ trả 409.
+         * @description Giữ UUID của khách cụ thể đã chọn. Cấn cọc tiền mặt cùng quỹ và chỉ thu số còn lại. Không áp dụng cho đơn website, giao hàng hay COD. Mọi phiếu phải truyền expectedVersion, kể cả phiếu khách lẻ. Thiếu phiên bản trả 422, phiên bản cũ trả 409.
          */
         post: {
             parameters: {
@@ -9099,6 +9957,110 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        CashbookBookingDeposit: {
+            version: number;
+            canPost: boolean;
+            availableVnd: string;
+            funds: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+            }[];
+            receipts: {
+                /** Format: uuid */
+                id: string;
+                code: string;
+                /** Format: uuid */
+                accountId: string;
+                accountName: string;
+                amountVnd: string;
+                availableVnd: string;
+            }[];
+        };
+        CashMovement: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            /** Format: uuid */
+            accountId: string;
+            amountVnd: string;
+        };
+        CashVoucher: {
+            note: string | null;
+            counterparty: string | null;
+            cancelled: boolean;
+            hasAccountSnapshot: boolean;
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            accountId: string;
+            accountName: string;
+            code: string;
+            amountVnd: string;
+            /** Format: date-time */
+            postedAt: string;
+            sourceKind: string;
+            /** Format: uuid */
+            sourceId: string;
+            sourceCode: string | null;
+        };
+        CashbookSettings: {
+            accounts: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                note: string;
+                /** @enum {string} */
+                kind: "CASH" | "BANK";
+                /** Format: uuid */
+                warehouseId: string | null;
+                active: boolean;
+                version: number;
+                bankCode: string | null;
+                bankNumber: string | null;
+                holder: string | null;
+                isDefault: boolean;
+            }[];
+            warehouses: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+            }[];
+            banks: string[];
+        };
+        CashFundCreate: {
+            /** Format: uuid */
+            requestId: string;
+            /** @enum {string} */
+            kind: "CASH";
+            name: string;
+            note: string;
+            /** Format: uuid */
+            warehouseId: string;
+        } | {
+            /** Format: uuid */
+            requestId: string;
+            /** @enum {string} */
+            kind: "BANK";
+            name: string;
+            note: string;
+            bankCode: string;
+            bankNumber: string;
+            holder: string;
+            isDefault: boolean;
+        };
+        CashFundUpdate: {
+            /** Format: uuid */
+            requestId: string;
+            expectedVersion: number;
+            name: string;
+            note: string;
+            active: boolean;
+            isDefault: boolean;
+            bankCode?: string;
+            bankNumber?: string;
+            holder?: string;
+        };
         CustomerProfilePolicy: {
             version: number;
             required: ("primaryPhone" | "email" | "gender" | "birthDate" | "profileAddress" | "facebook")[];
@@ -9315,6 +10277,7 @@ export interface components {
             originOrderCode?: string | null;
             canOpen: boolean;
             canCancel: boolean;
+            hasDeposit: boolean;
             /** @description POS thử chỉ nhận phiếu thủ công đủ điều kiện, không giao hàng. */
             canConvert: boolean;
             /** @description Thông tin lúc lập phiếu. Khách lẻ trả null. Ẩn cả trường nếu thiếu quyền xem khách, ẩn điện thoại và địa chỉ nếu thiếu quyền xem liên hệ. */
@@ -10061,6 +11024,7 @@ export interface components {
             hasMore: boolean;
         };
         User: {
+            cashbookWorkspace?: boolean;
             /** @description Máy chủ đã mở luồng Kiểm kho */
             stocktakeWorkspace?: boolean;
             /** Format: uuid */

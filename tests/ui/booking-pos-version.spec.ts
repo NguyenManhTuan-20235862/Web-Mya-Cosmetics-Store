@@ -8,8 +8,11 @@ test('walk-in sale sends the displayed booking version', async ({ page }) => {
   } }));
   await page.route('**/api/v1/bookings', route => route.fulfill({ json: {
     cashWarehouses: [{ id: warehouseId, name: 'Kho' }],
-    items: [{ id, code: 'DH000123', status: 'OPEN', version: 7, customer: null, canConvert: true,
+    items: [{ id, code: 'DH000123', status: 'OPEN', version: 7, customer: null, canConvert: true, hasDeposit: false,
       lines: [{ productId: 'c238489b-8088-4fd7-b7ae-5fb168c71de7', sku: 'M1', name: 'Son', quantity: 2, unitPriceVnd: '10000' }] }],
+  } }));
+  await page.route('**/api/v1/bookings/' + id + '/deposits', route => route.fulfill({ json: {
+    version: 7, canPost: true, availableVnd: '0', receipts: [], funds: [],
   } }));
   const path = '**/api/v1/bookings/' + id + '/confirm-local-pos';
   await page.route(path, route => route.fulfill({ json: { code: 'HD000123' } }));

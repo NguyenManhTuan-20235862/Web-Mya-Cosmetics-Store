@@ -1,3 +1,4 @@
+import { availableDepositAmount, bookingDeposits } from '../cashbook/booking-deposits.js';
 import { createHash } from 'node:crypto';
 import { sql, type Kysely } from 'kysely';
 import { z } from 'zod';
@@ -22,7 +23,7 @@ type Status = 'DRAFT' | 'OPEN' | 'CANCELLED' | 'COMPLETED';
 type Booking = { id: string; code: string; status: Status };
 type BookingLine = { productId: string; sku: string; name: string; unitId: string; unit: string;
   quantity: number; quantityBase: number; unitPriceVnd: string };
-type ListRecord = Booking & { createdAt: Date; note: string; originOrderCode: string | null; creator: string; version: number; canEdit: boolean; canOpen: boolean; canCancel: boolean; canConvert: boolean; lines: BookingLine[] };
+type ListRecord = Booking & { createdAt: Date; note: string; originOrderCode: string | null; creator: string; version: number; canEdit: boolean; canOpen: boolean; canCancel: boolean; canConvert: boolean; hasDeposit: boolean; lines: BookingLine[] };
 
 export async function listBookings(db: Kysely<Schema>, actorId: string, canViewOthers: boolean,
   capabilities: CustomerAccess & { canOpen: boolean; canCancel: boolean; canCancelOthers: boolean; canConvert?: boolean; canEdit?: boolean; canEditOthers?: boolean } = { canOpen: false, canCancel: false, canCancelOthers: false, canConvert: false }, query?: BookingSearch) {
@@ -56,6 +57,9 @@ export async function listBookings(db: Kysely<Schema>, actorId: string, canViewO
     )
     select b.id, b.code, b.status, b.created_at as "createdAt", b.note, b.origin_order_code as "originOrderCode", u.display_name as creator, b.version,
       b.customer_id is not null as identified, b.customer,
+      exists(select 1 from cashbook_cash_entries d where d.booking_id=b.id and d.entry_kind='DEPOSIT'
+        and d.amount_vnd+coalesce((select sum(r.amount_vnd) from cashbook_cash_entries r where r.refunds_id=d.id),0)
+        -coalesce((select a.amount_vnd from cashbook_deposit_allocations a where a.receipt_id=d.id),0)>0) as "hasDeposit",
       (${capabilities.canOpen} and b.status='DRAFT' and b.created_by=${actorId}
         and (b.customer_id is null or (b.customer is not null and (not b.shipping or ${capabilities.canViewContact ?? false})))) as "canOpen",
       (${capabilities.canEdit ?? false} and b.status in ('DRAFT','OPEN') and b.origin_order_code is null
@@ -180,6 +184,9 @@ export async function cancelBooking(db: Kysely<Schema>, actorId: string, id: str
     }
     if (current.status === 'COMPLETED') throw new Problem(409, 'BOOKING_COMPLETED', 'Phiếu đặt đã lập hóa đơn');
     if (current.status === 'CANCELLED') return { id, code: current.code, status: current.status };
+    if (availableDepositAmount(await bookingDeposits(trx,id))>0n) {
+      throw new Problem(409,'BOOKING_HAS_DEPOSIT','Phiếu còn cọc. Admin phải chọn hoàn cọc hoặc ghi lý do giữ cọc.');
+    }
     const { rows: [cancelled] } = await sql<Booking>`
       update bookings set status='CANCELLED', version=version+1, cancelled_at=now(), cancelled_by=${actorId}, cancellation_reason=${input.reason}
       where id=${id} returning id,code,status

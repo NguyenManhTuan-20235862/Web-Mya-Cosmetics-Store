@@ -14,7 +14,7 @@ export function useSession() {
   return useQuery({ queryKey: ['session'], queryFn: loadSession, refetchInterval: 30_000 });
 }
 
-export function getWorkspaceAccess(session: Pick<WorkspaceSession, 'role' | 'permissions' | 'stocktakeWorkspace'>) {
+export function getWorkspaceAccess(session: Pick<WorkspaceSession, 'role' | 'permissions' | 'stocktakeWorkspace' | 'cashbookWorkspace'>) {
   const isAdmin = session.role === 'ADMIN';
   const has = (permission: string) => isAdmin || session.permissions.includes(permission);
   const canViewProducts = has('product.view');
@@ -23,6 +23,7 @@ export function getWorkspaceAccess(session: Pick<WorkspaceSession, 'role' | 'per
   const canViewPurchaseReturns = canViewReceipts && has('purchase.return.view');
   return {
     isAdmin,
+    canAccessCashbook: isAdmin && session.cashbookWorkspace === true,
     has,
     canViewProducts,
     canCreateProduct: has('product.create'),

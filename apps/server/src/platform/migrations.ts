@@ -1,3 +1,6 @@
+import { up as bookingDeposits, down as rollbackBookingDeposits } from '../../migrations/051-cashbook-booking-deposits.js';
+import { up as cashbookVouchers, down as rollbackCashbookVouchers } from '../../migrations/050-cashbook-vouchers.js';
+import { up as cashbookAccounts, down as rollbackCashbookAccounts } from '../../migrations/049-cashbook-accounts.js';
 import { up as storeBranding, down as rollbackStoreBranding } from '../../migrations/039-store-branding.js';
 import { up as purchaseReturnPdf, down as rollbackPurchaseReturnPdf } from '../../migrations/040-purchase-return-pdf.js';
 import { up as storeProfile, down as rollbackStoreProfile } from '../../migrations/038-store-profile.js';
@@ -104,6 +107,9 @@ export const migrations = {
   '046_booking_customer': { up: bookingCustomer, down: rollbackBookingCustomer },
   '047_booking_edit': { up: bookingEdits, down: rollbackBookingEdits },
   '048_booking_pos_customer': { up: bookingPosCustomer, down: rollbackBookingPosCustomer },
+  '049_cashbook_accounts': { up: cashbookAccounts, down: rollbackCashbookAccounts },
+  '050_cashbook_vouchers': { up: cashbookVouchers, down: rollbackCashbookVouchers },
+  '051_cashbook_booking_deposits': { up: bookingDeposits, down: rollbackBookingDeposits },
   '052_pos_customer_snapshot': { up: posSnapshot, down: rollbackPosSnapshot },
 };
 

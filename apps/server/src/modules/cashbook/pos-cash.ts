@@ -41,9 +41,9 @@ export async function postPosCash(trx: Transaction<Schema>, actorId: string, acc
   }
   const code = await nextDocumentCode(trx, invoice ? 'PT' : 'PC');
   await sql`
-    insert into cashbook_cash_entries(account_id, code, amount_vnd, invoice_id, return_id, created_by, posted_at)
+    insert into cashbook_cash_entries(account_id, code, amount_vnd, invoice_id, return_id, created_by, posted_at, account_name_snapshot)
     values (${accountId}, ${code}, ${(invoice ? amount : -amount).toString()},
-      ${invoice ? source.id : null}, ${invoice ? null : source.id}, ${actorId}, ${at})
+      ${invoice ? source.id : null}, ${invoice ? null : source.id}, ${actorId}, ${at}, (select name from cashbook_cash_accounts where id=${accountId}))
   `.execute(trx);
   return code;
 }

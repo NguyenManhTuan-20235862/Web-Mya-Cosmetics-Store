@@ -1,0 +1,67 @@
+import { useMutation,useQueryClient } from '@tanstack/react-query';
+import { useState } from 'react';
+import { api } from '@mya/api-client';
+import { useCashbookRequest } from './cashbook-request.js';
+
+type Fund={id:string;name:string};
+export function CashbookMovementForm({funds}:{funds:Fund[]}) {
+  const cache=useQueryClient(),request=useCashbookRequest();
+  const [kind,setKind]=useState<'receipt'|'expense'|'transfer'>('receipt');
+  const [from,setFrom]=useState(''),[to,setTo]=useState(''),[amount,setAmount]=useState(''),[note,setNote]=useState('');
+  const [person,setPerson]=useState(''),[confirmed,setConfirmed]=useState(false),[saved,setSaved]=useState('');
+  const mutation=useMutation({mutationFn:async()=>{
+    const body={amountVnd:amount,note,confirmed:true as const};
+    const requestId=request.issue({kind,from,to,amount,note,person});
+    const reply=kind==='transfer'
+      ? await api.POST('/api/v1/cashbook/transfers',{body:{...body,requestId,fromAccountId:from,toAccountId:to}})
+      : await api.POST('/api/v1/cashbook/vouchers',{body:{...body,requestId,accountId:from,direction:kind,counterparty:person}});
+    if(!reply.data)throw new Error(reply.error?.detail??'Không ghi được phiếu.');
+    return 'entries' in reply.data?reply.data.entries.map(e=>e.code).join(', '):reply.data.code;
+  },onSuccess:async result=>{
+    request.finish();setSaved('Đã ghi '+result);setAmount('');setNote('');setPerson('');setConfirmed(false);
+    await cache.invalidateQueries({queryKey:['cashbook']});
+  }});
+  if(!funds.length)return <p>Thiết lập quỹ đang hoạt động trước khi ghi phiếu thử.</p>;
+  return <details><summary>Ghi thu, chi hoặc chuyển quỹ thử</summary>
+    <form onSubmit={e=>{e.preventDefault();if(confirmed&&!mutation.isPending){setSaved('');mutation.mutate();}}}>
+      <fieldset disabled={mutation.isPending} className="form-fields">
+        <label className="field">Thao tác <select value={kind} onChange={e=>{setKind(e.target.value as typeof kind);setConfirmed(false);}}>
+          <option value="receipt">Phiếu thu</option><option value="expense">Phiếu chi</option><option value="transfer">Chuyển quỹ</option>
+        </select></label>
+        <label className="field">{kind==='transfer'?'Quỹ chuyển đi':'Quỹ'}
+          <select required value={from} onChange={e=>{setFrom(e.target.value);setConfirmed(false);}}>
+            <option value="">Chọn quỹ</option>{funds.map(f=><option key={f.id} value={f.id}>{f.name}</option>)}
+          </select></label>
+        {kind==='transfer'?<label className="field">Quỹ nhận <select required value={to===from?'':to} onChange={e=>{setTo(e.target.value);setConfirmed(false);}}>
+          <option value="">Chọn quỹ nhận</option>{funds.filter(f=>f.id!==from).map(f=><option key={f.id} value={f.id}>{f.name}</option>)}
+        </select></label>:<label className="field">Người nộp/nhận<input required maxLength={150} value={person}
+          onChange={e=>{setPerson(e.target.value);setConfirmed(false);}}/></label>}
+        <label className="field">Số tiền VND <input inputMode="numeric" pattern="[1-9][0-9]{0,17}" required value={amount}
+          onChange={e=>{setAmount(e.target.value);setConfirmed(false);}}/></label>
+        <label className="field">Diễn giải<textarea required maxLength={500} value={note} onChange={e=>{setNote(e.target.value);setConfirmed(false);}}/></label>
+        <label><input type="checkbox" checked={confirmed} onChange={e=>setConfirmed(e.target.checked)}/> Xác nhận khoản tiền đã thực hiện (dữ liệu thử)</label>
+        <button type="submit" className="button" disabled={!confirmed}>Ghi phiếu</button>
+      </fieldset>
+      {saved&&<p role="status">{saved}</p>}{mutation.error&&<p role="alert">{mutation.error.message}</p>}
+    </form></details>;
+}
+
+export function CashbookVoidForm({id,transfer}:{id:string;transfer:boolean}) {
+  const request=useCashbookRequest(),cache=useQueryClient();
+  const [reason,setReason]=useState(''),[confirmed,setConfirmed]=useState(false);
+  const mutation=useMutation({mutationFn:async()=>{
+    const options={params:{path:{id}},body:{reason,confirmed:true as const,requestId:request.issue({id,transfer,reason})}};
+    const reply=transfer?await api.POST('/api/v1/cashbook/transfers/{id}/void',options):await api.POST('/api/v1/cashbook/vouchers/{id}/void',options);
+    if(!reply.data)throw new Error(reply.error?.detail??'Không hủy được phiếu.');
+    return reply.data;
+  },onSuccess:async()=>{request.finish();await cache.invalidateQueries({queryKey:['cashbook']});}});
+  return <details><summary>{transfer?'Hủy cả hai vế chuyển quỹ':'Hủy phiếu lập tay'}</summary>
+    <form onSubmit={e=>{e.preventDefault();if(confirmed&&!mutation.isPending)mutation.mutate();}}>
+      <fieldset disabled={mutation.isPending} className="form-fields">
+        <label className="field">Lý do hủy <textarea required maxLength={500} value={reason} onChange={e=>{setReason(e.target.value);setConfirmed(false);}}/></label>
+        <label><input type="checkbox" checked={confirmed} onChange={e=>setConfirmed(e.target.checked)}/> Xác nhận tạo bút toán đảo, giữ nguyên phiếu gốc</label>
+        <button type="submit" className="button secondary" disabled={!confirmed}>Xác nhận hủy</button>
+      </fieldset>
+      {mutation.error&&<p role="alert">{mutation.error.message}</p>}
+    </form></details>;
+}

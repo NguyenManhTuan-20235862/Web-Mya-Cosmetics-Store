@@ -77,8 +77,9 @@ beforeAll(async () => {
   await root.schema.createSchema(schema).execute();
   url.searchParams.set('options', '-csearch_path=' + schema);
   db = makeDb(url.href);
+  const legacySchema = '038_store_profile';
   for (const [key, migration] of Object.entries(migrations)) {
-    if (key > '038_store_profile') break;
+    if (key > legacySchema) break;
     await db.transaction().execute(trx => migration.up(trx as unknown as Parameters<typeof migration.up>[0]));
   }
   const owner = await account('ADMIN');
@@ -106,7 +107,9 @@ beforeAll(async () => {
   legacyDocId = (await db.insertInto('documents').values({ receipt_id: old, snapshot: JSON.stringify(legacy),
     status: 'PENDING', object_key: null, sha256: null }).returning('id').executeTakeFirstOrThrow()).id;
   await db.insertInto('jobs').values({ document_id: legacyDocId, status:'PENDING', lease_until: null, claim_token: null, last_error: null }).execute();
-  for (const migration of [migrations['039_store_branding'], migrations['040_purchase_return_pdf']]) {
+  // Upgrade the historical fixture to the full schema used by the current receipt writer.
+  for (const [key, migration] of Object.entries(migrations)) {
+    if (key <= legacySchema) continue;
     await db.transaction().execute(trx => migration.up(trx as unknown as Parameters<typeof migration.up>[0]));
   }
   await new Promise<void>(resolve => { s3.listen(0, '127.0.0.1', resolve); });
@@ -218,6 +221,9 @@ it.skipIf(!browserRequired)('keeps historic logos and metadata through S3, recei
   expect((await competingUpload).statusCode).toBe(409);
   expect((await read(profile)).json()).toMatchObject({ name: 'Mya A', logo: { id: aId }, version: 3 });
   const receiptA = await postedReceipt('10000', 8, '120000.125');
+  const payment = await sql`select account_name_snapshot from cashbook_cash_entries
+    where purchase_receipt_id = ${receiptA.id}`.execute(db);
+  expect(payment.rows).toEqual([{ account_name_snapshot: 'Quỹ nghiệm thu' }]);
   const source = await read('/api/v1/purchase-return-sources/' + receiptA.id);
   expect(source.statusCode, source.body).toBe(200);
   const sourceLine = source.json().lines[0].id;
