@@ -1,0 +1,88 @@
+import {createHash,randomUUID} from 'node:crypto';
+import {sql,type Kysely,type Transaction} from 'kysely';
+import {z} from 'zod';
+import type {Schema} from '../../platform/db.js';
+import {Problem} from '../../platform/problem.js';
+import {nextDocumentCode} from '../../platform/document-codes.js';
+import {priceAndLock,posCheckoutInput} from '../sales/pos-source.js';
+import {currentPriceList} from '../sales/pos-picker.js';
+import {lockActiveCustomer} from '../booking/booking-customer.js';
+
+export const uuid=z.uuid().toLowerCase();
+export const vnd=z.string().regex(/^(0|[1-9][0-9]{0,17})$/u);
+export const textValue=(max:number)=>z.string().trim().min(1).max(max).refine(value=>!/[\p{Cc}\p{Cs}]/u.test(value));
+export const version=z.number().int().min(1).max(2147483646);
+export const confirmation=z.literal(true);
+export const deliveryInput=z.strictObject({requestId:uuid,warehouseId:uuid,customerId:uuid,priceListId:uuid.optional(),
+  recipient:textValue(120),phone:z.string().trim().regex(/^\+?[0-9]{7,15}$/u),address:textValue(400),
+  expectedAt:z.iso.datetime({offset:true}).optional(),shippingVnd:vnd,expectedTotalVnd:vnd,confirmed:confirmation,
+  lines:posCheckoutInput.shape.lines});
+export const settingsInput=z.strictObject({expectedVersion:version,defaultDelivery:z.boolean()});
+const conflict=()=>new Problem(409,'DELIVERY_REPLAY_MISMATCH','Mã yêu cầu đã ghi nội dung khác.');
+export const digest=(data:unknown)=>createHash('sha256').update(JSON.stringify(data)).digest('hex');
+export async function requestLock(trx:Transaction<Schema>,namespace:string,actorId:string,requestId:string) {
+  await sql`select pg_advisory_xact_lock(hashtextextended(${'delivery:'+namespace+':'+actorId+':'+requestId},0))`.execute(trx);
+}
+export async function deliverySettings(db:Kysely<Schema>) {
+  return (await sql<{defaultDelivery:boolean;version:number}>`select default_delivery as "defaultDelivery",version
+    from delivery_settings where id`.execute(db)).rows[0]!;
+}
+export async function updateDeliverySettings(db:Kysely<Schema>,actorId:string,input:z.infer<typeof settingsInput>) {
+  return db.transaction().execute(async trx=>{
+    const {rows:[saved]}=await sql<{defaultDelivery:boolean;version:number}>`update delivery_settings set
+      default_delivery=${input.defaultDelivery},version=version+1 where id and version=${input.expectedVersion}
+      returning default_delivery as "defaultDelivery", version`.execute(trx);
+    if(!saved) throw new Problem(409,'DELIVERY_SETTINGS_CHANGED','Thiết lập đã thay đổi. Hãy tải lại.');
+    await trx.insertInto('audit_logs').values({actor_id:actorId,action:'delivery.settings_updated',entity_id:'00000000-0000-4000-8000-000000000056',
+      details:JSON.stringify({defaultDelivery:saved.defaultDelivery,version:saved.version})}).execute();
+    return saved;
+  });
+}
+export async function createDeliveryInvoice(db:Kysely<Schema>,actorId:string,input:z.infer<typeof deliveryInput>) {
+  const lines=[...input.lines].sort((a,b)=>(a.productId+'/'+a.unitId).localeCompare(b.productId+'/'+b.unitId));
+  const expectedAt=input.expectedAt?new Date(input.expectedAt):null;
+  const hash=digest([input.warehouseId,input.customerId,input.priceListId??null,input.recipient,input.phone,input.address,
+    expectedAt,input.shippingVnd,input.expectedTotalVnd,lines]);
+  return db.transaction().execute(async trx=>{
+    await requestLock(trx,'create',actorId,input.requestId);
+    const {rows:[existing]}=await sql<{id:string;code:string;invoiceId:string;invoiceCode:string;hash:string}>`
+      select s.id,s.code,i.id as "invoiceId",i.code as "invoiceCode",i.input_hash as hash from delivery_invoices i
+      join shipments s on s.invoice_id=i.id where i.created_by=${actorId} and i.request_id=${input.requestId}`.execute(trx);
+    if(existing) {
+      const {hash:previous,...result}=existing;
+      if(previous!==hash)throw conflict();
+      return result;
+    }
+    const customer=await lockActiveCustomer(trx,input.customerId,false);
+    const list=input.priceListId?await currentPriceList(trx,input.priceListId,true):null;
+    const priced=await priceAndLock(trx,lines,input.warehouseId,list?.id);
+    const requested=new Map<string,bigint>();
+    for(const l of priced) requested.set(l.productId,(requested.get(l.productId)??0n)+BigInt(l.quantityBase));
+    const balances=await trx.selectFrom('stock_balances').select(['product_id','on_hand']).where('warehouse_id','=',input.warehouseId)
+      .where('product_id','in',[...requested.keys()]).orderBy('product_id').forShare().execute();
+    const stock=new Map(balances.map(r=>[r.product_id,BigInt(r.on_hand)]));
+    if([...requested].some(([key,val])=>val>(stock.get(key)??0n))) {
+      throw new Problem(409,'DELIVERY_STOCK_SHORT','Tồn hiện tại không đủ để lập hóa đơn giao hàng.');
+    }
+    const goods=priced.reduce((sum,l)=>sum+BigInt(l.unitPriceVnd)*BigInt(l.quantity),0n),total=goods+BigInt(input.shippingVnd);
+    if(String(total)!==input.expectedTotalVnd)throw new Problem(409,'DELIVERY_TOTAL_CHANGED','Tổng tiền đã thay đổi.');
+    const invoiceId=randomUUID(),id=randomUUID(),at=new Date();
+    const invoiceCode=await nextDocumentCode(trx,'HD'),code=await nextDocumentCode(trx,'VD');
+    await sql`insert into delivery_invoices(id,code,warehouse_id,customer_id,customer_code,customer_name,created_by,
+      request_id,input_hash,created_at,goods_vnd,shipping_vnd,total_vnd,cod_vnd,status)
+      values(${invoiceId},${invoiceCode},${input.warehouseId},${customer.id},${customer.code},${customer.name},${actorId},
+        ${input.requestId},${hash},${at},${String(goods)},${input.shippingVnd},${String(total)},${String(total)},'PROCESSING')`.execute(trx);
+    await sql`insert into shipments(id,invoice_id,code,state,recipient,phone,address,created_at,expected_at)
+      values(${id},${invoiceId},${code},'PENDING',${input.recipient},${input.phone},${input.address},${at},${expectedAt})`.execute(trx);
+    for(const l of priced) {
+      await sql`insert into delivery_invoice_lines(id,invoice_id,product_id,unit_id,sku,name,unit_name,factor,quantity,quantity_base,unit_price_vnd)
+        values(${l.lineId},${invoiceId},${l.productId},${l.unitId},${l.sku},${l.name},${l.unitName},${l.factor},${l.quantity},${l.quantityBase},${l.unitPriceVnd})`.execute(trx);
+      await trx.updateTable('product_units').set({used:true}).where('product_id','=',l.productId).where('unit_id','=',l.unitId).execute();
+    }
+    await sql`insert into shipment_events(shipment_id,actor_id,request_id,input_hash,version,to_state,at)
+      values(${id},${actorId},${input.requestId},${hash},1,'PENDING',${at})`.execute(trx);
+    await trx.insertInto('audit_logs').values({actor_id:actorId,entity_id:id,action:'delivery.invoice_created',
+      details:JSON.stringify({invoiceId,invoiceCode,code,totalVnd:String(total)})}).execute();
+    return {id,code,invoiceId,invoiceCode};
+  });
+}

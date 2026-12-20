@@ -1,6 +1,8 @@
 import {useState} from 'react';
 import {useQuery} from '@tanstack/react-query';
-import {Link} from 'react-router';
+import {Link,useSearchParams} from 'react-router';
+import {DeliveryOrder} from '../delivery/DeliveryOrder.js';
+import {fetchDeliverySettings,settingsKey} from '../delivery/DeliverySettings.js';
 import {api,type paths} from '@mya/api-client';
 import {PosPayment} from './PosPayment.js';
 import {formatVnd} from '../cashbook/cashbook-request.js';
@@ -10,10 +12,17 @@ type Item=paths['/api/v1/pos/items']['get']['responses'][200]['content']['applic
 type Customer={id:string;code:string;name:string};
 type Line=Item&{quantity:number};
 const lineKey=(l:Item)=>l.productId+'/'+l.unitId;
+type Mode='quick'|'regular'|'delivery';
 export function PosWorkspace() {
+  const [query]=useSearchParams();
+  const settings=useQuery({queryKey:settingsKey,queryFn:({signal})=>fetchDeliverySettings(signal)});
+  if(settings.isPending)return <p role="status">Đang đọc thiết lập bán hàng…</p>;
+  return <PosCart initial={query.get('mode')==='delivery'||settings.data?.defaultDelivery?'delivery':'quick'}/>;
+}
+function PosCart({initial}:{initial:Mode}) {
   const [warehouseId,warehouse]=useState('');
   const [priceListId,priceList]=useState('');
-  const [mode,setMode]=useState<'quick'|'regular'>('quick');
+  const [mode,setMode]=useState<Mode>(initial);
   const [term,setTerm]=useState('');
   const [name,setName]=useState('');
   const [customer,setCustomer]=useState<Customer>();
@@ -26,7 +35,7 @@ export function PosWorkspace() {
     return r.data;
   }});
   const picked=warehouseId||options.data?.warehouses[0]?.id||'';
-  const items=useQuery({queryKey:['pos-items',picked,priceListId,term],enabled:!!picked&&(mode==='regular'||!!term.trim()),queryFn:async ({signal})=>{
+  const items=useQuery({queryKey:['pos-items',picked,priceListId,term],enabled:!!picked&&(mode!=='quick'||!!term.trim()),queryFn:async ({signal})=>{
     const r=await api.GET('/api/v1/pos/items',{signal,params:{query:{warehouseId:picked,...(priceListId&&{priceListId}),q:term}}});
     if(!r.data) throw new Error(r.error?.detail??'Không tải được hàng.');
     return r.data.items;
@@ -54,7 +63,7 @@ export function PosWorkspace() {
   }}>
     <h1>Bán hàng POS</h1><Link to="/orders/invoices">Hóa đơn</Link><p>Môi trường thử, không dùng cho giao dịch cửa hàng.</p>
     <fieldset disabled={locked}><legend>Giỏ bán hàng</legend><div className="form-fields">
-      <label className="field">Chế độ<select value={mode} onChange={e=>setMode(e.target.value==='quick'?'quick':'regular')}><option value="quick">Bán nhanh</option><option value="regular">Bán thường</option></select></label>
+      <label className="field">Chế độ<select value={mode} onChange={e=>setMode(e.target.value as Mode)}><option value="quick">Bán nhanh</option><option value="regular">Bán thường</option><option value="delivery">Bán giao hàng</option></select></label>
       <label className="field">Kho<select value={picked} onChange={e=>changeSource('warehouse',e.target.value)}>{options.data?.warehouses.map(w=><option key={w.id} value={w.id}>{w.name}</option>)}</select></label>
       <label className="field">Bảng giá<select value={priceListId} onChange={e=>changeSource('price',e.target.value)}><option value="">Bảng giá chung</option>
         {options.data?.priceLists.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
@@ -79,11 +88,15 @@ export function PosWorkspace() {
       <button type="button" onClick={()=>setLines(lines.filter(x=>lineKey(x)!==lineKey(l)))}>Bỏ dòng {l.sku}</button>
       {(demand.get(l.productId)??0)>l.onHand&&<span role="alert"> Tổng lượng quy đổi vượt tồn đã đọc.</span>}</li>)}</ul>
     <p><strong>Tổng tiền hàng: {formatVnd(String(total))}</strong></p></fieldset>
-    <PosPayment banks={options.data?.banks??[]} allowed={!!picked&&lines.length>0&&lines.length<=100
+    {mode==='delivery'?<DeliveryOrder goods={total} locked={locked} lock={lock}
+      cart={{warehouseId:picked,...(priceListId&&{priceListId}),...(customer&&{customerId:customer.id}),
+        lines:lines.map(l=>({productId:l.productId,unitId:l.unitId,quantity:l.quantity,expectedFactor:l.factor,expectedUnitPriceVnd:l.unitPriceVnd!}))}}
+      complete={r=>{setNotice('Đã lập '+r.invoiceCode+' · Vận đơn '+r.code);setLines([]);setCustomer(undefined);}}/>
+      :<PosPayment banks={options.data?.banks??[]} allowed={!!picked&&lines.length>0&&lines.length<=100
       &&total<=999999999999999999n&&lines.every(l=>(demand.get(l.productId)??0)<=l.onHand)}
       cart={{warehouseId:picked,...(priceListId&&{priceListId}),...(customer&&{customerId:customer.id}),expectedTotalVnd:String(total),
         lines:lines.map(l=>({productId:l.productId,unitId:l.unitId,quantity:l.quantity,expectedFactor:l.factor,expectedUnitPriceVnd:l.unitPriceVnd!}))}}
-      lock={lock} completed={r=>{setNotice('Đã lưu '+r.code+' · Tiền thối: '+formatVnd(r.changeVnd));setLines([]);setCustomer(undefined);}}/>
+      lock={lock} completed={r=>{setNotice('Đã lưu '+r.code+' · Tiền thối: '+formatVnd(r.changeVnd));setLines([]);setCustomer(undefined);}}/>}
     {notice&&<p role="status">{notice}</p>}
   </main>;
 }

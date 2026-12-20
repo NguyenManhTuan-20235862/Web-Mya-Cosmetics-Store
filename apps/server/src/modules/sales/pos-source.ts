@@ -102,7 +102,7 @@ type PosItem = {
   factor: number; quantity: number; quantityBase: number; unitPriceVnd: string; bookingLineId: string | null;
 };
 
-async function priceAndLock(
+export async function priceAndLock(
   trx: Transaction<Schema>, lines: (SaleInput['lines'][number] | BookingLine | Checkout['lines'][number])[], warehouseId: string,
   priceListId?:string,
 ): Promise<PosItem[]> {

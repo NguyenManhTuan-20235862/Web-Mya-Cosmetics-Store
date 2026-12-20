@@ -1,3 +1,4 @@
+import {Link} from 'react-router';
 import {useState} from 'react';
 import {useQuery} from '@tanstack/react-query';
 import {api,type paths} from '@mya/api-client';
@@ -25,7 +26,7 @@ export function Shipments() {
     if(!r.data)throw new Error(r.error?.detail??'Không tải được chi tiết.');
     return r.data;
   }});
-  return <section className="card"><h1>Vận đơn</h1><p>Dữ liệu môi trường thử.</p>
+  return <section className="card"><h1>Vận đơn</h1><p><Link to="/orders/pos?mode=delivery">Bán giao hàng</Link>{' · '}<Link to="/settings/delivery">Thiết lập Giao hàng</Link></p><p>Dữ liệu môi trường thử.</p>
     <div className="form-fields">
       <label className="field">Mã vận đơn / hóa đơn<input value={q} maxLength={100} onChange={e=>{search(e.target.value);go(1);}}/></label>
       <label className="field">Trạng thái<select value={state} onChange={e=>{filter(e.target.value as State|'');go(1);}}>
