@@ -5,8 +5,8 @@ import { formatVnd,useCashbookRequest } from '../cashbook/cashbook-request.js';
 import { BookingCashTest } from './BookingCashTest.js';
 
 type Mode='receive'|'refund'|'cancel-refund'|'cancel-keep';
-export function BookingDepositPanel({id,code,gross,warehouses,disabled,onSuccess,onChanged}:{
-  id:string;code:string;gross:bigint;warehouses:{id:string;name:string}[];disabled:boolean;
+export function BookingDepositPanel({id,version,code,gross,warehouses,disabled,onSuccess,onChanged}:{
+  id:string;version:number | undefined;code:string;gross:bigint;warehouses:{id:string;name:string}[];disabled:boolean;
   onSuccess:(code:string)=>Promise<void>;onChanged:()=>Promise<unknown>;
 }) {
   const cache=useQueryClient(),request=useCashbookRequest();
@@ -36,7 +36,13 @@ export function BookingDepositPanel({id,code,gross,warehouses,disabled,onSuccess
       cache.invalidateQueries({queryKey:['cashbook']}),onChanged()]);
   }});
   if(info.isPending)return <p role="status">Đang tải tiền cọc…</p>;
-  if(!info.data)return <p role="alert">{info.error?.message??'Không đọc được cọc.'}</p>;
+  if(!info.data || info.isError || info.data.version !== version) {
+    return <>
+      <p role="alert">{info.error?.message ?? 'Phiếu đặt và tiền cọc khác phiên bản. Hãy tải lại trước khi tiếp tục.'}</p>
+      <button type="button" className="button secondary" disabled={disabled || info.isFetching || mutation.isPending}
+        onClick={() => Promise.all([info.refetch(), onChanged()])}>Tải lại phiếu và tiền cọc</button>
+    </>;
+  }
   const deposit=BigInt(info.data.availableVnd);
   const remaining=gross-deposit;
   const hasDeposit=deposit>0n;
@@ -68,7 +74,7 @@ export function BookingDepositPanel({id,code,gross,warehouses,disabled,onSuccess
       {result && <p role="status">{result}</p>}
       {mutation.error && <p role="alert">{mutation.error.message}</p>}
     </details>
-    {remaining>=0n && warehouses.length>0 && <BookingCashTest key={info.data.version} bookingId={id} version={info.data.version}
+    {info.data.canPost && remaining>=0n && warehouses.length>0 && <BookingCashTest key={version} bookingId={id} version={version}
       code={code} warehouses={warehouses} disabled={disabled||mutation.isPending} amount={remaining} appliedDeposit={deposit}
       onSuccess={async invoice=>{await cache.invalidateQueries({queryKey:['cashbook']});await onSuccess(invoice);}}/>}
   </>;

@@ -32,7 +32,7 @@ export function BookingCashTest({ bookingId, version, code, amount, appliedDepos
     event.preventDefault();
     if (valid && !disabled && !sale.isPending) sale.mutate();
   }}>
-    <p>Bản thử: bán tại quầy, toàn bộ phiếu, không cọc và không giao hàng. Chỉ trừ tồn thử khi xác nhận.</p>
+    <p>Bán thử toàn bộ phiếu tại quầy, không giao hàng. Chỉ trừ tồn thử khi xác nhận.</p>
     <p>Tổng theo giá đã lưu: {(amount + appliedDeposit).toLocaleString('vi-VN')} ₫</p>
     {appliedDeposit > 0n && <p>Cấn cọc {appliedDeposit.toLocaleString('vi-VN')} ₫. Thu thêm {amount.toLocaleString('vi-VN')} ₫.</p>}
     <label className="field">Kho bán thử
@@ -47,7 +47,7 @@ export function BookingCashTest({ bookingId, version, code, amount, appliedDepos
       <input required inputMode="numeric" maxLength={18} value={cash} disabled={disabled || sale.isPending}
         onChange={event => { setCash(event.target.value.trim()); setKey(crypto.randomUUID()); sale.reset(); }} />
     </label>
-    {cash !== '' && cash !== amount.toString() && <p>Nhập đúng tổng tiền của phiếu, không dùng dấu phân cách.</p>}
+    {cash !== '' && cash !== amount.toString() && <p>Nhập đúng số tiền còn phải thu, không dùng dấu phân cách.</p>}
     {sale.error && <p role="alert">{sale.error.message}</p>}
     <button type="submit" className="button" disabled={!valid || disabled || sale.isPending}>Xác nhận hóa đơn thử</button>
     <button type="button" className="button secondary" disabled={sale.isPending} onClick={() => setExpanded(false)}>Quay lại</button>
