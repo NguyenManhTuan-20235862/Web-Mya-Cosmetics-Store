@@ -57,7 +57,7 @@ afterAll(async()=>{await app?.close();storage?.destroy();await db?.destroy();
 });
 const sale=(extra:object={})=>({requestId:randomUUID(),warehouseId:warehouse,expectedTotalVnd:'10000',
   cashTenderVnd:'10000',bankVnd:'0',confirmed:true,
-  lines:[{productId:product,unitId:unit,quantity:1,expectedUnitPriceVnd:'10000'}],...extra});
+  lines:[{productId:product,unitId:unit,quantity:1,expectedFactor:1,expectedUnitPriceVnd:'10000'}],...extra});
 const funds=async(id:string)=>(await sql<{amount:string}>`select amount_vnd::text as amount from cashbook_cash_entries where invoice_id=${id} order by amount_vnd`.execute(db)).rows.map(r=>r.amount);
 const stock=async()=>(await db.selectFrom('stock_balances').select('on_hand').where('product_id','=',product).executeTakeFirstOrThrow()).on_hand;
 
@@ -145,7 +145,7 @@ it('uses the selected active price list, snapshots its name and does not reuse a
     .returning('id').executeTakeFirstOrThrow();
   await db.insertInto('sale_price_overrides').values({price_list_id:listId,product_id:product,unit_id:unit,price_vnd:'8000'}).execute();
   const chosen=sale({priceListId:listId,expectedTotalVnd:'8000',cashTenderVnd:'0',bankVnd:'8000',bankAccountId:bank,
-    lines:[{productId:product,unitId:unit,quantity:1,expectedUnitPriceVnd:'8000'}]});
+    lines:[{productId:product,unitId:unit,quantity:1,expectedFactor:1,expectedUnitPriceVnd:'8000'}]});
   const saved=await post('/pos/checkout',chosen);
   expect(await funds(saved.id)).toEqual(['8000']);
   await db.updateTable('sale_price_lists').set({name:'Bảng đổi tên',active:false}).where('id','=',listId).execute();
@@ -165,6 +165,43 @@ it('paginates invoices with identical timestamps without duplicates',async()=>{
   expect(ids).toHaveLength(25);expect(new Set(ids).size).toBe(25);
 });
 
+it('requires the selected conversion factor and rolls back stale checkout before posting',async()=>{
+  const box=(await db.insertInto('units').values({name:'Hộp',normalized_name:'hộp'}).returning('id').executeTakeFirstOrThrow()).id;
+  await sql`insert into product_units(product_id,unit_id,factor,sale_price_vnd,active,direct_sale)
+    values (${product},${box},2,10000,true,true)`.execute(db);
+  const picked=(await call('GET','/pos/items?warehouseId='+warehouse)).json().items.find((x:{unitId:string})=>x.unitId===box);
+  expect(picked.factor).toBe(2);
+  const before=await stock();
+  const line={productId:product,unitId:box,quantity:1,expectedUnitPriceVnd:picked.unitPriceVnd};
+  expect((await call('POST','/pos/checkout',sale({lines:[line]}))).statusCode).toBe(422);
+  await sql`update product_units set factor=6 where product_id=${product} and unit_id=${box} and not used`.execute(db);
+  const request=sale({lines:[{...line,expectedFactor:picked.factor}]});
+  const stale=await call('POST','/pos/checkout',request);
+  expect(stale.statusCode).toBe(409);
+  expect(stale.json().code).toBe('POS_FACTOR_CHANGED');
+  expect(await stock()).toBe(before);
+  expect((await sql`select id from sales_pos_invoices where request_id=${request.requestId}`.execute(db)).rows).toHaveLength(0);
+  const valid=await post('/pos/checkout',sale({lines:[{...line,expectedFactor:6}]}));
+  expect(await funds(valid.id)).toEqual(['10000']);
+  expect(await stock()).toBe(before-6);
+});
+
+it('hides ledger links when the receipt amount matches but its account does not',async()=>{
+  const invoice=await post('/pos/checkout',sale());
+  const movement=(await sql<{id:string}>`select id from stock_movements where document_id=${invoice.id}`.execute(db)).rows[0]!.id;
+  const source=async()=> (await readPosLedgerSources(db,[movement])).get(movement);
+  expect(await source()).toMatchObject({code:invoice.code,voucherCode:expect.any(String)});
+  const original=(await sql<{account_id:string}>`select account_id from cashbook_cash_entries where invoice_id=${invoice.id}`.execute(db)).rows[0]!;
+  try {
+    await sql`update cashbook_cash_entries set account_id=${bank} where invoice_id=${invoice.id}`.execute(db);
+    expect((await call('GET','/cashbook/reconciliation')).json().checks.brokenInvoices).toBe(1);
+    expect(await source()).toBeUndefined();
+  } finally {
+    await sql`update cashbook_cash_entries set account_id=${original.account_id} where invoice_id=${invoice.id}`.execute(db);
+  }
+  expect((await call('GET','/cashbook/reconciliation')).json().checks.brokenInvoices).toBe(0);
+});
+
 it('blocks changed price, inactive customers and over-selling before finalizing',async()=>{
   const before=await stock();
   await db.updateTable('products').set({sale_price_vnd:'12000'}).where('id','=',product).execute();
@@ -172,7 +209,7 @@ it('blocks changed price, inactive customers and over-selling before finalizing'
   await db.updateTable('customers').set({active:false}).where('id','=',customer).execute();
   expect((await call('POST','/pos/checkout',sale({customerId:customer}))).json().code).toBe('BOOKING_CUSTOMER_UNAVAILABLE');
   const r=await call('POST','/pos/checkout',sale({expectedTotalVnd:'1200000',cashTenderVnd:'1200000',
-    lines:[{productId:product,unitId:unit,quantity:100,expectedUnitPriceVnd:'12000'}]}));
+    lines:[{productId:product,unitId:unit,quantity:100,expectedFactor:1,expectedUnitPriceVnd:'12000'}]}));
   expect(r.statusCode).toBe(409);
   expect(await stock()).toBe(before);
 });

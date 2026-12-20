@@ -13,6 +13,7 @@
     "/api/v1/pos/checkout": {
       "post": {
         "operationId": "checkoutPos",
+        "description": "Đối chiếu giá và hệ số quy đổi đã chọn với dữ liệu đã khóa trước khi ghi hóa đơn. Nếu hệ số thay đổi, trả 409 POS_FACTOR_CHANGED và yêu cầu chọn lại hàng.",
         "requestBody": {
           "required": true,
           "content": {
@@ -75,6 +76,7 @@
                         "productId",
                         "unitId",
                         "quantity",
+                        "expectedFactor",
                         "expectedUnitPriceVnd"
                       ],
                       "properties": {
@@ -88,6 +90,11 @@
                         },
                         "quantity": {
                           "type": "integer"
+                        },
+                        "expectedFactor": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 2147483647
                         },
                         "expectedUnitPriceVnd": {
                           "type": "string",

@@ -13,6 +13,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /** @description Đối chiếu giá và hệ số quy đổi đã chọn với dữ liệu đã khóa trước khi ghi hóa đơn. Nếu hệ số thay đổi, trả 409 POS_FACTOR_CHANGED và yêu cầu chọn lại hàng. */
         post: operations["checkoutPos"];
         delete?: never;
         options?: never;
@@ -11942,6 +11943,7 @@ export interface operations {
                         /** Format: uuid */
                         unitId: string;
                         quantity: number;
+                        expectedFactor: number;
                         expectedUnitPriceVnd: string;
                     }[];
                     /** @enum {boolean} */

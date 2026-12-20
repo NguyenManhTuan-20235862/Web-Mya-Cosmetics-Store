@@ -21,13 +21,24 @@ export function PosPayment({cart,banks,allowed,lock,completed}:{cart:Cart;banks:
   const [error,setError]=useState('');
   const busy=useRef(false);
   const waiting=pending||!!attempt;
+  // Keep the frozen retry payload, but never carry consent to a different sale.
+  const cartKey=JSON.stringify(cart);
+  const [reviewedCart,setReviewedCart]=useState(cartKey);
+  function resetConsent() {
+    confirm(false);
+    setCredit(false);
+  }
+  if (reviewedCart!==cartKey) {
+    setReviewedCart(cartKey);
+    resetConsent();
+  }
   const cashValue=BigInt(cash||'0'),bankValue=BigInt(bank||'0'),total=BigInt(cart.expectedTotalVnd);
   const difference=total-bankValue;
   const change=difference>=0n&&cashValue>difference?cashValue-difference:0n;
   const ready=allowed&&confirmed&&bankValue<=total&&(bankValue===0n||!!bankId)&&(cashValue>=difference||Boolean(cart.customerId&&credit))
     &&!(difference===0n&&cashValue>0n);
   function edit(value:string,set:(v:string)=>void) {
-    if(/^\d{0,18}$/u.test(value)){set(value);confirm(false);}
+    if(/^\d{0,18}$/u.test(value)){set(value);resetConsent();}
   }
   async function submit() {
     if(busy.current||(!attempt&&!ready)) return;
@@ -39,11 +50,11 @@ export function PosPayment({cart,banks,allowed,lock,completed}:{cart:Cart;banks:
       if(!r.data) {
         const message=r.error?.detail??'Chưa xác minh được kết quả.';
         if(r.error?.code!=='POS_REPLAY_MISMATCH'&&r.response.status>=400&&r.response.status<500&&(!attempt||r.response.status===409||r.response.status===422)) {
-          setAttempt(undefined);lock(false);confirm(false);setError(message);
+          setAttempt(undefined);lock(false);resetConsent();setError(message);
         } else setError(message+' Hãy gửi lại cùng yêu cầu để kiểm tra.');
         return;
       }
-      setAttempt(undefined);lock(false);setCash('');setBank('');bankAccount('');confirm(false);setCredit(false);completed(r.data);
+      setAttempt(undefined);lock(false);setCash('');setBank('');bankAccount('');resetConsent();completed(r.data);
       await Promise.all([cache.invalidateQueries({queryKey:['invoices']}),cache.invalidateQueries({queryKey:['pos-items']}),
         cache.invalidateQueries({queryKey:['cashbook']})]);
     } catch {
@@ -54,7 +65,7 @@ export function PosPayment({cart,banks,allowed,lock,completed}:{cart:Cart;banks:
     <div className="form-fields">
       <label className="field">Tiền mặt khách đưa<input inputMode="numeric" value={cash} disabled={waiting} onChange={e=>edit(e.target.value,setCash)}/></label>
       <label className="field">Chuyển khoản đã nhận<input inputMode="numeric" value={bank} disabled={waiting} onChange={e=>edit(e.target.value,setBank)}/></label>
-      {bankValue>0n&&<label className="field">Tài khoản nhận<select value={bankId} disabled={waiting} onChange={e=>{bankAccount(e.target.value);confirm(false);}}>
+      {bankValue>0n&&<label className="field">Tài khoản nhận<select value={bankId} disabled={waiting} onChange={e=>{bankAccount(e.target.value);resetConsent();}}>
         <option value="">Chọn tài khoản</option>{banks.map(b=><option key={b.id} value={b.id}>{b.name}</option>)}
       </select></label>}
     </div>

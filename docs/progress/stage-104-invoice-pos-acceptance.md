@@ -22,4 +22,11 @@ Nền `main` tại `fb135ee`. Chỉ Admin, Vite DEV và máy chủ với `LOCAL_
 - Hồi quy đầy đủ PostgreSQL 18 với collation ICU, chạy tuần tự: 51 bộ/254 ca xanh. Sau đó chạy lại 9/9 ca riêng Hóa đơn & POS trước khi bàn giao, gồm thêm bảng giá hiệu lực và phân trang khi cùng timestamp.
 - Chromium E2E: từ trang Hóa đơn sang POS, F3, chọn SKU, khách đưa 20.000 ₫ cho đơn 10.000 ₫, ghi quỹ đúng 10.000 ₫; mở bản lưu và xuất PDF tại hai chế độ K80/A4. Chưa dùng phần cứng in thật.
 - 62 unit, ESLint phạm vi thay đổi, typecheck, build toàn workspace và OpenAPI/client sinh lại đều đạt. Build báo cảnh báo kích thước gói, không chặn.
-- Không push, không mở PR, không merge, không chạy migration ngoài DB thử.
+- Không chạy migration ngoài DB thử.
+
+## Hồi quy sau review chặng 104
+
+- [x] B01. POS yêu cầu xác nhận lại thanh toán và khoản phải thu khi đổi khách, giỏ hàng, kho, bảng giá, số tiền hoặc tài khoản nhận. Khi gửi lại sau lỗi 503, POS giữ nguyên nội dung và mã yêu cầu.
+- [x] B02. Mỗi dòng thanh toán gửi `expectedFactor`. Thiếu hệ số trả 422. Khi hệ số đổi từ 2 sang 6, máy chủ trả 409 `POS_FACTOR_CHANGED`, giữ nguyên tồn và không tạo hóa đơn. Chọn lại hệ số 6 mới xuất 6 đơn vị cơ bản.
+- [x] M01. Thẻ kho và Sổ quỹ cùng kiểm tra tổng tiền, tài khoản và phương thức thu. Phiếu thu đủ tiền nhưng sai quỹ bị báo lệch và không được gắn vào dòng thẻ kho.
+- [x] Bản ghép cục bộ đạt 62/62 ca đơn vị, 258/258 ca tích hợp PostgreSQL, 174/174 ca giao diện và một ca E2E bán tại quầy qua API rồi tạo PDF K80 và A4. Kiểm tra kiểu, lint và build đều đạt.

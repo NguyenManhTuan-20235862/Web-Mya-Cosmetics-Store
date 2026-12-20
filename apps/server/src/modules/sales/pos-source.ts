@@ -27,7 +27,7 @@ export const confirmLocalPosInput = z.strictObject({
   lines: z.array(z.strictObject({ productId: uuid, unitId: uuid, quantity })).min(1).max(100)
     .refine(lines => new Set(lines.map(line => line.productId + '/' + line.unitId)).size === lines.length),
 });
-const checkoutLine=z.strictObject({productId:uuid,unitId:uuid,quantity,expectedUnitPriceVnd:amount});
+const checkoutLine=z.strictObject({productId:uuid,unitId:uuid,quantity,expectedFactor:quantity,expectedUnitPriceVnd:amount});
 export const posCheckoutInput=z.strictObject({
   requestId:uuid,warehouseId:uuid,customerId:uuid.optional(),priceListId:uuid.optional(),expectedTotalVnd:amount,
   cashTenderVnd:amount,bankVnd:amount,bankAccountId:uuid.optional(),confirmed:z.literal(true),allowReceivable:z.literal(true).optional(),
@@ -130,6 +130,9 @@ async function priceAndLock(
     if (!unit || !unit.active || !unit.direct_sale) throw invalid();
     const isBase = product.base_unit_id === line.unitId;
     if (isBase ? unit.factor !== 1 : unit.factor < 2) throw invalid();
+    if ('expectedFactor' in line && line.expectedFactor !== unit.factor) {
+      throw new Problem(409, 'POS_FACTOR_CHANGED', 'Hệ số quy đổi đã thay đổi. Hãy chọn lại mặt hàng trước khi thanh toán.');
+    }
     const snapshot = 'bookingLineId' in line ? line : null;
     if (snapshot && unit.factor !== snapshot.factor) throw invalid();
     // Linked sales honor the saved price; standalone conversion units require explicit prices.

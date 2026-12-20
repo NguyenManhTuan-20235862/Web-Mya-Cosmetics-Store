@@ -82,7 +82,7 @@ export function PosWorkspace() {
     <PosPayment banks={options.data?.banks??[]} allowed={!!picked&&lines.length>0&&lines.length<=100
       &&total<=999999999999999999n&&lines.every(l=>(demand.get(l.productId)??0)<=l.onHand)}
       cart={{warehouseId:picked,...(priceListId&&{priceListId}),...(customer&&{customerId:customer.id}),expectedTotalVnd:String(total),
-        lines:lines.map(l=>({productId:l.productId,unitId:l.unitId,quantity:l.quantity,expectedUnitPriceVnd:l.unitPriceVnd!}))}}
+        lines:lines.map(l=>({productId:l.productId,unitId:l.unitId,quantity:l.quantity,expectedFactor:l.factor,expectedUnitPriceVnd:l.unitPriceVnd!}))}}
       lock={lock} completed={r=>{setNotice('Đã lưu '+r.code+' · Tiền thối: '+formatVnd(r.changeVnd));setLines([]);setCustomer(undefined);}}/>
     {notice&&<p role="status">{notice}</p>}
   </main>;
