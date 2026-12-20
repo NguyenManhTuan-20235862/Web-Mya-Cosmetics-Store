@@ -127,6 +127,54 @@ it('grants only supported trial booking actions and revokes read access in the e
   expect((await get(endpoint, staff.cookie)).statusCode).toBe(403);
 });
 
+it('checks customer and shipping permissions on booking writes and redacts snapshots after revocation', async () => {
+  const staff = await createAccount();
+  const endpoint = '/api/v1/bookings';
+  const headers = { origin, cookie: staff.cookie };
+  const grant = async (...extra: string[]) => {
+    const url = path(staff.id);
+    const { version } = (await get(url, owner.cookie)).json();
+    const permissions = ['product.view', 'product.saleprice.view', 'booking.view', 'booking.create', ...extra];
+    expect((await put(url, owner.cookie, { version, permissions })).statusCode).toBe(200);
+  };
+  const { id: customerId } = await db.insertInto('customers').values({
+    code: 'KH87', name: 'Khách thử', primary_phone: '0900000087', created_by: owner.id,
+  }).returning('id').executeTakeFirstOrThrow();
+  const { id: shippingAddressId } = await db.insertInto('customer_addresses').values({
+    customer_id: customerId, purpose: 'SHIPPING', label: 'Nhà', recipient: 'An', phone: '0900000088',
+    address_line: 'Địa chỉ thử', province_code: '01', ward_code: '00004',
+  }).returning('id').executeTakeFirstOrThrow();
+  const { id: unitId } = await db.insertInto('units').values({ name: 'ĐVT 87', normalized_name: 'dvt 87' })
+    .returning('id').executeTakeFirstOrThrow();
+  const { id: productId } = await db.insertInto('products').values({
+    product_group_id: null, sku: 'ORDER87', name: 'Hàng thử', base_unit_id: unitId, sale_price_vnd: '10000',
+  }).returning('id').executeTakeFirstOrThrow();
+  await db.insertInto('product_units').values({ product_id: productId, unit_id: unitId, factor: 1,
+    direct_sale: true, sale_price_vnd: '10000' }).onConflict(c => c.columns(['product_id', 'unit_id']).doNothing()).execute();
+  const draft = { requestId: randomUUID(), customerId, lines: [{ productId, quantity: 1 }] };
+  const create = (payload: object) => app.inject({ method: 'POST', url: endpoint, headers, payload });
+  const list = async () => (await get(endpoint, staff.cookie)).json().items;
+  await grant();
+  expect((await create(draft)).statusCode).toBe(403);
+  await grant('customer.view');
+  expect((await create({ ...draft, shippingAddressId })).statusCode).toBe(403);
+  expect(await list()).toEqual([]);
+  await grant('customer.view', 'customer.sensitive.view');
+  const created = await create({ ...draft, shippingAddressId });
+  expect(created.statusCode).toBe(201);
+  const open = () => app.inject({ method: 'POST', url: endpoint + '/' + created.json().id + '/open', headers });
+  expect((await list())[0].customer).toMatchObject({ id: customerId, primaryPhone: '0900000087',
+    shippingAddress: { id: shippingAddressId, addressLine: 'Địa chỉ thử' } });
+  await grant('customer.view');
+  expect((await list())[0].customer).toEqual({ id: customerId, code: 'KH87', name: 'Khách thử' });
+  expect((await open()).statusCode).toBe(403);
+  await grant();
+  expect((await list())[0]).not.toHaveProperty('customer');
+  expect((await get(endpoint + '?q=KH87', staff.cookie)).json().items).toEqual([]);
+  await grant('customer.view', 'customer.sensitive.view');
+  expect((await open()).statusCode).toBe(200);
+});
+
 it('separates own and assigned receipts from others, independently of the right to edit', async () => {
   const staff = await createAccount();
   const other = await createAccount();

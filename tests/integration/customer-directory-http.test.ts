@@ -254,7 +254,23 @@ it('stores versioned Admin-only required fields, enforces them atomically, and e
 
 const ids = (body: { items: Array<{ id: string }> }) => body.items.map(row => row.id);
 
-it('finds Vietnamese names and codes, treats wildcard characters as literal, and applies date and status together', async () => {
+it('filters by status and Vietnam calendar day across local midnight', async () => {
+  // Scope both days to these fixtures, even when other tests create customers today.
+  const baseRow = { name: 'Mốc ngày', created_by: owner.id };
+  const [before, midnight, inactive] = await db.insertInto('customers').values([
+    { ...baseRow, code: 'DATE-1', created_at: new Date('2026-12-19T23:59:59+07:00') },
+    { ...baseRow, code: 'DATE-2', created_at: new Date('2026-12-20T00:00:00+07:00') },
+    { ...baseRow, code: 'DATE-3', created_at: new Date('2026-12-20T00:00:01+07:00'), active: false },
+  ]).returning('id').execute();
+  const matches = async (day: string, status: 'active' | 'inactive') =>
+    ids((await search({ q: 'DATE-', createdFrom: day, createdTo: day, status }, owner.cookie)).json());
+  expect(await matches('2026-12-19', 'active')).toEqual([before!.id]);
+  expect(await matches('2026-12-20', 'active')).toEqual([midnight!.id]);
+  expect(await matches('2026-12-20', 'inactive')).toEqual([inactive!.id]);
+  expect((await search({ createdFrom: '2026-12-20', createdTo: '2026-12-19' }, owner.cookie)).statusCode).toBe(422);
+});
+
+it('finds Vietnamese names and codes, treats wildcard characters as literal, and paginates results', async () => {
   for (const q of ['do my', 'ĐỖ MỸ', 'KH001']) {
     const answer = await search({ q }, owner.cookie);
     expect(answer.statusCode).toBe(200);
@@ -262,9 +278,6 @@ it('finds Vietnamese names and codes, treats wildcard characters as literal, and
     expect(answer.headers['cache-control']).toBe('no-store');
   }
   expect(ids((await search({ q: '%_' }, owner.cookie)).json())).toEqual([stopped]);
-  expect(ids((await search({ createdTo: '2026-12-19', createdFrom: '2026-12-19', status: 'inactive' }, owner.cookie)).json())).toEqual([stopped]);
-  expect(ids((await search({ createdTo: '2026-12-20', createdFrom: '2026-12-20', status: 'active' }, owner.cookie)).json())).toEqual([target]);
-  expect((await search({ createdFrom: '2026-12-20', createdTo: '2026-12-19' }, owner.cookie)).statusCode).toBe(422);
   expect((await search({ pageSize: 101 }, owner.cookie)).statusCode).toBe(422);
   expect((await search({ debt: true }, owner.cookie)).statusCode).toBe(422);
   const page1 = (await search({ q: 'PAGE-', pageSize: 10 }, owner.cookie)).json();
