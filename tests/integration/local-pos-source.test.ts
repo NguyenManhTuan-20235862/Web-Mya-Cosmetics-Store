@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { down as rollback } from '../../apps/server/migrations/022-local-pos-source.js';
 import { down as rollbackBookingPosLink } from '../../apps/server/migrations/023-booking-pos-link.js';
+import { up as addSnapshotFields, down as dropSnapshotFields } from '../../apps/server/migrations/052-pos-customer-snapshot.js';
 import { bookingDemandTotals, bookingInput, cancelBooking, createBooking, listBookings, openBooking } from '../../apps/server/src/modules/booking/bookings.js';
 import { confirmLocalBookingPos, confirmLocalPos, confirmLocalPosReturn } from '../../apps/server/src/modules/sales/pos-source.js';
 import { readWebStockAvailability } from '../../apps/server/src/modules/catalog/web-stock-availability.js';
@@ -64,7 +65,7 @@ const draftBooking = (productId: string, quantity = 2) => createBooking(db, acto
   requestId: randomUUID(), lines: [{ productId, unitId: unit, quantity }],
 }));
 const bookingSale = (bookingId: string, receivedCashVnd = '20000') => ({
-  bookingId, requestId: randomUUID(), warehouseId: warehouse, receivedCashVnd,
+  bookingId, expectedVersion: 2, requestId: randomUUID(), warehouseId: warehouse, receivedCashVnd,
 });
 const demand = async (productId: string) => (await bookingDemandTotals(db, [productId])).get(productId) ?? '0';
 const balance = async (id: string) => (await db.selectFrom('stock_balances').select('on_hand').where('product_id', '=', id).executeTakeFirstOrThrow()).on_hand;
@@ -81,6 +82,10 @@ it('consumes the whole booking using the saved price, once, and retains line lin
   const request = bookingSale(booking.id);
   await expect(confirmLocalBookingPos(db, ctx(), request)).rejects.toMatchObject({ code: 'BOOKING_NOT_OPEN' });
   await openBooking(db, actorId, booking.id, false);
+  await expect(confirmLocalBookingPos(db, ctx(), { ...request, expectedVersion: undefined }))
+    .rejects.toMatchObject({ issues: [expect.objectContaining({ path: ['expectedVersion'] })] });
+  await expect(confirmLocalBookingPos(db, ctx(), { ...request, expectedVersion: 1 }))
+    .rejects.toMatchObject({ status: 409, code: 'BOOKING_VERSION_CONFLICT' });
   expect(await demand(product)).toBe('2');
   expect(await balance(product)).toBe(3);
   expect((await readWebStockAvailability(db, warehouse, ['BOOK-POS-01'])).get('BOOK-POS-01'))
@@ -192,17 +197,18 @@ it('pins explicit customer identity on a settled sale and return, independent of
     address_line: 'Đường A', province_code: '01', ward_code: '00004',
   }).returning('id').executeTakeFirstOrThrow();
   const delivery = await book(address);
-  await expect(confirmLocalBookingPos(db, ctx(), { ...bookingSale(delivery.id), expectedVersion: 2 }))
+  await expect(confirmLocalBookingPos(db, ctx(), bookingSale(delivery.id)))
     .rejects.toMatchObject({ code: 'BOOKING_SHIPPING_NOT_SUPPORTED' });
   await cancelBooking(db, actorId, delivery.id, { reason: 'Đơn giao thử không thực hiện' }, true, true);
   const booking = await book();
   const list = await listBookings(db, actorId, true, { ...access, canOpen: true, canCancel: true, canCancelOthers: true, canConvert: true });
   expect(list.items.find(item => item.id === booking.id)).toMatchObject({ canConvert: true, customer: { id: customerId } });
-  await expect(confirmLocalBookingPos(db, ctx(), bookingSale(booking.id))).rejects.toMatchObject({ code: 'BOOKING_VERSION_CONFLICT' });
+  await expect(confirmLocalBookingPos(db, ctx(), { ...bookingSale(booking.id), expectedVersion: undefined }))
+    .rejects.toMatchObject({ issues: [expect.objectContaining({ path: ['expectedVersion'] })] });
   await expect(confirmLocalBookingPos(db, ctx(), { ...bookingSale(booking.id), expectedVersion: 1 }))
     .rejects.toMatchObject({ code: 'BOOKING_VERSION_CONFLICT' });
   expect(await balance(productId)).toBe(3);
-  const input = { ...bookingSale(booking.id), expectedVersion: 2 };
+  const input = bookingSale(booking.id);
   const [invoice, same] = await Promise.all([confirmLocalBookingPos(db, ctx(), input), confirmLocalBookingPos(db, ctx(), input)]);
   expect(invoice).toEqual(same);
   expect(await balance(productId)).toBe(1);
@@ -212,6 +218,18 @@ it('pins explicit customer identity on a settled sale and return, independent of
   const { rows: [record] } = await sql<{ customer_id: string; customer_snapshot: unknown }>`select customer_id,customer_snapshot
     from sales_pos_invoices where id=${invoice.id}`.execute(db);
   expect(record).toEqual({ customer_id: customerId, customer_snapshot: { id: customerId, name: 'An', code: 'KH01' } });
+  await db.transaction().execute(async trx => {
+    await dropSnapshotFields(trx);
+    await addSnapshotFields(trx);
+  });
+  for (const snapshot of [{ id: customerId }, { id: customerId, name: 'An' }, { id: customerId, code: 'KH01' },
+    { id: customerId, code: null, name: 'An' }, { id: customerId, code: 'KH01', name: ' ' }]) {
+    await expect(sql`insert into sales_pos_invoices
+      (warehouse_id, cash_account_id, created_by, request_id, input_hash, code, total_vnd, completed_at, customer_id, customer_snapshot)
+      select warehouse_id, cash_account_id, created_by, gen_random_uuid(), input_hash, 'INVALID-SNAPSHOT', total_vnd,
+        completed_at, customer_id, ${JSON.stringify(snapshot)}::jsonb from sales_pos_invoices where id=${invoice.id}`.execute(db))
+      .rejects.toMatchObject({ code: '23514', constraint: 'sales_pos_customer_snapshot_fields' });
+  }
   expect((await sql`select id from sales_pos_invoices where customer_id=${b!.id}`.execute(db)).rows).toHaveLength(0);
   const { rows: [line] } = await sql<{ id: string }>`select id from sales_pos_invoice_lines where invoice_id=${invoice.id}`.execute(db);
   const returned = await confirmLocalPosReturn(db, ctx(), { requestId: randomUUID(), invoiceId: invoice.id, refundedCashVnd: '10000',

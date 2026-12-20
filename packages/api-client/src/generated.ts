@@ -2601,7 +2601,7 @@ export interface paths {
         put?: never;
         /**
          * Ghi hóa đơn tiền mặt từ toàn bộ phiếu đặt local (Admin, database thử loopback)
-         * @description Giữ UUID của khách cụ thể đã chọn. Không áp dụng cho đơn website, giao hàng, cọc hay COD. Phiếu có hồ sơ khách phải truyền expectedVersion.
+         * @description Giữ UUID của khách cụ thể đã chọn. Không áp dụng cho đơn website, giao hàng, cọc hay COD. Mọi phiếu phải truyền expectedVersion, kể cả phiếu khách lẻ. Thiếu phiên bản trả 422, phiên bản cũ trả 409.
          */
         post: {
             parameters: {
@@ -2619,7 +2619,7 @@ export interface paths {
                         requestId: string;
                         /** Format: uuid */
                         warehouseId: string;
-                        expectedVersion?: number;
+                        expectedVersion: number;
                         receivedCashVnd: string;
                     };
                 };
@@ -9310,7 +9310,7 @@ export interface components {
             createdAt: string;
             note: string;
             creator?: string;
-            version?: number;
+            version: number;
             canEdit?: boolean;
             originOrderCode?: string | null;
             canOpen: boolean;
