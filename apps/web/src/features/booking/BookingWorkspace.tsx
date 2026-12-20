@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router';
 import { api } from '@mya/api-client';
 import { BookingEditor } from './BookingEditor.js';
-import { BookingCashTest } from './BookingCashTest.js';
+import { BookingDepositPanel } from './BookingDepositPanel.js';
 import { BookingCustomerPicker, BookingCustomerSummary, type BookingSelection } from './BookingCustomer.js';
 import { listProductCatalogPage } from '../products/product-catalog.js';
 
@@ -173,16 +173,17 @@ export function BookingWorkspace({ accountId, canCreate, canCancel, canViewCusto
               onClick={() => { setCancelId(null); setEditId(booking.id); }} disabled={put.isPending}>Sửa phiếu</button>}
             {canCreate && booking.canOpen && editId !== booking.id &&
               <button type="button" className="button" disabled={put.isPending} onClick={() => submit({ type: 'open', id: booking.id })}>Mở phiếu đặt</button>}
-            {canCancel && booking.canCancel && cancelId !== booking.id && editId !== booking.id &&
+            {canCancel && booking.canCancel && !booking.hasDeposit && cancelId !== booking.id && editId !== booking.id &&
               <button type="button" className="button secondary" disabled={put.isPending} onClick={() => { setCancelId(booking.id); setReason(''); }}>Hủy phiếu</button>}
           </div>
           {editId === booking.id && booking.canEdit && booking.version && <BookingEditor key={booking.id}
             booking={{ ...booking, version: booking.version }} onClose={() => { setEditId(null); void refresh(); }}
             onDone={async () => { setEditId(null); setMessage('Đã lưu ' + booking.code); await refresh(); }} />}
-          {editId !== booking.id && booking.canConvert && !!list.data?.cashWarehouses?.length &&
-            <BookingCashTest key={booking.id + ':' + booking.version} bookingId={booking.id} version={booking.version} code={booking.code} warehouses={list.data.cashWarehouses}
+          {editId !== booking.id && booking.canConvert &&
+            <BookingDepositPanel key={booking.id + ':' + booking.version} id={booking.id} code={booking.code} warehouses={list.data.cashWarehouses ?? []}
               disabled={put.isPending || cancelId === booking.id}
-              amount={booking.lines.reduce((total, line) => total + BigInt(line.quantity) * BigInt(line.unitPriceVnd), 0n)}
+              gross={booking.lines.reduce((total, line) => total + BigInt(line.quantity) * BigInt(line.unitPriceVnd), 0n)}
+              onChanged={refresh}
               onSuccess={async code => { setFailure(''); setMessage('Đã ghi hóa đơn thử ' + code); await refresh(); }} />}
           {cancelId === booking.id && <form className="form-fields" onSubmit={event => {
             event.preventDefault(); if (reason.trim()) submit({ type: 'cancel', id: booking.id });

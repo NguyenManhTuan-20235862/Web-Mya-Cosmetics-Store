@@ -4,8 +4,8 @@ import { api } from '@mya/api-client';
 
 type Warehouse = { id: string; name: string };
 
-export function BookingCashTest({ bookingId, version, code, amount, warehouses, disabled, onSuccess }: {
-  bookingId: string; version: number | undefined; code: string; amount: bigint; warehouses: Warehouse[]; disabled: boolean;
+export function BookingCashTest({ bookingId, version, code, amount, appliedDeposit = 0n, warehouses, disabled, onSuccess }: {
+  bookingId: string; version: number | undefined; code: string; amount: bigint; appliedDeposit?: bigint; warehouses: Warehouse[]; disabled: boolean;
   onSuccess: (code: string) => Promise<void>;
 }) {
   const [expectedVersion] = useState(version);
@@ -33,7 +33,8 @@ export function BookingCashTest({ bookingId, version, code, amount, warehouses, 
     if (valid && !disabled && !sale.isPending) sale.mutate();
   }}>
     <p>Bản thử: bán tại quầy, toàn bộ phiếu, không cọc và không giao hàng. Chỉ trừ tồn thử khi xác nhận.</p>
-    <p>Tổng theo giá đã lưu: {amount.toLocaleString('vi-VN')} ₫</p>
+    <p>Tổng theo giá đã lưu: {(amount + appliedDeposit).toLocaleString('vi-VN')} ₫</p>
+    {appliedDeposit > 0n && <p>Cấn cọc {appliedDeposit.toLocaleString('vi-VN')} ₫. Thu thêm {amount.toLocaleString('vi-VN')} ₫.</p>}
     <label className="field">Kho bán thử
       <select required value={warehouseId} disabled={disabled || sale.isPending} onChange={event => {
         setWarehouseId(event.target.value); setKey(crypto.randomUUID()); sale.reset();

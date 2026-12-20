@@ -1,3 +1,4 @@
+import { allocateBookingDeposits, availableDepositAmount, bookingDeposits } from '../cashbook/booking-deposits.js';
 import { createHash, randomUUID } from 'node:crypto';
 import { sql, type Kysely, type Transaction } from 'kysely';
 import { z } from 'zod';
@@ -152,7 +153,7 @@ export async function confirmLocalPos(db: Kysely<Schema>, ctx: Context, raw: unk
   return settlePos(db, actorId, confirmLocalPosInput.parse(raw));
 }
 
-/** Entire open manual booking, in-store exact cash only. No deposit, delivery or Origin path. */
+/** Entire open manual booking, with same-fund cash deposits where available. No delivery or Origin path. */
 export async function confirmLocalBookingPos(db: Kysely<Schema>, ctx: Context, raw: unknown): Promise<Result> {
   const actorId = authorize(ctx);
   return settlePos(db, actorId, bookingPosInput.parse(raw));
@@ -177,8 +178,16 @@ async function settlePos(db: Kysely<Schema>, actorId: string, input: SaleInput |
     const source = bookingId ? await lockReadyBooking(trx, bookingId, expectedVersion) : null;
     const lines = await priceAndLock(trx, source?.lines ?? ordered, input.warehouseId);
     const total = lines.reduce((sum,line) => sum + BigInt(line.quantity) * BigInt(line.unitPriceVnd), 0n);
-    exactCash(total, input.receivedCashVnd);
+    const deposits = bookingId ? await bookingDeposits(trx,bookingId) : [];
+    const deposit = availableDepositAmount(deposits);
+    if (deposit<0n || deposit>total || total>maxAmount) throw stale();
+    if (deposit>0n && expectedVersion===undefined) throw new Problem(409,'BOOKING_VERSION_CONFLICT','Hãy tải lại phiên bản phiếu có cọc.');
+    const newCash=total-deposit;
+    exactCash(newCash, input.receivedCashVnd);
     const accountId = await lockPosCashAccount(trx, input.warehouseId);
+    if (deposits.some(row=>BigInt(row.availableVnd)>0n && row.accountId!==accountId)) {
+      throw new Problem(409,'BOOKING_DEPOSIT_ACCOUNT','Chọn kho có cùng quỹ đã nhận cọc.');
+    }
     const id = randomUUID();
     const code = await nextDocumentCode(trx, 'HD');
     await postStock(trx, { kind: 'POS_SALE', warehouseId: input.warehouseId, documentId: id }, lines);
@@ -194,9 +203,10 @@ async function settlePos(db: Kysely<Schema>, actorId: string, input: SaleInput |
       await trx.updateTable('product_units').set({ used: true }).where('product_id', '=', line.productId)
         .where('unit_id', '=', line.unitId).execute();
     }
-    const cash = await postPosCash(trx, actorId, accountId, { kind: 'INVOICE', id }, total, at);
+    const cash = await postPosCash(trx, actorId, accountId, { kind: 'INVOICE', id }, newCash, at);
+    if (bookingId && deposit>0n) await allocateBookingDeposits(trx,actorId,bookingId,id,at,deposits);
     await trx.insertInto('audit_logs').values({ actor_id: actorId, action: 'pos.local_completed', entity_id: id,
-      details: JSON.stringify({ code, cash, lineCount: lines.length }) }).execute();
+      details: JSON.stringify({ code, cash, appliedDepositVnd:deposit.toString(), newCashVnd:newCash.toString(), lineCount: lines.length }) }).execute();
     if (bookingId) {
       await sql`update bookings set status='COMPLETED', version=version+1, completed_invoice_id=${id} where id=${bookingId}`.execute(trx);
       await trx.insertInto('audit_logs').values({ actor_id: actorId, action: 'booking.local_pos_completed', entity_id: bookingId,

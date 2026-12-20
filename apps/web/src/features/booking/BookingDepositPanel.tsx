@@ -1,0 +1,75 @@
+import { useMutation,useQuery,useQueryClient } from '@tanstack/react-query';
+import { useState } from 'react';
+import { api } from '@mya/api-client';
+import { formatVnd,useCashbookRequest } from '../cashbook/cashbook-request.js';
+import { BookingCashTest } from './BookingCashTest.js';
+
+type Mode='receive'|'refund'|'cancel-refund'|'cancel-keep';
+export function BookingDepositPanel({id,code,gross,warehouses,disabled,onSuccess,onChanged}:{
+  id:string;code:string;gross:bigint;warehouses:{id:string;name:string}[];disabled:boolean;
+  onSuccess:(code:string)=>Promise<void>;onChanged:()=>Promise<unknown>;
+}) {
+  const cache=useQueryClient(),request=useCashbookRequest();
+  const [mode,setMode]=useState<Mode>('receive'),[fund,setFund]=useState(''),[receipt,setReceipt]=useState('');
+  const [amount,setAmount]=useState(''),[note,setNote]=useState(''),[confirmed,setConfirmed]=useState(false);
+  const [result,setResult]=useState('');
+  const info=useQuery({queryKey:['booking-deposit',id],queryFn:async()=>{
+    const reply=await api.GET('/api/v1/bookings/{id}/deposits',{params:{path:{id}}});
+    if(!reply.data)throw new Error(reply.error?.detail??'Không đọc được cọc.');
+    return reply.data;
+  }});
+  const mutation=useMutation({mutationFn:async()=>{
+    const expectedVersion=info.data!.version;
+    const requestId=request.issue({id,mode,fund,receipt,amount,note,expectedVersion});
+    const base={requestId,expectedVersion,note,confirmed:true as const};
+    const path={id};
+    const reply=mode==='receive'
+      ? await api.POST('/api/v1/bookings/{id}/deposits',{params:{path},body:{...base,accountId:fund,amountVnd:amount}})
+      : mode==='refund'
+        ? await api.POST('/api/v1/bookings/{id}/deposits/{receiptId}/refund',{params:{path:{id,receiptId:receipt}},body:{...base,amountVnd:amount}})
+        : await api.POST('/api/v1/bookings/{id}/deposits/cancel-booking',{params:{path},body:{...base,disposition:mode==='cancel-refund'?'refund':'keep'}});
+    if(!reply.data)throw new Error(reply.error?.detail??'Không lưu được thao tác cọc.');
+    return 'entries' in reply.data?'Đã hủy phiếu đặt.':'Đã ghi '+reply.data.code;
+  },onSuccess:async message=>{
+    request.finish();setResult(message);setConfirmed(false);setAmount('');setNote('');
+    await Promise.all([cache.invalidateQueries({queryKey:['booking-deposit',id]}),
+      cache.invalidateQueries({queryKey:['cashbook']}),onChanged()]);
+  }});
+  if(info.isPending)return <p role="status">Đang tải tiền cọc…</p>;
+  if(!info.data)return <p role="alert">{info.error?.message??'Không đọc được cọc.'}</p>;
+  const deposit=BigInt(info.data.availableVnd);
+  const remaining=gross-deposit;
+  const hasDeposit=deposit>0n;
+  return <>
+    <details><summary>Tiền cọc thử · {formatVnd(info.data.availableVnd)} còn lại</summary>
+      <ul>{info.data.receipts.map(r=><li key={r.id}>{r.code} · {r.accountName}: {formatVnd(r.amountVnd)} (còn {formatVnd(r.availableVnd)})</li>)}</ul>
+      {info.data.canPost && <form onSubmit={e=>{e.preventDefault();if(confirmed&&!mutation.isPending&&!disabled)mutation.mutate();}}>
+        <fieldset disabled={mutation.isPending||disabled} className="form-fields">
+          <label className="field">Xử lý cọc<select value={mode} onChange={e=>{setMode(e.target.value as Mode);setConfirmed(false);}}>
+            <option value="receive">Nhận cọc tiền mặt</option>
+            {hasDeposit && <><option value="refund">Hoàn một khoản cọc</option>
+              <option value="cancel-refund">Hủy phiếu và hoàn toàn bộ cọc</option>
+              <option value="cancel-keep">Hủy phiếu và giữ cọc có lý do</option></>}
+          </select></label>
+          {mode==='receive' && <label className="field">Quỹ nhận tiền cọc<select required value={fund} onChange={e=>{setFund(e.target.value);setConfirmed(false);}}>
+            <option value="">Chọn quỹ tiền mặt</option>{info.data.funds.map(f=><option key={f.id} value={f.id}>{f.name}</option>)}
+          </select></label>}
+          {mode==='refund' && <label className="field">Phiếu thu cọc<select required value={receipt} onChange={e=>{setReceipt(e.target.value);setConfirmed(false);}}>
+            <option value="">Chọn phiếu thu</option>{info.data.receipts.filter(r=>BigInt(r.availableVnd)>0n).map(r=><option key={r.id} value={r.id}>{r.code}</option>)}
+          </select></label>}
+          {(mode==='receive'||mode==='refund') && <label className="field">Số tiền cọc VND<input required inputMode="numeric" pattern="[1-9][0-9]{0,17}" value={amount}
+            onChange={e=>{setAmount(e.target.value);setConfirmed(false);}}/></label>}
+          <label className="field">Lý do hoặc diễn giải<textarea required maxLength={500} value={note}
+            onChange={e=>{setNote(e.target.value);setConfirmed(false);}}/></label>
+          <label><input type="checkbox" checked={confirmed} onChange={e=>setConfirmed(e.target.checked)}/> Xác nhận thao tác với dữ liệu thử</label>
+          <button type="submit" className="button" disabled={!confirmed}>Ghi thao tác cọc thử</button>
+        </fieldset>
+      </form>}
+      {result && <p role="status">{result}</p>}
+      {mutation.error && <p role="alert">{mutation.error.message}</p>}
+    </details>
+    {remaining>=0n && warehouses.length>0 && <BookingCashTest key={info.data.version} bookingId={id} version={info.data.version}
+      code={code} warehouses={warehouses} disabled={disabled||mutation.isPending} amount={remaining} appliedDeposit={deposit}
+      onSuccess={async invoice=>{await cache.invalidateQueries({queryKey:['cashbook']});await onSuccess(invoice);}}/>}
+  </>;
+}
