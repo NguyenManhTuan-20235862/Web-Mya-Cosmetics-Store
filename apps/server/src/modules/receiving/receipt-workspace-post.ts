@@ -90,8 +90,8 @@ async function payCash(trx: Transaction<Schema>, id: string, accountId: string, 
   if (BigInt(fund.rows[0]!.amount) < paid) throw new Problem(409, 'RECEIPT_CASH_INSUFFICIENT', 'Quỹ tiền mặt không đủ để ghi nhận thanh toán.');
   const code = await nextDocumentCode(trx, 'PC');
   const voucher = await sql<{ id: string }>`
-    insert into cashbook_cash_entries(account_id, code, amount_vnd, purchase_receipt_id, created_by, posted_at)
-    values (${accountId}, ${code}, ${(-paid).toString()}, ${id}, ${actorId}, ${timestamp}) returning id
+    insert into cashbook_cash_entries(account_id, code, amount_vnd, purchase_receipt_id, created_by, posted_at, account_name_snapshot)
+    values (${accountId}, ${code}, ${(-paid).toString()}, ${id}, ${actorId}, ${timestamp}, (select name from cashbook_cash_accounts where id=${accountId})) returning id
   `.execute(trx);
   return { id: voucher.rows[0]!.id, code };
 }

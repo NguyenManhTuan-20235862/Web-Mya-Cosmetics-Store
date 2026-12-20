@@ -2,10 +2,11 @@ import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { api } from '@mya/api-client';
+import { CashbookMovementForm, CashbookVoidForm } from './CashbookWorkflow.js';
 import { formatVnd } from './cashbook-request.js';
 
 export const cashbookPath = '/cashbook';
-const sourceNames: Record<string,string> = { POS_INVOICE:'Hóa đơn POS',POS_RETURN:'Trả hàng POS',PURCHASE_RECEIPT:'Phiếu nhập' };
+const sourceNames: Record<string,string> = { POS_INVOICE:'Hóa đơn POS',POS_RETURN:'Trả hàng POS',PURCHASE_RECEIPT:'Phiếu nhập',MANUAL:'Lập tay',TRANSFER:'Chuyển quỹ',REVERSAL:'Đảo phiếu' };
 const dateTime = new Intl.DateTimeFormat('vi-VN',{timeZone:'Asia/Ho_Chi_Minh',dateStyle:'short',timeStyle:'short'});
 const filters = {q:'',from:'',to:'',accountId:'',direction:''};
 const size = 20;
@@ -49,10 +50,11 @@ export function CashbookDirectory() {
     {list.isPending && <p role="status">Đang tải phiếu…</p>}
     {list.error && <p role="alert">{list.error.message}</p>}
     {list.data && <>
+      <CashbookMovementForm funds={list.data.funds.filter(f=>f.active)}/>
       <h2>Số theo quỹ và kỳ</h2>
       <dl><dt>Đầu kỳ</dt><dd>{formatVnd(list.data.totals.openingVnd)}</dd>
-        <dt>Thu trong kỳ</dt><dd>{formatVnd(list.data.totals.receivedVnd)}</dd>
-        <dt>Chi trong kỳ</dt><dd>{formatVnd(list.data.totals.paidVnd)}</dd>
+        <dt>Thu ròng trong kỳ</dt><dd>{formatVnd(list.data.totals.receivedVnd)}</dd>
+        <dt>Chi ròng trong kỳ</dt><dd>{formatVnd(list.data.totals.paidVnd)}</dd>
         <dt>Cuối kỳ</dt><dd>{formatVnd(list.data.totals.balanceVnd)}</dd></dl>
       <p>{list.data.total} phiếu khớp bộ lọc.</p>
       <div style={{overflowX:'auto'}}>
@@ -74,7 +76,11 @@ export function CashbookDirectory() {
       {detail.data && <><h2>Phiếu {detail.data.code}</h2>
         <p>{sourceNames[detail.data.sourceKind]??detail.data.sourceKind}: {detail.data.sourceCode??'Không có mã nguồn'}</p>
         <p>{detail.data.accountName} · {formatVnd(detail.data.amountVnd)}</p>
-        <p>Tên quỹ trên chứng từ cũ được đối chiếu theo danh mục hiện tại.</p></>}
+        {!detail.data.hasAccountSnapshot && <p>Tên quỹ trên chứng từ cũ được đối chiếu theo danh mục hiện tại.</p>}
+        {detail.data.counterparty && <p>Người nộp/nhận: {detail.data.counterparty}</p>}
+        {detail.data.note && <p>Diễn giải: {detail.data.note}</p>}
+        {detail.data.cancelled && <p>Đã hủy qua bút toán đảo.</p>}
+        {!detail.data.cancelled && ['MANUAL','TRANSFER'].includes(detail.data.sourceKind) && <CashbookVoidForm key={detail.data.id} id={detail.data.sourceKind==='TRANSFER'?detail.data.sourceId:detail.data.id} transfer={detail.data.sourceKind==='TRANSFER'} />}</>}
     </section>}
   </main>;
 }

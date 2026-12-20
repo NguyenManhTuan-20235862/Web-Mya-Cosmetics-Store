@@ -76,6 +76,7 @@ export async function createFund(db: Kysely<Schema>, actor: string, input: z.inf
 export async function updateFund(db: Kysely<Schema>, actor: string, id: string, input: z.infer<typeof updateFundInput>) {
   return cashOperation(db, actor, 'account.update', input.requestId, { id, ...input }, async trx => {
     await lockedSettings(trx);
+    await sql`select id from cashbook_cash_accounts where id=${id} or is_default order by id for update`.execute(trx);
     const before = await account(trx,id,input.expectedVersion);
     const bankCode = input.bankCode ?? before.bankCode, bankNumber = input.bankNumber ?? before.bankNumber;
     const holder = input.holder ?? before.holder;

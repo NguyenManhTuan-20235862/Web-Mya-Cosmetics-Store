@@ -4,6 +4,197 @@
  */
 
 export interface paths {
+    "/api/v1/cashbook/vouchers/{id}/void": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Hủy phiếu lập tay qua bút toán đảo
+         * @description Chỉ Admin, giới hạn môi trường thử cô lập.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        requestId: string;
+                        /** @enum {boolean} */
+                        confirmed: true;
+                        reason: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CashMovement"];
+                    };
+                };
+                /** @description Từ chối, không bật hoặc dữ liệu không hợp lệ */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cashbook/transfers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ghi cả hai vế chuyển quỹ
+         * @description Chỉ Admin, giới hạn môi trường thử cô lập.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        requestId: string;
+                        /** @enum {boolean} */
+                        confirmed: true;
+                        amountVnd: string;
+                        note: string;
+                        /** Format: uuid */
+                        fromAccountId: string;
+                        /** Format: uuid */
+                        toAccountId: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Thành công */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            entries: components["schemas"]["CashMovement"][];
+                        };
+                    };
+                };
+                /** @description Từ chối, không bật hoặc dữ liệu không hợp lệ */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cashbook/transfers/{id}/void": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Hủy cả hai vế chuyển quỹ
+         * @description Chỉ Admin, giới hạn môi trường thử cô lập.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        requestId: string;
+                        /** @enum {boolean} */
+                        confirmed: true;
+                        reason: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            entries: components["schemas"]["CashMovement"][];
+                        };
+                    };
+                };
+                /** @description Từ chối, không bật hoặc dữ liệu không hợp lệ */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/cashbook/vouchers": {
         parameters: {
             query?: never;
@@ -72,7 +263,55 @@ export interface paths {
             };
         };
         put?: never;
-        post?: never;
+        /**
+         * Ghi phiếu tay đã thực thu/chi
+         * @description Chỉ Admin, giới hạn môi trường thử cô lập.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        requestId: string;
+                        /** @enum {boolean} */
+                        confirmed: true;
+                        amountVnd: string;
+                        note: string;
+                        /** Format: uuid */
+                        accountId: string;
+                        /** @enum {string} */
+                        direction: "receipt" | "expense";
+                        counterparty: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Thành công */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CashMovement"];
+                    };
+                };
+                /** @description Từ chối, không bật hoặc dữ liệu không hợp lệ */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;
@@ -9431,7 +9670,19 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        CashMovement: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            /** Format: uuid */
+            accountId: string;
+            amountVnd: string;
+        };
         CashVoucher: {
+            note: string | null;
+            counterparty: string | null;
+            cancelled: boolean;
+            hasAccountSnapshot: boolean;
             /** Format: uuid */
             id: string;
             /** Format: uuid */

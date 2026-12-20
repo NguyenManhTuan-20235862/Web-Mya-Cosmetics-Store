@@ -1,3 +1,4 @@
+import { createCashTransfer, createManualVoucher, manualVoucherInput, transferInput, voidCashInput, voidCashTransfer, voidManualVoucher } from '../modules/cashbook/workflow.js';
 import { listCashVouchers, readCashVoucher, voucherQuery } from '../modules/cashbook/directory.js';
 import { createFund, createFundInput, listFundSettings, removeFund, removeFundInput, updateFund, updateFundInput } from '../modules/cashbook/accounts.js';
 import { cashId } from '../modules/cashbook/operations.js';
@@ -144,6 +145,27 @@ export class HttpController {
   async cashVoucher(@Req() req: FastifyRequest, @Param('id') id: string) {
     await this.cashbookAdmin(req);
     return readCashVoucher(this.db,parse(cashId,id));
+  }
+
+
+  @Post('api/v1/cashbook/vouchers')
+  async newCashVoucher(@Req() req: FastifyRequest, @Body() body: unknown) {
+    return createManualVoucher(this.db,(await this.cashbookAdmin(req,true)).id,parse(manualVoucherInput,body));
+  }
+
+  @Post('api/v1/cashbook/vouchers/:id/void') @HttpCode(200)
+  async voidVoucher(@Req() req: FastifyRequest, @Param('id') id:string, @Body() body: unknown) {
+    return voidManualVoucher(this.db,(await this.cashbookAdmin(req,true)).id,parse(cashId,id),parse(voidCashInput,body));
+  }
+
+  @Post('api/v1/cashbook/transfers')
+  async cashTransfer(@Req() req: FastifyRequest, @Body() body:unknown) {
+    return createCashTransfer(this.db,(await this.cashbookAdmin(req,true)).id,parse(transferInput,body));
+  }
+
+  @Post('api/v1/cashbook/transfers/:id/void') @HttpCode(200)
+  async voidTransfer(@Req() req: FastifyRequest, @Param('id') id:string, @Body() body:unknown) {
+    return voidCashTransfer(this.db,(await this.cashbookAdmin(req,true)).id,parse(cashId,id),parse(voidCashInput,body));
   }
 
   @Get('health/live') live() { return { status: 'ok' }; }
