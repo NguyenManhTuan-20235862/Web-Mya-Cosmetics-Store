@@ -63,7 +63,7 @@ function ShipmentDetail({shipment:s}:{shipment:Detail}) {
     <p>Người nhận: {s.recipient} · {s.phone} · {s.address}</p>
     {s.expectedAt&&<p>Dự kiến giao: {clock.format(new Date(s.expectedAt))}</p>}
     <p>Phí giao hàng {formatVnd(s.shippingVnd)} · COD dự kiến {formatVnd(s.codVnd)}</p>
-    <p>COD đã xác nhận {formatVnd(s.codReceivedVnd)} · Còn phải thu theo vận đơn {formatVnd(s.codRemainingVnd)}</p>
+    <p>COD đã xác nhận {formatVnd(s.codReceivedVnd)} · {s.state==='RETURNED'?'Phần COD chưa điều chỉnh':'Còn phải thu theo vận đơn'} {formatVnd(s.codRemainingVnd)}</p>
     <ul>{s.lines.map(l=><li key={l.id}>{l.sku} · {l.name} · {l.quantity} {l.unitName}</li>)}</ul>
     <ShipmentReturn key={s.id+':return:'+s.version} shipment={s}/>
     {!!s.returnItems.length&&<><h3>Thực nhận chuyển hoàn</h3><ul>{s.returnItems.map(r=><li key={r.lineId}>
