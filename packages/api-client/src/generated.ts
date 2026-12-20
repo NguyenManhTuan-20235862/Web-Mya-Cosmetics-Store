@@ -2333,10 +2333,20 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Danh sách phiếu đặt local/thử theo quyền và phạm vi phiếu */
+        /**
+         * Danh sách phiếu đặt local/thử theo quyền và phạm vi phiếu
+         * @description Tìm mã phiếu, mã đơn web, hàng hóa và mã/tên khách khi có quyền. Không tìm theo điện thoại. Ngày tính theo giờ Việt Nam. Kết quả sắp xếp mới nhất trước.
+         */
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    q?: string;
+                    status?: ("DRAFT" | "OPEN" | "CANCELLED" | "COMPLETED")[];
+                    from?: string;
+                    to?: string;
+                    page?: number;
+                    pageSize?: "10" | "20" | "50" | "100";
+                };
                 header?: never;
                 path?: never;
                 cookie?: never;
@@ -2351,6 +2361,9 @@ export interface paths {
                     content: {
                         "application/json": {
                             items: components["schemas"]["BookingListItem"][];
+                            page?: number;
+                            pageSize?: number;
+                            hasNext?: boolean;
                             cashWarehouses?: {
                                 /** Format: uuid */
                                 id: string;
@@ -2371,7 +2384,10 @@ export interface paths {
             };
         };
         put?: never;
-        /** Lập phiếu đặt nháp không giữ tồn (local/thử) */
+        /**
+         * Lập phiếu đặt nháp không giữ tồn (local/thử)
+         * @description Bỏ cả hai ID cho khách lẻ. Máy chủ lưu thông tin khách và địa chỉ tại lúc lập phiếu. Khách hoặc địa chỉ đã ngừng sử dụng trả 409.
+         */
         post: {
             parameters: {
                 query?: never;
@@ -2409,6 +2425,69 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/api/v1/bookings/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Sửa số lượng và ghi chú Phiếu đặt (local/thử) */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        requestId: string;
+                        expectedVersion: number;
+                        note: string;
+                        lines: {
+                            /** Format: uuid */
+                            productId: string;
+                            quantity: number;
+                        }[];
+                    };
+                };
+            };
+            responses: {
+                /** @description Đã lưu */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BookingMutationResult"] & {
+                            version: number;
+                        };
+                    };
+                };
+                /** @description Không thể cập nhật */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
         trace?: never;
     };
     "/api/v1/bookings/{id}/open": {
@@ -9196,6 +9275,16 @@ export interface components {
             status: "DRAFT" | "OPEN" | "CANCELLED" | "COMPLETED";
         };
         BookingInput: {
+            /**
+             * Format: uuid
+             * @description Khách đang hoạt động. Cần quyền customer.view.
+             */
+            customerId?: string;
+            /**
+             * Format: uuid
+             * @description Địa chỉ giao đang hoạt động của customerId. Cần thêm customer.sensitive.view.
+             */
+            shippingAddressId?: string;
             /** Format: uuid */
             requestId: string;
             note?: string;
@@ -9216,9 +9305,32 @@ export interface components {
             /** Format: date-time */
             createdAt: string;
             note: string;
+            creator?: string;
+            version?: number;
+            canEdit?: boolean;
+            originOrderCode?: string | null;
             canOpen: boolean;
             canCancel: boolean;
+            /** @description POS thử chỉ nhận phiếu khách lẻ đủ điều kiện. */
             canConvert: boolean;
+            /** @description Thông tin lúc lập phiếu. Khách lẻ trả null. Ẩn cả trường nếu thiếu quyền xem khách, ẩn điện thoại và địa chỉ nếu thiếu quyền xem liên hệ. */
+            customer?: {
+                /** Format: uuid */
+                id: string;
+                code: string;
+                name: string;
+                primaryPhone?: string | null;
+                shippingAddress?: {
+                    /** Format: uuid */
+                    id: string;
+                    label: string;
+                    recipient: string;
+                    phone: string;
+                    addressLine: string;
+                    province: string;
+                    ward: string;
+                };
+            } | null;
             lines: {
                 /** Format: uuid */
                 productId: string;

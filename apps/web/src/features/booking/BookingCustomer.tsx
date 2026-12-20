@@ -1,0 +1,97 @@
+import { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { api, type components } from '@mya/api-client';
+import './booking-customer.css';
+
+type Customer = components['schemas']['CustomerDirectoryItem'];
+export type BookingSelection = { customer: Customer; shippingAddressId?: string };
+
+export function BookingCustomerSummary({ customer, canViewCustomers, canReadContact }: {
+  customer: components['schemas']['BookingListItem']['customer']; canViewCustomers: boolean; canReadContact: boolean;
+}) {
+  if (customer === null) return <p>Khách lẻ</p>;
+  if (!canViewCustomers || !customer) return <p>Thông tin khách hàng được ẩn</p>;
+  const address = canReadContact && customer.shippingAddress;
+  return <>
+    <p>{customer.code} · {customer.name}{canReadContact && customer.primaryPhone && ' · ' + customer.primaryPhone}</p>
+    {address && <p>Giao đến {address.recipient} · {address.phone} · {address.addressLine}, {address.ward}, {address.province}</p>}
+  </>;
+}
+
+export function BookingCustomerPicker({ accountId, canReadContact, selection, onChange, busy }: {
+  accountId: string; canReadContact: boolean; selection: BookingSelection | undefined;
+  onChange: (next: BookingSelection | undefined) => void; busy: boolean;
+}) {
+  const [search, setSearch] = useState('');
+  const [term, setTerm] = useState('');
+  const customers = useQuery({
+    queryKey: ['booking-customers', accountId, canReadContact, term],
+    enabled: Boolean(term), gcTime: 0, retry: false,
+    queryFn: async ({ signal }) => {
+      const { data } = await api.POST('/api/v1/customers/search', {
+        body: { q: term, status: 'active', page: 1, pageSize: 20 }, signal,
+      });
+      if (!data) throw new Error('Không tìm được khách hàng. Vui lòng thử lại.');
+      return data.items.filter(item => item.active);
+    },
+  });
+  const customer = selection?.customer;
+  const addresses = useQuery({
+    queryKey: ['booking-addresses', accountId, customer?.id],
+    enabled: canReadContact && !!customer, gcTime: 0, retry: false,
+    refetchOnWindowFocus: false, refetchOnReconnect: false,
+    queryFn: async ({ signal }) => {
+      if (!customer) return [];
+      const { data } = await api.GET('/api/v1/customers/{id}/addresses', { params: { path: { id: customer.id } }, signal });
+      if (!data) throw new Error('Không tải được địa chỉ nhận hàng.');
+      return data.items.filter(item => item.purpose === 'SHIPPING' && item.active);
+    },
+  });
+  if (customer) {
+    const selected = addresses.data?.find(row => row.id === selection.shippingAddressId);
+    return <div className="booking-customer">
+      <div className="actions">
+        <strong>{customer.code} · {customer.name}{canReadContact && customer.primaryPhone && ' · ' + customer.primaryPhone}</strong>
+        <button type="button" className="button secondary" disabled={busy} onClick={() => onChange(undefined)}>Chuyển về khách lẻ</button>
+      </div>
+      {canReadContact && <>
+        {addresses.isPending ? <p role="status">Đang tải địa chỉ…</p> : addresses.isError ?
+          <p role="alert">{addresses.error.message} <button type="button" className="button secondary" disabled={busy}
+            onClick={() => void addresses.refetch()}>Thử lại</button></p> :
+          addresses.data.length ? <label className="field">Địa chỉ nhận hàng
+            <select value={selection.shippingAddressId ?? ''} disabled={busy}
+              onChange={event => onChange({ customer, ...(event.target.value && { shippingAddressId: event.target.value }) })}>
+              <option value="">Không chọn địa chỉ</option>
+              {addresses.data.map(item => <option key={item.id} value={item.id}>
+                {item.label}{item.isDefault ? ' (Mặc định)' : ''} · {item.addressLine}
+              </option>)}
+            </select>
+          </label> : <p>Chưa có địa chỉ nhận hàng đang sử dụng.</p>}
+        {selected && <p>{selected.recipient} · {selected.phone} · {selected.addressLine}, {selected.ward}, {selected.province}</p>}
+      </>}
+    </div>;
+  }
+  return <div className="booking-customer">
+    <strong>Khách lẻ</strong>
+    <form className="form-row" onSubmit={event => {
+      event.preventDefault();
+      if (term && term === search.trim()) void customers.refetch();
+      else setTerm(search.trim());
+    }}>
+      <label className="field">{canReadContact ? 'Mã, tên hoặc điện thoại khách hàng' : 'Mã hoặc tên khách hàng'}
+        <input type="search" autoComplete="off" maxLength={100} disabled={busy} value={search}
+          onChange={event => { setSearch(event.target.value); setTerm(''); }} />
+      </label>
+      <button className="button secondary" disabled={busy || !search.trim() || customers.isFetching}>Tìm khách</button>
+    </form>
+    {term && (customers.isFetching ? <p role="status">Đang tìm khách hàng…</p> :
+      customers.isError ? <p role="alert">{customers.error.message}</p> :
+        customers.data?.length ? <ul aria-label="Khách đang hoạt động">
+          {customers.data.map(item => <li key={item.id}>
+            <button type="button" className="text-link" disabled={busy} onClick={() => {
+              setTerm(''); setSearch(''); onChange({ customer: item });
+            }}>Chọn {item.code} · {item.name}{canReadContact && item.primaryPhone && ' · ' + item.primaryPhone}</button>
+          </li>)}
+        </ul> : <p role="status">Không có khách đang hoạt động phù hợp.</p>)}
+  </div>;
+}

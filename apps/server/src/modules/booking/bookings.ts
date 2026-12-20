@@ -4,45 +4,79 @@ import { z } from 'zod';
 import type { Schema } from '../../platform/db.js';
 import { nextDocumentCode } from '../../platform/document-codes.js';
 import { Problem } from '../../platform/problem.js';
+import type { BookingSearch } from './booking-search.js';
+import { bookingCustomerSnapshot, lockActiveCustomer, requireCustomerAccess, type CustomerAccess, type CustomerSnapshot } from './booking-customer.js';
 
 const lineInput = z.strictObject({
   productId: z.uuid().toLowerCase(), unitId: z.uuid().toLowerCase().optional(), quantity: z.int().positive().max(1_000_000),
 });
 export const bookingInput = z.strictObject({
   requestId: z.uuid().toLowerCase(), note: z.string().trim().max(500).default(''),
+  customerId: z.uuid().toLowerCase().optional(), shippingAddressId: z.uuid().toLowerCase().optional(),
   lines: z.array(lineInput).min(1).max(100)
     .refine(lines => new Set(lines.map(line => line.productId)).size === lines.length, 'Mỗi SKU chỉ có một dòng'),
-});
+}).refine(input => !input.shippingAddressId || input.customerId, 'Chọn khách hàng trước khi chọn địa chỉ.');
 export const bookingCancelInput = z.strictObject({ reason: z.string().trim().min(1).max(500) });
 type Command = z.infer<typeof bookingInput>;
 type Status = 'DRAFT' | 'OPEN' | 'CANCELLED' | 'COMPLETED';
 type Booking = { id: string; code: string; status: Status };
 type BookingLine = { productId: string; sku: string; name: string; unitId: string; unit: string;
   quantity: number; quantityBase: number; unitPriceVnd: string };
-type ListRecord = Booking & { createdAt: Date; note: string; canOpen: boolean; canCancel: boolean; canConvert: boolean; lines: BookingLine[] };
+type ListRecord = Booking & { createdAt: Date; note: string; originOrderCode: string | null; creator: string; version: number; canEdit: boolean; canOpen: boolean; canCancel: boolean; canConvert: boolean; lines: BookingLine[] };
 
 export async function listBookings(db: Kysely<Schema>, actorId: string, canViewOthers: boolean,
-  capabilities: { canOpen: boolean; canCancel: boolean; canCancelOthers: boolean; canConvert?: boolean } = { canOpen: false, canCancel: false, canCancelOthers: false, canConvert: false }) {
-  const result = await sql<ListRecord>`
+  capabilities: CustomerAccess & { canOpen: boolean; canCancel: boolean; canCancelOthers: boolean; canConvert?: boolean; canEdit?: boolean; canEditOthers?: boolean } = { canOpen: false, canCancel: false, canCancelOthers: false, canConvert: false }, query?: BookingSearch) {
+  const limit = query ? query.pageSize + 1 : 100;
+  const offset = query ? (query.page - 1) * query.pageSize : 0;
+  const folded = (value: unknown) => sql`lower(translate(normalize(${value}, NFD), ${'Đđ\u0300\u0301\u0302\u0303\u0306\u0309\u031b\u0323'}, 'Dd'))`;
+  const term = query?.q?.normalize('NFC');
+  const conditions = [
+    query?.status?.length ? sql`b.status = any(${query.status}::text[])` : sql`true`,
+    query?.from ? sql`b.created_at >= (${query.from}::date::timestamp at time zone 'Asia/Ho_Chi_Minh')` : sql`true`,
+    query?.to ? sql`b.created_at < ((${query.to}::date + 1)::timestamp at time zone 'Asia/Ho_Chi_Minh')` : sql`true`,
+    term ? sql`(strpos(${folded(sql.ref('b.code'))}, ${folded(term)}) > 0
+      or strpos(${folded(sql.ref('b.origin_order_code'))}, ${folded(term)}) > 0
+      or (${capabilities.canViewCustomer ?? false} and (
+        strpos(${folded(sql`b.customer_snapshot->>'code'`)}, ${folded(term)}) > 0
+        or strpos(${folded(sql`b.customer_snapshot->>'name'`)}, ${folded(term)}) > 0))
+      or exists (select 1 from booking_lines m where m.booking_id=b.id and (
+        strpos(${folded(sql.ref('m.sku_snapshot'))}, ${folded(term)}) > 0
+        or strpos(${folded(sql.ref('m.name_snapshot'))}, ${folded(term)}) > 0)))` : sql`true`,
+  ];
+  const result = await sql<ListRecord & { customer: CustomerSnapshot | null; identified: boolean }>`
     with visible as (
-      select id, code, status, created_at, note, created_by, origin_order_code from bookings
-      where ${canViewOthers} or created_by = ${actorId}
-      order by created_at desc, id desc limit 100
+      select id, code, status, created_at, note, created_by, origin_order_code, customer_id, version,
+        customer_snapshot ? 'shippingAddress' as shipping,
+        case when not ${capabilities.canViewCustomer ?? false} then null
+          when ${capabilities.canViewContact ?? false} then customer_snapshot
+          else customer_snapshot - 'primaryPhone' - 'shippingAddress' end as customer
+      from bookings b
+      where (${canViewOthers} or b.created_by = ${actorId}) and ${sql.join(conditions, sql` and `)}
+      order by created_at desc, id desc limit ${limit} offset ${offset}
     )
-    select b.id, b.code, b.status, b.created_at as "createdAt", b.note,
-      (${capabilities.canOpen} and b.status='DRAFT' and b.created_by=${actorId}) as "canOpen",
+    select b.id, b.code, b.status, b.created_at as "createdAt", b.note, b.origin_order_code as "originOrderCode", u.display_name as creator, b.version,
+      b.customer_id is not null as identified, b.customer,
+      (${capabilities.canOpen} and b.status='DRAFT' and b.created_by=${actorId}
+        and (b.customer_id is null or (b.customer is not null and (not b.shipping or ${capabilities.canViewContact ?? false})))) as "canOpen",
+      (${capabilities.canEdit ?? false} and b.status in ('DRAFT','OPEN') and b.origin_order_code is null
+        and (b.created_by=${actorId} or ${capabilities.canEditOthers ?? false})
+        and (b.customer_id is null or (b.customer is not null and (not b.shipping or ${capabilities.canViewContact ?? false})))) as "canEdit",
       (${capabilities.canCancel} and b.status in ('DRAFT','OPEN') and (b.created_by=${actorId} or ${capabilities.canCancelOthers})) as "canCancel",
-      (${capabilities.canConvert ?? false} and b.status='OPEN' and b.origin_order_code is null) as "canConvert",
+      (${capabilities.canConvert ?? false} and b.status='OPEN' and b.origin_order_code is null and b.customer_id is null) as "canConvert",
       jsonb_agg(jsonb_build_object('productId', l.product_id, 'sku', l.sku_snapshot,
         'name', l.name_snapshot, 'unitId', l.unit_id, 'unit', l.unit_snapshot, 'quantity', l.quantity,
         'quantityBase', l.quantity_base, 'unitPriceVnd', l.unit_price_vnd::text) order by l.position) as lines
-    from visible b join booking_lines l on l.booking_id = b.id
-    group by b.id,b.code,b.status,b.created_at,b.note,b.created_by,b.origin_order_code order by b.created_at desc,b.id desc
+    from visible b join booking_lines l on l.booking_id = b.id join users u on u.id=b.created_by
+    group by b.id,b.code,b.status,b.created_at,b.note,b.created_by,b.origin_order_code,b.customer_id,b.customer,b.shipping,u.display_name,b.version
+    order by b.created_at desc,b.id desc
   `.execute(db);
-  return { items: result.rows };
+  return { items: result.rows.slice(0, query?.pageSize ?? 100).map(({ identified, customer, ...item }) =>
+    identified && !customer ? item : { ...item, customer }),
+  ...(query && { page: query.page, pageSize: query.pageSize, hasNext: result.rows.length > query.pageSize }) };
 }
 
-export async function createBooking(db: Kysely<Schema>, actorId: string, command: Command) {
+export async function createBooking(db: Kysely<Schema>, actorId: string, command: Command, access: CustomerAccess = {}) {
+  if (command.customerId) requireCustomerAccess(access, Boolean(command.shippingAddressId));
   return db.transaction().execute(async trx => {
     const request = 'booking:' + actorId + ':' + command.requestId;
     await sql`select pg_advisory_xact_lock(hashtextextended(${request}, 0))`.execute(trx);
@@ -76,10 +110,12 @@ export async function createBooking(db: Kysely<Schema>, actorId: string, command
       if (price === null || price.length > 18) throw new Problem(422, 'BOOKING_PRICE_MISSING', 'SKU chưa có giá bán hợp lệ');
       return { line, product, unit, price };
     });
+    const customer = command.customerId ? await bookingCustomerSnapshot(trx, command.customerId, command.shippingAddressId) : null;
     const code = await nextDocumentCode(trx, 'DH');
     const { rows: [booking] } = await sql<Booking>`
-      insert into bookings (code,created_by,note,request_id,input_hash)
-      values (${code},${actorId},${command.note},${command.requestId},${hash}) returning id,code,status
+      insert into bookings (code,created_by,note,request_id,input_hash,customer_id,customer_snapshot)
+      values (${code},${actorId},${command.note},${command.requestId},${hash},${customer?.id ?? null},
+        ${customer ? JSON.stringify(customer) : null}::jsonb) returning id,code,status
     `.execute(trx);
     if (!booking) throw new Error('Booking insert did not return a row');
     const values = lines.map(({ line, product, unit, price }, position) => sql`(${booking.id}, ${product.id}, ${unit.unit_id},
@@ -94,18 +130,20 @@ export async function createBooking(db: Kysely<Schema>, actorId: string, command
   });
 }
 
-export async function openBooking(db: Kysely<Schema>, actorId: string, id: string, canViewOthers: boolean) {
+export async function openBooking(db: Kysely<Schema>, actorId: string, id: string, canViewOthers: boolean, access: CustomerAccess = {}) {
   return db.transaction().execute(async trx => {
-    const { rows: [current] } = await sql<Booking & { created_by: string }>`
-      select id,code,status,created_by from bookings where id=${id} for update
+    const { rows: [current] } = await sql<Booking & { created_by: string; customer_id: string | null; shipping: boolean | null }>`
+      select id,code,status,created_by,customer_id,customer_snapshot ? 'shippingAddress' as shipping from bookings where id=${id} for update
     `.execute(trx);
     if (!current || (!canViewOthers && current.created_by !== actorId)) {
       throw new Problem(404, 'BOOKING_NOT_FOUND', 'Không tìm thấy phiếu đặt');
     }
     if (current.created_by !== actorId) throw new Problem(403, 'FORBIDDEN', 'Bạn không có quyền mở phiếu đặt của người khác');
+    if (current.customer_id) requireCustomerAccess(access, Boolean(current.shipping));
     if (current.status === 'OPEN') return { id, code: current.code, status: current.status };
     if (current.status === 'COMPLETED') throw new Problem(409, 'BOOKING_COMPLETED', 'Phiếu đặt đã lập hóa đơn');
     if (current.status !== 'DRAFT') throw new Problem(409, 'BOOKING_CANCELLED', 'Phiếu đặt đã hủy');
+    if (current.customer_id) await lockActiveCustomer(trx, current.customer_id, false);
     const lines = await sql<{ product_id: string; unit_id: string; unit_factor: number }>`
       select product_id,unit_id,unit_factor from booking_lines where booking_id=${id}
     `.execute(trx);
@@ -121,7 +159,7 @@ export async function openBooking(db: Kysely<Schema>, actorId: string, id: strin
     if (lines.rows.some(line => !units.some(unit => unit.product_id === line.product_id && unit.unit_id === line.unit_id && unit.factor === line.unit_factor))) {
       throw new Problem(409, 'BOOKING_UNIT_INVALID', 'Đơn vị không còn hợp lệ');
     }
-    const { rows: [opened] } = await sql<Booking>`update bookings set status='OPEN' where id=${id} returning id,code,status`.execute(trx);
+    const { rows: [opened] } = await sql<Booking>`update bookings set status='OPEN', version=version+1 where id=${id} returning id,code,status`.execute(trx);
     await trx.insertInto('audit_logs').values({ actor_id: actorId, action: 'booking.open', entity_id: id, details: '{}' }).execute();
     return opened!;
   });
@@ -142,10 +180,10 @@ export async function cancelBooking(db: Kysely<Schema>, actorId: string, id: str
     if (current.status === 'COMPLETED') throw new Problem(409, 'BOOKING_COMPLETED', 'Phiếu đặt đã lập hóa đơn');
     if (current.status === 'CANCELLED') return { id, code: current.code, status: current.status };
     const { rows: [cancelled] } = await sql<Booking>`
-      update bookings set status='CANCELLED', cancelled_at=now(), cancelled_by=${actorId}, cancellation_reason=${input.reason}
+      update bookings set status='CANCELLED', version=version+1, cancelled_at=now(), cancelled_by=${actorId}, cancellation_reason=${input.reason}
       where id=${id} returning id,code,status
     `.execute(trx);
-    await trx.insertInto('audit_logs').values({ actor_id: actorId, action: 'booking.cancel', entity_id: id, details: '{}' }).execute();
+    await trx.insertInto('audit_logs').values({ actor_id: actorId, action: 'booking.cancel', entity_id: id, details: JSON.stringify({ before: current.status, after: 'CANCELLED' }) }).execute();
     return cancelled!;
   });
 }

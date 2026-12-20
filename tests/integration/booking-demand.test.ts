@@ -3,7 +3,10 @@ import { listProductCatalog, productCatalogQuery } from '../../apps/server/src/m
 import { listRelatedSkus } from '../../apps/server/src/modules/catalog/service.js';
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, expect, it } from 'vitest';
-import { makeDb } from '../../apps/server/src/platform/db.js';
+import { makeDb, sql } from '../../apps/server/src/platform/db.js';
+import { up as addCustomers, down as removeCustomers } from '../../apps/server/migrations/046-booking-customer.js';
+import { bookingEditInput, editBooking } from '../../apps/server/src/modules/booking/booking-edit.js';
+import { bookingListQuery } from '../../apps/server/src/modules/booking/booking-search.js';
 import { migrate } from '../../apps/server/src/platform/migrations.js';
 import { up as bookingMigration } from '../../apps/server/migrations/021-booking-demand.js';
 import { bookingDemandTotals, bookingInput, cancelBooking, createBooking, listBookings, openBooking } from '../../apps/server/src/modules/booking/bookings.js';
@@ -75,6 +78,84 @@ it('uses only open demand, preserves exact units and never writes inventory, wit
   expect(await cancelBooking(db, ownerId, draft.id, { reason: 'Không nhận' }, false, false)).toEqual(stopped);
   expect(await db.selectFrom('audit_logs').select('action').where('entity_id','=',draft.id).orderBy('created_at').execute())
     .toEqual([{ action: 'booking.draft' }, { action: 'booking.open' }, { action: 'booking.cancel' }]);
+});
+
+it('pins the active customer and shipping address, respects visibility and protects rollback', async () => {
+  await db.transaction().execute(removeCustomers);
+  await db.transaction().execute(addCustomers);
+  const lines = [{ productId, quantity: 100 }];
+  const guest = await createBooking(db, ownerId, bookingInput.parse({ requestId: randomUUID(), lines }));
+  expect((await listBookings(db, ownerId, false)).items.find(b => b.id === guest.id)).toHaveProperty('customer', null);
+  const { id: customerId } = await db.insertInto('customers').values({
+    name: 'An', code: 'KH01', primary_phone: '0900000001', created_by: ownerId,
+  }).returning('id').executeTakeFirstOrThrow();
+  const { id: shippingAddressId } = await db.insertInto('customer_addresses').values({
+    customer_id: customerId, purpose: 'SHIPPING', label: 'Nhà', recipient: 'Anh', phone: '0900000002',
+    address_line: 'Đường A', province_code: '01', ward_code: '00004',
+  }).returning('id').executeTakeFirstOrThrow();
+  const input = bookingInput.parse({ requestId: randomUUID(), lines, customerId, shippingAddressId });
+  const access = { canViewCustomer: true, canViewContact: true };
+  expect(bookingInput.safeParse({ ...input, customerId: undefined }).success).toBe(false);
+  await expect(createBooking(db, ownerId, input)).rejects.toMatchObject({ status: 403 });
+  await expect(createBooking(db, ownerId, input, { canViewCustomer: true })).rejects.toMatchObject({ status: 403 });
+  const { id: otherCustomer } = await db.insertInto('customers').values({ name: 'Bình', code: 'KH02', created_by: ownerId })
+    .returning('id').executeTakeFirstOrThrow();
+  await expect(createBooking(db, ownerId, { ...input, customerId: otherCustomer }, access))
+    .rejects.toMatchObject({ code: 'BOOKING_ADDRESS_UNAVAILABLE' });
+  const draft = await createBooking(db, ownerId, input, access);
+  await expect(createBooking(db, ownerId, { ...input, customerId: otherCustomer }, access))
+    .rejects.toMatchObject({ code: 'BOOKING_REQUEST_CONFLICT' });
+  await db.updateTable('customers').set({ name: 'Sau', active: false }).where('id', '=', customerId).execute();
+  await db.updateTable('customer_addresses').set({ address_line: 'Đường B', active: false }).where('id', '=', shippingAddressId).execute();
+  expect(await createBooking(db, ownerId, input, access)).toEqual(draft);
+  await expect(createBooking(db, ownerId, { ...input, requestId: randomUUID() }, access))
+    .rejects.toMatchObject({ code: 'BOOKING_CUSTOMER_UNAVAILABLE' });
+  await expect(openBooking(db, ownerId, draft.id, false, access)).rejects.toMatchObject({ code: 'BOOKING_CUSTOMER_UNAVAILABLE' });
+  await db.updateTable('customers').set({ active: true }).where('id', '=', customerId).execute();
+  await expect(createBooking(db, ownerId, { ...input, requestId: randomUUID() }, access))
+    .rejects.toMatchObject({ code: 'BOOKING_ADDRESS_UNAVAILABLE' });
+  const capabilities = { canOpen: true, canCancel: true, canCancelOthers: false };
+  const read = async (canViewCustomer: boolean, canViewContact: boolean) =>
+    (await listBookings(db, ownerId, false, { ...capabilities, canViewCustomer, canViewContact })).items.find(b => b.id === draft.id);
+  expect(await read(false, false)).not.toHaveProperty('customer');
+  expect(await read(true, false)).toHaveProperty('customer', { id: customerId, code: 'KH01', name: 'An' });
+  expect(await read(true, true)).toMatchObject({ customer: { id: customerId, name: 'An', primaryPhone: '0900000001',
+    shippingAddress: { id: shippingAddressId, recipient: 'Anh', phone: '0900000002', addressLine: 'Đường A' } } });
+  const search = async (q: string, canViewCustomer = true) => listBookings(db, ownerId, false, { ...capabilities, canViewCustomer },
+    bookingListQuery.parse({ q, status: ['DRAFT', 'OPEN'], pageSize: '10' }));
+  expect((await search('KH01')).items.map(row => row.id)).toEqual([draft.id]);
+  expect((await search('KH01', false)).items).toEqual([]);
+  expect((await search('hang thu dat')).items.map(row => row.id)).toContain(draft.id);
+  expect((await search('0900000001')).items).toEqual([]);
+  expect((await listBookings(db, otherId, false, capabilities, bookingListQuery.parse({ q: 'DEMAND-A' }))).items).toEqual([]);
+  expect((await listBookings(db, ownerId, false, capabilities, bookingListQuery.parse({ from: '2000-01-01', to: '2000-01-02' }))).items).toEqual([]);
+  expect(bookingListQuery.safeParse({ from: '2000-01-02', to: '2000-01-01' }).success).toBe(false);
+  await expect(openBooking(db, ownerId, draft.id, false)).rejects.toMatchObject({ status: 403 });
+  await expect(sql`update bookings set customer_snapshot = null, customer_id = null where id = ${draft.id}`.execute(db))
+    .rejects.toMatchObject({ code: '23514' });
+  await expect(db.transaction().execute(removeCustomers)).rejects.toThrow('Cannot remove customer snapshots');
+});
+
+it('versions edits, preserves the saved price, and changes demand without touching on-hand', async () => {
+  const d = await createBooking(db, ownerId, bookingInput.parse({ requestId: randomUUID(), lines: [{ productId, quantity: 2 }] }));
+  await openBooking(db, ownerId, d.id, false);
+  const input = bookingEditInput.parse({ requestId: randomUUID(), expectedVersion: 2, note: 'Mới', lines: [{ productId, quantity: 9 }] });
+  const owner = { admin: false, viewOthers: false };
+  await expect(editBooking(db, otherId, d.id, input, owner)).rejects.toMatchObject({ status: 404 });
+  await expect(editBooking(db, otherId, d.id, input, { ...owner, viewOthers: true })).rejects.toMatchObject({ status: 403 });
+  const [one, duplicate] = await Promise.all([editBooking(db, ownerId, d.id, input, owner), editBooking(db, ownerId, d.id, input, owner)]);
+  expect(one).toEqual(duplicate);
+  expect(one).toMatchObject({ version: 3, status: 'OPEN' });
+  await expect(editBooking(db, ownerId, d.id, { ...input, requestId: randomUUID() }, owner)).rejects.toMatchObject({ code: 'BOOKING_VERSION_CONFLICT' });
+  await expect(editBooking(db, ownerId, d.id, { ...input, note: 'Khác' }, owner)).rejects.toMatchObject({ code: 'BOOKING_REQUEST_CONFLICT' });
+  expect((await listBookings(db, ownerId, false)).items.find(row => row.id === d.id)).toMatchObject({
+    lines: [{ quantity: 9, unitPriceVnd: '12000' }], note: 'Mới',
+  });
+  expect((await bookingDemandTotals(db, [productId])).get(productId)).toBe('9');
+  expect(await db.selectFrom('stock_balances').selectAll().execute()).toEqual([]);
+  expect(await db.selectFrom('stock_movements').selectAll().execute()).toEqual([]);
+  await cancelBooking(db, ownerId, d.id, { reason: 'Đã thử sửa' }, false, false);
+  await expect(editBooking(db, ownerId, d.id, { ...input, requestId: randomUUID() }, owner)).rejects.toMatchObject({ code: 'BOOKING_NOT_EDITABLE' });
 });
 
 it('rejects inactive SKUs on new drafts and on opening an existing draft', async () => {

@@ -172,6 +172,22 @@ it('allows exactly one conversion with distinct keys and leaves demand after a r
   expect(await demand(product)).toBe('2');
 });
 
+it('accepts an identified booking above stock but never converts it into an anonymous cash invoice', async () => {
+  const productId = await sku('BOOK-CUSTOMER-01', 1);
+  const { id: customerId } = await db.insertInto('customers').values({ name: 'An', code: 'KH01', created_by: actorId })
+    .returning('id').executeTakeFirstOrThrow();
+  const access = { canViewCustomer: true };
+  const booking = await createBooking(db, actorId, bookingInput.parse({
+    requestId: randomUUID(), customerId, lines: [{ productId, unitId: unit, quantity: 2 }],
+  }), access);
+  await openBooking(db, actorId, booking.id, false, access);
+  const list = await listBookings(db, actorId, true, { ...access, canOpen: true, canCancel: true, canCancelOthers: true, canConvert: true });
+  expect(list.items.find(item => item.id === booking.id)).toMatchObject({ canConvert: false, customer: { id: customerId } });
+  await expect(confirmLocalBookingPos(db, ctx(), bookingSale(booking.id))).rejects.toMatchObject({ code: 'BOOKING_CUSTOMER_NOT_SUPPORTED' });
+  expect(await balance(productId)).toBe(1);
+  expect(await demand(productId)).toBe('2');
+});
+
 it('blocks Origin, production, and staff from this local cash path', async () => {
   const product = await sku('BOOK-POS-03');
   const booking = await draftBooking(product);
