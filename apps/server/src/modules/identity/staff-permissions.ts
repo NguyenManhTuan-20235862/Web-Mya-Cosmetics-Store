@@ -54,10 +54,19 @@ const groups = [
     rule('stocktake.create', 'Tạo và sửa phiếu kiểm nháp của mình', 'stocktake.view'),
   ] },
 ];
-const allowed = new Map(groups.flatMap(group => group.permissions.map(item => [item.code, item] as const)));
+const bookingGroup = { key: 'bookings', label: 'Phiếu đặt (môi trường thử)', permissions: [
+  rule('booking.view', 'Xem phiếu của mình', 'product.view', 'product.saleprice.view'),
+  rule('booking.view.others', 'Xem phiếu của người khác', 'booking.view'),
+  rule('booking.create', 'Lập và mở phiếu của mình', 'booking.view'),
+  rule('booking.edit', 'Sửa phiếu của mình', 'booking.view'),
+  rule('booking.cancel', 'Hủy phiếu của mình chưa phát sinh giao dịch', 'booking.view'),
+] };
+const enabledGroups = (withBookings: boolean) => withBookings ? [...groups, bookingGroup] : groups;
+const allowedCodes = (withBookings: boolean) => new Map(enabledGroups(withBookings)
+  .flatMap(group => group.permissions.map(item => [item.code, item] as const)));
 
 export const staffPermissionsInput = z.strictObject({
-  permissions: z.array(z.string().min(1).max(80)).max(allowed.size),
+  permissions: z.array(z.string().min(1).max(80)).max(allowedCodes(true).size),
   version: z.string().regex(/^[a-f0-9]{64}$/),
 });
 
@@ -74,24 +83,26 @@ async function readCodes(db: Db, id: string) {
     .where('user_id', '=', id).orderBy('permission_code').execute()).map(row => row.permission_code);
 }
 
-function matrix(id: string, codes: string[]) {
+function matrix(id: string, codes: string[], withBookings: boolean) {
+  const allowed = allowedCodes(withBookings);
   return {
     userId: id,
-    groups,
+    groups: enabledGroups(withBookings),
     permissions: codes.filter(code => allowed.has(code)),
     unmanagedPermissions: codes.filter(code => !allowed.has(code)).length,
     version: createHash('sha256').update(JSON.stringify([id, [...codes].sort()])).digest('hex'),
   };
 }
 
-export async function readStaffPermissions(db: Db, actor: Actor, id: string) {
+export async function readStaffPermissions(db: Db, actor: Actor, id: string, withBookings = false) {
   requireAdmin(actor);
   await staffTarget(db, id);
-  return matrix(id, await readCodes(db, id));
+  return matrix(id, await readCodes(db, id), withBookings);
 }
 
-export async function updateStaffPermissions(db: Db, actor: Actor, id: string, input: z.infer<typeof staffPermissionsInput>) {
+export async function updateStaffPermissions(db: Db, actor: Actor, id: string, input: z.infer<typeof staffPermissionsInput>, withBookings = false) {
   requireAdmin(actor);
+  const allowed = allowedCodes(withBookings);
   const selected = new Set(input.permissions);
   if (selected.size !== input.permissions.length || [...selected].some(code => !allowed.has(code))) {
     throw new Problem(422, 'INVALID_PERMISSION', 'Danh sách quyền chứa quyền không được cấp hoặc bị trùng.');
@@ -104,7 +115,7 @@ export async function updateStaffPermissions(db: Db, actor: Actor, id: string, i
   return db.transaction().execute(async trx => {
     await staffTarget(trx, id, true);
     const before = await readCodes(trx, id);
-    if (matrix(id, before).version !== input.version) {
+    if (matrix(id, before, withBookings).version !== input.version) {
       throw new Problem(409, 'PERMISSIONS_CHANGED', 'Quyền đã thay đổi. Hãy tải lại trước khi lưu.');
     }
     const previous = new Set(before);
@@ -122,6 +133,6 @@ export async function updateStaffPermissions(db: Db, actor: Actor, id: string, i
         details: JSON.stringify({ added, removed }),
       }).execute();
     }
-    return matrix(id, await readCodes(trx, id));
+    return matrix(id, await readCodes(trx, id), withBookings);
   });
 }

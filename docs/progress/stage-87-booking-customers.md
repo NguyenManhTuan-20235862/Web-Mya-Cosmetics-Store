@@ -10,3 +10,8 @@
 | Chưa thực hiện | Phiếu từ Origin và đối soát, xử lý/giao hàng, đặt cọc, công nợ, lịch sử mua hàng và luồng lập hóa đơn thật. Khi làm INT-02 phải áp dụng DEC-WEB-003, không coi số điện thoại trùng là định danh và không dùng phiếu làm doanh thu. |
 
 Xác minh trên dữ liệu thử: 14 ca tích hợp PostgreSQL cho Phiếu đặt/POS và 3 ca Chromium chạy qua API/PostgreSQL; typecheck backend, web và client đạt. Migration 046 không cho rollback làm mất snapshot đã ghi. Không chạy migration trên dữ liệu thật và không deploy.
+
+## Kiểm lại trên nhánh chặng 92
+
+- [x] `tests/integration/staff-permissions-http.test.ts` kiểm tra quyền trên cùng phiên Staff. Thiếu quyền xem khách thì không tạo được phiếu cho khách cụ thể. Thiếu quyền liên hệ thì không chọn được địa chỉ giao, không đọc được điện thoại hay địa chỉ và không mở được nháp có địa chỉ giao. Thu hồi quyền xem khách cũng loại mã khách khỏi kết quả tìm kiếm. Cấp lại đủ quyền thì mở được phiếu.
+- [x] `tests/e2e/booking-demand.spec.ts` đạt 3/3 ca qua Chromium, API và PostgreSQL thử. Tên và địa chỉ trên phiếu giữ nguyên sau khi sửa hồ sơ. [Chặng 92](stage-92-booking-pos-handoff.md) đã mở rộng POS thử cho khách có hồ sơ mua tại quầy. Phiếu giao vẫn bị chặn.

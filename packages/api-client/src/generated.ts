@@ -2599,7 +2599,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Ghi hóa đơn tiền mặt từ toàn bộ phiếu đặt local (Admin, database thử loopback) */
+        /**
+         * Ghi hóa đơn tiền mặt từ toàn bộ phiếu đặt local (Admin, database thử loopback)
+         * @description Giữ UUID của khách cụ thể đã chọn. Không áp dụng cho đơn website, giao hàng, cọc hay COD. Phiếu có hồ sơ khách phải truyền expectedVersion.
+         */
         post: {
             parameters: {
                 query?: never;
@@ -2616,6 +2619,7 @@ export interface paths {
                         requestId: string;
                         /** Format: uuid */
                         warehouseId: string;
+                        expectedVersion?: number;
                         receivedCashVnd: string;
                     };
                 };
@@ -9311,7 +9315,7 @@ export interface components {
             originOrderCode?: string | null;
             canOpen: boolean;
             canCancel: boolean;
-            /** @description POS thử chỉ nhận phiếu khách lẻ đủ điều kiện. */
+            /** @description POS thử chỉ nhận phiếu thủ công đủ điều kiện, không giao hàng. */
             canConvert: boolean;
             /** @description Thông tin lúc lập phiếu. Khách lẻ trả null. Ẩn cả trường nếu thiếu quyền xem khách, ẩn điện thoại và địa chỉ nếu thiếu quyền xem liên hệ. */
             customer?: {

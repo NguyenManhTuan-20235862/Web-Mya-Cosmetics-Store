@@ -172,20 +172,55 @@ it('allows exactly one conversion with distinct keys and leaves demand after a r
   expect(await demand(product)).toBe('2');
 });
 
-it('accepts an identified booking above stock but never converts it into an anonymous cash invoice', async () => {
-  const productId = await sku('BOOK-CUSTOMER-01', 1);
-  const { id: customerId } = await db.insertInto('customers').values({ name: 'An', code: 'KH01', created_by: actorId })
-    .returning('id').executeTakeFirstOrThrow();
-  const access = { canViewCustomer: true };
-  const booking = await createBooking(db, actorId, bookingInput.parse({
-    requestId: randomUUID(), customerId, lines: [{ productId, unitId: unit, quantity: 2 }],
-  }), access);
-  await openBooking(db, actorId, booking.id, false, access);
+it('pins explicit customer identity on a settled sale and return, independent of a shared or changed phone', async () => {
+  const productId = await sku('BOOK-CUSTOMER-01', 3);
+  const [a, b] = await db.insertInto('customers').values([
+    { name: 'An', code: 'KH01', primary_phone: '0900000001', created_by: actorId },
+    { name: 'Bình', code: 'KH02', primary_phone: '0900000001', created_by: actorId },
+  ]).returning('id').execute();
+  const customerId = a!.id;
+  const access = { canViewCustomer: true, canViewContact: true };
+  const book = async (shippingAddressId?: string) => {
+    const booking = await createBooking(db, actorId, bookingInput.parse({
+      requestId: randomUUID(), customerId, shippingAddressId, lines: [{ productId, unitId: unit, quantity: 2 }],
+    }), access);
+    await openBooking(db, actorId, booking.id, false, access);
+    return booking;
+  };
+  const { id: address } = await db.insertInto('customer_addresses').values({
+    customer_id: customerId, purpose: 'SHIPPING', label: 'Nhà', recipient: 'An', phone: '0900000001',
+    address_line: 'Đường A', province_code: '01', ward_code: '00004',
+  }).returning('id').executeTakeFirstOrThrow();
+  const delivery = await book(address);
+  await expect(confirmLocalBookingPos(db, ctx(), { ...bookingSale(delivery.id), expectedVersion: 2 }))
+    .rejects.toMatchObject({ code: 'BOOKING_SHIPPING_NOT_SUPPORTED' });
+  await cancelBooking(db, actorId, delivery.id, { reason: 'Đơn giao thử không thực hiện' }, true, true);
+  const booking = await book();
   const list = await listBookings(db, actorId, true, { ...access, canOpen: true, canCancel: true, canCancelOthers: true, canConvert: true });
-  expect(list.items.find(item => item.id === booking.id)).toMatchObject({ canConvert: false, customer: { id: customerId } });
-  await expect(confirmLocalBookingPos(db, ctx(), bookingSale(booking.id))).rejects.toMatchObject({ code: 'BOOKING_CUSTOMER_NOT_SUPPORTED' });
+  expect(list.items.find(item => item.id === booking.id)).toMatchObject({ canConvert: true, customer: { id: customerId } });
+  await expect(confirmLocalBookingPos(db, ctx(), bookingSale(booking.id))).rejects.toMatchObject({ code: 'BOOKING_VERSION_CONFLICT' });
+  await expect(confirmLocalBookingPos(db, ctx(), { ...bookingSale(booking.id), expectedVersion: 1 }))
+    .rejects.toMatchObject({ code: 'BOOKING_VERSION_CONFLICT' });
+  expect(await balance(productId)).toBe(3);
+  const input = { ...bookingSale(booking.id), expectedVersion: 2 };
+  const [invoice, same] = await Promise.all([confirmLocalBookingPos(db, ctx(), input), confirmLocalBookingPos(db, ctx(), input)]);
+  expect(invoice).toEqual(same);
   expect(await balance(productId)).toBe(1);
-  expect(await demand(productId)).toBe('2');
+  expect(await demand(productId)).toBe('0');
+  expect(await voucher('invoice', invoice.id)).toHaveLength(1);
+  await db.updateTable('customers').set({ name: 'An mới', primary_phone: '0900000002' }).where('id', '=', customerId).execute();
+  const { rows: [record] } = await sql<{ customer_id: string; customer_snapshot: unknown }>`select customer_id,customer_snapshot
+    from sales_pos_invoices where id=${invoice.id}`.execute(db);
+  expect(record).toEqual({ customer_id: customerId, customer_snapshot: { id: customerId, name: 'An', code: 'KH01' } });
+  expect((await sql`select id from sales_pos_invoices where customer_id=${b!.id}`.execute(db)).rows).toHaveLength(0);
+  const { rows: [line] } = await sql<{ id: string }>`select id from sales_pos_invoice_lines where invoice_id=${invoice.id}`.execute(db);
+  const returned = await confirmLocalPosReturn(db, ctx(), { requestId: randomUUID(), invoiceId: invoice.id, refundedCashVnd: '10000',
+    reason: 'Trả thử', lines: [{ invoiceLineId: line!.id, quantity: 1 }] });
+  expect((await sql`select i.customer_id from sales_pos_returns r join sales_pos_invoices i on i.id = r.invoice_id
+    where r.id=${returned.id}`.execute(db)).rows).toEqual([{ customer_id: customerId }]);
+  expect(await balance(productId)).toBe(2);
+  await expect(sql`update sales_pos_invoices set customer_id=null,customer_snapshot=null where id=${invoice.id}`.execute(db))
+    .rejects.toMatchObject({ code: '23514' });
 });
 
 it('blocks Origin, production, and staff from this local cash path', async () => {

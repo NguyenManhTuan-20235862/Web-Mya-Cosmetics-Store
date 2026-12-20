@@ -4,10 +4,11 @@ import { api } from '@mya/api-client';
 
 type Warehouse = { id: string; name: string };
 
-export function BookingCashTest({ bookingId, code, amount, warehouses, disabled, onSuccess }: {
-  bookingId: string; code: string; amount: bigint; warehouses: Warehouse[]; disabled: boolean;
+export function BookingCashTest({ bookingId, version, code, amount, warehouses, disabled, onSuccess }: {
+  bookingId: string; version: number | undefined; code: string; amount: bigint; warehouses: Warehouse[]; disabled: boolean;
   onSuccess: (code: string) => Promise<void>;
 }) {
+  const [expectedVersion] = useState(version);
   const [expanded, setExpanded] = useState(false);
   const [warehouseId, setWarehouseId] = useState(warehouses.length === 1 ? warehouses[0]!.id : '');
   const [cash, setCash] = useState('');
@@ -15,7 +16,8 @@ export function BookingCashTest({ bookingId, code, amount, warehouses, disabled,
   const sale = useMutation({
     mutationFn: async () => {
       const { data, error } = await api.POST('/api/v1/bookings/{id}/confirm-local-pos', {
-        params: { path: { id: bookingId } }, body: { warehouseId, requestId: key, receivedCashVnd: cash },
+        params: { path: { id: bookingId } }, body: { warehouseId, requestId: key, receivedCashVnd: cash,
+          ...(expectedVersion !== undefined && { expectedVersion }) },
       });
       if (!data) throw new Error(error?.detail ?? 'Không ghi được hóa đơn thử. Hãy gửi lại trước khi thao tác khác.');
       return data;
