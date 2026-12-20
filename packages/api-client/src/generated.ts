@@ -4,6 +4,38 @@
  */
 
 export interface paths {
+    "/api/v1/shipments/{id}/return": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["receiveShipmentReturn"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/delivery/cod": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["deliveryCodOptions"];
+        put?: never;
+        post: operations["settleDeliveryCod"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/shipments/{id}/transitions": {
         parameters: {
             query?: never;
@@ -12024,6 +12056,156 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    receiveShipmentReturn: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    requestId: string;
+                    /** @enum {boolean} */
+                    confirmed: true;
+                    expectedVersion: number;
+                    lines: {
+                        /** Format: uuid */
+                        id: string;
+                        good: number;
+                        reason?: string;
+                    }[];
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        /** @enum {string} */
+                        state: "PENDING" | "PICKING" | "PICKUP_RETRY" | "PICKED_UP" | "IN_TRANSIT" | "DELIVERY_RETRY" | "DELIVERED" | "RETURN_PENDING" | "RETURNING" | "RETURN_RETRY" | "RETURNED" | "CANCELLED";
+                        version: number;
+                    };
+                };
+            };
+            /** @description Problem */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    deliveryCodOptions: {
+        parameters: {
+            query?: {
+                q?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        accounts: {
+                            /** Format: uuid */
+                            id: string;
+                            name: string;
+                            kind: string;
+                        }[];
+                        shipments: {
+                            /** Format: uuid */
+                            id: string;
+                            code: string;
+                            invoiceCode: string;
+                            version: number;
+                            remainingVnd: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Problem */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    settleDeliveryCod: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    requestId: string;
+                    /** Format: uuid */
+                    accountId: string;
+                    /** @enum {boolean} */
+                    confirmed: true;
+                    reference: string;
+                    rows: {
+                        /** Format: uuid */
+                        shipmentId: string;
+                        expectedVersion: number;
+                        netVnd: string;
+                        feeVnd: string;
+                    }[];
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                    };
+                };
+            };
+            /** @description Problem */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     transitionShipment: {
         parameters: {
             query?: never;
@@ -12428,6 +12610,15 @@ export interface operations {
                         }[];
                         allowed: ("PENDING" | "PICKING" | "PICKUP_RETRY" | "PICKED_UP" | "IN_TRANSIT" | "DELIVERY_RETRY" | "DELIVERED" | "RETURN_PENDING" | "RETURNING" | "RETURN_RETRY" | "RETURNED" | "CANCELLED")[];
                         cancellable: boolean;
+                        codReceivedVnd: string;
+                        codRemainingVnd: string;
+                        returnItems: {
+                            /** Format: uuid */
+                            lineId: string;
+                            good: number;
+                            gap: number;
+                            reason: string | null;
+                        }[];
                     };
                 };
             };

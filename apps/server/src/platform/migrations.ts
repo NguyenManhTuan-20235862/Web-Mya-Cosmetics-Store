@@ -54,6 +54,7 @@ import { up as customerProfile, down as rollbackCustomerProfile } from '../../mi
 import { up as customerAddresses, down as rollbackCustomerAddresses } from '../../migrations/044-customer-address-permissions.js';
 
 import { up as bookingPosCustomer, down as rollbackBookingPosCustomer } from '../../migrations/048-booking-pos-customer.js';
+import { up as deliverySettlement, down as rollbackDeliverySettlement } from '../../migrations/057-delivery-settlement.js';
 import { up as deliverySettings, down as rollbackDeliverySettings } from '../../migrations/056-delivery-settings.js';
 import { up as shipmentDirectory, down as rollbackShipmentDirectory } from '../../migrations/055-shipment-directory.js';
 import { up as posDebtPrint, down as rollbackPosDebtPrint } from '../../migrations/054-pos-debt-print.js';
@@ -119,6 +120,7 @@ export const migrations = {
   '054_pos_debt_print': { up: posDebtPrint, down: rollbackPosDebtPrint },
   '055_shipment_directory': { up: shipmentDirectory, down: rollbackShipmentDirectory },
   '056_delivery_settings': { up: deliverySettings, down: rollbackDeliverySettings },
+  '057_delivery_settlement': { up: deliverySettlement, down: rollbackDeliverySettlement },
 };
 
 export async function migrate(db: Kysely<Schema>, migrationTableSchema?: string) {

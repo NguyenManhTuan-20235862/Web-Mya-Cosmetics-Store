@@ -30,7 +30,15 @@ export async function reconcileCashbook(db:Kysely<Schema>) {
         where v.account_id<>o.account_id or v.amount_vnd<>-o.amount_vnd or o.entry_kind not in ('MANUAL','TRANSFER')) as "brokenReversals",
       (select count(*)::int from deposit_balances where available<0 or entry_kind<>'DEPOSIT' or
         (invoice_id is not null and invoice_id is distinct from completed_invoice_id)) as "brokenDeposits",
-      (select count(*)::int from invoice_cleared where not balanced) as "brokenInvoices",
+      ((select count(*)::int from invoice_cleared where not balanced)
+        +(select count(*)::int from delivery_cod_allocations a
+          left join lateral(select coalesce(sum(amount_vnd) filter(where entry_kind='DELIVERY_COD'),0) as receipt,
+            coalesce(-sum(amount_vnd) filter(where entry_kind='DELIVERY_COD_FEE'),0) as fee
+            from cashbook_cash_entries where delivery_cod_id=a.id) v on true
+          where v.receipt<>a.gross_vnd or v.fee<>a.fee_vnd or v.receipt-v.fee<>a.net_vnd)
+        +(select count(*)::int from (select s.id from shipments s join delivery_invoices i on i.id=s.invoice_id
+          join delivery_cod_allocations a on a.shipment_id=s.id group by s.id,s.state,i.cod_vnd
+          having s.state<>'DELIVERED' or sum(a.gross_vnd)>i.cod_vnd) invalid_cod)) as "brokenInvoices",
       (select count(*)::int from (select a.id from cashbook_cash_accounts a
         join cashbook_cash_entries v on v.account_id=a.id where not a.active group by a.id having sum(v.amount_vnd)<>0) q) as "inactiveNonzero",
       (select coalesce(sum(available),0)::text from deposit_balances where status='CANCELLED' and available>0) as "retainedDepositVnd"

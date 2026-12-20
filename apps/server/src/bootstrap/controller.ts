@@ -14,6 +14,8 @@ import { cancelReceiptWorkspace, createReceiptWorkspace, receiptWorkspaceCancelI
   receiptWorkspaceNoteInput, receiptWorkspaceUpdateInput, updateCompletedReceiptNote, updateReceiptWorkspace } from '../modules/receiving/receipt-draft.js';
 import { posCustomerQuery, posCustomers, posItemQuery, posItems, posOptions } from '../modules/sales/pos-picker.js';
 import { createDeliveryInvoice, deliveryInput, deliverySettings, settingsInput, updateDeliverySettings } from '../modules/delivery/create.js';
+import { codInput, receiveReturn, returnInput, settleCod } from '../modules/delivery/settlement.js';
+import { codOptions, codOptionsQuery } from '../modules/delivery/cod-options.js';
 import { cancelDeliveryInvoice, cancelInput, transitionInput, transitionShipment } from '../modules/delivery/workflow.js';
 import { deliveryOverview, overviewQuery } from '../modules/delivery/overview.js';
 import { listShipments, readShipment, shipmentQuery } from '../modules/delivery/directory.js';
@@ -159,6 +161,21 @@ export class HttpController {
     return createDeliveryInvoice(this.db,actor.id,parse(deliveryInput,body));
   }
 
+  @Get('api/v1/delivery/cod') @Header('Cache-Control','no-store')
+  async deliveryCod(@Req() req:FastifyRequest,@Query() query:unknown) {
+    await this.deliveryAdmin(req);
+    return codOptions(this.db,parse(codOptionsQuery,query).q);
+  }
+  @Post('api/v1/delivery/cod') @HttpCode(200) @Header('Cache-Control','no-store')
+  async receiveDeliveryCod(@Req() req:FastifyRequest,@Body() body:unknown) {
+    const actor=await this.deliveryAdmin(req,true);
+    return settleCod(this.db,actor.id,parse(codInput,body));
+  }
+  @Post('api/v1/shipments/:id/return') @HttpCode(200) @Header('Cache-Control','no-store')
+  async receiveShipmentReturn(@Req() req:FastifyRequest,@Param('id') id:string,@Body() body:unknown) {
+    const actor=await this.deliveryAdmin(req,true);
+    return receiveReturn(this.db,actor.id,parse(z.uuid(),id),parse(returnInput,body));
+  }
   @Post('api/v1/shipments/:id/transitions') @HttpCode(200) @Header('Cache-Control','no-store')
   async moveShipment(@Req() req:FastifyRequest,@Param('id') id:string,@Body() body:unknown) {
     const actor=await this.deliveryAdmin(req,true);
