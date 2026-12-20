@@ -4,8 +4,11 @@ import { api, type components } from '@mya/api-client';
 
 type Booking = components['schemas']['BookingListItem'];
 
-export function BookingEditor({ booking, onDone, onClose }: {
+class BookingVersionConflict extends Error {}
+
+export function BookingEditor({ booking, onDone, onClose, onReload, reloading }: {
   booking: Booking & { version: number }; onDone: () => Promise<void>; onClose: () => void;
+  onReload: () => Promise<void>; reloading: boolean;
 }) {
   const [note, setNote] = useState(booking.note);
   const [requestId] = useState(() => crypto.randomUUID());
@@ -15,14 +18,16 @@ export function BookingEditor({ booking, onDone, onClose }: {
     mutationFn: async () => {
       const result = await api.PATCH('/api/v1/bookings/{id}', { params: { path: { id: booking.id } },
         body: { requestId, expectedVersion: version, note, lines: lines.map(line => ({ productId: line.productId, quantity: Number(line.input) })) } });
+      if (result.error?.code === 'BOOKING_VERSION_CONFLICT') throw new BookingVersionConflict(result.error.detail);
       if (!result.data) throw new Error(result.error?.detail ?? 'Không xác nhận được kết quả. Gửi lại cùng nội dung trước khi chỉnh thêm.');
       return result.data;
     },
     onSuccess: onDone,
   });
-  const valid = lines.every(line => /^d+$/u.test(line.input) && Number(line.input) > 0 && Number(line.input) <= 1_000_000);
+  const conflict = save.error instanceof BookingVersionConflict;
+  const valid = lines.length > 0 && lines.every(line => /^\d+$/u.test(line.input) && Number(line.input) > 0 && Number(line.input) <= 1_000_000);
   return <form className="form-fields" aria-label={'Sửa phiếu ' + booking.code} onSubmit={event => {
-    event.preventDefault(); if (valid && !save.isPending) save.mutate();
+    event.preventDefault(); if (valid && !save.isPending && !conflict) save.mutate();
   }}>
     <p>Chỉ sửa số lượng và ghi chú, giữ giá trên phiếu. Không giữ hay trừ tồn.</p>
     <fieldset disabled={save.isPending || save.isError}><legend>Dòng hàng trên phiếu</legend>
@@ -32,9 +37,11 @@ export function BookingEditor({ booking, onDone, onClose }: {
       </label>)}
       <label className="field">Ghi chú sửa<textarea value={note} maxLength={500} onChange={event => setNote(event.target.value)} /></label>
     </fieldset>
-    {save.error && <p role="alert">{save.error.message}</p>}
+    {save.error && <p role="alert">{save.error.message}{conflict && ' Tải lại sẽ bỏ các thay đổi chưa lưu.'}</p>}
     <div className="actions">
-      <button className="button" disabled={!valid || save.isPending}>{save.isError ? 'Gửi lại cùng nội dung' : 'Lưu thay đổi'}</button>
+      {conflict
+        ? <button type="button" className="button" disabled={reloading} onClick={onReload}>{reloading ? 'Đang tải…' : 'Tải lại phiếu'}</button>
+        : <button className="button" disabled={!valid || save.isPending}>{save.isError ? 'Gửi lại cùng nội dung' : 'Lưu thay đổi'}</button>}
       <button type="button" className="button secondary" onClick={onClose} disabled={save.isPending}>Đóng chỉnh sửa</button>
     </div>
   </form>;

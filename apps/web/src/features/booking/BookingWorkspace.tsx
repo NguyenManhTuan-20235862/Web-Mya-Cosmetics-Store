@@ -23,6 +23,7 @@ export function BookingWorkspace({ accountId, canCreate, canCancel, canViewCusto
   const [pageSize, setPageSize] = useState<'10' | '20' | '50' | '100'>('20');
   const [opened, setOpened] = useState<string | null>();
   const [editId, setEditId] = useState<string | null>(null);
+  const [editorRevision, setEditorRevision] = useState(0);
   const [filterFailure, setFilterFailure] = useState('');
   const [selection, setSelection] = useState<BookingSelection>();
   const [search, setSearch] = useState('');
@@ -176,10 +177,14 @@ export function BookingWorkspace({ accountId, canCreate, canCancel, canViewCusto
             {canCancel && booking.canCancel && !booking.hasDeposit && cancelId !== booking.id && editId !== booking.id &&
               <button type="button" className="button secondary" disabled={put.isPending} onClick={() => { setCancelId(booking.id); setReason(''); }}>Hủy phiếu</button>}
           </div>
-          {editId === booking.id && booking.canEdit && booking.version && <BookingEditor key={booking.id}
+          {editId === booking.id && booking.canEdit && booking.version && <BookingEditor key={booking.id + ':' + editorRevision}
+            reloading={list.isFetching} onReload={async () => {
+              const result = await list.refetch();
+              if (result.isSuccess) setEditorRevision(previous => previous + 1);
+            }}
             booking={{ ...booking, version: booking.version }} onClose={() => { setEditId(null); void refresh(); }}
             onDone={async () => { setEditId(null); setMessage('Đã lưu ' + booking.code); await refresh(); }} />}
-          {editId !== booking.id && booking.canConvert &&
+          {editId !== booking.id && booking.canConvert && !!booking.version &&
             <BookingDepositPanel key={booking.id + ':' + booking.version} id={booking.id} version={booking.version} code={booking.code} warehouses={list.data.cashWarehouses ?? []}
               disabled={put.isPending || cancelId === booking.id}
               gross={booking.lines.reduce((total, line) => total + BigInt(line.quantity) * BigInt(line.unitPriceVnd), 0n)}

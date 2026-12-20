@@ -31,7 +31,7 @@ export const confirmLocalReturnInput = z.strictObject({
 });
 export const bookingPosBody = z.strictObject({
   requestId: uuid, warehouseId: uuid, receivedCashVnd: amount,
-  expectedVersion: z.int().min(1).max(2_147_483_646).optional(),
+  expectedVersion: z.int().min(1).max(2_147_483_646),
 });
 const bookingPosInput = bookingPosBody.extend({ bookingId: uuid });
 type SaleInput = z.infer<typeof confirmLocalPosInput>;
@@ -41,7 +41,7 @@ type BookingLine = SaleInput['lines'][number] & {
 };
 
 type SaleCustomer = { id: string; code: string; name: string };
-async function lockReadyBooking(trx: Transaction<Schema>, id: string, expectedVersion?: number) {
+async function lockReadyBooking(trx: Transaction<Schema>, id: string, expectedVersion: number) {
   const { rows: [source] } = await sql<{ status: string; version: number; origin_order_code: string | null;
     customer_id: string | null; customer_snapshot: SaleCustomer | null; shipping: boolean | null }>`
     select status, version, origin_order_code, customer_id,
@@ -54,7 +54,7 @@ async function lockReadyBooking(trx: Transaction<Schema>, id: string, expectedVe
   }
   if (source.status !== 'OPEN') throw new Problem(409, 'BOOKING_NOT_OPEN', 'Chỉ phiếu đặt đang mở mới lập được hóa đơn.');
   if (source.shipping) throw new Problem(409, 'BOOKING_SHIPPING_NOT_SUPPORTED', 'Phiếu có địa chỉ giao phải xử lý theo luồng giao hàng.');
-  if ((expectedVersion !== undefined && expectedVersion !== source.version) || (source.customer_id && expectedVersion === undefined)) {
+  if (expectedVersion !== source.version) {
     throw new Problem(409, 'BOOKING_VERSION_CONFLICT', 'Phiếu đã thay đổi hoặc chưa xác nhận phiên bản. Hãy tải lại phiếu.');
   }
   if (source.customer_id) await lockActiveCustomer(trx, source.customer_id, false);
@@ -164,9 +164,8 @@ async function settlePos(db: Kysely<Schema>, actorId: string, input: SaleInput |
   const ordered = 'lines' in input
     ? [...input.lines].sort((a,b) => (a.productId + '/' + a.unitId).localeCompare(b.productId + '/' + b.unitId))
     : [];
-  const expectedVersion = 'bookingId' in input ? input.expectedVersion : undefined;
   const digest = hash([input.warehouseId, input.receivedCashVnd,
-    bookingId ? { bookingId, ...(expectedVersion !== undefined && { expectedVersion }) } : ordered]);
+    'bookingId' in input ? { bookingId, expectedVersion: input.expectedVersion } : ordered]);
   return withStockTransaction(db, async trx => {
     await lockRequest(trx, 'sale', actorId, input.requestId);
     const previous = await sql<Document>`
@@ -175,13 +174,12 @@ async function settlePos(db: Kysely<Schema>, actorId: string, input: SaleInput |
     `.execute(trx);
     if (previous.rows[0]) return replay(previous.rows[0], digest);
 
-    const source = bookingId ? await lockReadyBooking(trx, bookingId, expectedVersion) : null;
+    const source = 'bookingId' in input ? await lockReadyBooking(trx, input.bookingId, input.expectedVersion) : null;
     const lines = await priceAndLock(trx, source?.lines ?? ordered, input.warehouseId);
     const total = lines.reduce((sum,line) => sum + BigInt(line.quantity) * BigInt(line.unitPriceVnd), 0n);
     const deposits = bookingId ? await bookingDeposits(trx,bookingId) : [];
     const deposit = availableDepositAmount(deposits);
     if (deposit<0n || deposit>total || total>maxAmount) throw stale();
-    if (deposit>0n && expectedVersion===undefined) throw new Problem(409,'BOOKING_VERSION_CONFLICT','Hãy tải lại phiên bản phiếu có cọc.');
     const newCash=total-deposit;
     exactCash(newCash, input.receivedCashVnd);
     const accountId = await lockPosCashAccount(trx, input.warehouseId);

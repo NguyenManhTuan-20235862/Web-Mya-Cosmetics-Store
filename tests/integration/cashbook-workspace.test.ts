@@ -157,6 +157,13 @@ it('allocates yesterday’s deposit but only receives the remaining cash on invo
   expect(dayOne.totals.receivedVnd).toBe('100000');
   const versionNow=await version();
   const command={requestId:randomUUID(),warehouseId:warehouse,receivedCashVnd:'250000',expectedVersion:versionNow};
+  const missing=await call('POST',path+'/confirm-local-pos',{...command,expectedVersion:undefined});
+  expect(missing.statusCode).toBe(422);
+  const stale=await call('POST',path+'/confirm-local-pos',{...command,expectedVersion:versionNow-1});
+  expect(stale.statusCode).toBe(409);
+  expect(stale.json().code).toBe('BOOKING_VERSION_CONFLICT');
+  expect(await onHand()).toBe(3);
+  expect(await balance(cash)).toBe(String(before+100000n));
   const [one,replay]=await Promise.all([write('POST',path+'/confirm-local-pos',command),write('POST',path+'/confirm-local-pos',command)]);
   expect(one).toEqual(replay);
   expect(await onHand()).toBe(2);

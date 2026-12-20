@@ -459,7 +459,7 @@
     "/api/v1/bookings/{id}/confirm-local-pos": {
       "post": {
         "summary": "Ghi hóa đơn tiền mặt từ toàn bộ phiếu đặt local (Admin, database thử loopback)",
-        "description": "Giữ UUID của khách cụ thể đã chọn. Không áp dụng cho đơn website, giao hàng, cọc hay COD. Phiếu có hồ sơ khách phải truyền expectedVersion.",
+        "description": "Giữ UUID của khách cụ thể đã chọn. Cấn cọc tiền mặt cùng quỹ và chỉ thu số còn lại. Không áp dụng cho đơn website, giao hàng hay COD. Mọi phiếu phải truyền expectedVersion, kể cả phiếu khách lẻ. Thiếu phiên bản trả 422, phiên bản cũ trả 409.",
         "parameters": [
           {
             "in": "path",
@@ -481,6 +481,7 @@
                 "required": [
                   "requestId",
                   "warehouseId",
+                  "expectedVersion",
                   "receivedCashVnd"
                 ],
                 "properties": {
@@ -4276,7 +4277,7 @@
           "status",
           "createdAt",
           "note",
-          "canOpen", "canCancel", "canConvert", "hasDeposit",
+          "version", "canOpen", "canCancel", "canConvert", "hasDeposit",
           "lines"
         ],
         "properties": {
