@@ -13,6 +13,7 @@ import { listReceiptWorkspaceProducts, listReceiptWorkspaceReceivers, receiptWor
 import { cancelReceiptWorkspace, createReceiptWorkspace, receiptWorkspaceCancelInput, receiptWorkspaceCreateInput,
   receiptWorkspaceNoteInput, receiptWorkspaceUpdateInput, updateCompletedReceiptNote, updateReceiptWorkspace } from '../modules/receiving/receipt-draft.js';
 import { posCustomerQuery, posCustomers, posItemQuery, posItems, posOptions } from '../modules/sales/pos-picker.js';
+import { listShipments, readShipment, shipmentQuery } from '../modules/delivery/directory.js';
 import { invoiceQuery, listInvoices, readInvoice } from '../modules/sales/invoice-directory.js';
 import { bookingPosBody, checkoutPos, confirmLocalBookingPos, posCheckoutInput } from '../modules/sales/pos-source.js';
 import { listPosCashWarehouses } from '../modules/cashbook/pos-cash.js';
@@ -129,6 +130,26 @@ export class HttpController {
     const actor=await this.invoiceAdmin(req,true);
     return checkoutPos(this.db,actor.id,parse(posCheckoutInput,body));
   }
+  private async deliveryAdmin(req: FastifyRequest,writes=false) {
+    if(!this.localBookingPos) throw new Problem(404,'DELIVERY_DISABLED','Giao hàng chỉ bật trên môi trường thử cô lập.');
+    if(writes) this.auth.checkOrigin(req);
+    const actor=await this.auth.require(req);
+    requireAdmin(actor);
+    return actor;
+  }
+
+  @Get('api/v1/shipments') @Header('Cache-Control','no-store')
+  async shipments(@Req() req:FastifyRequest,@Query() query:unknown) {
+    await this.deliveryAdmin(req);
+    return listShipments(this.db,parse(shipmentQuery,query));
+  }
+
+  @Get('api/v1/shipments/:id') @Header('Cache-Control','no-store')
+  async shipment(@Req() req:FastifyRequest,@Param('id') id:string) {
+    await this.deliveryAdmin(req);
+    return readShipment(this.db,parse(z.uuid(),id));
+  }
+
   @Get('api/v1/pos/options') @Header('Cache-Control','no-store')
   async posChoices(@Req() req: FastifyRequest) {
     await this.invoiceAdmin(req);
