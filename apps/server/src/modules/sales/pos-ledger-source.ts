@@ -1,3 +1,4 @@
+import { invoiceSettlement } from '../cashbook/invoice-settlement.js';
 import { sql, type Kysely } from 'kysely';
 import type { Schema } from '../../platform/db.js';
 
@@ -13,15 +14,18 @@ export async function readPosLedgerSources(db: Kysely<Schema>, movementIds: read
     with wanted as (
       select id,kind,document_type,document_id,line_id,product_id,warehouse_id,delta,source_movement_id
       from stock_movements where id=any(${movementIds}::uuid[])
+    ), settlement as (
+      ${invoiceSettlement}
+      where i.id in (select document_id from wanted where kind='POS_SALE' and document_type='POS_INVOICE')
     ), matching as (
       select w.id,'INVOICE'::text as kind,i.code,null::text as original_code,
-        l.sku,l.unit_name,l.quantity,l.unit_price_vnd,c.code as voucher_code
+        l.sku,l.unit_name,l.quantity,l.unit_price_vnd,case when s.receipts=1 then s.voucher end as voucher_code
       from wanted w
       join sales_pos_invoice_lines l on l.id=w.line_id and l.invoice_id=w.document_id
         and l.product_id=w.product_id and -l.quantity_base=w.delta
       join sales_pos_invoices i on i.id=l.invoice_id and i.warehouse_id=w.warehouse_id
-      left join cashbook_cash_entries c on c.invoice_id=i.id and c.account_id=i.cash_account_id and c.amount_vnd=i.total_vnd
-      where w.kind='POS_SALE' and w.document_type='POS_INVOICE' and (i.total_vnd=0 or c.id is not null)
+      join settlement s on s.id=i.id and s.balanced
+      where w.kind='POS_SALE' and w.document_type='POS_INVOICE'
       union all
       select w.id,'RETURN',r.code,i.code,l.sku,l.unit_name,rl.quantity,l.unit_price_vnd,c.code
       from wanted w

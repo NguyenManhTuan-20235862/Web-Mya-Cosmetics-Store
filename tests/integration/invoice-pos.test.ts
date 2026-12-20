@@ -1,0 +1,215 @@
+import {createHash,randomUUID} from 'node:crypto';
+import {afterAll,beforeAll,expect,it} from 'vitest';
+import {createApp} from '../../apps/server/src/bootstrap/app.js';
+import type {Config} from '../../apps/server/src/platform/config.js';
+import {makeDb,sql} from '../../apps/server/src/platform/db.js';
+import {migrate} from '../../apps/server/src/platform/migrations.js';
+import {Storage} from '../../apps/server/src/platform/storage.js';
+import {postStock} from '../../apps/server/src/modules/inventory/post.js';
+import {readPosLedgerSources} from '../../apps/server/src/modules/sales/pos-ledger-source.js';
+import {down as rollback} from '../../apps/server/migrations/054-pos-debt-print.js';
+
+const schema='pos104_'+randomUUID().replaceAll('-','');
+const origin='http://localhost:5173';
+let root:ReturnType<typeof makeDb>,db:ReturnType<typeof makeDb>;
+let app:Awaited<ReturnType<typeof createApp>>,storage:Storage,cfg:Config;
+let admin:string,staff:string,actor:string,warehouse:string,bank:string,unit:string,product:string,customer:string;
+async function session(role:'ADMIN'|'STAFF') {
+  const {id}=await db.insertInto('users').values({issuer:'fixture',subject:randomUUID(),display_name:role,role}).returning('id').executeTakeFirstOrThrow();
+  const token=randomUUID();
+  await db.insertInto('sessions').values({user_id:id,token_hash:createHash('sha256').update(token).digest('hex'),
+    expires_at:new Date(Date.now()+300000)}).execute();
+  if(role==='ADMIN') actor=id;
+  return 'mya_session='+token;
+}
+const call=(method:'GET'|'POST',url:string,payload?:object,cookie=admin,requestOrigin=origin)=>
+  app.inject({method,url:'/api/v1'+url,headers:{cookie,origin:requestOrigin},...(payload&&{payload})});
+async function post(url:string,payload:object,status=200) {
+  const r=await call('POST',url,payload);
+  expect(r.statusCode,r.body).toBe(status);
+  return r.json();
+}
+beforeAll(async()=>{
+  const url=new URL(process.env.TEST_DATABASE_URL!);
+  if(url.hostname!=='127.0.0.1'||!url.pathname.endsWith('_test')) throw Error('Only isolated loopback test database');
+  root=makeDb(url.href);await root.schema.createSchema(schema).execute();
+  url.searchParams.set('options','-csearch_path='+schema);
+  db=makeDb(url.href);await migrate(db,schema);
+  cfg={NODE_ENV:'test',LOCAL_POS_FIXTURE:'1',APP_ORIGIN:origin,API_HOST:'127.0.0.1',PORT:3000,DATABASE_URL:url.href,
+    OIDC_ISSUER:origin,OIDC_CLIENT_ID:'fixture',OIDC_CLIENT_SECRET:'fixture',S3_REGION:'us-east-1',S3_BUCKET:'pos-test',
+    PINO_LEVEL:'silent',WORKER_CONCURRENCY:1};
+  storage=new Storage(cfg);app=await createApp(cfg,db,storage);await app.init();
+  admin=await session('ADMIN');staff=await session('STAFF');
+  warehouse=(await db.insertInto('warehouses').values({code:'POS104',name:'Kho POS thử'}).returning('id').executeTakeFirstOrThrow()).id;
+  await post('/cashbook/accounts',{requestId:randomUUID(),kind:'CASH',warehouseId:warehouse,name:'Tiền mặt thử',note:''},201);
+  bank=(await post('/cashbook/accounts',{requestId:randomUUID(),kind:'BANK',bankCode:'VCB',bankNumber:'0012345',
+    holder:'Fixture',name:'Ngân hàng thử',note:'',isDefault:true},201)).id;
+  unit=(await db.insertInto('units').values({name:'Thỏi',normalized_name:'thỏi'}).returning('id').executeTakeFirstOrThrow()).id;
+  product=(await db.insertInto('products').values({sku:'POS-01',barcode:'000001',name:'Son Đỏ %',product_group_id:null,
+    base_unit_id:unit,sale_price_vnd:'10000'}).returning('id').executeTakeFirstOrThrow()).id;
+  customer=(await db.insertInto('customers').values({code:'KH-POS-104',name:'Hồ Khánh',primary_phone:'0912345678',created_by:actor})
+    .returning('id').executeTakeFirstOrThrow()).id;
+  await db.transaction().execute(trx=>postStock(trx,{kind:'OPENING',warehouseId:warehouse,documentId:randomUUID()},
+    [{lineId:randomUUID(),productId:product,quantityBase:18,unitCost:'2000'}]));
+},60000);
+afterAll(async()=>{await app?.close();storage?.destroy();await db?.destroy();
+  if(root){await root.schema.dropSchema(schema).ifExists().cascade().execute();await root.destroy();}
+});
+const sale=(extra:object={})=>({requestId:randomUUID(),warehouseId:warehouse,expectedTotalVnd:'10000',
+  cashTenderVnd:'10000',bankVnd:'0',confirmed:true,
+  lines:[{productId:product,unitId:unit,quantity:1,expectedFactor:1,expectedUnitPriceVnd:'10000'}],...extra});
+const funds=async(id:string)=>(await sql<{amount:string}>`select amount_vnd::text as amount from cashbook_cash_entries where invoice_id=${id} order by amount_vnd`.execute(db)).rows.map(r=>r.amount);
+const stock=async()=>(await db.selectFrom('stock_balances').select('on_hand').where('product_id','=',product).executeTakeFirstOrThrow()).on_hand;
+
+it('gates invoice, picker and checkout on Admin and the isolated fixture',async()=>{
+  expect((await call('GET','/invoices',undefined,'')).statusCode).toBe(401);
+  for(const url of ['/invoices','/invoices/'+randomUUID(),'/pos/options','/pos/customers?q=Ho','/pos/items?warehouseId='+warehouse])
+    expect((await call('GET',url,undefined,staff)).statusCode).toBe(403);
+  expect((await call('POST','/pos/checkout',sale(),staff)).statusCode).toBe(403);
+  expect((await call('POST','/pos/checkout',sale(),admin,'https://elsewhere.invalid')).statusCode).toBe(403);
+  expect((await call('GET','/invoices')).headers['cache-control']).toContain('no-store');
+  const off=await createApp({...cfg,NODE_ENV:'production'},db,storage);
+  try{
+    await off.init();
+    expect((await off.inject({url:'/api/v1/invoices',headers:{cookie:admin}})).statusCode).toBe(404);
+    expect((await off.inject({method:'POST',url:'/api/v1/pos/checkout',headers:{cookie:admin,origin},payload:sale()})).statusCode).toBe(404);
+  }finally{await off.close();}
+});
+it('searches literal barcode and Vietnamese names without returning contact details',async()=>{
+  const find=(q:string)=>call('GET','/pos/items?warehouseId='+warehouse+'&q='+encodeURIComponent(q));
+  expect((await find('son do')).json().items).toHaveLength(1);
+  expect((await find('%')).json().items).toHaveLength(1);
+  expect((await find('000001')).json().items).toHaveLength(1);
+  expect((await call('GET','/pos/customers?q=ho%20khanh')).json().items).toEqual([{id:customer,code:'KH-POS-104',name:'Hồ Khánh'}]);
+  expect((await call('GET','/pos/customers?q=0912345678')).json().items).toEqual([]);
+});
+it('deduplicates split tender, gives change only on cash and traces stock to the invoice',async()=>{
+  const before=await stock();
+  const request=sale({customerId:customer,bankAccountId:bank,bankVnd:'4000',cashTenderVnd:'8000'});
+  const [one,two]=await Promise.all([post('/pos/checkout',request),post('/pos/checkout',request)]);
+  expect(one).toEqual(two);
+  expect(one.changeVnd).toBe('2000');
+  expect(await funds(one.id)).toEqual(['4000','6000']);
+  expect(await stock()).toBe(before-1);
+  expect((await call('POST','/pos/checkout',{...request,cashTenderVnd:'8100'})).json().code).toBe('POS_REPLAY_MISMATCH');
+  expect((await call('GET','/cashbook/reconciliation')).json()).toMatchObject({ok:true,checks:{brokenInvoices:0}});
+  const evidence=(await sql<{id:string}>`select id from stock_movements where document_id=${one.id}`.execute(db)).rows;
+  expect((await readPosLedgerSources(db,evidence.map(r=>r.id))).get(evidence[0]!.id)).toMatchObject({code:one.code,voucherCode:null});
+});
+it('records only confirmed invoice receivable, with no synthetic cash receipt',async()=>{
+  const before=await stock();
+  expect((await call('POST','/pos/checkout',sale({cashTenderVnd:'4000',allowReceivable:true}))).json().code).toBe('POS_PAYMENT_SHORT');
+  expect((await call('POST','/pos/checkout',sale({cashTenderVnd:'4000',customerId:customer}))).json().code).toBe('POS_PAYMENT_SHORT');
+  expect(await stock()).toBe(before);
+  const debt=await post('/pos/checkout',sale({cashTenderVnd:'4000',allowReceivable:true,customerId:customer}));
+  expect(await funds(debt.id)).toEqual(['4000']);
+  expect((await call('GET','/invoices/'+debt.id)).json()).toMatchObject({customerId:customer,receivableVnd:'6000'});
+  expect((await call('GET','/cashbook/reconciliation')).json().checks.brokenInvoices).toBe(0);
+  await expect(db.transaction().execute(trx=>rollback(trx as unknown as Parameters<typeof rollback>[0])))
+    .rejects.toThrow('POS debt or print history must be preserved');
+});
+it('keeps store and sale snapshots, while date filtering uses Vietnam midnight',async()=>{
+  const invoice=await post('/pos/checkout',sale({customerId:customer}));
+  const initial=(await call('GET','/invoices/'+invoice.id)).json();
+  expect(initial.store.name).toBeTruthy();
+  await db.updateTable('store_profile').set({name:'Mya đã đổi tên'}).execute();
+  await db.updateTable('customers').set({name:'Khách đã đổi'}).where('id','=',customer).execute();
+  await db.updateTable('products').set({name:'SKU đổi tên'}).where('id','=',product).execute();
+  const stored=(await call('GET','/invoices/'+invoice.id)).json();
+  expect(stored).toEqual(initial);
+  expect(JSON.stringify(stored)).not.toContain('0912345678');
+  await sql`update sales_pos_invoices set completed_at='2026-12-20T17:00:00Z' where id=${invoice.id}`.execute(db);
+  const find=(day:string)=>call('GET','/invoices?customer=ho%20khanh&product=son%20do&code='+invoice.code+'&from='+day+'&to='+day);
+  expect((await find('2026-12-20')).json().total).toBe(0);
+  expect((await find('2026-12-21')).json().total).toBe(1);
+  expect((await call('GET','/invoices?code=%25')).json().total).toBe(0);
+  expect((await call('GET','/invoices?from=2026-12-21&to=2026-12-20')).statusCode).toBe(422);
+  expect((await call('GET','/invoices/'+randomUUID())).statusCode).toBe(404);
+});
+it('rolls back stock and all receipts after a bank posting failure, then safely retries',async()=>{
+  const before=await stock();
+  const request=sale({bankAccountId:bank,bankVnd:'4000',cashTenderVnd:'6000'});
+  await sql`create function break_pos_bank() returns trigger language plpgsql as $$
+    begin if new.invoice_id is not null and new.amount_vnd=4000 then raise exception 'fixture bank failure'; end if; return new; end $$;
+    create trigger break_pos_bank before insert on cashbook_cash_entries for each row execute function break_pos_bank()`.execute(db);
+  try{
+    expect((await call('POST','/pos/checkout',request)).statusCode).toBe(500);
+    expect(await stock()).toBe(before);
+    expect((await sql`select id from sales_pos_invoices where request_id=${request.requestId}`.execute(db)).rows).toHaveLength(0);
+  }finally{await sql`drop trigger break_pos_bank on cashbook_cash_entries; drop function break_pos_bank()`.execute(db);}
+  expect(await funds((await post('/pos/checkout',request)).id)).toEqual(['4000','6000']);
+});
+it('uses the selected active price list, snapshots its name and does not reuse an expired list',async()=>{
+  const {id:listId}=await db.insertInto('sale_price_lists').values({name:'Bảng thử 104',active:true,created_by:actor,created_at:new Date(),
+    starts_at:new Date(Date.now()-60000),ends_at:new Date(Date.now()+60000)})
+    .returning('id').executeTakeFirstOrThrow();
+  await db.insertInto('sale_price_overrides').values({price_list_id:listId,product_id:product,unit_id:unit,price_vnd:'8000'}).execute();
+  const chosen=sale({priceListId:listId,expectedTotalVnd:'8000',cashTenderVnd:'0',bankVnd:'8000',bankAccountId:bank,
+    lines:[{productId:product,unitId:unit,quantity:1,expectedFactor:1,expectedUnitPriceVnd:'8000'}]});
+  const saved=await post('/pos/checkout',chosen);
+  expect(await funds(saved.id)).toEqual(['8000']);
+  await db.updateTable('sale_price_lists').set({name:'Bảng đổi tên',active:false}).where('id','=',listId).execute();
+  expect((await call('GET','/invoices/'+saved.id)).json().priceListName).toBe('Bảng thử 104');
+  expect((await call('POST','/pos/checkout',{...chosen,requestId:randomUUID()})).json().code).toBe('POS_PRICE_LIST_UNAVAILABLE');
+  expect(await post('/pos/checkout',chosen)).toEqual(saved);
+});
+
+it('paginates invoices with identical timestamps without duplicates',async()=>{
+  await sql`insert into sales_pos_invoices(warehouse_id,created_by,request_id,input_hash,code,total_vnd,completed_at,cash_account_id)
+    select ${warehouse},${actor},gen_random_uuid(),'pagination','HD-PAGE-'||s,0,'2026-11-01T01:00:00Z',null
+    from generate_series(1,25) s`.execute(db);
+  const query='/invoices?code=HD-PAGE-&pageSize=10&from=2026-11-01&to=2026-11-01';
+  const [one,two,three]=await Promise.all([1,2,3].map(async p=>(await call('GET',query+'&page='+p)).json()));
+  expect([one.total,two.total,three.total]).toEqual([25,25,25]);
+  const ids=[...one.items,...two.items,...three.items].map((row:{id:string})=>row.id);
+  expect(ids).toHaveLength(25);expect(new Set(ids).size).toBe(25);
+});
+
+it('requires the selected conversion factor and rolls back stale checkout before posting',async()=>{
+  const box=(await db.insertInto('units').values({name:'Hộp',normalized_name:'hộp'}).returning('id').executeTakeFirstOrThrow()).id;
+  await sql`insert into product_units(product_id,unit_id,factor,sale_price_vnd,active,direct_sale)
+    values (${product},${box},2,10000,true,true)`.execute(db);
+  const picked=(await call('GET','/pos/items?warehouseId='+warehouse)).json().items.find((x:{unitId:string})=>x.unitId===box);
+  expect(picked.factor).toBe(2);
+  const before=await stock();
+  const line={productId:product,unitId:box,quantity:1,expectedUnitPriceVnd:picked.unitPriceVnd};
+  expect((await call('POST','/pos/checkout',sale({lines:[line]}))).statusCode).toBe(422);
+  await sql`update product_units set factor=6 where product_id=${product} and unit_id=${box} and not used`.execute(db);
+  const request=sale({lines:[{...line,expectedFactor:picked.factor}]});
+  const stale=await call('POST','/pos/checkout',request);
+  expect(stale.statusCode).toBe(409);
+  expect(stale.json().code).toBe('POS_FACTOR_CHANGED');
+  expect(await stock()).toBe(before);
+  expect((await sql`select id from sales_pos_invoices where request_id=${request.requestId}`.execute(db)).rows).toHaveLength(0);
+  const valid=await post('/pos/checkout',sale({lines:[{...line,expectedFactor:6}]}));
+  expect(await funds(valid.id)).toEqual(['10000']);
+  expect(await stock()).toBe(before-6);
+});
+
+it('hides ledger links when the receipt amount matches but its account does not',async()=>{
+  const invoice=await post('/pos/checkout',sale());
+  const movement=(await sql<{id:string}>`select id from stock_movements where document_id=${invoice.id}`.execute(db)).rows[0]!.id;
+  const source=async()=> (await readPosLedgerSources(db,[movement])).get(movement);
+  expect(await source()).toMatchObject({code:invoice.code,voucherCode:expect.any(String)});
+  const original=(await sql<{account_id:string}>`select account_id from cashbook_cash_entries where invoice_id=${invoice.id}`.execute(db)).rows[0]!;
+  try {
+    await sql`update cashbook_cash_entries set account_id=${bank} where invoice_id=${invoice.id}`.execute(db);
+    expect((await call('GET','/cashbook/reconciliation')).json().checks.brokenInvoices).toBe(1);
+    expect(await source()).toBeUndefined();
+  } finally {
+    await sql`update cashbook_cash_entries set account_id=${original.account_id} where invoice_id=${invoice.id}`.execute(db);
+  }
+  expect((await call('GET','/cashbook/reconciliation')).json().checks.brokenInvoices).toBe(0);
+});
+
+it('blocks changed price, inactive customers and over-selling before finalizing',async()=>{
+  const before=await stock();
+  await db.updateTable('products').set({sale_price_vnd:'12000'}).where('id','=',product).execute();
+  expect((await call('POST','/pos/checkout',sale())).json().code).toBe('POS_PRICE_CHANGED');
+  await db.updateTable('customers').set({active:false}).where('id','=',customer).execute();
+  expect((await call('POST','/pos/checkout',sale({customerId:customer}))).json().code).toBe('BOOKING_CUSTOMER_UNAVAILABLE');
+  const r=await call('POST','/pos/checkout',sale({expectedTotalVnd:'1200000',cashTenderVnd:'1200000',
+    lines:[{productId:product,unitId:unit,quantity:100,expectedFactor:1,expectedUnitPriceVnd:'12000'}]}));
+  expect(r.statusCode).toBe(409);
+  expect(await stock()).toBe(before);
+});

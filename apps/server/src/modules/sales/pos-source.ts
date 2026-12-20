@@ -1,3 +1,6 @@
+import { captureStoreBrand } from '../store-profile/store-brand.js';
+import { currentPriceList } from './pos-picker.js';
+import { lockTenderAccounts, reconcileTender } from './pos-tender.js';
 import { allocateBookingDeposits, availableDepositAmount, bookingDeposits } from '../cashbook/booking-deposits.js';
 import { createHash, randomUUID } from 'node:crypto';
 import { sql, type Kysely, type Transaction } from 'kysely';
@@ -24,6 +27,14 @@ export const confirmLocalPosInput = z.strictObject({
   lines: z.array(z.strictObject({ productId: uuid, unitId: uuid, quantity })).min(1).max(100)
     .refine(lines => new Set(lines.map(line => line.productId + '/' + line.unitId)).size === lines.length),
 });
+const checkoutLine=z.strictObject({productId:uuid,unitId:uuid,quantity,expectedFactor:quantity,expectedUnitPriceVnd:amount});
+export const posCheckoutInput=z.strictObject({
+  requestId:uuid,warehouseId:uuid,customerId:uuid.optional(),priceListId:uuid.optional(),expectedTotalVnd:amount,
+  cashTenderVnd:amount,bankVnd:amount,bankAccountId:uuid.optional(),confirmed:z.literal(true),allowReceivable:z.literal(true).optional(),
+  lines:z.array(checkoutLine).min(1).max(100)
+    .refine(lines=>new Set(lines.map(l=>l.productId+'/'+l.unitId)).size===lines.length),
+});
+type Checkout=z.infer<typeof posCheckoutInput>;
 export const confirmLocalReturnInput = z.strictObject({
   requestId: uuid, invoiceId: uuid, refundedCashVnd: amount, reason: z.string().trim().min(1).max(1000),
   lines: z.array(z.strictObject({ invoiceLineId: uuid, quantity })).min(1).max(100)
@@ -92,7 +103,8 @@ type PosItem = {
 };
 
 async function priceAndLock(
-  trx: Transaction<Schema>, lines: (SaleInput['lines'][number] | BookingLine)[], warehouseId: string,
+  trx: Transaction<Schema>, lines: (SaleInput['lines'][number] | BookingLine | Checkout['lines'][number])[], warehouseId: string,
+  priceListId?:string,
 ): Promise<PosItem[]> {
   const warehouse = await trx.selectFrom('warehouses').select('id').where('id', '=', warehouseId)
     .where('active', '=', true).forShare().executeTakeFirst();
@@ -108,17 +120,25 @@ async function priceAndLock(
     .where('p.product_id', 'in', ids).where('p.unit_id', 'in', unitIds)
     .orderBy('p.product_id').orderBy('p.unit_id').forUpdate('p').execute();
   const byUnit = new Map(units.map(unit => [unit.product_id + '/' + unit.unit_id, unit]));
+  const overrides=priceListId?await trx.selectFrom('sale_price_overrides')
+    .select(['product_id','unit_id','price_vnd']).where('price_list_id','=',priceListId).where('product_id','in',ids)
+    .where('unit_id','in',unitIds).orderBy('product_id').orderBy('unit_id').forShare().execute():[];
+  const special=new Map(overrides.map(r=>[r.product_id+'/'+r.unit_id,r.price_vnd]));
   return lines.map(line => {
     const product = byProduct.get(line.productId)!;
     const unit = byUnit.get(line.productId + '/' + line.unitId);
     if (!unit || !unit.active || !unit.direct_sale) throw invalid();
     const isBase = product.base_unit_id === line.unitId;
     if (isBase ? unit.factor !== 1 : unit.factor < 2) throw invalid();
+    if ('expectedFactor' in line && line.expectedFactor !== unit.factor) {
+      throw new Problem(409, 'POS_FACTOR_CHANGED', 'Hệ số quy đổi đã thay đổi. Hãy chọn lại mặt hàng trước khi thanh toán.');
+    }
     const snapshot = 'bookingLineId' in line ? line : null;
     if (snapshot && unit.factor !== snapshot.factor) throw invalid();
     // Linked sales honor the saved price; standalone conversion units require explicit prices.
-    const price = snapshot?.unitPriceVnd ?? (isBase ? product.sale_price_vnd : unit.sale_price_vnd);
+    const price = snapshot?.unitPriceVnd ?? special.get(line.productId+'/'+line.unitId) ?? (isBase ? product.sale_price_vnd : unit.sale_price_vnd);
     if (price === null) throw new Problem(409, 'POS_PRICE_MISSING', 'Chưa có giá bán cho đơn vị đã chọn.');
+    if('expectedUnitPriceVnd' in line && line.expectedUnitPriceVnd!==price) throw stale();
     const qty = BigInt(line.quantity) * BigInt(unit.factor);
     if (qty > maxQty) throw new Problem(422, 'POS_QUANTITY_LIMIT', 'Số lượng quy đổi vượt giới hạn.');
     return { productId: line.productId, unitId: line.unitId, quantity: line.quantity,
@@ -197,6 +217,7 @@ async function settlePos(db: Kysely<Schema>, actorId: string, input: SaleInput |
         ${source?.customer?.id ?? null}, ${source?.customer ? JSON.stringify(source.customer) : null}::jsonb)
     `.execute(trx);
     await insertInvoiceLines(trx, id, lines);
+    await savePrintProfile(trx,id);
     for (const line of lines) {
       await trx.updateTable('product_units').set({ used: true }).where('product_id', '=', line.productId)
         .where('unit_id', '=', line.unitId).execute();
@@ -211,6 +232,67 @@ async function settlePos(db: Kysely<Schema>, actorId: string, input: SaleInput |
         details: JSON.stringify({ invoiceId: id, lineCount: lines.length }) }).execute();
     }
     return { id, code, amount: total.toString() };
+  });
+}
+
+async function savePrintProfile(trx:Transaction<Schema>,id:string) {
+  const brand=await captureStoreBrand(trx);
+  await sql`insert into sales_pos_print_profiles(invoice_id,name,phone,address)
+    values(${id},${brand.name},${brand.phone},${brand.address})`.execute(trx);
+}
+export async function checkoutPos(db:Kysely<Schema>,actorId:string,input:Checkout) {
+  const ordered=[...input.lines].sort((a,b)=>(a.productId+'/'+a.unitId).localeCompare(b.productId+'/'+b.unitId));
+  const digest=hash(['checkout',input.warehouseId,input.customerId??null,input.priceListId??null,
+    input.expectedTotalVnd,input.cashTenderVnd,input.bankVnd,input.bankAccountId??null,input.allowReceivable??null,ordered]);
+  return withStockTransaction(db,async trx=>{
+    await lockRequest(trx,'sale',actorId,input.requestId);
+    const {rows:[existing]}=await sql<Document&{changeVnd:string|null}>`
+      select i.id,i.code,i.total_vnd::text as amount,i.input_hash as hash,t.change_vnd::text as "changeVnd"
+      from sales_pos_invoices i left join sales_pos_tenders t on t.invoice_id=i.id
+      where i.created_by=${actorId} and i.request_id=${input.requestId}
+    `.execute(trx);
+    if(existing) {
+      if(!existing.changeVnd) throw replayConflict();
+      const {id,code,amount}=replay(existing,digest);
+      return {id,code,amount,changeVnd:existing.changeVnd};
+    }
+    const customer=input.customerId?await lockActiveCustomer(trx,input.customerId,false):null;
+    const list=input.priceListId?await currentPriceList(trx,input.priceListId,true):null;
+    const lines=await priceAndLock(trx,ordered,input.warehouseId,list?.id);
+    const total=lines.reduce((sum,l)=>sum+BigInt(l.unitPriceVnd)*BigInt(l.quantity),0n);
+    exactCash(total,input.expectedTotalVnd);
+    const tender=reconcileTender(total,input);
+    const accounts=await lockTenderAccounts(trx,input.warehouseId,tender);
+    const id=randomUUID(),code=await nextDocumentCode(trx,'HD'),at=new Date();
+    await postStock(trx,{kind:'POS_SALE',warehouseId:input.warehouseId,documentId:id},lines);
+    await sql`
+      insert into sales_pos_invoices(id,warehouse_id,cash_account_id,created_by,request_id,input_hash,code,total_vnd,
+        completed_at,customer_id,customer_snapshot)
+      values(${id},${input.warehouseId},${accounts.cashId},${actorId},${input.requestId},${digest},${code},${String(total)},
+        ${at},${customer?.id??null},${customer?JSON.stringify(customer):null}::jsonb)
+    `.execute(trx);
+    await insertInvoiceLines(trx,id,lines);
+    await savePrintProfile(trx,id);
+    if(tender.debt>0n&&customer) {
+      await sql`insert into sales_pos_receivables(invoice_id,customer_id,amount_vnd,posted_at)
+        values(${id},${customer.id},${String(tender.debt)},${at})`.execute(trx);
+    }
+    for(const line of lines) await trx.updateTable('product_units').set({used:true}).where('product_id','=',line.productId)
+      .where('unit_id','=',line.unitId).execute();
+    await sql`insert into sales_pos_tenders(invoice_id,price_list_id,price_list_name,cash_vnd,bank_vnd,change_vnd,bank_account_id)
+      values(${id},${list?.id??null},${list?.name??'Bảng giá chung'},${String(tender.cash)},${String(tender.bank)},${String(tender.change)},${accounts.bankId})`.execute(trx);
+    const receiptCodes:string[]=[];
+    if(accounts.cashId) {
+      const pt=await postPosCash(trx,actorId,accounts.cashId,{kind:'INVOICE',id},tender.cash,at);
+      if(pt) receiptCodes.push(pt);
+    }
+    if(accounts.bankId) {
+      const pt=await postPosCash(trx,actorId,accounts.bankId,{kind:'INVOICE',id},tender.bank,at);
+      if(pt) receiptCodes.push(pt);
+    }
+    await trx.insertInto('audit_logs').values({actor_id:actorId,action:'pos.checkout_completed',entity_id:id,
+      details:JSON.stringify({code,receiptCodes,changeVnd:String(tender.change),lineCount:lines.length})}).execute();
+    return {id,code,amount:String(total),changeVnd:String(tender.change)};
   });
 }
 
@@ -232,6 +314,7 @@ export async function confirmLocalPosReturn(db: Kysely<Schema>, ctx: Context, ra
 
     const sources = await sql<OriginalInvoice>`
       select i.id,i.warehouse_id,i.cash_account_id from sales_pos_invoices i where i.id = ${input.invoiceId}
+        and not exists(select 1 from sales_pos_tenders t where t.invoice_id=i.id)
         and (i.total_vnd = 0 or exists (
           select 1 from cashbook_cash_entries c where c.invoice_id=i.id and c.account_id=i.cash_account_id
             and c.amount_vnd=i.total_vnd
