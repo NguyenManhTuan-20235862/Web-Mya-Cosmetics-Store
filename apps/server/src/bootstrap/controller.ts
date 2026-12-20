@@ -1,3 +1,4 @@
+import { listCashVouchers, readCashVoucher, voucherQuery } from '../modules/cashbook/directory.js';
 import { createFund, createFundInput, listFundSettings, removeFund, removeFundInput, updateFund, updateFundInput } from '../modules/cashbook/accounts.js';
 import { cashId } from '../modules/cashbook/operations.js';
 import { listStocktakeFavorites, setStocktakeFavorite, stocktakeFavoriteInput } from '../modules/stocktake/favorites.js';
@@ -130,6 +131,19 @@ export class HttpController {
   @Post('api/v1/cashbook/accounts/:id/remove') @HttpCode(200)
   async removeFund(@Req() req: FastifyRequest, @Param('id') id: string, @Body() body: unknown) {
     return removeFund(this.db,(await this.cashbookAdmin(req,true)).id,parse(cashId,id),parse(removeFundInput,body));
+  }
+
+
+  @Get('api/v1/cashbook/vouchers') @Header('Cache-Control','no-store')
+  async cashVouchers(@Req() req: FastifyRequest, @Query() query: unknown) {
+    await this.cashbookAdmin(req);
+    return listCashVouchers(this.db,parse(voucherQuery,query));
+  }
+
+  @Get('api/v1/cashbook/vouchers/:id') @Header('Cache-Control','no-store')
+  async cashVoucher(@Req() req: FastifyRequest, @Param('id') id: string) {
+    await this.cashbookAdmin(req);
+    return readCashVoucher(this.db,parse(cashId,id));
   }
 
   @Get('health/live') live() { return { status: 'ok' }; }
