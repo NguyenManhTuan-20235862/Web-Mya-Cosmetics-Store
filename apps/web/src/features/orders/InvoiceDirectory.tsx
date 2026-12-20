@@ -51,7 +51,9 @@ export function InvoiceDirectory() {
       <p>{detail.data.customerCode} {detail.data.customerName??'Không có hồ sơ khách'}</p>
       {detail.data.bookingCode&&<p>Phiếu đặt {detail.data.bookingCode}</p>}
       <ul>{detail.data.lines.map(l=><li key={l.id}>{l.sku} · {l.name} · {l.quantity} {l.unitName} × {formatVnd(l.unitPriceVnd)}</li>)}</ul>
-      <strong>Tổng tiền: {formatVnd(detail.data.totalVnd)}</strong></>}
+      <strong>Tổng tiền: {formatVnd(detail.data.totalVnd)}</strong>
+      {detail.data.receivableVnd&&<p>Còn phải thu theo hóa đơn: {formatVnd(detail.data.receivableVnd)}</p>}
+      <p><Link to={invoiceWorkspacePath+'/'+id+'/print/k80'}>In K80</Link>{' · '}<Link to={invoiceWorkspacePath+'/'+id+'/print/a4'}>In A4</Link></p></>}
     </section>}
   </main>;
 }

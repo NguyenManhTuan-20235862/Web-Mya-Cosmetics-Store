@@ -15,6 +15,7 @@ export function PosPayment({cart,banks,allowed,lock,completed}:{cart:Cart;banks:
   const [bank,setBank]=useState('');
   const [bankId,bankAccount]=useState('');
   const [confirmed,confirm]=useState(false);
+  const [credit,setCredit]=useState(false);
   const [pending,setPending]=useState(false);
   const [attempt,setAttempt]=useState<Input>();
   const [error,setError]=useState('');
@@ -23,7 +24,7 @@ export function PosPayment({cart,banks,allowed,lock,completed}:{cart:Cart;banks:
   const cashValue=BigInt(cash||'0'),bankValue=BigInt(bank||'0'),total=BigInt(cart.expectedTotalVnd);
   const difference=total-bankValue;
   const change=difference>=0n&&cashValue>difference?cashValue-difference:0n;
-  const ready=allowed&&confirmed&&bankValue<=total&&(bankValue===0n||!!bankId)&&cashValue>=difference
+  const ready=allowed&&confirmed&&bankValue<=total&&(bankValue===0n||!!bankId)&&(cashValue>=difference||Boolean(cart.customerId&&credit))
     &&!(difference===0n&&cashValue>0n);
   function edit(value:string,set:(v:string)=>void) {
     if(/^\d{0,18}$/u.test(value)){set(value);confirm(false);}
@@ -31,7 +32,7 @@ export function PosPayment({cart,banks,allowed,lock,completed}:{cart:Cart;banks:
   async function submit() {
     if(busy.current||(!attempt&&!ready)) return;
     const body:Input=attempt??{...cart,requestId:crypto.randomUUID(),cashTenderVnd:String(cashValue),bankVnd:String(bankValue),
-      ...(bankValue>0n&&{bankAccountId:bankId}),confirmed:true};
+      ...(bankValue>0n&&{bankAccountId:bankId}),...(credit&&cashValue<difference&&{allowReceivable:true as const}),confirmed:true};
     busy.current=true;setPending(true);setError('');setAttempt(body);lock(true);
     try {
       const r=await api.POST('/api/v1/pos/checkout',{body});
@@ -42,7 +43,7 @@ export function PosPayment({cart,banks,allowed,lock,completed}:{cart:Cart;banks:
         } else setError(message+' Hãy gửi lại cùng yêu cầu để kiểm tra.');
         return;
       }
-      setAttempt(undefined);lock(false);setCash('');setBank('');bankAccount('');confirm(false);completed(r.data);
+      setAttempt(undefined);lock(false);setCash('');setBank('');bankAccount('');confirm(false);setCredit(false);completed(r.data);
       await Promise.all([cache.invalidateQueries({queryKey:['invoices']}),cache.invalidateQueries({queryKey:['pos-items']}),
         cache.invalidateQueries({queryKey:['cashbook']})]);
     } catch {
@@ -57,6 +58,9 @@ export function PosPayment({cart,banks,allowed,lock,completed}:{cart:Cart;banks:
         <option value="">Chọn tài khoản</option>{banks.map(b=><option key={b.id} value={b.id}>{b.name}</option>)}
       </select></label>}
     </div>
+    {difference>cashValue&&<p>Còn phải thu: {formatVnd(String(difference-cashValue))} {cart.customerId
+      ?<label><input type="checkbox" checked={credit} disabled={waiting} onChange={e=>{setCredit(e.target.checked);confirm(false);}}/> Ghi phải thu cho khách đã chọn</label>
+      :'· Chọn khách cụ thể để ghi phải thu.'}</p>}
     <p>Tiền thối: {formatVnd(String(change))}</p>
     <label><input type="checkbox" checked={confirmed} disabled={waiting} onChange={e=>confirm(e.target.checked)}/> Xác nhận khoản tiền đã nhận (chỉ ghi sổ thử)</label>{' '}
     <button className="button" type="button" disabled={pending||(!attempt&&!ready)} onClick={()=>void submit()}>

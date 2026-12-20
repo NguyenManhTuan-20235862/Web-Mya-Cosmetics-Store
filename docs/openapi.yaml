@@ -96,6 +96,12 @@
                       },
                       "additionalProperties": false
                     }
+                  },
+                  "allowReceivable": {
+                    "type": "boolean",
+                    "enum": [
+                      true
+                    ]
                   }
                 },
                 "additionalProperties": false
@@ -637,7 +643,10 @@
                     "bookingCode",
                     "totalVnd",
                     "status",
-                    "lines"
+                    "lines",
+                    "priceListName",
+                    "receivableVnd",
+                    "store"
                   ],
                   "properties": {
                     "id": {
@@ -732,6 +741,37 @@
                           }
                         }
                       }
+                    },
+                    "priceListName": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "receivableVnd": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "store": {
+                      "type": "object",
+                      "required": [
+                        "name",
+                        "address",
+                        "phone"
+                      ],
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "address": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "phone": {
+                          "type": "string",
+                          "nullable": true
+                        }
+                      },
+                      "additionalProperties": false,
+                      "nullable": true
                     }
                   }
                 }
@@ -739,16 +779,44 @@
             }
           },
           "400": {
-            "description": "Problem", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
           },
           "401": {
-            "description": "Problem", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
           },
           "403": {
-            "description": "Problem", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
           },
           "404": {
-            "description": "Problem", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
           }
         }
       }

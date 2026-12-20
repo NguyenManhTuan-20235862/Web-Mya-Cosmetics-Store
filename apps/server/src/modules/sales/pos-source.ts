@@ -1,3 +1,4 @@
+import { captureStoreBrand } from '../store-profile/store-brand.js';
 import { currentPriceList } from './pos-picker.js';
 import { lockTenderAccounts, reconcileTender } from './pos-tender.js';
 import { allocateBookingDeposits, availableDepositAmount, bookingDeposits } from '../cashbook/booking-deposits.js';
@@ -29,7 +30,7 @@ export const confirmLocalPosInput = z.strictObject({
 const checkoutLine=z.strictObject({productId:uuid,unitId:uuid,quantity,expectedUnitPriceVnd:amount});
 export const posCheckoutInput=z.strictObject({
   requestId:uuid,warehouseId:uuid,customerId:uuid.optional(),priceListId:uuid.optional(),expectedTotalVnd:amount,
-  cashTenderVnd:amount,bankVnd:amount,bankAccountId:uuid.optional(),confirmed:z.literal(true),
+  cashTenderVnd:amount,bankVnd:amount,bankAccountId:uuid.optional(),confirmed:z.literal(true),allowReceivable:z.literal(true).optional(),
   lines:z.array(checkoutLine).min(1).max(100)
     .refine(lines=>new Set(lines.map(l=>l.productId+'/'+l.unitId)).size===lines.length),
 });
@@ -213,6 +214,7 @@ async function settlePos(db: Kysely<Schema>, actorId: string, input: SaleInput |
         ${source?.customer?.id ?? null}, ${source?.customer ? JSON.stringify(source.customer) : null}::jsonb)
     `.execute(trx);
     await insertInvoiceLines(trx, id, lines);
+    await savePrintProfile(trx,id);
     for (const line of lines) {
       await trx.updateTable('product_units').set({ used: true }).where('product_id', '=', line.productId)
         .where('unit_id', '=', line.unitId).execute();
@@ -230,10 +232,15 @@ async function settlePos(db: Kysely<Schema>, actorId: string, input: SaleInput |
   });
 }
 
+async function savePrintProfile(trx:Transaction<Schema>,id:string) {
+  const brand=await captureStoreBrand(trx);
+  await sql`insert into sales_pos_print_profiles(invoice_id,name,phone,address)
+    values(${id},${brand.name},${brand.phone},${brand.address})`.execute(trx);
+}
 export async function checkoutPos(db:Kysely<Schema>,actorId:string,input:Checkout) {
   const ordered=[...input.lines].sort((a,b)=>(a.productId+'/'+a.unitId).localeCompare(b.productId+'/'+b.unitId));
   const digest=hash(['checkout',input.warehouseId,input.customerId??null,input.priceListId??null,
-    input.expectedTotalVnd,input.cashTenderVnd,input.bankVnd,input.bankAccountId??null,ordered]);
+    input.expectedTotalVnd,input.cashTenderVnd,input.bankVnd,input.bankAccountId??null,input.allowReceivable??null,ordered]);
   return withStockTransaction(db,async trx=>{
     await lockRequest(trx,'sale',actorId,input.requestId);
     const {rows:[existing]}=await sql<Document&{changeVnd:string|null}>`
@@ -262,6 +269,11 @@ export async function checkoutPos(db:Kysely<Schema>,actorId:string,input:Checkou
         ${at},${customer?.id??null},${customer?JSON.stringify(customer):null}::jsonb)
     `.execute(trx);
     await insertInvoiceLines(trx,id,lines);
+    await savePrintProfile(trx,id);
+    if(tender.debt>0n&&customer) {
+      await sql`insert into sales_pos_receivables(invoice_id,customer_id,amount_vnd,posted_at)
+        values(${id},${customer.id},${String(tender.debt)},${at})`.execute(trx);
+    }
     for(const line of lines) await trx.updateTable('product_units').set({used:true}).where('product_id','=',line.productId)
       .where('unit_id','=',line.unitId).execute();
     await sql`insert into sales_pos_tenders(invoice_id,price_list_id,price_list_name,cash_vnd,bank_vnd,change_vnd,bank_account_id)

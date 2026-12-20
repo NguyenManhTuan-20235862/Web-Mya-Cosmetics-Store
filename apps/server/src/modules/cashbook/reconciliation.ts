@@ -23,15 +23,17 @@ export async function reconcileCashbook(db:Kysely<Schema>) {
       left join lateral (select sum(amount_vnd) as refunded from cashbook_cash_entries where refunds_id=d.id) x on true
       where d.entry_kind='DEPOSIT' or a.receipt_id is not null
     ), invoice_cleared as (
-      select i.id,i.total_vnd,coalesce(e.amount,0)+coalesce(a.amount,0) as received,
-        t.invoice_id is not null and (coalesce(e.cash,0)<>t.cash_vnd or coalesce(e.bank,0)<>t.bank_vnd) as method_mismatch
+      select i.id,i.total_vnd,coalesce(e.amount,0)+coalesce(a.amount,0)+coalesce(d.amount_vnd,0) as received,
+        (t.invoice_id is not null and (coalesce(e.cash,0)<>t.cash_vnd or coalesce(e.bank,0)<>t.bank_vnd))
+          or (d.invoice_id is not null and d.customer_id is distinct from i.customer_id) as method_mismatch
       from sales_pos_invoices i left join sales_pos_tenders t on t.invoice_id=i.id
+      left join sales_pos_receivables d on d.invoice_id=i.id
       left join lateral (select sum(amount_vnd) amount from cashbook_deposit_allocations where invoice_id=i.id) a on true
       left join lateral (select sum(v.amount_vnd) amount,
         sum(v.amount_vnd) filter(where v.account_id=i.cash_account_id) cash,
         sum(v.amount_vnd) filter(where v.account_id=t.bank_account_id) bank
         from cashbook_cash_entries v where v.invoice_id=i.id) e on true
-      where a.amount is not null or t.invoice_id is not null
+      where a.amount is not null or t.invoice_id is not null or d.invoice_id is not null
     )
     select
       (select count(*)::int from transfer_legs where count<>2 or net<>0 or debit<>1 or credit<>1 or reversals not in (0,2)) as "brokenTransfers",

@@ -11944,6 +11944,8 @@ export interface operations {
                         quantity: number;
                         expectedUnitPriceVnd: string;
                     }[];
+                    /** @enum {boolean} */
+                    allowReceivable?: true;
                 };
             };
         };
@@ -12240,6 +12242,13 @@ export interface operations {
                             quantityBase: number;
                             unitPriceVnd: string;
                         }[];
+                        priceListName: string | null;
+                        receivableVnd: string | null;
+                        store: {
+                            name: string;
+                            address: string | null;
+                            phone: string | null;
+                        } | null;
                     };
                 };
             };

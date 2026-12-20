@@ -1,0 +1,15 @@
+.invoice-sheet { margin-inline: auto; color: #171717; background: white; overflow-wrap: anywhere; }
+.invoice-sheet-k80 { max-inline-size: 74mm; font-size: .82rem; }
+.invoice-sheet table { inline-size: 100%; border-collapse: collapse; }
+.invoice-sheet th, .invoice-sheet td { text-align: start; border-bottom: 1px solid #aaa; padding: .24em; }
+.invoice-sheet tr { break-inside: avoid; }
+@page invoice-k80 { size: 80mm 210mm; margin: 3mm; }
+@page invoice-a4 { size: A4 portrait; margin: 12mm; }
+@media print {
+  body:has(.invoice-sheet) * { visibility: hidden; }
+  body:has(.invoice-sheet) .invoice-sheet, body:has(.invoice-sheet) .invoice-sheet * { visibility: visible; }
+  .invoice-print-controls { display: none; }
+  .invoice-sheet { position: absolute; top: 0; left: 0; inline-size: 100%; margin: 0; }
+  .invoice-sheet-k80 { page: invoice-k80; }
+  .invoice-sheet-a4 { page: invoice-a4; }
+}

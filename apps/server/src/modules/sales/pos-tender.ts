@@ -2,7 +2,7 @@ import {sql,type Transaction} from 'kysely';
 import type {Schema} from '../../platform/db.js';
 import {Problem} from '../../platform/problem.js';
 
-type Input={cashTenderVnd:string;bankVnd:string;bankAccountId?:string|undefined};
+type Input={cashTenderVnd:string;bankVnd:string;bankAccountId?:string|undefined;allowReceivable?:true|undefined;customerId?:string|undefined};
 export function reconcileTender(total:bigint,input:Input) {
   const tender=BigInt(input.cashTenderVnd);
   const bank=BigInt(input.bankVnd);
@@ -12,8 +12,11 @@ export function reconcileTender(total:bigint,input:Input) {
   const remaining=total-bank;
   if((remaining===0n&&tender>0n)) throw new Problem(422,'POS_CASH_INVALID','Không nhập tiền mặt khi đã trả đủ bằng phương thức khác.');
   const cash=tender<remaining?tender:remaining;
-  if(cash<remaining) throw new Problem(422,'POS_PAYMENT_SHORT','Hóa đơn chưa được thanh toán đủ.');
-  return {cash,bank,change:tender-cash,bankAccountId:input.bankAccountId??null};
+  const debt=remaining-cash;
+  if(debt>0n&&(!input.allowReceivable||!input.customerId)) {
+    throw new Problem(422,'POS_PAYMENT_SHORT','Cần khách cụ thể và xác nhận ghi khoản còn phải thu.');
+  }
+  return {cash,bank,debt,change:tender-cash,bankAccountId:input.bankAccountId??null};
 }
 export async function lockTenderAccounts(trx:Transaction<Schema>,warehouseId:string,
   tender:ReturnType<typeof reconcileTender>) {

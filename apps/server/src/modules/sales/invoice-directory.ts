@@ -46,5 +46,11 @@ export async function readInvoice(db:Kysely<Schema>,id:string) {
   const {rows:lines}=await sql<Line>`select id,product_id as "productId",sku,name,unit_name as "unitName",unit_factor as factor,
     quantity,quantity_base as "quantityBase",unit_price_vnd::text as "unitPriceVnd"
     from sales_pos_invoice_lines where invoice_id=${id} order by sku,unit_name,id`.execute(db);
-  return {...dto(row),lines};
+  const {rows:[extra]}=await sql<{priceListName:string|null;receivableVnd:string|null;store:{name:string;address:string|null;phone:string|null}|null}>`
+    select t.price_list_name as "priceListName",d.amount_vnd::text as "receivableVnd",
+      case when p.invoice_id is not null then jsonb_build_object('name',p.name,'address',p.address,'phone',p.phone) end as store
+    from sales_pos_invoices i left join sales_pos_tenders t on t.invoice_id=i.id
+      left join sales_pos_receivables d on d.invoice_id=i.id left join sales_pos_print_profiles p on p.invoice_id=i.id where i.id=${id}
+  `.execute(db);
+  return {...dto(row),lines,...extra!};
 }
