@@ -6,6 +6,7 @@ import {makeDb,sql} from '../../apps/server/src/platform/db.js';
 import {migrate} from '../../apps/server/src/platform/migrations.js';
 import {Storage} from '../../apps/server/src/platform/storage.js';
 import {confirmLocalPos,confirmLocalPosReturn} from '../../apps/server/src/modules/sales/pos-source.js';
+import {calculateReturn,posReturnSource} from '../../apps/server/src/modules/sales/return-source.js';
 import {postStock} from '../../apps/server/src/modules/inventory/post.js';
 import {readPosLedgerSources} from '../../apps/server/src/modules/sales/pos-ledger-source.js';
 import {down as rollback} from '../../apps/server/migrations/054-pos-debt-print.js';
@@ -239,4 +240,19 @@ it('blocks changed price, inactive customers and over-selling before finalizing'
     lines:[{productId:product,unitId:unit,quantity:100,expectedFactor:1,expectedUnitPriceVnd:'12000'}]}));
   expect(r.statusCode).toBe(409);
   expect(await stock()).toBe(before);
+});
+
+it('offers only posted direct POS lines with immutable quantities and rejects unrelated sources',async()=>{
+  await db.updateTable('products').set({sale_price_vnd:'10000'}).where('id','=',product).execute();
+  const invoice=await post('/pos/checkout',sale());
+  const found=await call('GET','/invoices/'+invoice.id+'/sales-return-options');
+  expect(found.statusCode,found.body).toBe(200);
+  expect(found.json()).toMatchObject({invoiceCode:invoice.code,lines:[{quantityRemaining:1,quantitySold:1,factor:1,unitPriceVnd:'10000'}]});
+  expect(found.body).not.toMatch(/cost|movementId|productId|customerId/iu);
+  const source=await db.transaction().execute(trx=>posReturnSource(trx,invoice.id));
+  expect(calculateReturn(source,[{invoiceLineId:source.lines[0]!.invoiceLineId,quantity:1}]).value).toBe(10000n);
+  expect(()=>calculateReturn(source,[{invoiceLineId:source.lines[0]!.invoiceLineId,quantity:2}])).toThrow('vượt lượng');
+  expect(()=>calculateReturn(source,[{invoiceLineId:randomUUID(),quantity:1}])).toThrow('không thuộc');
+  expect((await call('GET','/invoices/'+invoice.id+'/sales-return-options',undefined,staff)).statusCode).toBe(403);
+  expect((await call('GET','/invoices/'+randomUUID()+'/sales-return-options')).statusCode).toBe(409);
 });

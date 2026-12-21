@@ -2,6 +2,7 @@ import {useState} from 'react';
 import {Link} from 'react-router';
 import {useQuery} from '@tanstack/react-query';
 import {api} from '@mya/api-client';
+import {SalesReturnSource} from './SalesReturnSource.js';
 import {formatVnd} from '../cashbook/cashbook-request.js';
 
 export const salesReturnsPath='/orders/sales-returns';
@@ -35,6 +36,7 @@ export function SalesReturns() {
   }});
   return <main className="card"><h1>Trả hàng bán</h1><p>Môi trường thử. Chỉ hiển thị phiếu trả theo hóa đơn tại quầy.</p>
     <Link to="/orders/invoices">Danh sách hóa đơn</Link>
+    <SalesReturnSource />
     <form onSubmit={e=>{e.preventDefault();setFilters(draft);go(1);}} className="form-fields">
       {fields.map(([key,label])=><label className="field" key={key}>{label}<input type={key==='from'||key==='to'?'date':'text'}
         maxLength={100} value={draft[key]} onChange={e=>setDraft({...draft,[key]:e.target.value})}/></label>)}

@@ -2111,6 +2111,94 @@
         }
       }
     },
+    "/api/v1/invoices/{id}/sales-return-options": {
+      "get": {
+        "operationId": "salesReturnOptions",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalesReturnOptions"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Không thể xử lý",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Không thể xử lý",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không thể xử lý",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không thể xử lý",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Không thể xử lý",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Không thể xử lý",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/invoices": {
       "get": {
         "operationId": "listInvoices",
@@ -6703,6 +6791,66 @@
       }
     },
     "schemas": {
+      "SalesReturnOptions": {
+        "type": "object",
+        "required": [
+          "invoiceId",
+          "invoiceCode",
+          "lines"
+        ],
+        "properties": {
+          "invoiceId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "invoiceCode": {
+            "type": "string"
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "invoiceLineId",
+                "sku",
+                "name",
+                "unitName",
+                "factor",
+                "quantitySold",
+                "quantityRemaining",
+                "unitPriceVnd"
+              ],
+              "properties": {
+                "invoiceLineId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "sku": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "unitName": {
+                  "type": "string"
+                },
+                "factor": {
+                  "type": "integer"
+                },
+                "quantitySold": {
+                  "type": "integer"
+                },
+                "quantityRemaining": {
+                  "type": "integer"
+                },
+                "unitPriceVnd": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      },
       "SalesReturnHead": {
         "type": "object",
         "required": [

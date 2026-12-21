@@ -19,6 +19,7 @@ import { codOptions, codOptionsQuery } from '../modules/delivery/cod-options.js'
 import { cancelDeliveryInvoice, cancelInput, transitionInput, transitionShipment } from '../modules/delivery/workflow.js';
 import { deliveryOverview, overviewQuery } from '../modules/delivery/overview.js';
 import { listShipments, readShipment, shipmentQuery } from '../modules/delivery/directory.js';
+import {returnOptions} from '../modules/sales/return-source.js';
 import {listSalesReturns,readSalesReturn,salesReturnQuery} from '../modules/sales/return-directory.js';
 import { invoiceQuery, listInvoices, readInvoice } from '../modules/sales/invoice-directory.js';
 import { bookingPosBody, checkoutPos, confirmLocalBookingPos, posCheckoutInput } from '../modules/sales/pos-source.js';
@@ -233,6 +234,11 @@ export class HttpController {
   async invoices(@Req() req: FastifyRequest, @Query() query: unknown) {
     await this.invoiceAdmin(req);
     return listInvoices(this.db,parse(invoiceQuery,query));
+  }
+  @Get('api/v1/invoices/:id/sales-return-options') @Header('Cache-Control','no-store')
+  async salesReturnOptions(@Req() req:FastifyRequest,@Param('id') id:string) {
+    await this.invoiceAdmin(req);
+    return returnOptions(this.db,parse(z.uuid(),id));
   }
   @Get('api/v1/invoices/:id') @Header('Cache-Control','no-store')
   async invoice(@Req() req: FastifyRequest,@Param('id') id: string) {
