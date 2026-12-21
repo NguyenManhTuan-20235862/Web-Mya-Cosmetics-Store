@@ -9,6 +9,7 @@ import {
   type RankingEntry, type RankingMetric, type ReportPeriod, type RevenueGrouping,
 } from './dashboard-data.js';
 import { RevenuePanel } from './RevenuePanel.js';
+import { LiveRankings } from './LiveRankings.js';
 import { LiveRevenue } from './LiveRevenue.js';
 import { SalesSummary } from './SalesSummary.js';
 import './dashboard.css';
@@ -21,7 +22,7 @@ export function Dashboard({ canViewData = true, salesAccountId, stockAccountId, 
       <header className="dashboard-heading">
         <div><h1>Tổng quan</h1><p>Kho trung tâm</p></div>
       </header>
-      {canViewData && (salesAccountId ? <SalesSummary accountId={salesAccountId}><LiveRevenue accountId={salesAccountId} /></SalesSummary> : <p role="status">Chưa có dữ liệu tổng hợp bán hàng.</p>)}
+      {canViewData && (salesAccountId ? <SalesSummary accountId={salesAccountId}><LiveRevenue accountId={salesAccountId} /><LiveRankings accountId={salesAccountId} /></SalesSummary> : <p role="status">Chưa có dữ liệu tổng hợp bán hàng.</p>)}
       {!canViewData && !stockAccountId && !stocktakeAccountId &&
         <p role="status">Bạn chưa được cấp quyền xem dữ liệu tổng quan.</p>}
       {stockAccountId && <div className="dashboard-grid">

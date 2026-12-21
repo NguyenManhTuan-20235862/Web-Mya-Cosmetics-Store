@@ -361,6 +361,14 @@ it('counts each paid dashboard invoice once and excludes receivables from paymen
   }
   expect((await call('GET','/dashboard/revenue?group=month')).statusCode).toBe(422);
   expect((await call('GET','/dashboard/revenue',undefined,staff)).statusCode).toBe(403);
+  for (const kind of ['sku-quantity','sku-revenue','customers']) {
+    const ranking=await call('GET','/dashboard/ranking?kind='+kind+'&period=TODAY');
+    expect(ranking.statusCode,ranking.body).toBe(200);
+    const {items}=ranking.json();
+    expect(items.length).toBeLessThanOrEqual(10);
+    if(kind==='customers')expect(items).toEqual(expect.arrayContaining([expect.objectContaining({key:'walk-in',name:'Khách lẻ'})]));
+  }
+  expect((await call('GET','/dashboard/ranking?kind=customers',undefined,staff)).statusCode).toBe(403);
   expect(next.json()).toMatchObject({scope:'VERIFIED_FIXTURE_SOURCES',
     receivedVnd:(BigInt(prior.json().receivedVnd)+6000n).toString(),invoiceCount:prior.json().invoiceCount+1});
 });
