@@ -7,6 +7,7 @@ import {migrate} from '../../apps/server/src/platform/migrations.js';
 import {Storage} from '../../apps/server/src/platform/storage.js';
 import {confirmLocalPos,confirmLocalPosReturn} from '../../apps/server/src/modules/sales/pos-source.js';
 import {calculateReturn,posReturnSource} from '../../apps/server/src/modules/sales/return-source.js';
+import {receiveSalesReturn,receiveSalesReturnInput} from '../../apps/server/src/modules/sales/return-post.js';
 import {postStock} from '../../apps/server/src/modules/inventory/post.js';
 import {readPosLedgerSources} from '../../apps/server/src/modules/sales/pos-ledger-source.js';
 import {down as rollback} from '../../apps/server/migrations/054-pos-debt-print.js';
@@ -255,4 +256,24 @@ it('offers only posted direct POS lines with immutable quantities and rejects un
   expect(()=>calculateReturn(source,[{invoiceLineId:randomUUID(),quantity:1}])).toThrow('không thuộc');
   expect((await call('GET','/invoices/'+invoice.id+'/sales-return-options',undefined,staff)).statusCode).toBe(403);
   expect((await call('GET','/invoices/'+randomUUID()+'/sales-return-options')).statusCode).toBe(409);
+});
+
+it('receives sellable stock once from the original POS movement, without an automatic refund',async()=>{
+  const invoice=await post('/pos/checkout',sale());
+  const options=(await call('GET','/invoices/'+invoice.id+'/sales-return-options')).json();
+  const input=receiveSalesReturnInput.parse({invoiceId:invoice.id,requestId:randomUUID(),expectedValueVnd:'10000',
+    confirmedSellable:true,reason:'Hàng còn bán được',lines:[{invoiceLineId:options.lines[0].invoiceLineId,quantity:1}]});
+  const before=await stock();
+  const [one,two]=await Promise.all([receiveSalesReturn(db,actor,input),receiveSalesReturn(db,actor,input)]);
+  expect(one).toEqual(two);
+  expect(one).toMatchObject({returnValueVnd:'10000',debtOffsetVnd:'0',refundDueVnd:'10000'});
+  expect(await stock()).toBe(before+1);
+  expect((await sql`select id from cashbook_cash_entries where return_id=${one.id}`.execute(db)).rows).toEqual([]);
+  const {rows:[move]}=await sql<{base:number;originalCost:string;cost:string;originalId:string}>`select r.delta as base,
+    src.unit_cost::text as "originalCost",r.unit_cost::text as cost,src.document_id as "originalId"
+    from stock_movements r join stock_movements src on r.source_movement_id=src.id where r.document_id=${one.id}`.execute(db);
+  expect(move).toEqual({base:1,originalCost:'2000.000000',cost:'2000.000000',originalId:invoice.id});
+  await expect(receiveSalesReturn(db,actor,{...input,reason:'Nội dung khác'})).rejects.toMatchObject({code:'SALES_RETURN_REPLAY_MISMATCH'});
+  await expect(receiveSalesReturn(db,actor,{...input,requestId:randomUUID()})).rejects.toMatchObject({code:'SALES_RETURN_EXCEEDS_SOURCE'});
+  expect((await call('GET','/invoices/'+invoice.id+'/sales-return-options')).json().lines[0].quantityRemaining).toBe(0);
 });
