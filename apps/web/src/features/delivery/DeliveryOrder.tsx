@@ -8,7 +8,7 @@ type Result=paths['/api/v1/delivery-invoices']['post']['responses'][200]['conten
 type Cart=Pick<Input,'warehouseId'|'priceListId'|'lines'>&{customerId?:string};
 export function DeliveryOrder({cart,goods,locked,lock,complete}:{cart:Cart;goods:bigint;locked:boolean;lock:(v:boolean)=>void;complete:(r:Result)=>void}) {
   const cache=useQueryClient();
-  const [form,edit]=useState({recipient:'',phone:'',address:'',shipping:'0'});
+  const [form,edit]=useState({recipient:'',phone:'',address:'',shipping:'0',expectedAt:''});
   const [approvedCart,confirm]=useState<string|false>(false),[pending,wait]=useState(false),[error,show]=useState('');
   const [attempt,retry]=useState<Input>();
   const busy=useRef(false);
@@ -21,9 +21,10 @@ export function DeliveryOrder({cart,goods,locked,lock,complete}:{cart:Cart;goods
     &&total<=999999999999999999n&&consent;
   async function send() {
     if(busy.current||(!attempt&&!ready))return;
-    const {recipient,phone,address,shipping}=form;
+    const {recipient,phone,address,shipping,expectedAt}=form;
     const body=attempt??{...cart,customerId:cart.customerId!,requestId:crypto.randomUUID(),recipient,phone,address,
-      shippingVnd:String(BigInt(shipping||'0')),expectedTotalVnd:String(total),confirmed:true as const};
+      shippingVnd:String(BigInt(shipping||'0')),expectedTotalVnd:String(total),
+      ...(expectedAt&&{expectedAt:expectedAt+':00+07:00'}),confirmed:true as const};
     busy.current=true;wait(true);show('');retry(body);lock(true);
     try{
       const r=await api.POST('/api/v1/delivery-invoices',{body});
@@ -33,7 +34,7 @@ export function DeliveryOrder({cart,goods,locked,lock,complete}:{cart:Cart;goods
         show(r.error?.detail??'Chưa rõ kết quả. Hãy kiểm tra lại cùng yêu cầu.');
         return;
       }
-      retry(undefined);lock(false);confirm(false);edit({recipient:'',phone:'',address:'',shipping:'0'});complete(r.data);
+      retry(undefined);lock(false);confirm(false);edit({recipient:'',phone:'',address:'',shipping:'0',expectedAt:''});complete(r.data);
       await cache.invalidateQueries({queryKey:['shipments']});
     }catch{show('Chưa rõ kết quả. Hãy kiểm tra lại cùng yêu cầu.');}
     finally{busy.current=false;wait(false);}
@@ -45,7 +46,8 @@ export function DeliveryOrder({cart,goods,locked,lock,complete}:{cart:Cart;goods
       <input disabled={locked} value={form[key]} maxLength={max} onChange={e=>{
         if(key==='shipping'&&!/^\d{0,18}$/u.test(e.target.value))return;
         edit({...form,[key]:e.target.value});confirm(false);
-      }}/></label>)}</div>
+      }}/></label>)}<label className="field">Dự kiến giao (giờ Việt Nam)<input type="datetime-local" disabled={locked}
+        value={form.expectedAt} onChange={e=>{edit({...form,expectedAt:e.target.value});confirm(false);}}/></label></div>
     <p>COD dự kiến: {formatVnd(String(total))}</p>
     <label><input type="checkbox" disabled={locked} checked={consent} onChange={e=>confirm(e.target.checked?cartKey:false)}/> Xác nhận lập hóa đơn và vận đơn Chờ xử lý</label>{' '}
     <button type="button" className="button" disabled={pending||(!attempt&&!ready)} onClick={()=>void send()}>
