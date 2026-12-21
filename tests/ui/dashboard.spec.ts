@@ -328,3 +328,22 @@ test('updates activity times even when the refreshed events are identical', asyn
   await page.clock.fastForward(125_000);
   await expect(first).toHaveText('2 phút trước');
 });
+
+test('keeps both stock retry buttons inside their metrics at tablet and mobile widths', async ({ page }) => {
+  await page.route('**/api/v1/product-catalog?*', route => route.fulfill({ status: 500, json: { detail: 'Lỗi kho' } }));
+  await openDashboard(page, 'READER');
+  const buttons = page.getByRole('region', { name: 'Tổng quan tồn kho' }).getByRole('button', { name: /Thử lại/ });
+  await expect(buttons).toHaveCount(2);
+  for (const width of [768, 390, 320]) {
+    await page.setViewportSize({ width, height: 900 });
+    for (const button of await buttons.all()) {
+      await expect(button).toBeVisible();
+      expect(await button.evaluate(el => {
+        const box = el.getBoundingClientRect();
+        const metric = el.closest('dd')!.getBoundingClientRect();
+        return box.left >= metric.left - 1 && box.right <= metric.right + 1 && el.scrollWidth <= el.clientWidth;
+      })).toBe(true);
+    }
+    expect(await page.locator('html').evaluate(el => el.scrollWidth)).toBeLessThanOrEqual(width);
+  }
+});

@@ -334,6 +334,13 @@
 
 .dashboard-live-metrics { grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); }
 
+.dashboard-live-metrics dd .button {
+  max-inline-size: 100%;
+  font-size: 0.875rem;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
 .dashboard-live-scroll { max-width: 100%; overflow-x: auto; }
 .dashboard-live-chart { display: flex; min-width: max-content; gap: 0.2rem; }
 .dashboard-live-bar { display: grid; grid-template-rows: 5rem 5rem auto; width: 2rem; padding: 0 0.2rem;
