@@ -47,15 +47,19 @@ export async function readDailyReport(db:Kysely<Schema>,actor:ReportActor,input:
         union all
         select i.id,i.code,'Hóa đơn giao hàng',i.created_at,i.goods_vnd::text,
           case when ${money} and paid.amount=0 then '0'
+            when ${money} and paid.amount=i.total_vnd-coalesce(r.cod_reduction_vnd,0) then (i.goods_vnd-coalesce(r.cod_reduction_vnd,0))::text
             when ${money} and i.shipping_vnd=0 and paid.amount<=i.total_vnd-coalesce(r.cod_reduction_vnd,0) then paid.amount::text end,
           case when ${money} and i.shipping_vnd=0 and paid.amount<=i.total_vnd-coalesce(r.cod_reduction_vnd,0) then (i.total_vnd-coalesce(r.cod_reduction_vnd,0)-paid.amount)::text
-            when ${money} and paid.amount=0 then (i.goods_vnd-coalesce(r.cod_reduction_vnd,0))::text end
+            when ${money} and paid.amount=0 then (i.goods_vnd-coalesce(r.cod_reduction_vnd,0))::text
+            when ${money} and paid.amount=i.total_vnd-coalesce(r.cod_reduction_vnd,0) then '0' end
         from delivery_invoices i join shipments h on h.invoice_id=i.id
         left join shipment_returns r on r.shipment_id=h.id and r.received_at<${at}
         left join lateral (
-          select coalesce(sum(e.amount_vnd),0) as amount from delivery_cod_allocations a
-          join cashbook_cash_entries e on e.delivery_cod_id=a.id and e.entry_kind='DELIVERY_COD'
-          where ${money} and a.shipment_id=h.id and e.posted_at<${at}
+          select case when count(*)=count(e.id) then coalesce(sum(e.amount_vnd),0) end as amount
+          from delivery_cod_allocations a join delivery_cod_batches batch on batch.id=a.batch_id
+          left join cashbook_cash_entries e on e.delivery_cod_id=a.id and e.entry_kind='DELIVERY_COD'
+            and e.account_id=a.account_id and e.amount_vnd=a.gross_vnd and e.posted_at=batch.posted_at
+          where ${money} and a.shipment_id=h.id and batch.posted_at<${at}
         ) paid on true
         where i.status<>'CANCELLED' and i.created_at>=${lower} and i.created_at<${upper}
           and (${owner}::uuid is null or i.created_by=${owner})
