@@ -2,6 +2,7 @@ import {useState} from 'react';
 import {Link} from 'react-router';
 import {useQuery} from '@tanstack/react-query';
 import {api} from '@mya/api-client';
+import {SalesRefund} from './SalesRefund.js';
 import {SalesReturnSource} from './SalesReturnSource.js';
 import {formatVnd} from '../cashbook/cashbook-request.js';
 
@@ -62,6 +63,7 @@ export function SalesReturns() {
         <p>Hóa đơn {detail.data.invoiceCode} · Đã nhận hàng · {stamp.format(new Date(detail.data.completedAt))}</p>
         <button type="button" className="button secondary" aria-pressed={tab==='info'} onClick={()=>setTab('info')}>Thông tin</button>{' '}
         <button type="button" className="button secondary" aria-pressed={tab==='money'} onClick={()=>setTab('money')}>Lịch sử thanh toán</button>
+        {tab==='money'&&detail.data.hasPosting&&<SalesRefund key={id} id={id} />}
         {tab==='info'?<><p>Lý do: {detail.data.reason}</p><ul>{detail.data.lines.map(l=><li key={l.id}>
           {l.sku} · {l.name} · {l.quantity} {l.unitName} × {formatVnd(l.unitPriceVnd)}</li>)}</ul></>:
           detail.data.payments.length?<ul>{detail.data.payments.map(p=><li key={p.id}>{p.code} · {stamp.format(new Date(p.postedAt))} · {p.method==='CASH'?'Tiền mặt':'Chuyển khoản'} · {formatVnd(p.amountVnd)}</li>)}</ul>:

@@ -277,3 +277,46 @@ it('receives sellable stock once from the original POS movement, without an auto
   await expect(receiveSalesReturn(db,actor,{...input,requestId:randomUUID()})).rejects.toMatchObject({code:'SALES_RETURN_EXCEEDS_SOURCE'});
   expect((await call('GET','/invoices/'+invoice.id+'/sales-return-options')).json().lines[0].quantityRemaining).toBe(0);
 });
+
+it('separates same-invoice debt offsets from confirmed partial refunds against original cash and bank receipts',async()=>{
+  await db.updateTable('customers').set({active:true}).where('id','=',customer).execute();
+  const unrelated=await post('/pos/checkout',sale({customerId:customer,cashTenderVnd:'0',allowReceivable:true}));
+  const request=sale({customerId:customer,expectedTotalVnd:'20000',cashTenderVnd:'8000',bankVnd:'2000',bankAccountId:bank,allowReceivable:true,
+    lines:[{productId:product,unitId:unit,quantity:2,expectedFactor:1,expectedUnitPriceVnd:'10000'}]});
+  const invoice=await post('/pos/checkout',request);
+  const invoiceLine=(await call('GET','/invoices/'+invoice.id)).json().lines[0].id;
+  const before=await stock();
+  const receiving={invoiceId:invoice.id,requestId:randomUUID(),expectedValueVnd:'20000',confirmedSellable:true,
+    reason:'Hàng đủ điều kiện',lines:[{invoiceLineId:invoiceLine,quantity:2}]};
+  expect((await call('POST','/sales-returns',receiving,staff)).statusCode).toBe(403);
+  expect((await call('POST','/sales-returns',receiving,admin,'https://elsewhere.invalid')).statusCode).toBe(403);
+  expect((await call('POST','/sales-returns',{...receiving,confirmedSellable:false})).statusCode).toBe(422);
+  const result=await post('/sales-returns',receiving);
+  expect(result).toMatchObject({debtOffsetVnd:'10000',refundDueVnd:'10000'});
+  expect(await stock()).toBe(before+2);
+  expect((await call('GET','/invoices/'+unrelated.id)).json().receivableVnd).toBe('10000');
+  expect((await call('GET','/invoices/'+invoice.id)).json().receivableVnd).toBe('0');
+  const url='/sales-returns/'+result.id;
+  expect((await call('GET',url)).json()).toMatchObject({paidRefundVnd:'0',payments:[]});
+  const options=async()=>(await call('GET',url+'/refund-options')).json();
+  const beforeRefund=await options();
+  const cashReceipt=beforeRefund.receipts.find((p:{method:string})=>p.method==='CASH').receiptId;
+  const bankReceipt=beforeRefund.receipts.find((p:{method:string})=>p.method==='BANK').receiptId;
+  expect(beforeRefund).toMatchObject({remainingVnd:'10000',paidRefundVnd:'0'});
+  const refund={requestId:randomUUID(),receiptId:cashReceipt,amountVnd:'3000',confirmedDisbursed:true,reason:'Đã hoàn một phần'};
+  expect((await call('POST',url+'/refunds',refund,staff)).statusCode).toBe(403);
+  expect((await call('POST',url+'/refunds',{...refund,confirmedDisbursed:false})).statusCode).toBe(422);
+  const [a,b]=await Promise.all([post(url+'/refunds',refund),post(url+'/refunds',refund)]);
+  expect(a).toEqual(b);
+  expect(await options()).toMatchObject({remainingVnd:'7000',paidRefundVnd:'3000'});
+  expect((await call('POST',url+'/refunds',{...refund,amountVnd:'3001'})).json().code).toBe('SALES_RETURN_REPLAY_MISMATCH');
+  expect((await call('POST',url+'/refunds',{...refund,requestId:randomUUID(),receiptId:bankReceipt,amountVnd:'2001'})).json().code)
+    .toBe('SALES_REFUND_EXCEEDS_SOURCE');
+  await post(url+'/refunds',{...refund,requestId:randomUUID(),receiptId:bankReceipt,amountVnd:'2000'});
+  await post(url+'/refunds',{...refund,requestId:randomUUID(),amountVnd:'5000'});
+  expect(await options()).toMatchObject({remainingVnd:'0',paidRefundVnd:'10000',receipts:[]});
+  expect((await call('GET',url)).json()).toMatchObject({hasPosting:true,paidRefundVnd:'10000'});
+  expect((await call('GET',url)).json().payments).toHaveLength(3);
+  expect(await stock()).toBe(before+2);
+  expect((await call('GET','/cashbook/reconciliation')).json()).toMatchObject({ok:true});
+});

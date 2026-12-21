@@ -19,6 +19,8 @@ import { codOptions, codOptionsQuery } from '../modules/delivery/cod-options.js'
 import { cancelDeliveryInvoice, cancelInput, transitionInput, transitionShipment } from '../modules/delivery/workflow.js';
 import { deliveryOverview, overviewQuery } from '../modules/delivery/overview.js';
 import { listShipments, readShipment, shipmentQuery } from '../modules/delivery/directory.js';
+import {receiveSalesReturn,receiveSalesReturnInput} from '../modules/sales/return-post.js';
+import {confirmSalesRefund,salesRefundInput,salesRefundOptions} from '../modules/sales/return-refund.js';
 import {returnOptions} from '../modules/sales/return-source.js';
 import {listSalesReturns,readSalesReturn,salesReturnQuery} from '../modules/sales/return-directory.js';
 import { invoiceQuery, listInvoices, readInvoice } from '../modules/sales/invoice-directory.js';
@@ -219,6 +221,21 @@ export class HttpController {
   async posCustomerChoices(@Req() req: FastifyRequest,@Query() query:unknown) {
     await this.invoiceAdmin(req);
     return posCustomers(this.db,parse(posCustomerQuery,query).q);
+  }
+  @Post('api/v1/sales-returns') @HttpCode(200) @Header('Cache-Control','no-store')
+  async receiveReturn(@Req() req:FastifyRequest,@Body() body:unknown) {
+    const actor=await this.invoiceAdmin(req,true);
+    return receiveSalesReturn(this.db,actor.id,parse(receiveSalesReturnInput,body));
+  }
+  @Get('api/v1/sales-returns/:id/refund-options') @Header('Cache-Control','no-store')
+  async refundOptions(@Req() req:FastifyRequest,@Param('id') id:string) {
+    await this.invoiceAdmin(req);
+    return salesRefundOptions(this.db,parse(z.uuid(),id));
+  }
+  @Post('api/v1/sales-returns/:id/refunds') @HttpCode(200) @Header('Cache-Control','no-store')
+  async confirmRefund(@Req() req:FastifyRequest,@Param('id') id:string,@Body() body:unknown) {
+    const actor=await this.invoiceAdmin(req,true);
+    return confirmSalesRefund(this.db,actor.id,parse(z.uuid(),id),parse(salesRefundInput,body));
   }
   @Get('api/v1/sales-returns') @Header('Cache-Control','no-store')
   async salesReturns(@Req() req:FastifyRequest,@Query() query:unknown) {
