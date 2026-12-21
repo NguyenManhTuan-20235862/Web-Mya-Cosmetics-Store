@@ -220,3 +220,14 @@ it('keeps old alerts outside the filtered report and does not infer deadlines',a
   const directory=await get('/shipments?state=PENDING&from=2020-01-01&to=2020-01-01');
   expect(directory.items).toHaveLength(1);
 });
+
+it('validates the overview start against the effective end date in Vietnam',async()=>{
+  const path='/delivery/overview';
+  const current=await get(path);
+  const today=new Date(Date.parse(current.asOf)+7*3600000).toISOString().slice(0,10);
+  expect(current.to).toBe(today);
+  expect((await get(path+'?from='+today)).from).toBe(today);
+  expect((await get(path+'?from=2090-01-01',422)).code).toBe('INVALID_INPUT');
+  expect((await get(path+'?from=2090-01-02&to=2090-01-01',422)).code).toBe('INVALID_INPUT');
+  expect(await get(path+'?to=2090-01-07')).toMatchObject({from:'2090-01-01',to:'2090-01-07'});
+});

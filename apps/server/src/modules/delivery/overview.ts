@@ -4,7 +4,8 @@ import type {Schema} from '../../platform/db.js';
 import {fromDate,throughDate,type State} from './directory.js';
 
 export const overviewQuery=z.strictObject({from:z.iso.date().optional(),to:z.iso.date().optional()})
-  .refine(q=>!(q.from&&q.to&&q.from>q.to));
+  .refine(q=>!q.from||q.from<=(q.to??vnDay(new Date())),
+    {path:['from'],message:'Từ ngày không được sau Đến ngày (mặc định là hôm nay).'});
 const vnDay=(at:Date)=>new Date(at.getTime()+7*3600000).toISOString().slice(0,10);
 export async function deliveryOverview(db:Kysely<Schema>,q:z.infer<typeof overviewQuery>) {
   const now=new Date(),to=q.to??vnDay(now),from=q.from??vnDay(new Date(fromDate(to).getTime()-6*86400000));
