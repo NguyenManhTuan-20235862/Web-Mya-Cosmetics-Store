@@ -19,6 +19,7 @@ export function CashbookReconciliation() {
         <li>Bút toán đảo lệch nguồn: {report.data.checks.brokenReversals}</li>
         <li>Tiền cọc hoặc phân bổ không khớp: {report.data.checks.brokenDeposits}</li>
         <li>Hóa đơn có cọc lệch số thực thu: {report.data.checks.brokenInvoices}</li>
+        <li>Trả hàng bán lệch tiền hoặc công nợ: {report.data.checks.brokenSalesReturns}</li>
         <li>Quỹ ngừng còn số dư: {report.data.checks.inactiveNonzero}</li></ul>
       <p>Cọc còn giữ ở phiếu đã hủy: {formatVnd(report.data.retainedDepositVnd)}.</p>
       <p>Kết quả không xác minh số dư ngân hàng và không tạo bút toán.</p>
