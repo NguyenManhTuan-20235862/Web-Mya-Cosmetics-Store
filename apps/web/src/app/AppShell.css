@@ -57,7 +57,7 @@
   gap: var(--mya-space-3);
   min-width: 0;
 }
-.app-navigation { display: flex; flex-wrap: wrap; align-items: center; gap: var(--mya-space-1); }
+.app-navigation { display: flex; flex-wrap: wrap; align-items: center; gap: var(--mya-space-1); min-inline-size: 0; }
 .app-navigation a {
   display: flex;
   align-items: center;
@@ -205,8 +205,5 @@
   }
   .app-header-inner:has(.app-header-account .app-header-identity):has(.app-navigation > :nth-child(6)) {
     grid-template-columns: minmax(0, 4rem) minmax(0, 1fr);
-  }
-  .app-header-inner:has(.app-header-account) .app-navigation:has(> :nth-child(5)) {
-    flex-wrap: nowrap;
   }
 }

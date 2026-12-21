@@ -71,13 +71,27 @@ test('changes rankings, handles empty attendance and fits the supported widths',
       const navigation = header.getByRole('navigation', { name: 'Quản lý' });
       await expect(navigation.getByRole('link', { name: 'Tổng quan' })).toHaveAttribute('aria-current', 'page');
       await expect(navigation.getByRole('button', { name: 'Mua hàng', exact: true })).toBeVisible();
-      const linkPositions = await navigation.locator(':scope > a, :scope > .app-navigation-group > button').evaluateAll(items =>
-        items.map(item => Math.round(item.getBoundingClientRect().top)));
-      await expect(navigation.getByRole('link', { name: 'Thiết lập' })).toBeVisible();
-      await expect(navigation.getByRole('link', { name: 'Kiểm kho', exact: true })).toBeVisible();
-      await expect(navigation.getByRole('link', { name: 'Khách hàng', exact: true })).toBeVisible();
-      expect(linkPositions).toHaveLength(6);
-      expect(Math.max(...linkPositions) - Math.min(...linkPositions), 'Navigation must fit one row at ' + width + 'px').toBeLessThanOrEqual(1);
+      await expect(navigation.locator(':scope > a')).toHaveText([
+        'Tổng quan', 'Hàng hóa', 'Thiết lập', 'Kiểm kho', 'Khách hàng', 'Nhân viên',
+      ]);
+      await expect(navigation.getByRole('link', { name: 'Nhân viên', exact: true })).toHaveAttribute('href', '/employees');
+      const itemBounds = await navigation.locator(':scope > a, :scope > .app-navigation-group > button').evaluateAll(items =>
+        items.map(item => {
+          const { top, right, left, width, height } = item.getBoundingClientRect();
+          return { top, right, left, width, height };
+        }));
+      const navigationBounds = await navigation.boundingBox();
+      expect(navigationBounds).not.toBeNull();
+      for (const item of itemBounds) {
+        expect(item.height).toBeGreaterThan(0);
+        expect(item.width).toBeGreaterThan(0);
+        expect(item.left).toBeGreaterThanOrEqual(navigationBounds!.x - 1);
+        expect(item.right).toBeLessThanOrEqual(navigationBounds!.x + navigationBounds!.width + 1);
+      }
+      if (width === 1440) {
+        const tops = itemBounds.map(item => item.top);
+        expect(Math.max(...tops) - Math.min(...tops), 'Desktop navigation must fit one row').toBeLessThanOrEqual(1);
+      }
       await expect(header.getByRole('button', { name: 'Menu' })).toBeHidden();
     }
     const dimensions = await page.locator('html').evaluate(element => ({

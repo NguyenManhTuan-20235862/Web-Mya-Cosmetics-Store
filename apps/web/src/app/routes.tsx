@@ -10,6 +10,7 @@ import { CashbookDirectory, cashbookPath } from '../features/cashbook/CashbookDi
 import { CashbookSettings, cashbookSettingsPath } from '../features/cashbook/CashbookSettings.js';
 import { CustomerSettings } from '../features/customers/CustomerSettings.js';
 import { customerSettingsPath } from '../features/customers/customer-settings-path.js';
+import { EmployeeDirectory } from '../features/employees/EmployeeDirectory.js';
 import { Customers } from '../features/customers/Customers.js';
 import { BookingWorkspace } from '../features/booking/BookingWorkspace.js';
 import type { ReactNode } from 'react';
@@ -132,6 +133,11 @@ const customersRoute = {
     canExport={access.canExportCustomers} canManageSettings={access.isAdmin} />,
 } satisfies WorkspaceRoute;
 
+const employeesRoute = {
+  path: '/employees', label: 'Nhân viên', access: 'isAdmin',
+  render: (_,id) => <EmployeeDirectory key={id} accountId={id} />,
+} satisfies WorkspaceRoute;
+
 const unitsRoute = {
   path: goodsUnitsPath,
   label: 'Đơn vị tính',
@@ -230,7 +236,7 @@ const bookingsRoute = {
     canViewCustomers={access.canViewCustomers} canReadContact={access.canReadCustomerContact} />,
 } satisfies WorkspaceRoute;
 
-const routes: WorkspaceRoute[] = [dashboardRoute, productsRoute, suppliersRoute, receiptsRoute, purchaseReturnRoute, ...purchaseReturnForms, ...receiptFormRoutes, ...(import.meta.env.DEV ? [legacyReceiving] : []), goodsSettingsRoute, unitsRoute, attributesRoute, ...catalogRoutes, settingsAliasRoute, usersSettingsRoute, orderSettingsRoute, priceSettingsRoute, purchaseSettingsRoute, storeProfileRoute, currencySettingsRoute, stocktakesRoute, customersRoute, customerSettingsRoute, ...(import.meta.env.DEV ? [bookingsRoute, shipmentsRoute, deliveryOverviewRoute, deliveryCodRoute, deliverySettingsRoute, invoicesRoute, salesReturnsRoute, invoicePrintRoute, posRoute, { path: cashbookPath, label: "Sổ quỹ", access: "canAccessCashbook", render: () => <CashbookDirectory /> }, { path: cashbookSettingsPath, label: "Thiết lập Sổ quỹ", access: "canAccessCashbook", showInNavigation: () => false, render: () => <CashbookSettings /> }] as const : [])];
+const routes: WorkspaceRoute[] = [dashboardRoute, productsRoute, suppliersRoute, receiptsRoute, purchaseReturnRoute, ...purchaseReturnForms, ...receiptFormRoutes, ...(import.meta.env.DEV ? [legacyReceiving] : []), goodsSettingsRoute, unitsRoute, attributesRoute, ...catalogRoutes, settingsAliasRoute, usersSettingsRoute, orderSettingsRoute, priceSettingsRoute, purchaseSettingsRoute, storeProfileRoute, currencySettingsRoute, stocktakesRoute, customersRoute, employeesRoute, customerSettingsRoute, ...(import.meta.env.DEV ? [bookingsRoute, shipmentsRoute, deliveryOverviewRoute, deliveryCodRoute, deliverySettingsRoute, invoicesRoute, salesReturnsRoute, invoicePrintRoute, posRoute, { path: cashbookPath, label: "Sổ quỹ", access: "canAccessCashbook", render: () => <CashbookDirectory /> }, { path: cashbookSettingsPath, label: "Thiết lập Sổ quỹ", access: "canAccessCashbook", showInNavigation: () => false, render: () => <CashbookSettings /> }] as const : [])];
 
 export function getWorkspaceRoutes(access: WorkspaceAccess) {
   return routes.filter(route => !route.access || access[route.access]);
