@@ -71,7 +71,7 @@ it('requires the owner for protected reads, including direct detail requests', a
   expect(absent.json()).toMatchObject({ code: 'USER_ACCOUNT_NOT_FOUND' });
   expect((await get(path + '/available-employees', 'staff')).statusCode).toBe(403);
   expect((await get(path + '/available-employees')).json()).toEqual([
-    { id: expect.any(String), displayName: 'Chưa được cấp tài khoản' },
+    { id: expect.any(String), displayName: 'Chưa được cấp tài khoản', code: null },
   ]);
 });
 
@@ -107,7 +107,7 @@ it('uses local relations and expected fields, respects actual status and never i
   expect(active.body).not.toContain('fixture-private');
   const detail = (await get(path + '/' + actor.staff)).json();
   expect(detail).toEqual({ id: actor.staff, displayName: 'ĐỖ HẢI % THỬ', active: true, role: 'STAFF',
-    isSelf: false, username: null, phone: null, email: null, employee: { id: employeeId, displayName: 'Hồ sơ Hồng', active: false } });
+    isSelf: false, username: null, phone: null, email: null, employee: { id: employeeId, displayName: 'Hồ sơ Hồng', active: false, version: 1 } });
   expect((await get(path + '?status=inactive&role=STAFF')).json()).toMatchObject({ total: 1, items: [{ id: actor.former, active: false }] });
   expect((await get(path + '?status=all')).json().total).toBe(4);
 });

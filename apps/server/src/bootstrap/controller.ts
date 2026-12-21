@@ -61,6 +61,7 @@ import { readStaffPermissions, staffPermissionsInput, updateStaffPermissions } f
 import type { StaffProvider } from '../modules/identity/staff-provider.js';
 import { listAvailableEmployees, createStaff, editStaff, setStaffActive, resetStaffPassword,
   staffCreateInput, staffEditInput, staffActiveInput, staffPasswordInput } from '../modules/identity/staff-accounts.js';
+import { changeEmployeeStatus,employeeStatus } from '../modules/identity/employee-status.js';
 import { employeeAvatar,changeEmployeeAvatar } from '../modules/identity/employee-avatar.js';
 import { createEmployee,employeeCreate,employeeEdit,updateEmployee } from '../modules/identity/employee-profile.js';
 import { employeeQuery,employeeListColumns,listEmployees,readEmployee,readEmployeeColumns,saveEmployeeColumns } from '../modules/identity/employee-directory.js';
@@ -358,6 +359,7 @@ export class HttpController {
   }
 
   @Get('auth/login') login(@Res() reply: FastifyReply) { return this.auth.start(reply); }
+  @Get('auth/account') account(@Req() req:FastifyRequest,@Res() reply:FastifyReply) { return this.auth.account(req,reply); }
   @Get('auth/callback') callback(@Req() req: FastifyRequest, @Res() reply: FastifyReply) { return this.auth.callback(req, reply); }
   @Post('auth/logout') logout(@Req() req: FastifyRequest, @Res() reply: FastifyReply) { return this.auth.logout(req, reply); }
   @Get('api/v1/session') @Header('Cache-Control', 'no-store') async session(@Req() req: FastifyRequest) {
@@ -433,6 +435,12 @@ export class HttpController {
   async updateEmployee(@Req() req:FastifyRequest,@Param('id') id:string,@Body() body:unknown) {
     const actor=await this.staffManager(req);
     return updateEmployee(this.db,actor,parse(z.uuid(),id),parse(employeeEdit,body));
+  }
+
+  @Post('api/v1/employees/:id/status') @HttpCode(200) @Header('Cache-Control','no-store')
+  async setEmployeeStatus(@Req() req:FastifyRequest,@Param('id') id:string,@Body() body:unknown) {
+    const actor=await this.staffManager(req);
+    return changeEmployeeStatus(this.db,this.staffProvider,actor.id,parse(z.uuid(),id),parse(employeeStatus,body));
   }
 
   @Get('api/v1/employees/:id/avatar') @Header('Cache-Control','no-store')

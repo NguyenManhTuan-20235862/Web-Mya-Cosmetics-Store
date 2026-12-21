@@ -4,6 +4,57 @@
  */
 
 export interface paths {
+    "/api/v1/employees/{id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ngừng hoặc kích hoạt hồ sơ · Admin */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["EmployeeStatusInput"];
+                };
+            };
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["EmployeeDetail"];
+                    };
+                };
+                /** @description Yêu cầu bị từ chối hoặc thất bại */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/employees/{id}/avatar": {
         parameters: {
             query?: never;
@@ -3269,6 +3320,7 @@ export interface paths {
                             /** Format: uuid */
                             id: string;
                             displayName: string;
+                            code?: string | null;
                         }[];
                     };
                 };
@@ -3550,6 +3602,7 @@ export interface paths {
             requestBody: {
                 content: {
                     "application/json": {
+                        expectedVersion: number;
                         displayName: string;
                         phone: string | null;
                         /** Format: email */
@@ -3603,6 +3656,11 @@ export interface paths {
                 content: {
                     "application/json": {
                         active: boolean;
+                        /**
+                         * @description Chỉ dùng với active=false để đồng bộ lại khóa tài khoản đang chờ. Không ngừng hồ sơ nhân viên.
+                         * @enum {boolean}
+                         */
+                        retryDisableOnly?: true;
                     };
                 };
             };
@@ -10645,6 +10703,13 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        EmployeeStatusInput: {
+            /** @enum {string} */
+            status: "ACTIVE" | "INACTIVE";
+            /** Format: uuid */
+            requestId: string;
+            expectedVersion: number;
+        };
         EmployeeCreateInput: {
             /** Format: uuid */
             requestId: string;
@@ -10687,6 +10752,8 @@ export interface components {
                     /** @enum {string} */
                     role: "ADMIN" | "STAFF";
                     active: boolean;
+                    resetPending: boolean;
+                    disablePending: boolean;
                 } | null;
                 email?: string | null;
                 gender?: string | null;
@@ -10716,6 +10783,8 @@ export interface components {
                 /** @enum {string} */
                 role: "ADMIN" | "STAFF";
                 active: boolean;
+                resetPending: boolean;
+                disablePending: boolean;
             } | null;
             email: string | null;
             gender: string | null;
@@ -11844,6 +11913,7 @@ export interface components {
             phone: string | null;
             email: string | null;
             employee: {
+                version: number;
                 /** Format: uuid */
                 id: string;
                 displayName: string;

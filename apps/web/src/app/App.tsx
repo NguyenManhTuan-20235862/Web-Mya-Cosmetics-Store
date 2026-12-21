@@ -161,7 +161,7 @@ function Account({ session }: { session: WorkspaceSession }) {
 
   return (
     <div className="app-header-account">
-      <div className="app-header-identity"><strong>{session.displayName}</strong><small>{session.role}</small></div>
+      <div className="app-header-identity"><strong>{session.displayName}</strong><small>{session.role}</small><a href="/auth/account">Tài khoản của tôi</a></div>
       <button type="button" className="button secondary" disabled={pending} onClick={() => void logout()}>
         {pending ? 'Đang đăng xuất…' : 'Đăng xuất'}
       </button>

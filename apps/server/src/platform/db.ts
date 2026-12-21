@@ -23,7 +23,9 @@ export interface Schema {
   store_logo_assets: { id: string; content_type: string; byte_size: number; sha256: string; ready: Generated<boolean>; created_at: Timestamp };
   document_counters: { prefix: string; last_number: string };
   warehouses: { id: Generated<string>; code: string; name: string; active: Generated<boolean> };
-  users: { id: Generated<string>; issuer: string; subject: string; username: string | null; display_name: string; role: Role; active: Generated<boolean> };
+  users: { id: Generated<string>; issuer: string; subject: string; username: string | null; display_name: string; role: Role; active: Generated<boolean>; login_not_before: Generated<Date | null>;
+    password_reset_pending: Generated<boolean>; disable_sync_pending: Generated<boolean>;
+    password_reset_restore: Generated<boolean>; password_reset_ticket: Generated<string | null> };
   permissions: { code: string };
   role_permissions: { role: 'ADMIN'; permission_code: string };
   user_permissions: { user_id: string; permission_code: string };
@@ -36,6 +38,7 @@ export interface Schema {
     create_request_id: Generated<string | null>;
     create_request_input: Generated<string | null> };
   employee_codes: {code:string;employee_id:string};
+  employee_status_requests: {request_id:string;employee_id:string;actor_id:string;target_active:boolean;expected_version:number;applied_version:number};
   employee_list_columns: { user_id: string; columns: string[] };
   sessions: { token_hash: string; user_id: string; expires_at: Date };
   oidc_flows: { state_hash: string; verifier: string; nonce: string; expires_at: Date };

@@ -56,7 +56,7 @@ it('serializes competing names, links one real employee, and never grants permis
   expect(row).toMatchObject({ username: 'duyen01', role: 'STAFF', employee: { id: emp.id } });
   expect(await db.selectFrom('user_permissions').selectAll().execute()).toHaveLength(0);
   const id = row!.id;
-  await editStaff(db, owner, id, { displayName: 'Duyên Nguyễn', phone: '0901234567', email: 'staff@example.test' });
+  await editStaff(db, owner, id, { expectedVersion: row!.employee!.version, displayName: 'Duyên Nguyễn', phone: '0901234567', email: 'staff@example.test' });
   for (const q of ['duyen nguyen','0901234567','staff@example.test']) {
     expect((await listUserAccounts(db, owner, userDirectoryQuery.parse({ q }))).items[0]).toMatchObject({ id, employee: { displayName: 'Duyên Nguyễn' } });
   }
@@ -76,7 +76,8 @@ it('serializes competing names, links one real employee, and never grants permis
   await db.updateTable('employees').set({ active: true }).where('id', '=', emp.id).execute();
   expect(await db.selectFrom('users').select('active').where('id', '=', id).executeTakeFirst()).toEqual({ active: false });
   const entries = await db.selectFrom('audit_logs').selectAll().where('entity_id', '=', id).execute();
-  expect(entries).toHaveLength(5);
+  expect(entries).toHaveLength(6);
+  expect(entries.map(entry=>entry.action)).toContain('staff.password_reset_started');
   expect(JSON.stringify(entries)).not.toContain(password);
 });
 

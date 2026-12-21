@@ -15,6 +15,7 @@ export function StaffAction({ mode, account, viewerId }: Props) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const [editVersion, setEditVersion] = useState<number>();
   const creating = mode === 'create';
   const title = { create: 'Tạo tài khoản', edit: 'Sửa thông tin', reset: 'Đặt lại mật khẩu',
     status: account?.active ? 'Ngừng hoạt động' : 'Kích hoạt lại' }[mode];
@@ -34,6 +35,10 @@ export function StaffAction({ mode, account, viewerId }: Props) {
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (saving || unavailable) return;
+    if (mode === 'edit' && editVersion === undefined) {
+      setError('Thiếu phiên bản hồ sơ. Đóng cửa sổ và tải lại tài khoản.');
+      return;
+    }
     const fields = new FormData(event.currentTarget);
     const value = (name: string) => String(fields.get(name) ?? '');
     const password = value('password');
@@ -55,7 +60,7 @@ export function StaffAction({ mode, account, viewerId }: Props) {
           ...(phone ? { phone } : {}), ...(email ? { email } : {}),
         } })
         : mode === 'edit'
-          ? await api.PATCH('/api/v1/users/{id}', { params, body: { displayName, phone: phone || null, email: email || null } })
+          ? await api.PATCH('/api/v1/users/{id}', { params, body: { expectedVersion: editVersion!, displayName, phone: phone || null, email: email || null } })
           : mode === 'status'
             ? await api.POST('/api/v1/users/{id}/status', { params, body: { active: !account.active } })
             : await api.POST('/api/v1/users/{id}/reset-password', { params, body: { password } });
@@ -65,6 +70,7 @@ export function StaffAction({ mode, account, viewerId }: Props) {
       }
       cache.setQueryData(['user-directory', viewerId, 'detail', result.data.id], result.data);
       void cache.invalidateQueries({ queryKey: ['user-directory', viewerId, 'list'] });
+      void cache.invalidateQueries({ queryKey: ['employees', viewerId] });
       if (creating) void cache.invalidateQueries({ queryKey: ['available-employees', viewerId], refetchType: 'none' });
       setOpen(false);
       setNotice(title + ' thành công.');
@@ -79,6 +85,8 @@ export function StaffAction({ mode, account, viewerId }: Props) {
     if (!next && error && account) {
       void cache.invalidateQueries({ queryKey: ['user-directory', viewerId] });
     }
+    // Keep the revision that populated the form, even if a background refresh updates the detail.
+    if (next && mode === 'edit') setEditVersion(account.employee?.version);
     setOpen(next);
     if (next) { setVisible(false); setNewProfile(false); setError(''); setNotice(''); }
   }}>
@@ -104,7 +112,7 @@ export function StaffAction({ mode, account, viewerId }: Props) {
               </> : employees.isFetching ? <p role="status">Đang tải nhân viên…</p>
                 : employees.data?.length ? <label className="field">Nhân viên<select name="employeeId" required defaultValue="">
                   <option value="" disabled>Chọn nhân viên chưa có tài khoản</option>
-                  {employees.data.map(person => <option key={person.id} value={person.id}>{person.displayName}</option>)}
+                  {employees.data.map(person => <option key={person.id} value={person.id}>{person.displayName}{person.code?' · '+person.code:''}</option>)}
                 </select></label> : <p role="status">Chưa có nhân viên phù hợp. Bạn có thể tạo hồ sơ mới.</p>)}
               <label className="field">Tên đăng nhập<input name="username" required autoComplete="off" maxLength={64}
                 pattern="[A-Za-z0-9._\-]{3,64}" title="3–64 chữ cái không dấu, chữ số, dấu chấm, gạch dưới hoặc gạch ngang" /></label>
@@ -116,10 +124,10 @@ export function StaffAction({ mode, account, viewerId }: Props) {
               <label className="field">Email<input type="email" name="email" maxLength={254} defaultValue={account?.email ?? ''} /></label>
             </div>}
             {(creating || mode === 'reset') && <>
-              <label className="field">Mật khẩu tạm<input name="password" type={visible ? 'text' : 'password'} autoComplete="new-password" minLength={8} maxLength={128} required /></label>
-              <label className="field">Nhập lại mật khẩu<input name="confirm" type={visible ? 'text' : 'password'} autoComplete="new-password" minLength={8} maxLength={128} required /></label>
+              <label className="field">Mật khẩu tạm<input name="password" type={visible ? 'text' : 'password'} autoComplete="new-password" minLength={15} maxLength={128} required /></label>
+              <label className="field">Nhập lại mật khẩu<input name="confirm" type={visible ? 'text' : 'password'} autoComplete="new-password" minLength={15} maxLength={128} required /></label>
               <button type="button" className="text-link" onClick={() => setVisible(!visible)}>{visible ? 'Ẩn' : 'Hiện'} mật khẩu</button>
-              <p className="user-hint">Dùng 8–128 ký tự. Nhân viên phải đổi mật khẩu ở lần đăng nhập tiếp theo.</p>
+              <p className="user-hint">Dùng 15–128 ký tự. Nhân viên phải đổi mật khẩu ở lần đăng nhập tiếp theo.</p>
             </>}
             {mode === 'status' && <p>{account.active ? 'Tất cả phiên đăng nhập của nhân viên sẽ bị thu hồi.' : 'Nhân viên sẽ có thể đăng nhập lại.'}</p>}
             {error && <p role="alert" className="status-error">{error}</p>}
