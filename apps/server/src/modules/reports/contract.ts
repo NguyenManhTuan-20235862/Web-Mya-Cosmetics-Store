@@ -1,0 +1,38 @@
+
+import {z} from 'zod';
+import {requireAdmin,type Access} from '../identity/permissions.js';
+import {Problem} from '../../platform/problem.js';
+
+export const reportMaxRows=50_000;
+export const reportPageSize=20;
+export const reportTtlMs=10*60_000;
+export const reportMaxBytes=8*1024*1024;
+const day=86_400_000;
+const minute=z.string().regex(/^(?:[01]\d|2[0-3]):[0-5]\d$/u);
+const date=z.iso.date().refine(v=>v>='2000-01-01'&&v<='2099-12-31');
+const midnight=(s:string)=>new Date(s+'T00:00:00+07:00').getTime();
+export const reportInput=z.strictObject({report:z.literal('ENGINE_SAMPLE'),from:date,to:date,
+  fromTime:minute.optional(),untilTime:z.union([minute,z.literal('24:00')]).optional()}).superRefine((v,ctx)=>{
+  const fail=(message:string)=>ctx.addIssue({code:'custom',message});
+  if(v.from>v.to||midnight(v.to)-midnight(v.from)>=31*day)fail('Chọn khoảng không quá 31 ngày, ngày đầu không sau ngày cuối.');
+  if(v.fromTime!==undefined||v.untilTime!==undefined){
+    if(v.from!==v.to||v.fromTime===undefined||v.untilTime===undefined||v.fromTime>=v.untilTime)
+      fail('Lọc giờ chỉ hỗ trợ một ngày và giờ kết thúc phải sau giờ bắt đầu.');
+  }
+});
+export type ReportInput=z.infer<typeof reportInput>;
+export const pageInput=z.strictObject({page:z.coerce.number().int().min(1).max(2500).default(1),find:z.string().trim().max(80).optional()});
+export const exportInput=z.strictObject({format:z.enum(['xlsx','csv','pdf','print']),orientation:z.enum(['portrait','landscape']).default('portrait')});
+export type ReportActor=Access & {id:string};
+export function requireReportSample(actor:ReportActor) {
+  requireAdmin(actor);
+  return JSON.stringify([actor.id,actor.role,[...new Set(actor.permissions??[])].sort()]);
+}
+export function reportWindow(input:ReportInput,asOf:Date) {
+  const start=midnight(input.from);
+  const minutes=(clock:string)=>Number(clock.slice(0,2))*60+Number(clock.slice(3));
+  const lower=new Date(start+(input.fromTime?minutes(input.fromTime)*60_000:0));
+  const end=input.untilTime?start+minutes(input.untilTime)*60_000:midnight(input.to)+day;
+  if(lower.getTime()>asOf.getTime())throw new Problem(422,'REPORT_FUTURE','Thời điểm bắt đầu chưa đến.');
+  return {lower,upper:new Date(Math.min(end,asOf.getTime()))};
+}
