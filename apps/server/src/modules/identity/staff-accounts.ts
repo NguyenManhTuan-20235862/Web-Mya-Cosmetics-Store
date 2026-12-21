@@ -16,8 +16,9 @@ const password = z.string().min(15).max(128);
 const phone = z.string().trim().regex(/^[+0-9(). -]{7,20}$/u).refine(value => value.replace(/\D/g, '').length >= 7).nullable();
 const email = z.string().trim().max(254).email().nullable();
 export const staffPasswordInput = z.strictObject({ password });
-export const staffActiveInput = z.strictObject({ active: z.boolean() });
-export const staffEditInput = z.strictObject({ displayName, phone, email });
+export const staffActiveInput = z.strictObject({ active: z.boolean(), retryDisableOnly: z.literal(true).optional() })
+  .refine(input => !(input.active && input.retryDisableOnly));
+export const staffEditInput = z.strictObject({ displayName, phone, email, expectedVersion: z.int().positive().max(2_147_483_647) });
 export const staffCreateInput = z.strictObject({
   username: z.string().trim().regex(/^[a-zA-Z0-9._-]{3,64}$/u).toLowerCase(), password,
   employeeId: z.uuid().optional(), displayName: displayName.optional(),
@@ -92,6 +93,9 @@ export async function editStaff(db: DB, actor: Actor, id: string, input: z.infer
   return db.transaction().execute(async trx => {
     const { employee } = await lockStaff(trx, id);
     if (!employee) throw new Problem(409, 'EMPLOYEE_NOT_LINKED', 'Tài khoản chưa liên kết hồ sơ nhân viên.');
+    if (employee.version !== input.expectedVersion) {
+      throw new Problem(409, 'EMPLOYEE_VERSION_CONFLICT', 'Hồ sơ đã thay đổi. Đóng cửa sổ và mở lại để xem thông tin mới trước khi lưu.');
+    }
     await trx.updateTable('employees').set({ display_name: input.displayName, email: input.email, phone: input.phone,
       updated_at:new Date(),version:employee.version+1 }).where('id', '=', employee.id).execute();
     await trx.updateTable('users').set({ display_name: input.displayName }).where('id', '=', id).execute();
@@ -112,6 +116,10 @@ async function changeAccess(db: DB, actor: Actor, provider: StaffProvider, id: s
   const result = await db.transaction().execute(async trx => {
     const { user, employee } = await lockStaff(trx, id);
     const subject=providerSubject(user.issuer,user.subject,provider);
+    // A delayed retry must never disable an account that has since been reopened.
+    if(input.retryDisableOnly && (input.active || user.active || !user.disable_sync_pending)) {
+      throw new Problem(409,'STAFF_SYNC_NOT_PENDING','Tài khoản không còn chờ đồng bộ khóa. Hãy kiểm tra lại trạng thái.');
+    }
     if(input.active&&!employee?.active) throw new Problem(409,'EMPLOYEE_INACTIVE','Cần hồ sơ nhân viên đang hoạt động.');
     if (input.active&&(user.password_reset_pending||user.disable_sync_pending)) throw new Problem(409,'STAFF_SYNC_PENDING','Hoàn tất đồng bộ khóa hoặc đặt lại mật khẩu trước khi mở đăng nhập.');
     if (input.active&&user.active) return readUserAccount(trx,actor,id);

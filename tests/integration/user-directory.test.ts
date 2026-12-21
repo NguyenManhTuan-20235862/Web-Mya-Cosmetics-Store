@@ -107,7 +107,7 @@ it('uses local relations and expected fields, respects actual status and never i
   expect(active.body).not.toContain('fixture-private');
   const detail = (await get(path + '/' + actor.staff)).json();
   expect(detail).toEqual({ id: actor.staff, displayName: 'ĐỖ HẢI % THỬ', active: true, role: 'STAFF',
-    isSelf: false, username: null, phone: null, email: null, employee: { id: employeeId, displayName: 'Hồ sơ Hồng', active: false } });
+    isSelf: false, username: null, phone: null, email: null, employee: { id: employeeId, displayName: 'Hồ sơ Hồng', active: false, version: 1 } });
   expect((await get(path + '?status=inactive&role=STAFF')).json()).toMatchObject({ total: 1, items: [{ id: actor.former, active: false }] });
   expect((await get(path + '?status=all')).json().total).toBe(4);
 });

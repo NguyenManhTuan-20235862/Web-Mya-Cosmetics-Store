@@ -15,6 +15,7 @@ export function StaffAction({ mode, account, viewerId }: Props) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const [editVersion, setEditVersion] = useState<number>();
   const creating = mode === 'create';
   const title = { create: 'Tạo tài khoản', edit: 'Sửa thông tin', reset: 'Đặt lại mật khẩu',
     status: account?.active ? 'Ngừng hoạt động' : 'Kích hoạt lại' }[mode];
@@ -34,6 +35,10 @@ export function StaffAction({ mode, account, viewerId }: Props) {
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (saving || unavailable) return;
+    if (mode === 'edit' && editVersion === undefined) {
+      setError('Thiếu phiên bản hồ sơ. Đóng cửa sổ và tải lại tài khoản.');
+      return;
+    }
     const fields = new FormData(event.currentTarget);
     const value = (name: string) => String(fields.get(name) ?? '');
     const password = value('password');
@@ -55,7 +60,7 @@ export function StaffAction({ mode, account, viewerId }: Props) {
           ...(phone ? { phone } : {}), ...(email ? { email } : {}),
         } })
         : mode === 'edit'
-          ? await api.PATCH('/api/v1/users/{id}', { params, body: { displayName, phone: phone || null, email: email || null } })
+          ? await api.PATCH('/api/v1/users/{id}', { params, body: { expectedVersion: editVersion!, displayName, phone: phone || null, email: email || null } })
           : mode === 'status'
             ? await api.POST('/api/v1/users/{id}/status', { params, body: { active: !account.active } })
             : await api.POST('/api/v1/users/{id}/reset-password', { params, body: { password } });
@@ -65,6 +70,7 @@ export function StaffAction({ mode, account, viewerId }: Props) {
       }
       cache.setQueryData(['user-directory', viewerId, 'detail', result.data.id], result.data);
       void cache.invalidateQueries({ queryKey: ['user-directory', viewerId, 'list'] });
+      void cache.invalidateQueries({ queryKey: ['employees', viewerId] });
       if (creating) void cache.invalidateQueries({ queryKey: ['available-employees', viewerId], refetchType: 'none' });
       setOpen(false);
       setNotice(title + ' thành công.');
@@ -79,6 +85,8 @@ export function StaffAction({ mode, account, viewerId }: Props) {
     if (!next && error && account) {
       void cache.invalidateQueries({ queryKey: ['user-directory', viewerId] });
     }
+    // Keep the revision that populated the form, even if a background refresh updates the detail.
+    if (next && mode === 'edit') setEditVersion(account.employee?.version);
     setOpen(next);
     if (next) { setVisible(false); setNewProfile(false); setError(''); setNotice(''); }
   }}>

@@ -173,6 +173,51 @@ it('shares Staff provisioning, enforces 15 characters and fails closed on reset 
   expect(await db.selectFrom('users').select('password_reset_pending').where('id','=',account.id).executeTakeFirst()).toEqual({password_reset_pending:false});
 });
 
+it('rejects stale contact changes across the employee and user screens in both directions',async()=>{
+  const account=await createStaff(db,{id:owner,role:'ADMIN'},provider,staffCreateInput.parse({
+    username:'versioned-contact',displayName:'Ban đầu',password:randomUUID(),
+  }));
+  const profile='/api/v1/employees/'+account.employee!.id;
+  const user='/api/v1/users/'+account.id;
+  const old=(await http('GET',user)).json().employee.version;
+  const changes={displayName:'Cập nhật',phone:'0900000001',expectedVersion:old};
+  expect((await http('PATCH',profile,changes)).statusCode).toBe(200);
+  const contact={displayName:'Ban đầu',phone:null,email:'example@example.test'};
+  expect((await http('PATCH',user,contact)).statusCode).toBe(422);
+  const stale=await http('PATCH',user,{...contact,expectedVersion:old});
+  expect(stale.statusCode).toBe(409);
+  expect(stale.json().code).toBe('EMPLOYEE_VERSION_CONFLICT');
+  const current=(await http('GET',user)).json();
+  expect(current).toMatchObject({displayName:changes.displayName,phone:changes.phone,employee:{version:old+1}});
+  const fresh=await http('PATCH',user,{...contact,displayName:'Tên mới',phone:changes.phone,expectedVersion:old+1});
+  expect(fresh.statusCode).toBe(200);
+  expect(fresh.json().employee.version).toBe(old+2);
+  expect((await http('PATCH',profile,{...changes,expectedVersion:old+1})).statusCode).toBe(409);
+  expect((await http('GET',profile)).json()).toMatchObject({displayName:'Tên mới',phone:changes.phone,email:contact.email});
+});
+
+it('retries only a pending account disable without deactivating the employee or relocking a restored account',async()=>{
+  const actor={id:owner,role:'ADMIN' as const};
+  const account=await createStaff(db,actor,provider,staffCreateInput.parse({
+    username:'retry-disable',displayName:'Đang làm việc',password:randomUUID(),
+  }));
+  const profile='/api/v1/employees/'+account.employee!.id;
+  const path='/api/v1/users/'+account.id+'/status';
+  const retry={active:false,retryDisableOnly:true};
+  expect((await http('POST',path,{...retry,active:true})).statusCode).toBe(422);
+  provider.setEnabled.mockRejectedValueOnce(new Error('fixture offline'));
+  await expect(setStaffActive(db,actor,provider,account.id,{active:false})).rejects.toMatchObject({status:503});
+  const unchanged={status:'ACTIVE',version:account.employee!.version};
+  expect((await http('GET',profile)).json()).toMatchObject({...unchanged,account:{active:false,disablePending:true}});
+  await setStaffActive(db,actor,provider,account.id,retry);
+  expect((await http('GET',profile)).json()).toMatchObject({...unchanged,account:{active:false,disablePending:false}});
+  await setStaffActive(db,actor,provider,account.id,{active:true});
+  provider.setEnabled.mockClear();
+  await expect(setStaffActive(db,actor,provider,account.id,retry)).rejects.toMatchObject({status:409});
+  expect(provider.setEnabled).not.toHaveBeenCalled();
+  expect((await http('GET',profile)).json()).toMatchObject({...unchanged,account:{active:true}});
+});
+
 it('keeps departure fail-closed, retries once, preserves principal/history and reactivates profile separately',async()=>{
   const actor={id:owner,role:'ADMIN' as const};
   const row=await db.insertInto('employees').values({display_name:'Staff sắp nghỉ',user_id:staff}).returningAll().executeTakeFirstOrThrow();

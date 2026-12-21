@@ -11,10 +11,27 @@ export function EmployeeStatus({row,accountId}:{row:Row;accountId:string}) {
   const [busy,setBusy]=useState(false);
   const [error,setError]=useState('');
   if(row.account?.role==='ADMIN')return null;
-  const retry=!!command||!!row.account?.disablePending;
-  const status=row.status==='ACTIVE'||row.account?.disablePending?'INACTIVE':'ACTIVE';
+  const pendingAccount=row.account?.disablePending ? row.account : null;
+  const status=row.status==='ACTIVE'?'INACTIVE':'ACTIVE';
+  async function retryDisable() {
+    if(busy||!pendingAccount)return;
+    setBusy(true);setError('');
+    try {
+      const result=await api.POST('/api/v1/users/{id}/status',{
+        params:{path:{id:pendingAccount.id}},body:{active:false,retryDisableOnly:true},
+      });
+      employeeData(result,'Không đồng bộ được khóa đăng nhập.');
+      setCommand(null);
+    }catch(error){
+      setError(error instanceof Error?error.message:'Không đồng bộ được khóa đăng nhập.');
+    }finally{
+      await Promise.all([cache.invalidateQueries({queryKey:['employees',accountId]}),
+        cache.invalidateQueries({queryKey:['user-directory',accountId]})]);
+      setBusy(false);
+    }
+  }
   async function save() {
-    if(busy||(!command&&!retry&&!window.confirm(status==='ACTIVE'?
+    if(busy||pendingAccount||(!command&&!window.confirm(status==='ACTIVE'?
       'Kích hoạt lại hồ sơ? Tài khoản vẫn khóa cho tới khi được rà quyền và mở riêng.':
       'Ngừng hoạt động? Phiên đăng nhập sẽ bị thu hồi, chứng từ cũ vẫn giữ nguyên.')))return;
     const body=command??{status,expectedVersion:row.version,requestId:crypto.randomUUID()};
@@ -22,6 +39,7 @@ export function EmployeeStatus({row,accountId}:{row:Row;accountId:string}) {
     try {
       const result=await api.POST('/api/v1/employees/{id}/status',{params:{path:{id:row.id}},body});
       setCommand(result.response.status===503?body:null);
+      if(result.response.status===503)void cache.invalidateQueries({queryKey:['employees',accountId]});
       employeeData(result,'Không cập nhật được trạng thái.');
       void cache.invalidateQueries({queryKey:['employees',accountId]});
       void cache.invalidateQueries({queryKey:['user-directory',accountId]});
@@ -32,9 +50,13 @@ export function EmployeeStatus({row,accountId}:{row:Row;accountId:string}) {
     }finally{setBusy(false);}
   }
   return <div className="employee-actions">
-    <button type="button" className="button secondary" disabled={busy} onClick={()=>void save()}>
-      {retry?'Thử lại đồng bộ':status==='ACTIVE'?'Kích hoạt lại':'Ngừng hoạt động'}
-    </button>
+    {pendingAccount
+      ? <button type="button" className="button secondary" disabled={busy} onClick={()=>void retryDisable()}>
+          Thử lại đồng bộ khóa đăng nhập
+        </button>
+      : <button type="button" className="button secondary" disabled={busy} onClick={()=>void save()}>
+          {command?'Kiểm tra lại yêu cầu':status==='ACTIVE'?'Kích hoạt lại':'Ngừng hoạt động'}
+        </button>}
     {error&&<p role="alert" className="status-error">{error}</p>}
   </div>;
 }

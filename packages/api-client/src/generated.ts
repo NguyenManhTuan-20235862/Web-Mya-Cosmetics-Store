@@ -3602,6 +3602,7 @@ export interface paths {
             requestBody: {
                 content: {
                     "application/json": {
+                        expectedVersion: number;
                         displayName: string;
                         phone: string | null;
                         /** Format: email */
@@ -3655,6 +3656,11 @@ export interface paths {
                 content: {
                     "application/json": {
                         active: boolean;
+                        /**
+                         * @description Chỉ dùng với active=false để đồng bộ lại khóa tài khoản đang chờ. Không ngừng hồ sơ nhân viên.
+                         * @enum {boolean}
+                         */
+                        retryDisableOnly?: true;
                     };
                 };
             };
@@ -11907,6 +11913,7 @@ export interface components {
             phone: string | null;
             email: string | null;
             employee: {
+                version: number;
                 /** Format: uuid */
                 id: string;
                 displayName: string;

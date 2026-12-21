@@ -56,7 +56,7 @@ it('serializes competing names, links one real employee, and never grants permis
   expect(row).toMatchObject({ username: 'duyen01', role: 'STAFF', employee: { id: emp.id } });
   expect(await db.selectFrom('user_permissions').selectAll().execute()).toHaveLength(0);
   const id = row!.id;
-  await editStaff(db, owner, id, { displayName: 'Duyên Nguyễn', phone: '0901234567', email: 'staff@example.test' });
+  await editStaff(db, owner, id, { expectedVersion: row!.employee!.version, displayName: 'Duyên Nguyễn', phone: '0901234567', email: 'staff@example.test' });
   for (const q of ['duyen nguyen','0901234567','staff@example.test']) {
     expect((await listUserAccounts(db, owner, userDirectoryQuery.parse({ q }))).items[0]).toMatchObject({ id, employee: { displayName: 'Duyên Nguyễn' } });
   }
