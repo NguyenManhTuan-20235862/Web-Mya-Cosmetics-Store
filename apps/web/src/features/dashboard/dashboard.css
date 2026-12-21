@@ -331,3 +331,5 @@
   overflow-wrap: anywhere;
 }
 .dashboard-stock-list strong { flex-shrink: 0; }
+
+.dashboard-live-metrics { grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); }

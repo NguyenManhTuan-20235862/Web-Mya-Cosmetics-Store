@@ -340,6 +340,22 @@ it('uses one shared allowance for chuyển hoàn and a return against the same p
   expect(await stock()).toBe(before+1);
 });
 
+it('counts each paid dashboard invoice once and excludes receivables from payment-day figures',async()=>{
+  await db.updateTable('customers').set({active:true}).where('id','=',customer).execute();
+  const apiPath='/dashboard/sales';
+  const prior=await call('GET',apiPath);
+  expect(prior.statusCode,prior.body).toBe(200);
+  expect(prior.headers['cache-control']).toBe('no-store');
+  expect((await call('GET',apiPath,undefined,staff)).statusCode).toBe(403);
+  const req=sale({customerId:customer,cashTenderVnd:'4000',bankVnd:'2000',bankAccountId:bank,allowReceivable:true});
+  await post('/pos/checkout',req);
+  await post('/pos/checkout',req);
+  const next=await call('GET',apiPath);
+  expect(next.statusCode,next.body).toBe(200);
+  expect(next.json()).toMatchObject({scope:'VERIFIED_FIXTURE_SOURCES',
+    receivedVnd:(BigInt(prior.json().receivedVnd)+6000n).toString(),invoiceCount:prior.json().invoiceCount+1});
+});
+
 it('rolls back stock and money separately on posting failure and protects history from migration rollback',async()=>{
   const invoice=await post('/pos/checkout',sale());
   const line=(await call('GET','/invoices/'+invoice.id)).json().lines[0].id;

@@ -1,3 +1,4 @@
+import {salesSummary} from '../modules/dashboard/revenue.js';
 import { reconcileCashbook } from '../modules/cashbook/reconciliation.js';
 import { bookingDepositInfo, cancelBookingWithDeposit, cancelDepositInput, receiveBookingDeposit, receiveDepositInput, refundBookingDeposit, refundDepositInput } from '../modules/cashbook/booking-deposits.js';
 import { createCashTransfer, createManualVoucher, manualVoucherInput, transferInput, voidCashInput, voidCashTransfer, voidManualVoucher } from '../modules/cashbook/workflow.js';
@@ -122,6 +123,13 @@ export class HttpController {
     @Inject(LOCAL_BOOKING_POS) private readonly localBookingPos: boolean,
     @Inject(APP_ORIGIN) private readonly appOrigin: string) {}
 
+
+  @Get('api/v1/dashboard/sales') @Header('Cache-Control','no-store')
+  async dashboardSales(@Req() req:FastifyRequest) {
+    if(!this.localBookingPos)throw new Problem(404,'DASHBOARD_SALES_DISABLED','Dữ liệu bán hàng chưa được bật.');
+    requireAdmin(await this.auth.require(req));
+    return salesSummary(this.db);
+  }
 
   private async cashbookAdmin(req: FastifyRequest, writes = false) {
     if (!this.localBookingPos) throw new Problem(404, 'CASHBOOK_DISABLED', 'Sổ quỹ chỉ bật trên môi trường thử cô lập.');

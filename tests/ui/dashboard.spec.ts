@@ -7,6 +7,7 @@ async function openDashboard(page: Page, role: 'ADMIN' | 'READER' = 'ADMIN') {
   await page.route('**/api/v1/session', route => route.fulfill({
     json: { id: 'dashboard-test-user', displayName: 'Nhân viên kiểm thử', ...catalogSession(role) },
   }));
+  await page.route('**/api/v1/dashboard/sales', route => route.fulfill({status:404,json:{code:'DASHBOARD_SALES_DISABLED'}}));
   await page.goto('/');
 }
 
@@ -174,6 +175,7 @@ test('keeps access-controlled links out of the shared header for the orders role
 
 test('keeps the standard dashboard behind the existing session gate', async ({ page }) => {
   await page.route('**/api/v1/session', route => route.fulfill({ status: 401 }));
+  await page.route('**/api/v1/dashboard/sales', route => route.fulfill({status:404,json:{code:'DASHBOARD_SALES_DISABLED'}}));
   await page.goto('/');
   await expect(page.getByRole('link', { name: 'Đăng nhập' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Tổng quan', exact: true })).toHaveCount(0);
@@ -237,6 +239,7 @@ test('avoids stock queries without product access', async ({ page }) => {
   await page.route('**/api/v1/session', route => route.fulfill({
     json: { id: 'no-access', displayName: 'Nhân viên', role: 'STAFF', permissions: [] },
   }));
+  await page.route('**/api/v1/dashboard/sales', route => route.fulfill({status:404,json:{code:'DASHBOARD_SALES_DISABLED'}}));
   await page.goto('/');
   await expect(page.getByText('Bạn chưa được cấp quyền xem dữ liệu tổng quan.')).toBeVisible();
   await expect(page.getByRole('region', { name: 'Tồn âm' })).toHaveCount(0);

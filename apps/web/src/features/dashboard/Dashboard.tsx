@@ -9,9 +9,10 @@ import {
   type RankingEntry, type RankingMetric, type ReportPeriod, type RevenueGrouping,
 } from './dashboard-data.js';
 import { RevenuePanel } from './RevenuePanel.js';
+import { SalesSummary } from './SalesSummary.js';
 import './dashboard.css';
 
-export function Dashboard({ canViewData = true, stockAccountId, stocktakeAccountId }: { canViewData?: boolean; stockAccountId?: string; stocktakeAccountId?: string }) {
+export function Dashboard({ canViewData = true, salesAccountId, stockAccountId, stocktakeAccountId }: { canViewData?: boolean; salesAccountId?: string; stockAccountId?: string; stocktakeAccountId?: string }) {
   const preview = import.meta.env.DEV && ['dashboard-preview', 'products-preview'].includes(import.meta.env.MODE);
   if (preview) return <DashboardPreview />;
   return (
@@ -19,7 +20,7 @@ export function Dashboard({ canViewData = true, stockAccountId, stocktakeAccount
       <header className="dashboard-heading">
         <div><h1>Tổng quan</h1><p>Kho trung tâm</p></div>
       </header>
-      {canViewData && <p role="status">Chưa có dữ liệu tổng hợp bán hàng.</p>}
+      {canViewData && (salesAccountId ? <SalesSummary accountId={salesAccountId} /> : <p role="status">Chưa có dữ liệu tổng hợp bán hàng.</p>)}
       {!canViewData && !stockAccountId && !stocktakeAccountId &&
         <p role="status">Bạn chưa được cấp quyền xem dữ liệu tổng quan.</p>}
       {stockAccountId && <div className="dashboard-grid">
