@@ -46,7 +46,7 @@ export async function changeEmployeeStatus(db:DB,provider:StaffProvider,actorId:
       if(!needsSync)return readEmployee(trx,id);
     }
     if(!user)return readEmployee(trx,id);
-    await trx.updateTable('users').set({active:false,disable_sync_pending:true,login_not_before:new Date()}).where('id','=',user.id).execute();
+    await trx.updateTable('users').set({active:false,disable_sync_pending:true,password_reset_restore:false,login_not_before:new Date()}).where('id','=',user.id).execute();
     await trx.deleteFrom('sessions').where('user_id','=',user.id).execute();
     try { await provider.setEnabled(providerSubject(user.issuer,user.subject,provider),false); }
     catch {

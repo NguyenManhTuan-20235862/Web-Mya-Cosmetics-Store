@@ -71,7 +71,7 @@ export class Auth {
     await this.db.transaction().execute(async trx => {
       // Serialize issuance with account locks so no session survives a concurrent disable.
       const active = await trx.selectFrom('users').select('id').where('id', '=', user.id)
-        .where('active', '=', true).where('password_reset_pending','=',false)
+        .where('active', '=', true)
         .where(db=>db.or([db('login_not_before','is',null),db('login_not_before','<=',new Date(flow.expires_at.getTime()-600_000))]))
         .forShare().executeTakeFirst();
       if (!active) throw new Problem(403, 'USER_NOT_PROVISIONED', 'Tài khoản chưa được cấp quyền');
@@ -92,11 +92,18 @@ export class Auth {
       ) else array(
         select permission_code from user_permissions where user_id = users.id order by permission_code
       ) end`.as('permissions'))
-      .where('token_hash', '=', SHA(cookie)).where('expires_at', '>', new Date()).where('users.active', '=', true)
-      .where('users.password_reset_pending','=',false).executeTakeFirst();
+      .where('token_hash', '=', SHA(cookie)).where('expires_at', '>', new Date()).where('users.active', '=', true).executeTakeFirst();
     if (!user) throw new Problem(401, 'AUTH_REQUIRED', 'Bạn cần đăng nhập');
     requirePermissions(user, ...permissions);
     return user;
+  }
+
+  async account(req:FastifyRequest,reply:FastifyReply) {
+    await this.require(req);
+    const issuer=new URL(this.env.OIDC_ISSUER);
+    issuer.pathname=issuer.pathname.replace(/\/$/u,'')+'/account/';
+    issuer.search='';issuer.hash='';
+    return reply.redirect(issuer.href,302);
   }
 
   checkOrigin(req: FastifyRequest) {

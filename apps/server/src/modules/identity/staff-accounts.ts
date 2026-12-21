@@ -1,3 +1,4 @@
+import {randomUUID} from 'node:crypto';
 import { sql, type Kysely, type Transaction } from 'kysely';
 import { z } from 'zod';
 import type { Schema } from '../../platform/db.js';
@@ -79,7 +80,7 @@ export async function createStaff(db: DB, actor: Actor, provider: StaffProvider,
 
 async function lockStaff(trx: Tx, id: string) {
   const employee = await trx.selectFrom('employees').select(['id','active','version']).where('user_id', '=', id).forUpdate().executeTakeFirst();
-  const user = await trx.selectFrom('users').select(['role','subject','issuer','active','password_reset_pending','disable_sync_pending'])
+  const user = await trx.selectFrom('users').select(['role','subject','issuer','active','password_reset_pending','disable_sync_pending','password_reset_restore','password_reset_ticket'])
     .where('id', '=', id).forUpdate().executeTakeFirst();
   if (!user) throw new Problem(404, 'USER_ACCOUNT_NOT_FOUND', 'Không tìm thấy tài khoản.');
   if (user.role !== 'STAFF') throw new Problem(403, 'OWNER_PROTECTED', 'Không được thay đổi tài khoản chủ shop.');
@@ -106,32 +107,30 @@ export function providerSubject(issuer:string,subject:string,provider:StaffProvi
 }
 
 async function changeAccess(db: DB, actor: Actor, provider: StaffProvider, id: string,
-  input: z.infer<typeof staffActiveInput> | z.infer<typeof staffPasswordInput>) {
+  input: z.infer<typeof staffActiveInput>) {
   requireAdmin(actor);
   const result = await db.transaction().execute(async trx => {
     const { user, employee } = await lockStaff(trx, id);
     const subject=providerSubject(user.issuer,user.subject,provider);
-    const reset = 'password' in input;
-    if ((reset || input.active) && !employee?.active) throw new Problem(409, 'EMPLOYEE_INACTIVE', 'Cần hồ sơ nhân viên đang hoạt động.');
-    if (reset && !user.active&&!user.password_reset_pending) throw new Problem(409, 'STAFF_INACTIVE', 'Tài khoản đang ngừng hoạt động.');
-    if (!reset&&input.active&&(user.password_reset_pending||user.disable_sync_pending)) throw new Problem(409,'STAFF_SYNC_PENDING','Hoàn tất đồng bộ khóa hoặc đặt lại mật khẩu trước khi mở đăng nhập.');
-    if (!reset&&input.active&&user.active) return readUserAccount(trx,actor,id);
+    if(input.active&&!employee?.active) throw new Problem(409,'EMPLOYEE_INACTIVE','Cần hồ sơ nhân viên đang hoạt động.');
+    if (input.active&&(user.password_reset_pending||user.disable_sync_pending)) throw new Problem(409,'STAFF_SYNC_PENDING','Hoàn tất đồng bộ khóa hoặc đặt lại mật khẩu trước khi mở đăng nhập.');
+    if (input.active&&user.active) return readUserAccount(trx,actor,id);
     await trx.deleteFrom('sessions').where('user_id','=',id).execute();
-    if(!reset&&!input.active) await trx.updateTable('users').set({active:false,disable_sync_pending:true}).where('id','=',id).execute();
+    if(!input.active) await trx.updateTable('users').set({active:false,disable_sync_pending:true,password_reset_restore:false}).where('id','=',id).execute();
     try {
-      if(reset) await provider.resetPassword(subject,input.password); else await provider.setEnabled(subject,input.active);
+      await provider.setEnabled(subject,input.active);
     } catch {
-      if(!reset&&input.active) {
+      if(input.active) {
         await audit(trx,actor,id,'enable_sync_failed');
         return null;
       }
-      await trx.updateTable('users').set({login_not_before:new Date(),...(reset?{password_reset_pending:true}:{})}).where('id','=',id).execute();
-      await audit(trx,actor,id,reset?'password_reset_failed':'disable_sync_failed');
+      await trx.updateTable('users').set({login_not_before:new Date()}).where('id','=',id).execute();
+      await audit(trx,actor,id,'disable_sync_failed');
       return null;
     }
-    await trx.updateTable('users').set({login_not_before:new Date(),...(reset?{password_reset_pending:false}:{active:input.active,disable_sync_pending:false})})
+    await trx.updateTable('users').set({login_not_before:new Date(),active:input.active,disable_sync_pending:false})
       .where('id','=',id).execute();
-    await audit(trx,actor,id,reset?'password_reset':input.active?'activate':'disable');
+    await audit(trx,actor,id,input.active?'activate':'disable');
     return readUserAccount(trx,actor,id);
   });
   if(!result) throw syncFailure();
@@ -142,6 +141,30 @@ export function setStaffActive(db: DB, actor: Actor, provider: StaffProvider, id
   return changeAccess(db, actor, provider, id, input);
 }
 
-export function resetStaffPassword(db: DB, actor: Actor, provider: StaffProvider, id: string, input: z.infer<typeof staffPasswordInput>) {
-  return changeAccess(db, actor, provider, id, input);
+export async function resetStaffPassword(db:DB,actor:Actor,provider:StaffProvider,id:string,input:z.infer<typeof staffPasswordInput>) {
+  requireAdmin(actor);
+  const ticket=randomUUID();
+  // Commit local revocation before a remote credential change; a crash or timeout cannot reopen old sessions.
+  await db.transaction().execute(async trx=>{
+    const {user,employee}=await lockStaff(trx,id);
+    providerSubject(user.issuer,user.subject,provider);
+    if(!employee?.active)throw new Problem(409,'EMPLOYEE_INACTIVE','Cần hồ sơ nhân viên đang hoạt động.');
+    if(!user.active&&!user.password_reset_pending)throw new Problem(409,'STAFF_INACTIVE','Tài khoản đang ngừng hoạt động.');
+    await trx.updateTable('users').set({active:false,password_reset_pending:true,password_reset_ticket:ticket,
+      password_reset_restore:user.active||user.password_reset_restore,login_not_before:new Date()}).where('id','=',id).execute();
+    await trx.deleteFrom('sessions').where('user_id','=',id).execute();
+    await audit(trx,actor,id,'password_reset_started');
+  });
+  const result=await db.transaction().execute(async trx=>{
+    const {user,employee}=await lockStaff(trx,id);
+    if(user.password_reset_ticket!==ticket||!employee?.active)throw new Problem(409,'STAFF_SYNC_PENDING','Yêu cầu đã thay đổi; tải lại tài khoản trước khi tiếp tục.');
+    try {await provider.resetPassword(providerSubject(user.issuer,user.subject,provider),input.password);}
+    catch{await audit(trx,actor,id,'password_reset_failed');return null;}
+    await trx.updateTable('users').set({active:user.password_reset_restore&&!user.disable_sync_pending,
+      password_reset_pending:false,password_reset_restore:false,password_reset_ticket:null,login_not_before:new Date()}).where('id','=',id).execute();
+    await audit(trx,actor,id,'password_reset');
+    return readUserAccount(trx,actor,id);
+  });
+  if(!result)throw syncFailure();
+  return result;
 }

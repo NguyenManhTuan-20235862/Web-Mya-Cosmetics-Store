@@ -71,7 +71,7 @@ it('requires the owner for protected reads, including direct detail requests', a
   expect(absent.json()).toMatchObject({ code: 'USER_ACCOUNT_NOT_FOUND' });
   expect((await get(path + '/available-employees', 'staff')).statusCode).toBe(403);
   expect((await get(path + '/available-employees')).json()).toEqual([
-    { id: expect.any(String), displayName: 'Chưa được cấp tài khoản' },
+    { id: expect.any(String), displayName: 'Chưa được cấp tài khoản', code: null },
   ]);
 });
 

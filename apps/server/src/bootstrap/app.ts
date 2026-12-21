@@ -34,7 +34,9 @@ export async function createApp(env: Config, db: Kysely<Schema>, storage: Storag
           : (error instanceof HttpException && error.getStatus() === 415)
             || (error instanceof Error && 'statusCode' in error && error.statusCode === 415)
             ? new Problem(415, 'UNSUPPORTED_MEDIA_TYPE', 'Định dạng nội dung không được hỗ trợ')
-            : new Problem(500, 'INTERNAL_ERROR', 'Lỗi hệ thống');
+            : error instanceof HttpException && error.getStatus() === 404
+              ? new Problem(404, 'NOT_FOUND', 'Không tìm thấy đường dẫn')
+              : new Problem(500, 'INTERNAL_ERROR', 'Lỗi hệ thống');
       if (problem.status >= 500 && !(error instanceof Problem)) log.error({ requestId: reply.request.id, errorType: error instanceof Error ? error.name : 'Unknown' }, 'Request failed');
       return reply.code(problem.status).type('application/problem+json').send({
         status: problem.status, code: problem.code, detail: problem.message, requestId: reply.request.id,

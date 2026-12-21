@@ -76,7 +76,8 @@ it('serializes competing names, links one real employee, and never grants permis
   await db.updateTable('employees').set({ active: true }).where('id', '=', emp.id).execute();
   expect(await db.selectFrom('users').select('active').where('id', '=', id).executeTakeFirst()).toEqual({ active: false });
   const entries = await db.selectFrom('audit_logs').selectAll().where('entity_id', '=', id).execute();
-  expect(entries).toHaveLength(5);
+  expect(entries).toHaveLength(6);
+  expect(entries.map(entry=>entry.action)).toContain('staff.password_reset_started');
   expect(JSON.stringify(entries)).not.toContain(password);
 });
 

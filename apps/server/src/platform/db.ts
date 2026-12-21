@@ -24,7 +24,8 @@ export interface Schema {
   document_counters: { prefix: string; last_number: string };
   warehouses: { id: Generated<string>; code: string; name: string; active: Generated<boolean> };
   users: { id: Generated<string>; issuer: string; subject: string; username: string | null; display_name: string; role: Role; active: Generated<boolean>; login_not_before: Generated<Date | null>;
-    password_reset_pending: Generated<boolean>; disable_sync_pending: Generated<boolean> };
+    password_reset_pending: Generated<boolean>; disable_sync_pending: Generated<boolean>;
+    password_reset_restore: Generated<boolean>; password_reset_ticket: Generated<string | null> };
   permissions: { code: string };
   role_permissions: { role: 'ADMIN'; permission_code: string };
   user_permissions: { user_id: string; permission_code: string };

@@ -88,6 +88,7 @@
 .app-header-identity { display: grid; min-width: 0; max-width: clamp(6rem, 14vw, 14rem); font-size: 0.875rem; }
 .app-header-identity strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .app-header-identity small { color: var(--mya-color-text-muted); }
+.app-header-identity a { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .app-header-account button,
 .app-header button.app-menu-toggle { min-height: var(--mya-size-control); border-color: var(--mya-color-control-border); font-size: 0.875rem; }
 .app-header-account [role="alert"] { flex-basis: 100%; margin: 0; font-size: 0.75rem; }
