@@ -2,6 +2,7 @@ import {sql,type Kysely} from 'kysely';
 import type {Schema} from '../../platform/db.js';
 import {invoiceSettlement} from '../cashbook/invoice-settlement.js';
 import {reportMaxRows,reportScope,reportWindow,type ReportActor,type ReportInput} from './contract.js';
+import {readDailyGoods} from './daily-goods.js';
 import type {ReportProjection} from './snapshots.js';
 
 type DailySourceRow={id:string;code:string;label:string;at:Date;amountVnd:string;collected:string|null;due:string|null};
@@ -14,6 +15,7 @@ export async function readDailyReport(db:Kysely<Schema>,actor:ReportActor,input:
   const {lower,upper}=reportWindow(input,at);
   return db.transaction().setIsolationLevel('repeatable read').setAccessMode('read only').execute(async trx=>{
     await sql`set local statement_timeout = '8s'`.execute(trx);
+    if(input.report==='DAILY_GOODS')return readDailyGoods(trx,{owner,money},actor.role==='ADMIN',lower,upper,at,input.sku);
     const {rows}=await sql<DailySourceRow>`
       with pos as materialized (
         select i.id,i.created_by,i.code,i.completed_at,i.total_vnd
@@ -43,8 +45,8 @@ export async function readDailyReport(db:Kysely<Schema>,actor:ReportActor,input:
         union all
         select i.id,i.code,'Hóa đơn giao hàng',i.created_at,i.goods_vnd::text,
           case when ${money} and paid.amount=0 then '0'
-            when ${money} and i.shipping_vnd=0 and paid.amount<=i.cod_vnd then paid.amount::text end,
-          case when ${money} and i.shipping_vnd=0 and paid.amount<=i.cod_vnd then (i.cod_vnd-paid.amount)::text
+            when ${money} and i.shipping_vnd=0 and paid.amount<=i.total_vnd-coalesce(r.cod_reduction_vnd,0) then paid.amount::text end,
+          case when ${money} and i.shipping_vnd=0 and paid.amount<=i.total_vnd-coalesce(r.cod_reduction_vnd,0) then (i.total_vnd-coalesce(r.cod_reduction_vnd,0)-paid.amount)::text
             when ${money} and paid.amount=0 then (i.goods_vnd-coalesce(r.cod_reduction_vnd,0))::text end
         from delivery_invoices i join shipments h on h.invoice_id=i.id
         left join shipment_returns r on r.shipment_id=h.id and r.received_at<${at}

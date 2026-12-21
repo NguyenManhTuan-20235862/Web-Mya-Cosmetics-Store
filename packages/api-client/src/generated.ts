@@ -11049,11 +11049,13 @@ export interface components {
         };
         ReportSampleInput: {
             /** @enum {string} */
-            report: "ENGINE_SAMPLE" | "DAILY_SALES";
+            report: "ENGINE_SAMPLE" | "DAILY_SALES" | "DAILY_GOODS";
             /** Format: date */
             from: string;
             /** Format: date */
             to: string;
+            /** @description Chỉ lọc mã SKU chính xác cho Hàng hóa */
+            sku?: string;
             fromTime?: string;
             untilTime?: string;
         };
@@ -11078,6 +11080,7 @@ export interface components {
                 columns: {
                     label: string;
                     money: boolean;
+                    numeric?: boolean;
                 }[];
                 stats?: {
                     label: string;

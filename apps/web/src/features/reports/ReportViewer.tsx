@@ -44,6 +44,8 @@ function ReportChart({data}:{data:Page}) {
 
 export function ReportViewer({accountId,daily=false,canExport=true,canPrint=true}:{accountId:string;daily?:boolean;canExport?:boolean;canPrint?:boolean}) {
   const cache=useQueryClient();
+  const [mode,setMode]=useState<'DAILY_SALES'|'DAILY_GOODS'>('DAILY_SALES');
+  const [sku,setSku]=useState('');
   const [from,setFrom]=useState(today);
   const [to,setTo]=useState(today);
   const [fromTime,setFromTime]=useState('');
@@ -62,7 +64,7 @@ export function ReportViewer({accountId,daily=false,canExport=true,canPrint=true
     if(!data)throw new Error(error?.detail??'Không lập được báo cáo.');
     return data;
   },onSuccess:value=>{
-    setPage(1);setTargetPage('');setFind('');setFindInput('');
+    setView('table');setPage(1);setTargetPage('');setFind('');setFindInput('');
     cache.setQueryData(keyFor(accountId,value.id,1,''),value);
   }});
   const id=run.data?.id;
@@ -91,8 +93,12 @@ export function ReportViewer({accountId,daily=false,canExport=true,canPrint=true
         <h2>Kỳ báo cáo</h2>
         <form onSubmit={e=>{
           e.preventDefault();
-          run.mutate({report:daily?'DAILY_SALES':'ENGINE_SAMPLE',from,to,...(fromTime?{fromTime}:{}),...(untilTime?{untilTime}:{})});
+          run.mutate({report:daily?mode:'ENGINE_SAMPLE',from,to,...(daily&&mode==='DAILY_GOODS'&&sku.trim()?{sku:sku.trim()}:{}),...(fromTime?{fromTime}:{}),...(untilTime?{untilTime}:{})});
         }}>
+          {daily&&<label>Nội dung<select value={mode} onChange={e=>setMode(e.target.value==='DAILY_GOODS'?'DAILY_GOODS':'DAILY_SALES')}>
+            <option value="DAILY_SALES">Bán hàng</option><option value="DAILY_GOODS">Hàng hóa</option>
+          </select></label>}
+          {daily&&mode==='DAILY_GOODS'&&<label>Mã SKU (không bắt buộc)<input value={sku} maxLength={100} onChange={e=>setSku(e.target.value)} /></label>}
           <label>Từ ngày<input type="date" required value={from} onChange={e=>setFrom(e.target.value)} /></label>
           <label>Đến ngày<input type="date" required min={from} value={to} onChange={e=>setTo(e.target.value)} /></label>
           <label>Từ giờ (không bắt buộc)<input type="time" value={fromTime} onChange={e=>setFromTime(e.target.value)} /></label>
@@ -108,13 +114,13 @@ export function ReportViewer({accountId,daily=false,canExport=true,canPrint=true
         {!id&&!run.isPending&&!run.isError&&<p>Chọn kỳ và lập báo cáo để bắt đầu.</p>}
         {data&&<>
           <div className="report-meta">
-            <h2>{daily?'Bán hàng · Mya Cosmetics':'Mya Cosmetics · Kết quả mẫu'}</h2>
+            <h2>{daily?(data.filters.report==='DAILY_GOODS'?'Hàng hóa':'Bán hàng')+' · Mya Cosmetics':'Mya Cosmetics · Kết quả mẫu'}</h2>
             <p>Kỳ {dayLabel(data.filters.from)} – {dayLabel(data.filters.to)}
               {data.filters.fromTime?' · '+data.filters.fromTime+' đến trước '+data.filters.untilTime:''}
-              {' · Lập lúc '+stamp.format(new Date(data.asOf))}</p>
+              {data.filters.sku?' · SKU: '+data.filters.sku:''}{' · Lập lúc '+stamp.format(new Date(data.asOf))}</p>
             <p>{data.count} dòng{data.projection?.money!==false&&<> · {daily?'Doanh thu thuần cả kỳ':'Tổng cả kỳ'}: <strong>{reportAmount(data.totalVnd)}</strong></>}</p>
             {data.projection?.notes.map(note=><p key={note}>{note}</p>)}
-            {data.projection?.stats?.length? <dl>{data.projection.stats.map(item=><div key={item.label}><dt>{item.label}</dt><dd>{item.value}</dd></div>)}</dl>:null}
+            {data.projection?.stats?.length? <details><summary>Tổng hợp</summary><dl>{data.projection.stats.map(item=><div key={item.label}><dt>{item.label}</dt><dd>{item.value}</dd></div>)}</dl></details>:null}
           </div>
           <div className="report-tools">
             <button type="button" className="button secondary" aria-pressed={view==='table'} onClick={()=>setView('table')}>Bảng</button>

@@ -7,7 +7,7 @@ const day=86_400_000;
 const calendarDay=(at:number)=>new Date(at+7*3_600_000).toISOString().slice(0,10);
 const fold=(value:string)=>value.toLowerCase().normalize('NFD').replace(/\p{M}/gu,'').replaceAll('đ','d');
 export type ReportRow={id:string;code:string;label:string;at:string;amountVnd:string|null;values?:readonly (string|null)[]};
-export type ReportProjection={rows:readonly ReportRow[];columns:readonly {label:string;money:boolean}[];
+export type ReportProjection={rows:readonly ReportRow[];columns:readonly {label:string;money:boolean;numeric?:boolean}[];
   notes:readonly string[];money:boolean;stats?:readonly {label:string;value:string}[]};
 
 export function sampleSource(now:Date):ReportRow[] {

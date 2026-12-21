@@ -11,9 +11,10 @@ const day=86_400_000;
 const minute=z.string().regex(/^(?:[01]\d|2[0-3]):[0-5]\d$/u);
 const date=z.iso.date().refine(v=>v>='2000-01-01'&&v<='2099-12-31');
 const midnight=(s:string)=>new Date(s+'T00:00:00+07:00').getTime();
-export const reportInput=z.strictObject({report:z.enum(['ENGINE_SAMPLE','DAILY_SALES']),from:date,to:date,
-  fromTime:minute.optional(),untilTime:z.union([minute,z.literal('24:00')]).optional()}).superRefine((v,ctx)=>{
+export const reportInput=z.strictObject({report:z.enum(['ENGINE_SAMPLE','DAILY_SALES','DAILY_GOODS']),from:date,to:date,
+  sku:z.string().trim().min(1).max(100).optional(),fromTime:minute.optional(),untilTime:z.union([minute,z.literal('24:00')]).optional()}).superRefine((v,ctx)=>{
   const fail=(message:string)=>ctx.addIssue({code:'custom',message});
+  if(v.sku!==undefined&&v.report!=='DAILY_GOODS')fail('Lọc SKU chỉ dùng cho Hàng hóa.');
   if(v.from>v.to||midnight(v.to)-midnight(v.from)>=31*day)fail('Chọn khoảng không quá 31 ngày, ngày đầu không sau ngày cuối.');
   if(v.fromTime!==undefined||v.untilTime!==undefined){
     if(v.from!==v.to||v.fromTime===undefined||v.untilTime===undefined||v.fromTime>=v.untilTime)
