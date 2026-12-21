@@ -413,6 +413,35 @@ it('dates sales and actual refunds across Vietnam business days without moving t
   }
 });
 
+
+it('protects report snapshot creation, scoped reads and audited XLSX export',async()=>{
+  const resource='/reports/snapshots';
+  const yesterday=new Date(Date.now()+7*3600000-86400000).toISOString().slice(0,10);
+  const input={report:'ENGINE_SAMPLE',from:yesterday,to:yesterday};
+  expect((await call('POST',resource,input,staff)).statusCode).toBe(403);
+  expect((await call('POST',resource,input,admin,'https://unrelated.invalid')).statusCode).toBe(403);
+  const created=await post(resource,input,201);
+  expect(created).toMatchObject({coverage:'SYNTHETIC',count:24,totalVnd:'215000'});
+  const route=resource+'/'+created.id;
+  expect((await call('GET',route,undefined,staff)).statusCode).toBe(403);
+  const result=await call('GET',route+'?page=2');
+  expect(result.statusCode,result.body).toBe(200);
+  expect(result.headers['cache-control']).toBe('no-store');
+  expect(result.json().rows).toHaveLength(4);
+  expect(result.json().totalVnd).toBe(created.totalVnd);
+  const out=await call('POST',route+'/export',{format:'xlsx'});
+  expect(out.statusCode,out.body).toBe(200);
+  expect(out.rawPayload.subarray(0,2).toString()).toBe('PK');
+  const log=await db.selectFrom('audit_logs').select(['actor_id','action','entity_id']).where('entity_id','=',created.id).execute();
+  expect(log).toEqual([{actor_id:actor,action:'report.sample.export',entity_id:created.id}]);
+  const off=await createApp({...cfg,LOCAL_POS_FIXTURE:undefined},db,storage);
+  try{
+    await off.init();
+    const blocked=await off.inject({method:'POST',url:'/api/v1'+resource,headers:{cookie:admin,origin},payload:input});
+    expect(blocked.statusCode).toBe(404);
+  }finally{await off.close();}
+});
+
 it('rolls back stock and money separately on posting failure and protects history from migration rollback',async()=>{
   const invoice=await post('/pos/checkout',sale());
   const line=(await call('GET','/invoices/'+invoice.id)).json().lines[0].id;

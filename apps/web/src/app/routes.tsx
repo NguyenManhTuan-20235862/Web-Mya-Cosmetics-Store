@@ -22,6 +22,7 @@ import { catalogSettingsPages } from '../features/attributes/catalog-settings-pa
 import { goodsAttributesPath } from '../features/attributes/attribute-catalog.js';
 import { CurrencySettings } from '../features/currency-settings/CurrencySettings.js';
 import { currencySettingsPath } from '../features/currency-settings/currency-settings-path.js';
+import { ReportViewer } from '../features/reports/ReportViewer.js';
 import { Dashboard } from '../features/dashboard/Dashboard.js';
 import { OrderSettings, orderSettingsPath } from '../features/orders/OrderSettings.js';
 import { PriceListSettings, priceSettingsPath } from '../features/products/PriceListSettings.js';
@@ -236,7 +237,7 @@ const bookingsRoute = {
     canViewCustomers={access.canViewCustomers} canReadContact={access.canReadCustomerContact} />,
 } satisfies WorkspaceRoute;
 
-const routes: WorkspaceRoute[] = [dashboardRoute, productsRoute, suppliersRoute, receiptsRoute, purchaseReturnRoute, ...purchaseReturnForms, ...receiptFormRoutes, ...(import.meta.env.DEV ? [legacyReceiving] : []), goodsSettingsRoute, unitsRoute, attributesRoute, ...catalogRoutes, settingsAliasRoute, usersSettingsRoute, orderSettingsRoute, priceSettingsRoute, purchaseSettingsRoute, storeProfileRoute, currencySettingsRoute, stocktakesRoute, customersRoute, employeesRoute, customerSettingsRoute, ...(import.meta.env.DEV ? [bookingsRoute, shipmentsRoute, deliveryOverviewRoute, deliveryCodRoute, deliverySettingsRoute, invoicesRoute, salesReturnsRoute, invoicePrintRoute, posRoute, { path: cashbookPath, label: "Sổ quỹ", access: "canAccessCashbook", render: () => <CashbookDirectory /> }, { path: cashbookSettingsPath, label: "Thiết lập Sổ quỹ", access: "canAccessCashbook", showInNavigation: () => false, render: () => <CashbookSettings /> }] as const : [])];
+const routes: WorkspaceRoute[] = [dashboardRoute, productsRoute, suppliersRoute, receiptsRoute, purchaseReturnRoute, ...purchaseReturnForms, ...receiptFormRoutes, ...(import.meta.env.DEV ? [legacyReceiving] : []), goodsSettingsRoute, unitsRoute, attributesRoute, ...catalogRoutes, settingsAliasRoute, usersSettingsRoute, orderSettingsRoute, priceSettingsRoute, purchaseSettingsRoute, storeProfileRoute, currencySettingsRoute, stocktakesRoute, customersRoute, employeesRoute, customerSettingsRoute, ...(import.meta.env.DEV ? [{path:'/reports/workspace',label:'Báo cáo thử',access:'canAccessCashbook',showInNavigation:()=>false,render:(_access:WorkspaceAccess,id:string)=><ReportViewer key={id} accountId={id} />}, bookingsRoute, shipmentsRoute, deliveryOverviewRoute, deliveryCodRoute, deliverySettingsRoute, invoicesRoute, salesReturnsRoute, invoicePrintRoute, posRoute, { path: cashbookPath, label: "Sổ quỹ", access: "canAccessCashbook", render: () => <CashbookDirectory /> }, { path: cashbookSettingsPath, label: "Thiết lập Sổ quỹ", access: "canAccessCashbook", showInNavigation: () => false, render: () => <CashbookSettings /> }] as const : [])];
 
 export function getWorkspaceRoutes(access: WorkspaceAccess) {
   return routes.filter(route => !route.access || access[route.access]);

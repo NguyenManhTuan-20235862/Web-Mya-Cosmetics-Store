@@ -1,0 +1,77 @@
+
+import {randomUUID} from 'node:crypto';
+import {Problem} from '../../platform/problem.js';
+import {reportMaxBytes,reportMaxRows,reportPageSize,reportTtlMs,reportWindow,requireReportSample,type ReportActor,type ReportInput} from './contract.js';
+
+const day=86_400_000;
+const calendarDay=(at:number)=>new Date(at+7*3_600_000).toISOString().slice(0,10);
+const fold=(value:string)=>value.toLowerCase().normalize('NFD').replace(/\p{M}/gu,'').replaceAll('đ','d');
+const localTime=new Intl.DateTimeFormat('vi-VN',{timeZone:'Asia/Ho_Chi_Minh',dateStyle:'short',timeStyle:'short'});
+const integer=new Intl.NumberFormat('vi-VN');
+const moneyText=(value:string|null)=>value===null?['N/A']:[value,integer.format(BigInt(value))+' ₫'];
+export type ReportRow={id:string;code:string;label:string;at:string;amountVnd:string|null};
+
+export function sampleSource(now:Date):ReportRow[] {
+  // Explicit sandbox fixture: never query or simulate the actual Store ledger.
+  const anchor=new Date(calendarDay(now.getTime())+'T00:00:00+07:00').getTime();
+  return Array.from({length:47},(_,i)=>({
+    id:randomUUID(),code:'MAU'+String(i+1).padStart(3,'0'),label:i===0?'= Mẫu văn bản':'Dòng kiểm thử '+(i+1),
+    at:new Date(anchor-(i<24?day:0)+i*60_000).toISOString(),amountVnd:i===24?null:i===6?'-15000':'10000',
+  }));
+}
+export function summarizeReport(rows:readonly ReportRow[]){
+  function add(a:bigint|null,b:string|null){return a===null||b===null?null:a+BigInt(b);}
+  const amounts=new Map<string,bigint|null>();
+  let total:bigint|null=0n;
+  for(const row of rows){
+    const key=calendarDay(Date.parse(row.at));
+    amounts.set(key,add(amounts.has(key)?amounts.get(key)!:0n,row.amountVnd));
+    total=add(total,row.amountVnd);
+  }
+  return {totalVnd:total?.toString()??null,series:[...amounts].sort(([a],[b])=>a.localeCompare(b))
+    .map(([key,amount])=>({day:key,amountVnd:amount?.toString()??null}))};
+}
+export type ReportSnapshot={id:string;owner:string;access:string;filters:ReportInput;asOf:string;
+  expiresAt:string;expires:number;coverage:'SYNTHETIC';rows:readonly ReportRow[];totalVnd:string|null;
+  series:ReturnType<typeof summarizeReport>['series']};
+export function reportPage(s:ReportSnapshot,{page,find}:{page:number;find?:string|undefined}){
+  const term=fold(find??'');
+  const matching=term?s.rows.filter(row=>[
+    row.code,row.label,localTime.format(new Date(row.at)),...moneyText(row.amountVnd),
+  ].some(v=>fold(v).includes(term))):s.rows;
+  if(page>Math.max(1,Math.ceil(matching.length/reportPageSize)))throw new Problem(422,'REPORT_PAGE_OUT_OF_RANGE','Trang không hợp lệ.');
+  const {id,filters,asOf,expiresAt,coverage,totalVnd,series}=s;
+  return {id,filters,asOf,expiresAt,coverage,totalVnd,series,page,pageSize:reportPageSize,count:s.rows.length,matched:matching.length,
+    rows:matching.slice((page-1)*reportPageSize,page*reportPageSize)};
+}
+
+export class ReportSnapshots {
+  private readonly records=new Map<string,ReportSnapshot>();
+  create(actor:ReportActor,filters:ReportInput,sourceRows:readonly ReportRow[],at:Date){
+    const access=requireReportSample(actor);
+    const {lower,upper}=reportWindow(filters,at);
+    const matches=sourceRows.filter(r=>{const time=Date.parse(r.at);return time>=+lower&&time<+upper;});
+    if(matches.length>reportMaxRows)throw new Problem(422,'REPORT_TOO_LARGE','Thu hẹp kỳ hoặc bộ lọc báo cáo.');
+    const rows=matches.map(({id,code,label,at,amountVnd})=>({id,code,label,at,amountVnd}))
+      .sort((a,b)=>a.at.localeCompare(b.at)||a.id.localeCompare(b.id));
+    if(Buffer.byteLength(JSON.stringify(rows))>reportMaxBytes)throw new Problem(422,'REPORT_TOO_LARGE','Dữ liệu quá lớn. Thu hẹp bộ lọc.');
+    if(new Set(rows.map(r=>r.id)).size!==rows.length)throw new Problem(500,'REPORT_SOURCE_INVALID','Nguồn báo cáo có dòng không nhất quán.');
+    const expires=+at+reportTtlMs;
+    const item:ReportSnapshot={id:randomUUID(),owner:actor.id,access,filters:{...filters},asOf:at.toISOString(),
+      expiresAt:new Date(expires).toISOString(),expires,coverage:'SYNTHETIC',rows,...summarizeReport(rows)};
+    for(const [id,value] of this.records)if(value.expires<=+at||value.owner===actor.id)this.records.delete(id);
+    if(this.records.size>=4)throw new Problem(429,'REPORT_BUSY','Hệ thống đang giữ quá nhiều bản báo cáo thử.');
+    this.records.set(item.id,item);
+    return item;
+  }
+  read(actor:ReportActor,id:string,now=Date.now()){
+    const access=requireReportSample(actor);
+    const item=this.records.get(id);
+    if(!item||item.owner!==actor.id)throw new Problem(404,'REPORT_SNAPSHOT_NOT_FOUND','Không tìm thấy bản báo cáo. Hãy làm mới.');
+    if(item.expires<=now||item.access!==access){
+      this.records.delete(id);
+      throw new Problem(410,'REPORT_SNAPSHOT_EXPIRED','Bản báo cáo không còn hiệu lực. Hãy làm mới.');
+    }
+    return item;
+  }
+}

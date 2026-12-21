@@ -1,0 +1,40 @@
+
+import {randomUUID} from 'node:crypto';
+import {expect,it} from 'vitest';
+import {ReportSnapshots,reportPage,sampleSource,summarizeReport} from '../../apps/server/src/modules/reports/snapshots.js';
+
+const actor={id:'fixture',role:'ADMIN' as const,permissions:['test.view']};
+const at=new Date('2026-12-22T12:00:00+07:00');
+const filter={report:'ENGINE_SAMPLE' as const,from:'2026-12-21',to:'2026-12-21'};
+it('keeps totals and signed series the same across pages and find, and freezes source choice',()=>{
+  const store=new ReportSnapshots();
+  const source=sampleSource(at);
+  const snapshot=store.create(actor,filter,source,at);
+  source[0]!.amountVnd='999999';
+  expect(reportPage(snapshot,{page:1})).toMatchObject({count:24,totalVnd:'215000',series:[{day:'2026-12-21',amountVnd:'215000'}]});
+  expect(reportPage(snapshot,{page:2}).rows).toHaveLength(4);
+  expect(reportPage(snapshot,{page:1,find:'MAU001'})).toMatchObject({matched:1,totalVnd:'215000'});
+  expect(()=>reportPage(snapshot,{page:3})).toThrow();
+});
+it('blocks another owner, rejects changed grants and expires at TTL',()=>{
+  const store=new ReportSnapshots();
+  const s=store.create(actor,filter,sampleSource(at),at);
+  expect(()=>store.read({...actor,id:'other'},s.id,+at)).toThrow(/Không tìm/);
+  expect(()=>store.read({...actor,permissions:[]},s.id,+at)).toThrow(/không còn/);
+  const next=store.create(actor,filter,sampleSource(at),at);
+  expect(()=>store.read(actor,next.id,+at+600_000)).toThrow(/không còn/);
+});
+it('keeps unavailable amounts distinct from zero and rejects an oversized snapshot',()=>{
+  expect(summarizeReport([{id:randomUUID(),code:'N/A',label:'Lỗi nguồn thử',at:at.toISOString(),amountVnd:null}])).toMatchObject({totalVnd:null});
+  expect(summarizeReport([])).toEqual({totalVnd:'0',series:[]});
+  const rows=Array.from({length:50001},()=>({id:randomUUID(),code:'x',label:'x',at:'2026-12-21T08:00:00+07:00',amountVnd:'0'}));
+  expect(()=>new ReportSnapshots().create(actor,filter,rows,at)).toThrow(/Thu hẹp/);
+});
+
+it('finds visible Vietnam time and both formatted and raw VND without matching UTC',()=>{
+  const s=new ReportSnapshots().create(actor,filter,[{id:'r',code:'TH01',label:'Trả hàng',
+    at:'2026-12-20T17:15:00.000Z',amountVnd:'-150000000'}],at);
+  for(const find of ['00:15','21/12/26','150.000.000','150000000','-150.000.000 ₫','tra hang'])
+    expect(reportPage(s,{page:1,find})).toMatchObject({matched:1,totalVnd:'-150000000'});
+  expect(reportPage(s,{page:1,find:'17:15'}).matched).toBe(0);
+});
