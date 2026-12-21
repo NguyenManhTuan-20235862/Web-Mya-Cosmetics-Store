@@ -8,7 +8,7 @@
 .report-filter input,.report-tools input,.report-tools select {max-width:100%;min-width:0;padding:.4rem;font:inherit}
 .report-tools {display:flex;flex-wrap:wrap;align-items:end;gap:.5rem;margin-block:.65rem}
 .report-tools input[type=number] {width:5rem}
-.report-meta {border-bottom:1px solid var(--mya-color-border);margin-bottom:.65rem}
+.report-meta {overflow-wrap:anywhere;border-bottom:1px solid var(--mya-color-border);margin-bottom:.65rem}
 .report-table-scroll {max-width:100%;overflow:auto}
 .report-result[data-orientation=portrait] table {width:min(100%,48rem)}
 .report-result[data-orientation=landscape] table {width:100%}

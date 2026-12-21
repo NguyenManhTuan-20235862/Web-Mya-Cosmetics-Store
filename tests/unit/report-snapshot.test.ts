@@ -30,3 +30,11 @@ it('keeps unavailable amounts distinct from zero and rejects an oversized snapsh
   const rows=Array.from({length:50001},()=>({id:randomUUID(),code:'x',label:'x',at:'2026-12-21T08:00:00+07:00',amountVnd:'0'}));
   expect(()=>new ReportSnapshots().create(actor,filter,rows,at)).toThrow(/Thu hẹp/);
 });
+
+it('finds visible Vietnam time and both formatted and raw VND without matching UTC',()=>{
+  const s=new ReportSnapshots().create(actor,filter,[{id:'r',code:'TH01',label:'Trả hàng',
+    at:'2026-12-20T17:15:00.000Z',amountVnd:'-150000000'}],at);
+  for(const find of ['00:15','21/12/26','150.000.000','150000000','-150.000.000 ₫','tra hang'])
+    expect(reportPage(s,{page:1,find})).toMatchObject({matched:1,totalVnd:'-150000000'});
+  expect(reportPage(s,{page:1,find:'17:15'}).matched).toBe(0);
+});

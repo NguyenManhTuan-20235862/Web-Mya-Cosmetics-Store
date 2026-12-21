@@ -6,6 +6,9 @@ import {reportMaxBytes,reportMaxRows,reportPageSize,reportTtlMs,reportWindow,req
 const day=86_400_000;
 const calendarDay=(at:number)=>new Date(at+7*3_600_000).toISOString().slice(0,10);
 const fold=(value:string)=>value.toLowerCase().normalize('NFD').replace(/\p{M}/gu,'').replaceAll('đ','d');
+const localTime=new Intl.DateTimeFormat('vi-VN',{timeZone:'Asia/Ho_Chi_Minh',dateStyle:'short',timeStyle:'short'});
+const integer=new Intl.NumberFormat('vi-VN');
+const moneyText=(value:string|null)=>value===null?['N/A']:[value,integer.format(BigInt(value))+' ₫'];
 export type ReportRow={id:string;code:string;label:string;at:string;amountVnd:string|null};
 
 export function sampleSource(now:Date):ReportRow[] {
@@ -32,7 +35,10 @@ export type ReportSnapshot={id:string;owner:string;access:string;filters:ReportI
   expiresAt:string;expires:number;coverage:'SYNTHETIC';rows:readonly ReportRow[];totalVnd:string|null;
   series:ReturnType<typeof summarizeReport>['series']};
 export function reportPage(s:ReportSnapshot,{page,find}:{page:number;find?:string|undefined}){
-  const matching=find?s.rows.filter(row=>[row.code,row.label,row.at,row.amountVnd??''].some(v=>fold(v).includes(fold(find)))):s.rows;
+  const term=fold(find??'');
+  const matching=term?s.rows.filter(row=>[
+    row.code,row.label,localTime.format(new Date(row.at)),...moneyText(row.amountVnd),
+  ].some(v=>fold(v).includes(term))):s.rows;
   if(page>Math.max(1,Math.ceil(matching.length/reportPageSize)))throw new Problem(422,'REPORT_PAGE_OUT_OF_RANGE','Trang không hợp lệ.');
   const {id,filters,asOf,expiresAt,coverage,totalVnd,series}=s;
   return {id,filters,asOf,expiresAt,coverage,totalVnd,series,page,pageSize:reportPageSize,count:s.rows.length,matched:matching.length,

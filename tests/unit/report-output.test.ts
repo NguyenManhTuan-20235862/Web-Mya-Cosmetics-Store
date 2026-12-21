@@ -22,3 +22,13 @@ it('exports the complete immutable snapshot, with literal formula-like text and 
   expect(reportHtml(s)).toContain('&lt;script&gt;no&lt;/script&gt;');
   expect(reportHtml(s)).not.toContain('<script>');
 });
+
+it('keeps signed decimal CSV cells exact and protects formula-like text',async()=>{
+  const {renderTableExport}=await import('../../apps/server/src/modules/common-export/table-export.js');
+  const csv=await renderTableExport('csv',['value','text'],[
+    ['-100000000.000000','-100000000.000000'],['-123456789012345678.123400','=1+1'],['-1+1','@test'],
+  ],'Report',{numericCsv:true,decimalAmountColumns:[0]});
+  expect(csv.body.toString().split('\r\n').slice(1,4)).toEqual([
+    "-100000000,\"'-100000000.000000\"","-123456789012345678.1234,\"'=1+1\"","\"'-1+1\",\"'@test\"",
+  ]);
+});

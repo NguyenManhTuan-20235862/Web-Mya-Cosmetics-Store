@@ -31,11 +31,11 @@ export async function renderReportOutput(s:ReportSnapshot,{format,orientation}:z
     if(s.rows.length>1000)throw new Problem(422,'REPORT_PDF_TOO_LARGE','PDF tối đa 1.000 dòng. Thu hẹp kỳ hoặc tải Excel.');
     return {body:await renderA4Html(reportHtml(s),{landscape:orientation==='landscape',pageNumbers:true}),type:'application/pdf',name};
   }
-  const cell=(value:string|null)=>value===null?'N/A':format==='csv'&&value.replace('-','').length<=15?Number(value):value;
+  const cell=(value:string|null)=>value===null?'N/A':value;
   const data=await renderTableExport(format,['Mã','Diễn giải','Thời điểm (giờ VN)','Giá trị mẫu (VND)'],[
     ...s.rows.map(r=>[r.code,r.label,new Date(r.at),cell(r.amountVnd)]),
     ['Tổng',s.rows.length+' dòng',null,cell(s.totalVnd)],
     ['Dữ liệu giả lập',s.filters.from+' – '+s.filters.to+(s.filters.fromTime?' · '+s.filters.fromTime+'–'+s.filters.untilTime:''),new Date(s.asOf),null],
-  ],'Báo cáo thử',{decimalAmountColumns:[3]});
+  ],'Báo cáo thử',{numericCsv:true,decimalAmountColumns:[3]});
   return {...data,name};
 }
