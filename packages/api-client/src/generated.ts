@@ -4,6 +4,70 @@
  */
 
 export interface paths {
+    "/api/v1/settings/delivery": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["readDeliverySettings"];
+        put?: never;
+        post: operations["updateDeliverySettings"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/delivery-invoices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["createDeliveryInvoice"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/shipments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listShipments"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/shipments/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["shipmentDetail"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/pos/checkout": {
         parameters: {
             query?: never;
@@ -11912,6 +11976,276 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    readDeliverySettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        defaultDelivery: boolean;
+                        version: number;
+                    };
+                };
+            };
+            /** @description Problem */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    updateDeliverySettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    expectedVersion: number;
+                    defaultDelivery: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        defaultDelivery: boolean;
+                        version: number;
+                    };
+                };
+            };
+            /** @description Problem */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    createDeliveryInvoice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    requestId: string;
+                    /** Format: uuid */
+                    warehouseId: string;
+                    /** Format: uuid */
+                    customerId: string;
+                    /** Format: uuid */
+                    priceListId?: string;
+                    recipient: string;
+                    phone: string;
+                    address: string;
+                    /** Format: date-time */
+                    expectedAt?: string;
+                    shippingVnd: string;
+                    expectedTotalVnd: string;
+                    /** @enum {boolean} */
+                    confirmed: true;
+                    lines: {
+                        /** Format: uuid */
+                        productId: string;
+                        /** Format: uuid */
+                        unitId: string;
+                        quantity: number;
+                        expectedFactor: number;
+                        expectedUnitPriceVnd: string;
+                    }[];
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        code: string;
+                        /** Format: uuid */
+                        invoiceId: string;
+                        invoiceCode: string;
+                    };
+                };
+            };
+            /** @description Problem */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    listShipments: {
+        parameters: {
+            query?: {
+                q?: string;
+                state?: "PENDING" | "PICKING" | "PICKUP_RETRY" | "PICKED_UP" | "IN_TRANSIT" | "DELIVERY_RETRY" | "DELIVERED" | "RETURN_PENDING" | "RETURNING" | "RETURN_RETRY" | "RETURNED" | "CANCELLED";
+                from?: string;
+                to?: string;
+                page?: number;
+                pageSize?: 10 | 20 | 50 | 100;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: {
+                            /** Format: uuid */
+                            id: string;
+                            /** Format: uuid */
+                            invoiceId: string;
+                            code: string;
+                            invoiceCode: string;
+                            /** @enum {string} */
+                            state: "PENDING" | "PICKING" | "PICKUP_RETRY" | "PICKED_UP" | "IN_TRANSIT" | "DELIVERY_RETRY" | "DELIVERED" | "RETURN_PENDING" | "RETURNING" | "RETURN_RETRY" | "RETURNED" | "CANCELLED";
+                            /** @enum {string} */
+                            invoiceStatus: "PROCESSING" | "COMPLETED" | "FAILED_DELIVERY" | "CANCELLED";
+                            /** Format: date-time */
+                            createdAt: string;
+                            version: number;
+                        }[];
+                        total: number;
+                        page: number;
+                        pageSize: number;
+                    };
+                };
+            };
+            /** @description Problem */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    shipmentDetail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        /** Format: uuid */
+                        invoiceId: string;
+                        code: string;
+                        invoiceCode: string;
+                        /** @enum {string} */
+                        state: "PENDING" | "PICKING" | "PICKUP_RETRY" | "PICKED_UP" | "IN_TRANSIT" | "DELIVERY_RETRY" | "DELIVERED" | "RETURN_PENDING" | "RETURNING" | "RETURN_RETRY" | "RETURNED" | "CANCELLED";
+                        /** @enum {string} */
+                        invoiceStatus: "PROCESSING" | "COMPLETED" | "FAILED_DELIVERY" | "CANCELLED";
+                        /** Format: date-time */
+                        createdAt: string;
+                        version: number;
+                        recipient: string;
+                        phone: string;
+                        address: string;
+                        /** Format: uuid */
+                        warehouseId: string;
+                        customerName: string;
+                        /** Format: date-time */
+                        expectedAt: string | null;
+                        totalVnd: string;
+                        shippingVnd: string;
+                        codVnd: string;
+                        lines: {
+                            /** Format: uuid */
+                            id: string;
+                            sku: string;
+                            name: string;
+                            unitName: string;
+                            quantity: number;
+                            factor: number;
+                            unitPriceVnd: string;
+                        }[];
+                        events: {
+                            /** @enum {string|null} */
+                            fromState: "PENDING" | "PICKING" | "PICKUP_RETRY" | "PICKED_UP" | "IN_TRANSIT" | "DELIVERY_RETRY" | "DELIVERED" | "RETURN_PENDING" | "RETURNING" | "RETURN_RETRY" | "RETURNED" | "CANCELLED" | null;
+                            /** @enum {string} */
+                            toState: "PENDING" | "PICKING" | "PICKUP_RETRY" | "PICKED_UP" | "IN_TRANSIT" | "DELIVERY_RETRY" | "DELIVERED" | "RETURN_PENDING" | "RETURNING" | "RETURN_RETRY" | "RETURNED" | "CANCELLED";
+                            reason: string | null;
+                            /** Format: uuid */
+                            actorId: string;
+                            /** Format: date-time */
+                            at: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Problem */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     checkoutPos: {
         parameters: {
             query?: never;

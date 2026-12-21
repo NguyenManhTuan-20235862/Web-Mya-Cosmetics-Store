@@ -10,6 +10,683 @@
     }
   ],
   "paths": {
+    "/api/v1/settings/delivery": {
+      "get": {
+        "operationId": "readDeliverySettings",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "defaultDelivery": {
+                      "type": "boolean"
+                    },
+                    "version": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "defaultDelivery",
+                    "version"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "updateDeliverySettings",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "expectedVersion": {
+                    "type": "integer"
+                  },
+                  "defaultDelivery": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "expectedVersion",
+                  "defaultDelivery"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "defaultDelivery": {
+                      "type": "boolean"
+                    },
+                    "version": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "defaultDelivery",
+                    "version"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/delivery-invoices": {
+      "post": {
+        "operationId": "createDeliveryInvoice",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "requestId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "warehouseId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "customerId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "priceListId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "recipient": {
+                    "type": "string"
+                  },
+                  "phone": {
+                    "type": "string"
+                  },
+                  "address": {
+                    "type": "string"
+                  },
+                  "expectedAt": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "shippingVnd": {
+                    "type": "string",
+                    "pattern": "^(0|[1-9][0-9]{0,17})$"
+                  },
+                  "expectedTotalVnd": {
+                    "type": "string",
+                    "pattern": "^(0|[1-9][0-9]{0,17})$"
+                  },
+                  "confirmed": {
+                    "type": "boolean",
+                    "enum": [
+                      true
+                    ]
+                  },
+                  "lines": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "productId": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "unitId": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "quantity": {
+                          "type": "integer"
+                        },
+                        "expectedFactor": {
+                          "type": "integer"
+                        },
+                        "expectedUnitPriceVnd": {
+                          "type": "string",
+                          "pattern": "^(0|[1-9][0-9]{0,17})$"
+                        }
+                      },
+                      "required": [
+                        "productId",
+                        "unitId",
+                        "quantity",
+                        "expectedFactor",
+                        "expectedUnitPriceVnd"
+                      ],
+                      "additionalProperties": false
+                    }
+                  }
+                },
+                "required": [
+                  "requestId",
+                  "warehouseId",
+                  "customerId",
+                  "recipient",
+                  "phone",
+                  "address",
+                  "shippingVnd",
+                  "expectedTotalVnd",
+                  "confirmed",
+                  "lines"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "invoiceId": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "invoiceCode": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "code",
+                    "invoiceId",
+                    "invoiceCode"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/shipments": {
+      "get": {
+        "operationId": "listShipments",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "state",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "PENDING",
+                "PICKING",
+                "PICKUP_RETRY",
+                "PICKED_UP",
+                "IN_TRANSIT",
+                "DELIVERY_RETRY",
+                "DELIVERED",
+                "RETURN_PENDING",
+                "RETURNING",
+                "RETURN_RETRY",
+                "RETURNED",
+                "CANCELLED"
+              ]
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "enum": [
+                10,
+                20,
+                50,
+                100
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "invoiceId": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "code": {
+                            "type": "string"
+                          },
+                          "invoiceCode": {
+                            "type": "string"
+                          },
+                          "state": {
+                            "type": "string",
+                            "enum": [
+                              "PENDING",
+                              "PICKING",
+                              "PICKUP_RETRY",
+                              "PICKED_UP",
+                              "IN_TRANSIT",
+                              "DELIVERY_RETRY",
+                              "DELIVERED",
+                              "RETURN_PENDING",
+                              "RETURNING",
+                              "RETURN_RETRY",
+                              "RETURNED",
+                              "CANCELLED"
+                            ]
+                          },
+                          "invoiceStatus": {
+                            "type": "string",
+                            "enum": [
+                              "PROCESSING",
+                              "COMPLETED",
+                              "FAILED_DELIVERY",
+                              "CANCELLED"
+                            ]
+                          },
+                          "createdAt": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "version": {
+                            "type": "integer"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "invoiceId",
+                          "code",
+                          "invoiceCode",
+                          "state",
+                          "invoiceStatus",
+                          "createdAt",
+                          "version"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "total": {
+                      "type": "integer"
+                    },
+                    "page": {
+                      "type": "integer"
+                    },
+                    "pageSize": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "items",
+                    "total",
+                    "page",
+                    "pageSize"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/shipments/{id}": {
+      "get": {
+        "operationId": "shipmentDetail",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "invoiceId": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "invoiceCode": {
+                      "type": "string"
+                    },
+                    "state": {
+                      "type": "string",
+                      "enum": [
+                        "PENDING",
+                        "PICKING",
+                        "PICKUP_RETRY",
+                        "PICKED_UP",
+                        "IN_TRANSIT",
+                        "DELIVERY_RETRY",
+                        "DELIVERED",
+                        "RETURN_PENDING",
+                        "RETURNING",
+                        "RETURN_RETRY",
+                        "RETURNED",
+                        "CANCELLED"
+                      ]
+                    },
+                    "invoiceStatus": {
+                      "type": "string",
+                      "enum": [
+                        "PROCESSING",
+                        "COMPLETED",
+                        "FAILED_DELIVERY",
+                        "CANCELLED"
+                      ]
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "version": {
+                      "type": "integer"
+                    },
+                    "recipient": {
+                      "type": "string"
+                    },
+                    "phone": {
+                      "type": "string"
+                    },
+                    "address": {
+                      "type": "string"
+                    },
+                    "warehouseId": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "customerName": {
+                      "type": "string"
+                    },
+                    "expectedAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "nullable": true
+                    },
+                    "totalVnd": {
+                      "type": "string",
+                      "pattern": "^(0|[1-9][0-9]{0,17})$"
+                    },
+                    "shippingVnd": {
+                      "type": "string",
+                      "pattern": "^(0|[1-9][0-9]{0,17})$"
+                    },
+                    "codVnd": {
+                      "type": "string",
+                      "pattern": "^(0|[1-9][0-9]{0,17})$"
+                    },
+                    "lines": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "sku": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "unitName": {
+                            "type": "string"
+                          },
+                          "quantity": {
+                            "type": "integer"
+                          },
+                          "factor": {
+                            "type": "integer"
+                          },
+                          "unitPriceVnd": {
+                            "type": "string",
+                            "pattern": "^(0|[1-9][0-9]{0,17})$"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "sku",
+                          "name",
+                          "unitName",
+                          "quantity",
+                          "factor",
+                          "unitPriceVnd"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "events": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "fromState": {
+                            "type": "string",
+                            "enum": [
+                              "PENDING",
+                              "PICKING",
+                              "PICKUP_RETRY",
+                              "PICKED_UP",
+                              "IN_TRANSIT",
+                              "DELIVERY_RETRY",
+                              "DELIVERED",
+                              "RETURN_PENDING",
+                              "RETURNING",
+                              "RETURN_RETRY",
+                              "RETURNED",
+                              "CANCELLED"
+                            ],
+                            "nullable": true
+                          },
+                          "toState": {
+                            "type": "string",
+                            "enum": [
+                              "PENDING",
+                              "PICKING",
+                              "PICKUP_RETRY",
+                              "PICKED_UP",
+                              "IN_TRANSIT",
+                              "DELIVERY_RETRY",
+                              "DELIVERED",
+                              "RETURN_PENDING",
+                              "RETURNING",
+                              "RETURN_RETRY",
+                              "RETURNED",
+                              "CANCELLED"
+                            ]
+                          },
+                          "reason": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "actorId": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "at": {
+                            "type": "string",
+                            "format": "date-time"
+                          }
+                        },
+                        "required": [
+                          "fromState",
+                          "toState",
+                          "reason",
+                          "actorId",
+                          "at"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "invoiceId",
+                    "code",
+                    "invoiceCode",
+                    "state",
+                    "invoiceStatus",
+                    "createdAt",
+                    "version",
+                    "recipient",
+                    "phone",
+                    "address",
+                    "warehouseId",
+                    "customerName",
+                    "expectedAt",
+                    "totalVnd",
+                    "shippingVnd",
+                    "codVnd",
+                    "lines",
+                    "events"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/pos/checkout": {
       "post": {
         "operationId": "checkoutPos",
