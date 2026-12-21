@@ -10,6 +10,8 @@ import {calculateReturn,posReturnSource} from '../../apps/server/src/modules/sal
 import {receiveSalesReturn,receiveSalesReturnInput} from '../../apps/server/src/modules/sales/return-post.js';
 import {postStock} from '../../apps/server/src/modules/inventory/post.js';
 import {readPosLedgerSources} from '../../apps/server/src/modules/sales/pos-ledger-source.js';
+import {down as rollbackReturnPostings} from '../../apps/server/migrations/058-sales-return-postings.js';
+import {down as rollbackReturnDisbursements} from '../../apps/server/migrations/059-sales-return-disbursements.js';
 import {down as rollback} from '../../apps/server/migrations/054-pos-debt-print.js';
 
 const schema='pos104_'+randomUUID().replaceAll('-','');
@@ -319,4 +321,60 @@ it('separates same-invoice debt offsets from confirmed partial refunds against o
   expect((await call('GET',url)).json().payments).toHaveLength(3);
   expect(await stock()).toBe(before+2);
   expect((await call('GET','/cashbook/reconciliation')).json()).toMatchObject({ok:true});
+});
+
+it('uses one shared allowance for chuyển hoàn and a return against the same pickup',async()=>{
+  const {rows:[issue]}=await db.transaction().execute(async trx=>{
+    const documentId=randomUUID();
+    await postStock(trx,{kind:'PICKUP',warehouseId:warehouse,documentId},
+      [{lineId:randomUUID(),productId:product,quantityBase:1}]);
+    return sql<{id:string}>`select id from stock_movements where document_id=${documentId} and kind='PICKUP'`.execute(trx);
+  });
+  const before=await stock();
+  const postAgainst=(kind:'SALES_RETURN'|'DELIVERY_RETURN')=>db.transaction().execute(trx=>
+    postStock(trx,{kind,warehouseId:warehouse,documentId:randomUUID()},
+      [{lineId:randomUUID(),productId:product,quantityBase:1,sourceMovementId:issue!.id}]));
+  const results=await Promise.allSettled([postAgainst('SALES_RETURN'),postAgainst('DELIVERY_RETURN')]);
+  expect(results.filter(r=>r.status==='fulfilled')).toHaveLength(1);
+  expect(results.find(r=>r.status==='rejected')).toMatchObject({reason:{code:'STOCK_RETURN_EXCEEDED'}});
+  expect(await stock()).toBe(before+1);
+});
+
+it('rolls back stock and money separately on posting failure and protects history from migration rollback',async()=>{
+  const invoice=await post('/pos/checkout',sale());
+  const line=(await call('GET','/invoices/'+invoice.id)).json().lines[0].id;
+  const input={invoiceId:invoice.id,requestId:randomUUID(),expectedValueVnd:'10000',confirmedSellable:true,
+    reason:'Kiểm tra rollback',lines:[{invoiceLineId:line,quantity:1}]};
+  const before=await stock();
+  await sql`alter table sales_pos_return_postings add constraint reject_posting_for_test check(false) not valid`.execute(db);
+  try {
+    expect((await call('POST','/sales-returns',input)).statusCode).toBe(500);
+    expect(await stock()).toBe(before);
+    expect((await sql`select id from sales_pos_returns where request_id=${input.requestId}`.execute(db)).rows).toEqual([]);
+  }finally{await sql`alter table sales_pos_return_postings drop constraint reject_posting_for_test`.execute(db);}
+  const r=await post('/sales-returns',input);
+  const url='/sales-returns/'+r.id;
+  const {receipts}=(await call('GET',url+'/refund-options')).json();
+  const refund={requestId:randomUUID(),receiptId:receipts[0].receiptId,amountVnd:'10000',reason:'Đã thực chi',confirmedDisbursed:true};
+  await sql`alter table sales_pos_return_disbursements add constraint reject_disbursement_for_test check(false) not valid`.execute(db);
+  try {
+    expect((await call('POST',url+'/refunds',refund)).statusCode).toBe(500);
+    expect((await call('GET',url)).json().paidRefundVnd).toBe('0');
+  }finally{await sql`alter table sales_pos_return_disbursements drop constraint reject_disbursement_for_test`.execute(db);}
+  const paid=await post(url+'/refunds',refund);
+  expect(paid.amountVnd).toBe('10000');
+  expect((await call('POST','/cashbook/vouchers/'+paid.voucherId+'/void',
+    {requestId:randomUUID(),reason:'Không được đảo riêng',confirmed:true})).statusCode).toBe(409);
+  expect(await stock()).toBe(before+1);
+  await expect(db.transaction().execute(trx=>rollbackReturnDisbursements(trx))).rejects.toThrow('Posted refund vouchers exist');
+  await expect(db.transaction().execute(trx=>rollbackReturnPostings(trx))).rejects.toThrow('Posted sales returns exist');
+  const off=await createApp({...cfg,LOCAL_POS_FIXTURE:undefined},db,storage);
+  try {
+    await off.init();
+    expect((await off.inject({url:'/api/v1/sales-returns',headers:{cookie:admin}})).statusCode).toBe(404);
+    expect((await off.inject({method:'POST',url:'/api/v1'+url+'/refunds',payload:refund,headers:{cookie:admin,origin}})).statusCode).toBe(404);
+  }finally{await off.close();}
+  await db.deleteFrom('sessions').where('user_id','=',actor).execute();
+  expect((await call('GET',url)).statusCode).toBe(401);
+  expect((await call('POST',url+'/refunds',refund)).statusCode).toBe(401);
 });

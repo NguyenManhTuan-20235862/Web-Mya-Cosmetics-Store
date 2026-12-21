@@ -34,9 +34,11 @@ export async function verifiedReceipts(trx:DB,invoice:PosInvoice) {
     select e.id,e.code,e.account_id as "accountId",e.amount_vnd::text as "amountVnd",a.kind as method
     from cashbook_cash_entries e join cashbook_cash_accounts a on a.id=e.account_id
     where e.invoice_id=${invoice.id} and e.amount_vnd>0
+      and (a.kind<>'CASH' or a.warehouse_id=${invoice.warehouseId})
       and not exists(select 1 from cashbook_cash_entries v where v.reverses_id=e.id)
     order by e.id`.execute(trx);
-  if((cash>0n)!==(invoice.cashId!==null)||(bank>0n)!==(invoice.bankId!==null)||
+  const {rows:[entryCount]}=await sql<{count:number}>`select count(*)::int as count from cashbook_cash_entries where invoice_id=${invoice.id}`.execute(trx);
+  if(entryCount!.count!==rows.length||(cash>0n)!==(invoice.cashId!==null)||(bank>0n)!==(invoice.bankId!==null)||
      (cash>0n&&bank>0n&&invoice.cashId===invoice.bankId)||cash+bank+debt!==BigInt(invoice.totalVnd)||
      rows.length!==expected.size||rows.some(r=>{
        const leg=expected.get(r.accountId);

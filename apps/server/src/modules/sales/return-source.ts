@@ -22,6 +22,7 @@ export async function posReturnSource(trx:DB,id:string,lock=false) {
     t.cash_vnd::text as "cashVnd",t.bank_vnd::text as "bankVnd",coalesce(d.amount_vnd,0)::text as "originalDebtVnd"
     from sales_pos_invoices i join sales_pos_tenders t on t.invoice_id=i.id left join sales_pos_receivables d on d.invoice_id=i.id
     where i.id=${id} and not exists(select 1 from bookings b where b.completed_invoice_id=i.id)
+      and not exists(select 1 from cashbook_deposit_allocations a where a.invoice_id=i.id)
     ${lock?sql`for update of i`:sql``}`.execute(trx);
   if(!invoice) throw invalid();
   if(invoice.debtCustomerId!==null&&invoice.debtCustomerId!==invoice.customerId) throw invalid();
