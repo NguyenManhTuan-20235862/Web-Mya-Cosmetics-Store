@@ -61,6 +61,7 @@ import { readStaffPermissions, staffPermissionsInput, updateStaffPermissions } f
 import type { StaffProvider } from '../modules/identity/staff-provider.js';
 import { listAvailableEmployees, createStaff, editStaff, setStaffActive, resetStaffPassword,
   staffCreateInput, staffEditInput, staffActiveInput, staffPasswordInput } from '../modules/identity/staff-accounts.js';
+import { employeeQuery,employeeListColumns,listEmployees,readEmployee,readEmployeeColumns,saveEmployeeColumns } from '../modules/identity/employee-directory.js';
 import { listUserAccounts, readUserAccount, userDirectoryQuery } from '../modules/identity/user-directory.js';
 import { exportStockLedger, readStockLedger, stockLedgerExportInput } from '../modules/inventory/stock-ledger.js';
 import { readStockBalanceCost } from '../modules/inventory/stock-balance.js';
@@ -406,6 +407,31 @@ export class HttpController {
     const actor = await this.auth.require(req);
     requireAdmin(actor);
     return listUserAccounts(this.db, actor, parse(userDirectoryQuery, query));
+  }
+
+  @Get('api/v1/employees') @Header('Cache-Control','no-store')
+  async employees(@Req() req:FastifyRequest,@Query() query:unknown) {
+    requireAdmin(await this.auth.require(req));
+    return listEmployees(this.db,parse(employeeQuery,query));
+  }
+
+  @Get('api/v1/employees/:id') @Header('Cache-Control','no-store')
+  async employee(@Req() req:FastifyRequest,@Param('id') id:string) {
+    requireAdmin(await this.auth.require(req));
+    return readEmployee(this.db,parse(z.uuid(),id));
+  }
+
+  @Get('api/v1/employee-list-columns') @Header('Cache-Control','no-store')
+  async employeeColumns(@Req() req:FastifyRequest) {
+    const actor=await this.auth.require(req);
+    requireAdmin(actor);
+    return readEmployeeColumns(this.db,actor.id);
+  }
+
+  @Put('api/v1/employee-list-columns') @Header('Cache-Control','no-store')
+  async updateEmployeeColumns(@Req() req:FastifyRequest,@Body() body:unknown) {
+    const actor=await this.staffManager(req);
+    return saveEmployeeColumns(this.db,actor.id,parse(employeeListColumns,body));
   }
 
   @Get('api/v1/users/available-employees')

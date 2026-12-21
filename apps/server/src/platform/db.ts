@@ -27,7 +27,12 @@ export interface Schema {
   permissions: { code: string };
   role_permissions: { role: 'ADMIN'; permission_code: string };
   user_permissions: { user_id: string; permission_code: string };
-  employees: { id: Generated<string>; phone: string | null; email: string | null; display_name: string; user_id: string | null; active: Generated<boolean> };
+  employees: { id: Generated<string>; phone: string | null; email: string | null; display_name: string; user_id: string | null;
+    active: Generated<boolean>; code: Generated<string | null>; created_at: Generated<Date | null>; updated_at: Generated<Date | null>;
+    created_by: Generated<string | null>; creator_name: Generated<string | null>; version: Generated<number>;
+    gender: Generated<'MALE' | 'FEMALE' | 'OTHER' | null>; birth_date: ColumnType<Date | null,string | null | undefined,string | null>;
+    address: Generated<string | null>; notes: Generated<string | null> };
+  employee_list_columns: { user_id: string; columns: string[] };
   sessions: { token_hash: string; user_id: string; expires_at: Date };
   oidc_flows: { state_hash: string; verifier: string; nonce: string; expires_at: Date };
   units: { id: Generated<string>; name: string; normalized_name: string };
