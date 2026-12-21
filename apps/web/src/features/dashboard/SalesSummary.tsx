@@ -1,22 +1,27 @@
 
+import type {ReactNode} from 'react';
 import {useQuery} from '@tanstack/react-query';
 import {api} from '@mya/api-client';
 export const vnd=(s:string)=>new Intl.NumberFormat('vi-VN').format(BigInt(s))+' ₫';
 
-export function SalesSummary({accountId}:{accountId:string}) {
+export function SalesSummary({accountId,children}:{accountId:string;children?:ReactNode}) {
   const sales=useQuery({queryKey:['dashboard','sales',accountId],refetchInterval:60_000,retry:false,queryFn:async({signal})=>{
     const {data,response,error}=await api.GET('/api/v1/dashboard/sales',{signal});
     if(response.status===404)return null;
+    if(response.status===401||response.status===403)return 'denied' as const;
     if(!data)throw new Error(error?.detail??'Không tải được số bán hàng.');
     return data;
   }});
   const value=sales.data;
-  return <section aria-labelledby="dashboard-sales">
+  // Keep independent filters mounted during a retry after a transient failure.
+  const showPanels=sales.isFetched && value!==null && value!=='denied';
+  return <>
+  <section aria-labelledby="dashboard-sales">
     <h2 id="dashboard-sales" className="dashboard-section-title">Kết quả bán hàng hôm nay</h2>
     {sales.isPending?<p role="status">Đang tải kết quả bán hàng…</p>:sales.isError?<div>
       <p role="alert">{sales.error.message}</p>
       <button type="button" className="button secondary" onClick={()=>void sales.refetch()}>Thử lại</button>
-    </div>:!value?<p role="status">Chưa có dữ liệu tổng hợp bán hàng.</p>:<>
+    </div>:value==='denied'?<p role="alert">Bạn không có quyền xem dữ liệu bán hàng.</p>:!value?<p role="status">Chưa có dữ liệu tổng hợp bán hàng.</p>:<>
       <p className="dashboard-note">Dữ liệu thử · Chỉ gồm nguồn đã đối soát. Không phải tổng doanh số cửa hàng.</p>
       <dl className="dashboard-metrics dashboard-live-metrics">
         <div className="dashboard-metric dashboard-metric-featured"><dt>Doanh thu</dt><dd>{vnd(value.receivedVnd)}</dd>
@@ -26,5 +31,7 @@ export function SalesSummary({accountId}:{accountId:string}) {
         <div className="dashboard-metric"><dt>Thuần so với cùng kỳ tháng trước</dt><dd>{value.versusPreviousMonth===null?'—':value.versusPreviousMonth.replace('.',',')+'%'}</dd></div>
       </dl>
     </>}
-  </section>;
+  </section>
+  {showPanels && children}
+  </>;
 }

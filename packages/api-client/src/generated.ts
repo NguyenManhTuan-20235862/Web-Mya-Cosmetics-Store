@@ -4,6 +4,147 @@
  */
 
 export interface paths {
+    "/api/v1/dashboard/activity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Hoạt động bán hàng trong môi trường thử · Admin */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["DashboardActivity"];
+                    };
+                };
+                /** @description Không có quyền, nguồn chưa bật hoặc yêu cầu lỗi */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/dashboard/ranking": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Top 10 trong phạm vi POS thử · Admin */
+        get: {
+            parameters: {
+                query: {
+                    period?: "TODAY" | "YESTERDAY" | "LAST_7_DAYS" | "THIS_MONTH" | "LAST_MONTH";
+                    kind: "sku-quantity" | "sku-revenue" | "customers";
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["DashboardRanking"];
+                    };
+                };
+                /** @description Không có quyền, nguồn chưa bật hoặc yêu cầu lỗi */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/dashboard/revenue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Doanh thu thuần theo kỳ trên nguồn thử · Admin */
+        get: {
+            parameters: {
+                query?: {
+                    period?: "TODAY" | "YESTERDAY" | "LAST_7_DAYS" | "THIS_MONTH" | "LAST_MONTH";
+                    group?: "day" | "hour" | "weekday";
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["DashboardRevenue"];
+                    };
+                };
+                /** @description Không có quyền, nguồn chưa bật hoặc yêu cầu lỗi */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/dashboard/sales": {
         parameters: {
             query?: never;
@@ -10748,6 +10889,40 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        DashboardActivity: {
+            items: {
+                id: string;
+                /** @enum {string} */
+                kind: "INVOICE" | "RETURN" | "RECEIPT" | "REFUND";
+                code: string;
+                actor: string;
+                /** Format: date-time */
+                at: string;
+            }[];
+        };
+        DashboardRanking: {
+            /** @enum {string} */
+            scope: "DIRECT_POS_FIXTURE";
+            available: boolean;
+            items: {
+                key: string;
+                name: string;
+                value: string;
+            }[];
+        };
+        DashboardRevenue: {
+            /** @enum {string} */
+            scope: "VERIFIED_FIXTURE_SOURCES";
+            /** @enum {string} */
+            group: "day" | "hour" | "weekday";
+            from: string;
+            to: string;
+            totalVnd: string;
+            points: {
+                key: string;
+                vnd: string;
+            }[];
+        };
         DashboardSalesSummary: {
             /** @enum {string} */
             scope: "VERIFIED_FIXTURE_SOURCES";

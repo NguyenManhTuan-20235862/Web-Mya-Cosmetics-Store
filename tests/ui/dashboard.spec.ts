@@ -264,3 +264,86 @@ test('refreshes an empty alert without presenting an error as zero', async ({ pa
   await expect(low.getByText('1 SKU')).toBeVisible();
   await expect(low.getByRole('listitem')).toContainText('SON');
 });
+
+async function openSalesPanels(page: Page, status: number) {
+  const at = new Date(await page.evaluate(() => Date.now())).toISOString();
+  const items = Array.from({ length: 18 }, (_, i) => ({
+    id: String(i), kind: 'INVOICE', actor: 'Admin', code: 'HD' + (100000 + i), at,
+  }));
+  await page.route('**/api/v1/**', route => {
+    const key = new URL(route.request().url()).pathname.split('/').at(-1);
+    if (key === 'sales' && status !== 200) return route.fulfill({ status, json: { detail: 'Lỗi thẻ hôm nay' } });
+    const responses: Record<string, unknown> = {
+      session: { id: 'admin', displayName: 'Admin', ...catalogSession('ADMIN') },
+      sales: { receivedVnd: '0', refundedVnd: '0', netVnd: '0', invoiceCount: 0,
+        versusYesterday: null, versusPreviousMonth: null },
+      revenue: { points: [], totalVnd: '0' },
+      ranking: { available: true, items: [] },
+      activity: { items },
+      'product-catalog': { items: [], totalSkus: 0 },
+      stocktakes: { items: [] },
+    };
+    return route.fulfill({ json: responses[key ?? ''] ?? {} });
+  });
+  await page.goto('/');
+}
+
+test('keeps independent sales panels mounted when today fails and retries', async ({ page }) => {
+  await openSalesPanels(page, 500);
+  const today = page.getByRole('region', { name: 'Kết quả bán hàng hôm nay' });
+  await expect(today.getByRole('alert')).toContainText('Lỗi thẻ hôm nay');
+  const period = page.getByRole('combobox', { name: 'Kỳ biểu đồ doanh thu' });
+  await period.selectOption('TODAY');
+  await expect(page.getByText('Tổng trong kỳ đã đối soát:', { exact: false })).toBeVisible();
+  await expect(page.getByText('Chưa có dữ liệu trong phạm vi này.')).toHaveCount(2);
+  await expect(page.getByRole('link', { name: 'HD100000' })).toBeVisible();
+  await today.getByRole('button', { name: 'Thử lại' }).click();
+  await expect(today.getByRole('alert')).toBeVisible();
+  await expect(period).toHaveValue('TODAY');
+});
+
+test('does not open financial panels after access is denied', async ({ page }) => {
+  await openSalesPanels(page, 403);
+  await expect(page.getByText('Bạn không có quyền xem dữ liệu bán hàng.')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Hoạt động bán hàng gần đây' })).toHaveCount(0);
+  await expect(page.getByRole('combobox', { name: 'Kỳ biểu đồ doanh thu' })).toHaveCount(0);
+});
+
+test('shows 14 complete desktop activities and scrolls to the last four', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await openSalesPanels(page, 200);
+  const list = page.getByRole('region', { name: 'Hoạt động bán hàng gần đây' }).getByRole('list');
+  await expect(list.getByRole('listitem')).toHaveCount(18);
+  expect(await list.evaluate(el => Array.from(el.children).filter(row =>
+    row.getBoundingClientRect().bottom <= el.getBoundingClientRect().bottom + 0.5).length)).toBe(14);
+  await list.getByRole('link').last().focus();
+  await expect(list.getByRole('link').last()).toBeInViewport();
+});
+
+test('updates activity times even when the refreshed events are identical', async ({ page }) => {
+  await page.clock.install();
+  await openSalesPanels(page, 200);
+  const first = page.getByRole('region', { name: 'Hoạt động bán hàng gần đây' }).locator('time').first();
+  await expect(first).toHaveText('Vừa xong');
+  await page.clock.fastForward(125_000);
+  await expect(first).toHaveText('2 phút trước');
+});
+
+test('keeps both stock retry buttons inside their metrics at tablet and mobile widths', async ({ page }) => {
+  await page.route('**/api/v1/product-catalog?*', route => route.fulfill({ status: 500, json: { detail: 'Lỗi kho' } }));
+  await openDashboard(page, 'READER');
+  const buttons = page.getByRole('region', { name: 'Tổng quan tồn kho' }).getByRole('button', { name: /Thử lại/ });
+  await expect(buttons).toHaveCount(2);
+  for (const width of [768, 390, 320]) {
+    await page.setViewportSize({ width, height: 900 });
+    for (const button of await buttons.all()) {
+      await expect(button).toBeVisible();
+      expect(await button.evaluate(el => {
+        const box = el.getBoundingClientRect();
+        const metric = el.closest('dd')!.getBoundingClientRect();
+        return box.left >= metric.left - 1 && box.right <= metric.right + 1 && el.scrollWidth <= el.clientWidth;
+      })).toBe(true);
+    }
+    expect(await page.locator('html').evaluate(el => el.scrollWidth)).toBeLessThanOrEqual(width);
+  }
+});

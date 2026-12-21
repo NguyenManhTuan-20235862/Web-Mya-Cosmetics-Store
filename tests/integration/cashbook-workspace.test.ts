@@ -152,6 +152,7 @@ it('allocates yesterday’s deposit but only receives the remaining cash on invo
   expect(await onHand()).toBe(3);
   expect(await balance(cash)).toBe(String(before+100000n));
   await sql`update cashbook_cash_entries set posted_at='2001-12-18T23:59:00+07:00'::timestamptz where id=${receipt.id}`.execute(db);
+  const beforeDashboard=(await call('GET','/dashboard/sales')).json();
   const dayOne=(await call('GET','/cashbook/vouchers?from=2001-12-18&to=2001-12-18')).json();
   expect(dayOne.items.map((r:{id:string})=>r.id)).toEqual([receipt.id]);
   expect(dayOne.totals.receivedVnd).toBe('100000');
@@ -171,6 +172,9 @@ it('allocates yesterday’s deposit but only receives the remaining cash on invo
   const {rows}=await sql`select a.amount_vnd::text as applied,e.amount_vnd::text as received,
     i.customer_id,i.total_vnd::text as total from sales_pos_invoices i
     join cashbook_deposit_allocations a on a.invoice_id=i.id join cashbook_cash_entries e on e.invoice_id=i.id where i.id=${one.id}`.execute(db);
+  const afterDashboard=(await call('GET','/dashboard/sales')).json();
+  expect(BigInt(afterDashboard.receivedVnd)-BigInt(beforeDashboard.receivedVnd)).toBe(350000n);
+  expect(afterDashboard.invoiceCount-beforeDashboard.invoiceCount).toBe(1);
   expect(rows).toEqual([{applied:'100000',received:'250000',customer_id:customerId,total:'350000'}]);
   expect((await call('POST','/cashbook/vouchers/'+receipt.id+'/void',voidBody('Không hủy trực tiếp'))).json().code).toBe('CASH_SOURCE_ONLY');
 });

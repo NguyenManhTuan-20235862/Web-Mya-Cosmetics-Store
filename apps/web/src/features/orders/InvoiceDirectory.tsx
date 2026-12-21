@@ -1,4 +1,4 @@
-import {Link} from 'react-router';
+import {Link,useSearchParams} from 'react-router';
 import {useState} from 'react';
 import {useQuery} from '@tanstack/react-query';
 import {api} from '@mya/api-client';
@@ -14,7 +14,11 @@ function initial() {
 const fields=[['code','Mã hóa đơn'],['bookingCode','Mã phiếu đặt'],['product','Mã / tên hàng'],['customer','Mã / tên khách'],
   ['from','Từ ngày'],['to','Đến ngày']] as const;
 export function InvoiceDirectory() {
-  const [filters,update]=useState(initial);
+  const [params]=useSearchParams();
+  const [filters,update]=useState(()=>{
+    const code=params.get('code')?.slice(0,100);
+    return code?{...initial(),code,from:'',to:''}:initial();
+  });
   const [page,setPage]=useState(1);
   const [pageSize,setSize]=useState<10|20|50|100>(20);
   const [id,select]=useState<string>();
