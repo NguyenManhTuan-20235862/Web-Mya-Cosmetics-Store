@@ -3269,6 +3269,7 @@ export interface paths {
                             /** Format: uuid */
                             id: string;
                             displayName: string;
+                            code?: string | null;
                         }[];
                     };
                 };
@@ -10687,6 +10688,8 @@ export interface components {
                     /** @enum {string} */
                     role: "ADMIN" | "STAFF";
                     active: boolean;
+                    resetPending: boolean;
+                    disablePending: boolean;
                 } | null;
                 email?: string | null;
                 gender?: string | null;
@@ -10716,6 +10719,8 @@ export interface components {
                 /** @enum {string} */
                 role: "ADMIN" | "STAFF";
                 active: boolean;
+                resetPending: boolean;
+                disablePending: boolean;
             } | null;
             email: string | null;
             gender: string | null;

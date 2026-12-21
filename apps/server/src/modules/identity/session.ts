@@ -71,7 +71,9 @@ export class Auth {
     await this.db.transaction().execute(async trx => {
       // Serialize issuance with account locks so no session survives a concurrent disable.
       const active = await trx.selectFrom('users').select('id').where('id', '=', user.id)
-        .where('active', '=', true).forShare().executeTakeFirst();
+        .where('active', '=', true).where('password_reset_pending','=',false)
+        .where(db=>db.or([db('login_not_before','is',null),db('login_not_before','<=',new Date(flow.expires_at.getTime()-600_000))]))
+        .forShare().executeTakeFirst();
       if (!active) throw new Problem(403, 'USER_NOT_PROVISIONED', 'Tài khoản chưa được cấp quyền');
       const previous = req.cookies[sessionName];
       if (previous) await trx.deleteFrom('sessions').where('token_hash', '=', SHA(previous)).execute();
@@ -90,7 +92,8 @@ export class Auth {
       ) else array(
         select permission_code from user_permissions where user_id = users.id order by permission_code
       ) end`.as('permissions'))
-      .where('token_hash', '=', SHA(cookie)).where('expires_at', '>', new Date()).where('users.active', '=', true).executeTakeFirst();
+      .where('token_hash', '=', SHA(cookie)).where('expires_at', '>', new Date()).where('users.active', '=', true)
+      .where('users.password_reset_pending','=',false).executeTakeFirst();
     if (!user) throw new Problem(401, 'AUTH_REQUIRED', 'Bạn cần đăng nhập');
     requirePermissions(user, ...permissions);
     return user;

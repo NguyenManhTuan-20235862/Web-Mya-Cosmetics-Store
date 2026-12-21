@@ -23,11 +23,11 @@ function employees(db:DB) {
 }
 
 const summaryFields=['e.id','e.code','e.display_name as displayName','e.phone','e.active','e.created_at as createdAt',
-  'u.id as accountId','u.username','u.role','u.active as accountActive'] as const;
+  'u.id as accountId','u.username','u.role','u.active as accountActive','u.password_reset_pending as resetPending','u.disable_sync_pending as disablePending'] as const;
 function summary(row:Awaited<ReturnType<ReturnType<typeof summaryQuery>['executeTakeFirstOrThrow']>>) {
   return {id:row.id,code:row.code,displayName:row.displayName,phone:row.phone,status:row.active?'ACTIVE' as const:'INACTIVE' as const,
     createdAt:row.createdAt?.toISOString()??null,
-    account:row.accountId&&row.role&&row.accountActive!==null?{id:row.accountId,username:row.username,role:row.role,active:row.accountActive}:null};
+    account:row.accountId&&row.role&&row.accountActive!==null?{id:row.accountId,username:row.username,role:row.role,active:row.accountActive,resetPending:row.resetPending??false,disablePending:row.disablePending??false}:null};
 }
 
 function summaryQuery(db:DB) { return employees(db).select(summaryFields); }

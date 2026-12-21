@@ -104,7 +104,7 @@ export function StaffAction({ mode, account, viewerId }: Props) {
               </> : employees.isFetching ? <p role="status">Đang tải nhân viên…</p>
                 : employees.data?.length ? <label className="field">Nhân viên<select name="employeeId" required defaultValue="">
                   <option value="" disabled>Chọn nhân viên chưa có tài khoản</option>
-                  {employees.data.map(person => <option key={person.id} value={person.id}>{person.displayName}</option>)}
+                  {employees.data.map(person => <option key={person.id} value={person.id}>{person.displayName}{person.code?' · '+person.code:''}</option>)}
                 </select></label> : <p role="status">Chưa có nhân viên phù hợp. Bạn có thể tạo hồ sơ mới.</p>)}
               <label className="field">Tên đăng nhập<input name="username" required autoComplete="off" maxLength={64}
                 pattern="[A-Za-z0-9._\-]{3,64}" title="3–64 chữ cái không dấu, chữ số, dấu chấm, gạch dưới hoặc gạch ngang" /></label>
@@ -116,10 +116,10 @@ export function StaffAction({ mode, account, viewerId }: Props) {
               <label className="field">Email<input type="email" name="email" maxLength={254} defaultValue={account?.email ?? ''} /></label>
             </div>}
             {(creating || mode === 'reset') && <>
-              <label className="field">Mật khẩu tạm<input name="password" type={visible ? 'text' : 'password'} autoComplete="new-password" minLength={8} maxLength={128} required /></label>
-              <label className="field">Nhập lại mật khẩu<input name="confirm" type={visible ? 'text' : 'password'} autoComplete="new-password" minLength={8} maxLength={128} required /></label>
+              <label className="field">Mật khẩu tạm<input name="password" type={visible ? 'text' : 'password'} autoComplete="new-password" minLength={15} maxLength={128} required /></label>
+              <label className="field">Nhập lại mật khẩu<input name="confirm" type={visible ? 'text' : 'password'} autoComplete="new-password" minLength={15} maxLength={128} required /></label>
               <button type="button" className="text-link" onClick={() => setVisible(!visible)}>{visible ? 'Ẩn' : 'Hiện'} mật khẩu</button>
-              <p className="user-hint">Dùng 8–128 ký tự. Nhân viên phải đổi mật khẩu ở lần đăng nhập tiếp theo.</p>
+              <p className="user-hint">Dùng 15–128 ký tự. Nhân viên phải đổi mật khẩu ở lần đăng nhập tiếp theo.</p>
             </>}
             {mode === 'status' && <p>{account.active ? 'Tất cả phiên đăng nhập của nhân viên sẽ bị thu hồi.' : 'Nhân viên sẽ có thể đăng nhập lại.'}</p>}
             {error && <p role="alert" className="status-error">{error}</p>}
