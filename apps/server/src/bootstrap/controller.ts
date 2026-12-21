@@ -1,3 +1,5 @@
+import {pageInput,reportInput} from '../modules/reports/contract.js';
+import {ReportSnapshots,reportPage,sampleSource} from '../modules/reports/snapshots.js';
 import {chartQuery,salesChart} from '../modules/dashboard/chart.js';
 import {dashboardRanking,rankingQuery} from '../modules/dashboard/ranking.js';
 import {salesActivity} from '../modules/dashboard/activity.js';
@@ -153,6 +155,30 @@ export class HttpController {
     if(!this.localBookingPos)throw new Problem(404,'DASHBOARD_SALES_DISABLED','Dữ liệu bán hàng chưa được bật.');
     requireAdmin(await this.auth.require(req));
     return salesActivity(this.db);
+  }
+
+  private readonly reportSnapshots=new ReportSnapshots();
+
+  private async reportActor(req:FastifyRequest,write=false) {
+    if(!this.localBookingPos)throw new Problem(404,'REPORT_DISABLED','Báo cáo thử chưa được bật.');
+    if(write)this.auth.checkOrigin(req);
+    const actor=await this.auth.require(req);
+    requireAdmin(actor);
+    return actor;
+  }
+
+  @Post('api/v1/reports/snapshots') @Header('Cache-Control','no-store')
+  async createReportSnapshot(@Req() req:FastifyRequest,@Body() input:unknown) {
+    const actor=await this.reportActor(req,true);
+    const filter=parse(reportInput,input);
+    const at=new Date();
+    return reportPage(this.reportSnapshots.create(actor,filter,sampleSource(at),at),{page:1});
+  }
+
+  @Get('api/v1/reports/snapshots/:id') @Header('Cache-Control','no-store')
+  async readReportSnapshot(@Req() req:FastifyRequest,@Param('id') id:string,@Query() query:unknown) {
+    const actor=await this.reportActor(req);
+    return reportPage(this.reportSnapshots.read(actor,parse(z.uuid(),id)),parse(pageInput,query));
   }
 
   private async cashbookAdmin(req: FastifyRequest, writes = false) {
