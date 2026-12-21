@@ -9,9 +9,12 @@ type Cart=Pick<Input,'warehouseId'|'priceListId'|'lines'>&{customerId?:string};
 export function DeliveryOrder({cart,goods,locked,lock,complete}:{cart:Cart;goods:bigint;locked:boolean;lock:(v:boolean)=>void;complete:(r:Result)=>void}) {
   const cache=useQueryClient();
   const [form,edit]=useState({recipient:'',phone:'',address:'',shipping:'0'});
-  const [consent,confirm]=useState(false),[pending,wait]=useState(false),[error,show]=useState('');
+  const [approvedCart,confirm]=useState<string|false>(false),[pending,wait]=useState(false),[error,show]=useState('');
   const [attempt,retry]=useState<Input>();
   const busy=useRef(false);
+  const cartKey=JSON.stringify(cart);
+  const consent=approvedCart===cartKey;
+  if(approvedCart&&!consent)confirm(false);
   const total=goods+BigInt(form.shipping||'0');
   const ready=!!cart.customerId&&!!cart.warehouseId&&cart.lines.length>0&&cart.lines.length<=100
     &&form.recipient.trim()&&/^\+?[0-9]{7,15}$/u.test(form.phone.trim())&&form.address.trim()
@@ -44,7 +47,7 @@ export function DeliveryOrder({cart,goods,locked,lock,complete}:{cart:Cart;goods
         edit({...form,[key]:e.target.value});confirm(false);
       }}/></label>)}</div>
     <p>COD dự kiến: {formatVnd(String(total))}</p>
-    <label><input type="checkbox" disabled={locked} checked={consent} onChange={e=>confirm(e.target.checked)}/> Xác nhận lập hóa đơn và vận đơn Chờ xử lý</label>{' '}
+    <label><input type="checkbox" disabled={locked} checked={consent} onChange={e=>confirm(e.target.checked?cartKey:false)}/> Xác nhận lập hóa đơn và vận đơn Chờ xử lý</label>{' '}
     <button type="button" className="button" disabled={pending||(!attempt&&!ready)} onClick={()=>void send()}>
       {pending?'Đang lưu…':attempt?'Kiểm tra lại yêu cầu':'Lập hóa đơn giao hàng'}</button>
     {error&&<p role="alert">{error}</p>}

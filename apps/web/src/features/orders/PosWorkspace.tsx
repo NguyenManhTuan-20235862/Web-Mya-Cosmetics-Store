@@ -17,7 +17,11 @@ export function PosWorkspace() {
   const [query]=useSearchParams();
   const settings=useQuery({queryKey:settingsKey,queryFn:({signal})=>fetchDeliverySettings(signal)});
   if(settings.isPending)return <p role="status">Đang đọc thiết lập bán hàng…</p>;
-  return <PosCart initial={query.get('mode')==='delivery'||settings.data?.defaultDelivery?'delivery':'quick'}/>;
+  if(!settings.data)return <section className="card">
+    <p role="alert">Không đọc được thiết lập bán hàng.</p>
+    <button type="button" className="button" onClick={()=>void settings.refetch()}>Tải lại thiết lập</button>
+  </section>;
+  return <PosCart initial={query.get('mode')==='delivery'||settings.data.defaultDelivery?'delivery':'quick'}/>;
 }
 function PosCart({initial}:{initial:Mode}) {
   const [warehouseId,warehouse]=useState('');
