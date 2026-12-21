@@ -10,8 +10,8 @@ const e=escapeReceiptText;
 const money=(value:string|null)=>value===null?'N/A':printMoney(value)+' ₫';
 const timestamp=(value:string)=>new Date(Date.parse(value)+7*3_600_000).toISOString().slice(0,16).replaceAll('-','').replace('T','-').replace(':','');
 
-const reportLabels:Record<ReportSnapshot['filters']['report'],string>={ENGINE_SAMPLE:'Báo cáo thử',DAILY_SALES:'Cuối ngày · Bán hàng',DAILY_GOODS:'Cuối ngày · Hàng hóa'};
-const amountColumn=(s:ReportSnapshot)=>s.filters.report==='ENGINE_SAMPLE'?'Giá trị mẫu (VND)':'Doanh thu (VND)';
+const reportLabels:Record<ReportSnapshot['filters']['report'],string>={ENGINE_SAMPLE:'Báo cáo thử',DAILY_SALES:'Cuối ngày · Bán hàng',DAILY_GOODS:'Cuối ngày · Hàng hóa',DAILY_CASH:'Cuối ngày · Thu chi'};
+const amountColumn=(s:ReportSnapshot)=>s.filters.report==='ENGINE_SAMPLE'?'Giá trị mẫu (VND)':s.filters.report==='DAILY_CASH'?'Thu chi ngoài quỹ (VND)':'Doanh thu (VND)';
 const valueColumns=(s:ReportSnapshot)=>s.projection?.columns??[];
 const hasMoney=(s:ReportSnapshot)=>s.projection?.money!==false;
 

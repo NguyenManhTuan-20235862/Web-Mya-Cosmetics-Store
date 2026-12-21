@@ -66,7 +66,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Lập snapshot Báo cáo cuối ngày (report.daily.view) hoặc mẫu (Admin); chỉ môi trường thử, kiểm Origin */
+        /** Lập snapshot Báo cáo cuối ngày (report.daily.view; Thu chi cần thêm report.daily.money và report.daily.cash) hoặc mẫu (Admin); chỉ môi trường thử, kiểm Origin */
         post: {
             parameters: {
                 query?: never;
@@ -11049,7 +11049,7 @@ export interface components {
         };
         ReportSampleInput: {
             /** @enum {string} */
-            report: "ENGINE_SAMPLE" | "DAILY_SALES" | "DAILY_GOODS";
+            report: "ENGINE_SAMPLE" | "DAILY_SALES" | "DAILY_GOODS" | "DAILY_CASH";
             /** Format: date */
             from: string;
             /** Format: date */

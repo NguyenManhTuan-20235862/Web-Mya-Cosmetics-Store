@@ -164,7 +164,7 @@ export class HttpController {
   private async reportActor(req:FastifyRequest,write=false) {
     if(!this.localBookingPos)throw new Problem(404,'REPORT_DISABLED','Báo cáo thử chưa được bật.');
     if(write)this.auth.checkOrigin(req);
-    return this.auth.require(req);
+    return this.auth.require(req,'report.daily.view');
   }
 
   @Post('api/v1/reports/snapshots') @Header('Cache-Control','no-store')
@@ -203,7 +203,7 @@ export class HttpController {
       this.reportSnapshots.read(await this.reportActor(req),s.id);
       await this.db.insertInto('audit_logs').values({actor_id:actor.id,action:s.filters.report==='ENGINE_SAMPLE'?'report.sample.export':'report.daily.export',entity_id:s.id,
         details:JSON.stringify({report:s.filters.report,from:s.filters.from,to:s.filters.to,
-          fromTime:s.filters.fromTime,untilTime:s.filters.untilTime,asOf:s.asOf,count:s.rows.length,
+          fromTime:s.filters.fromTime,untilTime:s.filters.untilTime,sku:s.filters.sku,asOf:s.asOf,count:s.rows.length,
           format:input.format,orientation:input.orientation})}).execute();
       this.reportSnapshots.read(await this.reportActor(req),s.id);
       return reply.type(file.type).header('Content-Disposition',(input.format==='print'?'inline':'attachment')+'; filename="'+file.name+'"').send(file.body);

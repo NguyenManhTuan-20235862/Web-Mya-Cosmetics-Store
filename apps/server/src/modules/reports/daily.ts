@@ -2,6 +2,7 @@ import {sql,type Kysely} from 'kysely';
 import type {Schema} from '../../platform/db.js';
 import {invoiceSettlement} from '../cashbook/invoice-settlement.js';
 import {reportMaxRows,reportScope,reportWindow,type ReportActor,type ReportInput} from './contract.js';
+import {readDailyCash} from './daily-cash.js';
 import {readDailyGoods} from './daily-goods.js';
 import type {ReportProjection} from './snapshots.js';
 
@@ -15,6 +16,7 @@ export async function readDailyReport(db:Kysely<Schema>,actor:ReportActor,input:
   const {lower,upper}=reportWindow(input,at);
   return db.transaction().setIsolationLevel('repeatable read').setAccessMode('read only').execute(async trx=>{
     await sql`set local statement_timeout = '8s'`.execute(trx);
+    if(input.report==='DAILY_CASH')return readDailyCash(trx,owner,lower,upper);
     if(input.report==='DAILY_GOODS')return readDailyGoods(trx,{owner,money},actor.role==='ADMIN',lower,upper,at,input.sku);
     const {rows}=await sql<DailySourceRow>`
       with pos as materialized (
