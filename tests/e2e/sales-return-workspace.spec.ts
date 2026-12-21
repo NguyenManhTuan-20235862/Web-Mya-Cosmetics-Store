@@ -49,6 +49,27 @@ test('bán tại quầy, nhập lại một đơn vị rồi ghi phiếu chi ri�
   expect(vouchers.ok()).toBeTruthy();
   const items=(await vouchers.json()).items as {sourceCode:string;sourceKind:string;amountVnd:string}[];
   expect(items.filter(i=>i.sourceCode===code).map(i=>[i.sourceKind,i.amountVnd])).toEqual([['POS_RETURN','-30000']]);
+
+  await page.goto('/');
+  const metrics=page.getByRole('region',{name:'Kết quả bán hàng hôm nay'});
+  await expect(metrics).toContainText('60.000');
+  await expect(metrics).toContainText('1 hóa đơn');
+  await expect(metrics).toContainText('Thuần 30.000');
+  const chart=page.getByRole('region',{name:'Doanh thu thuần theo kỳ'});
+  await chart.getByRole('combobox',{name:'Kỳ biểu đồ doanh thu'}).selectOption('TODAY');
+  for(const name of ['Theo ngày','Theo giờ','Theo thứ']){
+    await chart.getByRole('button',{name,exact:true}).press('Enter');
+    await expect(chart.getByText('Tổng trong kỳ đã đối soát:')).toContainText('30.000');
+  }
+  await expect(page.getByRole('region',{name:'Top 10 khách mua nhiều nhất'})).toContainText('Khách lẻ');
+  const activity=page.getByRole('region',{name:'Hoạt động bán hàng gần đây'});
+  await expect(activity).toContainText('Hoàn tiền trả hàng');
+  for(const width of [390,768,1440]){
+    await page.setViewportSize({width,height:900});
+    await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+  }
+  await activity.getByRole('link',{name:code!,exact:true}).first().click();
+  await expect(page.getByRole('button',{name:code!,exact:true})).toBeVisible();
 });
 
 test('mất phản hồi sau khi ghi hàng và tiền vẫn kiểm tra lại đúng giao dịch',async({page,context,baseURL})=>{

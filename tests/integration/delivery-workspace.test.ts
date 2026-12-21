@@ -176,6 +176,7 @@ it('records zero sellable returns without increasing stock or receiving money',a
 });
 it('batches COD, records PT/PC and keeps any unpaid balance, without posting twice',async()=>{
   const a=await delivered(10,30000),b=await delivered(),before=BigInt(await cashTotal());
+  const beforeDashboard=(await get('/dashboard/sales')).receivedVnd as string;
   const request=cod([row(a,'270000','30000'),row(b,'30000')],'BANK-TEST-110');
   const options=await get('/delivery/cod?q='+a.code);
   expect(options.shipments).toEqual([expect.objectContaining({id:a.id,remainingVnd:'330000'})]);
@@ -183,6 +184,8 @@ it('batches COD, records PT/PC and keeps any unpaid balance, without posting twi
   expect(x).toEqual(y);expect(await cashTotal()).toBe(String(before+300000n));
   expect(await inspect(a)).toMatchObject({codReceivedVnd:'300000',codRemainingVnd:'30000'});
   expect(await inspect(b)).toMatchObject({codReceivedVnd:'30000',codRemainingVnd:'0'});
+  // Shipment a includes a customer shipping fee with no per-payment goods allocation.
+  expect(BigInt((await get('/dashboard/sales')).receivedVnd)-BigInt(beforeDashboard)).toBe(30000n);
   const vouchers=(await get('/cashbook/vouchers?accountId='+fund)).items as {sourceId:string;sourceKind:string;amountVnd:string;id:string}[];
   expect(vouchers.filter(v=>v.sourceId===a.id)).toEqual(expect.arrayContaining([
     expect.objectContaining({sourceKind:'DELIVERY_COD',amountVnd:'300000'}),

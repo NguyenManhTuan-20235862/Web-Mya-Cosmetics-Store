@@ -16,7 +16,7 @@ function Count({accountId,inStock}:{accountId:string;inStock:boolean}) {
 
 export function StockCounts({accountId}:{accountId:string}) {
   return <section aria-labelledby="dashboard-stock-counts"><h2 id="dashboard-stock-counts">Tổng quan tồn kho</h2>
-    <p className="dashboard-note">Đếm SKU đang kinh doanh. SKU tồn âm được cảnh báo riêng.</p>
+    <p className="dashboard-note">Đếm SKU đang kinh doanh. SKU tồn âm được cảnh báo riêng. Chưa tổng hợp tổng lượng hoặc giá trị tồn kho.</p>
     <dl className="dashboard-metrics dashboard-live-metrics">
       <Count accountId={accountId} inStock /><Count accountId={accountId} inStock={false} />
     </dl>

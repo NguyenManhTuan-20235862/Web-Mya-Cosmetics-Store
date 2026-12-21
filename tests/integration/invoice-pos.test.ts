@@ -9,6 +9,8 @@ import {confirmLocalPos,confirmLocalPosReturn} from '../../apps/server/src/modul
 import {calculateReturn,posReturnSource} from '../../apps/server/src/modules/sales/return-source.js';
 import {receiveSalesReturn,receiveSalesReturnInput} from '../../apps/server/src/modules/sales/return-post.js';
 import {postStock} from '../../apps/server/src/modules/inventory/post.js';
+import {salesSummary} from '../../apps/server/src/modules/dashboard/revenue.js';
+import {salesChart} from '../../apps/server/src/modules/dashboard/chart.js';
 import {readPosLedgerSources} from '../../apps/server/src/modules/sales/pos-ledger-source.js';
 import {down as rollbackReturnPostings} from '../../apps/server/migrations/058-sales-return-postings.js';
 import {down as rollbackReturnDisbursements} from '../../apps/server/migrations/059-sales-return-disbursements.js';
@@ -379,6 +381,36 @@ it('counts each paid dashboard invoice once and excludes receivables from paymen
   expect((await call('GET','/dashboard/ranking?kind=customers',undefined,staff)).statusCode).toBe(403);
   expect(next.json()).toMatchObject({scope:'VERIFIED_FIXTURE_SOURCES',
     receivedVnd:(BigInt(prior.json().receivedVnd)+6000n).toString(),invoiceCount:prior.json().invoiceCount+1});
+});
+
+
+it('dates sales and actual refunds across Vietnam business days without moving the return day into cash',async()=>{
+  const baseline=await stock();
+  const request=sale({expectedTotalVnd:'20000',cashTenderVnd:'20000',
+    lines:[{productId:product,unitId:unit,quantity:2,expectedFactor:1,expectedUnitPriceVnd:'10000'}]});
+  const saleRow=await post('/pos/checkout',request);
+  const line=(await call('GET','/invoices/'+saleRow.id)).json().lines[0].id;
+  const returned=await post('/sales-returns',{invoiceId:saleRow.id,requestId:randomUUID(),expectedValueVnd:'10000',
+    confirmedSellable:true,reason:'Fixture Dashboard',lines:[{invoiceLineId:line,quantity:1}]});
+  const path='/sales-returns/'+returned.id;
+  const {receipts}=(await call('GET',path+'/refund-options')).json();
+  const payload={requestId:randomUUID(),receiptId:receipts[0].receiptId,amountVnd:'10000',
+    reason:'Fixture Dashboard',confirmedDisbursed:true};
+  const refund=await post(path+'/refunds',payload);
+  expect(await post(path+'/refunds',payload)).toEqual(refund);
+  expect(await stock()).toBe(baseline-1);
+  // Backdate records created only by this test; do not change the app clock or real data.
+  await sql`update sales_pos_invoices set completed_at='2024-02-10T23:59:59+07:00' where id=${saleRow.id}`.execute(db);
+  await sql`update cashbook_cash_entries set posted_at='2024-02-10T23:59:59+07:00' where invoice_id=${saleRow.id}`.execute(db);
+  await sql`update sales_pos_returns set completed_at='2024-02-11T08:00:00+07:00' where id=${returned.id}`.execute(db);
+  await sql`update cashbook_cash_entries set posted_at='2024-02-12T00:00:00+07:00' where id=${refund.voucherId}`.execute(db);
+  expect(await salesSummary(db,new Date('2024-02-10T23:59:59.999+07:00'))).toMatchObject({netVnd:'20000',invoiceCount:1});
+  expect(await salesSummary(db,new Date('2024-02-11T23:00:00+07:00'))).toMatchObject({netVnd:'0',invoiceCount:0,refundedVnd:'0'});
+  expect(await salesSummary(db,new Date('2024-02-12T00:00:00.001+07:00'))).toMatchObject({netVnd:'-10000',invoiceCount:0,refundedVnd:'10000'});
+  const asOf=new Date('2024-02-12T09:00:00+07:00');
+  for(const group of ['day','hour','weekday'] as const){
+    expect(await salesChart(db,{period:'THIS_MONTH',group},asOf)).toMatchObject({totalVnd:'10000'});
+  }
 });
 
 it('rolls back stock and money separately on posting failure and protects history from migration rollback',async()=>{
