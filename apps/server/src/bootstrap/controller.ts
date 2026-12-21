@@ -1,3 +1,4 @@
+import {chartQuery,salesChart} from '../modules/dashboard/chart.js';
 import {salesSummary} from '../modules/dashboard/revenue.js';
 import { reconcileCashbook } from '../modules/cashbook/reconciliation.js';
 import { bookingDepositInfo, cancelBookingWithDeposit, cancelDepositInput, receiveBookingDeposit, receiveDepositInput, refundBookingDeposit, refundDepositInput } from '../modules/cashbook/booking-deposits.js';
@@ -129,6 +130,13 @@ export class HttpController {
     if(!this.localBookingPos)throw new Problem(404,'DASHBOARD_SALES_DISABLED','Dữ liệu bán hàng chưa được bật.');
     requireAdmin(await this.auth.require(req));
     return salesSummary(this.db);
+  }
+
+  @Get('api/v1/dashboard/revenue') @Header('Cache-Control','no-store')
+  async dashboardRevenue(@Req() req:FastifyRequest,@Query() input:unknown) {
+    if(!this.localBookingPos)throw new Problem(404,'DASHBOARD_SALES_DISABLED','Dữ liệu bán hàng chưa được bật.');
+    requireAdmin(await this.auth.require(req));
+    return salesChart(this.db,parse(chartQuery,input));
   }
 
   private async cashbookAdmin(req: FastifyRequest, writes = false) {

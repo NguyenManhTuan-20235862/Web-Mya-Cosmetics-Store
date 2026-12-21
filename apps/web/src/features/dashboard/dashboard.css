@@ -333,3 +333,13 @@
 .dashboard-stock-list strong { flex-shrink: 0; }
 
 .dashboard-live-metrics { grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); }
+
+.dashboard-live-scroll { max-width: 100%; overflow-x: auto; }
+.dashboard-live-chart { display: flex; min-width: max-content; gap: 0.2rem; }
+.dashboard-live-bar { display: grid; grid-template-rows: 5rem 5rem auto; width: 2rem; padding: 0 0.2rem;
+  border: 0; background: transparent; color: var(--mya-color-text); cursor: pointer; }
+.dashboard-live-bar:focus-visible { outline-offset: -2px; }
+.dashboard-live-bar-up,.dashboard-live-bar-down { display: flex; }
+.dashboard-live-bar-up { align-items: end; border-bottom: 1px solid var(--mya-color-border); }
+.dashboard-live-bar i { display: block; width: 100%; background: var(--mya-color-primary); }
+.dashboard-live-bar-down i { opacity: 0.6; }

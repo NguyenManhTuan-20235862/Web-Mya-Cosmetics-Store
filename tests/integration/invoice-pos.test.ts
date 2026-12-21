@@ -352,6 +352,15 @@ it('counts each paid dashboard invoice once and excludes receivables from paymen
   await post('/pos/checkout',req);
   const next=await call('GET',apiPath);
   expect(next.statusCode,next.body).toBe(200);
+  const charts=await Promise.all(['day','hour','weekday'].map(group=>call('GET','/dashboard/revenue?period=TODAY&group='+group)));
+  for(const reply of charts){
+    expect(reply.statusCode,reply.body).toBe(200);
+    const data=reply.json();
+    expect(data.totalVnd).toBe(next.json().netVnd);
+    expect(data.points.reduce((sum:bigint,p:{vnd:string})=>sum+BigInt(p.vnd),0n).toString()).toBe(data.totalVnd);
+  }
+  expect((await call('GET','/dashboard/revenue?group=month')).statusCode).toBe(422);
+  expect((await call('GET','/dashboard/revenue',undefined,staff)).statusCode).toBe(403);
   expect(next.json()).toMatchObject({scope:'VERIFIED_FIXTURE_SOURCES',
     receivedVnd:(BigInt(prior.json().receivedVnd)+6000n).toString(),invoiceCount:prior.json().invoiceCount+1});
 });

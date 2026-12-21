@@ -1,9 +1,10 @@
 
+import type {ReactNode} from 'react';
 import {useQuery} from '@tanstack/react-query';
 import {api} from '@mya/api-client';
 export const vnd=(s:string)=>new Intl.NumberFormat('vi-VN').format(BigInt(s))+' ₫';
 
-export function SalesSummary({accountId}:{accountId:string}) {
+export function SalesSummary({accountId,children}:{accountId:string;children?:ReactNode}) {
   const sales=useQuery({queryKey:['dashboard','sales',accountId],refetchInterval:60_000,retry:false,queryFn:async({signal})=>{
     const {data,response,error}=await api.GET('/api/v1/dashboard/sales',{signal});
     if(response.status===404)return null;
@@ -25,6 +26,7 @@ export function SalesSummary({accountId}:{accountId:string}) {
         <div className="dashboard-metric"><dt>Thuần so với hôm qua</dt><dd>{value.versusYesterday===null?'—':value.versusYesterday.replace('.',',')+'%'}</dd></div>
         <div className="dashboard-metric"><dt>Thuần so với cùng kỳ tháng trước</dt><dd>{value.versusPreviousMonth===null?'—':value.versusPreviousMonth.replace('.',',')+'%'}</dd></div>
       </dl>
+      {children}
     </>}
   </section>;
 }
