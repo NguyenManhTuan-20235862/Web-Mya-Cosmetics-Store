@@ -102,12 +102,25 @@ it('posts/replays an exact transfer and reverses both legs without duplicating m
   expect(await balance(cash)).toBe(String(start+300n));
   expect(await balance(bank)).toBe('700');
   expect((await call('GET','/cashbook/vouchers')).json().totals).toMatchObject({receivedVnd:'1000',paidVnd:'0'});
+  const today=new Date(Date.now()+7*3600000).toISOString().slice(0,10);
+  const report=await call('POST','/reports/snapshots',{report:'DAILY_CASH',from:today,to:today});
+  expect(report.statusCode,report.body).toBe(201);
+  const daily=report.json();
+  expect(daily).toMatchObject({count:3,totalVnd:'1000'});
+  expect(daily.rows).toEqual(expect.arrayContaining([
+    expect.objectContaining({label:'Chuyển quỹ',amountVnd:'0',values:[expect.any(String),null,null,'-700']}),
+    expect.objectContaining({label:'Chuyển quỹ',amountVnd:'0',values:[expect.any(String),null,null,'700']}),
+  ]));
   expect((await call('PATCH','/cashbook/accounts/'+bank,{requestId:randomUUID(),expectedVersion:1,name:'Ngân hàng thử',
     note:'',active:false,isDefault:false})).json().code).toBe('CASH_ACCOUNT_NOT_EMPTY');
   const voidRequest=voidBody('Nhập sai quỹ');
   const cancelled=await write('POST','/cashbook/transfers/'+t.id+'/void',voidRequest);
   expect(await write('POST','/cashbook/transfers/'+t.id+'/void',voidRequest)).toEqual(cancelled);
   expect(cancelled.entries?.map(v=>v.amountVnd)).toEqual(['-700','700']);
+  const reversed=await call('POST','/reports/snapshots',{report:'DAILY_CASH',from:today,to:today});
+  expect(reversed.statusCode,reversed.body).toBe(201);
+  expect(reversed.json()).toMatchObject({count:5,totalVnd:'1000'});
+  expect(reversed.json().rows.filter((r:{label:string})=>r.label==='Đảo phiếu')).toHaveLength(2);
   expect(await balance(bank)).toBe('0');
   await write('POST','/cashbook/vouchers/'+first.id+'/void',voidBody('Nhập sai phiếu'));
   expect(await balance(cash)).toBe(String(start));

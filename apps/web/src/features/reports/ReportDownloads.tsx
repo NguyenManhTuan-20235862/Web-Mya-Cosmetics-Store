@@ -2,7 +2,7 @@
 import {useEffect,useRef,useState} from 'react';
 import {api} from '@mya/api-client';
 
-export function ReportDownloads({id,orientation}:{id:string;orientation:'portrait'|'landscape'}) {
+export function ReportDownloads({id,orientation,canExport=true,canPrint=true}:{id:string;orientation:'portrait'|'landscape';canExport?:boolean;canPrint?:boolean}) {
   const [busy,setBusy]=useState(false);
   const [error,setError]=useState('');
   const [printUrl,setPrintUrl]=useState<string>();
@@ -28,7 +28,7 @@ export function ReportDownloads({id,orientation}:{id:string;orientation:'portrai
     finally{if(!ctrl.signal.aborted){active.current=null;setBusy(false);}}
   }
   return <div className="report-tools" aria-label="Xuất hoặc in toàn bộ báo cáo">
-    {([['xlsx','Xuất Excel'],['csv','Xuất CSV'],['pdf','Tải PDF'],['print','Chuẩn bị bản in']] as const).map(([format,label])=>
+    {([['xlsx','Xuất Excel'],['csv','Xuất CSV'],['pdf','Tải PDF'],['print','Chuẩn bị bản in']] as const).filter(([format])=>format==='print'?canPrint:canExport).map(([format,label])=>
       <button key={format} type="button" className="button secondary" disabled={busy}
         onClick={()=>void download(format)}>{label}</button>)}
     {busy&&<span role="status">Đang tạo file…</span>}

@@ -38,3 +38,10 @@ it('finds visible Vietnam time and both formatted and raw VND without matching U
     expect(reportPage(s,{page:1,find})).toMatchObject({matched:1,totalVnd:'-150000000'});
   expect(reportPage(s,{page:1,find:'17:15'}).matched).toBe(0);
 });
+
+it('matches additional visible money columns in daily sales',()=>{
+  const s=new ReportSnapshots().create(actor,{...filter,report:'DAILY_SALES'},
+    [{id:'i',code:'HD01',label:'Bán',at:'2026-12-21T00:00:00Z',amountVnd:'20000',values:['12500']}],
+    at,{money:true,columns:[{label:'Đã thu',money:true}],notes:[]});
+  expect(reportPage(s,{page:1,find:'12.500 ₫'})).toMatchObject({matched:1,totalVnd:'20000'});
+});

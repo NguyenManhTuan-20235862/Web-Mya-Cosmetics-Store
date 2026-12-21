@@ -184,6 +184,18 @@ it('batches COD, records PT/PC and keeps any unpaid balance, without posting twi
   expect(x).toEqual(y);expect(await cashTotal()).toBe(String(before+300000n));
   expect(await inspect(a)).toMatchObject({codReceivedVnd:'300000',codRemainingVnd:'30000'});
   expect(await inspect(b)).toMatchObject({codReceivedVnd:'30000',codRemainingVnd:'0'});
+  const today=new Date(Date.now()+7*3600000).toISOString().slice(0,10);
+  const daily=await post('/reports/snapshots',{report:'DAILY_SALES',from:today,to:today},201);
+  expect(daily.rows).toEqual(expect.arrayContaining([
+    expect.objectContaining({id:a.invoiceId,amountVnd:'300000',values:[null,null]}),
+    expect.objectContaining({id:b.invoiceId,amountVnd:'30000',values:['30000','0']}),
+  ]));
+  expect(JSON.stringify(daily)).not.toContain('0901000110');
+  const cash=await post('/reports/snapshots',{report:'DAILY_CASH',from:today,to:today},201);
+  expect(cash.rows).toEqual(expect.arrayContaining([
+    expect.objectContaining({label:'Thu COD',amountVnd:'300000'}),
+    expect.objectContaining({label:'Phí hãng vận chuyển',amountVnd:'-30000'}),
+  ]));
   // Shipment a includes a customer shipping fee with no per-payment goods allocation.
   expect(BigInt((await get('/dashboard/sales')).receivedVnd)-BigInt(beforeDashboard)).toBe(30000n);
   const vouchers=(await get('/cashbook/vouchers?accountId='+fund)).items as {sourceId:string;sourceKind:string;amountVnd:string;id:string}[];

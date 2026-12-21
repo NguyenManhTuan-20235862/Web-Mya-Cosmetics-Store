@@ -14,19 +14,20 @@ import {salesChart} from '../../apps/server/src/modules/dashboard/chart.js';
 import {readPosLedgerSources} from '../../apps/server/src/modules/sales/pos-ledger-source.js';
 import {down as rollbackReturnPostings} from '../../apps/server/migrations/058-sales-return-postings.js';
 import {down as rollbackReturnDisbursements} from '../../apps/server/migrations/059-sales-return-disbursements.js';
+import {down as rollbackReports} from '../../apps/server/migrations/064-daily-report-permissions.js';
 import {down as rollback} from '../../apps/server/migrations/054-pos-debt-print.js';
 
 const schema='pos104_'+randomUUID().replaceAll('-','');
 const origin='http://localhost:5173';
 let root:ReturnType<typeof makeDb>,db:ReturnType<typeof makeDb>;
 let app:Awaited<ReturnType<typeof createApp>>,storage:Storage,cfg:Config;
-let admin:string,staff:string,actor:string,warehouse:string,bank:string,unit:string,product:string,customer:string;
+let admin:string,staff:string,staffId:string,actor:string,warehouse:string,bank:string,unit:string,product:string,customer:string;
 async function session(role:'ADMIN'|'STAFF') {
   const {id}=await db.insertInto('users').values({issuer:'fixture',subject:randomUUID(),display_name:role,role}).returning('id').executeTakeFirstOrThrow();
   const token=randomUUID();
   await db.insertInto('sessions').values({user_id:id,token_hash:createHash('sha256').update(token).digest('hex'),
     expires_at:new Date(Date.now()+300000)}).execute();
-  if(role==='ADMIN') actor=id;
+  if(role==='ADMIN') actor=id;else staffId=id;
   return 'mya_session='+token;
 }
 const call=(method:'GET'|'POST',url:string,payload?:object,cookie=admin,requestOrigin=origin)=>
@@ -407,6 +408,22 @@ it('dates sales and actual refunds across Vietnam business days without moving t
   expect(await salesSummary(db,new Date('2024-02-10T23:59:59.999+07:00'))).toMatchObject({netVnd:'20000',invoiceCount:1});
   expect(await salesSummary(db,new Date('2024-02-11T23:00:00+07:00'))).toMatchObject({netVnd:'0',invoiceCount:0,refundedVnd:'0'});
   expect(await salesSummary(db,new Date('2024-02-12T00:00:00.001+07:00'))).toMatchObject({netVnd:'-10000',invoiceCount:0,refundedVnd:'10000'});
+  const report=(report:string,from:string,to=from,extra:object={})=>post('/reports/snapshots',{report,from,to,...extra},201);
+  const sold=await report('DAILY_SALES','2024-02-10');
+  expect(sold).toMatchObject({coverage:'POSTED_TEST',totalVnd:'20000',count:1,rows:[{id:saleRow.id,values:['20000','0']}]});
+  expect(await report('DAILY_SALES','2024-02-11')).toMatchObject({totalVnd:'-10000',count:1,rows:[{id:returned.id}]});
+  expect(await report('DAILY_SALES','2024-02-12')).toMatchObject({totalVnd:'0',count:0});
+  expect(await report('DAILY_CASH','2024-02-11')).toMatchObject({totalVnd:'0',count:0});
+  const paid=await report('DAILY_CASH','2024-02-12');
+  expect(paid).toMatchObject({totalVnd:'-10000',count:1,rows:[{id:refund.voucherId,values:[expect.any(String),null,'10000',null]}]});
+  const goods=await report('DAILY_GOODS','2024-02-10','2024-02-11',{sku:'pos-01'});
+  expect(goods).toMatchObject({totalVnd:'10000',count:2,projection:{stats:[
+    {label:'Giá vốn ròng (VND)',value:'2000.000000'},
+    {label:'Lợi nhuận gộp (VND)',value:'8000.000000'},{label:'Bán ròng · POS-01',value:'1'},
+  ]}});
+  expect(await report('DAILY_GOODS','2024-02-10','2024-02-11',{sku:'does not exist'})).toMatchObject({count:0,totalVnd:'0'});
+  const hour=await report('DAILY_SALES','2024-02-10','2024-02-10',{fromTime:'23:59',untilTime:'24:00'});
+  expect(hour.count).toBe(1);
   const asOf=new Date('2024-02-12T09:00:00+07:00');
   for(const group of ['day','hour','weekday'] as const){
     expect(await salesChart(db,{period:'THIS_MONTH',group},asOf)).toMatchObject({totalVnd:'10000'});
@@ -440,6 +457,41 @@ it('protects report snapshot creation, scoped reads and audited XLSX export',asy
     const blocked=await off.inject({method:'POST',url:'/api/v1'+resource,headers:{cookie:admin,origin},payload:input});
     expect(blocked.statusCode).toBe(404);
   }finally{await off.close();}
+});
+
+it('applies daily report owner and field access to read, totals, export and revocation',async()=>{
+  const resource='/reports/snapshots';
+  const input={report:'DAILY_SALES',from:'2024-02-10',to:'2024-02-10'};
+  const grant=async(permission_code:string)=>db.insertInto('user_permissions').values({user_id:staffId,permission_code}).execute();
+  expect((await call('POST',resource,input,staff)).statusCode).toBe(403);
+  await grant('report.daily.view');
+  await expect(db.transaction().execute(rollbackReports)).rejects.toThrow('Revoke report grants explicitly');
+  const own=await call('POST',resource,input,staff);expect(own.statusCode,own.body).toBe(201);
+  expect(own.json()).toMatchObject({count:0,totalVnd:null,series:[],projection:{money:false}});
+  await grant('report.daily.view.others');
+  const view=await call('POST',resource,input,staff);expect(view.statusCode,view.body).toBe(201);
+  expect(view.json()).toMatchObject({count:1,totalVnd:null,series:[],rows:[{amountVnd:null,values:[]}]});
+  const route=resource+'/'+view.json().id;
+  expect((await call('GET',route+'?find=20.000',undefined,staff)).json()).toMatchObject({matched:0});
+  expect((await call('GET',route)).statusCode).toBe(404);
+  expect((await call('POST',route+'/export',{format:'csv'},staff)).statusCode).toBe(403);
+  expect((await call('POST',resource,{...input,report:'DAILY_CASH'},staff)).statusCode).toBe(403);
+  await grant('report.daily.money');
+  expect((await call('GET',route,undefined,staff)).statusCode).toBe(410);
+  await grant('report.daily.export');
+  const goods=await call('POST',resource,{...input,report:'DAILY_GOODS'},staff);
+  expect(goods.statusCode,goods.body).toBe(201);
+  expect(goods.json()).toMatchObject({count:1,totalVnd:'20000',projection:{stats:[{label:'Bán ròng · POS-01',value:'2'}]}});
+  const scoped=resource+'/'+goods.json().id;
+  const out=await call('POST',scoped+'/export',{format:'csv'},staff);
+  expect(out.statusCode,out.body).toBe(200);
+  expect(out.body).not.toMatch(/giá vốn|lợi nhuận|0912345678/iu);
+  expect((await call('POST',scoped+'/export',{format:'print'},staff)).statusCode).toBe(403);
+  const logs=await db.selectFrom('audit_logs').select(['actor_id','action']).where('entity_id','=',goods.json().id).execute();
+  expect(logs).toEqual([{actor_id:staffId,action:'report.daily.export'}]);
+  await db.deleteFrom('user_permissions').where('user_id','=',staffId).where('permission_code','=','report.daily.view').execute();
+  expect((await call('GET',scoped,undefined,staff)).statusCode).toBe(403);
+  expect((await call('POST',scoped+'/export',{format:'csv'},staff)).statusCode).toBe(403);
 });
 
 it('rolls back stock and money separately on posting failure and protects history from migration rollback',async()=>{

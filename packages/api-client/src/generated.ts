@@ -13,7 +13,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Xuất toàn bộ snapshot thử hoặc PDF để in · Admin */
+        /** Xuất/in toàn bộ snapshot đã được phép xem; kiểm Origin và quyền report.daily.export hoặc report.daily.print */
         post: {
             parameters: {
                 query?: never;
@@ -66,7 +66,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Lập bản dữ liệu thử Report Viewer · Admin */
+        /** Lập snapshot Báo cáo cuối ngày (report.daily.view; Thu chi cần thêm report.daily.money và report.daily.cash) hoặc mẫu (Admin); chỉ môi trường thử, kiểm Origin */
         post: {
             parameters: {
                 query?: never;
@@ -113,7 +113,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Đọc một trang của bản dữ liệu thử · Admin */
+        /** Đọc một trang snapshot của chính tài khoản; kiểm lại quyền tại mỗi lần đọc */
         get: {
             parameters: {
                 query?: {
@@ -11049,11 +11049,13 @@ export interface components {
         };
         ReportSampleInput: {
             /** @enum {string} */
-            report: "ENGINE_SAMPLE";
+            report: "ENGINE_SAMPLE" | "DAILY_SALES" | "DAILY_GOODS" | "DAILY_CASH";
             /** Format: date */
             from: string;
             /** Format: date */
             to: string;
+            /** @description Chỉ lọc mã SKU chính xác cho Hàng hóa */
+            sku?: string;
             fromTime?: string;
             untilTime?: string;
         };
@@ -11066,12 +11068,25 @@ export interface components {
             /** Format: date-time */
             expiresAt: string;
             /** @enum {string} */
-            coverage: "SYNTHETIC";
+            coverage: "SYNTHETIC" | "POSTED_TEST";
             page: number;
             pageSize: number;
             count: number;
             matched: number;
             totalVnd: string | null;
+            projection?: {
+                money: boolean;
+                notes: string[];
+                columns: {
+                    label: string;
+                    money: boolean;
+                    numeric?: boolean;
+                }[];
+                stats?: {
+                    label: string;
+                    value: string;
+                }[];
+            };
             rows: {
                 /** Format: uuid */
                 id: string;
@@ -11080,6 +11095,7 @@ export interface components {
                 /** Format: date-time */
                 at: string;
                 amountVnd: string | null;
+                values?: (string | null)[];
             }[];
             series: {
                 day: string;

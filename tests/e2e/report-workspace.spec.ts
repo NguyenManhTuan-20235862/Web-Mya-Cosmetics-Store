@@ -41,3 +41,38 @@ test('keeps preview, paging, chart, XLSX and print on the same report snapshot',
     await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
   }
 });
+
+test('opens daily posted reports and exports the selected mode',async({page,context,baseURL})=>{
+  await context.addCookies([{name:'mya_session',value:session!,url:baseURL!}]);
+  await page.goto('/reports');
+  await expect(page.getByRole('heading',{name:'Báo cáo cuối ngày'})).toBeVisible();
+  for(const [mode,label] of [['DAILY_SALES','Bán hàng'],['DAILY_GOODS','Hàng hóa'],['DAILY_CASH','Thu chi']]){
+    await page.getByLabel('Nội dung').selectOption(mode!);
+    const [reply]=await Promise.all([
+      page.waitForResponse(r=>r.url().endsWith('/reports/snapshots')&&r.status()===201),
+      page.getByRole('button',{name:'Lập / Làm mới báo cáo'}).click(),
+    ]);
+    expect(await reply.json()).toMatchObject({coverage:'POSTED_TEST',filters:{report:mode}});
+    await expect(page.getByRole('heading',{name:label+' · Mya Cosmetics'})).toBeVisible();
+  }
+  const [download]=await Promise.all([page.waitForEvent('download'),page.getByRole('button',{name:'Xuất Excel'}).click()]);
+  expect(download.suggestedFilename()).toMatch(/^BaoCaoCuoiNgay_DAILY_CASH_/u);
+  await page.setViewportSize({width:390,height:850});
+  await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+});
+
+test('keeps long SKU filters inside the daily report on narrow screens',async({page,context,baseURL})=>{
+  await context.addCookies([{name:'mya_session',value:session!,url:baseURL!}]);
+  await page.goto('/reports');
+  await page.getByLabel('Nội dung').selectOption('DAILY_GOODS');
+  const sku='A'.repeat(100);
+  await page.getByLabel('Mã SKU (không bắt buộc)').fill(sku);
+  await page.getByRole('button',{name:'Lập / Làm mới báo cáo'}).click();
+  const meta=page.locator('.report-meta');
+  await expect(meta).toContainText(sku);
+  for(const width of [320,390,768]){
+    await page.setViewportSize({width,height:850});
+    await expect.poll(()=>meta.evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true);
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+  }
+});

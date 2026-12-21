@@ -70,6 +70,15 @@ test('bán tại quầy, nhập lại một đơn vị rồi ghi phiếu chi ri�
   }
   await activity.getByRole('link',{name:code!,exact:true}).first().click();
   await expect(page.getByRole('button',{name:code!,exact:true})).toBeVisible();
+  await page.goto('/reports');
+  await page.getByRole('button',{name:'Lập / Làm mới báo cáo'}).click();
+  await expect(page.getByText('Doanh thu thuần cả kỳ:',{exact:false})).toContainText('30.000');
+  await expect(page.getByRole('rowheader',{name:code!})).toBeVisible();
+  await page.getByLabel('Nội dung').selectOption('DAILY_GOODS');
+  await page.getByRole('button',{name:'Lập / Làm mới báo cáo'}).click();
+  await expect(page.getByRole('cell',{name:'RET-E2E',exact:true})).toHaveCount(2);
+  await page.getByText('Tổng hợp',{exact:true}).click();
+  await expect(page.getByText('Lợi nhuận gộp (VND)',{exact:true})).toBeVisible();
 });
 
 test('mất phản hồi sau khi ghi hàng và tiền vẫn kiểm tra lại đúng giao dịch',async({page,context,baseURL})=>{

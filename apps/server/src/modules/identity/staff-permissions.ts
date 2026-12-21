@@ -61,7 +61,15 @@ const bookingGroup = { key: 'bookings', label: 'Phiếu đặt (môi trường t
   rule('booking.edit', 'Sửa phiếu của mình', 'booking.view'),
   rule('booking.cancel', 'Hủy phiếu của mình chưa phát sinh giao dịch', 'booking.view'),
 ] };
-const enabledGroups = (withBookings: boolean) => withBookings ? [...groups, bookingGroup] : groups;
+const reportGroup = {key:'dailyReports',label:'Báo cáo cuối ngày (môi trường thử)',permissions:[
+  rule('report.daily.view','Xem chứng từ do mình tạo'),
+  rule('report.daily.view.others','Xem chứng từ của người khác','report.daily.view'),
+  rule('report.daily.money','Xem số tiền và khoản phải thu','report.daily.view'),
+  rule('report.daily.cash','Xem phiếu thu chi','report.daily.view','report.daily.money'),
+  rule('report.daily.export','Xuất báo cáo được phép xem','report.daily.view'),
+  rule('report.daily.print','In báo cáo được phép xem','report.daily.view'),
+]};
+const enabledGroups = (withBookings: boolean) => withBookings ? [...groups, bookingGroup, reportGroup] : groups;
 const allowedCodes = (withBookings: boolean) => new Map(enabledGroups(withBookings)
   .flatMap(group => group.permissions.map(item => [item.code, item] as const)));
 
