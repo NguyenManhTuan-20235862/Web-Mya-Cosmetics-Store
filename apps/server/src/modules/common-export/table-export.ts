@@ -28,7 +28,13 @@ function excelDate(value:Date){
   const days=(Date.UTC(+p.year,+p.month-1,+p.day,+p.hour,+p.minute)-Date.UTC(1899,11,30))/86_400_000;
   return String(days>=2&&days<61 ? days-1 : days);
 }
-function csvCell(cell:ExportCell){
+function csvCell(cell:ExportCell,decimalAmount:boolean){
+  // Serialize trusted decimal columns without a floating-point conversion.
+  if(decimalAmount && typeof cell==='string' && /^-?\d+(?:\.\d+)?$/u.test(cell)){
+    const [whole,fraction]=cell.split('.');
+    const digits=fraction?.replace(/0+$/u,'');
+    return digits?whole+'.'+digits:whole!;
+  }
   if(cell===null)return '';
   if(typeof cell==='number')return Number.isFinite(cell)?String(cell):'';
   const text=cell instanceof Date ? displayDate(cell) : normalizedText(cell);
@@ -96,8 +102,9 @@ export function renderExportName(prefixName:'HangHoa_TongQuan'|'TheKho_ChiTiet'|
   const p=dateParts(value);
   return prefixName+'_'+p.year+p.month+p.day+'-'+p.hour+p.minute+'.'+format;
 }
-export async function renderTableExport(format:ExportFormat,headers:readonly string[],rows:readonly (readonly ExportCell[])[],sheetName='Hàng hóa',options:{textColumns?:readonly number[];decimalAmountColumns?:readonly number[]}={}){
+export async function renderTableExport(format:ExportFormat,headers:readonly string[],rows:readonly (readonly ExportCell[])[],sheetName='Hàng hóa',options:{textColumns?:readonly number[];decimalAmountColumns?:readonly number[];numericCsv?:boolean}={}){
   return format==='csv'
-    ? {type:'text/csv; charset=utf-8',body:Buffer.from('\ufeff'+[headers,...rows].map(row=>row.map(csvCell).join(',')).join('\r\n')+'\r\n','utf8')}
+    ? {type:'text/csv; charset=utf-8',body:Buffer.from('\ufeff'+[headers,...rows].map((row,index)=>row.map((cell,i)=>
+      csvCell(cell,index>0 && options.numericCsv===true && !!options.decimalAmountColumns?.includes(i) && !options.textColumns?.includes(i))).join(',')).join('\r\n')+'\r\n','utf8')}
     : {type:excelType,body:await xlsxBytes(headers,rows,sheetName,options.textColumns??[],options.decimalAmountColumns??[])};
 }

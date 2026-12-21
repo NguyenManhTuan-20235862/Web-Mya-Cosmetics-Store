@@ -12,3 +12,9 @@ Nhánh `feature/store-report-foundation`, làm từ `9073e77`. Phạm vi [thiế
 **Kết quả kiểm:** sinh client OpenAPI, lint, typecheck, build và git diff --check đạt (còn cảnh báo kích thước bundle). 70 unit, trong đó 6 ca báo cáo gồm biên ngày, phân trang/tổng không đổi, thiếu quyền/TTL, dữ liệu N/A, giới hạn 50.001 dòng, giá trị XLSX numeric, chống công thức và HTML escape. 20 ca PostgreSQL 18 / ICU, gồm một ca xuyên API kiểm Origin, Staff 403, tắt fixture 404, đọc trang 2, phản hồi no-store, XLSX và audit thực. 3 ca Chromium với API/DB thử, gồm Viewer 24 dòng tổng 215.000₫, tìm một dòng vẫn giữ tổng, Excel/PDF và 390/768/1440 px; 2 ca hồi quy bản xem thử cũ. Không kiểm in máy vật lý, không benchmark 50.000 dòng trên production, không đụng dữ liệu thật.
 
 **Tiếp theo:** 136 nối adapter Cuối ngày · Bán hàng theo ngày hóa đơn/ngày phiếu trả, kiểm quyền ở nguồn trước totals và coverage; 137 Hàng hóa; 138 Thu chi. Không chuyển số liệu thử thành báo cáo thật, không dùng doanh thu thực thu Dashboard cho ngày bán.
+
+## Hồi quy sau review
+- [x] M01 — CSV báo cáo giữ số âm và số thập phân chính xác, ô văn bản vẫn chống công thức. Định dạng Kiểm kho được kiểm riêng.
+- [x] M02 — Tìm theo giờ Việt Nam và tiền có dấu phân nhóm hoặc số nguyên. Giữ nguyên tổng trên cả kỳ.
+- [x] M03 — Vùng thông tin bộ lọc cho phép ngắt dòng. Kiểm mã SKU dài trên nhánh Báo cáo cuối ngày.
+- Đạt 72 ca unit, 44 ca tích hợp PostgreSQL, 3 ca E2E, ESLint và build.

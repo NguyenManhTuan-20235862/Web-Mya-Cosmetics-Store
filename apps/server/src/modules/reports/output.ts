@@ -39,7 +39,7 @@ export async function renderReportOutput(s:ReportSnapshot,{format,orientation}:z
     if(s.rows.length>1000)throw new Problem(422,'REPORT_PDF_TOO_LARGE','PDF tối đa 1.000 dòng. Thu hẹp kỳ hoặc tải Excel.');
     return {body:await renderA4Html(reportHtml(s),{landscape:orientation==='landscape',pageNumbers:true}),type:'application/pdf',name};
   }
-  const cell=(value:string|null)=>value===null?'N/A':format==='csv'&&value.replace('-','').length<=15?Number(value):value;
+  const cell=(value:string|null)=>value===null?'N/A':value;
   const extra=valueColumns(s), monetary=hasMoney(s);
   const data=await renderTableExport(format,['Mã','Diễn giải','Thời điểm (giờ VN)',...(monetary?[amountColumn(s)]:[]),...extra.map(c=>c.label)],[
     ...s.rows.map(r=>[r.code,r.label,new Date(r.at),...(monetary?[cell(r.amountVnd)]:[]),
@@ -49,6 +49,6 @@ export async function renderReportOutput(s:ReportSnapshot,{format,orientation}:z
     ...(s.filters.sku?[['SKU lọc',s.filters.sku]]:[]),
     ...(s.projection?.stats??[]).map(x=>[x.label,x.value]),
     ...(s.projection?.notes??[]).map(note=>['Ghi chú',note]),
-  ],'Báo cáo',{decimalAmountColumns:[...(monetary?[3]:[]),...extra.flatMap((c,i)=>(c.money||c.numeric)?[3+Number(monetary)+i]:[])]});
+  ],'Báo cáo',{numericCsv:true,decimalAmountColumns:[...(monetary?[3]:[]),...extra.flatMap((c,i)=>(c.money||c.numeric)?[3+Number(monetary)+i]:[])]});
   return {...data,name};
 }

@@ -472,6 +472,7 @@ it('applies daily report owner and field access to read, totals, export and revo
   const view=await call('POST',resource,input,staff);expect(view.statusCode,view.body).toBe(201);
   expect(view.json()).toMatchObject({count:1,totalVnd:null,series:[],rows:[{amountVnd:null,values:[]}]});
   const route=resource+'/'+view.json().id;
+  expect((await call('GET',route+'?find=20.000',undefined,staff)).json()).toMatchObject({matched:0});
   expect((await call('GET',route)).statusCode).toBe(404);
   expect((await call('POST',route+'/export',{format:'csv'},staff)).statusCode).toBe(403);
   expect((await call('POST',resource,{...input,report:'DAILY_CASH'},staff)).statusCode).toBe(403);

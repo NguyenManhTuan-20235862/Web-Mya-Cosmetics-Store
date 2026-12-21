@@ -23,3 +23,9 @@
 - Bộ lọc nghiệp vụ theo khách, nhân viên và phương thức bán/thanh toán, danh sách chứng từ liên kết sâu, và các cột không có nguồn đã chốt chưa nằm trong lượt nghiệm thu này. Không suy luận phân bổ COD từng phần khi có phí, công nợ lịch sử hoặc số dư đầu/cuối quỹ.
 - Chưa xác minh dữ liệu lịch sử, tải ở quy mô vận hành, máy in vật lý hoặc nghiệm thu chủ shop. Không nâng trạng thái BE-23/FE-20, SEC-04 hay phát hành báo cáo vận hành dựa trên bản thử này.
 - Hai báo cáo riêng Bán hàng (REPORT-002) và Hàng hóa (REPORT-004) ngoài phạm vi; không nhầm với hai chế độ của REPORT-001.
+
+## Hồi quy sau đồng bộ nhánh nền 74d6d0f
+- [x] M01 — Xuất CSV giá vốn trả hàng −100.000.000 dạng số, giữ nguyên mã SKU dạng văn bản và kiểm giá trị thập phân lớn.
+- [x] M02 — Tìm được giờ Việt Nam, tiền có dấu phân nhóm và cột Đã thu. Staff không có quyền xem tiền không tìm được theo số tiền ẩn.
+- [x] M03 — Chromium kiểm mã SKU 100 ký tự không tràn ở 320, 390 và 768 px.
+- Kết quả cục bộ đạt 74 unit, 288 tích hợp chạy tuần tự và 5 E2E. Một ca logo lịch sử qua S3/PDF bỏ qua theo cấu hình. ESLint, typecheck, build và git diff --check đạt.
