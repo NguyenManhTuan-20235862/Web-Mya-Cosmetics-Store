@@ -8,6 +8,7 @@ import pino from 'pino';
 import type { Kysely } from 'kysely';
 import { APP_ORIGIN, AUTH, BUSINESS_STATUS_WRITES, DB, GROUP_EDITS, LOCAL_BOOKING_POS, HttpController, STAFF_PROVIDER, STORAGE } from './controller.js';
 import { storeLogoPath, storeLogoTypes } from '../modules/store-profile/store-logo.js';
+import { employeeAvatarRoute } from '../modules/identity/employee-avatar.js';
 import { imageLimit } from '../modules/catalog/product-images.js';
 import { keycloakStaffProvider } from '../modules/identity/staff-provider.js';
 import { Auth } from '../modules/identity/session.js';
@@ -62,10 +63,10 @@ export async function createApp(env: Config, db: Kysely<Schema>, storage: Storag
     });
   const http = adapter.getInstance();
   http.addHook('onRoute', route => {
-    if (route.method === 'PUT' && route.url === storeLogoPath) route.bodyLimit = imageLimit;
+    if (route.method === 'PUT' && [storeLogoPath,employeeAvatarRoute].includes(route.url)) route.bodyLimit = imageLimit;
   });
   http.addContentTypeParser([...storeLogoTypes], { parseAs: 'buffer' }, (request, body, done) => {
-    if (request.method !== 'PUT' || request.routeOptions.url !== storeLogoPath) {
+    if (request.method !== 'PUT' || ![storeLogoPath,employeeAvatarRoute].includes(request.routeOptions.url ?? '')) {
       done(new Problem(415, 'UNSUPPORTED_MEDIA_TYPE', 'Định dạng nội dung không được hỗ trợ'));
     } else done(null, body);
   });

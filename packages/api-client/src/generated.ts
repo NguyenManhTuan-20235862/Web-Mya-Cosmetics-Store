@@ -4,6 +4,127 @@
  */
 
 export interface paths {
+    "/api/v1/employees/{id}/avatar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Ảnh hồ sơ private · Admin */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Ảnh */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "image/jpeg": string;
+                        "image/png": string;
+                        "image/webp": string;
+                    };
+                };
+                /** @description Yêu cầu bị từ chối hoặc thất bại */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        /** Thay ảnh hồ sơ · Admin */
+        put: {
+            parameters: {
+                query: {
+                    expectedVersion: number;
+                };
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "image/jpeg": string;
+                    "image/png": string;
+                    "image/webp": string;
+                };
+            };
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["EmployeeDetail"];
+                    };
+                };
+                /** @description Yêu cầu bị từ chối hoặc thất bại */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        /** Gỡ ảnh hồ sơ · Admin */
+        delete: {
+            parameters: {
+                query: {
+                    expectedVersion: number;
+                };
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["EmployeeDetail"];
+                    };
+                };
+                /** @description Yêu cầu bị từ chối hoặc thất bại */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/employees": {
         parameters: {
             query?: never;
@@ -49,7 +170,40 @@ export interface paths {
             };
         };
         put?: never;
-        post?: never;
+        /** Tạo hồ sơ Nhân viên · Admin */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["EmployeeCreateInput"];
+                };
+            };
+            responses: {
+                /** @description Thành công */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["EmployeeDetail"];
+                    };
+                };
+                /** @description Yêu cầu bị từ chối hoặc thất bại */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;
@@ -100,7 +254,42 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        patch?: never;
+        /** Sửa hồ sơ Nhân viên · Admin */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["EmployeeEditInput"];
+                };
+            };
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["EmployeeDetail"];
+                    };
+                };
+                /** @description Yêu cầu bị từ chối hoặc thất bại */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
         trace?: never;
     };
     "/api/v1/employee-list-columns": {
@@ -10456,6 +10645,31 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        EmployeeCreateInput: {
+            /** Format: uuid */
+            requestId: string;
+            displayName: string;
+            phone?: string | null;
+            email?: string | null;
+            birthDate?: string | null;
+            /** @enum {string|null} */
+            gender?: "MALE" | "FEMALE" | "OTHER" | null;
+            address?: string | null;
+            notes?: string | null;
+            code?: string;
+        };
+        EmployeeEditInput: {
+            expectedVersion: number;
+            displayName?: string;
+            phone?: string | null;
+            email?: string | null;
+            birthDate?: string | null;
+            /** @enum {string|null} */
+            gender?: "MALE" | "FEMALE" | "OTHER" | null;
+            address?: string | null;
+            notes?: string | null;
+            code?: string;
+        };
         EmployeeDirectoryPage: {
             items: {
                 /** Format: uuid */
@@ -10513,6 +10727,7 @@ export interface components {
             createdBy: string | null;
             updatedAt: string | null;
             version: number;
+            hasAvatar: boolean;
         };
         EmployeeColumns: {
             columns: ("code" | "displayName" | "phone" | "username" | "role" | "status" | "email" | "gender" | "birthDate" | "address" | "createdAt" | "creatorName" | "notes")[];

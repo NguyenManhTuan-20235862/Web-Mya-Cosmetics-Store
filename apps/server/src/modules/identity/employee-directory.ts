@@ -63,11 +63,11 @@ export async function listEmployees(db:DB,input:z.infer<typeof employeeQuery>) {
 
 export async function readEmployee(db:DB,id:string) {
   const row=await summaryQuery(db).select(['e.email','e.gender','e.address','e.notes','e.created_by as createdBy',
-    'e.creator_name as creatorName','e.updated_at as updatedAt','e.version',
+    'e.creator_name as creatorName','e.updated_at as updatedAt','e.version','e.avatar_id as avatarId',
     sql<string|null>`to_char(e.birth_date,'YYYY-MM-DD')`.as('birthDate')]).where('e.id','=',id).executeTakeFirst();
   if(!row) throw new Problem(404,'EMPLOYEE_NOT_FOUND','Không tìm thấy hồ sơ nhân viên.');
   return {...summary(row),email:row.email,gender:row.gender,address:row.address,notes:row.notes,birthDate:row.birthDate,
-    createdBy:row.createdBy,creatorName:row.creatorName,updatedAt:row.updatedAt?.toISOString()??null,version:row.version};
+    createdBy:row.createdBy,creatorName:row.creatorName,updatedAt:row.updatedAt?.toISOString()??null,version:row.version,hasAvatar:row.avatarId!==null};
 }
 
 export async function readEmployeeColumns(db:DB,userId:string) {

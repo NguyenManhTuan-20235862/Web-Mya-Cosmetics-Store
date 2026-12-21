@@ -54,6 +54,7 @@ import { up as customerProfile, down as rollbackCustomerProfile } from '../../mi
 import { up as customerAddresses, down as rollbackCustomerAddresses } from '../../migrations/044-customer-address-permissions.js';
 
 import { up as bookingPosCustomer, down as rollbackBookingPosCustomer } from '../../migrations/048-booking-pos-customer.js';
+import {up as employeeProfile,down as rollbackEmployeeProfile} from '../../migrations/061-employee-profile.js';
 import {up as employeeDirectory,down as rollbackEmployeeDirectory} from '../../migrations/060-employee-directory.js';
 import {up as salesReturnDisbursements,down as rollbackSalesReturnDisbursements} from '../../migrations/059-sales-return-disbursements.js';
 import {up as salesReturnPostings,down as rollbackSalesReturnPostings} from '../../migrations/058-sales-return-postings.js';
@@ -68,6 +69,7 @@ import { up as customerSettings, down as rollbackCustomerSettings } from '../../
 import { up as bookingCustomer, down as rollbackBookingCustomer } from '../../migrations/046-booking-customer.js';
 
 export const migrations = {
+  '061_employee_profile': { up: employeeProfile, down: rollbackEmployeeProfile },
   '060_employee_directory': { up: employeeDirectory, down: rollbackEmployeeDirectory },
   '001_initial': { up: initial },
   '002_product_base_units': { up: productBaseUnits },

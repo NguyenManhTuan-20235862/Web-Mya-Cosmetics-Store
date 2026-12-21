@@ -31,7 +31,11 @@ export interface Schema {
     active: Generated<boolean>; code: Generated<string | null>; created_at: Generated<Date | null>; updated_at: Generated<Date | null>;
     created_by: Generated<string | null>; creator_name: Generated<string | null>; version: Generated<number>;
     gender: Generated<'MALE' | 'FEMALE' | 'OTHER' | null>; birth_date: ColumnType<Date | null,string | null | undefined,string | null>;
-    address: Generated<string | null>; notes: Generated<string | null> };
+    address: Generated<string | null>; notes: Generated<string | null>;
+    avatar_id: Generated<string | null>; avatar_type: Generated<string | null>;
+    create_request_id: Generated<string | null>;
+    create_request_input: Generated<string | null> };
+  employee_codes: {code:string;employee_id:string};
   employee_list_columns: { user_id: string; columns: string[] };
   sessions: { token_hash: string; user_id: string; expires_at: Date };
   oidc_flows: { state_hash: string; verifier: string; nonce: string; expires_at: Date };

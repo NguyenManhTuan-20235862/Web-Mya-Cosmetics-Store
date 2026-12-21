@@ -61,6 +61,8 @@ import { readStaffPermissions, staffPermissionsInput, updateStaffPermissions } f
 import type { StaffProvider } from '../modules/identity/staff-provider.js';
 import { listAvailableEmployees, createStaff, editStaff, setStaffActive, resetStaffPassword,
   staffCreateInput, staffEditInput, staffActiveInput, staffPasswordInput } from '../modules/identity/staff-accounts.js';
+import { employeeAvatar,changeEmployeeAvatar } from '../modules/identity/employee-avatar.js';
+import { createEmployee,employeeCreate,employeeEdit,updateEmployee } from '../modules/identity/employee-profile.js';
 import { employeeQuery,employeeListColumns,listEmployees,readEmployee,readEmployeeColumns,saveEmployeeColumns } from '../modules/identity/employee-directory.js';
 import { listUserAccounts, readUserAccount, userDirectoryQuery } from '../modules/identity/user-directory.js';
 import { exportStockLedger, readStockLedger, stockLedgerExportInput } from '../modules/inventory/stock-ledger.js';
@@ -419,6 +421,38 @@ export class HttpController {
   async employee(@Req() req:FastifyRequest,@Param('id') id:string) {
     requireAdmin(await this.auth.require(req));
     return readEmployee(this.db,parse(z.uuid(),id));
+  }
+
+  @Post('api/v1/employees') @Header('Cache-Control','no-store')
+  async createEmployee(@Req() req:FastifyRequest,@Body() body:unknown) {
+    const actor=await this.staffManager(req);
+    return createEmployee(this.db,actor,parse(employeeCreate,body));
+  }
+
+  @Patch('api/v1/employees/:id') @Header('Cache-Control','no-store')
+  async updateEmployee(@Req() req:FastifyRequest,@Param('id') id:string,@Body() body:unknown) {
+    const actor=await this.staffManager(req);
+    return updateEmployee(this.db,actor,parse(z.uuid(),id),parse(employeeEdit,body));
+  }
+
+  @Get('api/v1/employees/:id/avatar') @Header('Cache-Control','no-store')
+  async employeeAvatar(@Req() req:FastifyRequest,@Param('id') id:string,@Res() reply:FastifyReply) {
+    requireAdmin(await this.auth.require(req));
+    const avatar=await employeeAvatar(this.db,this.storage,parse(z.uuid(),id));
+    return reply.type(avatar.type).send(avatar.bytes);
+  }
+
+  @Put('api/v1/employees/:id/avatar') @Header('Cache-Control','no-store')
+  async putEmployeeAvatar(@Req() req:FastifyRequest,@Param('id') id:string,@Query() query:unknown,@Body() body:unknown) {
+    const actor=await this.staffManager(req);
+    return changeEmployeeAvatar(this.db,this.storage,actor.id,parse(z.uuid(),id),parse(storeLogoVersion,query).expectedVersion,
+      {bytes:body,type:req.headers['content-type']});
+  }
+
+  @Delete('api/v1/employees/:id/avatar') @Header('Cache-Control','no-store')
+  async deleteEmployeeAvatar(@Req() req:FastifyRequest,@Param('id') id:string,@Query() query:unknown) {
+    const actor=await this.staffManager(req);
+    return changeEmployeeAvatar(this.db,this.storage,actor.id,parse(z.uuid(),id),parse(storeLogoVersion,query).expectedVersion);
   }
 
   @Get('api/v1/employee-list-columns') @Header('Cache-Control','no-store')

@@ -1,6 +1,7 @@
 import { Fragment,useState,type FormEvent } from 'react';
 import { useQuery,useQueryClient } from '@tanstack/react-query';
 import { api,type components,type paths } from '@mya/api-client';
+import {EmployeeAvatar,EmployeeEditor} from './EmployeeEditor.js';
 import '../customers/customers.css';
 import './employee-directory.css';
 
@@ -38,6 +39,7 @@ function ErrorState({error,retry}:{error:Error;retry:()=>void}) {
 
 export function EmployeeDirectory({accountId}:{accountId:string}) {
   const cache=useQueryClient();
+  const [editor,setEditor]=useState<Record|null|undefined>(undefined);
   const [search,setSearch]=useState('');
   const [query,setQuery]=useState<ListQuery>({status:'active',page:1,pageSize:20});
   const [selected,setSelected]=useState<string|null>(null);
@@ -61,7 +63,8 @@ export function EmployeeDirectory({accountId}:{accountId:string}) {
     finally {setWorking(false);}
   }
   return <section className="customers-page employee-directory">
-    <header className="customers-header"><div><h1>Nhân viên</h1><p>Hồ sơ làm việc và tài khoản đăng nhập.</p></div></header>
+    <header className="customers-header"><div><h1>Nhân viên</h1><p>Hồ sơ làm việc và tài khoản đăng nhập.</p></div>
+      <button type="button" className="button" onClick={()=>setEditor(null)}>Thêm nhân viên</button></header>
     <div className="card employee-card">
       <form className="employee-filters" onSubmit={find}>
         <label>Tìm nhân viên<input type="search" maxLength={100} value={search} onChange={e=>setSearch(e.target.value)} placeholder="Mã, tên, điện thoại, tên đăng nhập" /></label>
@@ -94,7 +97,7 @@ export function EmployeeDirectory({accountId}:{accountId:string}) {
               {index===0?<button type="button" className="employee-text-button" aria-expanded={selected===row.id}
                 aria-label={'Xem hồ sơ '+row.displayName+(row.code?' '+row.code:'')}
                 onClick={()=>setSelected(selected===row.id?null:row.id)}>{cell(row,key)}</button>:cell(row,key)}</td>)}</tr>
-              {selected===row.id&&<tr><td colSpan={columns.length}><Detail key={row.id} id={row.id} accountId={accountId} /></td></tr>}
+              {selected===row.id&&<tr><td colSpan={columns.length}><Detail key={row.id} id={row.id} accountId={accountId} edit={setEditor} /></td></tr>}
             </Fragment>)}</tbody></table></div>
           {!list.data.items.length&&<p role="status">Không có nhân viên khớp bộ lọc.</p>}
           <div className="employee-pages"><span>{list.data.total} nhân viên</span>
@@ -104,10 +107,13 @@ export function EmployeeDirectory({accountId}:{accountId:string}) {
             <span>Trang {list.data.page}</span>
             <button type="button" className="button secondary" disabled={!list.data.hasMore||list.data.page>=10000} onClick={()=>page(list.data.page+1)}>Trang sau</button>
           </div></>}
-    </div></section>;
+    </div>
+    {editor!==undefined&&<EmployeeEditor row={editor} close={()=>setEditor(undefined)} saved={()=>{setEditor(undefined);void cache.invalidateQueries({queryKey:['employees',accountId]});}} />}
+  </section>;
 }
 
-function Detail({id,accountId}:{id:string;accountId:string}) {
+function Detail({id,accountId,edit}:{id:string;accountId:string;edit:(row:Record)=>void}) {
+  const cache=useQueryClient();
   const detail=useQuery({queryKey:['employees',accountId,'detail',id],retry:false,gcTime:0,
     queryFn:async({signal})=>employeeData(await api.GET('/api/v1/employees/{id}',{params:{path:{id}},signal}),'Không tải được hồ sơ nhân viên.')});
   if(detail.isPending) return <p role="status">Đang tải hồ sơ…</p>;
@@ -115,6 +121,8 @@ function Detail({id,accountId}:{id:string;accountId:string}) {
   const row:Record=detail.data;
   return <section aria-label={'Hồ sơ '+row.displayName}>
     <h2>{row.displayName}</h2>
+    <div className="employee-actions"><button type="button" className="button secondary" onClick={()=>edit(row)}>Sửa hồ sơ</button></div>
+    <EmployeeAvatar row={row} updated={()=>void cache.invalidateQueries({queryKey:['employees',accountId]})} />
     <dl className="customers-profile">{keys.map(key=><div key={key}><dt>{labels[key]}</dt><dd>{cell(row,key)}</dd></div>)}
       <div><dt>Đăng nhập</dt><dd>{row.account?(row.account.active?'Được phép':'Đang khóa'):'Không có tài khoản'}</dd></div>
     </dl>
