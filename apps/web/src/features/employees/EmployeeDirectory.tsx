@@ -1,6 +1,7 @@
 import { Fragment,useState,type FormEvent } from 'react';
 import { useQuery,useQueryClient } from '@tanstack/react-query';
 import { api,type components,type paths } from '@mya/api-client';
+import {EmployeeStatus} from './EmployeeStatus.js';
 import {EmployeeLogin} from './EmployeeLogin.js';
 import {EmployeeAvatar,EmployeeEditor} from './EmployeeEditor.js';
 import '../customers/customers.css';
@@ -123,6 +124,7 @@ function Detail({id,accountId,edit}:{id:string;accountId:string;edit:(row:Record
   return <section aria-label={'Hồ sơ '+row.displayName}>
     <h2>{row.displayName}</h2>
     <div className="employee-actions"><button type="button" className="button secondary" onClick={()=>edit(row)}>Sửa hồ sơ</button></div>
+    <EmployeeStatus row={row} accountId={accountId} />
     <EmployeeLogin row={row} accountId={accountId} />
     <EmployeeAvatar row={row} updated={()=>void cache.invalidateQueries({queryKey:['employees',accountId]})} />
     <dl className="customers-profile">{keys.map(key=><div key={key}><dt>{labels[key]}</dt><dd>{cell(row,key)}</dd></div>)}

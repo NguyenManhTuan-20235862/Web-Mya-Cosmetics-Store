@@ -54,6 +54,7 @@ import { up as customerProfile, down as rollbackCustomerProfile } from '../../mi
 import { up as customerAddresses, down as rollbackCustomerAddresses } from '../../migrations/044-customer-address-permissions.js';
 
 import { up as bookingPosCustomer, down as rollbackBookingPosCustomer } from '../../migrations/048-booking-pos-customer.js';
+import {up as employeeStatus,down as rollbackEmployeeStatus} from '../../migrations/063-employee-status-requests.js';
 import {up as employeeAccess,down as rollbackEmployeeAccess} from '../../migrations/062-employee-account-access.js';
 import {up as employeeProfile,down as rollbackEmployeeProfile} from '../../migrations/061-employee-profile.js';
 import {up as employeeDirectory,down as rollbackEmployeeDirectory} from '../../migrations/060-employee-directory.js';
@@ -131,6 +132,7 @@ export const migrations = {
   '060_employee_directory': { up: employeeDirectory, down: rollbackEmployeeDirectory },
   '061_employee_profile': { up: employeeProfile, down: rollbackEmployeeProfile },
   '062_employee_account_access': { up: employeeAccess, down: rollbackEmployeeAccess },
+  '063_employee_status_requests': { up: employeeStatus, down: rollbackEmployeeStatus },
 };
 
 export async function migrate(db: Kysely<Schema>, migrationTableSchema?: string) {

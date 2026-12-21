@@ -4,6 +4,57 @@
  */
 
 export interface paths {
+    "/api/v1/employees/{id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ngừng hoặc kích hoạt hồ sơ · Admin */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["EmployeeStatusInput"];
+                };
+            };
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["EmployeeDetail"];
+                    };
+                };
+                /** @description Yêu cầu bị từ chối hoặc thất bại */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/employees/{id}/avatar": {
         parameters: {
             query?: never;
@@ -10646,6 +10697,13 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        EmployeeStatusInput: {
+            /** @enum {string} */
+            status: "ACTIVE" | "INACTIVE";
+            /** Format: uuid */
+            requestId: string;
+            expectedVersion: number;
+        };
         EmployeeCreateInput: {
             /** Format: uuid */
             requestId: string;
