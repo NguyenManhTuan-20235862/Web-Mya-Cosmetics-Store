@@ -25,3 +25,10 @@
 ## Cách an toàn để tiếp tục
 
 Giữ phạm vi UI tài chính ở fixture cho tới khi có dữ liệu nguồn thật và ca đối soát mở được giải quyết. Chặng 123–126 ở `feature/store-dashboard-foundation`, 127–130 ở `feature/store-dashboard-workflow` dựa trên nhánh nền. Review nền trước, không merge hoặc deploy khi còn thiếu phạm vi chưa được duyệt. Không cần rollback DB; hoàn tác phần đọc và giữ nguyên cổng hiện có.
+
+## Hồi quy sau review chặng 130
+
+- [x] M01 · AC-DASH-021 — Khi thẻ hôm nay lỗi 500, biểu đồ, xếp hạng và hoạt động vẫn hiển thị. Thử lại giữ kỳ đã chọn. Lỗi 403 không mở các phần tài chính.
+- [x] M02 · AC-DASH-015–016 — Ở 1440 × 900, danh sách 18 hoạt động mẫu hiển thị trọn 14 dòng và cuộn được tới dòng cuối bằng bàn phím.
+- [x] M03 · AC-DASH-030, 054 — Sau 125 giây, nhãn đổi từ “Vừa xong” sang “2 phút trước” dù API trả cùng dữ liệu.
+- [Playwright](../../tests/ui/dashboard.spec.ts) và phân quyền đạt 19/19, unit 64/64, tích hợp PostgreSQL 40/40, E2E bán và trả hàng 2/2. ESLint phạm vi sửa và build đạt. Chưa nghiệm thu production.

@@ -345,4 +345,9 @@
 .dashboard-live-bar-down i { opacity: 0.6; }
 
 .dashboard-live-activity { max-block-size: 42rem; overflow-y: auto; overflow-anchor: auto; }
-.dashboard-live-activity li { min-height: 3rem; }
+.dashboard-live-activity li { min-height: 3rem; grid-template-columns: minmax(0, 1fr) auto; overflow-wrap: anywhere; }
+@media (min-width: 1024px) {
+  .dashboard-live-activity li { align-items: center; padding-block: var(--mya-space-1); }
+  .dashboard-live-activity li > div { display: flex; flex-wrap: wrap; gap: var(--mya-space-2); }
+  .dashboard-live-activity :is(p, time) { margin: 0; }
+}
