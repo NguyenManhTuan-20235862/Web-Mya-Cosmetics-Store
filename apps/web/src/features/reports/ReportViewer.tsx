@@ -2,6 +2,7 @@
 import {useRef,useState} from 'react';
 import {useMutation,useQuery,useQueryClient} from '@tanstack/react-query';
 import {api,type components} from '@mya/api-client';
+import {ReportDownloads} from './ReportDownloads.js';
 import './report-viewer.css';
 
 type Page=components['schemas']['ReportSamplePage'];
@@ -125,6 +126,7 @@ export function ReportViewer({accountId}:{accountId:string}) {
             <button type="button" className="button secondary" onClick={()=>void fullscreen()}>Toàn màn hình</button>
           </div>
           {screenError&&<p role="alert">{screenError}</p>}
+          {view==='table'&&<ReportDownloads key={data.id+orientation} id={data.id} orientation={orientation} />}
           <div style={{fontSize:zoom+'%'}}>
             {view==='chart'?<ReportChart key={data.id} data={data} />:<>
               <form className="report-tools" onSubmit={e=>{e.preventDefault();setPage(1);setFind(findInput.trim());}}>

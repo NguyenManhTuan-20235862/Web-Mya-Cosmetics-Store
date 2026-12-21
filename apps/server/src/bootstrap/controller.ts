@@ -1,4 +1,5 @@
-import {pageInput,reportInput} from '../modules/reports/contract.js';
+import {renderReportOutput} from '../modules/reports/output.js';
+import {exportInput,pageInput,reportInput} from '../modules/reports/contract.js';
 import {ReportSnapshots,reportPage,sampleSource} from '../modules/reports/snapshots.js';
 import {chartQuery,salesChart} from '../modules/dashboard/chart.js';
 import {dashboardRanking,rankingQuery} from '../modules/dashboard/ranking.js';
@@ -179,6 +180,29 @@ export class HttpController {
   async readReportSnapshot(@Req() req:FastifyRequest,@Param('id') id:string,@Query() query:unknown) {
     const actor=await this.reportActor(req);
     return reportPage(this.reportSnapshots.read(actor,parse(z.uuid(),id)),parse(pageInput,query));
+  }
+
+  private readonly reportExports=new Set<string>();
+
+  @Post('api/v1/reports/snapshots/:id/export') @HttpCode(200) @Header('Cache-Control','no-store')
+  async exportReportSnapshot(@Req() req:FastifyRequest,@Res() reply:FastifyReply,@Param('id') id:string,@Body() body:unknown) {
+    const actor=await this.reportActor(req,true);
+    const input=parse(exportInput,body);
+    const s=this.reportSnapshots.read(actor,parse(z.uuid(),id));
+    if(this.reportExports.has(actor.id)||this.reportExports.size>=2)
+      throw new Problem(429,'REPORT_EXPORT_BUSY','Đang chuẩn bị file. Hãy thử lại sau.');
+    this.reportExports.add(actor.id);
+    try {
+      const file=await renderReportOutput(s,input);
+      if(file.body.byteLength>16*1024*1024)throw new Problem(422,'REPORT_OUTPUT_TOO_LARGE','File quá lớn. Hãy thu hẹp kỳ.');
+      this.reportSnapshots.read(await this.reportActor(req),s.id);
+      await this.db.insertInto('audit_logs').values({actor_id:actor.id,action:'report.sample.export',entity_id:s.id,
+        details:JSON.stringify({report:s.filters.report,from:s.filters.from,to:s.filters.to,
+          fromTime:s.filters.fromTime,untilTime:s.filters.untilTime,asOf:s.asOf,count:s.rows.length,
+          format:input.format,orientation:input.orientation})}).execute();
+      this.reportSnapshots.read(await this.reportActor(req),s.id);
+      return reply.type(file.type).header('Content-Disposition',(input.format==='print'?'inline':'attachment')+'; filename="'+file.name+'"').send(file.body);
+    }finally{this.reportExports.delete(actor.id);}
   }
 
   private async cashbookAdmin(req: FastifyRequest, writes = false) {

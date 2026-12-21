@@ -4,6 +4,59 @@
  */
 
 export interface paths {
+    "/api/v1/reports/snapshots/{id}/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Xuất toàn bộ snapshot thử hoặc PDF để in · Admin */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ReportSampleExport"];
+                };
+            };
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/pdf": string;
+                        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                        "text/csv": string;
+                    };
+                };
+                /** @description Yêu cầu không hợp lệ, không có quyền hoặc dữ liệu đã hết hạn */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/reports/snapshots": {
         parameters: {
             query?: never;
@@ -10988,6 +11041,12 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        ReportSampleExport: {
+            /** @enum {string} */
+            format: "xlsx" | "csv" | "pdf" | "print";
+            /** @enum {string} */
+            orientation?: "portrait" | "landscape";
+        };
         ReportSampleInput: {
             /** @enum {string} */
             report: "ENGINE_SAMPLE";
