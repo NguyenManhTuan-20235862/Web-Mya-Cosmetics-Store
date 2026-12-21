@@ -1,0 +1,3 @@
+import config from './playwright.config.js';
+export default {...config,testDir:'./tests/e2e',testMatch:'sales-return-workspace.spec.ts',outputDir:'./test-results/sales-return-e2e',
+  webServer:undefined,use:{...config.use,baseURL:'http://localhost:5196',trace:'retain-on-failure'}};

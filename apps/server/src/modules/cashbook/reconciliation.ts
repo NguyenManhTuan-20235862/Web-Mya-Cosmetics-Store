@@ -4,7 +4,7 @@ import type { Schema } from '../../platform/db.js';
 
 type Check = {
   brokenTransfers:number; brokenReversals:number; brokenDeposits:number; brokenInvoices:number;
-  inactiveNonzero:number; retainedDepositVnd:string;
+  brokenSalesReturns:number; inactiveNonzero:number; retainedDepositVnd:string;
 };
 
 export async function reconcileCashbook(db:Kysely<Schema>) {
@@ -39,6 +39,26 @@ export async function reconcileCashbook(db:Kysely<Schema>) {
         +(select count(*)::int from (select s.id from shipments s join delivery_invoices i on i.id=s.invoice_id
           join delivery_cod_allocations a on a.shipment_id=s.id group by s.id,s.state,i.cod_vnd
           having s.state<>'DELIVERED' or sum(a.gross_vnd)>i.cod_vnd) invalid_cod)) as "brokenInvoices",
+      (select count(*)::int from sales_pos_return_postings p join sales_pos_returns r on r.id=p.return_id
+        left join lateral (
+          select coalesce(-sum(v.amount_vnd),0) as paid,
+            coalesce(bool_or(d.voucher_id is null or d.return_id<>r.id or v.amount_vnd>=0
+              or src.invoice_id is distinct from r.invoice_id or src.account_id is distinct from v.account_id
+              or src.amount_vnd<=0 or exists(select 1 from cashbook_cash_entries x where x.reverses_id=v.id)),false) as invalid
+          from cashbook_cash_entries v left join sales_pos_return_disbursements d on d.voucher_id=v.id
+          left join cashbook_cash_entries src on src.id=d.receipt_id where v.return_id=r.id
+        ) settlement on true
+        where p.debt_offset_vnd+p.refund_due_vnd<>r.refund_vnd or settlement.invalid or settlement.paid>p.refund_due_vnd)
+      + (select count(*)::int from (
+          select d.receipt_id from sales_pos_return_disbursements d join cashbook_cash_entries v on d.voucher_id=v.id
+          join cashbook_cash_entries src on src.id=d.receipt_id group by d.receipt_id,src.amount_vnd
+          having -sum(v.amount_vnd)>src.amount_vnd
+        ) over_receipt)
+      + (select count(*)::int from (
+          select r.invoice_id from sales_pos_return_postings p join sales_pos_returns r on r.id=p.return_id
+          left join sales_pos_receivables d on d.invoice_id=r.invoice_id
+          group by r.invoice_id,d.amount_vnd having sum(p.debt_offset_vnd)>coalesce(d.amount_vnd,0)
+        ) over_debt) as "brokenSalesReturns",
       (select count(*)::int from (select a.id from cashbook_cash_accounts a
         join cashbook_cash_entries v on v.account_id=a.id where not a.active group by a.id having sum(v.amount_vnd)<>0) q) as "inactiveNonzero",
       (select coalesce(sum(available),0)::text from deposit_balances where status='CANCELLED' and available>0) as "retainedDepositVnd"

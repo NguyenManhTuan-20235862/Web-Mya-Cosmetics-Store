@@ -38,12 +38,21 @@ export async function readPosLedgerSources(db: Kysely<Schema>, movementIds: read
       join stock_movements original on original.id=rl.source_movement_id and original.kind='POS_SALE'
         and original.document_type='POS_INVOICE' and original.document_id=i.id and original.line_id=l.id
         and original.product_id=w.product_id and original.warehouse_id=w.warehouse_id and original.delta=-l.quantity_base
-      left join cashbook_cash_entries c on c.return_id=r.id and c.account_id=i.cash_account_id and c.amount_vnd=-r.refund_vnd
-      where w.kind='SALES_RETURN' and w.document_type='SALES_RETURN' and (r.refund_vnd=0 or c.id is not null)
-        and (i.total_vnd=0 or exists (
-          select 1 from cashbook_cash_entries receipt
-          where receipt.invoice_id=i.id and receipt.account_id=i.cash_account_id and receipt.amount_vnd=i.total_vnd
-        ))
+      left join sales_pos_return_postings p on p.return_id=r.id
+      left join lateral (
+        select case when count(*)=1 then min(e.code) end as code,
+          coalesce(-sum(e.amount_vnd),0) as paid,
+          count(*) filter(where e.account_id=i.cash_account_id and e.amount_vnd=-r.refund_vnd) as legacy_matches
+        from cashbook_cash_entries e where e.return_id=r.id and e.amount_vnd<0
+          and not exists(select 1 from cashbook_cash_entries reversed where reversed.reverses_id=e.id)
+      ) c on true
+      where w.kind='SALES_RETURN' and w.document_type='SALES_RETURN'
+        and ((p.return_id is not null and p.debt_offset_vnd+p.refund_due_vnd=r.refund_vnd and c.paid<=p.refund_due_vnd)
+          or (p.return_id is null and (r.refund_vnd=0 or c.legacy_matches=1)
+            and (i.total_vnd=0 or exists (
+              select 1 from cashbook_cash_entries receipt
+              where receipt.invoice_id=i.id and receipt.account_id=i.cash_account_id and receipt.amount_vnd=i.total_vnd
+            ))))
     )
     select id as "movementId",kind,code,original_code as "originalCode",sku,unit_name as unit,quantity,
       unit_price_vnd::text as "unitPriceVnd",voucher_code as "voucherCode"

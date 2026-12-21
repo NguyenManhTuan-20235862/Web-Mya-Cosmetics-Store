@@ -1854,6 +1854,171 @@
       }
     },
     "/api/v1/sales-returns": {
+      "post": {
+        "operationId": "receiveSalesReturn",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "invoiceId",
+                  "requestId",
+                  "reason",
+                  "expectedValueVnd",
+                  "confirmedSellable",
+                  "lines"
+                ],
+                "properties": {
+                  "invoiceId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "requestId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "reason": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 500
+                  },
+                  "expectedValueVnd": {
+                    "type": "string"
+                  },
+                  "confirmedSellable": {
+                    "type": "boolean",
+                    "enum": [
+                      true
+                    ]
+                  },
+                  "lines": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "invoiceLineId",
+                        "quantity"
+                      ],
+                      "properties": {
+                        "invoiceLineId": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "quantity": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 2147483647
+                        }
+                      }
+                    },
+                    "minItems": 1,
+                    "maxItems": 100
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "id",
+                    "code",
+                    "returnValueVnd",
+                    "debtOffsetVnd",
+                    "refundDueVnd"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "returnValueVnd": {
+                      "type": "string"
+                    },
+                    "debtOffsetVnd": {
+                      "type": "string"
+                    },
+                    "refundDueVnd": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Không thể xử lý",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Không thể xử lý",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không thể xử lý",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không thể xử lý",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Không thể xử lý",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Không thể xử lý",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
       "get": {
         "operationId": "listSalesReturns",
         "parameters": [
@@ -1963,7 +2128,7 @@
           "400": {
             "description": "Không thể xử lý",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Problem"
                 }
@@ -1973,7 +2138,7 @@
           "401": {
             "description": "Không thể xử lý",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Problem"
                 }
@@ -1983,7 +2148,7 @@
           "403": {
             "description": "Không thể xử lý",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Problem"
                 }
@@ -1993,7 +2158,7 @@
           "404": {
             "description": "Không thể xử lý",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Problem"
                 }
@@ -2003,7 +2168,7 @@
           "409": {
             "description": "Không thể xử lý",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Problem"
                 }
@@ -2013,7 +2178,7 @@
           "422": {
             "description": "Không thể xử lý",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Problem"
                 }
@@ -2051,7 +2216,7 @@
           "400": {
             "description": "Không thể xử lý",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Problem"
                 }
@@ -2061,7 +2226,7 @@
           "401": {
             "description": "Không thể xử lý",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Problem"
                 }
@@ -2071,7 +2236,7 @@
           "403": {
             "description": "Không thể xử lý",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Problem"
                 }
@@ -2081,7 +2246,7 @@
           "404": {
             "description": "Không thể xử lý",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Problem"
                 }
@@ -2091,7 +2256,7 @@
           "409": {
             "description": "Không thể xử lý",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Problem"
                 }
@@ -2101,7 +2266,7 @@
           "422": {
             "description": "Không thể xử lý",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Problem"
                 }
@@ -2139,7 +2304,7 @@
           "400": {
             "description": "Không thể xử lý",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Problem"
                 }
@@ -2149,7 +2314,7 @@
           "401": {
             "description": "Không thể xử lý",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Problem"
                 }
@@ -2159,7 +2324,7 @@
           "403": {
             "description": "Không thể xử lý",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Problem"
                 }
@@ -2169,7 +2334,7 @@
           "404": {
             "description": "Không thể xử lý",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Problem"
                 }
@@ -2179,7 +2344,7 @@
           "409": {
             "description": "Không thể xử lý",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Problem"
                 }
@@ -2189,7 +2354,294 @@
           "422": {
             "description": "Không thể xử lý",
             "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/sales-returns/{id}/refund-options": {
+      "get": {
+        "operationId": "salesRefundOptions",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
               "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "debtOffsetVnd",
+                    "refundDueVnd",
+                    "paidRefundVnd",
+                    "remainingVnd",
+                    "receipts"
+                  ],
+                  "properties": {
+                    "debtOffsetVnd": {
+                      "type": "string"
+                    },
+                    "refundDueVnd": {
+                      "type": "string"
+                    },
+                    "paidRefundVnd": {
+                      "type": "string"
+                    },
+                    "remainingVnd": {
+                      "type": "string"
+                    },
+                    "receipts": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "receiptId",
+                          "receiptCode",
+                          "method",
+                          "maxVnd"
+                        ],
+                        "properties": {
+                          "receiptId": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "receiptCode": {
+                            "type": "string"
+                          },
+                          "method": {
+                            "type": "string",
+                            "enum": [
+                              "CASH",
+                              "BANK"
+                            ]
+                          },
+                          "maxVnd": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Không thể xử lý",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Không thể xử lý",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không thể xử lý",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không thể xử lý",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Không thể xử lý",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Không thể xử lý",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/sales-returns/{id}/refunds": {
+      "post": {
+        "operationId": "confirmSalesRefund",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "receiptId",
+                  "requestId",
+                  "amountVnd",
+                  "reason",
+                  "confirmedDisbursed"
+                ],
+                "properties": {
+                  "receiptId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "requestId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "amountVnd": {
+                    "type": "string",
+                    "pattern": "^[1-9][0-9]{0,17}$"
+                  },
+                  "reason": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 500
+                  },
+                  "confirmedDisbursed": {
+                    "type": "boolean",
+                    "enum": [
+                      true
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "voucherId",
+                    "code",
+                    "amountVnd"
+                  ],
+                  "properties": {
+                    "voucherId": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "amountVnd": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Không thể xử lý",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Không thể xử lý",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không thể xử lý",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không thể xử lý",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Không thể xử lý",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Không thể xử lý",
+            "content": {
+              "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Problem"
                 }
@@ -2624,7 +3076,7 @@
         }
       }
     },
-    "/api/v1/cashbook/reconciliation": {"get":{"summary":"Đối soát nội bộ, không thay đổi số dư","description":"Chỉ Admin, giới hạn môi trường thử cô lập.","responses":{"200":{"description":"Thành công","content":{"application/json":{"schema":{"type":"object","additionalProperties":false,"properties":{"ok":{"type":"boolean"},"retainedDepositVnd":{"type":"string"},"checks":{"type":"object","additionalProperties":false,"properties":{"brokenTransfers":{"type":"integer","minimum":0},"brokenReversals":{"type":"integer","minimum":0},"brokenDeposits":{"type":"integer","minimum":0},"brokenInvoices":{"type":"integer","minimum":0},"inactiveNonzero":{"type":"integer","minimum":0},"retainedDepositVnd":{"type":"string"}},"required":["brokenTransfers","brokenReversals","brokenDeposits","brokenInvoices","inactiveNonzero","retainedDepositVnd"]}},"required":["ok","retainedDepositVnd","checks"]}}}},"default":{"description":"Từ chối, không bật hoặc dữ liệu không hợp lệ","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}}}}},
+    "/api/v1/cashbook/reconciliation": {"get":{"summary":"Đối soát nội bộ, không thay đổi số dư","description":"Chỉ Admin, giới hạn môi trường thử cô lập.","responses":{"200":{"description":"Thành công","content":{"application/json":{"schema":{"type":"object","additionalProperties":false,"properties":{"ok":{"type":"boolean"},"retainedDepositVnd":{"type":"string"},"checks":{"type":"object","additionalProperties":false,"properties":{"brokenTransfers":{"type":"integer","minimum":0},"brokenReversals":{"type":"integer","minimum":0},"brokenDeposits":{"type":"integer","minimum":0},"brokenInvoices":{"type":"integer","minimum":0},"brokenSalesReturns":{"type":"integer","minimum":0},"inactiveNonzero":{"type":"integer","minimum":0},"retainedDepositVnd":{"type":"string"}},"required":["brokenTransfers","brokenReversals","brokenDeposits","brokenInvoices","brokenSalesReturns","inactiveNonzero","retainedDepositVnd"]}},"required":["ok","retainedDepositVnd","checks"]}}}},"default":{"description":"Từ chối, không bật hoặc dữ liệu không hợp lệ","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}}}}},
     "/api/v1/bookings/{id}/deposits": {"get":{"summary":"Đọc cọc cho phiếu thử","description":"Chỉ Admin, giới hạn môi trường thử cô lập.","parameters":[{"name":"id","in":"path","required":true,"schema":{"type":"string","format":"uuid"}}],"responses":{"200":{"description":"Thành công","content":{"application/json":{"schema":{"$ref":"#/components/schemas/CashbookBookingDeposit"}}}},"default":{"description":"Từ chối, không bật hoặc dữ liệu không hợp lệ","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}}}},"post":{"summary":"Xác nhận đã nhận cọc tiền mặt","description":"Chỉ Admin, giới hạn môi trường thử cô lập.","parameters":[{"name":"id","in":"path","required":true,"schema":{"type":"string","format":"uuid"}}],"requestBody":{"required":true,"content":{"application/json":{"schema":{"type":"object","additionalProperties":false,"properties":{"requestId":{"type":"string","format":"uuid"},"expectedVersion":{"type":"integer","minimum":1},"note":{"type":"string","minLength":1,"maxLength":500},"confirmed":{"type":"boolean","enum":[true]},"accountId":{"type":"string","format":"uuid"},"amountVnd":{"type":"string","pattern":"^[1-9][0-9]{0,17}$"}},"required":["requestId","expectedVersion","note","confirmed","accountId","amountVnd"]}}}},"responses":{"201":{"description":"Thành công","content":{"application/json":{"schema":{"$ref":"#/components/schemas/CashMovement"}}}},"default":{"description":"Từ chối, không bật hoặc dữ liệu không hợp lệ","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}}}}},
     "/api/v1/bookings/{id}/deposits/{receiptId}/refund": {"post":{"summary":"Hoàn tiền cọc thực chi","description":"Chỉ Admin, giới hạn môi trường thử cô lập.","parameters":[{"name":"id","in":"path","required":true,"schema":{"type":"string","format":"uuid"}},{"name":"receiptId","in":"path","required":true,"schema":{"type":"string","format":"uuid"}}],"requestBody":{"required":true,"content":{"application/json":{"schema":{"type":"object","additionalProperties":false,"properties":{"requestId":{"type":"string","format":"uuid"},"expectedVersion":{"type":"integer","minimum":1},"note":{"type":"string","minLength":1,"maxLength":500},"confirmed":{"type":"boolean","enum":[true]},"amountVnd":{"type":"string","pattern":"^[1-9][0-9]{0,17}$"}},"required":["requestId","expectedVersion","note","confirmed","amountVnd"]}}}},"responses":{"200":{"description":"Thành công","content":{"application/json":{"schema":{"$ref":"#/components/schemas/CashMovement"}}}},"default":{"description":"Từ chối, không bật hoặc dữ liệu không hợp lệ","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}}}}},
     "/api/v1/bookings/{id}/deposits/cancel-booking": {"post":{"summary":"Hủy phiếu có cọc và ghi hoàn hoặc lý do giữ","description":"Chỉ Admin, giới hạn môi trường thử cô lập.","parameters":[{"name":"id","in":"path","required":true,"schema":{"type":"string","format":"uuid"}}],"requestBody":{"required":true,"content":{"application/json":{"schema":{"type":"object","additionalProperties":false,"properties":{"requestId":{"type":"string","format":"uuid"},"expectedVersion":{"type":"integer","minimum":1},"note":{"type":"string","minLength":1,"maxLength":500},"confirmed":{"type":"boolean","enum":[true]},"disposition":{"type":"string","enum":["refund","keep"]}},"required":["requestId","expectedVersion","note","confirmed","disposition"]}}}},"responses":{"200":{"description":"Thành công","content":{"application/json":{"schema":{"type":"object","additionalProperties":false,"properties":{"id":{"type":"string","format":"uuid"},"entries":{"type":"array","items":{"$ref":"#/components/schemas/CashMovement"}}},"required":["id","entries"]}}}},"default":{"description":"Từ chối, không bật hoặc dữ liệu không hợp lệ","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}}}}},
@@ -6917,9 +7369,13 @@
             "required": [
               "reason",
               "lines",
-              "payments"
+              "payments",
+              "hasPosting"
             ],
             "properties": {
+              "hasPosting": {
+                "type": "boolean"
+              },
               "reason": {
                 "type": "string"
               },

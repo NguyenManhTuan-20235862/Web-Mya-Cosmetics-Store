@@ -1,0 +1,108 @@
+import {expect,test,type Page} from '@playwright/test';
+
+const session=process.env.MYA_RETURN_E2E_SESSION;
+test.skip(!session,'Requires the isolated sales return fixture');
+
+test.beforeEach(async({context,baseURL})=>{
+  await context.addCookies([{name:'mya_session',value:session!,url:baseURL!}]);
+});
+
+async function openReturn(page:Page) {
+  await page.goto('/orders/pos');
+  await page.getByLabel('Hàng hóa (F3)',{exact:true}).fill('RET-E2E');
+  await page.getByRole('button',{name:/RET-E2E.*Son thử/}).click();
+  await page.getByLabel('Số lượng',{exact:true}).fill('2');
+  await page.getByLabel('Tiền mặt khách đưa').fill('60000');
+  await page.getByLabel(/Xác nhận khoản tiền đã nhận/).check();
+  await page.getByRole('button',{name:'Ghi nhận hóa đơn'}).click();
+  const notice=page.getByRole('status').filter({hasText:'Đã lưu HD'});
+  await expect(notice).toBeVisible();
+  const invoice=(await notice.textContent())?.match(/HD\d+/u)?.[0];
+  expect(invoice).toBeTruthy();
+  await page.goto('/orders/sales-returns');
+  await page.getByText('Kiểm tra hóa đơn gốc',{exact:true}).click();
+  await page.getByLabel('Mã hóa đơn gốc',{exact:true}).fill(invoice!);
+  await page.getByRole('button',{name:'Tìm hóa đơn gốc'}).click();
+  await page.getByLabel('Hóa đơn nguồn').selectOption({label:invoice!});
+}
+
+test('bán tại quầy, nhập lại một đơn vị rồi ghi phiếu chi riêng',async({page,baseURL})=>{
+  await openReturn(page);
+  await page.getByLabel(/Số lượng trả RET-E2E/).fill('1');
+  await page.getByLabel('Lý do nhận trả').fill('Còn nguyên hộp');
+  await page.getByLabel('Đã nhận hàng và xác nhận hàng còn bán được').check();
+  await page.getByRole('button',{name:'Ghi nhận hàng trả'}).click();
+  const posted=page.getByRole('status').filter({hasText:'Đã ghi phiếu TH'});
+  await expect(posted).toBeVisible();
+  const code=(await posted.textContent())?.match(/TH\d+/u)?.[0];
+  expect(code).toBeTruthy();
+  await page.getByRole('button',{name:code!,exact:true}).click();
+  await page.getByRole('button',{name:'Lịch sử thanh toán'}).click();
+  await expect(page.getByText('Không có phiếu chi đối chiếu.')).toBeVisible();
+  await page.getByLabel('Phiếu thu nguồn').selectOption({index:1});
+  await page.getByLabel('Số tiền đã hoàn (VND)').fill('30000');
+  await page.getByLabel('Lý do hoàn').fill('Đã trả tại quầy');
+  await page.getByLabel('Đã trả tiền thực tế qua quỹ của phiếu thu gốc').check();
+  await page.getByRole('button',{name:'Ghi phiếu chi'}).click();
+  await expect(page.getByRole('status').filter({hasText:'Đã ghi phiếu chi PC'})).toBeVisible();
+  const vouchers=await page.request.get(baseURL+'/api/v1/cashbook/vouchers');
+  expect(vouchers.ok()).toBeTruthy();
+  const items=(await vouchers.json()).items as {sourceCode:string;sourceKind:string;amountVnd:string}[];
+  expect(items.filter(i=>i.sourceCode===code).map(i=>[i.sourceKind,i.amountVnd])).toEqual([['POS_RETURN','-30000']]);
+});
+
+test('mất phản hồi sau khi ghi hàng và tiền vẫn kiểm tra lại đúng giao dịch',async({page,context,baseURL})=>{
+  await openReturn(page);
+  async function loseFirstResponse(url:string) {
+    const bodies:unknown[]=[];
+    await page.route(url,async route=>{
+      bodies.push(route.request().postDataJSON());
+      const response=await route.fetch();
+      expect(response.status()).toBe(200);
+      if(bodies.length===1)await route.fulfill({status:503,json:{detail:'Mất phản hồi'}});
+      else await route.fulfill({response});
+    });
+    return bodies;
+  }
+  const receipts=await loseFirstResponse('**/api/v1/sales-returns');
+  await page.getByLabel(/Số lượng trả RET-E2E/).fill('2');
+  await page.getByLabel('Lý do nhận trả').fill('Còn nguyên hộp');
+  await page.getByLabel('Đã nhận hàng và xác nhận hàng còn bán được').check();
+  await page.getByRole('button',{name:'Ghi nhận hàng trả'}).click();
+  const retry=page.getByRole('button',{name:'Kiểm tra lại giao dịch nhận hàng'});
+  await expect(retry).toBeEnabled();
+  const read=page.waitForResponse('**/api/v1/invoices/*/sales-return-options');
+  await context.setOffline(true);
+  await context.setOffline(false);
+  expect((await (await read).json()).lines[0].quantityRemaining).toBe(0);
+  await retry.click();
+  const notice=page.getByRole('status').filter({hasText:'Đã ghi phiếu TH'});
+  await expect(notice).toBeVisible();
+  expect(receipts).toEqual([receipts[0],receipts[0]]);
+  const code=(await notice.textContent())!.match(/TH\d+/u)![0];
+  const toggle=page.getByRole('button',{name:code,exact:true});
+  const money=page.getByRole('button',{name:'Lịch sử thanh toán'});
+  await toggle.click();
+  await money.click();
+  const refunds=await loseFirstResponse('**/api/v1/sales-returns/*/refunds');
+  await page.getByLabel('Phiếu thu nguồn').selectOption({index:1});
+  await page.getByLabel('Số tiền đã hoàn (VND)').fill('10000');
+  await page.getByLabel('Lý do hoàn').fill('Đã trả tại quầy');
+  await page.getByLabel('Đã trả tiền thực tế qua quỹ của phiếu thu gốc').check();
+  await page.getByRole('button',{name:'Ghi phiếu chi'}).click();
+  const retryRefund=page.getByRole('button',{name:'Kiểm tra lại khoản hoàn'});
+  await expect(retryRefund).toBeEnabled();
+  await page.getByRole('button',{name:'Thông tin',exact:true}).click();
+  await money.click();
+  await expect(retryRefund).toBeEnabled();
+  await toggle.click();
+  await toggle.click();
+  await money.click();
+  await expect(page.getByRole('button',{name:'Ghi phiếu chi'})).toHaveCount(0);
+  await retryRefund.click();
+  await expect(page.getByRole('status').filter({hasText:'Đã ghi phiếu chi PC'})).toBeVisible();
+  expect(refunds).toEqual([refunds[0],refunds[0]]);
+  const result=await page.request.get(baseURL+'/api/v1/cashbook/vouchers');
+  const items=(await result.json()).items as {sourceCode:string;amountVnd:string}[];
+  expect(items.filter(i=>i.sourceCode===code).map(i=>i.amountVnd)).toEqual(['-10000']);
+});

@@ -54,6 +54,8 @@ import { up as customerProfile, down as rollbackCustomerProfile } from '../../mi
 import { up as customerAddresses, down as rollbackCustomerAddresses } from '../../migrations/044-customer-address-permissions.js';
 
 import { up as bookingPosCustomer, down as rollbackBookingPosCustomer } from '../../migrations/048-booking-pos-customer.js';
+import {up as salesReturnDisbursements,down as rollbackSalesReturnDisbursements} from '../../migrations/059-sales-return-disbursements.js';
+import {up as salesReturnPostings,down as rollbackSalesReturnPostings} from '../../migrations/058-sales-return-postings.js';
 import { up as deliverySettlement, down as rollbackDeliverySettlement } from '../../migrations/057-delivery-settlement.js';
 import { up as deliverySettings, down as rollbackDeliverySettings } from '../../migrations/056-delivery-settings.js';
 import { up as shipmentDirectory, down as rollbackShipmentDirectory } from '../../migrations/055-shipment-directory.js';
@@ -121,6 +123,8 @@ export const migrations = {
   '055_shipment_directory': { up: shipmentDirectory, down: rollbackShipmentDirectory },
   '056_delivery_settings': { up: deliverySettings, down: rollbackDeliverySettings },
   '057_delivery_settlement': { up: deliverySettlement, down: rollbackDeliverySettlement },
+  '058_sales_return_postings': { up: salesReturnPostings, down: rollbackSalesReturnPostings },
+  '059_sales_return_disbursements': { up: salesReturnDisbursements, down: rollbackSalesReturnDisbursements },
 };
 
 export async function migrate(db: Kysely<Schema>, migrationTableSchema?: string) {

@@ -20,7 +20,9 @@ const payments=sql`from cashbook_cash_entries e join cashbook_cash_accounts a on
 const select=sql`r.id,r.code,i.id as "invoiceId",i.code as "invoiceCode",r.completed_at as "completedAt",
   i.customer_snapshot->>'code' as "customerCode",i.customer_snapshot->>'name' as "customerName",
   r.refund_vnd::text as "returnValueVnd",
-  case when r.refund_vnd=0 then '0' else (select (-sum(e.amount_vnd))::text ${payments}) end as "paidRefundVnd"`;
+  case when r.refund_vnd=0 or exists(select 1 from sales_pos_return_postings p where p.return_id=r.id)
+    then coalesce((select (-sum(e.amount_vnd))::text ${payments}),'0')
+    else (select (-sum(e.amount_vnd))::text ${payments}) end as "paidRefundVnd"`;
 const dto=(r:Head)=>({...r,status:'COMPLETED' as const,completedAt:r.completedAt.toISOString()});
 
 export function listSalesReturns(db:Kysely<Schema>,q:z.infer<typeof salesReturnQuery>) {
@@ -44,7 +46,8 @@ export function listSalesReturns(db:Kysely<Schema>,q:z.infer<typeof salesReturnQ
 
 export function readSalesReturn(db:Kysely<Schema>,id:string) {
   return db.transaction().setIsolationLevel('repeatable read').setAccessMode('read only').execute(async trx=>{
-    const {rows:[row]}=await sql<Head & {reason:string}>`select ${select},r.reason ${source} where r.id=${id}`.execute(trx);
+    const {rows:[row]}=await sql<Head & {reason:string;hasPosting:boolean}>`select ${select},r.reason,
+      exists(select 1 from sales_pos_return_postings p where p.return_id=r.id) as "hasPosting" ${source} where r.id=${id}`.execute(trx);
     if(!row) throw new Problem(404,'SALES_RETURN_NOT_FOUND','Không tìm thấy phiếu trả hàng bán.');
     const {rows:lines}=await sql<Line>`select rl.id,l.id as "invoiceLineId",l.sku,l.name,l.unit_name as "unitName",
       l.unit_factor as factor,rl.quantity,rl.quantity_base as "quantityBase",l.unit_price_vnd::text as "unitPriceVnd"
@@ -54,6 +57,6 @@ export function readSalesReturn(db:Kysely<Schema>,id:string) {
       (-e.amount_vnd)::text as "amountVnd" from sales_pos_returns r
       cross join lateral (select e.id,e.code,e.posted_at,e.account_id,e.amount_vnd ${payments}) e
       join cashbook_cash_accounts a on a.id=e.account_id where r.id=${id} order by e.posted_at,e.id`.execute(trx);
-    return {...dto(row),reason:row.reason,lines,payments:history.map(x=>({...x,postedAt:x.postedAt.toISOString()}))};
+    return {...dto(row),reason:row.reason,hasPosting:row.hasPosting,lines,payments:history.map(x=>({...x,postedAt:x.postedAt.toISOString()}))};
   });
 }
