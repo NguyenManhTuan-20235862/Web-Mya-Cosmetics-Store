@@ -320,3 +320,14 @@
   .dashboard-chart { --dashboard-plot-height: 9rem; }
   .dashboard-chart-series { gap: var(--mya-space-1); }
 }
+
+.dashboard-stock-list { padding: 0; list-style: none; }
+.dashboard-stock-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--mya-space-3);
+  padding-block: var(--mya-space-2);
+  border-bottom: 1px solid var(--mya-color-border);
+  overflow-wrap: anywhere;
+}
+.dashboard-stock-list strong { flex-shrink: 0; }

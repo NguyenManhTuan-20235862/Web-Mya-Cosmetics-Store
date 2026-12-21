@@ -11,7 +11,7 @@ async function openDashboard(page: Page, role: 'ADMIN' | 'READER' = 'ADMIN') {
 }
 
 test('filters the sample revenue chart and exposes its values in a table', async ({ page }) => {
-  await openDashboard(page);
+  await page.goto('http://127.0.0.1:5176/');
   await expect(page.getByRole('heading', { name: 'Tổng quan', exact: true })).toBeVisible();
   await expect(page.getByText('Dữ liệu mẫu')).toBeVisible();
   const report = page.getByRole('region', { name: 'Doanh thu thuần', exact: true });
@@ -46,7 +46,7 @@ test('filters the sample revenue chart and exposes its values in a table', async
 });
 
 test('changes rankings, handles empty attendance and fits the supported widths', async ({ page }) => {
-  await openDashboard(page);
+  await page.goto('http://127.0.0.1:5176/');
   const products = page.getByRole('region', { name: 'Top 10 sản phẩm bán chạy' });
   await expect(products.getByRole('listitem')).toHaveCount(5);
   const firstRevenue = await products.getByRole('listitem').first().innerText();
@@ -60,6 +60,10 @@ test('changes rankings, handles empty attendance and fits the supported widths',
   await page.getByRole('button', { name: 'Làm thêm', exact: true }).click();
   await expect(page.getByText('Chưa có nhân viên trong nhóm này.')).toBeVisible();
 
+  await openDashboard(page);
+  await expect(page.getByText('Chưa có dữ liệu tổng hợp bán hàng.')).toBeVisible();
+  await expect(page.getByText('Dữ liệu mẫu')).toHaveCount(0);
+  await expect(page.getByRole('region', { name: 'Top 10 sản phẩm bán chạy' })).toHaveCount(0);
   for (const width of [390, 768, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     await expect(page.getByRole('heading', { name: 'Tổng quan', exact: true })).toBeVisible();
@@ -127,7 +131,7 @@ test('opens the compact menu by keyboard and closes it on Escape or navigation',
 });
 
 test('uses a full right column for recent activity on desktop and stacks it below revenue on narrow screens', async ({ page }) => {
-  await openDashboard(page);
+  await page.goto('http://127.0.0.1:5176/');
   const activityPanel = page.getByRole('complementary', { name: 'Hoạt động gần đây' });
   const revenuePanel = page.getByRole('region', { name: 'Doanh thu thuần', exact: true });
   const rankPanel = page.getByRole('region', { name: 'Top 10 sản phẩm bán chạy' });
@@ -188,10 +192,72 @@ test('drills into the same live SKU scope as the low-stock count', async ({ page
   await openDashboard(page, 'READER');
   const kpi = page.getByRole('region', { name: 'Sắp hết hàng', exact: true });
   await expect(kpi.getByText('1 SKU')).toBeVisible();
-  expect(requests[0]?.get('stock')).toBe('low-stock');
-  expect(requests[0]?.get('businessStatus')).toBe('active');
+  expect(requests.find(query => query.get('stock') === 'low-stock')?.get('businessStatus')).toBe('active');
   await kpi.getByRole('link', { name: 'Xem hàng sắp hết' }).click();
   await expect(page).toHaveURL(/\/products\?stock=low-stock/);
   await expect(page.getByText('SON-LOW', { exact: true })).toBeVisible();
   expect(requests.at(-1)?.get('stock')).toBe('low-stock');
+});
+
+test('limits alerts by SKU and isolates a failed negative stock query', async ({ page }) => {
+  let unavailable = true;
+  const skus = Array.from({ length: 7 }, (_, i) => ({
+    id: String(i), sku: 'SKU-' + i, name: 'Son ' + i, onHand: 2, minStock: 3, active: true,
+  }));
+  await page.route('**/api/v1/product-catalog?*', route => {
+    const params = new URL(route.request().url()).searchParams;
+    const low = params.get('stock') === 'low-stock';
+    if (!low && unavailable) {
+      return route.fulfill({ status: 500, json: { detail: 'Lỗi thử' } });
+    }
+    const rows = low ? skus : params.get('stockTo') === '-1' && params.get('stock') === 'range'
+      ? [{ ...skus[0], onHand: -2 }] : [];
+    return route.fulfill({ json: { items: [{ id: 'group', isGroup: true, name: 'Son', skus: rows }],
+      totalGroups: 1, totalSkus: rows.length, page: 1, pageSize: 10 } });
+  });
+  await openDashboard(page, 'READER');
+  const low = page.getByRole('region', { name: 'Sắp hết hàng' });
+  const negative = page.getByRole('region', { name: 'Tồn âm' });
+  await expect(low.getByText('7 SKU')).toBeVisible();
+  await expect(low.getByRole('listitem')).toHaveCount(5);
+  await expect(negative.getByRole('alert')).toBeVisible();
+  await expect(negative.getByText('0 SKU')).toHaveCount(0);
+  unavailable = false;
+  await negative.getByRole('button', { name: 'Thử lại' }).press('Enter');
+  await expect(negative.getByText('-2')).toBeVisible();
+  await expect(negative.getByRole('link')).toHaveAttribute('href', '/products?stock=range&stockTo=-1');
+});
+
+test('avoids stock queries without product access', async ({ page }) => {
+  let requests = 0;
+  await page.route('**/api/v1/product-catalog?*', route => {
+    requests++;
+    return route.abort();
+  });
+  await page.route('**/api/v1/session', route => route.fulfill({
+    json: { id: 'no-access', displayName: 'Nhân viên', role: 'STAFF', permissions: [] },
+  }));
+  await page.goto('/');
+  await expect(page.getByText('Bạn chưa được cấp quyền xem dữ liệu tổng quan.')).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Tồn âm' })).toHaveCount(0);
+  expect(requests).toBe(0);
+});
+
+test('refreshes an empty alert without presenting an error as zero', async ({ page }) => {
+  await page.clock.install();
+  let replenishment = false;
+  await page.route('**/api/v1/product-catalog?*', route => {
+    const low = new URL(route.request().url()).searchParams.get('stock') === 'low-stock';
+    const items = low && replenishment ? [{ id: 'p', name: 'Son', isGroup: false,
+      skus: [{ id: 'sku', sku: 'SON', name: 'Son', onHand: 1 }] }] : [];
+    return route.fulfill({ json: { items, totalGroups: items.length, totalSkus: items.length, page: 1, pageSize: 10 } });
+  });
+  await openDashboard(page, 'READER');
+  const low = page.getByRole('region', { name: 'Sắp hết hàng' });
+  await expect(low.getByText('0 SKU')).toBeVisible();
+  await expect(low.getByRole('listitem')).toHaveCount(0);
+  replenishment = true;
+  await page.clock.fastForward(61_000);
+  await expect(low.getByText('1 SKU')).toBeVisible();
+  await expect(low.getByRole('listitem')).toContainText('SON');
 });

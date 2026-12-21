@@ -12,6 +12,26 @@ import { RevenuePanel } from './RevenuePanel.js';
 import './dashboard.css';
 
 export function Dashboard({ canViewData = true, stockAccountId, stocktakeAccountId }: { canViewData?: boolean; stockAccountId?: string; stocktakeAccountId?: string }) {
+  const preview = import.meta.env.DEV && ['dashboard-preview', 'products-preview'].includes(import.meta.env.MODE);
+  if (preview) return <DashboardPreview />;
+  return (
+    <div className="dashboard">
+      <header className="dashboard-heading">
+        <div><h1>Tổng quan</h1><p>Kho trung tâm</p></div>
+      </header>
+      {canViewData && <p role="status">Chưa có dữ liệu tổng hợp bán hàng.</p>}
+      {!canViewData && !stockAccountId && !stocktakeAccountId &&
+        <p role="status">Bạn chưa được cấp quyền xem dữ liệu tổng quan.</p>}
+      {stockAccountId && <div className="dashboard-grid">
+        <StockAlert accountId={stockAccountId} kind="low-stock" />
+        <StockAlert accountId={stockAccountId} kind="negative" />
+      </div>}
+      {stocktakeAccountId && <StocktakeActivity accountId={stocktakeAccountId} />}
+    </div>
+  );
+}
+
+function DashboardPreview() {
   const [params, setParams] = useSearchParams();
   const groupParam = params.get('group');
   const grouping: RevenueGrouping = groupParam === 'hour' || groupParam === 'weekday' ? groupParam : 'day';
@@ -38,11 +58,6 @@ export function Dashboard({ canViewData = true, stockAccountId, stocktakeAccount
           <time dateTime={demoDate.iso}>{demoDate.label}</time>
         </div>
       </header>
-
-      {stockAccountId && <LowStockCard accountId={stockAccountId} />}
-      {stocktakeAccountId && <StocktakeActivity accountId={stocktakeAccountId} />}
-
-      {!canViewData ? <p role="status">Bạn chưa được cấp quyền xem dữ liệu tổng quan.</p> : (
 
       <div className="dashboard-body">
         <section className="dashboard-today" aria-labelledby="dashboard-today">
@@ -82,29 +97,48 @@ export function Dashboard({ canViewData = true, stockAccountId, stocktakeAccount
           <AttendancePanel />
         </div>
       </div>
-      )}
     </div>
   );
 }
 
-function LowStockCard({ accountId }: { accountId: string }) {
+function StockAlert({ accountId, kind }: { accountId: string; kind: 'low-stock' | 'negative' }) {
+  const low = kind === 'low-stock';
+  const filter = low ? { stock: 'low-stock' as const } : { stock: 'range' as const, stockTo: -1 };
+  const heading = 'dashboard-' + kind;
   const inventory = useQuery({
-    queryKey: ['dashboard', 'low-stock', accountId],
-    queryFn: ({ signal }) => listProductCatalogPage({ q: '', stock: 'low-stock', businessStatus: 'active', page: 1, pageSize: 10 }, signal),
+    queryKey: ['dashboard', kind, accountId],
+    refetchInterval: 60_000,
+    queryFn: ({ signal }) => listProductCatalogPage({ q: '', ...filter, businessStatus: 'active', page: 1, pageSize: 10 }, signal),
   });
   return (
-    <section className="dashboard-panel" aria-labelledby="dashboard-low-stock">
+    <section className="dashboard-panel" aria-labelledby={heading}>
       <div className="dashboard-panel-heading">
-        <h2 id="dashboard-low-stock">Sắp hết hàng</h2>
-        <span className="dashboard-note">Tồn kho thực tế</span>
+        <h2 id={heading}>{low ? 'Sắp hết hàng' : 'Tồn âm'}</h2>
+        <span className="dashboard-note">Đang kinh doanh</span>
       </div>
       {inventory.isPending ? <p role="status">Đang tải tồn kho…</p> : inventory.isError ? (
         <div>
           <p role="alert">Không tải được cảnh báo tồn kho.</p>
           <button type="button" className="button secondary" onClick={() => void inventory.refetch()}>Thử lại</button>
         </div>
-      ) : <p>{formatNumber(inventory.data.totalSkus)} SKU</p>}
-      <Link to="/products?stock=low-stock">Xem hàng sắp hết</Link>
+      ) : (
+        <>
+          <p>{formatNumber(inventory.data.totalSkus)} SKU</p>
+          {inventory.data.totalSkus > 0 && (
+            <>
+              <h3>{low ? 'Cần nhập thêm' : 'Cần kiểm tra tồn'}</h3>
+              <ul className="dashboard-stock-list">
+                {inventory.data.items.flatMap(group => group.skus).slice(0, 5).map(sku => (
+                  <li key={sku.id}><span>{sku.sku} · {sku.name}</span> <strong>{formatNumber(sku.onHand)}</strong></li>
+                ))}
+              </ul>
+            </>
+          )}
+        </>
+      )}
+      <Link to={low ? '/products?stock=low-stock' : '/products?stock=range&stockTo=-1'}>
+        {low ? 'Xem hàng sắp hết' : 'Xem tất cả hàng tồn âm'}
+      </Link>
     </section>
   );
 }
