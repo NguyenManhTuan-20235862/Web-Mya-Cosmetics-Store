@@ -1,5 +1,6 @@
+import {readDailyReport} from '../modules/reports/daily.js';
 import {renderReportOutput} from '../modules/reports/output.js';
-import {exportInput,pageInput,reportInput} from '../modules/reports/contract.js';
+import {exportInput,pageInput,reportInput,reportScope} from '../modules/reports/contract.js';
 import {ReportSnapshots,reportPage,sampleSource} from '../modules/reports/snapshots.js';
 import {chartQuery,salesChart} from '../modules/dashboard/chart.js';
 import {dashboardRanking,rankingQuery} from '../modules/dashboard/ranking.js';
@@ -163,9 +164,7 @@ export class HttpController {
   private async reportActor(req:FastifyRequest,write=false) {
     if(!this.localBookingPos)throw new Problem(404,'REPORT_DISABLED','Báo cáo thử chưa được bật.');
     if(write)this.auth.checkOrigin(req);
-    const actor=await this.auth.require(req);
-    requireAdmin(actor);
-    return actor;
+    return this.auth.require(req);
   }
 
   @Post('api/v1/reports/snapshots') @Header('Cache-Control','no-store')
@@ -173,7 +172,12 @@ export class HttpController {
     const actor=await this.reportActor(req,true);
     const filter=parse(reportInput,input);
     const at=new Date();
-    return reportPage(this.reportSnapshots.create(actor,filter,sampleSource(at),at),{page:1});
+    if(filter.report==='ENGINE_SAMPLE')return reportPage(this.reportSnapshots.create(actor,filter,sampleSource(at),at),{page:1});
+    const scope=reportScope(actor,filter.report);
+    const {rows,...projection}=await readDailyReport(this.db,actor,filter,at);
+    const current=await this.reportActor(req);
+    if(reportScope(current,filter.report).access!==scope.access)throw new Problem(409,'REPORT_ACCESS_CHANGED','Quyền báo cáo đã đổi. Hãy lập lại.');
+    return reportPage(this.reportSnapshots.create(current,filter,rows,at,projection),{page:1});
   }
 
   @Get('api/v1/reports/snapshots/:id') @Header('Cache-Control','no-store')
@@ -189,6 +193,7 @@ export class HttpController {
     const actor=await this.reportActor(req,true);
     const input=parse(exportInput,body);
     const s=this.reportSnapshots.read(actor,parse(z.uuid(),id));
+    if(s.filters.report!=='ENGINE_SAMPLE')requirePermissions(actor,input.format==='print'?'report.daily.print':'report.daily.export');
     if(this.reportExports.has(actor.id)||this.reportExports.size>=2)
       throw new Problem(429,'REPORT_EXPORT_BUSY','Đang chuẩn bị file. Hãy thử lại sau.');
     this.reportExports.add(actor.id);
@@ -196,7 +201,7 @@ export class HttpController {
       const file=await renderReportOutput(s,input);
       if(file.body.byteLength>16*1024*1024)throw new Problem(422,'REPORT_OUTPUT_TOO_LARGE','File quá lớn. Hãy thu hẹp kỳ.');
       this.reportSnapshots.read(await this.reportActor(req),s.id);
-      await this.db.insertInto('audit_logs').values({actor_id:actor.id,action:'report.sample.export',entity_id:s.id,
+      await this.db.insertInto('audit_logs').values({actor_id:actor.id,action:s.filters.report==='ENGINE_SAMPLE'?'report.sample.export':'report.daily.export',entity_id:s.id,
         details:JSON.stringify({report:s.filters.report,from:s.filters.from,to:s.filters.to,
           fromTime:s.filters.fromTime,untilTime:s.filters.untilTime,asOf:s.asOf,count:s.rows.length,
           format:input.format,orientation:input.orientation})}).execute();

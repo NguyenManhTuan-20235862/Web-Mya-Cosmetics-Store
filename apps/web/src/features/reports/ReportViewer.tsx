@@ -42,7 +42,7 @@ function ReportChart({data}:{data:Page}) {
   </section>;
 }
 
-export function ReportViewer({accountId}:{accountId:string}) {
+export function ReportViewer({accountId,daily=false,canExport=true,canPrint=true}:{accountId:string;daily?:boolean;canExport?:boolean;canPrint?:boolean}) {
   const cache=useQueryClient();
   const [from,setFrom]=useState(today);
   const [to,setTo]=useState(today);
@@ -85,13 +85,13 @@ export function ReportViewer({accountId}:{accountId:string}) {
     }catch{setScreenError('Không thể mở toàn màn hình.');}
   }
   return <main className="report-workspace">
-    <header><h1>Báo cáo thử · Report Viewer</h1><p><strong>Dữ liệu giả lập</strong>. Không phải Báo cáo cuối ngày hoặc số liệu của cửa hàng.</p></header>
+    <header>{daily?<><h1>Báo cáo cuối ngày</h1><p>Đọc chứng từ đã ghi nhận trong môi trường thử. Giờ Việt Nam.</p></>:<><h1>Báo cáo thử · Report Viewer</h1><p><strong>Dữ liệu giả lập</strong>. Không phải Báo cáo cuối ngày hoặc số liệu của cửa hàng.</p></>}</header>
     <div className="report-layout">
       <aside className="card report-filter">
         <h2>Kỳ báo cáo</h2>
         <form onSubmit={e=>{
           e.preventDefault();
-          run.mutate({report:'ENGINE_SAMPLE',from,to,...(fromTime?{fromTime}:{}),...(untilTime?{untilTime}:{})});
+          run.mutate({report:daily?'DAILY_SALES':'ENGINE_SAMPLE',from,to,...(fromTime?{fromTime}:{}),...(untilTime?{untilTime}:{})});
         }}>
           <label>Từ ngày<input type="date" required value={from} onChange={e=>setFrom(e.target.value)} /></label>
           <label>Đến ngày<input type="date" required min={from} value={to} onChange={e=>setTo(e.target.value)} /></label>
@@ -108,15 +108,17 @@ export function ReportViewer({accountId}:{accountId:string}) {
         {!id&&!run.isPending&&!run.isError&&<p>Chọn kỳ và lập báo cáo để bắt đầu.</p>}
         {data&&<>
           <div className="report-meta">
-            <h2>Mya Cosmetics · Kết quả mẫu</h2>
+            <h2>{daily?'Bán hàng · Mya Cosmetics':'Mya Cosmetics · Kết quả mẫu'}</h2>
             <p>Kỳ {dayLabel(data.filters.from)} – {dayLabel(data.filters.to)}
               {data.filters.fromTime?' · '+data.filters.fromTime+' đến trước '+data.filters.untilTime:''}
               {' · Lập lúc '+stamp.format(new Date(data.asOf))}</p>
-            <p>{data.count} dòng · Tổng cả kỳ: <strong>{reportAmount(data.totalVnd)}</strong></p>
+            <p>{data.count} dòng{data.projection?.money!==false&&<> · {daily?'Doanh thu thuần cả kỳ':'Tổng cả kỳ'}: <strong>{reportAmount(data.totalVnd)}</strong></>}</p>
+            {data.projection?.notes.map(note=><p key={note}>{note}</p>)}
+            {data.projection?.stats?.length? <dl>{data.projection.stats.map(item=><div key={item.label}><dt>{item.label}</dt><dd>{item.value}</dd></div>)}</dl>:null}
           </div>
           <div className="report-tools">
             <button type="button" className="button secondary" aria-pressed={view==='table'} onClick={()=>setView('table')}>Bảng</button>
-            <button type="button" className="button secondary" aria-pressed={view==='chart'} onClick={()=>setView('chart')}>Biểu đồ</button>
+            {data.projection?.money!==false&&<button type="button" className="button secondary" aria-pressed={view==='chart'} onClick={()=>setView('chart')}>Biểu đồ</button>}
             <label>Hướng giấy<select value={orientation} onChange={e=>setOrientation(e.target.value==='landscape'?'landscape':'portrait')}>
               <option value="portrait">Dọc</option><option value="landscape">Ngang</option>
             </select></label>
@@ -126,7 +128,7 @@ export function ReportViewer({accountId}:{accountId:string}) {
             <button type="button" className="button secondary" onClick={()=>void fullscreen()}>Toàn màn hình</button>
           </div>
           {screenError&&<p role="alert">{screenError}</p>}
-          {view==='table'&&<ReportDownloads key={data.id+orientation} id={data.id} orientation={orientation} />}
+          {view==='table'&&(canExport||canPrint)&&<ReportDownloads key={data.id+orientation} id={data.id} orientation={orientation} canExport={canExport} canPrint={canPrint} />}
           <div style={{fontSize:zoom+'%'}}>
             {view==='chart'?<ReportChart key={data.id} data={data} />:<>
               <form className="report-tools" onSubmit={e=>{e.preventDefault();setPage(1);setFind(findInput.trim());}}>
@@ -135,10 +137,10 @@ export function ReportViewer({accountId}:{accountId:string}) {
               </form>
               {data.rows.length===0?<p role="status">{data.count?'Không có dòng khớp nội dung tìm.':'Không có dữ liệu trong kỳ.'}</p>:
                 <div className="report-table-scroll"><table>
-                  <caption className="sr-only">Dòng báo cáo thử</caption>
-                  <thead><tr><th scope="col">Mã</th><th scope="col">Diễn giải</th><th scope="col">Thời điểm</th><th scope="col">Giá trị mẫu</th></tr></thead>
+                  <caption className="sr-only">{daily?'Chứng từ cuối ngày':'Dòng báo cáo thử'}</caption>
+                  <thead><tr><th scope="col">Mã</th><th scope="col">Diễn giải</th><th scope="col">Thời điểm</th>{data.projection?.money!==false&&<th scope="col">{daily?'Doanh thu (VND)':'Giá trị mẫu'}</th>}{data.projection?.columns.map(col=><th key={col.label} scope="col">{col.label}</th>)}</tr></thead>
                   <tbody>{data.rows.map(row=><tr key={row.id}><th scope="row">{row.code}</th>
-                    <td>{row.label}</td><td>{stamp.format(new Date(row.at))}</td><td>{reportAmount(row.amountVnd)}</td></tr>)}</tbody>
+                    <td>{row.label}</td><td>{stamp.format(new Date(row.at))}</td>{data.projection?.money!==false&&<td>{reportAmount(row.amountVnd)}</td>}{data.projection?.columns.map((col,i)=><td key={col.label}>{col.money?reportAmount(row.values?.[i]??null):row.values?.[i]??'N/A'}</td>)}</tr>)}</tbody>
                 </table></div>}
               <form className="report-tools" onSubmit={e=>{e.preventDefault();go(Number(targetPage));}}>
                 <button type="button" className="button secondary" disabled={page===1} onClick={()=>go(1)}>Đầu</button>

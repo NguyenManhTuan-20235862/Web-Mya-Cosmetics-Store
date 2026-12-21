@@ -23,6 +23,7 @@ export function getWorkspaceAccess(session: Pick<WorkspaceSession, 'role' | 'per
   const canViewPurchaseReturns = canViewReceipts && has('purchase.return.view');
   return {
     isAdmin,
+    canViewDailyReports: session.cashbookWorkspace === true && has('report.daily.view'),
     canAccessCashbook: isAdmin && session.cashbookWorkspace === true,
     has,
     canViewProducts,

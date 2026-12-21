@@ -1,0 +1,71 @@
+import {sql,type Kysely} from 'kysely';
+import type {Schema} from '../../platform/db.js';
+import {invoiceSettlement} from '../cashbook/invoice-settlement.js';
+import {reportMaxRows,reportScope,reportWindow,type ReportActor,type ReportInput} from './contract.js';
+import type {ReportProjection} from './snapshots.js';
+
+type DailySourceRow={id:string;code:string;label:string;at:Date;amountVnd:string;collected:string|null;due:string|null};
+const moneyColumns=[
+  {label:'Đã thu tiền hàng (VND)',money:true},{label:'Còn phải thu tiền hàng (VND)',money:true},
+];
+
+export async function readDailyReport(db:Kysely<Schema>,actor:ReportActor,input:ReportInput,at:Date):Promise<ReportProjection> {
+  const {owner,money}=reportScope(actor,input.report);
+  const {lower,upper}=reportWindow(input,at);
+  return db.transaction().setIsolationLevel('repeatable read').setAccessMode('read only').execute(async trx=>{
+    await sql`set local statement_timeout = '8s'`.execute(trx);
+    const {rows}=await sql<DailySourceRow>`
+      with pos as materialized (
+        select i.id,i.created_by,i.code,i.completed_at,i.total_vnd
+        from sales_pos_invoices i where i.completed_at>=${lower} and i.completed_at<${upper}
+          and (${owner}::uuid is null or i.created_by=${owner})
+      ), settled as (
+        ${invoiceSettlement}
+        where ${money} and i.id in (select id from pos)
+      )
+      select id,code,label,at,"amountVnd",collected,due from (
+        select i.id,i.code,'Hóa đơn tại quầy'::text as label,i.completed_at as at,i.total_vnd::text as "amountVnd",
+          case when s.balanced and coalesce(off.amount,0)<=coalesce(d.amount_vnd,0)
+            then (i.total_vnd-coalesce(d.amount_vnd,0))::text end as collected,
+          case when s.balanced and coalesce(off.amount,0)<=coalesce(d.amount_vnd,0)
+            then (coalesce(d.amount_vnd,0)-coalesce(off.amount,0))::text end as due
+        from pos i left join settled s on s.id=i.id
+        left join sales_pos_receivables d on s.id=d.invoice_id
+        left join lateral (
+          select sum(p.debt_offset_vnd) as amount from sales_pos_returns r
+          join sales_pos_return_postings p on p.return_id=r.id
+          where r.invoice_id=s.id and r.completed_at < ${at}
+        ) off on true
+        union all
+        select r.id,r.code,'Phiếu trả hàng bán',r.completed_at,(-r.refund_vnd)::text,null,null
+        from sales_pos_returns r where r.completed_at>=${lower} and r.completed_at<${upper}
+          and (${owner}::uuid is null or r.created_by=${owner})
+        union all
+        select i.id,i.code,'Hóa đơn giao hàng',i.created_at,i.goods_vnd::text,
+          case when ${money} and paid.amount=0 then '0'
+            when ${money} and i.shipping_vnd=0 and paid.amount<=i.cod_vnd then paid.amount::text end,
+          case when ${money} and i.shipping_vnd=0 and paid.amount<=i.cod_vnd then (i.cod_vnd-paid.amount)::text
+            when ${money} and paid.amount=0 then (i.goods_vnd-coalesce(r.cod_reduction_vnd,0))::text end
+        from delivery_invoices i join shipments h on h.invoice_id=i.id
+        left join shipment_returns r on r.shipment_id=h.id and r.received_at<${at}
+        left join lateral (
+          select coalesce(sum(e.amount_vnd),0) as amount from delivery_cod_allocations a
+          join cashbook_cash_entries e on e.delivery_cod_id=a.id and e.entry_kind='DELIVERY_COD'
+          where ${money} and a.shipment_id=h.id and e.posted_at<${at}
+        ) paid on true
+        where i.status<>'CANCELLED' and i.created_at>=${lower} and i.created_at<${upper}
+          and (${owner}::uuid is null or i.created_by=${owner})
+        union all
+        select h.id,h.code,'Chuyển hoàn giao hàng',r.received_at,(-r.cod_reduction_vnd)::text,null,null
+        from shipment_returns r join shipments h on h.id=r.shipment_id join delivery_invoices i on i.id=h.invoice_id
+        where i.status<>'CANCELLED' and r.received_at>=${lower} and r.received_at<${upper}
+          and (${owner}::uuid is null or r.actor_id=${owner})
+      ) source limit ${reportMaxRows+1}`.execute(trx);
+    return {columns:money?moneyColumns:[],money,notes:[
+      'Doanh thu theo ngày ghi nhận; không phải tiền thực thu trong kỳ. Phí giao hàng không tính vào doanh thu.',
+      'Đã thu là tiền hàng đã phân bổ trên hóa đơn; không trừ khoản hoàn tiền trên phiếu trả. COD thu một phần có phí giao hàng hiển thị N/A nếu chưa tách được tiền hàng.',
+      ...(owner?['Chỉ gồm chứng từ do tài khoản này tạo.']:[]),
+    ],rows:rows.map(row=>({id:row.id,code:row.code,label:row.label,at:row.at.toISOString(),
+      amountVnd:money?row.amountVnd:null,values:money?[row.collected,row.due]:[]}))};
+  });
+}

@@ -1,6 +1,6 @@
 
 import {z} from 'zod';
-import {requireAdmin,type Access} from '../identity/permissions.js';
+import {hasPermission,requireAdmin,requirePermissions,type Access} from '../identity/permissions.js';
 import {Problem} from '../../platform/problem.js';
 
 export const reportMaxRows=50_000;
@@ -11,7 +11,7 @@ const day=86_400_000;
 const minute=z.string().regex(/^(?:[01]\d|2[0-3]):[0-5]\d$/u);
 const date=z.iso.date().refine(v=>v>='2000-01-01'&&v<='2099-12-31');
 const midnight=(s:string)=>new Date(s+'T00:00:00+07:00').getTime();
-export const reportInput=z.strictObject({report:z.literal('ENGINE_SAMPLE'),from:date,to:date,
+export const reportInput=z.strictObject({report:z.enum(['ENGINE_SAMPLE','DAILY_SALES']),from:date,to:date,
   fromTime:minute.optional(),untilTime:z.union([minute,z.literal('24:00')]).optional()}).superRefine((v,ctx)=>{
   const fail=(message:string)=>ctx.addIssue({code:'custom',message});
   if(v.from>v.to||midnight(v.to)-midnight(v.from)>=31*day)fail('Chọn khoảng không quá 31 ngày, ngày đầu không sau ngày cuối.');
@@ -27,6 +27,15 @@ export type ReportActor=Access & {id:string};
 export function requireReportSample(actor:ReportActor) {
   requireAdmin(actor);
   return JSON.stringify([actor.id,actor.role,[...new Set(actor.permissions??[])].sort()]);
+}
+export function reportScope(actor:ReportActor,report:ReportInput['report']) {
+  if(report==='ENGINE_SAMPLE')requireAdmin(actor);
+  else requirePermissions(actor,'report.daily.view');
+  return {
+    owner:hasPermission(actor,'report.daily.view.others')?null:actor.id,
+    money:hasPermission(actor,'report.daily.money'),
+    access:JSON.stringify([actor.id,actor.role,[...new Set(actor.permissions??[])].sort()]),
+  };
 }
 export function reportWindow(input:ReportInput,asOf:Date) {
   const start=midnight(input.from);
