@@ -69,8 +69,6 @@ import { up as customerSettings, down as rollbackCustomerSettings } from '../../
 import { up as bookingCustomer, down as rollbackBookingCustomer } from '../../migrations/046-booking-customer.js';
 
 export const migrations = {
-  '061_employee_profile': { up: employeeProfile, down: rollbackEmployeeProfile },
-  '060_employee_directory': { up: employeeDirectory, down: rollbackEmployeeDirectory },
   '001_initial': { up: initial },
   '002_product_base_units': { up: productBaseUnits },
   '003_product_groups': { up: productGroups },
@@ -129,6 +127,8 @@ export const migrations = {
   '057_delivery_settlement': { up: deliverySettlement, down: rollbackDeliverySettlement },
   '058_sales_return_postings': { up: salesReturnPostings, down: rollbackSalesReturnPostings },
   '059_sales_return_disbursements': { up: salesReturnDisbursements, down: rollbackSalesReturnDisbursements },
+  '060_employee_directory': { up: employeeDirectory, down: rollbackEmployeeDirectory },
+  '061_employee_profile': { up: employeeProfile, down: rollbackEmployeeProfile },
 };
 
 export async function migrate(db: Kysely<Schema>, migrationTableSchema?: string) {
