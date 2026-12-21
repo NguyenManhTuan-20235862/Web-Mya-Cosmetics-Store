@@ -1,5 +1,5 @@
 import {useState} from 'react';
-import {Link} from 'react-router';
+import {Link,useSearchParams} from 'react-router';
 import {useQuery} from '@tanstack/react-query';
 import {api} from '@mya/api-client';
 import {SalesRefund} from './SalesRefund.js';
@@ -17,7 +17,11 @@ function initial() {
   return {code:'',invoiceCode:'',product:'',customer:'',from:today.slice(0,7)+'-01',to:end};
 }
 export function SalesReturns() {
-  const [draft,setDraft]=useState(initial);
+  const [params]=useSearchParams();
+  const [draft,setDraft]=useState(()=>{
+    const code=params.get('code')?.slice(0,100);
+    return code?{...initial(),code,from:'',to:''}:initial();
+  });
   const [filters,setFilters]=useState(draft);
   const [page,setPage]=useState(1);
   const [pageSize,setPageSize]=useState<10|20|50|100>(20);

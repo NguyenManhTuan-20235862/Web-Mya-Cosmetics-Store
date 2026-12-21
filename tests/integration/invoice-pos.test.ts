@@ -361,6 +361,14 @@ it('counts each paid dashboard invoice once and excludes receivables from paymen
   }
   expect((await call('GET','/dashboard/revenue?group=month')).statusCode).toBe(422);
   expect((await call('GET','/dashboard/revenue',undefined,staff)).statusCode).toBe(403);
+  const activity=await call('GET','/dashboard/activity');
+  expect(activity.statusCode,activity.body).toBe(200);
+  const entries=activity.json().items as Array<{id:string;kind:string;at:string}>;
+  expect(entries.length).toBeLessThanOrEqual(18);
+  expect(entries.some(item=>item.kind==='INVOICE')).toBe(true);
+  expect(new Set(entries.map(item=>item.kind+item.id)).size).toBe(entries.length);
+  expect(entries.map(item=>item.at)).toEqual(entries.map(item=>item.at).sort().reverse());
+  expect((await call('GET','/dashboard/activity',undefined,staff)).statusCode).toBe(403);
   for (const kind of ['sku-quantity','sku-revenue','customers']) {
     const ranking=await call('GET','/dashboard/ranking?kind='+kind+'&period=TODAY');
     expect(ranking.statusCode,ranking.body).toBe(200);

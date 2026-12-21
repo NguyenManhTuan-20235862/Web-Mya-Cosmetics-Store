@@ -343,3 +343,6 @@
 .dashboard-live-bar-up { align-items: end; border-bottom: 1px solid var(--mya-color-border); }
 .dashboard-live-bar i { display: block; width: 100%; background: var(--mya-color-primary); }
 .dashboard-live-bar-down i { opacity: 0.6; }
+
+.dashboard-live-activity { max-block-size: 42rem; overflow-y: auto; overflow-anchor: auto; }
+.dashboard-live-activity li { min-height: 3rem; }
