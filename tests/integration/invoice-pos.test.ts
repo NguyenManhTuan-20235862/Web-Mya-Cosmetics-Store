@@ -5,6 +5,8 @@ import type {Config} from '../../apps/server/src/platform/config.js';
 import {makeDb,sql} from '../../apps/server/src/platform/db.js';
 import {migrate} from '../../apps/server/src/platform/migrations.js';
 import {Storage} from '../../apps/server/src/platform/storage.js';
+import {confirmLocalPos,confirmLocalPosReturn} from '../../apps/server/src/modules/sales/pos-source.js';
+import {calculateReturn,posReturnSource} from '../../apps/server/src/modules/sales/return-source.js';
 import {postStock} from '../../apps/server/src/modules/inventory/post.js';
 import {readPosLedgerSources} from '../../apps/server/src/modules/sales/pos-ledger-source.js';
 import {down as rollback} from '../../apps/server/migrations/054-pos-debt-print.js';
@@ -60,6 +62,32 @@ const sale=(extra:object={})=>({requestId:randomUUID(),warehouseId:warehouse,exp
   lines:[{productId:product,unitId:unit,quantity:1,expectedFactor:1,expectedUnitPriceVnd:'10000'}],...extra});
 const funds=async(id:string)=>(await sql<{amount:string}>`select amount_vnd::text as amount from cashbook_cash_entries where invoice_id=${id} order by amount_vnd`.execute(db)).rows.map(r=>r.amount);
 const stock=async()=>(await db.selectFrom('stock_balances').select('on_hand').where('product_id','=',product).executeTakeFirstOrThrow()).on_hand;
+
+it('reads completed legacy sales returns by literal product and Vietnam day without leaking contacts',async()=>{
+  const old=await confirmLocalPos(db,{environment:'test',actor:{id:actor,role:'ADMIN'}},{
+    requestId:randomUUID(),warehouseId:warehouse,receivedCashVnd:'10000',lines:[{productId:product,unitId:unit,quantity:1}]});
+  const original=(await call('GET','/invoices/'+old.id)).json().lines[0];
+  const returned=await confirmLocalPosReturn(db,{environment:'test',actor:{id:actor,role:'ADMIN'}},{
+    requestId:randomUUID(),invoiceId:old.id,refundedCashVnd:'10000',reason:'Hàng nguyên vẹn',
+    lines:[{invoiceLineId:original.id,quantity:1}]});
+  await sql`update sales_pos_returns set completed_at='2026-12-01T17:00:00Z' where id=${returned.id}`.execute(db);
+  const list=(url:string)=>call('GET','/sales-returns'+url);
+  const filtered=await list('?from=2026-12-02&to=2026-12-02&product=son%20do%20%25&pageSize=10');
+  expect(filtered.headers['cache-control']).toBe('no-store');
+  expect(filtered.json()).toMatchObject({total:1,items:[{id:returned.id,invoiceCode:old.code,paidRefundVnd:'10000'}]});
+  expect((await list('?to=2026-12-01')).json().total).toBe(0);
+  expect((await list('?from=2026-12-02&to=2026-12-01')).statusCode).toBe(422);
+  expect((await list('?pageSize=5')).statusCode).toBe(422);
+  expect((await list('?invoiceCode='+old.code+'&page=2&pageSize=10')).json()).toMatchObject({total:1,items:[]});
+  expect((await list('?customer=0912345678')).json().total).toBe(0);
+  expect((await call('GET','/sales-returns/'+returned.id,undefined,staff)).statusCode).toBe(403);
+  expect((await call('GET','/sales-returns',undefined,'')).statusCode).toBe(401);
+  expect((await list('/'+randomUUID())).statusCode).toBe(404);
+  const detail=await list('/'+returned.id);
+  expect(detail.body).not.toMatch(/primaryPhone|address|unitCost|0912345678/iu);
+  expect(detail.json()).toMatchObject({reason:'Hàng nguyên vẹn',lines:[{invoiceLineId:original.id,name:'Son Đỏ %'}],
+    payments:[{method:'CASH',amountVnd:'10000'}]});
+});
 
 it('gates invoice, picker and checkout on Admin and the isolated fixture',async()=>{
   expect((await call('GET','/invoices',undefined,'')).statusCode).toBe(401);
@@ -212,4 +240,19 @@ it('blocks changed price, inactive customers and over-selling before finalizing'
     lines:[{productId:product,unitId:unit,quantity:100,expectedFactor:1,expectedUnitPriceVnd:'12000'}]}));
   expect(r.statusCode).toBe(409);
   expect(await stock()).toBe(before);
+});
+
+it('offers only posted direct POS lines with immutable quantities and rejects unrelated sources',async()=>{
+  await db.updateTable('products').set({sale_price_vnd:'10000'}).where('id','=',product).execute();
+  const invoice=await post('/pos/checkout',sale());
+  const found=await call('GET','/invoices/'+invoice.id+'/sales-return-options');
+  expect(found.statusCode,found.body).toBe(200);
+  expect(found.json()).toMatchObject({invoiceCode:invoice.code,lines:[{quantityRemaining:1,quantitySold:1,factor:1,unitPriceVnd:'10000'}]});
+  expect(found.body).not.toMatch(/cost|movementId|productId|customerId/iu);
+  const source=await db.transaction().execute(trx=>posReturnSource(trx,invoice.id));
+  expect(calculateReturn(source,[{invoiceLineId:source.lines[0]!.invoiceLineId,quantity:1}]).value).toBe(10000n);
+  expect(()=>calculateReturn(source,[{invoiceLineId:source.lines[0]!.invoiceLineId,quantity:2}])).toThrow('vượt lượng');
+  expect(()=>calculateReturn(source,[{invoiceLineId:randomUUID(),quantity:1}])).toThrow('không thuộc');
+  expect((await call('GET','/invoices/'+invoice.id+'/sales-return-options',undefined,staff)).statusCode).toBe(403);
+  expect((await call('GET','/invoices/'+randomUUID()+'/sales-return-options')).statusCode).toBe(409);
 });
