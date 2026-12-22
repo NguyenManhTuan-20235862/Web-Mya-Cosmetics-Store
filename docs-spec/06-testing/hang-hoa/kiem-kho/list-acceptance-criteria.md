@@ -5,6 +5,8 @@
 
 Chưa chạy kiểm thử. AC phụ thuộc mẫu xuất/in, RBAC, định giá, cân bằng và module nguồn chỉ nghiệm thu hoàn chỉnh sau khi giải quyết dependency. AC-IC-022 chỉ hủy DRAFT. 
 
+**Chặng 149.1 · quyết định 23/12/2026:** Không sửa tồn trực tiếp trên trang Hàng hóa. [FT-IC-018](../../../03-feature-specs/hang-hoa/kiem-kho/stocktake-actions.md) hoãn; AC-IC-074/075 và phần tự động từ Hàng hóa của AC-IC-077/078 không áp dụng cho phạm vi hiện tại. Điều chỉnh tồn qua phiếu kiểm kho riêng; giữ yêu cầu transaction, chống gửi trùng, snapshot và audit. AC-IC-022/045/058 bổ sung kiểm chứng ở database: cấm đổi trạng thái hoặc nội dung đã chốt, chỉ cho sửa ghi chú kèm phiên bản/thời điểm thay đổi.
+
 | Mã | Nội dung |
 | --- | --- |
 | AC-IC-001 | Menu Hàng hóa không có trang cha riêng |
