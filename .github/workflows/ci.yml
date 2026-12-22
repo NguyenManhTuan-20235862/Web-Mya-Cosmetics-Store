@@ -21,6 +21,9 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
+      # These fixed ports sit in the ephemeral range, so an outgoing connection can take one first.
+      - name: Reserve CI service ports
+        run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=55432,58022,58080,59000
       - uses: actions/setup-node@v7.2.0
         with:
           node-version-file: .node-version
