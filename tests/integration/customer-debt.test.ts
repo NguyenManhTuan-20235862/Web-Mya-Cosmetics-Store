@@ -1,3 +1,4 @@
+import {up as refundSourcesUp,down as refundSourcesDown} from '../../apps/server/migrations/083-pos-refund-sources.js';
 import { up as debtUp, down as debtDown } from '../../apps/server/migrations/071-customer-debt.js';
 import {createHash,randomUUID} from 'node:crypto';
 import {afterAll,beforeAll,expect,it} from 'vitest';
@@ -34,7 +35,7 @@ beforeAll(async()=>{
   root=makeDb(url.href);await root.schema.createSchema(schema).execute();
   url.searchParams.set('options','-csearch_path='+schema);
   db=makeDb(url.href);await migrate(db,schema);
-  await db.transaction().execute(async trx=>{await debtDown(trx);await debtUp(trx);});
+  await db.transaction().execute(async trx=>{await refundSourcesDown(trx);await debtDown(trx);await debtUp(trx);await refundSourcesUp(trx);});
   cfg={NODE_ENV:'test',LOCAL_POS_FIXTURE:'1',APP_ORIGIN:origin,API_HOST:'127.0.0.1',PORT:3000,DATABASE_URL:url.href,
     OIDC_ISSUER:origin,OIDC_CLIENT_ID:'fixture',OIDC_CLIENT_SECRET:'fixture',S3_REGION:'us-east-1',S3_BUCKET:'pos-test',
     PINO_LEVEL:'silent',WORKER_CONCURRENCY:1};
@@ -122,6 +123,17 @@ it('serializes competing collections and protects return offset after receipt al
   expect(returned).toMatchObject({debtOffsetVnd:'4000',refundDueVnd:'6000'});
   expect((await call('GET','/invoices/'+invoice.id)).json().receivableVnd).toBe('0');
   expect((await call('GET',path)).json()).toMatchObject({receivableVnd:'0',ledgerBalanceVnd:'-6000'});
+  const refundPath='/sales-returns/'+returned.id;
+  const options=(await call('GET',refundPath+'/refund-options')).json();
+  expect(options.receipts).toEqual([expect.objectContaining({maxVnd:'6000',method:'BANK'})]);
+  const cash=options.funds.find((f:{kind:string})=>f.kind==='CASH').id;
+  const refund={requestId:randomUUID(),receiptId:options.receipts[0].receiptId,accountId:cash,amountVnd:'6000',reason:'Hoan thuc te',confirmedDisbursed:true};
+  await post('/cashbook/vouchers',{requestId:randomUUID(),accountId:cash,direction:'receipt',amountVnd:'6000',confirmed:true,note:'Fixture',counterparty:'Fixture'},201);
+  const paid=await post(refundPath+'/refunds',refund);
+  expect(await post(refundPath+'/refunds',refund)).toEqual(paid);
+  expect((await call('GET',path)).json()).toMatchObject({receivableVnd:'0',ledgerBalanceVnd:'0'});
+  expect((await call('GET','/cashbook/reconciliation')).json().ok).toBe(true);
+
   await expect(db.transaction().execute(debtDown)).rejects.toThrow('Customer debt history exists');
   await expect(sql`insert into customer_debt_receipts(customer_id,account_id,amount_vnd,actor_id,posted_at,reason)
     values(${other},${bank},1,${actor},now(),'missing PT')`.execute(db)).rejects.toThrow('requires matching cashbook entry');

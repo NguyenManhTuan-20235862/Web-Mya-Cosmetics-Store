@@ -2406,6 +2406,7 @@
                     "refundDueVnd",
                     "paidRefundVnd",
                     "remainingVnd",
+                    "funds",
                     "receipts"
                   ],
                   "properties": {
@@ -2420,6 +2421,10 @@
                     },
                     "remainingVnd": {
                       "type": "string"
+                    },
+                    "funds": {
+                      "type": "array",
+                      "items": {"type":"object","required":["id","name","kind"],"properties":{"id":{"type":"string","format":"uuid"},"name":{"type":"string"},"kind":{"type":"string","enum":["CASH","BANK"]}}}
                     },
                     "receipts": {
                       "type": "array",
@@ -2551,6 +2556,9 @@
                   "receiptId": {
                     "type": "string",
                     "format": "uuid"
+                  },
+                  "accountId": {
+                    "type":"string","format":"uuid","description":"Admin-selected actual disbursement fund; omitted for legacy requests using original receipt account."
                   },
                   "requestId": {
                     "type": "string",

@@ -30,17 +30,20 @@ export async function verifiedReceipts(trx:DB,invoice:PosInvoice) {
   const cash=BigInt(invoice.cashVnd),bank=BigInt(invoice.bankVnd),debt=BigInt(invoice.originalDebtVnd);
   if(cash>0n&&invoice.cashId) expected.set(invoice.cashId,{amount:cash,method:'CASH'});
   if(bank>0n&&invoice.bankId) expected.set(invoice.bankId,{amount:bank,method:'BANK'});
-  const {rows}=await sql<{id:string;code:string;accountId:string;amountVnd:string;method:'CASH'|'BANK'}>`
-    select e.id,e.code,e.account_id as "accountId",e.amount_vnd::text as "amountVnd",a.kind as method
-    from cashbook_cash_entries e join cashbook_cash_accounts a on a.id=e.account_id
-    where e.invoice_id=${invoice.id} and e.amount_vnd>0
-      and (a.kind<>'CASH' or a.warehouse_id=${invoice.warehouseId})
-      and not exists(select 1 from cashbook_cash_entries v where v.reverses_id=e.id)
-    order by e.id`.execute(trx);
-  const {rows:[entryCount]}=await sql<{count:number}>`select count(*)::int as count from cashbook_cash_entries where invoice_id=${invoice.id}`.execute(trx);
-  if(entryCount!.count!==rows.length||(cash>0n)!==(invoice.cashId!==null)||(bank>0n)!==(invoice.bankId!==null)||
-     (cash>0n&&bank>0n&&invoice.cashId===invoice.bankId)||cash+bank+debt!==BigInt(invoice.totalVnd)||
-     rows.length!==expected.size||rows.some(r=>{
+  const {rows}=await sql<{id:string;code:string;accountId:string;amountVnd:string;method:'CASH'|'BANK';kind:string}>`
+    select e.id,e.code,s.account_id as "accountId",s.amount_vnd::text as "amountVnd",a.kind as method,s.source_kind as kind
+    from sales_pos_refund_sources s join cashbook_cash_entries e on e.id=s.receipt_id
+    join cashbook_cash_accounts a on a.id=s.account_id where s.invoice_id=${invoice.id} order by e.id`.execute(trx);
+  const direct=rows.filter(r=>r.kind==='DIRECT');
+  const deposit=rows.filter(r=>r.kind==='DEPOSIT').reduce((n,r)=>n+BigInt(r.amountVnd),0n);
+  const allocated=rows.filter(r=>r.kind==='DEBT_RECEIPT').reduce((n,r)=>n+BigInt(r.amountVnd),0n);
+  const {rows:[proof]}=await sql<{count:number;allocated:string}>`select
+    (select count(*)::int from cashbook_cash_entries where invoice_id=${invoice.id}) as count,
+    coalesce((select sum(amount_vnd) from customer_debt_allocations where invoice_id=${invoice.id}),0)::text as allocated`.execute(trx);
+  if(proof!.count!==direct.length||(cash>0n&&invoice.cashId===null)||(!invoice.bookingId&&(cash>0n)!==(invoice.cashId!==null))||
+     (bank>0n)!==(invoice.bankId!==null)||(cash>0n&&bank>0n&&invoice.cashId===invoice.bankId)||
+     cash+bank+debt+deposit!==BigInt(invoice.totalVnd)||deposit!==BigInt(invoice.depositVnd)||allocated!==BigInt(proof!.allocated)||allocated>debt||
+     new Set(rows.map(r=>r.id)).size!==rows.length||direct.length!==expected.size||direct.some(r=>{
        const leg=expected.get(r.accountId);
        return !leg||leg.amount!==BigInt(r.amountVnd)||leg.method!==r.method;
      })) throw new Problem(409,'SALES_RETURN_TENDER_UNVERIFIED','Khoản đã thu hoặc công nợ của hóa đơn không đối chiếu được.');

@@ -15084,6 +15084,13 @@ export interface operations {
                         refundDueVnd: string;
                         paidRefundVnd: string;
                         remainingVnd: string;
+                        funds: {
+                            /** Format: uuid */
+                            id: string;
+                            name: string;
+                            /** @enum {string} */
+                            kind: "CASH" | "BANK";
+                        }[];
                         receipts: {
                             /** Format: uuid */
                             receiptId: string;
@@ -15165,6 +15172,11 @@ export interface operations {
                 "application/json": {
                     /** Format: uuid */
                     receiptId: string;
+                    /**
+                     * Format: uuid
+                     * @description Admin-selected actual disbursement fund; omitted for legacy requests using original receipt account.
+                     */
+                    accountId?: string;
                     /** Format: uuid */
                     requestId: string;
                     amountVnd: string;

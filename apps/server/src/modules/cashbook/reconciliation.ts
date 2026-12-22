@@ -43,10 +43,10 @@ export async function reconcileCashbook(db:Kysely<Schema>) {
         left join lateral (
           select coalesce(-sum(v.amount_vnd),0) as paid,
             coalesce(bool_or(d.voucher_id is null or d.return_id<>r.id or v.amount_vnd>=0
-              or src.invoice_id is distinct from r.invoice_id or src.account_id is distinct from v.account_id
-              or src.amount_vnd<=0 or exists(select 1 from cashbook_cash_entries x where x.reverses_id=v.id)),false) as invalid
+              or allowed.receipt_id is null or src.amount_vnd<=0 or exists(select 1 from cashbook_cash_entries x where x.reverses_id=v.id)),false) as invalid
           from cashbook_cash_entries v left join sales_pos_return_disbursements d on d.voucher_id=v.id
-          left join cashbook_cash_entries src on src.id=d.receipt_id where v.return_id=r.id
+          left join cashbook_cash_entries src on src.id=d.receipt_id
+          left join sales_pos_refund_sources allowed on allowed.receipt_id=d.receipt_id and allowed.invoice_id=r.invoice_id where v.return_id=r.id
         ) settlement on true
         where p.debt_offset_vnd+p.refund_due_vnd<>r.refund_vnd or settlement.invalid or settlement.paid>p.refund_due_vnd)
       + (select count(*)::int from (
@@ -54,6 +54,11 @@ export async function reconcileCashbook(db:Kysely<Schema>) {
           join cashbook_cash_entries src on src.id=d.receipt_id group by d.receipt_id,src.amount_vnd
           having -sum(v.amount_vnd)>src.amount_vnd
         ) over_receipt)
+      + (select count(*)::int from (
+         select d.receipt_id,r.invoice_id from sales_pos_return_disbursements d join cashbook_cash_entries v on v.id=d.voucher_id
+          join sales_pos_returns r on r.id=d.return_id left join sales_pos_refund_sources src on src.receipt_id=d.receipt_id and src.invoice_id=r.invoice_id
+          group by d.receipt_id,r.invoice_id,src.amount_vnd having src.amount_vnd is null or -sum(v.amount_vnd)>src.amount_vnd
+        ) over_allocated)
       + (select count(*)::int from (
           select r.invoice_id from sales_pos_return_postings p join sales_pos_returns r on r.id=p.return_id
           left join sales_pos_receivables d on d.invoice_id=r.invoice_id

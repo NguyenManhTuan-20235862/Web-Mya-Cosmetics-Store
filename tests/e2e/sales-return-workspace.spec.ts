@@ -44,9 +44,10 @@ test('bán tại quầy, nhập lại một đơn vị rồi ghi phiếu chi ri�
   await page.getByRole('button',{name:'Lịch sử thanh toán'}).click();
   await expect(page.getByText('Không có phiếu chi đối chiếu.')).toBeVisible();
   await page.getByLabel('Phiếu thu nguồn').selectOption({index:1});
+  await page.getByLabel('Quỹ thực chi').selectOption({index:1});
   await page.getByLabel('Số tiền đã hoàn (VND)').fill('30000');
   await page.getByLabel('Lý do hoàn').fill('Đã trả tại quầy');
-  await page.getByLabel('Đã trả tiền thực tế qua quỹ của phiếu thu gốc').check();
+  await page.getByLabel('Đã trả tiền thực tế qua quỹ được chọn').check();
   await page.getByRole('button',{name:'Ghi phiếu chi'}).click();
   await expect(page.getByRole('status').filter({hasText:'Đã ghi phiếu chi PC'})).toBeVisible();
   const vouchers=await page.request.get(baseURL+'/api/v1/cashbook/vouchers');
@@ -120,9 +121,10 @@ test('mất phản hồi sau khi ghi hàng và tiền vẫn kiểm tra lại đ�
   await money.click();
   const refunds=await loseFirstResponse('**/api/v1/sales-returns/*/refunds');
   await page.getByLabel('Phiếu thu nguồn').selectOption({index:1});
+  await page.getByLabel('Quỹ thực chi').selectOption({index:1});
   await page.getByLabel('Số tiền đã hoàn (VND)').fill('10000');
   await page.getByLabel('Lý do hoàn').fill('Đã trả tại quầy');
-  await page.getByLabel('Đã trả tiền thực tế qua quỹ của phiếu thu gốc').check();
+  await page.getByLabel('Đã trả tiền thực tế qua quỹ được chọn').check();
   await page.getByRole('button',{name:'Ghi phiếu chi'}).click();
   const retryRefund=page.getByRole('button',{name:'Kiểm tra lại khoản hoàn'});
   await expect(retryRefund).toBeEnabled();

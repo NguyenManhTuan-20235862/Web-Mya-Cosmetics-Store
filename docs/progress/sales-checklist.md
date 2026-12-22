@@ -16,3 +16,9 @@
 - [ ] Đối soát quỹ, số dư đầu kỳ và dữ liệu thật trước khi vận hành. Rà riêng phạm vi Staff theo [nghiệm thu Sổ quỹ](../archive/stages-64-122/stage-98-cashbook-acceptance.md).
 - [ ] Kiểm công nợ hợp nhất và hoàn tiền sau thu COD. Đối chiếu [giới hạn giao hàng](../archive/stages-64-122/stage-110-delivery-acceptance.md) với [trả hàng bán](../archive/stages-64-122/stage-116-sales-return-acceptance.md).
 - [ ] Chỉ kết nối đơn website khi [ARC-07](arc-07-origin-draft.md) được duyệt. RET-002 vẫn hoãn.
+
+### Stage 151.3 — POS return financial sources (partial, fixture only)
+
+- Completed manual-booking invoices now return against their original stock movement and actual applied deposit receipts; no new receipt is made on conversion/return. POS customer debt receipts can fund refunds only up to the amount allocated to that invoice, after debt offset. Receipt totals and per-invoice allocations are reconciled.
+- Admin confirms actual disbursement separately and selects an active source fund; insufficient balance and repeated/mismatched requests remain guarded. Existing POS direct refund requests retain the original receipt-account fallback.
+- Delivery/COD-specific financial returns, carrier return with deposit excess, and production enablement are separate; this slice does not claim those complete.
