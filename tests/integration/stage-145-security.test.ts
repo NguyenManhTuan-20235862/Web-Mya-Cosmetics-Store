@@ -193,18 +193,12 @@ const adminOnly = [
   ['POST','/api/v1/purchase-returns/export'],
   ['POST','/api/v1/purchase-receipts/export'],
   ['GET','/api/v1/receipt-workspace-receivers'],
-  ['POST','/api/v1/pos/checkout'],
-  ['GET','/api/v1/pos/options'],
-  ['GET','/api/v1/pos/items'],
-  ['GET','/api/v1/pos/customers'],
   ['POST','/api/v1/sales-returns'],
   ['GET','/api/v1/sales-returns/{id}/refund-options'],
   ['POST','/api/v1/sales-returns/{id}/refunds'],
   ['GET','/api/v1/sales-returns'],
   ['GET','/api/v1/sales-returns/{id}'],
-  ['GET','/api/v1/invoices'],
   ['GET','/api/v1/invoices/{id}/sales-return-options'],
-  ['GET','/api/v1/invoices/{id}'],
   ['GET','/api/v1/settings/store-profile'],
   ['PATCH','/api/v1/settings/store-profile'],
   ['GET','/api/v1/settings/store-profile/logo'],
@@ -236,6 +230,15 @@ const adminOnly = [
   ['PATCH','/api/v1/suppliers/{id}'],
   ['POST','/api/v1/suppliers/export'],
   ['POST','/api/v1/supplier-groups'],
+] as const;
+// 151.5: explicitly granted counter routes remain deny-by-default and trial-only.
+const scopedCounter = [
+  ['POST','/api/v1/pos/checkout',422],
+  ['GET','/api/v1/pos/options',200],
+  ['GET','/api/v1/pos/items',422],
+  ['GET','/api/v1/pos/customers',200],
+  ['GET','/api/v1/invoices',200],
+  ['GET','/api/v1/invoices/{id}',404],
 ] as const;
 const disabledInProduction = [
   ['POST','/api/v1/reports/snapshots/{id}/export'],
@@ -322,12 +325,17 @@ it('denies every reviewed Admin-only route even with all Staff grants and closes
   const staffCookie=await account('STAFF');
   const token=staffCookie.slice('mya_session='.length);
   const {user_id}=await db.selectFrom('sessions').select('user_id').where('token_hash','=',createHash('sha256').update(token).digest('hex')).executeTakeFirstOrThrow();
+  for(const [method,path] of scopedCounter)expect((await send(dev,method,path,origin,staffCookie)).statusCode,path).toBe(403);
   const codes=await db.selectFrom('permissions').select('code').execute();
   await db.insertInto('user_permissions').values(codes.map(({code})=>({user_id,permission_code:code}))).execute();
   const failures:string[]=[];
   for(const [method,path] of adminOnly){
     const reply=await send(dev,method,path,origin,staffCookie);
     if(reply.statusCode!==403)failures.push(method+' '+path+': '+reply.statusCode);
+  }
+  for(const [method,path,status] of scopedCounter){
+    const reply=await send(dev,method,path,origin,staffCookie);
+    if(reply.statusCode!==status)failures.push('COUNTER '+method+' '+path+': '+reply.statusCode);
   }
   for(const [method,path] of disabledInProduction){
     const reply=await send(prod,method,path,'https://store.invalid',admin);
