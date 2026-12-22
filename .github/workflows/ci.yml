@@ -76,6 +76,12 @@ jobs:
         run: |
           docker compose -f infra/compose.yaml exec -T postgres createdb -U mya_dev mya_system_browser_test
           node tests/fixtures/run-system-flow-e2e.mjs
+      - name: Verify Staff counter sales and revocation in Chromium on an empty database
+        env:
+          TEST_DATABASE_URL: postgresql://mya_dev:mya_dev_local@127.0.0.1:55432/mya_counter_browser_test
+        run: |
+          docker compose -f infra/compose.yaml exec -T postgres createdb -U mya_dev mya_counter_browser_test
+          node tests/fixtures/run-counter-e2e.mjs
       - name: Verify delivery workflow in Chromium on an empty database
         env:
           TEST_DATABASE_URL: postgresql://mya_dev:mya_dev_local@127.0.0.1:55432/mya_delivery_browser_test
