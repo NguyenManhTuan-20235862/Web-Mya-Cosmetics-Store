@@ -1,8 +1,9 @@
-import { Body, Controller, Get, HttpCode, Inject, Param, Patch, Post, Put, Query, Req, Res } from '@nestjs/common';
+import { collectCustomerDebt, collectCustomerDebtInput, allocateCustomerDebt, allocateCustomerDebtInput, adjustCustomerDebt, adjustCustomerDebtInput, customerDebtSummary, debtHistoryInput } from '../../modules/parties/customer-debt.js';
+import { Body, Controller, Get, Header, HttpCode, Inject, Param, Patch, Post, Put, Query, Req, Res } from '@nestjs/common';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { type Kysely } from 'kysely';
 import { z } from 'zod';
-import { forbidden, hasPermission, requirePermissions } from '../../modules/identity/permissions.js';
+import { forbidden, hasPermission, requirePermissions, requireAdmin } from '../../modules/identity/permissions.js';
 import type { Auth } from '../../modules/identity/session.js';
 import { changeCustomerStatus, customerAddressInput, customerStatusInput, readCustomerAddresses, saveCustomerAddress } from '../../modules/parties/customer-addresses.js';
 import { readCustomerPolicy } from '../../modules/parties/customer-policy.js';
@@ -10,15 +11,16 @@ import { customerExportInput, exportCustomers } from '../../modules/parties/cust
 import { createCustomer, createCustomerInput, updateCustomer, updateCustomerInput } from '../../modules/parties/customer-profile.js';
 import { customerSearchInput, readCustomer, searchCustomers } from '../../modules/parties/customers.js';
 import type { Schema } from '../../platform/db.js';
-import { parse } from '../../platform/problem.js';
+import { parse, Problem } from '../../platform/problem.js';
 import { administrativeAreasQuery, listAdministrativeAreas } from '../../modules/administrative-areas/catalog.js';
-import { DB, AUTH } from '../tokens.js';
+import { DB, AUTH, LOCAL_BOOKING_POS } from '../tokens.js';
 
 @Controller()
 export class CustomersController {
   constructor(
     @Inject(DB) private readonly db: Kysely<Schema>,
     @Inject(AUTH) private readonly auth: Auth,
+    @Inject(LOCAL_BOOKING_POS) private readonly localBookingPos: boolean,
   ) {}
 
   @Post('api/v1/customers/search') @HttpCode(200)
@@ -96,6 +98,35 @@ export class CustomersController {
     return changeCustomerStatus(this.db, actor.id, parse(z.uuid(), id), input);
   }
 
+
+  private async debtAdmin(req: FastifyRequest, write=false) {
+    if(!this.localBookingPos)throw new Problem(404,'CUSTOMER_DEBT_DISABLED','Công nợ chỉ bật trong môi trường thử nghiệm cô lập.');
+    if(write)this.auth.checkOrigin(req);
+    const actor=await this.auth.require(req);
+    requireAdmin(actor);
+    return actor;
+  }
+
+  @Get('api/v1/customers/:id/debt') @Header('Cache-Control','no-store')
+  async debtSummary(@Req() req: FastifyRequest,@Param('id') id:string,@Query() query:unknown) {
+    await this.debtAdmin(req);
+    return customerDebtSummary(this.db,parse(z.uuid(),id),parse(debtHistoryInput,query));
+  }
+
+  @Post('api/v1/customers/:id/debt/receipts')
+  async debtCollect(@Req() req: FastifyRequest,@Param('id') id:string,@Body() body:unknown) {
+    return collectCustomerDebt(this.db,(await this.debtAdmin(req,true)).id,parse(z.uuid(),id),parse(collectCustomerDebtInput,body));
+  }
+
+  @Post('api/v1/customers/:id/debt/allocations')
+  async debtAllocate(@Req() req: FastifyRequest,@Param('id') id:string,@Body() body:unknown) {
+    return allocateCustomerDebt(this.db,(await this.debtAdmin(req,true)).id,parse(z.uuid(),id),parse(allocateCustomerDebtInput,body));
+  }
+
+  @Post('api/v1/customers/:id/debt/adjustments')
+  async debtAdjust(@Req() req: FastifyRequest,@Param('id') id:string,@Body() body:unknown) {
+    return adjustCustomerDebt(this.db,(await this.debtAdmin(req,true)).id,parse(z.uuid(),id),parse(adjustCustomerDebtInput,body));
+  }
 
   @Get('api/v1/customers/:id')
   async customerDetail(@Req() req: FastifyRequest, @Param('id') id: string) {

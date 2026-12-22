@@ -131,7 +131,7 @@ const customersRoute = {
   render: (access, id) => <Customers key={id} accountId={id} canReadContact={access.canReadCustomerContact}
     canCreate={access.canCreateCustomer} canEdit={access.canEditCustomer} canEditAddress={access.canEditCustomerAddress}
     canDeactivate={access.canDeactivateCustomer} canReactivate={access.canReactivateCustomer}
-    canExport={access.canExportCustomers} canManageSettings={access.isAdmin} />,
+    canExport={access.canExportCustomers} canManageSettings={access.isAdmin} debtEnabled={access.canAccessCashbook} />,
 } satisfies WorkspaceRoute;
 
 const employeesRoute = {

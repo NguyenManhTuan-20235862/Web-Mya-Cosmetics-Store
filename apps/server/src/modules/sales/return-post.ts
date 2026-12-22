@@ -65,6 +65,7 @@ export function receiveSalesReturn(db:Kysely<Schema>,actor:string,input:Input) {
     // Legacy and new returns share a unique request key, but are never treated as interchangeable.
     const {rows:[legacy]}=await sql<{id:string}>`select id from sales_pos_returns where created_by=${actor} and request_id=${input.requestId}`.execute(trx);
     if(legacy) returnConflict();
+    await sql`select c.id from customers c join sales_pos_invoices i on i.customer_id=c.id where i.id=${input.invoiceId} for update of c`.execute(trx);
     const source=await posReturnSource(trx,input.invoiceId,true);
     const {invoice}=source;
     await verifiedReceipts(trx,invoice);
@@ -74,7 +75,13 @@ export function receiveSalesReturn(db:Kysely<Schema>,actor:string,input:Input) {
       select coalesce(sum(p.debt_offset_vnd),0)::text as "offset",
         coalesce(bool_or(p.return_id is null),false) as unverified
       from sales_pos_returns r left join sales_pos_return_postings p on p.return_id=r.id where r.invoice_id=${invoice.id}`.execute(trx);
-    const remainingDebt=BigInt(invoice.originalDebtVnd)-BigInt(prior!.offset);
+    const {rows:[paid]}=await sql<{allocated:string;unapplied:boolean}>`
+      select coalesce((select sum(amount_vnd) from customer_debt_allocations where invoice_id=${invoice.id}),0)::text as allocated,
+        exists(select 1 from customer_debt_receipts r where r.customer_id=${invoice.customerId}
+          and r.amount_vnd>coalesce((select sum(a.amount_vnd) from customer_debt_allocations a where a.receipt_id=r.id),0)) as unapplied
+    `.execute(trx);
+    if(paid!.unapplied) throw new Problem(409,'SALES_RETURN_UNAPPLIED_RECEIPT','Cần phân bổ khoản thu công nợ còn dư trước khi trả hàng.');
+    const remainingDebt=BigInt(invoice.originalDebtVnd)-BigInt(prior!.offset)-BigInt(paid!.allocated);
     if(remainingDebt<0n||prior!.unverified) throw new Problem(409,'SALES_RETURN_DEBT_UNVERIFIED','Lịch sử trả hoặc cấn nợ chưa đối chiếu được.');
     const debt=value<remainingDebt?value:remainingDebt;
     const due=value-debt;
