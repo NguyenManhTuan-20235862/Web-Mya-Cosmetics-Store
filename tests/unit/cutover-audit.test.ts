@@ -47,3 +47,38 @@ it('uses KiotViet first, explicit Origin fallback only for missing value and fla
   expect(report.cross.costCandidates).toEqual({kiotViet:1,origin:1,missing:0,ambiguous:2});
   expect(report.sources[0].duplicateBarcodeRows).toBe(0);
 });
+
+it('blocks stock and cost comparison for different or missing units while retaining barcode checks',()=>{
+  const report=auditCutover({referenceDate:'2027-01-17',sources:[
+    {name:'Origin',snapshotAt,rows:[
+      {...row('o1','A','1','12','2'),unit:'Thỏi'},
+      {...row('o2','B','2','3','2'),unit:null},
+      {...row('o3','C','3','5','2'),unit:' HỘP '.normalize('NFD')},
+      {...row('o4','D','4','1','2'),unit:' '},
+    ]},
+    {name:'KiotViet',snapshotAt,rows:[row('k1','A','9','12','4'),row('k2','B','2','1',null),row('k3','C','3','2','0')]},
+  ]});
+  expect(report.cross).toMatchObject({unknownStockComparison:2,costCandidates:{kiotViet:1,origin:0,ambiguous:3,missing:0},
+    refs:{unitMismatch:[{origin:'o1',kiotViet:'k1'}],unitMissing:[{origin:'o2',kiotViet:'k2'},{origin:'o4',kiotViet:null}],
+      stockDifferences:[{origin:'o3',kiotViet:'k3'}],barcodeDifferences:[{origin:'o1',kiotViet:'k1'}]}});
+});
+
+it('lists opaque references for unique SKUs found in only one snapshot',()=>{
+  const report=auditCutover({referenceDate:'2027-01-17',sources:[
+    {name:'Origin',snapshotAt,rows:[row('o1','A','1','1','5')]},
+    {name:'KiotViet',snapshotAt,rows:[row('k1','B','2','1','6')]},
+  ]});
+  expect(report.cross).toMatchObject({originOnly:1,kiotVietOnly:1,refs:{originOnly:['o1'],kiotVietOnly:['k1']}});
+});
+
+it('counts expired positive lots separately from rows and preserves unknown lot coverage',()=>{
+  const report=auditCutover({referenceDate:'2027-01-17',sources:[
+    {name:'Origin',snapshotAt,rows:[row('o1','A','1','13','5',[
+      {quantity:'4',expiryDate:'2026-01-01'},{quantity:'8',expiryDate:'2027-01-16'},
+      {quantity:'0',expiryDate:'2027-01-16'},{quantity:'1',expiryDate:'2027-01-17'},
+    ])]},
+    {name:'KiotViet',snapshotAt,rows:[row('k1','A','1','13','5')]},
+  ]});
+  expect(report.sources[0].counts).toMatchObject({expiredLotCount:2,expiredSkuRows:1,expiredPositiveUnits:'12'});
+  expect(report.sources[1].counts.expiredLotCount).toBeNull();
+});

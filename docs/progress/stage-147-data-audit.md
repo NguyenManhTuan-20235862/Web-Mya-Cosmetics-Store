@@ -52,3 +52,10 @@ Ví dụ trên là **tổng hợp**, không phải số liệu của Mya. Ngày 
 | SKU chỉ có một nguồn, barcode/mã không thống nhất | Kiểm mapping theo nguồn và đơn vị; không coi cặp trùng tên là đồng nhất |
 
 Công cụ báo số hàng, nhóm duplicate và refs, so sánh chênh tồn/mã vạch giữa SKU candidate duy nhất, phân loại nguồn giá vốn đề xuất/thiếu/mơ hồ theo ADR; không sinh danh mục đầu kỳ. Kết quả không thay cho quyết định chủ shop và DATA-02–04.
+
+### Kiểm tra bổ sung sau review
+
+- Đối chiếu đơn vị sau khi bỏ khoảng trắng hai đầu, chuẩn hóa Unicode NFC và chuyển về chữ thường. Cặp SKU thiếu hoặc lệch đơn vị được ghi trong `cross.refs.unitMissing` hoặc `cross.refs.unitMismatch`. Vẫn kiểm mã vạch, nhưng chưa so tồn hay đề xuất giá vốn cho đến khi xác nhận đơn vị. Với SKU chỉ có ở một nguồn và thiếu đơn vị, giá vốn cũng được xếp vào nhóm chưa xác định.
+- `cross.refs.originOnly` và `cross.refs.kiotVietOnly` liệt kê mã tham chiếu từng dòng có SKU duy nhất chỉ xuất hiện ở một bên. SKU trùng vẫn nằm trong nhóm cần phân giải riêng.
+- `counts.expiredLotCount` đếm từng lô còn số lượng dương có HSD trước ngày tham chiếu. Hai lô 4 và 8 đơn vị cùng SKU cho kết quả 2 lô, 1 dòng SKU, 12 đơn vị. Khi thiếu toàn bộ dữ liệu lô, cả ba chỉ số là `null`. Nếu dữ liệu lô chưa đủ, chỉ tính phần đã xác minh và đọc kèm `expiryCoverage`.
+- [Kiểm thử đối soát](../../tests/unit/cutover-audit.test.ts) đạt 6/6 trên dữ liệu tổng hợp, gồm 3 ca hồi quy mới.

@@ -35,7 +35,7 @@ function checkSource(source,cutoverDate){
   exact(source,['name','snapshotAt','rows'],'source');
   if(!['Origin','KiotViet'].includes(source.name)||!validTimestamp(source.snapshotAt)||!Array.isArray(source.rows)||source.rows.length>MAX_ROWS)throw Error('Invalid source envelope');
   const counts={rows:source.rows.length,missingSku:0,invalidSku:0,missingBarcode:0,invalidBarcode:0,barcodeWhitespace:0,stockMissing:0,stockInvalid:0,negativeStock:0,
-    costMissing:0,costInvalid:0,explicitZeroCost:0,unitMissing:0,expiredSkuRows:0,expiredPositiveUnits:'0',lotDataAbsent:0,lotUnknownExpiryRows:0,lotInvalidQuantityRows:0,lotStockMismatch:0};
+    costMissing:0,costInvalid:0,explicitZeroCost:0,unitMissing:0,expiredSkuRows:0,expiredLotCount:0,expiredPositiveUnits:'0',lotDataAbsent:0,lotUnknownExpiryRows:0,lotInvalidQuantityRows:0,lotStockMismatch:0};
   const flagged=[];const sku=new Map(),barcodes=new Map(),refs=new Set();
   let expiredTotal=0n;
   for(const [i,row] of source.rows.entries()){
@@ -57,7 +57,8 @@ function checkSource(source,cutoverDate){
     else if(stock===null)flag('stockInvalid');else if(stock<0n)flag('negativeStock');
     const cost=costState(row.cost);
     if(cost==='missing')flag('costMissing');else if(cost==='invalid')flag('costInvalid');else if(cost==='zero')counts.explicitZeroCost++;
-    if(row.unit===null||row.unit.trim()==='')flag('unitMissing');
+    const unit=row.unit?.trim().normalize('NFC').toLowerCase()||null;
+    if(unit===null)flag('unitMissing');
     if(row.lots===null){counts.lotDataAbsent++;if(source.name==='Origin')issues.push('lotDataAbsent');}
     else{
       if(!Array.isArray(row.lots)||row.lots.length>10_000)throw Error('Invalid lot list');
@@ -68,14 +69,14 @@ function checkSource(source,cutoverDate){
         if(q===null||q<0n){invalidQuantity=true;continue;}
         lotTotal+=q;
         if(q>0n&&!validDate(lot.expiryDate)){unknownExpiry=true;continue;}
-        if(q>0n&&lot.expiryDate<cutoverDate)expired+=q;
+        if(q>0n&&lot.expiryDate<cutoverDate){counts.expiredLotCount++;expired+=q;}
       }
       if(invalidQuantity)flag('lotInvalidQuantityRows');
       if(unknownExpiry)flag('lotUnknownExpiryRows');
       if(!invalidQuantity&&stock!==null&&lotTotal!==stock)flag('lotStockMismatch');
       if(expired>0n){flag('expiredSkuRows');expiredTotal+=expired;}
     }
-    const record={ref:row.ref,skuKey,barcodeKey,stock,cost};
+    const record={ref:row.ref,skuKey,barcodeKey,unit,stock,cost};
     add(sku,skuKey,record);add(barcodes,barcodeKey,record);
     if(issues.length)flagged.push({ref:row.ref,issues});
   }
@@ -83,7 +84,7 @@ function checkSource(source,cutoverDate){
   const expiryCoverage=lotRowsObserved===0?'none':
     (counts.lotDataAbsent||counts.lotUnknownExpiryRows||counts.lotInvalidQuantityRows||counts.lotStockMismatch?'partial':'complete');
   counts.expiredPositiveUnits=lotRowsObserved===0?null:expiredTotal.toString();
-  if(lotRowsObserved===0)counts.expiredSkuRows=null;
+  if(lotRowsObserved===0){counts.expiredSkuRows=null;counts.expiredLotCount=null;}
   const duplicateSkuGroups=duplicates(sku),duplicateBarcodeGroups=duplicates(barcodes);
   return {report:{name:source.name,snapshotAt:source.snapshotAt,expiryCoverage,lotRowsObserved,counts,
     duplicateSkuGroups,duplicateSkuRows:duplicateSkuGroups.flat().length,
@@ -103,32 +104,45 @@ export function auditCutover(input){
   const missingSources=['Origin','KiotViet'].filter(s=>!sources.has(s));
   let cross=null;
   if(origin&&kv){
-    const refs={stockDifferences:[],barcodeDifferences:[],crossBarcodeConflict:[],ambiguousSku:[],missingBothCosts:[]};
+    const refs={originOnly:[],kiotVietOnly:[],unitMissing:[],unitMismatch:[],stockDifferences:[],barcodeDifferences:[],crossBarcodeConflict:[],ambiguousSku:[],missingBothCosts:[]};
     const costCandidates={kiotViet:0,origin:0,missing:0,ambiguous:0};
-    let matched=0,originOnly=0,kiotVietOnly=0,unknownStockComparison=0;
+    let matched=0,unknownStockComparison=0;
     for(const key of new Set([...origin.sku.keys(),...kv.sku.keys()])){
       const a=origin.sku.get(key)??[],b=kv.sku.get(key)??[];
       if(a.length>1||b.length>1){refs.ambiguousSku.push({origin:a.map(x=>x.ref),kiotViet:b.map(x=>x.ref)});costCandidates.ambiguous++;continue;}
-      if(a.length&&b.length){
+      const x=a[0],y=b[0];
+      const pair={origin:x?.ref??null,kiotViet:y?.ref??null};
+      if(x&&y){
         matched++;
-        const x=a[0],y=b[0];
+        if(x.barcodeKey!==y.barcodeKey)refs.barcodeDifferences.push(pair);
+      }else if(x)refs.originOnly.push(x.ref);
+      else refs.kiotVietOnly.push(y.ref);
+
+      // A SKU match alone cannot establish a common quantity or cost basis.
+      const missingUnit=x?.unit===null||y?.unit===null;
+      if(missingUnit||(x&&y&&x.unit!==y.unit)){
+        (missingUnit?refs.unitMissing:refs.unitMismatch).push(pair);
+        if(x&&y)unknownStockComparison++;
+        costCandidates.ambiguous++;
+        continue;
+      }
+      if(x&&y){
         if(x.stock===null||y.stock===null)unknownStockComparison++;
-        else if(x.stock!==y.stock)refs.stockDifferences.push({origin:x.ref,kiotViet:y.ref});
-        if(x.barcodeKey!==y.barcodeKey)refs.barcodeDifferences.push({origin:x.ref,kiotViet:y.ref});
-      }else if(a.length)originOnly++;else kiotVietOnly++;
+        else if(x.stock!==y.stock)refs.stockDifferences.push(pair);
+      }
       // A malformed cost is NOT missing and must not fall back silently. Zero is explicit.
-      const x=a[0],y=b[0],known=v=>v==='known'||v==='zero';
+      const known=v=>v==='known'||v==='zero';
       if(known(y?.cost))costCandidates.kiotViet++;
       else if(y?.cost==='invalid')costCandidates.ambiguous++;
       else if(known(x?.cost))costCandidates.origin++;
       else if(x?.cost==='invalid')costCandidates.ambiguous++;
-      else {costCandidates.missing++;refs.missingBothCosts.push({origin:x?.ref??null,kiotViet:y?.ref??null});}
+      else {costCandidates.missing++;refs.missingBothCosts.push(pair);}
     }
     for(const [barcode,a] of origin.barcodes){
       const b=kv.barcodes.get(barcode);
       if(b&&new Set([...a,...b].map(r=>r.skuKey)).size>1)refs.crossBarcodeConflict.push({origin:a.map(r=>r.ref),kiotViet:b.map(r=>r.ref)});
     }
-    cross={sameSnapshotInstant:Date.parse(origin.report.snapshotAt)===Date.parse(kv.report.snapshotAt),matchedUniqueSkuCandidate:matched,originOnly,kiotVietOnly,
+    cross={sameSnapshotInstant:Date.parse(origin.report.snapshotAt)===Date.parse(kv.report.snapshotAt),matchedUniqueSkuCandidate:matched,originOnly:refs.originOnly.length,kiotVietOnly:refs.kiotVietOnly.length,
       unknownStockComparison,costCandidates,counts:Object.fromEntries(Object.entries(refs).map(([k,v])=>[k,v.length])),refs};
   }
   return {mode:'read-only advisory audit; no writes/merge/import',referenceDate:input.referenceDate,missingSources,
