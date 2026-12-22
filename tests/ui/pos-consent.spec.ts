@@ -100,6 +100,76 @@ test('Giao hàng yêu cầu xác nhận lại sau mỗi lần đổi giỏ hoặ
   await expect(page.getByLabel('Người nhận')).toHaveValue('An');
 });
 
+
+test('POS tách hàng, khách, bảng giá, tiền và xác nhận giữa các giỏ; đóng cuối mở giỏ mới',async({page})=>{
+  const {approve}=await openCart(page);
+  const first=page.getByRole('region',{name:'Giỏ hóa đơn 1'});
+  await first.getByLabel('Tiền mặt khách đưa').fill('500');
+  await first.getByLabel('Chuyển khoản đã nhận').fill('1000');
+  await first.getByLabel('Tài khoản nhận').selectOption('bank1');
+  await approve();
+  await page.getByRole('button',{name:'Thêm hóa đơn',exact:true}).click();
+  const second=page.getByRole('region',{name:'Giỏ hóa đơn 2'});
+  await expect(second).toBeVisible();
+  await expect(first).toHaveCount(0);
+  await expect(second.getByText('Khách: Khách lẻ')).toBeVisible();
+  await expect(second.getByLabel('Tiền mặt khách đưa')).toHaveValue('');
+  await expect(second.getByLabel('Chuyển khoản đã nhận')).toHaveValue('');
+  await expect(second.getByLabel('Bảng giá')).toHaveValue('');
+  await second.getByLabel('Bảng giá').selectOption('list');
+  await second.getByLabel('Hàng hóa (F3)').fill('Son');
+  await second.getByRole('button',{name:/^M1/}).click();
+  await second.getByLabel('Số lượng').fill('2');
+  await second.getByLabel('Khách hàng (F4)').fill('KH2');
+  await second.getByRole('button',{name:/^KH2/}).click();
+  await second.getByLabel('Tiền mặt khách đưa').fill('20000');
+  await second.getByLabel(/Xác nhận khoản/).check();
+  await expect(second.getByRole('button',{name:'Ghi nhận hóa đơn'})).toBeEnabled();
+  await page.getByRole('button',{name:'Hóa đơn 1',exact:true}).click();
+  await expect(first.getByLabel('Số lượng')).toHaveValue('1');
+  await expect(first.getByText(/Khách: KH1 .*An/)).toBeVisible();
+  await expect(first.getByLabel('Bảng giá')).toHaveValue('');
+  await expect(first.getByLabel('Tiền mặt khách đưa')).toHaveValue('500');
+  await expect(first.getByLabel('Chuyển khoản đã nhận')).toHaveValue('1000');
+  await expect(first.getByLabel('Tài khoản nhận')).toHaveValue('bank1');
+  await expect(first.getByLabel(/Xác nhận khoản/)).toBeChecked();
+  await first.getByLabel('Tiền mặt khách đưa').press('F3');
+  await expect(first.getByLabel('Hàng hóa (F3)')).toBeFocused();
+  await page.getByRole('button',{name:'Hóa đơn 2',exact:true}).click();
+  await expect(second.getByText(/Khách: KH2 .*Ba/)).toBeVisible();
+  await expect(second.getByLabel('Số lượng')).toHaveValue('2');
+  await expect(second.getByLabel('Bảng giá')).toHaveValue('list');
+  await expect(second.getByLabel('Tiền mặt khách đưa')).toHaveValue('20000');
+  await expect(second.getByLabel('Chuyển khoản đã nhận')).toHaveValue('');
+  await expect(second.getByLabel(/Xác nhận khoản/)).toBeChecked();
+  page.once('dialog',dialog=>dialog.dismiss());
+  await page.getByRole('button',{name:'Đóng hóa đơn 2',exact:true}).click();
+  await expect(second).toBeVisible();
+  page.once('dialog',dialog=>dialog.accept());
+  await page.getByRole('button',{name:'Đóng hóa đơn 2',exact:true}).click();
+  await expect(first).toBeVisible();
+  page.once('dialog',dialog=>dialog.accept());
+  await page.getByRole('button',{name:'Đóng hóa đơn 1',exact:true}).click();
+  const fresh=page.getByRole('region',{name:'Giỏ hóa đơn 3'});
+  await expect(fresh.getByText('Chưa có hàng.')).toBeVisible();
+  await expect(fresh.getByLabel('Tiền mặt khách đưa')).toHaveValue('');
+});
+
+test('POS không đổi hoặc đóng giỏ trong lúc giữ yêu cầu thanh toán chưa rõ kết quả',async({page})=>{
+  await page.route('**/api/v1/pos/checkout',route=>route.fulfill({status:503,json:{detail:'Tạm gián đoạn'}}));
+  const {submit}=await openCart(page);
+  await page.getByRole('button',{name:'Thêm hóa đơn',exact:true}).click();
+  await page.getByRole('button',{name:'Hóa đơn 1',exact:true}).click();
+  const first=page.getByRole('region',{name:'Giỏ hóa đơn 1'});
+  await first.getByLabel(/Ghi phải thu/).check();
+  await first.getByLabel(/Xác nhận khoản/).check();
+  await submit.click();
+  await expect(page.getByRole('button',{name:'Kiểm tra lại giao dịch'})).toBeVisible();
+  for(const name of ['Hóa đơn 2','Đóng hóa đơn 1','Đóng hóa đơn 2','Thêm hóa đơn']) {
+    await expect(page.getByRole('button',{name,exact:true})).toBeDisabled();
+  }
+});
+
 test('POS không tự bán nhanh khi lỗi thiết lập và tải lại đúng chế độ',async({page})=>{
   await page.route('**/api/v1/session',r=>r.fulfill({json:{id:'admin',role:'ADMIN',displayName:'Admin',permissions:[],cashbookWorkspace:true}}));
   await page.route('**/api/v1/pos/options',r=>r.fulfill({json:{warehouses:[],priceLists:[],banks:[]}}));
