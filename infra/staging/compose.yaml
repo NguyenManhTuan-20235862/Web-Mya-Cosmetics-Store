@@ -1,0 +1,117 @@
+# Isolated staging reference, never an overlay of infra/compose.yaml.
+# Run only on the approved staging host with an explicit env file and TLS proxy.
+name: mya-store-staging
+
+x-store-env: &store-env
+  NODE_ENV: production
+  API_HOST: 0.0.0.0
+  PORT: "3000"
+  APP_ORIGIN: "${STAGE_APP_ORIGIN:?Set authorized HTTPS Store origin}"
+  DATABASE_URL: "postgresql://mya_stage_app:${STAGE_PG_APP_PASSWORD:?Provision stage runtime role}@postgres:5432/mya_stage"
+  OIDC_ISSUER: "${STAGE_KEYCLOAK_ORIGIN:?Set authorized HTTPS Keycloak origin}/realms/mya-staging"
+  OIDC_CLIENT_ID: mya-stage-web
+  OIDC_CLIENT_SECRET: "${STAGE_OIDC_CLIENT_SECRET:?Provision distinct stage client}"
+  STAFF_CLIENT_ID: mya-stage-staff
+  STAFF_CLIENT_SECRET: "${STAGE_STAFF_CLIENT_SECRET:?Provision stage management client}"
+  S3_REGION: us-east-1
+  S3_BUCKET: mya-store-stage-private
+  S3_ENDPOINT: http://storage:9000
+  S3_ACCESS_KEY: "${STAGE_S3_APP_ACCESS_KEY:?Provision restricted app principal}"
+  S3_SECRET_KEY: "${STAGE_S3_APP_SECRET_KEY:?Provision restricted app principal}"
+  PINO_LEVEL: info
+  WORKER_CONCURRENCY: "2"
+
+services:
+  postgres:
+    image: postgres:18.4-bookworm
+    restart: "no"
+    environment:
+      POSTGRES_USER: mya_stage_owner
+      POSTGRES_PASSWORD: "${STAGE_PG_OWNER_PASSWORD:?Provide stage bootstrap database password}"
+      POSTGRES_DB: mya_stage
+    volumes:
+      - stage_db:/var/lib/postgresql
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U mya_stage_owner -d mya_stage']
+      interval: 5s
+      timeout: 4s
+      retries: 20
+  identity-db:
+    image: postgres:18.4-bookworm
+    restart: "no"
+    environment:
+      POSTGRES_USER: keycloak_stage
+      POSTGRES_PASSWORD: "${STAGE_KEYCLOAK_DB_PASSWORD:?Provide separate identity DB password}"
+      POSTGRES_DB: keycloak_stage
+    volumes:
+      - stage_identity_db:/var/lib/postgresql
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U keycloak_stage -d keycloak_stage']
+      interval: 5s
+      timeout: 4s
+      retries: 20
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.8.2
+    restart: "no"
+    command: [start]
+    environment:
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://identity-db:5432/keycloak_stage
+      KC_DB_USERNAME: keycloak_stage
+      KC_DB_PASSWORD: "${STAGE_KEYCLOAK_DB_PASSWORD:?Provide separate identity DB password}"
+      KC_HOSTNAME: "${STAGE_KEYCLOAK_ORIGIN:?Set authorized HTTPS Keycloak origin}"
+      KC_HOSTNAME_STRICT: "true"
+      KC_HTTP_ENABLED: "true"
+      KC_PROXY_HEADERS: xforwarded
+      KC_BOOTSTRAP_ADMIN_USERNAME: stage-bootstrap
+      KC_BOOTSTRAP_ADMIN_PASSWORD: "${STAGE_KEYCLOAK_BOOTSTRAP_PASSWORD:?Provision temporary stage admin}"
+    ports: ['127.0.0.1:56880:8080']
+    depends_on:
+      identity-db:
+        condition: service_healthy
+  storage:
+    image: rustfs/rustfs:1.0.6
+    restart: "no"
+    environment:
+      RUSTFS_ACCESS_KEY: "${STAGE_S3_ADMIN_ACCESS_KEY:?Provide separate stage storage admin}"
+      RUSTFS_SECRET_KEY: "${STAGE_S3_ADMIN_SECRET_KEY:?Provide separate stage storage admin}"
+      RUSTFS_CONSOLE_ENABLE: "false"
+    ports: ['127.0.0.1:56900:9000']
+    volumes:
+      - stage_objects:/data
+  migrate:
+    image: "${STAGE_API_IMAGE:?Use verified API image for the chosen commit}"
+    restart: "no"
+    profiles: [migration]
+    environment:
+      <<: *store-env
+      DATABASE_URL: "postgresql://mya_stage_owner:${STAGE_PG_OWNER_PASSWORD:?Provide stage DDL credential}@postgres:5432/mya_stage"
+    command: [node, apps/server/dist/src/bootstrap/migrate.js]
+    depends_on:
+      postgres:
+        condition: service_healthy
+  api:
+    image: "${STAGE_API_IMAGE:?Use verified API image for the chosen commit}"
+    restart: "no"
+    environment: *store-env
+    ports: ['127.0.0.1:56300:3000']
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ['CMD', 'node', '-e', "fetch('http://127.0.0.1:3000/health/ready').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+  worker:
+    image: "${STAGE_WORKER_IMAGE:?Use verified worker image for the chosen commit}"
+    restart: "no"
+    environment: *store-env
+    depends_on:
+      api:
+        condition: service_healthy
+
+volumes:
+  stage_db:
+  stage_identity_db:
+  stage_objects:
