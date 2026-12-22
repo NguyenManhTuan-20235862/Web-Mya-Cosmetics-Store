@@ -157,6 +157,13 @@ Chỉ Admin được truy cập. Mọi lệnh ghi cần Origin của Store và p
 
 Nếu nhận 503 STAFF_SYNC_FAILED lúc khóa, Store đã khóa tài khoản. Gửi lại cùng lệnh khóa để đồng bộ Keycloak. Khi mất phản hồi tạo tài khoản, kiểm tra cả hai hệ thống trước khi thử lại. Nếu chỉ có bản ghi bên Keycloak, đối soát bằng ID trước khi xử lý, không tự ghép theo tên.
 
+## Mẫu và xem trước nhập XLSX phiếu nhập
+
+- `GET /api/v1/receipt-import-template` tải mẫu riêng `NhapHang_Mau.xlsx` (một sheet Nhập hàng, sáu cột: Mã đơn vị hàng, Số lượng, Đơn giá, Loại giảm giá, Giá trị giảm giá, Ghi chú). Cần đồng thời `purchase.view` và `purchase.create`.
+- Mã đơn vị cơ bản là SKU (văn bản để giữ số 0 đầu); mã đơn vị quy đổi là `SKU:UUID-đơn-vị` hiển thị cạnh kết quả tìm hàng. Mã được đối chiếu chính xác với SKU và đơn vị đang hoạt động; không tự sinh SKU.
+- `POST /api/v1/receipt-import/preview` nhận tối đa 100 dòng JSON đã đọc từ XLSX, kèm số dòng vật lý (2–101); cần cùng hai quyền và Origin hợp lệ. Trả `items` và `errors`; có lỗi thì `items` rỗng, không ghi dữ liệu. Giá trống là `null`, 0 là chuỗi `"0"`; giảm giá là `AMOUNT` (VND) hoặc `PERCENT` (%).
+- Trùng mã trong file bị từ chối, kể cả mã SKU cơ bản và alias SKU:UUID cơ bản. Khi trùng dòng đang có, UI cho chọn bỏ qua hoặc ghi đè, không cộng số lượng tự động. Chỉ áp vào form nháp; sau đó dùng API tạo/sửa phiếu workspace đã có và kiểm tra lại quyền, dữ liệu. Không hoàn thành phiếu trong luồng import.
+
 ## Dữ liệu mẫu tạo phiếu nhập
 
 ```json

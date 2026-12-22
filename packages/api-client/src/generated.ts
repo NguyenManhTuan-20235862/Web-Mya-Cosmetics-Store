@@ -8847,6 +8847,132 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/receipt-import-template": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Tải mẫu XLSX Nhập hàng · purchase.view + purchase.create */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Tệp mẫu */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                    };
+                };
+                /** @description Không có quyền hoặc yêu cầu lỗi */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/receipt-import/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Kiểm mọi dòng XLSX trước khi áp dụng vào phiếu nháp, không ghi dữ liệu; purchase.view + purchase.create, kiểm Origin */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        lines: {
+                            row: number;
+                            code: string;
+                            quantity: number;
+                            unitPriceMinor: string | null;
+                            /** @enum {string} */
+                            discountType: "AMOUNT" | "PERCENT";
+                            discountValue: string;
+                            note: string;
+                        }[];
+                    };
+                };
+            };
+            responses: {
+                /** @description Dòng hợp lệ hoặc lỗi toàn bộ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            items: {
+                                row: number;
+                                code: string;
+                                quantity: number;
+                                unitPriceMinor: string | null;
+                                /** @enum {string} */
+                                discountType: "AMOUNT" | "PERCENT";
+                                discountValue: string;
+                                note: string;
+                                /** Format: uuid */
+                                productId: string;
+                                sku: string;
+                                name: string;
+                                /** Format: uuid */
+                                unitId: string | null;
+                                unitName: string | null;
+                                factor: number;
+                                isBase: boolean;
+                            }[];
+                            errors: string[];
+                        };
+                    };
+                };
+                /** @description Không có quyền hoặc yêu cầu lỗi */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/receipt-workspace-products": {
         parameters: {
             query?: never;
