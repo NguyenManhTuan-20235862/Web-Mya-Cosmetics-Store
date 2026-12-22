@@ -5,8 +5,8 @@ import { formatVnd,useCashbookRequest } from '../cashbook/cashbook-request.js';
 import { BookingCashTest } from './BookingCashTest.js';
 
 type Mode='receive'|'refund'|'cancel-refund'|'cancel-keep';
-export function BookingDepositPanel({id,version,code,gross,warehouses,disabled,onSuccess,onChanged}:{
-  id:string;version:number | undefined;code:string;gross:bigint;warehouses:{id:string;name:string}[];disabled:boolean;
+export function BookingDepositPanel({id,version,code,gross,warehouses,disabled,allowCounter=true,onSuccess,onChanged}:{
+  id:string;version:number | undefined;code:string;gross:bigint;warehouses:{id:string;name:string}[];disabled:boolean;allowCounter?:boolean;
   onSuccess:(code:string)=>Promise<void>;onChanged:()=>Promise<unknown>;
 }) {
   const cache=useQueryClient(),request=useCashbookRequest();
@@ -74,7 +74,7 @@ export function BookingDepositPanel({id,version,code,gross,warehouses,disabled,o
       {result && <p role="status">{result}</p>}
       {mutation.error && <p role="alert">{mutation.error.message}</p>}
     </details>
-    {info.data.canPost && remaining>=0n && warehouses.length>0 && <BookingCashTest key={version} bookingId={id} version={version}
+    {allowCounter && info.data.canPost && remaining>=0n && warehouses.length>0 && <BookingCashTest key={version} bookingId={id} version={version}
       code={code} warehouses={warehouses} disabled={disabled||mutation.isPending} amount={remaining} appliedDeposit={deposit}
       onSuccess={async invoice=>{await cache.invalidateQueries({queryKey:['cashbook']});await onSuccess(invoice);}}/>}
   </>;

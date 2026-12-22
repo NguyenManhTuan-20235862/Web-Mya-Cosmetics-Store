@@ -17,26 +17,26 @@ export async function readDailyGoods(trx:Transaction<Schema>,scope:{owner:string
   const {rows}=await sql<Line>`
     with events as (
       select l.id,i.code,i.completed_at as at,'Bán tại quầy'::text as kind,l.sku,l.name,l.product_id,i.warehouse_id,
-        l.quantity_base::bigint as units,l.quantity::numeric*l.unit_price_vnd as amount,
+        l.quantity_base::bigint as units,coalesce(l.net_vnd,l.quantity::numeric*l.unit_price_vnd) as amount,
         i.id as document_id,l.id as line_id,'POS_SALE'::text as movement_kind,'POS_INVOICE'::text as document_type,null::uuid as source_id
       from sales_pos_invoices i join sales_pos_invoice_lines l on l.invoice_id=i.id
       where i.completed_at>=${lower} and i.completed_at<${upper} and (${owner}::uuid is null or i.created_by=${owner})
       union all
       select rl.id,r.code,r.completed_at,'Trả hàng bán',l.sku,l.name,l.product_id,i.warehouse_id,
-        -rl.quantity_base::bigint,-rl.quantity::numeric*l.unit_price_vnd,r.id,rl.id,'SALES_RETURN','SALES_RETURN',rl.source_movement_id
+        -rl.quantity_base::bigint,-coalesce(rl.net_vnd,rl.quantity::numeric*l.unit_price_vnd),r.id,rl.id,'SALES_RETURN','SALES_RETURN',rl.source_movement_id
       from sales_pos_returns r join sales_pos_return_lines rl on rl.return_id=r.id
       join sales_pos_invoice_lines l on l.id=rl.invoice_line_id and l.invoice_id=r.invoice_id
       join sales_pos_invoices i on i.id=l.invoice_id
       where r.completed_at>=${lower} and r.completed_at<${upper} and (${owner}::uuid is null or r.created_by=${owner})
       union all
       select l.id,i.code,i.created_at,'Bán giao hàng',l.sku,l.name,l.product_id,i.warehouse_id,
-        l.quantity_base::bigint,l.quantity::numeric*l.unit_price_vnd,h.id,l.id,'PICKUP','SHIPMENT',null::uuid
+        l.quantity_base::bigint,coalesce(l.net_vnd,l.quantity::numeric*l.unit_price_vnd),h.id,l.id,'PICKUP','SHIPMENT',null::uuid
       from delivery_invoices i join shipments h on h.invoice_id=i.id join delivery_invoice_lines l on l.invoice_id=i.id
       where i.created_at>=${lower} and i.created_at<${upper} and i.status<>'CANCELLED'
         and (${owner}::uuid is null or i.created_by=${owner})
       union all
       select x.source_movement_id,h.code,r.received_at,'Chuyển hoàn',l.sku,l.name,l.product_id,i.warehouse_id,
-        -x.good_quantity::bigint*l.factor,-x.good_quantity::numeric*l.unit_price_vnd,h.id,l.id,'DELIVERY_RETURN','SHIPMENT',x.source_movement_id
+        -x.good_quantity::bigint*l.factor,-round(coalesce(l.net_vnd,l.quantity::numeric*l.unit_price_vnd)*x.good_quantity/l.quantity),h.id,l.id,'DELIVERY_RETURN','SHIPMENT',x.source_movement_id
       from shipment_returns r join shipments h on h.id=r.shipment_id join delivery_invoices i on i.id=h.invoice_id
       join shipment_return_items x on x.shipment_id=r.shipment_id
       join delivery_invoice_lines l on l.id=x.invoice_line_id and l.invoice_id=i.id

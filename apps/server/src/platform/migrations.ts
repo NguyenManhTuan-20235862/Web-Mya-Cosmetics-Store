@@ -1,3 +1,4 @@
+import {up as salesPricing,down as rollbackSalesPricing} from '../../migrations/080-sales-pricing.js';
 import { up as customerDebt, down as rollbackCustomerDebt } from '../../migrations/071-customer-debt.js';
 import {up as supplierDebtReversals,down as rollbackSupplierDebtReversals} from '../../migrations/082-supplier-debt-reversals.js';
 import { up as staffCounterPermissions, down as rollbackStaffCounterPermissions } from '../../migrations/084-staff-counter-permissions.js';
@@ -154,6 +155,7 @@ export const migrations = {
   '069_price_list_formula': { up: priceListFormula, down: rollbackPriceListFormula },
   '070_audit_log_indexes': { up: auditLogIndexes, down: rollbackAuditLogIndexes },
   '071_customer_debt': { up: customerDebt, down: rollbackCustomerDebt },
+  '080_sales_pricing': {up:salesPricing,down:rollbackSalesPricing},
   '081_shipment_assignment': {up:shipmentAssignment,down:rollbackShipmentAssignment},
   '082_supplier_debt_reversals': { up: supplierDebtReversals, down: rollbackSupplierDebtReversals },
   '084_staff_counter_permissions': { up: staffCounterPermissions, down: rollbackStaffCounterPermissions },

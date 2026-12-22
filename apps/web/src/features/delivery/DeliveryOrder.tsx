@@ -5,8 +5,8 @@ import {formatVnd} from '../cashbook/cashbook-request.js';
 
 type Input=paths['/api/v1/delivery-invoices']['post']['requestBody']['content']['application/json'];
 type Result=paths['/api/v1/delivery-invoices']['post']['responses'][200]['content']['application/json'];
-type Cart=Pick<Input,'warehouseId'|'priceListId'|'lines'>&{customerId?:string};
-export function DeliveryOrder({cart,goods,locked,lock,complete}:{cart:Cart;goods:bigint;locked:boolean;lock:(v:boolean)=>void;complete:(r:Result)=>void}) {
+type Cart=Pick<Input,'warehouseId'|'priceListId'|'lines'|'documentDiscount'|'bookingId'|'expectedBookingVersion'>&{customerId?:string};
+export function DeliveryOrder({cart,goods,deposit=0n,validPricing=true,locked,lock,complete}:{cart:Cart;goods:bigint;deposit?:bigint;validPricing?:boolean;locked:boolean;lock:(v:boolean)=>void;complete:(r:Result)=>void}) {
   const cache=useQueryClient();
   const [form,edit]=useState({recipient:'',phone:'',address:'',shipping:'0',expectedAt:''});
   const [approvedCart,confirm]=useState<string|false>(false),[pending,wait]=useState(false),[error,show]=useState('');
@@ -16,7 +16,7 @@ export function DeliveryOrder({cart,goods,locked,lock,complete}:{cart:Cart;goods
   const consent=approvedCart===cartKey;
   if(approvedCart&&!consent)confirm(false);
   const total=goods+BigInt(form.shipping||'0');
-  const ready=!!cart.customerId&&!!cart.warehouseId&&cart.lines.length>0&&cart.lines.length<=100
+  const ready=validPricing&&!!cart.customerId&&!!cart.warehouseId&&cart.lines.length>0&&cart.lines.length<=100
     &&form.recipient.trim()&&/^\+?[0-9]{7,15}$/u.test(form.phone.trim())&&form.address.trim()
     &&total<=999999999999999999n&&consent;
   async function send() {
@@ -48,7 +48,7 @@ export function DeliveryOrder({cart,goods,locked,lock,complete}:{cart:Cart;goods
         edit({...form,[key]:e.target.value});confirm(false);
       }}/></label>)}<label className="field">Dự kiến giao (giờ Việt Nam)<input type="datetime-local" disabled={locked}
         value={form.expectedAt} onChange={e=>{edit({...form,expectedAt:e.target.value});confirm(false);}}/></label></div>
-    <p>COD dự kiến: {formatVnd(String(total))}</p>
+    <p>COD dự kiến: {formatVnd(String(total-deposit))}</p>
     <label><input type="checkbox" disabled={locked} checked={consent} onChange={e=>confirm(e.target.checked?cartKey:false)}/> Xác nhận lập hóa đơn và vận đơn Chờ xử lý</label>{' '}
     <button type="button" className="button" disabled={pending||(!attempt&&!ready)} onClick={()=>void send()}>
       {pending?'Đang lưu…':attempt?'Kiểm tra lại yêu cầu':'Lập hóa đơn giao hàng'}</button>

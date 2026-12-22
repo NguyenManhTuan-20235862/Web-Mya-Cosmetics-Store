@@ -54,7 +54,7 @@ export function InvoiceDirectory({canSell=true,canDelivery=true,canPrint=true,ca
       {detail.data&&!detail.error&&<><h2>Hóa đơn {detail.data.code}</h2><p>Hoàn thành · {stamp.format(new Date(detail.data.completedAt))}</p>
       <p>{detail.data.customerCode} {detail.data.customerName??'Không có hồ sơ khách'}</p>
       {detail.data.bookingCode&&<p>Phiếu đặt {detail.data.bookingCode}</p>}
-      <ul>{detail.data.lines.map(l=><li key={l.id}>{l.sku} · {l.name} · {l.quantity} {l.unitName} × {formatVnd(l.unitPriceVnd)}</li>)}</ul>
+      <ul>{detail.data.lines.map(l=><li key={l.id}>{l.sku} · {l.name} · {l.quantity} {l.unitName} × {formatVnd(l.unitPriceVnd)} {l.netVnd!==undefined&&<> · {formatVnd(l.netVnd)}</>}</li>)}</ul>
       <strong>Tổng tiền: {formatVnd(detail.data.totalVnd)}</strong>
       {detail.data.receivableVnd&&<p>Còn phải thu theo hóa đơn: {formatVnd(detail.data.receivableVnd)}</p>}
       {canPrint&&<p><Link to={invoiceWorkspacePath+'/'+id+'/print/k80'}>In K80</Link>{' · '}<Link to={invoiceWorkspacePath+'/'+id+'/print/a4'}>In A4</Link></p>}</>}

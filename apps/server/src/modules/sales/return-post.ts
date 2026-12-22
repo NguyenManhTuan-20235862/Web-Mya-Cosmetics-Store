@@ -91,10 +91,10 @@ export function receiveSalesReturn(db:Kysely<Schema>,actor:string,input:Input) {
     await postStock(trx,{kind:'SALES_RETURN',warehouseId:invoice.warehouseId,documentId:id,postedAt:at},posted);
     await sql`insert into sales_pos_returns(id,invoice_id,created_by,request_id,input_hash,reason,code,refund_vnd,completed_at)
       values(${id},${invoice.id},${actor},${input.requestId},${hash},${input.reason},${code},${String(value)},${at})`.execute(trx);
-    await sql`insert into sales_pos_return_lines(id,return_id,invoice_line_id,quantity,quantity_base,source_movement_id)
-      select x.id,${id},x.line,x.qty,x.base,x.source
-      from jsonb_to_recordset(${JSON.stringify(posted.map(l=>({id:l.lineId,line:l.invoiceLineId,qty:l.quantity,base:l.quantityBase,source:l.sourceMovementId})))}::jsonb)
-      as x(id uuid,line uuid,qty int,base int,source uuid)`.execute(trx);
+    await sql`insert into sales_pos_return_lines(id,return_id,invoice_line_id,quantity,quantity_base,source_movement_id,net_vnd)
+      select x.id,${id},x.line,x.qty,x.base,x.source,x.net
+      from jsonb_to_recordset(${JSON.stringify(posted.map(l=>({id:l.lineId,line:l.invoiceLineId,qty:l.quantity,base:l.quantityBase,source:l.sourceMovementId,net:l.netVnd})))}::jsonb)
+      as x(id uuid,line uuid,qty int,base int,source uuid,net numeric)`.execute(trx);
     await sql`insert into sales_pos_return_postings(return_id,debt_offset_vnd,refund_due_vnd)
       values(${id},${String(debt)},${String(due)})`.execute(trx);
     await trx.insertInto('audit_logs').values({actor_id:actor,entity_id:id,action:'sales_return.received',

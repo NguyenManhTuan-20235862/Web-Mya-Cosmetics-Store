@@ -522,6 +522,29 @@ it('applies daily report owner and field access to read, totals, export and revo
   expect((await call('POST',scoped+'/export',{format:'csv'},staff)).statusCode).toBe(403);
 });
 
+it('persists exact line and document discounts; returns cumulative net without unlocking source prices',async()=>{
+  const discountProduct=(await db.insertInto('products').values({sku:'DISCOUNT-TEST',name:'Discount fixture',base_unit_id:unit,sale_price_vnd:'10000'}).returning('id').executeTakeFirstOrThrow()).id;
+  await db.transaction().execute(trx=>postStock(trx,{kind:'OPENING',warehouseId:warehouse,documentId:randomUUID()},[{lineId:randomUUID(),productId:discountProduct,quantityBase:4,unitCost:'2000'}]));
+  const discountStock=async()=>(await db.selectFrom('stock_balances').select('on_hand').where('product_id','=',discountProduct).executeTakeFirstOrThrow()).on_hand;
+  const request=sale({expectedTotalVnd:'26999',cashTenderVnd:'26999',documentDiscount:{kind:'AMOUNT',value:'1'},
+    lines:[{productId:discountProduct,unitId:unit,quantity:3,expectedFactor:1,expectedUnitPriceVnd:'10000',discount:{kind:'PERCENT',value:'10'}}]});
+  const baseline=await discountStock();
+  expect((await call('POST','/pos/checkout',{...request,expectedTotalVnd:'30000'})).statusCode).toBe(409);
+  expect(await discountStock()).toBe(baseline);
+  const result=await post('/pos/checkout',request);expect(await post('/pos/checkout',request)).toEqual(result);
+  expect(await funds(result.id)).toEqual(['26999']);
+  const detail=(await call('GET','/invoices/'+result.id)).json();
+  expect(detail).toMatchObject({totalVnd:'26999',lines:[{unitPriceVnd:'10000',netVnd:'26999'}]});
+  const id=detail.lines[0].id;
+  const values=['9000','8999','9000'];
+  for(const value of values)await post('/sales-returns',{invoiceId:result.id,requestId:randomUUID(),expectedValueVnd:value,
+    confirmedSellable:true,reason:'Discount fixture',lines:[{invoiceLineId:id,quantity:1}]});
+  expect(await discountStock()).toBe(baseline);
+  const row=(await sql<{net:string}>`select sum(rl.net_vnd)::text as net from sales_pos_return_lines rl where rl.invoice_line_id=${id}`.execute(db)).rows[0];
+  expect(row?.net).toBe('26999');
+});
+
+
 it('rolls back stock and money separately on posting failure and protects history from migration rollback',async()=>{
   const invoice=await post('/pos/checkout',sale());
   const line=(await call('GET','/invoices/'+invoice.id)).json().lines[0].id;

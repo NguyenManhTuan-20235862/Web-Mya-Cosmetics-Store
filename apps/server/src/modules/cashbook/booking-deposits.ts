@@ -15,8 +15,9 @@ export type Deposit = {id:string;code:string;accountId:string;accountName:string
 export async function bookingDeposits(db: Kysely<Schema>, bookingId:string) {
   const {rows}=await sql<Deposit>`select e.id,e.code,e.account_id as "accountId",e.account_name_snapshot as "accountName",
     e.amount_vnd::text as "amountVnd",(e.amount_vnd+coalesce((select sum(r.amount_vnd) from cashbook_cash_entries r
-      where r.refunds_id=e.id),0)-coalesce(c.amount_vnd,0))::text as "availableVnd"
+      where r.refunds_id=e.id),0)-coalesce(c.amount_vnd,0)-coalesce(a.amount_vnd,0))::text as "availableVnd"
     from cashbook_cash_entries e left join cashbook_deposit_allocations c on c.receipt_id=e.id
+    left join cashbook_delivery_deposit_allocations a on a.receipt_id=e.id and a.released_at is null
     where e.booking_id=${bookingId} and e.entry_kind='DEPOSIT' order by e.posted_at,e.id`.execute(db);
   return rows;
 }
@@ -25,7 +26,7 @@ export const availableDepositAmount = (rows: Deposit[]) => rows.reduce((sum,r)=>
 export async function bookingDepositInfo(db: Kysely<Schema>, bookingId:string) {
   return db.transaction().setIsolationLevel('repeatable read').setAccessMode('read only').execute(async trx => {
     const {rows:[booking]}=await sql<{version:number;status:string;allowed:boolean}>`select version,status,
-      origin_order_code is null and not coalesce(customer_snapshot ? 'shippingAddress',false) as allowed
+      origin_order_code is null as allowed
       from bookings where id=${bookingId}`.execute(trx);
     if(!booking)throw new Problem(404,'BOOKING_NOT_FOUND','Không tìm thấy phiếu đặt.');
     const rows=await bookingDeposits(trx,bookingId);
@@ -38,15 +39,15 @@ export async function bookingDepositInfo(db: Kysely<Schema>, bookingId:string) {
 }
 async function lockBooking(trx:CashTrx,id:string,version:number) {
   const {rows:[row]}=await sql<{status:string;version:number;allowed:boolean;customerId:string|null}>`select status,version,
-    origin_order_code is null and not coalesce(customer_snapshot ? 'shippingAddress',false) as allowed,
+    origin_order_code is null as allowed,
     customer_id as "customerId" from bookings where id=${id} for update`.execute(trx);
   if(!row)throw new Problem(404,'BOOKING_NOT_FOUND','Không tìm thấy phiếu đặt.');
   if(row.version!==version)throw new Problem(409,'BOOKING_VERSION_CONFLICT','Phiếu đã thay đổi. Hãy tải lại.');
-  if(row.status!=='OPEN'||!row.allowed)throw new Problem(409,'BOOKING_DEPOSIT_SCOPE','Chỉ phiếu thủ công đang mở, tại quầy mới dùng cọc thử.');
+  if(row.status!=='OPEN'||!row.allowed)throw new Problem(409,'BOOKING_DEPOSIT_SCOPE','Chỉ phiếu thủ công đang mở mới dùng cọc thử.');
   return row;
 }
 async function amountDue(trx:CashTrx,id:string) {
-  const {rows:[r]}=await sql<{total:string}>`select coalesce(sum(quantity * unit_price_vnd),0)::text as total
+  const {rows:[r]}=await sql<{total:string}>`select coalesce(sum(coalesce(net_vnd,quantity::numeric * unit_price_vnd)),0)::text as total
     from booking_lines where booking_id=${id}`.execute(trx);
   return BigInt(r!.total);
 }
@@ -122,4 +123,10 @@ export async function allocateBookingDeposits(trx:CashTrx,actor:string,bookingId
       (receipt_id,booking_id,account_id,invoice_id,amount_vnd,actor_id,posted_at)
       values (${row.id},${bookingId},${row.accountId},${invoiceId},${row.availableVnd},${actor},${at})`.execute(trx);
   }
+}
+
+export async function allocateDeliveryDeposits(trx:CashTrx,actor:string,bookingId:string,invoiceId:string,at:Date,rows:Deposit[]) {
+  for(const row of rows)if(BigInt(row.availableVnd)>0n)await sql`insert into cashbook_delivery_deposit_allocations
+    (receipt_id,booking_id,account_id,invoice_id,amount_vnd,actor_id,posted_at)
+    values(${row.id},${bookingId},${row.accountId},${invoiceId},${row.availableVnd},${actor},${at})`.execute(trx);
 }

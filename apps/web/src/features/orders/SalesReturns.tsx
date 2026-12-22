@@ -70,7 +70,7 @@ export function SalesReturns() {
         <button type="button" className="button secondary" aria-pressed={tab==='money'} onClick={()=>setTab('money')}>Lịch sử thanh toán</button>
         {tab==='money'&&detail.data.hasPosting&&<SalesRefund key={id} id={id} />}
         {tab==='info'?<><p>Lý do: {detail.data.reason}</p><ul>{detail.data.lines.map(l=><li key={l.id}>
-          {l.sku} · {l.name} · {l.quantity} {l.unitName} × {formatVnd(l.unitPriceVnd)}</li>)}</ul></>:
+          {l.sku} · {l.name} · {l.quantity} {l.unitName} × {formatVnd(l.unitPriceVnd)} {l.netVnd!==undefined&&<> · {formatVnd(l.netVnd)}</>}</li>)}</ul></>:
           detail.data.payments.length?<ul>{detail.data.payments.map(p=><li key={p.id}>{p.code} · {stamp.format(new Date(p.postedAt))} · {p.method==='CASH'?'Tiền mặt':'Chuyển khoản'} · {formatVnd(p.amountVnd)}</li>)}</ul>:
           <p>Không có phiếu chi đối chiếu.</p>}
       </>}
