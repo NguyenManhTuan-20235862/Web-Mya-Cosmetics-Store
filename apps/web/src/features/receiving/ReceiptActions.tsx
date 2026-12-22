@@ -140,7 +140,7 @@ function PostingForm({ row, onDone, onBusy }: { row: ReceiptRow; onDone: () => v
     event.preventDefault();
     if (post.isPending) return;
     if (retry) { submitOnce(() => post.mutateAsync(retry)); return; }
-    if (!validPaid || (BigInt(paid) > 0n && !cashAccountId)) { setValidation('Kiểm tra số tiền trả và chọn quỹ tiền mặt.'); return; }
+    if (!validPaid || (BigInt(paid) > 0n && !cashAccountId)) { setValidation('Kiểm tra số tiền trả và chọn quỹ thanh toán.'); return; }
     setValidation('');
     const body = { expectedVersion: data.version, operationId: crypto.randomUUID(), paidVnd: paid,
       ...(BigInt(paid) > 0n ? { cashAccountId } : {}) };
@@ -155,13 +155,13 @@ function PostingForm({ row, onDone, onBusy }: { row: ReceiptRow; onDone: () => v
     <fieldset className="form-fields" disabled={post.isPending || !!retry}>
       <label className="field">Tiền trả ngay (₫)<input inputMode="numeric" value={paid} readOnly={!accounts.length}
         onChange={event => { setPaid(event.target.value); setValidation(''); }} /></label>
-      {accounts.length > 0 && <label className="field">Quỹ tiền mặt
+      {accounts.length > 0 && <label className="field">Quỹ thanh toán
         <select value={cashAccountId} onChange={event => setCashAccount(event.target.value)}>
           <option value="">Chọn nếu trả ngay</option>{accounts.map(account => <option key={account.id} value={account.id}>{account.name}</option>)}
         </select>
       </label>}
     </fieldset>
-    {!accounts.length && <p>Phiếu này chưa có quỹ tiền mặt được phép dùng. Chỉ có thể hoàn thành với tiền trả ngay bằng 0.</p>}
+    {!accounts.length && <p>Phiếu này chưa có quỹ được phép dùng. Chỉ có thể hoàn thành với tiền trả ngay bằng 0.</p>}
     {validation && <p className="status-error" role="alert">{validation}</p>}
     {post.error && <p className="status-error" role="alert">{retry ? 'Chưa nhận được kết quả. Kiểm tra lại đúng yêu cầu này để tránh ghi trùng.' : post.error.message}</p>}
     <div className="actions">

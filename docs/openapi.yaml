@@ -5154,7 +5154,8 @@
                 "RETURN",
                 "PAYMENT",
                 "ADJUSTMENT",
-                "DISCOUNT"
+                "DISCOUNT",
+                "REFUND"
               ]
             }
           },
@@ -5211,7 +5212,8 @@
                               "RETURN",
                               "PAYMENT",
                               "ADJUSTMENT",
-                              "DISCOUNT"
+                              "DISCOUNT",
+                              "REFUND"
                             ]
                           },
                           "sourceId": {
@@ -5292,6 +5294,29 @@
                         ],
                         "additionalProperties": false
                       }
+                    },
+                    "refundSources": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "code": {
+                            "type": "string"
+                          },
+                          "remainingVnd": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "code",
+                          "remainingVnd"
+                        ]
+                      }
                     }
                   },
                   "required": [
@@ -5302,7 +5327,8 @@
                     "legacyUnverified",
                     "items",
                     "hasNext",
-                    "funds"
+                    "funds",
+                    "refundSources"
                   ],
                   "additionalProperties": false
                 }
@@ -5322,7 +5348,7 @@
         }
       },
       "post": {
-        "summary": "Ghi trả nợ, điều chỉnh hoặc chiết khấu NCC theo xác nhận (Admin, bản thử)",
+        "summary": "Ghi trả nợ, điều chỉnh, chiết khấu hoặc nhận tiền hoàn NCC theo xác nhận (Admin, bản thử)",
         "parameters": [
           {
             "name": "id",
@@ -5479,6 +5505,59 @@
                       "reason",
                       "confirmed",
                       "kind"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "requestId": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "amountVnd": {
+                        "type": "string",
+                        "pattern": "^[1-9][0-9]{0,17}$"
+                      },
+                      "expectedDebtVnd": {
+                        "type": "string",
+                        "pattern": "^-?[0-9]+$"
+                      },
+                      "reason": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 500
+                      },
+                      "confirmed": {
+                        "type": "boolean",
+                        "enum": [
+                          true
+                        ]
+                      },
+                      "kind": {
+                        "type": "string",
+                        "enum": [
+                          "REFUND"
+                        ]
+                      },
+                      "accountId": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "purchaseReturnId": {
+                        "type": "string",
+                        "format": "uuid"
+                      }
+                    },
+                    "required": [
+                      "requestId",
+                      "amountVnd",
+                      "expectedDebtVnd",
+                      "reason",
+                      "confirmed",
+                      "kind",
+                      "accountId",
+                      "purchaseReturnId"
                     ],
                     "additionalProperties": false
                   }

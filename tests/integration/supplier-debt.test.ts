@@ -1,3 +1,7 @@
+import {postStock} from '../../apps/server/src/modules/inventory/post.js';
+import {createPurchaseReturnDraft} from '../../apps/server/src/modules/receiving/purchase-return-draft.js';
+import {postPurchaseReturn} from '../../apps/server/src/modules/purchase-returns/return-post.js';
+import {previewWorkspaceReceipt} from '../../apps/server/src/modules/receiving/receipt-workspace-post.js';
 import {createHash,randomUUID} from 'node:crypto';
 import {afterAll,beforeAll,expect,it} from 'vitest';
 import {createApp} from '../../apps/server/src/bootstrap/app.js';
@@ -17,11 +21,12 @@ async function login(role:'ADMIN'|'STAFF'){
  if(role==='STAFF')await db.insertInto('user_permissions').values({user_id:u.id,permission_code:'supplier.view'}).execute();
  return {id:u.id,cookie:'mya_session='+token};
 }
-async function receipt(code:string,workspace:boolean){
+async function receipt(code:string,workspace:boolean,paidVnd?:string,cashAccountId?:string){
  const row=await db.insertInto('purchase_receipts').values({code,status:'DRAFT',warehouse_id:warehouse,supplier_id:supplier,supplier_name:'NCC',note:'',created_by:actor,completed_at:null,workspace}).returning('id').executeTakeFirstOrThrow();
- await db.insertInto('purchase_receipt_lines').values({receipt_id:row.id,product_id:product,sku_snapshot:'DEBT-SKU',name_snapshot:'SKU',quantity:1,unit_price_minor:'100',unit_id:unit,unit_name:'Cái',position:1}).execute();
- if(workspace)await postWorkspaceReceipt(db,row.id,{id:actor,editOthers:true,viewOthers:true,pay:true},{expectedVersion:1,operationId:randomUUID()});
+ const line=await db.insertInto('purchase_receipt_lines').values({receipt_id:row.id,product_id:product,sku_snapshot:'DEBT-SKU',name_snapshot:'SKU',quantity:1,unit_price_minor:'100',unit_id:unit,unit_name:'Cái',position:1}).returning('id').executeTakeFirstOrThrow();
+ if(workspace)await postWorkspaceReceipt(db,row.id,{id:actor,editOthers:true,viewOthers:true,pay:true,bank:true},{expectedVersion:1,operationId:randomUUID(),...(paidVnd?{paidVnd,cashAccountId}: {})});
  else{
+  await db.transaction().execute(trx=>postStock(trx,{kind:'RECEIPT',warehouseId:warehouse,documentId:row.id},[{lineId:line.id,productId:product,quantityBase:1,netAmountVnd:'100'}]));
   await db.updateTable('purchase_receipts').set({status:'COMPLETED',completed_at:new Date('2025-01-01')}).where('id','=',row.id).execute();
   await db.insertInto('documents').values({receipt_id:row.id,status:'PENDING',snapshot:JSON.stringify({totalMinor:'100'}),object_key:null,sha256:null}).execute();
  }
@@ -41,8 +46,8 @@ beforeAll(async()=>{
  bank=(await sql<{id:string}>`insert into cashbook_cash_accounts(kind,name,bank_code,bank_number,holder) values('BANK','Quỹ bank','VCB','00001','Test') returning id`.execute(db)).rows[0]!.id;
  const old=await receipt('PN-LEGACY',false);
  const before=await db.selectFrom('documents').select('snapshot').where('receipt_id','=',old).executeTakeFirstOrThrow();
- const stock=await db.selectFrom('stock_balances').selectAll().execute();
- const m=migrations['067_supplier_debt_ledger'];await db.transaction().execute(trx=>m.up(trx as unknown as Parameters<typeof m.up>[0]));
+ const stock=await db.selectFrom('stock_balances').selectAll().execute();expect(stock).toMatchObject([{product_id:product,on_hand:1}]);
+ for(const m of [migrations['067_supplier_debt_ledger'],migrations['068_supplier_debt_refund']])await db.transaction().execute(trx=>m.up(trx as unknown as Parameters<typeof m.up>[0]));
  expect(await db.selectFrom('documents').select('snapshot').where('receipt_id','=',old).executeTakeFirstOrThrow()).toEqual(before);
  expect(await db.selectFrom('stock_balances').selectAll().execute()).toEqual(stock);
  await receipt('PN-NEW',true);
@@ -81,4 +86,40 @@ it('SUP-AC23–32: partial and full cash/bank payment, no replay or overpayment,
  const balance=await get(url()+'?kind=PAYMENT');expect(balance.json().items.map((x:{balanceVnd:string})=>x.balanceVnd)).toEqual(['0','70']);
  const ledger=await sql<{n:number;amount:string}>`select count(*)::int n,sum(amount_vnd)::text amount from supplier_debt_ledger where supplier_id=${supplier}`.execute(db);expect(ledger.rows[0]).toEqual({n:6,amount:'0'});
  const vouchers=await sql<{n:number;amount:string}>`select count(*)::int n,sum(amount_vnd)::text amount from cashbook_cash_entries where entry_kind='SUPPLIER_PAYMENT'`.execute(db);expect(vouchers.rows[0]).toEqual({n:2,amount:'-101'});
+});
+it('149.3: unpaid, partial and full bank receipts then purchase return and referenced manual refund reconcile',async()=>{
+ const owner={id:actor,role:'ADMIN' as const};
+ for(const paid of [0,30,100]){
+  const id=await receipt('PN-REFUND-'+paid,true,paid?String(paid):undefined,paid?bank:undefined);
+  const line=await db.selectFrom('purchase_receipt_lines').select('id').where('receipt_id','=',id).executeTakeFirstOrThrow();
+  expect((await get()).json().debtVnd).toBe(String(100-paid));
+  const draft=await createPurchaseReturnDraft(db,owner,{requestId:randomUUID(),receiptId:id,note:'',lines:[{receiptLineId:line.id,quantity:1,note:''}]});
+  await postPurchaseReturn(db,owner,draft.id,{expectedVersion:draft.version,operationId:randomUUID()});
+  expect((await get()).json().debtVnd).toBe(String(-paid));
+  if(!paid)continue;
+  const refund={kind:'REFUND',amountVnd:String(paid),expectedDebtVnd:String(-paid),purchaseReturnId:draft.id,accountId:bank,reason:'NCC hoàn tiền',confirmed:true,requestId:randomUUID()};
+  expect((await post({...refund,purchaseReturnId:randomUUID()})).statusCode).toBe(422);
+  expect((await post({...refund,amountVnd:String(paid+1)})).statusCode).toBe(422);
+  const result=await post(refund);expect(result.statusCode,result.body).toBe(200);expect(result.json().balanceVnd).toBe('0');
+  expect((await post(refund)).json()).toEqual(result.json());
+  expect((await post({...refund,expectedDebtVnd:'0',requestId:randomUUID()})).statusCode).toBe(422);
+ }
+ const vouchers=await sql<{n:number;amount:string}>`select count(*)::int n,sum(amount_vnd)::text amount from cashbook_cash_entries where entry_kind='SUPPLIER_REFUND'`.execute(db);
+ expect(vouchers.rows[0]).toEqual({n:2,amount:'130'});
+ const balance=await sql<{amount:string}>`select sum(amount_vnd)::text amount from cashbook_cash_entries where account_id=${bank}`.execute(db);
+ expect(balance.rows[0]!.amount).toBe('929');
+});
+it('bank preview only in fixture, refuses depleted bank atomically',async()=>{
+ const id=await receipt('PN-BANK-CHECK',false);
+ // Legacy fixture stays untouched; new draft on the same supplier demonstrates insufficient bank.
+ const draft=await db.insertInto('purchase_receipts').values({code:'PN-BANK-DRAFT',status:'DRAFT',warehouse_id:warehouse,supplier_id:supplier,supplier_name:'NCC',note:'',created_by:actor,completed_at:null,workspace:true}).returning('id').executeTakeFirstOrThrow();
+ await db.insertInto('purchase_receipt_lines').values({receipt_id:draft.id,product_id:product,sku_snapshot:'DEBT-SKU',name_snapshot:'SKU',quantity:1,unit_price_minor:'100',unit_id:unit,unit_name:'Cái',position:1}).execute();
+ const scope={id:actor,editOthers:true,viewOthers:true,pay:true};
+ expect((await previewWorkspaceReceipt(db,draft.id,scope,1)).cashAccounts).not.toContainEqual(expect.objectContaining({id:bank}));
+ expect((await previewWorkspaceReceipt(db,draft.id,{...scope,bank:true},1)).cashAccounts).toContainEqual(expect.objectContaining({id:bank}));
+ const empty=(await sql<{id:string}>`insert into cashbook_cash_accounts(kind,name,bank_code,bank_number,holder) values('BANK','Empty','VCB','00002','Test') returning id`.execute(db)).rows[0]!.id;
+ await expect(postWorkspaceReceipt(db,draft.id,{...scope,bank:true},{expectedVersion:1,operationId:randomUUID(),paidVnd:'50',cashAccountId:empty})).rejects.toMatchObject({code:'RECEIPT_CASH_INSUFFICIENT'});
+ expect(await db.selectFrom('purchase_receipts').select('status').where('id','=',draft.id).executeTakeFirstOrThrow()).toEqual({status:'DRAFT'});
+ expect(await db.selectFrom('stock_movements').select('id').where('document_id','=',draft.id).execute()).toEqual([]);
+ expect(await db.selectFrom('documents').select('id').where('receipt_id','=',id).execute()).toHaveLength(1);
 });

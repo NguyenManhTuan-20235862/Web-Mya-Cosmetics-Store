@@ -6882,7 +6882,7 @@ export interface paths {
         get: {
             parameters: {
                 query?: {
-                    kind?: "RECEIPT" | "RETURN" | "PAYMENT" | "ADJUSTMENT" | "DISCOUNT";
+                    kind?: "RECEIPT" | "RETURN" | "PAYMENT" | "ADJUSTMENT" | "DISCOUNT" | "REFUND";
                     page?: number;
                 };
                 header?: never;
@@ -6909,7 +6909,7 @@ export interface paths {
                                 /** Format: uuid */
                                 id: string;
                                 /** @enum {string} */
-                                kind: "RECEIPT" | "RETURN" | "PAYMENT" | "ADJUSTMENT" | "DISCOUNT";
+                                kind: "RECEIPT" | "RETURN" | "PAYMENT" | "ADJUSTMENT" | "DISCOUNT" | "REFUND";
                                 /** Format: uuid */
                                 sourceId: string;
                                 sourceCode: string;
@@ -6931,6 +6931,12 @@ export interface paths {
                                 /** @enum {string} */
                                 kind: "CASH" | "BANK";
                             }[];
+                            refundSources: {
+                                /** Format: uuid */
+                                id: string;
+                                code: string;
+                                remainingVnd: string;
+                            }[];
                         };
                     };
                 };
@@ -6946,7 +6952,7 @@ export interface paths {
             };
         };
         put?: never;
-        /** Ghi trả nợ, điều chỉnh hoặc chiết khấu NCC theo xác nhận (Admin, bản thử) */
+        /** Ghi trả nợ, điều chỉnh, chiết khấu hoặc nhận tiền hoàn NCC theo xác nhận (Admin, bản thử) */
         post: {
             parameters: {
                 query?: never;
@@ -6992,6 +6998,20 @@ export interface paths {
                         confirmed: true;
                         /** @enum {string} */
                         kind: "DISCOUNT";
+                    } | {
+                        /** Format: uuid */
+                        requestId: string;
+                        amountVnd: string;
+                        expectedDebtVnd: string;
+                        reason: string;
+                        /** @enum {boolean} */
+                        confirmed: true;
+                        /** @enum {string} */
+                        kind: "REFUND";
+                        /** Format: uuid */
+                        accountId: string;
+                        /** Format: uuid */
+                        purchaseReturnId: string;
                     };
                 };
             };

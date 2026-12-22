@@ -1,5 +1,5 @@
 import { listSupplierDebt, postSupplierDebt, supplierDebtInput, supplierDebtQuery, supplierFinance, supplierFinanceQuery } from '../../modules/parties/supplier-debt.js';
-import { Body, Controller, Get, HttpCode, Inject, Param, Patch, Post, Put, Query, Req, Res } from '@nestjs/common';
+import { Body, Controller, Get, Header, HttpCode, Inject, Param, Patch, Post, Put, Query, Req, Res } from '@nestjs/common';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { type Kysely } from 'kysely';
 import { z } from 'zod';
@@ -53,13 +53,13 @@ export class SuppliersController {
     return actor;
   }
 
-  @Get('api/v1/supplier-finance')
+  @Get('api/v1/supplier-finance') @Header('Cache-Control','no-store')
   async finance(@Req() req: FastifyRequest,@Query() query:unknown) {
     await this.debtAdmin(req);
     return supplierFinance(this.db,parse(supplierFinanceQuery,query));
   }
 
-  @Get('api/v1/suppliers/:id/debt')
+  @Get('api/v1/suppliers/:id/debt') @Header('Cache-Control','no-store')
   async supplierDebt(@Req() req:FastifyRequest,@Param('id') id:string,@Query() query:unknown) {
     await this.debtAdmin(req);
     return listSupplierDebt(this.db,parse(z.uuid(),id),parse(supplierDebtQuery,query));
