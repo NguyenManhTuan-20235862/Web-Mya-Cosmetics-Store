@@ -2,6 +2,7 @@ import { formatVnd } from '../../shared/vnd-format.js';
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, type components } from '@mya/api-client';
+import { PriceOperationDialog, type PriceAction, type PriceOperationTarget } from './PriceOperationDialog.js';
 
 type Item = components['schemas']['SalePriceListItem'];
 type SalePriceList = components['schemas']['SalePriceList'];
@@ -15,6 +16,14 @@ export function PriceListItems({ list }: { list: SalePriceList }) {
   const [notice, setNotice] = useState<{ message: string; unit: string } | null>(null);
   const [membership, setMembership] = useState<Membership>('all');
   const [page, setPage] = useState(1);
+  const [operation, setOperation] = useState<{ action: PriceAction; target: PriceOperationTarget; launcher: HTMLElement | null } | null>(null);
+  function launch(action: PriceAction, target: PriceOperationTarget) {
+    setOperation({ action, target, launcher: document.activeElement instanceof HTMLElement ? document.activeElement : null });
+  }
+  function closeOperation() {
+    const launcher=operation?.launcher;
+    setOperation(null); requestAnimationFrame(() => launcher?.focus());
+  }
   const cache = useQueryClient();
   const key = ['price-list-items', list.id];
   const result = useQuery({
@@ -30,7 +39,7 @@ export function PriceListItems({ list }: { list: SalePriceList }) {
     <h2>Mặt hàng: {list.name}</h2>
     <p>Giá bảng phụ không đổi giá chung hoặc giá website. Bỏ trống không xóa giá; nhập 0 để lưu giá 0.</p>
     {!editable && <p role="status">Bảng chưa có hiệu lực. Chỉ xem giá.</p>}
-    {notice && <p role="status"><span>{notice.message}</span> Đơn vị {notice.unit}.</p>}
+    {notice && <p role="status"><span>{notice.message}</span>{notice.unit && ' Đơn vị ' + notice.unit + '.'}</p>}
     <form className="form-row" onSubmit={event => { event.preventDefault(); setPage(1); setQ(search.trim()); }}>
       <label className="field">SKU hoặc tên hàng<input type="search" maxLength={100} value={search} onChange={e => setSearch(e.target.value)} /></label>
       <label className="field">Thành viên<select value={membership} onChange={e => { setMembership(e.target.value as Membership); setPage(1); }}>
@@ -38,6 +47,14 @@ export function PriceListItems({ list }: { list: SalePriceList }) {
       </select></label>
       <div className="actions"><button className="button secondary" type="submit">Lọc mặt hàng</button></div>
     </form>
+    {editable && <div className="actions">
+      {membership !== 'member' && <button type="button" className="button secondary" disabled={result.isFetching}
+        onClick={() => launch('add', { kind: 'all', q, membership })}>Thêm tất cả chưa thuộc bảng</button>}
+      {membership !== 'candidate' && <button type="button" className="button secondary" disabled={result.isFetching}
+        onClick={() => launch('formula', { kind: 'all', q, membership })}>Áp dụng công thức theo bộ lọc</button>}
+    </div>}
+    {operation && <PriceOperationDialog list={list} action={operation.action} target={operation.target} close={closeOperation}
+      done={async count => { setNotice({ message: 'Đã cập nhật ' + count + ' dòng.', unit: '' }); await cache.invalidateQueries({queryKey:key}).catch(() => undefined); }} />}
     {result.isPending && <p role="status">Đang tải mặt hàng…</p>}
     {result.isError && <div><p className="status-error" role="alert">{result.error.message}</p>
       <button type="button" className="button secondary" disabled={result.isFetching}
@@ -47,7 +64,8 @@ export function PriceListItems({ list }: { list: SalePriceList }) {
           <div className="table-scroll" role="region" aria-label="Danh sách giá" tabIndex={0}><table className="data-table">
             <thead><tr><th scope="col">SKU / tên hàng</th><th scope="col">Đơn vị</th><th scope="col">Giá chung (₫)</th><th scope="col">Giá riêng (₫)</th></tr></thead>
             <tbody>{result.data.items.map(item => <PriceRow key={[item.productId, item.unitId, item.commonPriceVnd, item.specialPriceVnd].join(':')}
-              item={item} listId={list.id} editable={editable && item.active}
+              item={item} listId={list.id} editable={editable && item.active} hasFormula={!!list.formula}
+              onOperation={action => launch(action, { kind: 'one', productId: item.productId, unitId: item.unitId })}
               onNotice={message => setNotice(message ? { message, unit: item.unitName } : null)}
               reload={() => cache.invalidateQueries({ queryKey: key }, { throwOnError: true })} />)}</tbody>
           </table></div>}
@@ -60,8 +78,9 @@ export function PriceListItems({ list }: { list: SalePriceList }) {
   </section>;
 }
 
-function PriceRow({ item, listId, editable, reload, onNotice }: {
-  item: Item; listId: string; editable: boolean; reload: () => Promise<void>; onNotice: (message: string | null) => void;
+function PriceRow({ item, listId, editable, hasFormula, reload, onNotice, onOperation }: {
+  item: Item; listId: string; editable: boolean; hasFormula: boolean; reload: () => Promise<void>; onNotice: (message: string | null) => void;
+  onOperation: (action: PriceAction) => void;
 }) {
   const [draft, setDraft] = useState(item.specialPriceVnd?.toString() ?? '');
   const [saving, setSaving] = useState(false);
@@ -107,7 +126,10 @@ function PriceRow({ item, listId, editable, reload, onNotice }: {
           value={draft} disabled={saving || stale} onChange={event => setDraft(event.target.value)}
           onKeyDown={event => { if (event.key === 'Escape') setDraft(item.specialPriceVnd?.toString() ?? ''); }} />
         <button type="submit" className="button secondary" disabled={!legal || Number(draft) === item.specialPriceVnd || saving || stale}>Lưu giá</button>
+        <button type="button" className="button secondary" disabled={saving || stale} onClick={() => onOperation('formula')}>Công thức</button>
       </form>
+      : hasFormula ? <button type="button" className="button secondary" disabled={saving || stale}
+        onClick={() => onOperation('add')}>Thêm theo công thức</button>
       : <button type="button" className="button secondary" disabled={item.commonPriceVnd === null || saving || stale}
         onClick={() => void save()}>Thêm theo giá chung</button>}
       {editable && member && draft !== '' && !legal && <p>Nhập số đồng nguyên từ 0 đến 999.999.999.999.</p>}

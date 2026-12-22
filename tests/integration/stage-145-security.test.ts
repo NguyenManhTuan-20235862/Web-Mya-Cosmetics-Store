@@ -189,6 +189,8 @@ const adminOnly = [
   ['GET','/api/v1/employee-list-columns'],
   ['POST','/api/v1/price-lists'],
   ['GET','/api/v1/price-lists/{id}/items'],
+  ['POST','/api/v1/price-lists/{id}/operations/preview'],
+  ['POST','/api/v1/price-lists/{id}/operations/apply'],
   ['PUT','/api/v1/price-lists/{id}/items/{productId}/{unitId}'],
   ['POST','/api/v1/purchase-returns/export'],
   ['POST','/api/v1/purchase-receipts/export'],

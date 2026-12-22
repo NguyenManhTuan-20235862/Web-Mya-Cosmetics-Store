@@ -111,9 +111,11 @@ Theo [ARC-03](../docs-spec/07-management/employee-permission-catalog-v0.2.md), A
 
 ## Bảng giá phụ
 
-- `GET /api/v1/price-lists?activeOnly=true` đọc bảng đang áp dụng và còn trong thời gian hiệu lực. Chỉ người có quyền xem hàng và giá bán mới đọc được. Admin tạo bảng bằng `POST /api/v1/price-lists`: tên không trùng, thời gian theo ISO có múi giờ, kết thúc sau bắt đầu. Bảng mới chưa áp dụng nếu không chọn.
+- `GET /api/v1/price-lists?activeOnly=true` đọc bảng đang áp dụng và còn trong thời gian hiệu lực. Chỉ người có quyền xem hàng và giá bán mới đọc được. Admin tạo bảng bằng `POST /api/v1/price-lists`: tên không trùng, thời gian theo ISO có múi giờ, kết thúc sau bắt đầu. Bảng mới chưa áp dụng nếu không chọn. Công thức khởi tạo tùy chọn không tự thêm thành viên; chỉ Admin được xem cấu hình công thức.
 - `GET /api/v1/products/{id}/special-prices` đọc giá riêng của SKU theo quyền. Khi lưu hàng hóa, `specialPrices` ghi giá theo cặp bảng + đơn vị đang dùng và Bán trực tiếp. Giá riêng `0` hợp lệ; ô trống không gửi và không gỡ giá đã lưu. Form **Xong** chỉ giữ nháp; chỉ **Lưu hàng hóa** mới gọi lệnh ghi.
-- Ghi giá riêng cần cả quyền xem/sửa giá và quyền ghi hàng. API kiểm `expectedPriceVnd` đối với giá đã tải để tránh ghi đè thay đổi của người khác. Không cập nhật Giá bán chung, tồn, giá vốn hay chứng từ cũ. Chưa nối công thức, POS hoặc website.
+- Ghi giá riêng cần cả quyền xem/sửa giá và quyền ghi hàng. API kiểm `expectedPriceVnd` đối với giá đã tải để tránh ghi đè thay đổi của người khác. Không cập nhật Giá bán chung, tồn, giá vốn hay chứng từ cũ. Chưa nối bảng phụ vào POS hoặc website.
+- Admin dùng `POST /api/v1/price-lists/{id}/operations/preview` để xem số dòng và tối đa 25 dòng giá trước/sau của tập một SKU × đơn vị hoặc mọi trang theo bộ lọc. `action: add` chỉ thêm dòng chưa thuộc bảng theo công thức khởi tạo (hoặc giá chung mặc định); `action: formula` chỉ sửa giá thành viên hiện hữu, với bốn nguồn CURRENT/COST/LAST_RECEIPT/COMMON. Giá theo VND hoặc phần trăm, tính chính xác đến đồng (half-up). SKU ngừng kinh doanh không thuộc tập cập nhật.
+- Gửi cùng `operation` và `token` ở `POST /api/v1/price-lists/{id}/operations/apply`. Máy chủ đọc lại nguồn giá, tập đích; thay đổi kể từ preview sẽ trả lỗi thay vì ghi giá sai. Cập nhật toàn bộ và audit trong một transaction, không ghi khi bất kỳ dòng nào lỗi. Không gỡ thành viên (D54).
 
 ## Đơn vị quy đổi
 

@@ -4509,6 +4509,102 @@
         }
       }
     },
+    "/api/v1/price-lists/{id}/operations/preview": {
+      "post": {
+        "summary": "Xem trước thêm thành viên hoặc đặt giá công thức toàn bộ bộ lọc · Admin",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PriceOperation"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Kết quả",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PriceOperationPreview"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Thiếu quyền, công thức không hợp lệ hoặc giá thay đổi",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/price-lists/{id}/operations/apply": {
+      "post": {
+        "summary": "Xác nhận giá xem trước; một lỗi không cập nhật dòng nào · Admin",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PriceOperationApply"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Kết quả",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PriceOperationResult"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Thiếu quyền, công thức không hợp lệ hoặc giá thay đổi",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/price-lists": {
       "get": {
         "summary": "Đọc bảng giá phụ theo quyền xem giá",
@@ -8304,6 +8400,340 @@
           }
         }
       },
+      "PriceManualFormula": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "source",
+          "direction",
+          "mode",
+          "value"
+        ],
+        "properties": {
+          "source": {
+            "type": "string",
+            "enum": [
+              "CURRENT",
+              "COST",
+              "LAST_RECEIPT",
+              "COMMON"
+            ]
+          },
+          "direction": {
+            "type": "string",
+            "enum": [
+              "INCREASE",
+              "DECREASE"
+            ]
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "VND",
+              "PERCENT"
+            ]
+          },
+          "value": {
+            "type": "string",
+            "pattern": "^\\d{1,12}(?:\\.\\d{1,6})?$"
+          }
+        }
+      },
+      "PriceInitialFormula": {
+        "oneOf": [
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "source",
+              "direction",
+              "mode",
+              "value"
+            ],
+            "properties": {
+              "source": {
+                "type": "string",
+                "enum": [
+                  "COST",
+                  "LAST_RECEIPT",
+                  "COMMON"
+                ]
+              },
+              "direction": {
+                "type": "string",
+                "enum": [
+                  "INCREASE",
+                  "DECREASE"
+                ]
+              },
+              "mode": {
+                "type": "string",
+                "enum": [
+                  "VND",
+                  "PERCENT"
+                ]
+              },
+              "value": {
+                "type": "string",
+                "pattern": "^\\d{1,12}(?:\\.\\d{1,6})?$"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "source",
+              "listId",
+              "direction",
+              "mode",
+              "value"
+            ],
+            "properties": {
+              "source": {
+                "type": "string",
+                "enum": [
+                  "OTHER_LIST"
+                ]
+              },
+              "listId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "direction": {
+                "type": "string",
+                "enum": [
+                  "INCREASE",
+                  "DECREASE"
+                ]
+              },
+              "mode": {
+                "type": "string",
+                "enum": [
+                  "VND",
+                  "PERCENT"
+                ]
+              },
+              "value": {
+                "type": "string",
+                "pattern": "^\\d{1,12}(?:\\.\\d{1,6})?$"
+              }
+            }
+          }
+        ]
+      },
+      "PriceOperationTarget": {
+        "oneOf": [
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "kind",
+              "productId",
+              "unitId"
+            ],
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "one"
+                ]
+              },
+              "productId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "unitId": {
+                "type": "string",
+                "format": "uuid"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "kind",
+              "q",
+              "membership"
+            ],
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "all"
+                ]
+              },
+              "q": {
+                "type": "string",
+                "maxLength": 100
+              },
+              "membership": {
+                "type": "string",
+                "enum": [
+                  "all",
+                  "member",
+                  "candidate"
+                ]
+              }
+            }
+          }
+        ]
+      },
+      "PriceOperation": {
+        "oneOf": [
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "action",
+              "target"
+            ],
+            "properties": {
+              "action": {
+                "type": "string",
+                "enum": [
+                  "add"
+                ]
+              },
+              "target": {
+                "$ref": "#/components/schemas/PriceOperationTarget"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "action",
+              "target",
+              "formula"
+            ],
+            "properties": {
+              "action": {
+                "type": "string",
+                "enum": [
+                  "formula"
+                ]
+              },
+              "target": {
+                "$ref": "#/components/schemas/PriceOperationTarget"
+              },
+              "formula": {
+                "$ref": "#/components/schemas/PriceManualFormula"
+              }
+            }
+          }
+        ]
+      },
+      "PriceOperationApply": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "operation",
+          "token"
+        ],
+        "properties": {
+          "operation": {
+            "$ref": "#/components/schemas/PriceOperation"
+          },
+          "token": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          }
+        }
+      },
+      "PriceOperationPreview": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "count",
+          "token",
+          "rows"
+        ],
+        "properties": {
+          "count": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 50000
+          },
+          "token": {
+            "type": "string"
+          },
+          "rows": {
+            "type": "array",
+            "maxItems": 25,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "productId",
+                "unitId",
+                "sku",
+                "unitName",
+                "beforePriceVnd",
+                "afterPriceVnd",
+                "sourcePrice",
+                "factor"
+              ],
+              "properties": {
+                "productId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "unitId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "sku": {
+                  "type": "string"
+                },
+                "unitName": {
+                  "type": "string"
+                },
+                "beforePriceVnd": {
+                  "type": "integer",
+                  "nullable": true,
+                  "minimum": 0,
+                  "maximum": 999999999999
+                },
+                "afterPriceVnd": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 999999999999
+                },
+                "sourcePrice": {
+                  "type": "string"
+                },
+                "factor": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            }
+          }
+        }
+      },
+      "PriceOperationResult": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "count",
+          "changed"
+        ],
+        "properties": {
+          "count": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 50000
+          },
+          "changed": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 50000
+          }
+        }
+      },
       "SalePriceList": {
         "type": "object",
         "required": [
@@ -8314,6 +8744,10 @@
           "endsAt"
         ],
         "properties": {
+          "formula": {
+            "$ref": "#/components/schemas/PriceInitialFormula",
+            "description": "Công thức khởi tạo khi thêm thành viên; chỉ Admin được đọc."
+          },
           "id": {
             "type": "string",
             "format": "uuid"
@@ -8340,6 +8774,9 @@
           "name"
         ],
         "properties": {
+          "formula": {
+            "$ref": "#/components/schemas/PriceInitialFormula"
+          },
           "name": {
             "type": "string"
           },
