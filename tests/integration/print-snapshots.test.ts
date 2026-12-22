@@ -186,3 +186,25 @@ it('refreshes unpaid QR when default bank changes and suppresses unsupported int
   expect(versions).toHaveLength(3);
   expect(versions[2]!.snapshot).toMatchObject({bank:null});
 });
+
+it('reissues current QR for each allocated invoice after actual debt receipt reversal',async()=>{
+  const payBank=(await post('/cashbook/accounts',{requestId:randomUUID(),kind:'BANK',bankCode:'ACB',bankNumber:'0017777',holder:'Fixture',
+    name:'Reversal bank',note:'',isDefault:true},201)).id;
+  const first=await post('/pos/checkout',sale({customerId:customer,allowReceivable:true,cashTenderVnd:'0'}));
+  const second=await post('/pos/checkout',sale({customerId:customer,allowReceivable:true,cashTenderVnd:'0'}));
+  const receipt=await post('/customers/'+customer+'/debt/receipts',{requestId:randomUUID(),accountId:payBank,amountVnd:'20000',
+    confirmed:true,reason:'Reversal fixture',allocations:[{invoiceId:first.id,amountVnd:'10000'},{invoiceId:second.id,amountVnd:'10000'}]},201);
+  const current=async(id:string)=>(await db.selectFrom('print_documents').selectAll().where('source_id','=',id).where('format','=','A4')
+    .orderBy('source_version','desc').limit(1).executeTakeFirstOrThrow());
+  const settled=await Promise.all([current(first.id),current(second.id)]);
+  expect(settled.map(r=>r.snapshot)).toEqual([expect.objectContaining({bank:null}),expect.objectContaining({bank:null})]);
+  await post('/cashbook/vouchers/'+receipt.voucherId+'/void',{requestId:randomUUID(),confirmed:true,reason:'Reverse print fixture'});
+  for(const [index,id] of [first.id,second.id].entries()){
+    const revised=await current(id);
+    expect(revised.source_version).toBeGreaterThan(settled[index]!.source_version);
+    expect(revised.snapshot).toMatchObject({bank:{bankCode:'ACB',amount:'10000'}});
+    expect((await call('GET','/print-documents/'+settled[index]!.id+'/pdf')).json().code).toBe('PRINT_SUPERSEDED');
+  }
+  const original=await current(receipt.voucherId);
+  expect(original.snapshot).toMatchObject({note:expect.stringContaining('Đã hủy qua bút toán đảo')});
+});

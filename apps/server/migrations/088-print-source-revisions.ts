@@ -214,7 +214,7 @@ export async function up(db:Kysely<unknown>) {
         from unnest(case when k in ('POS_INVOICE','DELIVERY_INVOICE','SALES_RETURN','DELIVERY_SALES_RETURN') then array['A4','K80'] else array['A4'] end) f;
     end $$;
     create or replace function capture_print_document() returns trigger language plpgsql as $$
-    declare target uuid; shipment uuid; original record;
+    declare target uuid; shipment uuid; original record; affected record;
     begin
       case tg_table_name
         when 'sales_pos_invoices' then perform capture_print_snapshot('POS_INVOICE',new.id);
@@ -249,6 +249,16 @@ export async function up(db:Kysely<unknown>) {
           if new.reverses_id is not null then
             select * into original from cashbook_cash_entries where id=new.reverses_id;
             perform capture_print_snapshot(case when original.amount_vnd>0 then 'CASH_RECEIPT' else 'CASH_PAYMENT' end,new.reverses_id);
+            -- Later customer-debt reversal migrates the active remaining view.
+            -- The original receipt and allocations remain immutable, so its linked
+            -- invoices can be refreshed without depending on the new reversal table.
+            if original.customer_debt_receipt_id is not null then
+              for affected in select distinct invoice_id from customer_debt_allocations
+                where receipt_id=original.customer_debt_receipt_id order by invoice_id
+              loop
+                perform capture_print_snapshot('POS_INVOICE',affected.invoice_id);
+              end loop;
+            end if;
           end if;
           perform capture_print_snapshot('POS_INVOICE',new.invoice_id);
           perform capture_print_snapshot('BOOKING',new.booking_id);
