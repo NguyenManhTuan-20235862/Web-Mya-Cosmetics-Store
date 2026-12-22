@@ -110,6 +110,10 @@ export interface Schema {
   inventory_posts: { kind: StockMovementKind; document_id: string; warehouse_id: string; input_hash: string;
     result: ColumnType<unknown, string | null | undefined, string> };
   inventory_post_requests: { actor_id: string; kind: StockMovementKind; request_key: string; document_id: string };
+  print_documents: { id: Generated<string>; kind: import('../modules/documents/print-pdf.js').PrintKind;
+    source_id: string; source_version: number; format: 'A4' | 'K80'; snapshot: Json; brand_logo_asset_id: Generated<string | null>;
+    status: Generated<'PENDING' | 'RUNNING' | 'READY' | 'FAILED'>; attempts: Generated<number>; run_at: Timestamp;
+    lease_until: Generated<Date | null>; claim_token: Generated<string | null>; object_key: Generated<string | null>; sha256: Generated<string | null>; created_at: Timestamp };
   documents: { id: Generated<string>; receipt_id: Generated<string | null>; purchase_return_id: Generated<string | null>;
     brand_logo_asset_id: Generated<string | null>; staff_object_key: Generated<string | null>; snapshot: Json; status: 'PENDING' | 'READY' | 'FAILED'; object_key: string | null; sha256: string | null; created_at: Timestamp };
   jobs: { id: Generated<string>; document_id: string; status: 'PENDING' | 'RUNNING' | 'DONE' | 'FAILED'; attempts: Generated<number>; run_at: Timestamp; lease_until: Date | null; claim_token: string | null; last_error: string | null };

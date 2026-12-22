@@ -72,6 +72,8 @@ import { up as bookingEdits, down as rollbackBookingEdits } from '../../migratio
 import { up as customerSettings, down as rollbackCustomerSettings } from '../../migrations/045-customer-settings.js';
 import { up as bookingCustomer, down as rollbackBookingCustomer } from '../../migrations/046-booking-customer.js';
 
+import {up as printDocuments,down as rollbackPrintDocuments} from '../../migrations/085-print-documents.js';
+
 export const migrations = {
   '001_initial': { up: initial },
   '002_product_base_units': { up: productBaseUnits },
@@ -137,6 +139,7 @@ export const migrations = {
   '063_employee_status_requests': { up: employeeStatus, down: rollbackEmployeeStatus },
   '064_daily_report_permissions': { up: dailyReportPermissions, down: rollbackDailyReportPermissions },
   '065_catalog_search_trgm': { up: catalogSearchIndexes, down: rollbackCatalogSearchIndexes },
+  '085_print_documents': { up: printDocuments, down: rollbackPrintDocuments },
 };
 
 export async function migrate(db: Kysely<Schema>, migrationTableSchema?: string) {
