@@ -199,7 +199,7 @@ it('reconciles actual split prepayment, booking deposit and cancellation PC once
   expect((await bookingDepositInfo(db,booking.id)).availableVnd).toBe('5000');
 });
 
-it('uses full financial return value, reduces COD only by offset and records actual PC as positive debt history',async()=>{
+it('blocks a return while COD is outstanding, then uses its full value and records actual PC as positive debt history',async()=>{
   const other=(await db.insertInto('customers').values({code:'KH-COD-FINRETURN',name:'Khách trả hàng',created_by:actor}).returning('id').executeTakeFirstOrThrow()).id;
   const path='/customers/'+other+'/debt';
   const s=await post('/delivery-invoices',{...order(2,0),customerId:other,payments:[{accountId:fund,amountVnd:'20000'}],confirmedReceived:true});
@@ -207,22 +207,29 @@ it('uses full financial return value, reduces COD only by offset and records act
   await post('/delivery/cod',cod([row(s,'25000','5000')]));
   expect(await get(path)).toMatchObject({ledgerBalanceVnd:'10000',carrierOutstandingVnd:'10000',deliveryUnverified:false});
   const returnPath='/shipments/'+s.id+'/sales-returns',options=await get('/shipments/'+s.id+'/sales-return-options');
-  const r=await post(returnPath,{requestId:randomUUID(),reason:'Trả hàng thử',confirmedSellable:true,expectedValueVnd:'30000',
-    lines:[{invoiceLineId:options.lines[0].invoiceLineId,quantity:1}]});
-  expect(r).toMatchObject({returnValueVnd:'30000',debtOffsetVnd:'10000',refundDueVnd:'20000'});
+  const input={requestId:randomUUID(),reason:'Trả hàng thử',confirmedSellable:true,expectedValueVnd:'30000',
+    lines:[{invoiceLineId:options.lines[0].invoiceLineId,quantity:1}]};
+  expect((await call('POST',returnPath,input)).json().code).toBe('DELIVERY_RETURN_COD_PENDING');
+  expect(await get(path)).toMatchObject({ledgerBalanceVnd:'10000',carrierOutstandingVnd:'10000'});
+  await post('/delivery/cod',cod([row(s,'10000')]));
+  const r=await post(returnPath,input);
+  expect(r).toMatchObject({returnValueVnd:'30000',debtOffsetVnd:'0',refundDueVnd:'30000'});
   const due=await get(path);
-  expect(due).toMatchObject({ledgerBalanceVnd:'-20000',carrierOutstandingVnd:'0',deliveryUnverified:false,
-    deliveryInvoices:[{expectedCodVnd:'40000',confirmedGrossVnd:'30000',outstandingVnd:'0',verified:true}]});
+  expect(due).toMatchObject({ledgerBalanceVnd:'-30000',carrierOutstandingVnd:'0',deliveryUnverified:false,
+    deliveryInvoices:[{expectedCodVnd:'40000',confirmedGrossVnd:'40000',outstandingVnd:'0',verified:true}]});
   expect(due.history).toContainEqual(expect.objectContaining({id:r.id,kind:'DELIVERY_RETURN',amountVnd:'-30000'}));
   const rp='/delivery-sales-returns/'+r.id,refundOptions=await get(rp+'/refund-options');
   const source=refundOptions.receipts.find((x:{kind:string})=>x.kind==='PREPAYMENT');
   expect(source).toMatchObject({kind:'PREPAYMENT',maxVnd:'20000'});
   const refund={requestId:randomUUID(),receiptId:source.receiptId,accountId:fund,amountVnd:'20000',reason:'Hoàn phần đã thu',confirmedDisbursed:true};
   const pc=await post(rp+'/refunds',refund);expect(await post(rp+'/refunds',refund)).toEqual(pc);
+  expect((await get(path)).history).toContainEqual(expect.objectContaining({id:pc.voucherId,kind:'DELIVERY_REFUND',amountVnd:'20000',balanceVnd:'-10000'}));
+  const codSource=(await get(rp+'/refund-options')).receipts.find((x:{kind:string})=>x.kind==='COD');
+  await post(rp+'/refunds',{...refund,requestId:randomUUID(),receiptId:codSource.receiptId,amountVnd:'10000'});
   const final=await get(path);
   expect(final).toMatchObject({ledgerBalanceVnd:'0',carrierOutstandingVnd:'0',deliveryUnverified:false});
-  expect(final.history.filter((x:{kind:string})=>x.kind==='DELIVERY_REFUND')).toEqual([expect.objectContaining({id:pc.voucherId,amountVnd:'20000',balanceVnd:'0'})]);
-  expect(final.history.filter((x:{kind:string})=>x.kind==='DELIVERY_COD')).toEqual([expect.objectContaining({amountVnd:'-30000'})]);
+  expect(final.history.filter((x:{kind:string})=>x.kind==='DELIVERY_REFUND')).toHaveLength(2);
+  expect(final.history.filter((x:{kind:string})=>x.kind==='DELIVERY_COD').map((x:{amountVnd:string})=>x.amountVnd).sort()).toEqual(['-10000','-30000']);
 });
 
 it('counts carrier financial return exactly once when legacy shipment_return row also exists',async()=>{

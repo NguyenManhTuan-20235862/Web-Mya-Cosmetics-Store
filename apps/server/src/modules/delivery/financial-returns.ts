@@ -14,6 +14,7 @@ type DB=Transaction<Schema>;
 type Shipment=Awaited<ReturnType<typeof lockShipment>>;
 const bad=()=>new Problem(409,'DELIVERY_RETURN_FINANCE_UNVERIFIED','Chưa đối chiếu được nguồn tiền của hàng giao.');
 const stale=()=>new Problem(409,'DELIVERY_RETURN_EXCEEDS_SOURCE','Số lượng hoặc tiền trả vượt phần còn lại đã xác minh.');
+const codPending=()=>new Problem(409,'DELIVERY_RETURN_COD_PENDING','Đối soát hết COD của đơn này trước khi nhận trả hàng.');
 const replayMismatch=()=>new Problem(409,'DELIVERY_REPLAY_MISMATCH','Mã yêu cầu đã ghi nội dung khác.');
 type Source={id:string;code:string;accountId:string;amountVnd:string;method:'CASH'|'BANK';kind:'COD'|'DEPOSIT'|'PREPAYMENT'};
 export async function deliveryFinancialProof(trx:DB,shipmentId:string) {
@@ -81,6 +82,9 @@ export function receiveDeliveredReturn(db:Kysely<Schema>,actor:string,id:string,
   const {rows:[old]}=await sql<{id:string;code:string;hash:string;returnValueVnd:string;debtOffsetVnd:string;refundDueVnd:string}>`select id,code,input_hash as hash,return_value_vnd::text as "returnValueVnd",debt_offset_vnd::text as "debtOffsetVnd",refund_due_vnd::text as "refundDueVnd" from delivery_sales_returns where actor_id=${actor} and request_id=${input.requestId}`.execute(trx);
   if(old){if(old.hash!==hash)throw replayMismatch();const {hash:_,...result}=old;void _;return result;}
   const s=await lockShipment(trx,id),source=await returnedSource(trx,id),proof=await deliveryFinancialProof(trx,id),byId=new Map(source.map(l=>[l.id,l]));
+  // The customer may already have paid the carrier: offsetting unsettled COD would lose that refund
+  // and later reject the money the carrier really remits.
+  if(proof.debt>0n)throw codPending();
   const lines=items.map(item=>{const src=byId.get(item.invoiceLineId);if(!src||item.quantity>src.remaining)throw stale();return {id:randomUUID(),invoiceLineId:src.id,productId:src.productId,quantity:item.quantity,quantityBase:item.quantity*src.factor,movementId:src.movementId,netVnd:salesRefundForQuantity(src,src.previous,item.quantity)};});
   const value=lines.reduce((n,l)=>n+BigInt(l.netVnd),0n);if(String(value)!==input.expectedValueVnd)throw stale();
   const returnId=randomUUID(),at=new Date();

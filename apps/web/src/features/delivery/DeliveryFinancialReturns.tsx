@@ -18,7 +18,7 @@ export function DeliveryFinancialReturns({id}:{id:string}) {
    const r=await api.POST('/api/v1/shipments/{id}/sales-returns',{params:{path:{id}},body});
    if(!r.data)throw new ReturnActionError(r.error?.detail??'Chưa rõ kết quả ghi hàng trả.',uncertain(r.response.status));return r.data;
  },async()=>{setQuantities({});setReason('');confirm(false);await Promise.all([cache.invalidateQueries({queryKey:['delivery-return-options',id]}),cache.invalidateQueries({queryKey:['shipment',id]}),cache.invalidateQueries({queryKey:['delivery-cod']}),cache.invalidateQueries({queryKey:['cashbook']}),cache.invalidateQueries({queryKey:['print-snapshot']})]);});
- const lines=options.data?.lines??[];
+ const lines=options.data?.lines??[],returnable=lines.some(l=>l.remaining>0),codPending=!!options.data&&options.data.debtVnd!=='0';
  let total=0n,valid=true;
  const selected=lines.flatMap(l=>{const raw=quantities[l.invoiceLineId]??'';if(!raw||raw==='0')return [];const q=Number(raw);if(!Number.isInteger(q)||q<1||q>l.remaining){valid=false;return [];}
   const denom=BigInt(l.quantity),net=BigInt(l.netVnd),rounded=(qty:number)=>(net*BigInt(qty)*2n+denom)/(2n*denom);
@@ -27,7 +27,8 @@ export function DeliveryFinancialReturns({id}:{id:string}) {
   {post.attempt?<><p role="alert">Chưa rõ kết quả. Kiểm tra lại đúng yêu cầu.</p><button className="button" disabled={post.isPending} onClick={()=>post.submit(post.attempt!)}>Kiểm tra lại hàng trả</button></>:null}
   {options.isPending&&<p role="status">Đang đối chiếu nguồn.</p>}{options.error&&<p role="alert">{options.error.message}</p>}
   {options.data&&<><p>Công nợ COD còn lại: {formatVnd(options.data.debtVnd)}. Chỉ ghi chi sau khi thực trả.</p>
-    {lines.some(l=>l.remaining>0)&&!post.attempt&&<form className="form-fields" onSubmit={e=>{e.preventDefault();if(valid&&selected.length&&reason.trim()&&confirmed)post.submit({requestId:crypto.randomUUID(),lines:selected,reason:reason.trim(),expectedValueVnd:String(total),confirmedSellable:true});}}>
+    {returnable&&codPending&&!post.attempt&&<p role="status">Đối soát hết COD của đơn này trước khi nhận trả hàng.</p>}
+    {returnable&&!codPending&&!post.attempt&&<form className="form-fields" onSubmit={e=>{e.preventDefault();if(valid&&selected.length&&reason.trim()&&confirmed)post.submit({requestId:crypto.randomUUID(),lines:selected,reason:reason.trim(),expectedValueVnd:String(total),confirmedSellable:true});}}>
       <fieldset disabled={post.isPending}><legend>Hàng thực nhận còn bán được</legend>
        {lines.map(l=><label key={l.invoiceLineId} className="field">{l.sku} · {l.name} (còn {l.remaining} {l.unitName})<input type="number" min={0} max={l.remaining} value={quantities[l.invoiceLineId]??''} onChange={e=>{setQuantities(q=>({...q,[l.invoiceLineId]:e.target.value}));confirm(false);}}/></label>)}
        <p>Giá trị hàng trả: {formatVnd(String(total))}</p><label className="field">Lý do nhận trả<input maxLength={500} value={reason} onChange={e=>{setReason(e.target.value);confirm(false);}}/></label>

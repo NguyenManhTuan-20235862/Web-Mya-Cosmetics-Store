@@ -317,11 +317,11 @@ it('uses booking discount snapshot and deposit exactly once, releases deposit an
   expect((await sql<{n:string}>`select sum(amount_vnd)::text as n from cashbook_cash_entries where account_id=${cash}`.execute(db)).rows[0]?.n).toBe('15000');
 });
 
-it('returns partly and fully settled COD by reducing debt first, then separately disburses proven actual receipt',async()=>{
+it('refuses a return until COD is fully settled, then separately disburses proven actual receipt',async()=>{
   const s=await delivered(2,0),baseline=await stock();
   await post('/cashbook/vouchers',{requestId:randomUUID(),accountId:fund,direction:'receipt',amountVnd:'5000',confirmed:true,note:'Fixture funding for carrier fee',counterparty:'Fixture'},201);
   await post('/delivery/cod',cod([row(s,'35000','5000')]));
-  const before=await cashTotal(),path='/shipments/'+s.id;
+  const path='/shipments/'+s.id;
   expect((await call('GET',path+'/sales-return-options',undefined,staff)).statusCode).toBe(403);
   expect((await call('GET',path+'/sales-return-options',undefined,'')).statusCode).toBe(401);
   const options=await get(path+'/sales-return-options');
@@ -330,13 +330,19 @@ it('returns partly and fully settled COD by reducing debt first, then separately
   expect(invoiceBeforeReturn.snapshot).toMatchObject({bank:{amount:'20000'},lines:[{amount:'60000'}]});
   const input={requestId:randomUUID(),reason:'Fixture after COD',confirmedSellable:true,expectedValueVnd:'30000',lines:[{invoiceLineId:options.lines[0].invoiceLineId,quantity:1}]};
   expect((await call('POST',path+'/sales-returns',input,staff)).statusCode).toBe(403);
-  const r=await post(path+'/sales-returns',input);expect(r).toMatchObject({returnValueVnd:'30000',debtOffsetVnd:'20000',refundDueVnd:'10000'});
+  const pending=await call('POST',path+'/sales-returns',input);
+  expect(pending.statusCode).toBe(409);expect(pending.json().code).toBe('DELIVERY_RETURN_COD_PENDING');
+  expect(await stock()).toBe(baseline);expect((await get(path+'/sales-return-options')).returns).toEqual([]);
+  // What the carrier still holds can be booked in full, then the same request succeeds.
+  await post('/delivery/cod',cod([row(s,'20000')]));
+  const before=await cashTotal();
+  const r=await post(path+'/sales-returns',input);expect(r).toMatchObject({returnValueVnd:'30000',debtOffsetVnd:'0',refundDueVnd:'30000'});
   expect(await post(path+'/sales-returns',input)).toEqual(r);
   expect(await stock()).toBe(baseline+1);expect(await cashTotal()).toBe(before);
-  expect(await inspect(s)).toMatchObject({codReceivedVnd:'40000',codRemainingVnd:'0'});
+  expect(await inspect(s)).toMatchObject({codReceivedVnd:'60000',codRemainingVnd:'0'});
   const returnBeforeRefund=await currentPrint('DELIVERY_SALES_RETURN',r.id);
   expect(returnBeforeRefund.snapshot).toMatchObject({bank:null,lines:[{amount:'30000'}],totals:expect.arrayContaining([
-    {label:'Cấn công nợ',amount:'20000'},{label:'Còn phải hoàn',amount:'10000'}
+    {label:'Cấn công nợ',amount:'0'},{label:'Còn phải hoàn',amount:'30000'}
   ])});
   const returnFormats=await get('/print-documents/source/DELIVERY_SALES_RETURN/'+r.id);
   expect(returnFormats.map((x:{format:string})=>x.format).sort()).toEqual(['A4','K80']);
@@ -349,15 +355,16 @@ it('returns partly and fully settled COD by reducing debt first, then separately
   expect(await stock()).toBe(baseline+2);
   expect((await call('POST',path+'/sales-returns',{...input,requestId:randomUUID()})).statusCode).toBe(409);
   const rp='/delivery-sales-returns/'+r.id,opts=await get(rp+'/refund-options');
-  expect(opts.receipts).toMatchObject([{kind:'COD',maxVnd:'10000'}]);
-  const refund={requestId:randomUUID(),receiptId:opts.receipts[0].receiptId,accountId:fund,amountVnd:'10000',reason:'Fixture paid',confirmedDisbursed:true};
-  expect((await call('POST',rp+'/refunds',{...refund,amountVnd:'10001'})).statusCode).toBe(409);
+  expect(opts.receipts.map((x:{kind:string;maxVnd:string})=>[x.kind,x.maxVnd]).sort()).toEqual([['COD','20000'],['COD','30000']]);
+  const receiptId=opts.receipts.find((x:{maxVnd:string})=>x.maxVnd==='30000').receiptId;
+  const refund={requestId:randomUUID(),receiptId,accountId:fund,amountVnd:'10000',reason:'Fixture paid',confirmedDisbursed:true};
+  expect((await call('POST',rp+'/refunds',{...refund,amountVnd:'30001'})).statusCode).toBe(409);
   expect((await call('POST',rp+'/refunds',refund,staff)).statusCode).toBe(403);
   const paid=await post(rp+'/refunds',refund);expect(await post(rp+'/refunds',refund)).toEqual(paid);
   const returnAfterRefund=await currentPrint('DELIVERY_SALES_RETURN',r.id);
   expect(returnAfterRefund.source_version).toBeGreaterThan(returnBeforeRefund.source_version);
   expect(returnAfterRefund.snapshot).toMatchObject({totals:expect.arrayContaining([
-    {label:'Đã hoàn tiền',amount:'10000'},{label:'Còn phải hoàn',amount:'0'}
+    {label:'Đã hoàn tiền',amount:'10000'},{label:'Còn phải hoàn',amount:'20000'}
   ])});
   const history=await printRows('DELIVERY_SALES_RETURN',r.id);
   expect(history.find(row=>row.id===returnBeforeRefund.id)?.snapshot).toEqual(returnBeforeRefund.snapshot);

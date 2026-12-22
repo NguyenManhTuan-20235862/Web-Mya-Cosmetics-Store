@@ -8,3 +8,5 @@
 - [ ] Rà soát quyền Staff và cổng production cùng 151.5/151.7. Ba route mới hiện giữ phạm vi Admin fixture.
 
 Migration `081_shipment_assignment` chỉ thêm cột và bảng nhật ký. Dữ liệu cũ mặc định chưa phân công; rollback từ chối nếu đã có dữ liệu/lịch sử phân công để bảo toàn lịch sử.
+
+**Quyết định bổ sung:** đơn đã giao chỉ được nhận trả hàng khi đã đối soát hết COD (`DELIVERY_RETURN_COD_PENDING`). Khách có thể đã trả tiền cho hãng vận chuyển, nên không cấn hàng trả vào COD chưa về. Chuyển hoàn của hãng không đổi.
