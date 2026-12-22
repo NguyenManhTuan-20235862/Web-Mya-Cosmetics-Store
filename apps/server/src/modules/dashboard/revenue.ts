@@ -79,6 +79,18 @@ export function salesEvents(lower:Date,upper:Date) {
           and not exists(select 1 from cashbook_cash_entries x where x.reverses_id=v.id)
       ) v on v.receipts=1 and v.fees=case when a.fee_vnd>0 then 1 else 0 end and v.legs=v.receipts+v.fees
       where b.posted_at>=${lower} and b.posted_at<${upper}
+      union all
+      select 'delivery',i.id,a.posted_at,a.amount_vnd
+      from cashbook_delivery_deposit_allocations a join delivery_invoices i on i.id=a.invoice_id and i.shipping_vnd=0 and i.status<>'CANCELLED'
+      join shipments h on h.invoice_id=i.id join delivery_refund_sources src on src.shipment_id=h.id and src.receipt_id=a.receipt_id and src.source_kind='DEPOSIT' and src.amount_vnd=a.amount_vnd
+      where a.released_at is null and a.posted_at>=${lower} and a.posted_at<${upper}
+      union all
+      select 'delivery',i.id,v.posted_at,v.amount_vnd
+      from delivery_sales_return_disbursements d join delivery_sales_returns r on r.id=d.return_id
+      join shipments h on h.id=r.shipment_id join delivery_invoices i on i.id=h.invoice_id and i.shipping_vnd=0
+      join cashbook_cash_entries v on v.id=d.voucher_id and v.delivery_sales_return_id=r.id and v.amount_vnd<0
+      join delivery_refund_sources src on src.shipment_id=h.id and src.receipt_id=d.receipt_id
+      where v.posted_at>=${lower} and v.posted_at<${upper} and not exists(select 1 from cashbook_cash_entries x where x.reverses_id=v.id)
     )
   `;
 }

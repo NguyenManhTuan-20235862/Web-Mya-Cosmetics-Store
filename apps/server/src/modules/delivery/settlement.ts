@@ -1,3 +1,4 @@
+import {deliveryFinancialProof,recordDeliveryFinancialReturn} from './financial-returns.js';
 import {salesRefundForQuantity} from '../sales/sales-discount.js';
 import {randomUUID} from 'node:crypto';
 import {sql,type Kysely} from 'kysely';
@@ -50,16 +51,18 @@ export async function receiveReturn(db:Kysely<Schema>,actor:string,id:string,inp
       throw new Problem(409,'DELIVERY_RETURN_COD_POSTED','Vận đơn đã thu tiền; không tự hoàn hoặc đảo COD.');
     }
     const reduction=result.reduce((sum,{line,src})=>sum+(line.good===0?0n:BigInt(salesRefundForQuantity({quantity:src.quantity,netVnd:src.netVnd},0,line.good))),0n);
-    if(reduction>BigInt(s.codVnd))throw new Problem(409,'DELIVERY_COD_INCONSISTENT','Số COD không khớp nguồn.');
+    const proof=await deliveryFinancialProof(trx,id);
+    const offset=reduction<proof.debt?reduction:proof.debt;
     const at=new Date();
     const eligible=result.filter(r=>r.line.good>0);
     if(eligible.length)await postStock(trx,{kind:'DELIVERY_RETURN',documentId:id,warehouseId:s.warehouseId,postedAt:at},
       eligible.map(({line,src})=>({lineId:line.id,productId:src.productId,quantityBase:line.good*src.factor,sourceMovementId:src.movementId})));
     await sql`insert into shipment_returns(shipment_id,received_at,actor_id,cod_reduction_vnd)
-      values(${id},${at},${actor},${String(reduction)})`.execute(trx);
+      values(${id},${at},${actor},${String(offset)})`.execute(trx);
     for(const {line,src,gap} of result)await sql`insert into shipment_return_items(shipment_id,invoice_line_id,good_quantity,gap_quantity,gap_reason,source_movement_id)
       values(${id},${line.id},${line.good},${gap},${line.reason??null},${src.movementId})`.execute(trx);
-    await sql`update delivery_invoices set cod_vnd=cod_vnd-${String(reduction)}::numeric where id=${s.invoiceId}`.execute(trx);
+    if(eligible.length)await recordDeliveryFinancialReturn(trx,s,actor,{id:randomUUID(),at,kind:'CARRIER_RETURN',requestId:input.requestId,hash,reason:'Nhận hàng chuyển hoàn'},
+      eligible.map(({line,src})=>({id:randomUUID(),invoiceLineId:line.id,quantity:line.good,quantityBase:line.good*src.factor,movementId:src.movementId,netVnd:salesRefundForQuantity({quantity:src.quantity,netVnd:src.netVnd},0,line.good)})),reduction,proof.debt);
     return appendEvent(trx,s,actor,input.requestId,hash,'RETURNED',null,at);
   });
 }

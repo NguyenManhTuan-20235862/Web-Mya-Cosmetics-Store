@@ -27,6 +27,7 @@ export async function readDailyCash(trx:Transaction<Schema>,owner:string|null,lo
            when e.entry_kind='DELIVERY_COD_FEE' then 'Phí hãng vận chuyển'
            when e.entry_kind='DELIVERY_COD' then 'Thu COD'
            when e.entry_kind='CUSTOMER_DEBT_RECEIPT' then 'Thu nợ khách hàng'
+           when e.entry_kind='DELIVERY_SALES_REFUND' then 'Hoàn tiền hàng giao'
            when e.entry_kind='DEPOSIT' then 'Nhận cọc'
            when e.entry_kind='DEPOSIT_REFUND' then 'Hoàn cọc'
            when e.return_id is not null then 'Hoàn tiền hàng bán'

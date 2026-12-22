@@ -1,4 +1,5 @@
 import {PrintSnapshotLinks} from '../common-files/PrintSnapshotLinks.js';
+import {DeliveryFinancialReturns} from './DeliveryFinancialReturns.js';
 import {Link,useSearchParams} from 'react-router';
 import {ShipmentReturn} from './ShipmentReturn.js';
 import {ShipmentAssignment} from './ShipmentAssignment.js';
@@ -83,6 +84,7 @@ function ShipmentDetail({shipment:s}:{shipment:Detail}) {
     {!!s.returnItems.length&&<><h3>Thực nhận chuyển hoàn</h3><ul>{s.returnItems.map(r=><li key={r.lineId}>
       {s.lines.find(l=>l.id===r.lineId)?.sku} · Nhận tốt {r.good}{r.gap?' · Chênh lệch '+r.gap+': '+r.reason:''}
     </li>)}</ul></>}
+    {(s.state==='DELIVERED'||s.state==='RETURNED')&&<DeliveryFinancialReturns key={s.id} id={s.id}/>}
     <ShipmentActions key={s.id+':'+s.version} shipment={s}/>
     {!!s.assignmentHistory.length&&<><h3>Lịch sử phân công</h3><ol>{s.assignmentHistory.map(a=><li key={a.version}>{clock.format(new Date(a.at))} · {a.assigneeName??'Bỏ phân công'}</li>)}</ol></>}
     <h3>Lịch sử</h3><ol>{s.events.map(e=><li key={e.at+e.toState}>{clock.format(new Date(e.at))} · {labels[e.toState]}{e.reason?' · '+e.reason:''}</li>)}</ol>

@@ -52,14 +52,15 @@ export async function readDailyReport(db:Kysely<Schema>,actor:ReportActor,input:
         select i.id,i.code,'Hóa đơn giao hàng',i.created_at,i.goods_vnd::text,
           case when ${money} and paid.amount=0 then '0'
             when ${money} and paid.amount=i.total_vnd-coalesce(r.cod_reduction_vnd,0) then (i.goods_vnd-coalesce(r.cod_reduction_vnd,0))::text
-            when ${money} and i.shipping_vnd=0 and paid.amount<=i.total_vnd-coalesce(r.cod_reduction_vnd,0) then paid.amount::text end,
-          case when ${money} and i.shipping_vnd=0 and paid.amount<=i.total_vnd-coalesce(r.cod_reduction_vnd,0) then (i.total_vnd-coalesce(r.cod_reduction_vnd,0)-paid.amount)::text
+            when ${money} and i.shipping_vnd=0 and paid.amount<=i.total_vnd then paid.amount::text end,
+          case when ${money} and i.shipping_vnd=0 and paid.amount<=i.total_vnd then greatest(i.total_vnd-coalesce(r.cod_reduction_vnd,0)-paid.amount,0)::text
             when ${money} and paid.amount=0 then (i.goods_vnd-coalesce(r.cod_reduction_vnd,0))::text
             when ${money} and paid.amount=i.total_vnd-coalesce(r.cod_reduction_vnd,0) then '0' end
         from delivery_invoices i join shipments h on h.invoice_id=i.id
-        left join shipment_returns r on r.shipment_id=h.id and r.received_at<${at}
+        left join lateral (select coalesce(sum(x.return_value_vnd),0)+coalesce((select old.cod_reduction_vnd from shipment_returns old where old.shipment_id=h.id and old.received_at<${at} and not exists(select 1 from delivery_sales_returns y where y.shipment_id=h.id and y.kind='CARRIER_RETURN')),0) as cod_reduction_vnd
+          from delivery_sales_returns x where x.shipment_id=h.id and x.posted_at<${at}) r on true
         left join lateral (
-          select case when count(*)=count(e.id) then coalesce(sum(e.amount_vnd),0) end as amount
+          select case when count(*)=count(e.id) then coalesce(sum(e.amount_vnd),0)+coalesce((select sum(a.amount_vnd) from cashbook_delivery_deposit_allocations a where a.invoice_id=i.id and a.posted_at<${at} and (a.released_at is null or a.released_at>=${at})),0) end as amount
           from delivery_cod_allocations a join delivery_cod_batches batch on batch.id=a.batch_id
           left join cashbook_cash_entries e on e.delivery_cod_id=a.id and e.entry_kind='DELIVERY_COD'
             and e.account_id=a.account_id and e.amount_vnd=a.gross_vnd and e.posted_at=batch.posted_at
@@ -71,6 +72,11 @@ export async function readDailyReport(db:Kysely<Schema>,actor:ReportActor,input:
         select h.id,h.code,'Chuyển hoàn giao hàng',r.received_at,(-r.cod_reduction_vnd)::text,null,null
         from shipment_returns r join shipments h on h.id=r.shipment_id join delivery_invoices i on i.id=h.invoice_id
         where i.status<>'CANCELLED' and r.received_at>=${lower} and r.received_at<${upper}
+          and (${owner}::uuid is null or r.actor_id=${owner})
+          and not exists(select 1 from delivery_sales_returns x where x.shipment_id=r.shipment_id and x.kind='CARRIER_RETURN')
+        union all
+        select r.id,r.code,'Trả hàng giao',r.posted_at,(-r.return_value_vnd)::text,null,null
+        from delivery_sales_returns r where r.posted_at>=${lower} and r.posted_at<${upper}
           and (${owner}::uuid is null or r.actor_id=${owner})
       ) source limit ${reportMaxRows+1}`.execute(trx);
     return {columns:money?moneyColumns:[],money,notes:[

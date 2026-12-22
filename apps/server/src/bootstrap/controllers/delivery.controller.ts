@@ -1,3 +1,4 @@
+import {confirmDeliveryRefund,deliveredReturnInput,deliveryRefundInput,deliveryRefundOptions,deliveryReturnOptions,receiveDeliveredReturn} from '../../modules/delivery/financial-returns.js';
 import { createDeliveryInvoice, deliveryInput, deliverySettings, settingsInput, updateDeliverySettings } from '../../modules/delivery/create.js';
 import { codInput, receiveReturn, returnInput, settleCod } from '../../modules/delivery/settlement.js';
 import { codOptions, codOptionsQuery } from '../../modules/delivery/cod-options.js';
@@ -69,6 +70,27 @@ export class DeliveryController {
   async receiveShipmentReturn(@Req() req:FastifyRequest,@Param('id') id:string,@Body() body:unknown) {
     const actor=await this.deliveryAdmin(req,true);
     return receiveReturn(this.db,actor.id,parse(z.uuid(),id),parse(returnInput,body));
+  }
+
+  @Get('api/v1/shipments/:id/sales-return-options') @Header('Cache-Control','no-store')
+  async deliverySalesReturnOptions(@Req() req:FastifyRequest,@Param('id') id:string) {
+    await this.deliveryAdmin(req);
+    return deliveryReturnOptions(this.db,parse(z.uuid(),id));
+  }
+  @Post('api/v1/shipments/:id/sales-returns') @HttpCode(200) @Header('Cache-Control','no-store')
+  async deliverySalesReturn(@Req() req:FastifyRequest,@Param('id') id:string,@Body() body:unknown) {
+    const actor=await this.deliveryAdmin(req,true);
+    return receiveDeliveredReturn(this.db,actor.id,parse(z.uuid(),id),parse(deliveredReturnInput,body));
+  }
+  @Get('api/v1/delivery-sales-returns/:id/refund-options') @Header('Cache-Control','no-store')
+  async deliverySalesRefundOptions(@Req() req:FastifyRequest,@Param('id') id:string) {
+    await this.deliveryAdmin(req);
+    return deliveryRefundOptions(this.db,parse(z.uuid(),id));
+  }
+  @Post('api/v1/delivery-sales-returns/:id/refunds') @HttpCode(200) @Header('Cache-Control','no-store')
+  async deliverySalesRefund(@Req() req:FastifyRequest,@Param('id') id:string,@Body() body:unknown) {
+    const actor=await this.deliveryAdmin(req,true);
+    return confirmDeliveryRefund(this.db,actor.id,parse(z.uuid(),id),parse(deliveryRefundInput,body));
   }
 
   @Post('api/v1/shipments/:id/transitions') @HttpCode(200) @Header('Cache-Control','no-store')

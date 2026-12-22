@@ -40,3 +40,8 @@ OpenAPI/client đã sinh lại; UI và E2E Chromium dùng DB test mới, đượ
 - Completed manual-booking invoices now return against their original stock movement and actual applied deposit receipts; no new receipt is made on conversion/return. POS customer debt receipts can fund refunds only up to the amount allocated to that invoice, after debt offset. Receipt totals and per-invoice allocations are reconciled.
 - Admin confirms actual disbursement separately and selects an active source fund; insufficient balance and repeated/mismatched requests remain guarded. Existing POS direct refund requests retain the original receipt-account fallback.
 - Delivery/COD-specific financial returns, carrier return with deposit excess, and production enablement are separate; this slice does not claim those complete.
+### Stage 151.3 — Delivered/COD and carrier deposit returns (fixture only)
+
+- Delivered goods can be returned against captured net price and original PICKUP movement; cumulative returned quantity and base units are capped. The return reduces outstanding COD first, with any balance tracked as a separate refund obligation.
+- Carrier returns record sellable units only. When applied deposit exceeds residual COD, the amount due to the customer is preserved rather than blocking restock or issuing an automatic refund.
+- Admin separately confirms actual refund from a selected active fund against verified COD gross receipt or applied deposit; per-receipt/refund caps, fund balance, source link, replay and audit are enforced. Daily sales/goods/cash reports distinguish returns and actual refunds, and do not infer goods-vs-shipping allocations. Prepayment source adapter requires the reviewed later 089 view migration; real production data and release are not enabled.
