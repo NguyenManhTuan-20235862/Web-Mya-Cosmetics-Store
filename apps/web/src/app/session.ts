@@ -21,8 +21,12 @@ export function getWorkspaceAccess(session: Pick<WorkspaceSession, 'role' | 'per
   const canViewReceipts = has('purchase.view');
   const canCreateReceipts = canViewReceipts && has('purchase.create');
   const canViewPurchaseReturns = canViewReceipts && has('purchase.return.view');
+  const canViewInvoices = session.cashbookWorkspace === true && ['invoice.view','product.view','product.saleprice.view','customer.view','finance.revenue.view'].every(has);
   return {
     isAdmin,
+    canViewInvoices,
+    canSellCounter: canViewInvoices && has('invoice.create') && has('invoice.payment.collect'),
+    canPrintInvoices: canViewInvoices && has('invoice.print'),
     canViewDailyReports: session.cashbookWorkspace === true && has('report.daily.view'),
     canAccessCashbook: isAdmin && session.cashbookWorkspace === true,
     has,

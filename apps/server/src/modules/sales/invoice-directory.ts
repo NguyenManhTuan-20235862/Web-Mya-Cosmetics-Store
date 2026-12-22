@@ -23,12 +23,13 @@ const source=sql`from sales_pos_invoices i left join lateral (
 ) b on true`;
 const dto=(r:Head)=>({...r,completedAt:r.completedAt.toISOString(),status:'COMPLETED' as const});
 
-export async function listInvoices(db:Kysely<Schema>,q:z.infer<typeof invoiceQuery>) {
+export async function listInvoices(db:Kysely<Schema>,q:z.infer<typeof invoiceQuery>,ownerId?:string) {
   return db.transaction().setIsolationLevel('repeatable read').setAccessMode('read only').execute(async trx=>{
     const after=q.from?new Date(q.from+'T00:00:00+07:00'):null;
     const before=q.to?new Date(new Date(q.to+'T00:00:00+07:00').getTime()+86400000):null;
     const where=sql`where (${after}::timestamptz is null or i.completed_at>=${after})
       and (${before}::timestamptz is null or i.completed_at<${before})
+      and (${ownerId??null}::uuid is null or i.created_by=${ownerId??null})
       and (${q.createdBy??null}::uuid is null or i.created_by=${q.createdBy??null})
       and ${q.code?matches(sql`i.code`,q.code):sql`true`}
       and ${q.bookingCode?matches(sql`b.code`,q.bookingCode):sql`true`}
@@ -41,8 +42,8 @@ export async function listInvoices(db:Kysely<Schema>,q:z.infer<typeof invoiceQue
     return {items:rows.map(dto),total:count!.total,page:q.page,pageSize:q.pageSize};
   });
 }
-export async function readInvoice(db:Kysely<Schema>,id:string) {
-  const {rows:[row]}=await sql<Head>`select ${head} ${source} where i.id=${id}`.execute(db);
+export async function readInvoice(db:Kysely<Schema>,id:string,ownerId?:string) {
+  const {rows:[row]}=await sql<Head>`select ${head} ${source} where i.id=${id} and (${ownerId??null}::uuid is null or i.created_by=${ownerId??null})`.execute(db);
   if(!row) throw new Problem(404,'INVOICE_NOT_FOUND','Không tìm thấy hóa đơn.');
   const {rows:lines}=await sql<Line>`select id,product_id as "productId",sku,name,unit_name as "unitName",unit_factor as factor,
     quantity,quantity_base as "quantityBase",unit_price_vnd::text as "unitPriceVnd"

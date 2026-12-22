@@ -1447,7 +1447,7 @@
     "/api/v1/pos/checkout": {
       "post": {
         "operationId": "checkoutPos",
-        "description": "Đối chiếu giá và hệ số quy đổi đã chọn với dữ liệu đã khóa trước khi ghi hóa đơn. Nếu hệ số thay đổi, trả 409 POS_FACTOR_CHANGED và yêu cầu chọn lại hàng.",
+        "description": "Đối chiếu giá và hệ số quy đổi đã chọn với dữ liệu đã khóa trước khi ghi hóa đơn. Nếu hệ số thay đổi, trả 409 POS_FACTOR_CHANGED và yêu cầu chọn lại hàng. Staff cần quyền bán và thu tiền tại quầy; chưa được ghi phải thu. Chỉ bật trong môi trường thử cô lập.",
         "requestBody": {
           "required": true,
           "content": {
@@ -1601,6 +1601,7 @@
     "/api/v1/pos/options": {
       "get": {
         "operationId": "posOptions",
+        "description": "Admin hoặc Staff được cấp quyền bán và thu tiền tại quầy, chỉ trong môi trường thử cô lập.",
         "parameters": [],
         "responses": {
           "200": {
@@ -1697,6 +1698,7 @@
     "/api/v1/pos/items": {
       "get": {
         "operationId": "posItems",
+        "description": "Admin hoặc Staff được cấp quyền bán và thu tiền tại quầy, chỉ trong môi trường thử cô lập.",
         "parameters": [
           {
             "name": "warehouseId",
@@ -1802,6 +1804,7 @@
     "/api/v1/pos/customers": {
       "get": {
         "operationId": "posCustomers",
+        "description": "Admin hoặc Staff được cấp quyền bán và thu tiền tại quầy, chỉ trong môi trường thử cô lập.",
         "parameters": [
           {
             "name": "q",
@@ -2666,6 +2669,7 @@
     "/api/v1/invoices": {
       "get": {
         "operationId": "listInvoices",
+        "description": "Admin hoặc Staff có quyền xem hóa đơn, sản phẩm, giá bán, khách hàng và doanh thu. Staff chỉ xem hóa đơn của mình nếu không có invoice.view.others; không trả số phải thu cho Staff.",
         "parameters": [
           {
             "name": "code",
@@ -2880,6 +2884,7 @@
     "/api/v1/invoices/{id}": {
       "get": {
         "operationId": "readInvoice",
+        "description": "Admin hoặc Staff có quyền xem hóa đơn, sản phẩm, giá bán, khách hàng và doanh thu. Staff chỉ xem hóa đơn của mình nếu không có invoice.view.others; không trả số phải thu cho Staff.",
         "parameters": [
           {
             "name": "id",

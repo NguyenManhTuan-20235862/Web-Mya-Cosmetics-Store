@@ -13,9 +13,10 @@ type Customer={id:string;code:string;name:string};
 type Line=Item&{quantity:number};
 const lineKey=(l:Item)=>l.productId+'/'+l.unitId;
 type Mode='quick'|'regular'|'delivery';
-export function PosWorkspace() {
+export function PosWorkspace({counterOnly=false}:{counterOnly?:boolean}) {
   const [query]=useSearchParams();
-  const settings=useQuery({queryKey:settingsKey,queryFn:({signal})=>fetchDeliverySettings(signal)});
+  const settings=useQuery({queryKey:settingsKey,enabled:!counterOnly,queryFn:({signal})=>fetchDeliverySettings(signal)});
+  if(counterOnly)return <PosCart initial='quick' counterOnly />;
   if(settings.isPending)return <p role="status">Đang đọc thiết lập bán hàng…</p>;
   if(!settings.data)return <section className="card">
     <p role="alert">Không đọc được thiết lập bán hàng.</p>
@@ -23,7 +24,7 @@ export function PosWorkspace() {
   </section>;
   return <PosCart initial={query.get('mode')==='delivery'||settings.data.defaultDelivery?'delivery':'quick'}/>;
 }
-function PosCart({initial}:{initial:Mode}) {
+function PosCart({initial,counterOnly=false}:{initial:Mode;counterOnly?:boolean}) {
   const [warehouseId,warehouse]=useState('');
   const [priceListId,priceList]=useState('');
   const [mode,setMode]=useState<Mode>(initial);
@@ -67,7 +68,7 @@ function PosCart({initial}:{initial:Mode}) {
   }}>
     <h1>Bán hàng POS</h1><Link to="/orders/invoices">Hóa đơn</Link><p>Môi trường thử, không dùng cho giao dịch cửa hàng.</p>
     <fieldset disabled={locked}><legend>Giỏ bán hàng</legend><div className="form-fields">
-      <label className="field">Chế độ<select value={mode} onChange={e=>setMode(e.target.value as Mode)}><option value="quick">Bán nhanh</option><option value="regular">Bán thường</option><option value="delivery">Bán giao hàng</option></select></label>
+      <label className="field">Chế độ<select value={mode} onChange={e=>setMode(e.target.value as Mode)}><option value="quick">Bán nhanh</option><option value="regular">Bán thường</option>{!counterOnly&&<option value="delivery">Bán giao hàng</option>}</select></label>
       <label className="field">Kho<select value={picked} onChange={e=>changeSource('warehouse',e.target.value)}>{options.data?.warehouses.map(w=><option key={w.id} value={w.id}>{w.name}</option>)}</select></label>
       <label className="field">Bảng giá<select value={priceListId} onChange={e=>changeSource('price',e.target.value)}><option value="">Bảng giá chung</option>
         {options.data?.priceLists.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
@@ -96,7 +97,7 @@ function PosCart({initial}:{initial:Mode}) {
       cart={{warehouseId:picked,...(priceListId&&{priceListId}),...(customer&&{customerId:customer.id}),
         lines:lines.map(l=>({productId:l.productId,unitId:l.unitId,quantity:l.quantity,expectedFactor:l.factor,expectedUnitPriceVnd:l.unitPriceVnd!}))}}
       complete={r=>{setNotice('Đã lập '+r.invoiceCode+' · Vận đơn '+r.code);setLines([]);setCustomer(undefined);}}/>
-      :<PosPayment banks={options.data?.banks??[]} allowed={!!picked&&lines.length>0&&lines.length<=100
+      :<PosPayment allowCredit={!counterOnly} banks={options.data?.banks??[]} allowed={!!picked&&lines.length>0&&lines.length<=100
       &&total<=999999999999999999n&&lines.every(l=>(demand.get(l.productId)??0)<=l.onHand)}
       cart={{warehouseId:picked,...(priceListId&&{priceListId}),...(customer&&{customerId:customer.id}),expectedTotalVnd:String(total),
         lines:lines.map(l=>({productId:l.productId,unitId:l.unitId,quantity:l.quantity,expectedFactor:l.factor,expectedUnitPriceVnd:l.unitPriceVnd!}))}}

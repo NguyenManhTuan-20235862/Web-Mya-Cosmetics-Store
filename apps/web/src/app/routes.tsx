@@ -219,14 +219,14 @@ const stocktakesRoute = {
     canSeeSalePrice={access.canViewSalePrice} canEditPrice={access.canEditPrice} canSeeSuppliers={access.canViewSuppliers} />,
 } satisfies WorkspaceRoute;
 
-const invoicePrintRoute = {path:invoicePrintPath,label:'In hóa đơn',access:'canAccessCashbook',showInNavigation:()=>false,render:()=> <InvoicePrint />} satisfies WorkspaceRoute;
-const posRoute = {path:posWorkspacePath,label:'Bán hàng POS',group:'Đơn hàng',access:'canAccessCashbook',render:()=> <PosWorkspace />} satisfies WorkspaceRoute;
+const invoicePrintRoute = {path:invoicePrintPath,label:'In hóa đơn',access:'canPrintInvoices',showInNavigation:()=>false,render:()=> <InvoicePrint />} satisfies WorkspaceRoute;
+const posRoute = {path:posWorkspacePath,label:'Bán hàng POS',group:'Đơn hàng',access:'canSellCounter',render:(access)=> <PosWorkspace counterOnly={!access.isAdmin} />} satisfies WorkspaceRoute;
 const deliverySettingsRoute = {path:deliverySettingsPath,label:'Thiết lập Giao hàng',access:'canAccessCashbook',showInNavigation:()=>false,render:()=> <DeliverySettings />} satisfies WorkspaceRoute;
 const deliveryCodRoute = {path:deliveryCodPath,label:'Xác nhận COD',access:'canAccessCashbook',showInNavigation:()=>false,render:()=> <DeliveryCod />} satisfies WorkspaceRoute;
 const deliveryOverviewRoute = {path:deliveryOverviewPath,label:'Quản lý giao hàng',group:'Đơn hàng',access:'canAccessCashbook',render:()=> <DeliveryOverview />} satisfies WorkspaceRoute;
 const shipmentsRoute = {path:shipmentsPath,label:'Vận đơn',group:'Đơn hàng',access:'canAccessCashbook',render:()=> <Shipments />} satisfies WorkspaceRoute;
 const salesReturnsRoute = {path:salesReturnsPath,label:'Trả hàng bán',group:'Đơn hàng',access:'canAccessCashbook',render:()=> <SalesReturns />} satisfies WorkspaceRoute;
-const invoicesRoute = {path:invoiceWorkspacePath,label:'Hóa đơn',group:'Đơn hàng',access:'canAccessCashbook',render:()=> <InvoiceDirectory />} satisfies WorkspaceRoute;
+const invoicesRoute = {path:invoiceWorkspacePath,label:'Hóa đơn',group:'Đơn hàng',access:'canViewInvoices',render:(access)=> <InvoiceDirectory canSell={access.canSellCounter} canDelivery={access.isAdmin} canPrint={access.canPrintInvoices} canReadBookingLink={access.has('booking.view')&&access.has('booking.view.others')} />} satisfies WorkspaceRoute;
 
 const bookingsRoute = {
   path: '/orders/bookings',
