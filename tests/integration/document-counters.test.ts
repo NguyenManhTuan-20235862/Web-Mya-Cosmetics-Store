@@ -41,7 +41,8 @@ const batch = Array.from({ length: 20 }, (_, index) => index + 1);
 const code = (prefix: string, n: number) => prefix + String(n).padStart(6, '0');
 
 it('serializes 20 SKU and 20 receipt saves, skipping manual codes without consuming rolled-back numbers', async () => {
-  expect(await db.selectFrom('document_counters').selectAll().execute()).toHaveLength(13);
+  expect((await db.selectFrom('document_counters').select('prefix').execute()).map(row=>row.prefix).sort())
+    .toEqual(['DH','HD','KH','KK','NCC','NCD','NV','PC','PN','PT','SP','TH','THN','VD']);
   const manual = await create(' sp000003 ');
   expect(manual.sku).toBe('SP000003');
   await expect(db.transaction().execute(async trx => {
@@ -65,6 +66,7 @@ it('keeps other prefixes independent, expands past six digits and rolls back fai
     await trx.updateTable('document_counters').set({ last_number: '999999' }).where('prefix', '=', 'HD').execute();
     expect(await nextDocumentCode(trx, 'HD')).toBe('HD1000000');
     expect(await nextDocumentCode(trx, 'THN')).toBe('THN000001');
+    expect(await nextDocumentCode(trx, 'NCD')).toBe('NCD000001');
   });
   await expect(db.transaction().execute(async trx => {
     await nextDocumentCode(trx, 'TH');
