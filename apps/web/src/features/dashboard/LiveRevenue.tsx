@@ -44,6 +44,7 @@ export function LiveRevenue({accountId}:{accountId:string}) {
       <p role="alert">{result.error.message}</p>
       <button type="button" className="button secondary" onClick={()=>void result.refetch()}>Thử lại</button>
     </div>:data&&<>
+      <p className="dashboard-note">Theo thời điểm đủ điều kiện ghi nhận tiền hàng thực thu/hoàn; không phải giá trị hóa đơn bán trong kỳ.</p>
       <p aria-live="polite">Tổng trong kỳ đã đối soát: <strong>{vnd(data.totalVnd)}</strong></p>
       <div className="dashboard-live-scroll"><div className="dashboard-live-chart" aria-label="Các cột doanh thu thuần">
         {data.points.map(p=>{

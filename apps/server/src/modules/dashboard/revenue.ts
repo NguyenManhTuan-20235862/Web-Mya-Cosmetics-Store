@@ -1,6 +1,7 @@
 
 import {sql,type Kysely} from 'kysely';
 import type {Schema} from '../../platform/db.js';
+import {verifiedPosDebtAllocations} from '../cashbook/pos-debt-receipts.js';
 import {invoiceSettlement} from '../cashbook/invoice-settlement.js';
 
 const dayMs=86_400_000;
@@ -20,11 +21,15 @@ const percent=(current:bigint,base:bigint)=>{
 // Reads only reconciled fixture flows. Keep this a projection of existing records, not a new ledger.
 export function salesEvents(lower:Date,upper:Date) {
   return sql`
-    with pos_candidates as (
+    with debt_receipts as materialized (
+      ${verifiedPosDebtAllocations(upper)}
+    ), pos_candidates as (
       select invoice_id as id from cashbook_cash_entries
         where posted_at>=${lower} and posted_at<${upper} and invoice_id is not null and amount_vnd>0
       union
       select invoice_id from cashbook_deposit_allocations where posted_at>=${lower} and posted_at<${upper}
+      union
+      select invoice_id from debt_receipts where posted_at>=${lower}
       union
       select r.invoice_id from sales_pos_return_disbursements d
         join cashbook_cash_entries v on v.id=d.voucher_id
@@ -46,14 +51,22 @@ export function salesEvents(lower:Date,upper:Date) {
       where a.posted_at>=${lower} and a.posted_at<${upper}
         and a.amount_vnd<=v.amount_vnd+coalesce((select sum(x.amount_vnd) from cashbook_cash_entries x where x.refunds_id=v.id),0)
       union all
+      select 'pos',a.invoice_id,a.posted_at,a.amount_vnd
+      from debt_receipts a join pos on pos.id=a.invoice_id where a.posted_at>=${lower}
+      union all
       select 'pos',r.invoice_id,v.posted_at,v.amount_vnd
       from sales_pos_return_disbursements d
       join sales_pos_returns r on r.id=d.return_id join pos on pos.id=r.invoice_id
       join cashbook_cash_entries v on v.id=d.voucher_id and v.return_id=r.id and v.amount_vnd<0
-      join cashbook_cash_entries p on p.id=d.receipt_id and p.invoice_id=r.invoice_id
-        and p.account_id=v.account_id and p.amount_vnd>0
+      join cashbook_cash_entries p on p.id=d.receipt_id and p.account_id=v.account_id and p.amount_vnd>0
       where v.posted_at>=${lower} and v.posted_at<${upper}
-        and not exists(select 1 from cashbook_cash_entries x where x.reverses_id in (v.id,p.id))
+        and (p.invoice_id=r.invoice_id or exists(
+          select 1 from cashbook_deposit_allocations a join bookings b on b.id=a.booking_id and b.completed_invoice_id=a.invoice_id
+          where a.invoice_id=r.invoice_id and a.receipt_id=p.id and a.account_id=p.account_id and p.booking_id=b.id
+            and p.entry_kind='DEPOSIT' and a.posted_at<=v.posted_at
+            and a.amount_vnd=p.amount_vnd+coalesce((select sum(x.amount_vnd) from cashbook_cash_entries x where x.refunds_id=p.id),0)
+        ) or exists(select 1 from debt_receipts a where a.invoice_id=r.invoice_id and a.voucher_id=p.id and a.posted_at<=v.posted_at))
+        and not exists(select 1 from cashbook_cash_entries x where x.reverses_id in (v.id,p.id) and x.posted_at<${upper})
       union all
       select 'delivery',i.id,b.posted_at,a.gross_vnd
       from delivery_cod_batches b join delivery_cod_allocations a on a.batch_id=b.id

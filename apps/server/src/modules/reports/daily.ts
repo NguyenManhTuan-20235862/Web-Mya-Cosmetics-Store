@@ -2,6 +2,7 @@ import {sql,type Kysely} from 'kysely';
 import type {Schema} from '../../platform/db.js';
 import {invoiceSettlement} from '../cashbook/invoice-settlement.js';
 import {reportMaxRows,reportScope,reportWindow,type ReportActor,type ReportInput} from './contract.js';
+import {verifiedPosDebtAllocations} from '../cashbook/pos-debt-receipts.js';
 import {readDailyCash} from './daily-cash.js';
 import {readDailyGoods} from './daily-goods.js';
 import type {ReportProjection} from './snapshots.js';
@@ -29,10 +30,10 @@ export async function readDailyReport(db:Kysely<Schema>,actor:ReportActor,input:
       )
       select id,code,label,at,"amountVnd",collected,due from (
         select i.id,i.code,'Hóa đơn tại quầy'::text as label,i.completed_at as at,i.total_vnd::text as "amountVnd",
-          case when s.balanced and coalesce(off.amount,0)<=coalesce(d.amount_vnd,0)
-            then (i.total_vnd-coalesce(d.amount_vnd,0))::text end as collected,
-          case when s.balanced and coalesce(off.amount,0)<=coalesce(d.amount_vnd,0)
-            then (coalesce(d.amount_vnd,0)-coalesce(off.amount,0))::text end as due
+          case when s.balanced and coalesce(off.amount,0)+coalesce(paid.amount,0)<=coalesce(d.amount_vnd,0)
+            then (i.total_vnd-coalesce(d.amount_vnd,0)+coalesce(paid.amount,0))::text end as collected,
+          case when s.balanced and coalesce(off.amount,0)+coalesce(paid.amount,0)<=coalesce(d.amount_vnd,0)
+            then (coalesce(d.amount_vnd,0)-coalesce(off.amount,0)-coalesce(paid.amount,0))::text end as due
         from pos i left join settled s on s.id=i.id
         left join sales_pos_receivables d on s.id=d.invoice_id
         left join lateral (
@@ -40,6 +41,9 @@ export async function readDailyReport(db:Kysely<Schema>,actor:ReportActor,input:
           join sales_pos_return_postings p on p.return_id=r.id
           where r.invoice_id=s.id and r.completed_at < ${at}
         ) off on true
+        left join lateral (
+          select sum(a.amount_vnd) as amount from (${verifiedPosDebtAllocations(at)}) a where a.invoice_id=s.id
+        ) paid on true
         union all
         select r.id,r.code,'Phiếu trả hàng bán',r.completed_at,(-r.refund_vnd)::text,null,null
         from sales_pos_returns r where r.completed_at>=${lower} and r.completed_at<${upper}
@@ -71,7 +75,7 @@ export async function readDailyReport(db:Kysely<Schema>,actor:ReportActor,input:
       ) source limit ${reportMaxRows+1}`.execute(trx);
     return {columns:money?moneyColumns:[],money,notes:[
       'Doanh thu theo ngày ghi nhận; không phải tiền thực thu trong kỳ. Phí giao hàng không tính vào doanh thu.',
-      'Đã thu là tiền hàng đã phân bổ trên hóa đơn; không trừ khoản hoàn tiền trên phiếu trả. COD thu một phần có phí giao hàng hiển thị N/A nếu chưa tách được tiền hàng.',
+      'Đã thu là tiền hàng đã phân bổ trên hóa đơn đến lúc lập báo cáo (kể cả thu nợ đã phân bổ); không trừ khoản hoàn tiền trên phiếu trả. COD thu một phần có phí giao hàng hiển thị N/A nếu chưa tách được tiền hàng.',
       ...(owner?['Chỉ gồm chứng từ do tài khoản này tạo.']:[]),
     ],rows:rows.map(row=>({id:row.id,code:row.code,label:row.label,at:row.at.toISOString(),
       amountVnd:money?row.amountVnd:null,values:money?[row.collected,row.due]:[]}))};

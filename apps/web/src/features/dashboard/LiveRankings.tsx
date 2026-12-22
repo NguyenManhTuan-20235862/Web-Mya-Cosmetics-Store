@@ -22,10 +22,10 @@ function Ranking({accountId,customer}:{accountId:string;customer:boolean}) {
       <PeriodSelect label={customer?'Kỳ xếp hạng khách':'Kỳ xếp hạng SKU'} value={period} onChange={setPeriod} />
       {!customer&&<label className="dashboard-filter"><span className="sr-only">Xếp hạng SKU theo</span>
         <select value={metric} onChange={e=>setMetric(e.target.value==='sku-quantity'?'sku-quantity':'sku-revenue')}>
-          <option value="sku-revenue">Theo doanh thu thuần</option><option value="sku-quantity">Theo số lượng bán thuần</option>
+          <option value="sku-revenue">Theo doanh thu thực thu thuần</option><option value="sku-quantity">Theo số lượng bán thuần</option>
         </select></label>}
     </div>
-    <p className="dashboard-note">{customer?'Giá trị mua hàng sau trả theo chứng từ':'Bán và trả hàng theo phạm vi đã đối soát'} · POS thử tại quầy · Chỉ hiện giá trị dương</p>
+    <p className="dashboard-note">{customer?'Giá trị mua hàng sau trả theo chứng từ':metric==='sku-revenue'?'Tiền hàng thực thu sau hoàn đã phân bổ theo SKU':'Số lượng bán và trả theo chứng từ'} · POS thử tại quầy · Chỉ hiện giá trị dương</p>
     {result.isPending?<p role="status">Đang tải xếp hạng…</p>:result.isError?<div>
       <p role="alert">{result.error.message}</p>
       <button type="button" className="button secondary" onClick={()=>void result.refetch()}>Thử lại</button>
