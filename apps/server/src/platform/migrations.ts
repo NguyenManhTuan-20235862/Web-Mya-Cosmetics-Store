@@ -1,4 +1,5 @@
 import {up as salesPricing,down as rollbackSalesPricing} from '../../migrations/080-sales-pricing.js';
+import { up as posRefundSources, down as rollbackPosRefundSources } from '../../migrations/083-pos-refund-sources.js';
 import { up as customerDebt, down as rollbackCustomerDebt } from '../../migrations/071-customer-debt.js';
 import {up as supplierDebtReversals,down as rollbackSupplierDebtReversals} from '../../migrations/082-supplier-debt-reversals.js';
 import { up as staffCounterPermissions, down as rollbackStaffCounterPermissions } from '../../migrations/084-staff-counter-permissions.js';
@@ -158,6 +159,7 @@ export const migrations = {
   '080_sales_pricing': {up:salesPricing,down:rollbackSalesPricing},
   '081_shipment_assignment': {up:shipmentAssignment,down:rollbackShipmentAssignment},
   '082_supplier_debt_reversals': { up: supplierDebtReversals, down: rollbackSupplierDebtReversals },
+  '083_pos_refund_sources': { up: posRefundSources, down: rollbackPosRefundSources },
   '084_staff_counter_permissions': { up: staffCounterPermissions, down: rollbackStaffCounterPermissions },
   '085_print_documents': { up: printDocuments, down: rollbackPrintDocuments },
 };

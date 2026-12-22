@@ -262,6 +262,30 @@ it('rolls back invoice, cash and stock if allocation fails after posting',async(
   expect(await b.onHand()).toBe(2);
 });
 
+it('returns a completed booking with allocated deposit, caps refund at applied receipt and does not book cash twice',async()=>{
+  const b=await bookingFixture();
+  const receipt=await b.deposit('100000');
+  const invoice=await write('POST',b.path+'/confirm-local-pos',{requestId:randomUUID(),warehouseId:warehouse,receivedCashVnd:'250000',expectedVersion:await b.version()});
+  const before=await balance(cash);
+  const options=(await call('GET','/invoices/'+invoice.id+'/sales-return-options')).json();
+  const input={invoiceId:invoice.id,requestId:randomUUID(),lines:[{invoiceLineId:options.lines[0].invoiceLineId,quantity:1}],reason:'Fixture return',expectedValueVnd:'350000',confirmedSellable:true};
+  const result=await write('POST','/sales-returns',input);
+  expect(result).toMatchObject({debtOffsetVnd:'0',refundDueVnd:'350000'});
+  expect(await write('POST','/sales-returns',input)).toEqual(result);
+  expect(await b.onHand()).toBe(3);
+  expect(await balance(cash)).toBe(before);
+  const path='/sales-returns/'+result.id;
+  const refunds=(await call('GET',path+'/refund-options')).json();
+  expect(refunds.receipts).toContainEqual(expect.objectContaining({receiptId:receipt.id,maxVnd:'100000'}));
+  const cmd={requestId:randomUUID(),receiptId:receipt.id,accountId:cash,amountVnd:'100000',reason:'Fixture paid',confirmedDisbursed:true};
+  expect((await call('POST',path+'/refunds',{...cmd,amountVnd:'100001'})).statusCode).toBe(409);
+  const paid=await write('POST',path+'/refunds',cmd);
+  expect(await write('POST',path+'/refunds',cmd)).toEqual(paid);
+  expect(await balance(cash)).toBe(String(BigInt(before)-100000n));
+  expect((await call('GET',path+'/refund-options')).json()).toMatchObject({remainingVnd:'250000',paidRefundVnd:'100000'});
+  expect((await call('GET','/cashbook/reconciliation')).json().ok).toBe(true);
+});
+
 it('reconciles legitimate history and reports intentionally damaged fixture data without modifying it',async()=>{
   const access=await call('GET','/cashbook/reconciliation',undefined,staff);
   expect(access.statusCode).toBe(403);

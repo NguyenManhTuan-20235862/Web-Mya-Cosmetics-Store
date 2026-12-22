@@ -10,20 +10,24 @@ export const returnLines=z.array(z.strictObject({invoiceLineId:uuid,quantity:z.n
 export type ReturnLines=z.infer<typeof returnLines>;
 type DB=Transaction<Schema>;
 type Invoice={id:string;code:string;warehouseId:string;totalVnd:string;customerId:string|null;debtCustomerId:string|null;
-  cashId:string|null;bankId:string|null;cashVnd:string;bankVnd:string;originalDebtVnd:string};
+  cashId:string|null;bankId:string|null;cashVnd:string;bankVnd:string;originalDebtVnd:string;depositVnd:string;bookingId:string|null};
 type Line={invoiceLineId:string;sku:string;name:string;unitName:string;productId:string;factor:number;quantitySold:number;
   unitPriceVnd:string;netVnd:string;soldBase:number;returnedBase:string;returnedUnits:string;movementId:string|null;cost:string|null};
 
 const invalid=()=>new Problem(409,'SALES_RETURN_SOURCE_UNVERIFIED','Hóa đơn hoặc dòng xuất gốc chưa đủ dữ liệu để trả.');
 
 export async function posReturnSource(trx:DB,id:string,lock=false) {
-  // Only direct, posted POS checkouts. Deposits, booking conversions and delivery sources have distinct ledgers.
+  // Direct POS and completed manual bookings share original invoice and stock movement lineage.
   const {rows:[invoice]}=await sql<Invoice>`select i.id,i.code,i.total_vnd::text as "totalVnd",i.warehouse_id as "warehouseId",
     i.customer_id as "customerId",d.customer_id as "debtCustomerId",i.cash_account_id as "cashId",t.bank_account_id as "bankId",
-    t.cash_vnd::text as "cashVnd",t.bank_vnd::text as "bankVnd",coalesce(d.amount_vnd,0)::text as "originalDebtVnd"
-    from sales_pos_invoices i join sales_pos_tenders t on t.invoice_id=i.id left join sales_pos_receivables d on d.invoice_id=i.id
-    where i.id=${id} and not exists(select 1 from bookings b where b.completed_invoice_id=i.id)
-      and not exists(select 1 from cashbook_deposit_allocations a where a.invoice_id=i.id)
+    coalesce(t.cash_vnd,(select sum(e.amount_vnd) from cashbook_cash_entries e where e.invoice_id=i.id),0)::text as "cashVnd",
+    coalesce(t.bank_vnd,0)::text as "bankVnd",coalesce(d.amount_vnd,0)::text as "originalDebtVnd",
+    b.id as "bookingId",coalesce((select sum(a.amount_vnd) from cashbook_deposit_allocations a where a.invoice_id=i.id),0)::text as "depositVnd"
+    from sales_pos_invoices i left join sales_pos_tenders t on t.invoice_id=i.id left join sales_pos_receivables d on d.invoice_id=i.id
+    left join bookings b on b.completed_invoice_id=i.id
+    where i.id=${id} and (t.invoice_id is not null or b.id is not null)
+      and (b.id is null or (b.status='COMPLETED' and b.origin_order_code is null and b.customer_id is not distinct from i.customer_id))
+      and (b.id is not null or not exists(select 1 from cashbook_deposit_allocations a where a.invoice_id=i.id))
     ${lock?sql`for update of i`:sql``}`.execute(trx);
   if(!invoice) throw invalid();
   if(invoice.debtCustomerId!==null&&invoice.debtCustomerId!==invoice.customerId) throw invalid();
