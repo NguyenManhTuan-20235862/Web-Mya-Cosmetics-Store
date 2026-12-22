@@ -75,6 +75,10 @@ it('enforces new counter rights and creator scope from fresh grants on the same 
   expect((await call('GET','/pos/items?warehouseId='+warehouse+'&q=DEL',undefined,staff)).statusCode).toBe(200);
   expect((await call('POST','/pos/checkout',{...sale(),allowReceivable:true},staff)).statusCode).toBe(403);
   expect((await call('POST','/pos/checkout',sale(),staff,'https://invalid.example')).statusCode).toBe(403);
+  const full={kind:'PERCENT',value:'100'},half={kind:'AMOUNT',value:'15000'},line=sale().lines[0]!;
+  expect((await call('POST','/pos/checkout',{...sale(),expectedTotalVnd:'0',bankVnd:'0',documentDiscount:full},staff)).statusCode).toBe(403);
+  expect((await call('POST','/pos/checkout',{...sale(),expectedTotalVnd:'15000',bankVnd:'15000',lines:[{...line,discount:half}]},staff)).statusCode).toBe(403);
+  await post('/pos/checkout',{...sale(),expectedTotalVnd:'15000',bankVnd:'15000',lines:[{...line,discount:half}]});
   const sold=await call('POST','/pos/checkout',sale(),staff);
   expect(sold.statusCode,sold.body).toBe(200);
   const invoice=sold.json();
@@ -90,7 +94,7 @@ it('enforces new counter rights and creator scope from fresh grants on the same 
   for(const route of ['/cashbook/vouchers','/delivery-invoices','/delivery/cod','/sales-returns'])
     expect((await call('POST',route,{},staff)).statusCode,route).toBe(403);
   await setRights([...counterRights,'invoice.view.others']);
-  expect((await call('GET','/invoices',undefined,staff)).json().total).toBe(2);
+  expect((await call('GET','/invoices',undefined,staff)).json().total).toBe(3);
   expect((await call('GET','/invoices/'+other.id,undefined,staff)).statusCode).toBe(200);
   await setRights([]);
   expect((await call('GET','/invoices/'+invoice.id,undefined,staff)).statusCode).toBe(403);

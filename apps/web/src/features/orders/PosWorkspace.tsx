@@ -141,10 +141,10 @@ function PosCart({initial,counterOnly=false,onLock,onCompleted}:{initial:Mode;co
         const n=e.target.valueAsNumber;
         if(Number.isInteger(n)&&n>=1&&n<=1000000)setLines(lines.map(x=>lineKey(x)===lineKey(l)?{...x,quantity:n}:x));
       }}/></label>{' '}
-      <DiscountControl label={'Gi\u1ea3m gi\u00e1 d\u00f2ng '+l.sku} rule={l.discount??noDiscount} onChange={discount=>setLines(lines.map(x=>lineKey(x)===lineKey(l)?{...x,discount}:x))}/>
+      {!counterOnly&&<DiscountControl label={'Gi\u1ea3m gi\u00e1 d\u00f2ng '+l.sku} rule={l.discount??noDiscount} onChange={discount=>setLines(lines.map(x=>lineKey(x)===lineKey(l)?{...x,discount}:x))}/>}
       <button type="button" onClick={()=>setLines(lines.filter(x=>lineKey(x)!==lineKey(l)))}>Bỏ dòng {l.sku}</button>
       {(demand.get(l.productId)??0)>l.onHand&&<span role="alert"> Tổng lượng quy đổi vượt tồn đã đọc.</span>}</li>)}</ul>
-    <DiscountControl label={'Gi\u1ea3m gi\u00e1 to\u00e0n phi\u1ebfu'} rule={documentDiscount} onChange={setDocumentDiscount}/>
+    {!counterOnly&&<DiscountControl label={'Gi\u1ea3m gi\u00e1 to\u00e0n phi\u1ebfu'} rule={documentDiscount} onChange={setDocumentDiscount}/>}
     {pricing?<><p>Tạm tính: {formatVnd(String(pricing.gross))} · Giảm giá: {formatVnd(String(pricing.gross-pricing.net))}</p><p><strong>Tổng tiền hàng: {formatVnd(String(total))}</strong></p></>:<p role="alert">Giảm giá không hợp lệ.</p>}</fieldset>
     {mode==='delivery'?<DeliveryOrder goods={total} validPricing={pricing!==undefined} locked={locked} lock={lock}
       cart={{warehouseId:picked,...(priceListId&&{priceListId}),...(customer&&{customerId:customer.id}),

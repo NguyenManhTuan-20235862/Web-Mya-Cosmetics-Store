@@ -48,7 +48,8 @@ export class SalesController {
   async postPosCheckout(@Req() req: FastifyRequest,@Body() body:unknown) {
     const actor=await this.counterCheckout(req,true);
     const input=parse(posCheckoutInput,body);
-    if(actor.role!=='ADMIN' && input.allowReceivable) throw forbidden();
+    const discounted=[input.documentDiscount,...input.lines.map(line=>line.discount)].some(rule=>rule&&rule.value!=='0');
+    if(actor.role!=='ADMIN' && (input.allowReceivable||discounted)) throw forbidden();
     return checkoutPos(this.db,actor.id,input);
   }
 
