@@ -17,7 +17,7 @@ export function ProductCatalogExport({ filters }: { filters: Input['filters'] })
 
 export function StockLedgerExport({ productId, sku }: { productId: string; sku: string }) {
   return <TableExport title="Xuất Thẻ kho"
-    description={'Xuất tối đa 100 giao dịch mới nhất của SKU ' + sku + ', theo quyền xem của bạn.'}
+    description={'Xuất toàn bộ lịch sử của SKU ' + sku + ', theo quyền xem của bạn. Tối đa 50.000 dòng; vượt giới hạn sẽ không xuất tệp.'}
     prefix="TheKho_ChiTiet" success="Đã tạo tệp Thẻ kho."
     request={format => api.POST('/api/v1/products/{id}/stock-ledger/export', {
       params: { path: { id: productId } }, body: { format }, parseAs: 'blob',

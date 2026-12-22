@@ -8731,8 +8731,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Xuất tối đa 100 giao dịch mới nhất trong Thẻ kho của SKU (local/thử)
-         * @description Yêu cầu product.view, product.ledger.view và Origin hợp lệ. Giữ cùng phạm vi SKU, quyền xem chứng từ và thứ tự như Thẻ kho.
+         * Xuất toàn bộ lịch sử Thẻ kho của SKU, tối đa 50.000 dòng (local/thử)
+         * @description Yêu cầu product.view, product.ledger.view và Origin hợp lệ. Giữ cùng phạm vi SKU, quyền xem chứng từ và thứ tự như Thẻ kho. Vượt 50.000 biến động trả 422 EXPORT_ROW_LIMIT, không cắt dữ liệu.
          */
         post: {
             parameters: {
@@ -8764,7 +8764,7 @@ export interface paths {
                         "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
                     };
                 };
-                /** @description Chưa bật, không có quyền, SKU không có trong phạm vi, hoặc Thẻ kho trống */
+                /** @description Chưa bật, không có quyền, SKU không có trong phạm vi, Thẻ kho trống hoặc vượt 50.000 dòng */
                 default: {
                     headers: {
                         [name: string]: unknown;

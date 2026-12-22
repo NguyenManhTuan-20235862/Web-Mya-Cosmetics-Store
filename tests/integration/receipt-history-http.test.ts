@@ -13,6 +13,7 @@ import { balanceStocktake, previewStocktake } from '../../apps/server/src/module
 import { postStock } from '../../apps/server/src/modules/inventory/post.js';
 import { up as addVariants } from '../../apps/server/migrations/005-product-variants.js';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
+import { inflateRawSync } from 'node:zlib';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { up as initial } from '../../apps/server/migrations/001-initial.js';
 import { up as addBaseUnits } from '../../apps/server/migrations/002-product-base-units.js';
@@ -215,9 +216,10 @@ it('returns the latest 100 movements for the exact SKU with deterministic timest
   expect(csv.headers['content-disposition']).toMatch(/attachment; filename="TheKho_ChiTiet_\d{8}-\d{4}\.csv"/);
   const lines = csv.body.trimEnd().split('\r\n');
   expect(csv.rawPayload.subarray(0, 3).toString('hex')).toBe('efbbbf');
-  expect(lines).toHaveLength(101);
+  expect(lines).toHaveLength(102);
   expect(lines[1]).toBe('"2026-01-02 10:40","HISTORY-PN100","Nhập hàng","\'=Nhà cung cấp khác",1,100,101');
   expect(lines[100]).toContain('"HISTORY-PN1"');
+  expect(lines[101]).toContain('"HISTORY-PN0"');
   const scoped = await exportLedger(product!.id, 'csv', 'EDITOR');
   expect(scoped.statusCode).toBe(200);
   expect(scoped.body.split('\r\n')[1]).toBe('"2026-01-02 10:40",,"Nhập hàng",,1,100,101');
@@ -227,14 +229,57 @@ it('returns the latest 100 movements for the exact SKU with deterministic timest
   expect(xlsx.statusCode).toBe(200);
   expect(xlsx.headers['content-type']).toContain('spreadsheetml.sheet');
   expect(xlsx.rawPayload.subarray(0, 4).toString('hex')).toBe('504b0304');
+  const zip = xlsx.rawPayload;
+  let sheet = '';
+  for (let offset = 0; zip.readUInt32LE(offset) === 0x04034b50;) {
+    const nameLength = zip.readUInt16LE(offset + 26);
+    const name = zip.subarray(offset + 30, offset + 30 + nameLength).toString('ascii');
+    const start = offset + 30 + nameLength + zip.readUInt16LE(offset + 28);
+    const end = start + zip.readUInt32LE(offset + 18);
+    if (name === 'xl/worksheets/sheet1.xml') { sheet = inflateRawSync(zip.subarray(start, end)).toString('utf8'); break; }
+    offset = end;
+  }
+  expect(sheet.match(/<row r=/gu)).toHaveLength(102);
+  expect(sheet).toContain('HISTORY-PN0');
+  expect(sheet).not.toContain('HISTORY-PN101');
+  expect(sheet).not.toMatch(/Đơn giá vốn|Giá vốn sau/u);
 
   const audit = await db.selectFrom('audit_logs').select(['actor_id', 'entity_id', 'details'])
     .where('action', '=', 'product.stock_ledger_export').execute();
   expect(audit).toHaveLength(3);
   expect(audit).toContainEqual(expect.objectContaining({
     actor_id: actor, entity_id: product!.id,
-    details: { scope: 'stock-ledger', format: 'csv', filters: { productId: product!.id, limit: 100 }, rowCount: 100 },
+    details: { scope: 'stock-ledger', format: 'csv', filters: { productId: product!.id, limit: 50_000 }, rowCount: 101 },
   }));
+});
+
+it('accepts exactly 50,000 movements and rejects overflow without a truncated file or successful export audit', async () => {
+  const { id } = await db.insertInto('products').values({ ...productDefaults, sku: 'LEDGER-LIMIT', name: 'Ledger limit' })
+    .returning('id').executeTakeFirstOrThrow();
+  await db.insertInto('stock_balances').values({ warehouse_id: warehouse, product_id: id, on_hand: 50_000, version: 50_000 }).execute();
+  await sql`insert into stock_movements
+    (warehouse_id, product_id, kind, document_type, document_id, line_id, balance_version, delta, quantity_before, quantity_after)
+    select ${warehouse}::uuid, ${id}::uuid, 'STOCKTAKE', 'STOCKTAKE', gen_random_uuid(), gen_random_uuid(), n, 1, n-1, n
+    from generate_series(1, 50_000) n`.execute(db);
+  const exportLarge = () => app.inject({ method: 'POST', url: ledgerUrl(id) + '/export',
+    headers: { cookie: cookies.get('ADMIN')!, origin }, payload: { format: 'csv' } });
+  const allowed = await exportLarge();
+  expect(allowed.statusCode).toBe(200);
+  expect(allowed.body.trimEnd().split('\r\n')).toHaveLength(50_001);
+  await db.transaction().execute(async trx => {
+    await trx.updateTable('stock_balances').set({ on_hand: 50_001, version: 50_001 })
+      .where('warehouse_id', '=', warehouse).where('product_id', '=', id).execute();
+    await trx.insertInto('stock_movements').values({ warehouse_id: warehouse, product_id: id,
+      kind: 'STOCKTAKE', document_type: 'STOCKTAKE', document_id: randomUUID(), line_id: randomUUID(),
+      balance_version: 50_001, delta: 1, quantity_before: 50_000, quantity_after: 50_001 }).execute();
+  });
+  expect((await get(ledgerUrl(id), 'ADMIN')).json()).toHaveLength(100);
+  const response = await exportLarge();
+  expect(response.statusCode).toBe(422);
+  expect(response.json().code).toBe('EXPORT_ROW_LIMIT');
+  expect(response.headers['content-disposition']).toBeUndefined();
+  expect(await db.selectFrom('audit_logs').select('id').where('action', '=', 'product.stock_ledger_export')
+    .where('entity_id', '=', id).execute()).toHaveLength(1);
 });
 
 it('reads and exports posted non-receipts without source IDs; only Admin gets exact historical costs', async () => {

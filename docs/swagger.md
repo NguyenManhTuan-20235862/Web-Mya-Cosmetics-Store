@@ -106,7 +106,7 @@ Theo [ARC-03](../docs-spec/07-management/employee-permission-catalog-v0.2.md), A
 ## Xuất Thẻ kho
 
 - `POST /api/v1/products/{id}/stock-ledger/export` nhận `format` (`xlsx` hoặc `csv`), yêu cầu Origin hợp lệ và quyền `product.view` + `product.ledger.view`. SKU ngừng chỉ tải được khi có quyền xem SKU ngừng.
-- Dùng cùng truy vấn với Thẻ kho: tối đa 100 biến động đã ghi sổ mới nhất của một SKU, cùng thứ tự và phạm vi quyền. Mã phiếu và nhà cung cấp ngoài phạm vi chứng từ để trống. Chỉ Admin có cột giá vốn; trong XLSX, số vượt 15 chữ số có nghĩa được lưu dạng văn bản để không làm tròn. Thẻ kho chưa có biến động trả 422, không tạo tệp trắng.
+- Xuất toàn bộ biến động đã ghi sổ của một SKU, tối đa 50.000 dòng, cùng thứ tự và phạm vi quyền như Thẻ kho (màn hình vẫn chỉ trả 100 dòng mới nhất). Vượt giới hạn trả 422 EXPORT_ROW_LIMIT, không cắt dữ liệu. Mã phiếu và nhà cung cấp ngoài phạm vi chứng từ để trống. Chỉ Admin có cột giá vốn; trong XLSX, số vượt 15 chữ số có nghĩa được lưu dạng văn bản để không làm tròn. Thẻ kho chưa có biến động trả 422, không tạo tệp trắng.
 - CSV UTF-8 BOM và Excel dùng chung bộ tạo tệp; tệp không lưu cache. Mỗi lượt xuất thành công có audit. Chỉ bật local/thử.
 
 ## Bảng giá phụ
