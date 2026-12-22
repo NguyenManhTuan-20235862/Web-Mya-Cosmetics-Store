@@ -4,6 +4,54 @@
  */
 
 export interface paths {
+    "/api/v1/shipment-assignees": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["shipmentAssignees"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/shipments/{id}/assignment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["assignShipment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/shipments/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["shipmentExport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/reports/snapshots/{id}/export": {
         parameters: {
             query?: never;
@@ -13407,6 +13455,145 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    shipmentAssignees: {
+        parameters: {
+            query?: {
+                q?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: {
+                            /** Format: uuid */
+                            id: string;
+                            name: string;
+                            code: string | null;
+                        }[];
+                        truncated: boolean;
+                    };
+                };
+            };
+            /** @description Problem */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    assignShipment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    requestId: string;
+                    expectedVersion: number;
+                    /** Format: uuid */
+                    assigneeId: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        version: number;
+                        /** Format: uuid */
+                        assigneeId: string | null;
+                        assigneeName: string | null;
+                    };
+                };
+            };
+            /** @description Problem */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    shipmentExport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    format: "xlsx" | "csv";
+                    /** @enum {string} */
+                    scope: "selected";
+                    ids: string[];
+                } | {
+                    /** @enum {string} */
+                    format: "xlsx" | "csv";
+                    /** @enum {string} */
+                    scope: "filtered";
+                    filters: {
+                        q?: string;
+                        /** @enum {string} */
+                        state?: "PENDING" | "PICKING" | "PICKUP_RETRY" | "PICKED_UP" | "IN_TRANSIT" | "DELIVERY_RETRY" | "DELIVERED" | "RETURN_PENDING" | "RETURNING" | "RETURN_RETRY" | "RETURNED" | "CANCELLED";
+                        from?: string;
+                        to?: string;
+                    };
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                    "text/csv": string;
+                };
+            };
+            /** @description Problem */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     receiveShipmentReturn: {
         parameters: {
             query?: never;
@@ -13878,6 +14065,9 @@ export interface operations {
                             /** Format: date-time */
                             createdAt: string;
                             version: number;
+                            /** Format: uuid */
+                            assigneeId: string | null;
+                            assigneeName: string | null;
                         }[];
                         total: number;
                         page: number;
@@ -13969,6 +14159,19 @@ export interface operations {
                             good: number;
                             gap: number;
                             reason: string | null;
+                        }[];
+                        /** Format: uuid */
+                        assigneeId: string | null;
+                        assigneeName: string | null;
+                        assignmentHistory: {
+                            /** Format: uuid */
+                            assigneeId: string | null;
+                            assigneeName: string | null;
+                            /** Format: uuid */
+                            actorId: string;
+                            /** Format: date-time */
+                            at: string;
+                            version: number;
                         }[];
                     };
                 };

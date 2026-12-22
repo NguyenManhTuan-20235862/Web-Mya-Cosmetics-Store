@@ -23,6 +23,14 @@ test('lập vận đơn, bàn giao, giao thành công rồi mới ghi thu COD v�
   expect(code).toBeTruthy();
   await page.goto('/orders/shipments');
   await page.getByRole('button',{name:code!,exact:true}).click();
+  await page.getByLabel('Người giao nội bộ').selectOption({label:'Nhân viên giao thử'});
+  await page.getByRole('button',{name:'Lưu phân công'}).click();
+  await expect(page.getByRole('heading',{name:'Lịch sử phân công'})).toBeVisible();
+  await page.getByRole('checkbox',{name:'Chọn '+code}).check();
+  await page.getByRole('button',{name:'Xuất file'}).click();
+  const downloading=page.waitForEvent('download');
+  await page.getByRole('button',{name:'Tải xuống'}).click();
+  expect((await downloading).suggestedFilename()).toMatch(/^VanDon.*\.xlsx$/u);
   async function move(next:string) {
     await page.getByLabel('Hành động').selectOption({label:next});
     await page.getByLabel('Xác nhận cập nhật').check();
@@ -40,6 +48,23 @@ test('lập vận đơn, bàn giao, giao thành công rồi mới ghi thu COD v�
   await page.getByLabel('Xác nhận đã thực nhận các khoản trên').check();
   await page.getByRole('button',{name:'Ghi COD vào Sổ quỹ'}).click();
   await expect(page.getByRole('status').filter({hasText:'Đã ghi nhận COD'})).toBeVisible();
+  await page.goto('/orders/delivery');
+  const chart=page.getByRole('region',{name:'Biểu đồ trạng thái vận đơn'});
+  await expect(chart).toBeVisible();
+  const legend=chart.getByRole('list').getByRole('link',{name:/Giao thành công/});
+  await expect(legend).toContainText('100%');
+  await chart.getByLabel('Tiêu chí').selectOption('codVnd');
+  await expect(legend).toContainText(/33[.\s]000/u);
+  await chart.getByLabel('Tiêu chí').selectOption('shippingVnd');
+  await expect(legend).toContainText(/3[.\s]000/u);
+  await legend.click();
+  await expect(page).toHaveURL(/state=DELIVERED/);
+  await expect(page.getByRole('button',{name:code!,exact:true})).toBeVisible();
+  await page.goto('/orders/delivery');
+  await page.getByLabel('Đến ngày').fill('2090-01-02');
+  await page.getByLabel('Từ ngày').fill('2090-01-01');
+  await expect(page.getByText('Không có giá trị trong kỳ cho tiêu chí này.')).toBeVisible();
+  await expect(page.getByText('Không có vận đơn trong kỳ.')).toBeVisible();
   const vouchers=await page.request.get(baseURL+'/api/v1/cashbook/vouchers');
   expect(vouchers.ok()).toBeTruthy();
   const items=(await vouchers.json()).items as {sourceCode:string;sourceKind:string;amountVnd:string}[];

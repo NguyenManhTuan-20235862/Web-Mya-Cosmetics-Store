@@ -3,9 +3,10 @@ import { codInput, receiveReturn, returnInput, settleCod } from '../../modules/d
 import { codOptions, codOptionsQuery } from '../../modules/delivery/cod-options.js';
 import { cancelDeliveryInvoice, cancelInput, transitionInput, transitionShipment } from '../../modules/delivery/workflow.js';
 import { deliveryOverview, overviewQuery } from '../../modules/delivery/overview.js';
-import { listShipments, readShipment, shipmentQuery } from '../../modules/delivery/directory.js';
-import { Body, Controller, Get, Header, HttpCode, Inject, Param, Post, Query, Req } from '@nestjs/common';
-import type { FastifyRequest } from 'fastify';
+import {activeAssignees,assignShipment,assignmentInput,assigneeQuery} from '../../modules/delivery/assignment.js';
+import { listShipments, readShipment, shipmentQuery,shipmentExportInput,exportShipments } from '../../modules/delivery/directory.js';
+import { Body, Controller, Get, Header, HttpCode, Inject, Param, Post, Query, Req,Res } from '@nestjs/common';
+import type { FastifyRequest,FastifyReply } from 'fastify';
 import { type Kysely } from 'kysely';
 import { z } from 'zod';
 import { requireAdmin } from '../../modules/identity/permissions.js';
@@ -94,6 +95,25 @@ export class DeliveryController {
     return listShipments(this.db,parse(shipmentQuery,query));
   }
 
+
+  @Get('api/v1/shipment-assignees') @Header('Cache-Control','no-store')
+  async shipmentAssignees(@Req() req:FastifyRequest,@Query() query:unknown) {
+    await this.deliveryAdmin(req);
+    return activeAssignees(this.db,parse(assigneeQuery,query));
+  }
+
+  @Post('api/v1/shipments/:id/assignment') @HttpCode(200) @Header('Cache-Control','no-store')
+  async shipmentAssignment(@Req() req:FastifyRequest,@Param('id') id:string,@Body() body:unknown) {
+    const actor=await this.deliveryAdmin(req,true);
+    return assignShipment(this.db,actor.id,parse(z.uuid(),id),parse(assignmentInput,body));
+  }
+
+  @Post('api/v1/shipments/export') @HttpCode(200) @Header('Cache-Control','no-store')
+  async shipmentExport(@Req() req:FastifyRequest,@Res() reply:FastifyReply,@Body() body:unknown) {
+    const actor=await this.deliveryAdmin(req,true);
+    const file=await exportShipments(this.db,actor.id,parse(shipmentExportInput,body));
+    return reply.type(file.type).header('Content-Disposition','attachment; filename="'+file.name+'"').send(file.body);
+  }
 
   @Get('api/v1/shipments/:id') @Header('Cache-Control','no-store')
   async shipment(@Req() req:FastifyRequest,@Param('id') id:string) {

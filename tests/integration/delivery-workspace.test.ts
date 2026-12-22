@@ -227,6 +227,45 @@ it('rolls back a whole COD batch if one leg fails and blocks collection before d
   await expect(db.transaction().execute(trx=>rollback(trx as unknown as Parameters<typeof rollback>[0])))
     .rejects.toThrow('Delivery settlement history exists');
 });
+it('assigns active internal employees with replay, version, audit, terminal-state and auth checks; exports exact selected or filtered rows',async()=>{
+  const s=await create(),other=await create(),before=await stock(),money=await cashTotal();
+  const employee=(await db.insertInto('employees').values({display_name:'Giao thử 151',user_id:null}).returning('id').executeTakeFirstOrThrow()).id;
+  const inactive=(await db.insertInto('employees').values({display_name:'Giao thử đã nghỉ',user_id:null,active:false}).returning('id').executeTakeFirstOrThrow()).id;
+  const options=await get('/shipment-assignees');
+  expect(options.items).toEqual(expect.arrayContaining([expect.objectContaining({id:employee})]));
+  expect(options.items.some((e:{id:string})=>e.id===inactive)).toBe(false);
+  const endpoint='/shipments/'+s.id+'/assignment';
+  const request={requestId:randomUUID(),expectedVersion:1,assigneeId:employee};
+  for(const cookie of ['',staff]){
+    const status=cookie?403:401;
+    expect((await call('GET','/shipment-assignees',undefined,cookie)).statusCode).toBe(status);
+    expect((await call('POST',endpoint,request,cookie)).statusCode).toBe(status);
+    expect((await call('POST','/shipments/export',{format:'xlsx',scope:'selected',ids:[s.id]},cookie)).statusCode).toBe(status);
+  }
+  expect((await call('POST',endpoint,request,admin,'https://different.invalid')).statusCode).toBe(403);
+  expect((await call('POST',endpoint,{...request,assigneeId:inactive})).statusCode).toBe(422);
+  const [saved,replay]=await Promise.all([post(endpoint,request),post(endpoint,request)]);
+  expect(saved).toEqual(replay);expect(saved).toMatchObject({assigneeId:employee,assigneeName:'Giao thử 151',version:2});
+  expect((await call('POST',endpoint,{...request,assigneeId:null})).json().code).toBe('DELIVERY_REPLAY_MISMATCH');
+  expect((await call('POST',endpoint,{...request,requestId:randomUUID()})).json().code).toBe('SHIPMENT_CHANGED');
+  expect(await inspect(s)).toMatchObject({assigneeId:employee,assignmentHistory:[expect.objectContaining({assigneeId:employee,version:2})]});
+  expect((await get('/shipments?q='+s.code)).items).toEqual([expect.objectContaining({assigneeId:employee})]);
+  const exportRequest={format:'csv',scope:'filtered',filters:{q:s.code}};
+  const filtered=await call('POST','/shipments/export',exportRequest);
+  expect(filtered.statusCode).toBe(200);expect(filtered.body).toContain(s.code);expect(filtered.body).toContain('Giao thử 151');
+  expect(filtered.body).not.toContain(other.code);expect(filtered.body).not.toContain('0901000110');
+  const selected=await call('POST','/shipments/export',{format:'xlsx',scope:'selected',ids:[s.id]});
+  expect(selected.statusCode).toBe(200);expect(selected.rawPayload.subarray(0,2).toString()).toBe('PK');
+  expect((await call('POST','/shipments/export',{format:'xlsx',scope:'selected',ids:[s.id,randomUUID()]})).statusCode).toBe(409);
+  expect((await call('POST','/shipments/export',exportRequest,admin,'https://different.invalid')).statusCode).toBe(403);
+  expect((await sql`select 1 from audit_logs where entity_id=${s.id} and action='delivery.assignee_changed'`.execute(db)).rows).toHaveLength(1);
+  expect(await stock()).toBe(before);expect(await cashTotal()).toBe(money);
+  await post(endpoint,{requestId:randomUUID(),expectedVersion:2,assigneeId:null});
+  await move(s,'PICKING',3);
+  await post('/delivery-invoices/'+s.invoiceId+'/cancel',{requestId:randomUUID(),expectedVersion:4,reason:'Hủy thử',confirmed:true});
+  expect((await call('POST',endpoint,{requestId:randomUUID(),expectedVersion:5,assigneeId:employee})).json().code).toBe('SHIPMENT_ASSIGNMENT_BLOCKED');
+});
+
 it('keeps old alerts outside the filtered report and does not infer deadlines',async()=>{
   const src=await create();
   await sql`update shipments set created_at='2020-01-01T00:00:00Z',expected_at='2020-01-02T00:00:00Z' where id=${src.id}`.execute(db);
