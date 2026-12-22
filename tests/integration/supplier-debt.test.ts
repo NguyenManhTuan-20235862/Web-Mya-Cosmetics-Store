@@ -47,7 +47,7 @@ beforeAll(async()=>{
  const old=await receipt('PN-LEGACY',false);
  const before=await db.selectFrom('documents').select('snapshot').where('receipt_id','=',old).executeTakeFirstOrThrow();
  const stock=await db.selectFrom('stock_balances').selectAll().execute();expect(stock).toMatchObject([{product_id:product,on_hand:1}]);
- for(const m of [migrations['067_supplier_debt_ledger'],migrations['068_supplier_debt_refund'],migrations['082_supplier_debt_reversals']])await db.transaction().execute(trx=>m.up(trx as unknown as Parameters<typeof m.up>[0]));
+ for(const [name,m] of Object.entries(migrations)){if(name<'067_supplier_debt_ledger')continue;await db.transaction().execute(trx=>m.up(trx as unknown as Parameters<typeof m.up>[0]));}
  expect(await db.selectFrom('documents').select('snapshot').where('receipt_id','=',old).executeTakeFirstOrThrow()).toEqual(before);
  expect(await db.selectFrom('stock_balances').selectAll().execute()).toEqual(stock);
  await receipt('PN-NEW',true);
@@ -174,7 +174,7 @@ it('DB rejects detached supplier reversal or direct modifications to original de
    values(${supplier},'WRONG','REVERSAL',70,${actor},now(),'wrong',${bank},${source!.op})`.execute(db)).rejects.toMatchObject({code:'23514'});
  // Simulate an integrated schema containing the customer source column, rolled back after the guard rejection.
  await expect(db.transaction().execute(async trx=>{
-   await sql`alter table cashbook_cash_entries add column customer_debt_receipt_id uuid`.execute(trx);
+   await sql`alter table cashbook_cash_entries add column if not exists customer_debt_receipt_id uuid`.execute(trx);
    const op=randomUUID();
    await sql`insert into supplier_debt_operations(id,supplier_id,code,kind,amount_vnd,actor_id,posted_at,reason,account_id,reverses_id)
      values(${op},${supplier},'CROSS-SOURCE','REVERSAL',71,${actor},now(),'wrong source',${bank},${source!.op})`.execute(trx);
