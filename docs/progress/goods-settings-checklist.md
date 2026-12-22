@@ -148,6 +148,15 @@ Bằng chứng Thuộc tính: [Kiểm thử Chặng 36](../archive/stages-35-63/
 - [x] **SGO104** · Đã kiểm chặng 39 · Xử lý đầy đủ trạng thái Loading, Empty, Error và Success.
 - [x] **SGO105** · Đã kiểm chặng 39 · Mọi thay đổi danh mục không được trực tiếp phát sinh giao dịch kho, công nợ hoặc sổ quỹ.
 
+## Chặng 148 · FE-04 — Hồi quy thiết lập Hàng hóa (23/12/2026)
+
+| Mã | Tiêu chí đã bật | Kết quả | Bằng chứng |
+|---|---|---|---|
+| FE-04 | SGO001–105: điều hướng, danh mục, đơn vị, thuộc tính, nhóm, thương hiệu, vị trí, quy tắc kho, bảo mật, audit và quyền Staff, gồm SGO082 | Các bộ test liên quan đã chạy đạt local; không thay trạng thái nghiệm thu | [goods-settings.spec.ts](../../tests/ui/goods-settings.spec.ts), [catalog-management.spec.ts](../../tests/ui/catalog-management.spec.ts), [units.spec.ts](../../tests/ui/units.spec.ts), [attributes.spec.ts](../../tests/ui/attributes.spec.ts), [staff-permission-matrix.spec.ts](../../tests/ui/staff-permission-matrix.spec.ts), [catalog-settings-http.test.ts](../../tests/integration/catalog-settings-http.test.ts), [catalog-master-data.test.ts](../../tests/integration/catalog-master-data.test.ts), [units.test.ts](../../tests/integration/units.test.ts), [attributes.test.ts](../../tests/integration/attributes.test.ts), [staff-permissions-http.test.ts](../../tests/integration/staff-permissions-http.test.ts), [rbac.test.ts](../../tests/integration/rbac.test.ts), [inventory-post.test.ts](../../tests/integration/inventory-post.test.ts), [invoice-pos.test.ts](../../tests/integration/invoice-pos.test.ts), [booking-demand.test.ts](../../tests/integration/booking-demand.test.ts) |
+| FE-04 | TC-SGO-X10: quan hệ và thứ tự nhóm trong báo cáo có lọc nhóm | Chưa đạt đầy đủ | Báo cáo có lọc nhóm chưa bật, vẫn mở theo plan |
+
+Kiểm trên PostgreSQL thử và Chromium với API mô phỏng; không chạy từng ca thủ công trên production. Không có thay đổi code do hồi quy đã đạt. Không sửa Schedule và không tuyên bố nghiệm thu chủ shop.
+
 ## Kiểm tra liên phân hệ · chặng 39
 
 - [x] **TC-SGO-X01** · Given Staff không có quyền Admin; when truy cập URL và API thiết lập trực tiếp; then bị từ chối, không ghi dữ liệu.
