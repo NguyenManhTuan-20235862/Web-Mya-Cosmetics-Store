@@ -30,3 +30,10 @@
 - ADR0013 §3 xác nhận COD dự kiến là nợ khách từ lúc ghi hóa đơn, chưa phải tiền đã thu. Sổ chung ghi giá trị hóa đơn giao hàng dương; phân bổ cọc âm; giải phóng cọc dương khi hủy; hủy hóa đơn âm toàn bộ; chuyển hoàn âm phần giảm COD đã chứng minh; xác nhận COD âm theo tổng PT (gross), không dùng tiền net hay phí hãng vận chuyển. Số dư tích lũy trước lọc ngày; lịch sử hủy/giao lại không dùng lại khoản cọc hai lần.
 - Tách nợ POS được phép thu khỏi COD còn theo dõi (gồm COD chưa giao, giao xong còn thiếu, và hàng chuyển hoàn còn chênh lệch). Không thu nợ POS tự động vào vận đơn hoặc dùng giá trị COD để tăng giới hạn thu POS. Theo dõi từng vận đơn, nguồn chưa đối chiếu được cảnh báo, không tính vào tổng COD xác minh. Điều chỉnh số dư chung không sinh thêm quỹ hoặc tồn; nếu nguồn giao hàng chưa đối chiếu, tạm chặn điều chỉnh.
 - Phần nối sau 086/089 còn phải bổ sung phiếu trả hàng tài chính sau giao, PC hoàn tiền và khoản trả trước trực tiếp trên hóa đơn. Không đánh dấu hoàn tất toàn bộ COD/hoàn tiền cho đến khi các nguồn này được tích hợp và kiểm thử.
+
+
+### Nối nguồn tài chính 086/089 trong stack 151
+
+- Giá trị COD ban đầu = tổng hóa đơn − cọc Phiếu đặt đã phân bổ − tiền mặt/chuyển khoản trả trước đã ghi nhận. PT trả trước phát sinh âm trên sổ khách; PC hoàn lại khi hủy phát sinh dương; giải phóng cọc và hủy hóa đơn vẫn là hai sự kiện riêng.
+- Trả hàng giao ghi âm toàn bộ giá trị thực tế theo chứng từ tài chính; COD còn lại chỉ trừ phần cấn nợ. Hoàn tiền thực chi ghi dương đúng PC đã xác nhận; tiền phí hãng không giảm nợ khách. Nếu đã có chứng từ tài chính chuyển hoàn, không cộng lại dòng giảm COD cũ. Trước khi chi thực tế, số dư âm phản ánh nghĩa vụ hoàn đã ghi nhận, không phải tiền đã hoàn.
+- Kiểm chứng nguồn từng vận đơn: tổng cọc/tiền trả trước và PT/PC tương ứng, tổng xác nhận gross, cấn nợ từ chứng từ trả, trạng thái/hủy, và nguồn PC hợp lệ. Không cộng khoản chưa đối chiếu vào COD đã xác minh. COD chưa kết thúc đối soát vẫn không tự phân bổ từ thu nợ POS.

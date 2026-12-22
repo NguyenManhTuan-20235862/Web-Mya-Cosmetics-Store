@@ -169,3 +169,82 @@ it('does not inflate collectible POS debt from a positive pending COD balance wh
   const receipt={requestId:randomUUID(),accountId:fund,amountVnd:'10001',reason:'Không dùng nợ COD để tăng giới hạn POS',confirmed:true};
   expect((await call('POST',path+'/receipts',receipt)).statusCode).toBe(409);
 });
+
+
+it('reconciles actual split prepayment, booking deposit and cancellation PC once in signed history',async()=>{
+  const other=(await db.insertInto('customers').values({code:'KH-COD-PAID',name:'Khách trả trước',created_by:actor}).returning('id').executeTakeFirstOrThrow()).id;
+  const path='/customers/'+other+'/debt';
+  const cash=(await sql<{id:string}>`select id from cashbook_cash_accounts where warehouse_id=${warehouse} and kind='CASH'`.execute(db)).rows[0]?.id??
+    (await post('/cashbook/accounts',{requestId:randomUUID(),kind:'CASH',warehouseId:warehouse,name:'Prepay cash',note:''},201)).id;
+  const booking=await createBooking(db,actor,bookingInput.parse({requestId:randomUUID(),customerId:other,lines:[{productId:product,unitId:unit,quantity:2}]}),{canViewCustomer:true});
+  await openBooking(db,actor,booking.id,false,{canViewCustomer:true});
+  const info=await bookingDepositInfo(db,booking.id);
+  await receiveBookingDeposit(db,actor,booking.id,{requestId:randomUUID(),expectedVersion:info.version,confirmed:true,accountId:cash,amountVnd:'5000',note:'Fixture deposit'});
+  const ready=await bookingDepositInfo(db,booking.id);
+  const request={...order(2,5000),customerId:other,bookingId:booking.id,expectedBookingVersion:ready.version,
+    payments:[{accountId:cash,amountVnd:'12000'},{accountId:fund,amountVnd:'8000'}],confirmedReceived:true};
+  const s=await post('/delivery-invoices',request);expect(await post('/delivery-invoices',request)).toEqual(s);
+  const initial=await get(path);
+  expect(initial).toMatchObject({ledgerBalanceVnd:'40000',carrierOutstandingVnd:'40000',carrierPendingVnd:'40000',deliveryUnverified:false,
+    deliveryInvoices:[{expectedCodVnd:'40000',outstandingVnd:'40000',verified:true}]});
+  expect(initial.history.filter((r:{kind:string})=>r.kind==='DELIVERY_PREPAYMENT').map((r:{amountVnd:string})=>r.amountVnd).sort()).toEqual(['-12000','-8000']);
+  const cancel={requestId:randomUUID(),expectedVersion:1,reason:'Hoàn trả trước khi hủy',confirmed:true,confirmedRefunded:true};
+  const endpoint='/delivery-invoices/'+s.invoiceId+'/cancel';
+  expect(await post(endpoint,cancel)).toEqual(await post(endpoint,cancel));
+  const final=await get(path);
+  expect(final).toMatchObject({ledgerBalanceVnd:'0',carrierOutstandingVnd:'0',deliveryUnverified:false,
+    deliveryInvoices:[{expectedCodVnd:'40000',outstandingVnd:'0',verified:true}]});
+  expect(final.history.filter((r:{kind:string})=>r.kind==='DELIVERY_PREPAYMENT_REFUND').map((r:{amountVnd:string})=>r.amountVnd).sort()).toEqual(['12000','8000']);
+  expect(final.history.filter((r:{kind:string})=>r.kind==='DELIVERY_DEPOSIT_RELEASED')).toHaveLength(1);
+  expect((await bookingDepositInfo(db,booking.id)).availableVnd).toBe('5000');
+});
+
+it('uses full financial return value, reduces COD only by offset and records actual PC as positive debt history',async()=>{
+  const other=(await db.insertInto('customers').values({code:'KH-COD-FINRETURN',name:'Khách trả hàng',created_by:actor}).returning('id').executeTakeFirstOrThrow()).id;
+  const path='/customers/'+other+'/debt';
+  const s=await post('/delivery-invoices',{...order(2,0),customerId:other,payments:[{accountId:fund,amountVnd:'20000'}],confirmedReceived:true});
+  await move(s,'PICKING',1);await move(s,'PICKED_UP',2);await move(s,'IN_TRANSIT',3);await move(s,'DELIVERED',4);
+  await post('/delivery/cod',cod([row(s,'25000','5000')]));
+  expect(await get(path)).toMatchObject({ledgerBalanceVnd:'10000',carrierOutstandingVnd:'10000',deliveryUnverified:false});
+  const returnPath='/shipments/'+s.id+'/sales-returns',options=await get('/shipments/'+s.id+'/sales-return-options');
+  const r=await post(returnPath,{requestId:randomUUID(),reason:'Trả hàng thử',confirmedSellable:true,expectedValueVnd:'30000',
+    lines:[{invoiceLineId:options.lines[0].invoiceLineId,quantity:1}]});
+  expect(r).toMatchObject({returnValueVnd:'30000',debtOffsetVnd:'10000',refundDueVnd:'20000'});
+  const due=await get(path);
+  expect(due).toMatchObject({ledgerBalanceVnd:'-20000',carrierOutstandingVnd:'0',deliveryUnverified:false,
+    deliveryInvoices:[{expectedCodVnd:'40000',confirmedGrossVnd:'30000',outstandingVnd:'0',verified:true}]});
+  expect(due.history).toContainEqual(expect.objectContaining({id:r.id,kind:'DELIVERY_RETURN',amountVnd:'-30000'}));
+  const rp='/delivery-sales-returns/'+r.id,refundOptions=await get(rp+'/refund-options');
+  const source=refundOptions.receipts.find((x:{kind:string})=>x.kind==='PREPAYMENT');
+  expect(source).toMatchObject({kind:'PREPAYMENT',maxVnd:'20000'});
+  const refund={requestId:randomUUID(),receiptId:source.receiptId,accountId:fund,amountVnd:'20000',reason:'Hoàn phần đã thu',confirmedDisbursed:true};
+  const pc=await post(rp+'/refunds',refund);expect(await post(rp+'/refunds',refund)).toEqual(pc);
+  const final=await get(path);
+  expect(final).toMatchObject({ledgerBalanceVnd:'0',carrierOutstandingVnd:'0',deliveryUnverified:false});
+  expect(final.history.filter((x:{kind:string})=>x.kind==='DELIVERY_REFUND')).toEqual([expect.objectContaining({id:pc.voucherId,amountVnd:'20000',balanceVnd:'0'})]);
+  expect(final.history.filter((x:{kind:string})=>x.kind==='DELIVERY_COD')).toEqual([expect.objectContaining({amountVnd:'-30000'})]);
+});
+
+it('counts carrier financial return exactly once when legacy shipment_return row also exists',async()=>{
+  const other=(await db.insertInto('customers').values({code:'KH-CARRIER-RETURN',name:'Khách chuyển hoàn',created_by:actor}).returning('id').executeTakeFirstOrThrow()).id;
+  const path='/customers/'+other+'/debt';
+  const cash=(await sql<{id:string}>`select id from cashbook_cash_accounts where warehouse_id=${warehouse} and kind='CASH'`.execute(db)).rows[0]?.id??
+    (await post('/cashbook/accounts',{requestId:randomUUID(),kind:'CASH',warehouseId:warehouse,name:'Carrier deposit',note:''},201)).id;
+  const booking=await createBooking(db,actor,bookingInput.parse({requestId:randomUUID(),customerId:other,lines:[{productId:product,unitId:unit,quantity:1}]}),{canViewCustomer:true});
+  await openBooking(db,actor,booking.id,false,{canViewCustomer:true});
+  const info=await bookingDepositInfo(db,booking.id);
+  await receiveBookingDeposit(db,actor,booking.id,{requestId:randomUUID(),expectedVersion:info.version,confirmed:true,accountId:cash,amountVnd:'25000',note:'Fixture deposit'});
+  const ready=await bookingDepositInfo(db,booking.id);
+  const s=await post('/delivery-invoices',{...order(1,0),customerId:other,bookingId:booking.id,expectedBookingVersion:ready.version});
+  await move(s,'PICKING',1);await move(s,'PICKED_UP',2);await move(s,'IN_TRANSIT',3);await move(s,'RETURN_PENDING',4,'Fixture');await move(s,'RETURNING',5);
+  const detail=await inspect(s);
+  await post('/shipments/'+s.id+'/return',{requestId:randomUUID(),expectedVersion:6,confirmed:true,lines:[{id:detail.lines[0].id,good:1}]});
+  const returns=(await get('/shipments/'+s.id+'/sales-return-options')).returns;
+  expect(returns).toMatchObject([{kind:'CARRIER_RETURN',returnValueVnd:'30000',debtOffsetVnd:'5000',refundDueVnd:'25000'}]);
+  const due=await get(path);
+  expect(due).toMatchObject({ledgerBalanceVnd:'-25000',carrierOutstandingVnd:'0',deliveryUnverified:false});
+  expect(due.history.filter((x:{kind:string})=>x.kind==='DELIVERY_RETURN')).toEqual([expect.objectContaining({id:returns[0].id,amountVnd:'-30000'})]);
+  const rp='/delivery-sales-returns/'+returns[0].id,opts=await get(rp+'/refund-options');
+  await post(rp+'/refunds',{requestId:randomUUID(),receiptId:opts.receipts[0].receiptId,accountId:cash,amountVnd:'25000',reason:'Hoàn cọc',confirmedDisbursed:true});
+  expect(await get(path)).toMatchObject({ledgerBalanceVnd:'0',carrierOutstandingVnd:'0',deliveryUnverified:false});
+});
