@@ -22,7 +22,14 @@ const percent=(current:bigint,base:bigint)=>{
 export function salesEvents(lower:Date,upper:Date) {
   return sql`
     with debt_receipts as materialized (
-      ${verifiedPosDebtAllocations(upper)}
+      ${verifiedPosDebtAllocations(upper,true)}
+    ), debt_reversals as materialized (
+      select a.invoice_id,v.posted_at,-a.amount_vnd as amount
+      from debt_receipts a join customer_debt_receipt_reversals r on r.receipt_id=a.receipt_id
+      join customer_debt_receipts original on original.id=r.receipt_id
+      join cashbook_cash_entries v on v.customer_debt_reversal_id=r.id and v.reverses_id=a.voucher_id
+        and v.account_id=a.account_id and v.amount_vnd=-original.amount_vnd and v.posted_at=r.posted_at and v.entry_kind='REVERSAL'
+      where v.posted_at>=a.posted_at and v.posted_at>=${lower} and v.posted_at<${upper}
     ), pos_candidates as (
       select invoice_id as id from cashbook_cash_entries
         where posted_at>=${lower} and posted_at<${upper} and invoice_id is not null and amount_vnd>0
@@ -30,6 +37,8 @@ export function salesEvents(lower:Date,upper:Date) {
       select invoice_id from cashbook_deposit_allocations where posted_at>=${lower} and posted_at<${upper}
       union
       select invoice_id from debt_receipts where posted_at>=${lower}
+      union
+      select invoice_id from debt_reversals
       union
       select r.invoice_id from sales_pos_return_disbursements d
         join cashbook_cash_entries v on v.id=d.voucher_id
@@ -53,6 +62,9 @@ export function salesEvents(lower:Date,upper:Date) {
       union all
       select 'pos',a.invoice_id,a.posted_at,a.amount_vnd
       from debt_receipts a join pos on pos.id=a.invoice_id where a.posted_at>=${lower}
+      union all
+      select 'pos',a.invoice_id,a.posted_at,a.amount
+      from debt_reversals a join pos on pos.id=a.invoice_id
       union all
       select 'pos',r.invoice_id,v.posted_at,v.amount_vnd
       from sales_pos_return_disbursements d

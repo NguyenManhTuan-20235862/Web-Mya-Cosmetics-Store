@@ -5,6 +5,7 @@ import type {Config} from '../../apps/server/src/platform/config.js';
 import {makeDb} from '../../apps/server/src/platform/db.js';
 import {migrate} from '../../apps/server/src/platform/migrations.js';
 import {Storage} from '../../apps/server/src/platform/storage.js';
+import {salesSummary} from '../../apps/server/src/modules/dashboard/revenue.js';
 import {postStock} from '../../apps/server/src/modules/inventory/post.js';
 
 const schema='report_basis151_'+randomUUID().replaceAll('-','');
@@ -130,4 +131,29 @@ it('counts verified delivery deposit application and prepayment, then reverses r
   expect((await report('DAILY_SALES')).totalVnd).toBe(String(priorSales));
   expect((await report('DAILY_CASH')).totalVnd).toBe(String(priorCash+5000n));
   expect(await get(path)).toMatchObject({availableVnd:'5000'});
+});
+
+it('records a debt receipt reversal at reversal time, not by rewriting the original recognition',async()=>{
+  const person=(await db.insertInto('customers').values({code:'KH-REPORT-REVERSAL',name:'Fixture reversal customer',created_by:actor}).returning('id').executeTakeFirstOrThrow()).id;
+  const prior=await get('/dashboard/sales'),cashBefore=BigInt((await report('DAILY_CASH')).totalVnd),salesBefore=BigInt((await report('DAILY_SALES')).totalVnd);
+  const invoice=await post('/pos/checkout',{requestId:randomUUID(),warehouseId:warehouse,customerId:person,expectedTotalVnd:'30000',
+    cashTenderVnd:'0',bankVnd:'0',allowReceivable:true,confirmed:true,
+    lines:[{productId:product,unitId:unit,quantity:1,expectedFactor:1,expectedUnitPriceVnd:'30000'}]});
+  const receipt=await post('/customers/'+person+'/debt/receipts',{requestId:randomUUID(),accountId:bank,amountVnd:'10000',reason:'Fixture partial allocated receipt',
+    confirmed:true,allocations:[{invoiceId:invoice.id,amountVnd:'4000'}]},201);
+  expect(receipt.unappliedVnd).toBe('6000');
+  expect((await get('/dashboard/sales')).netVnd).toBe(String(BigInt(prior.netVnd)+4000n));
+  expect((await report('DAILY_CASH')).totalVnd).toBe(String(cashBefore+10000n));
+  const beforeReversal=new Date();
+  const voidInput={requestId:randomUUID(),confirmed:true,reason:'Fixture collection reversal'};
+  const reversed=await post('/cashbook/vouchers/'+receipt.voucherId+'/void',voidInput);
+  expect(reversed.amountVnd).toBe('-10000');
+  expect(await post('/cashbook/vouchers/'+receipt.voucherId+'/void',voidInput)).toEqual(reversed);
+  expect((await salesSummary(db,beforeReversal)).netVnd).toBe(String(BigInt(prior.netVnd)+4000n));
+  const after=await get('/dashboard/sales');
+  expect(after).toMatchObject({receivedVnd:String(BigInt(prior.receivedVnd)+4000n),refundedVnd:String(BigInt(prior.refundedVnd)+4000n),netVnd:prior.netVnd});
+  expect((await report('DAILY_CASH')).totalVnd).toBe(String(cashBefore));
+  expect((await report('DAILY_SALES')).totalVnd).toBe(String(salesBefore+30000n));
+  expect((await report('DAILY_SALES')).rows).toContainEqual(expect.objectContaining({id:invoice.id,amountVnd:'30000',values:['0','30000']}));
+  expect(await get('/customers/'+person+'/debt')).toMatchObject({receivableVnd:'30000',ledgerBalanceVnd:'30000',unapplied:[]});
 });
