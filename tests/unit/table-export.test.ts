@@ -58,4 +58,19 @@ describe('Safe tabular exports',()=>{
     const csv=await renderTableExport('csv',labels,rows,'Kiểm kho',options);
     expect(csv.body).toEqual((await renderTableExport('csv',labels,rows,'Kiểm kho')).body);
   });
+  it('keeps all six dangerous text prefixes literal in both formats even in trusted decimal columns',async()=>{
+    const payloads=['=1+1','+1+1','-1+1','@SUM(A1:A2)','\t=1','\r=1','  \uFEFF=1','123\n'];
+    const options={decimalAmountColumns:[0],numericCsv:true};
+    const rows=payloads.map(value=>[value]);
+    const csv=(await renderTableExport('csv',['=heading'],rows,'SEC150',options)).body.toString('utf8');
+    expect(csv).toBe('\uFEFF"\'=heading"\r\n'+payloads.slice(0,7).map(value=>'"\''+value+'"\r\n').join('')+'"123\n"\r\n');
+    const xlsx=await renderTableExport('xlsx',['=heading'],rows,'SEC150',options);
+    const sheet=zipEntry(xlsx.body,'xl/worksheets/sheet1.xml');
+    expect(sheet).toContain(">'=heading</t>");
+    for(const payload of payloads.slice(0,7)) {
+      expect(sheet).toContain(">'"+payload.replace('\r','&#13;')+'</t>');
+    }
+    expect(sheet).not.toContain('<f>');
+    expect(sheet).not.toContain('<v>');
+  });
 });
