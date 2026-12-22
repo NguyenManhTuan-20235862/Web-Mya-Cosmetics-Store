@@ -1,3 +1,5 @@
+import { ReceiptImport, sameReceiptImportUnit, type ReceiptImportChoice } from './ReceiptImport.js';
+import type { ReceiptImportItem } from './receipt-xlsx.js';
 import { formatVndDecimal } from '../../shared/vnd-format.js';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
@@ -193,6 +195,36 @@ function Editor({ access, record, copy, fromList }: { access: ReceiptAccess; rec
     });
     setFind(''); searchInput.current?.focus();
   }
+  function importLines(items: ReceiptImportItem[], choices: Record<number, ReceiptImportChoice>) {
+    const lines = [...draft.lines];
+    for (const item of items) {
+      const index = lines.findIndex(line => sameReceiptImportUnit(line, item));
+      if (index >= 0 && choices[item.row] !== 'overwrite') continue;
+      const imported: Line = {
+        key: index >= 0 ? lines[index]!.key : crypto.randomUUID(),
+        productId: item.productId, sku: item.sku, name: item.name, unitId: item.unitId,
+        unitName: item.unitName, factor: item.factor, quantity: String(item.quantity),
+        price: item.unitPriceMinor ?? '', discountType: item.discountType, discountValue: item.discountValue, note: item.note,
+      };
+      if (index >= 0) lines[index] = imported; else lines.push(imported);
+    }
+    if (lines.length > 100) return 'Phiếu chỉ hỗ trợ tối đa 100 dòng hàng. Không áp dụng tệp.';
+    const totals = new Map<string, number>();
+    const keys = new Set<string>();
+    for (const line of lines) {
+      const key = line.productId + ':' + (line.unitId ?? 'base');
+      if (keys.has(key)) return 'Phiếu có dòng hàng trùng. Không áp dụng tệp.';
+      keys.add(key);
+      const qty = Number(line.quantity);
+      if (!Number.isInteger(qty) || qty < 1 || qty > 1_000_000) return 'Số lượng dòng hàng hiện tại không hợp lệ.';
+      const total = (totals.get(line.productId) ?? 0) + qty * line.factor;
+      if (total > 2147483647) return 'Tổng số lượng quy đổi vượt giới hạn. Không áp dụng tệp.';
+      totals.set(line.productId, total);
+    }
+    setDraft(current => ({ ...current, lines }));
+    setError('');
+    return undefined;
+  }
   function changeLine(key: string, patch: Partial<Line>) {
     setDraft(current => ({ ...current, lines: current.lines.map(line => line.key === key ? { ...line, ...patch } : line) }));
   }
@@ -248,6 +280,7 @@ function Editor({ access, record, copy, fromList }: { access: ReceiptAccess; rec
         onSingleCreated={product => pick({ ...product, units: [] }, {
           id: product.baseUnit?.id ?? null, name: product.baseUnit?.name ?? 'Đơn vị cơ bản', factor: 1, referencePrice: null, onHand: null,
         })} />}
+      <ReceiptImport lines={draft.lines} disabled={disabled} onApply={importLines} />
       {!!find.trim() && (pendingLookup || lookup.isPending
         ? <p role="status">Đang tìm hàng…</p> : lookup.isError ? <ReceiptRetry error={lookup.error} onRetry={() => void lookup.refetch()} />
           : <div className="receipt-picker-results">
@@ -257,6 +290,7 @@ function Editor({ access, record, copy, fromList }: { access: ReceiptAccess; rec
                 disabled={disabled || draft.lines.length >= 100 && !draft.lines.some(line => line.productId === item.id && line.unitId === unit.id)}>
                 {item.sku} · {item.name} · {unit.name}{unit.onHand == null ? '' : ' · Tồn ' + unit.onHand}
                 {access.admin && unit.referencePrice != null ? ' · Giá nhập cuối ' + formatVndDecimal(unit.referencePrice) : ''}
+                <small className="receipt-import-code"> · Mã nhập Excel: {item.sku}{unit.id ? ':' + unit.id : ''}</small>
               </button>))}
           </div>)}
     </div>

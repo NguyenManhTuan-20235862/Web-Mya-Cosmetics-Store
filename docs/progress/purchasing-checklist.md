@@ -19,6 +19,15 @@
 
 - [x] [Thiết lập Mua hàng](../archive/stages-64-122/stage-69-purchase-settings-verification.md) · Đã nghiệm thu phạm vi chặng 67–69.
 
+### Chặng 149.4 · BE-08 / FE-06 — Import XLSX phiếu nhập
+
+| Tiêu chí | Kết quả local | Bằng chứng |
+|---|---|---|
+| IMP2-D36–38 / AC-IMP2-25 | Đạt: tải mẫu Store, kiểm mã đơn vị chính xác, giữ số 0 đầu, giá trống khác 0, giảm giá và lỗi theo dòng; không áp một phần | [receipt-xlsx.spec.ts](../../tests/ui/receipt-xlsx.spec.ts), [receipt-draft-workspace.test.ts](../../tests/integration/receipt-draft-workspace.test.ts) |
+| Nháp, trùng dòng hiện tại và an toàn | Đạt: xem trước, bỏ qua hoặc ghi đè; không cộng dòng, không tự tạo SKU, không ghi tồn cho đến khi hoàn thành theo luồng riêng | [receipt-workspace.spec.ts](../../tests/e2e/receipt-workspace.spec.ts) — ca `receipt XLSX previews all rows...` (không skip) |
+
+Kiểm thử local: integration + OpenAPI 7/7, Chromium UI 6/6 gồm parser chung, E2E trực tiếp 1/1 trên DB thử riêng; lint thay đổi, typecheck và build đạt. Chưa xác minh CI trên GitHub, không đánh dấu nghiệm thu hoặc bật cờ production. Mẫu KiotViet và import NCC không thuộc phạm vi.
+
 ## Còn mở
 
 - [ ] FE-05 · Đối soát chi tiết và số dư khi có sổ công nợ nhà cung cấp.

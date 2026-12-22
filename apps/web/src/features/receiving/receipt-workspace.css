@@ -45,6 +45,8 @@
 .receipt-column-order li { display:flex; align-items:center; justify-content:space-between; gap:var(--mya-space-3); margin:var(--mya-space-2) 0; }
 .receipt-picker-results, .receipt-candidate-list { display:grid; gap:var(--mya-space-2); }
 .receipt-picker-results button, .receipt-candidate-list button { justify-content:flex-start; text-align:start; }
+.receipt-picker-results button { flex-wrap:wrap; min-width:0; overflow-wrap:anywhere; }
+.receipt-import-code { overflow-wrap:anywhere; max-width:100%; user-select:text; }
 .receipt-line-edit, .receipt-header-edit fieldset { min-inline-size:0; }
 .receipt-edit-line { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:var(--mya-space-2); padding:var(--mya-space-3) 0; border-top:1px solid var(--mya-color-border); }
 .receipt-line-title, .receipt-line-total { display:flex; justify-content:space-between; align-items:center; gap:var(--mya-space-2); flex-wrap:wrap; }

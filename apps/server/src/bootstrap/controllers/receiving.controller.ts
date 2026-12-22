@@ -1,3 +1,4 @@
+import { previewReceiptImport, receiptImportInput, receiptImportTemplate } from '../../modules/receiving/receipt-import.js';
 import { listReceiptWorkspaceProducts, listReceiptWorkspaceReceivers, receiptWorkspaceProductQuery } from '../../modules/receiving/receipt-picker.js';
 import { cancelReceiptWorkspace, createReceiptWorkspace, receiptWorkspaceCancelInput, receiptWorkspaceCreateInput, receiptWorkspaceNoteInput, receiptWorkspaceUpdateInput, updateCompletedReceiptNote, updateReceiptWorkspace } from '../../modules/receiving/receipt-draft.js';
 import { Body, Controller, Get, HttpCode, Inject, Param, Patch, Post, Put, Query, Req, Res } from '@nestjs/common';
@@ -71,6 +72,21 @@ export class ReceivingController {
       .orderBy('purchase_receipts.created_at', 'desc').orderBy('purchase_receipts.id', 'desc').limit(100).execute();
   }
 
+
+  @Get('api/v1/receipt-import-template')
+  async receiptImportTemplate(@Req() req: FastifyRequest, @Res() reply: FastifyReply) {
+    await this.auth.require(req, 'purchase.view', 'purchase.create');
+    const file = await receiptImportTemplate();
+    return reply.type(file.type).header('cache-control', 'no-store')
+      .header('content-disposition', 'attachment; filename="NhapHang_Mau.xlsx"').send(file.body);
+  }
+
+  @Post('api/v1/receipt-import/preview') @HttpCode(200)
+  async receiptImportPreview(@Req() req: FastifyRequest, @Body() body: unknown) {
+    this.auth.checkOrigin(req);
+    await this.auth.require(req, 'purchase.view', 'purchase.create');
+    return previewReceiptImport(this.db, parse(receiptImportInput, body));
+  }
 
   @Get('api/v1/receipt-workspace-products')
   async receiptWorkspaceProducts(@Req() req: FastifyRequest, @Query() value: unknown) {

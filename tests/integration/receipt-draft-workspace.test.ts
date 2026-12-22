@@ -78,6 +78,52 @@ afterAll(async () => {
 const write = (method: 'POST' | 'PATCH', url: string, payload: object, cookie = admin.cookie, requestOrigin = origin) =>
   app.inject({ method, url, headers: { cookie, origin: requestOrigin }, payload });
 
+
+it('previews XLSX exact units including alias duplicates, rejects every partial result and makes no writes', async () => {
+  const template = '/api/v1/receipt-import-template';
+  const path = '/api/v1/receipt-import/preview';
+  const denied = await account('STAFF', ['purchase.view']);
+  expect((await app.inject({ method: 'GET', url: template })).statusCode).toBe(401);
+  expect((await app.inject({ method: 'GET', url: template, headers: { cookie: denied.cookie } })).statusCode).toBe(403);
+  const downloaded = await app.inject({ method: 'GET', url: template, headers: { cookie: staff.cookie } });
+  expect(downloaded.statusCode).toBe(200);
+  expect(downloaded.headers['content-disposition']).toBe('attachment; filename="NhapHang_Mau.xlsx"');
+  expect(downloaded.rawPayload.readUInt32LE(0)).toBe(0x04034b50);
+  const line = (row: number, code: string, price: string | null = null) => ({
+    row, code, quantity: 2, unitPriceMinor: price, discountType: 'AMOUNT', discountValue: '0', note: 'Fixture',
+  });
+  const make = (lines: ReturnType<typeof line>[]) => ({ lines });
+  const sample = await db.insertInto('products').values({ sku: '0001494', name: 'Dữ liệu thử', base_unit_id: baseId })
+    .returning('id').executeTakeFirstOrThrow();
+  const counts = async () => Promise.all([
+    db.selectFrom('products').select(({ fn }) => fn.countAll().as('count')).executeTakeFirstOrThrow(),
+    db.selectFrom('purchase_receipts').select(({ fn }) => fn.countAll().as('count')).executeTakeFirstOrThrow(),
+    db.selectFrom('stock_movements').select(({ fn }) => fn.countAll().as('count')).executeTakeFirstOrThrow(),
+    db.selectFrom('audit_logs').select(({ fn }) => fn.countAll().as('count')).executeTakeFirstOrThrow(),
+  ]);
+  const before = await counts();
+  const payload = make([line(2, '0001494'), line(3, 'S45-A:' + boxId, '0')]);
+  expect((await write('POST', path, payload, denied.cookie)).statusCode).toBe(403);
+  expect((await write('POST', path, payload, staff.cookie, 'http://localhost:5174')).statusCode).toBe(403);
+  const accepted = await write('POST', path, payload, staff.cookie);
+  expect(accepted.statusCode, accepted.body).toBe(200);
+  expect(accepted.json()).toMatchObject({ errors: [], items: [
+    { productId: sample.id, sku: '0001494', unitId: baseId, unitPriceMinor: null, factor: 1, isBase: true },
+    { productId, sku: 'S45-A', unitId: boxId, unitPriceMinor: '0', factor: 4, isBase: false },
+  ] });
+  for (const invalid of [
+    line(3, '0001494:' + baseId), line(3, '000149'), line(3, '0001494:' + randomUUID()),
+    { ...line(3, 'S45-A', '0'), discountValue: '1' },
+    { ...line(3, 'S45-A'), discountType: 'PERCENT', discountValue: '101' },
+  ]) {
+    const response = await write('POST', path, make([line(2, '0001494'), invalid]), staff.cookie);
+    expect(response.statusCode, response.body).toBe(200);
+    expect(response.json().items).toEqual([]);
+    expect(response.json().errors).toEqual([expect.stringContaining('Dòng 3')]);
+  }
+  expect(await counts()).toEqual(before);
+});
+
 it('keeps null and zero distinct across units, retries safely, prevents stale saves and cancels without posting', async () => {
   const lines = [{ productId, quantity: 2, unitPriceMinor: null }, { productId, unitId: boxId, quantity: 3, unitPriceMinor: '0' }];
   const body = { requestId: randomUUID(), lines };
