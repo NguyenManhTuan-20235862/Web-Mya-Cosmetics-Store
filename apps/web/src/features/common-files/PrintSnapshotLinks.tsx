@@ -1,0 +1,35 @@
+import {useQuery} from '@tanstack/react-query';
+import {api,type paths} from '@mya/api-client';
+
+type Kind=paths['/api/v1/print-documents/source/{kind}/{sourceId}']['get']['parameters']['path']['kind'];
+type Format='A4'|'K80';
+type Rows=paths['/api/v1/print-documents/source/{kind}/{sourceId}']['get']['responses'][200]['content']['application/json'];
+export function PrintSnapshotLinks({kind,id,formats=['A4'],revision,label='Bản in PDF'}:{
+  kind:Kind;id:string;formats?:Format[];revision?:number|undefined;label?:string;
+}) {
+  const query=useQuery<Rows>({queryKey:['print-snapshot',kind,id,revision],gcTime:0,retry:false,
+    refetchInterval:query=>query.state.data?.some(row=>row.status==='PENDING'||row.status==='RUNNING')?2000:false,
+    queryFn:async({signal})=>{
+      const r=await api.GET('/api/v1/print-documents/source/{kind}/{sourceId}',{signal,params:{path:{kind,sourceId:id}}});
+      if(r.response.status===404)return [];
+      if(!r.data)throw new Error(r.response.status===403?'Bạn không có quyền xem bản in PDF.':
+        'Không kiểm tra được bản in PDF.');
+      return r.data;
+    }});
+  return <section aria-label={label}>
+    {query.isPending?<p role="status">Đang kiểm tra bản in PDF.</p>:query.error?
+      <p role="alert">{query.error.message} <button className="button secondary" type="button" onClick={()=>void query.refetch()}>Kiểm tra lại</button></p>:
+      <>
+        <p>Bản PDF lưu tại thời điểm lập chứng từ, không phải số dư thanh toán hiện tại.</p>
+        {formats.map(format=>{
+          const row=query.data?.find(row=>row.format===format);
+          return <div key={format}>{row?.status==='READY'?
+            <a className="button secondary" href={'/api/v1/print-documents/'+encodeURIComponent(row.id)+'/pdf'} target="_blank" rel="noopener noreferrer">Mở PDF {format}</a>:
+            row?.status==='FAILED'?<p role="alert">Tạo PDF {format} thất bại.</p>:
+              <p role="status">{row?'Đang tạo PDF '+format+'.':'Chưa có bản PDF '+format+' đã lưu.'}</p>}</div>;
+        })}
+        {formats.some(format=>query.data?.find(row=>row.format===format)?.status!=='READY')&&<button className="button secondary" type="button" disabled={query.isFetching}
+          onClick={()=>void query.refetch()}>Kiểm tra lại</button>}
+      </>}
+  </section>;
+}

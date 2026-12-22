@@ -1,3 +1,4 @@
+import {PrintSnapshotLinks} from '../common-files/PrintSnapshotLinks.js';
 import {Link,useSearchParams} from 'react-router';
 import {ShipmentReturn} from './ShipmentReturn.js';
 import {ShipmentAssignment} from './ShipmentAssignment.js';
@@ -70,6 +71,8 @@ export function Shipments() {
 }
 function ShipmentDetail({shipment:s}:{shipment:Detail}) {
   return <><h2>{s.code} · {labels[s.state]}</h2><p>Hóa đơn {s.invoiceCode} · {s.customerName}</p>
+    <PrintSnapshotLinks kind="SHIPMENT" id={s.id} revision={s.version} label="Bản in vận đơn" />
+    <PrintSnapshotLinks kind="DELIVERY_INVOICE" id={s.invoiceId} formats={['A4','K80']} revision={s.version} label="Bản in hóa đơn giao hàng" />
     <p>Người nhận: {s.recipient} · {s.phone} · {s.address}</p>
     {s.expectedAt&&<p>Dự kiến giao: {clock.format(new Date(s.expectedAt))}</p>}
     <p>Phí giao hàng {formatVnd(s.shippingVnd)} · COD dự kiến {formatVnd(s.codVnd)}</p>

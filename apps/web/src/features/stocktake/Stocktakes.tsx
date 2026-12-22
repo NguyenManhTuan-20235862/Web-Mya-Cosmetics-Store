@@ -1,3 +1,4 @@
+import {PrintSnapshotLinks} from '../common-files/PrintSnapshotLinks.js';
 import { useEffect, useState } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -20,7 +21,7 @@ type DraftLine = Pick<Line, 'productId' | 'sku' | 'name' | 'unit' | 'active' | '
 type DraftInput = components['schemas']['StocktakeDraftInput'];
 type Props = { accountId: string; canCreate: boolean; canCreateProduct: boolean; canManageUnits: boolean;
   canSeeSalePrice: boolean; canEditPrice: boolean; canSeeSuppliers: boolean; canViewProduct: boolean;
-  canPrint: boolean; canExport: boolean };
+  canPrint: boolean; canExport: boolean; canSnapshotPrint?: boolean };
 const number = (value: number) => numberFormat.format(value);
 
 export function Stocktakes(props: Props) {
@@ -82,7 +83,7 @@ function toDraftLine(product: Omit<Item, 'unitId'> & Partial<Pick<Item, 'unitId'
     ...(product.unitId ? { unitId: product.unitId } : {}), unit: product.unit, onHand: product.onHand, version: product.version, actual: null };
 }
 
-function DraftDetail({ id, accountId, canExport, canPrint, canViewProduct, close }: Pick<Props, 'accountId' | 'canExport' | 'canPrint' | 'canViewProduct'> & {
+function DraftDetail({ id, accountId, canExport, canPrint, canSnapshotPrint, canViewProduct, close }: Pick<Props, 'accountId' | 'canExport' | 'canPrint' | 'canSnapshotPrint' | 'canViewProduct'> & {
   id: string; close: string;
 }) {
   const query = useDraft(id, accountId);
@@ -115,7 +116,7 @@ function DraftDetail({ id, accountId, canExport, canPrint, canViewProduct, close
       {draft.canEdit && <Link className="button secondary" to={'?edit=' + draft.id}>Sửa phiếu tạm</Link>}
       {draft.canCopy && <Link className="button secondary" to={'?copy=' + draft.id}>Sao chép</Link>}
       {canExport && <StocktakeExport id={draft.id} />}
-      {canPrint && <StocktakePrint draft={draft} />}
+      {canPrint && (canSnapshotPrint&&draft.status==='BALANCED' ? <PrintSnapshotLinks kind="STOCKTAKE" id={draft.id} revision={draft.version} /> : <StocktakePrint draft={draft} />)}
     </div>
     {(draft.canBalance || draft.canCancel) && <StocktakeFinalize key={id + ':' + draft.version} draft={draft} accountId={accountId} />}
   </section>;
