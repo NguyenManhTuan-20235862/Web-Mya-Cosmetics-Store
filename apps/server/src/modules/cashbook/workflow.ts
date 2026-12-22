@@ -1,4 +1,4 @@
-import {reverseSupplierVoucher} from '../parties/supplier-debt-reversal.js';
+import {reverseSupplierVoucher} from './supplier-debt-reversal.js';
 import { sql, type Kysely } from 'kysely';
 import { z } from 'zod';
 import type { Schema } from '../../platform/db.js';
