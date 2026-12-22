@@ -23,3 +23,10 @@
 - Còn mở: dữ liệu đầu kỳ/công nợ thực tế, giao hàng/COD và nguồn thu bổ sung khi hoàn tiền hàng bán (151.3), phân quyền chi tiết (151.5), báo cáo thu nợ (151.7). Có khoản thu chưa phân bổ thì yêu cầu phân bổ trước khi trả hàng để tránh cấn trùng. Nợ đã thu có thể tạo nghĩa vụ hoàn tiền, nhưng chưa có nguồn PC từ PT thu nợ; không đánh dấu hoàn tất hoàn tiền cho tình huống này. Chính sách bắt buộc hồ sơ dùng kiểm tra hiện hữu khi tạo khách; POS/Phiếu đặt chỉ chọn hồ sơ có sẵn, luồng tạo khách nhanh chưa có.
 
 - Kiểm thử cô lập: 32 bài tích hợp (customer-debt, invoice-pos, cashbook-migrations, customer-directory-http) và 5 bài Playwright UI (customer-debt, customer-directory); không sử dụng dữ liệu/quỹ thực.
+
+
+## Chặng 151.1 phần nối sau migration 080 — sổ công nợ giao hàng
+
+- ADR0013 §3 xác nhận COD dự kiến là nợ khách từ lúc ghi hóa đơn, chưa phải tiền đã thu. Sổ chung ghi giá trị hóa đơn giao hàng dương; phân bổ cọc âm; giải phóng cọc dương khi hủy; hủy hóa đơn âm toàn bộ; chuyển hoàn âm phần giảm COD đã chứng minh; xác nhận COD âm theo tổng PT (gross), không dùng tiền net hay phí hãng vận chuyển. Số dư tích lũy trước lọc ngày; lịch sử hủy/giao lại không dùng lại khoản cọc hai lần.
+- Tách nợ POS được phép thu khỏi COD còn theo dõi (gồm COD chưa giao, giao xong còn thiếu, và hàng chuyển hoàn còn chênh lệch). Không thu nợ POS tự động vào vận đơn hoặc dùng giá trị COD để tăng giới hạn thu POS. Theo dõi từng vận đơn, nguồn chưa đối chiếu được cảnh báo, không tính vào tổng COD xác minh. Điều chỉnh số dư chung không sinh thêm quỹ hoặc tồn; nếu nguồn giao hàng chưa đối chiếu, tạm chặn điều chỉnh.
+- Phần nối sau 086/089 còn phải bổ sung phiếu trả hàng tài chính sau giao, PC hoàn tiền và khoản trả trước trực tiếp trên hóa đơn. Không đánh dấu hoàn tất toàn bộ COD/hoàn tiền cho đến khi các nguồn này được tích hợp và kiểm thử.

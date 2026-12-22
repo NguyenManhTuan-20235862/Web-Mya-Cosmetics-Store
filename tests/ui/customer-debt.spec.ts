@@ -11,7 +11,7 @@ test('Admin opens real customer workspace, can collect FIFO, and sees the result
   await page.route('**/api/v1/cashbook/accounts',route=>route.fulfill({json:{accounts:[{id:account,name:'Quỹ thử',active:true,kind:'CASH'}]}}));
   let posted=false;
   await page.route('**/api/v1/customers/'+id+'/debt',route=>route.fulfill({json:{
-    scope:'POS_ONLY',openingVerified:false,ledgerBalanceVnd:posted?'0':'10000',receivableVnd:posted?'0':'10000',
+    scope:'POS_AND_DELIVERY',carrierOutstandingVnd:'30000',carrierPendingVnd:'30000',deliveryUnverified:false,deliveryInvoices:[{invoiceId:id,code:'HD-COD',shipmentId:account,shipmentCode:'VD001',state:'PENDING',expectedCodVnd:'30000',confirmedGrossVnd:'0',outstandingVnd:'30000',verified:true}],openingVerified:false,ledgerBalanceVnd:posted?'30000':'40000',receivableVnd:posted?'0':'10000',
     invoices:posted?[]:[{invoiceId,code:'HD001',postedAt:'2026-12-19T08:00:00Z',remainingVnd:'10000'}],unapplied:[],
     history:[{id:invoiceId,code:'HD001',kind:'SALE',postedAt:'2026-12-19T08:00:00Z',amountVnd:'10000',balanceVnd:'10000'},
       ...(posted?[{id:account,code:'PT001',kind:'DEBT_RECEIPT',postedAt:'2026-12-20T08:00:00Z',amountVnd:'-10000',balanceVnd:'0'}]:[])]
@@ -27,6 +27,7 @@ test('Admin opens real customer workspace, can collect FIFO, and sees the result
   await page.getByRole('button',{name:'KH001'}).click();
   const debt=page.getByRole('region',{name:'Công nợ và lịch sử mua trả'});
   await expect(debt).toContainText('Chưa xác nhận số dư đầu kỳ.');
+  await expect(debt.getByRole('table',{name:'COD theo vận đơn'})).toContainText('VD001');
   await debt.getByRole('button',{name:'Thu nợ',exact:true}).click();
   await debt.getByLabel('Số tiền thu').fill('10000');
   await debt.getByLabel('Lý do').fill('Thu thử');

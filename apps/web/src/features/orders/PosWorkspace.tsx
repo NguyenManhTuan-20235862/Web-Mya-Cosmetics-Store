@@ -130,7 +130,7 @@ function PosCart({initial,counterOnly=false,onLock,onCompleted}:{initial:Mode;co
     {items.error&&<p role="alert">{items.error.message}</p>}
     {customers.error&&<p role="alert">{customers.error.message}</p>}
     <p>Khách: {customer?customer.code+' · '+customer.name:'Khách lẻ'} {customer&&<button type="button" onClick={()=>setCustomer(undefined)}>Bỏ chọn khách</button>}</p>
-    {customer&&!counterOnly&&<p role="status">{debt.data?'Số dư POS ghi nhận: '+formatVnd(debt.data.ledgerBalanceVnd)+' · Nợ có thể thu: '+formatVnd(debt.data.receivableVnd)+' (chưa gồm COD và nguồn chưa đối chiếu)'+(!debt.data.openingVerified?' · Chưa xác nhận số dư đầu kỳ.':''):debt.isError?'Không đối chiếu được số nợ POS.':'Đang tải nợ POS.'}</p>}
+    {customer&&!counterOnly&&<p role="status">{debt.data?'Số dư ghi nhận: '+formatVnd(debt.data.ledgerBalanceVnd)+' · Nợ POS có thể thu: '+formatVnd(debt.data.receivableVnd)+' · COD còn theo dõi: '+formatVnd(debt.data.carrierOutstandingVnd)+(!debt.data.openingVerified?' · Chưa xác nhận số dư đầu kỳ.':''):debt.isError?'Không đối chiếu được số nợ.':'Đang tải nợ.'}</p>}
     {customers.data?.length?<ul>{customers.data.map(c=><li key={c.id}><button type="button" onClick={()=>{setCustomer(c);setName('');}}>{c.code} · {c.name}</button></li>)}</ul>:null}
     {items.data&&<section aria-label="Hàng có thể chọn">{items.data.length===0&&<p>Không tìm thấy hàng.</p>}
       <ul>{items.data.map(i=><li key={lineKey(i)}><button type="button" disabled={i.unitPriceVnd===null} onClick={()=>add(i)}>

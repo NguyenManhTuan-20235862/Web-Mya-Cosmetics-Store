@@ -1,3 +1,4 @@
+import {deliveryDebtEvents,deliveryDebtSources} from './customer-delivery-debt.js';
 import {sql,type Kysely} from 'kysely';
 import {z} from 'zod';
 import type {Schema} from '../../platform/db.js';
@@ -70,7 +71,7 @@ async function writeAllocations(trx:CashTrx,actor:string,receiptId:string,alloca
 }
 
 type History={id:string;code:string;kind:string;postedAt:Date;amountVnd:string;balanceVnd:string};
-async function ledger(db:Kysely<Schema>,customer:string){
+async function ledger(db:Kysely<Schema>,customer:string,includeDelivery=false){
   return (await sql<History>`with events as (
     select i.id,i.code,'SALE' as kind,i.completed_at as at,i.total_vnd as amount,0 as seq from sales_pos_invoices i where i.customer_id=${customer}
     union all select e.id,e.code,'SALE_PAYMENT',e.posted_at,-e.amount_vnd,1 from cashbook_cash_entries e join sales_pos_invoices i on i.id=e.invoice_id where i.customer_id=${customer}
@@ -82,20 +83,22 @@ async function ledger(db:Kysely<Schema>,customer:string){
     union all select r.id,e.code,'DEBT_RECEIPT',r.posted_at,-r.amount_vnd,1 from customer_debt_receipts r join cashbook_cash_entries e on e.customer_debt_receipt_id=r.id where r.customer_id=${customer}
     union all select customer_id,source_reference,'OPENING',as_of,amount_vnd,-1 from customer_debt_opening_balances where customer_id=${customer}
     union all select id,id::text,'ADJUSTMENT',posted_at,amount_vnd,0 from customer_debt_adjustments where customer_id=${customer}
+    ${includeDelivery?sql`union all ${deliveryDebtEvents(customer)}`:sql``}
   ) select id,code,kind,at as "postedAt",amount::text as "amountVnd",
-    sum(amount) over(order by at,seq,id rows unbounded preceding)::text as "balanceVnd"
-    from events order by at,seq,id`.execute(db)).rows;
+    sum(amount) over(order by at,seq,id,code,kind rows unbounded preceding)::text as "balanceVnd"
+    from events order by at,seq,id,code,kind`.execute(db)).rows;
 }
 export async function customerDebtSummary(db:Kysely<Schema>,customer:string,query:z.infer<typeof debtHistoryInput>){
   return db.transaction().setIsolationLevel('repeatable read').setAccessMode('read only').execute(async trx=>{
     const {rows:[exists]}=await sql<{openingVerified:boolean}>`select exists(select 1 from customer_debt_opening_balances where customer_id=c.id) as "openingVerified"
       from customers c where c.id=${customer}`.execute(trx);
     if(!exists)throw new Problem(404,'CUSTOMER_NOT_FOUND','Không tìm thấy khách hàng.');
-    const rows=await ledger(trx,customer),debts=await remaining(trx,customer),credits=await unapplied(trx,customer);
+    const rows=await ledger(trx,customer,true),posRows=await ledger(trx,customer),debts=await remaining(trx,customer),credits=await unapplied(trx,customer);
+    const carrier=await deliveryDebtSources(trx,customer);
     const lower=query.from?new Date(query.from+'T00:00:00+07:00').getTime():-Infinity;
     const upper=query.to?new Date(query.to+'T00:00:00+07:00').getTime()+86400000:Infinity;
-    return {scope:'POS_ONLY' as const,openingVerified:exists.openingVerified,ledgerBalanceVnd:rows.at(-1)?.balanceVnd??'0',
-      receivableVnd:String(collectible(debts,credits,rows.at(-1)?.balanceVnd??'0')),invoices:debts,unapplied:credits,
+    return {scope:'POS_AND_DELIVERY' as const,openingVerified:exists.openingVerified,ledgerBalanceVnd:rows.at(-1)?.balanceVnd??'0',...carrier,
+      receivableVnd:String(collectible(debts,credits,posRows.at(-1)?.balanceVnd??'0')),invoices:debts,unapplied:credits,
       history:rows.filter(r=>r.postedAt.getTime()>=lower&&r.postedAt.getTime()<upper)};
   });
 }
@@ -135,7 +138,9 @@ export function allocateCustomerDebt(db:Kysely<Schema>,actor:string,customer:str
 export function adjustCustomerDebt(db:Kysely<Schema>,actor:string,customer:string,input:z.infer<typeof adjustCustomerDebtInput>){
   return cashOperation(db,actor,'customer.debt.adjust',input.requestId,{customer,...input},async trx=>{
     await lockCustomer(trx,customer);
-    const old=(await ledger(trx,customer)).at(-1)?.balanceVnd??'0';
+    await sql`select s.id from shipments s join delivery_invoices i on i.id=s.invoice_id where i.customer_id=${customer} order by s.id for update of s,i`.execute(trx);
+    if((await deliveryDebtSources(trx,customer)).deliveryUnverified)throw invalid('Chứng từ giao hàng chưa đối chiếu; chưa thể điều chỉnh số dư chung.');
+    const old=(await ledger(trx,customer,true)).at(-1)?.balanceVnd??'0';
     const delta=BigInt(input.targetBalanceVnd)-BigInt(old);
     if(old!==input.expectedBalanceVnd||delta===0n||BigInt(input.targetBalanceVnd)<0n||delta>=10n**18n||delta<=-(10n**18n))
       throw invalid('Số dư đã thay đổi hoặc giá trị điều chỉnh không hợp lệ.');

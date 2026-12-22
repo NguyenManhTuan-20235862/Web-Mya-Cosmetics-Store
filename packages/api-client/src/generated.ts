@@ -12176,7 +12176,7 @@ export interface components {
     schemas: {
         CustomerDebtSummary: {
             /** @enum {string} */
-            scope: "POS_ONLY";
+            scope: "POS_AND_DELIVERY";
             openingVerified: boolean;
             ledgerBalanceVnd: string;
             receivableVnd: string;
@@ -12203,6 +12203,22 @@ export interface components {
                 postedAt: string;
                 amountVnd: string;
                 balanceVnd: string;
+            }[];
+            carrierOutstandingVnd: string;
+            carrierPendingVnd: string;
+            deliveryUnverified: boolean;
+            deliveryInvoices: {
+                /** Format: uuid */
+                invoiceId: string;
+                code: string;
+                /** Format: uuid */
+                shipmentId: string;
+                shipmentCode: string;
+                state: string;
+                expectedCodVnd: string;
+                confirmedGrossVnd: string;
+                outstandingVnd: string;
+                verified: boolean;
             }[];
         };
         CustomerDebtCollectInput: {

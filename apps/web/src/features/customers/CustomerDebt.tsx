@@ -4,7 +4,8 @@ import {api} from '@mya/api-client';
 import {formatVnd,useCashbookRequest} from '../cashbook/cashbook-request.js';
 
 const kinds:Record<string,string>={SALE:'Hóa đơn',SALE_PAYMENT:'Thanh toán hóa đơn',DEPOSIT_APPLIED:'Phân bổ tiền cọc',
-  RETURN:'Trả hàng',REFUND:'Hoàn tiền',DEBT_RECEIPT:'Thu nợ',OPENING:'Số dư đầu kỳ',ADJUSTMENT:'Điều chỉnh'};
+  RETURN:'Trả hàng',REFUND:'Hoàn tiền',DEBT_RECEIPT:'Thu nợ',OPENING:'Số dư đầu kỳ',ADJUSTMENT:'Điều chỉnh',DELIVERY_SALE:'Hóa đơn giao hàng',DELIVERY_DEPOSIT_APPLIED:'Phân bổ cọc giao hàng',
+  DELIVERY_DEPOSIT_RELEASED:'Giải phóng cọc giao hàng',DELIVERY_CANCEL:'Hủy hóa đơn giao hàng',DELIVERY_RETURN:'Chuyển hoàn',DELIVERY_COD:'Xác nhận COD'};
 export async function fetchCustomerDebt(id:string,signal?:AbortSignal,from='',to=''){
   const result=await api.GET('/api/v1/customers/{id}/debt',{params:{path:{id},query:{...(from?{from}:{}),...(to?{to}:{})}},...(signal?{signal}:{})});
   if(!result.data)throw new Error(result.error?.detail??'Không tải được công nợ.');
@@ -55,7 +56,7 @@ export function CustomerDebt({id,accountId}:{id:string;accountId:string}){
   }
   return <section aria-label="Công nợ và lịch sử mua trả" className="customers-state">
     <h3>Công nợ và lịch sử mua trả</h3>
-    <p>Chỉ gồm dữ liệu POS đã ghi sổ thử nghiệm; chưa bao gồm giao hàng COD và các nguồn chưa đối chiếu. Không áp dụng hạn mức tín dụng.</p>
+    <p>Gồm dữ liệu POS và giao hàng đã ghi sổ thử nghiệm; chưa xác nhận các nguồn chưa đối chiếu. COD đang theo dõi được ghi là nợ, không thu thêm bằng phiếu thu nợ POS. Không áp dụng hạn mức tín dụng.</p>
     {data&&!data.openingVerified&&<p>Chưa xác nhận số dư đầu kỳ.</p>}
     <div className="form-fields"><label>Từ ngày<input type="date" value={from} onChange={e=>setFrom(e.target.value)}/></label>
       <label>Đến ngày<input type="date" value={to} onChange={e=>setTo(e.target.value)}/></label></div>
@@ -64,6 +65,14 @@ export function CustomerDebt({id,accountId}:{id:string;accountId:string}){
     {history.isPending&&<p role="status">Đang tải công nợ.</p>}
     {data&&<>
       <p><strong>Nợ POS có thể thu: {formatVnd(data.receivableVnd)}</strong> · Số dư sổ ghi nhận: {formatVnd(data.ledgerBalanceVnd)}</p>
+      <p><strong>COD còn theo dõi: {formatVnd(data.carrierOutstandingVnd)}</strong> · Đang giao/chuyển hoàn: {formatVnd(data.carrierPendingVnd)}</p>
+      {data.deliveryUnverified&&<p role="alert">Có chứng từ giao hàng chưa đối chiếu đủ; không tính vào tổng COD đã xác minh.</p>}
+      {!!data.deliveryInvoices.length&&<div className="customers-scroll"><table aria-label="COD theo vận đơn">
+        <thead><tr><th>Hóa đơn</th><th>Vận đơn</th><th>COD ban đầu</th><th>Đã xác nhận thu</th><th>COD còn lại</th></tr></thead>
+        <tbody>{data.deliveryInvoices.map(row=><tr key={row.invoiceId}><th scope="row">{row.code}</th><td>{row.shipmentCode}</td>
+          <td>{formatVnd(row.expectedCodVnd)}</td><td>{row.verified?formatVnd(row.confirmedGrossVnd):'Chưa đối chiếu'}</td>
+          <td>{row.verified?formatVnd(row.outstandingVnd):'Chưa đối chiếu'}</td></tr>)}</tbody>
+      </table></div>}
       <div className="customers-actions">
         <button type="button" className="button secondary" disabled={BigInt(data.receivableVnd)<=0n||mutation.isPending} onClick={()=>open('collect')}>Thu nợ</button>
         <button type="button" className="button secondary" disabled={!data.unapplied.length||mutation.isPending} onClick={()=>open('allocate')}>Phân bổ khoản thu</button>
@@ -90,7 +99,7 @@ export function CustomerDebt({id,accountId}:{id:string;accountId:string}){
         </fieldset>
       </form>}
       <div className="customers-scroll"><table><thead><tr><th>Mã chứng từ</th><th>Ngày</th><th>Loại</th><th>Phát sinh</th><th>Số dư sau</th></tr></thead>
-        <tbody>{data.history.map(row=><tr key={row.kind+row.id}><th scope="row">{row.code}</th><td>{new Date(row.postedAt).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'})}</td>
+        <tbody>{data.history.map(row=><tr key={row.kind+row.id+row.code+row.postedAt}><th scope="row">{row.code}</th><td>{new Date(row.postedAt).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'})}</td>
           <td>{kinds[row.kind]??row.kind}</td><td>{formatVnd(row.amountVnd)}</td><td>{formatVnd(row.balanceVnd)}</td></tr>)}</tbody></table></div>
       {!data.history.length&&<p>Không có giao dịch trong kỳ.</p>}
     </>}
