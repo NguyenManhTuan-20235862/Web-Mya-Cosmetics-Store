@@ -17,13 +17,13 @@ RUN pnpm install --frozen-lockfile --prod --filter @mya/server...
 COPY --from=build /app/apps/server/dist /app/apps/server/dist
 
 # The API decodes logos offline; the worker renders PDFs. Both use the matching Chromium runtime.
-FROM mcr.microsoft.com/playwright:v1.65.2-noble AS runtime
+FROM mcr.microsoft.com/playwright:v1.66.1-noble AS runtime
 ENV NODE_ENV=production PLAYWRIGHT_BROWSERS_PATH=/ms-playwright
 WORKDIR /app
 COPY --from=tools /usr/local/bin/node /usr/local/bin/node
 COPY --from=runtime-files /app/ /app/
 RUN test "$(node --version)" = "v24.16.0" \
-  && node -e "if (require('./apps/server/node_modules/playwright/package.json').version !== '1.65.2') process.exit(1)"
+  && node -e "if (require('./apps/server/node_modules/playwright/package.json').version !== '1.66.1') process.exit(1)"
 USER pwuser
 
 FROM runtime AS api
