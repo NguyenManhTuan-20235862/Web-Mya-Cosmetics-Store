@@ -172,6 +172,15 @@ it('DB rejects detached supplier reversal or direct modifications to original de
    values(${supplier},'DETACHED','REVERSAL',71,${actor},now(),'detached',${bank},${source!.op})`.execute(db)).rejects.toMatchObject({code:'23514'});
  await expect(sql`insert into supplier_debt_operations(supplier_id,code,kind,amount_vnd,actor_id,posted_at,reason,account_id,reverses_id)
    values(${supplier},'WRONG','REVERSAL',70,${actor},now(),'wrong',${bank},${source!.op})`.execute(db)).rejects.toMatchObject({code:'23514'});
+ // Simulate an integrated schema containing the customer source column, rolled back after the guard rejection.
+ await expect(db.transaction().execute(async trx=>{
+   await sql`alter table cashbook_cash_entries add column customer_debt_receipt_id uuid`.execute(trx);
+   const op=randomUUID();
+   await sql`insert into supplier_debt_operations(id,supplier_id,code,kind,amount_vnd,actor_id,posted_at,reason,account_id,reverses_id)
+     values(${op},${supplier},'CROSS-SOURCE','REVERSAL',71,${actor},now(),'wrong source',${bank},${source!.op})`.execute(trx);
+   await sql`insert into cashbook_cash_entries(account_id,code,amount_vnd,created_by,posted_at,entry_kind,account_name_snapshot,note,reverses_id,supplier_debt_operation_id,customer_debt_receipt_id)
+     values(${bank},'CROSS-SOURCE',71,${actor},now(),'REVERSAL','Fixture','wrong source',${source!.voucher},${op},${randomUUID()})`.execute(trx);
+ })).rejects.toMatchObject({code:'23514',message:'Supplier voucher cannot also link customer debt'});
  expect((await get()).json().debtVnd).toBe('-70');
 });
 it('bank suggestions only from configured codes; allow Admin internal code with valid format, preserve leading zero',async()=>{

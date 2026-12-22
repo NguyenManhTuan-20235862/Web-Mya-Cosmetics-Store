@@ -50,6 +50,9 @@ export async function up(db:Kysely<unknown>){
         then raise exception 'Supplier voucher requires linked debt reversal' using errcode='23514'; end if;
       return new;
     end if;
+    -- 071 may precede this migration on an integrated install; standalone supplier fixtures lack that column.
+    if to_jsonb(new)->>'customer_debt_receipt_id' is not null then
+      raise exception 'Supplier voucher cannot also link customer debt' using errcode='23514'; end if;
     select * into strict op from supplier_debt_operations where id=new.supplier_debt_operation_id;
     if op.account_id is distinct from new.account_id or op.amount_vnd<>new.amount_vnd or op.kind not in ('PAYMENT','REFUND','REVERSAL')
       or new.entry_kind is distinct from (case op.kind when 'PAYMENT' then 'SUPPLIER_PAYMENT' when 'REFUND' then 'SUPPLIER_REFUND' else 'REVERSAL' end)
