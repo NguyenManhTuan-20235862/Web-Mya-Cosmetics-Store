@@ -5,18 +5,19 @@ import { useState } from 'react';
 import { supplierResult, SupplierError } from './supplier-directory.js';
 
 type Input = paths['/api/v1/suppliers/{id}/debt']['post']['requestBody']['content']['application/json'];
-type Kind = 'RECEIPT'|'RETURN'|'PAYMENT'|'ADJUSTMENT'|'DISCOUNT';
-const kinds: Record<Kind,string>={RECEIPT:'Nhập hàng',RETURN:'Trả hàng nhập',PAYMENT:'Thanh toán',ADJUSTMENT:'Điều chỉnh công nợ',DISCOUNT:'Chiết khấu thanh toán'};
+type Kind = 'RECEIPT'|'RETURN'|'PAYMENT'|'ADJUSTMENT'|'DISCOUNT'|'REFUND';
+const kinds: Record<Kind,string>={RECEIPT:'Nhập hàng',RETURN:'Trả hàng nhập',PAYMENT:'Thanh toán',ADJUSTMENT:'Điều chỉnh công nợ',DISCOUNT:'Chiết khấu thanh toán',REFUND:'Nhận tiền NCC hoàn'};
 export function debtMoney(value:string) { return new Intl.NumberFormat('vi-VN').format(BigInt(value))+' ₫'; }
 
 export function SupplierDebt({id,accountId}:{id:string;accountId:string}) {
   const cache=useQueryClient();
   const [kind,setKind]=useState<Kind|''>('');
   const [page,setPage]=useState(1);
-  const [form,setForm]=useState<'PAYMENT'|'ADJUSTMENT'|'DISCOUNT'|null>(null);
+  const [form,setForm]=useState<'PAYMENT'|'ADJUSTMENT'|'DISCOUNT'|'REFUND'|null>(null);
   const [amount,setAmount]=useState('');
   const [reason,setReason]=useState('');
   const [fund,setFund]=useState('');
+  const [purchaseReturnId,setPurchaseReturnId]=useState('');
   const [direction,setDirection]=useState<'increase'|'decrease'>('increase');
   const [requestId,setRequestId]=useState('');
   const query=useQuery({queryKey:['supplier-debt',accountId,id,kind,page],retry:false,
@@ -25,15 +26,15 @@ export function SupplierDebt({id,accountId}:{id:string;accountId:string}) {
   const mutation=useMutation({mutationFn:async(body:Input)=>supplierResult(await api.POST('/api/v1/suppliers/{id}/debt',{params:{path:{id}},body}),'Không ghi được công nợ.'),
     onSuccess:()=>{setForm(null);void cache.invalidateQueries({queryKey:['supplier-debt',accountId,id]});void cache.invalidateQueries({queryKey:['supplier-finance',accountId]});}});
   function open(value:NonNullable<typeof form>){
-    setAmount('');setReason('');setFund('');setDirection('increase');setRequestId(crypto.randomUUID());mutation.reset();setForm(value);
+    setAmount('');setReason('');setFund('');setPurchaseReturnId('');setDirection('increase');setRequestId(crypto.randomUUID());mutation.reset();setForm(value);
   }
   if(query.isError)return <p role="alert">{query.error.message} <button type="button" onClick={()=>void query.refetch()}>Thử lại</button></p>;
   if(!data)return <p role="status">Đang tải công nợ…</p>;
   const balance=BigInt(data.debtVnd);
   const magnitude=/^[1-9][0-9]{0,17}$/u.test(amount)?BigInt(amount):0n;
-  const delta=form==='ADJUSTMENT'&&direction==='increase'?magnitude:-magnitude;
-  const canPost=magnitude>0n&&reason.trim().length>0&&(!form||form!=='PAYMENT'||!!fund)&&
-    (delta>0n||balance>0n&&-delta<=balance)&&(form!=='ADJUSTMENT'||balance>=0n)&&!query.isFetching;
+  const delta=form==='REFUND'||(form==='ADJUSTMENT'&&direction==='increase')?magnitude:-magnitude;
+  const canPost=magnitude>0n&&reason.trim().length>0&&(!form||!['PAYMENT','REFUND'].includes(form)||!!fund)&&
+    (delta>0n||balance>0n&&-delta<=balance)&&(form!=='ADJUSTMENT'||balance>=0n)&&(form!=='REFUND'||balance<0n&&magnitude<=-balance&&data.refundSources.some(row=>row.id===purchaseReturnId&&magnitude<=BigInt(row.remainingVnd)))&&!query.isFetching;
   return <section className="supplier-state" aria-label="Sổ công nợ nhà cung cấp">
     <p><strong>Nợ ghi nhận: {debtMoney(data.debtVnd)}</strong> · Tổng mua: {debtMoney(data.grossVnd)} · Mua ròng: {debtMoney(data.netVnd)}</p>
     <p>Chưa xác nhận số dư đầu kỳ. Số tiền trên là phát sinh đã ghi sổ, không phải số dư đã đối soát.{data.legacyUnverified&&' Có phiếu nhập cũ chưa đối soát.'}</p>
@@ -42,6 +43,7 @@ export function SupplierDebt({id,accountId}:{id:string;accountId:string}) {
       <button type="button" className="button secondary" disabled={balance<=0n} onClick={()=>open('PAYMENT')}>Thanh toán</button>
       <button type="button" className="button secondary" disabled={balance<0n} onClick={()=>open('ADJUSTMENT')}>Điều chỉnh</button>
       <button type="button" className="button secondary" disabled={balance<=0n} onClick={()=>open('DISCOUNT')}>Chiết khấu thanh toán</button>
+      <button type="button" className="button secondary" disabled={balance>=0n||!data.refundSources.length} onClick={()=>open('REFUND')}>Nhận tiền NCC hoàn</button>
     </div>
     <div className="supplier-table-scroll"><table className="supplier-table"><thead><tr><th>Mã phiếu</th><th>Thời gian</th><th>Loại</th><th>Giá trị</th><th>Nợ sau</th><th>Ghi chú</th></tr></thead>
       <tbody>{data.items.map(row=><tr key={row.id}><th scope="row">{row.sourceCode}</th><td>{new Date(row.postedAt).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'})}</td>
@@ -53,11 +55,12 @@ export function SupplierDebt({id,accountId}:{id:string;accountId:string}) {
         <Dialog.Title>{form&&kinds[form]}</Dialog.Title><Dialog.Description>Xác nhận ghi chứng từ công nợ; không sửa phiếu nguồn.</Dialog.Description>
         <form onSubmit={e=>{e.preventDefault();if(!canPost||!form||mutation.isPending)return;
           const common={requestId,amountVnd:amount,expectedDebtVnd:data.debtVnd,reason,confirmed:true as const};
-          mutation.mutate(form==='PAYMENT'?{...common,kind:form,accountId:fund}:form==='ADJUSTMENT'?{...common,kind:form,direction}:{...common,kind:form});}}>
+          mutation.mutate(form==='REFUND'?{...common,kind:form,accountId:fund,purchaseReturnId}:form==='PAYMENT'?{...common,kind:form,accountId:fund}:form==='ADJUSTMENT'?{...common,kind:form,direction}:{...common,kind:form});}}>
           <fieldset className="form-fields dialog-form" disabled={mutation.isPending}>
             {form==='ADJUSTMENT'&&<label>Loại điều chỉnh<select value={direction} onChange={e=>setDirection(e.target.value as typeof direction)}><option value="increase">Tăng nợ</option><option value="decrease">Giảm nợ</option></select></label>}
             <label>Số tiền (₫)<input inputMode="numeric" value={amount} onChange={e=>setAmount(e.target.value)} maxLength={18} required/></label>
-            {form==='PAYMENT'&&<label>Quỹ thanh toán<select required value={fund} onChange={e=>setFund(e.target.value)}><option value="">Chọn quỹ</option>{data.funds.map(f=><option key={f.id} value={f.id}>{f.kind==='CASH'?'Tiền mặt':'Chuyển khoản'} · {f.name}</option>)}</select></label>}
+            {form==='REFUND'&&<label>Phiếu trả tham chiếu<select required value={purchaseReturnId} onChange={e=>setPurchaseReturnId(e.target.value)}><option value="">Chọn phiếu trả</option>{data.refundSources.map(row=><option key={row.id} value={row.id}>{row.code} · {debtMoney(row.remainingVnd)}</option>)}</select></label>}
+            {(form==='PAYMENT'||form==='REFUND')&&<label>Quỹ thanh toán<select required value={fund} onChange={e=>setFund(e.target.value)}><option value="">Chọn quỹ</option>{data.funds.map(f=><option key={f.id} value={f.id}>{f.kind==='CASH'?'Tiền mặt':'Chuyển khoản'} · {f.name}</option>)}</select></label>}
             <label>Lý do / ghi chú<textarea value={reason} onChange={e=>setReason(e.target.value)} maxLength={500} required/></label>
             <p>Nợ trước: {debtMoney(data.debtVnd)} · Nợ sau dự kiến: {debtMoney((balance+delta).toString())}</p>
             {mutation.isError&&<p role="alert">{mutation.error.message} <button type="button" onClick={()=>{if(mutation.error instanceof SupplierError && mutation.error.code==='SUPPLIER_DEBT_CHANGED')setRequestId(crypto.randomUUID());mutation.reset();void query.refetch();}}>Tải lại số dư</button></p>}

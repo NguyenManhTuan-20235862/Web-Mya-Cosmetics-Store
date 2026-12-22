@@ -12,13 +12,14 @@ import { completeReceipt, createDraft, draftSchema, readCompletedReceipt } from 
 import { postWorkspaceReceipt, previewWorkspaceReceipt, receiptPostInput, receiptPreviewInput } from '../../modules/receiving/receipt-workspace-post.js';
 import type { Schema } from '../../platform/db.js';
 import { parse } from '../../platform/problem.js';
-import { DB, AUTH } from '../tokens.js';
+import { DB, AUTH, LOCAL_BOOKING_POS } from '../tokens.js';
 
 @Controller()
 export class ReceivingController {
   constructor(
     @Inject(DB) private readonly db: Kysely<Schema>,
     @Inject(AUTH) private readonly auth: Auth,
+    @Inject(LOCAL_BOOKING_POS) private readonly localBookingPos: boolean,
   ) {}
 
   @Get('api/v1/receipt-list-columns') async receiptListColumns(@Req() req: FastifyRequest) {
@@ -154,7 +155,7 @@ export class ReceivingController {
     const actor = await this.auth.require(req, 'purchase.view', 'purchase.complete');
     return previewWorkspaceReceipt(this.db, parse(z.uuid(), rawId), {
       id: actor.id, viewOthers: hasPermission(actor, 'purchase.view.others'),
-      editOthers: hasPermission(actor, 'purchase.edit.others'), pay: actor.role === 'ADMIN',
+      editOthers: hasPermission(actor, 'purchase.edit.others'), pay: actor.role === 'ADMIN', bank: this.localBookingPos,
     }, parse(receiptPreviewInput, body).expectedVersion);
   }
 
@@ -165,7 +166,7 @@ export class ReceivingController {
     const actor = await this.auth.require(req, 'purchase.view', 'purchase.complete');
     return postWorkspaceReceipt(this.db, parse(z.uuid(), rawId), {
       id: actor.id, viewOthers: hasPermission(actor, 'purchase.view.others'),
-      editOthers: hasPermission(actor, 'purchase.edit.others'), pay: actor.role === 'ADMIN',
+      editOthers: hasPermission(actor, 'purchase.edit.others'), pay: actor.role === 'ADMIN', bank: this.localBookingPos,
     }, parse(receiptPostInput, body));
   }
 

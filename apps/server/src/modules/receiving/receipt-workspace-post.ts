@@ -17,7 +17,7 @@ export const receiptPostInput = receiptPreviewInput.extend({
   cashAccountId: z.uuid().toLowerCase().optional(),
 });
 type Input = z.infer<typeof receiptPostInput>;
-type Scope = { id: string; viewOthers: boolean; editOthers: boolean; pay: boolean };
+type Scope = { id: string; viewOthers: boolean; editOthers: boolean; pay: boolean; bank?: boolean };
 
 async function readHeader(db: Kysely<Schema>, id: string, actor: Scope, lock: boolean) {
   const row = await db.selectFrom('purchase_receipts').selectAll().select([
@@ -74,9 +74,12 @@ export async function previewWorkspaceReceipt(db: Kysely<Schema>, id: string, ac
   return db.transaction().setIsolationLevel('repeatable read').execute(async trx => {
     const receipt = await readHeader(trx, id, actor, false);
     const { totals, supplierId } = await priceDraft(trx, receipt, expectedVersion, false);
-    const funds = actor.pay ? await sql<{ id: string; name: string }>`
-      select id, name from cashbook_cash_accounts where warehouse_id = ${receipt.warehouse_id} and active order by name, id
-    `.execute(trx) : undefined;
+    const funds = actor.pay ? await (actor.bank ? sql<{ id: string; name: string }>`
+      select id, case when kind='BANK' then 'Chuyển khoản · '||name else name end as name from cashbook_cash_accounts
+      where active and (warehouse_id = ${receipt.warehouse_id} or kind='BANK') order by name, id
+    ` : sql<{ id: string; name: string }>`
+      select id,name from cashbook_cash_accounts where active and warehouse_id=${receipt.warehouse_id} order by name,id
+    `).execute(trx) : undefined;
     return { id, version: receipt.version, supplierId, merchandiseVnd: totals.merchandiseVnd,
       discountVnd: totals.discountVnd, payableVnd: totals.payableVnd, lines: totals.amounts,
       cashAccounts: funds?.rows ?? [] };
@@ -87,7 +90,7 @@ async function payCash(trx: Transaction<Schema>, id: string, accountId: string, 
   const fund = await sql<{ amount: string }>`
     select coalesce(sum(amount_vnd),0)::text as amount from cashbook_cash_entries where account_id = ${accountId}
   `.execute(trx);
-  if (BigInt(fund.rows[0]!.amount) < paid) throw new Problem(409, 'RECEIPT_CASH_INSUFFICIENT', 'Quỹ tiền mặt không đủ để ghi nhận thanh toán.');
+  if (BigInt(fund.rows[0]!.amount) < paid) throw new Problem(409, 'RECEIPT_CASH_INSUFFICIENT', 'Quỹ được chọn không đủ để ghi nhận thanh toán.');
   const code = await nextDocumentCode(trx, 'PC');
   const voucher = await sql<{ id: string }>`
     insert into cashbook_cash_entries(account_id, code, amount_vnd, purchase_receipt_id, created_by, posted_at, account_name_snapshot)
@@ -112,7 +115,7 @@ async function saveReceiptCosts(trx: Transaction<Schema>, receipt: Header, group
 export async function postWorkspaceReceipt(db: Kysely<Schema>, id: string, actor: Scope, input: Input) {
   const paid = BigInt(input.paidVnd ?? '0');
   if (paid > 0n && !actor.pay) throw new Problem(403, 'FORBIDDEN', 'Chỉ Admin được ghi thanh toán phiếu nhập.');
-  if ((paid > 0n) !== !!input.cashAccountId) throw new Problem(422, 'RECEIPT_CASH_ACCOUNT_REQUIRED', 'Chọn quỹ tiền mặt khi có tiền trả.');
+  if ((paid > 0n) !== !!input.cashAccountId) throw new Problem(422, 'RECEIPT_CASH_ACCOUNT_REQUIRED', 'Chọn quỹ khi có tiền trả.');
   const hash = createHash('sha256').update(JSON.stringify([input.expectedVersion, paid.toString(), input.cashAccountId ?? null])).digest('hex');
   return withStockTransaction(db, async trx => {
     const receipt = await readHeader(trx, id, actor, true);
@@ -123,7 +126,13 @@ export async function postWorkspaceReceipt(db: Kysely<Schema>, id: string, actor
       const document = await trx.selectFrom('documents').select('id').where('receipt_id', '=', id).executeTakeFirstOrThrow();
       return { id, code: receipt.code, status: 'COMPLETED' as const, documentId: document.id };
     }
-    if (input.cashAccountId) await lockPosCashAccount(trx, receipt.warehouse_id, input.cashAccountId);
+    if (input.cashAccountId) {
+      if(actor.bank) {
+        const {rows:[account]}=await sql<{id:string}>`select id from cashbook_cash_accounts
+          where id=${input.cashAccountId} and active and (kind='BANK' or (kind='CASH' and warehouse_id=${receipt.warehouse_id})) for update`.execute(trx);
+        if(!account)throw new Problem(409,'RECEIPT_CASH_ACCOUNT_UNAVAILABLE','Quỹ không hoạt động hoặc không thuộc kho.');
+      } else await lockPosCashAccount(trx, receipt.warehouse_id, input.cashAccountId);
+    }
     const { lines, totals, supplierId, supplierName } = await priceDraft(trx, receipt, input.expectedVersion, true);
     const payable = BigInt(totals.payableVnd);
     if (paid > payable) throw new Problem(422, 'RECEIPT_PAYMENT_EXCEEDS_PAYABLE', 'Tiền trả không vượt quá số cần trả.');

@@ -6,7 +6,7 @@ import { nextDocumentCode } from '../../platform/document-codes.js';
 import { auditCash, cashId, cashOperation, cashReason, nonzeroVnd } from '../cashbook/operations.js';
 import { assertCanSpend, lockCashFunds } from '../cashbook/workflow.js';
 
-const kinds = ['RECEIPT','RETURN','PAYMENT','ADJUSTMENT','DISCOUNT'] as const;
+const kinds = ['RECEIPT','RETURN','PAYMENT','ADJUSTMENT','DISCOUNT','REFUND'] as const;
 export const supplierDebtQuery = z.strictObject({ kind: z.enum(kinds).optional(),
   page: z.coerce.number().int().min(1).max(10_000).default(1) });
 const common = {requestId:cashId,amountVnd:nonzeroVnd,expectedDebtVnd:z.string().regex(/^-?\d{1,24}$/u),reason:cashReason,confirmed:z.literal(true)};
@@ -14,6 +14,7 @@ export const supplierDebtInput = z.discriminatedUnion('kind', [
   z.strictObject({...common,kind:z.literal('PAYMENT'),accountId:cashId}),
   z.strictObject({...common,kind:z.literal('ADJUSTMENT'),direction:z.enum(['increase','decrease'])}),
   z.strictObject({...common,kind:z.literal('DISCOUNT')}),
+  z.strictObject({...common,kind:z.literal('REFUND'),accountId:cashId,purchaseReturnId:cashId}),
 ]);
 type Row = {id:string;kind:string;sourceId:string;sourceCode:string;cashEntryId:string|null;amountVnd:string;balanceVnd:string;
   postedAt:Date;reason:string|null;actorId:string};
@@ -38,39 +39,52 @@ async function summary(db:Kysely<Schema>,id:string):Promise<Summary> {
 export async function listSupplierDebt(db:Kysely<Schema>,id:string,input:z.infer<typeof supplierDebtQuery>) {
   return db.transaction().setIsolationLevel('repeatable read').setAccessMode('read only').execute(async trx=>{
     if(!await trx.selectFrom('suppliers').select('id').where('id','=',id).executeTakeFirst())throw new Problem(404,'SUPPLIER_NOT_FOUND','Không tìm thấy nhà cung cấp.');
-    const [state,ledger,funds]=await Promise.all([summary(trx,id),sql<Row>`
+    const [state,ledger,funds,refunds]=await Promise.all([summary(trx,id),sql<Row>`
       with running as (select *,sum(amount_vnd) over(order by posted_at,event_order,id rows unbounded preceding) as balance
         from supplier_debt_ledger where supplier_id=${id})
       select id,kind,source_id as "sourceId",source_code as "sourceCode",cash_entry_id as "cashEntryId",
         amount_vnd::text as "amountVnd",balance::text as "balanceVnd",posted_at as "postedAt",reason,actor_id as "actorId"
       from running where (${input.kind??null}::text is null or kind=${input.kind??null})
       order by posted_at desc,event_order desc,id desc limit 21 offset ${(input.page-1)*20}`.execute(trx),
-      sql<{id:string;name:string;kind:'CASH'|'BANK'}>`select id,name,kind from cashbook_cash_accounts where active order by kind,name,id`.execute(trx)]);
-    return {...state,items:ledger.rows.slice(0,20).map(row=>({...row,postedAt:row.postedAt.toISOString()})),hasNext:ledger.rows.length>20,funds:funds.rows};
+      sql<{id:string;name:string;kind:'CASH'|'BANK'}>`select id,name,kind from cashbook_cash_accounts where active order by kind,name,id`.execute(trx),
+      sql<{id:string;code:string;remainingVnd:string}>`select r.id,r.code,(-d.amount_vnd-coalesce(sum(o.amount_vnd),0))::text as "remainingVnd"
+        from supplier_purchase_return_debt_entries d join purchase_returns r on r.id=d.return_id
+        left join supplier_debt_operations o on o.purchase_return_id=r.id and o.kind='REFUND'
+        where d.supplier_id=${id} and r.status='RETURNED' group by r.id,r.code,d.amount_vnd
+        having -d.amount_vnd>coalesce(sum(o.amount_vnd),0) order by r.completed_at desc,r.id`.execute(trx)]);
+    return {...state,items:ledger.rows.slice(0,20).map(row=>({...row,postedAt:row.postedAt.toISOString()})),hasNext:ledger.rows.length>20,funds:funds.rows,refundSources:refunds.rows};
   });
 }
 export function postSupplierDebt(db:Kysely<Schema>,actor:string,id:string,input:z.infer<typeof supplierDebtInput>) {
   return cashOperation(db,actor,'supplier.debt',input.requestId,{id,...input},async trx=>{
     // Same lock order as purchase posting: cash fund first, then supplier.
-    const fund=input.kind==='PAYMENT'?(await lockCashFunds(trx,[input.accountId])).get(input.accountId)!:undefined;
+    const fund=(input.kind==='PAYMENT'||input.kind==='REFUND')?(await lockCashFunds(trx,[input.accountId])).get(input.accountId)!:undefined;
     const supplier=await trx.selectFrom('suppliers').select(['id','name']).where('id','=',id).forUpdate().executeTakeFirst();
     if(!supplier)throw new Problem(404,'SUPPLIER_NOT_FOUND','Không tìm thấy nhà cung cấp.');
     const before=await supplierDebtBalance(trx,id);
     if(before!==BigInt(input.expectedDebtVnd))throw new Problem(409,'SUPPLIER_DEBT_CHANGED','Công nợ đã thay đổi. Hãy tải lại và xác nhận lại.');
     const amount=BigInt(input.amountVnd);
-    const delta=input.kind==='ADJUSTMENT'&&input.direction==='increase'?amount:-amount;
+    const delta=input.kind==='REFUND'||(input.kind==='ADJUSTMENT'&&input.direction==='increase')?amount:-amount;
+    if(input.kind==='REFUND'){
+      if(before>=0n||amount>-before)throw new Problem(422,'SUPPLIER_REFUND_EXCEEDS_CREDIT','Tiền hoàn không vượt khoản NCC nợ lại.');
+      const {rows:[source]}=await sql<{remaining:string}>`select (-d.amount_vnd-coalesce(sum(o.amount_vnd),0))::text as remaining
+        from supplier_purchase_return_debt_entries d join purchase_returns r on r.id=d.return_id
+        left join supplier_debt_operations o on o.purchase_return_id=r.id and o.kind='REFUND'
+        where r.id=${input.purchaseReturnId} and d.supplier_id=${id} and r.status='RETURNED' group by d.amount_vnd`.execute(trx);
+      if(!source||amount>BigInt(source.remaining))throw new Problem(422,'SUPPLIER_REFUND_SOURCE_INVALID','Phiếu trả không thuộc NCC hoặc tiền hoàn vượt giá trị còn lại.');
+    }
     if(delta<0n&&(before<=0n||-delta>before))throw new Problem(422,'SUPPLIER_DEBT_EXCEEDS_BALANCE','Số tiền giảm không vượt quá nợ hiện tại.');
     if(input.kind==='ADJUSTMENT'&&before<0n)throw new Problem(422,'SUPPLIER_NEGATIVE_DEBT','Chưa hỗ trợ điều chỉnh khi nhà cung cấp còn phải hoàn tiền.');
-    if(fund)await assertCanSpend(trx,fund.id,amount);
+    if(fund&&input.kind==='PAYMENT')await assertCanSpend(trx,fund.id,amount);
     const at=new Date(),code=await nextDocumentCode(trx,'NCD');
-    const {rows:[op]}=await sql<{id:string}>`insert into supplier_debt_operations(supplier_id,code,kind,amount_vnd,actor_id,posted_at,reason,account_id)
-      values(${id},${code},${input.kind},${delta.toString()},${actor},${at},${input.reason},${fund?.id??null}) returning id`.execute(trx);
+    const {rows:[op]}=await sql<{id:string}>`insert into supplier_debt_operations(supplier_id,code,kind,amount_vnd,actor_id,posted_at,reason,account_id,purchase_return_id)
+      values(${id},${code},${input.kind},${delta.toString()},${actor},${at},${input.reason},${fund?.id??null},${input.kind==='REFUND'?input.purchaseReturnId:null}) returning id`.execute(trx);
     let cashEntryId:string|null=null;
     if(fund){
-      const voucherCode=await nextDocumentCode(trx,'PC');
+      const voucherCode=await nextDocumentCode(trx,input.kind==='REFUND'?'PT':'PC');
       const {rows:[voucher]}=await sql<{id:string}>`insert into cashbook_cash_entries(account_id,code,amount_vnd,created_by,posted_at,entry_kind,
         account_name_snapshot,note,counterparty,supplier_debt_operation_id)
-        values(${fund.id},${voucherCode},${delta.toString()},${actor},${at},'SUPPLIER_PAYMENT',${fund.name},${input.reason},${supplier.name},${op!.id}) returning id`.execute(trx);
+        values(${fund.id},${voucherCode},${delta.toString()},${actor},${at},${input.kind==='REFUND'?'SUPPLIER_REFUND':'SUPPLIER_PAYMENT'},${fund.name},${input.reason},${supplier.name},${op!.id}) returning id`.execute(trx);
       cashEntryId=voucher!.id;
     }
     await auditCash(trx,actor,'supplier.debt.post',op!.id,{supplierId:id,code,kind:input.kind,before:before.toString(),after:(before+delta).toString(),cashEntryId});
