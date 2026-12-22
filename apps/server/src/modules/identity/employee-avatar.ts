@@ -3,7 +3,7 @@ import type {Kysely} from 'kysely';
 import type {Schema} from '../../platform/db.js';
 import type {Storage} from '../../platform/storage.js';
 import {Problem} from '../../platform/problem.js';
-import {imageLimit,validateImage} from '../catalog/product-images.js';
+import {imageLimit,validateImage} from '../../platform/image-validation.js';
 import {readEmployee} from './employee-directory.js';
 import {employeeAudit,lockEmployee} from './employee-profile.js';
 

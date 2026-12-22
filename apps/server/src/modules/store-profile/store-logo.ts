@@ -6,7 +6,7 @@ import { z } from 'zod';
 import type { Schema } from '../../platform/db.js';
 import { Problem } from '../../platform/problem.js';
 import type { Storage } from '../../platform/storage.js';
-import { imageLimit, validateImage } from '../catalog/product-images.js';
+import { imageLimit, validateImage } from '../../platform/image-validation.js';
 import { assertStoreProfileVersion, readStoreProfile, storeProfileId, storeProfileResponse } from './store-profile.js';
 
 export const storeLogoPath = '/api/v1/settings/store-profile/logo';

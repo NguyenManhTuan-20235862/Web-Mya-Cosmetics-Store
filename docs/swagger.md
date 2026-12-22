@@ -1,6 +1,6 @@
 # Swagger và OpenAPI của Mya
 
-[Hợp đồng OpenAPI](openapi.yaml) mô tả các thao tác ứng dụng ở `/api/v1` và đăng xuất qua `POST /auth/logout`. File này cấp kiểu cho frontend. Controller triển khai một số endpoint đăng nhập và tình trạng chạy ngoài hợp đồng ứng dụng, gồm `/auth/login`, `/auth/callback`, `/health/live` và `/health/ready`.
+[Hợp đồng OpenAPI](openapi.yaml) mô tả các thao tác ở `/api/v1`, đăng nhập, tài khoản, callback và đăng xuất ở `/auth`, cùng hai đường dẫn `/health/live` và `/health/ready`. Frontend dùng kiểu sinh từ hợp đồng này.
 
 ## Xem Swagger UI local
 
@@ -177,6 +177,6 @@ Thay UUID bằng ID của hàng đang hoạt động trong database thử. Mỗi
 
 ## Khi sửa hợp đồng
 
-1. Đọc [controller](../apps/server/src/bootstrap/controller.ts) và schema trong các module nghiệp vụ. Đối chiếu các caller FE đang dùng client.
+1. Đọc [danh sách controller](../apps/server/src/bootstrap/controller.ts), [phương thức HTTP theo nghiệp vụ](../apps/server/src/bootstrap/controllers/) và schema trong từng module. Đối chiếu các nơi gọi client ở frontend.
 2. Sửa `docs/openapi.yaml` cùng thay đổi đã được phép ở backend. Endpoint trong roadmap có thể mô tả trong đặc tả nghiệp vụ hoặc thiết kế trước khi có trong hợp đồng đang dùng.
 3. Chạy `pnpm api:generate`, rà diff `packages/api-client/src/generated.ts`, rồi chạy `pnpm typecheck` và test phù hợp. CI kiểm tra file sinh lại khớp bản commit.

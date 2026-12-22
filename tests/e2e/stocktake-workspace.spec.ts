@@ -103,10 +103,14 @@ test('filters the child category, recounts after a receipt, previews Excel and w
   const updated = await updating;
   expect(updated.ok(),await updated.text()).toBe(true);
 
+  const countedRow = details.getByRole('row').filter({ has: page.getByRole('rowheader', { name: sku, exact: true }) });
+  await expect(countedRow.getByRole('cell', { name: '2', exact: true })).toBeVisible();
   await details.getByRole('button',{name:'Cân bằng kho',exact:true}).click();
+  const confirm = dialog.getByRole('button',{name:'Xác nhận cân bằng',exact:true});
+  await expect(confirm).toBeEnabled();
   const balanceUrl = detailUrl + '/balance';
   const posting = page.waitForResponse(r=>r.request().method()==='POST' && r.url().endsWith(balanceUrl));
-  await dialog.getByRole('button',{name:'Xác nhận cân bằng',exact:true}).click();
+  await confirm.click();
   const posted = await posting;
   expect(posted.ok(),await posted.text()).toBe(true);
   const balanced = await posted.json();

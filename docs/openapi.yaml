@@ -3310,6 +3310,186 @@
     "/api/v1/users/{id}": {"get":{"summary":"Chi tiết một tài khoản · Admin","parameters":[{"name":"id","in":"path","required":true,"schema":{"type":"string","format":"uuid"}}],"responses":{"200":{"description":"Thành công","content":{"application/json":{"schema":{"$ref":"#/components/schemas/UserDirectoryAccount"}}}},"401":{"description":"Cần đăng nhập","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},"403":{"description":"Chỉ Admin được xem tài khoản","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},"404":{"description":"Không tìm thấy tài khoản","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},"422":{"description":"Dữ liệu không hợp lệ","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},"default":{"description":"Lỗi","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}}}},"patch":{"summary":"Admin cập nhật hồ sơ Staff","parameters":[{"name":"id","in":"path","required":true,"schema":{"type":"string","format":"uuid"}}],"requestBody":{"required":true,"content":{"application/json":{"schema":{"type":"object","additionalProperties":false,"required":["displayName","phone","email","expectedVersion"],"properties":{"expectedVersion":{"type":"integer","minimum":1,"maximum":2147483647},"displayName":{"type":"string","minLength":1,"maxLength":100},"phone":{"type":"string","nullable":true,"maxLength":20},"email":{"type":"string","format":"email","nullable":true,"maxLength":254}}}}}},"responses":{"200":{"description":"Thành công","content":{"application/json":{"schema":{"$ref":"#/components/schemas/UserDirectoryAccount"}}}},"default":{"description":"Từ chối, dữ liệu không hợp lệ hoặc chưa đồng bộ được","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}}}}},
     "/api/v1/users/{id}/status": {"post":{"summary":"Admin khóa hoặc kích hoạt Staff","parameters":[{"name":"id","in":"path","required":true,"schema":{"type":"string","format":"uuid"}}],"requestBody":{"required":true,"content":{"application/json":{"schema":{"type":"object","additionalProperties":false,"required":["active"],"properties":{"active":{"type":"boolean"},"retryDisableOnly":{"type":"boolean","enum":[true],"description":"Chỉ dùng với active=false để đồng bộ lại khóa tài khoản đang chờ. Không ngừng hồ sơ nhân viên."}}}}}},"responses":{"200":{"description":"Thành công","content":{"application/json":{"schema":{"$ref":"#/components/schemas/UserDirectoryAccount"}}}},"default":{"description":"Từ chối, dữ liệu không hợp lệ hoặc chưa đồng bộ được","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}}}}},
     "/api/v1/users/{id}/reset-password": {"post":{"summary":"Admin đặt mật khẩu tạm","parameters":[{"name":"id","in":"path","required":true,"schema":{"type":"string","format":"uuid"}}],"requestBody":{"required":true,"content":{"application/json":{"schema":{"type":"object","additionalProperties":false,"required":["password"],"properties":{"password":{"type":"string","minLength":15,"maxLength":128,"writeOnly":true}}}}}},"responses":{"200":{"description":"Thành công","content":{"application/json":{"schema":{"$ref":"#/components/schemas/UserDirectoryAccount"}}}},"default":{"description":"Từ chối, dữ liệu không hợp lệ hoặc chưa đồng bộ được","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}}}}},
+    "/auth/login": {
+      "get": {
+        "summary": "Bắt đầu đăng nhập OIDC và đặt cookie mya_oidc_state",
+        "security": [],
+        "responses": {
+          "302": {
+            "description": "Chuyển tới nhà cung cấp danh tính",
+            "headers": {
+              "Location": {
+                "schema": {
+                  "type": "string",
+                  "format": "uri-reference"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/callback": {
+      "get": {
+        "summary": "Xác thực phản hồi OIDC và tạo phiên",
+        "security": [],
+        "parameters": [
+          {
+            "name": "code",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "state",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "mya_oidc_state",
+            "in": "cookie",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "302": {
+            "description": "Đặt cookie phiên và chuyển về trang chủ",
+            "headers": {
+              "Location": {
+                "schema": {
+                  "type": "string",
+                  "format": "uri-reference"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Luồng đăng nhập hết hạn hoặc không hợp lệ",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Tài khoản chưa được phép đăng nhập",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/account": {
+      "get": {
+        "summary": "Mở trang quản lý tài khoản của nhà cung cấp danh tính",
+        "responses": {
+          "302": {
+            "description": "Chuyển tới trang quản lý tài khoản",
+            "headers": {
+              "Location": {
+                "schema": {
+                  "type": "string",
+                  "format": "uri-reference"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Phiên không hợp lệ",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/health/live": {
+      "get": {
+        "summary": "Kiểm tra tiến trình API",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Dịch vụ sẵn sàng",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "status"
+                  ],
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "ok"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/health/ready": {
+      "get": {
+        "summary": "Kiểm tra kết nối cơ sở dữ liệu",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Dịch vụ sẵn sàng",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "status"
+                  ],
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "ok"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Cơ sở dữ liệu chưa sẵn sàng",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/auth/logout": {
       "post": {
         "summary": "Đăng xuất",
@@ -7510,8 +7690,8 @@
       "CustomerDirectoryItem": {"type":"object","required":["id","code","name","active","createdAt"],"properties":{"id":{"type":"string","format":"uuid"},"code":{"type":"string"},"name":{"type":"string"},"active":{"type":"boolean"},"createdAt":{"type":"string","format":"date-time"},"primaryPhone":{"type":"string","nullable":true}}},
       "CustomerDirectoryDetail": {"allOf":[{"$ref":"#/components/schemas/CustomerDirectoryItem"},{"type":"object","required":["creatorName","version"],"properties":{"profileAddressReady":{"type":"boolean"},"creatorName":{"type":"string"},"version":{"type":"integer","minimum":1},"email":{"type":"string","nullable":true},"gender":{"type":"string","enum":["MALE","FEMALE","OTHER"],"nullable":true},"birthDate":{"type":"string","nullable":true},"facebook":{"type":"string","nullable":true},"notes":{"type":"string","nullable":true},"secondaryPhone":{"type":"string","nullable":true},"profileAddress":{"type":"string","nullable":true}}}]},
       "CustomerDirectoryPage": {"type":"object","required":["items","total","page","pageSize"],"properties":{"items":{"type":"array","items":{"$ref":"#/components/schemas/CustomerDirectoryItem"}},"total":{"type":"integer","minimum":0},"page":{"type":"integer"},"pageSize":{"type":"integer"}}},
-      "StoreProfile": {"type":"object","additionalProperties":false,"required":["name","phone","addressLine","provinceCode","wardCode","countryCode","accessUrl","logo","version","updatedAt"],"properties":{"name":{"type":"string","maxLength":150,"minLength":1},"phone":{"type":["string","null"],"maxLength":32},"addressLine":{"type":["string","null"],"maxLength":500},"provinceCode":{"type":["string","null"],"pattern":"^[0-9]{2}$"},"wardCode":{"type":["string","null"],"pattern":"^[0-9]{5}$"},"countryCode":{"type":"string","const":"VN"},"accessUrl":{"type":"string","format":"uri"},"logo":{"type":["object","null"],"required":["id"],"properties":{"id":{"type":"string","format":"uuid"}}},"version":{"type":"integer","minimum":1},"updatedAt":{"type":"string","format":"date-time"}}},
-      "StoreProfilePatch": {"type":"object","additionalProperties":false,"required":["expectedVersion"],"properties":{"expectedVersion":{"type":"integer","minimum":1,"maximum":2147483647},"name":{"type":"string","maxLength":150,"minLength":1},"phone":{"type":["string","null"],"maxLength":32},"addressLine":{"type":["string","null"],"maxLength":500},"provinceCode":{"type":["string","null"],"pattern":"^[0-9]{2}$"},"wardCode":{"type":["string","null"],"pattern":"^[0-9]{5}$"}},"minProperties":2},
+      "StoreProfile": {"type":"object","additionalProperties":false,"required":["name","phone","addressLine","provinceCode","wardCode","countryCode","accessUrl","logo","version","updatedAt"],"properties":{"name":{"type":"string","maxLength":150,"minLength":1},"phone":{"type": "string", "nullable": true,"maxLength":32},"addressLine":{"type": "string", "nullable": true,"maxLength":500},"provinceCode":{"type": "string", "nullable": true,"pattern":"^[0-9]{2}$"},"wardCode":{"type": "string", "nullable": true,"pattern":"^[0-9]{5}$"},"countryCode":{"type":"string","enum":["VN"]},"accessUrl":{"type":"string","format":"uri"},"logo":{"type": "object", "nullable": true,"required":["id"],"properties":{"id":{"type":"string","format":"uuid"}}},"version":{"type":"integer","minimum":1},"updatedAt":{"type":"string","format":"date-time"}}},
+      "StoreProfilePatch": {"type":"object","additionalProperties":false,"required":["expectedVersion"],"properties":{"expectedVersion":{"type":"integer","minimum":1,"maximum":2147483647},"name":{"type":"string","maxLength":150,"minLength":1},"phone":{"type": "string", "nullable": true,"maxLength":32},"addressLine":{"type": "string", "nullable": true,"maxLength":500},"provinceCode":{"type": "string", "nullable": true,"pattern":"^[0-9]{2}$"},"wardCode":{"type": "string", "nullable": true,"pattern":"^[0-9]{5}$"}},"minProperties":2},
       "StoreAdministrativeAreas": {"type":"object","additionalProperties":false,"required":["catalogVersion","items"],"properties":{"catalogVersion":{"type":"string"},"items":{"type":"array","items":{"type":"object","additionalProperties":false,"required":["code","name"],"properties":{"code":{"type":"string"},"name":{"type":"string"}}}}}},
       "BookingMutationResult": {
         "type": "object",
@@ -8834,15 +9014,12 @@
                 "$ref": "#/components/schemas/BaseUnit"
               },
               {
-                "type": "null"
+                "type": "string", "nullable": true, "enum": [null]
               }
             ]
           },
           "barcode": {
-            "type": [
-              "string",
-              "null"
-            ],
+            "type": "string", "nullable": true,
             "description": "Mã vạch của SKU, nếu có."
           },
           "salePrice": {
@@ -9059,12 +9236,12 @@
             "properties": {
               "kind": { "type": "string", "enum": ["INVOICE", "RETURN"] },
               "code": { "type": "string" },
-              "originalCode": { "type": ["string", "null"] },
+              "originalCode": { "type": "string", "nullable": true },
               "sku": { "type": "string" },
               "unit": { "type": "string" },
               "quantity": { "type": "integer", "minimum": 1 },
               "unitPriceVnd": { "type": "string", "pattern": "^[0-9]+$" },
-              "voucherCode": { "type": ["string", "null"] }
+              "voucherCode": { "type": "string", "nullable": true }
             }
           },
           "receipt": {
@@ -9652,10 +9829,7 @@
             "description": "Tên hiển thị riêng của SKU."
           },
           "barcode": {
-            "type": [
-              "string",
-              "null"
-            ],
+            "type": "string", "nullable": true,
             "maxLength": 64,
             "description": "Giữ hoa/thường và số 0 đầu. Giá trị rỗng hoặc null xóa mã vạch."
           },
@@ -9749,7 +9923,8 @@
                 }
               },
               "confirmsSource": {
-                "const": true
+                "type": "boolean",
+                "enum": [true]
               }
             },
             "required": [
@@ -9815,17 +9990,11 @@
                   "maxLength": 200
                 },
                 "baseUnitId": {
-                  "type": [
-                    "string",
-                    "null"
-                  ],
+                  "type": "string", "nullable": true,
                   "format": "uuid"
                 },
                 "salePriceVnd": {
-                  "type": [
-                    "integer",
-                    "null"
-                  ],
+                  "type": "integer", "nullable": true,
                   "minimum": 0,
                   "maximum": 999999999999
                 },

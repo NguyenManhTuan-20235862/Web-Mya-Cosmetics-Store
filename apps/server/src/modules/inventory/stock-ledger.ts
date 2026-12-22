@@ -5,7 +5,7 @@ import { hasPermission, type Access } from '../identity/permissions.js';
 import type { Schema, StockMovementKind } from '../../platform/db.js';
 import { Problem } from '../../platform/problem.js';
 
-import { readPosLedgerSources } from '../sales/pos-ledger-source.js';
+import { readPosLedgerSources } from './pos-ledger-source.js';
 
 const stockLedgerLimit = 100;
 const movementLabels = {

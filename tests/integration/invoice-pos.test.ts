@@ -11,7 +11,7 @@ import {receiveSalesReturn,receiveSalesReturnInput} from '../../apps/server/src/
 import {postStock} from '../../apps/server/src/modules/inventory/post.js';
 import {salesSummary} from '../../apps/server/src/modules/dashboard/revenue.js';
 import {salesChart} from '../../apps/server/src/modules/dashboard/chart.js';
-import {readPosLedgerSources} from '../../apps/server/src/modules/sales/pos-ledger-source.js';
+import {readPosLedgerSources} from '../../apps/server/src/modules/inventory/pos-ledger-source.js';
 import {down as rollbackReturnPostings} from '../../apps/server/migrations/058-sales-return-postings.js';
 import {down as rollbackReturnDisbursements} from '../../apps/server/migrations/059-sales-return-disbursements.js';
 import {down as rollbackReports} from '../../apps/server/migrations/064-daily-report-permissions.js';
