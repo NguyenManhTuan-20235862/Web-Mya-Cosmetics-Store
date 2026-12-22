@@ -42,6 +42,14 @@ export async function readDailyGoods(trx:Transaction<Schema>,scope:{owner:string
       join delivery_invoice_lines l on l.id=x.invoice_line_id and l.invoice_id=i.id
       where r.received_at>=${lower} and r.received_at<${upper} and i.status<>'CANCELLED' and x.good_quantity>0
         and (${owner}::uuid is null or r.actor_id=${owner})
+        and not exists(select 1 from delivery_sales_returns dr where dr.shipment_id=r.shipment_id and dr.kind='CARRIER_RETURN')
+      union all
+      select x.id,r.code,r.posted_at,'Trả hàng giao',l.sku,l.name,l.product_id,i.warehouse_id,
+        -x.quantity_base::bigint,-x.net_vnd,case when r.kind='CARRIER_RETURN' then h.id else r.id end,
+        case when r.kind='CARRIER_RETURN' then l.id else x.id end,'DELIVERY_RETURN','SHIPMENT',x.source_movement_id
+      from delivery_sales_returns r join delivery_sales_return_lines x on x.return_id=r.id join shipments h on h.id=r.shipment_id
+      join delivery_invoices i on i.id=h.invoice_id join delivery_invoice_lines l on l.id=x.invoice_line_id and l.invoice_id=i.id
+      where r.posted_at>=${lower} and r.posted_at<${upper} and (${owner}::uuid is null or r.actor_id=${owner})
     )
     select e.id,e.code,e.at,e.kind,e.sku,e.name,e.product_id as "productId",e.units::text as units,e.amount::text as amount,cost.value as cost
     from events e left join lateral (

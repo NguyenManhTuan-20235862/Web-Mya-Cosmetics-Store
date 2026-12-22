@@ -271,3 +271,68 @@ it('uses booking discount snapshot and deposit exactly once, releases deposit an
   expect(second.id).not.toBe(s.id);expect((await bookingDepositInfo(db,booking.id)).availableVnd).toBe('0');
   expect((await sql<{n:string}>`select sum(amount_vnd)::text as n from cashbook_cash_entries where account_id=${cash}`.execute(db)).rows[0]?.n).toBe('15000');
 });
+
+it('returns partly and fully settled COD by reducing debt first, then separately disburses proven actual receipt',async()=>{
+  const s=await delivered(2,0),baseline=await stock();
+  await post('/cashbook/vouchers',{requestId:randomUUID(),accountId:fund,direction:'receipt',amountVnd:'5000',confirmed:true,note:'Fixture funding for carrier fee',counterparty:'Fixture'},201);
+  await post('/delivery/cod',cod([row(s,'35000','5000')]));
+  const before=await cashTotal(),path='/shipments/'+s.id;
+  expect((await call('GET',path+'/sales-return-options',undefined,staff)).statusCode).toBe(403);
+  expect((await call('GET',path+'/sales-return-options',undefined,'')).statusCode).toBe(401);
+  const options=await get(path+'/sales-return-options');
+  expect(options).toMatchObject({debtVnd:'20000',lines:[{remaining:2,netVnd:'60000'}]});
+  const input={requestId:randomUUID(),reason:'Fixture after COD',confirmedSellable:true,expectedValueVnd:'30000',lines:[{invoiceLineId:options.lines[0].invoiceLineId,quantity:1}]};
+  expect((await call('POST',path+'/sales-returns',input,staff)).statusCode).toBe(403);
+  const r=await post(path+'/sales-returns',input);expect(r).toMatchObject({returnValueVnd:'30000',debtOffsetVnd:'20000',refundDueVnd:'10000'});
+  expect(await post(path+'/sales-returns',input)).toEqual(r);
+  expect(await stock()).toBe(baseline+1);expect(await cashTotal()).toBe(before);
+  expect(await inspect(s)).toMatchObject({codReceivedVnd:'40000',codRemainingVnd:'0'});
+  expect((await call('POST','/delivery/cod',cod([row(s,'1')]))).statusCode).toBe(422);
+  const second=await post(path+'/sales-returns',{...input,requestId:randomUUID()});expect(second).toMatchObject({debtOffsetVnd:'0',refundDueVnd:'30000'});
+  expect(await stock()).toBe(baseline+2);
+  expect((await call('POST',path+'/sales-returns',{...input,requestId:randomUUID()})).statusCode).toBe(409);
+  const rp='/delivery-sales-returns/'+r.id,opts=await get(rp+'/refund-options');
+  expect(opts.receipts).toMatchObject([{kind:'COD',maxVnd:'10000'}]);
+  const refund={requestId:randomUUID(),receiptId:opts.receipts[0].receiptId,accountId:fund,amountVnd:'10000',reason:'Fixture paid',confirmedDisbursed:true};
+  expect((await call('POST',rp+'/refunds',{...refund,amountVnd:'10001'})).statusCode).toBe(409);
+  expect((await call('POST',rp+'/refunds',refund,staff)).statusCode).toBe(403);
+  const paid=await post(rp+'/refunds',refund);expect(await post(rp+'/refunds',refund)).toEqual(paid);
+  expect(await cashTotal()).toBe(String(BigInt(before)-10000n));
+  const last='/delivery-sales-returns/'+second.id;
+  await post(last+'/refunds',{...refund,requestId:randomUUID(),amountVnd:'30000'});
+  expect(await cashTotal()).toBe(String(BigInt(before)-40000n));
+  expect((await get('/cashbook/vouchers/'+paid.voucherId)).sourceKind).toBe('DELIVERY_SALES_REFUND');
+  expect((await get('/cashbook/reconciliation')).checks.brokenSalesReturns).toBe(0);
+  const movement=await sql<{cost:string;sourceCost:string}>`select m.unit_cost::text as cost,p.unit_cost::text as "sourceCost" from stock_movements m join stock_movements p on p.id=m.source_movement_id where m.document_id=${r.id}`.execute(db);
+  expect(movement.rows[0]?.cost).toBe(movement.rows[0]?.sourceCost);
+  const day=new Date(Date.now()+7*3600000).toISOString().slice(0,10);
+  const report=(name:string)=>post('/reports/snapshots',{report:name,from:day,to:day},201);
+  expect((await report('DAILY_SALES')).rows).toContainEqual(expect.objectContaining({id:r.id,amountVnd:'-30000'}));
+  expect((await report('DAILY_GOODS')).rows).toContainEqual(expect.objectContaining({code:r.code,amountVnd:'-30000',values:expect.arrayContaining(['-1','-15000.000000'])}));
+  expect((await report('DAILY_CASH')).rows).toContainEqual(expect.objectContaining({id:paid.voucherId,amountVnd:'-10000'}));
+
+});
+
+it('receives sellable carrier return with deposit above outstanding COD, posts no cash until Admin confirms refund',async()=>{
+  const existing=(await sql<{id:string}>`select id from cashbook_cash_accounts where warehouse_id=${warehouse} and kind='CASH' and active`.execute(db)).rows[0];
+  const cash=existing?.id??(await post('/cashbook/accounts',{requestId:randomUUID(),kind:'CASH',warehouseId:warehouse,name:'Return deposit fixture',note:''},201)).id;
+  const b=await createBooking(db,actor,bookingInput.parse({requestId:randomUUID(),customerId:customer,lines:[{productId:product,unitId:unit,quantity:1}]}),{canViewCustomer:true});
+  await openBooking(db,actor,b.id,false,{canViewCustomer:true});
+  const info=await bookingDepositInfo(db,b.id);
+  const deposit=await receiveBookingDeposit(db,actor,b.id,{requestId:randomUUID(),expectedVersion:info.version,confirmed:true,accountId:cash,amountVnd:'25000',note:'Fixture deposit'});
+  const ready=await bookingDepositInfo(db,b.id);
+  const s=await post('/delivery-invoices',{...order(1,0),bookingId:b.id,expectedBookingVersion:ready.version});
+  await move(s,'PICKING',1);await move(s,'PICKED_UP',2);await move(s,'IN_TRANSIT',3);await move(s,'RETURN_PENDING',4,'Fixture');await move(s,'RETURNING',5);
+  const detail=await inspect(s),before=await stock(),path='/shipments/'+s.id;
+  expect(detail.codVnd).toBe('5000');
+  const command={requestId:randomUUID(),expectedVersion:6,confirmed:true,lines:[{id:detail.lines[0].id,good:1}]};
+  expect(await post(path+'/return',command)).toEqual(await post(path+'/return',command));
+  expect(await stock()).toBe(before+1);expect((await inspect(s)).codVnd).toBe('0');
+  const options=await get(path+'/sales-return-options');
+  expect(options.returns).toMatchObject([{kind:'CARRIER_RETURN',returnValueVnd:'30000',debtOffsetVnd:'5000',refundDueVnd:'25000'}]);
+  const refundPath='/delivery-sales-returns/'+options.returns[0].id;
+  const opts=await get(refundPath+'/refund-options');expect(opts.receipts).toMatchObject([{receiptId:deposit.id,kind:'DEPOSIT',maxVnd:'25000'}]);
+  await post(refundPath+'/refunds',{requestId:randomUUID(),receiptId:deposit.id,accountId:cash,amountVnd:'25000',reason:'Fixture paid',confirmedDisbursed:true});
+  expect((await get(refundPath+'/refund-options')).remainingVnd).toBe('0');
+  expect((await get('/cashbook/reconciliation')).checks.brokenSalesReturns).toBe(0);
+});
