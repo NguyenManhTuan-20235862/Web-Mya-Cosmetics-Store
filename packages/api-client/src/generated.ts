@@ -6276,6 +6276,108 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/price-lists/{id}/operations/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Xem trước thêm thành viên hoặc đặt giá công thức toàn bộ bộ lọc · Admin */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["PriceOperation"];
+                };
+            };
+            responses: {
+                /** @description Kết quả */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PriceOperationPreview"];
+                    };
+                };
+                /** @description Thiếu quyền, công thức không hợp lệ hoặc giá thay đổi */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/price-lists/{id}/operations/apply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Xác nhận giá xem trước; một lỗi không cập nhật dòng nào · Admin */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["PriceOperationApply"];
+                };
+            };
+            responses: {
+                /** @description Kết quả */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PriceOperationResult"];
+                    };
+                };
+                /** @description Thiếu quyền, công thức không hợp lệ hoặc giá thay đổi */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/price-lists": {
         parameters: {
             query?: never;
@@ -12560,7 +12662,85 @@ export interface components {
             commonPriceVnd: number | null;
             specialPriceVnd: number | null;
         };
+        PriceManualFormula: {
+            /** @enum {string} */
+            source: "CURRENT" | "COST" | "LAST_RECEIPT" | "COMMON";
+            /** @enum {string} */
+            direction: "INCREASE" | "DECREASE";
+            /** @enum {string} */
+            mode: "VND" | "PERCENT";
+            value: string;
+        };
+        PriceInitialFormula: {
+            /** @enum {string} */
+            source: "COST" | "LAST_RECEIPT" | "COMMON";
+            /** @enum {string} */
+            direction: "INCREASE" | "DECREASE";
+            /** @enum {string} */
+            mode: "VND" | "PERCENT";
+            value: string;
+        } | {
+            /** @enum {string} */
+            source: "OTHER_LIST";
+            /** Format: uuid */
+            listId: string;
+            /** @enum {string} */
+            direction: "INCREASE" | "DECREASE";
+            /** @enum {string} */
+            mode: "VND" | "PERCENT";
+            value: string;
+        };
+        PriceOperationTarget: {
+            /** @enum {string} */
+            kind: "one";
+            /** Format: uuid */
+            productId: string;
+            /** Format: uuid */
+            unitId: string;
+        } | {
+            /** @enum {string} */
+            kind: "all";
+            q: string;
+            /** @enum {string} */
+            membership: "all" | "member" | "candidate";
+        };
+        PriceOperation: {
+            /** @enum {string} */
+            action: "add";
+            target: components["schemas"]["PriceOperationTarget"];
+        } | {
+            /** @enum {string} */
+            action: "formula";
+            target: components["schemas"]["PriceOperationTarget"];
+            formula: components["schemas"]["PriceManualFormula"];
+        };
+        PriceOperationApply: {
+            operation: components["schemas"]["PriceOperation"];
+            token: string;
+        };
+        PriceOperationPreview: {
+            count: number;
+            token: string;
+            rows: {
+                /** Format: uuid */
+                productId: string;
+                /** Format: uuid */
+                unitId: string;
+                sku: string;
+                unitName: string;
+                beforePriceVnd: number | null;
+                afterPriceVnd: number;
+                sourcePrice: string;
+                factor: number;
+            }[];
+        };
+        PriceOperationResult: {
+            count: number;
+            changed: number;
+        };
         SalePriceList: {
+            /** @description Công thức khởi tạo khi thêm thành viên; chỉ Admin được đọc. */
+            formula?: components["schemas"]["PriceInitialFormula"];
             /** Format: uuid */
             id: string;
             name: string;
@@ -12571,6 +12751,7 @@ export interface components {
             endsAt: string;
         };
         CreateSalePriceList: {
+            formula?: components["schemas"]["PriceInitialFormula"];
             name: string;
             active?: boolean;
             /** Format: date-time */

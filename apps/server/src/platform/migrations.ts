@@ -59,6 +59,7 @@ import { up as bookingPosCustomer, down as rollbackBookingPosCustomer } from '..
 import {up as dailyReportPermissions,down as rollbackDailyReportPermissions} from '../../migrations/064-daily-report-permissions.js';
 import {up as catalogSearchIndexes,down as rollbackCatalogSearchIndexes} from '../../migrations/065-catalog-search-trgm.js';
 import {up as balancedStocktakeGuard,down as rollbackBalancedStocktakeGuard} from '../../migrations/066-stocktake-balanced-immutable.js';
+import { up as priceListFormula, down as rollbackPriceListFormula } from '../../migrations/069-price-list-formula.js';
 import {up as employeeStatus,down as rollbackEmployeeStatus} from '../../migrations/063-employee-status-requests.js';
 import {up as employeeAccess,down as rollbackEmployeeAccess} from '../../migrations/062-employee-account-access.js';
 import {up as employeeProfile,down as rollbackEmployeeProfile} from '../../migrations/061-employee-profile.js';
@@ -143,6 +144,7 @@ export const migrations = {
   '066_stocktake_balanced_immutable': { up: balancedStocktakeGuard, down: rollbackBalancedStocktakeGuard },
   '067_supplier_debt_ledger': { up: supplierDebtLedger, down: rollbackSupplierDebtLedger },
   '068_supplier_debt_refund': { up: supplierDebtRefund, down: rollbackSupplierDebtRefund },
+  '069_price_list_formula': { up: priceListFormula, down: rollbackPriceListFormula },
 };
 
 export async function migrate(db: Kysely<Schema>, migrationTableSchema?: string) {

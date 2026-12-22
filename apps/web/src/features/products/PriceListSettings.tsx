@@ -6,6 +6,7 @@ import { GoodsSettingsLink } from '../attributes/GoodsSettingsNav.js';
 import { goodsUnitsPath } from '../units/unit-catalog.js';
 import { listPriceLists, priceListKey } from './PriceListPicker.js';
 import { PriceListItems } from './PriceListItems.js';
+import { initialDraft, initialFormula, PriceFormulaFields } from './PriceFormula.js';
 
 export const priceSettingsPath='/settings/goods/price-lists';
 const localTime = (value: string) => value ? new Date(value + '+07:00').toISOString() : undefined;
@@ -16,6 +17,9 @@ export function PriceListSettings() {
   const [active,setActive]=useState(false);
   const [start,setStart]=useState('');
   const [end,setEnd]=useState('');
+  const [withFormula,setWithFormula]=useState(false);
+  const [formulaDraft,setFormulaDraft]=useState(initialDraft);
+  const formula=initialFormula(formulaDraft);
   const cache=useQueryClient();
   const lists=useQuery({ queryKey:[...priceListKey,'all'],queryFn:({signal})=>listPriceLists(false,signal) });
   const selected=lists.data?.find(row=>row.id===selectedId);
@@ -23,19 +27,19 @@ export function PriceListSettings() {
     mutationFn:async()=>{
       const startsAt=localTime(start),endsAt=localTime(end);
       const body: components['schemas']['CreateSalePriceList']={ name, active,
-        ...(startsAt?{startsAt}:{}),...(endsAt?{endsAt}:{}) };
+        ...(startsAt?{startsAt}:{}),...(endsAt?{endsAt}:{}),...(withFormula&&formula?{formula}:{}) };
       const {data,error}=await api.POST('/api/v1/price-lists',{body});
       if(!data)throw new Error(error?.detail??'Không tạo được bảng giá.');
       return data;
     },
-    onSuccess:async()=>{setName('');setStart('');setEnd('');setActive(false);await cache.invalidateQueries({queryKey:priceListKey});},
+    onSuccess:async()=>{setName('');setStart('');setEnd('');setActive(false);setWithFormula(false);setFormulaDraft(initialDraft);await cache.invalidateQueries({queryKey:priceListKey});},
   });
   return <>
     <header className="page-heading"><h1>Thiết lập giá</h1><p>Quản lý bảng phụ. Giá bán chung vẫn được lưu trên hàng hóa và đơn vị bán.</p></header>
     <div className="actions"><GoodsSettingsLink /><Link to={goodsUnitsPath}>Đơn vị tính</Link></div>
     <section className="card">
       <h2>Tạo bảng giá phụ</h2>
-      <form className="form-fields" onSubmit={event=>{event.preventDefault();if(name.trim()&&!add.isPending)add.mutate();}}>
+      <form className="form-fields" onSubmit={event=>{event.preventDefault();if(name.trim()&&!add.isPending&&(!withFormula||formula))add.mutate();}}>
         <fieldset className="form-fields" disabled={add.isPending}>
           <label className="field">Tên bảng giá<input required maxLength={100} value={name} onChange={event=>setName(event.target.value)} /></label>
           <div className="form-row">
@@ -44,7 +48,9 @@ export function PriceListSettings() {
           </div>
           <p className="dialog-description">Bỏ trống thời gian để dùng mặc định: bắt đầu lúc tạo, kết thúc một năm sau thời điểm bắt đầu.</p>
           <label><input type="checkbox" checked={active} onChange={event=>setActive(event.target.checked)} /> Áp dụng</label>
-          <div className="actions"><button className="button" type="submit">{add.isPending?'Đang lưu…':'Tạo bảng giá'}</button></div>
+          <label><input type="checkbox" checked={withFormula} onChange={event=>setWithFormula(event.target.checked)} /> Dùng công thức khởi tạo</label>
+          {withFormula && <><p>Bảng mới vẫn rỗng. Công thức chỉ tính khi thêm hàng hóa.</p><PriceFormulaFields creation draft={formulaDraft} change={setFormulaDraft} lists={lists.data??[]} /></>}
+          <div className="actions"><button className="button" type="submit" disabled={withFormula&&!formula}>{add.isPending?'Đang lưu…':'Tạo bảng giá'}</button></div>
         </fieldset>
       </form>
       {add.error && <p role="alert" className="status-error">{add.error.message}</p>}

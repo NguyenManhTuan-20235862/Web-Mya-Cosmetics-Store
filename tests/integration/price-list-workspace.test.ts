@@ -2,10 +2,12 @@ import { createHash, randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { createApp } from '../../apps/server/src/bootstrap/app.js';
 import type { Config } from '../../apps/server/src/platform/config.js';
-import { makeDb } from '../../apps/server/src/platform/db.js';
+import { makeDb, sql } from '../../apps/server/src/platform/db.js';
 import { migrate } from '../../apps/server/src/platform/migrations.js';
 import { Storage } from '../../apps/server/src/platform/storage.js';
 import { completeReceipt, createDraft, readCompletedReceipt } from '../../apps/server/src/modules/receiving/receipts.js';
+import { postWorkspaceReceipt } from '../../apps/server/src/modules/receiving/receipt-workspace-post.js';
+import { down as rollbackFormula } from '../../apps/server/migrations/069-price-list-formula.js';
 
 const schema = 'pricing_workspace_' + randomUUID().replaceAll('-', '');
 const origin = 'http://localhost:5173';
@@ -59,7 +61,7 @@ async function createAccount(role: 'ADMIN' | 'STAFF' = 'STAFF') {
 const url = (listId: string, productId?: string, unitId?: string) => '/api/v1/price-lists/' + listId + '/items'
   + (productId ? '/' + productId + '/' + unitId : '');
 const get = (path: string, cookie?: string) => app.inject({ method: 'GET', url: path, headers: cookie ? { cookie } : {} });
-const write = (method: 'POST' | 'PUT' | 'PATCH', path: string, cookie: string, payload: object, from = origin) =>
+const write = (method: 'POST' | 'PUT' | 'PATCH' | 'DELETE', path: string, cookie: string, payload: object, from = origin) =>
   app.inject({ method, url: path, headers: { cookie, origin: from }, payload });
 
 let listId: string;
@@ -150,4 +152,166 @@ it('adds one member from common price and saves zero without changing the Store 
   ]);
   expect(await readHistory()).toEqual(before);
   expect(await db.selectFrom('purchase_receipts').select('id').execute()).toEqual([{ id: receipt.id }]);
+});
+
+const operationPath = (id: string, action: 'preview' | 'apply') => '/api/v1/price-lists/' + id + '/operations/' + action;
+const one = (productId: string, unitId: string) => ({ kind: 'one', productId, unitId });
+const all = (q: string, membership = 'all') => ({ kind: 'all', q, membership });
+const calc = (source: string, mode: string, value: string, direction = 'INCREASE') => ({ source, direction, mode, value });
+
+async function preview(id: string, operation: object) {
+  const response = await write('POST', operationPath(id, 'preview'), owner.cookie, operation);
+  expect(response.statusCode,response.body).toBe(200);
+  return response.json();
+}
+async function apply(id: string, operation: object, token: string) {
+  return write('POST', operationPath(id,'apply'), owner.cookie, { operation, token });
+}
+async function memberPrices(id: string) {
+  return db.selectFrom('sale_price_overrides').select(['product_id','unit_id','price_vnd']).where('price_list_id','=',id)
+    .orderBy('product_id').orderBy('unit_id').execute();
+}
+
+it('creates an empty formula list, adds only missing rows, scales cost and preserves snapshots',async()=>{
+  const formula=calc('COST','PERCENT','25');
+  const created=await write('POST','/api/v1/price-lists',owner.cookie,{name:'Công thức vốn',active:true,formula});
+  expect(created.statusCode,created.body).toBe(201);
+  const id=created.json().id;
+  expect(created.json().formula).toEqual(formula);
+  expect(await memberPrices(id)).toEqual([]);
+  const staff=await createAccount('STAFF');
+  await db.insertInto('user_permissions').values(['product.view','product.saleprice.view','price.edit'].map(permission_code=>({user_id:staff.id,permission_code}))).execute();
+  const operation={action:'add',target:one(sku,bundle)};
+  expect((await write('POST',operationPath(id,'preview'),staff.cookie,operation)).statusCode).toBe(403);
+  expect((await write('POST',operationPath(id,'apply'),staff.cookie,{operation,token:'0'.repeat(64)})).statusCode).toBe(403);
+  const visible=(await get('/api/v1/price-lists',staff.cookie)).json();
+  expect(visible.find((row:{id:string})=>row.id===id)).not.toHaveProperty('formula');
+  expect((await write('PUT',url(id,sku,single),owner.cookie,{action:'add',expectedCommonPriceVnd:17000})).json().code).toBe('PRICE_FORMULA_REQUIRED');
+  const first=await preview(id,operation);
+  expect(first).toMatchObject({count:1,rows:[{unitId:bundle,beforePriceVnd:null,afterPriceVnd:33750,factor:3,sourcePrice:'9000.000000'}]});
+  expect(await memberPrices(id)).toEqual([]);
+  expect((await apply(id,operation,first.token)).json()).toEqual({count:1,changed:1});
+  expect((await apply(id,operation,first.token)).statusCode).toBe(409);
+  const addRest={action:'add',target:all('Serum')};
+  const rest=await preview(id,addRest);
+  expect(rest).toMatchObject({count:1,rows:[{unitId:single,afterPriceVnd:11250}]});
+  expect((await apply(id,addRest,rest.token)).statusCode).toBe(200);
+  expect(await memberPrices(id)).toEqual(expect.arrayContaining([
+    {product_id:sku,unit_id:single,price_vnd:'11250'},{product_id:sku,unit_id:bundle,price_vnd:'33750'}
+  ]));
+  const balanceBefore=await db.selectFrom('stock_balances').selectAll().where('product_id','=',sku).execute();
+  const movementsBefore=await db.selectFrom('stock_movements').selectAll().where('product_id','=',sku).execute();
+  const historyBefore=await db.selectFrom('purchase_receipt_lines').selectAll().where('product_id','=',sku).execute();
+  // The legacy completed receipt supplies the last net base-unit purchase cost.
+  const last={action:'formula',target:one(sku,bundle),formula:calc('LAST_RECEIPT','VND','100')};
+  const lastPrice=await preview(id,last);
+  expect(lastPrice.rows[0]).toMatchObject({afterPriceVnd:27100,factor:3,sourcePrice:'9000.000000'});
+  expect((await apply(id,last,lastPrice.token)).statusCode).toBe(200);
+  const current={action:'formula',target:one(sku,bundle),formula:calc('CURRENT','PERCENT','10','DECREASE')};
+  const currentPrice=await preview(id,current);
+  expect(currentPrice.rows[0]).toMatchObject({afterPriceVnd:24390,factor:1});
+  expect((await apply(id,current,currentPrice.token)).statusCode).toBe(200);
+  expect(await db.selectFrom('stock_balances').selectAll().where('product_id','=',sku).execute()).toEqual(balanceBefore);
+  expect(await db.selectFrom('stock_movements').selectAll().where('product_id','=',sku).execute()).toEqual(movementsBefore);
+  expect(await db.selectFrom('purchase_receipt_lines').selectAll().where('product_id','=',sku).execute()).toEqual(historyBefore);
+  const before=await memberPrices(id);
+  // A source price change does not dynamically adjust any persisted member.
+  await db.updateTable('products').set({sale_price_vnd:'19000'}).where('id','=',sku).execute();
+  expect(await memberPrices(id)).toEqual(before);
+  expect((await write('DELETE',url(id,sku,single),owner.cookie,{})).statusCode).toBe(404);
+});
+
+it('applies every filtered page atomically, detects stale preview, and never adds unrelated or existing members',async()=>{
+  const sample=await db.insertInto('products').values(Array.from({length:28},(_,i)=>({
+    sku:'BULK-FORMULA-'+i.toString().padStart(2,'0'),name:'Bulk sample '+i,base_unit_id:single,
+    sale_price_vnd:i===27?null:String(100+i),
+  }))).returning(['id','sku']).execute();
+  const outside=await db.insertInto('products').values({sku:'UNFILTERED',name:'Outside',base_unit_id:single,sale_price_vnd:'100'})
+    .returning('id').executeTakeFirstOrThrow();
+  const formula=calc('COMMON','VND','10');
+  const res=await write('POST','/api/v1/price-lists',owner.cookie,{name:'Nhiều trang',active:true,formula});
+  expect(res.statusCode,res.body).toBe(201);
+  const id=res.json().id;
+  const initial={action:'add',target:one(sample[0]!.id,single)};
+  const initialPrice=await preview(id,initial);
+  expect((await apply(id,initial,initialPrice.token)).statusCode).toBe(200);
+  const operation={action:'add',target:all('BULK-FORMULA','candidate')};
+  const old=await memberPrices(id);
+  const refused=await write('POST',operationPath(id,'preview'),owner.cookie,operation);
+  expect(refused.statusCode,refused.body).toBe(422);
+  expect(refused.json().code).toBe('PRICE_SOURCE_MISSING');
+  expect(await memberPrices(id)).toEqual(old);
+  await db.updateTable('products').set({sale_price_vnd:'0'}).where('id','=',sample[27]!.id).execute();
+  const pending=await preview(id,operation);
+  expect(pending.count).toBe(27);
+  expect(pending.rows).toHaveLength(25);
+  await db.updateTable('products').set({sale_price_vnd:'999'}).where('id','=',sample[27]!.id).execute();
+  expect((await apply(id,operation,pending.token)).json().code).toBe('PRICE_PREVIEW_STALE');
+  expect(await memberPrices(id)).toEqual(old);
+  const fresh=await preview(id,operation);
+  expect((await apply(id,operation,fresh.token)).json()).toEqual({count:27,changed:27});
+  const saved=await memberPrices(id);
+  expect(saved).toHaveLength(28);
+  expect(saved).toContainEqual(old[0]);
+  expect(saved.some(row=>row.product_id===outside.id)).toBe(false);
+  expect(saved).toContainEqual({product_id:sample[27]!.id,unit_id:single,price_vnd:'1009'});
+  const bulk={action:'formula',target:all('BULK-FORMULA','member'),formula:calc('COMMON','VND','100')};
+  const ready=await preview(id,bulk);
+  expect(ready.count).toBe(28);
+  const auditBefore=await db.selectFrom('audit_logs').select('id').where('action','=','product.special_prices').execute();
+  // Failure on a later row during one apply proves the entire batch (including audit) rolls back.
+  await sql`create function block_formula_test() returns trigger language plpgsql as $$
+    begin if new.price_vnd=1099 then raise exception 'synthetic test failure'; end if; return new; end $$;
+    create trigger block_formula_test before insert or update on sale_price_overrides for each row execute function block_formula_test()`.execute(db);
+  try {
+    expect((await apply(id,bulk,ready.token)).statusCode).toBe(500);
+    expect(await memberPrices(id)).toEqual(saved);
+    expect(await db.selectFrom('audit_logs').select('id').where('action','=','product.special_prices').execute()).toEqual(auditBefore);
+  } finally { await sql`drop trigger block_formula_test on sale_price_overrides; drop function block_formula_test()`.execute(db); }
+  const successful=await preview(id,bulk);
+  expect((await apply(id,bulk,successful.token)).statusCode).toBe(200);
+  expect(await memberPrices(id)).toHaveLength(28);
+});
+
+it('reads the latest posted workspace net purchase cost (not WAC), keeps saved prices, and guards formula migration rollback',async()=>{
+  const list=await db.selectFrom('sale_price_lists').select('id').where('name','=','Công thức vốn').executeTakeFirstOrThrow();
+  const saved=await memberPrices(list.id);
+  const supplier=await db.insertInto('suppliers').values({name:'NCC nguồn công thức'}).returning('id').executeTakeFirstOrThrow();
+  const receipt=await db.insertInto('purchase_receipts').values({
+    code:'PRICE-MODERN',warehouse_id:warehouse,supplier_id:supplier.id,supplier_name:'NCC nguồn công thức',note:'',
+    created_by:owner.id,status:'DRAFT',completed_at:null,workspace:true,discount_type:'AMOUNT',discount_value:'1000',
+  }).returning('id').executeTakeFirstOrThrow();
+  await db.insertInto('purchase_receipt_lines').values({
+    receipt_id:receipt.id,product_id:sku,unit_id:single,unit_name:'Chai',unit_factor:1,position:1,
+    sku_snapshot:'PRICE-A',name_snapshot:'Serum',quantity:2,unit_price_minor:'10000',discount_type:'PERCENT',discount_value:'10',
+  }).execute();
+  await postWorkspaceReceipt(db,receipt.id,{id:owner.id,viewOthers:true,editOthers:true,pay:true},{expectedVersion:1,operationId:randomUUID()});
+  expect(await db.selectFrom('receipt_last_purchase_costs').select(['receipt_id','cost']).where('product_id','=',sku).executeTakeFirst())
+    .toEqual({receipt_id:receipt.id,cost:'8500.000000'});
+  expect(await db.selectFrom('stock_balances').select('avg_cost').where('product_id','=',sku).executeTakeFirst()).toEqual({avg_cost:'8800.000000'});
+  expect(await memberPrices(list.id)).toEqual(saved);
+  const last=await preview(list.id,{action:'formula',target:one(sku,bundle),formula:calc('LAST_RECEIPT','VND','0')});
+  const wac=await preview(list.id,{action:'formula',target:one(sku,bundle),formula:calc('COST','VND','0')});
+  expect(last.rows[0]).toMatchObject({afterPriceVnd:25500,sourcePrice:'8500.000000',factor:3});
+  expect(wac.rows[0]).toMatchObject({afterPriceVnd:26400,sourcePrice:'8800.000000',factor:3});
+  expect(await memberPrices(list.id)).toEqual(saved);
+  await expect(db.transaction().execute(trx=>rollbackFormula(trx as unknown as Parameters<typeof rollbackFormula>[0]))).rejects.toThrow('Refusing to discard configured price formulas');
+});
+
+it('uses an existing price table as creation-only source and snapshots its value',async()=>{
+  const source=await db.selectFrom('sale_price_lists').select('id').where('name','=','Công thức vốn').executeTakeFirstOrThrow();
+  const formula={...calc('OTHER_LIST','VND','100'),listId:source.id};
+  const created=await write('POST','/api/v1/price-lists',owner.cookie,{name:'Bảng từ bảng khác',active:true,formula});
+  expect(created.statusCode,created.body).toBe(201);
+  const id=created.json().id;
+  expect(await memberPrices(id)).toEqual([]);
+  const operation={action:'add',target:one(sku,bundle)};
+  const price=await preview(id,operation);
+  expect(price.rows[0]).toMatchObject({sourcePrice:'24390',afterPriceVnd:24490,factor:1});
+  expect((await apply(id,operation,price.token)).statusCode).toBe(200);
+  await db.updateTable('sale_price_overrides').set({price_vnd:'1000'}).where('price_list_id','=',source.id)
+    .where('product_id','=',sku).where('unit_id','=',bundle).execute();
+  expect(await memberPrices(id)).toEqual([{product_id:sku,unit_id:bundle,price_vnd:'24490'}]);
+  const otherAsManual={action:'formula',target:one(sku,bundle),formula};
+  expect((await write('POST',operationPath(id,'preview'),owner.cookie,otherAsManual)).statusCode).toBe(422);
 });

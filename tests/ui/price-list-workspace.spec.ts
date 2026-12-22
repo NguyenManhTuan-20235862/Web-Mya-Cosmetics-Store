@@ -95,3 +95,48 @@ test('keeps another unit draft through a failed refresh and clears the old succe
   await expect(box).toHaveValue('17500');
   expect(writes).toBe(2);
 });
+
+test('previews all matching pages, confirms deliberately, and requires a new preview after conflict', async ({ page }) => {
+  let price = 15000;
+  await page.route('**/api/v1/price-lists/' + id + '/items?*', route => route.fulfill({ json: {
+    page: 1, hasNext: true, items: [{ productId, unitId, sku: 'A-1', name: 'Serum', active: true, unitName: 'Chai',
+      commonPriceVnd: 15000, specialPriceVnd: price }],
+  } }));
+  const operations: unknown[] = [];
+  let applyCount=0;
+  const token='a'.repeat(64);
+  await page.route('**/api/v1/price-lists/' + id + '/operations/preview',route=>{
+    operations.push(route.request().postDataJSON());
+    return route.fulfill({json:{count:26,token,rows:[{productId,unitId,sku:'A-1',unitName:'Chai',beforePriceVnd:15000,afterPriceVnd:16500,sourcePrice:'15000',factor:1}]}});
+  });
+  await page.route('**/api/v1/price-lists/' + id + '/operations/apply',route=>{
+    const body=route.request().postDataJSON();
+    expect(body).toEqual({operation:operations[operations.length-1],token});
+    applyCount++;
+    if(applyCount===1)return route.fulfill({status:409,json:{detail:'Giá đã thay đổi. Xem trước lại.'}});
+    price=16500;
+    return route.fulfill({json:{count:26,changed:26}});
+  });
+  await page.goto('/settings/goods/price-lists');
+  await page.getByRole('button',{name:'Xem mặt hàng'}).click();
+  await page.getByLabel('SKU hoặc tên hàng').fill('A-1');
+  await page.getByRole('button',{name:'Lọc mặt hàng'}).click();
+  await page.getByRole('button',{name:'Áp dụng công thức theo bộ lọc'}).click();
+  const dialog=page.getByRole('dialog',{name:'Đặt giá theo công thức'});
+  await dialog.getByLabel('Giá trị',{exact:true}).fill('10');
+  await dialog.getByLabel('Đơn vị công thức').selectOption('PERCENT');
+  await expect(dialog.getByRole('button',{name:'Xác nhận áp dụng'})).toBeDisabled();
+  await dialog.getByRole('button',{name:'Xem trước giá'}).click();
+  await expect(dialog.getByText('26 dòng sẽ được xử lý.',{exact:false})).toBeVisible();
+  expect(operations).toEqual([{action:'formula',target:{kind:'all',q:'A-1',membership:'all'},formula:{source:'COMMON',direction:'INCREASE',mode:'PERCENT',value:'10'}}]);
+  expect(applyCount).toBe(0);
+  await dialog.getByRole('button',{name:'Xác nhận áp dụng'}).click();
+  await expect(dialog.getByRole('alert')).toContainText('Giá đã thay đổi');
+  await expect(dialog.getByRole('button',{name:'Xác nhận áp dụng'})).toBeDisabled();
+  await dialog.getByRole('button',{name:'Xem trước giá'}).click();
+  await expect(dialog.getByRole('button',{name:'Xác nhận áp dụng'})).toBeEnabled();
+  await dialog.getByRole('button',{name:'Xác nhận áp dụng'}).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(page.getByLabel('Giá riêng A-1 · Chai')).toHaveValue('16500');
+  expect(applyCount).toBe(2);
+});

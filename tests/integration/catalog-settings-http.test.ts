@@ -3,6 +3,7 @@ import { up as addStoreBranding } from '../../apps/server/migrations/039-store-b
 import { up as addCounters } from '../../apps/server/migrations/015-document-counters.js';
 import { createHash, randomUUID } from 'node:crypto';
 import { up as salePriceLists } from '../../apps/server/migrations/017-sale-price-lists.js';
+import { up as priceListFormula } from '../../apps/server/migrations/069-price-list-formula.js';
 import { up as productImages } from '../../apps/server/migrations/016-product-images.js';
 import { cleanProductImage } from '../../apps/server/src/modules/catalog/product-images.js';
 import { testPng } from '../product-image-fixture.js';
@@ -41,7 +42,7 @@ beforeAll(async () => {
   url.searchParams.set('options', '-csearch_path=' + schema);
   db = makeDb(url.href);
   for (const up of [initial, addCounters, units, groups, columns, variants, notes, favorites, thresholds, ledger, costs, masterData,
-    productUnits, inventoryPosts, permissions, productImages, salePriceLists, addStoreProfile, addStoreBranding]) {
+    productUnits, inventoryPosts, permissions, productImages, salePriceLists, priceListFormula, addStoreProfile, addStoreBranding]) {
     await db.transaction().execute(trx => up(trx as unknown as Parameters<typeof up>[0]));
   }
   await db.insertInto('warehouses').values({ code: 'TEST', name: 'Kho thử' }).executeTakeFirst();
