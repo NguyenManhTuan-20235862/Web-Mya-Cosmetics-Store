@@ -234,3 +234,61 @@ it('balances a historical negative opening to counted zero at the existing cost 
     .where('product_id', '=', sku).orderBy('balance_version').execute();
   expect(history).toEqual([{ kind: 'OPENING', delta: -3, document_id: opening }, { kind: 'STOCKTAKE', delta: 3, document_id: count.id }]);
 });
+
+
+it('stage 149 reconciles receipt, partial supplier return and balanced stocktake with one cash posting', async () => {
+  const productId = await addSku();
+  const existing = await db.selectFrom('cashbook_cash_accounts').select('id').where('warehouse_id','=',warehouseId).executeTakeFirst();
+  const cashAccountId = existing?.id ?? (await sql<{ id: string }>`insert into cashbook_cash_accounts(warehouse_id,name)
+    values (${warehouseId},'Quỹ đối chiếu chặng 149') returning id`.execute(db)).rows[0]!.id;
+  const funds = async () => (await sql<{ amount: string }>`select coalesce(sum(amount_vnd),0)::text as amount
+    from cashbook_cash_entries where account_id=${cashAccountId}`.execute(db)).rows[0]!.amount;
+  const initialFunds = BigInt(await funds());
+  const sale = await sql<{ id: string }>`insert into sales_pos_invoices(warehouse_id,cash_account_id,created_by,request_id,input_hash,code,total_vnd,completed_at)
+    values (${warehouseId},${cashAccountId},${owner.id},${randomUUID()},'fixture','HD-149-RECONCILE',1000,now()) returning id`.execute(db);
+  await sql`insert into cashbook_cash_entries(account_id,code,amount_vnd,invoice_id,created_by,posted_at)
+    values (${cashAccountId},'PT-149-RECONCILE',1000,${sale.rows[0]!.id},${owner.id},now())`.execute(db);
+  const original = await source(productId, [{ quantity: 10, price: '10' }], { cashAccountId, paidVnd: '40' });
+  const stock = () => db.selectFrom('stock_balances').select(['on_hand','avg_cost','version'])
+    .where('product_id', '=', productId).executeTakeFirstOrThrow();
+  const debt = async () => (await sql<{ amount: string }>`select coalesce(sum(amount_vnd),0)::text as amount from (
+    select amount_vnd from supplier_receipt_debt_entries where receipt_id=${original.id}
+    union all select amount_vnd from supplier_purchase_return_debt_entries where receipt_id=${original.id}
+  ) movements`.execute(db)).rows[0]!.amount;
+  expect(await stock()).toMatchObject({ on_hand: 10, avg_cost: '10.000000' });
+  expect(await debt()).toBe('60');
+  expect(await funds()).toBe((initialFunds + 960n).toString());
+
+  const returned = await draft(original, [3]);
+  const returnKey = randomUUID();
+  const firstReturn = await submit(returned.id, returnKey);
+  expect(firstReturn).toMatchObject({ status: 'RETURNED', totalMinor: '30' });
+  expect(await submit(returned.id, returnKey)).toEqual(firstReturn);
+  expect(await stock()).toMatchObject({ on_hand: 7, avg_cost: '10.000000' });
+  expect(await debt()).toBe('30');
+  expect(await funds()).toBe((initialFunds + 960n).toString());
+
+  const current = await stock();
+  const count = await createStocktakeDraft(db, owner, {
+    requestId: randomUUID(), note: 'Đối chiếu sau trả hàng', lines: [{ productId, version: current.version, actual: 6 }],
+  });
+  const preview = await previewStocktake(db, owner, count.id, { expectedVersion: count.version });
+  expect(preview).toMatchObject({ canBalance: true, netDelta: -1, valueVnd: '-10.000000' });
+  const input = { expectedVersion: count.version, operationId: randomUUID(), previewToken: preview.previewToken! };
+  const firstBalance = await balanceStocktake(db, owner, count.id, input);
+  expect(firstBalance).toMatchObject({ status: 'BALANCED' });
+  expect(await balanceStocktake(db, owner, count.id, input)).toEqual(firstBalance);
+  expect(await stock()).toMatchObject({ on_hand: 6, avg_cost: '10.000000' });
+  expect(await debt()).toBe('30');
+  expect(await funds()).toBe((initialFunds + 960n).toString());
+  const movements = await db.selectFrom('stock_movements').select(['kind','delta','quantity_before','quantity_after','unit_cost'])
+    .where('product_id','=',productId).orderBy('balance_version').execute();
+  expect(movements).toEqual([
+    { kind: 'RECEIPT', delta: 10, quantity_before: 0, quantity_after: 10, unit_cost: '10.000000' },
+    { kind: 'PURCHASE_RETURN', delta: -3, quantity_before: 10, quantity_after: 7, unit_cost: '10.000000' },
+    { kind: 'STOCKTAKE', delta: -1, quantity_before: 7, quantity_after: 6, unit_cost: '10.000000' },
+  ]);
+  expect(await db.selectFrom('cashbook_cash_entries').select('id').where('purchase_receipt_id','=',original.id).execute()).toHaveLength(1);
+  for (const [entity, action] of [[original.id,'receipt.complete'],[returned.id,'purchase_return.post'],[count.id,'stocktake.balance']] as const)
+    expect(await db.selectFrom('audit_logs').select('id').where('entity_id','=',entity).where('action','=',action).execute()).toHaveLength(1);
+});
