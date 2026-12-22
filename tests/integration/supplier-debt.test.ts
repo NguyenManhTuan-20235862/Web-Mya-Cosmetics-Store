@@ -47,7 +47,7 @@ beforeAll(async()=>{
  const old=await receipt('PN-LEGACY',false);
  const before=await db.selectFrom('documents').select('snapshot').where('receipt_id','=',old).executeTakeFirstOrThrow();
  const stock=await db.selectFrom('stock_balances').selectAll().execute();expect(stock).toMatchObject([{product_id:product,on_hand:1}]);
- for(const m of [migrations['067_supplier_debt_ledger'],migrations['068_supplier_debt_refund']])await db.transaction().execute(trx=>m.up(trx as unknown as Parameters<typeof m.up>[0]));
+ for(const m of [migrations['067_supplier_debt_ledger'],migrations['068_supplier_debt_refund'],migrations['082_supplier_debt_reversals']])await db.transaction().execute(trx=>m.up(trx as unknown as Parameters<typeof m.up>[0]));
  expect(await db.selectFrom('documents').select('snapshot').where('receipt_id','=',old).executeTakeFirstOrThrow()).toEqual(before);
  expect(await db.selectFrom('stock_balances').selectAll().execute()).toEqual(stock);
  await receipt('PN-NEW',true);
@@ -122,4 +122,67 @@ it('bank preview only in fixture, refuses depleted bank atomically',async()=>{
  expect(await db.selectFrom('purchase_receipts').select('status').where('id','=',draft.id).executeTakeFirstOrThrow()).toEqual({status:'DRAFT'});
  expect(await db.selectFrom('stock_movements').select('id').where('document_id','=',draft.id).execute()).toEqual([]);
  expect(await db.selectFrom('documents').select('id').where('receipt_id','=',id).execute()).toHaveLength(1);
+});
+
+
+const cashVoid=(id:string,input:object,cookie=adminCookie)=>app.inject({method:'POST',url:'/api/v1/cashbook/vouchers/'+id+'/void',payload:input,headers:{cookie,origin}});
+const supplierVoid=(operationId:string,input:object,cookie=adminCookie)=>app.inject({method:'POST',url:url()+'/'+operationId+'/void',payload:input,headers:{cookie,origin}});
+const reversalInput=()=>({requestId:randomUUID(),confirmed:true,reason:'Ghi nhầm phiếu'});
+it('151.4 source-only repayment reversal restores debt and exactly one cash voucher, blocks duplicate and erroneous direct cashbook void',async()=>{
+ const {rows:[payment]}=await sql<{id:string;voucher:string}>`select o.id,c.id as voucher from supplier_debt_operations o join cashbook_cash_entries c on c.supplier_debt_operation_id=o.id
+   where o.supplier_id=${supplier} and o.kind='PAYMENT' and o.amount_vnd=-30`.execute(db);
+ const request=reversalInput();
+ expect((await cashVoid(payment!.voucher,request)).json().code).toBe('CASH_SOURCE_ONLY');
+ expect((await supplierVoid(payment!.id,request,staffCookie)).statusCode).toBe(403);
+ const result=await supplierVoid(payment!.id,request);expect(result.statusCode,result.body).toBe(200);expect(result.json().amountVnd).toBe('30');
+ expect((await supplierVoid(payment!.id,request)).json()).toEqual(result.json());
+ expect((await supplierVoid(payment!.id,reversalInput())).statusCode).toBe(409);
+ expect((await get()).json().debtVnd).toBe('30');
+ const ledger=(await get(url()+'?kind=REVERSAL')).json();
+ expect(ledger.items[0]).toMatchObject({amountVnd:'30',balanceVnd:'30',kind:'REVERSAL',voidable:false});
+ expect((await get(url()+'?kind=PAYMENT')).json().items).toContainEqual(expect.objectContaining({id:payment!.id,cancelled:true,voidable:false}));
+ const cash=await get('/api/v1/cashbook/vouchers/'+payment!.voucher);expect(cash.json()).toMatchObject({cancelled:true});
+ expect((await get('/api/v1/cashbook/reconciliation')).json().checks.brokenReversals).toBe(0);
+});
+it('151.4 refund reversal from cashbook restores negative supplier debt, reopens return credit, preserves source and rolls back insufficient fund',async()=>{
+ const {rows:[refund]}=await sql<{id:string;voucher:string;source:string}>`select o.id,c.id as voucher,o.purchase_return_id as source from supplier_debt_operations o
+   join cashbook_cash_entries c on c.supplier_debt_operation_id=o.id where o.kind='REFUND' and o.amount_vnd=100`.execute(db);
+ const before=await db.selectFrom('purchase_returns').selectAll().where('id','=',refund!.source).executeTakeFirstOrThrow();
+ const {rows:[b]}=await sql<{amount:string}>`select sum(amount_vnd)::text as amount from cashbook_cash_entries where account_id=${bank}`.execute(db);
+ await createManualVoucher(db,actor,{requestId:randomUUID(),confirmed:true,amountVnd:(BigInt(b!.amount)-10n).toString(),note:'Quỹ thử thiếu tiền',accountId:bank,direction:'expense',counterparty:'Fixture'});
+ const request=reversalInput();
+ expect((await cashVoid(refund!.voucher,request)).json().code).toBe('CASH_BALANCE_INSUFFICIENT');
+ expect((await get()).json().debtVnd).toBe('30');
+ expect((await get('/api/v1/cashbook/vouchers/'+refund!.voucher)).json().cancelled).toBe(false);
+ await createManualVoucher(db,actor,{requestId:randomUUID(),confirmed:true,amountVnd:'100',note:'Bổ sung tiền thử',accountId:bank,direction:'receipt',counterparty:'Fixture'});
+ const result=await cashVoid(refund!.voucher,request);expect(result.statusCode,result.body).toBe(200);expect(result.json().amountVnd).toBe('-100');
+ expect((await cashVoid(refund!.voucher,request)).json()).toEqual(result.json());
+ expect((await cashVoid(refund!.voucher,reversalInput())).statusCode).toBe(409);
+ const state=(await get()).json();expect(state.debtVnd).toBe('-70');
+ expect(state.refundSources).toContainEqual(expect.objectContaining({id:refund!.source,remainingVnd:'100'}));
+ expect(await db.selectFrom('purchase_returns').selectAll().where('id','=',refund!.source).executeTakeFirstOrThrow()).toEqual(before);
+ const check=await get('/api/v1/cashbook/reconciliation');expect(check.statusCode,check.body).toBe(200);expect(check.json().checks.brokenReversals).toBe(0);
+});
+it('DB rejects detached supplier reversal or direct modifications to original debt/cash',async()=>{
+ const {rows:[source]}=await sql<{op:string;voucher:string}>`select o.id as op,c.id as voucher from supplier_debt_operations o join cashbook_cash_entries c on c.supplier_debt_operation_id=o.id
+   where o.kind='PAYMENT' and o.amount_vnd=-71`.execute(db);
+ await expect(sql`update supplier_debt_operations set reason='changed' where id=${source!.op}`.execute(db)).rejects.toMatchObject({code:'23514'});
+ await expect(sql`update cashbook_cash_entries set note='changed' where id=${source!.voucher}`.execute(db)).rejects.toMatchObject({code:'23514'});
+ await expect(sql`insert into supplier_debt_operations(supplier_id,code,kind,amount_vnd,actor_id,posted_at,reason,account_id,reverses_id)
+   values(${supplier},'DETACHED','REVERSAL',71,${actor},now(),'detached',${bank},${source!.op})`.execute(db)).rejects.toMatchObject({code:'23514'});
+ await expect(sql`insert into supplier_debt_operations(supplier_id,code,kind,amount_vnd,actor_id,posted_at,reason,account_id,reverses_id)
+   values(${supplier},'WRONG','REVERSAL',70,${actor},now(),'wrong',${bank},${source!.op})`.execute(db)).rejects.toMatchObject({code:'23514'});
+ expect((await get()).json().debtVnd).toBe('-70');
+});
+it('bank suggestions only from configured codes; allow Admin internal code with valid format, preserve leading zero',async()=>{
+ const accounts='/api/v1/cashbook/accounts';
+ const before=(await get(accounts)).json().banks;
+ expect(before).not.toContain('TESTCODE');
+ const input={requestId:randomUUID(),kind:'BANK',name:'Quỹ nội bộ',note:'',bankCode:'testcode',bankNumber:'000111',holder:'Test',isDefault:false};
+ const created=await app.inject({method:'POST',url:accounts,payload:input,headers:{cookie:adminCookie,origin}});
+ expect(created.statusCode,created.body).toBe(201);
+ const after=(await get(accounts)).json();
+ expect(after.banks).toEqual(expect.arrayContaining(['TESTCODE','VCB']));
+ expect(after.accounts).toContainEqual(expect.objectContaining({id:created.json().id,bankCode:'TESTCODE',bankNumber:'000111'}));
+ expect((await app.inject({method:'POST',url:accounts,payload:{...input,requestId:randomUUID(),bankCode:'BAD CODE'},headers:{cookie:adminCookie,origin}})).statusCode).toBe(422);
 });

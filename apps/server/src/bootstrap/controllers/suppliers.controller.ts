@@ -1,3 +1,4 @@
+import {supplierVoidInput,voidSupplierOperation} from '../../modules/parties/supplier-debt-reversal.js';
 import { listSupplierDebt, postSupplierDebt, supplierDebtInput, supplierDebtQuery, supplierFinance, supplierFinanceQuery } from '../../modules/parties/supplier-debt.js';
 import { Body, Controller, Get, Header, HttpCode, Inject, Param, Patch, Post, Put, Query, Req, Res } from '@nestjs/common';
 import type { FastifyReply, FastifyRequest } from 'fastify';
@@ -69,6 +70,12 @@ export class SuppliersController {
   async supplierDebtPost(@Req() req:FastifyRequest,@Param('id') id:string,@Body() body:unknown) {
     const actor=await this.debtAdmin(req,true);
     return postSupplierDebt(this.db,actor.id,parse(z.uuid(),id),parse(supplierDebtInput,body));
+  }
+
+  @Post('api/v1/suppliers/:id/debt/:operationId/void') @HttpCode(200)
+  async supplierDebtVoid(@Req() req:FastifyRequest,@Param('id') id:string,@Param('operationId') operationId:string,@Body() body:unknown) {
+    const actor=await this.debtAdmin(req,true);
+    return voidSupplierOperation(this.db,actor.id,parse(z.uuid(),id),parse(z.uuid(),operationId),parse(supplierVoidInput,body));
   }
 
   @Get('api/v1/suppliers/:id') async supplierDetail(@Req() req: FastifyRequest, @Param('id') id: string) {

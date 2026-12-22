@@ -4,10 +4,9 @@ import type { Schema } from '../../platform/db.js';
 import { Problem } from '../../platform/problem.js';
 import { auditCash, cashBalance, cashId, cashOperation, cashText, cashVersion, type CashTrx } from './operations.js';
 
-// Internal picker codes, not an exhaustive bank directory or external verification.
-const banks = ['ACB','AGRIBANK','BIDV','MB','SACOMBANK','TECHCOMBANK','TPBANK','VPBANK','VCB','VIETINBANK'] as const;
+// No approved bank directory yet. Codes are internal labels entered by Admin; existing accounts offer suggestions only.
 const name = cashText(120).refine(v => v.length > 0);
-const bank = { bankCode: z.enum(banks), bankNumber: z.string().trim().regex(/^[0-9]{4,34}$/u), holder: name };
+const bank = { bankCode: z.string().trim().toUpperCase().regex(/^[A-Z0-9]{2,18}$/u), bankNumber: z.string().trim().regex(/^[0-9]{4,34}$/u), holder: name };
 export const createFundInput = z.discriminatedUnion('kind', [
   z.strictObject({ requestId: cashId, kind: z.literal('CASH'), name, warehouseId: cashId, note: cashText(500) }),
   z.strictObject({ requestId: cashId, kind: z.literal('BANK'), name, ...bank, note: cashText(500), isDefault: z.boolean() }),
@@ -25,7 +24,7 @@ export async function listFundSettings(db: Kysely<Schema>) {
     sql<Account>`select ${fields} from cashbook_cash_accounts order by created_at desc nulls last,id`.execute(db),
     db.selectFrom('warehouses').select(['id','name']).where('active','=',true).orderBy('name').execute(),
   ]);
-  return { accounts: accounts.rows, warehouses, banks: [...banks] };
+  return { accounts: accounts.rows, warehouses, banks: [...new Set(accounts.rows.flatMap(row=>row.bankCode?[row.bankCode]:[]))].sort() };
 }
 async function lockedSettings(trx: CashTrx) {
   await sql`select pg_advisory_xact_lock(hashtextextended('mya:cashbook:settings',0))`.execute(trx);
