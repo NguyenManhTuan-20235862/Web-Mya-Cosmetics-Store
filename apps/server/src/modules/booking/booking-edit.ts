@@ -1,4 +1,4 @@
-import {priceSalesDocument,type SalesPricingSnapshot} from '../sales/sales-discount.js';
+import {priceSalesDocument,type SalesPricingSnapshot} from '../../platform/sales-pricing.js';
 import { availableDepositAmount, bookingDeposits } from '../cashbook/booking-deposits.js';
 import { createHash } from 'node:crypto';
 import { sql, type Kysely } from 'kysely';

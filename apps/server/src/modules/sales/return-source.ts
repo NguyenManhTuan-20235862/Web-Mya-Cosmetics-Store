@@ -1,4 +1,4 @@
-import {salesRefundForQuantity} from './sales-discount.js';
+import {salesRefundForQuantity} from '../../platform/sales-pricing.js';
 import {sql,type Kysely,type Transaction} from 'kysely';
 import {z} from 'zod';
 import type {Schema} from '../../platform/db.js';

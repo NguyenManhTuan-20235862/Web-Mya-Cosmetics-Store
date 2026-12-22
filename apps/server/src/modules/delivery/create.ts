@@ -1,7 +1,7 @@
 import {invoicePaymentsInput,paymentTotal,prepareInvoicePayments,postInvoicePayments} from './invoice-payments.js';
 import {allocateDeliveryDeposits,availableDepositAmount,bookingDeposits} from '../cashbook/booking-deposits.js';
-import {type SalesPricingSnapshot} from '../sales/sales-discount.js';
-import {priceSalesDocument,salesDiscountInput} from '../sales/sales-discount.js';
+import {type SalesPricingSnapshot} from '../../platform/sales-pricing.js';
+import {priceSalesDocument,salesDiscountInput} from '../../platform/sales-pricing.js';
 import {createHash,randomUUID} from 'node:crypto';
 import {sql,type Kysely,type Transaction} from 'kysely';
 import {z} from 'zod';
