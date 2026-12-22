@@ -1,3 +1,4 @@
+import {fetchCustomerDebt} from '../customers/CustomerDebt.js';
 import {useState} from 'react';
 import {useQuery} from '@tanstack/react-query';
 import {Link,useSearchParams} from 'react-router';
@@ -49,6 +50,8 @@ function PosCart({initial}:{initial:Mode}) {
     if(!r.data) throw new Error(r.error?.detail??'Không tải được khách.');
     return r.data.items;
   }});
+  const debt=useQuery({queryKey:['customer-debt','pos',customer?.id],enabled:!!customer,retry:false,gcTime:0,
+    queryFn:({signal})=>fetchCustomerDebt(customer!.id,signal)});
   const total=lines.reduce((sum,l)=>sum+BigInt(l.unitPriceVnd!)*BigInt(l.quantity),0n);
   const demand=new Map<string,number>();
   for(const l of lines) demand.set(l.productId,(demand.get(l.productId)??0)+l.quantity*l.factor);
@@ -79,6 +82,7 @@ function PosCart({initial}:{initial:Mode}) {
     {items.error&&<p role="alert">{items.error.message}</p>}
     {customers.error&&<p role="alert">{customers.error.message}</p>}
     <p>Khách: {customer?customer.code+' · '+customer.name:'Khách lẻ'} {customer&&<button type="button" onClick={()=>setCustomer(undefined)}>Bỏ chọn khách</button>}</p>
+    {customer&&<p role="status">{debt.data?'Số dư POS ghi nhận: '+formatVnd(debt.data.ledgerBalanceVnd)+' · Nợ có thể thu: '+formatVnd(debt.data.receivableVnd)+' (chưa gồm COD và nguồn chưa đối chiếu)'+(!debt.data.openingVerified?' · Chưa xác nhận số dư đầu kỳ.':''):debt.isError?'Không đối chiếu được số nợ POS.':'Đang tải nợ POS.'}</p>}
     {customers.data?.length?<ul>{customers.data.map(c=><li key={c.id}><button type="button" onClick={()=>{setCustomer(c);setName('');}}>{c.code} · {c.name}</button></li>)}</ul>:null}
     {items.data&&<section aria-label="Hàng có thể chọn">{items.data.length===0&&<p>Không tìm thấy hàng.</p>}
       <ul>{items.data.map(i=><li key={lineKey(i)}><button type="button" disabled={i.unitPriceVnd===null} onClick={()=>add(i)}>

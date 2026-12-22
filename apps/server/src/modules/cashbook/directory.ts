@@ -18,8 +18,8 @@ type Row = { id: string; accountId: string; accountName: string; code: string; a
 type Totals = { openingVnd: string; receivedVnd: string; paidVnd: string; balanceVnd: string };
 const select = sql`e.id,e.account_id as "accountId",coalesce(e.account_name_snapshot,a.name) as "accountName",e.code,e.amount_vnd::text as "amountVnd",
   e.posted_at as "postedAt", coalesce(e.entry_kind,case when i.id is not null then 'POS_INVOICE' when s.id is not null then 'POS_RETURN'
-  else 'PURCHASE_RECEIPT' end) as "sourceKind",coalesce(i.id,s.id,p.id,e.transfer_id,e.booking_id,e.reverses_id,shipment.id,debt.id,e.id) as "sourceId",
-  coalesce(i.code,s.code,p.code,b.code,original.code,shipment.code,debt.code) as "sourceCode",e.note,e.counterparty,
+  else 'PURCHASE_RECEIPT' end) as "sourceKind",coalesce(i.id,s.id,p.id,e.transfer_id,e.booking_id,e.reverses_id,shipment.id,debt.id,e.customer_debt_receipt_id,e.id) as "sourceId",
+  coalesce(i.code,s.code,p.code,b.code,original.code,shipment.code,debt.code,case when e.customer_debt_receipt_id is not null then e.code end) as "sourceCode",e.note,e.counterparty,
   exists(select 1 from cashbook_cash_entries reversal where reversal.reverses_id=e.id) as cancelled,
   e.account_name_snapshot is not null as "hasAccountSnapshot"`;
 const joins = sql`from cashbook_cash_entries e join cashbook_cash_accounts a on a.id=e.account_id

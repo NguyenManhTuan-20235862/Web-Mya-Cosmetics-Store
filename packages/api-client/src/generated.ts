@@ -4,6 +4,209 @@
  */
 
 export interface paths {
+    "/api/v1/customers/{id}/debt": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lịch sử công nợ POS và phân bổ (Admin, môi trường thử cô lập) */
+        get: {
+            parameters: {
+                query?: {
+                    from?: string;
+                    to?: string;
+                };
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CustomerDebtSummary"];
+                    };
+                };
+                /** @description Không có quyền hoặc dữ liệu không hợp lệ */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/customers/{id}/debt/receipts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Công nợ khách hàng (Admin, kiểm Origin, môi trường thử cô lập) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CustomerDebtCollectInput"];
+                };
+            };
+            responses: {
+                /** @description Thành công */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CustomerDebtCollectResult"];
+                    };
+                };
+                /** @description Không có quyền hoặc dữ liệu không hợp lệ */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/customers/{id}/debt/allocations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Công nợ khách hàng (Admin, kiểm Origin, môi trường thử cô lập) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CustomerDebtAllocateInput"];
+                };
+            };
+            responses: {
+                /** @description Thành công */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CustomerDebtAllocateResult"];
+                    };
+                };
+                /** @description Không có quyền hoặc dữ liệu không hợp lệ */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/customers/{id}/debt/adjustments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Công nợ khách hàng (Admin, kiểm Origin, môi trường thử cô lập) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CustomerDebtAdjustInput"];
+                };
+            };
+            responses: {
+                /** @description Thành công */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CustomerDebtAdjustResult"];
+                    };
+                };
+                /** @description Không có quyền hoặc dữ liệu không hợp lệ */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/reports/snapshots/{id}/export": {
         parameters: {
             query?: never;
@@ -11527,6 +11730,102 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        CustomerDebtSummary: {
+            /** @enum {string} */
+            scope: "POS_ONLY";
+            openingVerified: boolean;
+            ledgerBalanceVnd: string;
+            receivableVnd: string;
+            invoices: {
+                /** Format: uuid */
+                invoiceId: string;
+                code: string;
+                /** Format: date-time */
+                postedAt: string;
+                remainingVnd: string;
+            }[];
+            unapplied: {
+                /** Format: uuid */
+                id: string;
+                code: string;
+                remainingVnd: string;
+            }[];
+            history: {
+                /** Format: uuid */
+                id: string;
+                code: string;
+                kind: string;
+                /** Format: date-time */
+                postedAt: string;
+                amountVnd: string;
+                balanceVnd: string;
+            }[];
+        };
+        CustomerDebtCollectInput: {
+            /** Format: uuid */
+            requestId: string;
+            /** Format: uuid */
+            accountId: string;
+            amountVnd: string;
+            reason: string;
+            /** @enum {boolean} */
+            confirmed: true;
+            allocations?: {
+                /** Format: uuid */
+                invoiceId: string;
+                amountVnd: string;
+            }[];
+        };
+        CustomerDebtCollectResult: {
+            /** Format: uuid */
+            receiptId: string;
+            /** Format: uuid */
+            voucherId: string;
+            code: string;
+            amountVnd: string;
+            allocations: {
+                /** Format: uuid */
+                invoiceId: string;
+                amountVnd: string;
+            }[];
+            unappliedVnd: string;
+        };
+        CustomerDebtAllocateInput: {
+            /** Format: uuid */
+            requestId: string;
+            /** Format: uuid */
+            receiptId: string;
+            allocations: {
+                /** Format: uuid */
+                invoiceId: string;
+                amountVnd: string;
+            }[];
+        };
+        CustomerDebtAllocateResult: {
+            /** Format: uuid */
+            receiptId: string;
+            allocations: {
+                /** Format: uuid */
+                invoiceId: string;
+                amountVnd: string;
+            }[];
+            unappliedVnd: string;
+        };
+        CustomerDebtAdjustInput: {
+            /** Format: uuid */
+            requestId: string;
+            expectedBalanceVnd: string;
+            targetBalanceVnd: string;
+            reason: string;
+            /** @enum {boolean} */
+            confirmed: true;
+        };
+        CustomerDebtAdjustResult: {
+            /** Format: uuid */
+            id: string;
+            amountVnd: string;
+            balanceVnd: string;
+        };
         ReportSampleExport: {
             /** @enum {string} */
             format: "xlsx" | "csv" | "pdf" | "print";

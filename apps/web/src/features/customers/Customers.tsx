@@ -1,3 +1,4 @@
+import { CustomerDebt } from './CustomerDebt.js';
 import { Fragment, useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
 import { TableExport } from '../products/ProductCatalogExport.js';
@@ -85,9 +86,9 @@ function CustomerDetail({ id, accountId, canReadContact, edit, canEditAddress, c
     {canReadContact && <CustomerLocations id={id} accountId={accountId} canEdit={canEditAddress} />}</>;
 }
 
-export function Customers({ accountId, canReadContact, canCreate, canEdit, canEditAddress, canDeactivate, canReactivate, canExport, canManageSettings }: {
+export function Customers({ accountId, canReadContact, canCreate, canEdit, canEditAddress, canDeactivate, canReactivate, canExport, canManageSettings, debtEnabled=false }: {
   accountId: string; canReadContact: boolean; canCreate: boolean; canEdit: boolean;
-  canEditAddress: boolean; canDeactivate: boolean; canReactivate: boolean; canExport: boolean; canManageSettings: boolean;
+  canEditAddress: boolean; canDeactivate: boolean; canReactivate: boolean; canExport: boolean; canManageSettings: boolean; debtEnabled?: boolean;
 }) {
   const cache = useQueryClient();
   const [selected, setSelected] = useState<string[]>([]);
@@ -193,6 +194,7 @@ export function Customers({ accountId, canReadContact, canCreate, canEdit, canEd
                     <h2>Thông tin hồ sơ</h2><CustomerDetail id={row.id} accountId={accountId} canReadContact={canReadContact} canEditAddress={canEditAddress}
                       canDeactivate={canDeactivate} canReactivate={canReactivate}
                       edit={canEdit ? (customer => { setNotice(''); setEditor({ customer }); }) : undefined} />
+                    {debtEnabled&&<CustomerDebt id={row.id} accountId={accountId}/>}
                   </section></td></tr>}
                 </Fragment>)}
               </tbody>
