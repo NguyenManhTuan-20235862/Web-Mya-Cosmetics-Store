@@ -114,6 +114,17 @@ Xem [bằng chứng và điều kiện nghiệm thu từng mục](../archive/sta
 - [ ] **HH35** — Tab Hàng hóa cùng loại có mã, tên, giá, tồn và Khách đặt của SKU con. **Một phần đã kiểm chứng:** xem SKU đang mở và các SKU cùng nhóm đang hoạt động, kể cả khi bảng chính lọc còn một mã. Có mã, tên, giá đã lưu, tồn từng SKU và tổng theo đơn vị cơ bản. Tách riêng số SKU chưa gán đơn vị. Đã kiểm cột Khách đặt theo từng SKU con trên nguồn Phiếu đặt local; đã kiểm phần chuyển hóa đơn tại quầy trên fixture; chưa nối Origin/giao hàng.
 - [ ] **HH36** — Dự kiến hết hàng từ lượng bán ròng 30 ngày lịch đã kết thúc, kèm lọc preset/khoảng ngày. **Đã kiểm phần tính 30 ngày lịch, giờ Việt Nam và bộ đọc POS tiền mặt nội bộ. Chưa bật trên giao diện vì nguồn Sales/Return chưa đủ độ phủ.** Công thức ở §17.5.
 
+### Chặng 148 · BE-11 / FE-10 — Thẻ kho (23/12/2026)
+
+Kiểm thử trên máy local với dữ liệu tổng hợp, chưa nghiệm thu chủ shop. UI giữ 100 biến động; xuất đủ lịch sử SKU tối đa 50.000 dòng, quá giới hạn trả 422 EXPORT_ROW_LIMIT, không sinh file hoặc audit thành công. Không thay đổi cờ phát hành.
+
+| Mã | Tiêu chí | Kết quả local | Bằng chứng |
+|---|---|---|---|
+| BE-11 | PRD-AC-11/12: đúng SKU và thứ tự, mở chứng từ theo quyền, giá vốn Admin, XLSX/CSV đầy đủ; BOM, chống công thức và audit | Đạt phần xuất/đọc đang bật; chưa có điều chỉnh giá vốn độc lập | [receipt-history-http.test.ts](../../tests/integration/receipt-history-http.test.ts): 6/6, gồm 101 dòng, đúng ngưỡng 50.000, vượt ngưỡng, Staff và nguồn chứng từ; [local-pos-source.test.ts](../../tests/integration/local-pos-source.test.ts) |
+| FE-10 | PRD-AC-06/11/12: một SKU mở, giữ 100 dòng UI, tải hai format và quyền | Đạt phần đã bật trên bản thử | [product-details-workflow.spec.ts](../../tests/ui/product-details-workflow.spec.ts), [stock-ledger-receipt.spec.ts](../../tests/ui/stock-ledger-receipt.spec.ts), [stock-ledger-export.spec.ts](../../tests/e2e/stock-ledger-export.spec.ts) đạt trên DB thử riêng |
+
+Sinh OpenAPI client, lint, typecheck, build và diff check đạt. Còn dự báo hết hàng (BE-21), quyết định điều chỉnh giá vốn độc lập và kiểm trên môi trường phát hành; không đóng BE-11/FE-10 chỉ vì hồi quy local đạt. Không ghi trạng thái nghiệm thu vào Schedule.
+
 ## 4. Thao tác hàng hóa theo [ADR 0011](../adr/0011-product-deferred-actions.md) — FT-PROD-010
 
 - [x] **HH37** — Đã nghiệm thu local ngày 16/12/2026: Admin kiểm điều kiện và nhập lại đúng mã để xóa từng SKU. Chặn tồn khác 0, mọi dòng chứng từ không theo trạng thái và SKU có lịch sử kho. Ghi snapshot trước xóa, dọn ảnh qua worker và chỉ dọn Product khi hết SKU. Production vẫn tắt.
