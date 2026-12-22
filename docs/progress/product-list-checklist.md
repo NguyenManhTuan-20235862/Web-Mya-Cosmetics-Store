@@ -123,6 +123,17 @@ Xem [bằng chứng và điều kiện nghiệm thu từng mục](../archive/sta
 
 Liên kết kênh bán, âm lịch, tích điểm, nhãn hàng, đa kho và quản lý lô/HSD nằm ngoài phạm vi màn này. Chỉ Inventory được ghi biến động tồn.
 
+### Chặng 148 · BE-42 / FE-40 — Ngừng/Kích hoạt, Xóa, Xuất (23/12/2026)
+
+Hồi quy trên database thử, không bật cờ production. [ADR 0011](../adr/0011-product-deferred-actions.md) thay phần PRD-AC-53 cũ: mở Xóa có điều kiện, Ngừng/Kích hoạt và Xuất; In tem và Import vẫn hoãn.
+
+| Mã | Tiêu chí | Kết quả local | Bằng chứng |
+|---|---|---|---|
+| BE-42 | SKU ngừng không bán mới, vẫn nhập/kiểm kho; xóa SKU có chứng từ nháp trả 409; tới 100 SKU/lần, lỗi rollback; xuất theo bộ lọc và quyền, không cắt quá 50.000 | Đạt phần local/thử | [catalog-settings-http.test.ts](../../tests/integration/catalog-settings-http.test.ts): HH37–40, quyền, giới hạn, rollback và audit; [stocktake-drafts.test.ts](../../tests/integration/stocktake-drafts.test.ts): SKU ngừng; [local-pos-source.test.ts](../../tests/integration/local-pos-source.test.ts), [booking-demand.test.ts](../../tests/integration/booking-demand.test.ts): chặn bán SKU ngừng |
+| FE-40 | PRD-AC-53 theo ADR 0011: xác nhận từng SKU/nhóm/hàng loạt; lý do chặn xóa; xuất XLSX/CSV đủ trang | Đạt phần local/thử | [product-business-status.spec.ts](../../tests/e2e/product-business-status.spec.ts), [product-bulk-status.spec.ts](../../tests/e2e/product-bulk-status.spec.ts), [product-delete.spec.ts](../../tests/e2e/product-delete.spec.ts), [product-export.spec.ts](../../tests/e2e/product-export.spec.ts) 4/4 trên DB riêng |
+
+Không sửa hành vi đã đạt hồi quy. Chưa kiểm trên website/Origin và bán, trả trên môi trường thật; không đóng BE-42/FE-40 và không đánh dấu nghiệm thu. Điều kiện phát hành vẫn theo ADR.
+
 ## 5. Nghiệm thu màn
 
 - [x] **HH41** — Đã kiểm quyền trên [29 API nghiệp vụ](../../tests/integration/rbac.test.ts#L97), gồm Origin, giới hạn trường, thu hồi trong phiên và phiếu được giao. [Chuyển vai trò cũ](../../tests/integration/account-permissions.test.ts), audit, chống trùng, đồng thời, rollback và sinh lại client đạt cho các luồng đang bật. Kiểm lại khi mở nghiệp vụ mới.
