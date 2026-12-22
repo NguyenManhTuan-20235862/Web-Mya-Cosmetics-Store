@@ -1,8 +1,10 @@
 import { createHash, randomUUID } from 'node:crypto';
+import { setTimeout as delay } from 'node:timers/promises';
+import { up as installBalancedGuard, down as uninstallBalancedGuard } from '../../apps/server/migrations/066-stocktake-balanced-immutable.js';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { createApp } from '../../apps/server/src/bootstrap/app.js';
 import type { Config } from '../../apps/server/src/platform/config.js';
-import { makeDb } from '../../apps/server/src/platform/db.js';
+import { makeDb, sql } from '../../apps/server/src/platform/db.js';
 import { postStock } from '../../apps/server/src/modules/inventory/post.js';
 import { migrate } from '../../apps/server/src/platform/migrations.js';
 import { Storage } from '../../apps/server/src/platform/storage.js';
@@ -135,6 +137,104 @@ it('keeps valuations Admin-only; binds previews, finalizes once and stores exact
   ] });
   expect(await db.selectFrom('stock_movements').select('id').where('document_id','=',row.id).execute()).toHaveLength(2);
 });
+
+it('enforces finalized stocktake immutability in PostgreSQL and permits an audited note edit', async () => {
+  const product = await sku(2, '50');
+  const other = await sku();
+  const row = await draft([{ productId: product.id, version: 1, actual: 3 }]);
+  const input = { expectedVersion: row.version };
+  const preview = await action(row.id, 'balance-preview', input);
+  expect(preview.statusCode, preview.body).toBe(200);
+  const command = { ...input, previewToken: preview.json().previewToken, operationId: randomUUID() };
+  expect((await action(row.id, 'balance', command)).statusCode).toBe(200);
+  const readHeader = () => db.selectFrom('stocktakes').selectAll().where('id','=',row.id).executeTakeFirstOrThrow();
+  const readLines = () => db.selectFrom('stocktake_lines').selectAll().where('stocktake_id','=',row.id).execute();
+  const readBalances = () => db.selectFrom('stock_balances').selectAll().where('product_id','=',product.id).execute();
+  const readMovements = () => db.selectFrom('stock_movements').selectAll().where('document_id','=',row.id).execute();
+  const header = await readHeader();
+  const lines = await readLines();
+  const balances = await readBalances();
+  const movements = await readMovements();
+  const line = lines[0]!;
+  const headerError = { code: '23514', constraint: 'stocktake_balanced_immutable' };
+  const lineError = { code: '23514', constraint: 'stocktake_balanced_lines_immutable' };
+
+  // These writes bypass the HTTP layer; both replacement header states would
+  // previously have satisfied the final-state CHECK constraint.
+  for (const status of ['CANCELLED','DRAFT']) {
+    await expect(sql`update stocktakes set status=${status}, final_snapshot=null,
+      cancel_reason=${status === 'CANCELLED' ? 'Sửa trái phép' : null},
+      finalized_at=${status === 'CANCELLED' ? header.finalized_at : null},
+      finalized_by=${status === 'CANCELLED' ? header.finalized_by : null},
+      final_operation_id=null, final_input_hash=null where id=${row.id}`.execute(db)).rejects.toMatchObject(headerError);
+  }
+  await expect(sql`update stocktakes set final_snapshot='{}'::jsonb where id=${row.id}`.execute(db)).rejects.toMatchObject(headerError);
+  await expect(db.updateTable('stocktakes').set({ code: 'CHANGED' }).where('id','=',row.id).execute()).rejects.toMatchObject(headerError);
+  await expect(db.updateTable('stocktakes').set({ note: 'No version' }).where('id','=',row.id).execute()).rejects.toMatchObject(headerError);
+  await expect(db.deleteFrom('stocktakes').where('id','=',row.id).execute()).rejects.toMatchObject(headerError);
+  await expect(db.updateTable('stocktake_lines').set({ actual_quantity: 100 }).where('id','=',line.id).execute()).rejects.toMatchObject(lineError);
+  await expect(db.deleteFrom('stocktake_lines').where('id','=',line.id).execute()).rejects.toMatchObject(lineError);
+  const otherDraft = await draft([{ productId: other.id, version: 0, actual: 0 }]);
+  const otherLine = await db.selectFrom('stocktake_lines').selectAll().where('stocktake_id','=',otherDraft.id).executeTakeFirstOrThrow();
+  await expect(db.insertInto('stocktake_lines').values({ ...otherLine, id: randomUUID(),stocktake_id: row.id,position: 1 }).execute()).rejects.toMatchObject(lineError);
+  await expect(db.updateTable('stocktake_lines').set({ stocktake_id: otherDraft.id, position: 1 }).where('id','=',line.id).execute()).rejects.toMatchObject(lineError);
+  await expect(db.updateTable('stocktake_lines').set({ stocktake_id: row.id, position: 1 }).where('id','=',otherLine.id).execute()).rejects.toMatchObject(lineError);
+  expect(await readHeader()).toEqual(header);
+  expect(await readLines()).toEqual(lines);
+
+  const note = await app.inject({ method:'PATCH',url: path + '/' + row.id + '/note',
+    headers: { origin, cookie:cookie.admin!, 'content-type':'application/json' },
+    payload: JSON.stringify({ expectedVersion: header.version, note:'Ghi chú sau cân bằng' }) });
+  expect(note.statusCode, note.body).toBe(200);
+  const changed = await readHeader();
+  expect(changed).toEqual({ ...header, note:'Ghi chú sau cân bằng',version:header.version+1,updated_at:changed.updated_at });
+  expect(await readLines()).toEqual(lines);
+  expect(await readBalances()).toEqual(balances);
+  expect(await readMovements()).toEqual(movements);
+  expect(await db.selectFrom('audit_logs').select(['action','details']).where('entity_id','=',row.id).where('action','=','stocktake.note').execute())
+    .toEqual([{ action:'stocktake.note', details:{ before:{note:header.note}, after:{note:'Ghi chú sau cân bằng'} } }]);
+  expect((await action(row.id,'balance',command)).statusCode).toBe(200);
+  expect(await readMovements()).toEqual(movements);
+  // Migration rollback/reapply on an already finalized row is metadata-only.
+  await db.transaction().execute(uninstallBalancedGuard);
+  await db.transaction().execute(installBalancedGuard);
+  expect(await readHeader()).toEqual(changed);
+  expect(await readLines()).toEqual(lines);
+  expect(await readBalances()).toEqual(balances);
+  expect(await readMovements()).toEqual(movements);
+  await expect(db.updateTable('stocktake_lines').set({ actual_quantity: 4 }).where('id','=',line.id).execute()).rejects.toMatchObject(lineError);
+});
+
+it('serializes direct draft line changes with balancing and rejects the stale preview', async () => {
+  const product = await sku(2,'50');
+  const row = await draft([{productId:product.id,version:1,actual:3}]);
+  const input = {expectedVersion:row.version};
+  const preview = await action(row.id,'balance-preview',input);
+  expect(preview.statusCode, preview.body).toBe(200);
+  let balancing: ReturnType<typeof action> | undefined;
+  let blocked = false;
+  await db.transaction().execute(async trx => {
+    const { rows: [backend] } = await sql<{ pid: number }>`select pg_backend_pid() as pid`.execute(trx);
+    await trx.updateTable('stocktake_lines').set({actual_quantity:4}).where('stocktake_id','=',row.id).execute();
+    balancing = action(row.id,'balance',{...input,previewToken:preview.json().previewToken,operationId:randomUUID()});
+    // Observe the actual server-side lock wait, not a timed guess. Without
+    // the line trigger the finalizer can see the old count and post before commit.
+    for (let attempt = 0; attempt < 100; attempt++) {
+      const { rows: [wait] } = await sql<{ blocked: boolean }>`select exists(
+        select 1 from pg_stat_activity where datname = current_database()
+          and ${backend!.pid} = any(pg_blocking_pids(pid))
+      ) as blocked`.execute(root);
+      if (wait?.blocked) { blocked = true; break; }
+      await delay(25);
+    }
+  });
+  expect(blocked).toBe(true);
+  const denied = await balancing!;
+  expect(denied.statusCode, denied.body).toBe(409);
+  expect(denied.json().code).toBe('STOCKTAKE_PREVIEW_CHANGED');
+  expect(await db.selectFrom('stock_movements').select('id').where('document_id','=',row.id).execute()).toEqual([]);
+});
+
 
 it('distinguishes zero from uncounted and lets only the creator or Admin cancel without stock writes', async () => {
   const a = await sku();

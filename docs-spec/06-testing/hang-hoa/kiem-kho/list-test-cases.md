@@ -5,6 +5,8 @@
 
 Chưa chạy test; các ca nghiệp vụ nguồn chỉ khả thi khi dependency đã chốt.
 
+**Chặng 149.1 · quyết định 23/12/2026:** [FT-IC-018](../../../03-feature-specs/hang-hoa/kiem-kho/stocktake-actions.md) hoãn vì không cho sửa tồn trực tiếp tại Hàng hóa. TC-IC-038/039/041/042/044 và EC-IC-027/028 chỉ phần sinh phiếu tự động từ Hàng hóa được ghi Hoãn; các kiểm thử transaction, retry và audit của phiếu kiểm kho thủ công vẫn giữ. Tồn đầu kỳ (TC-IC-040) theo quyết định và dữ liệu mở ở PM-19/DATA-01.
+
 ## Test Cases
 
 | Mã | Given/When | Then |

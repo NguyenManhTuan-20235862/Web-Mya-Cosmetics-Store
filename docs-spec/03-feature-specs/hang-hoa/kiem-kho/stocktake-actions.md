@@ -12,7 +12,7 @@
 | FT-IC-015 | Lưu ghi chú | Baseline |
 | FT-IC-016 | In | Giữ chức năng; mẫu pending |
 | FT-IC-017 | Tìm SKU trong chi tiết | Baseline |
-| FT-IC-018 | Chứng từ tự động | Baseline; phụ thuộc Hàng hóa/Inventory |
+| FT-IC-018 | Chứng từ tự động từ Hàng hóa | Hoãn (chủ dự án xác nhận 23/12/2026, chặng 149.1); lập phiếu kiểm kho thay vì sửa tồn trực tiếp |
 
 ## Chi tiết
 Mở inline ngay tại hàng; chỉ một phiếu mở. Tab Thông tin; xem các trường và cột tại Screen Spec. Tìm mã/tên hàng chỉ lọc bảng con, giữ tổng; click mã SKU mở chi tiết hàng hóa theo quyền. Tồn và giá vốn lịch sử không lấy lại từ hiện tại khi xem phiếu đã cân bằng. Phiếu tạm có giá trị tạm tính nếu hợp lệ.
@@ -44,7 +44,9 @@ Phiếu đã cân bằng chỉ sửa ghi chú. Khóa các trường nghiệp v�
 ## Xuất, cấu hình cột, in
 Tham chiếu FT-COMMON-002/003. Nút xuất trong chi tiết chỉ xuất chi tiết phiếu đó, XLSX/CSV, không phụ thuộc lựa chọn ở bảng. Mẫu in cần mã, trạng thái, người/ngày tạo và cân bằng, dòng hàng tồn/thực tế/lệch, tổng và ghi chú, tên cửa hàng; chữ ký nếu cần (thiết kế mẫu sau). In cả ba trạng thái theo quyền, không thay đổi dữ liệu. Mẫu xuất và in pending.
 
-## Tạo tự động
+## Tạo tự động (hoãn)
+**Quyết định 23/12/2026:** Không cho sửa tồn trực tiếp tại màn Hàng hóa; mọi điều chỉnh thực tế phải lập phiếu kiểm kho riêng. FT-IC-018 không triển khai trong phạm vi hiện tại. Đặc tả tham chiếu sau đây được giữ để xem lại nếu phạm vi sau này thay đổi.
+
 Khi chỉnh tồn trực tiếp từ Hàng hóa, đủ quyền và số tồn thay đổi: tạo phiếu BALANCED và biến động kho trong một giao dịch nguyên tử, chống gửi trùng, ghi nguồn PRODUCT_ADJUSTMENT, người/thời điểm. Không tạo phiếu nếu tồn không đổi hoặc chỉ sửa thông tin khác. Dashboard cập nhật sau commit; một ACT-010, không trùng ACT-009. Tạo SKU mới có tồn ban đầu >0 phải có chứng từ; loại chứng từ và giá vốn ban đầu pending DEP-IC-007. Không ghi nhận doanh thu hoặc mua hàng chỉ vì ghi tồn đầu kỳ.
 
 Xem [BR-IC](../../../04-business-rules/stocktake-rules.md).
