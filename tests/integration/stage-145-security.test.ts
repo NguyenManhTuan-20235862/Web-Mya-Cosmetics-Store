@@ -7,6 +7,9 @@ import type {Config} from '../../apps/server/src/platform/config.js';
 import {makeDb} from '../../apps/server/src/platform/db.js';
 import {migrate} from '../../apps/server/src/platform/migrations.js';
 import {Storage} from '../../apps/server/src/platform/storage.js';
+import {uploadProductImage} from '../../apps/server/src/modules/catalog/product-images.js';
+import {testPng} from '../product-image-fixture.js';
+import {cleanExpiredAuth} from '../../apps/server/src/modules/identity/auth-cleanup.js';
 
 const schema='sec145_'+randomUUID().replaceAll('-','');
 const origin='http://localhost:5173';
@@ -107,6 +110,7 @@ it('OIDC login emits S256, hashed state, nonce and bounded flow; callback reject
     const state=redirect.searchParams.get('state')!;
     const nonce=redirect.searchParams.get('nonce')!;
     expect(redirect.searchParams.get('code_challenge_method')).toBe('S256');
+    expect.soft(redirect.searchParams.get('prompt')).toBe('login');
     expect(redirect.searchParams.get('redirect_uri')).toBe(secureOrigin+'/auth/callback');
     expect(state.length).toBeGreaterThan(20);expect(nonce.length).toBeGreaterThan(20);
     const cookie=String(started.headers['set-cookie']);
@@ -120,6 +124,16 @@ it('OIDC login emits S256, hashed state, nonce and bounded flow; callback reject
     expect(bad.statusCode).toBe(401);expect(tokenRequests).toBe(0);
     expect(await db.selectFrom('oidc_flows').select('state_hash').where('state_hash','=',flow.state_hash).executeTakeFirst()).toBeUndefined();
     expect((await oidcApp.inject({method:'GET',url:'/auth/callback?code=fixture&state='+state,headers:{cookie:'mya_oidc_state='+state}})).statusCode).toBe(401);
+    // Login attempts from the same socket cannot rotate an untrusted forwarded header.
+    for(let i=0;i<29;i++){
+      const accepted=await oidcApp.inject({method:'GET',url:'/auth/login',headers:{'x-forwarded-for':'192.0.2.'+(i+1)}});
+      expect(accepted.statusCode).toBe(302);
+    }
+    const count=await db.selectFrom('oidc_flows').select(eb=>eb.fn.countAll().as('count')).executeTakeFirstOrThrow();
+    const limited=await oidcApp.inject({method:'GET',url:'/auth/login',headers:{'x-forwarded-for':'192.0.2.200'}});
+    expect.soft(limited.statusCode).toBe(429);
+    expect.soft(Number(limited.headers['retry-after'])).toBeGreaterThan(0);
+    expect.soft(await db.selectFrom('oidc_flows').select(eb=>eb.fn.countAll().as('count')).executeTakeFirstOrThrow()).toEqual(count);
   }finally{await oidcApp?.close();await new Promise<void>(resolve=>server.close(()=>resolve()));}
 });
 
@@ -320,4 +334,52 @@ it('denies every reviewed Admin-only route even with all Staff grants and closes
     if(reply.statusCode!==404)failures.push('PROD '+method+' '+path+': '+reply.statusCode);
   }
   expect(failures).toEqual([]);
+});
+
+it('logout revokes Store before returning a fixed Keycloak end-session destination',async()=>{
+  const cookie=await account('STAFF');
+  const response=await dev.inject({method:'POST',url:'/auth/logout?redirect=https://untrusted.invalid',headers:{cookie,origin},payload:{redirect:'https://untrusted.invalid'}});
+  expect(response.statusCode).toBe(204);
+  expect((await dev.inject({method:'GET',url:'/api/v1/session',headers:{cookie}})).statusCode).toBe(401);
+  const target=response.headers['x-mya-logout-url'];
+  expect(typeof target).toBe('string');
+  const url=new URL(String(target));
+  expect(url.origin).toBe(origin);
+  expect(url.pathname).toBe('/protocol/openid-connect/logout');
+  expect(url.searchParams.get('client_id')).toBe('fixture');
+  expect(url.searchParams.get('post_logout_redirect_uri')).toBe(origin+'/');
+  expect([...url.searchParams.keys()].sort()).toEqual(['client_id','post_logout_redirect_uri']);
+});
+
+it('does not store a structurally valid but undecodable product image',async()=>{
+  const actor=await db.selectFrom('users').select('id').where('role','=','ADMIN').executeTakeFirstOrThrow();
+  const writes:string[]=[];
+  const fake={putImage:async(key:string)=>{writes.push(key);},removeImage:async()=>{}};
+  const before=await db.selectFrom('product_images').select(eb=>eb.fn.countAll().as('count')).executeTakeFirstOrThrow();
+  await expect(uploadProductImage(db,fake,actor.id,testPng(0,true))).rejects.toMatchObject({status:422});
+  expect(writes).toEqual([]);
+  expect(await db.selectFrom('product_images').select(eb=>eb.fn.countAll().as('count')).executeTakeFirstOrThrow()).toEqual(before);
+  await expect(uploadProductImage(db,fake,actor.id,testPng())).resolves.toMatchObject({id:expect.any(String)});
+  expect(writes).toHaveLength(1);
+});
+it('purges only expired authentication rows in bounded batches and preserves live sessions',async()=>{
+  const actor=await db.selectFrom('users').select('id').where('role','=','ADMIN').executeTakeFirstOrThrow();
+  const now=new Date();
+  const old=new Date(+now-60_000),future=new Date(+now+60_000);
+  const flowKeys=Array.from({length:502},()=>randomUUID());
+  const sessionKeys=Array.from({length:502},()=>randomUUID());
+  await db.insertInto('oidc_flows').values(flowKeys.map(state_hash=>({state_hash,verifier:'fixture',nonce:'fixture',expires_at:old}))).execute();
+  await db.insertInto('sessions').values(sessionKeys.map(token_hash=>({token_hash,user_id:actor.id,expires_at:old}))).execute();
+  const liveFlow=randomUUID(),liveSession=randomUUID();
+  await db.insertInto('oidc_flows').values({state_hash:liveFlow,verifier:'fixture',nonce:'fixture',expires_at:future}).execute();
+  await db.insertInto('sessions').values({token_hash:liveSession,user_id:actor.id,expires_at:future}).execute();
+  expect(await cleanExpiredAuth(db,now)).toEqual({flows:500,sessions:500});
+  expect((await db.selectFrom('oidc_flows').select('state_hash').where('state_hash','in',flowKeys).execute()).length).toBe(2);
+  expect((await db.selectFrom('sessions').select('token_hash').where('token_hash','in',sessionKeys).execute()).length).toBeGreaterThanOrEqual(2);
+  await cleanExpiredAuth(db,now);
+  expect(await db.selectFrom('oidc_flows').select('state_hash').where('state_hash','in',flowKeys).execute()).toEqual([]);
+  expect(await db.selectFrom('sessions').select('token_hash').where('token_hash','in',sessionKeys).execute()).toEqual([]);
+  expect(await db.selectFrom('oidc_flows').select('state_hash').where('state_hash','=',liveFlow).executeTakeFirst()).toBeDefined();
+  expect(await db.selectFrom('sessions').select('token_hash').where('token_hash','=',liveSession).executeTakeFirst()).toBeDefined();
+  expect((await dev.inject({method:'GET',url:'/api/v1/session',headers:{cookie:admin}})).statusCode).toBe(200);
 });

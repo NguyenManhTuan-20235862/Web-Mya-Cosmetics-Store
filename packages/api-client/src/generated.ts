@@ -4089,7 +4089,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Bắt đầu đăng nhập OIDC và đặt cookie mya_oidc_state */
+        /**
+         * Bắt đầu đăng nhập OIDC và đặt cookie mya_oidc_state
+         * @description Luôn yêu cầu xác thực lại tại IdP. Giới hạn tần suất theo peer kết nối và toàn API process.
+         */
         get: {
             parameters: {
                 query?: never;
@@ -4106,6 +4109,16 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content?: never;
+                };
+                /** @description Tạm giới hạn tần suất đăng nhập */
+                429: {
+                    headers: {
+                        "Retry-After"?: number;
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
                 };
             };
         };
@@ -4315,7 +4328,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Đăng xuất */
+        /**
+         * Đăng xuất
+         * @description Thu hồi phiên Store ngay, sau đó trình duyệt đến URL kết thúc phiên Keycloak cố định; Keycloak có thể yêu cầu xác nhận.
+         */
         post: {
             parameters: {
                 query?: never;
@@ -4325,9 +4341,10 @@ export interface paths {
             };
             requestBody?: never;
             responses: {
-                /** @description Đã đăng xuất */
+                /** @description Đã đăng xuất Store; dùng header để hoàn tất đăng xuất IdP */
                 204: {
                     headers: {
+                        "X-Mya-Logout-Url"?: string;
                         [name: string]: unknown;
                     };
                     content?: never;

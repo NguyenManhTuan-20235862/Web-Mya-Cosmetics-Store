@@ -64,4 +64,13 @@ export function getWorkspaceAccess(session: Pick<WorkspaceSession, 'role' | 'per
 export async function signOut() {
   const { response } = await api.POST('/auth/logout');
   if (!response.ok) throw new Error('Không thể đăng xuất. Vui lòng thử lại.');
+  const destination = response.headers.get('x-mya-logout-url');
+  if (destination) {
+    try {
+      const url = new URL(destination);
+      if (!url.username && !url.password && (url.protocol === 'https:' ||
+          (url.protocol === 'http:' && ['localhost', '127.0.0.1'].includes(url.hostname)))) return url.href;
+    } catch { /* The Store session is already gone. Fall back to the Store login gate. */ }
+  }
+  return '/';
 }

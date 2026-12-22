@@ -11,7 +11,7 @@ export class IdentityController {
     @Inject(LOCAL_BOOKING_POS) private readonly localBookingPos: boolean,
   ) {}
 
-  @Get('auth/login') login(@Res() reply: FastifyReply) { return this.auth.start(reply); }
+  @Get('auth/login') login(@Req() req: FastifyRequest, @Res() reply: FastifyReply) { return this.auth.start(req, reply); }
 
   @Get('auth/account') account(@Req() req:FastifyRequest,@Res() reply:FastifyReply) { return this.auth.account(req,reply); }
 

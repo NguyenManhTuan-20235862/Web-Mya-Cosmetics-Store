@@ -48,3 +48,6 @@ Ngày 22/12/2026 · Mốc mã ứng dụng `f27458a`, nhánh `feature/store-plat
 - [x] Báo cáo Blocker/Major/Minor trước chỉnh sửa.
 - [ ] Chủ shop duyệt phương án sửa SEC145-01 đến SEC145-04; thực hiện commit riêng sau khi duyệt.
 - [ ] Kiểm chứng Keycloak, S3 và cổng staging trên môi trường được cấp phép; nghiệm thu SEC-01. SEC-02 giữ ngoại lệ kiểm tra bổ sung, không thay đổi quyết định nghiệm thu trước đây.
+
+
+> Chủ shop duyệt cả 4 mục ngày 22/12/2026; xem [khắc phục chặng 145](stage-145-security-remediation.md). Kết quả review ban đầu được giữ nguyên làm mốc.

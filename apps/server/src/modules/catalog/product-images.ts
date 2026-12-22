@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { validateImage } from '../../platform/image-validation.js';
+import { verifyDecodableImage } from '../../platform/image-decode.js';
 import { type Kysely, type Transaction } from 'kysely';
 import { z } from 'zod';
 import type { Schema } from '../../platform/db.js';
@@ -13,6 +14,7 @@ const missing = () => new Problem(404, 'IMAGE_NOT_FOUND', 'Không tìm thấy �
 
 export async function uploadProductImage(db: Kysely<Schema>, store: ImageStore, actor: string, data: Buffer) {
   const content_type = validateImage(data);
+  await verifyDecodableImage(data, content_type);
   const id = randomUUID();
   const object_key = 'product-images/' + id;
   await db.transaction().execute(async trx => {

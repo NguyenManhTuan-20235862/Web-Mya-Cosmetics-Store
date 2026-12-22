@@ -3313,6 +3313,7 @@
     "/auth/login": {
       "get": {
         "summary": "Bắt đầu đăng nhập OIDC và đặt cookie mya_oidc_state",
+        "description": "Luôn yêu cầu xác thực lại tại IdP. Giới hạn tần suất theo peer kết nối và toàn API process.",
         "security": [],
         "responses": {
           "302": {
@@ -3325,6 +3326,11 @@
                 }
               }
             }
+          },
+          "429": {
+            "description": "Tạm giới hạn tần suất đăng nhập",
+            "headers": {"Retry-After": {"schema": {"type": "integer", "minimum": 1}}},
+            "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}
           }
         }
       }
@@ -3493,9 +3499,11 @@
     "/auth/logout": {
       "post": {
         "summary": "Đăng xuất",
+        "description": "Thu hồi phiên Store ngay, sau đó trình duyệt đến URL kết thúc phiên Keycloak cố định; Keycloak có thể yêu cầu xác nhận.",
         "responses": {
           "204": {
-            "description": "Đã đăng xuất"
+            "description": "Đã đăng xuất Store; dùng header để hoàn tất đăng xuất IdP",
+            "headers": {"X-Mya-Logout-Url": {"schema": {"type": "string", "format": "uri"}}}
           },
           "401": {
             "description": "Phiên không hợp lệ",

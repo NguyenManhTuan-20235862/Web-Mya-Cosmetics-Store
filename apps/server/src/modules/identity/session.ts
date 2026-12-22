@@ -7,6 +7,7 @@ import type { Schema } from '../../platform/db.js';
 import { sql } from '../../platform/db.js';
 import { requirePermissions } from './permissions.js';
 import { Problem } from '../../platform/problem.js';
+import { LoginLimiter } from './login-limiter.js';
 
 const stateName = 'mya_oidc_state';
 const sessionName = 'mya_session';
@@ -14,7 +15,9 @@ const SHA = (value: string) => createHash('sha256').update(value).digest('hex');
 
 export class Auth {
   private discovery?: Promise<oidc.Configuration>;
-  constructor(private readonly db: Kysely<Schema>, private readonly env: Config) {}
+  private readonly loginLimiter = new LoginLimiter();
+  constructor(private readonly db: Kysely<Schema>, private readonly env: Config,
+    private readonly log: { warn: (fields: { requestId: string; code: string }, message: string) => void }) {}
 
   private provider() {
     const url = new URL(this.env.OIDC_ISSUER);
@@ -31,7 +34,14 @@ export class Auth {
     return { path, maxAge: seconds, httpOnly: true, sameSite: 'lax' as const, secure: this.env.APP_ORIGIN.startsWith('https:') };
   }
 
-  async start(reply: FastifyReply) {
+  async start(req: FastifyRequest, reply: FastifyReply) {
+    // Use the actual connection peer, never caller-provided X-Forwarded-For.
+    const limited = this.loginLimiter.take(req.ip);
+    if (limited) {
+      if (limited.report) this.log.warn({ requestId: req.id, code: 'LOGIN_RATE_LIMITED' }, 'Login rate limit reached');
+      reply.header('retry-after', String(limited.retryAfter));
+      throw new Problem(429, 'LOGIN_RATE_LIMITED', 'Có quá nhiều yêu cầu đăng nhập. Vui lòng thử lại sau.');
+    }
     const provider = await this.provider();
     const state = oidc.randomState();
     const verifier = oidc.randomPKCECodeVerifier();
@@ -40,7 +50,7 @@ export class Auth {
       state_hash: SHA(state), verifier, nonce, expires_at: new Date(Date.now() + 600_000),
     }).execute();
     const redirect = oidc.buildAuthorizationUrl(provider, {
-      redirect_uri: this.env.APP_ORIGIN + '/auth/callback', scope: 'openid profile', state, nonce,
+      redirect_uri: this.env.APP_ORIGIN + '/auth/callback', scope: 'openid profile', state, nonce, prompt: 'login',
       code_challenge: await oidc.calculatePKCECodeChallenge(verifier), code_challenge_method: 'S256',
     });
     return reply.setCookie(stateName, state, this.cookie('/auth/callback', 600)).redirect(redirect.href, 302);
@@ -115,6 +125,14 @@ export class Auth {
     await this.require(req);
     const token = req.cookies[sessionName];
     if (token) await this.db.deleteFrom('sessions').where('token_hash', '=', SHA(token)).execute();
-    return reply.clearCookie(sessionName, { path: '/' }).code(204).send();
+    // The Store session is revoked even if the browser cannot reach Keycloak.
+    // Do not retain or expose ID tokens; Keycloak may ask the user to confirm logout.
+    const logout = new URL(this.env.OIDC_ISSUER);
+    logout.pathname = logout.pathname.replace(/\/$/u, '') + '/protocol/openid-connect/logout';
+    logout.search = ''; logout.hash = '';
+    logout.searchParams.set('client_id', this.env.OIDC_CLIENT_ID);
+    logout.searchParams.set('post_logout_redirect_uri', this.env.APP_ORIGIN + '/');
+    return reply.clearCookie(sessionName, { path: '/' }).clearCookie(stateName, { path: '/auth/callback' })
+      .header('x-mya-logout-url', logout.href).code(204).send();
   }
 }

@@ -47,7 +47,7 @@ export async function createApp(env: Config, db: Kysely<Schema>, storage: Storag
 
   @Module({
     controllers,
-    providers: [{ provide: DB, useValue: db }, { provide: AUTH, useValue: new Auth(db, env) }, { provide: STORAGE, useValue: storage },
+    providers: [{ provide: DB, useValue: db }, { provide: AUTH, useValue: new Auth(db, env, log) }, { provide: STORAGE, useValue: storage },
       { provide: STAFF_PROVIDER, useValue: keycloakStaffProvider(env) }, { provide: APP_ORIGIN, useValue: env.APP_ORIGIN },
       { provide: LOCAL_BOOKING_POS, useValue: localBookingPos },
       { provide: GROUP_EDITS, useValue: env.NODE_ENV !== 'production' },

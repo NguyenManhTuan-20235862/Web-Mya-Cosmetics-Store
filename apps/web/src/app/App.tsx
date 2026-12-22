@@ -150,9 +150,9 @@ function Account({ session }: { session: WorkspaceSession }) {
     setPending(true);
     setLogoutError(false);
     try {
-      await signOut();
+      const destination = await signOut();
       cache.clear();
-      window.location.assign(dashboardRoute.path);
+      window.location.assign(destination);
     } catch {
       setLogoutError(true);
       setPending(false);
