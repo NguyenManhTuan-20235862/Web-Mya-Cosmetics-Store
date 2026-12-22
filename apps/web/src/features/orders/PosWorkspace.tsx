@@ -1,5 +1,5 @@
 import {fetchCustomerDebt} from '../customers/CustomerDebt.js';
-import {useState} from 'react';
+import {useRef,useState} from 'react';
 import {useQuery} from '@tanstack/react-query';
 import {Link,useSearchParams} from 'react-router';
 import {DeliveryOrder} from '../delivery/DeliveryOrder.js';
@@ -22,9 +22,50 @@ export function PosWorkspace() {
     <p role="alert">Không đọc được thiết lập bán hàng.</p>
     <button type="button" className="button" onClick={()=>void settings.refetch()}>Tải lại thiết lập</button>
   </section>;
-  return <PosCart initial={query.get('mode')==='delivery'||settings.data.defaultDelivery?'delivery':'quick'}/>;
+  return <PosCarts initial={query.get('mode')==='delivery'||settings.data.defaultDelivery?'delivery':'quick'}/>;
 }
-function PosCart({initial}:{initial:Mode}) {
+
+function PosCarts({initial}:{initial:Mode}) {
+  const nextId=useRef(2);
+  const [carts,setCarts]=useState([1]);
+  const [active,setActive]=useState(1);
+  const [lockedCart,setLockedCart]=useState<number>();
+  const dirty=useRef(new Set<number>());
+  const locked=lockedCart!==undefined;
+  function newCart() {
+    const id=nextId.current++;
+    setCarts(current=>[...current,id]);setActive(id);
+  }
+  function close(id:number) {
+    if(locked||dirty.current.has(id)&&!window.confirm('Bỏ nội dung hóa đơn này? Hàng, khách và khoản thanh toán chưa ghi sẽ mất.'))return;
+    dirty.current.delete(id);
+    const remaining=carts.filter(cart=>cart!==id);
+    if(!remaining.length){const replacement=nextId.current++;setCarts([replacement]);setActive(replacement);return;}
+    setCarts(remaining);
+    if(active===id)setActive(remaining[Math.min(carts.indexOf(id),remaining.length-1)]!);
+  }
+  return <main className="card">
+    <h1>Bán hàng POS</h1>{locked?<span aria-disabled="true">Hóa đơn</span>:<Link to="/orders/invoices">Hóa đơn</Link>}
+    <p>Môi trường thử, không dùng cho giao dịch cửa hàng.</p>
+    <nav aria-label="Hóa đơn đang lập" className="form-fields">
+      {carts.map(id=><span key={id}>
+        <button type="button" className="button secondary" aria-pressed={active===id}
+          disabled={locked&&active!==id} onClick={()=>setActive(id)}>Hóa đơn {id}</button>{' '}
+        <button type="button" className="button secondary" disabled={locked} aria-label={'Đóng hóa đơn '+id}
+          onClick={()=>close(id)}>×</button>
+      </span>)}
+      <button type="button" className="button secondary" disabled={locked} onClick={newCart}>Thêm hóa đơn</button>
+    </nav>
+    {locked&&<p role="status">Xác minh giao dịch hiện tại trước khi đổi hoặc đóng hóa đơn.</p>}
+    {carts.map(id=><section key={id} hidden={active!==id} aria-label={'Giỏ hóa đơn '+id}
+      onChangeCapture={()=>dirty.current.add(id)} onClickCapture={()=>dirty.current.add(id)}>
+      <PosCart initial={initial} onLock={value=>setLockedCart(current=>value?id:current===id?undefined:current)}
+        onCompleted={()=>dirty.current.delete(id)}/>
+    </section>)}
+  </main>;
+}
+
+function PosCart({initial,onLock,onCompleted}:{initial:Mode;onLock:(value:boolean)=>void;onCompleted:()=>void}) {
   const [warehouseId,warehouse]=useState('');
   const [priceListId,priceList]=useState('');
   const [mode,setMode]=useState<Mode>(initial);
@@ -33,7 +74,9 @@ function PosCart({initial}:{initial:Mode}) {
   const [customer,setCustomer]=useState<Customer>();
   const [lines,setLines]=useState<Line[]>([]);
   const [notice,setNotice]=useState('');
-  const [locked,lock]=useState(false);
+  const [locked,setLocked]=useState(false);
+  const productInput=useRef<HTMLInputElement>(null),customerInput=useRef<HTMLInputElement>(null);
+  function lock(value:boolean){setLocked(value);onLock(value);}
   const options=useQuery({queryKey:['pos-options'],queryFn:async ({signal})=>{
     const r=await api.GET('/api/v1/pos/options',{signal});
     if(!r.data) throw new Error(r.error?.detail??'Không tải được kho và bảng giá.');
@@ -65,17 +108,16 @@ function PosCart({initial}:{initial:Mode}) {
     setLines([]);setNotice('');
     if(kind==='warehouse') warehouse(value); else priceList(value);
   }
-  return <main className="card" onKeyDown={e=>{
-    if(e.key==='F3'||e.key==='F4'){e.preventDefault();document.getElementById(e.key==='F3'?'pos-items':'pos-customers')?.focus();}
+  return <div onKeyDown={e=>{
+    if(e.key==='F3'||e.key==='F4'){e.preventDefault();(e.key==='F3'?productInput:customerInput).current?.focus();}
   }}>
-    <h1>Bán hàng POS</h1><Link to="/orders/invoices">Hóa đơn</Link><p>Môi trường thử, không dùng cho giao dịch cửa hàng.</p>
     <fieldset disabled={locked}><legend>Giỏ bán hàng</legend><div className="form-fields">
       <label className="field">Chế độ<select value={mode} onChange={e=>setMode(e.target.value as Mode)}><option value="quick">Bán nhanh</option><option value="regular">Bán thường</option><option value="delivery">Bán giao hàng</option></select></label>
       <label className="field">Kho<select value={picked} onChange={e=>changeSource('warehouse',e.target.value)}>{options.data?.warehouses.map(w=><option key={w.id} value={w.id}>{w.name}</option>)}</select></label>
       <label className="field">Bảng giá<select value={priceListId} onChange={e=>changeSource('price',e.target.value)}><option value="">Bảng giá chung</option>
         {options.data?.priceLists.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
-      <label className="field">Hàng hóa (F3)<input id="pos-items" value={term} maxLength={100} onChange={e=>setTerm(e.target.value)}/></label>
-      <label className="field">Khách hàng (F4)<input id="pos-customers" value={name} maxLength={100} onChange={e=>setName(e.target.value)}/></label>
+      <label className="field">Hàng hóa (F3)<input ref={productInput} value={term} maxLength={100} onChange={e=>setTerm(e.target.value)}/></label>
+      <label className="field">Khách hàng (F4)<input ref={customerInput} value={name} maxLength={100} onChange={e=>setName(e.target.value)}/></label>
     </div>
     {options.error&&<p role="alert">{options.error.message}</p>}
     {options.data&&!picked&&<p role="alert">Chưa có kho đang hoạt động.</p>}
@@ -99,12 +141,12 @@ function PosCart({initial}:{initial:Mode}) {
     {mode==='delivery'?<DeliveryOrder goods={total} locked={locked} lock={lock}
       cart={{warehouseId:picked,...(priceListId&&{priceListId}),...(customer&&{customerId:customer.id}),
         lines:lines.map(l=>({productId:l.productId,unitId:l.unitId,quantity:l.quantity,expectedFactor:l.factor,expectedUnitPriceVnd:l.unitPriceVnd!}))}}
-      complete={r=>{setNotice('Đã lập '+r.invoiceCode+' · Vận đơn '+r.code);setLines([]);setCustomer(undefined);}}/>
+      complete={r=>{setNotice('Đã lập '+r.invoiceCode+' · Vận đơn '+r.code);setLines([]);setCustomer(undefined);onCompleted();}}/>
       :<PosPayment banks={options.data?.banks??[]} allowed={!!picked&&lines.length>0&&lines.length<=100
       &&total<=999999999999999999n&&lines.every(l=>(demand.get(l.productId)??0)<=l.onHand)}
       cart={{warehouseId:picked,...(priceListId&&{priceListId}),...(customer&&{customerId:customer.id}),expectedTotalVnd:String(total),
         lines:lines.map(l=>({productId:l.productId,unitId:l.unitId,quantity:l.quantity,expectedFactor:l.factor,expectedUnitPriceVnd:l.unitPriceVnd!}))}}
-      lock={lock} completed={r=>{setNotice('Đã lưu '+r.code+' · Tiền thối: '+formatVnd(r.changeVnd));setLines([]);setCustomer(undefined);}}/>}
+      lock={lock} completed={r=>{setNotice('Đã lưu '+r.code+' · Tiền thối: '+formatVnd(r.changeVnd));setLines([]);setCustomer(undefined);onCompleted();}}/>}
     {notice&&<p role="status">{notice}</p>}
-  </main>;
+  </div>;
 }
