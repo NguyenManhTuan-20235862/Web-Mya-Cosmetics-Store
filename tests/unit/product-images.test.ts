@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
-import { validateImage, imageIdsSchema, imageLimit } from '../../apps/server/src/modules/catalog/product-images.js';
+import { imageIdsSchema } from '../../apps/server/src/modules/catalog/product-images.js';
+import { validateImage, imageLimit } from '../../apps/server/src/platform/image-validation.js';
 import { testPng } from '../product-image-fixture.js';
 
 it('checks actual image chunks and file size, not the declared content type', () => {

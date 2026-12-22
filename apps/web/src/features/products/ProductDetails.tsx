@@ -41,6 +41,7 @@ type ProductDetailsProps = {
   product: CatalogProduct;
   catalog: ProductCatalog;
   canSeeLedger: boolean;
+  trialGoodsActions: boolean;
   canSeeReceipts: boolean;
   canSeeSuppliers: boolean;
   canManageUnits: boolean;
@@ -60,7 +61,7 @@ type ProductDetailsProps = {
 };
 
 export function ProductDetails({
-  id, product, catalog, canSeeLedger, canSeeReceipts, canSeeSuppliers, canManageUnits, canWrite, canCreate, canSeeSalePrice, canEditPrice, canPrint, isGrouped, onRelatedSaved, onCopyRequested, focusResults, canSeeInactive, onBusinessStatusSaved, canDelete, onProductDeleted,
+  id, product, catalog, canSeeLedger, trialGoodsActions, canSeeReceipts, canSeeSuppliers, canManageUnits, canWrite, canCreate, canSeeSalePrice, canEditPrice, canPrint, isGrouped, onRelatedSaved, onCopyRequested, focusResults, canSeeInactive, onBusinessStatusSaved, canDelete, onProductDeleted,
 }: ProductDetailsProps) {
   const [tab, setTab] = useState<DetailTab>('info');
   const loadRelated = isGrouped ? catalog.relatedSkus : undefined;
@@ -110,17 +111,17 @@ export function ProductDetails({
                 {product.active === false && <p><strong>Ngừng kinh doanh</strong></p>}
                 <p>Nhóm hàng <strong>{product.category ?? '—'}</strong></p>
               </div>
-              {import.meta.env.DEV && !catalog.previewFacets && isGrouped && canWrite && product.active !== false
+              {import.meta.env.DEV && trialGoodsActions && !catalog.previewFacets && isGrouped && canWrite && product.active !== false
                 && <ProductGroupEdit productId={product.id} />}
               {canWrite && product.active !== false && catalog.update && (
                 <ProductEditDialog canEditPrice={canEditPrice} canSeeSalePrice={canSeeSalePrice} product={product} showInfo={!catalog.previewFacets} canSeeSuppliers={canSeeSuppliers} save={catalog.update} onRemoved={focusResults} />
               )}
             </header>
-            {import.meta.env.DEV && !catalog.previewFacets && canWrite && (product.active!==false || canSeeInactive) &&
+            {import.meta.env.DEV && trialGoodsActions && !catalog.previewFacets && canWrite && (product.active!==false || canSeeInactive) &&
               <div className="product-business-actions"><ProductBusinessStatus scope="sku" id={product.id}
                 label={product.sku + ' · ' + product.name} active={product.active===false}
                 onSaved={onBusinessStatusSaved} focusResults={focusResults} /></div>}
-            {import.meta.env.DEV && !catalog.previewFacets && canDelete &&
+            {import.meta.env.DEV && trialGoodsActions && !catalog.previewFacets && canDelete &&
               <ProductDeleteAction id={product.id} onDeleted={onProductDeleted} focusResults={focusResults} />}
             <DetailFields items={[
               ['Mã hàng', product.sku],
@@ -169,7 +170,7 @@ export function ProductDetails({
             )}
           </>
         ) : <p>Chưa có mô tả hoặc ghi chú.</p>)}
-        {tab === 'ledger' && <LedgerEntries canSeeCost={canManageUnits} canPrint={canPrint} canSeeReceipts={canSeeReceipts} catalog={catalog} productId={product.id} sku={product.sku} />}
+        {tab === 'ledger' && <LedgerEntries canExport={trialGoodsActions} canSeeCost={canManageUnits} canPrint={canPrint} canSeeReceipts={canSeeReceipts} catalog={catalog} productId={product.id} sku={product.sku} />}
         {tab === 'related' && loadRelated && (
           <>
             {addRelated}

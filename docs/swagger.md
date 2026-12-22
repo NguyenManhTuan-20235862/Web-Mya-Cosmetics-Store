@@ -1,6 +1,6 @@
 # Swagger và OpenAPI của Mya
 
-[Hợp đồng OpenAPI](openapi.yaml) mô tả các thao tác ứng dụng ở `/api/v1` và đăng xuất qua `POST /auth/logout`. File này cấp kiểu cho frontend. Controller triển khai một số endpoint đăng nhập và tình trạng chạy ngoài hợp đồng ứng dụng, gồm `/auth/login`, `/auth/callback`, `/health/live` và `/health/ready`.
+[Hợp đồng OpenAPI](openapi.yaml) mô tả các thao tác ở `/api/v1`, đăng nhập, tài khoản, callback và đăng xuất ở `/auth`, cùng hai đường dẫn `/health/live` và `/health/ready`. Frontend dùng kiểu sinh từ hợp đồng này.
 
 ## Xem Swagger UI local
 
@@ -100,7 +100,7 @@ Theo [ARC-03](../docs-spec/07-management/employee-permission-catalog-v0.2.md), A
 ## Tồn kho và Thẻ kho
 
 - `GET /api/v1/products/{id}/stock-balance-cost` chỉ dành cho Admin. Đọc giá vốn bình quân chính xác theo đơn vị cơ bản của kho đang hoạt động, không tính giá gộp nếu cấu hình kho không rõ. `null` là chưa biết, khác `0.000000`. Phản hồi không được lưu cache.
-- `GET /api/v1/products/{id}/stock-ledger` trả tối đa 100 biến động đã ghi sổ của một SKU theo phiên bản số dư mới nhất trước, ID để phân xử. Chỉ phiếu nhập hoàn thành có mã/đối tác/liên kết khi có quyền theo chứng từ; các loại còn lại chỉ có loại, thời điểm và số lượng, không trả ID chứng từ hoặc liên kết giả. Chỉ Admin nhận trường giá vốn; phản hồi không được lưu cache.
+- `GET /api/v1/products/{id}/stock-ledger` trả tối đa 100 biến động đã ghi sổ của một SKU theo phiên bản số dư mới nhất trước, ID để phân xử. Nguồn phiếu nhập, kiểm kho và phiếu trả hàng nhập chỉ trả khi có quyền theo chứng từ; nguồn POS đã đối soát chỉ trên fixture và chỉ Admin. Dòng không đủ nguồn vẫn trả loại biến động, thời điểm và số lượng, không tạo liên kết giả. Chỉ Admin nhận trường giá vốn; phản hồi không được lưu cache.
 - Migration 018 thêm chỉ mục tra cứu lịch sử đầy đủ; không ghi lại biến động hoặc số dư. Không mở giao dịch điều chỉnh giá vốn độc lập.
 
 ## Xuất Thẻ kho
@@ -177,6 +177,6 @@ Thay UUID bằng ID của hàng đang hoạt động trong database thử. Mỗi
 
 ## Khi sửa hợp đồng
 
-1. Đọc [controller](../apps/server/src/bootstrap/controller.ts) và schema trong các module nghiệp vụ. Đối chiếu các caller FE đang dùng client.
+1. Đọc [danh sách controller](../apps/server/src/bootstrap/controller.ts), [phương thức HTTP theo nghiệp vụ](../apps/server/src/bootstrap/controllers/) và schema trong từng module. Đối chiếu các nơi gọi client ở frontend.
 2. Sửa `docs/openapi.yaml` cùng thay đổi đã được phép ở backend. Endpoint trong roadmap có thể mô tả trong đặc tả nghiệp vụ hoặc thiết kế trước khi có trong hợp đồng đang dùng.
 3. Chạy `pnpm api:generate`, rà diff `packages/api-client/src/generated.ts`, rồi chạy `pnpm typecheck` và test phù hợp. CI kiểm tra file sinh lại khớp bản commit.

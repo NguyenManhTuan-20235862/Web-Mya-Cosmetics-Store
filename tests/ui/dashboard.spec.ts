@@ -274,7 +274,7 @@ async function openSalesPanels(page: Page, status: number) {
     const key = new URL(route.request().url()).pathname.split('/').at(-1);
     if (key === 'sales' && status !== 200) return route.fulfill({ status, json: { detail: 'Lỗi thẻ hôm nay' } });
     const responses: Record<string, unknown> = {
-      session: { id: 'admin', displayName: 'Admin', ...catalogSession('ADMIN') },
+      session: { id: 'admin', displayName: 'Admin', ...catalogSession('ADMIN'), cashbookWorkspace: true },
       sales: { receivedVnd: '0', refundedVnd: '0', netVnd: '0', invoiceCount: 0,
         versusYesterday: null, versusPreviousMonth: null },
       revenue: { points: [], totalVnd: '0' },

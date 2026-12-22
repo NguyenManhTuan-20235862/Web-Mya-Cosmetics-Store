@@ -5,6 +5,7 @@ import { makeDb } from '../platform/db.js';
 import { Storage } from '../platform/storage.js';
 import { cleanProductImage } from '../modules/catalog/product-images.js';
 import { processPdfJob } from '../platform/pdf-jobs.js';
+import { authCleanupBatch, cleanExpiredAuth } from '../modules/identity/auth-cleanup.js';
 
 const env = config();
 const log = pino({ level: env.PINO_LEVEL });
@@ -34,6 +35,18 @@ async function cleanImages() {
     }
   }
 }
-await Promise.all([...Array.from({ length: env.WORKER_CONCURRENCY }, poll), cleanImages()]);
+async function cleanAuth() {
+  while (!closing) {
+    try {
+      const result = await cleanExpiredAuth(db);
+      if (result.flows === authCleanupBatch || result.sessions === authCleanupBatch) continue;
+      await sleep(5_000);
+    } catch (error) {
+      log.error({ errorType: error instanceof Error ? error.name : 'Unknown' }, 'Expired auth cleanup failed');
+      await sleep(5_000);
+    }
+  }
+}
+await Promise.all([...Array.from({ length: env.WORKER_CONCURRENCY }, poll), cleanImages(), cleanAuth()]);
 storage.destroy();
 await db.destroy();

@@ -1,12 +1,12 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { Readable } from 'node:stream';
-import { chromium } from 'playwright';
+import { verifyDecodableImage } from '../../platform/image-decode.js';
 import type { Kysely } from 'kysely';
 import { z } from 'zod';
 import type { Schema } from '../../platform/db.js';
 import { Problem } from '../../platform/problem.js';
 import type { Storage } from '../../platform/storage.js';
-import { imageLimit, validateImage } from '../catalog/product-images.js';
+import { imageLimit, validateImage } from '../../platform/image-validation.js';
 import { assertStoreProfileVersion, readStoreProfile, storeProfileId, storeProfileResponse } from './store-profile.js';
 
 export const storeLogoPath = '/api/v1/settings/store-profile/logo';
@@ -19,32 +19,6 @@ const objectKey = (id: string) => 'store-logos/' + id;
 const digest = (bytes: Buffer) => createHash('sha256').update(bytes).digest('hex');
 const unavailable = () => new Problem(503, 'LOGO_STORAGE_UNAVAILABLE', 'Không thể truy cập kho logo. Vui lòng thử lại.');
 const media = z.enum(storeLogoTypes);
-
-let activeValidations = 0;
-async function verifyDecodable(data: Buffer, type: string) {
-  if (activeValidations >= 2) throw unavailable();
-  activeValidations++;
-  try {
-    const browser = await chromium.launch({ headless: true, timeout: 8_000 });
-    try {
-      const context = await browser.newContext({ offline: true, serviceWorkers: 'block' });
-      const page = await context.newPage();
-      const url = 'data:' + type + ';base64,' + data.toString('base64');
-      const decodable = await page.evaluate(async (source: string) => {
-        const img = new Image();
-        img.src = source;
-        return Promise.race([
-          img.decode().then(() => img.naturalWidth > 0 && img.naturalHeight > 0, () => false),
-          new Promise<boolean>(resolve => setTimeout(() => resolve(false), 4_000)),
-        ]);
-      }, url);
-      if (!decodable) throw new Problem(422, 'INVALID_LOGO', 'Không đọc được ảnh logo.');
-    } finally { await browser.close(); }
-  } catch (error) {
-    if (error instanceof Problem) throw error;
-    throw unavailable();
-  } finally { activeValidations--; }
-}
 
 export async function putStoreLogo(db: Kysely<Schema>, storage: LogoStore, actor: string, accessUrl: string,
   version: number, raw: unknown, declaredType: string | undefined) {
@@ -62,7 +36,11 @@ export async function putStoreLogo(db: Kysely<Schema>, storage: LogoStore, actor
       return latest;
     }
   }
-  await verifyDecodable(raw, type.data);
+  try { await verifyDecodableImage(raw, type.data); }
+  catch (error) {
+    if (error instanceof Problem && error.status === 422) throw new Problem(422, 'INVALID_LOGO', 'Không đọc được ảnh logo.');
+    throw unavailable();
+  }
   const id = randomUUID();
   // Keep a durable staging record even on ambiguous S3/transaction failures; never delete an object from this request.
   await db.insertInto('store_logo_assets').values({ id, content_type: type.data, byte_size: raw.length, sha256: hash }).execute();

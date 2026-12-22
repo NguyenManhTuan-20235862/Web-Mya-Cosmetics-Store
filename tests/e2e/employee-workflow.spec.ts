@@ -43,6 +43,16 @@ test('Employee UI uses real profiles and Keycloak temporary credentials, then in
     await authenticate(login,username,pass);
     await expect(login.locator('#password-new')).toBeVisible();
     expect((await staff.cookies(baseURL)).some(cookie=>cookie.name==='mya_session')).toBe(false);
+    // Keycloak itself must reject a short password, not just the Store reset form.
+    const weak='x'.repeat(14);
+    await login.locator('#password-new').fill(weak);
+    await login.locator('#password-confirm').fill(weak);
+    await Promise.all([
+      login.waitForNavigation({waitUntil:'domcontentloaded'}),
+      login.locator('form').filter({has:login.locator('#password-new')}).locator('button[type="submit"],input[type="submit"]').first().click({timeout:10000}),
+    ]);
+    await expect(login.locator('#password-new')).toBeVisible();
+    expect((await staff.cookies(baseURL)).some(cookie=>cookie.name==='mya_session')).toBe(false);
     const next=randomUUID();
     await login.locator('#password-new').fill(next);
     await login.locator('#password-confirm').fill(next);
@@ -53,6 +63,31 @@ test('Employee UI uses real profiles and Keycloak temporary credentials, then in
     const self=await staff.request.get(baseURL+'/auth/account',{maxRedirects:0});
     expect(self.status()).toBe(302);
     expect(self.headers().location).toMatch(/^http:\/\/127\.0\.0\.1:58022\/realms\/fixture-employee-.*\/account\/$/u);
+
+    // The real Keycloak confirmation must terminate the SSO session, not merely
+    // hide the Store workspace. Store's cookie is revoked before navigation.
+    await Promise.all([
+      login.waitForURL(url=>url.pathname.endsWith('/protocol/openid-connect/logout')),
+      login.getByRole('button',{name:'Đăng xuất',exact:true}).click(),
+    ]);
+    expect((await staff.request.get(baseURL+'/api/v1/session')).status()).toBe(401);
+    const confirmLogout=login.locator('form[action*="/logout-confirm"]').locator('button[type="submit"],input[type="submit"]').first();
+    await expect(confirmLogout).toBeVisible();
+    await confirmLogout.click();
+    await expect(login).toHaveURL(baseURL+'/');
+    // Check the IdP without Store's prompt=login safeguard, in this disposable realm only.
+    const fresh=await staff.request.get(baseURL+'/auth/login',{maxRedirects:0});
+    expect(fresh.status()).toBe(302);
+    const authorize=new URL(fresh.headers().location!);
+    expect(authorize.searchParams.get('prompt')).toBe('login');
+    authorize.searchParams.delete('prompt');
+    await login.goto(authorize.href,{waitUntil:'domcontentloaded'});
+    await expect(login.locator('#username')).toBeVisible();
+    expect((await staff.cookies(baseURL)).some(cookie=>cookie.name==='mya_session')).toBe(false);
+    await login.locator('#username').fill(username);
+    await login.locator('#password').fill(next);
+    await login.locator('#kc-login').click();
+    await expect.poll(async()=>(await staff.cookies(baseURL)).some(cookie=>cookie.name==='mya_session')).toBe(true);
 
     await profile.getByRole('button',{name:'Đặt lại mật khẩu'}).click();
     const reset=randomUUID();

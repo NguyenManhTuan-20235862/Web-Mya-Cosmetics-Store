@@ -22,6 +22,7 @@ type ProductTableProps = {
   summary: (ReturnType<typeof summarizeStock> & { bookedByUnit?: ReadonlyMap<string, { name: string; quantity: bigint }> }) | undefined;
   catalog: ProductCatalog;
   canSeeLedger: boolean;
+  trialGoodsActions: boolean;
   canSeeReceipts: boolean;
   canSeeSuppliers: boolean;
   canEdit: boolean;
@@ -48,7 +49,7 @@ type ProductTableProps = {
 };
 
 export function ProductTable({
-  rows, initialExpandedId, summary, catalog, canSeeLedger, canSeeReceipts, canSeeSuppliers, canEdit, canCreate, canSeeSalePrice, canEditPrice, canPrint, canManageUnits, preview: showDetails, columns, groups, search, onCopyRequested, focusResults,
+  rows, initialExpandedId, summary, catalog, canSeeLedger, trialGoodsActions, canSeeReceipts, canSeeSuppliers, canEdit, canCreate, canSeeSalePrice, canEditPrice, canPrint, canManageUnits, preview: showDetails, columns, groups, search, onCopyRequested, focusResults,
   selectionScope, accountId, starredOnly, onToggleStarred, canSeeInactive, onBusinessStatusSaved, bulkPageQuery, canDelete, onProductDeleted,
 }: ProductTableProps) {
   const [selected, setSelected] = useState<Set<string>>(() => new Set());
@@ -230,11 +231,11 @@ export function ProductTable({
               )}
             </td>
           ))}
-          {showLedgerColumn && <td><StockLedgerDialog canPrint={canPrint} canSeeReceipts={canSeeReceipts} canSeeCost={canManageUnits} catalog={catalog} productId={product.id} sku={product.sku} /></td>}
+          {showLedgerColumn && <td><StockLedgerDialog canExport={trialGoodsActions} canPrint={canPrint} canSeeReceipts={canSeeReceipts} canSeeCost={canManageUnits} catalog={catalog} productId={product.id} sku={product.sku} /></td>}
         </tr>
         {expanded && (
           <tr className="product-detail-row"><td colSpan={columnCount}>
-            <ProductDetails id={detailId} product={product} catalog={catalog} canSeeLedger={canSeeLedger} canSeeReceipts={canSeeReceipts} canSeeSuppliers={canSeeSuppliers} canManageUnits={canManageUnits} canWrite={canEdit} canCreate={canCreate} canSeeSalePrice={canSeeSalePrice} canEditPrice={canEditPrice} canPrint={canPrint}
+            <ProductDetails trialGoodsActions={trialGoodsActions} id={detailId} product={product} catalog={catalog} canSeeLedger={canSeeLedger} canSeeReceipts={canSeeReceipts} canSeeSuppliers={canSeeSuppliers} canManageUnits={canManageUnits} canWrite={canEdit} canCreate={canCreate} canSeeSalePrice={canSeeSalePrice} canEditPrice={canEditPrice} canPrint={canPrint}
               isGrouped={nested} canSeeInactive={canSeeInactive} onBusinessStatusSaved={statusSaved} canDelete={canDelete}
               onProductDeleted={sku=>{selectRows([product.id],false);setExpandedId(null);onProductDeleted(sku);}}
               onRelatedSaved={groupId => setGroupExpanded(groupId, true)} onCopyRequested={onCopyRequested} focusResults={focusResults} />
@@ -246,7 +247,7 @@ export function ProductTable({
 
   return (
     <>
-    {import.meta.env.DEV && !showDetails && canEdit && bulkPageQuery && selectedOnPage>0 &&
+    {import.meta.env.DEV && trialGoodsActions && !showDetails && canEdit && bulkPageQuery && selectedOnPage>0 &&
       <BulkProductStatus key={selectionScope+'|'+bulkPageQuery.page} ids={selectedPageIds} pageQuery={bulkPageQuery}
         canSeeInactive={canSeeInactive} focusResults={focusResults}
         onDone={(input,result)=>{
@@ -330,7 +331,7 @@ export function ProductTable({
           showPriceSummary={tableColumns.includes('salePrice')}
           onToggle={() => setGroupExpanded(group.id, !groupIsExpanded(group.id))} renderSku={renderSku}
           selected={selected} onSelect={selectRows}
-          businessActions={import.meta.env.DEV && !showDetails && canEdit && (
+          businessActions={import.meta.env.DEV && trialGoodsActions && !showDetails && canEdit && (
             <span className="product-group-business-actions">
               {group.skus.some(sku=>sku.active!==false) && <ProductBusinessStatus scope="group" id={group.id}
                 label={group.name} active={false} onSaved={statusSaved} focusResults={focusResults} />}

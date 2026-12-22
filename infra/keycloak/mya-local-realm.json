@@ -3,6 +3,7 @@
   "enabled": true,
   "registrationAllowed": false,
   "bruteForceProtected": true,
+  "passwordPolicy": "length(15)",
   "clients": [
     {
       "clientId": "mya-web",
@@ -18,7 +19,8 @@
         "http://localhost:5173"
       ],
       "attributes": {
-        "pkce.code.challenge.method": "S256"
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "http://localhost:5173/"
       }
     }
   ],

@@ -1,5 +1,7 @@
 # Mya Cosmetics Store
 
+[Tiến độ và checklist theo nghiệp vụ](docs/progress/README.md) · [Hồ sơ nghiệm thu các chặng](docs/archive/)
+
 Monorepo cho hệ thống kho nội bộ. Luồng đầu tiên gồm đăng nhập, tạo SKU, lập và hoàn thành phiếu nhập, đối chiếu tồn và mở PDF nội bộ.
 
 | Thư mục | Chức năng |
@@ -13,13 +15,13 @@ Monorepo cho hệ thống kho nội bộ. Luồng đầu tiên gồm đăng nh�
 
 ## Phân quyền theo tài khoản
 
-Sau [migration 014](apps/server/migrations/014-account-permissions.ts), giữ một ADMIN đang hoạt động. Tài khoản còn lại chuyển thành STAFF chưa có quyền. Xem [quyền theo API](docs/swagger.md) và [quy trình chuyển đổi](docs/progress/stage-5-verification.md) trước khi nâng cấp.
+Sau [migration 014](apps/server/migrations/014-account-permissions.ts), giữ một ADMIN đang hoạt động. Tài khoản còn lại chuyển thành STAFF chưa có quyền. Xem [quyền theo API](docs/swagger.md) và [quy trình chuyển đổi](docs/archive/stages-01-34/stage-5-verification.md) trước khi nâng cấp.
 
 Lệnh `pnpm db:seed:dev` để Staff trống quyền. Riêng lần khởi tạo cơ sở dữ liệu dev mới dành cho E2E, dùng `pnpm --filter @mya/server run db:seed:dev --e2e` thay lệnh seed thường. Tài khoản thử warehouse nhận quyền tạo, sửa và xem giá hàng hóa. Lệnh không cấp lại quyền cho tài khoản đã tồn tại.
 
 ### Tài khoản Staff từ chặng 61
 
-Chạy migration 037 trước khi cập nhật API, sau đó cập nhật web. Tài khoản cũ giữ nguyên ID và không được tự ghép theo tên. Xem [hướng dẫn cấu hình và kiểm tra](docs/progress/stage-61-verification.md). Các thao tác với Keycloak cần một client dịch vụ riêng, cấu hình trên server bằng `STAFF_CLIENT_ID` và `STAFF_CLIENT_SECRET`. Không dùng client đăng nhập làm client quản trị. Không đưa bí mật vào web hoặc Git.
+Chạy migration 037 trước khi cập nhật API, sau đó cập nhật web. Tài khoản cũ giữ nguyên ID và không được tự ghép theo tên. Xem [hướng dẫn cấu hình và kiểm tra](docs/archive/stages-35-63/stage-61-verification.md). Các thao tác với Keycloak cần một client dịch vụ riêng, cấu hình trên server bằng `STAFF_CLIENT_ID` và `STAFF_CLIENT_SECRET`. Không dùng client đăng nhập làm client quản trị. Không đưa bí mật vào web hoặc Git.
 
 ## Chạy local trên Windows
 
@@ -81,7 +83,7 @@ pnpm test:e2e
 
 Test UI chạy bằng Chromium và Vite ở cổng 5174. Các test trong `tests/ui` giả lập API và chạy độc lập với backend. Test tích hợp ghi fixture vào database riêng có hậu tố `_test`. Test E2E đăng nhập qua Keycloak, tạo SKU và phiếu nhãn E2E trong database dev, kiểm quyền API, nhận PDF và đối chiếu tồn. Không trỏ `.env` hoặc `TEST_DATABASE_URL` đến dữ liệu thật. `pnpm api:generate` chạy sau khi cập nhật `docs/openapi.yaml` và commit luôn client sinh ra.
 
-[GitHub Actions](.github/workflows/ci.yml) chạy trên PR, push vào `main` và kích hoạt thủ công. Workflow dùng lockfile, kiểm tra client OpenAPI, lint, typecheck, build, audit và chạy test với dịch vụ local riêng trên runner. Git local đã được khởi tạo. Workflow bắt đầu chạy trên GitHub khi repo có commit được push và Actions được bật.
+[GitHub Actions](.github/workflows/ci.yml) chạy trên PR, push vào `main` và khi kích hoạt thủ công. Workflow dùng lockfile, kiểm tra client OpenAPI, lint, typecheck, build, audit và chạy test với dịch vụ riêng trên runner. [CI trên main tại e388fbe](https://github.com/NguyenManhTuan-20235862/Web-Mya-Cosmetics-Store/actions/runs/50883519363) đã đạt. Xem [kết quả kiểm thử và giới hạn](docs/archive/stages-123-143/stage-142-review.md).
 
 ### Kiểm chứng thiết lập ban đầu
 
@@ -89,7 +91,7 @@ Test UI chạy bằng Chromium và Vite ở cổng 5174. Các test trong `tests/
 - `pnpm install --frozen-lockfile`, `pnpm api:generate`, lint, typecheck và build chạy thành công. `pnpm audit --audit-level high` trả về 0 lỗ hổng npm được báo cáo ở thời điểm kiểm tra.
 - Hai test đơn vị, ba test tích hợp PostgreSQL và hai test Playwright đã qua. Playwright xác nhận đăng nhập, tạo hàng, ghi tăng tồn, tải được PDF và API chặn vai trò thiếu quyền.
 - Docker build thành công cho cả API và worker. Smoke test với worker container không có mạng tạo PDF 21.278 byte.
-- Workflow đã có trong Git local. Lần chạy trên GitHub Actions và diễn tập phục hồi production chưa được kiểm chứng.
+- CI trên GitHub đã được xác minh sau đợt thiết lập ban đầu. Diễn tập phục hồi production vẫn chưa được kiểm chứng.
 
 ## Đơn vị tính cho SKU
 

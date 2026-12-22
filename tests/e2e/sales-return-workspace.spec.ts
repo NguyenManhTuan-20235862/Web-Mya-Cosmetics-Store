@@ -8,7 +8,10 @@ test.beforeEach(async({context,baseURL})=>{
 });
 
 async function openReturn(page:Page) {
-  await page.goto('/orders/pos');
+  await page.goto('/');
+  const nav=page.getByRole('navigation',{name:'Quản lý'});
+  await nav.getByRole('button',{name:'Đơn hàng',exact:true}).click();
+  await nav.getByRole('link',{name:'Bán hàng POS',exact:true}).click();
   await page.getByLabel('Hàng hóa (F3)',{exact:true}).fill('RET-E2E');
   await page.getByRole('button',{name:/RET-E2E.*Son thử/}).click();
   await page.getByLabel('Số lượng',{exact:true}).fill('2');
@@ -19,7 +22,8 @@ async function openReturn(page:Page) {
   await expect(notice).toBeVisible();
   const invoice=(await notice.textContent())?.match(/HD\d+/u)?.[0];
   expect(invoice).toBeTruthy();
-  await page.goto('/orders/sales-returns');
+  await nav.getByRole('button',{name:'Đơn hàng',exact:true}).click();
+  await nav.getByRole('link',{name:'Trả hàng bán',exact:true}).click();
   await page.getByText('Kiểm tra hóa đơn gốc',{exact:true}).click();
   await page.getByLabel('Mã hóa đơn gốc',{exact:true}).fill(invoice!);
   await page.getByRole('button',{name:'Tìm hóa đơn gốc'}).click();

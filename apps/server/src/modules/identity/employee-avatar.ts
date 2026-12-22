@@ -3,7 +3,8 @@ import type {Kysely} from 'kysely';
 import type {Schema} from '../../platform/db.js';
 import type {Storage} from '../../platform/storage.js';
 import {Problem} from '../../platform/problem.js';
-import {imageLimit,validateImage} from '../catalog/product-images.js';
+import {imageLimit,validateImage} from '../../platform/image-validation.js';
+import {verifyDecodableImage} from '../../platform/image-decode.js';
 import {readEmployee} from './employee-directory.js';
 import {employeeAudit,lockEmployee} from './employee-profile.js';
 
@@ -32,6 +33,7 @@ export async function changeEmployeeAvatar(db:DB,storage:Store,actor:string,id:s
   if(image&&image.type!==type) throw new Problem(422,'IMAGE_TYPE','Nội dung ảnh không khớp định dạng.');
   if(image&&next&&type) {
     await db.transaction().execute(trx=>lockEmployee(trx,id,version));
+    await verifyDecodableImage(image.bytes as Buffer,type);
     try { await storage.putImage(key(next),image.bytes as Buffer,type); } catch { throw unavailable(); }
   }
   let old:string|null;

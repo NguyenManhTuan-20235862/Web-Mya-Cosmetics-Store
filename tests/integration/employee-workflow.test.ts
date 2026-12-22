@@ -126,7 +126,7 @@ it('replays profile creation exactly once and rejects the same key with other da
   expect((await http('POST','/api/v1/employees',{...input,displayName:'Tạo khác'})).statusCode).toBe(409);
 });
 
-function png() {
+function png(malformed=false) {
   const chunk=(type:string,data:Buffer)=>{
     const name=Buffer.from(type),length=Buffer.alloc(4),sum=Buffer.alloc(4);
     length.writeUInt32BE(data.length);sum.writeUInt32BE(crc32(Buffer.concat([name,data])));
@@ -134,7 +134,7 @@ function png() {
   };
   const header=Buffer.alloc(13);header.writeUInt32BE(1);header.writeUInt32BE(1,4);header[8]=8;header[9]=2;
   return Buffer.concat([Buffer.from([137,80,78,71,13,10,26,10]),chunk('IHDR',header),
-    chunk('IDAT',deflateSync(Buffer.from([0,24,60,90]))),chunk('IEND',Buffer.alloc(0))]);
+    chunk('IDAT',malformed?Buffer.from([0,0,0,0]):deflateSync(Buffer.from([0,24,60,90]))),chunk('IEND',Buffer.alloc(0))]);
 }
 
 it('validates avatar bytes, keeps versioned private references and preserves the previous image on errors',async()=>{
@@ -148,6 +148,8 @@ it('validates avatar bytes, keeps versioned private references and preserves the
     ContentLength:files.get(key)?.length,Body:{transformToByteArray:async()=>files.get(key)},
   })});
   await expect(changeEmployeeAvatar(db,mocks,owner,row.id,row.version,{bytes:image,type:'image/jpeg'})).rejects.toMatchObject({status:422});
+  await expect(changeEmployeeAvatar(db,mocks,owner,row.id,row.version,{bytes:png(true),type:'image/png'})).rejects.toMatchObject({status:422});
+  expect(files.size).toBe(0);
   const updated=await changeEmployeeAvatar(db,mocks,owner,row.id,row.version,{bytes:image,type:'image/png'});
   expect(updated.hasAvatar).toBe(true);
   await expect(changeEmployeeAvatar(db,mocks,owner,row.id,row.version)).rejects.toMatchObject({status:409});

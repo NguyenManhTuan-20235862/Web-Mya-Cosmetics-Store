@@ -1,0 +1,43 @@
+import {expect,test} from '@playwright/test';
+
+test('enabled trial exposes eight business modules by keyboard at desktop and mobile widths; logout clears session',async({page})=>{
+  let signedIn=true;let logoutRequests=0;
+  await page.route('**/api/v1/session',r=>signedIn?r.fulfill({json:{id:'stage144-admin',role:'ADMIN',displayName:'Admin thử',permissions:[],cashbookWorkspace:true,stocktakeWorkspace:true}}):r.fulfill({status:401}));
+  await page.route('**/api/v1/**',r=>r.request().url().endsWith('/session')?r.fallback():r.fulfill({status:404,json:{code:'NOT_FOUND'}}));
+  await page.route('**/auth/logout',r=>{logoutRequests++;signedIn=false;return r.fulfill({status:204});});
+  for(const width of [1440,390]){
+    await page.setViewportSize({width,height:900});await page.goto('/');
+    const header=page.getByRole('banner'),nav=header.getByRole('navigation',{name:'Quản lý'});
+    const menu=header.getByRole('button',{name:'Menu',exact:true});
+    if(width===390)await menu.press('Enter');
+    for(const name of ['Tổng quan','Hàng hóa','Khách hàng','Nhân viên','Sổ quỹ','Báo cáo'])
+      await expect(nav.getByRole('link',{name,exact:true})).toBeVisible();
+    await expect(nav.getByRole('button',{name:'Mua hàng',exact:true})).toBeVisible();
+    const orders=nav.getByRole('button',{name:'Đơn hàng',exact:true});
+    await orders.press('Enter');
+    for(const name of ['Phiếu đặt','Hóa đơn','Bán hàng POS','Vận đơn','Quản lý giao hàng','Trả hàng bán'])
+      await expect(nav.getByRole('link',{name,exact:true})).toBeVisible();
+    await nav.getByRole('link',{name:'Phiếu đặt',exact:true}).focus();
+    await page.keyboard.press('Escape');await expect(orders).toBeFocused();
+    await expect(orders).toHaveAttribute('aria-expanded','false');
+    expect(await page.locator('html').evaluate(e=>e.scrollWidth)).toBeLessThanOrEqual(width);
+    if(width===390){await page.keyboard.press('Escape');await expect(menu).toBeFocused();await menu.press('Enter');}
+  }
+  await page.getByRole('button',{name:'Đăng xuất'}).click();
+  await expect(page.getByRole('link',{name:'Đăng nhập'})).toBeVisible();
+  expect(logoutRequests).toBe(1);
+});
+test('disabled workspaces have no navigation links and direct URLs do not open disabled routes',async({page})=>{
+  await page.route('**/api/v1/session',r=>r.fulfill({json:{id:'stage144-off',role:'ADMIN',displayName:'Admin thử',permissions:[],cashbookWorkspace:false,stocktakeWorkspace:false}}));
+  const calls:string[]=[];
+  await page.route('**/api/v1/**',r=>{if(r.request().url().endsWith('/session'))return r.fallback();calls.push(r.request().url());return r.fulfill({status:404});});
+  await page.goto('/settings/orders');
+  await expect(page.getByRole('heading',{name:'Thiết lập Đơn hàng'})).toBeVisible();
+  await expect(page.getByRole('link',{name:/Mở Phiếu đặt/})).toHaveCount(0);
+  await expect(page.getByRole('button',{name:'Đơn hàng',exact:true})).toHaveCount(0);
+  for(const path of ['/orders/bookings','/orders/pos','/reports','/cashbook','/inventory/stocktakes']){
+    await page.goto(path);
+    await expect(page).toHaveURL(/\/$/u);
+  }
+  expect(calls.filter(url=>/\/api\/v1\/(bookings|pos|reports|cashbook|dashboard\/sales)/u.test(url))).toEqual([]);
+});

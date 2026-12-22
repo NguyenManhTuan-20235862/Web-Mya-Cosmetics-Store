@@ -50,7 +50,7 @@ type WorkspaceAccess = ReturnType<typeof getWorkspaceAccess>;
 export type NavigationLink = {
   path: string;
   label: string;
-  group?: 'Mua hàng';
+  group?: 'Mua hàng' | 'Đơn hàng';
 };
 
 type WorkspaceRoute = NavigationLink & {
@@ -62,7 +62,7 @@ type WorkspaceRoute = NavigationLink & {
 export const dashboardRoute = {
   path: '/',
   label: 'Tổng quan',
-  render: (access?: WorkspaceAccess, accountId?: string) => <Dashboard {...(accountId ? { salesAccountId: accountId } : {})} canViewData={access?.isAdmin ?? true} {...(access?.canViewProducts && accountId ? { stockAccountId: accountId } : {})}
+  render: (access?: WorkspaceAccess, accountId?: string) => <Dashboard {...(access?.canAccessCashbook && accountId ? { salesAccountId: accountId } : {})} canViewData={access?.isAdmin ?? true} {...(access?.canViewProducts && accountId ? { stockAccountId: accountId } : {})}
     {...(access?.canViewStocktake && accountId ? { stocktakeAccountId: accountId } : {})} />,
 } satisfies WorkspaceRoute;
 
@@ -73,7 +73,7 @@ export const productsRoute = {
   render: (access, accountId) => (
     <Products key={accountId} accountId={accountId}
       canCreate={access.canCreateProduct} canEdit={access.canEditProduct} canDelete={access.isAdmin}
-      canAccessBookings={access.canViewBookings} canSeeSalePrice={access.canViewSalePrice} canEditPrice={access.canEditPrice}
+      canAccessBookings={access.canViewBookings} trialGoodsActions={access.trialGoodsActions} canSeeSalePrice={access.canViewSalePrice} canEditPrice={access.canEditPrice}
       canPrint={access.canPrintReceipts} canSeeLedger={access.canSeeLedger} canSeeReceipts={access.canViewReceipts} canSeeInactive={access.canViewInactiveProducts}
       canSeeSuppliers={access.canViewSuppliers} canManageUnits={access.canManageUnits} />
   ),
@@ -168,7 +168,7 @@ const catalogRoutes = catalogSettingsPages.map(page => ({
 const orderSettingsRoute = {
   path: orderSettingsPath, label: 'Thiết lập Đơn hàng', access: 'isAdmin',
   showInNavigation: () => false,
-  render: () => <OrderSettings />,
+  render: access => <OrderSettings canAccessBookings={access.canViewBookings} />,
 } satisfies WorkspaceRoute;
 
 const customerSettingsRoute = {
@@ -220,24 +220,23 @@ const stocktakesRoute = {
 } satisfies WorkspaceRoute;
 
 const invoicePrintRoute = {path:invoicePrintPath,label:'In hóa đơn',access:'canAccessCashbook',showInNavigation:()=>false,render:()=> <InvoicePrint />} satisfies WorkspaceRoute;
-const posRoute = {path:posWorkspacePath,label:'Bán hàng POS',access:'canAccessCashbook',showInNavigation:()=>false,render:()=> <PosWorkspace />} satisfies WorkspaceRoute;
+const posRoute = {path:posWorkspacePath,label:'Bán hàng POS',group:'Đơn hàng',access:'canAccessCashbook',render:()=> <PosWorkspace />} satisfies WorkspaceRoute;
 const deliverySettingsRoute = {path:deliverySettingsPath,label:'Thiết lập Giao hàng',access:'canAccessCashbook',showInNavigation:()=>false,render:()=> <DeliverySettings />} satisfies WorkspaceRoute;
 const deliveryCodRoute = {path:deliveryCodPath,label:'Xác nhận COD',access:'canAccessCashbook',showInNavigation:()=>false,render:()=> <DeliveryCod />} satisfies WorkspaceRoute;
-const deliveryOverviewRoute = {path:deliveryOverviewPath,label:'Quản lý giao hàng',access:'canAccessCashbook',showInNavigation:()=>false,render:()=> <DeliveryOverview />} satisfies WorkspaceRoute;
-const shipmentsRoute = {path:shipmentsPath,label:'Vận đơn',access:'canAccessCashbook',render:()=> <Shipments />} satisfies WorkspaceRoute;
-const salesReturnsRoute = {path:salesReturnsPath,label:'Trả hàng bán',access:'canAccessCashbook',render:()=> <SalesReturns />} satisfies WorkspaceRoute;
-const invoicesRoute = {path:invoiceWorkspacePath,label:'Hóa đơn',access:'canAccessCashbook',render:()=> <InvoiceDirectory />} satisfies WorkspaceRoute;
+const deliveryOverviewRoute = {path:deliveryOverviewPath,label:'Quản lý giao hàng',group:'Đơn hàng',access:'canAccessCashbook',render:()=> <DeliveryOverview />} satisfies WorkspaceRoute;
+const shipmentsRoute = {path:shipmentsPath,label:'Vận đơn',group:'Đơn hàng',access:'canAccessCashbook',render:()=> <Shipments />} satisfies WorkspaceRoute;
+const salesReturnsRoute = {path:salesReturnsPath,label:'Trả hàng bán',group:'Đơn hàng',access:'canAccessCashbook',render:()=> <SalesReturns />} satisfies WorkspaceRoute;
+const invoicesRoute = {path:invoiceWorkspacePath,label:'Hóa đơn',group:'Đơn hàng',access:'canAccessCashbook',render:()=> <InvoiceDirectory />} satisfies WorkspaceRoute;
 
 const bookingsRoute = {
   path: '/orders/bookings',
-  label: 'Phiếu đặt',
+  label: 'Phiếu đặt', group: 'Đơn hàng',
   access: 'canViewBookings',
-  showInNavigation: () => false,
   render: (access, id) => <BookingWorkspace accountId={id} canCreate={access.canCreateBooking} canCancel={access.canCancelBooking}
     canViewCustomers={access.canViewCustomers} canReadContact={access.canReadCustomerContact} />,
 } satisfies WorkspaceRoute;
 
-const routes: WorkspaceRoute[] = [dashboardRoute, productsRoute, suppliersRoute, receiptsRoute, purchaseReturnRoute, ...purchaseReturnForms, ...receiptFormRoutes, ...(import.meta.env.DEV ? [legacyReceiving] : []), goodsSettingsRoute, unitsRoute, attributesRoute, ...catalogRoutes, settingsAliasRoute, usersSettingsRoute, orderSettingsRoute, priceSettingsRoute, purchaseSettingsRoute, storeProfileRoute, currencySettingsRoute, stocktakesRoute, customersRoute, employeesRoute, customerSettingsRoute, ...(import.meta.env.DEV ? [{path:'/reports/workspace',label:'Báo cáo thử',access:'canAccessCashbook',showInNavigation:()=>false,render:(_access:WorkspaceAccess,id:string)=><ReportViewer key={id} accountId={id} />}, {path:'/reports',label:'Báo cáo',access:'canViewDailyReports',render:(access:WorkspaceAccess,id:string)=><ReportViewer key={[id,access.has('report.daily.view.others'),access.has('report.daily.money'),access.has('report.daily.cash'),access.has('report.daily.export'),access.has('report.daily.print')].join(':')} accountId={id} daily canExport={access.has('report.daily.export')} canPrint={access.has('report.daily.print')} canCash={access.has('report.daily.money')&&access.has('report.daily.cash')} />}, bookingsRoute, shipmentsRoute, deliveryOverviewRoute, deliveryCodRoute, deliverySettingsRoute, invoicesRoute, salesReturnsRoute, invoicePrintRoute, posRoute, { path: cashbookPath, label: "Sổ quỹ", access: "canAccessCashbook", render: () => <CashbookDirectory /> }, { path: cashbookSettingsPath, label: "Thiết lập Sổ quỹ", access: "canAccessCashbook", showInNavigation: () => false, render: () => <CashbookSettings /> }] as const : [])];
+const routes: WorkspaceRoute[] = [dashboardRoute, productsRoute, suppliersRoute, receiptsRoute, purchaseReturnRoute, ...purchaseReturnForms, ...receiptFormRoutes, ...(import.meta.env.DEV ? [legacyReceiving] : []), goodsSettingsRoute, unitsRoute, attributesRoute, ...catalogRoutes, settingsAliasRoute, usersSettingsRoute, orderSettingsRoute, priceSettingsRoute, purchaseSettingsRoute, storeProfileRoute, currencySettingsRoute, stocktakesRoute, ...(import.meta.env.DEV ? [bookingsRoute, invoicesRoute, posRoute, shipmentsRoute, deliveryOverviewRoute, salesReturnsRoute, deliveryCodRoute, deliverySettingsRoute, invoicePrintRoute] : []), customersRoute, employeesRoute, customerSettingsRoute, ...(import.meta.env.DEV ? [{path:'/reports/workspace',label:'Báo cáo thử',access:'canAccessCashbook',showInNavigation:()=>false,render:(_access:WorkspaceAccess,id:string)=><ReportViewer key={id} accountId={id} />}, {path:'/reports',label:'Báo cáo',access:'canViewDailyReports',render:(access:WorkspaceAccess,id:string)=><ReportViewer key={[id,access.has('report.daily.view.others'),access.has('report.daily.money'),access.has('report.daily.cash'),access.has('report.daily.export'),access.has('report.daily.print')].join(':')} accountId={id} daily canExport={access.has('report.daily.export')} canPrint={access.has('report.daily.print')} canCash={access.has('report.daily.money')&&access.has('report.daily.cash')} />}, { path: cashbookPath, label: "Sổ quỹ", access: "canAccessCashbook", render: () => <CashbookDirectory /> }, { path: cashbookSettingsPath, label: "Thiết lập Sổ quỹ", access: "canAccessCashbook", showInNavigation: () => false, render: () => <CashbookSettings /> }] as const : [])];
 
 export function getWorkspaceRoutes(access: WorkspaceAccess) {
   return routes.filter(route => !route.access || access[route.access]);

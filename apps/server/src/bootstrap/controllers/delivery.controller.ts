@@ -1,0 +1,103 @@
+import { createDeliveryInvoice, deliveryInput, deliverySettings, settingsInput, updateDeliverySettings } from '../../modules/delivery/create.js';
+import { codInput, receiveReturn, returnInput, settleCod } from '../../modules/delivery/settlement.js';
+import { codOptions, codOptionsQuery } from '../../modules/delivery/cod-options.js';
+import { cancelDeliveryInvoice, cancelInput, transitionInput, transitionShipment } from '../../modules/delivery/workflow.js';
+import { deliveryOverview, overviewQuery } from '../../modules/delivery/overview.js';
+import { listShipments, readShipment, shipmentQuery } from '../../modules/delivery/directory.js';
+import { Body, Controller, Get, Header, HttpCode, Inject, Param, Post, Query, Req } from '@nestjs/common';
+import type { FastifyRequest } from 'fastify';
+import { type Kysely } from 'kysely';
+import { z } from 'zod';
+import { requireAdmin } from '../../modules/identity/permissions.js';
+import type { Auth } from '../../modules/identity/session.js';
+import type { Schema } from '../../platform/db.js';
+import { parse, Problem } from '../../platform/problem.js';
+import { DB, AUTH, LOCAL_BOOKING_POS } from '../tokens.js';
+
+@Controller()
+export class DeliveryController {
+  constructor(
+    @Inject(DB) private readonly db: Kysely<Schema>,
+    @Inject(AUTH) private readonly auth: Auth,
+    @Inject(LOCAL_BOOKING_POS) private readonly localBookingPos: boolean,
+  ) {}
+
+  private async deliveryAdmin(req: FastifyRequest,writes=false) {
+    if(!this.localBookingPos) throw new Problem(404,'DELIVERY_DISABLED','Giao hàng chỉ bật trên môi trường thử cô lập.');
+    if(writes) this.auth.checkOrigin(req);
+    const actor=await this.auth.require(req);
+    requireAdmin(actor);
+    return actor;
+  }
+
+
+  @Get('api/v1/settings/delivery') @Header('Cache-Control','no-store')
+  async deliverySettings(@Req() req:FastifyRequest) {
+    await this.deliveryAdmin(req);
+    return deliverySettings(this.db);
+  }
+
+
+  @Post('api/v1/settings/delivery') @HttpCode(200) @Header('Cache-Control','no-store')
+  async saveDeliverySettings(@Req() req:FastifyRequest,@Body() body:unknown) {
+    const actor=await this.deliveryAdmin(req,true);
+    return updateDeliverySettings(this.db,actor.id,parse(settingsInput,body));
+  }
+
+
+  @Post('api/v1/delivery-invoices') @HttpCode(200) @Header('Cache-Control','no-store')
+  async newDeliveryInvoice(@Req() req:FastifyRequest,@Body() body:unknown) {
+    const actor=await this.deliveryAdmin(req,true);
+    return createDeliveryInvoice(this.db,actor.id,parse(deliveryInput,body));
+  }
+
+
+  @Get('api/v1/delivery/cod') @Header('Cache-Control','no-store')
+  async deliveryCod(@Req() req:FastifyRequest,@Query() query:unknown) {
+    await this.deliveryAdmin(req);
+    return codOptions(this.db,parse(codOptionsQuery,query).q);
+  }
+
+  @Post('api/v1/delivery/cod') @HttpCode(200) @Header('Cache-Control','no-store')
+  async receiveDeliveryCod(@Req() req:FastifyRequest,@Body() body:unknown) {
+    const actor=await this.deliveryAdmin(req,true);
+    return settleCod(this.db,actor.id,parse(codInput,body));
+  }
+
+  @Post('api/v1/shipments/:id/return') @HttpCode(200) @Header('Cache-Control','no-store')
+  async receiveShipmentReturn(@Req() req:FastifyRequest,@Param('id') id:string,@Body() body:unknown) {
+    const actor=await this.deliveryAdmin(req,true);
+    return receiveReturn(this.db,actor.id,parse(z.uuid(),id),parse(returnInput,body));
+  }
+
+  @Post('api/v1/shipments/:id/transitions') @HttpCode(200) @Header('Cache-Control','no-store')
+  async moveShipment(@Req() req:FastifyRequest,@Param('id') id:string,@Body() body:unknown) {
+    const actor=await this.deliveryAdmin(req,true);
+    return transitionShipment(this.db,actor.id,parse(z.uuid(),id),parse(transitionInput,body));
+  }
+
+  @Post('api/v1/delivery-invoices/:id/cancel') @HttpCode(200) @Header('Cache-Control','no-store')
+  async cancelShipmentInvoice(@Req() req:FastifyRequest,@Param('id') id:string,@Body() body:unknown) {
+    const actor=await this.deliveryAdmin(req,true);
+    return cancelDeliveryInvoice(this.db,actor.id,parse(z.uuid(),id),parse(cancelInput,body));
+  }
+
+  @Get('api/v1/delivery/overview') @Header('Cache-Control','no-store')
+  async deliveryDashboard(@Req() req:FastifyRequest,@Query() query:unknown) {
+    await this.deliveryAdmin(req);
+    return deliveryOverview(this.db,parse(overviewQuery,query));
+  }
+
+  @Get('api/v1/shipments') @Header('Cache-Control','no-store')
+  async shipments(@Req() req:FastifyRequest,@Query() query:unknown) {
+    await this.deliveryAdmin(req);
+    return listShipments(this.db,parse(shipmentQuery,query));
+  }
+
+
+  @Get('api/v1/shipments/:id') @Header('Cache-Control','no-store')
+  async shipment(@Req() req:FastifyRequest,@Param('id') id:string) {
+    await this.deliveryAdmin(req);
+    return readShipment(this.db,parse(z.uuid(),id));
+  }
+}

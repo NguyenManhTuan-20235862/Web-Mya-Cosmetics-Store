@@ -4082,6 +4082,243 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/auth/login": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Bắt đầu đăng nhập OIDC và đặt cookie mya_oidc_state
+         * @description Luôn yêu cầu xác thực lại tại IdP. Giới hạn tần suất theo peer kết nối và toàn API process.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Chuyển tới nhà cung cấp danh tính */
+                302: {
+                    headers: {
+                        Location?: string;
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Tạm giới hạn tần suất đăng nhập */
+                429: {
+                    headers: {
+                        "Retry-After"?: number;
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/callback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Xác thực phản hồi OIDC và tạo phiên */
+        get: {
+            parameters: {
+                query: {
+                    code: string;
+                    state: string;
+                };
+                header?: never;
+                path?: never;
+                cookie: {
+                    mya_oidc_state: string;
+                };
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Đặt cookie phiên và chuyển về trang chủ */
+                302: {
+                    headers: {
+                        Location?: string;
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Luồng đăng nhập hết hạn hoặc không hợp lệ */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Tài khoản chưa được phép đăng nhập */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/account": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Mở trang quản lý tài khoản của nhà cung cấp danh tính */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Chuyển tới trang quản lý tài khoản */
+                302: {
+                    headers: {
+                        Location?: string;
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Phiên không hợp lệ */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/health/live": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Kiểm tra tiến trình API */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Dịch vụ sẵn sàng */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            status: "ok";
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/health/ready": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Kiểm tra kết nối cơ sở dữ liệu */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Dịch vụ sẵn sàng */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** @enum {string} */
+                            status: "ok";
+                        };
+                    };
+                };
+                /** @description Cơ sở dữ liệu chưa sẵn sàng */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/auth/logout": {
         parameters: {
             query?: never;
@@ -4091,7 +4328,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Đăng xuất */
+        /**
+         * Đăng xuất
+         * @description Thu hồi phiên Store ngay, sau đó trình duyệt đến URL kết thúc phiên Keycloak cố định; Keycloak có thể yêu cầu xác nhận.
+         */
         post: {
             parameters: {
                 query?: never;
@@ -4101,9 +4341,10 @@ export interface paths {
             };
             requestBody?: never;
             responses: {
-                /** @description Đã đăng xuất */
+                /** @description Đã đăng xuất Store; dùng header để hoàn tất đăng xuất IdP */
                 204: {
                     headers: {
+                        "X-Mya-Logout-Url"?: string;
                         [name: string]: unknown;
                     };
                     content?: never;
@@ -8547,7 +8788,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Tối đa 100 biến động đã ghi sổ của SKU, mới nhất theo phiên bản số dư rồi ID. Chỉ phiếu nhập có chi tiết nguồn theo quyền. Giá vốn chỉ trả cho Admin. */
+        /** @description Tối đa 100 biến động đã ghi sổ của SKU, mới nhất theo phiên bản số dư rồi ID. Thông tin phiếu nhập, kiểm kho và trả hàng nhập chỉ hiện khi được xem chứng từ nguồn; POS chỉ có trên fixture và chỉ Admin. Giá vốn chỉ trả cho Admin. */
         get: {
             parameters: {
                 query?: never;
@@ -11556,7 +11797,7 @@ export interface components {
             addressLine: string | null;
             provinceCode: string | null;
             wardCode: string | null;
-            /** @constant */
+            /** @enum {string} */
             countryCode: "VN";
             /** Format: uri */
             accessUrl: string;
@@ -12439,7 +12680,7 @@ export interface components {
             minStock?: components["schemas"]["ProductStockThreshold"];
             /** @description Tồn tối đa của SKU. Luôn có khi đọc danh mục hoặc khi tạo hay sửa SKU. */
             maxStock?: components["schemas"]["ProductStockThreshold"];
-            baseUnit: components["schemas"]["BaseUnit"] | null;
+            baseUnit: components["schemas"]["BaseUnit"] | (null);
             /** @description Mã vạch của SKU, nếu có. */
             barcode?: string | null;
             /** @description Giá bán đã lưu của SKU, tính bằng đồng Việt Nam. */
@@ -12519,7 +12760,7 @@ export interface components {
             /** Format: date-time */
             occurredAt: string;
             /** @enum {string} */
-            kind?: "RECEIPT" | "STOCKTAKE" | "POS_SALE" | "PICKUP" | "SALES_RETURN" | "PURCHASE_RETURN" | "DELIVERY_RETURN" | "OPENING";
+            kind: "RECEIPT" | "STOCKTAKE" | "POS_SALE" | "PICKUP" | "SALES_RETURN" | "PURCHASE_RETURN" | "DELIVERY_RETURN" | "OPENING";
             /** @description Giá vốn đơn vị chính xác, chỉ Admin; null là chưa biết. */
             unitCost?: string | null;
             /** @description Giá vốn bình quân sau biến động, chỉ Admin; null là chưa biết. */
@@ -12529,7 +12770,7 @@ export interface components {
                 id: string;
                 code: string;
             };
-            /** @description Dòng chứng từ POS tiền mặt đã ghi sổ trên fixture; chỉ Admin. */
+            /** @description Dòng chứng từ POS có nguồn kho và thanh toán đã đối soát trên fixture; chỉ Admin. voucherCode có thể null nếu nhiều phiếu hoặc chưa phát sinh chi/thu. */
             pos?: {
                 /** @enum {string} */
                 kind: "INVOICE" | "RETURN";
@@ -13084,7 +13325,7 @@ export interface components {
                     attributeId: string;
                     value: string;
                 }[];
-                /** @constant */
+                /** @enum {boolean} */
                 confirmsSource: true;
             };
         };

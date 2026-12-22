@@ -23,6 +23,7 @@ type ProductsProps = {
   canDelete?: boolean;
   canSeeSalePrice?: boolean;
   canAccessBookings?: boolean;
+  trialGoodsActions?: boolean;
   canEditPrice?: boolean;
   canSeeLedger?: boolean;
   canSeeReceipts?: boolean;
@@ -37,7 +38,7 @@ type ProductsProps = {
 };
 
 export function Products({
-  canCreate = false, canEdit = false, canDelete = false, canSeeSalePrice = false, canAccessBookings = false, canEditPrice = false,
+  canCreate = false, canEdit = false, canDelete = false, canSeeSalePrice = false, canAccessBookings = false, trialGoodsActions = false, canEditPrice = false,
   canSeeLedger = false, canSeeReceipts = false, canSeeInactive = false, canSeeSuppliers = false, canWrite = false,
   canPrint = false,
   canManageUnits = false, catalog = productCatalog, accountId,
@@ -253,7 +254,7 @@ export function Products({
         filterId={filterId} showFilters={showFilters} onToggleFilters={() => setShowFilters(open => !open)}
         onCreated={resetFilters}
         starredOnly={starredOnly} onToggleStarred={toggleStarred}
-        exportAction={import.meta.env.DEV && !preview && bulkPageQuery && <ProductCatalogExport filters={bulkPageQuery} />}
+        exportAction={import.meta.env.DEV && trialGoodsActions && !preview && bulkPageQuery && <ProductCatalogExport filters={bulkPageQuery} />}
         columnsAction={accountId && <ProductColumnsDialog accountId={accountId} bookingAvailable={bookingAvailable} preferences={preferences} canSeeSalePrice={allowSalePrice} />} />
       {copyRequest && (
         <ProductCreateDialog catalog={catalog} canSeeSuppliers={canSeeSuppliers} copySource={copyRequest.source} canManageUnits={canManageUnits}
@@ -306,7 +307,7 @@ export function Products({
           {rows?.length === 0 && <p className="product-list-message">Không có hàng hóa phù hợp.</p>}
           {copyCount > 0 && <p key={copyCount} className="product-list-message" role="status">Đã sao chép hàng hóa.</p>}
           {businessMessage && <p role="status" className="product-list-message">{businessMessage}</p>}
-          <ProductTable initialExpandedId={inspect || undefined} canDelete={canDelete && !preview} onProductDeleted={sku=>setBusinessMessage('Đã xóa SKU '+sku+'.')} canSeeInactive={canSeeInactive} bulkPageQuery={bulkPageQuery} onBusinessStatusSaved={(quantity,active,skipped)=>{
+          <ProductTable trialGoodsActions={trialGoodsActions} initialExpandedId={inspect || undefined} canDelete={canDelete && !preview} onProductDeleted={sku=>setBusinessMessage('Đã xóa SKU '+sku+'.')} canSeeInactive={canSeeInactive} bulkPageQuery={bulkPageQuery} onBusinessStatusSaved={(quantity,active,skipped)=>{
             const message=quantity ? (active?'Đã mở bán lại ':'Đã ngừng kinh doanh ')+quantity+' SKU.' : 'Không có SKU nào đổi trạng thái.';
             setBusinessMessage(skipped===undefined ? message : message+' Bỏ qua '+skipped+' SKU đã đúng trạng thái.');
           }} rows={visibleRows ?? []} summary={displayStockSummary} catalog={catalog}

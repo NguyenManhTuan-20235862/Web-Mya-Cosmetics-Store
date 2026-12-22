@@ -35,7 +35,7 @@ const root='/'+employeeRealm;
 await admin('','POST',{realm:employeeRealm,enabled:true,registrationAllowed:false,sslRequired:'NONE',bruteForceProtected:true,passwordPolicy:'length(15)',
   clients:[
     {clientId:'employee-web-fixture',enabled:true,secret:webSecret,publicClient:false,standardFlowEnabled:true,
-      redirectUris:[appOrigin+'/auth/callback'],webOrigins:[appOrigin],attributes:{'pkce.code.challenge.method':'S256'}},
+      redirectUris:[appOrigin+'/auth/callback'],webOrigins:[appOrigin],attributes:{'pkce.code.challenge.method':'S256','post.logout.redirect.uris':appOrigin+'/'}},
     {clientId:'employee-admin-fixture',enabled:true,secret:serviceSecret,publicClient:false,serviceAccountsEnabled:true,standardFlowEnabled:false,fullScopeAllowed:true},
   ]});
 const profile=await admin(root+'/users/profile');

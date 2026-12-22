@@ -9,7 +9,7 @@ async function edit(page: Page, firstResponse: 'conflict' | 'unavailable') {
   let note = '';
   const requests: { requestId: string; expectedVersion: number; lines: { quantity: number }[]; note: string }[] = [];
   await page.route('**/api/v1/session', route => route.fulfill({ json: {
-    id: 'maker', displayName: 'Admin', role: 'ADMIN', permissions: ['booking.view', 'booking.edit'],
+    id: 'maker', displayName: 'Admin', role: 'ADMIN', cashbookWorkspace: true, permissions: ['booking.view', 'booking.edit'],
   } }));
   await page.route('**/api/v1/bookings', route => route.fulfill({ json: { items: [{
     id, code: 'DH000123', status: 'DRAFT', note, customer: null, version, canEdit: true,

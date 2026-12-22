@@ -16,7 +16,7 @@ const movementLabels = {
   DELIVERY_RETURN: 'Chuyển hoàn', OPENING: 'Tồn đầu kỳ',
 } satisfies Record<NonNullable<StockMovement['kind']>, string>;
 
-export function StockLedgerDialog({ canPrint, canSeeReceipts, canSeeCost = false, catalog, productId, sku }: { canPrint: boolean; canSeeReceipts: boolean; canSeeCost?: boolean; catalog: ProductCatalog; productId: string; sku: string }) {
+export function StockLedgerDialog({ canExport=false, canPrint, canSeeReceipts, canSeeCost = false, catalog, productId, sku }: { canExport?:boolean; canPrint: boolean; canSeeReceipts: boolean; canSeeCost?: boolean; catalog: ProductCatalog; productId: string; sku: string }) {
   return (
     <Dialog.Root>
       <Dialog.Trigger asChild>
@@ -27,7 +27,7 @@ export function StockLedgerDialog({ canPrint, canSeeReceipts, canSeeCost = false
         <Dialog.Content className="dialog-content">
           <Dialog.Title>Thẻ kho</Dialog.Title>
           <Dialog.Description className="dialog-description">SKU {sku}</Dialog.Description>
-          <LedgerEntries canPrint={canPrint} canSeeReceipts={canSeeReceipts} canSeeCost={canSeeCost} catalog={catalog} productId={productId} sku={sku} />
+          <LedgerEntries canExport={canExport} canPrint={canPrint} canSeeReceipts={canSeeReceipts} canSeeCost={canSeeCost} catalog={catalog} productId={productId} sku={sku} />
           <Dialog.Close asChild><button type="button" className="button secondary">Đóng</button></Dialog.Close>
         </Dialog.Content>
       </Dialog.Portal>
@@ -35,7 +35,7 @@ export function StockLedgerDialog({ canPrint, canSeeReceipts, canSeeCost = false
   );
 }
 
-export function LedgerEntries({ canPrint, canSeeReceipts, canSeeCost = false, catalog, productId, sku }: { canPrint: boolean; canSeeReceipts: boolean; canSeeCost?: boolean; catalog: ProductCatalog; productId: string; sku: string }) {
+export function LedgerEntries({ canExport=false, canPrint, canSeeReceipts, canSeeCost = false, catalog, productId, sku }: { canExport?:boolean; canPrint: boolean; canSeeReceipts: boolean; canSeeCost?: boolean; catalog: ProductCatalog; productId: string; sku: string }) {
   const ledger = useQuery({ queryKey: ['ledger', productId, canSeeCost], queryFn: () => catalog.ledger(productId) });
   if (ledger.isPending) return <p role="status">Đang tải…</p>;
   if (ledger.error) return <p className="status-error" role="alert">{ledger.error.message}</p>;
@@ -44,7 +44,7 @@ export function LedgerEntries({ canPrint, canSeeReceipts, canSeeCost = false, ca
   return (
     <div>
       <p className="dialog-description">Tối đa 100 giao dịch mới nhất cho SKU này.</p>
-      {import.meta.env.DEV && !catalog.previewFacets && <StockLedgerExport key={productId} productId={productId} sku={sku} />}
+      {import.meta.env.DEV && canExport && !catalog.previewFacets && <StockLedgerExport key={productId} productId={productId} sku={sku} />}
       <div className="table-scroll" role="region" aria-label="Giao dịch thẻ kho có thể cuộn" tabIndex={0}>
         <table className="data-table">
           <thead><tr>

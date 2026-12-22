@@ -85,10 +85,33 @@ type ProductCatalogPage = {
 };
 
 // NFD splits Vietnamese accents from base letters, except for Đ and đ.
+const vietnameseFoldCharacters = 'Đđ\u0300\u0301\u0302\u0303\u0306\u0309\u031b\u0323';
 const foldVietnamese = (value: RawBuilder<unknown>) =>
-  sql`translate(normalize(${value}, NFD), ${'Đđ\u0300\u0301\u0302\u0303\u0306\u0309\u031b\u0323'}, 'Dd')`;
+  // Use the same fixed literal expression as migration 065, not a parameter.
+  sql`translate(normalize(${value}, NFD), ${sql.lit(vietnameseFoldCharacters)}, 'Dd')`;
 const literalPattern = (value: string) => '%' + value.replace(/[\\%_]/g, char => '\\' + char) + '%';
 const foldedPattern = (value: string) => sql`nullif(${foldVietnamese(sql`${literalPattern(value)}`)}, '%%')`;
+
+// Infix searches with no extractable trigrams should keep the direct scan.
+// This is only a plan choice; all matching predicates remain identical.
+const hasTrigram = (value: string) =>
+  /[\p{L}\p{N}]{3}/u.test(value.normalize('NFD').replace(/[\u0300\u0301\u0302\u0303\u0306\u0309\u031b\u0323]/gu, ''));
+
+function searchCandidates(term: string, mode: 'q' | 'codeName') {
+  const folded = foldedPattern(term);
+  const literal = literalPattern(term);
+  const skuBarcode = mode === 'q' ? sql`p.sku ilike ${literal} or p.barcode like ${literal}`
+    : sql`${foldVietnamese(sql`p.sku`)} ilike ${folded}`;
+  // A UNION of IDs keeps the OR predicates on their own indexed tables.
+  // UNION (not ALL) prevents duplicate rows when both a SKU and its group match.
+  return sql`(
+    select p.id from products p
+    where ${skuBarcode} or ${foldVietnamese(sql`p.name`)} ilike ${folded}
+    union
+    select member.id from product_groups g join products member on member.product_group_id = g.id
+    where ${foldVietnamese(sql`g.name`)} ilike ${folded}
+  )`;
+}
 
 function stockPredicate({ stock, stockFrom, stockTo }: z.infer<typeof productCatalogQuery>) {
   const onHand = sql`coalesce(b.on_hand, 0)`;
@@ -141,16 +164,21 @@ function catalogScope(
   const favoritesJoin = starredOnly ? sql`join` : sql`left join`;
   const like = literalPattern(q);
   const nameLike = foldedPattern(q);
-  const searchMatches = q ? sql`(
+  // Existing selective catalog filters can narrow the product scan first. Avoid
+  // building a broad global candidate set just to intersect a few matching SKUs.
+  const narrowScope = Boolean(brandId || supplierId || locationId || attributeValue || starredOnly || unitStatus);
+  const useSearchIndex = !narrowScope && hasTrigram(q);
+  const useCodeNameIndex = !narrowScope && hasTrigram(codeName);
+  const searchMatches = q && !useSearchIndex ? sql`(
     p.sku ilike ${like} or p.barcode like ${like}
     or ${foldVietnamese(sql`p.name`)} ilike ${nameLike}
-    or ${foldVietnamese(sql`g.name`)} ilike ${nameLike}
+    or p.product_group_id in (select g.id from product_groups g where ${foldVietnamese(sql`g.name`)} ilike ${nameLike})
   )` : sql`true`;
   const codeNameLike = foldedPattern(codeName);
-  const codeNameMatches = codeName ? sql`(
+  const codeNameMatches = codeName && !useCodeNameIndex ? sql`(
     ${foldVietnamese(sql`p.sku`)} ilike ${codeNameLike}
     or ${foldVietnamese(sql`p.name`)} ilike ${codeNameLike}
-    or ${foldVietnamese(sql`g.name`)} ilike ${codeNameLike}
+    or p.product_group_id in (select g.id from product_groups g where ${foldVietnamese(sql`g.name`)} ilike ${codeNameLike})
   )` : sql`true`;
   const notesLike = foldedPattern(notes);
   const notesMatch = notes ? sql`(
@@ -180,6 +208,8 @@ function catalogScope(
         coalesce(g.created_at, p.created_at) as parent_created_at,
         (g.id is not null) as is_group
       from products p
+      ${useSearchIndex ? sql`join ${searchCandidates(q, 'q')} search_hits on search_hits.id = p.id` : sql``}
+      ${useCodeNameIndex ? sql`join ${searchCandidates(codeName, 'codeName')} code_name_hits on code_name_hits.id = p.id` : sql``}
       ${favoritesJoin} product_favorites f on f.user_id = ${actor.id} and f.product_id = p.id
       left join product_groups g on g.id = p.product_group_id
       left join units u on u.id = p.base_unit_id

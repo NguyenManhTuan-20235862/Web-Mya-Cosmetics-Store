@@ -1,6 +1,7 @@
 import { up as addStocktakeDrafts } from '../../apps/server/migrations/019-stocktake-drafts.js';
 import { up as addCounters } from '../../apps/server/migrations/015-document-counters.js';
 import { createHash, randomUUID } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { up as addStoreProfile } from '../../apps/server/migrations/038-store-profile.js';
 import { up as addStoreBranding } from '../../apps/server/migrations/039-store-branding.js';
@@ -31,6 +32,7 @@ let root: ReturnType<typeof makeDb>;
 let db: ReturnType<typeof makeDb>;
 let storage: Storage;
 let app: Awaited<ReturnType<typeof createApp>>;
+const registeredRoutes: string[] = [];
 let productId: string;
 let archivedId: string;
 let supplierId: string;
@@ -66,7 +68,18 @@ beforeAll(async () => {
   };
   storage = new Storage(env);
   app = await createApp(env, db, storage);
+  app.getHttpAdapter().getInstance().addHook('onRoute', (route: { method: string; url: string }) => {
+    if (route.method !== 'HEAD') registeredRoutes.push(route.method + ' ' + route.url);
+  });
   await app.init();
+});
+
+it('registers exactly the HTTP methods and path parameters declared in OpenAPI', () => {
+  const spec = JSON.parse(readFileSync(new URL('../../docs/openapi.yaml', import.meta.url), 'utf8'));
+  const expected = Object.keys(spec.paths).flatMap(path => Object.keys(spec.paths[path])
+    .filter(key => /^(get|post|patch|put|delete|options|trace)$/.test(key))
+    .map(method => method.toUpperCase() + ' ' + path.replace(/\{([^}]+)\}/g, ':$1')));
+  expect([...registeredRoutes].sort()).toEqual(expected.sort());
 });
 
 afterAll(async () => {
