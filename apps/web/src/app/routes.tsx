@@ -123,7 +123,7 @@ const purchaseReturnForms = [newPurchaseReturnPath, purchaseReturnPath + '/:id/e
 
 const suppliersRoute = {
   path: suppliersPath, label: 'Nhà cung cấp', group: 'Mua hàng', access: 'canViewSuppliers',
-  render: (access, id) => <Suppliers key={id} accountId={id} canManage={access.isAdmin} canViewReceipts={access.canViewReceipts} canViewReturns={access.canViewPurchaseReturns} />,
+  render: (access, id) => <Suppliers key={id} accountId={id} canManage={access.isAdmin} canViewReceipts={access.canViewReceipts} canViewReturns={access.canViewPurchaseReturns} debtEnabled={access.canAccessCashbook} />,
 } satisfies WorkspaceRoute;
 
 const customersRoute = {

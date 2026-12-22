@@ -6804,6 +6804,231 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/supplier-finance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Tổng hợp mua hàng và công nợ NCC (Admin, bản thử) */
+        get: {
+            parameters: {
+                query?: {
+                    q?: string;
+                    notes?: string;
+                    groupId?: string;
+                    page?: number;
+                    pageSize?: number;
+                    from?: string;
+                    to?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            items: {
+                                /** Format: uuid */
+                                id: string;
+                                grossVnd: string;
+                                netVnd: string;
+                                debtVnd: string;
+                            }[];
+                            totals: {
+                                grossVnd: string;
+                                netVnd: string;
+                                debtVnd: string;
+                            };
+                            openingVerified: boolean;
+                        };
+                    };
+                };
+                /** @description Lỗi nghiệp vụ */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/suppliers/{id}/debt": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Sổ công nợ NCC (Admin, bản thử) */
+        get: {
+            parameters: {
+                query?: {
+                    kind?: "RECEIPT" | "RETURN" | "PAYMENT" | "ADJUSTMENT" | "DISCOUNT";
+                    page?: number;
+                };
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            grossVnd: string;
+                            netVnd: string;
+                            debtVnd: string;
+                            openingVerified: boolean;
+                            legacyUnverified: boolean;
+                            items: {
+                                /** Format: uuid */
+                                id: string;
+                                /** @enum {string} */
+                                kind: "RECEIPT" | "RETURN" | "PAYMENT" | "ADJUSTMENT" | "DISCOUNT";
+                                /** Format: uuid */
+                                sourceId: string;
+                                sourceCode: string;
+                                /** Format: uuid */
+                                cashEntryId: string | null;
+                                amountVnd: string;
+                                balanceVnd: string;
+                                /** Format: date-time */
+                                postedAt: string;
+                                reason: string | null;
+                                /** Format: uuid */
+                                actorId: string;
+                            }[];
+                            hasNext: boolean;
+                            funds: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                /** @enum {string} */
+                                kind: "CASH" | "BANK";
+                            }[];
+                        };
+                    };
+                };
+                /** @description Lỗi nghiệp vụ */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Ghi trả nợ, điều chỉnh hoặc chiết khấu NCC theo xác nhận (Admin, bản thử) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        requestId: string;
+                        amountVnd: string;
+                        expectedDebtVnd: string;
+                        reason: string;
+                        /** @enum {boolean} */
+                        confirmed: true;
+                        /** @enum {string} */
+                        kind: "PAYMENT";
+                        /** Format: uuid */
+                        accountId: string;
+                    } | {
+                        /** Format: uuid */
+                        requestId: string;
+                        amountVnd: string;
+                        expectedDebtVnd: string;
+                        reason: string;
+                        /** @enum {boolean} */
+                        confirmed: true;
+                        /** @enum {string} */
+                        kind: "ADJUSTMENT";
+                        /** @enum {string} */
+                        direction: "increase" | "decrease";
+                    } | {
+                        /** Format: uuid */
+                        requestId: string;
+                        amountVnd: string;
+                        expectedDebtVnd: string;
+                        reason: string;
+                        /** @enum {boolean} */
+                        confirmed: true;
+                        /** @enum {string} */
+                        kind: "DISCOUNT";
+                    };
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            code: string;
+                            balanceVnd: string;
+                            /** Format: uuid */
+                            cashEntryId: string | null;
+                        };
+                    };
+                };
+                /** @description Lỗi nghiệp vụ */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/suppliers": {
         parameters: {
             query?: never;

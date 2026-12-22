@@ -4973,6 +4973,569 @@
         }
       }
     },
+    "/api/v1/supplier-finance": {
+      "get": {
+        "summary": "Tổng hợp mua hàng và công nợ NCC (Admin, bản thử)",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "notes",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "groupId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10000
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "grossVnd": {
+                            "type": "string",
+                            "pattern": "^-?[0-9]+$"
+                          },
+                          "netVnd": {
+                            "type": "string",
+                            "pattern": "^-?[0-9]+$"
+                          },
+                          "debtVnd": {
+                            "type": "string",
+                            "pattern": "^-?[0-9]+$"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "grossVnd",
+                          "netVnd",
+                          "debtVnd"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "totals": {
+                      "type": "object",
+                      "properties": {
+                        "grossVnd": {
+                          "type": "string",
+                          "pattern": "^-?[0-9]+$"
+                        },
+                        "netVnd": {
+                          "type": "string",
+                          "pattern": "^-?[0-9]+$"
+                        },
+                        "debtVnd": {
+                          "type": "string",
+                          "pattern": "^-?[0-9]+$"
+                        }
+                      },
+                      "required": [
+                        "grossVnd",
+                        "netVnd",
+                        "debtVnd"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "openingVerified": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "items",
+                    "totals",
+                    "openingVerified"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi nghiệp vụ",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/suppliers/{id}/debt": {
+      "get": {
+        "summary": "Sổ công nợ NCC (Admin, bản thử)",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "kind",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "RECEIPT",
+                "RETURN",
+                "PAYMENT",
+                "ADJUSTMENT",
+                "DISCOUNT"
+              ]
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10000
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "grossVnd": {
+                      "type": "string",
+                      "pattern": "^-?[0-9]+$"
+                    },
+                    "netVnd": {
+                      "type": "string",
+                      "pattern": "^-?[0-9]+$"
+                    },
+                    "debtVnd": {
+                      "type": "string",
+                      "pattern": "^-?[0-9]+$"
+                    },
+                    "openingVerified": {
+                      "type": "boolean"
+                    },
+                    "legacyUnverified": {
+                      "type": "boolean"
+                    },
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "RECEIPT",
+                              "RETURN",
+                              "PAYMENT",
+                              "ADJUSTMENT",
+                              "DISCOUNT"
+                            ]
+                          },
+                          "sourceId": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "sourceCode": {
+                            "type": "string"
+                          },
+                          "cashEntryId": {
+                            "type": "string",
+                            "format": "uuid",
+                            "nullable": true
+                          },
+                          "amountVnd": {
+                            "type": "string",
+                            "pattern": "^-?[0-9]+$"
+                          },
+                          "balanceVnd": {
+                            "type": "string",
+                            "pattern": "^-?[0-9]+$"
+                          },
+                          "postedAt": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "reason": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "actorId": {
+                            "type": "string",
+                            "format": "uuid"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "kind",
+                          "sourceId",
+                          "sourceCode",
+                          "cashEntryId",
+                          "amountVnd",
+                          "balanceVnd",
+                          "postedAt",
+                          "reason",
+                          "actorId"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "hasNext": {
+                      "type": "boolean"
+                    },
+                    "funds": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "CASH",
+                              "BANK"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "name",
+                          "kind"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "grossVnd",
+                    "netVnd",
+                    "debtVnd",
+                    "openingVerified",
+                    "legacyUnverified",
+                    "items",
+                    "hasNext",
+                    "funds"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi nghiệp vụ",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Ghi trả nợ, điều chỉnh hoặc chiết khấu NCC theo xác nhận (Admin, bản thử)",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "requestId": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "amountVnd": {
+                        "type": "string",
+                        "pattern": "^[1-9][0-9]{0,17}$"
+                      },
+                      "expectedDebtVnd": {
+                        "type": "string",
+                        "pattern": "^-?[0-9]+$"
+                      },
+                      "reason": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 500
+                      },
+                      "confirmed": {
+                        "type": "boolean",
+                        "enum": [
+                          true
+                        ]
+                      },
+                      "kind": {
+                        "type": "string",
+                        "enum": [
+                          "PAYMENT"
+                        ]
+                      },
+                      "accountId": {
+                        "type": "string",
+                        "format": "uuid"
+                      }
+                    },
+                    "required": [
+                      "requestId",
+                      "amountVnd",
+                      "expectedDebtVnd",
+                      "reason",
+                      "confirmed",
+                      "kind",
+                      "accountId"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "requestId": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "amountVnd": {
+                        "type": "string",
+                        "pattern": "^[1-9][0-9]{0,17}$"
+                      },
+                      "expectedDebtVnd": {
+                        "type": "string",
+                        "pattern": "^-?[0-9]+$"
+                      },
+                      "reason": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 500
+                      },
+                      "confirmed": {
+                        "type": "boolean",
+                        "enum": [
+                          true
+                        ]
+                      },
+                      "kind": {
+                        "type": "string",
+                        "enum": [
+                          "ADJUSTMENT"
+                        ]
+                      },
+                      "direction": {
+                        "type": "string",
+                        "enum": [
+                          "increase",
+                          "decrease"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "requestId",
+                      "amountVnd",
+                      "expectedDebtVnd",
+                      "reason",
+                      "confirmed",
+                      "kind",
+                      "direction"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "requestId": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "amountVnd": {
+                        "type": "string",
+                        "pattern": "^[1-9][0-9]{0,17}$"
+                      },
+                      "expectedDebtVnd": {
+                        "type": "string",
+                        "pattern": "^-?[0-9]+$"
+                      },
+                      "reason": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 500
+                      },
+                      "confirmed": {
+                        "type": "boolean",
+                        "enum": [
+                          true
+                        ]
+                      },
+                      "kind": {
+                        "type": "string",
+                        "enum": [
+                          "DISCOUNT"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "requestId",
+                      "amountVnd",
+                      "expectedDebtVnd",
+                      "reason",
+                      "confirmed",
+                      "kind"
+                    ],
+                    "additionalProperties": false
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "balanceVnd": {
+                      "type": "string",
+                      "pattern": "^-?[0-9]+$"
+                    },
+                    "cashEntryId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "nullable": true
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "code",
+                    "balanceVnd",
+                    "cashEntryId"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi nghiệp vụ",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/suppliers": {"get": {"summary": "Danh sách nhà cung cấp", "description": "Cần supplier.view. Staff chỉ đọc mã, tên, nhóm và metadata cơ bản; tìm điện thoại/ghi chú và đọc thông tin liên hệ/định danh chỉ Admin.", "parameters": [{"in": "query", "name": "q", "schema": {"type": "string", "maxLength": 100}}, {"in": "query", "name": "notes", "schema": {"type": "string", "maxLength": 100}}, {"in": "query", "name": "groupId", "schema": {"type": "string", "format": "uuid"}}, {"in": "query", "name": "page", "schema": {"type": "integer", "minimum": 1, "maximum": 10000, "default": 1}}, {"in": "query", "name": "pageSize", "schema": {"type": "integer", "minimum": 10, "enum": [10, 20, 50, 100], "default": 20}}], "responses": {"200": {"description": "Thành công", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/SupplierDirectoryPage"}}}}, "401": {"description": "Cần đăng nhập", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}, "403": {"description": "Không có quyền hoặc Origin không hợp lệ", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}, "422": {"description": "Dữ liệu không hợp lệ", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}, "default": {"description": "Không thể xử lý yêu cầu", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}}}, "post": {"summary": "Tạo nhà cung cấp", "description": "Chỉ Admin, giữ kiểm tra Origin. Mã NCC do server cấp. Gửi lại cùng requestId và nội dung không tạo bản ghi mới.", "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/SupplierCreateInput"}}}}, "responses": {"201": {"description": "Thành công", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/SupplierDirectoryRecord"}}}}, "401": {"description": "Cần đăng nhập", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}, "403": {"description": "Không có quyền hoặc Origin không hợp lệ", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}, "422": {"description": "Dữ liệu không hợp lệ", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}, "default": {"description": "Không thể xử lý yêu cầu", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}, "409": {"description": "Trùng tên, requestId dùng cho dữ liệu khác hoặc cần đối soát bộ đếm", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}}}},
     "/api/v1/purchase-returns": {"get": {"operationId": "listPurchaseReturns", "summary": "Danh sách phiếu trả hàng nhập", "tags": ["Receiving"], "parameters": [{"name": "q", "in": "query", "schema": {"type": "string", "maxLength": 100}}, {"name": "source", "in": "query", "schema": {"type": "string", "maxLength": 100}}, {"name": "product", "in": "query", "schema": {"type": "string", "maxLength": 100}}, {"name": "supplier", "in": "query", "schema": {"type": "string", "maxLength": 100}}, {"name": "note", "in": "query", "schema": {"type": "string", "maxLength": 100}}, {"name": "lineNote", "in": "query", "schema": {"type": "string", "maxLength": 100}}, {"name": "from", "in": "query", "schema": {"type": "string", "format": "date"}}, {"name": "to", "in": "query", "schema": {"type": "string", "format": "date"}}, {"name": "status", "in": "query", "schema": {"type": "string", "enum": ["DRAFT", "RETURNED", "CANCELLED"]}}, {"name": "creatorId", "in": "query", "schema": {"type": "string", "format": "uuid"}}, {"name": "receiverId", "in": "query", "schema": {"type": "string", "format": "uuid"}}, {"name": "starred", "in": "query", "schema": {"type": "string", "enum": ["1"]}}, {"name": "page", "in": "query", "schema": {"type": "integer", "minimum": 1, "maximum": 10000}}, {"name": "pageSize", "in": "query", "schema": {"type": "integer", "enum": [10, 20, 50, 100]}}], "responses": {"200": {"description": "Thành công", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/PurchaseReturnDirectoryPage"}}}}, "401": {"description": "Cần đăng nhập", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}, "403": {"description": "Không đủ quyền", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}, "422": {"description": "Dữ liệu không hợp lệ", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}}}, "post": {"operationId": "createPurchaseReturnDraft", "tags": ["Receiving"], "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/PurchaseReturnDraftCreate"}}}}, "responses": {"201": {"description": "Phiếu trả được cập nhật", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/PurchaseReturnMutationResult"}}}}, "401": {"description": "Không thể cập nhật phiếu", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}, "403": {"description": "Không thể cập nhật phiếu", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}, "404": {"description": "Không thể cập nhật phiếu", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}, "409": {"description": "Không thể cập nhật phiếu", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}, "422": {"description": "Không thể cập nhật phiếu", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}}}},
     "/api/v1/purchase-returns/{id}": {"get": {"operationId": "readPurchaseReturn", "summary": "Chi tiết phiếu trả hàng nhập", "tags": ["Receiving"], "parameters": [{"name": "id", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}], "responses": {"200": {"description": "Thành công", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/PurchaseReturnDirectoryDetail"}}}}, "401": {"description": "Cần đăng nhập", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}, "403": {"description": "Không đủ quyền", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}, "404": {"description": "Không tìm thấy nguồn hoặc phiếu trả trong phạm vi", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}, "422": {"description": "Dữ liệu không hợp lệ", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}}}, "patch": {"operationId": "updatePurchaseReturnDraft", "tags": ["Receiving"], "parameters": [{"name": "id", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}], "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/PurchaseReturnDraftPatch"}}}}, "responses": {"200": {"description": "Phiếu trả được cập nhật", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/PurchaseReturnMutationResult"}}}}, "401": {"description": "Không thể cập nhật phiếu", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}, "403": {"description": "Không thể cập nhật phiếu", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}, "404": {"description": "Không thể cập nhật phiếu", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}, "409": {"description": "Không thể cập nhật phiếu", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}, "422": {"description": "Không thể cập nhật phiếu", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}}}},
