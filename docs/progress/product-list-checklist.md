@@ -104,6 +104,18 @@ Xem [bằng chứng và điều kiện nghiệm thu từng mục](../archive/sta
 - [x] **HH28** — Lưu & Tạo thêm trên form Tạo/Sao chép mở Hàng đơn trống ngay cả khi dòng nguồn rời bảng sau làm mới. Lưu & Thêm cùng loại giữ nhóm, thuộc tính, đơn vị và giá vừa lưu, để trống mã SKU, barcode và giá trị thuộc tính mới. Tồn từng SKU mới bằng 0. Lưu lỗi giữ nháp. Hủy, Escape và bấm ngoài form hỏi xác nhận khi nháp đã sửa. Đã kiểm bàn phím và trả focus trên màn nhỏ.
 - [x] **HH29** — **Chủ shop đã nghiệm thu local ngày 17/12/2026.** Tạo SKU đơn ngay trong phiếu kiểm, tự thêm dòng với Thực tế trống, giữ các dòng và ghi chú đang nhập. Lưu tạm không đổi tồn; mở lại đúng dữ liệu đã lưu. Không hiện nhánh tạo nhiều biến thể. FE-08 còn chỉnh sửa nháp đã lưu, cân bằng/hủy và nhập Excel.
 
+### Chặng 148 · BE-05 / FE-02 / FE-03 — Bộ lọc và form (23/12/2026)
+
+Hồi quy local trên dữ liệu thử, nền main `8c3f1e5` cùng thay đổi Thẻ kho chặng 148. Không sửa nghiệp vụ vì các ca liên quan đã đạt; đề nghị chủ shop nghiệm thu phần đã bật, không đánh dấu nghiệm thu thay.
+
+| Mã | Tiêu chí | Kết quả local | Bằng chứng |
+|---|---|---|---|
+| BE-05 | PRD-AC-04/41: OR trong nhóm, AND giữa nhóm trên cùng SKU; cập nhật nhóm chỉ whitelist, giữ giá riêng | Đạt, chờ nghiệm thu | [catalog-master-data.test.ts](../../tests/integration/catalog-master-data.test.ts), [catalog-settings-http.test.ts](../../tests/integration/catalog-settings-http.test.ts), [group-shared-edit.spec.ts](../../tests/e2e/group-shared-edit.spec.ts) HH25 |
+| FE-02 | PRD-AC-01/04/25/26/27/36: cột theo tài khoản, kéo thả, cây nhóm, trạng thái, thuộc tính và dấu tồn | Đạt phạm vi đã bật; Dự kiến hết hàng chưa có (BE-21) | [product-list-columns.spec.ts](../../tests/ui/product-list-columns.spec.ts), [catalog-filters.spec.ts](../../tests/ui/catalog-filters.spec.ts), [catalog-business-filters.spec.ts](../../tests/ui/catalog-business-filters.spec.ts), [product-catalog.test.ts](../../tests/integration/product-catalog.test.ts) |
+| FE-03 | PRD-AC-18/20/21/23/32/45: đơn vị, quy đổi, nhóm, tạo nhanh, trọng lượng, ảnh và dữ liệu riêng | Đạt hồi quy phần đã bật | [receiving.spec.ts](../../tests/e2e/receiving.spec.ts): tạo nhanh nhóm/thương hiệu/vị trí, kg, HH21 ảnh riêng/PDF, HH23 quy đổi 2 × 6 chai; [group-shared-edit.spec.ts](../../tests/e2e/group-shared-edit.spec.ts); [catalog-settings-http.test.ts](../../tests/integration/catalog-settings-http.test.ts): AC32 và quy đổi; [local-pos-source.test.ts](../../tests/integration/local-pos-source.test.ts): bán theo hệ số và giá lưu |
+
+E2E dùng database riêng hậu tố `_test`, riêng ảnh/PDF dùng bucket thử và Keycloak local; đã dọn cả database/bucket. Còn nghiệm thu chủ shop, cột dự báo và kiểm bán thật/website. Số cột thực tế theo quyết định loại bỏ Kênh bán và phạm vi đã bật, không theo bản đặc tả cũ. Không đổi Schedule.
+
 ## 3. Chi tiết, thẻ kho và dự báo — FT-PROD-005/006/009
 
 - [ ] **HH30** — Chi tiết nội tuyến: chỉ một SKU mở mỗi lúc, có tab Thông tin, Mô tả/ghi chú, Thẻ kho, Tồn kho và Hàng hóa cùng loại khi có biến thể. **Một phần:** đã kiểm thuộc tính, barcode, giá đã lưu, ghi chú, định mức, tồn theo SKU và mở phiếu nhập từ Thẻ kho. Đã kiểm lại điều hướng bằng bàn phím, chỉ mở một SKU và trạng thái tải/lỗi/thử lại; phần dự báo và những thao tác phụ thuộc luồng chưa bật vẫn mở.
