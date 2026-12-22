@@ -14,7 +14,8 @@ const credentials=readFileSync('node_modules/.emp-fixture-admin','utf8');
 if(!/^[a-f0-9-]{36}$/i.test(credentials))throw Error('Use the disposable employee fixture admin');
 const appOrigin='http://localhost:5192';
 async function freshToken() {
-for(let i=0;i<90;i++){
+const deadline=Date.now()+180_000;
+while(Date.now()<deadline){
   const response=await fetch(kc+'/realms/master/protocol/openid-connect/token',{method:'POST',body:new URLSearchParams({
     grant_type:'password',client_id:'admin-cli',username:'emp-fixture-admin',password:credentials,
   }),signal:AbortSignal.timeout(1600)}).catch(()=>null);
@@ -58,7 +59,7 @@ const view=await admin(root+'/clients/'+management.id+'/roles/view-users');
 await admin(root+'/users/'+serviceUser.id+'/role-mappings/clients/'+management.id,'POST',[manage,view]);
 
 const env={...process.env,...parseEnv(readFileSync('.env.example','utf8')),DATABASE_URL:url.href,APP_ORIGIN:appOrigin,
-  API_HOST:'127.0.0.1',PORT:'3092',NODE_ENV:'test',OIDC_ISSUER:kc+'/realms/'+employeeRealm,
+  API_HOST:'127.0.0.1',PORT:'3092',NODE_ENV:'test',LOCAL_POS_FIXTURE:'1',OIDC_ISSUER:kc+'/realms/'+employeeRealm,
   OIDC_CLIENT_ID:'employee-web-fixture',OIDC_CLIENT_SECRET:webSecret,STAFF_CLIENT_ID:'employee-admin-fixture',STAFF_CLIENT_SECRET:serviceSecret,
   MYA_EMPLOYEE_E2E_SESSION:randomUUID()};
 const start=(cwd,args,stdio='inherit')=>spawn(process.execPath,args,{cwd,env,stdio,windowsHide:true});

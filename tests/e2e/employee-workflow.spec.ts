@@ -9,7 +9,8 @@ async function authenticate(page:Page,username:string,password:string) {
   await page.locator('#kc-login').click({timeout:10000});
 }
 
-test('Employee UI uses real profiles and Keycloak temporary credentials, then invalidates sessions on reset and departure',async({page,baseURL,browser})=>{
+test('Employee UI uses real Keycloak credentials, locks/unlocks accounts and changes live Staff permissions',async({page,baseURL,browser})=>{
+  test.setTimeout(150_000);
   const session=process.env.MYA_EMPLOYEE_E2E_SESSION;
   test.skip(!session||baseURL!=='http://localhost:5192','Disposable employee fixture required');
   await page.context().addCookies([{name:'mya_session',value:session!,url:baseURL!}]);
@@ -122,5 +123,58 @@ test('Employee UI uses real profiles and Keycloak temporary credentials, then in
     await page.getByRole('combobox',{name:'Trạng thái',exact:true}).selectOption('active');
     await page.getByRole('button',{name:new RegExp('Xem hồ sơ '+name)}).click();
     await expect(profile.getByText('Đang khóa',{exact:true})).toBeVisible();
+
+    // Activating the employee profile alone must not unlock the account.
+    // Unlock explicitly through the account UI, then authenticate at the real IdP.
+    await page.goto('/settings/users?status=all');
+    await page.getByRole('link',{name,exact:true}).click();
+    const detail=page.getByRole('dialog',{name:'Chi tiết tài khoản'});
+    await detail.getByRole('button',{name:'Kích hoạt lại',exact:true}).click();
+    await page.getByRole('dialog',{name:'Kích hoạt lại',exact:true}).getByRole('button',{name:'Xác nhận',exact:true}).click();
+    await expect(detail.getByRole('button',{name:'Ngừng hoạt động',exact:true})).toBeVisible();
+    await staff.clearCookies();
+    await authenticate(login,username,generated);
+    await expect.poll(async()=>(await staff.cookies(baseURL)).some(cookie=>cookie.name==='mya_session')).toBe(true);
+    const sessionBefore=(await staff.cookies(baseURL)).find(cookie=>cookie.name==='mya_session')!.value;
+    expect((await staff.request.get(baseURL+'/api/v1/product-catalog')).status()).toBe(403);
+    const resource=baseURL+'/api/v1/reports/snapshots';
+    const day=new Date(Date.now()+7*3600000-86400000).toISOString().slice(0,10);
+    const reportInput={report:'DAILY_CASH',from:day,to:day};
+    const snapshot=()=>staff.request.post(resource,{headers:{origin:baseURL!},data:reportInput});
+    expect((await snapshot()).status()).toBe(403);
+
+    const permissions=page.getByRole('dialog',{name:'Phân quyền Staff'});
+    const openPermissions=detail.getByRole('button',{name:'Phân quyền',exact:true});
+    const daily=permissions.getByRole('group',{name:'Báo cáo cuối ngày (môi trường thử)'});
+    await openPermissions.click();
+    await permissions.getByRole('checkbox',{name:'Xem danh mục',exact:true}).check();
+    // Grant rules in dependency order; removing view later must remove dependent rights.
+    const dailyLabels=['Xem chứng từ do mình tạo','Xem chứng từ của người khác','Xem số tiền và khoản phải thu',
+      'Xem phiếu thu chi','Xuất báo cáo được phép xem','In báo cáo được phép xem'];
+    await expect(daily.getByRole('checkbox')).toHaveCount(dailyLabels.length);
+    for(const label of dailyLabels)await daily.getByRole('checkbox',{name:label,exact:true}).check();
+    await permissions.getByRole('button',{name:'Lưu quyền'}).click();
+    await expect(detail.getByText('Đã cập nhật quyền.',{exact:true})).toBeVisible();
+    expect((await staff.request.get(baseURL+'/api/v1/product-catalog')).status()).toBe(200);
+    const cash=await snapshot();
+    expect(cash.status()).toBe(201);
+    const cashId=(await cash.json()).id as string;
+    expect((await staff.request.get(resource+'/'+cashId)).status()).toBe(200);
+
+    // Keep the same browser session during the authorization change.
+    await openPermissions.click();
+    await expect(daily.getByRole('checkbox',{name:'Xem chứng từ do mình tạo',exact:true})).toBeChecked();
+    await daily.getByRole('checkbox',{name:'Xem chứng từ do mình tạo',exact:true}).uncheck();
+    for(const label of dailyLabels){
+      await expect(daily.getByRole('checkbox',{name:new RegExp('^'+label)})).not.toBeChecked();
+    }
+    await permissions.getByRole('checkbox',{name:'Xem danh mục',exact:true}).uncheck();
+    await permissions.getByRole('button',{name:'Lưu quyền'}).click();
+    await expect(detail.getByText('Đã cập nhật quyền.',{exact:true})).toBeVisible();
+    expect((await staff.request.get(baseURL+'/api/v1/product-catalog')).status()).toBe(403);
+    expect((await staff.request.get(resource+'/'+cashId)).status()).toBe(403);
+    expect((await snapshot()).status()).toBe(403);
+    expect((await staff.request.get(baseURL+'/api/v1/session')).status()).toBe(200);
+    expect((await staff.cookies(baseURL)).find(cookie=>cookie.name==='mya_session')?.value===sessionBefore).toBe(true);
   }finally{await staff.close().catch(()=>undefined);}
 });

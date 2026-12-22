@@ -487,6 +487,34 @@ it('applies daily report owner and field access to read, totals, export and revo
   expect(out.statusCode,out.body).toBe(200);
   expect(out.body).not.toMatch(/giá vốn|lợi nhuận|0912345678/iu);
   expect((await call('POST',scoped+'/export',{format:'print'},staff)).statusCode).toBe(403);
+  // Positive rights must be tested as well as denial. Snapshots created under
+  // a prior permission set expire when grants change, even if the session remains.
+  await grant('report.daily.cash');
+  expect((await call('GET',scoped,undefined,staff)).statusCode).toBe(410);
+  const cash=await call('POST',resource,{...input,report:'DAILY_CASH'},staff);
+  expect(cash.statusCode,cash.body).toBe(201);
+  const cashRoute=resource+'/'+cash.json().id;
+  expect((await call('GET',cashRoute,undefined,staff)).statusCode).toBe(200);
+  expect((await call('POST',cashRoute+'/export',{format:'print'},staff)).statusCode).toBe(403);
+  await grant('report.daily.print');
+  expect((await call('GET',cashRoute,undefined,staff)).statusCode).toBe(410);
+  const printable=await call('POST',resource,input,staff);
+  expect(printable.statusCode,printable.body).toBe(201);
+  const printRoute=resource+'/'+printable.json().id;
+  const pdf=await call('POST',printRoute+'/export',{format:'print'},staff);
+  expect(pdf.statusCode,pdf.statusCode===200?'PDF generated':pdf.body).toBe(200);
+  expect(pdf.rawPayload.subarray(0,5).toString()).toBe('%PDF-');
+  expect(pdf.headers['content-type']).toContain('application/pdf');
+  expect(pdf.headers['content-disposition']).toMatch(/^inline;/u);
+  expect(await db.selectFrom('audit_logs').select(['actor_id','action']).where('entity_id','=',printable.json().id).execute())
+    .toEqual([{actor_id:staffId,action:'report.daily.export'}]);
+  await db.deleteFrom('user_permissions').where('user_id','=',staffId).where('permission_code','=','report.daily.print').execute();
+  expect((await call('GET',printRoute,undefined,staff)).statusCode).toBe(410);
+  const afterPrintRevoke=await call('POST',resource,input,staff);
+  expect(afterPrintRevoke.statusCode).toBe(201);
+  expect((await call('POST',resource+'/'+afterPrintRevoke.json().id+'/export',{format:'print'},staff)).statusCode).toBe(403);
+  await db.deleteFrom('user_permissions').where('user_id','=',staffId).where('permission_code','=','report.daily.cash').execute();
+  expect((await call('POST',resource,{...input,report:'DAILY_CASH'},staff)).statusCode).toBe(403);
   const logs=await db.selectFrom('audit_logs').select(['actor_id','action']).where('entity_id','=',goods.json().id).execute();
   expect(logs).toEqual([{actor_id:staffId,action:'report.daily.export'}]);
   await db.deleteFrom('user_permissions').where('user_id','=',staffId).where('permission_code','=','report.daily.view').execute();
