@@ -203,7 +203,9 @@ function workbookRows(parts: Map<string, Document>, { columns, quantityColumn, n
         const numberFormat = cellStyles[Number(style)]?.getAttribute('numFmtId');
         // Dates and other formatted numeric values must not silently become quantities.
         if (!/^\d+$/u.test(style) || !numberFormat || !['0', '1', '2', '3', '4', '49'].includes(numberFormat)) {
-          if (children(cell, schema, 'v').length) fail('Dòng ' + number + ': Dữ liệu số không được dùng ngày hoặc định dạng riêng.');
+          if (children(cell, schema, 'v').length) fail('Dòng ' + number + ': ' + (index === quantityColumn
+            ? 'Nhập số lượng dưới dạng số nguyên, không dùng ngày hoặc định dạng riêng.'
+            : 'Dữ liệu số không được dùng ngày hoặc định dạng riêng.'));
         }
       }
       const inline = children(cell, schema, 'is');
