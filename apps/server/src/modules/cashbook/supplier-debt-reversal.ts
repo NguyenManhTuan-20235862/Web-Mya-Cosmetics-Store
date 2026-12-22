@@ -2,7 +2,7 @@ import { sql, type Kysely } from 'kysely';
 import { Problem } from '../../platform/problem.js';
 import type { Schema } from '../../platform/db.js';
 import { nextDocumentCode } from '../../platform/document-codes.js';
-import { auditCash, cashBalance, cashOperation, cashId, cashReason, type CashTrx } from '../cashbook/operations.js';
+import { auditCash, cashBalance, cashOperation, cashId, cashReason, type CashTrx } from './operations.js';
 import { z } from 'zod';
 export const supplierVoidInput=z.strictObject({requestId:cashId,reason:cashReason,confirmed:z.literal(true)});
 type Original={id:string;opId:string;kind:'PAYMENT'|'REFUND';supplierId:string;accountId:string;amountVnd:string;sourceReturnId:string|null};

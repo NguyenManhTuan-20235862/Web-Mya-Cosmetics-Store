@@ -1,4 +1,4 @@
-import {supplierVoidInput,voidSupplierOperation} from '../../modules/parties/supplier-debt-reversal.js';
+import {supplierVoidInput,voidSupplierOperation} from '../../modules/cashbook/supplier-debt-reversal.js';
 import { listSupplierDebt, postSupplierDebt, supplierDebtInput, supplierDebtQuery, supplierFinance, supplierFinanceQuery } from '../../modules/parties/supplier-debt.js';
 import { Body, Controller, Get, Header, HttpCode, Inject, Param, Patch, Post, Put, Query, Req, Res } from '@nestjs/common';
 import type { FastifyReply, FastifyRequest } from 'fastify';
