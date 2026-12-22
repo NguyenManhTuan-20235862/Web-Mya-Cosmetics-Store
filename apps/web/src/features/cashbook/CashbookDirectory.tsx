@@ -1,3 +1,4 @@
+import {PrintSnapshotLinks} from '../common-files/PrintSnapshotLinks.js';
 import { CashbookReconciliation } from './CashbookReconciliation.js';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
@@ -75,7 +76,7 @@ export function CashbookDirectory() {
     {id && <section aria-label="Chi tiết phiếu">
       {detail.isPending && <p role="status">Đang tải chi tiết…</p>}
       {detail.error && <p role="alert">{detail.error.message}</p>}
-      {detail.data && <><h2>Phiếu {detail.data.code}</h2>
+      {detail.data && <><h2>Phiếu {detail.data.code}</h2><PrintSnapshotLinks kind={BigInt(detail.data.amountVnd)>0n?'CASH_RECEIPT':'CASH_PAYMENT'} id={detail.data.id} />
         <p>{sourceNames[detail.data.sourceKind]??detail.data.sourceKind}: {detail.data.sourceCode??'Không có mã nguồn'}</p>
         <p>{detail.data.accountName} · {formatVnd(detail.data.amountVnd)}</p>
         {!detail.data.hasAccountSnapshot && <p>Tên quỹ trên chứng từ cũ được đối chiếu theo danh mục hiện tại.</p>}

@@ -1,3 +1,4 @@
+import {PrintSnapshotLinks} from '../common-files/PrintSnapshotLinks.js';
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router';
@@ -12,8 +13,8 @@ type Filters = { q: string; status: (keyof typeof statuses)[]; from: string; to:
 const defaultFilters: Filters = { q: '', status: [], from: '', to: '' };
 const statuses = { DRAFT: 'Phiếu tạm', OPEN: 'Phiếu đặt mở', CANCELLED: 'Đã hủy', COMPLETED: 'Đã lập hóa đơn' } as const;
 
-export function BookingWorkspace({ accountId, canCreate, canCancel, canViewCustomers, canReadContact }: {
-  accountId: string; canCreate: boolean; canCancel: boolean; canViewCustomers: boolean; canReadContact: boolean;
+export function BookingWorkspace({ accountId, canCreate, canCancel, canViewCustomers, canReadContact, canSnapshotPrint }: {
+  accountId: string; canCreate: boolean; canCancel: boolean; canViewCustomers: boolean; canReadContact: boolean; canSnapshotPrint?: boolean;
 }) {
   const queryClient = useQueryClient();
   const cacheKey = ['bookings', accountId, canViewCustomers, canReadContact];
@@ -168,6 +169,7 @@ export function BookingWorkspace({ accountId, canCreate, canCancel, canViewCusto
           {booking.creator && <p>Người tạo: {booking.creator}</p>}
           <BookingCustomerSummary customer={booking.customer} canViewCustomers={canViewCustomers} canReadContact={canReadContact} />
           {booking.note && <p>{booking.note}</p>}
+          {canSnapshotPrint && booking.status!=='DRAFT' && <PrintSnapshotLinks kind="BOOKING" id={booking.id} revision={booking.version??undefined} />}
           <ul>{booking.lines.map(line => <li key={line.productId}>{line.sku} · {line.name} · {line.quantity} {line.unit}</li>)}</ul>
           <div className="actions">
             {booking.canEdit && booking.version && editId !== booking.id && <button type="button" className="button secondary"
