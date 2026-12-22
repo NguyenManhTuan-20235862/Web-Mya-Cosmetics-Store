@@ -43,6 +43,10 @@ export async function reconcileCashbook(db:Kysely<Schema>) {
             coalesce(-sum(amount_vnd) filter(where entry_kind='DELIVERY_COD_FEE'),0) as fee
             from cashbook_cash_entries where delivery_cod_id=a.id) v on true
           where v.receipt<>a.gross_vnd or v.fee<>a.fee_vnd or v.receipt-v.fee<>a.net_vnd)
+        +(select count(*)::int from delivery_invoices i where i.prepaid_vnd<>coalesce((select sum(p.amount_vnd) from delivery_invoice_payments p where p.invoice_id=i.id),0)
+          or exists(select 1 from delivery_invoice_payments p where p.invoice_id=i.id and (
+            not exists(select 1 from cashbook_cash_entries e where e.delivery_invoice_payment_id=p.id and e.entry_kind='DELIVERY_INVOICE_PAYMENT' and e.amount_vnd=p.amount_vnd and e.account_id=p.account_id)
+            or (i.status='CANCELLED') is distinct from exists(select 1 from cashbook_cash_entries e where e.delivery_invoice_payment_id=p.id and e.entry_kind='DELIVERY_INVOICE_REFUND' and e.amount_vnd=-p.amount_vnd and e.account_id=p.account_id))))
         +(select count(*)::int from (select s.id from shipments s join delivery_invoices i on i.id=s.invoice_id
           join delivery_cod_allocations a on a.shipment_id=s.id group by s.id,s.state,i.cod_vnd
           having s.state<>'DELIVERED' or sum(a.gross_vnd)>i.cod_vnd) invalid_cod)) as "brokenInvoices",

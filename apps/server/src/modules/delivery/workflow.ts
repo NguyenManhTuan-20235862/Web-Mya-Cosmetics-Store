@@ -1,3 +1,4 @@
+import {refundInvoicePayments} from './invoice-payments.js';
 import {sql,type Kysely,type Transaction} from 'kysely';
 import {z} from 'zod';
 import type {Schema} from '../../platform/db.js';
@@ -9,11 +10,11 @@ import {beforePickup,requiresReason,routes} from './state.js';
 
 const base=z.strictObject({requestId:uuid,expectedVersion:version,confirmed:confirmation});
 export const transitionInput=base.extend({to:z.enum(shipmentStates),reason:textValue(500).optional()});
-export const cancelInput=base.extend({reason:textValue(500)});
-type Locked={id:string;invoiceId:string;state:State;version:number;warehouseId:string;status:InvoiceStatus;pickedUpAt:Date|null;codVnd:string;bookingId:string|null};
+export const cancelInput=base.extend({reason:textValue(500),confirmedRefunded:confirmation.optional()});
+type Locked={id:string;invoiceId:string;state:State;version:number;warehouseId:string;status:InvoiceStatus;pickedUpAt:Date|null;codVnd:string;bookingId:string|null;prepaidVnd:string};
 export async function lockShipment(trx:Transaction<Schema>,id:string,invoice=false) {
   const {rows:[row]}=await sql<Locked>`select s.id,s.invoice_id as "invoiceId",s.state,s.version,
-    i.warehouse_id as "warehouseId",i.status,s.picked_up_at as "pickedUpAt",i.cod_vnd::text as "codVnd",i.booking_id as "bookingId"
+    i.warehouse_id as "warehouseId",i.status,s.picked_up_at as "pickedUpAt",i.cod_vnd::text as "codVnd",i.booking_id as "bookingId",i.prepaid_vnd::text as "prepaidVnd"
     from shipments s join delivery_invoices i on i.id=s.invoice_id
     where ${invoice?sql`i.id=${id}`:sql`s.id=${id}`} for update of s,i`.execute(trx);
   if(!row)throw new Problem(404,'SHIPMENT_NOT_FOUND','Không tìm thấy vận đơn.');
@@ -69,7 +70,7 @@ export async function transitionShipment(db:Kysely<Schema>,actor:string,id:strin
 export async function cancelDeliveryInvoice(db:Kysely<Schema>,actor:string,id:string,input:z.infer<typeof cancelInput>) {
   return db.transaction().execute(async trx=>{
     const s=await lockShipment(trx,id,true);
-    const hash=digest(['cancel',input.expectedVersion,input.reason]);
+    const hash=digest(['cancel',input.expectedVersion,input.reason,...(input.confirmedRefunded?[true]:[])]);
     const previous=await existingEvent(trx,s.id,actor,input.requestId,hash);
     if(previous)return previous;
     checkVersion(s,input.expectedVersion);
@@ -78,6 +79,8 @@ export async function cancelDeliveryInvoice(db:Kysely<Schema>,actor:string,id:st
       throw new Problem(409,'DELIVERY_CANCEL_BLOCKED','Chỉ hủy hóa đơn giao hàng trước khi xuất kho.');
     }
     const at=new Date();
+    const refundVouchers=await refundInvoicePayments(trx,actor,s.invoiceId,s.prepaidVnd,at,input.reason,input.confirmedRefunded===true);
+    if(refundVouchers.length)await trx.insertInto('audit_logs').values({actor_id:actor,entity_id:s.invoiceId,action:'delivery.prepayment_refunded',details:JSON.stringify({refundVouchers,prepaidVnd:s.prepaidVnd})}).execute();
     if(s.bookingId){
       const {rows:[booking]}=await sql<{id:string}>`select id from bookings where id=${s.bookingId} and status='COMPLETED' and completed_delivery_invoice_id=${s.invoiceId} for update`.execute(trx);
       if(!booking)throw new Problem(409,'DELIVERY_BOOKING_CHANGED','Không mở lại được phiếu đặt gốc.');

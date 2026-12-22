@@ -205,3 +205,18 @@ test('POS discounts are exact, reset consent and travel with the reviewed checko
   await expect(page.getByText(/HD002/)).toBeVisible();
   expect(payload).toMatchObject({expectedTotalVnd:'8100',documentDiscount:{kind:'PERCENT',value:'10'},lines:[{discount:{kind:'AMOUNT',value:'1000'}}]});
 });
+
+
+test('Delivery requires confirmed actual payment and freezes exact fund choice with the reviewed cart',async({page})=>{
+  await page.route('**/api/v1/cashbook/accounts',route=>route.fulfill({json:{accounts:[{id:'cash1',name:'Quy kho',kind:'CASH',warehouseId:'wh',active:true},{id:'bank1',name:'Ngan hang',kind:'BANK',active:true,isDefault:true}]}}));
+  let request:unknown;await page.route('**/api/v1/delivery-invoices',route=>{request=route.request().postDataJSON();return route.fulfill({json:{id:'shipment',code:'VD001',invoiceId:'invoice',invoiceCode:'HD001'}});});
+  const {pick}=await openCart(page,true);
+  await page.getByLabel('Ng\u01b0\u1eddi nh\u1eadn').fill('An');await page.getByLabel('\u0110i\u1ec7n tho\u1ea1i nh\u1eadn').fill('0900000000');await page.getByLabel('\u0110\u1ecba ch\u1ec9 giao').fill('Ha Noi');
+  await page.getByLabel('\u0110\u00e3 nh\u1eadn ti\u1ec1n tr\u01b0\u1edbc khi giao').check();
+  await page.getByLabel(/Ti\u1ec1n m\u1eb7t/).fill('1000');await page.getByLabel('Chuy\u1ec3n kho\u1ea3n').fill('2000');
+  const actual=page.getByLabel(/X\u00e1c nh\u1eadn \u0111\u00e3 th\u1ef1c nh\u1eadn/),consent=page.getByLabel(/X\u00e1c nh\u1eadn l\u1eadp h\u00f3a \u0111\u01a1n/),submit=page.getByRole('button',{name:'L\u1eadp h\u00f3a \u0111\u01a1n giao h\u00e0ng'});
+  await consent.check();await expect(submit).toBeDisabled();await actual.check();await consent.check();await expect(submit).toBeEnabled();
+  await pick('KH2');await expect(actual).not.toBeChecked();await expect(submit).toBeDisabled();
+  await actual.check();await consent.check();await submit.click();await expect(page.getByText(/VD001/)).toBeVisible();
+  expect(request).toMatchObject({customerId:'b',expectedTotalVnd:'10000',confirmedReceived:true,payments:[{accountId:'cash1',amountVnd:'1000'},{accountId:'bank1',amountVnd:'2000'}]});
+});
