@@ -2,6 +2,7 @@ import {reverseSupplierVoucher} from './supplier-debt-reversal.js';
 import { sql, type Kysely } from 'kysely';
 import { z } from 'zod';
 import type { Schema } from '../../platform/db.js';
+import {reverseCustomerDebtReceipt} from './customer-debt-reversal.js';
 import { Problem } from '../../platform/problem.js';
 import { nextDocumentCode } from '../../platform/document-codes.js';
 import { auditCash, cashBalance, cashId, cashOperation, cashReason, cashText, nonzeroVnd, type CashTrx } from './operations.js';
@@ -77,6 +78,7 @@ export function voidManualVoucher(db: Kysely<Schema>, actor: string, id: string,
   return cashOperation(db,actor,'voucher.void',input.requestId,{id,...input},async trx=>{
     const {rows:[row]}=await sql<Entry>`select ${entryFields} from cashbook_cash_entries e where e.id=${id} for update`.execute(trx);
     if(!row)throw new Problem(404,'CASH_VOUCHER_NOT_FOUND','Không tìm thấy phiếu.');
+    if(row.entryKind==='CUSTOMER_DEBT_RECEIPT')return reverseCustomerDebtReceipt(trx,actor,id,input.reason);
     if(row.entryKind==='SUPPLIER_REFUND')return reverseSupplierVoucher(trx,actor,id,input.reason,'CASHBOOK');
     if(row.entryKind!=='MANUAL')throw new Problem(409,'CASH_SOURCE_ONLY','Chỉ hủy phiếu tự sinh qua chứng từ nguồn.');
     const fund=(await lockCashFunds(trx,[row.accountId])).get(row.accountId)!;

@@ -83,7 +83,7 @@ export function CashbookDirectory() {
         {detail.data.counterparty && <p>Người nộp/nhận: {detail.data.counterparty}</p>}
         {detail.data.note && <p>Diễn giải: {detail.data.note}</p>}
         {detail.data.cancelled && <p>Đã hủy qua bút toán đảo.</p>}
-        {!detail.data.cancelled && ['MANUAL','TRANSFER','SUPPLIER_REFUND'].includes(detail.data.sourceKind) && <CashbookVoidForm key={detail.data.id} id={detail.data.sourceKind==='TRANSFER'?detail.data.sourceId:detail.data.id} transfer={detail.data.sourceKind==='TRANSFER'} />}</>}
+        {!detail.data.cancelled && ['MANUAL','TRANSFER','SUPPLIER_REFUND','CUSTOMER_DEBT_RECEIPT'].includes(detail.data.sourceKind) && <CashbookVoidForm key={detail.data.id} id={detail.data.sourceKind==='TRANSFER'?detail.data.sourceId:detail.data.id} transfer={detail.data.sourceKind==='TRANSFER'} />}</>}
     </section>}
   </main>;
 }

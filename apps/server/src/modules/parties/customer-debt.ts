@@ -42,7 +42,7 @@ async function remaining(db:Kysely<Schema>,id:string){
 async function unapplied(db:Kysely<Schema>,id:string){
   const {rows}=await sql<{id:string;code:string;remainingVnd:string}>`select r.id,e.code,
     (r.amount_vnd-coalesce((select sum(a.amount_vnd) from customer_debt_allocations a where a.receipt_id=r.id),0))::text as "remainingVnd"
-    from customer_debt_receipts r join cashbook_cash_entries e on e.customer_debt_receipt_id=r.id where r.customer_id=${id}
+    from customer_debt_receipts r join cashbook_cash_entries e on e.customer_debt_receipt_id=r.id where r.customer_id=${id} and not exists(select 1 from customer_debt_receipt_reversals v where v.receipt_id=r.id)
     order by r.posted_at,r.id`.execute(db);
   return rows.filter(r=>BigInt(r.remainingVnd)>0n);
 }
@@ -81,6 +81,9 @@ async function ledger(db:Kysely<Schema>,customer:string,includeDelivery=false){
     union all select e.id,e.code,'REFUND',e.posted_at,-e.amount_vnd,1 from cashbook_cash_entries e join sales_pos_returns r on r.id=e.return_id
       join sales_pos_invoices i on i.id=r.invoice_id where i.customer_id=${customer}
     union all select r.id,e.code,'DEBT_RECEIPT',r.posted_at,-r.amount_vnd,1 from customer_debt_receipts r join cashbook_cash_entries e on e.customer_debt_receipt_id=r.id where r.customer_id=${customer}
+    union all select v.id,e.code,'DEBT_RECEIPT_REVERSAL',v.posted_at,r.amount_vnd,1
+      from customer_debt_receipt_reversals v join customer_debt_receipts r on r.id=v.receipt_id
+      join cashbook_cash_entries e on e.customer_debt_reversal_id=v.id where r.customer_id=${customer}
     union all select customer_id,source_reference,'OPENING',as_of,amount_vnd,-1 from customer_debt_opening_balances where customer_id=${customer}
     union all select id,id::text,'ADJUSTMENT',posted_at,amount_vnd,0 from customer_debt_adjustments where customer_id=${customer}
     ${includeDelivery?sql`union all ${deliveryDebtEvents(customer)}`:sql``}

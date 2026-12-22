@@ -1,0 +1,11 @@
+# Stage 151.4 — customer collection receipt reversal
+
+Admin-only local fixture endpoint: existing POST /api/v1/cashbook/vouchers/:id/void. A manually collected customer debt receipt can be reversed only against its own active original fund, with a confirmed reason. The same request replays the exact reversal; competing/different requests cannot reverse it again. Insufficient fund balance leaves all voucher, debt, allocation and idempotency history unchanged. Staff restrictions and production gate are untouched.
+
+Migration 090 records one immutable receipt reversal source, linked at the database to the equal and opposite cashbook PC with original voucher ID; original positive receipt and its allocation records are immutable. The source event reverses all allocations as a whole (including unallocated credit). Active invoice debt, refund-source eligibility and customer ledger reflect that reversal. A later allocation on a reversed receipt and an unlinked cashbook reversal are rejected. Reversal is conservatively denied if any allocated invoice has a posted sales return because modifying the paid source would invalidate return/refund history. No automatic reassignment or refund of money.
+
+090 wraps the existing cash source check dynamically, does not overwrite 086/089 constraints, and rejects other source ID columns in the reversal trigger. The migration rollback is available only before any customer reversal history. Cashbook and customer-history UI show source action and signed reversal event; current reconciliation recognizes exact receipt/PC pair.
+
+Verification on isolated loopback mya_test schemas: customer-debt-reversal and existing customer-debt suites passed (2 files, 4 tests). Empty 090 down/up and historical rollback refusal covered. New direct database source guard assertions (missing cash counterpart and forged generic cash reversal) passed in a separate 1/1 rerun. No personal or production data.
+
+Reversal write code lives inside the cashbook module, so migration 090 adds no cashbook-to-parties module dependency. Base 826e89a module-boundaries check still reports the pre-existing 082 supplier cycle (`booking -> sales -> cashbook -> parties -> cashbook`), being repaired independently; full stacked module-boundary recheck remains required.

@@ -1,3 +1,4 @@
+import {up as reversalUp,down as reversalDown} from '../../apps/server/migrations/090-customer-debt-reversals.js';
 import {up as refundSourcesUp,down as refundSourcesDown} from '../../apps/server/migrations/083-pos-refund-sources.js';
 import { up as debtUp, down as debtDown } from '../../apps/server/migrations/071-customer-debt.js';
 import {createHash,randomUUID} from 'node:crypto';
@@ -35,7 +36,7 @@ beforeAll(async()=>{
   root=makeDb(url.href);await root.schema.createSchema(schema).execute();
   url.searchParams.set('options','-csearch_path='+schema);
   db=makeDb(url.href);await migrate(db,schema);
-  await db.transaction().execute(async trx=>{await refundSourcesDown(trx);await debtDown(trx);await debtUp(trx);await refundSourcesUp(trx);});
+  await db.transaction().execute(async trx=>{await reversalDown(trx);await refundSourcesDown(trx);await debtDown(trx);await debtUp(trx);await refundSourcesUp(trx);await reversalUp(trx);});
   cfg={NODE_ENV:'test',LOCAL_POS_FIXTURE:'1',APP_ORIGIN:origin,API_HOST:'127.0.0.1',PORT:3000,DATABASE_URL:url.href,
     OIDC_ISSUER:origin,OIDC_CLIENT_ID:'fixture',OIDC_CLIENT_SECRET:'fixture',S3_REGION:'us-east-1',S3_BUCKET:'pos-test',
     PINO_LEVEL:'silent',WORKER_CONCURRENCY:1};

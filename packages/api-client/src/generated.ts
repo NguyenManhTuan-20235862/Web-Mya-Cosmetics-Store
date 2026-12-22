@@ -1801,7 +1801,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Hủy phiếu lập tay, gồm phiếu thu NCC hoàn, qua bút toán đảo
+         * Hủy phiếu lập tay, gồm phiếu thu NCC hoàn và thu nợ khách hàng, qua bút toán đảo
          * @description Chỉ Admin, giới hạn môi trường thử cô lập.
          */
         post: {

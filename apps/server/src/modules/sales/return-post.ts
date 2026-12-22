@@ -39,7 +39,7 @@ export async function verifiedReceipts(trx:DB,invoice:PosInvoice) {
   const allocated=rows.filter(r=>r.kind==='DEBT_RECEIPT').reduce((n,r)=>n+BigInt(r.amountVnd),0n);
   const {rows:[proof]}=await sql<{count:number;allocated:string}>`select
     (select count(*)::int from cashbook_cash_entries where invoice_id=${invoice.id}) as count,
-    coalesce((select sum(amount_vnd) from customer_debt_allocations where invoice_id=${invoice.id}),0)::text as allocated`.execute(trx);
+    coalesce((select sum(amount_vnd) from customer_debt_allocations a where invoice_id=${invoice.id} and not exists(select 1 from customer_debt_receipt_reversals v where v.receipt_id=a.receipt_id)),0)::text as allocated`.execute(trx);
   if(proof!.count!==direct.length||(cash>0n&&invoice.cashId===null)||(!invoice.bookingId&&(cash>0n)!==(invoice.cashId!==null))||
      (bank>0n)!==(invoice.bankId!==null)||(cash>0n&&bank>0n&&invoice.cashId===invoice.bankId)||
      cash+bank+debt+deposit!==BigInt(invoice.totalVnd)||deposit!==BigInt(invoice.depositVnd)||allocated!==BigInt(proof!.allocated)||allocated>debt||
@@ -79,8 +79,9 @@ export function receiveSalesReturn(db:Kysely<Schema>,actor:string,input:Input) {
         coalesce(bool_or(p.return_id is null),false) as unverified
       from sales_pos_returns r left join sales_pos_return_postings p on p.return_id=r.id where r.invoice_id=${invoice.id}`.execute(trx);
     const {rows:[paid]}=await sql<{allocated:string;unapplied:boolean}>`
-      select coalesce((select sum(amount_vnd) from customer_debt_allocations where invoice_id=${invoice.id}),0)::text as allocated,
+      select coalesce((select sum(amount_vnd) from customer_debt_allocations a where invoice_id=${invoice.id} and not exists(select 1 from customer_debt_receipt_reversals v where v.receipt_id=a.receipt_id)),0)::text as allocated,
         exists(select 1 from customer_debt_receipts r where r.customer_id=${invoice.customerId}
+          and not exists(select 1 from customer_debt_receipt_reversals v where v.receipt_id=r.id)
           and r.amount_vnd>coalesce((select sum(a.amount_vnd) from customer_debt_allocations a where a.receipt_id=r.id),0)) as unapplied
     `.execute(trx);
     if(paid!.unapplied) throw new Problem(409,'SALES_RETURN_UNAPPLIED_RECEIPT','Cần phân bổ khoản thu công nợ còn dư trước khi trả hàng.');

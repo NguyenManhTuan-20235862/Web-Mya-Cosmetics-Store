@@ -1,5 +1,6 @@
 import {up as deliveryFinancialReturns,down as rollbackDeliveryFinancialReturns} from '../../migrations/086-delivery-financial-returns.js';
 import {up as deliveryPrepayments,down as rollbackDeliveryPrepayments} from '../../migrations/089-delivery-prepayments.js';
+import { up as customerDebtReversals, down as rollbackCustomerDebtReversals } from '../../migrations/090-customer-debt-reversals.js';
 import {up as salesPricing,down as rollbackSalesPricing} from '../../migrations/080-sales-pricing.js';
 import { up as posRefundSources, down as rollbackPosRefundSources } from '../../migrations/083-pos-refund-sources.js';
 import { up as customerDebt, down as rollbackCustomerDebt } from '../../migrations/071-customer-debt.js';
@@ -166,6 +167,7 @@ export const migrations = {
   '085_print_documents': { up: printDocuments, down: rollbackPrintDocuments },
   '086_delivery_financial_returns': {up:deliveryFinancialReturns,down:rollbackDeliveryFinancialReturns},
   '089_delivery_prepayments': {up:deliveryPrepayments,down:rollbackDeliveryPrepayments},
+  '090_customer_debt_reversals': {up:customerDebtReversals,down:rollbackCustomerDebtReversals},
 };
 
 export async function migrate(db: Kysely<Schema>, migrationTableSchema?: string) {

@@ -32,7 +32,8 @@ export async function reconcileCashbook(db:Kysely<Schema>) {
           o.entry_kind in ('SUPPLIER_PAYMENT','SUPPLIER_REFUND') and exists(
             select 1 from supplier_debt_operations rev where rev.id=v.supplier_debt_operation_id
               and rev.reverses_id=o.supplier_debt_operation_id and rev.kind='REVERSAL' and rev.amount_vnd=v.amount_vnd
-          )))
+          ) or (o.entry_kind='CUSTOMER_DEBT_RECEIPT' and exists(select 1 from customer_debt_receipt_reversals rev
+              where rev.id=v.customer_debt_reversal_id and rev.receipt_id=o.customer_debt_receipt_id))))
       ) as "brokenReversals",
       (select count(*)::int from deposit_balances where available<0 or entry_kind<>'DEPOSIT' or
         (invoice_id is not null and invoice_id is distinct from completed_invoice_id) or
