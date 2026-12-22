@@ -338,3 +338,23 @@ test('SUP debt confirmation and DEC-PND-002 reference refund; cancel never recor
  await form.getByRole('button',{name:'Xác nhận'}).click();await expect(form).toHaveCount(0);
  expect(writes[1]).toMatchObject({kind:'REFUND',purchaseReturnId:ret,accountId:fund,amountVnd:'25',expectedDebtVnd:'-25'});
 });
+
+
+test('151.4 supplier source repayment must be voided with reason and confirmation, legacy receipt payment is not voidable',async({page})=>{
+ await setup(page);
+ await page.route('**/api/v1/session',r=>r.fulfill({json:{id:'s41',role:'ADMIN',permissions:[],displayName:'Admin',cashbookWorkspace:true}}));
+ await page.route('**/api/v1/supplier-finance*',r=>r.fulfill({json:{items:[],totals:{grossVnd:'100',netVnd:'100',debtVnd:'50'},openingVerified:false}}));
+ const payments=[{id:'op1',kind:'PAYMENT',sourceId:'op1',sourceCode:'NCD1',cashEntryId:'PC1',amountVnd:'-30',balanceVnd:'50',postedAt:new Date().toISOString(),reason:'Thử',actorId:'Admin',voidable:true,cancelled:false},
+  {id:'op2',kind:'PAYMENT',sourceId:'receipt2',sourceCode:'PN1',cashEntryId:'PC2',amountVnd:'-20',balanceVnd:'80',postedAt:new Date().toISOString(),reason:null,actorId:'Admin',voidable:false,cancelled:false}];
+ const writes:Record<string,unknown>[]=[];
+ await page.route('**/api/v1/suppliers/new/debt*',r=>r.fulfill({json:{debtVnd:payments[0]!.cancelled?'80':'50',grossVnd:'100',netVnd:'100',openingVerified:false,legacyUnverified:false,items:payments,hasNext:false,funds:[],refundSources:[]}}));
+ await page.route('**/api/v1/suppliers/new/debt/op1/void',r=>{writes.push(r.request().postDataJSON());payments[0]!.cancelled=true;payments[0]!.voidable=false;return r.fulfill({json:{id:'reverse',code:'PT1',amountVnd:'30',accountId:'bank'}});});
+ await page.goto('/purchase/suppliers');await supplier(page,'Mỹ phẩm A').click();await page.getByRole('tab',{name:'Nợ cần trả NCC'}).click();
+ const action=page.getByRole('button',{name:'Hủy thanh toán',exact:true});
+ await expect(action).toHaveCount(1);await action.click();
+ const dialog=page.getByRole('dialog',{name:'Hủy chứng từ trả nợ'});
+ await expect(dialog.getByRole('button',{name:'Xác nhận hủy'})).toBeDisabled();
+ await dialog.getByLabel('Lý do hủy').fill('Ghi nhầm');await dialog.getByRole('button',{name:'Xác nhận hủy'}).click();
+ await expect(dialog).toHaveCount(0);await expect(page.getByText('Đã hủy',{exact:true})).toBeVisible();
+ expect(writes).toMatchObject([{reason:'Ghi nhầm',confirmed:true}]);
+});

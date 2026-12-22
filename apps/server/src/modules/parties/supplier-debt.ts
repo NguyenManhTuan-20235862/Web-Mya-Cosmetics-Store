@@ -6,7 +6,7 @@ import { nextDocumentCode } from '../../platform/document-codes.js';
 import { auditCash, cashId, cashOperation, cashReason, nonzeroVnd } from '../cashbook/operations.js';
 import { assertCanSpend, lockCashFunds } from '../cashbook/workflow.js';
 
-const kinds = ['RECEIPT','RETURN','PAYMENT','ADJUSTMENT','DISCOUNT','REFUND'] as const;
+const kinds = ['RECEIPT','RETURN','PAYMENT','ADJUSTMENT','DISCOUNT','REFUND','REVERSAL'] as const;
 export const supplierDebtQuery = z.strictObject({ kind: z.enum(kinds).optional(),
   page: z.coerce.number().int().min(1).max(10_000).default(1) });
 const common = {requestId:cashId,amountVnd:nonzeroVnd,expectedDebtVnd:z.string().regex(/^-?\d{1,24}$/u),reason:cashReason,confirmed:z.literal(true)};
@@ -17,7 +17,7 @@ export const supplierDebtInput = z.discriminatedUnion('kind', [
   z.strictObject({...common,kind:z.literal('REFUND'),accountId:cashId,purchaseReturnId:cashId}),
 ]);
 type Row = {id:string;kind:string;sourceId:string;sourceCode:string;cashEntryId:string|null;amountVnd:string;balanceVnd:string;
-  postedAt:Date;reason:string|null;actorId:string};
+  postedAt:Date;reason:string|null;actorId:string;voidable:boolean;cancelled:boolean};
 type Summary = {debtVnd:string;grossVnd:string;netVnd:string;openingVerified:boolean;legacyUnverified:boolean};
 export async function supplierDebtBalance(db:Kysely<Schema>,id:string) {
   const {rows:[r]}=await sql<{amount:string}>`select coalesce(sum(amount_vnd),0)::text as amount from supplier_debt_ledger where supplier_id=${id}`.execute(db);
@@ -43,13 +43,15 @@ export async function listSupplierDebt(db:Kysely<Schema>,id:string,input:z.infer
       with running as (select *,sum(amount_vnd) over(order by posted_at,event_order,id rows unbounded preceding) as balance
         from supplier_debt_ledger where supplier_id=${id})
       select id,kind,source_id as "sourceId",source_code as "sourceCode",cash_entry_id as "cashEntryId",
-        amount_vnd::text as "amountVnd",balance::text as "balanceVnd",posted_at as "postedAt",reason,actor_id as "actorId"
+        amount_vnd::text as "amountVnd",balance::text as "balanceVnd",posted_at as "postedAt",reason,actor_id as "actorId",
+        exists(select 1 from supplier_debt_operations d where d.id=running.id and d.kind='PAYMENT' and not exists(select 1 from supplier_debt_operations rev where rev.reverses_id=d.id)) as voidable,
+        exists(select 1 from supplier_debt_operations rev where rev.reverses_id=running.id) as cancelled
       from running where (${input.kind??null}::text is null or kind=${input.kind??null})
       order by posted_at desc,event_order desc,id desc limit 21 offset ${(input.page-1)*20}`.execute(trx),
       sql<{id:string;name:string;kind:'CASH'|'BANK'}>`select id,name,kind from cashbook_cash_accounts where active order by kind,name,id`.execute(trx),
       sql<{id:string;code:string;remainingVnd:string}>`select r.id,r.code,(-d.amount_vnd-coalesce(sum(o.amount_vnd),0))::text as "remainingVnd"
         from supplier_purchase_return_debt_entries d join purchase_returns r on r.id=d.return_id
-        left join supplier_debt_operations o on o.purchase_return_id=r.id and o.kind='REFUND'
+        left join supplier_debt_operations o on o.purchase_return_id=r.id and o.kind in ('REFUND','REVERSAL')
         where d.supplier_id=${id} and r.status='RETURNED' group by r.id,r.code,d.amount_vnd
         having -d.amount_vnd>coalesce(sum(o.amount_vnd),0) order by r.completed_at desc,r.id`.execute(trx)]);
     return {...state,items:ledger.rows.slice(0,20).map(row=>({...row,postedAt:row.postedAt.toISOString()})),hasNext:ledger.rows.length>20,funds:funds.rows,refundSources:refunds.rows};
@@ -69,7 +71,7 @@ export function postSupplierDebt(db:Kysely<Schema>,actor:string,id:string,input:
       if(before>=0n||amount>-before)throw new Problem(422,'SUPPLIER_REFUND_EXCEEDS_CREDIT','Tiền hoàn không vượt khoản NCC nợ lại.');
       const {rows:[source]}=await sql<{remaining:string}>`select (-d.amount_vnd-coalesce(sum(o.amount_vnd),0))::text as remaining
         from supplier_purchase_return_debt_entries d join purchase_returns r on r.id=d.return_id
-        left join supplier_debt_operations o on o.purchase_return_id=r.id and o.kind='REFUND'
+        left join supplier_debt_operations o on o.purchase_return_id=r.id and o.kind in ('REFUND','REVERSAL')
         where r.id=${input.purchaseReturnId} and d.supplier_id=${id} and r.status='RETURNED' group by d.amount_vnd`.execute(trx);
       if(!source||amount>BigInt(source.remaining))throw new Problem(422,'SUPPLIER_REFUND_SOURCE_INVALID','Phiếu trả không thuộc NCC hoặc tiền hoàn vượt giá trị còn lại.');
     }

@@ -1378,7 +1378,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Hủy phiếu lập tay qua bút toán đảo
+         * Hủy phiếu lập tay, gồm phiếu thu NCC hoàn, qua bút toán đảo
          * @description Chỉ Admin, giới hạn môi trường thử cô lập.
          */
         post: {
@@ -6882,7 +6882,7 @@ export interface paths {
         get: {
             parameters: {
                 query?: {
-                    kind?: "RECEIPT" | "RETURN" | "PAYMENT" | "ADJUSTMENT" | "DISCOUNT" | "REFUND";
+                    kind?: "RECEIPT" | "RETURN" | "PAYMENT" | "ADJUSTMENT" | "DISCOUNT" | "REFUND" | "REVERSAL";
                     page?: number;
                 };
                 header?: never;
@@ -6909,7 +6909,7 @@ export interface paths {
                                 /** Format: uuid */
                                 id: string;
                                 /** @enum {string} */
-                                kind: "RECEIPT" | "RETURN" | "PAYMENT" | "ADJUSTMENT" | "DISCOUNT" | "REFUND";
+                                kind: "RECEIPT" | "RETURN" | "PAYMENT" | "ADJUSTMENT" | "DISCOUNT" | "REFUND" | "REVERSAL";
                                 /** Format: uuid */
                                 sourceId: string;
                                 sourceCode: string;
@@ -6922,6 +6922,8 @@ export interface paths {
                                 reason: string | null;
                                 /** Format: uuid */
                                 actorId: string;
+                                voidable: boolean;
+                                cancelled: boolean;
                             }[];
                             hasNext: boolean;
                             funds: {
@@ -7030,6 +7032,64 @@ export interface paths {
                             /** Format: uuid */
                             cashEntryId: string | null;
                         };
+                    };
+                };
+                /** @description Lỗi nghiệp vụ */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/suppliers/{id}/debt/{operationId}/void": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Hủy chứng từ trả nợ NCC nguồn, Admin bản thử */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                    operationId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        requestId: string;
+                        reason: string;
+                        /** @enum {boolean} */
+                        confirmed: true;
+                    };
+                };
+            };
+            responses: {
+                /** @description Bút toán đảo */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CashMovement"];
                     };
                 };
                 /** @description Lỗi nghiệp vụ */
@@ -11880,6 +11940,7 @@ export interface components {
             kind: "BANK";
             name: string;
             note: string;
+            /** @description Mã nội bộ do Admin nhập, không phải danh bạ đã xác minh */
             bankCode: string;
             bankNumber: string;
             holder: string;
@@ -11893,6 +11954,7 @@ export interface components {
             note: string;
             active: boolean;
             isDefault: boolean;
+            /** @description Mã nội bộ do Admin nhập, không phải danh bạ đã xác minh */
             bankCode?: string;
             bankNumber?: string;
             holder?: string;

@@ -27,7 +27,12 @@ export async function reconcileCashbook(db:Kysely<Schema>) {
     select
       (select count(*)::int from transfer_legs where count<>2 or net<>0 or debit<>1 or credit<>1 or reversals not in (0,2)) as "brokenTransfers",
       (select count(*)::int from cashbook_cash_entries v join cashbook_cash_entries o on o.id=v.reverses_id
-        where v.account_id<>o.account_id or v.amount_vnd<>-o.amount_vnd or o.entry_kind not in ('MANUAL','TRANSFER')) as "brokenReversals",
+        where v.account_id<>o.account_id or v.amount_vnd<>-o.amount_vnd or (o.entry_kind not in ('MANUAL','TRANSFER') and not (
+          o.entry_kind in ('SUPPLIER_PAYMENT','SUPPLIER_REFUND') and exists(
+            select 1 from supplier_debt_operations rev where rev.id=v.supplier_debt_operation_id
+              and rev.reverses_id=o.supplier_debt_operation_id and rev.kind='REVERSAL' and rev.amount_vnd=v.amount_vnd
+          )))
+      ) as "brokenReversals",
       (select count(*)::int from deposit_balances where available<0 or entry_kind<>'DEPOSIT' or
         (invoice_id is not null and invoice_id is distinct from completed_invoice_id)) as "brokenDeposits",
       ((select count(*)::int from invoice_cleared where not balanced)
