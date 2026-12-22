@@ -80,6 +80,8 @@ import { up as bookingEdits, down as rollbackBookingEdits } from '../../migratio
 import { up as customerSettings, down as rollbackCustomerSettings } from '../../migrations/045-customer-settings.js';
 import { up as bookingCustomer, down as rollbackBookingCustomer } from '../../migrations/046-booking-customer.js';
 
+import {up as shipmentAssignment,down as rollbackShipmentAssignment} from '../../migrations/081-shipment-assignment.js';
+
 export const migrations = {
   '001_initial': { up: initial },
   '002_product_base_units': { up: productBaseUnits },
@@ -151,6 +153,7 @@ export const migrations = {
   '069_price_list_formula': { up: priceListFormula, down: rollbackPriceListFormula },
   '070_audit_log_indexes': { up: auditLogIndexes, down: rollbackAuditLogIndexes },
   '071_customer_debt': { up: customerDebt, down: rollbackCustomerDebt },
+  '081_shipment_assignment': {up:shipmentAssignment,down:rollbackShipmentAssignment},
   '082_supplier_debt_reversals': { up: supplierDebtReversals, down: rollbackSupplierDebtReversals },
   '084_staff_counter_permissions': { up: staffCounterPermissions, down: rollbackStaffCounterPermissions },
 };

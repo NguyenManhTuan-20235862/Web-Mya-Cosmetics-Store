@@ -86,6 +86,8 @@ test('bán tại quầy, nhập lại một đơn vị rồi ghi phiếu chi ri�
 });
 
 test('mất phản hồi sau khi ghi hàng và tiền vẫn kiểm tra lại đúng giao dịch',async({page,context,baseURL})=>{
+  const missingQueryFn:string[]=[];
+  page.on('console',message=>{if(message.text().includes('No queryFn')&&/pending-sales-return|pending-refund/u.test(message.text()))missingQueryFn.push(message.text());});
   await openReturn(page);
   async function loseFirstResponse(url:string) {
     const bodies:unknown[]=[];
@@ -136,6 +138,7 @@ test('mất phản hồi sau khi ghi hàng và tiền vẫn kiểm tra lại đ�
   await retryRefund.click();
   await expect(page.getByRole('status').filter({hasText:'Đã ghi phiếu chi PC'})).toBeVisible();
   expect(refunds).toEqual([refunds[0],refunds[0]]);
+  expect(missingQueryFn).toEqual([]);
   const result=await page.request.get(baseURL+'/api/v1/cashbook/vouchers');
   const items=(await result.json()).items as {sourceCode:string;amountVnd:string}[];
   expect(items.filter(i=>i.sourceCode===code).map(i=>i.amountVnd)).toEqual(['-10000']);
