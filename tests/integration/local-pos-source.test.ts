@@ -336,7 +336,7 @@ it('serializes competing sales, keeps exact cash and freezes the price/quantity 
   expect(await balance(p)).toBe(1);
   const excessive = {...part,requestId:randomUUID(),refundedCashVnd:'20000',
     lines:[{invoiceLineId:source.id,quantity:2}]};
-  await expect(confirmLocalPosReturn(db,ctx(),excessive)).rejects.toMatchObject({code:'STOCK_RETURN_EXCEEDED'});
+  await expect(confirmLocalPosReturn(db,ctx(),excessive)).rejects.toMatchObject({code:'SALES_RETURN_EXCEEDS_SALE'});
   expect(await balance(p)).toBe(1);
   expect(await db.selectFrom('stock_movements').select(['kind','delta']).where('product_id','=',p)
     .orderBy('balance_version').execute()).toEqual([{kind:'OPENING',delta:2},{kind:'POS_SALE',delta:-2},{kind:'SALES_RETURN',delta:1}]);

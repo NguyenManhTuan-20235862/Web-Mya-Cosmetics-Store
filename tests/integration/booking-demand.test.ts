@@ -7,7 +7,7 @@ import { makeDb, sql } from '../../apps/server/src/platform/db.js';
 import { up as addCustomers, down as removeCustomers } from '../../apps/server/migrations/046-booking-customer.js';
 import { bookingEditInput, editBooking } from '../../apps/server/src/modules/booking/booking-edit.js';
 import { bookingListQuery } from '../../apps/server/src/modules/booking/booking-search.js';
-import { migrate } from '../../apps/server/src/platform/migrations.js';
+import { migrate, migrations } from '../../apps/server/src/platform/migrations.js';
 import { up as bookingMigration } from '../../apps/server/migrations/021-booking-demand.js';
 import { bookingDemandTotals, bookingInput, cancelBooking, createBooking, listBookings, openBooking } from '../../apps/server/src/modules/booking/bookings.js';
 
@@ -80,9 +80,32 @@ it('uses only open demand, preserves exact units and never writes inventory, wit
     .toEqual([{ action: 'booking.draft' }, { action: 'booking.open' }, { action: 'booking.cancel' }]);
 });
 
+it('removes and restores the customer snapshot columns at the version that introduced them', async () => {
+  // Later migrations add views on bookings.customer_id, so 046 is only reversible from its own version.
+  const at046 = 'booking046_' + randomUUID().replaceAll('-', '');
+  await root.schema.createSchema(at046).execute();
+  const url = new URL(process.env.TEST_DATABASE_URL ?? 'postgresql://mya_dev:mya_dev_local@127.0.0.1:55432/mya_test');
+  url.searchParams.set('options', '-csearch_path=' + at046);
+  const old = makeDb(url.href);
+  try {
+    for (const [name, migration] of Object.entries(migrations).sort(([a], [b]) => a.localeCompare(b))) {
+      if (name > '046_booking_customer') break;
+      await old.transaction().execute(trx => migration.up(trx));
+    }
+    const columns = async () => (await sql<{ name: string }>`select column_name as name from information_schema.columns
+      where table_schema = ${at046} and table_name = 'bookings' and column_name like 'customer%' order by 1`.execute(old)).rows.map(row => row.name);
+    expect(await columns()).toEqual(['customer_id', 'customer_snapshot']);
+    await old.transaction().execute(removeCustomers);
+    expect(await columns()).toEqual([]);
+    await old.transaction().execute(addCustomers);
+    expect(await columns()).toEqual(['customer_id', 'customer_snapshot']);
+  } finally {
+    await old.destroy();
+    await root.schema.dropSchema(at046).ifExists().cascade().execute();
+  }
+});
+
 it('pins the active customer and shipping address, respects visibility and protects rollback', async () => {
-  await db.transaction().execute(removeCustomers);
-  await db.transaction().execute(addCustomers);
   const lines = [{ productId, quantity: 100 }];
   const guest = await createBooking(db, ownerId, bookingInput.parse({ requestId: randomUUID(), lines }));
   expect((await listBookings(db, ownerId, false)).items.find(b => b.id === guest.id)).toHaveProperty('customer', null);
