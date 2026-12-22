@@ -49,9 +49,11 @@ try {
       (select coalesce(sum(amount_vnd),0)::text from supplier_debt_ledger) as supplier_debt,
       (select coalesce(sum(amount_vnd),0)::text from supplier_purchase_return_debt_entries) as supplier_returns,
       (select on_hand from stock_balances where product_id=(select id from products where sku='SYS-E2E')) as stock,
-      (select coalesce(sum(amount_vnd),0)::text from cashbook_cash_entries) as cash`);
-    if(check.supplier_debt!=='150000'||check.supplier_returns!=='0'||check.stock!==8||check.cash!=='52000')
+      (select coalesce(sum(amount_vnd),0)::text from cashbook_cash_entries) as cash,
+      (select coalesce(sum(amount_vnd),0)::text from cashbook_cash_entries where delivery_sales_return_id is not null) as cod_refund,
+      (select coalesce(sum(net_vnd),0)::text from delivery_sales_return_lines) as cod_return_value`);
+    if(check.supplier_debt!=='150000'||check.supplier_returns!=='0'||check.stock!==9||check.cash!=='25000'||check.cod_refund!=='-27000'||check.cod_return_value!=='27000')
       throw Error('System fixture final debt, stock and cash did not reconcile');
   } finally {await verify.end();}
-  console.log('System flow: 1/1 passed, 0 skipped; stock=8, supplier debt=150000, cash=52000');
+  console.log('System flow: 1/1 passed, 0 skipped; stock=9, supplier debt=150000, cash=25000, COD return/refund=27000');
 } finally {for(const p of servers)if(p.exitCode===null)p.kill();}

@@ -111,7 +111,7 @@ test('real receipt through discounted POS, debt allocation, supplier reversal, d
   await expect(page.getByRole('status').filter({hasText:'Đã ghi nhận COD'})).toBeVisible();
   expect(await balance()).toBe(7);
 
-  // Return from the POS invoice, not the delivered COD invoice. The latter remains a distinct 151.3 dependency.
+  // Return from POS, cấn remaining debt first; pay only the obligation from verified 083 source.
   await page.goto('/orders/sales-returns');
   await page.getByText('Kiểm tra hóa đơn gốc',{exact:true}).click();
   await page.getByLabel('Mã hóa đơn gốc',{exact:true}).fill(invoice!);
@@ -135,15 +135,59 @@ test('real receipt through discounted POS, debt allocation, supplier reversal, d
   await page.getByRole('button',{name:'Ghi phiếu chi'}).click();
   await expect(page.getByRole('status').filter({hasText:'Đã ghi phiếu chi PC'})).toBeVisible();
 
+  expect(await get(debtPath)).toMatchObject({receivableVnd:'0'});
+  expect(await report('DAILY_SALES')).toMatchObject({count:3,totalVnd:'52000'});
+
+  // Receive the COD order's original goods after delivery and actual COD receipt.
+  // The carrier fee is not merchandise value and must never inflate the refund.
+  await page.goto('/orders/shipments');
+  await page.getByRole('button',{name:delivery!,exact:true}).click();
+  const deliveryReturn=page.getByRole('region',{name:'Trả hàng của đơn giao'});
+  await deliveryReturn.getByRole('spinbutton').fill('1');
+  await deliveryReturn.getByLabel('Lý do nhận trả').fill('Fixture COD return');
+  await deliveryReturn.getByLabel('Đã nhận và xác nhận hàng còn bán được').check();
+  const savedDeliveryReturn=page.waitForResponse(r=>r.url().endsWith('/sales-returns')&&r.request().method()==='POST'&&r.ok());
+  await deliveryReturn.getByRole('button',{name:'Ghi nhận hàng trả'}).click();
+  const dr=await (await savedDeliveryReturn).json();
+  expect(dr).toMatchObject({returnValueVnd:'27000',debtOffsetVnd:'0',refundDueVnd:'27000'});
+  expect(await balance()).toBe(9);
+  expect((await get('/cashbook/vouchers')).totals.balanceVnd).toBe('52000');
+  expect(await report('DAILY_SALES')).toMatchObject({count:4,totalVnd:'25000'});
+  await deliveryReturn.getByText(new RegExp('^'+dr.code+' ·')).click();
+  const refundOptions=await get('/delivery-sales-returns/'+dr.id+'/refund-options');
+  const codReceipt=refundOptions.receipts.find((r:{kind:string})=>r.kind==='COD');
+  expect(codReceipt.maxVnd).toBe('27000');
+  await deliveryReturn.getByLabel('Phiếu thu nguồn').selectOption(codReceipt.receiptId);
+  await deliveryReturn.getByLabel('Quỹ thực chi').selectOption(bankFund.id);
+  await deliveryReturn.getByLabel('Số tiền đã hoàn (VND)').fill('27000');
+  await deliveryReturn.getByLabel('Lý do hoàn').fill('Fixture COD refund');
+  await deliveryReturn.getByLabel('Đã thực trả qua quỹ được chọn').check();
+  const savedDeliveryRefund=page.waitForResponse(r=>r.url().endsWith('/refunds')&&r.request().method()==='POST'&&r.ok());
+  await deliveryReturn.getByRole('button',{name:'Ghi phiếu chi'}).click();
+  const drRefund=await (await savedDeliveryRefund).json();
+  expect(drRefund.amountVnd).toBe('27000');
+  expect(await get('/delivery-sales-returns/'+dr.id+'/refund-options')).toMatchObject({remainingVnd:'0',paidRefundVnd:'27000'});
+
   const entries=(await get('/cashbook/vouchers')).items as {sourceCode:string;sourceKind:string;amountVnd:string}[];
   expect(entries.filter(i=>i.sourceCode===delivery).map(i=>[i.sourceKind,i.amountVnd])).toEqual(expect.arrayContaining([['DELIVERY_COD','30000'],['DELIVERY_COD_FEE','-3000']]));
   expect(entries.filter(i=>i.sourceCode===returnCode).map(i=>[i.sourceKind,i.amountVnd])).toEqual([['POS_RETURN','-5000']]);
-  expect(entries.reduce((sum,r)=>sum+BigInt(r.amountVnd),0n)).toBe(52000n);
+  expect(entries.filter(i=>i.sourceCode===dr.code).map(i=>[i.sourceKind,i.amountVnd])).toEqual([['DELIVERY_SALES_REFUND','-27000']]);
+  expect(entries.reduce((sum,r)=>sum+BigInt(r.amountVnd),0n)).toBe(25000n);
+  expect((await get('/cashbook/vouchers?accountId='+cashFund.id)).totals.balanceVnd).toBe('15000');
+  expect((await get('/cashbook/vouchers?accountId='+bankFund.id)).totals.balanceVnd).toBe('10000');
+  expect(await get(supplierPath)).toMatchObject({debtVnd:'150000'});
+  expect(await get(debtPath)).toMatchObject({receivableVnd:'0',ledgerBalanceVnd:'0'});
+  expect(await get('/cashbook/reconciliation')).toMatchObject({ok:true});
+  expect(await report('DAILY_CASH')).toMatchObject({totalVnd:'25000'});
+  expect(await report('DAILY_GOODS')).toMatchObject({totalVnd:'25000',projection:{stats:expect.arrayContaining([
+    {label:'Giá vốn ròng (VND)',value:'15000.000000'},{label:'Lợi nhuận gộp (VND)',value:'10000.000000'},
+    {label:'Bán ròng · SYS-E2E',value:'1'}])}});
   expect((await ledger()).map((row:{kind:string;delta:number;after:number})=>[row.kind,row.delta,row.after])).toEqual([
-    ['SALES_RETURN',1,8],['PICKUP',-1,7],['POS_SALE',-2,8],['RECEIPT',10,10],
+    ['DELIVERY_RETURN',1,9],['SALES_RETURN',1,8],['PICKUP',-1,7],['POS_SALE',-2,8],['RECEIPT',10,10],
   ]);
   await page.goto('/reports');
   await page.getByRole('button',{name:'Lập / Làm mới báo cáo'}).click();
-  await expect(page.getByText('Doanh thu thuần cả kỳ:',{exact:false})).toContainText('52.000');
+  await expect(page.getByText('Doanh thu thuần cả kỳ:',{exact:false})).toContainText('25.000');
   await expect(page.getByRole('rowheader',{name:returnCode!})).toBeVisible();
+  await expect(page.getByRole('rowheader',{name:dr.code})).toBeVisible();
 });
