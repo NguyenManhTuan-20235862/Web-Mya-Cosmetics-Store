@@ -5,6 +5,7 @@ import { makeDb } from '../platform/db.js';
 import { Storage } from '../platform/storage.js';
 import { cleanProductImage } from '../modules/catalog/product-images.js';
 import { processPdfJob } from '../platform/pdf-jobs.js';
+import { processPrintJob } from '../platform/print-jobs.js';
 import { authCleanupBatch, cleanExpiredAuth } from '../modules/identity/auth-cleanup.js';
 
 const env = config();
@@ -18,7 +19,9 @@ log.info({ concurrency: env.WORKER_CONCURRENCY }, 'Worker started');
 async function poll() {
   while (!closing) {
     try {
-      if (!(await processPdfJob(db, storage, log))) await sleep(800);
+      const legacy=await processPdfJob(db, storage, log);
+      const printed=await processPrintJob(db, storage, log);
+      if (!legacy&&!printed) await sleep(800);
     } catch (error) {
       log.error({ errorType: error instanceof Error ? error.name : 'Unknown' }, 'Job polling failed');
       await sleep(2_000);

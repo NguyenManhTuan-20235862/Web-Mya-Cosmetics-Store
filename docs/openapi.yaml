@@ -17,6 +17,136 @@
     "/api/v1/shipment-assignees": {"get":{"operationId":"shipmentAssignees","parameters":[{"name":"q","in":"query","required":false,"schema":{"type":"string"}}],"responses":{"200":{"description":"OK","content":{"application/json":{"schema":{"type":"object","properties":{"items":{"type":"array","items":{"type":"object","properties":{"id":{"type":"string","format":"uuid"},"name":{"type":"string"},"code":{"type":"string","nullable":true}},"required":["id","name","code"],"additionalProperties":false}},"truncated":{"type":"boolean"}},"required":["items","truncated"],"additionalProperties":false}}}},"default":{"description":"Problem","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}}}}},
     "/api/v1/shipments/{id}/assignment": {"post":{"operationId":"assignShipment","parameters":[{"name":"id","in":"path","required":true,"schema":{"type":"string","format":"uuid"}}],"requestBody":{"required":true,"content":{"application/json":{"schema":{"type":"object","properties":{"requestId":{"type":"string","format":"uuid"},"expectedVersion":{"type":"integer","minimum":1,"maximum":2147483646},"assigneeId":{"type":"string","format":"uuid","nullable":true}},"required":["requestId","expectedVersion","assigneeId"],"additionalProperties":false}}}},"responses":{"200":{"description":"OK","content":{"application/json":{"schema":{"type":"object","properties":{"id":{"type":"string","format":"uuid"},"version":{"type":"integer"},"assigneeId":{"type":"string","format":"uuid","nullable":true},"assigneeName":{"type":"string","nullable":true}},"required":["id","version","assigneeId","assigneeName"],"additionalProperties":false}}}},"default":{"description":"Problem","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}}}}},
     "/api/v1/shipments/export": {"post":{"operationId":"shipmentExport","requestBody":{"required":true,"content":{"application/json":{"schema":{"oneOf":[{"type":"object","properties":{"format":{"type":"string","enum":["xlsx","csv"]},"scope":{"type":"string","enum":["selected"]},"ids":{"type":"array","items":{"type":"string","format":"uuid"},"minItems":1,"maxItems":5000,"uniqueItems":true}},"required":["format","scope","ids"],"additionalProperties":false},{"type":"object","properties":{"format":{"type":"string","enum":["xlsx","csv"]},"scope":{"type":"string","enum":["filtered"]},"filters":{"type":"object","properties":{"q":{"type":"string"},"state":{"type":"string","enum":["PENDING","PICKING","PICKUP_RETRY","PICKED_UP","IN_TRANSIT","DELIVERY_RETRY","DELIVERED","RETURN_PENDING","RETURNING","RETURN_RETRY","RETURNED","CANCELLED"]},"from":{"type":"string"},"to":{"type":"string"}},"required":[],"additionalProperties":false}},"required":["format","scope","filters"],"additionalProperties":false}]}}}},"responses":{"200":{"description":"OK","content":{"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet":{"schema":{"type":"string","format":"binary"}},"text/csv":{"schema":{"type":"string","format":"binary"}}}},"default":{"description":"Problem","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}}}}},
+    "/api/v1/print-documents/source/{kind}/{sourceId}": {
+      "get": {
+        "summary": "Bản in đã chốt của chứng từ (Admin, môi trường thử)",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "kind",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "POS_INVOICE",
+                "DELIVERY_INVOICE",
+                "SALES_RETURN",
+                "BOOKING",
+                "SHIPMENT",
+                "STOCKTAKE",
+                "CASH_RECEIPT",
+                "CASH_PAYMENT"
+              ]
+            }
+          },
+          {
+            "in": "path",
+            "name": "sourceId",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Các khổ in của phiên bản mới nhất",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "id",
+                      "format",
+                      "status",
+                      "sourceVersion"
+                    ],
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "format": {
+                        "type": "string",
+                        "enum": [
+                          "A4",
+                          "K80"
+                        ]
+                      },
+                      "status": {
+                        "type": "string",
+                        "enum": [
+                          "PENDING",
+                          "RUNNING",
+                          "READY",
+                          "FAILED"
+                        ]
+                      },
+                      "sourceVersion": {
+                        "type": "integer",
+                        "minimum": 1
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/print-documents/{id}/pdf": {
+      "get": {
+        "summary": "Tải PDF riêng tư đã render từ snapshot (Admin, môi trường thử)",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "PDF đã chốt",
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/reports/snapshots/{id}/export": {"post":{"summary":"Xuất/in toàn bộ snapshot đã được phép xem; kiểm Origin và quyền report.daily.export hoặc report.daily.print","parameters":[{"name":"id","in":"path","required":true,"schema":{"type":"string","format":"uuid"}}],"requestBody":{"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/ReportSampleExport"}}}},"responses":{"200":{"description":"Thành công","content":{"application/pdf":{"schema":{"type":"string","format":"binary"}},"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet":{"schema":{"type":"string","format":"binary"}},"text/csv":{"schema":{"type":"string","format":"binary"}}}},"default":{"description":"Yêu cầu không hợp lệ, không có quyền hoặc dữ liệu đã hết hạn","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}}}}},
     "/api/v1/reports/snapshots": {"post":{"summary":"Lập snapshot Báo cáo cuối ngày (report.daily.view; Thu chi cần thêm report.daily.money và report.daily.cash) hoặc mẫu (Admin); chỉ môi trường thử, kiểm Origin","parameters":[],"requestBody":{"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/ReportSampleInput"}}}},"responses":{"201":{"description":"Thành công","content":{"application/json":{"schema":{"$ref":"#/components/schemas/ReportSamplePage"}}}},"default":{"description":"Yêu cầu không hợp lệ, không có quyền hoặc dữ liệu đã hết hạn","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}}}}},
     "/api/v1/reports/snapshots/{id}": {"get":{"summary":"Đọc một trang snapshot của chính tài khoản; kiểm lại quyền tại mỗi lần đọc","parameters":[{"name":"id","in":"path","schema":{"type":"string","format":"uuid"},"required":true},{"name":"page","in":"query","schema":{"type":"integer"},"required":false},{"name":"find","in":"query","schema":{"type":"string"},"required":false}],"responses":{"200":{"description":"Thành công","content":{"application/json":{"schema":{"$ref":"#/components/schemas/ReportSamplePage"}}}},"default":{"description":"Yêu cầu không hợp lệ, không có quyền hoặc dữ liệu đã hết hạn","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}}}}},

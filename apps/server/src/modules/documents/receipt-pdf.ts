@@ -50,7 +50,7 @@ export function renderReceiptPdf(snapshot: unknown, logo?: PrintLogo) {
   return renderA4Html(renderReceiptHtml(snapshot, logo));
 }
 
-export async function renderA4Html(html: string, options: {landscape?:boolean;pageNumbers?:boolean} = {}) {
+export async function renderA4Html(html: string, options: {landscape?:boolean;pageNumbers?:boolean;paper?:'A4'|'K80'} = {}) {
   const browser = await chromium.launch({ headless: true, timeout: 15_000 });
   try {
     const context = await browser.newContext({ javaScriptEnabled: false, offline: true, serviceWorkers: 'block' });
@@ -62,10 +62,11 @@ export async function renderA4Html(html: string, options: {landscape?:boolean;pa
       const timeout = new Promise<never>((_resolve, reject) => {
         deadline = setTimeout(() => reject(new Error('PDF render deadline exceeded')), 12_000);
       });
-      return await Promise.race([page.pdf({ format: 'A4', printBackground: true, landscape:options.landscape??false,
+      const thermal=options.paper==='K80';
+      return await Promise.race([page.pdf({ ...(thermal?{width:'80mm',height:'200mm'}:{format:'A4'}), printBackground: true, landscape:options.landscape??false,
         ...(options.pageNumbers?{displayHeaderFooter:true,headerTemplate:'<span></span>',
           footerTemplate:'<div style="font:10px sans-serif;width:100%;text-align:center">Trang <span class="pageNumber"></span> / <span class="totalPages"></span></div>'}:{}),
-        margin: { top: '16mm', bottom: '16mm', left: '15mm', right: '15mm' } }), timeout]);
+        margin: thermal?{top:'3mm',bottom:'3mm',left:'3mm',right:'3mm'}:{top:'16mm',bottom:'16mm',left:'15mm',right:'15mm'} }), timeout]);
     } finally {
       clearTimeout(deadline);
     }

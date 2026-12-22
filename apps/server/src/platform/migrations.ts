@@ -81,6 +81,7 @@ import { up as customerSettings, down as rollbackCustomerSettings } from '../../
 import { up as bookingCustomer, down as rollbackBookingCustomer } from '../../migrations/046-booking-customer.js';
 
 import {up as shipmentAssignment,down as rollbackShipmentAssignment} from '../../migrations/081-shipment-assignment.js';
+import {up as printDocuments,down as rollbackPrintDocuments} from '../../migrations/085-print-documents.js';
 
 export const migrations = {
   '001_initial': { up: initial },
@@ -156,6 +157,7 @@ export const migrations = {
   '081_shipment_assignment': {up:shipmentAssignment,down:rollbackShipmentAssignment},
   '082_supplier_debt_reversals': { up: supplierDebtReversals, down: rollbackSupplierDebtReversals },
   '084_staff_counter_permissions': { up: staffCounterPermissions, down: rollbackStaffCounterPermissions },
+  '085_print_documents': { up: printDocuments, down: rollbackPrintDocuments },
 };
 
 export async function migrate(db: Kysely<Schema>, migrationTableSchema?: string) {
