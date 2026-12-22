@@ -12,7 +12,7 @@ Tài liệu nghiệp vụ gốc: [Đặc tả quản lý kho tham chiếu KiotVi
 
 ## Mốc triển khai giai đoạn 3 · 19/12/2026
 
-Mốc mã `7635d5e`; xem [ma trận Chặng 77](progress/stage-77-phase-3-review.md). Phần dưới tiếp tục là tài liệu thiết kế lịch sử; khi có mâu thuẫn, áp dụng ADR và mã chạy hiện hành.
+Mốc mã `7635d5e`; xem [ma trận Chặng 77](archive/stages-64-122/stage-77-phase-3-review.md). Phần dưới tiếp tục là tài liệu thiết kế lịch sử; khi có mâu thuẫn, áp dụng ADR và mã chạy hiện hành.
 
 - API NestJS/Fastify, phiên OIDC + quyền Admin/Staff, Kysely/PostgreSQL. Hàng hóa, danh mục NCC, nhập/trả hàng nhập, kiểm kho và giá đã có luồng sử dụng thật trong mã; không xem các màn `*Preview` là chức năng đã nối.
 - Nhập/trả hoàn thành ghi tồn và bút toán liên quan theo transaction, chống ghi lặp. Công nợ NCC đã có bút toán của luồng nhập/trả; chưa có sổ tổng hợp/đối soát đầu kỳ. Kiểm kho dùng phiên bản và snapshot khi cân bằng.

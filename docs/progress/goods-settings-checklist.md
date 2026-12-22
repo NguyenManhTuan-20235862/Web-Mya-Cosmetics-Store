@@ -2,7 +2,7 @@
 
 [Đặc tả](../../docs-spec/02-screen-specs/thiet-lap/hang-hoa/SCR-SETTINGS-GOODS-001.md) · [105 tiêu chí và 10 ca bổ sung](../../docs-spec/06-testing/settings-goods-acceptance-test-cases.md) · [Phạm vi lô và hạn sử dụng](../adr/0003-no-lot-expiry-tracking.md)
 
-Ngày 17/12/2026 · [Chặng 35](stage-35-verification.md) đã kiểm khung SGO001–010 trên giao diện với dữ liệu thử. Chủ shop đã nghiệm thu SGO001–010. Chặng 36 đã kiểm cục bộ SGO011–035 (25/25). [Chặng 37](stage-37-verification.md) đã kiểm cục bộ SGO036–066 (31/31). [Chặng 38](stage-38-verification.md) đã kiểm cục bộ 20/21 mục; SGO082 được bổ sung và kiểm cục bộ trong [Chặng 63](stage-63-verification.md). [Chặng 39](stage-39-verification.md) đã kiểm SGO088–105 (18/18) và 9/10 ca liên phân hệ. Chưa phải nghiệm thu chủ shop hoặc phát hành. SGO001 tương ứng AC-SGO-001 và TC-SGO-001. Các mục còn lại ghi chặng đối chiếu, kể cả chức năng đã có ở màn con.
+Ngày 17/12/2026 · [Chặng 35](../archive/stages-35-63/stage-35-verification.md) đã kiểm khung SGO001–010 trên giao diện với dữ liệu thử. Chủ shop đã nghiệm thu SGO001–010. Chặng 36 đã kiểm cục bộ SGO011–035 (25/25). [Chặng 37](../archive/stages-35-63/stage-37-verification.md) đã kiểm cục bộ SGO036–066 (31/31). [Chặng 38](../archive/stages-35-63/stage-38-verification.md) đã kiểm cục bộ 20/21 mục; SGO082 được bổ sung và kiểm cục bộ trong [Chặng 63](../archive/stages-35-63/stage-63-verification.md). [Chặng 39](../archive/stages-35-63/stage-39-verification.md) đã kiểm SGO088–105 (18/18) và 9/10 ca liên phân hệ. Chưa phải nghiệm thu chủ shop hoặc phát hành. SGO001 tương ứng AC-SGO-001 và TC-SGO-001. Các mục còn lại ghi chặng đối chiếu, kể cả chức năng đã có ở màn con.
 
 ## A. Giao diện và điều hướng chung
 
@@ -25,7 +25,7 @@ Ngày 17/12/2026 · [Chặng 35](stage-35-verification.md) đã kiểm khung SGO
 - [x] **SGO014** · Đã kiểm chặng 36 · Bỏ chức năng tự động gợi ý tên, mã, mô tả và hình ảnh từ cơ sở dữ liệu KiotViet.
 - [x] **SGO015** · Đã kiểm chặng 36 · Không xây dựng thêm hệ thống AI gợi ý thông tin hàng hóa trong phạm vi hiện tại.
 
-Bằng chứng SGO011–015: [Kiểm thử Chặng 36](stage-36-verification.md). Đã kiểm cục bộ; không phải nghiệm thu toàn chặng.
+Bằng chứng SGO011–015: [Kiểm thử Chặng 36](../archive/stages-35-63/stage-36-verification.md). Đã kiểm cục bộ; không phải nghiệm thu toàn chặng.
 
 ## C. Đơn vị tính
 
@@ -40,7 +40,7 @@ Bằng chứng SGO011–015: [Kiểm thử Chặng 36](stage-36-verification.md)
 - [x] **SGO024** · Đã kiểm chặng 36 · Hệ số quy đổi được thiết lập tại từng hàng hóa, không đặt chung cho toàn bộ đơn vị tính.
 - [x] **SGO025** · Đã kiểm chặng 36 · Không thay đổi hệ số quy đổi, số lượng tồn kho hoặc dữ liệu chứng từ khi đổi tên đơn vị tính.
 
-Bằng chứng SGO016–025: [Kiểm thử Đơn vị tính](stage-36-verification.md#đơn-vị-tính--sgo016025). Đã kiểm cục bộ, chưa phải nghiệm thu toàn chặng.
+Bằng chứng SGO016–025: [Kiểm thử Đơn vị tính](../archive/stages-35-63/stage-36-verification.md#đơn-vị-tính--sgo016025). Đã kiểm cục bộ, chưa phải nghiệm thu toàn chặng.
 
 ## D. Thuộc tính
 
@@ -55,7 +55,7 @@ Bằng chứng SGO016–025: [Kiểm thử Đơn vị tính](stage-36-verificati
 - [x] **SGO034** · Đã kiểm chặng 36 · Chỉ cho xóa thuộc tính chưa được sử dụng hoặc tham chiếu trong giao dịch.
 - [x] **SGO035** · Đã kiểm chặng 36 · Không tự động tạo, gộp hoặc xóa biến thể SKU khi chỉnh sửa danh mục thuộc tính.
 
-Bằng chứng Thuộc tính: [Kiểm thử Chặng 36](stage-36-verification.md). Đạt 10/10; SGO032 đã bổ sung và kiểm luồng sửa giá trị trên SKU hiện có.
+Bằng chứng Thuộc tính: [Kiểm thử Chặng 36](../archive/stages-35-63/stage-36-verification.md). Đạt 10/10; SGO032 đã bổ sung và kiểm luồng sửa giá trị trên SKU hiện có.
 
 ## E. Nhóm hàng
 
@@ -117,7 +117,7 @@ Bằng chứng Thuộc tính: [Kiểm thử Chặng 36](stage-36-verification.md
 - [x] **SGO079** · Đã kiểm chặng 38 · Bỏ sản xuất hàng hóa.
 - [x] **SGO080** · Đã kiểm chặng 38 · Bỏ quản lý nguyên liệu và định mức sản xuất.
 - [x] **SGO081** · Đã kiểm chặng 38 · Bỏ phân quyền nhân viên theo từng nhóm hàng.
-- [x] **SGO082** · Đã kiểm cục bộ · Admin quản lý quyền theo module và thao tác trên màn thật. Chromium và API xác nhận Staff được cấp rồi bị thu hồi quyền Hàng hóa trong cùng phiên; Thiết lập vẫn chỉ dành cho chủ shop. Chủ shop đã nghiệm thu luồng này trong FE-27 tại [chặng 141](stage-141-schedule-checklist.md).
+- [x] **SGO082** · Đã kiểm cục bộ · Admin quản lý quyền theo module và thao tác trên màn thật. Chromium và API xác nhận Staff được cấp rồi bị thu hồi quyền Hàng hóa trong cùng phiên; Thiết lập vẫn chỉ dành cho chủ shop. Chủ shop đã nghiệm thu luồng này trong FE-27 tại [chặng 141](../archive/stages-123-143/stage-141-schedule-checklist.md).
 
 ## J. Thiết lập khác
 
