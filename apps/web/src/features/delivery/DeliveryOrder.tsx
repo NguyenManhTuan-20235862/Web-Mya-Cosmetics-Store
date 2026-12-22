@@ -1,5 +1,5 @@
 import {useRef,useState} from 'react';
-import {useQueryClient} from '@tanstack/react-query';
+import {useQuery,useQueryClient} from '@tanstack/react-query';
 import {api,type paths} from '@mya/api-client';
 import {formatVnd} from '../cashbook/cashbook-request.js';
 
@@ -11,44 +11,67 @@ export function DeliveryOrder({cart,goods,deposit=0n,validPricing=true,locked,lo
   const [form,edit]=useState({recipient:'',phone:'',address:'',shipping:'0',expectedAt:''});
   const [approvedCart,confirm]=useState<string|false>(false),[pending,wait]=useState(false),[error,show]=useState('');
   const [attempt,retry]=useState<Input>();
+  const [paymentEnabled,payEnable]=useState(false),[cash,setCash]=useState(''),[bank,setBank]=useState(''),[bankId,setBankId]=useState('');
+  const [receivedReview,setReceived]=useState<string|false>(false);
+  const accounts=useQuery({queryKey:['delivery-payment-accounts'],enabled:paymentEnabled,queryFn:async({signal})=>{
+    const r=await api.GET('/api/v1/cashbook/accounts',{signal});
+    if(!r.data)throw Error(r.error?.detail??'Không tải được quỹ.');return r.data.accounts.filter(a=>a.active);
+  }});
+  const cashFund=accounts.data?.find(a=>a.kind==='CASH'&&a.warehouseId===cart.warehouseId);
+  const banks=accounts.data?.filter(a=>a.kind==='BANK')??[];
+  const pickedBank=banks.some(a=>a.id===bankId)?bankId:banks.find(a=>a.isDefault)?.id||'';
+  const cashVnd=paymentEnabled?BigInt(cash||'0'):0n,bankVnd=paymentEnabled?BigInt(bank||'0'):0n,prepaid=cashVnd+bankVnd;
+  const payments=[...(cashVnd>0n&&cashFund?[{accountId:cashFund.id,amountVnd:String(cashVnd)}]:[]),
+    ...(bankVnd>0n&&pickedBank?[{accountId:pickedBank,amountVnd:String(bankVnd)}]:[])];
+  function clearConsent(){confirm(false);setReceived(false);}
+  function editPayment(value:string,update:(value:string)=>void){if(/^\d{0,18}$/u.test(value)){update(value);clearConsent();}}
   const busy=useRef(false);
-  const cartKey=JSON.stringify(cart);
+  const cartKey=JSON.stringify([cart,form,payments,String(deposit)]);
+  const received=receivedReview===cartKey;
   const consent=approvedCart===cartKey;
-  if(approvedCart&&!consent)confirm(false);
+  if(approvedCart&&!consent)clearConsent();
   const total=goods+BigInt(form.shipping||'0');
   const ready=validPricing&&!!cart.customerId&&!!cart.warehouseId&&cart.lines.length>0&&cart.lines.length<=100
     &&form.recipient.trim()&&/^\+?[0-9]{7,15}$/u.test(form.phone.trim())&&form.address.trim()
-    &&total<=999999999999999999n&&consent;
+    &&total<=999999999999999999n&&prepaid+deposit<=total&&(!paymentEnabled||prepaid>0n&&received&&!!accounts.data&&payments.reduce((n,p)=>n+BigInt(p.amountVnd),0n)===prepaid)&&consent;
   async function send() {
     if(busy.current||(!attempt&&!ready))return;
     const {recipient,phone,address,shipping,expectedAt}=form;
     const body=attempt??{...cart,customerId:cart.customerId!,requestId:crypto.randomUUID(),recipient,phone,address,
       shippingVnd:String(BigInt(shipping||'0')),expectedTotalVnd:String(total),
-      ...(expectedAt&&{expectedAt:expectedAt+':00+07:00'}),confirmed:true as const};
+      ...(payments.length&&{payments,confirmedReceived:true as const}),...(expectedAt&&{expectedAt:expectedAt+':00+07:00'}),confirmed:true as const};
     busy.current=true;wait(true);show('');retry(body);lock(true);
     try{
       const r=await api.POST('/api/v1/delivery-invoices',{body});
       if(!r.data) {
         if(r.response.status>=400&&r.response.status<500&&r.error?.code!=='DELIVERY_REPLAY_MISMATCH'&&
-          (!attempt||r.response.status===409||r.response.status===422)) {retry(undefined);lock(false);confirm(false);}
+          (!attempt||r.response.status===409||r.response.status===422)) {retry(undefined);lock(false);clearConsent();}
         show(r.error?.detail??'Chưa rõ kết quả. Hãy kiểm tra lại cùng yêu cầu.');
         return;
       }
-      retry(undefined);lock(false);confirm(false);edit({recipient:'',phone:'',address:'',shipping:'0',expectedAt:''});complete(r.data);
-      await cache.invalidateQueries({queryKey:['shipments']});
+      retry(undefined);lock(false);confirm(false);edit({recipient:'',phone:'',address:'',shipping:'0',expectedAt:''});payEnable(false);setCash('');setBank('');setBankId('');setReceived(false);complete(r.data);
+      await Promise.all([cache.invalidateQueries({queryKey:['shipments']}),cache.invalidateQueries({queryKey:['cashbook']}),cache.invalidateQueries({queryKey:['customer-debt']})]);
     }catch{show('Chưa rõ kết quả. Hãy kiểm tra lại cùng yêu cầu.');}
     finally{busy.current=false;wait(false);}
   }
   const fields=[['recipient','Người nhận',120],['phone','Điện thoại nhận',16],['address','Địa chỉ giao',400],['shipping','Phí giao hàng',18]] as const;
   return <section aria-label="Hóa đơn giao hàng"><h2>Bán giao hàng</h2>
-    <p>Chọn khách cụ thể. Khi lập hóa đơn chưa giữ hàng, chưa xuất kho và chưa ghi nhận tiền.</p>
+    <p>Chọn khách cụ thể. Khi lập hóa đơn chưa giữ hàng hay xuất kho; chỉ ghi khoản tiền đã thực nhận.</p>
     <div className="form-fields">{fields.map(([key,label,max])=><label key={key} className="field">{label}
       <input disabled={locked} value={form[key]} maxLength={max} onChange={e=>{
         if(key==='shipping'&&!/^\d{0,18}$/u.test(e.target.value))return;
-        edit({...form,[key]:e.target.value});confirm(false);
+        edit({...form,[key]:e.target.value});clearConsent();
       }}/></label>)}<label className="field">Dự kiến giao (giờ Việt Nam)<input type="datetime-local" disabled={locked}
-        value={form.expectedAt} onChange={e=>{edit({...form,expectedAt:e.target.value});confirm(false);}}/></label></div>
-    <p>COD dự kiến: {formatVnd(String(total-deposit))}</p>
+        value={form.expectedAt} onChange={e=>{edit({...form,expectedAt:e.target.value});clearConsent();}}/></label></div>
+    <label><input type="checkbox" disabled={locked} checked={paymentEnabled} onChange={e=>{payEnable(e.target.checked);clearConsent();}}/> Đã nhận tiền trước khi giao</label>
+    {paymentEnabled&&<fieldset disabled={locked}><legend>Tiền đã thực nhận</legend>
+      {accounts.isPending&&<p role="status">Đang tải quỹ</p>}{accounts.error&&<p role="alert">{accounts.error.message}</p>}
+      <label className="field">Tiền mặt ({cashFund?.name??'chưa có quỹ của kho'})<input inputMode="numeric" value={cash} disabled={!cashFund} onChange={e=>editPayment(e.target.value,setCash)}/></label>
+      <label className="field">Chuyển khoản<input inputMode="numeric" value={bank} onChange={e=>editPayment(e.target.value,setBank)}/></label>
+      {bankVnd>0n&&<label className="field">Tài khoản nhận<select value={pickedBank} onChange={e=>{setBankId(e.target.value);clearConsent();}}><option value="">Chọn tài khoản</option>{banks.map(a=><option key={a.id} value={a.id}>{a.name}</option>)}</select></label>}
+      <label><input type="checkbox" checked={received} onChange={e=>{setReceived(e.target.checked?cartKey:false);confirm(false);}}/> Xác nhận đã thực nhận đúng số tiền và quỹ</label>
+    </fieldset>}
+    <p>COD dự kiến: {formatVnd(String(total-deposit-prepaid))}</p>
     <label><input type="checkbox" disabled={locked} checked={consent} onChange={e=>confirm(e.target.checked?cartKey:false)}/> Xác nhận lập hóa đơn và vận đơn Chờ xử lý</label>{' '}
     <button type="button" className="button" disabled={pending||(!attempt&&!ready)} onClick={()=>void send()}>
       {pending?'Đang lưu…':attempt?'Kiểm tra lại yêu cầu':'Lập hóa đơn giao hàng'}</button>

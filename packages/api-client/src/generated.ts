@@ -14632,6 +14632,8 @@ export interface operations {
                     reason: string;
                     /** @enum {boolean} */
                     confirmed: true;
+                    /** @enum {boolean} */
+                    confirmedRefunded?: true;
                 };
             };
         };
@@ -14822,6 +14824,13 @@ export interface operations {
                     /** Format: uuid */
                     bookingId?: string;
                     expectedBookingVersion?: number;
+                    payments?: {
+                        /** Format: uuid */
+                        accountId: string;
+                        amountVnd: string;
+                    }[];
+                    /** @enum {boolean} */
+                    confirmedReceived?: true;
                 };
             };
         };
@@ -14982,6 +14991,17 @@ export interface operations {
                             good: number;
                             gap: number;
                             reason: string | null;
+                        }[];
+                        prepaidVnd?: string;
+                        depositVnd?: string;
+                        payments?: {
+                            /** Format: uuid */
+                            id: string;
+                            accountName: string;
+                            /** @enum {string} */
+                            method: "CASH" | "BANK";
+                            amountVnd: string;
+                            receiptCode: string;
                         }[];
                     };
                 };

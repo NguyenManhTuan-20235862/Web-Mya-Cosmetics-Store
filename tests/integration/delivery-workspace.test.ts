@@ -1,3 +1,4 @@
+import {down as rollbackPrepayments} from '../../apps/server/migrations/089-delivery-prepayments.js';
 import {bookingInput,createBooking,openBooking} from '../../apps/server/src/modules/booking/bookings.js';
 import {bookingDepositInfo,receiveBookingDeposit} from '../../apps/server/src/modules/cashbook/booking-deposits.js';
 import {createHash,randomUUID} from 'node:crypto';
@@ -335,4 +336,41 @@ it('receives sellable carrier return with deposit above outstanding COD, posts n
   await post(refundPath+'/refunds',{requestId:randomUUID(),receiptId:deposit.id,accountId:cash,amountVnd:'25000',reason:'Fixture paid',confirmedDisbursed:true});
   expect((await get(refundPath+'/refund-options')).remainingVnd).toBe('0');
   expect((await get('/cashbook/reconciliation')).checks.brokenSalesReturns).toBe(0);
+});
+
+it('posts actual split delivery payments once and atomically refunds only prepaid amounts while restoring booking deposit',async()=>{
+  // Reuse the previous fixture cash account; this test also runs standalone.
+  let cash=(await sql<{id:string}>`select id from cashbook_cash_accounts where warehouse_id=${warehouse}`.execute(db)).rows[0]?.id;
+  if(!cash)cash=(await post('/cashbook/accounts',{requestId:randomUUID(),kind:'CASH',warehouseId:warehouse,name:'Prepayment fixture',note:''},201)).id;
+  const booking=await createBooking(db,actor,bookingInput.parse({requestId:randomUUID(),customerId:customer,lines:[{productId:product,unitId:unit,quantity:2}]}),{canViewCustomer:true});
+  await openBooking(db,actor,booking.id,false,{canViewCustomer:true});let info=await bookingDepositInfo(db,booking.id);
+  await receiveBookingDeposit(db,actor,booking.id,{requestId:randomUUID(),expectedVersion:info.version,confirmed:true,accountId:cash!,amountVnd:'5000',note:'Fixture deposit'});
+  info=await bookingDepositInfo(db,booking.id);
+  const base={...order(2,5000),bookingId:booking.id,expectedBookingVersion:info.version,payments:[{accountId:cash,amountVnd:'12000'},{accountId:fund,amountVnd:'8000'}]};
+  expect((await call('POST','/delivery-invoices',base)).statusCode).toBe(422);
+  const input={...base,confirmedReceived:true};
+  const otherCash=(await post('/cashbook/accounts',{requestId:randomUUID(),kind:'BANK',bankCode:'VCB',bankNumber:'000881',holder:'Fixture',name:'Other bank',note:'',isDefault:false},201)).id;
+  expect((await call('POST','/delivery-invoices',{...input,payments:[{accountId:randomUUID(),amountVnd:'1000'}]})).statusCode).toBe(409);
+  expect((await call('POST','/delivery-invoices',{...input,payments:[{accountId:fund,amountVnd:'1000'},{accountId:otherCash,amountVnd:'1000'}]})).statusCode).toBe(422);
+  expect((await call('POST','/delivery-invoices',{...input,payments:[{accountId:cash,amountVnd:'61000'}]})).statusCode).toBe(422);
+  const before=await stock();const [s,replay]=await Promise.all([post('/delivery-invoices',input),post('/delivery-invoices',input)]);
+  expect(s).toEqual(replay);expect(await stock()).toBe(before);
+  expect(await inspect(s)).toMatchObject({totalVnd:'65000',depositVnd:'5000',prepaidVnd:'20000',codVnd:'40000',payments:[expect.anything(),expect.anything()]});
+  const vouchers=async()=>(await sql<{kind:string;amount:string;accountId:string}>`select e.entry_kind as kind,e.amount_vnd::text as amount,e.account_id as "accountId"
+    from delivery_invoice_payments p join cashbook_cash_entries e on e.delivery_invoice_payment_id=p.id where p.invoice_id=${s.invoiceId} order by e.amount_vnd`.execute(db)).rows;
+  expect(await vouchers()).toEqual([{kind:'DELIVERY_INVOICE_PAYMENT',amount:'8000',accountId:fund},{kind:'DELIVERY_INVOICE_PAYMENT',amount:'12000',accountId:cash}]);
+  const endpoint='/delivery-invoices/'+s.invoiceId+'/cancel',cancel={requestId:randomUUID(),expectedVersion:1,reason:'Fixture paid refund',confirmed:true};
+  expect((await call('POST',endpoint,cancel)).statusCode).toBe(422);expect((await inspect(s)).state).toBe('PENDING');
+  const confirmed={...cancel,confirmedRefunded:true};
+  const cashBalance=(await sql<{n:string}>`select coalesce(sum(amount_vnd),0)::text as n from cashbook_cash_entries where account_id=${cash}`.execute(db)).rows[0]!.n;
+  await post('/cashbook/transfers',{requestId:randomUUID(),amountVnd:cashBalance,fromAccountId:cash,toAccountId:otherCash,confirmed:true,note:'Fixture drain'} ,201);
+  expect((await call('POST',endpoint,confirmed)).statusCode).toBe(409);expect((await inspect(s)).state).toBe('PENDING');
+  expect((await bookingDepositInfo(db,booking.id)).availableVnd).toBe('0');expect(await vouchers()).toHaveLength(2);
+  await post('/cashbook/transfers',{requestId:randomUUID(),amountVnd:cashBalance,fromAccountId:otherCash,toAccountId:cash,confirmed:true,note:'Fixture restore'},201);
+  expect(await post(endpoint,confirmed)).toEqual(await post(endpoint,confirmed));
+  expect(await vouchers()).toEqual([{kind:'DELIVERY_INVOICE_REFUND',amount:'-12000',accountId:cash},{kind:'DELIVERY_INVOICE_REFUND',amount:'-8000',accountId:fund},{kind:'DELIVERY_INVOICE_PAYMENT',amount:'8000',accountId:fund},{kind:'DELIVERY_INVOICE_PAYMENT',amount:'12000',accountId:cash}]);
+  expect(await inspect(s)).toMatchObject({state:'CANCELLED',codVnd:'0'});expect(await stock()).toBe(before);
+  expect((await bookingDepositInfo(db,booking.id)).availableVnd).toBe('5000');
+  expect((await get('/cashbook/reconciliation')).ok).toBe(true);
+  await expect(db.transaction().execute(trx=>rollbackPrepayments(trx))).rejects.toThrow('Posted delivery invoice payments exist');
 });
