@@ -29,6 +29,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /** @description Nhận trả hàng của đơn đã giao. Đơn còn COD chưa đối soát trả 409 DELIVERY_RETURN_COD_PENDING. */
         post: operations["receiveDeliveredReturn"];
         delete?: never;
         options?: never;
@@ -1330,7 +1331,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Đối chiếu giá và hệ số quy đổi đã chọn với dữ liệu đã khóa trước khi ghi hóa đơn. Nếu hệ số thay đổi, trả 409 POS_FACTOR_CHANGED và yêu cầu chọn lại hàng. Staff cần quyền bán và thu tiền tại quầy; chưa được ghi phải thu. Chỉ bật trong môi trường thử cô lập. */
+        /** @description Đối chiếu giá và hệ số quy đổi đã chọn với dữ liệu đã khóa trước khi ghi hóa đơn. Nếu hệ số thay đổi, trả 409 POS_FACTOR_CHANGED và yêu cầu chọn lại hàng. Staff cần quyền bán và thu tiền tại quầy; chưa được ghi phải thu hoặc giảm giá (403). Chỉ bật trong môi trường thử cô lập. */
         post: operations["checkoutPos"];
         delete?: never;
         options?: never;
