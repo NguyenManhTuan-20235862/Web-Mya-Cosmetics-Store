@@ -5,7 +5,7 @@ import type {Schema} from '../../platform/db.js';
 import {Problem} from '../../platform/problem.js';
 import {nextDocumentCode} from '../../platform/document-codes.js';
 import {postStock,withStockTransaction} from '../inventory/post.js';
-import {salesRefundForQuantity} from '../sales/sales-discount.js';
+import {salesRefundForQuantity} from '../../platform/sales-pricing.js';
 import {assertCanSpend,lockCashFunds} from '../cashbook/workflow.js';
 import {confirmation,digest,requestLock,textValue,uuid,vnd} from './create.js';
 import {lockShipment} from './workflow.js';

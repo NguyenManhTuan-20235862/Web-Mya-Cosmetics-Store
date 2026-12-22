@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { assertSalesPricingUnchanged, priceSalesDocument, salesRefundForQuantity } from '../../apps/server/src/modules/sales/sales-discount.js';
+import { assertSalesPricingUnchanged, priceSalesDocument, salesRefundForQuantity } from '../../apps/server/src/platform/sales-pricing.js';
 
 it('applies line VND and percent then document discount, with exact residual on last row', () => {
   const snapshot = priceSalesDocument([

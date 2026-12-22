@@ -1,4 +1,4 @@
-import {priceSalesDocument,salesDiscountInput,salesRefundForQuantity,type SalesPricingSnapshot} from './sales-discount.js';
+import {priceSalesDocument,salesDiscountInput,salesRefundForQuantity,type SalesPricingSnapshot} from '../../platform/sales-pricing.js';
 import { captureStoreBrand } from '../store-profile/store-brand.js';
 import { currentPriceList } from './pos-picker.js';
 import { lockTenderAccounts, reconcileTender } from './pos-tender.js';
