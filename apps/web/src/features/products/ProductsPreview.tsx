@@ -88,7 +88,7 @@ function createPreviewCatalog(): ProductCatalog {
       const product = products.find(item => item.id === productId);
       if (!product?.onHand) return [];
       return [{
-        id: `movement-${productId}`, before: 0, after: product.onHand, delta: product.onHand,
+        id: `movement-${productId}`, kind:'OPENING', before: 0, after: product.onHand, delta: product.onHand,
         occurredAt: '2026-11-23T08:30:00+07:00',
       }];
     },

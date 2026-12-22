@@ -100,7 +100,7 @@ Theo [ARC-03](../docs-spec/07-management/employee-permission-catalog-v0.2.md), A
 ## Tồn kho và Thẻ kho
 
 - `GET /api/v1/products/{id}/stock-balance-cost` chỉ dành cho Admin. Đọc giá vốn bình quân chính xác theo đơn vị cơ bản của kho đang hoạt động, không tính giá gộp nếu cấu hình kho không rõ. `null` là chưa biết, khác `0.000000`. Phản hồi không được lưu cache.
-- `GET /api/v1/products/{id}/stock-ledger` trả tối đa 100 biến động đã ghi sổ của một SKU theo phiên bản số dư mới nhất trước, ID để phân xử. Chỉ phiếu nhập hoàn thành có mã/đối tác/liên kết khi có quyền theo chứng từ; các loại còn lại chỉ có loại, thời điểm và số lượng, không trả ID chứng từ hoặc liên kết giả. Chỉ Admin nhận trường giá vốn; phản hồi không được lưu cache.
+- `GET /api/v1/products/{id}/stock-ledger` trả tối đa 100 biến động đã ghi sổ của một SKU theo phiên bản số dư mới nhất trước, ID để phân xử. Nguồn phiếu nhập, kiểm kho và phiếu trả hàng nhập chỉ trả khi có quyền theo chứng từ; nguồn POS đã đối soát chỉ trên fixture và chỉ Admin. Dòng không đủ nguồn vẫn trả loại biến động, thời điểm và số lượng, không tạo liên kết giả. Chỉ Admin nhận trường giá vốn; phản hồi không được lưu cache.
 - Migration 018 thêm chỉ mục tra cứu lịch sử đầy đủ; không ghi lại biến động hoặc số dư. Không mở giao dịch điều chỉnh giá vốn độc lập.
 
 ## Xuất Thẻ kho

@@ -8771,7 +8771,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Tối đa 100 biến động đã ghi sổ của SKU, mới nhất theo phiên bản số dư rồi ID. Chỉ phiếu nhập có chi tiết nguồn theo quyền. Giá vốn chỉ trả cho Admin. */
+        /** @description Tối đa 100 biến động đã ghi sổ của SKU, mới nhất theo phiên bản số dư rồi ID. Thông tin phiếu nhập, kiểm kho và trả hàng nhập chỉ hiện khi được xem chứng từ nguồn; POS chỉ có trên fixture và chỉ Admin. Giá vốn chỉ trả cho Admin. */
         get: {
             parameters: {
                 query?: never;
@@ -12743,7 +12743,7 @@ export interface components {
             /** Format: date-time */
             occurredAt: string;
             /** @enum {string} */
-            kind?: "RECEIPT" | "STOCKTAKE" | "POS_SALE" | "PICKUP" | "SALES_RETURN" | "PURCHASE_RETURN" | "DELIVERY_RETURN" | "OPENING";
+            kind: "RECEIPT" | "STOCKTAKE" | "POS_SALE" | "PICKUP" | "SALES_RETURN" | "PURCHASE_RETURN" | "DELIVERY_RETURN" | "OPENING";
             /** @description Giá vốn đơn vị chính xác, chỉ Admin; null là chưa biết. */
             unitCost?: string | null;
             /** @description Giá vốn bình quân sau biến động, chỉ Admin; null là chưa biết. */
@@ -12753,7 +12753,7 @@ export interface components {
                 id: string;
                 code: string;
             };
-            /** @description Dòng chứng từ POS tiền mặt đã ghi sổ trên fixture; chỉ Admin. */
+            /** @description Dòng chứng từ POS có nguồn kho và thanh toán đã đối soát trên fixture; chỉ Admin. voucherCode có thể null nếu nhiều phiếu hoặc chưa phát sinh chi/thu. */
             pos?: {
                 /** @enum {string} */
                 kind: "INVOICE" | "RETURN";

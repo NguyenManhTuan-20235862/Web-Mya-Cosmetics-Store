@@ -6,7 +6,7 @@ test('Tải lại phiếu và cọc khác phiên bản trước khi thu phần c
   let version = 7;
   let depositReads = 0;
   await page.route('**/api/v1/session', route => route.fulfill({ json: {
-    id: 'maker', displayName: 'Admin', role: 'ADMIN', permissions: ['booking.view'],
+    id: 'maker', displayName: 'Admin', role: 'ADMIN', cashbookWorkspace: true, permissions: ['booking.view'],
   } }));
   await page.route('**/api/v1/bookings', route => route.fulfill({ json: {
     cashWarehouses: [{ id: warehouseId, name: 'Kho' }],

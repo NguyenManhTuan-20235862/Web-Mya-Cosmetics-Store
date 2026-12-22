@@ -20,6 +20,7 @@ test('sells at the counter and prints both layouts from the saved invoice',async
   await expect(receipt).toContainText('Đã lưu HD');
   const code=(await receipt.textContent())?.match(/HD[\w-]+/)?.[0];
   expect(code).toBeTruthy();
+  await page.getByRole('button',{name:'Đơn hàng',exact:true}).click();
   await page.getByRole('link',{name:'Hóa đơn',exact:true}).last().click();
   await page.getByLabel('Mã hóa đơn').fill(code!);
   await page.getByRole('button',{name:code!,exact:true}).click();

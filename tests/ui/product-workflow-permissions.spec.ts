@@ -3,10 +3,10 @@ import { expect, test, type Page } from '@playwright/test';
 const id = 'b0b834c5-ff6c-4681-8a3b-fd037f65d371';
 const sku = 'QA-HH42';
 
-async function fixture(page: Page, ledger: boolean) {
+async function fixture(page: Page, ledger: boolean, trial=true) {
   await page.route('**/api/v1/session', route => route.fulfill({ json: {
     id: 'staff-qa', role: 'STAFF', displayName: 'Nhân viên QA',
-    permissions: ledger ? ['product.view', 'product.ledger.view'] : ['product.view'],
+    stocktakeWorkspace: trial, permissions: ledger ? ['product.view', 'product.ledger.view'] : ['product.view'],
   } }));
   await page.route('**/api/v1/product-list-columns', route => route.fulfill({ json: { columns: ['sku', 'name', 'stock'] } }));
   await page.route('**/api/v1/product-catalog?*', route => route.fulfill({ json: {
@@ -72,4 +72,17 @@ test('ledger-only staff can close an empty card and cancel export by keyboard on
   await expect(ledger).toBeVisible();
   expect(downloads).toBe(0);
   expect(await page.locator('html').evaluate(el => el.scrollWidth)).toBe(420);
+});
+test('keeps ledger reads but hides trial export actions when server disables trial goods features', async ({page})=>{
+  await fixture(page,true,false);
+  await page.route('**/api/v1/products/'+id+'/stock-ledger',r=>r.fulfill({json:[{
+    id:'movement-fixture',occurredAt:'2026-12-16T02:00:00Z',kind:'OPENING',delta:2,before:0,after:2,
+  }]}));
+  await page.goto('/products');
+  await expect(page.getByRole('row').filter({hasText:sku}).first()).toBeVisible();
+  await expect(page.getByRole('button',{name:'Xuất file',exact:true})).toHaveCount(0);
+  await page.getByRole('button',{name:'Xem thẻ kho '+sku}).click();
+  const ledger=page.getByRole('dialog',{name:'Thẻ kho',exact:true});
+  await expect(ledger.getByText('Tồn đầu kỳ',{exact:true})).toBeVisible();
+  await expect(ledger.getByRole('button',{name:'Xuất file'})).toHaveCount(0);
 });

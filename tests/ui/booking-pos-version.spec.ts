@@ -4,7 +4,7 @@ test('walk-in sale sends the displayed booking version', async ({ page }) => {
   const id = 'd238489b-8088-4fd7-b7ae-5fb168c71de7';
   const warehouseId = 'b238489b-8088-4fd7-b7ae-5fb168c71de7';
   await page.route('**/api/v1/session', route => route.fulfill({ json: {
-    id: 'maker', displayName: 'Admin', role: 'ADMIN', permissions: ['booking.view'],
+    id: 'maker', displayName: 'Admin', role: 'ADMIN', cashbookWorkspace: true, permissions: ['booking.view'],
   } }));
   await page.route('**/api/v1/bookings', route => route.fulfill({ json: {
     cashWarehouses: [{ id: warehouseId, name: 'Kho' }],

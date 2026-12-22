@@ -10,7 +10,7 @@ const booking = { id: 'd238489b-8088-4fd7-b7ae-5fb168c71de7', code: 'DH000123', 
 async function setup(page: Page, permissions: string[]) {
   await page.route('**/api/v1/session', route => route.fulfill({ json: {
     id: 'maker', displayName: 'Staff', role: 'STAFF',
-    permissions: ['product.view', 'product.saleprice.view', 'booking.view', 'booking.create', ...permissions],
+    cashbookWorkspace: true, permissions: ['product.view', 'product.saleprice.view', 'booking.view', 'booking.create', ...permissions],
   } }));
   await page.route('**/api/v1/product-catalog?*', route => route.fulfill({ json: { items: [{ skus: [product] }], totalSkus: 1 } }));
   await page.route('**/api/v1/customers/search', route => {

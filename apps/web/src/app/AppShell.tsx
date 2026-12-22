@@ -14,16 +14,12 @@ type AppShellProps = {
 export function AppShell({ children, links, account, saleTo }: AppShellProps) {
   const [expanded, setExpanded] = useState(false);
   const menuId = useId();
-  const purchaseId = useId();
-  const purchaseButton = useRef<HTMLButtonElement>(null);
-  const [purchasesOpen, setPurchasesOpen] = useState(false);
+  const [openGroup, setOpenGroup] = useState<NavigationLink['group']>();
   const { pathname } = useLocation();
-  const purchaseLinks = links.filter(link => link.group === 'Mua hàng');
-  const showPurchase = purchaseLinks.some(link => pathname === link.path || pathname.startsWith(link.path + '/'));
   const toggle = useRef<HTMLButtonElement>(null);
   function closeMenu() {
     setExpanded(false);
-    setPurchasesOpen(false);
+    setOpenGroup(undefined);
   }
 
   return (
@@ -51,23 +47,31 @@ export function AppShell({ children, links, account, saleTo }: AppShellProps) {
                 if (!link.group) {
                   return <NavLink key={link.path} to={link.path} end={link.path === '/'} onClick={closeMenu}>{link.label}</NavLink>;
                 }
-                if (link !== purchaseLinks[0]) return null;
-                return <div key={link.group} className="app-navigation-group"
-                  onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setPurchasesOpen(false); }}
+                const group = link.group;
+                const children = links.filter(child => child.group === group);
+                if (link !== children[0]) return null;
+                const open = openGroup === group;
+                const id = menuId + (group === 'Mua hàng' ? '-purchase' : '-orders');
+                const active = children.some(child => pathname === child.path || pathname.startsWith(child.path + '/'));
+                return <div key={group} className="app-navigation-group"
+                  onBlur={event => {
+                    if (!event.currentTarget.contains(event.relatedTarget)) setOpenGroup(current => current === group ? undefined : current);
+                  }}
                   onKeyDown={event => {
-                    if (event.key === 'Escape' && purchasesOpen) {
-                      event.stopPropagation(); setPurchasesOpen(false); purchaseButton.current?.focus();
+                    if (event.key === 'Escape' && open) {
+                      event.preventDefault(); event.stopPropagation();
+                      setOpenGroup(undefined); event.currentTarget.querySelector('button')?.focus();
                     }
                   }}>
-                  <button ref={purchaseButton} type="button" aria-expanded={purchasesOpen} aria-controls={purchaseId}
-                    data-active={showPurchase || undefined} onClick={() => setPurchasesOpen(open => !open)}>
-                    Mua hàng <span aria-hidden="true">▾</span>
+                  <button type="button" aria-expanded={open} aria-controls={id}
+                    data-active={active || undefined} onClick={() => setOpenGroup(current => current === group ? undefined : group)}>
+                    {group} <span aria-hidden="true">▾</span>
                   </button>
-                  <div id={purchaseId} className="app-navigation-submenu" hidden={!purchasesOpen}>
-                    {purchaseLinks.map(child => <NavLink key={child.path} to={child.path} onClick={() => {
+                  <div id={id} className="app-navigation-submenu" hidden={!open}>
+                    {children.map(child => <NavLink key={child.path} to={child.path} onClick={event => {
+                      const button = event.currentTarget.closest('.app-navigation-group')?.querySelector('button');
                       closeMenu();
-                      const narrow = window.matchMedia('(width < 48rem)').matches;
-                      (narrow ? toggle.current : purchaseButton.current)?.focus();
+                      (window.matchMedia('(width < 48rem)').matches ? toggle.current : button)?.focus();
                     }}>{child.label}</NavLink>)}
                   </div>
                 </div>;
