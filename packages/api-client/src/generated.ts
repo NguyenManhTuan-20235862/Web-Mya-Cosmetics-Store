@@ -326,13 +326,13 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Bản in đã chốt của chứng từ (Admin, môi trường thử) */
+        /** Bản in đã chốt của chứng từ (Admin hoặc Staff có quyền in hóa đơn POS được xem, môi trường thử) */
         get: {
             parameters: {
                 query?: never;
                 header?: never;
                 path: {
-                    kind: "POS_INVOICE" | "DELIVERY_INVOICE" | "SALES_RETURN" | "BOOKING" | "SHIPMENT" | "STOCKTAKE" | "CASH_RECEIPT" | "CASH_PAYMENT";
+                    kind: "POS_INVOICE" | "DELIVERY_INVOICE" | "SALES_RETURN" | "DELIVERY_SALES_RETURN" | "BOOKING" | "SHIPMENT" | "STOCKTAKE" | "CASH_RECEIPT" | "CASH_PAYMENT";
                     sourceId: string;
                 };
                 cookie?: never;
@@ -382,7 +382,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Tải PDF riêng tư đã render từ snapshot (Admin, môi trường thử) */
+        /** Tải PDF riêng tư phiên bản mới nhất (Admin hoặc Staff có quyền in hóa đơn POS được xem, môi trường thử) */
         get: {
             parameters: {
                 query?: never;

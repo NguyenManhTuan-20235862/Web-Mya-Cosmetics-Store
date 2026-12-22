@@ -14,16 +14,16 @@ const schema='print151_'+randomUUID().replaceAll('-','');
 const origin='http://localhost:5173';
 let root:ReturnType<typeof makeDb>,db:ReturnType<typeof makeDb>;
 let app:Awaited<ReturnType<typeof createApp>>,storage:Storage,cfg:Config;
-let admin:string,staff:string,actor:string,warehouse:string,unit:string,product:string,customer:string;
+let admin:string,staff:string,staffId:string,bank:string,actor:string,warehouse:string,unit:string,product:string,customer:string;
 async function session(role:'ADMIN'|'STAFF') {
   const {id}=await db.insertInto('users').values({issuer:'fixture',subject:randomUUID(),display_name:role,role}).returning('id').executeTakeFirstOrThrow();
   const token=randomUUID();
   await db.insertInto('sessions').values({user_id:id,token_hash:createHash('sha256').update(token).digest('hex'),
     expires_at:new Date(Date.now()+300000)}).execute();
-  if(role==='ADMIN') actor=id;
+  if(role==='ADMIN') actor=id;else staffId=id;
   return 'mya_session='+token;
 }
-const call=(method:'GET'|'POST',url:string,payload?:object,cookie=admin,requestOrigin=origin)=>
+const call=(method:'GET'|'POST'|'PUT',url:string,payload?:object,cookie=admin,requestOrigin=origin)=>
   app.inject({method,url:'/api/v1'+url,headers:{cookie,origin:requestOrigin},...(payload&&{payload})});
 async function post(url:string,payload:object,status=200) {
   const r=await call('POST',url,payload);
@@ -43,8 +43,8 @@ beforeAll(async()=>{
   admin=await session('ADMIN');staff=await session('STAFF');
   warehouse=(await db.insertInto('warehouses').values({code:'POS104',name:'Kho POS thử'}).returning('id').executeTakeFirstOrThrow()).id;
   await post('/cashbook/accounts',{requestId:randomUUID(),kind:'CASH',warehouseId:warehouse,name:'Tiền mặt thử',note:''},201);
-  await post('/cashbook/accounts',{requestId:randomUUID(),kind:'BANK',bankCode:'VCB',bankNumber:'0012345',
-    holder:'Fixture',name:'Ngân hàng thử',note:'',isDefault:true},201);
+  bank=(await post('/cashbook/accounts',{requestId:randomUUID(),kind:'BANK',bankCode:'VCB',bankNumber:'0012345',
+    holder:'Fixture',name:'Ngân hàng thử',note:'',isDefault:true},201)).id;
   unit=(await db.insertInto('units').values({name:'Thỏi',normalized_name:'thỏi'}).returning('id').executeTakeFirstOrThrow()).id;
   product=(await db.insertInto('products').values({sku:'POS-01',barcode:'000001',name:'Son Đỏ %',product_group_id:null,
     base_unit_id:unit,sale_price_vnd:'10000'}).returning('id').executeTakeFirstOrThrow()).id;
@@ -114,4 +114,75 @@ it('generates the official VietQR sample, rejects zero and missing or unsupporte
     .toBe('00020101021238560010A0000007270126000697041501121133666688880208QRIBFTTA53037045405790005802VN62220818Ung Ho Quy Vac Xin63043ACF');
   expect(vietQrPayload({bankCode:'VCB',account:'0012345',amount:'0'},'POS-123')).toBeNull();
   expect(vietQrPayload({bankCode:'UNKNOWN',account:'0012345',amount:'1'},'POS-123')).toBeNull();
+});
+
+it('revises discounted invoice totals and QR after actual debt allocations without mutating history',async()=>{
+  const invoice=await post('/pos/checkout',sale({customerId:customer,allowReceivable:true,cashTenderVnd:'0',
+    expectedTotalVnd:'9000',documentDiscount:{kind:'AMOUNT',value:'1000'}}));
+  const url='/print-documents/source/POS_INVOICE/'+invoice.id;
+  const all=()=>db.selectFrom('print_documents').selectAll().where('source_id','=',invoice.id).where('format','=','A4')
+    .orderBy('source_version').execute();
+  const initial=(await all())[0]!;
+  expect(initial.snapshot).toMatchObject({sourceVersion:1,lines:[{discount:'1000',amount:'9000'}],bank:{amount:'9000'}});
+  const pay=async(amount:string)=>post('/customers/'+customer+'/debt/receipts',{requestId:randomUUID(),accountId:bank,
+    amountVnd:amount,confirmed:true,reason:'Print fixture',allocations:[{invoiceId:invoice.id,amountVnd:amount}]},201);
+  await pay('4000');
+  let rows=await all();
+  expect(rows).toHaveLength(2);
+  expect(rows[0]!.snapshot).toEqual(initial.snapshot);
+  expect(rows[1]!.snapshot).toMatchObject({sourceVersion:2,bank:{amount:'5000'}});
+  expect((await call('GET','/print-documents/'+initial.id+'/pdf')).json().code).toBe('PRINT_SUPERSEDED');
+  await pay('5000');
+  rows=await all();
+  expect(rows).toHaveLength(3);
+  expect(rows[2]!.snapshot).toMatchObject({sourceVersion:3,bank:null});
+  expect(renderPrintHtml('POS_INVOICE','A4',rows[2]!.snapshot)).not.toContain('data:image/gif;base64,');
+  expect((await call('GET',url)).json()).toEqual(expect.arrayContaining([expect.objectContaining({sourceVersion:3,format:'A4'})]));
+});
+
+it('requires current explicit print grant and own invoice scope at both PDF endpoints',async()=>{
+  const rights=['product.view','product.saleprice.view','customer.view','finance.revenue.view','invoice.view','invoice.create','invoice.payment.collect'];
+  async function grant(permissions:string[]) {
+    const version=(await call('GET','/users/'+staffId+'/permissions')).json().version;
+    const r=await call('PUT','/users/'+staffId+'/permissions',{permissions,version});
+    expect(r.statusCode,r.body).toBe(200);
+  }
+  const other=await post('/pos/checkout',sale());
+  const otherUrl='/print-documents/source/POS_INVOICE/'+other.id;
+  const otherPdf=(await call('GET',otherUrl)).json()[0].id;
+  await grant(rights);
+  const own=await call('POST','/pos/checkout',sale(),staff);
+  expect(own.statusCode,own.body).toBe(200);
+  const ownUrl='/print-documents/source/POS_INVOICE/'+own.json().id;
+  const ownPdf=(await call('GET',ownUrl)).json()[0].id;
+  expect((await call('GET',ownUrl,undefined,staff)).statusCode).toBe(403);
+  await grant([...rights,'invoice.print']);
+  expect((await call('GET',ownUrl,undefined,staff)).statusCode).toBe(200);
+  expect((await call('GET','/print-documents/'+ownPdf+'/pdf',undefined,staff)).json().code).toBe('PDF_UNAVAILABLE');
+  expect((await call('GET',otherUrl,undefined,staff)).statusCode).toBe(404);
+  expect((await call('GET','/print-documents/'+otherPdf+'/pdf',undefined,staff)).statusCode).toBe(404);
+  expect((await call('GET','/print-documents/source/CASH_RECEIPT/'+randomUUID(),undefined,staff)).statusCode).toBe(403);
+  await grant([...rights,'invoice.print','invoice.view.others']);
+  expect((await call('GET',otherUrl,undefined,staff)).statusCode).toBe(200);
+  await grant(rights);
+  expect((await call('GET',ownUrl,undefined,staff)).statusCode).toBe(403);
+  expect((await call('GET','/print-documents/'+ownPdf+'/pdf',undefined,staff)).statusCode).toBe(403);
+});
+
+it('refreshes unpaid QR when default bank changes and suppresses unsupported internal code',async()=>{
+  const invoice=await post('/pos/checkout',sale({customerId:customer,allowReceivable:true,cashTenderVnd:'0'}));
+  const rows=()=>db.selectFrom('print_documents').selectAll().where('source_id','=',invoice.id).where('format','=','A4').orderBy('source_version').execute();
+  const initial=(await rows())[0]!;
+  expect(initial.snapshot).toMatchObject({bank:{bankCode:'VCB',amount:'10000'}});
+  await post('/cashbook/accounts',{requestId:randomUUID(),kind:'BANK',bankCode:'BIDV',bankNumber:'0015678',holder:'Fixture',
+    name:'Replacement bank',note:'',isDefault:true},201);
+  let versions=await rows();
+  expect(versions).toHaveLength(2);
+  expect(versions[0]!.snapshot).toEqual(initial.snapshot);
+  expect(versions[1]!.snapshot).toMatchObject({bank:{bankCode:'BIDV',account:'0015678',amount:'10000'}});
+  await post('/cashbook/accounts',{requestId:randomUUID(),kind:'BANK',bankCode:'INTERNAL',bankNumber:'0019999',holder:'Fixture',
+    name:'Unsupported bank code',note:'',isDefault:true},201);
+  versions=await rows();
+  expect(versions).toHaveLength(3);
+  expect(versions[2]!.snapshot).toMatchObject({bank:null});
 });

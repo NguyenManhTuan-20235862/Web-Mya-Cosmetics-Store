@@ -24,7 +24,7 @@
     "/api/v1/shipments/export": {"post":{"operationId":"shipmentExport","requestBody":{"required":true,"content":{"application/json":{"schema":{"oneOf":[{"type":"object","properties":{"format":{"type":"string","enum":["xlsx","csv"]},"scope":{"type":"string","enum":["selected"]},"ids":{"type":"array","items":{"type":"string","format":"uuid"},"minItems":1,"maxItems":5000,"uniqueItems":true}},"required":["format","scope","ids"],"additionalProperties":false},{"type":"object","properties":{"format":{"type":"string","enum":["xlsx","csv"]},"scope":{"type":"string","enum":["filtered"]},"filters":{"type":"object","properties":{"q":{"type":"string"},"state":{"type":"string","enum":["PENDING","PICKING","PICKUP_RETRY","PICKED_UP","IN_TRANSIT","DELIVERY_RETRY","DELIVERED","RETURN_PENDING","RETURNING","RETURN_RETRY","RETURNED","CANCELLED"]},"from":{"type":"string"},"to":{"type":"string"}},"required":[],"additionalProperties":false}},"required":["format","scope","filters"],"additionalProperties":false}]}}}},"responses":{"200":{"description":"OK","content":{"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet":{"schema":{"type":"string","format":"binary"}},"text/csv":{"schema":{"type":"string","format":"binary"}}}},"default":{"description":"Problem","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}}}}},
     "/api/v1/print-documents/source/{kind}/{sourceId}": {
       "get": {
-        "summary": "Bản in đã chốt của chứng từ (Admin, môi trường thử)",
+        "summary": "Bản in đã chốt của chứng từ (Admin hoặc Staff có quyền in hóa đơn POS được xem, môi trường thử)",
         "parameters": [
           {
             "in": "path",
@@ -36,6 +36,7 @@
                 "POS_INVOICE",
                 "DELIVERY_INVOICE",
                 "SALES_RETURN",
+                "DELIVERY_SALES_RETURN",
                 "BOOKING",
                 "SHIPMENT",
                 "STOCKTAKE",
@@ -115,7 +116,7 @@
     },
     "/api/v1/print-documents/{id}/pdf": {
       "get": {
-        "summary": "Tải PDF riêng tư đã render từ snapshot (Admin, môi trường thử)",
+        "summary": "Tải PDF riêng tư phiên bản mới nhất (Admin hoặc Staff có quyền in hóa đơn POS được xem, môi trường thử)",
         "parameters": [
           {
             "in": "path",

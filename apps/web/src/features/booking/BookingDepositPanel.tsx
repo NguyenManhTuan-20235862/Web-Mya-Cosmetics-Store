@@ -33,7 +33,7 @@ export function BookingDepositPanel({id,version,code,gross,warehouses,disabled,a
   },onSuccess:async message=>{
     request.finish();setResult(message);setConfirmed(false);setAmount('');setNote('');
     await Promise.all([cache.invalidateQueries({queryKey:['booking-deposit',id]}),
-      cache.invalidateQueries({queryKey:['cashbook']}),onChanged()]);
+      cache.invalidateQueries({queryKey:['cashbook']}),cache.invalidateQueries({queryKey:['print-snapshot','BOOKING',id]}),onChanged()]);
   }});
   if(info.isPending)return <p role="status">Đang tải tiền cọc…</p>;
   if(!info.data || info.isError || info.data.version !== version) {

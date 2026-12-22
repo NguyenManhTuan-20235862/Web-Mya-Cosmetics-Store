@@ -8,6 +8,8 @@ import type {Config} from '../../apps/server/src/platform/config.js';
 import {makeDb,sql} from '../../apps/server/src/platform/db.js';
 import {migrate} from '../../apps/server/src/platform/migrations.js';
 import {Storage} from '../../apps/server/src/platform/storage.js';
+import type {PrintKind} from '../../apps/server/src/modules/documents/print-pdf.js';
+import {renderPrintHtml} from '../../apps/server/src/modules/documents/print-pdf.js';
 import {postStock} from '../../apps/server/src/modules/inventory/post.js';
 import {down as rollback} from '../../apps/server/migrations/057-delivery-settlement.js';
 
@@ -29,6 +31,9 @@ const call=(method:'GET'|'POST',url:string,payload?:object,cookie=admin,requestO
 async function post(path:string,input:object,status=200) {
   const r=await call('POST',path,input);expect(r.statusCode,path+' '+r.body).toBe(status);return r.json();
 }
+const printRows=(kind:PrintKind,id:string)=>db.selectFrom('print_documents').selectAll().where('kind','=',kind)
+  .where('source_id','=',id).where('format','=','A4').orderBy('source_version').execute();
+async function currentPrint(kind:PrintKind,id:string){const rows=await printRows(kind,id);return rows.at(-1)!;}
 async function get(path:string,status=200) {
   const r=await call('GET',path);expect(r.statusCode,path+' '+r.body).toBe(status);return r.json();
 }
@@ -321,12 +326,24 @@ it('returns partly and fully settled COD by reducing debt first, then separately
   expect((await call('GET',path+'/sales-return-options',undefined,'')).statusCode).toBe(401);
   const options=await get(path+'/sales-return-options');
   expect(options).toMatchObject({debtVnd:'20000',lines:[{remaining:2,netVnd:'60000'}]});
+  const invoiceBeforeReturn=await currentPrint('DELIVERY_INVOICE',s.invoiceId);
+  expect(invoiceBeforeReturn.snapshot).toMatchObject({bank:{amount:'20000'},lines:[{amount:'60000'}]});
   const input={requestId:randomUUID(),reason:'Fixture after COD',confirmedSellable:true,expectedValueVnd:'30000',lines:[{invoiceLineId:options.lines[0].invoiceLineId,quantity:1}]};
   expect((await call('POST',path+'/sales-returns',input,staff)).statusCode).toBe(403);
   const r=await post(path+'/sales-returns',input);expect(r).toMatchObject({returnValueVnd:'30000',debtOffsetVnd:'20000',refundDueVnd:'10000'});
   expect(await post(path+'/sales-returns',input)).toEqual(r);
   expect(await stock()).toBe(baseline+1);expect(await cashTotal()).toBe(before);
   expect(await inspect(s)).toMatchObject({codReceivedVnd:'40000',codRemainingVnd:'0'});
+  const returnBeforeRefund=await currentPrint('DELIVERY_SALES_RETURN',r.id);
+  expect(returnBeforeRefund.snapshot).toMatchObject({bank:null,lines:[{amount:'30000'}],totals:expect.arrayContaining([
+    {label:'Cấn công nợ',amount:'20000'},{label:'Còn phải hoàn',amount:'10000'}
+  ])});
+  const returnFormats=await get('/print-documents/source/DELIVERY_SALES_RETURN/'+r.id);
+  expect(returnFormats.map((x:{format:string})=>x.format).sort()).toEqual(['A4','K80']);
+  const invoiceAfterReturn=await currentPrint('DELIVERY_INVOICE',s.invoiceId);
+  expect(invoiceAfterReturn.source_version).toBeGreaterThan(invoiceBeforeReturn.source_version);
+  expect(invoiceAfterReturn.snapshot).toMatchObject({bank:null});
+  expect(renderPrintHtml('DELIVERY_INVOICE','A4',invoiceAfterReturn.snapshot)).not.toContain('data:image/gif;base64,');
   expect((await call('POST','/delivery/cod',cod([row(s,'1')]))).statusCode).toBe(422);
   const second=await post(path+'/sales-returns',{...input,requestId:randomUUID()});expect(second).toMatchObject({debtOffsetVnd:'0',refundDueVnd:'30000'});
   expect(await stock()).toBe(baseline+2);
@@ -337,6 +354,14 @@ it('returns partly and fully settled COD by reducing debt first, then separately
   expect((await call('POST',rp+'/refunds',{...refund,amountVnd:'10001'})).statusCode).toBe(409);
   expect((await call('POST',rp+'/refunds',refund,staff)).statusCode).toBe(403);
   const paid=await post(rp+'/refunds',refund);expect(await post(rp+'/refunds',refund)).toEqual(paid);
+  const returnAfterRefund=await currentPrint('DELIVERY_SALES_RETURN',r.id);
+  expect(returnAfterRefund.source_version).toBeGreaterThan(returnBeforeRefund.source_version);
+  expect(returnAfterRefund.snapshot).toMatchObject({totals:expect.arrayContaining([
+    {label:'Đã hoàn tiền',amount:'10000'},{label:'Còn phải hoàn',amount:'0'}
+  ])});
+  const history=await printRows('DELIVERY_SALES_RETURN',r.id);
+  expect(history.find(row=>row.id===returnBeforeRefund.id)?.snapshot).toEqual(returnBeforeRefund.snapshot);
+  expect((await call('GET','/print-documents/'+returnBeforeRefund.id+'/pdf')).json().code).toBe('PRINT_SUPERSEDED');
   expect(await cashTotal()).toBe(String(BigInt(before)-10000n));
   const last='/delivery-sales-returns/'+second.id;
   await post(last+'/refunds',{...refund,requestId:randomUUID(),amountVnd:'30000'});
@@ -395,6 +420,10 @@ it('posts actual split delivery payments once and atomically refunds only prepai
   const before=await stock();const [s,replay]=await Promise.all([post('/delivery-invoices',input),post('/delivery-invoices',input)]);
   expect(s).toEqual(replay);expect(await stock()).toBe(before);
   expect(await inspect(s)).toMatchObject({totalVnd:'65000',depositVnd:'5000',prepaidVnd:'20000',codVnd:'40000',payments:[expect.anything(),expect.anything()]});
+  const initialPrint=await currentPrint('DELIVERY_INVOICE',s.invoiceId);
+  expect(initialPrint.snapshot).toMatchObject({bank:{amount:'40000'},totals:expect.arrayContaining([
+    {label:'Đã thu trước',amount:'20000'},{label:'Đã áp dụng cọc',amount:'5000'}
+  ])});
   const vouchers=async()=>(await sql<{kind:string;amount:string;accountId:string}>`select e.entry_kind as kind,e.amount_vnd::text as amount,e.account_id as "accountId"
     from delivery_invoice_payments p join cashbook_cash_entries e on e.delivery_invoice_payment_id=p.id where p.invoice_id=${s.invoiceId} order by e.amount_vnd`.execute(db)).rows;
   expect(await vouchers()).toEqual([{kind:'DELIVERY_INVOICE_PAYMENT',amount:'8000',accountId:fund},{kind:'DELIVERY_INVOICE_PAYMENT',amount:'12000',accountId:cash}]);
@@ -409,6 +438,11 @@ it('posts actual split delivery payments once and atomically refunds only prepai
   expect(await post(endpoint,confirmed)).toEqual(await post(endpoint,confirmed));
   expect(await vouchers()).toEqual([{kind:'DELIVERY_INVOICE_REFUND',amount:'-12000',accountId:cash},{kind:'DELIVERY_INVOICE_REFUND',amount:'-8000',accountId:fund},{kind:'DELIVERY_INVOICE_PAYMENT',amount:'8000',accountId:fund},{kind:'DELIVERY_INVOICE_PAYMENT',amount:'12000',accountId:cash}]);
   expect(await inspect(s)).toMatchObject({state:'CANCELLED',codVnd:'0'});expect(await stock()).toBe(before);
+  const cancelledPrint=await currentPrint('DELIVERY_INVOICE',s.invoiceId);
+  expect(cancelledPrint.source_version).toBeGreaterThan(initialPrint.source_version);
+  expect(cancelledPrint.snapshot).toMatchObject({bank:null,note:'Đã hủy',totals:expect.arrayContaining([
+    {label:'Đã thu trước',amount:'20000'},{label:'Hoàn thu trước khi hủy',amount:'20000'},{label:'Đã áp dụng cọc',amount:'0'}
+  ])});
   expect((await bookingDepositInfo(db,booking.id)).availableVnd).toBe('5000');
   expect((await get('/cashbook/reconciliation')).ok).toBe(true);
   await expect(db.transaction().execute(trx=>rollbackPrepayments(trx))).rejects.toThrow('Posted delivery invoice payments exist');

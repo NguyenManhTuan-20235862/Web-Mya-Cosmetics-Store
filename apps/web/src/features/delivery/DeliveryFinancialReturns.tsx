@@ -1,3 +1,4 @@
+import {PrintSnapshotLinks} from '../common-files/PrintSnapshotLinks.js';
 import {useState} from 'react';
 import {useQuery,useQueryClient} from '@tanstack/react-query';
 import {api,type paths} from '@mya/api-client';
@@ -16,7 +17,7 @@ export function DeliveryFinancialReturns({id}:{id:string}) {
  const post=useReturnAction(['delivery-return-pending',id],async(body:Receive)=>{
    const r=await api.POST('/api/v1/shipments/{id}/sales-returns',{params:{path:{id}},body});
    if(!r.data)throw new ReturnActionError(r.error?.detail??'Chưa rõ kết quả ghi hàng trả.',uncertain(r.response.status));return r.data;
- },async()=>{setQuantities({});setReason('');confirm(false);await Promise.all([cache.invalidateQueries({queryKey:['delivery-return-options',id]}),cache.invalidateQueries({queryKey:['shipment',id]}),cache.invalidateQueries({queryKey:['delivery-cod']}),cache.invalidateQueries({queryKey:['cashbook']})]);});
+ },async()=>{setQuantities({});setReason('');confirm(false);await Promise.all([cache.invalidateQueries({queryKey:['delivery-return-options',id]}),cache.invalidateQueries({queryKey:['shipment',id]}),cache.invalidateQueries({queryKey:['delivery-cod']}),cache.invalidateQueries({queryKey:['cashbook']}),cache.invalidateQueries({queryKey:['print-snapshot']})]);});
  const lines=options.data?.lines??[];
  let total=0n,valid=true;
  const selected=lines.flatMap(l=>{const raw=quantities[l.invoiceLineId]??'';if(!raw||raw==='0')return [];const q=Number(raw);if(!Number.isInteger(q)||q<1||q>l.remaining){valid=false;return [];}
@@ -32,7 +33,7 @@ export function DeliveryFinancialReturns({id}:{id:string}) {
        <p>Giá trị hàng trả: {formatVnd(String(total))}</p><label className="field">Lý do nhận trả<input maxLength={500} value={reason} onChange={e=>{setReason(e.target.value);confirm(false);}}/></label>
        <label><input type="checkbox" checked={confirmed} onChange={e=>confirm(e.target.checked)}/> Đã nhận và xác nhận hàng còn bán được</label></fieldset>
       <button type="submit" className="button" disabled={!valid||!selected.length||!reason.trim()||!confirmed||post.isPending}>Ghi nhận hàng trả</button>
-    </form>}{options.data.returns.map(r=><details key={r.id}><summary>{r.code} · {formatVnd(r.returnValueVnd)}</summary><p>Cấn nợ {formatVnd(r.debtOffsetVnd)} · Cần hoàn {formatVnd(r.refundDueVnd)}</p><DeliveryRefund id={r.id}/></details>)}</>}
+    </form>}{options.data.returns.map(r=><details key={r.id}><summary>{r.code} · {formatVnd(r.returnValueVnd)}</summary><p>Cấn nợ {formatVnd(r.debtOffsetVnd)} · Cần hoàn {formatVnd(r.refundDueVnd)}</p><PrintSnapshotLinks kind="DELIVERY_SALES_RETURN" id={r.id} formats={['A4','K80']} /><DeliveryRefund id={r.id}/></details>)}</>}
   {post.error&&<p role="alert">{post.error.message}</p>}{post.data&&<p role="status">Đã ghi phiếu {post.data.code}.</p>}
  </section>;
 }
@@ -44,7 +45,7 @@ function DeliveryRefund({id}:{id:string}) {
  const selected=options.data?.receipts.find(r=>r.receiptId===receiptId),ready=!!selected&&!!accountId&&/^[1-9][0-9]{0,17}$/u.test(amountVnd)&&BigInt(amountVnd)<=BigInt(selected.maxVnd)&&!!reason.trim()&&confirmed;
  const post=useReturnAction(['delivery-refund-pending',id],async(body:Refund)=>{
    const r=await api.POST('/api/v1/delivery-sales-returns/{id}/refunds',{params:{path:{id}},body});if(!r.data)throw new ReturnActionError(r.error?.detail??'Chưa rõ kết quả hoàn.',uncertain(r.response.status));return r.data;
- },async()=>{setReceiptId('');setAccountId('');setAmount('');setReason('');confirm(false);await Promise.all([cache.invalidateQueries({queryKey:['delivery-refund-options']}),cache.invalidateQueries({queryKey:['cashbook']})]);});
+ },async()=>{setReceiptId('');setAccountId('');setAmount('');setReason('');confirm(false);await Promise.all([cache.invalidateQueries({queryKey:['delivery-refund-options']}),cache.invalidateQueries({queryKey:['cashbook']}),cache.invalidateQueries({queryKey:['print-snapshot']})]);});
  if(post.attempt)return <><p role="alert">Chưa rõ kết quả khoản đã hoàn.</p><button className="button" disabled={post.isPending} onClick={()=>post.submit(post.attempt!)}>Kiểm tra lại khoản hoàn</button></>;
  if(options.isPending)return <p role="status">Đang đối chiếu khoản hoàn.</p>;
  if(!options.data||options.error)return <p role="alert">{options.error?.message??'Không xác định được khoản hoàn.'}</p>;

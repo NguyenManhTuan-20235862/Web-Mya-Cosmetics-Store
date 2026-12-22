@@ -27,7 +27,7 @@ export function SalesRefund({id}:{id:string}) {
     select('');setAccountId('');setAmount('');setReason('');confirm(false);
     await Promise.all([client.invalidateQueries({queryKey:['sales-refund-options',id]}),
       client.invalidateQueries({queryKey:['sales-return',id]}),client.invalidateQueries({queryKey:['sales-returns']}),
-      client.invalidateQueries({queryKey:['cashbook']})]);
+      client.invalidateQueries({queryKey:['cashbook']}),client.invalidateQueries({queryKey:['print-snapshot']})]);
   });
   if(post.attempt)return <section aria-label="Xác nhận khoản đã hoàn">
     <p role="alert">{post.isPending?'Đang kiểm tra khoản hoàn…':'Chưa xác minh kết quả. Không ghi khoản hoàn mới.'} {formatVnd(post.attempt.amountVnd)}</p>

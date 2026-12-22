@@ -87,6 +87,7 @@ import { up as bookingCustomer, down as rollbackBookingCustomer } from '../../mi
 
 import {up as shipmentAssignment,down as rollbackShipmentAssignment} from '../../migrations/081-shipment-assignment.js';
 import {up as printDocuments,down as rollbackPrintDocuments} from '../../migrations/085-print-documents.js';
+import {up as printSourceRevisions,down as rollbackPrintSourceRevisions} from '../../migrations/088-print-source-revisions.js';
 
 export const migrations = {
   '001_initial': { up: initial },
@@ -166,6 +167,7 @@ export const migrations = {
   '084_staff_counter_permissions': { up: staffCounterPermissions, down: rollbackStaffCounterPermissions },
   '085_print_documents': { up: printDocuments, down: rollbackPrintDocuments },
   '086_delivery_financial_returns': {up:deliveryFinancialReturns,down:rollbackDeliveryFinancialReturns},
+  '088_print_source_revisions': { up: printSourceRevisions, down: rollbackPrintSourceRevisions },
   '089_delivery_prepayments': {up:deliveryPrepayments,down:rollbackDeliveryPrepayments},
   '090_customer_debt_reversals': {up:customerDebtReversals,down:rollbackCustomerDebtReversals},
 };
