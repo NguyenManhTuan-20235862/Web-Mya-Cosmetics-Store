@@ -58,15 +58,9 @@ export function salesEvents(lower:Date,upper:Date) {
       from sales_pos_return_disbursements d
       join sales_pos_returns r on r.id=d.return_id join pos on pos.id=r.invoice_id
       join cashbook_cash_entries v on v.id=d.voucher_id and v.return_id=r.id and v.amount_vnd<0
-      join cashbook_cash_entries p on p.id=d.receipt_id and p.account_id=v.account_id and p.amount_vnd>0
+      join sales_pos_refund_sources p on p.receipt_id=d.receipt_id and p.invoice_id=r.invoice_id
       where v.posted_at>=${lower} and v.posted_at<${upper}
-        and (p.invoice_id=r.invoice_id or exists(
-          select 1 from cashbook_deposit_allocations a join bookings b on b.id=a.booking_id and b.completed_invoice_id=a.invoice_id
-          where a.invoice_id=r.invoice_id and a.receipt_id=p.id and a.account_id=p.account_id and p.booking_id=b.id
-            and p.entry_kind='DEPOSIT' and a.posted_at<=v.posted_at
-            and a.amount_vnd=p.amount_vnd+coalesce((select sum(x.amount_vnd) from cashbook_cash_entries x where x.refunds_id=p.id),0)
-        ) or exists(select 1 from debt_receipts a where a.invoice_id=r.invoice_id and a.voucher_id=p.id and a.posted_at<=v.posted_at))
-        and not exists(select 1 from cashbook_cash_entries x where x.reverses_id in (v.id,p.id) and x.posted_at<${upper})
+        and not exists(select 1 from cashbook_cash_entries x where x.reverses_id in (v.id,p.receipt_id) and x.posted_at<${upper})
       union all
       select 'delivery',i.id,b.posted_at,a.gross_vnd
       from delivery_cod_batches b join delivery_cod_allocations a on a.batch_id=b.id

@@ -46,12 +46,12 @@ try {
   const verify = new pg.Client({connectionString:url.href}); await verify.connect();
   try {
     const {rows:[check]}=await verify.query(`select
-      (select coalesce(sum(amount_vnd),0)::text from supplier_receipt_debt_entries) as supplier_debt,
+      (select coalesce(sum(amount_vnd),0)::text from supplier_debt_ledger) as supplier_debt,
       (select coalesce(sum(amount_vnd),0)::text from supplier_purchase_return_debt_entries) as supplier_returns,
       (select on_hand from stock_balances where product_id=(select id from products where sku='SYS-E2E')) as stock,
       (select coalesce(sum(amount_vnd),0)::text from cashbook_cash_entries) as cash`);
-    if(check.supplier_debt!=='150000'||check.supplier_returns!=='0'||check.stock!==8||check.cash!=='60000')
+    if(check.supplier_debt!=='150000'||check.supplier_returns!=='0'||check.stock!==8||check.cash!=='52000')
       throw Error('System fixture final debt, stock and cash did not reconcile');
   } finally {await verify.end();}
-  console.log('System flow: 1/1 passed, 0 skipped; stock=8, supplier debt=150000, cash=60000');
+  console.log('System flow: 1/1 passed, 0 skipped; stock=8, supplier debt=150000, cash=52000');
 } finally {for(const p of servers)if(p.exitCode===null)p.kill();}

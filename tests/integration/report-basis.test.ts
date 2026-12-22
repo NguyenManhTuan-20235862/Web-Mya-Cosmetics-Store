@@ -94,7 +94,9 @@ it('separates immutable discounted transaction revenue, later cash receipt/alloc
     {label:'Bán ròng · POS-01',value:'1'}])}});
   expect(await get('/dashboard/sales')).toMatchObject({receivedVnd:'30000',refundedVnd:'0',netVnd:'30000'});
   const options=await get('/sales-returns/'+returned.id+'/refund-options');
-  const refundInput={requestId:randomUUID(),receiptId:options.receipts[0].receiptId,amountVnd:'5000',reason:'Fixture actual refund',confirmedDisbursed:true};
+  expect(options.receipts).toEqual(expect.arrayContaining([expect.objectContaining({receiptId:receipt.voucherId,maxVnd:'5000'})]));
+  const cash=options.funds.find((f:{kind:string})=>f.kind==='CASH');
+  const refundInput={requestId:randomUUID(),receiptId:receipt.voucherId,accountId:cash.id,amountVnd:'5000',reason:'Fixture actual refund from chosen cash fund',confirmedDisbursed:true};
   const refund=await post('/sales-returns/'+returned.id+'/refunds',refundInput);
   expect(await post('/sales-returns/'+returned.id+'/refunds',refundInput)).toEqual(refund);
   expect(await get('/dashboard/sales')).toMatchObject({receivedVnd:'30000',refundedVnd:'5000',netVnd:'25000',invoiceCount:1});
