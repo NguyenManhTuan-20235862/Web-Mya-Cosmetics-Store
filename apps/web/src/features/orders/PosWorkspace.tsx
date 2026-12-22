@@ -6,12 +6,13 @@ import {DeliveryOrder} from '../delivery/DeliveryOrder.js';
 import {fetchDeliverySettings,settingsKey} from '../delivery/DeliverySettings.js';
 import {api,type paths} from '@mya/api-client';
 import {PosPayment} from './PosPayment.js';
+import {DiscountControl,discountTotals,noDiscount,type DiscountRule} from './SalesDiscountControl.js';
 import {formatVnd} from '../cashbook/cashbook-request.js';
 
 export const posWorkspacePath='/orders/pos';
 type Item=paths['/api/v1/pos/items']['get']['responses'][200]['content']['application/json']['items'][number];
 type Customer={id:string;code:string;name:string};
-type Line=Item&{quantity:number};
+type Line=Item&{quantity:number;discount?:DiscountRule};
 const lineKey=(l:Item)=>l.productId+'/'+l.unitId;
 type Mode='quick'|'regular'|'delivery';
 export function PosWorkspace() {
@@ -73,6 +74,7 @@ function PosCart({initial,onLock,onCompleted}:{initial:Mode;onLock:(value:boolea
   const [name,setName]=useState('');
   const [customer,setCustomer]=useState<Customer>();
   const [lines,setLines]=useState<Line[]>([]);
+  const [documentDiscount,setDocumentDiscount]=useState<DiscountRule>(noDiscount);
   const [notice,setNotice]=useState('');
   const [locked,setLocked]=useState(false);
   const productInput=useRef<HTMLInputElement>(null),customerInput=useRef<HTMLInputElement>(null);
@@ -95,7 +97,10 @@ function PosCart({initial,onLock,onCompleted}:{initial:Mode;onLock:(value:boolea
   }});
   const debt=useQuery({queryKey:['customer-debt','pos',customer?.id],enabled:!!customer,retry:false,gcTime:0,
     queryFn:({signal})=>fetchCustomerDebt(customer!.id,signal)});
-  const total=lines.reduce((sum,l)=>sum+BigInt(l.unitPriceVnd!)*BigInt(l.quantity),0n);
+  const pricing=discountTotals(lines,documentDiscount),total=pricing?.net??0n;
+  const cartLines=lines.map(l=>({productId:l.productId,unitId:l.unitId,quantity:l.quantity,expectedFactor:l.factor,expectedUnitPriceVnd:l.unitPriceVnd!,
+    ...(l.discount&&l.discount.value!=='0'&&{discount:l.discount})}));
+  const discountPayload=documentDiscount.value==='0'?{}:{documentDiscount};
   const demand=new Map<string,number>();
   for(const l of lines) demand.set(l.productId,(demand.get(l.productId)??0)+l.quantity*l.factor);
   function add(item:Item) {
@@ -105,7 +110,7 @@ function PosCart({initial,onLock,onCompleted}:{initial:Mode;onLock:(value:boolea
   }
   function changeSource(kind:'warehouse'|'price',value:string) {
     if(lines.length&&!window.confirm('Đổi kho hoặc bảng giá sẽ xóa các dòng đang chọn. Bạn có muốn tiếp tục?')) return;
-    setLines([]);setNotice('');
+    setLines([]);setDocumentDiscount(noDiscount);setNotice('');
     if(kind==='warehouse') warehouse(value); else priceList(value);
   }
   return <div onKeyDown={e=>{
@@ -135,18 +140,20 @@ function PosCart({initial,onLock,onCompleted}:{initial:Mode;onLock:(value:boolea
         const n=e.target.valueAsNumber;
         if(Number.isInteger(n)&&n>=1&&n<=1000000)setLines(lines.map(x=>lineKey(x)===lineKey(l)?{...x,quantity:n}:x));
       }}/></label>{' '}
+      <DiscountControl label={'Gi\u1ea3m gi\u00e1 d\u00f2ng '+l.sku} rule={l.discount??noDiscount} onChange={discount=>setLines(lines.map(x=>lineKey(x)===lineKey(l)?{...x,discount}:x))}/>
       <button type="button" onClick={()=>setLines(lines.filter(x=>lineKey(x)!==lineKey(l)))}>Bỏ dòng {l.sku}</button>
       {(demand.get(l.productId)??0)>l.onHand&&<span role="alert"> Tổng lượng quy đổi vượt tồn đã đọc.</span>}</li>)}</ul>
-    <p><strong>Tổng tiền hàng: {formatVnd(String(total))}</strong></p></fieldset>
-    {mode==='delivery'?<DeliveryOrder goods={total} locked={locked} lock={lock}
+    <DiscountControl label={'Gi\u1ea3m gi\u00e1 to\u00e0n phi\u1ebfu'} rule={documentDiscount} onChange={setDocumentDiscount}/>
+    {pricing?<><p>Tạm tính: {formatVnd(String(pricing.gross))} · Giảm giá: {formatVnd(String(pricing.gross-pricing.net))}</p><p><strong>Tổng tiền hàng: {formatVnd(String(total))}</strong></p></>:<p role="alert">Giảm giá không hợp lệ.</p>}</fieldset>
+    {mode==='delivery'?<DeliveryOrder goods={total} validPricing={pricing!==undefined} locked={locked} lock={lock}
       cart={{warehouseId:picked,...(priceListId&&{priceListId}),...(customer&&{customerId:customer.id}),
-        lines:lines.map(l=>({productId:l.productId,unitId:l.unitId,quantity:l.quantity,expectedFactor:l.factor,expectedUnitPriceVnd:l.unitPriceVnd!}))}}
-      complete={r=>{setNotice('Đã lập '+r.invoiceCode+' · Vận đơn '+r.code);setLines([]);setCustomer(undefined);onCompleted();}}/>
+        lines:cartLines,...discountPayload}}
+      complete={r=>{setNotice('Đã lập '+r.invoiceCode+' · Vận đơn '+r.code);setLines([]);setDocumentDiscount(noDiscount);setCustomer(undefined);onCompleted();}}/>
       :<PosPayment banks={options.data?.banks??[]} allowed={!!picked&&lines.length>0&&lines.length<=100
-      &&total<=999999999999999999n&&lines.every(l=>(demand.get(l.productId)??0)<=l.onHand)}
+      &&pricing!==undefined&&total<=999999999999999999n&&lines.every(l=>(demand.get(l.productId)??0)<=l.onHand)}
       cart={{warehouseId:picked,...(priceListId&&{priceListId}),...(customer&&{customerId:customer.id}),expectedTotalVnd:String(total),
-        lines:lines.map(l=>({productId:l.productId,unitId:l.unitId,quantity:l.quantity,expectedFactor:l.factor,expectedUnitPriceVnd:l.unitPriceVnd!}))}}
-      lock={lock} completed={r=>{setNotice('Đã lưu '+r.code+' · Tiền thối: '+formatVnd(r.changeVnd));setLines([]);setCustomer(undefined);onCompleted();}}/>}
+        lines:cartLines,...discountPayload}}
+      lock={lock} completed={r=>{setNotice('Đã lưu '+r.code+' · Tiền thối: '+formatVnd(r.changeVnd));setLines([]);setDocumentDiscount(noDiscount);setCustomer(undefined);onCompleted();}}/>}
     {notice&&<p role="status">{notice}</p>}
   </div>;
 }

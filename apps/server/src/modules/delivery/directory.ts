@@ -17,7 +17,7 @@ export const throughDate=(s:string)=>new Date(fromDate(s).getTime()+86400000);
 type Header={id:string;invoiceId:string;code:string;invoiceCode:string;state:State;invoiceStatus:InvoiceStatus;createdAt:Date;version:number};
 type Detail=Header&{recipient:string;phone:string;address:string;warehouseId:string;customerName:string;expectedAt:Date|null;
   totalVnd:string;shippingVnd:string;codVnd:string;codReceivedVnd:string;codRemainingVnd:string};
-type Line={id:string;sku:string;name:string;unitName:string;quantity:number;factor:number;unitPriceVnd:string};
+type Line={id:string;sku:string;name:string;unitName:string;quantity:number;factor:number;unitPriceVnd:string;netVnd:string};
 type Event={fromState:State|null;toState:State;reason:string|null;actorId:string;at:Date};
 const shape=sql`s.id,s.invoice_id as "invoiceId",s.code,i.code as "invoiceCode",s.state,i.status as "invoiceStatus",s.created_at as "createdAt",s.version`;
 const joins=sql`from shipments s join delivery_invoices i on i.id=s.invoice_id`;
@@ -44,7 +44,7 @@ export async function readShipment(db:Kysely<Schema>,id:string) {
       coalesce(c.amount,0)::text as "codReceivedVnd",(i.cod_vnd-coalesce(c.amount,0))::text as "codRemainingVnd"
       ${joins} left join lateral(select sum(gross_vnd) amount from delivery_cod_allocations where shipment_id=s.id) c on true where s.id=${id}`.execute(trx);
     if(!r) throw new Problem(404,'SHIPMENT_NOT_FOUND','Không tìm thấy vận đơn.');
-    const lines=await sql<Line>`select id,sku,name,unit_name as "unitName",quantity,factor,unit_price_vnd::text as "unitPriceVnd"
+    const lines=await sql<Line>`select id,sku,name,unit_name as "unitName",quantity,factor,unit_price_vnd::text as "unitPriceVnd",coalesce(net_vnd,quantity::numeric*unit_price_vnd)::text as "netVnd"
       from delivery_invoice_lines where invoice_id=${r.invoiceId} order by sku,unit_name,id`.execute(trx);
     const events=await sql<Event>`select from_state as "fromState",to_state as "toState",reason,actor_id as "actorId",at
       from shipment_events where shipment_id=${id} order by version`.execute(trx);

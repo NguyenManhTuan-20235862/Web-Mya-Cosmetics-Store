@@ -1,3 +1,4 @@
+import {salesRefundForQuantity} from '../sales/sales-discount.js';
 import {randomUUID} from 'node:crypto';
 import {sql,type Kysely} from 'kysely';
 import {z} from 'zod';
@@ -17,7 +18,7 @@ export const returnInput=z.strictObject({requestId:uuid,expectedVersion:version,
 export const codInput=z.strictObject({requestId:uuid,accountId:uuid,confirmed:confirmation,reference:textValue(100),
   rows:z.array(z.strictObject({shipmentId:uuid,expectedVersion:version,netVnd:vnd,feeVnd:vnd})).min(1).max(50)
     .refine(rows=>unique(rows.map(r=>r.shipmentId)))});
-type ReturnLine={id:string;productId:string;quantity:number;factor:number;unitPriceVnd:string;movementId:string};
+type ReturnLine={id:string;productId:string;quantity:number;factor:number;unitPriceVnd:string;netVnd:string;movementId:string};
 
 export async function receiveReturn(db:Kysely<Schema>,actor:string,id:string,input:z.infer<typeof returnInput>) {
   return withStockTransaction(db,async trx=>{
@@ -31,7 +32,7 @@ export async function receiveReturn(db:Kysely<Schema>,actor:string,id:string,inp
       throw new Problem(409,'DELIVERY_RETURN_BLOCKED','Chỉ xác nhận thực nhận khi vận đơn đang chuyển hoàn.');
     }
     const {rows}=await sql<ReturnLine>`select l.id,l.product_id as "productId",l.quantity,l.factor,
-      l.unit_price_vnd::text as "unitPriceVnd",m.id as "movementId" from delivery_invoice_lines l
+      l.unit_price_vnd::text as "unitPriceVnd",coalesce(l.net_vnd,l.quantity::numeric*l.unit_price_vnd)::text as "netVnd",m.id as "movementId" from delivery_invoice_lines l
       join stock_movements m on m.document_type='SHIPMENT' and m.kind='PICKUP' and m.document_id=${id}
         and m.line_id=l.id and m.product_id=l.product_id and m.warehouse_id=${s.warehouseId} and m.delta=-l.quantity_base
       where l.invoice_id=${s.invoiceId} order by l.id`.execute(trx);
@@ -48,7 +49,7 @@ export async function receiveReturn(db:Kysely<Schema>,actor:string,id:string,inp
     if((await sql`select 1 from delivery_cod_allocations where shipment_id=${id} limit 1`.execute(trx)).rows.length) {
       throw new Problem(409,'DELIVERY_RETURN_COD_POSTED','Vận đơn đã thu tiền; không tự hoàn hoặc đảo COD.');
     }
-    const reduction=result.reduce((sum,{line,src})=>sum+BigInt(line.good)*BigInt(src.unitPriceVnd),0n);
+    const reduction=result.reduce((sum,{line,src})=>sum+(line.good===0?0n:BigInt(salesRefundForQuantity({quantity:src.quantity,netVnd:src.netVnd},0,line.good))),0n);
     if(reduction>BigInt(s.codVnd))throw new Problem(409,'DELIVERY_COD_INCONSISTENT','Số COD không khớp nguồn.');
     const at=new Date();
     const eligible=result.filter(r=>r.line.good>0);

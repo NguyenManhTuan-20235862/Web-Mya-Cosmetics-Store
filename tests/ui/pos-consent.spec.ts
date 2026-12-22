@@ -3,6 +3,7 @@ import {expect, test, type Page} from '@playwright/test';
 async function openCart(page:Page,delivery=false) {
   const reply=(path:string,json:object)=>page.route('**/api/v1/'+path,r=>r.fulfill({json}));
   await reply('session',{id:'admin',role:'ADMIN',displayName:'Admin',permissions:['product.view'],cashbookWorkspace:true});
+  await reply('customers/*/debt',{ledgerBalanceVnd:'0',receivableVnd:'0',openingVerified:true});
   await reply('settings/delivery',{defaultDelivery:delivery,version:1});
   await reply('pos/options',{warehouses:[{id:'wh',name:'Kho'},{id:'wh2',name:'Kho 2'}],priceLists:[{id:'list',name:'Giá khác'}],
     banks:[{id:'bank1',name:'Quỹ 1'},{id:'bank2',name:'Quỹ 2'}]});
@@ -183,4 +184,24 @@ test('POS không tự bán nhanh khi lỗi thiết lập và tải lại đúng 
   failed=false;
   await page.getByRole('button',{name:'Tải lại thiết lập'}).click();
   await expect(page.getByLabel('Chế độ')).toHaveValue('delivery');
+});
+
+
+test('POS discounts are exact, reset consent and travel with the reviewed checkout',async({page})=>{
+  let payload:unknown;
+  await page.route('**/api/v1/pos/checkout',route=>{payload=route.request().postDataJSON();return route.fulfill({json:{id:'invoice',code:'HD002',amount:'8100',changeVnd:'0'}});});
+  const {submit,approve,confirm}=await openCart(page);
+  const line=page.getByLabel('Gi\u1ea3m gi\u00e1 d\u00f2ng M1 - gi\u00e1 tr\u1ecb');
+  const whole=page.getByLabel('Gi\u1ea3m gi\u00e1 to\u00e0n phi\u1ebfu - gi\u00e1 tr\u1ecb');
+  await approve();
+  await line.fill('1000');
+  await expect(confirm).not.toBeChecked();
+  await page.getByLabel('Gi\u1ea3m gi\u00e1 to\u00e0n phi\u1ebfu - lo\u1ea1i').selectOption('PERCENT');
+  await whole.fill('101');
+  await expect(submit).toBeDisabled();
+  await whole.fill('10');
+  await approve();
+  await submit.click();
+  await expect(page.getByText(/HD002/)).toBeVisible();
+  expect(payload).toMatchObject({expectedTotalVnd:'8100',documentDiscount:{kind:'PERCENT',value:'10'},lines:[{discount:{kind:'AMOUNT',value:'1000'}}]});
 });

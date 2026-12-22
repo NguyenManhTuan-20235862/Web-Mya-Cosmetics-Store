@@ -1,3 +1,5 @@
+import {bookingInput,createBooking,openBooking} from '../../apps/server/src/modules/booking/bookings.js';
+import {bookingDepositInfo,receiveBookingDeposit} from '../../apps/server/src/modules/cashbook/booking-deposits.js';
 import {createHash,randomUUID} from 'node:crypto';
 import {afterAll,beforeAll,expect,it} from 'vitest';
 import {createApp} from '../../apps/server/src/bootstrap/app.js';
@@ -245,4 +247,27 @@ it('validates the overview start against the effective end date in Vietnam',asyn
   expect((await get(path+'?from=2090-01-01',422)).code).toBe('INVALID_INPUT');
   expect((await get(path+'?from=2090-01-02&to=2090-01-01',422)).code).toBe('INVALID_INPUT');
   expect(await get(path+'?to=2090-01-07')).toMatchObject({from:'2090-01-01',to:'2090-01-07'});
+});
+
+
+it('uses booking discount snapshot and deposit exactly once, releases deposit and reopens on pre-pickup cancellation',async()=>{
+  const cash=(await post('/cashbook/accounts',{requestId:randomUUID(),kind:'CASH',warehouseId:warehouse,name:'Booking delivery cash',note:''},201)).id;
+  const booking=await createBooking(db,actor,bookingInput.parse({requestId:randomUUID(),customerId:customer,lines:[{productId:product,unitId:unit,quantity:2,discount:{kind:'AMOUNT',value:'1000'}}],documentDiscount:{kind:'PERCENT',value:'10'}}),{canViewCustomer:true});
+  await openBooking(db,actor,booking.id,false,{canViewCustomer:true});
+  let info=await bookingDepositInfo(db,booking.id);
+  await receiveBookingDeposit(db,actor,booking.id,{requestId:randomUUID(),expectedVersion:info.version,confirmed:true,accountId:cash,amountVnd:'15000',note:'Fixture deposit'});
+  info=await bookingDepositInfo(db,booking.id);expect(info.availableVnd).toBe('15000');
+  const request={...order(2,5000),bookingId:booking.id,expectedBookingVersion:info.version,expectedTotalVnd:'58100'};
+  const before=await stock();const s=await post('/delivery-invoices',request);
+  expect(await post('/delivery-invoices',request)).toEqual(s);
+  expect(await inspect(s)).toMatchObject({totalVnd:'58100',codVnd:'43100',lines:[{netVnd:'53100'}]});
+  expect(await stock()).toBe(before);expect((await bookingDepositInfo(db,booking.id)).availableVnd).toBe('0');
+  const cancel={requestId:randomUUID(),expectedVersion:1,reason:'Reopen fixture',confirmed:true};
+  const endpoint='/delivery-invoices/'+s.invoiceId+'/cancel';
+  expect(await post(endpoint,cancel)).toEqual(await post(endpoint,cancel));
+  expect((await bookingDepositInfo(db,booking.id)).availableVnd).toBe('15000');
+  const reopened=await bookingDepositInfo(db,booking.id);
+  const second=await post('/delivery-invoices',{...request,requestId:randomUUID(),expectedBookingVersion:reopened.version});
+  expect(second.id).not.toBe(s.id);expect((await bookingDepositInfo(db,booking.id)).availableVnd).toBe('0');
+  expect((await sql<{n:string}>`select sum(amount_vnd)::text as n from cashbook_cash_entries where account_id=${cash}`.execute(db)).rows[0]?.n).toBe('15000');
 });

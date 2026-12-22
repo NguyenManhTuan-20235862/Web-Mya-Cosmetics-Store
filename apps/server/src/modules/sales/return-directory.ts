@@ -12,7 +12,7 @@ export const salesReturnQuery=z.strictObject({
 type Head={id:string;code:string;invoiceId:string;invoiceCode:string;completedAt:Date;customerCode:string|null;
   customerName:string|null;returnValueVnd:string;paidRefundVnd:string|null};
 type Payment={id:string;code:string;postedAt:Date;method:'CASH'|'BANK';amountVnd:string};
-type Line={id:string;invoiceLineId:string;sku:string;name:string;unitName:string;factor:number;quantity:number;quantityBase:number;unitPriceVnd:string};
+type Line={id:string;invoiceLineId:string;sku:string;name:string;unitName:string;factor:number;quantity:number;quantityBase:number;unitPriceVnd:string;netVnd:string};
 
 const source=sql`from sales_pos_returns r join sales_pos_invoices i on i.id=r.invoice_id`;
 const payments=sql`from cashbook_cash_entries e join cashbook_cash_accounts a on a.id=e.account_id
@@ -50,7 +50,7 @@ export function readSalesReturn(db:Kysely<Schema>,id:string) {
       exists(select 1 from sales_pos_return_postings p where p.return_id=r.id) as "hasPosting" ${source} where r.id=${id}`.execute(trx);
     if(!row) throw new Problem(404,'SALES_RETURN_NOT_FOUND','Không tìm thấy phiếu trả hàng bán.');
     const {rows:lines}=await sql<Line>`select rl.id,l.id as "invoiceLineId",l.sku,l.name,l.unit_name as "unitName",
-      l.unit_factor as factor,rl.quantity,rl.quantity_base as "quantityBase",l.unit_price_vnd::text as "unitPriceVnd"
+      l.unit_factor as factor,rl.quantity,rl.quantity_base as "quantityBase",l.unit_price_vnd::text as "unitPriceVnd",coalesce(rl.net_vnd,rl.quantity::numeric*l.unit_price_vnd)::text as "netVnd"
       from sales_pos_return_lines rl join sales_pos_invoice_lines l on l.id=rl.invoice_line_id
       where rl.return_id=${id} and l.invoice_id=${row.invoiceId} order by l.sku,l.unit_name,l.id`.execute(trx);
     const {rows:history}=await sql<Payment>`select e.id,e.code,e.posted_at as "postedAt",a.kind as method,

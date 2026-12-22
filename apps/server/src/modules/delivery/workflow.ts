@@ -10,10 +10,10 @@ import {beforePickup,requiresReason,routes} from './state.js';
 const base=z.strictObject({requestId:uuid,expectedVersion:version,confirmed:confirmation});
 export const transitionInput=base.extend({to:z.enum(shipmentStates),reason:textValue(500).optional()});
 export const cancelInput=base.extend({reason:textValue(500)});
-type Locked={id:string;invoiceId:string;state:State;version:number;warehouseId:string;status:InvoiceStatus;pickedUpAt:Date|null;codVnd:string};
+type Locked={id:string;invoiceId:string;state:State;version:number;warehouseId:string;status:InvoiceStatus;pickedUpAt:Date|null;codVnd:string;bookingId:string|null};
 export async function lockShipment(trx:Transaction<Schema>,id:string,invoice=false) {
   const {rows:[row]}=await sql<Locked>`select s.id,s.invoice_id as "invoiceId",s.state,s.version,
-    i.warehouse_id as "warehouseId",i.status,s.picked_up_at as "pickedUpAt",i.cod_vnd::text as "codVnd"
+    i.warehouse_id as "warehouseId",i.status,s.picked_up_at as "pickedUpAt",i.cod_vnd::text as "codVnd",i.booking_id as "bookingId"
     from shipments s join delivery_invoices i on i.id=s.invoice_id
     where ${invoice?sql`i.id=${id}`:sql`s.id=${id}`} for update of s,i`.execute(trx);
   if(!row)throw new Problem(404,'SHIPMENT_NOT_FOUND','Không tìm thấy vận đơn.');
@@ -77,6 +77,14 @@ export async function cancelDeliveryInvoice(db:Kysely<Schema>,actor:string,id:st
       (await sql`select 1 from stock_movements where document_type='SHIPMENT' and document_id=${s.id} and kind='PICKUP' limit 1`.execute(trx)).rows.length) {
       throw new Problem(409,'DELIVERY_CANCEL_BLOCKED','Chỉ hủy hóa đơn giao hàng trước khi xuất kho.');
     }
-    return appendEvent(trx,s,actor,input.requestId,hash,'CANCELLED',input.reason,new Date());
+    const at=new Date();
+    if(s.bookingId){
+      const {rows:[booking]}=await sql<{id:string}>`select id from bookings where id=${s.bookingId} and status='COMPLETED' and completed_delivery_invoice_id=${s.invoiceId} for update`.execute(trx);
+      if(!booking)throw new Problem(409,'DELIVERY_BOOKING_CHANGED','Không mở lại được phiếu đặt gốc.');
+      await sql`update cashbook_delivery_deposit_allocations set released_at=${at},released_by=${actor} where invoice_id=${s.invoiceId} and released_at is null`.execute(trx);
+      await sql`update bookings set status='OPEN',completed_delivery_invoice_id=null,version=version+1 where id=${s.bookingId}`.execute(trx);
+      await trx.insertInto('audit_logs').values({actor_id:actor,entity_id:s.bookingId,action:'booking.delivery_reopened',details:JSON.stringify({invoiceId:s.invoiceId})}).execute();
+    }
+    return appendEvent(trx,s,actor,input.requestId,hash,'CANCELLED',input.reason,at);
   });
 }

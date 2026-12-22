@@ -1,10 +1,12 @@
+import {z} from 'zod';
 import { Problem } from '../../platform/problem.js';
 
 const maxVnd = 999_999_999_999_999_999n;
 const percentScale = 1_000_000n;
 const denominator = 100n * percentScale;
 export type SalesDiscountInput = Readonly<{ kind: 'AMOUNT' | 'PERCENT'; value: string }>;
-export type SalesPricingLine = Readonly<{ lineId: string; unitPriceVnd: string; quantity: number; discount?: SalesDiscountInput }>;
+export type SalesPricingLine = Readonly<{ lineId: string; unitPriceVnd: string; quantity: number; discount?: SalesDiscountInput|undefined }>;
+export const salesDiscountInput=z.strictObject({kind:z.enum(['AMOUNT','PERCENT']),value:z.string().max(18)});
 const zeroDiscount: SalesDiscountInput = Object.freeze({ kind: 'AMOUNT', value: '0' });
 const problem = (detail: string) => new Problem(422, 'SALES_DISCOUNT_INVALID', detail);
 const stale = () => new Problem(409, 'SALES_PRICING_CHANGED', 'Giá hoặc giảm giá đã thay đổi. Hãy xác nhận lại.');

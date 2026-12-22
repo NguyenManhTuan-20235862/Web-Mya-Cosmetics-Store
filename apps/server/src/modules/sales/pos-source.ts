@@ -1,3 +1,4 @@
+import {priceSalesDocument,salesDiscountInput,salesRefundForQuantity,type SalesPricingSnapshot} from './sales-discount.js';
 import { captureStoreBrand } from '../store-profile/store-brand.js';
 import { currentPriceList } from './pos-picker.js';
 import { lockTenderAccounts, reconcileTender } from './pos-tender.js';
@@ -27,10 +28,10 @@ export const confirmLocalPosInput = z.strictObject({
   lines: z.array(z.strictObject({ productId: uuid, unitId: uuid, quantity })).min(1).max(100)
     .refine(lines => new Set(lines.map(line => line.productId + '/' + line.unitId)).size === lines.length),
 });
-const checkoutLine=z.strictObject({productId:uuid,unitId:uuid,quantity,expectedFactor:quantity,expectedUnitPriceVnd:amount});
+const checkoutLine=z.strictObject({productId:uuid,unitId:uuid,quantity,expectedFactor:quantity,expectedUnitPriceVnd:amount,discount:salesDiscountInput.optional()});
 export const posCheckoutInput=z.strictObject({
   requestId:uuid,warehouseId:uuid,customerId:uuid.optional(),priceListId:uuid.optional(),expectedTotalVnd:amount,
-  cashTenderVnd:amount,bankVnd:amount,bankAccountId:uuid.optional(),confirmed:z.literal(true),allowReceivable:z.literal(true).optional(),
+  documentDiscount:salesDiscountInput.optional(),cashTenderVnd:amount,bankVnd:amount,bankAccountId:uuid.optional(),confirmed:z.literal(true),allowReceivable:z.literal(true).optional(),
   lines:z.array(checkoutLine).min(1).max(100)
     .refine(lines=>new Set(lines.map(l=>l.productId+'/'+l.unitId)).size===lines.length),
 });
@@ -54,8 +55,8 @@ type BookingLine = SaleInput['lines'][number] & {
 type SaleCustomer = { id: string; code: string; name: string };
 async function lockReadyBooking(trx: Transaction<Schema>, id: string, expectedVersion: number) {
   const { rows: [source] } = await sql<{ status: string; version: number; origin_order_code: string | null;
-    customer_id: string | null; customer_snapshot: SaleCustomer | null; shipping: boolean | null }>`
-    select status, version, origin_order_code, customer_id,
+    customer_id: string | null; customer_snapshot: SaleCustomer | null; pricing_snapshot:SalesPricingSnapshot|null; shipping: boolean | null }>`
+    select status, version, origin_order_code, customer_id,pricing_snapshot,
       case when customer_id is not null then customer_snapshot - 'primaryPhone' - 'shippingAddress' end as customer_snapshot,
       customer_snapshot ? 'shippingAddress' as shipping from bookings where id=${id} for update
   `.execute(trx);
@@ -76,7 +77,7 @@ async function lockReadyBooking(trx: Transaction<Schema>, id: string, expectedVe
     from booking_lines where booking_id=${id} order by position for share
   `.execute(trx);
   if (!rows.length) throw new Problem(409, 'BOOKING_EMPTY', 'Phiếu đặt không còn hàng chưa xử lý.');
-  return { lines: rows, customer: source.customer_snapshot };
+  return { lines: rows, customer: source.customer_snapshot, pricing:source.pricing_snapshot };
 }
 type Access = { id: string; role: 'ADMIN' | 'STAFF' };
 type Context = { environment: 'test' | 'development' | 'production'; actor: Access };
@@ -152,18 +153,18 @@ function exactCash(total: bigint, input: string) {
   if (total < 0n || total > maxAmount || BigInt(input) !== total) throw stale();
 }
 
-async function insertInvoiceLines(trx: Transaction<Schema>, id: string, lines: PosItem[]) {
+async function insertInvoiceLines(trx: Transaction<Schema>, id: string, lines: PosItem[], pricing:SalesPricingSnapshot) {
   await sql`
     insert into sales_pos_invoice_lines(id, invoice_id, product_id, unit_id, sku, name, unit_name, unit_factor,
-      quantity, quantity_base, unit_price_vnd, booking_line_id)
+      quantity, quantity_base, unit_price_vnd, booking_line_id,net_vnd)
     select x.id, ${id}, x.product_id, x.unit_id, x.sku, x.name, x.unit_name, x.unit_factor,
-      x.quantity, x.quantity_base, x.unit_price_vnd, x.booking_line_id
+      x.quantity, x.quantity_base, x.unit_price_vnd, x.booking_line_id,x.net_vnd
     from jsonb_to_recordset(${JSON.stringify(lines.map(line => ({ id: line.lineId, product_id: line.productId,
       unit_id: line.unitId, sku: line.sku, name: line.name, unit_name: line.unitName, unit_factor: line.factor,
       quantity: line.quantity, quantity_base: line.quantityBase, unit_price_vnd: line.unitPriceVnd,
-      booking_line_id: line.bookingLineId ?? null })))}::jsonb)
+      booking_line_id: line.bookingLineId ?? null,net_vnd:pricing.lines.find(row=>row.lineId===line.lineId)!.netVnd })))}::jsonb)
     as x(id uuid, product_id uuid, unit_id uuid, sku text, name text, unit_name text, unit_factor int,
-      quantity int, quantity_base int, unit_price_vnd numeric, booking_line_id uuid)
+      quantity int, quantity_base int, unit_price_vnd numeric, booking_line_id uuid,net_vnd numeric)
   `.execute(trx);
 }
 
@@ -196,7 +197,10 @@ async function settlePos(db: Kysely<Schema>, actorId: string, input: SaleInput |
 
     const source = 'bookingId' in input ? await lockReadyBooking(trx, input.bookingId, input.expectedVersion) : null;
     const lines = await priceAndLock(trx, source?.lines ?? ordered, input.warehouseId);
-    const total = lines.reduce((sum,line) => sum + BigInt(line.quantity) * BigInt(line.unitPriceVnd), 0n);
+    const pricing=priceSalesDocument(lines.map(line=>({lineId:line.lineId,quantity:line.quantity,unitPriceVnd:line.unitPriceVnd,
+      discount:source?.pricing?.lines.find(row=>row.lineId===line.productId)?.discount})),source?.pricing?.documentDiscount);
+    const total=BigInt(pricing.payableVnd);
+    if(source?.pricing&&source.pricing.payableVnd!==pricing.payableVnd)throw stale();
     const deposits = bookingId ? await bookingDeposits(trx,bookingId) : [];
     const deposit = availableDepositAmount(deposits);
     if (deposit<0n || deposit>total || total>maxAmount) throw stale();
@@ -212,11 +216,11 @@ async function settlePos(db: Kysely<Schema>, actorId: string, input: SaleInput |
     const at = new Date();
     await sql`
       insert into sales_pos_invoices (id, warehouse_id, cash_account_id, created_by, request_id, input_hash, code, total_vnd,
-        completed_at, customer_id, customer_snapshot)
+        completed_at, customer_id, customer_snapshot,pricing_snapshot)
       values (${id}, ${input.warehouseId}, ${accountId}, ${actorId}, ${input.requestId}, ${digest}, ${code}, ${total.toString()}, ${at},
-        ${source?.customer?.id ?? null}, ${source?.customer ? JSON.stringify(source.customer) : null}::jsonb)
+        ${source?.customer?.id ?? null}, ${source?.customer ? JSON.stringify(source.customer) : null}::jsonb,${JSON.stringify(pricing)}::jsonb)
     `.execute(trx);
-    await insertInvoiceLines(trx, id, lines);
+    await insertInvoiceLines(trx, id, lines,pricing);
     await savePrintProfile(trx,id);
     for (const line of lines) {
       await trx.updateTable('product_units').set({ used: true }).where('product_id', '=', line.productId)
@@ -241,9 +245,10 @@ async function savePrintProfile(trx:Transaction<Schema>,id:string) {
     values(${id},${brand.name},${brand.phone},${brand.address})`.execute(trx);
 }
 export async function checkoutPos(db:Kysely<Schema>,actorId:string,input:Checkout) {
-  const ordered=[...input.lines].sort((a,b)=>(a.productId+'/'+a.unitId).localeCompare(b.productId+'/'+b.unitId));
+  const discounted=!!input.documentDiscount||input.lines.some(line=>line.discount);
+  const ordered=discounted?input.lines:[...input.lines].sort((a,b)=>(a.productId+'/'+a.unitId).localeCompare(b.productId+'/'+b.unitId));
   const digest=hash(['checkout',input.warehouseId,input.customerId??null,input.priceListId??null,
-    input.expectedTotalVnd,input.cashTenderVnd,input.bankVnd,input.bankAccountId??null,input.allowReceivable??null,ordered]);
+    input.expectedTotalVnd,input.cashTenderVnd,input.bankVnd,input.bankAccountId??null,input.allowReceivable??null,ordered,...(discounted?[input.documentDiscount??null]:[])]);
   return withStockTransaction(db,async trx=>{
     await lockRequest(trx,'sale',actorId,input.requestId);
     const {rows:[existing]}=await sql<Document&{changeVnd:string|null}>`
@@ -259,7 +264,8 @@ export async function checkoutPos(db:Kysely<Schema>,actorId:string,input:Checkou
     const customer=input.customerId?await lockActiveCustomer(trx,input.customerId,false):null;
     const list=input.priceListId?await currentPriceList(trx,input.priceListId,true):null;
     const lines=await priceAndLock(trx,ordered,input.warehouseId,list?.id);
-    const total=lines.reduce((sum,l)=>sum+BigInt(l.unitPriceVnd)*BigInt(l.quantity),0n);
+    const pricing=priceSalesDocument(lines.map((l,index)=>({lineId:l.lineId,unitPriceVnd:l.unitPriceVnd,quantity:l.quantity,discount:ordered[index]!.discount})),input.documentDiscount);
+    const total=BigInt(pricing.payableVnd);
     exactCash(total,input.expectedTotalVnd);
     const tender=reconcileTender(total,input);
     const accounts=await lockTenderAccounts(trx,input.warehouseId,tender);
@@ -267,11 +273,11 @@ export async function checkoutPos(db:Kysely<Schema>,actorId:string,input:Checkou
     await postStock(trx,{kind:'POS_SALE',warehouseId:input.warehouseId,documentId:id},lines);
     await sql`
       insert into sales_pos_invoices(id,warehouse_id,cash_account_id,created_by,request_id,input_hash,code,total_vnd,
-        completed_at,customer_id,customer_snapshot)
+        completed_at,customer_id,customer_snapshot,pricing_snapshot)
       values(${id},${input.warehouseId},${accounts.cashId},${actorId},${input.requestId},${digest},${code},${String(total)},
-        ${at},${customer?.id??null},${customer?JSON.stringify(customer):null}::jsonb)
+        ${at},${customer?.id??null},${customer?JSON.stringify(customer):null}::jsonb,${JSON.stringify(pricing)}::jsonb)
     `.execute(trx);
-    await insertInvoiceLines(trx,id,lines);
+    await insertInvoiceLines(trx,id,lines,pricing);
     await savePrintProfile(trx,id);
     if(tender.debt>0n&&customer) {
       await sql`insert into sales_pos_receivables(invoice_id,customer_id,amount_vnd,posted_at)
@@ -296,7 +302,7 @@ export async function checkoutPos(db:Kysely<Schema>,actorId:string,input:Checkou
   });
 }
 
-type Original = { id: string; product_id: string; quantity: number; unit_factor: number; unit_price_vnd: string; movement_id: string };
+type Original = { id: string; product_id: string; quantity: number; unit_factor: number; unit_price_vnd: string; net_vnd:string; prior:string; movement_id: string };
 type OriginalInvoice = { id: string; warehouse_id: string; cash_account_id: string };
 
 export async function confirmLocalPosReturn(db: Kysely<Schema>, ctx: Context, raw: unknown): Promise<Result> {
@@ -323,7 +329,8 @@ export async function confirmLocalPosReturn(db: Kysely<Schema>, ctx: Context, ra
     const invoice = sources.rows[0];
     if (!invoice) throw new Problem(404, 'POS_INVOICE_NOT_FOUND', 'Không tìm thấy hóa đơn tại quầy.');
     const originals = await sql<Original>`
-      select l.id,l.product_id,l.quantity,l.unit_factor,l.unit_price_vnd::text,m.id as movement_id
+      select l.id,l.product_id,l.quantity,l.unit_factor,l.unit_price_vnd::text,coalesce(l.net_vnd,l.quantity::numeric*l.unit_price_vnd)::text as net_vnd,
+        coalesce((select sum(rl.quantity) from sales_pos_return_lines rl where rl.invoice_line_id=l.id),0)::text as prior,m.id as movement_id
       from sales_pos_invoice_lines l join stock_movements m on m.document_id=l.invoice_id and m.line_id=l.id
         and m.kind='POS_SALE' and m.document_type='POS_INVOICE' and m.product_id=l.product_id
         and m.warehouse_id=${invoice.warehouse_id} and m.delta=-l.quantity_base
@@ -338,9 +345,10 @@ export async function confirmLocalPosReturn(db: Kysely<Schema>, ctx: Context, ra
       if (line.quantity > original.quantity) {
         throw new Problem(409, 'POS_RETURN_EXCEEDS_SALE', 'Số lượng trả vượt lượng bán.');
       }
-      refund += BigInt(line.quantity) * BigInt(original.unit_price_vnd);
+      const netVnd=salesRefundForQuantity({quantity:original.quantity,netVnd:original.net_vnd},Number(original.prior),line.quantity);
+      refund += BigInt(netVnd);
       return { ...line, lineId: randomUUID(), productId: original.product_id, sourceMovementId: original.movement_id,
-        quantityBase: line.quantity * original.unit_factor };
+        quantityBase: line.quantity * original.unit_factor,netVnd };
     });
     exactCash(refund, input.refundedCashVnd);
     const accountId = await lockPosCashAccount(trx, invoice.warehouse_id, invoice.cash_account_id);
@@ -353,11 +361,11 @@ export async function confirmLocalPosReturn(db: Kysely<Schema>, ctx: Context, ra
       values (${id}, ${invoice.id}, ${actorId}, ${input.requestId}, ${digest}, ${input.reason}, ${code}, ${refund.toString()}, ${at})
     `.execute(trx);
     await sql`
-      insert into sales_pos_return_lines(id,return_id,invoice_line_id,quantity,quantity_base,source_movement_id)
-      select x.id,${id},x.invoice_line_id,x.quantity,x.quantity_base,x.source_movement_id
+      insert into sales_pos_return_lines(id,return_id,invoice_line_id,quantity,quantity_base,source_movement_id,net_vnd)
+      select x.id,${id},x.invoice_line_id,x.quantity,x.quantity_base,x.source_movement_id,x.net_vnd
       from jsonb_to_recordset(${JSON.stringify(lines.map(line => ({ id: line.lineId, invoice_line_id: line.invoiceLineId,
-        quantity: line.quantity, quantity_base: line.quantityBase, source_movement_id: line.sourceMovementId })))}::jsonb)
-      as x(id uuid, invoice_line_id uuid, quantity int, quantity_base int, source_movement_id uuid)
+        quantity: line.quantity, quantity_base: line.quantityBase, source_movement_id: line.sourceMovementId,net_vnd:line.netVnd })))}::jsonb)
+      as x(id uuid, invoice_line_id uuid, quantity int, quantity_base int, source_movement_id uuid,net_vnd numeric)
     `.execute(trx);
     const cash = await postPosCash(trx, actorId, accountId, { kind: 'RETURN', id }, refund, at);
     await trx.insertInto('audit_logs').values({ actor_id: actorId, action: 'pos.local_return_completed', entity_id: id,

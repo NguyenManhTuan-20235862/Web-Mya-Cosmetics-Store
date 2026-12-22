@@ -12033,6 +12033,11 @@ export interface components {
         EmployeeColumns: {
             columns: ("code" | "displayName" | "phone" | "username" | "role" | "status" | "email" | "gender" | "birthDate" | "address" | "createdAt" | "creatorName" | "notes")[];
         };
+        SalesDiscountRule: {
+            /** @enum {string} */
+            kind: "AMOUNT" | "PERCENT";
+            value: string;
+        };
         SalesReturnOptions: {
             /** Format: uuid */
             invoiceId: string;
@@ -12047,6 +12052,7 @@ export interface components {
                 quantitySold: number;
                 quantityRemaining: number;
                 unitPriceVnd: string;
+                netVnd?: string;
             }[];
         };
         SalesReturnHead: {
@@ -12080,6 +12086,7 @@ export interface components {
                 quantity: number;
                 quantityBase: number;
                 unitPriceVnd: string;
+                netVnd?: string;
             }[];
             payments: {
                 /** Format: uuid */
@@ -12395,7 +12402,9 @@ export interface components {
                 /** Format: uuid */
                 unitId?: string;
                 quantity: number;
+                discount?: components["schemas"]["SalesDiscountRule"];
             }[];
+            documentDiscount?: components["schemas"]["SalesDiscountRule"];
         };
         BookingListItem: {
             /** Format: uuid */
@@ -12444,7 +12453,9 @@ export interface components {
                 quantity: number;
                 quantityBase: number;
                 unitPriceVnd: string;
+                netVnd?: string;
             }[];
+            canConvertDelivery?: boolean;
         };
         StocktakeItem: {
             /** Format: uuid */
@@ -14353,7 +14364,12 @@ export interface operations {
                         quantity: number;
                         expectedFactor: number;
                         expectedUnitPriceVnd: string;
+                        discount?: components["schemas"]["SalesDiscountRule"];
                     }[];
+                    documentDiscount?: components["schemas"]["SalesDiscountRule"];
+                    /** Format: uuid */
+                    bookingId?: string;
+                    expectedBookingVersion?: number;
                 };
             };
         };
@@ -14491,6 +14507,7 @@ export interface operations {
                             quantity: number;
                             factor: number;
                             unitPriceVnd: string;
+                            netVnd?: string;
                         }[];
                         events: {
                             /** @enum {string|null} */
@@ -14561,9 +14578,11 @@ export interface operations {
                         quantity: number;
                         expectedFactor: number;
                         expectedUnitPriceVnd: string;
+                        discount?: components["schemas"]["SalesDiscountRule"];
                     }[];
                     /** @enum {boolean} */
                     allowReceivable?: true;
+                    documentDiscount?: components["schemas"]["SalesDiscountRule"];
                 };
             };
         };
@@ -15381,6 +15400,7 @@ export interface operations {
                             quantity: number;
                             quantityBase: number;
                             unitPriceVnd: string;
+                            netVnd?: string;
                         }[];
                         priceListName: string | null;
                         receivableVnd: string | null;

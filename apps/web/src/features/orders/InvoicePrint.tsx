@@ -32,7 +32,7 @@ export function InvoicePrint() {
       {invoice.priceListName&&<p>Bảng giá: {invoice.priceListName}</p>}
       <table><thead><tr><th scope="col">Hàng hóa</th><th scope="col">SL</th><th scope="col">Đơn giá</th><th scope="col">Thành tiền</th></tr></thead>
       <tbody>{invoice.lines.map(l=><tr key={l.id}><td>{l.sku}<br/>{l.name}</td><td>{l.quantity} {l.unitName}</td>
-        <td>{formatVnd(l.unitPriceVnd)}</td><td>{formatVnd(String(BigInt(l.unitPriceVnd)*BigInt(l.quantity)))}</td></tr>)}</tbody></table>
+        <td>{formatVnd(l.unitPriceVnd)}</td><td>{formatVnd(l.netVnd??String(BigInt(l.unitPriceVnd)*BigInt(l.quantity)))}</td></tr>)}</tbody></table>
       <p><strong>Tổng tiền: {formatVnd(invoice.totalVnd)}</strong></p>
       {invoice.receivableVnd&&<p>Còn phải thu theo hóa đơn: {formatVnd(invoice.receivableVnd)}</p>}
       <small>Bản thử, không phải hóa đơn điện tử thuế.</small></article>}

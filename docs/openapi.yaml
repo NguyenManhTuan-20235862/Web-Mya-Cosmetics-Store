@@ -885,6 +885,9 @@
                         "expectedUnitPriceVnd": {
                           "type": "string",
                           "pattern": "^(0|[1-9][0-9]{0,17})$"
+                        },
+                        "discount": {
+                          "$ref": "#/components/schemas/SalesDiscountRule"
                         }
                       },
                       "required": [
@@ -896,6 +899,17 @@
                       ],
                       "additionalProperties": false
                     }
+                  },
+                  "documentDiscount": {
+                    "$ref": "#/components/schemas/SalesDiscountRule"
+                  },
+                  "bookingId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "expectedBookingVersion": {
+                    "type": "integer",
+                    "minimum": 1
                   }
                 },
                 "required": [
@@ -1266,6 +1280,10 @@
                           "unitPriceVnd": {
                             "type": "string",
                             "pattern": "^(0|[1-9][0-9]{0,17})$"
+                          },
+                          "netVnd": {
+                            "type": "string",
+                            "pattern": "^(0|[1-9][0-9]{0,17})$"
                           }
                         },
                         "required": [
@@ -1537,6 +1555,9 @@
                         "expectedUnitPriceVnd": {
                           "type": "string",
                           "pattern": "^(0|[1-9][0-9]{0,17})$"
+                        },
+                        "discount": {
+                          "$ref": "#/components/schemas/SalesDiscountRule"
                         }
                       },
                       "additionalProperties": false
@@ -1547,6 +1568,9 @@
                     "enum": [
                       true
                     ]
+                  },
+                  "documentDiscount": {
+                    "$ref": "#/components/schemas/SalesDiscountRule"
                   }
                 },
                 "additionalProperties": false
@@ -3009,6 +3033,10 @@
                           },
                           "unitPriceVnd": {
                             "type": "string"
+                          },
+                          "netVnd": {
+                            "type": "string",
+                            "pattern": "^(0|[1-9][0-9]{0,17})$"
                           }
                         }
                       }
@@ -8109,6 +8137,27 @@
     "EmployeeDirectoryPage": {"type":"object","properties":{"items":{"type":"array","items":{"type":"object","properties":{"id":{"type":"string","format":"uuid"},"code":{"type":"string","nullable":true},"displayName":{"type":"string"},"phone":{"type":"string","nullable":true},"status":{"type":"string","enum":["ACTIVE","INACTIVE"]},"createdAt":{"type":"string","nullable":true},"account":{"type":"object","properties":{"id":{"type":"string","format":"uuid"},"username":{"type":"string","nullable":true},"role":{"type":"string","enum":["ADMIN","STAFF"]},"active":{"type":"boolean"},"resetPending":{"type":"boolean"},"disablePending":{"type":"boolean"}},"required":["id","username","role","active","resetPending","disablePending"],"nullable":true},"email":{"type":"string","nullable":true},"gender":{"type":"string","nullable":true},"birthDate":{"type":"string","nullable":true},"address":{"type":"string","nullable":true},"creatorName":{"type":"string","nullable":true},"notes":{"type":"string","nullable":true}},"required":["id","code","displayName","phone","status","createdAt","account"]}},"total":{"type":"integer"},"page":{"type":"integer"},"pageSize":{"type":"integer"},"hasMore":{"type":"boolean"}},"required":["items","total","page","pageSize","hasMore"]},
     "EmployeeDetail": {"type":"object","properties":{"id":{"type":"string","format":"uuid"},"code":{"type":"string","nullable":true},"displayName":{"type":"string"},"phone":{"type":"string","nullable":true},"status":{"type":"string","enum":["ACTIVE","INACTIVE"]},"createdAt":{"type":"string","nullable":true},"account":{"type":"object","properties":{"id":{"type":"string","format":"uuid"},"username":{"type":"string","nullable":true},"role":{"type":"string","enum":["ADMIN","STAFF"]},"active":{"type":"boolean"},"resetPending":{"type":"boolean"},"disablePending":{"type":"boolean"}},"required":["id","username","role","active","resetPending","disablePending"],"nullable":true},"email":{"type":"string","nullable":true},"gender":{"type":"string","nullable":true},"birthDate":{"type":"string","nullable":true},"address":{"type":"string","nullable":true},"creatorName":{"type":"string","nullable":true},"notes":{"type":"string","nullable":true},"createdBy":{"type":"string","format":"uuid","nullable":true},"updatedAt":{"type":"string","nullable":true},"version":{"type":"integer"},"hasAvatar":{"type":"boolean"}},"required":["id","code","displayName","phone","status","createdAt","account","email","gender","birthDate","address","creatorName","notes","createdBy","updatedAt","version","hasAvatar"]},
     "EmployeeColumns": {"type":"object","properties":{"columns":{"type":"array","items":{"type":"string","enum":["code","displayName","phone","username","role","status","email","gender","birthDate","address","createdAt","creatorName","notes"]}}},"required":["columns"]},
+      "SalesDiscountRule": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "kind",
+          "value"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "AMOUNT",
+              "PERCENT"
+            ]
+          },
+          "value": {
+            "type": "string",
+            "maxLength": 18
+          }
+        }
+      },
       "SalesReturnOptions": {
         "type": "object",
         "required": [
@@ -8163,6 +8212,10 @@
                 },
                 "unitPriceVnd": {
                   "type": "string"
+                },
+                "netVnd": {
+                  "type": "string",
+                  "pattern": "^(0|[1-9][0-9]{0,17})$"
                 }
               }
             }
@@ -8289,6 +8342,10 @@
                     },
                     "unitPriceVnd": {
                       "type": "string"
+                    },
+                    "netVnd": {
+                      "type": "string",
+                      "pattern": "^(0|[1-9][0-9]{0,17})$"
                     }
                   }
                 }
@@ -8387,8 +8444,16 @@
           "lines"
         ],
         "properties": {
-          "customerId": { "type": "string", "format": "uuid", "description": "Khách đang hoạt động. Cần quyền customer.view." },
-          "shippingAddressId": { "type": "string", "format": "uuid", "description": "Địa chỉ giao đang hoạt động của customerId. Cần thêm customer.sensitive.view." },
+          "customerId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Khách đang hoạt động. Cần quyền customer.view."
+          },
+          "shippingAddressId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Địa chỉ giao đang hoạt động của customerId. Cần thêm customer.sensitive.view."
+          },
           "requestId": {
             "type": "string",
             "format": "uuid"
@@ -8417,11 +8482,17 @@
                 "quantity": {
                   "type": "integer",
                   "minimum": 1
+                },
+                "discount": {
+                  "$ref": "#/components/schemas/SalesDiscountRule"
                 }
               }
             },
             "minItems": 1,
             "maxItems": 100
+          },
+          "documentDiscount": {
+            "$ref": "#/components/schemas/SalesDiscountRule"
           }
         }
       },
@@ -8433,7 +8504,11 @@
           "status",
           "createdAt",
           "note",
-          "version", "canOpen", "canCancel", "canConvert", "hasDeposit",
+          "version",
+          "canOpen",
+          "canCancel",
+          "canConvert",
+          "hasDeposit",
           "lines"
         ],
         "properties": {
@@ -8460,35 +8535,91 @@
           "note": {
             "type": "string"
           },
-          "creator": { "type": "string" },
-          "version": { "type": "integer", "minimum": 1 },
-          "canEdit": { "type": "boolean" },
-          "originOrderCode": { "type": "string", "nullable": true },
-          "canOpen": { "type": "boolean" },
-          "canCancel": { "type": "boolean" },
-          "hasDeposit": {"type":"boolean"},
-          "canConvert": { "type": "boolean", "description": "POS thử chỉ nhận phiếu thủ công đủ điều kiện, không giao hàng." },
+          "creator": {
+            "type": "string"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "canEdit": {
+            "type": "boolean"
+          },
+          "originOrderCode": {
+            "type": "string",
+            "nullable": true
+          },
+          "canOpen": {
+            "type": "boolean"
+          },
+          "canCancel": {
+            "type": "boolean"
+          },
+          "hasDeposit": {
+            "type": "boolean"
+          },
+          "canConvert": {
+            "type": "boolean",
+            "description": "POS thử chỉ nhận phiếu thủ công đủ điều kiện, không giao hàng."
+          },
           "customer": {
             "description": "Thông tin lúc lập phiếu. Khách lẻ trả null. Ẩn cả trường nếu thiếu quyền xem khách, ẩn điện thoại và địa chỉ nếu thiếu quyền xem liên hệ.",
             "type": "object",
             "nullable": true,
-            "required": ["id", "code", "name"],
+            "required": [
+              "id",
+              "code",
+              "name"
+            ],
             "properties": {
-              "id": { "type": "string", "format": "uuid" },
-              "code": { "type": "string" },
-              "name": { "type": "string" },
-              "primaryPhone": { "type": "string", "nullable": true },
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "code": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "primaryPhone": {
+                "type": "string",
+                "nullable": true
+              },
               "shippingAddress": {
                 "type": "object",
-                "required": ["id", "label", "recipient", "phone", "addressLine", "province", "ward"],
+                "required": [
+                  "id",
+                  "label",
+                  "recipient",
+                  "phone",
+                  "addressLine",
+                  "province",
+                  "ward"
+                ],
                 "properties": {
-                  "id": { "type": "string", "format": "uuid" },
-                  "label": { "type": "string" },
-                  "recipient": { "type": "string" },
-                  "phone": { "type": "string" },
-                  "addressLine": { "type": "string" },
-                  "province": { "type": "string" },
-                  "ward": { "type": "string" }
+                  "id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "label": {
+                    "type": "string"
+                  },
+                  "recipient": {
+                    "type": "string"
+                  },
+                  "phone": {
+                    "type": "string"
+                  },
+                  "addressLine": {
+                    "type": "string"
+                  },
+                  "province": {
+                    "type": "string"
+                  },
+                  "ward": {
+                    "type": "string"
+                  }
                 }
               }
             }
@@ -8535,9 +8666,16 @@
                 },
                 "unitPriceVnd": {
                   "type": "string"
+                },
+                "netVnd": {
+                  "type": "string",
+                  "pattern": "^(0|[1-9][0-9]{0,17})$"
                 }
               }
             }
+          },
+          "canConvertDelivery": {
+            "type": "boolean"
           }
         }
       },

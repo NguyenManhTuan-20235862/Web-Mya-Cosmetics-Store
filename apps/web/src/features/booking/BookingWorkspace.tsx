@@ -1,3 +1,6 @@
+import {formatVnd} from '../cashbook/cashbook-request.js';
+import {DiscountControl,noDiscount,type DiscountRule} from '../orders/SalesDiscountControl.js';
+import {BookingDelivery} from './BookingDelivery.js';
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router';
@@ -7,7 +10,7 @@ import { BookingDepositPanel } from './BookingDepositPanel.js';
 import { BookingCustomerPicker, BookingCustomerSummary, type BookingSelection } from './BookingCustomer.js';
 import { listProductCatalogPage } from '../products/product-catalog.js';
 
-type Line = { id: string; sku: string; name: string; quantity: string };
+type Line = { id: string; sku: string; name: string; quantity: string;discount?:DiscountRule };
 type Filters = { q: string; status: (keyof typeof statuses)[]; from: string; to: string };
 const defaultFilters: Filters = { q: '', status: [], from: '', to: '' };
 const statuses = { DRAFT: 'Phiếu tạm', OPEN: 'Phiếu đặt mở', CANCELLED: 'Đã hủy', COMPLETED: 'Đã lập hóa đơn' } as const;
@@ -30,6 +33,7 @@ export function BookingWorkspace({ accountId, canCreate, canCancel, canViewCusto
   const [targetSearch, setTargetSearch] = useState('');
   const [lines, setLines] = useState<Line[]>([]);
   const [note, setNote] = useState('');
+  const [documentDiscount,setDocumentDiscount]=useState<DiscountRule>(noDiscount);
   const [requestId, setRequestId] = useState(() => crypto.randomUUID());
   const [cancelId, setCancelId] = useState<string | null>(null);
   const [reason, setReason] = useState('');
@@ -54,7 +58,8 @@ export function BookingWorkspace({ accountId, canCreate, canCancel, canViewCusto
     mutationFn: async (operation: { type: 'draft' } | { type: 'open' | 'cancel'; id: string }) => {
       const result = operation.type === 'draft'
         ? await api.POST('/api/v1/bookings', { body: {
-          requestId, note, lines: lines.map(line => ({ productId: line.id, quantity: Number(line.quantity) })),
+          requestId, note, lines: lines.map(line => ({ productId: line.id, quantity: Number(line.quantity),...(line.discount&&line.discount.value!=='0'&&{discount:line.discount}) })),
+          ...(documentDiscount.value!=='0'&&{documentDiscount}),
           ...(selection && { customerId: selection.customer.id }),
           ...(selection?.shippingAddressId && { shippingAddressId: selection.shippingAddressId }),
         } })
@@ -67,7 +72,7 @@ export function BookingWorkspace({ accountId, canCreate, canCancel, canViewCusto
     onSuccess: async (data, operation) => {
       setMessage(data.code + ': ' + statuses[data.status]);
       if (operation.type === 'draft') {
-        setSelection(undefined); setLines([]); setNote(''); setRequestId(crypto.randomUUID());
+        setSelection(undefined); setLines([]); setDocumentDiscount(noDiscount);setNote(''); setRequestId(crypto.randomUUID());
         setOpened(data.id); setPage(1); setApplied(defaultFilters); setFilters(defaultFilters);
       }
       if (operation.type === 'cancel') { setCancelId(null); setReason(''); }
@@ -113,9 +118,11 @@ export function BookingWorkspace({ accountId, canCreate, canCancel, canViewCusto
               <input type="number" value={line.quantity} required min={1} max={1_000_000} disabled={put.isPending}
                 onChange={event => setLines(previous => previous.map(current => current.id === line.id ? { ...current, quantity: event.target.value } : current))} />
             </label>
+            <DiscountControl disabled={put.isPending} label={'Gi\u1ea3m gi\u00e1 d\u00f2ng '+line.sku} rule={line.discount??noDiscount} onChange={discount=>setLines(previous=>previous.map(row=>row.id===line.id?{...row,discount}:row))}/>
             <button type="button" className="button secondary" disabled={put.isPending} aria-label={'Bỏ ' + line.name}
               onClick={() => setLines(previous => previous.filter(current => current.id !== line.id))}>Bỏ</button>
           </div>)}
+          <DiscountControl disabled={put.isPending} label="Giảm giá toàn phiếu" rule={documentDiscount} onChange={setDocumentDiscount}/>
           <label className="field">Ghi chú
             <textarea value={note} maxLength={500} disabled={put.isPending} onChange={event => setNote(event.target.value)} />
           </label>
@@ -168,7 +175,7 @@ export function BookingWorkspace({ accountId, canCreate, canCancel, canViewCusto
           {booking.creator && <p>Người tạo: {booking.creator}</p>}
           <BookingCustomerSummary customer={booking.customer} canViewCustomers={canViewCustomers} canReadContact={canReadContact} />
           {booking.note && <p>{booking.note}</p>}
-          <ul>{booking.lines.map(line => <li key={line.productId}>{line.sku} · {line.name} · {line.quantity} {line.unit}</li>)}</ul>
+          <ul>{booking.lines.map(line => <li key={line.productId}>{line.sku} · {line.name} · {line.quantity} {line.unit} {line.netVnd!==undefined&&<> · {formatVnd(line.netVnd)}</>}</li>)}</ul>
           <div className="actions">
             {booking.canEdit && booking.version && editId !== booking.id && <button type="button" className="button secondary"
               onClick={() => { setCancelId(null); setEditId(booking.id); }} disabled={put.isPending}>Sửa phiếu</button>}
@@ -184,12 +191,13 @@ export function BookingWorkspace({ accountId, canCreate, canCancel, canViewCusto
             }}
             booking={{ ...booking, version: booking.version }} onClose={() => { setEditId(null); void refresh(); }}
             onDone={async () => { setEditId(null); setMessage('Đã lưu ' + booking.code); await refresh(); }} />}
-          {editId !== booking.id && booking.canConvert && !!booking.version &&
+          {editId !== booking.id && (booking.canConvert||booking.canConvertDelivery) && !!booking.version &&
             <BookingDepositPanel key={booking.id + ':' + booking.version} id={booking.id} version={booking.version} code={booking.code} warehouses={list.data.cashWarehouses ?? []}
-              disabled={put.isPending || cancelId === booking.id}
-              gross={booking.lines.reduce((total, line) => total + BigInt(line.quantity) * BigInt(line.unitPriceVnd), 0n)}
+              disabled={put.isPending || cancelId === booking.id} allowCounter={!!booking.canConvert}
+              gross={booking.lines.reduce((total, line) => total + BigInt(line.netVnd??String(BigInt(line.quantity) * BigInt(line.unitPriceVnd))), 0n)}
               onChanged={refresh}
               onSuccess={async code => { setFailure(''); setMessage('Đã ghi hóa đơn thử ' + code); await refresh(); }} />}
+          {booking.canConvertDelivery&&booking.customer&&booking.version&&editId!==booking.id&&<BookingDelivery key={booking.id+':'+booking.version} booking={{...booking,version:booking.version,customer:booking.customer}} warehouses={list.data.cashWarehouses??[]} onSuccess={async code=>{setMessage(code);await refresh();}}/>}
           {cancelId === booking.id && <form className="form-fields" onSubmit={event => {
             event.preventDefault(); if (reason.trim()) submit({ type: 'cancel', id: booking.id });
           }}>

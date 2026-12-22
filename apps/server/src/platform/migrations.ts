@@ -1,3 +1,4 @@
+import {up as salesPricing,down as rollbackSalesPricing} from '../../migrations/080-sales-pricing.js';
 import { up as customerDebt, down as rollbackCustomerDebt } from '../../migrations/071-customer-debt.js';
 import { up as supplierDebtRefund, down as rollbackSupplierDebtRefund } from '../../migrations/068-supplier-debt-refund.js';
 import { up as supplierDebtLedger, down as rollbackSupplierDebtLedger } from '../../migrations/067-supplier-debt-ledger.js';
@@ -143,6 +144,7 @@ export const migrations = {
   '067_supplier_debt_ledger': { up: supplierDebtLedger, down: rollbackSupplierDebtLedger },
   '068_supplier_debt_refund': { up: supplierDebtRefund, down: rollbackSupplierDebtRefund },
   '071_customer_debt': { up: customerDebt, down: rollbackCustomerDebt },
+  '080_sales_pricing': {up:salesPricing,down:rollbackSalesPricing},
 };
 
 export async function migrate(db: Kysely<Schema>, migrationTableSchema?: string) {
