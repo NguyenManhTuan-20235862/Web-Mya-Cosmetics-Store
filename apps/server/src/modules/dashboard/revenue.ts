@@ -74,10 +74,22 @@ export function salesEvents(lower:Date,upper:Date) {
       ) v on v.receipts=1 and v.fees=case when a.fee_vnd>0 then 1 else 0 end and v.legs=v.receipts+v.fees
       where b.posted_at>=${lower} and b.posted_at<${upper}
       union all
-      select 'delivery',i.id,a.posted_at,a.amount_vnd
-      from cashbook_delivery_deposit_allocations a join delivery_invoices i on i.id=a.invoice_id and i.shipping_vnd=0 and i.status<>'CANCELLED'
-      join shipments h on h.invoice_id=i.id join delivery_refund_sources src on src.shipment_id=h.id and src.receipt_id=a.receipt_id and src.source_kind='DEPOSIT' and src.amount_vnd=a.amount_vnd
-      where a.released_at is null and a.posted_at>=${lower} and a.posted_at<${upper}
+      select 'delivery',i.id,event.at,event.amount
+      from cashbook_delivery_deposit_allocations a join delivery_invoices i on i.id=a.invoice_id and i.shipping_vnd=0 and i.booking_id=a.booking_id
+      join bookings b on b.id=a.booking_id and b.customer_id=i.customer_id
+      join cashbook_cash_entries e on e.id=a.receipt_id and e.booking_id=a.booking_id and e.account_id=a.account_id and e.entry_kind='DEPOSIT'
+      cross join lateral (values (a.posted_at,a.amount_vnd),(a.released_at,-a.amount_vnd)) event(at,amount)
+      where event.at>=${lower} and event.at<${upper} and e.posted_at<=a.posted_at
+        and ((a.released_at is not null and i.status='CANCELLED') or (a.released_at is null and b.completed_delivery_invoice_id=i.id and b.status='COMPLETED'))
+        and a.amount_vnd=e.amount_vnd+coalesce((select sum(x.amount_vnd) from cashbook_cash_entries x where x.refunds_id=e.id and x.posted_at<=a.posted_at),0)
+        and not exists(select 1 from cashbook_cash_entries x where x.reverses_id=e.id and x.posted_at<=a.posted_at)
+      union all
+      select 'delivery',i.id,e.posted_at,e.amount_vnd
+      from delivery_invoice_payments p join delivery_invoices i on i.id=p.invoice_id and i.shipping_vnd=0
+      join cashbook_cash_entries e on e.delivery_invoice_payment_id=p.id and e.account_id=p.account_id and (
+        (e.entry_kind='DELIVERY_INVOICE_PAYMENT' and e.amount_vnd=p.amount_vnd and e.posted_at=p.posted_at)
+        or (e.entry_kind='DELIVERY_INVOICE_REFUND' and e.amount_vnd=-p.amount_vnd and i.status='CANCELLED'))
+      where e.posted_at>=${lower} and e.posted_at<${upper} and i.prepaid_vnd=(select coalesce(sum(x.amount_vnd),0) from delivery_invoice_payments x where x.invoice_id=i.id)
       union all
       select 'delivery',i.id,v.posted_at,v.amount_vnd
       from delivery_sales_return_disbursements d join delivery_sales_returns r on r.id=d.return_id

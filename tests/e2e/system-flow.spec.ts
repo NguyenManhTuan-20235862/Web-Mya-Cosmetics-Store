@@ -97,7 +97,7 @@ test('real receipt through discounted POS, debt allocation, supplier reversal, d
   const shipment=await (await deliveredInvoice).json();
   const delivery=shipment.code;expect(delivery).toBeTruthy();
   expect(await get(depositPath)).toMatchObject({availableVnd:'0'});
-  expect(await get('/shipments/'+shipment.id)).toMatchObject({totalVnd:'30000',codVnd:'21000',lines:[expect.objectContaining({netVnd:'27000'})]});
+  expect(await get('/shipments/'+shipment.id)).toMatchObject({totalVnd:'30000',depositVnd:'5000',prepaidVnd:'4000',codVnd:'21000',lines:[expect.objectContaining({netVnd:'27000'})]});
   expect((await get('/cashbook/vouchers')).totals.balanceVnd).toBe('39000');
   expect(await balance()).toBe(8);
   await page.goto('/orders/shipments');
@@ -120,6 +120,8 @@ test('real receipt through discounted POS, debt allocation, supplier reversal, d
   await page.getByRole('button',{name:'Ghi COD vào Sổ quỹ'}).click();
   await expect(page.getByRole('status').filter({hasText:'Đã ghi nhận COD'})).toBeVisible();
   expect(await balance()).toBe(7);
+  expect(await report('DAILY_SALES')).toMatchObject({totalVnd:'77000',rows:expect.arrayContaining([
+    expect.objectContaining({id:shipment.invoiceId,amountVnd:'27000',values:['27000','0']})])});
 
   // Return from POS, cấn remaining debt first; pay only the obligation from verified 083 source.
   await page.goto('/orders/sales-returns');
@@ -162,7 +164,9 @@ test('real receipt through discounted POS, debt allocation, supplier reversal, d
   expect(dr).toMatchObject({returnValueVnd:'27000',debtOffsetVnd:'0',refundDueVnd:'27000'});
   expect(await balance()).toBe(9);
   expect((await get('/cashbook/vouchers')).totals.balanceVnd).toBe('52000');
-  expect(await report('DAILY_SALES')).toMatchObject({count:4,totalVnd:'25000'});
+  expect(await report('DAILY_SALES')).toMatchObject({count:4,totalVnd:'25000',rows:expect.arrayContaining([
+    expect.objectContaining({id:shipment.invoiceId,amountVnd:'27000',values:['27000','0']}),
+    expect.objectContaining({id:dr.id,amountVnd:'-27000'})])});
   await deliveryReturn.getByText(new RegExp('^'+dr.code+' ·')).click();
   const refundOptions=await get('/delivery-sales-returns/'+dr.id+'/refund-options');
   expect(refundOptions.receipts).toEqual(expect.arrayContaining([
@@ -182,7 +186,9 @@ test('real receipt through discounted POS, debt allocation, supplier reversal, d
   expect(await get('/delivery-sales-returns/'+dr.id+'/refund-options')).toMatchObject({remainingVnd:'0',paidRefundVnd:'27000'});
 
   const entries=(await get('/cashbook/vouchers')).items as {sourceCode:string;sourceKind:string;amountVnd:string}[];
-  expect(entries.filter(i=>i.sourceCode===delivery).map(i=>[i.sourceKind,i.amountVnd])).toEqual(expect.arrayContaining([['DELIVERY_COD','21000'],['DELIVERY_COD_FEE','-3000'],['DELIVERY_INVOICE_PAYMENT','4000']]));
+  expect(entries.filter(i=>i.sourceCode===delivery).map(i=>[i.sourceKind,i.amountVnd])).toEqual(expect.arrayContaining([['DELIVERY_COD','21000'],['DELIVERY_COD_FEE','-3000']]));
+  expect(entries.filter(i=>i.sourceCode===shipment.invoiceCode).map(i=>[i.sourceKind,i.amountVnd])).toEqual([['DELIVERY_INVOICE_PAYMENT','4000']]);
+  expect(entries.filter(i=>i.sourceCode===booking.code).map(i=>[i.sourceKind,i.amountVnd])).toEqual([['DEPOSIT','5000']]);
   expect(entries.filter(i=>i.sourceCode===returnCode).map(i=>[i.sourceKind,i.amountVnd])).toEqual([['POS_RETURN','-5000']]);
   expect(entries.filter(i=>i.sourceCode===dr.code).map(i=>[i.sourceKind,i.amountVnd])).toEqual(expect.arrayContaining([
     ['DELIVERY_SALES_REFUND','-21000'],['DELIVERY_SALES_REFUND','-5000'],['DELIVERY_SALES_REFUND','-1000']]));

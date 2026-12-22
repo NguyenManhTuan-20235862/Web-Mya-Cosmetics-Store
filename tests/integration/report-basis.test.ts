@@ -104,3 +104,30 @@ it('separates immutable discounted transaction revenue, later cash receipt/alloc
   expect(await report('DAILY_SALES')).toMatchObject({count:2,totalVnd:'25000'});
   expect(await get(debt)).toMatchObject({receivableVnd:'0',ledgerBalanceVnd:'0'});
 });
+
+it('counts verified delivery deposit application and prepayment, then reverses recognition on real cancellation',async()=>{
+  const before=await get('/dashboard/sales');
+  const cash=(await get('/cashbook/accounts')).accounts.find((f:{kind:string})=>f.kind==='CASH');
+  const priorCash=BigInt((await report('DAILY_CASH')).totalVnd);
+  const priorSales=BigInt((await report('DAILY_SALES')).totalVnd);
+  const booking=await post('/bookings',{requestId:randomUUID(),customerId:customer,lines:[{productId:product,quantity:1}]},201);
+  await post('/bookings/'+booking.id+'/open',{});
+  const path='/bookings/'+booking.id+'/deposits';
+  const initial=await get(path);
+  await post(path,{requestId:randomUUID(),expectedVersion:initial.version,confirmed:true,accountId:cash.id,amountVnd:'5000',note:'Fixture booking deposit'},201);
+  expect((await get('/dashboard/sales')).netVnd).toBe(before.netVnd);
+  const deposited=await get(path);
+  const made=await post('/delivery-invoices',{requestId:randomUUID(),warehouseId:warehouse,customerId:customer,bookingId:booking.id,
+    expectedBookingVersion:deposited.version,recipient:'Fixture receiver',phone:'0900000012',address:'Fixture address',shippingVnd:'0',
+    expectedTotalVnd:'30000',payments:[{accountId:cash.id,amountVnd:'4000'}],confirmedReceived:true,confirmed:true,
+    lines:[{productId:product,unitId:unit,quantity:1,expectedFactor:1,expectedUnitPriceVnd:'30000'}]});
+  expect((await get('/dashboard/sales')).netVnd).toBe(String(BigInt(before.netVnd)+9000n));
+  expect((await report('DAILY_SALES')).rows).toContainEqual(expect.objectContaining({id:made.invoiceId,amountVnd:'30000',values:['9000','21000']}));
+  const cancel={requestId:randomUUID(),expectedVersion:1,reason:'Fixture cancelled delivery',confirmed:true,confirmedRefunded:true};
+  await post('/delivery-invoices/'+made.invoiceId+'/cancel',cancel);
+  await post('/delivery-invoices/'+made.invoiceId+'/cancel',cancel);
+  expect((await get('/dashboard/sales')).netVnd).toBe(before.netVnd);
+  expect((await report('DAILY_SALES')).totalVnd).toBe(String(priorSales));
+  expect((await report('DAILY_CASH')).totalVnd).toBe(String(priorCash+5000n));
+  expect(await get(path)).toMatchObject({availableVnd:'5000'});
+});

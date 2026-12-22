@@ -194,12 +194,12 @@ export function BookingWorkspace({ accountId, canCreate, canCancel, canViewCusto
             booking={{ ...booking, version: booking.version }} onClose={() => { setEditId(null); void refresh(); }}
             onDone={async () => { setEditId(null); setMessage('Đã lưu ' + booking.code); await refresh(); }} />}
           {editId !== booking.id && (booking.canConvert||booking.canConvertDelivery) && !!booking.version &&
-            <BookingDepositPanel key={booking.id + ':' + booking.version} id={booking.id} version={booking.version} code={booking.code} warehouses={list.data.cashWarehouses ?? []}
+            <BookingDepositPanel key={'deposit:'+booking.id + ':' + booking.version} id={booking.id} version={booking.version} code={booking.code} warehouses={list.data.cashWarehouses ?? []}
               disabled={put.isPending || cancelId === booking.id} allowCounter={!!booking.canConvert}
               gross={booking.lines.reduce((total, line) => total + BigInt(line.netVnd??String(BigInt(line.quantity) * BigInt(line.unitPriceVnd))), 0n)}
               onChanged={refresh}
               onSuccess={async code => { setFailure(''); setMessage('Đã ghi hóa đơn thử ' + code); await refresh(); }} />}
-          {booking.canConvertDelivery&&booking.customer&&booking.version&&editId!==booking.id&&<BookingDelivery key={booking.id+':'+booking.version} booking={{...booking,version:booking.version,customer:booking.customer}} warehouses={list.data.cashWarehouses??[]} onSuccess={async code=>{setMessage(code);await refresh();}}/>}
+          {booking.canConvertDelivery&&booking.customer&&booking.version&&editId!==booking.id&&<BookingDelivery key={'delivery:'+booking.id+':'+booking.version} booking={{...booking,version:booking.version,customer:booking.customer}} warehouses={list.data.cashWarehouses??[]} onSuccess={async code=>{setMessage(code);await refresh();}}/>}
           {cancelId === booking.id && <form className="form-fields" onSubmit={event => {
             event.preventDefault(); if (reason.trim()) submit({ type: 'cancel', id: booking.id });
           }}>
