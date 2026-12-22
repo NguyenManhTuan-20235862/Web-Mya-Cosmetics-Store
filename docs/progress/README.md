@@ -1,6 +1,6 @@
 # Tiến độ Store
 
-Sau nghiệm thu chặng 143 ngày 22/12/2026, chủ shop đã nghiệm thu **55/170 việc**. BE-05 chờ nghiệm thu, 80 việc đang làm và 34 việc chưa bắt đầu. Sáu việc trễ theo hạn gốc nằm trong [kế hoạch chặng 144–147](backend-checklist.md). Xem Schedule Store.xlsx ở thư mục tổng để theo dõi trạng thái từng mã.
+Ngày 22/12/2026, sau chặng 147, chủ shop đã nghiệm thu **59/170 việc**. BE-05 chờ nghiệm thu, 79 việc đang làm và 31 việc chưa bắt đầu. [OPS-03 và DATA-01](backend-checklist.md) còn mở để kiểm tra trên staging và dữ liệu thật. Xem Schedule Store.xlsx ở thư mục tổng để theo dõi từng mã.
 
 ## Checklist theo nghiệp vụ
 
