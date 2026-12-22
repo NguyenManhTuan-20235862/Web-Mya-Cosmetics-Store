@@ -14,3 +14,9 @@
 - [ ] FE-05 · Đối soát chi tiết và số dư khi có sổ công nợ nhà cung cấp.
 - [ ] TEST-03 · Đối chiếu toàn bộ tiêu chí và các ca hoãn trước khi đóng cụm. Xem [kết luận chặng 59](../archive/stages-35-63/stage-59-verification.md).
 - [ ] FE-04 · Kiểm quan hệ cha–con và thứ tự nhóm trên báo cáo có bộ lọc nhóm theo [TC-SGO-X10](goods-settings-checklist.md#L162).
+
+## Chặng 149.2 · Công nợ NCC (local, chưa nghiệm thu)
+
+- Theo xác nhận 23/12/2026, điều chỉnh giảm và chiết khấu không vượt nợ đang ghi sổ. Không tự ghi số dư đầu kỳ hay thay phiếu cũ; số âm là NCC nợ lại, không coi là nợ phải trả.
+- Migration 067 giữ dữ liệu phiếu cũ; sổ hợp nhất biến động phiếu nhập, trả, thanh toán, điều chỉnh và chiết khấu. Số dư lịch sử tính trước lọc. Số mua dùng snapshot chứng từ đã hoàn thành, kỳ theo ngày hoàn thành giờ Việt Nam. Nợ ghi nhận và tổng mua được ghi rõ chưa đối soát nguồn thật.
+- Admin bản thử cô lập: thanh toán dùng quỹ, một chứng từ và phiếu chi trong transaction; kiểm khóa, số dư, replay và audit. Không bật production. SUP-AC23–32, 39–41: kiểm API bằng supplier-debt.test.ts; UI chưa chạy Chromium riêng. DATA-01 và số dư thật còn mở.

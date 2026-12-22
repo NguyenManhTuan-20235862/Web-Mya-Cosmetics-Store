@@ -1,0 +1,84 @@
+import {createHash,randomUUID} from 'node:crypto';
+import {afterAll,beforeAll,expect,it} from 'vitest';
+import {createApp} from '../../apps/server/src/bootstrap/app.js';
+import {makeDb,sql} from '../../apps/server/src/platform/db.js';
+import {migrations} from '../../apps/server/src/platform/migrations.js';
+import {Storage} from '../../apps/server/src/platform/storage.js';
+import {postWorkspaceReceipt} from '../../apps/server/src/modules/receiving/receipt-workspace-post.js';
+import {createManualVoucher} from '../../apps/server/src/modules/cashbook/workflow.js';
+import type {Config} from '../../apps/server/src/platform/config.js';
+const namespace='supplier_debt_'+randomUUID().replaceAll('-','');
+let root:ReturnType<typeof makeDb>,db:ReturnType<typeof makeDb>,app:Awaited<ReturnType<typeof createApp>>,storage:Storage;
+let supplier:string,actor:string,fund:string,bank:string,warehouse:string,product:string,unit:string,adminCookie:string,staffCookie:string;
+const origin='http://localhost:5173';
+async function login(role:'ADMIN'|'STAFF'){
+ const u=await db.insertInto('users').values({issuer:'test',subject:randomUUID(),role,display_name:role}).returning('id').executeTakeFirstOrThrow();
+ const token=randomUUID();await db.insertInto('sessions').values({user_id:u.id,token_hash:createHash('sha256').update(token).digest('hex'),expires_at:new Date(Date.now()+600000)}).execute();
+ if(role==='STAFF')await db.insertInto('user_permissions').values({user_id:u.id,permission_code:'supplier.view'}).execute();
+ return {id:u.id,cookie:'mya_session='+token};
+}
+async function receipt(code:string,workspace:boolean){
+ const row=await db.insertInto('purchase_receipts').values({code,status:'DRAFT',warehouse_id:warehouse,supplier_id:supplier,supplier_name:'NCC',note:'',created_by:actor,completed_at:null,workspace}).returning('id').executeTakeFirstOrThrow();
+ await db.insertInto('purchase_receipt_lines').values({receipt_id:row.id,product_id:product,sku_snapshot:'DEBT-SKU',name_snapshot:'SKU',quantity:1,unit_price_minor:'100',unit_id:unit,unit_name:'Cái',position:1}).execute();
+ if(workspace)await postWorkspaceReceipt(db,row.id,{id:actor,editOthers:true,viewOthers:true,pay:true},{expectedVersion:1,operationId:randomUUID()});
+ else{
+  await db.updateTable('purchase_receipts').set({status:'COMPLETED',completed_at:new Date('2025-01-01')}).where('id','=',row.id).execute();
+  await db.insertInto('documents').values({receipt_id:row.id,status:'PENDING',snapshot:JSON.stringify({totalMinor:'100'}),object_key:null,sha256:null}).execute();
+ }
+ return row.id;
+}
+beforeAll(async()=>{
+ const url=new URL(process.env.TEST_DATABASE_URL??'postgresql://mya_dev:mya_dev_local@127.0.0.1:55432/mya_test');
+ if(url.hostname!=='127.0.0.1'||!url.pathname.endsWith('_test'))throw Error('Only isolated test database allowed');
+ root=makeDb(url.href);await root.schema.createSchema(namespace).execute();url.searchParams.set('options','-c search_path='+namespace);db=makeDb(url.href);
+ for(const [name,m] of Object.entries(migrations)){if(name==='067_supplier_debt_ledger')break;await db.transaction().execute(trx=>m.up(trx as unknown as Parameters<typeof m.up>[0]));}
+ const admin=await login('ADMIN');actor=admin.id;adminCookie=admin.cookie;staffCookie=(await login('STAFF')).cookie;
+ supplier=(await db.insertInto('suppliers').values({name:'NCC thử'}).returning('id').executeTakeFirstOrThrow()).id;
+ warehouse=(await db.insertInto('warehouses').values({code:'DEBT',name:'Kho thử'}).returning('id').executeTakeFirstOrThrow()).id;
+ unit=(await db.insertInto('units').values({name:'Cái',normalized_name:'cái'}).returning('id').executeTakeFirstOrThrow()).id;
+ product=(await db.insertInto('products').values({sku:'DEBT-SKU',name:'SKU',base_unit_id:unit}).returning('id').executeTakeFirstOrThrow()).id;
+ fund=(await sql<{id:string}>`insert into cashbook_cash_accounts(warehouse_id,name) values(${warehouse},'Quỹ tiền mặt') returning id`.execute(db)).rows[0]!.id;
+ bank=(await sql<{id:string}>`insert into cashbook_cash_accounts(kind,name,bank_code,bank_number,holder) values('BANK','Quỹ bank','VCB','00001','Test') returning id`.execute(db)).rows[0]!.id;
+ const old=await receipt('PN-LEGACY',false);
+ const before=await db.selectFrom('documents').select('snapshot').where('receipt_id','=',old).executeTakeFirstOrThrow();
+ const stock=await db.selectFrom('stock_balances').selectAll().execute();
+ const m=migrations['067_supplier_debt_ledger'];await db.transaction().execute(trx=>m.up(trx as unknown as Parameters<typeof m.up>[0]));
+ expect(await db.selectFrom('documents').select('snapshot').where('receipt_id','=',old).executeTakeFirstOrThrow()).toEqual(before);
+ expect(await db.selectFrom('stock_balances').selectAll().execute()).toEqual(stock);
+ await receipt('PN-NEW',true);
+ for(const accountId of [fund,bank])await createManualVoucher(db,actor,{requestId:randomUUID(),confirmed:true,amountVnd:'1000',note:'Fixture',accountId,direction:'receipt',counterparty:'Fixture'});
+ const env:Config={NODE_ENV:'test',LOCAL_POS_FIXTURE:'1',APP_ORIGIN:origin,API_HOST:'127.0.0.1',PORT:3000,DATABASE_URL:url.href,OIDC_ISSUER:'http://localhost/test',OIDC_CLIENT_ID:'test',OIDC_CLIENT_SECRET:'test',S3_REGION:'us-east-1',S3_BUCKET:'unused-debt',PINO_LEVEL:'silent',WORKER_CONCURRENCY:1};
+ storage=new Storage(env);app=await createApp(env,db,storage);await app.init();
+});
+afterAll(async()=>{await app?.close();storage?.destroy();await db?.destroy();if(root){await root.schema.dropSchema(namespace).ifExists().cascade().execute();await root.destroy();}});
+const url=()=>'/api/v1/suppliers/'+supplier+'/debt';
+const get=(path=url(),cookie=adminCookie)=>app.inject({method:'GET',url:path,headers:{cookie}});
+const post=(body:object,cookie=adminCookie)=>app.inject({method:'POST',url:url(),payload:body,headers:{cookie,origin}});
+it('shows legacy purchase amount but never invents old debt or verified opening; enforces Admin',async()=>{
+ const r=await get();expect(r.statusCode,r.body).toBe(200);expect(r.json()).toMatchObject({debtVnd:'100',grossVnd:'200',openingVerified:false,legacyUnverified:true});
+ expect((await get(url(),staffCookie)).statusCode).toBe(403);
+ expect((await get(url(),'' )).statusCode).toBe(401);
+ const finance=await get('/api/v1/supplier-finance?pageSize=1&from=2025-01-01&to=2025-01-31');
+ expect(finance.statusCode,finance.body).toBe(200);expect(finance.json().totals).toMatchObject({grossVnd:'100',debtVnd:'100'});
+});
+it('SUP-AC23–32: partial and full cash/bank payment, no replay or overpayment, adjustments and discount, filtered balance',async()=>{
+ const input={kind:'PAYMENT',amountVnd:'30',expectedDebtVnd:'100',accountId:fund,requestId:randomUUID(),reason:'Trả nợ',confirmed:true};
+ const r=await post(input);expect(r.statusCode,r.body).toBe(200);expect(r.json().balanceVnd).toBe('70');
+ expect((await post(input)).json()).toEqual(r.json());
+ expect((await post({...input,amountVnd:'31'})).statusCode).toBe(409);
+ expect((await post({...input,requestId:randomUUID(),amountVnd:'71',expectedDebtVnd:'70'})).statusCode).toBe(422);
+ expect((await post({...input,requestId:randomUUID(),expectedDebtVnd:'100'})).statusCode).toBe(409);
+ expect((await post({...input,requestId:randomUUID(),amountVnd:'0',expectedDebtVnd:'70'})).statusCode).toBe(422);
+ expect((await post({...input,requestId:randomUUID(),amountVnd:'-1',expectedDebtVnd:'70'})).statusCode).toBe(422);
+ const adj={kind:'ADJUSTMENT',amountVnd:'5',expectedDebtVnd:'70',reason:'Bổ sung',confirmed:true,requestId:randomUUID(),direction:'increase'};
+ expect((await post({...adj,reason:''})).statusCode).toBe(422);expect((await post({...adj,confirmed:false})).statusCode).toBe(422);
+ expect((await post(adj)).json().balanceVnd).toBe('75');
+ expect((await post({...adj,amountVnd:'3',expectedDebtVnd:'75',direction:'decrease',requestId:randomUUID()})).json().balanceVnd).toBe('72');
+ const disc={kind:'DISCOUNT',amountVnd:'1',expectedDebtVnd:'72',reason:'Chiết khấu',confirmed:true,requestId:randomUUID()};
+ expect((await post(disc)).json().balanceVnd).toBe('71');
+ expect((await post({...disc,amountVnd:'72',expectedDebtVnd:'71',requestId:randomUUID()})).statusCode).toBe(422);
+ expect((await post({...input,amountVnd:'71',expectedDebtVnd:'71',accountId:bank,requestId:randomUUID()})).json().balanceVnd).toBe('0');
+ const balance=await get(url()+'?kind=PAYMENT');expect(balance.json().items.map((x:{balanceVnd:string})=>x.balanceVnd)).toEqual(['0','70']);
+ const ledger=await sql<{n:number;amount:string}>`select count(*)::int n,sum(amount_vnd)::text amount from supplier_debt_ledger where supplier_id=${supplier}`.execute(db);expect(ledger.rows[0]).toEqual({n:6,amount:'0'});
+ const vouchers=await sql<{n:number;amount:string}>`select count(*)::int n,sum(amount_vnd)::text amount from cashbook_cash_entries where entry_kind='SUPPLIER_PAYMENT'`.execute(db);expect(vouchers.rows[0]).toEqual({n:2,amount:'-101'});
+});

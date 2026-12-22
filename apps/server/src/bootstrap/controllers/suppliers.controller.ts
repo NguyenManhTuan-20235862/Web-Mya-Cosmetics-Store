@@ -1,3 +1,4 @@
+import { listSupplierDebt, postSupplierDebt, supplierDebtInput, supplierDebtQuery, supplierFinance, supplierFinanceQuery } from '../../modules/parties/supplier-debt.js';
 import { Body, Controller, Get, HttpCode, Inject, Param, Patch, Post, Put, Query, Req, Res } from '@nestjs/common';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { type Kysely } from 'kysely';
@@ -9,14 +10,15 @@ import { createSupplier, createSupplierGroup, listSupplierGroups, listSuppliers,
 import { listPurchaseReturns, purchaseReturnHistoryQuery } from '../../modules/receiving/purchase-return-directory.js';
 import { listSupplierReceiptHistory, supplierReceiptHistoryQuery } from '../../modules/receiving/receipts.js';
 import type { Schema } from '../../platform/db.js';
-import { parse } from '../../platform/problem.js';
-import { DB, AUTH } from '../tokens.js';
+import { parse, Problem } from '../../platform/problem.js';
+import { DB, AUTH, LOCAL_BOOKING_POS } from '../tokens.js';
 
 @Controller()
 export class SuppliersController {
   constructor(
     @Inject(DB) private readonly db: Kysely<Schema>,
     @Inject(AUTH) private readonly auth: Auth,
+    @Inject(LOCAL_BOOKING_POS) private readonly localBookingPos: boolean,
   ) {}
 
   @Get('api/v1/suppliers') async supplierList(@Req() req: FastifyRequest, @Query() query: unknown) {
@@ -42,6 +44,32 @@ export class SuppliersController {
       hasPermission(actor, 'purchase.view.others') ? undefined : actor.id);
   }
 
+
+  private async debtAdmin(req: FastifyRequest, write=false) {
+    if(!this.localBookingPos) throw new Problem(404,'SUPPLIER_DEBT_DISABLED','Sổ nợ chỉ bật trên bản thử cô lập.');
+    if(write)this.auth.checkOrigin(req);
+    const actor=await this.auth.require(req,'supplier.view');
+    requireAdmin(actor);
+    return actor;
+  }
+
+  @Get('api/v1/supplier-finance')
+  async finance(@Req() req: FastifyRequest,@Query() query:unknown) {
+    await this.debtAdmin(req);
+    return supplierFinance(this.db,parse(supplierFinanceQuery,query));
+  }
+
+  @Get('api/v1/suppliers/:id/debt')
+  async supplierDebt(@Req() req:FastifyRequest,@Param('id') id:string,@Query() query:unknown) {
+    await this.debtAdmin(req);
+    return listSupplierDebt(this.db,parse(z.uuid(),id),parse(supplierDebtQuery,query));
+  }
+
+  @Post('api/v1/suppliers/:id/debt') @HttpCode(200)
+  async supplierDebtPost(@Req() req:FastifyRequest,@Param('id') id:string,@Body() body:unknown) {
+    const actor=await this.debtAdmin(req,true);
+    return postSupplierDebt(this.db,actor.id,parse(z.uuid(),id),parse(supplierDebtInput,body));
+  }
 
   @Get('api/v1/suppliers/:id') async supplierDetail(@Req() req: FastifyRequest, @Param('id') id: string) {
     const actor = await this.auth.require(req, 'supplier.view');

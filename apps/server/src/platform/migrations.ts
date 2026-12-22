@@ -1,3 +1,4 @@
+import { up as supplierDebtLedger, down as rollbackSupplierDebtLedger } from '../../migrations/067-supplier-debt-ledger.js';
 import { up as bookingDeposits, down as rollbackBookingDeposits } from '../../migrations/051-cashbook-booking-deposits.js';
 import { up as cashbookVouchers, down as rollbackCashbookVouchers } from '../../migrations/050-cashbook-vouchers.js';
 import { up as cashbookAccounts, down as rollbackCashbookAccounts } from '../../migrations/049-cashbook-accounts.js';
@@ -137,6 +138,7 @@ export const migrations = {
   '063_employee_status_requests': { up: employeeStatus, down: rollbackEmployeeStatus },
   '064_daily_report_permissions': { up: dailyReportPermissions, down: rollbackDailyReportPermissions },
   '065_catalog_search_trgm': { up: catalogSearchIndexes, down: rollbackCatalogSearchIndexes },
+  '067_supplier_debt_ledger': { up: supplierDebtLedger, down: rollbackSupplierDebtLedger },
 };
 
 export async function migrate(db: Kysely<Schema>, migrationTableSchema?: string) {
