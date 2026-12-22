@@ -13,7 +13,7 @@ function initial() {
 }
 const fields=[['code','Mã hóa đơn'],['bookingCode','Mã phiếu đặt'],['product','Mã / tên hàng'],['customer','Mã / tên khách'],
   ['from','Từ ngày'],['to','Đến ngày']] as const;
-export function InvoiceDirectory() {
+export function InvoiceDirectory({canSell=true,canDelivery=true,canPrint=true,canReadBookingLink=true}:{canSell?:boolean;canDelivery?:boolean;canPrint?:boolean;canReadBookingLink?:boolean}) {
   const [params]=useSearchParams();
   const [filters,update]=useState(()=>{
     const code=params.get('code')?.slice(0,100);
@@ -34,8 +34,8 @@ export function InvoiceDirectory() {
     return r.data;
   }});
   function go(p:number){setPage(p);select(undefined);}
-  return <main className="card"><h1>Hóa đơn</h1><Link to="/orders/pos">Bán hàng POS</Link>{' · '}<Link to="/orders/shipments">Hóa đơn giao hàng / Vận đơn</Link><p>Dữ liệu bán tại quầy trên môi trường thử.</p>
-    <div className="form-fields">{fields.map(([key,label])=><label key={key} className="field">{label}<input value={filters[key]}
+  return <main className="card"><h1>Hóa đơn</h1>{canSell&&<Link to="/orders/pos">Bán hàng POS</Link>}{canDelivery&&<> {' · '}<Link to="/orders/shipments">Hóa đơn giao hàng / Vận đơn</Link></>}<p>Dữ liệu bán tại quầy trên môi trường thử.</p>
+    <div className="form-fields">{fields.filter(([key])=>canReadBookingLink||key!=='bookingCode').map(([key,label])=><label key={key} className="field">{label}<input value={filters[key]}
       type={key==='from'||key==='to'?'date':'text'} maxLength={100}
       onChange={e=>{update({...filters,[key]:e.target.value});go(1);}}/></label>)}
       <label className="field">Dòng mỗi trang<select value={pageSize} onChange={e=>{setSize(Number(e.target.value) as typeof pageSize);go(1);}}>
@@ -57,7 +57,7 @@ export function InvoiceDirectory() {
       <ul>{detail.data.lines.map(l=><li key={l.id}>{l.sku} · {l.name} · {l.quantity} {l.unitName} × {formatVnd(l.unitPriceVnd)}</li>)}</ul>
       <strong>Tổng tiền: {formatVnd(detail.data.totalVnd)}</strong>
       {detail.data.receivableVnd&&<p>Còn phải thu theo hóa đơn: {formatVnd(detail.data.receivableVnd)}</p>}
-      <p><Link to={invoiceWorkspacePath+'/'+id+'/print/k80'}>In K80</Link>{' · '}<Link to={invoiceWorkspacePath+'/'+id+'/print/a4'}>In A4</Link></p></>}
+      {canPrint&&<p><Link to={invoiceWorkspacePath+'/'+id+'/print/k80'}>In K80</Link>{' · '}<Link to={invoiceWorkspacePath+'/'+id+'/print/a4'}>In A4</Link></p>}</>}
     </section>}
   </main>;
 }

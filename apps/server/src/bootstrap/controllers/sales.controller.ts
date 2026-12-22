@@ -9,7 +9,7 @@ import { Body, Controller, Get, Header, HttpCode, Inject, Param, Post, Query, Re
 import type { FastifyRequest } from 'fastify';
 import { type Kysely } from 'kysely';
 import { z } from 'zod';
-import { requireAdmin } from '../../modules/identity/permissions.js';
+import { hasPermission, requireAdmin, requirePermissions, forbidden } from '../../modules/identity/permissions.js';
 import type { Auth } from '../../modules/identity/session.js';
 import type { Schema } from '../../platform/db.js';
 import { parse, Problem } from '../../platform/problem.js';
@@ -31,28 +31,43 @@ export class SalesController {
     return actor;
   }
 
+  private async counterAccess(req: FastifyRequest, writes = false) {
+    if (!this.localBookingPos) throw new Problem(404, 'INVOICE_DISABLED', 'Hóa đơn chỉ bật trên môi trường thử cô lập.');
+    if (writes) this.auth.checkOrigin(req);
+    const actor = await this.auth.require(req);
+    requirePermissions(actor,'invoice.view','product.view','product.saleprice.view','customer.view','finance.revenue.view');
+    return actor;
+  }
+  private async counterCheckout(req: FastifyRequest, writes = false) {
+    const actor = await this.counterAccess(req,writes);
+    requirePermissions(actor,'invoice.create','invoice.payment.collect');
+    return actor;
+  }
+
   @Post('api/v1/pos/checkout') @HttpCode(200) @Header('Cache-Control','no-store')
   async postPosCheckout(@Req() req: FastifyRequest,@Body() body:unknown) {
-    const actor=await this.invoiceAdmin(req,true);
-    return checkoutPos(this.db,actor.id,parse(posCheckoutInput,body));
+    const actor=await this.counterCheckout(req,true);
+    const input=parse(posCheckoutInput,body);
+    if(actor.role!=='ADMIN' && input.allowReceivable) throw forbidden();
+    return checkoutPos(this.db,actor.id,input);
   }
 
 
   @Get('api/v1/pos/options') @Header('Cache-Control','no-store')
   async posChoices(@Req() req: FastifyRequest) {
-    await this.invoiceAdmin(req);
+    await this.counterCheckout(req);
     return posOptions(this.db);
   }
 
   @Get('api/v1/pos/items') @Header('Cache-Control','no-store')
   async posItemChoices(@Req() req: FastifyRequest,@Query() query:unknown) {
-    await this.invoiceAdmin(req);
+    await this.counterCheckout(req);
     return posItems(this.db,parse(posItemQuery,query));
   }
 
   @Get('api/v1/pos/customers') @Header('Cache-Control','no-store')
   async posCustomerChoices(@Req() req: FastifyRequest,@Query() query:unknown) {
-    await this.invoiceAdmin(req);
+    await this.counterCheckout(req);
     return posCustomers(this.db,parse(posCustomerQuery,query).q);
   }
 
@@ -88,8 +103,13 @@ export class SalesController {
 
   @Get('api/v1/invoices') @Header('Cache-Control','no-store')
   async invoices(@Req() req: FastifyRequest, @Query() query: unknown) {
-    await this.invoiceAdmin(req);
-    return listInvoices(this.db,parse(invoiceQuery,query));
+    const actor=await this.counterAccess(req);
+    const scope=hasPermission(actor,'invoice.view.others')?undefined:actor.id;
+    const parsed=parse(invoiceQuery,query);
+    const canReadBookingLink=hasPermission(actor,'booking.view')&&hasPermission(actor,'booking.view.others');
+    if(parsed.bookingCode&&!canReadBookingLink) throw forbidden();
+    const result=await listInvoices(this.db,parsed,scope);
+    return canReadBookingLink?result:{...result,items:result.items.map(row=>({...row,bookingCode:null}))};
   }
 
   @Get('api/v1/invoices/:id/sales-return-options') @Header('Cache-Control','no-store')
@@ -100,7 +120,10 @@ export class SalesController {
 
   @Get('api/v1/invoices/:id') @Header('Cache-Control','no-store')
   async invoice(@Req() req: FastifyRequest,@Param('id') id: string) {
-    await this.invoiceAdmin(req);
-    return readInvoice(this.db,parse(z.uuid(),id));
+    const actor=await this.counterAccess(req);
+    const scope=hasPermission(actor,'invoice.view.others')?undefined:actor.id;
+    const invoice=await readInvoice(this.db,parse(z.uuid(),id),scope);
+    const canReadBookingLink=hasPermission(actor,'booking.view')&&hasPermission(actor,'booking.view.others');
+    return actor.role==='ADMIN'?invoice:{...invoice,receivableVnd:null,bookingCode:canReadBookingLink?invoice.bookingCode:null};
   }
 }

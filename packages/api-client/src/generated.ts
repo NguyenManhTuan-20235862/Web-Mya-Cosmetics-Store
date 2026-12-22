@@ -1115,7 +1115,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Đối chiếu giá và hệ số quy đổi đã chọn với dữ liệu đã khóa trước khi ghi hóa đơn. Nếu hệ số thay đổi, trả 409 POS_FACTOR_CHANGED và yêu cầu chọn lại hàng. */
+        /** @description Đối chiếu giá và hệ số quy đổi đã chọn với dữ liệu đã khóa trước khi ghi hóa đơn. Nếu hệ số thay đổi, trả 409 POS_FACTOR_CHANGED và yêu cầu chọn lại hàng. Staff cần quyền bán và thu tiền tại quầy; chưa được ghi phải thu. Chỉ bật trong môi trường thử cô lập. */
         post: operations["checkoutPos"];
         delete?: never;
         options?: never;
@@ -1130,6 +1130,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** @description Admin hoặc Staff được cấp quyền bán và thu tiền tại quầy, chỉ trong môi trường thử cô lập. */
         get: operations["posOptions"];
         put?: never;
         post?: never;
@@ -1146,6 +1147,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** @description Admin hoặc Staff được cấp quyền bán và thu tiền tại quầy, chỉ trong môi trường thử cô lập. */
         get: operations["posItems"];
         put?: never;
         post?: never;
@@ -1162,6 +1164,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** @description Admin hoặc Staff được cấp quyền bán và thu tiền tại quầy, chỉ trong môi trường thử cô lập. */
         get: operations["posCustomers"];
         put?: never;
         post?: never;
@@ -1258,6 +1261,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** @description Admin hoặc Staff có quyền xem hóa đơn, sản phẩm, giá bán, khách hàng và doanh thu. Staff chỉ xem hóa đơn của mình nếu không có invoice.view.others; không trả số phải thu cho Staff. */
         get: operations["listInvoices"];
         put?: never;
         post?: never;
@@ -1274,6 +1278,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** @description Admin hoặc Staff có quyền xem hóa đơn, sản phẩm, giá bán, khách hàng và doanh thu. Staff chỉ xem hóa đơn của mình nếu không có invoice.view.others; không trả số phải thu cho Staff. */
         get: operations["readInvoice"];
         put?: never;
         post?: never;
