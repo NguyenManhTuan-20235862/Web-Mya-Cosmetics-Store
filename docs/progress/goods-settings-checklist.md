@@ -117,7 +117,7 @@ Bằng chứng Thuộc tính: [Kiểm thử Chặng 36](stage-36-verification.md
 - [x] **SGO079** · Đã kiểm chặng 38 · Bỏ sản xuất hàng hóa.
 - [x] **SGO080** · Đã kiểm chặng 38 · Bỏ quản lý nguyên liệu và định mức sản xuất.
 - [x] **SGO081** · Đã kiểm chặng 38 · Bỏ phân quyền nhân viên theo từng nhóm hàng.
-- [x] **SGO082** · Đã kiểm cục bộ · Admin quản lý quyền theo module và thao tác trên màn thật. Chromium và API xác nhận Staff được cấp rồi bị thu hồi quyền Hàng hóa trong cùng phiên; Thiết lập vẫn chỉ dành cho chủ shop. Chờ nghiệm thu.
+- [x] **SGO082** · Đã kiểm cục bộ · Admin quản lý quyền theo module và thao tác trên màn thật. Chromium và API xác nhận Staff được cấp rồi bị thu hồi quyền Hàng hóa trong cùng phiên; Thiết lập vẫn chỉ dành cho chủ shop. Chủ shop đã nghiệm thu luồng này trong FE-27 tại [chặng 141](stage-141-schedule-checklist.md).
 
 ## J. Thiết lập khác
 

@@ -1,6 +1,8 @@
-# Chặng 135 · Bàn giao nền báo cáo thử
+# Chặng 135 · Nghiệm thu nền báo cáo thử
 
-Nhánh `feature/store-report-foundation`, làm từ `9073e77`. Phạm vi [thiết kế ARC-06](stage-131-report-foundation.md) và [API-05](stage-132-report-api-contract.md) chỉ gồm nền thử. Không khai báo hoàn tất Báo cáo cuối ngày hoặc SEC-04 production.
+- [x] Chủ shop nghiệm thu chặng 131–135 ngày 22/12/2026. [PR #35](https://github.com/NguyenManhTuan-20235862/Web-Mya-Cosmetics-Store/pull/35) đạt [CI](https://github.com/NguyenManhTuan-20235862/Web-Mya-Cosmetics-Store/actions/runs/50876117797) tại 74d6d0f, merge 975d012.
+- [x] BE-22 đạt tiêu chí trên báo cáo mẫu, gồm chống công thức, kiểm quyền và xuất dữ liệu. Xem [thiết kế](stage-131-report-foundation.md) và [hợp đồng](stage-132-report-api-contract.md).
+- [ ] ARC-06, API-05, FE-19 và SEC-04 tiếp tục theo dõi phạm vi dùng chung, báo cáo còn lại và quyền theo nguồn.
 
 | Chặng | Kết quả |
 | --- | --- |

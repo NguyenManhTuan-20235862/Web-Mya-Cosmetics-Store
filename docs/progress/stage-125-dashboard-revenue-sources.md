@@ -49,5 +49,5 @@ Chạy lại `corepack pnpm exec vitest run tests/integration/invoice-pos.test.t
 
 - [x] Đối chiếu BR-REV, ADR, migration và nguồn POS, cọc, COD, trả hàng; phân biệt rõ ba cơ sở.
 - [x] Chốt bản đồ nguồn, khóa chống đếm trùng, cắt kỳ, trạng thái thiếu nguồn và ca bàn giao.
-- [ ] Chặng 126–127: triển khai phép tổng hợp đọc, kiểm payload/ACL, đối soát PostgreSQL cùng fixture và cùng tổng cho ba chế độ biểu đồ.
+- [x] Chặng 126–127 đã kiểm payload, quyền và tổng ba chế độ biểu đồ trên PostgreSQL thử. Chủ shop nghiệm thu phạm vi thử ngày 21/12/2026. Xem [bằng chứng](stage-130-dashboard-acceptance.md).
 - [ ] Không đóng toàn bộ DEP-DASH-001/002/003/009/011: còn dữ liệu cũ, thu nợ theo hóa đơn, COD có phí, hoàn sau COD, phạm vi Staff, kỳ gốc âm và tháng lệch ngày. Không đóng BE-20/FE-18 hay nghiệm thu live ở chặng này.

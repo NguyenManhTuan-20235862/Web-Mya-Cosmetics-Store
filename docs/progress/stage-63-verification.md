@@ -1,6 +1,6 @@
 # Chặng 63 · Kiểm phân quyền và thu hồi quyền
 
-**Đã hoàn thành kiểm thử kỹ thuật chặng 62–63 ngày 18/12/2026.** [PR #10](https://github.com/NguyenManhTuan-20235862/Web-Mya-Cosmetics-Store/pull/10) đã merge vào `main` tại `cd26f95`. Chờ chủ shop xác nhận nghiệm thu. Chưa deploy.
+**Đã hoàn thành kiểm thử kỹ thuật chặng 62–63 ngày 18/12/2026.** [PR #10](https://github.com/NguyenManhTuan-20235862/Web-Mya-Cosmetics-Store/pull/10) đã merge vào `main` tại `cd26f95`. Chủ shop đã nghiệm thu FE-27 ngày 22/12/2026 tại [chặng 141](stage-141-schedule-checklist.md), gồm cấp và thu hồi quyền trong phiên Staff đang mở. Chưa deploy.
 
 - [CI trên 7521490](https://github.com/NguyenManhTuan-20235862/Web-Mya-Cosmetics-Store/actions/runs/50207279229) đạt lint, kiểm tra kiểu, build, unit, tích hợp, 139 UI và hai bản dựng Docker. E2E chung đạt 17, bỏ qua 16. Ca cấp và thu hồi quyền chạy riêng đạt 1/1 trên DB trống. CI báo lỗi nếu bước này thiếu cấu hình.
 - Trên máy, 40/40 unit, 214/214 tích hợp chạy tuần tự với PostgreSQL dùng ICU, 4/4 UI phân quyền và 1/1 E2E thật đã đạt. Khi chạy song song có một lần lỗi dựng schema Kiểm kho.

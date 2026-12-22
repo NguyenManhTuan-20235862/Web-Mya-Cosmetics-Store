@@ -1,6 +1,6 @@
 # Chặng 131 · ARC-06 · Nền báo cáo dùng chung
 
-**Thiết kế kỹ thuật, chưa triển khai.** Mốc đọc `9073e77`, sau khi PR Dashboard #33/#34 có trên main. Schedule Store.xlsx tab Chi tiết: ARC-06 dòng 99; BE-22 128; API-05 131; FE-19 134; SEC-04 136; BE-23 141; FE-20 147. Cả bảy mục vẫn «Chưa bắt đầu» trong workbook đọc ngày 22/12/2026 (giờ Việt Nam); không cập nhật workbook ở chặng này. Lộ trình #35/#36 là dự kiến; không tự gán số PR.
+**Chủ shop đã nghiệm thu phạm vi thử chặng 131–139 ngày 22/12/2026.** Thiết kế dưới đây ghi nhận mốc 9073e77. Xem [nền báo cáo](stage-135-report-foundation-acceptance.md) và [Báo cáo cuối ngày](stage-139-daily-report-acceptance.md) để đối chiếu phần đã kiểm và các mục còn mở.
 
 ## 1. Phạm vi và thứ tự ưu tiên
 
@@ -49,5 +49,5 @@ Nguồn bán/tiền/RET/giao ở mốc này có phần chạy dưới cổng th�
 
 - [x] Xác minh lịch, baseline main, đặc tả, ADR và điểm vào hiện tại.
 - [x] Tách cơ sở ngày, map nguồn/permission/coverage, thiết kế snapshot và trace AC/TC.
-- [ ] 132–139: hợp đồng thực thi, engine/viewer và 3 mối quan tâm; kiểm thử PostgreSQL và Chromium, đối chiếu chứng từ, không suy nghiệm thu production.
+- [x] 132–139: hợp đồng thực thi, engine/viewer và 3 mối quan tâm; kiểm thử PostgreSQL và Chromium, đối chiếu chứng từ, không suy nghiệm thu production.
 - [ ] BE-21 HH36 và ARC-07/PM-18 theo dõi riêng. Không đóng các gate dữ liệu hoặc tác vụ Schedule chỉ vì thiết kế có tài liệu.

@@ -1,5 +1,11 @@
 # Chặng 139 · Đối soát Báo cáo cuối ngày
 
+## Nghiệm thu ngày 22/12/2026
+
+- [x] Chủ shop nghiệm thu chặng 131–139 trên môi trường thử. [PR #36](https://github.com/NguyenManhTuan-20235862/Web-Mya-Cosmetics-Store/pull/36) đạt [CI](https://github.com/NguyenManhTuan-20235862/Web-Mya-Cosmetics-Store/actions/runs/50876707308) tại 8ffafcd, merge e388fbe sau [PR #35](stage-135-report-foundation-acceptance.md).
+- [x] Đã đối soát Bán hàng, Hàng hóa và Thu chi của REPORT-001. Bằng chứng sau sửa ở cuối trang.
+- [x] Schedule đã cập nhật các dòng 99, 125, 128, 131, 134, 136, 141, 147 và 155. BE-22 đạt nghiệm thu bản thử. Các mục còn lại tiếp tục theo dõi phạm vi chưa kiểm.
+
 ## Phạm vi thử
 - Chặng 136–138 nối ba chế độ tại `/reports`: Bán hàng, Hàng hóa, Thu chi. Report Viewer giữ cùng bộ dòng, tổng và kỳ giữa bảng, biểu đồ, Excel/CSV, PDF và bản in. Tìm trong kết quả không sửa tổng cả kỳ.
 - API chỉ bật khi fixture POS chạy trên PostgreSQL loopback với cơ sở dữ liệu thử. Không dùng dữ liệu vận hành; không ghi kho, Sổ quỹ, công nợ hoặc hóa đơn. Xuất/in ghi nhật ký thao tác trong môi trường thử.
@@ -21,7 +27,7 @@
 
 ## Phần giữ mở
 - Bộ lọc nghiệp vụ theo khách, nhân viên và phương thức bán/thanh toán, danh sách chứng từ liên kết sâu, và các cột không có nguồn đã chốt chưa nằm trong lượt nghiệm thu này. Không suy luận phân bổ COD từng phần khi có phí, công nợ lịch sử hoặc số dư đầu/cuối quỹ.
-- Chưa xác minh dữ liệu lịch sử, tải ở quy mô vận hành, máy in vật lý hoặc nghiệm thu chủ shop. Không nâng trạng thái BE-23/FE-20, SEC-04 hay phát hành báo cáo vận hành dựa trên bản thử này.
+- [ ] Còn kiểm dữ liệu lịch sử, tải ở quy mô vận hành và máy in vật lý. BE-23, FE-20 và SEC-04 còn mở. Chưa triển khai production.
 - Hai báo cáo riêng Bán hàng (REPORT-002) và Hàng hóa (REPORT-004) ngoài phạm vi; không nhầm với hai chế độ của REPORT-001.
 
 ## Hồi quy sau đồng bộ nhánh nền 74d6d0f

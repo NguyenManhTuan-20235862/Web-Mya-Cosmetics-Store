@@ -1,6 +1,6 @@
 # Chặng 7 · API danh mục hàng hóa · 16/12/2026
 
-**Đã kiểm tra phần danh mục của BE-04/API-02, chờ chủ shop nghiệm thu. Chưa deploy.**
+**Chủ shop đã nghiệm thu BE-04 ngày 22/12/2026.** API-02 còn mở để đối chiếu hợp đồng. Xem [chặng 141](stage-141-schedule-checklist.md). Chưa deploy.
 
 - [API Thiết lập Hàng hóa](../openapi.yaml) đọc, tạo, sửa, xóa nhóm hàng, thương hiệu, vị trí. Nhóm có thể đổi cha và đổi thứ tự cùng cấp; bộ lọc hàng hóa dùng thứ tự mới. Số SKU là số được gán trực tiếp, theo quyền xem hàng đang/ngừng bán.
 - Staff có quyền tạo hoặc sửa hàng được tạo nhanh; Admin sửa, chuyển cha, sắp xếp và xóa. Lệnh ghi kiểm Origin và ghi nhật ký trước/sau trong cùng transaction. Dùng schema DB-03, không có migration mới và không thay đổi tồn hoặc chứng từ.

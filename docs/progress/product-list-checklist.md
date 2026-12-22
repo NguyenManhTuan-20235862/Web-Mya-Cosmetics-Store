@@ -23,7 +23,7 @@ Xem [bằng chứng và điều kiện nghiệm thu từng mục](hang-hoa-accep
 
 **Chặng 6 · 16/12/2026** — Chủ shop đã nghiệm thu DB-14 và HH22. Đã kiểm chứng **24/44 HH**. [Báo cáo kiểm tra](stage-6-verification.md).
 
-**Chặng 7 · 16/12/2026** — API nhóm hàng, thương hiệu, vị trí của BE-04/API-02 đã kiểm tra, chờ nghiệm thu phần danh mục. HH20/FE-03 chưa nối giao diện; giữ **24/44 HH**. [Báo cáo kiểm tra](stage-7-verification.md).
+**Chặng 7 · 16/12/2026** — API nhóm hàng, thương hiệu, vị trí của BE-04/API-02 đã kiểm tra, BE-04 đã được nghiệm thu tại [chặng 141](stage-141-schedule-checklist.md), API-02 còn mở. Tại chặng 7, HH20/FE-03 chưa nối giao diện; giữ **24/44 HH**. [Báo cáo kiểm tra](stage-7-verification.md).
 
 **Chặng 8 · 16/12/2026** — Đã nối và kiểm tra form tạo/sửa nhóm hàng, thương hiệu, vị trí, trọng lượng. HH20/FE-03 mới một phần; tổng vẫn **24/44 HH**. [Báo cáo kiểm tra](stage-8-verification.md).
 

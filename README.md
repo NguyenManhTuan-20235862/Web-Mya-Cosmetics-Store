@@ -81,7 +81,7 @@ pnpm test:e2e
 
 Test UI chạy bằng Chromium và Vite ở cổng 5174. Các test trong `tests/ui` giả lập API và chạy độc lập với backend. Test tích hợp ghi fixture vào database riêng có hậu tố `_test`. Test E2E đăng nhập qua Keycloak, tạo SKU và phiếu nhãn E2E trong database dev, kiểm quyền API, nhận PDF và đối chiếu tồn. Không trỏ `.env` hoặc `TEST_DATABASE_URL` đến dữ liệu thật. `pnpm api:generate` chạy sau khi cập nhật `docs/openapi.yaml` và commit luôn client sinh ra.
 
-[GitHub Actions](.github/workflows/ci.yml) chạy trên PR, push vào `main` và kích hoạt thủ công. Workflow dùng lockfile, kiểm tra client OpenAPI, lint, typecheck, build, audit và chạy test với dịch vụ local riêng trên runner. Git local đã được khởi tạo. Workflow bắt đầu chạy trên GitHub khi repo có commit được push và Actions được bật.
+[GitHub Actions](.github/workflows/ci.yml) chạy trên PR, push vào `main` và khi kích hoạt thủ công. Workflow dùng lockfile, kiểm tra client OpenAPI, lint, typecheck, build, audit và chạy test với dịch vụ riêng trên runner. [CI trên main tại e388fbe](https://github.com/NguyenManhTuan-20235862/Web-Mya-Cosmetics-Store/actions/runs/50883519363) đã đạt. Xem [kết quả kiểm thử và giới hạn](docs/progress/stage-142-review.md).
 
 ### Kiểm chứng thiết lập ban đầu
 
@@ -89,7 +89,7 @@ Test UI chạy bằng Chromium và Vite ở cổng 5174. Các test trong `tests/
 - `pnpm install --frozen-lockfile`, `pnpm api:generate`, lint, typecheck và build chạy thành công. `pnpm audit --audit-level high` trả về 0 lỗ hổng npm được báo cáo ở thời điểm kiểm tra.
 - Hai test đơn vị, ba test tích hợp PostgreSQL và hai test Playwright đã qua. Playwright xác nhận đăng nhập, tạo hàng, ghi tăng tồn, tải được PDF và API chặn vai trò thiếu quyền.
 - Docker build thành công cho cả API và worker. Smoke test với worker container không có mạng tạo PDF 21.278 byte.
-- Workflow đã có trong Git local. Lần chạy trên GitHub Actions và diễn tập phục hồi production chưa được kiểm chứng.
+- CI trên GitHub đã được xác minh sau đợt thiết lập ban đầu. Diễn tập phục hồi production vẫn chưa được kiểm chứng.
 
 ## Đơn vị tính cho SKU
 

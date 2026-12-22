@@ -1,6 +1,10 @@
-# Tổng quan · Chặng 126–130 · Bàn giao kỹ thuật
+# Tổng quan · Chặng 123–130 · Nghiệm thu
 
-Áp dụng [hợp đồng nguồn chặng 125](stage-125-dashboard-revenue-sources.md), [58 tiêu chí Dashboard](../../docs-spec/06-testing/dashboard-acceptance-criteria.md) và [ca nghiệp vụ](../../docs-spec/06-testing/dashboard-test-cases.md). Kết quả dưới đây là phạm vi thử cô lập, không phải nghiệm thu của chủ shop hoặc bật production.
+Áp dụng [hợp đồng nguồn chặng 125](stage-125-dashboard-revenue-sources.md), [58 tiêu chí Dashboard](../../docs-spec/06-testing/dashboard-acceptance-criteria.md) và [ca nghiệp vụ](../../docs-spec/06-testing/dashboard-test-cases.md). Chủ shop đã nghiệm thu phạm vi thử cô lập ngày 21/12/2026. Chưa bật production.
+
+- [x] [PR #33](https://github.com/NguyenManhTuan-20235862/Web-Mya-Cosmetics-Store/pull/33) · [CI đạt](https://github.com/NguyenManhTuan-20235862/Web-Mya-Cosmetics-Store/actions/runs/50823919399), merge 0dd6e50.
+- [x] [PR #34](https://github.com/NguyenManhTuan-20235862/Web-Mya-Cosmetics-Store/pull/34) · Sau #33, đổi đích sang main. [CI đạt](https://github.com/NguyenManhTuan-20235862/Web-Mya-Cosmetics-Store/actions/runs/50832312015) trên 31aa633, merge 9073e77.
+- [x] Đã cập nhật Schedule các dòng 105, 125, 126 và 133. Giữ mở phần chưa phủ nguồn và phân quyền.
 
 | Chặng | Đã triển khai và kiểm | Giữ mở |
 | --- | --- | --- |
@@ -20,11 +24,11 @@
 
 - 40 ca tích hợp POS, trả hàng, cọc, COD trên PostgreSQL 18 + ICU, database loopback riêng; 2 unit thời gian (tổng 42/42). Qua mốc Việt Nam: ngày A 20.000 doanh thu, ngày B nhận hàng trả không giảm tiền, ngày C thực chi 10.000 mới giảm; không đếm lần hai khi gửi lặp. Tổng Theo ngày/Giờ/Thứ cùng 10.000 cho kỳ. Cọc 100.000 trước kỳ cộng 250.000 lúc bán chỉ ghi 350.000 cho Dashboard trên ngày phân bổ. COD có phí thu khách chưa phân bổ không được tính vào tiền hàng; ca không phí đối chiếu PT/PC.
 - 10/10 Chromium UI với mock, kiểm chế độ mẫu, điều hướng, quyền, tải lại, rỗng và lỗi. 2/2 Chromium e2e với app + API + PostgreSQL thử: bán 60.000, hoàn 30.000, Dashboard thuần 30.000 và 1 hóa đơn, ba nhóm biểu đồ, Khách lẻ, liên kết chứng từ và 390/768/1440 px; ca thứ hai thử gửi lại khi mất phản hồi.
-- Sinh OpenAPI client, typecheck, ESLint phạm vi thay đổi, build, `git diff --check` đạt. Build còn cảnh báo kích thước bundle. Không chạy benchmark production hay nghiệm thu chủ shop.
+- Sinh OpenAPI client, typecheck, ESLint phạm vi thay đổi, build, `git diff --check` đạt. Build còn cảnh báo kích thước bundle. Chưa đo hiệu năng production.
 
 ## Cách an toàn để tiếp tục
 
-Giữ phạm vi UI tài chính ở fixture cho tới khi có dữ liệu nguồn thật và ca đối soát mở được giải quyết. Chặng 123–126 ở `feature/store-dashboard-foundation`, 127–130 ở `feature/store-dashboard-workflow` dựa trên nhánh nền. Review nền trước, không merge hoặc deploy khi còn thiếu phạm vi chưa được duyệt. Không cần rollback DB; hoàn tác phần đọc và giữ nguyên cổng hiện có.
+Giữ phạm vi UI tài chính ở fixture cho tới khi có dữ liệu nguồn thật và ca đối soát mở được giải quyết. Không cần rollback DB; hoàn tác phần đọc và giữ nguyên cổng hiện có.
 
 ## Hồi quy sau review chặng 130
 
@@ -32,3 +36,4 @@ Giữ phạm vi UI tài chính ở fixture cho tới khi có dữ liệu nguồn
 - [x] M02 · AC-DASH-015–016 — Ở 1440 × 900, danh sách 18 hoạt động mẫu hiển thị trọn 14 dòng và cuộn được tới dòng cuối bằng bàn phím.
 - [x] M03 · AC-DASH-030, 054 — Sau 125 giây, nhãn đổi từ “Vừa xong” sang “2 phút trước” dù API trả cùng dữ liệu.
 - [Playwright](../../tests/ui/dashboard.spec.ts) và phân quyền đạt 19/19, unit 64/64, tích hợp PostgreSQL 40/40, E2E bán và trả hàng 2/2. ESLint phạm vi sửa và build đạt. Chưa nghiệm thu production.
+- [x] Sau lỗi CI tại 768 px, kiểm hai nút thử lại khi API kho lỗi ở 320, 390 và 768 px. Đạt 15/15 ca Dashboard, ESLint và build web. CI toàn PR đạt sau sửa.

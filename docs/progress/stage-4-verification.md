@@ -2,7 +2,7 @@
 
 ## Kết luận
 
-**CHƯA ĐƯỢC DEPLOY**. Đạt 214/214 ca kiểm tra cục bộ. Chưa có kết quả CI, kiểm tra phụ thuộc và bản dựng triển khai. Chủ shop đã duyệt [ARC-03](../../docs-spec/07-management/employee-permission-catalog-v0.2.md). Chủ shop đã nghiệm thu BE-02 và DB-04 ngày 13/12/2026. TEST-01 chờ CI.
+**CHƯA ĐƯỢC DEPLOY**. Đạt 214/214 ca kiểm tra cục bộ. Tại chặng 4 chưa có kết quả CI, kiểm tra phụ thuộc và bản dựng triển khai. Chủ shop đã duyệt [ARC-03](../../docs-spec/07-management/employee-permission-catalog-v0.2.md). Chủ shop đã nghiệm thu BE-02 và DB-04 ngày 13/12/2026. TEST-01 đã được chủ shop nghiệm thu tại [chặng 141](stage-141-schedule-checklist.md) sau khi [CI PR #36](https://github.com/NguyenManhTuan-20235862/Web-Mya-Cosmetics-Store/actions/runs/50876707308) đạt.
 
 | Việc | Đã kiểm chứng | Giới hạn |
 |---|---|---|
