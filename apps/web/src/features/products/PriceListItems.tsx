@@ -35,46 +35,49 @@ export function PriceListItems({ list }: { list: SalePriceList }) {
     },
   });
   const editable = list.active && Date.now() >= Date.parse(list.startsAt) && Date.now() < Date.parse(list.endsAt);
-  return <section className="card" aria-label={'Mặt hàng bảng ' + list.name}>
-    <h2>Mặt hàng: {list.name}</h2>
-    <p>Giá bảng phụ không đổi giá chung hoặc giá website. Bỏ trống không xóa giá; nhập 0 để lưu giá 0.</p>
-    {!editable && <p role="status">Bảng chưa có hiệu lực. Chỉ xem giá.</p>}
-    {notice && <p role="status"><span>{notice.message}</span>{notice.unit && ' Đơn vị ' + notice.unit + '.'}</p>}
-    <form className="form-row" onSubmit={event => { event.preventDefault(); setPage(1); setQ(search.trim()); }}>
-      <label className="field">SKU hoặc tên hàng<input type="search" maxLength={100} value={search} onChange={e => setSearch(e.target.value)} /></label>
-      <label className="field">Thành viên<select value={membership} onChange={e => { setMembership(e.target.value as Membership); setPage(1); }}>
-        <option value="all">Tất cả</option><option value="member">Đã thuộc bảng</option><option value="candidate">Chưa thuộc bảng</option>
-      </select></label>
-      <div className="actions"><button className="button secondary" type="submit">Lọc mặt hàng</button></div>
-    </form>
-    {editable && <div className="actions">
-      {membership !== 'member' && <button type="button" className="button secondary" disabled={result.isFetching}
-        onClick={() => launch('add', { kind: 'all', q, membership })}>Thêm tất cả chưa thuộc bảng</button>}
-      {membership !== 'candidate' && <button type="button" className="button secondary" disabled={result.isFetching}
-        onClick={() => launch('formula', { kind: 'all', q, membership })}>Áp dụng công thức theo bộ lọc</button>}
-    </div>}
+  return <section className="work-frame price-items" aria-label={'Mặt hàng bảng ' + list.name}>
+    <div className="price-items-bar">
+      <h2 className="price-lists-title">Mặt hàng: {list.name}</h2>
+      <form onSubmit={event => { event.preventDefault(); setPage(1); setQ(search.trim()); }}>
+        <label className="field">SKU hoặc tên hàng<input type="search" maxLength={100} value={search} onChange={e => setSearch(e.target.value)} /></label>
+        <label className="field">Thành viên<select value={membership} onChange={e => { setMembership(e.target.value as Membership); setPage(1); }}>
+          <option value="all">Tất cả</option><option value="member">Đã thuộc bảng</option><option value="candidate">Chưa thuộc bảng</option>
+        </select></label>
+        <button className="button secondary" type="submit">Lọc mặt hàng</button>
+      </form>
+      {editable && <div className="price-items-bulk">
+        {membership !== 'member' && <button type="button" className="button secondary" disabled={result.isFetching}
+          onClick={() => launch('add', { kind: 'all', q, membership })}>Thêm tất cả chưa thuộc bảng</button>}
+        {membership !== 'candidate' && <button type="button" className="button secondary" disabled={result.isFetching}
+          onClick={() => launch('formula', { kind: 'all', q, membership })}>Áp dụng công thức theo bộ lọc</button>}
+      </div>}
+      <p className="work-hint">Giá bảng phụ không đổi giá chung hoặc giá website. Bỏ trống không xóa giá; nhập 0 để lưu giá 0.</p>
+    </div>
+    {!editable && <p className="work-notice" role="status">Bảng chưa có hiệu lực. Chỉ xem giá.</p>}
+    {notice && <p className="work-notice" data-tone="success" role="status"><span><span>{notice.message}</span>{notice.unit && ' Đơn vị ' + notice.unit + '.'}</span></p>}
     {operation && <PriceOperationDialog list={list} action={operation.action} target={operation.target} close={closeOperation}
       done={async count => { setNotice({ message: 'Đã cập nhật ' + count + ' dòng.', unit: '' }); await cache.invalidateQueries({queryKey:key}).catch(() => undefined); }} />}
-    {result.isPending && <p role="status">Đang tải mặt hàng…</p>}
-    {result.isError && <div><p className="status-error" role="alert">{result.error.message}</p>
+    {result.isPending && <p className="work-state" role="status">Đang tải mặt hàng…</p>}
+    {result.isError && <div className="work-notice" data-tone="error"><p role="alert">{result.error.message}</p>
       <button type="button" className="button secondary" disabled={result.isFetching}
         onClick={() => void result.refetch()}>Tải lại mặt hàng</button></div>}
     {result.data && <>
-        {result.data.items.length === 0 ? <p>Không có mặt hàng phù hợp.</p> :
-          <div className="table-scroll" role="region" aria-label="Danh sách giá" tabIndex={0}><table className="data-table">
-            <thead><tr><th scope="col">SKU / tên hàng</th><th scope="col">Đơn vị</th><th scope="col">Giá chung (₫)</th><th scope="col">Giá riêng (₫)</th></tr></thead>
-            <tbody>{result.data.items.map(item => <PriceRow key={[item.productId, item.unitId, item.commonPriceVnd, item.specialPriceVnd].join(':')}
-              item={item} listId={list.id} editable={editable && item.active} hasFormula={!!list.formula}
-              onOperation={action => launch(action, { kind: 'one', productId: item.productId, unitId: item.unitId })}
-              onNotice={message => setNotice(message ? { message, unit: item.unitName } : null)}
-              reload={() => cache.invalidateQueries({ queryKey: key }, { throwOnError: true })} />)}</tbody>
-          </table></div>}
-        <div className="actions">
-          <button type="button" className="button secondary" disabled={page === 1 || result.isFetching} onClick={() => setPage(page - 1)}>Trang trước</button>
-          <span>Trang {page}</span>
-          <button type="button" className="button secondary" disabled={!result.data.hasNext || result.isFetching} onClick={() => setPage(page + 1)}>Trang sau</button>
-        </div>
-      </>}
+      <div className="work-scroll" role="region" aria-label="Danh sách giá" tabIndex={0}>
+        {result.data.items.length === 0 ? <p className="work-state">Không có mặt hàng phù hợp.</p> : <table className="work-table">
+          <thead><tr><th scope="col">SKU / tên hàng</th><th scope="col">Đơn vị</th><th scope="col" className="numeric">Giá chung (₫)</th><th scope="col">Giá riêng (₫)</th></tr></thead>
+          <tbody>{result.data.items.map(item => <PriceRow key={[item.productId, item.unitId, item.commonPriceVnd, item.specialPriceVnd].join(':')}
+            item={item} listId={list.id} editable={editable && item.active} hasFormula={!!list.formula}
+            onOperation={action => launch(action, { kind: 'one', productId: item.productId, unitId: item.unitId })}
+            onNotice={message => setNotice(message ? { message, unit: item.unitName } : null)}
+            reload={() => cache.invalidateQueries({ queryKey: key }, { throwOnError: true })} />)}</tbody>
+        </table>}
+      </div>
+      <div className="price-items-pages">
+        <button type="button" className="button secondary" disabled={page === 1 || result.isFetching} onClick={() => setPage(page - 1)}>Trang trước</button>
+        <span>Trang {page}</span>
+        <button type="button" className="button secondary" disabled={!result.data.hasNext || result.isFetching} onClick={() => setPage(page + 1)}>Trang sau</button>
+      </div>
+    </>}
   </section>;
 }
 
@@ -117,11 +120,11 @@ function PriceRow({ item, listId, editable, hasFormula, reload, onNotice, onOper
     } finally { setSaving(false); }
   }
   return <tr>
-    <th scope="row">{item.sku}<br />{item.name}{!item.active && <small> · Ngừng bán</small>}</th>
+    <th scope="row" className="price-items-name"><small>{item.sku}</small>{item.name}{!item.active && <small> · Ngừng bán</small>}</th>
     <td>{item.unitName}</td>
-    <td>{item.commonPriceVnd === null ? 'Chưa có giá' : formatVnd(item.commonPriceVnd, '')}</td>
+    <td className="numeric">{item.commonPriceVnd === null ? 'Chưa có giá' : formatVnd(item.commonPriceVnd, '')}</td>
     <td>{!editable ? (member ? formatVnd(item.specialPriceVnd, '') : 'Chưa thuộc bảng')
-      : member ? <form className="actions" onSubmit={event => { event.preventDefault(); void save(); }}>
+      : member ? <form className="price-items-edit" onSubmit={event => { event.preventDefault(); void save(); }}>
         <input aria-label={'Giá riêng ' + item.sku + ' · ' + item.unitName} inputMode="numeric" maxLength={12}
           value={draft} disabled={saving || stale} onChange={event => setDraft(event.target.value)}
           onKeyDown={event => { if (event.key === 'Escape') setDraft(item.specialPriceVnd?.toString() ?? ''); }} />
