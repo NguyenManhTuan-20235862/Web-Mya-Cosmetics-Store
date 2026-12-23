@@ -22,7 +22,7 @@ export function InvoiceDirectory({canSettings=false,canSell=true,canDelivery=tru
   });
   const [page,setPage]=useState(1);
   const [pageSize,setSize]=useState<10|20|50|100>(20);
-  const [id,select]=useState<string>();
+  const [id,select]=useState<string|undefined>(params.get('id')??undefined);
   const list=useQuery({queryKey:['invoices',filters,page,pageSize],queryFn:async ({signal})=>{
     const {from,to,sellerId,...terms}=filters;
     const r=await api.GET('/api/v1/invoices',{signal,params:{query:{...terms,...(sellerId&&{sellerId}),...(from&&{from}),...(to&&{to}),page,pageSize}}});

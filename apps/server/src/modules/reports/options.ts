@@ -1,0 +1,42 @@
+import {sql,type Kysely} from 'kysely';
+import type {Schema} from '../../platform/db.js';
+import {hasPermission} from '../identity/permissions.js';
+import {reportScope,type ReportActor} from './contract.js';
+
+type Option={id:string;label:string};
+export async function reportFilterOptions(db:Kysely<Schema>,actor:ReportActor){
+ const {owner}=reportScope(actor,'DAILY_SALES');
+ return db.transaction().setIsolationLevel('repeatable read').setAccessMode('read only').execute(async trx=>{
+   await sql`set local statement_timeout='8s'`.execute(trx);
+   // Only identifiers appearing on documents within the actor's ownership scope.
+   const {rows}=await sql<Option & {kind:'customer'|'seller'|'creator'}>`
+    with docs as (
+      select i.customer_id,i.customer_snapshot->>'name' as customer_name,i.seller_id,i.seller_name,i.created_by
+      from sales_pos_invoices i where (${owner}::uuid is null or i.created_by=${owner})
+      union all
+      select i.customer_id,i.customer_name,i.seller_id,i.seller_name,i.created_by
+      from delivery_invoices i where (${owner}::uuid is null or i.created_by=${owner})
+      union all
+      select i.customer_id,i.customer_snapshot->>'name',i.seller_id,i.seller_name,r.created_by
+      from sales_pos_returns r join sales_pos_invoices i on i.id=r.invoice_id where (${owner}::uuid is null or r.created_by=${owner})
+      union all
+      select i.customer_id,i.customer_name,i.seller_id,i.seller_name,r.actor_id
+      from delivery_sales_returns r join shipments s on s.id=r.shipment_id join delivery_invoices i on i.id=s.invoice_id
+      where (${owner}::uuid is null or r.actor_id=${owner})
+    ), opts as (
+      select 'customer' kind,customer_id id,max(customer_name) label from docs where ${hasPermission(actor,'customer.view')} and customer_id is not null group by customer_id
+      union all select 'seller',seller_id,max(seller_name) from docs where seller_id is not null group by seller_id
+      union all select 'creator',u.id,u.display_name from users u where u.id=${actor.id} or u.id in(select created_by from docs)
+        or (${hasPermission(actor,'report.daily.cash')} and u.id in(select created_by from cashbook_cash_entries where (${owner}::uuid is null or created_by=${owner})))
+    )
+    select id,kind,coalesce(label,id::text) label from opts order by kind,label,id limit 10001`.execute(trx);
+   const category=actor.role==='ADMIN'?(await sql<Option>`with recursive tree as (
+    select id,name::text label,array[sort_order] sorts,array[id] ids from categories where parent_id is null
+    union all select c.id,t.label||' / '||c.name,t.sorts||c.sort_order,t.ids||c.id from categories c join tree t on c.parent_id=t.id
+   ) select id,label from tree order by sorts,ids limit 10001`.execute(trx)).rows:[];
+   return {customers:rows.filter(x=>x.kind==='customer').map(({id,label})=>({id,label})),
+    sellers:rows.filter(x=>x.kind==='seller').map(({id,label})=>({id,label})),
+    creators:rows.filter(x=>x.kind==='creator').map(({id,label})=>({id,label})),categories:category,
+    truncated:rows.length>10000||category.length>10000};
+ });
+}

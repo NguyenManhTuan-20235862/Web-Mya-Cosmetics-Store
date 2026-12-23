@@ -1,3 +1,6 @@
+import { reportFilterOptions } from '../../modules/reports/options.js';
+import { readSalesReport } from '../../modules/reports/sales.js';
+import { readGoodsSalesReport } from '../../modules/reports/goods-sales.js';
 import { readDailyReport } from '../../modules/reports/daily.js';
 import { renderReportOutput } from '../../modules/reports/output.js';
 import { exportInput, pageInput, reportInput, reportScope } from '../../modules/reports/contract.js';
@@ -30,6 +33,14 @@ export class ReportsController {
   }
 
 
+  @Get('api/v1/reports/filter-options') @Header('Cache-Control','no-store')
+  async filterOptions(@Req() req:FastifyRequest) {
+    const actor=await this.reportActor(req);
+    const options=await reportFilterOptions(this.db,actor);
+    if(reportScope(await this.reportActor(req),'DAILY_SALES').access!==reportScope(actor,'DAILY_SALES').access)throw new Problem(409,'REPORT_ACCESS_CHANGED','Quyền báo cáo đã đổi. Hãy tải lại.');
+    return options;
+  }
+
   @Post('api/v1/reports/snapshots') @Header('Cache-Control','no-store')
   async createReportSnapshot(@Req() req:FastifyRequest,@Body() input:unknown) {
     const actor=await this.reportActor(req,true);
@@ -37,7 +48,10 @@ export class ReportsController {
     const at=new Date();
     if(filter.report==='ENGINE_SAMPLE')return reportPage(this.reportSnapshots.create(actor,filter,sampleSource(at),at),{page:1});
     const scope=reportScope(actor,filter.report);
-    const {rows,...projection}=await readDailyReport(this.db,actor,filter,at);
+    if(filter.customerId)requirePermissions(actor,'customer.view');
+    if(filter.paymentMethod&&!scope.money)requirePermissions(actor,'report.daily.money');
+    const reader=filter.report.startsWith('SALES_')?readSalesReport:filter.report==='GOODS_SALES'?readGoodsSalesReport:readDailyReport;
+    const {rows,...projection}=await reader(this.db,actor,filter,at);
     const current=await this.reportActor(req);
     if(reportScope(current,filter.report).access!==scope.access)throw new Problem(409,'REPORT_ACCESS_CHANGED','Quyền báo cáo đã đổi. Hãy lập lại.');
     return reportPage(this.reportSnapshots.create(current,filter,rows,at,projection),{page:1});
@@ -67,9 +81,9 @@ export class ReportsController {
       const file=await renderReportOutput(s,input);
       if(file.body.byteLength>16*1024*1024)throw new Problem(422,'REPORT_OUTPUT_TOO_LARGE','File quá lớn. Hãy thu hẹp kỳ.');
       this.reportSnapshots.read(await this.reportActor(req),s.id);
-      await this.db.insertInto('audit_logs').values({actor_id:actor.id,action:s.filters.report==='ENGINE_SAMPLE'?'report.sample.export':'report.daily.export',entity_id:s.id,
+      await this.db.insertInto('audit_logs').values({actor_id:actor.id,action:s.filters.report==='ENGINE_SAMPLE'?'report.sample.export':s.filters.report.startsWith('DAILY_')?'report.daily.export':'report.export',entity_id:s.id,
         details:JSON.stringify({report:s.filters.report,from:s.filters.from,to:s.filters.to,
-          fromTime:s.filters.fromTime,untilTime:s.filters.untilTime,sku:s.filters.sku,asOf:s.asOf,count:s.rows.length,
+          fromTime:s.filters.fromTime,untilTime:s.filters.untilTime,sku:s.filters.sku,customerId:s.filters.customerId,sellerIds:s.filters.sellerIds??(s.filters.sellerId?[s.filters.sellerId]:undefined),creatorIds:s.filters.creatorIds??(s.filters.creatorId?[s.filters.creatorId]:undefined),saleMethod:s.filters.saleMethod,paymentMethod:s.filters.paymentMethod,groupBy:s.filters.groupBy,categoryIds:s.filters.categoryIds,asOf:s.asOf,count:s.rows.length,
           format:input.format,orientation:input.orientation})}).execute();
       this.reportSnapshots.read(await this.reportActor(req),s.id);
       return reply.type(file.type).header('Content-Disposition',(input.format==='print'?'inline':'attachment')+'; filename="'+file.name+'"').send(file.body);

@@ -12,6 +12,12 @@ const timestamp=(value:string)=>new Date(Date.parse(value)+7*3_600_000).toISOStr
 
 const reportLabels:Record<ReportSnapshot['filters']['report'],string>={ENGINE_SAMPLE:'Báo cáo thử',DAILY_SALES:'Cuối ngày · Bán hàng',DAILY_GOODS:'Cuối ngày · Hàng hóa',DAILY_CASH:'Cuối ngày · Thu chi',SALES_TIME:'Bán hàng – Thời gian',SALES_GROSS_PROFIT:'Bán hàng – Lợi nhuận gộp',SALES_RETURNS:'Bán hàng – Trả hàng',GOODS_SALES:'Hàng hóa – Bán hàng'};
 const amountColumn=(s:ReportSnapshot)=>s.projection?.amountLabel??(s.filters.report==='ENGINE_SAMPLE'?'Giá trị mẫu (VND)':s.filters.report==='DAILY_CASH'?'Thu chi ngoài quỹ (VND)':'Doanh thu (VND)');
+const filterDetails=(s:ReportSnapshot)=>[
+  ['Khách hàng',s.filters.customerId],['Người bán',s.filters.sellerIds?.join(', ')??s.filters.sellerId],
+  ['Người lập',s.filters.creatorIds?.join(', ')??s.filters.creatorId],
+  ['Phương thức bán',s.filters.saleMethod],['Phương thức thanh toán',s.filters.paymentMethod],
+  ['Nhóm hàng',s.filters.categoryIds?.join(', ')],['Gộp theo',s.filters.groupBy]
+].filter((x):x is [string,string]=>Boolean(x[1]));
 const valueColumns=(s:ReportSnapshot)=>s.projection?.columns??[];
 const hasMoney=(s:ReportSnapshot)=>s.projection?.money!==false;
 
@@ -23,7 +29,7 @@ export function reportHtml(s:ReportSnapshot) {
     th,td{border:1px solid #999;padding:5px;text-align:left;overflow-wrap:anywhere}
     thead{display:table-header-group}tr{break-inside:avoid}
     </style><h1>Mya Cosmetics · ${e(reportLabels[s.filters.report])}</h1><p>${s.coverage==='SYNTHETIC'?'Dữ liệu giả lập':'Chứng từ môi trường thử'} · ${e(period)}${s.filters.sku?' · SKU: '+e(s.filters.sku):''} · Lập lúc ${e(printTime(s.asOf))} (giờ VN)</p>
-    <table><thead><tr><th>Mã</th><th>Diễn giải</th><th>Thời điểm</th>${hasMoney(s)?'<th>'+e(amountColumn(s))+'</th>':''}${valueColumns(s).map(c=>'<th>'+e(c.label)+'</th>').join('')}</tr></thead>
+    ${filterDetails(s).map(([k,v])=>'<p>'+e(k)+': '+e(v)+'</p>').join('')}<table><thead><tr><th>Mã</th><th>Diễn giải</th><th>Thời điểm</th>${hasMoney(s)?'<th>'+e(amountColumn(s))+'</th>':''}${valueColumns(s).map(c=>'<th>'+e(c.label)+'</th>').join('')}</tr></thead>
     <tbody>${s.rows.map(row=>'<tr><td>'+e(row.code)+'</td><td>'+e(row.label)+'</td><td>'+e(printTime(row.at))+'</td>'+(hasMoney(s)?'<td>'+e(money(row.amountVnd))+'</td>':'')+
       valueColumns(s).map((c,i)=>'<td>'+e(c.money?money(row.values?.[i]??null):row.values?.[i]??'N/A')+'</td>').join('')+'</tr>').join('')}</tbody></table>
     <p>${s.rows.length} dòng${hasMoney(s)?' · Tổng cả kỳ: <strong>'+e(money(s.totalVnd))+'</strong>':''}</p>
@@ -46,7 +52,7 @@ export async function renderReportOutput(s:ReportSnapshot,{format,orientation}:z
       ...extra.map((col,i)=>(col.money||col.numeric)?cell(r.values?.[i]??null):r.values?.[i]??'N/A')]),
     ['Tổng',s.rows.length+' dòng',null,...(monetary?[cell(s.totalVnd)]:[])],
     [s.coverage==='SYNTHETIC'?'Dữ liệu giả lập':'Chứng từ môi trường thử',s.filters.from+' – '+s.filters.to+(s.filters.fromTime?' · '+s.filters.fromTime+'–'+s.filters.untilTime:''),new Date(s.asOf)],
-    ...(s.filters.sku?[['SKU lọc',s.filters.sku]]:[]),
+    ...(s.filters.sku?[['SKU lọc',s.filters.sku]]:[]),...filterDetails(s),
     ...(s.projection?.stats??[]).map(x=>[x.label,x.value]),
     ...(s.projection?.notes??[]).map(note=>['Ghi chú',note]),
   ],'Báo cáo',{numericCsv:true,decimalAmountColumns:[...(monetary?[3]:[]),...extra.flatMap((c,i)=>(c.money||c.numeric)?[3+Number(monetary)+i]:[])]});

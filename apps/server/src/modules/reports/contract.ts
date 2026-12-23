@@ -18,11 +18,11 @@ export const reportInput=z.strictObject({report:z.enum(['ENGINE_SAMPLE','DAILY_S
   if(v.sku!==undefined&&!['DAILY_GOODS','GOODS_SALES'].includes(v.report))fail('Lọc SKU chỉ dùng cho Hàng hóa.');
   const saleFilters=v.customerId||v.sellerId||v.sellerIds||v.saleMethod;
   const peopleFilters=saleFilters||v.creatorId||v.creatorIds;
-  if((v.sellerId&&v.sellerIds)||(v.creatorId&&v.creatorIds))fail('Choose one ID filter form.');
-  if((v.categoryIds||v.groupBy)&&v.report!=='GOODS_SALES')fail('Category/group filters are only supported for goods sales.');
-  if((peopleFilters||v.paymentMethod)&&['ENGINE_SAMPLE','GOODS_SALES'].includes(v.report))fail('Unsupported report filter.');
-  if(saleFilters&&v.report==='DAILY_CASH')fail('Cash report uses creator and fund filters only.');
-  if(v.paymentMethod&&v.report.startsWith('SALES_'))fail('Payment filter is not supported for Sales reports.');
+  if((v.sellerId&&v.sellerIds)||(v.creatorId&&v.creatorIds))fail('Chỉ chọn một dạng lọc ID.');
+  if((v.categoryIds||v.groupBy)&&v.report!=='GOODS_SALES')fail('Chỉ lọc nhóm ở báo cáo bán hàng theo hàng hóa.');
+  if((peopleFilters||v.paymentMethod)&&['ENGINE_SAMPLE','GOODS_SALES'].includes(v.report))fail('Bộ lọc không hỗ trợ cho báo cáo này.');
+  if(saleFilters&&v.report==='DAILY_CASH')fail('Thu chi chỉ lọc người lập và loại quỹ.');
+  if(v.paymentMethod&&v.report.startsWith('SALES_'))fail('Báo cáo Bán hàng không hỗ trợ lọc thanh toán.');
   if(v.from>v.to||midnight(v.to)-midnight(v.from)>=31*day)fail('Chọn khoảng không quá 31 ngày, ngày đầu không sau ngày cuối.');
   if(v.fromTime!==undefined||v.untilTime!==undefined){
     if(v.from!==v.to||v.fromTime===undefined||v.untilTime===undefined||v.fromTime>=v.untilTime)
