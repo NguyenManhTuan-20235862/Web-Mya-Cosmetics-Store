@@ -6,7 +6,6 @@ import {requireAdmin} from '../identity/permissions.js';
 import {reportMaxRows,reportWindow,type ReportActor,type ReportInput} from './contract.js';
 import type {ReportProjection} from './snapshots.js';
 
-type GoodsInput=ReportInput & {categoryIds?:string[];groupBy?:'SKU'|'PRODUCT'|'GROUP'};
 type Fact={productId:string;sku:string;name:string;unitId:string;unit:string;baseId:string|null;baseUnit:string|null;groupId:string|null;groupName:string|null;categoryId:string|null;categoryName:string|null;quantity:string|null;quantityBase:string|null;amount:string|null;at:Date;returned:boolean};
 type QuantityTop={label:string;unit:string;quantity:string};
 type GoodsProjection=ReportProjection & {amountLabel:string;quantityTop:readonly QuantityTop[]};
@@ -15,7 +14,7 @@ const add=(a:bigint|null,b:bigint|null)=>a===null||b===null?null:a+b;
 const text=(v:bigint|null)=>v===null?null:String(v);
 const rowId=(key:string)=>{const h=createHash('sha256').update(key).digest('hex');return `${h.slice(0,8)}-${h.slice(8,12)}-8${h.slice(13,16)}-a${h.slice(17,20)}-${h.slice(20,32)}`;};
 /** One source row per recognized sale or return. No settlement, fee or cost joins in the sales-only scope. */
-export async function readGoodsSalesReport(db:Kysely<Schema>,actor:ReportActor,input:GoodsInput,at:Date):Promise<GoodsProjection>{
+export async function readGoodsSalesReport(db:Kysely<Schema>,actor:ReportActor,input:ReportInput,at:Date):Promise<GoodsProjection>{
   requireAdmin(actor);
   const {lower,upper}=reportWindow(input,at), mode=input.groupBy??'SKU';
   const term=(input.sku??'').trim().toLowerCase().normalize('NFD').replace(/\p{M}/gu,'').replaceAll('đ','d');

@@ -8,7 +8,6 @@ import {deliveryTenderEvents} from '../cashbook/delivery-revenue.js';
 import {reportMaxRows,reportWindow,type ReportActor,type ReportInput} from './contract.js';
 import type {ReportProjection} from './snapshots.js';
 
-type SalesFilters={customerId?:string;sellerId?:string;sellerIds?:string[];creatorId?:string;creatorIds?:string[];saleMethod?:'POS'|'DELIVERY'};
 type Source={id:string;code:string;at:Date;kind:string;amount:string;collected:string|null;due:string|null;cost:string|null;offset:string|null;refund:string|null;refundRemaining:string|null;seller:string|null;sourceId:string;sourceKind:'invoice'|'shipment'|'sales-return'};
 const moneyColumn=(label:string)=>({label,money:true});
 const decimalColumn=(label:string)=>({label,money:false,numeric:true});
@@ -16,7 +15,7 @@ const decimal=(n:bigint,scale=6)=>{const sign=n<0n?'-':'',digits=(n<0n?-n:n).toS
 function micros(value:string){const negative=value.startsWith('-');const [whole,fraction='']=value.replace(/^-/u,'').split('.');return BigInt(whole!+fraction.padEnd(6,'0'))*(negative?-1n:1n);}
 function margin(revenue:bigint,profit:bigint|null){if(revenue<=0n||profit===null)return null;const base=revenue*1_000_000n,absolute=profit<0n?-profit:profit;return decimal(((absolute*10_000n*2n+base)/(2n*base))*(profit<0n?-1n:1n),2);}
 
-export async function readSalesReport(db:Kysely<Schema>,actor:ReportActor,input:ReportInput&SalesFilters,at:Date):Promise<ReportProjection>{
+export async function readSalesReport(db:Kysely<Schema>,actor:ReportActor,input:ReportInput,at:Date):Promise<ReportProjection>{
  requireAdmin(actor);
  const mode=String(input.report);if(!['SALES_TIME','SALES_GROSS_PROFIT','SALES_RETURNS'].includes(mode))throw new Problem(422,'REPORT_MODE_INVALID','Chế độ báo cáo bán hàng không hợp lệ.');
  const profit=mode==='SALES_GROSS_PROFIT',returns=mode==='SALES_RETURNS';
