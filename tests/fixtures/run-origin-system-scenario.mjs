@@ -170,7 +170,7 @@ export async function runOriginSystemScenario(fixture){
   const cancelledOrder=expectStatus(await checkout(c,cancelInput),[200,201],'create for cancel');
   const cancelStock=await stock(products.cancel),cancelKey=randomUUID();
   const cancelBody={request_key:cancelKey,expected_version:String(cancelledOrder.version)};
-  const cancelPath='/api/v1/storefront/orders/'+cancelledOrder.id+'/cancel';
+  const cancelPath='/api/v1/orders/'+cancelledOrder.id+'/cancel';
   const cancelled=expectStatus(await c.request('POST',cancelPath,cancelBody),[200,201],'customer cancel');
   assert.equal(cancelled.status,'CANCELLED');
   assert.equal(expectStatus(await c.request('POST',cancelPath,cancelBody),[200,201],'cancel replay').id,cancelledOrder.id);
