@@ -21,3 +21,9 @@ Base `fd47bde` (main đã merge #46/#66). Một nhánh `feature/stage-152-close-
 - Chưa hoàn tất kiểm toàn điều kiện các bộ lọc, lựa chọn/cột/xuất nâng cao, tìm/quick-add hồ sơ, note và workspace chuyên biệt như ma trận. Dự báo chờ 153.3, người bán và Tổng quan chờ 153.1/153.2; không đánh dấu nghiệm thu thay chủ dự án.
 - DATA-01 số dư thật, tích hợp website, máy in thật, RET-002 và production vẫn để mở. Một cảnh báo UI React key ở fixture kiểm kho ghi nhận nhưng không làm ca kiểm thử thất bại.
 - Để review: CI chung phải chạy xong, kiểm toàn 49 test và không bỏ qua. Không merge trước kết luận review “Đạt”. Chặng 153 phải bắt đầu từ main đã merge 152.
+
+## Cổng cuối nhánh 152
+
+- `api:generate` khớp file sinh, typecheck tuần tự ba workspace, lint, **98/98 unit** (26 file), build đều đạt. Vite cảnh báo kích thước bundle >500 kB, không lỗi build.
+- Vòng phụ thuộc `booking → cashbook → documents → receiving → inventory → cashbook` phát hiện ở unit, đã tách catalogue V1 sang lớp platform dùng chung; test module boundaries qua, sau đó 15/15 integration (`carrier-shortfall-migration`, `print-snapshots`, `supplier-debt`) đạt. Không sửa migration 088.
+- UI nhóm thay đổi 11/12 ngay lượt đầu; một ca Staff edit bị Chromium `ERR_NETWORK_CHANGED`, chạy riêng đạt 1/1, không giảm assertions; thêm reconciliation 2/2 và E2E Booking hợp nhất 5/5. Không coi retry lỗi kết nối là flaky CI đã qua; chờ kết quả GitHub.
