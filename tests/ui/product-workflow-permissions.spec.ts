@@ -66,10 +66,14 @@ test('ledger-only staff can close an empty card and cancel export by keyboard on
   await page.keyboard.press('Enter');
   const chooser = page.getByRole('dialog', { name: 'Xuất Thẻ kho' });
   await expect(chooser.getByRole('combobox', { name: 'Định dạng' })).toBeFocused();
+  // Radix focuses the child before the dismissable-layer stack finishes handing
+  // over pointer events. Escape must be sent only once the child owns the layer.
+  await expect(page.locator('[role="dialog"]').filter({ has: page.getByText('Thẻ kho', { exact: true }) })).toHaveCSS('pointer-events', 'none');
   await page.keyboard.press('Escape');
   await expect(chooser).toHaveCount(0);
   await expect(exporter).toBeFocused();
   await expect(ledger).toBeVisible();
+  await expect(ledger).toHaveCSS('pointer-events', 'auto');
   expect(downloads).toBe(0);
   expect(await page.locator('html').evaluate(el => el.scrollWidth)).toBe(420);
 });

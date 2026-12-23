@@ -96,6 +96,7 @@ test('the isolated cash confirmation reduces demand and on-hand exactly once', a
   const detail = page.getByRole('dialog', { name: 'Chi tiết hóa đơn tại quầy' });
   await expect(detail.getByText(tag, { exact: true })).toBeVisible();
   await expect(detail.getByText(sale.pos.voucherCode, { exact: true })).toBeVisible();
+  await expect(page.locator('[role="dialog"]').filter({ has: page.getByText('Thẻ kho', { exact: true }) })).toHaveCSS('pointer-events', 'none');
   await page.keyboard.press('Escape');
   await expect(source).toBeFocused();
   const file = await post('/api/v1/products/' + productId + '/stock-ledger/export', { format: 'csv' });

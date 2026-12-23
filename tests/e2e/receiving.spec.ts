@@ -190,6 +190,7 @@ test('keeps stock, ledger and PDF when editing and converting a stocked SKU', as
   await expect(historicalLine.getByRole('cell', { name: /^180\.000(?:\s*₫)?$/ })).toBeVisible();
   await expect(receipt.getByText(newSku, { exact: true })).toHaveCount(0);
   await expect(receipt.getByRole('link', { name: 'Mở PDF', exact: true })).toHaveAttribute('href', path!);
+  await expect(page.locator('[role="dialog"]').filter({ has: page.getByText('Thẻ kho', { exact: true }) })).toHaveCSS('pointer-events', 'none');
   await page.keyboard.press('Escape');
   await expect(receipt).toHaveCount(0);
   await expect(receiptTrigger).toBeFocused();

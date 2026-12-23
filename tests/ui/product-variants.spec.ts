@@ -114,6 +114,7 @@ test('keeps the variant table scrollable on narrow screens and returns focus to 
   await expect(discard.getByRole('button', { name: 'Tiếp tục chỉnh sửa' })).toBeFocused();
   await discard.getByRole('button', { name: 'Tiếp tục chỉnh sửa' }).click();
   await expect(matrix).toBeFocused();
+  await expect(dialog).toHaveCSS('pointer-events', 'auto');
   await page.keyboard.press('Escape');
   await discard.getByRole('button', { name: 'Bỏ nháp' }).click();
   await expect(dialog).toHaveCount(0);

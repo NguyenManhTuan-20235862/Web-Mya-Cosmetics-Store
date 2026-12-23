@@ -64,6 +64,7 @@ test('copies one SKU by source id and retains edits after a save error', async (
   const confirmDiscard = page.getByRole('alertdialog', { name: 'Bỏ thay đổi chưa lưu?' });
   await expect(confirmDiscard).toBeVisible();
   await confirmDiscard.getByRole('button', { name: 'Tiếp tục chỉnh sửa' }).click();
+  await expect(dialog).toHaveCSS('pointer-events', 'auto');
   await page.keyboard.press('Escape');
   await page.getByRole('alertdialog', { name: 'Bỏ thay đổi chưa lưu?' }).getByRole('button', { name: 'Bỏ nháp' }).click();
   await expect(dialog).toHaveCount(0);
