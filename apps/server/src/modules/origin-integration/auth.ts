@@ -29,6 +29,8 @@ export async function takeOriginRate(db:Kysely<Schema>,clientId:string,bucket:Bu
 }
 export class OriginAuth {
   private readonly jwks: ReturnType<typeof createRemoteJWKSet>;
+  private readonly principals = new WeakMap<FastifyRequest, OriginPrincipal>();
+  authenticatedPrincipal(request: FastifyRequest) { return this.principals.get(request); }
   constructor(private readonly db: Kysely<Schema>,private readonly env:Config) {
     const issuer=new URL(env.OIDC_ISSUER);
     // Keycloak realm endpoint is fixed from trusted configuration; no header-directed key URL.
@@ -63,6 +65,8 @@ export class OriginAuth {
     if(!settings?.enabled)throw new Problem(503,'STORE_UNAVAILABLE','Origin integration is disabled');
     const retryAfter=await takeOriginRate(this.db,client.id,originBucket(scope,req.url.split('?')[0]!));
     if(retryAfter){reply.header('retry-after',String(retryAfter));throw new Problem(429,'RATE_LIMITED','Rate limit exceeded');}
-    return {clientId:client.id,actorId:client.actor_id};
+    const principal = {clientId:client.id,actorId:client.actor_id};
+    this.principals.set(req, principal);
+    return principal;
   }
 }

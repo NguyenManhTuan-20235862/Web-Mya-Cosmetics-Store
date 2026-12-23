@@ -20,7 +20,10 @@ import { ReceivingController } from './controllers/receiving.controller.js';
 import { DocumentsController } from './controllers/documents.controller.js';
 import { PrintDocumentsController } from './controllers/print-documents.controller.js';
 
+import { OriginAdminSettingsController } from './controllers/origin-admin-settings.controller.js';
+
 export const controllers = [
+  OriginAdminSettingsController,
   DashboardController,
   ReportsController,
   CashbookController,
