@@ -1,3 +1,4 @@
+import {ForecastFilter,readForecastPreset,validForecastRange} from './ProductForecast.js';
 import { Link } from 'react-router';
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router';
@@ -64,6 +65,11 @@ export function Products({
   const notes = params.get('notes') ?? '';
   const createdFrom = params.get('createdFrom') ?? '';
   const createdTo = params.get('createdTo') ?? '';
+  const forecastPreset = readForecastPreset(params.get('forecastPreset'));
+  const forecastFrom=params.get('forecastFrom')??'';
+  const forecastTo=params.get('forecastTo')??'';
+  const customValid=validForecastRange(forecastFrom,forecastTo);
+  const forecastActive=forecastPreset!=='all' && (forecastPreset!=='custom'||customValid);
   const stockParam = params.get('stock');
   const stock = isStockFilter(stockParam) && catalog.previewFacets && !['all', 'in', 'out'].includes(stockParam)
     ? 'all' : isStockFilter(stockParam) ? stockParam : 'all';
@@ -140,6 +146,8 @@ export function Products({
   const includePrimaryImage = !preview && preferenceColumns.includes('image');
   const pageQuery:ProductCatalogQuery={
       q, page:validPage, pageSize:groupPageSize,
+      ...(!preview && preferenceColumns.includes('expectedOut') ? {includeForecast:true as const}:{}),
+      ...(!preview && forecastActive ? {forecastPreset,...(forecastPreset==='custom'?{forecastFrom,forecastTo}:{})}:{}),
       ...(allowFilters ? selectedFilters : {}),
       ...(stockFilter !== 'all' ? { stock: stockFilter } : {}), ...(rangeApplied && stockFrom ? { stockFrom: Number(stockFrom) } : {}),
       ...(rangeApplied && stockTo ? { stockTo: Number(stockTo) } : {}), ...(unitStatus ? { unitStatus } : {}),
@@ -169,8 +177,8 @@ export function Products({
   const page = catalogPage.data?.page ?? Math.min(validPage, pageCount);
   const offset = (page - 1) * pageSize;
   const visibleRows = listPage ? rows : rows?.slice(offset, offset + pageSize);
-  const filtered = Boolean(hasSelection || q || unitStatus || stock !== 'all' || stockFrom || stockTo || codeName || notes || createdFrom || createdTo || activeFacets.length || starredOnly || businessStatus || directSale);
-  const selectionScope = catalog.previewFacets ? (accountId ?? 'preview') : JSON.stringify([accountId ?? '', q.trim(), stock, stockFrom, stockTo, unitStatus ?? '', businessStatus ?? '', directSale ?? '', codeName.trim(), notes.trim(), createdFrom, createdTo, starredOnly, selectedFilters]);
+  const filtered = Boolean(hasSelection || q || unitStatus || stock !== 'all' || stockFrom || stockTo || codeName || notes || createdFrom || createdTo || forecastActive || activeFacets.length || starredOnly || businessStatus || directSale);
+  const selectionScope = catalog.previewFacets ? (accountId ?? 'preview') : JSON.stringify([accountId ?? '', q.trim(), stock, stockFrom, stockTo, unitStatus ?? '', businessStatus ?? '', directSale ?? '', codeName.trim(), notes.trim(), createdFrom, createdTo, forecastPreset, forecastFrom, forecastTo, starredOnly, selectedFilters]);
   const bookingAvailable = catalogPage.data?.bookingDemandAvailable === true;
   const columns = productColumnsForDisplay(preferences.data, allowSalePrice, bookingAvailable);
   const apiStockSummary = catalogPage.data?.stockSummary;
@@ -210,7 +218,7 @@ export function Products({
   function resetFilters() {
     setParams(previous => {
       const next = new URLSearchParams(previous);
-      ['q', 'stock', 'stockFrom', 'stockTo', 'unitStatus', 'businessStatus', 'directSale', 'codeName', 'notes', 'createdFrom', 'createdTo', 'starredOnly', 'page', ...catalogFilterKeys, ...facets.map(facet => facet.key)].forEach(key => next.delete(key));
+      ['q', 'stock', 'stockFrom', 'stockTo', 'unitStatus', 'businessStatus', 'directSale', 'codeName', 'notes', 'createdFrom', 'createdTo', 'forecastPreset', 'forecastFrom', 'forecastTo', 'starredOnly', 'page', ...catalogFilterKeys, ...facets.map(facet => facet.key)].forEach(key => next.delete(key));
       return next;
     });
   }
@@ -284,6 +292,7 @@ export function Products({
             ? value => changeFilters({ businessStatus: value === 'active' && unitStatus !== 'unassigned' ? '' : value }) : undefined}
           directSale={directSale} onDirectSale={listPage ? value => changeFilters({ directSale: value }) : undefined}
           onFacet={changeFilter}>
+          {listPage && !preview && <ForecastFilter key={`${forecastPreset}:${forecastFrom}:${forecastTo}`} preset={forecastPreset} from={forecastFrom} to={forecastTo} onChange={(pre,from,to)=>changeFilters({forecastPreset:pre==='all'?'':pre,forecastFrom:from,forecastTo:to})} />}
           {allowFilters && catalogPage.data?.filterOptions && <CatalogFilters canSeeSuppliers={canSeeSuppliers} options={catalogPage.data.filterOptions}
             selection={selectedFilters} onApply={(key, values) => changeFilters({ [key]: values })} />}
         </ProductFilters>
@@ -315,9 +324,9 @@ export function Products({
             canSeeSalePrice={allowSalePrice} canPrint={canPrint} preview={preview}
             columns={columns} groups={catalogPage.data?.items}
             search={hasSelection ? selectionScope : [q.trim(), stock !== 'all' ? stock : '', stockFrom, stockTo, unitStatus,
-              codeName, notes, createdFrom, createdTo, businessStatus, directSale, starredOnly ? 'starredOnly' : ''].some(Boolean)
+              codeName, notes, createdFrom, createdTo, forecastActive, businessStatus, directSale, starredOnly ? 'starredOnly' : ''].some(Boolean)
               ? JSON.stringify([q.trim(), stock, stockFrom, stockTo, unitStatus, codeName, notes, createdFrom, createdTo,
-                businessStatus, directSale, starredOnly]) : ''}
+                forecastPreset, forecastFrom, forecastTo, businessStatus, directSale, starredOnly]) : ''}
             selectionScope={selectionScope} accountId={accountId} starredOnly={starredOnly} onToggleStarred={toggleStarred}
             onCopyRequested={(source, trigger) => setCopyRequest({ source, trigger })} focusResults={() => heading.current?.focus()} />
         </div>

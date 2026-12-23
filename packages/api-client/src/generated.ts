@@ -10370,6 +10370,72 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/products/{id}/forecast": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Stockout estimate from verified completed sales and returns in the last 30 completed Vietnam calendar days. Requires product.view. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        "Cache-Control"?: string;
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StockForecast"];
+                    };
+                };
+                /** @description Cần đăng nhập */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Không đủ quyền */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Problem */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/product-catalog": {
         parameters: {
             query?: never;
@@ -10420,6 +10486,10 @@ export interface paths {
                     starredOnly?: true;
                     page?: number;
                     pageSize?: 10 | 20 | 50 | 100;
+                    includeForecast?: true;
+                    forecastPreset?: "all" | "tomorrow" | "day-after-tomorrow" | "next-3-days" | "next-5-days" | "next-7-days" | "this-week" | "next-week" | "next-2-weeks" | "this-month" | "next-month" | "next-30-days" | "next-2-months" | "next-3-months" | "custom";
+                    forecastFrom?: string;
+                    forecastTo?: string;
                 };
                 header?: never;
                 path?: never;
@@ -13879,6 +13949,18 @@ export interface components {
             name: string;
             baseUnit: components["schemas"]["Product"]["baseUnit"];
         };
+        StockForecast: {
+            /** @enum {string} */
+            kind: "unknown";
+            /** @enum {string} */
+            reason: "stock-unavailable" | "history-incomplete" | "no-net-sales";
+        } | {
+            /** @enum {string} */
+            kind: "estimated";
+            days: string;
+            /** Format: date */
+            date: string | null;
+        };
         Product: {
             /** @description Tổng Khách đặt theo ĐVT cơ bản; bỏ khi thiếu quyền hoặc nguồn. */
             bookedQuantity?: string;
@@ -13933,6 +14015,7 @@ export interface components {
              * @description Thời điểm tạo từng SKU, trả trong danh sách theo nhóm.
              */
             createdOn?: string;
+            forecast?: components["schemas"]["StockForecast"];
         };
         /** Format: int32 */
         ProductStockThreshold: number;

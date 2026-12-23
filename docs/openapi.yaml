@@ -7401,19 +7401,202 @@
         }
       }
     },
+    "/api/v1/products/{id}/forecast": {
+      "get": {
+        "description": "Stockout estimate from verified completed sales and returns in the last 30 completed Vietnam calendar days. Requires product.view.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Cần đăng nhập",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không đủ quyền",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "200": {
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StockForecast"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/product-catalog": {
       "get": {
         "summary": "Danh sách nhóm hàng và SKU theo trang",
         "parameters": [
-          {"in":"query","name":"businessStatus","schema":{"type":"string","enum":["active","inactive","all"]},"description":"Mặc định đang kinh doanh. Cần product.inactive.view để chọn inactive hoặc all. Khi bỏ qua tham số, ADMIN rà đơn vị chưa gán vẫn thấy cả SKU ngừng."},
-          {"in":"query","name":"directSale","schema":{"type":"string","enum":["yes","no"]},"description":"Bán trực tiếp theo cờ của đơn vị cơ bản. Bỏ qua để lấy cả SKU chưa gán đơn vị."},
-          {"in":"query","name":"includePrimaryImage","schema":{"type":"boolean","enum":[true]},"description":"Chỉ kèm ID ảnh đầu của mỗi SKU trên trang. Xem tệp vẫn cần quyền xem hàng hóa."},
-          {"in":"query","name":"includeFilters","schema":{"type":"boolean","enum":[true]},"description":"product.view. Trả lựa chọn lọc và số SKU theo các điều kiện khác."},
-          {"in":"query","name":"categoryId","style":"form","explode":true,"schema":{"type":"array","minItems":1,"maxItems":100,"items":{"type":"string","format":"uuid"}},"description":"Lặp tham số để chọn nhiều giá trị. Nhóm hàng gồm cả nhóm con."},
-          {"in":"query","name":"brandId","style":"form","explode":true,"schema":{"type":"array","minItems":1,"maxItems":100,"items":{"type":"string","format":"uuid"}},"description":"Lặp tham số để chọn nhiều giá trị. Nhóm hàng gồm cả nhóm con."},
-          {"in":"query","name":"locationId","style":"form","explode":true,"schema":{"type":"array","minItems":1,"maxItems":100,"items":{"type":"string","format":"uuid"}},"description":"Lặp tham số để chọn nhiều giá trị. Nhóm hàng gồm cả nhóm con."},
-          {"in":"query","name":"supplierId","style":"form","explode":true,"schema":{"type":"array","minItems":1,"maxItems":100,"items":{"type":"string","format":"uuid"}},"description":"Lặp tham số để chọn nhiều giá trị. Nhóm hàng gồm cả nhóm con."},
-          {"in":"query","name":"attributeValue","style":"form","explode":true,"schema":{"type":"array","minItems":1,"maxItems":100,"items":{"type":"string","maxLength":137}},"description":"UUID thuộc tính, dấu hai chấm, giá trị. Các thuộc tính phải khớp cùng SKU."},
+          {
+            "in": "query",
+            "name": "businessStatus",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "active",
+                "inactive",
+                "all"
+              ]
+            },
+            "description": "Mặc định đang kinh doanh. Cần product.inactive.view để chọn inactive hoặc all. Khi bỏ qua tham số, ADMIN rà đơn vị chưa gán vẫn thấy cả SKU ngừng."
+          },
+          {
+            "in": "query",
+            "name": "directSale",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "yes",
+                "no"
+              ]
+            },
+            "description": "Bán trực tiếp theo cờ của đơn vị cơ bản. Bỏ qua để lấy cả SKU chưa gán đơn vị."
+          },
+          {
+            "in": "query",
+            "name": "includePrimaryImage",
+            "schema": {
+              "type": "boolean",
+              "enum": [
+                true
+              ]
+            },
+            "description": "Chỉ kèm ID ảnh đầu của mỗi SKU trên trang. Xem tệp vẫn cần quyền xem hàng hóa."
+          },
+          {
+            "in": "query",
+            "name": "includeFilters",
+            "schema": {
+              "type": "boolean",
+              "enum": [
+                true
+              ]
+            },
+            "description": "product.view. Trả lựa chọn lọc và số SKU theo các điều kiện khác."
+          },
+          {
+            "in": "query",
+            "name": "categoryId",
+            "style": "form",
+            "explode": true,
+            "schema": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 100,
+              "items": {
+                "type": "string",
+                "format": "uuid"
+              }
+            },
+            "description": "Lặp tham số để chọn nhiều giá trị. Nhóm hàng gồm cả nhóm con."
+          },
+          {
+            "in": "query",
+            "name": "brandId",
+            "style": "form",
+            "explode": true,
+            "schema": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 100,
+              "items": {
+                "type": "string",
+                "format": "uuid"
+              }
+            },
+            "description": "Lặp tham số để chọn nhiều giá trị. Nhóm hàng gồm cả nhóm con."
+          },
+          {
+            "in": "query",
+            "name": "locationId",
+            "style": "form",
+            "explode": true,
+            "schema": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 100,
+              "items": {
+                "type": "string",
+                "format": "uuid"
+              }
+            },
+            "description": "Lặp tham số để chọn nhiều giá trị. Nhóm hàng gồm cả nhóm con."
+          },
+          {
+            "in": "query",
+            "name": "supplierId",
+            "style": "form",
+            "explode": true,
+            "schema": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 100,
+              "items": {
+                "type": "string",
+                "format": "uuid"
+              }
+            },
+            "description": "Lặp tham số để chọn nhiều giá trị. Nhóm hàng gồm cả nhóm con."
+          },
+          {
+            "in": "query",
+            "name": "attributeValue",
+            "style": "form",
+            "explode": true,
+            "schema": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 100,
+              "items": {
+                "type": "string",
+                "maxLength": 137
+              }
+            },
+            "description": "UUID thuộc tính, dấu hai chấm, giá trị. Các thuộc tính phải khớp cùng SKU."
+          },
           {
             "in": "query",
             "name": "q",
@@ -7479,13 +7662,23 @@
             "in": "query",
             "name": "stockFrom",
             "description": "Cận dưới bao gồm giá trị tại cận. Chỉ dùng với stock=range.",
-            "schema": { "type": "integer", "format": "int32", "minimum": -2147483648, "maximum": 2147483647 }
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": -2147483648,
+              "maximum": 2147483647
+            }
           },
           {
             "in": "query",
             "name": "stockTo",
             "description": "Cận trên bao gồm giá trị tại cận. Chỉ dùng với stock=range. Nếu gửi cả hai cận, stockTo phải lớn hơn hoặc bằng stockFrom.",
-            "schema": { "type": "integer", "format": "int32", "minimum": -2147483648, "maximum": 2147483647 }
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": -2147483648,
+              "maximum": 2147483647
+            }
           },
           {
             "in": "query",
@@ -7504,7 +7697,9 @@
             "description": "Giới hạn danh sách theo SKU yêu thích của tài khoản hiện tại trước khi gom nhóm và phân trang.",
             "schema": {
               "type": "boolean",
-              "enum": [true]
+              "enum": [
+                true
+              ]
             }
           },
           {
@@ -7529,6 +7724,56 @@
               ],
               "default": 20
             }
+          },
+          {
+            "in": "query",
+            "name": "includeForecast",
+            "schema": {
+              "type": "boolean",
+              "enum": [
+                true
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "forecastPreset",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "all",
+                "tomorrow",
+                "day-after-tomorrow",
+                "next-3-days",
+                "next-5-days",
+                "next-7-days",
+                "this-week",
+                "next-week",
+                "next-2-weeks",
+                "this-month",
+                "next-month",
+                "next-30-days",
+                "next-2-months",
+                "next-3-months",
+                "custom"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "forecastFrom",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "in": "query",
+            "name": "forecastTo",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
           }
         ],
         "responses": {
@@ -7544,7 +7789,13 @@
           },
           "403": {
             "description": "Không có quyền dùng bộ lọc danh mục",
-            "content": { "application/problem+json": { "schema": { "$ref": "#/components/schemas/Problem" } } }
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
           },
           "401": {
             "description": "Cần đăng nhập",
@@ -10576,44 +10827,131 @@
       },
       "PurchasePickerProduct": { "type":"object", "required":["id","sku","name","baseUnit"], "properties": {
           "active": {"type":"boolean","description":"Trạng thái kinh doanh khi tra cứu để nhập hàng."}, "id":{"type":"string","format":"uuid"}, "sku":{"type":"string"}, "name":{"type":"string"}, "baseUnit":{"$ref":"#/components/schemas/Product/properties/baseUnit"} } },
+      "StockForecast": {
+        "oneOf": [
+          {
+            "type": "object",
+            "required": [
+              "kind",
+              "reason"
+            ],
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "unknown"
+                ]
+              },
+              "reason": {
+                "type": "string",
+                "enum": [
+                  "stock-unavailable",
+                  "history-incomplete",
+                  "no-net-sales"
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "required": [
+              "kind",
+              "days",
+              "date"
+            ],
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "estimated"
+                ]
+              },
+              "days": {
+                "type": "string",
+                "pattern": "^[0-9]+$"
+              },
+              "date": {
+                "type": "string",
+                "format": "date",
+                "nullable": true
+              }
+            }
+          }
+        ]
+      },
       "Product": {
         "type": "object",
         "properties": {
-          "bookedQuantity": { "type": "string", "pattern": "^[0-9]+$", "description": "Tổng Khách đặt theo ĐVT cơ bản; bỏ khi thiếu quyền hoặc nguồn." },
-          "suppliers": {"type": "array", "items": {"type": "object", "required": ["id", "name"], "properties": {"id": {"type": "string", "format": "uuid"}, "name": {"type": "string"}}}},
-            "categoryId": {
-              "type": "string",
-              "format": "uuid",
-              "description": "Nhóm hàng. Form yêu cầu ở luồng tạo mới; client cũ có thể bỏ qua."
-            },
-            "brandId": {
-              "type": "string",
-              "format": "uuid",
-              "nullable": true
-            },
-            "locationIds": {
-              "type": "array",
-              "uniqueItems": true,
-              "maxItems": 100,
-              "items": {
-                "type": "string",
-                "format": "uuid"
+          "bookedQuantity": {
+            "type": "string",
+            "pattern": "^[0-9]+$",
+            "description": "Tổng Khách đặt theo ĐVT cơ bản; bỏ khi thiếu quyền hoặc nguồn."
+          },
+          "suppliers": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "name"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "name": {
+                  "type": "string"
+                }
               }
-            },
-            "weightGrams": {
-              "type": "integer",
-              "minimum": 0,
-              "maximum": 2147483647,
-              "nullable": true
-            },
-          "category": { "type": "string" },
-          "brand": { "type": "string" },
-          "locations": { "type": "array", "items": { "type": "string" } },
+            }
+          },
+          "categoryId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Nhóm hàng. Form yêu cầu ở luồng tạo mới; client cũ có thể bỏ qua."
+          },
+          "brandId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "locationIds": {
+            "type": "array",
+            "uniqueItems": true,
+            "maxItems": 100,
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "weightGrams": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 2147483647,
+            "nullable": true
+          },
+          "category": {
+            "type": "string"
+          },
+          "brand": {
+            "type": "string"
+          },
+          "locations": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
           "id": {
             "type": "string",
             "format": "uuid"
           },
-          "primaryImageId": {"type":"string","format":"uuid","description":"Chỉ có trong danh mục khi includePrimaryImage=true và SKU có ảnh đầu."},
+          "primaryImageId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Chỉ có trong danh mục khi includePrimaryImage=true và SKU có ảnh đầu."
+          },
           "starred": {
             "type": "boolean",
             "description": "Có trong mọi SKU của product-catalog và phản ánh trạng thái yêu thích của tài khoản hiện tại."
@@ -10641,12 +10979,17 @@
                 "$ref": "#/components/schemas/BaseUnit"
               },
               {
-                "type": "string", "nullable": true, "enum": [null]
+                "type": "string",
+                "nullable": true,
+                "enum": [
+                  null
+                ]
               }
             ]
           },
           "barcode": {
-            "type": "string", "nullable": true,
+            "type": "string",
+            "nullable": true,
             "description": "Mã vạch của SKU, nếu có."
           },
           "salePrice": {
@@ -10690,6 +11033,9 @@
             "type": "string",
             "format": "date-time",
             "description": "Thời điểm tạo từng SKU, trả trong danh sách theo nhóm."
+          },
+          "forecast": {
+            "$ref": "#/components/schemas/StockForecast"
           }
         },
         "required": [

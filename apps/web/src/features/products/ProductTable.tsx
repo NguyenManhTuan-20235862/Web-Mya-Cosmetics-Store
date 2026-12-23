@@ -1,3 +1,4 @@
+import {forecastLabel} from './ProductForecast.js';
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { BulkProductStatus } from './BulkProductStatus.js';
@@ -194,7 +195,7 @@ export function ProductTable({
       minStock: { className: 'numeric', value: product.minStock == null ? '—' : stockNumber.format(product.minStock) },
       maxStock: { className: 'numeric', value: product.maxStock == null ? '—' : stockNumber.format(product.maxStock) },
       createdAt: { value: product.createdOn ? <time dateTime={product.createdOn}>{date.format(new Date(product.createdOn))}</time> : '—' },
-      expectedOut: { value: stockForecast?.options.find(option => option.value === product.expectedOut)?.label ?? '—' },
+      expectedOut: { value: stockForecast ? stockForecast.options.find(option => option.value === product.expectedOut)?.label ?? '—' : forecastLabel(product.forecast) },
       status: {
         value: (
           <span className="product-stock-status" data-in-stock={product.onHand > 0}>

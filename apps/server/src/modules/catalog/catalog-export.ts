@@ -28,6 +28,7 @@ const columns={
   reserved:{label:'Khách đặt',cell:(row:ProductExportRow)=>row.booked_quantity === null ? null :
     row.booked_quantity.length <= 15 ? Number(row.booked_quantity) : row.booked_quantity},
   location:{label:'Vị trí',cell:(row:ProductExportRow)=>row.locations},
+  expectedOut:{label:'Dự kiến hết hàng',cell:(row:ProductExportRow)=>row.forecast_date??'N/A'},
   createdAt:{label:'Thời gian tạo',cell:(row:ProductExportRow)=>row.created_at},
   minStock:{label:'Định mức tồn ít nhất',cell:(row:ProductExportRow)=>row.min_stock},
   maxStock:{label:'Định mức tồn nhiều nhất',cell:(row:ProductExportRow)=>row.max_stock},
@@ -47,7 +48,7 @@ export async function exportProductCatalog(db:Kysely<Schema>,actor:Actor,request
       const withDemand=await canReadBookingDemand(trx,actor,true);
       const visible=prefs.columns.filter(allowedColumn).filter(key=>withDemand||key!=='reserved');
       const keys:readonly (keyof typeof columns)[]=visible.length ? visible : defaults;
-      return {keys,rows:await listProductExportRows(trx,parsed,actor,keys.includes('image'),exportLimit,keys.includes('reserved'))};
+      return {keys,rows:await listProductExportRows(trx,parsed,actor,keys.includes('image'),exportLimit,keys.includes('reserved'),keys.includes('expectedOut'))};
     });
     if(rows.length>exportLimit)throw new Problem(422,'EXPORT_ROW_LIMIT','Kết quả vượt quá 50.000 dòng. Hãy thu hẹp bộ lọc rồi thử lại.');
     if(!rows.length)throw new Problem(422,'EXPORT_EMPTY','Không có hàng hóa phù hợp để xuất.');

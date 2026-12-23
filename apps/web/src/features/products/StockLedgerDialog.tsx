@@ -1,3 +1,4 @@
+import {ForecastPreview} from './ProductForecast.js';
 import { formatVnd, formatVndDecimal } from '../../shared/vnd-format.js';
 import * as Dialog from '@radix-ui/react-dialog';
 import { useQuery } from '@tanstack/react-query';
@@ -27,6 +28,7 @@ export function StockLedgerDialog({ canExport=false, canPrint, canSeeReceipts, c
         <Dialog.Content className="dialog-content">
           <Dialog.Title>Thẻ kho</Dialog.Title>
           <Dialog.Description className="dialog-description">SKU {sku}</Dialog.Description>
+          <ForecastPreview catalog={catalog} productId={productId} />
           <LedgerEntries canExport={canExport} canPrint={canPrint} canSeeReceipts={canSeeReceipts} canSeeCost={canSeeCost} catalog={catalog} productId={productId} sku={sku} />
           <Dialog.Close asChild><button type="button" className="button secondary">Đóng</button></Dialog.Close>
         </Dialog.Content>

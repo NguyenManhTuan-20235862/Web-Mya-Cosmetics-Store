@@ -22,7 +22,7 @@ export const productColumnLabels: Record<Column, string> = {
 };
 
 export const defaultProductColumns = ['sku', 'name', 'stock', 'status'] as const satisfies readonly Column[];
-const visibleProductColumns = [...defaultProductColumns, 'createdAt', 'barcode', 'salePrice', 'minStock', 'maxStock', 'category', 'brand', 'location', 'image', 'reserved'] as const satisfies readonly Column[];
+const visibleProductColumns = [...defaultProductColumns, 'createdAt', 'barcode', 'salePrice', 'minStock', 'maxStock', 'category', 'brand', 'location', 'image', 'reserved', 'expectedOut'] as const satisfies readonly Column[];
 export type VisibleProductColumn = typeof visibleProductColumns[number];
 
 export function isVisibleProductColumn(column: string, bookingAvailable = false): column is VisibleProductColumn {

@@ -1,3 +1,4 @@
+import {ForecastPreview} from './ProductForecast.js';
 import { useState, type KeyboardEvent } from 'react';
 import { AddRelatedSkuDialog } from './AddRelatedSkuDialog.js';
 import { AssignBaseUnit } from './AssignBaseUnit.js';
@@ -170,6 +171,7 @@ export function ProductDetails({
             )}
           </>
         ) : <p>Chưa có mô tả hoặc ghi chú.</p>)}
+        {(tab === 'ledger' || tab === 'stock') && <ForecastPreview catalog={catalog} productId={product.id} />}
         {tab === 'ledger' && <LedgerEntries canExport={trialGoodsActions} canSeeCost={canManageUnits} canPrint={canPrint} canSeeReceipts={canSeeReceipts} catalog={catalog} productId={product.id} sku={product.sku} />}
         {tab === 'related' && loadRelated && (
           <>

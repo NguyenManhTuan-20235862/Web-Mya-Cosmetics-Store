@@ -1,3 +1,4 @@
+import {readProductForecast} from '../../modules/catalog/product-forecast-source.js';
 import { canReadBookingDemand } from '../../modules/catalog/booking-demand.js';
 import { Body, Controller, Delete, Get, HttpCode, Inject, Param, Patch, Post, Put, Query, Req, Res } from '@nestjs/common';
 import type { FastifyReply, FastifyRequest } from 'fastify';
@@ -67,6 +68,11 @@ export class CatalogController {
     return listProductCatalog(this.db, parse(productCatalogQuery, query), actor, this.businessStatusWrites);
   }
 
+
+  @Get('api/v1/products/:id/forecast') async productForecast(@Req() req:FastifyRequest,@Param('id') id:string) {
+    const actor=await this.auth.require(req,'product.view');
+    return readProductForecast(this.db,parse(z.uuid(),id),actor);
+  }
 
   @Post('api/v1/product-catalog/export') @HttpCode(200)
   async exportCatalog(@Req() req: FastifyRequest, @Body() body: unknown, @Res() reply: FastifyReply) {

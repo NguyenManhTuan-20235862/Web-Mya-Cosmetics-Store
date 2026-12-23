@@ -112,7 +112,7 @@ export const forecastDatePresets = [
 export type ForecastDatePreset = typeof forecastDatePresets[number];
 export type ForecastDayRange = { from: string; to: string };
 
-/** Draft calendar preset semantics; exposing filters still depends on the live source contract. */
+/** Calendar preset semantics shared by the product catalog and forecast tests. */
 export function forecastDateRange(
   today: string, preset: ForecastDatePreset, custom?: ForecastDayRange,
 ): ForecastDayRange | null {
