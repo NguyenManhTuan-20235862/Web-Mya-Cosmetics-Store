@@ -1,3 +1,4 @@
+import {printSettingsPath} from '../print-settings/print-settings-path.js';
 import { useState } from 'react';
 import { Link, NavLink } from 'react-router';
 import { customerSettingsPath } from '../customers/customer-settings-path.js';
@@ -18,6 +19,7 @@ const pages = [
   { name: 'Khách hàng', href: customerSettingsPath },
   { name: 'Thông tin cửa hàng', href: storeProfilePath },
   { name: 'Quản lý tiền tệ', href: currencySettingsPath },
+  { name: 'Mẫu in', href: printSettingsPath },
 ];
 
 const normalize = (s: string) => s.toLocaleLowerCase('vi').normalize('NFD').replace(/\p{Diacritic}/gu, '').replace(/đ/g, 'd').trim();

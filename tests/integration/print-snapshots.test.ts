@@ -215,3 +215,21 @@ it('reissues current QR for each allocated invoice after actual debt receipt rev
   const original=await current(receipt.voucherId);
   expect(original.snapshot).toMatchObject({note:expect.stringContaining('Đã hủy qua bút toán đảo')});
 });
+it('lists default print templates for Admin and renders a real trial PDF without document or cash changes',async()=>{
+ const url='/settings/print-templates';
+ expect((await call('GET',url,undefined,'')).statusCode).toBe(401);
+ expect((await call('GET',url,undefined,staff)).statusCode).toBe(403);
+ const list=await call('GET',url);expect(list.statusCode).toBe(200);expect(list.json()).toHaveLength(9);
+ expect(list.json()).toContainEqual({kind:'POS_INVOICE',label:'Hóa đơn bán hàng',formats:['A4','K80']});
+ expect((await call('GET',url+'/RECEIPT/K80/pdf')).statusCode).toBe(422);
+ expect((await call('GET',url+'/POS_INVOICE/A4/pdf',undefined,staff)).statusCode).toBe(403);
+ const counts=async()=> (await sql`select (select count(*) from print_documents) as docs,(select count(*) from cashbook_cash_entries) as cash,(select count(*) from sales_pos_invoices) as invoices,(select count(*) from stock_movements) as stock`.execute(db)).rows[0];
+ const before=await counts();
+ for(const [kind,format,width] of [['POS_INVOICE','K80',227],['RECEIPT','A4',595]] as const){
+   const pdf=await call('GET',`${url}/${kind}/${format}/pdf`);expect(pdf.statusCode).toBe(200);expect(pdf.headers['content-type']).toContain('application/pdf');
+   expect(pdf.rawPayload.subarray(0,5).toString()).toBe('%PDF-');
+   expect(Number(pdf.rawPayload.toString('latin1').match(/\/MediaBox \[0 0 ([\d.]+) [\d.]+\]/)?.[1])).toBeCloseTo(width,-1);
+   expect(pdf.headers['content-disposition']).toContain('ban-in-thu');
+ }
+ expect(await counts()).toEqual(before);
+},60000);
