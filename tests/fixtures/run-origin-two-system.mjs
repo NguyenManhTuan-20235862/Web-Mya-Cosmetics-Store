@@ -18,6 +18,9 @@ if(!process.env.ORIGIN_FIXTURE_ROOT||!existsSync(resolve(originRoot,'backend/com
 const dbUrl=new URL(process.env.TEST_DATABASE_URL??'');
 if(dbUrl.hostname!=='127.0.0.1'||dbUrl.port!=='55432'||!/^\/mya_[a-z0-9_]+_test$/u.test(dbUrl.pathname))throw Error('TEST_DATABASE_URL must be a named local disposable Store DB on 55432');
 const storeDbName=dbUrl.pathname.slice(1);
+// Optional entirely disposable Store PostgreSQL, isolated from the developer stack.
+const fixtureStorePg=process.env.ORIGIN_FIXTURE_STORE_PG??'mya-cosmetics-dev-postgres-1';
+if(fixtureStorePg!=='mya-cosmetics-dev-postgres-1'&&fixtureStorePg!=='mya160-fixture-storepg')throw Error('Unknown Store fixture PostgreSQL');
 const scaleOnly=process.env.ORIGIN_FIXTURE_SCALE_ONLY==='1';
 const ports=scaleOnly?{store:3198,proxy:3197,origin:8188,web:5288,kc:58124,pg:55542,s3:59123}:{store:3098,proxy:3097,origin:8088,web:5188,kc:58024,pg:55442,s3:59023};
 const project='mya158'+randomBytes(5).toString('hex'),realm=project,secret=randomUUID(),kcAdmin=randomUUID(),pgPassword=randomUUID(),redisPassword=randomUUID(),s3Password=randomUUID(),originKey='base64:'+randomBytes(32).toString('base64');
@@ -93,7 +96,10 @@ try {
   console.log('Disposable project: '+project+(couponOnly?'; coupon-only Origin DB: '+originDbName:'; Store DB: '+storeDbName));
   if(!/^mya158[a-f0-9]{10}$/u.test(project)||!/^mya_[a-z0-9_]+_test$/u.test(storeDbName))throw Error('Invalid fixture namespace');
   // A separate database; createdb refuses an existing name; cleanup only follows successful creation.
-  if(!couponOnly){docker(['exec','mya-cosmetics-dev-postgres-1','createdb','-U','mya_dev',storeDbName]);dbCreated=true;}
+  if(!couponOnly){
+    if(fixtureStorePg==='mya160-fixture-storepg'&&docker(['inspect','--format','{{index .Config.Labels "mya.fixture"}}',fixtureStorePg],{capture:true}).trim()!=='stage160')throw Error('Store fixture container must have the stage160 label');
+    docker(['exec',fixtureStorePg,'createdb','-U','mya_dev',storeDbName]);dbCreated=true;
+  }
   if(!/^[a-zA-Z0-9_-]+$/u.test(fixtureVendorSource)||!docker(['volume','inspect','--format','{{.Name}}',fixtureVendorSource],{capture:true}))throw Error('Vendor-only cache is missing');
   console.log(docker(['run','--rm','--pull','never',...verifyMounts,'--entrypoint','php','mya-php:dev','-r',verifyVendorCode],{capture:true}));
   const archive=spawnSync('git',['-C',originRoot,'archive','--format=tar','--output='+archivePath,'HEAD','backend'],{windowsHide:true,stdio:'ignore'});
@@ -217,7 +223,7 @@ try {
   await db?.destroy();await originPool?.end();storageClient?.destroy();
   if(composeStarted)dc(['down','-v','--remove-orphans'],{allowFailure:true});
   if(appCreated)docker(['volume','rm',appVolume],{allowFailure:true});
-  if(dbCreated)docker(['exec','mya-cosmetics-dev-postgres-1','dropdb','-U','mya_dev',storeDbName],{allowFailure:true});
+  if(dbCreated)docker(['exec',fixtureStorePg,'dropdb','-U','mya_dev',storeDbName],{allowFailure:true});
   for(const file of [composePath,envPath,archivePath])if(existsSync(file))unlinkSync(file);
   rmdirSync(local);
 }
