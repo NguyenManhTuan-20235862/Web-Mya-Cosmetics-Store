@@ -235,3 +235,18 @@ test('enables the image column per account and requests only visible SKU photos'
   await expect(page.getByRole('columnheader',{name:'Hình ảnh',exact:true})).toHaveCount(0);
   expect(columns).toEqual(['sku','name']);
 });
+
+
+test('PRD-AC-14 live catalog never offers loyalty labels on a loaded SKU',async({page})=>{
+  await page.setViewportSize({width:390,height:844});
+  await page.route('**/api/v1/session',route=>route.fulfill({json:{id:'reader-fixture',...catalogSession('READER'),displayName:'Fixture'}}));
+  await page.route('**/api/v1/product-list-columns',route=>route.fulfill({json:{columns:['stock','createdAt','sku']}}));
+  await page.route('**/api/v1/product-catalog?*',route=>route.fulfill({json:{items:[group],page:1,pageSize:20,totalGroups:1,totalSkus:1}}));
+  await page.goto('/products');
+  await expect(configurableHeaders(page)).toHaveCount(3);
+  await page.getByRole('button',{name:group.name,exact:true}).press('Enter');
+  await page.getByRole('button',{name:'Xem chi tiết SON-01'}).press('Enter');
+  await expect(page.getByRole('region',{name:'Chi tiết SON-01'})).toBeVisible();
+  await expect(page.getByText(/Không tích điểm|Tích điểm khách hàng/iu)).toHaveCount(0);
+  await expect(page.getByRole('button',{name:/Tích điểm/iu})).toHaveCount(0);
+});

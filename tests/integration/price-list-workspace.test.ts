@@ -315,3 +315,19 @@ it('uses an existing price table as creation-only source and snapshots its value
   const otherAsManual={action:'formula',target:one(sku,bundle),formula};
   expect((await write('POST',operationPath(id,'preview'),owner.cookie,otherAsManual)).statusCode).toBe(422);
 });
+
+
+it('AC-PRICE-13 and AC-PRICE-23 starts ordinary lists empty and keeps unsupported list mutations closed',async()=>{
+  const created=await write('POST','/api/v1/price-lists',owner.cookie,{name:'Empty ordinary AC-13 fixture',active:true});
+  expect(created.statusCode,created.body).toBe(201);
+  const id=created.json().id;
+  expect(await memberPrices(id)).toEqual([]);
+  expect((await get(url(id)+'?membership=member',owner.cookie)).json()).toMatchObject({items:[]});
+  // D54: list-management mutation routes are deferred; configured membership and price operations remain supported.
+  for(const method of ['PATCH','DELETE'] as const){
+    const result=await write(method,'/api/v1/price-lists/'+id,owner.cookie,{name:'Unauthorized mutation'});
+    expect(result.statusCode).toBe(404);
+  }
+  expect(await memberPrices(id)).toEqual([]);
+  expect((await get('/api/v1/price-lists',owner.cookie)).json()).toEqual(expect.arrayContaining([expect.objectContaining({id,name:'Empty ordinary AC-13 fixture'})]));
+});

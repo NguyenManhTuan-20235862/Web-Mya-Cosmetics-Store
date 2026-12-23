@@ -140,3 +140,12 @@ test('previews all matching pages, confirms deliberately, and requires a new pre
   await expect(page.getByLabel('Giá riêng A-1 · Chai')).toHaveValue('16500');
   expect(applyCount).toBe(2);
 });
+
+
+test('AC-PRICE-23 shows supported item actions without deferred list administration',async({page})=>{
+  await page.route('**/api/v1/price-lists/'+id+'/items?*',route=>route.fulfill({json:{page:1,hasNext:false,items:[]}}));
+  await page.goto('/settings/goods/price-lists');
+  await expect(page.getByText('Ưu đãi',{exact:true})).toBeVisible();
+  await expect(page.getByRole('button',{name:'Xem mặt hàng'})).toBeVisible();
+  await expect(page.getByRole('button',{name:/Sửa bảng giá|Xóa bảng giá|Sao chép bảng giá|Ngừng bảng giá/iu})).toHaveCount(0);
+});

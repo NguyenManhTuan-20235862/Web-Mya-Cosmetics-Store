@@ -1,43 +1,45 @@
 # Chặng 149.5 — Đối chiếu Trả hàng nhập và bút toán kho
 
-Ngày 23/12/2026. Nền kiểm local: chặng 148 `d9f697e`, ca tích hợp mới 149.5. Chưa ghép tất cả nhánh 149, chưa CI và nghiệm thu chủ shop. Không đánh dấu đủ toàn bộ TEST-03/API-03.
+> **152.3 · đối chiếu tại `fd47bde`:** Kết luận dưới đây cho phạm vi hiện hành (ADR ưu tiên). Đạt = ca kiểm có tên cụ thể; Chưa đạt = thiếu bằng chứng cho điều kiện ghi ở dòng (không khẳng định chức năng hỏng chỉ vì chưa có ca); Hoãn = quyết định đã chốt. Không suy từ fixture thành nghiệm thu dữ liệu thực / production.
 
-Nguồn: [RET-AC/TC](../../docs-spec/06-testing/mua-hang/tra-hang-nhap/purchase-return-ac-tc.md). ADR 0018 (DEC-PND-001, 002, 007) ưu tiên bất cứ mô tả cũ mâu thuẫn. “Đạt phần local” không đồng nghĩa đã phát hành; “Chưa đủ” là tiêu chí chưa có bằng chứng đủ hoặc phụ thuộc phần đang làm.
+Rà soát 152.3 trên main `fd47bde` đã ghép 149–151; phần kịch bản dưới là hồ sơ fixture 149.5, không suy thành nghiệm thu chủ shop hoặc DATA-01.
+
+Nguồn: [RET-AC/TC](../../docs-spec/06-testing/mua-hang/tra-hang-nhap/purchase-return-ac-tc.md). ADR 0018 (DEC-PND-001, 002, 007) ưu tiên bất cứ mô tả cũ mâu thuẫn. Kết luận theo phạm vi hiện hành; không suy test thành phát hành production.
 
 | AC/TC | Kết luận | Bằng chứng và phần còn mở |
 |---|---|---|
-| RET-01 | Chưa đủ | `purchase-return-directory.test.ts` truy vấn danh sách, chưa khẳng định đủ tất cả cỡ trang và thời điểm trùng. |
-| RET-02 | Đạt phần API | `purchase-return-export.test.ts` sao cá nhân và xuất chọn; cần kiểm selection đổi trang/lọc trực tiếp. |
-| RET-03 | Đạt phần API | `purchase-return-export.test.ts` cột riêng, reset; kiểm inline và keyboard trên bản thử riêng. |
-| RET-04 | Đạt phần API | Cấu hình cột và quyền tiền trong `purchase-return-export.test.ts`; chưa đối chiếu số cột giao diện từng cột. |
-| RET-05 | Đạt phần API | `purchase-return-directory.test.ts` lọc status, ngày VN; chưa đủ toàn bộ ca hai người/inactive. |
-| RET-06 | Đạt phần API | `purchase-return-directory.test.ts` tìm theo snapshot, dấu, ghi chú và nhiều điều kiện; gập/mở UI còn kiểm riêng. |
-| RET-07 | Đạt | `purchase-return-export.test.ts` tập chọn/tập lọc, giá trị hoàn thành, quyền, dữ liệu an toàn. |
-| RET-08 | Chưa đủ | Không có chứng minh riêng empty/error/help; nút chưa rõ không bật theo ADR. |
-| RET-09 | Đạt phần API | `purchase-return-directory.test.ts`, `purchase-return-draft.test.ts` chặn nguồn tạm/legacy chưa đủ bằng chứng. |
-| RET-10 | Đạt phần UI/API | Nguồn khóa NCC; ca trực tiếp UI `purchase-returns.spec.ts` và draft. |
-| RET-11 | Chưa đủ | Draft tự sinh mã, cần ca riêng từ chối actor/ngày/mã; DEC-PND-001 cấm lùi ngày. |
-| RET-12 | Đạt phần API | `purchase-return-draft.test.ts` ràng buộc dòng nguồn, ghi chú/draft. |
-| RET-13 | Đạt phần API | `purchase-return-post.test.ts` đơn vị hỗn hợp/snapshot, cần kiểm trường hợp inactive và dưới 1 đơn vị ở UI. |
-| RET-14 | Đạt | `purchase-return-post.test.ts` giới hạn nguồn và tồn tổng hợp, cạnh tranh. |
-| RET-15 | Đạt phần API | Nguồn net được tái dựng; `purchase-return-directory.test.ts`, phần giá readonly. Không thêm giảm giá mới theo ADR 0018. |
-| RET-16 | Đạt | `purchase-return-post.test.ts` tổng 33.333 + 33.334 + 33.333. |
-| RET-17 | Đạt | `purchase-return-post.test.ts` giá 0 không tạo bút toán; nguồn thiếu bị chặn. |
-| RET-18 | Đạt | Cùng suite kiểm chi phí xuất theo giá vốn hiện tại, giá trả là giá ròng nguồn. |
-| RET-19 | Đạt phần API | Kiểm giá nhập cuối không đổi trong `purchase-return-post.test.ts`; chưa kiểm lại giá bán toàn bộ. |
-| RET-20 | Đạt | Ca 149.5: nợ 60 → 30, không tự sinh thu khi trả. |
-| RET-21 | Chưa đủ | DEC-PND-002 thay cách thu ngay bằng công nợ âm và phiếu thu tay tham chiếu; chờ 149.3 và ca thu một phần/đủ. |
-| RET-22 | Chưa đủ | Đã kiểm trả sau trả đủ cho nợ âm, không tự tạo phiếu thu; chờ thu tham chiếu, hạn mức và retry của 149.3. |
-| RET-23 | Chưa đủ | Đã kiểm tổng giá trị phiếu trả hoàn thành; cần đối chiếu tổng mua theo kỳ (149.2) và Dashboard không sinh doanh thu. |
-| RET-24 | Đạt | `purchase-return-draft.test.ts` nháp và cancel không ghi tồn/nợ; chưa xác nhận mọi nội dung thông báo. |
-| RET-25 | Đạt | `purchase-return-post.test.ts` cạnh tranh, rollback lỗi ledger, retry. |
-| RET-26 | Đạt phần API | `purchase-return-draft.test.ts`, directory nhận đúng trạng thái/canEdit; cần kiểm đủ luồng sửa note có audit/hủy. |
-| RET-27 | Chưa đủ | Chưa có ca sao chép riêng đáp ứng DEC-PND-007 (nháp mới, không chép tiền). |
-| RET-28 | Đạt phần parser/UI | `purchase-return-xlsx.spec.ts` kiểm dòng lỗi, công thức, duplicate; `purchase-return-directory.test.ts` mẫu nguồn không ghi phiếu. Cần rerun UI trên stack 149. |
-| RET-29 | Chưa đủ | `purchase-returns.spec.ts` PDF sau hoàn thành; máy in thật chưa nghiệm thu. Không suy test bản in là test máy in. |
-| RET-30 | Hoãn một phần | Không thêm dòng/giảm giá khi trả theo DEC-PND-007; thao tác hiển thị ảnh/thứ tự cần kiểm riêng. |
-| RET-31 | Chưa đủ | `purchase-returns.spec.ts` giữ note/retry; cảnh báo dirty exit và icon chưa xác minh cần kiểm riêng. |
-| RET-32 | Đạt phần API | `purchase-return-directory.test.ts` 403, quyền giá trị nguồn; quyền thu tiền mới kiểm ở 149.3. |
+| RET-01 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Tạo nhiều phiếu, trùng ngày tạo, đổi page size; Mới nhất trước, thứ tự ổn định, 20 mặc định, 10/20/50/100.. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| RET-02 | Chưa đạt | Sao riêng tài khoản và visibility có ca; thiếu ca selection đổi trang/lọc trên UI thật. Bằng chứng phần đã có: `tests/integration/purchase-return-export.test.ts` — “isolates stars across accounts and checks the actual receipt visibility” |
+| RET-03 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Click 2 dòng; đổi cột đến 1 và reset; Chỉ 1 inline; ít nhất 1 cột; reset mặc định. Layout thực tế Pending.. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| RET-04 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Mở cấu hình cột; 13 cột, không chi nhánh, 4 mặc định; mã NCC/giá trị ẩn.. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| RET-05 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Tắt mọi trạng thái, chọn thời gian tùy chỉnh, lọc 2 người; Tất cả trạng thái; theo ngày trả; nhóm người độc lập; lịch sử inactive.. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| RET-06 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Tìm 6 điều kiện có dấu/không dấu rồi thu gọn; AND trường, OR mã/tên, giữ điều kiện, không lặp phiếu.. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| RET-07 | Đạt | `tests/integration/purchase-return-export.test.ts` — “exports exact selected IDs and filtered stars, protects sensitive content and avoids write effects”; `tests/integration/purchase-return-export.test.ts` — “exports exact completed return value, leaving drafts blank”; tiêu chí: Xuất có chọn và không chọn, mã có zero đầu; Đúng tập ID hoặc toàn tập lọc; Excel/CSV; quyền và an toàn dữ liệu. |
+| RET-08 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: List rỗng, load lỗi, gear/help; Empty khác lỗi; bố cục inline và nút chưa xác minh không bật.. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| RET-09 | Đạt | `tests/integration/purchase-return-directory.test.ts` — “scopes posted originals and reconstructs exact net provenance and remaining units from real receipts”; `tests/integration/purchase-return-draft.test.ts` — “fails closed for unposted or legacy sources without trustworthy workspace data”; `tests/ui/purchase-returns.spec.ts` — “chooses one completed source, enforces its remaining quantity, and saves only source line IDs”; tiêu chí: Tạo từ menu hoặc từ phiếu nhập, thử nguồn draft/cancelled; Chỉ một RECEIVED hợp lệ; từ nguồn tự liên kết; không có nguồn bị chặn. |
+| RET-10 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Thử đổi NCC hoặc tạo NCC trong luồng linked; NCC khóa, dấu + ẩn; không đổi nguồn ngầm.. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| RET-11 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Lưu lần đầu; sửa mã, ngày tương lai, người tạo; Mã tự sinh duy nhất; ngày tương lai và actor/mã sửa bị chặn.. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| RET-12 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Tìm mã ngoài nguồn, thêm lại một dòng, sửa note; Ngoài nguồn không trả; cùng dòng gốc tăng lượng; note dòng/phiếu giữ.. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| RET-13 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: SKU inactive, đơn vị thùng factor 6, lượng còn <1; Dùng factor snapshot; inactive hợp lệ nếu đủ; không mặc định 1 vượt biên.. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| RET-14 | Đạt | `tests/integration/purchase-return-post.test.ts` — “allows only one of two drafts racing the same original quantity”; `tests/integration/purchase-return-post.test.ts` — “groups mixed units against on-hand and leaves draft unchanged when source accounting is incomplete”; tiêu chí: Nhập 10, đã trả 4, tồn 3, trả 4; Chặn post; tối đa 3; thử nhiều dòng cùng SKU kiểm tổng physical. |
+| RET-15 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Nguồn 100k sau giảm, thử sửa giá hoặc giảm mới; Giá ròng gốc, readonly, không giảm mới, có cột giá/tiền.. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| RET-16 | Đạt | `tests/integration/purchase-return-post.test.ts` — “posts the exact cumulative value, uses current stock cost, preserves source and retries once”; `tests/unit/purchase-return-value.test.ts` — “preserves 100,000 VND exactly across three partial returns”; tiêu chí: Nguồn 100000/3, trả 1+1+1; 33333,33334,33333; tổng đúng 100000. |
+| RET-17 | Đạt | `tests/integration/purchase-return-post.test.ts` — “groups mixed units against on-hand and leaves draft unchanged when source accounting is incomplete”; `tests/integration/purchase-return-post.test.ts` — “posts return of genuinely free goods without a zero debt event”; tiêu chí: Dòng tặng giá 0 và dòng thiếu giá; 0 hợp lệ, xuất tồn; thiếu nguồn chặn post. |
+| RET-18 | Đạt | `tests/integration/purchase-return-post.test.ts` — “posts the exact cumulative value, uses current stock cost, preserves source and retries once”; tiêu chí: Giá gốc 80k, cost hiện tại 75k, trả 1; R=80k, K=75k, chênh +5k; không hồi tố. |
+| RET-19 | Chưa đạt | Test bảo toàn giá nhập cuối; cần đối chiếu giá bán tất cả đơn vị và bảng phụ trước/sau trả. Bằng chứng phần đã có: `tests/integration/purchase-return-post.test.ts` — “posts the exact cumulative value, uses current stock cost, preserves source and retries once” |
+| RET-20 | Đạt | `tests/integration/purchase-return-post.test.ts` — “stage 149 reconciles receipt, partial supplier return and balanced stocktake with one cash posting”; tiêu chí: R=4m, D=10m; O=4m, F=0; nợ 6m, không phiếu thu. |
+| RET-21 | Đạt | `tests/integration/supplier-debt.test.ts` — “149.3: unpaid, partial and full bank receipts then purchase return and referenced manual refund reconcile”; `tests/integration/supplier-debt.test.ts` — “151.4 refund reversal from cashbook restores negative supplier debt, reopens return credit, preserves source and rolls back insufficient fund”; tiêu chí: R=4m, D=2m; nhận 2m hoặc 1m; Đủ 2m: nợ cuối 0, một phiếu thu 2m; thiếu thì chặn. |
+| RET-22 | Đạt | `tests/integration/supplier-debt.test.ts` — “149.3: unpaid, partial and full bank receipts then purchase return and referenced manual refund reconcile”; `tests/integration/supplier-debt.test.ts` — “151.4 refund reversal from cashbook restores negative supplier debt, reopens return credit, preserves source and rolls back insufficient fund”; tiêu chí: R>0, D=0, hoàn đủ cash/bank; retry; Một phiếu thu đúng F, ledger đúng dấu, không duplicate. |
+| RET-23 | Chưa đạt | Đã đối chiếu receipt/return/stocktake; chưa có assertion tổng mua gộp/ròng khác kỳ và Dashboard không nhận doanh thu. Bằng chứng phần đã có: `tests/integration/purchase-return-post.test.ts` — “stage 149 reconciles receipt, partial supplier return and balanced stocktake with one cash posting” |
+| RET-24 | Đạt | `tests/integration/purchase-return-draft.test.ts` — “uses only valid source lines, authorizes owner, safely retries, and changes no stock or debt on draft/update/cancel”; tiêu chí: Lưu draft nguồn hợp lệ, ít nhất 1 dòng, thiếu tồn; Không post kho/cost/ledger/quỹ; thông báo trạng thái. |
+| RET-25 | Đạt | `tests/integration/purchase-return-post.test.ts` — “allows only one of two drafts racing the same original quantity”; `tests/integration/purchase-return-post.test.ts` — “rolls back stock and line values if a signed debt insert fails after stock posting”; `tests/integration/purchase-return-post.test.ts` — “posts the exact cumulative value, uses current stock cost, preserves source and retries once”; tiêu chí: 2 phiếu đồng thời vượt nguồn/tồn, lỗi giữa kho và ledger; Một kết quả hợp lệ hoặc rollback toàn bộ; retry không ghi trùng; recheck nợ. |
+| RET-26 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Sửa hàng completed; sửa note có quyền; hủy draft/completed; Chặn sửa nghiệp vụ, note audit; draft canceled lưu lịch sử; completed hủy khóa.. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| RET-27 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Copy sau khi lượng nguồn đã giảm; Nháp mới, kiểm lại, không copy tài chính, không cắt lượng ngầm.. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| RET-28 | Đạt | `tests/ui/purchase-return-xlsx.spec.ts` — “reads a completed first-party XLSX, skips unused template rows, and safely validates source matches”; `tests/ui/purchase-return-xlsx.spec.ts` — “rejects duplicate, explicit zero and note without quantity without returning partial rows”; `tests/ui/purchase-return-xlsx.spec.ts` — “rejects formula, DTD and unknown macro part without returning rows”; `tests/integration/purchase-return-directory.test.ts` — “downloads the one-source template without creating a return and rejects out-of-scope callers”; tiêu chí: Import dòng nguồn sai/giá tùy ý/1 dòng lỗi; Reject hoặc báo lỗi; không apply cả file; import hợp lệ chỉ draft. |
+| RET-29 | Chưa đạt | Có kiểm PDF snapshot sau post; chưa có phạm vi máy in thực, chọn 1–10 bản/in tự động; máy in thực ngoài đợt 152–153. Bằng chứng phần đã có: `tests/ui/purchase-returns.spec.ts` — “retries an uncertain completion with the same key and prints a posted return without another write”; `tests/ui/purchase-returns.spec.ts` — “new posted returns wait for the stored PDF instead of printing live data” |
+| RET-30 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Filter ảnh/sắp xếp, toggle giảm giá; Chỉ thay hiển thị; tổng giữ; giảm giá không bật, Thêm dòng Pending.. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| RET-31 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Icon chưa rõ, dirty exit, lỗi lưu; Không bật icon chưa xác minh; cảnh báo rời; giữ form.. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| RET-32 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Thiếu quyền nhận tiền hoặc xem cost; API chặn thao tác và dữ liệu, không chỉ ẩn UI.. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
 
 ## Kiểm xuyên suốt mới
 
@@ -49,6 +51,6 @@ Nguồn: [RET-AC/TC](../../docs-spec/06-testing/mua-hang/tra-hang-nhap/purchase-
 | Trả 3 | 7 | 10 | 30 | +960 |
 | Kiểm kho đếm 6 | 6 | 10 | 30 | +960 |
 
-Kiểm replay của phiếu trả/cân bằng; ba biến động kho và một bút toán chi, mỗi hành động có audit đúng một lần. Ca 9/9 trong suite, lint tệp sửa đạt. Hồi quy 13 suite mua/kho: 47 ca qua lần đầu, 7 ca chưa chạy do hook migration timeout 10 giây; chạy lại đúng hai suite với hookTimeout 60 giây, 7/7 đạt. Tổng 54/54 (không tính lặp), chưa ghép các thay đổi 149.1–149.4.
+Kiểm replay của phiếu trả/cân bằng; ba biến động kho và một bút toán chi, mỗi hành động có audit đúng một lần. Ca 9/9 trong suite, lint tệp sửa đạt. Hồi quy 13 suite mua/kho: 47 ca qua lần đầu, 7 ca chưa chạy do hook migration timeout 10 giây; chạy lại đúng hai suite với hookTimeout 60 giây, 7/7 đạt. Tổng lịch sử 149.5 là 54/54 (không tính lặp), trước khi ghép các thay đổi 149.1–149.4.
 
-**Còn mở:** kiểm lại toàn bộ suite trên stack ghép, kết quả UI thiếu cần bổ sung, đối soát phiếu nhập cũ/số dư đầu kỳ từ DATA-01. Chặng 150.5 và 151 mới đóng các phụ thuộc ngoài phạm vi 149. Không sửa lịch thành nghiệm thu.
+**Còn mở 152.3:** các tiêu chí Chưa đạt nêu từng dòng, đối soát phiếu nhập cũ/số dư đầu kỳ DATA-01 ngoài đợt. Không sửa lịch thành nghiệm thu.
