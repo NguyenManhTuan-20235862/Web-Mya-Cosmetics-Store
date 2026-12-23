@@ -3,6 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 const id = (n: number) => '10000000-0000-4000-8000-' + String(n).padStart(12, '0');
 const at = '2026-12-17T09:10:00Z';
 const supplier = 'Công ty TNHH Thương mại và Xuất nhập khẩu Bình Minh Sài Gòn';
+const productName = 'Sữa rửa mặt dịu nhẹ chiết xuất trà xanh cho da nhạy cảm 150ml';
 const receipt = { id: id(1), code: 'PN000424', status: 'COMPLETED', supplier, supplierId: null, supplierCode: null, note: '', createdAt: at,
   completedAt: at, createdByName: 'Quản trị', receiverName: 'Nhân viên kho', receiverId: null, documentId: null, documentStatus: null,
   totalMinor: '12500000', canComplete: false, canEdit: false, canCancel: false, starred: false, itemCount: 5, version: 1, workspace: true };
@@ -14,7 +15,7 @@ const stocktake = { id: id(3), code: 'KK000042', status: 'BALANCED', note: '', c
 
 async function mock(page: Page) {
   const replies: Record<string, unknown> = {
-    session: { id: id(9), role: 'ADMIN', displayName: 'Quản trị', permissions: [], stocktakeWorkspace: true },
+    session: { id: id(9), role: 'ADMIN', displayName: 'Quản trị', permissions: [], cashbookWorkspace: true, stocktakeWorkspace: true },
     'receipt-list-columns': { columns: ['code', 'createdAt', 'supplier', 'completedAt', 'totalMinor', 'status'] },
     'purchase-receipts/directory': { items: [receipt], total: 1, page: 1, pageSize: 20, completedTotalMinor: '12500000' },
     'purchase-return-list-columns': { columns: ['code', 'receiptCode', 'supplier', 'createdAt', 'totalMinor', 'status'] },
@@ -24,6 +25,16 @@ async function mock(page: Page) {
     'stocktake-favorites': { ids: [] },
     'stocktake-list-columns': { columns: ['code', 'createdAt', 'totalActual', 'valueVnd', 'status'] },
     'price-lists': [{ id: id(4), name: 'Khuyến mãi cuối năm', active: true, startsAt: '2020-01-01T00:00:00Z', endsAt: '2090-01-01T00:00:00Z', formula: null }],
+    'product-list-columns': { columns: ['sku', 'name', 'salePrice', 'stock', 'reserved', 'createdAt', 'status'] },
+    'product-catalog': { items: [{ id: id(7), name: productName, isGroup: false, skus: [{ id: id(7), sku: 'SP000121', name: productName, salePrice: 185000,
+      onHand: 4, minStock: 10, bookedQuantity: '2', baseUnit: { id: id(8), name: 'Hộp' }, createdOn: at, active: true, starred: false }] }],
+    page: 1, pageSize: 20, totalGroups: 1, totalSkus: 1 },
+    'settings/delivery': { defaultDelivery: false, version: 1 },
+    'pos/options': { warehouses: [{ id: id(10), name: 'Kho chính' }], priceLists: [], banks: [] },
+    'pos/items': { items: [{ productId: id(7), unitId: id(8), sku: 'SP000121', name: productName, unitName: 'Hộp', factor: 1, onHand: 4, unitPriceVnd: '185000' }] },
+    'pos/customers': { items: [] },
+    sellers: [],
+    'cashbook/accounts': { accounts: [] },
     'settings/audit/columns': { columns: ['actor', 'feature', 'time', 'detail', 'action'] },
     'settings/audit': { items: [{ id: id(5), actorId: id(9), actor: 'Quản trị', actorSnapshot: true, feature: 'product', action: 'product.update',
       at, entityId: id(6), details: {} }], total: 1, actors: [], actions: [] },
@@ -35,6 +46,8 @@ async function mock(page: Page) {
 }
 
 for (const [name, path, ready] of [
+  ['Hàng hóa', '/products', 'SP000121'],
+  ['Bán hàng POS', '/orders/pos', 'Chưa có hàng.'],
   ['Nhập hàng', '/warehouse/receipts', 'PN000424'],
   ['Trả hàng nhập', '/warehouse/purchase-returns', 'THN000123'],
   ['Lập phiếu trả hàng nhập', '/warehouse/purchase-returns/new', 'PN000424'],
@@ -55,3 +68,32 @@ for (const [name, path, ready] of [
     }
   });
 }
+
+test('màn bán hàng mở danh mục khi Bán thường và giữ giỏ khi đổi chế độ', async ({ page }) => {
+  await mock(page);
+  await page.setViewportSize({ width: 1440, height: 800 });
+  await page.goto('/orders/pos');
+  const results = page.getByRole('region', { name: 'Hàng có thể chọn' });
+  const search = page.getByLabel('Hàng hóa (F3)');
+  await expect(results).toHaveCount(0);
+  await search.fill('SP');
+  await expect(results.getByRole('button', { name: /^SP000121/ })).toBeVisible();
+  await search.press('Escape');
+  await expect(results).toHaveCount(0);
+  await search.press('F3');
+  await results.getByRole('button', { name: /^SP000121/ }).click();
+  await expect(results).toHaveCount(0);
+  await expect(search).toBeFocused();
+  await page.getByRole('button', { name: 'Thêm 1 SP000121' }).click();
+  await expect(page.getByLabel('Số lượng')).toHaveValue('2');
+  await expect(page.getByText('Tổng tiền hàng:')).toContainText('370.000');
+
+  await page.getByRole('button', { name: 'Bán thường', exact: true }).click();
+  await expect(page.getByLabel('Số lượng')).toHaveValue('2');
+  for (const width of [1440, 1280, 1024, 768, 390, 320]) {
+    await page.setViewportSize({ width, height: 800 });
+    await expect(results).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Ghi nhận hóa đơn' })).toBeInViewport();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth), 'bề rộng ' + width).toBe(width);
+  }
+});
