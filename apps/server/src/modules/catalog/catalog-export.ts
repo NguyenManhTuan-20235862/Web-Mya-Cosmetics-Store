@@ -1,3 +1,4 @@
+import { forecastAvailable } from './product-forecast-source.js';
 import { canReadBookingDemand } from './booking-demand.js';
 import { randomUUID } from 'node:crypto';
 import type { Kysely } from 'kysely';
@@ -46,7 +47,8 @@ export async function exportProductCatalog(db:Kysely<Schema>,actor:Actor,request
     const {keys,rows}=await db.transaction().setIsolationLevel('repeatable read').execute(async trx=>{
       const prefs=await getProductListColumns(trx,actor.id,hasPermission(actor,'product.saleprice.view'));
       const withDemand=await canReadBookingDemand(trx,actor,true);
-      const visible=prefs.columns.filter(allowedColumn).filter(key=>withDemand||key!=='reserved');
+      const withForecast=await forecastAvailable(trx);
+      const visible=prefs.columns.filter(allowedColumn).filter(key=>(withDemand||key!=='reserved')&&(withForecast||key!=='expectedOut'));
       const keys:readonly (keyof typeof columns)[]=visible.length ? visible : defaults;
       return {keys,rows:await listProductExportRows(trx,parsed,actor,keys.includes('image'),exportLimit,keys.includes('reserved'),keys.includes('expectedOut'))};
     });

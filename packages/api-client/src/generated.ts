@@ -39,6 +39,269 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/settings/audit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lịch sử thao tác (Admin only) */
+        get: {
+            parameters: {
+                query?: {
+                    q?: string;
+                    from?: string;
+                    to?: string;
+                    actor?: string[];
+                    feature?: string[];
+                    action?: string[];
+                    page?: number;
+                    pageSize?: 10 | 20 | 50 | 100;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            items: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                actorId: string | null;
+                                actor: string;
+                                actorSnapshot: boolean;
+                                action: string;
+                                feature: string;
+                                /** Format: date-time */
+                                at: string;
+                                /** Format: uuid */
+                                entityId: string;
+                                details: unknown;
+                            }[];
+                            total: number;
+                            actors: {
+                                id: string;
+                                name: string;
+                                active: boolean;
+                            }[];
+                            actions: {
+                                action: string;
+                                feature: string;
+                            }[];
+                            page: number;
+                            pageSize: number;
+                        };
+                    };
+                };
+                /** @description Problem */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/settings/audit/columns": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Cột lịch sử của tài khoản */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            columns: ("actor" | "feature" | "time" | "detail" | "action" | "ip")[];
+                        };
+                    };
+                };
+                /** @description Problem */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Lưu cột lịch sử cá nhân (Admin only) */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        columns: ("actor" | "feature" | "time" | "detail" | "action" | "ip")[];
+                    };
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            columns: ("actor" | "feature" | "time" | "detail" | "action" | "ip")[];
+                        };
+                    };
+                };
+                /** @description Problem */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/api/v1/settings/print-templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Mẫu in mặc định (Admin, dữ liệu minh họa) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Danh sách mẫu */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            kind: string;
+                            label: string;
+                            formats: ("A4" | "K80")[];
+                        }[];
+                    };
+                };
+                /** @description Problem */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/settings/print-templates/{kind}/{format}/pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** PDF in thử (Admin; không tạo chứng từ) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    kind: string;
+                    format: "A4" | "K80";
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description PDF in thử */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/pdf": string;
+                    };
+                };
+                /** @description Problem */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/sellers": {
         parameters: {
             query?: never;
@@ -827,6 +1090,73 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/reports/filter-options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Scoped report filter options */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            customers: {
+                                /** Format: uuid */
+                                id: string;
+                                label: string;
+                            }[];
+                            sellers: {
+                                /** Format: uuid */
+                                id: string;
+                                label: string;
+                            }[];
+                            creators: {
+                                /** Format: uuid */
+                                id: string;
+                                label: string;
+                            }[];
+                            categories: {
+                                /** Format: uuid */
+                                id: string;
+                                label: string;
+                            }[];
+                            truncated: boolean;
+                        };
+                    };
+                };
+                /** @description Not authorized */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/reports/snapshots": {
         parameters: {
             query?: never;
@@ -836,7 +1166,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Lập snapshot Báo cáo cuối ngày (report.daily.view; Thu chi cần thêm report.daily.money và report.daily.cash) hoặc mẫu (Admin); chỉ môi trường thử, kiểm Origin */
+        /** Lập snapshot Báo cáo cuối ngày, Bán hàng/Hàng hóa (Admin) (report.daily.view; Thu chi cần thêm report.daily.money và report.daily.cash) hoặc mẫu (Admin); chỉ môi trường thử, kiểm Origin */
         post: {
             parameters: {
                 query?: never;
@@ -12741,6 +13071,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/integration/origin/orders/lookup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Batch lookup (up to 200) for resync; unknown IDs are simply absent; no recipient PII.
+         * @description Store 157; server-to-server only; disabled unless explicitly configured in runtime and database. Batch lookup (up to 200) for resync; unknown IDs are simply absent; no recipient PII.
+         */
+        post: operations["originLookupOrders"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/integration/origin/orders/{originOrderId}": {
         parameters: {
             query?: never;
@@ -12771,8 +13121,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Cancel only pending booking, no invoice and prepaid zero. Exact replay returns original response.
-         * @description Store 157; server-to-server only; disabled unless explicitly configured in runtime and database. Cancel only pending booking, no invoice and prepaid zero. Exact replay returns original response.
+         * Cancel only pending booking, no active invoice and prepaid zero. Exact replay returns original response.
+         * @description Store 157; server-to-server only; disabled unless explicitly configured in runtime and database. Cancel only pending booking, no active invoice and prepaid zero. Exact replay returns original response.
          */
         post: operations["originCancelOrder"];
         delete?: never;
@@ -12947,7 +13297,7 @@ export interface components {
         };
         ReportSampleInput: {
             /** @enum {string} */
-            report: "ENGINE_SAMPLE" | "DAILY_SALES" | "DAILY_GOODS" | "DAILY_CASH";
+            report: "ENGINE_SAMPLE" | "DAILY_SALES" | "DAILY_GOODS" | "DAILY_CASH" | "SALES_TIME" | "SALES_GROSS_PROFIT" | "SALES_RETURNS" | "GOODS_SALES";
             /** Format: date */
             from: string;
             /** Format: date */
@@ -12956,6 +13306,21 @@ export interface components {
             sku?: string;
             fromTime?: string;
             untilTime?: string;
+            /** Format: uuid */
+            customerId?: string;
+            /** Format: uuid */
+            sellerId?: string;
+            /** Format: uuid */
+            creatorId?: string;
+            sellerIds?: string[];
+            creatorIds?: string[];
+            categoryIds?: string[];
+            /** @enum {string} */
+            saleMethod?: "POS" | "DELIVERY";
+            /** @enum {string} */
+            paymentMethod?: "CASH" | "BANK";
+            /** @enum {string} */
+            groupBy?: "SKU" | "PRODUCT" | "GROUP";
         };
         ReportSamplePage: {
             /** Format: uuid */
@@ -12984,6 +13349,12 @@ export interface components {
                     label: string;
                     value: string;
                 }[];
+                amountLabel?: string;
+                quantityTop?: {
+                    label: string;
+                    unit: string;
+                    quantity: string;
+                }[];
             };
             rows: {
                 /** Format: uuid */
@@ -12994,10 +13365,22 @@ export interface components {
                 at: string;
                 amountVnd: string | null;
                 values?: (string | null)[];
+                source?: {
+                    /** @enum {string} */
+                    kind: "invoice" | "shipment" | "sales-return" | "booking" | "product" | "cash-voucher";
+                    /** Format: uuid */
+                    id: string;
+                };
             }[];
             series: {
                 day: string;
                 amountVnd: string | null;
+            }[];
+            top10?: {
+                /** Format: uuid */
+                id: string;
+                label: string;
+                amountVnd: string;
             }[];
         };
         DashboardActivity: {
@@ -14943,6 +15326,11 @@ export interface components {
             totalSkus: number;
             /** @enum {boolean} */
             bookingDemandAvailable?: true;
+            /**
+             * @description Chỉ có khi lịch sử bán và trả đủ 30 ngày đã được xác nhận; thiếu trường này thì giao diện ẩn dự kiến hết hàng.
+             * @enum {boolean}
+             */
+            forecastAvailable?: true;
             /** @description Tồn kho của tất cả SKU sau khi lọc, trước khi phân trang. */
             stockSummary?: {
                 /** @description Tổng theo đơn vị cơ bản, sắp theo tên đơn vị rồi ID. */
@@ -20249,6 +20637,157 @@ export interface operations {
                      *     }
                      */
                     "application/problem+json": components["schemas"]["OriginProblem422"];
+                };
+            };
+            /** @description RATE_LIMITED */
+            429: {
+                headers: {
+                    /** @description Seconds before retry with backoff and jitter. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "status": 429,
+                     *       "code": "RATE_LIMITED",
+                     *       "detail": "Synthetic safe diagnostic",
+                     *       "requestId": "00000000-0000-4000-8000-000000000001"
+                     *     }
+                     */
+                    "application/problem+json": components["schemas"]["OriginProblem429"];
+                };
+            };
+            /** @description INTERNAL_ERROR */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "status": 500,
+                     *       "code": "INTERNAL_ERROR",
+                     *       "detail": "Synthetic safe diagnostic",
+                     *       "requestId": "00000000-0000-4000-8000-000000000001"
+                     *     }
+                     */
+                    "application/problem+json": components["schemas"]["OriginProblem500"];
+                };
+            };
+            /** @description STORE_UNAVAILABLE / CHECKOUT_TEMPORARILY_UNAVAILABLE */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "status": 503,
+                     *       "code": "STORE_UNAVAILABLE",
+                     *       "detail": "Synthetic safe diagnostic",
+                     *       "requestId": "00000000-0000-4000-8000-000000000001"
+                     *     }
+                     */
+                    "application/problem+json": components["schemas"]["OriginProblem503"];
+                };
+            };
+            /** @description STORE_UNAVAILABLE / CHECKOUT_TEMPORARILY_UNAVAILABLE */
+            504: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "status": 504,
+                     *       "code": "STORE_UNAVAILABLE",
+                     *       "detail": "Synthetic safe diagnostic",
+                     *       "requestId": "00000000-0000-4000-8000-000000000001"
+                     *     }
+                     */
+                    "application/problem+json": components["schemas"]["OriginProblem504"];
+                };
+            };
+        };
+    };
+    originLookupOrders: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Request-Id"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    originOrderIds: string[];
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["OriginOrderResult"][];
+                    };
+                };
+            };
+            /** @description INVALID_REQUEST / UNKNOWN_SCHEMA_VERSION */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "status": 400,
+                     *       "code": "INVALID_REQUEST",
+                     *       "detail": "Synthetic safe diagnostic",
+                     *       "requestId": "00000000-0000-4000-8000-000000000001"
+                     *     }
+                     */
+                    "application/problem+json": components["schemas"]["OriginProblem400"];
+                };
+            };
+            /** @description AUTH_REQUIRED / TOKEN_EXPIRED / TOKEN_INVALID */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "status": 401,
+                     *       "code": "AUTH_REQUIRED",
+                     *       "detail": "Synthetic safe diagnostic",
+                     *       "requestId": "00000000-0000-4000-8000-000000000001"
+                     *     }
+                     */
+                    "application/problem+json": components["schemas"]["OriginProblem401"];
+                };
+            };
+            /** @description INTEGRATION_SCOPE_REQUIRED / INTEGRATION_CLIENT_DENIED */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "status": 403,
+                     *       "code": "INTEGRATION_SCOPE_REQUIRED",
+                     *       "detail": "Synthetic safe diagnostic",
+                     *       "requestId": "00000000-0000-4000-8000-000000000001"
+                     *     }
+                     */
+                    "application/problem+json": components["schemas"]["OriginProblem403"];
                 };
             };
             /** @description RATE_LIMITED */

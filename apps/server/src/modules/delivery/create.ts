@@ -62,7 +62,7 @@ export async function createDeliveryInvoice(db:Kysely<Schema>,actorId:string,inp
       return result;
     }
     let bookingPricing:SalesPricingSnapshot|null=null;
-    let originWalkin=false;
+    let originWalkin=false,originOrder=false;
     let bookingLines:Parameters<typeof priceAndLock>[1]|null=null;
     if(input.bookingId){
       const {rows:[booking]}=await sql<{status:string;version:number;customerId:string|null;origin:string|null;pricing:SalesPricingSnapshot|null}>`
@@ -73,7 +73,7 @@ export async function createDeliveryInvoice(db:Kysely<Schema>,actorId:string,inp
       if(booking.origin!==null){
         const {rows:[web]}=await sql<{warehouse:string;shipping:string;total:string;receiver:{name:string;phone:string;addressLine:string}}>`select warehouse_id as warehouse,shipping_fee_vnd::text shipping,total_vnd::text total,receiver_snapshot receiver from origin_order_mappings where booking_id=${input.bookingId}`.execute(trx);
         if(!web||web.warehouse!==input.warehouseId||web.shipping!==input.shippingVnd||web.total!==input.expectedTotalVnd||web.receiver.name!==input.recipient||web.receiver.phone!==input.phone||web.receiver.addressLine!==input.address)throw new Problem(409,'DELIVERY_BOOKING_CHANGED','Đơn website phải giữ nguyên người nhận, phí giao và kho.');
-        originWalkin=booking.customerId===null;
+        originOrder=true;originWalkin=booking.customerId===null;
       }else if(!input.customerId)throw new Problem(409,'DELIVERY_BOOKING_CHANGED','Cần khách hàng cụ thể.');
       const {rows}=await sql<{bookingLineId:string;productId:string;unitId:string;quantity:number;factor:number;sku:string;name:string;unitName:string;unitPriceVnd:string}>`
         select id as "bookingLineId",product_id as "productId",unit_id as "unitId",quantity,unit_factor as factor,sku_snapshot as sku,
@@ -105,7 +105,9 @@ export async function createDeliveryInvoice(db:Kysely<Schema>,actorId:string,inp
     if(String(total)!==input.expectedTotalVnd)throw new Problem(409,'DELIVERY_TOTAL_CHANGED','Tổng tiền đã thay đổi.');
     const accounts=await prepareInvoicePayments(trx,input.warehouseId,payments);
     const invoiceId=randomUUID(),id=randomUUID(),at=new Date();
-    const seller=input.bookingId?await bookingSeller(trx,input.bookingId):await resolveSeller(trx,actorId,input.sellerId);
+    const booked=input.bookingId?await bookingSeller(trx,input.bookingId):null;
+    // Đơn website không có người bán, nên ghi người lập hóa đơn; Admin sửa được sau.
+    const seller=booked&&(booked.name!==null||!originOrder)?booked:await resolveSeller(trx,actorId,input.sellerId);
     const invoiceCode=await nextDocumentCode(trx,'HD'),code=await nextDocumentCode(trx,'VD');
     await sql`insert into delivery_invoices(id,code,warehouse_id,customer_id,customer_code,customer_name,created_by,
       request_id,input_hash,created_at,goods_vnd,shipping_vnd,total_vnd,cod_vnd,status,pricing_snapshot,booking_id,deposit_vnd,prepaid_vnd,seller_employee_id,seller_user_id,seller_name)

@@ -1,5 +1,5 @@
 import {completedForecastWindow,forecastDatePresets,forecastDateRange,type StockForecast} from './product-forecast.js';
-import {forecastSources,forecastProjection,forecastPredicate} from './product-forecast-source.js';
+import {forecastAvailable,forecastSources,forecastProjection,forecastPredicate} from './product-forecast-source.js';
 import { sql, type Kysely, type RawBuilder } from 'kysely';
 import { z } from 'zod';
 import type { Schema } from '../../platform/db.js';
@@ -82,6 +82,7 @@ type ProductCatalogPage = {
   totalGroups: number;
   totalSkus: number;
   bookingDemandAvailable?: true,
+  forecastAvailable?: true,
   stockSummary: {
     byUnit: { id: string; name: string; onHand: string; bookedQuantity?: string }[];
     unassignedSkuCount: number;
@@ -246,6 +247,7 @@ export async function listProductCatalog(
   const { source, business, includeSalePrice,forecast,range } = catalogScope(query, actor);
   const includeSuppliers = hasPermission(actor, 'supplier.view');
   const includeDemand = await canReadBookingDemand(db, actor, localBookingEnabled);
+  const canForecast = await forecastAvailable(db);
   const result = await sql<ProductCatalogPage>`
     ${source},
     matched_demand as (
@@ -350,6 +352,7 @@ export async function listProductCatalog(
     select page, ${pageSize}::int as "pageSize", total_groups as "totalGroups", total_skus as "totalSkus",
       ${includeFilters ? filterOptions(business, includeSuppliers,forecast,range) : sql``}
       ${includeDemand ? sql`true as "bookingDemandAvailable",` : sql``}
+      ${canForecast ? sql`true as "forecastAvailable",` : sql``}
       (select summary from stock_summary) as "stockSummary",
       coalesce((select jsonb_agg(jsonb_build_object('id', parent_id, 'name', parent_name, 'isGroup', is_group, 'skus', skus)
         || case when is_group and ${includeSalePrice} then jsonb_build_object('priceSummary', price_summary) else '{}'::jsonb end

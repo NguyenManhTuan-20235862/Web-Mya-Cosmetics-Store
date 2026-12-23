@@ -9,14 +9,15 @@ const operations = [
   ['/catalog/changes', 'get', 'catalog.read'],
   ['/checkout/validate', 'post', 'catalog.read'],
   ['/orders', 'post', 'orders.write'],
+  ['/orders/lookup', 'post', 'orders.read'],
   ['/orders/{originOrderId}', 'get', 'orders.read'],
   ['/orders/{originOrderId}/cancel', 'post', 'orders.write'],
   ['/events', 'get', 'events.read'],
   ['/reconciliation', 'get', 'reconcile.read'],
 ] as const;
 
-it('defines exactly eight implemented machine-only operations with scoped OAuth2 and explicit failure codes', () => {
-  expect(Object.keys(spec.paths).filter(p => p.startsWith(prefix))).toHaveLength(8);
+it('defines exactly nine implemented machine-only operations with scoped OAuth2 and explicit failure codes', () => {
+  expect(Object.keys(spec.paths).filter(p => p.startsWith(prefix))).toHaveLength(9);
   const scheme = spec.components.securitySchemes.originService;
   expect(scheme.type).toBe('oauth2');
   expect(Object.keys(scheme.flows)).toEqual(['clientCredentials']);

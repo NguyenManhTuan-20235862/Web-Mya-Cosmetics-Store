@@ -23,7 +23,7 @@ test('Admin sees verified local reconciliation alert, not a cross-system match',
   const panel=page.getByRole('region',{name:'Cảnh báo đối soát Store–Origin'});
   await expect(panel).toBeVisible();
   await expect(panel).toContainText('1 tài khoản tích hợp chưa có báo cáo đêm đến hạn.');
-  await expect(panel).toContainText('2 lượt hàng hóa đang bán chưa có ánh xạ.');
+  await expect(panel).not.toContainText('chưa có ánh xạ');
   await expect(panel).toContainText('Chưa có kết quả so sánh từ Origin.');
   await expect(panel).toContainText('không tự sửa dữ liệu');
   expect(requests()).toBeGreaterThan(0);

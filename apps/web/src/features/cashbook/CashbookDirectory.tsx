@@ -4,7 +4,7 @@ import {PrintSnapshotLinks} from '../common-files/PrintSnapshotLinks.js';
 import { CashbookReconciliation } from './CashbookReconciliation.js';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
-import { Link } from 'react-router';
+import { Link,useSearchParams } from 'react-router';
 import { api } from '@mya/api-client';
 import { CashbookMovementForm, CashbookVoidForm } from './CashbookWorkflow.js';
 import { formatVnd } from './cashbook-request.js';
@@ -20,7 +20,8 @@ export function CashbookDirectory() {
   const categories=useQuery({queryKey:['cashbook','categories'],queryFn:async()=>{const r=await api.GET('/api/v1/cashbook/categories');if(!r.data)throw Error(r.error?.detail??'Không tải loại thu chi.');return r.data.items;}});
   const filterQuery={...(query.q&&{q:query.q}),...(query.from&&{from:query.from}),...(query.to&&{to:query.to}),...(query.accountId&&{accountId:query.accountId}),...(query.direction&&{direction:query.direction==='receipt'?'receipt' as const:'expense' as const}),...(query.categories&&{categories:query.categories})};
   const [page,setPage] = useState(1);
-  const [id,select] = useState<string>();
+  const [params]=useSearchParams();
+  const [id,select] = useState<string|undefined>(params.get('id')??undefined);
   const list = useQuery({queryKey:['cashbook','vouchers',query,page],queryFn:async () => {
     const reply = await api.GET('/api/v1/cashbook/vouchers',{params:{query:{
       page,pageSize:size,...(query.q && {q:query.q}),...(query.from && {from:query.from}),

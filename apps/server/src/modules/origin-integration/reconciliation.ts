@@ -132,9 +132,12 @@ export async function runOriginNightlyReconciliation(db:Kysely<Schema>,enabled:b
  if(!enabled)return {captured:0,expired:0};
  const settings=await getOriginSettings(db);
  if(!settings.enabled)return {captured:0,expired:0};
- // Only expired, ephemeral GET snapshots are deleted. Nightly evidence is perpetual.
+ // Only expired, ephemeral GET snapshots are deleted. Nightly summaries are perpetual.
  const deleted=await sql`delete from origin_reconciliation_runs where id in
    (select id from origin_reconciliation_runs where kind='ON_DEMAND' and expires_at<=${at} order by expires_at limit 10)`.execute(db);
+ // Giữ vĩnh viễn báo cáo tổng của từng đêm; danh sách từng dòng chỉ giữ 30 ngày như sự kiện.
+ await sql`delete from origin_reconciliation_items where run_id in (select r.id from origin_reconciliation_runs r where r.kind='NIGHTLY'
+   and r.captured_at<least(${at}::timestamptz,now())-interval '30 days' and exists(select 1 from origin_reconciliation_items i where i.run_id=r.id) order by r.captured_at limit 1)`.execute(db);
  const day=latestReconciliationDay(at);
  const clients=await db.selectFrom('origin_integration_clients').select('id').where('enabled','=',true).orderBy('id').execute();
  let captured=0;
@@ -162,6 +165,7 @@ export async function readOriginReconciliationAdmin(db:Kysely<Schema>,enabled:bo
  const runs=rows.map(r=>({id:r.id,clientId:r.clientId,runDay:r.runDay,capturedAt:r.capturedAt.toISOString(),snapshotWatermark:r.watermark,
   itemCount:r.itemCount,diagnostics:diagnosticsSchema.parse(r.diagnostics),comparison:'NOT_REPORTED' as const}));
  const enabledIds=new Set(clients.map(c=>c.id));
- const issues=runs.some((r,i)=>rows[i]!.latest&&enabledIds.has(r.clientId)&&(r.diagnostics.warehouseUnavailable||r.diagnostics.unmappedActive>0||r.diagnostics.missingMappedCatalog>0||r.diagnostics.missingOrderProjection>0||r.diagnostics.laggedEvents>0));
+ // Ánh xạ do Origin giữ và Origin tự báo hàng chưa ghép; số unmappedActive ở đây chỉ để tham khảo.
+ const issues=runs.some((r,i)=>rows[i]!.latest&&enabledIds.has(r.clientId)&&(r.diagnostics.warehouseUnavailable||r.diagnostics.missingMappedCatalog>0||r.diagnostics.missingOrderProjection>0||r.diagnostics.laggedEvents>0));
  return {enabled:active,dueDay:day,awaiting,alert:active&&(awaiting>0||issues),runs};
 }

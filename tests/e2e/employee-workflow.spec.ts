@@ -67,6 +67,7 @@ test('Employee UI uses real Keycloak credentials, locks/unlocks accounts and cha
 
     // The real Keycloak confirmation must terminate the SSO session, not merely
     // hide the Store workspace. Store's cookie is revoked before navigation.
+    await login.getByRole('button',{name:/^Tài khoản:/u}).click();
     await Promise.all([
       login.waitForURL(url=>url.pathname.endsWith('/protocol/openid-connect/logout')),
       login.getByRole('button',{name:'Đăng xuất',exact:true}).click(),

@@ -1,8 +1,10 @@
-import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
 import * as Dialog from '@radix-ui/react-dialog';
 import { AppShell } from './AppShell.js';
+import { ListToolbarIcon } from './ListToolbarIcon.js';
+import { posWorkspacePath } from '../features/orders/PosWorkspace.js';
 import { invoiceCreatePath, invoiceListPath } from '../features/orders/invoice-preview-paths.js';
 import { dashboardRoute, getWorkspaceRoutes, productsRoute, receiptsRoute } from './routes.js';
 import { getWorkspaceAccess, signOut, useSession, type WorkspaceSession } from './session.js';
@@ -117,7 +119,8 @@ function AuthenticatedApp() {
   const routes = getWorkspaceRoutes(access);
   return (
     <>
-      <AppShell links={routes.filter(route => route.showInNavigation?.(access) !== false)} account={<Account session={session.data} />}>
+      <AppShell links={routes.filter(route => route.showInNavigation?.(access) !== false)} account={<Account session={session.data} />}
+        {...(routes.some(route => route.path === posWorkspacePath) ? { saleTo: posWorkspacePath } : {})}>
         <Routes key={accessVersion}>
           {routes.map(route => <Route key={route.path} path={route.path} element={route.render(access, id)} />)}
           <Route path="*" element={<Navigate to={dashboardRoute.path} replace />} />
@@ -143,6 +146,9 @@ function AuthenticatedApp() {
 
 function Account({ session }: { session: WorkspaceSession }) {
   const cache = useQueryClient();
+  const [open, setOpen] = useState(false);
+  const toggle = useRef<HTMLButtonElement>(null);
+  const panelId = useId();
   const [pending, setPending] = useState(false);
   const [logoutError, setLogoutError] = useState(false);
 
@@ -160,12 +166,27 @@ function Account({ session }: { session: WorkspaceSession }) {
   }
 
   return (
-    <div className="app-header-account">
-      <div className="app-header-identity"><strong>{session.displayName}</strong><small>{session.role}</small><a href="/auth/account">Tài khoản của tôi</a></div>
-      <button type="button" className="button secondary" disabled={pending} onClick={() => void logout()}>
-        {pending ? 'Đang đăng xuất…' : 'Đăng xuất'}
+    <div className="app-header-account"
+      onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false); }}
+      onKeyDown={event => {
+        if (event.key === 'Escape' && open) {
+          event.preventDefault(); event.stopPropagation();
+          setOpen(false); toggle.current?.focus();
+        }
+      }}>
+      <button ref={toggle} type="button" className="app-header-account-toggle" title="Tài khoản"
+        aria-label={'Tài khoản: ' + session.displayName} aria-expanded={open} aria-controls={panelId}
+        onClick={() => setOpen(current => !current)}>
+        <ListToolbarIcon name="user" /><span>{session.displayName}</span>
       </button>
-      {logoutError && <p className="status-error" role="alert">Không thể đăng xuất. Vui lòng thử lại.</p>}
+      <div id={panelId} className="app-header-account-panel" hidden={!open}>
+        <small>{session.role}</small>
+        <a href="/auth/account">Tài khoản của tôi</a>
+        <button type="button" disabled={pending} onClick={() => void logout()}>
+          {pending ? 'Đang đăng xuất…' : 'Đăng xuất'}
+        </button>
+        {logoutError && <p className="status-error" role="alert">Không thể đăng xuất. Vui lòng thử lại.</p>}
+      </div>
     </div>
   );
 }

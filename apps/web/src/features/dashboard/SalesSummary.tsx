@@ -22,7 +22,7 @@ export function SalesSummary({accountId,children}:{accountId:string;children?:Re
       <p role="alert">{sales.error.message}</p>
       <button type="button" className="button secondary" onClick={()=>void sales.refetch()}>Thử lại</button>
     </div>:value==='denied'?<p role="alert">Bạn không có quyền xem dữ liệu bán hàng.</p>:!value?<p role="status">Chưa có dữ liệu tổng hợp bán hàng.</p>:<>
-      <p className="dashboard-note">Dữ liệu thử · Tiền hàng thực thu đã đối soát (kể cả thu nợ đã phân bổ). không phải tổng doanh số cửa hàng.</p>
+      <p className="dashboard-note">Dữ liệu thử · Tiền hàng thực thu đã đối soát (kể cả thu nợ đã phân bổ). Không phải tổng doanh số cửa hàng.</p>
       <dl className="dashboard-metrics dashboard-live-metrics">
         <div className="dashboard-metric dashboard-metric-featured"><dt>Doanh thu thực thu</dt><dd>{vnd(value.receivedVnd)}</dd>
           <dd className="dashboard-metric-note">{value.invoiceCount} hóa đơn có thu · Thuần {vnd(value.netVnd)}</dd></div>

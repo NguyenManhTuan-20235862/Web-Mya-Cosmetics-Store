@@ -81,6 +81,11 @@ const enabledGroups = (withBookings: boolean) => withBookings ? [...groups, book
 const allowedCodes = (withBookings: boolean) => new Map(enabledGroups(withBookings)
   .flatMap(group => group.permissions.map(item => [item.code, item] as const)));
 
+const permissionLabels = new Map(enabledGroups(true).flatMap(group => group.permissions.map(item =>
+  [item.code, `${group.label.replace(' (môi trường thử)', '')}: ${item.label}`] as const)));
+/** Group is included because labels such as "Xem phiếu của mình" repeat across groups. */
+export const permissionLabel = (code: string) => permissionLabels.get(code) ?? code;
+
 export const staffPermissionsInput = z.strictObject({
   permissions: z.array(z.string().min(1).max(80)).max(allowedCodes(true).size),
   version: z.string().regex(/^[a-f0-9]{64}$/),

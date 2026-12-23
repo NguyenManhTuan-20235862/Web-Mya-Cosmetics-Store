@@ -41,3 +41,15 @@ it('exports negative historical cost as a number and preserves SKU as text',asyn
   const csv=await renderReportOutput(s,{format:'csv',orientation:'portrait'});
   expect(csv.body.toString()).toContain(",-150000000,\"'-001\",-100000000\r\n");
 });
+it('exports filter names and grouped goods in revenue order, never raw identifiers',async()=>{
+  const customer='00000000-0000-4000-8000-000000000001',seller='00000000-0000-4000-8000-000000000002';
+  const at=new Date('2026-12-22T00:00:00Z'),projection={money:true,columns:[],notes:[]},store=new ReportSnapshots();
+  const sales=store.create({id:'a',role:'ADMIN'},{report:'SALES_TIME',from:'2026-12-21',to:'2026-12-21',customerId:customer,sellerIds:[seller],saleMethod:'POS'},[],at,projection,{[customer]:'Hồ Khánh'});
+  const html=reportHtml(sales);
+  expect(html).toContain('Khách hàng: Hồ Khánh');expect(html).toContain('Người bán: Không rõ tên (00000000)');expect(html).toContain('Phương thức bán: Tại quầy');
+  expect(html).not.toContain(customer);
+  const goods=store.create({id:'a',role:'ADMIN'},{report:'GOODS_SALES',from:'2026-12-20',to:'2026-12-21',groupBy:'GROUP'},
+    [{id:'x',code:'NHIEU',label:'x',at:'2026-12-21T01:00:00Z',amountVnd:'1000000'},{id:'y',code:'IT',label:'y',at:'2026-12-20T01:00:00Z',amountVnd:'100000'}],at,projection);
+  const csv=(await renderReportOutput(goods,{format:'csv',orientation:'portrait'})).body.toString();
+  expect(csv.indexOf('NHIEU')).toBeLessThan(csv.indexOf('"IT"'));expect(csv).toContain('Nhóm hàng');
+});

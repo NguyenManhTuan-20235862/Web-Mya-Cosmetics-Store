@@ -11,7 +11,7 @@ Migration 098 adds one-to-one variant/product mapping (stable ID survives SKU de
 - enqueueOriginEvent(trx,input) requires transaction and strict projection; fills aggregate version and event ID. catalog.changed, catalog.tombstone, order.changed; order requires clientId; projection omits PII, cost, numeric stock; business hook and approved media URL enforcement are 157.
 - relayOriginEvents(db,limit) takes watermark row lock, SKIP LOCKED committed event rows and publishes at most earliest unsent version of each aggregate per batch. Sequence only allocated within publication transaction; rollback cannot leave a hole. Event IDs unique; no network calls while locked. Consumer must read watermark and events in consistent snapshot, filter order client scope, preserve cursor advancement over irrelevant event types. Worker runs relay only with env and DB flags on. No event retention cleanup until 157.
 
-Rate limits shared by DB: catalog/events 60/min burst10, validate/orders 30/min burst5, reconcile 10/min burst2; Retry-After seconds on 429. Reconcile burst2 is a conservative technical default. Incoming correlation header UUID accepted, invalid/missing gets a generated UUID. Global Fastify body bound 256KiB.
+Rate limits shared by DB: catalog/events 60/min burst10, checkout/validate 600/min burst100, orders 300/min burst60 (nâng sau review 158: một định danh máy phục vụ cả website), reconcile 10/min burst2; Retry-After seconds on 429. Reconcile burst2 is a conservative technical default. Incoming correlation header UUID accepted, invalid/missing gets a generated UUID. Global Fastify body bound 256KiB.
 
 ## Local fixture
 

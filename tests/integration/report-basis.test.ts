@@ -66,7 +66,7 @@ it('separates immutable discounted transaction revenue, later cash receipt/alloc
   const invoice=await post('/pos/checkout',{requestId:randomUUID(),warehouseId:warehouse,customerId:customer,expectedTotalVnd:'50000',
     cashTenderVnd:'20000',bankVnd:'0',allowReceivable:true,confirmed:true,documentDiscount:{kind:'AMOUNT',value:'4000'},
     lines:[{productId:product,unitId:unit,quantity:2,expectedFactor:1,expectedUnitPriceVnd:'30000',discount:{kind:'PERCENT',value:'10'}}]});
-  expect(await report('DAILY_SALES')).toMatchObject({count:1,totalVnd:'50000',rows:[{id:invoice.id,values:['20000','30000']}]});
+  expect(await report('DAILY_SALES')).toMatchObject({count:1,totalVnd:'50000',rows:[{id:invoice.id,values:['20000','30000',null,null,null]}]});
   expect(await get('/dashboard/sales')).toMatchObject({receivedVnd:'20000',refundedVnd:'0',netVnd:'20000',invoiceCount:1});
   const debt='/customers/'+customer+'/debt';
   const receipt=await post(debt+'/receipts',{requestId:randomUUID(),accountId:bank,amountVnd:'10000',confirmed:true,
@@ -74,12 +74,12 @@ it('separates immutable discounted transaction revenue, later cash receipt/alloc
   expect(receipt.unappliedVnd).toBe('6000');
   expect(await report('DAILY_CASH')).toMatchObject({count:2,totalVnd:'30000',rows:expect.arrayContaining([
     expect.objectContaining({id:receipt.voucherId,amountVnd:'10000'})])});
-  expect(await report('DAILY_SALES')).toMatchObject({count:1,totalVnd:'50000',rows:[{id:invoice.id,values:['24000','26000']}]});
+  expect(await report('DAILY_SALES')).toMatchObject({count:1,totalVnd:'50000',rows:[{id:invoice.id,values:['24000','26000',null,null,null]}]});
   expect(await get('/dashboard/sales')).toMatchObject({receivedVnd:'24000',netVnd:'24000',invoiceCount:1});
   const allocation={requestId:randomUUID(),receiptId:receipt.receiptId,allocations:[{invoiceId:invoice.id,amountVnd:'6000'}]};
   expect(await post(debt+'/allocations',allocation,201)).toMatchObject({unappliedVnd:'0'});
   expect(await post(debt+'/allocations',allocation,201)).toMatchObject({unappliedVnd:'0'});
-  expect(await report('DAILY_SALES')).toMatchObject({count:1,totalVnd:'50000',rows:[{id:invoice.id,values:['30000','20000']}]});
+  expect(await report('DAILY_SALES')).toMatchObject({count:1,totalVnd:'50000',rows:[{id:invoice.id,values:['30000','20000',null,null,null]}]});
   expect(await get('/dashboard/sales')).toMatchObject({receivedVnd:'30000',netVnd:'30000',invoiceCount:1});
   expect(await get('/dashboard/revenue?period=TODAY&group=day')).toMatchObject({totalVnd:'30000'});
   const detail=await get('/invoices/'+invoice.id);
@@ -87,7 +87,7 @@ it('separates immutable discounted transaction revenue, later cash receipt/alloc
     reason:'Fixture return',lines:[{invoiceLineId:detail.lines[0].id,quantity:1}]});
   expect(returned).toMatchObject({returnValueVnd:'25000',debtOffsetVnd:'20000',refundDueVnd:'5000'});
   expect(await report('DAILY_SALES')).toMatchObject({count:2,totalVnd:'25000',rows:expect.arrayContaining([
-    expect.objectContaining({id:invoice.id,amountVnd:'50000',values:['30000','0']}),
+    expect.objectContaining({id:invoice.id,amountVnd:'50000',values:['30000','0',null,null,null]}),
     expect.objectContaining({id:returned.id,amountVnd:'-25000'})])});
   expect(await report('DAILY_GOODS')).toMatchObject({count:2,totalVnd:'25000',projection:{stats:expect.arrayContaining([
     {label:'Giá vốn ròng (VND)',value:'15000.000000'},
@@ -123,7 +123,7 @@ it('counts verified delivery deposit application and prepayment, then reverses r
     expectedTotalVnd:'36000',payments:[{accountId:cash.id,amountVnd:'4000'}],confirmedReceived:true,confirmed:true,
     lines:[{productId:product,unitId:unit,quantity:1,expectedFactor:1,expectedUnitPriceVnd:'30000'}]});
   expect((await get('/dashboard/sales')).netVnd).toBe(String(BigInt(before.netVnd)+7500n));
-  expect((await report('DAILY_SALES')).rows).toContainEqual(expect.objectContaining({id:made.invoiceId,amountVnd:'30000',values:['7500','22500']}));
+  expect((await report('DAILY_SALES')).rows).toContainEqual(expect.objectContaining({id:made.invoiceId,amountVnd:'30000',values:['7500','22500','1500','0','0']}));
   const cancel={requestId:randomUUID(),expectedVersion:1,reason:'Fixture cancelled delivery',confirmed:true,confirmedRefunded:true};
   await post('/delivery-invoices/'+made.invoiceId+'/cancel',cancel);
   await post('/delivery-invoices/'+made.invoiceId+'/cancel',cancel);
@@ -154,7 +154,7 @@ it('records a debt receipt reversal at reversal time, not by rewriting the origi
   expect(after).toMatchObject({receivedVnd:String(BigInt(prior.receivedVnd)+4000n),refundedVnd:String(BigInt(prior.refundedVnd)+4000n),netVnd:prior.netVnd});
   expect((await report('DAILY_CASH')).totalVnd).toBe(String(cashBefore));
   expect((await report('DAILY_SALES')).totalVnd).toBe(String(salesBefore+30000n));
-  expect((await report('DAILY_SALES')).rows).toContainEqual(expect.objectContaining({id:invoice.id,amountVnd:'30000',values:['0','30000']}));
+  expect((await report('DAILY_SALES')).rows).toContainEqual(expect.objectContaining({id:invoice.id,amountVnd:'30000',values:['0','30000',null,null,null]}));
   expect(await get('/customers/'+person+'/debt')).toMatchObject({receivableVnd:'30000',ledgerBalanceVnd:'30000',unapplied:[]});
 });
 
@@ -178,4 +178,28 @@ it('refuses a guessed net SKU split when an invoice-level debt offset precedes l
  expect(BigInt((await get('/dashboard/sales')).netVnd)-prior).toBe(20000n);
  expect(await get('/dashboard/ranking?kind=sku-revenue&period=TODAY')).toMatchObject({available:false,items:[]});
  expect((await get('/dashboard/ranking?kind=sku-quantity&period=TODAY')).items).toContainEqual(expect.objectContaining({key:secondary,value:'1'}));
+});
+
+
+it('filters Daily by exact customer and historical seller independently of creator, before totals and source links',async()=>{
+ const [a,b]=await db.insertInto('customers').values([{code:'KH-DAILY-A',name:'Same name',created_by:actor},{code:'KH-DAILY-B',name:'Same name',created_by:actor}]).returning('id').execute();
+ const seller=(await db.insertInto('employees').values({display_name:'Fixture seller'}).returning('id').executeTakeFirstOrThrow()).id;
+ const make=(customerId:string,method:'BANK'|'CASH')=>post('/pos/checkout',{requestId:randomUUID(),warehouseId:warehouse,customerId,sellerId:seller,expectedTotalVnd:'30000',cashTenderVnd:method==='CASH'?'30000':'0',bankVnd:method==='BANK'?'30000':'0',...(method==='BANK'?{bankAccountId:bank}:{}),confirmed:true,lines:[{productId:product,unitId:unit,quantity:1,expectedFactor:1,expectedUnitPriceVnd:'30000'}]});
+ const one=await make(a!.id,'CASH'),two=await make(b!.id,'BANK');
+ await db.updateTable('employees').set({active:false}).where('id','=',seller).execute();
+ const snap=(report:string,extra:object)=>post('/reports/snapshots',{report,from:today(),to:today(),...extra},201);
+ const filter={customerId:a!.id,sellerIds:[seller,randomUUID()],creatorIds:[actor,randomUUID()],saleMethod:'POS',paymentMethod:'CASH'};
+ expect(await snap('DAILY_SALES',filter)).toMatchObject({count:1,totalVnd:'30000',rows:[{id:one.id,source:{kind:'invoice',id:one.id}}]});
+ expect(await snap('DAILY_GOODS',filter)).toMatchObject({count:1,totalVnd:'30000',rows:[{source:{kind:'invoice',id:one.id}}]});
+ expect(await snap('DAILY_SALES',{...filter,paymentMethod:'BANK'})).toMatchObject({count:0,totalVnd:'0'});
+ expect(await snap('DAILY_SALES',{...filter,customerId:b!.id,paymentMethod:'BANK'})).toMatchObject({count:1,rows:[{id:two.id}]});
+ expect(await snap('DAILY_SALES',{...filter,saleMethod:'DELIVERY'})).toMatchObject({count:0,totalVnd:'0'});
+ expect(await snap('DAILY_SALES',{...filter,creatorIds:[seller]})).toMatchObject({count:0,totalVnd:'0'});
+ const staff=await session('STAFF');
+ const staffId=(await db.selectFrom('users').select('id').where('role','=','STAFF').executeTakeFirstOrThrow()).id;
+ await db.insertInto('user_permissions').values({user_id:staffId,permission_code:'report.daily.view'}).onConflict(oc=>oc.doNothing()).execute();
+ const restricted=await call('POST','/reports/snapshots',{report:'DAILY_SALES',from:today(),to:today(),paymentMethod:'BANK'},staff);
+ expect(restricted.statusCode).toBe(403);
+ const scoped=await call('POST','/reports/snapshots',{report:'DAILY_SALES',from:today(),to:today(),creatorId:actor},staff);
+ expect(scoped.statusCode).toBe(201);expect(scoped.json()).toMatchObject({count:0,totalVnd:null,series:[]});
 });

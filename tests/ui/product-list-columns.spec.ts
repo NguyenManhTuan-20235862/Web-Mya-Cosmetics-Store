@@ -108,6 +108,7 @@ test('saves supported product columns by account and keeps SKU details accessibl
   await expect(opener).toBeFocused();
 
   await page.getByRole('button', { name: 'Menu' }).click();
+  await page.getByRole('button', { name: 'Tài khoản: Tài khoản B' }).click();
   await page.getByRole('button', { name: 'Đăng xuất' }).click();
   await expect(page.getByRole('link', { name: 'Đăng nhập' })).toBeVisible();
   await expect(opener).toHaveCount(0);

@@ -5,6 +5,7 @@ import {createApp} from '../../apps/server/src/bootstrap/app.js';
 import {makeDb,sql} from '../../apps/server/src/platform/db.js';
 import {migrate} from '../../apps/server/src/platform/migrations.js';
 import {Storage} from '../../apps/server/src/platform/storage.js';
+import {canonicalPhoneSql} from '../../apps/server/src/modules/parties/customer-identity.js';
 import type {Config} from '../../apps/server/src/platform/config.js';
 import {postStock} from '../../apps/server/src/modules/inventory/post.js';
 import {createDeliveryInvoice} from '../../apps/server/src/modules/delivery/create.js';
@@ -39,6 +40,20 @@ it('actual machine endpoints: concurrent final available item, exact replay, sam
  const lookup=await sender('GET','/orders/'+winner.originOrderId);expect(lookup.statusCode).toBe(200);expect(lookup.json()).toMatchObject({storeBookingId:accepted.storeBookingId,version:'1'});expect(JSON.stringify(lookup.json())).not.toContain('Fixture receiver');
  const cancelKey=randomUUID();const cancel=await sender('POST','/orders/'+winner.originOrderId+'/cancel',{expectedVersion:'1',reason:'CUSTOMER_CANCELLED'},cancelKey);expect(cancel.statusCode,cancel.body).toBe(200);expect(cancel.json()).toEqual({originOrderId:winner.originOrderId,webStatus:'CANCELLED',version:'2'});expect(await lookupOriginOrder(db,client,winner.originOrderId)).toMatchObject({couponRestorable:true,canCancel:false});const again=await sender('POST','/orders/'+winner.originOrderId+'/cancel',{expectedVersion:'1',reason:'CUSTOMER_CANCELLED'},cancelKey);expect(again.json()).toEqual(cancel.json());
  expect((await db.selectFrom('stock_balances').select('on_hand').where('product_id','=',product).executeTakeFirstOrThrow()).on_hand).toBe(2);expect(await db.selectFrom('cashbook_cash_entries').select('id').execute()).toEqual([]);
+});
+it('batch lookup stays inside the client scope and omits unknown orders',async()=>{
+ await db.deleteFrom('origin_rate_limits').where('client_id','=',client).execute();
+ const known=await db.selectFrom('origin_order_mappings').select('origin_order_id').where('client_id','=',client).execute();expect(known.length).toBeGreaterThan(0);
+ const ids=known.map(r=>r.origin_order_id),found=await sender('POST','/orders/lookup',{originOrderIds:[...ids,'khong-co']});
+ expect(found.statusCode,found.body).toBe(200);expect(found.json().items.map((o:{originOrderId:string})=>o.originOrderId).sort()).toEqual([...ids].sort());
+ expect(found.json().items[0]).toEqual((await sender('GET','/orders/'+found.json().items[0].originOrderId)).json());expect(found.body).not.toContain('Fixture receiver');
+ for(const bad of [[],[ids[0],ids[0]],Array.from({length:201},(_,i)=>'x'+i)])expect((await sender('POST','/orders/lookup',{originOrderIds:bad})).statusCode).toBe(400);
+ expect((await sender('POST','/orders/lookup',{originOrderIds:ids},randomUUID(),sign('orders.write'))).statusCode).toBe(403);
+});
+it('phone duplicate check uses its canonical index',async()=>{
+ const query=db.selectFrom('customers').select('id').where(eb=>eb.or([eb(canonicalPhoneSql('primary_phone'),'=','+84901234567'),eb(canonicalPhoneSql('secondary_phone'),'=','+84901234567')]));
+ const plan=await db.transaction().execute(async trx=>{await sql`set local enable_seqscan=off`.execute(trx);const {rows}=await sql<{'QUERY PLAN':string}>`explain ${query}`.execute(trx);return rows.map(r=>r['QUERY PLAN']).join('\n');});
+ expect(plan).toContain('customers_primary_phone_canonical');expect(plan).toContain('customers_secondary_phone_canonical');
 });
 it('ambiguous normalized phone yields true walk-in and immutable web delivery snapshot rather than a fabricated customer',async()=>{
  await db.deleteFrom('origin_rate_limits').where('client_id','=',client).execute();for(const [i,phone] of ['0908888888','+84908888888'].entries())await db.insertInto('customers').values({code:'ORIG-'+i,name:'Other profile',primary_phone:phone,created_by:admin}).execute();

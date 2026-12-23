@@ -27,7 +27,7 @@ export function SalesReturns() {
   const [filters,setFilters]=useState(draft);
   const [page,setPage]=useState(1);
   const [pageSize,setPageSize]=useState<10|20|50|100>(20);
-  const [id,select]=useState<string>();
+  const [id,select]=useState<string|undefined>(params.get('id')??undefined);
   const [tab,setTab]=useState<'info'|'money'>('info');
   function go(n:number){setPage(n);select(undefined);setTab('info');}
   const list=useQuery({queryKey:['sales-returns',filters,page,pageSize],retry:false,queryFn:async ({signal})=>{

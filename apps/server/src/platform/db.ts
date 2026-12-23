@@ -15,7 +15,7 @@ export interface Schema {
   origin_aggregate_versions: { aggregate_kind: 'catalog'|'order'; aggregate_id: string; version: string };
   origin_outbox: { event_id: Generated<string>; aggregate_kind: 'catalog'|'order'; aggregate_id: string; version: string; event_type: 'catalog.changed'|'catalog.tombstone'|'order.changed'; client_id: string|null; reason: string; projection: Json; occurred_at: Timestamp; sequence: Generated<string|null>; published_at: Generated<Date|null> };
   origin_relay_state: { singleton: Generated<boolean>; high_watermark: Generated<string> };
-  origin_rate_limits: { client_id: string; bucket: 'catalog'|'orders'|'reconcile'; tokens: string; updated_at: Date };
+  origin_rate_limits: { client_id: string; bucket: 'catalog'|'checkout'|'orders'|'reconcile'; tokens: string; updated_at: Date };
 
   customers: { id: Generated<string>; code: string; name: string; primary_phone: Generated<string | null>;
     secondary_phone: Generated<string | null>; active: Generated<boolean>; version: Generated<number>; created_by: string; created_at: Timestamp;
@@ -137,7 +137,7 @@ export interface Schema {
   purchase_return_list_column_preferences: { user_id: string; visible_columns: string[] };
   purchase_return_favorites: { user_id: string; return_id: string };
   product_favorites: { user_id: string; product_id: string };
-  audit_logs: { id: Generated<string>; actor_id: string; action: string; entity_id: string; details: Json; created_at: Timestamp };
+  audit_logs: { id: Generated<string>; actor_id: string|null;actor_name:Generated<string|null>; action: string; entity_id: string; details: Json; created_at: Timestamp };
 }
 export type Role = 'ADMIN' | 'STAFF';
 export const makeDb = (connectionString: string) =>
