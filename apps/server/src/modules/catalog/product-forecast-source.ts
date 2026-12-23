@@ -28,35 +28,54 @@ export function forecastSources(window:ForecastWindow) {
           and m.warehouse_id=i.warehouse_id and m.delta=rline.quantity_base and m.source_movement_id=rline.source_movement_id
           and exists(select 1 from stock_movements original where original.id=rline.source_movement_id and original.document_type='POS_INVOICE' and original.kind='POS_SALE'
             and original.document_id=i.id and original.line_id=l.id and original.warehouse_id=i.warehouse_id and original.product_id=l.product_id and original.delta=-l.quantity_base))
-        and rline.quantity_base=rline.quantity::bigint*l.unit_factor
+        and l.invoice_id=i.id and rline.quantity_base=rline.quantity::bigint*l.unit_factor
       from forecast_coverage c join sales_pos_invoices i on i.warehouse_id=c.warehouse_id join sales_pos_returns r on r.invoice_id=i.id
-      join sales_pos_return_lines rline on rline.return_id=r.id join sales_pos_invoice_lines l on l.id=rline.invoice_line_id and l.invoice_id=i.id
+      join sales_pos_return_lines rline on rline.return_id=r.id join sales_pos_invoice_lines l on l.id=rline.invoice_line_id
       where ${within(sql`r.completed_at`)}
-      union all select l.product_id,l.quantity_base::bigint,exists(select 1 from stock_movements m
+      -- A cross-invoice line corrupts both the referenced SKU and the possible original invoice SKUs.
+      union all select bad.product_id,0::bigint,false
+      from forecast_coverage c join sales_pos_invoices i on i.warehouse_id=c.warehouse_id join sales_pos_returns r on r.invoice_id=i.id
+      join sales_pos_return_lines x on x.return_id=r.id join sales_pos_invoice_lines wrong on wrong.id=x.invoice_line_id and wrong.invoice_id<>i.id
+      join sales_pos_invoice_lines original_line on original_line.invoice_id=i.id
+      cross join lateral (values(original_line.product_id),(wrong.product_id)) bad(product_id) where ${within(sql`r.completed_at`)}
+      union all select l.product_id,l.quantity_base::bigint,coalesce(e.event_count=1,false) and exists(select 1 from stock_movements m
         where m.document_type='SHIPMENT' and m.kind='PICKUP' and m.document_id=s.id and m.line_id=l.id and m.product_id=l.product_id
           and m.warehouse_id=i.warehouse_id and m.delta=-l.quantity_base)
-      from forecast_coverage c join delivery_invoices i on i.warehouse_id=c.warehouse_id join shipments s on s.invoice_id=i.id
-      join shipment_events e on e.shipment_id=s.id and e.to_state='DELIVERED' join delivery_invoice_lines l on l.invoice_id=i.id
-      where i.status='COMPLETED' and ${within(sql`e.at`)}
+      from forecast_coverage c join delivery_invoices i on i.warehouse_id=c.warehouse_id left join shipments s on s.invoice_id=i.id
+      left join lateral (select count(*) as event_count,min(at) as at from shipment_events where shipment_id=s.id and to_state='DELIVERED') e on true
+      join delivery_invoice_lines l on l.invoice_id=i.id
+      where i.status='COMPLETED' and (e.event_count<>1 or e.at is null or ${within(sql`e.at`)})
       union all select l.product_id,-(x.good_quantity::bigint*l.factor),exists(select 1 from stock_movements m
         where m.document_type='SHIPMENT' and m.kind='DELIVERY_RETURN' and m.document_id=s.id and m.line_id=l.id and m.product_id=l.product_id
           and m.warehouse_id=i.warehouse_id and m.delta=x.good_quantity::bigint*l.factor and m.source_movement_id=x.source_movement_id
           and exists(select 1 from stock_movements original where original.id=x.source_movement_id and original.document_type='SHIPMENT' and original.kind='PICKUP'
-            and original.document_id=s.id and original.line_id=l.id and original.warehouse_id=i.warehouse_id and original.product_id=l.product_id and original.delta=-l.quantity_base))
+            and original.document_id=s.id and original.line_id=l.id and original.warehouse_id=i.warehouse_id and original.product_id=l.product_id and original.delta=-l.quantity_base)) and l.invoice_id=i.id
       from forecast_coverage c join delivery_invoices i on i.warehouse_id=c.warehouse_id join shipments s on s.invoice_id=i.id
       join shipment_returns r on r.shipment_id=s.id join shipment_return_items x on x.shipment_id=s.id
-      join delivery_invoice_lines l on l.id=x.invoice_line_id and l.invoice_id=i.id
+      join delivery_invoice_lines l on l.id=x.invoice_line_id
       where ${within(sql`r.received_at`)} and x.good_quantity>0 and not exists(select 1 from delivery_sales_returns dr where dr.shipment_id=s.id and dr.kind='CARRIER_RETURN')
+      union all select bad.product_id,0::bigint,false
+      from forecast_coverage c join delivery_invoices i on i.warehouse_id=c.warehouse_id join shipments s on s.invoice_id=i.id
+      join shipment_returns r on r.shipment_id=s.id join shipment_return_items x on x.shipment_id=s.id
+      join delivery_invoice_lines wrong on wrong.id=x.invoice_line_id and wrong.invoice_id<>i.id join delivery_invoice_lines original_line on original_line.invoice_id=i.id
+      cross join lateral (values(original_line.product_id),(wrong.product_id)) bad(product_id)
+      where ${within(sql`r.received_at`)} and x.good_quantity>0
       union all select l.product_id,-x.quantity_base::bigint,exists(select 1 from stock_movements m
         where m.document_type='SHIPMENT' and m.kind='DELIVERY_RETURN' and m.document_id=case when r.kind='CARRIER_RETURN' then s.id else r.id end
           and m.line_id=case when r.kind='CARRIER_RETURN' then l.id else x.id end and m.product_id=l.product_id and m.warehouse_id=i.warehouse_id
           and m.delta=x.quantity_base and m.source_movement_id=x.source_movement_id
           and exists(select 1 from stock_movements original where original.id=x.source_movement_id and original.document_type='SHIPMENT' and original.kind='PICKUP'
             and original.document_id=s.id and original.line_id=l.id and original.warehouse_id=i.warehouse_id and original.product_id=l.product_id and original.delta=-l.quantity_base))
-        and x.quantity_base=x.quantity::bigint*l.factor
+        and l.invoice_id=i.id and x.quantity_base=x.quantity::bigint*l.factor
       from forecast_coverage c join delivery_invoices i on i.warehouse_id=c.warehouse_id join shipments s on s.invoice_id=i.id
       join delivery_sales_returns r on r.shipment_id=s.id join delivery_sales_return_lines x on x.return_id=r.id
-      join delivery_invoice_lines l on l.id=x.invoice_line_id and l.invoice_id=i.id where ${within(sql`r.posted_at`)}
+      join delivery_invoice_lines l on l.id=x.invoice_line_id where ${within(sql`r.posted_at`)}
+      union all select bad.product_id,0::bigint,false
+      from forecast_coverage c join delivery_invoices i on i.warehouse_id=c.warehouse_id join shipments s on s.invoice_id=i.id
+      join delivery_sales_returns r on r.shipment_id=s.id join delivery_sales_return_lines x on x.return_id=r.id
+      join delivery_invoice_lines wrong on wrong.id=x.invoice_line_id and wrong.invoice_id<>i.id join delivery_invoice_lines original_line on original_line.invoice_id=i.id
+      cross join lateral (values(original_line.product_id),(wrong.product_id)) bad(product_id)
+      where ${within(sql`r.posted_at`)}
     ), forecast_net as (select product_id,sum(units) as net,bool_and(verified) as verified from forecast_events group by product_id)`;
 }
 

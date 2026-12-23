@@ -21,6 +21,9 @@ test('stockout column requests authoritative data, sends preset and validated cu
  await page.getByLabel('Từ ngày dự kiến').fill('2027-01-01');await page.getByLabel('Đến ngày dự kiến').fill('2026-12-01');await expect(apply).toBeDisabled();
  await page.getByLabel('Đến ngày dự kiến').fill('2027-01-31');await apply.click();
  await expect.poll(()=>params.at(-1)?.get('forecastFrom')).toBe('2027-01-01');expect(params.at(-1)?.get('forecastTo')).toBe('2027-01-31');
+ await filter.selectOption('tomorrow');await expect.poll(()=>params.at(-1)?.get('forecastPreset')).toBe('tomorrow');
+ await page.goBack();await expect(filter).toHaveValue('custom');
+ await expect(page.getByLabel('Từ ngày dự kiến')).toHaveValue('2027-01-01');await expect(page.getByLabel('Đến ngày dự kiến')).toHaveValue('2027-01-31');
  await page.getByRole('button',{name:'Forecast fixture',exact:true}).click();await page.getByRole('tab',{name:'Tồn kho'}).click();
  await expect(page.getByText('Dự kiến hết hàng: 13/01/2027 (21 ngày)',{exact:false})).toBeVisible();
  await page.getByRole('tab',{name:'Thẻ kho'}).click();await expect(page.getByText('Dự kiến hết hàng: 13/01/2027 (21 ngày)',{exact:false})).toBeVisible();
