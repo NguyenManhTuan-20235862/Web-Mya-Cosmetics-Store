@@ -1,6 +1,5 @@
-import {createHash,randomUUID} from 'node:crypto';
+import {createHash,randomUUID,generateKeyPairSync,sign as signJwt} from 'node:crypto';
 import {createServer,type Server} from 'node:http';
-import {generateKeyPair,exportJWK,SignJWT} from 'jose';
 import {afterAll,beforeAll,expect,it} from 'vitest';
 import {makeDb,sql} from '../../apps/server/src/platform/db.js';
 import {migrate} from '../../apps/server/src/platform/migrations.js';
@@ -18,10 +17,10 @@ async function call(path:string,options:{method?:'GET'|'POST';payload?:object;be
 }
 beforeAll(async()=>{
  const url=new URL(process.env.TEST_DATABASE_URL!);if(url.hostname!=='127.0.0.1'||!url.pathname.endsWith('_test'))throw Error('Only isolated loopback test DB');root=makeDb(url.href);await root.schema.createSchema(schema).execute();url.searchParams.set('options','-csearch_path='+schema);db=makeDb(url.href);await migrate(db,schema);await db.transaction().execute(down);await db.transaction().execute(up);
- const {publicKey,privateKey}=await generateKeyPair('RS256');const jwk=await exportJWK(publicKey);Object.assign(jwk,{kid:'fixture',alg:'RS256',use:'sig'});server=createServer((req,res)=>{res.setHeader('content-type','application/json');res.end(JSON.stringify({keys:[jwk]}));});await new Promise<void>(resolve=>server.listen(0,'127.0.0.1',resolve));const address=server.address();if(!address||typeof address==='string')throw Error('Fixture issuer');const issuer='http://127.0.0.1:'+address.port+'/realms/catalog-fixture';
+ const {publicKey,privateKey}=generateKeyPairSync('rsa',{modulusLength:2048});const jwk=publicKey.export({format:'jwk'});Object.assign(jwk,{kid:'fixture',alg:'RS256',use:'sig'});server=createServer((req,res)=>{res.setHeader('content-type','application/json');res.end(JSON.stringify({keys:[jwk]}));});await new Promise<void>(resolve=>server.listen(0,'127.0.0.1',resolve));const address=server.address();if(!address||typeof address==='string')throw Error('Fixture issuer');const issuer='http://127.0.0.1:'+address.port+'/realms/catalog-fixture';
  const createClient=async(name:string)=>{const subject=randomUUID();const actor=(await db.insertInto('users').values({issuer:'urn:mya:origin-service',subject:randomUUID(),display_name:name,role:'STAFF',active:false}).returning('id').executeTakeFirstOrThrow()).id;const client=(await db.insertInto('origin_integration_clients').values({issuer,client_id:name,subject,actor_id:actor,enabled:true}).returning('id').executeTakeFirstOrThrow()).id;return {subject,client,name,actor};};
  const one=await createClient('origin-fixture'),two=await createClient('origin-other');clientId=one.client;otherId=two.client;actorId=one.actor;
- const sign=(c:typeof one,scope:string)=>new SignJWT({scope,azp:c.name,typ:'Bearer'}).setProtectedHeader({alg:'RS256',kid:'fixture'}).setIssuer(issuer).setSubject(c.subject).setAudience('mya-store-integration').setIssuedAt().setExpirationTime('5m').sign(privateKey);
+ const sign=(c:typeof one,scope:string)=>{const encode=(value:object)=>Buffer.from(JSON.stringify(value)).toString('base64url');const now=Math.floor(Date.now()/1000);const payload=encode({alg:'RS256',kid:'fixture'})+'.'+encode({scope,azp:c.name,typ:'Bearer',iss:issuer,sub:c.subject,aud:'mya-store-integration',iat:now,exp:now+300});return payload+'.'+signJwt('RSA-SHA256',Buffer.from(payload),privateKey).toString('base64url');};
  token=await sign(one,'reconcile.read');otherToken=await sign(two,'reconcile.read');noScope=await sign(one,'events.read');
  warehouse=(await db.insertInto('warehouses').values({code:'CAT157',name:'Synthetic warehouse'}).returning('id').executeTakeFirstOrThrow()).id;unit=(await db.insertInto('units').values({name:'Each',normalized_name:'each'}).returning('id').executeTakeFirstOrThrow()).id;
  await db.updateTable('origin_integration_settings').set({warehouse_id:warehouse,enabled:true}).where('singleton','=',true).execute();
