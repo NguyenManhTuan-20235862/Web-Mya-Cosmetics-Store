@@ -17,4 +17,5 @@
 - DEC-152-002 thay phần xử lý **hãng nộp thiếu COD** trong [ADR 0013, mục 3](0013-payment-and-cod.md). COD dự kiến, tiền thực nhận, phí hãng và nợ hãng là các số riêng; không tạo PT cho khoản chưa nhận, không đổi lịch sử khách hàng đã xác nhận. Khoản chưa thu được xác nhận thiếu phải có chứng từ/audit; ghi lại idempotent trong cùng giao dịch, thu bù không vượt nợ còn lại. Các quy tắc tiền thực nhận, phí, hủy và chuyển hoàn còn lại không đổi.
 - DEC-152-001 bổ sung phạm vi quyền cho DEC-PND-005; DEC-153-001 làm rõ người bán trong DEC-PND-006 của [ADR 0018](0018-pending-resolution.md). Không thêm quyền Sổ quỹ Staff, không nới các quyền ngoài quyết định.
 - DEC-153-001 được thực hiện ở chặng 153, không coi ADR là bằng chứng triển khai ở 152.
+- DEC-153-002 — kiểm chứng bắt buộc: hóa đơn 100.000 tiền hàng + 20.000 phí, thu 60.000 rồi 60.000, ghi 50.000 rồi 50.000; một ca thu ba lần chia lẻ; một ca có cọc; một ca trả hàng. Tổng lũy kế phải khớp đúng tiền hàng, không lệch 1 đồng.
 - DATA-01 thật, tích hợp website, máy in thật, RET-002 và bật production vẫn nằm ngoài đợt 152–153.
