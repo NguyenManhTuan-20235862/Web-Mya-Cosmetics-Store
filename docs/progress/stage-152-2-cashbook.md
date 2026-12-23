@@ -5,3 +5,5 @@ Danh mục loại thủ công đúng chiều, Admin tạo loại tùy chỉnh v�
 Kiểm chứng fixture: HTTP 13/13 (`cashbook-workspace.test.ts`, `cashbook-category-export.test.ts`), gồm 22 phiếu qua hai trang, xuất chỉ hai phiếu, lịch sử loại ngừng, sai chiều/loại nguồn, 401/403 và Origin. Chromium UI `cashbook-category-export.spec.ts` 1/1: giữ chọn qua trang, xuất payload hai mã, xóa lựa chọn khi đổi lọc; typecheck và lint đạt. Cashbook E2E cũ bổ sung chọn loại và tải XLSX, cần chạy lại trên stack tích hợp với fixture CI 152.1.
 
 Bổ sung assertion caller cũ thiếu categoryId và form UI bắt buộc chọn rõ loại: chuẩn bị sau kiểm thử trên, chưa có kết quả chạy lại vì máy mất kết nối; chạy trong CI tích hợp. Audit categoryId/categoryName/accounted đã kiểm chứng HTTP 1/1 trước khi thêm assertion tương thích.
+
+Stack 152 kiểm thật cùng migration 091/092 và VietQR V1: 25/25 integration qua (`cashbook-category-export.test.ts`, `delivery-workspace.test.ts`, `carrier-shortfall-migration.test.ts`, `print-snapshots.test.ts`), gồm assertion caller cũ thiếu categoryId. UI mới và E2E tích hợp còn kiểm tiếp.
