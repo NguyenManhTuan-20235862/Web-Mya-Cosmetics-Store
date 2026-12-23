@@ -38,7 +38,7 @@ const compose={services:{
   keycloak:{image:'quay.io/keycloak/keycloak:26.8.2',command:['start-dev'],environment:{KC_BOOTSTRAP_ADMIN_USERNAME:'fixture-admin',KC_BOOTSTRAP_ADMIN_PASSWORD:kcAdmin,KC_HOSTNAME:'http://127.0.0.1:58024'},ports:['127.0.0.1:58024:8080']},
   php:{image:'mya-php:dev',environment:phpEnv,working_dir:'/var/www/html',ports:['127.0.0.1:8088:8080'],
     volumes:['app:/var/www/html'],
-    command:['php','-S','0.0.0.0:8080','-t','public','vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php']}
+    command:['sh','-c','cd public && exec php -S 0.0.0.0:8080 ../vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php']}
 },volumes:{pgdata:{},redisdata:{},miniodata:{},app:{name:appVolume}}};
 writeFileSync(composePath,JSON.stringify(compose),{mode:0o600});writeFileSync(envPath,'',{mode:0o600});
 const composeArgs=['compose','--project-name',project,'--project-directory',local,'--env-file',envPath,'-f',composePath];
@@ -127,7 +127,7 @@ try {
   // Writable runtime storage/cache are fixture-owned volumes; never source checkout or user data.
   dc(['run','--rm','--no-deps','--user','root','--entrypoint','sh','php','-c','mkdir -p storage/framework/cache/data storage/framework/sessions storage/framework/views storage/logs storage/app/private bootstrap/cache; chown -R www-data:www-data storage bootstrap/cache']);
   dc(['up','-d','--pull','never','php']);
-  await until(()=>fetch(originUrl+'/up',{signal:AbortSignal.timeout(2000)}).then(r=>r.status<500));
+  await until(()=>fetch(originUrl+'/up',{signal:AbortSignal.timeout(2000)}).then(r=>r.ok));
   await execOrigin(['php','artisan','migrate','--force','--no-interaction']);
   if(process.env.ORIGIN_FIXTURE_FOCUSED==='1'){await focusedTool('store-catalog-projection-smoke.php','Origin Store catalog focused smoke passed');await focusedTool('store-projection-contract-smoke.php','Store projection pure contract checks passed');await verifyGuards();}
   for(const [name,product] of Object.entries(products)){
