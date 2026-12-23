@@ -65,11 +65,11 @@ test('changes rankings, handles empty attendance and fits the supported widths',
   await expect(page.getByText('Chưa có dữ liệu tổng hợp bán hàng.')).toBeVisible();
   await expect(page.getByText('Dữ liệu mẫu')).toHaveCount(0);
   await expect(page.getByRole('region', { name: 'Top 10 sản phẩm bán chạy' })).toHaveCount(0);
-  for (const width of [390, 768, 1440]) {
+  for (const width of [390, 768, 1024, 1280, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     await expect(page.getByRole('heading', { name: 'Tổng quan', exact: true })).toBeVisible();
     const header = page.getByRole('banner');
-    if (width < 768) {
+    if (width < 1024) {
       await expect(header.getByRole('button', { name: 'Menu' })).toBeVisible();
       await expect(header.getByRole('navigation', { name: 'Quản lý' })).toBeHidden();
     } else {
@@ -77,9 +77,10 @@ test('changes rankings, handles empty attendance and fits the supported widths',
       await expect(navigation.getByRole('link', { name: 'Tổng quan' })).toHaveAttribute('aria-current', 'page');
       await expect(navigation.getByRole('button', { name: 'Mua hàng', exact: true })).toBeVisible();
       await expect(navigation.locator(':scope > a')).toHaveText([
-        'Tổng quan', 'Hàng hóa', 'Thiết lập', 'Kiểm kho', 'Khách hàng', 'Nhân viên',
+        'Tổng quan', 'Hàng hóa', 'Kiểm kho', 'Khách hàng', 'Nhân viên',
       ]);
       await expect(navigation.getByRole('link', { name: 'Nhân viên', exact: true })).toHaveAttribute('href', '/employees');
+      await expect(header.getByRole('link', { name: 'Thiết lập', exact: true })).toHaveAttribute('href', '/settings/goods');
       const itemBounds = await navigation.locator(':scope > a, :scope > .app-navigation-group > button').evaluateAll(items =>
         items.map(item => {
           const { top, right, left, width, height } = item.getBoundingClientRect();
@@ -93,10 +94,8 @@ test('changes rankings, handles empty attendance and fits the supported widths',
         expect(item.left).toBeGreaterThanOrEqual(navigationBounds!.x - 1);
         expect(item.right).toBeLessThanOrEqual(navigationBounds!.x + navigationBounds!.width + 1);
       }
-      if (width === 1440) {
-        const tops = itemBounds.map(item => item.top);
-        expect(Math.max(...tops) - Math.min(...tops), 'Desktop navigation must fit one row').toBeLessThanOrEqual(1);
-      }
+      const tops = itemBounds.map(item => item.top);
+      expect(Math.max(...tops) - Math.min(...tops), 'Desktop navigation must fit one row').toBeLessThanOrEqual(1);
       await expect(header.getByRole('button', { name: 'Menu' })).toBeHidden();
     }
     const dimensions = await page.locator('html').evaluate(element => ({
@@ -170,6 +169,7 @@ test('keeps access-controlled links out of the shared header for the orders role
   const header = page.getByRole('banner');
   await expect(header.getByRole('link', { name: 'Hàng hóa' })).toBeVisible();
   await expect(header.getByRole('link', { name: 'Nhập hàng' })).toHaveCount(0);
+  await header.getByRole('button', { name: 'Tài khoản: Nhân viên kiểm thử' }).click();
   await expect(header.getByRole('button', { name: 'Đăng xuất' })).toBeVisible();
 });
 

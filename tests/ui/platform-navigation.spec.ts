@@ -13,6 +13,7 @@ test('enabled trial exposes eight business modules by keyboard at desktop and mo
     for(const name of ['Tổng quan','Hàng hóa','Khách hàng','Nhân viên','Sổ quỹ','Báo cáo'])
       await expect(nav.getByRole('link',{name,exact:true})).toBeVisible();
     await expect(nav.getByRole('button',{name:'Mua hàng',exact:true})).toBeVisible();
+    await expect(header.getByRole('link',{name:'Bán hàng',exact:true})).toHaveAttribute('href','/orders/pos');
     const orders=nav.getByRole('button',{name:'Đơn hàng',exact:true});
     await orders.press('Enter');
     for(const name of ['Phiếu đặt','Hóa đơn','Bán hàng POS','Vận đơn','Quản lý giao hàng','Trả hàng bán'])
@@ -23,6 +24,12 @@ test('enabled trial exposes eight business modules by keyboard at desktop and mo
     expect(await page.locator('html').evaluate(e=>e.scrollWidth)).toBeLessThanOrEqual(width);
     if(width===390){await page.keyboard.press('Escape');await expect(menu).toBeFocused();await menu.press('Enter');}
   }
+  const account=page.getByRole('button',{name:'Tài khoản: Admin thử'});
+  await account.press('Enter');
+  await expect(page.getByRole('link',{name:'Tài khoản của tôi'})).toBeVisible();
+  await page.keyboard.press('Escape');await expect(account).toBeFocused();
+  await expect(account).toHaveAttribute('aria-expanded','false');
+  await account.press('Enter');
   await page.getByRole('button',{name:'Đăng xuất'}).click();
   await expect(page.getByRole('link',{name:'Đăng nhập'})).toBeVisible();
   expect(logoutRequests).toBe(1);
@@ -35,9 +42,29 @@ test('disabled workspaces have no navigation links and direct URLs do not open d
   await expect(page.getByRole('heading',{name:'Thiết lập Đơn hàng'})).toBeVisible();
   await expect(page.getByRole('link',{name:/Mở Phiếu đặt/})).toHaveCount(0);
   await expect(page.getByRole('button',{name:'Đơn hàng',exact:true})).toHaveCount(0);
+  await expect(page.getByRole('banner').getByRole('link',{name:'Bán hàng',exact:true})).toHaveCount(0);
   for(const path of ['/orders/bookings','/orders/pos','/reports','/cashbook','/inventory/stocktakes']){
     await page.goto(path);
     await expect(page).toHaveURL(/\/$/u);
   }
   expect(calls.filter(url=>/\/api\/v1\/(bookings|pos|reports|cashbook|dashboard\/sales)/u.test(url))).toEqual([]);
+});
+test('a long account name never pushes the header controls over each other',async({page})=>{
+  await page.route('**/api/v1/session',r=>r.fulfill({json:{id:'long-name',role:'ADMIN',displayName:'Nguyễn Thị Quản Trị Cửa Hàng',permissions:[],cashbookWorkspace:true,stocktakeWorkspace:true}}));
+  await page.route('**/api/v1/**',r=>r.request().url().endsWith('/session')?r.fallback():r.fulfill({status:404,json:{code:'NOT_FOUND'}}));
+  await page.goto('/');
+  const header=page.getByRole('banner');
+  for(const width of [1024,1280,1440]){
+    await page.setViewportSize({width,height:900});
+    const last=await header.getByRole('link',{name:'Báo cáo',exact:true}).boundingBox();
+    const sale=await header.getByRole('link',{name:'Bán hàng',exact:true}).boundingBox();
+    const account=await header.getByRole('button',{name:/^Tài khoản:/u}).boundingBox();
+    expect(last!.x+last!.width).toBeLessThanOrEqual(sale!.x);
+    expect(account!.x+account!.width).toBeLessThanOrEqual(width);
+  }
+  await page.setViewportSize({width:768,height:900});
+  await header.getByRole('button',{name:'Menu',exact:true}).click();
+  await header.getByRole('button',{name:'Đơn hàng',exact:true}).click();
+  await header.getByRole('button',{name:/^Tài khoản:/u}).click();
+  await expect(header.getByRole('button',{name:'Đăng xuất'})).toBeVisible();
 });
