@@ -32,6 +32,11 @@ export async function validateOriginCheckout(db:Kysely<Schema>,input:z.infer<typ
  });
 }
 const watermark=async(db:Kysely<Schema>)=>(await db.selectFrom('origin_relay_state').select('high_watermark').where('singleton','=',true).executeTakeFirstOrThrow()).high_watermark;
+/** Delete expired read-only cache state only; never delete published events, versions, mappings or order history. Safe for the worker or a page transaction. */
+export async function cleanExpiredOriginCatalog(db:Kysely<Schema>){
+ await sql`delete from origin_catalog_snapshots where expires_at<=clock_timestamp()`.execute(db);
+ await sql`delete from origin_read_cursors where expires_at<=clock_timestamp()`.execute(db);
+}
 export async function originCatalogPage(db:Kysely<Schema>,clientId:string,input:z.infer<typeof catalogPageInput>,replaySnapshot?:string){
  return db.transaction().setIsolationLevel('repeatable read').execute(async trx=>{
   const settings=await getOriginSettings(trx);if(!settings.enabled)throw new Problem(503,'STORE_UNAVAILABLE','Origin integration is disabled');let snapshotId:string,lastId:string|null=null,mark:string,limit=input.limit;
@@ -40,7 +45,7 @@ export async function originCatalogPage(db:Kysely<Schema>,clientId:string,input:
    const {rows:[old]}=await sql<{id:string;mark:string}>`select id,watermark::text mark from origin_catalog_snapshots where id=${replaySnapshot} and client_id=${clientId} and settings_version=${settings.version} and expires_at>clock_timestamp()`.execute(trx);
    if(!old)throw resync();snapshotId=old.id;mark=old.mark;
   } else {
-   await sql`delete from origin_catalog_snapshots where expires_at<=clock_timestamp()`.execute(trx);await sql`delete from origin_read_cursors where expires_at<=clock_timestamp()`.execute(trx);
+   await cleanExpiredOriginCatalog(trx);
    mark=await watermark(trx);const {rows:[s]}=await sql<{id:string}>`insert into origin_catalog_snapshots(client_id,settings_version,watermark,expires_at) values(${clientId},${settings.version},${mark},clock_timestamp()+interval '10 minutes') returning id`.execute(trx);snapshotId=s!.id;
    const {rows:[n]}=await sql<{n:string}>`select count(*)::text n from origin_catalog_snapshots where client_id=${clientId} and expires_at>clock_timestamp()`.execute(trx);if(Number(n!.n)>10)throw new Problem(429,'RATE_LIMITED','Too many active catalog snapshots');
    await sql`insert into origin_catalog_snapshot_items(snapshot_id,product_id,projection) select ${snapshotId},f.id,f.projection||jsonb_build_object('version',coalesce(v.version,0)::text) from origin_catalog_facts f left join origin_aggregate_versions v on v.aggregate_kind='catalog' and v.aggregate_id=f.id where f.eligible limit 100001`.execute(trx);

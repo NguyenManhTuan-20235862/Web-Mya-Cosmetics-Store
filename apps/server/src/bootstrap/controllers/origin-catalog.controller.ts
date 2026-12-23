@@ -17,7 +17,13 @@ export class OriginCatalogController{
   const tag=typeof req.headers['if-none-match']==='string'?req.headers['if-none-match']:'';
   const replay=/^"([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\.[a-f0-9]{64}"$/u.exec(tag)?.[1];
   let result;
-  try{result=await originCatalogPage(this.db,actor.clientId,input,input.cursor?undefined:replay);}catch(error){if(input.cursor||!replay||!(error instanceof Problem)||error.status!==410)throw error;result=await originCatalogPage(this.db,actor.clientId,input);}
+  try {
+   try{result=await originCatalogPage(this.db,actor.clientId,input,input.cursor?undefined:replay);}catch(error){if(input.cursor||!replay||!(error instanceof Problem)||error.status!==410)throw error;result=await originCatalogPage(this.db,actor.clientId,input);}
+  }catch(error){
+   // The machine rate guard handles its own 429; the snapshot capacity guard needs an independent retry header.
+   if(error instanceof Problem&&error.status===429)reply.header('retry-after','60');
+   throw error;
+  }
   const etag='"'+result.snapshotId+'.'+createHash('sha256').update(JSON.stringify(result.page)).digest('hex')+'"';reply.header('etag',etag);
   if(tag===etag){reply.code(304);return undefined;}return result.page;
  }
