@@ -3,6 +3,8 @@ import {useQuery,useQueryClient} from '@tanstack/react-query';
 import {Link} from 'react-router';
 import {api,type paths} from '@mya/api-client';
 import {formatVnd} from '../cashbook/cashbook-request.js';
+import {ListToolbarIcon} from '../../app/ListToolbarIcon.js';
+import './delivery-cod.css';
 export const deliveryCodPath='/orders/delivery/cod';
 type Route=paths['/api/v1/delivery/cod'];
 type Input=Route['post']['requestBody']['content']['application/json'];
@@ -45,30 +47,55 @@ export function DeliveryCod() {
     }catch{show('Chưa xác minh được kết quả. Hãy gửi lại cùng yêu cầu.');}
     finally{busy.current=false;wait(false);}
   }
-  return <section className="card"><h1>Xác nhận COD thực nhận</h1><Link to="/orders/shipments">Vận đơn</Link>{' · '}<Link to="/cashbook">Sổ quỹ</Link>
-    <p>Chỉ ghi số đã vào quỹ và phí hãng thực tế đã trừ. Không chuyển tiền hoặc xác nhận thay ngân hàng.</p>
-    <fieldset disabled={locked}><legend>Chứng từ đối soát</legend>
-      <label className="field">Tài khoản nhận<select value={accountId} onChange={e=>{select(e.target.value);agree(false);}}>
-        <option value="">Chọn tài khoản</option>{options.data?.accounts.map(a=><option key={a.id} value={a.id}>{a.name}</option>)}
-      </select></label>
-      <label className="field">Tham chiếu đối soát<input value={reference} maxLength={100} onChange={e=>{setReference(e.target.value);agree(false);}}/></label>
-      <label className="field">Tìm vận đơn cần thu<input value={term} maxLength={100} onChange={e=>search(e.target.value)}/></label>
-      {options.error&&<p role="alert">{options.error.message}</p>}
-      {options.data?.shipments.length===0&&<p>Không tìm thấy vận đơn đã giao còn COD.</p>}
-      <ul>{options.data?.shipments.map(s=><li key={s.id}><button type="button" className="button secondary"
-        disabled={entries.some(x=>x.shipment.id===s.id)||entries.length>=50}
-        onClick={()=>edit([...entries,{shipment:s,net:'',fee:'0'}])}>{s.code} · {s.invoiceCode} · Còn {formatVnd(s.remainingVnd)}{BigInt(s.carrierDebtVnd??'0')>0n?' · Nợ hãng':''}</button></li>)}</ul>
-      {entries.map((e,i)=><section key={e.shipment.id}><h3>{e.shipment.code}</h3>
-        <label className="field">Tiền thực vào quỹ {e.shipment.code}<input inputMode="numeric" value={e.net} maxLength={18}
-          onChange={event=>edit(entries.map((item,j)=>j===i?{...item,net:event.target.value}:item))}/></label>
-        <label className="field">Phí hãng đã trừ {e.shipment.code}<input inputMode="numeric" value={e.fee} maxLength={18}
-          onChange={event=>edit(entries.map((item,j)=>j===i?{...item,fee:event.target.value}:item))}/></label>
-        <button type="button" onClick={()=>edit(entries.filter(item=>item.shipment.id!==e.shipment.id))}>Bỏ {e.shipment.code}</button>
-      </section>)}
-      <label><input type="checkbox" checked={confirm} onChange={e=>agree(e.target.checked)}/> Xác nhận đã thực nhận các khoản trên</label>
-    </fieldset>
-    <button type="button" className="button" disabled={pending||(!attempt&&!valid)} onClick={()=>void send()}>
-      {attempt?'Kiểm tra lại yêu cầu':'Ghi COD vào Sổ quỹ'}</button>
-    {error&&<p role="alert">{error}</p>}{message&&<p role="status">{message}</p>}
-  </section>;
+  const sum=(key:'net'|'fee')=>entries.reduce((total,e)=>validMoney(e[key])?total+BigInt(e[key]):total,0n);
+  const net=sum('net'),fee=sum('fee');
+  function change(index:number,key:'net'|'fee',value:string){edit(entries.map((item,j)=>j===index?{...item,[key]:value}:item));}
+  return <div className="work-page cod-page">
+    <header className="work-bar"><h1>Xác nhận COD thực nhận</h1>
+      <div className="work-bar-actions"><Link className="button secondary" to="/orders/shipments">Vận đơn</Link><Link className="button secondary" to="/cashbook">Sổ quỹ</Link></div>
+    </header>
+    <div className="work-body">
+      <section className="work-frame" aria-label="Vận đơn đối soát"><fieldset className="cod-lines" disabled={locked}>
+        <div className="cod-find">
+          <label className="field">Tìm vận đơn cần thu<input value={term} maxLength={100} placeholder="Mã vận đơn hoặc hóa đơn" onChange={e=>search(e.target.value)}/></label>
+          {options.isPending&&<p role="status">Đang tải vận đơn…</p>}
+          {options.error&&<p role="alert">{options.error.message}</p>}
+          {options.data?.shipments.length===0&&<p className="work-hint">Không tìm thấy vận đơn đã giao còn COD.</p>}
+          {!!options.data?.shipments.length&&<ul className="cod-options">{options.data.shipments.map(s=>{
+            const added=entries.some(x=>x.shipment.id===s.id);
+            return <li key={s.id}><button type="button" disabled={added||entries.length>=50} onClick={()=>edit([...entries,{shipment:s,net:'',fee:'0'}])}>
+              <strong>{s.code}</strong><span>{s.invoiceCode}{BigInt(s.carrierDebtVnd??'0')>0n?' · Nợ hãng':''}</span>
+              <span className="cod-remaining">Còn {formatVnd(s.remainingVnd)}</span><ListToolbarIcon name={added?'check':'plus'}/></button></li>;
+          })}</ul>}
+        </div>
+        <div className="work-scroll" tabIndex={0} role="region" aria-label="Khoản COD ghi nhận">
+          <table className="work-table"><thead><tr><th scope="col">Vận đơn</th><th scope="col">Hóa đơn</th><th scope="col" className="numeric">COD còn lại</th>
+            <th scope="col" className="numeric">Thực vào quỹ</th><th scope="col" className="numeric">Phí hãng đã trừ</th><th scope="col"><span className="sr-only">Bỏ dòng</span></th></tr></thead>
+            <tbody>{entries.map((e,i)=><tr key={e.shipment.id}><td className="work-code">{e.shipment.code}</td><td className="work-code">{e.shipment.invoiceCode}</td>
+              <td className="numeric">{formatVnd(e.shipment.remainingVnd)}</td>
+              <td className="numeric"><input className="work-cell-input" aria-label={'Tiền thực vào quỹ '+e.shipment.code} inputMode="numeric" value={e.net} maxLength={18} onChange={event=>change(i,'net',event.target.value)}/></td>
+              <td className="numeric"><input className="work-cell-input" aria-label={'Phí hãng đã trừ '+e.shipment.code} inputMode="numeric" value={e.fee} maxLength={18} onChange={event=>change(i,'fee',event.target.value)}/></td>
+              <td className="numeric"><button type="button" className="cod-remove" aria-label={'Bỏ '+e.shipment.code} title={'Bỏ '+e.shipment.code}
+                onClick={()=>edit(entries.filter(item=>item.shipment.id!==e.shipment.id))}><ListToolbarIcon name="close"/></button></td></tr>)}</tbody></table>
+          {!entries.length&&<p className="work-state">Chọn vận đơn ở trên để ghi số tiền đã nhận.</p>}
+        </div>
+      </fieldset></section>
+      <aside className="work-filter cod-side" aria-label="Chứng từ đối soát">
+        <fieldset disabled={locked} className="cod-fields"><legend>Chứng từ đối soát</legend>
+          <label className="field">Tài khoản nhận<select value={accountId} onChange={e=>{select(e.target.value);agree(false);}}>
+            <option value="">Chọn tài khoản</option>{options.data?.accounts.map(a=><option key={a.id} value={a.id}>{a.name}</option>)}
+          </select></label>
+          <label className="field">Tham chiếu đối soát<input value={reference} maxLength={100} onChange={e=>{setReference(e.target.value);agree(false);}}/></label>
+          <dl className="work-totals cod-totals"><div><dt>Số vận đơn</dt><dd>{entries.length}</dd></div>
+            <div><dt>Phí hãng</dt><dd>{formatVnd(String(fee))}</dd></div><div><dt>Trừ vào COD</dt><dd>{formatVnd(String(net+fee))}</dd></div>
+            <div data-main><dt>Thực vào quỹ</dt><dd>{formatVnd(String(net))}</dd></div></dl>
+          <label className="work-choice"><input type="checkbox" checked={confirm} onChange={e=>agree(e.target.checked)}/> Xác nhận đã thực nhận các khoản trên</label>
+        </fieldset>
+        {error&&<p role="alert">{error}</p>}{message&&<p role="status" className="cod-done">{message}</p>}
+        <button type="button" className="button" disabled={pending||(!attempt&&!valid)} onClick={()=>void send()}>
+          {attempt?'Kiểm tra lại yêu cầu':'Ghi COD vào Sổ quỹ'}</button>
+        <p className="work-hint">Chỉ ghi số đã vào quỹ và phí hãng thực tế đã trừ. Không chuyển tiền hoặc xác nhận thay ngân hàng.</p>
+      </aside>
+    </div>
+  </div>;
 }

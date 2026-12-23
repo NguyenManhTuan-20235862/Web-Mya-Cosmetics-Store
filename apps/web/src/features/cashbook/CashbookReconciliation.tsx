@@ -8,7 +8,7 @@ export function CashbookReconciliation() {
     if(!r.data)throw new Error(r.error?.detail??'Không đối soát được Sổ quỹ.');
     return r.data;
   }});
-  return <section aria-label="Đối soát Sổ quỹ">
+  return <section className="cash-tool" aria-label="Đối soát Sổ quỹ">
     <button className="button secondary" type="button" disabled={report.isFetching} onClick={()=>void report.refetch()}>
       {report.isFetching?'Đang đối soát…':'Đối soát nội bộ'}
     </button>

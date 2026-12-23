@@ -25,6 +25,7 @@ test('authorized Staff can filter, recover from error, page and open a private p
   await expect(page.getByRole('heading', { name: 'Khách hàng', exact: true })).toBeVisible();
   await expect(page.getByRole('columnheader', { name: 'Điện thoại' })).toHaveCount(0);
   await expect.poll(() => statuses[0]).toBe('active');
+  await page.getByRole('button', { name: /^Bộ lọc/u }).click();
   await expect(page.getByRole('combobox', { name: 'Trạng thái' })).toHaveValue('active');
   await page.getByRole('searchbox', { name: 'Tìm khách hàng' }).fill('KH001');
   await page.getByRole('combobox', { name: 'Trạng thái' }).selectOption('active');
@@ -40,7 +41,7 @@ test('authorized Staff can filter, recover from error, page and open a private p
   await expect(page.getByText('Điện thoại phụ')).toHaveCount(0);
   await expect(page.getByRole('button', { name: /Thêm|Sửa|Xuất file/ })).toHaveCount(0);
   await page.getByRole('button', { name: 'Trang sau' }).click();
-  await expect(page.getByText('Trang 2 / 2')).toBeVisible();
+  await expect(page.getByRole('textbox', { name: 'Số trang' })).toHaveValue('2');
   await expect(page.getByText('Không có khách hàng phù hợp.')).toBeVisible();
   await expect(page.getByRole('region', { name: 'Hồ sơ khách hàng' })).toHaveCount(0);
   await page.getByRole('combobox', { name: 'Trạng thái' }).selectOption('all');

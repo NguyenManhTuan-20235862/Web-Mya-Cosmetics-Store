@@ -31,7 +31,7 @@ function Ranking({accountId,customer}:{accountId:string;customer:boolean}) {
       <button type="button" className="button secondary" onClick={()=>void result.refetch()}>Thử lại</button>
     </div>:!result.data.available?<p role="status">Chưa đủ nguồn phân bổ doanh thu theo SKU trong kỳ này.</p>:
       result.data.items.length===0?<p>Chưa có dữ liệu trong phạm vi này.</p>:
-        <ol className="dashboard-stock-list">{result.data.items.map(item=><li key={item.key}>
+        <ol className="dashboard-stock-list dashboard-ranked">{result.data.items.map(item=><li key={item.key}>
           <span>{item.name}</span><strong>{kind==='sku-quantity'?new Intl.NumberFormat('vi-VN').format(BigInt(item.value)):vnd(item.value)}</strong>
         </li>)}</ol>}
   </section>;

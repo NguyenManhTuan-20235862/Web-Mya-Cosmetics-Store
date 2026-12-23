@@ -49,12 +49,12 @@ export function EmployeeStatus({row,accountId}:{row:Row;accountId:string}) {
       }else setError(error instanceof Error?error.message:'Không cập nhật được trạng thái.');
     }finally{setBusy(false);}
   }
-  return <div className="employee-actions">
+  return <div className="employee-actions employee-status-action">
     {pendingAccount
       ? <button type="button" className="button secondary" disabled={busy} onClick={()=>void retryDisable()}>
           Thử lại đồng bộ khóa đăng nhập
         </button>
-      : <button type="button" className="button secondary" disabled={busy} onClick={()=>void save()}>
+      : <button type="button" className={'button secondary'+(status==='INACTIVE'?' work-danger':'')} disabled={busy} onClick={()=>void save()}>
           {command?'Kiểm tra lại yêu cầu':status==='ACTIVE'?'Kích hoạt lại':'Ngừng hoạt động'}
         </button>}
     {error&&<p role="alert" className="status-error">{error}</p>}

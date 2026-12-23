@@ -9,12 +9,13 @@ export type BookingSelection = { customer: Customer; shippingAddressId?: string 
 export function BookingCustomerSummary({ customer, canViewCustomers, canReadContact }: {
   customer: components['schemas']['BookingListItem']['customer']; canViewCustomers: boolean; canReadContact: boolean;
 }) {
-  if (customer === null) return <p>Khách lẻ</p>;
-  if (!canViewCustomers || !customer) return <p>Thông tin khách hàng được ẩn</p>;
+  if (customer === null) return <div><dt>Khách hàng</dt><dd>Khách lẻ</dd></div>;
+  if (!canViewCustomers || !customer) return <div><dt>Khách hàng</dt><dd>Thông tin khách hàng được ẩn</dd></div>;
   const address = canReadContact && customer.shippingAddress;
   return <>
-    <p>{customer.code} · {customer.name}{canReadContact && customer.primaryPhone && ' · ' + customer.primaryPhone}</p>
-    {address && <p>Giao đến {address.recipient} · {address.phone} · {address.addressLine}, {address.ward}, {address.province}</p>}
+    <div><dt>Khách hàng</dt><dd>{customer.code} · {customer.name}</dd></div>
+    {canReadContact && customer.primaryPhone && <div><dt>Điện thoại</dt><dd>{customer.primaryPhone}</dd></div>}
+    {address && <div className="booking-address"><dt>Giao đến</dt><dd>{address.recipient} · {address.phone} · {address.addressLine}, {address.ward}, {address.province}</dd></div>}
   </>;
 }
 
@@ -50,9 +51,9 @@ export function BookingCustomerPicker({ accountId, canReadContact, selection, on
   if (customer) {
     const selected = addresses.data?.find(row => row.id === selection.shippingAddressId);
     return <div className="booking-customer">
-      <div className="actions">
+      <div className="booking-chosen">
         <strong>{customer.code} · {customer.name}{canReadContact && customer.primaryPhone && ' · ' + customer.primaryPhone}</strong>
-        <button type="button" className="button secondary" disabled={busy} onClick={() => onChange(undefined)}>Chuyển về khách lẻ</button>
+        <button type="button" className="text-link" disabled={busy} onClick={() => onChange(undefined)}>Chuyển về khách lẻ</button>
       </div>
       {canReadContact && <>
         {addresses.isPending ? <p role="status">Đang tải địa chỉ…</p> : addresses.isError ?
@@ -72,8 +73,8 @@ export function BookingCustomerPicker({ accountId, canReadContact, selection, on
     </div>;
   }
   return <div className="booking-customer">
-    <strong>Khách lẻ</strong>
-    <form className="form-row" onSubmit={event => {
+    <p className="booking-chosen"><span>Khách hàng:</span> <strong>Khách lẻ</strong></p>
+    <form className="booking-find" onSubmit={event => {
       event.preventDefault();
       if (term && term === search.trim()) void customers.refetch();
       else setTerm(search.trim());

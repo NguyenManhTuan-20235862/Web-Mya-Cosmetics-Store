@@ -31,8 +31,8 @@ test('explicit counter grants sell and read own invoice, then revoke an open Sta
     await expect(page.getByText('Đã cập nhật quyền.',{exact:true})).toBeVisible();
     await staffPage.goto('/orders/pos?mode=delivery');
     await expect(staffPage.getByRole('heading',{name:'Bán hàng POS'})).toBeVisible();
-    await expect(staffPage.getByLabel('Chế độ')).toHaveValue('quick');
-    await expect(staffPage.getByRole('option',{name:'Bán giao hàng'})).toHaveCount(0);
+    await expect(staffPage.getByRole('group',{name:'Chế độ'}).getByRole('button',{name:'Bán nhanh'})).toHaveAttribute('aria-pressed','true');
+    await expect(staffPage.getByRole('button',{name:'Bán giao hàng'})).toHaveCount(0);
     await staffPage.getByLabel('Hàng hóa (F3)').fill('COUNTER-E2E');
     await staffPage.getByRole('button',{name:/COUNTER-E2E.*Counter product/}).click();
     await expect(staffPage.getByText('Giảm giá toàn phiếu')).toHaveCount(0);

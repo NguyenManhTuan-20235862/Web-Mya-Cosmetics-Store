@@ -63,7 +63,7 @@ export function ProductFilters({
   const preview = Boolean(category);
   const shownStock = rangeDraft === null ? stock : 'range';
   return (
-    <aside className="list-filter-panel" id={id} data-preview={preview} data-expanded={expanded}
+    <aside className={preview ? 'list-filter-panel' : 'work-filter'} id={id} data-preview={preview} data-expanded={expanded} hidden={!preview && !expanded}
       aria-labelledby={id + '-heading'}>
       <h2 id={id + '-heading'} className="sr-only">Bộ lọc</h2>
       {category && <FacetField facet={category} onChange={onFacet} createAction />}

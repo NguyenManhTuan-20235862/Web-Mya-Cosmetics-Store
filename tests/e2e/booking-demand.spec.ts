@@ -23,6 +23,7 @@ test('a local draft becomes demand only when opened, then cancellation removes d
   };
   await page.goto('/orders/bookings');
   await expect(page.getByRole('heading', { name: 'Phiếu đặt', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Lập phiếu đặt' }).click();
   await page.getByLabel('Tìm theo SKU hoặc tên').fill(tag);
   await page.getByRole('button', { name: 'Tìm hàng' }).click();
   await page.getByRole('button', { name: new RegExp('^Thêm ' + tag) }).click();
@@ -142,6 +143,7 @@ test('booking retains customer and shipping details after the live profile chang
     addressLine: 'Địa chỉ ban đầu', active: true, isDefault: true, provinceCode: '01', wardCode: '00004' };
   const saved = await write(path + '/addresses', { ...shipping, expectedVersion: customer.version }, 'PUT');
   await page.goto('/orders/bookings');
+  await page.getByRole('button', { name: 'Lập phiếu đặt' }).click();
   await page.getByLabel('Mã, tên hoặc điện thoại khách hàng').fill(customer.code);
   await page.getByRole('button', { name: 'Tìm khách', exact: true }).click();
   await page.getByRole('button', { name: 'Chọn ' + customer.code }).click();

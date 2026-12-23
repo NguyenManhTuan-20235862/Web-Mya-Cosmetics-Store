@@ -23,8 +23,8 @@ export function ShipmentAssignment({shipment:s}:{shipment:Detail}) {
   },onSuccess:async()=>{
     await Promise.all([queryClient.invalidateQueries({queryKey:['shipments']}),queryClient.invalidateQueries({queryKey:['shipment',s.id]})]);
   }});
-  return <section aria-label="Phân công người giao"><h3>Người giao</h3><p>{s.assigneeName??'Chưa phân công'}</p>
-    {active&&<form className="form-fields" onSubmit={event=>{event.preventDefault();save.mutate();}}>
+  return <section className="work-section delivery-step" aria-label="Phân công người giao"><h3>Người giao</h3><p>{s.assigneeName??'Chưa phân công'}</p>
+    {active&&<form className="work-form" onSubmit={event=>{event.preventDefault();save.mutate();}}>
       <label className="field">Tìm nhân viên<input value={q} maxLength={100} onChange={e=>search(e.target.value)} disabled={save.isPending}/></label>
       {options.error&&<p role="alert">{options.error.message}</p>}
       <label className="field">Người giao nội bộ<select value={chosen} disabled={options.isPending||options.isError||save.isPending}

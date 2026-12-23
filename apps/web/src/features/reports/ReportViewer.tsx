@@ -1,6 +1,8 @@
 
 import {Link} from 'react-router';
-import {useRef,useState} from 'react';
+import {useId,useRef,useState} from 'react';
+import {ListToolbarIcon} from '../../app/ListToolbarIcon.js';
+import {WorkFilterButton} from '../../app/WorkSearch.js';
 import {useMutation,useQuery,useQueryClient} from '@tanstack/react-query';
 import {api,type components} from '@mya/api-client';
 import {ReportDownloads} from './ReportDownloads.js';
@@ -117,43 +119,48 @@ export function ReportViewer({accountId,daily=false,canExport=true,canPrint=true
       else setScreenError('Trình duyệt này không hỗ trợ toàn màn hình.');
     }catch{setScreenError('Không thể mở toàn màn hình.');}
   }
-  return <main className="report-workspace">
-    <header>{daily?<><h1>{mode==='GOODS_SALES'?'Báo cáo hàng hóa':mode.startsWith('SALES_')?'Báo cáo bán hàng':'Báo cáo cuối ngày'}</h1><p>Đọc chứng từ đã ghi nhận trong môi trường thử. Giờ Việt Nam.</p></>:<><h1>Báo cáo thử · Report Viewer</h1><p><strong>Dữ liệu giả lập</strong>. Không phải Báo cáo cuối ngày hoặc số liệu của cửa hàng.</p></>}</header>
-    <div className="report-layout">
-      <aside className="card report-filter">
-        <h2>Kỳ báo cáo</h2>
-        <form onSubmit={e=>{
+  const panel=useId();
+  const [open,setOpen]=useState(true);
+  return <div className="work-page">
+    <header className="work-bar">
+      <h1>{!daily?'Báo cáo thử · Report Viewer':mode==='GOODS_SALES'?'Báo cáo hàng hóa':mode.startsWith('SALES_')?'Báo cáo bán hàng':'Báo cáo cuối ngày'}</h1>
+      <WorkFilterButton open={open} count={0} controls={panel} onToggle={()=>setOpen(!open)} />
+      <p className="work-hint">{daily?'Đọc chứng từ đã ghi nhận trong môi trường thử. Giờ Việt Nam.':<><strong>Dữ liệu giả lập</strong>. Không phải Báo cáo cuối ngày hoặc số liệu của cửa hàng.</>}</p>
+    </header>
+    <div className="work-body">
+      <aside className="work-filter" id={panel} hidden={!open} aria-label="Kỳ báo cáo">
+        <form className="work-form" onSubmit={e=>{
           e.preventDefault();
           run.mutate({report:daily?mode:'ENGINE_SAMPLE',from,to,...(daily&&['DAILY_GOODS','GOODS_SALES'].includes(mode)&&sku.trim()?{sku:sku.trim()}:{}),
             ...(sales&&canCustomers&&customerId?{customerId}:{}),...(sales&&sellerIds.length?{sellerIds}:{}),...(people&&creatorIds.length?{creatorIds}:{}),
             ...(sales&&saleMethod?{saleMethod}:{}),...(payment&&paymentMethod?{paymentMethod}:{}),...(mode==='GOODS_SALES'?{groupBy,...(categoryIds.length?{categoryIds}:{})}:{}),...(fromTime?{fromTime}:{}),...(untilTime?{untilTime}:{})});
         }}>
-          {daily&&<label>Nội dung<select value={mode} onChange={e=>setMode(e.target.value as Filters['report'])}>
+          {daily&&<label className="field">Nội dung<select value={mode} onChange={e=>setMode(e.target.value as Filters['report'])}>
             <option value="DAILY_SALES">Bán hàng (theo ngày bán)</option><option value="DAILY_GOODS">Hàng hóa</option>{canCash&&<option value="DAILY_CASH">Thu chi</option>}{admin&&<><option value="SALES_TIME">{reportNames.SALES_TIME}</option><option value="SALES_GROSS_PROFIT">{reportNames.SALES_GROSS_PROFIT}</option><option value="SALES_RETURNS">{reportNames.SALES_RETURNS}</option><option value="GOODS_SALES">{reportNames.GOODS_SALES}</option></>}
           </select></label>}
-          {daily&&['DAILY_GOODS','GOODS_SALES'].includes(mode)&&<label>Mã SKU (không bắt buộc)<input value={sku} maxLength={100} onChange={e=>setSku(e.target.value)} /></label>}
+          <label className="field">Từ ngày<input type="date" required value={from} onChange={e=>setFrom(e.target.value)} /></label>
+          <label className="field">Đến ngày<input type="date" required min={from} value={to} onChange={e=>setTo(e.target.value)} /></label>
+          <label className="field">Từ giờ (không bắt buộc)<input type="time" value={fromTime} onChange={e=>setFromTime(e.target.value)} /></label>
+          <label className="field">Đến trước giờ<input inputMode="numeric" placeholder="24:00" value={untilTime} maxLength={5}
+            onChange={e=>setUntilTime(e.target.value)} /></label>
+          {daily&&['DAILY_GOODS','GOODS_SALES'].includes(mode)&&<label className="field">Mã SKU (không bắt buộc)<input value={sku} maxLength={100} onChange={e=>setSku(e.target.value)} /></label>}
           {daily&&options.isError&&<p role="alert">{options.error.message}</p>}
           {options.data?.truncated&&<p role="status">Danh mục lọc vượt giới hạn; một số lựa chọn không hiển thị.</p>}
-          {sales&&canCustomers&&<label>Khách hàng<select value={customerId} onChange={e=>setCustomerId(e.target.value)}><option value="">Tất cả</option>{options.data?.customers.map(o=><option key={o.id} value={o.id}>{o.label} · {o.id.slice(0,8)}</option>)}</select></label>}
-          {sales&&<label>Người bán<select multiple value={sellerIds} onChange={e=>setSellerIds(selected(e))}>{options.data?.sellers.map(o=><option key={o.id} value={o.id}>{o.label} · {o.id.slice(0,8)}</option>)}</select></label>}
-          {people&&<label>Người lập<select multiple value={creatorIds} onChange={e=>setCreatorIds(selected(e))}>{options.data?.creators.map(o=><option key={o.id} value={o.id}>{o.label} · {o.id.slice(0,8)}</option>)}</select></label>}
-          {sales&&<label>Phương thức bán<select value={saleMethod} onChange={e=>setSaleMethod(e.target.value as typeof saleMethod)}><option value="">Tất cả</option><option value="POS">Tại quầy</option><option value="DELIVERY">Giao hàng</option></select></label>}
-          {payment&&<label>Phương thức thanh toán<select value={paymentMethod} onChange={e=>setPaymentMethod(e.target.value as typeof paymentMethod)}><option value="">Tất cả</option><option value="CASH">Tiền mặt</option><option value="BANK">Ngân hàng</option></select></label>}
-          {daily&&mode==='GOODS_SALES'&&<><label>Nhóm hàng (gồm nhóm con)<select multiple value={categoryIds} onChange={e=>setCategoryIds(selected(e))}>{options.data?.categories.map(o=><option key={o.id} value={o.id}>{o.label}</option>)}</select></label><label>Gộp theo<select value={groupBy} onChange={e=>setGroupBy(e.target.value as typeof groupBy)}><option value="SKU">SKU / đơn vị bán</option><option value="PRODUCT">Hàng hóa</option><option value="GROUP">Nhóm hàng</option></select></label></>}
-          {daily&&<button type="button" className="button secondary" onClick={()=>{setCustomerId('');setSellerIds([]);setCreatorIds([]);setSaleMethod('');setPaymentMethod('');setCategoryIds([]);setGroupBy('SKU');setSku('');}}>Xóa bộ lọc</button>}
-          <label>Từ ngày<input type="date" required value={from} onChange={e=>setFrom(e.target.value)} /></label>
-          <label>Đến ngày<input type="date" required min={from} value={to} onChange={e=>setTo(e.target.value)} /></label>
-          <label>Từ giờ (không bắt buộc)<input type="time" value={fromTime} onChange={e=>setFromTime(e.target.value)} /></label>
-          <label>Đến trước giờ<input inputMode="numeric" placeholder="24:00" value={untilTime} maxLength={5}
-            onChange={e=>setUntilTime(e.target.value)} /></label>
-          <button className="button" disabled={run.isPending}>Lập / Làm mới báo cáo</button>
+          {sales&&canCustomers&&<label className="field">Khách hàng<select value={customerId} onChange={e=>setCustomerId(e.target.value)}><option value="">Tất cả</option>{options.data?.customers.map(o=><option key={o.id} value={o.id}>{o.label} · {o.id.slice(0,8)}</option>)}</select></label>}
+          {sales&&<label className="field">Người bán<select multiple value={sellerIds} onChange={e=>setSellerIds(selected(e))}>{options.data?.sellers.map(o=><option key={o.id} value={o.id}>{o.label} · {o.id.slice(0,8)}</option>)}</select></label>}
+          {people&&<label className="field">Người lập<select multiple value={creatorIds} onChange={e=>setCreatorIds(selected(e))}>{options.data?.creators.map(o=><option key={o.id} value={o.id}>{o.label} · {o.id.slice(0,8)}</option>)}</select></label>}
+          {sales&&<label className="field">Phương thức bán<select value={saleMethod} onChange={e=>setSaleMethod(e.target.value as typeof saleMethod)}><option value="">Tất cả</option><option value="POS">Tại quầy</option><option value="DELIVERY">Giao hàng</option></select></label>}
+          {payment&&<label className="field">Phương thức thanh toán<select value={paymentMethod} onChange={e=>setPaymentMethod(e.target.value as typeof paymentMethod)}><option value="">Tất cả</option><option value="CASH">Tiền mặt</option><option value="BANK">Ngân hàng</option></select></label>}
+          {daily&&mode==='GOODS_SALES'&&<><label className="field">Nhóm hàng (gồm nhóm con)<select multiple value={categoryIds} onChange={e=>setCategoryIds(selected(e))}>{options.data?.categories.map(o=><option key={o.id} value={o.id}>{o.label}</option>)}</select></label><label className="field">Gộp theo<select value={groupBy} onChange={e=>setGroupBy(e.target.value as typeof groupBy)}><option value="SKU">SKU / đơn vị bán</option><option value="PRODUCT">Hàng hóa</option><option value="GROUP">Nhóm hàng</option></select></label></>}
+          <div className="work-filter-actions"><button className="button" disabled={run.isPending}>Lập / Làm mới báo cáo</button>
+            {daily&&<button type="button" className="button secondary" onClick={()=>{setCustomerId('');setSellerIds([]);setCreatorIds([]);setSaleMethod('');setPaymentMethod('');setCategoryIds([]);setGroupBy('SKU');setSku('');}}>Xóa bộ lọc</button>}</div>
         </form>
       </aside>
-      <section ref={viewer} className="card report-result" aria-label="Kết quả báo cáo" data-orientation={orientation}>
-        {(run.isPending||(id&&result.isPending))&&<p role="status">Đang tải báo cáo…</p>}
-        {run.isError&&<p role="alert">{run.error.message}</p>}
-        {!run.isError&&result.isError&&<p role="alert">{result.error.message}</p>}
-        {!id&&!run.isPending&&!run.isError&&<p>Chọn kỳ và lập báo cáo để bắt đầu.</p>}
+      <section ref={viewer} className="work-frame report-result" aria-label="Kết quả báo cáo" data-orientation={orientation}>
+        {(run.isPending||(id&&result.isPending))&&<p className="work-state" role="status">Đang tải báo cáo…</p>}
+        {run.isError&&<p className="work-state" role="alert">{run.error.message}</p>}
+        {!run.isError&&result.isError&&<p className="work-state" role="alert">{result.error.message}</p>}
+        {!id&&!run.isPending&&!run.isError&&<p className="work-state">Chọn kỳ và lập báo cáo để bắt đầu.</p>}
         {data&&<>
           <div className="report-meta">
             <h2>{daily?(data.filters.report==='DAILY_GOODS'?'Hàng hóa':data.filters.report==='DAILY_CASH'?'Thu chi':data.filters.report==='DAILY_SALES'?'Bán hàng':reportNames[data.filters.report])+' · Mya Cosmetics':'Mya Cosmetics · Kết quả mẫu'}</h2>
@@ -161,37 +168,37 @@ export function ReportViewer({accountId,daily=false,canExport=true,canPrint=true
               {data.filters.fromTime?' · '+data.filters.fromTime+' đến trước '+data.filters.untilTime:''}
               {data.filters.sku?' · SKU: '+data.filters.sku:''}{' · Lập lúc '+stamp.format(new Date(data.asOf))}</p>
             <p>{data.count} dòng{data.projection?.money!==false&&<> · {daily?amountLabel(data):'Tổng cả kỳ'}: <strong>{reportAmount(data.totalVnd)}</strong></>}</p>
-            {data.projection?.notes.map(note=><p key={note}>{note}</p>)}
-            {data.projection?.stats?.length? <details><summary>Tổng hợp</summary><dl>{data.projection.stats.map(item=><div key={item.label}><dt>{item.label}</dt><dd>{item.value}</dd></div>)}</dl></details>:null}
+            {data.projection?.notes.map(note=><p className="work-hint" key={note}>{note}</p>)}
+            {data.projection?.stats?.length? <details className="work-fold"><summary>Tổng hợp</summary><dl className="work-facts">{data.projection.stats.map(item=><div key={item.label}><dt>{item.label}</dt><dd>{item.value}</dd></div>)}</dl></details>:null}
           </div>
           <div className="report-tools">
-            <button type="button" className="button secondary" aria-pressed={shown==='table'} onClick={()=>setView('table')}>Bảng</button>
+            <div className="report-views"><button type="button" className="button secondary" aria-pressed={shown==='table'} onClick={()=>setView('table')}>Bảng</button>
             {daySeries&&data.projection?.money!==false&&<button type="button" className="button secondary" aria-pressed={shown==='chart'} onClick={()=>setView('chart')}>Biểu đồ</button>}
-            {data.projection?.money!==false&&<button type="button" className="button secondary" aria-pressed={shown==='top'} onClick={()=>setView('top')}>Top 10</button>}
+            {data.projection?.money!==false&&<button type="button" className="button secondary" aria-pressed={shown==='top'} onClick={()=>setView('top')}>Top 10</button>}</div>
             <label>Hướng giấy<select value={orientation} onChange={e=>setOrientation(e.target.value==='landscape'?'landscape':'portrait')}>
               <option value="portrait">Dọc</option><option value="landscape">Ngang</option>
             </select></label>
-            <button type="button" className="button secondary" onClick={()=>setZoom(v=>Math.max(80,v-10))} disabled={zoom<=80} aria-label="Thu nhỏ">−</button>
+            <div className="report-zoom"><button type="button" className="button secondary" onClick={()=>setZoom(v=>Math.max(80,v-10))} disabled={zoom<=80} aria-label="Thu nhỏ">−</button>
             <span>{zoom}%</span>
-            <button type="button" className="button secondary" onClick={()=>setZoom(v=>Math.min(140,v+10))} disabled={zoom>=140} aria-label="Phóng to">+</button>
-            <button type="button" className="button secondary" onClick={()=>void fullscreen()}>Toàn màn hình</button>
+            <button type="button" className="button secondary" onClick={()=>setZoom(v=>Math.min(140,v+10))} disabled={zoom>=140} aria-label="Phóng to">+</button></div>
+            <button type="button" className="button secondary" onClick={()=>void fullscreen()}><ListToolbarIcon name="fullscreen" /> Toàn màn hình</button>
           </div>
           {screenError&&<p role="alert">{screenError}</p>}
           {shown==='table'&&(canExport||canPrint)&&<ReportDownloads key={data.id+orientation} id={data.id} orientation={orientation} canExport={canExport} canPrint={canPrint} />}
-          <div style={{fontSize:zoom+'%'}}>
+          <div className="report-body" style={{fontSize:0.875*zoom/100+'rem'}}>
             {shown!=='table'?<><ReportChart key={data.id+shown} data={data} top={shown==='top'}/>{shown==='top'&&data.projection?.quantityTop?.length? <section aria-label="Top 10 số lượng"><h3>Top 10 số lượng theo đơn vị</h3><ul>{data.projection.quantityTop.map((x,i)=><li key={i}>{x.label}: {x.quantity} {x.unit}</li>)}</ul></section>:null}</>:<>
               <form className="report-tools" onSubmit={e=>{e.preventDefault();setPage(1);setFind(findInput.trim());}}>
                 <label>Tìm trong kết quả<input value={findInput} onChange={e=>setFindInput(e.target.value)} maxLength={80} /></label>
                 <button type="submit" className="button secondary">Tìm</button>
               </form>
-              {data.rows.length===0?<p role="status">{data.count?'Không có dòng khớp nội dung tìm.':'Không có dữ liệu trong kỳ.'}</p>:
-                <div className="report-table-scroll"><table>
+              {data.rows.length===0?<p className="work-state" role="status">{data.count?'Không có dòng khớp nội dung tìm.':'Không có dữ liệu trong kỳ.'}</p>:
+                <div className="report-table-scroll" tabIndex={0} role="region" aria-label="Bảng báo cáo"><table className="work-table">
                   <caption className="sr-only">{daily?'Chứng từ cuối ngày':'Dòng báo cáo thử'}</caption>
-                  <thead><tr><th scope="col">Mã</th><th scope="col">Diễn giải</th><th scope="col">Thời điểm</th>{data.projection?.money!==false&&<th scope="col">{amountLabel(data)}</th>}{data.projection?.columns.map(col=><th key={col.label} scope="col">{col.label}</th>)}</tr></thead>
-                  <tbody>{data.rows.map(row=><tr key={row.id}><th scope="row">{sourceLink(row)?<Link to={sourceLink(row)!}>{row.code}</Link>:row.code}</th>
-                    <td>{row.label}</td><td>{stamp.format(new Date(row.at))}</td>{data.projection?.money!==false&&<td>{reportAmount(row.amountVnd)}</td>}{data.projection?.columns.map((col,i)=><td key={col.label}>{col.money?reportAmount(row.values?.[i]??null):row.values?.[i]??'N/A'}</td>)}</tr>)}</tbody>
+                  <thead><tr><th scope="col">Mã</th><th scope="col">Diễn giải</th><th scope="col">Thời điểm</th>{data.projection?.money!==false&&<th scope="col" className="numeric">{amountLabel(data)}</th>}{data.projection?.columns.map(col=><th key={col.label} scope="col" className={col.money?'numeric':undefined}>{col.label}</th>)}</tr></thead>
+                  <tbody>{data.rows.map(row=><tr key={row.id}><th scope="row" className="work-code">{sourceLink(row)?<Link className="report-link" to={sourceLink(row)!}>{row.code}</Link>:row.code}</th>
+                    <td className="work-text">{row.label}</td><td className="work-code">{stamp.format(new Date(row.at))}</td>{data.projection?.money!==false&&<td className="numeric">{reportAmount(row.amountVnd)}</td>}{data.projection?.columns.map((col,i)=><td key={col.label} className={col.money?'numeric':undefined}>{col.money?reportAmount(row.values?.[i]??null):row.values?.[i]??'N/A'}</td>)}</tr>)}</tbody>
                 </table></div>}
-              <form className="report-tools" onSubmit={e=>{e.preventDefault();go(Number(targetPage));}}>
+              <form className="report-tools report-pages" onSubmit={e=>{e.preventDefault();go(Number(targetPage));}}>
                 <button type="button" className="button secondary" disabled={page===1} onClick={()=>go(1)}>Đầu</button>
                 <button type="button" className="button secondary" disabled={page===1} onClick={()=>go(page-1)}>Trước</button>
                 <label>Trang<input value={targetPage} onChange={e=>setTargetPage(e.target.value)} placeholder={String(page)}
@@ -205,5 +212,5 @@ export function ReportViewer({accountId,daily=false,canExport=true,canPrint=true
         </>}
       </section>
     </div>
-  </main>;
+  </div>;
 }

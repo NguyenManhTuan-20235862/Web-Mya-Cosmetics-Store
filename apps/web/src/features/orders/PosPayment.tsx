@@ -61,21 +61,23 @@ export function PosPayment({cart,banks,allowed,lock,completed,allowCredit=true}:
       setError('Chưa xác minh được kết quả. Hãy gửi lại cùng yêu cầu, không tạo giao dịch mới.');
     } finally {busy.current=false;setPending(false);}
   }
-  return <section aria-label="Thanh toán thử"><h2>Thanh toán</h2>
-    <div className="form-fields">
+  return <section aria-label="Thanh toán thử" className="pos-payment"><h2>Thanh toán</h2>
+    <div className="pos-payment-fields">
       <label className="field">Tiền mặt khách đưa<input inputMode="numeric" value={cash} disabled={waiting} onChange={e=>edit(e.target.value,setCash)}/></label>
       <label className="field">Chuyển khoản đã nhận<input inputMode="numeric" value={bank} disabled={waiting} onChange={e=>edit(e.target.value,setBank)}/></label>
-      {bankValue>0n&&<label className="field">Tài khoản nhận<select value={bankId} disabled={waiting} onChange={e=>{bankAccount(e.target.value);resetConsent();}}>
+      {bankValue>0n&&<label className="field pos-wide">Tài khoản nhận<select value={bankId} disabled={waiting} onChange={e=>{bankAccount(e.target.value);resetConsent();}}>
         <option value="">Chọn tài khoản</option>{banks.map(b=><option key={b.id} value={b.id}>{b.name}</option>)}
       </select></label>}
     </div>
-    {difference>cashValue&&<p>Còn phải thu: {formatVnd(String(difference-cashValue))} {cart.customerId&&allowCredit
-      ?<label><input type="checkbox" checked={credit} disabled={waiting} onChange={e=>{setCredit(e.target.checked);confirm(false);}}/> Ghi phải thu cho khách đã chọn</label>
-      :allowCredit?'· Chọn khách cụ thể để ghi phải thu.':'· Hãy thu đủ tiền tại quầy.'}</p>}
-    <p>Tiền thối: {formatVnd(String(change))}</p>
-    <label><input type="checkbox" checked={confirmed} disabled={waiting} onChange={e=>confirm(e.target.checked)}/> Xác nhận khoản tiền đã nhận (chỉ ghi sổ thử)</label>{' '}
-    <button className="button" type="button" disabled={pending||(!attempt&&!ready)} onClick={()=>void submit()}>
-      {pending?'Đang ghi nhận…':attempt?'Kiểm tra lại giao dịch':'Ghi nhận hóa đơn'}</button>
-    {error&&<p role="alert">{error}</p>}
+    {difference>cashValue?<div className="pos-result" data-tone="due"><p>Còn phải thu: <strong>{formatVnd(String(difference-cashValue))}</strong></p>{cart.customerId&&allowCredit
+      ?<label className="work-choice"><input type="checkbox" checked={credit} disabled={waiting} onChange={e=>{setCredit(e.target.checked);confirm(false);}}/> Ghi phải thu cho khách đã chọn</label>
+      :<p>{allowCredit?'Chọn khách cụ thể để ghi phải thu.':'Hãy thu đủ tiền tại quầy.'}</p>}</div>
+      :<p className="pos-result">Tiền thối: <strong>{formatVnd(String(change))}</strong></p>}
+    <div className="pos-submit">
+      <label className="work-choice"><input type="checkbox" checked={confirmed} disabled={waiting} onChange={e=>confirm(e.target.checked)}/> Xác nhận khoản tiền đã nhận (chỉ ghi sổ thử)</label>
+      <button className="button" type="button" disabled={pending||(!attempt&&!ready)} onClick={()=>void submit()}>
+        {pending?'Đang ghi nhận…':attempt?'Kiểm tra lại giao dịch':'Ghi nhận hóa đơn'}</button>
+      {error&&<p role="alert" className="pos-alert">{error}</p>}
+    </div>
   </section>;
 }

@@ -32,10 +32,10 @@ export function SellerEdit({kind,id,current,allowed}:{kind:'booking'|'invoice'|'
      await Promise.all(['bookings','invoice','invoices','shipment','shipments','sales-returns','sales-return'].map(key=>cache.invalidateQueries({queryKey:[key]})));
    }catch(e){setError(e instanceof Error?e.message:'Không sửa được người bán.');}finally{setPending(false);}
  }
- return <div><p>Người bán: {current.sellerName??'Chưa ghi nhận'}</p>
- {allowed&&<details><summary>Sửa người bán</summary><SellerSelect value={chosen} change={setChosen} disabled={pending}/>
+ return <div className="seller-edit"><p>Người bán: {current.sellerName??'Chưa ghi nhận'}</p>
+ {allowed&&<details className="work-fold"><summary>Sửa người bán</summary><SellerSelect value={chosen} change={setChosen} disabled={pending}/>
  <label className="field">Lý do sửa người bán<input value={reason} onChange={e=>setReason(e.target.value)} maxLength={500}/></label>
- <button type="button" disabled={!chosen||!reason.trim()||pending||chosen===current.sellerId} onClick={()=>void save()}>Lưu người bán</button>
+ <button type="button" className="button secondary" disabled={!chosen||!reason.trim()||pending||chosen===current.sellerId} onClick={()=>void save()}>Lưu người bán</button>
  {error&&<p role="alert">{error}</p>}</details>}
  </div>;
 }

@@ -44,7 +44,7 @@
 .work-filter .text-link { justify-self: start; font-size: 0.75rem; }
 .work-hint { color: var(--mya-color-text-muted); font-size: 0.75rem; line-height: 1.3333; }
 .work-choice { display: flex; align-items: center; gap: var(--mya-space-2); }
-.work-choice input { inline-size: 1rem; block-size: 1rem; accent-color: var(--mya-color-primary); }
+.work-choice > input[type="checkbox"] { flex: none; inline-size: 1rem; min-block-size: 0; block-size: 1rem; padding: 0; accent-color: var(--mya-color-primary); }
 .work-frame { flex: 1; display: flex; flex-direction: column; min-inline-size: 0; overflow: hidden; }
 .work-notice {
   flex: none;
@@ -125,9 +125,62 @@
 .work-totals dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .work-detail-search { max-inline-size: 20rem; }
 .work-detail-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--mya-space-2); padding-block-start: var(--mya-space-3); border-block-start: 1px solid var(--mya-color-border); }
+.work-detail-actions .button, .work-external > .button { gap: var(--mya-space-2); }
 .work-detail-actions > .actions { display: contents; }
 .button.work-danger { order: 1; margin-inline-start: auto; color: var(--mya-color-error-text); }
 .button.work-danger:hover { background: var(--mya-color-error-surface); }
+
+/* Nhãn trạng thái, dải số, tab, form ngắn và khối thu gọn dùng chung trong trang làm việc. */
+.work-badge { display: inline-block; padding: 0.125rem var(--mya-space-2); border-radius: var(--mya-radius-badge); background: var(--mya-color-disabled-surface); color: var(--mya-color-text-muted); font-size: 0.75rem; line-height: 1.3333; font-weight: 600; white-space: nowrap; }
+.work-badge[data-tone="success"] { background: var(--mya-color-posted-surface); color: var(--mya-color-posted-text); }
+.work-badge[data-tone="info"] { background: var(--mya-color-selected); color: var(--mya-color-primary); }
+.work-badge[data-tone="error"] { background: var(--mya-color-error-surface); color: var(--mya-color-error-text); }
+.work-table > tbody > tr[data-open] .work-badge:is(:not([data-tone]), [data-tone="info"]) { background: var(--mya-color-surface); }
+.work-strip { flex: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); border-block-end: 1px solid var(--mya-color-border); }
+.work-strip a { color: var(--mya-color-primary); }
+.work-strip > div { padding: var(--mya-space-2) var(--mya-space-3); }
+.work-strip dt { color: var(--mya-color-text-muted); font-size: 0.75rem; line-height: 1.3333; }
+.work-strip dd { margin: 0; font-size: 1rem; line-height: 1.5; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.work-tabs { display: flex; gap: var(--mya-space-4); border-block-end: 1px solid var(--mya-color-border); }
+.work-tabs button { min-block-size: var(--mya-size-control); padding: 0; color: var(--mya-color-text-muted); font-weight: 600; cursor: pointer; }
+.work-tabs button[aria-pressed="true"] { color: var(--mya-color-primary); box-shadow: inset 0 -2px var(--mya-color-primary); }
+.work-form, .work-form > fieldset { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--mya-space-3); min-inline-size: 0; margin: 0; padding: 0; border: 0; }
+.work-form legend, .work-section > :is(h2, h3) { font-size: 0.875rem; line-height: 1.4286; font-weight: 600; }
+.work-form legend { margin-block-end: var(--mya-space-2); padding: 0; }
+.work-fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(13rem, 100%), 1fr)); align-items: start; gap: var(--mya-space-3); }
+.work-wide { grid-column: 1 / -1; }
+.work-page .field > :is(input, select, textarea), .work-form .field > :is(input, select, textarea) { inline-size: 100%; }
+.work-page .field > textarea, .work-form .field > textarea {
+  min-block-size: 4.5rem; padding: var(--mya-space-2) var(--mya-space-3); border: 1px solid var(--mya-color-control-border);
+  border-radius: var(--mya-radius-control); background: var(--mya-color-surface); color: inherit; font: inherit; font-weight: 400; resize: vertical;
+}
+.work-page .field > select[multiple] { block-size: 6.5rem; padding: var(--mya-space-1); }
+.work-section { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--mya-space-2); min-inline-size: 0; }
+.work-section > section, .work-detail > section[aria-label^="Bản in"] { display: flex; flex-wrap: wrap; align-items: center; gap: var(--mya-space-2) var(--mya-space-3); }
+.work-page [role="alert"]:where(p, span) { color: var(--mya-color-error-text); }
+.work-fold > summary { inline-size: fit-content; min-block-size: var(--mya-size-control); display: flex; align-items: center; gap: var(--mya-space-1); color: var(--mya-color-primary); font-weight: 600; cursor: pointer; }
+.work-fold > summary::before { content: ""; inline-size: 0.375rem; block-size: 0.375rem; margin-inline: 0.125rem 0.375rem; border: solid currentColor; border-width: 0 2px 2px 0; rotate: -45deg; }
+.work-fold[open] > summary::before { rotate: 45deg; }
+.work-fold[open] > :nth-child(2) { margin-block-start: var(--mya-space-2); }
+.work-fold > * + * { margin-block-start: var(--mya-space-3); }
+.work-external.work-form { padding: var(--mya-space-3); }
+.work-external:has(> .work-fold) { padding-block: var(--mya-space-1); }
+.work-external:has(> .work-fold[open]) { padding-block-end: var(--mya-space-3); }
+.work-filter-actions { position: sticky; inset-block-end: calc(-1 * var(--mya-space-3)); display: flex; flex-wrap: wrap; gap: var(--mya-space-2); margin: 0 calc(-1 * var(--mya-space-3)) calc(-1 * var(--mya-space-3)); padding: var(--mya-space-3); border-block-start: 1px solid var(--mya-color-border); background: var(--mya-color-surface); }
+.work-filter-actions .button { flex: 1 1 auto; }
+.work-inline { display: flex; flex-wrap: wrap; align-items: end; gap: var(--mya-space-3); }
+.work-inline > .field { flex: 0 1 16rem; }
+.work-cell-input { inline-size: 6rem; min-block-size: var(--mya-size-control); padding: var(--mya-space-1) var(--mya-space-2); border: 1px solid var(--mya-color-control-border); border-radius: var(--mya-radius-control); background: var(--mya-color-surface); font: inherit; text-align: end; font-variant-numeric: tabular-nums; }
+.work-cell-input:disabled { background: var(--mya-color-disabled-surface); }
+
+/* Ô giảm giá theo VND hoặc %, dùng trong POS và trang làm việc. */
+:is(.pos, .work-page) .discount-control { display: flex; align-items: center; gap: var(--mya-space-2); }
+:is(.pos, .work-page) .discount-control label { display: flex; align-items: center; gap: var(--mya-space-2); }
+:is(.pos, .work-page) .discount-control :is(select, input) {
+  min-block-size: 2rem; padding-inline: var(--mya-space-2); border: 1px solid var(--mya-color-control-border); border-radius: var(--mya-radius-control);
+  background: var(--mya-color-surface); color: var(--mya-color-text); font-size: 0.875rem;
+}
+:is(.pos, .work-page) .discount-control input { inline-size: 7rem; text-align: end; font-variant-numeric: tabular-nums; }
 
 @media (width >= 48rem) and (height >= 34rem) {
   .shell:has(> .content > .work-page) {

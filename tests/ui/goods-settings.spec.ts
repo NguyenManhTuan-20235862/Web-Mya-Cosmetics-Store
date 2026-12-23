@@ -183,7 +183,7 @@ test('SGO067–087 shows read-only inventory policies and links to one transacti
   await expect(policy.getByText(/Không cho lùi ngày chứng từ kho hoặc tiền/)).toBeVisible();
   await expect(policy.getByText(/chỉ dùng để tham chiếu/)).toBeVisible();
   await expect(policy.locator('button, input, select, [role="switch"]')).toHaveCount(0);
-  await page.getByRole('link', { name: 'Quay lại Thiết lập Hàng hóa' }).click();
+  await page.getByRole('navigation', { name: 'Thiết lập', exact: true }).getByRole('link', { name: 'Thiết lập hàng hóa', exact: true }).click();
   await expect(page).toHaveURL(/\/settings\/goods$/);
   expect(writes).toEqual([]);
   expect(await page.locator('html').evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);

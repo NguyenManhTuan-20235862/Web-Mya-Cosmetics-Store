@@ -142,7 +142,7 @@ export function AddRelatedSkuDialog({ product, isGrouped, canSeeSalePrice, loadU
     else requestClose();
   }}>
     <Dialog.Trigger asChild>
-      <button type="button" className="button" onClick={show}>{isGrouped ? 'Thêm hàng cùng loại' : 'Chuyển thành hàng nhiều biến thể'}</button>
+      <button type="button" className="button secondary" onClick={show}>{isGrouped ? 'Thêm hàng cùng loại' : 'Chuyển thành hàng nhiều biến thể'}</button>
     </Dialog.Trigger>
     <Dialog.Portal>
       <Dialog.Overlay className="dialog-overlay" />

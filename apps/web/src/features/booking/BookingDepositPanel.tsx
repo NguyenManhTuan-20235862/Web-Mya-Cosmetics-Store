@@ -47,10 +47,10 @@ export function BookingDepositPanel({id,version,code,gross,warehouses,disabled,a
   const remaining=gross-deposit;
   const hasDeposit=deposit>0n;
   return <>
-    <details><summary>Tiền cọc thử · {formatVnd(info.data.availableVnd)} còn lại</summary>
-      <ul>{info.data.receipts.map(r=><li key={r.id}>{r.code} · {r.accountName}: {formatVnd(r.amountVnd)} (còn {formatVnd(r.availableVnd)})</li>)}</ul>
-      {info.data.canPost && <form onSubmit={e=>{e.preventDefault();if(confirmed&&!mutation.isPending&&!disabled)mutation.mutate();}}>
-        <fieldset disabled={mutation.isPending||disabled} className="form-fields">
+    <details className="work-fold booking-process"><summary>Tiền cọc thử · {formatVnd(info.data.availableVnd)} còn lại</summary>
+      {info.data.receipts.length>0 && <ul>{info.data.receipts.map(r=><li key={r.id}>{r.code} · {r.accountName}: {formatVnd(r.amountVnd)} (còn {formatVnd(r.availableVnd)})</li>)}</ul>}
+      {info.data.canPost && <form className="work-form" onSubmit={e=>{e.preventDefault();if(confirmed&&!mutation.isPending&&!disabled)mutation.mutate();}}>
+        <fieldset disabled={mutation.isPending||disabled} className="work-fields">
           <label className="field">Xử lý cọc<select value={mode} onChange={e=>{setMode(e.target.value as Mode);setConfirmed(false);}}>
             <option value="receive">Nhận cọc tiền mặt</option>
             {hasDeposit && <><option value="refund">Hoàn một khoản cọc</option>
@@ -65,10 +65,10 @@ export function BookingDepositPanel({id,version,code,gross,warehouses,disabled,a
           </select></label>}
           {(mode==='receive'||mode==='refund') && <label className="field">Số tiền cọc VND<input required inputMode="numeric" pattern="[1-9][0-9]{0,17}" value={amount}
             onChange={e=>{setAmount(e.target.value);setConfirmed(false);}}/></label>}
-          <label className="field">Lý do hoặc diễn giải<textarea required maxLength={500} value={note}
+          <label className="field work-wide">Lý do hoặc diễn giải<textarea required maxLength={500} value={note}
             onChange={e=>{setNote(e.target.value);setConfirmed(false);}}/></label>
-          <label><input type="checkbox" checked={confirmed} onChange={e=>setConfirmed(e.target.checked)}/> Xác nhận thao tác với dữ liệu thử</label>
-          <button type="submit" className="button" disabled={!confirmed}>Ghi thao tác cọc thử</button>
+          <label className="work-choice work-wide"><input type="checkbox" checked={confirmed} onChange={e=>setConfirmed(e.target.checked)}/> Xác nhận thao tác với dữ liệu thử</label>
+          <button type="submit" className="button booking-submit" disabled={!confirmed}>Ghi thao tác cọc thử</button>
         </fieldset>
       </form>}
       {result && <p role="status">{result}</p>}

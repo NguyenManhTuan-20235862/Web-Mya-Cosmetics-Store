@@ -14,8 +14,8 @@ export function CarrierShortfall({shipment:s}:{shipment:Detail}){
  if(action.attempt)return <button type="button" className="button" disabled={action.isPending} onClick={()=>action.submit(action.attempt!)}>Kiểm tra lại lệnh ghi nợ hãng</button>;
  if(BigInt(s.carrierShortfallVnd??'0')>0n)return <p>Nợ hãng đã ghi {formatVnd(s.carrierShortfallVnd!)} · Hãng còn nợ {formatVnd(s.carrierDebtVnd??'0')}</p>;
  if(BigInt(s.codRemainingVnd)<=0n)return null;
- return <section aria-label="Ghi nợ hãng COD"><h3>Hãng nộp thiếu COD</h3><p>Chuyển {formatVnd(s.codRemainingVnd)} sang nợ hãng. Không ghi thu và không yêu cầu khách thanh toán lại.</p>
+ return <section className="work-section delivery-step" aria-label="Ghi nợ hãng COD"><h3>Hãng nộp thiếu COD</h3><p>Chuyển {formatVnd(s.codRemainingVnd)} sang nợ hãng. Không ghi thu và không yêu cầu khách thanh toán lại.</p>
   <label className="field">Lý do hãng nộp thiếu<input maxLength={500} value={reason} onChange={e=>{setReason(e.target.value);confirm(false);}}/></label>
-  <label><input type="checkbox" checked={confirmed} onChange={e=>confirm(e.target.checked)}/> Xác nhận khách đã thanh toán phần COD này cho hãng</label>
+  <label className="work-choice"><input type="checkbox" checked={confirmed} onChange={e=>confirm(e.target.checked)}/> Xác nhận khách đã thanh toán phần COD này cho hãng</label>
   <button className="button" type="button" disabled={!reason.trim()||!confirmed||action.isPending} onClick={()=>action.submit({requestId:crypto.randomUUID(),amountVnd:s.codRemainingVnd,expectedVersion:s.version,reason:reason.trim(),confirmed:true})}>Ghi nợ hãng</button>{action.error&&<p role="alert">{action.error.message}</p>}</section>;
 }

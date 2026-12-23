@@ -1,9 +1,9 @@
 import {ForecastFilter,readForecastPreset,validForecastRange} from './ProductForecast.js';
-import { Link } from 'react-router';
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
 import { ListPagination, listPageSizes } from '../../app/ListPagination.js';
+import { WorkRetry } from '../../app/WorkSearch.js';
 import { ProductCatalogExport } from './ProductCatalogExport.js';
 import { ProductColumnsDialog } from './ProductColumnsDialog.js';
 import { ProductCreateDialog } from './ProductCreateDialog.js';
@@ -17,13 +17,13 @@ import {
 } from './product-catalog.js';
 import { getProductColumns, productColumnsForDisplay, productColumnsKey } from './product-list-columns.js';
 import './products.css';
+import './product-list.css';
 
 type ProductsProps = {
   canCreate?: boolean;
   canEdit?: boolean;
   canDelete?: boolean;
   canSeeSalePrice?: boolean;
-  canAccessBookings?: boolean;
   trialGoodsActions?: boolean;
   canEditPrice?: boolean;
   canSeeLedger?: boolean;
@@ -39,7 +39,7 @@ type ProductsProps = {
 };
 
 export function Products({
-  canCreate = false, canEdit = false, canDelete = false, canSeeSalePrice = false, canAccessBookings = false, trialGoodsActions = false, canEditPrice = false,
+  canCreate = false, canEdit = false, canDelete = false, canSeeSalePrice = false, trialGoodsActions = false, canEditPrice = false,
   canSeeLedger = false, canSeeReceipts = false, canSeeInactive = false, canSeeSuppliers = false, canWrite = false,
   canPrint = false,
   canManageUnits = false, catalog = productCatalog, accountId,
@@ -51,6 +51,7 @@ export function Products({
   const allowPriceEdit = preview || canEditPrice;
   const [params, setParams] = useSearchParams();
   const [showFilters, setShowFilters] = useState(false);
+  const [filtersOpen, setFiltersOpen] = useState(() => window.matchMedia('(width >= 75rem)').matches);
   const [hideDesktopFilters, setHideDesktopFilters] = useState(false);
   const [copyCount, setCopyCount] = useState(0);
   const [businessMessage, setBusinessMessage] = useState('');
@@ -260,40 +261,14 @@ export function Products({
     });
   }
 
-  return (
-    <div className="products-page list-layout viewport-workspace" data-desktop-filters-hidden={hideDesktopFilters}>
-      <header className="page-heading product-heading">
-        <h1 ref={heading} tabIndex={-1}>Hàng hóa</h1>
-        {catalog.previewFacets && <p className="product-preview-note">Dữ liệu mẫu</p>}
-      </header>
+  const summaryNote = listPage && columns.includes('stock') && total ? apiStockSummary
+    ? 'Tổng tồn của tất cả SKU khớp bộ lọc.' : 'Tổng tồn trong bảng tính trên các SKU của trang hiện tại.' : undefined;
+  // Từ khóa và dấu sao đã thấy ngay trên thanh công cụ nên không tính vào số bộ lọc.
+  const filterCount = Object.keys(selectedFilters).length + [stock !== 'all', unitStatus, businessStatus, directSale,
+    createdFrom || createdTo, forecastActive].filter(Boolean).length;
 
-      {canManageUnits && !preview && <p className="book-settings-link"><a href="/settings/goods/price-lists">Thiết lập giá</a></p>}
-      {canAccessBookings && <p className="book-settings-link"><Link to="/orders/bookings">Phiếu đặt</Link></p>}
-      <ProductToolbar catalog={catalog} canSeeSuppliers={canSeeSuppliers} canCreate={allowCreate} canSeeSalePrice={allowSalePrice}
-        canEditPrice={allowPriceEdit} canManageUnits={canManageUnits} query={q} onSearch={value => changeFilter('q', value)}
-        advanced={listPage ? { codeName, notes, onSearch: (codeName, notes) => changeFilters({ q: '', codeName, notes }) } : undefined}
-        filterId={filterId} showFilters={showFilters} onToggleFilters={() => setShowFilters(open => !open)}
-        onCreated={resetFilters}
-        starredOnly={starredOnly} onToggleStarred={toggleStarred}
-        exportAction={trialGoodsActions && !preview && bulkPageQuery && <ProductCatalogExport filters={bulkPageQuery} />}
-        columnsAction={accountId && <ProductColumnsDialog accountId={accountId} bookingAvailable={bookingAvailable} forecastAvailable={forecastAvailable} preferences={preferences} canSeeSalePrice={allowSalePrice} />} />
-      {copyRequest && (
-        <ProductCreateDialog catalog={catalog} canSeeSuppliers={canSeeSuppliers} copySource={copyRequest.source} canManageUnits={canManageUnits}
-          canSeeSalePrice={allowSalePrice} canEditPrice={allowPriceEdit}
-          startOpen onCreated={showCopyResult} onClosed={() => setCopyRequest(null)}
-          launcher={{ restoreFocus: () => {
-            if (copyRequest.trigger.isConnected) copyRequest.trigger.focus();
-            else heading.current?.focus();
-          } }} />
-      )}
-
-      <div className="list-filter-slot">
-        <button type="button" className="button secondary list-desktop-filter-toggle"
-          aria-label={desktopToggleLabel} title={desktopToggleLabel} aria-controls={filterId}
-          aria-expanded={!hideDesktopFilters} onClick={() => setHideDesktopFilters(hidden => !hidden)}>
-          <span className="list-filter-chevron" aria-hidden="true" />
-        </button>
-        <ProductFilters id={filterId} expanded={showFilters} stock={stock} stockFrom={stockFrom} stockTo={stockTo}
+  const filterPanel = (
+        <ProductFilters id={filterId} expanded={preview ? showFilters : filtersOpen} stock={stock} stockFrom={stockFrom} stockTo={stockTo}
           facets={facets} filtered={filtered} onReset={resetFilters}
           createdDateFilter={listPage ? {
             from: createdFrom, to: createdTo, onChange: (createdFrom, createdTo) => changeFilters({ createdFrom, createdTo }),
@@ -309,30 +284,12 @@ export function Products({
           {allowFilters && catalogPage.data?.filterOptions && <CatalogFilters canSeeSuppliers={canSeeSuppliers} options={catalogPage.data.filterOptions}
             selection={selectedFilters} onApply={(key, values) => changeFilters({ [key]: values })} />}
         </ProductFilters>
-      </div>
-
-      <section className="product-results" aria-label="Danh sách hàng hóa">
-        <div ref={scroller} className="table-scroll product-table-scroll" role="region"
-          aria-label="Bảng hàng hóa có thể cuộn" tabIndex={0}>
-          {products.isPending && <p className="product-list-message" role="status">Đang tải…</p>}
-          {products.error && (
-            <div className="product-list-message">
-              <p className="status-error" role="alert">{products.error.message}</p>
-              <button type="button" className="button secondary" onClick={() => void products.refetch()}>Thử lại</button>
-            </div>
-          )}
-          {listPage && columns.includes('stock') && !!total && (
-            <p className="product-list-message">{apiStockSummary
-              ? 'Tổng tồn của tất cả SKU khớp bộ lọc.'
-              : 'Tổng tồn trong bảng tính trên các SKU của trang hiện tại.'}</p>
-          )}
-          {rows?.length === 0 && <p className="product-list-message">Không có hàng hóa phù hợp.</p>}
-          {copyCount > 0 && <p key={copyCount} className="product-list-message" role="status">Đã sao chép hàng hóa.</p>}
-          {businessMessage && <p role="status" className="product-list-message">{businessMessage}</p>}
+  );
+  const productTable = (
           <ProductTable trialGoodsActions={trialGoodsActions} initialExpandedId={inspect || undefined} canDelete={canDelete && !preview} onProductDeleted={sku=>setBusinessMessage('Đã xóa SKU '+sku+'.')} canSeeInactive={canSeeInactive} bulkPageQuery={bulkPageQuery} onBusinessStatusSaved={(quantity,active,skipped)=>{
             const message=quantity ? (active?'Đã mở bán lại ':'Đã ngừng kinh doanh ')+quantity+' SKU.' : 'Không có SKU nào đổi trạng thái.';
             setBusinessMessage(skipped===undefined ? message : message+' Bỏ qua '+skipped+' SKU đã đúng trạng thái.');
-          }} rows={visibleRows ?? []} summary={displayStockSummary} catalog={catalog} forecastAvailable={forecastAvailable}
+          }} rows={visibleRows ?? []} summaryNote={summaryNote} summary={displayStockSummary} catalog={catalog} forecastAvailable={forecastAvailable}
             canSeeLedger={canSeeLedger} canSeeReceipts={canSeeReceipts} canSeeSuppliers={canSeeSuppliers} canManageUnits={canManageUnits} canCreate={allowCreate} canEdit={allowEdit} canEditPrice={allowPriceEdit}
             canSeeSalePrice={allowSalePrice} canPrint={canPrint} preview={preview}
             columns={columns} groups={catalogPage.data?.items}
@@ -342,14 +299,83 @@ export function Products({
                 forecastPreset, forecastFrom, forecastTo, businessStatus, directSale, starredOnly]) : ''}
             selectionScope={selectionScope} accountId={accountId} starredOnly={starredOnly} onToggleStarred={toggleStarred}
             onCopyRequested={(source, trigger) => setCopyRequest({ source, trigger })} focusResults={() => heading.current?.focus()} />
-        </div>
-        {rows && (
+  );
+  const pager = rows && (
           <ListPagination label="Phân trang hàng hóa" itemLabel="hàng hóa"
             page={page} pageCount={pageCount} pageSize={pageSize} total={total}
             pageSizes={listPage ? catalogPageSizes : listPageSizes} secondaryTotal={catalogPage.data?.totalSkus}
             onPage={changePage} onPageSize={changePageSize} />
-        )}
+  );
+  const toolbar = (
+      <ProductToolbar catalog={catalog} canSeeSuppliers={canSeeSuppliers} canCreate={allowCreate} canSeeSalePrice={allowSalePrice}
+        canEditPrice={allowPriceEdit} canManageUnits={canManageUnits} query={q} onSearch={value => changeFilter('q', value)}
+        advanced={listPage ? { codeName, notes, onSearch: (codeName, notes) => changeFilters({ q: '', codeName, notes }) } : undefined}
+        filterCount={filterCount} filterId={filterId} showFilters={preview ? showFilters : filtersOpen}
+        onToggleFilters={() => preview ? setShowFilters(open => !open) : setFiltersOpen(open => !open)}
+        onCreated={resetFilters}
+        starredOnly={starredOnly} onToggleStarred={toggleStarred}
+        exportAction={trialGoodsActions && !preview && bulkPageQuery && <ProductCatalogExport filters={bulkPageQuery} />}
+        columnsAction={accountId && <ProductColumnsDialog accountId={accountId} bookingAvailable={bookingAvailable} forecastAvailable={forecastAvailable} preferences={preferences} canSeeSalePrice={allowSalePrice} />} />
+  );
+
+  if (preview) return (
+    <div className="products-page list-layout viewport-workspace" data-desktop-filters-hidden={hideDesktopFilters}>
+      <header className="page-heading product-heading">
+        <h1 ref={heading} tabIndex={-1}>Hàng hóa</h1>
+        <p className="product-preview-note">Dữ liệu mẫu</p>
+      </header>
+      {toolbar}
+      <div className="list-filter-slot">
+        <button type="button" className="button secondary list-desktop-filter-toggle"
+          aria-label={desktopToggleLabel} title={desktopToggleLabel} aria-controls={filterId}
+          aria-expanded={!hideDesktopFilters} onClick={() => setHideDesktopFilters(hidden => !hidden)}>
+          <span className="list-filter-chevron" aria-hidden="true" />
+        </button>
+        {filterPanel}
+      </div>
+      <section className="product-results" aria-label="Danh sách hàng hóa">
+        <div ref={scroller} className="table-scroll product-table-scroll" role="region"
+          aria-label="Bảng hàng hóa có thể cuộn" tabIndex={0}>
+          {products.isPending && <p className="product-list-message" role="status">Đang tải…</p>}
+          {products.error && <p className="product-list-message status-error" role="alert">{products.error.message}</p>}
+          {rows?.length === 0 && <p className="product-list-message">Không có hàng hóa phù hợp.</p>}
+          {productTable}
+        </div>
+        {pager}
       </section>
+    </div>
+  );
+
+  return (
+    <div className="products-page work-page">
+      <header className="work-bar">
+        <h1 ref={heading} tabIndex={-1}>Hàng hóa</h1>
+        {toolbar}
+      </header>
+      {copyRequest && (
+        <ProductCreateDialog catalog={catalog} canSeeSuppliers={canSeeSuppliers} copySource={copyRequest.source} canManageUnits={canManageUnits}
+          canSeeSalePrice={allowSalePrice} canEditPrice={allowPriceEdit}
+          startOpen onCreated={showCopyResult} onClosed={() => setCopyRequest(null)}
+          launcher={{ restoreFocus: () => {
+            if (copyRequest.trigger.isConnected) copyRequest.trigger.focus();
+            else heading.current?.focus();
+          } }} />
+      )}
+
+      <div className="work-body">
+        {filterPanel}
+        <section className="work-frame" aria-label="Danh sách hàng hóa">
+          {copyCount > 0 && <p key={copyCount} className="work-notice" data-tone="success" role="status">Đã sao chép hàng hóa.</p>}
+          {businessMessage && <p role="status" className="work-notice" data-tone="success">{businessMessage}</p>}
+          <div ref={scroller} className="work-scroll" role="region" aria-label="Bảng hàng hóa có thể cuộn" tabIndex={0}>
+            {products.isPending && <p className="work-state" role="status">Đang tải…</p>}
+            {products.error && <WorkRetry onRetry={() => void products.refetch()}>{products.error.message}</WorkRetry>}
+            {rows?.length === 0 && <p className="work-state">Không có hàng hóa phù hợp.</p>}
+            {productTable}
+          </div>
+          {pager}
+        </section>
+      </div>
     </div>
   );
 }

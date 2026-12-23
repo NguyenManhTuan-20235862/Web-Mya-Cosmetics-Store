@@ -76,7 +76,7 @@ export const productsRoute = {
   render: (access, accountId) => (
     <Products key={accountId} accountId={accountId}
       canCreate={access.canCreateProduct} canEdit={access.canEditProduct} canDelete={access.isAdmin}
-      canAccessBookings={access.canViewBookings} trialGoodsActions={access.trialGoodsActions} canSeeSalePrice={access.canViewSalePrice} canEditPrice={access.canEditPrice}
+      trialGoodsActions={access.trialGoodsActions} canSeeSalePrice={access.canViewSalePrice} canEditPrice={access.canEditPrice}
       canPrint={access.canPrintReceipts} canSeeLedger={access.canSeeLedger} canSeeReceipts={access.canViewReceipts} canSeeInactive={access.canViewInactiveProducts}
       canSeeSuppliers={access.canViewSuppliers} canManageUnits={access.canManageUnits} />
   ),

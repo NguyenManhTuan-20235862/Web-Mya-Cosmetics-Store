@@ -24,7 +24,7 @@ export function LiveActivity({accountId}:{accountId:string}) {
       if(!data)throw new Error(error?.detail??'Không tải được hoạt động.');
       return data.items;
     }});
-  return <section className="dashboard-panel" aria-labelledby="live-activity">
+  return <section className="dashboard-panel dashboard-live-feed" aria-labelledby="live-activity">
     <div className="dashboard-panel-heading"><h2 id="live-activity">Hoạt động bán hàng gần đây</h2>
       <span className="dashboard-note">POS và giao hàng thử</span></div>
     {events.isPending?<p role="status">Đang tải hoạt động…</p>:events.isError?<div>

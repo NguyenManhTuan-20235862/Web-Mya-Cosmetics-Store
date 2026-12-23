@@ -2,6 +2,9 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
 import { api, type components } from '@mya/api-client';
+import { SettingsSearch, SettingsSidebar } from '../attributes/SettingsSidebar.js';
+import '../attributes/goods-settings.css';
+import './cashbook-settings.css';
 import { useCashbookRequest } from './cashbook-request.js';
 
 export const cashbookSettingsPath = '/settings/cashbook';
@@ -51,23 +54,28 @@ export function CashbookSettings() {
     event.preventDefault();setMessage('');
     if (!mutate.isPending) mutate.mutate(remove);
   }
-  return <section className="card" aria-labelledby="cashbook-settings-title">
-    <h1 id="cashbook-settings-title">Thiết lập Sổ quỹ</h1>
-    <Link to="/cashbook">Về Sổ quỹ</Link>
-    <p>Quỹ ngân hàng là sổ nội bộ. Không kết nối hoặc kiểm tra số dư thực tại ngân hàng.</p>
-    {settings.isPending && <p role="status">Đang tải quỹ…</p>}
-    {settings.error && <p role="alert">{settings.error.message}</p>}
-    {settings.data && <>
-      <h2>Tài khoản thu chi ({settings.data.accounts.length})</h2>
-      {!settings.data.accounts.length && <p>Chưa có quỹ.</p>}
-      <ul>{settings.data.accounts.map(row => <li key={row.id}>
-        <strong>{row.name}</strong> · {row.kind === 'BANK' ? row.bankCode + ' · ' + row.bankNumber : 'Tiền mặt'} · {row.active ? 'Đang hoạt động' : 'Đã ngừng'}
-        {row.isDefault && ' · Mặc định'}{' '}
-        <button type="button" className="button secondary" disabled={mutate.isPending} onClick={() => edit(row)}>Chỉnh sửa {row.name}</button>
-      </li>)}</ul>
-      <form className="form-fields" onSubmit={save}>
-        <h2>{target ? 'Sửa quỹ' : 'Thêm quỹ'}</h2>
-        <fieldset disabled={mutate.isPending}>
+  return <div className="goods-settings-layout">
+    <SettingsSidebar label="Thiết lập" /><article>
+      <header className="page-heading"><p>Thiết lập / Sổ quỹ</p><h1>Thiết lập Sổ quỹ</h1>
+        <p>Quỹ ngân hàng là sổ nội bộ. Không kết nối hoặc kiểm tra số dư thực tại ngân hàng. <Link to="/cashbook">Về Sổ quỹ</Link></p></header>
+      <SettingsSearch />
+      {message && <p role="status" className="cash-settings-done">{message}</p>}
+      {settings.isPending && <p role="status">Đang tải quỹ…</p>}
+      {settings.error && <p role="alert" className="status-error">{settings.error.message}</p>}
+      {settings.data && <>
+      <section aria-labelledby="cash-accounts"><h2 id="cash-accounts">Tài khoản thu chi ({settings.data.accounts.length})</h2>
+        {!settings.data.accounts.length ? <p>Chưa có quỹ.</p> : <div className="work-inset" tabIndex={0} role="region" aria-label="Danh sách quỹ"><table className="work-table">
+          <thead><tr><th scope="col">Tên quỹ</th><th scope="col">Loại</th><th scope="col">Trạng thái</th><th scope="col"><span className="sr-only">Thao tác</span></th></tr></thead>
+          <tbody>{settings.data.accounts.map(row => <tr key={row.id} data-open={target?.id===row.id||undefined}>
+            <td className="work-text"><strong>{row.name}</strong>{row.isDefault && <> <span className="work-badge">Mặc định</span></>}</td>
+            <td>{row.kind === 'BANK' ? row.bankCode + ' · ' + row.bankNumber : 'Tiền mặt'}</td>
+            <td><span className="work-badge" data-tone={row.active?'success':undefined}>{row.active ? 'Đang hoạt động' : 'Đã ngừng'}</span></td>
+            <td className="numeric"><button type="button" className="work-row-button" aria-label={'Chỉnh sửa '+row.name} disabled={mutate.isPending} onClick={() => edit(row)}>Chỉnh sửa</button></td>
+          </tr>)}</tbody></table></div>}
+      </section>
+      <section aria-labelledby="cash-form"><h2 id="cash-form">{target ? 'Sửa quỹ' : 'Thêm quỹ'}</h2>
+      <form className="work-form cash-settings-form" onSubmit={save}>
+        <fieldset disabled={mutate.isPending}><div className="work-fields">
         <label className="field">Loại quỹ <select disabled={Boolean(target)} value={form.kind}
           onChange={e => setForm({...form,kind:e.target.value === 'BANK' ? 'BANK' : 'CASH',isDefault:false})}>
           <option value="BANK">Ngân hàng</option><option value="CASH">Tiền mặt</option>
@@ -87,20 +95,20 @@ export function CashbookSettings() {
           <label className="field">Số tài khoản <input inputMode="numeric" pattern="[0-9]{4,34}" required value={form.bankNumber}
             onChange={e=>setForm({...form,bankNumber:e.target.value})}/></label>
           <label className="field">Chủ tài khoản <input required maxLength={120} value={form.holder} onChange={e=>setForm({...form,holder:e.target.value})}/></label>
-          <label><input type="checkbox" checked={form.isDefault} disabled={!form.active}
-            onChange={e=>setForm({...form,isDefault:e.target.checked})}/> Tài khoản mặc định</label>
         </>}
-        <label className="field">Ghi chú <textarea maxLength={500} value={form.note} onChange={e=>setForm({...form,note:e.target.value})}/></label>
-        {target && <label><input type="checkbox" checked={form.active} onChange={e=>setForm({...form,active:e.target.checked,
+        <label className="field work-wide">Ghi chú <textarea maxLength={500} value={form.note} onChange={e=>setForm({...form,note:e.target.value})}/></label></div>
+        {form.kind==='BANK' && <label className="work-choice"><input type="checkbox" checked={form.isDefault} disabled={!form.active}
+            onChange={e=>setForm({...form,isDefault:e.target.checked})}/> Tài khoản mặc định</label>}
+        {target && <label className="work-choice"><input type="checkbox" checked={form.active} onChange={e=>setForm({...form,active:e.target.checked,
           isDefault:e.target.checked && form.isDefault})}/> Đang hoạt động</label>}
-        {remove ? <p role="alert">Xác nhận chỉ xóa quỹ chưa phát sinh giao dịch.</p> : null}
-        <button type="submit" className="button">{remove ? 'Xác nhận xóa quỹ' : 'Lưu quỹ'}</button>{' '}
-        {target && !remove && <button type="button" className="button secondary" onClick={()=>setRemove(true)}>Xóa quỹ chưa phát sinh</button>}{' '}
-        {target && <button type="button" className="button secondary" onClick={()=>{setTarget(undefined);setForm(empty());setRemove(false);mutate.reset();}}>Bỏ chỉnh sửa</button>}
+        {remove ? <p role="alert" className="status-error">Xác nhận chỉ xóa quỹ chưa phát sinh giao dịch.</p> : null}
+        {mutate.error && <p role="alert" className="status-error">{mutate.error.message}</p>}
+        <div className="cash-settings-actions"><button type="submit" className="button">{remove ? 'Xác nhận xóa quỹ' : 'Lưu quỹ'}</button>
+          {target && <button type="button" className="button secondary" onClick={()=>{setTarget(undefined);setForm(empty());setRemove(false);mutate.reset();}}>Bỏ chỉnh sửa</button>}
+          {target && !remove && <button type="button" className="button secondary work-danger" onClick={()=>setRemove(true)}>Xóa quỹ chưa phát sinh</button>}</div>
         </fieldset>
-      </form>
-    </>}
-    {message && <p role="status">{message}</p>}
-    {mutate.error && <p role="alert">{mutate.error.message}</p>}
-  </section>;
+      </form></section>
+      </>}
+    </article>
+  </div>;
 }

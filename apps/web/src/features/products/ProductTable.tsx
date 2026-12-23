@@ -21,6 +21,7 @@ type ProductTableProps = {
   rows: CatalogProduct[];
   initialExpandedId?: string | undefined;
   summary: (ReturnType<typeof summarizeStock> & { bookedByUnit?: ReadonlyMap<string, { name: string; quantity: bigint }> }) | undefined;
+  summaryNote?: string | undefined;
   catalog: ProductCatalog;
   forecastAvailable?: boolean;
   canSeeLedger: boolean;
@@ -51,7 +52,7 @@ type ProductTableProps = {
 };
 
 export function ProductTable({
-  rows, initialExpandedId, summary, catalog, forecastAvailable = false, canSeeLedger, trialGoodsActions, canSeeReceipts, canSeeSuppliers, canEdit, canCreate, canSeeSalePrice, canEditPrice, canPrint, canManageUnits, preview: showDetails, columns, groups, search, onCopyRequested, focusResults,
+  rows, initialExpandedId, summary, summaryNote, catalog, forecastAvailable = false, canSeeLedger, trialGoodsActions, canSeeReceipts, canSeeSuppliers, canEdit, canCreate, canSeeSalePrice, canEditPrice, canPrint, canManageUnits, preview: showDetails, columns, groups, search, onCopyRequested, focusResults,
   selectionScope, accountId, starredOnly, onToggleStarred, canSeeInactive, onBusinessStatusSaved, bulkPageQuery, canDelete, onProductDeleted,
 }: ProductTableProps) {
   const [selected, setSelected] = useState<Set<string>>(() => new Set());
@@ -79,6 +80,10 @@ export function ProductTable({
   const columnCount = tableColumns.length + 2 + Number(showLedgerColumn);
   const showSummary = tableColumns.includes('stock') || (tableColumns.includes('reserved') && !showDetails);
   const summaryLabelColumn = tableColumns.find(column => column !== 'stock' && column !== 'reserved');
+  // Nhãn của hàng tổng trải tới ngay trước cột số liệu tổng đầu tiên.
+  const summaryLabelStart = tableColumns.findIndex(column => column === summaryLabelColumn);
+  const summaryLabelLength = tableColumns.slice(summaryLabelStart).findIndex(column => column === 'stock' || column === 'reserved');
+  const summaryLabelEnd = summaryLabelLength < 0 ? tableColumns.length : summaryLabelStart + summaryLabelLength;
   const showName = tableColumns.includes('name');
   const stockTotals = (
     <>
@@ -187,7 +192,8 @@ export function ProductTable({
         className: 'numeric product-stock-value',
         value: (
           <>
-            {stockNumber.format(product.onHand)}{product.baseUnit && ' ' + product.baseUnit.name}
+            {!showDetails && <StockGauge onHand={product.onHand} minStock={product.minStock} />}
+            <span className="product-stock-amount">{stockNumber.format(product.onHand)}{product.baseUnit && ' ' + product.baseUnit.name}</span>
             {!product.baseUnit && <small className="product-unit-missing">Chưa gán đơn vị</small>}
           </>
         ),
@@ -247,9 +253,11 @@ export function ProductTable({
     );
   }
 
+  const bulkStatus = trialGoodsActions && !showDetails && canEdit && bulkPageQuery && selectedOnPage > 0;
+
   return (
     <>
-    {trialGoodsActions && !showDetails && canEdit && bulkPageQuery && selectedOnPage>0 &&
+    {bulkStatus &&
       <BulkProductStatus key={selectionScope+'|'+bulkPageQuery.page} ids={selectedPageIds} pageQuery={bulkPageQuery}
         canSeeInactive={canSeeInactive} focusResults={focusResults}
         onDone={(input,result)=>{
@@ -259,9 +267,9 @@ export function ProductTable({
             onBusinessStatusSaved(result.updatedSkus,input.active,result.skippedSkus);
           }
         }} />}
-    <table className={showDetails ? 'data-table product-table product-table-preview' : 'data-table product-table'}
+    <table className={showDetails ? 'data-table product-table product-table-preview' : 'work-table product-table'}
       data-compact={!showDetails && tableColumns.length + Number(showLedgerColumn) <= 2 || undefined}>
-      <caption className={selected.size && !showDetails ? 'product-selection-count' : 'sr-only'} aria-live="polite">Đã chọn {selected.size} SKU</caption>
+      <caption className={selected.size && !showDetails && !bulkStatus ? 'product-selection-count' : 'sr-only'} aria-live="polite">Đã chọn {selected.size} SKU</caption>
       {showDetails && (
         <colgroup>
           <col className="product-control-col" span={2} />
@@ -308,7 +316,10 @@ export function ProductTable({
           ) : (
             <tr>
               <td colSpan={2} />
-              {tableColumns.map(column => {
+              {tableColumns.map((column, index) => {
+                if (column === summaryLabelColumn) return <th key={column} scope="row" aria-label="Tổng tồn kho"
+                  colSpan={summaryLabelEnd - summaryLabelStart} className="product-summary-note">{summaryNote}</th>;
+                if (index > summaryLabelStart && index < summaryLabelEnd) return null;
                 if (column === 'reserved') {
                   const amounts = [...(summary.bookedByUnit?.values() ?? [])]
                     .map(unit => stockNumber.format(unit.quantity) + ' ' + unit.name).join(' · ') || '—';
@@ -319,9 +330,9 @@ export function ProductTable({
                 if (column === 'stock') {
                   return !summaryLabelColumn && !showLedgerColumn
                     ? <th key={column} scope="row" aria-label="Tổng tồn kho" className="numeric product-stock-summary">{stockTotals}</th>
-                    : <td key={column} className="numeric product-stock-summary">{stockTotals}</td>;
+                    : <td key={column} title={summaryNote} className="numeric product-stock-summary">{stockTotals}</td>;
                 }
-                return column === summaryLabelColumn ? <th key={column} scope="row" aria-label="Tổng tồn kho" /> : <td key={column} />;
+                return <td key={column} />;
               })}
               {showLedgerColumn && (summaryLabelColumn ? <td /> : <th scope="row" aria-label="Tổng tồn kho" />)}
             </tr>
@@ -391,6 +402,15 @@ function ProductGroupRows({ group, expanded, columns, showPriceSummary, onToggle
       {expanded && group.skus.map(product => renderSku(product, true))}
     </>
   );
+}
+
+/** Vạch trắng trên thước là định mức ít nhất, đặt ở một phần tư thước. */
+function StockGauge({ onHand, minStock }: { onHand: number; minStock?: number | null | undefined }) {
+  if (!minStock || minStock < 0) return null;
+  const level = onHand <= 0 ? 'none' : onHand <= minStock ? 'low' : 'normal';
+  return <span className="product-stock-gauge" data-level={level} title={'Định mức ít nhất ' + stockNumber.format(minStock)} aria-hidden="true">
+    <span style={{ inlineSize: Math.max(0, Math.min(100, onHand / minStock * 25)) + '%' }} />
+  </span>;
 }
 
 function ProductListPhoto({ id, name }: { id: string; name: string }) {

@@ -31,7 +31,10 @@ export function LiveRevenue({accountId}:{accountId:string}) {
   const label=(key:string)=>group==='day'?key.slice(8)+'/'+key.slice(5,7)
     :group==='hour'?key.padStart(2,'0')+'h':key==='7'?'Chủ nhật':'Thứ '+(Number(key)+1);
   const data=result.data;
-  const max=data?.points.reduce((m,p)=>abs(BigInt(p.vnd))>m?abs(BigInt(p.vnd)):m,1n)??1n;
+  // Phần trên và phần dưới trục chia chiều cao theo giá trị lớn nhất mỗi bên, nên cột âm và dương cùng một thang.
+  const top=data?.points.reduce((m,p)=>BigInt(p.vnd)>m?BigInt(p.vnd):m,0n)??0n;
+  const bottom=data?.points.reduce((m,p)=>-BigInt(p.vnd)>m?-BigInt(p.vnd):m,0n)??0n;
+  const downShare=top+bottom>0n?Number(bottom*1000n/(top+bottom))/1000:0;
   const point=data?.points.find(p=>p.key===active);
   return <section className="dashboard-panel" aria-labelledby="live-revenue">
     <div className="dashboard-panel-heading"><h2 id="live-revenue">Doanh thu thuần theo kỳ</h2>
@@ -45,11 +48,11 @@ export function LiveRevenue({accountId}:{accountId:string}) {
       <button type="button" className="button secondary" onClick={()=>void result.refetch()}>Thử lại</button>
     </div>:data&&<>
       <p className="dashboard-note">Theo thời điểm đủ điều kiện ghi nhận tiền hàng thực thu/hoàn/đảo; không phải giá trị hóa đơn bán trong kỳ.</p>
-      <p aria-live="polite">Tổng trong kỳ đã đối soát: <strong>{vnd(data.totalVnd)}</strong></p>
-      <div className="dashboard-live-scroll"><div className="dashboard-live-chart" aria-label="Các cột doanh thu thuần">
+      <p className="dashboard-live-total" aria-live="polite">Tổng trong kỳ đã đối soát: <strong>{vnd(data.totalVnd)}</strong></p>
+      <div className="dashboard-live-scroll"><div className="dashboard-live-chart" data-signed={bottom>0n||undefined} aria-label="Các cột doanh thu thuần">
         {data.points.map(p=>{
-          const n=BigInt(p.vnd),height=Number(abs(n)*100n/max);
-          return <button key={p.key} type="button" className="dashboard-live-bar"
+          const n=BigInt(p.vnd),side=n<0n?bottom:top,height=side?Number(abs(n)*100n/side):0;
+          return <button key={p.key} type="button" className="dashboard-live-bar" style={bottom>0n?{gridTemplateRows:`${11*(1-downShare)}rem ${11*downShare}rem auto`}:undefined}
             aria-label={label(p.key)+': '+vnd(p.vnd)} onFocus={()=>setActive(p.key)} onClick={()=>setActive(p.key)}
             onPointerEnter={()=>setActive(p.key)}>
             <span className="dashboard-live-bar-up"><i style={{height:n>0n?Math.max(2,height)+'%':'0%'}} /></span>
@@ -59,10 +62,10 @@ export function LiveRevenue({accountId}:{accountId:string}) {
         })}
       </div></div>
       <p className="dashboard-note" aria-live="polite">{point?label(point.key)+': '+vnd(point.vnd):'Chọn một cột để xem số tiền.'}</p>
-      <details><summary>Xem bảng số liệu theo kỳ</summary><table>
+      <details className="dashboard-source-data"><summary>Xem bảng số liệu theo kỳ</summary><div className="dashboard-table-scroll"><table>
         <thead><tr><th scope="col">Thời gian</th><th scope="col">Doanh thu thuần</th></tr></thead>
         <tbody>{data.points.map(p=><tr key={p.key}><th scope="row">{label(p.key)}</th><td>{vnd(p.vnd)}</td></tr>)}</tbody>
-      </table></details>
+      </table></div></details>
     </>}
   </section>;
 }

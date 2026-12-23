@@ -25,15 +25,16 @@ export function BookingCashTest({ bookingId, version, code, amount, appliedDepos
   });
   const valid = cash === amount.toString() && cash.length <= 18 && warehouses.some(w => w.id === warehouseId);
   if (!expanded) {
-    return <button type="button" className="button secondary" disabled={disabled} onClick={() => setExpanded(true)}>Lập hóa đơn thử</button>;
+    return <button type="button" className="button secondary booking-submit" disabled={disabled} onClick={() => setExpanded(true)}>Lập hóa đơn thử</button>;
   }
-  return <form className="form-fields" aria-label={'Hóa đơn thử ' + code} onSubmit={event => {
+  return <form className="work-form booking-process" aria-label={'Hóa đơn thử ' + code} onSubmit={event => {
     event.preventDefault();
     if (valid && !disabled && !sale.isPending) sale.mutate();
   }}>
     <p>Bán thử toàn bộ phiếu tại quầy, không giao hàng. Chỉ trừ tồn thử khi xác nhận.</p>
     <p>Tổng theo giá đã lưu: {(amount + appliedDeposit).toLocaleString('vi-VN')} ₫</p>
     {appliedDeposit > 0n && <p>Cấn cọc {appliedDeposit.toLocaleString('vi-VN')} ₫. Thu thêm {amount.toLocaleString('vi-VN')} ₫.</p>}
+    <div className="work-fields">
     <label className="field">Kho bán thử
       <select required value={warehouseId} disabled={disabled || sale.isPending} onChange={event => {
         setWarehouseId(event.target.value); setKey(crypto.randomUUID()); sale.reset();
@@ -46,9 +47,12 @@ export function BookingCashTest({ bookingId, version, code, amount, appliedDepos
       <input required inputMode="numeric" maxLength={18} value={cash} disabled={disabled || sale.isPending}
         onChange={event => { setCash(event.target.value.trim()); setKey(crypto.randomUUID()); sale.reset(); }} />
     </label>
+    </div>
     {cash !== '' && cash !== amount.toString() && <p>Nhập đúng số tiền còn phải thu, không dùng dấu phân cách.</p>}
     {sale.error && <p role="alert">{sale.error.message}</p>}
+    <div className="work-inline">
     <button type="submit" className="button" disabled={!valid || disabled || sale.isPending}>Xác nhận hóa đơn thử</button>
     <button type="button" className="button secondary" disabled={sale.isPending} onClick={() => setExpanded(false)}>Quay lại</button>
+    </div>
   </form>;
 }

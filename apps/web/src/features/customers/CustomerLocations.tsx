@@ -18,13 +18,13 @@ export function CustomerAreaFields({ initialProvince = '', initialWard = '', req
   const provinces = useQuery({ queryKey: ['customer-areas'], queryFn: () => load(), retry: false });
   const wards = useQuery({ queryKey: ['customer-areas', province], queryFn: () => load(province), enabled: Boolean(province), retry: false });
   return <>
-    <label>Tỉnh/Thành phố<select name="provinceCode" value={province} required={required}
+    <label className="field">Tỉnh/Thành phố<select name="provinceCode" value={province} required={required}
       onChange={event => { setProvince(event.target.value); setWard(''); }}>
       <option value="">Chọn tỉnh/thành</option>
       {province && !provinces.data?.some(item => item.code === province) && <option value={province}>{province}</option>}
       {provinces.data?.map(item => <option key={item.code} value={item.code}>{item.name}</option>)}
     </select></label>
-    <label>Phường/Xã<select name="wardCode" value={ward} required={required} disabled={!province} onChange={event => setWard(event.target.value)}>
+    <label className="field">Phường/Xã<select name="wardCode" value={ward} required={required} disabled={!province} onChange={event => setWard(event.target.value)}>
       <option value="">Chọn phường/xã</option>
       {ward && !wards.data?.some(item => item.code === ward) && <option value={ward}>{ward}</option>}
       {wards.data?.map(item => <option key={item.code} value={item.code}>{item.name}</option>)}
@@ -67,26 +67,26 @@ function AddressEditor({ id, version, edit, finish }: {
     finally { setBusy(false); }
   }
   return <Dialog.Root open onOpenChange={open => { if (!open) dismiss(); }}>
-    <Dialog.Portal><Dialog.Overlay className="dialog-overlay" /><Dialog.Content className="card customers-dialog"
+    <Dialog.Portal><Dialog.Overlay className="dialog-overlay" /><Dialog.Content className="dialog-content"
       onInteractOutside={event => event.preventDefault()}>
       <Dialog.Title>{edit.purpose === 'PROFILE' ? 'Địa chỉ hồ sơ' : (edit.address ? 'Sửa địa chỉ nhận hàng' : 'Địa chỉ nhận hàng mới')}</Dialog.Title>
       <Dialog.Description>Thay đổi không cập nhật chứng từ đã lập.</Dialog.Description>
-      <form onSubmit={event => void save(event)} onChange={() => setDirty(true)}>
-        <fieldset disabled={busy} className="customers-fields">
+      <form className="work-form customers-dialog" onSubmit={event => void save(event)} onChange={() => setDirty(true)}>
+        <fieldset disabled={busy} className="work-fields">
           {edit.purpose === 'SHIPPING' && <>
-            <label>Tên địa chỉ<input name="label" required maxLength={150} defaultValue={edit.address?.label ?? ''} /></label>
-            <label>Người nhận<input name="recipient" required maxLength={150} defaultValue={edit.address?.recipient ?? ''} /></label>
-            <label>Điện thoại người nhận<input name="phone" type="tel" required maxLength={16} defaultValue={edit.address?.phone ?? ''} /></label>
+            <label className="field">Tên địa chỉ<input name="label" required maxLength={150} defaultValue={edit.address?.label ?? ''} /></label>
+            <label className="field">Người nhận<input name="recipient" required maxLength={150} defaultValue={edit.address?.recipient ?? ''} /></label>
+            <label className="field">Điện thoại người nhận<input name="phone" type="tel" required maxLength={16} defaultValue={edit.address?.phone ?? ''} /></label>
           </>}
-          <label>Địa chỉ chi tiết<input name="addressLine" required maxLength={500} defaultValue={edit.address?.addressLine ?? ''} /></label>
+          <label className="field">Địa chỉ chi tiết<input name="addressLine" required maxLength={500} defaultValue={edit.address?.addressLine ?? ''} /></label>
           <CustomerAreaFields initialProvince={edit.address?.provinceCode ?? ''} initialWard={edit.address?.wardCode ?? ''} />
           {edit.purpose === 'SHIPPING' && <>
-            <label><span><input type="checkbox" checked={active} onChange={event => setActive(event.target.checked)} /> Đang sử dụng</span></label>
-            <label><span><input type="checkbox" checked={active && isDefault} disabled={!active} onChange={event => setDefault(event.target.checked)} /> Đặt làm mặc định</span></label>
+            <label className="work-choice"><input type="checkbox" checked={active} onChange={event => setActive(event.target.checked)} /> Đang sử dụng</label>
+            <label className="work-choice"><input type="checkbox" checked={active && isDefault} disabled={!active} onChange={event => setDefault(event.target.checked)} /> Đặt làm mặc định</label>
           </>}
         </fieldset>
         {error && <p className="status-error" role="alert">{error}</p>}
-        <footer className="customers-actions"><button className="button secondary" type="button" onClick={dismiss}>Bỏ qua</button>
+        <footer className="customers-dialog-foot"><button className="button secondary" type="button" onClick={dismiss}>Bỏ qua</button>
           <button className="button" disabled={busy}>{busy ? 'Đang lưu…' : 'Lưu địa chỉ'}</button></footer>
       </form>
     </Dialog.Content></Dialog.Portal>
@@ -111,18 +111,18 @@ export function CustomerLocations({ id, accountId, canEdit }: { id: string; acco
   const data = addresses.data;
   const profile = data.items.find(item => item.purpose === 'PROFILE');
   const shipping = data.items.filter(item => item.purpose === 'SHIPPING');
-  return <div className="customer-locations">
+  return <div className="customer-locations work-section">
     <h3>Địa chỉ nhận hàng</h3>
-    {canEdit && <div className="customers-actions">
+    {canEdit && <div className="customers-buttons">
       <button type="button" className="button secondary" onClick={() => setEdit({ purpose: 'PROFILE', address: profile })}>Sửa địa chỉ hồ sơ</button>
       <button type="button" className="button secondary" onClick={() => setEdit({ purpose: 'SHIPPING' })}>Thêm địa chỉ nhận hàng</button>
     </div>}
     {notice && <p role="status">{notice}</p>}
-    {shipping.length ? <ul>{shipping.map(item => <li key={item.id}>
-      <strong>{item.label}</strong> {item.isDefault ? '(Mặc định)' : item.active ? '' : '(Ngừng sử dụng)'}
+    {shipping.length ? <ul className="customers-addresses">{shipping.map(item => <li key={item.id}>
+      <div><strong>{item.label}</strong> {item.isDefault ? <span className="work-badge">(Mặc định)</span> : item.active ? '' : <span className="work-badge">(Ngừng sử dụng)</span>}</div>
       <div>{[item.recipient, item.phone, item.addressLine, item.ward, item.province].filter(Boolean).join(' · ')}</div>
-      {canEdit && <button type="button" className="customers-code" onClick={() => setEdit({ purpose: 'SHIPPING', address: item })}>Sửa địa chỉ {item.label}</button>}
-    </li>)}</ul> : <p>Chưa có địa chỉ nhận hàng.</p>}
+      {canEdit && <button type="button" className="work-row-button" onClick={() => setEdit({ purpose: 'SHIPPING', address: item })}>Sửa địa chỉ {item.label}</button>}
+    </li>)}</ul> : <p className="work-hint">Chưa có địa chỉ nhận hàng.</p>}
     {edit && <AddressEditor id={id} version={data.version} edit={edit} finish={saved => {
       setEdit(undefined);
       if (saved) { setNotice('Đã lưu địa chỉ.'); void cache.invalidateQueries({ queryKey: ['customers', accountId] }); }

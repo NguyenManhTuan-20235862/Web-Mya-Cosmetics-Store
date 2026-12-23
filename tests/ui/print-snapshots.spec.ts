@@ -38,7 +38,7 @@ test('Staff booking does not query or expose Admin-only print snapshots',async({
   let calls=0;
   await page.route('**/api/v1/print-documents/**',route=>{calls++;return route.fulfill({status:403});});
   await page.goto('/orders/bookings');
-  await expect(page.getByRole('button',{name:'Thu gọn DH-PRINT'})).toHaveAttribute('aria-expanded','true');
+  await expect(page.getByRole('button',{name:'DH-PRINT',exact:true})).toHaveAttribute('aria-expanded','true');
   await expect(page.getByRole('region',{name:'Bản in PDF'})).toHaveCount(0);
   expect(calls).toBe(0);
 });
