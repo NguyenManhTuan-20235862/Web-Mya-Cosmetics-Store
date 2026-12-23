@@ -1,20 +1,22 @@
 import { useMutation,useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
+import type {CashCategory} from './CashCategories.js';
 import { api } from '@mya/api-client';
 import { useCashbookRequest } from './cashbook-request.js';
 
 type Fund={id:string;name:string};
-export function CashbookMovementForm({funds}:{funds:Fund[]}) {
+export function CashbookMovementForm({funds,categories}:{funds:Fund[];categories:CashCategory[]}) {
   const cache=useQueryClient(),request=useCashbookRequest();
   const [kind,setKind]=useState<'receipt'|'expense'|'transfer'>('receipt');
+  const [categoryId,setCategory]=useState('');
   const [from,setFrom]=useState(''),[to,setTo]=useState(''),[amount,setAmount]=useState(''),[note,setNote]=useState('');
   const [person,setPerson]=useState(''),[confirmed,setConfirmed]=useState(false),[saved,setSaved]=useState('');
   const mutation=useMutation({mutationFn:async()=>{
     const body={amountVnd:amount,note,confirmed:true as const};
-    const requestId=request.issue({kind,from,to,amount,note,person});
+    const requestId=request.issue({kind,from,to,amount,note,person,categoryId});
     const reply=kind==='transfer'
       ? await api.POST('/api/v1/cashbook/transfers',{body:{...body,requestId,fromAccountId:from,toAccountId:to}})
-      : await api.POST('/api/v1/cashbook/vouchers',{body:{...body,requestId,accountId:from,direction:kind,counterparty:person}});
+      : await api.POST('/api/v1/cashbook/vouchers',{body:{...body,requestId,accountId:from,direction:kind,counterparty:person,categoryId}});
     if(!reply.data)throw new Error(reply.error?.detail??'Không ghi được phiếu.');
     return 'entries' in reply.data?reply.data.entries.map(e=>e.code).join(', '):reply.data.code;
   },onSuccess:async result=>{
@@ -25,9 +27,10 @@ export function CashbookMovementForm({funds}:{funds:Fund[]}) {
   return <details><summary>Ghi thu, chi hoặc chuyển quỹ thử</summary>
     <form onSubmit={e=>{e.preventDefault();if(confirmed&&!mutation.isPending){setSaved('');mutation.mutate();}}}>
       <fieldset disabled={mutation.isPending} className="form-fields">
-        <label className="field">Thao tác <select value={kind} onChange={e=>{setKind(e.target.value as typeof kind);setConfirmed(false);}}>
+        <label className="field">Thao tác <select value={kind} onChange={e=>{setKind(e.target.value as typeof kind);setCategory('');setConfirmed(false);}}>
           <option value="receipt">Phiếu thu</option><option value="expense">Phiếu chi</option><option value="transfer">Chuyển quỹ</option>
         </select></label>
+        {kind!=='transfer'&&<label className="field">Loại thu chi<select required value={categoryId} onChange={e=>{setCategory(e.target.value);setConfirmed(false);}}><option value="">Chọn loại</option>{categories.filter(c=>c.active&&c.manual&&c.direction===kind).map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>}
         <label className="field">{kind==='transfer'?'Quỹ chuyển đi':'Quỹ'}
           <select required value={from} onChange={e=>{setFrom(e.target.value);setConfirmed(false);}}>
             <option value="">Chọn quỹ</option>{funds.map(f=><option key={f.id} value={f.id}>{f.name}</option>)}

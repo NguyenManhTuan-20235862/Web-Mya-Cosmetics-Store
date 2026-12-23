@@ -58,6 +58,26 @@ async function balance(id:string){
   return (await sql<{sum:string}>`select coalesce(sum(amount_vnd),0)::text as sum from cashbook_cash_entries where account_id=${id}`.execute(db)).rows[0]!.sum;
 }
 
+it('lists categories and denies new category or export routes without Admin',async()=>{
+  const items=(await call('GET','/cashbook/categories')).json().items;
+  expect(items).toContainEqual(expect.objectContaining({id:'OTHER_RECEIPT',manual:true,active:true}));
+  expect(items).toContainEqual(expect.objectContaining({id:'DELIVERY_COD',manual:false}));
+  const add={requestId:randomUUID(),name:'Fixture custom category',direction:'receipt',accounted:false};
+  const selected={scope:'selected',format:'xlsx',ids:[randomUUID()]};
+  for(const session of [staff,'']){
+    const status=session?403:401;
+    expect((await call('GET','/cashbook/categories',undefined,session)).statusCode).toBe(status);
+    expect((await call('POST','/cashbook/categories',add,session)).statusCode).toBe(status);
+    expect((await call('POST','/cashbook/categories/OTHER_RECEIPT/disable',voidBody('fixture'),session)).statusCode).toBe(status);
+    expect((await call('POST','/cashbook/vouchers/export',selected,session)).statusCode).toBe(status);
+  }
+  expect((await call('POST','/cashbook/vouchers/export',selected,admin,'https://invalid.test')).statusCode).toBe(403);
+  const cat=await write('POST','/cashbook/categories',add,201);
+  expect(await write('POST','/cashbook/categories',add,201)).toEqual(cat);
+  expect((await call('POST','/cashbook/vouchers',{...receipt('1'),categoryId:'DELIVERY_COD'})).statusCode).toBe(422);
+  expect((await call('POST','/cashbook/vouchers',{...receipt('1'),categoryId:'RENT'})).statusCode).toBe(422);
+});
+
 it('denies staff, wrong Origin, and a non-enabled app',async()=>{
   expect((await call('GET','/cashbook/accounts',undefined,staff)).statusCode).toBe(403);
   expect((await call('GET','/cashbook/vouchers',undefined,staff)).statusCode).toBe(403);

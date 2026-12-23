@@ -23,6 +23,7 @@ test('the isolated cashbook posts confirmed cash and reconciles after reload',as
   await page.getByText('Ghi thu, chi hoặc chuyển quỹ thử',{exact:true}).click();
   const entry=page.locator('details').filter({hasText:'Ghi thu, chi hoặc chuyển quỹ thử'});
   await entry.getByRole('combobox',{name:'Quỹ',exact:true}).selectOption({label:tag});
+  await entry.getByLabel('Loại thu chi').selectOption('OTHER_RECEIPT');
   await entry.getByLabel('Người nộp/nhận').fill('Khách giả lập');
   await entry.getByLabel('Số tiền VND').fill('100000');
   await entry.getByLabel('Diễn giải').fill('Đã nhận tiền trong môi trường thử');
@@ -36,6 +37,11 @@ test('the isolated cashbook posts confirmed cash and reconciles after reload',as
   await page.reload();
   await page.getByLabel('Tìm mã phiếu').fill(code);
   const row=page.getByRole('button',{name:code,exact:true});
+  await page.getByRole('checkbox',{name:'Chọn '+code}).check();
+  await page.getByRole('button',{name:'Xuất file'}).click();
+  const download=page.waitForEvent('download');
+  await page.getByRole('button',{name:'Tải xuống'}).click();
+  expect((await download).suggestedFilename()).toMatch(/^SoQuy.*\.xlsx$/u);
   await row.click();
   await expect(page.getByRole('heading',{name:'Phiếu '+code})).toBeVisible();
   await expect(page.getByText('Đã nhận tiền trong môi trường thử',{exact:false})).toBeVisible();

@@ -89,6 +89,7 @@ import {up as shipmentAssignment,down as rollbackShipmentAssignment} from '../..
 import {up as printDocuments,down as rollbackPrintDocuments} from '../../migrations/085-print-documents.js';
 import {up as printSourceRevisions,down as rollbackPrintSourceRevisions} from '../../migrations/088-print-source-revisions.js';
 
+import {up as cashbookCategories,down as rollbackCashbookCategories} from '../../migrations/091-cashbook-categories.js';
 export const migrations = {
   '001_initial': { up: initial },
   '002_product_base_units': { up: productBaseUnits },
@@ -170,6 +171,7 @@ export const migrations = {
   '088_print_source_revisions': { up: printSourceRevisions, down: rollbackPrintSourceRevisions },
   '089_delivery_prepayments': {up:deliveryPrepayments,down:rollbackDeliveryPrepayments},
   '090_customer_debt_reversals': {up:customerDebtReversals,down:rollbackCustomerDebtReversals},
+  '091_cashbook_categories':{up:cashbookCategories,down:rollbackCashbookCategories},
 };
 
 export async function migrate(db: Kysely<Schema>, migrationTableSchema?: string) {

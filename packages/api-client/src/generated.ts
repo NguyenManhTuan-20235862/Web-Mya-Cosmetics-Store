@@ -4,6 +4,54 @@
  */
 
 export interface paths {
+    "/api/v1/cashbook/categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["cashCategories"];
+        put?: never;
+        post: operations["createCashCategory"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cashbook/categories/{id}/disable": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["disableCashCategory"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cashbook/vouchers/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["cashVoucherExport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/shipments/{id}/sales-return-options": {
         parameters: {
             query?: never;
@@ -2004,6 +2052,7 @@ export interface paths {
                     to?: string;
                     page?: number;
                     pageSize?: number;
+                    categories?: string;
                 };
                 header?: never;
                 path?: never;
@@ -2076,6 +2125,7 @@ export interface paths {
                         /** @enum {string} */
                         direction: "receipt" | "expense";
                         counterparty: string;
+                        categoryId?: string;
                     };
                 };
             };
@@ -12670,6 +12720,8 @@ export interface components {
             /** Format: uuid */
             sourceId: string;
             sourceCode: string | null;
+            categoryId: string;
+            categoryName: string;
         };
         CashbookSettings: {
             accounts: {
@@ -14568,6 +14620,201 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    cashCategories: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: {
+                            id: string;
+                            name: string;
+                            /** @enum {string} */
+                            direction: "receipt" | "expense";
+                            active: boolean;
+                            system: boolean;
+                            accounted: boolean;
+                            manual: boolean;
+                        }[];
+                    };
+                };
+            };
+            /** @description Từ chối, không bật hoặc dữ liệu không hợp lệ */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    createCashCategory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    requestId: string;
+                    name: string;
+                    /** @enum {string} */
+                    direction: "receipt" | "expense";
+                    accounted: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        name: string;
+                        /** @enum {string} */
+                        direction: "receipt" | "expense";
+                        active: boolean;
+                        system: boolean;
+                        accounted: boolean;
+                        manual: boolean;
+                    };
+                };
+            };
+            /** @description Từ chối, không bật hoặc dữ liệu không hợp lệ */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    disableCashCategory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    requestId: string;
+                    /** @enum {boolean} */
+                    confirmed: true;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        name: string;
+                        /** @enum {string} */
+                        direction: "receipt" | "expense";
+                        active: boolean;
+                        system: boolean;
+                        accounted: boolean;
+                        manual: boolean;
+                    };
+                };
+            };
+            /** @description Từ chối, không bật hoặc dữ liệu không hợp lệ */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    cashVoucherExport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    scope: "selected";
+                    /** @enum {string} */
+                    format: "xlsx" | "csv";
+                    ids: string[];
+                } | {
+                    /** @enum {string} */
+                    scope: "filtered";
+                    /** @enum {string} */
+                    format: "xlsx" | "csv";
+                    filters: {
+                        /** Format: uuid */
+                        accountId?: string;
+                        q?: string;
+                        /** @enum {string} */
+                        direction?: "receipt" | "expense";
+                        /** Format: date */
+                        from?: string;
+                        /** Format: date */
+                        to?: string;
+                        categories?: string;
+                    };
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": string;
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                };
+            };
+            /** @description Từ chối, không bật hoặc dữ liệu không hợp lệ */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     deliveryReturnOptions: {
         parameters: {
             query?: never;
