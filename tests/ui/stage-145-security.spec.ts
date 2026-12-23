@@ -30,6 +30,7 @@ test('logout sends browser to the configured IdP after the Store session is revo
   await page.route('**/auth/logout',r=>{signedIn=false;return r.fulfill({status:204,headers:{'x-mya-logout-url':destination}});});
   await page.route(destination,r=>r.fulfill({contentType:'text/html',body:'<h1>IdP logout</h1>'}));
   await page.goto('/');
+  await page.getByRole('button',{name:'Tài khoản: Fixture'}).click();
   await page.getByRole('button',{name:'Đăng xuất'}).click();
   await expect(page).toHaveURL(destination);
   await expect(page.getByRole('heading',{name:'IdP logout'})).toBeVisible();
