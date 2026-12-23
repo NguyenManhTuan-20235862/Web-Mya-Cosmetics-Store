@@ -40,23 +40,23 @@ export function EmployeeEditor({row,close,saved}:{row:Row|null;close:()=>void;sa
     close();
   }
   return <Dialog.Root open onOpenChange={open=>{if(!open)cancel();}}>
-    <Dialog.Portal><Dialog.Overlay className="employee-overlay" /><Dialog.Content className="card employee-modal">
+    <Dialog.Portal><Dialog.Overlay className="dialog-overlay" /><Dialog.Content className="dialog-content">
       <Dialog.Title>{row?'Sửa hồ sơ':'Thêm nhân viên'}</Dialog.Title>
       <Dialog.Description>Chỉnh hồ sơ làm việc, không thay đổi quyền đăng nhập.</Dialog.Description>
-      <form className="employee-editor" onSubmit={submit}>
-      <fieldset disabled={pending||uncertain} className="employee-editor">
-        <label>Họ tên<input autoFocus value={form.displayName} onChange={e=>change('displayName',e.target.value)} required maxLength={100} /></label>
-        <label>Mã nhân viên<input value={form.code} onChange={e=>change('code',e.target.value)} placeholder="Để trống để tự sinh mã" maxLength={64} /></label>
-        <label>Điện thoại<input type="tel" value={form.phone} onChange={e=>change('phone',e.target.value)} maxLength={20} /></label>
-        <label>Email<input type="email" value={form.email} onChange={e=>change('email',e.target.value)} maxLength={254} /></label>
-        <label>Ngày sinh<input type="date" value={form.birthDate} onChange={e=>change('birthDate',e.target.value)} /></label>
-        <label>Giới tính<select value={form.gender} onChange={e=>change('gender',e.target.value)}><option value="">Chưa có</option>
+      <form className="work-form employee-form" onSubmit={submit}>
+      <fieldset disabled={pending||uncertain} className="work-fields">
+        <label className="field">Họ tên<input autoFocus value={form.displayName} onChange={e=>change('displayName',e.target.value)} required maxLength={100} /></label>
+        <label className="field">Mã nhân viên<input value={form.code} onChange={e=>change('code',e.target.value)} placeholder="Để trống để tự sinh mã" maxLength={64} /></label>
+        <label className="field">Điện thoại<input type="tel" value={form.phone} onChange={e=>change('phone',e.target.value)} maxLength={20} /></label>
+        <label className="field">Email<input type="email" value={form.email} onChange={e=>change('email',e.target.value)} maxLength={254} /></label>
+        <label className="field">Ngày sinh<input type="date" value={form.birthDate} onChange={e=>change('birthDate',e.target.value)} /></label>
+        <label className="field">Giới tính<select value={form.gender} onChange={e=>change('gender',e.target.value)}><option value="">Chưa có</option>
           <option value="FEMALE">Nữ</option><option value="MALE">Nam</option><option value="OTHER">Khác</option></select></label>
-        <label>Địa chỉ<textarea value={form.address} onChange={e=>change('address',e.target.value)} maxLength={500} /></label>
-        <label>Ghi chú<textarea value={form.notes} onChange={e=>change('notes',e.target.value)} maxLength={1000} /></label>
+        <label className="field work-wide">Địa chỉ<textarea value={form.address} onChange={e=>change('address',e.target.value)} maxLength={500} /></label>
+        <label className="field work-wide">Ghi chú<textarea value={form.notes} onChange={e=>change('notes',e.target.value)} maxLength={1000} /></label>
       </fieldset>
       {error&&<p role="alert" className="status-error">{error}</p>}
-      <div className="employee-actions"><button type="submit" className="button" disabled={pending}>{uncertain?'Gửi lại':'Lưu hồ sơ'}</button>
+      <div className="employee-form-foot"><button type="submit" className="button" disabled={pending}>{uncertain?'Gửi lại':'Lưu hồ sơ'}</button>
         <button type="button" className="button secondary" disabled={pending} onClick={cancel}>Bỏ qua</button></div></form>
     </Dialog.Content></Dialog.Portal>
   </Dialog.Root>;

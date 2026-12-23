@@ -26,7 +26,7 @@ test('Employee UI uses real Keycloak credentials, locks/unlocks accounts and cha
   await page.getByLabel('Điện thoại',{exact:true}).fill('0900550122');
   await page.getByRole('button',{name:'Lưu hồ sơ'}).click();
   await page.getByLabel('Tìm nhân viên').fill('do hoi '+tag);
-  await page.getByRole('button',{name:'Tìm kiếm',exact:true}).click();
+  await page.getByLabel('Tìm nhân viên').press('Enter');
   await expect(page.getByText('NV000001',{exact:true}).first()).toBeVisible();
   await page.getByRole('button',{name:new RegExp('Xem hồ sơ '+name)}).click();
   const profile=page.getByRole('region',{name:'Hồ sơ '+name,exact:true});
@@ -116,6 +116,7 @@ test('Employee UI uses real Keycloak credentials, locks/unlocks accounts and cha
     await authenticate(login,username,generated);
     await expect(login.locator('#password')).toBeVisible();
     expect((await staff.cookies(baseURL)).some(cookie=>cookie.name==='mya_session')).toBe(false);
+    await page.getByRole('button',{name:/^Bộ lọc/}).click();
     await page.getByRole('combobox',{name:'Trạng thái',exact:true}).selectOption('inactive');
     await page.getByRole('button',{name:new RegExp('Xem hồ sơ '+name)}).click();
     page.once('dialog',dialog=>void dialog.accept());

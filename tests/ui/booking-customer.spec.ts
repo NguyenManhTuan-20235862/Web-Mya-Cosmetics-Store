@@ -33,6 +33,7 @@ test('mobile booking selects a customer and shipping address, retries safely and
     return route.fulfill({ status: 201, json: booking });
   });
   await page.goto('/orders/bookings');
+  await page.getByRole('button', { name: 'Lập phiếu đặt' }).click();
   await page.getByRole('searchbox').fill('An');
   await page.getByRole('button', { name: 'Tìm khách' }).click();
   await expect(page.getByText(/KH002/)).toHaveCount(0);
@@ -53,6 +54,7 @@ test('mobile booking selects a customer and shipping address, retries safely and
   expect(requests[0]).toMatchObject({ customerId: customer.id, shippingAddressId: shipping.id });
   expect(requests[1]).toEqual(requests[0]);
   expect(await page.locator('html').evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+  await page.getByRole('button', { name: 'Lập phiếu đặt' }).click();
   await expect(page.getByText('Khách lẻ', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: /Thêm M1/ }).click();
   await save.click();
@@ -70,6 +72,7 @@ for (const view of [false, true]) {
     await page.route('**/api/v1/bookings', route => route.fulfill({ json: { items: [booking] } }));
     await page.goto('/orders/bookings');
     await expect(page.getByRole('article')).toContainText(view ? 'An lúc đặt' : 'Thông tin khách hàng được ẩn');
+    await page.getByRole('button', { name: 'Lập phiếu đặt' }).click();
     if (view) {
       await page.getByRole('searchbox').fill('An');
       await page.getByRole('button', { name: 'Tìm khách' }).click();

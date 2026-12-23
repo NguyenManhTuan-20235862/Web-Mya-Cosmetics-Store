@@ -8,7 +8,8 @@ test('sells at the counter and prints both layouts from the saved invoice',async
   await page.goto('/orders/invoices');
   await expect(page.getByRole('heading',{name:'Hóa đơn',exact:true})).toBeVisible();
   await page.getByRole('link',{name:'Bán hàng POS'}).click();
-  await page.getByLabel('Chế độ').press('F3');
+  await expect(page.getByLabel('Hàng hóa (F3)')).toBeEnabled();
+  await page.keyboard.press('F3');
   await expect(page.getByLabel('Hàng hóa (F3)')).toBeFocused();
   await page.getByLabel('Hàng hóa (F3)').fill('son do');
   await page.getByRole('button',{name:/INVOICE-E2E.*Son Đỏ/}).click();
@@ -20,8 +21,7 @@ test('sells at the counter and prints both layouts from the saved invoice',async
   await expect(receipt).toContainText('Đã lưu HD');
   const code=(await receipt.textContent())?.match(/HD[\w-]+/)?.[0];
   expect(code).toBeTruthy();
-  await page.getByRole('button',{name:'Đơn hàng',exact:true}).click();
-  await page.getByRole('link',{name:'Hóa đơn',exact:true}).last().click();
+  await page.getByRole('link',{name:'Hóa đơn',exact:true}).click();
   await page.getByLabel('Mã hóa đơn').fill(code!);
   await page.getByRole('button',{name:code!,exact:true}).click();
   await expect(page.getByRole('region',{name:'Chi tiết hóa đơn'})).toContainText('Son Đỏ');

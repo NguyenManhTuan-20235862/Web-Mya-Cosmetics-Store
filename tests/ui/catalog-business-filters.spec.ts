@@ -46,7 +46,7 @@ async function mockCatalog(page: Page, role: 'ADMIN' | 'EDITOR' | 'READER', opti
 async function openFilters(page: Page, width: number) {
   const panel = page.getByRole('complementary', { name: 'Bộ lọc' });
   if (width < 1200 && !(await panel.isVisible())) {
-    await page.getByRole('button', { name: 'Bộ lọc', exact: true }).press('Enter');
+    await page.getByRole('button', { name: /^Bộ lọc/u }).press('Enter');
   }
   await expect(panel).toBeVisible();
   return panel;

@@ -34,7 +34,7 @@ export function ShipmentActions({shipment:s}:{shipment:Detail}) {
     finally{requestInFlight.current=false;wait(false);}
   }
   if(!s.allowed.length&&!s.cancellable)return null;
-  return <section aria-label="Cập nhật vận đơn"><h3>Cập nhật vận đơn</h3>
+  return <section className="work-section delivery-step" aria-label="Cập nhật vận đơn"><h3>Cập nhật vận đơn</h3>
     <label className="field">Hành động<select value={choice} disabled={pending} onChange={e=>{choose(e.target.value as Choice|' ');confirm(false);setRefunded(false);}}>
       <option value=" ">Chọn hành động</option>{s.allowed.map(key=><option key={key} value={key}>{labels[key]}</option>)}
       {s.cancellable&&<option value="cancel">Hủy hóa đơn và vận đơn</option>}
@@ -42,9 +42,9 @@ export function ShipmentActions({shipment:s}:{shipment:Detail}) {
     <label className="field">Lý do<input value={reason} maxLength={500} disabled={pending} onChange={e=>{setReason(e.target.value);confirm(false);setRefunded(false);}}/></label>
     {choice==='PICKED_UP'&&<p>Chỉ xác nhận khi đã bàn giao hàng thực tế. Thao tác sẽ xuất kho.</p>}
     {choice==='cancel'&&<p>Hủy cùng hóa đơn, không xóa lịch sử và không nhập/xuất kho.</p>}
-    {needsRefund&&<section><p>Cần hoàn tiền đã nhận: {formatVnd(s.prepaidVnd!)}</p><ul>{s.payments?.map(p=><li key={p.id}>{p.receiptCode} - {p.accountName}: {formatVnd(p.amountVnd)}</li>)}</ul>
-      <label><input type="checkbox" disabled={pending} checked={refunded} onChange={e=>{setRefunded(e.target.checked);confirm(false);}}/> Xác nhận đã thực hoàn đúng số tiền về quỹ gốc</label></section>}
-    <label><input type="checkbox" disabled={pending} checked={confirmed} onChange={e=>confirm(e.target.checked)}/> Xác nhận cập nhật</label>{' '}
+    {needsRefund&&<section className="work-form"><p>Cần hoàn tiền đã nhận: {formatVnd(s.prepaidVnd!)}</p><ul>{s.payments?.map(p=><li key={p.id}>{p.receiptCode} - {p.accountName}: {formatVnd(p.amountVnd)}</li>)}</ul>
+      <label className="work-choice"><input type="checkbox" disabled={pending} checked={refunded} onChange={e=>{setRefunded(e.target.checked);confirm(false);}}/> Xác nhận đã thực hoàn đúng số tiền về quỹ gốc</label></section>}
+    <label className="work-choice"><input type="checkbox" disabled={pending} checked={confirmed} onChange={e=>confirm(e.target.checked)}/> Xác nhận cập nhật</label>
     <button className="button" type="button" disabled={!valid||pending} onClick={()=>void submit()}>Lưu trạng thái</button>
     {error&&<p role="alert">{error}</p>}
   </section>;

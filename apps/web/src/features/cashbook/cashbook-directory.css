@@ -1,0 +1,17 @@
+/* Hàng công cụ Sổ quỹ: mỗi khối thu gọn thành một nút, mở ra thì chiếm cả hàng. */
+.cash-tools { flex: none; display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--mya-space-2); max-block-size: 60%; overflow: auto; }
+.cash-tool > summary { inline-size: fit-content; list-style: none; }
+.cash-tool > summary::-webkit-details-marker { display: none; }
+.cash-tool:is([open], :has(> [role])) { flex: 1 1 100%; display: block; padding: var(--mya-space-3); border: 1px solid var(--mya-color-border); border-radius: var(--mya-radius-panel); background: var(--mya-color-surface); }
+.cash-tool > * + *, .cash-tool > .work-form { margin-block-start: var(--mya-space-3); }
+.cash-tool ul { display: grid; gap: var(--mya-space-1) var(--mya-space-4); margin: 0; padding: 0; list-style: none; }
+.cash-tool div > * + * { margin-block-start: var(--mya-space-2); }
+.cash-tool .work-fields > * { margin: 0; }
+.cash-categories li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--mya-space-2); min-block-size: var(--mya-size-control); }
+.work-strip > [data-main] dd { color: var(--mya-color-primary); }
+.cash-void > summary, .cash-void-submit { color: var(--mya-color-error-text); }
+.cash-void > form { max-inline-size: 36rem; }
+@media (width < 48rem) {
+  .cash-tools { max-block-size: none; }
+  .cash-tool, .cash-tool > :is(summary, button) { flex: 1 1 100%; inline-size: 100%; }
+}

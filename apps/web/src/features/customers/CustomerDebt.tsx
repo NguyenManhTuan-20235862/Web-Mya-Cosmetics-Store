@@ -55,54 +55,62 @@ export function CustomerDebt({id,accountId}:{id:string;accountId:string}){
   function open(next:typeof mode){
     modeSet(next);setAmount('');setReason('');setAccount('');setReceipt('');setManual(false);setAllocation({});setNotice('');mutation.reset();
   }
-  return <section aria-label="Công nợ và lịch sử mua trả" className="customers-state">
+  return <section aria-label="Công nợ và lịch sử mua trả" className="work-section customers-debt">
     <h3>Công nợ và lịch sử mua trả</h3>
-    <p>Gồm dữ liệu POS và giao hàng đã ghi sổ thử nghiệm; chưa xác nhận các nguồn chưa đối chiếu. COD đang theo dõi được ghi là nợ, không thu thêm bằng phiếu thu nợ POS. Không áp dụng hạn mức tín dụng.</p>
-    {data&&!data.openingVerified&&<p>Chưa xác nhận số dư đầu kỳ.</p>}
-    <div className="form-fields"><label>Từ ngày<input type="date" value={from} onChange={e=>setFrom(e.target.value)}/></label>
-      <label>Đến ngày<input type="date" value={to} onChange={e=>setTo(e.target.value)}/></label></div>
-    {from&&to&&from>to&&<p role="alert">Ngày đến phải sau hoặc bằng ngày bắt đầu.</p>}
-    {history.isError&&<p role="alert">{history.error.message} <button type="button" onClick={()=>void history.refetch()}>Thử lại</button></p>}
+    <p className="work-hint">Gồm dữ liệu POS và giao hàng đã ghi sổ thử nghiệm; chưa xác nhận các nguồn chưa đối chiếu. COD đang theo dõi được ghi là nợ, không thu thêm bằng phiếu thu nợ POS. Không áp dụng hạn mức tín dụng.
+      {data&&!data.openingVerified&&<> <strong>Chưa xác nhận số dư đầu kỳ.</strong></>}</p>
+    {history.isError&&<p role="alert">{history.error.message} <button type="button" className="button secondary" onClick={()=>void history.refetch()}>Thử lại</button></p>}
     {history.isPending&&<p role="status">Đang tải công nợ.</p>}
     {data&&<>
-      <p><strong>Nợ POS có thể thu: {formatVnd(data.receivableVnd)}</strong> · Số dư sổ ghi nhận: {formatVnd(data.ledgerBalanceVnd)}</p>
-      <p><strong>COD còn theo dõi: {formatVnd(data.carrierOutstandingVnd)}</strong> · Đang giao/chuyển hoàn: {formatVnd(data.carrierPendingVnd)} · Nợ hãng đã xác nhận: {formatVnd(data.carrierDebtVnd??'0')}</p>
+      <dl className="work-strip customers-debt-strip">
+        <div><dt>Nợ POS có thể thu</dt><dd>{formatVnd(data.receivableVnd)}</dd></div>
+        <div><dt>Số dư sổ ghi nhận</dt><dd>{formatVnd(data.ledgerBalanceVnd)}</dd></div>
+        <div><dt>COD còn theo dõi</dt><dd>{formatVnd(data.carrierOutstandingVnd)}</dd></div>
+        <div><dt>Đang giao/chuyển hoàn</dt><dd>{formatVnd(data.carrierPendingVnd)}</dd></div>
+        <div><dt>Nợ hãng đã xác nhận</dt><dd>{formatVnd(data.carrierDebtVnd??'0')}</dd></div>
+      </dl>
       {data.deliveryUnverified&&<p role="alert">Có chứng từ giao hàng chưa đối chiếu đủ; không tính vào tổng COD đã xác minh.</p>}
-      {!!data.deliveryInvoices.length&&<div className="customers-scroll"><table aria-label="COD theo vận đơn">
-        <thead><tr><th>Hóa đơn</th><th>Vận đơn</th><th>COD ban đầu</th><th>Đã xác nhận thu</th><th>COD còn lại</th></tr></thead>
-        <tbody>{data.deliveryInvoices.map(row=><tr key={row.invoiceId}><th scope="row">{row.code}</th><td>{row.shipmentCode}</td>
-          <td>{formatVnd(row.expectedCodVnd)}</td><td>{row.verified?formatVnd(row.confirmedGrossVnd):'Chưa đối chiếu'}</td>
-          <td>{row.verified?formatVnd(row.outstandingVnd):'Chưa đối chiếu'}</td></tr>)}</tbody>
-      </table></div>}
-      <div className="customers-actions">
+      <div className="customers-buttons">
         <button type="button" className="button secondary" disabled={BigInt(data.receivableVnd)<=0n||mutation.isPending} onClick={()=>open('collect')}>Thu nợ</button>
         <button type="button" className="button secondary" disabled={!data.unapplied.length||mutation.isPending} onClick={()=>open('allocate')}>Phân bổ khoản thu</button>
         <button type="button" className="button secondary" disabled={mutation.isPending} onClick={()=>open('adjust')}>Điều chỉnh công nợ</button>
       </div>
       {notice&&<p role="status">{notice}</p>}
-      {mode&&<form onSubmit={e=>{e.preventDefault();if(!mutation.isPending&&window.confirm('Xác nhận ghi công nợ?'))mutation.mutate();}}>
-        <fieldset className="form-fields" disabled={mutation.isPending}>
-          <legend>{mode==='collect'?'Thu nợ':mode==='allocate'?'Phân bổ khoản thu':'Điều chỉnh số dư sổ'}</legend>
-          {mode!=='allocate'&&<><label>{mode==='adjust'?'Số dư đích':'Số tiền thu'}<input inputMode="numeric" pattern="[0-9]{1,18}" required maxLength={18} value={amount} onChange={e=>setAmount(e.target.value)}/></label>
-            <label>Lý do<textarea required maxLength={500} value={reason} onChange={e=>setReason(e.target.value)}/></label></>}
-          {mode==='collect'&&<><label>Quỹ<select required value={account} onChange={e=>setAccount(e.target.value)}><option value="">Chọn quỹ</option>
+      {mode&&<form className="work-form customers-debt-form" onSubmit={e=>{e.preventDefault();if(!mutation.isPending&&window.confirm('Xác nhận ghi công nợ?'))mutation.mutate();}}>
+        <fieldset disabled={mutation.isPending}>
+          <legend>{mode==='collect'?'Thu nợ':mode==='allocate'?'Phân bổ khoản thu':'Điều chỉnh số dư sổ'}</legend><div className="work-fields">
+          {mode!=='allocate'&&<><label className="field">{mode==='adjust'?'Số dư đích':'Số tiền thu'}<input inputMode="numeric" pattern="[0-9]{1,18}" required maxLength={18} value={amount} onChange={e=>setAmount(e.target.value)}/></label>
+            <label className="field">Lý do<textarea required maxLength={500} value={reason} onChange={e=>setReason(e.target.value)}/></label></>}
+          {mode==='collect'&&<><label className="field">Quỹ<select required value={account} onChange={e=>setAccount(e.target.value)}><option value="">Chọn quỹ</option>
             {funds.data?.map(a=><option key={a.id} value={a.id}>{a.name}</option>)}</select></label>
             {funds.isError&&<p role="alert">{funds.error.message}</p>}
-            <label><input type="checkbox" checked={manual} onChange={e=>setManual(e.target.checked)}/>Phân bổ thủ công (mặc định cũ nhất trước)</label></>}
-          {mode==='allocate'&&<label>Phiếu thu<select required value={receipt} onChange={e=>setReceipt(e.target.value)}><option value="">Chọn phiếu</option>
+            <label className="work-choice"><input type="checkbox" checked={manual} onChange={e=>setManual(e.target.checked)}/> Phân bổ thủ công (mặc định cũ nhất trước)</label></>}
+          {mode==='allocate'&&<label className="field">Phiếu thu<select required value={receipt} onChange={e=>setReceipt(e.target.value)}><option value="">Chọn phiếu</option>
             {data.unapplied.map(a=><option key={a.id} value={a.id}>{a.code} · {formatVnd(a.remainingVnd)}</option>)}</select></label>}
-          {(mode==='allocate'||mode==='collect'&&manual)&&data.invoices.map(i=><label key={i.invoiceId}>{i.code} · Còn {formatVnd(i.remainingVnd)}
+          {(mode==='allocate'||mode==='collect'&&manual)&&data.invoices.map(i=><label key={i.invoiceId} className="field">{i.code} · Còn {formatVnd(i.remainingVnd)}
             <input aria-label={'Phân bổ '+i.code} pattern="[1-9][0-9]{0,17}" maxLength={18} inputMode="numeric" value={allocation[i.invoiceId]??''}
               onChange={e=>setAllocation(previous=>({...previous,[i.invoiceId]:e.target.value}))}/></label>)}
+          </div>
           {mutation.isError&&<p role="alert">{mutation.error.message}</p>}
-          <button type="submit" className="button" disabled={history.isFetching||mutation.isPending}>Xác nhận</button>
-          <button type="button" className="button secondary" onClick={()=>open(null)}>Bỏ qua</button>
+          <div className="customers-buttons"><button type="submit" className="button" disabled={history.isFetching||mutation.isPending}>Xác nhận</button>
+          <button type="button" className="button secondary" onClick={()=>open(null)}>Bỏ qua</button></div>
         </fieldset>
       </form>}
-      <div className="customers-scroll"><table><thead><tr><th>Mã chứng từ</th><th>Ngày</th><th>Loại</th><th>Phát sinh</th><th>Số dư sau</th></tr></thead>
-        <tbody>{data.history.map(row=><tr key={row.kind+row.id+row.code+row.postedAt}><th scope="row">{row.code}</th><td>{new Date(row.postedAt).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'})}</td>
-          <td>{kinds[row.kind]??row.kind}</td><td>{formatVnd(row.amountVnd)}</td><td>{formatVnd(row.balanceVnd)}</td></tr>)}</tbody></table></div>
-      {!data.history.length&&<p>Không có giao dịch trong kỳ.</p>}
+      {!!data.deliveryInvoices.length&&<div className="work-inset"><table className="work-table" aria-label="COD theo vận đơn">
+        <thead><tr><th scope="col">Hóa đơn</th><th scope="col">Vận đơn</th><th scope="col" className="numeric">COD ban đầu</th><th scope="col" className="numeric">Đã xác nhận thu</th><th scope="col" className="numeric">COD còn lại</th></tr></thead>
+        <tbody>{data.deliveryInvoices.map(row=><tr key={row.invoiceId}><th scope="row" className="work-code">{row.code}</th><td className="work-code">{row.shipmentCode}</td>
+          <td className="numeric">{formatVnd(row.expectedCodVnd)}</td><td className="numeric">{row.verified?formatVnd(row.confirmedGrossVnd):'Chưa đối chiếu'}</td>
+          <td className="numeric">{row.verified?formatVnd(row.outstandingVnd):'Chưa đối chiếu'}</td></tr>)}</tbody>
+      </table></div>}
+    </>}
+    <div className="work-inline"><label className="field">Từ ngày<input type="date" value={from} onChange={e=>setFrom(e.target.value)}/></label>
+      <label className="field">Đến ngày<input type="date" value={to} onChange={e=>setTo(e.target.value)}/></label></div>
+    {from&&to&&from>to&&<p role="alert">Ngày đến phải sau hoặc bằng ngày bắt đầu.</p>}
+    {data&&<>
+      {!!data.history.length&&<div className="work-inset"><table className="work-table"><thead><tr><th scope="col">Mã chứng từ</th><th scope="col">Ngày</th><th scope="col">Loại</th><th scope="col" className="numeric">Phát sinh</th><th scope="col" className="numeric">Số dư sau</th></tr></thead>
+        <tbody>{data.history.map(row=><tr key={row.kind+row.id+row.code+row.postedAt}><th scope="row" className="work-code">{row.code}</th><td className="work-code">{new Date(row.postedAt).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'})}</td>
+          <td>{kinds[row.kind]??row.kind}</td><td className="numeric">{formatVnd(row.amountVnd)}</td><td className="numeric">{formatVnd(row.balanceVnd)}</td></tr>)}</tbody></table></div>}
+      {!data.history.length&&<p className="work-hint">Không có giao dịch trong kỳ.</p>}
     </>}
   </section>;
 }

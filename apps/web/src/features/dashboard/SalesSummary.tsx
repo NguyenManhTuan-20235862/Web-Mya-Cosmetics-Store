@@ -4,7 +4,7 @@ import {useQuery} from '@tanstack/react-query';
 import {api} from '@mya/api-client';
 export const vnd=(s:string)=>new Intl.NumberFormat('vi-VN').format(BigInt(s))+' ₫';
 
-export function SalesSummary({accountId,children}:{accountId:string;children?:ReactNode}) {
+export function SalesSummary({accountId,between,children}:{accountId:string;between?:ReactNode;children?:ReactNode}) {
   const sales=useQuery({queryKey:['dashboard','sales',accountId],refetchInterval:60_000,retry:false,queryFn:async({signal})=>{
     const {data,response,error}=await api.GET('/api/v1/dashboard/sales',{signal});
     if(response.status===404)return null;
@@ -32,6 +32,7 @@ export function SalesSummary({accountId,children}:{accountId:string;children?:Re
       </dl>
     </>}
   </section>
+  {between}
   {showPanels && children}
   </>;
 }

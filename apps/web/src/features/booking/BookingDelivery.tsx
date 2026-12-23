@@ -12,8 +12,8 @@ export function BookingDelivery({booking,warehouses,onSuccess}:{booking:Booking&
     if(!r.data)throw Error(r.error?.detail??'Không tải tiền cọc.');return r.data;
   }});
   const goods=booking.lines.reduce((sum,l)=>sum+BigInt(l.netVnd??String(BigInt(l.unitPriceVnd)*BigInt(l.quantity))),0n);
-  return <details><summary>Lập hóa đơn giao hàng từ phiếu đặt</summary>
-    <label>Kho giao hàng<select value={picked} disabled={locked||!!booking.originShipping} onChange={e=>setWarehouse(e.target.value)}>{warehouses.map(w=><option key={w.id} value={w.id}>{w.name}</option>)}</select></label>
+  return <details className="work-fold booking-process"><summary>Lập hóa đơn giao hàng từ phiếu đặt</summary>
+    <label className="field booking-warehouse">Kho giao hàng<select value={picked} disabled={locked||!!booking.originShipping} onChange={e=>setWarehouse(e.target.value)}>{warehouses.map(w=><option key={w.id} value={w.id}>{w.name}</option>)}</select></label>
     {deposits.data?.version===booking.version?<DeliveryOrder goods={goods} deposit={BigInt(deposits.data.availableVnd)} locked={locked} lock={lock}
       originShipping={booking.originShipping??undefined} cart={{warehouseId:picked,...(booking.customer?.id&&{customerId:booking.customer.id}),bookingId:booking.id,expectedBookingVersion:booking.version,
         lines:booking.lines.map(l=>({productId:l.productId,unitId:l.unitId,quantity:l.quantity,expectedFactor:l.quantityBase/l.quantity,expectedUnitPriceVnd:l.unitPriceVnd}))}}

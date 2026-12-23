@@ -63,6 +63,26 @@ export function ListPagination({ page, pageCount, pageSize, total, label, itemLa
   );
 }
 
+/** Phân trang khi API chỉ báo còn trang sau, không có tổng số dòng. */
+export function ListStepper({ page, pageSize, pageSizes, hasNext, label, onPage, onPageSize }: {
+  page: number; pageSize: number; pageSizes: readonly number[]; hasNext: boolean; label: string;
+  onPage: (page: number) => void; onPageSize: (size: number) => void;
+}) {
+  return <nav className="list-pagination" aria-label={label}>
+    <label className="list-page-size">
+      Hiển thị
+      <select aria-label="Hiển thị số dòng mỗi trang" value={pageSize} onChange={event => onPageSize(Number(event.target.value))}>
+        {pageSizes.map(size => <option key={size} value={size}>{size} dòng</option>)}
+      </select>
+    </label>
+    <div className="list-page-navigation">
+      <PageArrow label="Trang trước" direction="back" disabled={page <= 1} onClick={() => onPage(page - 1)} />
+      <span aria-live="polite">Trang {page}</span>
+      <PageArrow label="Trang sau" direction="forward" disabled={!hasNext} onClick={() => onPage(page + 1)} />
+    </div>
+  </nav>;
+}
+
 type PageArrowProps = {
   label: string;
   direction: 'back' | 'forward';

@@ -33,6 +33,6 @@ export function ReportDownloads({id,orientation,canExport=true,canPrint=true}:{i
         onClick={()=>void download(format)}>{label}</button>)}
     {busy&&<span role="status">Đang tạo file…</span>}
     {error&&<span role="alert">{error}</span>}
-    {printUrl&&<a href={printUrl} target="_blank" rel="noopener noreferrer">Mở PDF để in</a>}
+    {printUrl&&<a className="report-link" href={printUrl} target="_blank" rel="noopener noreferrer">Mở PDF để in</a>}
   </div>;
 }

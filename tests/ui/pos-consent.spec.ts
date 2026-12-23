@@ -52,6 +52,7 @@ test('POS yêu cầu xác nhận lại tiền và nợ khi thay đổi giao dị
   await approve();
   page.once('dialog',dialog=>dialog.accept());
   await page.getByLabel('Bảng giá').selectOption('list');
+  await page.getByLabel('Hàng hóa (F3)').focus();
   await page.getByRole('button',{name:/^M1/}).click();
   await expect(credit).not.toBeChecked();
   await expect(confirm).not.toBeChecked();
@@ -182,10 +183,10 @@ test('POS không tự bán nhanh khi lỗi thiết lập và tải lại đúng 
     :r.fulfill({json:{defaultDelivery:true,version:1}}));
   await page.goto('/orders/pos');
   await expect(page.getByRole('alert')).toContainText('Không đọc được thiết lập');
-  await expect(page.getByLabel('Chế độ')).toHaveCount(0);
+  await expect(page.getByRole('group',{name:'Chế độ'})).toHaveCount(0);
   failed=false;
   await page.getByRole('button',{name:'Tải lại thiết lập'}).click();
-  await expect(page.getByLabel('Chế độ')).toHaveValue('delivery');
+  await expect(page.getByRole('button',{name:'Bán giao hàng',exact:true})).toHaveAttribute('aria-pressed','true');
 });
 
 
@@ -235,12 +236,13 @@ test('Người bán về mặc định sau mỗi hóa đơn tại quầy và gia
   await approve();await submit.click();
   await expect(page.getByText(/HD001/)).toBeVisible();
   await expect(seller).toHaveValue('');
+  await page.getByLabel('Hàng hóa (F3)').focus();
   await page.getByRole('button',{name:/^M1/}).click();await pick('KH1');
   await approve();await submit.click();
   await expect(page.getByText(/HD002/)).toBeVisible();
   expect(sales[0]).toMatchObject({sellerId:'11111111-1111-4111-8111-111111111111'});
   expect(sales[1]).not.toHaveProperty('sellerId');
-  await page.getByLabel('Chế độ').selectOption('delivery');
+  await page.getByRole('button',{name:'Bán giao hàng',exact:true}).click();
   await seller.selectOption({label:'Lan · NV1'});
   await page.getByRole('button',{name:/^M1/}).click();await pick('KH1');
   await page.getByLabel('Người nhận').fill('An');await page.getByLabel('Điện thoại nhận').fill('0900000000');await page.getByLabel('Địa chỉ giao').fill('Hà Nội');
@@ -249,4 +251,18 @@ test('Người bán về mặc định sau mỗi hóa đơn tại quầy và gia
   await expect(page.getByText(/VD001/)).toBeVisible();
   expect(deliveries[0]).toMatchObject({sellerId:'11111111-1111-4111-8111-111111111111'});
   await expect(seller).toHaveValue('');
+});
+
+test('F3 và F4 chọn đúng ô của giỏ đang mở, kể cả khi con trỏ chưa nằm trong giỏ',async({page})=>{
+  await openCart(page);
+  const cart=(n:number)=>page.getByRole('region',{name:'Giỏ hóa đơn '+n,exact:true});
+  for(const n of [1,2]){
+    if(n===2)await page.getByRole('button',{name:'Thêm hóa đơn'}).click();
+    await expect(cart(n).getByLabel('Hàng hóa (F3)')).toBeEnabled();
+    for(const [key,label] of [['F3','Hàng hóa (F3)'],['F4','Khách hàng (F4)']] as const){
+      await page.evaluate(()=>(document.activeElement as HTMLElement|null)?.blur());
+      await page.keyboard.press(key);
+      await expect(cart(n).getByLabel(label)).toBeFocused();
+    }
+  }
 });

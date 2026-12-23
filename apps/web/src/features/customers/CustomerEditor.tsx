@@ -67,34 +67,34 @@ export function CustomerEditor({ customer, canEditAddress, onClose, onSaved }: {
   }
   return <Dialog.Root open onOpenChange={open => { if (!open) dismiss(); }}>
     <Dialog.Portal><Dialog.Overlay className="dialog-overlay" />
-      <Dialog.Content className="card customers-dialog" onInteractOutside={event => event.preventDefault()}>
+      <Dialog.Content className="dialog-content" onInteractOutside={event => event.preventDefault()}>
         <Dialog.Title>{customer ? 'Sửa hồ sơ khách hàng' : 'Thêm khách hàng'}</Dialog.Title>
         <Dialog.Description>{customer ? 'Cập nhật hồ sơ, không đổi chứng từ lịch sử.' : 'Mã KH được cấp khi lưu thành công.'}</Dialog.Description>
         {policy.isPending && <p role="status">Đang tải thiết lập hồ sơ…</p>}
         {policy.isError && <p role="alert">{policy.error.message}{' '}
           <button type="button" className="button secondary" onClick={() => void policy.refetch()}>Thử lại</button></p>}
-        <form onSubmit={event => void save(event)} onChange={() => {setDirty(true); setWarning(false);}}>
-          <fieldset disabled={busy} className="customers-fields">
-            {customer && <label>Mã khách hàng<input name="code" defaultValue={customer.code} required maxLength={50} /></label>}
-            <label>Tên khách hàng<input name="name" defaultValue={customer?.name ?? ''} required maxLength={150} /></label>
-            <label>Điện thoại chính<input name="primaryPhone" type="tel" required={required('primaryPhone')} defaultValue={customer?.primaryPhone ?? ''} maxLength={16} /></label>
-            <label>Điện thoại phụ<input name="secondaryPhone" type="tel" defaultValue={customer?.secondaryPhone ?? ''} maxLength={16} /></label>
-            <label>Email<input name="email" type="email" required={required('email')} defaultValue={customer?.email ?? ''} maxLength={254} /></label>
-            <label>Giới tính<select name="gender" required={required('gender')} defaultValue={customer?.gender ?? ''}>
+        <form className="work-form customers-dialog" onSubmit={event => void save(event)} onChange={() => {setDirty(true); setWarning(false);}}>
+          <fieldset disabled={busy} className="work-fields">
+            {customer && <label className="field">Mã khách hàng<input name="code" defaultValue={customer.code} required maxLength={50} /></label>}
+            <label className="field">Tên khách hàng<input name="name" defaultValue={customer?.name ?? ''} required maxLength={150} /></label>
+            <label className="field">Điện thoại chính<input name="primaryPhone" type="tel" required={required('primaryPhone')} defaultValue={customer?.primaryPhone ?? ''} maxLength={16} /></label>
+            <label className="field">Điện thoại phụ<input name="secondaryPhone" type="tel" defaultValue={customer?.secondaryPhone ?? ''} maxLength={16} /></label>
+            <label className="field">Email<input name="email" type="email" required={required('email')} defaultValue={customer?.email ?? ''} maxLength={254} /></label>
+            <label className="field">Giới tính<select name="gender" required={required('gender')} defaultValue={customer?.gender ?? ''}>
               <option value="">Chưa có</option><option value="FEMALE">Nữ</option><option value="MALE">Nam</option><option value="OTHER">Khác</option>
             </select></label>
-            <label>Ngày sinh<input name="birthDate" type="date" required={required('birthDate')} min="1900-01-01" defaultValue={customer?.birthDate ?? ''} /></label>
-            <label>Facebook<input name="facebook" required={required('facebook')} defaultValue={customer?.facebook ?? ''} maxLength={254} /></label>
-            <label>Ghi chú<textarea name="notes" defaultValue={customer?.notes ?? ''} maxLength={1000} /></label>
+            <label className="field">Ngày sinh<input name="birthDate" type="date" required={required('birthDate')} min="1900-01-01" defaultValue={customer?.birthDate ?? ''} /></label>
+            <label className="field">Facebook<input name="facebook" required={required('facebook')} defaultValue={customer?.facebook ?? ''} maxLength={254} /></label>
+            <label className="field work-wide">Ghi chú<textarea name="notes" defaultValue={customer?.notes ?? ''} maxLength={1000} /></label>
             {showAddress && <>
-              <label>Địa chỉ hồ sơ<input name="addressLine" maxLength={500} required={required('profileAddress')} /></label>
+              <label className="field">Địa chỉ hồ sơ<input name="addressLine" maxLength={500} required={required('profileAddress')} /></label>
               <CustomerAreaFields required={required('profileAddress')} />
             </>}
           </fieldset>
           {missingAddressPermission && <p role="alert">Cần người có quyền quản lý địa chỉ bổ sung địa chỉ hồ sơ trước khi lưu.</p>}
           {error && <p className="status-error" role="alert">{error}</p>}
           {warning && <p role="alert">Số điện thoại đã được dùng. Bạn có thể lưu nếu hai khách thực sự dùng chung số.</p>}
-          <footer className="customers-actions">
+          <footer className="customers-dialog-foot">
             <button type="button" className="button secondary" disabled={busy} onClick={dismiss}>Bỏ qua</button>
             <button className="button" value={warning ? 'allow-shared' : 'save'}
               disabled={busy || !policy.data || policy.isError || missingAddressPermission}>

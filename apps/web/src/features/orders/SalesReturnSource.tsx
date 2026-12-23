@@ -41,37 +41,39 @@ export function SalesReturnSource() {
       client.invalidateQueries({queryKey:['sales-returns']}),client.invalidateQueries({queryKey:['invoice',body.invoiceId]})]);
   });
   const locked=!!receive.attempt||receive.isPending;
-  return <details><summary>Kiểm tra hóa đơn gốc</summary>
-    <form className="form-fields" onSubmit={e=>{e.preventDefault();setTerm(search.trim());setId('');resetItems();receive.reset();}}>
+  return <details className="work-fold"><summary>Kiểm tra hóa đơn gốc</summary>
+    <form className="work-inline" onSubmit={e=>{e.preventDefault();setTerm(search.trim());setId('');resetItems();receive.reset();}}>
       <label className="field">Mã hóa đơn gốc<input required maxLength={100} disabled={locked} value={search} onChange={e=>setSearch(e.target.value)}/></label>
       <button className="button secondary" type="submit" disabled={locked}>Tìm hóa đơn gốc</button>
+      {invoices.data&&<label className="field">Hóa đơn nguồn<select value={id} disabled={locked} onChange={e=>{setId(e.target.value);resetItems();receive.reset();}}>
+        <option value="">Chọn hóa đơn</option>{invoices.data.map(i=><option value={i.id} key={i.id}>{i.code}</option>)}</select></label>}
     </form>
     {term&&invoices.isPending&&<p role="status">Đang tìm hóa đơn…</p>}
     {invoices.error&&<p role="alert">{invoices.error.message}</p>}
-    {invoices.data&&<><label className="field">Hóa đơn nguồn<select value={id} disabled={locked} onChange={e=>{setId(e.target.value);resetItems();receive.reset();}}>
-      <option value="">Chọn hóa đơn</option>{invoices.data.map(i=><option value={i.id} key={i.id}>{i.code}</option>)}</select></label>
-      {!invoices.data.length&&<p>Không tìm thấy hóa đơn khớp mã.</p>}</>}
+    {invoices.data&&!invoices.data.length&&<p className="work-hint">Không tìm thấy hóa đơn khớp mã.</p>}
     {id&&source.isPending&&<p role="status">Đang đối chiếu dòng bán…</p>}
     {source.error&&<p role="alert">{source.error.message}</p>}
-    {receive.attempt&&<div>
+    {receive.attempt&&<div className="work-section">
       <p role="alert">{receive.isPending?'Đang kiểm tra giao dịch…':'Chưa xác minh kết quả. Không lập phiếu mới.'} {formatVnd(receive.attempt.expectedValueVnd)}</p>
-      <button type="button" className="button" disabled={receive.isPending} onClick={()=>receive.submit(receive.attempt!)}>Kiểm tra lại giao dịch nhận hàng</button>
+      <div><button type="button" className="button" disabled={receive.isPending} onClick={()=>receive.submit(receive.attempt!)}>Kiểm tra lại giao dịch nhận hàng</button></div>
     </div>}
-    {!receive.attempt&&source.data&&<form className="form-fields" onSubmit={e=>{e.preventDefault();if(confirmed&&lines.length&&!invalid&&reason.trim()&&!receive.isPending) receive.submit({
+    {!receive.attempt&&source.data&&<form className="work-form" onSubmit={e=>{e.preventDefault();if(confirmed&&lines.length&&!invalid&&reason.trim()&&!receive.isPending) receive.submit({
       requestId:crypto.randomUUID(),invoiceId:id,lines,reason:reason.trim(),expectedValueVnd:String(value),confirmedSellable:true,
     });}}>
       <fieldset disabled={locked}><legend>Nhận lại hàng còn bán được</legend>
-        {source.data.lines.map(l=><label className="field" key={l.invoiceLineId}>
-          {l.sku} · {l.name} · Còn trả {l.quantityRemaining}/{l.quantitySold} {l.unitName} · {formatVnd(l.unitPriceVnd)}
-          <input aria-label={'Số lượng trả '+l.sku+' '+l.unitName} type="number" min={0} max={l.quantityRemaining} step={1}
-            disabled={!l.quantityRemaining} value={quantities[l.invoiceLineId]??''}
-            onChange={e=>{setQuantities({...quantities,[l.invoiceLineId]:e.target.value});confirm(false);}}/></label>)}
+        <div className="work-inset"><table className="work-table">
+          <thead><tr><th scope="col">Mã hàng</th><th scope="col">Tên hàng</th><th scope="col">Đơn vị</th><th scope="col" className="numeric">Đơn giá</th>
+            <th scope="col" className="numeric">Còn trả / đã bán</th><th scope="col" className="numeric">Số lượng trả</th></tr></thead>
+          <tbody>{source.data.lines.map(l=><tr key={l.invoiceLineId}><td className="work-code">{l.sku}</td><td className="work-text">{l.name}</td><td>{l.unitName}</td>
+            <td className="numeric">{formatVnd(l.unitPriceVnd)}</td><td className="numeric">{l.quantityRemaining}/{l.quantitySold}</td>
+            <td className="numeric"><input className="work-cell-input" aria-label={'Số lượng trả '+l.sku+' '+l.unitName} type="number" min={0} max={l.quantityRemaining} step={1}
+              disabled={!l.quantityRemaining} value={quantities[l.invoiceLineId]??''}
+              onChange={e=>{setQuantities({...quantities,[l.invoiceLineId]:e.target.value});confirm(false);}}/></td></tr>)}</tbody></table></div>
         <label className="field">Lý do nhận trả<input required maxLength={500} value={reason} onChange={e=>{setReason(e.target.value);confirm(false);}}/></label>
-        <p>Giá trị hàng trả: {formatVnd(String(value))}. Ghi nhận hàng chưa phải là hoàn tiền.</p>
-        <label><input type="checkbox" checked={confirmed} onChange={e=>confirm(e.target.checked)}/> Đã nhận hàng và xác nhận hàng còn bán được</label>{' '}
+        <p>Giá trị hàng trả: <strong>{formatVnd(String(value))}</strong>. Ghi nhận hàng chưa phải là hoàn tiền.</p>
+        <label className="work-choice"><input type="checkbox" checked={confirmed} onChange={e=>confirm(e.target.checked)}/> Đã nhận hàng và xác nhận hàng còn bán được</label>
       </fieldset>
-      <button className="button" type="submit" disabled={receive.isPending||!confirmed||!lines.length||invalid||!reason.trim()}>
-        Ghi nhận hàng trả</button>
+      <div><button className="button" type="submit" disabled={receive.isPending||!confirmed||!lines.length||invalid||!reason.trim()}>Ghi nhận hàng trả</button></div>
     </form>}
     {!receive.attempt&&receive.error&&<p role="alert">{receive.error.message}</p>}
     {receive.data&&<p role="status">Đã ghi phiếu {receive.data.code}. Giảm nợ: {formatVnd(receive.data.debtOffsetVnd)}. Nghĩa vụ hoàn: {formatVnd(receive.data.refundDueVnd)}.</p>}

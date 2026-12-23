@@ -83,13 +83,19 @@ Căn phải cột số lượng, đơn giá và thành tiền, dùng `font-varia
 
 ### Hai mẫu trang làm việc
 
-Kiểu dùng chung nằm ở `apps/web/src/styles/work-page.css`. Trang mẫu là Nhà cung cấp (danh sách) và Lập phiếu nhập (form). Nhập hàng, Trả hàng nhập, Kiểm kho và Thiết lập giá dùng cùng hai mẫu này. `.work-page` phải là con trực tiếp của `.content` thì trang mới vừa khít màn hình.
+Kiểu dùng chung nằm ở `apps/web/src/styles/work-page.css`. Trang mẫu là Nhà cung cấp (danh sách) và Lập phiếu nhập (form). Hàng hóa, Nhập hàng, Trả hàng nhập, Kiểm kho, Thiết lập giá, Hóa đơn, Trả hàng bán, Phiếu đặt, Vận đơn, Quản lý giao hàng, COD, Khách hàng, Nhân viên, Sổ quỹ và Báo cáo dùng cùng hai mẫu này. `.work-page` phải là con trực tiếp của `.content` thì trang mới vừa khít màn hình.
 
-- **Danh sách:** `.work-page` gồm `.work-bar` (tên trang, nút Bộ lọc, ô tìm, thao tác, nút tạo) và `.work-body`. Bên trong là `.work-filter` ẩn hiện được và `.work-frame` chứa bảng. `.work-table` giữ tiêu đề cột và hàng tổng `.work-total` khi cuộn. Phân trang dùng `ListPagination` ở đáy khung. Bộ lọc mở sẵn từ `75rem`. Ô tìm kèm tìm nâng cao, nút Bộ lọc và khối báo lỗi có nút thử lại lấy từ `apps/web/src/app/WorkSearch.tsx`.
+- **Danh sách:** `.work-page` gồm `.work-bar` (tên trang, nút Bộ lọc, ô tìm, thao tác, nút tạo) và `.work-body`. Bên trong là `.work-filter` ẩn hiện được và `.work-frame` chứa bảng. `.work-table` giữ tiêu đề cột và hàng tổng `.work-total` khi cuộn. Phân trang dùng `ListPagination` ở đáy khung; API không trả tổng số dòng thì dùng `ListStepper`. Bộ lọc mở sẵn từ `75rem`. Ô tìm kèm tìm nâng cao, nút Bộ lọc và khối báo lỗi có nút thử lại lấy từ `apps/web/src/app/WorkSearch.tsx`.
 - **Chi tiết trong bảng:** ô `.work-detail-cell` nằm ngay dưới dòng, có vạch xanh 3 px bên trái, tab ở trên, nút thao tác ở dưới. Phần chi tiết chứng từ dùng `.work-detail`: `.work-facts` cho thông tin, `.work-inset` bọc bảng con, `.work-totals` cho tổng, `.work-detail-actions` cho nút. Nút hủy thêm `.work-danger` để đứng cuối và có chữ đỏ.
+- **Khối dùng chung khác:** `.work-badge` cho trạng thái (`data-tone="success"`, `"info"` hoặc `"error"`), `.work-strip` cho dải số tổng, `.work-tabs` cho tab trong chi tiết, `.work-fold` cho phần thu gọn. Form dùng `.work-form` với lưới ô `.work-fields`; ô chiếm cả hàng thêm `.work-wide`. Nút của bộ lọc phải bấm mới áp dụng nằm trong `.work-filter-actions`, bám đáy cột lọc.
+- **Trang thiết lập:** dùng `.goods-settings-layout` cùng `SettingsSidebar`. Mục Giao hàng và Sổ quỹ chỉ hiện khi phiên có quyền Sổ quỹ.
 - **Cột bảng:** `.numeric` cho số, `.work-code` cho mã và ngày giờ (không ngắt dòng), `.work-text` cho tên dài (giữ đủ rộng trên điện thoại).
 - **Lập phiếu:** bảng hàng bên trái, cột thông tin và tổng tiền bên phải, nút lưu ở đáy cột. Dưới `64rem` xếp một cột, tổng tiền và nút lưu bám đáy màn hình. Dưới `48rem` mỗi dòng hàng thành một thẻ. Kiểu riêng của mẫu này nằm ở `features/receiving/receipt-entry.css`.
 - **Thiết lập:** `.goods-settings-layout` gồm menu trái, `article` ở giữa và mục lục bên phải khi trang dài. Dưới `64rem` menu thành một hàng cuộn ngang.
+- **Hàng hóa:** kiểu riêng nằm ở `features/products/product-list.css`. Cột tồn có thước nhỏ khi SKU đặt định mức ít nhất; vạch trắng là mức đó. Thước xám khi đủ, cam khi chạm định mức, đỏ khi hết. Số tồn luôn đi kèm thước.
+- **Bán hàng (POS):** `features/orders/pos.css`. Màn chiếm toàn bộ cửa sổ, không có menu chung. Giỏ hàng bên trái, thanh toán bên phải; danh mục hàng ở giữa khi Bán thường hoặc Bán giao hàng. Bán nhanh chọn hàng từ danh sách thả dưới ô tìm. Ô tìm cao `44px`, ô số lượng `40px`, nút ghi nhận `56px`, tổng tiền cỡ `38px`. Dưới `85rem` hai cột bên thu hẹp, dưới `64rem` xếp dọc và nút ghi nhận bám đáy. Form Bán giao hàng (`features/delivery/delivery.css`) dùng chung với phần xử lý phiếu đặt.
+- **Lập phiếu đặt:** mở từ nút Lập phiếu đặt trong danh sách, hàng bên trái, khách và thông tin phiếu bên phải. Kiểu riêng ở `features/booking/booking-customer.css`.
+- **Tổng quan:** `features/dashboard/dashboard.css`. Trang cuộn tự nhiên: chỉ số bán hàng, chỉ số tồn kho, biểu đồ và xếp hạng bên trái, hoạt động gần đây ở cột phải từ `75rem`. Cột âm và cột dương của biểu đồ dùng cùng một thang.
 - Từ `48rem` và khi màn đủ cao, trang vừa khít màn hình, chỉ vùng bảng cuộn. Dưới mốc đó cả trang cuộn.
 
 ## 5. Áp dụng và nghiệm thu

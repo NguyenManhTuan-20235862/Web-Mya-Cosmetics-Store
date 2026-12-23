@@ -32,12 +32,12 @@ export function returnedValue(netVnd:string,sold:number,remaining:number,quantit
   const net=BigInt(netVnd),prior=BigInt(sold-remaining),denom=BigInt(sold);
   return halfUp(net*(prior+BigInt(quantity)),denom)-halfUp(net*prior,denom);
 }
-export function DiscountControl({label,rule,disabled=false,onChange}:{label:string;rule:DiscountRule;disabled?:boolean;onChange:(rule:DiscountRule)=>void}) {
+export function DiscountControl({label,text=label,rule,disabled=false,onChange}:{label:string;text?:string;rule:DiscountRule;disabled?:boolean;onChange:(rule:DiscountRule)=>void}) {
   function edit(e:ChangeEvent<HTMLInputElement>) {
     const value=e.target.value;
     if((rule.kind==='AMOUNT'?/^\d{0,18}$/u:/^\d{0,3}(?:\.\d{0,6})?$/u).test(value))onChange({...rule,value});
   }
-  return <span><label>{label} <select disabled={disabled} aria-label={label+' - lo\u1ea1i'} value={rule.kind} onChange={e=>onChange({kind:e.target.value as DiscountRule['kind'],value:'0'})}>
+  return <span className="discount-control"><label>{text} <select disabled={disabled} aria-label={label+' - lo\u1ea1i'} value={rule.kind} onChange={e=>onChange({kind:e.target.value as DiscountRule['kind'],value:'0'})}>
     <option value="AMOUNT">VND</option><option value="PERCENT">%</option></select></label>{' '}
     <input disabled={disabled} aria-label={label+' - gi\u00e1 tr\u1ecb'} inputMode="decimal" value={rule.value} onChange={edit}/></span>;
 }
