@@ -45,22 +45,22 @@ export function EmployeeLogin({row,accountId}:{row:Row;accountId:string}) {
     {row.status==='ACTIVE'&&!account&&<button type="button" className="button secondary" onClick={()=>open('create')}>Cấp tài khoản</button>}
     {account&&row.status==='ACTIVE'&&(account.active||account.resetPending)&&
       <button type="button" className="button secondary" onClick={()=>open('reset')}>Đặt lại mật khẩu</button>}
-    {account&&<Link to={usersSettingsPath+'?account='+account.id}>Quản lý tài khoản và quyền</Link>}
+    {account&&<Link className="button secondary" to={usersSettingsPath+'?account='+account.id}>Quản lý tài khoản và quyền</Link>}
     {account?.resetPending&&<p role="status">Đăng nhập bị chặn, cần hoàn tất đặt lại mật khẩu.</p>}
     {notice&&<p role="status">{notice}</p>}
     {mode&&<Dialog.Root open onOpenChange={next=>{if(!next&&!pending)setMode(null);}}>
-      <Dialog.Portal><Dialog.Overlay className="employee-overlay" /><Dialog.Content className="card employee-modal">
+      <Dialog.Portal><Dialog.Overlay className="dialog-overlay" /><Dialog.Content className="dialog-content">
         <Dialog.Title>{mode==='create'?'Cấp tài khoản Staff':'Đặt lại mật khẩu'}</Dialog.Title>
         <Dialog.Description>{row.displayName} · Nhân viên phải đổi mật khẩu ở lần đăng nhập kế tiếp.</Dialog.Description>
-        <form className="employee-editor" onSubmit={save}>
-          {mode==='create'&&<label>Tên đăng nhập<input name="username" autoComplete="off" required minLength={3} maxLength={64} disabled={pending||uncertain} /></label>}
-          <label>Mật khẩu tạm<input name="password" type={visible?'text':'password'} required minLength={15} maxLength={128}
+        <form className="work-form employee-form" onSubmit={save}>
+          {mode==='create'&&<label className="field">Tên đăng nhập<input name="username" autoComplete="off" required minLength={3} maxLength={64} disabled={pending||uncertain} /></label>}
+          <label className="field">Mật khẩu tạm<input name="password" type={visible?'text':'password'} required minLength={15} maxLength={128}
             autoComplete="new-password" disabled={pending||uncertain} /></label>
-          <label>Nhập lại mật khẩu<input name="confirmation" type={visible?'text':'password'} required minLength={15} maxLength={128}
+          <label className="field">Nhập lại mật khẩu<input name="confirmation" type={visible?'text':'password'} required minLength={15} maxLength={128}
             autoComplete="new-password" disabled={pending||uncertain} /></label>
-          <button className="button secondary" type="button" onClick={()=>setVisible(!visible)}>{visible?'Ẩn':'Hiện'} mật khẩu</button>
+          <div><button className="button secondary" type="button" onClick={()=>setVisible(!visible)}>{visible?'Ẩn':'Hiện'} mật khẩu</button></div>
           {issue&&<p role="alert" className="status-error">{issue}</p>}
-          <div className="employee-actions"><button className="button" type="submit" disabled={pending||uncertain}>Xác nhận</button>
+          <div className="employee-form-foot"><button className="button" type="submit" disabled={pending||uncertain}>Xác nhận</button>
             <Dialog.Close asChild><button className="button secondary" type="button" disabled={pending}>Đóng</button></Dialog.Close></div>
         </form>
       </Dialog.Content></Dialog.Portal>
