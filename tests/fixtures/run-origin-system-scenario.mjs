@@ -15,7 +15,7 @@ function expectStatus(response,expected,label){
 async function json(response){
  const text=await response.text();
  let body;try{body=JSON.parse(text);}catch{body=null;}
- return {status:response.status,body,headers:response.headers};
+ return {status:response.status,body,headers:response.headers,bodyKind:body===null?(text.trim().startsWith('<')?'html':'non-json'):(Array.isArray(body)?'array':typeof body),bodyLength:text.length};
 }
 
 // A real guest session: CSRF cookie + Origin and Referer, no test-auth bypass.
@@ -72,8 +72,9 @@ export async function runOriginSystemScenario(fixture){
  }
  async function hydrate(product){
   const result=await fetch(origin+'/api/v1/catalog/hydrate',{method:'POST',headers:{accept:'application/json','content-type':'application/json'},body:JSON.stringify({ids:[product.variantId]}),signal:AbortSignal.timeout(20000)});
-  const data=expectStatus(await json(result),[200],'hydrate');
-  assert(Array.isArray(data));return data.flatMap(p=>p.variants).find(v=>v.id===product.variantId);
+  const response=await json(result),data=expectStatus(response,[200],'hydrate');
+  assert(Array.isArray(data),'Hydrate response not product array: '+JSON.stringify({status:response.status,type:response.headers.get('content-type'),bodyKind:response.bodyKind,bodyLength:response.bodyLength,keys:response.body&&typeof response.body==='object'?Object.keys(response.body).slice(0,8):[],dataKind:data===null?'null':typeof data,redirected:result.redirected,finalPath:new URL(result.url).pathname}));
+  return data.flatMap(p=>p.variants).find(v=>v.id===product.variantId);
  }
  function assertSafeVariant(variant,product,price=product.priceVnd,sku=product.sku){
   assert(variant,'Mapped variant absent');assert.equal(variant.id,product.variantId);assert.equal(variant.store_product_id,product.storeId);
