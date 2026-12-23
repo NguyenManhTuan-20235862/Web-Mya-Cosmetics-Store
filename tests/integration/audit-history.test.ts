@@ -72,3 +72,20 @@ it('records actual committed master-data changes exactly once and not failed or 
    {action:'unit.rename',details:{before:'Hộp thử',after:'Thùng thử'}},{action:'unit.create',details:{after:'Hộp thử'}}
  ]);
 });
+
+it('shows granted permissions, names and reasons to the owner while masking contacts typed inside them',async()=>{
+ const rows:[string,object,unknown][]=[
+  ['staff.permissions_updated',{added:['invoice.view'],removed:['stocktake.view']},{added:['Bán hàng tại quầy: Xem hóa đơn của mình'],removed:['Kiểm kho: Xem phiếu của mình']}],
+  ['category.update',{before:{name:'Son môi'},after:{name:'Son kem'}},{before:{name:'Son môi'},after:{name:'Son kem'}}],
+  ['product_attribute.rename',{before:'Màu',after:'Màu sắc'},{before:'Màu',after:'Màu sắc'}],
+  ['invoice.seller_changed',{before:{sellerName:'Lan'},after:{sellerName:'Mai'},reason:'Ghi nhầm, gọi 0901 000 000 hoặc a@example.test'},{before:{sellerName:'Lan'},after:{sellerName:'Mai'},reason:'Ghi nhầm, gọi [Ẩn] hoặc [Ẩn]'}],
+  ['customer.debt.adjust',{name:'Khách riêng',reason:'Bù lệch',before:'1000.500000'},{name:'[Ẩn]',reason:'Bù lệch',before:'1000.500000'}],
+  ['store_profile.updated',{before:{name:'Mya',phone:'0901000000'},after:{name:'Mya Cosmetics',phone:'0902000000'}},{before:{name:'Mya'},after:{name:'Mya Cosmetics'}}],
+ ];
+ for(const [action,stored,shown] of rows){
+  const entity=randomUUID();
+  await db.insertInto('audit_logs').values({actor_id:adminId,entity_id:entity,action,details:JSON.stringify(stored)}).execute();
+  const item=(await call('GET',base+'?q='+entity)).json().items[0];
+  expect(item.details,action).toEqual(shown);
+ }
+});
