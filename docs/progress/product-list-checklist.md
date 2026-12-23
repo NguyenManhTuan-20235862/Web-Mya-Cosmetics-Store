@@ -104,15 +104,38 @@ Xem [bằng chứng và điều kiện nghiệm thu từng mục](../archive/sta
 - [x] **HH28** — Lưu & Tạo thêm trên form Tạo/Sao chép mở Hàng đơn trống ngay cả khi dòng nguồn rời bảng sau làm mới. Lưu & Thêm cùng loại giữ nhóm, thuộc tính, đơn vị và giá vừa lưu, để trống mã SKU, barcode và giá trị thuộc tính mới. Tồn từng SKU mới bằng 0. Lưu lỗi giữ nháp. Hủy, Escape và bấm ngoài form hỏi xác nhận khi nháp đã sửa. Đã kiểm bàn phím và trả focus trên màn nhỏ.
 - [x] **HH29** — **Chủ shop đã nghiệm thu local ngày 17/12/2026.** Tạo SKU đơn ngay trong phiếu kiểm, tự thêm dòng với Thực tế trống, giữ các dòng và ghi chú đang nhập. Lưu tạm không đổi tồn; mở lại đúng dữ liệu đã lưu. Không hiện nhánh tạo nhiều biến thể. FE-08 còn chỉnh sửa nháp đã lưu, cân bằng/hủy và nhập Excel.
 
+### Chặng 148 · BE-05 / FE-02 / FE-03 — Bộ lọc và form (23/12/2026)
+
+Hồi quy local trên dữ liệu thử, nền main `8c3f1e5` cùng thay đổi Thẻ kho chặng 148. Không sửa nghiệp vụ vì các ca liên quan đã đạt; đề nghị chủ shop nghiệm thu phần đã bật, không đánh dấu nghiệm thu thay.
+
+| Mã | Tiêu chí | Kết quả local | Bằng chứng |
+|---|---|---|---|
+| BE-05 | PRD-AC-04/41: OR trong nhóm, AND giữa nhóm trên cùng SKU; cập nhật nhóm chỉ whitelist, giữ giá riêng | Đạt, chờ nghiệm thu | [catalog-master-data.test.ts](../../tests/integration/catalog-master-data.test.ts), [catalog-settings-http.test.ts](../../tests/integration/catalog-settings-http.test.ts), [group-shared-edit.spec.ts](../../tests/e2e/group-shared-edit.spec.ts) HH25 |
+| FE-02 | PRD-AC-01/04/25/26/27/36: cột theo tài khoản, kéo thả, cây nhóm, trạng thái, thuộc tính và dấu tồn | Đạt phạm vi đã bật; Dự kiến hết hàng chưa có (BE-21) | [product-list-columns.spec.ts](../../tests/ui/product-list-columns.spec.ts), [catalog-filters.spec.ts](../../tests/ui/catalog-filters.spec.ts), [catalog-business-filters.spec.ts](../../tests/ui/catalog-business-filters.spec.ts), [product-catalog.test.ts](../../tests/integration/product-catalog.test.ts) |
+| FE-03 | PRD-AC-18/20/21/23/32/45: đơn vị, quy đổi, nhóm, tạo nhanh, trọng lượng, ảnh và dữ liệu riêng | Đạt hồi quy phần đã bật | [receiving.spec.ts](../../tests/e2e/receiving.spec.ts): tạo nhanh nhóm/thương hiệu/vị trí, kg, HH21 ảnh riêng/PDF, HH23 quy đổi 2 × 6 chai; [group-shared-edit.spec.ts](../../tests/e2e/group-shared-edit.spec.ts); [catalog-settings-http.test.ts](../../tests/integration/catalog-settings-http.test.ts): AC32 và quy đổi; [local-pos-source.test.ts](../../tests/integration/local-pos-source.test.ts): bán theo hệ số và giá lưu |
+
+E2E dùng database riêng hậu tố `_test`, riêng ảnh/PDF dùng bucket thử và Keycloak local; đã dọn cả database/bucket. Còn nghiệm thu chủ shop, cột dự báo và kiểm bán thật/website. Số cột thực tế theo quyết định loại bỏ Kênh bán và phạm vi đã bật, không theo bản đặc tả cũ. Không đổi Schedule.
+
 ## 3. Chi tiết, thẻ kho và dự báo — FT-PROD-005/006/009
 
 - [ ] **HH30** — Chi tiết nội tuyến: chỉ một SKU mở mỗi lúc, có tab Thông tin, Mô tả/ghi chú, Thẻ kho, Tồn kho và Hàng hóa cùng loại khi có biến thể. **Một phần:** đã kiểm thuộc tính, barcode, giá đã lưu, ghi chú, định mức, tồn theo SKU và mở phiếu nhập từ Thẻ kho. Đã kiểm lại điều hướng bằng bàn phím, chỉ mở một SKU và trạng thái tải/lỗi/thử lại; phần dự báo và những thao tác phụ thuộc luồng chưa bật vẫn mở.
 - [x] **HH31** — Xem và sửa mô tả, ghi chú đặt hàng và ghi chú hóa đơn theo SKU. Đã kiểm mở đúng phần ghi chú, lưu SKU A1 giữ nguyên A2, tải lại vẫn thấy nội dung, lỗi lưu giữ nháp và API chặn người thiếu quyền. Bản sao để trống ba trường.
 - [ ] **HH32** — **Đã kiểm chứng phần tồn và định mức.** Tab Tồn kho hiện tồn thực tế, đơn vị cơ bản, hai định mức và trạng thái theo SKU. E2E nhập 5 thỏi cho A1, sửa định mức A1 thành 4–4 và lọc Vượt định mức chỉ ra A1. A2 vẫn tồn 0 và dùng định mức mặc định. Đã kiểm giá vốn bình quân chỉ Admin, giữ nguyên giá 0 và chưa có dữ liệu; Đã nối Khách đặt vào tab Tồn kho theo quyền; dự báo vẫn chưa có nguồn đủ. Chủ shop đã nghiệm thu phần giá vốn trên local ngày 17/12/2026.
 - [ ] **HH33** — **Đã kiểm chứng phần phiếu nhập.** Hiện mã phiếu, loại, thời gian, lượng, tồn trước/sau và nhà cung cấp trong 100 biến động gần nhất theo SKU. Đã kiểm giới hạn, thứ tự khi trùng thời điểm và lịch sử riêng của A1/A2. Đã kiểm đọc thêm các loại biến động đã ghi và giá vốn lịch sử chỉ Admin, đồng nhất với xuất Thẻ kho. Chủ shop đã nghiệm thu phạm vi local ngày 17/12/2026. Đã nối phiếu kiểm đã cân bằng theo quyền đọc từng phiếu. Chặng 33 thêm nguồn hóa đơn/trả tại quầy có bằng chứng kho và tiền, chỉ Admin trên fixture; UI và file xuất dùng cùng quyền. Các chứng từ chưa tích hợp và nghiệp vụ điều chỉnh giá vốn lượng 0 chưa được duyệt vẫn mở.
-- [x] **HH34** — **Chủ shop đã nghiệm thu phần mở chứng từ và xuất Excel/CSV trên bản local ngày 16/12/2026.** Tab và hộp thoại Thẻ kho dùng cùng luồng xuất đúng SKU, tối đa 100 giao dịch nhập mới nhất theo màn hình; bỏ mã phiếu và đối tác ngoài quyền. Có audit và từ chối Thẻ kho rỗng. Thẻ kho đa nguồn/giá vốn vẫn thuộc BE-11/FE-10.
+- [x] **HH34** — **Chủ shop đã nghiệm thu phần mở chứng từ và xuất Excel/CSV trên bản local ngày 16/12/2026.** Tab và hộp thoại Thẻ kho dùng cùng luồng xuất đúng SKU, toàn bộ lịch sử tới 50.000 dòng từ chặng 148 (bản nghiệm thu ngày 16/12 chỉ xuất 100 giao dịch mới nhất); bỏ mã phiếu và đối tác ngoài quyền. Có audit và từ chối Thẻ kho rỗng. Thẻ kho đa nguồn/giá vốn vẫn thuộc BE-11/FE-10.
 - [ ] **HH35** — Tab Hàng hóa cùng loại có mã, tên, giá, tồn và Khách đặt của SKU con. **Một phần đã kiểm chứng:** xem SKU đang mở và các SKU cùng nhóm đang hoạt động, kể cả khi bảng chính lọc còn một mã. Có mã, tên, giá đã lưu, tồn từng SKU và tổng theo đơn vị cơ bản. Tách riêng số SKU chưa gán đơn vị. Đã kiểm cột Khách đặt theo từng SKU con trên nguồn Phiếu đặt local; đã kiểm phần chuyển hóa đơn tại quầy trên fixture; chưa nối Origin/giao hàng.
 - [ ] **HH36** — Dự kiến hết hàng từ lượng bán ròng 30 ngày lịch đã kết thúc, kèm lọc preset/khoảng ngày. **Đã kiểm phần tính 30 ngày lịch, giờ Việt Nam và bộ đọc POS tiền mặt nội bộ. Chưa bật trên giao diện vì nguồn Sales/Return chưa đủ độ phủ.** Công thức ở §17.5.
+
+### Chặng 148 · BE-11 / FE-10 — Thẻ kho (23/12/2026)
+
+Kiểm thử trên máy local với dữ liệu tổng hợp, chưa nghiệm thu chủ shop. UI giữ 100 biến động; xuất đủ lịch sử SKU tối đa 50.000 dòng, quá giới hạn trả 422 EXPORT_ROW_LIMIT, không sinh file hoặc audit thành công. Không thay đổi cờ phát hành.
+
+| Mã | Tiêu chí | Kết quả local | Bằng chứng |
+|---|---|---|---|
+| BE-11 | PRD-AC-11/12: đúng SKU và thứ tự, mở chứng từ theo quyền, giá vốn Admin, XLSX/CSV đầy đủ; BOM, chống công thức và audit | Đạt phần xuất/đọc đang bật; chưa có điều chỉnh giá vốn độc lập | [receipt-history-http.test.ts](../../tests/integration/receipt-history-http.test.ts): 6/6, gồm 101 dòng, đúng ngưỡng 50.000, vượt ngưỡng, Staff và nguồn chứng từ; [local-pos-source.test.ts](../../tests/integration/local-pos-source.test.ts) |
+| FE-10 | PRD-AC-06/11/12: một SKU mở, giữ 100 dòng UI, tải hai format và quyền | Đạt phần đã bật trên bản thử | [product-details-workflow.spec.ts](../../tests/ui/product-details-workflow.spec.ts), [stock-ledger-receipt.spec.ts](../../tests/ui/stock-ledger-receipt.spec.ts), [stock-ledger-export.spec.ts](../../tests/e2e/stock-ledger-export.spec.ts) đạt trên DB thử riêng |
+
+Sinh OpenAPI client, lint, typecheck, build và diff check đạt. Còn dự báo hết hàng (BE-21), quyết định điều chỉnh giá vốn độc lập và kiểm trên môi trường phát hành; không đóng BE-11/FE-10 chỉ vì hồi quy local đạt. Không ghi trạng thái nghiệm thu vào Schedule.
 
 ## 4. Thao tác hàng hóa theo [ADR 0011](../adr/0011-product-deferred-actions.md) — FT-PROD-010
 
@@ -122,6 +145,17 @@ Xem [bằng chứng và điều kiện nghiệm thu từng mục](../archive/sta
 - [x] **HH40** — Đã nghiệm thu local ngày 16/12/2026: xuất XLSX/CSV qua Common Export theo [ADR 0012](../adr/0012-export-and-print.md): toàn bộ SKU khớp bộ lọc, cột đã lưu theo tài khoản và quyền, audit, giới hạn 50.000 SKU. Chưa bật production; hoãn nhập Excel.
 
 Liên kết kênh bán, âm lịch, tích điểm, nhãn hàng, đa kho và quản lý lô/HSD nằm ngoài phạm vi màn này. Chỉ Inventory được ghi biến động tồn.
+
+### Chặng 148 · BE-42 / FE-40 — Ngừng/Kích hoạt, Xóa, Xuất (23/12/2026)
+
+Hồi quy trên database thử, không bật cờ production. [ADR 0011](../adr/0011-product-deferred-actions.md) thay phần PRD-AC-53 cũ: mở Xóa có điều kiện, Ngừng/Kích hoạt và Xuất; In tem và Import vẫn hoãn.
+
+| Mã | Tiêu chí | Kết quả local | Bằng chứng |
+|---|---|---|---|
+| BE-42 | SKU ngừng không bán mới, vẫn nhập/kiểm kho; xóa SKU có chứng từ nháp trả 409; tới 100 SKU/lần, lỗi rollback; xuất theo bộ lọc và quyền, không cắt quá 50.000 | Đạt phần local/thử | [catalog-settings-http.test.ts](../../tests/integration/catalog-settings-http.test.ts): HH37–40, quyền, giới hạn, rollback và audit; [stocktake-drafts.test.ts](../../tests/integration/stocktake-drafts.test.ts): SKU ngừng; [local-pos-source.test.ts](../../tests/integration/local-pos-source.test.ts), [booking-demand.test.ts](../../tests/integration/booking-demand.test.ts): chặn bán SKU ngừng |
+| FE-40 | PRD-AC-53 theo ADR 0011: xác nhận từng SKU/nhóm/hàng loạt; lý do chặn xóa; xuất XLSX/CSV đủ trang | Đạt phần local/thử | [product-business-status.spec.ts](../../tests/e2e/product-business-status.spec.ts), [product-bulk-status.spec.ts](../../tests/e2e/product-bulk-status.spec.ts), [product-delete.spec.ts](../../tests/e2e/product-delete.spec.ts), [product-export.spec.ts](../../tests/e2e/product-export.spec.ts) 4/4 trên DB riêng |
+
+Không sửa hành vi đã đạt hồi quy. Chưa kiểm trên website/Origin và bán, trả trên môi trường thật; không đóng BE-42/FE-40 và không đánh dấu nghiệm thu. Điều kiện phát hành vẫn theo ADR.
 
 ## 5. Nghiệm thu màn
 

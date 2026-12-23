@@ -1,6 +1,6 @@
 import { sql, type Kysely } from 'kysely';
 import { z } from 'zod';
-import { renderExportName, renderTableExport, type ExportFormat } from '../common-export/table-export.js';
+import { exportLimit, renderExportName, renderTableExport, type ExportFormat } from '../common-export/table-export.js';
 import { hasPermission, type Access } from '../identity/permissions.js';
 import type { Schema, StockMovementKind } from '../../platform/db.js';
 import { Problem } from '../../platform/problem.js';
@@ -15,7 +15,7 @@ const movementLabels = {
 } satisfies Record<StockMovementKind, string>;
 export const stockLedgerExportInput = z.strictObject({ format: z.enum(['xlsx', 'csv']) });
 
-export async function readStockLedger(db: Kysely<Schema>, actor: Access & { id: string }, id: string, stocktakeSources = true, posSources = false) {
+export async function readStockLedger(db: Kysely<Schema>, actor: Access & { id: string }, id: string, stocktakeSources = true, posSources = false, scope: 'screen' | 'export' = 'screen') {
   const product = await db.selectFrom('products').select('id').where('id', '=', id)
     .$if(!hasPermission(actor, 'product.inactive.view'), query => query.where('active', '=', true)).executeTakeFirst();
   if (!product) throw new Problem(404, 'PRODUCT_NOT_FOUND', 'Không tìm thấy hàng hóa');
@@ -28,7 +28,7 @@ export async function readStockLedger(db: Kysely<Schema>, actor: Access & { id: 
     .$if(actor.role === 'ADMIN', query => query.select(['unit_cost', 'avg_cost_after']))
     .$if(canReadStocktakes, query => query.select(['document_id', 'document_type', 'line_id', 'product_id', 'warehouse_id']))
     .where('product_id', '=', id)
-    .orderBy('balance_version', 'desc').orderBy('id', 'desc').limit(stockLedgerLimit);
+    .orderBy('balance_version', 'desc').orderBy('id', 'desc').limit(scope === 'export' ? exportLimit + 1 : stockLedgerLimit);
   const movements = await db.selectFrom(recentMovements.as('movement'))
     .leftJoin('purchase_receipt_lines as line', 'line.id', 'movement.receipt_line_id')
     .leftJoin('purchase_receipts as receipt', 'receipt.id', 'line.receipt_id')
@@ -52,6 +52,8 @@ export async function readStockLedger(db: Kysely<Schema>, actor: Access & { id: 
         then jsonb_build_object('id', stocktake.id, 'code', stocktake.code)
       end`.as('stocktake')))
     .orderBy('movement.balance_version', 'desc').orderBy('movement.id', 'desc').execute();
+  if (scope === 'export' && movements.length > exportLimit)
+    throw new Problem(422, 'EXPORT_ROW_LIMIT', 'Thẻ kho vượt quá 50.000 dòng. Không thể xuất toàn bộ lịch sử.');
   const pos = posSources && actor.role === 'ADMIN'
     ? await readPosLedgerSources(db, movements.filter(m => m.kind === 'POS_SALE' || m.kind === 'SALES_RETURN').map(m => m.id))
     : new Map<string, never>();
@@ -87,7 +89,7 @@ function costCell(value: string | null | undefined, format: ExportFormat) {
 
 export async function exportStockLedger(db: Kysely<Schema>, actor: Access & { id: string }, id: string, format: ExportFormat, posSources = false) {
   const rows = await db.transaction().setIsolationLevel('repeatable read')
-    .execute(trx => readStockLedger(trx, actor, id, true, posSources));
+    .execute(trx => readStockLedger(trx, actor, id, true, posSources, 'export'));
   if (rows.length === 0) throw new Problem(422, 'EXPORT_EMPTY', 'Thẻ kho chưa có biến động để xuất.');
   const canSeeCost = actor.role === 'ADMIN';
   const costHeaders = ['Đơn giá vốn', 'Giá vốn sau'];
@@ -100,7 +102,7 @@ export async function exportStockLedger(db: Kysely<Schema>, actor: Access & { id
   ]), 'Thẻ kho');
   await db.insertInto('audit_logs').values({
     actor_id: actor.id, action: 'product.stock_ledger_export', entity_id: id,
-    details: JSON.stringify({ scope: 'stock-ledger', format, filters: { productId: id, limit: stockLedgerLimit }, rowCount: rows.length }),
+    details: JSON.stringify({ scope: 'stock-ledger', format, filters: { productId: id, limit: exportLimit }, rowCount: rows.length }),
   }).execute();
   return { ...file, name: renderExportName('TheKho_ChiTiet', format) };
 }
