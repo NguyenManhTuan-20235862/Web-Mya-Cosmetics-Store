@@ -81,6 +81,15 @@ Căn phải cột số lượng, đơn giá và thành tiền, dùng `font-varia
 
 Ở form phiếu nhập, **Hoàn thành** dùng biến thể chính, **Lưu tạm** dùng biến thể phụ. Chỉ dùng trạng thái **Đã nhập hàng** khi nghiệp vụ xác nhận thành công.
 
+### Hai mẫu trang làm việc
+
+Kiểu dùng chung nằm ở `apps/web/src/styles/work-page.css`. Trang mẫu là Nhà cung cấp (danh sách) và Lập phiếu nhập (form).
+
+- **Danh sách:** `.work-page` gồm `.work-bar` (tên trang, nút Bộ lọc, ô tìm, thao tác, nút tạo) và `.work-body`. Bên trong là `.work-filter` ẩn hiện được và `.work-frame` chứa bảng. `.work-table` giữ tiêu đề cột và hàng tổng `.work-total` khi cuộn. Phân trang dùng `ListPagination` ở đáy khung. Bộ lọc mở sẵn từ `75rem`.
+- **Chi tiết trong bảng:** ô `.work-detail-cell` nằm ngay dưới dòng, có vạch xanh 3 px bên trái, tab ở trên, nút thao tác ở dưới.
+- **Lập phiếu:** bảng hàng bên trái, cột thông tin và tổng tiền bên phải, nút lưu ở đáy cột. Dưới `64rem` xếp một cột, tổng tiền và nút lưu bám đáy màn hình. Dưới `48rem` mỗi dòng hàng thành một thẻ.
+- Từ `48rem` và khi màn đủ cao, trang vừa khít màn hình, chỉ vùng bảng cuộn. Dưới mốc đó cả trang cuộn.
+
 ## 5. Áp dụng và nghiệm thu
 
 - Trong giai đoạn phục dựng từng màn, ưu tiên dựng và duyệt giao diện trên bản xem thử với dữ liệu mẫu. Các điều khiển mới chỉ cần thể hiện hình thức và trạng thái hiển thị. Logic nghiệp vụ, kết nối API và thao tác ghi dữ liệu thật thuộc lượt riêng khi được yêu cầu.

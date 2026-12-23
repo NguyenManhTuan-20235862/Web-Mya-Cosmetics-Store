@@ -358,3 +358,24 @@ test('151.4 supplier source repayment must be voided with reason and confirmatio
  await expect(dialog).toHaveCount(0);await expect(page.getByText('Đã hủy',{exact:true})).toBeVisible();
  expect(writes).toMatchObject([{reason:'Ghi nhầm',confirmed:true}]);
 });
+
+test('filter panel toggles, advanced search closes with Escape, and the header row stays while rows scroll', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  const ctx = await setup(page);
+  ctx.rows.push(...Array.from({ length: 18 }, (_, i) => ({ ...legacy, id: 'row-' + i, name: 'NCC cuộn ' + i })));
+  await page.goto('/purchase/suppliers');
+  const filter = page.getByRole('button', { name: 'Bộ lọc', exact: true });
+  await expect(filter).toHaveAttribute('aria-expanded', 'true');
+  await filter.click();
+  await expect(page.getByLabel('Lọc theo nhóm')).toBeHidden();
+  const advanced = page.getByRole('button', { name: 'Tìm nâng cao' });
+  await advanced.click();
+  await expect(page.getByLabel('Theo ghi chú')).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(page.getByLabel('Theo ghi chú')).toHaveCount(0);
+  await expect(advanced).toBeFocused();
+  const last = supplier(page, 'NCC cuộn 17');
+  await last.scrollIntoViewIfNeeded();
+  await expect(page.getByRole('columnheader', { name: 'Tên nhà cung cấp' })).toBeInViewport();
+  await expect(page.getByRole('button', { name: 'Trang sau' })).toBeInViewport();
+});
