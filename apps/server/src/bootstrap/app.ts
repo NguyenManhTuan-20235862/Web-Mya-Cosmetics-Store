@@ -1,4 +1,5 @@
 import 'reflect-metadata';
+import { randomUUID } from 'node:crypto';
 import { ArgumentsHost, Catch, HttpException, Module, type ExceptionFilter } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { FastifyAdapter, type NestFastifyApplication } from '@nestjs/platform-fastify';
@@ -12,6 +13,7 @@ import { storeLogoPath, storeLogoTypes } from '../modules/store-profile/store-lo
 import { employeeAvatarRoute } from '../modules/identity/employee-avatar.js';
 import { imageLimit } from '../platform/image-validation.js';
 import { keycloakStaffProvider } from '../modules/identity/staff-provider.js';
+import { OriginAuth, type OriginScope } from '../modules/origin-integration/auth.js';
 import { Auth } from '../modules/identity/session.js';
 import type { Config } from '../platform/config.js';
 import type { Schema } from '../platform/db.js';
@@ -65,6 +67,28 @@ export async function createApp(env: Config, db: Kysely<Schema>, storage: Storag
       } else done(null, body);
     });
   const http = adapter.getInstance();
+  const originAuth = new OriginAuth(db, env);
+  // Reserve the machine-only namespace; business controllers are implemented in 157.
+  http.addHook('onRequest', async (request, reply) => {
+    const path=request.url.split('?')[0]!;
+    const prefix='/api/v1/integration/origin';
+    if(!path.startsWith(prefix+'/'))return;
+    const relative=path.slice(prefix.length);
+    const supplied=request.headers['x-request-id'];
+    const requestId=typeof supplied==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iu.test(supplied)?supplied:randomUUID();
+    const scope:OriginScope=relative==='/events'?'events.read':relative==='/reconciliation'?'reconcile.read':
+      relative.startsWith('/orders')?(request.method==='GET'?'orders.read':'orders.write'):'catalog.read';
+    try {
+      const principal=await originAuth.requireOriginIntegration(request,reply,scope);
+      log.info({requestId,clientId:principal.clientId,actorId:principal.actorId,scope,code:'STORE_UNAVAILABLE'},'Origin machine request authenticated');
+    }
+    catch(error) {
+      const problem=error instanceof Problem?error:new Problem(503,'STORE_UNAVAILABLE','Integration unavailable');
+      return reply.code(problem.status).type('application/problem+json').send({status:problem.status,code:problem.code,detail:problem.message,requestId});
+    }
+    // Authorized requests still get no business data until 157.
+    return reply.code(503).type('application/problem+json').send({status:503,code:'STORE_UNAVAILABLE',detail:'Origin endpoints are not active yet',requestId});
+  });
   http.addHook('onRoute', route => {
     if (route.method === 'PUT' && [storeLogoPath,employeeAvatarRoute].includes(route.url)) route.bodyLimit = imageLimit;
   });

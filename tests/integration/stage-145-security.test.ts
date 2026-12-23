@@ -17,7 +17,7 @@ const id=randomUUID();
 type Verb='GET'|'POST'|'PUT'|'PATCH'|'DELETE';
 type App=Awaited<ReturnType<typeof createApp>>;
 const spec=JSON.parse(readFileSync(new URL('../../docs/openapi.yaml',import.meta.url),'utf8')) as {paths:Record<string,Record<string,unknown>>};
-const routes=Object.entries(spec.paths).flatMap(([path,ops])=>Object.keys(ops).filter(m=>/^(get|post|put|patch|delete)$/u.test(m)).map(m=>({method:m.toUpperCase() as Verb,path})));
+const routes=Object.entries(spec.paths).flatMap(([path,ops])=>Object.keys(ops).filter(m=>/^(get|post|put|patch|delete)$/u.test(m) && !path.startsWith('/api/v1/integration/origin/')).map(m=>({method:m.toUpperCase() as Verb,path})));
 let root:ReturnType<typeof makeDb>,db:ReturnType<typeof makeDb>,dev:App,prod:App,storage:Storage;
 let staff:string,admin:string,expired:string;
 const devRegistered:string[]=[],prodRegistered:string[]=[];

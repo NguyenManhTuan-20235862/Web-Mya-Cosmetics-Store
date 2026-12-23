@@ -1,0 +1,20 @@
+# 156.3 — Origin integration infrastructure (DB-13 / SEC-05)
+
+Runtime business endpoints remain unavailable until 157. Deployment flag ORIGIN_INTEGRATION_ENABLED is absent by default, DB settings and individual clients default disabled. No service account secret is required by Store or committed. Configure a confidential Keycloak client per environment with client credentials only, RS256 access tokens, 5-minute lifetime, audience mya-store-integration and explicit scopes. Provision its issuer/client_id/service-account subject in origin_integration_clients with a separately provisioned inactive STAFF user using issuer urn:mya:origin-service. Never share the employee client or enable that technical user's login. Store validates token and the DB allowlist on every request. Browser Origin/cookie requests are denied. Nonlocal issuer requires HTTPS. 30s skew; JWKS cache 5m, 10s cooldown, 3s fetch timeout; verification fails closed. No credentials or raw order payloads in logs.
+
+Migration 098 adds one-to-one variant/product mapping (stable ID survives SKU deletion), scoped order mapping by client and order ID, idempotency key/hash/operation/safe result, settings (nullable explicit warehouse; threshold 5; revision), version per aggregate, transactional outbox and publication watermark, shared token bucket. Rollback rejects populated integration history. No automatic retention/deletion yet: 157 defines cursor/retention and recovery; no deletion of order mappings or idempotency records. Settings revision must invalidate snapshots/force resync or enqueue affected products in 157.
+
+## 157 handoff
+
+- OriginAuth.requireOriginIntegration(request,reply,scope) => {clientId,actorId}. Replace 156.3 namespace placeholder with scoped real controller guards; do not double-charge rate. Guard currently reserves namespace and returns STORE_UNAVAILABLE even after authorized access. No CORS or business data.
+- getOriginSettings(db) returns warehouseId (null if missing/inactive), lowStockThreshold, version, enabled.
+- enqueueOriginEvent(trx,input) requires transaction and strict projection; fills aggregate version and event ID. catalog.changed, catalog.tombstone, order.changed; order requires clientId; projection omits PII, cost, numeric stock; business hook and approved media URL enforcement are 157.
+- relayOriginEvents(db,limit) takes watermark row lock, SKIP LOCKED committed event rows and publishes at most earliest unsent version of each aggregate per batch. Sequence only allocated within publication transaction; rollback cannot leave a hole. Event IDs unique; no network calls while locked. Consumer must read watermark and events in consistent snapshot, filter order client scope, preserve cursor advancement over irrelevant event types. Worker runs relay only with env and DB flags on. No event retention cleanup until 157.
+
+Rate limits shared by DB: catalog/events 60/min burst10, validate/orders 30/min burst5, reconcile 10/min burst2; Retry-After seconds on 429. Reconcile burst2 is a conservative technical default. Incoming correlation header UUID accepted, invalid/missing gets a generated UUID. Global Fastify body bound 256KiB.
+
+## Local fixture
+
+Use dedicated loopback *_test DB and separate disposable Keycloak container from pinned existing image; no production realm. Tests use unique PG schema; isolated Keycloak realm created and removed by test. Run tests/integration/origin-infrastructure.test.ts with TEST_DATABASE_URL and ORIGIN_FIXTURE_ADMIN (random fixture admin password only), Keycloak mapped 127.0.0.1:58023. When fixture env absent PG tests run but real Keycloak test is skipped (not evidence of Keycloak coverage). Test fixture obtains genuine service and interactive tokens, tests expiry, scope and client rejection. 157 still needs actual business endpoint and outbox source hooks tests.
+
+Verified locally: 12/12 combined Origin infrastructure and stage-145 security suites; final 4/4 infrastructure suite with genuine wrong audience/issuer/expired tokens; server typecheck and scoped ESLint passed. No production enablement, no Origin mutation.

@@ -83,7 +83,7 @@ async function lockStaff(trx: Tx, id: string) {
   const employee = await trx.selectFrom('employees').select(['id','active','version']).where('user_id', '=', id).forUpdate().executeTakeFirst();
   const user = await trx.selectFrom('users').select(['role','subject','issuer','active','password_reset_pending','disable_sync_pending','password_reset_restore','password_reset_ticket'])
     .where('id', '=', id).forUpdate().executeTakeFirst();
-  if (!user) throw new Problem(404, 'USER_ACCOUNT_NOT_FOUND', 'Không tìm thấy tài khoản.');
+  if (!user || user.issuer === 'urn:mya:origin-service') throw new Problem(404, 'USER_ACCOUNT_NOT_FOUND', 'Không tìm thấy tài khoản.');
   if (user.role !== 'STAFF') throw new Problem(403, 'OWNER_PROTECTED', 'Không được thay đổi tài khoản chủ shop.');
   return { employee, user };
 }

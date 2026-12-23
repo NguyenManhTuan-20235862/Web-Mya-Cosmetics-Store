@@ -56,6 +56,9 @@ importers:
       fastify:
         specifier: 5.12.10
         version: 5.12.10
+      jose:
+        specifier: 6.2.18
+        version: 6.2.18
       kysely:
         specifier: ^0.28.11
         version: 0.28.20

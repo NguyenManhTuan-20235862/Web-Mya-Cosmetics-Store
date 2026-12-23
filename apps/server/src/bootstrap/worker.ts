@@ -1,5 +1,6 @@
 import { setTimeout as sleep } from 'node:timers/promises';
 import pino from 'pino';
+import { getOriginSettings,relayOriginEvents } from '../modules/origin-integration/outbox.js';
 import { config } from '../platform/config.js';
 import { makeDb } from '../platform/db.js';
 import { Storage } from '../platform/storage.js';
@@ -21,7 +22,8 @@ async function poll() {
     try {
       const legacy=await processPdfJob(db, storage, log);
       const printed=await processPrintJob(db, storage, log);
-      if (!legacy&&!printed) await sleep(800);
+      const relayed=env.ORIGIN_INTEGRATION_ENABLED==='1'&&(await getOriginSettings(db)).enabled?await relayOriginEvents(db):0;
+      if (!legacy&&!printed&&!relayed) await sleep(800);
     } catch (error) {
       log.error({ errorType: error instanceof Error ? error.name : 'Unknown' }, 'Job polling failed');
       await sleep(2_000);

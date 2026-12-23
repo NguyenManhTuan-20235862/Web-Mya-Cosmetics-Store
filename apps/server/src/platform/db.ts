@@ -7,6 +7,16 @@ type Json = ColumnType<unknown, string, string>;
 export type StockMovementKind = 'RECEIPT' | 'STOCKTAKE' | 'POS_SALE' | 'PICKUP' | 'SALES_RETURN' |
   'PURCHASE_RETURN' | 'DELIVERY_RETURN' | 'OPENING';
 export interface Schema {
+  origin_integration_clients: { id: Generated<string>; issuer: string; client_id: string; subject: string; actor_id: string; enabled: Generated<boolean> };
+  origin_integration_settings: { singleton: Generated<boolean>; warehouse_id: Generated<string|null>; low_stock_threshold: Generated<number>; enabled: Generated<boolean>; version: Generated<string> };
+  origin_product_mappings: { origin_variant_id: string; store_product_id: string; created_at: Timestamp };
+  origin_order_mappings: { client_id: string; origin_order_id: string; booking_id: string; created_at: Timestamp };
+  origin_idempotency_keys: { client_id: string; request_key: string; operation: 'CREATE_ORDER'|'CANCEL_ORDER'; input_hash: string; response: Json; created_at: Timestamp };
+  origin_aggregate_versions: { aggregate_kind: 'catalog'|'order'; aggregate_id: string; version: string };
+  origin_outbox: { event_id: Generated<string>; aggregate_kind: 'catalog'|'order'; aggregate_id: string; version: string; event_type: 'catalog.changed'|'catalog.tombstone'|'order.changed'; client_id: string|null; reason: string; projection: Json; occurred_at: Timestamp; sequence: Generated<string|null>; published_at: Generated<Date|null> };
+  origin_relay_state: { singleton: Generated<boolean>; high_watermark: Generated<string> };
+  origin_rate_limits: { client_id: string; bucket: 'catalog'|'orders'|'reconcile'; tokens: string; updated_at: Date };
+
   customers: { id: Generated<string>; code: string; name: string; primary_phone: Generated<string | null>;
     secondary_phone: Generated<string | null>; active: Generated<boolean>; version: Generated<number>; created_by: string; created_at: Timestamp;
     email: Generated<string | null>; gender: Generated<'FEMALE' | 'MALE' | 'OTHER' | null>; birth_date: Generated<string | null>;
