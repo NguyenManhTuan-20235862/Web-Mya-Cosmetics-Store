@@ -116,6 +116,7 @@ test('Employee UI uses real Keycloak credentials, locks/unlocks accounts and cha
     await authenticate(login,username,generated);
     await expect(login.locator('#password')).toBeVisible();
     expect((await staff.cookies(baseURL)).some(cookie=>cookie.name==='mya_session')).toBe(false);
+    await page.getByRole('button',{name:/^Bộ lọc/}).click();
     await page.getByRole('combobox',{name:'Trạng thái',exact:true}).selectOption('inactive');
     await page.getByRole('button',{name:new RegExp('Xem hồ sơ '+name)}).click();
     page.once('dialog',dialog=>void dialog.accept());

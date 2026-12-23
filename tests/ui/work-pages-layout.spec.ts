@@ -178,3 +178,27 @@ test('Tổng quan bản rộng đặt chỉ số trước biểu đồ và hoạ
   expect(activity!.x).toBeGreaterThanOrEqual(revenue!.x + revenue!.width);
   expect(Math.abs(activity!.y - revenue!.y)).toBeLessThanOrEqual(1);
 });
+
+test('Nhân viên ở 768: mở bộ lọc, chuyển trạng thái rồi mở hồ sơ đang khóa', async ({ page }) => {
+  await mock(page);
+  const row = { id: id(30), code: 'NV000001', displayName: 'Đỗ Hội', phone: '0900550122', status: 'INACTIVE', version: 1,
+    account: { id: id(31), username: 'do.hoi', role: 'STAFF', active: false, disablePending: false } };
+  await page.route('**/api/v1/employees?**', route => {
+    const inactive = new URL(route.request().url()).searchParams.get('status') === 'inactive';
+    return route.fulfill({ json: { items: inactive ? [row] : [], total: inactive ? 1 : 0, page: 1, pageSize: 20 } });
+  });
+  await page.route('**/api/v1/employees/' + row.id, route => route.fulfill({ json: row }));
+  await page.setViewportSize({ width: 768, height: 900 });
+  await page.goto('/employees');
+  await expect(page.getByText('Không có nhân viên khớp bộ lọc.', { exact: true })).toBeVisible();
+  const status = page.getByRole('combobox', { name: 'Trạng thái', exact: true });
+  await expect(status).toHaveCount(0);
+  await page.getByRole('button', { name: /^Bộ lọc/ }).click();
+  await status.selectOption('inactive');
+  await page.getByRole('button', { name: /Xem hồ sơ Đỗ Hội/ }).click();
+  const profile = page.getByRole('region', { name: 'Hồ sơ Đỗ Hội', exact: true });
+  await expect(profile.getByText('Đang khóa', { exact: true })).toBeVisible();
+  await expect(profile.getByRole('button', { name: 'Kích hoạt lại', exact: true })).toBeVisible();
+  await status.selectOption('active');
+  await expect(page.getByText('Không có nhân viên khớp bộ lọc.', { exact: true })).toBeVisible();
+});
