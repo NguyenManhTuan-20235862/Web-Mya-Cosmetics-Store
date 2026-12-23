@@ -20,16 +20,17 @@ import './dashboard.css';
 export function Dashboard({ canViewData = true, salesAccountId, stockAccountId, stocktakeAccountId,originAdminAccountId,includeInactiveStock=false }: { includeInactiveStock?:boolean;canViewData?: boolean; salesAccountId?: string; stockAccountId?: string; stocktakeAccountId?: string; originAdminAccountId?:string }) {
   const preview = import.meta.env.DEV && ['dashboard-preview', 'products-preview'].includes(import.meta.env.MODE);
   if (preview) return <DashboardPreview />;
+  const stock = stockAccountId && <StockCounts accountId={stockAccountId} includeInactive={includeInactiveStock} />;
   return (
-    <div className="dashboard">
+    <div className="dashboard dashboard-live">
       <header className="dashboard-heading">
-        <div><h1>Tổng quan</h1><p>Kho trung tâm</p></div>
+        <h1>Tổng quan</h1><p>Kho trung tâm</p>
       </header>
       {originAdminAccountId&&<OriginReconciliationAlert key={originAdminAccountId} accountId={originAdminAccountId}/> }
-      {canViewData && (salesAccountId ? <SalesSummary accountId={salesAccountId}><LiveRevenue accountId={salesAccountId} /><LiveRankings accountId={salesAccountId} /><LiveActivity accountId={salesAccountId} /></SalesSummary> : <p role="status">Chưa có dữ liệu tổng hợp bán hàng.</p>)}
+      {canViewData && (salesAccountId ? <SalesSummary accountId={salesAccountId} between={stock}><LiveRevenue accountId={salesAccountId} /><LiveRankings accountId={salesAccountId} /><LiveActivity accountId={salesAccountId} /></SalesSummary> : <p role="status">Chưa có dữ liệu tổng hợp bán hàng.</p>)}
       {!canViewData && !stockAccountId && !stocktakeAccountId &&
         <p role="status">Bạn chưa được cấp quyền xem dữ liệu tổng quan.</p>}
-      {stockAccountId && <StockCounts accountId={stockAccountId} includeInactive={includeInactiveStock} />}
+      {!(canViewData && salesAccountId) && stock}
       {stockAccountId && <div className="dashboard-grid">
         <StockAlert accountId={stockAccountId} kind="low-stock" />
         <StockAlert accountId={stockAccountId} kind="negative" includeInactive={includeInactiveStock} />
