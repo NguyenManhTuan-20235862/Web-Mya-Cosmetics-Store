@@ -27,15 +27,16 @@ const issuer=`http://127.0.0.1:${ports.kc}/realms/${realm}`,storeUrl=`http://127
 const storageEndpoint=`http://127.0.0.1:${ports.s3}`,bucket='store-fixture',clientIdent='origin-integration-fixture';
 const originDbName='mya_158_'+project.slice(6)+'_test';
 const couponOnly=process.env.ORIGIN_FIXTURE_COUPON_ONLY==='1';
-if(scaleOnly&&couponOnly)throw Error('Scale and coupon-only fixture modes are exclusive');
-const phpEnv={ORIGIN_FIXTURE:'1',MYA_STORE_INTEGRATION_SMOKE:'1',APP_NAME:'Fixture',APP_ENV:'local',APP_KEY:originKey,APP_DEBUG:'false',APP_URL:originUrl,FRONTEND_URL:originFrontendOrigin,
+const browserMode=process.env.ORIGIN_FIXTURE_BROWSER==='1';
+if([scaleOnly,couponOnly,browserMode].filter(Boolean).length>1)throw Error('Scale, coupon-only and browser fixture modes are exclusive');
+const phpEnv={ORIGIN_FIXTURE:'1',MYA_STORE_INTEGRATION_SMOKE:'1',APP_NAME:'Fixture',APP_ENV:'local',APP_KEY:originKey,APP_DEBUG:'false',APP_URL:browserMode?`http://localhost:${ports.origin}`:originUrl,FRONTEND_URL:originFrontendOrigin,
   DB_CONNECTION:'pgsql',DB_HOST:'postgres',DB_PORT:'5432',DB_DATABASE:originDbName,DB_USERNAME:'fixture',DB_PASSWORD:pgPassword,
   REDIS_HOST:'redis',REDIS_PASSWORD:redisPassword,CACHE_STORE:'redis',SESSION_DRIVER:'redis',QUEUE_CONNECTION:'sync',SESSION_SECURE_COOKIE:'false',SESSION_HTTP_ONLY:'true',SESSION_SAME_SITE:'lax',
   MAIL_MAILER:'array',SHOP_NEW_ORDER_EMAIL:'',LOG_CHANNEL:'stderr',LOG_LEVEL:'error',
-  CORS_ALLOWED_ORIGINS:originFrontendOrigin,SANCTUM_STATEFUL_DOMAINS:`localhost:${ports.web},127.0.0.1:${ports.origin}`,
+  CORS_ALLOWED_ORIGINS:originFrontendOrigin,SANCTUM_STATEFUL_DOMAINS:`localhost:${ports.web},localhost:${ports.origin},127.0.0.1:${ports.origin}`,
   FILESYSTEM_DISK:'s3',FILAMENT_FILESYSTEM_DISK:'s3',AWS_ACCESS_KEY_ID:'fixtureadmin',AWS_SECRET_ACCESS_KEY:s3Password,AWS_DEFAULT_REGION:'us-east-1',AWS_BUCKET:'fixture-origin',AWS_EXPORT_BUCKET:'fixture-origin-exports',AWS_REVIEW_BUCKET:'fixture-origin-reviews',AWS_ENDPOINT:'http://minio:9000',AWS_URL:`http://127.0.0.1:${ports.s3}/fixture-origin`,AWS_USE_PATH_STYLE_ENDPOINT:'true',
   STORE_INTEGRATION_ENABLED:'true',STORE_INTEGRATION_BASE_URL:`http://host.docker.internal:${ports.proxy}`,STORE_INTEGRATION_TOKEN_URL:`http://host.docker.internal:${ports.kc}/realms/${realm}/protocol/openid-connect/token`,STORE_INTEGRATION_CLIENT_ID:clientIdent,STORE_INTEGRATION_CLIENT_SECRET:secret,STORE_INTEGRATION_ALLOW_LOCAL_HTTP:'true',
-  STORE_INTEGRATION_SHIPPING_FEE_EXPRESS_VND:'0',STORE_INTEGRATION_SHIPPING_FEE_INNER_CITY_VND:'0',STORE_INTEGRATION_SHIPPING_FEE_PROVINCE_VND:'0',PHP_CLI_SERVER_WORKERS:'4'};
+  STORE_INTEGRATION_SHIPPING_FEE_EXPRESS_VND:'0',STORE_INTEGRATION_SHIPPING_FEE_INNER_CITY_VND:browserMode?'20000':'0',STORE_INTEGRATION_SHIPPING_FEE_PROVINCE_VND:'0',PHP_CLI_SERVER_WORKERS:'4'};
 const compose={services:{
   postgres:{image:'postgres:16.10-alpine',environment:{POSTGRES_DB:originDbName,POSTGRES_USER:'fixture',POSTGRES_PASSWORD:pgPassword},ports:[`127.0.0.1:${ports.pg}:5432`],volumes:['pgdata:/var/lib/postgresql/data'],healthcheck:{test:['CMD-SHELL','pg_isready -U fixture -d '+originDbName],interval:'2s',timeout:'3s',retries:60}},
   redis:{image:'redis:7.4.6-alpine',command:['redis-server','--requirepass',redisPassword],volumes:['redisdata:/data']},
@@ -86,7 +87,7 @@ const createAppChild=(file,env)=>{
 };
 const until=async(fn,ms=120000)=>{const end=Date.now()+ms;while(Date.now()<end){try{const value=await fn();if(value)return value;}catch{}await sleep(500);}throw Error('Fixture readiness timeout');};
 const token=async(iss,params)=>{const response=await fetch(iss+'/protocol/openid-connect/token',{method:'POST',body:new URLSearchParams(params),signal:AbortSignal.timeout(4000)});if(!response.ok)return null;return (await response.json()).access_token;};
-const serverEnv={NODE_ENV:'test',ENABLED_MODULES:'goods,stocktake,sales,reports,origin',APP_ORIGIN:'http://localhost:5173',API_HOST:'127.0.0.1',PORT:String(ports.store),DATABASE_URL:dbUrl.href,OIDC_ISSUER:issuer,OIDC_CLIENT_ID:'fixture-web',OIDC_CLIENT_SECRET:randomUUID(),ORIGIN_INTEGRATION_ENABLED:'1',LOCAL_POS_FIXTURE:'1',S3_ENDPOINT:storageEndpoint,S3_REGION:'us-east-1',S3_BUCKET:bucket,S3_ACCESS_KEY:'fixtureadmin',S3_SECRET_KEY:s3Password,PINO_LEVEL:'silent',WORKER_CONCURRENCY:'1',PATH:process.env.PATH,SystemRoot:process.env.SystemRoot,TEMP:process.env.TEMP,TMP:process.env.TMP,USERPROFILE:process.env.USERPROFILE};
+const serverEnv={NODE_ENV:'test',ENABLED_MODULES:'goods,stocktake,sales,reports,origin',APP_ORIGIN:'http://localhost:5173',API_HOST:'127.0.0.1',PORT:String(ports.store),DATABASE_URL:dbUrl.href,OIDC_ISSUER:issuer,OIDC_CLIENT_ID:'fixture-web',OIDC_CLIENT_SECRET:randomUUID(),ORIGIN_INTEGRATION_ENABLED:'1',S3_ENDPOINT:storageEndpoint,S3_REGION:'us-east-1',S3_BUCKET:bucket,S3_ACCESS_KEY:'fixtureadmin',S3_SECRET_KEY:s3Password,PINO_LEVEL:'silent',WORKER_CONCURRENCY:'1',PATH:process.env.PATH,SystemRoot:process.env.SystemRoot,TEMP:process.env.TEMP,TMP:process.env.TMP,USERPROFILE:process.env.USERPROFILE};
 function readOnly(pool,query,params=[]){if(!/^\s*select\b/iu.test(query)||query.includes(';'))throw Error('Fixture read-only SELECT required');return pool.connect().then(async c=>{try{await c.query('begin read only');const r=await c.query(query,params);await c.query('rollback');return r.rows;}finally{await c.query('rollback').catch(()=>{});c.release();}});}
 try {
   console.log('Disposable project: '+project+(couponOnly?'; coupon-only Origin DB: '+originDbName:'; Store DB: '+storeDbName));
@@ -194,6 +195,14 @@ try {
     injectOriginProjectionDrift:async(id)=>{if(!Object.values(products).some(p=>p.storeId===id))throw Error('Fixture product only');const {rows:[row]}=await originPool.query("update store_catalog_projections set sale_price_vnd=sale_price_vnd+1,projection=jsonb_set(projection,'{salePriceVnd}',to_jsonb((sale_price_vnd+1)::text)) where store_product_id=$1 returning sale_price_vnd::text as price",[id]);return {corruptedPrice:row.price};},
     verifyGuards};
   try {
+    if(browserMode){
+      const front=resolve(originRoot,'frontend'),next=resolve(front,'node_modules/next/dist/bin/next');if(!existsSync(next))throw Error('Install locked Origin frontend dependencies first');
+      const web=spawn(process.execPath,[next,'dev','--hostname','127.0.0.1','--port',String(ports.web)],{cwd:front,env:{...process.env,API_URL:`http://localhost:${ports.origin}/api/v1`,NEXT_PUBLIC_API_URL:`http://localhost:${ports.origin}/api/v1`,STOREFRONT_MODE:'live',NEXT_TELEMETRY_DISABLED:'1'},stdio:['ignore','ignore','ignore'],windowsHide:true});children.push(web);
+      await until(async()=>web.exitCode===null&&(await fetch(originFrontendOrigin+'/products/fixture-race',{signal:AbortSignal.timeout(20000)})).ok,120000);
+      const scenario=await import(pathToFileURL(resolve(front,'tools/e2e/store-origin-browser-scenario.mjs')).href);
+      let polling=true;const poll=async()=>{while(polling){await sleep(15000);if(!polling)break;await fixture.sync().catch(()=>{});}};const pollingTask=poll();
+      try{await scenario.runStoreOriginBrowser(fixture);}finally{polling=false;await pollingTask;}
+    }
     const scenarioPath=scaleOnly?'tests/fixtures/run-origin-scale-scenario.mjs':process.env.ORIGIN_FIXTURE_SCENARIO;
     if(scenarioPath){const scenario=await import(pathToFileURL(resolve(scenarioPath)).href);await scenario.runOriginSystemScenario(fixture);}
     if(process.env.ORIGIN_FIXTURE_FOCUSED==='1')await focusedTool('store-checkout-coupon-fixture.php','PASS durable checkout lost response');
