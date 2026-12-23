@@ -559,7 +559,7 @@ Chủ dự án chốt PM-04. Chi tiết và hệ quả: [ADR 0005](../../docs/ad
 | DEC-WEB-003 | Khách web ghép theo SĐT người nhận: đúng một khách thì gắn, chưa có thì tạo mới, trùng nhiều thì để Khách lẻ kèm cảnh báo; địa chỉ giao lưu snapshot |
 | DEC-WEB-004 | Không giữ hàng cho đơn web. Website chặn đặt khi tồn Store không đủ lúc đặt; thiếu hàng lúc tạo hóa đơn thì nhân viên xử lý với khách. Không override SFB-01 |
 
-Cập nhật 12/12/2026 — Thanh toán, COD và phí giao hàng theo PM-14/[ADR 0013](../../docs/adr/0013-payment-and-cod.md). Nghiệp vụ coupon, trạng thái, hủy và trả đơn web đã chốt tại PM-18/[ADR 0016](../../docs/adr/0016-store-origin-integration-business.md). Phần kỹ thuật còn chờ ARC-07 thiết kế và PM-18 duyệt.
+Cập nhật 12/12/2026 — Thanh toán, COD và phí giao hàng theo PM-14/[ADR 0013](../../docs/adr/0013-payment-and-cod.md). Nghiệp vụ coupon, trạng thái, hủy và trả đơn web đã chốt tại PM-18/[ADR 0016](../../docs/adr/0016-store-origin-integration-business.md). Phần kỹ thuật đã chốt ngày 23/12/2026 (DEC-INT-010–016).
 
 ## Phạm vi go-live — 11/12/2026
 
@@ -680,7 +680,7 @@ Chủ dự án chốt PM-16. Bảng xử lý từng mục: [ADR 0015](../../docs
 
 ## Tích hợp Store–Origin: nghiệp vụ — 12/12/2026
 
-Chủ dự án chốt phần nghiệp vụ của PM-18. Chi tiết: [ADR 0016](../../docs/adr/0016-store-origin-integration-business.md). Phần kỹ thuật chờ ARC-07.
+Chủ dự án chốt phần nghiệp vụ của PM-18. Chi tiết: [ADR 0016](../../docs/adr/0016-store-origin-integration-business.md). Phần kỹ thuật chốt ngày 23/12/2026 (DEC-INT-010–016).
 
 | Mã | Nội dung |
 | --- | --- |
@@ -688,6 +688,13 @@ Chủ dự án chốt phần nghiệp vụ của PM-18. Chi tiết: [ADR 0016](.
 | DEC-INT-007 | 6 trạng thái web ánh xạ từ phiếu đặt/hóa đơn/vận đơn; khách tự hủy khi Chờ xác nhận và chưa trả trước |
 | DEC-INT-008 | Coupon giữ ở Origin, gửi sang Store thành giảm giá toàn phiếu kèm mã trong ghi chú; điểm thưởng tắt |
 | DEC-INT-009 | Thay đổi phản ánh lên web ≤1 phút qua outbox, đối soát mỗi đêm; lúc đặt hàng kiểm trực tiếp tồn và giá với Store, Store không phản hồi thì không nhận đơn |
+| DEC-INT-010 | Origin hỏi Store mỗi 15–30 giây, không webhook |
+| DEC-INT-011 | Xác thực máy–máy bằng Keycloak, tài khoản riêng từng môi trường |
+| DEC-INT-012 | Phải có phí giao mới nhận đơn web; miễn phí gửi rõ 0 |
+| DEC-INT-013 | Trả trước trên web bằng 0 cho tới khi có cổng thanh toán thật |
+| DEC-INT-014 | Coupon trừ lượt khi Store nhận đơn; hủy trước hóa đơn thì trả lại lượt |
+| DEC-INT-015 | SĐT trùng nhiều khách hoặc khách đã ngừng: ghi Khách lẻ kèm cảnh báo |
+| DEC-INT-016 | Ngưỡng Sắp hết do Store giữ, mặc định 5 |
 
 ## Phạm vi 3 báo cáo — 12/12/2026
 
