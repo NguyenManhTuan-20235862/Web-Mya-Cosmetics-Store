@@ -54,14 +54,14 @@ const groups = [
     rule('stocktake.create', 'Tạo và sửa phiếu kiểm nháp của mình', 'stocktake.view'),
   ] },
 ];
-const bookingGroup = { key: 'bookings', label: 'Phiếu đặt (môi trường thử)', permissions: [
+const bookingGroup = { key: 'bookings', label: 'Phiếu đặt', permissions: [
   rule('booking.view', 'Xem phiếu của mình', 'product.view', 'product.saleprice.view'),
   rule('booking.view.others', 'Xem phiếu của người khác', 'booking.view'),
   rule('booking.create', 'Lập và mở phiếu của mình', 'booking.view'),
   rule('booking.edit', 'Sửa phiếu của mình', 'booking.view'),
   rule('booking.cancel', 'Hủy phiếu của mình chưa phát sinh giao dịch', 'booking.view'),
 ] };
-const reportGroup = {key:'dailyReports',label:'Báo cáo cuối ngày (môi trường thử)',permissions:[
+const reportGroup = {key:'dailyReports',label:'Báo cáo cuối ngày',permissions:[
   rule('report.daily.view','Xem chứng từ do mình tạo'),
   rule('report.daily.view.others','Xem chứng từ của người khác','report.daily.view'),
   rule('report.daily.money','Xem số tiền và khoản phải thu','report.daily.view'),
@@ -82,7 +82,7 @@ const allowedCodes = (withBookings: boolean, withReports = withBookings) => new 
   .flatMap(group => group.permissions.map(item => [item.code, item] as const)));
 
 const permissionLabels = new Map(enabledGroups(true).flatMap(group => group.permissions.map(item =>
-  [item.code, `${group.label.replace(' (môi trường thử)', '')}: ${item.label}`] as const)));
+  [item.code, `${group.label}: ${item.label}`] as const)));
 /** Group is included because labels such as "Xem phiếu của mình" repeat across groups. */
 export const permissionLabel = (code: string) => permissionLabels.get(code) ?? code;
 

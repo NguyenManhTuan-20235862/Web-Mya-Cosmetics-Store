@@ -212,7 +212,7 @@ export function BookingWorkspace({ accountId, canCreate, canCancel, canViewCusto
         <BookingDepositPanel key={'deposit:' + booking.id + ':' + booking.version} id={booking.id} version={booking.version} code={booking.code} warehouses={list.data?.cashWarehouses ?? []}
           disabled={put.isPending || cancelId === booking.id} allowCounter={!!booking.canConvert} gross={net}
           onChanged={refresh}
-          onSuccess={async code => { setFailure(''); setMessage('Đã ghi hóa đơn thử ' + code); await refresh(); }} />}
+          onSuccess={async code => { setFailure(''); setMessage('Đã ghi hóa đơn ' + code); await refresh(); }} />}
       {booking.canConvertDelivery && booking.version && !editing && <BookingDelivery key={'delivery:' + booking.id + ':' + booking.version} booking={{ ...booking, version: booking.version }}
         warehouses={list.data?.cashWarehouses ?? []} onSuccess={async code => { setMessage(code); await refresh(); }} />}
       {canSnapshotPrint && booking.status !== 'DRAFT' && <PrintSnapshotLinks kind="BOOKING" id={booking.id} revision={booking.version ?? undefined} />}

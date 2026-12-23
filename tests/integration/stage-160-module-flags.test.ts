@@ -34,7 +34,7 @@ it('only explicit module allowlist opens workspaces; production browser uses the
   for(const name of await readdir(resolve(dist,'assets'))){
    if(!name.endsWith('.js'))continue;
    const bundle=await readFile(resolve(dist,'assets',name),'utf8');
-   for(const marker of ['products-preview','dashboard-preview','2026-11-23','/reports/workspace'])expect(bundle).not.toContain(marker);
+   for(const marker of ['products-preview','dashboard-preview','2026-11-23','/reports/workspace','Lập nhanh theo luồng cũ','ôi trường thử','óa đơn thử'])expect(bundle).not.toContain(marker);
   }
   for(const mode of ['development','test','production'] as const){
    expect(enabledModules({...cfg,NODE_ENV:mode})).toEqual([]);

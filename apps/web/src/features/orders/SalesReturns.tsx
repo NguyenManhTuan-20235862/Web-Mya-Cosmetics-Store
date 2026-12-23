@@ -91,7 +91,7 @@ export function SalesReturns() {
           {fields.map(([key,label])=><label className="field" key={key}>{label}<input type={key==='from'||key==='to'?'date':'text'}
             maxLength={100} value={draft[key]} onChange={e=>setDraft({...draft,[key]:e.target.value})}/></label>)}
           <SellerSelect filter value={draft.sellerId} change={sellerId=>setDraft({...draft,sellerId})}/>
-          <p className="work-hint">Môi trường thử. Chỉ hiển thị phiếu trả theo hóa đơn tại quầy.</p>
+          <p className="work-hint">Chỉ hiển thị phiếu trả theo hóa đơn tại quầy.</p>
           <div className="work-filter-actions"><button className="button" type="submit">Tìm kiếm</button>
             <button className="button secondary" type="button" onClick={()=>{const v={...initial(),from:'',to:''};setDraft(v);setFilters(v);go(1);}}>Xóa bộ lọc</button></div>
         </form>

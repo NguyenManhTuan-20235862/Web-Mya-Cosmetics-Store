@@ -82,7 +82,7 @@ export function InvoiceDirectory({canSettings=false,canSell=true,canDelivery=tru
           type={key==='from'||key==='to'?'date':'text'} maxLength={100} onChange={e=>change({[key]:e.target.value})}/></label>)}
         <SellerSelect filter value={filters.sellerId} change={sellerId=>change({sellerId})}/>
         {used>0&&<button type="button" className="text-link" onClick={()=>change({...base,code:filters.code})}>Xóa bộ lọc</button>}
-        <p className="work-hint">Dữ liệu bán tại quầy trên môi trường thử.</p>
+        <p className="work-hint">Chỉ gồm hóa đơn bán tại quầy.</p>
       </aside>
       <section className="work-frame" aria-label="Danh sách hóa đơn">
         {list.isPending?<p className="work-state" role="status">Đang tải hóa đơn…</p>:

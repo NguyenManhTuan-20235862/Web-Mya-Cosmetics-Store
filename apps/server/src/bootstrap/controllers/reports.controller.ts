@@ -28,7 +28,7 @@ export class ReportsController {
 
 
   private async reportActor(req:FastifyRequest,write=false) {
-    if(!this.localBookingPos)throw new Problem(404,'REPORT_DISABLED','Báo cáo thử chưa được bật.');
+    if(!this.localBookingPos)throw new Problem(404,'REPORT_DISABLED','Báo cáo chưa được bật.');
     if(write)this.auth.checkOrigin(req);
     return this.auth.require(req,'report.daily.view');
   }

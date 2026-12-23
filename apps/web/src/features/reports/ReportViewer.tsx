@@ -125,7 +125,7 @@ export function ReportViewer({accountId,daily=false,canExport=true,canPrint=true
     <header className="work-bar">
       <h1>{!daily?'Báo cáo thử · Report Viewer':mode==='GOODS_SALES'?'Báo cáo hàng hóa':mode.startsWith('SALES_')?'Báo cáo bán hàng':'Báo cáo cuối ngày'}</h1>
       <WorkFilterButton open={open} count={0} controls={panel} onToggle={()=>setOpen(!open)} />
-      <p className="work-hint">{daily?'Đọc chứng từ đã ghi nhận trong môi trường thử. Giờ Việt Nam.':<><strong>Dữ liệu giả lập</strong>. Không phải Báo cáo cuối ngày hoặc số liệu của cửa hàng.</>}</p>
+      <p className="work-hint">{daily?'Đọc chứng từ đã ghi nhận. Giờ Việt Nam.':<><strong>Dữ liệu giả lập</strong>. Không phải Báo cáo cuối ngày hoặc số liệu của cửa hàng.</>}</p>
     </header>
     <div className="work-body">
       <aside className="work-filter" id={panel} hidden={!open} aria-label="Kỳ báo cáo">

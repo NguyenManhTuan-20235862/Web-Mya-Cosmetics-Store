@@ -27,7 +27,7 @@ export class DeliveryController {
   ) {}
 
   private async deliveryAdmin(req: FastifyRequest,writes=false) {
-    if(!this.localBookingPos) throw new Problem(404,'DELIVERY_DISABLED','Giao hàng chỉ bật trên môi trường thử cô lập.');
+    if(!this.localBookingPos) throw new Problem(404,'DELIVERY_DISABLED','Chưa bật module bán hàng.');
     if(writes) this.auth.checkOrigin(req);
     const actor=await this.auth.require(req);
     requireAdmin(actor);

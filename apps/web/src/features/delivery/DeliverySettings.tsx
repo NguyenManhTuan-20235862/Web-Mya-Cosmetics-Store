@@ -29,7 +29,7 @@ export function DeliverySettings() {
   return <div className="goods-settings-layout">
     <SettingsSidebar label="Thiết lập" /><article>
       <header className="page-heading"><p>Thiết lập / Giao hàng</p><h1>Thiết lập Giao hàng</h1>
-        <p>Giao hàng luôn bật trong môi trường thử. Thay đổi chỉ áp dụng khi mở giỏ bán hàng mới.</p></header>
+        <p>Giao hàng luôn bật. Thay đổi chỉ áp dụng khi mở giỏ bán hàng mới.</p></header>
       <SettingsSearch />
       <section aria-labelledby="delivery-default"><h2 id="delivery-default">Chế độ bán mặc định</h2>
         {query.isPending&&<p role="status">Đang tải…</p>}{query.error&&<p role="alert">{query.error.message}</p>}

@@ -66,7 +66,6 @@ function PosCarts({initial,counterOnly=false}:{initial:Mode;counterOnly?:boolean
           onClick={newCart}><ListToolbarIcon name="plus" /></button>
       </nav>
       <div className="pos-links">
-        <span className="pos-trial" title="Môi trường thử, không dùng cho giao dịch cửa hàng.">Môi trường thử<span className="sr-only">, không dùng cho giao dịch cửa hàng.</span></span>
         {locked?<span className="button secondary" aria-disabled="true">Hóa đơn</span>:<Link className="button secondary" to="/orders/invoices">Hóa đơn</Link>}
         {!counterOnly&&!locked&&<Link className="button secondary list-toolbar-icon-button" to="/settings/orders" aria-label="Thiết lập Đơn hàng" title="Thiết lập Đơn hàng"><ListToolbarIcon name="settings" /></Link>}
       </div>

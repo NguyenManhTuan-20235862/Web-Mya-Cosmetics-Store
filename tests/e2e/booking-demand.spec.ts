@@ -69,15 +69,15 @@ test('the isolated cash confirmation reduces demand and on-hand exactly once', a
   await demand('2', 5);
   await page.goto('/orders/bookings');
   const row = page.locator('article').filter({ has: page.getByRole('heading', { name: booking.code + ' · Phiếu đặt mở' }) });
-  await row.getByRole('button', { name: 'Lập hóa đơn thử' }).click();
-  const confirm = row.getByRole('button', { name: 'Xác nhận hóa đơn thử' });
+  await row.getByRole('button', { name: 'Lập hóa đơn', exact: true }).click();
+  const confirm = row.getByRole('button', { name: 'Xác nhận hóa đơn', exact: true });
   await expect(confirm).toBeDisabled();
   await row.getByLabel('Tiền mặt xác nhận (₫)').fill('19000');
   await expect(confirm).toBeDisabled();
   await demand('2', 5);
   await row.getByLabel('Tiền mặt xác nhận (₫)').fill('20000');
   await confirm.click();
-  await expect(page.getByRole('status').filter({ hasText: /Đã ghi hóa đơn thử HD\d+/ })).toBeVisible();
+  await expect(page.getByRole('status').filter({ hasText: /Đã ghi hóa đơn HD\d+/ })).toBeVisible();
   await expect(page.getByRole('heading', { name: booking.code + ' · Đã lập hóa đơn' })).toBeVisible();
   await demand('0', 3);
   await page.reload();
@@ -164,7 +164,7 @@ test('booking retains customer and shipping details after the live profile chang
   await expect(card.getByRole('heading')).toContainText('Phiếu đặt mở');
   const catalog = await page.request.get('/api/v1/product-catalog?q=' + tag);
   expect((await catalog.json()).items[0].skus[0]).toMatchObject({ onHand: 0, bookedQuantity: '1' });
-  await expect(card.getByRole('button', { name: 'Lập hóa đơn thử' })).toHaveCount(0);
+  await expect(card.getByRole('button', { name: 'Lập hóa đơn', exact: true })).toHaveCount(0);
 
   const receipt = await write('purchase-receipts', { supplier: 'Fixture',
     lines: [{ productId: product.id, quantity: 1, unitPriceMinor: '5000' }] });
@@ -173,9 +173,9 @@ test('booking retains customer and shipping details after the live profile chang
   await write('bookings/' + counter.id + '/open', {});
   await page.reload();
   const atCounter = page.locator('article').filter({ has: page.getByRole('heading', { name: new RegExp('^' + counter.code + ' ·') }) });
-  await atCounter.getByRole('button', { name: 'Lập hóa đơn thử' }).click();
+  await atCounter.getByRole('button', { name: 'Lập hóa đơn', exact: true }).click();
   await atCounter.getByLabel('Tiền mặt xác nhận (₫)').fill('10000');
-  await atCounter.getByRole('button', { name: 'Xác nhận hóa đơn thử' }).click();
+  await atCounter.getByRole('button', { name: 'Xác nhận hóa đơn', exact: true }).click();
   await expect(page.getByRole('heading', { name: counter.code + ' · Đã lập hóa đơn' })).toBeVisible();
   await expect(atCounter).toContainText('Đã đổi tên');
   const after = await page.request.get('/api/v1/product-catalog?q=' + tag);

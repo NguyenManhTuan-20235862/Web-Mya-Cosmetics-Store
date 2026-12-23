@@ -35,6 +35,6 @@ export function InvoicePrint() {
         <td>{formatVnd(l.unitPriceVnd)}</td><td>{formatVnd(l.netVnd??String(BigInt(l.unitPriceVnd)*BigInt(l.quantity)))}</td></tr>)}</tbody></table>
       <p><strong>Tổng tiền: {formatVnd(invoice.totalVnd)}</strong></p>
       {invoice.receivableVnd&&<p>Còn phải thu theo hóa đơn: {formatVnd(invoice.receivableVnd)}</p>}
-      <small>Bản thử, không phải hóa đơn điện tử thuế.</small></article>}
+      <small>Không phải hóa đơn điện tử thuế.</small></article>}
   </main>;
 }

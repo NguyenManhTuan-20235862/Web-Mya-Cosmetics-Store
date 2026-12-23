@@ -92,7 +92,7 @@ function PosLedgerDialog({ source }: { source: NonNullable<StockMovement['pos']>
         <Dialog.Overlay className="dialog-overlay" />
         <Dialog.Content className="dialog-content">
           <Dialog.Title>{invoice ? 'Chi tiết hóa đơn tại quầy' : 'Chi tiết trả hàng tại quầy'}</Dialog.Title>
-          <Dialog.Description className="dialog-description">{source.code} · Dòng hàng trên bản thử, chỉ xem.</Dialog.Description>
+          <Dialog.Description className="dialog-description">{source.code} · Dòng hàng, chỉ xem.</Dialog.Description>
           <dl className="product-detail-fields">
             {source.originalCode && <div><dt>Hóa đơn gốc</dt><dd>{source.originalCode}</dd></div>}
             <div><dt>Mã hàng đã lưu</dt><dd>{source.sku}</dd></div>

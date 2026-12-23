@@ -22,7 +22,7 @@ test('Tải lại phiếu và cọc khác phiên bản trước khi thu phần c
   const path = '**/api/v1/bookings/' + id + '/confirm-local-pos';
   await page.route(path, route => route.fulfill({ json: { code: 'HD000123' } }));
   await page.goto('/orders/bookings');
-  const invoice = page.getByRole('button', { name: 'Lập hóa đơn thử' });
+  const invoice = page.getByRole('button', { name: 'Lập hóa đơn', exact: true });
   await expect(page.getByText(/Phiếu đặt và tiền cọc khác phiên bản/)).toBeVisible();
   await expect(invoice).toHaveCount(0);
   await expect(page.getByLabel('Xử lý cọc')).toHaveCount(0);
@@ -31,7 +31,7 @@ test('Tải lại phiếu và cọc khác phiên bản trước khi thu phần c
   await invoice.click();
   expect(depositReads).toBeGreaterThan(1);
   const cash = page.getByLabel('Tiền mặt xác nhận');
-  const confirm = page.getByRole('button', { name: 'Xác nhận hóa đơn thử' });
+  const confirm = page.getByRole('button', { name: 'Xác nhận hóa đơn', exact: true });
   await cash.fill('30000');
   await expect(page.getByText(/Nhập đúng số tiền còn phải thu/)).toBeVisible();
   await expect(confirm).toBeDisabled();

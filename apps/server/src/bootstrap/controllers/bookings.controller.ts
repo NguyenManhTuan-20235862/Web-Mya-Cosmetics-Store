@@ -61,7 +61,7 @@ export class BookingsController {
 
   @Post('api/v1/bookings/:id/confirm-local-pos') @HttpCode(200)
   async confirmBookingPos(@Req() req: FastifyRequest, @Param('id') id: string, @Body() body: unknown) {
-    if (!this.localBookingPos) throw new Problem(404, 'FEATURE_UNAVAILABLE', 'Chưa bật hóa đơn thử.');
+    if (!this.localBookingPos) throw new Problem(404, 'FEATURE_UNAVAILABLE', 'Chưa bật module bán hàng.');
     this.auth.checkOrigin(req);
     const actor = await this.auth.require(req, 'booking.view', 'product.view', 'product.saleprice.view');
     requireAdmin(actor);
