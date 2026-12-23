@@ -92,3 +92,18 @@
 **Lưu ý mapping:** Schedule là nguồn chính cho mã việc: BE-14/FE-12 = Đặt hàng; BE-35/FE-32 = Thiết lập Khách; BE-15/FE-13 = Hóa đơn/POS; BE-16/FE-14 = Vận đơn/Giao hàng; BE-37/FE-34 = Thiết lập Giao hàng. Không dùng nhầm nhóm tiêu đề của matrix 152 làm mã việc Schedule.
 
 **Bằng chứng nguồn:** docs/progress/stage-152-close-evidence.md, stage-152-1-ci-e2e.md, stage-152-sales-acceptance-matrix.md, stage-150-acceptance-matrix.md, stage-149-ret-ac-matrix.md; ADR 0021 quyết định 152–153; ghi chú từng dòng Schedule. Kết quả trước 153 phải được bổ sung bằng kết quả final SHA/CI trong review cuối; bản này mở để cập nhật sau khi các agent xong.
+
+## Kết quả hợp nhất local trước mở PR (23/12/2026)
+
+Theo quyết định mới của chủ dự án, nhánh 153 kế thừa `a949898` (#67 chưa merge), không thay đổi nhánh 152 hay main. CI #67 chính commit `a949898` đã thành công lúc 12:02 VN. Thêm 095 dự báo và 096 người bán; 093 của chủ dự án giữ nguyên, 094 không cần. Không ghi dữ liệu thật hoặc bật production.
+
+| Việc | Kết quả kiểm local | Còn mở |
+|---|---|---|
+| 153.1 BE-19/FE-17/API-04 | `seller-snapshots.test.ts` 3/3, `seller-workspace.spec.ts` 1/1 trong booking E2E; snapshot ID/tên, lịch sử, quyền, audit và race với phiếu trả đã kiểm. | AC-EMP-34 phần báo cáo tổng hợp người bán và lọc nhiều người bán chưa đủ; chuyển phạm vi báo cáo sau. Optimistic check theo ID hiện tại không phát hiện ABA, UI tải lại khi 409. |
+| 153.2 BE-20/FE-18 | DEC-153-002 tại ADR 0021; cùng công thức Tổng quan/Cuối ngày, 100k+20k thu 60k hai lần = 50k+50k; test chia lẻ, cọc, hoàn và nợ hãng. 58 AC có kết luận: 45 Đạt local, 12 Chưa đạt, 1 Hoãn. | AC-DASH-043 xếp hạng tiền hàng nhiều SKU có cấn nợ cấp hóa đơn thiếu phân bổ cấp dòng: trả N/A; không bịa số. Các tooltip/ca thiếu chứng minh ghi tại matrix. |
+| 153.3 BE-21/FE-02/FE-10 | `product-forecast-http.test.ts` 3/3, UI `product-forecast.spec.ts`; PRD-AC-51/52 các ca công thức và dữ liệu nguồn được kiểm. Benchmark 10.000 SKU 20 request/path (app.inject) p95 49,50 ms danh sách; 42,72 ms lọc ngày. | Coverage được xác minh rõ ràng mới tính; thực tế chưa nhập DATA-01, lịch sử chưa đủ hiển thị N/A. Không suy từ benchmark synthetic thành thông lượng production. |
+| 153.4 REV-03/PM-17 | Bảng 40 dòng và 13 mã chờ nghiệm thu ở trên. Review nội bộ đã phát hiện và sửa race/quyền người bán, proof thu COD và phân bổ khi thiếu nguồn, thiếu event/return link dự báo, vòng module booking–sales. | Review chính thức trên PR và CI chuẩn còn chờ; không đổi Schedule hoặc tự nghiệm thu owner. |
+
+**Cổng hợp nhất:** OpenAPI/client sinh lại khớp, typecheck 3 workspace, lint, build đạt (cảnh báo Vite bundle >500 kB). Unit **99/99** (27 file). Integration **60/60** (7 file: seller-snapshots, product-forecast-http, delivery-workspace, report-basis, invoice-pos, carrier-shortfall-migration, print-snapshots). Chromium UI mock **22/22** (dashboard, product-forecast, product-list-columns). E2E live booking/POS/cashbook/seller **6/6**, TEST-05 **1/1**, không skip; system fixture SQL tồn 9, nợ NCC 150.000, quỹ 25.000, COD trả/hoàn 27.000 VND. Chưa chạy hết 50 E2E trên local (CI có cổng phủ định danh toàn bộ). Mọi DB kiểm thử này được tạo mới localhost và dọn đúng tên sau khi chạy.
+
+**Bàn giao:** PR riêng kế thừa 152 để diff review chỉ gồm 153. Không merge #67 hoặc PR 153; sau khi 152 được chủ dự án review/merge, review lại cơ sở PR 153 và CI. PM-17 chủ dự án quyết định nghiệm thu dựa trên bằng chứng và các mục còn mở.
