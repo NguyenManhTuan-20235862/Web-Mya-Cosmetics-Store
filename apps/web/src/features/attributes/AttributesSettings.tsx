@@ -87,8 +87,8 @@ export function AttributesSettings({ canManage }: { canManage: boolean }) {
         <p className="card" role="status">Không tìm thấy thuộc tính phù hợp.</p>
       )}
       {visible.length > 0 && (
-        <div className="table-scroll" role="region" aria-label="Danh mục thuộc tính" tabIndex={0}>
-          <table className="data-table units-table attributes-table">
+        <div className="work-inset" role="region" aria-label="Danh mục thuộc tính" tabIndex={0}>
+          <table className="work-table units-table attributes-table">
             <thead><tr><th scope="col">Tên thuộc tính</th>{canManage && <th scope="col">Thao tác</th>}</tr></thead>
             <tbody>{visible.map(attribute => (
               <tr key={attribute.id}>

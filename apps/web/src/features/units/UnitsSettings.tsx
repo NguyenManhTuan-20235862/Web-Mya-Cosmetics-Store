@@ -70,8 +70,8 @@ export function UnitsSettings() {
       )}
       {units.data?.length === 0 && <p className="card">Chưa có đơn vị tính.</p>}
       {!!units.data?.length && (
-        <div className="table-scroll" role="region" aria-label="Danh mục đơn vị tính" tabIndex={0}>
-          <table className="data-table units-table">
+        <div className="work-inset" role="region" aria-label="Danh mục đơn vị tính" tabIndex={0}>
+          <table className="work-table units-table">
             <thead><tr><th scope="col">Tên đơn vị tính</th><th scope="col" className="numeric">Số SKU</th><th scope="col">Thao tác</th></tr></thead>
             <tbody>{units.data.map(unit => (
               <tr key={unit.id}>

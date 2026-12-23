@@ -1,6 +1,1 @@
 @import '../attributes/goods-settings.css';
-
-.goods-settings-layout.currency-settings-layout { grid-template-columns: 180px minmax(0, 1fr); }
-@media (max-width: 800px) {
-  .goods-settings-layout.currency-settings-layout { grid-template-columns: minmax(0, 1fr); }
-}

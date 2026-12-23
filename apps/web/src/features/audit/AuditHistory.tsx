@@ -1,3 +1,5 @@
+import '../attributes/goods-settings.css';
+import './audit-history.css';
 import {useState,Fragment} from 'react';
 import {useQuery,useMutation,useQueryClient} from '@tanstack/react-query';
 import {api} from '@mya/api-client';
@@ -42,10 +44,11 @@ export function AuditHistory({accountId}:{accountId:string}){
   setDraft({...draft,from:bounds[0]!,to:bounds[1]!});
  }
  function apply(next:typeof draft){setFilter(next);setPage(1);open(undefined);}
- return <div className="card"><SettingsSidebar label="Thiết lập dữ liệu"/><section aria-labelledby="audit-title"><h1 id="audit-title">Lịch sử thao tác</h1>
+ return <div className="goods-settings-layout"><SettingsSidebar label="Thiết lập dữ liệu"/><article className="audit-history" aria-labelledby="audit-title">
+ <header className="page-heading"><p>Thiết lập / Dữ liệu</p><h1 id="audit-title">Lịch sử thao tác</h1></header>
  <p>Nhật ký chỉ đọc. Các trường nhạy cảm được ẩn; lịch sử cũ chưa có tên snapshot dùng tên hiện tại.</p>
- <button className="button secondary" type="button" aria-expanded={filtersOpen} onClick={()=>setFiltersOpen(!filtersOpen)}>{filtersOpen?'Đóng':'Lọc'}</button>{' '}
- <button className="button secondary" onClick={()=>void result.refetch()}>Tải lại</button>
+ <div className="actions"><button className="button secondary" type="button" aria-expanded={filtersOpen} onClick={()=>setFiltersOpen(!filtersOpen)}>{filtersOpen?'Đóng':'Lọc'}</button>
+ <button className="button secondary" onClick={()=>void result.refetch()}>Tải lại</button></div>
  {filtersOpen&&<form className="form-fields" onSubmit={e=>{e.preventDefault();apply(draft);}}>
  <label className="field">Tìm kiếm<input value={draft.q} maxLength={100} onChange={e=>setDraft({...draft,q:e.target.value})}/></label>
  <label className="field">Thời gian<select value={preset} onChange={e=>pickPreset(e.target.value)}><option value="today">Hôm nay</option><option value="yesterday">Hôm qua</option><option value="week">7 ngày qua</option><option value="month">Tháng này</option><option value="previous">Tháng trước</option><option value="all">Toàn thời gian</option><option value="custom">Tùy chỉnh</option></select></label>
@@ -54,12 +57,12 @@ export function AuditHistory({accountId}:{accountId:string}){
  <label className="field">Tính năng<select multiple value={draft.feature} onChange={e=>setDraft({...draft,feature:values(e)})}>{[...new Set(result.data?.actions.map(a=>a.feature))].map(f=><option key={f} value={f}>{featureLabel(f)}</option>)}</select></label>
  <label className="field">Thao tác<select multiple value={draft.action} onChange={e=>setDraft({...draft,action:values(e)})}>{result.data?.actions.map(a=><option key={a.action} value={a.action}>{actionLabel(a.action)}</option>)}</select></label>
  <button className="button" disabled={!!draft.from&&!!draft.to&&draft.from>draft.to}>Áp dụng</button><button className="button secondary" type="button" onClick={()=>{const fresh=initial();setDraft(fresh);setPreset('today');apply(fresh);}}>Đặt lại</button></form>}
- <details><summary>Tùy chỉnh cột</summary>{(Object.keys(labels) as Column[]).map(key=><label key={key}><input type="checkbox" checked={columns.includes(key)} disabled={prefs.isPending||save.isPending||(columns.includes(key)&&columns.length===1)} onChange={()=>save.mutate(columns.includes(key)?columns.filter(x=>x!==key):[...columns,key])}/>{labels[key]}</label>)}{save.error&&<p role="alert">{save.error.message}</p>}</details>
+ <details><summary>Tùy chỉnh cột</summary>{(Object.keys(labels) as Column[]).map(key=><label key={key} className="work-choice"><input type="checkbox" checked={columns.includes(key)} disabled={prefs.isPending||save.isPending||(columns.includes(key)&&columns.length===1)} onChange={()=>save.mutate(columns.includes(key)?columns.filter(x=>x!==key):[...columns,key])}/>{labels[key]}</label>)}{save.error&&<p role="alert">{save.error.message}</p>}</details>
  {result.isPending&&<p role="status">Đang tải lịch sử.</p>}{result.error&&<p role="alert">{result.error.message}</p>}
  {result.data&&<><p>{result.data.total} thao tác.</p><label className="field">Dòng mỗi trang<select value={size} onChange={e=>{setSize(Number(e.target.value) as typeof size);setPage(1);open(undefined);}}>{[10,20,50,100].map(n=><option key={n}>{n}</option>)}</select></label>
- <div style={{overflowX:'auto'}}><table><thead><tr>{columns.map(c=><th key={c}>{labels[c]}</th>)}</tr></thead><tbody>{result.data.items.map(r=>{
+ <div className="work-inset" role="region" aria-label="Bảng lịch sử thao tác" tabIndex={0}><table className="work-table"><thead><tr>{columns.map(c=><th key={c}>{labels[c]}</th>)}</tr></thead><tbody>{result.data.items.map(r=>{
  const cells:Record<Column,string>={actor:r.actor+(r.actorSnapshot?'':' (Tên hiện tại)'),feature:featureLabel(r.feature),time:date.format(new Date(r.at)),detail:r.entityId,action:actionLabel(r.action),ip:'Chưa ghi nhận'};
  return <Fragment key={r.id}><tr>{columns.map((c,i)=><td key={c}>{i===0?<button className="text-link" type="button" aria-expanded={opened===r.id} onClick={()=>open(opened===r.id?undefined:r.id)}>{cells[c]}</button>:cells[c]}</td>)}</tr>{opened===r.id&&<tr><td colSpan={columns.length}><p>{actionLabel(r.action)} · {r.entityId}</p>{detail(r.details)}</td></tr>}</Fragment>;})}</tbody></table></div>
- {!result.data.items.length&&<p>Không có thao tác khớp bộ lọc.</p>}<button className="button secondary" disabled={page===1} onClick={()=>{setPage(page-1);open(undefined);}}>Trang trước</button>{' '}<button className="button secondary" disabled={page*size>=result.data.total} onClick={()=>{setPage(page+1);open(undefined);}}>Trang sau</button></>}
- </section></div>;
+ {!result.data.items.length&&<p>Không có thao tác khớp bộ lọc.</p>}<div className="actions"><button className="button secondary" disabled={page===1} onClick={()=>{setPage(page-1);open(undefined);}}>Trang trước</button><button className="button secondary" disabled={page*size>=result.data.total} onClick={()=>{setPage(page+1);open(undefined);}}>Trang sau</button></div></>}
+ </article></div>;
 }
