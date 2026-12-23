@@ -1,4 +1,7 @@
 import {sql,type Kysely} from 'kysely';
+import {vietQrBankCodesV1} from '../src/modules/documents/vietqr.js';
+// V1 is immutable; a future catalogue change requires a forward migration.
+const bankFilterV1="bank_code in ("+vietQrBankCodesV1.map(code=>"'"+code+"'").join(',')+")";
 export async function up(db:Kysely<unknown>){
  await sql`create table delivery_carrier_shortfalls (
    id uuid primary key,shipment_id uuid not null unique references shipments(id),actor_id uuid not null references users(id),request_id uuid not null,input_hash text not null,
@@ -21,6 +24,9 @@ export async function up(db:Kysely<unknown>){
    labelled:=replace(revised,$old$jsonb_build_object('label','Còn phải thu (COD)','amount',outstanding::text)$old$,
      $new$jsonb_build_object('label',case when exists(select 1 from delivery_carrier_shortfalls d where d.shipment_id=row_data.shipment_id) then 'Nợ hãng còn phải thu' else 'Còn phải thu (COD)' end,'amount',outstanding::text)$new$);
    if labelled=revised then raise exception 'Delivery print label mismatch'; end if;
+   -- 088 is historical and must not be edited. Re-install its live filter from the frozen canonical V1.
+   if regexp_count(labelled,$bank$bank_code in [(][^)]*[)]$bank$)<>1 then raise exception 'VietQR bank source mismatch'; end if;
+   labelled:=regexp_replace(labelled,$bank$bank_code in [(][^)]*[)]$bank$,$canonical$${sql.raw(bankFilterV1)}$canonical$);
    execute format('comment on table delivery_carrier_shortfalls is %L',original);execute labelled;
  end $$;
  create function refresh_carrier_shortfall_print() returns trigger language plpgsql as $$
