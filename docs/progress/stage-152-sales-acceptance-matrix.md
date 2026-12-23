@@ -10,7 +10,7 @@ Baseline fd47bde; bằng chứng test hiện hành, chưa phải biên bản ngh
 
 | AC/TC | Kết luận | Bằng chứng / lỗi còn lại |
 |---|---|---|
-| CUS-AC001 / CUS-TC001 | Chưa đạt | Thiếu kiểm chứng riêng toàn bộ điều kiện (không kết luận chức năng hỏng): Danh sách có 25 khách active và 1 inactive; Vào trang; 20 dòng mới nhất, inactive ẩn, tổng 25 khách. |
+| CUS-AC001 / CUS-TC001 | Đạt | `tests/integration/customer-directory-http.test.ts` — CUS-AC001 defaults to newest 20 active customers and counts the entire matching set; `tests/ui/customer-directory.spec.ts` — authorized Staff can filter, recover from error, page and open a private profile inline (initial/reset active). |
 | CUS-AC002 / CUS-TC002 | Chưa đạt | Thiếu kiểm chứng riêng toàn bộ điều kiện (không kết luận chức năng hỏng): Đã chọn dòng trang 1; Qua trang 2, đổi lọc; Giữ khi qua trang, xóa khi đổi lọc. |
 | CUS-AC003 / CUS-TC003 | Chưa đạt | Thiếu kiểm chứng riêng toàn bộ điều kiện (không kết luận chức năng hỏng): Hai dòng khách; Mở lần lượt; Chỉ một inline, mặc định Thông tin. |
 | CUS-AC004 / CUS-TC004 | Đạt | `tests/ui/customer-directory.spec.ts` — authorized Staff can filter, recover from error, page and open a private profile inline; API `customer-directory-http.test.ts` — finds Vietnamese names and codes, treats wildcard characters as literal, and paginates results. |
@@ -369,14 +369,14 @@ Baseline fd47bde; bằng chứng test hiện hành, chưa phải biên bản ngh
 | AC-CASH-002 / TC-CASH-002 | Chưa đạt | Thiếu kiểm chứng riêng toàn bộ điều kiện (không kết luận chức năng hỏng): Tổng quỹ; Tiền mặt 10m, bank 5m; Chọn Tổng quỹ; Tồn 15m; không phải quỹ ghi phiếu. |
 | AC-CASH-003 / TC-CASH-003 | Chưa đạt | Thiếu kiểm chứng riêng toàn bộ điều kiện (không kết luận chức năng hỏng): KPI mẫu; O=0, thu 9.907m, chi 9.907m; Tải kỳ; O=0; I=9.907m; E=−9.907m; C=0. |
 | AC-CASH-004 / TC-CASH-004 | Chưa đạt | Thiếu kiểm chứng riêng toàn bộ điều kiện (không kết luận chức năng hỏng): Quỹ đầu kỳ; Thu 500k trước kỳ, chi 100k trong kỳ; Xem kỳ; O=500k, C=400k. |
-| AC-CASH-005 / TC-CASH-005 | Chưa đạt | Thiếu chức năng — `CashbookDirectory.tsx`: bộ lọc tài khoản/q/ngày/hướng tiền, không có lọc người tạo, ghi chú nâng cao, tùy chọn sao/cột/selection, loại thu chi/hạch toán hoặc sửa ghi chú; 152.2 BE-18 chỉnh một phần. |
+| AC-CASH-005 / TC-CASH-005 | Chưa đạt | Thiếu chức năng: bộ lọc theo người tạo chưa có. `cashbook-category-export.test.ts` đã kiểm lọc loại thu chi không đổi KPI, chưa chứng minh bộ lọc actor. |
 | AC-CASH-006 / TC-CASH-006 | Đạt | `tests/integration/cashbook-workspace.test.ts` — posts/replays an exact transfer and reverses both legs without duplicating money |
 | AC-CASH-007 / TC-CASH-007 | Chưa đạt | Thiếu chức năng — `CashbookDirectory.tsx`: bộ lọc tài khoản/q/ngày/hướng tiền, không có lọc người tạo, ghi chú nâng cao, tùy chọn sao/cột/selection, loại thu chi/hạch toán hoặc sửa ghi chú; 152.2 BE-18 chỉnh một phần. |
 | AC-CASH-008 / TC-CASH-008 | Chưa đạt | Thiếu kiểm chứng riêng toàn bộ điều kiện (không kết luận chức năng hỏng): Loại chứng từ; Có thu và chi; Bỏ hết lựa chọn loại; Hiện cả thu chi. |
 | AC-CASH-009 / TC-CASH-009 | Chưa đạt | Thiếu chức năng — `CashbookDirectory.tsx`: bộ lọc tài khoản/q/ngày/hướng tiền, không có lọc người tạo, ghi chú nâng cao, tùy chọn sao/cột/selection, loại thu chi/hạch toán hoặc sửa ghi chú; 152.2 BE-18 chỉnh một phần. |
 | AC-CASH-010 / TC-CASH-010 | Chưa đạt | Thiếu kiểm chứng riêng toàn bộ điều kiện (không kết luận chức năng hỏng): Phân trang; Có 51 phiếu; Chọn 20, sang trang; 20 dòng mặc định, số liệu toàn tập. |
 | AC-CASH-011 / TC-CASH-011 | Chưa đạt | Thiếu chức năng — `CashbookDirectory.tsx`: bộ lọc tài khoản/q/ngày/hướng tiền, không có lọc người tạo, ghi chú nâng cao, tùy chọn sao/cột/selection, loại thu chi/hạch toán hoặc sửa ghi chú; 152.2 BE-18 chỉnh một phần. |
-| AC-CASH-012 / TC-CASH-012 | Chưa đạt | Thiếu chức năng — `CashbookDirectory.tsx`: bộ lọc tài khoản/q/ngày/hướng tiền, không có lọc người tạo, ghi chú nâng cao, tùy chọn sao/cột/selection, loại thu chi/hạch toán hoặc sửa ghi chú; 152.2 BE-18 chỉnh một phần. |
+| AC-CASH-012 / TC-CASH-012 | Đạt | `tests/ui/cashbook-category-export.spec.ts` — cashbook selection survives paging, exports only chosen vouchers and clears on filter; `tests/integration/cashbook-category-export.test.ts` — keeps category history, filters without changing totals, exports selected vouchers across pages. |
 | AC-CASH-013 / TC-CASH-013 | Chưa đạt | Thiếu chức năng — `CashbookDirectory.tsx`: bộ lọc tài khoản/q/ngày/hướng tiền, không có lọc người tạo, ghi chú nâng cao, tùy chọn sao/cột/selection, loại thu chi/hạch toán hoặc sửa ghi chú; 152.2 BE-18 chỉnh một phần. |
 | AC-CASH-014 / TC-CASH-014 | Chưa đạt | Thiếu kiểm chứng riêng toàn bộ điều kiện (không kết luận chức năng hỏng): Inline; Hai phiếu; Mở lần lượt; Chỉ một inline. |
 | AC-CASH-015 / TC-CASH-015 | Chưa đạt | Thiếu kiểm chứng riêng toàn bộ điều kiện (không kết luận chức năng hỏng): Thu tiền mặt; Đủ dữ liệu, thực nhận 100k; Lưu; Một phiếu thu +100k. |
@@ -390,7 +390,7 @@ Baseline fd47bde; bằng chứng test hiện hành, chưa phải biên bản ngh
 | AC-CASH-023 / TC-CASH-023 | Chưa đạt | Thiếu kiểm chứng riêng toàn bộ điều kiện (không kết luận chức năng hỏng): Lưu & In; Phiếu hợp lệ; Lưu & In rồi Cancel print; Phiếu vẫn tồn tại đúng một lần. |
 | AC-CASH-024 / TC-CASH-024 | Chưa đạt | Thiếu chức năng — `CashbookDirectory.tsx`: bộ lọc tài khoản/q/ngày/hướng tiền, không có lọc người tạo, ghi chú nâng cao, tùy chọn sao/cột/selection, loại thu chi/hạch toán hoặc sửa ghi chú; 152.2 BE-18 chỉnh một phần. |
 | AC-CASH-025 / TC-CASH-025 | Chưa đạt | Thiếu chức năng — `CashbookDirectory.tsx`: bộ lọc tài khoản/q/ngày/hướng tiền, không có lọc người tạo, ghi chú nâng cao, tùy chọn sao/cột/selection, loại thu chi/hạch toán hoặc sửa ghi chú; 152.2 BE-18 chỉnh một phần. |
-| AC-CASH-026 / TC-CASH-026 | Chưa đạt | Thiếu chức năng — `CashbookDirectory.tsx`: bộ lọc tài khoản/q/ngày/hướng tiền, không có lọc người tạo, ghi chú nâng cao, tùy chọn sao/cột/selection, loại thu chi/hạch toán hoặc sửa ghi chú; 152.2 BE-18 chỉnh một phần. |
+| AC-CASH-026 / TC-CASH-026 | Chưa đạt | `cashbook-category-export.test.ts` đã chứng minh loại đã ngừng không thể dùng mới và tên snapshot giữ nguyên; thiếu ca trực tiếp thử xóa loại hệ thống có lịch sử. |
 | AC-CASH-027 / TC-CASH-027 | Chưa đạt | `tests/integration/invoice-pos.test.ts` — records only confirmed invoice receivable, with no synthetic cash receipt; còn thiếu chứng minh toàn bộ điều kiện. |
 | AC-CASH-028 / TC-CASH-028 | Chưa đạt | `tests/integration/invoice-pos.test.ts` — records only confirmed invoice receivable, with no synthetic cash receipt; còn thiếu chứng minh toàn bộ điều kiện. |
 | AC-CASH-029 / TC-CASH-029 | Chưa đạt | `tests/integration/supplier-debt.test.ts` — 149.3: unpaid, partial and full bank receipts then purchase return and referenced manual refund reconcile; còn thiếu chứng minh toàn bộ điều kiện. |
@@ -414,7 +414,7 @@ Baseline fd47bde; bằng chứng test hiện hành, chưa phải biên bản ngh
 | AC-CASH-047 / TC-CASH-047 | Chưa đạt | Thiếu kiểm chứng riêng toàn bộ điều kiện (không kết luận chức năng hỏng): Hủy thiếu lý do; Phiếu ghi nhầm; Hủy không lý do; Chặn. |
 | AC-CASH-048 / TC-CASH-048 | Đạt | `tests/integration/cashbook-workspace.test.ts` — allocates yesterday's deposit but only receives the remaining cash on invoice day (direct void of source deposit rejected). |
 | AC-CASH-049 / TC-CASH-049 | Chưa đạt | `tests/integration/customer-debt-reversal.test.ts` — voids a manually collected receipt exactly once, reverses original allocations and unapplied credit, and protects funds and returns; còn thiếu chứng minh toàn bộ điều kiện. |
-| AC-CASH-050 / TC-CASH-050 | Chưa đạt | 152.2 BE-18/FE-16 riêng: cần kết quả xuất chọn qua trang trên stack 152. |
+| AC-CASH-050 / TC-CASH-050 | Đạt | `tests/integration/cashbook-category-export.test.ts` — keeps category history, filters without changing totals, exports selected vouchers across pages (22 vouchers, selected CSV and filtered XLSX); `tests/ui/cashbook-category-export.spec.ts` — cashbook selection survives paging, exports only chosen vouchers and clears on filter. Staff cashbook deny-by-default remains covered by SYS-AC-20 and stage-151-counter-permissions. |
 | AC-CASH-051 / TC-CASH-051 | Đạt | `tests/integration/cashbook-workspace.test.ts` — denies staff, wrong Origin, and a non-enabled app; stage-151-counter-permissions enforces new counter rights and creator scope from fresh grants on the same authenticated session. |
 | AC-CASH-052 / TC-CASH-052 | Chưa đạt | `tests/integration/stage-151-counter-permissions.test.ts` — enforces new counter rights and creator scope from fresh grants on the same authenticated session; còn thiếu chứng minh toàn bộ điều kiện. |
 | AC-CASH-053 / TC-CASH-053 | Đạt | `tests/integration/cashbook-workspace.test.ts` — posts/replays an exact transfer and reverses both legs without duplicating money |
@@ -451,7 +451,7 @@ Baseline fd47bde; bằng chứng test hiện hành, chưa phải biên bản ngh
 | SYS-AC-21 | Chưa đạt | Thiếu kiểm chứng riêng toàn bộ điều kiện (không kết luận chức năng hỏng): Hành động trên chứng từ có Pending nghiệp vụ; Không mở ghi thực chỉ vì đã có nút UI hoặc ảnh. |
 | SYS-AC-22 | Đạt | `tests/integration/invoice-pos.test.ts` — uses one shared allowance for chuyển hoàn and a return against the same pickup |
 
-Tổng: 384 tiêu chí; Đạt: 70, Chưa đạt: 301, Hoãn: 13.
+Tổng: 384 tiêu chí; Đạt: 73, Chưa đạt: 298, Hoãn: 13.
 
 ## TEST-05 — luồng xuyên suốt
 
@@ -459,24 +459,24 @@ Tổng: 384 tiêu chí; Đạt: 70, Chưa đạt: 301, Hoãn: 13.
 
 ### 152.2 — đầu mối kiểm lại trên stack cuối
 
-- AC-CASH-050, 005, 012, 026: agent 152.2 đang chạy `keeps category history, filters without changing totals, exports selected vouchers across pages` (HTTP) và `cashbook selection survives paging, exports only chosen vouchers and clears on filter` (UI). Chỉ đổi Đạt khi kết quả test được xác nhận trên stack tích hợp.
-- COD thiếu: test `classifies a verified COD shortfall as carrier debt without cash, allows return, and settles carrier debt without charging customer twice` trong `tests/integration/delivery-workspace.test.ts`; kiểm Admin, audit/replay, nguồn tiền thật, trả hàng, ledger khách/hãng và nộp bù. Không tự coi phần hãng còn thiếu là tiền thu hoặc nợ khách.
-- Staff giảm giá phiếu đặt, hiển thị trong chuyển hóa đơn: kiểm theo quyết định 23/12, còn POS chỉ Admin giảm giá. Kết quả từ mục 152.2 phải ghép trước khi kết luận.
+- AC-CASH-050, 005, 012, 026: đã kiểm `keeps category history, filters without changing totals, exports selected vouchers across pages` (HTTP) và `cashbook selection survives paging, exports only chosen vouchers and clears on filter` (UI). 050/012 đạt; 005/026 còn thiếu điều kiện riêng.
+- COD thiếu: đã kiểm test `classifies a verified COD shortfall as carrier debt without cash, allows return, and settles carrier debt without charging customer twice` trong `tests/integration/delivery-workspace.test.ts`; kiểm Admin, audit/replay, nguồn tiền thật, trả hàng, ledger khách/hãng và nộp bù. Không tự coi phần hãng còn thiếu là tiền thu hoặc nợ khách.
+- Staff giảm giá phiếu đặt, hiển thị trong chuyển hóa đơn: kiểm theo quyết định 23/12, còn POS chỉ Admin giảm giá. Bộ UI 152.2 đã chạy 6/6, không suy rộng thành kết quả mọi AC đặt hàng.
 
 ## Tổng hợp mã việc và blocker cần quyết định
 
 | Mã việc | Đạt | Thiếu chức năng | Thiếu bằng chứng đầy đủ | Hoãn | Nhóm thiếu lớn |
 |---|---:|---:|---:|---:|---|
-| BE-13 / FE-11 | 13 | 10 | 26 | 1 | Khách: tìm hóa đơn/email và nợ, ảnh/nhập hồ sơ, quick-add và doanh số theo kỳ. |
+| BE-13 / FE-11 | 14 | 10 | 25 | 1 | Khách: tìm hóa đơn/email và nợ, ảnh/nhập hồ sơ, quick-add và doanh số theo kỳ. |
 | BE-35 / FE-32 | 8 | 13 | 31 | 2 | Đặt: nhiều bộ lọc, sao/selection/cột/xuất, sao chép và workflow tab nguồn. |
 | BE-14 / FE-12 | 2 | 13 | 26 | 4 | POS: picker ảnh/nhóm/thuộc tính, dòng phụ/note, popup và thêm khách nhanh. |
 | BE-15 / FE-13 | 1 | 14 | 10 | 1 | Hóa đơn: bộ lọc trạng thái/người bán/phương thức, cột, lựa chọn và export/tổng. |
 | BE-16 / FE-14 | 5 | 11 | 22 | 0 | Vận đơn: lọc COD/người giao/vùng, tab đếm, cột và sửa metadata. |
 | BE-37 / FE-34 | 10 | 3 | 23 | 0 | Giao hàng: chart/count/tooltip/export và bộ lọc/chế độ theo AC. |
 | BE-17 / FE-15 | 7 | 14 | 33 | 3 | Trả bán: danh sách nâng cao, sao, cột, export, note; RET-002 đã hoãn. |
-| BE-18 / FE-16 | 14 | 12 | 29 | 1 | Sổ quỹ: 152.2 loại thu/chi và export; còn lọc actor, sao/cột, hạch toán/sửa note. |
+| BE-18 / FE-16 | 16 | 10 | 29 | 1 | Sổ quỹ: 152.2 loại thu/chi và export; còn lọc actor, sao/cột, hạch toán/sửa note. |
 | TEST-05 | 10 | 0 | 11 | 1 | Luồng xuyên suốt có E2E; Dashboard/forecast 153, các invariant nhiều nguồn cần kiểm thêm. |
 
-### CUS-AC001 — kiểm thử bổ sung chưa xác nhận
+### CUS-AC001 — đã sửa và xác nhận
 
-Ca `CUS-AC001 defaults to newest 20 active customers and counts the entire matching set` đã được soạn để kiểm 25 hồ sơ active và 1 inactive, mặc định 20 dòng mới nhất cùng tổng và trang 2. Lần chạy đầu thất bại do test gọi nhầm GET `/api/v1/customers` (404); bản nháp đã sửa dùng POST `/api/v1/customers/search`. Lần chạy lại bị ngắt kết nối máy, cache Vitest chỉ còn kết quả cũ, không có kết quả kiểm chứng bản đã sửa. Giữ CUS-AC001 Chưa đạt (thiếu bằng chứng); chỉ đưa test nháp vào stack sau khi thực chạy thành công. SYS-AC-20 đã kiểm chứng riêng: `stage-145-security`, `stage-151-counter-permissions`, `print-snapshots` 3 file / 15 test đạt trên DB riêng.
+Lỗi thực: mặc định danh sách khách là all, sửa search API và initial/reset UI thành active; explicit all/inactive vẫn hợp lệ, export trực tiếp giữ contract cũ khi thiếu status (UI gửi bộ lọc đang dùng). Ca kiểm 25 active + 1 inactive, 20 dòng mới nhất và trang 2 thực chạy: customer-directory-http 8/8, Chromium customer-directory 1/1, lint pass. SYS-AC-20 trước đó 3 file/15 test pass. Stack tích hợp 152.2 carrier-shortfall-migration, delivery-workspace, cashbook-category-export, print-snapshots 25/25 pass theo lần chạy trên stack hợp nhất; UI category/selection 1/1, small UI 6/6.

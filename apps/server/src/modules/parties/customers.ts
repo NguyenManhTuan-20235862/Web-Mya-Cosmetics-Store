@@ -17,6 +17,7 @@ const dateMessage = { path: ['createdTo'], message: 'Ngày kết thúc phải t�
 export const customerFilters = z.strictObject(filterFields).refine(datesOrdered, dateMessage);
 export const customerSearchInput = z.strictObject({
   ...filterFields,
+  status: z.enum(['all', 'active', 'inactive']).default('active'),
   page: z.number().int().min(1).max(10000).default(1),
   pageSize: z.union([z.literal(10), z.literal(20), z.literal(50), z.literal(100)]).default(20),
 }).refine(datesOrdered, dateMessage);

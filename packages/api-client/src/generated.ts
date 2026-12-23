@@ -3212,7 +3212,7 @@ export interface paths {
                     "application/json": {
                         q?: string;
                         /**
-                         * @default all
+                         * @default active
                          * @enum {string}
                          */
                         status?: "all" | "active" | "inactive";

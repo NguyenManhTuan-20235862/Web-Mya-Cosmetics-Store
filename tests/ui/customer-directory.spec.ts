@@ -6,12 +6,14 @@ const customer = { id: 'e236489b-8088-4fd7-b7ae-5fb168c71de7', code: 'KH001',
 test('authorized Staff can filter, recover from error, page and open a private profile inline', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 820 });
   let failed = false;
+  const statuses: string[] = [];
   await page.route('**/api/v1/session', route => route.fulfill({ json: {
     id: 'customer-ui', role: 'STAFF', displayName: 'Nhân viên thử', permissions: ['customer.view'],
   } }));
   await page.route('**/api/v1/customers/search', route => {
     const body = route.request().postDataJSON();
     expect(route.request().method()).toBe('POST');
+    statuses.push(body.status);
     if (body.q && !failed) { failed = true; return route.fulfill({ status: 503, json: { code: 'UNAVAILABLE' } }); }
     const items = body.page === 1 ? [customer] : [];
     return route.fulfill({ json: { page: body.page, pageSize: body.pageSize, total: 21, items } });
@@ -22,6 +24,8 @@ test('authorized Staff can filter, recover from error, page and open a private p
   await page.goto('/customers');
   await expect(page.getByRole('heading', { name: 'Khách hàng', exact: true })).toBeVisible();
   await expect(page.getByRole('columnheader', { name: 'Điện thoại' })).toHaveCount(0);
+  await expect.poll(() => statuses[0]).toBe('active');
+  await expect(page.getByRole('combobox', { name: 'Trạng thái' })).toHaveValue('active');
   await page.getByRole('searchbox', { name: 'Tìm khách hàng' }).fill('KH001');
   await page.getByRole('combobox', { name: 'Trạng thái' }).selectOption('active');
   await page.getByRole('button', { name: 'Lọc', exact: true }).click();
@@ -39,6 +43,12 @@ test('authorized Staff can filter, recover from error, page and open a private p
   await expect(page.getByText('Trang 2 / 2')).toBeVisible();
   await expect(page.getByText('Không có khách hàng phù hợp.')).toBeVisible();
   await expect(page.getByRole('region', { name: 'Hồ sơ khách hàng' })).toHaveCount(0);
+  await page.getByRole('combobox', { name: 'Trạng thái' }).selectOption('all');
+  await page.getByRole('button', { name: 'Lọc', exact: true }).click();
+  await expect.poll(() => statuses.at(-1)).toBe('all');
+  await page.getByRole('button', { name: 'Đặt lại' }).click();
+  await expect.poll(() => statuses.at(-1)).toBe('active');
+  await expect(page.getByRole('combobox', { name: 'Trạng thái' })).toHaveValue('active');
 });
 
 test('profile editors without address rights cannot fill a missing mandatory address', async ({ page }) => {
