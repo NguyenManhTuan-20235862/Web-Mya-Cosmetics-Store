@@ -3,10 +3,17 @@ test('cashbook selection survives paging, exports only chosen vouchers and clear
  await page.route('**/api/v1/session',r=>r.fulfill({json:{id:'admin',displayName:'Admin',role:'ADMIN',permissions:[],cashbookWorkspace:true}}));
  await page.route('**/api/v1/cashbook/categories',r=>r.fulfill({json:{items:[{id:'OTHER_RECEIPT',name:'Thu nhập khác',direction:'receipt',active:true,system:true,manual:true,accounted:true}]}}));
  const row=(n:number)=>({id:'voucher-'+n,code:'PT'+n,accountId:'fund',accountName:'Fixture',postedAt:'2026-12-22T00:00:00Z',amountVnd:'100',sourceKind:'MANUAL',categoryId:'OTHER_RECEIPT',categoryName:'Thu nhập khác'});
- await page.route('**/api/v1/cashbook/vouchers?*',r=>{const q=new URL(r.request().url()).searchParams;return r.fulfill({json:{items:q.get('page')==='2'?[row(21)]:Array.from({length:20},(_,i)=>row(i+1)),funds:[],total:21,totals:{openingVnd:'0',receivedVnd:'2100',paidVnd:'0',balanceVnd:'2100'}}});});
+ await page.route('**/api/v1/cashbook/vouchers?*',r=>{const q=new URL(r.request().url()).searchParams;return r.fulfill({json:{items:q.get('page')==='2'?[row(21)]:Array.from({length:20},(_,i)=>row(i+1)),funds:[{id:'fund',name:'Fixture',active:true,kind:'CASH'}],total:21,totals:{openingVnd:'0',receivedVnd:'2100',paidVnd:'0',balanceVnd:'2100'}}});});
  let request:unknown;
  await page.route('**/api/v1/cashbook/vouchers/export',r=>{request=r.request().postDataJSON();return r.fulfill({contentType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',body:'fixture'});});
  await page.goto('/cashbook');
+ await page.getByText('Ghi thu, chi hoặc chuyển quỹ thử',{exact:true}).click();
+ const form=page.locator('details').filter({hasText:'Ghi thu, chi hoặc chuyển quỹ thử'});
+ const category=form.getByRole('combobox',{name:'Loại thu chi'});
+ await expect(category).toHaveValue('');
+ expect(await category.evaluate((el:HTMLSelectElement)=>el.validity.valueMissing)).toBe(true);
+ await category.selectOption('OTHER_RECEIPT');
+ expect(await category.evaluate((el:HTMLSelectElement)=>el.validity.valueMissing)).toBe(false);
  await page.getByRole('checkbox',{name:'Chọn PT1',exact:true}).check();
  await page.getByRole('button',{name:'Trang sau'}).click();
  await page.getByRole('checkbox',{name:'Chọn PT21',exact:true}).check();

@@ -26,7 +26,9 @@ it('keeps category history, filters without changing totals, exports selected vo
  const first=await post('/cashbook/vouchers',{...input,categoryId:cat.id},201);
  const audit=await sql<{category:string}>`select details->>'categoryId' as category from audit_logs where entity_id=${first.id} and action='cashbook.voucher.create'`.execute(db);
  expect(audit.rows[0]?.category).toBe(cat.id);
- for(let i=0;i<20;i++)await post('/cashbook/vouchers',{...input,requestId:randomUUID(),categoryId:'OTHER_RECEIPT'},201);
+ const compatibility=await post('/cashbook/vouchers',{...input,requestId:randomUUID()},201);
+ expect((await call('GET','/cashbook/vouchers/'+compatibility.id)).json()).toMatchObject({categoryId:'OTHER_RECEIPT',categoryName:'Thu nhập khác'});
+ for(let i=0;i<19;i++)await post('/cashbook/vouchers',{...input,requestId:randomUUID(),categoryId:'OTHER_RECEIPT'},201);
  const last=await post('/cashbook/vouchers',{...input,requestId:randomUUID(),categoryId:cat.id},201);
  const p1=(await call('GET','/cashbook/vouchers?page=1&pageSize=20')).json(),p2=(await call('GET','/cashbook/vouchers?page=2&pageSize=20')).json();
  expect(p1.items).toContainEqual(expect.objectContaining({id:last.id}));expect(p2.items).toContainEqual(expect.objectContaining({id:first.id}));
