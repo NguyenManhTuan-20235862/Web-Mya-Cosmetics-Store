@@ -82,3 +82,7 @@ Mỗi đơn web gửi sang Store gồm:
 - INT-01/03 phải tính và phát sự kiện cho "tồn khả dụng web" mỗi khi phiếu đặt thay đổi, không chỉ khi tồn thực tế đổi.
 - ORG-03 thêm luồng khách tự hủy. ORG-05 hiển thị ba mức Còn hàng / Sắp hết / Hết hàng.
 - Coupon không làm đổi Bảng giá chung. Báo cáo Store thấy doanh thu sau giảm giá phiếu.
+
+## Phần kỹ thuật ARC-07 (156.1 — đề xuất, chưa duyệt)
+
+Chi tiết endpoint, quyền máy-máy, định dạng sự kiện, chuẩn hóa số điện thoại, mã lỗi, idempotency/recovery, đối soát và khảo sát mã Origin được đề xuất tại [nháp kỹ thuật ARC-07](../progress/arc-07-origin-draft.md). Poll 15–30 giây và Keycloak service account mới là đề xuất; phí chưa biết, tiền trả trước, coupon, mapping/kho/threshold và xử lý mất dữ liệu cần PM-18 xác nhận. Quy tắc nghiệp vụ ở trên giữ nguyên. 156.2/156.3, 157 và 158 chỉ bắt đầu sau khi chủ dự án duyệt kỹ thuật. Không bật production.
