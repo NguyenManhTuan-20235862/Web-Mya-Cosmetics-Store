@@ -1,7 +1,10 @@
 import { formatVndDecimal } from '../../shared/vnd-format.js';
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { ListPagination } from '../../app/ListPagination.js';
+import { ListToolbarIcon } from '../../app/ListToolbarIcon.js';
+import { WorkRetry } from '../../app/WorkSearch.js';
 import { useSubmitOnce } from '../attributes/catalog-form.js';
 import { ReceiptRetry } from '../receiving/ReceiptDirectory.js';
 import { receiptPath } from '../receiving/receipt-workspace.js';
@@ -10,6 +13,7 @@ import { returnDetailKey, returnQueries, trimReturnSearch } from './PurchaseRetu
 import { formatReturnDate, isUncertainReturn, purchaseReturnPath, purchaseReturns, returnUuid, sourceBalance,
   type ReturnAccess, type ReturnDetail, type ReturnDraft, type SourceDetail, type SourceLine } from './purchase-return.js';
 import '../receiving/receipt-workspace.css';
+import '../receiving/receipt-entry.css';
 import './purchase-return.css';
 
 type DraftLine = { receiptLineId: string; quantity: string; note: string };
@@ -21,7 +25,18 @@ const sourceLink = (id: string) => receiptPath + '?' + new URLSearchParams({ rec
 const returnLink = (id: string) => purchaseReturnPath + '?' + new URLSearchParams({ return: id });
 const sourceKey = (account: string, id: string) => ['purchase-return-source', account, id] as const;
 
-function ChoosePurchaseSource({ access, onChoose }: { access: ReturnAccess; onChoose: (id: string) => void }) {
+type Heading = { title: string; status: string; back: string };
+
+function EditorBar({ title, status, back, children }: Heading & { children?: ReactNode }) {
+  return <header className="work-bar">
+    <Link to={back} className="button secondary list-toolbar-icon-button" aria-label="Quay lại" title="Quay lại trả hàng nhập"><ListToolbarIcon name="back" /></Link>
+    <h1>{title}</h1>
+    <span className="receipt-status" data-status="DRAFT">{status}</span>
+    {children}
+  </header>;
+}
+
+function ChoosePurchaseSource({ access, heading, onChoose }: { access: ReturnAccess; heading: Heading; onChoose: (id: string) => void }) {
   const [input, setInput] = useState('');
   const [q, setQuery] = useState('');
   const [page, setPage] = useState(1);
@@ -34,24 +49,32 @@ function ChoosePurchaseSource({ access, onChoose }: { access: ReturnAccess; onCh
     queryKey: ['purchase-return-sources', access.accountId, q, page],
     queryFn: ({ signal }) => purchaseReturns.sources(q, page, signal),
   });
-  return <section className="card receipt-filters" aria-label="Chọn phiếu nhập gốc">
-    <h2>Chọn phiếu nhập gốc</h2>
-    <p className="receipt-caption">Chỉ hiện phiếu đã hoàn thành có dòng đủ dữ liệu để trả. Mỗi phiếu trả gắn với một phiếu nhập.</p>
-    <label className="field">Tìm mã phiếu nhập hoặc nhà cung cấp<input type="search" maxLength={100} value={input}
-      onChange={event => setInput(event.target.value)} /></label>
-    {current !== q || sources.isPending ? <p role="status">Đang tải phiếu nguồn…</p>
-      : sources.error ? <ReceiptRetry error={sources.error} onRetry={() => void sources.refetch()} />
-      : sources.data.items.length === 0 ? <p>Không tìm thấy phiếu nhập gốc đủ điều kiện.</p>
-      : <div className="purchase-return-source-list">{sources.data.items.map(receipt =>
-        <button key={receipt.id} className="button secondary" type="button" onClick={() => onChoose(receipt.id)}>
-          {receipt.code} · {receipt.supplier} · {formatReturnDate(receipt.completedAt)}
-        </button>)}</div>}
-    <footer className="receipt-pagination"><span>Trang {page}</span><div className="receipt-actions">
-      <button className="button secondary" type="button" disabled={page <= 1} onClick={() => setPage(value => value - 1)}>Trang trước</button>
-      <button className="button secondary" type="button" disabled={page * 20 >= (sources.data?.total ?? 0) || page >= 10000}
-        onClick={() => setPage(value => value + 1)}>Trang sau</button>
-    </div></footer>
-  </section>;
+  const total = sources.data?.total ?? 0;
+  const pages = Math.min(10000, Math.max(1, Math.ceil(total / 20)));
+  return <div className="work-page">
+    <EditorBar {...heading}>
+      <div className="list-search"><label className="field list-search-field"><span className="sr-only">Tìm mã phiếu nhập hoặc nhà cung cấp</span>
+        <ListToolbarIcon name="search" />
+        <input type="search" maxLength={100} placeholder="Tìm mã phiếu nhập hoặc nhà cung cấp" value={input} onChange={event => setInput(event.target.value)} />
+      </label></div>
+    </EditorBar>
+    <div className="work-body"><section className="work-frame" aria-label="Chọn phiếu nhập gốc">
+      <div className="work-notice"><p><strong>Chọn phiếu nhập gốc.</strong> Chỉ hiện phiếu đã hoàn thành có dòng đủ dữ liệu để trả. Mỗi phiếu trả gắn với một phiếu nhập.</p></div>
+      {current !== q || sources.isPending ? <p className="work-state" role="status">Đang tải phiếu nguồn…</p>
+        : sources.error ? <WorkRetry onRetry={() => void sources.refetch()}>{sources.error.message}</WorkRetry> : <>
+          <div className="work-scroll" role="region" aria-label="Phiếu nhập có thể trả" tabIndex={0}>
+            {sources.data.items.length === 0 ? <p className="work-state">Không tìm thấy phiếu nhập gốc đủ điều kiện.</p>
+              : <table className="work-table"><thead><tr><th scope="col">Mã phiếu nhập</th><th scope="col">Nhà cung cấp</th><th scope="col">Ngày nhập kho</th></tr></thead>
+                <tbody>{sources.data.items.map(receipt => <tr key={receipt.id}>
+                  <th scope="row" className="work-code"><button className="work-row-button" type="button" onClick={() => onChoose(receipt.id)}>{receipt.code}</button></th>
+                  <td>{receipt.supplier}</td><td className="work-code">{formatReturnDate(receipt.completedAt)}</td>
+                </tr>)}</tbody></table>}
+          </div>
+          <ListPagination label="Phân trang phiếu nhập gốc" itemLabel="phiếu" page={Math.min(page, pages)} pageCount={pages}
+            pageSize={20} pageSizes={[20]} total={total} onPage={setPage} onPageSize={() => undefined} />
+        </>}
+    </section></div>
+  </div>;
 }
 
 export function PurchaseReturnEditor(access: ReturnAccess) {
@@ -79,23 +102,26 @@ export function PurchaseReturnEditor(access: ReturnAccess) {
     return <section className="card"><h1>Phiếu này không thể sửa hoặc sao chép</h1>
       <Link to={returnLink(recordId)}>Mở chi tiết phiếu trả</Link></section>;
   }
-  return <div className="receipt-workspace purchase-return">
-    <header className="receipt-page-heading">
-      <div><Link className="text-link" to={purchaseReturnPath}>Trả hàng nhập</Link>
-        <h1>{copying ? 'Sao chép phiếu trả' : id && original ? 'Sửa phiếu ' + original.code : 'Lập phiếu trả hàng nhập'}</h1></div>
-      <span className="receipt-status" data-status="DRAFT">{id ? 'Phiếu tạm' : 'Chưa cấp mã phiếu'}</span>
-    </header>
-    {!sourceId ? <ChoosePurchaseSource access={access} onChoose={next => setParams({ receipt: next }, { replace: true })} />
-      : source.error ? <div className="card"><ReceiptRetry error={source.error} onRetry={() => void source.refetch()} />
-        {!recordId && <button className="button secondary" type="button" onClick={() => setParams({}, { replace: true })}>Chọn phiếu nhập khác</button>}
-      </div>
-      : source.data ? <ReturnForm key={sourceId + ':' + recordId} access={access} source={source.data} original={original} copying={copying} />
-      : <p role="status">Đang tải dòng hàng của phiếu nhập gốc…</p>}
+  const heading: Heading = {
+    title: copying ? 'Sao chép phiếu trả' : id && original ? 'Sửa phiếu ' + original.code : 'Lập phiếu trả hàng nhập',
+    status: id ? 'Phiếu tạm' : 'Chưa cấp mã phiếu',
+    back: original && !copying ? returnLink(original.id) : purchaseReturnPath,
+  };
+  if (!sourceId) return <ChoosePurchaseSource access={access} heading={heading} onChoose={next => setParams({ receipt: next }, { replace: true })} />;
+  if (source.data && !source.error) return <ReturnForm key={sourceId + ':' + recordId} access={access} heading={heading}
+    source={source.data} original={original} copying={copying} />;
+  return <div className="work-page">
+    <EditorBar {...heading} />
+    <div className="work-body"><section className="work-frame" aria-label="Phiếu nhập gốc">
+      {source.error ? <><WorkRetry onRetry={() => void source.refetch()}>{source.error.message}</WorkRetry>
+        {!recordId && <p className="work-state"><button className="button secondary" type="button" onClick={() => setParams({}, { replace: true })}>Chọn phiếu nhập khác</button></p>}</>
+        : <p className="work-state" role="status">Đang tải dòng hàng của phiếu nhập gốc…</p>}
+    </section></div>
   </div>;
 }
 
-function ReturnForm({ access, source, original, copying }: {
-  access: ReturnAccess; source: SourceDetail; original?: ReturnDetail | undefined; copying: boolean;
+function ReturnForm({ access, heading, source, original, copying }: {
+  access: ReturnAccess; heading: Heading; source: SourceDetail; original?: ReturnDetail | undefined; copying: boolean;
 }) {
   const navigate = useNavigate();
   const client = useQueryClient();
@@ -103,9 +129,11 @@ function ReturnForm({ access, source, original, copying }: {
     lines: original?.lines.map(line => ({ receiptLineId: line.receiptLineId, quantity: String(line.quantity), note: line.note })) ?? [] }));
   const [draft, setDraft] = useState(baseline);
   const [find, setFind] = useState('');
+  const [finding, setFinding] = useState(false);
   const [localError, setLocalError] = useState('');
   const [retry, setRetry] = useState<CreateInput>();
   const searchInput = useRef<HTMLInputElement>(null);
+  const searchBox = useRef<HTMLDivElement>(null);
   const finished = useRef(false);
   const existing = useRef(!copying ? original : undefined);
   const locked = JSON.stringify(draft) !== JSON.stringify(baseline) || copying;
@@ -132,7 +160,7 @@ function ReturnForm({ access, source, original, copying }: {
   useEffect(() => {
     const hotkey = (event: KeyboardEvent) => {
       if (event.key === 'F3' && searchInput.current && !document.querySelector('[role="dialog"][data-state="open"]')) {
-        event.preventDefault(); searchInput.current.focus(); searchInput.current.select();
+        event.preventDefault(); searchInput.current.focus(); searchInput.current.select(); setFinding(true);
       }
     };
     window.addEventListener('keydown', hotkey);
@@ -156,6 +184,14 @@ function ReturnForm({ access, source, original, copying }: {
     document.addEventListener('click', anchor, true);
     return () => { window.removeEventListener('beforeunload', leave); document.removeEventListener('click', anchor, true); };
   }, [locked, save.isPending, retry]);
+  useEffect(() => {
+    if (!finding) return;
+    const dismiss = (event: PointerEvent) => {
+      if (event.target instanceof Node && !searchBox.current?.contains(event.target)) setFinding(false);
+    };
+    document.addEventListener('pointerdown', dismiss);
+    return () => document.removeEventListener('pointerdown', dismiss);
+  }, [finding]);
   const disabled = save.isPending || !!retry;
   const byId = new Map(source.lines.map(line => [line.id, line]));
   const search = fold(trimReturnSearch(find));
@@ -165,7 +201,7 @@ function ReturnForm({ access, source, original, copying }: {
     const next = (Number(selected?.quantity) || 0) + 1;
     if (next > sourceBalance(sourceLine)) { setLocalError('Số lượng vượt lượng còn trả của ' + sourceLine.sku + '.'); return; }
     if (draft.lines.length >= 100 && !selected) { setLocalError('Mỗi phiếu có tối đa 100 dòng.'); return; }
-    setLocalError('');
+    setLocalError(''); setFinding(false); setFind('');
     setDraft(current => selected ? { ...current, lines: current.lines.map(line => line === selected ? { ...line, quantity: String(next) } : line) }
       : { ...current, lines: [...current.lines, { receiptLineId: sourceLine.id, quantity: '1', note: '' }] });
   }
@@ -203,79 +239,95 @@ function ReturnForm({ access, source, original, copying }: {
     }
     return [...total.values()].filter(row => row.qty > row.onHand).map(row => row.sku);
   })();
-  return <>
-    <section className="card" aria-label="Phiếu nguồn">
-      <div className="purchase-return-source-meta">
-        <Link className="text-link" to={sourceLink(source.id)}>{source.code}</Link>
-        <strong>{source.supplier}</strong><span>Nhập kho {formatReturnDate(source.completedAt)}</span>
+  const picker = <div className="receipt-entry-results">
+    {!options.length && <p>Không tìm thấy dòng phù hợp trong phiếu nhập.</p>}
+    {options.map(line => {
+      const count = sourceBalance(line);
+      return <button type="button" key={line.id} onClick={() => add(line)} disabled={disabled || count <= 0}>
+        <strong>{line.sku} · {line.name}</strong><small>{line.unitName || 'ĐVT gốc'} · Còn trả {count}</small>
+      </button>;
+    })}
+  </div>;
+  return <div className="work-page receipt-entry">
+    <EditorBar {...heading}>
+      <div ref={searchBox} className="list-search" onKeyDown={event => {
+        if (event.key === 'Escape' && (finding || find)) { event.preventDefault(); setFind(''); setFinding(false); }
+      }}>
+        <label className="field list-search-field"><span className="sr-only">Tìm hàng trong phiếu gốc</span>
+          <ListToolbarIcon name="search" />
+          <input type="search" aria-label="Tìm hàng trong phiếu gốc" placeholder="Tìm hàng trong phiếu gốc (F3)" maxLength={100} autoComplete="off"
+            ref={searchInput} value={find} disabled={disabled} onClick={() => setFinding(true)}
+            onChange={event => { setFind(event.target.value); setFinding(true); }} />
+        </label>
+        {finding && !disabled && draft.lines.length > 0 && <div className="list-toolbar-popover">{picker}</div>}
       </div>
-      {copying && <p className="receipt-caption">Bản sao chỉ giữ các dòng và ghi chú. Lượng còn trả được kiểm tra lại.</p>}
-    </section>
-    <section className="card receipt-picker" aria-label="Thêm dòng trả">
-      <label className="field">Tìm hàng trong phiếu gốc<input type="search" aria-label="Tìm hàng trong phiếu gốc"
-        placeholder="SKU, tên hoặc mã vạch (F3)" maxLength={100} ref={searchInput} value={find}
-        disabled={disabled} onChange={event => setFind(event.target.value)} /></label>
-      {!disabled && <div className="receipt-actions">
+      {!disabled && <div className="work-bar-actions">
         <PurchaseReturnImport source={source} occupied={draft.lines.length > 0} onApply={lines => {
           if (draft.lines.length || !lines.length) return;
           setDraft(current => ({ ...current, lines: lines.map(line => ({ ...line, quantity: String(line.quantity) })) }));
           setLocalError('');
         }} />
-        {draft.lines.length > 0 && <span className="receipt-caption">Nhập Excel chỉ dành cho bản nháp chưa có dòng hàng.</span>}
       </div>}
-      {!options.length && <p>Không tìm thấy dòng phù hợp trong phiếu nhập.</p>}
-      <div className="receipt-picker-results">
-        {options.map(line => {
-          const count = sourceBalance(line);
-          return <button className="button secondary" type="button" key={line.id} onClick={() => add(line)}
-            disabled={disabled || count <= 0}>
-            {line.sku} · {line.name} · {line.unitName || 'ĐVT gốc'} · Còn trả {count}
-          </button>;
-        })}
-      </div>
-    </section>
-    <form className="receipt-form-grid" noValidate onSubmit={submit}>
-      <fieldset className="card receipt-line-edit" disabled={disabled}>
-        <legend>Dòng hàng trả</legend>
-        {!draft.lines.length && <p>Chưa có dòng. Chọn hàng từ phiếu nhập gốc.</p>}
-        {draft.lines.map((line, index) => {
-          const from = byId.get(line.receiptLineId);
-          const historical = original?.lines.find(item => item.receiptLineId === line.receiptLineId);
-          const sku = from?.sku ?? historical?.sku ?? 'Dòng ' + (index + 1);
-          const name = from?.name ?? historical?.name ?? 'Không còn thấy dòng nguồn';
-          return <section className="receipt-edit-line" key={line.receiptLineId}>
-            <div className="receipt-line-title"><strong>{index + 1}. {sku} · {name}</strong>
-              <span>{from?.unitName ?? historical?.unitName ?? '—'}</span></div>
-            <label className="field">Số lượng trả {sku}<input type="number" min={1} step={1} value={line.quantity}
-              aria-label={'Số lượng trả ' + sku + (draft.lines.filter(item => byId.get(item.receiptLineId)?.sku === sku).length > 1 ? ' dòng ' + (index + 1) : '')}
-              onChange={event => edit(line, { quantity: event.target.value })} /></label>
-            <label className="field">Ghi chú dòng {index + 1}<input maxLength={500} value={line.note}
-              onChange={event => edit(line, { note: event.target.value })} /></label>
-            <div className="receipt-line-total"><span>Còn trả: {from ? sourceBalance(from) : '—'}</span>
-              {access.admin && <span>Đơn giá gốc ròng: {formatVndDecimal(from?.unitPriceMinor)}</span>}</div>
-            <button type="button" className="button secondary" onClick={() => setDraft(current => ({
-              ...current, lines: current.lines.filter(item => item.receiptLineId !== line.receiptLineId),
-            }))}>Bỏ dòng {index + 1}</button>
-          </section>;
-        })}
+    </EditorBar>
+    <form className="work-body" noValidate onSubmit={submit}>
+      <fieldset className="work-frame receipt-entry-lines" disabled={disabled}>
+        <legend className="sr-only">Dòng hàng trả</legend>
+        {copying && <p className="work-notice">Bản sao chỉ giữ các dòng và ghi chú. Lượng còn trả được kiểm tra lại.</p>}
+        {!draft.lines.length && <p className="work-notice"><span><strong>Chọn hàng cần trả</strong> trong phiếu nhập gốc, hoặc nhập dòng từ Excel.</span></p>}
+        <div className="work-scroll">
+          {!draft.lines.length ? picker : <table className="work-table">
+            <thead><tr>
+              <th scope="col">STT</th><th scope="col">Mã hàng</th><th scope="col">Tên hàng</th><th scope="col">Đơn vị</th>
+              {access.admin && <th scope="col" className="numeric">Đơn giá gốc ròng</th>}
+              <th scope="col" className="numeric">Còn trả</th><th scope="col" className="numeric">Số lượng trả</th>
+              <th scope="col"><span className="sr-only">Thao tác</span></th>
+            </tr></thead>
+            <tbody>{draft.lines.map((line, index) => {
+              const from = byId.get(line.receiptLineId);
+              const historical = original?.lines.find(item => item.receiptLineId === line.receiptLineId);
+              const sku = from?.sku ?? historical?.sku ?? 'Dòng ' + (index + 1);
+              return <tr key={line.receiptLineId}>
+                <td className="receipt-entry-order">{index + 1}</td>
+                <td className="receipt-entry-sku"><span>{sku}</span></td>
+                <td className="receipt-entry-name"><strong>{from?.name ?? historical?.name ?? 'Không còn thấy dòng nguồn'}</strong>
+                  <input className="receipt-entry-note" aria-label={'Ghi chú dòng ' + (index + 1)} placeholder="Ghi chú dòng" maxLength={500} value={line.note}
+                    onChange={event => edit(line, { note: event.target.value })} /></td>
+                <td className="receipt-entry-unit">{from?.unitName ?? historical?.unitName ?? '—'}</td>
+                {access.admin && <td className="numeric" data-label="Đơn giá gốc ròng">{formatVndDecimal(from?.unitPriceMinor)}</td>}
+                <td className="numeric" data-label="Còn trả">{from ? sourceBalance(from) : '—'}</td>
+                <td className="numeric" data-label="Số lượng trả"><input className="receipt-entry-quantity" type="number" min={1} step={1} value={line.quantity}
+                  aria-label={'Số lượng trả ' + sku + (draft.lines.filter(item => byId.get(item.receiptLineId)?.sku === sku).length > 1 ? ' dòng ' + (index + 1) : '')}
+                  onChange={event => edit(line, { quantity: event.target.value })} /></td>
+                <td className="receipt-entry-remove"><button type="button" aria-label={'Bỏ dòng ' + (index + 1)} title="Bỏ dòng" onClick={() => {
+                  setDraft(current => ({ ...current, lines: current.lines.filter(item => item.receiptLineId !== line.receiptLineId) }));
+                  searchInput.current?.focus();
+                }}><ListToolbarIcon name="close" /></button></td>
+              </tr>;
+            })}</tbody>
+          </table>}
+        </div>
+        {!!draft.lines.length && <p className="receipt-entry-count">{draft.lines.length} dòng hàng</p>}
       </fieldset>
-      <div className="card receipt-header-edit">
-        <fieldset className="form-fields" disabled={disabled}>
-          <legend>Thông tin phiếu trả</legend>
-          <label className="field">Ghi chú phiếu<textarea rows={3} maxLength={500} value={draft.note}
+      <section className="work-frame receipt-entry-side" aria-label="Thông tin phiếu trả">
+        <div className="receipt-entry-fields">
+          <section aria-label="Phiếu nguồn"><dl className="work-facts">
+            <div><dt>Phiếu nhập gốc</dt><dd><Link className="text-link" to={sourceLink(source.id)}>{source.code}</Link></dd></div>
+            <div><dt>Ngày nhập kho</dt><dd>{formatReturnDate(source.completedAt)}</dd></div>
+            <div><dt>Nhà cung cấp</dt><dd>{source.supplier}</dd></div>
+          </dl></section>
+          <label className="field">Ghi chú phiếu<textarea rows={3} maxLength={500} value={draft.note} disabled={disabled}
             onChange={event => setDraft(current => ({ ...current, note: event.target.value }))} /></label>
-        </fieldset>
-        <p className="receipt-caption">Lưu tạm không giữ chỗ hàng và không ghi công nợ. Ngày trả là lúc hoàn thành.</p>
-        {stockWarning.length > 0 && <p role="status">Tồn hiện tại không đủ cho {stockWarning.join(', ')}. Có thể lưu tạm nhưng chưa thể hoàn thành.</p>}
-        {localError && <p role="alert" className="status-error">{localError}</p>}
-        {save.error && <p role="alert" className="status-error">{retry ? 'Chưa rõ đã lưu hay chưa. Kiểm tra lại cùng yêu cầu để không tạo trùng.' : save.error.message}</p>}
-        <div className="receipt-actions">
-          <Link className="button secondary" to={original && !copying ? returnLink(original.id) : purchaseReturnPath}>Quay lại</Link>
+        </div>
+        <div className="receipt-entry-foot">
+          {stockWarning.length > 0 && <p role="status">Tồn hiện tại không đủ cho {stockWarning.join(', ')}. Có thể lưu tạm nhưng chưa thể hoàn thành.</p>}
+          {localError && <p role="alert" className="status-error">{localError}</p>}
+          {save.error && <p role="alert" className="status-error">{retry ? 'Chưa rõ đã lưu hay chưa. Kiểm tra lại cùng yêu cầu để không tạo trùng.' : save.error.message}</p>}
           <button className="button" type="submit" disabled={save.isPending || !draft.lines.length}>
             {save.isPending ? 'Đang lưu…' : retry ? 'Kiểm tra lại' : 'Lưu tạm'}
           </button>
+          <p className="receipt-caption">Lưu tạm không giữ chỗ hàng và không ghi công nợ. Ngày trả là lúc hoàn thành.</p>
         </div>
-      </div>
+      </section>
     </form>
-  </>;
+  </div>;
 }
