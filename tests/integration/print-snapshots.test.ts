@@ -101,6 +101,7 @@ it('captures private immutable invoice snapshots and produces actual A4/K80 PDFs
     expect(downloaded.statusCode).toBe(200);
     expect(downloaded.headers['content-type']).toContain('application/pdf');
     expect(downloaded.rawPayload).toEqual(bytes);
+    expect((await call('GET','/print-documents/'+document.id+'/pdf',undefined,'')).statusCode).toBe(401);
     expect((await call('GET','/print-documents/'+document.id+'/pdf',undefined,staff)).statusCode).toBe(403);
   }
   const paid=await post('/pos/checkout',sale());
