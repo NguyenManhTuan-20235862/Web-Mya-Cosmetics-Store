@@ -77,14 +77,14 @@ export async function reconcileCashbook(db:Kysely<Schema>) {
           group by r.invoice_id,d.amount_vnd having sum(p.debt_offset_vnd)>coalesce(d.amount_vnd,0)
         ) over_debt)
       + (select count(*)::int from delivery_sales_returns r left join lateral (
-          select coalesce(-sum(v.amount_vnd),0) as paid,coalesce(bool_or(d.voucher_id is null or d.return_id<>r.id or src.receipt_id is null or v.amount_vnd>=0 or exists(select 1 from cashbook_cash_entries x where x.reverses_id=v.id)),false) as invalid
+          select coalesce(-sum(v.amount_vnd),0) as paid,coalesce(bool_or(d.voucher_id is null or d.return_id<>r.id or src.source_id is null or v.amount_vnd>=0 or exists(select 1 from cashbook_cash_entries x where x.reverses_id=v.id)),false) as invalid
           from cashbook_cash_entries v left join delivery_sales_return_disbursements d on d.voucher_id=v.id
-          left join delivery_refund_sources src on src.shipment_id=r.shipment_id and src.receipt_id=d.receipt_id where v.delivery_sales_return_id=r.id
+          left join delivery_refund_origins src on src.shipment_id=r.shipment_id and src.source_id=coalesce(d.receipt_id,d.carrier_shortfall_id) where v.delivery_sales_return_id=r.id
         ) settlement on true where settlement.invalid or settlement.paid>r.refund_due_vnd
           or coalesce((select sum(l.net_vnd) from delivery_sales_return_lines l where l.return_id=r.id),0)<>r.return_value_vnd)
-      + (select count(*)::int from (select d.receipt_id,r.shipment_id from delivery_sales_return_disbursements d join delivery_sales_returns r on r.id=d.return_id
-        join cashbook_cash_entries v on v.id=d.voucher_id left join delivery_refund_sources src on src.shipment_id=r.shipment_id and src.receipt_id=d.receipt_id
-        group by d.receipt_id,r.shipment_id,src.amount_vnd having src.amount_vnd is null or -sum(v.amount_vnd)>src.amount_vnd) over_delivery_receipt) as "brokenSalesReturns",
+      + (select count(*)::int from (select src.source_id,r.shipment_id from delivery_sales_return_disbursements d join delivery_sales_returns r on r.id=d.return_id
+        join cashbook_cash_entries v on v.id=d.voucher_id left join delivery_refund_origins src on src.shipment_id=r.shipment_id and src.source_id=coalesce(d.receipt_id,d.carrier_shortfall_id)
+        group by src.source_id,r.shipment_id,src.amount_vnd having src.amount_vnd is null or -sum(v.amount_vnd)>src.amount_vnd) over_delivery_receipt) as "brokenSalesReturns",
       (select count(*)::int from (select a.id from cashbook_cash_accounts a
         join cashbook_cash_entries v on v.account_id=a.id where not a.active group by a.id having sum(v.amount_vnd)<>0) q) as "inactiveNonzero",
       (select coalesce(sum(available),0)::text from deposit_balances where status='CANCELLED' and available>0) as "retainedDepositVnd"

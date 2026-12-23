@@ -15154,12 +15154,16 @@ export interface operations {
                             kind: string;
                         }[];
                         receipts: {
-                            /** Format: uuid */
+                            /**
+                             * Format: uuid
+                             * @description Mã phiếu thu nguồn; với kind CARRIER_SHORTFALL là mã chứng từ nợ hãng.
+                             */
                             receiptId: string;
                             receiptCode: string;
                             /** @enum {string} */
-                            method: "CASH" | "BANK";
-                            kind: string;
+                            method?: "CASH" | "BANK";
+                            /** @enum {string} */
+                            kind: "COD" | "DEPOSIT" | "PREPAYMENT" | "CARRIER_SHORTFALL";
                             maxVnd: string;
                         }[];
                     };

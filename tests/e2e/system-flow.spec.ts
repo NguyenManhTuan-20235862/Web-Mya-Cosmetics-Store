@@ -174,7 +174,7 @@ test('real receipt through discounted POS, debt allocation, supplier reversal, d
     expect.objectContaining({kind:'PREPAYMENT',maxVnd:'4000'})]));
   for(const [kind,amount] of [['COD','21000'],['DEPOSIT','5000'],['PREPAYMENT','1000']]) {
     const source=refundOptions.receipts.find((r:{kind:string})=>r.kind===kind);
-    await deliveryReturn.getByLabel('Phiếu thu nguồn').selectOption(source.receiptId);
+    await deliveryReturn.getByLabel('Nguồn hoàn').selectOption(source.receiptId);
     await deliveryReturn.getByLabel('Quỹ thực chi').selectOption(bankFund.id);
     await deliveryReturn.getByLabel('Số tiền đã hoàn (VND)').fill(amount!);
     await deliveryReturn.getByLabel('Lý do hoàn').fill('Fixture refund '+kind);

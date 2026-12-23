@@ -13,7 +13,7 @@ test('delivered shipment returns verified net goods then explicitly confirms a s
  const result={id:ret,code:'TH000100',kind:'CUSTOMER_RETURN',returnValueVnd:'30000',debtOffsetVnd:'0',refundDueVnd:'30000'};
  await page.route('**/api/v1/shipments/'+id+'/sales-return-options',r=>r.fulfill({json:{debtVnd:settled?'0':'10000',lines:[{invoiceLineId:line,sku:'SKU1',name:'Son thử',unitName:'Hộp',quantity:2,previous:returned?1:0,remaining:returned?1:2,netVnd:'60000'}],returns:returned?[result]:[]}}));
  await page.route('**/api/v1/shipments/'+id+'/sales-returns',r=>{expect(r.request().postDataJSON()).toMatchObject({expectedValueVnd:'30000',confirmedSellable:true,lines:[{invoiceLineId:line,quantity:1}]});returned=true;return r.fulfill({json:result});});
- await page.route('**/api/v1/delivery-sales-returns/'+ret+'/refund-options',r=>r.fulfill({json:{refundDueVnd:'30000',paidRefundVnd:paid?'20000':'0',remainingVnd:paid?'10000':'30000',funds:[{id:account,name:'Quỹ thử',kind:'BANK'}],receipts:paid?[]:[{receiptId:receipt,receiptCode:'PT000100',kind:'COD',method:'BANK',maxVnd:'20000'}]}}));
+ await page.route('**/api/v1/delivery-sales-returns/'+ret+'/refund-options',r=>r.fulfill({json:{refundDueVnd:'30000',paidRefundVnd:paid?'20000':'0',remainingVnd:paid?'10000':'30000',funds:[{id:account,name:'Quỹ thử',kind:'BANK'}],receipts:paid?[]:[{receiptId:receipt,receiptCode:'PT000100',kind:'COD',method:'BANK',maxVnd:'20000'},{receiptId:line,receiptCode:'VD000100',kind:'CARRIER_SHORTFALL',maxVnd:'10000'}]}}));
  await page.route('**/api/v1/delivery-sales-returns/'+ret+'/refunds',r=>{expect(r.request().postDataJSON()).toMatchObject({receiptId:receipt,accountId:account,amountVnd:'20000',confirmedDisbursed:true});paid=true;return r.fulfill({json:{voucherId:ret,code:'PC000100',amountVnd:'20000'}});});
  await page.goto('/orders/shipments');await page.getByRole('button',{name:'VD000100'}).click();
  const section=page.getByRole('region',{name:'Trả hàng của đơn giao'});
@@ -29,7 +29,8 @@ test('delivered shipment returns verified net goods then explicitly confirms a s
  await section.getByText(/TH000100 ·/).click();
  await expect(section.getByRole('link',{name:'Mở PDF A4'})).toHaveAttribute('href','/api/v1/print-documents/'+ret+'/pdf');
  await expect(section.getByRole('link',{name:'Mở PDF K80'})).toHaveAttribute('href','/api/v1/print-documents/'+line+'/pdf');
- await section.getByLabel('Phiếu thu nguồn').selectOption(receipt);await section.getByLabel('Quỹ thực chi').selectOption(account);
+ await expect(section.getByRole('option',{name:/Shop hoàn trước, hãng còn nợ \(VD000100\) · 10[.,]000/})).toHaveCount(1);
+ await section.getByLabel('Nguồn hoàn').selectOption(receipt);await section.getByLabel('Quỹ thực chi').selectOption(account);
  await section.getByLabel('Số tiền đã hoàn (VND)').fill('20000');await section.getByLabel('Lý do hoàn').fill('Đã trả');await section.getByLabel('Đã thực trả qua quỹ được chọn').check();
  await section.getByRole('button',{name:'Ghi phiếu chi'}).click();await expect(section.getByText('Đã ghi phiếu chi PC000100.')).toBeVisible();
  await expect(section.getByRole('link',{name:'Mở PDF A4'})).toHaveAttribute('href','/api/v1/print-documents/'+account+'/pdf');

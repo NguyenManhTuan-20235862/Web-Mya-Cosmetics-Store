@@ -18,12 +18,12 @@ const codPending=()=>new Problem(409,'DELIVERY_RETURN_COD_PENDING','Đối soát
 const replayMismatch=()=>new Problem(409,'DELIVERY_REPLAY_MISMATCH','Mã yêu cầu đã ghi nội dung khác.');
 type Source={id:string;code:string;accountId:string;amountVnd:string;method:'CASH'|'BANK';kind:'COD'|'DEPOSIT'|'PREPAYMENT'};
 export async function deliveryFinancialProof(trx:DB,shipmentId:string) {
-  const {rows:[invoice]}=await sql<{total:string;goods:string;shipping:string;deposit:string;prepaid:string;cod:string;gross:string;offset:string;legacy:string;carrierShortfall:string}>`
+  const {rows:[invoice]}=await sql<{total:string;goods:string;shipping:string;deposit:string;prepaid:string;cod:string;gross:string;offset:string;legacy:string;carrierShortfall:string;shortfallId:string|null;shipmentCode:string}>`
     select i.total_vnd::text as total,i.goods_vnd::text as goods,i.shipping_vnd::text as shipping,i.deposit_vnd::text as deposit,coalesce(to_jsonb(i)->>'prepaid_vnd','0') as prepaid,i.cod_vnd::text as cod,
       coalesce((select sum(a.gross_vnd) from delivery_cod_allocations a where a.shipment_id=s.id),0)::text as gross,
       coalesce((select sum(r.debt_offset_vnd) from delivery_sales_returns r where r.shipment_id=s.id),0)::text as "offset",
       coalesce((select r.cod_reduction_vnd from shipment_returns r where r.shipment_id=s.id and not exists(select 1 from delivery_sales_returns x where x.shipment_id=s.id and x.kind='CARRIER_RETURN')),0)::text as legacy
-    ,coalesce((select d.amount_vnd from delivery_carrier_shortfalls d where d.shipment_id=s.id),0)::text as "carrierShortfall"
+    ,coalesce((select d.amount_vnd from delivery_carrier_shortfalls d where d.shipment_id=s.id),0)::text as "carrierShortfall",(select d.id from delivery_carrier_shortfalls d where d.shipment_id=s.id) as "shortfallId",s.code as "shipmentCode"
     from shipments s join delivery_invoices i on i.id=s.invoice_id where s.id=${shipmentId}`.execute(trx);
   if(!invoice)throw bad();
   const {rows:sources}=await sql<Source>`select e.id,e.code,e.account_id as "accountId",src.amount_vnd::text as "amountVnd",f.kind as method,src.source_kind as kind
@@ -100,20 +100,25 @@ type Refund=z.infer<typeof deliveryRefundInput>;
 async function refundContext(trx:DB,id:string,write=false) {
  const {rows:[target]}=await sql<{shipmentId:string;due:string;offset:string}>`select shipment_id as "shipmentId",refund_due_vnd::text as due,debt_offset_vnd::text as "offset" from delivery_sales_returns where id=${id}`.execute(trx);
  if(!target)throw bad();if(write)await lockShipment(trx,target.shipmentId);
- const {sources}=await deliveryFinancialProof(trx,target.shipmentId);
+ const proof=await deliveryFinancialProof(trx,target.shipmentId),{invoice}=proof;
+ type Origin={id:string;code:string;amountVnd:string;kind:string;method?:'CASH'|'BANK'};
+ const sources:Origin[]=[...proof.sources];
+ // Money the customer paid the carrier is refundable before the carrier settles; later remittances become receipts.
+ if(invoice.shortfallId)sources.push({id:invoice.shortfallId,code:invoice.shipmentCode,amountVnd:invoice.carrierShortfall,kind:'CARRIER_SHORTFALL'});
  const {rows:[total]}=await sql<{paid:string;invalid:boolean}>`select coalesce(-sum(e.amount_vnd),0)::text as paid,
-   coalesce(bool_or(d.voucher_id is null or d.return_id<>${id} or src.receipt_id is null or e.amount_vnd>=0 or exists(select 1 from cashbook_cash_entries x where x.reverses_id=e.id)),false) invalid
-   from cashbook_cash_entries e left join delivery_sales_return_disbursements d on d.voucher_id=e.id left join delivery_refund_sources src on src.shipment_id=${target.shipmentId} and src.receipt_id=d.receipt_id
+   coalesce(bool_or(d.voucher_id is null or d.return_id<>${id} or src.source_id is null or e.amount_vnd>=0 or exists(select 1 from cashbook_cash_entries x where x.reverses_id=e.id)),false) invalid
+   from cashbook_cash_entries e left join delivery_sales_return_disbursements d on d.voucher_id=e.id left join delivery_refund_origins src on src.shipment_id=${target.shipmentId} and src.source_id=coalesce(d.receipt_id,d.carrier_shortfall_id)
    where e.delivery_sales_return_id=${id}`.execute(trx);
  const remaining=BigInt(target.due)-BigInt(total!.paid);if(total!.invalid||remaining<0n)throw bad();
- const {rows:used}=await sql<{id:string;amount:string}>`select d.receipt_id as id,(-sum(e.amount_vnd))::text as amount from delivery_sales_return_disbursements d join cashbook_cash_entries e on e.id=d.voucher_id where d.receipt_id=any(${sources.map(x=>x.id)}::uuid[]) group by d.receipt_id`.execute(trx);
+ const {rows:used}=await sql<{id:string;amount:string}>`select coalesce(d.receipt_id,d.carrier_shortfall_id) as id,(-sum(e.amount_vnd))::text as amount from delivery_sales_return_disbursements d join cashbook_cash_entries e on e.id=d.voucher_id where coalesce(d.receipt_id,d.carrier_shortfall_id)=any(${sources.map(x=>x.id)}::uuid[]) group by 1`.execute(trx);
  const byId=new Map(used.map(x=>[x.id,BigInt(x.amount)]));
- return {target,paid:total!.paid,remaining,sources:sources.map(s=>{const available=BigInt(s.amountVnd)-(byId.get(s.id)??0n);if(available<0n)throw bad();return {...s,limit:available<remaining?available:remaining};})};
+ return {target,paid:total!.paid,remaining,sources:sources.map(s=>{let available=BigInt(s.amountVnd)-(byId.get(s.id)??0n);if(available<0n)throw bad();
+  if(s.kind==='CARRIER_SHORTFALL'&&available>proof.carrierDebt)available=proof.carrierDebt;return {...s,limit:available<remaining?available:remaining};})};
 }
 export function deliveryRefundOptions(db:Kysely<Schema>,id:string) {
  return db.transaction().setIsolationLevel('repeatable read').setAccessMode('read only').execute(async trx=>{
   const x=await refundContext(trx,id);const {rows:funds}=await sql<{id:string;name:string;kind:string}>`select id,name,kind from cashbook_cash_accounts where active order by name,id`.execute(trx);
-  return {refundDueVnd:x.target.due,paidRefundVnd:x.paid,remainingVnd:String(x.remaining),funds,receipts:x.sources.filter(s=>s.limit>0n).map(s=>({receiptId:s.id,receiptCode:s.code,method:s.method,kind:s.kind,maxVnd:String(s.limit)}))};
+  return {refundDueVnd:x.target.due,paidRefundVnd:x.paid,remainingVnd:String(x.remaining),funds,receipts:x.sources.filter(s=>s.limit>0n).map(s=>({receiptId:s.id,receiptCode:s.code,...(s.method&&{method:s.method}),kind:s.kind,maxVnd:String(s.limit)}))};
  });
 }
 export function confirmDeliveryRefund(db:Kysely<Schema>,actor:string,id:string,input:Refund) {
@@ -124,12 +129,13 @@ export function confirmDeliveryRefund(db:Kysely<Schema>,actor:string,id:string,i
   if(old){if(old.hash!==hash)throw replayMismatch();return {voucherId:old.voucherId,code:old.code,amountVnd:old.amountVnd};}
   const x=await refundContext(trx,id,true),receipt=x.sources.find(s=>s.id===input.receiptId),amount=BigInt(input.amountVnd);
   if(!receipt||amount>receipt.limit)throw stale();
+  const fromCarrier=receipt.kind==='CARRIER_SHORTFALL';
   const fund=(await lockCashFunds(trx,[input.accountId])).get(input.accountId)!;await assertCanSpend(trx,fund.id,amount);
   const code=await nextDocumentCode(trx,'PC'),voucherId=randomUUID();
   await sql`insert into cashbook_cash_entries(id,account_id,code,amount_vnd,created_by,posted_at,entry_kind,account_name_snapshot,note,delivery_sales_return_id)
     values(${voucherId},${fund.id},${code},${String(-amount)},${actor},now(),'DELIVERY_SALES_REFUND',${fund.name},${input.reason},${id})`.execute(trx);
-  await sql`insert into delivery_sales_return_disbursements(voucher_id,return_id,receipt_id,actor_id,request_id,input_hash) values(${voucherId},${id},${receipt.id},${actor},${input.requestId},${hash})`.execute(trx);
-  await trx.insertInto('audit_logs').values({actor_id:actor,entity_id:id,action:'delivery.sales_return.refund_confirmed',details:JSON.stringify({voucherId,receiptId:receipt.id,accountId:fund.id,amountVnd:input.amountVnd})}).execute();
+  await sql`insert into delivery_sales_return_disbursements(voucher_id,return_id,receipt_id,carrier_shortfall_id,actor_id,request_id,input_hash) values(${voucherId},${id},${fromCarrier?null:receipt.id},${fromCarrier?receipt.id:null},${actor},${input.requestId},${hash})`.execute(trx);
+  await trx.insertInto('audit_logs').values({actor_id:actor,entity_id:id,action:'delivery.sales_return.refund_confirmed',details:JSON.stringify({voucherId,sourceKind:receipt.kind,receiptId:receipt.id,accountId:fund.id,amountVnd:input.amountVnd})}).execute();
   return {voucherId,code,amountVnd:input.amountVnd};
  });
 }

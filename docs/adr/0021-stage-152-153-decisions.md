@@ -7,7 +7,7 @@
 | Mã | Phạm vi | Quyết định |
 |---|---|---|
 | DEC-152-001 | Giảm giá phiếu đặt và POS | Staff có quyền tạo/sửa phiếu đặt được nhập giảm giá dòng/toàn phiếu. Khi chuyển phiếu đặt, Admin nhìn thấy mức giảm đã chốt. Bán tại quầy: chỉ Admin được giảm giá; kiểm quyền tại API, không chỉ ẩn form. Giữ công thức và phân bổ của DEC-PND-005. |
-| DEC-152-002 | Hãng nộp thiếu COD | Admin ghi nhận phần thiếu là nợ của hãng, bắt buộc có lý do và audit, không coi khoản thiếu là tiền thực thu và không yêu cầu khách trả lại. Sau khi ghi nhận, đơn đã giao được nhận trả hàng. Hãng nộp bù sau làm giảm nợ hãng và ghi đúng tiền thực nhận một lần. |
+| DEC-152-002 | Hãng nộp thiếu COD | Admin ghi nhận phần thiếu là nợ của hãng, bắt buộc có lý do và audit, không coi khoản thiếu là tiền thực thu và không yêu cầu khách trả lại. Sau khi ghi nhận, đơn đã giao được nhận trả hàng. Hãng nộp bù sau làm giảm nợ hãng và ghi đúng tiền thực nhận một lần. Khách đã trả tiền cho hãng nên shop được hoàn đủ từ quỹ Admin chọn mà không chờ hãng nộp; nợ hãng giữ nguyên. Chứng từ in cho khách không hiện nợ hãng. |
 | DEC-152-003 | Ngân hàng | Danh mục ngân hàng dùng danh sách đang hỗ trợ VietQR tại `apps/server/src/modules/documents/vietqr.ts` làm nguồn duy nhất; không duy trì danh sách cố định trùng lặp nơi khác. Dữ liệu lịch sử không tự sửa hay suy đoán mã ngân hàng. |
 | DEC-153-001 | Người bán | Staff được chọn người bán khi lập phiếu đặt/hóa đơn, mặc định là người lập; sau đó chỉ Admin sửa và có audit. Giữ ID và tên snapshot, chuyển phiếu đặt sang hóa đơn giữ người bán, trả hàng quy về người bán chứng từ gốc; chứng từ cũ chưa có dữ liệu hiển thị “Chưa ghi nhận”, không tự suy đoán. Lọc theo ID kể cả nhân viên đã nghỉ hoặc trùng tên. |
 

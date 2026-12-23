@@ -101,8 +101,8 @@ export async function deliveryDebtSources(db:Kysely<Schema>,customer:string){
         bool_and((x.kind='CARRIER_RETURN' and s.state='RETURNED' or x.kind='CUSTOMER_RETURN' and s.state='DELIVERED')
           and coalesce((select -sum(e.amount_vnd) from cashbook_cash_entries e where e.delivery_sales_return_id=x.id),0)<=x.refund_due_vnd
           and not exists(select 1 from cashbook_cash_entries e where e.delivery_sales_return_id=x.id and
-            not exists(select 1 from delivery_sales_return_disbursements d join delivery_refund_sources src
-              on src.receipt_id=d.receipt_id and src.shipment_id=s.id where d.voucher_id=e.id and d.return_id=x.id))) as valid
+            not exists(select 1 from delivery_sales_return_disbursements d join delivery_refund_origins src
+              on src.source_id=coalesce(d.receipt_id,d.carrier_shortfall_id) and src.shipment_id=s.id where d.voucher_id=e.id and d.return_id=x.id))) as valid
       from delivery_sales_returns x where x.shipment_id=s.id
     ) fin on true
     left join lateral (
