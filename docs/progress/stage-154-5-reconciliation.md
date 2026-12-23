@@ -2,7 +2,7 @@
 
 Kiểm thử `tests/integration/report-reconciliation154.test.ts`: **154.5 reconciles sale-date reports against two days of actual receipts, COD and refunds**.
 
-Dùng API thật với PostgreSQL cô lập `*_test`; chỉ đặt đồng hồ tiến trình ở hai ngày nghiệp vụ 10–11/01/2026. Mỗi giao dịch được gọi qua endpoint như bình thường và ghi chứng từ bất biến, biến động kho và phiếu quỹ; không UPDATE cột thời gian sau ghi, không sinh dòng tiền bằng SQL. Dữ liệu gốc là tồn mở 10 × 15.000, hai quỹ, một khách và một SKU fixture. Không dữ liệu thật.
+Dùng API thật với PostgreSQL cô lập `*_test`; đặt đồng hồ tiến trình ở ngày nghiệp vụ hôm qua/vào đầu hôm nay, sau đó trở về đồng hồ thật trước ghi PC hoàn tiền (handler PC dùng PostgreSQL now()). Mỗi giao dịch được gọi qua endpoint như bình thường và ghi chứng từ bất biến, biến động kho và phiếu quỹ; không UPDATE cột thời gian sau ghi, không sinh dòng tiền bằng SQL. Kiểm thử đối chiếu đủ 7 voucher, ngày ghi và số tiền riêng từng dòng. Dữ liệu gốc là tồn mở 10 × 15.000, hai quỹ, một khách và một SKU fixture. Không dữ liệu thật.
 
 | Số liệu (VND) | Ngày bán | Ngày nhận thu nợ/COD/trả | Cả hai ngày |
 |---|---:|---:|---:|
@@ -17,4 +17,4 @@ Dùng API thật với PostgreSQL cô lập `*_test`; chỉ đặt đồng hồ 
 - Snapshot báo cáo được kiểm tra đọc lại cùng nội dung, Staff không được đọc/xuất snapshot Admin; CSV phải khớp tổng 52.000. Đối soát Cashbook bằng API reconciliation, tổng voucher và số dư.
 - API-05 đóng sau 155.1/155.2 theo plan; không đánh dấu nghiệm thu production.
 
-**Trạng thái:** test đã được đưa vào mã; chờ chạy trên checkout tích hợp 154.1–154.4 và ghi bằng chứng thực tế trước khi kết luận đạt.
+**Trạng thái:** tích hợp 154.1–154.4: `corepack pnpm exec vitest run tests/integration/report-reconciliation154.test.ts --testTimeout 60000` đạt 1/1 (24,33 giây), DB `mya_154reconcile_test` đã xóa. Đối chiếu đủ bảy voucher và toàn bộ tổng ở bảng, không skip. Không phải nghiệm thu của chủ dự án.
