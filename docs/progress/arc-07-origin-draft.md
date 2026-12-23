@@ -49,7 +49,7 @@ Phone đề xuất trim, bỏ separator space/hyphen/dot/parenthesis hợp lệ,
 |503/504/500|STORE_UNAVAILABLE / CHECKOUT_TEMPORARILY_UNAVAILABLE / INTERNAL_ERROR| dừng nhận đơn, coi kết quả chưa rõ; GET/retry same key |
 
 
-## Auth, rate, events và recovery (156.3 chưa làm)
+## Auth, rate, events và recovery (156.3 / 157)
 
 **Keycloak (DEC-INT-011):** confidential client origin-integration-<env>, service account OAuth2 client_credentials. Store check signature/JWKS, issuer đúng, audience mya-store-integration, exp/nbf/iat (clock skew≤30s đề xuất), azp/client_id và integration allowlist/service-account subject; từ chối token interactive Staff/Admin dù claim role tương tự. Scope tách catalog.read, orders.read/write, events.read, reconcile.read; identity cố định theo token, không tin Origin body, TLS, no browser CORS/token/cookie. Access token 5 phút, Origin cache server tới trước exp 60s; rotate secret có overlap được kiểm soát, audit/revoke; secret riêng từng môi trường không Git/log/browser. JWKS rotation bounded cache, fail closed nếu không xác minh; IP allowlist bổ sung không thay auth. Rate đề xuất shared per-client catalog/events 60/min burst10, validate/orders 30/min burst5, reconciliation 10/min; body≤256KiB, lines≤100, page≤500, 429 Retry-After. Redact Authorization, cookie, phone/email/address/raw payload; audit actor/sourceId/requestId/time/result, không PII outbox. Retention event 30 ngày đề xuất; idempotency/order mapping theo đời đơn và retention duyệt, không tự xóa. Flags hai phía mặc định off.
 
@@ -100,6 +100,6 @@ Search tracked backend/app, backend/routes, frontend/src for InventoryBatch/Inve
 
 ## 156.2 - OpenAPI contract-first
 
-- Eight planned integration operations are defined in [OpenAPI](../openapi.yaml) with generated TypeScript paths, separate OAuth2 client_credentials scope, explicit problem responses, and synthetic examples. The token URL is a non-routable documentation placeholder; never use the browser session client or expose credentials. The runtime remains unimplemented.
-- Catalog snapshot includes snapshotWatermark and an opaque deltaCursor (nullable while paging, required usable on final page) for changes strictly after the snapshot watermark. Event polling without cursor starts at the retained prefix; expired cursors return 410. Never substitute a raw sequence for an opaque cursor.
-- Next: 156.3 machine auth and integration guard, then 157 endpoint and transactional outbox implementation; tests here validate the contract, not actual authorization/booking or stock. Production remains off.
+- Eight planned integration operations are defined in [OpenAPI](../openapi.yaml) with generated TypeScript paths, separate OAuth2 client_credentials scope, explicit problem responses, and synthetic examples. The token URL is a non-routable documentation placeholder; never use the browser session client or expose credentials. This was contract-only at 156.2; runtime available locally as of 157, production remains off.
+- Catalog snapshot includes snapshotWatermark and an opaque deltaCursor and eventCursor (nullable while paging, usable on final page) for changes strictly after the snapshot watermark. Event polling without cursor starts at the retained prefix; expired cursors return 410. Never substitute a raw sequence for an opaque cursor.
+- 156.3 and 157 handoff: see stage-156-3-origin-infrastructure.md and stage-157-handoff.md; contract tests alone do not validate runtime authorization/booking/stock. Production remains off.

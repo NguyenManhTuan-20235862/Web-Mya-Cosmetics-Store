@@ -21,9 +21,11 @@ let clientId:string,actorId:string;
 const projection=(id:string)=>({storeProductId:id,sku:'DEMO',active:false as const,deletedAt:new Date().toISOString()});
 const add=(id:string)=>db.transaction().execute(trx=>enqueueOriginEvent(trx,{type:'catalog.tombstone',aggregateId:id,reason:'SELLABILITY_CHANGED',projection:projection(id)}));
 beforeAll(async()=>{
-  await root.schema.createSchema(schema).execute();await migrate(db,schema);
+  await root.schema.createSchema(schema).execute();
+  // Verify 098 with its own prerequisites, before later integration tables/triggers depend on it.
+  await migrate(db,schema,'098_origin_integration');
   // Reapply empty migration before any business history exists.
-  await db.transaction().execute(trx=>down(trx));await db.transaction().execute(trx=>up(trx));
+  await db.transaction().execute(trx=>down(trx));await db.transaction().execute(trx=>up(trx));await migrate(db,schema);
   const actor=await db.insertInto('users').values({issuer:'urn:mya:origin-service',subject:randomUUID(),display_name:'Origin fixture',role:'STAFF',active:false}).returning('id').executeTakeFirstOrThrow();actorId=actor.id;
   clientId=(await db.insertInto('origin_integration_clients').values({issuer:'fixture',client_id:'fixture',subject:'fixture',actor_id:actorId}).returning('id').executeTakeFirstOrThrow()).id;
 },60000);
@@ -84,10 +86,13 @@ it.runIf(Boolean(process.env.ORIGIN_FIXTURE_ADMIN))('real Keycloak tokens: valid
     const wrongAud=await token(issuer,{grant_type:'client_credentials',client_id:'wrong-audience-fixture',client_secret:wrongAudSecret});
     const technical=await db.insertInto('users').values({issuer:'urn:mya:origin-service',subject:randomUUID(),display_name:'Origin KC',role:'STAFF',active:false}).returning('id').executeTakeFirstOrThrow();
     await db.insertInto('origin_integration_clients').values({issuer,client_id:'origin-integration-fixture',subject:decodeJwt(service).sub!,actor_id:technical.id,enabled:true}).execute();
-    await db.updateTable('origin_integration_settings').set({enabled:true}).execute();
+    const warehouse = await db.insertInto('warehouses').values({code:'WEB-FIXTURE',name:'Web fixture',active:true}).returning('id').executeTakeFirstOrThrow();
+    await db.updateTable('origin_integration_settings').set({enabled:true,warehouse_id:warehouse.id}).execute();
     app=await createApp(cfg,db,storage);await app.init();
     const call=(path:string,t:string,extra:Record<string,string>={})=>app!.inject({method:'GET',url:'/api/v1/integration/origin/'+path,headers:{authorization:'Bearer '+t,...extra}});
-    expect((await call('catalog',service)).json().code).toBe('STORE_UNAVAILABLE'); // authorized, no business route
+    const valid = await call('catalog',service);
+    expect(valid.statusCode).toBe(200);
+    expect(valid.json()).toMatchObject({items:[],hasMore:false});
     expect((await call('events',service)).json().code).toBe('INTEGRATION_SCOPE_REQUIRED');
     expect((await call('catalog',wrongAud)).json().code).toBe('TOKEN_INVALID');
     expect((await call('catalog',admin)).json().code).toBe('TOKEN_INVALID');

@@ -2,7 +2,7 @@ import {SellerSelect,SellerEdit} from '../orders/SellerSelect.js';
 import {PrintSnapshotLinks} from '../common-files/PrintSnapshotLinks.js';
 import {formatVnd} from '../cashbook/cashbook-request.js';
 import {DiscountControl,noDiscount,type DiscountRule} from '../orders/SalesDiscountControl.js';
-import {BookingDelivery,type OriginShipping} from './BookingDelivery.js';
+import {BookingDelivery} from './BookingDelivery.js';
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router';
@@ -205,7 +205,7 @@ export function BookingWorkspace({ accountId, canCreate, canCancel, canViewCusto
               gross={booking.lines.reduce((total, line) => total + BigInt(line.netVnd??String(BigInt(line.quantity) * BigInt(line.unitPriceVnd))), 0n)}
               onChanged={refresh}
               onSuccess={async code => { setFailure(''); setMessage('Đã ghi hóa đơn thử ' + code); await refresh(); }} />}
-          {booking.canConvertDelivery&&booking.version&&editId!==booking.id&&<BookingDelivery key={'delivery:'+booking.id+':'+booking.version} booking={{...booking,version:booking.version,originShipping:(booking as typeof booking & {originShipping?:OriginShipping}).originShipping}} warehouses={list.data.cashWarehouses??[]} onSuccess={async code=>{setMessage(code);await refresh();}}/>}
+          {booking.canConvertDelivery&&booking.version&&editId!==booking.id&&<BookingDelivery key={'delivery:'+booking.id+':'+booking.version} booking={{...booking,version:booking.version}} warehouses={list.data.cashWarehouses??[]} onSuccess={async code=>{setMessage(code);await refresh();}}/>}
           {cancelId === booking.id && <form className="form-fields" onSubmit={event => {
             event.preventDefault(); if (reason.trim()) submit({ type: 'cancel', id: booking.id });
           }}>
