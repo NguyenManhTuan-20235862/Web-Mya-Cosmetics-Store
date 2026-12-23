@@ -15,6 +15,7 @@ export const userDirectoryQuery = z.strictObject({
 
 function accounts(db: Kysely<Schema>) {
   return db.selectFrom('users as u').leftJoin('employees as e', 'e.user_id', 'u.id')
+    .where('u.issuer','<>','urn:mya:origin-service')
     .select(['u.id', 'u.username', 'e.phone', 'e.email', 'u.display_name as displayName', 'u.role', 'u.active',
       'e.id as employeeId', 'e.display_name as employeeName', 'e.active as employeeActive', 'e.version as employeeVersion']);
 }

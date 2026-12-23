@@ -78,6 +78,8 @@ it('registers exactly the HTTP methods and path parameters declared in OpenAPI',
   const spec = JSON.parse(readFileSync(new URL('../../docs/openapi.yaml', import.meta.url), 'utf8'));
   const expected = Object.keys(spec.paths).flatMap(path => Object.keys(spec.paths[path])
     .filter(key => /^(get|post|patch|put|delete|options|trace)$/.test(key))
+    // Hợp đồng đã chốt trước khi có code thì đánh dấu planned; route thật có trước nhãn vẫn bị bắt.
+    .filter(key => spec.paths[path][key]['x-implementation-status'] !== 'planned')
     .map(method => method.toUpperCase() + ' ' + path.replace(/\{([^}]+)\}/g, ':$1')));
   expect([...registeredRoutes].sort()).toEqual(expected.sort());
 });

@@ -1,6 +1,6 @@
 # ADR 0016 · Tích hợp Store–Origin: phần nghiệp vụ
 
-**Trạng thái** · Phần nghiệp vụ đã chốt ngày 12/12/2026 (việc PM-18 trong lịch dự án), người quyết định: chủ dự án. Phần kỹ thuật (endpoint, xác thực máy–máy, định dạng sự kiện, mã lỗi) do ARC-07 soạn và PM duyệt bổ sung vào ADR này. PM-18 chỉ đóng khi phần kỹ thuật được duyệt.
+**Trạng thái** · Phần nghiệp vụ đã chốt ngày 12/12/2026 (việc PM-18 trong lịch dự án), người quyết định: chủ dự án. Phần kỹ thuật do ARC-07 soạn, chủ dự án duyệt ngày 23/12/2026 (mục cuối ADR này).
 
 ## Bối cảnh
 
@@ -25,7 +25,7 @@ Hiện trạng Origin:
 - **Công thức:** tồn khả dụng web = tồn thực tế (đơn vị cơ bản) − lượng chưa xử lý trên các phiếu đặt đang mở (cột Khách đặt). Nếu kết quả âm thì tính là 0.
 - **Hiển thị trên web:**
   - "Còn hàng" khi tồn khả dụng > 5.
-  - "Sắp hết" khi tồn khả dụng từ 1 đến 5 (ngưỡng theo `low_stock_threshold` của Origin, mặc định 5).
+  - "Sắp hết" khi tồn khả dụng từ 1 đến 5 (ngưỡng do Store giữ, mặc định 5; sửa ngày 23/12/2026 theo DEC-INT-016).
   - "Hết hàng" khi bằng 0.
   - Không hiện con số cụ thể.
 - **Giỏ hàng:** không cho thêm quá tồn khả dụng.
@@ -82,3 +82,19 @@ Mỗi đơn web gửi sang Store gồm:
 - INT-01/03 phải tính và phát sự kiện cho "tồn khả dụng web" mỗi khi phiếu đặt thay đổi, không chỉ khi tồn thực tế đổi.
 - ORG-03 thêm luồng khách tự hủy. ORG-05 hiển thị ba mức Còn hàng / Sắp hết / Hết hàng.
 - Coupon không làm đổi Bảng giá chung. Báo cáo Store thấy doanh thu sau giảm giá phiếu.
+
+## Phần kỹ thuật (chốt 23/12/2026)
+
+Chi tiết endpoint, mã lỗi, sự kiện, phục hồi và khảo sát mã Origin ở [hợp đồng ARC-07](../progress/arc-07-origin-draft.md).
+
+| Mã | Phạm vi | Quyết định |
+|---|---|---|
+| DEC-INT-010 | Nhận thay đổi | Origin hỏi Store mỗi 15–30 giây, không dùng webhook |
+| DEC-INT-011 | Xác thực | Keycloak, tài khoản máy–máy riêng cho từng môi trường |
+| DEC-INT-012 | Phí giao | Phải có phí mới nhận đơn; miễn phí thì gửi rõ 0 |
+| DEC-INT-013 | Trả trước trên web | Luôn bằng 0 cho tới khi có cổng thanh toán thật |
+| DEC-INT-014 | Coupon | Trừ lượt khi Store nhận đơn; đơn hủy trước khi lập hóa đơn thì trả lại lượt |
+| DEC-INT-015 | Ghép khách | SĐT trùng nhiều khách hoặc khách đã ngừng thì ghi Khách lẻ kèm cảnh báo |
+| DEC-INT-016 | Ngưỡng Sắp hết | Store giữ, mặc định 5; thay việc dùng `low_stock_threshold` của Origin |
+
+Được bắt đầu 156.2, 156.3, rồi 157 và 158. Production vẫn tắt cho tới khi có quyết định Go.
