@@ -107,7 +107,7 @@ export function salesEvents(lower:Date,upper:Date) {
       from delivery_sales_return_disbursements d join delivery_sales_returns r on r.id=d.return_id
       join shipments h on h.id=r.shipment_id join delivery_invoices i on i.id=h.invoice_id and i.shipping_vnd=0
       join cashbook_cash_entries v on v.id=d.voucher_id and v.delivery_sales_return_id=r.id and v.amount_vnd<0
-      join delivery_refund_sources src on src.shipment_id=h.id and src.receipt_id=d.receipt_id
+      join delivery_refund_origins src on src.shipment_id=h.id and src.source_id=coalesce(d.receipt_id,d.carrier_shortfall_id)
       where v.posted_at>=${lower} and v.posted_at<${upper} and not exists(select 1 from cashbook_cash_entries x where x.reverses_id=v.id)
     )
   `;

@@ -6,7 +6,7 @@ test.use({actionTimeout:8000});
 test('the isolated cashbook posts confirmed cash and reconciles after reload',async({page,baseURL})=>{
   const session=process.env.MYA_BOOKING_E2E_SESSION;
   const origin=new URL(baseURL!).origin;
-  test.skip(!session||origin!=='http://localhost:5192','Requires isolated cashbook fixture');
+  test.skip(!session||origin!=='http://localhost:5191','Requires isolated cashbook fixture');
   await page.context().addCookies([{name:'mya_session',value:session!,url:origin}]);
   const tag='E2E-'+randomUUID().slice(0,8);
   await page.goto('/cashbook');
@@ -14,7 +14,7 @@ test('the isolated cashbook posts confirmed cash and reconciles after reload',as
   await page.getByRole('link',{name:'Thiết lập Sổ quỹ',exact:true}).click();
   await expect(page.getByRole('heading',{name:'Thiết lập Sổ quỹ'})).toBeVisible();
   await page.getByLabel('Tên quỹ').fill(tag);
-  await page.getByLabel('Ngân hàng',{exact:true}).fill('VCB');
+  await page.getByRole('combobox',{name:'Ngân hàng',exact:true}).selectOption('VCB');
   await page.getByLabel('Số tài khoản').fill('00'+Date.now().toString());
   await page.getByLabel('Chủ tài khoản').fill('Tên thử');
   await page.getByRole('button',{name:'Lưu quỹ'}).click();
@@ -23,6 +23,7 @@ test('the isolated cashbook posts confirmed cash and reconciles after reload',as
   await page.getByText('Ghi thu, chi hoặc chuyển quỹ thử',{exact:true}).click();
   const entry=page.locator('details').filter({hasText:'Ghi thu, chi hoặc chuyển quỹ thử'});
   await entry.getByRole('combobox',{name:'Quỹ',exact:true}).selectOption({label:tag});
+  await entry.getByLabel('Loại thu chi').selectOption('OTHER_RECEIPT');
   await entry.getByLabel('Người nộp/nhận').fill('Khách giả lập');
   await entry.getByLabel('Số tiền VND').fill('100000');
   await entry.getByLabel('Diễn giải').fill('Đã nhận tiền trong môi trường thử');
@@ -36,6 +37,11 @@ test('the isolated cashbook posts confirmed cash and reconciles after reload',as
   await page.reload();
   await page.getByLabel('Tìm mã phiếu').fill(code);
   const row=page.getByRole('button',{name:code,exact:true});
+  await page.getByRole('checkbox',{name:'Chọn '+code}).check();
+  await page.getByRole('button',{name:'Xuất file'}).click();
+  const download=page.waitForEvent('download');
+  await page.getByRole('button',{name:'Tải xuống'}).click();
+  expect((await download).suggestedFilename()).toMatch(/^SoQuy.*\.xlsx$/u);
   await row.click();
   await expect(page.getByRole('heading',{name:'Phiếu '+code})).toBeVisible();
   await expect(page.getByText('Đã nhận tiền trong môi trường thử',{exact:false})).toBeVisible();

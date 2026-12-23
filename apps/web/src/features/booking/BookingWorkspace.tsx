@@ -16,8 +16,8 @@ type Filters = { q: string; status: (keyof typeof statuses)[]; from: string; to:
 const defaultFilters: Filters = { q: '', status: [], from: '', to: '' };
 const statuses = { DRAFT: 'Phiếu tạm', OPEN: 'Phiếu đặt mở', CANCELLED: 'Đã hủy', COMPLETED: 'Đã lập hóa đơn' } as const;
 
-export function BookingWorkspace({ accountId, canCreate, canCancel, canViewCustomers, canReadContact, canSnapshotPrint }: {
-  accountId: string; canCreate: boolean; canCancel: boolean; canViewCustomers: boolean; canReadContact: boolean; canSnapshotPrint?: boolean;
+export function BookingWorkspace({ accountId, canCreate, canCancel, canViewCustomers, canReadContact, canSnapshotPrint, canSettings }: {
+  accountId: string; canCreate: boolean; canCancel: boolean; canViewCustomers: boolean; canReadContact: boolean; canSnapshotPrint?: boolean; canSettings?:boolean;
 }) {
   const queryClient = useQueryClient();
   const cacheKey = ['bookings', accountId, canViewCustomers, canReadContact];
@@ -88,7 +88,7 @@ export function BookingWorkspace({ accountId, canCreate, canCancel, canViewCusto
     Number(line.quantity) > 0 && Number(line.quantity) <= 1_000_000);
   return (
     <div className="card booking-workspace">
-      <h1>Phiếu đặt</h1>
+      <h1>Phiếu đặt</h1>{canSettings&&<p><Link to="/settings/orders">Thiết lập Đơn hàng</Link></p>}
       <p>Phiếu đặt không giữ hay trừ tồn. Lập hoặc mở phiếu đặt không ghi nhận thanh toán.</p>
       {message && <p role="status">{message}</p>}
       {failure && <p role="alert">{failure}</p>}
@@ -193,6 +193,7 @@ export function BookingWorkspace({ accountId, canCreate, canCancel, canViewCusto
             }}
             booking={{ ...booking, version: booking.version }} onClose={() => { setEditId(null); void refresh(); }}
             onDone={async () => { setEditId(null); setMessage('Đã lưu ' + booking.code); await refresh(); }} />}
+          {editId!==booking.id && (booking.canConvert||booking.canConvertDelivery) && <p>Giảm giá đã lưu: {formatVnd(String(booking.lines.reduce((total,line)=>total+BigInt(line.quantity)*BigInt(line.unitPriceVnd)-BigInt(line.netVnd??String(BigInt(line.quantity)*BigInt(line.unitPriceVnd))),0n)))}</p>}
           {editId !== booking.id && (booking.canConvert||booking.canConvertDelivery) && !!booking.version &&
             <BookingDepositPanel key={'deposit:'+booking.id + ':' + booking.version} id={booking.id} version={booking.version} code={booking.code} warehouses={list.data.cashWarehouses ?? []}
               disabled={put.isPending || cancelId === booking.id} allowCounter={!!booking.canConvert}

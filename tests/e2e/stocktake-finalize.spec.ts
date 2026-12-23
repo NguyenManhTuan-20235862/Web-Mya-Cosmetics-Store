@@ -4,7 +4,7 @@ import { expect, test } from '@playwright/test';
 test('Admin balances and cancels saved drafts with the confirmation UI', async ({ page, baseURL }) => {
   const session = process.env.MYA_HH29_E2E_SESSION;
   const origin = new URL(baseURL!).origin;
-  test.skip(!session || origin !== 'http://localhost:5191', 'Use isolated stocktake fixture');
+  test.skip(!session || origin !== 'http://localhost:5177', 'Use isolated stocktake fixture');
   await page.context().addCookies([{ name: 'mya_session', value: session!, url: origin }]);
   const tag = 'COUNT-' + randomUUID().slice(0, 6).toUpperCase();
   const post = (url: string, data: object) => page.request.post(url, { headers: { origin }, data });

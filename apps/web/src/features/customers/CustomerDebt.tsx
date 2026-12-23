@@ -5,7 +5,7 @@ import {formatVnd,useCashbookRequest} from '../cashbook/cashbook-request.js';
 
 const kinds:Record<string,string>={SALE:'Hóa đơn',SALE_PAYMENT:'Thanh toán hóa đơn',DEPOSIT_APPLIED:'Phân bổ tiền cọc',
   RETURN:'Trả hàng',REFUND:'Hoàn tiền',DEBT_RECEIPT:'Thu nợ',DEBT_RECEIPT_REVERSAL:'Đảo phiếu thu nợ',OPENING:'Số dư đầu kỳ',ADJUSTMENT:'Điều chỉnh',DELIVERY_SALE:'Hóa đơn giao hàng',DELIVERY_DEPOSIT_APPLIED:'Phân bổ cọc giao hàng',
-  DELIVERY_DEPOSIT_RELEASED:'Giải phóng cọc giao hàng',DELIVERY_CANCEL:'Hủy hóa đơn giao hàng',DELIVERY_RETURN:'Trả hàng giao',DELIVERY_COD:'Xác nhận COD',DELIVERY_PREPAYMENT:'Thanh toán trước giao hàng',
+  DELIVERY_DEPOSIT_RELEASED:'Giải phóng cọc giao hàng',DELIVERY_CANCEL:'Hủy hóa đơn giao hàng',DELIVERY_RETURN:'Trả hàng giao',DELIVERY_CARRIER_SHORTFALL:'Chuyển nợ sang hãng',DELIVERY_COD:'Xác nhận COD',DELIVERY_PREPAYMENT:'Thanh toán trước giao hàng',
   DELIVERY_PREPAYMENT_REFUND:'Hoàn tiền trả trước khi hủy',DELIVERY_REFUND:'Hoàn tiền hàng giao'};
 export async function fetchCustomerDebt(id:string,signal?:AbortSignal,from='',to=''){
   const result=await api.GET('/api/v1/customers/{id}/debt',{params:{path:{id},query:{...(from?{from}:{}),...(to?{to}:{})}},...(signal?{signal}:{})});
@@ -66,7 +66,7 @@ export function CustomerDebt({id,accountId}:{id:string;accountId:string}){
     {history.isPending&&<p role="status">Đang tải công nợ.</p>}
     {data&&<>
       <p><strong>Nợ POS có thể thu: {formatVnd(data.receivableVnd)}</strong> · Số dư sổ ghi nhận: {formatVnd(data.ledgerBalanceVnd)}</p>
-      <p><strong>COD còn theo dõi: {formatVnd(data.carrierOutstandingVnd)}</strong> · Đang giao/chuyển hoàn: {formatVnd(data.carrierPendingVnd)}</p>
+      <p><strong>COD còn theo dõi: {formatVnd(data.carrierOutstandingVnd)}</strong> · Đang giao/chuyển hoàn: {formatVnd(data.carrierPendingVnd)} · Nợ hãng đã xác nhận: {formatVnd(data.carrierDebtVnd??'0')}</p>
       {data.deliveryUnverified&&<p role="alert">Có chứng từ giao hàng chưa đối chiếu đủ; không tính vào tổng COD đã xác minh.</p>}
       {!!data.deliveryInvoices.length&&<div className="customers-scroll"><table aria-label="COD theo vận đơn">
         <thead><tr><th>Hóa đơn</th><th>Vận đơn</th><th>COD ban đầu</th><th>Đã xác nhận thu</th><th>COD còn lại</th></tr></thead>

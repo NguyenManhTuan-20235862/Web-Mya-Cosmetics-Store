@@ -1,3 +1,4 @@
+import {CarrierShortfall} from './CarrierShortfall.js';
 import {PrintSnapshotLinks} from '../common-files/PrintSnapshotLinks.js';
 import {DeliveryFinancialReturns} from './DeliveryFinancialReturns.js';
 import {Link,useSearchParams} from 'react-router';
@@ -79,6 +80,7 @@ function ShipmentDetail({shipment:s}:{shipment:Detail}) {
     <p>Phí giao hàng {formatVnd(s.shippingVnd)} · COD dự kiến {formatVnd(s.codVnd)}</p>
     <p>COD đã xác nhận {formatVnd(s.codReceivedVnd)} · {s.state==='RETURNED'?'Phần COD chưa điều chỉnh':'Còn phải thu theo vận đơn'} {formatVnd(s.codRemainingVnd)}</p>
     <ul>{s.lines.map(l=><li key={l.id}>{l.sku} · {l.name} · {l.quantity} {l.unitName}</li>)}</ul>
+    {s.state==='DELIVERED'&&<CarrierShortfall key={s.id+':carrier'} shipment={s}/>}
     <ShipmentAssignment key={s.id+':assignment:'+s.version} shipment={s}/>
     <ShipmentReturn key={s.id+':return:'+s.version} shipment={s}/>
     {!!s.returnItems.length&&<><h3>Thực nhận chuyển hoàn</h3><ul>{s.returnItems.map(r=><li key={r.lineId}>

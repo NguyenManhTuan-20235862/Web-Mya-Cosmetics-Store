@@ -12,7 +12,7 @@ async function authenticate(page:Page,username:string,password:string) {
 test('Employee UI uses real Keycloak credentials, locks/unlocks accounts and changes live Staff permissions',async({page,baseURL,browser})=>{
   test.setTimeout(150_000);
   const session=process.env.MYA_EMPLOYEE_E2E_SESSION;
-  test.skip(!session||baseURL!=='http://localhost:5192','Disposable employee fixture required');
+  test.skip(!session||baseURL!=='http://localhost:5197','Disposable employee fixture required');
   await page.context().addCookies([{name:'mya_session',value:session!,url:baseURL!}]);
   await page.setViewportSize({width:768,height:900});
   await page.goto('/employees');

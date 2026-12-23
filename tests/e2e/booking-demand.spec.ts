@@ -4,7 +4,7 @@ import { expect, test } from '@playwright/test';
 test('a local draft becomes demand only when opened, then cancellation removes demand', async ({ page, baseURL }) => {
   const session = process.env.MYA_BOOKING_E2E_SESSION;
   const origin = new URL(baseURL!).origin;
-  test.skip(!session || origin !== 'http://localhost:5192', 'Run against isolated booking service');
+  test.skip(!session || origin !== 'http://localhost:5191', 'Run against isolated booking service');
   await page.context().addCookies([{ name: 'mya_session', value: session!, url: origin }]);
   const tag = 'BOOKING-' + randomUUID().slice(0,8).toUpperCase();
   const post = (path: string, data: object) => page.request.post(path, { headers: { origin }, data });
@@ -43,7 +43,7 @@ test('a local draft becomes demand only when opened, then cancellation removes d
 test('the isolated cash confirmation reduces demand and on-hand exactly once', async ({ page, browser, baseURL }) => {
   const session = process.env.MYA_BOOKING_E2E_SESSION;
   const origin = new URL(baseURL!).origin;
-  test.skip(!session || origin !== 'http://localhost:5192', 'Run against isolated booking service');
+  test.skip(!session || origin !== 'http://localhost:5191', 'Run against isolated booking service');
   await page.context().addCookies([{ name: 'mya_session', value: session!, url: origin }]);
   const tag = 'BOOK-POS-' + randomUUID().slice(0, 8).toUpperCase();
   const post = (path: string, data: object) => page.request.post(path, { headers: { origin }, data });
@@ -124,7 +124,7 @@ test('the isolated cash confirmation reduces demand and on-hand exactly once', a
 test('booking retains customer and shipping details after the live profile changes', async ({ page, baseURL }) => {
   const session = process.env.MYA_BOOKING_E2E_SESSION;
   const origin = new URL(baseURL!).origin;
-  test.skip(!session || origin !== 'http://localhost:5192', 'Run against isolated booking service');
+  test.skip(!session || origin !== 'http://localhost:5191', 'Run against isolated booking service');
   await page.context().addCookies([{ name: 'mya_session', value: session!, url: origin }]);
   const write = async (path: string, data: object, method = 'POST') => {
     const response = await page.request.fetch('/api/v1/' + path, { method, data, headers: { origin } });

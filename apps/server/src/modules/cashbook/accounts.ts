@@ -1,15 +1,16 @@
+import {isVietQrBankCode,vietQrBankCodes} from '../../platform/vietqr-bank-catalogue.js';
 import { sql, type Kysely } from 'kysely';
 import { z } from 'zod';
 import type { Schema } from '../../platform/db.js';
 import { Problem } from '../../platform/problem.js';
 import { auditCash, cashBalance, cashId, cashOperation, cashText, cashVersion, type CashTrx } from './operations.js';
 
-// No approved bank directory yet. Codes are internal labels entered by Admin; existing accounts offer suggestions only.
+// New and replacement bank codes must come from the supported VietQR catalogue; retain historical codes unchanged.
 const name = cashText(120).refine(v => v.length > 0);
 const bank = { bankCode: z.string().trim().toUpperCase().regex(/^[A-Z0-9]{2,18}$/u), bankNumber: z.string().trim().regex(/^[0-9]{4,34}$/u), holder: name };
 export const createFundInput = z.discriminatedUnion('kind', [
   z.strictObject({ requestId: cashId, kind: z.literal('CASH'), name, warehouseId: cashId, note: cashText(500) }),
-  z.strictObject({ requestId: cashId, kind: z.literal('BANK'), name, ...bank, note: cashText(500), isDefault: z.boolean() }),
+  z.strictObject({ requestId: cashId, kind: z.literal('BANK'), name, ...bank, bankCode: bank.bankCode.refine(isVietQrBankCode), note: cashText(500), isDefault: z.boolean() }),
 ]);
 export const updateFundInput = z.strictObject({ requestId: cashId, expectedVersion: cashVersion, name, note: cashText(500),
   active: z.boolean(), isDefault: z.boolean(), bankCode: bank.bankCode.optional(), bankNumber: bank.bankNumber.optional(), holder: bank.holder.optional() });
@@ -24,7 +25,7 @@ export async function listFundSettings(db: Kysely<Schema>) {
     sql<Account>`select ${fields} from cashbook_cash_accounts order by created_at desc nulls last,id`.execute(db),
     db.selectFrom('warehouses').select(['id','name']).where('active','=',true).orderBy('name').execute(),
   ]);
-  return { accounts: accounts.rows, warehouses, banks: [...new Set(accounts.rows.flatMap(row=>row.bankCode?[row.bankCode]:[]))].sort() };
+  return { accounts: accounts.rows, warehouses, banks: vietQrBankCodes };
 }
 async function lockedSettings(trx: CashTrx) {
   await sql`select pg_advisory_xact_lock(hashtextextended('mya:cashbook:settings',0))`.execute(trx);
@@ -78,6 +79,7 @@ export async function updateFund(db: Kysely<Schema>, actor: string, id: string, 
     await sql`select id from cashbook_cash_accounts where id=${id} or is_default order by id for update`.execute(trx);
     const before = await account(trx,id,input.expectedVersion);
     const bankCode = input.bankCode ?? before.bankCode, bankNumber = input.bankNumber ?? before.bankNumber;
+    if(bankCode!==before.bankCode && bankCode && !isVietQrBankCode(bankCode)) throw new Problem(422,'UNSUPPORTED_BANK','Ngân hàng không nằm trong danh mục VietQR hỗ trợ.');
     const holder = input.holder ?? before.holder;
     if ((before.kind === 'CASH' && (bankCode || bankNumber || holder || input.isDefault)) || (!input.active && input.isDefault)) {
       throw new Problem(422, 'CASH_ACCOUNT_SHAPE', 'Thiết lập không phù hợp loại hoặc trạng thái quỹ.');

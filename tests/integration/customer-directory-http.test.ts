@@ -277,7 +277,7 @@ it('finds Vietnamese names and codes, treats wildcard characters as literal, and
     expect(ids(answer.json())).toEqual([target]);
     expect(answer.headers['cache-control']).toBe('no-store');
   }
-  expect(ids((await search({ q: '%_' }, owner.cookie)).json())).toEqual([stopped]);
+  expect(ids((await search({ q: '%_', status: 'inactive' }, owner.cookie)).json())).toEqual([stopped]);
   expect((await search({ pageSize: 101 }, owner.cookie)).statusCode).toBe(422);
   expect((await search({ debt: true }, owner.cookie)).statusCode).toBe(422);
   const page1 = (await search({ q: 'PAGE-', pageSize: 10 }, owner.cookie)).json();
@@ -327,4 +327,19 @@ it('denies ungranted Staff, hides contact from reads and predicates, and applies
   expect((await detail(target, staff.cookie)).json()).not.toHaveProperty('profileAddress');
   expect((await grant([])).statusCode).toBe(200);
   expect((await detail(target, staff.cookie)).statusCode).toBe(403);
+});
+
+it('CUS-AC001 defaults to newest 20 active customers and counts the entire matching set', async () => {
+  const codePrefix = 'S152-LIST-';
+  const created = await db.insertInto('customers').values(Array.from({ length: 26 }, (_, index) => ({
+    code: codePrefix + String(index).padStart(2, '0'), name: 'Stage 152 customer fixture', created_by: owner.id,
+    active: index < 25, created_at: new Date(Date.UTC(2025, 1, 1, 0, index)),
+  }))).returning(['id', 'code']).execute();
+  const first = await search({ q: codePrefix }, owner.cookie);
+  expect(first.statusCode, first.body).toBe(200);
+  expect(first.json()).toMatchObject({ page: 1, pageSize: 20, total: 25 });
+  expect(first.json().items.map((row: { id: string }) => row.id)).toEqual(created.slice(5, 25).reverse().map(row => row.id));
+  const second = await search({ q: codePrefix, page: 2 }, owner.cookie);
+  expect(second.statusCode).toBe(200);
+  expect(second.json().items.map((row: { id: string }) => row.id)).toEqual(created.slice(0, 5).reverse().map(row => row.id));
 });

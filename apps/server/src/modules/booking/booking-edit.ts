@@ -1,4 +1,4 @@
-import {priceSalesDocument,type SalesPricingSnapshot} from '../../platform/sales-pricing.js';
+import {priceSalesDocument,salesDiscountInput,type SalesPricingSnapshot} from '../../platform/sales-pricing.js';
 import { availableDepositAmount, bookingDeposits } from '../cashbook/booking-deposits.js';
 import { createHash } from 'node:crypto';
 import { sql, type Kysely } from 'kysely';
@@ -10,8 +10,8 @@ import { requireCustomerAccess, type CustomerAccess } from './booking-customer.j
 export const bookingEditInput = z.strictObject({
   requestId: z.uuid().toLowerCase(),
   expectedVersion: z.int().min(1).max(2_147_483_646),
-  note: z.string().trim().max(500),
-  lines: z.array(z.strictObject({ productId: z.uuid().toLowerCase(), quantity: z.int().min(1).max(1_000_000) }))
+  note: z.string().trim().max(500), documentDiscount:salesDiscountInput.optional(),
+  lines: z.array(z.strictObject({ productId: z.uuid().toLowerCase(), quantity: z.int().min(1).max(1_000_000),discount:salesDiscountInput.optional() }))
     .min(1).max(100).refine(lines => new Set(lines.map(line => line.productId)).size === lines.length),
 });
 type Input = z.infer<typeof bookingEditInput>;
@@ -48,10 +48,15 @@ export async function editBooking(db: Kysely<Schema>, actorId: string, id: strin
       throw new Problem(422, 'BOOKING_LINES_CHANGED', 'Hiện chỉ sửa số lượng các dòng hàng đã có.');
     }
     const changes = before.filter(line => quantities.get(line.product_id) !== line.quantity);
-    if (changes.length && availableDepositAmount(await bookingDeposits(trx,id))>0n) {
-      throw new Problem(409,'BOOKING_HAS_DEPOSIT','Hoàn tiền cọc trước khi sửa số lượng của phiếu thử.');
+    const discounts=new Map(input.lines.map(line=>[line.productId,line.discount]));
+    const pricing=priceSalesDocument(before.map(line=>({lineId:line.product_id,quantity:quantities.get(line.product_id)!,unitPriceVnd:line.unit_price_vnd,discount:discounts.get(line.product_id)??booking.pricing_snapshot?.lines.find(row=>row.lineId===line.product_id)?.discount})),input.documentDiscount??booking.pricing_snapshot?.documentDiscount);
+    const priceChanged=pricing.payableVnd!==(booking.pricing_snapshot?.payableVnd??String(before.reduce((sum,line)=>sum+BigInt(line.quantity)*BigInt(line.unit_price_vnd),0n)));
+    const changedRule=(a:{kind:string;value:string},b:{kind:string;value:string}|undefined)=>a.kind!==(b?.kind??'AMOUNT')||a.value!==(b?.value??'0');
+    const rulesChanged=Boolean(input.documentDiscount&&changedRule(input.documentDiscount,booking.pricing_snapshot?.documentDiscount))
+      ||input.lines.some(line=>line.discount&&changedRule(line.discount,booking.pricing_snapshot?.lines.find(row=>row.lineId===line.productId)?.discount));
+    if ((changes.length||priceChanged||rulesChanged) && availableDepositAmount(await bookingDeposits(trx,id))>0n) {
+      throw new Problem(409,'BOOKING_HAS_DEPOSIT','Hoàn tiền cọc trước khi sửa số lượng hoặc giảm giá của phiếu thử.');
     }
-    const pricing=priceSalesDocument(before.map(line=>({lineId:line.product_id,quantity:quantities.get(line.product_id)!,unitPriceVnd:line.unit_price_vnd,discount:booking.pricing_snapshot?.lines.find(row=>row.lineId===line.product_id)?.discount})),booking.pricing_snapshot?.documentDiscount);
     for (const line of changes) {
       const quantity = quantities.get(line.product_id)!;
       if (quantity > Math.floor(2_147_483_647 / line.unit_factor)) throw new Problem(422, 'QUANTITY_OVERFLOW', 'Số lượng quy đổi vượt giới hạn.');
@@ -62,7 +67,7 @@ export async function editBooking(db: Kysely<Schema>, actorId: string, id: strin
     await sql`update bookings set note=${input.note},version=${version},pricing_snapshot=${JSON.stringify(pricing)}::jsonb where id=${id}`.execute(trx);
     await sql`insert into booking_edits values (${id},${actorId},${input.requestId},${checksum},${version},${booking.status})`.execute(trx);
     await trx.insertInto('audit_logs').values({ actor_id: actorId, action: 'booking.edit', entity_id: id,
-      details: JSON.stringify({ previousVersion: booking.version, version, noteChanged: input.note !== booking.note,
+      details: JSON.stringify({ previousVersion: booking.version, version, noteChanged: input.note !== booking.note, pricingBefore:booking.pricing_snapshot,pricingAfter:pricing,
         lines: changes.map(line => ({ productId: line.product_id, before: line.quantity, after: quantities.get(line.product_id) })) }) }).execute();
     return { id, code: booking.code, version, status: booking.status };
   });

@@ -1,0 +1,44 @@
+import {createHash,randomUUID} from 'node:crypto';
+import {afterAll,beforeAll,expect,it} from 'vitest';
+import {createApp} from '../../apps/server/src/bootstrap/app.js';
+import {makeDb,sql} from '../../apps/server/src/platform/db.js';
+import {migrate} from '../../apps/server/src/platform/migrations.js';
+import {Storage} from '../../apps/server/src/platform/storage.js';
+import type {Config} from '../../apps/server/src/platform/config.js';
+const schema='cash152_'+randomUUID().replaceAll('-',''),origin='http://localhost:5173';
+let root:ReturnType<typeof makeDb>,db:ReturnType<typeof makeDb>,storage:Storage,app:Awaited<ReturnType<typeof createApp>>,cookie:string,cash:string;
+beforeAll(async()=>{
+ const url=new URL(process.env.TEST_DATABASE_URL!);if(url.hostname!=='127.0.0.1'||!url.pathname.endsWith('_test'))throw Error('Only test DB');
+ root=makeDb(url.href);await root.schema.createSchema(schema).execute();url.searchParams.set('options','-csearch_path='+schema);db=makeDb(url.href);await migrate(db,schema);
+ const cfg:Config={NODE_ENV:'test',LOCAL_POS_FIXTURE:'1',APP_ORIGIN:origin,API_HOST:'127.0.0.1',PORT:3000,DATABASE_URL:url.href,OIDC_ISSUER:origin,OIDC_CLIENT_ID:'fixture',OIDC_CLIENT_SECRET:'fixture',S3_REGION:'us-east-1',S3_BUCKET:'cash152-test',PINO_LEVEL:'silent',WORKER_CONCURRENCY:1};
+ storage=new Storage(cfg);app=await createApp(cfg,db,storage);await app.init();
+ const actor=await db.insertInto('users').values({issuer:'test',subject:randomUUID(),display_name:'Admin fixture',role:'ADMIN'}).returning('id').executeTakeFirstOrThrow();
+ const token=randomUUID();await db.insertInto('sessions').values({user_id:actor.id,token_hash:createHash('sha256').update(token).digest('hex'),expires_at:new Date(Date.now()+600000)}).execute();cookie='mya_session='+token;
+ const warehouse=await db.insertInto('warehouses').values({code:'C152',name:'Fixture'}).returning('id').executeTakeFirstOrThrow();
+ cash=(await post('/cashbook/accounts',{requestId:randomUUID(),kind:'CASH',warehouseId:warehouse.id,name:'Cash fixture',note:''},201)).id;
+},60000);
+afterAll(async()=>{await app?.close();storage?.destroy();await db?.destroy();if(root){await root.schema.dropSchema(schema).ifExists().cascade().execute();await root.destroy();}});
+const call=(method:'GET'|'POST',path:string,payload?:object)=>app.inject({method,url:'/api/v1'+path,headers:{cookie,origin},...(payload&&{payload})});
+async function post(path:string,payload:object,status=200){const r=await call('POST',path,payload);expect(r.statusCode,r.body).toBe(status);return r.json();}
+it('keeps category history, filters without changing totals, exports selected vouchers across pages',async()=>{
+ const cat=await post('/cashbook/categories',{requestId:randomUUID(),name:'Category fixture',direction:'receipt',accounted:false},201);
+ const input={requestId:randomUUID(),accountId:cash,direction:'receipt',amountVnd:'100',note:'Fixture receipt',counterparty:'Fixture',confirmed:true};
+ const first=await post('/cashbook/vouchers',{...input,categoryId:cat.id},201);
+ const audit=await sql<{category:string}>`select details->>'categoryId' as category from audit_logs where entity_id=${first.id} and action='cashbook.voucher.create'`.execute(db);
+ expect(audit.rows[0]?.category).toBe(cat.id);
+ const compatibility=await post('/cashbook/vouchers',{...input,requestId:randomUUID()},201);
+ expect((await call('GET','/cashbook/vouchers/'+compatibility.id)).json()).toMatchObject({categoryId:'OTHER_RECEIPT',categoryName:'Thu nhập khác'});
+ for(let i=0;i<19;i++)await post('/cashbook/vouchers',{...input,requestId:randomUUID(),categoryId:'OTHER_RECEIPT'},201);
+ const last=await post('/cashbook/vouchers',{...input,requestId:randomUUID(),categoryId:cat.id},201);
+ const p1=(await call('GET','/cashbook/vouchers?page=1&pageSize=20')).json(),p2=(await call('GET','/cashbook/vouchers?page=2&pageSize=20')).json();
+ expect(p1.items).toContainEqual(expect.objectContaining({id:last.id}));expect(p2.items).toContainEqual(expect.objectContaining({id:first.id}));
+ await post('/cashbook/categories/'+cat.id+'/disable',{requestId:randomUUID(),confirmed:true});
+ expect((await call('POST','/cashbook/vouchers',{...input,requestId:randomUUID(),categoryId:cat.id})).statusCode).toBe(422);
+ const filtered=(await call('GET','/cashbook/vouchers?categories='+cat.id)).json();
+ expect(filtered.total).toBe(2);expect(filtered.totals.balanceVnd).toBe('2200');expect(filtered.items[0].categoryName).toBe(cat.name);
+ const csv=await call('POST','/cashbook/vouchers/export',{scope:'selected',format:'csv',ids:[first.id,last.id]});
+ expect(csv.statusCode).toBe(200);expect(csv.body.trim().split('\n')).toHaveLength(3);expect(csv.body).toContain(first.code);expect(csv.body).toContain(last.code);
+ const xlsx=await call('POST','/cashbook/vouchers/export',{scope:'filtered',format:'xlsx',filters:{categories:cat.id}});
+ expect(xlsx.statusCode).toBe(200);expect(xlsx.rawPayload.subarray(0,2).toString()).toBe('PK');
+ expect((await call('POST','/cashbook/vouchers/export',{scope:'selected',format:'csv',ids:[first.id,randomUUID()]})).statusCode).toBe(409);
+});

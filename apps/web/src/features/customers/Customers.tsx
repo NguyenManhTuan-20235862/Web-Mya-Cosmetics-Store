@@ -11,7 +11,7 @@ import './customers.css';
 
 type Status = 'all' | 'active' | 'inactive';
 type PageSize = 10 | 20 | 50 | 100;
-const empty = { q: '', status: 'all' as Status, createdFrom: '', createdTo: '' };
+const empty = { q: '', status: 'active' as Status, createdFrom: '', createdTo: '' };
 const date = new Intl.DateTimeFormat('vi-VN', { dateStyle: 'short', timeZone: 'Asia/Ho_Chi_Minh' });
 const formatDate = (value: string) => date.format(new Date(value));
 const statusName = (active: boolean) => active ? 'Đang hoạt động' : 'Ngừng hoạt động';

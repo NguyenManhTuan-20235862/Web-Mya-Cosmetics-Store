@@ -1,3 +1,4 @@
+import {categoryKey,lockManualCategory} from './categories.js';
 import {reverseSupplierVoucher} from './supplier-debt-reversal.js';
 import { sql, type Kysely } from 'kysely';
 import { z } from 'zod';
@@ -10,7 +11,7 @@ import { auditCash, cashBalance, cashId, cashOperation, cashReason, cashText, no
 export type Fund = { id: string; name: string; kind: 'CASH' | 'BANK'; active: boolean };
 const writeBase = { requestId:cashId, amountVnd:nonzeroVnd, confirmed:z.literal(true), note:cashReason };
 export const manualVoucherInput = z.strictObject({...writeBase,accountId:cashId,
-  direction:z.enum(['receipt','expense']),counterparty:cashText(150).refine(v=>v.length>0)});
+  direction:z.enum(['receipt','expense']),categoryId:categoryKey.optional(),counterparty:cashText(150).refine(v=>v.length>0)});
 export const transferInput = z.strictObject({...writeBase,fromAccountId:cashId,toAccountId:cashId})
   .refine(v=>v.fromAccountId!==v.toAccountId);
 export const voidCashInput = z.strictObject({requestId:cashId,reason:cashReason,confirmed:z.literal(true)});
@@ -32,13 +33,13 @@ export async function assertCanSpend(trx: CashTrx, id: string, amount: bigint) {
 type Entry = { id: string; code: string; accountId: string; amountVnd: string; entryKind: string | null;
   transferId: string | null; reversed: boolean };
 export async function writeCashEntry(trx: CashTrx, actor: string, account: Fund, value: bigint, at: Date,
-  meta: {kind:'MANUAL'|'TRANSFER'|'REVERSAL';note:string;counterparty?:string;transferId?:string;reversesId?:string}) {
+  meta: {kind:'MANUAL'|'TRANSFER'|'REVERSAL';note:string;counterparty?:string;transferId?:string;reversesId?:string;categoryId?:string}) {
   const code = await nextDocumentCode(trx,value>0n?'PT':'PC');
   const { rows: [entry] } = await sql<{ id: string; code: string }>`
     insert into cashbook_cash_entries(account_id,code,amount_vnd,created_by,posted_at,entry_kind,
-      transfer_id,reverses_id,account_name_snapshot,note,counterparty)
+      transfer_id,reverses_id,account_name_snapshot,note,counterparty,category_id)
     values (${account.id},${code},${value.toString()},${actor},${at},${meta.kind},${meta.transferId??null},
-      ${meta.reversesId??null},${account.name},${meta.note},${meta.counterparty??null}) returning id,code
+      ${meta.reversesId??null},${account.name},${meta.note},${meta.counterparty??null},${meta.categoryId??null}) returning id,code
   `.execute(trx);
   return {...entry!,accountId:account.id,amountVnd:value.toString()};
 }
@@ -48,8 +49,9 @@ export function createManualVoucher(db: Kysely<Schema>, actor: string, input: z.
     const fund=(await lockCashFunds(trx,[input.accountId])).get(input.accountId)!;
     const amount=BigInt(input.amountVnd)*(input.direction==='receipt'?1n:-1n);
     if (amount<0n) await assertCanSpend(trx,fund.id,-amount);
-    const row=await writeCashEntry(trx,actor,fund,amount,new Date(),{kind:'MANUAL',note:input.note,counterparty:input.counterparty});
-    await auditCash(trx,actor,'cashbook.voucher.create',row.id,{code:row.code,amountVnd:row.amountVnd,accountId:fund.id});
+    const category=await lockManualCategory(trx,input.categoryId??(input.direction==='receipt'?'OTHER_RECEIPT':'OTHER_EXPENSE'),input.direction);
+    const row=await writeCashEntry(trx,actor,fund,amount,new Date(),{kind:'MANUAL',note:input.note,counterparty:input.counterparty,categoryId:category.id});
+    await auditCash(trx,actor,'cashbook.voucher.create',row.id,{code:row.code,amountVnd:row.amountVnd,accountId:fund.id,categoryId:category.id,categoryName:category.name,accounted:category.accounted});
     return row;
   });
 }

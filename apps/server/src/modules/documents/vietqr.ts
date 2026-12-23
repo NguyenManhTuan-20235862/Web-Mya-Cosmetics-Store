@@ -1,9 +1,7 @@
 import qrcode from 'qrcode-generator';
 
-// Current Store codes only; provider BIN directory https://www.vietqr.io/api-bank/demo
-// NAPAS payload example https://www.vietqr.io/generate. No network requests.
-const bins:Readonly<Record<string,string>>={ACB:'970416',AGRIBANK:'970405',BIDV:'970418',MB:'970422',
-  SACOMBANK:'970403',TECHCOMBANK:'970407',TPBANK:'970423',VPBANK:'970432',VCB:'970436',VIETINBANK:'970415'};
+import {vietQrBankBin} from '../../platform/vietqr-bank-catalogue.js';
+export {vietQrBankCodesV1,vietQrBankCodes,isVietQrBankCode} from '../../platform/vietqr-bank-catalogue.js';
 const tlv=(tag:string,value:string)=>{
   if(value.length>99)throw new Error('VietQR field exceeds 99 ASCII bytes');
   return tag+String(value.length).padStart(2,'0')+value;
@@ -17,7 +15,7 @@ export function vietQrCrc(value:string) {
   return crc.toString(16).padStart(4,'0').toUpperCase();
 }
 export function vietQrPayload(bank:{bankCode:string;account:string;amount:string},code:string) {
-  const bin=Object.hasOwn(bins,bank.bankCode)?bins[bank.bankCode]:undefined;
+  const bin=vietQrBankBin(bank.bankCode);
   if(!bin||!/^\d{4,19}$/u.test(bank.account)||!/^\d{1,13}$/u.test(bank.amount)||
     BigInt(bank.amount)<=0n||! /^[A-Za-z0-9 -]{1,25}$/u.test(code))return null;
   const recipient=tlv('00',bin)+tlv('01',bank.account);

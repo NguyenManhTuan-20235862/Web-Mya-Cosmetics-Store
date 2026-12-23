@@ -79,10 +79,11 @@ export function CashbookSettings() {
             <option value="">Chọn kho</option>
             {settings.data?.warehouses.map(w=><option key={w.id} value={w.id}>{w.name}</option>)}
           </select></label> : <>
-          <label className="field">Ngân hàng <input required list="configured-bank-codes" pattern="[A-Z0-9]{2,18}" maxLength={18} value={form.bankCode}
-            onChange={e=>setForm({...form,bankCode:e.target.value.toUpperCase()})}/></label>
-          <datalist id="configured-bank-codes">{settings.data?.banks.map(b=><option key={b} value={b}/>)}</datalist>
-          <p>Mã nội bộ do Admin nhập; gợi ý từ các quỹ đã cấu hình, không phải danh bạ ngân hàng đã xác minh.</p>
+          <label className="field">Ngân hàng <select required value={form.bankCode} onChange={e=>setForm({...form,bankCode:e.target.value})}>
+          <option value="">Chọn ngân hàng</option>
+          {target?.bankCode&&!settings.data?.banks.includes(target.bankCode)&&<option value={target.bankCode}>{target.bankCode} (mã cũ, không hỗ trợ VietQR)</option>}
+          {settings.data?.banks.map(b=><option key={b} value={b}>{b}</option>)}
+          </select></label>
           <label className="field">Số tài khoản <input inputMode="numeric" pattern="[0-9]{4,34}" required value={form.bankNumber}
             onChange={e=>setForm({...form,bankNumber:e.target.value})}/></label>
           <label className="field">Chủ tài khoản <input required maxLength={120} value={form.holder} onChange={e=>setForm({...form,holder:e.target.value})}/></label>

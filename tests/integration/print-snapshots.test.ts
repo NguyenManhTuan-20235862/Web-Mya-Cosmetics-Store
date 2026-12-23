@@ -101,6 +101,7 @@ it('captures private immutable invoice snapshots and produces actual A4/K80 PDFs
     expect(downloaded.statusCode).toBe(200);
     expect(downloaded.headers['content-type']).toContain('application/pdf');
     expect(downloaded.rawPayload).toEqual(bytes);
+    expect((await call('GET','/print-documents/'+document.id+'/pdf',undefined,'')).statusCode).toBe(401);
     expect((await call('GET','/print-documents/'+document.id+'/pdf',undefined,staff)).statusCode).toBe(403);
   }
   const paid=await post('/pos/checkout',sale());
@@ -180,8 +181,14 @@ it('refreshes unpaid QR when default bank changes and suppresses unsupported int
   expect(versions).toHaveLength(2);
   expect(versions[0]!.snapshot).toEqual(initial.snapshot);
   expect(versions[1]!.snapshot).toMatchObject({bank:{bankCode:'BIDV',account:'0015678',amount:'10000'}});
-  await post('/cashbook/accounts',{requestId:randomUUID(),kind:'BANK',bankCode:'INTERNAL',bankNumber:'0019999',holder:'Fixture',
-    name:'Unsupported bank code',note:'',isDefault:true},201);
+  const unsupported={requestId:randomUUID(),kind:'BANK',bankCode:'INTERNAL',bankNumber:'0019999',holder:'Fixture',name:'Unsupported bank code',note:'',isDefault:true};
+  expect((await call('POST','/cashbook/accounts',unsupported)).statusCode).toBe(422);
+  // Historic data imported before catalogue validation must remain safe.
+  await db.transaction().execute(async trx=>{
+    await sql`update cashbook_cash_accounts set is_default=false where is_default`.execute(trx);
+    await sql`insert into cashbook_cash_accounts(kind,name,bank_code,bank_number,holder,note,is_default,created_at)
+      values('BANK','Legacy unsupported','INTERNAL','0019999','Fixture','',true,now())`.execute(trx);
+  });
   versions=await rows();
   expect(versions).toHaveLength(3);
   expect(versions[2]!.snapshot).toMatchObject({bank:null});

@@ -1,3 +1,5 @@
+import {down as rollbackCarrierRefunds} from '../../apps/server/migrations/093-carrier-debt-refunds.js';
+import {salesSummary} from '../../apps/server/src/modules/dashboard/revenue.js';
 import {down as rollbackPrepayments} from '../../apps/server/migrations/089-delivery-prepayments.js';
 import {bookingInput,createBooking,openBooking} from '../../apps/server/src/modules/booking/bookings.js';
 import {bookingDepositInfo,receiveBookingDeposit} from '../../apps/server/src/modules/cashbook/booking-deposits.js';
@@ -453,4 +455,77 @@ it('posts actual split delivery payments once and atomically refunds only prepai
   expect((await bookingDepositInfo(db,booking.id)).availableVnd).toBe('5000');
   expect((await get('/cashbook/reconciliation')).ok).toBe(true);
   await expect(db.transaction().execute(trx=>rollbackPrepayments(trx))).rejects.toThrow('Posted delivery invoice payments exist');
+});
+
+it('classifies a verified COD shortfall as carrier debt without cash, allows return, and settles carrier debt without charging customer twice',async()=>{
+  const other=(await db.insertInto('customers').values({code:'KH-SHORTFALL',name:'Fixture shortfall',created_by:actor}).returning('id').executeTakeFirstOrThrow()).id;
+  const s=await post('/delivery-invoices',{...order(2,0),customerId:other});
+  await move(s,'PICKING',1);await move(s,'PICKED_UP',2);await move(s,'IN_TRANSIT',3);await move(s,'DELIVERED',4);
+  await post('/delivery/cod',cod([row(s,'20000')]));
+  const path='/shipments/'+s.id,endpoint=path+'/carrier-shortfall',debt='/customers/'+other+'/debt',before=await cashTotal();
+  const details=await inspect(s),input={requestId:randomUUID(),expectedVersion:details.version,amountVnd:'40000',reason:'Fixture carrier confirmed shortage',confirmed:true};
+  expect((await call('POST',endpoint,input,staff)).statusCode).toBe(403);
+  expect((await call('POST',endpoint,input,'')).statusCode).toBe(401);
+  expect((await call('POST',endpoint,{...input,reason:''})).statusCode).toBe(422);
+  expect((await call('POST',endpoint,{...input,amountVnd:'39999'})).statusCode).toBe(409);
+  expect((await get(debt)).ledgerBalanceVnd).toBe('40000');
+  const first=await post(endpoint,input);expect(await post(endpoint,input)).toEqual(first);
+  expect((await call('POST',endpoint,{...input,requestId:randomUUID()})).statusCode).toBe(409);
+  expect(await cashTotal()).toBe(before);
+  expect((await get(debt)).ledgerBalanceVnd).toBe('0');
+  expect(await inspect(s)).toMatchObject({carrierShortfallVnd:'40000',carrierDebtVnd:'40000'});
+  expect((await currentPrint('DELIVERY_INVOICE',s.invoiceId)).snapshot).toMatchObject({bank:null,totals:expect.arrayContaining([{label:'Còn phải thu (COD)',amount:'0'}])});
+  for(const [kind,id] of [['DELIVERY_INVOICE',s.invoiceId],['SHIPMENT',s.id]] as const){
+    const printed=JSON.stringify((await currentPrint(kind,id)).snapshot);
+    expect(printed).not.toMatch(/nợ hãng/iu);expect(printed.split('Còn phải thu (COD)')).toHaveLength(2);
+  }
+  const opts=await get(path+'/sales-return-options');expect(opts.debtVnd).toBe('0');
+  const retInput={requestId:randomUUID(),reason:'Fixture return',confirmedSellable:true,expectedValueVnd:'30000',lines:[{invoiceLineId:opts.lines[0].invoiceLineId,quantity:1}]};
+  const ret=await post(path+'/sales-returns',retInput);expect(ret).toMatchObject({debtOffsetVnd:'0',refundDueVnd:'30000'});
+  expect(await post(path+'/sales-returns',retInput)).toEqual(ret);expect(await cashTotal()).toBe(before);
+  const refundPath='/delivery-sales-returns/'+ret.id;
+  const prior=await get(refundPath+'/refund-options');
+  expect(prior.receipts).toHaveLength(2);
+  expect(prior.receipts).toEqual(expect.arrayContaining([expect.objectContaining({kind:'COD',maxVnd:'20000'}),
+    {receiptId:first.id,receiptCode:s.code,kind:'CARRIER_SHORTFALL',maxVnd:'30000'}]));
+  // The customer already paid the carrier, so the shop refunds in full before the carrier settles.
+  const refund={requestId:randomUUID(),receiptId:first.id,accountId:fund,amountVnd:'30000',reason:'Fixture actual refund',confirmedDisbursed:true};
+  expect((await call('POST',refundPath+'/refunds',{...refund,amountVnd:'30001'})).statusCode).toBe(409);
+  const paid=await post(refundPath+'/refunds',refund);expect(await post(refundPath+'/refunds',refund)).toEqual(paid);
+  expect((await call('POST',refundPath+'/refunds',{...refund,requestId:randomUUID(),amountVnd:'1'})).statusCode).toBe(409);
+  expect(await cashTotal()).toBe(String(BigInt(before)-30000n));
+  expect(await inspect(s)).toMatchObject({carrierDebtVnd:'40000'});
+  const settled=await get(debt);expect(settled).toMatchObject({ledgerBalanceVnd:'0',deliveryUnverified:false});
+  expect((await get('/cashbook/reconciliation')).ok).toBe(true);
+  await post('/delivery/cod',cod([row(s,'10000')]));
+  expect(await inspect(s)).toMatchObject({carrierDebtVnd:'30000'});
+  await post('/delivery/cod',cod([row(s,'30000')]));
+  expect(await inspect(s)).toMatchObject({carrierDebtVnd:'0'});
+  expect(await get(debt)).toMatchObject({ledgerBalanceVnd:'0',deliveryUnverified:false});
+  expect(await cashTotal()).toBe(String(BigInt(before)+10000n));
+  expect((await get('/cashbook/reconciliation')).ok).toBe(true);
+  expect((await sql`select id from audit_logs where action='delivery.carrier_shortfall.recorded' and entity_id=${first.id}`.execute(db)).rows).toHaveLength(1);
+});
+
+it('refunds a full return in full when the carrier has remitted nothing, and never beyond the carrier debt source',async()=>{
+  const other=(await db.insertInto('customers').values({code:'KH-SHORTFALL-0',name:'Fixture unpaid carrier',created_by:actor}).returning('id').executeTakeFirstOrThrow()).id;
+  const s=await post('/delivery-invoices',{...order(2,0),customerId:other}),path='/shipments/'+s.id;
+  await move(s,'PICKING',1);await move(s,'PICKED_UP',2);await move(s,'IN_TRANSIT',3);await move(s,'DELIVERED',4);
+  const shortfall=await post(path+'/carrier-shortfall',{requestId:randomUUID(),expectedVersion:(await inspect(s)).version,amountVnd:'60000',reason:'Fixture nothing remitted',confirmed:true});
+  const opts=await get(path+'/sales-return-options'),before=await cashTotal(),net=async()=>BigInt((await salesSummary(db)).netVnd),start=await net();
+  const ret=await post(path+'/sales-returns',{requestId:randomUUID(),reason:'Fixture full return',confirmedSellable:true,expectedValueVnd:'60000',lines:[{invoiceLineId:opts.lines[0].invoiceLineId,quantity:2}]});
+  const refund=(amountVnd:string)=>({requestId:randomUUID(),receiptId:shortfall.id,accountId:fund,amountVnd,reason:'Fixture refund',confirmedDisbursed:true});
+  const url='/delivery-sales-returns/'+ret.id+'/refunds';
+  // Two competing partial refunds cannot exceed what the customer paid.
+  const raced=await Promise.all([call('POST',url,refund('40000')),call('POST',url,refund('40000'))]);
+  expect(raced.map(r=>r.statusCode).sort()).toEqual([200,409]);
+  await post(url,refund('20000'));
+  expect(await get('/delivery-sales-returns/'+ret.id+'/refund-options')).toMatchObject({remainingVnd:'0',receipts:[]});
+  expect(await cashTotal()).toBe(String(BigInt(before)-60000n));
+  expect(await net()).toBe(start-60000n);
+  expect(await inspect(s)).toMatchObject({carrierDebtVnd:'60000'});
+  expect(await get('/customers/'+other+'/debt')).toMatchObject({ledgerBalanceVnd:'0',deliveryUnverified:false});
+  expect((await get('/cashbook/reconciliation')).ok).toBe(true);
+  await expect(db.transaction().execute(trx=>rollbackCarrierRefunds(trx))).rejects.toThrow('Carrier debt refunds exist');
+  await expect(sql`update delivery_sales_return_disbursements set carrier_shortfall_id=null where carrier_shortfall_id=${shortfall.id}`.execute(db)).rejects.toThrow('immutable');
 });

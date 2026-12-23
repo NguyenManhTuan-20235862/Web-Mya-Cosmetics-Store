@@ -16,7 +16,9 @@ test('owner opens settings, searches, preserves filters and reads linked details
   await expect(page.getByRole('row').filter({ hasText: 'Chủ shop thử' }).getByText('Tôi', { exact: true })).toBeVisible();
   await expect(page.getByText('Tài khoản cũ', { exact: true })).toHaveCount(0);
   await page.getByRole('combobox', { name: 'Vai trò' }).selectOption('STAFF');
+  await expect(page).toHaveURL(/role=STAFF/);
   await page.getByRole('combobox', { name: 'Trạng thái' }).selectOption('all');
+  await expect(page).toHaveURL(/role=STAFF.*status=all/);
   await expect(page.getByRole('link', { name: 'Tài khoản cũ', exact: true })).toBeVisible();
   await page.getByRole('searchbox', { name: 'Tên tài khoản hoặc nhân viên' }).fill('do hai');
   await page.getByRole('button', { name: 'Tìm kiếm', exact: true }).click();

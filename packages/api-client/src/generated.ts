@@ -4,6 +4,70 @@
  */
 
 export interface paths {
+    "/api/v1/cashbook/categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["cashCategories"];
+        put?: never;
+        post: operations["createCashCategory"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cashbook/categories/{id}/disable": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["disableCashCategory"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cashbook/vouchers/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["cashVoucherExport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/shipments/{id}/carrier-shortfall": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["recordCarrierShortfall"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/shipments/{id}/sales-return-options": {
         parameters: {
             query?: never;
@@ -2004,6 +2068,7 @@ export interface paths {
                     to?: string;
                     page?: number;
                     pageSize?: number;
+                    categories?: string;
                 };
                 header?: never;
                 path?: never;
@@ -2076,6 +2141,7 @@ export interface paths {
                         /** @enum {string} */
                         direction: "receipt" | "expense";
                         counterparty: string;
+                        categoryId?: string;
                     };
                 };
             };
@@ -3146,7 +3212,7 @@ export interface paths {
                     "application/json": {
                         q?: string;
                         /**
-                         * @default all
+                         * @default active
                          * @enum {string}
                          */
                         status?: "all" | "active" | "inactive";
@@ -5047,7 +5113,7 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** Sửa số lượng và ghi chú Phiếu đặt (local/thử) */
+        /** Sửa số lượng, giảm giá và ghi chú Phiếu đặt (local/thử) */
         patch: {
             parameters: {
                 query?: never;
@@ -5064,10 +5130,12 @@ export interface paths {
                         requestId: string;
                         expectedVersion: number;
                         note: string;
+                        documentDiscount?: components["schemas"]["SalesDiscountRule"];
                         lines: {
                             /** Format: uuid */
                             productId: string;
                             quantity: number;
+                            discount?: components["schemas"]["SalesDiscountRule"];
                         }[];
                     };
                 };
@@ -12270,6 +12338,7 @@ export interface components {
                 balanceVnd: string;
             }[];
             carrierOutstandingVnd: string;
+            carrierDebtVnd?: string;
             carrierPendingVnd: string;
             deliveryUnverified: boolean;
             deliveryInvoices: {
@@ -12282,6 +12351,7 @@ export interface components {
                 state: string;
                 expectedCodVnd: string;
                 confirmedGrossVnd: string;
+                carrierDebtVnd?: string;
                 outstandingVnd: string;
                 verified: boolean;
             }[];
@@ -12670,6 +12740,8 @@ export interface components {
             /** Format: uuid */
             sourceId: string;
             sourceCode: string | null;
+            categoryId: string;
+            categoryName: string;
         };
         CashbookSettings: {
             accounts: {
@@ -12711,7 +12783,7 @@ export interface components {
             kind: "BANK";
             name: string;
             note: string;
-            /** @description Mã nội bộ do Admin nhập, không phải danh bạ đã xác minh */
+            /** @description Mã từ danh mục VietQR hỗ trợ trong GET /api/v1/cashbook/accounts; khi sửa, mã lịch sử có thể giữ nguyên. */
             bankCode: string;
             bankNumber: string;
             holder: string;
@@ -12725,7 +12797,7 @@ export interface components {
             note: string;
             active: boolean;
             isDefault: boolean;
-            /** @description Mã nội bộ do Admin nhập, không phải danh bạ đã xác minh */
+            /** @description Mã từ danh mục VietQR hỗ trợ trong GET /api/v1/cashbook/accounts; khi sửa, mã lịch sử có thể giữ nguyên. */
             bankCode?: string;
             bankNumber?: string;
             holder?: string;
@@ -12934,6 +13006,7 @@ export interface components {
             documentDiscount?: components["schemas"]["SalesDiscountRule"];
         };
         BookingListItem: {
+            documentDiscount?: components["schemas"]["SalesDiscountRule"];
             /** Format: uuid */
             id: string;
             code: string;
@@ -12980,6 +13053,7 @@ export interface components {
                 quantity: number;
                 quantityBase: number;
                 unitPriceVnd: string;
+                discount?: components["schemas"]["SalesDiscountRule"];
                 netVnd?: string;
             }[];
             canConvertDelivery?: boolean;
@@ -14568,6 +14642,293 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    cashCategories: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: {
+                            id: string;
+                            name: string;
+                            /** @enum {string} */
+                            direction: "receipt" | "expense";
+                            active: boolean;
+                            system: boolean;
+                            accounted: boolean;
+                            manual: boolean;
+                        }[];
+                    };
+                };
+            };
+            /** @description Từ chối, không bật hoặc dữ liệu không hợp lệ */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    createCashCategory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    requestId: string;
+                    name: string;
+                    /** @enum {string} */
+                    direction: "receipt" | "expense";
+                    accounted: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        name: string;
+                        /** @enum {string} */
+                        direction: "receipt" | "expense";
+                        active: boolean;
+                        system: boolean;
+                        accounted: boolean;
+                        manual: boolean;
+                    };
+                };
+            };
+            /** @description Từ chối, không bật hoặc dữ liệu không hợp lệ */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    disableCashCategory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    requestId: string;
+                    /** @enum {boolean} */
+                    confirmed: true;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        name: string;
+                        /** @enum {string} */
+                        direction: "receipt" | "expense";
+                        active: boolean;
+                        system: boolean;
+                        accounted: boolean;
+                        manual: boolean;
+                    };
+                };
+            };
+            /** @description Từ chối, không bật hoặc dữ liệu không hợp lệ */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    cashVoucherExport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    scope: "selected";
+                    /** @enum {string} */
+                    format: "xlsx" | "csv";
+                    ids: string[];
+                } | {
+                    /** @enum {string} */
+                    scope: "filtered";
+                    /** @enum {string} */
+                    format: "xlsx" | "csv";
+                    filters: {
+                        /** Format: uuid */
+                        accountId?: string;
+                        q?: string;
+                        /** @enum {string} */
+                        direction?: "receipt" | "expense";
+                        /** Format: date */
+                        from?: string;
+                        /** Format: date */
+                        to?: string;
+                        categories?: string;
+                    };
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": string;
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                };
+            };
+            /** @description Từ chối, không bật hoặc dữ liệu không hợp lệ */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    recordCarrierShortfall: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    requestId: string;
+                    expectedVersion: number;
+                    amountVnd: string;
+                    reason: string;
+                    /** @enum {boolean} */
+                    confirmed: true;
+                };
+            };
+        };
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        amountVnd: string;
+                    };
+                };
+            };
+            /** @description Problem */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     deliveryReturnOptions: {
         parameters: {
             query?: never;
@@ -14793,12 +15154,16 @@ export interface operations {
                             kind: string;
                         }[];
                         receipts: {
-                            /** Format: uuid */
+                            /**
+                             * Format: uuid
+                             * @description Mã phiếu thu nguồn; với kind CARRIER_SHORTFALL là mã chứng từ nợ hãng.
+                             */
                             receiptId: string;
                             receiptCode: string;
                             /** @enum {string} */
-                            method: "CASH" | "BANK";
-                            kind: string;
+                            method?: "CASH" | "BANK";
+                            /** @enum {string} */
+                            kind: "COD" | "DEPOSIT" | "PREPAYMENT" | "CARRIER_SHORTFALL";
                             maxVnd: string;
                         }[];
                     };
@@ -15178,6 +15543,7 @@ export interface operations {
                             code: string;
                             invoiceCode: string;
                             version: number;
+                            carrierDebtVnd?: string;
                             remainingVnd: string;
                         }[];
                     };
@@ -15668,6 +16034,8 @@ export interface operations {
                         allowed: ("PENDING" | "PICKING" | "PICKUP_RETRY" | "PICKED_UP" | "IN_TRANSIT" | "DELIVERY_RETRY" | "DELIVERED" | "RETURN_PENDING" | "RETURNING" | "RETURN_RETRY" | "RETURNED" | "CANCELLED")[];
                         cancellable: boolean;
                         codReceivedVnd: string;
+                        carrierShortfallVnd?: string;
+                        carrierDebtVnd?: string;
                         codRemainingVnd: string;
                         returnItems: {
                             /** Format: uuid */

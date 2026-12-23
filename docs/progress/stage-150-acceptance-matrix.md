@@ -1,8 +1,33 @@
 # Chặng 150.5 — Ma trận AC/TC và trạng thái kiểm chứng
 
-Ngày 23/12/2026. Đây là sổ truy vết, không phải biên bản nghiệm thu. Nguồn đặc tả từng dòng được liên kết. Chỉ ghi Đạt local khi có test kiểm trực tiếp; Đạt phần API/đã bật là chưa đủ cho nghiệm thu cả màn; Chưa đủ là thiếu bằng chứng riêng hoặc còn phụ thuộc. Không chuyển trạng thái Schedule, không bật production. Các quyết định ADR ưu tiên nội dung Pending cũ.
+> **152.3 · đối chiếu tại `fd47bde`:** Kết luận dưới đây cho phạm vi hiện hành (ADR ưu tiên). Đạt = ca kiểm có tên cụ thể; Chưa đạt = thiếu bằng chứng cho điều kiện ghi ở dòng (không khẳng định chức năng hỏng chỉ vì chưa có ca); Hoãn = quyết định đã chốt. Không suy từ fixture thành nghiệm thu dữ liệu thực / production.
 
-**Bằng chứng mới 150.5:** runner CI Hàng hóa riêng chạy 5/5 E2E không skip (HH34/37/38/39/40), có JSON reporter kiểm đủ 5. Các ca kiểm của 149/150 còn phải chạy lại trên stack ghép. RET dùng ma trận chi tiết 149.5. Test tên được ghi tương ứng để tìm trong tests/; không suy qua ca ngoài phạm vi.
+Rà soát 152.3 trên main `fd47bde` (149–151 đã ghép). Đây là kết luận test, không phải biên bản nghiệm thu. Không chuyển Schedule hoặc bật production. Nội dung ADR ưu tiên Pending cũ.
+
+**Lần 150.5:** runner CI Hàng hóa riêng kiểm đủ HH34/37/38/39/40; 152.1 bổ sung fixture cho các E2E còn skip. Ma trận 152.3 không tính test chưa chạy; ca mới chỉ được ghi Đạt khi có kết quả. RET đối chiếu cùng [ma trận 149.5](stage-149-ret-ac-matrix.md).
+
+**Kết quả chạy 152.3:** Chromium UI 74/74 ca hồi quy; thêm PRD-AC-14, AC-PRICE-23 và lọc trạng thái Admin đều đạt ở các lượt tập trung (77 ca khác nhau đạt). E2E hàng hóa 152.1: HH12, HH21, HH37–40 đạt tại fixture riêng theo kết quả chủ runner. Các ca đã tồn tại trên `fd47bde` dẫn nguồn từ test/CI và hồ sơ chặng trước; đợt chạy lại integration rộng bị gián đoạn do kết nối Windows, không tuyên bố kết quả mới cho suite này. Ca API mới AC-PRICE-13/23 đã chạy trên stack 152 với DB fixture riêng: `pnpm exec vitest run tests/integration/price-list-workspace.test.ts -t "AC-PRICE-13 and AC-PRICE-23"`: 1/1 ca chọn đạt, sáu ca khác không được chọn ở lượt này. Runner hàng hóa 152.1 chạy 9/9 không skip.
+
+## Kết luận theo mã việc 152.3
+
+Các mã dưới đây là mức nghiệm thu toàn phạm vi, không gộp kết luận từng AC thành Đạt khi còn tiêu chí chưa chứng minh. Không đánh dấu Schedule.
+
+| Mã | Kết luận | Bằng chứng / giới hạn cụ thể |
+|---|---|---|
+| FE-03 | Chưa đạt | Form, ảnh, quy đổi, sửa nhóm đã có `catalog-settings-http.test.ts` “AC32 accepts five images, zero price and equal thresholds, rejecting invalid changes atomically”; còn ca tooltip, thêm cùng loại và lưu tiếp đầy đủ PRD-AC-07/08/18/23/43/45. |
+| BE-11 | Chưa đạt | `receipt-history-http.test.ts` “returns the latest 100 movements for the exact SKU with deterministic timestamp ties” và “accepts exactly 50,000 movements and rejects overflow without a truncated file or successful export audit”; còn PRD-AC-11/12 kiểm link nguồn đủ và qty=0. |
+| BE-42 | Chưa đạt | `catalog-settings-http.test.ts` HH37/38/39/40, đặc biệt “HH39 constrains the selection to one catalog page, skips unchanged SKUs and rolls back every row on error”; thiếu đối chiếu vòng đời bán/kiểm kho inactive cùng fixture (PRD-AC-10), Origin ngoài đợt. |
+| FE-40 | Chưa đạt | 150.5 CI ghi 4 ca `product-business-status.spec.ts`, `product-bulk-status.spec.ts`, `product-delete.spec.ts`, `product-export.spec.ts`; PRD-AC-53 cần test ngăn thao tác vẫn hoãn sau áp dụng ADR 0011, không coi thao tác được ADR bật là lỗi. |
+| BE-12 | Chưa đạt | `price-list-workspace.test.ts` “applies every filtered page atomically, detects stale preview, and never adds unrelated or existing members”; còn kiểm hợp đồng nguồn giá giữa hóa đơn và tất cả điều kiện D34–40/AC-PRICE-10. |
+| FE-09 | Chưa đạt | `price-list-workspace.spec.ts` “previews all matching pages, confirms deliberately, and requires a new preview after conflict”; còn Enter/blur, cancel công thức đủ nguồn và fallback/so sánh AC-PRICE-05/06/16/17. |
+| BE-07 | Chưa đạt | `supplier-debt.test.ts` “SUP-AC23–32: partial and full cash/bank payment, no replay or overpayment, adjustments and discount, filtered balance”; cần kiểm mua gộp/ròng khác kỳ 39/40/41. DATA-01 ngoài đợt. |
+| FE-05 | Chưa đạt | `supplier-directory.spec.ts` “SUP debt confirmation and DEC-PND-002 reference refund; cancel never records money”; còn dialog focus, hủy sửa, cột và error đủ các tab SUP-AC06/08/09/11/20. |
+| BE-08 | Chưa đạt | `receipt-workspace-post.test.ts` “posts exact mixed-unit value and physical cash/debt atomically, preserving replay, snapshot and source line IDs”; còn metadata/date/định giá thử theo các AC-IMP2-13/14/15/17. |
+| FE-06 | Chưa đạt | `receipt-workspace.spec.ts` (UI) “presses F3 and saves an incomplete draft without replacing an empty price with zero”; còn tạo NCC/hàng tại chỗ, cảnh báo dirty và copy AC-IMP2-02/05/24 và AC-IMP-21. |
+| BE-09 | Chưa đạt | `purchase-return-post.test.ts` “posts the exact cumulative value, uses current stock cost, preserves source and retries once”; còn giá bán toàn bộ trước/sau và mua ròng khác kỳ RET-AC19/23. |
+| FE-07 | Chưa đạt | `purchase-returns.spec.ts` “chooses one completed source, enforces its remaining quantity, and saves only source line IDs”; còn selection đổi trang, copy, dirty exit RET-AC02/27/31. |
+| BE-10 | Chưa đạt | `stocktake-finalization.test.ts` “serializes direct draft line changes with balancing and rejects the stale preview”; còn test phần Dashboard tồn (153.2), số tổng và trạng thái chi tiết nêu ở AC-IC/ICC. |
+| FE-08 | Chưa đạt | `stocktake-xlsx.spec.ts` “rejects duplicate SKU, noninteger, negative and Excel-formatted numeric SKU; all or nothing”; còn 152.1 E2E tạo/cân bằng và các ca sao chép, giữ lựa chọn, khôi phục lọc. FT-IC-018 hoãn theo 149.1. |
 
 ## Danh sách Hàng hóa
 
@@ -10,59 +35,59 @@ Ngày 23/12/2026. Đây là sổ truy vết, không phải biên bản nghiệm 
 
 | Mã AC / TC | Kết quả | Bằng chứng / phần còn mở |
 |---|---|---|
-| PRD-AC-01 / PRD-TC-01 | Chưa đủ | Đã kiểm phần hiện hành; theo ADR 0011/0018 và checklist. Forecast/giá vốn lượng 0/website/phần phát hành còn mở. |
-| PRD-AC-02 / PRD-TC-02 | Đạt local | Chặng 148: product-catalog, catalog-master-data, product-list-columns, product-edit, products, product-selection, product-variants, group-shared-edit, catalog-settings-http; xem checklist Hàng hóa. |
-| PRD-AC-03 / PRD-TC-03 | Đạt local | Chặng 148: product-catalog, catalog-master-data, product-list-columns, product-edit, products, product-selection, product-variants, group-shared-edit, catalog-settings-http; xem checklist Hàng hóa. |
-| PRD-AC-04 / PRD-TC-04 | Đạt local | Chặng 148: product-catalog, catalog-master-data, product-list-columns, product-edit, products, product-selection, product-variants, group-shared-edit, catalog-settings-http; xem checklist Hàng hóa. |
-| PRD-AC-05 / PRD-TC-05 | Đạt local | Chặng 148: product-catalog, catalog-master-data, product-list-columns, product-edit, products, product-selection, product-variants, group-shared-edit, catalog-settings-http; xem checklist Hàng hóa. |
-| PRD-AC-06 / PRD-TC-06 | Đạt local | Chặng 148: product-catalog, catalog-master-data, product-list-columns, product-edit, products, product-selection, product-variants, group-shared-edit, catalog-settings-http; xem checklist Hàng hóa. |
-| PRD-AC-07 / PRD-TC-07 | Đạt phần đã bật | Chặng 148 E2E receiving, group-shared-edit; 149.1 stocktake-draft; chưa nghiệm thu thao tác nguồn chưa bật. |
-| PRD-AC-08 / PRD-TC-08 | Chưa đủ | Chưa liên kết ca kiểm riêng trong lượt này; không đánh dấu đạt dựa trên tên suite. |
-| PRD-AC-09 / PRD-TC-09 | Đạt local | Chặng 148: product-catalog, catalog-master-data, product-list-columns, product-edit, products, product-selection, product-variants, group-shared-edit, catalog-settings-http; xem checklist Hàng hóa. |
-| PRD-AC-10 / PRD-TC-10 | Chưa đủ | Đã kiểm phần hiện hành; theo ADR 0011/0018 và checklist. Forecast/giá vốn lượng 0/website/phần phát hành còn mở. |
-| PRD-AC-11 / PRD-TC-11 | Chưa đủ | Đã kiểm phần hiện hành; theo ADR 0011/0018 và checklist. Forecast/giá vốn lượng 0/website/phần phát hành còn mở. |
-| PRD-AC-12 / PRD-TC-12 | Đạt local | Chặng 148: product-catalog, catalog-master-data, product-list-columns, product-edit, products, product-selection, product-variants, group-shared-edit, catalog-settings-http; xem checklist Hàng hóa. |
-| PRD-AC-13 / PRD-TC-13 | Đạt local | Chặng 148: product-catalog, catalog-master-data, product-list-columns, product-edit, products, product-selection, product-variants, group-shared-edit, catalog-settings-http; xem checklist Hàng hóa. |
-| PRD-AC-14 / PRD-TC-14 | Chưa đủ | Chưa liên kết ca kiểm riêng trong lượt này; không đánh dấu đạt dựa trên tên suite. |
-| PRD-AC-15 / PRD-TC-15 | Chưa đủ | Đã kiểm phần hiện hành; theo ADR 0011/0018 và checklist. Forecast/giá vốn lượng 0/website/phần phát hành còn mở. |
-| PRD-AC-16 / PRD-TC-16 | Chưa đủ | Chưa liên kết ca kiểm riêng trong lượt này; không đánh dấu đạt dựa trên tên suite. |
-| PRD-AC-17 / PRD-TC-17 | Chưa đủ | Chưa liên kết ca kiểm riêng trong lượt này; không đánh dấu đạt dựa trên tên suite. |
-| PRD-AC-18 / PRD-TC-18 | Đạt phần đã bật | Chặng 148 E2E receiving, group-shared-edit; 149.1 stocktake-draft; chưa nghiệm thu thao tác nguồn chưa bật. |
-| PRD-AC-19 / PRD-TC-19 | Chưa đủ | Chưa liên kết ca kiểm riêng trong lượt này; không đánh dấu đạt dựa trên tên suite. |
-| PRD-AC-20 / PRD-TC-20 | Đạt phần đã bật | Chặng 148 E2E receiving, group-shared-edit; 149.1 stocktake-draft; chưa nghiệm thu thao tác nguồn chưa bật. |
-| PRD-AC-21 / PRD-TC-21 | Đạt phần đã bật | Chặng 148 E2E receiving, group-shared-edit; 149.1 stocktake-draft; chưa nghiệm thu thao tác nguồn chưa bật. |
-| PRD-AC-22 / PRD-TC-22 | Chưa đủ | Đã kiểm phần hiện hành; theo ADR 0011/0018 và checklist. Forecast/giá vốn lượng 0/website/phần phát hành còn mở. |
-| PRD-AC-23 / PRD-TC-23 | Đạt phần đã bật | Chặng 148 E2E receiving, group-shared-edit; 149.1 stocktake-draft; chưa nghiệm thu thao tác nguồn chưa bật. |
-| PRD-AC-24 / PRD-TC-24 | Đạt local | Chặng 148: product-catalog, catalog-master-data, product-list-columns, product-edit, products, product-selection, product-variants, group-shared-edit, catalog-settings-http; xem checklist Hàng hóa. |
-| PRD-AC-25 / PRD-TC-25 | Đạt local | Chặng 148: product-catalog, catalog-master-data, product-list-columns, product-edit, products, product-selection, product-variants, group-shared-edit, catalog-settings-http; xem checklist Hàng hóa. |
-| PRD-AC-26 / PRD-TC-26 | Đạt local | Chặng 148: product-catalog, catalog-master-data, product-list-columns, product-edit, products, product-selection, product-variants, group-shared-edit, catalog-settings-http; xem checklist Hàng hóa. |
-| PRD-AC-27 / PRD-TC-27 | Đạt local | Chặng 148: product-catalog, catalog-master-data, product-list-columns, product-edit, products, product-selection, product-variants, group-shared-edit, catalog-settings-http; xem checklist Hàng hóa. |
-| PRD-AC-28 / PRD-TC-28 | Hoãn phần không chốt | ADR 0018 DEC-PND-007; không chạy production. |
-| PRD-AC-29 / PRD-TC-29 | Đạt local | Chặng 148: product-catalog, catalog-master-data, product-list-columns, product-edit, products, product-selection, product-variants, group-shared-edit, catalog-settings-http; xem checklist Hàng hóa. |
-| PRD-AC-30 / PRD-TC-30 | Đạt local | Chặng 148: product-catalog, catalog-master-data, product-list-columns, product-edit, products, product-selection, product-variants, group-shared-edit, catalog-settings-http; xem checklist Hàng hóa. |
-| PRD-AC-31 / PRD-TC-31 | Đạt local | Chặng 148: product-catalog, catalog-master-data, product-list-columns, product-edit, products, product-selection, product-variants, group-shared-edit, catalog-settings-http; xem checklist Hàng hóa. |
-| PRD-AC-32 / PRD-TC-32 | Đạt local | Chặng 148: product-catalog, catalog-master-data, product-list-columns, product-edit, products, product-selection, product-variants, group-shared-edit, catalog-settings-http; xem checklist Hàng hóa. |
-| PRD-AC-33 / PRD-TC-33 | Đạt local | Chặng 148: product-catalog, catalog-master-data, product-list-columns, product-edit, products, product-selection, product-variants, group-shared-edit, catalog-settings-http; xem checklist Hàng hóa. |
-| PRD-AC-34 / PRD-TC-34 | Đạt local | Chặng 148: product-catalog, catalog-master-data, product-list-columns, product-edit, products, product-selection, product-variants, group-shared-edit, catalog-settings-http; xem checklist Hàng hóa. |
-| PRD-AC-35 / PRD-TC-35 | Đạt local | Chặng 148: product-catalog, catalog-master-data, product-list-columns, product-edit, products, product-selection, product-variants, group-shared-edit, catalog-settings-http; xem checklist Hàng hóa. |
-| PRD-AC-36 / PRD-TC-36 | Đạt local | Chặng 148: product-catalog, catalog-master-data, product-list-columns, product-edit, products, product-selection, product-variants, group-shared-edit, catalog-settings-http; xem checklist Hàng hóa. |
-| PRD-AC-37 / PRD-TC-37 | Đạt local | Chặng 148: product-catalog, catalog-master-data, product-list-columns, product-edit, products, product-selection, product-variants, group-shared-edit, catalog-settings-http; xem checklist Hàng hóa. |
-| PRD-AC-38 / PRD-TC-38 | Đạt local | Chặng 148: product-catalog, catalog-master-data, product-list-columns, product-edit, products, product-selection, product-variants, group-shared-edit, catalog-settings-http; xem checklist Hàng hóa. |
-| PRD-AC-39 / PRD-TC-39 | Chưa đủ | Đã kiểm phần hiện hành; theo ADR 0011/0018 và checklist. Forecast/giá vốn lượng 0/website/phần phát hành còn mở. |
-| PRD-AC-40 / PRD-TC-40 | Chưa đủ | Chưa liên kết ca kiểm riêng trong lượt này; không đánh dấu đạt dựa trên tên suite. |
-| PRD-AC-41 / PRD-TC-41 | Đạt local | Chặng 148: product-catalog, catalog-master-data, product-list-columns, product-edit, products, product-selection, product-variants, group-shared-edit, catalog-settings-http; xem checklist Hàng hóa. |
-| PRD-AC-42 / PRD-TC-42 | Đạt local | Chặng 148: product-catalog, catalog-master-data, product-list-columns, product-edit, products, product-selection, product-variants, group-shared-edit, catalog-settings-http; xem checklist Hàng hóa. |
-| PRD-AC-43 / PRD-TC-43 | Chưa đủ | Chưa liên kết ca kiểm riêng trong lượt này; không đánh dấu đạt dựa trên tên suite. |
-| PRD-AC-44 / PRD-TC-44 | Đạt local | Chặng 148: product-catalog, catalog-master-data, product-list-columns, product-edit, products, product-selection, product-variants, group-shared-edit, catalog-settings-http; xem checklist Hàng hóa. |
-| PRD-AC-45 / PRD-TC-45 | Đạt phần đã bật | Chặng 148 E2E receiving, group-shared-edit; 149.1 stocktake-draft; chưa nghiệm thu thao tác nguồn chưa bật. |
-| PRD-AC-46 / PRD-TC-46 | Đạt local | Chặng 148: product-catalog, catalog-master-data, product-list-columns, product-edit, products, product-selection, product-variants, group-shared-edit, catalog-settings-http; xem checklist Hàng hóa. |
-| PRD-AC-47 / PRD-TC-47 | Đạt local | Chặng 148: product-catalog, catalog-master-data, product-list-columns, product-edit, products, product-selection, product-variants, group-shared-edit, catalog-settings-http; xem checklist Hàng hóa. |
-| PRD-AC-48 / PRD-TC-48 | Chưa đủ | Chưa liên kết ca kiểm riêng trong lượt này; không đánh dấu đạt dựa trên tên suite. |
-| PRD-AC-49 / PRD-TC-49 | Đạt local | Chặng 148: product-catalog, catalog-master-data, product-list-columns, product-edit, products, product-selection, product-variants, group-shared-edit, catalog-settings-http; xem checklist Hàng hóa. |
-| PRD-AC-50 / PRD-TC-50 | Đạt phần đã bật | Chặng 148 E2E receiving, group-shared-edit; 149.1 stocktake-draft; chưa nghiệm thu thao tác nguồn chưa bật. |
-| PRD-AC-51 / PRD-TC-51 | Chưa đủ | Unit forecast có; HH36/BE-21 thiếu nguồn bán/trả 30 ngày, chưa bật. |
-| PRD-AC-52 / PRD-TC-52 | Chưa đủ | Unit forecast có; HH36/BE-21 thiếu nguồn bán/trả 30 ngày, chưa bật. |
-| PRD-AC-53 / PRD-TC-53 | Chưa đủ | Đã kiểm phần hiện hành; theo ADR 0011/0018 và checklist. Forecast/giá vốn lượng 0/website/phần phát hành còn mở. |
+| PRD-AC-01 / PRD-TC-01 | Chưa đạt | Cột lưu theo tài khoản đã có ca; còn thiếu assertion đủ menu cột hiện hành và chặn bỏ cột cuối. Bằng chứng phần đã có: `tests/integration/product-list-columns.test.ts` — “persists ordered choices independently and replaces a saved preference”; `tests/ui/product-list-columns.spec.ts` — “saves supported product columns by account and keeps SKU details accessible on mobile” |
+| PRD-AC-02 / PRD-TC-02 | Chưa đạt | Đã kiểm phân trang nhóm/cha; chưa chứng minh đủ cả 4 cỡ trang và bung con ở trang cuối. Bằng chứng phần đã có: `tests/integration/product-catalog.test.ts` — “paginates parent rows, keeps children in the group, and orders deterministically” |
+| PRD-AC-03 / PRD-TC-03 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Mã SKU khớp tìm kiếm hiện cha và tự bung SKU khớp.; PRD-TC-03: một SKU khớp, nhiều SKU khớp, không khớp.. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| PRD-AC-04 / PRD-TC-04 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Các lựa chọn cùng nhóm OR, khác nhóm AND trên cùng SKU; không ghép thuộc tính từ hai SKU.; PRD-TC-04: hai SKU mỗi SKU khớp một nhóm, một SKU khớp cả hai.. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| PRD-AC-05 / PRD-TC-05 | Chưa đạt | Đã kiểm biên min/max; KPI Dashboard còn chặng 153.2, chưa đối chiếu link KPI trên full stack. Bằng chứng phần đã có: `tests/integration/product-catalog.test.ts` — “applies SKU stock thresholds and inclusive bounds before grouping and paging” |
+| PRD-AC-06 / PRD-TC-06 | Đạt | `tests/ui/product-details-workflow.spec.ts` — “HH30 keeps the parent expanded, opens one SKU, and exposes keyboard tabs and note retry”; tiêu chí: Chỉ một chi tiết mở; cha có thể bung để mở con.; PRD-TC-06: mở SKU A rồi B, cha vẫn bung, chuyển trang/lọc cần contract bổ sung. |
+| PRD-AC-07 / PRD-TC-07 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Tạo hàng có min 5/max 999.999.999, dữ liệu SKU riêng và form dùng chung SCR-IC-002; luồng kiểm kho tự thêm SKU, Thực tế trống.; PRD-TC-07: hai điểm vào, kiểm mặc định, kiểm kết quả trong phiếu.. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| PRD-AC-08 / PRD-TC-08 | Chưa đạt | Có test copy SKU/nhóm giữ gốc; thiếu kiểm xuyên suốt thêm cùng loại và tổ hợp trùng sau lưu. Bằng chứng phần đã có: `tests/integration/product-copy.test.ts` — “keeps stocked A1 and its receipt intact, copying selected data without stock or the barcode”; `tests/integration/product-variants.test.ts` — “rejects invalid combinations, Cartesian overflow and missing foreign keys” |
+| PRD-AC-09 / PRD-TC-09 | Đạt | `tests/integration/product-edit.test.ts` — “preserves the group, sibling, stock and receipt snapshots after editing a grouped SKU”; `tests/integration/catalog-settings-http.test.ts` — “previews then atomically updates only approved shared fields on active sibling SKUs”; `tests/ui/product-group-shared-edit.spec.ts` — “bulk edit is opt-in, previews exact SKU set and requires renewed confirmation after conflict”; tiêu chí: Sửa mã unique giữ ID/lịch sử; checkbox tắt chỉ sửa SKU hiện tại; bật không ghi đè bốn trường riêng.; PRD-TC-09: mã trùng, mã hợp lệ, checkbox tắt/bật; whitelist BR-28; phạm vi đích/tích hợp còn chờ. |
+| PRD-AC-10 / PRD-TC-10 | Chưa đạt | Có test ngừng/kích hoạt và nhập; cần đối chiếu cả POS, kiểm kho inactive và lịch sử ngay sau kích hoạt lại. Bằng chứng phần đã có: `tests/integration/catalog-settings-http.test.ts` — “HH38 changes one SKU or its entire group with rights, renewed confirmation, audit and valid receiving” |
+| PRD-AC-11 / PRD-TC-11 | Chưa đạt | Ledger đúng SKU và 100 dòng; thiếu test qty=0 và tất cả link chứng từ nguồn có/không quyền. Bằng chứng phần đã có: `tests/integration/receipt-history-http.test.ts` — “returns the latest 100 movements for the exact SKU with deterministic timestamp ties”; `tests/integration/receipt-history-http.test.ts` — “links an actual balanced stocktake only when the ledger viewer can open that exact document” |
+| PRD-AC-12 / PRD-TC-12 | Chưa đạt | Ledger kiểm giới hạn 50k; còn phải xác thực hai format và đối chiếu cùng tập dữ liệu chính xác. Bằng chứng phần đã có: `tests/integration/receipt-history-http.test.ts` — “accepts exactly 50,000 movements and rejects overflow without a truncated file or successful export audit”; `tests/integration/receipt-history-http.test.ts` — “reads and exports posted non-receipts without source IDs; only Admin gets exact historical costs” |
+| PRD-AC-13 / PRD-TC-13 | Đạt | `tests/ui/product-notes-filters.spec.ts` — “opens the notes section of the edit dialog and preserves its draft after a failed save”; tiêu chí: Nút Chỉnh sửa trong Mô tả mở đúng modal và tab Mô tả của SKU đang xem.; PRD-TC-13: hàng đơn/SKU con, dữ liệu rỗng/có nội dung. |
+| PRD-AC-14 / PRD-TC-14 | Đạt | `tests/ui/product-list-columns.spec.ts` — “PRD-AC-14 live catalog never offers loyalty labels on a loaded SKU”; tiêu chí: Nhãn Không tích điểm không hiện trong phạm vi màn hình v1.; PRD-TC-14: cấu hình shop không loyalty; nhánh có loyalty chờ phạm vi. |
+| PRD-AC-15 / PRD-TC-15 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Tồn cha chỉ có tổng hợp số khi các đơn vị quy đổi hợp lệ.; PRD-TC-15: cùng đơn vị, quy đổi hợp lệ, không quy đổi được; cách hiển thị nhánh cuối chờ chốt.. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| PRD-AC-16 / PRD-TC-16 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Form sao chép hàng đơn thể hiện prefill và mã/barcode/tồn khởi tạo theo thiết kế được chốt; PRD-TC-16: mở bản sao hàng có ảnh, giá, thuộc tính 04; so với dữ liệu gốc; không lưu dữ liệu thực. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| PRD-AC-17 / PRD-TC-17 | Đạt | `tests/integration/product-copy.test.ts` — “reads active group members and saves only five selected sparse combinations with edits”; `tests/ui/product-copy.spec.ts` — “copies only retained group rows and does not post when canceled”; tiêu chí: Form sao chép nhóm hiện đủ dòng biến thể và các cột quan sát; PRD-TC-17: nhóm Xanh/Hồng, mỗi dòng quy đổi 1, giá 250.000, mã auto, barcode trống, tồn 0; không thực thi lưu |
+| PRD-AC-18 / PRD-TC-18 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Cảnh báo thiếu đơn vị cơ bản, hiển thị dòng quy đổi; PRD-TC-18: kiểm thông báo, ví dụ chai/lốc 4 chai; trigger và tự tính giá chờ quyết định. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| PRD-AC-19 / PRD-TC-19 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Thuộc tính có chọn tên, nhập giá trị, chip, chọn nhanh, xóa và bảng dòng theo contract; PRD-TC-19: một thuộc tính 2 giá trị; trùng, xóa, nhiều thuộc tính chờ contract. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| PRD-AC-20 / PRD-TC-20 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Tooltip thiết kế phản ánh whitelist đã chốt, không ghi đè giá riêng; PRD-TC-20: giá SKU A/B khác nhau; chỉnh tên và giá, tick apply; giá B giữ nguyên; whitelist theo DEC-55. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| PRD-AC-21 / PRD-TC-21 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Modal nhóm có Tên nhóm/Nhóm cha và modal thương hiệu có Tên thương hiệu; PRD-TC-21: mở/đóng modal, trống/cha con/trùng sau khi chốt validation. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| PRD-AC-22 / PRD-TC-22 | Chưa đạt | Popup giữ giá 0/blank khi lưu; chưa đủ ca Bỏ qua và nhiều bảng giá trong một form. Bằng chứng phần đã có: `tests/ui/product-price-book.spec.ts` — “sub-price popup keeps zero as a draft and excludes blank prices until the product saves” |
+| PRD-AC-23 / PRD-TC-23 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Tooltip Bán trực tiếp và dropdown g/kg thể hiện đúng lựa chọn; PRD-TC-23: trạng thái tick và không tick, g/kg; tác động bán và lưu trọng lượng chờ contract. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| PRD-AC-24 / PRD-TC-24 | Đạt | `tests/ui/product-selection.spec.ts` — “selects SKU IDs across pages, supports partial groups and clears selection when filters change”; tiêu chí: Checkbox tiêu đề thể hiện trạng thái chọn một phần, chọn cha/con theo quy tắc sau chốt; PRD-TC-24: một vài dòng được chọn, cha có 2 SKU, bỏ một con, qua trang, lọc; hành vi cuối Pending |
+| PRD-AC-25 / PRD-TC-25 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Popup nhóm hàng có cây, tìm kiếm, số đếm, checkbox, Chọn tất cả, Áp dụng; PRD-TC-25: tìm tên nhóm, bung cha, chọn nhiều, hủy; bao gồm nhóm con; số đếm Pending. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| PRD-AC-26 / PRD-TC-26 | Đạt | `tests/ui/catalog-business-filters.spec.ts` — “Admin can select business status and combines it with direct-sale filtering; unassigned defaults include stopped SKU”; tiêu chí: Bộ lọc trạng thái gồm ba lựa chọn đã quan sát; PRD-TC-26: Tất cả/đang/ngừng với dữ liệu giả; mặc định Hàng đang kinh doanh (DEC-49) |
+| PRD-AC-27 / PRD-TC-27 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Bộ lọc thuộc tính hiển thị giá trị dữ liệu; PRD-TC-27: MÀU SẮC có #01/#02/#03 Nâu; không ghép điều kiện khác SKU theo DEC-28. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| PRD-AC-28 / PRD-TC-28 | Hoãn | ADR 0018 DEC-PND-007: hành vi chưa quyết định không bật; không ghi production. |
+| PRD-AC-29 / PRD-TC-29 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Có SKU mã A; tạo hoặc sửa SKU khác thành A thì từ chối; tên trùng vẫn được phép.; PRD-TC-29: nhập mã trùng/mới, tự động sinh mã; kiểm ID khi đổi mã.. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| PRD-AC-30 / PRD-TC-30 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Barcode trống hợp lệ; barcode đã gắn mã khác không được dùng lại.; PRD-TC-30: hai barcode trống, hai mã có barcode giống, barcode khác.. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| PRD-AC-31 / PRD-TC-31 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Dữ liệu hỗ trợ nhóm cha/con, tối đa một thương hiệu, nhiều NCC và nhiều vị trí cùng kho.; PRD-TC-31: cây hai cấp, hai NCC, hai vị trí; không tạo tồn vật lý trùng.. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| PRD-AC-32 / PRD-TC-32 | Đạt | `tests/integration/catalog-settings-http.test.ts` — “AC32 accepts five images, zero price and equal thresholds, rejecting invalid changes atomically”; `tests/unit/product-images.test.ts` — “checks actual image chunks and file size, not the declared content type”; `tests/unit/product-images.test.ts` — “rejects duplicated image IDs and more than five images”; tiêu chí: Form từ chối ảnh thứ 6, ảnh quá 2 MB, giá âm, định mức âm hoặc min >max.; PRD-TC-32: 5/6 ảnh, dưới/trên giới hạn; giá 0/-1; min=5 max=4, min=max. |
+| PRD-AC-33 / PRD-TC-33 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Tồn đầu mặc định 0; form hiện tại không cho nhập tồn dương; luồng tương lai phải có chứng từ.; PRD-TC-33: tạo mặc định 0; kiểm tra không thể nhập dương ở form hiện tại; nhánh tương lai chưa chạy.. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| PRD-AC-34 / PRD-TC-34 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Mở danh sách mặc định hàng mới trước; tìm một phần mã/tên/barcode, tên có/không dấu.; PRD-TC-34: mã SP042851, tìm 4285, tên có dấu/không dấu, barcode mẫu; kiểm thứ tự ngày tạo.. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| PRD-AC-35 / PRD-TC-35 | Đạt | `tests/integration/product-notes-filters.test.ts` — “folds accents, treats wildcard characters literally, and applies all criteria to the same SKU”; `tests/ui/product-notes-filters.spec.ts` — “applies both advanced search fields together and returns to page one”; tiêu chí: Hai ô tìm nâng cao đồng thời chỉ trả SKU thỏa cả hai; không ghép giữa hai con.; PRD-TC-35: một SKU khớp cả hai, hai SKU mỗi con khớp một ô. |
+| PRD-AC-36 / PRD-TC-36 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Chọn nhiều nhóm gồm các nhóm con; còn/hết phân loại theo đúng dấu tồn.; PRD-TC-36: nhóm cha A và B, nhóm con A1; tồn -1, 0, 1.. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| PRD-AC-37 / PRD-TC-37 | Đạt | `tests/integration/product-catalog.test.ts` — “summarizes eligible stock across pages and prices across matching children only”; tiêu chí: Hàng tổng tính mọi SKU khớp trên tất cả các trang, không cộng Product cha lần hai. Giá cha biểu thị min–max khi giá khác.; PRD-TC-37: hai SKU cùng đơn vị tồn 0 và -1, nhiều trang; giá 250.000 và 300.000; tập giá khi lọc còn Pending. |
+| PRD-AC-38 / PRD-TC-38 | Đạt | `tests/ui/product-selection.spec.ts` — “selects SKU IDs across pages, supports partial groups and clears selection when filters change”; tiêu chí: Chọn nhiều, sang trang khác vẫn giữ; thay đổi bộ lọc xóa lựa chọn.; PRD-TC-38: chọn 1 SKU trang 1 và 1 SKU trang 2, đổi trạng thái lọc; không chạy bulk mutation. |
+| PRD-AC-39 / PRD-TC-39 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Mặc định hàng đang kinh doanh, không có preset âm lịch và nhãn/chức năng tích điểm trong màn.; PRD-TC-39: mở mặc định, thử Tất cả/ngừng KD bằng dữ liệu giả, xem các preset.. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| PRD-AC-40 / PRD-TC-40 | Đạt | `tests/integration/product-copy.test.ts` — “keeps stocked A1 and its receipt intact, copying selected data without stock or the barcode”; tiêu chí: Sao chép cấu hình không mang mã cũ, barcode, tồn hoặc lịch sử giao dịch gốc.; PRD-TC-40: bản gốc có tồn 7, barcode và thẻ kho; kiểm form và bản mới khi các contract lưu đã chốt. |
+| PRD-AC-41 / PRD-TC-41 | Đạt | `tests/integration/catalog-settings-http.test.ts` — “previews then atomically updates only approved shared fields on active sibling SKUs”; `tests/ui/product-group-shared-edit.spec.ts` — “bulk edit is opt-in, previews exact SKU set and requires renewed confirmation after conflict”; tiêu chí: Apply nhóm chỉ thay đổi các trường whitelist đã xác nhận và bảo vệ dữ liệu riêng.; PRD-TC-41: hai SKU giá khác nhau; sửa tên và giá của A, bật/tắt checkbox; B giữ giá. Chưa chạy phần lan truyền production. |
+| PRD-AC-42 / PRD-TC-42 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Rời form thay đổi chưa lưu yêu cầu xác nhận; Lưu thành công đóng và cập nhật danh sách.; PRD-TC-42: sửa trường rồi Bỏ qua/X, thử hủy xác nhận, thử lưu lỗi và lưu thành công.. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| PRD-AC-43 / PRD-TC-43 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Lưu tiếp thành công mở đúng form tạo hàng mới hoặc SKU cùng Product; lỗi lưu không chuyển form.; PRD-TC-43: hai nút lưu tiếp, lỗi trùng mã, lưu thành công; kiểm Product ID cho cùng loại.. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| PRD-AC-44 / PRD-TC-44 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Đơn vị quy đổi chia sẻ tồn, không đếm trùng.; PRD-TC-44: tồn 120 chai, lốc 4, thùng 20; xem 120/30/6 nhưng KPI lượng chỉ 120 và một SKU vật lý.. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| PRD-AC-45 / PRD-TC-45 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Quy đổi lượng đúng, hệ số dương, giá gợi ý sửa được.; PRD-TC-45: 250.000 × 4 = 1.000.000; sửa giá 950.000; bán 2 lốc giảm 8 chai; hệ số 0 hoặc âm bị từ chối. Kiểm thử giao dịch chờ Sales/Inventory.. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| PRD-AC-46 / PRD-TC-46 | Chưa đạt | Quy đổi và snapshot phiếu nhập có test; cần ca xuất lốc, khóa thay factor và lịch sử xuất. Bằng chứng phần đã có: `tests/integration/catalog-settings-http.test.ts` — “manages conversion units with separate sales controls and preserves receipt snapshots” |
+| PRD-AC-47 / PRD-TC-47 | Đạt | `tests/unit/product-variant-draft.test.ts` — “creates five SKU inputs from a 2 × 3 matrix after excluding a row”; `tests/integration/product-variants.test.ts` — “stores five selected variant combinations and an audit entry with inventory untouched”; `tests/ui/product-variants.spec.ts` — “retains row edits, exclusions and attribute values after regeneration and API errors”; tiêu chí: Sinh đúng tổ hợp, loại được tổ hợp chưa lưu.; PRD-TC-47: 2 màu × 3 dung tích = 6; loại 1 còn 5; không có tổ hợp trùng; SKU đã lưu không tự xóa khi bỏ thuộc tính. |
+| PRD-AC-48 / PRD-TC-48 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Đích sao chép khác Product gốc; thêm cùng loại giữ Product hiện tại.; PRD-TC-48: copy hàng đơn/nhóm 2 SKU, kiểm Product ID khác, SKU ID mới, barcode/tồn/lịch sử không sao chép; thêm cùng loại giữ Product ID. Phạm vi prefill chờ contract.. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| PRD-AC-49 / PRD-TC-49 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Form tạo/copy mọi biến thể có tồn đầu 0 và không sửa trực tiếp.; PRD-TC-49: nhập tồn dương trên UI/API tạo thông thường, không được tạo hàng có tồn dương; copy nguồn tồn -1 hoặc 7 đều ra tồn 0, không sửa nguồn.. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| PRD-AC-50 / PRD-TC-50 | Chưa đạt | Ca thật stocktake-draft do 152.1 cấp fixture; chờ bằng chứng chạy trên main. |
+| PRD-AC-51 / PRD-TC-51 | Hoãn | Chờ 153.3 (BE-21): unit kernel có nhưng API dữ liệu bán ròng/giao hàng 30 ngày và cột UI còn chưa bật. |
+| PRD-AC-52 / PRD-TC-52 | Hoãn | Chờ 153.3 (BE-21): unit kernel có nhưng API dữ liệu bán ròng/giao hàng 30 ngày và cột UI còn chưa bật. |
+| PRD-AC-53 / PRD-TC-53 | Chưa đạt | ADR 0011/149 thay đổi phần mô tả cũ: Xóa/Ngừng/Kích hoạt/Bulk đã có test HH37–40; không coi thao tác có quyết định là lỗi. Còn thiếu ca riêng kiểm in tem và hành vi vẫn hoãn không bật UI/API, không thử production. |
 
 ## Thiết lập giá
 
@@ -70,31 +95,31 @@ Ngày 23/12/2026. Đây là sổ truy vết, không phải biên bản nghiệm 
 
 | Mã AC / TC | Kết quả | Bằng chứng / phần còn mở |
 |---|---|---|
-| AC-PRICE-01 / TC-PRICE-01 | Chưa đủ | Chưa liên kết ca kiểm riêng trong lượt này; không đánh dấu đạt dựa trên tên suite. |
-| AC-PRICE-02 / TC-PRICE-02 | Chưa đủ | Chưa liên kết ca kiểm riêng trong lượt này; không đánh dấu đạt dựa trên tên suite. |
-| AC-PRICE-03 / TC-PRICE-03 | Chưa đủ | Chưa liên kết ca kiểm riêng trong lượt này; không đánh dấu đạt dựa trên tên suite. |
-| AC-PRICE-04 / TC-PRICE-04 | Chưa đủ | Chưa liên kết ca kiểm riêng trong lượt này; không đánh dấu đạt dựa trên tên suite. |
-| AC-PRICE-05 / TC-PRICE-05 | Chưa đủ | Chưa liên kết ca kiểm riêng trong lượt này; không đánh dấu đạt dựa trên tên suite. |
-| AC-PRICE-06 / TC-PRICE-06 | Chưa đủ | Chưa liên kết ca kiểm riêng trong lượt này; không đánh dấu đạt dựa trên tên suite. |
-| AC-PRICE-07 / TC-PRICE-07 | Chưa đủ | Chưa liên kết ca kiểm riêng trong lượt này; không đánh dấu đạt dựa trên tên suite. |
-| AC-PRICE-08 / TC-PRICE-08 | Chưa đủ | Chưa liên kết ca kiểm riêng trong lượt này; không đánh dấu đạt dựa trên tên suite. |
-| AC-PRICE-09 / TC-PRICE-09 | Chưa đủ | Chưa liên kết ca kiểm riêng trong lượt này; không đánh dấu đạt dựa trên tên suite. |
-| AC-PRICE-10 / TC-PRICE-10 | Chưa đủ | Chưa liên kết ca kiểm riêng trong lượt này; không đánh dấu đạt dựa trên tên suite. |
-| AC-PRICE-11 / TC-PRICE-11 | Chờ kiểm stack | 150.1 formula, bulk, source snapshot, audit; đối chiếu PR 150.1 và rerun sau ghép đủ. |
-| AC-PRICE-12 / TC-PRICE-12 | Chờ kiểm stack | 150.1 formula, bulk, source snapshot, audit; đối chiếu PR 150.1 và rerun sau ghép đủ. |
-| AC-PRICE-13 / TC-PRICE-13 | Chờ kiểm stack | 150.1 formula, bulk, source snapshot, audit; đối chiếu PR 150.1 và rerun sau ghép đủ. |
-| AC-PRICE-14 / TC-PRICE-14 | Chờ kiểm stack | 150.1 formula, bulk, source snapshot, audit; đối chiếu PR 150.1 và rerun sau ghép đủ. |
-| AC-PRICE-15 / TC-PRICE-15 | Chờ kiểm stack | 150.1 formula, bulk, source snapshot, audit; đối chiếu PR 150.1 và rerun sau ghép đủ. |
-| AC-PRICE-16 / TC-PRICE-16 | Chưa đủ | Chưa liên kết ca kiểm riêng trong lượt này; không đánh dấu đạt dựa trên tên suite. |
-| AC-PRICE-17 / TC-PRICE-17 | Chưa đủ | Chưa liên kết ca kiểm riêng trong lượt này; không đánh dấu đạt dựa trên tên suite. |
-| AC-PRICE-18 / TC-PRICE-18 | Chờ kiểm stack | 150.1 formula, bulk, source snapshot, audit; đối chiếu PR 150.1 và rerun sau ghép đủ. |
-| AC-PRICE-19 / TC-PRICE-19 | Chưa đủ | Chưa liên kết ca kiểm riêng trong lượt này; không đánh dấu đạt dựa trên tên suite. |
-| AC-PRICE-20 / TC-PRICE-20 | Chưa đủ | Luồng bán, đổi bảng giá trong giỏ và inactive trên môi trường thật thuộc 151. |
-| AC-PRICE-21 / TC-PRICE-21 | Chờ kiểm stack | 150.1 formula, bulk, source snapshot, audit; đối chiếu PR 150.1 và rerun sau ghép đủ. |
-| AC-PRICE-22 / TC-PRICE-22 | Chưa đủ | Chưa liên kết ca kiểm riêng trong lượt này; không đánh dấu đạt dựa trên tên suite. |
-| AC-PRICE-23 / TC-PRICE-23 | Chờ kiểm stack | 150.1 formula, bulk, source snapshot, audit; đối chiếu PR 150.1 và rerun sau ghép đủ. |
-| AC-PRICE-24 / TC-PRICE-24 | Chưa đủ | Luồng bán, đổi bảng giá trong giỏ và inactive trên môi trường thật thuộc 151. |
-| AC-PRICE-25 / TC-PRICE-25 | Chờ kiểm stack | 150.1 formula, bulk, source snapshot, audit; đối chiếu PR 150.1 và rerun sau ghép đủ. |
+| AC-PRICE-01 / TC-PRICE-01 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Danh sách theo SKU × đơn vị, giá chung và phân trang D01–04; TC-01: cùng Product nhiều đơn vị; trang 10/20/50/100; empty/error. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| AC-PRICE-02 / TC-PRICE-02 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Nhóm, tồn, so sánh theo D05–08; TC-02: nhóm cha/con, biên tồn, 5 toán tử, thiếu giá nguồn. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| AC-PRICE-03 / TC-PRICE-03 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Mỗi bảng chọn có cột và membership/giá riêng; TC-03: hai bảng, SKU thuộc cả/một/không bảng; 0 bảng trở về bảng chung. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| AC-PRICE-04 / TC-PRICE-04 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Cấu hình cột theo tài khoản; Tồn kho mặc định tắt; TC-04: bật/tắt, reload, tài khoản khác, keyboard/screen reader. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| AC-PRICE-05 / TC-PRICE-05 | Chưa đạt | API 0/âm và stale đã có; FE chỉ kiểm nút lưu, cần xác nhận Enter/blur và thao tác Esc theo hợp đồng. Bằng chứng phần đã có: `tests/integration/price-list-workspace.test.ts` — “adds one member from common price and saves zero without changing the Store web projection”; `tests/ui/price-list-workspace.spec.ts` — “adds one member from common price, filters, and saves zero instead of blank” |
+| AC-PRICE-06 / TC-PRICE-06 | Chưa đạt | Kernel ± và thiếu nguồn có test; còn ca UI popup đủ bốn nguồn, cancel không ghi. Bằng chứng phần đã có: `tests/unit/price-formula.test.ts` — “calculates base-unit costs with exact half-up rounding, VND and percent”; `tests/unit/price-formula.test.ts` — “distinguishes missing from zero; rejects exact negative and overflow” |
+| AC-PRICE-07 / TC-PRICE-07 | Đạt | `tests/integration/price-list-workspace.test.ts` — “applies every filtered page atomically, detects stale preview, and never adds unrelated or existing members”; `tests/ui/price-list-workspace.spec.ts` — “previews all matching pages, confirms deliberately, and requires a new preview after conflict”; tiêu chí: Bulk xác nhận số đích, giá snapshot, audit; TC-07: có/không lọc, đổi trang, lỗi một SKU, retry; mọi trang trong tập lọc thuộc bảng đích; lỗi một dòng không ghi giá nào |
+| AC-PRICE-08 / TC-PRICE-08 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Tạo bảng theo D23–33, tên/lịch/trạng thái/phạm vi; TC-08: trùng tên, lịch sai, hết hạn, tất cả/cụ thể, không công thức. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| AC-PRICE-09 / TC-PRICE-09 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Dấu + mở lựa chọn thêm một/tất cả còn lại; TC-09: membership có/không, lọc, số đích, lỗi; giá khởi tạo theo D42, không ghi đè membership hiện hữu. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| AC-PRICE-10 / TC-PRICE-10 | Chưa đạt | Cần ca POS áp bảng giá hợp lệ/không hợp lệ, quyền và snapshot hóa đơn đã chốt trong một luồng. |
+| AC-PRICE-11 / TC-PRICE-11 | Đạt | `tests/integration/price-list-workspace.test.ts` — “applies every filtered page atomically, detects stale preview, and never adds unrelated or existing members”; tiêu chí: Chọn thêm tất cả khi có bộ lọc → chỉ thêm các dòng chưa thuộc bảng đích trong toàn bộ kết quả lọc.; TC-11: 3 dòng lọc ở 2 trang, 1 đã thuộc bảng, 2 dòng mới; không thêm ngoài lọc. |
+| AC-PRICE-12 / TC-PRICE-12 | Đạt | `tests/integration/price-list-workspace.test.ts` — “adds one member from common price and saves zero without changing the Store web projection”; `tests/integration/price-list-workspace.test.ts` — “creates an empty formula list, adds only missing rows, scales cost and preserves snapshots”; `tests/unit/price-formula.test.ts` — “distinguishes missing from zero; rejects exact negative and overflow”; tiêu chí: Thêm một dòng → giá khởi tạo theo công thức nếu có, nếu không giá chung.; TC-12: hai bảng có/không công thức; nguồn thiếu báo lỗi, nguồn 0 hợp lệ. |
+| AC-PRICE-13 / TC-PRICE-13 | Đạt | `tests/integration/price-list-workspace.test.ts` — “AC-PRICE-13 and AC-PRICE-23 starts ordinary lists empty and keeps unsupported list mutations closed”; “creates an empty formula list, adds only missing rows, scales cost and preserves snapshots”. |
+| AC-PRICE-14 / TC-PRICE-14 | Đạt | `tests/integration/price-list-workspace.test.ts` — “applies every filtered page atomically, detects stale preview, and never adds unrelated or existing members”; tiêu chí: Áp dụng bulk trong tập lọc → mọi trang nhưng chỉ thành viên bảng đang chỉnh.; TC-14: nhiều trang, bảng khác, dòng ngoài lọc và không thuộc bảng. |
+| AC-PRICE-15 / TC-PRICE-15 | Đạt | `tests/integration/price-list-workspace.test.ts` — “applies every filtered page atomically, detects stale preview, and never adds unrelated or existing members”; `tests/unit/price-formula.test.ts` — “distinguishes missing from zero; rejects exact negative and overflow”; tiêu chí: Một dòng không hợp lệ trong bulk → không có giá nào được thay đổi.; TC-15: nguồn thiếu, giá âm, lỗi giữa chừng (transaction cần kiểm chứng). |
+| AC-PRICE-16 / TC-PRICE-16 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Bỏ chọn mọi bảng → hiển thị bảng chung.; TC-16: bỏ từng tag đến hết, kiểm tra fallback.. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| AC-PRICE-17 / TC-PRICE-17 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Chọn hai bảng và điều kiện so sánh → dùng giá chung.; TC-17: giá phụ khác chung, kiểm tra đủ 5 toán tử với hai nguồn.. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| AC-PRICE-18 / TC-PRICE-18 | Đạt | `tests/integration/price-list-workspace.test.ts` — “creates an empty formula list, adds only missing rows, scales cost and preserves snapshots”; `tests/integration/price-list-workspace.test.ts` — “reads the latest posted workspace net purchase cost (not WAC), keeps saved prices, and guards formula migration rollback”; `tests/integration/price-list-workspace.test.ts` — “uses an existing price table as creation-only source and snapshots its value”; tiêu chí: Áp dụng công thức và sau đó đổi nguồn → giá đã lưu không đổi.; TC-18: đổi giá nguồn chung/vốn/nhập cuối, đối chiếu snapshot. |
+| AC-PRICE-19 / TC-PRICE-19 | Đạt | `tests/integration/price-list-workspace.test.ts` — “adds one member from common price and saves zero without changing the Store web projection”; `tests/integration/catalog-settings-http.test.ts` — “persists price-list values by SKU and selling unit, keeps common price, and rejects stale saves atomically”; tiêu chí: Sửa chung → giá phụ và SKU khác không đổi.; TC-19: hai biến thể, hai đơn vị, một bảng phụ; đổi đúng dòng. |
+| AC-PRICE-20 / TC-PRICE-20 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Giỏ có hàng, chọn bảng khác → hiện thay đổi, chưa ghi khi chưa xác nhận.; TC-20: bỏ qua và xác nhận; dòng không đủ điều kiện chuyển Bán hàng.. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| AC-PRICE-21 / TC-PRICE-21 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Đơn vị lốc quy đổi 4 → giá nguồn ×4; tồn vật lý không nhân bản.; TC-21: chai/lốc/thùng, giá nguồn null và tồn âm theo Inventory.. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| AC-PRICE-22 / TC-PRICE-22 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Sửa giá từ form Product → màn giá đọc cùng giá, và ngược lại.; TC-22: sửa đúng SKU/đơn vị, không ghi đè giá SKU anh em.. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| AC-PRICE-23 / TC-PRICE-23 | Đạt | `tests/ui/price-list-workspace.spec.ts` — “AC-PRICE-23 shows supported item actions without deferred list administration”; `tests/integration/price-list-workspace.test.ts` — “AC-PRICE-13 and AC-PRICE-23 starts ordinary lists empty and keeps unsupported list mutations closed”. |
+| AC-PRICE-24 / TC-PRICE-24 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: SKU ngừng kinh doanh → không bán mới, vẫn giữ lịch sử giá.; TC-24: fixture inactive, chứng từ cũ và giá không mất; không gọi chức năng đổi trạng thái.. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| AC-PRICE-25 / TC-PRICE-25 | Chưa đạt | API không đổi inventory/phiếu nhập và có audit; chưa đối chiếu stocktake snapshot, invoice và Dashboard. Bằng chứng phần đã có: `tests/integration/price-list-workspace.test.ts` — “adds one member from common price and saves zero without changing the Store web projection” |
 
 ## Nhà cung cấp
 
@@ -102,48 +127,48 @@ Ngày 23/12/2026. Đây là sổ truy vết, không phải biên bản nghiệm 
 
 | Mã AC / TC | Kết quả | Bằng chứng / phần còn mở |
 |---|---|---|
-| SUP-AC01 / TC01 | Chưa đủ | Chưa liên kết ca kiểm riêng trong lượt này; không đánh dấu đạt dựa trên tên suite. |
-| SUP-AC02 / TC02 | Chưa đủ | Chưa liên kết ca kiểm riêng trong lượt này; không đánh dấu đạt dựa trên tên suite. |
-| SUP-AC03 / TC03 | Chưa đủ | Chưa liên kết ca kiểm riêng trong lượt này; không đánh dấu đạt dựa trên tên suite. |
-| SUP-AC04 / TC04 | Chưa đủ | Chưa liên kết ca kiểm riêng trong lượt này; không đánh dấu đạt dựa trên tên suite. |
-| SUP-AC05 / TC05 | Chưa đủ | Chưa liên kết ca kiểm riêng trong lượt này; không đánh dấu đạt dựa trên tên suite. |
-| SUP-AC06 / TC06 | Chưa đủ | Chưa liên kết ca kiểm riêng trong lượt này; không đánh dấu đạt dựa trên tên suite. |
-| SUP-AC07 / TC07 | Chưa đủ | Chưa liên kết ca kiểm riêng trong lượt này; không đánh dấu đạt dựa trên tên suite. |
-| SUP-AC08 / TC08 | Chưa đủ | Chưa liên kết ca kiểm riêng trong lượt này; không đánh dấu đạt dựa trên tên suite. |
-| SUP-AC09 / TC09 | Chưa đủ | Chưa liên kết ca kiểm riêng trong lượt này; không đánh dấu đạt dựa trên tên suite. |
-| SUP-AC10 / TC10 | Chưa đủ | Chưa liên kết ca kiểm riêng trong lượt này; không đánh dấu đạt dựa trên tên suite. |
-| SUP-AC11 / TC11 | Chưa đủ | Chưa liên kết ca kiểm riêng trong lượt này; không đánh dấu đạt dựa trên tên suite. |
-| SUP-AC12 / TC12 | Chưa đủ | Chưa liên kết ca kiểm riêng trong lượt này; không đánh dấu đạt dựa trên tên suite. |
-| SUP-AC13 / TC13 | Chưa đủ | Chưa liên kết ca kiểm riêng trong lượt này; không đánh dấu đạt dựa trên tên suite. |
-| SUP-AC14 / TC14 | Chưa đủ | Chưa liên kết ca kiểm riêng trong lượt này; không đánh dấu đạt dựa trên tên suite. |
-| SUP-AC15 / TC15 | Chưa đủ | Chưa liên kết ca kiểm riêng trong lượt này; không đánh dấu đạt dựa trên tên suite. |
-| SUP-AC16 / TC16 | Chưa đủ | Chưa liên kết ca kiểm riêng trong lượt này; không đánh dấu đạt dựa trên tên suite. |
-| SUP-AC17 / TC17 | Chưa đủ | Chưa liên kết ca kiểm riêng trong lượt này; không đánh dấu đạt dựa trên tên suite. |
-| SUP-AC18 / TC18 | Chưa đủ | Chưa liên kết ca kiểm riêng trong lượt này; không đánh dấu đạt dựa trên tên suite. |
-| SUP-AC19 / TC19 | Chưa đủ | Chưa liên kết ca kiểm riêng trong lượt này; không đánh dấu đạt dựa trên tên suite. |
-| SUP-AC20 / TC20 | Chưa đủ | Chưa liên kết ca kiểm riêng trong lượt này; không đánh dấu đạt dựa trên tên suite. |
-| SUP-AC21 / TC21 | Chưa đủ | Chưa liên kết ca kiểm riêng trong lượt này; không đánh dấu đạt dựa trên tên suite. |
-| SUP-AC22 / TC22 | Chưa đủ | Chưa liên kết ca kiểm riêng trong lượt này; không đánh dấu đạt dựa trên tên suite. |
-| SUP-AC23 / TC23 | Đạt phần API local | 149.2 supplier-debt.test.ts; trả nợ cash/bank, cap, audit/replay, rollback, điều chỉnh có lý do. |
-| SUP-AC24 / TC24 | Đạt phần API local | 149.2 supplier-debt.test.ts; trả nợ cash/bank, cap, audit/replay, rollback, điều chỉnh có lý do. |
-| SUP-AC25 / TC25 | Đạt phần API local | 149.2 supplier-debt.test.ts; trả nợ cash/bank, cap, audit/replay, rollback, điều chỉnh có lý do. |
-| SUP-AC26 / TC26 | Đạt phần API local | 149.2 supplier-debt.test.ts; trả nợ cash/bank, cap, audit/replay, rollback, điều chỉnh có lý do. |
-| SUP-AC27 / TC27 | Đạt phần API local | 149.2 supplier-debt.test.ts; trả nợ cash/bank, cap, audit/replay, rollback, điều chỉnh có lý do. |
-| SUP-AC28 / TC28 | Đạt phần API local | 149.2 supplier-debt.test.ts; trả nợ cash/bank, cap, audit/replay, rollback, điều chỉnh có lý do. |
-| SUP-AC29 / TC29 | Đạt phần API local | 149.2 supplier-debt.test.ts; trả nợ cash/bank, cap, audit/replay, rollback, điều chỉnh có lý do. |
-| SUP-AC30 / TC30 | Đạt phần API local | 149.2 supplier-debt.test.ts; trả nợ cash/bank, cap, audit/replay, rollback, điều chỉnh có lý do. |
-| SUP-AC31 / TC31 | Chưa đủ | 149.2 supplier-debt.test.ts/149.3 UI fixture; kiểm đủ popup, bộ lọc, tổng nhiều trang trên stack. |
-| SUP-AC32 / TC32 | Chưa đủ | 149.2 supplier-debt.test.ts/149.3 UI fixture; kiểm đủ popup, bộ lọc, tổng nhiều trang trên stack. |
-| SUP-AC33 / TC33 | Chưa đủ | Chưa liên kết ca kiểm riêng trong lượt này; không đánh dấu đạt dựa trên tên suite. |
-| SUP-AC34 / TC34 | Chưa đủ | Chưa liên kết ca kiểm riêng trong lượt này; không đánh dấu đạt dựa trên tên suite. |
-| SUP-AC35 / TC35 | Chưa đủ | Chưa liên kết ca kiểm riêng trong lượt này; không đánh dấu đạt dựa trên tên suite. |
-| SUP-AC36 / TC36 | Hoãn | Import NCC ẩn theo DEC-PND-007. |
-| SUP-AC37 / TC37 | Hoãn | Import NCC ẩn theo DEC-PND-007. |
-| SUP-AC38 / TC38 | Hoãn | Import NCC ẩn theo DEC-PND-007. |
-| SUP-AC39 / TC39 | Chưa đủ | 149.2 supplier-debt.test.ts/149.3 UI fixture; kiểm đủ popup, bộ lọc, tổng nhiều trang trên stack. |
-| SUP-AC40 / TC40 | Chưa đủ | 149.2 supplier-debt.test.ts/149.3 UI fixture; kiểm đủ popup, bộ lọc, tổng nhiều trang trên stack. |
-| SUP-AC41 / TC41 | Chưa đủ | 149.2 supplier-debt.test.ts/149.3 UI fixture; kiểm đủ popup, bộ lọc, tổng nhiều trang trên stack. |
-| SUP-AC42 / TC42 | Chưa đủ | Nợ âm theo DEC-PND-002 đã có luồng thu hoàn NCC 149.3; xóa/sửa số dư trực tiếp vẫn ẩn. |
+| SUP-AC01 / TC01 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Menu chỉ 3 mục; đề mục không click/không vào tab order như link.. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| SUP-AC02 / TC02 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Quick và advanced trả đúng trường; ghi chú chỉ qua advanced; empty/error rõ.. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| SUP-AC03 / TC03 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Kỳ mua D36: giao dịch trong kỳ tính vào tổng mua; nợ hiện tại không bị lọc theo kỳ.. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| SUP-AC04 / TC04 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Lọc Tổng mua gộp và Nợ hiện tại theo D59–61; tích hợp nguồn còn blocked.. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| SUP-AC05 / TC05 | Đạt | `tests/ui/supplier-directory.spec.ts` — “keeps selection through pages and page sizes, resets it on filters, and downloads the proper scope”; tiêu chí: Đổi lọc/tìm bỏ selection, chuyển trang giữ các ID đã chọn và tổng đếm. |
+| SUP-AC06 / TC06 | Chưa đạt | Cột riêng, reset và quyền đã kiểm; cần kiểm đủ 18 cột/6 mặc định hiển thị đúng UI. Bằng chứng phần đã có: `tests/integration/supplier-export.test.ts` — “isolates column preferences across accounts and enforces roles, origin and reset”; `tests/ui/supplier-directory.spec.ts` — “saves column order, reloads it, and restores defaults” |
+| SUP-AC07 / TC07 | Đạt | `tests/integration/supplier-export.test.ts` — “exports exact selections and filters with safe text, no Staff export and no sensitive audit values”; `tests/ui/supplier-directory.spec.ts` — “keeps selection through pages and page sizes, resets it on filters, and downloads the proper scope”; tiêu chí: Selected export đúng ID; không chọn export đúng tập lọc; Excel/CSV giữ leading zero, CSV không chạy formula. |
+| SUP-AC08 / TC08 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Chỉ một inline mở; ba tab đúng nhãn; lỗi mỗi tab không phá danh sách.. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| SUP-AC09 / TC09 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Mã phiếu mở đúng loại chi tiết; link hóa đơn focus đúng phần modal sửa.. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| SUP-AC10 / TC10 | Đạt | `tests/integration/supplier-directory.test.ts` — “authorizes read separately from writes and does not leak contact, notes, or credit data”; `tests/integration/supplier-export.test.ts` — “exports exact selections and filters with safe text, no Staff export and no sensitive audit values”; `tests/integration/supplier-debt.test.ts` — “shows legacy purchase amount but never invents old debt or verified opening; enforces Admin”; tiêu chí: Người thiếu quyền không xem/xuất trường nhạy cảm hoặc gọi action tài chính. |
+| SUP-AC11 / TC11 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Bàn phím mở/đóng detail, chuyển tab, focus, nhãn đọc màn hình; kiểm desktop và viewport nhỏ được hỗ trợ.. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| SUP-AC12 / TC12 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Request chậm/lỗi và dữ liệu thay đổi đồng thời không tạo selection/export sai.. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| SUP-AC13 / TC13 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Chỉ tên bắt buộc; các trường còn lại để trống vẫn lưu được nếu server chấp nhận.. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| SUP-AC14 / TC14 | Đạt | `tests/integration/supplier-directory.test.ts` — “allocates distinct permanent codes, rolls back duplicate names, and replays identical requests safely”; `tests/integration/supplier-directory.test.ts` — “uses flat groups, validates data, keeps codes immutable and prevents stale writes”; tiêu chí: Mã không nhập tay ở tạo, được cấp sau lưu; va chạm mã không tạo bản ghi sai. |
+| SUP-AC15 / TC15 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Tạo và sửa cùng trường/layout; sửa không xóa trường bị ẩn do quyền.. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| SUP-AC16 / TC16 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Giá trị `000000102`/số có zero đầu đi qua form và lưu không mất ký tự; không ép định dạng điện thoại cố định.. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| SUP-AC17 / TC17 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Email/phone/tax lỗi cơ bản hiển thị tại trường; không tự áp độ dài pháp lý CCCD/tax chưa chốt.. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| SUP-AC18 / TC18 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Đổi Tỉnh/Thành xóa Phường/Xã không hợp lệ; keyboard và nhãn điều khiển hoạt động.. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| SUP-AC19 / TC19 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Từ Nhập hàng tạo NCC rồi chọn đúng NCC, dữ liệu phiếu giữ nguyên; lỗi gắn NCC báo rõ.. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| SUP-AC20 / TC20 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Link hóa đơn mở edit/focus đúng nhóm; Bỏ qua sau sửa cảnh báo mất dữ liệu.. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| SUP-AC21 / TC21 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Lỗi server/retry không tạo trùng; giữ dữ liệu form và focus lỗi; kiểm viewport desktop/nhỏ được hỗ trợ.. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| SUP-AC22 / TC22 | Đạt | `tests/integration/supplier-directory.test.ts` — “authorizes read separately from writes and does not leak contact, notes, or credit data”; `tests/ui/supplier-directory.spec.ts` — “staff with view can only see basic data; without view the route never loads supplier data”; tiêu chí: Không quyền tạo/sửa hoặc xem trường nhạy cảm bị chặn cả UI/API. |
+| SUP-AC23 / TC23 | Đạt | `tests/integration/supplier-debt.test.ts` — “SUP-AC23–32: partial and full cash/bank payment, no replay or overpayment, adjustments and discount, filtered balance”; tiêu chí: Thanh toán 30/100 triệu, nợ còn 70; đúng một chứng từ giảm nợ và một phiếu chi liên kết. |
+| SUP-AC24 / TC24 | Đạt | `tests/integration/supplier-debt.test.ts` — “SUP-AC23–32: partial and full cash/bank payment, no replay or overpayment, adjustments and discount, filtered balance”; tiêu chí: Thanh toán đủ 100/100 triệu, nợ còn 0; phương thức cash/bank ghi đúng. |
+| SUP-AC25 / TC25 | Đạt | `tests/integration/supplier-debt.test.ts` — “SUP-AC23–32: partial and full cash/bank payment, no replay or overpayment, adjustments and discount, filtered balance”; tiêu chí: Nợ 100, nhập 101 hoặc 0/âm: không ghi chứng từ. |
+| SUP-AC26 / TC26 | Đạt | `tests/integration/supplier-debt.test.ts` — “SUP-AC23–32: partial and full cash/bank payment, no replay or overpayment, adjustments and discount, filtered balance”; tiêu chí: Số dư thay đổi trước commit khiến số tiền vượt nợ: không ghi sai; yêu cầu preview mới. |
+| SUP-AC27 / TC27 | Đạt | `tests/integration/supplier-debt.test.ts` — “SUP-AC23–32: partial and full cash/bank payment, no replay or overpayment, adjustments and discount, filtered balance”; tiêu chí: Chứng từ/phiếu chi bị lỗi: không ghi nửa giao dịch; gửi lại không nhân đôi. |
+| SUP-AC28 / TC28 | Đạt | `tests/integration/supplier-debt.test.ts` — “SUP-AC23–32: partial and full cash/bank payment, no replay or overpayment, adjustments and discount, filtered balance”; tiêu chí: Điều chỉnh +5 và -3 tạo 2 chứng từ, số dư tăng 2; không dòng tiền. |
+| SUP-AC29 / TC29 | Đạt | `tests/integration/supplier-debt.test.ts` — “SUP-AC23–32: partial and full cash/bank payment, no replay or overpayment, adjustments and discount, filtered balance”; tiêu chí: Điều chỉnh không lý do: chặn; giảm vượt nợ không bật khi chưa chốt. |
+| SUP-AC30 / TC30 | Đạt | `tests/integration/supplier-debt.test.ts` — “SUP-AC23–32: partial and full cash/bank payment, no replay or overpayment, adjustments and discount, filtered balance”; tiêu chí: Chiết khấu 1 triệu hợp lệ giảm nợ 1 triệu, không dòng tiền và không sửa giá vốn/phiếu cũ. |
+| SUP-AC31 / TC31 | Đạt | `tests/ui/supplier-directory.spec.ts` — “SUP debt confirmation and DEC-PND-002 reference refund; cancel never records money”; tiêu chí: Bỏ qua popup tài chính: không tạo chứng từ; xác nhận mới được ghi. |
+| SUP-AC32 / TC32 | Đạt | `tests/integration/supplier-debt.test.ts` — “SUP-AC23–32: partial and full cash/bank payment, no replay or overpayment, adjustments and discount, filtered balance”; tiêu chí: Dropdown sáu lựa chọn lọc đúng loại; số dư lịch sử không tính lại chỉ từ tập lọc. |
+| SUP-AC33 / TC33 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Tạo nhóm tên hợp lệ, không cha/con; tên trùng/rỗng bị chặn; ghi chú có thể trống.. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| SUP-AC34 / TC34 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: NCC gán tối đa một nhóm, thay nhóm không làm mất lịch sử.. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| SUP-AC35 / TC35 | Đạt | `tests/integration/supplier-directory.test.ts` — “keeps legacy supplier, receipt snapshot and SKU links through up/down/up and a rename”; `tests/integration/supplier-directory.test.ts` — “uses flat groups, validates data, keeps codes immutable and prevents stale writes”; tiêu chí: Sửa mã NCC bị chặn ở API/UI; sửa tên không ghi đè chứng từ/nợ cũ. |
+| SUP-AC36 / TC36 | Hoãn | ADR 0018 DEC-PND-007: Import NCC ẩn go-live. |
+| SUP-AC37 / TC37 | Hoãn | ADR 0018 DEC-PND-007: Import NCC ẩn go-live. |
+| SUP-AC38 / TC38 | Hoãn | ADR 0018 DEC-PND-007: Import NCC ẩn go-live. |
+| SUP-AC39 / TC39 | Chưa đạt | Đã có ca trả NCC và refund; cần khẳng định nhập gộp/ròng và phiếu tạm không tính qua kỳ báo cáo. Bằng chứng phần đã có: `tests/integration/supplier-debt.test.ts` — “149.3: unpaid, partial and full bank receipts then purchase return and referenced manual refund reconcile” |
+| SUP-AC40 / TC40 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Đổi kỳ mua: tổng mua đổi, nợ đến thời điểm xem vẫn không đổi.. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| SUP-AC41 / TC41 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Hàng tổng toàn tập lọc nhiều trang; selection không làm đổi tổng.. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| SUP-AC42 / TC42 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Nợ âm do nghiệp vụ tương lai/hủy/xóa/ngừng: không bật nhánh chưa có contract; không sửa số dư trực tiếp.. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
 
 ## Lập phiếu nhập
 
@@ -151,35 +176,35 @@ Ngày 23/12/2026. Đây là sổ truy vết, không phải biên bản nghiệm 
 
 | Mã AC / TC | Kết quả | Bằng chứng / phần còn mở |
 |---|---|---|
-| AC-IMP2-01 / TC-IMP2-01 | Chưa đủ | Chưa liên kết ca kiểm riêng trong lượt này; không đánh dấu đạt dựa trên tên suite. |
-| AC-IMP2-02 / TC-IMP2-02 | Chưa đủ | Chưa liên kết ca kiểm riêng trong lượt này; không đánh dấu đạt dựa trên tên suite. |
-| AC-IMP2-03 / TC-IMP2-03 | Chưa đủ | Chưa liên kết ca kiểm riêng trong lượt này; không đánh dấu đạt dựa trên tên suite. |
-| AC-IMP2-04 / TC-IMP2-04 | Chưa đủ | Chưa liên kết ca kiểm riêng trong lượt này; không đánh dấu đạt dựa trên tên suite. |
-| AC-IMP2-05 / TC-IMP2-05 | Chưa đủ | Chưa liên kết ca kiểm riêng trong lượt này; không đánh dấu đạt dựa trên tên suite. |
-| AC-IMP2-06 / TC-IMP2-06 | Đạt phần API local | receipt-workspace-post.test.ts, receipt-draft-workspace.test.ts, inventory-post.test.ts; 149.3 bank/refund và 149.5 đối chiếu. |
-| AC-IMP2-07 / TC-IMP2-07 | Đạt phần API local | receipt-workspace-post.test.ts, receipt-draft-workspace.test.ts, inventory-post.test.ts; 149.3 bank/refund và 149.5 đối chiếu. |
-| AC-IMP2-08 / TC-IMP2-08 | Đạt phần API local | receipt-workspace-post.test.ts, receipt-draft-workspace.test.ts, inventory-post.test.ts; 149.3 bank/refund và 149.5 đối chiếu. |
-| AC-IMP2-09 / TC-IMP2-09 | Đạt phần API local | receipt-workspace-post.test.ts, receipt-draft-workspace.test.ts, inventory-post.test.ts; 149.3 bank/refund và 149.5 đối chiếu. |
-| AC-IMP2-10 / TC-IMP2-10 | Chưa đủ | Chưa liên kết ca kiểm riêng trong lượt này; không đánh dấu đạt dựa trên tên suite. |
-| AC-IMP2-11 / TC-IMP2-11 | Đạt phần API local | receipt-workspace-post.test.ts, receipt-draft-workspace.test.ts, inventory-post.test.ts; 149.3 bank/refund và 149.5 đối chiếu. |
-| AC-IMP2-12 / TC-IMP2-12 | Đạt phần API local | receipt-workspace-post.test.ts, receipt-draft-workspace.test.ts, inventory-post.test.ts; 149.3 bank/refund và 149.5 đối chiếu. |
-| AC-IMP2-13 / TC-IMP2-13 | Đạt phần API local | receipt-workspace-post.test.ts, receipt-draft-workspace.test.ts, inventory-post.test.ts; 149.3 bank/refund và 149.5 đối chiếu. |
-| AC-IMP2-14 / TC-IMP2-14 | Đạt phần API local | receipt-workspace-post.test.ts, receipt-draft-workspace.test.ts, inventory-post.test.ts; 149.3 bank/refund và 149.5 đối chiếu. |
-| AC-IMP2-15 / TC-IMP2-15 | Chưa đủ | Chưa liên kết ca kiểm riêng trong lượt này; không đánh dấu đạt dựa trên tên suite. |
-| AC-IMP2-16 / TC-IMP2-16 | Đạt phần API local | receipt-workspace-post.test.ts, receipt-draft-workspace.test.ts, inventory-post.test.ts; 149.3 bank/refund và 149.5 đối chiếu. |
-| AC-IMP2-17 / TC-IMP2-17 | Chưa đủ | Chưa liên kết ca kiểm riêng trong lượt này; không đánh dấu đạt dựa trên tên suite. |
-| AC-IMP2-18 / TC-IMP2-18 | Đạt phần API local | receipt-workspace-post.test.ts, receipt-draft-workspace.test.ts, inventory-post.test.ts; 149.3 bank/refund và 149.5 đối chiếu. |
-| AC-IMP2-19 / TC-IMP2-19 | Đạt phần API local | receipt-workspace-post.test.ts, receipt-draft-workspace.test.ts, inventory-post.test.ts; 149.3 bank/refund và 149.5 đối chiếu. |
-| AC-IMP2-20 / TC-IMP2-20 | Đạt phần API local | receipt-workspace-post.test.ts, receipt-draft-workspace.test.ts, inventory-post.test.ts; 149.3 bank/refund và 149.5 đối chiếu. |
-| AC-IMP2-21 / TC-IMP2-21 | Đạt phần API local | receipt-workspace-post.test.ts, receipt-draft-workspace.test.ts, inventory-post.test.ts; 149.3 bank/refund và 149.5 đối chiếu. |
-| AC-IMP2-22 / TC-IMP2-22 | Đạt phần API local | receipt-workspace-post.test.ts, receipt-draft-workspace.test.ts, inventory-post.test.ts; 149.3 bank/refund và 149.5 đối chiếu. |
-| AC-IMP2-23 / TC-IMP2-23 | Chưa đủ | Chưa liên kết ca kiểm riêng trong lượt này; không đánh dấu đạt dựa trên tên suite. |
-| AC-IMP2-24 / TC-IMP2-24 | Chưa đủ | Chưa liên kết ca kiểm riêng trong lượt này; không đánh dấu đạt dựa trên tên suite. |
-| AC-IMP2-25 / TC-IMP2-25 | Đạt local | 149.4 receipt-draft-workspace.test.ts, receipt-xlsx.spec.ts, receipt-workspace.spec.ts: template, preview, atomic, 0/null, duplicate, nháp. |
-| AC-IMP2-26 / TC-IMP2-26 | Đạt local | 149.4 receipt-draft-workspace.test.ts, receipt-xlsx.spec.ts, receipt-workspace.spec.ts: template, preview, atomic, 0/null, duplicate, nháp. |
-| AC-IMP2-27 / TC-IMP2-27 | Chưa đủ | Chưa liên kết ca kiểm riêng trong lượt này; không đánh dấu đạt dựa trên tên suite. |
-| AC-IMP2-28 / TC-IMP2-28 | Đạt phần API local | receipt-workspace-post.test.ts, receipt-draft-workspace.test.ts, inventory-post.test.ts; 149.3 bank/refund và 149.5 đối chiếu. |
-| AC-IMP2-29 / TC-IMP2-29 | Hoãn phần Pending | DEC-PND-007 không bật thuế/cost phụ/Thiết lập giá trong phiếu nhập. |
+| AC-IMP2-01 / TC-IMP2-01 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Mở form mới; kiểm cột/field; Không có chi nhánh, mã đặt, số hóa đơn; không tự cấp mã. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| AC-IMP2-02 / TC-IMP2-02 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Chọn NCC rồi tạo NCC mới tại chỗ; Giữ nguyên các dòng và chọn NCC mới; không chọn inactive. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| AC-IMP2-03 / TC-IMP2-03 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: F3, tìm mã có dấu/không dấu, barcode; Đúng sellable unit, không trộn tồn; chưa có nguồn Khách đặt không hiện 0 giả. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| AC-IMP2-04 / TC-IMP2-04 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Thêm lại cùng mã rồi thêm đơn vị khác; Tăng qty cùng dòng không đè giá; khác đơn vị tách dòng. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| AC-IMP2-05 / TC-IMP2-05 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Tạo SKU và quay lại phiếu; Tồn mới 0; dòng được thêm; không mất dữ liệu. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| AC-IMP2-06 / TC-IMP2-06 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Nhập qty 0/âm/không hợp lệ; đổi factor; Chặn hoàn thành; factor snapshot. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| AC-IMP2-07 / TC-IMP2-07 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: SKU chưa có lần nhập và SKU giá 0; Trống khác 0; không lấy giá bán. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| AC-IMP2-08 / TC-IMP2-08 | Đạt | `tests/unit/receipt-workspace-money.test.ts` — “uses half-up decimals and puts allocated discount remainder on the final eligible line”; `tests/unit/receipt-workspace-money.test.ts` — “bounds allocation when the last row has zero value and never mistakes zero price for blank”; tiêu chí: Giá 211649.24 × 1; tiền dòng; 211649 VND; giữ decimal giá đơn vị |
+| AC-IMP2-09 / TC-IMP2-09 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Giảm dòng 10% và giảm quá gross; Tính đúng; quá gross bị chặn. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| AC-IMP2-10 / TC-IMP2-10 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Ví dụ 1 trong spec; T=1.900.000, H=190.000, P=1.710.000, nợ 1.110.000. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| AC-IMP2-11 / TC-IMP2-11 | Đạt | `tests/unit/receipt-workspace-money.test.ts` — “uses half-up decimals and puts allocated discount remainder on the final eligible line”; `tests/unit/receipt-workspace-money.test.ts` — “bounds allocation when the last row has zero value and never mistakes zero price for blank”; tiêu chí: 3 dòng giá trị 1,1,1; giảm phiếu 1; Phân bổ tổng đúng 1; tie theo ID, không âm |
+| AC-IMP2-12 / TC-IMP2-12 | Đạt | `tests/integration/receipt-workspace-post.test.ts` — “keeps a posted free receipt distinguishable from a missing draft price and never emits zero-value debt or cash”; tiêu chí: Tất cả hàng giá 0; P=0; H=0; không có phiếu chi |
+| AC-IMP2-13 / TC-IMP2-13 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Ví dụ 2 cùng SKU hai đơn vị; Tồn tăng 15; V=156000; nhập cuối 10400. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| AC-IMP2-14 / TC-IMP2-14 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Tồn cũ 20 giá 75000, nhập 10 giá trị 810000; Giá vốn 77000. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| AC-IMP2-15 / TC-IMP2-15 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Tồn 0 / tồn âm / thiếu cost khi tồn dương; Tồn 0 reset; âm hoặc thiếu cost chặn toàn phiếu. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| AC-IMP2-16 / TC-IMP2-16 | Đạt | `tests/integration/receipt-workspace-post.test.ts` — “keeps a posted free receipt distinguishable from a missing draft price and never emits zero-value debt or cash”; tiêu chí: Hàng miễn phí hoàn thành; Giá nhập cuối 0 hợp lệ, không thiếu nguồn |
+| AC-IMP2-17 / TC-IMP2-17 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Ngày tương lai hoặc lùi trước biến động; Không post; không hồi tố. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| AC-IMP2-18 / TC-IMP2-18 | Chưa đạt | Đã ghi cash/debt và bank ở integration; cần bảng riêng 0/một phần/đủ/vượt trong cùng fixture. Bằng chứng phần đã có: `tests/integration/receipt-workspace-post.test.ts` — “posts exact mixed-unit value and physical cash/debt atomically, preserving replay, snapshot and source line IDs”; `tests/integration/supplier-debt.test.ts` — “149.3: unpaid, partial and full bank receipts then purchase return and referenced manual refund reconcile” |
+| AC-IMP2-19 / TC-IMP2-19 | Đạt | `tests/integration/receipt-draft-workspace.test.ts` — “keeps null and zero distinct across units, retries safely, prevents stale saves and cancels without posting”; `tests/ui/receipt-workspace.spec.ts` — “presses F3 and saves an incomplete draft without replacing an empty price with zero”; tiêu chí: Lưu tạm thiếu NCC/giá có dòng, rồi mở lại; DRAFT lưu null; không phát sinh nguồn |
+| AC-IMP2-20 / TC-IMP2-20 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Hoàn thành thiếu NCC/giá hoặc quyền; Validation/error, không post. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| AC-IMP2-21 / TC-IMP2-21 | Đạt | `tests/integration/receipt-workspace-post.test.ts` — “posts exact mixed-unit value and physical cash/debt atomically, preserving replay, snapshot and source line IDs”; `tests/integration/receipt-workspace-post.test.ts` — “does not leave inventory, jobs or money on payment failure and blocks unauthorized payment”; tiêu chí: Hai request hoàn thành cùng operationId; Một phiếu và một tập bút toán |
+| AC-IMP2-22 / TC-IMP2-22 | Đạt | `tests/integration/receipt-workspace-post.test.ts` — “posts exact mixed-unit value and physical cash/debt atomically, preserving replay, snapshot and source line IDs”; `tests/integration/receipt-workspace-post.test.ts` — “does not leave inventory, jobs or money on payment failure and blocks unauthorized payment”; tiêu chí: Lỗi ghi Sổ quỹ sau khi dự kiến ghi tồn; Không có biến động/bút toán độc lập; retry an toàn |
+| AC-IMP2-23 / TC-IMP2-23 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Mở RECEIVED và sửa giá, ngày, note; Khóa nghiệp vụ; note có quyền và audit. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| AC-IMP2-24 / TC-IMP2-24 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Rời dirty; lỗi API/timeout; Cảnh báo; giữ dữ liệu; tra kết quả trước retry. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| AC-IMP2-25 / TC-IMP2-25 | Đạt | `tests/ui/receipt-xlsx.spec.ts` — “receipt XLSX preserves leading zero, blank price, explicit zero, discount and physical row”; `tests/ui/receipt-xlsx.spec.ts` — “receipt XLSX rejects every row when any identifier, quantity, amount or discount type is invalid”; `tests/integration/receipt-draft-workspace.test.ts` — “previews XLSX exact units including alias duplicates, rejects every partial result and makes no writes”; tiêu chí: XLSX mã có leading zero, thiếu mã, qty sai; Preview lỗi từng dòng; không áp một phần |
+| AC-IMP2-26 / TC-IMP2-26 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Trùng mã trong file và trùng draft; Trùng file báo lỗi; trùng draft chọn ghi đè/bỏ qua. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| AC-IMP2-27 / TC-IMP2-27 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Danh sách lọc có DRAFT/RECEIVED/CANCELLED; Hàng tổng chỉ RECEIVED; không nhầm nợ NCC. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| AC-IMP2-28 / TC-IMP2-28 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Tài khoản thiếu quyền giá/thanh toán/post; UI và server từ chối phù hợp; không log nhạy cảm. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| AC-IMP2-29 / TC-IMP2-29 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Icon chưa xác minh và thuế/chi phí chưa chốt; Không bật chức năng hoặc tính giả. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
 
 ## Danh sách phiếu nhập
 
@@ -187,32 +212,32 @@ Ngày 23/12/2026. Đây là sổ truy vết, không phải biên bản nghiệm 
 
 | Mã AC / TC | Kết quả | Bằng chứng / phần còn mở |
 |---|---|---|
-| AC-IMP-01 / TC-IMP-01 | Chưa đủ | Chưa liên kết ca kiểm riêng trong lượt này; không đánh dấu đạt dựa trên tên suite. |
-| AC-IMP-02 / TC-IMP-02 | Chưa đủ | Chưa liên kết ca kiểm riêng trong lượt này; không đánh dấu đạt dựa trên tên suite. |
-| AC-IMP-03 / TC-IMP-03 | Chưa đủ | Chưa liên kết ca kiểm riêng trong lượt này; không đánh dấu đạt dựa trên tên suite. |
-| AC-IMP-04 / TC-IMP-04 | Chưa đủ | Chưa liên kết ca kiểm riêng trong lượt này; không đánh dấu đạt dựa trên tên suite. |
-| AC-IMP-05 / TC-IMP-05 | Chưa đủ | Chưa liên kết ca kiểm riêng trong lượt này; không đánh dấu đạt dựa trên tên suite. |
-| AC-IMP-06 / TC-IMP-06 | Chưa đủ | Chưa liên kết ca kiểm riêng trong lượt này; không đánh dấu đạt dựa trên tên suite. |
-| AC-IMP-07 / TC-IMP-07 | Chưa đủ | Chưa liên kết ca kiểm riêng trong lượt này; không đánh dấu đạt dựa trên tên suite. |
-| AC-IMP-08 / TC-IMP-08 | Chưa đủ | Chưa liên kết ca kiểm riêng trong lượt này; không đánh dấu đạt dựa trên tên suite. |
-| AC-IMP-09 / TC-IMP-09 | Chưa đủ | Chưa liên kết ca kiểm riêng trong lượt này; không đánh dấu đạt dựa trên tên suite. |
-| AC-IMP-10 / TC-IMP-10 | Chưa đủ | Chưa liên kết ca kiểm riêng trong lượt này; không đánh dấu đạt dựa trên tên suite. |
-| AC-IMP-11 / TC-IMP-11 | Chưa đủ | Chưa liên kết ca kiểm riêng trong lượt này; không đánh dấu đạt dựa trên tên suite. |
-| AC-IMP-12 / TC-IMP-12 | Đạt phần API local | receipt-directory(-export), receipt-draft-workspace, receipt-workspace-post, purchase-return-directory, 149.5. |
-| AC-IMP-13 / TC-IMP-13 | Chưa đủ | Chưa liên kết ca kiểm riêng trong lượt này; không đánh dấu đạt dựa trên tên suite. |
-| AC-IMP-14 / TC-IMP-14 | Chưa đủ | Chưa liên kết ca kiểm riêng trong lượt này; không đánh dấu đạt dựa trên tên suite. |
-| AC-IMP-15 / TC-IMP-15 | Chưa đủ | Chưa liên kết ca kiểm riêng trong lượt này; không đánh dấu đạt dựa trên tên suite. |
-| AC-IMP-16 / TC-IMP-16 | Đạt phần API local | receipt-directory(-export), receipt-draft-workspace, receipt-workspace-post, purchase-return-directory, 149.5. |
-| AC-IMP-17 / TC-IMP-17 | Đạt phần API local | receipt-directory(-export), receipt-draft-workspace, receipt-workspace-post, purchase-return-directory, 149.5. |
-| AC-IMP-18 / TC-IMP-18 | Đạt phần API local | receipt-directory(-export), receipt-draft-workspace, receipt-workspace-post, purchase-return-directory, 149.5. |
-| AC-IMP-19 / TC-IMP-19 | Đạt phần API local | receipt-directory(-export), receipt-draft-workspace, receipt-workspace-post, purchase-return-directory, 149.5. |
-| AC-IMP-20 / TC-IMP-20 | Đạt phần API local | receipt-directory(-export), receipt-draft-workspace, receipt-workspace-post, purchase-return-directory, 149.5. |
-| AC-IMP-21 / TC-IMP-21 | Chưa đủ | Chưa liên kết ca kiểm riêng trong lượt này; không đánh dấu đạt dựa trên tên suite. |
-| AC-IMP-22 / TC-IMP-22 | Đạt phần API local | receipt-directory(-export), receipt-draft-workspace, receipt-workspace-post, purchase-return-directory, 149.5. |
-| AC-IMP-23 / TC-IMP-23 | Đạt phần API local | receipt-directory(-export), receipt-draft-workspace, receipt-workspace-post, purchase-return-directory, 149.5. |
-| AC-IMP-24 / TC-IMP-24 | Đạt phần API local | receipt-directory(-export), receipt-draft-workspace, receipt-workspace-post, purchase-return-directory, 149.5. |
-| AC-IMP-25 / TC-IMP-25 | Hoãn phần Pending | DEC-PND-007; in thật chờ 151.6. |
-| AC-IMP-26 / TC-IMP-26 | Chưa đủ | Chưa liên kết ca kiểm riêng trong lượt này; không đánh dấu đạt dựa trên tên suite. |
+| AC-IMP-01 / TC-IMP-01 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Mở danh sách: ngày tạo giảm dần, default20; đổi 10/50/100, trang cuối và không kết quả.; Đúng thứ tự, tổng/phân trang nhất quán, không lặp phiếu.. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| AC-IMP-02 / TC-IMP-02 | Đạt | `tests/integration/receipt-directory-export.test.ts` — “isolates stars across accounts and checks the actual receipt visibility”; tiêu chí: Hai tài khoản đánh dấu sao khác nhau; lọc sao header.; Sao không lan sang tài khoản khác; kết quả đúng. |
+| AC-IMP-03 / TC-IMP-03 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Chọn trang 1, sang trang 2 chọn thêm; đổi lọc/tìm kiếm.; Selection giữ qua trang, reset khi đổi điều kiện. Không có bulk hủy.. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| AC-IMP-04 / TC-IMP-04 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Mở A rồi B; nhấn checkbox/sao.; Một detail mở, thao tác chọn không thực thi nghiệp vụ.. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| AC-IMP-05 / TC-IMP-05 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Cấu hình 18 cột; thử ẩn cột cuối, reset, reload, tài khoản khác.; 6 cột mặc định; không ẩn hết; lưu riêng; không Chi nhánh/Số HĐ.. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| AC-IMP-06 / TC-IMP-06 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Mở trang có ba trạng thái; bỏ toàn bộ checkbox.; Mặc định tạm+đã nhập; bỏ hết trả đủ trạng thái.. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| AC-IMP-07 / TC-IMP-07 | Đạt | `tests/integration/receipt-directory.test.ts` — “filters by posted date in Vietnamese local time, accents, SKU snapshot, notes, supplier and stable pagination”; tiêu chí: Dữ liệu có ngày tạo tháng trước, ngày nhập tháng này; custom và biên ngày.; Lọc theo ngày nhập; dùng common; trường hợp thiếu ngày chờ hợp đồng lập phiếu. |
+| AC-IMP-08 / TC-IMP-08 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Chọn nhiều creator/receiver; có nhân viên nghỉ.; Hai filter độc lập, hiện nhãn inactive; kết hợp theo thiết kế lọc.. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| AC-IMP-09 / TC-IMP-09 | Đạt | `tests/integration/receipt-directory.test.ts` — “filters by posted date in Vietnamese local time, accents, SKU snapshot, notes, supplier and stable pagination”; tiêu chí: Tìm mã, tên có/không dấu, hoa/thường; nhiều hàng cùng khớp.; Không lặp phiếu, điều kiện giữa các trường AND. |
+| AC-IMP-10 / TC-IMP-10 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Nhập ghi chú và ghi chú hàng, thu gọn rồi mở rộng.; Giữ giá trị; không loại bỏ điều kiện đã áp dụng.. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| AC-IMP-11 / TC-IMP-11 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Xem phiếu tạm, chọn người nhập/ngày nhập; thử sửa creator.; Người tạo bất biến; cho phép metadata draft theo quyền.. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| AC-IMP-12 / TC-IMP-12 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Xem RECEIVED; thử chỉnh hàng/giá/ngày/người nhập qua UI/API.; Bị chặn; dữ liệu nguồn không thay đổi.. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| AC-IMP-13 / TC-IMP-13 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Sửa ghi chú RECEIVED với và không có quyền.; Có quyền lưu kèm audit; không quyền chặn; không đổi tồn, tiền, nợ.. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| AC-IMP-14 / TC-IMP-14 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Click NCC và mã SKU khi có/thiếu quyền, thực thể inactive.; Mở đúng ID hoặc báo lỗi quyền, không mất ngữ cảnh.. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| AC-IMP-15 / TC-IMP-15 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Lọc một dòng trong chi tiết mẫu 4 dòng; có dòng giá 0.; Tổng kết vẫn 4 dòng, 370 theo dữ liệu mẫu, 84.750.000; giá 0 không hiển thị như null.. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| AC-IMP-16 / TC-IMP-16 | Đạt | `tests/integration/receipt-draft-workspace.test.ts` — “keeps null and zero distinct across units, retries safely, prevents stale saves and cancels without posting”; tiêu chí: Lưu/đọc DRAFT, kiểm kho/công nợ/giá vốn.; Không post bất kỳ biến động; tích hợp thực tế chưa chạy. |
+| AC-IMP-17 / TC-IMP-17 | Đạt | `tests/integration/receipt-workspace-post.test.ts` — “posts exact mixed-unit value and physical cash/debt atomically, preserving replay, snapshot and source line IDs”; `tests/integration/receipt-workspace-post.test.ts` — “does not leave inventory, jobs or money on payment failure and blocks unauthorized payment”; tiêu chí: Hoàn thành hợp lệ; lỗi một nguồn, gửi lặp.; Kỳ vọng tất cả hoặc không, không post trùng; BLOCKED nghiệm thu chờ hợp đồng kỹ thuật và Sổ quỹ; IMP-002 đã chốt nguyên tắc. |
+| AC-IMP-18 / TC-IMP-18 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Hủy DRAFT: bỏ qua xác nhận, rồi xác nhận.; Bỏ qua giữ nguyên; xác nhận giữ lịch sử CANCELLED, không tạo biến động.. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| AC-IMP-19 / TC-IMP-19 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Thử hủy RECEIVED hoặc sửa CANCELLED qua action/API.; Không cho hủy RECEIVED; không bật mutation CANCELLED chưa chốt.. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| AC-IMP-20 / TC-IMP-20 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Lưu hai phiếu và thử đổi mã.; Mã duy nhất, bất biến; cơ chế phát sinh mã chờ API.. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| AC-IMP-21 / TC-IMP-21 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Sao chép phiếu có thanh toán, rồi hủy bản nháp chưa lưu.; NCC/dòng hàng được lấy, không ID cũ/thanh toán; không post; chính sách trường chi tiết chờ IMP-002.. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| AC-IMP-22 / TC-IMP-22 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Mở phiếu từng trạng thái; lưu trường không được phép.; Mở đúng trạng thái; server không chấp nhận sửa trái quyền.. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| AC-IMP-23 / TC-IMP-23 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Trả hàng từ DRAFT/CANCELLED/RECEIVED đã hết lượng và còn lượng.; Chỉ RECEIVED đủ điều kiện; BLOCKED chờ module trả xác nhận nguồn lượng.. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| AC-IMP-24 / TC-IMP-24 | Đạt | `tests/integration/receipt-directory-export.test.ts` — “exports exact selected IDs and filtered stars, protects sensitive content and avoids write effects”; `tests/integration/receipt-directory-export.test.ts` — “exports exact completed payable, leaving unposted values blank”; tiêu chí: Xuất nhiều trang hoặc không chọn; XLSX/CSV; không quyền, rỗng, mã có zero.; Đúng tập; không lộ trường/đổi trạng thái; bảo vệ formula injection. Mẫu pending. |
+| AC-IMP-25 / TC-IMP-25 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Thử bánh răng, ?, Thiết lập giá, thẻ giá, in tem, in phiếu khi thiếu mẫu.; Không kích hoạt chức năng Pending; trạng thái in chứng từ chỉ scope, mẫu chưa nghiệm thu.. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| AC-IMP-26 / TC-IMP-26 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Request cũ trả sau request mới, đổi lọc khi đang tải detail, lỗi mạng.; Chỉ dùng phản hồi khớp context, loading/error/retry; không xuất sai ID.. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
 
 ## Trả hàng nhập
 
@@ -220,38 +245,38 @@ Ngày 23/12/2026. Đây là sổ truy vết, không phải biên bản nghiệm 
 
 | Mã AC / TC | Kết quả | Bằng chứng / phần còn mở |
 |---|---|---|
-| RET-AC01 / RET-TC01 | Theo ma trận 149.5 | stage-149-ret-ac-matrix.md ghi từng RET-AC/TC và ca đã/chưa đủ; chờ kiểm tích hợp. |
-| RET-AC02 / RET-TC02 | Theo ma trận 149.5 | stage-149-ret-ac-matrix.md ghi từng RET-AC/TC và ca đã/chưa đủ; chờ kiểm tích hợp. |
-| RET-AC03 / RET-TC03 | Theo ma trận 149.5 | stage-149-ret-ac-matrix.md ghi từng RET-AC/TC và ca đã/chưa đủ; chờ kiểm tích hợp. |
-| RET-AC04 / RET-TC04 | Theo ma trận 149.5 | stage-149-ret-ac-matrix.md ghi từng RET-AC/TC và ca đã/chưa đủ; chờ kiểm tích hợp. |
-| RET-AC05 / RET-TC05 | Theo ma trận 149.5 | stage-149-ret-ac-matrix.md ghi từng RET-AC/TC và ca đã/chưa đủ; chờ kiểm tích hợp. |
-| RET-AC06 / RET-TC06 | Theo ma trận 149.5 | stage-149-ret-ac-matrix.md ghi từng RET-AC/TC và ca đã/chưa đủ; chờ kiểm tích hợp. |
-| RET-AC07 / RET-TC07 | Theo ma trận 149.5 | stage-149-ret-ac-matrix.md ghi từng RET-AC/TC và ca đã/chưa đủ; chờ kiểm tích hợp. |
-| RET-AC08 / RET-TC08 | Theo ma trận 149.5 | stage-149-ret-ac-matrix.md ghi từng RET-AC/TC và ca đã/chưa đủ; chờ kiểm tích hợp. |
-| RET-AC09 / RET-TC09 | Theo ma trận 149.5 | stage-149-ret-ac-matrix.md ghi từng RET-AC/TC và ca đã/chưa đủ; chờ kiểm tích hợp. |
-| RET-AC10 / RET-TC10 | Theo ma trận 149.5 | stage-149-ret-ac-matrix.md ghi từng RET-AC/TC và ca đã/chưa đủ; chờ kiểm tích hợp. |
-| RET-AC11 / RET-TC11 | Theo ma trận 149.5 | stage-149-ret-ac-matrix.md ghi từng RET-AC/TC và ca đã/chưa đủ; chờ kiểm tích hợp. |
-| RET-AC12 / RET-TC12 | Theo ma trận 149.5 | stage-149-ret-ac-matrix.md ghi từng RET-AC/TC và ca đã/chưa đủ; chờ kiểm tích hợp. |
-| RET-AC13 / RET-TC13 | Theo ma trận 149.5 | stage-149-ret-ac-matrix.md ghi từng RET-AC/TC và ca đã/chưa đủ; chờ kiểm tích hợp. |
-| RET-AC14 / RET-TC14 | Theo ma trận 149.5 | stage-149-ret-ac-matrix.md ghi từng RET-AC/TC và ca đã/chưa đủ; chờ kiểm tích hợp. |
-| RET-AC15 / RET-TC15 | Theo ma trận 149.5 | stage-149-ret-ac-matrix.md ghi từng RET-AC/TC và ca đã/chưa đủ; chờ kiểm tích hợp. |
-| RET-AC16 / RET-TC16 | Theo ma trận 149.5 | stage-149-ret-ac-matrix.md ghi từng RET-AC/TC và ca đã/chưa đủ; chờ kiểm tích hợp. |
-| RET-AC17 / RET-TC17 | Theo ma trận 149.5 | stage-149-ret-ac-matrix.md ghi từng RET-AC/TC và ca đã/chưa đủ; chờ kiểm tích hợp. |
-| RET-AC18 / RET-TC18 | Theo ma trận 149.5 | stage-149-ret-ac-matrix.md ghi từng RET-AC/TC và ca đã/chưa đủ; chờ kiểm tích hợp. |
-| RET-AC19 / RET-TC19 | Theo ma trận 149.5 | stage-149-ret-ac-matrix.md ghi từng RET-AC/TC và ca đã/chưa đủ; chờ kiểm tích hợp. |
-| RET-AC20 / RET-TC20 | Theo ma trận 149.5 | stage-149-ret-ac-matrix.md ghi từng RET-AC/TC và ca đã/chưa đủ; chờ kiểm tích hợp. |
-| RET-AC21 / RET-TC21 | Theo ma trận 149.5 | stage-149-ret-ac-matrix.md ghi từng RET-AC/TC và ca đã/chưa đủ; chờ kiểm tích hợp. |
-| RET-AC22 / RET-TC22 | Theo ma trận 149.5 | stage-149-ret-ac-matrix.md ghi từng RET-AC/TC và ca đã/chưa đủ; chờ kiểm tích hợp. |
-| RET-AC23 / RET-TC23 | Theo ma trận 149.5 | stage-149-ret-ac-matrix.md ghi từng RET-AC/TC và ca đã/chưa đủ; chờ kiểm tích hợp. |
-| RET-AC24 / RET-TC24 | Theo ma trận 149.5 | stage-149-ret-ac-matrix.md ghi từng RET-AC/TC và ca đã/chưa đủ; chờ kiểm tích hợp. |
-| RET-AC25 / RET-TC25 | Theo ma trận 149.5 | stage-149-ret-ac-matrix.md ghi từng RET-AC/TC và ca đã/chưa đủ; chờ kiểm tích hợp. |
-| RET-AC26 / RET-TC26 | Theo ma trận 149.5 | stage-149-ret-ac-matrix.md ghi từng RET-AC/TC và ca đã/chưa đủ; chờ kiểm tích hợp. |
-| RET-AC27 / RET-TC27 | Theo ma trận 149.5 | stage-149-ret-ac-matrix.md ghi từng RET-AC/TC và ca đã/chưa đủ; chờ kiểm tích hợp. |
-| RET-AC28 / RET-TC28 | Theo ma trận 149.5 | stage-149-ret-ac-matrix.md ghi từng RET-AC/TC và ca đã/chưa đủ; chờ kiểm tích hợp. |
-| RET-AC29 / RET-TC29 | Theo ma trận 149.5 | stage-149-ret-ac-matrix.md ghi từng RET-AC/TC và ca đã/chưa đủ; chờ kiểm tích hợp. |
-| RET-AC30 / RET-TC30 | Theo ma trận 149.5 | stage-149-ret-ac-matrix.md ghi từng RET-AC/TC và ca đã/chưa đủ; chờ kiểm tích hợp. |
-| RET-AC31 / RET-TC31 | Theo ma trận 149.5 | stage-149-ret-ac-matrix.md ghi từng RET-AC/TC và ca đã/chưa đủ; chờ kiểm tích hợp. |
-| RET-AC32 / RET-TC32 | Theo ma trận 149.5 | stage-149-ret-ac-matrix.md ghi từng RET-AC/TC và ca đã/chưa đủ; chờ kiểm tích hợp. |
+| RET-AC01 / RET-TC01 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Tạo nhiều phiếu, trùng ngày tạo, đổi page size; Mới nhất trước, thứ tự ổn định, 20 mặc định, 10/20/50/100.. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| RET-AC02 / RET-TC02 | Chưa đạt | Sao riêng tài khoản và visibility có ca; thiếu ca selection đổi trang/lọc trên UI thật. Bằng chứng phần đã có: `tests/integration/purchase-return-export.test.ts` — “isolates stars across accounts and checks the actual receipt visibility” |
+| RET-AC03 / RET-TC03 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Click 2 dòng; đổi cột đến 1 và reset; Chỉ 1 inline; ít nhất 1 cột; reset mặc định. Layout thực tế Pending.. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| RET-AC04 / RET-TC04 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Mở cấu hình cột; 13 cột, không chi nhánh, 4 mặc định; mã NCC/giá trị ẩn.. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| RET-AC05 / RET-TC05 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Tắt mọi trạng thái, chọn thời gian tùy chỉnh, lọc 2 người; Tất cả trạng thái; theo ngày trả; nhóm người độc lập; lịch sử inactive.. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| RET-AC06 / RET-TC06 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Tìm 6 điều kiện có dấu/không dấu rồi thu gọn; AND trường, OR mã/tên, giữ điều kiện, không lặp phiếu.. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| RET-AC07 / RET-TC07 | Đạt | `tests/integration/purchase-return-export.test.ts` — “exports exact selected IDs and filtered stars, protects sensitive content and avoids write effects”; `tests/integration/purchase-return-export.test.ts` — “exports exact completed return value, leaving drafts blank”; tiêu chí: Xuất có chọn và không chọn, mã có zero đầu; Đúng tập ID hoặc toàn tập lọc; Excel/CSV; quyền và an toàn dữ liệu. |
+| RET-AC08 / RET-TC08 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: List rỗng, load lỗi, gear/help; Empty khác lỗi; bố cục inline và nút chưa xác minh không bật.. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| RET-AC09 / RET-TC09 | Đạt | `tests/integration/purchase-return-directory.test.ts` — “scopes posted originals and reconstructs exact net provenance and remaining units from real receipts”; `tests/integration/purchase-return-draft.test.ts` — “fails closed for unposted or legacy sources without trustworthy workspace data”; `tests/ui/purchase-returns.spec.ts` — “chooses one completed source, enforces its remaining quantity, and saves only source line IDs”; tiêu chí: Tạo từ menu hoặc từ phiếu nhập, thử nguồn draft/cancelled; Chỉ một RECEIVED hợp lệ; từ nguồn tự liên kết; không có nguồn bị chặn. |
+| RET-AC10 / RET-TC10 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Thử đổi NCC hoặc tạo NCC trong luồng linked; NCC khóa, dấu + ẩn; không đổi nguồn ngầm.. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| RET-AC11 / RET-TC11 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Lưu lần đầu; sửa mã, ngày tương lai, người tạo; Mã tự sinh duy nhất; ngày tương lai và actor/mã sửa bị chặn.. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| RET-AC12 / RET-TC12 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Tìm mã ngoài nguồn, thêm lại một dòng, sửa note; Ngoài nguồn không trả; cùng dòng gốc tăng lượng; note dòng/phiếu giữ.. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| RET-AC13 / RET-TC13 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: SKU inactive, đơn vị thùng factor 6, lượng còn <1; Dùng factor snapshot; inactive hợp lệ nếu đủ; không mặc định 1 vượt biên.. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| RET-AC14 / RET-TC14 | Đạt | `tests/integration/purchase-return-post.test.ts` — “allows only one of two drafts racing the same original quantity”; `tests/integration/purchase-return-post.test.ts` — “groups mixed units against on-hand and leaves draft unchanged when source accounting is incomplete”; tiêu chí: Nhập 10, đã trả 4, tồn 3, trả 4; Chặn post; tối đa 3; thử nhiều dòng cùng SKU kiểm tổng physical. |
+| RET-AC15 / RET-TC15 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Nguồn 100k sau giảm, thử sửa giá hoặc giảm mới; Giá ròng gốc, readonly, không giảm mới, có cột giá/tiền.. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| RET-AC16 / RET-TC16 | Đạt | `tests/integration/purchase-return-post.test.ts` — “posts the exact cumulative value, uses current stock cost, preserves source and retries once”; `tests/unit/purchase-return-value.test.ts` — “preserves 100,000 VND exactly across three partial returns”; tiêu chí: Nguồn 100000/3, trả 1+1+1; 33333,33334,33333; tổng đúng 100000. |
+| RET-AC17 / RET-TC17 | Đạt | `tests/integration/purchase-return-post.test.ts` — “groups mixed units against on-hand and leaves draft unchanged when source accounting is incomplete”; `tests/integration/purchase-return-post.test.ts` — “posts return of genuinely free goods without a zero debt event”; tiêu chí: Dòng tặng giá 0 và dòng thiếu giá; 0 hợp lệ, xuất tồn; thiếu nguồn chặn post. |
+| RET-AC18 / RET-TC18 | Đạt | `tests/integration/purchase-return-post.test.ts` — “posts the exact cumulative value, uses current stock cost, preserves source and retries once”; tiêu chí: Giá gốc 80k, cost hiện tại 75k, trả 1; R=80k, K=75k, chênh +5k; không hồi tố. |
+| RET-AC19 / RET-TC19 | Chưa đạt | Test bảo toàn giá nhập cuối; cần đối chiếu giá bán tất cả đơn vị và bảng phụ trước/sau trả. Bằng chứng phần đã có: `tests/integration/purchase-return-post.test.ts` — “posts the exact cumulative value, uses current stock cost, preserves source and retries once” |
+| RET-AC20 / RET-TC20 | Đạt | `tests/integration/purchase-return-post.test.ts` — “stage 149 reconciles receipt, partial supplier return and balanced stocktake with one cash posting”; tiêu chí: R=4m, D=10m; O=4m, F=0; nợ 6m, không phiếu thu. |
+| RET-AC21 / RET-TC21 | Đạt | `tests/integration/supplier-debt.test.ts` — “149.3: unpaid, partial and full bank receipts then purchase return and referenced manual refund reconcile”; `tests/integration/supplier-debt.test.ts` — “151.4 refund reversal from cashbook restores negative supplier debt, reopens return credit, preserves source and rolls back insufficient fund”; tiêu chí: R=4m, D=2m; nhận 2m hoặc 1m; Đủ 2m: nợ cuối 0, một phiếu thu 2m; thiếu thì chặn. |
+| RET-AC22 / RET-TC22 | Đạt | `tests/integration/supplier-debt.test.ts` — “149.3: unpaid, partial and full bank receipts then purchase return and referenced manual refund reconcile”; `tests/integration/supplier-debt.test.ts` — “151.4 refund reversal from cashbook restores negative supplier debt, reopens return credit, preserves source and rolls back insufficient fund”; tiêu chí: R>0, D=0, hoàn đủ cash/bank; retry; Một phiếu thu đúng F, ledger đúng dấu, không duplicate. |
+| RET-AC23 / RET-TC23 | Chưa đạt | Đã đối chiếu receipt/return/stocktake; chưa có assertion tổng mua gộp/ròng khác kỳ và Dashboard không nhận doanh thu. Bằng chứng phần đã có: `tests/integration/purchase-return-post.test.ts` — “stage 149 reconciles receipt, partial supplier return and balanced stocktake with one cash posting” |
+| RET-AC24 / RET-TC24 | Đạt | `tests/integration/purchase-return-draft.test.ts` — “uses only valid source lines, authorizes owner, safely retries, and changes no stock or debt on draft/update/cancel”; tiêu chí: Lưu draft nguồn hợp lệ, ít nhất 1 dòng, thiếu tồn; Không post kho/cost/ledger/quỹ; thông báo trạng thái. |
+| RET-AC25 / RET-TC25 | Đạt | `tests/integration/purchase-return-post.test.ts` — “allows only one of two drafts racing the same original quantity”; `tests/integration/purchase-return-post.test.ts` — “rolls back stock and line values if a signed debt insert fails after stock posting”; `tests/integration/purchase-return-post.test.ts` — “posts the exact cumulative value, uses current stock cost, preserves source and retries once”; tiêu chí: 2 phiếu đồng thời vượt nguồn/tồn, lỗi giữa kho và ledger; Một kết quả hợp lệ hoặc rollback toàn bộ; retry không ghi trùng; recheck nợ. |
+| RET-AC26 / RET-TC26 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Sửa hàng completed; sửa note có quyền; hủy draft/completed; Chặn sửa nghiệp vụ, note audit; draft canceled lưu lịch sử; completed hủy khóa.. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| RET-AC27 / RET-TC27 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Copy sau khi lượng nguồn đã giảm; Nháp mới, kiểm lại, không copy tài chính, không cắt lượng ngầm.. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| RET-AC28 / RET-TC28 | Đạt | `tests/ui/purchase-return-xlsx.spec.ts` — “reads a completed first-party XLSX, skips unused template rows, and safely validates source matches”; `tests/ui/purchase-return-xlsx.spec.ts` — “rejects duplicate, explicit zero and note without quantity without returning partial rows”; `tests/ui/purchase-return-xlsx.spec.ts` — “rejects formula, DTD and unknown macro part without returning rows”; `tests/integration/purchase-return-directory.test.ts` — “downloads the one-source template without creating a return and rejects out-of-scope callers”; tiêu chí: Import dòng nguồn sai/giá tùy ý/1 dòng lỗi; Reject hoặc báo lỗi; không apply cả file; import hợp lệ chỉ draft. |
+| RET-AC29 / RET-TC29 | Chưa đạt | Có kiểm PDF snapshot sau post; chưa có phạm vi máy in thực, chọn 1–10 bản/in tự động; máy in thực ngoài đợt 152–153. Bằng chứng phần đã có: `tests/ui/purchase-returns.spec.ts` — “retries an uncertain completion with the same key and prints a posted return without another write”; `tests/ui/purchase-returns.spec.ts` — “new posted returns wait for the stored PDF instead of printing live data” |
+| RET-AC30 / RET-TC30 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Filter ảnh/sắp xếp, toggle giảm giá; Chỉ thay hiển thị; tổng giữ; giảm giá không bật, Thêm dòng Pending.. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| RET-AC31 / RET-TC31 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Icon chưa rõ, dirty exit, lỗi lưu; Không bật icon chưa xác minh; cảnh báo rời; giữ form.. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| RET-AC32 / RET-TC32 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Thiếu quyền nhận tiền hoặc xem cost; API chặn thao tác và dữ liệu, không chỉ ẩn UI.. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
 
 ## Lập phiếu kiểm: AC
 
@@ -259,29 +284,29 @@ Ngày 23/12/2026. Đây là sổ truy vết, không phải biên bản nghiệm 
 
 | Mã AC / TC | Kết quả | Bằng chứng / phần còn mở |
 |---|---|---|
-| AC-ICC-001 | Chưa đủ | Chưa liên kết ca kiểm riêng trong lượt này; không đánh dấu đạt dựa trên tên suite. |
-| AC-ICC-002 | Chưa đủ | Chưa liên kết ca kiểm riêng trong lượt này; không đánh dấu đạt dựa trên tên suite. |
-| AC-ICC-003 | Đạt local | 149.1 stocktake-drafts, draft-edit, finalization, files; stocktake-draft/workspace/finalize E2E, stocktake-xlsx UI. |
-| AC-ICC-004 | Đạt local | 149.1 stocktake-drafts, draft-edit, finalization, files; stocktake-draft/workspace/finalize E2E, stocktake-xlsx UI. |
-| AC-ICC-005 | Đạt phần đã bật | 149.1 API/SQL/fixture đạt phạm vi đã xác minh; thiếu một số thao tác UI cụ thể. |
-| AC-ICC-006 | Đạt local | 149.1 stocktake-drafts, draft-edit, finalization, files; stocktake-draft/workspace/finalize E2E, stocktake-xlsx UI. |
-| AC-ICC-007 | Đạt local | 149.1 stocktake-drafts, draft-edit, finalization, files; stocktake-draft/workspace/finalize E2E, stocktake-xlsx UI. |
-| AC-ICC-008 | Đạt local | 149.1 stocktake-drafts, draft-edit, finalization, files; stocktake-draft/workspace/finalize E2E, stocktake-xlsx UI. |
-| AC-ICC-009 | Đạt local | 149.1 stocktake-drafts, draft-edit, finalization, files; stocktake-draft/workspace/finalize E2E, stocktake-xlsx UI. |
-| AC-ICC-010 | Đạt phần đã bật | 149.1 API/SQL/fixture đạt phạm vi đã xác minh; thiếu một số thao tác UI cụ thể. |
-| AC-ICC-011 | Chưa đủ | Chưa liên kết ca kiểm riêng trong lượt này; không đánh dấu đạt dựa trên tên suite. |
-| AC-ICC-012 | Đạt phần đã bật | 149.1 API/SQL/fixture đạt phạm vi đã xác minh; thiếu một số thao tác UI cụ thể. |
-| AC-ICC-013 | Chưa đủ | Chưa liên kết ca kiểm riêng trong lượt này; không đánh dấu đạt dựa trên tên suite. |
-| AC-ICC-014 | Đạt local | 149.1 stocktake-drafts, draft-edit, finalization, files; stocktake-draft/workspace/finalize E2E, stocktake-xlsx UI. |
-| AC-ICC-015 | Đạt local | 149.1 stocktake-drafts, draft-edit, finalization, files; stocktake-draft/workspace/finalize E2E, stocktake-xlsx UI. |
-| AC-ICC-016 | Đạt local | 149.1 stocktake-drafts, draft-edit, finalization, files; stocktake-draft/workspace/finalize E2E, stocktake-xlsx UI. |
-| AC-ICC-017 | Đạt local | 149.1 stocktake-drafts, draft-edit, finalization, files; stocktake-draft/workspace/finalize E2E, stocktake-xlsx UI. |
-| AC-ICC-018 | Đạt local | 149.1 stocktake-drafts, draft-edit, finalization, files; stocktake-draft/workspace/finalize E2E, stocktake-xlsx UI. |
-| AC-ICC-019 | Đạt local | 149.1 stocktake-drafts, draft-edit, finalization, files; stocktake-draft/workspace/finalize E2E, stocktake-xlsx UI. |
-| AC-ICC-020 | Đạt phần đã bật | 149.1 API/SQL/fixture đạt phạm vi đã xác minh; thiếu một số thao tác UI cụ thể. |
-| AC-ICC-021 | Đạt local | 149.1 stocktake-drafts, draft-edit, finalization, files; stocktake-draft/workspace/finalize E2E, stocktake-xlsx UI. |
-| AC-ICC-022 | Đạt phần đã bật | 149.1 API/SQL/fixture đạt phạm vi đã xác minh; thiếu một số thao tác UI cụ thể. |
-| AC-ICC-023 | Đạt phần đã bật | 149.1 API/SQL/fixture đạt phạm vi đã xác minh; thiếu một số thao tác UI cụ thể. |
+| AC-ICC-001 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Chọn SKU mới → một dòng, Thực tế trống, Chưa kiểm; chọn lại → focus dòng cũ.. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| AC-ICC-002 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Chọn nhóm → gợi ý chỉ gồm hàng thuộc nhóm; giá gợi ý là giá bán hiện tại.. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| AC-ICC-003 | Chưa đạt | E2E HH29 tạo SKU được cấp fixture 152.1; còn ca thất bại không thêm dòng. |
+| AC-ICC-004 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Phiếu rỗng → không lưu tạm; có SKU chưa kiểm → lưu tạm được.. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| AC-ICC-005 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Thực tế 0 hợp lệ; âm/sai độ chính xác ĐVT bị chặn; null khác 0.. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| AC-ICC-006 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Còn Chưa kiểm → không hoàn thành; đã kiểm hết → hiển thị xác nhận trước cân bằng.. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| AC-ICC-007 | Đạt | `tests/integration/stocktake-finalization.test.ts` — “checks and names a changed SKU even if its original delta was zero”; tiêu chí: Tồn đổi → cảnh báo đúng SKU, yêu cầu kiểm lại trên phiên bản mới. |
+| AC-ICC-008 | Đạt | `tests/integration/stocktake-finalization.test.ts` — “serializes direct draft line changes with balancing and rejects the stale preview”; tiêu chí: Đổi tồn giữa xác nhận và commit → rollback toàn bộ, không điều chỉnh một phần. |
+| AC-ICC-009 | Đạt | `tests/integration/stocktake-drafts.test.ts` — “balances a counted draft once, rejects missing costs and stale unchanged lines, and cancels drafts without posting”; `tests/integration/stocktake-finalization.test.ts` — “keeps valuations Admin-only; binds previews, finalizes once and stores exact immutable snapshot”; tiêu chí: Gửi lại yêu cầu hoàn thành → không ghi biến động lần hai. |
+| AC-ICC-010 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Lưu đầu → sinh mã, người và giờ từ hệ thống; không sửa được.. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| AC-ICC-011 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Có thay đổi chưa lưu rồi rời → hỏi xác nhận; ở lại → giữ dữ liệu.. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| AC-ICC-012 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Sao chép SKU ngừng kinh doanh còn tồn → dòng được giữ và có cảnh báo.. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| AC-ICC-013 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Kiểm gần đây phản ánh SKU vừa nhập số; nút panel thu gọn/mở rộng.. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| AC-ICC-014 | Chưa đạt | Đã có test cân bằng đúng một lần; Dashboard tồn kho ở 153.2 chưa đối chiếu. Bằng chứng phần đã có: `tests/integration/stocktake-finalization.test.ts` — “keeps valuations Admin-only; binds previews, finalizes once and stores exact immutable snapshot” |
+| AC-ICC-015 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Lệch tăng 16, giảm 5 → Tổng chênh lệch 11; từng dòng giữ dấu.. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| AC-ICC-016 | Đạt | `tests/integration/stocktake-finalization.test.ts` — “keeps valuations Admin-only; binds previews, finalizes once and stores exact immutable snapshot”; tiêu chí: Giá vốn hợp lệ → giá trị lệch dòng = ΔQ × giá vốn; tổng có dấu, lưu snapshot khi cân bằng. |
+| AC-ICC-017 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Thiếu giá vốn → chưa xác định, không lấy giá bán hay 0; chưa bật cân bằng production nếu thiếu định giá cần thiết.. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| AC-ICC-018 | Đạt | `tests/ui/stocktake-xlsx.spec.ts` — “keeps literal zero, blank count and leading-zero SKU distinct”; `tests/ui/stocktake-xlsx.spec.ts` — “rejects duplicate SKU, noninteger, negative and Excel-formatted numeric SKU; all or nothing”; `tests/integration/stocktake-files.test.ts` — “serves controlled XLSX, authorizes preview, and matches SKU exactly without writing stock or draft”; tiêu chí: XLSX đủ hai cột Mã SKU/Số lượng thực tế; null và 0 phân biệt, âm/sai ĐVT bị từ chối. |
+| AC-ICC-019 | Đạt | `tests/integration/stocktake-files.test.ts` — “serves controlled XLSX, authorizes preview, and matches SKU exactly without writing stock or draft”; `tests/ui/stocktake-xlsx.spec.ts` — “rejects duplicate SKU, noninteger, negative and Excel-formatted numeric SKU; all or nothing”; tiêu chí: SKU trùng hoặc không tồn tại, thiếu cột hoặc dòng sai → báo lỗi chi tiết, không áp dụng bất kỳ dòng nào. |
+| AC-ICC-020 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: SKU đã có trong phiếu → xác nhận ghi đè trước khi áp dụng; từ chối không ghi đè.. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| AC-ICC-021 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Import thành công → cập nhật bảng, chưa ghi tồn/chưa tự lưu, kiểm phiên bản khi hoàn thành.. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| AC-ICC-022 | Đạt | `tests/integration/stocktake-finalization.test.ts` — “enforces finalized stocktake immutability in PostgreSQL and permits an audited note edit”; `tests/integration/stocktake-finalization.test.ts` — “distinguishes zero from uncounted and lets only the creator or Admin cancel without stock writes”; tiêu chí: Hủy BALANCED bị cấm tại UI/API; không ảnh hưởng tồn. |
+| AC-ICC-023 | Đạt | `tests/integration/stocktake-finalization.test.ts` — “keeps valuations Admin-only; binds previews, finalizes once and stores exact immutable snapshot”; tiêu chí: Phiếu tạm giá trị tạm tính, lịch sử đã cân bằng không thay đổi theo giá vốn mới. |
 
 ## Lập phiếu kiểm: TC
 
@@ -289,34 +314,34 @@ Ngày 23/12/2026. Đây là sổ truy vết, không phải biên bản nghiệm 
 
 | Mã AC / TC | Kết quả | Bằng chứng / phần còn mở |
 |---|---|---|
-| TC-ICC-001 | Chưa đủ | Chưa liên kết ca kiểm riêng trong lượt này; không đánh dấu đạt dựa trên tên suite. |
-| TC-ICC-002 | Chưa đủ | Chưa liên kết ca kiểm riêng trong lượt này; không đánh dấu đạt dựa trên tên suite. |
-| TC-ICC-003 | Đạt local | 149.1 bộ tích hợp/UI/E2E stocktake. |
-| TC-ICC-004 | Đạt local | 149.1 bộ tích hợp/UI/E2E stocktake. |
-| TC-ICC-005 | Chưa đủ | Chưa liên kết ca kiểm riêng trong lượt này; không đánh dấu đạt dựa trên tên suite. |
-| TC-ICC-006 | Đạt local | 149.1 bộ tích hợp/UI/E2E stocktake. |
-| TC-ICC-007 | Đạt local | 149.1 bộ tích hợp/UI/E2E stocktake. |
-| TC-ICC-008 | Đạt local | 149.1 bộ tích hợp/UI/E2E stocktake. |
-| TC-ICC-009 | Đạt local | 149.1 bộ tích hợp/UI/E2E stocktake. |
-| TC-ICC-010 | Đạt local | 149.1 bộ tích hợp/UI/E2E stocktake. |
-| TC-ICC-011 | Đạt local | 149.1 bộ tích hợp/UI/E2E stocktake. |
-| TC-ICC-012 | Chưa đủ | Chưa liên kết ca kiểm riêng trong lượt này; không đánh dấu đạt dựa trên tên suite. |
-| TC-ICC-013 | Chưa đủ | Chưa liên kết ca kiểm riêng trong lượt này; không đánh dấu đạt dựa trên tên suite. |
-| TC-ICC-014 | Chưa đủ | Chưa liên kết ca kiểm riêng trong lượt này; không đánh dấu đạt dựa trên tên suite. |
-| TC-ICC-015 | Đạt local | 149.1 bộ tích hợp/UI/E2E stocktake. |
-| TC-ICC-016 | Đạt local | 149.1 bộ tích hợp/UI/E2E stocktake. |
-| TC-ICC-017 | Đạt local | 149.1 bộ tích hợp/UI/E2E stocktake. |
-| TC-ICC-018 | Chưa đủ | Chưa liên kết ca kiểm riêng trong lượt này; không đánh dấu đạt dựa trên tên suite. |
-| TC-ICC-019 | Đạt local | 149.1 bộ tích hợp/UI/E2E stocktake. |
-| TC-ICC-020 | Đạt local | 149.1 bộ tích hợp/UI/E2E stocktake. |
-| TC-ICC-021 | Đạt local | 149.1 bộ tích hợp/UI/E2E stocktake. |
-| TC-ICC-022 | Đạt local | 149.1 bộ tích hợp/UI/E2E stocktake. |
-| TC-ICC-023 | Chưa đủ | Chưa liên kết ca kiểm riêng trong lượt này; không đánh dấu đạt dựa trên tên suite. |
-| TC-ICC-024 | Đạt local | 149.1 bộ tích hợp/UI/E2E stocktake. |
-| TC-ICC-025 | Đạt local | 149.1 bộ tích hợp/UI/E2E stocktake. |
-| TC-ICC-026 | Đạt local | 149.1 bộ tích hợp/UI/E2E stocktake. |
-| TC-ICC-027 | Chưa đủ | Chưa liên kết ca kiểm riêng trong lượt này; không đánh dấu đạt dựa trên tên suite. |
-| TC-ICC-028 | Chưa đủ | Chưa liên kết ca kiểm riêng trong lượt này; không đánh dấu đạt dựa trên tên suite. |
+| TC-ICC-001 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Thêm SKU A hai lần; Một dòng A, lần hai focus A; Thực tế null.. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| TC-ICC-002 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Lọc nhóm, xem gợi ý; Chỉ SKU trong nhóm; giá bán hiện tại.. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| TC-ICC-003 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Tạo SKU thành công/thất bại; Thành công thêm dòng null; thất bại không thêm.. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| TC-ICC-004 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Lưu tạm rỗng/có SKU null; Rỗng bị chặn; có SKU lưu được, không đổi tồn.. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| TC-ICC-005 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Nhập 0, -1, số vượt độ chính xác ĐVT; 0 được; hai giá trị sau bị chặn.. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| TC-ICC-006 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Hoàn thành còn null; Bị chặn và chỉ rõ dòng.. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| TC-ICC-007 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Hoàn thành đủ dòng; Hộp xác nhận trước khi cân bằng.. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| TC-ICC-008 | Đạt | `tests/integration/stocktake-finalization.test.ts` — “checks and names a changed SKU even if its original delta was zero”; tiêu chí: Bán/nhập làm đổi tồn trước hoàn thành; Cảnh báo SKU, kiểm lại và xác nhận phiên bản mới. |
+| TC-ICC-009 | Đạt | `tests/integration/stocktake-finalization.test.ts` — “serializes direct draft line changes with balancing and rejects the stale preview”; tiêu chí: Đổi tồn giữa xác nhận và commit; Xung đột, rollback mọi SKU. |
+| TC-ICC-010 | Đạt | `tests/integration/stocktake-finalization.test.ts` — “keeps valuations Admin-only; binds previews, finalizes once and stores exact immutable snapshot”; tiêu chí: Lặp request hoàn thành hoặc mạng mất phản hồi; Một phiếu và một bộ biến động. |
+| TC-ICC-011 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Cân bằng lỗi ở SKU thứ hai; SKU thứ nhất không bị điều chỉnh; phiếu chưa cân bằng.. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| TC-ICC-012 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Rời trang với sửa chưa lưu; Hỏi xác nhận; chọn ở lại giữ dữ liệu.. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| TC-ICC-013 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Sao chép SKU ngừng kinh doanh còn tồn; Có dòng và cảnh báo.. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| TC-ICC-014 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Kiểm gần đây, thu panel; Lịch sử SKU vừa đếm; panel đổi trạng thái.. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| TC-ICC-015 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Sau commit, mở danh sách/Dashboard; Số tồn và trạng thái nhất quán với giao dịch.. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| TC-ICC-016 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: SKU A Δ+16 giá vốn 120.000; B Δ−5 giá vốn 200.000; Tổng SL +11; giá trị +920.000. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| TC-ICC-017 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: SKU thiếu giá vốn; Hiện chưa xác định; không gán 0/giá bán; không cân bằng production nếu thiếu định giá cần thiết. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| TC-ICC-018 | Đạt | `tests/integration/stocktake-finalization.test.ts` — “keeps valuations Admin-only; binds previews, finalizes once and stores exact immutable snapshot”; tiêu chí: Giá vốn thay đổi sau cân bằng; Snapshot giữ nguyên |
+| TC-ICC-019 | Đạt | `tests/ui/stocktake-xlsx.spec.ts` — “keeps literal zero, blank count and leading-zero SKU distinct”; `tests/integration/stocktake-files.test.ts` — “serves controlled XLSX, authorizes preview, and matches SKU exactly without writing stock or draft”; tiêu chí: XLSX đủ cột, SKU A số 0, B trống; A đã kiểm 0, B chưa kiểm; không đổi tồn |
+| TC-ICC-020 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: XLSX thiếu một cột bắt buộc hoặc sai định dạng tệp; Báo lỗi; giữ bảng cũ. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| TC-ICC-021 | Đạt | `tests/integration/stocktake-files.test.ts` — “serves controlled XLSX, authorizes preview, and matches SKU exactly without writing stock or draft”; `tests/ui/stocktake-xlsx.spec.ts` — “rejects duplicate SKU, noninteger, negative and Excel-formatted numeric SKU; all or nothing”; tiêu chí: XLSX có mã SKU không tồn tại hoặc trùng; Báo dòng lỗi; không áp dụng cả file |
+| TC-ICC-022 | Đạt | `tests/integration/stocktake-files.test.ts` — “serves controlled XLSX, authorizes preview, and matches SKU exactly without writing stock or draft”; `tests/ui/stocktake-xlsx.spec.ts` — “rejects duplicate SKU, noninteger, negative and Excel-formatted numeric SKU; all or nothing”; tiêu chí: XLSX có thực tế âm/sai độ chính xác ĐVT; Báo dòng lỗi; không áp dụng cả file |
+| TC-ICC-023 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: SKU đã có, từ chối ghi đè; Không đổi số đếm cũ. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| TC-ICC-024 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: SKU đã có, đồng ý ghi đè và file hợp lệ; Cập nhật dòng đã có; không trùng SKU, chưa đổi tồn. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| TC-ICC-025 | Đạt | `tests/integration/stocktake-files.test.ts` — “serves controlled XLSX, authorizes preview, and matches SKU exactly without writing stock or draft”; `tests/ui/stocktake-xlsx.spec.ts` — “rejects duplicate SKU, noninteger, negative and Excel-formatted numeric SKU; all or nothing”; tiêu chí: Một dòng đúng và một dòng lỗi; Không áp dụng dòng đúng, giữ nguyên bảng |
+| TC-ICC-026 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Tồn thay đổi sau nhập XLSX; Yêu cầu kiểm lại và xác nhận phiên bản mới; không tự cân bằng. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| TC-ICC-027 | Đạt | `tests/integration/stocktake-finalization.test.ts` — “enforces finalized stocktake immutability in PostgreSQL and permits an audited note edit”; `tests/integration/stocktake-finalization.test.ts` — “distinguishes zero from uncounted and lets only the creator or Admin cancel without stock writes”; tiêu chí: Hủy BALANCED bằng API trực tiếp; Từ chối, không đổi dữ liệu |
+| TC-ICC-028 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Lưu tạm với giá hợp lệ/chưa biết; Phân biệt giá trị tạm tính và thiếu dữ liệu; không ghi tồn. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
 
 ## Danh sách kiểm kho: AC
 
@@ -324,88 +349,88 @@ Ngày 23/12/2026. Đây là sổ truy vết, không phải biên bản nghiệm 
 
 | Mã AC / TC | Kết quả | Bằng chứng / phần còn mở |
 |---|---|---|
-| AC-IC-001 | Chưa đủ | Chưa liên kết ca kiểm riêng trong lượt này; không đánh dấu đạt dựa trên tên suite. |
-| AC-IC-002 | Chưa đủ | Chưa liên kết ca kiểm riêng trong lượt này; không đánh dấu đạt dựa trên tên suite. |
-| AC-IC-003 | Đạt phần đã bật | 149.1 stocktake-directory/files/favorites/finalization/draft-edit, UI & E2E; không tuyên bố đủ thao tác thủ công. |
-| AC-IC-004 | Chưa đủ | Chưa liên kết ca kiểm riêng trong lượt này; không đánh dấu đạt dựa trên tên suite. |
-| AC-IC-005 | Chưa đủ | Chưa liên kết ca kiểm riêng trong lượt này; không đánh dấu đạt dựa trên tên suite. |
-| AC-IC-006 | Đạt phần đã bật | 149.1 stocktake-directory/files/favorites/finalization/draft-edit, UI & E2E; không tuyên bố đủ thao tác thủ công. |
-| AC-IC-007 | Đạt phần đã bật | 149.1 stocktake-directory/files/favorites/finalization/draft-edit, UI & E2E; không tuyên bố đủ thao tác thủ công. |
-| AC-IC-008 | Chưa đủ | Chưa liên kết ca kiểm riêng trong lượt này; không đánh dấu đạt dựa trên tên suite. |
-| AC-IC-009 | Đạt phần đã bật | 149.1 stocktake-directory/files/favorites/finalization/draft-edit, UI & E2E; không tuyên bố đủ thao tác thủ công. |
-| AC-IC-010 | Đạt phần đã bật | 149.1 stocktake-directory/files/favorites/finalization/draft-edit, UI & E2E; không tuyên bố đủ thao tác thủ công. |
-| AC-IC-011 | Chưa đủ | Chưa liên kết ca kiểm riêng trong lượt này; không đánh dấu đạt dựa trên tên suite. |
-| AC-IC-012 | Đạt phần đã bật | 149.1 stocktake-directory/files/favorites/finalization/draft-edit, UI & E2E; không tuyên bố đủ thao tác thủ công. |
-| AC-IC-013 | Chưa đủ | Chưa liên kết ca kiểm riêng trong lượt này; không đánh dấu đạt dựa trên tên suite. |
-| AC-IC-014 | Chưa đủ | Chưa liên kết ca kiểm riêng trong lượt này; không đánh dấu đạt dựa trên tên suite. |
-| AC-IC-015 | Đạt phần đã bật | 149.1 stocktake-directory/files/favorites/finalization/draft-edit, UI & E2E; không tuyên bố đủ thao tác thủ công. |
-| AC-IC-016 | Đạt phần đã bật | 149.1 stocktake-directory/files/favorites/finalization/draft-edit, UI & E2E; không tuyên bố đủ thao tác thủ công. |
-| AC-IC-017 | Đạt phần đã bật | 149.1 stocktake-directory/files/favorites/finalization/draft-edit, UI & E2E; không tuyên bố đủ thao tác thủ công. |
-| AC-IC-018 | Chưa đủ | Chưa liên kết ca kiểm riêng trong lượt này; không đánh dấu đạt dựa trên tên suite. |
-| AC-IC-019 | Đạt phần đã bật | 149.1 stocktake-directory/files/favorites/finalization/draft-edit, UI & E2E; không tuyên bố đủ thao tác thủ công. |
-| AC-IC-020 | Đạt phần đã bật | 149.1 stocktake-directory/files/favorites/finalization/draft-edit, UI & E2E; không tuyên bố đủ thao tác thủ công. |
-| AC-IC-021 | Đạt phần đã bật | 149.1 stocktake-directory/files/favorites/finalization/draft-edit, UI & E2E; không tuyên bố đủ thao tác thủ công. |
-| AC-IC-022 | Đạt phần đã bật | 149.1 stocktake-directory/files/favorites/finalization/draft-edit, UI & E2E; không tuyên bố đủ thao tác thủ công. |
-| AC-IC-023 | Đạt phần đã bật | 149.1 stocktake-directory/files/favorites/finalization/draft-edit, UI & E2E; không tuyên bố đủ thao tác thủ công. |
-| AC-IC-024 | Chưa đủ | Mẫu in/worker 151.6. |
-| AC-IC-025 | Đạt phần đã bật | 149.1 stocktake-directory/files/favorites/finalization/draft-edit, UI & E2E; không tuyên bố đủ thao tác thủ công. |
-| AC-IC-026 | Đạt phần đã bật | 149.1 stocktake-directory/files/favorites/finalization/draft-edit, UI & E2E; không tuyên bố đủ thao tác thủ công. |
-| AC-IC-027 | Đạt phần đã bật | 149.1 stocktake-directory/files/favorites/finalization/draft-edit, UI & E2E; không tuyên bố đủ thao tác thủ công. |
-| AC-IC-028 | Đạt phần đã bật | 149.1 stocktake-directory/files/favorites/finalization/draft-edit, UI & E2E; không tuyên bố đủ thao tác thủ công. |
-| AC-IC-029 | Đạt phần đã bật | 149.1 stocktake-directory/files/favorites/finalization/draft-edit, UI & E2E; không tuyên bố đủ thao tác thủ công. |
-| AC-IC-030 | Chưa đủ | Chưa liên kết ca kiểm riêng trong lượt này; không đánh dấu đạt dựa trên tên suite. |
-| AC-IC-031 | Đạt phần đã bật | 149.1 stocktake-directory/files/favorites/finalization/draft-edit, UI & E2E; không tuyên bố đủ thao tác thủ công. |
-| AC-IC-032 | Đạt phần đã bật | 149.1 stocktake-directory/files/favorites/finalization/draft-edit, UI & E2E; không tuyên bố đủ thao tác thủ công. |
-| AC-IC-033 | Chưa đủ | Chưa liên kết ca kiểm riêng trong lượt này; không đánh dấu đạt dựa trên tên suite. |
-| AC-IC-034 | Chưa đủ | Chưa liên kết ca kiểm riêng trong lượt này; không đánh dấu đạt dựa trên tên suite. |
-| AC-IC-035 | Chưa đủ | Chưa liên kết ca kiểm riêng trong lượt này; không đánh dấu đạt dựa trên tên suite. |
-| AC-IC-036 | Đạt phần đã bật | 149.1 stocktake-directory/files/favorites/finalization/draft-edit, UI & E2E; không tuyên bố đủ thao tác thủ công. |
-| AC-IC-037 | Đạt phần đã bật | 149.1 stocktake-directory/files/favorites/finalization/draft-edit, UI & E2E; không tuyên bố đủ thao tác thủ công. |
-| AC-IC-038 | Chưa đủ | Chưa liên kết ca kiểm riêng trong lượt này; không đánh dấu đạt dựa trên tên suite. |
-| AC-IC-039 | Chưa đủ | Chưa liên kết ca kiểm riêng trong lượt này; không đánh dấu đạt dựa trên tên suite. |
-| AC-IC-040 | Chưa đủ | Chưa liên kết ca kiểm riêng trong lượt này; không đánh dấu đạt dựa trên tên suite. |
-| AC-IC-041 | Đạt phần đã bật | 149.1 stocktake-directory/files/favorites/finalization/draft-edit, UI & E2E; không tuyên bố đủ thao tác thủ công. |
-| AC-IC-042 | Chưa đủ | Chưa liên kết ca kiểm riêng trong lượt này; không đánh dấu đạt dựa trên tên suite. |
-| AC-IC-043 | Đạt phần đã bật | 149.1 stocktake-directory/files/favorites/finalization/draft-edit, UI & E2E; không tuyên bố đủ thao tác thủ công. |
-| AC-IC-044 | Đạt phần đã bật | 149.1 stocktake-directory/files/favorites/finalization/draft-edit, UI & E2E; không tuyên bố đủ thao tác thủ công. |
-| AC-IC-045 | Đạt phần đã bật | 149.1 stocktake-directory/files/favorites/finalization/draft-edit, UI & E2E; không tuyên bố đủ thao tác thủ công. |
-| AC-IC-046 | Đạt phần đã bật | 149.1 stocktake-directory/files/favorites/finalization/draft-edit, UI & E2E; không tuyên bố đủ thao tác thủ công. |
-| AC-IC-047 | Hoãn | Chủ dự án 23/12 chốt FT-IC-018 không sửa trực tiếp tồn ở Hàng hóa. |
-| AC-IC-048 | Đạt phần đã bật | 149.1 stocktake-directory/files/favorites/finalization/draft-edit, UI & E2E; không tuyên bố đủ thao tác thủ công. |
-| AC-IC-049 | Đạt phần đã bật | 149.1 stocktake-directory/files/favorites/finalization/draft-edit, UI & E2E; không tuyên bố đủ thao tác thủ công. |
-| AC-IC-050 | Đạt phần đã bật | 149.1 stocktake-directory/files/favorites/finalization/draft-edit, UI & E2E; không tuyên bố đủ thao tác thủ công. |
-| AC-IC-051 | Đạt phần đã bật | 149.1 stocktake-directory/files/favorites/finalization/draft-edit, UI & E2E; không tuyên bố đủ thao tác thủ công. |
-| AC-IC-052 | Đạt phần đã bật | 149.1 stocktake-directory/files/favorites/finalization/draft-edit, UI & E2E; không tuyên bố đủ thao tác thủ công. |
-| AC-IC-053 | Đạt phần đã bật | 149.1 stocktake-directory/files/favorites/finalization/draft-edit, UI & E2E; không tuyên bố đủ thao tác thủ công. |
-| AC-IC-054 | Đạt phần đã bật | 149.1 stocktake-directory/files/favorites/finalization/draft-edit, UI & E2E; không tuyên bố đủ thao tác thủ công. |
-| AC-IC-055 | Chưa đủ | Chưa liên kết ca kiểm riêng trong lượt này; không đánh dấu đạt dựa trên tên suite. |
-| AC-IC-056 | Đạt phần đã bật | 149.1 stocktake-directory/files/favorites/finalization/draft-edit, UI & E2E; không tuyên bố đủ thao tác thủ công. |
-| AC-IC-057 | Chưa đủ | Mẫu in/worker 151.6. |
-| AC-IC-058 | Đạt phần đã bật | 149.1 stocktake-directory/files/favorites/finalization/draft-edit, UI & E2E; không tuyên bố đủ thao tác thủ công. |
-| AC-IC-059 | Đạt phần đã bật | 149.1 stocktake-directory/files/favorites/finalization/draft-edit, UI & E2E; không tuyên bố đủ thao tác thủ công. |
-| AC-IC-060 | Chưa đủ | Chưa liên kết ca kiểm riêng trong lượt này; không đánh dấu đạt dựa trên tên suite. |
-| AC-IC-061 | Chưa đủ | Chưa liên kết ca kiểm riêng trong lượt này; không đánh dấu đạt dựa trên tên suite. |
-| AC-IC-062 | Chưa đủ | Chưa liên kết ca kiểm riêng trong lượt này; không đánh dấu đạt dựa trên tên suite. |
-| AC-IC-063 | Chưa đủ | Chưa liên kết ca kiểm riêng trong lượt này; không đánh dấu đạt dựa trên tên suite. |
-| AC-IC-064 | Đạt phần đã bật | 149.1 stocktake-directory/files/favorites/finalization/draft-edit, UI & E2E; không tuyên bố đủ thao tác thủ công. |
-| AC-IC-065 | Chưa đủ | Chưa liên kết ca kiểm riêng trong lượt này; không đánh dấu đạt dựa trên tên suite. |
-| AC-IC-066 | Chưa đủ | Chưa liên kết ca kiểm riêng trong lượt này; không đánh dấu đạt dựa trên tên suite. |
-| AC-IC-067 | Chưa đủ | Chưa liên kết ca kiểm riêng trong lượt này; không đánh dấu đạt dựa trên tên suite. |
-| AC-IC-068 | Đạt phần đã bật | 149.1 stocktake-directory/files/favorites/finalization/draft-edit, UI & E2E; không tuyên bố đủ thao tác thủ công. |
-| AC-IC-069 | Chưa đủ | Chưa liên kết ca kiểm riêng trong lượt này; không đánh dấu đạt dựa trên tên suite. |
-| AC-IC-070 | Đạt phần đã bật | 149.1 stocktake-directory/files/favorites/finalization/draft-edit, UI & E2E; không tuyên bố đủ thao tác thủ công. |
-| AC-IC-071 | Chưa đủ | Chưa liên kết ca kiểm riêng trong lượt này; không đánh dấu đạt dựa trên tên suite. |
-| AC-IC-072 | Đạt phần đã bật | 149.1 stocktake-directory/files/favorites/finalization/draft-edit, UI & E2E; không tuyên bố đủ thao tác thủ công. |
-| AC-IC-073 | Đạt phần đã bật | 149.1 stocktake-directory/files/favorites/finalization/draft-edit, UI & E2E; không tuyên bố đủ thao tác thủ công. |
-| AC-IC-074 | Hoãn | Chủ dự án 23/12 chốt FT-IC-018 không sửa trực tiếp tồn ở Hàng hóa. |
-| AC-IC-075 | Hoãn | Chủ dự án 23/12 chốt FT-IC-018 không sửa trực tiếp tồn ở Hàng hóa. |
-| AC-IC-076 | Chưa đủ | Số đầu kỳ thật chờ DATA-01/PM-19. |
-| AC-IC-077 | Chưa đủ | Thao tác kiểm kho thủ công giữ; nhánh tự sinh phiếu từ Hàng hóa hoãn FT-IC-018. |
-| AC-IC-078 | Chưa đủ | Thao tác kiểm kho thủ công giữ; nhánh tự sinh phiếu từ Hàng hóa hoãn FT-IC-018. |
-| AC-IC-079 | Chưa đủ | Chưa liên kết ca kiểm riêng trong lượt này; không đánh dấu đạt dựa trên tên suite. |
-| AC-IC-080 | Chưa đủ | Chưa liên kết ca kiểm riêng trong lượt này; không đánh dấu đạt dựa trên tên suite. |
-| AC-IC-081 | Chưa đủ | Chưa liên kết ca kiểm riêng trong lượt này; không đánh dấu đạt dựa trên tên suite. |
-| AC-IC-082 | Chưa đủ | Chưa liên kết ca kiểm riêng trong lượt này; không đánh dấu đạt dựa trên tên suite. |
+| AC-IC-001 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Menu Hàng hóa không có trang cha riêng. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| AC-IC-002 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Không có menu Xuất dùng nội bộ và Xuất hủy. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| AC-IC-003 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Hiển thị danh sách phiếu. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| AC-IC-004 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Hỗ trợ 15 cột dữ liệu. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| AC-IC-005 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Tìm theo mã phiếu. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| AC-IC-006 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Lọc ngày tạo. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| AC-IC-007 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Khoảng ngày tùy chỉnh. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| AC-IC-008 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Lọc nhiều trạng thái. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| AC-IC-009 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Lọc theo người tạo. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| AC-IC-010 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Mở chi tiết trực tiếp trong bảng. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| AC-IC-011 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Thông tin người/ngày tạo và cân bằng. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| AC-IC-012 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Danh sách SKU trong phiếu. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| AC-IC-013 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Tìm theo mã hàng trong chi tiết. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| AC-IC-014 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Tìm theo tên hàng trong chi tiết. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| AC-IC-015 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: SL chênh lệch từng dòng đúng; tổng ròng = tăng − giảm, giá trị lệch ròng theo giá vốn Inventory. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| AC-IC-016 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Hiển thị tồn âm. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| AC-IC-017 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Tùy chỉnh cột. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| AC-IC-018 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Tick hiển thị cột. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| AC-IC-019 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Bỏ tick ẩn cột. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| AC-IC-020 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Xuất tổng quan (mẫu pending). Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| AC-IC-021 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Xuất chi tiết (mẫu pending). Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| AC-IC-022 | Đạt | `tests/integration/stocktake-finalization.test.ts` — “enforces finalized stocktake immutability in PostgreSQL and permits an audited note edit”; `tests/integration/stocktake-finalization.test.ts` — “distinguishes zero from uncounted and lets only the creator or Admin cancel without stock writes”; tiêu chí: Hủy theo quy tắc: chỉ DRAFT; BALANCED bị cấm ở cả UI và backend |
+| AC-IC-023 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Sao chép. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| AC-IC-024 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: In phiếu (mẫu pending). Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| AC-IC-025 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Lưu thông tin hợp lệ. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| AC-IC-026 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: + Kiểm kho mở màn lập phiếu. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| AC-IC-027 | Đạt | `tests/integration/stocktake-finalization.test.ts` — “keeps valuations Admin-only; binds previews, finalizes once and stores exact immutable snapshot”; tiêu chí: Dữ liệu lịch sử không đổi theo tồn hiện tại |
+| AC-IC-028 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Kiểm tra quyền truy cập và thao tác. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| AC-IC-029 | Đạt | `tests/integration/stocktake-files.test.ts` — “admits 17 grounded columns, hides saved financial keys from Staff, and exports exact final costs”; `tests/integration/stocktake-finalization.test.ts` — “keeps valuations Admin-only; binds previews, finalizes once and stores exact immutable snapshot”; tiêu chí: Không làm lộ giá vốn trái quyền |
+| AC-IC-030 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Desktop, Tablet, Mobile. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| AC-IC-031 | Đạt | `tests/integration/stocktake-directory.test.ts` — “uses id as a tie-break across pages, and keeps assignment visible without granting balance”; tiêu chí: Sắp xếp ngày tạo mới nhất |
+| AC-IC-032 | Đạt | `tests/integration/stocktake-favorites.test.ts` — “keeps marks per account, respects assignment and origin, and does not mutate the stocktake”; tiêu chí: Đánh dấu/bỏ đánh dấu phiếu |
+| AC-IC-033 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Checkbox chọn phiếu xuất. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| AC-IC-034 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: 5 kỳ và tùy chỉnh. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| AC-IC-035 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Bỏ mọi trạng thái hiển thị tất cả. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| AC-IC-036 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Lọc nhiều người tạo. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| AC-IC-037 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: 20 phiếu/trang mặc định. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| AC-IC-038 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: 10/20/50/100. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| AC-IC-039 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Chỉ mở một phiếu. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| AC-IC-040 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Click SKU mở hàng hóa. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| AC-IC-041 | Đạt | `tests/integration/stocktake-finalization.test.ts` — “keeps valuations Admin-only; binds previews, finalizes once and stores exact immutable snapshot”; tiêu chí: Giá trị phiếu dùng giá vốn khi cân bằng |
+| AC-IC-042 | Đạt | `tests/integration/stocktake-finalization.test.ts` — “keeps valuations Admin-only; binds previews, finalizes once and stores exact immutable snapshot”; tiêu chí: Giá vốn mới không ghi đè phiếu cũ |
+| AC-IC-043 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Sao chép lấy tồn hiện tại. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| AC-IC-044 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Sao chép không lấy số đếm cũ. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| AC-IC-045 | Đạt | `tests/integration/stocktake-finalization.test.ts` — “enforces finalized stocktake immutability in PostgreSQL and permits an audited note edit”; tiêu chí: BALANCED chỉ sửa ghi chú |
+| AC-IC-046 | Đạt | `tests/integration/stocktake-finalization.test.ts` — “enforces finalized stocktake immutability in PostgreSQL and permits an audited note edit”; tiêu chí: Sửa ghi chú không đổi tồn |
+| AC-IC-047 | Hoãn | Quyết định 149.1 ngày 23/12/2026, FT-IC-018 hoãn điều chỉnh tồn trực tiếp tại Hàng hóa; kiểm kho thủ công vẫn giữ. |
+| AC-IC-048 | Đạt | `tests/integration/stocktake-files.test.ts` — “stores separate columns; exports exact selected/filtered/detailed data without costs or inventory changes”; tiêu chí: Cấu hình cột riêng tài khoản |
+| AC-IC-049 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Cho ẩn mã phiếu. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| AC-IC-050 | Đạt | `tests/integration/stocktake-files.test.ts` — “stores separate columns; exports exact selected/filtered/detailed data without costs or inventory changes”; tiêu chí: XLSX và CSV |
+| AC-IC-051 | Đạt | `tests/integration/stocktake-files.test.ts` — “stores separate columns; exports exact selected/filtered/detailed data without costs or inventory changes”; tiêu chí: Xuất đúng phiếu chọn |
+| AC-IC-052 | Đạt | `tests/integration/stocktake-files.test.ts` — “stores separate columns; exports exact selected/filtered/detailed data without costs or inventory changes”; tiêu chí: Không chọn xuất toàn bộ kết quả lọc |
+| AC-IC-053 | Đạt | `tests/integration/stocktake-files.test.ts` — “stores separate columns; exports exact selected/filtered/detailed data without costs or inventory changes”; tiêu chí: Cấu hình cột không ảnh hưởng xuất |
+| AC-IC-054 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Phân quyền riêng nhóm thao tác. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| AC-IC-055 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Kiểm kho không tăng doanh thu. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| AC-IC-056 | Chưa đạt | Tồn lưu đúng, Dashboard tồn kho chờ 153.2; chưa đối chiếu cập nhật. Bằng chứng phần đã có: `tests/integration/stocktake-finalization.test.ts` — “keeps valuations Admin-only; binds previews, finalizes once and stores exact immutable snapshot” |
+| AC-IC-057 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: In phiếu. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| AC-IC-058 | Đạt | `tests/integration/stocktake-finalization.test.ts` — “enforces finalized stocktake immutability in PostgreSQL and permits an audited note edit”; tiêu chí: BALANCED không sửa số liệu |
+| AC-IC-059 | Đạt | `tests/integration/stocktake-favorites.test.ts` — “keeps marks per account, respects assignment and origin, and does not mutate the stocktake”; tiêu chí: Ngôi sao lưu riêng tài khoản |
+| AC-IC-060 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Ngôi sao tiêu đề bật/tắt lọc quan trọng. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| AC-IC-061 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Chuyển trang giữ lựa chọn. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| AC-IC-062 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Hiển thị tổng số chọn. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| AC-IC-063 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Đổi lọc xóa lựa chọn. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| AC-IC-064 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Không ẩn toàn bộ cột. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| AC-IC-065 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Khôi phục bộ lọc. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| AC-IC-066 | Đạt | `tests/integration/stocktake-files.test.ts` — “stores separate columns; exports exact selected/filtered/detailed data without costs or inventory changes”; tiêu chí: Khôi phục cột |
+| AC-IC-067 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Lọc nhân viên ngừng hoạt động. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| AC-IC-068 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Tuân thủ ma trận trạng thái. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| AC-IC-069 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Sao chép không giữ ghi chú. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| AC-IC-070 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Sao chép chưa lưu không tạo bản ghi. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| AC-IC-071 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Cảnh báo SKU ngừng kinh doanh. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| AC-IC-072 | Đạt | `tests/integration/stocktake-finalization.test.ts` — “keeps valuations Admin-only; binds previews, finalizes once and stores exact immutable snapshot”; tiêu chí: Snapshot số lượng và giá vốn |
+| AC-IC-073 | Đạt | `tests/integration/stocktake-finalization.test.ts` — “enforces finalized stocktake immutability in PostgreSQL and permits an audited note edit”; tiêu chí: Audit ghi chú trước/sau |
+| AC-IC-074 | Hoãn | Quyết định 149.1 ngày 23/12/2026, FT-IC-018 hoãn điều chỉnh tồn trực tiếp tại Hàng hóa; kiểm kho thủ công vẫn giữ. |
+| AC-IC-075 | Hoãn | Quyết định 149.1 ngày 23/12/2026, FT-IC-018 hoãn điều chỉnh tồn trực tiếp tại Hàng hóa; kiểm kho thủ công vẫn giữ. |
+| AC-IC-076 | Hoãn | PM-19/DATA-01: dữ liệu tồn đầu thực tế không thuộc 152–153; không suy fixture là nghiệm thu. |
+| AC-IC-077 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Chứng từ và điều chỉnh nguyên tử. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| AC-IC-078 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Không trùng hoạt động Dashboard. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| AC-IC-079 | Đạt | `tests/integration/stocktake-finalization.test.ts` — “keeps valuations Admin-only; binds previews, finalizes once and stores exact immutable snapshot”; tiêu chí: Phân biệt giá vốn tạm tính và đã chốt |
+| AC-IC-080 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Chọn loại xuất trước định dạng. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| AC-IC-081 | Đạt | `tests/integration/stocktake-files.test.ts` — “stores separate columns; exports exact selected/filtered/detailed data without costs or inventory changes”; tiêu chí: Xuất từ chi tiết chỉ phiếu hiện tại |
+| AC-IC-082 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Quay lại giữ lọc và phân trang. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
 
 ## Danh sách kiểm kho: TC/EC
 
@@ -413,105 +438,105 @@ Ngày 23/12/2026. Đây là sổ truy vết, không phải biên bản nghiệm 
 
 | Mã AC / TC | Kết quả | Bằng chứng / phần còn mở |
 |---|---|---|
-| TC-IC-001 | Chưa đủ | Chưa chứng minh từng ca; xem kết quả 149.1. |
-| TC-IC-002 | Chưa đủ | Chưa chứng minh từng ca; xem kết quả 149.1. |
-| TC-IC-003 | Chưa đủ | Chưa chứng minh từng ca; xem kết quả 149.1. |
-| TC-IC-004 | Chưa đủ | Chưa chứng minh từng ca; xem kết quả 149.1. |
-| TC-IC-005 | Chưa đủ | Chưa chứng minh từng ca; xem kết quả 149.1. |
-| TC-IC-006 | Đạt phần đã bật | 149.1 suite kiểm kho; kiểm phạm vi API/fixture, chưa mọi thao tác UI. |
-| TC-IC-007 | Chưa đủ | Chưa chứng minh từng ca; xem kết quả 149.1. |
-| TC-IC-008 | Đạt phần đã bật | 149.1 suite kiểm kho; kiểm phạm vi API/fixture, chưa mọi thao tác UI. |
-| TC-IC-009 | Chưa đủ | Chưa chứng minh từng ca; xem kết quả 149.1. |
-| TC-IC-010 | Chưa đủ | Chưa chứng minh từng ca; xem kết quả 149.1. |
-| TC-IC-011 | Chưa đủ | Chưa chứng minh từng ca; xem kết quả 149.1. |
-| TC-IC-012 | Chưa đủ | Chưa chứng minh từng ca; xem kết quả 149.1. |
-| TC-IC-013 | Đạt phần đã bật | 149.1 suite kiểm kho; kiểm phạm vi API/fixture, chưa mọi thao tác UI. |
-| TC-IC-014 | Chưa đủ | Chưa chứng minh từng ca; xem kết quả 149.1. |
-| TC-IC-015 | Chưa đủ | Chưa chứng minh từng ca; xem kết quả 149.1. |
-| TC-IC-016 | Chưa đủ | Chưa chứng minh từng ca; xem kết quả 149.1. |
-| TC-IC-017 | Chưa đủ | Chưa chứng minh từng ca; xem kết quả 149.1. |
-| TC-IC-018 | Đạt phần đã bật | 149.1 suite kiểm kho; kiểm phạm vi API/fixture, chưa mọi thao tác UI. |
-| TC-IC-019 | Chưa đủ | Chưa chứng minh từng ca; xem kết quả 149.1. |
-| TC-IC-020 | Đạt phần đã bật | 149.1 suite kiểm kho; kiểm phạm vi API/fixture, chưa mọi thao tác UI. |
-| TC-IC-021 | Đạt phần đã bật | 149.1 suite kiểm kho; kiểm phạm vi API/fixture, chưa mọi thao tác UI. |
-| TC-IC-022 | Đạt phần đã bật | 149.1 suite kiểm kho; kiểm phạm vi API/fixture, chưa mọi thao tác UI. |
-| TC-IC-023 | Đạt phần đã bật | 149.1 suite kiểm kho; kiểm phạm vi API/fixture, chưa mọi thao tác UI. |
-| TC-IC-024 | Chưa đủ | Chưa chứng minh từng ca; xem kết quả 149.1. |
-| TC-IC-025 | Đạt phần đã bật | 149.1 suite kiểm kho; kiểm phạm vi API/fixture, chưa mọi thao tác UI. |
-| TC-IC-026 | Đạt phần đã bật | 149.1 suite kiểm kho; kiểm phạm vi API/fixture, chưa mọi thao tác UI. |
-| TC-IC-027 | Đạt phần đã bật | 149.1 suite kiểm kho; kiểm phạm vi API/fixture, chưa mọi thao tác UI. |
-| TC-IC-028 | Đạt phần đã bật | 149.1 suite kiểm kho; kiểm phạm vi API/fixture, chưa mọi thao tác UI. |
-| TC-IC-029 | Đạt phần đã bật | 149.1 suite kiểm kho; kiểm phạm vi API/fixture, chưa mọi thao tác UI. |
-| TC-IC-030 | Đạt phần đã bật | 149.1 suite kiểm kho; kiểm phạm vi API/fixture, chưa mọi thao tác UI. |
-| TC-IC-031 | Đạt phần đã bật | 149.1 suite kiểm kho; kiểm phạm vi API/fixture, chưa mọi thao tác UI. |
-| TC-IC-032 | Đạt phần đã bật | 149.1 suite kiểm kho; kiểm phạm vi API/fixture, chưa mọi thao tác UI. |
-| TC-IC-033 | Đạt phần đã bật | 149.1 suite kiểm kho; kiểm phạm vi API/fixture, chưa mọi thao tác UI. |
-| TC-IC-034 | Đạt phần đã bật | 149.1 suite kiểm kho; kiểm phạm vi API/fixture, chưa mọi thao tác UI. |
-| TC-IC-035 | Đạt phần đã bật | 149.1 suite kiểm kho; kiểm phạm vi API/fixture, chưa mọi thao tác UI. |
-| TC-IC-036 | Đạt phần đã bật | 149.1 suite kiểm kho; kiểm phạm vi API/fixture, chưa mọi thao tác UI. |
-| TC-IC-037 | Đạt phần đã bật | 149.1 suite kiểm kho; kiểm phạm vi API/fixture, chưa mọi thao tác UI. |
-| TC-IC-038 | Hoãn phần tự sinh | FT-IC-018, chốt 23/12; kiểm thủ công không bị hoãn. |
-| TC-IC-039 | Hoãn phần tự sinh | FT-IC-018, chốt 23/12; kiểm thủ công không bị hoãn. |
-| TC-IC-040 | Chưa đủ | DATA-01/số đầu kỳ thật. |
-| TC-IC-041 | Hoãn phần tự sinh | FT-IC-018, chốt 23/12; kiểm thủ công không bị hoãn. |
-| TC-IC-042 | Hoãn phần tự sinh | FT-IC-018, chốt 23/12; kiểm thủ công không bị hoãn. |
-| TC-IC-043 | Đạt phần đã bật | 149.1 suite kiểm kho; kiểm phạm vi API/fixture, chưa mọi thao tác UI. |
-| TC-IC-044 | Hoãn phần tự sinh | FT-IC-018, chốt 23/12; kiểm thủ công không bị hoãn. |
-| TC-IC-045 | Chưa đủ | Chưa chứng minh từng ca; xem kết quả 149.1. |
-| TC-IC-046 | Chưa đủ | Chưa chứng minh từng ca; xem kết quả 149.1. |
-| TC-IC-047 | Đạt phần đã bật | 149.1 suite kiểm kho; kiểm phạm vi API/fixture, chưa mọi thao tác UI. |
-| TC-IC-048 | Đạt phần đã bật | 149.1 suite kiểm kho; kiểm phạm vi API/fixture, chưa mọi thao tác UI. |
-| EC-IC-001 | Chưa đủ | Chưa chứng minh từng ca; xem kết quả 149.1. |
-| EC-IC-002 | Chưa đủ | Chưa chứng minh từng ca; xem kết quả 149.1. |
-| EC-IC-003 | Chưa đủ | Chưa chứng minh từng ca; xem kết quả 149.1. |
-| EC-IC-004 | Chưa đủ | Chưa chứng minh từng ca; xem kết quả 149.1. |
-| EC-IC-005 | Chưa đủ | Chưa chứng minh từng ca; xem kết quả 149.1. |
-| EC-IC-006 | Chưa đủ | Chưa chứng minh từng ca; xem kết quả 149.1. |
-| EC-IC-007 | Chưa đủ | Chưa chứng minh từng ca; xem kết quả 149.1. |
-| EC-IC-008 | Chưa đủ | Chưa chứng minh từng ca; xem kết quả 149.1. |
-| EC-IC-009 | Chưa đủ | Chưa chứng minh từng ca; xem kết quả 149.1. |
-| EC-IC-010 | Chưa đủ | Chưa chứng minh từng ca; xem kết quả 149.1. |
-| EC-IC-011 | Chưa đủ | Chưa chứng minh từng ca; xem kết quả 149.1. |
-| EC-IC-012 | Chưa đủ | Chưa chứng minh từng ca; xem kết quả 149.1. |
-| EC-IC-013 | Chưa đủ | Chưa chứng minh từng ca; xem kết quả 149.1. |
-| EC-IC-014 | Chưa đủ | Chưa chứng minh từng ca; xem kết quả 149.1. |
-| EC-IC-015 | Chưa đủ | Chưa chứng minh từng ca; xem kết quả 149.1. |
-| EC-IC-016 | Chưa đủ | Chưa chứng minh từng ca; xem kết quả 149.1. |
-| EC-IC-017 | Chưa đủ | Chưa chứng minh từng ca; xem kết quả 149.1. |
-| EC-IC-018 | Chưa đủ | Chưa chứng minh từng ca; xem kết quả 149.1. |
-| EC-IC-019 | Chưa đủ | Chưa chứng minh từng ca; xem kết quả 149.1. |
-| EC-IC-020 | Chưa đủ | Chưa chứng minh từng ca; xem kết quả 149.1. |
-| EC-IC-021 | Chưa đủ | Chưa chứng minh từng ca; xem kết quả 149.1. |
-| EC-IC-022 | Chưa đủ | Chưa chứng minh từng ca; xem kết quả 149.1. |
-| EC-IC-023 | Chưa đủ | Chưa chứng minh từng ca; xem kết quả 149.1. |
-| EC-IC-024 | Chưa đủ | Chưa chứng minh từng ca; xem kết quả 149.1. |
-| EC-IC-025 | Chưa đủ | Chưa chứng minh từng ca; xem kết quả 149.1. |
-| EC-IC-026 | Chưa đủ | Chưa chứng minh từng ca; xem kết quả 149.1. |
-| EC-IC-027 | Hoãn phần tự sinh | FT-IC-018, chốt 23/12; kiểm thủ công không bị hoãn. |
-| EC-IC-028 | Hoãn phần tự sinh | FT-IC-018, chốt 23/12; kiểm thủ công không bị hoãn. |
-| EC-IC-029 | Chưa đủ | Chưa chứng minh từng ca; xem kết quả 149.1. |
-| EC-IC-030 | Chưa đủ | Chưa chứng minh từng ca; xem kết quả 149.1. |
-| EC-IC-031 | Chưa đủ | Chưa chứng minh từng ca; xem kết quả 149.1. |
-| EC-IC-032 | Chưa đủ | Chưa chứng minh từng ca; xem kết quả 149.1. |
-| EC-IC-033 | Chưa đủ | Chưa chứng minh từng ca; xem kết quả 149.1. |
-| EC-IC-034 | Chưa đủ | Chưa chứng minh từng ca; xem kết quả 149.1. |
-| EC-IC-035 | Chưa đủ | Chưa chứng minh từng ca; xem kết quả 149.1. |
-| EC-IC-036 | Chưa đủ | Chưa chứng minh từng ca; xem kết quả 149.1. |
-| EC-IC-037 | Chưa đủ | Chưa chứng minh từng ca; xem kết quả 149.1. |
-| EC-IC-038 | Chưa đủ | Chưa chứng minh từng ca; xem kết quả 149.1. |
-| EC-IC-039 | Chưa đủ | Chưa chứng minh từng ca; xem kết quả 149.1. |
-| EC-IC-040 | Chưa đủ | Chưa chứng minh từng ca; xem kết quả 149.1. |
-| EC-IC-041 | Chưa đủ | Chưa chứng minh từng ca; xem kết quả 149.1. |
-| EC-IC-042 | Chưa đủ | Chưa chứng minh từng ca; xem kết quả 149.1. |
-| EC-IC-043 | Chưa đủ | Chưa chứng minh từng ca; xem kết quả 149.1. |
-| EC-IC-044 | Chưa đủ | Chưa chứng minh từng ca; xem kết quả 149.1. |
-| EC-IC-045 | Chưa đủ | Chưa chứng minh từng ca; xem kết quả 149.1. |
-| EC-IC-046 | Chưa đủ | Chưa chứng minh từng ca; xem kết quả 149.1. |
-| EC-IC-047 | Chưa đủ | Chưa chứng minh từng ca; xem kết quả 149.1. |
-| EC-IC-048 | Chưa đủ | Chưa chứng minh từng ca; xem kết quả 149.1. |
-| TC-IC-049 | Đạt phần đã bật | 149.1 suite kiểm kho; kiểm phạm vi API/fixture, chưa mọi thao tác UI. |
-| TC-IC-050 | Đạt phần đã bật | 149.1 suite kiểm kho; kiểm phạm vi API/fixture, chưa mọi thao tác UI. |
-| TC-IC-051 | Đạt phần đã bật | 149.1 suite kiểm kho; kiểm phạm vi API/fixture, chưa mọi thao tác UI. |
+| TC-IC-001 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Mở lần đầu; 20 phiếu, mới nhất lên đầu. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| TC-IC-002 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Tìm một phần mã; Hiển thị mã phù hợp. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| TC-IC-003 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Bỏ chọn tất cả trạng thái; Hiện mọi trạng thái. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| TC-IC-004 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Chọn nhiều người tạo; Phiếu thuộc các người đã chọn. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| TC-IC-005 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Chọn nhân viên nghỉ việc; Tìm được lịch sử. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| TC-IC-006 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Ngày bắt đầu sau ngày kết thúc; Không áp dụng khoảng sai. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| TC-IC-007 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Chọn 100/trang; Tối đa 100. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| TC-IC-008 | Đạt | `tests/integration/stocktake-favorites.test.ts` — “keeps marks per account, respects assignment and origin, and does not mutate the stocktake”; tiêu chí: Tài khoản A đánh dấu; B không bị ảnh hưởng |
+| TC-IC-009 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Ngôi sao tiêu đề; Chỉ phiếu quan trọng. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| TC-IC-010 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Chọn phiếu rồi chuyển trang; Giữ lựa chọn. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| TC-IC-011 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Đổi bộ lọc khi đã chọn; Xóa lựa chọn. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| TC-IC-012 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Khôi phục mặc định; Lọc ban đầu. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| TC-IC-013 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Click hàng; Mở inline. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| TC-IC-014 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Click hàng khác; Đóng phiếu trước. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| TC-IC-015 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Click mã SKU; Mở chi tiết hàng. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| TC-IC-016 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Tồn -5, thực tế 11; Lệch +16. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| TC-IC-017 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Tồn 10, thực tế 8; Lệch -2. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| TC-IC-018 | Đạt | `tests/integration/stocktake-draft-edit.test.ts` — “reopens a draft, preserves count null vs zero, guards versions and leaves inventory unchanged”; tiêu chí: Chưa nhập thực tế; Không coi là 0 |
+| TC-IC-019 | Đạt | `tests/integration/stocktake-finalization.test.ts` — “keeps valuations Admin-only; binds previews, finalizes once and stores exact immutable snapshot”; tiêu chí: Đổi giá vốn sau cân bằng; Phiếu cũ không đổi |
+| TC-IC-020 | Đạt | `tests/integration/stocktake-finalization.test.ts` — “distinguishes zero from uncounted and lets only the creator or Admin cancel without stock writes”; tiêu chí: Hủy phiếu tạm; CANCELLED, không đổi tồn |
+| TC-IC-021 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Sao chép BALANCED; SKU và tồn hiện tại. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| TC-IC-022 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Sao chép có ghi chú; Ghi chú mới trống. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| TC-IC-023 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Sao chép rồi thoát; Không tạo phiếu. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| TC-IC-024 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Sao chép SKU ngừng kinh doanh; Cảnh báo. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| TC-IC-025 | Đạt | `tests/integration/stocktake-finalization.test.ts` — “enforces finalized stocktake immutability in PostgreSQL and permits an audited note edit”; tiêu chí: Sửa ghi chú BALANCED; Không đổi tồn |
+| TC-IC-026 | Đạt | `tests/integration/stocktake-finalization.test.ts` — “enforces finalized stocktake immutability in PostgreSQL and permits an audited note edit”; tiêu chí: Sửa ghi chú thành công; Audit trước/sau |
+| TC-IC-027 | Đạt | `tests/integration/stocktake-finalization.test.ts` — “enforces finalized stocktake immutability in PostgreSQL and permits an audited note edit”; tiêu chí: API sửa SL BALANCED; Từ chối |
+| TC-IC-028 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Bỏ tick mã phiếu; Ẩn cột. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| TC-IC-029 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Bỏ cột cuối; Không cho phép. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| TC-IC-030 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Tải lại; Giữ cấu hình. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| TC-IC-031 | Đạt | `tests/integration/stocktake-files.test.ts` — “stores separate columns; exports exact selected/filtered/detailed data without costs or inventory changes”; tiêu chí: Khôi phục cột; Đúng mặc định |
+| TC-IC-032 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Chọn phiếu ở hai trang rồi xuất; Chỉ phiếu chọn. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| TC-IC-033 | Đạt | `tests/integration/stocktake-files.test.ts` — “stores separate columns; exports exact selected/filtered/detailed data without costs or inventory changes”; tiêu chí: Không chọn rồi xuất; Toàn bộ kết quả lọc |
+| TC-IC-034 | Đạt | `tests/integration/stocktake-files.test.ts` — “stores separate columns; exports exact selected/filtered/detailed data without costs or inventory changes”; tiêu chí: Ẩn cột rồi xuất; Theo mẫu độc lập |
+| TC-IC-035 | Đạt | `tests/integration/stocktake-files.test.ts` — “stores separate columns; exports exact selected/filtered/detailed data without costs or inventory changes”; tiêu chí: Xuất từ chi tiết; Chỉ phiếu hiện tại |
+| TC-IC-036 | Đạt | `tests/integration/stocktake-files.test.ts` — “stores separate columns; exports exact selected/filtered/detailed data without costs or inventory changes”; tiêu chí: CSV tiếng Việt; Không lỗi mã hóa |
+| TC-IC-037 | Đạt | `tests/integration/stocktake-files.test.ts` — “admits 17 grounded columns, hides saved financial keys from Staff, and exports exact final costs”; tiêu chí: Thiếu quyền giá vốn; Không có dữ liệu bị giới hạn trong file |
+| TC-IC-038 | Hoãn | Quyết định 149.1/FT-IC-018 hoãn phần tạo phiếu tự động từ Hàng hóa; kiểm kho thủ công vẫn kiểm riêng. |
+| TC-IC-039 | Hoãn | Quyết định 149.1/FT-IC-018 hoãn phần tạo phiếu tự động từ Hàng hóa; kiểm kho thủ công vẫn kiểm riêng. |
+| TC-IC-040 | Hoãn | PM-19/DATA-01: dữ liệu tồn đầu thực tế không thuộc 152–153. |
+| TC-IC-041 | Hoãn | Quyết định 149.1/FT-IC-018 hoãn phần tạo phiếu tự động từ Hàng hóa; kiểm kho thủ công vẫn kiểm riêng. |
+| TC-IC-042 | Hoãn | Quyết định 149.1/FT-IC-018 hoãn phần tạo phiếu tự động từ Hàng hóa; kiểm kho thủ công vẫn kiểm riêng. |
+| TC-IC-043 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Hoàn thành kiểm kho; Dashboard cập nhật tồn. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| TC-IC-044 | Hoãn | Quyết định 149.1/FT-IC-018 hoãn phần tạo phiếu tự động từ Hàng hóa; kiểm kho thủ công vẫn kiểm riêng. |
+| TC-IC-045 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Kiểm kho; Doanh thu không tăng. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| TC-IC-046 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Quay lại từ lập phiếu; Giữ lọc và trang. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| TC-IC-047 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Mobile; Không tràn ngang trang. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| TC-IC-048 | Đạt | `tests/integration/stocktake-finalization.test.ts` — “serializes direct draft line changes with balancing and rejects the stale preview”; tiêu chí: Hai người sửa cùng phiếu; Phát hiện xung đột |
+| EC-IC-001 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Không có phiếu trong kỳ; Empty. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| EC-IC-002 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Không tìm thấy mã; No results. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| EC-IC-003 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Ngày bắt đầu sau ngày kết thúc; Validation. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| EC-IC-004 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Bỏ chọn mọi trạng thái; Hiện tất cả. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| EC-IC-005 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Người tạo nghỉ việc; Giữ lịch sử. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| EC-IC-006 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: SKU ngừng kinh doanh; Giữ chi tiết lịch sử. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| EC-IC-007 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Tồn âm; Hiển thị dấu. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| EC-IC-008 | Đạt | `tests/integration/stocktake-drafts.test.ts` — “balances a counted draft once, rejects missing costs and stale unchanged lines, and cancels drafts without posting”; tiêu chí: Thiếu giá vốn; Không gán 0 |
+| EC-IC-009 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Lệch tăng và giảm; Tính riêng nhóm; tổng ròng = tăng − giảm. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| EC-IC-010 | Đạt | `tests/integration/stocktake-finalization.test.ts` — “enforces finalized stocktake immutability in PostgreSQL and permits an audited note edit”; `tests/integration/stocktake-finalization.test.ts` — “distinguishes zero from uncounted and lets only the creator or Admin cancel without stock writes”; tiêu chí: Hủy BALANCED; Khóa tới khi chốt |
+| EC-IC-011 | Đạt | `tests/integration/stocktake-finalization.test.ts` — “keeps valuations Admin-only; binds previews, finalizes once and stores exact immutable snapshot”; tiêu chí: Có giao dịch sau cân bằng; Không ghi đè tồn cũ |
+| EC-IC-012 | Đạt | `tests/integration/stocktake-finalization.test.ts` — “serializes direct draft line changes with balancing and rejects the stale preview”; tiêu chí: Hai người thao tác cùng phiếu; Phát hiện xung đột |
+| EC-IC-013 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Bỏ tất cả cột; Giữ ít nhất một. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| EC-IC-014 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Xuất không dữ liệu; Thông báo. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| EC-IC-015 | Đạt | `tests/integration/stocktake-files.test.ts` — “admits 17 grounded columns, hides saved financial keys from Staff, and exports exact final costs”; tiêu chí: Thiếu quyền giá vốn; Không trả dữ liệu |
+| EC-IC-016 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Đổi lọc khi mở phiếu; Đóng nếu không còn kết quả. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| EC-IC-017 | Đạt | `tests/integration/stocktake-finalization.test.ts` — “keeps valuations Admin-only; binds previews, finalizes once and stores exact immutable snapshot”; tiêu chí: Tồn đổi sau cân bằng; Giữ snapshot |
+| EC-IC-018 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Nhấn hủy/lưu liên tục; Không xử lý trùng. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| EC-IC-019 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Bỏ mọi trạng thái; Hiển thị tất cả. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| EC-IC-020 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Ẩn mã kiểm kho; Vẫn mở chi tiết. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| EC-IC-021 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Ẩn hết cột; Chặn cột cuối. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| EC-IC-022 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Chọn rồi chuyển trang; Giữ lựa chọn. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| EC-IC-023 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Chọn rồi đổi lọc; Xóa lựa chọn. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| EC-IC-024 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Sao chép SKU ngừng kinh doanh; Cảnh báo, không bỏ ngầm. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| EC-IC-025 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Sao chép phiếu cũ; Không lấy thực tế cũ. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| EC-IC-026 | Đạt | `tests/integration/stocktake-finalization.test.ts` — “keeps valuations Admin-only; binds previews, finalizes once and stores exact immutable snapshot”; tiêu chí: Giá vốn đổi; Giữ snapshot |
+| EC-IC-027 | Hoãn | Quyết định 149.1/FT-IC-018 hoãn phần tự động từ Hàng hóa; transaction kiểm kho trực tiếp giữ nguyên. |
+| EC-IC-028 | Hoãn | Quyết định 149.1/FT-IC-018 hoãn phần tự động từ Hàng hóa; transaction kiểm kho trực tiếp giữ nguyên. |
+| EC-IC-029 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Nhân viên nghỉ việc; Giữ lịch sử và lọc được. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| EC-IC-030 | Đạt | `tests/integration/stocktake-files.test.ts` — “stores separate columns; exports exact selected/filtered/detailed data without costs or inventory changes”; tiêu chí: CSV tiếng Việt; UTF-8 |
+| EC-IC-031 | Đạt | `tests/integration/stocktake-files.test.ts` — “stores separate columns; exports exact selected/filtered/detailed data without costs or inventory changes”; tiêu chí: Nội dung công thức nguy hiểm; Trung hòa |
+| EC-IC-032 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Thu hồi quyền giá vốn; Không trả dữ liệu. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| EC-IC-033 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Sửa ghi chú đồng thời; Phát hiện xung đột. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| EC-IC-034 | Đạt | `tests/integration/stocktake-favorites.test.ts` — “keeps marks per account, respects assignment and origin, and does not mutate the stocktake”; tiêu chí: Hai tài khoản đánh dấu; Độc lập |
+| EC-IC-035 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Bỏ sao khi lọc quan trọng; Phiếu biến mất. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| EC-IC-036 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Chọn nhiều trang; Giữ. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| EC-IC-037 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Đổi từ khóa; Xóa lựa chọn. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| EC-IC-038 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Bỏ cột cuối; Không cho. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| EC-IC-039 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Nhân viên nghỉ việc; Lọc được. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| EC-IC-040 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Sao chép rồi thoát; Không tạo bản ghi. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| EC-IC-041 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Sao chép SKU ngừng kinh doanh; Cảnh báo trước hoàn thành. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| EC-IC-042 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Sửa ghi chú nhiều lần; Audit từng thay đổi. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| EC-IC-043 | Hoãn | PM-19/DATA-01: dữ liệu tồn đầu thực tế không thuộc 152–153. |
+| EC-IC-044 | Hoãn | Quyết định 149.1/FT-IC-018 hoãn phần tự động từ Hàng hóa; transaction kiểm kho trực tiếp giữ nguyên. |
+| EC-IC-045 | Hoãn | Quyết định 149.1/FT-IC-018 hoãn phần tự động từ Hàng hóa; transaction kiểm kho trực tiếp giữ nguyên. |
+| EC-IC-046 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Quay về danh sách; Khôi phục lọc và trang. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| EC-IC-047 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Trang không còn; Trang hợp lệ gần nhất. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| EC-IC-048 | Đạt | `tests/integration/stocktake-finalization.test.ts` — “keeps valuations Admin-only; binds previews, finalizes once and stores exact immutable snapshot”; tiêu chí: Tồn/giá vốn thay đổi; Snapshot bất biến |
+| TC-IC-049 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Lệch tăng 16, giảm 5; Tổng chênh lệch +11; không hiển thị 21 dưới nhãn này. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| TC-IC-050 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Giá trị tăng 1.920.000, giảm 1.000.000; Tổng giá trị lệch +920.000. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| TC-IC-051 | Đạt | `tests/integration/stocktake-finalization.test.ts` — “enforces finalized stocktake immutability in PostgreSQL and permits an audited note edit”; `tests/integration/stocktake-finalization.test.ts` — “distinguishes zero from uncounted and lets only the creator or Admin cancel without stock writes”; tiêu chí: Yêu cầu hủy BALANCED qua UI hoặc API; Bị chặn, không thay đổi phiếu/tồn/giá vốn |
 
 ## Thiết lập Hàng hóa
 
@@ -519,125 +544,125 @@ Ngày 23/12/2026. Đây là sổ truy vết, không phải biên bản nghiệm 
 
 | Mã AC / TC | Kết quả | Bằng chứng / phần còn mở |
 |---|---|---|
-| AC-SGO-001 | Đạt phần local | Hồi quy 148 goods-settings/catalog-settings/units/attributes + quyền Staff; xem goods-settings-checklist, TC-SGO-X10 còn mở. |
-| AC-SGO-002 | Đạt phần local | Hồi quy 148 goods-settings/catalog-settings/units/attributes + quyền Staff; xem goods-settings-checklist, TC-SGO-X10 còn mở. |
-| AC-SGO-003 | Đạt phần local | Hồi quy 148 goods-settings/catalog-settings/units/attributes + quyền Staff; xem goods-settings-checklist, TC-SGO-X10 còn mở. |
-| AC-SGO-004 | Đạt phần local | Hồi quy 148 goods-settings/catalog-settings/units/attributes + quyền Staff; xem goods-settings-checklist, TC-SGO-X10 còn mở. |
-| AC-SGO-005 | Đạt phần local | Hồi quy 148 goods-settings/catalog-settings/units/attributes + quyền Staff; xem goods-settings-checklist, TC-SGO-X10 còn mở. |
-| AC-SGO-006 | Đạt phần local | Hồi quy 148 goods-settings/catalog-settings/units/attributes + quyền Staff; xem goods-settings-checklist, TC-SGO-X10 còn mở. |
-| AC-SGO-007 | Đạt phần local | Hồi quy 148 goods-settings/catalog-settings/units/attributes + quyền Staff; xem goods-settings-checklist, TC-SGO-X10 còn mở. |
-| AC-SGO-008 | Đạt phần local | Hồi quy 148 goods-settings/catalog-settings/units/attributes + quyền Staff; xem goods-settings-checklist, TC-SGO-X10 còn mở. |
-| AC-SGO-009 | Đạt phần local | Hồi quy 148 goods-settings/catalog-settings/units/attributes + quyền Staff; xem goods-settings-checklist, TC-SGO-X10 còn mở. |
-| AC-SGO-010 | Đạt phần local | Hồi quy 148 goods-settings/catalog-settings/units/attributes + quyền Staff; xem goods-settings-checklist, TC-SGO-X10 còn mở. |
-| AC-SGO-011 | Đạt phần local | Hồi quy 148 goods-settings/catalog-settings/units/attributes + quyền Staff; xem goods-settings-checklist, TC-SGO-X10 còn mở. |
-| AC-SGO-012 | Đạt phần local | Hồi quy 148 goods-settings/catalog-settings/units/attributes + quyền Staff; xem goods-settings-checklist, TC-SGO-X10 còn mở. |
-| AC-SGO-013 | Đạt phần local | Hồi quy 148 goods-settings/catalog-settings/units/attributes + quyền Staff; xem goods-settings-checklist, TC-SGO-X10 còn mở. |
-| AC-SGO-014 | Đạt phần local | Hồi quy 148 goods-settings/catalog-settings/units/attributes + quyền Staff; xem goods-settings-checklist, TC-SGO-X10 còn mở. |
-| AC-SGO-015 | Đạt phần local | Hồi quy 148 goods-settings/catalog-settings/units/attributes + quyền Staff; xem goods-settings-checklist, TC-SGO-X10 còn mở. |
-| AC-SGO-016 | Đạt phần local | Hồi quy 148 goods-settings/catalog-settings/units/attributes + quyền Staff; xem goods-settings-checklist, TC-SGO-X10 còn mở. |
-| AC-SGO-017 | Đạt phần local | Hồi quy 148 goods-settings/catalog-settings/units/attributes + quyền Staff; xem goods-settings-checklist, TC-SGO-X10 còn mở. |
-| AC-SGO-018 | Đạt phần local | Hồi quy 148 goods-settings/catalog-settings/units/attributes + quyền Staff; xem goods-settings-checklist, TC-SGO-X10 còn mở. |
-| AC-SGO-019 | Đạt phần local | Hồi quy 148 goods-settings/catalog-settings/units/attributes + quyền Staff; xem goods-settings-checklist, TC-SGO-X10 còn mở. |
-| AC-SGO-020 | Đạt phần local | Hồi quy 148 goods-settings/catalog-settings/units/attributes + quyền Staff; xem goods-settings-checklist, TC-SGO-X10 còn mở. |
-| AC-SGO-021 | Đạt phần local | Hồi quy 148 goods-settings/catalog-settings/units/attributes + quyền Staff; xem goods-settings-checklist, TC-SGO-X10 còn mở. |
-| AC-SGO-022 | Đạt phần local | Hồi quy 148 goods-settings/catalog-settings/units/attributes + quyền Staff; xem goods-settings-checklist, TC-SGO-X10 còn mở. |
-| AC-SGO-023 | Đạt phần local | Hồi quy 148 goods-settings/catalog-settings/units/attributes + quyền Staff; xem goods-settings-checklist, TC-SGO-X10 còn mở. |
-| AC-SGO-024 | Đạt phần local | Hồi quy 148 goods-settings/catalog-settings/units/attributes + quyền Staff; xem goods-settings-checklist, TC-SGO-X10 còn mở. |
-| AC-SGO-025 | Đạt phần local | Hồi quy 148 goods-settings/catalog-settings/units/attributes + quyền Staff; xem goods-settings-checklist, TC-SGO-X10 còn mở. |
-| AC-SGO-026 | Đạt phần local | Hồi quy 148 goods-settings/catalog-settings/units/attributes + quyền Staff; xem goods-settings-checklist, TC-SGO-X10 còn mở. |
-| AC-SGO-027 | Đạt phần local | Hồi quy 148 goods-settings/catalog-settings/units/attributes + quyền Staff; xem goods-settings-checklist, TC-SGO-X10 còn mở. |
-| AC-SGO-028 | Đạt phần local | Hồi quy 148 goods-settings/catalog-settings/units/attributes + quyền Staff; xem goods-settings-checklist, TC-SGO-X10 còn mở. |
-| AC-SGO-029 | Đạt phần local | Hồi quy 148 goods-settings/catalog-settings/units/attributes + quyền Staff; xem goods-settings-checklist, TC-SGO-X10 còn mở. |
-| AC-SGO-030 | Đạt phần local | Hồi quy 148 goods-settings/catalog-settings/units/attributes + quyền Staff; xem goods-settings-checklist, TC-SGO-X10 còn mở. |
-| AC-SGO-031 | Đạt phần local | Hồi quy 148 goods-settings/catalog-settings/units/attributes + quyền Staff; xem goods-settings-checklist, TC-SGO-X10 còn mở. |
-| AC-SGO-032 | Đạt phần local | Hồi quy 148 goods-settings/catalog-settings/units/attributes + quyền Staff; xem goods-settings-checklist, TC-SGO-X10 còn mở. |
-| AC-SGO-033 | Đạt phần local | Hồi quy 148 goods-settings/catalog-settings/units/attributes + quyền Staff; xem goods-settings-checklist, TC-SGO-X10 còn mở. |
-| AC-SGO-034 | Đạt phần local | Hồi quy 148 goods-settings/catalog-settings/units/attributes + quyền Staff; xem goods-settings-checklist, TC-SGO-X10 còn mở. |
-| AC-SGO-035 | Đạt phần local | Hồi quy 148 goods-settings/catalog-settings/units/attributes + quyền Staff; xem goods-settings-checklist, TC-SGO-X10 còn mở. |
-| AC-SGO-036 | Đạt phần local | Hồi quy 148 goods-settings/catalog-settings/units/attributes + quyền Staff; xem goods-settings-checklist, TC-SGO-X10 còn mở. |
-| AC-SGO-037 | Đạt phần local | Hồi quy 148 goods-settings/catalog-settings/units/attributes + quyền Staff; xem goods-settings-checklist, TC-SGO-X10 còn mở. |
-| AC-SGO-038 | Đạt phần local | Hồi quy 148 goods-settings/catalog-settings/units/attributes + quyền Staff; xem goods-settings-checklist, TC-SGO-X10 còn mở. |
-| AC-SGO-039 | Đạt phần local | Hồi quy 148 goods-settings/catalog-settings/units/attributes + quyền Staff; xem goods-settings-checklist, TC-SGO-X10 còn mở. |
-| AC-SGO-040 | Đạt phần local | Hồi quy 148 goods-settings/catalog-settings/units/attributes + quyền Staff; xem goods-settings-checklist, TC-SGO-X10 còn mở. |
-| AC-SGO-041 | Đạt phần local | Hồi quy 148 goods-settings/catalog-settings/units/attributes + quyền Staff; xem goods-settings-checklist, TC-SGO-X10 còn mở. |
-| AC-SGO-042 | Đạt phần local | Hồi quy 148 goods-settings/catalog-settings/units/attributes + quyền Staff; xem goods-settings-checklist, TC-SGO-X10 còn mở. |
-| AC-SGO-043 | Đạt phần local | Hồi quy 148 goods-settings/catalog-settings/units/attributes + quyền Staff; xem goods-settings-checklist, TC-SGO-X10 còn mở. |
-| AC-SGO-044 | Đạt phần local | Hồi quy 148 goods-settings/catalog-settings/units/attributes + quyền Staff; xem goods-settings-checklist, TC-SGO-X10 còn mở. |
-| AC-SGO-045 | Đạt phần local | Hồi quy 148 goods-settings/catalog-settings/units/attributes + quyền Staff; xem goods-settings-checklist, TC-SGO-X10 còn mở. |
-| AC-SGO-046 | Đạt phần local | Hồi quy 148 goods-settings/catalog-settings/units/attributes + quyền Staff; xem goods-settings-checklist, TC-SGO-X10 còn mở. |
-| AC-SGO-047 | Đạt phần local | Hồi quy 148 goods-settings/catalog-settings/units/attributes + quyền Staff; xem goods-settings-checklist, TC-SGO-X10 còn mở. |
-| AC-SGO-048 | Đạt phần local | Hồi quy 148 goods-settings/catalog-settings/units/attributes + quyền Staff; xem goods-settings-checklist, TC-SGO-X10 còn mở. |
-| AC-SGO-049 | Đạt phần local | Hồi quy 148 goods-settings/catalog-settings/units/attributes + quyền Staff; xem goods-settings-checklist, TC-SGO-X10 còn mở. |
-| AC-SGO-050 | Đạt phần local | Hồi quy 148 goods-settings/catalog-settings/units/attributes + quyền Staff; xem goods-settings-checklist, TC-SGO-X10 còn mở. |
-| AC-SGO-051 | Đạt phần local | Hồi quy 148 goods-settings/catalog-settings/units/attributes + quyền Staff; xem goods-settings-checklist, TC-SGO-X10 còn mở. |
-| AC-SGO-052 | Đạt phần local | Hồi quy 148 goods-settings/catalog-settings/units/attributes + quyền Staff; xem goods-settings-checklist, TC-SGO-X10 còn mở. |
-| AC-SGO-053 | Đạt phần local | Hồi quy 148 goods-settings/catalog-settings/units/attributes + quyền Staff; xem goods-settings-checklist, TC-SGO-X10 còn mở. |
-| AC-SGO-054 | Đạt phần local | Hồi quy 148 goods-settings/catalog-settings/units/attributes + quyền Staff; xem goods-settings-checklist, TC-SGO-X10 còn mở. |
-| AC-SGO-055 | Đạt phần local | Hồi quy 148 goods-settings/catalog-settings/units/attributes + quyền Staff; xem goods-settings-checklist, TC-SGO-X10 còn mở. |
-| AC-SGO-056 | Đạt phần local | Hồi quy 148 goods-settings/catalog-settings/units/attributes + quyền Staff; xem goods-settings-checklist, TC-SGO-X10 còn mở. |
-| AC-SGO-057 | Đạt phần local | Hồi quy 148 goods-settings/catalog-settings/units/attributes + quyền Staff; xem goods-settings-checklist, TC-SGO-X10 còn mở. |
-| AC-SGO-058 | Đạt phần local | Hồi quy 148 goods-settings/catalog-settings/units/attributes + quyền Staff; xem goods-settings-checklist, TC-SGO-X10 còn mở. |
-| AC-SGO-059 | Đạt phần local | Hồi quy 148 goods-settings/catalog-settings/units/attributes + quyền Staff; xem goods-settings-checklist, TC-SGO-X10 còn mở. |
-| AC-SGO-060 | Đạt phần local | Hồi quy 148 goods-settings/catalog-settings/units/attributes + quyền Staff; xem goods-settings-checklist, TC-SGO-X10 còn mở. |
-| AC-SGO-061 | Đạt phần local | Hồi quy 148 goods-settings/catalog-settings/units/attributes + quyền Staff; xem goods-settings-checklist, TC-SGO-X10 còn mở. |
-| AC-SGO-062 | Đạt phần local | Hồi quy 148 goods-settings/catalog-settings/units/attributes + quyền Staff; xem goods-settings-checklist, TC-SGO-X10 còn mở. |
-| AC-SGO-063 | Đạt phần local | Hồi quy 148 goods-settings/catalog-settings/units/attributes + quyền Staff; xem goods-settings-checklist, TC-SGO-X10 còn mở. |
-| AC-SGO-064 | Đạt phần local | Hồi quy 148 goods-settings/catalog-settings/units/attributes + quyền Staff; xem goods-settings-checklist, TC-SGO-X10 còn mở. |
-| AC-SGO-065 | Đạt phần local | Hồi quy 148 goods-settings/catalog-settings/units/attributes + quyền Staff; xem goods-settings-checklist, TC-SGO-X10 còn mở. |
-| AC-SGO-066 | Đạt phần local | Hồi quy 148 goods-settings/catalog-settings/units/attributes + quyền Staff; xem goods-settings-checklist, TC-SGO-X10 còn mở. |
-| AC-SGO-067 | Đạt phần local | Hồi quy 148 goods-settings/catalog-settings/units/attributes + quyền Staff; xem goods-settings-checklist, TC-SGO-X10 còn mở. |
-| AC-SGO-068 | Đạt phần local | Hồi quy 148 goods-settings/catalog-settings/units/attributes + quyền Staff; xem goods-settings-checklist, TC-SGO-X10 còn mở. |
-| AC-SGO-069 | Đạt phần local | Hồi quy 148 goods-settings/catalog-settings/units/attributes + quyền Staff; xem goods-settings-checklist, TC-SGO-X10 còn mở. |
-| AC-SGO-070 | Đạt phần local | Hồi quy 148 goods-settings/catalog-settings/units/attributes + quyền Staff; xem goods-settings-checklist, TC-SGO-X10 còn mở. |
-| AC-SGO-071 | Đạt phần local | Hồi quy 148 goods-settings/catalog-settings/units/attributes + quyền Staff; xem goods-settings-checklist, TC-SGO-X10 còn mở. |
-| AC-SGO-072 | Đạt phần local | Hồi quy 148 goods-settings/catalog-settings/units/attributes + quyền Staff; xem goods-settings-checklist, TC-SGO-X10 còn mở. |
-| AC-SGO-073 | Đạt phần local | Hồi quy 148 goods-settings/catalog-settings/units/attributes + quyền Staff; xem goods-settings-checklist, TC-SGO-X10 còn mở. |
-| AC-SGO-074 | Đạt phần local | Hồi quy 148 goods-settings/catalog-settings/units/attributes + quyền Staff; xem goods-settings-checklist, TC-SGO-X10 còn mở. |
-| AC-SGO-075 | Đạt phần local | Hồi quy 148 goods-settings/catalog-settings/units/attributes + quyền Staff; xem goods-settings-checklist, TC-SGO-X10 còn mở. |
-| AC-SGO-076 | Đạt phần local | Hồi quy 148 goods-settings/catalog-settings/units/attributes + quyền Staff; xem goods-settings-checklist, TC-SGO-X10 còn mở. |
-| AC-SGO-077 | Đạt phần local | Hồi quy 148 goods-settings/catalog-settings/units/attributes + quyền Staff; xem goods-settings-checklist, TC-SGO-X10 còn mở. |
-| AC-SGO-078 | Đạt phần local | Hồi quy 148 goods-settings/catalog-settings/units/attributes + quyền Staff; xem goods-settings-checklist, TC-SGO-X10 còn mở. |
-| AC-SGO-079 | Đạt phần local | Hồi quy 148 goods-settings/catalog-settings/units/attributes + quyền Staff; xem goods-settings-checklist, TC-SGO-X10 còn mở. |
-| AC-SGO-080 | Đạt phần local | Hồi quy 148 goods-settings/catalog-settings/units/attributes + quyền Staff; xem goods-settings-checklist, TC-SGO-X10 còn mở. |
-| AC-SGO-081 | Đạt phần local | Hồi quy 148 goods-settings/catalog-settings/units/attributes + quyền Staff; xem goods-settings-checklist, TC-SGO-X10 còn mở. |
-| AC-SGO-082 | Đạt phần local | Hồi quy 148 goods-settings/catalog-settings/units/attributes + quyền Staff; xem goods-settings-checklist, TC-SGO-X10 còn mở. |
-| AC-SGO-083 | Đạt phần local | Hồi quy 148 goods-settings/catalog-settings/units/attributes + quyền Staff; xem goods-settings-checklist, TC-SGO-X10 còn mở. |
-| AC-SGO-084 | Đạt phần local | Hồi quy 148 goods-settings/catalog-settings/units/attributes + quyền Staff; xem goods-settings-checklist, TC-SGO-X10 còn mở. |
-| AC-SGO-085 | Đạt phần local | Hồi quy 148 goods-settings/catalog-settings/units/attributes + quyền Staff; xem goods-settings-checklist, TC-SGO-X10 còn mở. |
-| AC-SGO-086 | Đạt phần local | Hồi quy 148 goods-settings/catalog-settings/units/attributes + quyền Staff; xem goods-settings-checklist, TC-SGO-X10 còn mở. |
-| AC-SGO-087 | Đạt phần local | Hồi quy 148 goods-settings/catalog-settings/units/attributes + quyền Staff; xem goods-settings-checklist, TC-SGO-X10 còn mở. |
-| AC-SGO-088 | Đạt phần local | Hồi quy 148 goods-settings/catalog-settings/units/attributes + quyền Staff; xem goods-settings-checklist, TC-SGO-X10 còn mở. |
-| AC-SGO-089 | Đạt phần local | Hồi quy 148 goods-settings/catalog-settings/units/attributes + quyền Staff; xem goods-settings-checklist, TC-SGO-X10 còn mở. |
-| AC-SGO-090 | Đạt phần local | Hồi quy 148 goods-settings/catalog-settings/units/attributes + quyền Staff; xem goods-settings-checklist, TC-SGO-X10 còn mở. |
-| AC-SGO-091 | Đạt phần local | Hồi quy 148 goods-settings/catalog-settings/units/attributes + quyền Staff; xem goods-settings-checklist, TC-SGO-X10 còn mở. |
-| AC-SGO-092 | Đạt phần local | Hồi quy 148 goods-settings/catalog-settings/units/attributes + quyền Staff; xem goods-settings-checklist, TC-SGO-X10 còn mở. |
-| AC-SGO-093 | Đạt phần local | Hồi quy 148 goods-settings/catalog-settings/units/attributes + quyền Staff; xem goods-settings-checklist, TC-SGO-X10 còn mở. |
-| AC-SGO-094 | Đạt phần local | Hồi quy 148 goods-settings/catalog-settings/units/attributes + quyền Staff; xem goods-settings-checklist, TC-SGO-X10 còn mở. |
-| AC-SGO-095 | Đạt phần local | Hồi quy 148 goods-settings/catalog-settings/units/attributes + quyền Staff; xem goods-settings-checklist, TC-SGO-X10 còn mở. |
-| AC-SGO-096 | Đạt phần local | Hồi quy 148 goods-settings/catalog-settings/units/attributes + quyền Staff; xem goods-settings-checklist, TC-SGO-X10 còn mở. |
-| AC-SGO-097 | Đạt phần local | Hồi quy 148 goods-settings/catalog-settings/units/attributes + quyền Staff; xem goods-settings-checklist, TC-SGO-X10 còn mở. |
-| AC-SGO-098 | Đạt phần local | Hồi quy 148 goods-settings/catalog-settings/units/attributes + quyền Staff; xem goods-settings-checklist, TC-SGO-X10 còn mở. |
-| AC-SGO-099 | Đạt phần local | Hồi quy 148 goods-settings/catalog-settings/units/attributes + quyền Staff; xem goods-settings-checklist, TC-SGO-X10 còn mở. |
-| AC-SGO-100 | Đạt phần local | Hồi quy 148 goods-settings/catalog-settings/units/attributes + quyền Staff; xem goods-settings-checklist, TC-SGO-X10 còn mở. |
-| AC-SGO-101 | Đạt phần local | Hồi quy 148 goods-settings/catalog-settings/units/attributes + quyền Staff; xem goods-settings-checklist, TC-SGO-X10 còn mở. |
-| AC-SGO-102 | Đạt phần local | Hồi quy 148 goods-settings/catalog-settings/units/attributes + quyền Staff; xem goods-settings-checklist, TC-SGO-X10 còn mở. |
-| AC-SGO-103 | Đạt phần local | Hồi quy 148 goods-settings/catalog-settings/units/attributes + quyền Staff; xem goods-settings-checklist, TC-SGO-X10 còn mở. |
-| AC-SGO-104 | Đạt phần local | Hồi quy 148 goods-settings/catalog-settings/units/attributes + quyền Staff; xem goods-settings-checklist, TC-SGO-X10 còn mở. |
-| AC-SGO-105 | Đạt phần local | Hồi quy 148 goods-settings/catalog-settings/units/attributes + quyền Staff; xem goods-settings-checklist, TC-SGO-X10 còn mở. |
+| AC-SGO-001 | Đạt | `tests/ui/goods-settings.spec.ts` — “SGO001 Staff with product creation access cannot enter settings”; tiêu chí: Chỉ chủ shop (Admin) được truy cập Thiết lập Hàng hóa. |
+| AC-SGO-002 | Đạt | `tests/ui/goods-settings.spec.ts` — “SGO002–007, 009–010 Admin opens settings, searches and returns from units”; `tests/ui/goods-settings.spec.ts` — “SGO002 Admin can reach goods settings from prices and stocktakes”; tiêu chí: Nút bánh răng tại các trang nghiệp vụ Hàng hóa điều hướng đến thiết lập tương ứng. |
+| AC-SGO-003 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Giữ bố cục sidebar bên trái, nội dung ở giữa và mục lục điều hướng bên phải.. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| AC-SGO-004 | Đạt | `tests/ui/goods-settings.spec.ts` — “SGO004–006 compact navigation and scroll tracking”; `tests/ui/goods-settings.spec.ts` — “SGO006, SGO008 keyboard search and first brand creation”; tiêu chí: Mục lục bên phải tự cập nhật theo vị trí cuộn trang. |
+| AC-SGO-005 | Đạt | `tests/ui/goods-settings.spec.ts` — “SGO004–006 compact navigation and scroll tracking”; `tests/ui/goods-settings.spec.ts` — “SGO006, SGO008 keyboard search and first brand creation”; tiêu chí: Thanh tìm kiếm hỗ trợ tiếng Việt có dấu và không dấu. |
+| AC-SGO-006 | Đạt | `tests/ui/goods-settings.spec.ts` — “SGO004–006 compact navigation and scroll tracking”; `tests/ui/goods-settings.spec.ts` — “SGO006, SGO008 keyboard search and first brand creation”; tiêu chí: Kết quả tìm kiếm cho phép điều hướng trực tiếp đến chức năng thiết lập tương ứng. |
+| AC-SGO-007 | Đạt | `tests/ui/goods-settings.spec.ts` — “SGO007–008 counts entries instead of SKUs and handles empty or unavailable catalogs”; tiêu chí: Hiển thị số lượng đơn vị tính, thuộc tính, nhóm hàng, thương hiệu và vị trí hiện có. |
+| AC-SGO-008 | Đạt | `tests/ui/goods-settings.spec.ts` — “SGO007–008 counts entries instead of SKUs and handles empty or unavailable catalogs”; tiêu chí: Khi chưa có dữ liệu, hiển thị trạng thái trống và nút tạo mới tương ứng. |
+| AC-SGO-009 | Đạt | `tests/ui/goods-settings.spec.ts` — “SGO002–007, 009–010 Admin opens settings, searches and returns from units”; tiêu chí: Giữ nút quay lại từ các trang danh mục con về Thiết lập Hàng hóa. |
+| AC-SGO-010 | Đạt | `tests/ui/goods-settings.spec.ts` — “SGO002–007, 009–010 Admin opens settings, searches and returns from units”; tiêu chí: Bỏ quảng cáo, hotline KiotViet, thông báo dùng thử và liên kết hướng dẫn của KiotViet. |
+| AC-SGO-011 | Đạt | `tests/ui/goods-settings.spec.ts` — “SGO011–015 barcode stays optional without a global switch or automatic suggestions”; tiêu chí: Mã vạch hàng hóa luôn được hỗ trợ, không có công tắc tắt toàn hệ thống. |
+| AC-SGO-012 | Đạt | `tests/ui/goods-settings.spec.ts` — “SGO011–015 barcode stays optional without a global switch or automatic suggestions”; tiêu chí: Không bắt buộc mọi SKU phải có mã vạch. |
+| AC-SGO-013 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Giữ quy tắc kiểm tra trùng mã vạch đã chốt trong module Hàng hóa.. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| AC-SGO-014 | Đạt | `tests/ui/goods-settings.spec.ts` — “SGO011–015 barcode stays optional without a global switch or automatic suggestions”; tiêu chí: Bỏ chức năng tự động gợi ý tên, mã, mô tả và hình ảnh từ cơ sở dữ liệu KiotViet. |
+| AC-SGO-015 | Đạt | `tests/ui/goods-settings.spec.ts` — “SGO011–015 barcode stays optional without a global switch or automatic suggestions”; tiêu chí: Không xây dựng thêm hệ thống AI gợi ý thông tin hàng hóa trong phạm vi hiện tại. |
+| AC-SGO-016 | Đạt | `tests/ui/units.spec.ts` — “an admin manages units and assigns an existing SKU without changing the stock”; tiêu chí: Giữ trang quản lý danh mục đơn vị tính. |
+| AC-SGO-017 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Đơn vị tính luôn được hỗ trợ, không cho tắt toàn hệ thống.. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| AC-SGO-018 | Đạt | `tests/ui/units.spec.ts` — “an admin manages units and assigns an existing SKU without changing the stock”; tiêu chí: Bổ sung nút + Tạo đơn vị tính ngay tại trang này. |
+| AC-SGO-019 | Đạt | `tests/ui/units.spec.ts` — “an admin manages units and assigns an existing SKU without changing the stock”; tiêu chí: Form tạo gồm tên đơn vị tính, Bỏ qua và Lưu. |
+| AC-SGO-020 | Đạt | `tests/integration/units.test.ts` — “serializes competing names and competing assignments”; `tests/unit/units.test.ts` — “normalizes whitespace and composed Vietnamese text while preserving display case”; `tests/unit/units.test.ts` — “rejects blank or oversized names after normalization”; tiêu chí: Tên đơn vị tính bắt buộc, không trùng sau khi chuẩn hóa khoảng trắng và chữ hoa/thường. |
+| AC-SGO-021 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Danh sách hiển thị tên đơn vị tính, số hàng hóa đang sử dụng và thao tác.. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| AC-SGO-022 | Đạt | `tests/ui/units.spec.ts` — “an admin manages units and assigns an existing SKU without changing the stock”; tiêu chí: Cho phép chỉnh sửa tên đơn vị tính, giữ nguyên ID liên kết. |
+| AC-SGO-023 | Đạt | `tests/integration/units.test.ts` — “either assigns the unit or deletes it without leaving an invalid reference”; tiêu chí: Chỉ cho xóa đơn vị tính chưa được tham chiếu bởi hàng hóa hoặc giao dịch. |
+| AC-SGO-024 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Hệ số quy đổi được thiết lập tại từng hàng hóa, không đặt chung cho toàn bộ đơn vị tính.. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| AC-SGO-025 | Đạt | `tests/integration/units.test.ts` — “preserves existing SKUs, stock and documents through migration, assignment and rename”; `tests/integration/catalog-settings-http.test.ts` — “manages conversion units with separate sales controls and preserves receipt snapshots”; tiêu chí: Không thay đổi hệ số quy đổi, số lượng tồn kho hoặc dữ liệu chứng từ khi đổi tên đơn vị tính. |
+| AC-SGO-026 | Đạt | `tests/ui/attributes.spec.ts` — “an admin navigates to attributes, searches, renames, and handles a referenced attribute”; tiêu chí: Giữ trang quản lý thuộc tính. |
+| AC-SGO-027 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Thuộc tính luôn được hỗ trợ nhưng không bắt buộc sử dụng cho mọi sản phẩm.. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| AC-SGO-028 | Đạt | `tests/ui/attributes.spec.ts` — “an admin navigates to attributes, searches, renames, and handles a referenced attribute”; tiêu chí: Giữ nút Tạo thuộc tính. |
+| AC-SGO-029 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Form tạo thuộc tính chỉ yêu cầu tên thuộc tính như ảnh 4.. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| AC-SGO-030 | Đạt | `tests/integration/attributes.test.ts` — “normalizes competing names and audits only successful changes”; tiêu chí: Không cho tạo thuộc tính trùng tên. |
+| AC-SGO-031 | Đạt | `tests/ui/attributes.spec.ts` — “an admin navigates to attributes, searches, renames, and handles a referenced attribute”; tiêu chí: Cho phép tìm kiếm và chỉnh sửa tên thuộc tính. |
+| AC-SGO-032 | Đạt | `tests/integration/catalog-settings-http.test.ts` — “SGO032 patches one variant over HTTP and exposes the updated value under the same catalog ID”; `tests/ui/product-edit.spec.ts` — “edits only one loaded variant value and retains the draft on a duplicate response”; tiêu chí: Giá trị thuộc tính được khai báo khi tạo hoặc chỉnh sửa hàng hóa. |
+| AC-SGO-033 | Đạt | `tests/integration/attributes.test.ts` — “keeps SKU values intact across rename and rejects deletion of a referenced attribute”; tiêu chí: Đổi tên thuộc tính không làm thay đổi SKU, mã vạch, giá bán hoặc tồn kho. |
+| AC-SGO-034 | Đạt | `tests/integration/attributes.test.ts` — “keeps SKU values intact across rename and rejects deletion of a referenced attribute”; tiêu chí: Chỉ cho xóa thuộc tính chưa được sử dụng hoặc tham chiếu trong giao dịch. |
+| AC-SGO-035 | Đạt | `tests/integration/attributes.test.ts` — “keeps SKU values intact across rename and rejects deletion of a referenced attribute”; tiêu chí: Không tự động tạo, gộp hoặc xóa biến thể SKU khi chỉnh sửa danh mục thuộc tính. |
+| AC-SGO-036 | Đạt | `tests/ui/catalog-management.spec.ts` — “SGO036–050 manages a category tree, direct counts, and same-parent order”; tiêu chí: Giữ mô hình nhóm hàng dạng cây cha – con. |
+| AC-SGO-037 | Đạt | `tests/ui/catalog-management.spec.ts` — “SGO036–050 manages a category tree, direct counts, and same-parent order”; tiêu chí: Cho phép mở rộng và thu gọn nhóm cha. |
+| AC-SGO-038 | Đạt | `tests/ui/catalog-management.spec.ts` — “SGO036–050 manages a category tree, direct counts, and same-parent order”; tiêu chí: Danh sách gồm Tên nhóm hàng, SL hàng hóa và Thao tác. |
+| AC-SGO-039 | Đạt | `tests/ui/catalog-management.spec.ts` — “SGO036–050 manages a category tree, direct counts, and same-parent order”; tiêu chí: SL hàng hóa tính theo hàng hóa được gán trực tiếp vào nhóm, không cộng nhóm con. Dùng thống nhất quy ước đếm của module Hàng hóa. |
+| AC-SGO-040 | Đạt | `tests/ui/catalog-management.spec.ts` — “SGO036–050 manages a category tree, direct counts, and same-parent order”; tiêu chí: Form tạo nhóm hàng gồm Tên nhóm hàng và Nhóm cha. |
+| AC-SGO-041 | Đạt | `tests/ui/catalog-management.spec.ts` — “SGO036–050 manages a category tree, direct counts, and same-parent order”; tiêu chí: Không chọn nhóm cha thì tạo nhóm cấp cao nhất. |
+| AC-SGO-042 | Đạt | `tests/integration/catalog-settings-http.test.ts` — “normalizes names, checks parent references and blocks cycles even on concurrent writes”; `tests/ui/catalog-management.spec.ts` — “SGO036–050 manages a category tree, direct counts, and same-parent order”; tiêu chí: Tên nhóm hàng bắt buộc và không trùng trong cùng một cấp, cùng nhóm cha. |
+| AC-SGO-043 | Đạt | `tests/integration/catalog-settings-http.test.ts` — “normalizes names, checks parent references and blocks cycles even on concurrent writes”; `tests/ui/catalog-management.spec.ts` — “SGO036–050 manages a category tree, direct counts, and same-parent order”; tiêu chí: Cho phép chỉnh sửa tên và thay đổi nhóm cha. |
+| AC-SGO-044 | Đạt | `tests/integration/catalog-settings-http.test.ts` — “normalizes names, checks parent references and blocks cycles even on concurrent writes”; `tests/ui/catalog-management.spec.ts` — “SGO036–050 manages a category tree, direct counts, and same-parent order”; tiêu chí: Không cho chọn chính nó hoặc nhóm con của nó làm nhóm cha, tránh vòng lặp. |
+| AC-SGO-045 | Đạt | `tests/ui/catalog-management.spec.ts` — “SGO036–050 manages a category tree, direct counts, and same-parent order”; tiêu chí: Giữ popup Đổi thứ tự hiển thị nhóm hàng. |
+| AC-SGO-046 | Đạt | `tests/ui/catalog-management.spec.ts` — “SGO036–050 manages a category tree, direct counts, and same-parent order”; tiêu chí: Cho phép kéo thả để thay đổi thứ tự các nhóm cùng cấp. |
+| AC-SGO-047 | Đạt | `tests/ui/catalog-management.spec.ts` — “SGO036–050 manages a category tree, direct counts, and same-parent order”; tiêu chí: Kéo thả chỉ thay đổi thứ tự, không tự động thay đổi nhóm cha. |
+| AC-SGO-048 | Đạt | `tests/integration/catalog-settings-http.test.ts` — “reorders only siblings and shares that order with the product-catalog filter”; tiêu chí: Thứ tự hiển thị được áp dụng thống nhất tại các bộ lọc nhóm hàng trên toàn hệ thống. |
+| AC-SGO-049 | Đạt | `tests/integration/catalog-settings-http.test.ts` — “counts only direct visible SKUs; never deletes referenced items and audits changes”; `tests/integration/catalog-settings-http.test.ts` — “SGO037–066 preserves stock and receipt snapshots when catalog labels change or unused rows are deleted”; tiêu chí: Không cho xóa nhóm đang chứa hàng hóa hoặc có nhóm con. |
+| AC-SGO-050 | Đạt | `tests/integration/catalog-settings-http.test.ts` — “counts only direct visible SKUs; never deletes referenced items and audits changes”; `tests/integration/catalog-settings-http.test.ts` — “SGO037–066 preserves stock and receipt snapshots when catalog labels change or unused rows are deleted”; tiêu chí: Xóa nhóm không được dẫn đến xóa hàng hóa, SKU, tồn kho hoặc chứng từ liên quan. |
+| AC-SGO-051 | Đạt | `tests/ui/goods-settings.spec.ts` — “SGO006, SGO008 keyboard search and first brand creation”; `tests/ui/catalog-management.spec.ts` — “SGO051–066 searches and manages thương hiệu”; `tests/integration/catalog-settings-http.test.ts` — “SGO037–066 preserves stock and receipt snapshots when catalog labels change or unused rows are deleted”; tiêu chí: Giữ trang quản lý thương hiệu. |
+| AC-SGO-052 | Đạt | `tests/ui/goods-settings.spec.ts` — “SGO006, SGO008 keyboard search and first brand creation”; `tests/ui/catalog-management.spec.ts` — “SGO051–066 searches and manages thương hiệu”; `tests/integration/catalog-settings-http.test.ts` — “SGO037–066 preserves stock and receipt snapshots when catalog labels change or unused rows are deleted”; tiêu chí: Form tạo thương hiệu gồm tên thương hiệu, Bỏ qua và Lưu. |
+| AC-SGO-053 | Đạt | `tests/ui/catalog-management.spec.ts` — “SGO051–066 searches and manages thương hiệu”; `tests/integration/catalog-settings-http.test.ts` — “SGO037–066 preserves stock and receipt snapshots when catalog labels change or unused rows are deleted”; tiêu chí: Tên thương hiệu bắt buộc và không được trùng. |
+| AC-SGO-054 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Danh sách gồm tên thương hiệu, số hàng hóa sử dụng và thao tác.. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| AC-SGO-055 | Đạt | `tests/ui/goods-settings.spec.ts` — “SGO006, SGO008 keyboard search and first brand creation”; `tests/ui/catalog-management.spec.ts` — “SGO051–066 searches and manages thương hiệu”; `tests/integration/catalog-settings-http.test.ts` — “SGO037–066 preserves stock and receipt snapshots when catalog labels change or unused rows are deleted”; tiêu chí: Cho phép tìm kiếm, tạo mới và chỉnh sửa thương hiệu. |
+| AC-SGO-056 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Mỗi hàng hóa được gán tối đa một thương hiệu theo baseline đã chốt.. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| AC-SGO-057 | Đạt | `tests/integration/catalog-settings-http.test.ts` — “SGO037–066 preserves stock and receipt snapshots when catalog labels change or unused rows are deleted”; `tests/ui/catalog-management.spec.ts` — “SGO051–066 searches and manages thương hiệu”; `tests/integration/catalog-settings-http.test.ts` — “SGO037–066 preserves stock and receipt snapshots when catalog labels change or unused rows are deleted”; tiêu chí: Không cho xóa thương hiệu đang được sử dụng. |
+| AC-SGO-058 | Đạt | `tests/integration/catalog-settings-http.test.ts` — “SGO037–066 preserves stock and receipt snapshots when catalog labels change or unused rows are deleted”; tiêu chí: Đổi tên thương hiệu cập nhật thông tin danh mục hiện tại, không thay đổi giá trị giao dịch lịch sử. |
+| AC-SGO-059 | Đạt | `tests/ui/catalog-management.spec.ts` — “SGO051–066 searches and manages vị trí”; `tests/integration/catalog-settings-http.test.ts` — “SGO037–066 preserves stock and receipt snapshots when catalog labels change or unused rows are deleted”; tiêu chí: Giữ chức năng quản lý vị trí lưu trữ. |
+| AC-SGO-060 | Đạt | `tests/ui/catalog-management.spec.ts` — “SGO051–066 searches and manages vị trí”; `tests/integration/catalog-settings-http.test.ts` — “SGO037–066 preserves stock and receipt snapshots when catalog labels change or unused rows are deleted”; tiêu chí: Form tạo vị trí gồm tên vị trí, Bỏ qua và Lưu. |
+| AC-SGO-061 | Đạt | `tests/ui/catalog-management.spec.ts` — “SGO051–066 searches and manages vị trí”; `tests/integration/catalog-settings-http.test.ts` — “SGO037–066 preserves stock and receipt snapshots when catalog labels change or unused rows are deleted”; tiêu chí: Tên vị trí bắt buộc và không được trùng. |
+| AC-SGO-062 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Danh sách gồm tên vị trí, số hàng hóa sử dụng và thao tác.. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| AC-SGO-063 | Đạt | `tests/ui/catalog-management.spec.ts` — “SGO051–066 searches and manages vị trí”; `tests/integration/catalog-settings-http.test.ts` — “SGO037–066 preserves stock and receipt snapshots when catalog labels change or unused rows are deleted”; tiêu chí: Cho phép tìm kiếm và chỉnh sửa vị trí. |
+| AC-SGO-064 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Một SKU có thể được gán nhiều vị trí trong cùng một kho.. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| AC-SGO-065 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Vị trí chỉ hỗ trợ tìm kiếm, sắp xếp và kiểm kê, không tạo tồn kho độc lập theo từng kệ.. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| AC-SGO-066 | Đạt | `tests/integration/catalog-settings-http.test.ts` — “SGO037–066 preserves stock and receipt snapshots when catalog labels change or unused rows are deleted”; `tests/ui/catalog-management.spec.ts` — “SGO051–066 searches and manages vị trí”; `tests/integration/catalog-settings-http.test.ts` — “SGO037–066 preserves stock and receipt snapshots when catalog labels change or unused rows are deleted”; tiêu chí: Không cho xóa vị trí đang được hàng hóa sử dụng. |
+| AC-SGO-067 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Chỉ sử dụng phương pháp giá vốn bình quân gia quyền di động đã chốt.. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| AC-SGO-068 | Đạt | `tests/ui/goods-settings.spec.ts` — “SGO067–087 shows read-only inventory policies and links to one transaction policy”; tiêu chí: Bỏ lựa chọn Giá vốn cố định. |
+| AC-SGO-069 | Đạt | `tests/ui/goods-settings.spec.ts` — “SGO067–087 shows read-only inventory policies and links to one transaction policy”; tiêu chí: Hiển thị phương pháp tính giá vốn dưới dạng thông tin chỉ đọc, kể cả đối với Admin. |
+| AC-SGO-070 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Việc tính lại giá vốn tuân theo nghiệp vụ kho đã đặc tả, không xử lý riêng tại trang Thiết lập.. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| AC-SGO-071 | Đạt | `tests/ui/goods-settings.spec.ts` — “SGO067–087 shows read-only inventory policies and links to one transaction policy”; tiêu chí: Không cho sửa trực tiếp giá vốn lịch sử từ trang Thiết lập. |
+| AC-SGO-072 | Đạt | `tests/integration/inventory-post.test.ts` — “SFB-01 permits one of two concurrent sales of the last two units”; `tests/ui/goods-settings.spec.ts` — “SGO067–087 shows read-only inventory policies and links to one transaction policy”; tiêu chí: Không cho bán hàng hoặc xuất hàng vượt số lượng tồn kho khả dụng. |
+| AC-SGO-073 | Đạt | `tests/integration/inventory-post.test.ts` — “SFB-01 permits one of two concurrent sales of the last two units”; `tests/ui/goods-settings.spec.ts` — “SGO067–087 shows read-only inventory policies and links to one transaction policy”; tiêu chí: Backend phải kiểm tra lại tồn kho trước khi xác nhận giao dịch, không chỉ kiểm tra trên giao diện. |
+| AC-SGO-074 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Phiếu đặt hàng không làm thay đổi tồn kho và không giữ hàng.. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| AC-SGO-075 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Quản lý theo lô và hạn sử dụng để Pending, chưa cho bật khi nghiệp vụ liên quan chưa được đặc tả đầy đủ.. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| AC-SGO-076 | Đạt | `tests/ui/goods-settings.spec.ts` — “SGO067–087 shows read-only inventory policies and links to one transaction policy”; tiêu chí: Bỏ bảo hành hàng hóa. |
+| AC-SGO-077 | Đạt | `tests/ui/goods-settings.spec.ts` — “SGO067–087 shows read-only inventory policies and links to one transaction policy”; tiêu chí: Bỏ bảo trì hàng hóa. |
+| AC-SGO-078 | Đạt | `tests/ui/goods-settings.spec.ts` — “SGO067–087 shows read-only inventory policies and links to one transaction policy”; tiêu chí: Bỏ yêu cầu sửa chữa. |
+| AC-SGO-079 | Đạt | `tests/ui/goods-settings.spec.ts` — “SGO067–087 shows read-only inventory policies and links to one transaction policy”; tiêu chí: Bỏ sản xuất hàng hóa. |
+| AC-SGO-080 | Đạt | `tests/ui/goods-settings.spec.ts` — “SGO067–087 shows read-only inventory policies and links to one transaction policy”; tiêu chí: Bỏ quản lý nguyên liệu và định mức sản xuất. |
+| AC-SGO-081 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Bỏ phân quyền nhân viên theo từng nhóm hàng.. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| AC-SGO-082 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Giữ phân quyền theo module và hành động nghiệp vụ tại Quản lý người dùng.. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| AC-SGO-083 | Đạt | `tests/ui/goods-settings.spec.ts` — “SGO067–087 shows read-only inventory policies and links to one transaction policy”; tiêu chí: Giữ mục Cho phép thay đổi thời gian giao dịch dưới dạng liên kết đến Thiết lập Đơn hàng. |
+| AC-SGO-084 | Đạt | `tests/ui/goods-settings.spec.ts` — “SGO067–087 shows read-only inventory policies and links to one transaction policy”; tiêu chí: Chỉ có một nơi định nghĩa chính sách thay đổi thời gian giao dịch, tránh cấu hình mâu thuẫn. |
+| AC-SGO-085 | Đạt | `tests/ui/goods-settings.spec.ts` — “SGO067–087 shows read-only inventory policies and links to one transaction policy”; tiêu chí: Hiển thị chính sách không cho xuất vượt tồn kho dưới dạng chỉ đọc. |
+| AC-SGO-086 | Đạt | `tests/ui/goods-settings.spec.ts` — “SGO067–087 shows read-only inventory policies and links to one transaction policy”; tiêu chí: Không tạo thêm cấu hình quản lý đa chi nhánh hoặc đa kho. |
+| AC-SGO-087 | Đạt | `tests/ui/goods-settings.spec.ts` — “SGO067–087 shows read-only inventory policies and links to one transaction policy”; tiêu chí: Không hiển thị các thiết lập chưa được hỗ trợ dưới dạng công tắc có thể bật. |
+| AC-SGO-088 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Các danh mục thiết lập là nguồn dữ liệu dùng chung duy nhất.. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| AC-SGO-089 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Không tạo bảng danh mục riêng cho từng module nghiệp vụ.. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| AC-SGO-090 | Đạt | `tests/ui/goods-settings.spec.ts` — “SGO090–091 quick creation refreshes another product dropdown in the same session”; tiêu chí: Sau khi tạo danh mục thành công, các dropdown liên quan phải nhận được dữ liệu mới. |
+| AC-SGO-091 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Tái sử dụng chức năng tạo nhanh danh mục tại form Hàng hóa theo quyền đã chốt, không cấp thêm quyền cho nhân viên.. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| AC-SGO-092 | Đạt | `tests/integration/attributes.test.ts` — “keeps SKU values intact across rename and rejects deletion of a referenced attribute”; `tests/integration/units.test.ts` — “preserves existing SKUs, stock and documents through migration, assignment and rename”; `tests/integration/catalog-settings-http.test.ts` — “SGO037–066 preserves stock and receipt snapshots when catalog labels change or unused rows are deleted”; tiêu chí: Khi chỉnh sửa danh mục, giữ nguyên ID nội bộ. |
+| AC-SGO-093 | Đạt | `tests/ui/catalog-management.spec.ts` — “SGO093–099 warns on draft dismissal, rejects normalized duplicates, and accepts one rapid submit”; `tests/integration/catalog-settings-http.test.ts` — “SGO X02/X03/X07/X09 races normalized creates, blocks a cycle and records audits without changing historical stock”; tiêu chí: Kiểm tra dữ liệu trùng lặp tại cả frontend và backend. |
+| AC-SGO-094 | Đạt | `tests/ui/catalog-management.spec.ts` — “SGO093–099 warns on draft dismissal, rejects normalized duplicates, and accepts one rapid submit”; `tests/integration/catalog-settings-http.test.ts` — “SGO X02/X03/X07/X09 races normalized creates, blocks a cycle and records audits without changing historical stock”; tiêu chí: Tự động loại bỏ khoảng trắng thừa khi nhập tên danh mục. |
+| AC-SGO-095 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Đề xuất giới hạn tên danh mục tối đa 100 ký tự.. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| AC-SGO-096 | Đạt | `tests/ui/catalog-management.spec.ts` — “SGO051–066 searches and manages thương hiệu”; `tests/ui/catalog-management.spec.ts` — “SGO051–066 searches and manages vị trí”; tiêu chí: Nút Lưu chỉ hoạt động khi dữ liệu hợp lệ. |
+| AC-SGO-097 | Đạt | `tests/ui/catalog-management.spec.ts` — “SGO093–099 warns on draft dismissal, rejects normalized duplicates, and accepts one rapid submit”; `tests/integration/catalog-settings-http.test.ts` — “SGO X02/X03/X07/X09 races normalized creates, blocks a cycle and records audits without changing historical stock”; tiêu chí: Nút Bỏ qua không làm thay đổi dữ liệu. |
+| AC-SGO-098 | Đạt | `tests/ui/catalog-management.spec.ts` — “SGO093–099 warns on draft dismissal, rejects normalized duplicates, and accepts one rapid submit”; `tests/integration/catalog-settings-http.test.ts` — “SGO X02/X03/X07/X09 races normalized creates, blocks a cycle and records audits without changing historical stock”; tiêu chí: Cảnh báo khi đóng form có nội dung đã thay đổi nhưng chưa lưu. |
+| AC-SGO-099 | Đạt | `tests/ui/catalog-management.spec.ts` — “SGO093–099 warns on draft dismissal, rejects normalized duplicates, and accepts one rapid submit”; `tests/integration/catalog-settings-http.test.ts` — “SGO X02/X03/X07/X09 races normalized creates, blocks a cycle and records audits without changing historical stock”; tiêu chí: Chống tạo trùng bản ghi khi nhấn nút Lưu nhiều lần. |
+| AC-SGO-100 | Đạt | `tests/ui/catalog-management.spec.ts` — “SGO051–066 searches and manages thương hiệu”; `tests/ui/catalog-management.spec.ts` — “SGO051–066 searches and manages vị trí”; tiêu chí: Hiển thị popup xác nhận trước khi xóa danh mục. |
+| AC-SGO-101 | Đạt | `tests/integration/catalog-settings-http.test.ts` — “counts only direct visible SKUs; never deletes referenced items and audits changes”; `tests/integration/catalog-settings-http.test.ts` — “SGO037–066 preserves stock and receipt snapshots when catalog labels change or unused rows are deleted”; tiêu chí: Kiểm tra liên kết dữ liệu tại backend trước khi thực hiện xóa. |
+| AC-SGO-102 | Đạt | `tests/integration/catalog-settings-http.test.ts` — “SGO X02/X03/X07/X09 races normalized creates, blocks a cycle and records audits without changing historical stock”; `tests/integration/catalog-settings-http.test.ts` — “reorders only siblings and shares that order with the product-catalog filter”; tiêu chí: Ghi lịch sử tạo, sửa, xóa và thay đổi thứ tự danh mục. |
+| AC-SGO-103 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Lịch sử thao tác lưu người thực hiện, thời gian, dữ liệu trước và sau thay đổi.. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| AC-SGO-104 | Chưa đạt | Chưa có ca chạy xác nhận đủ điều kiện: Xử lý đầy đủ trạng thái Loading, Empty, Error và Success.. Cần test riêng hoặc bổ sung assertion cho trường hợp nêu trên. |
+| AC-SGO-105 | Chưa đạt | Đã kiểm tồn và snapshot lịch sử; còn thiếu assertion công nợ và sổ quỹ bằng 0 trước/sau sửa danh mục. Bằng chứng phần đã có: `tests/integration/catalog-settings-http.test.ts` — “SGO037–066 preserves stock and receipt snapshots when catalog labels change or unused rows are deleted”; `tests/integration/catalog-settings-http.test.ts` — “SGO X02/X03/X07/X09 races normalized creates, blocks a cycle and records audits without changing historical stock” |
 
 ## Mười mục Hàng hóa vẫn mở
 
-| Mục | Kết luận và điều kiện đóng |
-|---|---|
-| HH11 | Tổng tồn/giá nhóm qua nhiều trang và nguồn cọc local đạt; còn Origin/giao hàng. |
-| HH12 | 14/15 cột đã kiểm; Dự kiến hết hàng chờ BE-21. |
-| HH30 | Một SKU mở, keyboard/tab/lỗi đạt; còn dự báo và nguồn chứng từ chưa bật. |
-| HH32 | Tồn, định mức, giá vốn Admin và Khách đặt local đạt; còn dự báo. |
-| HH33 | Thẻ kho 100 màn/50.000 file, nguồn chứng từ đang bật; điều chỉnh vốn độc lập và nguồn chưa tích hợp mở. |
-| HH35 | Cùng loại, giá/tồn/Khách đặt bản thử; chưa nối Origin/giao hàng. |
-| HH36 | Forecast unit có, dữ liệu 30 ngày chưa đủ, giữ tắt UI. |
-| HH38 | Ngừng/kích hoạt, nhập/kiểm kho và không bán mới ở local; chưa website/POS thật. |
-| HH42 | RBAC, keyboard/mobile, nguồn local; quyền luồng 151 và source production chưa kiểm. |
-| HH44 | Hồi quy local và hồ sơ khôi phục lịch sử có, chưa staging/cutover/cơ sở dữ liệu thật. |
+| Mục | Kết luận | Điều kiện đóng |
+|---|---|---|
+| HH11 | Chưa đạt | `product-catalog.test.ts` “summarizes eligible stock across pages and prices across matching children only”; nguồn Origin ngoài đợt, cần đối chiếu giao hàng và đặt hàng cùng fixture. |
+| HH12 | Chưa đạt | `product-list-columns.spec.ts` “enables the image column per account and requests only visible SKU photos”; cột forecast chờ 153.3. |
+| HH30 | Chưa đạt | `product-details-workflow.spec.ts` “HH30 keeps the parent expanded, opens one SKU, and exposes keyboard tabs and note retry”; cột forecast chờ 153.3, còn link nguồn. |
+| HH32 | Chưa đạt | Tồn/định mức có `product-edit.spec.ts` “shows real stock thresholds and status in the Stock tab”; forecast chờ 153.3. |
+| HH33 | Chưa đạt | `receipt-history-http.test.ts` “accepts exactly 50,000 movements and rejects overflow without a truncated file or successful export audit”; còn qty=0 và link mọi chứng từ nguồn. |
+| HH35 | Chưa đạt | `product-copy.test.ts` “reads active group members and saves only five selected sparse combinations with edits”; còn liên kết giao hàng/Khách đặt; Origin ngoài phạm vi. |
+| HH36 | Hoãn | Chờ 153.3 BE-21: API forecast 30 ngày và UI chưa bật. |
+| HH38 | Chưa đạt | `catalog-settings-http.test.ts` “HH38 changes one SKU or its entire group with rights, renewed confirmation, audit and valid receiving”; còn bán và kiểm kho trên cùng fixture. |
+| HH42 | Chưa đạt | `product-workflow-permissions.spec.ts` “catalog-only staff cannot open the ledger or request its data”; còn kiểm hợp đồng quyền và luồng thật. |
+| HH44 | Chưa đạt | Hồi phục dữ liệu synthetic có hồ sơ; chưa staging, cutover, dữ liệu thật (DATA-01 ngoài đợt). |
 
-TC-SGO-X10 vẫn mở: báo cáo lọc nhóm. TEST-02/TEST-03/PM-15 không đóng khi chưa đối chiếu phần thiếu, CI và chủ shop xác nhận. Không làm các chức năng hoãn hoặc ẩn theo ADR.
+TC-SGO-X10: **Chưa đạt** — cần test lọc nhóm trong báo cáo (báo cáo chặng 154–162). PM-15 chưa nghiệm thu chủ shop; TEST-02/03 theo fixture CI 152.1. Không bật các chức năng hoãn/ẩn.

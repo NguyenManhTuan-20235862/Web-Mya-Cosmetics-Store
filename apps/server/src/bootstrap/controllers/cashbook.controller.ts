@@ -1,11 +1,12 @@
 import { reconcileCashbook } from '../../modules/cashbook/reconciliation.js';
 import { bookingDepositInfo, cancelBookingWithDeposit, cancelDepositInput, receiveBookingDeposit, receiveDepositInput, refundBookingDeposit, refundDepositInput } from '../../modules/cashbook/booking-deposits.js';
 import { createCashTransfer, createManualVoucher, manualVoucherInput, transferInput, voidCashInput, voidCashTransfer, voidManualVoucher } from '../../modules/cashbook/workflow.js';
-import { listCashVouchers, readCashVoucher, voucherQuery } from '../../modules/cashbook/directory.js';
+import {addCashCategory,disableCashCategory,categoryInput,disableCategoryInput,categoryKey,listCashCategories} from '../../modules/cashbook/categories.js';
+import { listCashVouchers, readCashVoucher, voucherQuery,cashExportInput,exportCashVouchers } from '../../modules/cashbook/directory.js';
 import { createFund, createFundInput, listFundSettings, removeFund, removeFundInput, updateFund, updateFundInput } from '../../modules/cashbook/accounts.js';
 import { cashId } from '../../modules/cashbook/operations.js';
-import { Body, Controller, Get, Header, HttpCode, Inject, Param, Patch, Post, Query, Req } from '@nestjs/common';
-import type { FastifyRequest } from 'fastify';
+import { Body, Controller, Get, Header, HttpCode, Inject, Param, Patch, Post, Query, Req,Res } from '@nestjs/common';
+import type { FastifyRequest,FastifyReply } from 'fastify';
 import { type Kysely } from 'kysely';
 import { requireAdmin } from '../../modules/identity/permissions.js';
 import type { Auth } from '../../modules/identity/session.js';
@@ -62,6 +63,17 @@ export class CashbookController {
   }
 
 
+  @Get('api/v1/cashbook/categories') @Header('Cache-Control','no-store')
+  async cashCategories(@Req() req:FastifyRequest){await this.cashbookAdmin(req);return listCashCategories(this.db);}
+  @Post('api/v1/cashbook/categories') @HttpCode(201)
+  async addCategory(@Req() req:FastifyRequest,@Body() body:unknown){return addCashCategory(this.db,(await this.cashbookAdmin(req,true)).id,parse(categoryInput,body));}
+  @Post('api/v1/cashbook/categories/:id/disable') @HttpCode(200)
+  async disableCategory(@Req() req:FastifyRequest,@Param('id') id:string,@Body() body:unknown){return disableCashCategory(this.db,(await this.cashbookAdmin(req,true)).id,parse(categoryKey,id),parse(disableCategoryInput,body));}
+  @Post('api/v1/cashbook/vouchers/export') @HttpCode(200) @Header('Cache-Control','no-store')
+  async cashExport(@Req() req:FastifyRequest,@Res() reply:FastifyReply,@Body() body:unknown){
+    const file=await exportCashVouchers(this.db,(await this.cashbookAdmin(req,true)).id,parse(cashExportInput,body));
+    return reply.type(file.type).header('Content-Disposition','attachment; filename="'+file.name+'"').send(file.body);
+  }
   @Get('api/v1/cashbook/vouchers/:id') @Header('Cache-Control','no-store')
   async cashVoucher(@Req() req: FastifyRequest, @Param('id') id: string) {
     await this.cashbookAdmin(req);

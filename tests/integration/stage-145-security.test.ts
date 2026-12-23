@@ -78,6 +78,41 @@ it('inventory matches both runtime configurations and deny-default guard matrix'
   expect(observations.length).toBe(routes.length);
   expect(failures).toEqual([]);
 },120000);
+// SYS-AC-20, route delta 149-151 plus existing document download. Real routes, no mock grants.
+const stage149To151 = [
+  ['GET','/api/v1/customers/{id}/debt'],
+  ['GET','/api/v1/delivery-sales-returns/{id}/refund-options'],
+  ['GET','/api/v1/print-documents/source/{kind}/{sourceId}'],
+  ['GET','/api/v1/print-documents/{id}/pdf'],
+  ['GET','/api/v1/receipt-import-template'],
+  ['GET','/api/v1/shipment-assignees'],
+  ['GET','/api/v1/shipments/{id}/sales-return-options'],
+  ['GET','/api/v1/supplier-finance'],
+  ['GET','/api/v1/suppliers/{id}/debt'],
+  ['POST','/api/v1/customers/{id}/debt/adjustments'],
+  ['POST','/api/v1/customers/{id}/debt/allocations'],
+  ['POST','/api/v1/customers/{id}/debt/receipts'],
+  ['POST','/api/v1/delivery-sales-returns/{id}/refunds'],
+  ['POST','/api/v1/price-lists/{id}/operations/apply'],
+  ['POST','/api/v1/price-lists/{id}/operations/preview'],
+  ['POST','/api/v1/receipt-import/preview'],
+  ['POST','/api/v1/shipments/export'],
+  ['POST','/api/v1/shipments/{id}/assignment'],
+  ['POST','/api/v1/shipments/{id}/sales-returns'],
+  ['POST','/api/v1/suppliers/{id}/debt'],
+  ['POST','/api/v1/suppliers/{id}/debt/{operationId}/void'],
+  ['GET','/api/v1/documents/{id}/pdf'],
+] as const;
+it('SYS-AC-20 rejects anonymous, expired and ungranted Staff on each new 149–151 endpoint and PDF download',async()=>{
+  const ungranted=await account('STAFF');
+  for(const [method,path] of stage149To151){
+    expect(routes.some(r=>r.method===method&&r.path===path),path).toBe(true);
+    expect((await send(dev,method,path,origin)).statusCode,path).toBe(401);
+    expect((await send(dev,method,path,origin,expired)).statusCode,path).toBe(401);
+    expect((await send(dev,method,path,origin,ungranted)).statusCode,path).toBe(403);
+    if(method!=='GET')expect((await send(dev,method,path,'https://wrong.invalid',admin)).statusCode,path).toBe(403);
+  }
+});
 it('public health and callback without an OIDC state are safe',async()=>{
   expect((await dev.inject({method:'GET',url:'/health/live'})).statusCode).toBe(200);
   expect((await dev.inject({method:'GET',url:'/health/ready'})).statusCode).toBe(200);
