@@ -1,5 +1,6 @@
 import {DiscountControl,discountTotals,noDiscount,type DiscountRule} from '../orders/SalesDiscountControl.js';
 import { useState } from 'react';
+import { formatVnd } from '../cashbook/cashbook-request.js';
 import { useMutation } from '@tanstack/react-query';
 import { api, type components } from '@mya/api-client';
 
@@ -30,20 +31,28 @@ export function BookingEditor({ booking, onDone, onClose, onReload, reloading }:
   const conflict = save.error instanceof BookingVersionConflict;
   const totals=discountTotals(lines.map(line=>({...line,quantity:Number(line.input)})),documentDiscount);
   const valid = !!totals && lines.length > 0 && lines.every(line => /^\d+$/u.test(line.input) && Number(line.input) > 0 && Number(line.input) <= 1_000_000);
-  return <form className="form-fields" aria-label={'Sửa phiếu ' + booking.code} onSubmit={event => {
+  return <form className="work-form" aria-label={'Sửa phiếu ' + booking.code} onSubmit={event => {
     event.preventDefault(); if (valid && !save.isPending && !conflict) save.mutate();
   }}>
-    <p>Sửa số lượng, giảm giá và ghi chú, giữ đơn giá trên phiếu. Không giữ hay trừ tồn.</p>
+    <p className="work-hint">Sửa số lượng, giảm giá và ghi chú, giữ đơn giá trên phiếu. Không giữ hay trừ tồn.</p>
     <fieldset disabled={save.isPending || save.isError}><legend>Dòng hàng trên phiếu</legend>
-      {lines.map(line => <div key={line.productId}><label className="field">Số lượng sửa {line.sku}
-        <input type="number" min={1} max={1_000_000} required value={line.input}
-          onChange={event => setLines(previous => previous.map(row => row.productId === line.productId ? { ...row, input: event.target.value } : row))} />
-      </label><DiscountControl label={'Giảm giá dòng sửa '+line.sku} rule={line.discount} onChange={discount=>setLines(previous=>previous.map(row=>row.productId===line.productId?{...row,discount}:row))}/></div>)}
+      <div className="work-inset" tabIndex={0} role="region" aria-label="Dòng hàng đang sửa"><table className="work-table">
+        <thead><tr><th scope="col">Mã hàng</th><th scope="col">Tên hàng</th><th scope="col">Đơn vị</th><th scope="col" className="numeric">Đơn giá</th>
+          <th scope="col" className="numeric">Số lượng</th><th scope="col">Giảm giá</th></tr></thead>
+        <tbody>{lines.map(line => <tr key={line.productId}>
+          <td className="work-code">{line.sku}</td><td className="work-text">{line.name}</td><td>{line.unit}</td>
+          <td className="numeric">{formatVnd(line.unitPriceVnd)}</td>
+          <td className="numeric"><input className="work-cell-input" type="number" min={1} max={1_000_000} required value={line.input} aria-label={'Số lượng sửa ' + line.sku}
+            onChange={event => setLines(previous => previous.map(row => row.productId === line.productId ? { ...row, input: event.target.value } : row))} /></td>
+          <td><DiscountControl text="" label={'Giảm giá dòng sửa ' + line.sku} rule={line.discount}
+            onChange={discount => setLines(previous => previous.map(row => row.productId === line.productId ? { ...row, discount } : row))} /></td>
+        </tr>)}</tbody>
+      </table></div>
       <DiscountControl label="Giảm giá toàn phiếu sửa" rule={documentDiscount} onChange={setDocumentDiscount}/>
       <label className="field">Ghi chú sửa<textarea value={note} maxLength={500} onChange={event => setNote(event.target.value)} /></label>
     </fieldset>
     {save.error && <p role="alert">{save.error.message}{conflict && ' Tải lại sẽ bỏ các thay đổi chưa lưu.'}</p>}
-    <div className="actions">
+    <div className="work-detail-actions">
       {conflict
         ? <button type="button" className="button" disabled={reloading} onClick={onReload}>{reloading ? 'Đang tải…' : 'Tải lại phiếu'}</button>
         : <button className="button" disabled={!valid || save.isPending}>{save.isError ? 'Gửi lại cùng nội dung' : 'Lưu thay đổi'}</button>}

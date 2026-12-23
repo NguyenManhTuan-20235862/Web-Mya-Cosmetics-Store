@@ -1,16 +1,50 @@
-.booking-workspace { overflow-wrap: anywhere; }
-.booking-workspace :is(.field, textarea, select, .text-link) { max-width: 100%; min-width: 0; }
-.booking-workspace .text-link { white-space: normal; text-align: start; }
-.booking-customer {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--mya-space-2);
-  padding: var(--mya-space-3);
-  margin-bottom: var(--mya-space-4);
-  background: var(--mya-color-table-header);
-  border-radius: var(--mya-radius-panel);
+/* Lập phiếu đặt: bảng hàng bên trái, khách và thông tin phiếu bên phải. */
+.booking-entry .work-bar .list-search { display: flex; flex: 1 1 24rem; gap: var(--mya-space-2); max-inline-size: 36rem; }
+.booking-entry .list-search-field { flex: 1; }
+.booking-results { flex: none; max-block-size: 14rem; overflow-y: auto; border-block-end: 1px solid var(--mya-color-border); background: var(--mya-color-surface); }
+.booking-results > p { padding: var(--mya-space-3); color: var(--mya-color-text-muted); }
+.booking-results > ul, .booking-customer ul { margin: 0; padding: 0; list-style: none; }
+.booking-results button {
+  display: flex; align-items: center; gap: var(--mya-space-2); inline-size: 100%; min-block-size: var(--mya-size-control);
+  padding: var(--mya-space-1) var(--mya-space-3); text-align: start; overflow-wrap: anywhere; cursor: pointer;
 }
-.booking-customer .form-row > .field { flex: 1 1 16rem; }
-.booking-customer :is(ul, p) { margin: 0; }
-.booking-customer ul { padding: 0; list-style: none; }
-.booking-customer .text-link { min-height: var(--mya-size-control); }
+.booking-results button > svg { flex: none; color: var(--mya-color-primary); }
+.booking-results button:is(:hover, :focus-visible):not(:disabled) { background: var(--mya-color-selected); outline-offset: -2px; }
+.booking-results button:disabled { color: var(--mya-color-disabled-text); cursor: not-allowed; }
+.button.booking-remove { inline-size: var(--mya-size-control); padding-inline: 0; border-color: transparent; color: var(--mya-color-text-muted); }
+.button.booking-remove:hover:not(:disabled) { background: var(--mya-color-error-surface); color: var(--mya-color-error-text); }
+
+.work-frame.booking-side { flex: none; inline-size: 22rem; }
+.booking-side-fields { flex: 1; display: grid; align-content: start; grid-template-columns: minmax(0, 1fr); gap: var(--mya-space-4); min-block-size: 0; padding: var(--mya-space-4); overflow-y: auto; }
+.booking-side-foot { flex: none; display: grid; gap: var(--mya-space-3); padding: var(--mya-space-3) var(--mya-space-4) var(--mya-space-4); border-block-start: 1px solid var(--mya-color-border); }
+.booking-side-foot > .button { min-block-size: 2.75rem; }
+.booking-side .discount-control label { flex: none; }
+.booking-side .discount-control input { flex: 1; min-inline-size: 4rem; }
+
+.booking-customer { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--mya-space-2); padding-block-end: var(--mya-space-4); border-block-end: 1px solid var(--mya-color-border); overflow-wrap: anywhere; }
+.booking-chosen { display: flex; justify-content: space-between; align-items: baseline; gap: var(--mya-space-3); }
+.booking-chosen strong { font-weight: 600; }
+.booking-chosen .text-link { flex: none; font-size: 0.75rem; }
+.booking-find { display: flex; align-items: end; gap: var(--mya-space-2); }
+.booking-find > .field { flex: 1; min-inline-size: 0; }
+.booking-find > .button { flex: none; }
+.booking-customer li > .text-link { min-block-size: var(--mya-size-control); text-align: start; white-space: normal; }
+
+/* Xử lý phiếu trong chi tiết: cọc, hóa đơn tại quầy, hóa đơn giao hàng. */
+.booking-address { grid-column: span 2; }
+.booking-process[open], form.booking-process { padding: var(--mya-space-3); border: 1px solid var(--mya-color-border); border-radius: var(--mya-radius-control); }
+.booking-process > ul { display: grid; gap: var(--mya-space-1); padding: 0; list-style: none; }
+.booking-warehouse { max-inline-size: 20rem; }
+.booking-submit { justify-self: start; }
+.booking-cancel { max-inline-size: 36rem; padding-block-start: var(--mya-space-3); border-block-start: 1px solid var(--mya-color-border); }
+
+@media (width < 64rem) {
+  .booking-entry .work-body { flex-direction: column; overflow-y: auto; }
+  .booking-entry .work-frame { flex: none; }
+  .work-frame.booking-side { inline-size: 100%; }
+}
+@media (width < 48rem) {
+  .booking-entry .work-body { overflow: visible; }
+  .booking-address { grid-column: 1 / -1; }
+  .booking-entry .work-text { min-inline-size: 6.5rem; }
+}

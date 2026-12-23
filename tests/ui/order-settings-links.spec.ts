@@ -11,7 +11,7 @@ for(const role of ['ADMIN','STAFF'] as const)test(role+' order settings visibili
  for(const path of ['/orders/bookings','/orders/invoices','/orders/pos']){
   await page.goto(path);
   await expect(page.locator('main').getByRole('link',{name:'Thiết lập Đơn hàng'})).toHaveCount(role==='ADMIN'?1:0);
-  if(role==='ADMIN'&&path==='/orders/bookings')await expect(page.getByText(/Giảm giá đã lưu: 2[.,]000/)).toBeVisible();
+  if(role==='ADMIN'&&path==='/orders/bookings')await expect(page.getByText('Giảm giá đã lưu',{exact:true}).locator('..')).toContainText(/2[.,]000/);
  }
 });
 test('bank settings select only codes supplied by supported catalogue and display legacy separately',async({page})=>{

@@ -133,8 +133,11 @@
 /* Nhãn trạng thái, dải số, tab, form ngắn và khối thu gọn dùng chung trong trang làm việc. */
 .work-badge { display: inline-block; padding: 0.125rem var(--mya-space-2); border-radius: var(--mya-radius-badge); background: var(--mya-color-disabled-surface); color: var(--mya-color-text-muted); font-size: 0.75rem; line-height: 1.3333; font-weight: 600; white-space: nowrap; }
 .work-badge[data-tone="success"] { background: var(--mya-color-posted-surface); color: var(--mya-color-posted-text); }
+.work-badge[data-tone="info"] { background: var(--mya-color-selected); color: var(--mya-color-primary); }
 .work-badge[data-tone="error"] { background: var(--mya-color-error-surface); color: var(--mya-color-error-text); }
+.work-table > tbody > tr[data-open] .work-badge:is(:not([data-tone]), [data-tone="info"]) { background: var(--mya-color-surface); }
 .work-strip { flex: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); border-block-end: 1px solid var(--mya-color-border); }
+.work-strip a { color: var(--mya-color-primary); }
 .work-strip > div { padding: var(--mya-space-2) var(--mya-space-3); }
 .work-strip dt { color: var(--mya-color-text-muted); font-size: 0.75rem; line-height: 1.3333; }
 .work-strip dd { margin: 0; font-size: 1rem; line-height: 1.5; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -169,6 +172,15 @@
 .work-inline > .field { flex: 0 1 16rem; }
 .work-cell-input { inline-size: 6rem; min-block-size: var(--mya-size-control); padding: var(--mya-space-1) var(--mya-space-2); border: 1px solid var(--mya-color-control-border); border-radius: var(--mya-radius-control); background: var(--mya-color-surface); font: inherit; text-align: end; font-variant-numeric: tabular-nums; }
 .work-cell-input:disabled { background: var(--mya-color-disabled-surface); }
+
+/* Ô giảm giá theo VND hoặc %, dùng trong POS và trang làm việc. */
+:is(.pos, .work-page) .discount-control { display: flex; align-items: center; gap: var(--mya-space-2); }
+:is(.pos, .work-page) .discount-control label { display: flex; align-items: center; gap: var(--mya-space-2); }
+:is(.pos, .work-page) .discount-control :is(select, input) {
+  min-block-size: 2rem; padding-inline: var(--mya-space-2); border: 1px solid var(--mya-color-control-border); border-radius: var(--mya-radius-control);
+  background: var(--mya-color-surface); color: var(--mya-color-text); font-size: 0.875rem;
+}
+:is(.pos, .work-page) .discount-control input { inline-size: 7rem; text-align: end; font-variant-numeric: tabular-nums; }
 
 @media (width >= 48rem) and (height >= 34rem) {
   .shell:has(> .content > .work-page) {
