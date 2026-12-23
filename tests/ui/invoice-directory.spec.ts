@@ -6,7 +6,7 @@ test('Hóa đơn hiển thị dòng đã lưu và đóng chi tiết khi đổi b
     completedAt: '2026-12-20T08:00:00Z', totalVnd: '20000', bookingCode: 'DH001234',
     customerCode: 'KH0001', customerName: 'An',
   };
-  await page.route('**/api/v1/session', route => route.fulfill({ json: {
+  await page.route('**/api/v1/session', route => route.fulfill({ json: {enabledModules:['goods','stocktake','sales','reports'],
     id: 'admin', displayName: 'Admin', role: 'ADMIN', permissions: [], cashbookWorkspace: true,
   } }));
   await page.route('**/api/v1/invoices?*', route => {

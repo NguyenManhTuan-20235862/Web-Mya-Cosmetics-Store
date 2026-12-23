@@ -8,7 +8,7 @@ const sons = [
 
 test('opens matching SKU variants and keeps group expansion separate from SKU details', async ({ page }) => {
   await page.route('**/api/v1/session', route => route.fulfill({
-    json: { id: 'local-catalog-user', role: 'ADMIN', displayName: 'Tài khoản thử' },
+    json: {enabledModules:['goods','stocktake'], id: 'local-catalog-user', role: 'ADMIN', displayName: 'Tài khoản thử' },
   }));
   await page.route('**/api/v1/product-list-columns', route => route.fulfill({
     json: { columns: ['sku', 'name', 'stock', 'status'] },
@@ -48,7 +48,7 @@ test('opens matching SKU variants and keeps group expansion separate from SKU de
 
 test('applies a custom stock range atomically and resets page and row selection', async ({ page }) => {
   const requests: URLSearchParams[] = [];
-  await page.route('**/api/v1/session', route => route.fulfill({ json: { id: 'range-user', role: 'ADMIN', displayName: 'Tài khoản thử' } }));
+  await page.route('**/api/v1/session', route => route.fulfill({ json: {enabledModules:['goods','stocktake'], id: 'range-user', role: 'ADMIN', displayName: 'Tài khoản thử' } }));
   await page.route('**/api/v1/product-list-columns', route => route.fulfill({ json: { columns: ['sku', 'name', 'stock', 'status'] } }));
   await page.route('**/api/v1/product-catalog?*', route => {
     const query = new URL(route.request().url()).searchParams; requests.push(query);

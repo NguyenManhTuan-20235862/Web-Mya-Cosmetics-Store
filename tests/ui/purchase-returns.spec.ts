@@ -14,7 +14,7 @@ const summary = { id: returnId, code: 'THN000123', status: 'DRAFT', receiptId: s
 
 async function mock(page: Page) {
   const writes: unknown[] = [];
-  await page.route('**/api/v1/session', route => route.fulfill({ json: { id: 'admin', role: 'ADMIN', displayName: 'Kiểm thử', permissions: [] } }));
+  await page.route('**/api/v1/session', route => route.fulfill({ json: {enabledModules:['goods','stocktake'], id: 'admin', role: 'ADMIN', displayName: 'Kiểm thử', permissions: [] } }));
   await page.route('**/api/v1/purchase-return-sources?*', route => route.fulfill({ json: { items: [source], total: 1, page: 1, pageSize: 20 } }));
   await page.route('**/api/v1/purchase-return-sources/' + sourceId, route => route.fulfill({ json: source }));
   await page.route('**/api/v1/purchase-return-list-columns', route => route.fulfill({ json: { columns: ['code','supplier','status'] } }));

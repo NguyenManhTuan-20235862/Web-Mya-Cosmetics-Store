@@ -5,7 +5,7 @@ const productId = '39bde9c4-3f75-4675-a4c7-ad44c68faeae';
 const unitId = '29bde9c4-3f75-4675-a4c7-ad44c68faeae';
 
 test.beforeEach(async ({ page }) => {
-  await page.route('**/api/v1/session', route => route.fulfill({ json: { id, displayName: 'Quản trị', role: 'ADMIN', permissions: [] } }));
+  await page.route('**/api/v1/session', route => route.fulfill({ json: {enabledModules:['goods','stocktake'], id, displayName: 'Quản trị', role: 'ADMIN', permissions: [] } }));
   await page.route('**/api/v1/price-lists?*', route => route.fulfill({ json: [
     { id, name: 'Ưu đãi', active: true, startsAt: '2020-01-01T00:00:00Z', endsAt: '2090-01-01T00:00:00Z' },
   ] }));

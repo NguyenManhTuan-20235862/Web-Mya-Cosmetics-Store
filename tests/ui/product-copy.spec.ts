@@ -11,7 +11,7 @@ const attributeId = '66666666-6666-4666-8666-666666666666';
 async function prepare(page: Page, item: unknown, showSource = () => true) {
   await mockCatalogSettings(page);
   await page.route('**/api/v1/session', route => route.fulfill({
-    json: { id: 'copy-user', role: 'ADMIN', displayName: 'Nhân viên thử nghiệm' },
+    json: {enabledModules:['goods','stocktake'], id: 'copy-user', role: 'ADMIN', displayName: 'Nhân viên thử nghiệm' },
   }));
   await page.route('**/api/v1/product-list-columns', route => route.fulfill({ json: { columns: ['sku', 'name', 'stock', 'status'] } }));
   await page.route('**/api/v1/units', route => route.fulfill({ json: [unit] }));

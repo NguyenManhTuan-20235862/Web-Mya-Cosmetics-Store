@@ -46,7 +46,7 @@ export function LedgerEntries({ canExport=false, canPrint, canSeeReceipts, canSe
   return (
     <div>
       <p className="dialog-description">Tối đa 100 giao dịch mới nhất cho SKU này.</p>
-      {import.meta.env.DEV && canExport && !catalog.previewFacets && <StockLedgerExport key={productId} productId={productId} sku={sku} />}
+      {canExport && !catalog.previewFacets && <StockLedgerExport key={productId} productId={productId} sku={sku} />}
       <div className="table-scroll" role="region" aria-label="Giao dịch thẻ kho có thể cuộn" tabIndex={0}>
         <table className="data-table">
           <thead><tr>

@@ -85,7 +85,7 @@ it.runIf(Boolean(process.env.ORIGIN_FIXTURE_ADMIN))('real Keycloak tokens: valid
     users:[{username:'employee',enabled:true,firstName:'Test',lastName:'Employee',email:'test@invalid.example',emailVerified:true,credentials:[{type:'password',value:password,temporary:false}]}]})});
   if(!created.ok)throw Error('Fixture realm creation failed: '+created.status);
   let app:Awaited<ReturnType<typeof createApp>>|undefined;
-  const cfg:Config={NODE_ENV:'test',ORIGIN_INTEGRATION_ENABLED:'1',APP_ORIGIN:'http://localhost:5173',API_HOST:'127.0.0.1',PORT:3000,DATABASE_URL:url.href,OIDC_ISSUER:issuer,OIDC_CLIENT_ID:'employee-fixture',OIDC_CLIENT_SECRET:employeeSecret,S3_REGION:'us-east-1',S3_BUCKET:'origin-fixture',PINO_LEVEL:'silent',WORKER_CONCURRENCY:1};
+  const cfg:Config={NODE_ENV:'test',ENABLED_MODULES:'goods,stocktake,sales,reports,origin',ORIGIN_INTEGRATION_ENABLED:'1',APP_ORIGIN:'http://localhost:5173',API_HOST:'127.0.0.1',PORT:3000,DATABASE_URL:url.href,OIDC_ISSUER:issuer,OIDC_CLIENT_ID:'employee-fixture',OIDC_CLIENT_SECRET:employeeSecret,S3_REGION:'us-east-1',S3_BUCKET:'origin-fixture',PINO_LEVEL:'silent',WORKER_CONCURRENCY:1};
   const storage=new Storage(cfg);
   try{
     const service=await token(issuer,{grant_type:'client_credentials',client_id:'origin-integration-fixture',client_secret:secret});

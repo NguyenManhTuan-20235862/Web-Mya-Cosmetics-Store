@@ -13,7 +13,7 @@ const line = { id: crypto.randomUUID(), productId: product.id, sku: product.sku,
 async function setup(page: Page) {
   const writes: unknown[] = [];
   let drafted = row;
-  await page.route('**/api/v1/session', route => route.fulfill({ json: { id: 'admin44', displayName: 'Kiểm thử', role: 'ADMIN', permissions: [] } }));
+  await page.route('**/api/v1/session', route => route.fulfill({ json: {enabledModules:['goods','stocktake'], id: 'admin44', displayName: 'Kiểm thử', role: 'ADMIN', permissions: [] } }));
   await page.route('**/api/v1/purchase-receipts/directory?*', route => {
     const query = new URL(route.request().url()).searchParams;
     const matches = !query.get('q') || drafted.code.includes(query.get('q')!);

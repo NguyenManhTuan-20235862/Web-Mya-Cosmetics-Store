@@ -2,7 +2,7 @@ import {expect,test} from '@playwright/test';
 
 test('enabled trial exposes eight business modules by keyboard at desktop and mobile widths; logout clears session',async({page})=>{
   let signedIn=true;let logoutRequests=0;
-  await page.route('**/api/v1/session',r=>signedIn?r.fulfill({json:{id:'stage144-admin',role:'ADMIN',displayName:'Admin thử',permissions:[],cashbookWorkspace:true,stocktakeWorkspace:true}}):r.fulfill({status:401}));
+  await page.route('**/api/v1/session',r=>signedIn?r.fulfill({json:{enabledModules:['goods','stocktake','sales','reports'],id:'stage144-admin',role:'ADMIN',displayName:'Admin thử',permissions:[],cashbookWorkspace:true,stocktakeWorkspace:true}}):r.fulfill({status:401}));
   await page.route('**/api/v1/**',r=>r.request().url().endsWith('/session')?r.fallback():r.fulfill({status:404,json:{code:'NOT_FOUND'}}));
   await page.route('**/auth/logout',r=>{logoutRequests++;signedIn=false;return r.fulfill({status:204});});
   for(const width of [1440,390]){
@@ -35,7 +35,7 @@ test('enabled trial exposes eight business modules by keyboard at desktop and mo
   expect(logoutRequests).toBe(1);
 });
 test('disabled workspaces have no navigation links and direct URLs do not open disabled routes',async({page})=>{
-  await page.route('**/api/v1/session',r=>r.fulfill({json:{id:'stage144-off',role:'ADMIN',displayName:'Admin thử',permissions:[],cashbookWorkspace:false,stocktakeWorkspace:false}}));
+  await page.route('**/api/v1/session',r=>r.fulfill({json:{enabledModules:[],id:'stage144-off',role:'ADMIN',displayName:'Admin thử',permissions:[],cashbookWorkspace:false,stocktakeWorkspace:false}}));
   const calls:string[]=[];
   await page.route('**/api/v1/**',r=>{if(r.request().url().endsWith('/session'))return r.fallback();calls.push(r.request().url());return r.fulfill({status:404});});
   await page.goto('/settings/orders');
@@ -50,7 +50,7 @@ test('disabled workspaces have no navigation links and direct URLs do not open d
   expect(calls.filter(url=>/\/api\/v1\/(bookings|pos|reports|cashbook|dashboard\/sales)/u.test(url))).toEqual([]);
 });
 test('a long account name never pushes the header controls over each other',async({page})=>{
-  await page.route('**/api/v1/session',r=>r.fulfill({json:{id:'long-name',role:'ADMIN',displayName:'Nguyễn Thị Quản Trị Cửa Hàng',permissions:[],cashbookWorkspace:true,stocktakeWorkspace:true}}));
+  await page.route('**/api/v1/session',r=>r.fulfill({json:{enabledModules:['goods','stocktake','sales','reports'],id:'long-name',role:'ADMIN',displayName:'Nguyễn Thị Quản Trị Cửa Hàng',permissions:[],cashbookWorkspace:true,stocktakeWorkspace:true}}));
   await page.route('**/api/v1/**',r=>r.request().url().endsWith('/session')?r.fallback():r.fulfill({status:404,json:{code:'NOT_FOUND'}}));
   await page.goto('/');
   const header=page.getByRole('banner');

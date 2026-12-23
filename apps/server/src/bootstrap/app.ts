@@ -2,13 +2,13 @@ import 'reflect-metadata';
 import { randomUUID } from 'node:crypto';
 import type { IncomingMessage } from 'node:http';
 import { ArgumentsHost, Catch, HttpException, Module, type ExceptionFilter } from '@nestjs/common';
-import { NestFactory } from '@nestjs/core';
+import { APP_GUARD, NestFactory } from '@nestjs/core';
 import { FastifyAdapter, type NestFastifyApplication } from '@nestjs/platform-fastify';
 import cookie from '@fastify/cookie';
 import type { FastifyReply } from 'fastify';
 import pino from 'pino';
 import type { Kysely } from 'kysely';
-import { APP_ORIGIN, AUTH, BUSINESS_STATUS_WRITES, DB, GROUP_EDITS, LOCAL_BOOKING_POS, ORIGIN_AUTH, ORIGIN_ENABLED, STAFF_PROVIDER, STORAGE } from './tokens.js';
+import { APP_ORIGIN, AUTH, BUSINESS_STATUS_WRITES, DB, GROUP_EDITS, LOCAL_BOOKING_POS, ENABLED_MODULES, STOCKTAKE_ENABLED, REPORTS_ENABLED, TRIAL_MODE, FIXTURE_SAMPLE, ORIGIN_AUTH, ORIGIN_ENABLED, STAFF_PROVIDER, STORAGE } from './tokens.js';
 import { controllers } from './controller.js';
 import { storeLogoPath, storeLogoTypes } from '../modules/store-profile/store-logo.js';
 import { employeeAvatarRoute } from '../modules/identity/employee-avatar.js';
@@ -16,7 +16,8 @@ import { imageLimit } from '../platform/image-validation.js';
 import { keycloakStaffProvider } from '../modules/identity/staff-provider.js';
 import { OriginAuth } from '../modules/origin-integration/auth.js';
 import { Auth } from '../modules/identity/session.js';
-import type { Config } from '../platform/config.js';
+import { enabledModules, originModuleEnabled, type Config } from '../platform/config.js';
+import { moduleGuard } from './module-guard.js';
 import type { Schema } from '../platform/db.js';
 import { Problem } from '../platform/problem.js';
 import { Storage } from '../platform/storage.js';
@@ -24,8 +25,10 @@ import { Storage } from '../platform/storage.js';
 export async function createApp(env: Config, db: Kysely<Schema>, storage: Storage) {
   const dbUrl = new URL(env.DATABASE_URL);
   // Fixture-only write surface: even a development or production DB with a test server cannot enable it.
-  const localBookingPos = env.LOCAL_POS_FIXTURE === '1' && env.NODE_ENV === 'test' &&
+  const fixtureSample = env.LOCAL_POS_FIXTURE === '1' && env.NODE_ENV === 'test' &&
     dbUrl.hostname === '127.0.0.1' && dbUrl.pathname.endsWith('_test');
+  const modules = enabledModules(env);
+  const sales = modules.includes('sales');
   const log = pino({ level: env.PINO_LEVEL });
   const originAuth = new OriginAuth(db, env);
   @Catch()
@@ -52,10 +55,16 @@ export async function createApp(env: Config, db: Kysely<Schema>, storage: Storag
   @Module({
     controllers,
     providers: [{ provide: DB, useValue: db }, { provide: AUTH, useValue: new Auth(db, env, log) }, { provide: STORAGE, useValue: storage },
-      { provide: ORIGIN_AUTH, useValue: originAuth }, { provide: ORIGIN_ENABLED, useValue: env.ORIGIN_INTEGRATION_ENABLED === '1' }, { provide: STAFF_PROVIDER, useValue: keycloakStaffProvider(env) }, { provide: APP_ORIGIN, useValue: env.APP_ORIGIN },
-      { provide: LOCAL_BOOKING_POS, useValue: localBookingPos },
-      { provide: GROUP_EDITS, useValue: env.NODE_ENV !== 'production' },
-      { provide: BUSINESS_STATUS_WRITES, useValue: env.NODE_ENV !== 'production' }],
+      { provide: ORIGIN_AUTH, useValue: originAuth }, { provide: ORIGIN_ENABLED, useValue: originModuleEnabled(env) }, { provide: STAFF_PROVIDER, useValue: keycloakStaffProvider(env) }, { provide: APP_ORIGIN, useValue: env.APP_ORIGIN },
+      { provide: APP_GUARD, useValue: moduleGuard(modules) },
+      { provide: ENABLED_MODULES, useValue: modules },
+      { provide: TRIAL_MODE, useValue: env.TRIAL_MODE === '1' },
+      { provide: FIXTURE_SAMPLE, useValue: fixtureSample },
+      { provide: LOCAL_BOOKING_POS, useValue: sales },
+      { provide: STOCKTAKE_ENABLED, useValue: modules.includes('stocktake') },
+      { provide: REPORTS_ENABLED, useValue: modules.includes('reports') },
+      { provide: GROUP_EDITS, useValue: modules.includes('goods') },
+      { provide: BUSINESS_STATUS_WRITES, useValue: modules.includes('goods') }],
   })
   class RuntimeModule {}
 

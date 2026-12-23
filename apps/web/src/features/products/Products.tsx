@@ -268,14 +268,14 @@ export function Products({
       </header>
 
       {canManageUnits && !preview && <p className="book-settings-link"><a href="/settings/goods/price-lists">Thiết lập giá</a></p>}
-      {import.meta.env.DEV && canAccessBookings && <p className="book-settings-link"><Link to="/orders/bookings">Phiếu đặt</Link></p>}
+      {canAccessBookings && <p className="book-settings-link"><Link to="/orders/bookings">Phiếu đặt</Link></p>}
       <ProductToolbar catalog={catalog} canSeeSuppliers={canSeeSuppliers} canCreate={allowCreate} canSeeSalePrice={allowSalePrice}
         canEditPrice={allowPriceEdit} canManageUnits={canManageUnits} query={q} onSearch={value => changeFilter('q', value)}
         advanced={listPage ? { codeName, notes, onSearch: (codeName, notes) => changeFilters({ q: '', codeName, notes }) } : undefined}
         filterId={filterId} showFilters={showFilters} onToggleFilters={() => setShowFilters(open => !open)}
         onCreated={resetFilters}
         starredOnly={starredOnly} onToggleStarred={toggleStarred}
-        exportAction={import.meta.env.DEV && trialGoodsActions && !preview && bulkPageQuery && <ProductCatalogExport filters={bulkPageQuery} />}
+        exportAction={trialGoodsActions && !preview && bulkPageQuery && <ProductCatalogExport filters={bulkPageQuery} />}
         columnsAction={accountId && <ProductColumnsDialog accountId={accountId} bookingAvailable={bookingAvailable} forecastAvailable={forecastAvailable} preferences={preferences} canSeeSalePrice={allowSalePrice} />} />
       {copyRequest && (
         <ProductCreateDialog catalog={catalog} canSeeSuppliers={canSeeSuppliers} copySource={copyRequest.source} canManageUnits={canManageUnits}

@@ -12,14 +12,14 @@ import { parse, Problem } from '../../platform/problem.js';
 import { exportStocktakeDetail, exportStocktakes, getStocktakeColumns, previewStocktakeImport, saveStocktakeColumns, stocktakeColumnsInput, stocktakeDetailExportInput, stocktakeExportInput, stocktakeImportInput, stocktakeImportTemplate } from '../../modules/stocktake/file-tools.js';
 import { createStocktakeDraft, readStocktakeDraft, searchStocktakeProducts, stocktakeDraftInput, stocktakeSearch } from '../../modules/stocktake/drafts.js';
 import { listStocktakeDirectory, stocktakeDirectoryQuery } from '../../modules/stocktake/directory.js';
-import { DB, AUTH, BUSINESS_STATUS_WRITES } from '../tokens.js';
+import { DB, AUTH, STOCKTAKE_ENABLED } from '../tokens.js';
 
 @Controller()
 export class StocktakeController {
   constructor(
     @Inject(DB) private readonly db: Kysely<Schema>,
     @Inject(AUTH) private readonly auth: Auth,
-    @Inject(BUSINESS_STATUS_WRITES) private readonly businessStatusWrites: boolean,
+    @Inject(STOCKTAKE_ENABLED) private readonly businessStatusWrites: boolean,
   ) {}
 
   // Draft-only stage is exposed in a local/test runtime, not in production.

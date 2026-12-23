@@ -7,7 +7,7 @@ test('authorized Staff can filter, recover from error, page and open a private p
   await page.setViewportSize({ width: 390, height: 820 });
   let failed = false;
   const statuses: string[] = [];
-  await page.route('**/api/v1/session', route => route.fulfill({ json: {
+  await page.route('**/api/v1/session', route => route.fulfill({ json: {enabledModules:['goods','stocktake'],
     id: 'customer-ui', role: 'STAFF', displayName: 'Nhân viên thử', permissions: ['customer.view'],
   } }));
   await page.route('**/api/v1/customers/search', route => {
@@ -52,7 +52,7 @@ test('authorized Staff can filter, recover from error, page and open a private p
 });
 
 test('profile editors without address rights cannot fill a missing mandatory address', async ({ page }) => {
-  await page.route('**/api/v1/session', route => route.fulfill({ json: {
+  await page.route('**/api/v1/session', route => route.fulfill({ json: {enabledModules:['goods','stocktake'],
     id: 'profile-editor', role: 'STAFF', displayName: 'Staff', permissions: ['customer.view', 'customer.sensitive.view', 'customer.edit'],
   } }));
   await page.route('**/api/v1/customers/search', route => route.fulfill({ json: {
@@ -74,7 +74,7 @@ test('profile editors without address rights cannot fill a missing mandatory add
 
 test('ungranted Staff sees neither the route nor a customer request', async ({ page }) => {
   let called = false;
-  await page.route('**/api/v1/session', route => route.fulfill({ json: {
+  await page.route('**/api/v1/session', route => route.fulfill({ json: {enabledModules:['goods','stocktake'],
     id: 'customer-ui-denied', role: 'STAFF', displayName: 'Nhân viên thử', permissions: [],
   } }));
   await page.route('**/api/v1/customers/**', route => { called = true; return route.abort(); });
@@ -85,7 +85,7 @@ test('ungranted Staff sees neither the route nor a customer request', async ({ p
 });
 
 test('the real Admin workspace fits phone, tablet and desktop and links to customer settings', async ({ page }) => {
-  await page.route('**/api/v1/session', route => route.fulfill({ json: {
+  await page.route('**/api/v1/session', route => route.fulfill({ json: {enabledModules:['goods','stocktake'],
     id: 'customer-ui-admin', role: 'ADMIN', displayName: 'Chủ cửa hàng', permissions: [],
   } }));
   await page.route('**/api/v1/customers/search', route => route.fulfill({ json: {

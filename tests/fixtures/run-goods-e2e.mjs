@@ -15,7 +15,7 @@ const secret = randomUUID();
 const env = {
   ...process.env, ...parseEnv(readFileSync('.env.example', 'utf8')),
   DATABASE_URL: url.href, APP_ORIGIN: 'http://localhost:5177',
-  API_HOST: '127.0.0.1', PORT: '3097', NODE_ENV: 'test', LOCAL_POS_FIXTURE: '1',
+  API_HOST: '127.0.0.1', PORT: '3097', NODE_ENV: 'test', LOCAL_POS_FIXTURE: '1',ENABLED_MODULES:'goods,stocktake,sales,reports',
   S3_BUCKET: 'mya-goods-browser-fixture',
 };
 for (const n of ['12','21','29','34', '37', '38', '39', '40']) env['MYA_HH' + n + '_E2E_SESSION'] = secret;

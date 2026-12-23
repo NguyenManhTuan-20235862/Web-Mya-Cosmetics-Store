@@ -3,7 +3,7 @@ import type {components} from '../../packages/api-client/src/generated.js';
 
 async function openCart(page:Page,delivery=false) {
   const reply=(path:string,json:object)=>page.route('**/api/v1/'+path,r=>r.fulfill({json}));
-  await reply('session',{id:'admin',role:'ADMIN',displayName:'Admin',permissions:['product.view'],cashbookWorkspace:true});
+  await reply('session',{enabledModules:['goods','stocktake','sales','reports'],id:'admin',role:'ADMIN',displayName:'Admin',permissions:['product.view'],cashbookWorkspace:true});
   await reply('customers/*/debt',{scope:'POS_AND_DELIVERY',ledgerBalanceVnd:'0',receivableVnd:'0',openingVerified:true,
     invoices:[],unapplied:[],history:[],carrierOutstandingVnd:'0',carrierPendingVnd:'0',deliveryUnverified:false,deliveryInvoices:[]} satisfies components['schemas']['CustomerDebtSummary']);
   await reply('settings/delivery',{defaultDelivery:delivery,version:1});
@@ -174,7 +174,7 @@ test('POS không đổi hoặc đóng giỏ trong lúc giữ yêu cầu thanh to
 });
 
 test('POS không tự bán nhanh khi lỗi thiết lập và tải lại đúng chế độ',async({page})=>{
-  await page.route('**/api/v1/session',r=>r.fulfill({json:{id:'admin',role:'ADMIN',displayName:'Admin',permissions:[],cashbookWorkspace:true}}));
+  await page.route('**/api/v1/session',r=>r.fulfill({json:{enabledModules:['goods','stocktake','sales','reports'],id:'admin',role:'ADMIN',displayName:'Admin',permissions:[],cashbookWorkspace:true}}));
   await page.route('**/api/v1/pos/options',r=>r.fulfill({json:{warehouses:[],priceLists:[],banks:[]}}));
   let failed=true;
   await page.route('**/api/v1/settings/delivery',r=>failed

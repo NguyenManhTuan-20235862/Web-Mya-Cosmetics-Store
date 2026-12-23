@@ -3,7 +3,7 @@ import type { FastifyRequest, FastifyReply } from 'fastify';
 import type { Kysely } from 'kysely';
 import type { Schema } from '../../platform/db.js';
 import { sql } from '../../platform/db.js';
-import type { Config } from '../../platform/config.js';
+import {originModuleEnabled,type Config} from '../../platform/config.js';
 import { Problem } from '../../platform/problem.js';
 
 export type OriginScope = 'catalog.read'|'orders.read'|'orders.write'|'events.read'|'reconcile.read';
@@ -39,7 +39,7 @@ export class OriginAuth {
     this.jwks=createRemoteJWKSet(url,{timeoutDuration:3000,cooldownDuration:10000,cacheMaxAge:300000});
   }
   async requireOriginIntegration(req:FastifyRequest,reply:FastifyReply,scope:OriginScope):Promise<OriginPrincipal> {
-    if(this.env.ORIGIN_INTEGRATION_ENABLED!=='1')throw new Problem(503,'STORE_UNAVAILABLE','Origin integration is disabled');
+    if(!originModuleEnabled(this.env))throw new Problem(503,'STORE_UNAVAILABLE','Origin integration is disabled');
     if(req.headers.origin||req.headers.cookie)throw new Problem(403,'INTEGRATION_CLIENT_DENIED','Machine client required');
     const header=req.headers.authorization;
     if(!header)throw new Problem(401,'AUTH_REQUIRED','Bearer token required');

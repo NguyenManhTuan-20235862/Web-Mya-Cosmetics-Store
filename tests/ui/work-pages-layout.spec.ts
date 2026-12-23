@@ -14,7 +14,7 @@ const stocktake = { id: id(3), code: 'KK000042', status: 'BALANCED', note: '', c
 
 async function mock(page: Page) {
   const replies: Record<string, unknown> = {
-    session: { id: id(9), role: 'ADMIN', displayName: 'Quản trị', permissions: [], stocktakeWorkspace: true },
+    session: {enabledModules:['goods','stocktake'], id: id(9), role: 'ADMIN', displayName: 'Quản trị', permissions: [], stocktakeWorkspace: true },
     'receipt-list-columns': { columns: ['code', 'createdAt', 'supplier', 'completedAt', 'totalMinor', 'status'] },
     'purchase-receipts/directory': { items: [receipt], total: 1, page: 1, pageSize: 20, completedTotalMinor: '12500000' },
     'purchase-return-list-columns': { columns: ['code', 'receiptCode', 'supplier', 'createdAt', 'totalMinor', 'status'] },

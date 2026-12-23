@@ -4,7 +4,7 @@ const a = { id: '11111111-1111-4111-8111-111111111111', sku: 'QA-A', name: 'Seru
 const b = { id: '22222222-2222-4222-8222-222222222222', sku: 'QA-B', name: 'Serum QA B', onHand: 0, baseUnit: null };
 
 test('HH30 keeps the parent expanded, opens one SKU, and exposes keyboard tabs and note retry', async ({ page }) => {
-  await page.route('**/api/v1/session', route => route.fulfill({ json: {
+  await page.route('**/api/v1/session', route => route.fulfill({ json: {enabledModules:['goods','stocktake'],
     id: 'qa-product-detail', role: 'STAFF', displayName: 'Nhân viên QA', permissions: ['product.view', 'product.ledger.view'],
   } }));
   await page.route('**/api/v1/product-list-columns', route => route.fulfill({ json: { columns: ['sku', 'name', 'stock'] } }));

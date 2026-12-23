@@ -3,7 +3,7 @@ test('mapped web walk-in sends immutable shipping snapshot without synthetic cus
  const id='d238489b-8088-4fd7-b7ae-5fb168c71de7',warehouseId='b238489b-8088-4fd7-b7ae-5fb168c71de7',productId='c238489b-8088-4fd7-b7ae-5fb168c71de7',unitId='a238489b-8088-4fd7-b7ae-5fb168c71de7';
  const receiver={warehouseId,recipient:'Người nhận thử',phone:'+84901234567',address:'Địa chỉ thử',shippingVnd:'20000'};
  await page.route('**/api/v1/**',r=>r.fulfill({status:503,json:{detail:'Fixture endpoint not needed'}}));
- await page.route('**/api/v1/session',r=>r.fulfill({json:{id:'maker',displayName:'Admin',role:'ADMIN',cashbookWorkspace:true,permissions:['booking.view']}}));
+ await page.route('**/api/v1/session',r=>r.fulfill({json:{enabledModules:['goods','stocktake','sales','reports'],id:'maker',displayName:'Admin',role:'ADMIN',cashbookWorkspace:true,permissions:['booking.view']}}));
  await page.route('**/api/v1/bookings',r=>r.fulfill({json:{cashWarehouses:[{id:warehouseId,name:'Kho web'},{id:unitId,name:'Kho khác'}],items:[{id,code:'DH000123',originOrderCode:'WEB-FIXTURE',status:'OPEN',version:7,customer:null,canConvert:false,canConvertDelivery:true,hasDeposit:false,originShipping:receiver,lines:[{productId,unitId,sku:'M1',name:'Son',unit:'Hộp',quantity:1,quantityBase:1,unitPriceVnd:'100000',netVnd:'99000'}]}]}}));
  await page.route('**/api/v1/bookings/'+id+'/deposits',r=>r.fulfill({json:{version:7,canPost:false,availableVnd:'0',receipts:[],funds:[]}}));
  const path='**/api/v1/delivery-invoices';await page.route(path,r=>r.fulfill({json:{id,code:'VD000123',invoiceId:unitId,invoiceCode:'HD000123'}}));

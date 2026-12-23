@@ -16,7 +16,7 @@ import type { Schema } from '../../platform/db.js';
 import { parse } from '../../platform/problem.js';
 import type { Storage } from '../../platform/storage.js';
 import { storeLogoVersion } from '../../modules/store-profile/store-logo.js';
-import { DB, AUTH, STAFF_PROVIDER, STORAGE, BUSINESS_STATUS_WRITES } from '../tokens.js';
+import { DB, AUTH, STAFF_PROVIDER, STORAGE, LOCAL_BOOKING_POS, REPORTS_ENABLED } from '../tokens.js';
 
 @Controller()
 export class StaffController {
@@ -25,7 +25,8 @@ export class StaffController {
     @Inject(AUTH) private readonly auth: Auth,
     @Inject(STAFF_PROVIDER) private readonly staffProvider: StaffProvider,
     @Inject(STORAGE) private readonly storage: Storage,
-    @Inject(BUSINESS_STATUS_WRITES) private readonly businessStatusWrites: boolean,
+    @Inject(LOCAL_BOOKING_POS) private readonly salesEnabled: boolean,
+    @Inject(REPORTS_ENABLED) private readonly reportsEnabled: boolean,
   ) {}
 
   @Get('api/v1/users') async userAccounts(@Req() req: FastifyRequest, @Query() query: unknown) {
@@ -126,14 +127,14 @@ export class StaffController {
   async getStaffPermissions(@Req() req: FastifyRequest, @Param('id') id: string) {
     const actor = await this.auth.require(req);
     requireAdmin(actor);
-    return readStaffPermissions(this.db, actor, parse(z.uuid(), id), this.businessStatusWrites);
+    return readStaffPermissions(this.db, actor, parse(z.uuid(), id), this.salesEnabled, this.reportsEnabled);
   }
 
 
   @Put('api/v1/users/:id/permissions') @Header('Cache-Control', 'no-store')
   async putStaffPermissions(@Req() req: FastifyRequest, @Param('id') id: string, @Body() body: unknown) {
     const actor = await this.staffManager(req);
-    return updateStaffPermissions(this.db, actor, parse(z.uuid(), id), parse(staffPermissionsInput, body), this.businessStatusWrites);
+    return updateStaffPermissions(this.db, actor, parse(z.uuid(), id), parse(staffPermissionsInput, body), this.salesEnabled, this.reportsEnabled);
   }
 
 

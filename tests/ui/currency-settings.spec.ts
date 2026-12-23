@@ -6,7 +6,7 @@ const title = 'Quản lý tiền tệ';
 async function fixture(page: Page, role: 'ADMIN' | 'STAFF' | null) {
   await page.route('**/api/v1/**', route => route.fulfill({ status: 503, json: {} }));
   await page.route('**/api/v1/session', route => route.fulfill(role
-    ? { json: { id: 'currency-test', role, displayName: 'Mya', permissions: ['purchase.view'] } }
+    ? { json: {enabledModules:['goods','stocktake'], id: 'currency-test', role, displayName: 'Mya', permissions: ['purchase.view'] } }
     : { status: 401, json: {} }));
 }
 

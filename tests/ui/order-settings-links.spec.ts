@@ -1,6 +1,6 @@
 import {expect,test} from '@playwright/test';
 for(const role of ['ADMIN','STAFF'] as const)test(role+' order settings visibility across booking, invoice and POS',async({page})=>{
- await page.route('**/api/v1/session',r=>r.fulfill({json:{id:'settings-'+role,displayName:role,role,cashbookWorkspace:true,permissions:[
+ await page.route('**/api/v1/session',r=>r.fulfill({json:{enabledModules:['goods','stocktake','sales','reports'],id:'settings-'+role,displayName:role,role,cashbookWorkspace:true,permissions:[
  'product.view','product.saleprice.view','booking.view','invoice.view','customer.view','finance.revenue.view','invoice.create','invoice.payment.collect']}}));
  await page.route('**/api/v1/bookings',r=>r.fulfill({json:{items:role==='ADMIN'?[{id:'d238489b-8088-4fd7-b7ae-5fb168c71de7',code:'DH1',status:'OPEN',version:1,canConvert:true,lines:[{productId:'sku',sku:'SKU',name:'Son',unit:'Hộp',quantity:1,unitPriceVnd:'10000',netVnd:'8000'}]}]:[],total:0,cashWarehouses:[]}}));
  await page.route('**/api/v1/print-documents/source/**',r=>r.fulfill({json:[]}));
@@ -15,7 +15,7 @@ for(const role of ['ADMIN','STAFF'] as const)test(role+' order settings visibili
  }
 });
 test('bank settings select only codes supplied by supported catalogue and display legacy separately',async({page})=>{
- await page.route('**/api/v1/session',r=>r.fulfill({json:{id:'bank-admin',displayName:'Admin',role:'ADMIN',cashbookWorkspace:true,permissions:[]}}));
+ await page.route('**/api/v1/session',r=>r.fulfill({json:{enabledModules:['goods','stocktake','sales','reports'],id:'bank-admin',displayName:'Admin',role:'ADMIN',cashbookWorkspace:true,permissions:[]}}));
  await page.route('**/api/v1/cashbook/accounts',r=>r.fulfill({json:{banks:['ACB','VCB'],warehouses:[],accounts:[{
   id:'b238489b-8088-4fd7-b7ae-5fb168c71de7',kind:'BANK',name:'Legacy',note:'',warehouseId:null,active:true,version:1,bankCode:'OLD',bankNumber:'0001',holder:'Fixture',isDefault:false}]}}));
  await page.goto('/settings/cashbook');

@@ -8,7 +8,7 @@ async function fixture(page: Page, role: 'ADMIN' | 'STAFF' = 'ADMIN') {
     countryCode: 'VN', accessUrl: 'http://localhost:5173', logo: null, version: 1, updatedAt: '2026-12-18T10:00:00Z' };
   const calls: unknown[] = [];
   let mode: 'pass' | 'conflict' | 'fail' = 'pass';
-  await page.route('**/api/v1/session', route => route.fulfill({ json: {
+  await page.route('**/api/v1/session', route => route.fulfill({ json: {enabledModules:['goods','stocktake'],
     id: 'store-admin-test', role, displayName: 'Mya', permissions: ['purchase.view'],
   } }));
   await page.route('**' + api + '/administrative-areas*', route => {

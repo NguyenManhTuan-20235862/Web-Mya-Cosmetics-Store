@@ -24,7 +24,7 @@ async function setup(page: Page, role: 'ADMIN' | 'STAFF' = 'ADMIN', permissions 
   await page.route('**/api/v1/catalog-settings/**', route => route.fulfill({ json: [] }));
   await page.route('**/api/v1/units', route => route.fulfill({ json: [] }));
   await page.route('**/api/v1/product-attributes', route => route.fulfill({ json: [] }));
-  await page.route('**/api/v1/session', route => route.fulfill({ json: { id: 's41', role, permissions, displayName: 'Kiểm thử' } }));
+  await page.route('**/api/v1/session', route => route.fulfill({ json: {enabledModules:['goods','stocktake'], id: 's41', role, permissions, displayName: 'Kiểm thử' } }));
   await page.route(/\/api\/v1\/supplier(s|-groups)(\/|\?|$)/, async route => {
     const request = route.request();
     const url = new URL(request.url());
@@ -298,7 +298,7 @@ test('saves column order, reloads it, and restores defaults', async ({ page }) =
 
 test('SUP debt confirmation and DEC-PND-002 reference refund; cancel never records money',async({page})=>{
  await setup(page);
- await page.route('**/api/v1/session',route=>route.fulfill({json:{id:'s41',role:'ADMIN',permissions:[],displayName:'Kiểm thử',cashbookWorkspace:true}}));
+ await page.route('**/api/v1/session',route=>route.fulfill({json:{enabledModules:['goods','stocktake','sales','reports'],id:'s41',role:'ADMIN',permissions:[],displayName:'Kiểm thử',cashbookWorkspace:true}}));
  let balance='100';
  const writes:Record<string,unknown>[]=[];
  const fund='00000000-0000-4000-8000-000000000021';
@@ -342,7 +342,7 @@ test('SUP debt confirmation and DEC-PND-002 reference refund; cancel never recor
 
 test('151.4 supplier source repayment must be voided with reason and confirmation, legacy receipt payment is not voidable',async({page})=>{
  await setup(page);
- await page.route('**/api/v1/session',r=>r.fulfill({json:{id:'s41',role:'ADMIN',permissions:[],displayName:'Admin',cashbookWorkspace:true}}));
+ await page.route('**/api/v1/session',r=>r.fulfill({json:{enabledModules:['goods','stocktake','sales','reports'],id:'s41',role:'ADMIN',permissions:[],displayName:'Admin',cashbookWorkspace:true}}));
  await page.route('**/api/v1/supplier-finance*',r=>r.fulfill({json:{items:[],totals:{grossVnd:'100',netVnd:'100',debtVnd:'50'},openingVerified:false}}));
  const payments=[{id:'op1',kind:'PAYMENT',sourceId:'op1',sourceCode:'NCD1',cashEntryId:'PC1',amountVnd:'-30',balanceVnd:'50',postedAt:new Date().toISOString(),reason:'Thử',actorId:'Admin',voidable:true,cancelled:false},
   {id:'op2',kind:'PAYMENT',sourceId:'receipt2',sourceCode:'PN1',cashEntryId:'PC2',amountVnd:'-20',balanceVnd:'80',postedAt:new Date().toISOString(),reason:null,actorId:'Admin',voidable:false,cancelled:false}];

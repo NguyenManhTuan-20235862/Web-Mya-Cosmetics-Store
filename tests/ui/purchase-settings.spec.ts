@@ -11,7 +11,7 @@ const entries = [
 async function fixture(page: Page, role: 'ADMIN' | 'STAFF' | null) {
   await page.route('**/api/v1/**', route => route.fulfill({ status: 503, json: { detail: 'Không có dữ liệu thử cho API này' } }));
   await page.route('**/api/v1/session', route => route.fulfill(role
-    ? { json: { id: 'purchase-settings-test', role, displayName: 'Mya', permissions: ['supplier.view', 'purchase.view', 'purchase.return.view'] } }
+    ? { json: {enabledModules:['goods','stocktake'], id: 'purchase-settings-test', role, displayName: 'Mya', permissions: ['supplier.view', 'purchase.view', 'purchase.return.view'] } }
     : { status: 401, json: {} }));
 }
 

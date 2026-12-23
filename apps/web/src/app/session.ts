@@ -14,21 +14,26 @@ export function useSession() {
   return useQuery({ queryKey: ['session'], queryFn: loadSession, refetchInterval: 30_000 });
 }
 
-export function getWorkspaceAccess(session: Pick<WorkspaceSession, 'role' | 'permissions' | 'stocktakeWorkspace' | 'cashbookWorkspace'>) {
+export function getWorkspaceAccess(session: Pick<WorkspaceSession, 'role' | 'permissions' | 'enabledModules'>) {
+  const modules = session.enabledModules ?? [];
+  const goodsEnabled = modules.includes('goods');
+  const salesEnabled = modules.includes('sales');
+  const reportsEnabled = modules.includes('reports');
+  const stocktakeEnabled = modules.includes('stocktake');
   const isAdmin = session.role === 'ADMIN';
   const has = (permission: string) => isAdmin || session.permissions.includes(permission);
-  const canViewProducts = has('product.view');
-  const canViewReceipts = has('purchase.view');
+  const canViewProducts = goodsEnabled && has('product.view');
+  const canViewReceipts = goodsEnabled && has('purchase.view');
   const canCreateReceipts = canViewReceipts && has('purchase.create');
   const canViewPurchaseReturns = canViewReceipts && has('purchase.return.view');
-  const canViewInvoices = session.cashbookWorkspace === true && ['invoice.view','product.view','product.saleprice.view','customer.view','finance.revenue.view'].every(has);
+  const canViewInvoices = salesEnabled && ['invoice.view','product.view','product.saleprice.view','customer.view','finance.revenue.view'].every(has);
   return {
-    isAdmin,
+    isAdmin, goodsEnabled, salesEnabled, reportsEnabled, stocktakeEnabled, originEnabled: modules.includes('origin'),
     canViewInvoices,
     canSellCounter: canViewInvoices && has('invoice.create') && has('invoice.payment.collect'),
     canPrintInvoices: canViewInvoices && has('invoice.print'),
-    canViewDailyReports: session.cashbookWorkspace === true && has('report.daily.view'),
-    canAccessCashbook: isAdmin && session.cashbookWorkspace === true,
+    canViewDailyReports: reportsEnabled && has('report.daily.view'),
+    canAccessCashbook: isAdmin && salesEnabled,
     has,
     canViewProducts,
     canCreateProduct: has('product.create'),
@@ -44,10 +49,10 @@ export function getWorkspaceAccess(session: Pick<WorkspaceSession, 'role' | 'per
     canDeactivateCustomer: has('customer.deactivate'),
     canReactivateCustomer: has('customer.reactivate'),
     canExportCustomers: has('customer.export'),
-    canViewSuppliers: has('supplier.view'),
+    canViewSuppliers: goodsEnabled && has('supplier.view'),
     canSeeLedger: canViewProducts && has('product.ledger.view'),
     canManageUnits: isAdmin,
-    canManageProductSettings: isAdmin,
+    canManageProductSettings: goodsEnabled && isAdmin,
     canViewReceipts,
     canViewPurchaseReturns,
     canCreatePurchaseReturns: canViewPurchaseReturns && has('purchase.return.create'),
@@ -56,9 +61,9 @@ export function getWorkspaceAccess(session: Pick<WorkspaceSession, 'role' | 'per
     canCompleteReceipts: canViewReceipts && has('purchase.complete'),
     canPrintReceipts: canViewReceipts && has('purchase.print'),
     canAccessReceipts: canViewReceipts,
-    trialGoodsActions: session.stocktakeWorkspace ?? import.meta.env.DEV,
-    canViewStocktake: (session.stocktakeWorkspace ?? import.meta.env.DEV) && has('stocktake.view'),
-    canViewBookings: session.cashbookWorkspace === true && canViewProducts && has('product.saleprice.view') && has('booking.view'),
+    trialGoodsActions: goodsEnabled,
+    canViewStocktake: stocktakeEnabled && has('stocktake.view'),
+    canViewBookings: salesEnabled && has('product.view') && has('product.saleprice.view') && has('booking.view'),
     canCreateBooking: has('booking.create'),
     canCancelBooking: has('booking.cancel'),
     canCreateStocktake: has('stocktake.view') && has('stocktake.create'),

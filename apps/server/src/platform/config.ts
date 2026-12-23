@@ -2,6 +2,8 @@ import { z } from 'zod';
 
 const url = z.url();
 const envSchema = z.object({
+  ENABLED_MODULES: z.string().optional(),
+  TRIAL_MODE: z.literal('1').optional(),
   ORIGIN_INTEGRATION_ENABLED: z.literal('1').optional(),
   LOCAL_POS_FIXTURE: z.literal('1').optional(),
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
@@ -31,6 +33,7 @@ export function databaseUrl() {
 
 export function config() {
   const env = envSchema.parse(process.env);
+  enabledModules(env);
   if (new URL(env.APP_ORIGIN).origin !== env.APP_ORIGIN) throw new Error('APP_ORIGIN must be an origin without a trailing slash');
   if (env.NODE_ENV === 'production') {
     if (!env.APP_ORIGIN.startsWith('https://') || !env.OIDC_ISSUER.startsWith('https://'))
@@ -45,3 +48,21 @@ export function config() {
 }
 
 export type Config = ReturnType<typeof config>;
+export const moduleNames = ['goods','stocktake','sales','reports','origin'] as const;
+export type ModuleName = typeof moduleNames[number];
+
+export function enabledModules(env: Config): ModuleName[] {
+  // The legacy test switch remains an explicit, isolated fixture only. An explicit
+  // module list always takes precedence (including the empty list).
+  if (env.ENABLED_MODULES === undefined && env.LOCAL_POS_FIXTURE === '1' && env.NODE_ENV === 'test') {
+    const db = new URL(env.DATABASE_URL);
+    if (db.hostname === '127.0.0.1' && db.pathname.endsWith('_test')) return ['goods','stocktake','sales','reports'];
+  }
+  const names = env.ENABLED_MODULES === undefined || env.ENABLED_MODULES === '' ? [] : env.ENABLED_MODULES.split(',');
+  if (names.some(name => !(moduleNames as readonly string[]).includes(name)) || new Set(names).size !== names.length)
+    throw new Error('ENABLED_MODULES must be a comma-separated list of unique known module names');
+  return moduleNames.filter(name => names.includes(name));
+}
+export function originModuleEnabled(env: Config) {
+  return enabledModules(env).includes('origin') && env.ORIGIN_INTEGRATION_ENABLED === '1';
+}

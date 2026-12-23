@@ -40,7 +40,7 @@ beforeAll(async()=>{
   await root.schema.createSchema(schema).execute();schemaCreated=true;
   u.searchParams.set('options','-csearch_path='+schema);db=makeDb(u.href);
   await migrate(db,schema);
-  const config:Config={NODE_ENV:'test',APP_ORIGIN:origin,API_HOST:'127.0.0.1',PORT:3000,DATABASE_URL:u.href,OIDC_ISSUER:origin,
+  const config:Config={NODE_ENV:'test',ENABLED_MODULES:'goods,stocktake',APP_ORIGIN:origin,API_HOST:'127.0.0.1',PORT:3000,DATABASE_URL:u.href,OIDC_ISSUER:origin,
     OIDC_CLIENT_ID:'fixture',OIDC_CLIENT_SECRET:'fixture',S3_ENDPOINT:endpoint,S3_REGION:'us-east-1',S3_BUCKET:bucket,
     S3_ACCESS_KEY:'mya-dev',S3_SECRET_KEY:'mya-storage-local-only',PINO_LEVEL:'silent',WORKER_CONCURRENCY:1};
   await s3.send(new sdk.CreateBucketCommand({Bucket:bucket}));bucketCreated=true;

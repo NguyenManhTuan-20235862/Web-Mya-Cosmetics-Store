@@ -22,6 +22,13 @@ const pages = [
   { name: 'Lịch sử thao tác', href: '/settings/audit' },
 ];
 
+import {useSession} from '../../app/session.js';
+function useVisibleSettingsPages() {
+  const session=useSession();
+  const goods=session.data?.enabledModules?.includes('goods')===true;
+  return pages.filter(page=>goods||!['/settings/goods',goodsUnitsPath,goodsAttributesPath,purchaseSettingsPath].includes(page.href));
+}
+
 const normalize = (s: string) => s.toLocaleLowerCase('vi').normalize('NFD').replace(/\p{Diacritic}/gu, '').replace(/đ/g, 'd').trim();
 
 export function SettingsSearch({ label = 'Tìm thiết lập', extra = [] }: {
@@ -30,7 +37,8 @@ export function SettingsSearch({ label = 'Tìm thiết lập', extra = [] }: {
 }) {
   const [search, setSearch] = useState('');
   const query = normalize(search);
-  const matches = [...pages, ...extra].filter(item => normalize(item.name).includes(query));
+  const visiblePages=useVisibleSettingsPages();
+  const matches = [...visiblePages, ...extra].filter(item => normalize(item.name).includes(query));
   return <>
     <label className="field">{label}<input type="search" value={search} onChange={e => setSearch(e.target.value)} /></label>
     {query && <nav aria-label="Kết quả tìm kiếm">{matches.length ? matches.map(item => item.href.startsWith('#')
@@ -40,7 +48,8 @@ export function SettingsSearch({ label = 'Tìm thiết lập', extra = [] }: {
 }
 
 export function SettingsSidebar({ label }: { label: string }) {
+  const visiblePages=useVisibleSettingsPages();
   return <aside><nav aria-label={label}>
-    {pages.map(page => <NavLink key={page.href} to={page.href} end>{page.name}</NavLink>)}
+    {visiblePages.map(page => <NavLink key={page.href} to={page.href} end>{page.name}</NavLink>)}
   </nav></aside>;
 }

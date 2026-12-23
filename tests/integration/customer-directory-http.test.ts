@@ -39,7 +39,7 @@ beforeAll(async () => {
   db = makeDb(url.href);
   await migrate(db, schema);
   const env: Config = {
-    NODE_ENV: 'test', APP_ORIGIN: origin, API_HOST: '127.0.0.1', PORT: 3000, DATABASE_URL: url.href,
+    NODE_ENV: 'test',ENABLED_MODULES:'goods,stocktake', APP_ORIGIN: origin, API_HOST: '127.0.0.1', PORT: 3000, DATABASE_URL: url.href,
     OIDC_ISSUER: origin, OIDC_CLIENT_ID: 'test', OIDC_CLIENT_SECRET: 'fixture',
     S3_REGION: 'us-east-1', S3_BUCKET: 'customer-fixture', PINO_LEVEL: 'silent', WORKER_CONCURRENCY: 1,
   };

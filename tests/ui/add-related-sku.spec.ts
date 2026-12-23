@@ -10,7 +10,7 @@ const product = {
 
 test('continues adding SKUs in the same group and preserves the draft after a duplicate', async ({ page }) => {
   await mockCatalogSettings(page);
-  await page.route('**/api/v1/session', route => route.fulfill({ json: { id: 'user', role: 'ADMIN', displayName: 'Quản trị' } }));
+  await page.route('**/api/v1/session', route => route.fulfill({ json: {enabledModules:['goods','stocktake'], id: 'user', role: 'ADMIN', displayName: 'Quản trị' } }));
   await page.route('**/api/v1/units', route => route.fulfill({ json: [unit, alternateUnit] }));
   await page.route('**/api/v1/product-attributes', route => route.fulfill({ json: product.attributes.map(({ id, name }) => ({ id, name })) }));
   await page.route('**/api/v1/product-list-columns', route => route.fulfill({ json: { columns: ['sku', 'name', 'stock', 'status'] } }));
@@ -72,7 +72,7 @@ test('continues adding SKUs in the same group and preserves the draft after a du
 test('conversion requires complete base data, an attribute combination, and confirmation', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 740 });
   await mockCatalogSettings(page);
-  await page.route('**/api/v1/session', route => route.fulfill({ json: { id: 'user', role: 'ADMIN', displayName: 'Quản trị' } }));
+  await page.route('**/api/v1/session', route => route.fulfill({ json: {enabledModules:['goods','stocktake'], id: 'user', role: 'ADMIN', displayName: 'Quản trị' } }));
   await page.route('**/api/v1/units', route => route.fulfill({ json: [unit, alternateUnit] }));
   await page.route('**/api/v1/product-attributes', route => route.fulfill({ json: product.attributes.map(({ id, name }) => ({ id, name })) }));
   await page.route('**/api/v1/product-list-columns', route => route.fulfill({ json: { columns: ['sku', 'name', 'stock', 'status'] } }));

@@ -116,7 +116,7 @@ beforeAll(async () => {
   const address = s3.address();
   if (!address || typeof address === 'string') throw Error('No local S3 fixture port');
   const env: Config = {
-    NODE_ENV: 'test', APP_ORIGIN: origin, API_HOST: '127.0.0.1', PORT: 3000, DATABASE_URL: url.href,
+    NODE_ENV: 'test',ENABLED_MODULES:'goods,stocktake', APP_ORIGIN: origin, API_HOST: '127.0.0.1', PORT: 3000, DATABASE_URL: url.href,
     OIDC_ISSUER: 'http://localhost/auth-unused', OIDC_CLIENT_ID: 'fixture', OIDC_CLIENT_SECRET: 'fixture',
     S3_BUCKET: 'brand-test', S3_ENDPOINT: 'http://127.0.0.1:' + address.port, S3_REGION: 'us-east-1',
     S3_ACCESS_KEY: 'test-only', S3_SECRET_KEY: 'test-only', PINO_LEVEL: 'silent', WORKER_CONCURRENCY: 1,

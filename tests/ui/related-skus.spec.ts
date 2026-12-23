@@ -13,7 +13,7 @@ const related = [
 test('shows all related SKUs, unit totals, loading, and retry on a narrow screen', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.route('**/api/v1/session', route => route.fulfill({
-    json: { id: 'local-catalog-user', role: 'ADMIN', displayName: 'Tài khoản thử' },
+    json: {enabledModules:['goods','stocktake'], id: 'local-catalog-user', role: 'ADMIN', displayName: 'Tài khoản thử' },
   }));
   await page.route('**/api/v1/product-list-columns', route => route.fulfill({ json: { columns: ['sku', 'name', 'stock', 'status'] } }));
   await page.route('**/api/v1/product-catalog?*', route => {

@@ -14,7 +14,7 @@ export function OrderSettings({canAccessBookings=false}:{canAccessBookings?:bool
       <h2 id="order-stock">Phiếu đặt và tồn kho</h2>
       <p>Phiếu đặt theo dõi nhu cầu, không giữ hàng, không trừ tồn hay đổi giá vốn. Có thể đặt vượt số hiện có.</p>
       <p>Hóa đơn bán tại quầy không được làm tồn kho âm.</p>
-      {import.meta.env.DEV && canAccessBookings && <Link className="button secondary" to="/orders/bookings">Mở Phiếu đặt (môi trường thử)</Link>}
+      {canAccessBookings && <Link className="button secondary" to="/orders/bookings">Mở Phiếu đặt (môi trường thử)</Link>}
     </section>
     <section className="card" aria-labelledby="order-returns">
       <h2 id="order-returns">Trả hàng bán</h2>

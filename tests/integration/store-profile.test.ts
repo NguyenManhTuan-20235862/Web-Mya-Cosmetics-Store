@@ -42,7 +42,7 @@ beforeAll(async () => {
   admin = await session('ADMIN');
   staff = await session('STAFF');
   const env: Config = {
-    NODE_ENV: 'test', APP_ORIGIN: origin, API_HOST: '127.0.0.1', PORT: 3000, DATABASE_URL: url.href,
+    NODE_ENV: 'test',ENABLED_MODULES:'goods,stocktake', APP_ORIGIN: origin, API_HOST: '127.0.0.1', PORT: 3000, DATABASE_URL: url.href,
     OIDC_ISSUER: 'http://localhost/unused-test', OIDC_CLIENT_ID: 'test', OIDC_CLIENT_SECRET: 'fixture',
     S3_BUCKET: 'unused-profile-test', S3_REGION: 'us-east-1', PINO_LEVEL: 'silent', WORKER_CONCURRENCY: 1,
   };

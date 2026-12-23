@@ -249,7 +249,7 @@ test('avoids stock queries without product access', async ({ page }) => {
     return route.abort();
   });
   await page.route('**/api/v1/session', route => route.fulfill({
-    json: { id: 'no-access', displayName: 'Nhân viên', role: 'STAFF', permissions: [] },
+    json: {enabledModules:['goods','stocktake','origin'], id: 'no-access', displayName: 'Nhân viên', role: 'STAFF', permissions: [] },
   }));
   await page.route('**/api/v1/dashboard/sales', route => route.fulfill({status:404,json:{code:'DASHBOARD_SALES_DISABLED'}}));
   await page.goto('/');
@@ -286,7 +286,7 @@ async function openSalesPanels(page: Page, status: number) {
     const key = new URL(route.request().url()).pathname.split('/').at(-1);
     if (key === 'sales' && status !== 200) return route.fulfill({ status, json: { detail: 'Lỗi thẻ hôm nay' } });
     const responses: Record<string, unknown> = {
-      session: { id: 'admin', displayName: 'Admin', ...catalogSession('ADMIN'), cashbookWorkspace: true },
+      session: { id: 'admin', displayName: 'Admin', ...catalogSession('ADMIN'), cashbookWorkspace: true ,enabledModules:['goods','stocktake','sales','reports']},
       sales: { receivedVnd: '0', refundedVnd: '0', netVnd: '0', invoiceCount: 0,
         versusYesterday: null, versusPreviousMonth: null },
       revenue: { points: [], totalVnd: '0' },

@@ -30,7 +30,7 @@ beforeAll(async()=>{
   if(url.hostname!=='127.0.0.1'||!url.pathname.endsWith('_test'))throw Error('Only isolated loopback test DB');
   root=makeDb(url.href);await root.schema.createSchema(schema).execute();
   url.searchParams.set('options','-csearch_path='+schema);db=makeDb(url.href);await migrate(db,schema);
-  cfg={NODE_ENV:'test',LOCAL_POS_FIXTURE:'1',APP_ORIGIN:origin,API_HOST:'127.0.0.1',PORT:3000,DATABASE_URL:url.href,
+  cfg={NODE_ENV:'test',ENABLED_MODULES:'goods,stocktake,sales,reports',LOCAL_POS_FIXTURE:'1',APP_ORIGIN:origin,API_HOST:'127.0.0.1',PORT:3000,DATABASE_URL:url.href,
     OIDC_ISSUER:origin,OIDC_CLIENT_ID:'fixture',OIDC_CLIENT_SECRET:'fixture',S3_REGION:'us-east-1',S3_BUCKET:'delivery-test',
     PINO_LEVEL:'silent',WORKER_CONCURRENCY:1};
   storage=new Storage(cfg);app=await createApp(cfg,db,storage);await app.init();
@@ -100,7 +100,7 @@ it('enforces new counter rights and creator scope from fresh grants on the same 
   expect((await call('GET','/invoices/'+invoice.id,undefined,staff)).statusCode).toBe(403);
   expect((await call('GET','/pos/options',undefined,staff)).statusCode).toBe(403);
   expect((await call('POST','/pos/checkout',sale(),staff)).statusCode).toBe(403);
-  const disabled=await createApp({...cfg,NODE_ENV:'production'},db,storage);
+  const disabled=await createApp({...cfg,NODE_ENV:'production',ENABLED_MODULES:''},db,storage);
   try{await disabled.init();expect((await disabled.inject({url:'/api/v1/pos/options',headers:{cookie:admin}})).statusCode).toBe(404);}
   finally{await disabled.close();}
 });

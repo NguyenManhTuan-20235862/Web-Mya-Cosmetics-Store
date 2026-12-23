@@ -53,7 +53,7 @@ beforeAll(async () => {
   unitId = (await db.insertInto('units').values({ name:'Cái', normalized_name:'cái' }).returning('id').executeTakeFirstOrThrow()).id;
   productId = (await db.insertInto('products').values({ sku: 'RET50-A', name: 'SKU thử trả hàng', base_unit_id:unitId }).returning('id').executeTakeFirstOrThrow()).id;
   const env: Config = {
-    NODE_ENV: 'test', APP_ORIGIN: origin, API_HOST: '127.0.0.1', PORT: 3000, DATABASE_URL: url.href,
+    NODE_ENV: 'test',ENABLED_MODULES:'goods,stocktake', APP_ORIGIN: origin, API_HOST: '127.0.0.1', PORT: 3000, DATABASE_URL: url.href,
     OIDC_ISSUER: 'http://localhost/unused-test-provider', OIDC_CLIENT_ID: 'test', OIDC_CLIENT_SECRET: 'test',
     S3_REGION: 'us-east-1', S3_BUCKET: 'unused-return-test', PINO_LEVEL: 'silent', WORKER_CONCURRENCY: 1,
   };

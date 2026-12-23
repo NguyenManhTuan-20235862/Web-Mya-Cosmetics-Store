@@ -113,17 +113,17 @@ export function ProductDetails({
                 {product.active === false && <p><strong>Ngừng kinh doanh</strong></p>}
                 <p>Nhóm hàng <strong>{product.category ?? '—'}</strong></p>
               </div>
-              {import.meta.env.DEV && trialGoodsActions && !catalog.previewFacets && isGrouped && canWrite && product.active !== false
+              {trialGoodsActions && !catalog.previewFacets && isGrouped && canWrite && product.active !== false
                 && <ProductGroupEdit productId={product.id} />}
               {canWrite && product.active !== false && catalog.update && (
                 <ProductEditDialog canEditPrice={canEditPrice} canSeeSalePrice={canSeeSalePrice} product={product} showInfo={!catalog.previewFacets} canSeeSuppliers={canSeeSuppliers} save={catalog.update} onRemoved={focusResults} />
               )}
             </header>
-            {import.meta.env.DEV && trialGoodsActions && !catalog.previewFacets && canWrite && (product.active!==false || canSeeInactive) &&
+            {trialGoodsActions && !catalog.previewFacets && canWrite && (product.active!==false || canSeeInactive) &&
               <div className="product-business-actions"><ProductBusinessStatus scope="sku" id={product.id}
                 label={product.sku + ' · ' + product.name} active={product.active===false}
                 onSaved={onBusinessStatusSaved} focusResults={focusResults} /></div>}
-            {import.meta.env.DEV && trialGoodsActions && !catalog.previewFacets && canDelete &&
+            {trialGoodsActions && !catalog.previewFacets && canDelete &&
               <ProductDeleteAction id={product.id} onDeleted={onProductDeleted} focusResults={focusResults} />}
             <DetailFields items={[
               ['Mã hàng', product.sku],

@@ -87,7 +87,7 @@ beforeAll(async () => {
   legacyDocument = (await completeReceipt(db, admin, draft.id)).documentId;
   before = await inventoryHistory();
   const env: Config = {
-    APP_ORIGIN: origin, API_HOST: '127.0.0.1', PORT: 3000, NODE_ENV: 'test', DATABASE_URL: url.href,
+    APP_ORIGIN: origin, API_HOST: '127.0.0.1', PORT: 3000, NODE_ENV: 'test',ENABLED_MODULES:'goods,stocktake', DATABASE_URL: url.href,
     OIDC_ISSUER: 'http://localhost/unused-test-provider', OIDC_CLIENT_ID: 'test', OIDC_CLIENT_SECRET: 'test',
     S3_REGION: 'us-east-1', S3_BUCKET: 'unused-test-bucket', PINO_LEVEL: 'silent', WORKER_CONCURRENCY: 1,
   };

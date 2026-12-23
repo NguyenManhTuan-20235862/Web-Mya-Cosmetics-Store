@@ -8,7 +8,7 @@ const booking = { id: 'd238489b-8088-4fd7-b7ae-5fb168c71de7', code: 'DH000123', 
   customer: { ...customer, name: 'An lúc đặt', shippingAddress: shipping } };
 
 async function setup(page: Page, permissions: string[]) {
-  await page.route('**/api/v1/session', route => route.fulfill({ json: {
+  await page.route('**/api/v1/session', route => route.fulfill({ json: {enabledModules:['goods','stocktake','sales','reports'],
     id: 'maker', displayName: 'Staff', role: 'STAFF',
     cashbookWorkspace: true, permissions: ['product.view', 'product.saleprice.view', 'booking.view', 'booking.create', ...permissions],
   } }));

@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 
 async function staff(page: Page, permissions: string[]) {
   await page.route('**/api/v1/session', route => route.fulfill({
-    json: { id: 'staff-test', role: 'STAFF', displayName: 'Nhân viên', permissions },
+    json: {enabledModules:['goods','stocktake'], id: 'staff-test', role: 'STAFF', displayName: 'Nhân viên', permissions },
   }));
 }
 

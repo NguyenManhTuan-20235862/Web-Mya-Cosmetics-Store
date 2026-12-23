@@ -8,7 +8,7 @@ import {setTimeout as sleep} from 'node:timers/promises';
 const url=new URL(process.env.TEST_DATABASE_URL);
 if(url.hostname!=='127.0.0.1'||url.pathname!=='/mya_delivery_browser_test')throw Error('Only the delivery browser fixture is allowed');
 const env={...process.env,...parseEnv(readFileSync('.env.example','utf8')),DATABASE_URL:url.href,APP_ORIGIN:'http://localhost:5195',
-  API_HOST:'127.0.0.1',PORT:'3095',NODE_ENV:'test',LOCAL_POS_FIXTURE:'1',MYA_DELIVERY_E2E_SESSION:randomUUID()};
+  API_HOST:'127.0.0.1',PORT:'3095',NODE_ENV:'test',LOCAL_POS_FIXTURE:'1',ENABLED_MODULES:'goods,stocktake,sales,reports',MYA_DELIVERY_E2E_SESSION:randomUUID()};
 const start=(cwd,args,stdio='inherit')=>spawn(process.execPath,args,{cwd,env,stdio,windowsHide:true});
 const finish=p=>new Promise((resolve,reject)=>{p.on('error',reject);p.on('exit',code=>resolve(code??1));});
 if(await finish(start('apps/server',['--import','tsx','src/bootstrap/migrate.ts'],'ignore')))throw Error('Fixture migration failed');

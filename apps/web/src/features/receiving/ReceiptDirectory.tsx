@@ -315,6 +315,6 @@ export function ReceiptDirectory(access: ReceiptAccess) {
           </>}
       </section>
     </div>
-    {import.meta.env.DEV && access.canCreate && <Link to={receiptPath + '/legacy'} className="text-link">Lập nhanh theo luồng cũ</Link>}
+    {access.canCreate && <Link to={receiptPath + '/legacy'} className="text-link">Lập nhanh theo luồng cũ</Link>}
   </div>;
 }

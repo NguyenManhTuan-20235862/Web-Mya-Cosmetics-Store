@@ -13,7 +13,7 @@ if (url.protocol !== 'postgresql:' || url.hostname !== '127.0.0.1' || url.port !
 const token = randomUUID();
 const env = { ...process.env, ...parseEnv(readFileSync('.env.example', 'utf8')), DATABASE_URL: url.href,
   APP_ORIGIN: 'http://localhost:5198', API_HOST: '127.0.0.1', PORT: '3098',
-  NODE_ENV: 'test', LOCAL_POS_FIXTURE: '1', MYA_SYSTEM_E2E_SESSION: token, S3_BUCKET: 'mya-system-browser-fixture' };
+  NODE_ENV: 'test', LOCAL_POS_FIXTURE: '1',ENABLED_MODULES:'goods,stocktake,sales,reports', MYA_SYSTEM_E2E_SESSION: token, S3_BUCKET: 'mya-system-browser-fixture' };
 const start = (cwd,args,stdio='inherit') => spawn(process.execPath,args,{cwd,env,stdio,windowsHide:true});
 const finish = p => new Promise((done,reject) => {p.on('error',reject);p.on('exit',code=>done(code??1));});
 const health = async () => fetch(env.APP_ORIGIN+'/health/ready',{signal:AbortSignal.timeout(1500)}).then(r=>r.ok).catch(()=>false);

@@ -1,7 +1,7 @@
 import {expect,test} from '@playwright/test';
 
 test('Sổ quỹ chỉ rõ khi chỉ phiếu trả hàng bán bị lệch',async({page})=>{
-  await page.route('**/api/v1/session',r=>r.fulfill({json:{
+  await page.route('**/api/v1/session',r=>r.fulfill({json:{enabledModules:['goods','stocktake','sales','reports'],
     id:'admin',displayName:'Admin',role:'ADMIN',permissions:[],cashbookWorkspace:true,
   }}));
   await page.route('**/api/v1/cashbook/categories',r=>r.fulfill({json:{items:[]}}));
@@ -21,7 +21,7 @@ test('Sổ quỹ chỉ rõ khi chỉ phiếu trả hàng bán bị lệch',async
 
 
 test('Cashbook only manually entered supplier refund is voidable, bank uses the supported catalogue',async({page})=>{
- await page.route('**/api/v1/session',r=>r.fulfill({json:{id:'admin',displayName:'Admin',role:'ADMIN',permissions:[],cashbookWorkspace:true}}));
+ await page.route('**/api/v1/session',r=>r.fulfill({json:{enabledModules:['goods','stocktake','sales','reports'],id:'admin',displayName:'Admin',role:'ADMIN',permissions:[],cashbookWorkspace:true}}));
  const base={accountId:'bank',accountName:'Ngân hàng thử',postedAt:new Date().toISOString(),sourceId:'supplier',sourceCode:'NCD1',note:'Fixture',counterparty:'Supplier',cancelled:false,hasAccountSnapshot:true};
  const rows=[{...base,id:'payment',sourceKind:'SUPPLIER_PAYMENT',categoryId:'SUPPLIER_PAYMENT',categoryName:'Chi thanh toán công nợ NCC',code:'PC1',amountVnd:'-30'},{...base,id:'refund',sourceKind:'SUPPLIER_REFUND',categoryId:'SUPPLIER_REFUND',categoryName:'Thu tiền NCC hoàn lại',code:'PT1',amountVnd:'100'}];
  const calls:Record<string,unknown>[]=[];

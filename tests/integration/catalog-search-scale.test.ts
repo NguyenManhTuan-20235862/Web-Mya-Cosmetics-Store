@@ -70,7 +70,7 @@ beforeAll(async()=>{
     },
     async transformResult(args){return args.result;},
   });
-  const config:Config={NODE_ENV:'test',LOCAL_POS_FIXTURE:'1',APP_ORIGIN:origin,API_HOST:'127.0.0.1',PORT:3000,DATABASE_URL:u.href,
+  const config:Config={NODE_ENV:'test',ENABLED_MODULES:'goods,stocktake,sales,reports',LOCAL_POS_FIXTURE:'1',APP_ORIGIN:origin,API_HOST:'127.0.0.1',PORT:3000,DATABASE_URL:u.href,
     OIDC_ISSUER:origin,OIDC_CLIENT_ID:'fixture',OIDC_CLIENT_SECRET:'fixture',S3_REGION:'us-east-1',S3_BUCKET:'stage146-test',PINO_LEVEL:'silent',WORKER_CONCURRENCY:1};
   storage=new Storage(config);app=await createApp(config,traced,storage);await app.init();
 },120000);

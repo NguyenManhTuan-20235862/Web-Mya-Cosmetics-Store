@@ -75,7 +75,7 @@ beforeAll(async () => {
     status: 'PENDING', object_key: null, sha256: null,
   }))).execute();
   await db.insertInto('receipt_favorites').values({ user_id: staff.id, receipt_id: posted }).execute();
-  const env: Config = { NODE_ENV: 'test', APP_ORIGIN: 'http://localhost:5173', API_HOST: '127.0.0.1', PORT: 3000,
+  const env: Config = { NODE_ENV: 'test',ENABLED_MODULES:'goods,stocktake', APP_ORIGIN: 'http://localhost:5173', API_HOST: '127.0.0.1', PORT: 3000,
     DATABASE_URL: url.href, OIDC_ISSUER: 'http://localhost/unused-test-provider', OIDC_CLIENT_ID: 'test', OIDC_CLIENT_SECRET: 'test',
     S3_REGION: 'us-east-1', S3_BUCKET: 'unused-receipt-directory', PINO_LEVEL: 'silent', WORKER_CONCURRENCY: 1 };
   storage = new Storage(env);

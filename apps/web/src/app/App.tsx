@@ -67,7 +67,7 @@ function AuthenticatedApp() {
   const permissionRefresh = useRef(false);
   const refetchSession = session.refetch;
   const accessVersion = session.data
-    ? JSON.stringify([session.data.id, session.data.role, [...session.data.permissions].sort(), session.data.stocktakeWorkspace, session.data.cashbookWorkspace])
+    ? JSON.stringify([session.data.id, session.data.role, [...session.data.permissions].sort(), session.data.enabledModules, session.data.trialMode])
     : null;
   const [appliedAccess, setAppliedAccess] = useState<string | null>(null);
   useEffect(() => {
@@ -121,6 +121,7 @@ function AuthenticatedApp() {
     <>
       <AppShell links={routes.filter(route => route.showInNavigation?.(access) !== false)} account={<Account session={session.data} />}
         {...(routes.some(route => route.path === posWorkspacePath) ? { saleTo: posWorkspacePath } : {})}>
+        {session.data.trialMode && <p role="status" className="status-info">Bản dùng thử, dữ liệu mẫu</p>}
         <Routes key={accessVersion}>
           {routes.map(route => <Route key={route.path} path={route.path} element={route.render(access, id)} />)}
           <Route path="*" element={<Navigate to={dashboardRoute.path} replace />} />

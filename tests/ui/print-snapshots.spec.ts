@@ -4,7 +4,7 @@ const id='10000000-0000-4000-8000-000000000001';
 const pdf='10000000-0000-4000-8000-000000000002';
 const time='2026-12-17T11:00:00.000Z';
 test('invoice preview waits for immutable PDF and never offers browser print as saved PDF',async({page})=>{
-  await page.route('**/api/v1/session',route=>route.fulfill({json:{
+  await page.route('**/api/v1/session',route=>route.fulfill({json:{enabledModules:['goods','stocktake','sales','reports'],
     id:'admin',displayName:'Admin fixture',role:'ADMIN',cashbookWorkspace:true,permissions:[],
   }}));
   await page.route('**/api/v1/invoices/'+id,route=>route.fulfill({json:{
@@ -29,7 +29,7 @@ test('invoice preview waits for immutable PDF and never offers browser print as 
   await expect(page.getByRole('link',{name:'Mở PDF A4'})).toHaveCount(0);
 });
 test('Staff booking does not query or expose Admin-only print snapshots',async({page})=>{
-  await page.route('**/api/v1/session',route=>route.fulfill({json:{
+  await page.route('**/api/v1/session',route=>route.fulfill({json:{enabledModules:['goods','stocktake','sales','reports'],
     id:'staff',displayName:'Staff fixture',role:'STAFF',cashbookWorkspace:true,permissions:['booking.view','product.view','product.saleprice.view'],
   }}));
   await page.route('**/api/v1/bookings**',route=>route.fulfill({json:{

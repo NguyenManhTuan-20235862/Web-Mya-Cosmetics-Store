@@ -8,7 +8,7 @@ test('an admin navigates to attributes, searches, renames, and handles a referen
   let attribute: { id: string; name: string } | undefined;
   let referenced = true;
   await page.route('**/api/v1/session', route => route.fulfill({
-    json: { id, role: 'ADMIN', displayName: 'Quản trị thử' },
+    json: {enabledModules:['goods','stocktake'], id, role: 'ADMIN', displayName: 'Quản trị thử' },
   }));
   await page.route('**/api/v1/units', route => route.fulfill({ json: [] }));
   await page.route(apiPath, async route => {

@@ -1,9 +1,9 @@
 import { randomUUID } from 'node:crypto';
 import { expect, test, type Page } from '@playwright/test';
 
-const owner = { id: randomUUID(), role: 'ADMIN', displayName: 'Chủ shop', isSelf: true, active: true, employee: null };
+const owner = {enabledModules:['goods','stocktake'], id: randomUUID(), role: 'ADMIN', displayName: 'Chủ shop', isSelf: true, active: true, employee: null };
 const person = { id: randomUUID(), displayName: 'Hồng', active: true, version: 1 };
-const staff = { id: randomUUID(), role: 'STAFF', displayName: person.displayName, isSelf: false, active: true,
+const staff = {enabledModules:['goods','stocktake'], id: randomUUID(), role: 'STAFF', displayName: person.displayName, isSelf: false, active: true,
   employee: person, username: 'hong01', phone: null, email: null };
 
 async function setup(page: Page) {
@@ -121,7 +121,7 @@ test('Sửa tài khoản giữ phiên bản lúc mở khi hồ sơ được cậ
 });
 
 test('Thử lại khóa đăng nhập không gửi lệnh ngừng hồ sơ nhân viên',async({page})=>{
-  const row={...person,code:'NV000001',status:'ACTIVE',account:{
+  const row={...person,code:'NV000001',status:'ACTIVE',account:{enabledModules:['goods','stocktake'],
     id:staff.id,active:false,disablePending:true,role:'STAFF',username:staff.username,resetPending:false,
   }};
   await page.route('**/api/v1/session',r=>r.fulfill({json:{...owner,permissions:[]}}));

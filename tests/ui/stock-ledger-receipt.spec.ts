@@ -21,7 +21,7 @@ test('inline stock ledger opens a read-only receipt and tracks PDF pending to re
   let detailReads = 0;
   let documentStatus: 'PENDING' | 'READY' = 'PENDING';
   await page.route('**/api/v1/session', route => route.fulfill({
-    json: { id: 'ledger-ui-user', role: 'ADMIN', displayName: 'Nhân viên kiểm thử' },
+    json: {enabledModules:['goods','stocktake'], id: 'ledger-ui-user', role: 'ADMIN', displayName: 'Nhân viên kiểm thử' },
   }));
   await page.route('**/api/v1/product-list-columns', route => route.fulfill({
     json: { columns: ['sku', 'name', 'stock', 'status'] },

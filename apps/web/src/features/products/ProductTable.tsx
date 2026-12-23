@@ -249,7 +249,7 @@ export function ProductTable({
 
   return (
     <>
-    {import.meta.env.DEV && trialGoodsActions && !showDetails && canEdit && bulkPageQuery && selectedOnPage>0 &&
+    {trialGoodsActions && !showDetails && canEdit && bulkPageQuery && selectedOnPage>0 &&
       <BulkProductStatus key={selectionScope+'|'+bulkPageQuery.page} ids={selectedPageIds} pageQuery={bulkPageQuery}
         canSeeInactive={canSeeInactive} focusResults={focusResults}
         onDone={(input,result)=>{
@@ -333,7 +333,7 @@ export function ProductTable({
           showPriceSummary={tableColumns.includes('salePrice')}
           onToggle={() => setGroupExpanded(group.id, !groupIsExpanded(group.id))} renderSku={renderSku}
           selected={selected} onSelect={selectRows}
-          businessActions={import.meta.env.DEV && trialGoodsActions && !showDetails && canEdit && (
+          businessActions={trialGoodsActions && !showDetails && canEdit && (
             <span className="product-group-business-actions">
               {group.skus.some(sku=>sku.active!==false) && <ProductBusinessStatus scope="group" id={group.id}
                 label={group.name} active={false} onSaved={statusSaved} focusResults={focusResults} />}

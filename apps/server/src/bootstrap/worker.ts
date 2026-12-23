@@ -4,7 +4,7 @@ import { getOriginSettings,relayOriginEvents } from '../modules/origin-integrati
 import { cleanExpiredOriginCatalog } from '../modules/origin-integration/catalog.js';
 import { cleanupOriginEvents } from '../modules/origin-integration/events.js';
 import { runOriginNightlyReconciliation } from '../modules/origin-integration/reconciliation.js';
-import { config } from '../platform/config.js';
+import { config, originModuleEnabled } from '../platform/config.js';
 import { makeDb } from '../platform/db.js';
 import { Storage } from '../platform/storage.js';
 import { cleanProductImage } from '../modules/catalog/product-images.js';
@@ -34,7 +34,7 @@ async function poll() {
 }
 // Vòng lặp riêng: in chứng từ chậm hoặc lỗi không được làm trễ sự kiện gửi website (ADR 0016: ≤ 1 phút).
 async function relayOrigin() {
-  if (env.ORIGIN_INTEGRATION_ENABLED !== '1') return;
+  if (!originModuleEnabled(env)) return;
   while (!closing) {
     try {
       if (!(await getOriginSettings(db)).enabled || !(await relayOriginEvents(db))) await sleep(800);
@@ -67,7 +67,7 @@ async function cleanAuth() {
   }
 }
 async function maintainOrigin() {
-  if (env.ORIGIN_INTEGRATION_ENABLED !== '1') return;
+  if (!originModuleEnabled(env)) return;
   let next = 0;
   while (!closing) {
     if (Date.now() >= next) {
