@@ -121,7 +121,7 @@ function AuthenticatedApp() {
     <>
       <AppShell links={routes.filter(route => route.showInNavigation?.(access) !== false)} account={<Account session={session.data} />}
         {...(routes.some(route => route.path === posWorkspacePath) ? { saleTo: posWorkspacePath } : {})}>
-        {session.data.trialMode && <p role="status" className="status-info">Bản dùng thử, dữ liệu mẫu</p>}
+        {session.data.trialMode && <p role="status" className="trial-banner">Bản dùng thử, dữ liệu mẫu</p>}
         <Routes key={accessVersion}>
           {routes.map(route => <Route key={route.path} path={route.path} element={route.render(access, id)} />)}
           <Route path="*" element={<Navigate to={dashboardRoute.path} replace />} />

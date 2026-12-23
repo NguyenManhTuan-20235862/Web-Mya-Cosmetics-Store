@@ -15,7 +15,7 @@ const stocktake = { id: id(3), code: 'KK000042', status: 'BALANCED', note: '', c
 
 async function mock(page: Page) {
   const replies: Record<string, unknown> = {
-    session: { enabledModules: ['goods', 'stocktake', 'sales'], id: id(9), role: 'ADMIN', displayName: 'Quản trị', permissions: [], cashbookWorkspace: true, stocktakeWorkspace: true },
+    session: { enabledModules: ['goods', 'stocktake', 'sales', 'reports'], id: id(9), role: 'ADMIN', displayName: 'Quản trị', permissions: [], cashbookWorkspace: true, stocktakeWorkspace: true },
     'receipt-list-columns': { columns: ['code', 'createdAt', 'supplier', 'completedAt', 'totalMinor', 'status'] },
     'purchase-receipts/directory': { items: [receipt], total: 1, page: 1, pageSize: 20, completedTotalMinor: '12500000' },
     'purchase-return-list-columns': { columns: ['code', 'receiptCode', 'supplier', 'createdAt', 'totalMinor', 'status'] },
@@ -202,3 +202,22 @@ test('Nhân viên ở 768: mở bộ lọc, chuyển trạng thái rồi mở h�
   await status.selectOption('active');
   await expect(page.getByText('Không có nhân viên khớp bộ lọc.', { exact: true })).toBeVisible();
 });
+
+for (const [name, path, target] of [
+  ['Bán hàng', '/orders/pos', '.pos'],
+  ['Phiếu đặt', '/orders/bookings', '.work-page'],
+  ['Hàng hóa', '/products', '.work-page'],
+] as const) {
+  test('bản dùng thử: dòng báo hiện ở ' + name + ' và không đẩy đáy màn ra ngoài', async ({ page }) => {
+    await mock(page);
+    await page.route('**/api/v1/session', route => route.fulfill({ json: { enabledModules: ['goods', 'stocktake', 'sales', 'reports'],
+      trialMode: true, id: id(9), role: 'ADMIN', displayName: 'Quản trị', permissions: [] } }));
+    await page.setViewportSize({ width: 1440, height: 800 });
+    await page.goto(path);
+    await expect(page.getByText('Bản dùng thử, dữ liệu mẫu', { exact: true })).toBeInViewport();
+    const box = await page.locator(target).first().boundingBox();
+    expect(box!.y + box!.height).toBeLessThanOrEqual(800);
+    expect(box!.width).toBeGreaterThan(1300);
+    expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBe(800);
+  });
+}
