@@ -1,8 +1,12 @@
 import { formatVnd } from '../../shared/vnd-format.js';
-import { Fragment, useState, type ReactNode } from 'react';
+import { Fragment, useEffect, useId, useState, type ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useSearchParams } from 'react-router';
 import { api } from '@mya/api-client';
+import { GoodsSettingsLink } from '../attributes/GoodsSettingsNav.js';
+import { ListPagination } from '../../app/ListPagination.js';
+import { ListToolbarIcon } from '../../app/ListToolbarIcon.js';
+import { WorkFilterButton, WorkRetry, WorkSearch } from '../../app/WorkSearch.js';
 import type { paths } from '@mya/api-client';
 import { StocktakeColumnControl, StocktakeExport, defaultStocktakeColumns, stocktakeColumnLabels, stocktakeValueColumns, type StocktakeColumn } from './StocktakeFiles.js';
 
@@ -42,13 +46,20 @@ function categoryNames(rows: { id: string; name: string; parentId?: string | nul
   return result;
 }
 
-export function StocktakeDirectory({ accountId, canCreate, canExport, detail }: {
-  accountId: string; canCreate: boolean; canExport: boolean; detail: (id: string) => ReactNode;
+const numericColumns = new Set<StocktakeColumn>(['lineCount', 'countedCount', 'differenceCount', 'totalActual', 'netDelta',
+  'totalIncrease', 'totalDecrease', ...stocktakeValueColumns]);
+const columnClass = (column: StocktakeColumn) => numericColumns.has(column) ? 'numeric'
+  : ['code', 'createdAt', 'finalizedAt'].includes(column) ? 'work-code' : undefined;
+
+export function StocktakeDirectory({ accountId, canCreate, canExport, canManageGoods, detail }: {
+  accountId: string; canCreate: boolean; canExport: boolean; canManageGoods: boolean; detail: (id: string) => ReactNode;
 }) {
   const [params, setParams] = useSearchParams();
   const read = (key: string) => params.get(key) ?? '';
   const q = read('q');
   const [quick, setQuick] = useState({ from: q, value: q });
+  const [filtersOpen, setFiltersOpen] = useState(() => window.matchMedia('(width >= 75rem)').matches);
+  const uid = useId();
   const [columns, setColumns] = useState<StocktakeColumn[]>(defaultStocktakeColumns);
   const [selection, setSelection] = useState<string[]>([]);
   const target = read('draft');
@@ -107,103 +118,114 @@ export function StocktakeDirectory({ accountId, canCreate, canExport, detail }: 
     setSelection([]);
     setParams(next);
   }
+  const quickText = quick.from === q ? quick.value : q;
+  useEffect(() => {
+    const text = quickText.trim();
+    if (text === q) return;
+    const timer = window.setTimeout(() => {
+      setSelection([]);
+      setParams(previous => {
+        const next = new URLSearchParams(previous);
+        if (text) next.set('q', text); else next.delete('q');
+        next.delete('page'); next.delete('draft');
+        return next;
+      }, { replace: true });
+    }, 250);
+    return () => window.clearTimeout(timer);
+  }, [quickText, q, setParams]);
   function link(id: string) {
     const next = new URLSearchParams(params);
     if (target === id) next.delete('draft'); else next.set('draft', id);
     return '?' + next.toString();
   }
 
-  return <div className="stocktake-directory">
-    <aside className="card stocktake-filters" aria-label="Bộ lọc kiểm kho">
-      <h2>Bộ lọc</h2>
-      <label className="field">Trạng thái<select value={status} onChange={e => update({ status: e.target.value })}>
-        <option value="">Tất cả trạng thái</option>
-        {Object.entries(stocktakeStatus).map(([value, label]) => <option value={value} key={value}>{label}</option>)}
-      </select></label>
-      <label className="field">Ngày tạo từ<input type="date" value={read('from')} max={read('to') || undefined} onChange={e => update({ from: e.target.value })} /></label>
-      <label className="field">Ngày tạo đến<input type="date" value={read('to')} min={read('from') || undefined} onChange={e => update({ to: e.target.value })} /></label>
-      <label className="field">Người tạo<select value={read('creatorId')} onChange={e => update({ creatorId: e.target.value })}>
-        <option value="">Tất cả người tạo</option>
-        {query.data?.people.creators.map(person => <option key={person.id} value={person.id}>{person.name}</option>)}
-      </select></label>
-      <label className="field">Nhóm hàng<select value={read('categoryId')} onChange={e => update({ categoryId: e.target.value })}>
-        <option value="">Tất cả nhóm hàng</option>
-        {categoryNames(query.data?.categories ?? []).map(category => <option value={category.id} key={category.id}>{category.label}</option>)}
-      </select></label>
-      <form className="stocktake-stack" key={product} onSubmit={e => {
-        e.preventDefault();
-        update({ product: String(new FormData(e.currentTarget).get('product') ?? '').trim() });
-      }}>
-        <label className="field">Mã hoặc tên hàng<input type="search" name="product" defaultValue={product} maxLength={100} /></label>
-        <button type="submit" className="button secondary">Lọc hàng</button>
-      </form>
-      {Object.keys(filters).length > 0 && <button className="text-link" type="button" onClick={() => {
-        setQuick({ from: '', value: '' });
-        update({ q: '', status: '', from: '', to: '', creatorId: '', categoryId: '', product: '' });
-      }}>Xóa bộ lọc</button>}
-    </aside>
-    <section className="card stocktake-list" aria-label="Danh sách phiếu kiểm kho">
-      <div className="actions stocktake-list-header">
-        <h2>Phiếu kiểm kho</h2>
-        <div className="actions">
-          {canCreate && <Link className="button" to="?new=1">Tạo phiếu kiểm kho</Link>}
-          {canExport && <StocktakeExport filters={filters} selected={selected} />}
-          <StocktakeColumnControl accountId={accountId} onColumns={setColumns} canViewValue={canExport} />
-        </div>
+  const filtered = Object.keys(filters).length > 0;
+  const panelFilters = [read('status'), read('from') || read('to'), read('creatorId'), read('categoryId')].filter(Boolean).length;
+  const total = query.data?.total ?? 0;
+  const pages = Math.min(10000, Math.max(1, Math.ceil(total / size)));
+  return <div className="work-page stocktake-directory">
+    <header className="work-bar">
+      <h1>Kiểm kho</h1>
+      <WorkFilterButton open={filtersOpen} count={panelFilters} controls={uid + '-filters'} onToggle={() => setFiltersOpen(open => !open)} />
+      <WorkSearch label="Mã phiếu" placeholder="Theo mã phiếu kiểm" value={quickText} onChange={value => setQuick({ from: q, value })}
+        fields={[{ name: 'product', label: 'Mã hoặc tên hàng', value: product }]}
+        onSearch={values => update(Object.fromEntries(Object.entries(values).map(([name, text]) => [name, text.trim()])))} />
+      <div className="work-bar-actions">
+        {canExport && <StocktakeExport filters={filters} selected={selected} />}
+        <StocktakeColumnControl accountId={accountId} onColumns={setColumns} canViewValue={canExport} />
+        {canManageGoods && <GoodsSettingsLink />}
+        {canCreate && <Link className="button" to="?new=1"><ListToolbarIcon name="plus" /> Tạo phiếu kiểm kho</Link>}
       </div>
-      <form className="actions stocktake-list-search" onSubmit={e => {
-        e.preventDefault();
-        update({ q: (quick.from === q ? quick.value : q).trim() });
-      }}>
-        <label className="field">Mã phiếu<input type="search" maxLength={100} value={quick.from === q ? quick.value : q}
-          onChange={e => setQuick({ from: q, value: e.target.value })} /></label>
-        <button className="button secondary" type="submit">Tìm phiếu</button>
-      </form>
-      {mark.error && <p role="alert" className="status-error">{mark.error.message}</p>}
-      {favorites.isError && <div className="actions"><p role="alert" className="status-error">{favorites.error.message}</p>
-        <button type="button" className="text-link" onClick={() => void favorites.refetch()}>Tải lại đánh dấu</button></div>}
-      {query.isPending ? <p role="status">Đang tải phiếu…</p>
-        : query.isError ? <div><p role="alert" className="status-error">{query.error.message}</p>
-          <button className="button secondary" type="button" onClick={() => void query.refetch()}>Thử lại</button></div>
-        : rows.length === 0 ? <p>{Object.keys(filters).length ? 'Không có phiếu phù hợp bộ lọc.' : 'Chưa có phiếu kiểm kho.'}</p>
-        : <div className="table-scroll" role="region" aria-label="Bảng phiếu kiểm kho" tabIndex={0}>
-          <table className="data-table"><thead><tr>
-            {canExport && <th scope="col"><input type="checkbox" aria-label="Chọn các phiếu trên trang" checked={all}
-              onChange={e => setSelection(e.target.checked ? rows.map(row => row.id) : [])} /></th>}
-            <th scope="col"><span className="stocktake-visually-hidden">Đánh dấu</span></th>
-            {fixedColumns.map(column => <th scope="col" key={column}>{stocktakeColumnLabels[column]}</th>)}
-          </tr></thead><tbody>
-            {rows.map(row => <Fragment key={row.id}>
-              <tr className={target === row.id ? 'stocktake-open' : undefined}>
-                {canExport && <td><input type="checkbox" aria-label={'Chọn ' + row.code} checked={selected.includes(row.id)}
-                  onChange={e => setSelection(e.target.checked ? [...selected, row.id] : selected.filter(id => id !== row.id))} /></td>}
-                <td><button type="button" className="text-link stocktake-star" disabled={!favorites.data || mark.isPending}
-                  aria-pressed={marks.has(row.id)} aria-label={(marks.has(row.id) ? 'Bỏ đánh dấu ' : 'Đánh dấu ') + row.code}
-                  onClick={() => mark.mutate({ id: row.id, starred: !marks.has(row.id) })}>{marks.has(row.id) ? '★' : '☆'}</button></td>
-                {fixedColumns.map(column => <td key={column}>{column === 'code'
-                  ? <Link to={link(row.id)} aria-expanded={target === row.id}>{row.code}</Link>
-                  : column === 'createdAt' ? <time dateTime={row.createdAt}>{stocktakeDate.format(new Date(row.createdAt))}</time>
-                  : column === 'status' ? <span className={'stocktake-status ' + row.status}>{stocktakeStatus[row.status]}</span>
-                  : column === 'finalizedAt' ? (row.finalizedAt ? <time dateTime={row.finalizedAt}>{stocktakeDate.format(new Date(row.finalizedAt))}</time> : '—')
-                  : stocktakeValueColumns.has(column) ? (typeof row[column] === 'string' ? formatStocktakeVnd(row[column]) : '—')
-                  : typeof row[column] === 'number' ? stocktakeNumber.format(row[column]) : row[column] ?? '—'}</td>)}
-              </tr>
-              {target === row.id && <tr><td className="stocktake-inline-cell" colSpan={fixedColumns.length + Number(canExport) + 1}>{detail(row.id)}</td></tr>}
-            </Fragment>)}
-          </tbody></table>
-        </div>}
-      {target && !visible.has(target) && (!query.isPending || query.isError) && detail(target)}
-      <div className="actions stocktake-page">
-        <span role="status">{query.data ? stocktakeNumber.format(query.data.total) + ' phiếu' : ''}{selected.length > 0 && ' · ' + selected.length + ' đã chọn'}</span>
-        <label>Số dòng mỗi trang <select value={size} onChange={e => update({ pageSize: e.target.value })}>
-          {sizes.map(value => <option key={value}>{value}</option>)}
+    </header>
+    {target && !visible.has(target) && (!query.isPending || query.isError) && <div className="work-external">{detail(target)}</div>}
+    <div className="work-body">
+      <aside className="work-filter" id={uid + '-filters'} hidden={!filtersOpen} aria-label="Bộ lọc kiểm kho">
+        <label className="field">Trạng thái<select value={status} onChange={e => update({ status: e.target.value })}>
+          <option value="">Tất cả trạng thái</option>
+          {Object.entries(stocktakeStatus).map(([value, label]) => <option value={value} key={value}>{label}</option>)}
         </select></label>
-        <button type="button" className="button secondary" disabled={page <= 1 || query.isFetching}
-          onClick={() => update({ page: String(page - 1) }, true)}>Trang trước</button>
-        <span>Trang {page}</span>
-        <button type="button" className="button secondary" disabled={!query.data?.hasMore || query.isFetching}
-          onClick={() => update({ page: String(page + 1) }, true)}>Trang sau</button>
-      </div>
-    </section>
+        <div className="work-filter-group">
+          <label className="field">Ngày tạo từ<input type="date" value={read('from')} max={read('to') || undefined} onChange={e => update({ from: e.target.value })} /></label>
+          <label className="field">Ngày tạo đến<input type="date" value={read('to')} min={read('from') || undefined} onChange={e => update({ to: e.target.value })} /></label>
+        </div>
+        <label className="field">Người tạo<select value={read('creatorId')} onChange={e => update({ creatorId: e.target.value })}>
+          <option value="">Tất cả người tạo</option>
+          {query.data?.people.creators.map(person => <option key={person.id} value={person.id}>{person.name}</option>)}
+        </select></label>
+        <label className="field">Nhóm hàng<select value={read('categoryId')} onChange={e => update({ categoryId: e.target.value })}>
+          <option value="">Tất cả nhóm hàng</option>
+          {categoryNames(query.data?.categories ?? []).map(category => <option value={category.id} key={category.id}>{category.label}</option>)}
+        </select></label>
+        {filtered && <button className="button secondary" type="button" onClick={() => {
+          setQuick({ from: '', value: '' });
+          update({ q: '', status: '', from: '', to: '', creatorId: '', categoryId: '', product: '' });
+        }}>Xóa bộ lọc</button>}
+      </aside>
+      <section className="work-frame" aria-label="Danh sách phiếu kiểm kho">
+        {selected.length > 0 && <div className="work-notice" data-tone="selected"><span role="status">Đã chọn {selected.length} phiếu</span>
+          <button type="button" className="button secondary" onClick={() => setSelection([])}>Bỏ chọn tất cả</button></div>}
+        {product && <div className="work-notice"><span>Đang lọc phiếu có hàng: {product}</span>
+          <button type="button" className="button secondary" onClick={() => update({ product: '' })}>Bỏ lọc hàng</button></div>}
+        {mark.error && <p role="alert" className="work-notice" data-tone="error">{mark.error.message}</p>}
+        {favorites.isError && <div className="work-notice" data-tone="error"><p role="alert">{favorites.error.message}</p>
+          <button type="button" className="button secondary" onClick={() => void favorites.refetch()}>Tải lại đánh dấu</button></div>}
+        {query.isPending ? <p className="work-state" role="status">Đang tải phiếu…</p>
+          : query.isError ? <WorkRetry onRetry={() => void query.refetch()}>{query.error.message}</WorkRetry> : <>
+          <div className="work-scroll" role="region" aria-label="Bảng phiếu kiểm kho" tabIndex={0}>
+            <table className="work-table"><thead><tr>
+              {canExport && <th scope="col" className="work-check"><input type="checkbox" aria-label="Chọn các phiếu trên trang" checked={all} disabled={!rows.length}
+                ref={node => { if (node) node.indeterminate = selected.length > 0 && !all; }}
+                onChange={e => setSelection(e.target.checked ? rows.map(row => row.id) : [])} /></th>}
+              <th scope="col" className="work-star"><span className="sr-only">Đánh dấu</span></th>
+              {fixedColumns.map(column => <th scope="col" key={column} className={columnClass(column)}>{stocktakeColumnLabels[column]}</th>)}
+            </tr></thead><tbody>
+              {rows.map(row => <Fragment key={row.id}>
+                <tr data-open={target === row.id || undefined}>
+                  {canExport && <td className="work-check"><input type="checkbox" aria-label={'Chọn ' + row.code} checked={selected.includes(row.id)}
+                    onChange={e => setSelection(e.target.checked ? [...selected, row.id] : selected.filter(id => id !== row.id))} /></td>}
+                  <td className="work-star"><button type="button" disabled={!favorites.data || mark.isPending}
+                    aria-pressed={marks.has(row.id)} aria-label={(marks.has(row.id) ? 'Bỏ đánh dấu ' : 'Đánh dấu ') + row.code}
+                    onClick={() => mark.mutate({ id: row.id, starred: !marks.has(row.id) })}>{marks.has(row.id) ? '★' : '☆'}</button></td>
+                  {fixedColumns.map(column => <td key={column} className={columnClass(column)}>{column === 'code'
+                    ? <Link className="stocktake-code" to={link(row.id)} aria-expanded={target === row.id}>{row.code}</Link>
+                    : column === 'createdAt' ? <time dateTime={row.createdAt}>{stocktakeDate.format(new Date(row.createdAt))}</time>
+                    : column === 'status' ? <span className={'stocktake-status ' + row.status}>{stocktakeStatus[row.status]}</span>
+                    : column === 'finalizedAt' ? (row.finalizedAt ? <time dateTime={row.finalizedAt}>{stocktakeDate.format(new Date(row.finalizedAt))}</time> : '—')
+                    : stocktakeValueColumns.has(column) ? (typeof row[column] === 'string' ? formatStocktakeVnd(row[column]) : '—')
+                    : typeof row[column] === 'number' ? stocktakeNumber.format(row[column]) : row[column] ?? '—'}</td>)}
+                </tr>
+                {target === row.id && <tr><td className="work-detail-cell" colSpan={fixedColumns.length + Number(canExport) + 1}>{detail(row.id)}</td></tr>}
+              </Fragment>)}
+            </tbody></table>
+            {!rows.length && <div className="work-state">{page > pages ? <><p>Trang này không còn phiếu.</p>
+              <button type="button" className="button secondary" onClick={() => update({ page: String(pages) }, true)}>Về trang cuối</button></>
+              : <p>{filtered ? 'Không có phiếu phù hợp bộ lọc.' : 'Chưa có phiếu kiểm kho.'}</p>}</div>}
+          </div>
+          <ListPagination label="Phân trang phiếu kiểm kho" itemLabel="phiếu" page={Math.min(page, pages)} pageCount={pages}
+            pageSize={size} pageSizes={sizes} total={total}
+            onPage={next => update({ page: String(next) }, true)} onPageSize={next => update({ pageSize: String(next) })} />
+        </>}
+      </section>
+    </div>
   </div>;
 }
