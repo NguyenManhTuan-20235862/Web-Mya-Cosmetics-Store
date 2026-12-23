@@ -16,7 +16,7 @@ import { createFund } from '../../apps/server/src/modules/cashbook/accounts.ts';
 const originRoot=resolve(process.env.ORIGIN_FIXTURE_ROOT??'');
 if(!process.env.ORIGIN_FIXTURE_ROOT||!existsSync(resolve(originRoot,'backend/composer.lock'))||existsSync(resolve(originRoot,'backend/.env')))throw Error('Set ORIGIN_FIXTURE_ROOT to the separate Origin test checkout with no backend/.env');
 const dbUrl=new URL(process.env.TEST_DATABASE_URL??'');
-if(dbUrl.hostname!=='127.0.0.1'||dbUrl.port!=='55432'||!/^\/mya_[a-z0-9_]+_test$/u.test(dbUrl.pathname))throw Error('TEST_DATABASE_URL must be a named local disposable Store DB on 55432');
+if(dbUrl.hostname!=='127.0.0.1'||dbUrl.port!==(process.env.ORIGIN_FIXTURE_STORE_PG==='mya160-fixture-storepg'?'55462':'55432')||!/^\/mya_[a-z0-9_]+_test$/u.test(dbUrl.pathname))throw Error('TEST_DATABASE_URL must be a named local disposable Store DB on the selected fixture port');
 const storeDbName=dbUrl.pathname.slice(1);
 // Optional entirely disposable Store PostgreSQL, isolated from the developer stack.
 const fixtureStorePg=process.env.ORIGIN_FIXTURE_STORE_PG??'mya-cosmetics-dev-postgres-1';
