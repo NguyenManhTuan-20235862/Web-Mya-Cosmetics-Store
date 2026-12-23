@@ -1,5 +1,6 @@
 import {up as sellerUp,down as sellerDown} from '../../apps/server/migrations/096-seller-snapshots.js';
 import {createHash,randomUUID} from 'node:crypto';
+import {setTimeout as delay} from 'node:timers/promises';
 import {afterAll,beforeAll,expect,it} from 'vitest';
 import {createApp} from '../../apps/server/src/bootstrap/app.js';
 import type {Config} from '../../apps/server/src/platform/config.js';
@@ -69,6 +70,10 @@ it('AC-EMP-31/34/37: seller snapshots, duplicate/inactive ID filters, default ma
  const grant= ['invoice.view','invoice.create','invoice.payment.collect','product.view','product.saleprice.view','customer.view','finance.revenue.view','booking.view','booking.create'];
  await db.insertInto('user_permissions').values(grant.map(permission_code=>({user_id:staffId,permission_code}))).execute();
  const choices=(await call('GET','/sellers',undefined,staff)).json();
+ expect(choices.some((x:{id:string})=>x.id===actor)).toBe(false);
+ expect(choices).toContainEqual(expect.objectContaining({id:staffId,active:true,code:null,isMe:true}));
+ expect((await call('POST','/pos/checkout',sale({sellerId:actor}),staff)).statusCode).toBe(409);
+
  expect(choices.filter((x:{name:string})=>x.name==='Trùng tên').map((x:{code:string})=>x.code).sort()).toEqual(['NV-SELL-A','NV-SELL-B']);
  const a=await post('/pos/checkout',sale({sellerId:one}));
  const b=(await call('POST','/pos/checkout',sale({sellerId:two}),staff)).json();
@@ -77,6 +82,10 @@ it('AC-EMP-31/34/37: seller snapshots, duplicate/inactive ID filters, default ma
  expect((await call('GET',base+'/'+maker.id)).json()).toMatchObject({createdBy:actor,sellerId:actor,sellerName:'ADMIN'});
  expect((await call('GET',base+'?sellerId='+two,undefined,staff)).json()).toMatchObject({total:1,items:[{id:b.id,createdBy:staffId,sellerId:two}]});
  expect((await call('GET',base+'?sellerId='+one,undefined,staff)).json().total).toBe(0);
+ const ownFallback=await call('POST','/pos/checkout',sale(),staff);
+ expect(ownFallback.statusCode,ownFallback.body).toBe(200);
+ expect((await call('GET','/sellers')).json()).toContainEqual(expect.objectContaining({id:staffId,active:false,code:null,isMe:false}));
+ expect((await call('PATCH',base+'/'+b.id+'/seller',{sellerId:staffId,expectedSellerId:two,reason:'Fixture'})).statusCode).toBe(409);
  const body={sellerId:one,expectedSellerId:two,reason:'Chỉnh thử'};
  expect((await call('PATCH',base+'/'+b.id+'/seller',body,staff)).statusCode).toBe(403);
  expect((await call('PATCH',base+'/'+b.id+'/seller',body,'')).statusCode).toBe(401);
@@ -126,3 +135,40 @@ it('keeps old unknown seller and delivery seller after employee deactivation wit
  expect(await stock()).toBe(before);
  expect((await sql`select id from cashbook_cash_entries where delivery_invoice_payment_id in (select id from delivery_invoice_payments where invoice_id=${s.invoiceId})`.execute(db)).rows).toHaveLength(0);
 });
+
+it('blocks seller correction when a concurrent real return commits while correction waits for invoice lock',async()=>{
+ const employee=(await db.insertInto('employees').values({display_name:'Race Seller',code:'NV-SELL-RACE'}).returning('id').executeTakeFirstOrThrow()).id;
+ const invoice=await post('/pos/checkout',sale({sellerId:employee}));
+ const detail=(await call('GET','/invoices/'+invoice.id)).json();
+ let returning:ReturnType<typeof call>|undefined,changing:ReturnType<typeof call>|undefined;
+ let returnPid:number|undefined,changeBlocked=false;
+ const blockedBy=async(pid:number)=>{
+   for(let attempt=0;attempt<100;attempt++){
+     const {rows:[row]}=await sql<{pid:number}>`select pid from pg_stat_activity
+       where datname=current_database() and ${pid}=any(pg_blocking_pids(pid)) limit 1`.execute(root);
+     if(row)return row.pid;
+     await delay(25);
+   }
+ };
+ // Stall the real return after it has obtained the invoice lock, but before
+ // the return row is inserted (postStock locks stock_balances).
+ await db.transaction().execute(async trx=>{
+   const {rows:[backend]}=await sql<{pid:number}>`select pg_backend_pid() as pid`.execute(trx);
+   await sql`select product_id from stock_balances where warehouse_id=${warehouse} and product_id=${product} for update`.execute(trx);
+   returning=call('POST','/sales-returns',{requestId:randomUUID(),invoiceId:invoice.id,expectedValueVnd:'10000',
+     confirmedSellable:true,reason:'Concurrent actual return',lines:[{invoiceLineId:detail.lines[0].id,quantity:1}]});
+   returnPid=await blockedBy(backend!.pid);
+   if(returnPid){
+     changing=call('PATCH','/invoices/'+invoice.id+'/seller',{sellerId:actor,expectedSellerId:employee,reason:'Concurrent correction'});
+     changeBlocked=Boolean(await blockedBy(returnPid));
+   }
+ });
+ expect(returnPid).toBeTruthy();expect(changeBlocked).toBe(true);
+ const returned=await returning!;
+ expect(returned.statusCode,returned.body).toBe(200);
+ const changed=await changing!;
+ expect(changed.statusCode,changed.body).toBe(409);
+ expect(changed.json().code).toBe('SELLER_DOCUMENT_CHANGED');
+ expect((await call('GET','/sales-returns/'+returned.json().id)).json()).toMatchObject({sellerId:employee,sellerName:'Race Seller'});
+ expect((await db.selectFrom('audit_logs').select('id').where('entity_id','=',invoice.id).where('action','=','invoice.seller_changed').execute())).toHaveLength(0);
+},15000);

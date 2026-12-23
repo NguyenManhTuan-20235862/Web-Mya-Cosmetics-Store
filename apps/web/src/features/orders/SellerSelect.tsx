@@ -10,7 +10,7 @@ export function SellerSelect({value,change,filter=false,disabled=false}:{value:s
    <select aria-label={filter?'Lọc theo người bán':'Người bán'} value={value} onChange={e=>change(e.target.value)} disabled={disabled}>
      <option value="">{filter?'Tất cả người bán':'Người lập (mặc định)'}</option>
      {sellers.data?.filter(s=>filter||s.active).map(s=><option key={s.id} value={s.id}>
-       {s.name} · {s.code??s.id.slice(0,8)}{s.active?'':' · Ngừng hoạt động'}
+       {s.name} · {s.code??s.id.slice(0,8)}{s.active?'':s.code?' · Ngừng hoạt động':' · Chỉ tra cứu'}
      </option>)}
    </select>{sellers.isError&&<small>Chưa tải được danh mục người bán.</small>}
  </label>;
@@ -24,7 +24,10 @@ export function SellerEdit({kind,id,current,allowed}:{kind:'booking'|'invoice'|'
    try{
      const args={params:{path:{id}},body:{sellerId:chosen,expectedSellerId:current.sellerId??null,reason}};
      const r=kind==='booking'?await api.PATCH('/api/v1/bookings/{id}/seller',args):kind==='invoice'?await api.PATCH('/api/v1/invoices/{id}/seller',args):await api.PATCH('/api/v1/delivery-invoices/{id}/seller',args);
-     if(!r.data)throw Error(r.error?.detail??'Không sửa được người bán.');
+     if(!r.data){
+       if(r.response.status===409)await Promise.all(['bookings','invoice','invoices','shipment','shipments'].map(key=>cache.invalidateQueries({queryKey:[key]})));
+       throw Error(r.error?.detail??'Không sửa được người bán.');
+     }
      setChosen('');setReason('');
      await Promise.all(['bookings','invoice','invoices','shipment','shipments','sales-returns','sales-return'].map(key=>cache.invalidateQueries({queryKey:[key]})));
    }catch(e){setError(e instanceof Error?e.message:'Không sửa được người bán.');}finally{setPending(false);}

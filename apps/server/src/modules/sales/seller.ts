@@ -10,6 +10,7 @@ export async function resolveSeller(trx:DB,actor:string,chosen?:string):Promise<
  const {rows:[employee]}=await sql<{id:string;name:string;active:boolean}>`select id,display_name as name,active from employees
    where ${chosen?sql`id=${chosen}`:sql`user_id=${actor}`} for share`.execute(trx);
  if(employee){if(!employee.active)throw unavailable();return {employeeId:employee.id,userId:null,name:employee.name};}
+ if(chosen&&chosen!==actor)throw unavailable();
  const {rows:[account]}=await sql<{id:string;name:string;active:boolean}>`select id,display_name as name,active from users u
    where id=${chosen??actor} and not exists(select 1 from employees e where e.user_id=u.id) for share`.execute(trx);
  if(!account?.active)throw unavailable();
@@ -23,8 +24,8 @@ export async function bookingSeller(trx:DB,id:string):Promise<Seller>{
 export async function listSellers(db:Kysely<Schema>,actor:string){
  const {rows}=await sql<{id:string;name:string;code:string|null;active:boolean;isMe:boolean}>`
    select e.id,e.display_name as name,e.code,e.active,coalesce(e.user_id=${actor},false) as "isMe" from employees e
-   union all select u.id,u.display_name,u.username,(u.active and not exists(select 1 from employees e where e.user_id=u.id)),u.id=${actor} from users u
-   where not exists(select 1 from employees e where e.user_id=u.id)
+   union all select u.id,u.display_name,null::text,(u.id=${actor} and u.active and not exists(select 1 from employees e where e.user_id=u.id)),u.id=${actor} from users u
+   where (u.id=${actor} and not exists(select 1 from employees e where e.user_id=u.id))
      or exists(select 1 from bookings b where b.seller_user_id=u.id)
      or exists(select 1 from sales_pos_invoices i where i.seller_user_id=u.id)
      or exists(select 1 from delivery_invoices i where i.seller_user_id=u.id)
@@ -33,11 +34,14 @@ export async function listSellers(db:Kysely<Schema>,actor:string){
 }
 export async function changeSeller(db:Kysely<Schema>,actor:string,kind:'booking'|'invoice'|'delivery',id:string,input:z.infer<typeof sellerChangeInput>){
  const table={booking:'bookings',invoice:'sales_pos_invoices',delivery:'delivery_invoices'}[kind];
- return db.transaction().execute(async trx=>{
+ return db.transaction().setIsolationLevel('read committed').execute(async trx=>{
    if(kind==='delivery')await sql`select id from shipments where invoice_id=${id} for update`.execute(trx);
+   // Lock before checking related return/shipment state, so a waiting writer
+   // sees the other transaction's committed return in a fresh statement.
+   await sql`select id from ${sql.table(table)} where id=${id} for update`.execute(trx);
    const {rows:[previous]}=await sql<{sellerId:string|null;sellerName:string|null;allowed:boolean}>`select seller_id as "sellerId",seller_name as "sellerName",
      ${kind==='booking'?sql`status in ('DRAFT','OPEN')`:kind==='delivery'?sql`status='PROCESSING' and exists(select 1 from shipments s where s.invoice_id=${id} and s.picked_up_at is null and s.state in ('PENDING','PICKING','PICKUP_RETRY'))`:sql`not exists(select 1 from sales_pos_returns r where r.invoice_id=${id})`} as allowed
-     from ${sql.table(table)} where id=${id} for update`.execute(trx);
+     from ${sql.table(table)} where id=${id}`.execute(trx);
    if(!previous)throw new Problem(404,'SELLER_DOCUMENT_NOT_FOUND','Không tìm thấy chứng từ.');
    if(!previous.allowed||previous.sellerId!==input.expectedSellerId)throw new Problem(409,'SELLER_DOCUMENT_CHANGED','Chứng từ đã thay đổi hoặc không còn được sửa người bán.');
    if(previous.sellerId===input.sellerId)return {sellerId:previous.sellerId,sellerName:previous.sellerName};
