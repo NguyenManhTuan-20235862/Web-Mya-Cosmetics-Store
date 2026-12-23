@@ -25,7 +25,7 @@ export async function validateOriginCheckout(db:Kysely<Schema>,input:z.infer<typ
  const combined=new Map<string,typeof input.lines[number]>();
  for(const line of input.lines){const old=combined.get(line.storeProductId);if(old&&old.expectedUnitPriceVnd!==line.expectedUnitPriceVnd)throw new Problem(400,'INVALID_REQUEST','Conflicting expected prices for same product');const quantity=(old?.quantity??0)+line.quantity;if(quantity>2147483647)throw new Problem(422,'AMOUNT_INVALID','Quantity limit exceeded');combined.set(line.storeProductId,{...line,quantity});}
  return db.transaction().setIsolationLevel('repeatable read').setAccessMode('read only').execute(async trx=>{
-  const settings=await getOriginSettings(trx);const found=await readCatalogAvailability(trx,[...combined.keys()],settings.warehouseId,settings.lowStockThreshold);
+  const settings=await getOriginSettings(trx);if(!settings.enabled)throw new Problem(503,'STORE_UNAVAILABLE','Origin integration is disabled');const found=await readCatalogAvailability(trx,[...combined.keys()],settings.warehouseId,settings.lowStockThreshold);
   return {lines:[...combined.values()].map(line=>{const item=found.get(line.storeProductId);let reason:string|null=null;
    if(!item)reason='SKU_NOT_FOUND';else if(!item.eligible)reason='SKU_NOT_SELLABLE';else if(item.availableBase===null)reason='STORE_UNAVAILABLE';else if(item.priceVnd!==line.expectedUnitPriceVnd)reason='PRICE_CHANGED';else if(BigInt(item.availableBase)<BigInt(line.quantity))reason='STOCK_INSUFFICIENT';
    return {storeProductId:line.storeProductId,sku:item?.sku??line.sku,requestedQuantity:line.quantity,eligible:reason===null,stockStatus:item?.eligible?item.stockStatus:'unknown',priceVnd:item?.eligible?item.priceVnd:null,reason};})};
@@ -34,7 +34,7 @@ export async function validateOriginCheckout(db:Kysely<Schema>,input:z.infer<typ
 const watermark=async(db:Kysely<Schema>)=>(await db.selectFrom('origin_relay_state').select('high_watermark').where('singleton','=',true).executeTakeFirstOrThrow()).high_watermark;
 export async function originCatalogPage(db:Kysely<Schema>,clientId:string,input:z.infer<typeof catalogPageInput>,replaySnapshot?:string){
  return db.transaction().setIsolationLevel('repeatable read').execute(async trx=>{
-  const settings=await getOriginSettings(trx);let snapshotId:string,lastId:string|null=null,mark:string,limit=input.limit;
+  const settings=await getOriginSettings(trx);if(!settings.enabled)throw new Problem(503,'STORE_UNAVAILABLE','Origin integration is disabled');let snapshotId:string,lastId:string|null=null,mark:string,limit=input.limit;
   if(input.cursor){const c=await readOriginCursor(trx,input.cursor,clientId,'snapshot',settings.version);snapshotId=c.snapshotId!;lastId=c.lastId??null;mark=c.position;limit=c.limit;}
   else if(replaySnapshot&&/^[0-9a-f-]{36}$/u.test(replaySnapshot)){
    const {rows:[old]}=await sql<{id:string;mark:string}>`select id,watermark::text mark from origin_catalog_snapshots where id=${replaySnapshot} and client_id=${clientId} and settings_version=${settings.version} and expires_at>clock_timestamp()`.execute(trx);
@@ -58,7 +58,7 @@ export async function originCatalogPage(db:Kysely<Schema>,clientId:string,input:
 export async function originCatalogChanges(db:Kysely<Schema>,clientId:string,input:z.infer<typeof catalogPageInput>){
  if(!input.cursor)throw resync();
  return db.transaction().setIsolationLevel('repeatable read').execute(async trx=>{
-  const settings=await getOriginSettings(trx),c=await readOriginCursor(trx,input.cursor!,clientId,'catalog',settings.version),published=await watermark(trx),high=c.upper??published;
+  const settings=await getOriginSettings(trx);if(!settings.enabled)throw new Problem(503,'STORE_UNAVAILABLE','Origin integration is disabled');const c=await readOriginCursor(trx,input.cursor!,clientId,'catalog',settings.version),published=await watermark(trx),high=c.upper??published;
   const {rows:[floor]}=await sql<{oldest:string|null}>`select min(sequence)::text oldest from origin_outbox where sequence is not null`.execute(trx);
   if(BigInt(high)>BigInt(published)||BigInt(c.position)>BigInt(high)||BigInt(c.position)<(floor?.oldest?BigInt(floor.oldest)-1n:BigInt(published)))throw resync();
   const {rows}=await sql<{sequence:string;projection:CatalogProjection}>`select sequence::text,projection from origin_outbox where aggregate_kind='catalog' and sequence>${c.position} and sequence<=${high} order by sequence limit ${c.limit+1}`.execute(trx);
