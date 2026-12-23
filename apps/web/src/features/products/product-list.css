@@ -5,7 +5,7 @@
 .work-page .work-filter fieldset { display: grid; gap: var(--mya-space-2); min-inline-size: 0; }
 .work-page .work-filter legend { margin-block-end: var(--mya-space-1); font-weight: 600; }
 .work-page .work-filter fieldset > select,
-.work-page .work-filter fieldset input {
+.work-page .work-filter fieldset input:where(:not([type="checkbox"])) {
   inline-size: 100%;
   min-block-size: var(--mya-size-control);
   padding-inline: var(--mya-space-3);
