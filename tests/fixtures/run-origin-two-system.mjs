@@ -199,6 +199,8 @@ try {
       const front=resolve(originRoot,'frontend'),next=resolve(front,'node_modules/next/dist/bin/next');if(!existsSync(next))throw Error('Install locked Origin frontend dependencies first');
       const web=spawn(process.execPath,[next,'dev','--hostname','127.0.0.1','--port',String(ports.web)],{cwd:front,env:{...process.env,API_URL:`http://localhost:${ports.origin}/api/v1`,NEXT_PUBLIC_API_URL:`http://localhost:${ports.origin}/api/v1`,STOREFRONT_MODE:'live',NEXT_TELEMETRY_DISABLED:'1'},stdio:['ignore','ignore','ignore'],windowsHide:true});children.push(web);
       await until(async()=>web.exitCode===null&&(await fetch(originFrontendOrigin+'/products/fixture-race',{signal:AbortSignal.timeout(20000)})).ok,120000);
+      // Precompile route shells only: no order ID, no checkout/confirmation or data mutation.
+      for(const path of ['/gio-hang','/dat-hang','/dat-hang-thanh-cong'])await until(async()=>web.exitCode===null&&(await fetch(originFrontendOrigin+path,{signal:AbortSignal.timeout(30000)})).ok,120000);
       const scenario=await import(pathToFileURL(resolve(front,'tools/e2e/store-origin-browser-scenario.mjs')).href);
       let polling=true;const poll=async()=>{while(polling){await sleep(15000);if(!polling)break;await fixture.sync().catch(()=>{});}};const pollingTask=poll();
       try{await scenario.runStoreOriginBrowser(fixture);}finally{polling=false;await pollingTask;}
