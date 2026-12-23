@@ -2,6 +2,7 @@ import * as Dialog from '@radix-ui/react-dialog';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useSubmitOnce } from '../attributes/catalog-form.js';
+import { ListToolbarIcon } from '../../app/ListToolbarIcon.js';
 import { TableExport } from '../products/ProductCatalogExport.js';
 import { receiptMoney } from '../receiving/receipt-workspace.js';
 import { formatReturnDate, isUncertainReturn, purchaseReturns, type ReturnColumn, type ReturnDetail, type ReturnFilters, type ReturnRow } from './purchase-return.js';
@@ -24,7 +25,8 @@ export function ReturnColumnEditor({ columns, admin, onSaved }: { columns: Retur
     if (next) { save.reset(); setDraft([...columns]); }
     setOpen(next);
   }}>
-    <Dialog.Trigger asChild><button type="button" className="button secondary">Cấu hình cột</button></Dialog.Trigger>
+    <Dialog.Trigger asChild><button type="button" className="button secondary list-toolbar-icon-button"
+      aria-label="Cấu hình cột" title="Cấu hình cột"><ListToolbarIcon name="columns" /></button></Dialog.Trigger>
     <Dialog.Portal><Dialog.Overlay className="dialog-overlay" /><Dialog.Content className="dialog-content receipt-modal">
       <Dialog.Title>Cấu hình cột phiếu trả</Dialog.Title>
       <Dialog.Description>Chọn cột và thứ tự hiển thị cho tài khoản của bạn.</Dialog.Description>
@@ -75,7 +77,7 @@ export function ReturnNoteOrCancel({ row, mode, onDone }: { row: ReturnRow; mode
     if (next) { mutation.reset(); setValue(cancel ? '' : row.note); }
     setOpen(next);
   }}>
-    <Dialog.Trigger asChild><button className="button secondary" type="button">{cancel ? 'Hủy phiếu tạm' : 'Sửa ghi chú'}</button></Dialog.Trigger>
+    <Dialog.Trigger asChild><button className={'button secondary' + (cancel ? ' work-danger' : '')} type="button">{cancel ? 'Hủy phiếu tạm' : 'Sửa ghi chú'}</button></Dialog.Trigger>
     <Dialog.Portal><Dialog.Overlay className="dialog-overlay" /><Dialog.Content className="dialog-content receipt-modal">
       <Dialog.Title>{cancel ? 'Hủy phiếu tạm ' : 'Sửa ghi chú '}{row.code}</Dialog.Title>
       <Dialog.Description>{cancel ? 'Phiếu vẫn được lưu trong lịch sử. Hủy nháp không thay đổi kho hay công nợ.'

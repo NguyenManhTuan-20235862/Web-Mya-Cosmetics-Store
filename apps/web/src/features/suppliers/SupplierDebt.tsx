@@ -52,12 +52,12 @@ export function SupplierDebt({id,accountId}:{id:string;accountId:string}) {
       <button type="button" className="button secondary" disabled={balance<=0n} onClick={()=>open('DISCOUNT')}>Chiết khấu thanh toán</button>
       <button type="button" className="button secondary" disabled={balance>=0n||!data.refundSources.length} onClick={()=>open('REFUND')}>Nhận tiền NCC hoàn</button>
     </div>
-    <div className="supplier-table-scroll"><table className="supplier-table"><thead><tr><th>Mã phiếu</th><th>Thời gian</th><th>Loại</th><th>Giá trị</th><th>Nợ sau</th><th>Ghi chú</th><th>Thao tác</th></tr></thead>
+    <div className="work-inset"><table className="work-table"><thead><tr><th>Mã phiếu</th><th>Thời gian</th><th>Loại</th><th className="numeric">Giá trị</th><th className="numeric">Nợ sau</th><th>Ghi chú</th><th>Thao tác</th></tr></thead>
       <tbody>{data.items.map(row=><tr key={row.id}><th scope="row">{row.sourceCode}</th><td>{new Date(row.postedAt).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'})}</td>
-        <td>{kinds[row.kind]}</td><td>{debtMoney(row.amountVnd)}</td><td>{debtMoney(row.balanceVnd)}</td><td>{row.reason??'—'}</td><td>{row.cancelled?'Đã hủy':row.voidable?<button type="button" className="button secondary"
+        <td>{kinds[row.kind]}</td><td className="numeric">{debtMoney(row.amountVnd)}</td><td className="numeric">{debtMoney(row.balanceVnd)}</td><td>{row.reason??'—'}</td><td>{row.cancelled?'Đã hủy':row.voidable?<button type="button" className="button secondary"
           onClick={()=>{setVoidReason('');setVoidRequestId(crypto.randomUUID());voidMutation.reset();setVoidTarget({id:row.id,code:row.sourceCode,amountVnd:row.amountVnd});}}>Hủy thanh toán</button>:'—'}</td></tr>)}</tbody></table></div>
     {!data.items.length&&<p>Chưa có giao dịch phù hợp.</p>}
-    <div className="supplier-actions"><button type="button" disabled={page===1} onClick={()=>setPage(page-1)}>Trang trước</button><span>Trang {page}</span><button type="button" disabled={!data.hasNext} onClick={()=>setPage(page+1)}>Trang sau</button></div>
+    <div className="supplier-actions"><button type="button" className="button secondary" disabled={page===1} onClick={()=>setPage(page-1)}>Trang trước</button><span>Trang {page}</span><button type="button" className="button secondary" disabled={!data.hasNext} onClick={()=>setPage(page+1)}>Trang sau</button></div>
     <Dialog.Root open={form!==null} onOpenChange={value=>{if(!value&&!mutation.isPending)setForm(null);}}>
       <Dialog.Portal><Dialog.Overlay className="dialog-overlay"/><Dialog.Content className="dialog-content supplier-editor">
         <Dialog.Title>{form&&kinds[form]}</Dialog.Title><Dialog.Description>Xác nhận ghi chứng từ công nợ; không sửa phiếu nguồn.</Dialog.Description>

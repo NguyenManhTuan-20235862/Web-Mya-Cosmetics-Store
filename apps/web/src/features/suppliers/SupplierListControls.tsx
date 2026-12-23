@@ -2,6 +2,7 @@ import * as Dialog from '@radix-ui/react-dialog';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, type components } from '@mya/api-client';
 import { useState } from 'react';
+import { ListToolbarIcon } from '../../app/ListToolbarIcon.js';
 import { TableExport } from '../products/ProductCatalogExport.js';
 import { useSubmitOnce } from '../attributes/catalog-form.js';
 import { supplierCode, supplierResult, type Supplier } from './supplier-directory.js';
@@ -55,7 +56,8 @@ export function SupplierColumnsControl({ columns, accountId, canManage }: { colu
     if (value) { setDraft([...columns]); save.reset(); setSaved(false); }
     setOpen(value);
   }}>
-    <Dialog.Trigger asChild><button className="button secondary" type="button">Cấu hình cột</button></Dialog.Trigger>
+    <Dialog.Trigger asChild><button className="button secondary list-toolbar-icon-button" type="button"
+      aria-label="Cấu hình cột" title="Cấu hình cột"><ListToolbarIcon name="columns" /></button></Dialog.Trigger>
     <Dialog.Portal><Dialog.Overlay className="dialog-overlay" />
       <Dialog.Content className="dialog-content supplier-editor">
         <Dialog.Title>Cấu hình cột nhà cung cấp</Dialog.Title>

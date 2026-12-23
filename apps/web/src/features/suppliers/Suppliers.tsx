@@ -3,6 +3,8 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '@mya/api-client';
 import { useSearchParams } from 'react-router';
 import { Fragment, useEffect, useId, useRef, useState } from 'react';
+import { ListPagination } from '../../app/ListPagination.js';
+import { ListToolbarIcon } from '../../app/ListToolbarIcon.js';
 import { PurchaseSettingsLink } from '../purchase-settings/purchase-settings-link.js';
 import { SupplierEditor, SupplierGroupEditor } from './SupplierEditor.js';
 import { supplierCode, supplierKeys, supplierResult, useSupplierGroups, type PageSize, type Supplier, type SupplierKeys } from './supplier-directory.js';
@@ -71,11 +73,11 @@ function SupplierDetails({ id, accountId, keys, canManage, canViewReceipts, canV
               <Line term="Ghi chú" value={row.notes} />
             </>}
           </dl>
-          {canManage && <div className="supplier-invoice">
+          {canManage && <>
             <h3>Thông tin xuất hóa đơn</h3>
             <dl><Line term="Tên công ty" value={row.companyName} /><Line term="Mã số thuế" value={row.taxCode} />
               <Line term="Số CCCD/CMND" value={row.identityNumber} /></dl>
-            <div className="supplier-actions">
+            <div className="supplier-actions supplier-detail-actions">
               <button className="button secondary" type="button" disabled={detail.isFetching}
                 onClick={event => onEdit(row, false, event.currentTarget)}>Chỉnh sửa</button>
               <button className="button secondary" type="button" disabled={detail.isFetching}
@@ -83,7 +85,7 @@ function SupplierDetails({ id, accountId, keys, canManage, canViewReceipts, canV
                 {row.companyName || row.taxCode || row.identityNumber ? 'Sửa thông tin xuất hóa đơn' : 'Thêm thông tin xuất hóa đơn'}
               </button>
             </div>
-          </div>}
+          </>}
         </div>}
     </div>
     <div role="tabpanel" id={panelId(1)} aria-labelledby={tabId(1)} hidden={tab !== 1} tabIndex={0}>
@@ -115,7 +117,10 @@ export function Suppliers({ accountId, canManage, canViewReceipts, canViewReturn
   const groupButton = useRef<HTMLButtonElement>(null);
   const [draftQuick, setDraftQuick] = useState('');
   const [quick, setQuick] = useState('');
+  const [filtersOpen, setFiltersOpen] = useState(() => window.matchMedia('(width >= 75rem)').matches);
   const [advanced, setAdvanced] = useState(false);
+  const searchBox = useRef<HTMLFormElement>(null);
+  const advancedToggle = useRef<HTMLButtonElement>(null);
   const [draftNotes, setDraftNotes] = useState('');
   const [notes, setNotes] = useState('');
   const [groupId, setGroupId] = useState('');
@@ -146,6 +151,15 @@ export function Suppliers({ accountId, canManage, canViewReceipts, canViewReturn
     }, 250);
     return () => window.clearTimeout(timer);
   }, [draftQuick, quick]);
+
+  useEffect(() => {
+    if (!advanced) return;
+    const dismiss = (event: PointerEvent) => {
+      if (event.target instanceof Node && !searchBox.current?.contains(event.target)) setAdvanced(false);
+    };
+    document.addEventListener('pointerdown', dismiss);
+    return () => document.removeEventListener('pointerdown', dismiss);
+  }, [advanced]);
 
   function resetPage() { setPage(1); setSelected(''); setMarked(new Set()); setAnnouncement(''); }
   function closeEditor(reload: boolean) {
@@ -180,6 +194,9 @@ export function Suppliers({ accountId, canManage, canViewReceipts, canViewReturn
   const markedOnPage = items.some(row => marked.has(row.id));
   const filtered = { ...(quick && { q: quick }), ...(notes && { notes }), ...(groupId && { groupId }) };
   const limit = 5000;
+  const badDates = Boolean(from && to && from > to);
+  const activeFilters = [groupId, debtEnabled && (from || to)].filter(Boolean).length;
+  const moneyColumns = [['grossVnd', 'Tổng mua'], ['netVnd', 'Mua trừ trả hàng'], ['debtVnd', 'Nợ ghi nhận']] as const;
 
   function markPage() {
     setMarked(previous => {
@@ -192,15 +209,59 @@ export function Suppliers({ accountId, canManage, canViewReceipts, canViewReturn
     });
   }
 
-  return <div className="supplier-page">
-    <header className="supplier-header">
-      <div><p className="supplier-eyebrow">Mua hàng</p><h1>Nhà cung cấp</h1><p className="supplier-hint">Danh bạ đối tác cung cấp hàng cho cửa hàng.</p></div>
-      {canManage && <button ref={addButton} className="button" type="button"
-        onClick={event => { setAnnouncement(''); setEditor({ opener: event.currentTarget }); }}>
-        <span aria-hidden="true">＋</span> Thêm nhà cung cấp
-      </button>}
+  return <div className="supplier-page work-page">
+    <header className="work-bar">
+      <h1>Nhà cung cấp</h1>
+      <button type="button" className="button secondary" aria-expanded={filtersOpen} aria-controls={baseId + '-filters'}
+        onClick={() => setFiltersOpen(open => !open)}>
+        <ListToolbarIcon name="filter" /> Bộ lọc{activeFilters > 0 && <span className="work-count">{activeFilters}</span>}
+      </button>
+      <form ref={searchBox} className="list-search" role="search" data-advanced={canManage || undefined}
+        onKeyDown={event => {
+          if (advanced && event.key === 'Escape') { event.preventDefault(); setAdvanced(false); advancedToggle.current?.focus(); }
+        }}
+        onSubmit={event => {
+          event.preventDefault();
+          setQuick(cleanSearch(draftQuick));
+          setNotes(advanced ? cleanSearch(draftNotes) : notes);
+          if (advanced) { setAdvanced(false); advancedToggle.current?.focus(); }
+          resetPage();
+        }}>
+        <label className="field list-search-field"><span className="sr-only">Tìm nhà cung cấp</span>
+          <ListToolbarIcon name="search" />
+          <input type="search" maxLength={100} placeholder={canManage ? 'Theo mã, tên, số điện thoại' : 'Theo mã, tên'}
+            value={draftQuick} onChange={event => {
+              const next = event.target.value;
+              setDraftQuick(next);
+              if (cleanSearch(next) !== cleanSearch(draftQuick)) resetPage();
+            }} />
+        </label>
+        {canManage && <button ref={advancedToggle} className="list-advanced-toggle" type="button" aria-label="Tìm nâng cao" title="Tìm nâng cao"
+          aria-expanded={advanced} aria-controls={advanced ? baseId + '-advanced' : undefined}
+          onClick={() => { setDraftNotes(notes); setAdvanced(open => !open); }}><ListToolbarIcon name="sliders" /></button>}
+        {canManage && advanced && <div className="list-toolbar-popover" id={baseId + '-advanced'}>
+          <div className="list-advanced-fields">
+            <label className="field">Theo ghi chú<input type="text" maxLength={100} value={draftNotes} autoFocus
+              onChange={event => setDraftNotes(event.target.value)} /></label>
+          </div>
+          <div className="list-advanced-footer"><button className="button" type="submit">Tìm kiếm</button></div>
+        </div>}
+      </form>
+      <div className="work-bar-actions">
+        {preference.isPending && <span className="sr-only" role="status">Đang tải cấu hình cột…</span>}
+        {preference.isError && <button className="button secondary" type="button"
+          onClick={() => void preference.refetch()}>Tải lại cấu hình cột</button>}
+        {canManage && <SupplierExport ids={[...marked]} filters={filtered}
+          disabled={!preference.isSuccess || list.isError || list.isPending || quickPending || (!marked.size && !total)} />}
+        {preference.isSuccess && <SupplierColumnsControl columns={visible} accountId={accountId} canManage={canManage} />}
+        {canManage && <PurchaseSettingsLink />}
+        {canManage && <button ref={addButton} className="button" type="button"
+          onClick={event => { setAnnouncement(''); setEditor({ opener: event.currentTarget }); }}>
+          <ListToolbarIcon name="plus" /> Thêm nhà cung cấp
+        </button>}
+      </div>
     </header>
-    {externalProfile && <section className="card" aria-label="Hồ sơ từ phiếu nhập">
+    {externalProfile && <section className="work-external" aria-label="Hồ sơ từ phiếu nhập">
       <button type="button" className="button secondary" onClick={() => setParams(previous => {
         const next = new URLSearchParams(previous); next.delete('profile'); return next;
       }, { replace: true })}>Đóng hồ sơ</button>
@@ -208,89 +269,70 @@ export function Suppliers({ accountId, canManage, canViewReceipts, canViewReturn
         canViewReceipts={canViewReceipts} canViewReturns={canViewReturns} debtEnabled={debtEnabled} sectionId={baseId + '-external'}
         onEdit={(record, invoiceFocus, opener) => { setAnnouncement(''); setEditor({ record, invoiceFocus, opener }); }} />
     </section>}
-    <div className="supplier-layout">
-      <aside className="card supplier-filter" aria-label="Bộ lọc nhà cung cấp">
-        <h2>Bộ lọc</h2>
-        <label className="field"><span id={baseId + '-group-label'}>Lọc theo nhóm</span>
-          <select aria-labelledby={baseId + '-group-label'} value={groupId} disabled={!groups.data} onChange={event => { setGroupId(event.target.value); resetPage(); }}>
-            <option value="">Tất cả nhóm</option>
-            {groups.data?.map(group => <option key={group.id} value={group.id}>{group.name}</option>)}
-          </select>
-        </label>
-        {groups.isPending && <p role="status">Đang tải nhóm…</p>}
-        {groups.isError && <div><p className="status-error">Không tải được nhóm.</p>
-          <button className="button secondary" type="button" onClick={() => void groups.refetch()}>Tải lại nhóm</button>
-        </div>}
-        {canManage && <button ref={groupButton} className="button secondary" type="button"
-          onClick={() => setGroupOpen(true)}>Tạo nhóm nhà cung cấp</button>}
-      </aside>
-      <section className="card supplier-results" aria-label="Danh sách nhà cung cấp">
-        <form className="supplier-search" role="search" onSubmit={event => {
-          event.preventDefault();
-          setQuick(cleanSearch(draftQuick));
-          setNotes(advanced ? cleanSearch(draftNotes) : notes);
-          resetPage();
-        }}>
-          <label className="field">Tìm nhà cung cấp
-            <input type="search" maxLength={100} placeholder={canManage ? 'Theo mã, tên, số điện thoại' : 'Theo mã, tên'}
-              value={draftQuick} onChange={event => {
-                const next = event.target.value;
-                setDraftQuick(next);
-                if (cleanSearch(next) !== cleanSearch(draftQuick)) resetPage();
-              }} />
+    <div className="work-body">
+      <aside className="work-filter" id={baseId + '-filters'} hidden={!filtersOpen} aria-label="Bộ lọc nhà cung cấp">
+        <div className="work-filter-group">
+          <label className="field"><span id={baseId + '-group-label'}>Lọc theo nhóm</span>
+            <select aria-labelledby={baseId + '-group-label'} value={groupId} disabled={!groups.data} onChange={event => { setGroupId(event.target.value); resetPage(); }}>
+              <option value="">Tất cả nhóm</option>
+              {groups.data?.map(group => <option key={group.id} value={group.id}>{group.name}</option>)}
+            </select>
           </label>
-          {canManage && <button className="button secondary" type="button" aria-expanded={advanced} aria-controls={baseId + '-advanced'}
-            onClick={() => setAdvanced(open => !open)}>Tìm nâng cao</button>}
-          {canManage && <div className="supplier-advanced" id={baseId + '-advanced'} hidden={!advanced}>
-            <label className="field">Theo ghi chú<input type="text" maxLength={100} value={draftNotes}
-              onChange={event => setDraftNotes(event.target.value)} /></label>
-            <button className="button" type="submit">Tìm kiếm</button>
-          </div>}
-        </form>
-        <div className="supplier-list-tools">
-          <div className="supplier-actions">
-            {preference.isPending && <span role="status">Đang tải cấu hình cột…</span>}
-            {preference.isError && <button className="button secondary" type="button"
-              onClick={() => void preference.refetch()}>Tải lại cấu hình cột</button>}
-            {canManage && <PurchaseSettingsLink />}
-            {preference.isSuccess && <SupplierColumnsControl columns={visible} accountId={accountId} canManage={canManage} />}
-            {canManage && <SupplierExport ids={[...marked]} filters={filtered}
-              disabled={!preference.isSuccess || list.isError || list.isPending || quickPending || (!marked.size && !total)} />}
-          </div>
-          {canManage && marked.size > 0 && <div className="supplier-actions">
-            <span role="status">Đã chọn {marked.size} nhà cung cấp{marked.size === limit ? ' (tối đa)' : ''}</span>
-            <button className="button secondary" type="button" onClick={() => setMarked(new Set())}>Bỏ chọn tất cả</button>
-          </div>}
+          {groups.isPending && <p role="status">Đang tải nhóm…</p>}
+          {groups.isError && <><p className="status-error">Không tải được nhóm.</p>
+            <button className="button secondary" type="button" onClick={() => void groups.refetch()}>Tải lại nhóm</button></>}
+          {canManage && <button ref={groupButton} className="text-link" type="button"
+            onClick={() => setGroupOpen(true)}>Tạo nhóm nhà cung cấp</button>}
         </div>
-        {notes && <div className="supplier-active-filter">
-          <span>Đang lọc theo ghi chú</span>
+        {debtEnabled && <div className="work-filter-group">
+          <label className="field">Từ ngày mua<input type="date" value={from} max={to || undefined} onChange={event => setFrom(event.target.value)} /></label>
+          <label className="field">Đến ngày mua<input type="date" value={to} min={from || undefined} onChange={event => setTo(event.target.value)} /></label>
+          {badDates && <p className="status-error" role="alert">Từ ngày phải trước hoặc bằng Đến ngày.</p>}
+          <p className="supplier-hint">Khoảng ngày chỉ đổi số tiền mua, không ẩn nhà cung cấp.</p>
+        </div>}
+      </aside>
+      <section className="work-frame" aria-label="Danh sách nhà cung cấp">
+        {canManage && marked.size > 0 && <div className="work-notice" data-tone="selected">
+          <span role="status">Đã chọn {marked.size} nhà cung cấp{marked.size === limit ? ' (tối đa)' : ''}</span>
+          <button className="button secondary" type="button" onClick={() => setMarked(new Set())}>Bỏ chọn tất cả</button>
+        </div>}
+        {notes && <div className="work-notice">
+          <span>Đang lọc theo ghi chú: {notes}</span>
           <button className="button secondary" type="button" onClick={() => { setNotes(''); setDraftNotes(''); resetPage(); }}>Bỏ lọc ghi chú</button>
         </div>}
-        {debtEnabled&&<div className="supplier-actions">
-          <label>Từ ngày mua<input type="date" value={from} onChange={e=>setFrom(e.target.value)}/></label>
-          <label>Đến ngày mua<input type="date" value={to} onChange={e=>setTo(e.target.value)}/></label>
-          {finance.data&&<p>Tổng lọc: mua {debtMoney(finance.data.totals.grossVnd)} · mua ròng {debtMoney(finance.data.totals.netVnd)} · nợ ghi nhận {debtMoney(finance.data.totals.debtVnd)}</p>}
-          <p>Chưa đối soát số dư đầu kỳ.</p>{finance.isError&&<p role="alert">{finance.error.message}</p>}
+        {finance.isError && <div className="work-notice" data-tone="error">
+          <p role="alert">{finance.error.message}</p>
+          <button className="button secondary" type="button" onClick={() => void finance.refetch()}>Tải lại số tiền</button>
         </div>}
-        <p role="status" className={announcement ? 'supplier-announcement' : 'sr-only'}>{announcement}</p>
-        {quickPending || list.isPending ? <p className="supplier-state" role="status">Đang tải nhà cung cấp…</p> :
-          list.isError ? <Retry error={list.error} onRetry={() => void list.refetch()} /> :
+        <p role="status" className={announcement ? 'work-notice' : 'sr-only'} data-tone="success">{announcement}</p>
+        {quickPending || list.isPending ? <p className="work-state" role="status">Đang tải nhà cung cấp…</p> :
+          list.isError ? <div className="work-state">
+            <p className="status-error" role="alert">{list.error.message}</p>
+            <button type="button" className="button secondary" onClick={() => void list.refetch()}>Thử lại</button>
+          </div> :
           <>
-            <div className="supplier-table-scroll" tabIndex={0} role="region" aria-label="Bảng nhà cung cấp">
-              <table className="supplier-table">
-                <thead><tr>
-                  {canManage && <th scope="col" className="supplier-check"><input type="checkbox"
-                    aria-label="Chọn tất cả dòng trên trang" checked={allMarked}
-                    ref={node => { if (node) node.indeterminate = markedOnPage && !allMarked; }}
-                    disabled={!items.length || (!allMarked && marked.size === limit)} onChange={markPage} /></th>}
-                  {visible.map(column => <th key={column} scope="col">{columnLabels[column]}</th>)}{debtEnabled&&<><th>Tổng mua</th><th>Mua trừ trả hàng</th><th>Nợ ghi nhận</th></>}
-                </tr></thead>
+            <div className="work-scroll" tabIndex={0} role="region" aria-label="Bảng nhà cung cấp">
+              <table className="work-table supplier-list">
+                <thead>
+                  <tr>
+                    {canManage && <th scope="col" className="work-check"><input type="checkbox"
+                      aria-label="Chọn tất cả dòng trên trang" checked={allMarked}
+                      ref={node => { if (node) node.indeterminate = markedOnPage && !allMarked; }}
+                      disabled={!items.length || (!allMarked && marked.size === limit)} onChange={markPage} /></th>}
+                    {visible.map(column => <th key={column} scope="col">{columnLabels[column]}</th>)}
+                    {debtEnabled && moneyColumns.map(([key, label]) => <th key={key} scope="col" className="numeric">{label}</th>)}
+                  </tr>
+                  {debtEnabled && <tr className="work-total">
+                    <td colSpan={columns - moneyColumns.length}>Tổng theo bộ lọc <span className="supplier-hint">Chưa đối soát số dư đầu kỳ.</span></td>
+                    {moneyColumns.map(([key]) => <td key={key} className="numeric">{finance.data ? debtMoney(finance.data.totals[key]) : '—'}</td>)}
+                  </tr>}
+                </thead>
                 <tbody>{items.map(row => {
                   const open = selected === row.id;
                   const detailId = baseId + '-detail-' + row.id;
                   return <Fragment key={row.id}>
                     <tr data-open={open || undefined}>
-                      {canManage && <td className="supplier-check"><input type="checkbox" aria-label={'Chọn ' + row.name}
+                      {canManage && <td className="work-check"><input type="checkbox" aria-label={'Chọn ' + row.name}
                         checked={marked.has(row.id)} disabled={!marked.has(row.id) && marked.size === limit}
                         onChange={event => {
                           const checked = event.target.checked;
@@ -302,42 +344,34 @@ export function Suppliers({ accountId, canManage, canViewReceipts, canViewReturn
                           });
                         }} /></td>}
                       {visible.map(column => column === detailColumn
-                        ? <th key={column} scope="row"><button type="button" className="supplier-row-button" id={baseId + '-trigger-' + row.id}
+                        ? <th key={column} scope="row"><button type="button" className="work-row-button" id={baseId + '-trigger-' + row.id}
                           aria-label={column === 'name' ? undefined : 'Xem hồ sơ ' + row.name}
                           aria-expanded={open} aria-controls={open ? detailId : undefined}
                           onClick={() => setSelected(open ? '' : row.id)}>
-                          <span aria-hidden="true">{open ? '▾' : '▸'}</span>{columnValue(row, column)}
+                          {columnValue(row, column)}
                         </button></th>
-                        : <td key={column} className={column === 'code' && row.code ? 'supplier-code' : undefined}>
+                        : <td key={column} className={['code', 'phone', 'createdAt', 'taxCode', 'identityNumber'].includes(column) ? 'work-code' : undefined}>
                           {columnValue(row, column)}
                         </td>)}
-                      {debtEnabled&&<>{(['grossVnd','netVnd','debtVnd'] as const).map(field=><td key={field}>{financeRows.has(row.id)?debtMoney(financeRows.get(row.id)![field]):'—'}</td>)}</>}
+                      {debtEnabled && moneyColumns.map(([key]) => <td key={key} className="numeric">
+                        {financeRows.has(row.id) ? debtMoney(financeRows.get(row.id)![key]) : '—'}</td>)}
                     </tr>
-                    {open && <tr><td colSpan={columns} className="supplier-detail-cell">
+                    {open && <tr><td colSpan={columns} className="work-detail-cell">
                       <SupplierDetails id={row.id} accountId={accountId} keys={keys} canManage={canManage} canViewReceipts={canViewReceipts} canViewReturns={canViewReturns} debtEnabled={debtEnabled} sectionId={detailId}
                         onEdit={(record, invoiceFocus, opener) => { setAnnouncement(''); setEditor({ record, invoiceFocus, opener }); }} />
                     </td></tr>}
                   </Fragment>;
                 })}</tbody>
               </table>
+              {!items.length && <div className="work-state">{total && page > pages
+                ? <><p>Trang này không còn dữ liệu.</p>
+                  <button type="button" className="button secondary" onClick={() => setPage(pages)}>Về trang cuối</button></>
+                : <p>{quick || notes || groupId ? 'Không tìm thấy nhà cung cấp phù hợp.' : 'Chưa có nhà cung cấp.'}</p>}</div>}
             </div>
-            {!items.length && <p className="supplier-state">{total && page > pages
-              ? 'Trang này không còn dữ liệu. Quay về trang trước.'
-              : quick || notes || groupId ? 'Không tìm thấy nhà cung cấp phù hợp.' : 'Chưa có nhà cung cấp.'}</p>}
-            <div className="supplier-pagination" aria-label="Phân trang nhà cung cấp">
-              <span>{items.length ? 'Đang xem ' + ((page - 1) * pageSize + 1) + '–' + ((page - 1) * pageSize + items.length) + ' / ' : 'Tổng: '}{total} nhà cung cấp</span>
-              <div className="supplier-actions">
-                <label><span id={baseId + '-page-size-label'}>Số dòng mỗi trang</span> <select aria-labelledby={baseId + '-page-size-label'} value={pageSize} onChange={event => {
-                  setPageSize(Number(event.target.value) as PageSize); setPage(1); setSelected('');
-                }}>
-                  {pageSizes.map(size => <option key={size} value={size}>{size}</option>)}
-                </select></label>
-                <button type="button" className="button secondary" disabled={page <= 1}
-                  onClick={() => { setPage(current => Math.max(1, Math.min(pages, current - 1))); setSelected(''); }}>Trang trước</button>
-                <button type="button" className="button secondary" disabled={page >= pages}
-                  onClick={() => { setPage(current => Math.min(pages, current + 1)); setSelected(''); }}>Trang sau</button>
-              </div>
-            </div>
+            <ListPagination label="Phân trang nhà cung cấp" itemLabel="nhà cung cấp" page={Math.min(page, pages)} pageCount={pages}
+              pageSize={pageSize} pageSizes={pageSizes} total={total}
+              onPage={next => { setPage(next); setSelected(''); }}
+              onPageSize={size => { setPageSize(size as PageSize); setPage(1); setSelected(''); }} />
           </>}
       </section>
     </div>

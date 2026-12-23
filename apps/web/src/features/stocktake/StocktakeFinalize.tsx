@@ -76,7 +76,7 @@ export function StocktakeFinalize({ draft, accountId }: { draft: Detail; account
   return <Dialog.Root open={mode !== null} onOpenChange={open => { if (!open && !save.isPending) setMode(null); }}>
     <div className="actions">
       {draft.canBalance && <button type="button" className="button" data-stocktake-balance onClick={() => start('balance')}>Cân bằng kho</button>}
-      {draft.canCancel && <button type="button" className="button secondary" data-stocktake-cancel onClick={() => start('cancel')}>Hủy phiếu tạm</button>}
+      {draft.canCancel && <button type="button" className="button secondary work-danger" data-stocktake-cancel onClick={() => start('cancel')}>Hủy phiếu tạm</button>}
     </div>
     {mode && <Dialog.Portal><Dialog.Overlay className="dialog-overlay" /><Dialog.Content
       className="dialog-content stocktake-confirm" onCloseAutoFocus={event => {

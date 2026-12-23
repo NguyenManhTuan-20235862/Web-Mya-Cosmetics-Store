@@ -211,8 +211,8 @@ export function CatalogManagement({ kind }: { kind: CatalogKind }) {
     {query.isSuccess && visible.length === 0 && <p className="card" role="status">
       {items.length ? 'Không tìm thấy ' + label + ' phù hợp.' : 'Chưa có ' + label + '.'}
     </p>}
-    {visible.length > 0 && <div className="table-scroll" role="region" tabIndex={0} aria-label={'Danh mục ' + label}>
-      <table className="data-table units-table">
+    {visible.length > 0 && <div className="work-inset" role="region" tabIndex={0} aria-label={'Danh mục ' + label}>
+      <table className="work-table units-table">
         <thead><tr><th scope="col">Tên {label}</th><th scope="col" className="numeric">SL hàng hóa</th><th scope="col">Thao tác</th></tr></thead>
         <tbody>{visible.map(({ item, depth, hasChildren }) => {
           const referenced = (item.skuCount ?? 0) > 0 || hasChildren;
