@@ -6,7 +6,7 @@ test.use({actionTimeout:8000});
 test('the isolated cashbook posts confirmed cash and reconciles after reload',async({page,baseURL})=>{
   const session=process.env.MYA_BOOKING_E2E_SESSION;
   const origin=new URL(baseURL!).origin;
-  test.skip(!session||origin!=='http://localhost:5192','Requires isolated cashbook fixture');
+  test.skip(!session||origin!=='http://localhost:5191','Requires isolated cashbook fixture');
   await page.context().addCookies([{name:'mya_session',value:session!,url:origin}]);
   const tag='E2E-'+randomUUID().slice(0,8);
   await page.goto('/cashbook');

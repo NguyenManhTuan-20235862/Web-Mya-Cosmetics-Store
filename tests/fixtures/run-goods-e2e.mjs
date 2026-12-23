@@ -18,7 +18,7 @@ const env = {
   API_HOST: '127.0.0.1', PORT: '3097', NODE_ENV: 'test', LOCAL_POS_FIXTURE: '1',
   S3_BUCKET: 'mya-goods-browser-fixture',
 };
-for (const n of ['34', '37', '38', '39', '40']) env['MYA_HH' + n + '_E2E_SESSION'] = secret;
+for (const n of ['12','21','29','34', '37', '38', '39', '40']) env['MYA_HH' + n + '_E2E_SESSION'] = secret;
 const start = (cwd, args, stdio = 'inherit') =>
   spawn(process.execPath, args, { cwd, env, stdio, windowsHide: true });
 const finish = p => new Promise((done, reject) => {
@@ -31,6 +31,8 @@ if (await health()) throw Error('Goods fixture port already has a service');
 if (await finish(start('apps/server', ['--import', 'tsx', 'src/bootstrap/migrate.ts'], 'ignore')))
   throw Error('Goods fixture migration failed');
 
+const storage = spawn(process.execPath, ['--import','tsx','src/bootstrap/storage-dev.ts'], {cwd:'apps/server',env:{...env,NODE_ENV:'development'},stdio:'inherit',windowsHide:true});
+if(await finish(storage))throw Error('Goods storage fixture unavailable');
 const pg = createRequire(resolve('apps/server/package.json'))('pg');
 const db = new pg.Client({ connectionString: url.href });
 await db.connect();
@@ -44,12 +46,12 @@ try {
 const report = resolve('test-results/goods-browser-report.json');
 rmSync(report, { force: true });
 const servers = [
-  start('apps/server', ['--import', 'tsx', 'src/bootstrap/api.ts'], 'ignore'),
-  start('apps/web', ['node_modules/vite/bin/vite.js', '--configLoader', 'runner', '--config', '../../tests/fixtures/goods-vite.config.ts'], 'ignore'),
+  start('apps/server', ['--import', 'tsx', 'src/bootstrap/api.ts'], 'inherit'),
+  start('apps/web', ['node_modules/vite/bin/vite.js', '--configLoader', 'runner', '--config', '../../tests/fixtures/goods-vite.config.ts'], 'inherit'),
 ];
 try {
   let ready = false;
-  for (let i = 0; i < 80; i++) {
+  for (const deadline=Date.now()+180_000; Date.now()<deadline;) {
     if (servers.some(p => p.exitCode !== null)) break;
     if (await health()) { ready = true; break; }
     await sleep(450);
@@ -58,9 +60,9 @@ try {
   const exitCode = await finish(start('.', ['node_modules/@playwright/test/cli.js', 'test', '--config', 'playwright.goods.config.ts']));
   if (exitCode !== 0) throw Error('Goods browser tests failed');
   const { stats } = JSON.parse(readFileSync(report, 'utf8'));
-  if (stats.expected !== 5 || stats.skipped !== 0 || stats.unexpected !== 0 || stats.flaky !== 0)
-    throw Error('Goods fixture must prove all five tests without skipped/flaky results');
-  console.log('Goods browser fixture: 5/5 passed, 0 skipped');
+  if (stats.expected !== 9 || stats.skipped !== 0 || stats.unexpected !== 0 || stats.flaky !== 0)
+    throw Error('Goods fixture must prove all nine tests without skipped/flaky results');
+  console.log('Goods browser fixture: 9/9 passed, 0 skipped');
 } finally {
   for (const p of servers) if (p.exitCode === null) p.kill();
 }

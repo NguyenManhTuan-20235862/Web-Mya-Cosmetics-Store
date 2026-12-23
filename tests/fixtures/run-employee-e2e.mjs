@@ -12,7 +12,7 @@ const kc='http://127.0.0.1:58022';
 const employeeRealm='fixture-employee-'+randomUUID().slice(0,8);
 const credentials=readFileSync('node_modules/.emp-fixture-admin','utf8');
 if(!/^[a-f0-9-]{36}$/i.test(credentials))throw Error('Use the disposable employee fixture admin');
-const appOrigin='http://localhost:5192';
+const appOrigin='http://localhost:5197';
 async function freshToken() {
 const deadline=Date.now()+180_000;
 while(Date.now()<deadline){
@@ -61,22 +61,27 @@ await admin(root+'/users/'+serviceUser.id+'/role-mappings/clients/'+management.i
 const env={...process.env,...parseEnv(readFileSync('.env.example','utf8')),DATABASE_URL:url.href,APP_ORIGIN:appOrigin,
   API_HOST:'127.0.0.1',PORT:'3092',NODE_ENV:'test',LOCAL_POS_FIXTURE:'1',OIDC_ISSUER:kc+'/realms/'+employeeRealm,
   OIDC_CLIENT_ID:'employee-web-fixture',OIDC_CLIENT_SECRET:webSecret,STAFF_CLIENT_ID:'employee-admin-fixture',STAFF_CLIENT_SECRET:serviceSecret,
-  MYA_EMPLOYEE_E2E_SESSION:randomUUID()};
+  MYA_EMPLOYEE_E2E_SESSION:randomUUID(),MYA_STAGE60_STAFF:randomUUID(),MYA_STAGE61_DISPOSABLE:'1'};
+env.MYA_STAGE60_OWNER=env.MYA_EMPLOYEE_E2E_SESSION;
 const start=(cwd,args,stdio='inherit')=>spawn(process.execPath,args,{cwd,env,stdio,windowsHide:true});
 const finish=child=>new Promise((resolve,reject)=>{child.on('error',reject);child.on('exit',code=>resolve(code??1));});
 if(await finish(start('apps/server',['--import','tsx','src/bootstrap/migrate.ts'],'ignore')))throw Error('Fixture migration failed');
 const pg=createRequire(resolve('apps/server/package.json'))('pg');
 const db=new pg.Client({connectionString:url.href});await db.connect();
 try {
-  const {rows:[actor]}=await db.query("insert into users(issuer,subject,display_name,role) values('fixture','employee-browser','Admin nhân viên','ADMIN') returning id");
+  const {rows:[actor]}=await db.query("insert into users(issuer,subject,display_name,role) values('fixture','employee-browser','Chủ shop thử','ADMIN') returning id");
   await db.query("insert into sessions(token_hash,user_id,expires_at) values($1,$2,now()+interval '20 minutes')",
     [createHash('sha256').update(env.MYA_EMPLOYEE_E2E_SESSION).digest('hex'),actor.id]);
+  const {rows:[staff]}=await db.query("insert into users(issuer,subject,display_name,role) values('fixture','directory-staff','ĐỖ HẢI','STAFF') returning id");
+  await db.query("insert into employees(user_id,display_name) values($1,'Hồ sơ Hồng')",[staff.id]);
+  await db.query("insert into users(issuer,subject,display_name,role,active) values('fixture','directory-former','Tài khoản cũ','STAFF',false)");
+  await db.query("insert into sessions(token_hash,user_id,expires_at) values($1,$2,now()+interval '20 minutes')",[createHash('sha256').update(env.MYA_STAGE60_STAFF).digest('hex'),staff.id]);
 }finally{await db.end();}
-const children=[start('apps/server',['--import','tsx','src/bootstrap/api.ts'],'ignore'),
-  start('apps/web',['node_modules/vite/bin/vite.js','--configLoader','runner','--config','../../tests/fixtures/employee-vite.config.ts'],'ignore')];
+const children=[start('apps/server',['--import','tsx','src/bootstrap/api.ts'],'inherit'),
+  start('apps/web',['node_modules/vite/bin/vite.js','--configLoader','runner','--config','../../tests/fixtures/employee-vite.config.ts'],'inherit')];
 try{
   let ready=false;
-  for(let i=0;i<90;i++){
+  for(const deadline=Date.now()+180_000;Date.now()<deadline;){
     if(children.some(child=>child.exitCode!==null))break;
     if(await fetch(appOrigin+'/health/ready',{signal:AbortSignal.timeout(1600)}).then(r=>r.ok).catch(()=>false)){ready=true;break;}
     await sleep(450);

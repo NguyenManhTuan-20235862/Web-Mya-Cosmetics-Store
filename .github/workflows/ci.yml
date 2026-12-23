@@ -47,14 +47,28 @@ jobs:
       - run: pnpm test:integration
         env:
           TEST_DATABASE_URL: postgresql://mya_dev:mya_dev_local@127.0.0.1:55432/mya_test
-      - run: pnpm test:e2e --grep-invert '(staff-permissions|price-list-workspace|stock-ledger-export|product-business-status|product-bulk-status|product-delete|product-export|system-flow)\.spec\.ts'
-      - name: Verify five goods browser workflows on an empty database
+      - name: Discover every E2E test for coverage gate
+        run: mkdir -p test-results && pnpm exec playwright test --list --reporter=json > test-results/e2e-discovery.json
+      - name: Verify standard browser workflows
+        env:
+          MYA_CI_STANDARD_E2E: '1'
+          MYA_CI_E2E_REPORT: test-results/standard-browser-report.json
+        run: pnpm test:e2e
+      - name: Verify nine goods browser workflows on an empty database
         env:
           TEST_DATABASE_URL: postgresql://mya_dev:mya_dev_local@127.0.0.1:55432/mya_goods_browser_test
         run: |
           docker compose -f infra/compose.yaml exec -T postgres createdb -U mya_dev mya_goods_browser_test
           node tests/fixtures/run-goods-e2e.mjs
+      - name: Verify booking, cashbook and POS browser workflows
+        env:
+          TEST_DATABASE_URL: postgresql://mya_dev:mya_dev_local@127.0.0.1:55432/mya_booking_browser_test
+        run: |
+          docker compose -f infra/compose.yaml exec -T postgres createdb -U mya_dev mya_booking_browser_test
+          node tests/fixtures/run-booking-e2e.mjs
       - name: Verify price-list edits on an empty database
+        env:
+          MYA_CI_E2E_REPORT: test-results/pricing-browser-report.json
         run: |
           docker compose -f infra/compose.yaml exec -T postgres createdb -U mya_dev mya_pricing_test
           export DATABASE_URL="$(sed -n 's|^DATABASE_URL=\(.*@127\.0\.0\.1:55432/\)mya_dev$|\1mya_pricing_test|p' .env.example)"
@@ -63,6 +77,8 @@ jobs:
           pnpm db:migrate
           pnpm test:e2e price-list-workspace.spec.ts
       - name: Verify Staff grants and revocation on an empty database
+        env:
+          MYA_CI_E2E_REPORT: test-results/permissions-browser-report.json
         run: |
           docker compose -f infra/compose.yaml exec -T postgres createdb -U mya_dev mya_permissions_test
           export DATABASE_URL="$(sed -n 's|^DATABASE_URL=\(.*@127\.0\.0\.1:55432/\)mya_dev$|\1mya_permissions_test|p' .env.example)"
@@ -78,24 +94,28 @@ jobs:
           node tests/fixtures/run-system-flow-e2e.mjs
       - name: Verify Staff counter sales and revocation in Chromium on an empty database
         env:
+          MYA_CI_E2E_REPORT: test-results/counter-browser-report.json
           TEST_DATABASE_URL: postgresql://mya_dev:mya_dev_local@127.0.0.1:55432/mya_counter_browser_test
         run: |
           docker compose -f infra/compose.yaml exec -T postgres createdb -U mya_dev mya_counter_browser_test
           node tests/fixtures/run-counter-e2e.mjs
       - name: Verify delivery workflow in Chromium on an empty database
         env:
+          MYA_CI_E2E_REPORT: test-results/delivery-browser-report.json
           TEST_DATABASE_URL: postgresql://mya_dev:mya_dev_local@127.0.0.1:55432/mya_delivery_browser_test
         run: |
           docker compose -f infra/compose.yaml exec -T postgres createdb -U mya_dev mya_delivery_browser_test
           node tests/fixtures/run-delivery-e2e.mjs
       - name: Verify sales returns in Chromium on an empty database
         env:
+          MYA_CI_E2E_REPORT: test-results/returns-browser-report.json
           TEST_DATABASE_URL: postgresql://mya_dev:mya_dev_local@127.0.0.1:55432/mya_returns_browser_test
         run: |
           docker compose -f infra/compose.yaml exec -T postgres createdb -U mya_dev mya_returns_browser_test
           node tests/fixtures/run-sales-return-e2e.mjs
       - name: Verify employee lifecycle in Chromium and a disposable Keycloak realm
         env:
+          MYA_CI_E2E_REPORT: test-results/employee-browser-report.json
           TEST_DATABASE_URL: postgresql://mya_dev:mya_dev_local@127.0.0.1:55432/mya_employee_browser_test
         run: |
           docker compose -f infra/compose.yaml exec -T postgres createdb -U mya_dev mya_employee_browser_test
@@ -107,6 +127,8 @@ jobs:
           unset KC_BOOTSTRAP_ADMIN_PASSWORD
           trap 'docker rm -f mya-employee-ci >/dev/null; rm -f node_modules/.emp-fixture-admin' EXIT
           node tests/fixtures/run-employee-e2e.mjs
+      - name: Reject globally missing, skipped, failed or flaky E2E tests
+        run: node tests/fixtures/verify-e2e-coverage.mjs
       - run: docker build --target api -f infra/docker/server.Dockerfile -t mya-inventory-api:ci .
       - run: docker build --target worker -f infra/docker/server.Dockerfile -t mya-inventory-worker:ci .
       - name: Verify Chromium launches in both production images
