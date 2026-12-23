@@ -14,10 +14,10 @@ export function GoodsSettingsLink() {
 export function GoodsSettingsNav() {
   return (
     <nav className="goods-settings-links" aria-label="Thiết lập hàng hóa">
-      <NavLink className="button secondary" to="/settings/goods" end>Quay lại Thiết lập hàng hóa</NavLink>
-      <NavLink className="button secondary" to={goodsUnitsPath} end>Đơn vị tính</NavLink>
-      <NavLink className="button secondary" to={goodsAttributesPath} end>Thuộc tính</NavLink>
-      {catalogSettingsPages.map(page => <NavLink key={page.kind} className="button secondary" to={page.path} end>{page.name}</NavLink>)}
+      <NavLink to="/settings/goods" end>Quay lại Thiết lập hàng hóa</NavLink>
+      <NavLink to={goodsUnitsPath} end>Đơn vị tính</NavLink>
+      <NavLink to={goodsAttributesPath} end>Thuộc tính</NavLink>
+      {catalogSettingsPages.map(page => <NavLink key={page.kind} to={page.path} end>{page.name}</NavLink>)}
     </nav>
   );
 }

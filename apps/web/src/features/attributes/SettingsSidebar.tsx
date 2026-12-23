@@ -10,7 +10,6 @@ import { storeProfilePath } from '../store-profile/store-profile-path.js';
 import { goodsAttributesPath } from './attribute-catalog.js';
 
 const pages = [
-  { name:'Lịch sử thao tác',href:'/settings/audit' },
   { name: 'Thiết lập hàng hóa', href: '/settings/goods' },
   { name: 'Đơn vị tính', href: goodsUnitsPath },
   { name: 'Thuộc tính', href: goodsAttributesPath },
@@ -20,6 +19,7 @@ const pages = [
   { name: 'Thông tin cửa hàng', href: storeProfilePath },
   { name: 'Quản lý tiền tệ', href: currencySettingsPath },
   { name: 'Mẫu in', href: printSettingsPath },
+  { name: 'Lịch sử thao tác', href: '/settings/audit' },
 ];
 
 const normalize = (s: string) => s.toLocaleLowerCase('vi').normalize('NFD').replace(/\p{Diacritic}/gu, '').replace(/đ/g, 'd').trim();

@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '@mya/api-client';
+import { ListToolbarIcon } from '../../app/ListToolbarIcon.js';
 import { useSubmitOnce } from '../attributes/catalog-form.js';
 import { productCatalog } from '../products/product-catalog.js';
 import { ProductCreateDialog } from '../products/ProductCreateDialog.js';
@@ -13,6 +14,7 @@ import { supplierKeys, supplierResult } from '../suppliers/supplier-directory.js
 import { ReceiptRetry, type ReceiptAccess } from './ReceiptDirectory.js';
 import { isReceiptId, isUncertain, receiptApi, ReceiptProblem, receiptMoney, receiptPath, type Discount,
   type DraftInput, type ReceiptDetail, type ReceiptSaved } from './receipt-workspace.js';
+import './receipt-entry.css';
 
 type Unit = { id: string | null; name: string; factor: number; referencePrice: string | null; onHand: number | null };
 type Picker = { id: string; sku: string; name: string; units: Unit[] };
@@ -107,6 +109,8 @@ function Editor({ access, record, copy, fromList }: { access: ReceiptAccess; rec
   const [uncertain, setUncertain] = useState<{ body: DraftInput; requestId: string }>();
   const searchInput = useRef<HTMLInputElement>(null);
   const supplierButton = useRef<HTMLButtonElement>(null);
+  const supplierToggle = useRef<HTMLButtonElement>(null);
+  const createProductButton = useRef<HTMLButtonElement>(null);
   const supplierSearch = useRef<HTMLInputElement>(null);
   const justSaved = useRef(false);
   const appliedSource = useRef(!copy ? record : undefined);
@@ -262,87 +266,119 @@ function Editor({ access, record, copy, fromList }: { access: ReceiptAccess; rec
   const finalTotal = total !== undefined ? discounted(total, draft.discountType, draft.discountValue.trim()) : undefined;
   const disabled = mutation.isPending || !!uncertain;
   const pendingLookup = find.trim().normalize('NFC') !== search;
-  return <div className="receipt-workspace">
-    <header className="receipt-page-heading">
-      <div><Link className="text-link" to={navigateBack(fromList)}>Nhập hàng</Link><h1>{copy ? 'Sao chép thành nháp' : record ? 'Sửa phiếu ' + record.code : 'Lập phiếu nhập'}</h1></div>
+  return <div className="work-page receipt-entry">
+    <header className="work-bar">
+      <Link to={navigateBack(fromList)} className="button secondary list-toolbar-icon-button" aria-label="Quay lại" title="Quay lại danh sách nhập hàng"><ListToolbarIcon name="back" /></Link>
+      <h1>{copy ? 'Sao chép thành nháp' : record ? 'Sửa phiếu ' + record.code : 'Lập phiếu nhập'}</h1>
       <span className="receipt-status" data-status="DRAFT">{record && !copy ? 'Phiếu tạm' : 'Chưa cấp mã phiếu'}</span>
+      <div className="list-search" onKeyDown={event => { if (event.key === 'Escape' && find) { event.preventDefault(); setFind(''); searchInput.current?.focus(); } }}>
+        <label className="field list-search-field"><span className="sr-only">Tìm SKU, tên hoặc mã vạch</span>
+          <ListToolbarIcon name="search" />
+          <input ref={searchInput} aria-label="Tìm SKU, tên hoặc mã vạch" type="search" maxLength={100} autoComplete="off"
+            placeholder="Nhập mã SKU, tên hoặc mã vạch (F3)" disabled={disabled}
+            value={find} onChange={event => setFind(event.target.value)} />
+        </label>
+        {!!find.trim() && <div className="list-toolbar-popover receipt-entry-results">{pendingLookup || lookup.isPending
+          ? <p role="status">Đang tìm hàng…</p> : lookup.isError ? <ReceiptRetry error={lookup.error} onRetry={() => void lookup.refetch()} />
+            : <>
+              {lookup.data?.length === 0 && <p>Không tìm thấy hàng đang kinh doanh.</p>}
+              {lookup.data?.map(item => item.units.map(unit =>
+                <button key={item.id + ':' + unit.id} type="button" onClick={() => pick(item, unit)}
+                  disabled={disabled || draft.lines.length >= 100 && !draft.lines.some(line => line.productId === item.id && line.unitId === unit.id)}>
+                  <span><strong>{item.sku} · {item.name}</strong> · {unit.name}</span>
+                  <small>{unit.onHand == null ? '' : ' Tồn ' + unit.onHand + ' · '}
+                    {access.admin && unit.referencePrice != null ? 'Giá nhập cuối ' + formatVndDecimal(unit.referencePrice) + ' · ' : ''}
+                    Mã nhập Excel: <span className="receipt-import-code">{item.sku}{unit.id ? ':' + unit.id : ''}</span></small>
+                </button>))}
+            </>}</div>}
+      </div>
+      <div className="work-bar-actions">
+        {access.canCreateProduct && !disabled && <ProductCreateDialog catalog={productCatalog} singleOnly
+          launcher={{ button: <button ref={createProductButton} type="button" className="button secondary"><ListToolbarIcon name="plus" /> Tạo hàng hóa</button>,
+            restoreFocus: () => createProductButton.current?.focus() }}
+          canManageUnits={access.admin} canSeeSuppliers={access.canSelectSupplier} canSeeSalePrice={access.canEditPrice} canEditPrice={access.canEditPrice}
+          onCreated={() => void cache.invalidateQueries({ queryKey: ['receipt-workspace-products'] })}
+          onSingleCreated={product => pick({ ...product, units: [] }, {
+            id: product.baseUnit?.id ?? null, name: product.baseUnit?.name ?? 'Đơn vị cơ bản', factor: 1, referencePrice: null, onHand: null,
+          })} />}
+        <ReceiptImport lines={draft.lines} disabled={disabled} onApply={importLines} />
+      </div>
     </header>
-    {copy && <p className="receipt-caption">Bản sao giữ nhà cung cấp và dòng hàng; không sao chép giá, giảm giá, ghi chú hoặc thanh toán.</p>}
-    <div className="card receipt-picker">
-      <label className="field">Tìm SKU, tên hoặc mã vạch
-        <input ref={searchInput} aria-label="Tìm SKU, tên hoặc mã vạch" type="search" maxLength={100}
-          placeholder="Nhập mã SKU, tên hoặc mã vạch (F3)" disabled={disabled}
-          value={find} onChange={event => setFind(event.target.value)} />
-      </label>
-      {access.canCreateProduct && !disabled && <ProductCreateDialog catalog={productCatalog} singleOnly
-        canManageUnits={access.admin} canSeeSuppliers={access.canSelectSupplier} canSeeSalePrice={access.canEditPrice} canEditPrice={access.canEditPrice}
-        onCreated={() => void cache.invalidateQueries({ queryKey: ['receipt-workspace-products'] })}
-        onSingleCreated={product => pick({ ...product, units: [] }, {
-          id: product.baseUnit?.id ?? null, name: product.baseUnit?.name ?? 'Đơn vị cơ bản', factor: 1, referencePrice: null, onHand: null,
-        })} />}
-      <ReceiptImport lines={draft.lines} disabled={disabled} onApply={importLines} />
-      {!!find.trim() && (pendingLookup || lookup.isPending
-        ? <p role="status">Đang tìm hàng…</p> : lookup.isError ? <ReceiptRetry error={lookup.error} onRetry={() => void lookup.refetch()} />
-          : <div className="receipt-picker-results">
-            {lookup.data?.length === 0 && <p>Không tìm thấy hàng đang kinh doanh.</p>}
-            {lookup.data?.map(item => item.units.map(unit =>
-              <button key={item.id + ':' + unit.id} className="button secondary" type="button" onClick={() => pick(item, unit)}
-                disabled={disabled || draft.lines.length >= 100 && !draft.lines.some(line => line.productId === item.id && line.unitId === unit.id)}>
-                {item.sku} · {item.name} · {unit.name}{unit.onHand == null ? '' : ' · Tồn ' + unit.onHand}
-                {access.admin && unit.referencePrice != null ? ' · Giá nhập cuối ' + formatVndDecimal(unit.referencePrice) : ''}
-                <small className="receipt-import-code"> · Mã nhập Excel: {item.sku}{unit.id ? ':' + unit.id : ''}</small>
-              </button>))}
-          </div>)}
-    </div>
-    <form className="receipt-form-grid" noValidate onSubmit={submit}>
-      <fieldset disabled={disabled} className="card receipt-line-edit">
-        <legend>Dòng hàng</legend>
-        {!draft.lines.length && <p>Chưa có hàng. Tìm và chọn hàng để bắt đầu.</p>}
-        {draft.lines.map((line, index) => <section key={line.key} className="receipt-edit-line" aria-label={'Dòng ' + (index + 1)}>
-          <div className="receipt-line-title"><strong>{index + 1}. {line.sku} · {line.name}</strong><span>{line.unitName ?? 'Đơn vị cơ bản'}</span></div>
-          <label className="field">Số lượng {index + 1}<input inputMode="numeric" value={line.quantity}
-            onChange={event => changeLine(line.key, { quantity: event.target.value })} /></label>
-          <label className="field">Đơn giá {index + 1} (₫)<input inputMode="decimal" value={line.price} maxLength={19}
-            onChange={event => changeLine(line.key, { price: event.target.value })} /></label>
-          <label className="field">Loại giảm dòng {index + 1}<select value={line.discountType}
-            onChange={event => changeLine(line.key, { discountType: event.target.value as Discount })}>
-            <option value="AMOUNT">VND</option><option value="PERCENT">%</option>
-          </select></label>
-          <label className="field">Giảm dòng {index + 1}<input inputMode="decimal" value={line.discountValue} maxLength={19}
-            onChange={event => changeLine(line.key, { discountValue: event.target.value })} /></label>
-          <label className="field">Ghi chú dòng {index + 1}<input value={line.note} maxLength={500}
-            onChange={event => changeLine(line.key, { note: event.target.value })} /></label>
-          <div className="receipt-line-total"><span>Thành tiền</span><strong>{receiptMoney(amounts[index]?.toString())}</strong></div>
-          <button type="button" className="button secondary"
-            onClick={() => setDraft(current => ({ ...current, lines: current.lines.filter(candidate => candidate.key !== line.key) }))}>Bỏ dòng {index + 1}</button>
-        </section>)}
+    <form className="work-body" noValidate onSubmit={submit}>
+      <fieldset disabled={disabled} className="work-frame receipt-entry-lines">
+        <legend className="sr-only">Dòng hàng</legend>
+        {copy && <p className="work-notice">Bản sao giữ nhà cung cấp và dòng hàng; không sao chép giá, giảm giá, ghi chú hoặc thanh toán.</p>}
+        <div className="work-scroll">
+          {!draft.lines.length ? <div className="work-state">
+            <p><strong>Chưa có hàng</strong></p><p>Tìm và chọn hàng ở ô phía trên, hoặc nhập nhiều dòng từ Excel.</p>
+          </div> : <table className="work-table">
+            <thead><tr>
+              <th scope="col">STT</th><th scope="col">Mã hàng</th><th scope="col">Tên hàng</th><th scope="col">Đơn vị</th>
+              <th scope="col" className="numeric">Số lượng</th><th scope="col" className="numeric">Đơn giá</th>
+              <th scope="col" className="numeric">Giảm giá</th><th scope="col" className="numeric">Thành tiền</th>
+              <th scope="col"><span className="sr-only">Thao tác</span></th>
+            </tr></thead>
+            <tbody>{draft.lines.map((line, index) => <tr key={line.key} aria-label={'Dòng ' + (index + 1)}>
+              <td className="receipt-entry-order">{index + 1}</td>
+              <td className="receipt-entry-sku"><span>{line.sku}</span></td>
+              <td className="receipt-entry-name"><strong>{line.name}</strong>
+                <input className="receipt-entry-note" aria-label={'Ghi chú dòng ' + (index + 1)} placeholder="Ghi chú dòng" value={line.note} maxLength={500}
+                  onChange={event => changeLine(line.key, { note: event.target.value })} /></td>
+              <td className="receipt-entry-unit">{line.unitName ?? 'Đơn vị cơ bản'}</td>
+              <td className="numeric" data-label="Số lượng"><input className="receipt-entry-quantity" aria-label={'Số lượng ' + (index + 1)} inputMode="numeric" value={line.quantity}
+                onChange={event => changeLine(line.key, { quantity: event.target.value })} /></td>
+              <td className="numeric" data-label="Đơn giá"><input className="receipt-entry-price" aria-label={'Đơn giá ' + (index + 1) + ' (₫)'} inputMode="decimal" value={line.price} maxLength={19}
+                placeholder="Chưa nhập" onChange={event => changeLine(line.key, { price: event.target.value })} /></td>
+              <td className="numeric" data-label="Giảm giá"><div className="receipt-entry-discount">
+                <input aria-label={'Giảm dòng ' + (index + 1)} inputMode="decimal" value={line.discountValue} maxLength={19}
+                  onChange={event => changeLine(line.key, { discountValue: event.target.value })} />
+                <select aria-label={'Loại giảm dòng ' + (index + 1)} value={line.discountType}
+                  onChange={event => changeLine(line.key, { discountType: event.target.value as Discount })}>
+                  <option value="AMOUNT">VND</option><option value="PERCENT">%</option>
+                </select></div></td>
+              <td className="numeric receipt-entry-amount" data-label="Thành tiền"><strong>{receiptMoney(amounts[index]?.toString())}</strong></td>
+              <td className="receipt-entry-remove"><button type="button" aria-label={'Bỏ dòng ' + (index + 1)} title="Bỏ dòng"
+                onClick={() => { setDraft(current => ({ ...current, lines: current.lines.filter(candidate => candidate.key !== line.key) })); searchInput.current?.focus(); }}>
+                <ListToolbarIcon name="trash" /></button></td>
+            </tr>)}</tbody>
+          </table>}
+        </div>
+        {!!draft.lines.length && <p className="receipt-entry-count">{draft.lines.length} dòng hàng</p>}
       </fieldset>
-      <div className="card receipt-header-edit">
-        <fieldset disabled={disabled} className="form-fields">
-          <legend>Thông tin phiếu</legend>
-          <div><strong>Nhà cung cấp</strong><p>{draft.supplier?.name ?? 'Chưa chọn nhà cung cấp'}</p></div>
-          <div className="receipt-actions">
-            {access.canSelectSupplier && <button className="button secondary" type="button" aria-expanded={findingSupplier}
+      <section className="work-frame receipt-entry-side" aria-label="Thông tin phiếu">
+        <fieldset disabled={disabled} className="receipt-entry-fields">
+          <legend className="sr-only">Thông tin phiếu</legend>
+          <div className="receipt-entry-supplier">
+            <div className="receipt-entry-label"><span>Nhà cung cấp</span>
+              {access.admin && <button ref={supplierButton} className="text-link" type="button" onClick={() => setAddingSupplier(true)}>Thêm nhà cung cấp</button>}</div>
+            {draft.supplier && <div className="receipt-entry-chosen">
+              <p><strong>{draft.supplier.name}</strong>{draft.supplier.code && <small>{draft.supplier.code}</small>}</p>
+              <button type="button" aria-label="Bỏ chọn NCC" title="Bỏ chọn NCC" onClick={() => {
+                setDraft(current => ({ ...current, supplier: null }));
+                requestAnimationFrame(() => supplierToggle.current?.focus());
+              }}><ListToolbarIcon name="close" /></button>
+            </div>}
+            {access.canSelectSupplier ? (!draft.supplier || findingSupplier) && <button ref={supplierToggle} className="button secondary" type="button" aria-expanded={findingSupplier}
               onClick={() => { setFindingSupplier(open => !open); setSupplierPage(1); requestAnimationFrame(() => supplierSearch.current?.focus()); }}>
               {findingSupplier ? 'Đóng danh bạ' : 'Chọn nhà cung cấp'}
-            </button>}
-            {access.admin && <button ref={supplierButton} className="button secondary" type="button" onClick={() => setAddingSupplier(true)}>Thêm nhà cung cấp</button>}
-            {draft.supplier && <button className="button secondary" type="button" onClick={() => setDraft(current => ({ ...current, supplier: null }))}>Bỏ chọn NCC</button>}
+            </button> : !draft.supplier && <p className="receipt-caption">Chưa chọn nhà cung cấp</p>}
+            {findingSupplier && access.canSelectSupplier && <div className="receipt-entry-directory">
+              <label className="field">Tìm nhà cung cấp
+                <input ref={supplierSearch} type="search" maxLength={100} value={supplierQuery}
+                  onChange={event => { setSupplierQuery(event.target.value); setSupplierPage(1); }}
+                  onKeyDown={event => { if (event.key === 'Enter') event.preventDefault(); }} /></label>
+              {candidates.error ? <ReceiptRetry error={candidates.error} onRetry={() => void candidates.refetch()} /> :
+                candidates.isPending ? <p role="status">Đang tải danh bạ…</p> : candidates.data?.items.length
+                  ? <div className="receipt-entry-options">{candidates.data.items.map(supplier => <button type="button" key={supplier.id} onClick={() => {
+                    setDraft(current => ({ ...current, supplier })); setFindingSupplier(false);
+                  }}>{supplier.name}{supplier.code ? ' · ' + supplier.code : ''}</button>)}</div> : <p>Không tìm thấy nhà cung cấp.</p>}
+              {(supplierPage > 1 || (candidates.data?.total ?? 0) > supplierPage * 20) && <div className="receipt-actions">
+                <button type="button" className="button secondary" disabled={supplierPage <= 1} onClick={() => setSupplierPage(page => page - 1)}>Trang trước</button>
+                <button type="button" className="button secondary" disabled={(candidates.data?.total ?? 0) <= supplierPage * 20 || supplierPage >= 10000}
+                  onClick={() => setSupplierPage(page => page + 1)}>Trang sau</button>
+              </div>}
+            </div>}
           </div>
-          {findingSupplier && access.canSelectSupplier && <div className="receipt-candidate-list">
-            <label className="field">Tìm nhà cung cấp
-              <input ref={supplierSearch} type="search" maxLength={100} value={supplierQuery}
-                onChange={event => { setSupplierQuery(event.target.value); setSupplierPage(1); }}
-                onKeyDown={event => { if (event.key === 'Enter') event.preventDefault(); }} /></label>
-            {candidates.error ? <ReceiptRetry error={candidates.error} onRetry={() => void candidates.refetch()} /> :
-              candidates.isPending ? <p role="status">Đang tải danh bạ…</p> : candidates.data?.items.length
-                ? candidates.data.items.map(supplier => <button type="button" key={supplier.id} className="button secondary" onClick={() => {
-                  setDraft(current => ({ ...current, supplier })); setFindingSupplier(false);
-                }}>{supplier.name}{supplier.code ? ' · ' + supplier.code : ''}</button>) : <p>Không tìm thấy nhà cung cấp.</p>}
-            {supplierPage > 1 && <button type="button" className="button secondary" onClick={() => setSupplierPage(page => page - 1)}>Trang trước</button>}
-            {(candidates.data?.total ?? 0) > supplierPage * 20 && supplierPage < 10000 &&
-              <button type="button" className="button secondary" onClick={() => setSupplierPage(page => page + 1)}>Trang sau</button>}
-          </div>}
           {access.admin && <label className="field">Người nhập<select aria-label="Người nhập" value={draft.receiverId}
             onChange={event => setDraft(current => ({ ...current, receiverId: event.target.value }))}>
             <option value="">Tôi (mặc định)</option>
@@ -351,30 +387,30 @@ function Editor({ access, record, copy, fromList }: { access: ReceiptAccess; rec
             {receivers.data?.map(person => <option value={person.id} key={person.id}>{person.name}</option>)}
           </select></label>}
           {receivers.isError && <button type="button" className="button secondary" onClick={() => void receivers.refetch()}>Tải lại danh sách người nhập</button>}
-          <label className="field">Ghi chú phiếu<textarea maxLength={500} value={draft.note}
+          <label className="field">Ghi chú phiếu<textarea maxLength={500} rows={2} value={draft.note}
             onChange={event => setDraft(current => ({ ...current, note: event.target.value }))} /></label>
-          <label className="field">Loại giảm toàn phiếu<select value={draft.discountType}
-            onChange={event => setDraft(current => ({ ...current, discountType: event.target.value as Discount }))}>
-            <option value="AMOUNT">VND</option><option value="PERCENT">%</option>
-          </select></label>
-          <label className="field">Giảm toàn phiếu<input inputMode="decimal" maxLength={19} value={draft.discountValue}
-            onChange={event => setDraft(current => ({ ...current, discountValue: event.target.value }))} /></label>
+          <dl className="receipt-entry-money"><div><dt>Tiền hàng</dt><dd>{receiptMoney(total?.toString())}</dd></div></dl>
+          <div className="receipt-entry-money"><span id="receipt-entry-discount">Giảm giá</span>
+            <div className="receipt-entry-discount" role="group" aria-labelledby="receipt-entry-discount">
+              <input aria-label="Giảm toàn phiếu" inputMode="decimal" maxLength={19} value={draft.discountValue}
+                onChange={event => setDraft(current => ({ ...current, discountValue: event.target.value }))} />
+              <select aria-label="Loại giảm toàn phiếu" value={draft.discountType}
+                onChange={event => setDraft(current => ({ ...current, discountType: event.target.value as Discount }))}>
+                <option value="AMOUNT">VND</option><option value="PERCENT">%</option>
+              </select></div></div>
         </fieldset>
-        <dl className="receipt-metadata">
-          <div><dt>Tiền hàng</dt><dd>{receiptMoney(total?.toString())}</dd></div>
-          <div><dt>Cần trả NCC dự kiến</dt><dd>{receiptMoney(finalTotal?.toString())}</dd></div>
-        </dl>
-        {error && <p role="alert" className="status-error">{error}</p>}
-        {mutation.error && <p role="alert" className="status-error">{uncertain
-          ? 'Chưa xác nhận kết quả. Thử lại đúng yêu cầu này để không tạo trùng.'
-          : mutation.error instanceof ReceiptProblem ? mutation.error.message : 'Không lưu được phiếu. Dữ liệu đang nhập vẫn còn.'}</p>}
-        <div className="receipt-actions">
-          <Link to={navigateBack(fromList)} className="button secondary">Quay lại</Link>
+        <div className="receipt-entry-foot">
+          <dl className="receipt-entry-money" data-total><div><dt>Cần trả NCC dự kiến</dt><dd>{receiptMoney(finalTotal?.toString())}</dd></div></dl>
+          {error && <p role="alert" className="status-error">{error}</p>}
+          {mutation.error && <p role="alert" className="status-error">{uncertain
+            ? 'Chưa xác nhận kết quả. Thử lại đúng yêu cầu này để không tạo trùng.'
+            : mutation.error instanceof ReceiptProblem ? mutation.error.message : 'Không lưu được phiếu. Dữ liệu đang nhập vẫn còn.'}</p>}
           <button type="submit" className="button" disabled={mutation.isPending || !draft.lines.length}>
             {mutation.isPending ? 'Đang lưu…' : uncertain ? 'Kiểm tra lại' : 'Lưu tạm'}
           </button>
+          <p className="receipt-caption">Phiếu tạm chưa cộng tồn kho. Mở phiếu vừa lưu và bấm Hoàn thành để nhập kho.</p>
         </div>
-      </div>
+      </section>
     </form>
 
     {addingSupplier && access.admin && <SupplierEditor keys={prefs}

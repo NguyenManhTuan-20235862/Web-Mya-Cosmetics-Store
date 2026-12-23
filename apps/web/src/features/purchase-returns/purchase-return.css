@@ -1,10 +1,5 @@
-.purchase-return .receipt-status { font-weight: 600; }
-.purchase-return-source-list { display: grid; gap: var(--mya-space-2); }
-.purchase-return-source-list button { justify-content: flex-start; text-align: start; }
-.purchase-return-source-meta { display: flex; flex-wrap: wrap; gap: var(--mya-space-3); padding-block: var(--mya-space-2); }
 .purchase-return-print { margin-block: var(--mya-space-4); }
 .purchase-return-print :is(h2, p) { margin-block: var(--mya-space-2); }
-.purchase-return .receipt-picker, .purchase-return .receipt-line-edit { min-width: 0; }
 @media print {
   body:has(.purchase-return-print) * { visibility: hidden; }
   body:has(.purchase-return-print) .purchase-return-print,

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { ListToolbarIcon } from '../../app/ListToolbarIcon.js';
 import { api, type paths } from '@mya/api-client';
 
 export const stocktakeColumnLabels = { code: 'Mã phiếu', createdAt: 'Ngày tạo', status: 'Trạng thái',
@@ -56,7 +57,7 @@ export function StocktakeExport(props: { filters: Filters; selected: string[] } 
     <button type="button" className="button secondary" aria-expanded={open} onClick={() => {
       if (!open) { save.reset(); if (!detail) setScope(props.selected.length ? 'selected' : 'filtered'); }
       setOpen(!open);
-    }}>{detail ? 'Xuất chi tiết' : 'Xuất file'}</button>
+    }}><ListToolbarIcon name="export" /> {detail ? 'Xuất chi tiết' : 'Xuất file'}</button>
     {open && <div className="stocktake-popover">
       {!detail && <label className="field">Phạm vi xuất<select value={scope} onChange={e => setScope(e.target.value === 'selected' ? 'selected' : 'filtered')}>
         <option value="filtered">Tất cả kết quả theo bộ lọc</option>
@@ -97,10 +98,10 @@ export function StocktakeColumnControl({ accountId, onColumns, canViewValue }: {
     setOpen(false);
   } });
   return <div className="stocktake-disclosure">
-    <button type="button" className="button secondary" aria-expanded={open} onClick={() => {
+    <button type="button" className="button secondary list-toolbar-icon-button" aria-label="Thiết lập cột" title="Thiết lập cột" aria-expanded={open} onClick={() => {
       if (!open) { setChosen(query.data?.columns ?? defaultStocktakeColumns); save.reset(); }
       setOpen(!open);
-    }}>Thiết lập cột</button>
+    }}><ListToolbarIcon name="columns" /></button>
     {open && <div className="stocktake-popover">
       {query.isPending ? <p role="status">Đang tải…</p> : query.isError ? <>
         <p role="alert" className="status-error">{query.error.message}</p>

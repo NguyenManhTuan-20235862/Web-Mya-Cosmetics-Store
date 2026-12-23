@@ -2,11 +2,17 @@ import { useState } from 'react';
 import { Link } from 'react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, type components } from '@mya/api-client';
+import { ListToolbarIcon } from '../../app/ListToolbarIcon.js';
+import { WorkRetry } from '../../app/WorkSearch.js';
 import { GoodsSettingsLink } from '../attributes/GoodsSettingsNav.js';
 import { goodsUnitsPath } from '../units/unit-catalog.js';
 import { listPriceLists, priceListKey } from './PriceListPicker.js';
 import { PriceListItems } from './PriceListItems.js';
 import { initialDraft, initialFormula, PriceFormulaFields } from './PriceFormula.js';
+
+import '../receiving/receipt-workspace.css';
+import '../receiving/receipt-entry.css';
+import './price-lists.css';
 
 export const priceSettingsPath='/settings/goods/price-lists';
 const localTime = (value: string) => value ? new Date(value + '+07:00').toISOString() : undefined;
@@ -34,41 +40,50 @@ export function PriceListSettings() {
     },
     onSuccess:async()=>{setName('');setStart('');setEnd('');setActive(false);setWithFormula(false);setFormulaDraft(initialDraft);await cache.invalidateQueries({queryKey:priceListKey});},
   });
-  return <>
-    <header className="page-heading"><h1>Thiết lập giá</h1><p>Quản lý bảng phụ. Giá bán chung vẫn được lưu trên hàng hóa và đơn vị bán.</p></header>
-    <div className="actions"><GoodsSettingsLink /><Link to={goodsUnitsPath}>Đơn vị tính</Link></div>
-    <section className="card">
-      <h2>Tạo bảng giá phụ</h2>
-      <form className="form-fields" onSubmit={event=>{event.preventDefault();if(name.trim()&&!add.isPending&&(!withFormula||formula))add.mutate();}}>
-        <fieldset className="form-fields" disabled={add.isPending}>
-          <label className="field">Tên bảng giá<input required maxLength={100} value={name} onChange={event=>setName(event.target.value)} /></label>
-          <div className="form-row">
-            <label className="field">Bắt đầu (giờ Việt Nam)<input type="datetime-local" value={start} onChange={event=>setStart(event.target.value)} /></label>
-            <label className="field">Kết thúc (giờ Việt Nam)<input type="datetime-local" value={end} onChange={event=>setEnd(event.target.value)} /></label>
-          </div>
-          <p className="dialog-description">Bỏ trống thời gian để dùng mặc định: bắt đầu lúc tạo, kết thúc một năm sau thời điểm bắt đầu.</p>
-          <label><input type="checkbox" checked={active} onChange={event=>setActive(event.target.checked)} /> Áp dụng</label>
-          <label><input type="checkbox" checked={withFormula} onChange={event=>setWithFormula(event.target.checked)} /> Dùng công thức khởi tạo</label>
-          {withFormula && <><p>Bảng mới vẫn rỗng. Công thức chỉ tính khi thêm hàng hóa.</p><PriceFormulaFields creation draft={formulaDraft} change={setFormulaDraft} lists={lists.data??[]} /></>}
-          <div className="actions"><button className="button" type="submit" disabled={withFormula&&!formula}>{add.isPending?'Đang lưu…':'Tạo bảng giá'}</button></div>
+  const state = (row: components['schemas']['SalePriceList']) => !row.active ? 'Chưa áp dụng' : Date.now() >= Date.parse(row.endsAt) ? 'Hết hiệu lực'
+    : Date.now() < Date.parse(row.startsAt) ? 'Chưa đến hiệu lực' : 'Đang áp dụng';
+  return <div className="work-page receipt-entry price-lists">
+    <header className="work-bar"><h1>Thiết lập giá</h1>
+      <p className="work-hint">Quản lý bảng phụ. Giá bán chung vẫn được lưu trên hàng hóa và đơn vị bán.</p>
+      <div className="work-bar-actions"><Link className="button secondary" to={goodsUnitsPath}>Đơn vị tính</Link><GoodsSettingsLink /></div>
+    </header>
+    <div className="work-body">
+      <div className="price-lists-main">
+        <section className="work-frame price-lists-directory" aria-label="Bảng giá phụ">
+          {lists.isPending ? <p className="work-state" role="status">Đang tải bảng giá…</p>
+            : lists.error ? <WorkRetry onRetry={() => void lists.refetch()}>{lists.error.message}</WorkRetry>
+            : lists.data.length === 0 ? <div className="work-state"><p><strong>Chưa có bảng giá phụ.</strong></p><p>Điền tên ở ô Tạo bảng giá phụ để bắt đầu.</p></div>
+            : <div className="work-scroll" role="region" aria-label="Danh sách bảng giá phụ" tabIndex={0}><table className="work-table">
+              <thead><tr><th scope="col">Tên bảng</th><th scope="col">Bắt đầu</th><th scope="col">Kết thúc</th><th scope="col">Trạng thái</th><th scope="col"><span className="sr-only">Mặt hàng</span></th></tr></thead>
+              <tbody>{lists.data.map(row => <tr key={row.id} data-open={selectedId === row.id || undefined}>
+                <th scope="row" className="price-lists-name">{row.name}</th><td className="work-code">{time.format(new Date(row.startsAt))}</td><td className="work-code">{time.format(new Date(row.endsAt))}</td>
+                <td><span className="receipt-status" data-status={state(row) === 'Đang áp dụng' ? 'COMPLETED' : state(row) === 'Hết hiệu lực' ? 'CANCELLED' : 'DRAFT'}>{state(row)}</span></td>
+                <td className="numeric"><button className="button secondary" type="button" aria-pressed={selectedId === row.id}
+                  onClick={() => setSelectedId(selectedId === row.id ? '' : row.id)}>{selectedId === row.id ? 'Đóng mặt hàng' : 'Xem mặt hàng'}</button></td>
+              </tr>)}</tbody>
+            </table></div>}
+        </section>
+        {selected && <PriceListItems key={selected.id} list={selected} />}
+      </div>
+      <form className="work-frame receipt-entry-side" aria-label="Tạo bảng giá phụ"
+        onSubmit={event => { event.preventDefault(); if (name.trim() && !add.isPending && (!withFormula || formula)) add.mutate(); }}>
+        <fieldset className="receipt-entry-fields" disabled={add.isPending}>
+          <h2 className="price-lists-title">Tạo bảng giá phụ</h2>
+          <label className="field">Tên bảng giá<input required maxLength={100} value={name} onChange={event => setName(event.target.value)} /></label>
+          <label className="field">Bắt đầu (giờ Việt Nam)<input type="datetime-local" value={start} onChange={event => setStart(event.target.value)} /></label>
+          <label className="field">Kết thúc (giờ Việt Nam)<input type="datetime-local" value={end} onChange={event => setEnd(event.target.value)} /></label>
+          <p className="work-hint">Bỏ trống thời gian để dùng mặc định: bắt đầu lúc tạo, kết thúc một năm sau thời điểm bắt đầu.</p>
+          <label className="work-choice"><input type="checkbox" checked={active} onChange={event => setActive(event.target.checked)} /> Áp dụng</label>
+          <label className="work-choice"><input type="checkbox" checked={withFormula} onChange={event => setWithFormula(event.target.checked)} /> Dùng công thức khởi tạo</label>
+          {withFormula && <><p className="work-hint">Bảng mới vẫn rỗng. Công thức chỉ tính khi thêm hàng hóa.</p>
+            <PriceFormulaFields creation draft={formulaDraft} change={setFormulaDraft} lists={lists.data ?? []} /></>}
         </fieldset>
+        <div className="receipt-entry-foot">
+          {add.error && <p role="alert" className="status-error">{add.error.message}</p>}
+          <button className="button price-lists-submit" type="submit" disabled={add.isPending || withFormula && !formula}>
+            {add.isPending ? 'Đang lưu…' : <><ListToolbarIcon name="plus" /> Tạo bảng giá</>}</button>
+        </div>
       </form>
-      {add.error && <p role="alert" className="status-error">{add.error.message}</p>}
-    </section>
-    <section className="card"><h2>Bảng giá phụ</h2>
-      {lists.isPending && <p role="status">Đang tải bảng giá…</p>}
-      {lists.error && <p role="alert" className="status-error">{lists.error.message}</p>}
-      {lists.data?.length===0 && <p>Chưa có bảng giá phụ.</p>}
-      {!!lists.data?.length && <div className="table-scroll"><table className="data-table">
-        <thead><tr><th scope="col">Tên bảng</th><th scope="col">Bắt đầu</th><th scope="col">Kết thúc</th><th scope="col">Trạng thái</th><th scope="col">Mặt hàng</th></tr></thead>
-        <tbody>{lists.data.map(row=><tr key={row.id}>
-          <th scope="row">{row.name}</th><td>{time.format(new Date(row.startsAt))}</td><td>{time.format(new Date(row.endsAt))}</td>
-          <td>{!row.active?'Chưa áp dụng':Date.now()>=Date.parse(row.endsAt)?'Hết hiệu lực':Date.now()<Date.parse(row.startsAt)?'Chưa đến hiệu lực':'Đang áp dụng'}</td>
-          <td><button className="button secondary" type="button" aria-pressed={selectedId===row.id}
-            onClick={()=>setSelectedId(selectedId===row.id?'':row.id)}>{selectedId===row.id?'Đóng mặt hàng':'Xem mặt hàng'}</button></td>
-        </tr>)}</tbody>
-      </table></div>}
-    </section>
-    {selected && <PriceListItems key={selected.id} list={selected} />}
-  </>;
+    </div>
+  </div>;
 }

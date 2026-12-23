@@ -1,0 +1,5 @@
+.audit-history { display: grid; gap: var(--mya-space-4); }
+.audit-history > * { min-inline-size: 0; }
+.goods-settings-layout > .audit-history > .page-heading { margin-block-end: 0; }
+.audit-history .work-inset > .work-table { min-inline-size: 48rem; }
+.audit-history .work-table .text-link { text-align: start; }

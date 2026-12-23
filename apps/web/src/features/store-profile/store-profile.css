@@ -1,4 +1,3 @@
-.goods-settings-layout.store-profile-layout { grid-template-columns: 180px minmax(0, 1fr); }
 .store-profile-fields dd { overflow-wrap: anywhere; }
 .store-profile-dialog form, .store-profile-dialog fieldset, .store-area-picker {
   display: grid;
@@ -11,6 +10,3 @@
   border-radius: var(--mya-radius-panel); background: var(--mya-color-surface); object-fit: contain; }
 .store-logo-placeholder { display: grid; place-items: center; color: var(--mya-color-primary); font-weight: 700; }
 .store-profile-confirm { padding: var(--mya-space-3); background: var(--mya-color-row-hover); }
-@media (max-width: 800px) {
-  .goods-settings-layout.store-profile-layout { grid-template-columns: 1fr; }
-}

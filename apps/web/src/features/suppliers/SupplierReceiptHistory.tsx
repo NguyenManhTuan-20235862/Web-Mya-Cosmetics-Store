@@ -31,13 +31,13 @@ function ReceiptDocument({ id, accountId }: { id: string; accountId: string }) {
       <div><dt>Tổng cộng</dt><dd>{formatVnd(row.totalMinor)}</dd></div>
       <div><dt>Ghi chú</dt><dd>{row.note || '—'}</dd></div>
     </dl>
-    <div className="supplier-table-scroll" tabIndex={0} role="region" aria-label="Dòng hàng trên phiếu nhập">
-      <table className="supplier-table">
-        <thead><tr><th scope="col">Mã SKU</th><th scope="col">Tên hàng</th><th scope="col">Số lượng</th>
-          <th scope="col">Đơn giá</th><th scope="col">Thành tiền</th></tr></thead>
+    <div className="work-inset" tabIndex={0} role="region" aria-label="Dòng hàng trên phiếu nhập">
+      <table className="work-table">
+        <thead><tr><th scope="col">Mã SKU</th><th scope="col">Tên hàng</th><th scope="col" className="numeric">Số lượng</th>
+          <th scope="col" className="numeric">Đơn giá</th><th scope="col" className="numeric">Thành tiền</th></tr></thead>
         <tbody>{row.lines.map((line, index) => <tr key={line.sku + '-' + index}>
-          <td>{line.sku}</td><td>{line.name}</td><td>{line.quantity}{line.unitName ? ' ' + line.unitName : ''}</td>
-          <td>{formatVndDecimal(line.unitPriceMinor)}</td><td>{formatVnd(line.lineTotalMinor)}</td>
+          <td>{line.sku}</td><td>{line.name}</td><td className="numeric">{line.quantity}{line.unitName ? ' ' + line.unitName : ''}</td>
+          <td className="numeric">{formatVndDecimal(line.unitPriceMinor)}</td><td className="numeric">{formatVnd(line.lineTotalMinor)}</td>
         </tr>)}</tbody>
       </table>
     </div>
@@ -46,7 +46,7 @@ function ReceiptDocument({ id, accountId }: { id: string; accountId: string }) {
 
 function ReceiptButton({ id, code, accountId }: { id: string; code: string; accountId: string }) {
   return <Dialog.Root>
-    <Dialog.Trigger asChild><button type="button" className="supplier-row-button">{code}</button></Dialog.Trigger>
+    <Dialog.Trigger asChild><button type="button" className="work-row-button">{code}</button></Dialog.Trigger>
     <Dialog.Portal><Dialog.Overlay className="dialog-overlay" />
       <Dialog.Content className="dialog-content supplier-editor">
         <Dialog.Title>Phiếu nhập {code}</Dialog.Title>
@@ -73,14 +73,14 @@ export function SupplierReceiptHistory({ id, accountId, canViewReturns }: { id: 
     <p className="supplier-state">Chỉ hiện phiếu nhập đã hoàn thành gắn với nhà cung cấp này.</p>
     {history.isError ? <ErrorNotice text={history.error.message} retry={() => void history.refetch()} />
       : !result ? <p role="status">Đang tải lịch sử nhập hàng…</p> : <>
-        {result.items.length ? <div className="supplier-table-scroll" tabIndex={0} role="region" aria-label="Lịch sử phiếu nhập">
-          <table className="supplier-table"><thead><tr><th scope="col">Mã phiếu</th>
-            <th scope="col">Hoàn thành</th><th scope="col">Người tạo</th><th scope="col">Tổng cộng</th>
+        {result.items.length ? <div className="work-inset" tabIndex={0} role="region" aria-label="Lịch sử phiếu nhập">
+          <table className="work-table"><thead><tr><th scope="col">Mã phiếu</th>
+            <th scope="col">Hoàn thành</th><th scope="col">Người tạo</th><th scope="col" className="numeric">Tổng cộng</th>
             <th scope="col">Trạng thái</th></tr></thead>
             <tbody>{result.items.map(row => <tr key={row.id}>
               <th scope="row"><ReceiptButton id={row.id} code={row.code} accountId={accountId} /></th>
               <td>{date.format(new Date(row.completedAt))}</td><td>{row.createdByName || '—'}</td>
-              <td>{formatVnd(row.totalMinor)}</td><td>Đã nhập kho</td>
+              <td className="numeric">{formatVnd(row.totalMinor)}</td><td>Đã nhập kho</td>
             </tr>)}</tbody>
           </table>
         </div> : <p>Không có phiếu nhập đã hoàn thành trên trang này.</p>}
@@ -108,12 +108,12 @@ function SupplierReturnHistory({ id, accountId }: { id: string; accountId: strin
     <h3>Phiếu trả hàng nhập</h3>
     {returns.error ? <ErrorNotice text={returns.error.message} retry={() => void returns.refetch()} />
       : !result ? <p role="status">Đang tải lịch sử trả hàng…</p> : result.items.length
-        ? <div className="supplier-table-scroll" tabIndex={0} role="region" aria-label="Bảng lịch sử trả hàng nhập">
-          <table className="supplier-table"><thead><tr><th scope="col">Mã phiếu trả</th><th scope="col">Phiếu nhập gốc</th>
-            <th scope="col">Ngày trả</th><th scope="col">Giá trị trả</th></tr></thead>
+        ? <div className="work-inset" tabIndex={0} role="region" aria-label="Bảng lịch sử trả hàng nhập">
+          <table className="work-table"><thead><tr><th scope="col">Mã phiếu trả</th><th scope="col">Phiếu nhập gốc</th>
+            <th scope="col">Ngày trả</th><th scope="col" className="numeric">Giá trị trả</th></tr></thead>
             <tbody>{result.items.map(row => <tr key={row.id}>
               <th scope="row"><Link className="text-link" to={purchaseReturnPath + '?' + new URLSearchParams({ return: row.id })}>{row.code}</Link></th>
-              <td>{row.receiptCode}</td><td>{formatReturnDate(row.completedAt)}</td><td>{row.totalMinor == null ? '—' : formatVnd(row.totalMinor)}</td>
+              <td>{row.receiptCode}</td><td>{formatReturnDate(row.completedAt)}</td><td className="numeric">{row.totalMinor == null ? '—' : formatVnd(row.totalMinor)}</td>
             </tr>)}</tbody>
           </table>
         </div> : <p>Không có phiếu trả đã hoàn thành trên trang này.</p>}
