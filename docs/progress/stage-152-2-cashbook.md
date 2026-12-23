@@ -7,3 +7,5 @@ Kiểm chứng fixture: HTTP 13/13 (`cashbook-workspace.test.ts`, `cashbook-cate
 Bổ sung assertion caller cũ thiếu categoryId và form UI bắt buộc chọn rõ loại: chuẩn bị sau kiểm thử trên, chưa có kết quả chạy lại vì máy mất kết nối; chạy trong CI tích hợp. Audit categoryId/categoryName/accounted đã kiểm chứng HTTP 1/1 trước khi thêm assertion tương thích.
 
 Stack 152 kiểm thật cùng migration 091/092 và VietQR V1: 25/25 integration qua (`cashbook-category-export.test.ts`, `delivery-workspace.test.ts`, `carrier-shortfall-migration.test.ts`, `print-snapshots.test.ts`), gồm assertion caller cũ thiếu categoryId. UI mới và E2E tích hợp còn kiểm tiếp.
+
+Kiểm lại stack 152: cashbook-category-export.spec.ts đạt 1/1 gồm form chọn loại bắt buộc; cashbook-reconciliation.spec.ts đạt 2/2; cashbook-workspace.spec.ts đạt trong fixture Booking 5/5 không skip, qua chọn ngân hàng VietQR, ghi phiếu, tải XLSX và đối soát.

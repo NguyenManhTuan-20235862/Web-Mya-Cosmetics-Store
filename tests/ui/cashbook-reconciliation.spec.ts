@@ -4,6 +4,7 @@ test('Sổ quỹ chỉ rõ khi chỉ phiếu trả hàng bán bị lệch',async
   await page.route('**/api/v1/session',r=>r.fulfill({json:{
     id:'admin',displayName:'Admin',role:'ADMIN',permissions:[],cashbookWorkspace:true,
   }}));
+  await page.route('**/api/v1/cashbook/categories',r=>r.fulfill({json:{items:[]}}));
   await page.route('**/api/v1/cashbook/vouchers?*',r=>r.fulfill({json:{
     items:[],funds:[],total:0,totals:{openingVnd:'0',receivedVnd:'0',paidVnd:'0',balanceVnd:'0'},
   }}));
@@ -19,11 +20,12 @@ test('Sổ quỹ chỉ rõ khi chỉ phiếu trả hàng bán bị lệch',async
 });
 
 
-test('151.4 cashbook only manually entered supplier refund is voidable, bank code uses configured suggestions and typed internal code',async({page})=>{
+test('Cashbook only manually entered supplier refund is voidable, bank uses the supported catalogue',async({page})=>{
  await page.route('**/api/v1/session',r=>r.fulfill({json:{id:'admin',displayName:'Admin',role:'ADMIN',permissions:[],cashbookWorkspace:true}}));
  const base={accountId:'bank',accountName:'Ngân hàng thử',postedAt:new Date().toISOString(),sourceId:'supplier',sourceCode:'NCD1',note:'Fixture',counterparty:'Supplier',cancelled:false,hasAccountSnapshot:true};
- const rows=[{...base,id:'payment',sourceKind:'SUPPLIER_PAYMENT',code:'PC1',amountVnd:'-30'},{...base,id:'refund',sourceKind:'SUPPLIER_REFUND',code:'PT1',amountVnd:'100'}];
+ const rows=[{...base,id:'payment',sourceKind:'SUPPLIER_PAYMENT',categoryId:'SUPPLIER_PAYMENT',categoryName:'Chi thanh toán công nợ NCC',code:'PC1',amountVnd:'-30'},{...base,id:'refund',sourceKind:'SUPPLIER_REFUND',categoryId:'SUPPLIER_REFUND',categoryName:'Thu tiền NCC hoàn lại',code:'PT1',amountVnd:'100'}];
  const calls:Record<string,unknown>[]=[];
+ await page.route('**/api/v1/cashbook/categories',r=>r.fulfill({json:{items:[]}}));
  await page.route('**/api/v1/cashbook/vouchers?*',r=>r.fulfill({json:{items:rows,total:2,page:1,pageSize:20,funds:[],totals:{openingVnd:'0',receivedVnd:'100',paidVnd:'30',balanceVnd:'70'}}}));
  await page.route('**/api/v1/cashbook/vouchers/payment',r=>r.fulfill({json:rows[0]}));
  await page.route('**/api/v1/cashbook/vouchers/refund',r=>r.fulfill({json:rows[1]}));
@@ -42,11 +44,13 @@ test('151.4 cashbook only manually entered supplier refund is voidable, bank cod
  let created:Record<string,unknown>|undefined;
  await page.route('**/api/v1/cashbook/accounts',r=>{
   if(r.request().method()==='POST'){created=r.request().postDataJSON();return r.fulfill({status:201,json:{id:'created',version:1}});}
-  return r.fulfill({json:{accounts:[],warehouses:[],banks:['CONFIGURED']}});
+  return r.fulfill({json:{accounts:[],warehouses:[],banks:['ACB','VCB']}});
  });
  await page.getByRole('link',{name:'Thiết lập Sổ quỹ'}).click();await page.getByLabel('Tên quỹ').fill('Quỹ mới');
- await page.getByLabel('Ngân hàng',{exact:true}).fill('custom');await expect(page.getByLabel('Ngân hàng',{exact:true})).toHaveValue('CUSTOM');
+ const bank=page.getByRole('combobox',{name:'Ngân hàng',exact:true});
+ await expect(bank.locator('option')).toHaveText(['Chọn ngân hàng','ACB','VCB']);
+ await bank.selectOption('VCB');await expect(bank).toHaveValue('VCB');
  await page.getByLabel('Số tài khoản').fill('0001234');await page.getByLabel('Chủ tài khoản').fill('Nội bộ');
  await page.getByRole('button',{name:'Lưu quỹ'}).click();await expect(page.getByRole('status').filter({hasText:'Đã lưu thiết lập quỹ'})).toBeVisible();
- expect(created).toMatchObject({bankCode:'CUSTOM',bankNumber:'0001234'});
+ expect(created).toMatchObject({bankCode:'VCB',bankNumber:'0001234'});
 });

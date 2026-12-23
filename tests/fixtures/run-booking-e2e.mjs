@@ -37,7 +37,7 @@ const pg = createRequire(resolve('apps/server/package.json'))('pg');
 const db = new pg.Client({ connectionString: url.href });
 await db.connect();
 try {
-  const { rows: [actor] } = await db.query("insert into users(issuer,subject,display_name,role) values('fixture','booking','Admin hÃ ng hÃ³a thá»­','ADMIN') returning id");
+  const { rows: [actor] } = await db.query("insert into users(issuer,subject,display_name,role) values('fixture','booking','Admin đặt hàng thử','ADMIN') returning id");
   await db.query("insert into sessions(token_hash,user_id,expires_at) values($1,$2,now()+interval '20 minutes')",
     [createHash('sha256').update(secret).digest('hex'), actor.id]);
   const {rows:[warehouse]}=await db.query("insert into warehouses(code,name) values('BOOK-CI','Kho thử') returning id");
