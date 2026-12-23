@@ -1,4 +1,4 @@
-import {resolveSeller,bookingSeller} from '../sales/seller.js';
+import {resolveSeller,bookingSeller} from '../document-seller/seller.js';
 import {invoicePaymentsInput,paymentTotal,prepareInvoicePayments,postInvoicePayments} from './invoice-payments.js';
 import {allocateDeliveryDeposits,availableDepositAmount,bookingDeposits} from '../cashbook/booking-deposits.js';
 import {type SalesPricingSnapshot} from '../../platform/sales-pricing.js';

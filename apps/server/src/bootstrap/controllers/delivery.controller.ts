@@ -1,4 +1,4 @@
-import {changeSeller,sellerChangeInput} from '../../modules/sales/seller.js';
+import {changeSeller,sellerChangeInput} from '../../modules/document-seller/seller.js';
 import {carrierShortfallInput,recordCarrierShortfall} from '../../modules/delivery/carrier-shortfall.js';
 import {confirmDeliveryRefund,deliveredReturnInput,deliveryRefundInput,deliveryRefundOptions,deliveryReturnOptions,receiveDeliveredReturn} from '../../modules/delivery/financial-returns.js';
 import { createDeliveryInvoice, deliveryInput, deliverySettings, settingsInput, updateDeliverySettings } from '../../modules/delivery/create.js';

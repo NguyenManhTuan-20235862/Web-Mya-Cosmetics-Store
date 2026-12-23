@@ -1,4 +1,4 @@
-import {resolveSeller} from '../sales/seller.js';
+import {resolveSeller} from '../document-seller/seller.js';
 import {priceSalesDocument,salesDiscountInput} from '../../platform/sales-pricing.js';
 import { availableDepositAmount, bookingDeposits } from '../cashbook/booking-deposits.js';
 import { createHash } from 'node:crypto';

@@ -1,4 +1,4 @@
-import {listSellers,changeSeller,sellerChangeInput} from '../../modules/sales/seller.js';
+import {listSellers,changeSeller,sellerChangeInput} from '../../modules/document-seller/seller.js';
 import { bookingPosBody, confirmLocalBookingPos } from '../../modules/sales/pos-source.js';
 import { listPosCashWarehouses } from '../../modules/cashbook/pos-cash.js';
 import { bookingEditInput, editBooking } from '../../modules/booking/booking-edit.js';

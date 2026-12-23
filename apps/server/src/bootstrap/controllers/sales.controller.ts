@@ -1,4 +1,4 @@
-import {changeSeller,sellerChangeInput} from '../../modules/sales/seller.js';
+import {changeSeller,sellerChangeInput} from '../../modules/document-seller/seller.js';
 import { posCustomerQuery, posCustomers, posItemQuery, posItems, posOptions } from '../../modules/sales/pos-picker.js';
 import { receiveSalesReturn, receiveSalesReturnInput } from '../../modules/sales/return-post.js';
 import { confirmSalesRefund, salesRefundInput, salesRefundOptions } from '../../modules/sales/return-refund.js';

@@ -1,4 +1,4 @@
-import {resolveSeller,bookingSeller} from './seller.js';
+import {resolveSeller,bookingSeller} from '../document-seller/seller.js';
 import {priceSalesDocument,salesDiscountInput,salesRefundForQuantity,type SalesPricingSnapshot} from '../../platform/sales-pricing.js';
 import { captureStoreBrand } from '../store-profile/store-brand.js';
 import { currentPriceList } from './pos-picker.js';
