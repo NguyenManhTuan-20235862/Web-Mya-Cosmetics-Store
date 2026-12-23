@@ -103,7 +103,7 @@ it('collects FIFO, allows later manual allocation without a second PT, caps rece
   expect(adjustment).toMatchObject({amountVnd:'100',balanceVnd:'100'});
   expect((await call('GET',base)).json()).toMatchObject({ledgerBalanceVnd:'100',receivableVnd:'0',openingVerified:false});
   expect(await stock()).toBe(before);
-  const off=await createApp({...cfg,LOCAL_POS_FIXTURE:undefined},db,storage);
+  const off=await createApp({...cfg,LOCAL_POS_FIXTURE:undefined,ENABLED_MODULES:''},db,storage);
   try{await off.init();expect((await off.inject({url:'/api/v1'+base,headers:{cookie:admin}})).statusCode).toBe(404);}
   finally{await off.close();}
 });

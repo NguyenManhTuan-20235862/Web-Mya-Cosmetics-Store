@@ -24,7 +24,7 @@ import { Storage } from '../platform/storage.js';
 
 export async function createApp(env: Config, db: Kysely<Schema>, storage: Storage) {
   const dbUrl = new URL(env.DATABASE_URL);
-  // Fixture-only write surface: even a development or production DB with a test server cannot enable it.
+  // Sample reports are fixture-only; this switch never enables any module.
   const fixtureSample = env.LOCAL_POS_FIXTURE === '1' && env.NODE_ENV === 'test' &&
     dbUrl.hostname === '127.0.0.1' && dbUrl.pathname.endsWith('_test');
   const modules = enabledModules(env);

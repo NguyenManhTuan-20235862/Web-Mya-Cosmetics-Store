@@ -54,12 +54,6 @@ export const moduleNames = ['goods','stocktake','sales','reports','origin'] as c
 export type ModuleName = typeof moduleNames[number];
 
 export function enabledModules(env: Config): ModuleName[] {
-  // The legacy test switch remains an explicit, isolated fixture only. An explicit
-  // module list always takes precedence (including the empty list).
-  if (env.ENABLED_MODULES === undefined && env.LOCAL_POS_FIXTURE === '1' && env.NODE_ENV === 'test') {
-    const db = new URL(env.DATABASE_URL);
-    if (db.hostname === '127.0.0.1' && db.pathname.endsWith('_test')) return ['goods','stocktake','sales','reports'];
-  }
   const names = env.ENABLED_MODULES === undefined || env.ENABLED_MODULES === '' ? [] : env.ENABLED_MODULES.split(',');
   if (names.some(name => !(moduleNames as readonly string[]).includes(name)) || new Set(names).size !== names.length)
     throw new Error('ENABLED_MODULES must be a comma-separated list of unique known module names');

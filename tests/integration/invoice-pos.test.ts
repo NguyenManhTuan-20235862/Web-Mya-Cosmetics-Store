@@ -451,7 +451,7 @@ it('protects report snapshot creation, scoped reads and audited XLSX export',asy
   expect(out.rawPayload.subarray(0,2).toString()).toBe('PK');
   const log=await db.selectFrom('audit_logs').select(['actor_id','action','entity_id']).where('entity_id','=',created.id).execute();
   expect(log).toEqual([{actor_id:actor,action:'report.sample.export',entity_id:created.id}]);
-  const off=await createApp({...cfg,LOCAL_POS_FIXTURE:undefined},db,storage);
+  const off=await createApp({...cfg,LOCAL_POS_FIXTURE:undefined,ENABLED_MODULES:''},db,storage);
   try{
     await off.init();
     const blocked=await off.inject({method:'POST',url:'/api/v1'+resource,headers:{cookie:admin,origin},payload:input});
@@ -573,7 +573,7 @@ it('rolls back stock and money separately on posting failure and protects histor
   expect(await stock()).toBe(before+1);
   await expect(db.transaction().execute(trx=>rollbackReturnDisbursements(trx))).rejects.toThrow('Posted refund vouchers exist');
   await expect(db.transaction().execute(trx=>rollbackReturnPostings(trx))).rejects.toThrow('Posted sales returns exist');
-  const off=await createApp({...cfg,LOCAL_POS_FIXTURE:undefined},db,storage);
+  const off=await createApp({...cfg,LOCAL_POS_FIXTURE:undefined,ENABLED_MODULES:''},db,storage);
   try {
     await off.init();
     expect((await off.inject({url:'/api/v1/sales-returns',headers:{cookie:admin}})).statusCode).toBe(404);

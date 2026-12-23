@@ -36,7 +36,10 @@ it('only explicit module allowlist opens workspaces; production browser uses the
    const bundle=await readFile(resolve(dist,'assets',name),'utf8');
    for(const marker of ['products-preview','dashboard-preview','2026-11-23','/reports/workspace'])expect(bundle).not.toContain(marker);
   }
-  for(const mode of ['development','test','production'] as const)expect(enabledModules({...cfg,NODE_ENV:mode})).toEqual([]);
+  for(const mode of ['development','test','production'] as const){
+   expect(enabledModules({...cfg,NODE_ENV:mode})).toEqual([]);
+   expect(enabledModules({...cfg,NODE_ENV:mode,LOCAL_POS_FIXTURE:'1'})).toEqual([]);
+  }
   expect(()=>enabledModules({...cfg,ENABLED_MODULES:'goods,unknown'})).toThrow();
   expect(()=>enabledModules({...cfg,ENABLED_MODULES:'goods,goods'})).toThrow();
   const tokens:Record<string,string>={};
