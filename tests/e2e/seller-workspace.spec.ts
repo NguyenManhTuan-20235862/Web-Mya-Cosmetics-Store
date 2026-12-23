@@ -24,6 +24,8 @@ test('seller snapshots and Admin correction are visible and filtered by ID',asyn
  await expect(status).toBeVisible();
  const code=(await status.textContent())?.match(/HD[\w-]+/)?.[0];
  expect(code).toBeTruthy();
+ // The next sale must start again from the default maker, not the previous seller.
+ await expect(page.getByRole('combobox',{name:'Người bán',exact:true})).toHaveValue('');
  await page.goto('/orders/invoices');
  await page.getByRole('combobox',{name:'Lọc theo người bán'}).selectOption(sellerId);
  await page.getByRole('button',{name:code!,exact:true}).click();
