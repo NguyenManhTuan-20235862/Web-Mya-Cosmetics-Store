@@ -1,5 +1,5 @@
 import {sql,type Kysely} from 'kysely';
-import {vietQrBankCodesV1} from '../src/modules/documents/vietqr.js';
+import {vietQrBankCodesV1} from '../src/platform/vietqr-bank-catalogue.js';
 // V1 is immutable; a future catalogue change requires a forward migration.
 const bankFilterV1="bank_code in ("+vietQrBankCodesV1.map(code=>"'"+code+"'").join(',')+")";
 export async function up(db:Kysely<unknown>){
