@@ -66,8 +66,10 @@ test('opens daily posted reports and exports the selected mode',async({page,cont
     ]);
     expect(reply.status()).toBe(201);
     expect(await reply.json()).toMatchObject({coverage:'POSTED_TEST',filters:{report:mode,...(mode==='GOODS_SALES'?{groupBy:'GROUP'}:{})}});
+    await expect(page.getByRole('heading',{level:1,name:mode==='GOODS_SALES'?'Báo cáo hàng hóa':'Báo cáo bán hàng'})).toBeVisible();
     await page.getByRole('button',{name:'Top 10',exact:true}).click();
     await expect(page.getByRole('region',{name:'Biểu đồ Top 10'})).toBeVisible();
+    await expect(page.getByRole('button',{name:'Biểu đồ',exact:true})).toHaveCount(mode==='GOODS_SALES'?0:1);
   }
   await page.setViewportSize({width:390,height:850});
   await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);

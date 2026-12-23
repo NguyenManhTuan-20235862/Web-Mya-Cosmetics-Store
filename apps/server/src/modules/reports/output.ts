@@ -12,12 +12,16 @@ const timestamp=(value:string)=>new Date(Date.parse(value)+7*3_600_000).toISOStr
 
 const reportLabels:Record<ReportSnapshot['filters']['report'],string>={ENGINE_SAMPLE:'Báo cáo thử',DAILY_SALES:'Cuối ngày · Bán hàng',DAILY_GOODS:'Cuối ngày · Hàng hóa',DAILY_CASH:'Cuối ngày · Thu chi',SALES_TIME:'Bán hàng – Thời gian',SALES_GROSS_PROFIT:'Bán hàng – Lợi nhuận gộp',SALES_RETURNS:'Bán hàng – Trả hàng',GOODS_SALES:'Hàng hóa – Bán hàng'};
 const amountColumn=(s:ReportSnapshot)=>s.projection?.amountLabel??(s.filters.report==='ENGINE_SAMPLE'?'Giá trị mẫu (VND)':s.filters.report==='DAILY_CASH'?'Thu chi ngoài quỹ (VND)':'Doanh thu (VND)');
-const filterDetails=(s:ReportSnapshot)=>[
-  ['Khách hàng',s.filters.customerId],['Người bán',s.filters.sellerIds?.join(', ')??s.filters.sellerId],
-  ['Người lập',s.filters.creatorIds?.join(', ')??s.filters.creatorId],
-  ['Phương thức bán',s.filters.saleMethod],['Phương thức thanh toán',s.filters.paymentMethod],
-  ['Nhóm hàng',s.filters.categoryIds?.join(', ')],['Gộp theo',s.filters.groupBy]
-].filter((x):x is [string,string]=>Boolean(x[1]));
+const saleMethods={POS:'Tại quầy',DELIVERY:'Giao hàng'},paymentMethods={CASH:'Tiền mặt',BANK:'Ngân hàng'};
+const groupings={SKU:'SKU / đơn vị bán',PRODUCT:'Hàng hóa',GROUP:'Nhóm hàng'};
+function filterDetails({filters:f,filterNames}:ReportSnapshot){
+  const names=(ids:(string|undefined)[])=>ids.filter(id=>id!==undefined).map(id=>filterNames?.[id]??'Không rõ tên ('+id.slice(0,8)+')').join(', ');
+  return [
+    ['Khách hàng',names([f.customerId])],['Người bán',names(f.sellerIds??[f.sellerId])],['Người lập',names(f.creatorIds??[f.creatorId])],
+    ['Phương thức bán',f.saleMethod&&saleMethods[f.saleMethod]],['Phương thức thanh toán',f.paymentMethod&&paymentMethods[f.paymentMethod]],
+    ['Nhóm hàng',names(f.categoryIds??[])],['Gộp theo',f.groupBy&&groupings[f.groupBy]],
+  ].filter((x):x is [string,string]=>Boolean(x[1]));
+}
 const valueColumns=(s:ReportSnapshot)=>s.projection?.columns??[];
 const hasMoney=(s:ReportSnapshot)=>s.projection?.money!==false;
 
