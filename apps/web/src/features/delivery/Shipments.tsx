@@ -1,3 +1,4 @@
+import {SellerSelect,SellerEdit} from '../orders/SellerSelect.js';
 import {CarrierShortfall} from './CarrierShortfall.js';
 import {PrintSnapshotLinks} from '../common-files/PrintSnapshotLinks.js';
 import {DeliveryFinancialReturns} from './DeliveryFinancialReturns.js';
@@ -25,10 +26,11 @@ export function Shipments() {
   const [q,search]=useState(''),[state,filter]=useState<State|''>(selected&&Object.hasOwn(labels,selected)?selected:''),
     [from,setFrom]=useState(params.get('from')??''),[to,setTo]=useState(params.get('to')??'');
   const [page,setPage]=useState(1),[pageSize,size]=useState<10|20|50|100>(20),[id,open]=useState<string>();
+  const [sellerId,setSellerId]=useState('');
   const [checked,setChecked]=useState<string[]>([]);
   function go(n:number,reset=false){setPage(n);open(undefined);if(reset)setChecked([]);}
-  const filters={q,...(state&&{state}),...(from&&{from}),...(to&&{to})};
-  const list=useQuery({queryKey:['shipments',q,state,from,to,page,pageSize],queryFn:async({signal})=>{
+  const filters={q,...(sellerId&&{sellerId}),...(state&&{state}),...(from&&{from}),...(to&&{to})};
+  const list=useQuery({queryKey:['shipments',q,state,from,to,sellerId,page,pageSize],queryFn:async({signal})=>{
     const r=await api.GET('/api/v1/shipments',{signal,params:{query:{...filters,page,pageSize}}});
     if(!r.data)throw new Error(r.error?.detail??'Không tải được vận đơn.');
     return r.data;
@@ -46,6 +48,7 @@ export function Shipments() {
       </select></label>
       <label className="field">Từ ngày<input type="date" value={from} onChange={e=>{setFrom(e.target.value);go(1,true);}}/></label>
       <label className="field">Đến ngày<input type="date" value={to} onChange={e=>{setTo(e.target.value);go(1,true);}}/></label>
+      <SellerSelect filter value={sellerId} change={value=>{setSellerId(value);go(1,true);}}/>
       <label className="field">Dòng mỗi trang<select value={pageSize} onChange={e=>{size(Number(e.target.value) as typeof pageSize);go(1);}}>
         {[10,20,50,100].map(n=><option key={n}>{n}</option>)}</select></label>
     </div>
@@ -57,10 +60,10 @@ export function Shipments() {
     {list.isPending&&<p role="status">Đang tải vận đơn…</p>}{list.error&&<p role="alert">{list.error.message}</p>}
     {list.data&&!list.error&&<><p>{list.data.total?list.data.total+' vận đơn.':'Không có vận đơn khớp bộ lọc.'}</p>
       <div style={{overflowX:'auto'}}><table><thead><tr><th scope="col">Chọn</th><th scope="col">Mã vận đơn</th><th scope="col">Hóa đơn</th>
-        <th scope="col">Trạng thái</th><th scope="col">Ngày tạo</th><th scope="col">Người giao</th></tr></thead><tbody>{list.data.items.map(r=><tr key={r.id}>
+        <th scope="col">Trạng thái</th><th scope="col">Ngày tạo</th><th scope="col">Người bán</th><th scope="col">Người giao</th></tr></thead><tbody>{list.data.items.map(r=><tr key={r.id}>
           <td><input type="checkbox" aria-label={'Chọn '+r.code} checked={checked.includes(r.id)} disabled={!checked.includes(r.id)&&checked.length>=5000} onChange={e=>setChecked(old=>e.target.checked?[...old,r.id]:old.filter(id=>id!==r.id))}/></td>
           <td><button className="button secondary" type="button" aria-expanded={id===r.id} onClick={()=>open(id===r.id?undefined:r.id)}>{r.code}</button></td>
-          <td>{r.invoiceCode}</td><td>{labels[r.state]}</td><td>{clock.format(new Date(r.createdAt))}</td><td>{r.assigneeName??'—'}</td>
+          <td>{r.invoiceCode}</td><td>{labels[r.state]}</td><td>{clock.format(new Date(r.createdAt))}</td><td>{r.sellerName??'Chưa ghi nhận'}</td><td>{r.assigneeName??'—'}</td>
         </tr>)}</tbody></table></div>
       <button className="button secondary" disabled={page===1} onClick={()=>go(page-1)}>Trang trước</button>{' '}
       <button className="button secondary" disabled={page*pageSize>=list.data.total} onClick={()=>go(page+1)}>Trang sau</button>
@@ -73,7 +76,7 @@ export function Shipments() {
 }
 function ShipmentDetail({shipment:s}:{shipment:Detail}) {
   return <><h2>{s.code} · {labels[s.state]}</h2><p>Hóa đơn {s.invoiceCode} · {s.customerName}</p>
-    <PrintSnapshotLinks kind="SHIPMENT" id={s.id} revision={s.version} label="Bản in vận đơn" />
+    <SellerEdit key={s.invoiceId+s.sellerId} kind="delivery" id={s.invoiceId} current={s} allowed={s.cancellable}/><PrintSnapshotLinks kind="SHIPMENT" id={s.id} revision={s.version} label="Bản in vận đơn" />
     <PrintSnapshotLinks kind="DELIVERY_INVOICE" id={s.invoiceId} formats={['A4','K80']} revision={s.version} label="Bản in hóa đơn giao hàng" />
     <p>Người nhận: {s.recipient} · {s.phone} · {s.address}</p>
     {s.expectedAt&&<p>Dự kiến giao: {clock.format(new Date(s.expectedAt))}</p>}

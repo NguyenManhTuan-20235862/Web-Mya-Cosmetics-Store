@@ -1,3 +1,4 @@
+import {resolveSeller,bookingSeller} from './seller.js';
 import {priceSalesDocument,salesDiscountInput,salesRefundForQuantity,type SalesPricingSnapshot} from '../../platform/sales-pricing.js';
 import { captureStoreBrand } from '../store-profile/store-brand.js';
 import { currentPriceList } from './pos-picker.js';
@@ -24,13 +25,13 @@ const maxQty = 2_147_483_647n;
 const maxAmount = 999_999_999_999_999_999n;
 
 export const confirmLocalPosInput = z.strictObject({
-  requestId: uuid, warehouseId: uuid, receivedCashVnd: amount,
+  requestId: uuid, warehouseId: uuid, sellerId:uuid.optional(),receivedCashVnd: amount,
   lines: z.array(z.strictObject({ productId: uuid, unitId: uuid, quantity })).min(1).max(100)
     .refine(lines => new Set(lines.map(line => line.productId + '/' + line.unitId)).size === lines.length),
 });
 const checkoutLine=z.strictObject({productId:uuid,unitId:uuid,quantity,expectedFactor:quantity,expectedUnitPriceVnd:amount,discount:salesDiscountInput.optional()});
 export const posCheckoutInput=z.strictObject({
-  requestId:uuid,warehouseId:uuid,customerId:uuid.optional(),priceListId:uuid.optional(),expectedTotalVnd:amount,
+  requestId:uuid,warehouseId:uuid,sellerId:uuid.optional(),customerId:uuid.optional(),priceListId:uuid.optional(),expectedTotalVnd:amount,
   documentDiscount:salesDiscountInput.optional(),cashTenderVnd:amount,bankVnd:amount,bankAccountId:uuid.optional(),confirmed:z.literal(true),allowReceivable:z.literal(true).optional(),
   lines:z.array(checkoutLine).min(1).max(100)
     .refine(lines=>new Set(lines.map(l=>l.productId+'/'+l.unitId)).size===lines.length),
@@ -186,7 +187,7 @@ async function settlePos(db: Kysely<Schema>, actorId: string, input: SaleInput |
     ? [...input.lines].sort((a,b) => (a.productId + '/' + a.unitId).localeCompare(b.productId + '/' + b.unitId))
     : [];
   const digest = hash([input.warehouseId, input.receivedCashVnd,
-    'bookingId' in input ? { bookingId, expectedVersion: input.expectedVersion } : ordered]);
+    'bookingId' in input ? { bookingId, expectedVersion: input.expectedVersion } : ordered,...('sellerId' in input&&input.sellerId?[input.sellerId]:[])]);
   return withStockTransaction(db, async trx => {
     await lockRequest(trx, 'sale', actorId, input.requestId);
     const previous = await sql<Document>`
@@ -196,6 +197,7 @@ async function settlePos(db: Kysely<Schema>, actorId: string, input: SaleInput |
     if (previous.rows[0]) return replay(previous.rows[0], digest);
 
     const source = 'bookingId' in input ? await lockReadyBooking(trx, input.bookingId, input.expectedVersion) : null;
+    const seller=bookingId?await bookingSeller(trx,bookingId):await resolveSeller(trx,actorId,'sellerId' in input?input.sellerId:undefined);
     const lines = await priceAndLock(trx, source?.lines ?? ordered, input.warehouseId);
     const pricing=priceSalesDocument(lines.map(line=>({lineId:line.lineId,quantity:line.quantity,unitPriceVnd:line.unitPriceVnd,
       discount:source?.pricing?.lines.find(row=>row.lineId===line.productId)?.discount})),source?.pricing?.documentDiscount);
@@ -216,9 +218,9 @@ async function settlePos(db: Kysely<Schema>, actorId: string, input: SaleInput |
     const at = new Date();
     await sql`
       insert into sales_pos_invoices (id, warehouse_id, cash_account_id, created_by, request_id, input_hash, code, total_vnd,
-        completed_at, customer_id, customer_snapshot,pricing_snapshot)
+        completed_at, customer_id, customer_snapshot,pricing_snapshot,seller_employee_id,seller_user_id,seller_name)
       values (${id}, ${input.warehouseId}, ${accountId}, ${actorId}, ${input.requestId}, ${digest}, ${code}, ${total.toString()}, ${at},
-        ${source?.customer?.id ?? null}, ${source?.customer ? JSON.stringify(source.customer) : null}::jsonb,${JSON.stringify(pricing)}::jsonb)
+        ${source?.customer?.id ?? null}, ${source?.customer ? JSON.stringify(source.customer) : null}::jsonb,${JSON.stringify(pricing)}::jsonb,${seller.employeeId},${seller.userId},${seller.name})
     `.execute(trx);
     await insertInvoiceLines(trx, id, lines,pricing);
     await savePrintProfile(trx,id);
@@ -248,7 +250,7 @@ export async function checkoutPos(db:Kysely<Schema>,actorId:string,input:Checkou
   const discounted=!!input.documentDiscount||input.lines.some(line=>line.discount);
   const ordered=discounted?input.lines:[...input.lines].sort((a,b)=>(a.productId+'/'+a.unitId).localeCompare(b.productId+'/'+b.unitId));
   const digest=hash(['checkout',input.warehouseId,input.customerId??null,input.priceListId??null,
-    input.expectedTotalVnd,input.cashTenderVnd,input.bankVnd,input.bankAccountId??null,input.allowReceivable??null,ordered,...(discounted?[input.documentDiscount??null]:[])]);
+    input.expectedTotalVnd,input.cashTenderVnd,input.bankVnd,input.bankAccountId??null,input.allowReceivable??null,ordered,...(discounted?[input.documentDiscount??null]:[]),...(input.sellerId?[input.sellerId]:[])]);
   return withStockTransaction(db,async trx=>{
     await lockRequest(trx,'sale',actorId,input.requestId);
     const {rows:[existing]}=await sql<Document&{changeVnd:string|null}>`
@@ -261,6 +263,7 @@ export async function checkoutPos(db:Kysely<Schema>,actorId:string,input:Checkou
       const {id,code,amount}=replay(existing,digest);
       return {id,code,amount,changeVnd:existing.changeVnd};
     }
+    const seller=await resolveSeller(trx,actorId,input.sellerId);
     const customer=input.customerId?await lockActiveCustomer(trx,input.customerId,false):null;
     const list=input.priceListId?await currentPriceList(trx,input.priceListId,true):null;
     const lines=await priceAndLock(trx,ordered,input.warehouseId,list?.id);
@@ -273,9 +276,9 @@ export async function checkoutPos(db:Kysely<Schema>,actorId:string,input:Checkou
     await postStock(trx,{kind:'POS_SALE',warehouseId:input.warehouseId,documentId:id},lines);
     await sql`
       insert into sales_pos_invoices(id,warehouse_id,cash_account_id,created_by,request_id,input_hash,code,total_vnd,
-        completed_at,customer_id,customer_snapshot,pricing_snapshot)
+        completed_at,customer_id,customer_snapshot,pricing_snapshot,seller_employee_id,seller_user_id,seller_name)
       values(${id},${input.warehouseId},${accounts.cashId},${actorId},${input.requestId},${digest},${code},${String(total)},
-        ${at},${customer?.id??null},${customer?JSON.stringify(customer):null}::jsonb,${JSON.stringify(pricing)}::jsonb)
+        ${at},${customer?.id??null},${customer?JSON.stringify(customer):null}::jsonb,${JSON.stringify(pricing)}::jsonb,${seller.employeeId},${seller.userId},${seller.name})
     `.execute(trx);
     await insertInvoiceLines(trx,id,lines,pricing);
     await savePrintProfile(trx,id);

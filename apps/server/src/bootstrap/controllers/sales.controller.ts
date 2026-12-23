@@ -1,3 +1,4 @@
+import {changeSeller,sellerChangeInput} from '../../modules/sales/seller.js';
 import { posCustomerQuery, posCustomers, posItemQuery, posItems, posOptions } from '../../modules/sales/pos-picker.js';
 import { receiveSalesReturn, receiveSalesReturnInput } from '../../modules/sales/return-post.js';
 import { confirmSalesRefund, salesRefundInput, salesRefundOptions } from '../../modules/sales/return-refund.js';
@@ -5,7 +6,7 @@ import { returnOptions } from '../../modules/sales/return-source.js';
 import { listSalesReturns, readSalesReturn, salesReturnQuery } from '../../modules/sales/return-directory.js';
 import { invoiceQuery, listInvoices, readInvoice } from '../../modules/sales/invoice-directory.js';
 import { checkoutPos, posCheckoutInput } from '../../modules/sales/pos-source.js';
-import { Body, Controller, Get, Header, HttpCode, Inject, Param, Post, Query, Req } from '@nestjs/common';
+import { Body, Controller, Get, Header, HttpCode, Inject, Param, Patch, Post, Query, Req } from '@nestjs/common';
 import type { FastifyRequest } from 'fastify';
 import { type Kysely } from 'kysely';
 import { z } from 'zod';
@@ -117,6 +118,12 @@ export class SalesController {
   async salesReturnOptions(@Req() req:FastifyRequest,@Param('id') id:string) {
     await this.invoiceAdmin(req);
     return returnOptions(this.db,parse(z.uuid(),id));
+  }
+
+  @Patch('api/v1/invoices/:id/seller')
+  async invoiceSeller(@Req() req:FastifyRequest,@Param('id') id:string,@Body() body:unknown){
+    const actor=await this.invoiceAdmin(req,true);
+    return changeSeller(this.db,actor.id,'invoice',parse(z.uuid(),id),parse(sellerChangeInput,body));
   }
 
   @Get('api/v1/invoices/:id') @Header('Cache-Control','no-store')

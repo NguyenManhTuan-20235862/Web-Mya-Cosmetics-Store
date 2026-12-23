@@ -5,7 +5,7 @@ import {formatVnd} from '../cashbook/cashbook-request.js';
 
 type Input=paths['/api/v1/delivery-invoices']['post']['requestBody']['content']['application/json'];
 type Result=paths['/api/v1/delivery-invoices']['post']['responses'][200]['content']['application/json'];
-type Cart=Pick<Input,'warehouseId'|'priceListId'|'lines'|'documentDiscount'|'bookingId'|'expectedBookingVersion'>&{customerId?:string};
+type Cart=Pick<Input,'warehouseId'|'sellerId'|'priceListId'|'lines'|'documentDiscount'|'bookingId'|'expectedBookingVersion'>&{customerId?:string};
 export function DeliveryOrder({cart,goods,deposit=0n,validPricing=true,locked,lock,complete}:{cart:Cart;goods:bigint;deposit?:bigint;validPricing?:boolean;locked:boolean;lock:(v:boolean)=>void;complete:(r:Result)=>void}) {
   const cache=useQueryClient();
   const [form,edit]=useState({recipient:'',phone:'',address:'',shipping:'0',expectedAt:''});

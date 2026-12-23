@@ -1,3 +1,4 @@
+import {SellerSelect,SellerEdit} from '../orders/SellerSelect.js';
 import {PrintSnapshotLinks} from '../common-files/PrintSnapshotLinks.js';
 import {formatVnd} from '../cashbook/cashbook-request.js';
 import {DiscountControl,noDiscount,type DiscountRule} from '../orders/SalesDiscountControl.js';
@@ -12,8 +13,8 @@ import { BookingCustomerPicker, BookingCustomerSummary, type BookingSelection } 
 import { listProductCatalogPage } from '../products/product-catalog.js';
 
 type Line = { id: string; sku: string; name: string; quantity: string;discount?:DiscountRule };
-type Filters = { q: string; status: (keyof typeof statuses)[]; from: string; to: string };
-const defaultFilters: Filters = { q: '', status: [], from: '', to: '' };
+type Filters = { sellerId:string;q: string; status: (keyof typeof statuses)[]; from: string; to: string };
+const defaultFilters: Filters = { sellerId:'',q: '', status: [], from: '', to: '' };
 const statuses = { DRAFT: 'Phiếu tạm', OPEN: 'Phiếu đặt mở', CANCELLED: 'Đã hủy', COMPLETED: 'Đã lập hóa đơn' } as const;
 
 export function BookingWorkspace({ accountId, canCreate, canCancel, canViewCustomers, canReadContact, canSnapshotPrint, canSettings }: {
@@ -33,6 +34,7 @@ export function BookingWorkspace({ accountId, canCreate, canCancel, canViewCusto
   const [search, setSearch] = useState('');
   const [targetSearch, setTargetSearch] = useState('');
   const [lines, setLines] = useState<Line[]>([]);
+  const [sellerId,setSellerId]=useState('');
   const [note, setNote] = useState('');
   const [documentDiscount,setDocumentDiscount]=useState<DiscountRule>(noDiscount);
   const [requestId, setRequestId] = useState(() => crypto.randomUUID());
@@ -41,8 +43,8 @@ export function BookingWorkspace({ accountId, canCreate, canCancel, canViewCusto
   const [message, setMessage] = useState('');
   const [failure, setFailure] = useState('');
   const list = useQuery({ queryKey: [...cacheKey, applied, page, pageSize], gcTime: 0, queryFn: async ({ signal }) => {
-    const { q, status, from, to } = applied;
-    const query = { ...(q && { q }), ...(status.length && { status }), ...(from && { from }), ...(to && { to }),
+    const { q, status, from, to,sellerId } = applied;
+    const query = { ...(sellerId&&{sellerId}),...(q && { q }), ...(status.length && { status }), ...(from && { from }), ...(to && { to }),
       ...(page !== 1 && { page }), ...(pageSize !== '20' && { pageSize }) };
     const { data, error } = await api.GET('/api/v1/bookings', { signal, params: { query } });
     if (!data) throw new Error(error?.detail ?? 'Không tải được phiếu đặt.');
@@ -59,7 +61,7 @@ export function BookingWorkspace({ accountId, canCreate, canCancel, canViewCusto
     mutationFn: async (operation: { type: 'draft' } | { type: 'open' | 'cancel'; id: string }) => {
       const result = operation.type === 'draft'
         ? await api.POST('/api/v1/bookings', { body: {
-          requestId, note, lines: lines.map(line => ({ productId: line.id, quantity: Number(line.quantity),...(line.discount&&line.discount.value!=='0'&&{discount:line.discount}) })),
+          requestId, note,...(sellerId&&{sellerId}), lines: lines.map(line => ({ productId: line.id, quantity: Number(line.quantity),...(line.discount&&line.discount.value!=='0'&&{discount:line.discount}) })),
           ...(documentDiscount.value!=='0'&&{documentDiscount}),
           ...(selection && { customerId: selection.customer.id }),
           ...(selection?.shippingAddressId && { shippingAddressId: selection.shippingAddressId }),
@@ -73,7 +75,7 @@ export function BookingWorkspace({ accountId, canCreate, canCancel, canViewCusto
     onSuccess: async (data, operation) => {
       setMessage(data.code + ': ' + statuses[data.status]);
       if (operation.type === 'draft') {
-        setSelection(undefined); setLines([]); setDocumentDiscount(noDiscount);setNote(''); setRequestId(crypto.randomUUID());
+        setSelection(undefined); setSellerId('');setLines([]); setDocumentDiscount(noDiscount);setNote(''); setRequestId(crypto.randomUUID());
         setOpened(data.id); setPage(1); setApplied(defaultFilters); setFilters(defaultFilters);
       }
       if (operation.type === 'cancel') { setCancelId(null); setReason(''); }
@@ -123,6 +125,7 @@ export function BookingWorkspace({ accountId, canCreate, canCancel, canViewCusto
             <button type="button" className="button secondary" disabled={put.isPending} aria-label={'Bỏ ' + line.name}
               onClick={() => setLines(previous => previous.filter(current => current.id !== line.id))}>Bỏ</button>
           </div>)}
+          <SellerSelect value={sellerId} change={setSellerId} disabled={put.isPending}/>
           <DiscountControl disabled={put.isPending} label="Giảm giá toàn phiếu" rule={documentDiscount} onChange={setDocumentDiscount}/>
           <label className="field">Ghi chú
             <textarea value={note} maxLength={500} disabled={put.isPending} onChange={event => setNote(event.target.value)} />
@@ -147,6 +150,7 @@ export function BookingWorkspace({ accountId, canCreate, canCancel, canViewCusto
             <label className="field">Đến ngày<input type="date" value={filters.to}
               onChange={event => setFilters({ ...filters, to: event.target.value })} /></label>
           </div>
+          <SellerSelect filter value={filters.sellerId} change={sellerId=>setFilters({...filters,sellerId})}/>
           <fieldset><legend>Trạng thái</legend><div className="actions">
             {(Object.keys(statuses) as (keyof typeof statuses)[]).map(status => <label key={status}>
               <input type="checkbox" checked={filters.status.includes(status)} onChange={event => setFilters({
@@ -174,6 +178,7 @@ export function BookingWorkspace({ accountId, canCreate, canCancel, canViewCusto
           {expanded && <>
           {booking.originOrderCode && <p>Mã đơn web: {booking.originOrderCode}</p>}
           {booking.creator && <p>Người tạo: {booking.creator}</p>}
+          <SellerEdit key={booking.id+booking.sellerId} kind="booking" id={booking.id} current={booking} allowed={!!canSettings&&['DRAFT','OPEN'].includes(booking.status)}/>
           <BookingCustomerSummary customer={booking.customer} canViewCustomers={canViewCustomers} canReadContact={canReadContact} />
           {booking.note && <p>{booking.note}</p>}
           {canSnapshotPrint && booking.status!=='DRAFT' && <PrintSnapshotLinks kind="BOOKING" id={booking.id} revision={booking.version??undefined} />}
