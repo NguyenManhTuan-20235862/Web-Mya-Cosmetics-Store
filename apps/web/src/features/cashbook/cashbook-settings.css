@@ -1,0 +1,4 @@
+.cash-settings-form { max-inline-size: 44rem; }
+.cash-settings-actions { display: flex; flex-wrap: wrap; gap: var(--mya-space-2); }
+.cash-settings-done { margin-block-start: var(--mya-space-3); padding: var(--mya-space-2) var(--mya-space-3); border-radius: var(--mya-radius-control); background: var(--mya-color-posted-surface); color: var(--mya-color-posted-text); }
+.goods-settings-layout .work-inset .work-table { min-inline-size: 32rem; }
