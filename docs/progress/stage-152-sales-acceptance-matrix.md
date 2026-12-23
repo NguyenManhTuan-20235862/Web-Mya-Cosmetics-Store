@@ -476,3 +476,7 @@ Tổng: 384 tiêu chí; Đạt: 70, Chưa đạt: 301, Hoãn: 13.
 | BE-17 / FE-15 | 7 | 14 | 33 | 3 | Trả bán: danh sách nâng cao, sao, cột, export, note; RET-002 đã hoãn. |
 | BE-18 / FE-16 | 14 | 12 | 29 | 1 | Sổ quỹ: 152.2 loại thu/chi và export; còn lọc actor, sao/cột, hạch toán/sửa note. |
 | TEST-05 | 10 | 0 | 11 | 1 | Luồng xuyên suốt có E2E; Dashboard/forecast 153, các invariant nhiều nguồn cần kiểm thêm. |
+
+### CUS-AC001 — kiểm thử bổ sung chưa xác nhận
+
+Ca `CUS-AC001 defaults to newest 20 active customers and counts the entire matching set` đã được soạn để kiểm 25 hồ sơ active và 1 inactive, mặc định 20 dòng mới nhất cùng tổng và trang 2. Lần chạy đầu thất bại do test gọi nhầm GET `/api/v1/customers` (404); bản nháp đã sửa dùng POST `/api/v1/customers/search`. Lần chạy lại bị ngắt kết nối máy, cache Vitest chỉ còn kết quả cũ, không có kết quả kiểm chứng bản đã sửa. Giữ CUS-AC001 Chưa đạt (thiếu bằng chứng); chỉ đưa test nháp vào stack sau khi thực chạy thành công. SYS-AC-20 đã kiểm chứng riêng: `stage-145-security`, `stage-151-counter-permissions`, `print-snapshots` 3 file / 15 test đạt trên DB riêng.
