@@ -24,7 +24,7 @@ function guestClient(originUrl,frontend){
  async function request(method,path,body,attempt=0){
   const headers={accept:'application/json',origin:frontend,referer:frontend+'/'};
   if(cookies.size)headers.cookie=Array.from(cookies,([key,value])=>key+'='+value).join('; ');
-  if(cookies.has('XSRF-TOKEN'))headers['X-XSRF-TOKEN']=decodeURIComponent(cookies.get('XSRF-TOKEN'));
+  if(cookies.has('MYA-XSRF-TOKEN'))headers['X-XSRF-TOKEN']=decodeURIComponent(cookies.get('MYA-XSRF-TOKEN'));
   if(body!==undefined)headers['content-type']='application/json';
   const response=await fetch(originUrl+path,{method,headers,...(body===undefined?{}:{body:JSON.stringify(body)}),signal:AbortSignal.timeout(90000),redirect:'manual'});
   for(const cookie of response.headers.getSetCookie()){
@@ -39,7 +39,7 @@ function guestClient(originUrl,frontend){
   }
   return result;
  }
- return {request,async init(){expectStatus(await request('GET','/sanctum/csrf-cookie'),[200,204],'CSRF');assert(cookies.has('XSRF-TOKEN'),'CSRF token absent');}};
+ return {request,async init(){expectStatus(await request('GET','/sanctum/csrf-cookie'),[200,204],'CSRF');assert(cookies.has('MYA-XSRF-TOKEN'),'Storefront MYA-XSRF-TOKEN absent');}};
 }
 export async function runOriginSystemScenario(fixture){
  const store=local(fixture.storeUrl,3098),origin=local(fixture.originUrl,8088),frontend=local(fixture.originFrontendOrigin,5188);
