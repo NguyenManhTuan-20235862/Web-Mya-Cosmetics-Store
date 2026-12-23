@@ -1,5 +1,6 @@
 import 'reflect-metadata';
 import { randomUUID } from 'node:crypto';
+import type { IncomingMessage } from 'node:http';
 import { ArgumentsHost, Catch, HttpException, Module, type ExceptionFilter } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { FastifyAdapter, type NestFastifyApplication } from '@nestjs/platform-fastify';
@@ -7,13 +8,13 @@ import cookie from '@fastify/cookie';
 import type { FastifyReply } from 'fastify';
 import pino from 'pino';
 import type { Kysely } from 'kysely';
-import { APP_ORIGIN, AUTH, BUSINESS_STATUS_WRITES, DB, GROUP_EDITS, LOCAL_BOOKING_POS, STAFF_PROVIDER, STORAGE } from './tokens.js';
+import { APP_ORIGIN, AUTH, BUSINESS_STATUS_WRITES, DB, GROUP_EDITS, LOCAL_BOOKING_POS, ORIGIN_AUTH, ORIGIN_ENABLED, STAFF_PROVIDER, STORAGE } from './tokens.js';
 import { controllers } from './controller.js';
 import { storeLogoPath, storeLogoTypes } from '../modules/store-profile/store-logo.js';
 import { employeeAvatarRoute } from '../modules/identity/employee-avatar.js';
 import { imageLimit } from '../platform/image-validation.js';
 import { keycloakStaffProvider } from '../modules/identity/staff-provider.js';
-import { OriginAuth, type OriginScope } from '../modules/origin-integration/auth.js';
+import { OriginAuth } from '../modules/origin-integration/auth.js';
 import { Auth } from '../modules/identity/session.js';
 import type { Config } from '../platform/config.js';
 import type { Schema } from '../platform/db.js';
@@ -26,6 +27,7 @@ export async function createApp(env: Config, db: Kysely<Schema>, storage: Storag
   const localBookingPos = env.LOCAL_POS_FIXTURE === '1' && env.NODE_ENV === 'test' &&
     dbUrl.hostname === '127.0.0.1' && dbUrl.pathname.endsWith('_test');
   const log = pino({ level: env.PINO_LEVEL });
+  const originAuth = new OriginAuth(db, env);
   @Catch()
   class ProblemFilter implements ExceptionFilter {
     catch(error: unknown, host: ArgumentsHost) {
@@ -50,14 +52,20 @@ export async function createApp(env: Config, db: Kysely<Schema>, storage: Storag
   @Module({
     controllers,
     providers: [{ provide: DB, useValue: db }, { provide: AUTH, useValue: new Auth(db, env, log) }, { provide: STORAGE, useValue: storage },
-      { provide: STAFF_PROVIDER, useValue: keycloakStaffProvider(env) }, { provide: APP_ORIGIN, useValue: env.APP_ORIGIN },
+      { provide: ORIGIN_AUTH, useValue: originAuth }, { provide: ORIGIN_ENABLED, useValue: env.ORIGIN_INTEGRATION_ENABLED === '1' }, { provide: STAFF_PROVIDER, useValue: keycloakStaffProvider(env) }, { provide: APP_ORIGIN, useValue: env.APP_ORIGIN },
       { provide: LOCAL_BOOKING_POS, useValue: localBookingPos },
       { provide: GROUP_EDITS, useValue: env.NODE_ENV !== 'production' },
       { provide: BUSINESS_STATUS_WRITES, useValue: env.NODE_ENV !== 'production' }],
   })
   class RuntimeModule {}
 
-  const adapter = new FastifyAdapter({ bodyLimit: 256 * 1024, requestTimeout: 15000 });
+  const adapter = new FastifyAdapter({ bodyLimit: 256 * 1024, requestTimeout: 15000, requestIdHeader: false,
+    genReqId: (request: IncomingMessage) => {
+      const supplied = request.headers['x-request-id'];
+      return typeof supplied === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iu.test(supplied)
+        ? supplied.toLowerCase() : randomUUID();
+    },
+  });
   const app = await NestFactory.create<NestFastifyApplication>(RuntimeModule, adapter, { logger: ['error', 'warn'] });
   await app.register(cookie);
   adapter.getInstance().addContentTypeParser('application/octet-stream', { parseAs: 'buffer', bodyLimit: imageLimit },
@@ -67,27 +75,12 @@ export async function createApp(env: Config, db: Kysely<Schema>, storage: Storag
       } else done(null, body);
     });
   const http = adapter.getInstance();
-  const originAuth = new OriginAuth(db, env);
-  // Reserve the machine-only namespace; business controllers are implemented in 157.
-  http.addHook('onRequest', async (request, reply) => {
-    const path=request.url.split('?')[0]!;
-    const prefix='/api/v1/integration/origin';
-    if(!path.startsWith(prefix+'/'))return;
-    const relative=path.slice(prefix.length);
-    const supplied=request.headers['x-request-id'];
-    const requestId=typeof supplied==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iu.test(supplied)?supplied:randomUUID();
-    const scope:OriginScope=relative==='/events'?'events.read':relative==='/reconciliation'?'reconcile.read':
-      relative.startsWith('/orders')?(request.method==='GET'?'orders.read':'orders.write'):'catalog.read';
-    try {
-      const principal=await originAuth.requireOriginIntegration(request,reply,scope);
-      log.info({requestId,clientId:principal.clientId,actorId:principal.actorId,scope,code:'STORE_UNAVAILABLE'},'Origin machine request authenticated');
-    }
-    catch(error) {
-      const problem=error instanceof Problem?error:new Problem(503,'STORE_UNAVAILABLE','Integration unavailable');
-      return reply.code(problem.status).type('application/problem+json').send({status:problem.status,code:problem.code,detail:problem.message,requestId});
-    }
-    // Authorized requests still get no business data until 157.
-    return reply.code(503).type('application/problem+json').send({status:503,code:'STORE_UNAVAILABLE',detail:'Origin endpoints are not active yet',requestId});
+  http.addHook('onResponse', async (request, reply) => {
+    if (!request.url.startsWith('/api/v1/integration/origin/')) return;
+    const principal = originAuth.authenticatedPrincipal(request);
+    // Record only the route template, authenticated machine identity and result. No raw URL, body or token.
+    log.info({ requestId: request.id, route: request.routeOptions.url ?? 'unmatched', status: reply.statusCode,
+      ...(principal ?? {}) }, 'Origin integration request');
   });
   http.addHook('onRoute', route => {
     if (route.method === 'PUT' && [storeLogoPath,employeeAvatarRoute].includes(route.url)) route.bodyLimit = imageLimit;

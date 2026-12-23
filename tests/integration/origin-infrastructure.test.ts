@@ -8,7 +8,7 @@ import { migrate } from '../../apps/server/src/platform/migrations.js';
 import { Storage } from '../../apps/server/src/platform/storage.js';
 import type { Config } from '../../apps/server/src/platform/config.js';
 import { enqueueOriginEvent,relayOriginEvents,getOriginSettings } from '../../apps/server/src/modules/origin-integration/outbox.js';
-import { takeOriginRate } from '../../apps/server/src/modules/origin-integration/auth.js';
+import { originBucket, takeOriginRate } from '../../apps/server/src/modules/origin-integration/auth.js';
 import { down,up } from '../../apps/server/migrations/098-origin-integration.js';
 
 const url=new URL(process.env.TEST_DATABASE_URL!);
@@ -21,9 +21,11 @@ let clientId:string,actorId:string;
 const projection=(id:string)=>({storeProductId:id,sku:'DEMO',active:false as const,deletedAt:new Date().toISOString()});
 const add=(id:string)=>db.transaction().execute(trx=>enqueueOriginEvent(trx,{type:'catalog.tombstone',aggregateId:id,reason:'SELLABILITY_CHANGED',projection:projection(id)}));
 beforeAll(async()=>{
-  await root.schema.createSchema(schema).execute();await migrate(db,schema);
+  await root.schema.createSchema(schema).execute();
+  // Verify 098 with its own prerequisites, before later integration tables/triggers depend on it.
+  await migrate(db,schema,'098_origin_integration');
   // Reapply empty migration before any business history exists.
-  await db.transaction().execute(trx=>down(trx));await db.transaction().execute(trx=>up(trx));
+  await db.transaction().execute(trx=>down(trx));await db.transaction().execute(trx=>up(trx));await migrate(db,schema);
   const actor=await db.insertInto('users').values({issuer:'urn:mya:origin-service',subject:randomUUID(),display_name:'Origin fixture',role:'STAFF',active:false}).returning('id').executeTakeFirstOrThrow();actorId=actor.id;
   clientId=(await db.insertInto('origin_integration_clients').values({issuer:'fixture',client_id:'fixture',subject:'fixture',actor_id:actorId}).returning('id').executeTakeFirstOrThrow()).id;
 },60000);
@@ -40,6 +42,13 @@ it('shared PostgreSQL limiter cannot overspend across independent pools',async()
   const attempts=await Promise.all(Array.from({length:15},(_,i)=>takeOriginRate(i%2?db:other,clientId,'catalog')));
   expect(attempts.filter(x=>x===0)).toHaveLength(10);
   expect(attempts.filter(x=>x>0)).toHaveLength(5);
+});
+it('one website identity can serve many simultaneous shoppers',async()=>{
+  expect(originBucket('catalog.read','/api/v1/integration/origin/checkout/validate')).toBe('checkout');
+  expect(originBucket('orders.read','/api/v1/integration/origin/orders/lookup')).toBe('orders');
+  // 20 khách đặt cùng lúc: mỗi đơn tra cứu rồi gửi (2 lượt đơn) và kiểm giỏ 2 lần.
+  const taken=await Promise.all((['orders','checkout'] as const).flatMap(bucket=>Array.from({length:40},(_,i)=>takeOriginRate(i%2?db:other,clientId,bucket))));
+  expect(taken.filter(x=>x>0)).toEqual([]);
 });
 it('outbox rollback, uncommitted visibility and serial relay produce contiguous unique sequence',async()=>{
   const id=randomUUID(),rollbackId=randomUUID();
@@ -84,10 +93,13 @@ it.runIf(Boolean(process.env.ORIGIN_FIXTURE_ADMIN))('real Keycloak tokens: valid
     const wrongAud=await token(issuer,{grant_type:'client_credentials',client_id:'wrong-audience-fixture',client_secret:wrongAudSecret});
     const technical=await db.insertInto('users').values({issuer:'urn:mya:origin-service',subject:randomUUID(),display_name:'Origin KC',role:'STAFF',active:false}).returning('id').executeTakeFirstOrThrow();
     await db.insertInto('origin_integration_clients').values({issuer,client_id:'origin-integration-fixture',subject:decodeJwt(service).sub!,actor_id:technical.id,enabled:true}).execute();
-    await db.updateTable('origin_integration_settings').set({enabled:true}).execute();
+    const warehouse = await db.insertInto('warehouses').values({code:'WEB-FIXTURE',name:'Web fixture',active:true}).returning('id').executeTakeFirstOrThrow();
+    await db.updateTable('origin_integration_settings').set({enabled:true,warehouse_id:warehouse.id}).execute();
     app=await createApp(cfg,db,storage);await app.init();
     const call=(path:string,t:string,extra:Record<string,string>={})=>app!.inject({method:'GET',url:'/api/v1/integration/origin/'+path,headers:{authorization:'Bearer '+t,...extra}});
-    expect((await call('catalog',service)).json().code).toBe('STORE_UNAVAILABLE'); // authorized, no business route
+    const valid = await call('catalog',service);
+    expect(valid.statusCode).toBe(200);
+    expect(valid.json()).toMatchObject({items:[],hasMore:false});
     expect((await call('events',service)).json().code).toBe('INTEGRATION_SCOPE_REQUIRED');
     expect((await call('catalog',wrongAud)).json().code).toBe('TOKEN_INVALID');
     expect((await call('catalog',admin)).json().code).toBe('TOKEN_INVALID');

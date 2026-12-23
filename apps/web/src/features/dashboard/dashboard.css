@@ -358,3 +358,13 @@
   .dashboard-live-activity li > div { display: flex; flex-wrap: wrap; gap: var(--mya-space-2); }
   .dashboard-live-activity :is(p, time) { margin: 0; }
 }
+
+.dashboard-origin-alert {
+  border-inline-start: 4px solid var(--mya-color-primary);
+}
+.dashboard-origin-alert p { margin: var(--mya-space-2) 0 0; overflow-wrap: anywhere; }
+.dashboard-origin-alert ul {
+  margin: var(--mya-space-2) 0 0;
+  padding-inline-start: var(--mya-space-5);
+}
+.dashboard-origin-alert ul:empty { display: none; }

@@ -190,6 +190,6 @@ Thay UUID bằng ID của hàng đang hoạt động trong database thử. Mỗi
 2. Sửa `docs/openapi.yaml` cùng thay đổi đã được phép ở backend. Endpoint trong roadmap có thể mô tả trong đặc tả nghiệp vụ hoặc thiết kế trước khi có trong hợp đồng đang dùng.
 3. Chạy `pnpm api:generate`, rà diff `packages/api-client/src/generated.ts`, rồi chạy `pnpm typecheck` và test phù hợp. CI kiểm tra file sinh lại khớp bản commit.
 
-## Store-Origin (156.2, contract-first)
+## Store-Origin (157 runtime; 156.2 contract)
 
-The eight /api/v1/integration/origin paths have x-implementation-status: planned. They are not callable runtime endpoints yet. Their OAuth2 client_credentials scheme is separate from browser sessions; the example.invalid token URL is a placeholder for environment-specific Keycloak configuration. Do not use the browser client or expose a client secret. See [ARC-07](progress/arc-07-origin-draft.md) and ADR 0016.
+The eight /api/v1/integration/origin paths have x-implementation-status: implemented. Runtime access requires both the environment flag and enabled integration settings/client; these are off by default. Their OAuth2 client_credentials scheme is separate from browser sessions; the example.invalid token URL is a placeholder for environment-specific Keycloak configuration. Do not use the browser client or expose a client secret. See [ARC-07](progress/arc-07-origin-draft.md) and ADR 0016.

@@ -4,6 +4,41 @@
  */
 
 export interface paths {
+    "/api/v1/settings/origin": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Admin read web fulfillment configuration */
+        get: operations["readOriginAdminSettings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Admin configure web warehouse and threshold; cannot activate integration */
+        patch: operations["patchOriginAdminSettings"];
+        trace?: never;
+    };
+    "/api/v1/settings/origin/reconciliation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Admin: local nightly manifest and verified diagnostics (cross-system comparison not reported) */
+        get: operations["readOriginReconciliationAdmin"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/settings/audit": {
         parameters: {
             query?: never;
@@ -12965,7 +13000,7 @@ export interface paths {
         };
         /**
          * Consistent catalog snapshot; opaque cursor and watermark; no numeric stock or cost.
-         * @description Contract-first 156.2. Not an available runtime endpoint until 156.3/157; server-to-server only. Consistent catalog snapshot; opaque cursor and watermark; no numeric stock or cost.
+         * @description Store 157; server-to-server only; disabled unless explicitly configured in runtime and database. Consistent catalog snapshot; opaque cursor and watermark; no numeric stock or cost.
          */
         get: operations["originCatalog"];
         put?: never;
@@ -12985,7 +13020,7 @@ export interface paths {
         };
         /**
          * Full projection delta or tombstone; expired cursor requires full resync.
-         * @description Contract-first 156.2. Not an available runtime endpoint until 156.3/157; server-to-server only. Full projection delta or tombstone; expired cursor requires full resync.
+         * @description Store 157; server-to-server only; disabled unless explicitly configured in runtime and database. Full projection delta or tombstone; expired cursor requires full resync.
          */
         get: operations["originCatalogChanges"];
         put?: never;
@@ -13007,7 +13042,7 @@ export interface paths {
         put?: never;
         /**
          * Advisory quote only; revalidate atomically at order creation.
-         * @description Contract-first 156.2. Not an available runtime endpoint until 156.3/157; server-to-server only. Advisory quote only; revalidate atomically at order creation.
+         * @description Store 157; server-to-server only; disabled unless explicitly configured in runtime and database. Advisory quote only; revalidate atomically at order creation.
          */
         post: operations["originValidateCheckout"];
         delete?: never;
@@ -13027,9 +13062,29 @@ export interface paths {
         put?: never;
         /**
          * Create OPEN booking atomically; exact replay before stock/price recheck; no money or stock movement.
-         * @description Contract-first 156.2. Not an available runtime endpoint until 156.3/157; server-to-server only. Create OPEN booking atomically; exact replay before stock/price recheck; no money or stock movement.
+         * @description Store 157; server-to-server only; disabled unless explicitly configured in runtime and database. Create OPEN booking atomically; exact replay before stock/price recheck; no money or stock movement.
          */
         post: operations["originCreateOrder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/integration/origin/orders/lookup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Batch lookup (up to 200) for resync; unknown IDs are simply absent; no recipient PII.
+         * @description Store 157; server-to-server only; disabled unless explicitly configured in runtime and database. Batch lookup (up to 200) for resync; unknown IDs are simply absent; no recipient PII.
+         */
+        post: operations["originLookupOrders"];
         delete?: never;
         options?: never;
         head?: never;
@@ -13045,7 +13100,7 @@ export interface paths {
         };
         /**
          * Lookup only within authenticated service identity; no recipient PII.
-         * @description Contract-first 156.2. Not an available runtime endpoint until 156.3/157; server-to-server only. Lookup only within authenticated service identity; no recipient PII.
+         * @description Store 157; server-to-server only; disabled unless explicitly configured in runtime and database. Lookup only within authenticated service identity; no recipient PII.
          */
         get: operations["originGetOrder"];
         put?: never;
@@ -13066,8 +13121,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Cancel only pending booking, no invoice and prepaid zero. Exact replay returns original response.
-         * @description Contract-first 156.2. Not an available runtime endpoint until 156.3/157; server-to-server only. Cancel only pending booking, no invoice and prepaid zero. Exact replay returns original response.
+         * Cancel only pending booking, no active invoice and prepaid zero. Exact replay returns original response.
+         * @description Store 157; server-to-server only; disabled unless explicitly configured in runtime and database. Cancel only pending booking, no active invoice and prepaid zero. Exact replay returns original response.
          */
         post: operations["originCancelOrder"];
         delete?: never;
@@ -13085,7 +13140,7 @@ export interface paths {
         };
         /**
          * Commit-safe ordered stream; poll every 15-30 seconds; drain hasMore; no partial gap.
-         * @description Contract-first 156.2. Not an available runtime endpoint until 156.3/157; server-to-server only. Commit-safe ordered stream; poll every 15-30 seconds; drain hasMore; no partial gap. No cursor starts at retained prefix; expired cursor returns 410. Cursor is opaque and scoped to event stream.
+         * @description Store 157; server-to-server only; disabled unless explicitly configured in runtime and database. Commit-safe ordered stream; poll every 15-30 seconds; drain hasMore; no partial gap. No cursor starts at retained prefix; expired cursor returns 410. Cursor is opaque and scoped to event stream.
          */
         get: operations["originEvents"];
         put?: never;
@@ -13105,7 +13160,7 @@ export interface paths {
         };
         /**
          * Read-only consistent manifest for nightly reconciliation; never repair automatically.
-         * @description Contract-first 156.2. Not an available runtime endpoint until 156.3/157; server-to-server only. Read-only consistent manifest for nightly reconciliation; never repair automatically.
+         * @description Store 157; server-to-server only; disabled unless explicitly configured in runtime and database. Read-only consistent manifest for nightly reconciliation; never repair automatically.
          */
         get: operations["originReconciliation"];
         put?: never;
@@ -13915,6 +13970,15 @@ export interface components {
             /** Format: uuid */
             sellerId: string | null;
             sellerName: string | null;
+            /** @description Immutable receiver, shipping fee and fulfillment warehouse for mapped web booking; null or omitted without contact access. */
+            originShipping?: {
+                /** Format: uuid */
+                warehouseId: string;
+                shippingVnd: string;
+                recipient: string;
+                phone: string;
+                address: string;
+            } | null;
         };
         StocktakeItem: {
             /** Format: uuid */
@@ -15573,6 +15637,8 @@ export interface components {
             snapshotWatermark: string;
             /** @description Opaque cursor scoped to snapshot watermark; on final page resume catalog changes strictly after snapshotWatermark. */
             deltaCursor: string | null;
+            /** @description Opaque events cursor on final page, starting strictly after the same captured snapshotWatermark; null while hasMore. */
+            eventCursor: string | null;
         };
         OriginCatalogChangesPage: {
             items: (components["schemas"]["OriginCatalogItem"] | components["schemas"]["OriginTombstone"])[];
@@ -15633,6 +15699,8 @@ export interface components {
             /** Format: uuid */
             shipmentId?: string | null;
             warnings: ("CUSTOMER_PHONE_AMBIGUOUS" | "CUSTOMER_INACTIVE")[];
+            /** @description True only when cancelled before any invoice was ever created. */
+            couponRestorable: boolean;
         };
         OriginOrderProjection: {
             /** Format: uuid */
@@ -15652,6 +15720,8 @@ export interface components {
             invoiceId?: string | null;
             /** Format: uuid */
             shipmentId?: string | null;
+            /** @description True only when cancelled before any invoice was ever created. */
+            couponRestorable: boolean;
         };
         OriginCancelInput: {
             expectedVersion: string;
@@ -15868,6 +15938,156 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    readOriginAdminSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        warehouseId: string | null;
+                        lowStockThreshold: number;
+                        enabled: boolean;
+                        version: string;
+                        warehouseAvailable: boolean;
+                        warehouses: {
+                            /** Format: uuid */
+                            id: string;
+                            name: string;
+                            code: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Problem */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    patchOriginAdminSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    expectedVersion: string;
+                    /** Format: uuid */
+                    warehouseId: string | null;
+                    lowStockThreshold: number;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        warehouseId: string | null;
+                        lowStockThreshold: number;
+                        enabled: boolean;
+                        version: string;
+                        warehouseAvailable: boolean;
+                        warehouses: {
+                            /** Format: uuid */
+                            id: string;
+                            name: string;
+                            code: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Problem */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    readOriginReconciliationAdmin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        enabled: boolean;
+                        /** Format: date */
+                        dueDay: string;
+                        awaiting: number;
+                        alert: boolean;
+                        runs: {
+                            /** Format: uuid */
+                            id: string;
+                            /** Format: uuid */
+                            clientId: string;
+                            /** Format: date */
+                            runDay: string;
+                            /** Format: date-time */
+                            capturedAt: string;
+                            snapshotWatermark: string;
+                            itemCount: number;
+                            diagnostics: {
+                                warehouseUnavailable: boolean;
+                                unmappedActive: number;
+                                missingMappedCatalog: number;
+                                missingOrderProjection: number;
+                                pendingEvents: number;
+                                laggedEvents: number;
+                            };
+                            /** @enum {string} */
+                            comparison: "NOT_REPORTED";
+                        }[];
+                    };
+                };
+            };
+            /** @description Problem */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     dashboardInventory: {
         parameters: {
             query?: never;
@@ -17111,8 +17331,11 @@ export interface operations {
                     requestId: string;
                     /** Format: uuid */
                     warehouseId: string;
-                    /** Format: uuid */
-                    customerId: string;
+                    /**
+                     * Format: uuid
+                     * @description Required for direct delivery and identified booking; omit only for a verified mapped web walk-in booking.
+                     */
+                    customerId?: string;
                     /** Format: uuid */
                     priceListId?: string;
                     recipient: string;
@@ -19723,7 +19946,8 @@ export interface operations {
                      *       "nextCursor": null,
                      *       "hasMore": false,
                      *       "snapshotWatermark": "101",
-                     *       "deltaCursor": "fixture-opaque-delta-cursor"
+                     *       "deltaCursor": "fixture-opaque-delta-cursor",
+                     *       "eventCursor": "fixture-opaque-events-cursor"
                      *     }
                      */
                     "application/json": components["schemas"]["OriginCatalogPage"];
@@ -20413,6 +20637,157 @@ export interface operations {
                      *     }
                      */
                     "application/problem+json": components["schemas"]["OriginProblem422"];
+                };
+            };
+            /** @description RATE_LIMITED */
+            429: {
+                headers: {
+                    /** @description Seconds before retry with backoff and jitter. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "status": 429,
+                     *       "code": "RATE_LIMITED",
+                     *       "detail": "Synthetic safe diagnostic",
+                     *       "requestId": "00000000-0000-4000-8000-000000000001"
+                     *     }
+                     */
+                    "application/problem+json": components["schemas"]["OriginProblem429"];
+                };
+            };
+            /** @description INTERNAL_ERROR */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "status": 500,
+                     *       "code": "INTERNAL_ERROR",
+                     *       "detail": "Synthetic safe diagnostic",
+                     *       "requestId": "00000000-0000-4000-8000-000000000001"
+                     *     }
+                     */
+                    "application/problem+json": components["schemas"]["OriginProblem500"];
+                };
+            };
+            /** @description STORE_UNAVAILABLE / CHECKOUT_TEMPORARILY_UNAVAILABLE */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "status": 503,
+                     *       "code": "STORE_UNAVAILABLE",
+                     *       "detail": "Synthetic safe diagnostic",
+                     *       "requestId": "00000000-0000-4000-8000-000000000001"
+                     *     }
+                     */
+                    "application/problem+json": components["schemas"]["OriginProblem503"];
+                };
+            };
+            /** @description STORE_UNAVAILABLE / CHECKOUT_TEMPORARILY_UNAVAILABLE */
+            504: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "status": 504,
+                     *       "code": "STORE_UNAVAILABLE",
+                     *       "detail": "Synthetic safe diagnostic",
+                     *       "requestId": "00000000-0000-4000-8000-000000000001"
+                     *     }
+                     */
+                    "application/problem+json": components["schemas"]["OriginProblem504"];
+                };
+            };
+        };
+    };
+    originLookupOrders: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Request-Id"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    originOrderIds: string[];
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["OriginOrderResult"][];
+                    };
+                };
+            };
+            /** @description INVALID_REQUEST / UNKNOWN_SCHEMA_VERSION */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "status": 400,
+                     *       "code": "INVALID_REQUEST",
+                     *       "detail": "Synthetic safe diagnostic",
+                     *       "requestId": "00000000-0000-4000-8000-000000000001"
+                     *     }
+                     */
+                    "application/problem+json": components["schemas"]["OriginProblem400"];
+                };
+            };
+            /** @description AUTH_REQUIRED / TOKEN_EXPIRED / TOKEN_INVALID */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "status": 401,
+                     *       "code": "AUTH_REQUIRED",
+                     *       "detail": "Synthetic safe diagnostic",
+                     *       "requestId": "00000000-0000-4000-8000-000000000001"
+                     *     }
+                     */
+                    "application/problem+json": components["schemas"]["OriginProblem401"];
+                };
+            };
+            /** @description INTEGRATION_SCOPE_REQUIRED / INTEGRATION_CLIENT_DENIED */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "status": 403,
+                     *       "code": "INTEGRATION_SCOPE_REQUIRED",
+                     *       "detail": "Synthetic safe diagnostic",
+                     *       "requestId": "00000000-0000-4000-8000-000000000001"
+                     *     }
+                     */
+                    "application/problem+json": components["schemas"]["OriginProblem403"];
                 };
             };
             /** @description RATE_LIMITED */

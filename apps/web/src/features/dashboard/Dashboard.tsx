@@ -13,10 +13,11 @@ import { LiveActivity } from './LiveActivity.js';
 import { StockCounts } from './StockCounts.js';
 import { LiveRankings } from './LiveRankings.js';
 import { LiveRevenue } from './LiveRevenue.js';
+import { OriginReconciliationAlert } from './OriginReconciliationAlert.js';
 import { SalesSummary } from './SalesSummary.js';
 import './dashboard.css';
 
-export function Dashboard({ canViewData = true, salesAccountId, stockAccountId, stocktakeAccountId,includeInactiveStock=false }: { includeInactiveStock?:boolean;canViewData?: boolean; salesAccountId?: string; stockAccountId?: string; stocktakeAccountId?: string }) {
+export function Dashboard({ canViewData = true, salesAccountId, stockAccountId, stocktakeAccountId,originAdminAccountId,includeInactiveStock=false }: { includeInactiveStock?:boolean;canViewData?: boolean; salesAccountId?: string; stockAccountId?: string; stocktakeAccountId?: string; originAdminAccountId?:string }) {
   const preview = import.meta.env.DEV && ['dashboard-preview', 'products-preview'].includes(import.meta.env.MODE);
   if (preview) return <DashboardPreview />;
   return (
@@ -24,6 +25,7 @@ export function Dashboard({ canViewData = true, salesAccountId, stockAccountId, 
       <header className="dashboard-heading">
         <div><h1>Tổng quan</h1><p>Kho trung tâm</p></div>
       </header>
+      {originAdminAccountId&&<OriginReconciliationAlert key={originAdminAccountId} accountId={originAdminAccountId}/> }
       {canViewData && (salesAccountId ? <SalesSummary accountId={salesAccountId}><LiveRevenue accountId={salesAccountId} /><LiveRankings accountId={salesAccountId} /><LiveActivity accountId={salesAccountId} /></SalesSummary> : <p role="status">Chưa có dữ liệu tổng hợp bán hàng.</p>)}
       {!canViewData && !stockAccountId && !stocktakeAccountId &&
         <p role="status">Bạn chưa được cấp quyền xem dữ liệu tổng quan.</p>}

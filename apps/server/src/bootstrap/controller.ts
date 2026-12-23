@@ -21,7 +21,19 @@ import { ReceivingController } from './controllers/receiving.controller.js';
 import { DocumentsController } from './controllers/documents.controller.js';
 import { PrintDocumentsController } from './controllers/print-documents.controller.js';
 
+import { OriginEventsController } from './controllers/origin-events.controller.js';
+import { OriginAdminSettingsController } from './controllers/origin-admin-settings.controller.js';
+
+import { OriginCatalogController } from './controllers/origin-catalog.controller.js';
+import { OriginOrdersController } from './controllers/origin-orders.controller.js';
+import { OriginReconciliationController } from './controllers/origin-reconciliation.controller.js';
+
 export const controllers = [
+  OriginEventsController,
+  OriginCatalogController,
+  OriginOrdersController,
+  OriginReconciliationController,
+  OriginAdminSettingsController,
   AuditController,
   DashboardController,
   ReportsController,

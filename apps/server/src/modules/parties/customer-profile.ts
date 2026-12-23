@@ -4,7 +4,7 @@ import { z } from 'zod';
 import type { Schema } from '../../platform/db.js';
 import { nextDocumentCode } from '../../platform/document-codes.js';
 import { Problem } from '../../platform/problem.js';
-import { hasDuplicateCustomerPhone } from './customer-identity.js';
+import { hasDuplicateCustomerPhone, canonicalCustomerPhone } from './customer-identity.js';
 import { provinceCodeInput, wardCodeInput } from '../administrative-areas/catalog.js';
 import { checkCustomerPolicy } from './customer-policy.js';
 import { hasValidProfileAddress, saveCustomerProfileAddress, validateCustomerArea } from './customer-profile-address.js';
@@ -50,7 +50,7 @@ export async function lockCustomer(trx: Trx, id: string, expectedVersion: number
 
 async function checkShared(trx: Trx, phones: readonly (string | null)[], allowed: boolean, id?: string) {
   for (const phone of [...new Set(phones.filter((value): value is string => value !== null))].sort()) {
-    await sql`select pg_advisory_xact_lock(hashtextextended(${'customer:phone:' + phone}, 0::bigint))`.execute(trx);
+    await sql`select pg_advisory_xact_lock(hashtextextended(${'customer:phone:' + canonicalCustomerPhone(phone)}, 0::bigint))`.execute(trx);
     if (!allowed && await hasDuplicateCustomerPhone(trx, phone, id)) {
       throw new Problem(409, 'CUSTOMER_PHONE_SHARED', 'Số điện thoại đã được dùng. Xác nhận nếu hai khách dùng chung số.');
     }
@@ -63,9 +63,12 @@ function customerPolicyFields(input: Input, profileAddress: boolean) {
 }
 
 export async function createCustomer(db: Kysely<Schema>, actorId: string, input: z.infer<typeof createCustomerInput>) {
-  const record = toFields(input);
+  return db.transaction().execute(trx=>createCustomerInTransaction(trx,actorId,input));
+}
+
+export async function createCustomerInTransaction(trx:Trx,actorId:string,input:z.infer<typeof createCustomerInput>){
+  const record=toFields(input);
   const signature = createHash('sha256').update(JSON.stringify(input.profileAddress ? [record, input.profileAddress] : record)).digest('hex');
-  return db.transaction().execute(async trx => {
     await sql`select pg_advisory_xact_lock(hashtextextended(${'customer:request:' + actorId + ':' + input.requestId}, 0::bigint))`.execute(trx);
     const prior = await trx.selectFrom('customers').select(['id', 'create_request_hash'])
       .where('created_by', '=', actorId).where('create_request_id', '=', input.requestId).executeTakeFirst();
@@ -91,7 +94,6 @@ export async function createCustomer(db: Kysely<Schema>, actorId: string, input:
       code = await nextDocumentCode(trx, 'KH');
     }
     throw new Problem(409, 'CUSTOMER_CODE_CONFLICT', 'Cần đối soát bộ đếm mã khách hàng.');
-  });
 }
 
 export async function updateCustomer(db: Kysely<Schema>, actorId: string, id: string, input: z.infer<typeof updateCustomerInput>) {

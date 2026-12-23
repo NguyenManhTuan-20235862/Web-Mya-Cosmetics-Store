@@ -1,6 +1,6 @@
 const features:Record<string,string>={
   auth:'Xác thực',booking:'Phiếu đặt',brand:'Thương hiệu',cashbook:'Sổ quỹ',category:'Nhóm hàng',customer:'Khách hàng',delivery:'Giao hàng',
-  document:'Bản in',employee:'Nhân viên',invoice:'Hóa đơn',location:'Vị trí',pos:'Bán tại quầy',price_list:'Bảng giá',product:'Hàng hóa',
+  document:'Bản in',employee:'Nhân viên',invoice:'Hóa đơn',location:'Vị trí',origin:'Tích hợp website',pos:'Bán tại quầy',price_list:'Bảng giá',product:'Hàng hóa',
   product_attribute:'Thuộc tính',purchase_return:'Trả hàng nhập',receipt:'Nhập hàng',report:'Báo cáo',sales_return:'Trả hàng bán',
   staff:'Tài khoản',stocktake:'Kiểm kho',store_profile:'Cửa hàng',supplier:'Nhà cung cấp',supplier_group:'Nhóm nhà cung cấp',unit:'Đơn vị tính',
 };
@@ -8,6 +8,7 @@ const actions:Record<string,string>={
   'auth.login_succeeded':'Đăng nhập','auth.login_failed':'Đăng nhập thất bại','auth.logout':'Đăng xuất',
   'booking.draft':'Lưu phiếu đặt nháp','booking.edit':'Sửa phiếu đặt','booking.open':'Mở phiếu đặt','booking.cancel':'Hủy phiếu đặt',
   'booking.seller_changed':'Đổi người bán trên phiếu đặt','booking.deposit.cancel':'Hủy phiếu đặt có cọc','booking.local_pos_completed':'Chuyển phiếu đặt thành hóa đơn tại quầy',
+  'booking.origin_created':'Nhận đơn từ website','booking.origin_cancelled':'Khách hủy đơn trên website','origin.settings_updated':'Sửa thiết lập tích hợp website',
   'booking.delivery_completed':'Chuyển phiếu đặt thành hóa đơn giao hàng','booking.delivery_reopened':'Mở lại phiếu đặt sau khi hủy giao hàng',
   'invoice.seller_changed':'Đổi người bán trên hóa đơn','pos.checkout_completed':'Bán tại quầy','pos.local_completed':'Bán tại quầy','pos.local_return_completed':'Trả hàng tại quầy',
   'sales_return.received':'Nhận hàng khách trả','sales_return.refund_confirmed':'Hoàn tiền khách trả hàng',

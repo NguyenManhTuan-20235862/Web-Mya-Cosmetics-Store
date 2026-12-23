@@ -8,12 +8,22 @@ const catalog=z.strictObject({storeProductId:uuid,sku:name,name,baseUnitName:nam
 const tombstone=z.strictObject({storeProductId:uuid,sku:name,active:z.literal(false),deletedAt:z.iso.datetime()});
 const order=z.strictObject({storeBookingId:uuid,bookingCode:name,originOrderId:z.string().regex(/^[A-Za-z0-9._:-]{1,80}$/u),
   webStatus:z.enum(['PENDING_CONFIRMATION','PREPARING','SHIPPING','DELIVERED','CANCELLED','RETURNED']),subtotalVnd:money,discountVnd:money,shippingFeeVnd:money,prepaidVnd:money,totalVnd:money,
-  canCancel:z.boolean(),invoiceId:uuid.nullable().optional(),shipmentId:uuid.nullable().optional()});
+  canCancel:z.boolean(),couponRestorable:z.boolean(),invoiceId:uuid.nullable().optional(),shipmentId:uuid.nullable().optional()});
 const event=z.discriminatedUnion('type',[
   z.strictObject({type:z.literal('catalog.changed'),aggregateId:uuid,reason:z.enum(['STOCK_POSTED','PRICE_CHANGED','SELLABILITY_CHANGED','BOOKING_DEMAND_CHANGED']),projection:catalog}),
   z.strictObject({type:z.literal('catalog.tombstone'),aggregateId:uuid,reason:z.literal('SELLABILITY_CHANGED'),projection:tombstone}),
   z.strictObject({type:z.literal('order.changed'),aggregateId:uuid,clientId:uuid,reason:z.enum(['BOOKING_CREATED','BOOKING_CANCELLED','BOOKING_REOPENED','INVOICE_CREATED','INVOICE_CANCELLED','SHIPMENT_CHANGED','SALES_RETURN_POSTED']),projection:order})
 ]);
+// A SQL hook also writes the same envelope. Re-validate at the external read boundary.
+export function validateOriginEventProjection(row:{event_type:string;aggregate_id:string;client_id:string|null;reason:string;projection:unknown;version:string}){
+ if(!row.projection||typeof row.projection!=='object'||Array.isArray(row.projection))throw Error('Invalid origin projection');
+ const {version,...projection}=row.projection as Record<string,unknown>;
+ if(version!==row.version)throw Error('Origin projection version mismatch');
+ const parsed=event.parse({type:row.event_type,aggregateId:row.aggregate_id,reason:row.reason,projection,
+   ...(row.event_type==='order.changed'?{clientId:row.client_id}:{})});
+ if((parsed.type==='order.changed'?parsed.projection.storeBookingId:parsed.projection.storeProductId)!==row.aggregate_id)throw Error('Origin projection ID mismatch');
+ return {...parsed.projection,version:row.version};
+}
 export type OriginEventInput=z.input<typeof event>;
 export async function enqueueOriginEvent(trx:Transaction<Schema>,input:OriginEventInput) {
   const data=event.parse(input);

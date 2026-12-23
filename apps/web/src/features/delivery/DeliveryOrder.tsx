@@ -6,9 +6,10 @@ import {formatVnd} from '../cashbook/cashbook-request.js';
 type Input=paths['/api/v1/delivery-invoices']['post']['requestBody']['content']['application/json'];
 type Result=paths['/api/v1/delivery-invoices']['post']['responses'][200]['content']['application/json'];
 type Cart=Pick<Input,'warehouseId'|'sellerId'|'priceListId'|'lines'|'documentDiscount'|'bookingId'|'expectedBookingVersion'>&{customerId?:string};
-export function DeliveryOrder({cart,goods,deposit=0n,validPricing=true,locked,lock,complete}:{cart:Cart;goods:bigint;deposit?:bigint;validPricing?:boolean;locked:boolean;lock:(v:boolean)=>void;complete:(r:Result)=>void}) {
+type OriginShipping={warehouseId:string;shippingVnd:string;recipient:string;phone:string;address:string};
+export function DeliveryOrder({cart,goods,deposit=0n,validPricing=true,locked,lock,complete,originShipping}:{cart:Cart;originShipping?:OriginShipping|undefined;goods:bigint;deposit?:bigint;validPricing?:boolean;locked:boolean;lock:(v:boolean)=>void;complete:(r:Result)=>void}) {
   const cache=useQueryClient();
-  const [form,edit]=useState({recipient:'',phone:'',address:'',shipping:'0',expectedAt:''});
+  const [form,edit]=useState({recipient:originShipping?.recipient??'',phone:originShipping?.phone??'',address:originShipping?.address??'',shipping:originShipping?.shippingVnd??'0',expectedAt:''});
   const [approvedCart,confirm]=useState<string|false>(false),[pending,wait]=useState(false),[error,show]=useState('');
   const [attempt,retry]=useState<Input>();
   const [paymentEnabled,payEnable]=useState(false),[cash,setCash]=useState(''),[bank,setBank]=useState(''),[bankId,setBankId]=useState('');
@@ -31,7 +32,7 @@ export function DeliveryOrder({cart,goods,deposit=0n,validPricing=true,locked,lo
   const consent=approvedCart===cartKey;
   if(approvedCart&&!consent)clearConsent();
   const total=goods+BigInt(form.shipping||'0');
-  const ready=validPricing&&!!cart.customerId&&!!cart.warehouseId&&cart.lines.length>0&&cart.lines.length<=100
+  const ready=validPricing&&!!(cart.customerId||originShipping)&&!!cart.warehouseId&&cart.lines.length>0&&cart.lines.length<=100
     &&form.recipient.trim()&&/^\+?[0-9]{7,15}$/u.test(form.phone.trim())&&form.address.trim()
     &&total<=999999999999999999n&&prepaid+deposit<=total&&(!paymentEnabled||prepaid>0n&&received&&!!accounts.data&&payments.reduce((n,p)=>n+BigInt(p.amountVnd),0n)===prepaid)&&consent;
   async function send() {
@@ -56,9 +57,9 @@ export function DeliveryOrder({cart,goods,deposit=0n,validPricing=true,locked,lo
   }
   const fields=[['recipient','Người nhận',120],['phone','Điện thoại nhận',16],['address','Địa chỉ giao',400],['shipping','Phí giao hàng',18]] as const;
   return <section aria-label="Hóa đơn giao hàng"><h2>Bán giao hàng</h2>
-    <p>Chọn khách cụ thể. Khi lập hóa đơn chưa giữ hàng hay xuất kho; chỉ ghi khoản tiền đã thực nhận.</p>
+    <p>{originShipping?'Đơn web: giữ nguyên người nhận và phí giao.':'Chọn khách cụ thể.'} Khi lập hóa đơn chưa giữ hàng hay xuất kho; chỉ ghi khoản tiền đã thực nhận.</p>
     <div className="form-fields">{fields.map(([key,label,max])=><label key={key} className="field">{label}
-      <input disabled={locked} value={form[key]} maxLength={max} onChange={e=>{
+      <input disabled={locked||!!originShipping} value={form[key]} maxLength={max} onChange={e=>{
         if(key==='shipping'&&!/^\d{0,18}$/u.test(e.target.value))return;
         edit({...form,[key]:e.target.value});clearConsent();
       }}/></label>)}<label className="field">Dự kiến giao (giờ Việt Nam)<input type="datetime-local" disabled={locked}
