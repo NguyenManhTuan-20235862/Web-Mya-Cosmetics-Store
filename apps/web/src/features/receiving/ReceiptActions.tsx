@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { api } from '@mya/api-client';
 import { useSubmitOnce } from '../attributes/catalog-form.js';
 import { supplierResult } from '../suppliers/supplier-directory.js';
+import { ListToolbarIcon } from '../../app/ListToolbarIcon.js';
 import { TableExport } from '../products/ProductCatalogExport.js';
 import { isUncertain, receiptApi, receiptMoney, type ReceiptColumn, type ReceiptFilters, type ReceiptRow } from './receipt-workspace.js';
 
@@ -31,7 +32,8 @@ export function ReceiptColumnsControl({ columns, admin, onSaved }: {
     if (next) { mutation.reset(); setDraft([...columns]); }
     setOpen(next);
   }}>
-    <Dialog.Trigger asChild><button type="button" className="button secondary">Cấu hình cột</button></Dialog.Trigger>
+    <Dialog.Trigger asChild><button type="button" className="button secondary list-toolbar-icon-button"
+      aria-label="Cấu hình cột" title="Cấu hình cột"><ListToolbarIcon name="columns" /></button></Dialog.Trigger>
     <Dialog.Portal><Dialog.Overlay className="dialog-overlay" /><Dialog.Content className="dialog-content receipt-modal">
       <Dialog.Title>Cấu hình cột phiếu nhập</Dialog.Title>
       <Dialog.Description>Thứ tự cột được lưu cho tài khoản của bạn.</Dialog.Description>
@@ -86,7 +88,7 @@ export function ReceiptChangeDialog({ row, kind, onSaved }: { row: ReceiptRow; k
     if (next) { setValue(kind === 'note' ? row.note : ''); mutation.reset(); }
     setOpen(next);
   }}>
-    <Dialog.Trigger asChild><button type="button" className="button secondary">{kind === 'cancel' ? 'Hủy phiếu tạm' : 'Sửa ghi chú'}</button></Dialog.Trigger>
+    <Dialog.Trigger asChild><button type="button" className={'button secondary' + (kind === 'cancel' ? ' work-danger' : '')}>{kind === 'cancel' ? 'Hủy phiếu tạm' : 'Sửa ghi chú'}</button></Dialog.Trigger>
     <Dialog.Portal><Dialog.Overlay className="dialog-overlay" /><Dialog.Content className="dialog-content receipt-modal">
       <Dialog.Title>{kind === 'cancel' ? 'Hủy phiếu tạm ' : 'Sửa ghi chú '}{row.code}</Dialog.Title>
       <Dialog.Description>{kind === 'cancel' ? 'Phiếu vẫn lưu trong lịch sử. Hủy phiếu tạm không làm thay đổi tồn hay tiền.' : 'Chỉ ghi chú được sửa; dòng hàng, số tiền và bản phiếu cũ được giữ nguyên.'}</Dialog.Description>

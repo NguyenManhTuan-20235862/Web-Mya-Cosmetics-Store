@@ -169,8 +169,8 @@ export function UserSettings({ viewerId }: { viewerId: string }) {
         {query.isPending ? <p role="status">Đang tải danh sách tài khoản…</p>
           : query.isError ? <Retry message={query.error.message} onRetry={() => void query.refetch()} />
           : <>
-            {query.data.items.length ? <div className="table-scroll" role="region" aria-label="Bảng tài khoản" tabIndex={0}>
-              <table className="data-table user-table"><thead><tr>
+            {query.data.items.length ? <div className="work-inset" role="region" aria-label="Bảng tài khoản" tabIndex={0}>
+              <table className="work-table user-table"><thead><tr>
                 <th scope="col">Tên hiển thị</th><th scope="col">Tên đăng nhập</th><th scope="col">Điện thoại</th>
                 <th scope="col">Vai trò</th><th scope="col">Trạng thái</th>
               </tr></thead><tbody>{query.data.items.map(account => <tr key={account.id}>

@@ -69,3 +69,26 @@ test('presses F3 and saves an incomplete draft without replacing an empty price 
   expect(writes).toHaveLength(1);
   expect(writes[0]).toMatchObject({ supplierId: null, lines: [{ productId: product.id, quantity: 1, unitPriceMinor: null }] });
 });
+
+for (const width of [390, 768, 1440]) {
+  test('entry form keeps total and save visible without page overflow at ' + width + 'px', async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await setup(page);
+    await page.goto(path + '/new');
+    const find = page.getByRole('searchbox', { name: 'Tìm SKU, tên hoặc mã vạch' });
+    await find.fill('MH101');
+    await page.getByRole('button', { name: /MH101.*Sữa rửa mặt/ }).click();
+    await page.getByLabel('Số lượng 1').fill('3');
+    await page.getByLabel('Đơn giá 1 (₫)').fill('100000');
+    await page.getByLabel('Loại giảm dòng 1').selectOption('PERCENT');
+    await page.getByLabel('Giảm dòng 1', { exact: true }).fill('10');
+    await expect(page.getByText('270.000 ₫')).toHaveCount(3);
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await expect(page.getByRole('button', { name: 'Lưu tạm', exact: true })).toBeInViewport({ ratio: 1 });
+    expect(await page.locator('html').evaluate(node => node.scrollWidth)).toBe(width);
+    await page.getByRole('button', { name: 'Bỏ dòng 1' }).click();
+    await expect(find).toBeFocused();
+    await expect(page.getByText('Chưa có hàng', { exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Lưu tạm', exact: true })).toBeDisabled();
+  });
+}

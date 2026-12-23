@@ -1,0 +1,20 @@
+.price-lists-main { flex: 1; display: flex; flex-direction: column; gap: var(--mya-space-3); min-inline-size: 0; }
+.price-lists-title { font-size: 1rem; font-weight: 600; }
+.price-lists-directory:not(:last-child) { flex: 0 1 auto; max-block-size: 35%; }
+.price-lists-submit { gap: var(--mya-space-2); }
+.work-table .price-lists-name { font-weight: 600; min-inline-size: 9rem; }
+.work-bar > .work-hint { flex: 1 1 14rem; }
+
+.price-items-bar { flex: none; display: grid; gap: var(--mya-space-2); padding: var(--mya-space-3); border-block-end: 1px solid var(--mya-color-border); }
+.price-items-bar form, .price-items-bulk { display: flex; flex-wrap: wrap; align-items: end; gap: var(--mya-space-2); }
+.price-items-bar form .field:first-child { flex: 1 1 12rem; max-inline-size: 22rem; }
+.work-table .price-items-name { min-inline-size: 11rem; font-weight: 400; overflow-wrap: break-word; }
+.price-items-name small { color: var(--mya-color-text-muted); font-size: 0.75rem; }
+.price-items-name small:first-child { display: block; }
+.price-items-edit { display: flex; align-items: center; gap: var(--mya-space-2); }
+.receipt-entry .price-items-edit input { inline-size: 8rem; text-align: end; font-variant-numeric: tabular-nums; }
+.price-items-pages { flex: none; display: flex; align-items: center; justify-content: flex-end; gap: var(--mya-space-3); padding: var(--mya-space-2) var(--mya-space-3); border-block-start: 1px solid var(--mya-color-border); }
+@media (width < 64rem) {
+  .price-lists .receipt-entry-foot { position: static; }
+  .price-lists-directory:not(:last-child) { max-block-size: none; }
+}

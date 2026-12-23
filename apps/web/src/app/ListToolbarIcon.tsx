@@ -7,6 +7,7 @@ const iconShapes = {
   fullscreen: <path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5" />,
   print: <path d="M7 8V4h10v4M7 17H4V8h16v9h-3M7 14h10v6H7zm10-3h.01" />,
   search: <><circle cx="10.5" cy="10.5" r="5.5" /><path d="m15 15 4 4" /></>,
+  filter: <path d="M4 6h16M7 12h10M10 18h4" />,
   sliders: <path d="M4 7h7m4 0h5M4 17h3m4 0h9M11 4v6m-4 4v6" />,
   plus: <path d="M12 5v14M5 12h14" />,
   user: <><circle cx="12" cy="8" r="3.5" /><path d="M5.5 20v-2a6.5 6.5 0 0 1 13 0v2z" /></>,
