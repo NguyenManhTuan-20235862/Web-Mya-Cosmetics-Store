@@ -1,3 +1,4 @@
+import { AuditController } from './controllers/audit.controller.js';
 import { DashboardController } from './controllers/dashboard.controller.js';
 import { ReportsController } from './controllers/reports.controller.js';
 import { CashbookController } from './controllers/cashbook.controller.js';
@@ -21,6 +22,7 @@ import { DocumentsController } from './controllers/documents.controller.js';
 import { PrintDocumentsController } from './controllers/print-documents.controller.js';
 
 export const controllers = [
+  AuditController,
   DashboardController,
   ReportsController,
   CashbookController,
