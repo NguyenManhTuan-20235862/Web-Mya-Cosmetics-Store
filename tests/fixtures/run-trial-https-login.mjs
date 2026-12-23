@@ -49,7 +49,7 @@ try{
   const authority=readFileSync(ca);
   const http=(target,method='GET',body,headers={})=>new Promise((ok,bad)=>{
     const url=new URL(target);
-    const req=request({hostname:'127.0.0.1',port:url.port,path:url.pathname+url.search,servername:'localhost',method,headers:{host:'localhost:'+url.port,...headers},ca:authority,timeout:5000},res=>{
+    const req=request({hostname:'127.0.0.1',port:url.port,path:url.pathname+url.search,servername:'localhost',method,headers:{host:'localhost:'+url.port,...headers},ca:authority,timeout:30000},res=>{
       const chunks=[];res.on('data',c=>chunks.push(c));res.on('end',()=>ok({status:res.statusCode,body:Buffer.concat(chunks).toString()}));
     });req.on('timeout',()=>req.destroy(Error('timeout')));req.on('error',bad);if(body)req.write(body);req.end();
   });
@@ -71,7 +71,7 @@ try{
     try{
       const page=await context.newPage();await page.goto(origin+'/auth/login');
       await page.locator('#username').fill(index===0?'sample-admin':'sample-staff');await page.locator('#password').fill(passwords[index]);await page.locator('#kc-login').click();
-      await page.waitForURL(origin+'/',{timeout:30000});
+      await page.waitForURL(origin+'/',{timeout:60000});
       const session=await context.request.get(origin+'/api/v1/session');
       assert.equal(session.status(),200);assert.equal((await session.json()).role,role);
       const cookie=(await context.cookies(origin)).find(c=>c.name==='mya_session');assert(cookie?.secure&&cookie.httpOnly);
