@@ -10,7 +10,7 @@
 .receipt-entry-results strong { font-weight: 600; }
 .receipt-entry-results small { color: var(--mya-color-text-muted); font-size: 0.75rem; line-height: 1.3333; }
 
-.receipt-entry :is(td, .receipt-entry-side) :is(input, select, textarea) {
+.receipt-entry :is(td, .receipt-entry-side) :is(input:where(:not([type="checkbox"])), select, textarea) {
   inline-size: 100%; min-inline-size: 0; min-block-size: var(--mya-size-control); padding: var(--mya-space-1) var(--mya-space-2);
   border: var(--mya-border-width) solid var(--mya-color-control-border); border-radius: var(--mya-radius-control);
   background: var(--mya-color-surface); font: inherit; font-weight: 400; color: inherit;
@@ -27,7 +27,7 @@
 
 .receipt-entry-lines .work-table > * > tr > * { padding-inline: var(--mya-space-2); }
 .receipt-entry-lines .work-table > tbody > tr > td { padding-block: var(--mya-space-1); }
-.receipt-entry .receipt-status { font-size: 0.75rem; line-height: 1.3333; font-weight: 600; }
+.work-page .receipt-status { font-size: 0.75rem; line-height: 1.3333; font-weight: 600; }
 .receipt-entry-order { inline-size: 2.5rem; color: var(--mya-color-text-muted); font-variant-numeric: tabular-nums; }
 .receipt-entry-sku span { display: block; inline-size: max-content; max-inline-size: 8rem; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
 .receipt-entry-name { inline-size: 100%; min-inline-size: 8rem; overflow-wrap: break-word; }
@@ -80,8 +80,8 @@
 }
 /* Không đủ chỗ cho hai cột: thông tin phiếu xuống dưới, phần tổng và nút lưu bám đáy màn hình. */
 @media (width < 64rem) {
-  .shell:has(> .content > .receipt-entry) { display: block; block-size: auto; overflow: visible; }
-  .receipt-entry { block-size: auto; }
+  .shell:has(> .content > .work-page.receipt-entry) { display: block; block-size: auto; overflow: visible; }
+  .work-page.receipt-entry { block-size: auto; }
   .receipt-entry .work-body { flex-direction: column; }
   .receipt-entry .receipt-entry-side { display: contents; }
   .receipt-entry :is(.receipt-entry-fields, .receipt-entry-foot) { border: 1px solid var(--mya-color-border); border-radius: var(--mya-radius-panel); background: var(--mya-color-surface); }
@@ -91,14 +91,14 @@
   .receipt-entry .receipt-entry-foot { margin-inline: calc(-1 * var(--mya-space-4)); border-inline: 0; border-block-end: 0; border-radius: 0; }
   .receipt-entry-foot .receipt-caption { display: none; }
   .receipt-entry .receipt-entry-lines td :is(input:not(.receipt-entry-note), .receipt-entry-discount) { inline-size: 100%; }
-  .receipt-entry-lines .work-table > tbody > tr:hover > td { background: none; }
+  .receipt-entry-lines .work-table > tbody > tr:hover > :is(td, th) { background: none; }
   .receipt-entry-lines .work-table, .receipt-entry-lines .work-table > tbody { display: block; }
   .receipt-entry-lines .work-table > thead { display: none; }
   .receipt-entry-lines .work-table > tbody > tr {
     display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--mya-space-2); position: relative;
     padding: var(--mya-space-3); border-block-end: 1px solid var(--mya-color-border);
   }
-  .receipt-entry-lines .work-table > tbody > tr > td { display: block; block-size: auto; inline-size: auto; max-inline-size: none; padding: 0; border: 0; text-align: start; }
+  .receipt-entry-lines .work-table > tbody > tr > :is(td, th) { display: block; background: none; block-size: auto; inline-size: auto; max-inline-size: none; padding: 0; border: 0; text-align: start; }
   .receipt-entry-lines .work-table > tbody > tr > .receipt-entry-order { display: none; }
   .receipt-entry-lines .work-table > tbody > tr > .receipt-entry-name { grid-column: 1 / -1; grid-row: 1; padding-inline-end: 2.5rem; }
   .receipt-entry-lines .work-table > tbody > tr > :is(.receipt-entry-sku, .receipt-entry-unit) { color: var(--mya-color-text-muted); }
@@ -107,3 +107,6 @@
   .receipt-entry-lines .work-table > tbody > tr > .receipt-entry-amount { text-align: end; }
   .receipt-entry-lines .work-table > tbody > tr > .receipt-entry-remove { position: absolute; inset-block-start: var(--mya-space-2); inset-inline-end: var(--mya-space-2); }
 }
+
+/* Danh sách chọn nằm thẳng trong khung thì dùng hết chiều cao khung. */
+.work-scroll > .receipt-entry-results { max-block-size: none; overflow: visible; }

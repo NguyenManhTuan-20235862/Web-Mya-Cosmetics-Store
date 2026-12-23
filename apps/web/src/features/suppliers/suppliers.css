@@ -12,20 +12,10 @@
 
 .supplier-list { min-inline-size: 40rem; }
 .supplier-list > tbody > tr > :is(th, td) { min-inline-size: 5.5rem; max-inline-size: 22rem; overflow-wrap: break-word; }
-.supplier-list > tbody > tr > :is(.work-check, .supplier-code) { min-inline-size: 0; }
+.supplier-list > tbody > tr > :is(.work-check, .work-code) { min-inline-size: 0; }
 .supplier-list > tbody > tr > th { min-inline-size: 10rem; }
 .supplier-list > tbody > tr > td.work-detail-cell { max-inline-size: none; overflow-wrap: normal; }
-.supplier-row-button {
-  min-block-size: var(--mya-size-control); padding: 0; border: 0; background: transparent;
-  color: var(--mya-color-primary); font: inherit; font-weight: 600; text-align: start; cursor: pointer;
-}
-.supplier-row-button:hover { text-decoration: underline; }
-.supplier-code { white-space: nowrap; font-variant-numeric: tabular-nums; }
 
-.supplier-external {
-  flex: none; max-block-size: 50%; overflow: auto; padding: var(--mya-space-3);
-  border: var(--mya-border-width) solid var(--mya-color-border); border-radius: var(--mya-radius-panel); background: var(--mya-color-surface);
-}
 .supplier-detail { padding-block-end: var(--mya-space-3); }
 .supplier-tabs { display: flex; gap: var(--mya-space-4); overflow-x: auto; scrollbar-width: none; border-block-end: 1px solid var(--mya-color-border); }
 .supplier-tabs button {
@@ -42,9 +32,6 @@
 .supplier-state { display: grid; justify-items: start; gap: var(--mya-space-3); margin-block-start: var(--mya-space-3); }
 .supplier-state > * { max-inline-size: 100%; }
 .supplier-actions:has(> label) { align-items: end; }
-.supplier-table-scroll { inline-size: 100%; overflow: auto; border: 1px solid var(--mya-color-border); border-radius: var(--mya-radius-control); }
-.supplier-table-scroll .work-table { min-inline-size: 35rem; }
-.supplier-table-scroll .work-table > tbody > tr:last-child > * { border-block-end: 0; }
 .supplier-history { display: grid; gap: var(--mya-space-3); }
 
 .dialog-content.supplier-editor { width: min(calc(100% - 2 * var(--mya-space-4)), 42rem); }

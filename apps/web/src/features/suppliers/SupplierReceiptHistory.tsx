@@ -31,7 +31,7 @@ function ReceiptDocument({ id, accountId }: { id: string; accountId: string }) {
       <div><dt>Tổng cộng</dt><dd>{formatVnd(row.totalMinor)}</dd></div>
       <div><dt>Ghi chú</dt><dd>{row.note || '—'}</dd></div>
     </dl>
-    <div className="supplier-table-scroll" tabIndex={0} role="region" aria-label="Dòng hàng trên phiếu nhập">
+    <div className="work-inset" tabIndex={0} role="region" aria-label="Dòng hàng trên phiếu nhập">
       <table className="work-table">
         <thead><tr><th scope="col">Mã SKU</th><th scope="col">Tên hàng</th><th scope="col" className="numeric">Số lượng</th>
           <th scope="col" className="numeric">Đơn giá</th><th scope="col" className="numeric">Thành tiền</th></tr></thead>
@@ -46,7 +46,7 @@ function ReceiptDocument({ id, accountId }: { id: string; accountId: string }) {
 
 function ReceiptButton({ id, code, accountId }: { id: string; code: string; accountId: string }) {
   return <Dialog.Root>
-    <Dialog.Trigger asChild><button type="button" className="supplier-row-button">{code}</button></Dialog.Trigger>
+    <Dialog.Trigger asChild><button type="button" className="work-row-button">{code}</button></Dialog.Trigger>
     <Dialog.Portal><Dialog.Overlay className="dialog-overlay" />
       <Dialog.Content className="dialog-content supplier-editor">
         <Dialog.Title>Phiếu nhập {code}</Dialog.Title>
@@ -73,7 +73,7 @@ export function SupplierReceiptHistory({ id, accountId, canViewReturns }: { id: 
     <p className="supplier-state">Chỉ hiện phiếu nhập đã hoàn thành gắn với nhà cung cấp này.</p>
     {history.isError ? <ErrorNotice text={history.error.message} retry={() => void history.refetch()} />
       : !result ? <p role="status">Đang tải lịch sử nhập hàng…</p> : <>
-        {result.items.length ? <div className="supplier-table-scroll" tabIndex={0} role="region" aria-label="Lịch sử phiếu nhập">
+        {result.items.length ? <div className="work-inset" tabIndex={0} role="region" aria-label="Lịch sử phiếu nhập">
           <table className="work-table"><thead><tr><th scope="col">Mã phiếu</th>
             <th scope="col">Hoàn thành</th><th scope="col">Người tạo</th><th scope="col" className="numeric">Tổng cộng</th>
             <th scope="col">Trạng thái</th></tr></thead>
@@ -108,7 +108,7 @@ function SupplierReturnHistory({ id, accountId }: { id: string; accountId: strin
     <h3>Phiếu trả hàng nhập</h3>
     {returns.error ? <ErrorNotice text={returns.error.message} retry={() => void returns.refetch()} />
       : !result ? <p role="status">Đang tải lịch sử trả hàng…</p> : result.items.length
-        ? <div className="supplier-table-scroll" tabIndex={0} role="region" aria-label="Bảng lịch sử trả hàng nhập">
+        ? <div className="work-inset" tabIndex={0} role="region" aria-label="Bảng lịch sử trả hàng nhập">
           <table className="work-table"><thead><tr><th scope="col">Mã phiếu trả</th><th scope="col">Phiếu nhập gốc</th>
             <th scope="col">Ngày trả</th><th scope="col" className="numeric">Giá trị trả</th></tr></thead>
             <tbody>{result.items.map(row => <tr key={row.id}>

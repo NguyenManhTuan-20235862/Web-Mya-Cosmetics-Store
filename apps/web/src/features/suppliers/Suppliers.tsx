@@ -261,7 +261,7 @@ export function Suppliers({ accountId, canManage, canViewReceipts, canViewReturn
         </button>}
       </div>
     </header>
-    {externalProfile && <section className="supplier-external" aria-label="Hồ sơ từ phiếu nhập">
+    {externalProfile && <section className="work-external" aria-label="Hồ sơ từ phiếu nhập">
       <button type="button" className="button secondary" onClick={() => setParams(previous => {
         const next = new URLSearchParams(previous); next.delete('profile'); return next;
       }, { replace: true })}>Đóng hồ sơ</button>
@@ -344,13 +344,13 @@ export function Suppliers({ accountId, canManage, canViewReceipts, canViewReturn
                           });
                         }} /></td>}
                       {visible.map(column => column === detailColumn
-                        ? <th key={column} scope="row"><button type="button" className="supplier-row-button" id={baseId + '-trigger-' + row.id}
+                        ? <th key={column} scope="row"><button type="button" className="work-row-button" id={baseId + '-trigger-' + row.id}
                           aria-label={column === 'name' ? undefined : 'Xem hồ sơ ' + row.name}
                           aria-expanded={open} aria-controls={open ? detailId : undefined}
                           onClick={() => setSelected(open ? '' : row.id)}>
                           {columnValue(row, column)}
                         </button></th>
-                        : <td key={column} className={['code', 'phone', 'createdAt', 'taxCode', 'identityNumber'].includes(column) ? 'supplier-code' : undefined}>
+                        : <td key={column} className={['code', 'phone', 'createdAt', 'taxCode', 'identityNumber'].includes(column) ? 'work-code' : undefined}>
                           {columnValue(row, column)}
                         </td>)}
                       {debtEnabled && moneyColumns.map(([key]) => <td key={key} className="numeric">

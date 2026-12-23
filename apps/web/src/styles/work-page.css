@@ -42,6 +42,9 @@
 .work-filter h2 { font-weight: 600; }
 .work-filter-group { display: grid; gap: var(--mya-space-2); min-inline-size: 0; }
 .work-filter .text-link { justify-self: start; font-size: 0.75rem; }
+.work-hint { color: var(--mya-color-text-muted); font-size: 0.75rem; line-height: 1.3333; }
+.work-choice { display: flex; align-items: center; gap: var(--mya-space-2); }
+.work-choice input { inline-size: 1rem; block-size: 1rem; accent-color: var(--mya-color-primary); }
 .work-frame { flex: 1; display: flex; flex-direction: column; min-inline-size: 0; overflow: hidden; }
 .work-notice {
   flex: none;
@@ -92,6 +95,40 @@
 .work-table > tbody > tr > td.work-detail-cell { padding: 0; background: var(--mya-color-surface); }
 .work-detail-cell > * { position: sticky; inset-inline-start: 0; inline-size: 100cqi; padding-inline: calc(var(--mya-space-3) + 3px) var(--mya-space-3); }
 
+.work-row-button {
+  min-block-size: var(--mya-size-control); padding: 0; border: 0; background: transparent;
+  color: var(--mya-color-primary); font: inherit; font-weight: 600; text-align: start; cursor: pointer;
+}
+.work-row-button:hover { text-decoration: underline; }
+.work-text { overflow-wrap: break-word; }
+.work-code { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.work-external {
+  flex: none; max-block-size: 50%; overflow: auto; padding: var(--mya-space-3);
+  border: var(--mya-border-width) solid var(--mya-color-border); border-radius: var(--mya-radius-panel); background: var(--mya-color-surface);
+}
+.work-inset { inline-size: 100%; overflow: auto; border: 1px solid var(--mya-color-border); border-radius: var(--mya-radius-control); }
+.work-inset .work-table { min-inline-size: 35rem; }
+.work-inset .work-table > tbody > tr:last-child > * { border-block-end: 0; }
+.work-star button { min-inline-size: 2rem; min-block-size: var(--mya-size-control); color: var(--mya-color-primary); font-size: 1.125rem; cursor: pointer; }
+.work-star { inline-size: 2.5rem; padding-inline: 0; text-align: center; }
+
+/* Phần chi tiết chứng từ: thông tin, dòng hàng, tổng tiền, rồi tới nút. */
+.work-detail { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--mya-space-3); padding-block: var(--mya-space-3); }
+.work-detail-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--mya-space-2) var(--mya-space-3); }
+.work-detail-head :is(h2, h3) { font-size: 1rem; font-weight: 600; }
+.work-facts { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(11rem, 45%), 1fr)); gap: var(--mya-space-3) var(--mya-space-4); }
+:is(.work-facts, .work-totals) dt { color: var(--mya-color-text-muted); }
+.work-facts dt { font-size: 0.75rem; line-height: 1.3333; }
+.work-facts dd { margin: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
+.work-totals { justify-self: end; display: grid; gap: var(--mya-space-1); inline-size: min(100%, 20rem); }
+.work-totals > div { display: flex; justify-content: space-between; gap: var(--mya-space-4); }
+.work-totals dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.work-detail-search { max-inline-size: 20rem; }
+.work-detail-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--mya-space-2); padding-block-start: var(--mya-space-3); border-block-start: 1px solid var(--mya-color-border); }
+.work-detail-actions > .actions { display: contents; }
+.button.work-danger { order: 1; margin-inline-start: auto; color: var(--mya-color-error-text); }
+.button.work-danger:hover { background: var(--mya-color-error-surface); }
+
 @media (width >= 48rem) and (height >= 34rem) {
   .shell:has(> .content > .work-page) {
     display: grid;
@@ -108,6 +145,8 @@
   .work-bar .list-search { order: 1; flex-basis: 100%; max-inline-size: none; }
   .work-bar :is(.button, .list-search input) { min-block-size: var(--mya-size-action-prominent); }
   .work-bar .list-toolbar-icon-button { inline-size: var(--mya-size-action-prominent); }
+  .work-text { min-inline-size: 12rem; }
+  .work-inset .work-table { min-inline-size: 42rem; }
   .work-bar-actions { flex: 1 1 100%; margin-inline-start: 0; }
   .work-bar-actions > .button:not(.list-toolbar-icon-button) { flex: 1 1 auto; }
 }
