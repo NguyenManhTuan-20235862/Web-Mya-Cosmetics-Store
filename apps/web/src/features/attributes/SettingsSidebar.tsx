@@ -9,6 +9,7 @@ import { storeProfilePath } from '../store-profile/store-profile-path.js';
 import { goodsAttributesPath } from './attribute-catalog.js';
 
 const pages = [
+  { name:'Lịch sử thao tác',href:'/settings/audit' },
   { name: 'Thiết lập hàng hóa', href: '/settings/goods' },
   { name: 'Đơn vị tính', href: goodsUnitsPath },
   { name: 'Thuộc tính', href: goodsAttributesPath },
