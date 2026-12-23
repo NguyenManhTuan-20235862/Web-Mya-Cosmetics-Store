@@ -487,12 +487,63 @@ it('applies daily report owner and field access to read, totals, export and revo
   expect(out.statusCode,out.body).toBe(200);
   expect(out.body).not.toMatch(/giá vốn|lợi nhuận|0912345678/iu);
   expect((await call('POST',scoped+'/export',{format:'print'},staff)).statusCode).toBe(403);
+  // Positive rights must be tested as well as denial. Snapshots created under
+  // a prior permission set expire when grants change, even if the session remains.
+  await grant('report.daily.cash');
+  expect((await call('GET',scoped,undefined,staff)).statusCode).toBe(410);
+  const cash=await call('POST',resource,{...input,report:'DAILY_CASH'},staff);
+  expect(cash.statusCode,cash.body).toBe(201);
+  const cashRoute=resource+'/'+cash.json().id;
+  expect((await call('GET',cashRoute,undefined,staff)).statusCode).toBe(200);
+  expect((await call('POST',cashRoute+'/export',{format:'print'},staff)).statusCode).toBe(403);
+  await grant('report.daily.print');
+  expect((await call('GET',cashRoute,undefined,staff)).statusCode).toBe(410);
+  const printable=await call('POST',resource,input,staff);
+  expect(printable.statusCode,printable.body).toBe(201);
+  const printRoute=resource+'/'+printable.json().id;
+  const pdf=await call('POST',printRoute+'/export',{format:'print'},staff);
+  expect(pdf.statusCode,pdf.statusCode===200?'PDF generated':pdf.body).toBe(200);
+  expect(pdf.rawPayload.subarray(0,5).toString()).toBe('%PDF-');
+  expect(pdf.headers['content-type']).toContain('application/pdf');
+  expect(pdf.headers['content-disposition']).toMatch(/^inline;/u);
+  expect(await db.selectFrom('audit_logs').select(['actor_id','action']).where('entity_id','=',printable.json().id).execute())
+    .toEqual([{actor_id:staffId,action:'report.daily.export'}]);
+  await db.deleteFrom('user_permissions').where('user_id','=',staffId).where('permission_code','=','report.daily.print').execute();
+  expect((await call('GET',printRoute,undefined,staff)).statusCode).toBe(410);
+  const afterPrintRevoke=await call('POST',resource,input,staff);
+  expect(afterPrintRevoke.statusCode).toBe(201);
+  expect((await call('POST',resource+'/'+afterPrintRevoke.json().id+'/export',{format:'print'},staff)).statusCode).toBe(403);
+  await db.deleteFrom('user_permissions').where('user_id','=',staffId).where('permission_code','=','report.daily.cash').execute();
+  expect((await call('POST',resource,{...input,report:'DAILY_CASH'},staff)).statusCode).toBe(403);
   const logs=await db.selectFrom('audit_logs').select(['actor_id','action']).where('entity_id','=',goods.json().id).execute();
   expect(logs).toEqual([{actor_id:staffId,action:'report.daily.export'}]);
   await db.deleteFrom('user_permissions').where('user_id','=',staffId).where('permission_code','=','report.daily.view').execute();
   expect((await call('GET',scoped,undefined,staff)).statusCode).toBe(403);
   expect((await call('POST',scoped+'/export',{format:'csv'},staff)).statusCode).toBe(403);
 });
+
+it('persists exact line and document discounts; returns cumulative net without unlocking source prices',async()=>{
+  const discountProduct=(await db.insertInto('products').values({sku:'DISCOUNT-TEST',name:'Discount fixture',base_unit_id:unit,sale_price_vnd:'10000'}).returning('id').executeTakeFirstOrThrow()).id;
+  await db.transaction().execute(trx=>postStock(trx,{kind:'OPENING',warehouseId:warehouse,documentId:randomUUID()},[{lineId:randomUUID(),productId:discountProduct,quantityBase:4,unitCost:'2000'}]));
+  const discountStock=async()=>(await db.selectFrom('stock_balances').select('on_hand').where('product_id','=',discountProduct).executeTakeFirstOrThrow()).on_hand;
+  const request=sale({expectedTotalVnd:'26999',cashTenderVnd:'26999',documentDiscount:{kind:'AMOUNT',value:'1'},
+    lines:[{productId:discountProduct,unitId:unit,quantity:3,expectedFactor:1,expectedUnitPriceVnd:'10000',discount:{kind:'PERCENT',value:'10'}}]});
+  const baseline=await discountStock();
+  expect((await call('POST','/pos/checkout',{...request,expectedTotalVnd:'30000'})).statusCode).toBe(409);
+  expect(await discountStock()).toBe(baseline);
+  const result=await post('/pos/checkout',request);expect(await post('/pos/checkout',request)).toEqual(result);
+  expect(await funds(result.id)).toEqual(['26999']);
+  const detail=(await call('GET','/invoices/'+result.id)).json();
+  expect(detail).toMatchObject({totalVnd:'26999',lines:[{unitPriceVnd:'10000',netVnd:'26999'}]});
+  const id=detail.lines[0].id;
+  const values=['9000','8999','9000'];
+  for(const value of values)await post('/sales-returns',{invoiceId:result.id,requestId:randomUUID(),expectedValueVnd:value,
+    confirmedSellable:true,reason:'Discount fixture',lines:[{invoiceLineId:id,quantity:1}]});
+  expect(await discountStock()).toBe(baseline);
+  const row=(await sql<{net:string}>`select sum(rl.net_vnd)::text as net from sales_pos_return_lines rl where rl.invoice_line_id=${id}`.execute(db)).rows[0];
+  expect(row?.net).toBe('26999');
+});
+
 
 it('rolls back stock and money separately on posting failure and protects history from migration rollback',async()=>{
   const invoice=await post('/pos/checkout',sale());

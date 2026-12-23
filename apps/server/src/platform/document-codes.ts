@@ -2,7 +2,7 @@ import { sql, type Transaction } from 'kysely';
 import type { Schema } from './db.js';
 import { Problem } from './problem.js';
 
-type Prefix = 'SP' | 'PN' | 'THN' | 'KK' | 'DH' | 'HD' | 'TH' | 'VD' | 'PT' | 'PC' | 'KH' | 'NCC' | 'NV';
+type Prefix = 'SP' | 'PN' | 'THN' | 'KK' | 'DH' | 'HD' | 'TH' | 'VD' | 'PT' | 'PC' | 'KH' | 'NCC' | 'NV' | 'NCD';
 
 async function reserve(trx: Transaction<Schema>, prefix: Prefix, count: number) {
   const row = await trx.updateTable('document_counters')

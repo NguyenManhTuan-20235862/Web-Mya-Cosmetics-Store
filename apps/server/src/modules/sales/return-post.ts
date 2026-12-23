@@ -30,17 +30,20 @@ export async function verifiedReceipts(trx:DB,invoice:PosInvoice) {
   const cash=BigInt(invoice.cashVnd),bank=BigInt(invoice.bankVnd),debt=BigInt(invoice.originalDebtVnd);
   if(cash>0n&&invoice.cashId) expected.set(invoice.cashId,{amount:cash,method:'CASH'});
   if(bank>0n&&invoice.bankId) expected.set(invoice.bankId,{amount:bank,method:'BANK'});
-  const {rows}=await sql<{id:string;code:string;accountId:string;amountVnd:string;method:'CASH'|'BANK'}>`
-    select e.id,e.code,e.account_id as "accountId",e.amount_vnd::text as "amountVnd",a.kind as method
-    from cashbook_cash_entries e join cashbook_cash_accounts a on a.id=e.account_id
-    where e.invoice_id=${invoice.id} and e.amount_vnd>0
-      and (a.kind<>'CASH' or a.warehouse_id=${invoice.warehouseId})
-      and not exists(select 1 from cashbook_cash_entries v where v.reverses_id=e.id)
-    order by e.id`.execute(trx);
-  const {rows:[entryCount]}=await sql<{count:number}>`select count(*)::int as count from cashbook_cash_entries where invoice_id=${invoice.id}`.execute(trx);
-  if(entryCount!.count!==rows.length||(cash>0n)!==(invoice.cashId!==null)||(bank>0n)!==(invoice.bankId!==null)||
-     (cash>0n&&bank>0n&&invoice.cashId===invoice.bankId)||cash+bank+debt!==BigInt(invoice.totalVnd)||
-     rows.length!==expected.size||rows.some(r=>{
+  const {rows}=await sql<{id:string;code:string;accountId:string;amountVnd:string;method:'CASH'|'BANK';kind:string}>`
+    select e.id,e.code,s.account_id as "accountId",s.amount_vnd::text as "amountVnd",a.kind as method,s.source_kind as kind
+    from sales_pos_refund_sources s join cashbook_cash_entries e on e.id=s.receipt_id
+    join cashbook_cash_accounts a on a.id=s.account_id where s.invoice_id=${invoice.id} order by e.id`.execute(trx);
+  const direct=rows.filter(r=>r.kind==='DIRECT');
+  const deposit=rows.filter(r=>r.kind==='DEPOSIT').reduce((n,r)=>n+BigInt(r.amountVnd),0n);
+  const allocated=rows.filter(r=>r.kind==='DEBT_RECEIPT').reduce((n,r)=>n+BigInt(r.amountVnd),0n);
+  const {rows:[proof]}=await sql<{count:number;allocated:string}>`select
+    (select count(*)::int from cashbook_cash_entries where invoice_id=${invoice.id}) as count,
+    coalesce((select sum(amount_vnd) from customer_debt_allocations a where invoice_id=${invoice.id} and not exists(select 1 from customer_debt_receipt_reversals v where v.receipt_id=a.receipt_id)),0)::text as allocated`.execute(trx);
+  if(proof!.count!==direct.length||(cash>0n&&invoice.cashId===null)||(!invoice.bookingId&&(cash>0n)!==(invoice.cashId!==null))||
+     (bank>0n)!==(invoice.bankId!==null)||(cash>0n&&bank>0n&&invoice.cashId===invoice.bankId)||
+     cash+bank+debt+deposit!==BigInt(invoice.totalVnd)||deposit!==BigInt(invoice.depositVnd)||allocated!==BigInt(proof!.allocated)||allocated>debt||
+     new Set(rows.map(r=>r.id)).size!==rows.length||direct.length!==expected.size||direct.some(r=>{
        const leg=expected.get(r.accountId);
        return !leg||leg.amount!==BigInt(r.amountVnd)||leg.method!==r.method;
      })) throw new Problem(409,'SALES_RETURN_TENDER_UNVERIFIED','Khoản đã thu hoặc công nợ của hóa đơn không đối chiếu được.');
@@ -65,6 +68,7 @@ export function receiveSalesReturn(db:Kysely<Schema>,actor:string,input:Input) {
     // Legacy and new returns share a unique request key, but are never treated as interchangeable.
     const {rows:[legacy]}=await sql<{id:string}>`select id from sales_pos_returns where created_by=${actor} and request_id=${input.requestId}`.execute(trx);
     if(legacy) returnConflict();
+    await sql`select c.id from customers c join sales_pos_invoices i on i.customer_id=c.id where i.id=${input.invoiceId} for update of c`.execute(trx);
     const source=await posReturnSource(trx,input.invoiceId,true);
     const {invoice}=source;
     await verifiedReceipts(trx,invoice);
@@ -74,7 +78,14 @@ export function receiveSalesReturn(db:Kysely<Schema>,actor:string,input:Input) {
       select coalesce(sum(p.debt_offset_vnd),0)::text as "offset",
         coalesce(bool_or(p.return_id is null),false) as unverified
       from sales_pos_returns r left join sales_pos_return_postings p on p.return_id=r.id where r.invoice_id=${invoice.id}`.execute(trx);
-    const remainingDebt=BigInt(invoice.originalDebtVnd)-BigInt(prior!.offset);
+    const {rows:[paid]}=await sql<{allocated:string;unapplied:boolean}>`
+      select coalesce((select sum(amount_vnd) from customer_debt_allocations a where invoice_id=${invoice.id} and not exists(select 1 from customer_debt_receipt_reversals v where v.receipt_id=a.receipt_id)),0)::text as allocated,
+        exists(select 1 from customer_debt_receipts r where r.customer_id=${invoice.customerId}
+          and not exists(select 1 from customer_debt_receipt_reversals v where v.receipt_id=r.id)
+          and r.amount_vnd>coalesce((select sum(a.amount_vnd) from customer_debt_allocations a where a.receipt_id=r.id),0)) as unapplied
+    `.execute(trx);
+    if(paid!.unapplied) throw new Problem(409,'SALES_RETURN_UNAPPLIED_RECEIPT','Cần phân bổ khoản thu công nợ còn dư trước khi trả hàng.');
+    const remainingDebt=BigInt(invoice.originalDebtVnd)-BigInt(prior!.offset)-BigInt(paid!.allocated);
     if(remainingDebt<0n||prior!.unverified) throw new Problem(409,'SALES_RETURN_DEBT_UNVERIFIED','Lịch sử trả hoặc cấn nợ chưa đối chiếu được.');
     const debt=value<remainingDebt?value:remainingDebt;
     const due=value-debt;
@@ -84,10 +95,10 @@ export function receiveSalesReturn(db:Kysely<Schema>,actor:string,input:Input) {
     await postStock(trx,{kind:'SALES_RETURN',warehouseId:invoice.warehouseId,documentId:id,postedAt:at},posted);
     await sql`insert into sales_pos_returns(id,invoice_id,created_by,request_id,input_hash,reason,code,refund_vnd,completed_at)
       values(${id},${invoice.id},${actor},${input.requestId},${hash},${input.reason},${code},${String(value)},${at})`.execute(trx);
-    await sql`insert into sales_pos_return_lines(id,return_id,invoice_line_id,quantity,quantity_base,source_movement_id)
-      select x.id,${id},x.line,x.qty,x.base,x.source
-      from jsonb_to_recordset(${JSON.stringify(posted.map(l=>({id:l.lineId,line:l.invoiceLineId,qty:l.quantity,base:l.quantityBase,source:l.sourceMovementId})))}::jsonb)
-      as x(id uuid,line uuid,qty int,base int,source uuid)`.execute(trx);
+    await sql`insert into sales_pos_return_lines(id,return_id,invoice_line_id,quantity,quantity_base,source_movement_id,net_vnd)
+      select x.id,${id},x.line,x.qty,x.base,x.source,x.net
+      from jsonb_to_recordset(${JSON.stringify(posted.map(l=>({id:l.lineId,line:l.invoiceLineId,qty:l.quantity,base:l.quantityBase,source:l.sourceMovementId,net:l.netVnd})))}::jsonb)
+      as x(id uuid,line uuid,qty int,base int,source uuid,net numeric)`.execute(trx);
     await sql`insert into sales_pos_return_postings(return_id,debt_offset_vnd,refund_due_vnd)
       values(${id},${String(debt)},${String(due)})`.execute(trx);
     await trx.insertInto('audit_logs').values({actor_id:actor,entity_id:id,action:'sales_return.received',

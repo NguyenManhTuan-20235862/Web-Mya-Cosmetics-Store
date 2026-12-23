@@ -294,3 +294,67 @@ test('saves column order, reloads it, and restores defaults', async ({ page }) =
   await expect(page.getByRole('columnheader', { name: 'Tên nhà cung cấp', exact: true })).toBeVisible();
   await expect(page.getByRole('columnheader', { name: 'Email', exact: true })).toHaveCount(0);
 });
+
+
+test('SUP debt confirmation and DEC-PND-002 reference refund; cancel never records money',async({page})=>{
+ await setup(page);
+ await page.route('**/api/v1/session',route=>route.fulfill({json:{id:'s41',role:'ADMIN',permissions:[],displayName:'Kiểm thử',cashbookWorkspace:true}}));
+ let balance='100';
+ const writes:Record<string,unknown>[]=[];
+ const fund='00000000-0000-4000-8000-000000000021';
+ const ret='00000000-0000-4000-8000-000000000022';
+ await page.route('**/api/v1/supplier-finance*',route=>route.fulfill({json:{items:[{id:sample.id,grossVnd:'100',netVnd:'100',debtVnd:balance}],totals:{grossVnd:'100',netVnd:'100',debtVnd:balance},openingVerified:false}}));
+ await page.route('**/api/v1/suppliers/new/debt*',route=>{
+  if(route.request().method()==='POST'){
+   const body=route.request().postDataJSON();writes.push(body);
+   balance=body.kind==='PAYMENT'?String(BigInt(balance)-BigInt(body.amountVnd)):String(BigInt(balance)+BigInt(body.amountVnd));
+   return route.fulfill({json:{id:'op',code:'NCD1',balanceVnd:balance,cashEntryId:'cash'}});
+  }
+  return route.fulfill({json:{debtVnd:balance,grossVnd:'100',netVnd:'100',openingVerified:false,legacyUnverified:false,items:[],hasNext:false,
+   funds:[{id:fund,name:'Ngân hàng thử',kind:'BANK'}],refundSources:[{id:ret,code:'THN1',remainingVnd:'100'}]}});
+ });
+ await page.goto('/purchase/suppliers');
+ await supplier(page,'Mỹ phẩm A').click();
+ await page.getByRole('tab',{name:'Nợ cần trả NCC'}).click();
+ await expect(page.getByRole('region',{name:'Sổ công nợ nhà cung cấp'})).toContainText('Nợ ghi nhận: 100');
+ await page.getByRole('button',{name:'Thanh toán',exact:true}).click();
+ let form=page.getByRole('dialog',{name:'Thanh toán'});
+ await form.getByLabel('Số tiền (₫)').fill('101');await form.getByLabel('Quỹ thanh toán').selectOption(fund);
+ await form.getByLabel('Lý do / ghi chú').fill('Kiểm thử');
+ await expect(form.getByRole('button',{name:'Xác nhận'})).toBeDisabled();
+ await form.getByLabel('Số tiền (₫)').fill('30');
+ await expect(form.getByRole('button',{name:'Xác nhận'})).toBeEnabled();
+ await form.getByRole('button',{name:'Bỏ qua'}).click();expect(writes).toHaveLength(0);
+ await page.getByRole('button',{name:'Thanh toán',exact:true}).click();form=page.getByRole('dialog',{name:'Thanh toán'});
+ await form.getByLabel('Số tiền (₫)').fill('30');await form.getByLabel('Quỹ thanh toán').selectOption(fund);await form.getByLabel('Lý do / ghi chú').fill('Kiểm thử');
+ await form.getByRole('button',{name:'Xác nhận'}).click();await expect(form).toHaveCount(0);
+ expect(writes).toMatchObject([{kind:'PAYMENT',accountId:fund,amountVnd:'30',expectedDebtVnd:'100',confirmed:true}]);
+ balance='-25';
+ await page.getByRole('tab',{name:'Thông tin'}).click();await page.getByRole('tab',{name:'Nợ cần trả NCC'}).click();
+ await expect(page.getByRole('region',{name:'Sổ công nợ nhà cung cấp'})).toContainText('-25');
+ await page.getByRole('button',{name:'Nhận tiền NCC hoàn'}).click();form=page.getByRole('dialog',{name:'Nhận tiền NCC hoàn'});
+ await form.getByLabel('Số tiền (₫)').fill('25');await form.getByLabel('Quỹ thanh toán').selectOption(fund);await form.getByLabel('Lý do / ghi chú').fill('NCC hoàn');
+ await expect(form.getByRole('button',{name:'Xác nhận'})).toBeDisabled();await form.getByLabel('Phiếu trả tham chiếu').selectOption(ret);
+ await form.getByRole('button',{name:'Xác nhận'}).click();await expect(form).toHaveCount(0);
+ expect(writes[1]).toMatchObject({kind:'REFUND',purchaseReturnId:ret,accountId:fund,amountVnd:'25',expectedDebtVnd:'-25'});
+});
+
+
+test('151.4 supplier source repayment must be voided with reason and confirmation, legacy receipt payment is not voidable',async({page})=>{
+ await setup(page);
+ await page.route('**/api/v1/session',r=>r.fulfill({json:{id:'s41',role:'ADMIN',permissions:[],displayName:'Admin',cashbookWorkspace:true}}));
+ await page.route('**/api/v1/supplier-finance*',r=>r.fulfill({json:{items:[],totals:{grossVnd:'100',netVnd:'100',debtVnd:'50'},openingVerified:false}}));
+ const payments=[{id:'op1',kind:'PAYMENT',sourceId:'op1',sourceCode:'NCD1',cashEntryId:'PC1',amountVnd:'-30',balanceVnd:'50',postedAt:new Date().toISOString(),reason:'Thử',actorId:'Admin',voidable:true,cancelled:false},
+  {id:'op2',kind:'PAYMENT',sourceId:'receipt2',sourceCode:'PN1',cashEntryId:'PC2',amountVnd:'-20',balanceVnd:'80',postedAt:new Date().toISOString(),reason:null,actorId:'Admin',voidable:false,cancelled:false}];
+ const writes:Record<string,unknown>[]=[];
+ await page.route('**/api/v1/suppliers/new/debt*',r=>r.fulfill({json:{debtVnd:payments[0]!.cancelled?'80':'50',grossVnd:'100',netVnd:'100',openingVerified:false,legacyUnverified:false,items:payments,hasNext:false,funds:[],refundSources:[]}}));
+ await page.route('**/api/v1/suppliers/new/debt/op1/void',r=>{writes.push(r.request().postDataJSON());payments[0]!.cancelled=true;payments[0]!.voidable=false;return r.fulfill({json:{id:'reverse',code:'PT1',amountVnd:'30',accountId:'bank'}});});
+ await page.goto('/purchase/suppliers');await supplier(page,'Mỹ phẩm A').click();await page.getByRole('tab',{name:'Nợ cần trả NCC'}).click();
+ const action=page.getByRole('button',{name:'Hủy thanh toán',exact:true});
+ await expect(action).toHaveCount(1);await action.click();
+ const dialog=page.getByRole('dialog',{name:'Hủy chứng từ trả nợ'});
+ await expect(dialog.getByRole('button',{name:'Xác nhận hủy'})).toBeDisabled();
+ await dialog.getByLabel('Lý do hủy').fill('Ghi nhầm');await dialog.getByRole('button',{name:'Xác nhận hủy'}).click();
+ await expect(dialog).toHaveCount(0);await expect(page.getByText('Đã hủy',{exact:true})).toBeVisible();
+ expect(writes).toMatchObject([{reason:'Ghi nhầm',confirmed:true}]);
+});

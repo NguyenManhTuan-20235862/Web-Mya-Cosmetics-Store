@@ -1,3 +1,4 @@
+import { SupplierDebt, debtMoney } from './SupplierDebt.js';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '@mya/api-client';
 import { useSearchParams } from 'react-router';
@@ -28,8 +29,8 @@ function Line({ term, value }: { term: string; value?: string | null | undefined
   return <div><dt>{term}</dt><dd>{value || '—'}</dd></div>;
 }
 
-function SupplierDetails({ id, accountId, keys, canManage, canViewReceipts, canViewReturns, onEdit, sectionId }: {
-  id: string; accountId: string; keys: SupplierKeys; canManage: boolean; canViewReceipts: boolean; canViewReturns: boolean; sectionId: string;
+function SupplierDetails({ id, accountId, keys, canManage, canViewReceipts, canViewReturns, debtEnabled, onEdit, sectionId }: {
+  id: string; accountId: string; keys: SupplierKeys; canManage: boolean; canViewReceipts: boolean; canViewReturns: boolean; debtEnabled:boolean; sectionId: string;
   onEdit: (record: Supplier, invoice: boolean, opener: HTMLElement) => void;
 }) {
   const detail = useQuery({
@@ -90,14 +91,14 @@ function SupplierDetails({ id, accountId, keys, canManage, canViewReceipts, canV
         : <p className="supplier-state">Bạn không có quyền xem lịch sử phiếu nhập.</p>)}
     </div>
     <div role="tabpanel" id={panelId(2)} aria-labelledby={tabId(2)} hidden={tab !== 2} tabIndex={0}>
-      <p className="supplier-state">{canManage
+      {tab===2&&debtEnabled?<SupplierDebt id={id} accountId={accountId}/>:<p className="supplier-state">{canManage
         ? 'Chưa có sổ công nợ nhà cung cấp được kết nối.'
-        : 'Chưa hỗ trợ xem công nợ theo quyền của bạn.'}</p>
+        : 'Chưa hỗ trợ xem công nợ theo quyền của bạn.'}</p>}
     </div>
   </section>;
 }
 
-export function Suppliers({ accountId, canManage, canViewReceipts, canViewReturns }: { accountId: string; canManage: boolean; canViewReceipts: boolean; canViewReturns: boolean }) {
+export function Suppliers({ accountId, canManage, canViewReceipts, canViewReturns, debtEnabled=false }: { accountId: string; canManage: boolean; canViewReceipts: boolean; canViewReturns: boolean; debtEnabled?:boolean }) {
   const cache = useQueryClient();
   const [params, setParams] = useSearchParams();
   const profile = params.get('profile');
@@ -126,12 +127,16 @@ export function Suppliers({ accountId, canManage, canViewReceipts, canViewReturn
   const [groupOpen, setGroupOpen] = useState(false);
   const [announcement, setAnnouncement] = useState('');
 
+  const [from,setFrom]=useState(''),[to,setTo]=useState('');
   const filter = { page, pageSize, ...(quick && { q: quick }), ...(canManage && notes && { notes }), ...(groupId && { groupId }) };
   const list = useQuery({
     queryKey: keys.list(filter), retry: false,
     queryFn: async ({ signal }) => supplierResult(await api.GET('/api/v1/suppliers', { params: { query: filter }, signal }),
       'Không tải được danh sách nhà cung cấp.'),
   });
+  const finance=useQuery({queryKey:['supplier-finance',accountId,filter,from,to],enabled:debtEnabled&&(!from||!to||from<=to),retry:false,
+    queryFn:async({signal})=>supplierResult(await api.GET('/api/v1/supplier-finance',{params:{query:{...filter,...(from?{from}:{}),...(to?{to}:{})}},signal}),'Không tải được số mua và công nợ.')});
+  const financeRows=new Map(finance.data?.items.map(row=>[row.id,row]));
   useEffect(() => {
     const timer = window.setTimeout(() => {
       const text = cleanSearch(draftQuick);
@@ -170,7 +175,7 @@ export function Suppliers({ accountId, canManage, canViewReceipts, canViewReturn
   const items = list.isError || quickPending ? [] : list.data?.items ?? [];
   const total = list.data?.total ?? 0;
   const pages = Math.min(10_000, Math.max(1, Math.ceil(total / pageSize)));
-  const columns = visible.length + (canManage ? 1 : 0);
+  const columns = visible.length + (canManage ? 1 : 0)+(debtEnabled?3:0);
   const allMarked = items.length > 0 && items.every(row => marked.has(row.id));
   const markedOnPage = items.some(row => marked.has(row.id));
   const filtered = { ...(quick && { q: quick }), ...(notes && { notes }), ...(groupId && { groupId }) };
@@ -200,7 +205,7 @@ export function Suppliers({ accountId, canManage, canViewReceipts, canViewReturn
         const next = new URLSearchParams(previous); next.delete('profile'); return next;
       }, { replace: true })}>Đóng hồ sơ</button>
       <SupplierDetails id={externalProfile} accountId={accountId} keys={keys} canManage={canManage}
-        canViewReceipts={canViewReceipts} canViewReturns={canViewReturns} sectionId={baseId + '-external'}
+        canViewReceipts={canViewReceipts} canViewReturns={canViewReturns} debtEnabled={debtEnabled} sectionId={baseId + '-external'}
         onEdit={(record, invoiceFocus, opener) => { setAnnouncement(''); setEditor({ record, invoiceFocus, opener }); }} />
     </section>}
     <div className="supplier-layout">
@@ -261,6 +266,12 @@ export function Suppliers({ accountId, canManage, canViewReceipts, canViewReturn
           <span>Đang lọc theo ghi chú</span>
           <button className="button secondary" type="button" onClick={() => { setNotes(''); setDraftNotes(''); resetPage(); }}>Bỏ lọc ghi chú</button>
         </div>}
+        {debtEnabled&&<div className="supplier-actions">
+          <label>Từ ngày mua<input type="date" value={from} onChange={e=>setFrom(e.target.value)}/></label>
+          <label>Đến ngày mua<input type="date" value={to} onChange={e=>setTo(e.target.value)}/></label>
+          {finance.data&&<p>Tổng lọc: mua {debtMoney(finance.data.totals.grossVnd)} · mua ròng {debtMoney(finance.data.totals.netVnd)} · nợ ghi nhận {debtMoney(finance.data.totals.debtVnd)}</p>}
+          <p>Chưa đối soát số dư đầu kỳ.</p>{finance.isError&&<p role="alert">{finance.error.message}</p>}
+        </div>}
         <p role="status" className={announcement ? 'supplier-announcement' : 'sr-only'}>{announcement}</p>
         {quickPending || list.isPending ? <p className="supplier-state" role="status">Đang tải nhà cung cấp…</p> :
           list.isError ? <Retry error={list.error} onRetry={() => void list.refetch()} /> :
@@ -272,7 +283,7 @@ export function Suppliers({ accountId, canManage, canViewReceipts, canViewReturn
                     aria-label="Chọn tất cả dòng trên trang" checked={allMarked}
                     ref={node => { if (node) node.indeterminate = markedOnPage && !allMarked; }}
                     disabled={!items.length || (!allMarked && marked.size === limit)} onChange={markPage} /></th>}
-                  {visible.map(column => <th key={column} scope="col">{columnLabels[column]}</th>)}
+                  {visible.map(column => <th key={column} scope="col">{columnLabels[column]}</th>)}{debtEnabled&&<><th>Tổng mua</th><th>Mua trừ trả hàng</th><th>Nợ ghi nhận</th></>}
                 </tr></thead>
                 <tbody>{items.map(row => {
                   const open = selected === row.id;
@@ -300,9 +311,10 @@ export function Suppliers({ accountId, canManage, canViewReceipts, canViewReturn
                         : <td key={column} className={column === 'code' && row.code ? 'supplier-code' : undefined}>
                           {columnValue(row, column)}
                         </td>)}
+                      {debtEnabled&&<>{(['grossVnd','netVnd','debtVnd'] as const).map(field=><td key={field}>{financeRows.has(row.id)?debtMoney(financeRows.get(row.id)![field]):'—'}</td>)}</>}
                     </tr>
                     {open && <tr><td colSpan={columns} className="supplier-detail-cell">
-                      <SupplierDetails id={row.id} accountId={accountId} keys={keys} canManage={canManage} canViewReceipts={canViewReceipts} canViewReturns={canViewReturns} sectionId={detailId}
+                      <SupplierDetails id={row.id} accountId={accountId} keys={keys} canManage={canManage} canViewReceipts={canViewReceipts} canViewReturns={canViewReturns} debtEnabled={debtEnabled} sectionId={detailId}
                         onEdit={(record, invoiceFocus, opener) => { setAnnouncement(''); setEditor({ record, invoiceFocus, opener }); }} />
                     </td></tr>}
                   </Fragment>;

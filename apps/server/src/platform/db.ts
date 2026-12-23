@@ -49,7 +49,7 @@ export interface Schema {
     content_type: string; byte_size: number; position: Generated<number | null>; ready: Generated<boolean>;
     expires_at: Date | null; cleanup_lease_until: Generated<Date | null> };
   sale_price_lists: { id: Generated<string>; name: string; active: Generated<boolean>; starts_at: Date; ends_at: Date;
-    created_by: string; created_at: Timestamp };
+    created_by: string; created_at: Timestamp; formula: ColumnType<unknown | null, string | null | undefined, string | null> };
   sale_price_overrides: { price_list_id: string; product_id: string; unit_id: string; price_vnd: string };
   product_groups: { id: Generated<string>; name: string; created_at: Timestamp };
   categories: { id: Generated<string>; name: string; parent_id: Generated<string | null>; sort_order: Generated<number> };
@@ -102,6 +102,8 @@ export interface Schema {
     note: Generated<string>; net_minor: Generated<string | null>; stock_unit_cost: Generated<string | null> };
   supplier_receipt_debt_entries: { id: Generated<string>; supplier_id: string; receipt_id: string;
     kind: 'PAYABLE' | 'PAYMENT'; amount_vnd: string; cash_entry_id: string | null; posted_at: Timestamp; actor_id: string };
+  receipt_last_purchase_costs: { warehouse_id: string; product_id: string; receipt_id: string; quantity_base: number;
+    net_vnd: string; cost: string; posted_at: Date };
   supplier_purchase_return_debt_entries: { return_id: string; supplier_id: string; receipt_id: string; amount_vnd: string; actor_id: string; posted_at: Date };
   stock_movements: { id: Generated<string>; warehouse_id: string; product_id: string; receipt_line_id: string | null;
     kind: StockMovementKind; document_type: string; document_id: string; line_id: string; balance_version: number;
@@ -110,6 +112,10 @@ export interface Schema {
   inventory_posts: { kind: StockMovementKind; document_id: string; warehouse_id: string; input_hash: string;
     result: ColumnType<unknown, string | null | undefined, string> };
   inventory_post_requests: { actor_id: string; kind: StockMovementKind; request_key: string; document_id: string };
+  print_documents: { id: Generated<string>; kind: import('../modules/documents/print-pdf.js').PrintKind;
+    source_id: string; source_version: number; format: 'A4' | 'K80'; snapshot: Json; brand_logo_asset_id: Generated<string | null>;
+    status: Generated<'PENDING' | 'RUNNING' | 'READY' | 'FAILED'>; attempts: Generated<number>; run_at: Timestamp;
+    lease_until: Generated<Date | null>; claim_token: Generated<string | null>; object_key: Generated<string | null>; sha256: Generated<string | null>; created_at: Timestamp };
   documents: { id: Generated<string>; receipt_id: Generated<string | null>; purchase_return_id: Generated<string | null>;
     brand_logo_asset_id: Generated<string | null>; staff_object_key: Generated<string | null>; snapshot: Json; status: 'PENDING' | 'READY' | 'FAILED'; object_key: string | null; sha256: string | null; created_at: Timestamp };
   jobs: { id: Generated<string>; document_id: string; status: 'PENDING' | 'RUNNING' | 'DONE' | 'FAILED'; attempts: Generated<number>; run_at: Timestamp; lease_until: Date | null; claim_token: string | null; last_error: string | null };

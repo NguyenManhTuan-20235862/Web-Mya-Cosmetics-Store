@@ -1,3 +1,7 @@
+import {invoicePaymentsInput,paymentTotal,prepareInvoicePayments,postInvoicePayments} from './invoice-payments.js';
+import {allocateDeliveryDeposits,availableDepositAmount,bookingDeposits} from '../cashbook/booking-deposits.js';
+import {type SalesPricingSnapshot} from '../../platform/sales-pricing.js';
+import {priceSalesDocument,salesDiscountInput} from '../../platform/sales-pricing.js';
 import {createHash,randomUUID} from 'node:crypto';
 import {sql,type Kysely,type Transaction} from 'kysely';
 import {z} from 'zod';
@@ -16,7 +20,8 @@ export const confirmation=z.literal(true);
 export const deliveryInput=z.strictObject({requestId:uuid,warehouseId:uuid,customerId:uuid,priceListId:uuid.optional(),
   recipient:textValue(120),phone:z.string().trim().regex(/^\+?[0-9]{7,15}$/u),address:textValue(400),
   expectedAt:z.iso.datetime({offset:true}).optional(),shippingVnd:vnd,expectedTotalVnd:vnd,confirmed:confirmation,
-  lines:posCheckoutInput.shape.lines});
+  payments:invoicePaymentsInput.optional(),confirmedReceived:confirmation.optional(),bookingId:uuid.optional(),expectedBookingVersion:version.optional(),documentDiscount:salesDiscountInput.optional(),lines:posCheckoutInput.shape.lines})
+  .refine(i=>Boolean(i.bookingId)===Boolean(i.expectedBookingVersion)&&Boolean(i.payments)===Boolean(i.confirmedReceived));
 export const settingsInput=z.strictObject({expectedVersion:version,defaultDelivery:z.boolean()});
 const conflict=()=>new Problem(409,'DELIVERY_REPLAY_MISMATCH','Mã yêu cầu đã ghi nội dung khác.');
 export const digest=(data:unknown)=>createHash('sha256').update(JSON.stringify(data)).digest('hex');
@@ -39,10 +44,12 @@ export async function updateDeliverySettings(db:Kysely<Schema>,actorId:string,in
   });
 }
 export async function createDeliveryInvoice(db:Kysely<Schema>,actorId:string,input:z.infer<typeof deliveryInput>) {
-  const lines=[...input.lines].sort((a,b)=>(a.productId+'/'+a.unitId).localeCompare(b.productId+'/'+b.unitId));
+  const discounted=!!input.documentDiscount||input.lines.some(line=>line.discount);
+  const lines=discounted?input.lines:[...input.lines].sort((a,b)=>(a.productId+'/'+a.unitId).localeCompare(b.productId+'/'+b.unitId));
   const expectedAt=input.expectedAt?new Date(input.expectedAt):null;
+  const payments=[...(input.payments??[])].sort((a,b)=>a.accountId.localeCompare(b.accountId));
   const hash=digest([input.warehouseId,input.customerId,input.priceListId??null,input.recipient,input.phone,input.address,
-    expectedAt,input.shippingVnd,input.expectedTotalVnd,lines]);
+    expectedAt,input.shippingVnd,input.expectedTotalVnd,lines,...(discounted?[input.documentDiscount??null]:[]),...(input.bookingId?[input.bookingId,input.expectedBookingVersion]:[]),...(payments.length?[payments]:[])]);
   return db.transaction().execute(async trx=>{
     await requestLock(trx,'create',actorId,input.requestId);
     const {rows:[existing]}=await sql<{id:string;code:string;invoiceId:string;invoiceCode:string;hash:string}>`
@@ -53,9 +60,25 @@ export async function createDeliveryInvoice(db:Kysely<Schema>,actorId:string,inp
       if(previous!==hash)throw conflict();
       return result;
     }
+    let bookingPricing:SalesPricingSnapshot|null=null;
+    let bookingLines:Parameters<typeof priceAndLock>[1]|null=null;
+    if(input.bookingId){
+      const {rows:[booking]}=await sql<{status:string;version:number;customerId:string|null;origin:string|null;pricing:SalesPricingSnapshot|null}>`
+        select status,version,customer_id as "customerId",origin_order_code as origin,pricing_snapshot as pricing
+        from bookings where id=${input.bookingId} for update`.execute(trx);
+      if(!booking||booking.status!=='OPEN'||booking.version!==input.expectedBookingVersion||booking.customerId!==input.customerId||booking.origin!==null
+        ||discounted||input.priceListId)throw new Problem(409,'DELIVERY_BOOKING_CHANGED','Phiếu đặt đã thay đổi hoặc chưa hỗ trợ.');
+      const {rows}=await sql<{bookingLineId:string;productId:string;unitId:string;quantity:number;factor:number;sku:string;name:string;unitName:string;unitPriceVnd:string}>`
+        select id as "bookingLineId",product_id as "productId",unit_id as "unitId",quantity,unit_factor as factor,sku_snapshot as sku,
+          name_snapshot as name,unit_snapshot as "unitName",unit_price_vnd::text as "unitPriceVnd"
+        from booking_lines where booking_id=${input.bookingId} order by position for share`.execute(trx);
+      if(rows.length!==lines.length||rows.some(row=>!lines.some(l=>l.productId===row.productId&&l.unitId===row.unitId&&l.expectedFactor===row.factor&&l.quantity===row.quantity&&l.expectedUnitPriceVnd===row.unitPriceVnd)))
+        throw new Problem(409,'DELIVERY_BOOKING_CHANGED','Dòng hàng phiếu đặt đã thay đổi.');
+      bookingLines=rows;bookingPricing=booking.pricing;
+    }
     const customer=await lockActiveCustomer(trx,input.customerId,false);
     const list=input.priceListId?await currentPriceList(trx,input.priceListId,true):null;
-    const priced=await priceAndLock(trx,lines,input.warehouseId,list?.id);
+    const priced=await priceAndLock(trx,bookingLines??lines,input.warehouseId,list?.id);
     const requested=new Map<string,bigint>();
     for(const l of priced) requested.set(l.productId,(requested.get(l.productId)??0n)+BigInt(l.quantityBase));
     const balances=await trx.selectFrom('stock_balances').select(['product_id','on_hand']).where('warehouse_id','=',input.warehouseId)
@@ -64,25 +87,38 @@ export async function createDeliveryInvoice(db:Kysely<Schema>,actorId:string,inp
     if([...requested].some(([key,val])=>val>(stock.get(key)??0n))) {
       throw new Problem(409,'DELIVERY_STOCK_SHORT','Tồn hiện tại không đủ để lập hóa đơn giao hàng.');
     }
-    const goods=priced.reduce((sum,l)=>sum+BigInt(l.unitPriceVnd)*BigInt(l.quantity),0n),total=goods+BigInt(input.shippingVnd);
+    const pricing=priceSalesDocument(priced.map((line,index)=>({lineId:line.lineId,unitPriceVnd:line.unitPriceVnd,quantity:line.quantity,discount:bookingLines?bookingPricing?.lines.find(row=>row.lineId===line.productId)?.discount:lines[index]!.discount})),bookingLines?bookingPricing?.documentDiscount:input.documentDiscount);
+    const goods=BigInt(pricing.payableVnd),total=goods+BigInt(input.shippingVnd);
+    const deposits=input.bookingId?await bookingDeposits(trx,input.bookingId):[];
+    const deposit=availableDepositAmount(deposits);
+    if(deposit<0n||deposit>goods||(bookingPricing&&bookingPricing.payableVnd!==String(goods)))throw new Problem(409,'DELIVERY_BOOKING_CHANGED','Tiền hàng hoặc tiền cọc đã thay đổi.');
+    const prepaid=paymentTotal(payments);
+    if(prepaid+deposit>total)throw new Problem(422,'DELIVERY_PREPAYMENT_EXCESS','Tiền đã nhận vượt tổng tiền còn phải trả.');
     if(String(total)!==input.expectedTotalVnd)throw new Problem(409,'DELIVERY_TOTAL_CHANGED','Tổng tiền đã thay đổi.');
+    const accounts=await prepareInvoicePayments(trx,input.warehouseId,payments);
     const invoiceId=randomUUID(),id=randomUUID(),at=new Date();
     const invoiceCode=await nextDocumentCode(trx,'HD'),code=await nextDocumentCode(trx,'VD');
     await sql`insert into delivery_invoices(id,code,warehouse_id,customer_id,customer_code,customer_name,created_by,
-      request_id,input_hash,created_at,goods_vnd,shipping_vnd,total_vnd,cod_vnd,status)
+      request_id,input_hash,created_at,goods_vnd,shipping_vnd,total_vnd,cod_vnd,status,pricing_snapshot,booking_id,deposit_vnd,prepaid_vnd)
       values(${invoiceId},${invoiceCode},${input.warehouseId},${customer.id},${customer.code},${customer.name},${actorId},
-        ${input.requestId},${hash},${at},${String(goods)},${input.shippingVnd},${String(total)},${String(total)},'PROCESSING')`.execute(trx);
+        ${input.requestId},${hash},${at},${String(goods)},${input.shippingVnd},${String(total)},${String(total-deposit-prepaid)},'PROCESSING',${JSON.stringify(pricing)}::jsonb,${input.bookingId??null},${String(deposit)},${String(prepaid)})`.execute(trx);
     await sql`insert into shipments(id,invoice_id,code,state,recipient,phone,address,created_at,expected_at)
       values(${id},${invoiceId},${code},'PENDING',${input.recipient},${input.phone},${input.address},${at},${expectedAt})`.execute(trx);
     for(const l of priced) {
-      await sql`insert into delivery_invoice_lines(id,invoice_id,product_id,unit_id,sku,name,unit_name,factor,quantity,quantity_base,unit_price_vnd)
-        values(${l.lineId},${invoiceId},${l.productId},${l.unitId},${l.sku},${l.name},${l.unitName},${l.factor},${l.quantity},${l.quantityBase},${l.unitPriceVnd})`.execute(trx);
+      await sql`insert into delivery_invoice_lines(id,invoice_id,product_id,unit_id,sku,name,unit_name,factor,quantity,quantity_base,unit_price_vnd,net_vnd)
+        values(${l.lineId},${invoiceId},${l.productId},${l.unitId},${l.sku},${l.name},${l.unitName},${l.factor},${l.quantity},${l.quantityBase},${l.unitPriceVnd},${pricing.lines.find(row=>row.lineId===l.lineId)!.netVnd})`.execute(trx);
       await trx.updateTable('product_units').set({used:true}).where('product_id','=',l.productId).where('unit_id','=',l.unitId).execute();
     }
+    if(input.bookingId){
+      await allocateDeliveryDeposits(trx,actorId,input.bookingId,invoiceId,at,deposits);
+      await sql`update bookings set status='COMPLETED',completed_delivery_invoice_id=${invoiceId},version=version+1 where id=${input.bookingId}`.execute(trx);
+      await trx.insertInto('audit_logs').values({actor_id:actorId,entity_id:input.bookingId,action:'booking.delivery_completed',details:JSON.stringify({invoiceId,depositVnd:String(deposit)})}).execute();
+    }
+    const prepaidVouchers=await postInvoicePayments(trx,actorId,invoiceId,at,payments,accounts);
     await sql`insert into shipment_events(shipment_id,actor_id,request_id,input_hash,version,to_state,at)
       values(${id},${actorId},${input.requestId},${hash},1,'PENDING',${at})`.execute(trx);
     await trx.insertInto('audit_logs').values({actor_id:actorId,entity_id:id,action:'delivery.invoice_created',
-      details:JSON.stringify({invoiceId,invoiceCode,code,totalVnd:String(total)})}).execute();
+      details:JSON.stringify({invoiceId,invoiceCode,code,totalVnd:String(total),prepaidVnd:String(prepaid),prepaidVouchers})}).execute();
     return {id,code,invoiceId,invoiceCode};
   });
 }

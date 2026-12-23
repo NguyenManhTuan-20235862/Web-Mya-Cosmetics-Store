@@ -4,10 +4,9 @@ import type { Schema } from '../../platform/db.js';
 import { Problem } from '../../platform/problem.js';
 import { auditCash, cashBalance, cashId, cashOperation, cashText, cashVersion, type CashTrx } from './operations.js';
 
-// Internal picker codes, not an exhaustive bank directory or external verification.
-const banks = ['ACB','AGRIBANK','BIDV','MB','SACOMBANK','TECHCOMBANK','TPBANK','VPBANK','VCB','VIETINBANK'] as const;
+// No approved bank directory yet. Codes are internal labels entered by Admin; existing accounts offer suggestions only.
 const name = cashText(120).refine(v => v.length > 0);
-const bank = { bankCode: z.enum(banks), bankNumber: z.string().trim().regex(/^[0-9]{4,34}$/u), holder: name };
+const bank = { bankCode: z.string().trim().toUpperCase().regex(/^[A-Z0-9]{2,18}$/u), bankNumber: z.string().trim().regex(/^[0-9]{4,34}$/u), holder: name };
 export const createFundInput = z.discriminatedUnion('kind', [
   z.strictObject({ requestId: cashId, kind: z.literal('CASH'), name, warehouseId: cashId, note: cashText(500) }),
   z.strictObject({ requestId: cashId, kind: z.literal('BANK'), name, ...bank, note: cashText(500), isDefault: z.boolean() }),
@@ -25,7 +24,7 @@ export async function listFundSettings(db: Kysely<Schema>) {
     sql<Account>`select ${fields} from cashbook_cash_accounts order by created_at desc nulls last,id`.execute(db),
     db.selectFrom('warehouses').select(['id','name']).where('active','=',true).orderBy('name').execute(),
   ]);
-  return { accounts: accounts.rows, warehouses, banks: [...banks] };
+  return { accounts: accounts.rows, warehouses, banks: [...new Set(accounts.rows.flatMap(row=>row.bankCode?[row.bankCode]:[]))].sort() };
 }
 async function lockedSettings(trx: CashTrx) {
   await sql`select pg_advisory_xact_lock(hashtextextended('mya:cashbook:settings',0))`.execute(trx);
@@ -93,7 +92,8 @@ export async function updateFund(db: Kysely<Schema>, actor: string, id: string, 
       const {rows:[deposit]}=await sql<{pending:boolean}>`select exists(select 1 from cashbook_cash_entries d
         join bookings b on b.id=d.booking_id where d.account_id=${id} and d.entry_kind='DEPOSIT' and b.status='OPEN'
         and d.amount_vnd+coalesce((select sum(r.amount_vnd) from cashbook_cash_entries r where r.refunds_id=d.id),0)
-        -coalesce((select x.amount_vnd from cashbook_deposit_allocations x where x.receipt_id=d.id),0)>0) as pending`.execute(trx);
+        -coalesce((select x.amount_vnd from cashbook_deposit_allocations x where x.receipt_id=d.id),0)
+        -coalesce((select x.amount_vnd from cashbook_delivery_deposit_allocations x where x.receipt_id=d.id and x.released_at is null),0)>0) as pending`.execute(trx);
       if (deposit?.pending) throw new Problem(409,'CASH_ACCOUNT_PENDING_DEPOSIT','Quỹ còn phiếu đặt có cọc chưa xử lý.');
     }
     if (input.isDefault) await clearDefault(trx, actor,id);

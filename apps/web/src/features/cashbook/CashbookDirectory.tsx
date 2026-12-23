@@ -1,3 +1,4 @@
+import {PrintSnapshotLinks} from '../common-files/PrintSnapshotLinks.js';
 import { CashbookReconciliation } from './CashbookReconciliation.js';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
@@ -7,7 +8,7 @@ import { CashbookMovementForm, CashbookVoidForm } from './CashbookWorkflow.js';
 import { formatVnd } from './cashbook-request.js';
 
 export const cashbookPath = '/cashbook';
-const sourceNames: Record<string,string> = { POS_INVOICE:'Hóa đơn POS',POS_RETURN:'Trả hàng POS',PURCHASE_RECEIPT:'Phiếu nhập',MANUAL:'Lập tay',TRANSFER:'Chuyển quỹ',REVERSAL:'Đảo phiếu',DEPOSIT:'Cọc Phiếu đặt',DEPOSIT_REFUND:'Hoàn cọc Phiếu đặt',DELIVERY_COD:'Thu COD vận đơn',DELIVERY_COD_FEE:'Phí hãng đã trừ' };
+const sourceNames: Record<string,string> = { CUSTOMER_DEBT_RECEIPT:'Thu nợ khách hàng',SUPPLIER_PAYMENT:'Trả nợ nhà cung cấp',SUPPLIER_REFUND:'Nhận tiền NCC hoàn', POS_INVOICE:'Hóa đơn POS',POS_RETURN:'Trả hàng POS',PURCHASE_RECEIPT:'Phiếu nhập',MANUAL:'Lập tay',TRANSFER:'Chuyển quỹ',REVERSAL:'Đảo phiếu',DEPOSIT:'Cọc Phiếu đặt',DEPOSIT_REFUND:'Hoàn cọc Phiếu đặt',DELIVERY_SALES_REFUND:'Hoàn hàng giao',DELIVERY_INVOICE_PAYMENT:'Thu hóa đơn giao hàng',DELIVERY_INVOICE_REFUND:'Hoàn tiền hủy hóa đơn giao hàng',DELIVERY_COD:'Thu COD vận đơn',DELIVERY_COD_FEE:'Phí hãng đã trừ' };
 const dateTime = new Intl.DateTimeFormat('vi-VN',{timeZone:'Asia/Ho_Chi_Minh',dateStyle:'short',timeStyle:'short'});
 const filters = {q:'',from:'',to:'',accountId:'',direction:''};
 const size = 20;
@@ -75,14 +76,14 @@ export function CashbookDirectory() {
     {id && <section aria-label="Chi tiết phiếu">
       {detail.isPending && <p role="status">Đang tải chi tiết…</p>}
       {detail.error && <p role="alert">{detail.error.message}</p>}
-      {detail.data && <><h2>Phiếu {detail.data.code}</h2>
+      {detail.data && <><h2>Phiếu {detail.data.code}</h2><PrintSnapshotLinks kind={BigInt(detail.data.amountVnd)>0n?'CASH_RECEIPT':'CASH_PAYMENT'} id={detail.data.id} />
         <p>{sourceNames[detail.data.sourceKind]??detail.data.sourceKind}: {detail.data.sourceCode??'Không có mã nguồn'}</p>
         <p>{detail.data.accountName} · {formatVnd(detail.data.amountVnd)}</p>
         {!detail.data.hasAccountSnapshot && <p>Tên quỹ trên chứng từ cũ được đối chiếu theo danh mục hiện tại.</p>}
         {detail.data.counterparty && <p>Người nộp/nhận: {detail.data.counterparty}</p>}
         {detail.data.note && <p>Diễn giải: {detail.data.note}</p>}
         {detail.data.cancelled && <p>Đã hủy qua bút toán đảo.</p>}
-        {!detail.data.cancelled && ['MANUAL','TRANSFER'].includes(detail.data.sourceKind) && <CashbookVoidForm key={detail.data.id} id={detail.data.sourceKind==='TRANSFER'?detail.data.sourceId:detail.data.id} transfer={detail.data.sourceKind==='TRANSFER'} />}</>}
+        {!detail.data.cancelled && ['MANUAL','TRANSFER','SUPPLIER_REFUND','CUSTOMER_DEBT_RECEIPT'].includes(detail.data.sourceKind) && <CashbookVoidForm key={detail.data.id} id={detail.data.sourceKind==='TRANSFER'?detail.data.sourceId:detail.data.id} transfer={detail.data.sourceKind==='TRANSFER'} />}</>}
     </section>}
   </main>;
 }

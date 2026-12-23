@@ -1,3 +1,13 @@
+import {up as deliveryFinancialReturns,down as rollbackDeliveryFinancialReturns} from '../../migrations/086-delivery-financial-returns.js';
+import {up as deliveryPrepayments,down as rollbackDeliveryPrepayments} from '../../migrations/089-delivery-prepayments.js';
+import { up as customerDebtReversals, down as rollbackCustomerDebtReversals } from '../../migrations/090-customer-debt-reversals.js';
+import {up as salesPricing,down as rollbackSalesPricing} from '../../migrations/080-sales-pricing.js';
+import { up as posRefundSources, down as rollbackPosRefundSources } from '../../migrations/083-pos-refund-sources.js';
+import { up as customerDebt, down as rollbackCustomerDebt } from '../../migrations/071-customer-debt.js';
+import {up as supplierDebtReversals,down as rollbackSupplierDebtReversals} from '../../migrations/082-supplier-debt-reversals.js';
+import { up as staffCounterPermissions, down as rollbackStaffCounterPermissions } from '../../migrations/084-staff-counter-permissions.js';
+import { up as supplierDebtRefund, down as rollbackSupplierDebtRefund } from '../../migrations/068-supplier-debt-refund.js';
+import { up as supplierDebtLedger, down as rollbackSupplierDebtLedger } from '../../migrations/067-supplier-debt-ledger.js';
 import { up as bookingDeposits, down as rollbackBookingDeposits } from '../../migrations/051-cashbook-booking-deposits.js';
 import { up as cashbookVouchers, down as rollbackCashbookVouchers } from '../../migrations/050-cashbook-vouchers.js';
 import { up as cashbookAccounts, down as rollbackCashbookAccounts } from '../../migrations/049-cashbook-accounts.js';
@@ -56,6 +66,9 @@ import { up as customerAddresses, down as rollbackCustomerAddresses } from '../.
 import { up as bookingPosCustomer, down as rollbackBookingPosCustomer } from '../../migrations/048-booking-pos-customer.js';
 import {up as dailyReportPermissions,down as rollbackDailyReportPermissions} from '../../migrations/064-daily-report-permissions.js';
 import {up as catalogSearchIndexes,down as rollbackCatalogSearchIndexes} from '../../migrations/065-catalog-search-trgm.js';
+import {up as balancedStocktakeGuard,down as rollbackBalancedStocktakeGuard} from '../../migrations/066-stocktake-balanced-immutable.js';
+import { up as priceListFormula, down as rollbackPriceListFormula } from '../../migrations/069-price-list-formula.js';
+import {up as auditLogIndexes,down as rollbackAuditLogIndexes} from '../../migrations/070-audit-log-indexes.js';
 import {up as employeeStatus,down as rollbackEmployeeStatus} from '../../migrations/063-employee-status-requests.js';
 import {up as employeeAccess,down as rollbackEmployeeAccess} from '../../migrations/062-employee-account-access.js';
 import {up as employeeProfile,down as rollbackEmployeeProfile} from '../../migrations/061-employee-profile.js';
@@ -71,6 +84,10 @@ import { up as posSnapshot, down as rollbackPosSnapshot } from '../../migrations
 import { up as bookingEdits, down as rollbackBookingEdits } from '../../migrations/047-booking-edit.js';
 import { up as customerSettings, down as rollbackCustomerSettings } from '../../migrations/045-customer-settings.js';
 import { up as bookingCustomer, down as rollbackBookingCustomer } from '../../migrations/046-booking-customer.js';
+
+import {up as shipmentAssignment,down as rollbackShipmentAssignment} from '../../migrations/081-shipment-assignment.js';
+import {up as printDocuments,down as rollbackPrintDocuments} from '../../migrations/085-print-documents.js';
+import {up as printSourceRevisions,down as rollbackPrintSourceRevisions} from '../../migrations/088-print-source-revisions.js';
 
 export const migrations = {
   '001_initial': { up: initial },
@@ -137,6 +154,22 @@ export const migrations = {
   '063_employee_status_requests': { up: employeeStatus, down: rollbackEmployeeStatus },
   '064_daily_report_permissions': { up: dailyReportPermissions, down: rollbackDailyReportPermissions },
   '065_catalog_search_trgm': { up: catalogSearchIndexes, down: rollbackCatalogSearchIndexes },
+  '066_stocktake_balanced_immutable': { up: balancedStocktakeGuard, down: rollbackBalancedStocktakeGuard },
+  '067_supplier_debt_ledger': { up: supplierDebtLedger, down: rollbackSupplierDebtLedger },
+  '068_supplier_debt_refund': { up: supplierDebtRefund, down: rollbackSupplierDebtRefund },
+  '069_price_list_formula': { up: priceListFormula, down: rollbackPriceListFormula },
+  '070_audit_log_indexes': { up: auditLogIndexes, down: rollbackAuditLogIndexes },
+  '071_customer_debt': { up: customerDebt, down: rollbackCustomerDebt },
+  '080_sales_pricing': {up:salesPricing,down:rollbackSalesPricing},
+  '081_shipment_assignment': {up:shipmentAssignment,down:rollbackShipmentAssignment},
+  '082_supplier_debt_reversals': { up: supplierDebtReversals, down: rollbackSupplierDebtReversals },
+  '083_pos_refund_sources': { up: posRefundSources, down: rollbackPosRefundSources },
+  '084_staff_counter_permissions': { up: staffCounterPermissions, down: rollbackStaffCounterPermissions },
+  '085_print_documents': { up: printDocuments, down: rollbackPrintDocuments },
+  '086_delivery_financial_returns': {up:deliveryFinancialReturns,down:rollbackDeliveryFinancialReturns},
+  '088_print_source_revisions': { up: printSourceRevisions, down: rollbackPrintSourceRevisions },
+  '089_delivery_prepayments': {up:deliveryPrepayments,down:rollbackDeliveryPrepayments},
+  '090_customer_debt_reversals': {up:customerDebtReversals,down:rollbackCustomerDebtReversals},
 };
 
 export async function migrate(db: Kysely<Schema>, migrationTableSchema?: string) {

@@ -23,6 +23,7 @@ try{
  const {rows:[unit]}=await db.query("insert into units(name,normalized_name) values('Hộp','hộp') returning id");
  const {rows:[item]}=await db.query("insert into products(sku,name,base_unit_id,sale_price_vnd) values('DEL-E2E','Hộp giao thử',$1,30000) returning id",[unit.id]);
  await db.query("insert into customers(code,name,created_by) values('KH-E2E','Khách giao thử',$1)",[actor.id]);
+ await db.query("insert into employees(display_name) values('Nhân viên giao thử')");
  await db.query("insert into stock_balances(warehouse_id,product_id,on_hand,avg_cost) values($1,$2,4,15000)",[warehouse.id,item.id]);
 }finally{await db.end();}
 const servers=[start('apps/server',['--import','tsx','src/bootstrap/api.ts'],'ignore'),

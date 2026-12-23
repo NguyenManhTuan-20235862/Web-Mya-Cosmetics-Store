@@ -1,8 +1,11 @@
 import {expect, test, type Page} from '@playwright/test';
+import type {components} from '../../packages/api-client/src/generated.js';
 
 async function openCart(page:Page,delivery=false) {
   const reply=(path:string,json:object)=>page.route('**/api/v1/'+path,r=>r.fulfill({json}));
   await reply('session',{id:'admin',role:'ADMIN',displayName:'Admin',permissions:['product.view'],cashbookWorkspace:true});
+  await reply('customers/*/debt',{scope:'POS_AND_DELIVERY',ledgerBalanceVnd:'0',receivableVnd:'0',openingVerified:true,
+    invoices:[],unapplied:[],history:[],carrierOutstandingVnd:'0',carrierPendingVnd:'0',deliveryUnverified:false,deliveryInvoices:[]} satisfies components['schemas']['CustomerDebtSummary']);
   await reply('settings/delivery',{defaultDelivery:delivery,version:1});
   await reply('pos/options',{warehouses:[{id:'wh',name:'Kho'},{id:'wh2',name:'Kho 2'}],priceLists:[{id:'list',name:'Giá khác'}],
     banks:[{id:'bank1',name:'Quỹ 1'},{id:'bank2',name:'Quỹ 2'}]});
@@ -100,6 +103,76 @@ test('Giao hàng yêu cầu xác nhận lại sau mỗi lần đổi giỏ hoặ
   await expect(page.getByLabel('Người nhận')).toHaveValue('An');
 });
 
+
+test('POS tách hàng, khách, bảng giá, tiền và xác nhận giữa các giỏ; đóng cuối mở giỏ mới',async({page})=>{
+  const {approve}=await openCart(page);
+  const first=page.getByRole('region',{name:'Giỏ hóa đơn 1'});
+  await first.getByLabel('Tiền mặt khách đưa').fill('500');
+  await first.getByLabel('Chuyển khoản đã nhận').fill('1000');
+  await first.getByLabel('Tài khoản nhận').selectOption('bank1');
+  await approve();
+  await page.getByRole('button',{name:'Thêm hóa đơn',exact:true}).click();
+  const second=page.getByRole('region',{name:'Giỏ hóa đơn 2'});
+  await expect(second).toBeVisible();
+  await expect(first).toHaveCount(0);
+  await expect(second.getByText('Khách: Khách lẻ')).toBeVisible();
+  await expect(second.getByLabel('Tiền mặt khách đưa')).toHaveValue('');
+  await expect(second.getByLabel('Chuyển khoản đã nhận')).toHaveValue('');
+  await expect(second.getByLabel('Bảng giá')).toHaveValue('');
+  await second.getByLabel('Bảng giá').selectOption('list');
+  await second.getByLabel('Hàng hóa (F3)').fill('Son');
+  await second.getByRole('button',{name:/^M1/}).click();
+  await second.getByLabel('Số lượng').fill('2');
+  await second.getByLabel('Khách hàng (F4)').fill('KH2');
+  await second.getByRole('button',{name:/^KH2/}).click();
+  await second.getByLabel('Tiền mặt khách đưa').fill('20000');
+  await second.getByLabel(/Xác nhận khoản/).check();
+  await expect(second.getByRole('button',{name:'Ghi nhận hóa đơn'})).toBeEnabled();
+  await page.getByRole('button',{name:'Hóa đơn 1',exact:true}).click();
+  await expect(first.getByLabel('Số lượng')).toHaveValue('1');
+  await expect(first.getByText(/Khách: KH1 .*An/)).toBeVisible();
+  await expect(first.getByLabel('Bảng giá')).toHaveValue('');
+  await expect(first.getByLabel('Tiền mặt khách đưa')).toHaveValue('500');
+  await expect(first.getByLabel('Chuyển khoản đã nhận')).toHaveValue('1000');
+  await expect(first.getByLabel('Tài khoản nhận')).toHaveValue('bank1');
+  await expect(first.getByLabel(/Xác nhận khoản/)).toBeChecked();
+  await first.getByLabel('Tiền mặt khách đưa').press('F3');
+  await expect(first.getByLabel('Hàng hóa (F3)')).toBeFocused();
+  await page.getByRole('button',{name:'Hóa đơn 2',exact:true}).click();
+  await expect(second.getByText(/Khách: KH2 .*Ba/)).toBeVisible();
+  await expect(second.getByLabel('Số lượng')).toHaveValue('2');
+  await expect(second.getByLabel('Bảng giá')).toHaveValue('list');
+  await expect(second.getByLabel('Tiền mặt khách đưa')).toHaveValue('20000');
+  await expect(second.getByLabel('Chuyển khoản đã nhận')).toHaveValue('');
+  await expect(second.getByLabel(/Xác nhận khoản/)).toBeChecked();
+  page.once('dialog',dialog=>dialog.dismiss());
+  await page.getByRole('button',{name:'Đóng hóa đơn 2',exact:true}).click();
+  await expect(second).toBeVisible();
+  page.once('dialog',dialog=>dialog.accept());
+  await page.getByRole('button',{name:'Đóng hóa đơn 2',exact:true}).click();
+  await expect(first).toBeVisible();
+  page.once('dialog',dialog=>dialog.accept());
+  await page.getByRole('button',{name:'Đóng hóa đơn 1',exact:true}).click();
+  const fresh=page.getByRole('region',{name:'Giỏ hóa đơn 3'});
+  await expect(fresh.getByText('Chưa có hàng.')).toBeVisible();
+  await expect(fresh.getByLabel('Tiền mặt khách đưa')).toHaveValue('');
+});
+
+test('POS không đổi hoặc đóng giỏ trong lúc giữ yêu cầu thanh toán chưa rõ kết quả',async({page})=>{
+  await page.route('**/api/v1/pos/checkout',route=>route.fulfill({status:503,json:{detail:'Tạm gián đoạn'}}));
+  const {submit}=await openCart(page);
+  await page.getByRole('button',{name:'Thêm hóa đơn',exact:true}).click();
+  await page.getByRole('button',{name:'Hóa đơn 1',exact:true}).click();
+  const first=page.getByRole('region',{name:'Giỏ hóa đơn 1'});
+  await first.getByLabel(/Ghi phải thu/).check();
+  await first.getByLabel(/Xác nhận khoản/).check();
+  await submit.click();
+  await expect(page.getByRole('button',{name:'Kiểm tra lại giao dịch'})).toBeVisible();
+  for(const name of ['Hóa đơn 2','Đóng hóa đơn 1','Đóng hóa đơn 2','Thêm hóa đơn']) {
+    await expect(page.getByRole('button',{name,exact:true})).toBeDisabled();
+  }
+});
+
 test('POS không tự bán nhanh khi lỗi thiết lập và tải lại đúng chế độ',async({page})=>{
   await page.route('**/api/v1/session',r=>r.fulfill({json:{id:'admin',role:'ADMIN',displayName:'Admin',permissions:[],cashbookWorkspace:true}}));
   await page.route('**/api/v1/pos/options',r=>r.fulfill({json:{warehouses:[],priceLists:[],banks:[]}}));
@@ -113,4 +186,39 @@ test('POS không tự bán nhanh khi lỗi thiết lập và tải lại đúng 
   failed=false;
   await page.getByRole('button',{name:'Tải lại thiết lập'}).click();
   await expect(page.getByLabel('Chế độ')).toHaveValue('delivery');
+});
+
+
+test('POS discounts are exact, reset consent and travel with the reviewed checkout',async({page})=>{
+  let payload:unknown;
+  await page.route('**/api/v1/pos/checkout',route=>{payload=route.request().postDataJSON();return route.fulfill({json:{id:'invoice',code:'HD002',amount:'8100',changeVnd:'0'}});});
+  const {submit,approve,confirm}=await openCart(page);
+  const line=page.getByLabel('Gi\u1ea3m gi\u00e1 d\u00f2ng M1 - gi\u00e1 tr\u1ecb');
+  const whole=page.getByLabel('Gi\u1ea3m gi\u00e1 to\u00e0n phi\u1ebfu - gi\u00e1 tr\u1ecb');
+  await approve();
+  await line.fill('1000');
+  await expect(confirm).not.toBeChecked();
+  await page.getByLabel('Gi\u1ea3m gi\u00e1 to\u00e0n phi\u1ebfu - lo\u1ea1i').selectOption('PERCENT');
+  await whole.fill('101');
+  await expect(submit).toBeDisabled();
+  await whole.fill('10');
+  await approve();
+  await submit.click();
+  await expect(page.getByText(/HD002/)).toBeVisible();
+  expect(payload).toMatchObject({expectedTotalVnd:'8100',documentDiscount:{kind:'PERCENT',value:'10'},lines:[{discount:{kind:'AMOUNT',value:'1000'}}]});
+});
+
+
+test('Delivery requires confirmed actual payment and freezes exact fund choice with the reviewed cart',async({page})=>{
+  await page.route('**/api/v1/cashbook/accounts',route=>route.fulfill({json:{accounts:[{id:'cash1',name:'Quy kho',kind:'CASH',warehouseId:'wh',active:true},{id:'bank1',name:'Ngan hang',kind:'BANK',active:true,isDefault:true}]}}));
+  let request:unknown;await page.route('**/api/v1/delivery-invoices',route=>{request=route.request().postDataJSON();return route.fulfill({json:{id:'shipment',code:'VD001',invoiceId:'invoice',invoiceCode:'HD001'}});});
+  const {pick}=await openCart(page,true);
+  await page.getByLabel('Ng\u01b0\u1eddi nh\u1eadn').fill('An');await page.getByLabel('\u0110i\u1ec7n tho\u1ea1i nh\u1eadn').fill('0900000000');await page.getByLabel('\u0110\u1ecba ch\u1ec9 giao').fill('Ha Noi');
+  await page.getByLabel('\u0110\u00e3 nh\u1eadn ti\u1ec1n tr\u01b0\u1edbc khi giao').check();
+  await page.getByLabel(/Ti\u1ec1n m\u1eb7t/).fill('1000');await page.getByLabel('Chuy\u1ec3n kho\u1ea3n').fill('2000');
+  const actual=page.getByLabel(/X\u00e1c nh\u1eadn \u0111\u00e3 th\u1ef1c nh\u1eadn/),consent=page.getByLabel(/X\u00e1c nh\u1eadn l\u1eadp h\u00f3a \u0111\u01a1n/),submit=page.getByRole('button',{name:'L\u1eadp h\u00f3a \u0111\u01a1n giao h\u00e0ng'});
+  await consent.check();await expect(submit).toBeDisabled();await actual.check();await consent.check();await expect(submit).toBeEnabled();
+  await pick('KH2');await expect(actual).not.toBeChecked();await expect(submit).toBeDisabled();
+  await actual.check();await consent.check();await submit.click();await expect(page.getByText(/VD001/)).toBeVisible();
+  expect(request).toMatchObject({customerId:'b',expectedTotalVnd:'10000',confirmedReceived:true,payments:[{accountId:'cash1',amountVnd:'1000'},{accountId:'bank1',amountVnd:'2000'}]});
 });

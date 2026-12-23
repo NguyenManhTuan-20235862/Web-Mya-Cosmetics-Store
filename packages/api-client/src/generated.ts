@@ -4,6 +4,425 @@
  */
 
 export interface paths {
+    "/api/v1/shipments/{id}/sales-return-options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["deliveryReturnOptions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/shipments/{id}/sales-returns": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Nhận trả hàng của đơn đã giao. Đơn còn COD chưa đối soát trả 409 DELIVERY_RETURN_COD_PENDING. */
+        post: operations["receiveDeliveredReturn"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/delivery-sales-returns/{id}/refund-options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["deliveryRefundOptions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/delivery-sales-returns/{id}/refunds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["confirmDeliveryRefund"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/customers/{id}/debt": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lịch sử công nợ POS và phân bổ (Admin, môi trường thử cô lập) */
+        get: {
+            parameters: {
+                query?: {
+                    from?: string;
+                    to?: string;
+                };
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CustomerDebtSummary"];
+                    };
+                };
+                /** @description Không có quyền hoặc dữ liệu không hợp lệ */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/customers/{id}/debt/receipts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Công nợ khách hàng (Admin, kiểm Origin, môi trường thử cô lập) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CustomerDebtCollectInput"];
+                };
+            };
+            responses: {
+                /** @description Thành công */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CustomerDebtCollectResult"];
+                    };
+                };
+                /** @description Không có quyền hoặc dữ liệu không hợp lệ */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/customers/{id}/debt/allocations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Công nợ khách hàng (Admin, kiểm Origin, môi trường thử cô lập) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CustomerDebtAllocateInput"];
+                };
+            };
+            responses: {
+                /** @description Thành công */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CustomerDebtAllocateResult"];
+                    };
+                };
+                /** @description Không có quyền hoặc dữ liệu không hợp lệ */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/customers/{id}/debt/adjustments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Công nợ khách hàng (Admin, kiểm Origin, môi trường thử cô lập) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CustomerDebtAdjustInput"];
+                };
+            };
+            responses: {
+                /** @description Thành công */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CustomerDebtAdjustResult"];
+                    };
+                };
+                /** @description Không có quyền hoặc dữ liệu không hợp lệ */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/shipment-assignees": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["shipmentAssignees"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/shipments/{id}/assignment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["assignShipment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/shipments/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["shipmentExport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/print-documents/source/{kind}/{sourceId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Bản in đã chốt của chứng từ (Admin hoặc Staff có quyền in hóa đơn POS được xem, môi trường thử) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    kind: "POS_INVOICE" | "DELIVERY_INVOICE" | "SALES_RETURN" | "DELIVERY_SALES_RETURN" | "BOOKING" | "SHIPMENT" | "STOCKTAKE" | "CASH_RECEIPT" | "CASH_PAYMENT";
+                    sourceId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Các khổ in của phiên bản mới nhất */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            /** @enum {string} */
+                            format: "A4" | "K80";
+                            /** @enum {string} */
+                            status: "PENDING" | "RUNNING" | "READY" | "FAILED";
+                            sourceVersion: number;
+                        }[];
+                    };
+                };
+                /** @description Problem */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/print-documents/{id}/pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Tải PDF riêng tư phiên bản mới nhất (Admin hoặc Staff có quyền in hóa đơn POS được xem, môi trường thử) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description PDF đã chốt */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/pdf": string;
+                    };
+                };
+                /** @description Problem */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/reports/snapshots/{id}/export": {
         parameters: {
             query?: never;
@@ -912,7 +1331,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Đối chiếu giá và hệ số quy đổi đã chọn với dữ liệu đã khóa trước khi ghi hóa đơn. Nếu hệ số thay đổi, trả 409 POS_FACTOR_CHANGED và yêu cầu chọn lại hàng. */
+        /** @description Đối chiếu giá và hệ số quy đổi đã chọn với dữ liệu đã khóa trước khi ghi hóa đơn. Nếu hệ số thay đổi, trả 409 POS_FACTOR_CHANGED và yêu cầu chọn lại hàng. Staff cần quyền bán và thu tiền tại quầy; chưa được ghi phải thu hoặc giảm giá (403). Chỉ bật trong môi trường thử cô lập. */
         post: operations["checkoutPos"];
         delete?: never;
         options?: never;
@@ -927,6 +1346,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** @description Admin hoặc Staff được cấp quyền bán và thu tiền tại quầy, chỉ trong môi trường thử cô lập. */
         get: operations["posOptions"];
         put?: never;
         post?: never;
@@ -943,6 +1363,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** @description Admin hoặc Staff được cấp quyền bán và thu tiền tại quầy, chỉ trong môi trường thử cô lập. */
         get: operations["posItems"];
         put?: never;
         post?: never;
@@ -959,6 +1380,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** @description Admin hoặc Staff được cấp quyền bán và thu tiền tại quầy, chỉ trong môi trường thử cô lập. */
         get: operations["posCustomers"];
         put?: never;
         post?: never;
@@ -1055,6 +1477,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** @description Admin hoặc Staff có quyền xem hóa đơn, sản phẩm, giá bán, khách hàng và doanh thu. Staff chỉ xem hóa đơn của mình nếu không có invoice.view.others; không trả số phải thu cho Staff. */
         get: operations["listInvoices"];
         put?: never;
         post?: never;
@@ -1071,6 +1494,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** @description Admin hoặc Staff có quyền xem hóa đơn, sản phẩm, giá bán, khách hàng và doanh thu. Staff chỉ xem hóa đơn của mình nếu không có invoice.view.others; không trả số phải thu cho Staff. */
         get: operations["readInvoice"];
         put?: never;
         post?: never;
@@ -1378,7 +1802,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Hủy phiếu lập tay qua bút toán đảo
+         * Hủy phiếu lập tay, gồm phiếu thu NCC hoàn và thu nợ khách hàng, qua bút toán đảo
          * @description Chỉ Admin, giới hạn môi trường thử cô lập.
          */
         post: {
@@ -6276,6 +6700,108 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/price-lists/{id}/operations/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Xem trước thêm thành viên hoặc đặt giá công thức toàn bộ bộ lọc · Admin */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["PriceOperation"];
+                };
+            };
+            responses: {
+                /** @description Kết quả */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PriceOperationPreview"];
+                    };
+                };
+                /** @description Thiếu quyền, công thức không hợp lệ hoặc giá thay đổi */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/price-lists/{id}/operations/apply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Xác nhận giá xem trước; một lỗi không cập nhật dòng nào · Admin */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["PriceOperationApply"];
+                };
+            };
+            responses: {
+                /** @description Kết quả */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PriceOperationResult"];
+                    };
+                };
+                /** @description Thiếu quyền, công thức không hợp lệ hoặc giá thay đổi */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/price-lists": {
         parameters: {
             query?: never;
@@ -6798,6 +7324,311 @@ export interface paths {
         };
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/supplier-finance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Tổng hợp mua hàng và công nợ NCC (Admin, bản thử) */
+        get: {
+            parameters: {
+                query?: {
+                    q?: string;
+                    notes?: string;
+                    groupId?: string;
+                    page?: number;
+                    pageSize?: number;
+                    from?: string;
+                    to?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            items: {
+                                /** Format: uuid */
+                                id: string;
+                                grossVnd: string;
+                                netVnd: string;
+                                debtVnd: string;
+                            }[];
+                            totals: {
+                                grossVnd: string;
+                                netVnd: string;
+                                debtVnd: string;
+                            };
+                            openingVerified: boolean;
+                        };
+                    };
+                };
+                /** @description Lỗi nghiệp vụ */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/suppliers/{id}/debt": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Sổ công nợ NCC (Admin, bản thử) */
+        get: {
+            parameters: {
+                query?: {
+                    kind?: "RECEIPT" | "RETURN" | "PAYMENT" | "ADJUSTMENT" | "DISCOUNT" | "REFUND" | "REVERSAL";
+                    page?: number;
+                };
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            grossVnd: string;
+                            netVnd: string;
+                            debtVnd: string;
+                            openingVerified: boolean;
+                            legacyUnverified: boolean;
+                            items: {
+                                /** Format: uuid */
+                                id: string;
+                                /** @enum {string} */
+                                kind: "RECEIPT" | "RETURN" | "PAYMENT" | "ADJUSTMENT" | "DISCOUNT" | "REFUND" | "REVERSAL";
+                                /** Format: uuid */
+                                sourceId: string;
+                                sourceCode: string;
+                                /** Format: uuid */
+                                cashEntryId: string | null;
+                                amountVnd: string;
+                                balanceVnd: string;
+                                /** Format: date-time */
+                                postedAt: string;
+                                reason: string | null;
+                                /** Format: uuid */
+                                actorId: string;
+                                voidable: boolean;
+                                cancelled: boolean;
+                            }[];
+                            hasNext: boolean;
+                            funds: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                /** @enum {string} */
+                                kind: "CASH" | "BANK";
+                            }[];
+                            refundSources: {
+                                /** Format: uuid */
+                                id: string;
+                                code: string;
+                                remainingVnd: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Lỗi nghiệp vụ */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Ghi trả nợ, điều chỉnh, chiết khấu hoặc nhận tiền hoàn NCC theo xác nhận (Admin, bản thử) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        requestId: string;
+                        amountVnd: string;
+                        expectedDebtVnd: string;
+                        reason: string;
+                        /** @enum {boolean} */
+                        confirmed: true;
+                        /** @enum {string} */
+                        kind: "PAYMENT";
+                        /** Format: uuid */
+                        accountId: string;
+                    } | {
+                        /** Format: uuid */
+                        requestId: string;
+                        amountVnd: string;
+                        expectedDebtVnd: string;
+                        reason: string;
+                        /** @enum {boolean} */
+                        confirmed: true;
+                        /** @enum {string} */
+                        kind: "ADJUSTMENT";
+                        /** @enum {string} */
+                        direction: "increase" | "decrease";
+                    } | {
+                        /** Format: uuid */
+                        requestId: string;
+                        amountVnd: string;
+                        expectedDebtVnd: string;
+                        reason: string;
+                        /** @enum {boolean} */
+                        confirmed: true;
+                        /** @enum {string} */
+                        kind: "DISCOUNT";
+                    } | {
+                        /** Format: uuid */
+                        requestId: string;
+                        amountVnd: string;
+                        expectedDebtVnd: string;
+                        reason: string;
+                        /** @enum {boolean} */
+                        confirmed: true;
+                        /** @enum {string} */
+                        kind: "REFUND";
+                        /** Format: uuid */
+                        accountId: string;
+                        /** Format: uuid */
+                        purchaseReturnId: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            code: string;
+                            balanceVnd: string;
+                            /** Format: uuid */
+                            cashEntryId: string | null;
+                        };
+                    };
+                };
+                /** @description Lỗi nghiệp vụ */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/suppliers/{id}/debt/{operationId}/void": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Hủy chứng từ trả nợ NCC nguồn, Admin bản thử */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                    operationId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        requestId: string;
+                        reason: string;
+                        /** @enum {boolean} */
+                        confirmed: true;
+                    };
+                };
+            };
+            responses: {
+                /** @description Bút toán đảo */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CashMovement"];
+                    };
+                };
+                /** @description Lỗi nghiệp vụ */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;
@@ -8841,6 +9672,132 @@ export interface paths {
         };
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/receipt-import-template": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Tải mẫu XLSX Nhập hàng · purchase.view + purchase.create */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Tệp mẫu */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                    };
+                };
+                /** @description Không có quyền hoặc yêu cầu lỗi */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/receipt-import/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Kiểm mọi dòng XLSX trước khi áp dụng vào phiếu nháp, không ghi dữ liệu; purchase.view + purchase.create, kiểm Origin */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        lines: {
+                            row: number;
+                            code: string;
+                            quantity: number;
+                            unitPriceMinor: string | null;
+                            /** @enum {string} */
+                            discountType: "AMOUNT" | "PERCENT";
+                            discountValue: string;
+                            note: string;
+                        }[];
+                    };
+                };
+            };
+            responses: {
+                /** @description Dòng hợp lệ hoặc lỗi toàn bộ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            items: {
+                                row: number;
+                                code: string;
+                                quantity: number;
+                                unitPriceMinor: string | null;
+                                /** @enum {string} */
+                                discountType: "AMOUNT" | "PERCENT";
+                                discountValue: string;
+                                note: string;
+                                /** Format: uuid */
+                                productId: string;
+                                sku: string;
+                                name: string;
+                                /** Format: uuid */
+                                unitId: string | null;
+                                unitName: string | null;
+                                factor: number;
+                                isBase: boolean;
+                            }[];
+                            errors: string[];
+                        };
+                    };
+                };
+                /** @description Không có quyền hoặc yêu cầu lỗi */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;
@@ -11282,6 +12239,118 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        CustomerDebtSummary: {
+            /** @enum {string} */
+            scope: "POS_AND_DELIVERY";
+            openingVerified: boolean;
+            ledgerBalanceVnd: string;
+            receivableVnd: string;
+            invoices: {
+                /** Format: uuid */
+                invoiceId: string;
+                code: string;
+                /** Format: date-time */
+                postedAt: string;
+                remainingVnd: string;
+            }[];
+            unapplied: {
+                /** Format: uuid */
+                id: string;
+                code: string;
+                remainingVnd: string;
+            }[];
+            history: {
+                /** Format: uuid */
+                id: string;
+                code: string;
+                kind: string;
+                /** Format: date-time */
+                postedAt: string;
+                amountVnd: string;
+                balanceVnd: string;
+            }[];
+            carrierOutstandingVnd: string;
+            carrierPendingVnd: string;
+            deliveryUnverified: boolean;
+            deliveryInvoices: {
+                /** Format: uuid */
+                invoiceId: string;
+                code: string;
+                /** Format: uuid */
+                shipmentId: string;
+                shipmentCode: string;
+                state: string;
+                expectedCodVnd: string;
+                confirmedGrossVnd: string;
+                outstandingVnd: string;
+                verified: boolean;
+            }[];
+        };
+        CustomerDebtCollectInput: {
+            /** Format: uuid */
+            requestId: string;
+            /** Format: uuid */
+            accountId: string;
+            amountVnd: string;
+            reason: string;
+            /** @enum {boolean} */
+            confirmed: true;
+            allocations?: {
+                /** Format: uuid */
+                invoiceId: string;
+                amountVnd: string;
+            }[];
+        };
+        CustomerDebtCollectResult: {
+            /** Format: uuid */
+            receiptId: string;
+            /** Format: uuid */
+            voucherId: string;
+            code: string;
+            amountVnd: string;
+            allocations: {
+                /** Format: uuid */
+                invoiceId: string;
+                amountVnd: string;
+            }[];
+            unappliedVnd: string;
+        };
+        CustomerDebtAllocateInput: {
+            /** Format: uuid */
+            requestId: string;
+            /** Format: uuid */
+            receiptId: string;
+            allocations: {
+                /** Format: uuid */
+                invoiceId: string;
+                amountVnd: string;
+            }[];
+        };
+        CustomerDebtAllocateResult: {
+            /** Format: uuid */
+            receiptId: string;
+            allocations: {
+                /** Format: uuid */
+                invoiceId: string;
+                amountVnd: string;
+            }[];
+            unappliedVnd: string;
+        };
+        CustomerDebtAdjustInput: {
+            /** Format: uuid */
+            requestId: string;
+            expectedBalanceVnd: string;
+            targetBalanceVnd: string;
+            reason: string;
+            /** @enum {boolean} */
+            confirmed: true;
+        };
+        CustomerDebtAdjustResult: {
+            /** Format: uuid */
+            id: string;
+            amountVnd: string;
+            balanceVnd: string;
+        };
         ReportSampleExport: {
             /** @enum {string} */
             format: "xlsx" | "csv" | "pdf" | "print";
@@ -11489,6 +12558,11 @@ export interface components {
         EmployeeColumns: {
             columns: ("code" | "displayName" | "phone" | "username" | "role" | "status" | "email" | "gender" | "birthDate" | "address" | "createdAt" | "creatorName" | "notes")[];
         };
+        SalesDiscountRule: {
+            /** @enum {string} */
+            kind: "AMOUNT" | "PERCENT";
+            value: string;
+        };
         SalesReturnOptions: {
             /** Format: uuid */
             invoiceId: string;
@@ -11503,6 +12577,7 @@ export interface components {
                 quantitySold: number;
                 quantityRemaining: number;
                 unitPriceVnd: string;
+                netVnd?: string;
             }[];
         };
         SalesReturnHead: {
@@ -11536,6 +12611,7 @@ export interface components {
                 quantity: number;
                 quantityBase: number;
                 unitPriceVnd: string;
+                netVnd?: string;
             }[];
             payments: {
                 /** Format: uuid */
@@ -11635,6 +12711,7 @@ export interface components {
             kind: "BANK";
             name: string;
             note: string;
+            /** @description Mã nội bộ do Admin nhập, không phải danh bạ đã xác minh */
             bankCode: string;
             bankNumber: string;
             holder: string;
@@ -11648,6 +12725,7 @@ export interface components {
             note: string;
             active: boolean;
             isDefault: boolean;
+            /** @description Mã nội bộ do Admin nhập, không phải danh bạ đã xác minh */
             bankCode?: string;
             bankNumber?: string;
             holder?: string;
@@ -11851,7 +12929,9 @@ export interface components {
                 /** Format: uuid */
                 unitId?: string;
                 quantity: number;
+                discount?: components["schemas"]["SalesDiscountRule"];
             }[];
+            documentDiscount?: components["schemas"]["SalesDiscountRule"];
         };
         BookingListItem: {
             /** Format: uuid */
@@ -11900,7 +12980,9 @@ export interface components {
                 quantity: number;
                 quantityBase: number;
                 unitPriceVnd: string;
+                netVnd?: string;
             }[];
+            canConvertDelivery?: boolean;
         };
         StocktakeItem: {
             /** Format: uuid */
@@ -12189,7 +13271,85 @@ export interface components {
             commonPriceVnd: number | null;
             specialPriceVnd: number | null;
         };
+        PriceManualFormula: {
+            /** @enum {string} */
+            source: "CURRENT" | "COST" | "LAST_RECEIPT" | "COMMON";
+            /** @enum {string} */
+            direction: "INCREASE" | "DECREASE";
+            /** @enum {string} */
+            mode: "VND" | "PERCENT";
+            value: string;
+        };
+        PriceInitialFormula: {
+            /** @enum {string} */
+            source: "COST" | "LAST_RECEIPT" | "COMMON";
+            /** @enum {string} */
+            direction: "INCREASE" | "DECREASE";
+            /** @enum {string} */
+            mode: "VND" | "PERCENT";
+            value: string;
+        } | {
+            /** @enum {string} */
+            source: "OTHER_LIST";
+            /** Format: uuid */
+            listId: string;
+            /** @enum {string} */
+            direction: "INCREASE" | "DECREASE";
+            /** @enum {string} */
+            mode: "VND" | "PERCENT";
+            value: string;
+        };
+        PriceOperationTarget: {
+            /** @enum {string} */
+            kind: "one";
+            /** Format: uuid */
+            productId: string;
+            /** Format: uuid */
+            unitId: string;
+        } | {
+            /** @enum {string} */
+            kind: "all";
+            q: string;
+            /** @enum {string} */
+            membership: "all" | "member" | "candidate";
+        };
+        PriceOperation: {
+            /** @enum {string} */
+            action: "add";
+            target: components["schemas"]["PriceOperationTarget"];
+        } | {
+            /** @enum {string} */
+            action: "formula";
+            target: components["schemas"]["PriceOperationTarget"];
+            formula: components["schemas"]["PriceManualFormula"];
+        };
+        PriceOperationApply: {
+            operation: components["schemas"]["PriceOperation"];
+            token: string;
+        };
+        PriceOperationPreview: {
+            count: number;
+            token: string;
+            rows: {
+                /** Format: uuid */
+                productId: string;
+                /** Format: uuid */
+                unitId: string;
+                sku: string;
+                unitName: string;
+                beforePriceVnd: number | null;
+                afterPriceVnd: number;
+                sourcePrice: string;
+                factor: number;
+            }[];
+        };
+        PriceOperationResult: {
+            count: number;
+            changed: number;
+        };
         SalePriceList: {
+            /** @description Công thức khởi tạo khi thêm thành viên; chỉ Admin được đọc. */
+            formula?: components["schemas"]["PriceInitialFormula"];
             /** Format: uuid */
             id: string;
             name: string;
@@ -12200,6 +13360,7 @@ export interface components {
             endsAt: string;
         };
         CreateSalePriceList: {
+            formula?: components["schemas"]["PriceInitialFormula"];
             name: string;
             active?: boolean;
             /** Format: date-time */
@@ -13407,6 +14568,533 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    deliveryReturnOptions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        debtVnd: string;
+                        lines: {
+                            /** Format: uuid */
+                            invoiceLineId: string;
+                            sku: string;
+                            name: string;
+                            unitName: string;
+                            quantity: number;
+                            previous: number;
+                            remaining: number;
+                            netVnd: string;
+                        }[];
+                        returns: {
+                            /** Format: uuid */
+                            id: string;
+                            code: string;
+                            returnValueVnd: string;
+                            debtOffsetVnd: string;
+                            refundDueVnd: string;
+                            kind: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Problem */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    receiveDeliveredReturn: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    requestId: string;
+                    reason: string;
+                    /** @enum {boolean} */
+                    confirmedSellable: true;
+                    expectedValueVnd: string;
+                    lines: {
+                        /** Format: uuid */
+                        invoiceLineId: string;
+                        quantity: number;
+                    }[];
+                };
+            };
+        };
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        code: string;
+                        returnValueVnd: string;
+                        debtOffsetVnd: string;
+                        refundDueVnd: string;
+                    };
+                };
+            };
+            /** @description Problem */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    deliveryRefundOptions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        refundDueVnd: string;
+                        paidRefundVnd: string;
+                        remainingVnd: string;
+                        funds: {
+                            /** Format: uuid */
+                            id: string;
+                            name: string;
+                            kind: string;
+                        }[];
+                        receipts: {
+                            /** Format: uuid */
+                            receiptId: string;
+                            receiptCode: string;
+                            /** @enum {string} */
+                            method: "CASH" | "BANK";
+                            kind: string;
+                            maxVnd: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Problem */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    confirmDeliveryRefund: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    requestId: string;
+                    /** Format: uuid */
+                    receiptId: string;
+                    /** Format: uuid */
+                    accountId: string;
+                    amountVnd: string;
+                    reason: string;
+                    /** @enum {boolean} */
+                    confirmedDisbursed: true;
+                };
+            };
+        };
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        voucherId: string;
+                        code: string;
+                        amountVnd: string;
+                    };
+                };
+            };
+            /** @description Problem */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    shipmentAssignees: {
+        parameters: {
+            query?: {
+                q?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: {
+                            /** Format: uuid */
+                            id: string;
+                            name: string;
+                            code: string | null;
+                        }[];
+                        truncated: boolean;
+                    };
+                };
+            };
+            /** @description Problem */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    assignShipment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    requestId: string;
+                    expectedVersion: number;
+                    /** Format: uuid */
+                    assigneeId: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        version: number;
+                        /** Format: uuid */
+                        assigneeId: string | null;
+                        assigneeName: string | null;
+                    };
+                };
+            };
+            /** @description Problem */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    shipmentExport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    format: "xlsx" | "csv";
+                    /** @enum {string} */
+                    scope: "selected";
+                    ids: string[];
+                } | {
+                    /** @enum {string} */
+                    format: "xlsx" | "csv";
+                    /** @enum {string} */
+                    scope: "filtered";
+                    filters: {
+                        q?: string;
+                        /** @enum {string} */
+                        state?: "PENDING" | "PICKING" | "PICKUP_RETRY" | "PICKED_UP" | "IN_TRANSIT" | "DELIVERY_RETRY" | "DELIVERED" | "RETURN_PENDING" | "RETURNING" | "RETURN_RETRY" | "RETURNED" | "CANCELLED";
+                        from?: string;
+                        to?: string;
+                    };
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                    "text/csv": string;
+                };
+            };
+            /** @description Problem */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     receiveShipmentReturn: {
         parameters: {
             query?: never;
@@ -13625,6 +15313,8 @@ export interface operations {
                     reason: string;
                     /** @enum {boolean} */
                     confirmed: true;
+                    /** @enum {boolean} */
+                    confirmedRefunded?: true;
                 };
             };
         };
@@ -13809,7 +15499,19 @@ export interface operations {
                         quantity: number;
                         expectedFactor: number;
                         expectedUnitPriceVnd: string;
+                        discount?: components["schemas"]["SalesDiscountRule"];
                     }[];
+                    documentDiscount?: components["schemas"]["SalesDiscountRule"];
+                    /** Format: uuid */
+                    bookingId?: string;
+                    expectedBookingVersion?: number;
+                    payments?: {
+                        /** Format: uuid */
+                        accountId: string;
+                        amountVnd: string;
+                    }[];
+                    /** @enum {boolean} */
+                    confirmedReceived?: true;
                 };
             };
         };
@@ -13878,6 +15580,9 @@ export interface operations {
                             /** Format: date-time */
                             createdAt: string;
                             version: number;
+                            /** Format: uuid */
+                            assigneeId: string | null;
+                            assigneeName: string | null;
                         }[];
                         total: number;
                         page: number;
@@ -13947,6 +15652,7 @@ export interface operations {
                             quantity: number;
                             factor: number;
                             unitPriceVnd: string;
+                            netVnd?: string;
                         }[];
                         events: {
                             /** @enum {string|null} */
@@ -13969,6 +15675,30 @@ export interface operations {
                             good: number;
                             gap: number;
                             reason: string | null;
+                        }[];
+                        /** Format: uuid */
+                        assigneeId: string | null;
+                        assigneeName: string | null;
+                        assignmentHistory: {
+                            /** Format: uuid */
+                            assigneeId: string | null;
+                            assigneeName: string | null;
+                            /** Format: uuid */
+                            actorId: string;
+                            /** Format: date-time */
+                            at: string;
+                            version: number;
+                        }[];
+                        prepaidVnd?: string;
+                        depositVnd?: string;
+                        payments?: {
+                            /** Format: uuid */
+                            id: string;
+                            accountName: string;
+                            /** @enum {string} */
+                            method: "CASH" | "BANK";
+                            amountVnd: string;
+                            receiptCode: string;
                         }[];
                     };
                 };
@@ -14017,9 +15747,11 @@ export interface operations {
                         quantity: number;
                         expectedFactor: number;
                         expectedUnitPriceVnd: string;
+                        discount?: components["schemas"]["SalesDiscountRule"];
                     }[];
                     /** @enum {boolean} */
                     allowReceivable?: true;
+                    documentDiscount?: components["schemas"]["SalesDiscountRule"];
                 };
             };
         };
@@ -14540,6 +16272,13 @@ export interface operations {
                         refundDueVnd: string;
                         paidRefundVnd: string;
                         remainingVnd: string;
+                        funds: {
+                            /** Format: uuid */
+                            id: string;
+                            name: string;
+                            /** @enum {string} */
+                            kind: "CASH" | "BANK";
+                        }[];
                         receipts: {
                             /** Format: uuid */
                             receiptId: string;
@@ -14621,6 +16360,11 @@ export interface operations {
                 "application/json": {
                     /** Format: uuid */
                     receiptId: string;
+                    /**
+                     * Format: uuid
+                     * @description Admin-selected actual disbursement fund; omitted for legacy requests using original receipt account.
+                     */
+                    accountId?: string;
                     /** Format: uuid */
                     requestId: string;
                     amountVnd: string;
@@ -14837,6 +16581,7 @@ export interface operations {
                             quantity: number;
                             quantityBase: number;
                             unitPriceVnd: string;
+                            netVnd?: string;
                         }[];
                         priceListName: string | null;
                         receivableVnd: string | null;

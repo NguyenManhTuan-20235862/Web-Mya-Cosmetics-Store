@@ -96,7 +96,7 @@ export function ReportViewer({accountId,daily=false,canExport=true,canPrint=true
           run.mutate({report:daily?mode:'ENGINE_SAMPLE',from,to,...(daily&&mode==='DAILY_GOODS'&&sku.trim()?{sku:sku.trim()}:{}),...(fromTime?{fromTime}:{}),...(untilTime?{untilTime}:{})});
         }}>
           {daily&&<label>Nội dung<select value={mode} onChange={e=>setMode(e.target.value==='DAILY_GOODS'?'DAILY_GOODS':e.target.value==='DAILY_CASH'?'DAILY_CASH':'DAILY_SALES')}>
-            <option value="DAILY_SALES">Bán hàng</option><option value="DAILY_GOODS">Hàng hóa</option>{canCash&&<option value="DAILY_CASH">Thu chi</option>}
+            <option value="DAILY_SALES">Bán hàng (theo ngày bán)</option><option value="DAILY_GOODS">Hàng hóa</option>{canCash&&<option value="DAILY_CASH">Thu chi</option>}
           </select></label>}
           {daily&&mode==='DAILY_GOODS'&&<label>Mã SKU (không bắt buộc)<input value={sku} maxLength={100} onChange={e=>setSku(e.target.value)} /></label>}
           <label>Từ ngày<input type="date" required value={from} onChange={e=>setFrom(e.target.value)} /></label>

@@ -14,7 +14,7 @@ test('the isolated cashbook posts confirmed cash and reconciles after reload',as
   await page.getByRole('link',{name:'Thiết lập Sổ quỹ',exact:true}).click();
   await expect(page.getByRole('heading',{name:'Thiết lập Sổ quỹ'})).toBeVisible();
   await page.getByLabel('Tên quỹ').fill(tag);
-  await page.getByRole('combobox',{name:'Ngân hàng',exact:true}).selectOption('VCB');
+  await page.getByLabel('Ngân hàng',{exact:true}).fill('VCB');
   await page.getByLabel('Số tài khoản').fill('00'+Date.now().toString());
   await page.getByLabel('Chủ tài khoản').fill('Tên thử');
   await page.getByRole('button',{name:'Lưu quỹ'}).click();

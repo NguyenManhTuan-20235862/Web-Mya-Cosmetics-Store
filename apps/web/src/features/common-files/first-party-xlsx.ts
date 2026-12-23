@@ -170,7 +170,7 @@ function validatePackage(parts: Map<string, Document>, sheetName: string) {
   }
 }
 
-function workbookRows(parts: Map<string, Document>, { columns, quantityColumn }: TemplateSpec) {
+function workbookRows(parts: Map<string, Document>, { columns, quantityColumn, numericColumns = [] }: TemplateSpec) {
   const shared = parts.get('xl/sharedStrings.xml')?.documentElement;
   if (shared && (shared.namespaceURI !== schema || shared.localName !== 'sst')) invalidSheet();
   const strings = shared ? children(shared, schema, 'si').map(richText) : [];
@@ -199,11 +199,13 @@ function workbookRows(parts: Map<string, Document>, { columns, quantityColumn }:
       const index = Array.from({ length: columns }, (_, i) => String.fromCharCode(65 + i)).indexOf(position[1] ?? '');
       const type = cell.getAttribute('t') ?? 'n';
       const style = cell.getAttribute('s');
-      if (index === quantityColumn && number > 1 && type === 'n' && style !== null) {
+      if ((index === quantityColumn || numericColumns.includes(index)) && number > 1 && type === 'n' && style !== null) {
         const numberFormat = cellStyles[Number(style)]?.getAttribute('numFmtId');
         // Dates and other formatted numeric values must not silently become quantities.
         if (!/^\d+$/u.test(style) || !numberFormat || !['0', '1', '2', '3', '4', '49'].includes(numberFormat)) {
-          if (children(cell, schema, 'v').length) fail('Dòng ' + number + ': Nhập số lượng dưới dạng số nguyên, không dùng ngày hoặc định dạng riêng.');
+          if (children(cell, schema, 'v').length) fail('Dòng ' + number + ': ' + (index === quantityColumn
+            ? 'Nhập số lượng dưới dạng số nguyên, không dùng ngày hoặc định dạng riêng.'
+            : 'Dữ liệu số không được dùng ngày hoặc định dạng riêng.'));
         }
       }
       const inline = children(cell, schema, 'is');
@@ -232,7 +234,7 @@ function workbookRows(parts: Map<string, Document>, { columns, quantityColumn }:
 }
 
 type TemplateRow = { number: number; values: string[]; types: string[] };
-type TemplateSpec = { sheetName: string; columns: number; quantityColumn: number };
+type TemplateSpec = { sheetName: string; columns: number; quantityColumn: number; numericColumns?: readonly number[] };
 
 export async function readSingleSheetXlsx(file: File, spec: TemplateSpec): Promise<TemplateRow[]> {
   if (!/\.xlsx$/iu.test(file.name) || file.size < 22 || file.size > maxArchive) {

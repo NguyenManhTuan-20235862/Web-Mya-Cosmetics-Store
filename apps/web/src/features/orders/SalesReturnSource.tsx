@@ -1,3 +1,4 @@
+import {returnedValue} from './SalesDiscountControl.js';
 import {useState} from 'react';
 import {useQuery,useQueryClient} from '@tanstack/react-query';
 import {api,type paths} from '@mya/api-client';
@@ -29,7 +30,7 @@ export function SalesReturnSource() {
     return /^[1-9][0-9]*$/u.test(raw)&&Number(raw)<=l.quantityRemaining?[{invoiceLineId:l.invoiceLineId,quantity:Number(raw)}]:[];
   });
   const invalid=Object.values(quantities).filter(v=>v!==''&&v!=='0').length!==lines.length;
-  const value=lines.reduce((sum,l)=>sum+BigInt(l.quantity)*BigInt(source.data!.lines.find(x=>x.invoiceLineId===l.invoiceLineId)!.unitPriceVnd),0n);
+  const value=lines.reduce((sum,l)=>{const src=source.data!.lines.find(x=>x.invoiceLineId===l.invoiceLineId)!;return sum+returnedValue(src.netVnd??String(BigInt(src.unitPriceVnd)*BigInt(src.quantitySold)),src.quantitySold,src.quantityRemaining,l.quantity);},0n);
   const receive=useReturnAction(['pending-sales-return'],async (body:Input)=>{
     const r=await api.POST('/api/v1/sales-returns',{body});
     if(!r.data) throw new ReturnActionError(r.error?.detail??'Không ghi nhận được hàng trả.',r.response.status>=500||[401,403,408,429].includes(r.response.status));

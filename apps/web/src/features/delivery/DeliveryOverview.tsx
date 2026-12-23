@@ -2,6 +2,7 @@ import {useState} from 'react';
 import {useQuery} from '@tanstack/react-query';
 import {Link} from 'react-router';
 import {api} from '@mya/api-client';
+import {DeliveryChart} from './DeliveryChart.js';
 import {labels} from './Shipments.js';
 import {formatVnd} from '../cashbook/cashbook-request.js';
 export const deliveryOverviewPath='/orders/delivery';
@@ -21,6 +22,7 @@ export function DeliveryOverview() {
     {q.isPending&&<p role="status">Đang tải…</p>}{q.error&&<p role="alert">{q.error.message}</p>}
     {q.data&&!q.error&&<><p>Kỳ: {q.data.from} tới {q.data.to} · Cập nhật {clock.format(new Date(q.data.asOf))}</p>
       <ul><li>Giao thất bại chưa xử lý: {q.data.alerts.failed}</li><li>Đang chờ/chuyển hoàn: {q.data.alerts.returnPending}</li><li>Quá hạn: {q.data.alerts.late}</li></ul>
+      <DeliveryChart overview={q.data}/>
       {!q.data.rows.length?<p>Không có vận đơn trong kỳ.</p>:<div style={{overflowX:'auto'}}><table><thead><tr>
         <th scope="col">Trạng thái</th><th scope="col">Số lượng</th><th scope="col">COD dự kiến</th><th scope="col">Phí giao</th>
       </tr></thead><tbody>{q.data.rows.map(r=><tr key={r.state}>

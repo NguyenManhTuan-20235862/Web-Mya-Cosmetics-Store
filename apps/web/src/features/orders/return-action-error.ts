@@ -1,4 +1,4 @@
-import {useIsMutating,useMutation,useQuery,useQueryClient} from '@tanstack/react-query';
+import {skipToken,useIsMutating,useMutation,useQuery,useQueryClient} from '@tanstack/react-query';
 
 export class ReturnActionError extends Error {
   constructor(message:string,readonly uncertain:boolean) {
@@ -12,7 +12,7 @@ export function useReturnAction<Input extends {requestId:string},Result>(
   key:string[],send:(body:Input)=>Promise<Result>,refresh:(body:Input)=>Promise<void>,
 ) {
   const client=useQueryClient();
-  const pending=useQuery<Input|null>({queryKey:key,enabled:false,initialData:null,gcTime:Infinity});
+  const pending=useQuery<Input|null>({queryKey:key,queryFn:skipToken,enabled:false,initialData:null,gcTime:Infinity});
   const busy=useIsMutating({mutationKey:key})>0;
   const action=useMutation({
     mutationKey:key,retry:false,mutationFn:send,

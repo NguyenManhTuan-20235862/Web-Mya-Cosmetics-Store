@@ -1,0 +1,43 @@
+import {type ChangeEvent} from 'react';
+
+export type DiscountRule={kind:'AMOUNT'|'PERCENT';value:string};
+export const noDiscount:DiscountRule={kind:'AMOUNT',value:'0'};
+const max=999999999999999999n;
+const denominator=100000000n;
+function halfUp(n:bigint,d:bigint){return (2n*n+d)/(2n*d);}
+function applied(base:bigint,rule:DiscountRule):bigint|undefined {
+  if(rule.kind==='AMOUNT') {
+    if(!/^(0|[1-9]\d{0,17})$/u.test(rule.value))return;
+    const value=BigInt(rule.value);return value<=base?value:undefined;
+  }
+  if(!/^(0|[1-9]\d{0,2})(?:\.\d{1,6})?$/u.test(rule.value))return;
+  const [whole='',fraction='']=rule.value.split('.');
+  const p=BigInt(whole)*1000000n+BigInt(fraction.padEnd(6,'0'));
+  return p<=denominator?halfUp(base*p,denominator):undefined;
+}
+export function discountTotals(lines:{unitPriceVnd:string|null;quantity:number;discount?:DiscountRule}[],document:DiscountRule) {
+  let gross=0n,merchandise=0n;
+  for(const line of lines) {
+    if(line.unitPriceVnd===null||!Number.isInteger(line.quantity)||line.quantity<1)return;
+    const subtotal=BigInt(line.unitPriceVnd)*BigInt(line.quantity);
+    const value=applied(subtotal,line.discount??noDiscount);
+    if(value===undefined)return;
+    gross+=subtotal;merchandise+=subtotal-value;
+  }
+  const documentVnd=applied(merchandise,document);
+  if(gross>max||documentVnd===undefined)return;
+  return {gross,merchandise,documentVnd,net:merchandise-documentVnd};
+}
+export function returnedValue(netVnd:string,sold:number,remaining:number,quantity:number) {
+  const net=BigInt(netVnd),prior=BigInt(sold-remaining),denom=BigInt(sold);
+  return halfUp(net*(prior+BigInt(quantity)),denom)-halfUp(net*prior,denom);
+}
+export function DiscountControl({label,rule,disabled=false,onChange}:{label:string;rule:DiscountRule;disabled?:boolean;onChange:(rule:DiscountRule)=>void}) {
+  function edit(e:ChangeEvent<HTMLInputElement>) {
+    const value=e.target.value;
+    if((rule.kind==='AMOUNT'?/^\d{0,18}$/u:/^\d{0,3}(?:\.\d{0,6})?$/u).test(value))onChange({...rule,value});
+  }
+  return <span><label>{label} <select disabled={disabled} aria-label={label+' - lo\u1ea1i'} value={rule.kind} onChange={e=>onChange({kind:e.target.value as DiscountRule['kind'],value:'0'})}>
+    <option value="AMOUNT">VND</option><option value="PERCENT">%</option></select></label>{' '}
+    <input disabled={disabled} aria-label={label+' - gi\u00e1 tr\u1ecb'} inputMode="decimal" value={rule.value} onChange={edit}/></span>;
+}

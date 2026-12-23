@@ -18,6 +18,7 @@ import { StocktakeController } from './controllers/stocktake.controller.js';
 import { BookingsController } from './controllers/bookings.controller.js';
 import { ReceivingController } from './controllers/receiving.controller.js';
 import { DocumentsController } from './controllers/documents.controller.js';
+import { PrintDocumentsController } from './controllers/print-documents.controller.js';
 
 export const controllers = [
   DashboardController,
@@ -40,4 +41,5 @@ export const controllers = [
   BookingsController,
   ReceivingController,
   DocumentsController,
+  PrintDocumentsController,
 ];

@@ -111,9 +111,11 @@ Theo [ARC-03](../docs-spec/07-management/employee-permission-catalog-v0.2.md), A
 
 ## Bảng giá phụ
 
-- `GET /api/v1/price-lists?activeOnly=true` đọc bảng đang áp dụng và còn trong thời gian hiệu lực. Chỉ người có quyền xem hàng và giá bán mới đọc được. Admin tạo bảng bằng `POST /api/v1/price-lists`: tên không trùng, thời gian theo ISO có múi giờ, kết thúc sau bắt đầu. Bảng mới chưa áp dụng nếu không chọn.
+- `GET /api/v1/price-lists?activeOnly=true` đọc bảng đang áp dụng và còn trong thời gian hiệu lực. Chỉ người có quyền xem hàng và giá bán mới đọc được. Admin tạo bảng bằng `POST /api/v1/price-lists`: tên không trùng, thời gian theo ISO có múi giờ, kết thúc sau bắt đầu. Bảng mới chưa áp dụng nếu không chọn. Công thức khởi tạo tùy chọn không tự thêm thành viên; chỉ Admin được xem cấu hình công thức.
 - `GET /api/v1/products/{id}/special-prices` đọc giá riêng của SKU theo quyền. Khi lưu hàng hóa, `specialPrices` ghi giá theo cặp bảng + đơn vị đang dùng và Bán trực tiếp. Giá riêng `0` hợp lệ; ô trống không gửi và không gỡ giá đã lưu. Form **Xong** chỉ giữ nháp; chỉ **Lưu hàng hóa** mới gọi lệnh ghi.
-- Ghi giá riêng cần cả quyền xem/sửa giá và quyền ghi hàng. API kiểm `expectedPriceVnd` đối với giá đã tải để tránh ghi đè thay đổi của người khác. Không cập nhật Giá bán chung, tồn, giá vốn hay chứng từ cũ. Chưa nối công thức, POS hoặc website.
+- Ghi giá riêng cần cả quyền xem/sửa giá và quyền ghi hàng. API kiểm `expectedPriceVnd` đối với giá đã tải để tránh ghi đè thay đổi của người khác. Không cập nhật Giá bán chung, tồn, giá vốn hay chứng từ cũ. Chưa nối bảng phụ vào POS hoặc website.
+- Admin dùng `POST /api/v1/price-lists/{id}/operations/preview` để xem số dòng và tối đa 25 dòng giá trước/sau của tập một SKU × đơn vị hoặc mọi trang theo bộ lọc. `action: add` chỉ thêm dòng chưa thuộc bảng theo công thức khởi tạo (hoặc giá chung mặc định); `action: formula` chỉ sửa giá thành viên hiện hữu, với bốn nguồn CURRENT/COST/LAST_RECEIPT/COMMON. Giá theo VND hoặc phần trăm, tính chính xác đến đồng (half-up). SKU ngừng kinh doanh không thuộc tập cập nhật.
+- Gửi cùng `operation` và `token` ở `POST /api/v1/price-lists/{id}/operations/apply`. Máy chủ đọc lại nguồn giá, tập đích; thay đổi kể từ preview sẽ trả lỗi thay vì ghi giá sai. Cập nhật toàn bộ và audit trong một transaction, không ghi khi bất kỳ dòng nào lỗi. Không gỡ thành viên (D54).
 
 ## Đơn vị quy đổi
 
@@ -156,6 +158,13 @@ Chỉ Admin được truy cập. Mọi lệnh ghi cần Origin của Store và p
 | POST /api/v1/users/{id}/reset-password | Đặt mật khẩu tạm cho Staff đang hoạt động, thu hồi phiên |
 
 Nếu nhận 503 STAFF_SYNC_FAILED lúc khóa, Store đã khóa tài khoản. Gửi lại cùng lệnh khóa để đồng bộ Keycloak. Khi mất phản hồi tạo tài khoản, kiểm tra cả hai hệ thống trước khi thử lại. Nếu chỉ có bản ghi bên Keycloak, đối soát bằng ID trước khi xử lý, không tự ghép theo tên.
+
+## Mẫu và xem trước nhập XLSX phiếu nhập
+
+- `GET /api/v1/receipt-import-template` tải mẫu riêng `NhapHang_Mau.xlsx` (một sheet Nhập hàng, sáu cột: Mã đơn vị hàng, Số lượng, Đơn giá, Loại giảm giá, Giá trị giảm giá, Ghi chú). Cần đồng thời `purchase.view` và `purchase.create`.
+- Mã đơn vị cơ bản là SKU (văn bản để giữ số 0 đầu); mã đơn vị quy đổi là `SKU:UUID-đơn-vị` hiển thị cạnh kết quả tìm hàng. Mã được đối chiếu chính xác với SKU và đơn vị đang hoạt động; không tự sinh SKU.
+- `POST /api/v1/receipt-import/preview` nhận tối đa 100 dòng JSON đã đọc từ XLSX, kèm số dòng vật lý (2–101); cần cùng hai quyền và Origin hợp lệ. Trả `items` và `errors`; có lỗi thì `items` rỗng, không ghi dữ liệu. Giá trống là `null`, 0 là chuỗi `"0"`; giảm giá là `AMOUNT` (VND) hoặc `PERCENT` (%).
+- Trùng mã trong file bị từ chối, kể cả mã SKU cơ bản và alias SKU:UUID cơ bản. Khi trùng dòng đang có, UI cho chọn bỏ qua hoặc ghi đè, không cộng số lượng tự động. Chỉ áp vào form nháp; sau đó dùng API tạo/sửa phiếu workspace đã có và kiểm tra lại quyền, dữ liệu. Không hoàn thành phiếu trong luồng import.
 
 ## Dữ liệu mẫu tạo phiếu nhập
 

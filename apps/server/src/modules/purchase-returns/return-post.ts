@@ -156,6 +156,7 @@ export async function postPurchaseReturn(db: Kysely<Schema>, actor: Actor, id: s
       }
       return { id, code: row.code, status: 'RETURNED' as const, version: input.expectedVersion + 1, totalMinor: row.total_minor };
     }
+    await trx.selectFrom('suppliers').select('id').where('id', '=', row.supplier_id).forShare().executeTakeFirstOrThrow();
     const { items, total } = await calculate(trx, actor, row, input.expectedVersion, true);
     const when = new Date();
     const posted = await postStock(trx, { kind: 'PURCHASE_RETURN', warehouseId: row.warehouse_id,

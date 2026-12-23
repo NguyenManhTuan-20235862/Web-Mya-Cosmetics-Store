@@ -1,3 +1,4 @@
+import { previewReceiptImport, receiptImportInput, receiptImportTemplate } from '../../modules/receiving/receipt-import.js';
 import { listReceiptWorkspaceProducts, listReceiptWorkspaceReceivers, receiptWorkspaceProductQuery } from '../../modules/receiving/receipt-picker.js';
 import { cancelReceiptWorkspace, createReceiptWorkspace, receiptWorkspaceCancelInput, receiptWorkspaceCreateInput, receiptWorkspaceNoteInput, receiptWorkspaceUpdateInput, updateCompletedReceiptNote, updateReceiptWorkspace } from '../../modules/receiving/receipt-draft.js';
 import { Body, Controller, Get, HttpCode, Inject, Param, Patch, Post, Put, Query, Req, Res } from '@nestjs/common';
@@ -12,13 +13,14 @@ import { completeReceipt, createDraft, draftSchema, readCompletedReceipt } from 
 import { postWorkspaceReceipt, previewWorkspaceReceipt, receiptPostInput, receiptPreviewInput } from '../../modules/receiving/receipt-workspace-post.js';
 import type { Schema } from '../../platform/db.js';
 import { parse } from '../../platform/problem.js';
-import { DB, AUTH } from '../tokens.js';
+import { DB, AUTH, LOCAL_BOOKING_POS } from '../tokens.js';
 
 @Controller()
 export class ReceivingController {
   constructor(
     @Inject(DB) private readonly db: Kysely<Schema>,
     @Inject(AUTH) private readonly auth: Auth,
+    @Inject(LOCAL_BOOKING_POS) private readonly localBookingPos: boolean,
   ) {}
 
   @Get('api/v1/receipt-list-columns') async receiptListColumns(@Req() req: FastifyRequest) {
@@ -70,6 +72,21 @@ export class ReceivingController {
       .orderBy('purchase_receipts.created_at', 'desc').orderBy('purchase_receipts.id', 'desc').limit(100).execute();
   }
 
+
+  @Get('api/v1/receipt-import-template')
+  async receiptImportTemplate(@Req() req: FastifyRequest, @Res() reply: FastifyReply) {
+    await this.auth.require(req, 'purchase.view', 'purchase.create');
+    const file = await receiptImportTemplate();
+    return reply.type(file.type).header('cache-control', 'no-store')
+      .header('content-disposition', 'attachment; filename="NhapHang_Mau.xlsx"').send(file.body);
+  }
+
+  @Post('api/v1/receipt-import/preview') @HttpCode(200)
+  async receiptImportPreview(@Req() req: FastifyRequest, @Body() body: unknown) {
+    this.auth.checkOrigin(req);
+    await this.auth.require(req, 'purchase.view', 'purchase.create');
+    return previewReceiptImport(this.db, parse(receiptImportInput, body));
+  }
 
   @Get('api/v1/receipt-workspace-products')
   async receiptWorkspaceProducts(@Req() req: FastifyRequest, @Query() value: unknown) {
@@ -154,7 +171,7 @@ export class ReceivingController {
     const actor = await this.auth.require(req, 'purchase.view', 'purchase.complete');
     return previewWorkspaceReceipt(this.db, parse(z.uuid(), rawId), {
       id: actor.id, viewOthers: hasPermission(actor, 'purchase.view.others'),
-      editOthers: hasPermission(actor, 'purchase.edit.others'), pay: actor.role === 'ADMIN',
+      editOthers: hasPermission(actor, 'purchase.edit.others'), pay: actor.role === 'ADMIN', bank: this.localBookingPos,
     }, parse(receiptPreviewInput, body).expectedVersion);
   }
 
@@ -165,7 +182,7 @@ export class ReceivingController {
     const actor = await this.auth.require(req, 'purchase.view', 'purchase.complete');
     return postWorkspaceReceipt(this.db, parse(z.uuid(), rawId), {
       id: actor.id, viewOthers: hasPermission(actor, 'purchase.view.others'),
-      editOthers: hasPermission(actor, 'purchase.edit.others'), pay: actor.role === 'ADMIN',
+      editOthers: hasPermission(actor, 'purchase.edit.others'), pay: actor.role === 'ADMIN', bank: this.localBookingPos,
     }, parse(receiptPostInput, body));
   }
 

@@ -41,5 +41,40 @@ test('saves a real price-list member and zero price without changing common pric
       .toEqual({ price_vnd: '0' });
     expect(await db.selectFrom('products').select('sale_price_vnd').where('id', '=', product).executeTakeFirst())
       .toEqual({ sale_price_vnd: '15000' });
+
+    // A configured formula creates an empty table; real browser adds after preview and snapshots the result.
+    await page.getByLabel('Tên bảng giá', { exact: true }).fill('Giá công thức');
+    await page.getByLabel('Áp dụng', { exact: true }).check();
+    await page.getByLabel('Dùng công thức khởi tạo').check();
+    await page.getByLabel('Giá trị', { exact: true }).fill('10');
+    await page.getByLabel('Đơn vị công thức').selectOption('PERCENT');
+    await page.getByRole('button', { name: 'Tạo bảng giá', exact: true }).click();
+    const configured = page.getByRole('row').filter({ has: page.getByRole('rowheader', { name: 'Giá công thức', exact: true }) });
+    await expect(configured).toBeVisible();
+    const list = await db.selectFrom('sale_price_lists').select('id').where('name', '=', 'Giá công thức').executeTakeFirstOrThrow();
+    expect(await db.selectFrom('sale_price_overrides').select('price_vnd').where('price_list_id', '=', list.id).execute()).toEqual([]);
+    await configured.getByRole('button', { name: 'Xem mặt hàng' }).click();
+    await page.getByRole('button', { name: 'Thêm theo công thức' }).click();
+    const addDialog = page.getByRole('dialog', { name: 'Thêm hàng vào bảng giá' });
+    await addDialog.getByRole('button', { name: 'Xem trước giá' }).click();
+    await expect(addDialog.getByRole('status')).toContainText('1 dòng');
+    expect(await db.selectFrom('sale_price_overrides').select('price_vnd').where('price_list_id', '=', list.id).execute()).toEqual([]);
+    await addDialog.getByRole('button', { name: 'Xác nhận áp dụng' }).click();
+    await expect(addDialog).toHaveCount(0);
+    await expect(page.getByLabel('Giá riêng PRICING-LIVE · Chai')).toHaveValue('16500');
+    await page.getByRole('button', { name: 'Công thức', exact: true }).click();
+    const editDialog = page.getByRole('dialog', { name: 'Đặt giá theo công thức' });
+    await editDialog.getByLabel('Nguồn giá').selectOption('CURRENT');
+    await editDialog.getByLabel('Cách tính').selectOption('DECREASE');
+    await editDialog.getByLabel('Giá trị', { exact: true }).fill('10');
+    await editDialog.getByLabel('Đơn vị công thức').selectOption('PERCENT');
+    await editDialog.getByRole('button', { name: 'Xem trước giá' }).click();
+    await expect(editDialog.getByRole('status')).toContainText('1 dòng');
+    await editDialog.getByRole('button', { name: 'Xác nhận áp dụng' }).click();
+    await expect(page.getByLabel('Giá riêng PRICING-LIVE · Chai')).toHaveValue('14850');
+    expect(await db.selectFrom('sale_price_overrides').select('price_vnd').where('price_list_id', '=', list.id).execute())
+      .toEqual([{ price_vnd: '14850' }]);
+    expect(await db.selectFrom('products').select('sale_price_vnd').where('id', '=', product).executeTakeFirst())
+      .toEqual({sale_price_vnd:'15000'});
   } finally { await db.destroy(); }
 });

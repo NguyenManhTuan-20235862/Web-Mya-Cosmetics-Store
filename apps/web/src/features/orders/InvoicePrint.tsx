@@ -1,3 +1,4 @@
+import {PrintSnapshotLinks} from '../common-files/PrintSnapshotLinks.js';
 import {useQuery} from '@tanstack/react-query';
 import {Link,useParams} from 'react-router';
 import {api} from '@mya/api-client';
@@ -17,13 +18,12 @@ export function InvoicePrint() {
   const invoice=query.data;
   return <main className="card invoice-print">
     <div className="invoice-print-controls"><Link to="/orders/invoices">Về danh sách</Link>{' '}
-      <button className="button" type="button" disabled={!invoice||!valid||!!query.error} onClick={()=>window.print()}>
-        In {format==='k80'?'K80':'A4'}</button></div>
+      {id&&valid&&invoice&&!query.error&&<PrintSnapshotLinks kind="POS_INVOICE" id={id} formats={[format==='k80'?'K80':'A4']} />}</div>
     {!valid&&<p role="alert">Mẫu in không hợp lệ.</p>}
     {query.error&&<p role="alert">{query.error.message}</p>}
     {valid&&query.isPending&&<p role="status">Đang tải hóa đơn…</p>}
     {valid&&invoice&&!query.error&&<article className={format==='k80'?'invoice-sheet invoice-sheet-k80':'invoice-sheet invoice-sheet-a4'}>
-      <header><h1>{invoice.store?.name??'Mya Cosmetics Store'}</h1>
+      <p>Chỉ xem thông tin, không phải bản PDF đã lưu.</p><header><h1>{invoice.store?.name??'Mya Cosmetics Store'}</h1>
         {invoice.store?.address&&<p>{invoice.store.address}</p>}{invoice.store?.phone&&<p>{invoice.store.phone}</p>}</header>
       <h2>Hóa đơn bán hàng {invoice.code}</h2>
       <p>Ghi nhận: {stamp.format(new Date(invoice.completedAt))}</p>
@@ -32,7 +32,7 @@ export function InvoicePrint() {
       {invoice.priceListName&&<p>Bảng giá: {invoice.priceListName}</p>}
       <table><thead><tr><th scope="col">Hàng hóa</th><th scope="col">SL</th><th scope="col">Đơn giá</th><th scope="col">Thành tiền</th></tr></thead>
       <tbody>{invoice.lines.map(l=><tr key={l.id}><td>{l.sku}<br/>{l.name}</td><td>{l.quantity} {l.unitName}</td>
-        <td>{formatVnd(l.unitPriceVnd)}</td><td>{formatVnd(String(BigInt(l.unitPriceVnd)*BigInt(l.quantity)))}</td></tr>)}</tbody></table>
+        <td>{formatVnd(l.unitPriceVnd)}</td><td>{formatVnd(l.netVnd??String(BigInt(l.unitPriceVnd)*BigInt(l.quantity)))}</td></tr>)}</tbody></table>
       <p><strong>Tổng tiền: {formatVnd(invoice.totalVnd)}</strong></p>
       {invoice.receivableVnd&&<p>Còn phải thu theo hóa đơn: {formatVnd(invoice.receivableVnd)}</p>}
       <small>Bản thử, không phải hóa đơn điện tử thuế.</small></article>}

@@ -1,3 +1,6 @@
+import {down as rollbackPrepayments} from '../../apps/server/migrations/089-delivery-prepayments.js';
+import {bookingInput,createBooking,openBooking} from '../../apps/server/src/modules/booking/bookings.js';
+import {bookingDepositInfo,receiveBookingDeposit} from '../../apps/server/src/modules/cashbook/booking-deposits.js';
 import {createHash,randomUUID} from 'node:crypto';
 import {afterAll,beforeAll,expect,it} from 'vitest';
 import {createApp} from '../../apps/server/src/bootstrap/app.js';
@@ -5,6 +8,8 @@ import type {Config} from '../../apps/server/src/platform/config.js';
 import {makeDb,sql} from '../../apps/server/src/platform/db.js';
 import {migrate} from '../../apps/server/src/platform/migrations.js';
 import {Storage} from '../../apps/server/src/platform/storage.js';
+import type {PrintKind} from '../../apps/server/src/modules/documents/print-pdf.js';
+import {renderPrintHtml} from '../../apps/server/src/modules/documents/print-pdf.js';
 import {postStock} from '../../apps/server/src/modules/inventory/post.js';
 import {down as rollback} from '../../apps/server/migrations/057-delivery-settlement.js';
 
@@ -26,6 +31,9 @@ const call=(method:'GET'|'POST',url:string,payload?:object,cookie=admin,requestO
 async function post(path:string,input:object,status=200) {
   const r=await call('POST',path,input);expect(r.statusCode,path+' '+r.body).toBe(status);return r.json();
 }
+const printRows=(kind:PrintKind,id:string)=>db.selectFrom('print_documents').selectAll().where('kind','=',kind)
+  .where('source_id','=',id).where('format','=','A4').orderBy('source_version').execute();
+async function currentPrint(kind:PrintKind,id:string){const rows=await printRows(kind,id);return rows.at(-1)!;}
 async function get(path:string,status=200) {
   const r=await call('GET',path);expect(r.statusCode,path+' '+r.body).toBe(status);return r.json();
 }
@@ -227,6 +235,45 @@ it('rolls back a whole COD batch if one leg fails and blocks collection before d
   await expect(db.transaction().execute(trx=>rollback(trx as unknown as Parameters<typeof rollback>[0])))
     .rejects.toThrow('Delivery settlement history exists');
 });
+it('assigns active internal employees with replay, version, audit, terminal-state and auth checks; exports exact selected or filtered rows',async()=>{
+  const s=await create(),other=await create(),before=await stock(),money=await cashTotal();
+  const employee=(await db.insertInto('employees').values({display_name:'Giao thử 151',user_id:null}).returning('id').executeTakeFirstOrThrow()).id;
+  const inactive=(await db.insertInto('employees').values({display_name:'Giao thử đã nghỉ',user_id:null,active:false}).returning('id').executeTakeFirstOrThrow()).id;
+  const options=await get('/shipment-assignees');
+  expect(options.items).toEqual(expect.arrayContaining([expect.objectContaining({id:employee})]));
+  expect(options.items.some((e:{id:string})=>e.id===inactive)).toBe(false);
+  const endpoint='/shipments/'+s.id+'/assignment';
+  const request={requestId:randomUUID(),expectedVersion:1,assigneeId:employee};
+  for(const cookie of ['',staff]){
+    const status=cookie?403:401;
+    expect((await call('GET','/shipment-assignees',undefined,cookie)).statusCode).toBe(status);
+    expect((await call('POST',endpoint,request,cookie)).statusCode).toBe(status);
+    expect((await call('POST','/shipments/export',{format:'xlsx',scope:'selected',ids:[s.id]},cookie)).statusCode).toBe(status);
+  }
+  expect((await call('POST',endpoint,request,admin,'https://different.invalid')).statusCode).toBe(403);
+  expect((await call('POST',endpoint,{...request,assigneeId:inactive})).statusCode).toBe(422);
+  const [saved,replay]=await Promise.all([post(endpoint,request),post(endpoint,request)]);
+  expect(saved).toEqual(replay);expect(saved).toMatchObject({assigneeId:employee,assigneeName:'Giao thử 151',version:2});
+  expect((await call('POST',endpoint,{...request,assigneeId:null})).json().code).toBe('DELIVERY_REPLAY_MISMATCH');
+  expect((await call('POST',endpoint,{...request,requestId:randomUUID()})).json().code).toBe('SHIPMENT_CHANGED');
+  expect(await inspect(s)).toMatchObject({assigneeId:employee,assignmentHistory:[expect.objectContaining({assigneeId:employee,version:2})]});
+  expect((await get('/shipments?q='+s.code)).items).toEqual([expect.objectContaining({assigneeId:employee})]);
+  const exportRequest={format:'csv',scope:'filtered',filters:{q:s.code}};
+  const filtered=await call('POST','/shipments/export',exportRequest);
+  expect(filtered.statusCode).toBe(200);expect(filtered.body).toContain(s.code);expect(filtered.body).toContain('Giao thử 151');
+  expect(filtered.body).not.toContain(other.code);expect(filtered.body).not.toContain('0901000110');
+  const selected=await call('POST','/shipments/export',{format:'xlsx',scope:'selected',ids:[s.id]});
+  expect(selected.statusCode).toBe(200);expect(selected.rawPayload.subarray(0,2).toString()).toBe('PK');
+  expect((await call('POST','/shipments/export',{format:'xlsx',scope:'selected',ids:[s.id,randomUUID()]})).statusCode).toBe(409);
+  expect((await call('POST','/shipments/export',exportRequest,admin,'https://different.invalid')).statusCode).toBe(403);
+  expect((await sql`select 1 from audit_logs where entity_id=${s.id} and action='delivery.assignee_changed'`.execute(db)).rows).toHaveLength(1);
+  expect(await stock()).toBe(before);expect(await cashTotal()).toBe(money);
+  await post(endpoint,{requestId:randomUUID(),expectedVersion:2,assigneeId:null});
+  await move(s,'PICKING',3);
+  await post('/delivery-invoices/'+s.invoiceId+'/cancel',{requestId:randomUUID(),expectedVersion:4,reason:'Hủy thử',confirmed:true});
+  expect((await call('POST',endpoint,{requestId:randomUUID(),expectedVersion:5,assigneeId:employee})).json().code).toBe('SHIPMENT_ASSIGNMENT_BLOCKED');
+});
+
 it('keeps old alerts outside the filtered report and does not infer deadlines',async()=>{
   const src=await create();
   await sql`update shipments set created_at='2020-01-01T00:00:00Z',expected_at='2020-01-02T00:00:00Z' where id=${src.id}`.execute(db);
@@ -245,4 +292,165 @@ it('validates the overview start against the effective end date in Vietnam',asyn
   expect((await get(path+'?from=2090-01-01',422)).code).toBe('INVALID_INPUT');
   expect((await get(path+'?from=2090-01-02&to=2090-01-01',422)).code).toBe('INVALID_INPUT');
   expect(await get(path+'?to=2090-01-07')).toMatchObject({from:'2090-01-01',to:'2090-01-07'});
+});
+
+
+it('uses booking discount snapshot and deposit exactly once, releases deposit and reopens on pre-pickup cancellation',async()=>{
+  const cash=(await post('/cashbook/accounts',{requestId:randomUUID(),kind:'CASH',warehouseId:warehouse,name:'Booking delivery cash',note:''},201)).id;
+  const booking=await createBooking(db,actor,bookingInput.parse({requestId:randomUUID(),customerId:customer,lines:[{productId:product,unitId:unit,quantity:2,discount:{kind:'AMOUNT',value:'1000'}}],documentDiscount:{kind:'PERCENT',value:'10'}}),{canViewCustomer:true});
+  await openBooking(db,actor,booking.id,false,{canViewCustomer:true});
+  let info=await bookingDepositInfo(db,booking.id);
+  await receiveBookingDeposit(db,actor,booking.id,{requestId:randomUUID(),expectedVersion:info.version,confirmed:true,accountId:cash,amountVnd:'15000',note:'Fixture deposit'});
+  info=await bookingDepositInfo(db,booking.id);expect(info.availableVnd).toBe('15000');
+  const request={...order(2,5000),bookingId:booking.id,expectedBookingVersion:info.version,expectedTotalVnd:'58100'};
+  const before=await stock();const s=await post('/delivery-invoices',request);
+  expect(await post('/delivery-invoices',request)).toEqual(s);
+  expect(await inspect(s)).toMatchObject({totalVnd:'58100',codVnd:'43100',lines:[{netVnd:'53100'}]});
+  expect(await stock()).toBe(before);expect((await bookingDepositInfo(db,booking.id)).availableVnd).toBe('0');
+  const cancel={requestId:randomUUID(),expectedVersion:1,reason:'Reopen fixture',confirmed:true};
+  const endpoint='/delivery-invoices/'+s.invoiceId+'/cancel';
+  expect(await post(endpoint,cancel)).toEqual(await post(endpoint,cancel));
+  expect((await bookingDepositInfo(db,booking.id)).availableVnd).toBe('15000');
+  const reopened=await bookingDepositInfo(db,booking.id);
+  const second=await post('/delivery-invoices',{...request,requestId:randomUUID(),expectedBookingVersion:reopened.version});
+  expect(second.id).not.toBe(s.id);expect((await bookingDepositInfo(db,booking.id)).availableVnd).toBe('0');
+  expect((await sql<{n:string}>`select sum(amount_vnd)::text as n from cashbook_cash_entries where account_id=${cash}`.execute(db)).rows[0]?.n).toBe('15000');
+});
+
+it('refuses a return until COD is fully settled, then separately disburses proven actual receipt',async()=>{
+  const s=await delivered(2,0),baseline=await stock();
+  await post('/cashbook/vouchers',{requestId:randomUUID(),accountId:fund,direction:'receipt',amountVnd:'5000',confirmed:true,note:'Fixture funding for carrier fee',counterparty:'Fixture'},201);
+  await post('/delivery/cod',cod([row(s,'35000','5000')]));
+  const path='/shipments/'+s.id;
+  expect((await call('GET',path+'/sales-return-options',undefined,staff)).statusCode).toBe(403);
+  expect((await call('GET',path+'/sales-return-options',undefined,'')).statusCode).toBe(401);
+  const options=await get(path+'/sales-return-options');
+  expect(options).toMatchObject({debtVnd:'20000',lines:[{remaining:2,netVnd:'60000'}]});
+  const invoiceBeforeReturn=await currentPrint('DELIVERY_INVOICE',s.invoiceId);
+  expect(invoiceBeforeReturn.snapshot).toMatchObject({bank:{amount:'20000'},lines:[{amount:'60000'}]});
+  const input={requestId:randomUUID(),reason:'Fixture after COD',confirmedSellable:true,expectedValueVnd:'30000',lines:[{invoiceLineId:options.lines[0].invoiceLineId,quantity:1}]};
+  expect((await call('POST',path+'/sales-returns',input,staff)).statusCode).toBe(403);
+  const pending=await call('POST',path+'/sales-returns',input);
+  expect(pending.statusCode).toBe(409);expect(pending.json().code).toBe('DELIVERY_RETURN_COD_PENDING');
+  expect(await stock()).toBe(baseline);expect((await get(path+'/sales-return-options')).returns).toEqual([]);
+  // What the carrier still holds can be booked in full, then the same request succeeds.
+  await post('/delivery/cod',cod([row(s,'20000')]));
+  const before=await cashTotal();
+  const r=await post(path+'/sales-returns',input);expect(r).toMatchObject({returnValueVnd:'30000',debtOffsetVnd:'0',refundDueVnd:'30000'});
+  expect(await post(path+'/sales-returns',input)).toEqual(r);
+  expect(await stock()).toBe(baseline+1);expect(await cashTotal()).toBe(before);
+  expect(await inspect(s)).toMatchObject({codReceivedVnd:'60000',codRemainingVnd:'0'});
+  const returnBeforeRefund=await currentPrint('DELIVERY_SALES_RETURN',r.id);
+  expect(returnBeforeRefund.snapshot).toMatchObject({bank:null,lines:[{amount:'30000'}],totals:expect.arrayContaining([
+    {label:'Cấn công nợ',amount:'0'},{label:'Còn phải hoàn',amount:'30000'}
+  ])});
+  const returnFormats=await get('/print-documents/source/DELIVERY_SALES_RETURN/'+r.id);
+  expect(returnFormats.map((x:{format:string})=>x.format).sort()).toEqual(['A4','K80']);
+  const invoiceAfterReturn=await currentPrint('DELIVERY_INVOICE',s.invoiceId);
+  expect(invoiceAfterReturn.source_version).toBeGreaterThan(invoiceBeforeReturn.source_version);
+  expect(invoiceAfterReturn.snapshot).toMatchObject({bank:null});
+  expect(renderPrintHtml('DELIVERY_INVOICE','A4',invoiceAfterReturn.snapshot)).not.toContain('data:image/gif;base64,');
+  expect((await call('POST','/delivery/cod',cod([row(s,'1')]))).statusCode).toBe(422);
+  const second=await post(path+'/sales-returns',{...input,requestId:randomUUID()});expect(second).toMatchObject({debtOffsetVnd:'0',refundDueVnd:'30000'});
+  expect(await stock()).toBe(baseline+2);
+  expect((await call('POST',path+'/sales-returns',{...input,requestId:randomUUID()})).statusCode).toBe(409);
+  const rp='/delivery-sales-returns/'+r.id,opts=await get(rp+'/refund-options');
+  expect(opts.receipts.map((x:{kind:string;maxVnd:string})=>[x.kind,x.maxVnd]).sort()).toEqual([['COD','20000'],['COD','30000']]);
+  const receiptId=opts.receipts.find((x:{maxVnd:string})=>x.maxVnd==='30000').receiptId;
+  const refund={requestId:randomUUID(),receiptId,accountId:fund,amountVnd:'10000',reason:'Fixture paid',confirmedDisbursed:true};
+  expect((await call('POST',rp+'/refunds',{...refund,amountVnd:'30001'})).statusCode).toBe(409);
+  expect((await call('POST',rp+'/refunds',refund,staff)).statusCode).toBe(403);
+  const paid=await post(rp+'/refunds',refund);expect(await post(rp+'/refunds',refund)).toEqual(paid);
+  const returnAfterRefund=await currentPrint('DELIVERY_SALES_RETURN',r.id);
+  expect(returnAfterRefund.source_version).toBeGreaterThan(returnBeforeRefund.source_version);
+  expect(returnAfterRefund.snapshot).toMatchObject({totals:expect.arrayContaining([
+    {label:'Đã hoàn tiền',amount:'10000'},{label:'Còn phải hoàn',amount:'20000'}
+  ])});
+  const history=await printRows('DELIVERY_SALES_RETURN',r.id);
+  expect(history.find(row=>row.id===returnBeforeRefund.id)?.snapshot).toEqual(returnBeforeRefund.snapshot);
+  expect((await call('GET','/print-documents/'+returnBeforeRefund.id+'/pdf')).json().code).toBe('PRINT_SUPERSEDED');
+  expect(await cashTotal()).toBe(String(BigInt(before)-10000n));
+  const last='/delivery-sales-returns/'+second.id;
+  await post(last+'/refunds',{...refund,requestId:randomUUID(),amountVnd:'30000'});
+  expect(await cashTotal()).toBe(String(BigInt(before)-40000n));
+  expect((await get('/cashbook/vouchers/'+paid.voucherId)).sourceKind).toBe('DELIVERY_SALES_REFUND');
+  expect((await get('/cashbook/reconciliation')).checks.brokenSalesReturns).toBe(0);
+  const movement=await sql<{cost:string;sourceCost:string}>`select m.unit_cost::text as cost,p.unit_cost::text as "sourceCost" from stock_movements m join stock_movements p on p.id=m.source_movement_id where m.document_id=${r.id}`.execute(db);
+  expect(movement.rows[0]?.cost).toBe(movement.rows[0]?.sourceCost);
+  const day=new Date(Date.now()+7*3600000).toISOString().slice(0,10);
+  const report=(name:string)=>post('/reports/snapshots',{report:name,from:day,to:day},201);
+  expect((await report('DAILY_SALES')).rows).toContainEqual(expect.objectContaining({id:r.id,amountVnd:'-30000'}));
+  expect((await report('DAILY_GOODS')).rows).toContainEqual(expect.objectContaining({code:r.code,amountVnd:'-30000',values:expect.arrayContaining(['-1','-15000.000000'])}));
+  expect((await report('DAILY_CASH')).rows).toContainEqual(expect.objectContaining({id:paid.voucherId,amountVnd:'-10000'}));
+
+});
+
+it('receives sellable carrier return with deposit above outstanding COD, posts no cash until Admin confirms refund',async()=>{
+  const existing=(await sql<{id:string}>`select id from cashbook_cash_accounts where warehouse_id=${warehouse} and kind='CASH' and active`.execute(db)).rows[0];
+  const cash=existing?.id??(await post('/cashbook/accounts',{requestId:randomUUID(),kind:'CASH',warehouseId:warehouse,name:'Return deposit fixture',note:''},201)).id;
+  const b=await createBooking(db,actor,bookingInput.parse({requestId:randomUUID(),customerId:customer,lines:[{productId:product,unitId:unit,quantity:1}]}),{canViewCustomer:true});
+  await openBooking(db,actor,b.id,false,{canViewCustomer:true});
+  const info=await bookingDepositInfo(db,b.id);
+  const deposit=await receiveBookingDeposit(db,actor,b.id,{requestId:randomUUID(),expectedVersion:info.version,confirmed:true,accountId:cash,amountVnd:'25000',note:'Fixture deposit'});
+  const ready=await bookingDepositInfo(db,b.id);
+  const s=await post('/delivery-invoices',{...order(1,0),bookingId:b.id,expectedBookingVersion:ready.version});
+  await move(s,'PICKING',1);await move(s,'PICKED_UP',2);await move(s,'IN_TRANSIT',3);await move(s,'RETURN_PENDING',4,'Fixture');await move(s,'RETURNING',5);
+  const detail=await inspect(s),before=await stock(),path='/shipments/'+s.id;
+  expect(detail.codVnd).toBe('5000');
+  const command={requestId:randomUUID(),expectedVersion:6,confirmed:true,lines:[{id:detail.lines[0].id,good:1}]};
+  expect(await post(path+'/return',command)).toEqual(await post(path+'/return',command));
+  expect(await stock()).toBe(before+1);expect((await inspect(s)).codVnd).toBe('0');
+  const options=await get(path+'/sales-return-options');
+  expect(options.returns).toMatchObject([{kind:'CARRIER_RETURN',returnValueVnd:'30000',debtOffsetVnd:'5000',refundDueVnd:'25000'}]);
+  const refundPath='/delivery-sales-returns/'+options.returns[0].id;
+  const opts=await get(refundPath+'/refund-options');expect(opts.receipts).toMatchObject([{receiptId:deposit.id,kind:'DEPOSIT',maxVnd:'25000'}]);
+  await post(refundPath+'/refunds',{requestId:randomUUID(),receiptId:deposit.id,accountId:cash,amountVnd:'25000',reason:'Fixture paid',confirmedDisbursed:true});
+  expect((await get(refundPath+'/refund-options')).remainingVnd).toBe('0');
+  expect((await get('/cashbook/reconciliation')).checks.brokenSalesReturns).toBe(0);
+});
+
+it('posts actual split delivery payments once and atomically refunds only prepaid amounts while restoring booking deposit',async()=>{
+  // Reuse the previous fixture cash account; this test also runs standalone.
+  let cash=(await sql<{id:string}>`select id from cashbook_cash_accounts where warehouse_id=${warehouse}`.execute(db)).rows[0]?.id;
+  if(!cash)cash=(await post('/cashbook/accounts',{requestId:randomUUID(),kind:'CASH',warehouseId:warehouse,name:'Prepayment fixture',note:''},201)).id;
+  const booking=await createBooking(db,actor,bookingInput.parse({requestId:randomUUID(),customerId:customer,lines:[{productId:product,unitId:unit,quantity:2}]}),{canViewCustomer:true});
+  await openBooking(db,actor,booking.id,false,{canViewCustomer:true});let info=await bookingDepositInfo(db,booking.id);
+  await receiveBookingDeposit(db,actor,booking.id,{requestId:randomUUID(),expectedVersion:info.version,confirmed:true,accountId:cash!,amountVnd:'5000',note:'Fixture deposit'});
+  info=await bookingDepositInfo(db,booking.id);
+  const base={...order(2,5000),bookingId:booking.id,expectedBookingVersion:info.version,payments:[{accountId:cash,amountVnd:'12000'},{accountId:fund,amountVnd:'8000'}]};
+  expect((await call('POST','/delivery-invoices',base)).statusCode).toBe(422);
+  const input={...base,confirmedReceived:true};
+  const otherCash=(await post('/cashbook/accounts',{requestId:randomUUID(),kind:'BANK',bankCode:'VCB',bankNumber:'000881',holder:'Fixture',name:'Other bank',note:'',isDefault:false},201)).id;
+  expect((await call('POST','/delivery-invoices',{...input,payments:[{accountId:randomUUID(),amountVnd:'1000'}]})).statusCode).toBe(409);
+  expect((await call('POST','/delivery-invoices',{...input,payments:[{accountId:fund,amountVnd:'1000'},{accountId:otherCash,amountVnd:'1000'}]})).statusCode).toBe(422);
+  expect((await call('POST','/delivery-invoices',{...input,payments:[{accountId:cash,amountVnd:'61000'}]})).statusCode).toBe(422);
+  const before=await stock();const [s,replay]=await Promise.all([post('/delivery-invoices',input),post('/delivery-invoices',input)]);
+  expect(s).toEqual(replay);expect(await stock()).toBe(before);
+  expect(await inspect(s)).toMatchObject({totalVnd:'65000',depositVnd:'5000',prepaidVnd:'20000',codVnd:'40000',payments:[expect.anything(),expect.anything()]});
+  const initialPrint=await currentPrint('DELIVERY_INVOICE',s.invoiceId);
+  expect(initialPrint.snapshot).toMatchObject({bank:{amount:'40000'},totals:expect.arrayContaining([
+    {label:'Đã thu trước',amount:'20000'},{label:'Đã áp dụng cọc',amount:'5000'}
+  ])});
+  const vouchers=async()=>(await sql<{kind:string;amount:string;accountId:string}>`select e.entry_kind as kind,e.amount_vnd::text as amount,e.account_id as "accountId"
+    from delivery_invoice_payments p join cashbook_cash_entries e on e.delivery_invoice_payment_id=p.id where p.invoice_id=${s.invoiceId} order by e.amount_vnd`.execute(db)).rows;
+  expect(await vouchers()).toEqual([{kind:'DELIVERY_INVOICE_PAYMENT',amount:'8000',accountId:fund},{kind:'DELIVERY_INVOICE_PAYMENT',amount:'12000',accountId:cash}]);
+  const endpoint='/delivery-invoices/'+s.invoiceId+'/cancel',cancel={requestId:randomUUID(),expectedVersion:1,reason:'Fixture paid refund',confirmed:true};
+  expect((await call('POST',endpoint,cancel)).statusCode).toBe(422);expect((await inspect(s)).state).toBe('PENDING');
+  const confirmed={...cancel,confirmedRefunded:true};
+  const cashBalance=(await sql<{n:string}>`select coalesce(sum(amount_vnd),0)::text as n from cashbook_cash_entries where account_id=${cash}`.execute(db)).rows[0]!.n;
+  await post('/cashbook/transfers',{requestId:randomUUID(),amountVnd:cashBalance,fromAccountId:cash,toAccountId:otherCash,confirmed:true,note:'Fixture drain'} ,201);
+  expect((await call('POST',endpoint,confirmed)).statusCode).toBe(409);expect((await inspect(s)).state).toBe('PENDING');
+  expect((await bookingDepositInfo(db,booking.id)).availableVnd).toBe('0');expect(await vouchers()).toHaveLength(2);
+  await post('/cashbook/transfers',{requestId:randomUUID(),amountVnd:cashBalance,fromAccountId:otherCash,toAccountId:cash,confirmed:true,note:'Fixture restore'},201);
+  expect(await post(endpoint,confirmed)).toEqual(await post(endpoint,confirmed));
+  expect(await vouchers()).toEqual([{kind:'DELIVERY_INVOICE_REFUND',amount:'-12000',accountId:cash},{kind:'DELIVERY_INVOICE_REFUND',amount:'-8000',accountId:fund},{kind:'DELIVERY_INVOICE_PAYMENT',amount:'8000',accountId:fund},{kind:'DELIVERY_INVOICE_PAYMENT',amount:'12000',accountId:cash}]);
+  expect(await inspect(s)).toMatchObject({state:'CANCELLED',codVnd:'0'});expect(await stock()).toBe(before);
+  const cancelledPrint=await currentPrint('DELIVERY_INVOICE',s.invoiceId);
+  expect(cancelledPrint.source_version).toBeGreaterThan(initialPrint.source_version);
+  expect(cancelledPrint.snapshot).toMatchObject({bank:null,note:'Đã hủy',totals:expect.arrayContaining([
+    {label:'Đã thu trước',amount:'20000'},{label:'Hoàn thu trước khi hủy',amount:'20000'},{label:'Đã áp dụng cọc',amount:'0'}
+  ])});
+  expect((await bookingDepositInfo(db,booking.id)).availableVnd).toBe('5000');
+  expect((await get('/cashbook/reconciliation')).ok).toBe(true);
+  await expect(db.transaction().execute(trx=>rollbackPrepayments(trx))).rejects.toThrow('Posted delivery invoice payments exist');
 });

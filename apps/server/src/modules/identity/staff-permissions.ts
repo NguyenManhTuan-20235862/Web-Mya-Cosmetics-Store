@@ -69,7 +69,15 @@ const reportGroup = {key:'dailyReports',label:'Báo cáo cuối ngày (môi trư
   rule('report.daily.export','Xuất báo cáo được phép xem','report.daily.view'),
   rule('report.daily.print','In báo cáo được phép xem','report.daily.view'),
 ]};
-const enabledGroups = (withBookings: boolean) => withBookings ? [...groups, bookingGroup, reportGroup] : groups;
+const counterGroup = { key: 'counter', label: 'Bán hàng tại quầy', permissions: [
+  rule('finance.revenue.view', 'Xem doanh thu'),
+  rule('invoice.view', 'Xem hóa đơn của mình', 'product.view', 'product.saleprice.view', 'customer.view', 'finance.revenue.view'),
+  rule('invoice.view.others', 'Xem hóa đơn của người khác', 'invoice.view'),
+  rule('invoice.create', 'Bán tại quầy', 'invoice.view'),
+  rule('invoice.payment.collect', 'Thu tiền tại quầy', 'invoice.create'),
+  rule('invoice.print', 'In hóa đơn được phép xem', 'invoice.view'),
+]};
+const enabledGroups = (withBookings: boolean) => withBookings ? [...groups, bookingGroup, reportGroup, counterGroup] : groups;
 const allowedCodes = (withBookings: boolean) => new Map(enabledGroups(withBookings)
   .flatMap(group => group.permissions.map(item => [item.code, item] as const)));
 

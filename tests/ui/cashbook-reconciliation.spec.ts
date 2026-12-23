@@ -17,3 +17,36 @@ test('Sổ quỹ chỉ rõ khi chỉ phiếu trả hàng bán bị lệch',async
   await expect(report).toContainText('Phát hiện khoản cần đối chiếu.');
   await expect(report).toContainText('Trả hàng bán lệch tiền hoặc công nợ: 2');
 });
+
+
+test('151.4 cashbook only manually entered supplier refund is voidable, bank code uses configured suggestions and typed internal code',async({page})=>{
+ await page.route('**/api/v1/session',r=>r.fulfill({json:{id:'admin',displayName:'Admin',role:'ADMIN',permissions:[],cashbookWorkspace:true}}));
+ const base={accountId:'bank',accountName:'Ngân hàng thử',postedAt:new Date().toISOString(),sourceId:'supplier',sourceCode:'NCD1',note:'Fixture',counterparty:'Supplier',cancelled:false,hasAccountSnapshot:true};
+ const rows=[{...base,id:'payment',sourceKind:'SUPPLIER_PAYMENT',code:'PC1',amountVnd:'-30'},{...base,id:'refund',sourceKind:'SUPPLIER_REFUND',code:'PT1',amountVnd:'100'}];
+ const calls:Record<string,unknown>[]=[];
+ await page.route('**/api/v1/cashbook/vouchers?*',r=>r.fulfill({json:{items:rows,total:2,page:1,pageSize:20,funds:[],totals:{openingVnd:'0',receivedVnd:'100',paidVnd:'30',balanceVnd:'70'}}}));
+ await page.route('**/api/v1/cashbook/vouchers/payment',r=>r.fulfill({json:rows[0]}));
+ await page.route('**/api/v1/cashbook/vouchers/refund',r=>r.fulfill({json:rows[1]}));
+ await page.route('**/api/v1/cashbook/vouchers/refund/void',r=>{calls.push(r.request().postDataJSON());rows[1]!.cancelled=true;return r.fulfill({json:{id:'reversal',code:'PC2',amountVnd:'-100',accountId:'bank'}});});
+ await page.goto('/cashbook');
+ await page.getByRole('button',{name:'PC1',exact:true}).click();
+ await expect(page.getByText('Trả nợ nhà cung cấp: NCD1')).toBeVisible();
+ await expect(page.getByText('Hủy phiếu lập tay',{exact:true})).toHaveCount(0);
+ await page.getByRole('button',{name:'PT1',exact:true}).click();
+ await page.getByText('Hủy phiếu lập tay',{exact:true}).click();
+ await page.getByLabel('Lý do hủy').fill('Ghi nhầm');
+ await expect(page.getByRole('button',{name:'Xác nhận hủy'})).toBeDisabled();
+ await page.getByLabel('Xác nhận tạo bút toán đảo, giữ nguyên phiếu gốc').check();
+ await page.getByRole('button',{name:'Xác nhận hủy'}).click();
+ await expect(page.getByText('Đã hủy qua bút toán đảo.')).toBeVisible();expect(calls).toMatchObject([{reason:'Ghi nhầm',confirmed:true}]);
+ let created:Record<string,unknown>|undefined;
+ await page.route('**/api/v1/cashbook/accounts',r=>{
+  if(r.request().method()==='POST'){created=r.request().postDataJSON();return r.fulfill({status:201,json:{id:'created',version:1}});}
+  return r.fulfill({json:{accounts:[],warehouses:[],banks:['CONFIGURED']}});
+ });
+ await page.getByRole('link',{name:'Thiết lập Sổ quỹ'}).click();await page.getByLabel('Tên quỹ').fill('Quỹ mới');
+ await page.getByLabel('Ngân hàng',{exact:true}).fill('custom');await expect(page.getByLabel('Ngân hàng',{exact:true})).toHaveValue('CUSTOM');
+ await page.getByLabel('Số tài khoản').fill('0001234');await page.getByLabel('Chủ tài khoản').fill('Nội bộ');
+ await page.getByRole('button',{name:'Lưu quỹ'}).click();await expect(page.getByRole('status').filter({hasText:'Đã lưu thiết lập quỹ'})).toBeVisible();
+ expect(created).toMatchObject({bankCode:'CUSTOM',bankNumber:'0001234'});
+});

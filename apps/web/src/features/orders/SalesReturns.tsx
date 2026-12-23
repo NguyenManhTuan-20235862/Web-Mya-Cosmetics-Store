@@ -1,3 +1,4 @@
+import {PrintSnapshotLinks} from '../common-files/PrintSnapshotLinks.js';
 import {useState} from 'react';
 import {Link,useSearchParams} from 'react-router';
 import {useQuery} from '@tanstack/react-query';
@@ -63,13 +64,13 @@ export function SalesReturns() {
     {id&&<section aria-label="Chi tiết phiếu trả">
       {detail.isPending&&<p role="status">Đang tải chi tiết…</p>}
       {detail.error&&<p role="alert">{detail.error.message} <button type="button" className="button secondary" onClick={()=>void detail.refetch()}>Thử lại</button></p>}
-      {detail.data&&!detail.error&&<><h2>Phiếu trả {detail.data.code}</h2>
+      {detail.data&&!detail.error&&<><h2>Phiếu trả {detail.data.code}</h2><PrintSnapshotLinks kind="SALES_RETURN" id={id} formats={['A4','K80']} />
         <p>Hóa đơn {detail.data.invoiceCode} · Đã nhận hàng · {stamp.format(new Date(detail.data.completedAt))}</p>
         <button type="button" className="button secondary" aria-pressed={tab==='info'} onClick={()=>setTab('info')}>Thông tin</button>{' '}
         <button type="button" className="button secondary" aria-pressed={tab==='money'} onClick={()=>setTab('money')}>Lịch sử thanh toán</button>
         {tab==='money'&&detail.data.hasPosting&&<SalesRefund key={id} id={id} />}
         {tab==='info'?<><p>Lý do: {detail.data.reason}</p><ul>{detail.data.lines.map(l=><li key={l.id}>
-          {l.sku} · {l.name} · {l.quantity} {l.unitName} × {formatVnd(l.unitPriceVnd)}</li>)}</ul></>:
+          {l.sku} · {l.name} · {l.quantity} {l.unitName} × {formatVnd(l.unitPriceVnd)} {l.netVnd!==undefined&&<> · {formatVnd(l.netVnd)}</>}</li>)}</ul></>:
           detail.data.payments.length?<ul>{detail.data.payments.map(p=><li key={p.id}>{p.code} · {stamp.format(new Date(p.postedAt))} · {p.method==='CASH'?'Tiền mặt':'Chuyển khoản'} · {formatVnd(p.amountVnd)}</li>)}</ul>:
           <p>Không có phiếu chi đối chiếu.</p>}
       </>}

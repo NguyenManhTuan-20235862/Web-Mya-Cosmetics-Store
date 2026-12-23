@@ -2,6 +2,7 @@ import {sql,type Kysely} from 'kysely';
 import type {Schema} from '../../platform/db.js';
 import {invoiceSettlement} from '../cashbook/invoice-settlement.js';
 import {reportMaxRows,reportScope,reportWindow,type ReportActor,type ReportInput} from './contract.js';
+import {verifiedPosDebtAllocations} from '../cashbook/pos-debt-receipts.js';
 import {readDailyCash} from './daily-cash.js';
 import {readDailyGoods} from './daily-goods.js';
 import type {ReportProjection} from './snapshots.js';
@@ -29,10 +30,10 @@ export async function readDailyReport(db:Kysely<Schema>,actor:ReportActor,input:
       )
       select id,code,label,at,"amountVnd",collected,due from (
         select i.id,i.code,'Hóa đơn tại quầy'::text as label,i.completed_at as at,i.total_vnd::text as "amountVnd",
-          case when s.balanced and coalesce(off.amount,0)<=coalesce(d.amount_vnd,0)
-            then (i.total_vnd-coalesce(d.amount_vnd,0))::text end as collected,
-          case when s.balanced and coalesce(off.amount,0)<=coalesce(d.amount_vnd,0)
-            then (coalesce(d.amount_vnd,0)-coalesce(off.amount,0))::text end as due
+          case when s.balanced and coalesce(off.amount,0)+coalesce(paid.amount,0)<=coalesce(d.amount_vnd,0)
+            then (i.total_vnd-coalesce(d.amount_vnd,0)+coalesce(paid.amount,0))::text end as collected,
+          case when s.balanced and coalesce(off.amount,0)+coalesce(paid.amount,0)<=coalesce(d.amount_vnd,0)
+            then (coalesce(d.amount_vnd,0)-coalesce(off.amount,0)-coalesce(paid.amount,0))::text end as due
         from pos i left join settled s on s.id=i.id
         left join sales_pos_receivables d on s.id=d.invoice_id
         left join lateral (
@@ -40,6 +41,9 @@ export async function readDailyReport(db:Kysely<Schema>,actor:ReportActor,input:
           join sales_pos_return_postings p on p.return_id=r.id
           where r.invoice_id=s.id and r.completed_at < ${at}
         ) off on true
+        left join lateral (
+          select sum(a.amount_vnd) as amount from (${verifiedPosDebtAllocations(at)}) a where a.invoice_id=s.id
+        ) paid on true
         union all
         select r.id,r.code,'Phiếu trả hàng bán',r.completed_at,(-r.refund_vnd)::text,null,null
         from sales_pos_returns r where r.completed_at>=${lower} and r.completed_at<${upper}
@@ -53,13 +57,20 @@ export async function readDailyReport(db:Kysely<Schema>,actor:ReportActor,input:
             when ${money} and paid.amount=0 then (i.goods_vnd-coalesce(r.cod_reduction_vnd,0))::text
             when ${money} and paid.amount=i.total_vnd-coalesce(r.cod_reduction_vnd,0) then '0' end
         from delivery_invoices i join shipments h on h.invoice_id=i.id
-        left join shipment_returns r on r.shipment_id=h.id and r.received_at<${at}
+        left join lateral (select coalesce(sum(x.debt_offset_vnd),0)+coalesce((select old.cod_reduction_vnd from shipment_returns old where old.shipment_id=h.id and old.received_at<${at} and not exists(select 1 from delivery_sales_returns y where y.shipment_id=h.id and y.kind='CARRIER_RETURN')),0) as cod_reduction_vnd
+          from delivery_sales_returns x where x.shipment_id=h.id and x.posted_at<${at}) r on true
         left join lateral (
-          select case when count(*)=count(e.id) then coalesce(sum(e.amount_vnd),0) end as amount
-          from delivery_cod_allocations a join delivery_cod_batches batch on batch.id=a.batch_id
-          left join cashbook_cash_entries e on e.delivery_cod_id=a.id and e.entry_kind='DELIVERY_COD'
-            and e.account_id=a.account_id and e.amount_vnd=a.gross_vnd and e.posted_at=batch.posted_at
-          where ${money} and a.shipment_id=h.id and batch.posted_at<${at}
+          select case when
+            coalesce(sum(src.amount_vnd) filter(where src.source_kind='COD'),0)=coalesce((select sum(a.gross_vnd)
+              from delivery_cod_allocations a join delivery_cod_batches b on b.id=a.batch_id where a.shipment_id=h.id and b.posted_at<${at}),0)
+            and coalesce(sum(src.amount_vnd) filter(where src.source_kind='DEPOSIT'),0)=i.deposit_vnd
+            and coalesce(sum(src.amount_vnd) filter(where src.source_kind='PREPAYMENT'),0)=i.prepaid_vnd
+            then coalesce(sum(src.amount_vnd),0) end as amount
+          from delivery_refund_sources src join cashbook_cash_entries e on e.id=src.receipt_id
+          where ${money} and src.shipment_id=h.id and e.posted_at<${at} and (
+            src.source_kind<>'DEPOSIT' or exists(select 1 from cashbook_delivery_deposit_allocations a
+              where a.invoice_id=i.id and a.receipt_id=src.receipt_id and a.amount_vnd=src.amount_vnd
+                and a.posted_at<${at} and (a.released_at is null or a.released_at>=${at})))
         ) paid on true
         where i.status<>'CANCELLED' and i.created_at>=${lower} and i.created_at<${upper}
           and (${owner}::uuid is null or i.created_by=${owner})
@@ -68,10 +79,15 @@ export async function readDailyReport(db:Kysely<Schema>,actor:ReportActor,input:
         from shipment_returns r join shipments h on h.id=r.shipment_id join delivery_invoices i on i.id=h.invoice_id
         where i.status<>'CANCELLED' and r.received_at>=${lower} and r.received_at<${upper}
           and (${owner}::uuid is null or r.actor_id=${owner})
+          and not exists(select 1 from delivery_sales_returns x where x.shipment_id=r.shipment_id and x.kind='CARRIER_RETURN')
+        union all
+        select r.id,r.code,'Trả hàng giao',r.posted_at,(-r.return_value_vnd)::text,null,null
+        from delivery_sales_returns r where r.posted_at>=${lower} and r.posted_at<${upper}
+          and (${owner}::uuid is null or r.actor_id=${owner})
       ) source limit ${reportMaxRows+1}`.execute(trx);
     return {columns:money?moneyColumns:[],money,notes:[
       'Doanh thu theo ngày ghi nhận; không phải tiền thực thu trong kỳ. Phí giao hàng không tính vào doanh thu.',
-      'Đã thu là tiền hàng đã phân bổ trên hóa đơn; không trừ khoản hoàn tiền trên phiếu trả. COD thu một phần có phí giao hàng hiển thị N/A nếu chưa tách được tiền hàng.',
+      'Đã thu là tiền hàng đã phân bổ trên hóa đơn đến lúc lập báo cáo (kể cả thu nợ đã phân bổ); không trừ khoản hoàn tiền trên phiếu trả. COD thu một phần có phí giao hàng hiển thị N/A nếu chưa tách được tiền hàng.',
       ...(owner?['Chỉ gồm chứng từ do tài khoản này tạo.']:[]),
     ],rows:rows.map(row=>({id:row.id,code:row.code,label:row.label,at:row.at.toISOString(),
       amountVnd:money?row.amountVnd:null,values:money?[row.collected,row.due]:[]}))};

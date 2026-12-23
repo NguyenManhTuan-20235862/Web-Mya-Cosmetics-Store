@@ -54,7 +54,7 @@ export function CashbookVoidForm({id,transfer}:{id:string;transfer:boolean}) {
     const reply=transfer?await api.POST('/api/v1/cashbook/transfers/{id}/void',options):await api.POST('/api/v1/cashbook/vouchers/{id}/void',options);
     if(!reply.data)throw new Error(reply.error?.detail??'Không hủy được phiếu.');
     return reply.data;
-  },onSuccess:async()=>{request.finish();await cache.invalidateQueries({queryKey:['cashbook']});}});
+  },onSuccess:async()=>{request.finish();await Promise.all([cache.invalidateQueries({queryKey:['cashbook']}),cache.invalidateQueries({queryKey:['supplier-debt']}),cache.invalidateQueries({queryKey:['supplier-finance']}),cache.invalidateQueries({queryKey:['print-snapshot']})]);}});
   return <details><summary>{transfer?'Hủy cả hai vế chuyển quỹ':'Hủy phiếu lập tay'}</summary>
     <form onSubmit={e=>{e.preventDefault();if(confirmed&&!mutation.isPending)mutation.mutate();}}>
       <fieldset disabled={mutation.isPending} className="form-fields">
