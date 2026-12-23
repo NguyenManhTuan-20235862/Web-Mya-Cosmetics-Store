@@ -1,3 +1,4 @@
+import {up as originReconciliation,down as rollbackOriginReconciliation} from '../../migrations/102-origin-reconciliation.js';
 import {up as originIntegration,down as rollbackOriginIntegration} from '../../migrations/098-origin-integration.js';
 import {up as stockForecastCoverage,down as rollbackStockForecastCoverage} from '../../migrations/095-stock-forecast-coverage.js';
 import { up as sellerSnapshots, down as rollbackSellerSnapshots } from '../../migrations/096-seller-snapshots.js';
@@ -182,6 +183,7 @@ export const migrations = {
   '095_stock_forecast_coverage': {up:stockForecastCoverage,down:rollbackStockForecastCoverage},
   '096_seller_snapshots':{up:sellerSnapshots,down:rollbackSellerSnapshots},
   '098_origin_integration':{up:originIntegration,down:rollbackOriginIntegration},
+  '102_origin_reconciliation':{up:originReconciliation,down:rollbackOriginReconciliation},
 };
 
 export async function migrate(db: Kysely<Schema>, migrationTableSchema?: string) {
