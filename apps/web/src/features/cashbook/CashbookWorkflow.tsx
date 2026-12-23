@@ -24,9 +24,9 @@ export function CashbookMovementForm({funds,categories}:{funds:Fund[];categories
     await cache.invalidateQueries({queryKey:['cashbook']});
   }});
   if(!funds.length)return <p>Thiết lập quỹ đang hoạt động trước khi ghi phiếu thử.</p>;
-  return <details><summary>Ghi thu, chi hoặc chuyển quỹ thử</summary>
-    <form onSubmit={e=>{e.preventDefault();if(confirmed&&!mutation.isPending){setSaved('');mutation.mutate();}}}>
-      <fieldset disabled={mutation.isPending} className="form-fields">
+  return <details className="cash-tool"><summary className="button">Ghi thu, chi hoặc chuyển quỹ thử</summary>
+    <form className="work-form" onSubmit={e=>{e.preventDefault();if(confirmed&&!mutation.isPending){setSaved('');mutation.mutate();}}}>
+      <fieldset disabled={mutation.isPending}><div className="work-fields">
         <label className="field">Thao tác <select value={kind} onChange={e=>{setKind(e.target.value as typeof kind);setCategory('');setConfirmed(false);}}>
           <option value="receipt">Phiếu thu</option><option value="expense">Phiếu chi</option><option value="transfer">Chuyển quỹ</option>
         </select></label>
@@ -41,9 +41,9 @@ export function CashbookMovementForm({funds,categories}:{funds:Fund[];categories
           onChange={e=>{setPerson(e.target.value);setConfirmed(false);}}/></label>}
         <label className="field">Số tiền VND <input inputMode="numeric" pattern="[1-9][0-9]{0,17}" required value={amount}
           onChange={e=>{setAmount(e.target.value);setConfirmed(false);}}/></label>
-        <label className="field">Diễn giải<textarea required maxLength={500} value={note} onChange={e=>{setNote(e.target.value);setConfirmed(false);}}/></label>
-        <label><input type="checkbox" checked={confirmed} onChange={e=>setConfirmed(e.target.checked)}/> Xác nhận khoản tiền đã thực hiện (dữ liệu thử)</label>
-        <button type="submit" className="button" disabled={!confirmed}>Ghi phiếu</button>
+        <label className="field work-wide">Diễn giải<textarea required maxLength={500} value={note} onChange={e=>{setNote(e.target.value);setConfirmed(false);}}/></label></div>
+        <label className="work-choice"><input type="checkbox" checked={confirmed} onChange={e=>setConfirmed(e.target.checked)}/> Xác nhận khoản tiền đã thực hiện (dữ liệu thử)</label>
+        <div><button type="submit" className="button" disabled={!confirmed}>Ghi phiếu</button></div>
       </fieldset>
       {saved&&<p role="status">{saved}</p>}{mutation.error&&<p role="alert">{mutation.error.message}</p>}
     </form></details>;
@@ -58,12 +58,12 @@ export function CashbookVoidForm({id,transfer}:{id:string;transfer:boolean}) {
     if(!reply.data)throw new Error(reply.error?.detail??'Không hủy được phiếu.');
     return reply.data;
   },onSuccess:async()=>{request.finish();await Promise.all([cache.invalidateQueries({queryKey:['cashbook']}),cache.invalidateQueries({queryKey:['supplier-debt']}),cache.invalidateQueries({queryKey:['supplier-finance']}),cache.invalidateQueries({queryKey:['print-snapshot']})]);}});
-  return <details><summary>{transfer?'Hủy cả hai vế chuyển quỹ':'Hủy phiếu lập tay'}</summary>
-    <form onSubmit={e=>{e.preventDefault();if(confirmed&&!mutation.isPending)mutation.mutate();}}>
-      <fieldset disabled={mutation.isPending} className="form-fields">
+  return <details className="work-fold cash-void"><summary>{transfer?'Hủy cả hai vế chuyển quỹ':'Hủy phiếu lập tay'}</summary>
+    <form className="work-form" onSubmit={e=>{e.preventDefault();if(confirmed&&!mutation.isPending)mutation.mutate();}}>
+      <fieldset disabled={mutation.isPending}>
         <label className="field">Lý do hủy <textarea required maxLength={500} value={reason} onChange={e=>{setReason(e.target.value);setConfirmed(false);}}/></label>
-        <label><input type="checkbox" checked={confirmed} onChange={e=>setConfirmed(e.target.checked)}/> Xác nhận tạo bút toán đảo, giữ nguyên phiếu gốc</label>
-        <button type="submit" className="button secondary" disabled={!confirmed}>Xác nhận hủy</button>
+        <label className="work-choice"><input type="checkbox" checked={confirmed} onChange={e=>setConfirmed(e.target.checked)}/> Xác nhận tạo bút toán đảo, giữ nguyên phiếu gốc</label>
+        <div><button type="submit" className="button secondary cash-void-submit" disabled={!confirmed}>Xác nhận hủy</button></div>
       </fieldset>
       {mutation.error&&<p role="alert">{mutation.error.message}</p>}
     </form></details>;
