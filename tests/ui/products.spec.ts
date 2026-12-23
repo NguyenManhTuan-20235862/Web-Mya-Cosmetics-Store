@@ -248,23 +248,22 @@ test('keeps the read-only catalog usable at narrow and desktop widths', async ({
     await expect(page.getByRole('row', { name: /SRM-002/ })).toBeVisible();
     const filters = page.getByRole('complementary', { name: 'Bộ lọc' });
     const filterToggle = page.getByRole('button', { name: 'Bộ lọc', exact: true });
+    // Bộ lọc mở sẵn theo bề rộng lúc vào trang, sau đó nút Bộ lọc điều khiển ở mọi cỡ màn.
+    await page.reload();
+    await expect(page.getByRole('row', { name: /SRM-002/ })).toBeVisible();
+    await expect(filterToggle).toHaveAttribute('aria-expanded', String(width >= 1200));
     if (width < 1200) {
       await expect(filters).toBeHidden();
       await filterToggle.press('Enter');
       await expect(filters).toBeVisible();
-      await expect(filterToggle).toHaveAttribute('aria-expanded', 'true');
       await filterToggle.press('Enter');
       await expect(filters).toBeHidden();
     } else {
-      await expect(filterToggle).toBeHidden();
-      const table = page.getByRole('region', { name: 'Danh sách hàng hóa', exact: true });
       const side = await filters.boundingBox();
-      const results = await table.boundingBox();
-      if (!side || !results) throw new Error('Expected desktop filters and results to be visible.');
-      expect(side.x + side.width).toBeLessThan(results.x);
+      const results = await page.getByRole('region', { name: 'Danh sách hàng hóa', exact: true }).boundingBox();
       const search = await page.getByRole('searchbox', { name: 'Tìm theo mã, tên hoặc mã vạch' }).boundingBox();
-      if (!search) throw new Error('Expected the search toolbar to be visible.');
-      expect(Math.abs(search.x - results.x)).toBeLessThan(1);
+      if (!side || !results || !search) throw new Error('Expected desktop filters, search and results to be visible.');
+      expect(side.x + side.width).toBeLessThan(results.x);
       expect(search.y + search.height).toBeLessThan(results.y);
     }
     const dimensions = await page.locator('html').evaluate(element => ({
@@ -275,34 +274,27 @@ test('keeps the read-only catalog usable at narrow and desktop widths', async ({
   }
 });
 
-test('reveals the desktop filter toggle on hover and restores the panel without clearing filters', async ({ page }) => {
+test('hides and restores the desktop filter panel without clearing filters', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await mockFlatProductCatalog(page, () => [stocked, empty]);
   await openProducts(page, 'READER');
 
   const filters = page.getByRole('complementary', { name: 'Bộ lọc' });
   const results = page.getByRole('region', { name: 'Danh sách hàng hóa', exact: true });
-  const hide = page.getByRole('button', { name: 'Ẩn bộ lọc', exact: true });
-  await expect(hide).toHaveCSS('opacity', '0');
-  await hide.focus();
-  await expect(hide).toHaveCSS('opacity', '1');
-  await page.getByRole('searchbox').focus();
-  await expect(hide).toHaveCSS('opacity', '0');
-  await filters.hover();
-  await expect(hide).toHaveCSS('opacity', '1');
+  const toggle = page.getByRole('button', { name: /^Bộ lọc/u });
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true');
   const originalWidth = await results.evaluate(element => element.getBoundingClientRect().width);
   await filters.getByRole('combobox', { name: 'Tồn kho' }).selectOption('out');
-  await hide.click();
+  await expect(toggle).toHaveText('Bộ lọc1');
+  await toggle.click();
 
-  const show = page.getByRole('button', { name: 'Hiện bộ lọc', exact: true });
-  await expect(show).toHaveAttribute('aria-expanded', 'false');
-  await expect(show).toHaveCSS('opacity', '1');
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
   await expect(filters).toBeHidden();
   expect(await results.evaluate(element => element.getBoundingClientRect().width)).toBeGreaterThan(originalWidth);
   await expect(page.getByRole('row', { name: /SRM-002/ })).toBeVisible();
   await expect(page.getByRole('row', { name: /SON-001/ })).toHaveCount(0);
 
-  await show.click();
+  await toggle.click();
   await expect(filters).toBeVisible();
   await expect(filters.getByRole('combobox', { name: 'Tồn kho' })).toHaveValue('out');
 });

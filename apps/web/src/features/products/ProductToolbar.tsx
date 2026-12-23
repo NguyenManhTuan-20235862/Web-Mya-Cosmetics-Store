@@ -1,5 +1,7 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { GoodsSettingsLink } from '../attributes/GoodsSettingsNav.js';
+import { Link } from 'react-router';
+import { WorkFilterButton } from '../../app/WorkSearch.js';
 import { ListToolbarIcon } from '../../app/ListToolbarIcon.js';
 import { ProductCreateDialog } from './ProductCreateDialog.js';
 import type { ProductCatalog } from './product-catalog.js';
@@ -23,6 +25,7 @@ type ProductToolbarProps = {
   onSearch: (query: string) => void;
   advanced?: { codeName: string; notes: string; onSearch: (codeName: string, notes: string) => void } | undefined;
   filterId: string;
+  filterCount: number;
   showFilters: boolean;
   onToggleFilters: () => void;
   onCreated: () => void;
@@ -33,7 +36,7 @@ type ProductToolbarProps = {
 };
 
 export function ProductToolbar({
-  catalog, canCreate, canSeeSuppliers, canSeeSalePrice, canEditPrice, canManageUnits, query, onSearch, advanced, filterId, showFilters, onToggleFilters, onCreated, columnsAction,
+  catalog, canCreate, canSeeSuppliers, canSeeSalePrice, canEditPrice, canManageUnits, query, onSearch, advanced, filterId, filterCount, showFilters, onToggleFilters, onCreated, columnsAction,
   starredOnly, onToggleStarred, exportAction,
 }: ProductToolbarProps) {
   const preview = Boolean(catalog.previewFacets);
@@ -59,16 +62,17 @@ export function ProductToolbar({
   }, [panel]);
 
   return (
-    <div className="list-toolbar" data-preview={preview} data-advanced={Boolean(advanced) || undefined} ref={toolbar} onKeyDown={event => {
+    <div className={preview ? 'list-toolbar' : 'product-toolbar'} data-preview={preview} data-advanced={Boolean(advanced) || undefined} ref={toolbar} onKeyDown={event => {
       if (event.key !== 'Escape' || !panel) return;
       event.preventDefault();
       setPanel(null);
       (panel === 'search' ? searchButton : createButton).current?.focus();
     }}>
-      <div className="list-search">
+      {!preview && <WorkFilterButton open={showFilters} count={filterCount} controls={filterId} onToggle={onToggleFilters} />}
+      <div className="list-search" data-advanced={Boolean(advanced) || undefined}>
         <label className="field list-search-field">
           <span className="sr-only">{searchLabel}</span>
-          {preview && <ListToolbarIcon name="search" />}
+          <ListToolbarIcon name="search" />
           <input type="search" placeholder={searchLabel} maxLength={100} value={query}
             onChange={event => {
               setPanel(null);
@@ -115,10 +119,11 @@ export function ProductToolbar({
           </>
         )}
       </div>
-      <button type="button" className="button secondary list-filter-toggle" aria-controls={filterId}
+      {preview ? <button type="button" className="button secondary list-filter-toggle" aria-controls={filterId}
         aria-expanded={showFilters} onClick={onToggleFilters}>Bộ lọc</button>
-      {!preview && <button type="button" className="button secondary product-favorite-filter" aria-label="Chỉ hiện SKU đã đánh sao"
-        aria-pressed={starredOnly} onClick={onToggleStarred}>★ {starredOnly ? 'Đang lọc SKU đã đánh sao' : 'SKU đã đánh sao'}</button>}
+        : <button type="button" className="button secondary list-toolbar-icon-button product-favorite-filter"
+          aria-label="Chỉ hiện SKU đã đánh sao" title="Chỉ hiện SKU đã đánh sao"
+          aria-pressed={starredOnly} onClick={onToggleStarred}><ListToolbarIcon name="star" /></button>}
       {preview ? (
         <div className="list-toolbar-actions" role="group" aria-label="Thao tác hàng hóa">
           {canCreate && (
@@ -144,13 +149,14 @@ export function ProductToolbar({
           ))}
         </div>
       ) : (
-        <>
+        <div className="work-bar-actions">
+          {canManageUnits && <Link className="button secondary" to="/settings/goods/price-lists">Thiết lập giá</Link>}
+          {exportAction}
           {columnsAction}
           {canManageUnits && <GoodsSettingsLink />}
-          {exportAction}
           {canCreate && <ProductCreateDialog catalog={catalog} canSeeSuppliers={canSeeSuppliers} canManageUnits={canManageUnits} canSeeSalePrice={canSeeSalePrice}
             canEditPrice={canEditPrice} onCreated={onCreated} />}
-        </>
+        </div>
       )}
     </div>
   );

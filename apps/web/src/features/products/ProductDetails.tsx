@@ -107,24 +107,13 @@ export function ProductDetails({
         {tab === 'info' && (
           <>
             <header className="product-detail-heading">
-              <ProductThumbnail />
+              {catalog.previewFacets && <ProductThumbnail />}
               <div>
                 <h2>{product.name}</h2>
                 {product.active === false && <p><strong>Ngừng kinh doanh</strong></p>}
                 <p>Nhóm hàng <strong>{product.category ?? '—'}</strong></p>
               </div>
-              {import.meta.env.DEV && trialGoodsActions && !catalog.previewFacets && isGrouped && canWrite && product.active !== false
-                && <ProductGroupEdit productId={product.id} />}
-              {canWrite && product.active !== false && catalog.update && (
-                <ProductEditDialog canEditPrice={canEditPrice} canSeeSalePrice={canSeeSalePrice} product={product} showInfo={!catalog.previewFacets} canSeeSuppliers={canSeeSuppliers} save={catalog.update} onRemoved={focusResults} />
-              )}
             </header>
-            {import.meta.env.DEV && trialGoodsActions && !catalog.previewFacets && canWrite && (product.active!==false || canSeeInactive) &&
-              <div className="product-business-actions"><ProductBusinessStatus scope="sku" id={product.id}
-                label={product.sku + ' · ' + product.name} active={product.active===false}
-                onSaved={onBusinessStatusSaved} focusResults={focusResults} /></div>}
-            {import.meta.env.DEV && trialGoodsActions && !catalog.previewFacets && canDelete &&
-              <ProductDeleteAction id={product.id} onDeleted={onProductDeleted} focusResults={focusResults} />}
             <DetailFields items={[
               ['Mã hàng', product.sku],
               ...(product.barcode !== undefined ? [['Mã vạch', product.barcode ?? '—'] as const] : []),
@@ -149,18 +138,27 @@ export function ProductDetails({
               <AssignBaseUnit product={product} loadUnits={catalog.units}
                 assign={catalog.assignBaseUnit} onAssigned={focusResults} />
             )}
-            {!isGrouped && (addRelated || canCopy) && (
-              <div className="actions">
-                {canCopy && (
-                  <button type="button" className="button secondary"
-                    onClick={event => onCopyRequested({ kind: 'single', id: product.id }, event.currentTarget)}>Sao chép</button>
-                )}
-                {addRelated}
-              </div>
-            )}
             {canSeeSuppliers && <div className="product-detail-supplier">
               <h3>Nhà cung cấp</h3>
               <p>{product.suppliers?.map(supplier => supplier.name).join(', ') || product.supplier || 'Chưa có nhà cung cấp.'}</p>
+            </div>}
+            {!catalog.previewFacets && <div className="work-detail-actions product-detail-actions">
+              {canWrite && product.active !== false && catalog.update && (
+                <ProductEditDialog canEditPrice={canEditPrice} canSeeSalePrice={canSeeSalePrice} product={product} showInfo canSeeSuppliers={canSeeSuppliers} save={catalog.update} onRemoved={focusResults} />
+              )}
+              {import.meta.env.DEV && trialGoodsActions && isGrouped && canWrite && product.active !== false
+                && <ProductGroupEdit productId={product.id} />}
+              {canCopy && (
+                <button type="button" className="button secondary"
+                  onClick={event => onCopyRequested({ kind: 'single', id: product.id }, event.currentTarget)}>Sao chép</button>
+              )}
+              {!isGrouped && addRelated}
+              {import.meta.env.DEV && trialGoodsActions && canWrite && (product.active!==false || canSeeInactive) &&
+                <div className="product-business-actions"><ProductBusinessStatus scope="sku" id={product.id}
+                  label={product.sku + ' · ' + product.name} active={product.active===false}
+                  onSaved={onBusinessStatusSaved} focusResults={focusResults} /></div>}
+              {import.meta.env.DEV && trialGoodsActions && canDelete &&
+                <ProductDeleteAction id={product.id} onDeleted={onProductDeleted} focusResults={focusResults} />}
             </div>}
           </>
         )}

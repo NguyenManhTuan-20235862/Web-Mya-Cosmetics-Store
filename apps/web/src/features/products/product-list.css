@@ -1,0 +1,95 @@
+/* Danh sách hàng hóa theo mẫu .work-page. Bản xem thử vẫn dùng products.css. */
+.product-toolbar { display: contents; }
+.work-page .product-favorite-filter[aria-pressed="true"] svg { fill: currentColor; }
+
+.work-page .work-filter fieldset { display: grid; gap: var(--mya-space-2); min-inline-size: 0; }
+.work-page .work-filter legend { margin-block-end: var(--mya-space-1); font-weight: 600; }
+.work-page .work-filter fieldset > select,
+.work-page .work-filter fieldset input {
+  inline-size: 100%;
+  min-block-size: var(--mya-size-control);
+  padding-inline: var(--mya-space-3);
+  border: var(--mya-border-width) solid var(--mya-color-control-border);
+  border-radius: var(--mya-radius-control);
+  background: var(--mya-color-surface);
+}
+.work-page .work-filter > .button { justify-self: stretch; }
+.work-page .catalog-filter { padding-block: 0 var(--mya-space-2); }
+.work-page .catalog-filter + .catalog-filter { margin-block-start: calc(-1 * var(--mya-space-2)); }
+.work-page .catalog-filter input[type="search"] {
+  min-block-size: var(--mya-size-control);
+  padding-inline: var(--mya-space-3);
+  border: var(--mya-border-width) solid var(--mya-color-control-border);
+  border-radius: var(--mya-radius-control);
+}
+
+.work-page .product-table > tbody > tr > :is(th, td) { block-size: 2.625rem; }
+.work-page .product-table > thead { z-index: 2; }
+.work-page .product-table > thead > tr > th { color: var(--mya-color-text-muted); font-weight: 600; }
+.work-page .product-table > .product-table-summary { position: sticky; inset-block-start: var(--mya-size-table-header); z-index: 1; }
+.work-page .product-table > .product-table-summary > tr > :is(th, td) { background: var(--mya-color-surface); font-weight: 600; }
+.work-page .product-table > .product-table-summary > tr > td.numeric { color: var(--mya-color-text); }
+.work-page .product-table > .product-table-summary > tr > .product-summary-note {
+  color: var(--mya-color-text-muted);
+  font-size: 0.75rem;
+  font-weight: 400;
+}
+.work-page .product-table .product-code { font-weight: 500; white-space: nowrap; }
+.work-page .product-table .product-name { font-weight: 400; }
+.work-page .product-row-name { min-block-size: var(--mya-size-control); }
+.work-page .product-row-name:hover { color: var(--mya-color-primary); }
+.work-page .product-table .product-star-button { color: var(--mya-color-text-muted); }
+.work-page .product-table .product-star-button[aria-pressed="true"] { color: var(--mya-color-draft-text); }
+.work-page .product-stock-value { white-space: nowrap; }
+.work-page .product-stock-amount { display: inline-block; min-inline-size: 4.5rem; }
+.work-page .product-stock-status[data-in-stock="true"] { padding-inline: 0; background: transparent; }
+.work-page .product-stock-status[data-in-stock="false"] { background: var(--mya-color-error-surface); color: var(--mya-color-error-text); }
+.product-stock-gauge {
+  position: relative;
+  display: inline-block;
+  inline-size: 2.5rem;
+  block-size: 0.375rem;
+  margin-inline-end: var(--mya-space-2);
+  overflow: hidden;
+  border-radius: 3px;
+  background: var(--mya-color-border);
+  vertical-align: middle;
+}
+.product-stock-gauge > span { position: absolute; inset-block: 0; inset-inline-start: 0; background: var(--mya-color-disabled-text); }
+.product-stock-gauge::after { content: ""; position: absolute; inset-block: 0; inset-inline-start: 25%; inline-size: 2px; background: var(--mya-color-surface); }
+.product-stock-gauge[data-level="low"] > span { background: #d97706; }
+.product-stock-gauge[data-level="none"] { background: #fca5a5; }
+
+.work-page .product-table > .product-group > tr > th { background: var(--mya-color-surface); font-weight: 600; }
+.work-page .product-table > .product-group > tr > th { padding-inline-start: 0; font-size: 0.875rem; }
+.work-page .product-group th > * { vertical-align: middle; }
+.work-page .product-group .product-row-name { display: inline-flex; inline-size: auto; }
+.work-page .product-bulk-status { position: sticky; inset-inline-start: 0; inline-size: 100cqi; padding: var(--mya-space-1) var(--mya-space-3); background: var(--mya-color-selected); }
+.work-page .product-bulk-status > span { color: var(--mya-color-primary); font-weight: 600; }
+.work-page .product-table > tbody[data-expanded] > tr:first-child > td { background: var(--mya-color-selected); }
+.work-page .product-table > tbody[data-expanded] > tr > td:first-child { box-shadow: inset 3px 0 var(--mya-color-primary); }
+.work-page .product-table > tbody > .product-detail-row > td { padding: 0; background: var(--mya-color-surface); }
+.work-page .product-selection-count {
+  padding: var(--mya-space-2) var(--mya-space-3);
+  background: var(--mya-color-selected);
+  font-weight: 600;
+}
+
+.work-page .product-detail-content { padding-inline-start: 3px; }
+.work-page .product-detail-tabs { flex-wrap: nowrap; gap: var(--mya-space-4); padding-inline: var(--mya-space-3); overflow-x: auto; }
+.work-page .product-detail-tabs button { flex: none; min-block-size: var(--mya-size-table-header); padding-inline: 0; font-weight: 500; }
+.work-page .product-detail-body { grid-template-columns: minmax(0, 1fr); padding: var(--mya-space-3); }
+.work-page .product-detail-heading h2 { font-size: 1rem; }
+.work-page .product-detail-fields { grid-template-columns: repeat(auto-fill, minmax(min(11rem, 45%), 1fr)); }
+.work-page .product-detail-fields > div { padding: 0; border: 0; gap: 0; }
+.product-detail-actions:empty { display: none; }
+.product-detail-actions .product-business-actions { margin-inline-start: auto; }
+.product-detail-actions .product-delete-action { justify-content: flex-start; }
+.product-detail-actions:not(:has(.product-business-actions)) .product-delete-action { margin-inline-start: auto; }
+.product-detail-actions .product-delete-action > .button:first-child { color: var(--mya-color-error-text); }
+.product-detail-actions .button.secondary { border-color: var(--mya-color-control-border); font-size: 0.875rem; }
+.product-detail-actions .button.secondary:hover { text-decoration: none; }
+
+@media (width < 48rem) {
+  .work-page .product-favorite-filter { min-inline-size: var(--mya-size-action-prominent); }
+}

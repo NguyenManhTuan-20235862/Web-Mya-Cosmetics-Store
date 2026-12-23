@@ -193,7 +193,7 @@ export function ProductEditDialog({ product, save, notes, onRemoved, showInfo = 
 
   return (
     <Dialog.Root open={open} onOpenChange={changeOpen}>
-      <Dialog.Trigger asChild><button ref={trigger} type="button" className="button secondary">
+      <Dialog.Trigger asChild><button ref={trigger} type="button" className="button">
         {notes ? 'Sửa mô tả, ghi chú' : 'Sửa'}
       </button></Dialog.Trigger>
       <Dialog.Portal>
