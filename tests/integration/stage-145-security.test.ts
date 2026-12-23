@@ -57,7 +57,18 @@ const send=(app:App,method:Verb,path:string,from:string,cookie?:string)=>{
 it('inventory matches both runtime configurations and deny-default guard matrix',async()=>{
   const expected=routes.map(r=>r.method+' '+r.path.replace(/\{([^}]+)\}/gu,':$1')).sort();
   expect(routes.length).toBeGreaterThanOrEqual(211);
-  expect(devRegistered.sort()).toEqual(expected);expect(prodRegistered.sort()).toEqual(expected);
+  const machine = Object.entries(spec.paths).filter(([path]) => path.startsWith('/api/v1/integration/origin/'))
+    .flatMap(([path,ops])=>Object.keys(ops).filter(m=>/^(get|post)$/u.test(m)).map(m=>m.toUpperCase()+' '+path.replace(/\{([^}]+)\}/gu,':$1'))).sort();
+  const machineRoute = (route:string)=>route.includes(' /api/v1/integration/origin/');
+  expect(devRegistered.filter(machineRoute).sort()).toEqual(machine);
+  expect(prodRegistered.filter(machineRoute).sort()).toEqual(machine);
+  expect(devRegistered.filter(x=>!machineRoute(x)).sort()).toEqual(expected);
+  expect(prodRegistered.filter(x=>!machineRoute(x)).sort()).toEqual(expected);
+  for (const route of machine) {
+    const [method,path] = route.split(' ') as [Verb,string];
+    const response = await dev.inject({method,url:path.replace(/:originOrderId/u,'fixture'),headers:{cookie:admin,origin},...(method==='POST'?{payload:{}}:{})});
+    expect([403,503], route).toContain(response.statusCode);
+  }
   const observations:string[]=[];const failures:string[]=[];
   for(const r of routes){
     if(publicRoutes.has(r.path)){observations.push([r.method,r.path,'public'].join('|'));continue;}

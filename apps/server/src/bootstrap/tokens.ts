@@ -6,3 +6,5 @@ export const DB = Symbol('DB');
 export const AUTH = Symbol('AUTH');
 export const APP_ORIGIN = Symbol('APP_ORIGIN');
 export const STORAGE = Symbol('STORAGE');
+export const ORIGIN_AUTH = Symbol('ORIGIN_AUTH');
+export const ORIGIN_ENABLED = Symbol('ORIGIN_ENABLED');

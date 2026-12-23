@@ -1,3 +1,8 @@
+import {up as originReviewFixes,down as rollbackOriginReviewFixes} from '../../migrations/103-origin-review-fixes.js';
+import {up as originEventHooks,down as rollbackOriginEventHooks} from '../../migrations/101-origin-event-hooks.js';
+import {up as originOrderSnapshot,down as rollbackOriginOrderSnapshot} from '../../migrations/099-origin-order-snapshot.js';
+import {up as originCatalog,down as rollbackOriginCatalog} from '../../migrations/100-origin-catalog.js';
+import {up as originReconciliation,down as rollbackOriginReconciliation} from '../../migrations/102-origin-reconciliation.js';
 import {up as originIntegration,down as rollbackOriginIntegration} from '../../migrations/098-origin-integration.js';
 import {up as stockForecastCoverage,down as rollbackStockForecastCoverage} from '../../migrations/095-stock-forecast-coverage.js';
 import {up as auditHistory,down as rollbackAuditHistory} from '../../migrations/097-audit-history.js';
@@ -184,11 +189,16 @@ export const migrations = {
   '096_seller_snapshots':{up:sellerSnapshots,down:rollbackSellerSnapshots},
   '097_audit_history':{up:auditHistory,down:rollbackAuditHistory},
   '098_origin_integration':{up:originIntegration,down:rollbackOriginIntegration},
+  '099_origin_order_snapshot':{up:originOrderSnapshot,down:rollbackOriginOrderSnapshot},
+  '100_origin_catalog':{up:originCatalog,down:rollbackOriginCatalog},
+  '101_origin_event_hooks':{up:originEventHooks,down:rollbackOriginEventHooks},
+  '102_origin_reconciliation':{up:originReconciliation,down:rollbackOriginReconciliation},
+  '103_origin_review_fixes':{up:originReviewFixes,down:rollbackOriginReviewFixes},
 };
 
-export async function migrate(db: Kysely<Schema>, migrationTableSchema?: string) {
+export async function migrate(db: Kysely<Schema>, migrationTableSchema?: string, target?: keyof typeof migrations) {
   const migrator = new Migrator({ db, ...(migrationTableSchema ? { migrationTableSchema } : {}), provider: { async getMigrations() { return migrations; } } });
-  const result = await migrator.migrateToLatest();
+  const result = target ? await migrator.migrateTo(target) : await migrator.migrateToLatest();
   if (result.error) throw result.error;
   return result.results ?? [];
 }

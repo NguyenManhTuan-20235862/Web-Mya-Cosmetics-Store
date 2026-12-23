@@ -15,7 +15,7 @@ export interface Schema {
   origin_aggregate_versions: { aggregate_kind: 'catalog'|'order'; aggregate_id: string; version: string };
   origin_outbox: { event_id: Generated<string>; aggregate_kind: 'catalog'|'order'; aggregate_id: string; version: string; event_type: 'catalog.changed'|'catalog.tombstone'|'order.changed'; client_id: string|null; reason: string; projection: Json; occurred_at: Timestamp; sequence: Generated<string|null>; published_at: Generated<Date|null> };
   origin_relay_state: { singleton: Generated<boolean>; high_watermark: Generated<string> };
-  origin_rate_limits: { client_id: string; bucket: 'catalog'|'orders'|'reconcile'; tokens: string; updated_at: Date };
+  origin_rate_limits: { client_id: string; bucket: 'catalog'|'checkout'|'orders'|'reconcile'; tokens: string; updated_at: Date };
 
   customers: { id: Generated<string>; code: string; name: string; primary_phone: Generated<string | null>;
     secondary_phone: Generated<string | null>; active: Generated<boolean>; version: Generated<number>; created_by: string; created_at: Timestamp;

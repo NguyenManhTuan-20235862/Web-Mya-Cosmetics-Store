@@ -9,14 +9,15 @@ const operations = [
   ['/catalog/changes', 'get', 'catalog.read'],
   ['/checkout/validate', 'post', 'catalog.read'],
   ['/orders', 'post', 'orders.write'],
+  ['/orders/lookup', 'post', 'orders.read'],
   ['/orders/{originOrderId}', 'get', 'orders.read'],
   ['/orders/{originOrderId}/cancel', 'post', 'orders.write'],
   ['/events', 'get', 'events.read'],
   ['/reconciliation', 'get', 'reconcile.read'],
 ] as const;
 
-it('defines exactly eight planned machine-only operations with scoped OAuth2 and explicit failure codes', () => {
-  expect(Object.keys(spec.paths).filter(p => p.startsWith(prefix))).toHaveLength(8);
+it('defines exactly nine implemented machine-only operations with scoped OAuth2 and explicit failure codes', () => {
+  expect(Object.keys(spec.paths).filter(p => p.startsWith(prefix))).toHaveLength(9);
   const scheme = spec.components.securitySchemes.originService;
   expect(scheme.type).toBe('oauth2');
   expect(Object.keys(scheme.flows)).toEqual(['clientCredentials']);
@@ -26,7 +27,7 @@ it('defines exactly eight planned machine-only operations with scoped OAuth2 and
   for (const [route, method, scope] of operations) {
     const op = spec.paths[prefix + route][method];
     expect(op.security).toEqual([{ originService: [scope] }]);
-    expect(op['x-implementation-status']).toBe('planned');
+    expect(op['x-implementation-status']).toBe('implemented');
     for (const code of ['400', '401', '403', '429', '500', '503', '504']) {
       const problem = op.responses[code].content['application/problem+json'].schema;
       expect(problem.$ref).toBe('#/components/schemas/OriginProblem' + code);
@@ -58,7 +59,7 @@ it('requires controlled fees, zero prepayment, idempotency, and bounded cursor p
     expect(op.responses['410']).toBeDefined();
   }
   expect(schema.OriginProblem410.properties.code.enum).toEqual(['RESYNC_REQUIRED']);
-  expect(schema.OriginCatalogPage.required).toContain('deltaCursor');
+  expect(schema.OriginCatalogPage.required).toEqual(expect.arrayContaining(['deltaCursor','eventCursor']));
   expect(schema.OriginCatalogPage.properties.deltaCursor).toEqual(expect.objectContaining({ type: 'string', nullable: true }));
 });
 
@@ -66,6 +67,7 @@ it('exposes only safe public projections, six reversible states and discriminate
   const s = spec.components.schemas;
   expect(Object.keys(s.OriginCatalogItem.properties).sort()).toEqual(['storeProductId','sku','name','baseUnitName','categoryId','categoryName','brandId','brandName','salePriceVnd','stockStatus','active','version','images'].sort());
   expect(s.OriginCatalogItem.properties.stockStatus.enum).toEqual(['in','low','out','unknown']);
+  expect(s.OriginOrderProjection.required).toContain('couponRestorable');
   expect(s.OriginOrderProjection.properties.webStatus.enum).toEqual(['PENDING_CONFIRMATION','PREPARING','SHIPPING','DELIVERED','CANCELLED','RETURNED']);
   for (const name of ['OriginCatalogItem','OriginOrderProjection','OriginTombstone','OriginCatalogManifest','OriginOrderManifest']) {
     expect(s[name].additionalProperties).toBe(false);

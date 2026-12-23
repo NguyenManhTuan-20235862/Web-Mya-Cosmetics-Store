@@ -51,6 +51,7 @@ export async function listBookings(db: Kysely<Schema>, actorId: string, canViewO
     with visible as (
       select id, code, status, created_at, note, created_by, origin_order_code, customer_id, version, pricing_snapshot,seller_id,seller_name,
         customer_snapshot ? 'shippingAddress' as shipping,
+        case when ${capabilities.canViewContact ?? false} then (select jsonb_build_object('warehouseId',m.warehouse_id,'shippingVnd',m.shipping_fee_vnd::text,'recipient',m.receiver_snapshot->>'name','phone',m.receiver_snapshot->>'phone','address',m.receiver_snapshot->>'addressLine') from origin_order_mappings m where m.booking_id=b.id) end as origin_shipping,
         case when not ${capabilities.canViewCustomer ?? false} then null
           when ${capabilities.canViewContact ?? false} then customer_snapshot
           else customer_snapshot - 'primaryPhone' - 'shippingAddress' end as customer
@@ -59,7 +60,7 @@ export async function listBookings(db: Kysely<Schema>, actorId: string, canViewO
       order by created_at desc, id desc limit ${limit} offset ${offset}
     )
     select b.id, b.code, b.status, b.created_at as "createdAt", b.note, b.origin_order_code as "originOrderCode", u.display_name as creator, b.version,b.seller_id as "sellerId",b.seller_name as "sellerName",
-      b.customer_id is not null as identified, b.customer, coalesce(b.pricing_snapshot->'documentDiscount','{"kind":"AMOUNT","value":"0"}'::jsonb) as "documentDiscount",
+      b.customer_id is not null as identified, b.customer,b.origin_shipping as "originShipping", coalesce(b.pricing_snapshot->'documentDiscount','{"kind":"AMOUNT","value":"0"}'::jsonb) as "documentDiscount",
       exists(select 1 from cashbook_cash_entries d where d.booking_id=b.id and d.entry_kind='DEPOSIT'
         and d.amount_vnd+coalesce((select sum(r.amount_vnd) from cashbook_cash_entries r where r.refunds_id=d.id),0)
         -coalesce((select a.amount_vnd from cashbook_deposit_allocations a where a.receipt_id=d.id),0)
@@ -72,12 +73,12 @@ export async function listBookings(db: Kysely<Schema>, actorId: string, canViewO
       (${capabilities.canCancel} and b.status in ('DRAFT','OPEN') and (b.created_by=${actorId} or ${capabilities.canCancelOthers})) as "canCancel",
       (${capabilities.canConvert ?? false} and b.status='OPEN' and b.origin_order_code is null
         and (b.customer_id is null or (b.customer is not null and not b.shipping))) as "canConvert",
-      (${capabilities.canConvert ?? false} and b.status='OPEN' and b.origin_order_code is null and b.customer_id is not null and b.customer is not null) as "canConvertDelivery",
+      (${capabilities.canConvert ?? false} and b.status='OPEN' and ((b.origin_order_code is null and b.customer_id is not null and b.customer is not null) or (b.origin_order_code is not null and b.origin_shipping is not null and (b.customer_id is null or b.customer is not null)))) as "canConvertDelivery",
       jsonb_agg(jsonb_build_object('productId', l.product_id, 'sku', l.sku_snapshot,
         'name', l.name_snapshot, 'unitId', l.unit_id, 'unit', l.unit_snapshot, 'quantity', l.quantity,
         'quantityBase', l.quantity_base, 'unitPriceVnd', l.unit_price_vnd::text,'netVnd',coalesce(l.net_vnd,l.quantity::numeric*l.unit_price_vnd)::text, 'discount',coalesce((select x->'discount' from jsonb_array_elements(b.pricing_snapshot->'lines') x where x->>'lineId'=l.product_id::text),'{"kind":"AMOUNT","value":"0"}'::jsonb)) order by l.position) as lines
     from visible b join booking_lines l on l.booking_id = b.id join users u on u.id=b.created_by
-    group by b.id,b.code,b.status,b.created_at,b.note,b.created_by,b.origin_order_code,b.customer_id,b.customer,b.shipping,u.display_name,b.version,b.pricing_snapshot,b.seller_id,b.seller_name
+    group by b.id,b.code,b.status,b.created_at,b.note,b.created_by,b.origin_order_code,b.customer_id,b.customer,b.shipping,b.origin_shipping,u.display_name,b.version,b.pricing_snapshot,b.seller_id,b.seller_name
     order by b.created_at desc,b.id desc
   `.execute(db);
   return { items: result.rows.slice(0, query?.pageSize ?? 100).map(({ identified, customer, ...item }) =>

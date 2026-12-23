@@ -65,7 +65,7 @@ type WorkspaceRoute = NavigationLink & {
 export const dashboardRoute = {
   path: '/',
   label: 'Tổng quan',
-  render: (access?: WorkspaceAccess, accountId?: string) => <Dashboard {...(access?.canAccessCashbook && accountId ? { salesAccountId: accountId } : {})} canViewData={access?.isAdmin ?? true} {...(access?.canViewProducts && accountId ? { stockAccountId: accountId,includeInactiveStock:access.canViewInactiveProducts } : {})}
+  render: (access?: WorkspaceAccess, accountId?: string) => <Dashboard {...(access?.isAdmin && accountId ? { originAdminAccountId:accountId } : {})} {...(access?.canAccessCashbook && accountId ? { salesAccountId: accountId } : {})} canViewData={access?.isAdmin ?? true} {...(access?.canViewProducts && accountId ? { stockAccountId: accountId,includeInactiveStock:access.canViewInactiveProducts } : {})}
     {...(access?.canViewStocktake && accountId ? { stocktakeAccountId: accountId } : {})} />,
 } satisfies WorkspaceRoute;
 

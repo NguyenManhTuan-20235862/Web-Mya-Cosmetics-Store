@@ -9,9 +9,10 @@ import { Problem } from '../../platform/problem.js';
 export type OriginScope = 'catalog.read'|'orders.read'|'orders.write'|'events.read'|'reconcile.read';
 export type OriginPrincipal = { clientId: string; actorId: string };
 type Bucket = Schema['origin_rate_limits']['bucket'];
-export const originRate = { catalog:{ perMinute:60, burst:10 }, orders:{perMinute:30,burst:5}, reconcile:{perMinute:10,burst:2} } as const;
+// Một định danh máy phục vụ cả website, nên hạn mức đơn và kiểm giỏ phải chịu được nhiều khách cùng lúc.
+export const originRate = { catalog:{ perMinute:60, burst:10 }, checkout:{perMinute:600,burst:100}, orders:{perMinute:300,burst:60}, reconcile:{perMinute:10,burst:2} } as const;
 export function originBucket(scope: OriginScope, path: string): Bucket {
-  return scope==='reconcile.read'?'reconcile':scope.startsWith('orders.')||path.endsWith('/checkout/validate')?'orders':'catalog';
+  return scope==='reconcile.read'?'reconcile':scope.startsWith('orders.')?'orders':path.endsWith('/checkout/validate')?'checkout':'catalog';
 }
 export async function takeOriginRate(db:Kysely<Schema>,clientId:string,bucket:Bucket) {
   const {perMinute,burst}=originRate[bucket];
@@ -29,6 +30,8 @@ export async function takeOriginRate(db:Kysely<Schema>,clientId:string,bucket:Bu
 }
 export class OriginAuth {
   private readonly jwks: ReturnType<typeof createRemoteJWKSet>;
+  private readonly principals = new WeakMap<FastifyRequest, OriginPrincipal>();
+  authenticatedPrincipal(request: FastifyRequest) { return this.principals.get(request); }
   constructor(private readonly db: Kysely<Schema>,private readonly env:Config) {
     const issuer=new URL(env.OIDC_ISSUER);
     // Keycloak realm endpoint is fixed from trusted configuration; no header-directed key URL.
@@ -63,6 +66,8 @@ export class OriginAuth {
     if(!settings?.enabled)throw new Problem(503,'STORE_UNAVAILABLE','Origin integration is disabled');
     const retryAfter=await takeOriginRate(this.db,client.id,originBucket(scope,req.url.split('?')[0]!));
     if(retryAfter){reply.header('retry-after',String(retryAfter));throw new Problem(429,'RATE_LIMITED','Rate limit exceeded');}
-    return {clientId:client.id,actorId:client.actor_id};
+    const principal = {clientId:client.id,actorId:client.actor_id};
+    this.principals.set(req, principal);
+    return principal;
   }
 }

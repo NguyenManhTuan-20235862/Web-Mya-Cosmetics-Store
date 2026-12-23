@@ -205,7 +205,7 @@ export function BookingWorkspace({ accountId, canCreate, canCancel, canViewCusto
               gross={booking.lines.reduce((total, line) => total + BigInt(line.netVnd??String(BigInt(line.quantity) * BigInt(line.unitPriceVnd))), 0n)}
               onChanged={refresh}
               onSuccess={async code => { setFailure(''); setMessage('Đã ghi hóa đơn thử ' + code); await refresh(); }} />}
-          {booking.canConvertDelivery&&booking.customer&&booking.version&&editId!==booking.id&&<BookingDelivery key={'delivery:'+booking.id+':'+booking.version} booking={{...booking,version:booking.version,customer:booking.customer}} warehouses={list.data.cashWarehouses??[]} onSuccess={async code=>{setMessage(code);await refresh();}}/>}
+          {booking.canConvertDelivery&&booking.version&&editId!==booking.id&&<BookingDelivery key={'delivery:'+booking.id+':'+booking.version} booking={{...booking,version:booking.version}} warehouses={list.data.cashWarehouses??[]} onSuccess={async code=>{setMessage(code);await refresh();}}/>}
           {cancelId === booking.id && <form className="form-fields" onSubmit={event => {
             event.preventDefault(); if (reason.trim()) submit({ type: 'cancel', id: booking.id });
           }}>

@@ -2,19 +2,20 @@ import {useState} from 'react';
 import {useQuery,useQueryClient} from '@tanstack/react-query';
 import {api,type paths} from '@mya/api-client';
 import {DeliveryOrder} from '../delivery/DeliveryOrder.js';
+export type OriginShipping={warehouseId:string;shippingVnd:string;recipient:string;phone:string;address:string};
 type Booking=paths['/api/v1/bookings']['get']['responses'][200]['content']['application/json']['items'][number];
-export function BookingDelivery({booking,warehouses,onSuccess}:{booking:Booking&{version:number;customer:NonNullable<Booking['customer']>};warehouses:{id:string;name:string}[];onSuccess:(code:string)=>Promise<void>}) {
+export function BookingDelivery({booking,warehouses,onSuccess}:{booking:Booking&{version:number;originShipping?:OriginShipping|null|undefined};warehouses:{id:string;name:string}[];onSuccess:(code:string)=>Promise<void>}) {
   const cache=useQueryClient(),[warehouse,setWarehouse]=useState(''),[locked,lock]=useState(false);
-  const picked=warehouse||warehouses[0]?.id||'';
+  const picked=booking.originShipping?.warehouseId||warehouse||warehouses[0]?.id||'';
   const deposits=useQuery({queryKey:['booking-deposit',booking.id],queryFn:async()=>{
     const r=await api.GET('/api/v1/bookings/{id}/deposits',{params:{path:{id:booking.id}}});
     if(!r.data)throw Error(r.error?.detail??'Không tải tiền cọc.');return r.data;
   }});
   const goods=booking.lines.reduce((sum,l)=>sum+BigInt(l.netVnd??String(BigInt(l.unitPriceVnd)*BigInt(l.quantity))),0n);
   return <details><summary>Lập hóa đơn giao hàng từ phiếu đặt</summary>
-    <label>Kho giao hàng<select value={picked} disabled={locked} onChange={e=>setWarehouse(e.target.value)}>{warehouses.map(w=><option key={w.id} value={w.id}>{w.name}</option>)}</select></label>
+    <label>Kho giao hàng<select value={picked} disabled={locked||!!booking.originShipping} onChange={e=>setWarehouse(e.target.value)}>{warehouses.map(w=><option key={w.id} value={w.id}>{w.name}</option>)}</select></label>
     {deposits.data?.version===booking.version?<DeliveryOrder goods={goods} deposit={BigInt(deposits.data.availableVnd)} locked={locked} lock={lock}
-      cart={{warehouseId:picked,customerId:booking.customer.id,bookingId:booking.id,expectedBookingVersion:booking.version,
+      originShipping={booking.originShipping??undefined} cart={{warehouseId:picked,...(booking.customer?.id&&{customerId:booking.customer.id}),bookingId:booking.id,expectedBookingVersion:booking.version,
         lines:booking.lines.map(l=>({productId:l.productId,unitId:l.unitId,quantity:l.quantity,expectedFactor:l.quantityBase/l.quantity,expectedUnitPriceVnd:l.unitPriceVnd}))}}
       complete={r=>{void cache.invalidateQueries({queryKey:['booking-deposit',booking.id]});void onSuccess(r.invoiceCode+' / '+r.code);}}/>:<p role="status">Đang tải hoặc cần tải lại phiên bản tiền cọc.</p>}
   </details>;
