@@ -13,7 +13,7 @@ export async function hasDuplicateCustomerPhone(
 }
 
 export function canonicalCustomerPhone(phone:string){
- const value=phone.trim().replace(/[ .()\-]/gu,'');
+ const value=phone.trim().replace(/[ .()-]/gu,'');
  return /^0[35789][0-9]{8}$/u.test(value)?'+84'+value.slice(1):value;
 }
 export function canonicalPhoneSql(column:string){

@@ -20,7 +20,7 @@ export async function up(db:Kysely<unknown>){await sql`
  create function origin_order_projection(p_booking_id uuid) returns jsonb language sql stable as $$
  select jsonb_build_object('storeBookingId',b.id,'bookingCode',b.code,'originOrderId',m.origin_order_id,
  'webStatus',case when b.status='CANCELLED' then 'CANCELLED' when b.status='OPEN' then 'PENDING_CONFIRMATION'
- when exists(select 1 from delivery_sales_returns r where r.shipment_id=s.id) or s.state in ('RETURN_PENDING','RETURNING','RETURN_RETRY','RETURNED') then 'RETURNED'
+ when exists(select 1 from delivery_sales_returns r where r.shipment_id=s.id) or s.state='RETURNED' then 'RETURNED'
  when s.state='DELIVERED' then 'DELIVERED' when s.picked_up_at is not null then 'SHIPPING' else 'PREPARING' end,
  'subtotalVnd',m.subtotal_vnd::text,'discountVnd',m.discount_vnd::text,'shippingFeeVnd',m.shipping_fee_vnd::text,'prepaidVnd',m.prepaid_vnd::text,'totalVnd',m.total_vnd::text,
  'invoiceId',i.id,'shipmentId',s.id,'canCancel',b.status='OPEN' and m.prepaid_vnd=0 and not exists(select 1 from delivery_invoices h where h.booking_id=b.id),
