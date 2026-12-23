@@ -45,3 +45,22 @@ it('matches additional visible money columns in daily sales',()=>{
     at,{money:true,columns:[{label:'Đã thu',money:true}],notes:[]});
   expect(reportPage(s,{page:1,find:'12.500 ₫'})).toMatchObject({matched:1,totalVnd:'20000'});
 });
+it('ranks the snapshot independent of find/page and strips hidden money from rows, statistics and chart',()=>{
+  const rows=Array.from({length:22},(_,i)=>({id:randomUUID(),code:'R'+i,label:'Example',at:'2026-12-21T00:00:00Z',
+    amountVnd:i===21?null:String(i),values:[String(i),'unit']}));
+  const projection={columns:[{label:'Money',money:true},{label:'Unit',money:false}],money:true,notes:[],stats:[{label:'Sensitive',value:'10000000'}]};
+  const adminSnapshot=new ReportSnapshots().create(actor,{...filter,report:'SALES_TIME'},rows,at,projection);
+  const top=reportPage(adminSnapshot,{page:1,find:'R1'}).top10;
+  expect(top?.map(r=>r.amountVnd)).toEqual(['20','19','18','17','16','15','14','13','12','11']);
+  expect(reportPage(adminSnapshot,{page:2}).top10).toEqual(top);
+  const staff={id:'staff',role:'STAFF' as const,permissions:['report.daily.view']};
+  const safe=new ReportSnapshots().create(staff,{...filter,report:'DAILY_SALES'},rows,at,projection);
+  expect(reportPage(safe,{page:1})).toMatchObject({totalVnd:null,series:[],top10:[],projection:{money:false,columns:[{label:'Unit',money:false}],stats:[]}});
+  expect(safe.rows.every(r=>r.amountVnd===null&&r.values?.length===1)).toBe(true);
+  expect(()=>new ReportSnapshots().create(staff,{...filter,report:'SALES_TIME'},rows,at,projection)).toThrow();
+});
+it('keeps grouped goods rows in net revenue order and never invents a daily series from the latest sale',()=>{
+  const rows=[{id:'a',code:'A',label:'A',at:'2026-12-21T08:00:00Z',amountVnd:'1000000'},{id:'b',code:'B',label:'B',at:'2026-12-20T08:00:00Z',amountVnd:'100000'}];
+  const s=new ReportSnapshots().create(actor,{report:'GOODS_SALES',from:'2026-12-20',to:'2026-12-21'},rows,at,{money:true,columns:[],notes:[]});
+  expect(reportPage(s,{page:1})).toMatchObject({rows:[{code:'A'},{code:'B'}],series:[],totalVnd:'1100000'});
+});

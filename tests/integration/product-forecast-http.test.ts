@@ -93,10 +93,16 @@ it('PRD-AC-51/52: exact base-unit sales window, recognized POS/delivery/carrier 
  expect(await read(zero)).toEqual({kind:'estimated',days:'0',date:window.today});
  expect(await read(below)).toEqual({kind:'estimated',days:'0',date:window.today});
  expect(await read(missing)).toEqual({kind:'unknown',reason:'stock-unavailable'});
+ expect(await get('/product-catalog?q=FC-A&includeForecast=true')).not.toHaveProperty('forecastAvailable');
+ expect((await app.inject({method:'PUT',url:'/api/v1/product-list-columns',headers:{cookie:admin,origin},payload:{columns:['sku','expectedOut']}})).statusCode).toBe(200);
+ const hidden=await call('POST','/product-catalog/export',{format:'csv',filters:{q:'FC-A'}});expect(hidden.statusCode,hidden.body).toBe(200);
+ expect(hidden.body).toContain('FC-A');expect(hidden.body).not.toContain('Dự kiến hết hàng');
  await attest();
  await sql`update forecast_source_coverage set returns_until=${new Date(window.endsBefore.getTime()-1)} where warehouse_id=${warehouse}`.execute(db);
  expect(await read(a)).toEqual({kind:'unknown',reason:'history-incomplete'});
+ expect(await get('/product-catalog?q=FC-A')).not.toHaveProperty('forecastAvailable');
  await sql`update forecast_source_coverage set returns_until=${window.endsBefore} where warehouse_id=${warehouse}`.execute(db);
+ expect((await get('/product-catalog?q=FC-A')).forecastAvailable).toBe(true);
  const snapshot=await db.selectFrom('stock_balances').selectAll().orderBy('product_id').execute();
  expect(await read(a)).toEqual({kind:'estimated',days:'70',date:dateAfter(70)});
  expect(await read(b)).toEqual({kind:'estimated',days:'21',date:dateAfter(21)});

@@ -94,6 +94,15 @@ export function forecastProjection(window:ForecastWindow) {
     from forecast_facts f
   )`;
 }
+/** The estimate is only offered once the whole current window is attested; otherwise every stocked SKU is N/A. */
+export async function forecastAvailable(db:Kysely<Schema>,asOf=new Date()) {
+  const source=await sql<{ready:boolean}>`select to_regclass('forecast_source_coverage') is not null as ready`.execute(db);
+  if(!source.rows[0]?.ready)return false;
+  const {startsAt,endsBefore}=completedForecastWindow(asOf);
+  const {rows:[row]}=await sql<{available:boolean}>`select exists(select 1 from forecast_source_coverage c join warehouses w on w.id=c.warehouse_id and w.active
+    where c.sales_from<=${startsAt} and c.sales_until>=${endsBefore} and c.returns_from<=${startsAt} and c.returns_until>=${endsBefore}) as available`.execute(db);
+  return row!.available;
+}
 export function forecastPredicate(range:ForecastDayRange|null) {
   return range?sql`forecast_date between ${range.from} and ${range.to}`:sql`true`;
 }

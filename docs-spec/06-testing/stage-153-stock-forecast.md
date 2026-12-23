@@ -6,6 +6,8 @@ Migration 095 creates `forecast_source_coverage` empty. Neither migration date, 
 
 **Operational handoff**: DATA-01 owner reconciles the sources and explicitly approves the warehouse, sale and return intervals, verifier user, verification time and retained external evidence reference. Only then may an authorized migration/import operator create or replace the coverage record in that environment as a separately reviewed data operation. `*_until` is exclusive and may never exceed verification time. This chapter intentionally does not create an HTTP write route, auto-extend coverage, fabricate history, or authorize touching production. A record must cover the exact entire rolling window; a later day stays N/A until verified coverage is extended. Before production release, validate the Origin import/source completeness and operational daily coverage process. The isolated fixtures insert only synthetic attested evidence.
 
+**Hiển thị**: khi chưa có khoảng xác nhận phủ đủ cửa sổ 30 ngày, danh sách hàng hóa không trả `forecastAvailable`; giao diện ẩn cột, bộ lọc và dòng dự kiến hết hàng, bỏ bộ lọc cũ khỏi đường dẫn; file xuất bỏ cột này. Có xác nhận hợp lệ thì tự hiện lại, cấu hình cột đã lưu không đổi.
+
 API: `GET /api/v1/products/{id}/forecast` (`product.view`), `GET /api/v1/product-catalog?includeForecast=true` and optional `forecastPreset`, `forecastFrom`, `forecastTo`. Date filters apply on individual SKU before grouping, counts and pagination, exclude unknown estimates except All, and use inclusive date bounds. Catalog export follows filtered results and visible column preference. No costs, personal data, invoice IDs or underlying quantities are exposed in the estimate.
 
 ## Isolated implementation evidence (23/12/2026)

@@ -222,3 +222,31 @@ test('Delivery requires confirmed actual payment and freezes exact fund choice w
   await actual.check();await consent.check();await submit.click();await expect(page.getByText(/VD001/)).toBeVisible();
   expect(request).toMatchObject({customerId:'b',expectedTotalVnd:'10000',confirmedReceived:true,payments:[{accountId:'cash1',amountVnd:'1000'},{accountId:'bank1',amountVnd:'2000'}]});
 });
+
+test('Người bán về mặc định sau mỗi hóa đơn tại quầy và giao hàng',async({page})=>{
+  await page.route('**/api/v1/sellers',r=>r.fulfill({json:[{id:'11111111-1111-4111-8111-111111111111',name:'Lan',code:'NV1',active:true,isMe:false}]}));
+  await page.route('**/api/v1/cashbook/accounts',r=>r.fulfill({json:{accounts:[]}}));
+  const sales:Record<string,unknown>[]=[],deliveries:Record<string,unknown>[]=[];
+  await page.route('**/api/v1/pos/checkout',r=>{sales.push(r.request().postDataJSON());return r.fulfill({json:{id:'i'+sales.length,code:'HD00'+sales.length,changeVnd:'0'}});});
+  await page.route('**/api/v1/delivery-invoices',r=>{deliveries.push(r.request().postDataJSON());return r.fulfill({json:{id:'s',code:'VD001',invoiceId:'i',invoiceCode:'HD009'}});});
+  const {pick,submit,approve}=await openCart(page);
+  const seller=page.getByRole('combobox',{name:'Người bán',exact:true});
+  await seller.selectOption({label:'Lan · NV1'});
+  await approve();await submit.click();
+  await expect(page.getByText(/HD001/)).toBeVisible();
+  await expect(seller).toHaveValue('');
+  await page.getByRole('button',{name:/^M1/}).click();await pick('KH1');
+  await approve();await submit.click();
+  await expect(page.getByText(/HD002/)).toBeVisible();
+  expect(sales[0]).toMatchObject({sellerId:'11111111-1111-4111-8111-111111111111'});
+  expect(sales[1]).not.toHaveProperty('sellerId');
+  await page.getByLabel('Chế độ').selectOption('delivery');
+  await seller.selectOption({label:'Lan · NV1'});
+  await page.getByRole('button',{name:/^M1/}).click();await pick('KH1');
+  await page.getByLabel('Người nhận').fill('An');await page.getByLabel('Điện thoại nhận').fill('0900000000');await page.getByLabel('Địa chỉ giao').fill('Hà Nội');
+  await page.getByLabel(/Xác nhận lập hóa đơn/).check();
+  await page.getByRole('button',{name:'Lập hóa đơn giao hàng'}).click();
+  await expect(page.getByText(/VD001/)).toBeVisible();
+  expect(deliveries[0]).toMatchObject({sellerId:'11111111-1111-4111-8111-111111111111'});
+  await expect(seller).toHaveValue('');
+});
