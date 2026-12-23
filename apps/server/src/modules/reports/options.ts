@@ -1,7 +1,7 @@
 import {sql,type Kysely} from 'kysely';
 import type {Schema} from '../../platform/db.js';
 import {hasPermission} from '../identity/permissions.js';
-import {reportScope,type ReportActor} from './contract.js';
+import {reportScope,type ReportActor,type ReportInput} from './contract.js';
 
 type Option={id:string;label:string};
 export async function reportFilterOptions(db:Kysely<Schema>,actor:ReportActor){
@@ -39,4 +39,11 @@ export async function reportFilterOptions(db:Kysely<Schema>,actor:ReportActor){
     creators:rows.filter(x=>x.kind==='creator').map(({id,label})=>({id,label})),categories:category,
     truncated:rows.length>10000||category.length>10000};
  });
+}
+/** Display names for the selected IDs, limited to what this actor may already pick as a filter. */
+export async function reportFilterNames(db:Kysely<Schema>,actor:ReportActor,input:ReportInput):Promise<Record<string,string>>{
+ const ids=new Set([input.customerId,input.sellerId,input.creatorId,...(input.sellerIds??[]),...(input.creatorIds??[]),...(input.categoryIds??[])].filter(id=>id!==undefined));
+ if(!ids.size)return {};
+ const {customers,sellers,creators,categories}=await reportFilterOptions(db,actor);
+ return Object.fromEntries([...customers,...sellers,...creators,...categories].filter(x=>ids.has(x.id)).map(x=>[x.id,x.label]));
 }

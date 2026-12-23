@@ -83,5 +83,8 @@ it('dispatches four admin modes, keeps immutable page and export, and denies Sta
    expect(exported.statusCode,exported.body).toBe(200);
    expect(exported.headers['content-disposition']).toContain(report);
  }
+ const named=await post('/reports/snapshots',{report:'SALES_TIME',from:day,to:day,customerId:customer,sellerIds:[actor]},201);
+ const namedCsv=await call('POST','/reports/snapshots/'+named.id+'/export',{format:'csv'});
+ expect(namedCsv.body).toContain('Hồ Khánh');expect(namedCsv.body).toContain('"Người bán","ADMIN"');expect(namedCsv.body).not.toContain(customer);
  expect((await call('POST','/reports/snapshots',{report:'DAILY_SALES',from:day,to:day,paymentMethod:'CASH'},staff)).statusCode).toBe(403);
 });

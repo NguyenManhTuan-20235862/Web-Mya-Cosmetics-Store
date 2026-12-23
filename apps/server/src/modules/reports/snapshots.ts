@@ -35,7 +35,7 @@ export function summarizeReport(rows:readonly ReportRow[]){
     .map(([key,amount])=>({day:key,amountVnd:amount?.toString()??null}))};
 }
 export type ReportSnapshot={id:string;owner:string;access:string;filters:ReportInput;asOf:string;
-  expiresAt:string;expires:number;coverage:'SYNTHETIC'|'POSTED_TEST';projection?:Omit<ReportProjection,'rows'>;rows:readonly ReportRow[];totalVnd:string|null;
+  expiresAt:string;expires:number;coverage:'SYNTHETIC'|'POSTED_TEST';filterNames?:Readonly<Record<string,string>>;projection?:Omit<ReportProjection,'rows'>;rows:readonly ReportRow[];totalVnd:string|null;
   top10?:readonly {id:string;label:string;amountVnd:string}[];series:ReturnType<typeof summarizeReport>['series']};
 export function reportPage(s:ReportSnapshot,{page,find}:{page:number;find?:string|undefined}){
   const term=fold(find??'');
@@ -55,15 +55,17 @@ export function reportPage(s:ReportSnapshot,{page,find}:{page:number;find?:strin
 
 export class ReportSnapshots {
   private readonly records=new Map<string,ReportSnapshot>();
-  create(actor:ReportActor,filters:ReportInput,sourceRows:readonly ReportRow[],at:Date,projection?:Omit<ReportProjection,'rows'>){
+  create(actor:ReportActor,filters:ReportInput,sourceRows:readonly ReportRow[],at:Date,projection?:Omit<ReportProjection,'rows'>,filterNames:Readonly<Record<string,string>>={}){
     const {access,money}=reportScope(actor,filters.report);
     const {lower,upper}=reportWindow(filters,at);
     const matches=sourceRows.filter(r=>{const time=Date.parse(r.at);return time>=+lower&&time<+upper;});
     if(matches.length>reportMaxRows)throw new Problem(422,'REPORT_TOO_LARGE','Thu hẹp kỳ hoặc bộ lọc báo cáo.');
     const hideMoney=projection?.money===false||!money;
     const visibleIndices=projection?.columns.flatMap((c,i)=>hideMoney&&c.money?[]:[i])??[];
-    const rows=matches.map(({id,code,label,at,amountVnd,values,source})=>({id,code,label,at,amountVnd:hideMoney?null:amountVnd,...(values?{values:visibleIndices.map(i=>values[i]??null)}:{}),...(source?{source:{...source}}:{})}))
-      .sort((a,b)=>a.at.localeCompare(b.at)||a.id.localeCompare(b.id));
+    // Aggregated goods rows are already ranked by net revenue; their date is only the latest sale.
+    const aggregated=filters.report==='GOODS_SALES';
+    const rows=matches.map(({id,code,label,at,amountVnd,values,source})=>({id,code,label,at,amountVnd:hideMoney?null:amountVnd,...(values?{values:visibleIndices.map(i=>values[i]??null)}:{}),...(source?{source:{...source}}:{})}));
+    if(!aggregated)rows.sort((a,b)=>a.at.localeCompare(b.at)||a.id.localeCompare(b.id));
     if(projection)projection={...structuredClone(projection),money:!hideMoney,columns:visibleIndices.map(i=>structuredClone(projection!.columns[i]!)),
       ...(hideMoney?{stats:[],quantityTop:[]}: {})};
     const top10=hideMoney?[]:rows.filter((r):r is typeof r & {amountVnd:string}=>r.amountVnd!==null).sort((a,b)=>BigInt(a.amountVnd)>BigInt(b.amountVnd)?-1:BigInt(a.amountVnd)<BigInt(b.amountVnd)?1:a.id.localeCompare(b.id)).slice(0,10).map(r=>({id:r.id,label:r.code+' · '+r.label,amountVnd:r.amountVnd}));
@@ -71,7 +73,7 @@ export class ReportSnapshots {
     if(new Set(rows.map(r=>r.id)).size!==rows.length)throw new Problem(500,'REPORT_SOURCE_INVALID','Nguồn báo cáo có dòng không nhất quán.');
     const expires=+at+reportTtlMs;
     const item:ReportSnapshot={id:randomUUID(),owner:actor.id,access,filters:structuredClone(filters),asOf:at.toISOString(),
-      expiresAt:new Date(expires).toISOString(),expires,coverage:projection?'POSTED_TEST':'SYNTHETIC',rows,top10,...summarizeReport(rows),...(projection?{projection,...(!projection.money?{totalVnd:null,series:[]}:{})}:{})};
+      expiresAt:new Date(expires).toISOString(),expires,coverage:projection?'POSTED_TEST':'SYNTHETIC',rows,top10,filterNames:{...filterNames},...summarizeReport(rows),...(aggregated?{series:[]}:{}),...(projection?{projection,...(!projection.money?{totalVnd:null,series:[]}:{})}:{})};
     for(const [id,value] of this.records)if(value.expires<=+at||value.owner===actor.id)this.records.delete(id);
     if(this.records.size>=4)throw new Problem(429,'REPORT_BUSY','Hệ thống đang giữ quá nhiều bản báo cáo thử.');
     this.records.set(item.id,item);

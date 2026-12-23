@@ -1,4 +1,4 @@
-import { reportFilterOptions } from '../../modules/reports/options.js';
+import { reportFilterNames, reportFilterOptions } from '../../modules/reports/options.js';
 import { readSalesReport } from '../../modules/reports/sales.js';
 import { readGoodsSalesReport } from '../../modules/reports/goods-sales.js';
 import { readDailyReport } from '../../modules/reports/daily.js';
@@ -52,9 +52,10 @@ export class ReportsController {
     if(filter.paymentMethod&&!scope.money)requirePermissions(actor,'report.daily.money');
     const reader=filter.report.startsWith('SALES_')?readSalesReport:filter.report==='GOODS_SALES'?readGoodsSalesReport:readDailyReport;
     const {rows,...projection}=await reader(this.db,actor,filter,at);
+    const filterNames=await reportFilterNames(this.db,actor,filter);
     const current=await this.reportActor(req);
     if(reportScope(current,filter.report).access!==scope.access)throw new Problem(409,'REPORT_ACCESS_CHANGED','Quyền báo cáo đã đổi. Hãy lập lại.');
-    return reportPage(this.reportSnapshots.create(current,filter,rows,at,projection),{page:1});
+    return reportPage(this.reportSnapshots.create(current,filter,rows,at,projection,filterNames),{page:1});
   }
 
 

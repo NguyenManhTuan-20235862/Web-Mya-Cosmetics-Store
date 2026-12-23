@@ -104,6 +104,9 @@ export function ReportViewer({accountId,daily=false,canExport=true,canPrint=true
       return data;
     }});
   const data=!run.isPending&&!run.isError&&!result.isError?result.data:undefined;
+  // Grouped goods rows have no daily series; fall back to the table.
+  const daySeries=data?.filters.report!=='GOODS_SALES';
+  const shown=view==='chart'&&!daySeries?'table':view;
   const last=Math.max(1,Math.ceil((data?.matched??0)/(data?.pageSize??20)));
   function go(n:number){if(Number.isInteger(n)&&n>=1&&n<=last){setPage(n);setTargetPage('');}}
   async function fullscreen(){
@@ -115,7 +118,7 @@ export function ReportViewer({accountId,daily=false,canExport=true,canPrint=true
     }catch{setScreenError('Không thể mở toàn màn hình.');}
   }
   return <main className="report-workspace">
-    <header>{daily?<><h1>Báo cáo cuối ngày</h1><p>Đọc chứng từ đã ghi nhận trong môi trường thử. Giờ Việt Nam.</p></>:<><h1>Báo cáo thử · Report Viewer</h1><p><strong>Dữ liệu giả lập</strong>. Không phải Báo cáo cuối ngày hoặc số liệu của cửa hàng.</p></>}</header>
+    <header>{daily?<><h1>{mode==='GOODS_SALES'?'Báo cáo hàng hóa':mode.startsWith('SALES_')?'Báo cáo bán hàng':'Báo cáo cuối ngày'}</h1><p>Đọc chứng từ đã ghi nhận trong môi trường thử. Giờ Việt Nam.</p></>:<><h1>Báo cáo thử · Report Viewer</h1><p><strong>Dữ liệu giả lập</strong>. Không phải Báo cáo cuối ngày hoặc số liệu của cửa hàng.</p></>}</header>
     <div className="report-layout">
       <aside className="card report-filter">
         <h2>Kỳ báo cáo</h2>
@@ -162,9 +165,9 @@ export function ReportViewer({accountId,daily=false,canExport=true,canPrint=true
             {data.projection?.stats?.length? <details><summary>Tổng hợp</summary><dl>{data.projection.stats.map(item=><div key={item.label}><dt>{item.label}</dt><dd>{item.value}</dd></div>)}</dl></details>:null}
           </div>
           <div className="report-tools">
-            <button type="button" className="button secondary" aria-pressed={view==='table'} onClick={()=>setView('table')}>Bảng</button>
-            {data.projection?.money!==false&&<button type="button" className="button secondary" aria-pressed={view==='chart'} onClick={()=>setView('chart')}>Biểu đồ</button>}
-            {data.projection?.money!==false&&<button type="button" className="button secondary" aria-pressed={view==='top'} onClick={()=>setView('top')}>Top 10</button>}
+            <button type="button" className="button secondary" aria-pressed={shown==='table'} onClick={()=>setView('table')}>Bảng</button>
+            {daySeries&&data.projection?.money!==false&&<button type="button" className="button secondary" aria-pressed={shown==='chart'} onClick={()=>setView('chart')}>Biểu đồ</button>}
+            {data.projection?.money!==false&&<button type="button" className="button secondary" aria-pressed={shown==='top'} onClick={()=>setView('top')}>Top 10</button>}
             <label>Hướng giấy<select value={orientation} onChange={e=>setOrientation(e.target.value==='landscape'?'landscape':'portrait')}>
               <option value="portrait">Dọc</option><option value="landscape">Ngang</option>
             </select></label>
@@ -174,9 +177,9 @@ export function ReportViewer({accountId,daily=false,canExport=true,canPrint=true
             <button type="button" className="button secondary" onClick={()=>void fullscreen()}>Toàn màn hình</button>
           </div>
           {screenError&&<p role="alert">{screenError}</p>}
-          {view==='table'&&(canExport||canPrint)&&<ReportDownloads key={data.id+orientation} id={data.id} orientation={orientation} canExport={canExport} canPrint={canPrint} />}
+          {shown==='table'&&(canExport||canPrint)&&<ReportDownloads key={data.id+orientation} id={data.id} orientation={orientation} canExport={canExport} canPrint={canPrint} />}
           <div style={{fontSize:zoom+'%'}}>
-            {view!=='table'?<><ReportChart key={data.id+view} data={data} top={view==='top'}/>{view==='top'&&data.projection?.quantityTop?.length? <section aria-label="Top 10 số lượng"><h3>Top 10 số lượng theo đơn vị</h3><ul>{data.projection.quantityTop.map((x,i)=><li key={i}>{x.label}: {x.quantity} {x.unit}</li>)}</ul></section>:null}</>:<>
+            {shown!=='table'?<><ReportChart key={data.id+shown} data={data} top={shown==='top'}/>{shown==='top'&&data.projection?.quantityTop?.length? <section aria-label="Top 10 số lượng"><h3>Top 10 số lượng theo đơn vị</h3><ul>{data.projection.quantityTop.map((x,i)=><li key={i}>{x.label}: {x.quantity} {x.unit}</li>)}</ul></section>:null}</>:<>
               <form className="report-tools" onSubmit={e=>{e.preventDefault();setPage(1);setFind(findInput.trim());}}>
                 <label>Tìm trong kết quả<input value={findInput} onChange={e=>setFindInput(e.target.value)} maxLength={80} /></label>
                 <button type="submit" className="button secondary">Tìm</button>

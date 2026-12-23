@@ -59,3 +59,8 @@ it('ranks the snapshot independent of find/page and strips hidden money from row
   expect(safe.rows.every(r=>r.amountVnd===null&&r.values?.length===1)).toBe(true);
   expect(()=>new ReportSnapshots().create(staff,{...filter,report:'SALES_TIME'},rows,at,projection)).toThrow();
 });
+it('keeps grouped goods rows in net revenue order and never invents a daily series from the latest sale',()=>{
+  const rows=[{id:'a',code:'A',label:'A',at:'2026-12-21T08:00:00Z',amountVnd:'1000000'},{id:'b',code:'B',label:'B',at:'2026-12-20T08:00:00Z',amountVnd:'100000'}];
+  const s=new ReportSnapshots().create(actor,{report:'GOODS_SALES',from:'2026-12-20',to:'2026-12-21'},rows,at,{money:true,columns:[],notes:[]});
+  expect(reportPage(s,{page:1})).toMatchObject({rows:[{code:'A'},{code:'B'}],series:[],totalVnd:'1100000'});
+});
