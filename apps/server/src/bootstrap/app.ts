@@ -68,7 +68,7 @@ export async function createApp(env: Config, db: Kysely<Schema>, storage: Storag
   })
   class RuntimeModule {}
 
-  const adapter = new FastifyAdapter({ bodyLimit: 256 * 1024, requestTimeout: 15000, requestIdHeader: false,
+  const adapter = new FastifyAdapter({ trustProxy: env.TRUSTED_PROXY_IPS ? env.TRUSTED_PROXY_IPS.split(',').map(ip=>ip.trim()) : false, bodyLimit: 256 * 1024, requestTimeout: 15000, requestIdHeader: false,
     genReqId: (request: IncomingMessage) => {
       const supplied = request.headers['x-request-id'];
       return typeof supplied === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iu.test(supplied)

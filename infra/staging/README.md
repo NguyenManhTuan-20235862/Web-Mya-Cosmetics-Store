@@ -1,12 +1,12 @@
 # Staging Mya Store (tham chiếu, chưa phát hành)
 
-`infra/staging/compose.yaml` là stack **tách biệt**, không overlay compose DEV hay Origin; tên project `mya-store-staging`, volume riêng; DB không publish port, API/IdP/S3 bind loopback. PostgreSQL 18.4, Keycloak 26.8.2, RustFS 1.0.6 khớp phiên bản DEV/CI. API/worker dùng ảnh đã build/kiểm từ **cùng commit**, không tự pull/build khi validate. Web build cùng commit, reverse proxy serve web và forward /api, /auth cùng origin HTTPS. Migrate tách profile, không tự chạy khi khởi động API.
+`infra/staging/compose.yaml` is a separate stack, no DEV/Origin overlay. PostgreSQL, Keycloak, RustFS and immutable same-commit API, worker and web images; HTTPS Caddy reverse proxy. Database not published, API/IdP private, S3 admin port loopback. Migration remains explicit.
 
 ## Điều kiện trước khi chạy
 
 - Chủ shop chỉ định host/account staging, HTTPS Store origin + HTTPS IdP origin, người có quyền DDL, backup, bucket; sử dụng dữ liệu đã ẩn danh hoặc tổng hợp. **Không dùng .env gốc** của DEV/Origin hoặc production, không dùng chung realm/bucket/volume.
 - Tạo file môi trường riêng ngoài Git từ `staging.env.example`, nhập qua secret manager; các secret DB dùng chuỗi hex URL-safe độc lập, không chứa ký tự URI đặc biệt. Không gửi secret qua chat/log; `STAGE_API_IMAGE`, `STAGE_WORKER_IMAGE` là tag immutable/digest đã duyệt. `STAGE_*_ORIGIN` không có slash cuối. Không đặt `LOCAL_POS_FIXTURE`; production gates vẫn giữ nguyên, không giả lập để vượt quyền.
-- Reverse proxy TLS chỉ truy cập các port loopback 56300 (API), 56880 (IdP); kiểm header forwarded, chống override Origin, HSTS/CSP, rate limit dùng chung, giới hạn truy cập staging. Port 56900 chỉ quản trị kho từ host. DB/S3 nội bộ trong reference compose chưa TLS end-to-end: xác nhận network cô lập và cấu hình TLS/managed service theo SEC-01 trước dữ liệu thật. Không coi stack này là production-ready.
+- HTTPS reverse proxy Caddy is the only Store/IdP entry point (80/443; loopback default). API and Keycloak stay on private Docker networks. Port 56900 remains loopback for authorized storage administration only. Verify trusted proxy forwarding and network isolation; no production deployment.
 - Secret app S3 không là secret admin; cấu hình bucket private `mya-store-stage-private`, IAM least privilege theo prefix, bật versioning/backup, xác minh tải PDF theo quyền. `docker compose config --quiet` chỉ kiểm cấu trúc, không xác nhận dịch vụ chứa dữ liệu hay hoạt động.
 
 ## Trình tự staging (chỉ chạy ở môi trường được cấp phép)
@@ -23,3 +23,7 @@ Dùng mọi lệnh với **`docker compose --env-file <file-staging-riêng> -f i
 ## Giới hạn của reference
 
 Compose đã được kiểm `config --quiet` với giá trị giả, chưa `up` vì Docker Linux Engine trên máy hiện không chạy và chưa có staging host/realm/bucket được chỉ định. Không phải cấu hình production triển khai sẵn; chưa có pipeline backup offsite/PITR hoặc quản lý TLS/secret thật. Bổ sung xác minh theo `docs/runbooks/local-and-release.md`; không chạy thực khi chưa duyệt.
+
+## 160.2 HTTPS web and proxy reference
+
+The Compose reference now contains a same-commit web image and Caddy proxy. Set STAGE_WEB_IMAGE, STAGE_APP_DOMAIN and STAGE_KEYCLOAK_DOMAIN to the exact hostnames in HTTPS origins. Only the proxy exposes 80/443 (loopback by default; public binding requires explicit approval, DNS and trusted TLS provisioning); API and Keycloak are no longer published directly. Caddy uses public ACME for authorized public domains: local/private domains require an approved certificate configuration, not disabling TLS verification. Proxy overrides X-Forwarded-For with its actual socket peer and strips Forwarded/X-Real-IP; Store trusts only the exact proxy interface 172.30.60.2, not an entire network or caller-supplied forwarding header. Keycloak also trusts that one proxy. If network ranges collide, change edge subnet, proxy address, TRUSTED_PROXY_IPS and KC_PROXY_TRUSTED_ADDRESSES together. Do not expose API/Keycloak directly or set trust-all. Explicit module list is required by 160.1. The separate trial reference infra/trial/ is sample-only; never enable trial flag on staging.

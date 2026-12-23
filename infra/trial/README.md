@@ -1,0 +1,26 @@
+# Local sample-only HTTPS trial (160.2)
+
+This is a **disposable local demo**, not staging, production, DATA-02 or actual shop records. Use a separate checkout with 160.1 enabledModules + TRIAL_MODE session/banner available. Requirements: Docker Engine/Compose, available loopback port 53160, pinned build dependencies/images, unique independent generated secrets. No default .env, existing volumes, real customer or staff identities. Do not publish API, DB or Keycloak ports.
+
+1. Copy trial.env.example outside Git. Fill every value using independent random secrets; Admin and Staff passwords each ≥15 chars, distinct from bootstrap password. Generate two distinct UUID subjects (PowerShell [guid]::NewGuid()); no real names/passwords. Default DNS names mya-trial.localhost and mya-identity.localhost resolve to loopback in modern browsers; custom domains need owner DNS and matching Caddy certificate. Keep secrets outside output/chat. Use one explicit compose prefix for every command:
+   ```powershell
+   $f='<protected trial env file>'
+   $dc=@('compose','--project-name','mya-store-trial','--env-file',$f,'-f','infra/trial/compose.yaml')
+   docker @dc config --quiet
+   docker @dc build api worker web
+   docker @dc up -d postgres keycloak storage proxy
+   docker @dc --profile setup run --rm migrate
+   docker @dc --profile setup run --rm provision
+   docker @dc --profile setup run --rm seed
+   docker @dc up -d api worker web
+   ```
+   Provision refuses existing realm or storage bucket; seed refuses any existing business data and creates an irreversible SEEDING marker before writes, then READY only after the sample workflow succeeds. If partial failure, inspect synthetic project only; never rerun seed over it. No demo passwords in Git.
+2. Caddy issues a private local CA (not public PKI). Inspect/export *only* root certificate from proxy volume, trust it in a dedicated trial browser profile/OS test trust store with user approval; remove trust after trial. Never export private key or disable verification globally. API/worker use mounted root CA. Visit https://mya-trial.localhost:53160, log in as trial-admin then trial-staff using generated sample secrets. Check banner, role access, direct deep links, health, stock/POS/delivery/COD/return/cashbook/reports. Sample data includes three SKU, two synthetic customers, supplier, inventory opening ledger, bookings/POS and shipment states. Origin remains off; no real notifications, web orders or payments.
+3. Stop without losing sample data: `docker @dc stop`. To reset **only this named disposable trial**, use PowerShell:
+   ```powershell
+   $env:TRIAL_MODE='1'
+   ./infra/trial/reset.ps1 -EnvFile $f -ConfirmProject mya-store-trial
+   ```
+   Reset verifies named Compose volume labels and database marker before down -v; no reset for staging/dev/production. It removes trial local identity, storage and sample DB only, then rerun step 1. If marker absent, do not force-delete an unknown volume. Remove dedicated browser trust when done.
+
+This trial uses Keycloak start-dev, local internal TLS and a sample DB/storage owner, not a production deployment. For actual staging use protected credentials, separate runtime roles, authorized DNS and public/approved TLS certificate policy; see infra/staging/README.md.

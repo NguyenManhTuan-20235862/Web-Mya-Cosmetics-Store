@@ -1,0 +1,28 @@
+{$STAGE_APP_ORIGIN} {
+  encode gzip
+  header {
+    X-Content-Type-Options nosniff
+    Referrer-Policy no-referrer
+    Strict-Transport-Security "max-age=31536000"
+  }
+  @backend path /api/* /auth/* /health/*
+  handle @backend {
+    reverse_proxy api:3000 {
+      header_up X-Forwarded-For {http.request.remote.host}
+      header_up X-Forwarded-Proto https
+      header_up -Forwarded
+      header_up -X-Real-IP
+    }
+  }
+  handle {
+    reverse_proxy web:80
+  }
+}
+{$STAGE_KEYCLOAK_ORIGIN} {
+  reverse_proxy keycloak:8080 {
+    header_up X-Forwarded-For {http.request.remote.host}
+    header_up X-Forwarded-Proto https
+    header_up -Forwarded
+    header_up -X-Real-IP
+  }
+}

@@ -1,9 +1,11 @@
+import { isIP } from 'node:net';
 import { z } from 'zod';
 
 const url = z.url();
 const envSchema = z.object({
   ENABLED_MODULES: z.string().optional(),
   TRIAL_MODE: z.literal('1').optional(),
+  TRUSTED_PROXY_IPS: z.string().optional().refine(value => !value || value.split(',').every(ip => isIP(ip.trim()) !== 0), 'Use explicit proxy IP addresses, never wildcards or a CIDR'),
   ORIGIN_INTEGRATION_ENABLED: z.literal('1').optional(),
   LOCAL_POS_FIXTURE: z.literal('1').optional(),
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
