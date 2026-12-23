@@ -17,7 +17,7 @@ x-runtime: &runtime
   S3_BUCKET: trial-private
   S3_ACCESS_KEY: "${TRIAL_S3_ACCESS_KEY:?Set unique sample storage access key}"
   S3_SECRET_KEY: "${TRIAL_S3_SECRET_KEY:?Set unique sample storage secret}"
-  NODE_EXTRA_CA_CERTS: /trial-tls/caddy/pki/authorities/local/root.crt
+  NODE_EXTRA_CA_CERTS: /trial-ca/root.crt
   TRIAL_ADMIN_SUBJECT: "${TRIAL_ADMIN_SUBJECT:?Set UUID for trial Admin}"
   TRIAL_STAFF_SUBJECT: "${TRIAL_STAFF_SUBJECT:?Set UUID for trial Staff}"
 services:
@@ -57,7 +57,7 @@ services:
       target: api
     profiles: [setup]
     environment: *runtime
-    volumes: ["tls:/trial-tls:ro"]
+    volumes: ["public_ca:/trial-ca:ro"]
     command: [node, apps/server/dist/src/bootstrap/migrate.js]
     depends_on:
       postgres:
@@ -70,14 +70,14 @@ services:
       TRIAL_ADMIN_PASSWORD: "${TRIAL_ADMIN_PASSWORD:?Set sample Admin password}"
       TRIAL_STAFF_PASSWORD: "${TRIAL_STAFF_PASSWORD:?Set sample Staff password}"
       TRIAL_KC_BOOTSTRAP_PASSWORD: "${TRIAL_KC_BOOTSTRAP_PASSWORD:?Set unique sample bootstrap password}"
-    volumes: ["tls:/trial-tls:ro"]
+    volumes: ["public_ca:/trial-ca:ro"]
     command: [node, apps/server/dist/src/bootstrap/provision-trial.js]
     networks: [default, edge]
   seed:
     image: mya-trial-api:local
     profiles: [setup]
     environment: *runtime
-    volumes: ["tls:/trial-tls:ro"]
+    volumes: ["public_ca:/trial-ca:ro"]
     command: [node, apps/server/dist/src/bootstrap/seed-trial.js]
   api:
     image: mya-trial-api:local
@@ -86,7 +86,7 @@ services:
       dockerfile: infra/docker/server.Dockerfile
       target: api
     environment: *runtime
-    volumes: ["tls:/trial-tls:ro"]
+    volumes: ["public_ca:/trial-ca:ro"]
     networks: [default, edge]
     depends_on:
       postgres:
@@ -98,7 +98,7 @@ services:
       dockerfile: infra/docker/server.Dockerfile
       target: worker
     environment: *runtime
-    volumes: ["tls:/trial-tls:ro"]
+    volumes: ["public_ca:/trial-ca:ro"]
   web:
     image: mya-trial-web:local
     build:
@@ -111,7 +111,7 @@ services:
       TRIAL_STORE_DOMAIN: "${TRIAL_STORE_DOMAIN:-mya-trial.localhost}"
       TRIAL_IDENTITY_DOMAIN: "${TRIAL_IDENTITY_DOMAIN:-mya-identity.localhost}"
     ports: ["127.0.0.1:53160:53160"]
-    volumes: ["./Caddyfile:/etc/caddy/Caddyfile:ro", "tls:/data"]
+    volumes: ["./Caddyfile:/etc/caddy/Caddyfile:ro", "tls:/data", "public_ca:/ca"]
     networks:
       edge:
         ipv4_address: 172.31.60.2
@@ -121,6 +121,7 @@ volumes:
   identity:
   objects:
   tls:
+  public_ca:
 networks:
   edge:
     ipam:
