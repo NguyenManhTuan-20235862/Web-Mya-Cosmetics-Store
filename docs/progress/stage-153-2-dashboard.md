@@ -36,7 +36,7 @@ Tiền hàng ghi nhận phân bổ theo net line snapshot (trừ giảm giá) b�
 | AC-DASH-028 | HTTP actual COD, prepay, deposit, POS thu nợ và hoàn; không cộng khi chỉ ghi nợ. |
 | AC-DASH-029 | Logic cả ngày hôm qua được giữ; test invoice-pos biên giờ VN. |
 | AC-DASH-030 | Chromium cập nhật thời gian hoạt động và giữ danh sách với đồng hồ giả lập. |
-| AC-DASH-031 | Nguồn POS theo code, delivery theo shipment ID. Quyền Admin của endpoint; direct detail cần rerun UI ID. |
+| AC-DASH-031 | Nguồn POS theo code, delivery theo shipment ID. Quyền Admin của endpoint; HTTP shipment ID chính xác, Chromium href trực tiếp đã xác nhận. |
 | AC-DASH-032 | Ngoài phạm vi QR ting ting. |
 | AC-DASH-033 | Chromium viewport desktop/tablet/mobile. |
 | AC-DASH-034 | Chưa kiểm tooltip live trên thiết bị cảm ứng thật. |
@@ -48,7 +48,7 @@ Tiền hàng ghi nhận phân bổ theo net line snapshot (trừ giảm giá) b�
 | AC-DASH-040 | HTTP hoàn 30k hàng đủ phí giao; carrier refund 093 cả khi hãng chưa nộp; replay không trùng. RET-002 vẫn Hoãn. |
 | AC-DASH-041 | N/A tháng so sánh khác độ dài theo giới hạn cũ; chưa nghiệm thu quy tắc này. |
 | AC-DASH-042 | DEC-153-002, HTTP COD gross và fee PC; phần thu 300k/330k -> 272.727 tiền hàng, báo cáo ghi 27.273 còn phải thu. |
-| AC-DASH-043 | HTTP 2 SKU chia theo net và hoàn theo net dòng trả; tổng chính xác. Chưa chứng minh phân bổ SKU sau trả cấn nợ trước lần thu tiếp theo. |
+| AC-DASH-043 | HTTP 2 SKU chia theo net và hoàn theo net dòng trả; tổng chính xác. Nếu hóa đơn nhiều SKU có cấn nợ cấp hóa đơn và có dòng tiền trong kỳ, không có nguồn phân bổ tiền hàng/cấn nợ cấp SKU đáng tin cậy: xếp hạng doanh thu SKU trả N/A, không hiển thị số đoán. Cần quyết định nghiệp vụ và snapshot phân bổ cấp dòng để nghiệm thu AC này. HTTP fixture hai SKU 50k, thu 10k, trả cấn nợ 30k, thu thêm 10k xác nhận tổng thực thu 20k, số lượng đúng và xếp hạng doanh thu SKU N/A. |
 | AC-DASH-044 | HTTP SKU số lượng 1 sau bàn giao; SQL trừ thực trả/chuyển hoàn, chưa test toàn bộ tổ hợp trả/chuyển hoàn. |
 | AC-DASH-045 | HTTP min_stock mặc định 5. |
 | AC-DASH-046 | Chromium cảnh báo âm, không biến lỗi thành 0; backend dùng tồn có dấu. Chưa nhập fixture tồn âm thực tế. |
@@ -57,7 +57,7 @@ Tiền hàng ghi nhận phân bổ theo net line snapshot (trừ giảm giá) b�
 | AC-DASH-049 | HTTP hàng ngừng kinh doanh tồn 2 không làm tăng lowStock. |
 | AC-DASH-050 | Chromium 7 SKU nhưng tối đa 5 dòng. |
 | AC-DASH-051 | Chromium View all và filter cảnh báo. |
-| AC-DASH-052 | Drilldown scope gồm inactive khi có quyền, low-stock active-only. Đã bổ sung test UI, cần xác nhận rerun cuối. |
+| AC-DASH-052 | Drilldown scope gồm inactive khi có quyền, low-stock active-only. Chromium rerun xác nhận Admin link all và Staff active, cảnh báo sắp hết filter low-stock. |
 | AC-DASH-053 | HTTP actor user liên kết employees.id, UI href chính xác; user chưa liên kết hiển thị chữ, không giả hồ sơ. |
 | AC-DASH-054 | Chromium Vừa xong, 2 phút trước qua refresh. |
 | AC-DASH-055 | HTTP role Admin sales, product.view kho; Staff không giá vốn, 401/403; Chromium quyền độc lập. |
@@ -67,8 +67,8 @@ Tiền hàng ghi nhận phân bổ theo net line snapshot (trừ giảm giá) b�
 
 ## Nhật ký kiểm chứng
 
-- 46/46 integration (delivery-workspace, report-basis, invoice-pos) trên DB fixture tạo mới và dọn sạch; 2/2 targeted sau thêm tồn inactive (19 case lọc có chủ đích).
-- 16/16 Chromium dashboard.spec.ts: frontend với API fixture/mocks; đây không phải E2E production.
+- 46/46 integration (delivery-workspace, report-basis, invoice-pos) trên DB fixture tạo mới và dọn sạch; 2/2 targeted sau thêm tồn inactive (19 case lọc có chủ đích); follow-up 2/2 (23 case lọc có chủ đích) xác nhận cấn nợ nhiều SKU và định danh vận đơn.
+- 16/16 Chromium dashboard.spec.ts trước scope drilldown cuối; targeted rerun 3/3 với kho theo quyền, drilldown và href hồ sơ/vận đơn. Frontend với API fixture/mocks; đây không phải E2E production.
 - 3/3 unit shipping-allocation + dashboard-periods; typecheck 3 packages, lint file phạm vi.
 - Khi chứng từ COD nguồn khuyết PT, không hiển thị số 0/thu một phần sai: API sales/chart trả 409 DASHBOARD_UNVERIFIED, UI N/A; xếp hạng tiền available=false; Daily kiểm tổng gross đúng nguồn, thu/còn thu N/A. Không sửa sổ quỹ và nghiệp vụ tạo chứng từ.
 - Chưa nghiệm thu owner; không bật production, không dữ liệu thật, không coi RET-002 hoàn tất.

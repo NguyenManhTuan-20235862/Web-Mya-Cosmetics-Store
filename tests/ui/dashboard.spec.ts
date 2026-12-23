@@ -280,7 +280,7 @@ test('refreshes an empty alert without presenting an error as zero', async ({ pa
 async function openSalesPanels(page: Page, status: number) {
   const at = new Date(await page.evaluate(() => Date.now())).toISOString();
   const items = Array.from({ length: 18 }, (_, i) => ({
-    id: String(i), kind: 'INVOICE', actor: 'Admin', employeeId:i===0?'00000000-0000-4000-8000-000000000001':null, code: 'HD' + (100000 + i), at,
+    id: String(i), kind:i===1?'DELIVERY_RECEIPT':'INVOICE', actor: 'Admin', employeeId:i===0?'00000000-0000-4000-8000-000000000001':null, shipmentId:i===1?'00000000-0000-4000-8000-000000000002':null, code: 'HD' + (100000 + i), at,
   }));
   await page.route('**/api/v1/**', route => {
     const key = new URL(route.request().url()).pathname.split('/').at(-1);
@@ -311,6 +311,7 @@ test('keeps independent sales panels mounted when today fails and retries', asyn
   await expect(page.getByText('Chưa có dữ liệu trong phạm vi này.')).toHaveCount(2);
   await expect(page.getByRole('link', { name: 'HD100000' })).toBeVisible();
   await expect(page.getByRole('link',{name:'Admin',exact:true})).toHaveAttribute('href','/employees?id=00000000-0000-4000-8000-000000000001');
+  await expect(page.getByRole('link',{name:'HD100001'})).toHaveAttribute('href','/orders/shipments?q=HD100001&id=00000000-0000-4000-8000-000000000002');
   await today.getByRole('button', { name: 'Thử lại' }).click();
   await expect(today.getByRole('alert')).toBeVisible();
   await expect(period).toHaveValue('TODAY');

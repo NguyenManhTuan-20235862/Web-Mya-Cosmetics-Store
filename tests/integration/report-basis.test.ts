@@ -157,3 +157,25 @@ it('records a debt receipt reversal at reversal time, not by rewriting the origi
   expect((await report('DAILY_SALES')).rows).toContainEqual(expect.objectContaining({id:invoice.id,amountVnd:'30000',values:['0','30000']}));
   expect(await get('/customers/'+person+'/debt')).toMatchObject({receivableVnd:'30000',ledgerBalanceVnd:'30000',unapplied:[]});
 });
+
+
+it('refuses a guessed net SKU split when an invoice-level debt offset precedes later collection',async()=>{
+ const person=(await db.insertInto('customers').values({code:'KH-DASH-MULTI',name:'Fixture multi SKU',created_by:actor}).returning('id').executeTakeFirstOrThrow()).id;
+ const secondary=(await db.insertInto('products').values({sku:'POS-DASH-OTHER',name:'Fixture second SKU',base_unit_id:unit,sale_price_vnd:'20000',product_group_id:null}).returning('id').executeTakeFirstOrThrow()).id;
+ await db.transaction().execute(trx=>postStock(trx,{kind:'OPENING',warehouseId:warehouse,documentId:randomUUID()},[{lineId:randomUUID(),productId:secondary,quantityBase:5,unitCost:'10000'}]));
+ const prior=BigInt((await get('/dashboard/sales')).netVnd);
+ const invoice=await post('/pos/checkout',{requestId:randomUUID(),warehouseId:warehouse,customerId:person,expectedTotalVnd:'50000',
+  cashTenderVnd:'10000',bankVnd:'0',allowReceivable:true,confirmed:true,
+  lines:[{productId:product,unitId:unit,quantity:1,expectedFactor:1,expectedUnitPriceVnd:'30000'},
+   {productId:secondary,unitId:unit,quantity:1,expectedFactor:1,expectedUnitPriceVnd:'20000'}]});
+ const detail=await get('/invoices/'+invoice.id);
+ const line=detail.lines.find((x:{sku:string})=>x.sku==='POS-01');
+ const returned=await post('/sales-returns',{invoiceId:invoice.id,requestId:randomUUID(),expectedValueVnd:'30000',confirmedSellable:true,
+  reason:'Fixture full offset',lines:[{invoiceLineId:line.id,quantity:1}]});
+ expect(returned).toMatchObject({returnValueVnd:'30000',debtOffsetVnd:'30000',refundDueVnd:'0'});
+ await post('/customers/'+person+'/debt/receipts',{requestId:randomUUID(),accountId:bank,amountVnd:'10000',confirmed:true,
+  reason:'Fixture later payment',allocations:[{invoiceId:invoice.id,amountVnd:'10000'}]},201);
+ expect(BigInt((await get('/dashboard/sales')).netVnd)-prior).toBe(20000n);
+ expect(await get('/dashboard/ranking?kind=sku-revenue&period=TODAY')).toMatchObject({available:false,items:[]});
+ expect((await get('/dashboard/ranking?kind=sku-quantity&period=TODAY')).items).toContainEqual(expect.objectContaining({key:secondary,value:'1'}));
+});

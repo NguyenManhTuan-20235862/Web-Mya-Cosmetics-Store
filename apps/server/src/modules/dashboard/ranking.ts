@@ -36,10 +36,18 @@ export async function dashboardRanking(db:Kysely<Schema>,{period,kind}:z.infer<t
  (round(e.paid*w.cumulative/w.total)-round(e.paid*(w.cumulative-w.weight)/w.total))-
  (round((e.paid-e.amount)*w.cumulative/w.total)-round((e.paid-e.amount)*(w.cumulative-w.weight)/w.total)) amount
  from running e join ordered w on w.source=e.source and w.invoice_id=e.invoice_id and w.return_id is not distinct from e.return_id and w.total>0 where e.posted_at>=${lower}
+ ), unallocated_offsets as (
+ -- Original tenders and debt offsets are invoice-level, not per SKU. Do not fabricate a net SKU split for affected multi-SKU invoice receipts.
+ select r.invoice_id,'pos' source from sales_pos_returns r join sales_pos_return_postings p on p.return_id=r.id
+ where p.debt_offset_vnd>0 and r.completed_at<${upper} and (select count(distinct l.product_id) from sales_pos_invoice_lines l where l.invoice_id=r.invoice_id)>1
+ union select h.invoice_id,'delivery' from delivery_sales_returns r join shipments h on h.id=r.shipment_id
+ where r.debt_offset_vnd>0 and r.posted_at<${upper} and (select count(distinct l.product_id) from delivery_invoice_lines l where l.invoice_id=h.invoice_id)>1
+ union select h.invoice_id,'delivery' from shipment_returns r join shipments h on h.id=r.shipment_id
+ where r.cod_reduction_vnd>0 and r.received_at<${upper} and (select count(distinct l.product_id) from delivery_invoice_lines l where l.invoice_id=h.invoice_id)>1
  ), top_items as (
  select product_id::text key,(array_agg(name order by posted_at desc,id desc))[1] name,sum(amount)::text value,sum(amount) sort_value,min(sku) tie
  from attributed group by product_id having sum(amount)>0 order by sort_value desc,tie,key limit 10
- ) select not exists(select 1 from events e where e.source='delivery_unverified' and e.posted_at>=${lower}) and not exists(select 1 from running e where e.posted_at>=${lower} and e.amount<>0 and not exists(select 1 from ordered w
+ ) select not exists(select 1 from events e where e.source='delivery_unverified' and e.posted_at>=${lower}) and not exists(select 1 from events e join unallocated_offsets u on u.invoice_id=e.invoice_id and u.source=e.source where e.posted_at>=${lower} and e.amount<>0) and not exists(select 1 from running e where e.posted_at>=${lower} and e.amount<>0 and not exists(select 1 from ordered w
  where w.source=e.source and w.invoice_id=e.invoice_id and w.return_id is not distinct from e.return_id and w.total>0)) available,
  coalesce((select jsonb_agg(jsonb_build_object('key',key,'name',name,'value',value) order by sort_value desc,tie,key) from top_items),'[]'::jsonb) items
  `.execute(db);
