@@ -8,7 +8,8 @@ import {validateOriginEventProjection} from './outbox.js';
 export const originEventQuery=z.strictObject({cursor:z.string().min(1).max(2048).optional(),limit:z.coerce.number().int().min(1).max(500).optional()});
 export async function readOriginEvents(db:Kysely<Schema>,clientId:string,input:z.infer<typeof originEventQuery>){
  return db.transaction().setIsolationLevel('repeatable read').execute(async trx=>{
-  const settings=await trx.selectFrom('origin_integration_settings').select('version').where('singleton','=',true).executeTakeFirstOrThrow();
+  const settings=await trx.selectFrom('origin_integration_settings').select(['version','enabled']).where('singleton','=',true).executeTakeFirstOrThrow();
+  if(!settings.enabled)throw new Problem(503,'STORE_UNAVAILABLE','Origin integration is disabled');
   const state=await trx.selectFrom('origin_relay_state').select('high_watermark').where('singleton','=',true).executeTakeFirstOrThrow();
   const cursor=input.cursor?await readOriginCursor(trx,input.cursor,clientId,'events',settings.version):null;
   const upper=cursor?.upper??state.high_watermark,limit=cursor?.limit??input.limit??500;

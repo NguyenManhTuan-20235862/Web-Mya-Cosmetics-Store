@@ -8,5 +8,5 @@
 
 ## Kiểm chứng local
 - 3/3 integration origin-events với canonical 099+100+101 thật, DB riêng đã dọn sạch (7.00s): final coalesce, rollback, OPEN manual demand, deletion tombstone, cạnh tranh cùng aggregate, scope client, opaque replay, retention/cursor revision.
-- 6 status/order cancellation-reopen và end-to-end machine route sẽ kiểm sau tích hợp 157.2 và root controller/worker; chưa đánh dấu hoàn tất phần này.
+- 4/4 integration trên canonical 099 cuối cùng, 100, 101 (11.10s): toàn bộ 6 trạng thái qua luồng create/conversion/pickup/delivered, chuyển hoàn chưa nhận vẫn SHIPPING, nhận hàng RETURNED, cancel và replay không tăng phiên bản, cancel invoice mở booking lại PENDING_CONFIRMATION với couponRestorable=false. Cancel trước invoice couponRestorable=true. Targeted 1/1 (3 case lọc có chủ đích, 8.94s) xác nhận disabled trả 503 trong cùng snapshot, opaque replay/retention. End-to-end machine route/worker đo lag sẽ kiểm sau root tích hợp.
 - Không push từ worktree, không sửa Origin.
