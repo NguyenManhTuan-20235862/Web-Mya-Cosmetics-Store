@@ -23,6 +23,7 @@ const composePath=resolve(local,'compose.json'),envPath=resolve(local,'empty.env
 const issuer='http://127.0.0.1:58024/realms/'+realm,storeUrl='http://127.0.0.1:3098',originUrl='http://127.0.0.1:8088',originFrontendOrigin='http://localhost:5188';
 const storageEndpoint='http://127.0.0.1:59023',bucket='store-fixture',clientIdent='origin-integration-fixture';
 const originDbName='mya_158_'+project.slice(6)+'_test';
+const couponOnly=process.env.ORIGIN_FIXTURE_COUPON_ONLY==='1';
 const phpEnv={ORIGIN_FIXTURE:'1',MYA_STORE_INTEGRATION_SMOKE:'1',APP_NAME:'Fixture',APP_ENV:'local',APP_KEY:originKey,APP_DEBUG:'false',APP_URL:originUrl,FRONTEND_URL:originFrontendOrigin,
   DB_CONNECTION:'pgsql',DB_HOST:'postgres',DB_PORT:'5432',DB_DATABASE:originDbName,DB_USERNAME:'fixture',DB_PASSWORD:pgPassword,
   REDIS_HOST:'redis',REDIS_PASSWORD:redisPassword,CACHE_STORE:'redis',SESSION_DRIVER:'redis',QUEUE_CONNECTION:'sync',SESSION_SECURE_COOKIE:'false',SESSION_HTTP_ONLY:'true',SESSION_SAME_SITE:'lax',
@@ -65,7 +66,10 @@ const execOrigin=(args)=>new Promise((resolve,reject)=>{
 const fixtureVendorSource=process.env.ORIGIN_VENDOR_CACHE??'mya_phpvendor';
 const focusedTool=async(tool,marker)=>{
   const result=await execOrigin(['php','tools/'+tool]);
-  if(!result.includes(marker))throw Error('Fixture smoke did not report explicit success: '+tool);
+  if(!result.includes(marker)){
+    let diagnostic=result.slice(-1200);for(const value of [secret,kcAdmin,pgPassword,redisPassword,s3Password,originKey])diagnostic=diagnostic.replaceAll(value,'[redacted]');
+    throw Error('Fixture smoke did not report explicit success: '+tool+' '+diagnostic);
+  }
   console.log(result);return result;
 };
 const verifyGuards=()=>focusedTool('store-owned-guards-smoke.php','"ok":true');
@@ -81,18 +85,24 @@ const token=async(iss,params)=>{const response=await fetch(iss+'/protocol/openid
 const serverEnv={NODE_ENV:'test',APP_ORIGIN:'http://localhost:5173',API_HOST:'127.0.0.1',PORT:'3098',DATABASE_URL:dbUrl.href,OIDC_ISSUER:issuer,OIDC_CLIENT_ID:'fixture-web',OIDC_CLIENT_SECRET:randomUUID(),ORIGIN_INTEGRATION_ENABLED:'1',LOCAL_POS_FIXTURE:'1',S3_ENDPOINT:storageEndpoint,S3_REGION:'us-east-1',S3_BUCKET:bucket,S3_ACCESS_KEY:'fixtureadmin',S3_SECRET_KEY:s3Password,PINO_LEVEL:'silent',WORKER_CONCURRENCY:'1',PATH:process.env.PATH,SystemRoot:process.env.SystemRoot,TEMP:process.env.TEMP,TMP:process.env.TMP,USERPROFILE:process.env.USERPROFILE};
 function readOnly(pool,query,params=[]){if(!/^\s*select\b/iu.test(query)||query.includes(';'))throw Error('Fixture read-only SELECT required');return pool.connect().then(async c=>{try{await c.query('begin read only');const r=await c.query(query,params);await c.query('rollback');return r.rows;}finally{await c.query('rollback').catch(()=>{});c.release();}});}
 try {
-  console.log('Disposable project: '+project+'; Store DB: '+storeDbName);
+  console.log('Disposable project: '+project+(couponOnly?'; coupon-only Origin DB: '+originDbName:'; Store DB: '+storeDbName));
   if(!/^mya158[a-f0-9]{10}$/u.test(project)||!/^mya_[a-z0-9_]+_test$/u.test(storeDbName))throw Error('Invalid fixture namespace');
   // A separate database; createdb refuses an existing name; cleanup only follows successful creation.
-  docker(['exec','mya-cosmetics-dev-postgres-1','createdb','-U','mya_dev',storeDbName]);dbCreated=true;
+  if(!couponOnly){docker(['exec','mya-cosmetics-dev-postgres-1','createdb','-U','mya_dev',storeDbName]);dbCreated=true;}
   if(!/^[a-zA-Z0-9_-]+$/u.test(fixtureVendorSource)||!docker(['volume','inspect','--format','{{.Name}}',fixtureVendorSource],{capture:true}))throw Error('Vendor-only cache is missing');
   console.log(docker(['run','--rm','--pull','never',...verifyMounts,'--entrypoint','php','mya-php:dev','-r',verifyVendorCode],{capture:true}));
   const archive=spawnSync('git',['-C',originRoot,'archive','--format=tar','--output='+archivePath,'HEAD','backend'],{windowsHide:true,stdio:'ignore'});
   if(archive.status!==0)throw Error('Cannot archive committed Origin fixture source');
   docker(['volume','create',appVolume]);appCreated=true;
   docker(['run','--rm','--pull','never','--user','root','--mount','type=volume,source='+fixtureVendorSource+',target=/vendor-code,readonly','--mount','type=volume,source='+appVolume+',target=/fixture-app','--mount','type=bind,source='+archivePath+',target=/fixture-backend.tar,readonly','--entrypoint','sh','mya-php:dev','-c','tar -xf /fixture-backend.tar --strip-components=1 -C /fixture-app && mkdir /fixture-app/vendor && cp -a /vendor-code/. /fixture-app/vendor/']);
-  composeStarted=true;dc(['up','-d','--pull','never','postgres','redis','minio','keycloak']);
+  composeStarted=true;dc(['up','-d','--pull','never','postgres','redis',...(couponOnly?[]:['minio','keycloak'])]);
   await until(()=>{const r=dc(['exec','-T','postgres','pg_isready','-U','fixture','-d',originDbName],{allowFailure:true});return r===0;});
+  if(couponOnly){
+    dc(['run','--rm','--no-deps','--user','root','--entrypoint','sh','php','-c','mkdir -p storage/framework/cache/data storage/framework/sessions storage/framework/views storage/logs storage/app/private bootstrap/cache; chown -R www-data:www-data storage bootstrap/cache']);
+    dc(['up','-d','--pull','never','php']);
+    await execOrigin(['php','artisan','migrate','--force','--no-interaction']);
+    await focusedTool('store-checkout-coupon-fixture.php','PASS durable checkout lost response');
+  }else{
   const adminToken=await until(()=>token('http://127.0.0.1:58024/realms/master',{grant_type:'password',client_id:'admin-cli',username:'fixture-admin',password:kcAdmin}),180000);
   const scopes=['catalog.read','orders.read','orders.write','events.read','reconcile.read'];
   const createRealm=await fetch('http://127.0.0.1:58024/admin/realms',{method:'POST',headers:{authorization:'Bearer '+adminToken,'content-type':'application/json'},body:JSON.stringify({realm,enabled:true,sslRequired:'NONE',accessTokenLifespan:300,
@@ -166,6 +176,7 @@ try {
     if(process.env.ORIGIN_FIXTURE_SCENARIO){const scenario=await import(pathToFileURL(resolve(process.env.ORIGIN_FIXTURE_SCENARIO)).href);await scenario.runOriginSystemScenario(fixture);}
     if(process.env.ORIGIN_FIXTURE_FOCUSED==='1')await focusedTool('store-checkout-coupon-fixture.php','PASS durable checkout lost response');
   }finally{await storePool.end();}
+  }
 } finally {
   if(proxy)await new Promise(r=>proxy.close(r));
   for(const child of children){if(child.exitCode===null)child.kill();}
