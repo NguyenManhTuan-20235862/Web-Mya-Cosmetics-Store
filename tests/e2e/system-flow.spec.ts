@@ -61,7 +61,7 @@ test('real receipt through discounted POS, debt allocation, supplier reversal, d
   const received=await post(debtPath+'/receipts',{requestId:randomUUID(),accountId:bankFund.id,amountVnd:'10000',reason:'Fixture later debt payment',confirmed:true});
   expect(received.allocations).toEqual([{invoiceId:pos.id,amountVnd:'10000'}]);
   expect(await get(debtPath)).toMatchObject({receivableVnd:'20000'});
-  expect(await report('DAILY_SALES')).toMatchObject({count:1,totalVnd:'50000',rows:[{id:pos.id,values:['30000','20000']}]});
+  expect(await report('DAILY_SALES')).toMatchObject({count:1,totalVnd:'50000',rows:[{id:pos.id,values:['30000','20000',null,null,null]}]});
   expect(await get('/dashboard/sales')).toMatchObject({netVnd:'30000',invoiceCount:1});
   const supplierPayment=await post(supplierPath,{requestId:randomUUID(),kind:'PAYMENT',accountId:cashFund.id,
     amountVnd:'10000',expectedDebtVnd:'150000',reason:'Fixture supplier payment',confirmed:true});
@@ -121,7 +121,7 @@ test('real receipt through discounted POS, debt allocation, supplier reversal, d
   await expect(page.getByRole('status').filter({hasText:'Đã ghi nhận COD'})).toBeVisible();
   expect(await balance()).toBe(7);
   expect(await report('DAILY_SALES')).toMatchObject({totalVnd:'77000',rows:expect.arrayContaining([
-    expect.objectContaining({id:shipment.invoiceId,amountVnd:'27000',values:['27000','0']})])});
+    expect.objectContaining({id:shipment.invoiceId,amountVnd:'27000',values:['27000','0','3000','3000','21000']})])});
 
   // Return from POS, cấn remaining debt first; pay only the obligation from verified 083 source.
   await page.goto('/orders/sales-returns');
@@ -165,7 +165,7 @@ test('real receipt through discounted POS, debt allocation, supplier reversal, d
   expect(await balance()).toBe(9);
   expect((await get('/cashbook/vouchers')).totals.balanceVnd).toBe('52000');
   expect(await report('DAILY_SALES')).toMatchObject({count:4,totalVnd:'25000',rows:expect.arrayContaining([
-    expect.objectContaining({id:shipment.invoiceId,amountVnd:'27000',values:['27000','0']}),
+    expect.objectContaining({id:shipment.invoiceId,amountVnd:'27000',values:['27000','0','3000','3000','21000']}),
     expect.objectContaining({id:dr.id,amountVnd:'-27000'})])});
   await deliveryReturn.getByText(new RegExp('^'+dr.code+' ·')).click();
   const refundOptions=await get('/delivery-sales-returns/'+dr.id+'/refund-options');
