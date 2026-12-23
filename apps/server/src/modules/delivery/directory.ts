@@ -19,7 +19,7 @@ export const fromDate=(s:string)=>new Date(s+'T00:00:00+07:00');
 export const throughDate=(s:string)=>new Date(fromDate(s).getTime()+86400000);
 type Header={id:string;invoiceId:string;code:string;invoiceCode:string;state:State;invoiceStatus:InvoiceStatus;createdAt:Date;version:number;assigneeId:string|null;assigneeName:string|null};
 type Detail=Header&{recipient:string;phone:string;address:string;warehouseId:string;customerName:string;expectedAt:Date|null;
-  totalVnd:string;depositVnd:string;prepaidVnd:string;shippingVnd:string;codVnd:string;codReceivedVnd:string;codRemainingVnd:string};
+  totalVnd:string;depositVnd:string;prepaidVnd:string;shippingVnd:string;codVnd:string;codReceivedVnd:string;codRemainingVnd:string;carrierShortfallVnd:string;carrierDebtVnd:string};
 type Line={id:string;sku:string;name:string;unitName:string;quantity:number;factor:number;unitPriceVnd:string;netVnd:string};
 type Event={fromState:State|null;toState:State;reason:string|null;actorId:string;at:Date};
 const shape=sql`s.id,s.invoice_id as "invoiceId",s.code,i.code as "invoiceCode",s.state,i.status as "invoiceStatus",s.created_at as "createdAt",s.version,s.assignee_id as "assigneeId",s.assignee_name as "assigneeName"`;
@@ -68,7 +68,9 @@ export async function readShipment(db:Kysely<Schema>,id:string) {
     const {rows:[r]}=await sql<Detail>`select ${shape},s.recipient,s.phone,s.address,
       i.warehouse_id as "warehouseId",i.customer_name as "customerName",s.expected_at as "expectedAt",
       i.total_vnd::text as "totalVnd",i.deposit_vnd::text as "depositVnd",i.prepaid_vnd::text as "prepaidVnd",i.shipping_vnd::text as "shippingVnd",i.cod_vnd::text as "codVnd",
-      coalesce(c.amount,0)::text as "codReceivedVnd",(i.cod_vnd-coalesce(c.amount,0))::text as "codRemainingVnd"
+      coalesce(c.amount,0)::text as "codReceivedVnd",(i.cod_vnd-coalesce(c.amount,0))::text as "codRemainingVnd",
+      coalesce((select d.amount_vnd from delivery_carrier_shortfalls d where d.shipment_id=s.id),0)::text as "carrierShortfallVnd",
+      case when exists(select 1 from delivery_carrier_shortfalls d where d.shipment_id=s.id) then (i.cod_vnd-coalesce(c.amount,0))::text else '0' end as "carrierDebtVnd"
       ${joins} left join lateral(select sum(gross_vnd) amount from delivery_cod_allocations where shipment_id=s.id) c on true where s.id=${id}`.execute(trx);
     if(!r) throw new Problem(404,'SHIPMENT_NOT_FOUND','Không tìm thấy vận đơn.');
     const lines=await sql<Line>`select id,sku,name,unit_name as "unitName",quantity,factor,unit_price_vnd::text as "unitPriceVnd",coalesce(net_vnd,quantity::numeric*unit_price_vnd)::text as "netVnd"

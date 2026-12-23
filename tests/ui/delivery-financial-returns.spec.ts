@@ -9,7 +9,7 @@ test('delivered shipment returns verified net goods then explicitly confirms a s
    [{id:paid?account:ret,format:'A4',status:'READY',sourceVersion:paid?2:1},{id:paid?receipt:line,format:'K80',status:'READY',sourceVersion:paid?2:1}]:[]}));
  await page.route('**/api/v1/session',r=>r.fulfill({json:{id:'admin',displayName:'Admin',role:'ADMIN',permissions:[],cashbookWorkspace:true}}));
  await page.route('**/api/v1/shipments?*',r=>r.fulfill({json:{items:[h],total:1,page:1,pageSize:20}}));
- await page.route('**/api/v1/shipments/'+id,r=>r.fulfill({json:{...h,recipient:'Fixture',phone:'0911111111',address:'Fixture',customerName:'Khách thử',warehouseId:id,expectedAt:null,totalVnd:'60000',shippingVnd:'0',codVnd:'60000',codReceivedVnd:'60000',codRemainingVnd:'0',lines:[],events:[],returnItems:[],assignmentHistory:[],assigneeId:null,assigneeName:null,assignable:false,payments:[],prepaidVnd:'0',depositVnd:'0',allowed:[],cancellable:false}}));
+ await page.route('**/api/v1/shipments/'+id,r=>r.fulfill({json:{...h,recipient:'Fixture',phone:'0911111111',address:'Fixture',customerName:'Khách thử',warehouseId:id,expectedAt:null,totalVnd:'60000',shippingVnd:'0',codVnd:'60000',codReceivedVnd:'50000',codRemainingVnd:'10000',carrierShortfallVnd:settled?'10000':'0',carrierDebtVnd:settled?'10000':'0',lines:[],events:[],returnItems:[],assignmentHistory:[],assigneeId:null,assigneeName:null,assignable:false,payments:[],prepaidVnd:'0',depositVnd:'0',allowed:[],cancellable:false}}));
  const result={id:ret,code:'TH000100',kind:'CUSTOMER_RETURN',returnValueVnd:'30000',debtOffsetVnd:'0',refundDueVnd:'30000'};
  await page.route('**/api/v1/shipments/'+id+'/sales-return-options',r=>r.fulfill({json:{debtVnd:settled?'0':'10000',lines:[{invoiceLineId:line,sku:'SKU1',name:'Son thử',unitName:'Hộp',quantity:2,previous:returned?1:0,remaining:returned?1:2,netVnd:'60000'}],returns:returned?[result]:[]}}));
  await page.route('**/api/v1/shipments/'+id+'/sales-returns',r=>{expect(r.request().postDataJSON()).toMatchObject({expectedValueVnd:'30000',confirmedSellable:true,lines:[{invoiceLineId:line,quantity:1}]});returned=true;return r.fulfill({json:result});});
@@ -19,7 +19,11 @@ test('delivered shipment returns verified net goods then explicitly confirms a s
  const section=page.getByRole('region',{name:'Trả hàng của đơn giao'});
  await expect(section.getByText('Đối soát hết COD của đơn này trước khi nhận trả hàng.')).toBeVisible();
  await expect(section.getByRole('button',{name:'Ghi nhận hàng trả'})).toHaveCount(0);
- settled=true;await page.reload();await page.getByRole('button',{name:'VD000100'}).click();
+ await page.route('**/api/v1/shipments/'+id+'/carrier-shortfall',r=>{expect(r.request().postDataJSON()).toMatchObject({amountVnd:'10000',expectedVersion:5,confirmed:true,reason:'Hãng xác nhận thiếu'});settled=true;return r.fulfill({json:{id:ret,amountVnd:'10000'}});});
+ await page.getByLabel('Lý do hãng nộp thiếu').fill('Hãng xác nhận thiếu');
+ await page.getByLabel('Xác nhận khách đã thanh toán phần COD này cho hãng').check();
+ await page.getByRole('button',{name:'Ghi nợ hãng'}).click();
+ await expect(page.getByText(/Nợ hãng đã ghi/)).toBeVisible();
  await section.getByLabel(/SKU1/).fill('1');await section.getByLabel('Lý do nhận trả').fill('Hàng nguyên vẹn');await section.getByLabel('Đã nhận và xác nhận hàng còn bán được').check();
  await section.getByRole('button',{name:'Ghi nhận hàng trả'}).click();await expect(section.getByText('Đã ghi phiếu TH000100.')).toBeVisible();
  await section.getByText(/TH000100 ·/).click();

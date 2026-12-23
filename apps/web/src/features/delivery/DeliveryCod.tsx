@@ -41,7 +41,7 @@ export function DeliveryCod() {
         return;
       }
       retry(undefined);agree(false);setEntries([]);setReference('');tell('Đã ghi nhận COD vào Sổ quỹ.');
-      for(const key of ['delivery-cod','shipment','shipments','cashbook'])await cache.invalidateQueries({queryKey:[key]});
+      for(const key of ['delivery-cod','shipment','shipments','cashbook','customer-debt','delivery-return-options','delivery-refund-options','print-snapshot'])await cache.invalidateQueries({queryKey:[key]});
     }catch{show('Chưa xác minh được kết quả. Hãy gửi lại cùng yêu cầu.');}
     finally{busy.current=false;wait(false);}
   }
@@ -57,7 +57,7 @@ export function DeliveryCod() {
       {options.data?.shipments.length===0&&<p>Không tìm thấy vận đơn đã giao còn COD.</p>}
       <ul>{options.data?.shipments.map(s=><li key={s.id}><button type="button" className="button secondary"
         disabled={entries.some(x=>x.shipment.id===s.id)||entries.length>=50}
-        onClick={()=>edit([...entries,{shipment:s,net:'',fee:'0'}])}>{s.code} · {s.invoiceCode} · Còn {formatVnd(s.remainingVnd)}</button></li>)}</ul>
+        onClick={()=>edit([...entries,{shipment:s,net:'',fee:'0'}])}>{s.code} · {s.invoiceCode} · Còn {formatVnd(s.remainingVnd)}{BigInt(s.carrierDebtVnd??'0')>0n?' · Nợ hãng':''}</button></li>)}</ul>
       {entries.map((e,i)=><section key={e.shipment.id}><h3>{e.shipment.code}</h3>
         <label className="field">Tiền thực vào quỹ {e.shipment.code}<input inputMode="numeric" value={e.net} maxLength={18}
           onChange={event=>edit(entries.map((item,j)=>j===i?{...item,net:event.target.value}:item))}/></label>

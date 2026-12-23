@@ -1,3 +1,4 @@
+import {carrierShortfallInput,recordCarrierShortfall} from '../../modules/delivery/carrier-shortfall.js';
 import {confirmDeliveryRefund,deliveredReturnInput,deliveryRefundInput,deliveryRefundOptions,deliveryReturnOptions,receiveDeliveredReturn} from '../../modules/delivery/financial-returns.js';
 import { createDeliveryInvoice, deliveryInput, deliverySettings, settingsInput, updateDeliverySettings } from '../../modules/delivery/create.js';
 import { codInput, receiveReturn, returnInput, settleCod } from '../../modules/delivery/settlement.js';
@@ -64,6 +65,12 @@ export class DeliveryController {
   async receiveDeliveryCod(@Req() req:FastifyRequest,@Body() body:unknown) {
     const actor=await this.deliveryAdmin(req,true);
     return settleCod(this.db,actor.id,parse(codInput,body));
+  }
+
+  @Post('api/v1/shipments/:id/carrier-shortfall') @HttpCode(200) @Header('Cache-Control','no-store')
+  async carrierShortfall(@Req() req:FastifyRequest,@Param('id') id:string,@Body() body:unknown){
+    const actor=await this.deliveryAdmin(req,true);
+    return recordCarrierShortfall(this.db,actor.id,parse(z.uuid(),id),parse(carrierShortfallInput,body));
   }
 
   @Post('api/v1/shipments/:id/return') @HttpCode(200) @Header('Cache-Control','no-store')

@@ -52,6 +52,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/shipments/{id}/carrier-shortfall": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["recordCarrierShortfall"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/shipments/{id}/sales-return-options": {
         parameters: {
             query?: never;
@@ -12322,6 +12338,7 @@ export interface components {
                 balanceVnd: string;
             }[];
             carrierOutstandingVnd: string;
+            carrierDebtVnd?: string;
             carrierPendingVnd: string;
             deliveryUnverified: boolean;
             deliveryInvoices: {
@@ -12334,6 +12351,7 @@ export interface components {
                 state: string;
                 expectedCodVnd: string;
                 confirmedGrossVnd: string;
+                carrierDebtVnd?: string;
                 outstandingVnd: string;
                 verified: boolean;
             }[];
@@ -14819,6 +14837,98 @@ export interface operations {
             };
         };
     };
+    recordCarrierShortfall: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    requestId: string;
+                    expectedVersion: number;
+                    amountVnd: string;
+                    reason: string;
+                    /** @enum {boolean} */
+                    confirmed: true;
+                };
+            };
+        };
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        amountVnd: string;
+                    };
+                };
+            };
+            /** @description Problem */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     deliveryReturnOptions: {
         parameters: {
             query?: never;
@@ -15429,6 +15539,7 @@ export interface operations {
                             code: string;
                             invoiceCode: string;
                             version: number;
+                            carrierDebtVnd?: string;
                             remainingVnd: string;
                         }[];
                     };
@@ -15919,6 +16030,8 @@ export interface operations {
                         allowed: ("PENDING" | "PICKING" | "PICKUP_RETRY" | "PICKED_UP" | "IN_TRANSIT" | "DELIVERY_RETRY" | "DELIVERED" | "RETURN_PENDING" | "RETURNING" | "RETURN_RETRY" | "RETURNED" | "CANCELLED")[];
                         cancellable: boolean;
                         codReceivedVnd: string;
+                        carrierShortfallVnd?: string;
+                        carrierDebtVnd?: string;
                         codRemainingVnd: string;
                         returnItems: {
                             /** Format: uuid */

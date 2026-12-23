@@ -43,16 +43,20 @@ export const deliveryDebtEvents=(customer:string)=>sql`
   union all select e.id,e.code,'DELIVERY_COD',e.posted_at,-e.amount_vnd,1
     from delivery_cod_allocations a join shipments s on s.id=a.shipment_id join delivery_invoices i on i.id=s.invoice_id
       join cashbook_cash_entries e on e.delivery_cod_id=a.id and e.entry_kind='DELIVERY_COD' and e.amount_vnd=a.gross_vnd and e.account_id=a.account_id
+    where i.customer_id=${customer} and not exists(select 1 from delivery_carrier_shortfalls x where x.shipment_id=s.id and not(a.id=any(x.prior_cod_ids)))
+  union all select d.id,s.code,'DELIVERY_CARRIER_SHORTFALL',d.posted_at,-d.amount_vnd,1
+    from delivery_carrier_shortfalls d join shipments s on s.id=d.shipment_id join delivery_invoices i on i.id=s.invoice_id
     where i.customer_id=${customer}
 `;
 
 type CarrierDebt={invoiceId:string;code:string;shipmentId:string;shipmentCode:string;state:string;
-  expectedCodVnd:string;confirmedGrossVnd:string;outstandingVnd:string;verified:boolean};
+  expectedCodVnd:string;confirmedGrossVnd:string;outstandingVnd:string;carrierDebtVnd:string;verified:boolean};
 export async function deliveryDebtSources(db:Kysely<Schema>,customer:string){
   const {rows}=await sql<CarrierDebt>`
     select i.id as "invoiceId",i.code,s.id as "shipmentId",s.code as "shipmentCode",s.state,
       (i.total_vnd-i.deposit_vnd-i.prepaid_vnd)::text as "expectedCodVnd",coalesce(cod.received,0)::text as "confirmedGrossVnd",
       (i.cod_vnd-coalesce(cod.received,0))::text as "outstandingVnd",
+      case when exists(select 1 from delivery_carrier_shortfalls x where x.shipment_id=s.id) then (i.cod_vnd-coalesce(cod.received,0))::text else '0' end as "carrierDebtVnd",
       (i.cod_vnd>=coalesce(cod.received,0)
         and i.deposit_vnd=coalesce(d.applied,0)
         and coalesce(d.valid,true)
@@ -114,6 +118,6 @@ export async function deliveryDebtSources(db:Kysely<Schema>,customer:string){
   const outstanding=(items:CarrierDebt[])=>String(items.reduce((sum,row)=>sum+BigInt(row.outstandingVnd),0n));
   const {rows:[missing]}=await sql<{missing:boolean}>`select exists(select 1 from delivery_invoices i
     where i.customer_id=${customer} and not exists(select 1 from shipments s where s.invoice_id=i.id)) as missing`.execute(db);
-  return {deliveryInvoices:rows,carrierOutstandingVnd:outstanding(verified),carrierPendingVnd:outstanding(pending),
+  return {deliveryInvoices:rows,carrierOutstandingVnd:outstanding(verified),carrierPendingVnd:outstanding(pending),carrierDebtVnd:String(verified.reduce((n,row)=>n+BigInt(row.carrierDebtVnd),0n)),
     deliveryUnverified:missing!.missing||rows.some(row=>!row.verified)};
 }
