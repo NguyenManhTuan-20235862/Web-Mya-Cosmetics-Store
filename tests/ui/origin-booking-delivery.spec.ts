@@ -1,0 +1,15 @@
+import {expect,test} from '@playwright/test';
+test('mapped web walk-in sends immutable shipping snapshot without synthetic customer or POS conversion',async({page})=>{
+ const id='d238489b-8088-4fd7-b7ae-5fb168c71de7',warehouseId='b238489b-8088-4fd7-b7ae-5fb168c71de7',productId='c238489b-8088-4fd7-b7ae-5fb168c71de7',unitId='a238489b-8088-4fd7-b7ae-5fb168c71de7';
+ const receiver={warehouseId,recipient:'Người nhận thử',phone:'+84901234567',address:'Địa chỉ thử',shippingVnd:'20000'};
+ await page.route('**/api/v1/**',r=>r.fulfill({status:503,json:{detail:'Fixture endpoint not needed'}}));
+ await page.route('**/api/v1/session',r=>r.fulfill({json:{id:'maker',displayName:'Admin',role:'ADMIN',cashbookWorkspace:true,permissions:['booking.view']}}));
+ await page.route('**/api/v1/bookings',r=>r.fulfill({json:{cashWarehouses:[{id:warehouseId,name:'Kho web'},{id:unitId,name:'Kho khác'}],items:[{id,code:'DH000123',originOrderCode:'WEB-FIXTURE',status:'OPEN',version:7,customer:null,canConvert:false,canConvertDelivery:true,hasDeposit:false,originShipping:receiver,lines:[{productId,unitId,sku:'M1',name:'Son',unit:'Hộp',quantity:1,quantityBase:1,unitPriceVnd:'100000',netVnd:'99000'}]}]}}));
+ await page.route('**/api/v1/bookings/'+id+'/deposits',r=>r.fulfill({json:{version:7,canPost:false,availableVnd:'0',receipts:[],funds:[]}}));
+ const path='**/api/v1/delivery-invoices';await page.route(path,r=>r.fulfill({json:{id,code:'VD000123',invoiceId:unitId,invoiceCode:'HD000123'}}));
+ await page.setViewportSize({width:390,height:900});await page.goto('/orders/bookings');await expect(page.getByText('Mã đơn web: WEB-FIXTURE')).toBeVisible();await expect(page.getByText('Khách lẻ',{exact:true}).last()).toBeVisible();await expect(page.getByRole('button',{name:'Lập hóa đơn thử'})).toHaveCount(0);
+ await page.getByText('Lập hóa đơn giao hàng từ phiếu đặt',{exact:true}).click();const form=page.getByRole('region',{name:'Hóa đơn giao hàng'});
+ for(const [label,value] of [['Người nhận',receiver.recipient],['Điện thoại nhận',receiver.phone],['Địa chỉ giao',receiver.address],['Phí giao hàng',receiver.shippingVnd]]){const field=form.getByLabel(label!,{exact:true});await expect(field).toHaveValue(value!);await expect(field).toBeDisabled();}
+ await expect(page.getByLabel('Kho giao hàng')).toHaveValue(warehouseId);await expect(page.getByLabel('Kho giao hàng')).toBeDisabled();
+ await form.getByLabel('Xác nhận lập hóa đơn và vận đơn Chờ xử lý').check();const response=page.waitForRequest(path);await form.getByRole('button',{name:'Lập hóa đơn giao hàng',exact:true}).click();const body=(await response).postDataJSON();expect(body).toMatchObject({warehouseId,bookingId:id,expectedBookingVersion:7,recipient:receiver.recipient,phone:receiver.phone,address:receiver.address,shippingVnd:'20000',expectedTotalVnd:'119000',confirmed:true,lines:[{productId,unitId,quantity:1,expectedFactor:1,expectedUnitPriceVnd:'100000'}]});expect(body).not.toHaveProperty('customerId');expect(body).not.toHaveProperty('payments');
+});
