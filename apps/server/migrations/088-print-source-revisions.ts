@@ -1,3 +1,4 @@
+import {vietQrBankCodes} from '../src/modules/documents/vietqr.js';
 import {sql,type Kysely} from 'kysely';
 
 // Financial source revisions are captured at transaction end. Existing snapshot
@@ -201,7 +202,7 @@ export async function up(db:Kysely<unknown>) {
       if k in ('POS_INVOICE','DELIVERY_INVOICE') and outstanding>0 and outstanding<=9999999999999 then
         select jsonb_build_object('bankCode',bank_code,'account',bank_number,'holder',holder,'amount',outstanding::text)
           into bank from cashbook_cash_accounts where kind='BANK' and active and is_default and bank_number ~ '^[0-9]{4,19}$'
-          and bank_code in ('ACB','AGRIBANK','BIDV','MB','SACOMBANK','TECHCOMBANK','TPBANK','VPBANK','VCB','VIETINBANK') and holder is not null;
+          and bank_code in (${sql.raw(vietQrBankCodes.map(code=>"'"+code+"'").join(','))}) and holder is not null;
       end if;
       current_snapshot:=jsonb_build_object('schemaVersion',1,'code',doc_code,'at',at_time,'actor',
         coalesce(previous.snapshot->>'actor',(select display_name from users where id=actor),'Không xác định'),'party',party,

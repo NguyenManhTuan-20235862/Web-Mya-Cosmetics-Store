@@ -47,7 +47,7 @@ function PosCarts({initial,counterOnly=false}:{initial:Mode;counterOnly?:boolean
     if(active===id)setActive(remaining[Math.min(carts.indexOf(id),remaining.length-1)]!);
   }
   return <main className="card">
-    <h1>Bán hàng POS</h1>{locked?<span aria-disabled="true">Hóa đơn</span>:<Link to="/orders/invoices">Hóa đơn</Link>}
+    <h1>Bán hàng POS</h1>{!counterOnly&&!locked&&<p><Link to="/settings/orders">Thiết lập Đơn hàng</Link></p>}{locked?<span aria-disabled="true">Hóa đơn</span>:<Link to="/orders/invoices">Hóa đơn</Link>}
     <p>Môi trường thử, không dùng cho giao dịch cửa hàng.</p>
     <nav aria-label="Hóa đơn đang lập" className="form-fields">
       {carts.map(id=><span key={id}>

@@ -68,3 +68,21 @@ test('Xung đột phiên bản cho tải lại và sửa với phiên bản và 
   expect(requests[1]).toMatchObject({ expectedVersion: 2, note: 'Đã đối chiếu', lines: [{ productId, quantity: 3 }] });
   expect(requests[1]?.requestId).not.toBe(requests[0]?.requestId);
 });
+
+test('Staff edits stored discounts without an Admin settings link',async({page})=>{
+  await page.route('**/api/v1/session',r=>r.fulfill({json:{id:'staff',displayName:'Staff',role:'STAFF',cashbookWorkspace:true,
+    permissions:['product.view','product.saleprice.view','booking.view','booking.edit']}}));
+  await page.route('**/api/v1/bookings',r=>r.fulfill({json:{items:[{id,code:'DH000123',status:'DRAFT',note:'',customer:null,version:1,canEdit:true,
+    documentDiscount:{kind:'AMOUNT',value:'500'},lines:[{productId,sku:'M1',name:'Son',quantity:1,unit:'Hộp',unitPriceVnd:'10000',
+      discount:{kind:'PERCENT',value:'10'}}]}]}}));
+  let request:unknown;
+  await page.route('**/api/v1/bookings/'+id,r=>{request=r.request().postDataJSON();return r.fulfill({json:{id,code:'DH000123',status:'DRAFT',version:2}});});
+  await page.goto('/orders/bookings');
+  await expect(page.getByRole('link',{name:'Thiết lập Đơn hàng'})).toHaveCount(0);
+  await page.getByRole('button',{name:'Sửa phiếu',exact:true}).click();
+  await expect(page.getByLabel('Giảm giá dòng sửa M1 - giá trị')).toHaveValue('10');
+  await page.getByLabel('Giảm giá dòng sửa M1 - giá trị').fill('20');
+  await page.getByLabel('Giảm giá toàn phiếu sửa - giá trị').fill('1000');
+  await page.getByRole('button',{name:'Lưu thay đổi'}).click();
+  await expect.poll(()=>request).toMatchObject({documentDiscount:{kind:'AMOUNT',value:'1000'},lines:[{productId,quantity:1,discount:{kind:'PERCENT',value:'20'}}]});
+});

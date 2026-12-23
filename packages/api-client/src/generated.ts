@@ -5097,7 +5097,7 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** Sửa số lượng và ghi chú Phiếu đặt (local/thử) */
+        /** Sửa số lượng, giảm giá và ghi chú Phiếu đặt (local/thử) */
         patch: {
             parameters: {
                 query?: never;
@@ -5114,10 +5114,12 @@ export interface paths {
                         requestId: string;
                         expectedVersion: number;
                         note: string;
+                        documentDiscount?: components["schemas"]["SalesDiscountRule"];
                         lines: {
                             /** Format: uuid */
                             productId: string;
                             quantity: number;
+                            discount?: components["schemas"]["SalesDiscountRule"];
                         }[];
                     };
                 };
@@ -12763,7 +12765,7 @@ export interface components {
             kind: "BANK";
             name: string;
             note: string;
-            /** @description Mã nội bộ do Admin nhập, không phải danh bạ đã xác minh */
+            /** @description Mã từ danh mục VietQR hỗ trợ trong GET /api/v1/cashbook/accounts; khi sửa, mã lịch sử có thể giữ nguyên. */
             bankCode: string;
             bankNumber: string;
             holder: string;
@@ -12777,7 +12779,7 @@ export interface components {
             note: string;
             active: boolean;
             isDefault: boolean;
-            /** @description Mã nội bộ do Admin nhập, không phải danh bạ đã xác minh */
+            /** @description Mã từ danh mục VietQR hỗ trợ trong GET /api/v1/cashbook/accounts; khi sửa, mã lịch sử có thể giữ nguyên. */
             bankCode?: string;
             bankNumber?: string;
             holder?: string;
@@ -12986,6 +12988,7 @@ export interface components {
             documentDiscount?: components["schemas"]["SalesDiscountRule"];
         };
         BookingListItem: {
+            documentDiscount?: components["schemas"]["SalesDiscountRule"];
             /** Format: uuid */
             id: string;
             code: string;
@@ -13032,6 +13035,7 @@ export interface components {
                 quantity: number;
                 quantityBase: number;
                 unitPriceVnd: string;
+                discount?: components["schemas"]["SalesDiscountRule"];
                 netVnd?: string;
             }[];
             canConvertDelivery?: boolean;

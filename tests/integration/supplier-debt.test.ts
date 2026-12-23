@@ -183,15 +183,15 @@ it('DB rejects detached supplier reversal or direct modifications to original de
  })).rejects.toMatchObject({code:'23514',message:'Supplier voucher cannot also link customer debt'});
  expect((await get()).json().debtVnd).toBe('-70');
 });
-it('bank suggestions only from configured codes; allow Admin internal code with valid format, preserve leading zero',async()=>{
+it('bank catalogue is available before provisioning and only supports VietQR codes',async()=>{
  const accounts='/api/v1/cashbook/accounts';
  const before=(await get(accounts)).json().banks;
- expect(before).not.toContain('TESTCODE');
- const input={requestId:randomUUID(),kind:'BANK',name:'Quỹ nội bộ',note:'',bankCode:'testcode',bankNumber:'000111',holder:'Test',isDefault:false};
+ expect(before).toEqual(expect.arrayContaining(['ACB','BIDV','VCB']));
+ const input={requestId:randomUUID(),kind:'BANK',name:'Quỹ nội bộ',note:'',bankCode:'acb',bankNumber:'000111',holder:'Test',isDefault:false};
  const created=await app.inject({method:'POST',url:accounts,payload:input,headers:{cookie:adminCookie,origin}});
  expect(created.statusCode,created.body).toBe(201);
  const after=(await get(accounts)).json();
- expect(after.banks).toEqual(expect.arrayContaining(['TESTCODE','VCB']));
- expect(after.accounts).toContainEqual(expect.objectContaining({id:created.json().id,bankCode:'TESTCODE',bankNumber:'000111'}));
- expect((await app.inject({method:'POST',url:accounts,payload:{...input,requestId:randomUUID(),bankCode:'BAD CODE'},headers:{cookie:adminCookie,origin}})).statusCode).toBe(422);
+ expect(after.banks).toEqual(before);
+ expect(after.accounts).toContainEqual(expect.objectContaining({id:created.json().id,bankCode:'ACB',bankNumber:'000111'}));
+ expect((await app.inject({method:'POST',url:accounts,payload:{...input,requestId:randomUUID(),bankCode:'TESTCODE'},headers:{cookie:adminCookie,origin}})).statusCode).toBe(422);
 });

@@ -4,6 +4,8 @@ import qrcode from 'qrcode-generator';
 // NAPAS payload example https://www.vietqr.io/generate. No network requests.
 const bins:Readonly<Record<string,string>>={ACB:'970416',AGRIBANK:'970405',BIDV:'970418',MB:'970422',
   SACOMBANK:'970403',TECHCOMBANK:'970407',TPBANK:'970423',VPBANK:'970432',VCB:'970436',VIETINBANK:'970415'};
+export const vietQrBankCodes=Object.freeze(Object.keys(bins).sort());
+export const isVietQrBankCode=(code:string)=>Object.hasOwn(bins,code);
 const tlv=(tag:string,value:string)=>{
   if(value.length>99)throw new Error('VietQR field exceeds 99 ASCII bytes');
   return tag+String(value.length).padStart(2,'0')+value;

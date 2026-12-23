@@ -1,3 +1,4 @@
+import {DiscountControl,discountTotals,noDiscount,type DiscountRule} from '../orders/SalesDiscountControl.js';
 import { useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { api, type components } from '@mya/api-client';
@@ -10,14 +11,16 @@ export function BookingEditor({ booking, onDone, onClose, onReload, reloading }:
   booking: Booking & { version: number }; onDone: () => Promise<void>; onClose: () => void;
   onReload: () => Promise<void>; reloading: boolean;
 }) {
+  const changed=(a:DiscountRule,b:DiscountRule)=>a.kind!==b.kind||a.value!==b.value;
   const [note, setNote] = useState(booking.note);
   const [requestId] = useState(() => crypto.randomUUID());
   const [version] = useState(booking.version);
-  const [lines, setLines] = useState(() => booking.lines.map(line => ({ ...line, input: String(line.quantity) })));
+  const [documentDiscount,setDocumentDiscount]=useState<DiscountRule>(booking.documentDiscount??noDiscount);
+  const [lines, setLines] = useState(() => booking.lines.map(line => ({ ...line, input: String(line.quantity),discount:line.discount??noDiscount })));
   const save = useMutation({
     mutationFn: async () => {
       const result = await api.PATCH('/api/v1/bookings/{id}', { params: { path: { id: booking.id } },
-        body: { requestId, expectedVersion: version, note, lines: lines.map(line => ({ productId: line.productId, quantity: Number(line.input) })) } });
+        body: { requestId, expectedVersion: version, note, ...(changed(documentDiscount,booking.documentDiscount??noDiscount)&&{documentDiscount}), lines: lines.map(line => ({ productId: line.productId, quantity: Number(line.input),...(changed(line.discount,booking.lines.find(row=>row.productId===line.productId)?.discount??noDiscount)&&{discount:line.discount}) })) } });
       if (result.error?.code === 'BOOKING_VERSION_CONFLICT') throw new BookingVersionConflict(result.error.detail);
       if (!result.data) throw new Error(result.error?.detail ?? 'Không xác nhận được kết quả. Gửi lại cùng nội dung trước khi chỉnh thêm.');
       return result.data;
@@ -25,16 +28,18 @@ export function BookingEditor({ booking, onDone, onClose, onReload, reloading }:
     onSuccess: onDone,
   });
   const conflict = save.error instanceof BookingVersionConflict;
-  const valid = lines.length > 0 && lines.every(line => /^\d+$/u.test(line.input) && Number(line.input) > 0 && Number(line.input) <= 1_000_000);
+  const totals=discountTotals(lines.map(line=>({...line,quantity:Number(line.input)})),documentDiscount);
+  const valid = !!totals && lines.length > 0 && lines.every(line => /^\d+$/u.test(line.input) && Number(line.input) > 0 && Number(line.input) <= 1_000_000);
   return <form className="form-fields" aria-label={'Sửa phiếu ' + booking.code} onSubmit={event => {
     event.preventDefault(); if (valid && !save.isPending && !conflict) save.mutate();
   }}>
-    <p>Chỉ sửa số lượng và ghi chú, giữ giá trên phiếu. Không giữ hay trừ tồn.</p>
+    <p>Sửa số lượng, giảm giá và ghi chú, giữ đơn giá trên phiếu. Không giữ hay trừ tồn.</p>
     <fieldset disabled={save.isPending || save.isError}><legend>Dòng hàng trên phiếu</legend>
-      {lines.map(line => <label className="field" key={line.productId}>Số lượng sửa {line.sku}
+      {lines.map(line => <div key={line.productId}><label className="field">Số lượng sửa {line.sku}
         <input type="number" min={1} max={1_000_000} required value={line.input}
           onChange={event => setLines(previous => previous.map(row => row.productId === line.productId ? { ...row, input: event.target.value } : row))} />
-      </label>)}
+      </label><DiscountControl label={'Giảm giá dòng sửa '+line.sku} rule={line.discount} onChange={discount=>setLines(previous=>previous.map(row=>row.productId===line.productId?{...row,discount}:row))}/></div>)}
+      <DiscountControl label="Giảm giá toàn phiếu sửa" rule={documentDiscount} onChange={setDocumentDiscount}/>
       <label className="field">Ghi chú sửa<textarea value={note} maxLength={500} onChange={event => setNote(event.target.value)} /></label>
     </fieldset>
     {save.error && <p role="alert">{save.error.message}{conflict && ' Tải lại sẽ bỏ các thay đổi chưa lưu.'}</p>}

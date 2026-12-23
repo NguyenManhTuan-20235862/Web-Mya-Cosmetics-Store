@@ -20,7 +20,7 @@ async function session(role:'ADMIN'|'STAFF') {
     expires_at:new Date(Date.now()+600000)}).execute();
   return 'mya_session='+token;
 }
-const call=(method:'GET'|'POST'|'PUT',url:string,payload?:object,cookie=admin,requestOrigin=origin)=>
+const call=(method:'GET'|'POST'|'PUT'|'PATCH',url:string,payload?:object,cookie=admin,requestOrigin=origin)=>
   app.inject({method,url:'/api/v1'+url,headers:{cookie,origin:requestOrigin},...(payload&&{payload})});
 async function post(path:string,input:object,status=200) {
   const r=await call('POST',path,input);expect(r.statusCode,path+' '+r.body).toBe(status);return r.json();
@@ -103,4 +103,21 @@ it('enforces new counter rights and creator scope from fresh grants on the same 
   const disabled=await createApp({...cfg,NODE_ENV:'production'},db,storage);
   try{await disabled.init();expect((await disabled.inject({url:'/api/v1/pos/options',headers:{cookie:admin}})).statusCode).toBe(404);}
   finally{await disabled.close();}
+});
+
+it('lets explicitly granted Staff create discounted booking and preserves discount on edit',async()=>{
+  await setRights(['product.view','product.saleprice.view','booking.view','booking.create']);
+  const created=await call('POST','/bookings',{requestId:randomUUID(),note:'Discount fixture',lines:[{productId:product,quantity:1,discount:{kind:'PERCENT',value:'10'}}],
+    documentDiscount:{kind:'AMOUNT',value:'1000'}},staff);
+  expect(created.statusCode,created.body).toBe(201);
+  const id=created.json().id;
+  const current=async()=> (await call('GET','/bookings',undefined,staff)).json().items.find((row:{id:string})=>row.id===id);
+  expect(await current()).toMatchObject({lines:[{netVnd:'26000'}]});
+  await setRights(['product.view','product.saleprice.view','booking.view','booking.edit']);
+  const edit=await call('PATCH','/bookings/'+id,{requestId:randomUUID(),expectedVersion:(await current()).version,note:'Edited discount fixture',documentDiscount:{kind:'AMOUNT',value:'2000'},
+    lines:[{productId:product,quantity:2,discount:{kind:'PERCENT',value:'20'}}]},staff);
+  expect(edit.statusCode,edit.body).toBe(200);
+  expect(await current()).toMatchObject({lines:[{netVnd:'46000'}]});
+  await setRights(['product.view','product.saleprice.view','booking.view']);
+  expect((await call('PATCH','/bookings/'+id,{requestId:randomUUID(),expectedVersion:edit.json().version,note:'Denied',lines:[{productId:product,quantity:3}]},staff)).statusCode).toBe(403);
 });
