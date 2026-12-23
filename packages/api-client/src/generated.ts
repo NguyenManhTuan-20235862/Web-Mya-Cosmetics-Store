@@ -792,6 +792,73 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/reports/filter-options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Scoped report filter options */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            customers: {
+                                /** Format: uuid */
+                                id: string;
+                                label: string;
+                            }[];
+                            sellers: {
+                                /** Format: uuid */
+                                id: string;
+                                label: string;
+                            }[];
+                            creators: {
+                                /** Format: uuid */
+                                id: string;
+                                label: string;
+                            }[];
+                            categories: {
+                                /** Format: uuid */
+                                id: string;
+                                label: string;
+                            }[];
+                            truncated: boolean;
+                        };
+                    };
+                };
+                /** @description Not authorized */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/reports/snapshots": {
         parameters: {
             query?: never;
@@ -801,7 +868,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Lập snapshot Báo cáo cuối ngày (report.daily.view; Thu chi cần thêm report.daily.money và report.daily.cash) hoặc mẫu (Admin); chỉ môi trường thử, kiểm Origin */
+        /** Lập snapshot Báo cáo cuối ngày, Bán hàng/Hàng hóa (Admin) (report.daily.view; Thu chi cần thêm report.daily.money và report.daily.cash) hoặc mẫu (Admin); chỉ môi trường thử, kiểm Origin */
         post: {
             parameters: {
                 query?: never;
@@ -12752,7 +12819,7 @@ export interface components {
         };
         ReportSampleInput: {
             /** @enum {string} */
-            report: "ENGINE_SAMPLE" | "DAILY_SALES" | "DAILY_GOODS" | "DAILY_CASH";
+            report: "ENGINE_SAMPLE" | "DAILY_SALES" | "DAILY_GOODS" | "DAILY_CASH" | "SALES_TIME" | "SALES_GROSS_PROFIT" | "SALES_RETURNS" | "GOODS_SALES";
             /** Format: date */
             from: string;
             /** Format: date */
@@ -12761,6 +12828,21 @@ export interface components {
             sku?: string;
             fromTime?: string;
             untilTime?: string;
+            /** Format: uuid */
+            customerId?: string;
+            /** Format: uuid */
+            sellerId?: string;
+            /** Format: uuid */
+            creatorId?: string;
+            sellerIds?: string[];
+            creatorIds?: string[];
+            categoryIds?: string[];
+            /** @enum {string} */
+            saleMethod?: "POS" | "DELIVERY";
+            /** @enum {string} */
+            paymentMethod?: "CASH" | "BANK";
+            /** @enum {string} */
+            groupBy?: "SKU" | "PRODUCT" | "GROUP";
         };
         ReportSamplePage: {
             /** Format: uuid */
@@ -12789,6 +12871,12 @@ export interface components {
                     label: string;
                     value: string;
                 }[];
+                amountLabel?: string;
+                quantityTop?: {
+                    label: string;
+                    unit: string;
+                    quantity: string;
+                }[];
             };
             rows: {
                 /** Format: uuid */
@@ -12799,10 +12887,22 @@ export interface components {
                 at: string;
                 amountVnd: string | null;
                 values?: (string | null)[];
+                source?: {
+                    /** @enum {string} */
+                    kind: "invoice" | "shipment" | "sales-return" | "booking" | "product" | "cash-voucher";
+                    /** Format: uuid */
+                    id: string;
+                };
             }[];
             series: {
                 day: string;
                 amountVnd: string | null;
+            }[];
+            top10?: {
+                /** Format: uuid */
+                id: string;
+                label: string;
+                amountVnd: string;
             }[];
         };
         DashboardActivity: {
