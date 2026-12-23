@@ -2,6 +2,7 @@ import {sql,type Transaction} from 'kysely';
 import type {Schema} from '../../platform/db.js';
 import {Problem} from '../../platform/problem.js';
 import {reportMaxRows} from './contract.js';
+import {creatorFilter,type DailyFilters} from './daily-filters.js';
 import type {ReportProjection} from './snapshots.js';
 
 type CashRow={id:string;code:string;at:Date;fundId:string;fund:string;kind:string;amount:string;transfer:boolean;receipt:boolean};
@@ -19,7 +20,7 @@ function totalsText(sum:Totals){
     +' ₫ · Chuyển nội bộ '+sum.transfer+' ₫ · Biến động quỹ '+(sum.receipt-sum.expense+sum.transfer)+' ₫';
 }
 
-export async function readDailyCash(trx:Transaction<Schema>,owner:string|null,lower:Date,upper:Date):Promise<ReportProjection>{
+export async function readDailyCash(trx:Transaction<Schema>,owner:string|null,lower:Date,upper:Date,filters:DailyFilters={},admin=false):Promise<ReportProjection>{
   const {rows}=await sql<CashRow>`
     select e.id,e.code,e.posted_at as at,e.account_id as "fundId",coalesce(e.account_name_snapshot,a.name) as fund,
       case when e.reverses_id is not null then 'Đảo phiếu'
@@ -39,7 +40,7 @@ export async function readDailyCash(trx:Transaction<Schema>,owner:string|null,lo
       coalesce(o.amount_vnd,e.amount_vnd)>0 as receipt
     from cashbook_cash_entries e join cashbook_cash_accounts a on a.id=e.account_id
     left join cashbook_cash_entries o on o.id=e.reverses_id
-    where e.posted_at>=${lower} and e.posted_at<${upper} and (${owner}::uuid is null or e.created_by=${owner})
+    where e.posted_at>=${lower} and e.posted_at<${upper} and (${owner}::uuid is null or e.created_by=${owner}) and ${creatorFilter(filters,sql`e.created_by`)} and (${filters.paymentMethod??null}::text is null or a.kind=${filters.paymentMethod??null})
     limit ${reportMaxRows+1}`.execute(trx);
   if(rows.length>reportMaxRows)throw new Problem(422,'REPORT_TOO_LARGE','Thu hẹp kỳ báo cáo.');
   const funds=new Map<string,{name:string;latest:number;sum:Totals}>();
@@ -62,6 +63,7 @@ export async function readDailyCash(trx:Transaction<Schema>,owner:string|null,lo
       'Chuyển nội bộ chỉ ảnh hưởng từng quỹ, không vào chênh lệch thu chi toàn kỳ. Biến động trong kỳ không phải số dư cuối kỳ.',
       ...(owner?['Chỉ gồm phiếu do tài khoản này ghi, không dùng để chốt số dư toàn cửa hàng.']:[])],
     rows:rows.map(row=>({id:row.id,code:row.code,label:row.kind,at:row.at.toISOString(),amountVnd:row.transfer?'0':row.amount,
+      ...(admin?{source:{kind:'cash-voucher' as const,id:row.id}}:{}),
       values:[row.fund,row.transfer||!row.receipt?null:row.amount,
         row.transfer||row.receipt?null:String(-BigInt(row.amount)),row.transfer?row.amount:null]}))};
 }

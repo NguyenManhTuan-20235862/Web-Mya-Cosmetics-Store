@@ -77,7 +77,7 @@ test('bán tại quầy, nhập lại một đơn vị rồi ghi phiếu chi ri�
   await expect(page.getByRole('button',{name:code!,exact:true})).toBeVisible();
   await page.goto('/reports');
   await page.getByRole('button',{name:'Lập / Làm mới báo cáo'}).click();
-  await expect(page.getByText('Doanh thu thuần cả kỳ:',{exact:false})).toContainText('30.000');
+  await expect(page.locator('.report-meta').getByText('Doanh thu (VND):',{exact:false})).toContainText('30.000');
   await expect(page.getByRole('rowheader',{name:code!})).toBeVisible();
   await page.getByLabel('Nội dung').selectOption('DAILY_GOODS');
   await page.getByRole('button',{name:'Lập / Làm mới báo cáo'}).click();

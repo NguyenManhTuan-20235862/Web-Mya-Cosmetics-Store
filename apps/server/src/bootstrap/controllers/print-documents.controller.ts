@@ -1,9 +1,10 @@
+import {printTemplates,renderTemplatePdf,type TemplateKind} from '../../modules/documents/print-templates.js';
 import {Controller,Get,Header,Inject,Param,Req,Res} from '@nestjs/common';
 import type {FastifyReply,FastifyRequest} from 'fastify';
 import {sql,type Kysely} from 'kysely';
 import {z} from 'zod';
 import {printKinds,type PrintKind} from '../../modules/documents/print-pdf.js';
-import {forbidden,hasPermission,requirePermissions} from '../../modules/identity/permissions.js';
+import {forbidden,hasPermission,requireAdmin,requirePermissions} from '../../modules/identity/permissions.js';
 import type {Auth} from '../../modules/identity/session.js';
 import type {Schema} from '../../platform/db.js';
 import {parse,Problem} from '../../platform/problem.js';
@@ -27,6 +28,25 @@ export class PrintDocumentsController {
     const {rows:[invoice]}=await sql<{id:string}>`select id from sales_pos_invoices where id=${sourceId}
       and (${hasPermission(actor,'invoice.view.others')} or created_by=${actor.id})`.execute(this.db);
     if(!invoice)throw new Problem(404,'PRINT_NOT_FOUND','Không tìm thấy bản in.');
+  }
+  private readonly previewing=new Set<string>();
+  @Get('api/v1/settings/print-templates') @Header('Cache-Control','no-store')
+  async templates(@Req() req:FastifyRequest) {
+    requireAdmin(await this.auth.require(req));
+    return printTemplates;
+  }
+  @Get('api/v1/settings/print-templates/:kind/:format/pdf') @Header('Cache-Control','no-store')
+  async templatePdf(@Req() req:FastifyRequest,@Res() reply:FastifyReply,@Param('kind') kind: string,@Param('format') rawFormat:string) {
+    const actor=await this.auth.require(req);requireAdmin(actor);
+    const template=printTemplates.find(t=>t.kind===kind),format=parse(z.enum(['A4','K80']),rawFormat);
+    if(!template||!(template.formats as readonly string[]).includes(format))throw new Problem(422,'PRINT_TEMPLATE_FORMAT','Mẫu hoặc khổ giấy không hỗ trợ.');
+    if(this.previewing.has(actor.id)||this.previewing.size>=2)throw new Problem(429,'PRINT_PREVIEW_BUSY','Đang chuẩn bị bản in thử. Hãy thử lại.');
+    this.previewing.add(actor.id);
+    try {
+      const pdf=await renderTemplatePdf(kind as TemplateKind,format);
+      requireAdmin(await this.auth.require(req));
+      return reply.type('application/pdf').header('content-disposition','inline; filename="ban-in-thu-'+format.toLowerCase()+'.pdf"').send(pdf);
+    }finally{this.previewing.delete(actor.id);}
   }
   @Get('api/v1/print-documents/source/:kind/:sourceId') @Header('Cache-Control','no-store')
   async source(@Req() req:FastifyRequest,@Param('kind') kind:string,@Param('sourceId') raw:string) {

@@ -152,12 +152,12 @@ function PosCart({initial,counterOnly=false,onLock,onCompleted}:{initial:Mode;co
     {mode==='delivery'?<DeliveryOrder goods={total} validPricing={pricing!==undefined} locked={locked} lock={lock}
       cart={{warehouseId:picked,...(sellerId&&{sellerId}),...(priceListId&&{priceListId}),...(customer&&{customerId:customer.id}),
         lines:cartLines,...discountPayload}}
-      complete={r=>{setNotice('Đã lập '+r.invoiceCode+' · Vận đơn '+r.code);setLines([]);setDocumentDiscount(noDiscount);setCustomer(undefined);onCompleted();}}/>
+      complete={r=>{setNotice('Đã lập '+r.invoiceCode+' · Vận đơn '+r.code);setSellerId('');setLines([]);setDocumentDiscount(noDiscount);setCustomer(undefined);onCompleted();}}/>
       :<PosPayment allowCredit={!counterOnly} banks={options.data?.banks??[]} allowed={!!picked&&lines.length>0&&lines.length<=100
       &&pricing!==undefined&&total<=999999999999999999n&&lines.every(l=>(demand.get(l.productId)??0)<=l.onHand)}
       cart={{warehouseId:picked,...(sellerId&&{sellerId}),...(priceListId&&{priceListId}),...(customer&&{customerId:customer.id}),expectedTotalVnd:String(total),
         lines:cartLines,...discountPayload}}
-      lock={lock} completed={r=>{setNotice('Đã lưu '+r.code+' · Tiền thối: '+formatVnd(r.changeVnd));setLines([]);setDocumentDiscount(noDiscount);setCustomer(undefined);onCompleted();}}/>}
+      lock={lock} completed={r=>{setNotice('Đã lưu '+r.code+' · Tiền thối: '+formatVnd(r.changeVnd));setSellerId('');setLines([]);setDocumentDiscount(noDiscount);setCustomer(undefined);onCompleted();}}/>}
     {notice&&<p role="status">{notice}</p>}
   </div>;
 }

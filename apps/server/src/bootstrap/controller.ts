@@ -1,3 +1,4 @@
+import { AuditController } from './controllers/audit.controller.js';
 import { DashboardController } from './controllers/dashboard.controller.js';
 import { ReportsController } from './controllers/reports.controller.js';
 import { CashbookController } from './controllers/cashbook.controller.js';
@@ -33,6 +34,7 @@ export const controllers = [
   OriginOrdersController,
   OriginReconciliationController,
   OriginAdminSettingsController,
+  AuditController,
   DashboardController,
   ReportsController,
   CashbookController,

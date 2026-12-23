@@ -1,4 +1,4 @@
-import { createHash, randomBytes } from 'node:crypto';
+import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import type { Kysely } from 'kysely';
 import * as oidc from 'openid-client';
@@ -16,6 +16,7 @@ const SHA = (value: string) => createHash('sha256').update(value).digest('hex');
 export class Auth {
   private discovery?: Promise<oidc.Configuration>;
   private readonly loginLimiter = new LoginLimiter();
+  private readonly loginAuditLimiter = new LoginLimiter();
   constructor(private readonly db: Kysely<Schema>, private readonly env: Config,
     private readonly log: { warn: (fields: { requestId: string; code: string }, message: string) => void }) {}
 
@@ -56,7 +57,20 @@ export class Auth {
     return reply.setCookie(stateName, state, this.cookie('/auth/callback', 600)).redirect(redirect.href, 302);
   }
 
+  private async auditLoginFailure(code:string) {
+    await this.db.insertInto('audit_logs').values({actor_id:null,entity_id:randomUUID(),action:'auth.login_failed',details:JSON.stringify({code})}).execute();
+  }
   async callback(req: FastifyRequest, reply: FastifyReply) {
+    try { return await this.finishCallback(req,reply); }
+    catch(error){
+      if(error instanceof Problem && [401,403].includes(error.status)) {
+        const limited=this.loginAuditLimiter.take(req.ip);
+        try { if(!limited||limited.report)await this.auditLoginFailure(limited?'LOGIN_FAILURES_RATE_LIMITED':error.code); } catch { this.log.warn({requestId:req.id,code:'LOGIN_AUDIT_FAILED'},'Login failure audit unavailable'); }
+      }
+      throw error;
+    }
+  }
+  private async finishCallback(req: FastifyRequest, reply: FastifyReply) {
     const state = req.cookies[stateName];
     if (!state) throw new Problem(401, 'LOGIN_EXPIRED', 'Phiên xác thực đã hết hạn');
     const flow = await this.db.deleteFrom('oidc_flows').where('state_hash', '=', SHA(state))
@@ -88,6 +102,7 @@ export class Auth {
       const previous = req.cookies[sessionName];
       if (previous) await trx.deleteFrom('sessions').where('token_hash', '=', SHA(previous)).execute();
       await trx.insertInto('sessions').values({ token_hash: SHA(token), user_id: user.id, expires_at: new Date(Date.now() + 28_800_000) }).execute();
+      await trx.insertInto('audit_logs').values({actor_id:user.id,entity_id:user.id,action:'auth.login_succeeded',details:'{}'}).execute();
     });
     return reply.setCookie(sessionName, token, this.cookie('/', 28_800)).redirect('/', 302);
   }
@@ -122,9 +137,12 @@ export class Auth {
 
   async logout(req: FastifyRequest, reply: FastifyReply) {
     this.checkOrigin(req);
-    await this.require(req);
+    const actor=await this.require(req);
     const token = req.cookies[sessionName];
-    if (token) await this.db.deleteFrom('sessions').where('token_hash', '=', SHA(token)).execute();
+    if (token) await this.db.transaction().execute(async trx=>{
+      const deleted=await trx.deleteFrom('sessions').where('token_hash', '=', SHA(token)).returning('user_id').executeTakeFirst();
+      if(deleted) await trx.insertInto('audit_logs').values({actor_id:actor.id,entity_id:actor.id,action:'auth.logout',details:'{}'}).execute();
+    });
     // The Store session is revoked even if the browser cannot reach Keycloak.
     // Do not retain or expose ID tokens; Keycloak may ask the user to confirm logout.
     const logout = new URL(this.env.OIDC_ISSUER);

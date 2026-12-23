@@ -410,7 +410,7 @@ it('dates sales and actual refunds across Vietnam business days without moving t
   expect(await salesSummary(db,new Date('2024-02-12T00:00:00.001+07:00'))).toMatchObject({netVnd:'-10000',invoiceCount:0,refundedVnd:'10000'});
   const report=(report:string,from:string,to=from,extra:object={})=>post('/reports/snapshots',{report,from,to,...extra},201);
   const sold=await report('DAILY_SALES','2024-02-10');
-  expect(sold).toMatchObject({coverage:'POSTED_TEST',totalVnd:'20000',count:1,rows:[{id:saleRow.id,values:['20000','0']}]});
+  expect(sold).toMatchObject({coverage:'POSTED_TEST',totalVnd:'20000',count:1,rows:[{id:saleRow.id,values:['20000','0',null,null,null]}]});
   expect(await report('DAILY_SALES','2024-02-11')).toMatchObject({totalVnd:'-10000',count:1,rows:[{id:returned.id}]});
   expect(await report('DAILY_SALES','2024-02-12')).toMatchObject({totalVnd:'0',count:0});
   expect(await report('DAILY_CASH','2024-02-11')).toMatchObject({totalVnd:'0',count:0});

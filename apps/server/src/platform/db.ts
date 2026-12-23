@@ -137,7 +137,7 @@ export interface Schema {
   purchase_return_list_column_preferences: { user_id: string; visible_columns: string[] };
   purchase_return_favorites: { user_id: string; return_id: string };
   product_favorites: { user_id: string; product_id: string };
-  audit_logs: { id: Generated<string>; actor_id: string; action: string; entity_id: string; details: Json; created_at: Timestamp };
+  audit_logs: { id: Generated<string>; actor_id: string|null;actor_name:Generated<string|null>; action: string; entity_id: string; details: Json; created_at: Timestamp };
 }
 export type Role = 'ADMIN' | 'STAFF';
 export const makeDb = (connectionString: string) =>

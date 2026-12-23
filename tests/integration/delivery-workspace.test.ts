@@ -199,10 +199,13 @@ it('batches COD, records PT/PC and keeps any unpaid balance, without posting twi
   const today=new Date(Date.now()+7*3600000).toISOString().slice(0,10);
   const daily=await post('/reports/snapshots',{report:'DAILY_SALES',from:today,to:today},201);
   expect(daily.rows).toEqual(expect.arrayContaining([
-    expect.objectContaining({id:a.invoiceId,amountVnd:'300000',values:['272727','27273']}),
-    expect.objectContaining({id:b.invoiceId,amountVnd:'30000',values:['30000','0']}),
+    expect.objectContaining({id:a.invoiceId,amountVnd:'300000',values:['272727','27273','27273','30000','300000']}),
+    expect.objectContaining({id:b.invoiceId,amountVnd:'30000',values:['30000','0','0','0','30000']}),
   ]));
   expect(JSON.stringify(daily)).not.toContain('0901000110');
+  const filtered=await post('/reports/snapshots',{report:'DAILY_SALES',from:today,to:today,customerId:customer,saleMethod:'DELIVERY',paymentMethod:'BANK'},201);
+  expect(filtered.rows).toEqual(expect.arrayContaining([expect.objectContaining({id:a.invoiceId,source:{kind:'shipment',id:a.id},values:['272727','27273','27273','30000','300000']}),expect.objectContaining({id:b.invoiceId})]));
+  expect((await post('/reports/snapshots',{report:'DAILY_SALES',from:today,to:today,customerId:customer,saleMethod:'DELIVERY',paymentMethod:'CASH'},201)).count).toBe(0);
   const cash=await post('/reports/snapshots',{report:'DAILY_CASH',from:today,to:today},201);
   expect(cash.rows).toEqual(expect.arrayContaining([
     expect.objectContaining({label:'Thu COD',amountVnd:'300000'}),
