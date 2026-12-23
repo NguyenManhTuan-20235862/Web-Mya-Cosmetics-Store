@@ -10,8 +10,8 @@ const e=escapeReceiptText;
 const money=(value:string|null)=>value===null?'N/A':printMoney(value)+' ₫';
 const timestamp=(value:string)=>new Date(Date.parse(value)+7*3_600_000).toISOString().slice(0,16).replaceAll('-','').replace('T','-').replace(':','');
 
-const reportLabels:Record<ReportSnapshot['filters']['report'],string>={ENGINE_SAMPLE:'Báo cáo thử',DAILY_SALES:'Cuối ngày · Bán hàng',DAILY_GOODS:'Cuối ngày · Hàng hóa',DAILY_CASH:'Cuối ngày · Thu chi'};
-const amountColumn=(s:ReportSnapshot)=>s.filters.report==='ENGINE_SAMPLE'?'Giá trị mẫu (VND)':s.filters.report==='DAILY_CASH'?'Thu chi ngoài quỹ (VND)':'Doanh thu (VND)';
+const reportLabels:Record<ReportSnapshot['filters']['report'],string>={ENGINE_SAMPLE:'Báo cáo thử',DAILY_SALES:'Cuối ngày · Bán hàng',DAILY_GOODS:'Cuối ngày · Hàng hóa',DAILY_CASH:'Cuối ngày · Thu chi',SALES_TIME:'Bán hàng – Thời gian',SALES_GROSS_PROFIT:'Bán hàng – Lợi nhuận gộp',SALES_RETURNS:'Bán hàng – Trả hàng',GOODS_SALES:'Hàng hóa – Bán hàng'};
+const amountColumn=(s:ReportSnapshot)=>s.projection?.amountLabel??(s.filters.report==='ENGINE_SAMPLE'?'Giá trị mẫu (VND)':s.filters.report==='DAILY_CASH'?'Thu chi ngoài quỹ (VND)':'Doanh thu (VND)');
 const valueColumns=(s:ReportSnapshot)=>s.projection?.columns??[];
 const hasMoney=(s:ReportSnapshot)=>s.projection?.money!==false;
 
@@ -34,7 +34,7 @@ export function reportHtml(s:ReportSnapshot) {
 export async function renderReportOutput(s:ReportSnapshot,{format,orientation}:z.infer<typeof exportInput>){
   if(s.rows.length>reportMaxRows)throw new Problem(422,'REPORT_TOO_LARGE','Thu hẹp kỳ hoặc bộ lọc báo cáo.');
   const pdf=format==='pdf'||format==='print';
-  const name=(s.coverage==='SYNTHETIC'?'BaoCaoMau_ChiTiet_':'BaoCaoCuoiNgay_'+s.filters.report+'_')+timestamp(s.asOf)+'.'+(pdf?'pdf':format);
+  const name=(s.coverage==='SYNTHETIC'?'BaoCaoMau_ChiTiet_':(s.filters.report.startsWith('DAILY_')?'BaoCaoCuoiNgay_':'BaoCao_')+s.filters.report+'_')+timestamp(s.asOf)+'.'+(pdf?'pdf':format);
   if(pdf){
     if(s.rows.length>1000)throw new Problem(422,'REPORT_PDF_TOO_LARGE','PDF tối đa 1.000 dòng. Thu hẹp kỳ hoặc tải Excel.');
     return {body:await renderA4Html(reportHtml(s),{landscape:orientation==='landscape',pageNumbers:true}),type:'application/pdf',name};

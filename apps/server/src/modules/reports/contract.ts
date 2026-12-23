@@ -11,10 +11,18 @@ const day=86_400_000;
 const minute=z.string().regex(/^(?:[01]\d|2[0-3]):[0-5]\d$/u);
 const date=z.iso.date().refine(v=>v>='2000-01-01'&&v<='2099-12-31');
 const midnight=(s:string)=>new Date(s+'T00:00:00+07:00').getTime();
-export const reportInput=z.strictObject({report:z.enum(['ENGINE_SAMPLE','DAILY_SALES','DAILY_GOODS','DAILY_CASH']),from:date,to:date,
+export const reportInput=z.strictObject({report:z.enum(['ENGINE_SAMPLE','DAILY_SALES','DAILY_GOODS','DAILY_CASH','SALES_TIME','SALES_GROSS_PROFIT','SALES_RETURNS','GOODS_SALES']),from:date,to:date,
+  customerId:z.uuid().optional(),sellerId:z.uuid().optional(),creatorId:z.uuid().optional(),sellerIds:z.array(z.uuid()).min(1).max(50).optional(),creatorIds:z.array(z.uuid()).min(1).max(50).optional(),saleMethod:z.enum(['POS','DELIVERY']).optional(),paymentMethod:z.enum(['CASH','BANK']).optional(),categoryIds:z.array(z.uuid()).min(1).max(50).optional(),groupBy:z.enum(['SKU','PRODUCT','GROUP']).optional(),
   sku:z.string().trim().min(1).max(100).optional(),fromTime:minute.optional(),untilTime:z.union([minute,z.literal('24:00')]).optional()}).superRefine((v,ctx)=>{
   const fail=(message:string)=>ctx.addIssue({code:'custom',message});
-  if(v.sku!==undefined&&v.report!=='DAILY_GOODS')fail('Lọc SKU chỉ dùng cho Hàng hóa.');
+  if(v.sku!==undefined&&!['DAILY_GOODS','GOODS_SALES'].includes(v.report))fail('Lọc SKU chỉ dùng cho Hàng hóa.');
+  const saleFilters=v.customerId||v.sellerId||v.sellerIds||v.saleMethod;
+  const peopleFilters=saleFilters||v.creatorId||v.creatorIds;
+  if((v.sellerId&&v.sellerIds)||(v.creatorId&&v.creatorIds))fail('Choose one ID filter form.');
+  if((v.categoryIds||v.groupBy)&&v.report!=='GOODS_SALES')fail('Category/group filters are only supported for goods sales.');
+  if((peopleFilters||v.paymentMethod)&&['ENGINE_SAMPLE','GOODS_SALES'].includes(v.report))fail('Unsupported report filter.');
+  if(saleFilters&&v.report==='DAILY_CASH')fail('Cash report uses creator and fund filters only.');
+  if(v.paymentMethod&&v.report.startsWith('SALES_'))fail('Payment filter is not supported for Sales reports.');
   if(v.from>v.to||midnight(v.to)-midnight(v.from)>=31*day)fail('Chọn khoảng không quá 31 ngày, ngày đầu không sau ngày cuối.');
   if(v.fromTime!==undefined||v.untilTime!==undefined){
     if(v.from!==v.to||v.fromTime===undefined||v.untilTime===undefined||v.fromTime>=v.untilTime)
@@ -30,7 +38,7 @@ export function requireReportSample(actor:ReportActor) {
   return JSON.stringify([actor.id,actor.role,[...new Set(actor.permissions??[])].sort()]);
 }
 export function reportScope(actor:ReportActor,report:ReportInput['report']) {
-  if(report==='ENGINE_SAMPLE')requireAdmin(actor);
+  if(report==='ENGINE_SAMPLE'||report.startsWith('SALES_')||report==='GOODS_SALES')requireAdmin(actor);
   else requirePermissions(actor,'report.daily.view');
   if(report==='DAILY_CASH')requirePermissions(actor,'report.daily.money','report.daily.cash');
   return {
