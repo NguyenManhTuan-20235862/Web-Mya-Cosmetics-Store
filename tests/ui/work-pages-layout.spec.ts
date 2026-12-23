@@ -39,6 +39,20 @@ async function mock(page: Page) {
       customerName: supplier, sellerName: 'Lan', bookingCode: null }], total: 1, page: 1, pageSize: 20 },
     'sales-returns': { items: [{ id: id(12), code: 'TH000058', invoiceCode: 'HD001286', completedAt: at, customerCode: 'KH000031', customerName: supplier,
       sellerName: 'Lan', returnValueVnd: '156000', paidRefundVnd: '0' }], total: 1, page: 1, pageSize: 20 },
+    bookings: { items: [{ id: id(18), code: 'DH000208', status: 'OPEN', createdAt: at, note: '', creator: 'Quản trị', version: 1, canEdit: true, canOpen: false,
+      canCancel: true, hasDeposit: false, canConvert: true, canConvertDelivery: true, customer: { id: id(14), code: 'KH000031', name: supplier, primaryPhone: '0900000110' },
+      sellerId: id(9), sellerName: 'Lan', lines: [{ productId: id(7), unitId: id(8), sku: 'SP000121', name: productName, unit: 'Hộp', quantity: 2, quantityBase: 2,
+        unitPriceVnd: '185000', netVnd: '370000' }] }], hasNext: false, cashWarehouses: [{ id: id(10), name: 'Kho chính' }] },
+    ['bookings/' + id(18) + '/deposits']: { version: 1, canPost: true, availableVnd: '0', receipts: [], funds: [] },
+    shipments: { items: [{ id: id(13), code: 'VD000340', invoiceId: id(11), invoiceCode: 'HD001286', state: 'IN_TRANSIT', createdAt: at, sellerId: id(9), sellerName: 'Lan',
+      assigneeName: null }], total: 1, page: 1, pageSize: 20 },
+    'delivery/overview': { from: '2026-12-11', to: '2026-12-17', asOf: at, alerts: { failed: 3, returnPending: 2, late: 1 },
+      rows: [{ state: 'IN_TRANSIT', count: 14, codVnd: '5320000', shippingVnd: '420000' }] },
+    'dashboard/sales': { receivedVnd: '12850000', refundedVnd: '0', netVnd: '12850000', invoiceCount: 37, versusYesterday: '12.4', versusPreviousMonth: null },
+    'dashboard/revenue': { totalVnd: '12850000', points: Array.from({ length: 31 }, (_, i) => ({ key: '2026-12-' + String(i + 1).padStart(2, '0'), vnd: String(i * 100000) })) },
+    'dashboard/ranking': { available: true, items: [{ key: 'a', name: productName, value: '12850000' }] },
+    'dashboard/activity': { items: [{ id: 'a', kind: 'INVOICE', actor: 'Lan', employeeId: null, shipmentId: null, code: 'HD001286', at }] },
+    'dashboard/inventory': { quantity: '4218', inStock: 128, lowStock: 9, zeroStock: 4, negative: 1, valueVnd: '386500000', canSeeValue: true, asOf: at },
     'delivery/cod': { accounts: [], shipments: [{ id: id(13), version: 1, code: 'VD000340', invoiceCode: 'HD001286', remainingVnd: '420000', carrierDebtVnd: '0' }] },
     'customers/search': { items: [{ id: id(14), code: 'KH000031', name: supplier, active: true, createdAt: at, primaryPhone: '0900000110' }], total: 1, page: 1, pageSize: 20, hasMore: false },
     'employee-list-columns': { columns: ['code', 'displayName', 'phone', 'username', 'role', 'status'] },
@@ -72,6 +86,10 @@ for (const [name, path, ready] of [
   ['Hóa đơn', '/orders/invoices', 'HD001286'],
   ['Trả hàng bán', '/orders/sales-returns', 'TH000058'],
   ['Xác nhận COD thực nhận', '/orders/delivery/cod', 'VD000340'],
+  ['Phiếu đặt', '/orders/bookings', 'DH000208'],
+  ['Vận đơn', '/orders/shipments', 'VD000340'],
+  ['Quản lý giao hàng', '/orders/delivery', 'Số liệu theo trạng thái'],
+  ['Tổng quan', '/', 'HD001286'],
   ['Khách hàng', '/customers', 'KH000031'],
   ['Nhân viên', '/employees', 'NV000001'],
   ['Sổ quỹ', '/cashbook', 'PT000430'],
@@ -120,4 +138,43 @@ test('màn bán hàng mở danh mục khi Bán thường và giữ giỏ khi đ�
     await expect(page.getByRole('button', { name: 'Ghi nhận hóa đơn' })).toBeInViewport();
     expect(await page.evaluate(() => document.documentElement.scrollWidth), 'bề rộng ' + width).toBe(width);
   }
+});
+
+test('lập phiếu đặt tách khỏi danh sách và giữ hàng đang nhập khi quay lại', async ({ page }) => {
+  await mock(page);
+  await page.setViewportSize({ width: 1440, height: 800 });
+  await page.goto('/orders/bookings');
+  const create = page.getByRole('button', { name: 'Lập phiếu đặt' });
+  await create.click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Lập phiếu đặt' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Lưu phiếu tạm' })).toBeDisabled();
+  await page.getByLabel('Tìm theo SKU hoặc tên').fill('SP');
+  await page.getByRole('button', { name: 'Tìm hàng' }).click();
+  await page.getByRole('button', { name: /^Thêm SP000121/ }).click();
+  await page.getByLabel('Số lượng SP000121 (đơn vị cơ bản)').fill('3');
+  for (const width of [1440, 1024, 768, 390, 320]) {
+    await page.setViewportSize({ width, height: 800 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth), 'bề rộng ' + width).toBe(width);
+  }
+  await page.getByRole('button', { name: 'Quay lại danh sách' }).click();
+  await expect(page.getByRole('button', { name: 'DH000208', exact: true })).toBeVisible();
+  await create.click();
+  await expect(page.getByLabel('Số lượng SP000121 (đơn vị cơ bản)')).toHaveValue('3');
+  await expect(page.getByRole('button', { name: 'Lưu phiếu tạm' })).toBeEnabled();
+});
+
+test('Tổng quan bản rộng đặt chỉ số trước biểu đồ và hoạt động ở cột phải', async ({ page }) => {
+  await mock(page);
+  await page.setViewportSize({ width: 1440, height: 800 });
+  await page.goto('/');
+  const box = async (name: string) => (await page.getByRole('region', { name, exact: true }).boundingBox())!;
+  await expect(page.getByRole('link', { name: 'HD001286' })).toBeVisible();
+  await expect(page.getByText('Tổng trong kỳ đã đối soát:')).toBeVisible();
+  const [today, stock, revenue, ranking, activity] = await Promise.all(['Kết quả bán hàng hôm nay', 'Tổng quan tồn kho', 'Doanh thu thuần theo kỳ',
+    'Top 10 SKU bán chạy', 'Hoạt động bán hàng gần đây'].map(box));
+  expect(stock!.y).toBeGreaterThan(today!.y);
+  expect(revenue!.y).toBeGreaterThan(stock!.y);
+  expect(ranking!.y).toBeGreaterThanOrEqual(revenue!.y + revenue!.height);
+  expect(activity!.x).toBeGreaterThanOrEqual(revenue!.x + revenue!.width);
+  expect(Math.abs(activity!.y - revenue!.y)).toBeLessThanOrEqual(1);
 });
