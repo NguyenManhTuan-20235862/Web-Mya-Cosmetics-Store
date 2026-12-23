@@ -55,7 +55,24 @@ export async function runOriginSystemScenario(fixture){
  const queryStore=async(sql,params=[])=>rows(await fixture.queryStore(sql,params));
  const queryOrigin=async(sql,params=[])=>rows(await fixture.queryOrigin(sql,params));
  const count=async(query,sql,params=[])=>Number((await query(sql,params))[0].n);
- const originOrderCount=()=>count(queryOrigin,'select count(*)::int n from orders');
+ const originOrderCount=async()=>{
+  const confirmed=await count(queryOrigin,"select count(*)::int n from store_checkout_requests where state='CONFIRMED' and confirmed_at is not null");
+  const projected=await count(queryOrigin,'select count(*)::int n from store_order_projections where verified');
+  const joined=await count(queryOrigin,`select count(*)::int n from store_checkout_requests r join store_order_projections p on p.origin_order_id=r.origin_order_id::text
+   where r.state='CONFIRMED' and r.confirmed_at is not null and p.verified`);
+  assert.equal(joined,confirmed,'Confirmed checkout missing verified projection');assert.equal(projected,confirmed,'Verified projection without confirmed checkout');
+  return confirmed;
+ };
+ const checkoutProof=async(key)=>queryOrigin(`select r.origin_order_id::text as id,r.state,r.confirmed_at is not null as confirmed,
+  p.origin_order_id is not null as projected,p.verified,p.web_status,r.cancel_key::text as cancel_key,
+  r.store_request_key::text as store_request_key,r.store_cancel_key::text as store_cancel_key
+  from store_checkout_requests r left join store_order_projections p on p.origin_order_id=r.origin_order_id::text where r.request_key=$1::uuid`,[key]);
+ async function assertConfirmed(key,orderId,expectedState='PENDING_CONFIRMATION'){
+  const proofs=await checkoutProof(key);assert.equal(proofs.length,1,'Expected one durable intent for exact browser key');
+  const p=proofs[0];assert.equal(p.id,orderId);assert.equal(p.state,'CONFIRMED');assert(p.confirmed&&p.projected&&p.verified);assert.equal(p.web_status,expectedState);
+  assert(uuid.test(p.store_request_key),'Missing durable machine request key');
+  return p;
+ }
  const storeOrderCount=()=>count(queryStore,'select count(*)::int n from origin_order_mappings');
  const stock=async(product)=>Number((await queryStore('select on_hand::int n from stock_balances where product_id=$1',[product.storeId]))[0].n);
  const linked=async(product)=>queryStore(`select m.origin_order_id, m.booking_id, b.status from origin_order_mappings m join bookings b on b.id=m.booking_id
@@ -63,6 +80,7 @@ export async function runOriginSystemScenario(fixture){
  const legacy=async()=>({
   batches:await queryOrigin('select id::text,quantity::text from inventory_batches order by id'),
   movements:await count(queryOrigin,'select count(*)::int n from inventory_movements'),
+  orders:await queryOrigin('select id::text,status,order_code from orders order by id'),
  });
  const adminOrigin='http://localhost:5198';
  async function storeAdmin(method,path,body){
@@ -105,7 +123,7 @@ export async function runOriginSystemScenario(fixture){
  }
  const guest=()=>guestClient(origin,frontend);
  const evidence=[];
- const mark=phase=>{evidence.push(phase);console.log('Origin system fixture: '+phase+' PASS');};
+ const mark=async phase=>{assert.deepEqual(await legacy(),baseline,'Origin legacy orders or inventory changed during '+phase);evidence.push(phase);console.log('Origin system fixture: '+phase+' PASS');};
  const baseline=await legacy();
  try{
   await fixture.fault('off');
@@ -118,7 +136,7 @@ export async function runOriginSystemScenario(fixture){
   const preview=await storeAdmin('GET',statusPath+'?active=false');
   await storeAdmin('PATCH',statusPath,{active:false,confirmed:true,version:preview.version});
   await fixture.sync();assert.equal(await hydrate(products.rename),undefined,'Tombstoned variant still exposed');
-  mark('catalog stable identity, changed price and tombstone');
+  await mark('catalog stable identity, changed price and tombstone');
 
   assert.equal(await stock(products.race),1,'Last-item fixture must start with exactly one item');
   const a=guest(),b=guest(),inputs=await Promise.all([quote(a,products.race,11),quote(b,products.race,12)]);
@@ -131,9 +149,14 @@ export async function runOriginSystemScenario(fixture){
   assert(uuid.test(order.id));assert.equal(order.status,'PENDING_CONFIRMATION');assert.equal((await linked(products.race)).length,1);
   assert.equal(await stock(products.race),1,'OPEN booking must not write stock');
   assert.equal(await originOrderCount(),startOrders+1);assert.equal(await storeOrderCount(),startBookings+1);
+  await assertConfirmed(inputs[accepted[0].i].request_key,order.id);
+  const losingProof=await checkoutProof(inputs[1-accepted[0].i].request_key);
+  assert.equal(losingProof.length,1,'Concurrent rejected checkout must retain durable result');
+  assert.equal(losingProof[0].state,'REJECTED');assert(!losingProof[0].confirmed&&!losingProof[0].projected);
+  assert(!(await linked(products.race)).some(row=>row.origin_order_id===losingProof[0].id),'Rejected order mapped by Store');
   assert.equal((await owned(winner,order.id)).id,order.id);
   const unrelated=[a,b][1-accepted[0].i];assert.equal((await unrelated.request('GET','/api/v1/orders/'+order.id)).status,404,'Guest access leaked');
-  mark('concurrent last item and guest ownership');
+  await mark('concurrent last item and guest ownership');
 
   const r=guest(),retryInput=await quote(r,products.retry,13);
   const beforeRetry=[await originOrderCount(),await storeOrderCount(),await stock(products.retry)];
@@ -149,10 +172,12 @@ export async function runOriginSystemScenario(fixture){
    recovered=[200,201].includes(lookup.status)?expectStatus(lookup,[200,201],'recovery lookup'):expectStatus(await checkout(r,retryInput),[200,201],'same-key recovery');
   }
   assert(uuid.test(recovered.id));assert.equal(recovered.status,'PENDING_CONFIRMATION');
+  const retryProof=await assertConfirmed(retryInput.request_key,recovered.id);
   const replay=expectStatus(await checkout(r,retryInput),[200,201],'same key replay');assert.equal(replay.id,recovered.id);
+  assert.equal((await assertConfirmed(retryInput.request_key,recovered.id)).store_request_key,retryProof.store_request_key,'Replay allocated a different machine key');
   assert.equal(await originOrderCount(),beforeRetry[0]+1);assert.equal(await storeOrderCount(),beforeRetry[1]+1);
   assert.equal((await linked(products.retry)).length,1);assert.equal(await stock(products.retry),beforeRetry[2]);
-  mark('accepted response loss, durable same-key recovery and replay');
+  await mark('accepted response loss, durable same-key recovery and replay');
 
   const o=guest(),outageInput=await quote(o,products.outage,14);
   const beforeOutage=[await originOrderCount(),await storeOrderCount(),await stock(products.outage)];
@@ -161,14 +186,18 @@ export async function runOriginSystemScenario(fixture){
   assert([503,504].includes(unavailable.status),'Store outage must explicitly signal temporary unavailability, got HTTP '+unavailable.status);
   assert.equal(await originOrderCount(),beforeOutage[0]);assert.equal(await storeOrderCount(),beforeOutage[1]);
   assert.equal((await linked(products.outage)).length,0);assert.equal(await stock(products.outage),beforeOutage[2]);
+  const unresolved=await checkoutProof(outageInput.request_key);assert.equal(unresolved.length,1,'Unknown result must retain durable intent');
+  assert.equal(unresolved[0].state,'PENDING_RESULT');assert(!unresolved[0].confirmed&&!unresolved[0].projected);
+  assert(uuid.test(unresolved[0].store_request_key),'Outage lost the retry key');
   // Test storefront has no successful proof while the service is unavailable.
   const unverified=await o.request('GET','/api/v1/checkout/requests/'+outageInput.request_key);
   assert(![200,201,202].includes(unverified.status),'Outage returned order success from lookup');
   await fixture.fault('off');
-  mark('Store outage blocks web acceptance without local orders');
+  await mark('Store outage blocks web acceptance without local orders');
 
   const c=guest(),cancelInput=await quote(c,products.cancel,15);
   const cancelledOrder=expectStatus(await checkout(c,cancelInput),[200,201],'create for cancel');
+  await assertConfirmed(cancelInput.request_key,cancelledOrder.id);
   const cancelStock=await stock(products.cancel),cancelKey=randomUUID();
   const cancelBody={request_key:cancelKey,expected_version:String(cancelledOrder.version)};
   const cancelPath='/api/v1/orders/'+cancelledOrder.id+'/cancel';
@@ -176,11 +205,13 @@ export async function runOriginSystemScenario(fixture){
   assert.equal(cancelled.status,'CANCELLED');
   assert.equal(expectStatus(await c.request('POST',cancelPath,cancelBody),[200,201],'cancel replay').id,cancelledOrder.id);
   await state(c,cancelledOrder.id,'CANCELLED');
+  const cancelProof=await assertConfirmed(cancelInput.request_key,cancelledOrder.id,'CANCELLED');assert.equal(cancelProof.cancel_key,cancelKey);assert(uuid.test(cancelProof.store_cancel_key));
   assert.equal((await linked(products.cancel))[0].status,'CANCELLED');assert.equal(await stock(products.cancel),cancelStock);
-  mark('customer cancellation and replay without stock movement');
+  await mark('customer cancellation and replay without stock movement');
 
   const d=guest(),returnInput=await quote(d,products.return,16);
   const deliveryOrder=expectStatus(await checkout(d,returnInput),[200,201],'create delivery order');
+  await assertConfirmed(returnInput.request_key,deliveryOrder.id);
   const startStock=await stock(products.return);
   const [mapping]=await linked(products.return);assert(mapping);
   const bookingList=await storeAdmin('GET','/bookings?q='+encodeURIComponent(products.return.sku));
@@ -206,9 +237,9 @@ export async function runOriginSystemScenario(fixture){
   const ret=await storeAdmin('POST','/shipments/'+shipment.id+'/sales-returns',{requestId:randomUUID(),reason:'Fixture delivered customer return',confirmedSellable:true,
    expectedValueVnd:String(products.return.priceVnd),lines:[{invoiceLineId:options.lines[0].invoiceLineId,quantity:1}]});
   assert.equal(ret.returnValueVnd,String(products.return.priceVnd));
-  await state(d,deliveryOrder.id,'RETURNED');assert.equal(await stock(products.return),startStock);
+  await state(d,deliveryOrder.id,'RETURNED');await assertConfirmed(returnInput.request_key,deliveryOrder.id,'RETURNED');assert.equal(await stock(products.return),startStock);
   assert.equal((await linked(products.return)).length,1);
-  mark('six web statuses through real Store sale, COD and delivered return');
+  await mark('six web statuses through real Store sale, COD and delivered return');
 
   // Compare completed same-watermark manifests; corrupt only one disposable
   // cached price without touching source Store, then verify durable drift + no repair.
@@ -224,8 +255,8 @@ export async function runOriginSystemScenario(fixture){
   const source=await queryStore('select sale_price_vnd::text price from products where id=$1',[products.return.storeId]);
   assert.equal(source[0].price,String(products.return.priceVnd),'Reconciliation changed Store source');
   await fixture.verifyGuards();
-  assert.deepEqual(await legacy(),baseline,'Origin legacy inventory changed while Store owns inventory');
-  mark('same-watermark drift report, no auto-repair and legacy write guards');
+  assert.deepEqual(await legacy(),baseline,'Origin legacy orders or inventory changed while Store owns inventory');
+  await mark('same-watermark drift report, no auto-repair and legacy write guards');
   return {passed:evidence.length,phases:evidence};
  }finally{await fixture.fault('off');}
 }
