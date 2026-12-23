@@ -1,0 +1,39 @@
+name: Set up workspace
+description: Install dependencies, and optionally Chromium and the local service stack.
+inputs:
+  chromium:
+    description: Install Chromium for the root and server workspaces.
+    default: 'false'
+  stack:
+    description: Start the compose services, then migrate and seed the development database.
+    default: 'false'
+runs:
+  using: composite
+  steps:
+    # These fixed ports sit in the ephemeral range, so an outgoing connection can take one first.
+    - name: Reserve CI service ports
+      shell: bash
+      run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=55432,58022,58080,59000
+    - uses: actions/setup-node@v7.2.0
+      with:
+        node-version-file: .node-version
+    - name: Install dependencies
+      shell: bash
+      run: |
+        npm install --global pnpm@11.25.0
+        pnpm install --frozen-lockfile
+    - name: Install Chromium
+      if: inputs.chromium == 'true'
+      shell: bash
+      run: |
+        pnpm exec playwright install --with-deps chromium
+        pnpm --filter @mya/server exec playwright install chromium
+    - name: Start services and prepare the development database
+      if: inputs.stack == 'true'
+      shell: bash
+      run: |
+        docker compose -f infra/compose.yaml up -d --wait --wait-timeout 220
+        cp .env.example .env
+        pnpm db:migrate
+        pnpm --filter @mya/server run db:seed:dev --e2e
+        pnpm storage:setup:dev
