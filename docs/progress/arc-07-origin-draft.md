@@ -97,3 +97,9 @@ Search tracked backend/app, backend/routes, frontend/src for InventoryBatch/Inve
 ## Verification & next steps
 
 156.1 static survey only, **not** runtime verification. Future fixture tests: wrong scope/token audience/expired/session JWT, parallel last item one booking, same key replay/conflict, rollback outbox/cash/stock, snapshot/delta rename+duplicate/reordered/gap, outage no accepted order, guest ownership, lost response/Origin crash+inbox rebuild, Filament+service writes blocked, six statuses, drift reconciliation no auto repair, 10k catalogue <30s local and lag≤60s. Actual credentials/restore/staging only stages 160–161 with owner authorization.
+
+## 156.2 - OpenAPI contract-first
+
+- Eight planned integration operations are defined in [OpenAPI](../openapi.yaml) with generated TypeScript paths, separate OAuth2 client_credentials scope, explicit problem responses, and synthetic examples. The token URL is a non-routable documentation placeholder; never use the browser session client or expose credentials. The runtime remains unimplemented.
+- Catalog snapshot includes snapshotWatermark and an opaque deltaCursor (nullable while paging, required usable on final page) for changes strictly after the snapshot watermark. Event polling without cursor starts at the retained prefix; expired cursors return 410. Never substitute a raw sequence for an opaque cursor.
+- Next: 156.3 machine auth and integration guard, then 157 endpoint and transactional outbox implementation; tests here validate the contract, not actual authorization/booking or stock. Production remains off.
