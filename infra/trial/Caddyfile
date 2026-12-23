@@ -1,5 +1,5 @@
-https://{$TRIAL_STORE_DOMAIN}:53160 {
-  tls internal
+{$TRIAL_STORE_ORIGIN} {
+  tls {$TRIAL_TLS}
   @backend path /api/* /auth/* /health/*
   handle @backend {
     reverse_proxy api:3000 {
@@ -13,8 +13,11 @@ https://{$TRIAL_STORE_DOMAIN}:53160 {
     reverse_proxy web:80
   }
 }
-https://{$TRIAL_IDENTITY_DOMAIN}:53160 {
-  tls internal
+{$TRIAL_IDENTITY_ORIGIN} {
+  tls {$TRIAL_TLS}
+  # Administration stays on the private network; provisioning calls Keycloak directly.
+  @admin path /admin /admin/* /realms/master /realms/master/*
+  respond @admin 404
   reverse_proxy keycloak:8080 {
     header_up X-Forwarded-For {http.request.remote.host}
     header_up X-Forwarded-Proto https

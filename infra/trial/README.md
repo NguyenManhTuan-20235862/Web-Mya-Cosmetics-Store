@@ -2,7 +2,7 @@
 
 This is a **disposable local demo**, not staging, production, DATA-02 or actual shop records. Use a separate checkout with 160.1 enabledModules + TRIAL_MODE session/banner available. Requirements: Docker Engine/Compose, available loopback port 53160, pinned build dependencies/images, unique independent generated secrets. No default .env, existing volumes, real customer or staff identities. Do not publish API, DB or Keycloak ports.
 
-1. Copy trial.env.example outside Git. Fill every value using independent random secrets; Admin and Staff passwords each ≥15 chars, distinct from bootstrap password. Generate two distinct UUID subjects (PowerShell `[guid]::NewGuid()`, POSIX `uuidgen` or another local UUIDv4 generator); no real names/passwords. Default DNS names mya-trial.localhost and mya-identity.localhost resolve to loopback in modern browsers; custom domains need owner DNS and matching Caddy certificate. Keep secrets outside output/chat. Use one explicit compose prefix for every command:
+1. Copy trial.env.example outside Git. Fill every value using independent random secrets; Admin and Staff passwords each ≥15 chars, distinct from bootstrap password. Generate two distinct UUID subjects (PowerShell `[guid]::NewGuid()`, POSIX `uuidgen` or another local UUIDv4 generator); no real names/passwords. Default DNS names mya-trial.localhost and mya-identity.localhost resolve to loopback in modern browsers; for real domains see "Đổi sang tên miền thật" below. Keep secrets outside output/chat. Use one explicit compose prefix for every command:
    ```powershell
    $f='<protected trial env file>'
    $dc=@('compose','--project-name','mya-store-trial','--env-file',$f,'-f','infra/trial/compose.yaml')
@@ -47,5 +47,25 @@ This is a **disposable local demo**, not staging, production, DATA-02 or actual 
    ```
 
    Both reset commands verify the exact five named Compose volume labels and database marker before down -v; no reset for staging/dev/production. It removes trial local identity, storage and sample DB only, then rerun step 1. If marker absent, do not force-delete an unknown volume. Remove dedicated browser trust when done.
+
+## Đổi sang tên miền thật
+
+Chỉ sửa tệp env, không sửa Compose hay Caddyfile. Mở ra ngoài cần chủ shop duyệt; vẫn chỉ dùng dữ liệu mẫu.
+
+1. Trỏ DNS của hai tên miền (web và đăng nhập) về máy chủ, mở cổng 443.
+2. Đặt trong tệp env, ví dụ:
+   ```
+   TRIAL_STORE_ORIGIN=https://thu.example.com
+   TRIAL_IDENTITY_ORIGIN=https://dangnhap.example.com
+   TRIAL_STORE_DOMAIN=thu.example.com
+   TRIAL_IDENTITY_DOMAIN=dangnhap.example.com
+   TRIAL_HTTPS_PORT=443
+   TRIAL_HTTPS_BIND=0.0.0.0
+   TRIAL_TLS=<email nhận thông báo chứng chỉ>
+   ```
+3. Đặt các giá trị này **trước** lần dựng đầu. Realm lưu sẵn địa chỉ web, nên đổi tên miền sau đó phải reset rồi dựng lại.
+4. Với chứng chỉ công khai, bỏ qua bước chép `root.crt` và bước tin cậy CA. Node chỉ cảnh báo thiếu tệp CA, vẫn dùng CA hệ thống.
+
+Proxy trả 404 cho trang quản trị Keycloak ở mọi cấu hình.
 
 This trial uses Keycloak start-dev, local internal TLS and a sample DB/storage owner, not a production deployment. For actual staging use protected credentials, separate runtime roles, authorized DNS and public/approved TLS certificate policy; see infra/staging/README.md.

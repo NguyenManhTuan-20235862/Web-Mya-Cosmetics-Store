@@ -6,8 +6,8 @@ x-runtime: &runtime
   ENABLED_MODULES: goods,stocktake,sales,reports
   API_HOST: 0.0.0.0
   PORT: "3000"
-  APP_ORIGIN: "https://${TRIAL_STORE_DOMAIN:-mya-trial.localhost}:53160"
-  OIDC_ISSUER: "https://${TRIAL_IDENTITY_DOMAIN:-mya-identity.localhost}:53160/realms/mya-trial"
+  APP_ORIGIN: "${TRIAL_STORE_ORIGIN:-https://mya-trial.localhost:53160}"
+  OIDC_ISSUER: "${TRIAL_IDENTITY_ORIGIN:-https://mya-identity.localhost:53160}/realms/mya-trial"
   OIDC_CLIENT_ID: mya-trial-web
   OIDC_CLIENT_SECRET: "${TRIAL_OIDC_SECRET:?Set trial client secret}"
   DATABASE_URL: "postgresql://trial:${TRIAL_DB_PASSWORD:?Set trial DB password}@postgres:5432/${TRIAL_DB_NAME:-mya_store_trial}"
@@ -35,7 +35,7 @@ services:
       retries: 20
   keycloak:
     image: quay.io/keycloak/keycloak:26.8.2
-    command: [start-dev, "--hostname=https://${TRIAL_IDENTITY_DOMAIN:-mya-identity.localhost}:53160", "--proxy-headers=xforwarded"]
+    command: [start-dev, "--hostname=${TRIAL_IDENTITY_ORIGIN:-https://mya-identity.localhost:53160}", "--proxy-headers=xforwarded"]
     environment:
       KC_PROXY_TRUSTED_ADDRESSES: 172.31.60.2
       KC_BOOTSTRAP_ADMIN_USERNAME: trial-bootstrap
@@ -108,9 +108,11 @@ services:
   proxy:
     image: caddy:2
     environment:
-      TRIAL_STORE_DOMAIN: "${TRIAL_STORE_DOMAIN:-mya-trial.localhost}"
-      TRIAL_IDENTITY_DOMAIN: "${TRIAL_IDENTITY_DOMAIN:-mya-identity.localhost}"
-    ports: ["127.0.0.1:53160:53160"]
+      TRIAL_STORE_ORIGIN: "${TRIAL_STORE_ORIGIN:-https://mya-trial.localhost:53160}"
+      TRIAL_IDENTITY_ORIGIN: "${TRIAL_IDENTITY_ORIGIN:-https://mya-identity.localhost:53160}"
+      TRIAL_TLS: "${TRIAL_TLS:-internal}"
+    # Same port inside and outside: API reaches the identity origin through this proxy.
+    ports: ["${TRIAL_HTTPS_BIND:-127.0.0.1}:${TRIAL_HTTPS_PORT:-53160}:${TRIAL_HTTPS_PORT:-53160}"]
     volumes: ["./Caddyfile:/etc/caddy/Caddyfile:ro", "tls:/data", "public_ca:/ca"]
     networks:
       edge:
