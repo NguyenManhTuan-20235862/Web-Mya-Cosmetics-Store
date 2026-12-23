@@ -10,7 +10,7 @@ export default defineConfig({
         if (item.type !== 'chunk') continue;
         for (const [id, rendered] of Object.entries(item.modules)) {
           if (rendered.renderedLength === 0) continue;
-          if (/(?:ProductsPreview|ReceiptsPreview|InvoicesPreview|CustomersPreview|EmployeesPreview|CashbookPreview|ReportsPreview|InvoiceCreatePreview)\.tsx$/u.test(id)
+          if (/(?:DashboardPreview|ProductsPreview|ReceiptsPreview|InvoicesPreview|CustomersPreview|EmployeesPreview|CashbookPreview|ReportsPreview|InvoiceCreatePreview)\.tsx$/u.test(id)
             || /(?:-preview-data|dashboard-data)\.ts$/u.test(id)) {
             this.error('Production bundle contains preview-only module: '+id);
           }
