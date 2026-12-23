@@ -14739,6 +14739,11 @@ export interface components {
             totalSkus: number;
             /** @enum {boolean} */
             bookingDemandAvailable?: true;
+            /**
+             * @description Chỉ có khi lịch sử bán và trả đủ 30 ngày đã được xác nhận; thiếu trường này thì giao diện ẩn dự kiến hết hàng.
+             * @enum {boolean}
+             */
+            forecastAvailable?: true;
             /** @description Tồn kho của tất cả SKU sau khi lọc, trước khi phân trang. */
             stockSummary?: {
                 /** @description Tổng theo đơn vị cơ bản, sắp theo tên đơn vị rồi ID. */

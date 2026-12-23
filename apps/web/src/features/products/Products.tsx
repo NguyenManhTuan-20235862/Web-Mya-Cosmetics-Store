@@ -142,7 +142,7 @@ export function Products({
     refetchOnWindowFocus: false, refetchOnReconnect: false,
     queryFn: ({ signal }) => getProductColumns(signal),
   });
-  const preferenceColumns = productColumnsForDisplay(preferences.data, allowSalePrice, true);
+  const preferenceColumns = productColumnsForDisplay(preferences.data, allowSalePrice, true, true);
   const includePrimaryImage = !preview && preferenceColumns.includes('image');
   const pageQuery:ProductCatalogQuery={
       q, page:validPage, pageSize:groupPageSize,
@@ -180,7 +180,20 @@ export function Products({
   const filtered = Boolean(hasSelection || q || unitStatus || stock !== 'all' || stockFrom || stockTo || codeName || notes || createdFrom || createdTo || forecastActive || activeFacets.length || starredOnly || businessStatus || directSale);
   const selectionScope = catalog.previewFacets ? (accountId ?? 'preview') : JSON.stringify([accountId ?? '', q.trim(), stock, stockFrom, stockTo, unitStatus ?? '', businessStatus ?? '', directSale ?? '', codeName.trim(), notes.trim(), createdFrom, createdTo, forecastPreset, forecastFrom, forecastTo, starredOnly, selectedFilters]);
   const bookingAvailable = catalogPage.data?.bookingDemandAvailable === true;
-  const columns = productColumnsForDisplay(preferences.data, allowSalePrice, bookingAvailable);
+  // Keep the last known answer while another page loads, so the filter keeps its draft and focus.
+  const [forecastAvailable, setForecastAvailable] = useState(false);
+  const loadedForecast = catalogPage.data && catalogPage.data.forecastAvailable === true;
+  if (loadedForecast !== undefined && loadedForecast !== forecastAvailable) setForecastAvailable(loadedForecast);
+  const hiddenForecastFilter = loadedForecast === false && ['forecastPreset', 'forecastFrom', 'forecastTo'].some(key => params.has(key));
+  useEffect(() => {
+    if (!hiddenForecastFilter) return;
+    setParams(previous => {
+      const next = new URLSearchParams(previous);
+      ['forecastPreset', 'forecastFrom', 'forecastTo'].forEach(key => next.delete(key));
+      return next;
+    }, { replace: true });
+  }, [hiddenForecastFilter, setParams]);
+  const columns = productColumnsForDisplay(preferences.data, allowSalePrice, bookingAvailable, forecastAvailable);
   const apiStockSummary = catalogPage.data?.stockSummary;
   const displayStockSummary = apiStockSummary ? {
     byUnit: new Map<string, { name: string; onHand: number | bigint }>(apiStockSummary.byUnit.map(unit => [unit.id, { name: unit.name, onHand: BigInt(unit.onHand) }])),
@@ -263,7 +276,7 @@ export function Products({
         onCreated={resetFilters}
         starredOnly={starredOnly} onToggleStarred={toggleStarred}
         exportAction={import.meta.env.DEV && trialGoodsActions && !preview && bulkPageQuery && <ProductCatalogExport filters={bulkPageQuery} />}
-        columnsAction={accountId && <ProductColumnsDialog accountId={accountId} bookingAvailable={bookingAvailable} preferences={preferences} canSeeSalePrice={allowSalePrice} />} />
+        columnsAction={accountId && <ProductColumnsDialog accountId={accountId} bookingAvailable={bookingAvailable} forecastAvailable={forecastAvailable} preferences={preferences} canSeeSalePrice={allowSalePrice} />} />
       {copyRequest && (
         <ProductCreateDialog catalog={catalog} canSeeSuppliers={canSeeSuppliers} copySource={copyRequest.source} canManageUnits={canManageUnits}
           canSeeSalePrice={allowSalePrice} canEditPrice={allowPriceEdit}
@@ -292,7 +305,7 @@ export function Products({
             ? value => changeFilters({ businessStatus: value === 'active' && unitStatus !== 'unassigned' ? '' : value }) : undefined}
           directSale={directSale} onDirectSale={listPage ? value => changeFilters({ directSale: value }) : undefined}
           onFacet={changeFilter}>
-          {listPage && !preview && <ForecastFilter key={`${forecastPreset}:${forecastFrom}:${forecastTo}`} preset={forecastPreset} from={forecastFrom} to={forecastTo} onChange={(pre,from,to)=>changeFilters({forecastPreset:pre==='all'?'':pre,forecastFrom:from,forecastTo:to})} />}
+          {listPage && !preview && forecastAvailable && <ForecastFilter key={`${forecastPreset}:${forecastFrom}:${forecastTo}`} preset={forecastPreset} from={forecastFrom} to={forecastTo} onChange={(pre,from,to)=>changeFilters({forecastPreset:pre==='all'?'':pre,forecastFrom:from,forecastTo:to})} />}
           {allowFilters && catalogPage.data?.filterOptions && <CatalogFilters canSeeSuppliers={canSeeSuppliers} options={catalogPage.data.filterOptions}
             selection={selectedFilters} onApply={(key, values) => changeFilters({ [key]: values })} />}
         </ProductFilters>
@@ -319,7 +332,7 @@ export function Products({
           <ProductTable trialGoodsActions={trialGoodsActions} initialExpandedId={inspect || undefined} canDelete={canDelete && !preview} onProductDeleted={sku=>setBusinessMessage('Đã xóa SKU '+sku+'.')} canSeeInactive={canSeeInactive} bulkPageQuery={bulkPageQuery} onBusinessStatusSaved={(quantity,active,skipped)=>{
             const message=quantity ? (active?'Đã mở bán lại ':'Đã ngừng kinh doanh ')+quantity+' SKU.' : 'Không có SKU nào đổi trạng thái.';
             setBusinessMessage(skipped===undefined ? message : message+' Bỏ qua '+skipped+' SKU đã đúng trạng thái.');
-          }} rows={visibleRows ?? []} summary={displayStockSummary} catalog={catalog}
+          }} rows={visibleRows ?? []} summary={displayStockSummary} catalog={catalog} forecastAvailable={forecastAvailable}
             canSeeLedger={canSeeLedger} canSeeReceipts={canSeeReceipts} canSeeSuppliers={canSeeSuppliers} canManageUnits={canManageUnits} canCreate={allowCreate} canEdit={allowEdit} canEditPrice={allowPriceEdit}
             canSeeSalePrice={allowSalePrice} canPrint={canPrint} preview={preview}
             columns={columns} groups={catalogPage.data?.items}

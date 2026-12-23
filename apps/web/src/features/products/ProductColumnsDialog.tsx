@@ -7,10 +7,11 @@ import {
   saveProductColumns, type ProductListColumns, type VisibleProductColumn,
 } from './product-list-columns.js';
 
-export function ProductColumnsDialog({ accountId, preferences, canSeeSalePrice, bookingAvailable = false }: {
+export function ProductColumnsDialog({ accountId, preferences, canSeeSalePrice, bookingAvailable = false, forecastAvailable = false }: {
   canSeeSalePrice: boolean;
   accountId: string;
   bookingAvailable?: boolean;
+  forecastAvailable?: boolean;
   preferences: UseQueryResult<ProductListColumns>;
 }) {
   const [open, setOpen] = useState(false);
@@ -43,7 +44,7 @@ export function ProductColumnsDialog({ accountId, preferences, canSeeSalePrice, 
             Giữ ít nhất một cột. Một số cột bị khóa chưa có dữ liệu.
           </Dialog.Description>
           {preferences.data ? (
-            <ProductColumnsForm bookingAvailable={bookingAvailable} canSeeSalePrice={canSeeSalePrice} initial={{ columns: preferences.data.columns.filter(key => canSeeSalePrice || key !== 'salePrice') }} saving={save.isPending} error={save.error}
+            <ProductColumnsForm bookingAvailable={bookingAvailable} forecastAvailable={forecastAvailable} canSeeSalePrice={canSeeSalePrice} initial={{ columns: preferences.data.columns.filter(key => canSeeSalePrice || key !== 'salePrice') }} saving={save.isPending} error={save.error}
               onSave={save.mutate} />
           ) : (
             <div className="dialog-form product-column-form">
@@ -63,15 +64,16 @@ export function ProductColumnsDialog({ accountId, preferences, canSeeSalePrice, 
   );
 }
 
-function ProductColumnsForm({ initial, saving, error, onSave, canSeeSalePrice, bookingAvailable }: {
+function ProductColumnsForm({ initial, saving, error, onSave, canSeeSalePrice, bookingAvailable, forecastAvailable }: {
   canSeeSalePrice: boolean;
   initial: ProductListColumns;
   bookingAvailable: boolean;
+  forecastAvailable: boolean;
   saving: boolean;
   error: Error | null;
   onSave: (value: ProductListColumns) => void;
 }) {
-  const visible = (key: string): key is VisibleProductColumn => isVisibleProductColumn(key, bookingAvailable);
+  const visible = (key: string): key is VisibleProductColumn => isVisibleProductColumn(key, bookingAvailable, forecastAvailable);
   const [columns, setColumns] = useState<ProductListColumns['columns']>(() => initial.columns.some(visible)
     ? initial.columns : [...initial.columns, ...productColumnsForDisplay(initial)]);
   const [dragging, setDragging] = useState<VisibleProductColumn | null>(null);

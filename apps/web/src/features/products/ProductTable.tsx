@@ -22,6 +22,7 @@ type ProductTableProps = {
   initialExpandedId?: string | undefined;
   summary: (ReturnType<typeof summarizeStock> & { bookedByUnit?: ReadonlyMap<string, { name: string; quantity: bigint }> }) | undefined;
   catalog: ProductCatalog;
+  forecastAvailable?: boolean;
   canSeeLedger: boolean;
   trialGoodsActions: boolean;
   canSeeReceipts: boolean;
@@ -50,7 +51,7 @@ type ProductTableProps = {
 };
 
 export function ProductTable({
-  rows, initialExpandedId, summary, catalog, canSeeLedger, trialGoodsActions, canSeeReceipts, canSeeSuppliers, canEdit, canCreate, canSeeSalePrice, canEditPrice, canPrint, canManageUnits, preview: showDetails, columns, groups, search, onCopyRequested, focusResults,
+  rows, initialExpandedId, summary, catalog, forecastAvailable = false, canSeeLedger, trialGoodsActions, canSeeReceipts, canSeeSuppliers, canEdit, canCreate, canSeeSalePrice, canEditPrice, canPrint, canManageUnits, preview: showDetails, columns, groups, search, onCopyRequested, focusResults,
   selectionScope, accountId, starredOnly, onToggleStarred, canSeeInactive, onBusinessStatusSaved, bulkPageQuery, canDelete, onProductDeleted,
 }: ProductTableProps) {
   const [selected, setSelected] = useState<Set<string>>(() => new Set());
@@ -232,11 +233,11 @@ export function ProductTable({
               )}
             </td>
           ))}
-          {showLedgerColumn && <td><StockLedgerDialog canExport={trialGoodsActions} canPrint={canPrint} canSeeReceipts={canSeeReceipts} canSeeCost={canManageUnits} catalog={catalog} productId={product.id} sku={product.sku} /></td>}
+          {showLedgerColumn && <td><StockLedgerDialog canExport={trialGoodsActions} canPrint={canPrint} canSeeReceipts={canSeeReceipts} canSeeCost={canManageUnits} catalog={catalog} forecastAvailable={forecastAvailable} productId={product.id} sku={product.sku} /></td>}
         </tr>
         {expanded && (
           <tr className="product-detail-row"><td colSpan={columnCount}>
-            <ProductDetails trialGoodsActions={trialGoodsActions} id={detailId} product={product} catalog={catalog} canSeeLedger={canSeeLedger} canSeeReceipts={canSeeReceipts} canSeeSuppliers={canSeeSuppliers} canManageUnits={canManageUnits} canWrite={canEdit} canCreate={canCreate} canSeeSalePrice={canSeeSalePrice} canEditPrice={canEditPrice} canPrint={canPrint}
+            <ProductDetails trialGoodsActions={trialGoodsActions} id={detailId} product={product} catalog={catalog} forecastAvailable={forecastAvailable} canSeeLedger={canSeeLedger} canSeeReceipts={canSeeReceipts} canSeeSuppliers={canSeeSuppliers} canManageUnits={canManageUnits} canWrite={canEdit} canCreate={canCreate} canSeeSalePrice={canSeeSalePrice} canEditPrice={canEditPrice} canPrint={canPrint}
               isGrouped={nested} canSeeInactive={canSeeInactive} onBusinessStatusSaved={statusSaved} canDelete={canDelete}
               onProductDeleted={sku=>{selectRows([product.id],false);setExpandedId(null);onProductDeleted(sku);}}
               onRelatedSaved={groupId => setGroupExpanded(groupId, true)} onCopyRequested={onCopyRequested} focusResults={focusResults} />

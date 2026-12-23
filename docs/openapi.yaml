@@ -11678,6 +11678,7 @@
             "minimum": 0
           },
           "bookingDemandAvailable": { "type": "boolean", "enum": [true] },
+          "forecastAvailable": { "type": "boolean", "enum": [true], "description": "Chỉ có khi lịch sử bán và trả đủ 30 ngày đã được xác nhận; thiếu trường này thì giao diện ẩn dự kiến hết hàng." },
           "stockSummary": {
             "type": "object",
             "description": "Tồn kho của tất cả SKU sau khi lọc, trước khi phân trang.",
