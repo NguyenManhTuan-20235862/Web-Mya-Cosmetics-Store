@@ -57,6 +57,18 @@ test('opens daily posted reports and exports the selected mode',async({page,cont
   }
   const [download]=await Promise.all([page.waitForEvent('download'),page.getByRole('button',{name:'Xuất Excel'}).click()]);
   expect(download.suggestedFilename()).toMatch(/^BaoCaoCuoiNgay_DAILY_CASH_/u);
+  for(const mode of ['SALES_TIME','SALES_GROSS_PROFIT','SALES_RETURNS','GOODS_SALES']){
+    await page.getByLabel('Nội dung').selectOption(mode);
+    if(mode==='GOODS_SALES')await page.getByLabel('Gộp theo').selectOption('GROUP');
+    const [reply]=await Promise.all([
+      page.waitForResponse(r=>r.url().endsWith('/reports/snapshots')&&r.request().method()==='POST'),
+      page.getByRole('button',{name:'Lập / Làm mới báo cáo'}).click(),
+    ]);
+    expect(reply.status()).toBe(201);
+    expect(await reply.json()).toMatchObject({coverage:'POSTED_TEST',filters:{report:mode,...(mode==='GOODS_SALES'?{groupBy:'GROUP'}:{})}});
+    await page.getByRole('button',{name:'Top 10',exact:true}).click();
+    await expect(page.getByRole('region',{name:'Biểu đồ Top 10'})).toBeVisible();
+  }
   await page.setViewportSize({width:390,height:850});
   await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 });
