@@ -1,3 +1,5 @@
+import {up as stockForecastCoverage,down as rollbackStockForecastCoverage} from '../../migrations/095-stock-forecast-coverage.js';
+import { up as sellerSnapshots, down as rollbackSellerSnapshots } from '../../migrations/096-seller-snapshots.js';
 import {up as carrierDebtRefunds,down as rollbackCarrierDebtRefunds} from '../../migrations/093-carrier-debt-refunds.js';
 import {up as carrierShortfalls,down as rollbackCarrierShortfalls} from '../../migrations/092-carrier-shortfalls.js';
 import {up as deliveryFinancialReturns,down as rollbackDeliveryFinancialReturns} from '../../migrations/086-delivery-financial-returns.js';
@@ -176,6 +178,8 @@ export const migrations = {
   '091_cashbook_categories':{up:cashbookCategories,down:rollbackCashbookCategories},
   '092_carrier_shortfalls': {up:carrierShortfalls,down:rollbackCarrierShortfalls},
   '093_carrier_debt_refunds': {up:carrierDebtRefunds,down:rollbackCarrierDebtRefunds},
+  '095_stock_forecast_coverage': {up:stockForecastCoverage,down:rollbackStockForecastCoverage},
+  '096_seller_snapshots':{up:sellerSnapshots,down:rollbackSellerSnapshots},
 };
 
 export async function migrate(db: Kysely<Schema>, migrationTableSchema?: string) {

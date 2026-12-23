@@ -1,6 +1,7 @@
 
 import {sql,type Kysely} from 'kysely';
 import {z} from 'zod';
+import {Problem} from '../../platform/problem.js';
 import type {Schema} from '../../platform/db.js';
 import {dayStart,salesEvents,shiftDay,vnDay} from './revenue.js';
 
@@ -29,10 +30,11 @@ export async function salesChart(db:Kysely<Schema>,{period,group}:z.infer<typeof
   const local=sql`posted_at at time zone 'Asia/Ho_Chi_Minh'`;
   const bucket=group==='day'?sql`(${local})::date::text`:group==='hour'
     ?sql`extract(hour from ${local})::int::text`:sql`extract(isodow from ${local})::int::text`;
-  const {rows}=await sql<{key:string;vnd:string}>`
+  const {rows}=await sql<{key:string;vnd:string;unverified:boolean}>`
     ${salesEvents(dayStart(from),upper)}
-    select ${bucket} as key,sum(amount)::text as vnd from events group by 1
+    select ${bucket} as key,sum(amount)::text as vnd,bool_or(source='delivery_unverified') unverified from events group by 1
   `.execute(db);
+  if(rows.some(r=>r.unverified))throw new Problem(409,'DASHBOARD_UNVERIFIED','N/A: Nguồn thu giao hàng trong kỳ chưa đối soát đầy đủ.');
   const found=new Map(rows.map(r=>[r.key,r.vnd]));
   const keys:string[]=[];
   if(group==='day'){for(let day=from;day<=to;day=shiftDay(day,1))keys.push(day);}

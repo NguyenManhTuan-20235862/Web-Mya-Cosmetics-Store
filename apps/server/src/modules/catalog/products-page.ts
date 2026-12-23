@@ -1,3 +1,5 @@
+import {completedForecastWindow,forecastDatePresets,forecastDateRange,type StockForecast} from './product-forecast.js';
+import {forecastAvailable,forecastSources,forecastProjection,forecastPredicate} from './product-forecast-source.js';
 import { sql, type Kysely, type RawBuilder } from 'kysely';
 import { z } from 'zod';
 import type { Schema } from '../../platform/db.js';
@@ -14,6 +16,7 @@ const ids = multiple(z.string().uuid());
 export const productCatalogQuery = z.object({
   includeFilters: z.literal('true').optional(),
   includePrimaryImage: z.literal('true').optional(),
+  includeForecast:z.literal('true').optional(),forecastPreset:z.enum(forecastDatePresets).optional(),forecastFrom:filterDate,forecastTo:filterDate,
   categoryId: ids, brandId: ids, supplierId: ids, locationId: ids,
   attributeValue: multiple(z.string().max(137).regex(/^[a-f\d]{8}(?:-[a-f\d]{4}){3}-[a-f\d]{12}:[^\0]+$/i)),
   q: z.string().trim().max(100).default(''),
@@ -30,7 +33,7 @@ export const productCatalogQuery = z.object({
   starredOnly: z.literal('true').optional(),
   page: z.coerce.number().int().min(1).max(Number.MAX_SAFE_INTEGER).default(1),
   pageSize: z.enum(['10', '20', '50', '100']).default('20').transform(Number),
-}).refine(query => !query.createdFrom || !query.createdTo || query.createdFrom <= query.createdTo, {
+}).refine(query=>query.forecastPreset==='custom'?!!query.forecastFrom&&!!query.forecastTo&&query.forecastFrom<=query.forecastTo:!query.forecastFrom&&!query.forecastTo,{path:['forecastPreset'],message:'Invalid forecast date range'}).refine(query => !query.createdFrom || !query.createdTo || query.createdFrom <= query.createdTo, {
   path: ['createdTo'], message: 'Đến ngày phải từ ngày bắt đầu trở đi',
 }).refine(query => (query.stock === 'range') === (query.stockFrom !== undefined || query.stockTo !== undefined), {
   path: ['stock'], message: 'Chỉ bộ lọc theo khoảng tồn sử dụng cận tồn và cần ít nhất một cận',
@@ -46,6 +49,7 @@ type Product = {
   createdOn: string;
   onHand: number;
   bookedQuantity?: string;
+  forecast?:StockForecast;
   minStock: number;
   maxStock: number;
   baseUnit: { id: string; name: string } | null;
@@ -78,6 +82,7 @@ type ProductCatalogPage = {
   totalGroups: number;
   totalSkus: number;
   bookingDemandAvailable?: true,
+  forecastAvailable?: true,
   stockSummary: {
     byUnit: { id: string; name: string; onHand: string; bookedQuantity?: string }[];
     unassignedSkuCount: number;
@@ -189,18 +194,21 @@ function catalogScope(
     ? sql`p.created_at >= (${createdFrom}::date::timestamp at time zone 'Asia/Ho_Chi_Minh')` : sql`true`;
   const createdToMatches = createdTo
     ? sql`p.created_at < ((${createdTo}::date + 1)::timestamp at time zone 'Asia/Ho_Chi_Minh')` : sql`true`;
+  const forecast=!!query.includeForecast||!!query.forecastPreset;
+  const window=completedForecastWindow(new Date());
+  const range=forecastDateRange(window.today,query.forecastPreset??'all',query.forecastFrom&&query.forecastTo?{from:query.forecastFrom,to:query.forecastTo}:undefined);
   const source = sql`
     with recursive category_tree as (
       select id, parent_id, name, sort_order, array[id] as path from categories where parent_id is null
       union all
       select c.id, c.parent_id, c.name, c.sort_order, t.path || c.id
       from categories c join category_tree t on t.id = c.parent_id
-    ), matching as (
+    ), ${forecast?sql`${forecastSources(window)},`:sql``} matching as (
       select p.id, p.sku, p.name, p.created_at, p.barcode,
         ${includeSalePrice ? sql`p.sale_price_vnd` : sql`null::bigint`} as sale_price_vnd,
         p.active, (p.variant_key is not null) as is_variant,
         p.category_id, p.brand_id, p.weight_grams,
-        coalesce(b.on_hand, 0) as on_hand, p.min_stock, p.max_stock,
+        case when p.base_unit_id is not null then b.on_hand end as raw_stock,coalesce(b.on_hand, 0) as on_hand, p.min_stock, p.max_stock,
         (f.product_id is not null) as starred,
         u.id as unit_id, u.name as unit_name,
         coalesce(g.id, p.id) as parent_id,
@@ -224,21 +232,22 @@ function catalogScope(
         and ${createdToMatches}
         and ${stockPredicate(query)}
         ${conditions.length ? sql`and ${sql.join(conditions, sql` and `)}` : sql``}
-    ),
+    )${forecast?forecastProjection(window):sql``},
     eligible as (
-      select * from matching
-      ${categoryId ? sql`where category_id in (select id from category_tree where path && ${categoryId}::uuid[])` : sql``}
+      select * from ${forecast?sql`forecasted`:sql`matching`} where ${categoryId ? sql`category_id in (select id from category_tree where path && ${categoryId}::uuid[])` : sql`true`}
+      ${forecast?sql`and ${forecastPredicate(range)}`:sql``}
     )`;
-  return { source, business, includeSalePrice };
+  return { source, business, includeSalePrice,forecast,range };
 }
 
 export async function listProductCatalog(
   db: Kysely<Schema>, query: z.infer<typeof productCatalogQuery>, actor: Access & { id: string }, localBookingEnabled = false,
 ) {
   const { page, pageSize, includeFilters, includePrimaryImage } = query;
-  const { source, business, includeSalePrice } = catalogScope(query, actor);
+  const { source, business, includeSalePrice,forecast,range } = catalogScope(query, actor);
   const includeSuppliers = hasPermission(actor, 'supplier.view');
   const includeDemand = await canReadBookingDemand(db, actor, localBookingEnabled);
+  const canForecast = await forecastAvailable(db);
   const result = await sql<ProductCatalogPage>`
     ${source},
     matched_demand as (
@@ -323,6 +332,7 @@ export async function listProductCatalog(
             'categoryId', p.category_id, 'brandId', p.brand_id, 'locationIds', loc.ids, 'weightGrams', p.weight_grams,
             'active', case when not p.active then false end))
           ${includeDemand ? sql`|| jsonb_strip_nulls(jsonb_build_object('bookedQuantity', case when p.unit_id is not null then coalesce(demand.booked, 0)::text end))` : sql``}
+          ${forecast ? sql`|| jsonb_build_object('forecast',case when p.forecast_reason is not null then jsonb_build_object('kind','unknown','reason',p.forecast_reason) else jsonb_build_object('kind','estimated','days',p.forecast_days::text,'date',p.forecast_date) end)` : sql``}
           ${includePrimaryImage ? sql`|| jsonb_strip_nulls(jsonb_build_object('primaryImageId', img.id))` : sql``}
           ${includeSuppliers ? sql`|| jsonb_strip_nulls(jsonb_build_object('suppliers', sup.suppliers))` : sql``}
           || case when p.is_variant then jsonb_build_object('barcode', p.barcode,
@@ -340,8 +350,9 @@ export async function listProductCatalog(
       group by p.parent_id, p.parent_name, p.parent_created_at, p.is_group
     )
     select page, ${pageSize}::int as "pageSize", total_groups as "totalGroups", total_skus as "totalSkus",
-      ${includeFilters ? filterOptions(business, includeSuppliers) : sql``}
+      ${includeFilters ? filterOptions(business, includeSuppliers,forecast,range) : sql``}
       ${includeDemand ? sql`true as "bookingDemandAvailable",` : sql``}
+      ${canForecast ? sql`true as "forecastAvailable",` : sql``}
       (select summary from stock_summary) as "stockSummary",
       coalesce((select jsonb_agg(jsonb_build_object('id', parent_id, 'name', parent_name, 'isGroup', is_group, 'skus', skus)
         || case when is_group and ${includeSalePrice} then jsonb_build_object('priceSummary', price_summary) else '{}'::jsonb end
@@ -354,11 +365,11 @@ export async function listProductCatalog(
 export type ProductExportRow = {
   sku:string;name:string;barcode:string|null;on_hand:number;min_stock:number;max_stock:number;
   sale_price_vnd:string|null;created_at:Date;category:string|null;brand:string|null;
-  locations:string|null;has_image:boolean;booked_quantity:string|null;
+  locations:string|null;has_image:boolean;booked_quantity:string|null;forecast_date?:string|null;
 };
 export async function listProductExportRows(db:Kysely<Schema>, query:z.infer<typeof productCatalogQuery>,
-  actor:Access & {id:string},withImages:boolean,limit:number,withDemand=false) {
-  const {source}=catalogScope(query,actor);
+  actor:Access & {id:string},withImages:boolean,limit:number,withDemand=false,withForecast=false) {
+  const {source,forecast}=catalogScope({...query,...(withForecast?{includeForecast:'true' as const}:{})},actor);
   const result=await sql<ProductExportRow>`
     ${source}, export_skus as (
       select * from eligible order by parent_created_at desc, parent_id desc, is_group desc, created_at desc, id desc
@@ -366,6 +377,7 @@ export async function listProductExportRows(db:Kysely<Schema>, query:z.infer<typ
     )
     select p.sku,p.name,p.barcode,p.on_hand,p.min_stock,p.max_stock,p.sale_price_vnd,p.created_at,
       c.name as category, b.name as brand,
+      ${forecast?sql`p.forecast_date`:sql`null::text as forecast_date`},
       (select string_agg(l.name, ', ' order by l.name,l.id) from product_locations pl
         join locations l on l.id=pl.location_id join warehouses w on w.id=l.warehouse_id and w.active
         where pl.product_id=p.id) as locations,
@@ -378,12 +390,12 @@ export async function listProductExportRows(db:Kysely<Schema>, query:z.infer<typ
 }
 
 // Count each SKU once per ancestor, after other filters and before pagination.
-const filterOptions = (business: RawBuilder<unknown>, includeSuppliers: boolean) => sql`(select coalesce(jsonb_agg(option order by rank, option->>'name', option->>'id'), '[]'::jsonb) from (
+const filterOptions = (business: RawBuilder<unknown>, includeSuppliers: boolean, forecast:boolean,range:ReturnType<typeof forecastDateRange>) => sql`(select coalesce(jsonb_agg(option order by rank, option->>'name', option->>'id'), '[]'::jsonb) from (
   select c.sort_order as rank, jsonb_strip_nulls(jsonb_build_object('key', 'categoryId', 'id', c.id,
     'parentId', c.parent_id, 'name', c.name, 'count', coalesce(n.total, 0))) as option
   from category_tree c left join (
-    select ancestor, count(*) as total from matching m join category_tree t on t.id = m.category_id
-    cross join lateral unnest(t.path) as ancestor group by ancestor
+    select ancestor, count(*) as total from ${forecast?sql`forecasted`:sql`matching`} m join category_tree t on t.id = m.category_id
+    cross join lateral unnest(t.path) as ancestor ${forecast?sql`where ${forecastPredicate(range)}`:sql``} group by ancestor
   ) n on n.ancestor = c.id
   union all select 0, jsonb_build_object('key','brandId','id',id,'name',name) from brands
   ${includeSuppliers ? sql`union all select 0, jsonb_build_object('key','supplierId','id',id,'name',name) from suppliers` : sql``}

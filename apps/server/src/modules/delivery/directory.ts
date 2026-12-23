@@ -9,7 +9,7 @@ import {matches,searchTerm} from '../sales/invoice-directory.js';
 export const shipmentStates=["PENDING","PICKING","PICKUP_RETRY","PICKED_UP","IN_TRANSIT","DELIVERY_RETRY","DELIVERED","RETURN_PENDING","RETURNING","RETURN_RETRY","RETURNED","CANCELLED"] as const;
 export type State=typeof shipmentStates[number];
 export type InvoiceStatus='PROCESSING'|'COMPLETED'|'FAILED_DELIVERY'|'CANCELLED';
-const shipmentFilters=z.strictObject({
+const shipmentFilters=z.strictObject({sellerId:z.uuid().optional(),
   q:searchTerm.optional(),state:z.enum(shipmentStates).optional(),from:z.iso.date().optional(),to:z.iso.date().optional(),
 });
 export const shipmentQuery=shipmentFilters.extend({
@@ -17,16 +17,17 @@ export const shipmentQuery=shipmentFilters.extend({
 }).refine(q=>!(q.from&&q.to&&q.from>q.to));
 export const fromDate=(s:string)=>new Date(s+'T00:00:00+07:00');
 export const throughDate=(s:string)=>new Date(fromDate(s).getTime()+86400000);
-type Header={id:string;invoiceId:string;code:string;invoiceCode:string;state:State;invoiceStatus:InvoiceStatus;createdAt:Date;version:number;assigneeId:string|null;assigneeName:string|null};
+type Header={sellerId:string|null;sellerName:string|null;id:string;invoiceId:string;code:string;invoiceCode:string;state:State;invoiceStatus:InvoiceStatus;createdAt:Date;version:number;assigneeId:string|null;assigneeName:string|null};
 type Detail=Header&{recipient:string;phone:string;address:string;warehouseId:string;customerName:string;expectedAt:Date|null;
   totalVnd:string;depositVnd:string;prepaidVnd:string;shippingVnd:string;codVnd:string;codReceivedVnd:string;codRemainingVnd:string;carrierShortfallVnd:string;carrierDebtVnd:string};
 type Line={id:string;sku:string;name:string;unitName:string;quantity:number;factor:number;unitPriceVnd:string;netVnd:string};
 type Event={fromState:State|null;toState:State;reason:string|null;actorId:string;at:Date};
-const shape=sql`s.id,s.invoice_id as "invoiceId",s.code,i.code as "invoiceCode",s.state,i.status as "invoiceStatus",s.created_at as "createdAt",s.version,s.assignee_id as "assigneeId",s.assignee_name as "assigneeName"`;
+const shape=sql`i.seller_id as "sellerId",i.seller_name as "sellerName",s.id,s.invoice_id as "invoiceId",s.code,i.code as "invoiceCode",s.state,i.status as "invoiceStatus",s.created_at as "createdAt",s.version,s.assignee_id as "assigneeId",s.assignee_name as "assigneeName"`;
 const joins=sql`from shipments s join delivery_invoices i on i.id=s.invoice_id`;
 const dto=<T extends Header>(r:T)=>({...r,createdAt:r.createdAt.toISOString()});
 function filtersWhere(q:z.infer<typeof shipmentFilters>) {
     const clauses:RawBuilder<unknown>[]=[sql`true`];
+    if(q.sellerId)clauses.push(sql`i.seller_id=${q.sellerId}`);
     if(q.q) clauses.push(sql`(${matches(sql`s.code`,q.q)} or ${matches(sql`i.code`,q.q)})`);
     if(q.from) clauses.push(sql`s.created_at>=${fromDate(q.from)}`);
     if(q.to) clauses.push(sql`s.created_at<${throughDate(q.to)}`);

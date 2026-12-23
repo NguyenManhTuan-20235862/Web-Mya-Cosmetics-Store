@@ -1,4 +1,5 @@
 import { Fragment,useState,type FormEvent } from 'react';
+import {useSearchParams} from 'react-router';
 import { useQuery,useQueryClient } from '@tanstack/react-query';
 import { api,type components,type paths } from '@mya/api-client';
 import {EmployeeStatus} from './EmployeeStatus.js';
@@ -41,6 +42,8 @@ function ErrorState({error,retry}:{error:Error;retry:()=>void}) {
 
 export function EmployeeDirectory({accountId}:{accountId:string}) {
   const cache=useQueryClient();
+  const [params,setParams]=useSearchParams();
+  const linked=params.get('id');
   const [editor,setEditor]=useState<Record|null|undefined>(undefined);
   const [search,setSearch]=useState('');
   const [query,setQuery]=useState<ListQuery>({status:'active',page:1,pageSize:20});
@@ -67,6 +70,7 @@ export function EmployeeDirectory({accountId}:{accountId:string}) {
   return <section className="customers-page employee-directory">
     <header className="customers-header"><div><h1>Nhân viên</h1><p>Hồ sơ làm việc và tài khoản đăng nhập.</p></div>
       <button type="button" className="button" onClick={()=>setEditor(null)}>Thêm nhân viên</button></header>
+    {linked&&<div className="card employee-card"><button type="button" className="button secondary" onClick={()=>setParams(old=>{old.delete('id');return old;})}>Đóng hồ sơ</button><Detail key={linked} id={linked} accountId={accountId} edit={setEditor}/></div>}
     <div className="card employee-card">
       <form className="employee-filters" onSubmit={find}>
         <label>Tìm nhân viên<input type="search" maxLength={100} value={search} onChange={e=>setSearch(e.target.value)} placeholder="Mã, tên, điện thoại, tên đăng nhập" /></label>

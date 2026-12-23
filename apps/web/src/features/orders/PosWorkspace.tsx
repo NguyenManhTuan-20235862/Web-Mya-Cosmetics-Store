@@ -1,3 +1,4 @@
+import {SellerSelect} from './SellerSelect.js';
 import {fetchCustomerDebt} from '../customers/CustomerDebt.js';
 import {useRef,useState} from 'react';
 import {useQuery} from '@tanstack/react-query';
@@ -73,6 +74,7 @@ function PosCart({initial,counterOnly=false,onLock,onCompleted}:{initial:Mode;co
   const [mode,setMode]=useState<Mode>(initial);
   const [term,setTerm]=useState('');
   const [name,setName]=useState('');
+  const [sellerId,setSellerId]=useState('');
   const [customer,setCustomer]=useState<Customer>();
   const [lines,setLines]=useState<Line[]>([]);
   const [documentDiscount,setDocumentDiscount]=useState<DiscountRule>(noDiscount);
@@ -118,6 +120,7 @@ function PosCart({initial,counterOnly=false,onLock,onCompleted}:{initial:Mode;co
     if(e.key==='F3'||e.key==='F4'){e.preventDefault();(e.key==='F3'?productInput:customerInput).current?.focus();}
   }}>
     <fieldset disabled={locked}><legend>Giỏ bán hàng</legend><div className="form-fields">
+      <SellerSelect value={sellerId} change={setSellerId} disabled={locked}/>
       <label className="field">Chế độ<select value={mode} onChange={e=>setMode(e.target.value as Mode)}><option value="quick">Bán nhanh</option><option value="regular">Bán thường</option>{!counterOnly&&<option value="delivery">Bán giao hàng</option>}</select></label>
       <label className="field">Kho<select value={picked} onChange={e=>changeSource('warehouse',e.target.value)}>{options.data?.warehouses.map(w=><option key={w.id} value={w.id}>{w.name}</option>)}</select></label>
       <label className="field">Bảng giá<select value={priceListId} onChange={e=>changeSource('price',e.target.value)}><option value="">Bảng giá chung</option>
@@ -147,14 +150,14 @@ function PosCart({initial,counterOnly=false,onLock,onCompleted}:{initial:Mode;co
     {!counterOnly&&<DiscountControl label={'Gi\u1ea3m gi\u00e1 to\u00e0n phi\u1ebfu'} rule={documentDiscount} onChange={setDocumentDiscount}/>}
     {pricing?<><p>Tạm tính: {formatVnd(String(pricing.gross))} · Giảm giá: {formatVnd(String(pricing.gross-pricing.net))}</p><p><strong>Tổng tiền hàng: {formatVnd(String(total))}</strong></p></>:<p role="alert">Giảm giá không hợp lệ.</p>}</fieldset>
     {mode==='delivery'?<DeliveryOrder goods={total} validPricing={pricing!==undefined} locked={locked} lock={lock}
-      cart={{warehouseId:picked,...(priceListId&&{priceListId}),...(customer&&{customerId:customer.id}),
+      cart={{warehouseId:picked,...(sellerId&&{sellerId}),...(priceListId&&{priceListId}),...(customer&&{customerId:customer.id}),
         lines:cartLines,...discountPayload}}
-      complete={r=>{setNotice('Đã lập '+r.invoiceCode+' · Vận đơn '+r.code);setLines([]);setDocumentDiscount(noDiscount);setCustomer(undefined);onCompleted();}}/>
+      complete={r=>{setNotice('Đã lập '+r.invoiceCode+' · Vận đơn '+r.code);setSellerId('');setLines([]);setDocumentDiscount(noDiscount);setCustomer(undefined);onCompleted();}}/>
       :<PosPayment allowCredit={!counterOnly} banks={options.data?.banks??[]} allowed={!!picked&&lines.length>0&&lines.length<=100
       &&pricing!==undefined&&total<=999999999999999999n&&lines.every(l=>(demand.get(l.productId)??0)<=l.onHand)}
-      cart={{warehouseId:picked,...(priceListId&&{priceListId}),...(customer&&{customerId:customer.id}),expectedTotalVnd:String(total),
+      cart={{warehouseId:picked,...(sellerId&&{sellerId}),...(priceListId&&{priceListId}),...(customer&&{customerId:customer.id}),expectedTotalVnd:String(total),
         lines:cartLines,...discountPayload}}
-      lock={lock} completed={r=>{setNotice('Đã lưu '+r.code+' · Tiền thối: '+formatVnd(r.changeVnd));setLines([]);setDocumentDiscount(noDiscount);setCustomer(undefined);onCompleted();}}/>}
+      lock={lock} completed={r=>{setNotice('Đã lưu '+r.code+' · Tiền thối: '+formatVnd(r.changeVnd));setSellerId('');setLines([]);setDocumentDiscount(noDiscount);setCustomer(undefined);onCompleted();}}/>}
     {notice&&<p role="status">{notice}</p>}
   </div>;
 }

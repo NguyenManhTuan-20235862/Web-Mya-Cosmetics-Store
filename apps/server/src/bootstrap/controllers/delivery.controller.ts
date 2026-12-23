@@ -1,3 +1,4 @@
+import {changeSeller,sellerChangeInput} from '../../modules/document-seller/seller.js';
 import {carrierShortfallInput,recordCarrierShortfall} from '../../modules/delivery/carrier-shortfall.js';
 import {confirmDeliveryRefund,deliveredReturnInput,deliveryRefundInput,deliveryRefundOptions,deliveryReturnOptions,receiveDeliveredReturn} from '../../modules/delivery/financial-returns.js';
 import { createDeliveryInvoice, deliveryInput, deliverySettings, settingsInput, updateDeliverySettings } from '../../modules/delivery/create.js';
@@ -7,7 +8,7 @@ import { cancelDeliveryInvoice, cancelInput, transitionInput, transitionShipment
 import { deliveryOverview, overviewQuery } from '../../modules/delivery/overview.js';
 import {activeAssignees,assignShipment,assignmentInput,assigneeQuery} from '../../modules/delivery/assignment.js';
 import { listShipments, readShipment, shipmentQuery,shipmentExportInput,exportShipments } from '../../modules/delivery/directory.js';
-import { Body, Controller, Get, Header, HttpCode, Inject, Param, Post, Query, Req,Res } from '@nestjs/common';
+import { Body, Controller, Get, Header, HttpCode, Inject, Param, Patch, Post, Query, Req,Res } from '@nestjs/common';
 import type { FastifyRequest,FastifyReply } from 'fastify';
 import { type Kysely } from 'kysely';
 import { z } from 'zod';
@@ -47,6 +48,12 @@ export class DeliveryController {
     return updateDeliverySettings(this.db,actor.id,parse(settingsInput,body));
   }
 
+
+  @Patch('api/v1/delivery-invoices/:id/seller')
+  async deliverySeller(@Req() req:FastifyRequest,@Param('id') id:string,@Body() body:unknown){
+    const actor=await this.deliveryAdmin(req,true);
+    return changeSeller(this.db,actor.id,'delivery',parse(z.uuid(),id),parse(sellerChangeInput,body));
+  }
 
   @Post('api/v1/delivery-invoices') @HttpCode(200) @Header('Cache-Control','no-store')
   async newDeliveryInvoice(@Req() req:FastifyRequest,@Body() body:unknown) {

@@ -1,3 +1,4 @@
+import {ForecastPreview} from './ProductForecast.js';
 import { useState, type KeyboardEvent } from 'react';
 import { AddRelatedSkuDialog } from './AddRelatedSkuDialog.js';
 import { AssignBaseUnit } from './AssignBaseUnit.js';
@@ -39,6 +40,7 @@ type DetailTab = (typeof detailTabs)[number]['id'];
 type ProductDetailsProps = {
   id: string;
   product: CatalogProduct;
+  forecastAvailable?: boolean;
   catalog: ProductCatalog;
   canSeeLedger: boolean;
   trialGoodsActions: boolean;
@@ -61,7 +63,7 @@ type ProductDetailsProps = {
 };
 
 export function ProductDetails({
-  id, product, catalog, canSeeLedger, trialGoodsActions, canSeeReceipts, canSeeSuppliers, canManageUnits, canWrite, canCreate, canSeeSalePrice, canEditPrice, canPrint, isGrouped, onRelatedSaved, onCopyRequested, focusResults, canSeeInactive, onBusinessStatusSaved, canDelete, onProductDeleted,
+  id, product, catalog, forecastAvailable = false, canSeeLedger, trialGoodsActions, canSeeReceipts, canSeeSuppliers, canManageUnits, canWrite, canCreate, canSeeSalePrice, canEditPrice, canPrint, isGrouped, onRelatedSaved, onCopyRequested, focusResults, canSeeInactive, onBusinessStatusSaved, canDelete, onProductDeleted,
 }: ProductDetailsProps) {
   const [tab, setTab] = useState<DetailTab>('info');
   const loadRelated = isGrouped ? catalog.relatedSkus : undefined;
@@ -170,6 +172,7 @@ export function ProductDetails({
             )}
           </>
         ) : <p>Chưa có mô tả hoặc ghi chú.</p>)}
+        {forecastAvailable && (tab === 'ledger' || tab === 'stock') && <ForecastPreview catalog={catalog} productId={product.id} />}
         {tab === 'ledger' && <LedgerEntries canExport={trialGoodsActions} canSeeCost={canManageUnits} canPrint={canPrint} canSeeReceipts={canSeeReceipts} catalog={catalog} productId={product.id} sku={product.sku} />}
         {tab === 'related' && loadRelated && (
           <>

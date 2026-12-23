@@ -25,7 +25,13 @@ export function isStockThreshold(value: string) {
 
 export type FilterOption = NonNullable<ProductCatalogPage['filterOptions']>[number];
 export type CatalogSelection = Partial<Record<FilterOption['key'], string[]>>;
+export type StockForecast = components['schemas']['StockForecast'];
+export type ForecastPreset = NonNullable<NonNullable<import('@mya/api-client').paths['/api/v1/product-catalog']['get']['parameters']['query']>['forecastPreset']>;
 export type ProductCatalogQuery = CatalogSelection & {
+  includeForecast?: true;
+  forecastPreset?: ForecastPreset;
+  forecastFrom?: string;
+  forecastTo?: string;
   includeFilters?: true;
   includePrimaryImage?: true;
   q: string;
@@ -96,6 +102,7 @@ export type ProductCatalog = {
   update?: (productId: string, input: ProductUpdateInput) => Promise<CatalogProduct>;
   readNotes?: (productId: string, signal?: AbortSignal) => Promise<ProductNotes>;
   saveNotes?: (productId: string, input: ProductNotesInput) => Promise<ProductNotes>;
+  readForecast?: (productId:string, signal:AbortSignal) => Promise<StockForecast>;
   ledger: (productId: string) => Promise<StockMovement[]>;
   previewFacets?: readonly ProductFacet[];
 };
@@ -167,6 +174,11 @@ export const productCatalog: ProductCatalog = {
       params: { path: { id } }, body: { starred },
     });
     if (!data) throw new Error(error?.detail ?? 'Không cập nhật được SKU đã đánh dấu sao.');
+    return data;
+  },
+  async readForecast(id,signal) {
+    const {data,error}=await api.GET('/api/v1/products/{id}/forecast',{params:{path:{id}},signal});
+    if(!data)throw new Error(error?.detail ?? 'Không tải được dự báo tồn kho.');
     return data;
   },
   async ledger(id) {

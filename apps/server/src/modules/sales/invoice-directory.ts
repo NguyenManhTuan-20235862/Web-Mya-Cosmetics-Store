@@ -6,16 +6,16 @@ import {Problem} from '../../platform/problem.js';
 export const searchTerm=z.string().trim().max(100).refine(value=>!/[\p{Cc}\p{Cs}]/u.test(value));
 const term=searchTerm.optional();
 export const invoiceQuery=z.strictObject({
-  code:term,bookingCode:term,product:term,customer:term,createdBy:z.uuid().optional(),
+  sellerId:z.uuid().optional(),code:term,bookingCode:term,product:term,customer:term,createdBy:z.uuid().optional(),
   from:z.iso.date().optional(),to:z.iso.date().optional(),page:z.coerce.number().int().min(1).max(10000).default(1),
   pageSize:z.enum(['10','20','50','100']).default('20').transform(Number),
 }).refine(q=>!(q.from&&q.to&&q.from>q.to));
 const fold=(x:RawBuilder<unknown>)=>sql`lower(translate(normalize(coalesce(${x},''),NFD),${'Đđ\u0300\u0301\u0302\u0303\u0306\u0309\u031b\u0323'},'Dd'))`;
 export const matches=(x:RawBuilder<unknown>,q:string)=>sql`strpos(${fold(x)},${fold(sql`${q}::text`)})>0`;
-type Head={id:string;code:string;warehouseId:string;createdBy:string;completedAt:Date;totalVnd:string;
+type Head={sellerId:string|null;sellerName:string|null;id:string;code:string;warehouseId:string;createdBy:string;completedAt:Date;totalVnd:string;
   customerId:string|null;customerCode:string|null;customerName:string|null;bookingCode:string|null};
 type Line={id:string;productId:string;sku:string;name:string;unitName:string;factor:number;quantity:number;quantityBase:number;unitPriceVnd:string;netVnd:string};
-const head=sql`i.id,i.code,i.warehouse_id as "warehouseId",i.created_by as "createdBy",i.completed_at as "completedAt",
+const head=sql`i.seller_id as "sellerId",i.seller_name as "sellerName",i.id,i.code,i.warehouse_id as "warehouseId",i.created_by as "createdBy",i.completed_at as "completedAt",
   i.total_vnd::text as "totalVnd",i.customer_id as "customerId",i.customer_snapshot->>'code' as "customerCode",
   i.customer_snapshot->>'name' as "customerName",b.code as "bookingCode"`;
 const source=sql`from sales_pos_invoices i left join lateral (
@@ -31,6 +31,7 @@ export async function listInvoices(db:Kysely<Schema>,q:z.infer<typeof invoiceQue
       and (${before}::timestamptz is null or i.completed_at<${before})
       and (${ownerId??null}::uuid is null or i.created_by=${ownerId??null})
       and (${q.createdBy??null}::uuid is null or i.created_by=${q.createdBy??null})
+      and (${q.sellerId??null}::uuid is null or i.seller_id=${q.sellerId??null})
       and ${q.code?matches(sql`i.code`,q.code):sql`true`}
       and ${q.bookingCode?matches(sql`b.code`,q.bookingCode):sql`true`}
       and ${q.customer?sql`(${matches(sql`i.customer_snapshot->>'name'`,q.customer)} or ${matches(sql`i.customer_snapshot->>'code'`,q.customer)})`:sql`true`}

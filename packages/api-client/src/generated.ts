@@ -4,6 +4,258 @@
  */
 
 export interface paths {
+    "/api/v1/sellers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Danh mục người bán, gồm người nghỉ cho lọc lịch sử */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            name: string;
+                            code: string | null;
+                            active: boolean;
+                            isMe: boolean;
+                        }[];
+                    };
+                };
+                /** @description Không có quyền hoặc dữ liệu không hợp lệ */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/bookings/{id}/seller": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Admin sửa người bán, ghi audit */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        sellerId: string;
+                        /** Format: uuid */
+                        expectedSellerId: string | null;
+                        reason: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            sellerId: string;
+                            sellerName: string | null;
+                        };
+                    };
+                };
+                /** @description Không có quyền hoặc dữ liệu không hợp lệ */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/api/v1/invoices/{id}/seller": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Admin sửa người bán, ghi audit */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        sellerId: string;
+                        /** Format: uuid */
+                        expectedSellerId: string | null;
+                        reason: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            sellerId: string;
+                            sellerName: string | null;
+                        };
+                    };
+                };
+                /** @description Không có quyền hoặc dữ liệu không hợp lệ */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/api/v1/delivery-invoices/{id}/seller": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Admin sửa người bán, ghi audit */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        sellerId: string;
+                        /** Format: uuid */
+                        expectedSellerId: string | null;
+                        reason: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            sellerId: string;
+                            sellerName: string | null;
+                        };
+                    };
+                };
+                /** @description Không có quyền hoặc dữ liệu không hợp lệ */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/api/v1/dashboard/inventory": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Inventory totals; product.view, Admin-only value */
+        get: operations["dashboardInventory"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/cashbook/categories": {
         parameters: {
             query?: never;
@@ -5019,6 +5271,7 @@ export interface paths {
                     to?: string;
                     page?: number;
                     pageSize?: "10" | "20" | "50" | "100";
+                    sellerId?: string;
                 };
                 header?: never;
                 path?: never;
@@ -10370,6 +10623,72 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/products/{id}/forecast": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Stockout estimate from verified completed sales and returns in the last 30 completed Vietnam calendar days. Requires product.view. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        "Cache-Control"?: string;
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StockForecast"];
+                    };
+                };
+                /** @description Cần đăng nhập */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Không đủ quyền */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Problem */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/product-catalog": {
         parameters: {
             query?: never;
@@ -10420,6 +10739,10 @@ export interface paths {
                     starredOnly?: true;
                     page?: number;
                     pageSize?: 10 | 20 | 50 | 100;
+                    includeForecast?: true;
+                    forecastPreset?: "all" | "tomorrow" | "day-after-tomorrow" | "next-3-days" | "next-5-days" | "next-7-days" | "this-week" | "next-week" | "next-2-weeks" | "this-month" | "next-month" | "next-30-days" | "next-2-months" | "next-3-months" | "custom";
+                    forecastFrom?: string;
+                    forecastTo?: string;
                 };
                 header?: never;
                 path?: never;
@@ -12486,16 +12809,20 @@ export interface components {
             items: {
                 id: string;
                 /** @enum {string} */
-                kind: "INVOICE" | "RETURN" | "RECEIPT" | "REFUND";
+                kind: "INVOICE" | "RETURN" | "RECEIPT" | "REFUND" | "DELIVERY" | "DELIVERY_RECEIPT" | "DELIVERY_RETURN" | "DELIVERY_REFUND";
                 code: string;
                 actor: string;
+                /** Format: uuid */
+                employeeId?: string | null;
+                /** Format: uuid */
+                shipmentId?: string | null;
                 /** Format: date-time */
                 at: string;
             }[];
         };
         DashboardRanking: {
             /** @enum {string} */
-            scope: "DIRECT_POS_FIXTURE";
+            scope: "POS_AND_DELIVERY_FIXTURE";
             available: boolean;
             items: {
                 key: string;
@@ -12665,6 +12992,9 @@ export interface components {
             customerName: string | null;
             returnValueVnd: string;
             paidRefundVnd: string | null;
+            /** Format: uuid */
+            sellerId: string | null;
+            sellerName: string | null;
         };
         SalesReturnDetail: components["schemas"]["SalesReturnHead"] & {
             hasPosting: boolean;
@@ -13004,6 +13334,8 @@ export interface components {
                 discount?: components["schemas"]["SalesDiscountRule"];
             }[];
             documentDiscount?: components["schemas"]["SalesDiscountRule"];
+            /** Format: uuid */
+            sellerId?: string;
         };
         BookingListItem: {
             documentDiscount?: components["schemas"]["SalesDiscountRule"];
@@ -13057,6 +13389,9 @@ export interface components {
                 netVnd?: string;
             }[];
             canConvertDelivery?: boolean;
+            /** Format: uuid */
+            sellerId: string | null;
+            sellerName: string | null;
         };
         StocktakeItem: {
             /** Format: uuid */
@@ -13879,6 +14214,18 @@ export interface components {
             name: string;
             baseUnit: components["schemas"]["Product"]["baseUnit"];
         };
+        StockForecast: {
+            /** @enum {string} */
+            kind: "unknown";
+            /** @enum {string} */
+            reason: "stock-unavailable" | "history-incomplete" | "no-net-sales";
+        } | {
+            /** @enum {string} */
+            kind: "estimated";
+            days: string;
+            /** Format: date */
+            date: string | null;
+        };
         Product: {
             /** @description Tổng Khách đặt theo ĐVT cơ bản; bỏ khi thiếu quyền hoặc nguồn. */
             bookedQuantity?: string;
@@ -13933,6 +14280,7 @@ export interface components {
              * @description Thời điểm tạo từng SKU, trả trong danh sách theo nhóm.
              */
             createdOn?: string;
+            forecast?: components["schemas"]["StockForecast"];
         };
         /** Format: int32 */
         ProductStockThreshold: number;
@@ -14391,6 +14739,11 @@ export interface components {
             totalSkus: number;
             /** @enum {boolean} */
             bookingDemandAvailable?: true;
+            /**
+             * @description Chỉ có khi lịch sử bán và trả đủ 30 ngày đã được xác nhận; thiếu trường này thì giao diện ẩn dự kiến hết hàng.
+             * @enum {boolean}
+             */
+            forecastAvailable?: true;
             /** @description Tồn kho của tất cả SKU sau khi lọc, trước khi phân trang. */
             stockSummary?: {
                 /** @description Tổng theo đơn vị cơ bản, sắp theo tên đơn vị rồi ID. */
@@ -14642,6 +14995,45 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    dashboardInventory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        inStock: number;
+                        lowStock: number;
+                        zeroStock: number;
+                        negative: number;
+                        quantity: string;
+                        valueVnd: string | null;
+                        canSeeValue: boolean;
+                        /** Format: date-time */
+                        asOf: string;
+                    };
+                };
+            };
+            /** @description Không có quyền, nguồn chưa bật hoặc yêu cầu lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     cashCategories: {
         parameters: {
             query?: never;
@@ -15434,6 +15826,8 @@ export interface operations {
                         state?: "PENDING" | "PICKING" | "PICKUP_RETRY" | "PICKED_UP" | "IN_TRANSIT" | "DELIVERY_RETRY" | "DELIVERED" | "RETURN_PENDING" | "RETURNING" | "RETURN_RETRY" | "RETURNED" | "CANCELLED";
                         from?: string;
                         to?: string;
+                        /** Format: uuid */
+                        sellerId?: string;
                     };
                 };
             };
@@ -15878,6 +16272,8 @@ export interface operations {
                     }[];
                     /** @enum {boolean} */
                     confirmedReceived?: true;
+                    /** Format: uuid */
+                    sellerId?: string;
                 };
             };
         };
@@ -15918,6 +16314,7 @@ export interface operations {
                 to?: string;
                 page?: number;
                 pageSize?: 10 | 20 | 50 | 100;
+                sellerId?: string;
             };
             header?: never;
             path?: never;
@@ -15949,6 +16346,9 @@ export interface operations {
                             /** Format: uuid */
                             assigneeId: string | null;
                             assigneeName: string | null;
+                            /** Format: uuid */
+                            sellerId: string | null;
+                            sellerName: string | null;
                         }[];
                         total: number;
                         page: number;
@@ -16068,6 +16468,9 @@ export interface operations {
                             amountVnd: string;
                             receiptCode: string;
                         }[];
+                        /** Format: uuid */
+                        sellerId: string | null;
+                        sellerName: string | null;
                     };
                 };
             };
@@ -16120,6 +16523,8 @@ export interface operations {
                     /** @enum {boolean} */
                     allowReceivable?: true;
                     documentDiscount?: components["schemas"]["SalesDiscountRule"];
+                    /** Format: uuid */
+                    sellerId?: string;
                 };
             };
         };
@@ -16290,6 +16695,7 @@ export interface operations {
                 to?: string;
                 page?: number;
                 pageSize?: 10 | 20 | 50 | 100;
+                sellerId?: string;
             };
             header?: never;
             path?: never;
@@ -16825,6 +17231,7 @@ export interface operations {
                 to?: string;
                 page?: number;
                 pageSize?: 10 | 20 | 50 | 100;
+                sellerId?: string;
             };
             header?: never;
             path?: never;
@@ -16857,6 +17264,9 @@ export interface operations {
                             totalVnd: string;
                             /** @enum {string} */
                             status: "COMPLETED";
+                            /** Format: uuid */
+                            sellerId: string | null;
+                            sellerName: string | null;
                         }[];
                         page: number;
                         pageSize: number;
@@ -16958,6 +17368,9 @@ export interface operations {
                             address: string | null;
                             phone: string | null;
                         } | null;
+                        /** Format: uuid */
+                        sellerId: string | null;
+                        sellerName: string | null;
                     };
                 };
             };

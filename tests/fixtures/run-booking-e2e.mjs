@@ -67,9 +67,9 @@ try {
   const exitCode = await finish(start('.', ['node_modules/@playwright/test/cli.js', 'test', '--config', 'playwright.booking.config.ts']));
   if (exitCode !== 0) throw Error('Booking browser tests failed');
   const { stats } = JSON.parse(readFileSync(report, 'utf8'));
-  if (stats.expected !== 5 || stats.skipped !== 0 || stats.unexpected !== 0 || stats.flaky !== 0)
-    throw Error('Booking fixture must prove all five tests without skipped/flaky results');
-  console.log('Booking browser fixture: 5/5 passed, 0 skipped');
+  if (stats.expected !== 6 || stats.skipped !== 0 || stats.unexpected !== 0 || stats.flaky !== 0)
+    throw Error('Booking fixture must prove all six tests without skipped/flaky results');
+  console.log('Booking browser fixture: 6/6 passed, 0 skipped');
 } finally {
   for (const p of servers) if (p.exitCode === null) p.kill();
 }

@@ -10,6 +10,11 @@
     }
   ],
   "paths": {
+    "/api/v1/sellers": {"get":{"summary":"Danh mục người bán, gồm người nghỉ cho lọc lịch sử","responses":{"200":{"description":"Thành công","content":{"application/json":{"schema":{"type":"array","items":{"type":"object","properties":{"id":{"type":"string","format":"uuid"},"name":{"type":"string"},"code":{"type":"string","nullable":true},"active":{"type":"boolean"},"isMe":{"type":"boolean"}},"required":["id","name","code","active","isMe"],"additionalProperties":false}}}}},"default":{"description":"Không có quyền hoặc dữ liệu không hợp lệ","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}}}}},
+    "/api/v1/bookings/{id}/seller": {"patch":{"summary":"Admin sửa người bán, ghi audit","parameters":[{"name":"id","in":"path","required":true,"schema":{"type":"string","format":"uuid"}}],"requestBody":{"required":true,"content":{"application/json":{"schema":{"type":"object","properties":{"sellerId":{"type":"string","format":"uuid"},"expectedSellerId":{"type":"string","format":"uuid","nullable":true},"reason":{"type":"string"}},"required":["sellerId","expectedSellerId","reason"],"additionalProperties":false}}}},"responses":{"200":{"description":"Thành công","content":{"application/json":{"schema":{"type":"object","properties":{"sellerId":{"type":"string","format":"uuid"},"sellerName":{"type":"string","nullable":true}},"required":["sellerId","sellerName"],"additionalProperties":false}}}},"default":{"description":"Không có quyền hoặc dữ liệu không hợp lệ","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}}}}},
+    "/api/v1/invoices/{id}/seller": {"patch":{"summary":"Admin sửa người bán, ghi audit","parameters":[{"name":"id","in":"path","required":true,"schema":{"type":"string","format":"uuid"}}],"requestBody":{"required":true,"content":{"application/json":{"schema":{"type":"object","properties":{"sellerId":{"type":"string","format":"uuid"},"expectedSellerId":{"type":"string","format":"uuid","nullable":true},"reason":{"type":"string"}},"required":["sellerId","expectedSellerId","reason"],"additionalProperties":false}}}},"responses":{"200":{"description":"Thành công","content":{"application/json":{"schema":{"type":"object","properties":{"sellerId":{"type":"string","format":"uuid"},"sellerName":{"type":"string","nullable":true}},"required":["sellerId","sellerName"],"additionalProperties":false}}}},"default":{"description":"Không có quyền hoặc dữ liệu không hợp lệ","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}}}}},
+    "/api/v1/delivery-invoices/{id}/seller": {"patch":{"summary":"Admin sửa người bán, ghi audit","parameters":[{"name":"id","in":"path","required":true,"schema":{"type":"string","format":"uuid"}}],"requestBody":{"required":true,"content":{"application/json":{"schema":{"type":"object","properties":{"sellerId":{"type":"string","format":"uuid"},"expectedSellerId":{"type":"string","format":"uuid","nullable":true},"reason":{"type":"string"}},"required":["sellerId","expectedSellerId","reason"],"additionalProperties":false}}}},"responses":{"200":{"description":"Thành công","content":{"application/json":{"schema":{"type":"object","properties":{"sellerId":{"type":"string","format":"uuid"},"sellerName":{"type":"string","nullable":true}},"required":["sellerId","sellerName"],"additionalProperties":false}}}},"default":{"description":"Không có quyền hoặc dữ liệu không hợp lệ","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}}}}},
+    "/api/v1/dashboard/inventory": {"get":{"operationId":"dashboardInventory","summary":"Inventory totals; product.view, Admin-only value","responses":{"200":{"description":"OK","content":{"application/json":{"schema":{"type":"object","properties":{"inStock":{"type":"integer"},"lowStock":{"type":"integer"},"zeroStock":{"type":"integer"},"negative":{"type":"integer"},"quantity":{"type":"string"},"valueVnd":{"type":"string","nullable":true},"canSeeValue":{"type":"boolean"},"asOf":{"type":"string","format":"date-time"}},"required":["inStock","lowStock","zeroStock","negative","quantity","valueVnd","canSeeValue","asOf"],"additionalProperties":false}}}},"default":{"description":"Không có quyền, nguồn chưa bật hoặc yêu cầu lỗi","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}}}}},
     "/api/v1/cashbook/categories": {"get":{"operationId":"cashCategories","responses":{"200":{"description":"OK","content":{"application/json":{"schema":{"type":"object","properties":{"items":{"type":"array","items":{"type":"object","properties":{"id":{"type":"string"},"name":{"type":"string"},"direction":{"type":"string","enum":["receipt","expense"]},"active":{"type":"boolean"},"system":{"type":"boolean"},"accounted":{"type":"boolean"},"manual":{"type":"boolean"}},"required":["id","name","direction","active","system","accounted","manual"],"additionalProperties":false}}},"required":["items"],"additionalProperties":false}}}},"default":{"description":"Từ chối, không bật hoặc dữ liệu không hợp lệ","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}}}},"post":{"operationId":"createCashCategory","requestBody":{"required":true,"content":{"application/json":{"schema":{"type":"object","properties":{"requestId":{"type":"string","format":"uuid"},"name":{"type":"string"},"direction":{"type":"string","enum":["receipt","expense"]},"accounted":{"type":"boolean"}},"required":["requestId","name","direction","accounted"],"additionalProperties":false}}}},"responses":{"201":{"description":"OK","content":{"application/json":{"schema":{"type":"object","properties":{"id":{"type":"string"},"name":{"type":"string"},"direction":{"type":"string","enum":["receipt","expense"]},"active":{"type":"boolean"},"system":{"type":"boolean"},"accounted":{"type":"boolean"},"manual":{"type":"boolean"}},"required":["id","name","direction","active","system","accounted","manual"],"additionalProperties":false}}}},"default":{"description":"Từ chối, không bật hoặc dữ liệu không hợp lệ","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}}}}},
     "/api/v1/cashbook/categories/{id}/disable": {"post":{"operationId":"disableCashCategory","parameters":[{"name":"id","in":"path","required":true,"schema":{"type":"string"}}],"requestBody":{"required":true,"content":{"application/json":{"schema":{"type":"object","properties":{"requestId":{"type":"string","format":"uuid"},"confirmed":{"type":"boolean","enum":[true]}},"required":["requestId","confirmed"],"additionalProperties":false}}}},"responses":{"200":{"description":"OK","content":{"application/json":{"schema":{"type":"object","properties":{"id":{"type":"string"},"name":{"type":"string"},"direction":{"type":"string","enum":["receipt","expense"]},"active":{"type":"boolean"},"system":{"type":"boolean"},"accounted":{"type":"boolean"},"manual":{"type":"boolean"}},"required":["id","name","direction","active","system","accounted","manual"],"additionalProperties":false}}}},"default":{"description":"Từ chối, không bật hoặc dữ liệu không hợp lệ","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}}}}},
     "/api/v1/cashbook/vouchers/export": {"post":{"operationId":"cashVoucherExport","requestBody":{"required":true,"content":{"application/json":{"schema":{"oneOf":[{"type":"object","properties":{"scope":{"type":"string","enum":["selected"]},"format":{"type":"string","enum":["xlsx","csv"]},"ids":{"type":"array","items":{"type":"string","format":"uuid"},"minItems":1,"maxItems":5000}},"required":["scope","format","ids"],"additionalProperties":false},{"type":"object","properties":{"scope":{"type":"string","enum":["filtered"]},"format":{"type":"string","enum":["xlsx","csv"]},"filters":{"type":"object","properties":{"accountId":{"type":"string","format":"uuid"},"q":{"type":"string"},"direction":{"type":"string","enum":["receipt","expense"]},"from":{"type":"string","format":"date"},"to":{"type":"string","format":"date"},"categories":{"type":"string"}},"required":[],"additionalProperties":false}},"required":["scope","format","filters"],"additionalProperties":false}]}}}},"responses":{"200":{"description":"OK","content":{"text/csv":{"schema":{"type":"string","format":"binary"}},"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet":{"schema":{"type":"string","format":"binary"}}}},"default":{"description":"Từ chối, không bật hoặc dữ liệu không hợp lệ","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}}}}},
@@ -25,7 +30,7 @@
     "/api/v1/customers/{id}/debt/adjustments": {"post":{"summary":"Công nợ khách hàng (Admin, kiểm Origin, môi trường thử cô lập)","parameters":[{"name":"id","in":"path","required":true,"schema":{"type":"string","format":"uuid"}}],"requestBody":{"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/CustomerDebtAdjustInput"}}}},"responses":{"201":{"description":"Thành công","content":{"application/json":{"schema":{"$ref":"#/components/schemas/CustomerDebtAdjustResult"}}}},"default":{"description":"Không có quyền hoặc dữ liệu không hợp lệ","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}}}}},
     "/api/v1/shipment-assignees": {"get":{"operationId":"shipmentAssignees","parameters":[{"name":"q","in":"query","required":false,"schema":{"type":"string"}}],"responses":{"200":{"description":"OK","content":{"application/json":{"schema":{"type":"object","properties":{"items":{"type":"array","items":{"type":"object","properties":{"id":{"type":"string","format":"uuid"},"name":{"type":"string"},"code":{"type":"string","nullable":true}},"required":["id","name","code"],"additionalProperties":false}},"truncated":{"type":"boolean"}},"required":["items","truncated"],"additionalProperties":false}}}},"default":{"description":"Problem","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}}}}},
     "/api/v1/shipments/{id}/assignment": {"post":{"operationId":"assignShipment","parameters":[{"name":"id","in":"path","required":true,"schema":{"type":"string","format":"uuid"}}],"requestBody":{"required":true,"content":{"application/json":{"schema":{"type":"object","properties":{"requestId":{"type":"string","format":"uuid"},"expectedVersion":{"type":"integer","minimum":1,"maximum":2147483646},"assigneeId":{"type":"string","format":"uuid","nullable":true}},"required":["requestId","expectedVersion","assigneeId"],"additionalProperties":false}}}},"responses":{"200":{"description":"OK","content":{"application/json":{"schema":{"type":"object","properties":{"id":{"type":"string","format":"uuid"},"version":{"type":"integer"},"assigneeId":{"type":"string","format":"uuid","nullable":true},"assigneeName":{"type":"string","nullable":true}},"required":["id","version","assigneeId","assigneeName"],"additionalProperties":false}}}},"default":{"description":"Problem","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}}}}},
-    "/api/v1/shipments/export": {"post":{"operationId":"shipmentExport","requestBody":{"required":true,"content":{"application/json":{"schema":{"oneOf":[{"type":"object","properties":{"format":{"type":"string","enum":["xlsx","csv"]},"scope":{"type":"string","enum":["selected"]},"ids":{"type":"array","items":{"type":"string","format":"uuid"},"minItems":1,"maxItems":5000,"uniqueItems":true}},"required":["format","scope","ids"],"additionalProperties":false},{"type":"object","properties":{"format":{"type":"string","enum":["xlsx","csv"]},"scope":{"type":"string","enum":["filtered"]},"filters":{"type":"object","properties":{"q":{"type":"string"},"state":{"type":"string","enum":["PENDING","PICKING","PICKUP_RETRY","PICKED_UP","IN_TRANSIT","DELIVERY_RETRY","DELIVERED","RETURN_PENDING","RETURNING","RETURN_RETRY","RETURNED","CANCELLED"]},"from":{"type":"string"},"to":{"type":"string"}},"required":[],"additionalProperties":false}},"required":["format","scope","filters"],"additionalProperties":false}]}}}},"responses":{"200":{"description":"OK","content":{"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet":{"schema":{"type":"string","format":"binary"}},"text/csv":{"schema":{"type":"string","format":"binary"}}}},"default":{"description":"Problem","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}}}}},
+    "/api/v1/shipments/export": {"post":{"operationId":"shipmentExport","requestBody":{"required":true,"content":{"application/json":{"schema":{"oneOf":[{"type":"object","properties":{"format":{"type":"string","enum":["xlsx","csv"]},"scope":{"type":"string","enum":["selected"]},"ids":{"type":"array","items":{"type":"string","format":"uuid"},"minItems":1,"maxItems":5000,"uniqueItems":true}},"required":["format","scope","ids"],"additionalProperties":false},{"type":"object","properties":{"format":{"type":"string","enum":["xlsx","csv"]},"scope":{"type":"string","enum":["filtered"]},"filters":{"type":"object","properties":{"q":{"type":"string"},"state":{"type":"string","enum":["PENDING","PICKING","PICKUP_RETRY","PICKED_UP","IN_TRANSIT","DELIVERY_RETRY","DELIVERED","RETURN_PENDING","RETURNING","RETURN_RETRY","RETURNED","CANCELLED"]},"from":{"type":"string"},"to":{"type":"string"},"sellerId":{"type":"string","format":"uuid"}},"required":[],"additionalProperties":false}},"required":["format","scope","filters"],"additionalProperties":false}]}}}},"responses":{"200":{"description":"OK","content":{"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet":{"schema":{"type":"string","format":"binary"}},"text/csv":{"schema":{"type":"string","format":"binary"}}}},"default":{"description":"Problem","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}}}}},
     "/api/v1/print-documents/source/{kind}/{sourceId}": {
       "get": {
         "summary": "Bản in đã chốt của chứng từ (Admin hoặc Staff có quyền in hóa đơn POS được xem, môi trường thử)",
@@ -1089,6 +1094,10 @@
                     "enum": [
                       true
                     ]
+                  },
+                  "sellerId": {
+                    "type": "string",
+                    "format": "uuid"
                   }
                 },
                 "required": [
@@ -1220,6 +1229,14 @@
                 100
               ]
             }
+          },
+          {
+            "name": "sellerId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
           }
         ],
         "responses": {
@@ -1290,6 +1307,15 @@
                           "assigneeName": {
                             "type": "string",
                             "nullable": true
+                          },
+                          "sellerId": {
+                            "type": "string",
+                            "format": "uuid",
+                            "nullable": true
+                          },
+                          "sellerName": {
+                            "type": "string",
+                            "nullable": true
                           }
                         },
                         "required": [
@@ -1302,7 +1328,9 @@
                           "createdAt",
                           "version",
                           "assigneeId",
-                          "assigneeName"
+                          "assigneeName",
+                          "sellerId",
+                          "sellerName"
                         ],
                         "additionalProperties": false
                       }
@@ -1578,8 +1606,12 @@
                       "type": "string",
                       "pattern": "^(0|[1-9][0-9]{0,17})$"
                     },
-                    "carrierShortfallVnd": {"type":"string"},
-                    "carrierDebtVnd": {"type":"string"},
+                    "carrierShortfallVnd": {
+                      "type": "string"
+                    },
+                    "carrierDebtVnd": {
+                      "type": "string"
+                    },
                     "codRemainingVnd": {
                       "type": "string",
                       "pattern": "^(0|[1-9][0-9]{0,17})$"
@@ -1701,6 +1733,15 @@
                           }
                         }
                       }
+                    },
+                    "sellerId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "nullable": true
+                    },
+                    "sellerName": {
+                      "type": "string",
+                      "nullable": true
                     }
                   },
                   "required": [
@@ -1730,7 +1771,9 @@
                     "returnItems",
                     "assigneeId",
                     "assigneeName",
-                    "assignmentHistory"
+                    "assignmentHistory",
+                    "sellerId",
+                    "sellerName"
                   ],
                   "additionalProperties": false
                 }
@@ -1855,6 +1898,10 @@
                   },
                   "documentDiscount": {
                     "$ref": "#/components/schemas/SalesDiscountRule"
+                  },
+                  "sellerId": {
+                    "type": "string",
+                    "format": "uuid"
                   }
                 },
                 "additionalProperties": false
@@ -2415,6 +2462,14 @@
                 50,
                 100
               ]
+            }
+          },
+          {
+            "name": "sellerId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
             }
           }
         ],
@@ -3062,6 +3117,14 @@
                 100
               ]
             }
+          },
+          {
+            "name": "sellerId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
           }
         ],
         "responses": {
@@ -3093,7 +3156,9 @@
                           "customerName",
                           "bookingCode",
                           "totalVnd",
-                          "status"
+                          "status",
+                          "sellerId",
+                          "sellerName"
                         ],
                         "properties": {
                           "id": {
@@ -3140,6 +3205,15 @@
                             "enum": [
                               "COMPLETED"
                             ]
+                          },
+                          "sellerId": {
+                            "type": "string",
+                            "format": "uuid",
+                            "nullable": true
+                          },
+                          "sellerName": {
+                            "type": "string",
+                            "nullable": true
                           }
                         }
                       }
@@ -3238,7 +3312,9 @@
                     "lines",
                     "priceListName",
                     "receivableVnd",
-                    "store"
+                    "store",
+                    "sellerId",
+                    "sellerName"
                   ],
                   "properties": {
                     "id": {
@@ -3367,6 +3443,15 @@
                         }
                       },
                       "additionalProperties": false,
+                      "nullable": true
+                    },
+                    "sellerId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "nullable": true
+                    },
+                    "sellerName": {
+                      "type": "string",
                       "nullable": true
                     }
                   }
@@ -3865,12 +3950,79 @@
         "summary": "Danh sách phiếu đặt local/thử theo quyền và phạm vi phiếu",
         "description": "Tìm mã phiếu, mã đơn web, hàng hóa và mã/tên khách khi có quyền. Không tìm theo điện thoại. Ngày tính theo giờ Việt Nam. Kết quả sắp xếp mới nhất trước.",
         "parameters": [
-          {"in":"query","name":"q","schema":{"type":"string","maxLength":100}},
-          {"in":"query","name":"status","schema":{"type":"array","maxItems":4,"items":{"type":"string","enum":["DRAFT","OPEN","CANCELLED","COMPLETED"]}}},
-          {"in":"query","name":"from","schema":{"type":"string","format":"date"}},
-          {"in":"query","name":"to","schema":{"type":"string","format":"date"}},
-          {"in":"query","name":"page","schema":{"type":"integer","minimum":1,"maximum":10000,"default":1}},
-          {"in":"query","name":"pageSize","schema":{"type":"string","enum":["10","20","50","100"],"default":"20"}}
+          {
+            "in": "query",
+            "name": "q",
+            "schema": {
+              "type": "string",
+              "maxLength": 100
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "schema": {
+              "type": "array",
+              "maxItems": 4,
+              "items": {
+                "type": "string",
+                "enum": [
+                  "DRAFT",
+                  "OPEN",
+                  "CANCELLED",
+                  "COMPLETED"
+                ]
+              }
+            }
+          },
+          {
+            "in": "query",
+            "name": "from",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10000,
+              "default": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "pageSize",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "10",
+                "20",
+                "50",
+                "100"
+              ],
+              "default": "20"
+            }
+          },
+          {
+            "name": "sellerId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
         ],
         "responses": {
           "200": {
@@ -3889,15 +4041,32 @@
                         "$ref": "#/components/schemas/BookingListItem"
                       }
                     },
-                    "page":{"type":"integer"},
-                    "pageSize":{"type":"integer"},
-                    "hasNext":{"type":"boolean"},
+                    "page": {
+                      "type": "integer"
+                    },
+                    "pageSize": {
+                      "type": "integer"
+                    },
+                    "hasNext": {
+                      "type": "boolean"
+                    },
                     "cashWarehouses": {
                       "type": "array",
                       "items": {
                         "type": "object",
-                        "required": ["id", "name"],
-                        "properties": {"id": {"type": "string", "format": "uuid"}, "name": {"type": "string"}}
+                        "required": [
+                          "id",
+                          "name"
+                        ],
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "name": {
+                            "type": "string"
+                          }
+                        }
                       }
                     }
                   }
@@ -7401,19 +7570,202 @@
         }
       }
     },
+    "/api/v1/products/{id}/forecast": {
+      "get": {
+        "description": "Stockout estimate from verified completed sales and returns in the last 30 completed Vietnam calendar days. Requires product.view.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Cần đăng nhập",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không đủ quyền",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "200": {
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StockForecast"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/product-catalog": {
       "get": {
         "summary": "Danh sách nhóm hàng và SKU theo trang",
         "parameters": [
-          {"in":"query","name":"businessStatus","schema":{"type":"string","enum":["active","inactive","all"]},"description":"Mặc định đang kinh doanh. Cần product.inactive.view để chọn inactive hoặc all. Khi bỏ qua tham số, ADMIN rà đơn vị chưa gán vẫn thấy cả SKU ngừng."},
-          {"in":"query","name":"directSale","schema":{"type":"string","enum":["yes","no"]},"description":"Bán trực tiếp theo cờ của đơn vị cơ bản. Bỏ qua để lấy cả SKU chưa gán đơn vị."},
-          {"in":"query","name":"includePrimaryImage","schema":{"type":"boolean","enum":[true]},"description":"Chỉ kèm ID ảnh đầu của mỗi SKU trên trang. Xem tệp vẫn cần quyền xem hàng hóa."},
-          {"in":"query","name":"includeFilters","schema":{"type":"boolean","enum":[true]},"description":"product.view. Trả lựa chọn lọc và số SKU theo các điều kiện khác."},
-          {"in":"query","name":"categoryId","style":"form","explode":true,"schema":{"type":"array","minItems":1,"maxItems":100,"items":{"type":"string","format":"uuid"}},"description":"Lặp tham số để chọn nhiều giá trị. Nhóm hàng gồm cả nhóm con."},
-          {"in":"query","name":"brandId","style":"form","explode":true,"schema":{"type":"array","minItems":1,"maxItems":100,"items":{"type":"string","format":"uuid"}},"description":"Lặp tham số để chọn nhiều giá trị. Nhóm hàng gồm cả nhóm con."},
-          {"in":"query","name":"locationId","style":"form","explode":true,"schema":{"type":"array","minItems":1,"maxItems":100,"items":{"type":"string","format":"uuid"}},"description":"Lặp tham số để chọn nhiều giá trị. Nhóm hàng gồm cả nhóm con."},
-          {"in":"query","name":"supplierId","style":"form","explode":true,"schema":{"type":"array","minItems":1,"maxItems":100,"items":{"type":"string","format":"uuid"}},"description":"Lặp tham số để chọn nhiều giá trị. Nhóm hàng gồm cả nhóm con."},
-          {"in":"query","name":"attributeValue","style":"form","explode":true,"schema":{"type":"array","minItems":1,"maxItems":100,"items":{"type":"string","maxLength":137}},"description":"UUID thuộc tính, dấu hai chấm, giá trị. Các thuộc tính phải khớp cùng SKU."},
+          {
+            "in": "query",
+            "name": "businessStatus",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "active",
+                "inactive",
+                "all"
+              ]
+            },
+            "description": "Mặc định đang kinh doanh. Cần product.inactive.view để chọn inactive hoặc all. Khi bỏ qua tham số, ADMIN rà đơn vị chưa gán vẫn thấy cả SKU ngừng."
+          },
+          {
+            "in": "query",
+            "name": "directSale",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "yes",
+                "no"
+              ]
+            },
+            "description": "Bán trực tiếp theo cờ của đơn vị cơ bản. Bỏ qua để lấy cả SKU chưa gán đơn vị."
+          },
+          {
+            "in": "query",
+            "name": "includePrimaryImage",
+            "schema": {
+              "type": "boolean",
+              "enum": [
+                true
+              ]
+            },
+            "description": "Chỉ kèm ID ảnh đầu của mỗi SKU trên trang. Xem tệp vẫn cần quyền xem hàng hóa."
+          },
+          {
+            "in": "query",
+            "name": "includeFilters",
+            "schema": {
+              "type": "boolean",
+              "enum": [
+                true
+              ]
+            },
+            "description": "product.view. Trả lựa chọn lọc và số SKU theo các điều kiện khác."
+          },
+          {
+            "in": "query",
+            "name": "categoryId",
+            "style": "form",
+            "explode": true,
+            "schema": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 100,
+              "items": {
+                "type": "string",
+                "format": "uuid"
+              }
+            },
+            "description": "Lặp tham số để chọn nhiều giá trị. Nhóm hàng gồm cả nhóm con."
+          },
+          {
+            "in": "query",
+            "name": "brandId",
+            "style": "form",
+            "explode": true,
+            "schema": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 100,
+              "items": {
+                "type": "string",
+                "format": "uuid"
+              }
+            },
+            "description": "Lặp tham số để chọn nhiều giá trị. Nhóm hàng gồm cả nhóm con."
+          },
+          {
+            "in": "query",
+            "name": "locationId",
+            "style": "form",
+            "explode": true,
+            "schema": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 100,
+              "items": {
+                "type": "string",
+                "format": "uuid"
+              }
+            },
+            "description": "Lặp tham số để chọn nhiều giá trị. Nhóm hàng gồm cả nhóm con."
+          },
+          {
+            "in": "query",
+            "name": "supplierId",
+            "style": "form",
+            "explode": true,
+            "schema": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 100,
+              "items": {
+                "type": "string",
+                "format": "uuid"
+              }
+            },
+            "description": "Lặp tham số để chọn nhiều giá trị. Nhóm hàng gồm cả nhóm con."
+          },
+          {
+            "in": "query",
+            "name": "attributeValue",
+            "style": "form",
+            "explode": true,
+            "schema": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 100,
+              "items": {
+                "type": "string",
+                "maxLength": 137
+              }
+            },
+            "description": "UUID thuộc tính, dấu hai chấm, giá trị. Các thuộc tính phải khớp cùng SKU."
+          },
           {
             "in": "query",
             "name": "q",
@@ -7479,13 +7831,23 @@
             "in": "query",
             "name": "stockFrom",
             "description": "Cận dưới bao gồm giá trị tại cận. Chỉ dùng với stock=range.",
-            "schema": { "type": "integer", "format": "int32", "minimum": -2147483648, "maximum": 2147483647 }
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": -2147483648,
+              "maximum": 2147483647
+            }
           },
           {
             "in": "query",
             "name": "stockTo",
             "description": "Cận trên bao gồm giá trị tại cận. Chỉ dùng với stock=range. Nếu gửi cả hai cận, stockTo phải lớn hơn hoặc bằng stockFrom.",
-            "schema": { "type": "integer", "format": "int32", "minimum": -2147483648, "maximum": 2147483647 }
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": -2147483648,
+              "maximum": 2147483647
+            }
           },
           {
             "in": "query",
@@ -7504,7 +7866,9 @@
             "description": "Giới hạn danh sách theo SKU yêu thích của tài khoản hiện tại trước khi gom nhóm và phân trang.",
             "schema": {
               "type": "boolean",
-              "enum": [true]
+              "enum": [
+                true
+              ]
             }
           },
           {
@@ -7529,6 +7893,56 @@
               ],
               "default": 20
             }
+          },
+          {
+            "in": "query",
+            "name": "includeForecast",
+            "schema": {
+              "type": "boolean",
+              "enum": [
+                true
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "forecastPreset",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "all",
+                "tomorrow",
+                "day-after-tomorrow",
+                "next-3-days",
+                "next-5-days",
+                "next-7-days",
+                "this-week",
+                "next-week",
+                "next-2-weeks",
+                "this-month",
+                "next-month",
+                "next-30-days",
+                "next-2-months",
+                "next-3-months",
+                "custom"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "forecastFrom",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "in": "query",
+            "name": "forecastTo",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
           }
         ],
         "responses": {
@@ -7544,7 +7958,13 @@
           },
           "403": {
             "description": "Không có quyền dùng bộ lọc danh mục",
-            "content": { "application/problem+json": { "schema": { "$ref": "#/components/schemas/Problem" } } }
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
           },
           "401": {
             "description": "Cần đăng nhập",
@@ -8612,8 +9032,8 @@
     "ReportSampleExport": {"type":"object","required":["format"],"properties":{"format":{"type":"string","enum":["xlsx","csv","pdf","print"]},"orientation":{"type":"string","enum":["portrait","landscape"]}}},
     "ReportSampleInput": {"type":"object","required":["report","from","to"],"properties":{"report":{"type":"string","enum":["ENGINE_SAMPLE","DAILY_SALES","DAILY_GOODS","DAILY_CASH"]},"from":{"type":"string","format":"date"},"to":{"type":"string","format":"date"},"sku":{"type":"string","maxLength":100,"description":"Chỉ lọc mã SKU chính xác cho Hàng hóa"},"fromTime":{"type":"string"},"untilTime":{"type":"string"}}},
     "ReportSamplePage": {"type":"object","required":["id","filters","asOf","expiresAt","coverage","page","pageSize","count","matched","totalVnd","rows","series"],"properties":{"id":{"type":"string","format":"uuid"},"filters":{"$ref":"#/components/schemas/ReportSampleInput"},"asOf":{"type":"string","format":"date-time"},"expiresAt":{"type":"string","format":"date-time"},"coverage":{"type":"string","enum":["SYNTHETIC","POSTED_TEST"]},"page":{"type":"integer"},"pageSize":{"type":"integer"},"count":{"type":"integer"},"matched":{"type":"integer"},"totalVnd":{"type":"string","nullable":true},"projection":{"type":"object","required":["columns","money","notes"],"properties":{"money":{"type":"boolean"},"notes":{"type":"array","items":{"type":"string"}},"columns":{"type":"array","items":{"type":"object","required":["label","money"],"properties":{"label":{"type":"string"},"money":{"type":"boolean"},"numeric":{"type":"boolean"}}}},"stats":{"type":"array","items":{"type":"object","required":["label","value"],"properties":{"label":{"type":"string"},"value":{"type":"string"}}}}}},"rows":{"type":"array","items":{"type":"object","required":["id","code","label","at","amountVnd"],"properties":{"id":{"type":"string","format":"uuid"},"code":{"type":"string"},"label":{"type":"string"},"at":{"type":"string","format":"date-time"},"amountVnd":{"type":"string","nullable":true},"values":{"type":"array","items":{"type":"string","nullable":true}}}}},"series":{"type":"array","items":{"type":"object","required":["day","amountVnd"],"properties":{"day":{"type":"string"},"amountVnd":{"type":"string","nullable":true}}}}}},
-    "DashboardActivity": {"type":"object","required":["items"],"properties":{"items":{"type":"array","items":{"type":"object","required":["id","kind","code","actor","at"],"properties":{"id":{"type":"string"},"kind":{"type":"string","enum":["INVOICE","RETURN","RECEIPT","REFUND"]},"code":{"type":"string"},"actor":{"type":"string"},"at":{"type":"string","format":"date-time"}}}}}},
-    "DashboardRanking": {"type":"object","required":["scope","available","items"],"properties":{"scope":{"type":"string","enum":["DIRECT_POS_FIXTURE"]},"available":{"type":"boolean"},"items":{"type":"array","items":{"type":"object","required":["key","name","value"],"properties":{"key":{"type":"string"},"name":{"type":"string"},"value":{"type":"string"}}}}}},
+    "DashboardActivity": {"type":"object","required":["items"],"properties":{"items":{"type":"array","items":{"type":"object","required":["id","kind","code","actor","at"],"properties":{"id":{"type":"string"},"kind":{"type":"string","enum":["INVOICE","RETURN","RECEIPT","REFUND","DELIVERY","DELIVERY_RECEIPT","DELIVERY_RETURN","DELIVERY_REFUND"]},"code":{"type":"string"},"actor":{"type":"string"},"employeeId":{"type":"string","format":"uuid","nullable":true},"shipmentId":{"type":"string","format":"uuid","nullable":true},"at":{"type":"string","format":"date-time"}}}}}},
+    "DashboardRanking": {"type":"object","required":["scope","available","items"],"properties":{"scope":{"type":"string","enum":["POS_AND_DELIVERY_FIXTURE"]},"available":{"type":"boolean"},"items":{"type":"array","items":{"type":"object","required":["key","name","value"],"properties":{"key":{"type":"string"},"name":{"type":"string"},"value":{"type":"string"}}}}}},
     "DashboardRevenue": {"type":"object","required":["scope","group","from","to","totalVnd","points"],"properties":{"scope":{"type":"string","enum":["VERIFIED_FIXTURE_SOURCES"]},"group":{"type":"string","enum":["day","hour","weekday"]},"from":{"type":"string"},"to":{"type":"string"},"totalVnd":{"type":"string"},"points":{"type":"array","items":{"type":"object","required":["key","vnd"],"properties":{"key":{"type":"string"},"vnd":{"type":"string"}}}}}},
     "DashboardSalesSummary": {"type":"object","required":["scope","asOf","day","receivedVnd","refundedVnd","netVnd","invoiceCount","versusYesterday","versusPreviousMonth"],"properties":{"scope":{"type":"string","enum":["VERIFIED_FIXTURE_SOURCES"]},"asOf":{"type":"string","format":"date-time"},"day":{"type":"string","format":"date"},"receivedVnd":{"type":"string"},"refundedVnd":{"type":"string"},"netVnd":{"type":"string"},"invoiceCount":{"type":"integer"},"versusYesterday":{"type":"string","nullable":true},"versusPreviousMonth":{"type":"string","nullable":true}}},
     "EmployeeStatusInput": {"type":"object","properties":{"status":{"type":"string","enum":["ACTIVE","INACTIVE"]},"requestId":{"type":"string","format":"uuid"},"expectedVersion":{"type":"integer"}},"required":["status","requestId","expectedVersion"]},
@@ -8719,7 +9139,9 @@
           "customerCode",
           "customerName",
           "returnValueVnd",
-          "paidRefundVnd"
+          "paidRefundVnd",
+          "sellerId",
+          "sellerName"
         ],
         "properties": {
           "id": {
@@ -8758,6 +9180,15 @@
             "type": "string"
           },
           "paidRefundVnd": {
+            "type": "string",
+            "nullable": true
+          },
+          "sellerId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "sellerName": {
             "type": "string",
             "nullable": true
           }
@@ -8978,6 +9409,10 @@
           },
           "documentDiscount": {
             "$ref": "#/components/schemas/SalesDiscountRule"
+          },
+          "sellerId": {
+            "type": "string",
+            "format": "uuid"
           }
         }
       },
@@ -8994,10 +9429,14 @@
           "canCancel",
           "canConvert",
           "hasDeposit",
-          "lines"
+          "lines",
+          "sellerId",
+          "sellerName"
         ],
         "properties": {
-          "documentDiscount": {"$ref":"#/components/schemas/SalesDiscountRule"},
+          "documentDiscount": {
+            "$ref": "#/components/schemas/SalesDiscountRule"
+          },
           "id": {
             "type": "string",
             "format": "uuid"
@@ -9153,7 +9592,9 @@
                 "unitPriceVnd": {
                   "type": "string"
                 },
-                "discount": {"$ref":"#/components/schemas/SalesDiscountRule"},
+                "discount": {
+                  "$ref": "#/components/schemas/SalesDiscountRule"
+                },
                 "netVnd": {
                   "type": "string",
                   "pattern": "^(0|[1-9][0-9]{0,17})$"
@@ -9163,6 +9604,15 @@
           },
           "canConvertDelivery": {
             "type": "boolean"
+          },
+          "sellerId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "sellerName": {
+            "type": "string",
+            "nullable": true
           }
         }
       },
@@ -10576,44 +11026,131 @@
       },
       "PurchasePickerProduct": { "type":"object", "required":["id","sku","name","baseUnit"], "properties": {
           "active": {"type":"boolean","description":"Trạng thái kinh doanh khi tra cứu để nhập hàng."}, "id":{"type":"string","format":"uuid"}, "sku":{"type":"string"}, "name":{"type":"string"}, "baseUnit":{"$ref":"#/components/schemas/Product/properties/baseUnit"} } },
+      "StockForecast": {
+        "oneOf": [
+          {
+            "type": "object",
+            "required": [
+              "kind",
+              "reason"
+            ],
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "unknown"
+                ]
+              },
+              "reason": {
+                "type": "string",
+                "enum": [
+                  "stock-unavailable",
+                  "history-incomplete",
+                  "no-net-sales"
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "required": [
+              "kind",
+              "days",
+              "date"
+            ],
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "estimated"
+                ]
+              },
+              "days": {
+                "type": "string",
+                "pattern": "^[0-9]+$"
+              },
+              "date": {
+                "type": "string",
+                "format": "date",
+                "nullable": true
+              }
+            }
+          }
+        ]
+      },
       "Product": {
         "type": "object",
         "properties": {
-          "bookedQuantity": { "type": "string", "pattern": "^[0-9]+$", "description": "Tổng Khách đặt theo ĐVT cơ bản; bỏ khi thiếu quyền hoặc nguồn." },
-          "suppliers": {"type": "array", "items": {"type": "object", "required": ["id", "name"], "properties": {"id": {"type": "string", "format": "uuid"}, "name": {"type": "string"}}}},
-            "categoryId": {
-              "type": "string",
-              "format": "uuid",
-              "description": "Nhóm hàng. Form yêu cầu ở luồng tạo mới; client cũ có thể bỏ qua."
-            },
-            "brandId": {
-              "type": "string",
-              "format": "uuid",
-              "nullable": true
-            },
-            "locationIds": {
-              "type": "array",
-              "uniqueItems": true,
-              "maxItems": 100,
-              "items": {
-                "type": "string",
-                "format": "uuid"
+          "bookedQuantity": {
+            "type": "string",
+            "pattern": "^[0-9]+$",
+            "description": "Tổng Khách đặt theo ĐVT cơ bản; bỏ khi thiếu quyền hoặc nguồn."
+          },
+          "suppliers": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "name"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "name": {
+                  "type": "string"
+                }
               }
-            },
-            "weightGrams": {
-              "type": "integer",
-              "minimum": 0,
-              "maximum": 2147483647,
-              "nullable": true
-            },
-          "category": { "type": "string" },
-          "brand": { "type": "string" },
-          "locations": { "type": "array", "items": { "type": "string" } },
+            }
+          },
+          "categoryId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Nhóm hàng. Form yêu cầu ở luồng tạo mới; client cũ có thể bỏ qua."
+          },
+          "brandId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "locationIds": {
+            "type": "array",
+            "uniqueItems": true,
+            "maxItems": 100,
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "weightGrams": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 2147483647,
+            "nullable": true
+          },
+          "category": {
+            "type": "string"
+          },
+          "brand": {
+            "type": "string"
+          },
+          "locations": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
           "id": {
             "type": "string",
             "format": "uuid"
           },
-          "primaryImageId": {"type":"string","format":"uuid","description":"Chỉ có trong danh mục khi includePrimaryImage=true và SKU có ảnh đầu."},
+          "primaryImageId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Chỉ có trong danh mục khi includePrimaryImage=true và SKU có ảnh đầu."
+          },
           "starred": {
             "type": "boolean",
             "description": "Có trong mọi SKU của product-catalog và phản ánh trạng thái yêu thích của tài khoản hiện tại."
@@ -10641,12 +11178,17 @@
                 "$ref": "#/components/schemas/BaseUnit"
               },
               {
-                "type": "string", "nullable": true, "enum": [null]
+                "type": "string",
+                "nullable": true,
+                "enum": [
+                  null
+                ]
               }
             ]
           },
           "barcode": {
-            "type": "string", "nullable": true,
+            "type": "string",
+            "nullable": true,
             "description": "Mã vạch của SKU, nếu có."
           },
           "salePrice": {
@@ -10690,6 +11232,9 @@
             "type": "string",
             "format": "date-time",
             "description": "Thời điểm tạo từng SKU, trả trong danh sách theo nhóm."
+          },
+          "forecast": {
+            "$ref": "#/components/schemas/StockForecast"
           }
         },
         "required": [
@@ -11133,6 +11678,7 @@
             "minimum": 0
           },
           "bookingDemandAvailable": { "type": "boolean", "enum": [true] },
+          "forecastAvailable": { "type": "boolean", "enum": [true], "description": "Chỉ có khi lịch sử bán và trả đủ 30 ngày đã được xác nhận; thiếu trường này thì giao diện ẩn dự kiến hết hàng." },
           "stockSummary": {
             "type": "object",
             "description": "Tồn kho của tất cả SKU sau khi lọc, trước khi phân trang.",

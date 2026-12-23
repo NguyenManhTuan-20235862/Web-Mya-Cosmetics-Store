@@ -5,11 +5,11 @@ import {Problem} from '../../platform/problem.js';
 import {matches,searchTerm} from './invoice-directory.js';
 
 export const salesReturnQuery=z.strictObject({
-  code:searchTerm.optional(),invoiceCode:searchTerm.optional(),product:searchTerm.optional(),customer:searchTerm.optional(),
+  sellerId:z.uuid().optional(),code:searchTerm.optional(),invoiceCode:searchTerm.optional(),product:searchTerm.optional(),customer:searchTerm.optional(),
   from:z.iso.date().optional(),to:z.iso.date().optional(),page:z.coerce.number().int().min(1).max(10000).default(1),
   pageSize:z.enum(['10','20','50','100']).default('20').transform(Number),
 }).refine(q=>!q.from||!q.to||q.from<=q.to);
-type Head={id:string;code:string;invoiceId:string;invoiceCode:string;completedAt:Date;customerCode:string|null;
+type Head={sellerId:string|null;sellerName:string|null;id:string;code:string;invoiceId:string;invoiceCode:string;completedAt:Date;customerCode:string|null;
   customerName:string|null;returnValueVnd:string;paidRefundVnd:string|null};
 type Payment={id:string;code:string;postedAt:Date;method:'CASH'|'BANK';amountVnd:string};
 type Line={id:string;invoiceLineId:string;sku:string;name:string;unitName:string;factor:number;quantity:number;quantityBase:number;unitPriceVnd:string;netVnd:string};
@@ -17,7 +17,7 @@ type Line={id:string;invoiceLineId:string;sku:string;name:string;unitName:string
 const source=sql`from sales_pos_returns r join sales_pos_invoices i on i.id=r.invoice_id`;
 const payments=sql`from cashbook_cash_entries e join cashbook_cash_accounts a on a.id=e.account_id
   where e.return_id=r.id and e.amount_vnd<0 and not exists (select 1 from cashbook_cash_entries v where v.reverses_id=e.id)`;
-const select=sql`r.id,r.code,i.id as "invoiceId",i.code as "invoiceCode",r.completed_at as "completedAt",
+const select=sql`i.seller_id as "sellerId",i.seller_name as "sellerName",r.id,r.code,i.id as "invoiceId",i.code as "invoiceCode",r.completed_at as "completedAt",
   i.customer_snapshot->>'code' as "customerCode",i.customer_snapshot->>'name' as "customerName",
   r.refund_vnd::text as "returnValueVnd",
   case when r.refund_vnd=0 or exists(select 1 from sales_pos_return_postings p where p.return_id=r.id)
@@ -31,6 +31,7 @@ export function listSalesReturns(db:Kysely<Schema>,q:z.infer<typeof salesReturnQ
     const to=q.to?new Date(new Date(q.to+'T00:00:00+07:00').getTime()+86400000):null;
     const filters=sql`where (${from}::timestamptz is null or r.completed_at>=${from})
       and (${to}::timestamptz is null or r.completed_at<${to})
+      and (${q.sellerId??null}::uuid is null or i.seller_id=${q.sellerId??null})
       and ${q.code?matches(sql`r.code`,q.code):sql`true`}
       and ${q.invoiceCode?matches(sql`i.code`,q.invoiceCode):sql`true`}
       and ${q.customer?sql`(${matches(sql`i.customer_snapshot->>'code'`,q.customer)} or ${matches(sql`i.customer_snapshot->>'name'`,q.customer)})`:sql`true`}

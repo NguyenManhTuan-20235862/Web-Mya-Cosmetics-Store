@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 export const bookingStatus = z.enum(['DRAFT', 'OPEN', 'CANCELLED', 'COMPLETED']);
 export const bookingListQuery = z.strictObject({
-  q: z.string().trim().max(100).optional(),
+  sellerId:z.uuid().optional(),q: z.string().trim().max(100).optional(),
   status: z.union([bookingStatus, z.array(bookingStatus).min(1).max(4)]).transform(value => Array.isArray(value) ? value : [value]).optional(),
   from: z.iso.date().optional(), to: z.iso.date().optional(),
   page: z.coerce.number().int().min(1).max(10_000).default(1),
