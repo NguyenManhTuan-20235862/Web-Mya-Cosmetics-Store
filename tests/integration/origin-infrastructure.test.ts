@@ -8,7 +8,7 @@ import { migrate } from '../../apps/server/src/platform/migrations.js';
 import { Storage } from '../../apps/server/src/platform/storage.js';
 import type { Config } from '../../apps/server/src/platform/config.js';
 import { enqueueOriginEvent,relayOriginEvents,getOriginSettings } from '../../apps/server/src/modules/origin-integration/outbox.js';
-import { takeOriginRate } from '../../apps/server/src/modules/origin-integration/auth.js';
+import { originBucket, takeOriginRate } from '../../apps/server/src/modules/origin-integration/auth.js';
 import { down,up } from '../../apps/server/migrations/098-origin-integration.js';
 
 const url=new URL(process.env.TEST_DATABASE_URL!);
@@ -42,6 +42,13 @@ it('shared PostgreSQL limiter cannot overspend across independent pools',async()
   const attempts=await Promise.all(Array.from({length:15},(_,i)=>takeOriginRate(i%2?db:other,clientId,'catalog')));
   expect(attempts.filter(x=>x===0)).toHaveLength(10);
   expect(attempts.filter(x=>x>0)).toHaveLength(5);
+});
+it('one website identity can serve many simultaneous shoppers',async()=>{
+  expect(originBucket('catalog.read','/api/v1/integration/origin/checkout/validate')).toBe('checkout');
+  expect(originBucket('orders.read','/api/v1/integration/origin/orders/lookup')).toBe('orders');
+  // 20 khách đặt cùng lúc: mỗi đơn tra cứu rồi gửi (2 lượt đơn) và kiểm giỏ 2 lần.
+  const taken=await Promise.all((['orders','checkout'] as const).flatMap(bucket=>Array.from({length:40},(_,i)=>takeOriginRate(i%2?db:other,clientId,bucket))));
+  expect(taken.filter(x=>x>0)).toEqual([]);
 });
 it('outbox rollback, uncommitted visibility and serial relay produce contiguous unique sequence',async()=>{
   const id=randomUUID(),rollbackId=randomUUID();

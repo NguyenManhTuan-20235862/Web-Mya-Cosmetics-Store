@@ -13071,6 +13071,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/integration/origin/orders/lookup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Batch lookup (up to 200) for resync; unknown IDs are simply absent; no recipient PII.
+         * @description Store 157; server-to-server only; disabled unless explicitly configured in runtime and database. Batch lookup (up to 200) for resync; unknown IDs are simply absent; no recipient PII.
+         */
+        post: operations["originLookupOrders"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/integration/origin/orders/{originOrderId}": {
         parameters: {
             query?: never;
@@ -13101,8 +13121,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Cancel only pending booking, no invoice and prepaid zero. Exact replay returns original response.
-         * @description Store 157; server-to-server only; disabled unless explicitly configured in runtime and database. Cancel only pending booking, no invoice and prepaid zero. Exact replay returns original response.
+         * Cancel only pending booking, no active invoice and prepaid zero. Exact replay returns original response.
+         * @description Store 157; server-to-server only; disabled unless explicitly configured in runtime and database. Cancel only pending booking, no active invoice and prepaid zero. Exact replay returns original response.
          */
         post: operations["originCancelOrder"];
         delete?: never;
@@ -20617,6 +20637,157 @@ export interface operations {
                      *     }
                      */
                     "application/problem+json": components["schemas"]["OriginProblem422"];
+                };
+            };
+            /** @description RATE_LIMITED */
+            429: {
+                headers: {
+                    /** @description Seconds before retry with backoff and jitter. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "status": 429,
+                     *       "code": "RATE_LIMITED",
+                     *       "detail": "Synthetic safe diagnostic",
+                     *       "requestId": "00000000-0000-4000-8000-000000000001"
+                     *     }
+                     */
+                    "application/problem+json": components["schemas"]["OriginProblem429"];
+                };
+            };
+            /** @description INTERNAL_ERROR */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "status": 500,
+                     *       "code": "INTERNAL_ERROR",
+                     *       "detail": "Synthetic safe diagnostic",
+                     *       "requestId": "00000000-0000-4000-8000-000000000001"
+                     *     }
+                     */
+                    "application/problem+json": components["schemas"]["OriginProblem500"];
+                };
+            };
+            /** @description STORE_UNAVAILABLE / CHECKOUT_TEMPORARILY_UNAVAILABLE */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "status": 503,
+                     *       "code": "STORE_UNAVAILABLE",
+                     *       "detail": "Synthetic safe diagnostic",
+                     *       "requestId": "00000000-0000-4000-8000-000000000001"
+                     *     }
+                     */
+                    "application/problem+json": components["schemas"]["OriginProblem503"];
+                };
+            };
+            /** @description STORE_UNAVAILABLE / CHECKOUT_TEMPORARILY_UNAVAILABLE */
+            504: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "status": 504,
+                     *       "code": "STORE_UNAVAILABLE",
+                     *       "detail": "Synthetic safe diagnostic",
+                     *       "requestId": "00000000-0000-4000-8000-000000000001"
+                     *     }
+                     */
+                    "application/problem+json": components["schemas"]["OriginProblem504"];
+                };
+            };
+        };
+    };
+    originLookupOrders: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Request-Id"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    originOrderIds: string[];
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["OriginOrderResult"][];
+                    };
+                };
+            };
+            /** @description INVALID_REQUEST / UNKNOWN_SCHEMA_VERSION */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "status": 400,
+                     *       "code": "INVALID_REQUEST",
+                     *       "detail": "Synthetic safe diagnostic",
+                     *       "requestId": "00000000-0000-4000-8000-000000000001"
+                     *     }
+                     */
+                    "application/problem+json": components["schemas"]["OriginProblem400"];
+                };
+            };
+            /** @description AUTH_REQUIRED / TOKEN_EXPIRED / TOKEN_INVALID */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "status": 401,
+                     *       "code": "AUTH_REQUIRED",
+                     *       "detail": "Synthetic safe diagnostic",
+                     *       "requestId": "00000000-0000-4000-8000-000000000001"
+                     *     }
+                     */
+                    "application/problem+json": components["schemas"]["OriginProblem401"];
+                };
+            };
+            /** @description INTEGRATION_SCOPE_REQUIRED / INTEGRATION_CLIENT_DENIED */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "status": 403,
+                     *       "code": "INTEGRATION_SCOPE_REQUIRED",
+                     *       "detail": "Synthetic safe diagnostic",
+                     *       "requestId": "00000000-0000-4000-8000-000000000001"
+                     *     }
+                     */
+                    "application/problem+json": components["schemas"]["OriginProblem403"];
                 };
             };
             /** @description RATE_LIMITED */

@@ -151,6 +151,10 @@ it('emits all six web states from actual booking, delivery, pickup, return and c
  await cancelOriginOrder(db,principal,key,c.originOrderId,cancel);expect((await check(c.originOrderId,'CANCELLED')).version).toBe(cancelled.version);
  const d=await create('event-reopened'),reopened=await convert(d);await check(d.originOrderId,'PREPARING');
  await cancelDeliveryInvoice(db,actor,reopened.invoiceId,{requestId:randomUUID(),expectedVersion:1,reason:'Fixture reopens mapped booking',confirmed:true});
- const reopenedState=await check(d.originOrderId,'PENDING_CONFIRMATION');expect(reopenedState.couponRestorable).toBe(false);
+ const reopenedState=await check(d.originOrderId,'PENDING_CONFIRMATION');expect(reopenedState).toMatchObject({canCancel:true,couponRestorable:false});
+ // ADR 0016 mục 2: đơn về Chờ xác nhận thì khách tự hủy được; đã từng có hóa đơn nên không trả lượt coupon.
+ await cancelOriginOrder(db,principal,randomUUID(),d.originOrderId,{expectedVersion:reopenedState.version,reason:'CUSTOMER_CANCELLED'});
+ expect((await check(d.originOrderId,'CANCELLED')).couponRestorable).toBe(false);
+ const sold=await db.selectFrom('delivery_invoices').select('seller_name').where('id','=',delivered.invoiceId).executeTakeFirstOrThrow();expect(sold.seller_name).toBe('Fixture Admin');
  expect([...states].sort()).toEqual(['CANCELLED','DELIVERED','PENDING_CONFIRMATION','PREPARING','RETURNED','SHIPPING']);
 });

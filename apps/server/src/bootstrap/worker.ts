@@ -25,10 +25,21 @@ async function poll() {
     try {
       const legacy=await processPdfJob(db, storage, log);
       const printed=await processPrintJob(db, storage, log);
-      const relayed=env.ORIGIN_INTEGRATION_ENABLED==='1'&&(await getOriginSettings(db)).enabled?await relayOriginEvents(db):0;
-      if (!legacy&&!printed&&!relayed) await sleep(800);
+      if (!legacy&&!printed) await sleep(800);
     } catch (error) {
       log.error({ errorType: error instanceof Error ? error.name : 'Unknown' }, 'Job polling failed');
+      await sleep(2_000);
+    }
+  }
+}
+// Vòng lặp riêng: in chứng từ chậm hoặc lỗi không được làm trễ sự kiện gửi website (ADR 0016: ≤ 1 phút).
+async function relayOrigin() {
+  if (env.ORIGIN_INTEGRATION_ENABLED !== '1') return;
+  while (!closing) {
+    try {
+      if (!(await getOriginSettings(db)).enabled || !(await relayOriginEvents(db))) await sleep(800);
+    } catch (error) {
+      log.error({ errorType: error instanceof Error ? error.name : 'Unknown' }, 'Origin event relay failed');
       await sleep(2_000);
     }
   }
@@ -75,6 +86,6 @@ async function maintainOrigin() {
     await sleep(5_000);
   }
 }
-await Promise.all([...Array.from({ length: env.WORKER_CONCURRENCY }, poll), cleanImages(), cleanAuth(), maintainOrigin()]);
+await Promise.all([...Array.from({ length: env.WORKER_CONCURRENCY }, poll), relayOrigin(), cleanImages(), cleanAuth(), maintainOrigin()]);
 storage.destroy();
 await db.destroy();

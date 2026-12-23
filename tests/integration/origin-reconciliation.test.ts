@@ -9,6 +9,7 @@ import type {Config} from '../../apps/server/src/platform/config.js';
 import {relayOriginEvents} from '../../apps/server/src/modules/origin-integration/outbox.js';
 import {readOriginReconciliation,readOriginReconciliationAdmin,latestReconciliationDay,runOriginNightlyReconciliation,originOrderTotalsHash} from '../../apps/server/src/modules/origin-integration/reconciliation.js';
 import {down,up} from '../../apps/server/migrations/102-origin-reconciliation.js';
+import {down as rollbackFixes,up as fixes} from '../../apps/server/migrations/103-origin-review-fixes.js';
 const schema='reconcile157_'+randomUUID().replaceAll('-','');
 let root:ReturnType<typeof makeDb>,db:ReturnType<typeof makeDb>,app:Awaited<ReturnType<typeof createApp>>,storage:Storage,server:Server,token:string,otherToken:string,noScope:string,warehouse:string,unit:string,clientId:string,otherId:string,actorId:string;
 const prefix='/api/v1/integration/origin';
@@ -16,7 +17,7 @@ async function call(path:string,options:{method?:'GET'|'POST';payload?:object;be
  return app.inject({method:options.method??'GET',url:prefix+path,headers:{authorization:'Bearer '+(options.bearer??token),...(options.etag?{'if-none-match':options.etag}:{})},...(options.payload?{payload:options.payload}:{})});
 }
 beforeAll(async()=>{
- const url=new URL(process.env.TEST_DATABASE_URL!);if(url.hostname!=='127.0.0.1'||!url.pathname.endsWith('_test'))throw Error('Only isolated loopback test DB');root=makeDb(url.href);await root.schema.createSchema(schema).execute();url.searchParams.set('options','-csearch_path='+schema);db=makeDb(url.href);await migrate(db,schema);await db.transaction().execute(down);await db.transaction().execute(up);
+ const url=new URL(process.env.TEST_DATABASE_URL!);if(url.hostname!=='127.0.0.1'||!url.pathname.endsWith('_test'))throw Error('Only isolated loopback test DB');root=makeDb(url.href);await root.schema.createSchema(schema).execute();url.searchParams.set('options','-csearch_path='+schema);db=makeDb(url.href);await migrate(db,schema);await db.transaction().execute(rollbackFixes);await db.transaction().execute(down);await db.transaction().execute(up);await db.transaction().execute(fixes);
  const {publicKey,privateKey}=generateKeyPairSync('rsa',{modulusLength:2048});const jwk=publicKey.export({format:'jwk'});Object.assign(jwk,{kid:'fixture',alg:'RS256',use:'sig'});server=createServer((req,res)=>{res.setHeader('content-type','application/json');res.end(JSON.stringify({keys:[jwk]}));});await new Promise<void>(resolve=>server.listen(0,'127.0.0.1',resolve));const address=server.address();if(!address||typeof address==='string')throw Error('Fixture issuer');const issuer='http://127.0.0.1:'+address.port+'/realms/catalog-fixture';
  const createClient=async(name:string)=>{const subject=randomUUID();const actor=(await db.insertInto('users').values({issuer:'urn:mya:origin-service',subject:randomUUID(),display_name:name,role:'STAFF',active:false}).returning('id').executeTakeFirstOrThrow()).id;const client=(await db.insertInto('origin_integration_clients').values({issuer,client_id:name,subject,actor_id:actor,enabled:true}).returning('id').executeTakeFirstOrThrow()).id;return {subject,client,name,actor};};
  const one=await createClient('origin-fixture'),two=await createClient('origin-other');clientId=one.client;otherId=two.client;actorId=one.actor;
@@ -78,6 +79,13 @@ it('02:00 Vietnam schedule, off gate, concurrent workers and immutable local ale
  await expect(sql`delete from origin_reconciliation_runs where kind='NIGHTLY'`.execute(db)).rejects.toThrow('immutable');
  await expect(sql`update origin_reconciliation_items set manifest='{}'::jsonb`.execute(db)).rejects.toThrow('immutable');
  await expect(db.transaction().execute(down)).rejects.toThrow('Cannot discard');
+ // Sau 30 ngày chỉ dọn danh sách từng dòng; báo cáo tổng của đêm vẫn còn.
+ const nightly=(await sql<{id:string}>`insert into origin_reconciliation_runs(client_id,kind,run_day,captured_at,watermark,settings_version,item_count,diagnostics)
+  select client_id,kind,'2020-01-01',now()-interval '31 days',watermark,settings_version,1,diagnostics from origin_reconciliation_runs where kind='NIGHTLY' limit 1 returning id`.execute(db)).rows[0]!.id;
+ await sql`insert into origin_reconciliation_items(run_id,ordinal,manifest) values(${nightly},1,'{"kind":"order"}')`.execute(db);
+ const remaining=async()=>(await sql<{old:number;kept:number}>`select count(*) filter(where run_id=${nightly})::int old,count(*) filter(where run_id<>${nightly})::int kept from origin_reconciliation_items`.execute(db)).rows[0]!;
+ const kept=(await remaining()).kept;await runOriginNightlyReconciliation(db,true,day);expect(await remaining()).toEqual({old:0,kept});
+ expect((await sql`select id from origin_reconciliation_runs where id=${nightly}`.execute(db)).rows).toHaveLength(1);
  // The actual GET admin endpoint is role-gated and publishes only safe local diagnostics.
  const adminUser=(await db.insertInto('users').values({issuer:'fixture',subject:randomUUID(),display_name:'Admin test',role:'ADMIN'}).returning('id').executeTakeFirstOrThrow()).id;
  const session=randomUUID();await db.insertInto('sessions').values({user_id:adminUser,token_hash:createHash('sha256').update(session).digest('hex'),expires_at:new Date(Date.now()+60000)}).execute();
