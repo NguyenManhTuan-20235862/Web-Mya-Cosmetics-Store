@@ -22,7 +22,14 @@ import { PrintDocumentsController } from './controllers/print-documents.controll
 
 import { OriginAdminSettingsController } from './controllers/origin-admin-settings.controller.js';
 
+import { OriginCatalogController } from './controllers/origin-catalog.controller.js';
+import { OriginOrdersController } from './controllers/origin-orders.controller.js';
+import { OriginReconciliationController } from './controllers/origin-reconciliation.controller.js';
+
 export const controllers = [
+  OriginCatalogController,
+  OriginOrdersController,
+  OriginReconciliationController,
   OriginAdminSettingsController,
   DashboardController,
   ReportsController,

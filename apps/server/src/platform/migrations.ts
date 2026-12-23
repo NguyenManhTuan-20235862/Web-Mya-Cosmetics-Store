@@ -1,3 +1,5 @@
+import {up as originOrderSnapshot,down as rollbackOriginOrderSnapshot} from '../../migrations/099-origin-order-snapshot.js';
+import {up as originCatalog,down as rollbackOriginCatalog} from '../../migrations/100-origin-catalog.js';
 import {up as originReconciliation,down as rollbackOriginReconciliation} from '../../migrations/102-origin-reconciliation.js';
 import {up as originIntegration,down as rollbackOriginIntegration} from '../../migrations/098-origin-integration.js';
 import {up as stockForecastCoverage,down as rollbackStockForecastCoverage} from '../../migrations/095-stock-forecast-coverage.js';
@@ -183,6 +185,8 @@ export const migrations = {
   '095_stock_forecast_coverage': {up:stockForecastCoverage,down:rollbackStockForecastCoverage},
   '096_seller_snapshots':{up:sellerSnapshots,down:rollbackSellerSnapshots},
   '098_origin_integration':{up:originIntegration,down:rollbackOriginIntegration},
+  '099_origin_order_snapshot':{up:originOrderSnapshot,down:rollbackOriginOrderSnapshot},
+  '100_origin_catalog':{up:originCatalog,down:rollbackOriginCatalog},
   '102_origin_reconciliation':{up:originReconciliation,down:rollbackOriginReconciliation},
 };
 
