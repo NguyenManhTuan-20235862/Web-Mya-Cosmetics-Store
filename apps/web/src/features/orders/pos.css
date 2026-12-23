@@ -69,13 +69,6 @@
 .pos-quantity input { inline-size: 3.25rem; block-size: 100%; border: 0; background: transparent; font-weight: 600; text-align: center; font-variant-numeric: tabular-nums; appearance: textfield; }
 .pos-quantity input::-webkit-inner-spin-button, .pos-quantity input::-webkit-outer-spin-button { margin: 0; appearance: none; }
 
-.pos .discount-control { display: flex; align-items: center; gap: var(--mya-space-2); }
-.pos .discount-control label { display: flex; align-items: center; gap: var(--mya-space-2); }
-.pos .discount-control :is(select, input) {
-  min-block-size: 2rem; padding-inline: var(--mya-space-2); border: 1px solid var(--mya-color-control-border); border-radius: var(--mya-radius-control);
-  background: var(--mya-color-surface); color: var(--mya-color-text); font-size: 0.875rem;
-}
-.pos .discount-control input { inline-size: 7rem; text-align: end; font-variant-numeric: tabular-nums; }
 .pos-summary > .discount-control { justify-content: space-between; }
 .pos-summary > .discount-control label { flex: 1; justify-content: space-between; }
 
@@ -129,11 +122,13 @@ p.pos-result, .pos-result[data-tone="due"] > p:first-child { display: flex; just
 .pos-submit { position: sticky; inset-block-end: 0; display: grid; gap: var(--mya-space-2); margin: auto calc(-1 * var(--mya-space-4)) 0; padding: var(--mya-space-3) var(--mya-space-4) var(--mya-space-4); border-block-start: 1px solid var(--mya-color-border); background: var(--mya-color-surface); }
 .pos-submit .button { min-block-size: 3.5rem; font-size: 1.125rem; }
 
-/* Form Bán giao hàng giữ nguyên cấu trúc, chỉ xếp gọn theo cột thanh toán. */
-.pos-pay > section:not(.pos-payment) { display: grid; gap: var(--mya-space-3); padding-block-end: var(--mya-space-4); }
-.pos-pay > section:not(.pos-payment) :is(.form-fields, fieldset) { display: grid; gap: var(--mya-space-3); }
-.pos-pay > section:not(.pos-payment) input[type="checkbox"], .pos .work-choice input { flex: none; inline-size: 1rem; block-size: 1rem; vertical-align: -2px; accent-color: var(--mya-color-primary); }
-.pos-pay > section:not(.pos-payment) > .button { min-block-size: 3.5rem; font-size: 1.125rem; }
+.pos .work-choice input { flex: none; inline-size: 1rem; block-size: 1rem; vertical-align: -2px; accent-color: var(--mya-color-primary); }
+
+/* Form Bán giao hàng nằm trong cột thanh toán: các ô xếp hai cột, phần chốt bám đáy cột. */
+.pos-pay > .delivery-order { flex: 1; display: flex; flex-direction: column; }
+.pos-pay .delivery-order .work-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.pos-pay .delivery-submit { position: sticky; inset-block-end: 0; max-inline-size: none; margin: auto calc(-1 * var(--mya-space-4)) 0; padding: var(--mya-space-3) var(--mya-space-4) var(--mya-space-4); border-block-start: 1px solid var(--mya-color-border); background: var(--mya-color-surface); }
+.pos-pay .delivery-submit .button { min-block-size: 3.5rem; font-size: 1.125rem; }
 
 @media (width >= 64rem) {
   .content:has(> .pos) { block-size: 100dvh; }

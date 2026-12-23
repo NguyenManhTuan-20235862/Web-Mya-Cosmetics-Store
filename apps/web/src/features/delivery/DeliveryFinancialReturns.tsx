@@ -23,18 +23,18 @@ export function DeliveryFinancialReturns({id}:{id:string}) {
  const selected=lines.flatMap(l=>{const raw=quantities[l.invoiceLineId]??'';if(!raw||raw==='0')return [];const q=Number(raw);if(!Number.isInteger(q)||q<1||q>l.remaining){valid=false;return [];}
   const denom=BigInt(l.quantity),net=BigInt(l.netVnd),rounded=(qty:number)=>(net*BigInt(qty)*2n+denom)/(2n*denom);
   total+=rounded(l.previous+q)-rounded(l.previous);return [{invoiceLineId:l.invoiceLineId,quantity:q}];});
- return <section aria-label="Trả hàng của đơn giao"><h3>Trả hàng của đơn giao</h3>
+ return <section className="work-section delivery-step" aria-label="Trả hàng của đơn giao"><h3>Trả hàng của đơn giao</h3>
   {post.attempt?<><p role="alert">Chưa rõ kết quả. Kiểm tra lại đúng yêu cầu.</p><button className="button" disabled={post.isPending} onClick={()=>post.submit(post.attempt!)}>Kiểm tra lại hàng trả</button></>:null}
   {options.isPending&&<p role="status">Đang đối chiếu nguồn.</p>}{options.error&&<p role="alert">{options.error.message}</p>}
   {options.data&&<><p>Công nợ COD còn lại: {formatVnd(options.data.debtVnd)}. Chỉ ghi chi sau khi thực trả.</p>
     {returnable&&codPending&&!post.attempt&&<p role="status">Đối soát hết COD của đơn này trước khi nhận trả hàng.</p>}
-    {returnable&&!codPending&&!post.attempt&&<form className="form-fields" onSubmit={e=>{e.preventDefault();if(valid&&selected.length&&reason.trim()&&confirmed)post.submit({requestId:crypto.randomUUID(),lines:selected,reason:reason.trim(),expectedValueVnd:String(total),confirmedSellable:true});}}>
+    {returnable&&!codPending&&!post.attempt&&<form className="work-form" onSubmit={e=>{e.preventDefault();if(valid&&selected.length&&reason.trim()&&confirmed)post.submit({requestId:crypto.randomUUID(),lines:selected,reason:reason.trim(),expectedValueVnd:String(total),confirmedSellable:true});}}>
       <fieldset disabled={post.isPending}><legend>Hàng thực nhận còn bán được</legend>
        {lines.map(l=><label key={l.invoiceLineId} className="field">{l.sku} · {l.name} (còn {l.remaining} {l.unitName})<input type="number" min={0} max={l.remaining} value={quantities[l.invoiceLineId]??''} onChange={e=>{setQuantities(q=>({...q,[l.invoiceLineId]:e.target.value}));confirm(false);}}/></label>)}
        <p>Giá trị hàng trả: {formatVnd(String(total))}</p><label className="field">Lý do nhận trả<input maxLength={500} value={reason} onChange={e=>{setReason(e.target.value);confirm(false);}}/></label>
-       <label><input type="checkbox" checked={confirmed} onChange={e=>confirm(e.target.checked)}/> Đã nhận và xác nhận hàng còn bán được</label></fieldset>
+       <label className="work-choice"><input type="checkbox" checked={confirmed} onChange={e=>confirm(e.target.checked)}/> Đã nhận và xác nhận hàng còn bán được</label></fieldset>
       <button type="submit" className="button" disabled={!valid||!selected.length||!reason.trim()||!confirmed||post.isPending}>Ghi nhận hàng trả</button>
-    </form>}{options.data.returns.map(r=><details key={r.id}><summary>{r.code} · {formatVnd(r.returnValueVnd)}</summary><p>Cấn nợ {formatVnd(r.debtOffsetVnd)} · Cần hoàn {formatVnd(r.refundDueVnd)}</p><PrintSnapshotLinks kind="DELIVERY_SALES_RETURN" id={r.id} formats={['A4','K80']} /><DeliveryRefund id={r.id}/></details>)}</>}
+    </form>}{options.data.returns.map(r=><details key={r.id} className="work-fold"><summary>{r.code} · {formatVnd(r.returnValueVnd)}</summary><p>Cấn nợ {formatVnd(r.debtOffsetVnd)} · Cần hoàn {formatVnd(r.refundDueVnd)}</p><PrintSnapshotLinks kind="DELIVERY_SALES_RETURN" id={r.id} formats={['A4','K80']} /><DeliveryRefund id={r.id}/></details>)}</>}
   {post.error&&<p role="alert">{post.error.message}</p>}{post.data&&<p role="status">Đã ghi phiếu {post.data.code}.</p>}
  </section>;
 }
@@ -51,13 +51,13 @@ function DeliveryRefund({id}:{id:string}) {
  if(options.isPending)return <p role="status">Đang đối chiếu khoản hoàn.</p>;
  if(!options.data||options.error)return <p role="alert">{options.error?.message??'Không xác định được khoản hoàn.'}</p>;
  return <><p>Đã hoàn {formatVnd(options.data.paidRefundVnd)} · Còn phải hoàn {formatVnd(options.data.remainingVnd)}</p>
-  {!!options.data.receipts.length&&<form className="form-fields" onSubmit={e=>{e.preventDefault();if(ready)post.submit({requestId:crypto.randomUUID(),receiptId,accountId,amountVnd,reason:reason.trim(),confirmedDisbursed:true});}}>
+  {!!options.data.receipts.length&&<form className="work-form" onSubmit={e=>{e.preventDefault();if(ready)post.submit({requestId:crypto.randomUUID(),receiptId,accountId,amountVnd,reason:reason.trim(),confirmedDisbursed:true});}}>
    <fieldset disabled={post.isPending}><legend>Ghi khoản hoàn thực tế</legend>
     <label className="field">Nguồn hoàn<select required value={receiptId} onChange={e=>{setReceiptId(e.target.value);confirm(false);}}><option value="">Chọn nguồn</option>{options.data.receipts.map(r=><option key={r.receiptId} value={r.receiptId}>{r.kind==='CARRIER_SHORTFALL'?'Shop hoàn trước, hãng còn nợ ('+r.receiptCode+')':r.receiptCode} · {formatVnd(r.maxVnd)}</option>)}</select></label>
     <label className="field">Quỹ thực chi<select required value={accountId} onChange={e=>{setAccountId(e.target.value);confirm(false);}}><option value="">Chọn quỹ</option>{options.data.funds.map(f=><option key={f.id} value={f.id}>{f.name}</option>)}</select></label>
     <label className="field">Số tiền đã hoàn (VND)<input value={amountVnd} maxLength={18} inputMode="numeric" onChange={e=>{setAmount(e.target.value);confirm(false);}}/></label>
     <label className="field">Lý do hoàn<input value={reason} maxLength={500} onChange={e=>{setReason(e.target.value);confirm(false);}}/></label>
-    <label><input type="checkbox" checked={confirmed} onChange={e=>confirm(e.target.checked)}/> Đã thực trả qua quỹ được chọn</label></fieldset>
+    <label className="work-choice"><input type="checkbox" checked={confirmed} onChange={e=>confirm(e.target.checked)}/> Đã thực trả qua quỹ được chọn</label></fieldset>
    <button type="submit" className="button" disabled={!ready||post.isPending}>Ghi phiếu chi</button>
   </form>}{post.error&&<p role="alert">{post.error.message}</p>}{post.data&&<p role="status">Đã ghi phiếu chi {post.data.code}.</p>}</>;
 }

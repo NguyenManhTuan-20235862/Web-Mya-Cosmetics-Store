@@ -1,0 +1,42 @@
+/* Form Bán giao hàng, dùng trong POS và khi xử lý phiếu đặt. */
+.delivery-order h2 { font-size: 1rem; line-height: 1.5; font-weight: 600; }
+.delivery-order fieldset.delivery-paid { padding: var(--mya-space-3); border: 1px solid var(--mya-color-border); border-radius: var(--mya-radius-control); }
+.delivery-order fieldset.delivery-paid > legend { margin: 0; padding-inline: var(--mya-space-1); }
+.delivery-order .field { min-inline-size: 0; align-content: end; }
+.delivery-submit { display: grid; gap: var(--mya-space-3); max-inline-size: 24rem; }
+.delivery-cod-total { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0 var(--mya-space-3); font-variant-numeric: tabular-nums; }
+.delivery-cod-total strong { color: var(--mya-color-primary); font-size: 1.125rem; font-weight: 700; }
+
+/* Chi tiết vận đơn. */
+.delivery-address { grid-column: span 2; }
+.delivery-money { display: grid; gap: var(--mya-space-1); justify-items: end; font-weight: 600; font-variant-numeric: tabular-nums; }
+.delivery-steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(20rem, 100%), 1fr)); align-items: start; gap: var(--mya-space-3); }
+.work-detail .delivery-step { padding: var(--mya-space-3); border: 1px solid var(--mya-color-border); border-radius: var(--mya-radius-control); }
+.delivery-step > .button, .delivery-step form > .button { justify-self: start; }
+.delivery-step > .field, .delivery-step form > .field, .delivery-step fieldset > .field { max-inline-size: 28rem; }
+.delivery-reason { inline-size: 100%; min-inline-size: 12rem; text-align: start; }
+.delivery-log { display: grid; gap: var(--mya-space-1); margin: 0; padding: 0; list-style: none; overflow-wrap: anywhere; }
+.delivery-log time { color: var(--mya-color-text-muted); font-variant-numeric: tabular-nums; }
+
+/* Quản lý giao hàng. */
+.work-bar .delivery-period { display: flex; flex-direction: row; align-items: center; gap: var(--mya-space-2); white-space: nowrap; }
+.work-bar .delivery-period input { inline-size: 9.5rem; }
+.delivery-overview { display: grid; grid-template-columns: minmax(20rem, 2fr) minmax(0, 3fr); align-content: start; align-items: start; gap: var(--mya-space-4) var(--mya-space-6); padding: var(--mya-space-4); }
+.delivery-overview > .work-hint { grid-column: 1 / -1; }
+.delivery-chart > .field { max-inline-size: 14rem; }
+.delivery-chart-body { display: flex; flex-wrap: wrap; align-items: center; gap: var(--mya-space-4) var(--mya-space-6); }
+.delivery-ring { position: relative; flex: none; inline-size: 12rem; block-size: 12rem; }
+.delivery-ring-total { position: absolute; inset: 28%; display: grid; place-items: center; text-align: center; font-weight: 600; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; pointer-events: none; }
+.delivery-legend { flex: 1 1 14rem; display: grid; gap: var(--mya-space-2); margin: 0; padding: 0; list-style: none; }
+.delivery-legend li { display: flex; align-items: baseline; gap: var(--mya-space-2); }
+.delivery-legend li > span { flex: none; inline-size: 0.625rem; block-size: 0.625rem; border-radius: 2px; }
+.delivery-legend a:hover { text-decoration: underline; }
+
+@media (width < 64rem) {
+  .delivery-overview { grid-template-columns: minmax(0, 1fr); }
+}
+@media (width < 48rem) {
+  .delivery-address { grid-column: 1 / -1; }
+  .delivery-money { justify-items: start; }
+  .work-bar .delivery-period { flex: 1 1 100%; justify-content: space-between; }
+}

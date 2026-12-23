@@ -33,15 +33,18 @@ export function ShipmentReturn({shipment:s}:{shipment:Detail}) {
     }catch{show('Chưa rõ kết quả. Hãy kiểm tra lại cùng yêu cầu.');}
     finally{busy.current=false;wait(false);}
   }
-  return <section aria-label="Xác nhận chuyển hoàn"><h3>Xác nhận thực nhận hàng chuyển hoàn</h3>
-    <p>Chỉ nhập lượng còn bán được theo đúng đơn vị trên phiếu. Nhập 0 nếu không có hàng tốt. Không tự hoàn tiền.</p>
+  return <section className="work-section delivery-step work-form" aria-label="Xác nhận chuyển hoàn"><h3>Xác nhận thực nhận hàng chuyển hoàn</h3>
+    <p className="work-hint">Chỉ nhập lượng còn bán được theo đúng đơn vị trên phiếu. Nhập 0 nếu không có hàng tốt. Không tự hoàn tiền.</p>
     <fieldset disabled={pending||!!attempt}><legend>Thực nhận từng dòng</legend>
-      {s.lines.map((r,i)=><div key={r.id}><p>{r.sku} · {r.name} · Đã xuất {r.quantity} {r.unitName}</p>
-        <label className="field">Nhận tốt {r.sku}<input value={lines[i]!.good} inputMode="numeric" maxLength={10}
-          onChange={e=>change(i,'good',e.target.value)}/></label>
-        <label className="field">Lý do thiếu/hỏng {r.sku}<input value={lines[i]!.reason} maxLength={300}
-          onChange={e=>change(i,'reason',e.target.value)}/></label></div>)}
-      <label><input type="checkbox" checked={confirmed} onChange={e=>confirm(e.target.checked)}/> Xác nhận đã thực nhận hàng</label>
+      <div className="work-inset" tabIndex={0} role="region" aria-label="Hàng chuyển hoàn"><table className="work-table">
+        <thead><tr><th scope="col">Mã hàng</th><th scope="col">Tên hàng</th><th scope="col">Đã xuất</th><th scope="col" className="numeric">Nhận tốt</th><th scope="col">Lý do thiếu/hỏng</th></tr></thead>
+        <tbody>{s.lines.map((r,i)=><tr key={r.id}><td className="work-code">{r.sku}</td><td className="work-text">{r.name}</td><td>{r.quantity} {r.unitName}</td>
+          <td className="numeric"><input className="work-cell-input" aria-label={'Nhận tốt '+r.sku} value={lines[i]!.good} inputMode="numeric" maxLength={10}
+            onChange={e=>change(i,'good',e.target.value)}/></td>
+          <td><input className="work-cell-input delivery-reason" aria-label={'Lý do thiếu/hỏng '+r.sku} value={lines[i]!.reason} maxLength={300}
+            onChange={e=>change(i,'reason',e.target.value)}/></td></tr>)}</tbody>
+      </table></div>
+      <label className="work-choice"><input type="checkbox" checked={confirmed} onChange={e=>confirm(e.target.checked)}/> Xác nhận đã thực nhận hàng</label>
     </fieldset>
     <button className="button" type="button" disabled={pending||(!attempt&&!valid)} onClick={()=>void submit()}>
       {attempt?'Kiểm tra lại chuyển hoàn':'Ghi nhận chuyển hoàn'}</button>
