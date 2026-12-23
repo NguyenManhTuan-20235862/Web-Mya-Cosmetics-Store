@@ -239,6 +239,23 @@ export interface paths {
         };
         trace?: never;
     };
+    "/api/v1/dashboard/inventory": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Inventory totals; product.view, Admin-only value */
+        get: operations["dashboardInventory"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/cashbook/categories": {
         parameters: {
             query?: never;
@@ -12792,16 +12809,20 @@ export interface components {
             items: {
                 id: string;
                 /** @enum {string} */
-                kind: "INVOICE" | "RETURN" | "RECEIPT" | "REFUND";
+                kind: "INVOICE" | "RETURN" | "RECEIPT" | "REFUND" | "DELIVERY" | "DELIVERY_RECEIPT" | "DELIVERY_RETURN" | "DELIVERY_REFUND";
                 code: string;
                 actor: string;
+                /** Format: uuid */
+                employeeId?: string | null;
+                /** Format: uuid */
+                shipmentId?: string | null;
                 /** Format: date-time */
                 at: string;
             }[];
         };
         DashboardRanking: {
             /** @enum {string} */
-            scope: "DIRECT_POS_FIXTURE";
+            scope: "POS_AND_DELIVERY_FIXTURE";
             available: boolean;
             items: {
                 key: string;
@@ -14969,6 +14990,45 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    dashboardInventory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        inStock: number;
+                        lowStock: number;
+                        zeroStock: number;
+                        negative: number;
+                        quantity: string;
+                        valueVnd: string | null;
+                        canSeeValue: boolean;
+                        /** Format: date-time */
+                        asOf: string;
+                    };
+                };
+            };
+            /** @description Không có quyền, nguồn chưa bật hoặc yêu cầu lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     cashCategories: {
         parameters: {
             query?: never;

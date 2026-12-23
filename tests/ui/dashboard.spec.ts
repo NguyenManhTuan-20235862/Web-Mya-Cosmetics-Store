@@ -8,6 +8,7 @@ async function openDashboard(page: Page, role: 'ADMIN' | 'READER' = 'ADMIN') {
     json: { id: 'dashboard-test-user', displayName: 'Nhân viên kiểm thử', ...catalogSession(role) },
   }));
   await page.route('**/api/v1/dashboard/sales', route => route.fulfill({status:404,json:{code:'DASHBOARD_SALES_DISABLED'}}));
+  await page.route('**/api/v1/dashboard/inventory',route=>route.fulfill({json:{quantity:'5',inStock:1,lowStock:1,zeroStock:1,negative:0,valueVnd:role==='ADMIN'?'12345.000000':null,canSeeValue:role==='ADMIN',asOf:new Date().toISOString()}}));
   await page.goto('/');
 }
 
@@ -230,6 +231,17 @@ test('limits alerts by SKU and isolates a failed negative stock query', async ({
   await expect(negative.getByRole('link')).toHaveAttribute('href', '/products?stock=range&stockTo=-1');
 });
 
+test('shows signed inventory metrics and only Admin sees inventory cost',async({page})=>{
+  await openDashboard(page,'ADMIN');
+  const panel=page.getByRole('region',{name:'Tổng quan tồn kho'});
+  await expect(panel.getByText('12.345 ₫')).toBeVisible();
+  await expect(panel.getByRole('link',{name:'SKU hết hàng'})).toHaveAttribute('href','/products?stock=range&stockFrom=0&stockTo=0&businessStatus=all');
+  await page.unrouteAll();
+  await openDashboard(page,'READER');
+  await expect(panel.getByText('Giá trị tồn kho')).toHaveCount(0);
+  await expect(panel.getByRole('link',{name:'SKU hết hàng'})).toHaveAttribute('href','/products?stock=range&stockFrom=0&stockTo=0');
+});
+
 test('avoids stock queries without product access', async ({ page }) => {
   let requests = 0;
   await page.route('**/api/v1/product-catalog?*', route => {
@@ -268,7 +280,7 @@ test('refreshes an empty alert without presenting an error as zero', async ({ pa
 async function openSalesPanels(page: Page, status: number) {
   const at = new Date(await page.evaluate(() => Date.now())).toISOString();
   const items = Array.from({ length: 18 }, (_, i) => ({
-    id: String(i), kind: 'INVOICE', actor: 'Admin', code: 'HD' + (100000 + i), at,
+    id: String(i), kind: 'INVOICE', actor: 'Admin', employeeId:i===0?'00000000-0000-4000-8000-000000000001':null, code: 'HD' + (100000 + i), at,
   }));
   await page.route('**/api/v1/**', route => {
     const key = new URL(route.request().url()).pathname.split('/').at(-1);
@@ -282,6 +294,7 @@ async function openSalesPanels(page: Page, status: number) {
       activity: { items },
       'product-catalog': { items: [], totalSkus: 0 },
       stocktakes: { items: [] },
+      inventory:{quantity:'0',inStock:0,lowStock:0,zeroStock:0,negative:0,valueVnd:'0',canSeeValue:true,asOf:at},
     };
     return route.fulfill({ json: responses[key ?? ''] ?? {} });
   });
@@ -297,6 +310,7 @@ test('keeps independent sales panels mounted when today fails and retries', asyn
   await expect(page.getByText('Tổng trong kỳ đã đối soát:', { exact: false })).toBeVisible();
   await expect(page.getByText('Chưa có dữ liệu trong phạm vi này.')).toHaveCount(2);
   await expect(page.getByRole('link', { name: 'HD100000' })).toBeVisible();
+  await expect(page.getByRole('link',{name:'Admin',exact:true})).toHaveAttribute('href','/employees?id=00000000-0000-4000-8000-000000000001');
   await today.getByRole('button', { name: 'Thử lại' }).click();
   await expect(today.getByRole('alert')).toBeVisible();
   await expect(period).toHaveValue('TODAY');
@@ -329,11 +343,13 @@ test('updates activity times even when the refreshed events are identical', asyn
   await expect(first).toHaveText('2 phút trước');
 });
 
-test('keeps both stock retry buttons inside their metrics at tablet and mobile widths', async ({ page }) => {
+test('keeps the stock retry button inside its metric at tablet and mobile widths', async ({ page }) => {
   await page.route('**/api/v1/product-catalog?*', route => route.fulfill({ status: 500, json: { detail: 'Lỗi kho' } }));
   await openDashboard(page, 'READER');
+  await page.route('**/api/v1/dashboard/inventory',route=>route.fulfill({status:500,json:{detail:'Lỗi kho'}}));
+  await page.reload();
   const buttons = page.getByRole('region', { name: 'Tổng quan tồn kho' }).getByRole('button', { name: /Thử lại/ });
-  await expect(buttons).toHaveCount(2);
+  await expect(buttons).toHaveCount(1);
   for (const width of [768, 390, 320]) {
     await page.setViewportSize({ width, height: 900 });
     for (const button of await buttons.all()) {

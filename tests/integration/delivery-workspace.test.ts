@@ -1,5 +1,7 @@
 import {down as rollbackCarrierRefunds} from '../../apps/server/migrations/093-carrier-debt-refunds.js';
 import {salesSummary} from '../../apps/server/src/modules/dashboard/revenue.js';
+import {salesChart} from '../../apps/server/src/modules/dashboard/chart.js';
+import {dashboardRanking} from '../../apps/server/src/modules/dashboard/ranking.js';
 import {down as rollbackPrepayments} from '../../apps/server/migrations/089-delivery-prepayments.js';
 import {bookingInput,createBooking,openBooking} from '../../apps/server/src/modules/booking/bookings.js';
 import {bookingDepositInfo,receiveBookingDeposit} from '../../apps/server/src/modules/cashbook/booking-deposits.js';
@@ -197,7 +199,7 @@ it('batches COD, records PT/PC and keeps any unpaid balance, without posting twi
   const today=new Date(Date.now()+7*3600000).toISOString().slice(0,10);
   const daily=await post('/reports/snapshots',{report:'DAILY_SALES',from:today,to:today},201);
   expect(daily.rows).toEqual(expect.arrayContaining([
-    expect.objectContaining({id:a.invoiceId,amountVnd:'300000',values:[null,null]}),
+    expect.objectContaining({id:a.invoiceId,amountVnd:'300000',values:['272727','27273']}),
     expect.objectContaining({id:b.invoiceId,amountVnd:'30000',values:['30000','0']}),
   ]));
   expect(JSON.stringify(daily)).not.toContain('0901000110');
@@ -206,8 +208,8 @@ it('batches COD, records PT/PC and keeps any unpaid balance, without posting twi
     expect.objectContaining({label:'Thu COD',amountVnd:'300000'}),
     expect.objectContaining({label:'Phí hãng vận chuyển',amountVnd:'-30000'}),
   ]));
-  // Shipment a includes a customer shipping fee with no per-payment goods allocation.
-  expect(BigInt((await get('/dashboard/sales')).receivedVnd)-BigInt(beforeDashboard)).toBe(30000n);
+  // Gross 300k split proportionally over 300k goods and 30k shipping; carrier fee is independent.
+  expect(BigInt((await get('/dashboard/sales')).receivedVnd)-BigInt(beforeDashboard)).toBe(302727n);
   const vouchers=(await get('/cashbook/vouchers?accountId='+fund)).items as {sourceId:string;sourceKind:string;amountVnd:string;id:string}[];
   expect(vouchers.filter(v=>v.sourceId===a.id)).toEqual(expect.arrayContaining([
     expect.objectContaining({sourceKind:'DELIVERY_COD',amountVnd:'300000'}),
@@ -528,4 +530,92 @@ it('refunds a full return in full when the carrier has remitted nothing, and nev
   expect((await get('/cashbook/reconciliation')).ok).toBe(true);
   await expect(db.transaction().execute(trx=>rollbackCarrierRefunds(trx))).rejects.toThrow('Carrier debt refunds exist');
   await expect(sql`update delivery_sales_return_disbursements set carrier_shortfall_id=null where carrier_shortfall_id=${shortfall.id}`.execute(db)).rejects.toThrow('immutable');
+});
+
+it('dashboard stock totals reconcile inventory and conceal value with Staff product permission',async()=>{
+ const path='/dashboard/inventory';
+ expect((await call('GET',path,undefined,'')).statusCode).toBe(401);
+ await db.deleteFrom('user_permissions').where('user_id','=',staffId).where('permission_code','=','product.view').execute();
+ expect((await call('GET',path,undefined,staff)).statusCode).toBe(403);
+ const inactive=(await db.insertInto('products').values({sku:'DEL-DASH-INACTIVE',name:'Fixture inactive',base_unit_id:unit,sale_price_vnd:'10000',product_group_id:null}).returning(['id','min_stock']).executeTakeFirstOrThrow());
+ expect(inactive.min_stock).toBe(5);
+ await db.transaction().execute(trx=>postStock(trx,{kind:'OPENING',warehouseId:warehouse,documentId:randomUUID()},[{lineId:randomUUID(),productId:inactive.id,quantityBase:2,unitCost:'3000'}]));
+ await db.updateTable('products').set({active:false}).where('id','=',inactive.id).execute();
+ const adminStock=await get(path);
+ const expected=await sql<{n:string;v:string}>`select coalesce(sum(on_hand),0)::text n,round(coalesce(sum(on_hand::numeric*avg_cost),0),6)::text v from stock_balances`.execute(db);
+ expect(adminStock).toMatchObject({quantity:expected.rows[0]!.n,valueVnd:expected.rows[0]!.v,canSeeValue:true});
+ await db.insertInto('user_permissions').values({user_id:staffId,permission_code:'product.view'}).execute();
+ const restricted=await call('GET',path,undefined,staff);
+ expect(restricted.statusCode).toBe(200);
+ expect(restricted.json()).toMatchObject({canSeeValue:false,valueVnd:null,quantity:String(BigInt(adminStock.quantity)-2n),lowStock:adminStock.lowStock});
+ await db.insertInto('user_permissions').values({user_id:staffId,permission_code:'product.inactive.view'}).execute();
+ expect((await call('GET',path,undefined,staff)).json()).toMatchObject({quantity:adminStock.quantity,valueVnd:null});
+ expect((await call('GET','/dashboard/sales',undefined,staff)).statusCode).toBe(403);
+});
+
+it('allocates partial COD to both net SKUs, excludes shipping and carrier debt, and reconciles snapshot chart',async()=>{
+ const second=(await db.insertInto('products').values({sku:'DEL-DASH-2',name:'Fixture secondary',base_unit_id:unit,sale_price_vnd:'30000',product_group_id:null}).returning('id').executeTakeFirstOrThrow()).id;
+ await db.transaction().execute(trx=>postStock(trx,{kind:'OPENING',warehouseId:warehouse,documentId:randomUUID()},[{lineId:randomUUID(),productId:second,quantityBase:3,unitCost:'10000'}]));
+ const before=await get('/dashboard/sales');
+ const shipment=await post('/delivery-invoices',{...order(1,12000),expectedTotalVnd:'72000',lines:[...order(1).lines,{productId:second,unitId:unit,quantity:1,expectedFactor:1,expectedUnitPriceVnd:'30000'}]});
+ await move(shipment,'PICKING',1);await move(shipment,'PICKED_UP',2);await move(shipment,'IN_TRANSIT',3);await move(shipment,'DELIVERED',4);
+ expect((await get('/dashboard/sales')).receivedVnd).toBe(before.receivedVnd);
+ const beforeCash=BigInt(await cashTotal());
+ const collect=cod([row(shipment,'35000','1000')]);
+ expect(await post('/delivery/cod',collect)).toEqual(await post('/delivery/cod',collect));
+ expect(BigInt(await cashTotal())-beforeCash).toBe(35000n);
+ const after=await get('/dashboard/sales');
+ expect(BigInt(after.receivedVnd)-BigInt(before.receivedVnd)).toBe(30000n);
+ const ranking=await get('/dashboard/ranking?kind=sku-revenue&period=TODAY');
+ expect(ranking.available).toBe(true);expect(ranking.items).toContainEqual(expect.objectContaining({key:second,value:'15000'}));
+ const quantity=await get('/dashboard/ranking?kind=sku-quantity&period=TODAY');
+ expect(quantity.items).toContainEqual(expect.objectContaining({key:second,value:'1'}));
+ for(const group of ['day','hour','weekday'])expect((await get('/dashboard/revenue?period=TODAY&group='+group)).totalVnd).toBe(after.netVnd);
+ await post('/delivery/cod',cod([{...row(shipment,'35000','1000'),expectedVersion:(await inspect(shipment)).version}]));
+ const final=await get('/dashboard/sales');
+ expect(BigInt(final.receivedVnd)-BigInt(after.receivedVnd)).toBe(30000n);
+ expect((await get('/dashboard/ranking?kind=sku-revenue&period=TODAY')).items).toContainEqual(expect.objectContaining({key:second,value:'30000'}));
+ const options=await get('/shipments/'+shipment.id+'/sales-return-options');
+ const line=options.lines.find((x:{sku:string;invoiceLineId:string})=>x.sku==='DEL-DASH-2');
+ const returned=await post('/shipments/'+shipment.id+'/sales-returns',{requestId:randomUUID(),reason:'Shipping allocation goods return',confirmedSellable:true,expectedValueVnd:'30000',lines:[{invoiceLineId:line.invoiceLineId,quantity:1}]});
+ expect((await get('/dashboard/sales')).netVnd).toBe(final.netVnd);
+ const refundOptions=await get('/delivery-sales-returns/'+returned.id+'/refund-options');
+ const origin=refundOptions.receipts.find((x:{maxVnd:string})=>BigInt(x.maxVnd)>=30000n);
+ await post('/delivery-sales-returns/'+returned.id+'/refunds',{requestId:randomUUID(),receiptId:origin.receiptId,accountId:fund,amountVnd:'30000',reason:'Refund only goods, not shipping',confirmedDisbursed:true});
+ expect(BigInt(final.netVnd)-BigInt((await get('/dashboard/sales')).netVnd)).toBe(30000n);
+ const uneven=await delivered(1,7001);let prior=BigInt((await get('/dashboard/sales')).receivedVnd),cumulative=0n,recognized=0n;
+ for(const pay of [12345n,11111n,13545n]) {
+  cumulative+=pay;
+  const next=(cumulative*30000n+37001n/2n)/37001n;
+  await post('/delivery/cod',cod([{...row(uneven,String(pay)),expectedVersion:(await inspect(uneven)).version}]));
+  const now=BigInt((await get('/dashboard/sales')).receivedVnd);
+  expect(now-prior).toBe(next-recognized);prior=now;recognized=next;
+ }
+ expect(recognized).toBe(30000n);
+ const employee=(await db.insertInto('employees').values({display_name:'Linked dashboard employee',user_id:actor}).returning('id').executeTakeFirstOrThrow()).id;
+ expect((await get('/dashboard/activity')).items).toContainEqual(expect.objectContaining({kind:'DELIVERY_RECEIPT',employeeId:employee,shipmentId:uneven.id,code:uneven.code}));
+});
+
+it('proves 100k goods plus 20k shipping, and refuses incomplete recorded COD proof',async()=>{
+ const sku=(await db.insertInto('products').values({sku:'DEL-DASH-100',name:'Fixture 100k goods',base_unit_id:unit,sale_price_vnd:'100000',product_group_id:null}).returning('id').executeTakeFirstOrThrow()).id;
+ await db.transaction().execute(trx=>postStock(trx,{kind:'OPENING',warehouseId:warehouse,documentId:randomUUID()},[{lineId:randomUUID(),productId:sku,quantityBase:3,unitCost:'50000'}]));
+ const s=await post('/delivery-invoices',{...order(1,20000),expectedTotalVnd:'120000',lines:[{productId:sku,unitId:unit,quantity:1,expectedFactor:1,expectedUnitPriceVnd:'100000'}]});
+ await move(s,'PICKING',1);await move(s,'PICKED_UP',2);await move(s,'IN_TRANSIT',3);await move(s,'DELIVERED',4);
+ let previous=BigInt((await get('/dashboard/sales')).receivedVnd);
+ for(let n=0;n<2;n++){
+  await post('/delivery/cod',cod([{...row(s,'60000'),expectedVersion:(await inspect(s)).version}]));
+  const current=BigInt((await get('/dashboard/sales')).receivedVnd);
+  expect(current-previous).toBe(50000n);previous=current;
+ }
+ const rollback=new Error('rollback corruption simulation');
+ await expect(db.transaction().execute(async trx=>{
+  // Only this disposable schema and transaction. Simulate a missing historical PT source, then roll back.
+  await sql`set local session_replication_role=replica`.execute(trx);
+  await sql`delete from cashbook_cash_entries where id=(select e.id from cashbook_cash_entries e join delivery_cod_allocations a on a.id=e.delivery_cod_id where a.shipment_id=${s.id} and e.entry_kind='DELIVERY_COD' limit 1)`.execute(trx);
+  await expect(salesSummary(trx)).rejects.toMatchObject({code:'DASHBOARD_UNVERIFIED'});
+  await expect(salesChart(trx,{period:'TODAY',group:'day'})).rejects.toMatchObject({code:'DASHBOARD_UNVERIFIED'});
+  expect(await dashboardRanking(trx,{period:'TODAY',kind:'sku-revenue'})).toMatchObject({available:false,items:[]});
+  throw rollback;
+ })).rejects.toBe(rollback);
+ expect(BigInt((await get('/dashboard/sales')).receivedVnd)).toBe(previous);
 });

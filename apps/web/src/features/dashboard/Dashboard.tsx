@@ -16,7 +16,7 @@ import { LiveRevenue } from './LiveRevenue.js';
 import { SalesSummary } from './SalesSummary.js';
 import './dashboard.css';
 
-export function Dashboard({ canViewData = true, salesAccountId, stockAccountId, stocktakeAccountId }: { canViewData?: boolean; salesAccountId?: string; stockAccountId?: string; stocktakeAccountId?: string }) {
+export function Dashboard({ canViewData = true, salesAccountId, stockAccountId, stocktakeAccountId,includeInactiveStock=false }: { includeInactiveStock?:boolean;canViewData?: boolean; salesAccountId?: string; stockAccountId?: string; stocktakeAccountId?: string }) {
   const preview = import.meta.env.DEV && ['dashboard-preview', 'products-preview'].includes(import.meta.env.MODE);
   if (preview) return <DashboardPreview />;
   return (
@@ -27,10 +27,10 @@ export function Dashboard({ canViewData = true, salesAccountId, stockAccountId, 
       {canViewData && (salesAccountId ? <SalesSummary accountId={salesAccountId}><LiveRevenue accountId={salesAccountId} /><LiveRankings accountId={salesAccountId} /><LiveActivity accountId={salesAccountId} /></SalesSummary> : <p role="status">Chưa có dữ liệu tổng hợp bán hàng.</p>)}
       {!canViewData && !stockAccountId && !stocktakeAccountId &&
         <p role="status">Bạn chưa được cấp quyền xem dữ liệu tổng quan.</p>}
-      {stockAccountId && <StockCounts accountId={stockAccountId} />}
+      {stockAccountId && <StockCounts accountId={stockAccountId} includeInactive={includeInactiveStock} />}
       {stockAccountId && <div className="dashboard-grid">
         <StockAlert accountId={stockAccountId} kind="low-stock" />
-        <StockAlert accountId={stockAccountId} kind="negative" />
+        <StockAlert accountId={stockAccountId} kind="negative" includeInactive={includeInactiveStock} />
       </div>}
       {stocktakeAccountId && <StocktakeActivity accountId={stocktakeAccountId} />}
     </div>
@@ -107,20 +107,21 @@ function DashboardPreview() {
   );
 }
 
-function StockAlert({ accountId, kind }: { accountId: string; kind: 'low-stock' | 'negative' }) {
+function StockAlert({ accountId, kind,includeInactive=false }: { accountId: string; kind: 'low-stock' | 'negative';includeInactive?:boolean }) {
   const low = kind === 'low-stock';
   const filter = low ? { stock: 'low-stock' as const } : { stock: 'range' as const, stockTo: -1 };
   const heading = 'dashboard-' + kind;
+  const businessStatus=includeInactive&&!low?'all' as const:'active' as const;
   const inventory = useQuery({
-    queryKey: ['dashboard', kind, accountId],
+    queryKey: ['dashboard', kind, accountId,businessStatus],
     refetchInterval: 60_000,
-    queryFn: ({ signal }) => listProductCatalogPage({ q: '', ...filter, businessStatus: 'active', page: 1, pageSize: 10 }, signal),
+    queryFn: ({ signal }) => listProductCatalogPage({ q: '', ...filter, businessStatus, page: 1, pageSize: 10 }, signal),
   });
   return (
     <section className="dashboard-panel" aria-labelledby={heading}>
       <div className="dashboard-panel-heading">
         <h2 id={heading}>{low ? 'Sắp hết hàng' : 'Tồn âm'}</h2>
-        <span className="dashboard-note">Đang kinh doanh</span>
+        <span className="dashboard-note">{businessStatus==='all'?'Tất cả trạng thái':'Đang kinh doanh'}</span>
       </div>
       {inventory.isPending ? <p role="status">Đang tải tồn kho…</p> : inventory.isError ? (
         <div>
@@ -142,7 +143,7 @@ function StockAlert({ accountId, kind }: { accountId: string; kind: 'low-stock' 
           )}
         </>
       )}
-      <Link to={low ? '/products?stock=low-stock' : '/products?stock=range&stockTo=-1'}>
+      <Link to={low ? '/products?stock=low-stock' : '/products?stock=range&stockTo=-1'+(includeInactive?'&businessStatus=all':'')}>
         {low ? 'Xem hàng sắp hết' : 'Xem tất cả hàng tồn âm'}
       </Link>
     </section>

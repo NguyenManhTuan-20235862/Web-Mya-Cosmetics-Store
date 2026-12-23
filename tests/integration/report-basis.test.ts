@@ -119,11 +119,11 @@ it('counts verified delivery deposit application and prepayment, then reverses r
   expect((await get('/dashboard/sales')).netVnd).toBe(before.netVnd);
   const deposited=await get(path);
   const made=await post('/delivery-invoices',{requestId:randomUUID(),warehouseId:warehouse,customerId:customer,bookingId:booking.id,
-    expectedBookingVersion:deposited.version,recipient:'Fixture receiver',phone:'0900000012',address:'Fixture address',shippingVnd:'0',
-    expectedTotalVnd:'30000',payments:[{accountId:cash.id,amountVnd:'4000'}],confirmedReceived:true,confirmed:true,
+    expectedBookingVersion:deposited.version,recipient:'Fixture receiver',phone:'0900000012',address:'Fixture address',shippingVnd:'6000',
+    expectedTotalVnd:'36000',payments:[{accountId:cash.id,amountVnd:'4000'}],confirmedReceived:true,confirmed:true,
     lines:[{productId:product,unitId:unit,quantity:1,expectedFactor:1,expectedUnitPriceVnd:'30000'}]});
-  expect((await get('/dashboard/sales')).netVnd).toBe(String(BigInt(before.netVnd)+9000n));
-  expect((await report('DAILY_SALES')).rows).toContainEqual(expect.objectContaining({id:made.invoiceId,amountVnd:'30000',values:['9000','21000']}));
+  expect((await get('/dashboard/sales')).netVnd).toBe(String(BigInt(before.netVnd)+7500n));
+  expect((await report('DAILY_SALES')).rows).toContainEqual(expect.objectContaining({id:made.invoiceId,amountVnd:'30000',values:['7500','22500']}));
   const cancel={requestId:randomUUID(),expectedVersion:1,reason:'Fixture cancelled delivery',confirmed:true,confirmedRefunded:true};
   await post('/delivery-invoices/'+made.invoiceId+'/cancel',cancel);
   await post('/delivery-invoices/'+made.invoiceId+'/cancel',cancel);

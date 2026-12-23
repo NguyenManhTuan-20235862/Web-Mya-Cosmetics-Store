@@ -23,9 +23,9 @@ const clock=new Intl.DateTimeFormat('vi-VN',{dateStyle:'short',timeStyle:'short'
 export function Shipments() {
   const [params]=useSearchParams();
   const selected=params.get('state') as State|null;
-  const [q,search]=useState(''),[state,filter]=useState<State|''>(selected&&Object.hasOwn(labels,selected)?selected:''),
+  const [q,search]=useState(params.get('q')??''),[state,filter]=useState<State|''>(selected&&Object.hasOwn(labels,selected)?selected:''),
     [from,setFrom]=useState(params.get('from')??''),[to,setTo]=useState(params.get('to')??'');
-  const [page,setPage]=useState(1),[pageSize,size]=useState<10|20|50|100>(20),[id,open]=useState<string>();
+  const [page,setPage]=useState(1),[pageSize,size]=useState<10|20|50|100>(20),[id,open]=useState<string|undefined>(params.get('id')??undefined);
   const [sellerId,setSellerId]=useState('');
   const [checked,setChecked]=useState<string[]>([]);
   function go(n:number,reset=false){setPage(n);open(undefined);if(reset)setChecked([]);}

@@ -25,7 +25,7 @@ function Ranking({accountId,customer}:{accountId:string;customer:boolean}) {
           <option value="sku-revenue">Theo doanh thu thực thu thuần</option><option value="sku-quantity">Theo số lượng bán thuần</option>
         </select></label>}
     </div>
-    <p className="dashboard-note">{customer?'Giá trị mua hàng sau trả theo chứng từ':metric==='sku-revenue'?'Tiền hàng thực thu sau hoàn đã phân bổ theo SKU':'Số lượng bán và trả theo chứng từ'} · POS thử tại quầy · Chỉ hiện giá trị dương</p>
+    <p className="dashboard-note">{customer?'Giá trị mua hàng sau trả theo chứng từ':metric==='sku-revenue'?'Tiền hàng thực thu sau hoàn đã phân bổ theo SKU':'Số lượng bán tại quầy, bàn giao và trả theo chứng từ'} · POS và giao hàng thử · Chỉ hiện giá trị dương</p>
     {result.isPending?<p role="status">Đang tải xếp hạng…</p>:result.isError?<div>
       <p role="alert">{result.error.message}</p>
       <button type="button" className="button secondary" onClick={()=>void result.refetch()}>Thử lại</button>
