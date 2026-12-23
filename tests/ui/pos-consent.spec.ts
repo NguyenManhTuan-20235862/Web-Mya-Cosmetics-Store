@@ -252,3 +252,17 @@ test('Người bán về mặc định sau mỗi hóa đơn tại quầy và gia
   expect(deliveries[0]).toMatchObject({sellerId:'11111111-1111-4111-8111-111111111111'});
   await expect(seller).toHaveValue('');
 });
+
+test('F3 và F4 chọn đúng ô của giỏ đang mở, kể cả khi con trỏ chưa nằm trong giỏ',async({page})=>{
+  await openCart(page);
+  const cart=(n:number)=>page.getByRole('region',{name:'Giỏ hóa đơn '+n,exact:true});
+  for(const n of [1,2]){
+    if(n===2)await page.getByRole('button',{name:'Thêm hóa đơn'}).click();
+    await expect(cart(n).getByLabel('Hàng hóa (F3)')).toBeEnabled();
+    for(const [key,label] of [['F3','Hàng hóa (F3)'],['F4','Khách hàng (F4)']] as const){
+      await page.evaluate(()=>(document.activeElement as HTMLElement|null)?.blur());
+      await page.keyboard.press(key);
+      await expect(cart(n).getByLabel(label)).toBeFocused();
+    }
+  }
+});

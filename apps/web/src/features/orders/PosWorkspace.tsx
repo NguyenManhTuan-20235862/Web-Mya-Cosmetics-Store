@@ -74,13 +74,13 @@ function PosCarts({initial,counterOnly=false}:{initial:Mode;counterOnly?:boolean
     {locked&&<p role="status" className="work-notice pos-locked">Xác minh giao dịch hiện tại trước khi đổi hoặc đóng hóa đơn.</p>}
     {carts.map(id=><section key={id} className="pos-cart" hidden={active!==id} aria-label={'Giỏ hóa đơn '+id}
       onChangeCapture={()=>dirty.current.add(id)} onClickCapture={()=>dirty.current.add(id)}>
-      <PosCart initial={initial} counterOnly={counterOnly} onLock={value=>setLockedCart(current=>value?id:current===id?undefined:current)}
+      <PosCart active={active===id} initial={initial} counterOnly={counterOnly} onLock={value=>setLockedCart(current=>value?id:current===id?undefined:current)}
         onCompleted={()=>dirty.current.delete(id)}/>
     </section>)}
   </div>;
 }
 
-function PosCart({initial,counterOnly=false,onLock,onCompleted}:{initial:Mode;counterOnly?:boolean;onLock:(value:boolean)=>void;onCompleted:()=>void}) {
+function PosCart({active,initial,counterOnly=false,onLock,onCompleted}:{active:boolean;initial:Mode;counterOnly?:boolean;onLock:(value:boolean)=>void;onCompleted:()=>void}) {
   const [warehouseId,warehouse]=useState('');
   const [priceListId,priceList]=useState('');
   const [mode,setMode]=useState<Mode>(initial);
@@ -101,6 +101,18 @@ function PosCart({initial,counterOnly=false,onLock,onCompleted}:{initial:Mode;co
     document.addEventListener('pointerdown',dismiss);
     return ()=>document.removeEventListener('pointerdown',dismiss);
   },[resultsOpen]);
+  // Nghe trên document vì lúc vừa mở màn hoặc đổi hóa đơn, con trỏ chưa nằm trong giỏ. Chỉ giỏ đang hiện nhận phím.
+  useEffect(()=>{
+    if(!active)return;
+    const shortcut=(event:KeyboardEvent)=>{
+      if(event.altKey||event.ctrlKey||event.metaKey||event.shiftKey||event.key!=='F3'&&event.key!=='F4')return;
+      event.preventDefault();
+      (event.key==='F3'?productInput:customerInput).current?.focus();
+      if(event.key==='F3')setResultsOpen(true);
+    };
+    document.addEventListener('keydown',shortcut);
+    return ()=>document.removeEventListener('keydown',shortcut);
+  },[active]);
   function lock(value:boolean){setLocked(value);onLock(value);}
   const options=useQuery({queryKey:['pos-options'],queryFn:async ({signal})=>{
     const r=await api.GET('/api/v1/pos/options',{signal});
@@ -148,9 +160,7 @@ function PosCart({initial,counterOnly=false,onLock,onCompleted}:{initial:Mode;co
       <span className="pos-item-code">{i.sku}</span> <span className="pos-item-name">{i.name}</span>{' '}
       <span className="pos-item-price">{i.unitPriceVnd===null?'Chưa có giá':formatVnd(i.unitPriceVnd)+' / '+i.unitName}</span>{' '}
       <span className="pos-item-stock" data-empty={i.onHand<=0||undefined}>Tồn {i.onHand}</span></button></li>)}</ul></>;
-  return <div className="pos-body" data-mode={mode} onKeyDown={e=>{
-    if(e.key==='F3'||e.key==='F4'){e.preventDefault();(e.key==='F3'?productInput:customerInput).current?.focus();if(e.key==='F3')setResultsOpen(true);}
-  }}>
+  return <div className="pos-body" data-mode={mode}>
     <fieldset className="pos-sale" disabled={locked}><legend className="sr-only">Giỏ bán hàng</legend>
       <div className="pos-lines">
         <div className="pos-find">

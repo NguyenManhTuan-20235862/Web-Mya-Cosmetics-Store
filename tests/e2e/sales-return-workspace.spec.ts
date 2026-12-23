@@ -22,6 +22,7 @@ async function openReturn(page:Page) {
   await expect(notice).toBeVisible();
   const invoice=(await notice.textContent())?.match(/HD\d+/u)?.[0];
   expect(invoice).toBeTruthy();
+  await page.getByRole('link',{name:'Về trang quản lý'}).click();
   await nav.getByRole('button',{name:'Đơn hàng',exact:true}).click();
   await nav.getByRole('link',{name:'Trả hàng bán',exact:true}).click();
   await page.getByText('Kiểm tra hóa đơn gốc',{exact:true}).click();
