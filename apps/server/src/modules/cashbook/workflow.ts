@@ -51,7 +51,7 @@ export function createManualVoucher(db: Kysely<Schema>, actor: string, input: z.
     if (amount<0n) await assertCanSpend(trx,fund.id,-amount);
     const category=await lockManualCategory(trx,input.categoryId??(input.direction==='receipt'?'OTHER_RECEIPT':'OTHER_EXPENSE'),input.direction);
     const row=await writeCashEntry(trx,actor,fund,amount,new Date(),{kind:'MANUAL',note:input.note,counterparty:input.counterparty,categoryId:category.id});
-    await auditCash(trx,actor,'cashbook.voucher.create',row.id,{code:row.code,amountVnd:row.amountVnd,accountId:fund.id});
+    await auditCash(trx,actor,'cashbook.voucher.create',row.id,{code:row.code,amountVnd:row.amountVnd,accountId:fund.id,categoryId:category.id,categoryName:category.name,accounted:category.accounted});
     return row;
   });
 }

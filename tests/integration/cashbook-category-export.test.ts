@@ -1,7 +1,7 @@
 import {createHash,randomUUID} from 'node:crypto';
 import {afterAll,beforeAll,expect,it} from 'vitest';
 import {createApp} from '../../apps/server/src/bootstrap/app.js';
-import {makeDb} from '../../apps/server/src/platform/db.js';
+import {makeDb,sql} from '../../apps/server/src/platform/db.js';
 import {migrate} from '../../apps/server/src/platform/migrations.js';
 import {Storage} from '../../apps/server/src/platform/storage.js';
 import type {Config} from '../../apps/server/src/platform/config.js';
@@ -24,6 +24,8 @@ it('keeps category history, filters without changing totals, exports selected vo
  const cat=await post('/cashbook/categories',{requestId:randomUUID(),name:'Category fixture',direction:'receipt',accounted:false},201);
  const input={requestId:randomUUID(),accountId:cash,direction:'receipt',amountVnd:'100',note:'Fixture receipt',counterparty:'Fixture',confirmed:true};
  const first=await post('/cashbook/vouchers',{...input,categoryId:cat.id},201);
+ const audit=await sql<{category:string}>`select details->>'categoryId' as category from audit_logs where entity_id=${first.id} and action='cashbook.voucher.create'`.execute(db);
+ expect(audit.rows[0]?.category).toBe(cat.id);
  for(let i=0;i<20;i++)await post('/cashbook/vouchers',{...input,requestId:randomUUID(),categoryId:'OTHER_RECEIPT'},201);
  const last=await post('/cashbook/vouchers',{...input,requestId:randomUUID(),categoryId:cat.id},201);
  const p1=(await call('GET','/cashbook/vouchers?page=1&pageSize=20')).json(),p2=(await call('GET','/cashbook/vouchers?page=2&pageSize=20')).json();
