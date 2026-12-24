@@ -2,7 +2,7 @@ import {useState} from 'react';
 import {useQuery,useQueryClient} from '@tanstack/react-query';
 import {Link} from 'react-router';
 import {api} from '@mya/api-client';
-import {SettingsSearch,SettingsSidebar} from '../attributes/SettingsSidebar.js';
+import {SettingsSidebar} from '../attributes/SettingsSidebar.js';
 import '../attributes/goods-settings.css';
 export const deliverySettingsPath='/settings/delivery';
 export const settingsKey=['delivery-settings'];
@@ -30,7 +30,6 @@ export function DeliverySettings() {
     <SettingsSidebar label="Thiết lập" /><article>
       <header className="page-heading"><p>Thiết lập / Giao hàng</p><h1>Thiết lập Giao hàng</h1>
         <p>Giao hàng luôn bật. Thay đổi chỉ áp dụng khi mở giỏ bán hàng mới.</p></header>
-      <SettingsSearch />
       <section aria-labelledby="delivery-default"><h2 id="delivery-default">Chế độ bán mặc định</h2>
         {query.isPending&&<p role="status">Đang tải…</p>}{query.error&&<p role="alert">{query.error.message}</p>}
         {query.data&&!query.error&&<><div className="goods-policy-list"><label><input type="checkbox" checked={edit?.defaultDelivery??query.data.defaultDelivery} disabled={pending}

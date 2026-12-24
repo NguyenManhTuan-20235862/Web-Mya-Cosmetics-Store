@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { ListToolbarIcon } from '../../app/ListToolbarIcon.js';
 import { api, type components } from '@mya/api-client';
 
 type Account = components['schemas']['UserDirectoryAccount'];
@@ -91,7 +92,7 @@ export function StaffAction({ mode, account, viewerId }: Props) {
     if (next) { setVisible(false); setNewProfile(false); setError(''); setNotice(''); }
   }}>
     <Dialog.Trigger asChild><button type="button" className={creating ? 'button' : 'button secondary'}>
-      {creating && <span aria-hidden="true">+ </span>}{title}
+      {creating && <ListToolbarIcon name="plus" />}{title}
     </button></Dialog.Trigger>
     {notice && <span role="status">{notice}</span>}
     <Dialog.Portal>

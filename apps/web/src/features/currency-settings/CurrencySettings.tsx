@@ -1,4 +1,4 @@
-import { SettingsSearch, SettingsSidebar } from '../attributes/SettingsSidebar.js';
+import { SettingsSidebar } from '../attributes/SettingsSidebar.js';
 import { formatVnd, formatVndDecimal } from '../../shared/vnd-format.js';
 import './currency-settings.css';
 
@@ -11,7 +11,6 @@ export function CurrencySettings() {
         <h1>Quản lý tiền tệ</h1>
         <p>Chỉ đọc. Quy tắc này áp dụng cho toàn cửa hàng.</p>
       </header>
-      <SettingsSearch />
       <section aria-labelledby="currency-policy">
         <h2 id="currency-policy">Tiền tệ và định dạng</h2>
         <dl className="goods-policy-list">

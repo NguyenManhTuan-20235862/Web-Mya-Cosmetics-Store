@@ -65,7 +65,7 @@ export function StoreLogoEditor({ profile, onSaved, onReload }: {
       {picked && <img key={picked.url} className="store-logo-preview" src={picked.url} alt="Logo xem trước"
         onLoad={() => setDecoded(true)} onError={() => { setDecoded(false); setError('Không đọc được ảnh logo.'); }} />}
     </div>
-    <p id="store-logo-hint">JPG, JPEG, PNG hoặc WebP, tối đa 2 MB.</p>
+    <p id="store-logo-hint" className="work-hint">JPG, JPEG, PNG hoặc WebP, tối đa 2 MB.</p>
     <input ref={input} type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" hidden
       aria-label="Tệp logo cửa hàng" aria-describedby="store-logo-hint" onChange={event => {
         pick(event.currentTarget.files?.[0]);

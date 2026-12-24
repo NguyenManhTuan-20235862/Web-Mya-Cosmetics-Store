@@ -5,16 +5,18 @@ import { Link, useLocation, useNavigate, useSearchParams } from 'react-router';
 import { api } from '@mya/api-client';
 import { StaffAction } from './StaffAction.js';
 import { StaffPermissions } from './StaffPermissions.js';
+import { ListPagination } from '../../app/ListPagination.js';
+import { SettingsSidebar } from '../attributes/SettingsSidebar.js';
+import '../attributes/goods-settings.css';
 import './user-settings.css';
 
 export const usersSettingsPath = '/settings/users';
 const sizes = [10, 20, 50] as const;
-const integer = new Intl.NumberFormat('vi-VN');
 const uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/iu;
 const roleLabel = { ADMIN: 'Admin', STAFF: 'Staff' } as const;
 
 function StateBadge({ active }: { active: boolean }) {
-  return <span className={'user-state ' + (active ? 'is-active' : 'is-inactive')}>
+  return <span className="work-badge" data-tone={active ? 'success' : undefined}>
     {active ? 'Đang hoạt động' : 'Ngừng hoạt động'}
   </span>;
 }
@@ -80,11 +82,12 @@ export function UserSettings({ viewerId }: { viewerId: string }) {
   const q = (params.get('q') ?? '').slice(0, 100);
   const [search, setSearch] = useState({ base: q, value: q });
   if (search.base !== q) setSearch({ base: q, value: q });
-  const [filtersVisible, setFiltersVisible] = useState(true);
   const rawRole = params.get('role');
   const role = rawRole === 'ADMIN' || rawRole === 'STAFF' ? rawRole : undefined;
   const rawStatus = params.get('status');
   const status = rawStatus === 'all' || rawStatus === 'inactive' ? rawStatus : 'active';
+  // Điện thoại mở sẵn danh sách; bộ lọc chỉ mở khi đang có điều kiện lọc.
+  const [filtersVisible, setFiltersVisible] = useState(() => Boolean(role) || status !== 'active' || window.matchMedia('(width >= 48rem)').matches);
   const page = Math.min(10000, Math.max(1, Number.parseInt(params.get('page') ?? '', 10) || 1));
   const pageSize = sizes.find(size => size === Number(params.get('size'))) ?? 20;
   const about = params.get('tab') === 'roles';
@@ -112,11 +115,10 @@ export function UserSettings({ viewerId }: { viewerId: string }) {
     setParams(next({ ...changes, page: null, account: null }));
   }
 
-  return <section className="user-settings" aria-labelledby="users-title">
-    <header>
-      <nav aria-label="Đường dẫn thiết lập"><Link to="/settings">Thiết lập</Link><span aria-hidden="true"> / </span><span>Người dùng</span></nav>
+  return <div className="goods-settings-layout"><SettingsSidebar label="Thiết lập" /><article className="user-settings" aria-labelledby="users-title">
+    <header className="page-heading"><p>Thiết lập / Người dùng</p>
       <h1 id="users-title" tabIndex={-1}>Quản lý người dùng</h1>
-      <p className="user-hint">Xem tài khoản đăng nhập Store và hồ sơ nhân viên đã liên kết.</p>
+      <p>Tài khoản đăng nhập Store và hồ sơ nhân viên đã liên kết.</p>
     </header>
     <nav className="user-settings-tabs" aria-label="Nội dung quản lý người dùng">
       <Link to={{ search: next({ tab: null, account: null }).toString() }}
@@ -124,46 +126,39 @@ export function UserSettings({ viewerId }: { viewerId: string }) {
       <Link to={{ search: next({ tab: 'roles', account: null }).toString() }}
         aria-current={about ? 'page' : undefined}>Quản lý vai trò</Link>
     </nav>
-    {about ? <section className="card user-roles" aria-labelledby="user-roles-title">
+    {about ? <section className="user-roles" aria-labelledby="user-roles-title">
       <h2 id="user-roles-title">Vai trò hệ thống</h2>
       <dl><dt>Admin</dt><dd>Chủ shop duy nhất, có quyền quản trị trong phạm vi chức năng đã triển khai.</dd>
         <dt>Staff</dt><dd>Tài khoản nhân viên. Chỉ có quyền do Admin cấp; tài khoản mới mặc định chưa có quyền nghiệp vụ.</dd></dl>
-    </section> : <div className={'user-settings-grid' + (filtersVisible ? '' : ' filters-hidden')}>
-      {filtersVisible && <aside className="card user-filters" id="user-filters" aria-label="Bộ lọc tài khoản">
-        <div className="actions user-between"><h2>Bộ lọc</h2>
-          <button type="button" className="text-link" onClick={() => {
-            setFiltersVisible(false);
-            requestAnimationFrame(() => document.getElementById('user-filter-toggle')?.focus());
-          }}>Đóng bộ lọc</button></div>
-        <label className="field">Vai trò<select value={role ?? ''} onChange={e => filter({ role: e.target.value })}>
-          <option value="">Tất cả vai trò</option><option value="ADMIN">Admin</option><option value="STAFF">Staff</option>
-        </select></label>
-        <label className="field">Trạng thái<select value={status} onChange={e => filter({ status: e.target.value === 'active' ? null : e.target.value })}>
-          <option value="active">Đang hoạt động</option><option value="inactive">Ngừng hoạt động</option><option value="all">Tất cả</option>
-        </select></label>
-        <button type="button" className="button secondary" onClick={() => {
-          setSearch({ base: '', value: '' });
-          filter({ q: null, role: null, status: null });
-        }}>Đặt lại</button>
-      </aside>}
-      <section className="card user-results" aria-labelledby="users-list-title">
-        <div className="actions user-between"><h2 id="users-list-title">Danh sách tài khoản</h2>
-          {!filtersVisible && <button id="user-filter-toggle" className="button secondary" type="button"
-            aria-expanded={false} aria-controls="user-filters" onClick={() => {
-              setFiltersVisible(true);
-              requestAnimationFrame(() => document.querySelector<HTMLSelectElement>('#user-filters select')?.focus());
-            }}>Mở bộ lọc</button>}</div>
-        <form className="actions user-search" onSubmit={e => {
-          e.preventDefault();
-          filter({ q: search.value.trim() });
-        }}>
-          <label className="field">Tên tài khoản hoặc nhân viên
-            <input type="search" maxLength={100} placeholder="Tên, tên đăng nhập, điện thoại hoặc email" value={search.value}
-              onChange={e => setSearch({ base: q, value: e.target.value })} />
-          </label>
-          <button type="submit" className="button">Tìm kiếm</button>
-        </form>
-        <div className="actions"><StaffAction mode="create" viewerId={viewerId} /></div>
+    </section> : <section className="user-results" aria-labelledby="users-list-title">
+        <h2 id="users-list-title" className="sr-only">Danh sách tài khoản</h2>
+        <div className="user-tools">
+          <form className="user-search" role="search" onSubmit={e => {
+            e.preventDefault();
+            filter({ q: search.value.trim() });
+          }}>
+            <label className="field"><span className="sr-only">Tên tài khoản hoặc nhân viên</span>
+              <input type="search" maxLength={100} placeholder="Tên, tên đăng nhập, điện thoại hoặc email" value={search.value}
+                onChange={e => setSearch({ base: q, value: e.target.value })} />
+            </label>
+            <button type="submit" className="button secondary">Tìm kiếm</button>
+          </form>
+          <button type="button" className="button secondary" aria-expanded={filtersVisible} aria-controls="user-filters"
+            onClick={() => setFiltersVisible(value => !value)}>{filtersVisible ? 'Đóng bộ lọc' : 'Mở bộ lọc'}</button>
+          <StaffAction mode="create" viewerId={viewerId} />
+        </div>
+        <div className="user-filters" id="user-filters" role="group" aria-label="Bộ lọc tài khoản" hidden={!filtersVisible}>
+          <label className="field">Vai trò<select value={role ?? ''} onChange={e => filter({ role: e.target.value })}>
+            <option value="">Tất cả vai trò</option><option value="ADMIN">Admin</option><option value="STAFF">Staff</option>
+          </select></label>
+          <label className="field">Trạng thái<select value={status} onChange={e => filter({ status: e.target.value === 'active' ? null : e.target.value })}>
+            <option value="active">Đang hoạt động</option><option value="inactive">Ngừng hoạt động</option><option value="all">Tất cả</option>
+          </select></label>
+          <button type="button" className="button secondary" onClick={() => {
+            setSearch({ base: '', value: '' });
+            filter({ q: null, role: null, status: null });
+          }}>Đặt lại</button>
+        </div>
         {!filtersVisible && <p className="user-hint">Đang lọc: {role ? roleLabel[role] : 'Tất cả vai trò'} · {status === 'all'
           ? 'Tất cả trạng thái' : status === 'inactive' ? 'Ngừng hoạt động' : 'Đang hoạt động'}.</p>}
         {query.isPending ? <p role="status">Đang tải danh sách tài khoản…</p>
@@ -182,25 +177,15 @@ export function UserSettings({ viewerId }: { viewerId: string }) {
                 <td data-label="Vai trò">{roleLabel[account.role]}</td><td data-label="Trạng thái"><StateBadge active={account.active} /></td>
               </tr>)}</tbody></table>
             </div> : <p>{page > 1 && query.data.total > 0 ? 'Trang này không còn tài khoản.' : 'Không có tài khoản phù hợp.'}</p>}
-            <div className="actions user-page">
-              <span role="status">{integer.format(query.data.total)} tài khoản</span>
-              <label>Số dòng mỗi trang <select value={pageSize} onChange={e => filter({ size: e.target.value })}>
-                {sizes.map(size => <option key={size}>{size}</option>)}
-              </select></label>
-              <button type="button" className="button secondary" disabled={page <= 1 || query.isFetching}
-                onClick={() => setParams(next({ page: String(page - 1) }))}>Trang trước</button>
-              <span>Trang {page}</span>
-              <button type="button" className="button secondary" disabled={!query.data.hasMore || query.isFetching}
-                onClick={() => setParams(next({ page: String(page + 1) }))}>Trang sau</button>
-            </div>
+            <ListPagination label="Phân trang tài khoản" itemLabel="tài khoản" page={page} pageSize={pageSize} pageSizes={sizes} total={query.data.total}
+              pageCount={Math.min(10000, Math.max(1, Math.ceil(query.data.total / pageSize)))} onPage={value => setParams(next({ page: String(value) }))}
+              onPageSize={size => filter({ size: String(size) })} />
           </>}
-        <p className="user-hint">Dấu — nghĩa là Store chưa có thông tin.</p>
-      </section>
-    </div>}
+      </section>}
     {selected && <AccountDetail key={selected} id={selected} viewerId={viewerId}
       close={() => {
         if (location.state?.fromUserList) void navigate(-1);
         else setParams(next({ account: null }), { replace: true });
       }} />}
-  </section>;
+  </article></div>;
 }
