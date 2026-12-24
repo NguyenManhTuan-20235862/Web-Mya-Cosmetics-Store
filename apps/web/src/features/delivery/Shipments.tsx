@@ -65,10 +65,10 @@ export function Shipments({admin=true,canProcess=true,canCreate=true,canReturn=t
   function go(n:number){setPage(n);open(undefined);}
   const filters={q,...(sellerId&&{sellerId}),...(creatorIds.length&&{creatorIds}),...(cod&&{hasCod:cod==='yes'}),...(starred&&{starred}),...(area.provinceCode&&{provinceCode:area.provinceCode}),...(area.wardCode&&{wardCode:area.wardCode}),...(state&&{state}),...(from&&{from}),...(to&&{to})};
   const table=useWorkList({directory:'SHIPMENT',defs,fallback,scope:JSON.stringify(filters),listKey:'shipments'});
-  const choices=useQuery({queryKey:['invoice-filter-options'],retry:false,queryFn:async({signal})=>{
-    const r=await api.GET('/api/v1/invoices/filter-options',{signal});
+  const choices=useQuery({queryKey:['shipment-creator-options',admin],retry:false,queryFn:async({signal})=>{
+    const r=admin?await api.GET('/api/v1/invoices/filter-options',{signal}):await api.GET('/api/v1/shipment-creators',{signal});
     if(!r.data)throw new Error('Không tải được danh mục người tạo.');
-    return r.data;
+    return 'creators' in r.data?r.data.creators:r.data.items;
   }});
   const list=useQuery({queryKey:['shipments',filters,page,pageSize],queryFn:async({signal})=>{
     const r=await api.GET('/api/v1/shipments',{signal,params:{query:{...filters,page,pageSize}}});
@@ -115,7 +115,7 @@ export function Shipments({admin=true,canProcess=true,canCreate=true,canReturn=t
         <label className="field">Từ ngày<input type="date" value={from} onChange={e=>{setFrom(e.target.value);go(1);}}/></label>
         <label className="field">Đến ngày<input type="date" value={to} onChange={e=>{setTo(e.target.value);go(1);}}/></label>
         <SellerSelect filter value={sellerId} change={value=>{setSellerId(value);go(1);}}/>
-        <CheckList label="Người tạo" options={peopleOptions(choices.data?.creators)} value={creatorIds} onChange={value=>{setCreatorIds(value);go(1);}}/>
+        <CheckList label="Người tạo" options={peopleOptions(choices.data)} value={creatorIds} onChange={value=>{setCreatorIds(value);go(1);}}/>
         <label className="field">Thu hộ COD<select value={cod} onChange={e=>{setCod(e.target.value as typeof cod);go(1);}}>
           <option value="">Tất cả</option><option value="yes">Có COD</option><option value="no">Không COD</option></select></label>
         <AreaFilter province={area.provinceCode} ward={area.wardCode} onChange={(provinceCode,wardCode)=>{setArea({provinceCode,wardCode});go(1);}}/>

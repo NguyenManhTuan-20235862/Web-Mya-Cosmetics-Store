@@ -71,6 +71,7 @@ export async function createDeliveryInvoice(db:Kysely<Schema>,actorId:string,inp
       const {rows:[booking]}=await sql<{status:string;version:number;customerId:string|null;origin:string|null;pricing:SalesPricingSnapshot|null}>`
         select status,version,customer_id as "customerId",origin_order_code as origin,pricing_snapshot as pricing
         from bookings where id=${input.bookingId} and (${bookingOwner??null}::uuid is null or created_by=${bookingOwner??null}) for update`.execute(trx);
+      if(!booking&&bookingOwner)throw new Problem(404,'BOOKING_NOT_FOUND','Không tìm thấy phiếu đặt.');
       if(!booking||booking.status!=='OPEN'||booking.version!==input.expectedBookingVersion||booking.customerId!==(input.customerId??null)
         ||discounted||input.priceListId)throw new Problem(409,'DELIVERY_BOOKING_CHANGED','Phiếu đặt đã thay đổi hoặc chưa hỗ trợ.');
       if(booking.origin!==null){

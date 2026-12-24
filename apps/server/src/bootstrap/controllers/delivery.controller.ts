@@ -114,7 +114,7 @@ export class DeliveryController {
   async deliverySalesReturnOptions(@Req() req:FastifyRequest,@Param('id') id:string) {
     const actor=await this.deliveryAccess(req,'sales_return.view');
     await assertShipment(this.db,parse(z.uuid(),id),actor);
-    return deliveryReturnOptions(this.db,parse(z.uuid(),id));
+    return deliveryReturnOptions(this.db,parse(z.uuid(),id),shipmentOwner(actor));
   }
   @Post('api/v1/shipments/:id/sales-returns') @HttpCode(200) @Header('Cache-Control','no-store')
   async deliverySalesReturn(@Req() req:FastifyRequest,@Param('id') id:string,@Body() body:unknown) {

@@ -1,3 +1,4 @@
+import {shipmentScope} from './access.js';
 import {deliveryFinancialProof} from '../financial-proof/delivery.js';
 export {deliveryFinancialProof} from '../financial-proof/delivery.js';
 import {randomUUID} from 'node:crypto';
@@ -48,10 +49,10 @@ export async function returnedSource(trx:DB,id:string) {
   if(!rows.length||new Set(rows.map(r=>r.id)).size!==rows.length||rows.reduce((n,r)=>n+BigInt(r.netVnd),0n)!==BigInt(header.goods))throw bad();
   return rows.map(r=>{const previous=BigInt(r.returned);if(!r.movementId||r.cost===null||previous<0n||previous>BigInt(r.quantity)||previous*BigInt(r.factor)!==BigInt(r.returnedBase))throw bad();return {...r,previous:Number(previous),remaining:r.quantity-Number(previous)};});
 }
-export function deliveryReturnOptions(db:Kysely<Schema>,id:string) {
+export function deliveryReturnOptions(db:Kysely<Schema>,id:string,owner?:string) {
  return db.transaction().setIsolationLevel('repeatable read').setAccessMode('read only').execute(async trx=>{
-  const {rows:[s]}=await sql<{state:string}>`select state from shipments where id=${id}`.execute(trx);
-  if(!s)throw bad();
+  const {rows:[s]}=await sql<{state:string}>`select s.state from shipments s join delivery_invoices i on i.id=s.invoice_id where s.id=${id} and ${shipmentScope(owner)}`.execute(trx);
+  if(!s)throw new Problem(404,'SHIPMENT_NOT_FOUND','Không tìm thấy vận đơn.');
   const lines=s.state==='DELIVERED'?await returnedSource(trx,id):[];
   const proof=await deliveryFinancialProof(trx,id);
   const {rows:returns}=await sql<{id:string;code:string;kind:string;returnValueVnd:string;debtOffsetVnd:string;refundDueVnd:string}>`select id,code,kind,return_value_vnd::text as "returnValueVnd",debt_offset_vnd::text as "debtOffsetVnd",refund_due_vnd::text as "refundDueVnd" from delivery_sales_returns where shipment_id=${id} order by posted_at,id`.execute(trx);
