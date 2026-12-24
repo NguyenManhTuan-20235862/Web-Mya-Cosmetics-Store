@@ -19,6 +19,7 @@ const iconShapes = {
   doubleChevron: <path d="m8 7 5 5-5 5m5-10 5 5-5 5" />,
   parcel: <path d="m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3zm0 9 8-4.5M4 7.5l8 4.5v9m-4-15.75 8 4.5" />,
   pencil: <path d="m4 20 4.65-1.1L20 7.55a2.15 2.15 0 0 0-3.05-3.05L5.6 15.85 4 20zm11.4-13.95 3.05 3.05" />,
+  copy: <path d="M9 9h11v11H9zM15 9V4H4v11h5" />,
   note: <path d="M12 5H5v14h14v-7m-9 3 3-.75 7-7-2.25-2.25-7 7L10 15z" />,
   check: <path d="m5 12 4.5 4.5L19 7" />,
   import: <path d="M9 7V4h6l4 4v12H9v-3m6-13v4h4M4 12h10m-3-3 3 3-3 3" />,

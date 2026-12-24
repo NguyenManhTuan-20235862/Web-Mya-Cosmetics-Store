@@ -13,15 +13,15 @@ export function useProvinces(enabled: boolean) {
   return new Map(provinces.data?.map(item => [item.code, item.name]));
 }
 
-export function AreaFilter({ province, ward, onChange }: { province: string; ward: string; onChange: (province: string, ward: string) => void }) {
+export function AreaFilter({ province, ward, onChange, empty = 'Tất cả' }: { empty?: string; province: string; ward: string; onChange: (province: string, ward: string) => void }) {
   const provinces = useQuery({ queryKey: ['customer-areas'], queryFn: () => loadAreas(), retry: false });
   const wards = useQuery({ queryKey: ['customer-areas', province], queryFn: () => loadAreas(province), enabled: Boolean(province), retry: false });
   return <>
     <label className="field">Tỉnh/Thành phố<select value={province} onChange={event => onChange(event.target.value, '')}>
-      <option value="">Tất cả</option>{provinces.data?.map(item => <option key={item.code} value={item.code}>{item.name}</option>)}
+      <option value="">{empty}</option>{provinces.data?.map(item => <option key={item.code} value={item.code}>{item.name}</option>)}
     </select></label>
     {province && <label className="field">Phường/Xã<select value={ward} onChange={event => onChange(province, event.target.value)}>
-      <option value="">Tất cả</option>{wards.data?.map(item => <option key={item.code} value={item.code}>{item.name}</option>)}
+      <option value="">{empty}</option>{wards.data?.map(item => <option key={item.code} value={item.code}>{item.name}</option>)}
     </select></label>}
     {(provinces.isError || wards.isError) && <p role="alert" className="work-hint">Không tải được danh mục địa giới. <button type="button" className="text-link"
       onClick={() => { if (provinces.isError) void provinces.refetch(); if (wards.isError) void wards.refetch(); }}>Tải lại</button></p>}

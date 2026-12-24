@@ -1,11 +1,13 @@
 import {SellerSelect} from './SellerSelect.js';
 import {PrintSnapshotLinks} from '../common-files/PrintSnapshotLinks.js';
-import {useId,useState} from 'react';
-import {Link,useSearchParams} from 'react-router';
-import {useQuery} from '@tanstack/react-query';
+import {useId,useRef,useState} from 'react';
+import {Link,useNavigate,useSearchParams} from 'react-router';
+import {useMutation,useQuery} from '@tanstack/react-query';
 import {api,type components} from '@mya/api-client';
 import {SalesRefund} from './SalesRefund.js';
-import {SalesReturnSource} from './SalesReturnSource.js';
+import {SalesReturnSource,type ReturnCopy} from './SalesReturnSource.js';
+import {fetchCopyDraft} from './copy-draft.js';
+import {ListToolbarIcon} from '../../app/ListToolbarIcon.js';
 import {formatVnd} from '../cashbook/cashbook-request.js';
 import {ListPagination} from '../../app/ListPagination.js';
 import {WorkFilterButton,WorkRetry,WorkSearch} from '../../app/WorkSearch.js';
@@ -72,6 +74,17 @@ export function SalesReturns() {
     if(!r.data) throw new Error(r.response.status===403?'Bạn không có quyền xem phiếu trả.':r.error?.detail??'Không tải được chi tiết.');
     return r.data;
   }});
+  const navigate=useNavigate();
+  const [copied,setCopied]=useState<ReturnCopy>();
+  const source=useRef<HTMLDivElement>(null);
+  const copy=useMutation({mutationFn:async(doc:NonNullable<typeof detail.data>)=>{
+    const draft=await fetchCopyDraft(doc.sourceKind==='POS'?'POS_RETURN':'DELIVERY_RETURN',doc.id);
+    if(draft.kind!=='RETURN')throw new Error('Không sao chép được phiếu trả.');
+    return draft;
+  },onSuccess:(draft,doc)=>{
+    if(doc.sourceKind==='POS'){setCopied({invoiceCode:doc.invoiceCode,draft});source.current?.scrollIntoView({block:'start'});}
+    else void navigate('/orders/shipments?id='+doc.shipmentId,{state:{returnDraft:draft}});
+  }});
   const panel=useId();
   const [open,setOpen]=useState(()=>window.matchMedia('(width >= 75rem)').matches);
   const base=initial();
@@ -99,6 +112,9 @@ export function SalesReturns() {
         </dl>
         <SalesLines lines={detail.data.lines}/>
         <PrintSnapshotLinks kind={detail.data.sourceKind==='POS'?'SALES_RETURN':'DELIVERY_SALES_RETURN'} id={detail.data.id} formats={['A4','K80']} />
+        {copy.error&&<p role="alert">{copy.error.message}</p>}
+        {(detail.data.sourceKind==='POS'||detail.data.shipmentId)&&<div className="work-detail-actions"><button type="button" className="button secondary" disabled={copy.isPending}
+          onClick={()=>copy.mutate(detail.data)}><ListToolbarIcon name="copy"/> Sao chép phiếu trả</button></div>}
       </>:detail.data.payments.length?<div className="work-inset" tabIndex={0} role="region" aria-label="Phiếu chi hoàn tiền"><table className="work-table">
         <thead><tr><th scope="col">Phiếu chi</th><th scope="col">Thời gian</th><th scope="col">Hình thức</th><th scope="col" className="numeric">Số tiền</th></tr></thead>
         <tbody>{detail.data.payments.map(p=><tr key={p.id}><td className="work-code">{p.code}</td><td className="work-code">{stamp.format(new Date(p.postedAt))}</td>
@@ -118,7 +134,7 @@ export function SalesReturns() {
         <WorkListColumns list={table} defs={defs} title="Cấu hình cột trả hàng bán"/>
         <Link className="button secondary" to="/orders/invoices">Danh sách hóa đơn</Link></div>
     </header>
-    <div className="work-external"><SalesReturnSource /></div>
+    <div className="work-external" ref={source}><SalesReturnSource key={copied?.draft.sourceId??'new'} copied={copied}/></div>
     {id&&!list.isPending&&!items.some(x=>x.id===id)&&<div className="work-external">{view}</div>}
     <div className="work-body">
       <aside className="work-filter" id={panel} hidden={!open} aria-label="Bộ lọc phiếu trả">
@@ -141,7 +157,7 @@ export function SalesReturns() {
         {list.isPending?<p className="work-state" role="status">Đang tải phiếu trả…</p>:
           list.error?<WorkRetry onRetry={()=>void list.refetch()}>{list.error.message}</WorkRetry>:<>
           <div className="work-scroll" tabIndex={0} role="region" aria-label="Bảng phiếu trả">
-            <WorkTable list={table} defs={defs} rows={items} selectable opened={id} onOpen={next=>{select(next);setTab('info');}} detail={()=>view} totalLabel="Tổng theo bộ lọc, không kể phiếu hủy"
+            <WorkTable list={table} defs={defs} rows={items} selectable opened={id} onOpen={next=>{select(next);setTab('info');copy.reset();}} detail={()=>view} totalLabel="Tổng theo bộ lọc, không kể phiếu hủy"
               totals={list.data.totals&&{returnValueVnd:money(list.data.totals.returnValueVnd),paidRefundVnd:money(list.data.totals.paidRefundVnd)}}/>
             {!items.length&&<p className="work-state">Không có phiếu trả khớp bộ lọc.</p>}</div>
           <ListPagination label="Phân trang phiếu trả" itemLabel="phiếu trả" page={page} pageSize={pageSize} pageSizes={sizes} total={list.data.total}

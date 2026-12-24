@@ -11,6 +11,7 @@ import {DiscountControl,discountTotals,noDiscount,type DiscountRule} from './Sal
 import {formatVnd} from '../cashbook/cashbook-request.js';
 import {CheckList} from '../../app/CheckList.js';
 import {productPhotoUrl} from '../products/ProductPhotos.js';
+import {loadPosCopy,posCopySource,type PosSeed} from './pos-copy.js';
 import {ListToolbarIcon} from '../../app/ListToolbarIcon.js';
 import './pos.css';
 
@@ -29,8 +30,20 @@ const lineKey=(l:Item)=>l.productId+'/'+l.unitId;
 type Mode='quick'|'regular'|'delivery';
 const modeLabels:Record<Mode,string>={quick:'Bán nhanh',regular:'Bán thường',delivery:'Bán giao hàng'};
 export function PosWorkspace({counterOnly=false}:{counterOnly?:boolean}) {
-  const [query]=useSearchParams();
+  const [query,setQuery]=useSearchParams();
+  const [source,setSource]=useState(()=>posCopySource(query,counterOnly));
+  const copy=useQuery({queryKey:['pos-copy',source],enabled:!!source,retry:false,gcTime:0,staleTime:Infinity,queryFn:({signal})=>loadPosCopy(source!,signal)});
+  const copied=!!copy.data;
+  // Bỏ tham số sau khi đã chép để tải lại trang không dựng lại giỏ vừa bán xong.
+  useEffect(()=>{if(copied)setQuery(old=>{old.delete('copy');return old;},{replace:true});},[copied,setQuery]);
   const settings=useQuery({queryKey:settingsKey,enabled:!counterOnly,queryFn:({signal})=>fetchDeliverySettings(signal)});
+  if(source&&copy.isPending)return <p role="status">Đang chép hóa đơn…</p>;
+  if(source&&copy.error)return <section className="card">
+    <p role="alert">{copy.error.message}</p>
+    <button type="button" className="button" onClick={()=>{setSource(undefined);setQuery({},{replace:true});}}>Mở hóa đơn trống</button>
+    <Link className="button secondary" to={'/orders/invoices?id='+source.id}>Về hóa đơn cũ</Link>
+  </section>;
+  if(source&&copy.data)return <PosCarts initial={source.kind==='DELIVERY_INVOICE'?'delivery':'quick'} counterOnly={counterOnly} seed={copy.data}/>;
   if(counterOnly)return <PosCarts initial='quick' counterOnly />;
   if(settings.isPending)return <p role="status">Đang đọc thiết lập bán hàng…</p>;
   if(!settings.data)return <section className="card">
@@ -40,12 +53,12 @@ export function PosWorkspace({counterOnly=false}:{counterOnly?:boolean}) {
   return <PosCarts initial={query.get('mode')==='delivery'||settings.data.defaultDelivery?'delivery':'quick'}/>;
 }
 
-function PosCarts({initial,counterOnly=false}:{initial:Mode;counterOnly?:boolean}) {
+function PosCarts({initial,counterOnly=false,seed}:{seed?:PosSeed;initial:Mode;counterOnly?:boolean}) {
   const nextId=useRef(2);
   const [carts,setCarts]=useState([1]);
   const [active,setActive]=useState(1);
   const [lockedCart,setLockedCart]=useState<number>();
-  const dirty=useRef(new Set<number>());
+  const dirty=useRef(new Set<number>(seed?[1]:[]));
   const locked=lockedCart!==undefined;
   function newCart() {
     const id=nextId.current++;
@@ -82,7 +95,7 @@ function PosCarts({initial,counterOnly=false}:{initial:Mode;counterOnly?:boolean
     {locked&&<p role="status" className="work-notice pos-locked">Xác minh giao dịch hiện tại trước khi đổi hoặc đóng hóa đơn.</p>}
     {carts.map(id=><section key={id} className="pos-cart" hidden={active!==id} aria-label={'Giỏ hóa đơn '+id}
       onChangeCapture={()=>dirty.current.add(id)} onClickCapture={()=>dirty.current.add(id)}>
-      <PosCart active={active===id} initial={initial} counterOnly={counterOnly} onLock={value=>setLockedCart(current=>value?id:current===id?undefined:current)}
+      <PosCart {...(id===1&&seed&&{seed})} active={active===id} initial={initial} counterOnly={counterOnly} onLock={value=>setLockedCart(current=>value?id:current===id?undefined:current)}
         onCompleted={()=>dirty.current.delete(id)}/>
     </section>)}
   </div>;
@@ -94,8 +107,8 @@ function PosPhoto({id}:{id:string|null}) {
     ?<img src={productPhotoUrl(id)} alt="" loading="lazy" decoding="async" onError={()=>setFailed(true)}/>:<ListToolbarIcon name="parcel"/>}</span>;
 }
 
-function PosCart({active,initial,counterOnly=false,onLock,onCompleted}:{active:boolean;initial:Mode;counterOnly?:boolean;onLock:(value:boolean)=>void;onCompleted:()=>void}) {
-  const [warehouseId,warehouse]=useState('');
+function PosCart({seed,active,initial,counterOnly=false,onLock,onCompleted}:{seed?:PosSeed;active:boolean;initial:Mode;counterOnly?:boolean;onLock:(value:boolean)=>void;onCompleted:()=>void}) {
+  const [warehouseId,warehouse]=useState(seed?.warehouseId??'');
   const [priceListId,priceList]=useState('');
   const [mode,setMode]=useState<Mode>(initial);
   const [term,setTerm]=useState('');
@@ -103,10 +116,10 @@ function PosCart({active,initial,counterOnly=false,onLock,onCompleted}:{active:b
   const [catalogPage,setCatalogPage]=useState({source:'',page:1});
   const [name,setName]=useState('');
   const [sellerId,setSellerId]=useState('');
-  const [customer,setCustomer]=useState<Customer>();
-  const [lines,setLines]=useState<Line[]>([]);
+  const [customer,setCustomer]=useState<Customer|undefined>(seed?.customer);
+  const [lines,setLines]=useState<Line[]>(seed?.lines??[]);
   const [documentDiscount,setDocumentDiscount]=useState<DiscountRule>(noDiscount);
-  const [notice,setNotice]=useState('');
+  const [notice,setNotice]=useState(seed?.notice??'');
   const [locked,setLocked]=useState(false);
   const [resultsOpen,setResultsOpen]=useState(false);
   const finder=useRef<HTMLDivElement>(null);
