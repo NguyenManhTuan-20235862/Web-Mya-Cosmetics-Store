@@ -44,28 +44,31 @@ test('keeps preview, paging, chart, XLSX and print on the same report snapshot',
 
 test('opens daily posted reports and exports the selected mode',async({page,context,baseURL})=>{
   await context.addCookies([{name:'mya_session',value:session!,url:baseURL!}]);
-  await page.goto('/reports');
-  await expect(page.getByRole('heading',{name:'Báo cáo cuối ngày'})).toBeVisible();
-  for(const [mode,label] of [['DAILY_SALES','Bán hàng'],['DAILY_GOODS','Hàng hóa'],['DAILY_CASH','Thu chi']]){
-    await page.getByLabel('Nội dung').selectOption(mode!);
+  // Mở màn, đổi mục hoặc đổi nội dung đều tự lập báo cáo; chờ phản hồi quanh chính thao tác đó.
+  const built=async(act:()=>Promise<unknown>)=>{
     const [reply]=await Promise.all([
-      page.waitForResponse(r=>r.url().endsWith('/reports/snapshots')&&r.status()===201),
-      page.getByRole('button',{name:'Lập / Làm mới báo cáo'}).click(),
+      page.waitForResponse(r=>r.url().endsWith('/reports/snapshots')&&r.request().method()==='POST'),act(),
     ]);
-    expect(await reply.json()).toMatchObject({coverage:'POSTED_TEST',filters:{report:mode}});
+    expect(reply.status()).toBe(201);
+    return reply.json();
+  };
+  const content=(mode:string)=>()=>page.getByLabel('Nội dung').selectOption(mode);
+  for(const [mode,label,act] of [['DAILY_SALES','Bán hàng',()=>page.goto('/reports')],['DAILY_GOODS','Hàng hóa',content('DAILY_GOODS')],
+    ['DAILY_CASH','Thu chi',content('DAILY_CASH')]] as const){
+    expect(await built(act)).toMatchObject({coverage:'POSTED_TEST',filters:{report:mode}});
+    await expect(page.getByRole('heading',{level:1,name:'Báo cáo cuối ngày'})).toBeVisible();
     await expect(page.getByRole('heading',{name:label+' · Mya Cosmetics'})).toBeVisible();
   }
   const [download]=await Promise.all([page.waitForEvent('download'),page.getByRole('button',{name:'Xuất Excel'}).click()]);
   expect(download.suggestedFilename()).toMatch(/^BaoCaoCuoiNgay_DAILY_CASH_/u);
-  for(const mode of ['SALES_TIME','SALES_GROSS_PROFIT','SALES_RETURNS','GOODS_SALES']){
-    await page.getByLabel('Nội dung').selectOption(mode);
-    if(mode==='GOODS_SALES')await page.getByLabel('Gộp theo').selectOption('GROUP');
-    const [reply]=await Promise.all([
-      page.waitForResponse(r=>r.url().endsWith('/reports/snapshots')&&r.request().method()==='POST'),
-      page.getByRole('button',{name:'Lập / Làm mới báo cáo'}).click(),
-    ]);
-    expect(reply.status()).toBe(201);
-    expect(await reply.json()).toMatchObject({coverage:'POSTED_TEST',filters:{report:mode,...(mode==='GOODS_SALES'?{groupBy:'GROUP'}:{})}});
+  const section=(name:string)=>()=>page.getByRole('group',{name:'Loại báo cáo'}).getByRole('button',{name,exact:true}).click();
+  for(const [mode,act] of [['SALES_TIME',section('Bán hàng')],['SALES_GROSS_PROFIT',content('SALES_GROSS_PROFIT')],
+    ['SALES_RETURNS',content('SALES_RETURNS')],['GOODS_SALES',section('Hàng hóa')]] as const){
+    expect(await built(act)).toMatchObject({coverage:'POSTED_TEST',filters:{report:mode}});
+    if(mode==='GOODS_SALES'){
+      await page.getByLabel('Gộp theo').selectOption('GROUP');
+      expect(await built(()=>page.getByRole('button',{name:'Lập / Làm mới báo cáo'}).click())).toMatchObject({filters:{report:mode,groupBy:'GROUP'}});
+    }
     await expect(page.getByRole('heading',{level:1,name:mode==='GOODS_SALES'?'Báo cáo hàng hóa':'Báo cáo bán hàng'})).toBeVisible();
     await page.getByRole('button',{name:'Top 10',exact:true}).click();
     await expect(page.getByRole('region',{name:'Biểu đồ Top 10'})).toBeVisible();

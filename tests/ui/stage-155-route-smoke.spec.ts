@@ -18,8 +18,8 @@ async function setup(page:Page,role:'ADMIN'|'STAFF'='ADMIN'){
  page.on('console',m=>{if(m.type()==='error'&&/Uncaught|TypeError|ReferenceError|Warning: React|Encountered two children|hydration|validateDOMNesting/iu.test(m.text()))runtime.push(m.text());});
  await page.route('**/api/v1/**',r=>{const req=r.request(),path=new URL(req.url()).pathname;
   if(path==='/api/v1/session')return r.fulfill({json:{...admin,role}});
-  // Customer search is a read-only POST, not a mutation.
-  if(req.method()!=='GET'&&!(req.method()==='POST'&&path==='/api/v1/customers/search'))writes.push(`${req.method()} ${path}`);requests.push(path);
+  // Customer search and the report snapshot built on opening /reports read posted data; they are not mutations.
+  if(req.method()!=='GET'&&!(req.method()==='POST'&&['/api/v1/customers/search','/api/v1/reports/snapshots'].includes(path)))writes.push(`${req.method()} ${path}`);requests.push(path);
   return r.fulfill({status:503,json:{code:'SMOKE_UNAVAILABLE',detail:'Fixture unavailable'}});
  });
  return {runtime,writes,requests};
