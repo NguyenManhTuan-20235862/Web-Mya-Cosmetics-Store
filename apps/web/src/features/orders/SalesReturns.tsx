@@ -36,12 +36,12 @@ export function SalesReturns() {
   function go(n:number){setPage(n);select(undefined);setTab('info');}
   const list=useQuery({queryKey:['sales-returns',filters,page,pageSize],retry:false,queryFn:async ({signal})=>{
     const {from,to,sellerId,...terms}=filters;
-    const r=await api.GET('/api/v1/sales-returns',{signal,params:{query:{...terms,...(sellerId&&{sellerId}),...(from&&{from}),...(to&&{to}),page,pageSize}}});
+    const r=await api.GET('/api/v1/sales-returns',{signal,params:{query:{sourceKind:'POS',...terms,...(sellerId&&{sellerId}),...(from&&{from}),...(to&&{to}),page,pageSize}}});
     if(!r.data) throw new Error(r.response.status===403?'Bạn không có quyền xem phiếu trả.':r.error?.detail??'Không tải được danh sách.');
     return r.data;
   }});
   const detail=useQuery({queryKey:['sales-return',id],enabled:!!id,retry:false,queryFn:async ({signal})=>{
-    const r=await api.GET('/api/v1/sales-returns/{id}',{signal,params:{path:{id:id!}}});
+    const r=await api.GET('/api/v1/sales-returns/{id}',{signal,params:{path:{id:id!},query:{sourceKind:'POS'}}});
     if(!r.data) throw new Error(r.response.status===403?'Bạn không có quyền xem phiếu trả.':r.error?.detail??'Không tải được chi tiết.');
     return r.data;
   }});

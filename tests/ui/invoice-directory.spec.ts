@@ -14,7 +14,7 @@ test('Hóa đơn hiển thị dòng đã lưu và đóng chi tiết khi đổi b
     const items = !code || code === invoice.code ? [invoice] : [];
     return route.fulfill({ json: { items, total: items.length, page: 1, pageSize: 20 } });
   });
-  await page.route('**/api/v1/invoices/' + invoice.id, route => route.fulfill({ json: {
+  await page.route('**/api/v1/invoices/' + invoice.id + '?*', route => route.fulfill({ json: {
     ...invoice, lines: [{ id: 'line', sku: 'M1', name: 'Son đã bán', unitName: 'thỏi', quantity: 2, unitPriceVnd: '10000' }],
   } }));
   await page.goto('/orders/invoices');

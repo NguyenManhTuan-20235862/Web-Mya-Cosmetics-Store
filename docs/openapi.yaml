@@ -2861,6 +2861,101 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          {
+            "name": "sellerIds",
+            "in": "query",
+            "style": "form",
+            "explode": true,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "maxItems": 100,
+              "uniqueItems": true
+            }
+          },
+          {
+            "name": "createdBy",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "creatorIds",
+            "in": "query",
+            "style": "form",
+            "explode": true,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "maxItems": 100,
+              "uniqueItems": true
+            }
+          },
+          {
+            "name": "sourceKind",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "POS",
+                "DELIVERY"
+              ]
+            }
+          },
+          {
+            "name": "starred",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "note",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "maxLength": 100
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "PROCESSING",
+                "COMPLETED",
+                "CANCELLED"
+              ]
+            }
+          },
+          {
+            "name": "statuses",
+            "in": "query",
+            "style": "form",
+            "explode": true,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "PROCESSING",
+                  "COMPLETED",
+                  "CANCELLED"
+                ]
+              },
+              "maxItems": 100,
+              "uniqueItems": true
+            }
           }
         ],
         "responses": {
@@ -2874,7 +2969,8 @@
                     "items",
                     "total",
                     "page",
-                    "pageSize"
+                    "pageSize",
+                    "totals"
                   ],
                   "properties": {
                     "items": {
@@ -2891,6 +2987,22 @@
                     },
                     "pageSize": {
                       "type": "integer"
+                    },
+                    "totals": {
+                      "type": "object",
+                      "required": [
+                        "returnValueVnd",
+                        "paidRefundVnd"
+                      ],
+                      "properties": {
+                        "returnValueVnd": {
+                          "type": "string"
+                        },
+                        "paidRefundVnd": {
+                          "type": "string",
+                          "nullable": true
+                        }
+                      }
                     }
                   }
                 }
@@ -2957,6 +3069,430 @@
               }
             }
           }
+        },
+        "description": "Chỉ Admin. Phiếu trả đã ghi nhận POS hoặc giao hàng, trạng thái trả độc lập hoàn tiền. Không có phiếu nháp/hủy trong nguồn hiện hành. Tổng đã hoàn null nếu có dữ liệu legacy chưa đối chiếu."
+      }
+    },
+    "/api/v1/sales-returns/filter-options": {
+      "get": {
+        "operationId": "salesReturnFilterOptions",
+        "description": "Chỉ Admin; người tạo của các phiếu trả đã ghi, kể cả inactive.",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "creators"
+                  ],
+                  "properties": {
+                    "creators": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "id",
+                          "name",
+                          "active"
+                        ],
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "active": {
+                            "type": "boolean"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/sales-returns/export": {
+      "post": {
+        "operationId": "exportSalesReturns",
+        "description": "Chỉ Admin và Origin hợp lệ. selected không cho xuất ID ngoài tập lọc.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "required": [
+                      "format",
+                      "scope",
+                      "ids",
+                      "filters"
+                    ],
+                    "properties": {
+                      "format": {
+                        "type": "string",
+                        "enum": [
+                          "csv",
+                          "xlsx"
+                        ]
+                      },
+                      "scope": {
+                        "type": "string",
+                        "enum": [
+                          "selected"
+                        ]
+                      },
+                      "ids": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "maxItems": 5000,
+                        "uniqueItems": true,
+                        "minItems": 1
+                      },
+                      "filters": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "properties": {
+                          "sellerId": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "sellerIds": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "format": "uuid"
+                            },
+                            "maxItems": 100,
+                            "uniqueItems": true
+                          },
+                          "createdBy": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "creatorIds": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "format": "uuid"
+                            },
+                            "maxItems": 100,
+                            "uniqueItems": true
+                          },
+                          "sourceKind": {
+                            "type": "string",
+                            "enum": [
+                              "POS",
+                              "DELIVERY"
+                            ]
+                          },
+                          "starred": {
+                            "type": "boolean"
+                          },
+                          "note": {
+                            "type": "string",
+                            "maxLength": 100
+                          },
+                          "code": {
+                            "type": "string",
+                            "maxLength": 100
+                          },
+                          "product": {
+                            "type": "string",
+                            "maxLength": 100
+                          },
+                          "customer": {
+                            "type": "string",
+                            "maxLength": 100
+                          },
+                          "from": {
+                            "type": "string",
+                            "format": "date"
+                          },
+                          "to": {
+                            "type": "string",
+                            "format": "date"
+                          },
+                          "invoiceCode": {
+                            "type": "string",
+                            "maxLength": 100
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "PROCESSING",
+                              "COMPLETED",
+                              "CANCELLED"
+                            ]
+                          },
+                          "statuses": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "enum": [
+                                "PROCESSING",
+                                "COMPLETED",
+                                "CANCELLED"
+                              ]
+                            },
+                            "maxItems": 100,
+                            "uniqueItems": true
+                          }
+                        }
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "format",
+                      "scope",
+                      "filters"
+                    ],
+                    "properties": {
+                      "format": {
+                        "type": "string",
+                        "enum": [
+                          "csv",
+                          "xlsx"
+                        ]
+                      },
+                      "scope": {
+                        "type": "string",
+                        "enum": [
+                          "filtered"
+                        ]
+                      },
+                      "filters": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "properties": {
+                          "sellerId": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "sellerIds": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "format": "uuid"
+                            },
+                            "maxItems": 100,
+                            "uniqueItems": true
+                          },
+                          "createdBy": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "creatorIds": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "format": "uuid"
+                            },
+                            "maxItems": 100,
+                            "uniqueItems": true
+                          },
+                          "sourceKind": {
+                            "type": "string",
+                            "enum": [
+                              "POS",
+                              "DELIVERY"
+                            ]
+                          },
+                          "starred": {
+                            "type": "boolean"
+                          },
+                          "note": {
+                            "type": "string",
+                            "maxLength": 100
+                          },
+                          "code": {
+                            "type": "string",
+                            "maxLength": 100
+                          },
+                          "product": {
+                            "type": "string",
+                            "maxLength": 100
+                          },
+                          "customer": {
+                            "type": "string",
+                            "maxLength": 100
+                          },
+                          "from": {
+                            "type": "string",
+                            "format": "date"
+                          },
+                          "to": {
+                            "type": "string",
+                            "format": "date"
+                          },
+                          "invoiceCode": {
+                            "type": "string",
+                            "maxLength": 100
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "PROCESSING",
+                              "COMPLETED",
+                              "CANCELLED"
+                            ]
+                          },
+                          "statuses": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "enum": [
+                                "PROCESSING",
+                                "COMPLETED",
+                                "CANCELLED"
+                              ]
+                            },
+                            "maxItems": 100,
+                            "uniqueItems": true
+                          }
+                        }
+                      }
+                    },
+                    "additionalProperties": false
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "File",
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
         }
       }
     },
@@ -2971,6 +3507,17 @@
             "schema": {
               "type": "string",
               "format": "uuid"
+            }
+          },
+          {
+            "name": "sourceKind",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "POS",
+                "DELIVERY"
+              ]
             }
           }
         ],
@@ -3045,7 +3592,8 @@
               }
             }
           }
-        }
+        },
+        "description": "Chỉ Admin. Đọc lại đúng nguồn POS hoặc giao hàng; sourceKind tùy chọn."
       }
     },
     "/api/v1/invoices/{id}/sales-return-options": {
@@ -3434,7 +3982,7 @@
     "/api/v1/invoices": {
       "get": {
         "operationId": "listInvoices",
-        "description": "Admin hoặc Staff có quyền xem hóa đơn, sản phẩm, giá bán, khách hàng và doanh thu. Staff chỉ xem hóa đơn của mình nếu không có invoice.view.others; không trả số phải thu cho Staff.",
+        "description": "Admin hoặc Staff có quyền xem hóa đơn, sản phẩm, giá bán, khách hàng và doanh thu. Staff chỉ xem hóa đơn của mình nếu không có invoice.view.others; không trả số phải thu cho Staff. Admin xem cả POS và giao hàng; Staff chỉ xem POS. Không chọn nhóm lọc là không giới hạn. Lọc ghi chú cần customer.sensitive.view; lọc trả hàng/khu vực/trạng thái giao hàng chỉ Admin. Thời gian hóa đơn giao hàng dùng lúc ghi nhận. Tổng tính toàn tập, loại hủy; không phải doanh thu thực thu.",
         "parameters": [
           {
             "name": "code",
@@ -3515,6 +4063,187 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          {
+            "name": "sellerIds",
+            "in": "query",
+            "style": "form",
+            "explode": true,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "maxItems": 100,
+              "uniqueItems": true
+            }
+          },
+          {
+            "name": "creatorIds",
+            "in": "query",
+            "style": "form",
+            "explode": true,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "maxItems": 100,
+              "uniqueItems": true
+            }
+          },
+          {
+            "name": "sourceKind",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "POS",
+                "DELIVERY"
+              ]
+            }
+          },
+          {
+            "name": "starred",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "note",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "maxLength": 100
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "PROCESSING",
+                "COMPLETED",
+                "FAILED_DELIVERY",
+                "CANCELLED"
+              ]
+            }
+          },
+          {
+            "name": "statuses",
+            "in": "query",
+            "style": "form",
+            "explode": true,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "PROCESSING",
+                  "COMPLETED",
+                  "FAILED_DELIVERY",
+                  "CANCELLED"
+                ]
+              },
+              "maxItems": 100,
+              "uniqueItems": true
+            }
+          },
+          {
+            "name": "hasReturn",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "shipmentStates",
+            "in": "query",
+            "style": "form",
+            "explode": true,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "PENDING",
+                  "PICKING",
+                  "PICKUP_RETRY",
+                  "PICKED_UP",
+                  "IN_TRANSIT",
+                  "DELIVERY_RETRY",
+                  "DELIVERED",
+                  "RETURN_PENDING",
+                  "RETURNING",
+                  "RETURN_RETRY",
+                  "RETURNED",
+                  "CANCELLED"
+                ]
+              },
+              "maxItems": 100,
+              "uniqueItems": true
+            }
+          },
+          {
+            "name": "provinceCode",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{1,8}$"
+            }
+          },
+          {
+            "name": "wardCode",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{1,8}$"
+            }
+          },
+          {
+            "name": "paymentMethods",
+            "in": "query",
+            "style": "form",
+            "explode": true,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "CASH",
+                  "BANK"
+                ]
+              },
+              "maxItems": 100,
+              "uniqueItems": true
+            }
+          },
+          {
+            "name": "priceListId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "description": "UUID bảng giá đã dùng, hoặc COMMON cho bảng chung có snapshot; legacy chưa biết không khớp."
+            }
+          },
+          {
+            "name": "priceListIds",
+            "in": "query",
+            "style": "form",
+            "explode": true,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "description": "UUID bảng giá đã dùng, hoặc COMMON cho bảng chung có snapshot; legacy chưa biết không khớp."
+              },
+              "maxItems": 100,
+              "uniqueItems": true
+            }
           }
         ],
         "responses": {
@@ -3528,7 +4257,8 @@
                     "items",
                     "page",
                     "pageSize",
-                    "total"
+                    "total",
+                    "totals"
                   ],
                   "properties": {
                     "items": {
@@ -3548,7 +4278,27 @@
                           "totalVnd",
                           "status",
                           "sellerId",
-                          "sellerName"
+                          "sellerName",
+                          "sourceKind",
+                          "createdByName",
+                          "starred",
+                          "note",
+                          "metadataVersion",
+                          "goodsVnd",
+                          "shippingVnd",
+                          "hasReturn",
+                          "shipmentId",
+                          "shipmentState",
+                          "provinceCode",
+                          "wardCode",
+                          "paymentMethods",
+                          "priceListId",
+                          "priceListName",
+                          "grossVnd",
+                          "discountVnd",
+                          "paidVnd",
+                          "returnCodes",
+                          "shipmentCode"
                         ],
                         "properties": {
                           "id": {
@@ -3593,7 +4343,10 @@
                           "status": {
                             "type": "string",
                             "enum": [
-                              "COMPLETED"
+                              "PROCESSING",
+                              "COMPLETED",
+                              "FAILED_DELIVERY",
+                              "CANCELLED"
                             ]
                           },
                           "sellerId": {
@@ -3602,6 +4355,110 @@
                             "nullable": true
                           },
                           "sellerName": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "sourceKind": {
+                            "type": "string",
+                            "enum": [
+                              "POS",
+                              "DELIVERY"
+                            ]
+                          },
+                          "createdByName": {
+                            "type": "string"
+                          },
+                          "starred": {
+                            "type": "boolean"
+                          },
+                          "note": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "metadataVersion": {
+                            "type": "integer"
+                          },
+                          "goodsVnd": {
+                            "type": "string"
+                          },
+                          "shippingVnd": {
+                            "type": "string"
+                          },
+                          "hasReturn": {
+                            "type": "boolean",
+                            "nullable": true
+                          },
+                          "shipmentId": {
+                            "type": "string",
+                            "format": "uuid",
+                            "nullable": true
+                          },
+                          "shipmentState": {
+                            "type": "string",
+                            "enum": [
+                              "PENDING",
+                              "PICKING",
+                              "PICKUP_RETRY",
+                              "PICKED_UP",
+                              "IN_TRANSIT",
+                              "DELIVERY_RETRY",
+                              "DELIVERED",
+                              "RETURN_PENDING",
+                              "RETURNING",
+                              "RETURN_RETRY",
+                              "RETURNED",
+                              "CANCELLED"
+                            ],
+                            "nullable": true
+                          },
+                          "provinceCode": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "wardCode": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "paymentMethods": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "enum": [
+                                "CASH",
+                                "BANK"
+                              ]
+                            }
+                          },
+                          "priceListId": {
+                            "type": "string",
+                            "format": "uuid",
+                            "nullable": true
+                          },
+                          "priceListName": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "grossVnd": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "discountVnd": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "paidVnd": {
+                            "type": "string",
+                            "nullable": true,
+                            "description": "Tiền thu theo chứng từ, gồm cọc/thu nợ đã phân bổ, không phải doanh thu và không trừ hoàn trả; Admin only."
+                          },
+                          "returnCodes": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            },
+                            "nullable": true
+                          },
+                          "shipmentCode": {
                             "type": "string",
                             "nullable": true
                           }
@@ -3616,6 +4473,41 @@
                     },
                     "total": {
                       "type": "integer"
+                    },
+                    "totals": {
+                      "type": "object",
+                      "required": [
+                        "totalVnd",
+                        "goodsVnd",
+                        "shippingVnd",
+                        "grossVnd",
+                        "discountVnd",
+                        "paidVnd"
+                      ],
+                      "properties": {
+                        "totalVnd": {
+                          "type": "string"
+                        },
+                        "goodsVnd": {
+                          "type": "string"
+                        },
+                        "shippingVnd": {
+                          "type": "string"
+                        },
+                        "grossVnd": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "discountVnd": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "paidVnd": {
+                          "type": "string",
+                          "nullable": true,
+                          "description": "Tiền thu theo chứng từ, gồm cọc/thu nợ đã phân bổ, không phải doanh thu và không trừ hoàn trả; Admin only."
+                        }
+                      }
                     }
                   }
                 }
@@ -3665,10 +4557,577 @@
         }
       }
     },
+    "/api/v1/invoices/filter-options": {
+      "get": {
+        "operationId": "invoiceFilterOptions",
+        "description": "Cùng quyền và phạm vi danh sách; tùy chọn lịch sử bao gồm nhân viên/bảng giá inactive.",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "creators",
+                    "priceLists"
+                  ],
+                  "properties": {
+                    "creators": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "id",
+                          "name",
+                          "active"
+                        ],
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "active": {
+                            "type": "boolean"
+                          }
+                        }
+                      }
+                    },
+                    "priceLists": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "id",
+                          "name",
+                          "active"
+                        ],
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "description": "UUID bảng giá đã dùng, hoặc COMMON cho bảng chung có snapshot; legacy chưa biết không khớp."
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "active": {
+                            "type": "boolean"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/invoices/export": {
+      "post": {
+        "operationId": "exportInvoices",
+        "description": "Cùng bộ lọc và phạm vi quyền danh sách, yêu cầu Origin và invoice.export; selected không cho xuất ID ngoài tập lọc.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "required": [
+                      "format",
+                      "scope",
+                      "ids",
+                      "filters"
+                    ],
+                    "properties": {
+                      "format": {
+                        "type": "string",
+                        "enum": [
+                          "csv",
+                          "xlsx"
+                        ]
+                      },
+                      "scope": {
+                        "type": "string",
+                        "enum": [
+                          "selected"
+                        ]
+                      },
+                      "ids": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "maxItems": 5000,
+                        "uniqueItems": true,
+                        "minItems": 1
+                      },
+                      "filters": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "properties": {
+                          "sellerId": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "sellerIds": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "format": "uuid"
+                            },
+                            "maxItems": 100,
+                            "uniqueItems": true
+                          },
+                          "createdBy": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "creatorIds": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "format": "uuid"
+                            },
+                            "maxItems": 100,
+                            "uniqueItems": true
+                          },
+                          "sourceKind": {
+                            "type": "string",
+                            "enum": [
+                              "POS",
+                              "DELIVERY"
+                            ]
+                          },
+                          "starred": {
+                            "type": "boolean"
+                          },
+                          "note": {
+                            "type": "string",
+                            "maxLength": 100
+                          },
+                          "code": {
+                            "type": "string",
+                            "maxLength": 100
+                          },
+                          "product": {
+                            "type": "string",
+                            "maxLength": 100
+                          },
+                          "customer": {
+                            "type": "string",
+                            "maxLength": 100
+                          },
+                          "from": {
+                            "type": "string",
+                            "format": "date"
+                          },
+                          "to": {
+                            "type": "string",
+                            "format": "date"
+                          },
+                          "bookingCode": {
+                            "type": "string",
+                            "maxLength": 100
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "PROCESSING",
+                              "COMPLETED",
+                              "FAILED_DELIVERY",
+                              "CANCELLED"
+                            ]
+                          },
+                          "statuses": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "enum": [
+                                "PROCESSING",
+                                "COMPLETED",
+                                "FAILED_DELIVERY",
+                                "CANCELLED"
+                              ]
+                            },
+                            "maxItems": 100,
+                            "uniqueItems": true
+                          },
+                          "hasReturn": {
+                            "type": "boolean"
+                          },
+                          "shipmentStates": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "enum": [
+                                "PENDING",
+                                "PICKING",
+                                "PICKUP_RETRY",
+                                "PICKED_UP",
+                                "IN_TRANSIT",
+                                "DELIVERY_RETRY",
+                                "DELIVERED",
+                                "RETURN_PENDING",
+                                "RETURNING",
+                                "RETURN_RETRY",
+                                "RETURNED",
+                                "CANCELLED"
+                              ]
+                            },
+                            "maxItems": 100,
+                            "uniqueItems": true
+                          },
+                          "provinceCode": {
+                            "type": "string",
+                            "pattern": "^\\d{1,8}$"
+                          },
+                          "wardCode": {
+                            "type": "string",
+                            "pattern": "^\\d{1,8}$"
+                          },
+                          "paymentMethods": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "enum": [
+                                "CASH",
+                                "BANK"
+                              ]
+                            },
+                            "maxItems": 100,
+                            "uniqueItems": true
+                          },
+                          "priceListId": {
+                            "type": "string",
+                            "description": "UUID bảng giá đã dùng, hoặc COMMON cho bảng chung có snapshot; legacy chưa biết không khớp."
+                          },
+                          "priceListIds": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "description": "UUID bảng giá đã dùng, hoặc COMMON cho bảng chung có snapshot; legacy chưa biết không khớp."
+                            },
+                            "maxItems": 100,
+                            "uniqueItems": true
+                          }
+                        }
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "format",
+                      "scope",
+                      "filters"
+                    ],
+                    "properties": {
+                      "format": {
+                        "type": "string",
+                        "enum": [
+                          "csv",
+                          "xlsx"
+                        ]
+                      },
+                      "scope": {
+                        "type": "string",
+                        "enum": [
+                          "filtered"
+                        ]
+                      },
+                      "filters": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "properties": {
+                          "sellerId": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "sellerIds": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "format": "uuid"
+                            },
+                            "maxItems": 100,
+                            "uniqueItems": true
+                          },
+                          "createdBy": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "creatorIds": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "format": "uuid"
+                            },
+                            "maxItems": 100,
+                            "uniqueItems": true
+                          },
+                          "sourceKind": {
+                            "type": "string",
+                            "enum": [
+                              "POS",
+                              "DELIVERY"
+                            ]
+                          },
+                          "starred": {
+                            "type": "boolean"
+                          },
+                          "note": {
+                            "type": "string",
+                            "maxLength": 100
+                          },
+                          "code": {
+                            "type": "string",
+                            "maxLength": 100
+                          },
+                          "product": {
+                            "type": "string",
+                            "maxLength": 100
+                          },
+                          "customer": {
+                            "type": "string",
+                            "maxLength": 100
+                          },
+                          "from": {
+                            "type": "string",
+                            "format": "date"
+                          },
+                          "to": {
+                            "type": "string",
+                            "format": "date"
+                          },
+                          "bookingCode": {
+                            "type": "string",
+                            "maxLength": 100
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "PROCESSING",
+                              "COMPLETED",
+                              "FAILED_DELIVERY",
+                              "CANCELLED"
+                            ]
+                          },
+                          "statuses": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "enum": [
+                                "PROCESSING",
+                                "COMPLETED",
+                                "FAILED_DELIVERY",
+                                "CANCELLED"
+                              ]
+                            },
+                            "maxItems": 100,
+                            "uniqueItems": true
+                          },
+                          "hasReturn": {
+                            "type": "boolean"
+                          },
+                          "shipmentStates": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "enum": [
+                                "PENDING",
+                                "PICKING",
+                                "PICKUP_RETRY",
+                                "PICKED_UP",
+                                "IN_TRANSIT",
+                                "DELIVERY_RETRY",
+                                "DELIVERED",
+                                "RETURN_PENDING",
+                                "RETURNING",
+                                "RETURN_RETRY",
+                                "RETURNED",
+                                "CANCELLED"
+                              ]
+                            },
+                            "maxItems": 100,
+                            "uniqueItems": true
+                          },
+                          "provinceCode": {
+                            "type": "string",
+                            "pattern": "^\\d{1,8}$"
+                          },
+                          "wardCode": {
+                            "type": "string",
+                            "pattern": "^\\d{1,8}$"
+                          },
+                          "paymentMethods": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "enum": [
+                                "CASH",
+                                "BANK"
+                              ]
+                            },
+                            "maxItems": 100,
+                            "uniqueItems": true
+                          },
+                          "priceListId": {
+                            "type": "string",
+                            "description": "UUID bảng giá đã dùng, hoặc COMMON cho bảng chung có snapshot; legacy chưa biết không khớp."
+                          },
+                          "priceListIds": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "description": "UUID bảng giá đã dùng, hoặc COMMON cho bảng chung có snapshot; legacy chưa biết không khớp."
+                            },
+                            "maxItems": 100,
+                            "uniqueItems": true
+                          }
+                        }
+                      }
+                    },
+                    "additionalProperties": false
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "File",
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/invoices/{id}": {
       "get": {
         "operationId": "readInvoice",
-        "description": "Admin hoặc Staff có quyền xem hóa đơn, sản phẩm, giá bán, khách hàng và doanh thu. Staff chỉ xem hóa đơn của mình nếu không có invoice.view.others; không trả số phải thu cho Staff.",
+        "description": "Admin hoặc Staff có quyền xem hóa đơn, sản phẩm, giá bán, khách hàng và doanh thu. Staff chỉ xem hóa đơn của mình nếu không có invoice.view.others; không trả số phải thu cho Staff. sourceKind được dùng để giới hạn chi tiết theo nguồn thực; không đưa ghi chú cho Staff thiếu customer.sensitive.view.",
         "parameters": [
           {
             "name": "id",
@@ -3677,6 +5136,17 @@
             "schema": {
               "type": "string",
               "format": "uuid"
+            }
+          },
+          {
+            "name": "sourceKind",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "POS",
+                "DELIVERY"
+              ]
             }
           }
         ],
@@ -3704,7 +5174,26 @@
                     "receivableVnd",
                     "store",
                     "sellerId",
-                    "sellerName"
+                    "sellerName",
+                    "sourceKind",
+                    "createdByName",
+                    "starred",
+                    "note",
+                    "metadataVersion",
+                    "goodsVnd",
+                    "shippingVnd",
+                    "hasReturn",
+                    "shipmentId",
+                    "shipmentState",
+                    "provinceCode",
+                    "wardCode",
+                    "paymentMethods",
+                    "priceListId",
+                    "grossVnd",
+                    "discountVnd",
+                    "paidVnd",
+                    "returnCodes",
+                    "shipmentCode"
                   ],
                   "properties": {
                     "id": {
@@ -3749,7 +5238,10 @@
                     "status": {
                       "type": "string",
                       "enum": [
-                        "COMPLETED"
+                        "PROCESSING",
+                        "COMPLETED",
+                        "FAILED_DELIVERY",
+                        "CANCELLED"
                       ]
                     },
                     "lines": {
@@ -3765,7 +5257,8 @@
                           "factor",
                           "quantity",
                           "quantityBase",
-                          "unitPriceVnd"
+                          "unitPriceVnd",
+                          "note"
                         ],
                         "properties": {
                           "id": {
@@ -3800,6 +5293,10 @@
                           "netVnd": {
                             "type": "string",
                             "pattern": "^(0|[1-9][0-9]{0,17})$"
+                          },
+                          "note": {
+                            "type": "string",
+                            "nullable": true
                           }
                         }
                       }
@@ -3841,6 +5338,106 @@
                       "nullable": true
                     },
                     "sellerName": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "sourceKind": {
+                      "type": "string",
+                      "enum": [
+                        "POS",
+                        "DELIVERY"
+                      ]
+                    },
+                    "createdByName": {
+                      "type": "string"
+                    },
+                    "starred": {
+                      "type": "boolean"
+                    },
+                    "note": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "metadataVersion": {
+                      "type": "integer"
+                    },
+                    "goodsVnd": {
+                      "type": "string"
+                    },
+                    "shippingVnd": {
+                      "type": "string"
+                    },
+                    "hasReturn": {
+                      "type": "boolean",
+                      "nullable": true
+                    },
+                    "shipmentId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "nullable": true
+                    },
+                    "shipmentState": {
+                      "type": "string",
+                      "enum": [
+                        "PENDING",
+                        "PICKING",
+                        "PICKUP_RETRY",
+                        "PICKED_UP",
+                        "IN_TRANSIT",
+                        "DELIVERY_RETRY",
+                        "DELIVERED",
+                        "RETURN_PENDING",
+                        "RETURNING",
+                        "RETURN_RETRY",
+                        "RETURNED",
+                        "CANCELLED"
+                      ],
+                      "nullable": true
+                    },
+                    "provinceCode": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "wardCode": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "paymentMethods": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "CASH",
+                          "BANK"
+                        ]
+                      }
+                    },
+                    "priceListId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "nullable": true
+                    },
+                    "grossVnd": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "discountVnd": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "paidVnd": {
+                      "type": "string",
+                      "nullable": true,
+                      "description": "Tiền thu theo chứng từ, gồm cọc/thu nợ đã phân bổ, không phải doanh thu và không trừ hoàn trả; Admin only."
+                    },
+                    "returnCodes": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "nullable": true
+                    },
+                    "shipmentCode": {
                       "type": "string",
                       "nullable": true
                     }
@@ -9967,7 +11564,16 @@
           "returnValueVnd",
           "paidRefundVnd",
           "sellerId",
-          "sellerName"
+          "sellerName",
+          "sourceKind",
+          "createdByName",
+          "starred",
+          "note",
+          "metadataVersion",
+          "createdBy",
+          "customerId",
+          "shipmentId",
+          "returnKind"
         ],
         "properties": {
           "id": {
@@ -10016,6 +11622,48 @@
           },
           "sellerName": {
             "type": "string",
+            "nullable": true
+          },
+          "sourceKind": {
+            "type": "string",
+            "enum": [
+              "POS",
+              "DELIVERY"
+            ]
+          },
+          "createdByName": {
+            "type": "string"
+          },
+          "starred": {
+            "type": "boolean"
+          },
+          "note": {
+            "type": "string",
+            "nullable": true
+          },
+          "metadataVersion": {
+            "type": "integer"
+          },
+          "createdBy": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "customerId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "shipmentId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "returnKind": {
+            "type": "string",
+            "enum": [
+              "CUSTOMER_RETURN",
+              "CARRIER_RETURN"
+            ],
             "nullable": true
           }
         }

@@ -7,7 +7,7 @@ test('invoice preview waits for immutable PDF and never offers browser print as 
   await page.route('**/api/v1/session',route=>route.fulfill({json:{enabledModules:['goods','stocktake','sales','reports'],
     id:'admin',displayName:'Admin fixture',role:'ADMIN',cashbookWorkspace:true,permissions:[],
   }}));
-  await page.route('**/api/v1/invoices/'+id,route=>route.fulfill({json:{
+  await page.route('**/api/v1/invoices/'+id+'?*',route=>route.fulfill({json:{
     id,code:'HD-PRINT',completedAt:time,totalVnd:'10000',customerName:'Test customer',
     lines:[{id:'line',sku:'S01',name:'Son',quantity:1,unitName:'Cây',unitPriceVnd:'10000'}],
   }}));
