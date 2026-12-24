@@ -2,9 +2,9 @@
 
 ![Chi tiết vận đơn trên tài khoản Admin](anh/04-giao-hang.png)
 
-**Staff:** chuyển Admin mã phiếu đặt/hóa đơn mình được xem và thông tin người nhận đã xác minh. Màn Vận đơn, giao hàng/COD hiện chỉ Admin, không mượn tài khoản.
+**Staff được cấp quyền:** có thể mở Vận đơn (shipment.view), lập đơn giao tại POS (shipment.create), cập nhật trạng thái và nhận chuyển hoàn (shipment.process). Chỉ xem đơn của mình hoặc được giao phụ trách; COD/hủy/phân công vẫn Admin. Đơn giao trực tiếp không giảm giá; thu trước cần invoice.payment.collect. Staff chưa có quyền bàn giao Admin, không mượn tài khoản.
 
-**Admin:**
+**Staff có quyền hoặc Admin:**
 1. Từ phiếu đặt mở, chọn **Lập hóa đơn giao hàng từ phiếu đặt** hoặc POS **Bán giao hàng**. Kiểm khách, người nhận, địa chỉ, phí, giá, tiền đã thực nhận.
 2. Xác nhận lập hóa đơn và vận đơn Chờ xử lý một lần. Lưu mã VD/HD.
 3. Vào **Đơn hàng → Vận đơn**, mở VD. Dùng **Hành động → Xác nhận cập nhật → Lưu trạng thái** theo thực tế; chỉ **Đã lấy hàng** sau bàn giao thật vì sẽ xuất kho.

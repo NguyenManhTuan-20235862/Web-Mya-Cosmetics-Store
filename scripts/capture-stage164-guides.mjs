@@ -194,7 +194,7 @@ try {
     });
     await step('13-cap-quyen', async () => {
       await enter(page, '/settings/users', 'Quản lý người dùng');
-      await page.getByRole('link', { name: /Nhân viên mẫu/u }).click();
+      await page.getByRole('link', { name: /Nhân viên giao hàng mẫu/u }).click();
       await page.getByRole('button', { name: 'Phân quyền', exact: true }).click();
       await page.getByRole('heading', { name: 'Phân quyền Staff' }).waitFor();
       await page.getByRole('button', { name: 'Lưu quyền', exact: true }).waitFor();

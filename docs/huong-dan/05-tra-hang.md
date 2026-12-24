@@ -2,9 +2,9 @@
 
 ![Màn Trả hàng bán](anh/05-tra-hang.png)
 
-**Staff:** xác minh mã HD, SKU, số lượng, tình trạng hàng, chuyển Admin. Màn Trả hàng bán/hoàn tiền và trả hàng giao hiện do Admin.
+**Staff được cấp quyền:** sales_return.view và sales_return.create cho phép xem/nhận hàng trả trong phạm vi hóa đơn được xem; đơn giao cần đã đối soát. Khi còn khoản phải hoàn, phiếu chờ Admin hoàn tiền. Staff không tự chi quỹ.
 
-**Admin:**
+**Staff có quyền hoặc Admin (bước 4 chỉ Admin):**
 1. Vào **Đơn hàng → Trả hàng bán → Kiểm tra hóa đơn gốc**, nhập HD và chọn nguồn. Đơn giao xử lý trong chi tiết Vận đơn.
 2. Đối chiếu lượng còn trả, giá trị hàng, hàng thực tế còn bán được. Nhập lượng và lý do, xác nhận sau khi nhận hàng, chọn **Ghi nhận hàng trả**.
 3. Kiểm mã TH, giảm nợ/nghĩa vụ hoàn. Nhận hàng chưa phải hoàn tiền.

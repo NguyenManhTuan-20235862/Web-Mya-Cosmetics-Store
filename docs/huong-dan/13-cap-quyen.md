@@ -8,4 +8,4 @@
 4. Yêu cầu nhân viên thử màn được cấp/thu hồi. Nếu 403, đọc lại quyền; không dùng URL để vượt quyền.
 5. Nếu thay đổi đồng thời, **Tải lại quyền**, xem bản mới rồi sửa.
 
-**Kiểm tra:** mở đúng màn/thao tác được cấp, ngoài quyền bị từ chối. Tài chính/đơn giao/COD vẫn Admin.
+**Kiểm tra:** mở đúng màn/thao tác được cấp, ngoài quyền bị từ chối. Tài chính và COD vẫn Admin. Nhóm Giao hàng và trả hàng có sáu quyền shipment.view, shipment.view.others, shipment.create, shipment.process, sales_return.view, sales_return.create. Cấp đủ quyền phụ thuộc theo ADR 0022. Thêm khách nhanh cần customer.create, có quyền xem và thông tin nhạy cảm khách hàng.
