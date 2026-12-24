@@ -25,9 +25,9 @@ const definitions: Record<SalesDirectory,{columns: readonly Column[];defaults:re
     defaults: ['code','createdAt','customerCode','customer','totalVnd','paidVnd','status'],
   },
   INVOICE: {
-    columns: ['code','status','completedAt','sellerName','customerCode','customerName','totalVnd','createdByName','paymentMethods','priceListName','goodsVnd','shippingVnd','sourceKind'].map(key => column(key))
-      .concat(column('bookingCode','booking.view','booking.view.others'),column('note','customer.sensitive.view'),admin('receivableVnd'),admin('hasReturn'),admin('shipmentState'),admin('provinceCode'),admin('wardCode')),
-    defaults: ['code','completedAt','customerCode','customerName','goodsVnd','totalVnd'],
+    columns: ['code','status','completedAt','sellerName','customerCode','customerName','totalVnd','createdByName','paymentMethods','priceListName','grossVnd','discountVnd','goodsVnd','shippingVnd','sourceKind'].map(key => column(key))
+      .concat(column('bookingCode','booking.view','booking.view.others'),column('note','customer.sensitive.view'),admin('receivableVnd'),admin('hasReturn'),admin('returnCodes'),admin('paidVnd'),admin('shipmentCode'),admin('shipmentState'),admin('provinceCode'),admin('wardCode')),
+    defaults: ['code','completedAt','returnCodes','customerCode','customerName','grossVnd','discountVnd','goodsVnd','paidVnd'],
   },
   RETURN: {
     columns: ['code','status','invoiceCode','completedAt','sellerName','createdByName','sourceKind','customerCode','customerName','returnValueVnd','paidRefundVnd','note'].map(key => column(key)),

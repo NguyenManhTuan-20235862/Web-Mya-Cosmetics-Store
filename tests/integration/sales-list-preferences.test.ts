@@ -89,6 +89,9 @@ it('stores each directory independently, restores defaults and strips revoked se
     const initial=await prefs(directory,owner);
     expect(initial.statusCode,initial.body).toBe(200);
     const original=initial.json();
+    if (directory === 'BOOKING' || directory === 'INVOICE' || directory === 'CASHBOOK') {
+      expect(original.defaultColumns).toHaveLength({BOOKING:7,INVOICE:9,CASHBOOK:5}[directory]);
+    }
     expect(original.columns.length).toBeGreaterThan(0);
     expect(original.availableColumns).not.toContain('starred');
     expect((await prefs(directory,owner,{columns:['starred']})).statusCode).toBe(422);
