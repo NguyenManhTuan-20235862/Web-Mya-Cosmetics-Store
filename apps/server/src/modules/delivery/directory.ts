@@ -5,61 +5,97 @@ import {Problem} from '../../platform/problem.js';
 import {beforePickup,routes} from './state.js';
 import {renderTableExport,exportLimit} from '../common-export/table-export.js';
 import {matches,searchTerm} from '../sales/invoice-directory.js';
+import {administrativeAreaNames,hasProvince,provinceCodeInput,wardBelongsTo,wardCodeInput} from '../administrative-areas/catalog.js';
 
 export const shipmentStates=["PENDING","PICKING","PICKUP_RETRY","PICKED_UP","IN_TRANSIT","DELIVERY_RETRY","DELIVERED","RETURN_PENDING","RETURNING","RETURN_RETRY","RETURNED","CANCELLED"] as const;
 export type State=typeof shipmentStates[number];
 export type InvoiceStatus='PROCESSING'|'COMPLETED'|'FAILED_DELIVERY'|'CANCELLED';
-const shipmentFilters=z.strictObject({sellerId:z.uuid().optional(),
+const people=z.union([z.uuid(),z.array(z.uuid()).min(1).max(50)])
+  .transform(value=>typeof value==='string'?[value]:value)
+  .refine(ids=>new Set(ids).size===ids.length);
+const booleanQuery=z.union([z.boolean(),z.enum(['true','false'])]).transform(value=>value===true||value==='true');
+const shipmentFilters=z.strictObject({
+  sellerId:z.uuid().optional(),sellerIds:people.optional(),creatorId:z.uuid().optional(),creatorIds:people.optional(),
   q:searchTerm.optional(),state:z.enum(shipmentStates).optional(),from:z.iso.date().optional(),to:z.iso.date().optional(),
+  hasCod:booleanQuery.optional(),starred:booleanQuery.optional(),provinceCode:provinceCodeInput.optional(),wardCode:wardCodeInput.optional(),
 });
+const validFilters=(q:z.infer<typeof shipmentFilters>)=>!(
+  (q.from&&q.to&&q.from>q.to)||(q.sellerId&&q.sellerIds)||(q.creatorId&&q.creatorIds)||
+  (q.provinceCode&&!hasProvince(q.provinceCode))||
+  (q.wardCode&&(!q.provinceCode||!wardBelongsTo(q.wardCode,q.provinceCode)))
+);
 export const shipmentQuery=shipmentFilters.extend({
   page:z.coerce.number().int().min(1).max(10000).default(1),pageSize:z.enum(['10','20','50','100']).default('20').transform(Number),
-}).refine(q=>!(q.from&&q.to&&q.from>q.to));
+}).refine(validFilters);
 export const fromDate=(s:string)=>new Date(s+'T00:00:00+07:00');
 export const throughDate=(s:string)=>new Date(fromDate(s).getTime()+86400000);
-type Header={sellerId:string|null;sellerName:string|null;id:string;invoiceId:string;code:string;invoiceCode:string;state:State;invoiceStatus:InvoiceStatus;createdAt:Date;version:number;assigneeId:string|null;assigneeName:string|null};
+type Header={sellerId:string|null;sellerName:string|null;id:string;invoiceId:string;code:string;invoiceCode:string;state:State;invoiceStatus:InvoiceStatus;createdAt:Date;version:number;assigneeId:string|null;assigneeName:string|null;
+  createdBy:string;creatorName:string;provinceCode:string|null;wardCode:string|null;hasCod:boolean;priceListId:string|null;priceListName:string|null};
+type ListRow=Header&{starred:boolean;totalVnd:string;shippingVnd:string;codVnd:string};
 type Detail=Header&{recipient:string;phone:string;address:string;warehouseId:string;customerName:string;expectedAt:Date|null;
   totalVnd:string;depositVnd:string;prepaidVnd:string;shippingVnd:string;codVnd:string;codReceivedVnd:string;codRemainingVnd:string;carrierShortfallVnd:string;carrierDebtVnd:string};
 type Line={id:string;sku:string;name:string;unitName:string;quantity:number;factor:number;unitPriceVnd:string;netVnd:string};
 type Event={fromState:State|null;toState:State;reason:string|null;actorId:string;at:Date};
-const shape=sql`i.seller_id as "sellerId",i.seller_name as "sellerName",s.id,s.invoice_id as "invoiceId",s.code,i.code as "invoiceCode",s.state,i.status as "invoiceStatus",s.created_at as "createdAt",s.version,s.assignee_id as "assigneeId",s.assignee_name as "assigneeName"`;
-const joins=sql`from shipments s join delivery_invoices i on i.id=s.invoice_id`;
-const dto=<T extends Header>(r:T)=>({...r,createdAt:r.createdAt.toISOString()});
-function filtersWhere(q:z.infer<typeof shipmentFilters>) {
+// Original COD obligation, not amount received or current remaining debt. Cancellation/returns may change cod_vnd.
+const hasCod=sql`(i.total_vnd-i.deposit_vnd-i.prepaid_vnd>0)`;
+const shape=sql`i.seller_id as "sellerId",i.seller_name as "sellerName",s.id,s.invoice_id as "invoiceId",s.code,i.code as "invoiceCode",s.state,i.status as "invoiceStatus",s.created_at as "createdAt",s.version,s.assignee_id as "assigneeId",s.assignee_name as "assigneeName",
+  i.created_by as "createdBy",u.display_name as "creatorName",s.recipient_province_code as "provinceCode",s.recipient_ward_code as "wardCode",${hasCod} as "hasCod",i.price_list_id as "priceListId",i.price_list_name as "priceListName"`;
+const joins=sql`from shipments s join delivery_invoices i on i.id=s.invoice_id join users u on u.id=i.created_by`;
+const dto=<T extends Header>(r:T)=>({...r,...administrativeAreaNames(r.provinceCode,r.wardCode),createdAt:r.createdAt.toISOString()});
+const starOf=(actorId:string)=>sql`exists(select 1 from sales_list_stars f where f.user_id=${actorId} and f.directory='SHIPMENT' and f.document_id=s.id)`;
+const listShape=(actorId:string)=>sql`${shape},${starOf(actorId)} as starred,i.total_vnd::text as "totalVnd",i.shipping_vnd::text as "shippingVnd",i.cod_vnd::text as "codVnd"`;
+function filterConditions(q:z.infer<typeof shipmentFilters>,actorId:string,includeState=true) {
     const clauses:RawBuilder<unknown>[]=[sql`true`];
-    if(q.sellerId)clauses.push(sql`i.seller_id=${q.sellerId}`);
+    const sellers=q.sellerIds??(q.sellerId?[q.sellerId]:[]);
+    const creators=q.creatorIds??(q.creatorId?[q.creatorId]:[]);
+    if(sellers.length)clauses.push(sql`i.seller_id=any(${sellers}::uuid[])`);
+    if(creators.length)clauses.push(sql`i.created_by=any(${creators}::uuid[])`);
     if(q.q) clauses.push(sql`(${matches(sql`s.code`,q.q)} or ${matches(sql`i.code`,q.q)})`);
     if(q.from) clauses.push(sql`s.created_at>=${fromDate(q.from)}`);
     if(q.to) clauses.push(sql`s.created_at<${throughDate(q.to)}`);
-    if(q.state) clauses.push(sql`s.state=${q.state}`);
-    return sql`where ${sql.join(clauses,sql` and `)}`;
+    if(q.state&&includeState) clauses.push(sql`s.state=${q.state}`);
+    if(q.hasCod!==undefined)clauses.push(sql`${hasCod}=${q.hasCod}`);
+    if(q.starred!==undefined)clauses.push(sql`${starOf(actorId)}=${q.starred}`);
+    if(q.provinceCode)clauses.push(sql`s.recipient_province_code=${q.provinceCode}`);
+    if(q.wardCode)clauses.push(sql`s.recipient_ward_code=${q.wardCode}`);
+    return sql.join(clauses,sql` and `);
 }
-export async function listShipments(db:Kysely<Schema>,q:z.infer<typeof shipmentQuery>) {
+type Totals={count:number;totalVnd:string;codVnd:string;shippingVnd:string};
+export async function listShipments(db:Kysely<Schema>,q:z.infer<typeof shipmentQuery>,actorId:string) {
   return db.transaction().setIsolationLevel('repeatable read').setAccessMode('read only').execute(async trx=>{
-    const where=filtersWhere(q);
-    const rows=await sql<Header>`select ${shape} ${joins} ${where} order by s.created_at desc,s.id desc
+    const where=filterConditions(q,actorId);
+    const rows=await sql<ListRow>`select ${listShape(actorId)} ${joins} where ${where} order by s.created_at desc,s.id desc
       limit ${q.pageSize} offset ${(q.page-1)*q.pageSize}`.execute(trx);
-    const count=await sql<{n:number}>`select count(*)::int as n ${joins} ${where}`.execute(trx);
-    return {items:rows.rows.map(dto),total:count.rows[0]!.n,page:q.page,pageSize:q.pageSize};
+    const {rows:[totals]}=await sql<Totals>`select count(*)::int as count,
+      coalesce(sum(i.total_vnd) filter(where s.state<>'CANCELLED'),0)::text as "totalVnd",
+      coalesce(sum(i.cod_vnd) filter(where s.state<>'CANCELLED'),0)::text as "codVnd",
+      coalesce(sum(i.shipping_vnd) filter(where s.state<>'CANCELLED'),0)::text as "shippingVnd"
+      ${joins} where ${where}`.execute(trx);
+    const counts=await sql<{state:State;count:number}>`select s.state,count(*)::int as count ${joins}
+      where ${filterConditions(q,actorId,false)} group by s.state`.execute(trx);
+    const stateCounts=Object.fromEntries(shipmentStates.map(state=>[state,counts.rows.find(r=>r.state===state)?.count??0]));
+    return {items:rows.rows.map(dto),total:totals!.count,page:q.page,pageSize:q.pageSize,totals:totals!,stateCounts};
   });
 }
 export const shipmentExportInput=z.discriminatedUnion('scope',[
-  z.strictObject({format:z.enum(['xlsx','csv']),scope:z.literal('selected'),ids:z.array(z.uuid()).min(1).max(5000).refine(ids=>new Set(ids).size===ids.length)}),
-  z.strictObject({format:z.enum(['xlsx','csv']),scope:z.literal('filtered'),filters:shipmentFilters.refine(q=>!(q.from&&q.to&&q.from>q.to))}),
+  z.strictObject({format:z.enum(['xlsx','csv']),scope:z.literal('selected'),ids:z.array(z.uuid()).min(1).max(5000).refine(ids=>new Set(ids).size===ids.length),filters:shipmentFilters.refine(validFilters).optional()}),
+  z.strictObject({format:z.enum(['xlsx','csv']),scope:z.literal('filtered'),filters:shipmentFilters.refine(validFilters)}),
 ]);
-const stateLabel:Record<State,string>={PENDING:'Chờ xử lý',PICKING:'Đang lấy hàng',PICKUP_RETRY:'Chờ lấy lại',PICKED_UP:'Đã lấy hàng',
+export const stateLabel:Record<State,string>={PENDING:'Chờ xử lý',PICKING:'Đang lấy hàng',PICKUP_RETRY:'Chờ lấy lại',PICKED_UP:'Đã lấy hàng',
   IN_TRANSIT:'Đang giao hàng',DELIVERY_RETRY:'Chờ giao lại',DELIVERED:'Giao thành công',RETURN_PENDING:'Chờ chuyển hoàn',
   RETURNING:'Đang chuyển hoàn',RETURN_RETRY:'Chờ chuyển hoàn lại',RETURNED:'Đã chuyển hoàn',CANCELLED:'Đã hủy'};
 export async function exportShipments(db:Kysely<Schema>,actorId:string,input:z.infer<typeof shipmentExportInput>) {
   const rows=await db.transaction().setIsolationLevel('repeatable read').setAccessMode('read only').execute(async trx=>{
-    const where=input.scope==='selected'?sql`where s.id in (${sql.join(input.ids)})`:filtersWhere(input.filters);
-    const {rows}=await sql<Header>`select ${shape} ${joins} ${where} order by s.created_at desc,s.id desc limit ${exportLimit+1}`.execute(trx);
+    const where=filterConditions(input.filters??{},actorId);
+    const selected=input.scope==='selected'?sql` and s.id=any(${input.ids}::uuid[])`:sql``;
+    const {rows}=await sql<ListRow>`select ${listShape(actorId)} ${joins} where ${where}${selected} order by s.created_at desc,s.id desc limit ${exportLimit+1}`.execute(trx);
     if(rows.length>exportLimit)throw new Problem(422,'EXPORT_LIMIT','Tối đa 50.000 dòng; hãy thu hẹp bộ lọc.');
     if(input.scope==='selected'&&rows.length!==input.ids.length)throw new Problem(409,'SHIPMENT_SELECTION_CHANGED','Danh sách chọn đã thay đổi.');
     return rows;
   });
-  const file=await renderTableExport(input.format,['Mã vận đơn','Hóa đơn','Trạng thái','Ngày tạo','Người giao'],
-    rows.map(r=>[r.code,r.invoiceCode,stateLabel[r.state],r.createdAt,r.assigneeName]),'Vận đơn',{textColumns:[0,1]});
+  const file=await renderTableExport(input.format,['Mã vận đơn','Hóa đơn','Trạng thái','Ngày tạo','Người giao','Người bán','Người tạo','Tỉnh/Thành phố','Phường/Xã','Có COD','Tổng tiền','Phí giao','COD dự kiến'],
+    rows.map(r=>{const area=administrativeAreaNames(r.provinceCode,r.wardCode);return [r.code,r.invoiceCode,stateLabel[r.state],r.createdAt,r.assigneeName,r.sellerName,r.creatorName,area.province,area.ward,r.hasCod?'Có':'Không',r.totalVnd,r.shippingVnd,r.codVnd];}),
+    'Vận đơn',{textColumns:[0,1],decimalAmountColumns:[10,11,12]});
   await db.insertInto('audit_logs').values({actor_id:actorId,entity_id:'00000000-0000-4000-8000-000000000081',action:'delivery.shipment_export',
     details:JSON.stringify({format:input.format,scope:input.scope,count:rows.length})}).execute();
   return {...file,name:'VanDon.'+input.format};

@@ -12,6 +12,7 @@ import {nextDocumentCode} from '../../platform/document-codes.js';
 import {priceAndLock,posCheckoutInput} from '../sales/pos-source.js';
 import {currentPriceList} from '../sales/pos-picker.js';
 import {lockActiveCustomer} from '../booking/booking-customer.js';
+import {provinceCodeInput,wardCodeInput,wardBelongsTo} from '../administrative-areas/catalog.js';
 
 export const uuid=z.uuid().toLowerCase();
 export const vnd=z.string().regex(/^(0|[1-9][0-9]{0,17})$/u);
@@ -19,10 +20,11 @@ export const textValue=(max:number)=>z.string().trim().min(1).max(max).refine(va
 export const version=z.number().int().min(1).max(2147483646);
 export const confirmation=z.literal(true);
 export const deliveryInput=z.strictObject({requestId:uuid,warehouseId:uuid,customerId:uuid.optional(),sellerId:uuid.optional(),priceListId:uuid.optional(),
-  recipient:textValue(120),phone:z.string().trim().regex(/^\+?[0-9]{7,15}$/u),address:textValue(400),
+  recipient:textValue(120),phone:z.string().trim().regex(/^\+?[0-9]{7,15}$/u),address:textValue(400),provinceCode:provinceCodeInput.optional(),wardCode:wardCodeInput.optional(),
   expectedAt:z.iso.datetime({offset:true}).optional(),shippingVnd:vnd,expectedTotalVnd:vnd,confirmed:confirmation,
   payments:invoicePaymentsInput.optional(),confirmedReceived:confirmation.optional(),bookingId:uuid.optional(),expectedBookingVersion:version.optional(),documentDiscount:salesDiscountInput.optional(),lines:posCheckoutInput.shape.lines})
-  .refine(i=>(i.customerId||i.bookingId)&&(!i.bookingId||!i.sellerId)&&Boolean(i.bookingId)===Boolean(i.expectedBookingVersion)&&Boolean(i.payments)===Boolean(i.confirmedReceived));
+  .refine(i=>(i.customerId||i.bookingId)&&(!i.bookingId||!i.sellerId)&&Boolean(i.bookingId)===Boolean(i.expectedBookingVersion)&&Boolean(i.payments)===Boolean(i.confirmedReceived))
+  .refine(i=>i.provinceCode===undefined&&i.wardCode===undefined||Boolean(i.provinceCode&&i.wardCode&&wardBelongsTo(i.wardCode,i.provinceCode)),{path:['wardCode'],message:'Khu vực nhận hàng không hợp lệ'});
 export const settingsInput=z.strictObject({expectedVersion:version,defaultDelivery:z.boolean()});
 const conflict=()=>new Problem(409,'DELIVERY_REPLAY_MISMATCH','Mã yêu cầu đã ghi nội dung khác.');
 export const digest=(data:unknown)=>createHash('sha256').update(JSON.stringify(data)).digest('hex');
@@ -50,7 +52,7 @@ export async function createDeliveryInvoice(db:Kysely<Schema>,actorId:string,inp
   const expectedAt=input.expectedAt?new Date(input.expectedAt):null;
   const payments=[...(input.payments??[])].sort((a,b)=>a.accountId.localeCompare(b.accountId));
   const hash=digest([input.warehouseId,input.customerId,input.priceListId??null,input.recipient,input.phone,input.address,
-    expectedAt,input.shippingVnd,input.expectedTotalVnd,lines,...(discounted?[input.documentDiscount??null]:[]),...(input.bookingId?[input.bookingId,input.expectedBookingVersion]:[]),...(payments.length?[payments]:[]),...(input.sellerId?[input.sellerId]:[])]);
+    expectedAt,input.shippingVnd,input.expectedTotalVnd,lines,...(discounted?[input.documentDiscount??null]:[]),...(input.bookingId?[input.bookingId,input.expectedBookingVersion]:[]),...(payments.length?[payments]:[]),...(input.sellerId?[input.sellerId]:[]),...(input.provinceCode?[{provinceCode:input.provinceCode,wardCode:input.wardCode}]:[])]);
   return db.transaction().execute(async trx=>{
     await requestLock(trx,'create',actorId,input.requestId);
     const {rows:[existing]}=await sql<{id:string;code:string;invoiceId:string;invoiceCode:string;hash:string}>`
@@ -63,6 +65,7 @@ export async function createDeliveryInvoice(db:Kysely<Schema>,actorId:string,inp
     }
     let bookingPricing:SalesPricingSnapshot|null=null;
     let originWalkin=false,originOrder=false;
+    let provinceCode=input.provinceCode??null,wardCode=input.wardCode??null;
     let bookingLines:Parameters<typeof priceAndLock>[1]|null=null;
     if(input.bookingId){
       const {rows:[booking]}=await sql<{status:string;version:number;customerId:string|null;origin:string|null;pricing:SalesPricingSnapshot|null}>`
@@ -71,8 +74,15 @@ export async function createDeliveryInvoice(db:Kysely<Schema>,actorId:string,inp
       if(!booking||booking.status!=='OPEN'||booking.version!==input.expectedBookingVersion||booking.customerId!==(input.customerId??null)
         ||discounted||input.priceListId)throw new Problem(409,'DELIVERY_BOOKING_CHANGED','Phiếu đặt đã thay đổi hoặc chưa hỗ trợ.');
       if(booking.origin!==null){
-        const {rows:[web]}=await sql<{warehouse:string;shipping:string;total:string;receiver:{name:string;phone:string;addressLine:string}}>`select warehouse_id as warehouse,shipping_fee_vnd::text shipping,total_vnd::text total,receiver_snapshot receiver from origin_order_mappings where booking_id=${input.bookingId}`.execute(trx);
+        const {rows:[web]}=await sql<{warehouse:string;shipping:string;total:string;receiver:{name:string;phone:string;addressLine:string;address?:{provinceCode:string;wardCode:string}}}>`select warehouse_id as warehouse,shipping_fee_vnd::text shipping,total_vnd::text total,receiver_snapshot receiver from origin_order_mappings where booking_id=${input.bookingId}`.execute(trx);
         if(!web||web.warehouse!==input.warehouseId||web.shipping!==input.shippingVnd||web.total!==input.expectedTotalVnd||web.receiver.name!==input.recipient||web.receiver.phone!==input.phone||web.receiver.addressLine!==input.address)throw new Problem(409,'DELIVERY_BOOKING_CHANGED','Đơn website phải giữ nguyên người nhận, phí giao và kho.');
+        const area=web.receiver.address;
+        if(area&&wardBelongsTo(area.wardCode,area.provinceCode)){
+          if(provinceCode!==null&&(provinceCode!==area.provinceCode||wardCode!==area.wardCode))throw new Problem(409,'DELIVERY_BOOKING_CHANGED','Khu vực đơn website không được thay đổi.');
+          provinceCode=area.provinceCode;wardCode=area.wardCode;
+        }else if(provinceCode!==null){
+          throw new Problem(409,'DELIVERY_BOOKING_CHANGED','Đơn website thiếu dữ liệu khu vực gốc đã xác thực.');
+        }
         originOrder=true;originWalkin=booking.customerId===null;
       }else if(!input.customerId)throw new Problem(409,'DELIVERY_BOOKING_CHANGED','Cần khách hàng cụ thể.');
       const {rows}=await sql<{bookingLineId:string;productId:string;unitId:string;quantity:number;factor:number;sku:string;name:string;unitName:string;unitPriceVnd:string}>`
@@ -110,11 +120,11 @@ export async function createDeliveryInvoice(db:Kysely<Schema>,actorId:string,inp
     const seller=booked&&(booked.name!==null||!originOrder)?booked:await resolveSeller(trx,actorId,input.sellerId);
     const invoiceCode=await nextDocumentCode(trx,'HD'),code=await nextDocumentCode(trx,'VD');
     await sql`insert into delivery_invoices(id,code,warehouse_id,customer_id,customer_code,customer_name,created_by,
-      request_id,input_hash,created_at,goods_vnd,shipping_vnd,total_vnd,cod_vnd,status,pricing_snapshot,booking_id,deposit_vnd,prepaid_vnd,seller_employee_id,seller_user_id,seller_name)
+      request_id,input_hash,created_at,goods_vnd,shipping_vnd,total_vnd,cod_vnd,status,pricing_snapshot,booking_id,deposit_vnd,prepaid_vnd,seller_employee_id,seller_user_id,seller_name,price_list_id,price_list_name)
       values(${invoiceId},${invoiceCode},${input.warehouseId},${customer.id},${customer.code},${customer.name},${actorId},
-        ${input.requestId},${hash},${at},${String(goods)},${input.shippingVnd},${String(total)},${String(total-deposit-prepaid)},'PROCESSING',${JSON.stringify(pricing)}::jsonb,${input.bookingId??null},${String(deposit)},${String(prepaid)},${seller.employeeId},${seller.userId},${seller.name})`.execute(trx);
-    await sql`insert into shipments(id,invoice_id,code,state,recipient,phone,address,created_at,expected_at)
-      values(${id},${invoiceId},${code},'PENDING',${input.recipient},${input.phone},${input.address},${at},${expectedAt})`.execute(trx);
+        ${input.requestId},${hash},${at},${String(goods)},${input.shippingVnd},${String(total)},${String(total-deposit-prepaid)},'PROCESSING',${JSON.stringify(pricing)}::jsonb,${input.bookingId??null},${String(deposit)},${String(prepaid)},${seller.employeeId},${seller.userId},${seller.name},${list?.id??null},${input.bookingId?null:list?.name??'Bảng giá chung'})`.execute(trx);
+    await sql`insert into shipments(id,invoice_id,code,state,recipient,phone,address,created_at,expected_at,recipient_province_code,recipient_ward_code)
+      values(${id},${invoiceId},${code},'PENDING',${input.recipient},${input.phone},${input.address},${at},${expectedAt},${provinceCode},${wardCode})`.execute(trx);
     for(const l of priced) {
       await sql`insert into delivery_invoice_lines(id,invoice_id,product_id,unit_id,sku,name,unit_name,factor,quantity,quantity_base,unit_price_vnd,net_vnd)
         values(${l.lineId},${invoiceId},${l.productId},${l.unitId},${l.sku},${l.name},${l.unitName},${l.factor},${l.quantity},${l.quantityBase},${l.unitPriceVnd},${pricing.lines.find(row=>row.lineId===l.lineId)!.netVnd})`.execute(trx);
