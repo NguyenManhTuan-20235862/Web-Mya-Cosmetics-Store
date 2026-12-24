@@ -4,7 +4,7 @@ import type { Kysely } from 'kysely';
 import { z } from 'zod';
 import type { Auth } from '../../modules/identity/session.js';
 import {
-  columnPreferenceInput, readColumnPreference, readStarPreference, salesDirectoryInput, starPreferenceInput,
+  columnPreferenceInput, readColumnPreference, readStarPreference, requireDirectoryAccess, salesDirectoryInput, starPreferenceInput,
   writeColumnPreference, writeStarPreference,
 } from '../../modules/list-preferences/sales-list-preferences.js';
 import type { Schema } from '../../platform/db.js';
@@ -23,7 +23,9 @@ export class SalesListPreferencesController {
   @Put(':directory') @Header('Cache-Control','no-store')
   async saveColumns(@Req() req: FastifyRequest, @Param('directory') directory:string,@Body() body:unknown) {
     this.auth.checkOrigin(req);
-    return writeColumnPreference(this.db,await this.auth.require(req),parse(salesDirectoryInput,directory),parse(columnPreferenceInput,body));
+    const actor=await this.auth.require(req),target=parse(salesDirectoryInput,directory);
+    requireDirectoryAccess(actor,target);
+    return writeColumnPreference(this.db,actor,target,parse(columnPreferenceInput,body));
   }
 
   @Get(':directory/stars/:id') @Header('Cache-Control','no-store')
@@ -34,6 +36,8 @@ export class SalesListPreferencesController {
   @Put(':directory/stars/:id') @Header('Cache-Control','no-store')
   async saveStar(@Req() req:FastifyRequest,@Param('directory') directory:string,@Param('id') id:string,@Body() body:unknown) {
     this.auth.checkOrigin(req);
-    return writeStarPreference(this.db,await this.auth.require(req),parse(salesDirectoryInput,directory),parse(z.uuid(),id),parse(starPreferenceInput,body).starred);
+    const actor=await this.auth.require(req),target=parse(salesDirectoryInput,directory);
+    requireDirectoryAccess(actor,target);
+    return writeStarPreference(this.db,actor,target,parse(z.uuid(),id),parse(starPreferenceInput,body).starred);
   }
 }

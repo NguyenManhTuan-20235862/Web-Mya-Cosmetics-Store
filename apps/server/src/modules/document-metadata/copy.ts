@@ -4,7 +4,7 @@ import type {Schema} from '../../platform/db.js';
 import {Problem} from '../../platform/problem.js';
 import {forbidden,hasPermission,type Access} from '../identity/permissions.js';
 import {posReturnSource} from '../sales/return-source.js';
-import {returnedSource,deliveryFinancialProof} from '../delivery/financial-returns.js';
+import {codPending,returnedSource,deliveryFinancialProof} from '../delivery/financial-returns.js';
 
 export const copyKind=z.enum(['BOOKING','POS_INVOICE','DELIVERY_INVOICE','POS_RETURN','DELIVERY_RETURN']);
 type Kind=z.infer<typeof copyKind>;
@@ -51,7 +51,7 @@ async function returnSeed(trx:DB,kind:'POS_RETURN'|'DELIVERY_RETURN',id:string){
     if(!r)throw missing();({invoiceId,customerId}=r);
     // Same verified source, including movement lineage and delivered status, as posting.
     const source=await returnedSource(trx,r.shipmentId);
-    if((await deliveryFinancialProof(trx,r.shipmentId)).debt>0n)throw unavailable();
+    if((await deliveryFinancialProof(trx,r.shipmentId)).debt>0n)throw codPending();
     remaining=new Map(source.map(l=>[l.id,l.remaining]));
   }
   const [returns,linesTable]=kind==='POS_RETURN'?['sales_pos_return_lines','sales_pos_invoice_lines']:['delivery_sales_return_lines','delivery_invoice_lines'];

@@ -16,7 +16,7 @@ type DB=Transaction<Schema>;
 type Shipment=Awaited<ReturnType<typeof lockShipment>>;
 const bad=()=>new Problem(409,'DELIVERY_RETURN_FINANCE_UNVERIFIED','Chưa đối chiếu được nguồn tiền của hàng giao.');
 const stale=()=>new Problem(409,'DELIVERY_RETURN_EXCEEDS_SOURCE','Số lượng hoặc tiền trả vượt phần còn lại đã xác minh.');
-const codPending=()=>new Problem(409,'DELIVERY_RETURN_COD_PENDING','Đối soát hết COD của đơn này trước khi nhận trả hàng.');
+export const codPending=()=>new Problem(409,'DELIVERY_RETURN_COD_PENDING','Đối soát hết COD của đơn này trước khi nhận trả hàng.');
 const replayMismatch=()=>new Problem(409,'DELIVERY_REPLAY_MISMATCH','Mã yêu cầu đã ghi nội dung khác.');
 
 type PostedLine={id:string;invoiceLineId:string;quantity:number;quantityBase:number;movementId:string;netVnd:string};
