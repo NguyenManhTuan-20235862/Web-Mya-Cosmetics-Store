@@ -25,3 +25,8 @@ Xuất tất cả kết quả lọc theo thời gian và trạng thái hiện t�
 Màn này chỉ đọc. [BR-DEL](../../../04-business-rules/delivery-rules.md) là nguồn quy tắc D41–77: xuất kho tại Đã lấy hàng, hoàn tồn thực nhận, mapping invoice, thực thu COD riêng giao hàng; chuyển trạng thái tại Vận đơn. Không suy diễn từ bảng số liệu mẫu.
 ## 5. Truy vết và nghiệm thu
 DEL-D01–10,20–40,41,75–77; [DEL-001](SCR-ORD-DEL-001.md) · [Vận đơn](../van-don/SCR-ORD-SHIP-001.md) · [AC/TC](../../../06-testing/don-hang/quan-ly-giao-hang/delivery-ac-tc.md).
+
+
+## Bổ sung chặng 165 — 24/12/2026
+
+Theo [ADR 0022](../../../../docs/adr/0022-stage-165-staff-delivery-returns.md): Xác nhận COD, ghi nợ hãng và hoàn tiền chỉ Admin. Staff được xử lý trạng thái và nhận chuyển hoàn theo quyền vận đơn riêng; không chi tiền.

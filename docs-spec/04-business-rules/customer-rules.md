@@ -55,3 +55,8 @@ Nguồn giao dịch: [revenue](revenue-rules.md), [booking](booking-rules.md), [
 ## Hợp đồng Sổ quỹ v1.0 (04/12/2026)
 
 Thu nợ thực nhận dùng chung voucher; FIFO/manual, tiền chưa phân bổ, cap nghĩa vụ đủ điều kiện; không trừ credit hai lần. Vượt nợ chặn trừ trả trước đã hỗ trợ. Điều chỉnh không tiền không tạo voucher. Nghĩa vụ hoàn chưa trả không là chi. Nợ âm, đối chiếu tổng/chi tiết và refund/hàng đổi vẫn Pending. [BR-CASH](cashbook-rules.md) · [Dependency](../07-management/integrations/cashbook-integration-register.md).
+
+
+## Bổ sung chặng 165 — 24/12/2026
+
+Theo [ADR 0022](../../docs/adr/0022-stage-165-staff-delivery-returns.md): Nút Thêm khách ở ô tìm khách của Bán hàng và Đặt hàng chỉ khi có `customer.create`. Dùng đúng form/API khách hàng ở chế độ rút gọn với tên, SĐT và trường bắt buộc theo thiết lập; điền sẵn từ tìm kiếm không kết quả. Cho chọn khách đã có khi cảnh báo trùng hoặc tiếp tục tạo mới. Lưu xong chọn khách vào đơn, giữ giỏ, giảm giá, ghi chú và tab; mất mạng gửi lại không sinh thêm hồ sơ.

@@ -453,3 +453,8 @@ Hóa đơn giao hàng đã ghi nhận tự sinh vận đơn Chờ xử lý; khô
 Popup thêm nhanh dùng cùng Customer ID/validation, loại nhóm khách; không đổi bố cục 3 mode hay các chức năng thanh toán hóa đơn độc lập.
 
 Nguồn chuẩn: ../../../04-business-rules/customer-rules.md (BR-CUS).
+
+
+## Bổ sung chặng 165 — 24/12/2026
+
+Theo [ADR 0022](../../../../docs/adr/0022-stage-165-staff-delivery-returns.md): Staff lập giao hàng khi đủ `shipment.create`, `shipment.view`, `invoice.create`, `customer.sensitive.view` (và quyền phụ thuộc). Không bán thiếu; COD được phép; thu trước cần `invoice.payment.collect`. Staff không giảm giá khi lập giao trực tiếp, giữ giảm giá đã chốt nếu chuyển từ phiếu đặt. Thêm khách nhanh chỉ khi có `customer.create`, dùng lại CustomerEditor và API khách hàng, nhập sẵn chuỗi tìm kiếm khi không có kết quả, cảnh báo trùng số, chọn hồ sơ cũ hoặc tạo mới, giữ giỏ/tab và gửi lặp không tạo hai khách.

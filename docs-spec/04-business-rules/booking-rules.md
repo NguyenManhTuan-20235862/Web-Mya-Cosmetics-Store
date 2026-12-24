@@ -201,3 +201,8 @@ Nguồn chuẩn: customer-rules.md (BR-CUS).
 ## Hợp đồng Sổ quỹ v1.0 (04/12/2026)
 
 Tiền cọc thật sinh một phiếu thu; chuyển hóa đơn phân bổ, không thu lại. Hoàn cọc sinh chi khi thực trả và nguồn đủ điều kiện; hủy đơn có cọc, dư cọc, partial conversion, cutoff Pending. Đặt hàng vẫn không giữ/trừ kho. [BR-CASH](cashbook-rules.md) · [Dependency](../07-management/integrations/cashbook-integration-register.md).
+
+
+## Bổ sung chặng 165 — 24/12/2026
+
+Theo [ADR 0022](../../docs/adr/0022-stage-165-staff-delivery-returns.md): Nút Thêm khách ở ô tìm khách của Bán hàng và Đặt hàng chỉ khi có `customer.create`. Dùng đúng form/API khách hàng ở chế độ rút gọn với tên, SĐT và trường bắt buộc theo thiết lập; điền sẵn từ tìm kiếm không kết quả. Cho chọn khách đã có khi cảnh báo trùng hoặc tiếp tục tạo mới. Lưu xong chọn khách vào đơn, giữ giỏ, giảm giá, ghi chú và tab; mất mạng gửi lại không sinh thêm hồ sơ.
