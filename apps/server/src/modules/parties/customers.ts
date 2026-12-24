@@ -4,7 +4,7 @@ import type { Schema } from '../../platform/db.js';
 import { Problem } from '../../platform/problem.js';
 import { wardBelongsTo } from '../administrative-areas/catalog.js';
 import {forbidden,hasPermission,type Access} from '../identity/permissions.js';
-import {knownCustomerDebt} from './customer-ledger-query.js';
+import {customerOpeningVerified,knownCustomerDebt} from './customer-ledger-query.js';
 
 const customerDate = z.iso.date().refine(value => !value.startsWith('0000'));
 const literalSearch=(max:number)=>z.string().trim().min(1).max(max).refine(value=>!value.includes(String.fromCharCode(0)));
@@ -94,7 +94,7 @@ export async function searchCustomers(db: Kysely<Schema>, input: z.infer<typeof 
     const items = await query.innerJoin('users as creator','creator.id','c.created_by')
       .select(['c.created_by as creatorId','creator.display_name as creatorName']).select(stars(access.actorId).as('starred'))
       .$if(access.canReadContact,q=>q.select('c.email'))
-      .$if(access.canReadDebt,q=>q.select(sql<string|null>`(${knownCustomerDebt(sql`c.id`)})::text`.as('debtVnd')))
+      .$if(access.canReadDebt,q=>q.select(sql<string|null>`(${knownCustomerDebt(sql`c.id`)})::text`.as('debtVnd')).select(customerOpeningVerified(sql`c.id`).as('debtOpeningVerified')))
       .orderBy('c.created_at', 'desc').orderBy('c.id', 'desc').limit(pageSize).offset((page - 1) * pageSize).execute();
     const creators=await trx.selectFrom('users as u').select(['u.id','u.display_name as name','u.active'])
       .where(sql<boolean>`exists(select 1 from customers c where c.created_by=u.id)`).orderBy('u.display_name').orderBy('u.id').execute();

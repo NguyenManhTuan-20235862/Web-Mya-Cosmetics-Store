@@ -21,11 +21,12 @@ export const customerLedgerEvents=(customer:string|RawBuilder<unknown>,includeDe
     ${includeDelivery?sql`union all ${deliveryDebtEvents(customer)}`:sql``}
 `;
 
-// Opening balance is unknown until reconciled; an inconsistent POS or delivery
-// source also invalidates the total. Missing proof is not equivalent to zero.
+// Same balance as the customer's debt ledger. A missing opening balance is reported beside it
+// (debtOpeningVerified), not hidden: customers created in Store have none. An inconsistent POS or
+// delivery source still invalidates the total; missing proof is not equivalent to zero.
+export const customerOpeningVerified=(customer:RawBuilder<unknown>)=>sql<boolean>`exists(select 1 from customer_debt_opening_balances b where b.customer_id=${customer})`;
 export function knownCustomerDebt(customer:RawBuilder<unknown>){
-  return sql<string|null>`case when exists(select 1 from customer_debt_opening_balances b where b.customer_id=${customer})
-    and not exists(select 1 from sales_pos_invoices i left join (${invoiceSettlement}) settlement on settlement.id=i.id
+  return sql<string|null>`case when not exists(select 1 from sales_pos_invoices i left join (${invoiceSettlement}) settlement on settlement.id=i.id
       where i.customer_id=${customer} and settlement.balanced is not true)
     and not exists(select 1 from sales_pos_returns r join sales_pos_invoices i on i.id=r.invoice_id
       where i.customer_id=${customer} and not exists(select 1 from sales_pos_return_postings p where p.return_id=r.id))

@@ -20,7 +20,7 @@ Cập nhật 163 (24/12/2026): 88 dòng thiếu chức năng mốc 152 được 
 | CUS-AC006 / CUS-TC006 | Đạt | 163 — stage-163-cash-customers.test.ts: mã hóa đơn POS/giao và email AND, phạm vi Staff và quyền nhạy cảm. |
 | CUS-AC007 / CUS-TC007 | Chưa đạt | Thiếu kiểm chứng riêng toàn bộ điều kiện (không kết luận chức năng hỏng): Khách tạo bởi nhân viên inactive; Lọc người tạo; Tìm được lịch sử. |
 | CUS-AC008 / CUS-TC008 | Chưa đạt | Thiếu kiểm chứng riêng toàn bộ điều kiện (không kết luận chức năng hỏng): Khách chưa khai giới tính; Chọn Tất cả rồi Nam; Có trong tất cả, không trong Nam. |
-| CUS-AC009 / CUS-TC009 | Đạt | 163 — stage-163-cash-customers.test.ts: khoảng nợ hai mút âm/0/dương; số dư chưa xác minh không được tính 0. |
+| CUS-AC009 / CUS-TC009 | Đạt | 163 — stage-163-cash-customers.test.ts: khoảng nợ hai mút âm/0/dương; nợ trên danh sách khớp sổ công nợ, khách chưa có số dư đầu kỳ vẫn được tính và kèm cờ `debtOpeningVerified=false`. |
 | CUS-AC010 / CUS-TC010 | Chưa đạt | Thiếu kiểm chứng riêng toàn bộ điều kiện (không kết luận chức năng hỏng): Khách có 2 địa chỉ cùng tỉnh; Lọc khu vực; Không nhân đôi khách/tổng. |
 | CUS-AC011 / CUS-TC011 | Chưa đạt | Thiếu kiểm chứng riêng toàn bộ điều kiện (không kết luận chức năng hỏng): Hai tài khoản; Lưu cột ở A; B không đổi; tối thiểu 1 cột hợp quyền. |
 | CUS-AC012 / CUS-TC012 | Đạt | `tests/integration/customer-directory-http.test.ts` — denies ungranted Staff, hides contact from reads and predicates, and applies permission changes without login; stores versioned Admin-only required fields, enforces them atomically, and exports only allowed columns |

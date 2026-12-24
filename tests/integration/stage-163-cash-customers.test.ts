@@ -79,7 +79,7 @@ const sale=(customerId:string,cashTenderVnd:string,allowReceivable:boolean,quant
 async function grant(rights:string[],account=staff){const path='/users/'+account.id+'/permissions';const {version}=await json('GET',path);await json('PUT',path,{version,permissions:rights});}
 const invoiceRights=['customer.view','product.view','product.saleprice.view','invoice.view','finance.revenue.view'];
 
-it('customer invoice/email/creator/star and signed debt filters use the same authorized facts for search/export, unknown is not zero',async()=>{
+it('customer invoice/email/creator/star and signed debt filters use the same authorized facts for search/export, a missing opening balance is flagged and never hides debt',async()=>{
  const positive=await createCustomer('CC-POS','sample+pos@fixture.invalid');
  const negative=await createCustomer('CC-NEG','sample+neg@fixture.invalid');
  const zero=await createCustomer('CC-ZERO',undefined,other.id);
@@ -93,14 +93,18 @@ it('customer invoice/email/creator/star and signed debt filters use the same aut
  expect((await json('GET','/customers/'+positive+'/debt')).ledgerBalanceVnd).toBe('22000');
  expect((await json('GET','/customers/'+negative+'/debt')).ledgerBalanceVnd).toBe('-100000');
  const selected=await search({q:'CC-',debtMinVnd:'-100000',debtMaxVnd:'22000',pageSize:10});
- expect(new Set(itemIds(selected))).toEqual(new Set([positive,negative,zero]));
- expect(selected.items).toContainEqual(expect.objectContaining({id:positive,debtVnd:'22000',email:'sample+pos@fixture.invalid'}));
- const unknownRow=(await search({q:'CC-UNKNOWN'})).items[0];expect(unknownRow).toMatchObject({id:unknown,debtVnd:null});
- expect(itemIds(await search({debtMinVnd:'0',debtMaxVnd:'0'}))).toEqual([zero]);
+ expect(new Set(itemIds(selected))).toEqual(new Set([positive,negative,zero,unknown]));
+ expect(selected.items).toContainEqual(expect.objectContaining({id:positive,debtVnd:'22000',debtOpeningVerified:true,email:'sample+pos@fixture.invalid'}));
+ const unknownRow=(await search({q:'CC-UNKNOWN'})).items[0];expect(unknownRow).toMatchObject({id:unknown,debtVnd:'0',debtOpeningVerified:false});
+ expect(itemIds(await search({q:'CC-',debtMinVnd:'0',debtMaxVnd:'0'})).sort()).toEqual([zero,unknown].sort());
  expect(itemIds(await search({debtMinVnd:'-100000',debtMaxVnd:'-100000'}))).toEqual([negative]);
  expect(itemIds(await search({debtMinVnd:'22000',debtMaxVnd:'22000'}))).toEqual([positive]);
  expect(itemIds(await search({debtMinVnd:'22001'}))).toEqual([exactPositive]);
- expect(new Set(itemIds(await search({q:'CC-',debtMinVnd:'-100000',debtMaxVnd:'0'})))).toEqual(new Set([negative,zero]));
+ expect(new Set(itemIds(await search({q:'CC-',debtMinVnd:'-100000',debtMaxVnd:'0'})))).toEqual(new Set([negative,zero,unknown]));
+ // Created in Store, no imported opening balance: the list must agree with the customer's ledger.
+ const owing=await createCustomer('CC-NEW-OWING',undefined,owner.id,false);await json('POST','/pos/checkout',sale(owing,'0',true));
+ expect((await json('GET','/customers/'+owing+'/debt')).ledgerBalanceVnd).toBe('10000');
+ expect((await search({debtMinVnd:'1',debtMaxVnd:'10000'})).items).toMatchObject([{id:owing,debtVnd:'10000',debtOpeningVerified:false}]);
  expect((await call('POST','/customers/search',{debtMinVnd:'oops',debtMaxVnd:'0'})).statusCode).toBe(422);
  expect((await call('POST','/customers/search',{debtMinVnd:'1',debtMaxVnd:'0'})).statusCode).toBe(422);
  for(const code of [pos.code,delivered.invoiceCode])expect(itemIds(await search({invoiceCode:code}))).toEqual([positive]);

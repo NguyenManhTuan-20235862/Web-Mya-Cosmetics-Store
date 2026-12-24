@@ -14205,8 +14205,10 @@ export interface components {
             creatorName?: string;
             starred?: boolean;
             email?: string | null;
-            /** @description null khi chưa xác minh; chỉ Admin khi bật sales */
+            /** @description Cùng số với sổ công nợ của khách; null khi nguồn chứng từ không khớp. Chỉ Admin khi bật sales */
             debtVnd?: string | null;
+            /** @description false khi khách chưa có số dư đầu kỳ được xác nhận. Chỉ Admin khi bật sales */
+            debtOpeningVerified?: boolean;
         };
         CustomerDirectoryDetail: components["schemas"]["CustomerDirectoryItem"] & {
             profileAddressReady?: boolean;
