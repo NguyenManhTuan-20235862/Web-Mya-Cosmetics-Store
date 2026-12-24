@@ -63,7 +63,7 @@ export function PriceListItems({ list }: { list: SalePriceList }) {
         onClick={() => void result.refetch()}>Tải lại mặt hàng</button></div>}
     {result.data && <>
       <div className="work-scroll" role="region" aria-label="Danh sách giá" tabIndex={0}>
-        {result.data.items.length === 0 ? <p className="work-state">Không có mặt hàng phù hợp.</p> : <table className="work-table">
+        {result.data.items.length === 0 ? <p className="work-state">Không có mặt hàng phù hợp.</p> : <table className="work-table" data-cards>
           <thead><tr><th scope="col">SKU / tên hàng</th><th scope="col">Đơn vị</th><th scope="col" className="numeric">Giá chung (₫)</th><th scope="col">Giá riêng (₫)</th></tr></thead>
           <tbody>{result.data.items.map(item => <PriceRow key={[item.productId, item.unitId, item.commonPriceVnd, item.specialPriceVnd].join(':')}
             item={item} listId={list.id} editable={editable && item.active} hasFormula={!!list.formula}
@@ -121,9 +121,9 @@ function PriceRow({ item, listId, editable, hasFormula, reload, onNotice, onOper
   }
   return <tr>
     <th scope="row" className="price-items-name"><small>{item.sku}</small>{item.name}{!item.active && <small> · Ngừng bán</small>}</th>
-    <td>{item.unitName}</td>
-    <td className="numeric">{item.commonPriceVnd === null ? 'Chưa có giá' : formatVnd(item.commonPriceVnd, '')}</td>
-    <td>{!editable ? (member ? formatVnd(item.specialPriceVnd, '') : 'Chưa thuộc bảng')
+    <td data-label="Đơn vị">{item.unitName}</td>
+    <td className="numeric" data-label="Giá chung (₫)">{item.commonPriceVnd === null ? 'Chưa có giá' : formatVnd(item.commonPriceVnd, '')}</td>
+    <td className="price-items-own" data-label="Giá riêng (₫)">{!editable ? (member ? formatVnd(item.specialPriceVnd, '') : 'Chưa thuộc bảng')
       : member ? <form className="price-items-edit" onSubmit={event => { event.preventDefault(); void save(); }}>
         <input aria-label={'Giá riêng ' + item.sku + ' · ' + item.unitName} inputMode="numeric" maxLength={12}
           value={draft} disabled={saving || stale} onChange={event => setDraft(event.target.value)}

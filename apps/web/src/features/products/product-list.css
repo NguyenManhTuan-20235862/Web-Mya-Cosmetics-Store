@@ -90,6 +90,33 @@
 .product-detail-actions .button.secondary { border-color: var(--mya-color-control-border); font-size: 0.875rem; }
 .product-detail-actions .button.secondary:hover { text-decoration: none; }
 
+.product-select-page { display: none; }
+
 @media (width < 48rem) {
   .work-page .product-favorite-filter { min-inline-size: var(--mya-size-action-prominent); }
+
+  /* Mỗi SKU là một tbody nên bảng này bổ sung vài chỗ cho kiểu thẻ dùng chung trong work-page.css. */
+  .work-page .product-table[data-cards] { min-inline-size: 0; }
+  .work-page .product-table[data-cards] > caption { display: block; }
+  .work-page .product-table[data-cards] > thead { position: static; box-shadow: none; }
+  .work-page .product-table[data-cards] > thead > tr:first-child { display: block; padding: 0 var(--mya-space-1); border-block-end: 1px solid var(--mya-color-border); background: var(--mya-color-table-header); }
+  .work-page .product-table[data-cards] > thead > tr:first-child > th:not(:first-child) { display: none; }
+  .work-page .product-table[data-cards] > thead > tr:first-child > th:first-child { display: block; block-size: auto; padding: 0; border: 0; text-align: start; }
+  .work-page .product-table[data-cards] > thead .product-checkbox { display: flex; align-items: center; gap: var(--mya-space-2); inline-size: fit-content; padding-inline: var(--mya-space-2); }
+  .work-page .product-table[data-cards] .product-select-page { display: inline; font-weight: 600; }
+  .work-page .product-table[data-cards] :is(.product-checkbox, .product-star-button) { min-inline-size: var(--mya-size-action-prominent); block-size: var(--mya-size-action-prominent); }
+  .work-page .product-table[data-cards] > .product-table-summary { position: static; }
+  .work-page .product-table[data-cards] > .product-table-summary > tr > td:empty { display: none; }
+  .work-page .product-table[data-cards] > .product-table-summary > tr > th { padding: 0; order: 0; }
+  .work-page .product-table[data-cards] > tbody > tr > .product-row-control { position: absolute; inset-block-start: var(--mya-space-1); inset-inline-end: var(--mya-space-1); z-index: 1; }
+  .work-page .product-table[data-cards] > tbody > tr > .product-row-control:first-child { inset-inline-end: calc(var(--mya-size-action-prominent) + var(--mya-space-1)); }
+  .work-page .product-table[data-cards] > tbody > tr > .product-name { grid-column: 1 / -1; order: -1; min-block-size: 2.5rem; padding-inline-end: 5.5rem; }
+  .work-page .product-table[data-cards] > tbody > tr > .product-list-photo-cell { position: absolute; inset-block-start: var(--mya-space-3); inset-inline-start: var(--mya-space-3); }
+  .work-page .product-table[data-cards] > tbody > [data-product-variant] > .product-list-photo-cell { inset-inline-start: var(--mya-space-6); }
+  .work-page .product-table[data-cards] > tbody > tr:has(> .product-list-photo-cell):has(> .product-name) > .product-name { padding-inline-start: 3rem; }
+  .work-page .product-table[data-cards] > tbody > tr:has(> .product-list-photo-cell):not(:has(> .product-name)) { padding-block-start: 3.75rem; }
+  .work-page .product-table[data-cards] > tbody[data-expanded] > tr:first-child { background: var(--mya-color-selected); box-shadow: inset 3px 0 var(--mya-color-primary); }
+  .work-page .product-table[data-cards] > .product-group > tr > th { padding: 0; }
+  .work-page .product-table[data-cards] [data-product-variant] { padding-inline-start: var(--mya-space-6); }
+  .work-page .product-table[data-cards] > tbody > .product-detail-row, .work-page .product-table[data-cards] > tbody > .product-detail-row > td { display: block; padding: 0; }
 }

@@ -53,12 +53,12 @@ export function PriceListSettings() {
           {lists.isPending ? <p className="work-state" role="status">Đang tải bảng giá…</p>
             : lists.error ? <WorkRetry onRetry={() => void lists.refetch()}>{lists.error.message}</WorkRetry>
             : lists.data.length === 0 ? <div className="work-state"><p><strong>Chưa có bảng giá phụ.</strong></p><p>Điền tên ở ô Tạo bảng giá phụ để bắt đầu.</p></div>
-            : <div className="work-scroll" role="region" aria-label="Danh sách bảng giá phụ" tabIndex={0}><table className="work-table">
+            : <div className="work-scroll" role="region" aria-label="Danh sách bảng giá phụ" tabIndex={0}><table className="work-table" data-cards>
               <thead><tr><th scope="col">Tên bảng</th><th scope="col">Bắt đầu</th><th scope="col">Kết thúc</th><th scope="col">Trạng thái</th><th scope="col"><span className="sr-only">Mặt hàng</span></th></tr></thead>
               <tbody>{lists.data.map(row => <tr key={row.id} data-open={selectedId === row.id || undefined}>
-                <th scope="row" className="price-lists-name">{row.name}</th><td className="work-code">{time.format(new Date(row.startsAt))}</td><td className="work-code">{time.format(new Date(row.endsAt))}</td>
-                <td><span className="receipt-status" data-status={state(row) === 'Đang áp dụng' ? 'COMPLETED' : state(row) === 'Hết hiệu lực' ? 'CANCELLED' : 'DRAFT'}>{state(row)}</span></td>
-                <td className="numeric"><button className="button secondary" type="button" aria-pressed={selectedId === row.id}
+                <th scope="row" className="price-lists-name">{row.name}</th><td className="work-code" data-label="Bắt đầu">{time.format(new Date(row.startsAt))}</td><td className="work-code" data-label="Kết thúc">{time.format(new Date(row.endsAt))}</td>
+                <td data-label="Trạng thái"><span className="receipt-status" data-status={state(row) === 'Đang áp dụng' ? 'COMPLETED' : state(row) === 'Hết hiệu lực' ? 'CANCELLED' : 'DRAFT'}>{state(row)}</span></td>
+                <td className="numeric price-lists-open"><button className="button secondary" type="button" aria-pressed={selectedId === row.id}
                   onClick={() => setSelectedId(selectedId === row.id ? '' : row.id)}>{selectedId === row.id ? 'Đóng mặt hàng' : 'Xem mặt hàng'}</button></td>
               </tr>)}</tbody>
             </table></div>}

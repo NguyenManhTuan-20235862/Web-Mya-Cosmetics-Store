@@ -230,7 +230,8 @@ export function ProductTable({
             {starErrors.has(product.id) && <span className="product-favorite-error status-error" role="alert">{starErrors.get(product.id)}</span>}
           </td>
           {tableColumns.map((column, index) => (
-            <td key={column} className={cells[column].className}>
+            <td key={column} className={cells[column].className}
+              data-label={showDetails || column === 'name' || column === 'image' ? undefined : column === 'costPrice' ? 'Giá vốn' : productColumnLabels[column]}>
               {cells[column].value}
               {!showName && index === 0 && (
                 <button type="button" className="button secondary" aria-label={`Xem chi tiết ${product.sku}`} {...toggle}>
@@ -267,7 +268,7 @@ export function ProductTable({
             onBusinessStatusSaved(result.updatedSkus,input.active,result.skippedSkus);
           }
         }} />}
-    <table className={showDetails ? 'data-table product-table product-table-preview' : 'work-table product-table'}
+    <table className={showDetails ? 'data-table product-table product-table-preview' : 'work-table product-table'} data-cards={!showDetails || undefined}
       data-compact={!showDetails && tableColumns.length + Number(showLedgerColumn) <= 2 || undefined}>
       <caption className={selected.size && !showDetails && !bulkStatus ? 'product-selection-count' : 'sr-only'} aria-live="polite">Đã chọn {selected.size} SKU</caption>
       {showDetails && (
@@ -287,6 +288,7 @@ export function ProductTable({
                   <input type="checkbox" aria-label={showDetails ? 'Chọn tất cả hàng trên trang' : `${allSelected ? 'Bỏ chọn' : 'Chọn'} tất cả SKU trên trang`} checked={allSelected}
                     ref={input => { if (input) input.indeterminate = selectedOnPage > 0 && !allSelected; }}
                     onChange={event => selectRows(currentPageIds, event.target.checked)} />
+                  {!showDetails && <span className="product-select-page" aria-hidden="true">Chọn cả trang</span>}
                 </label>
           </th>
           <th scope="col" className="product-row-control">
@@ -325,12 +327,12 @@ export function ProductTable({
                     .map(unit => stockNumber.format(unit.quantity) + ' ' + unit.name).join(' · ') || '—';
                   return !summaryLabelColumn && !tableColumns.includes('stock') && !showLedgerColumn
                     ? <th key={column} scope="row" aria-label="Tổng khách đặt theo đơn vị" className="numeric">{amounts}</th>
-                    : <td key={column} className="numeric" aria-label="Tổng khách đặt theo đơn vị">{amounts}</td>;
+                    : <td key={column} className="numeric" data-label="Khách đặt" aria-label="Tổng khách đặt theo đơn vị">{amounts}</td>;
                 }
                 if (column === 'stock') {
                   return !summaryLabelColumn && !showLedgerColumn
                     ? <th key={column} scope="row" aria-label="Tổng tồn kho" className="numeric product-stock-summary">{stockTotals}</th>
-                    : <td key={column} title={summaryNote} className="numeric product-stock-summary">{stockTotals}</td>;
+                    : <td key={column} title={summaryNote} className="numeric product-stock-summary" data-label="Tổng tồn">{stockTotals}</td>;
                 }
                 return <td key={column} />;
               })}

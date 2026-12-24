@@ -225,11 +225,11 @@ export function ReportViewer({accountId,daily=false,canExport=true,canPrint=true
                 <button type="submit" className="button secondary">Tìm</button>
               </form>
               {data.rows.length===0?<p className="work-state" role="status">{data.count?'Không có dòng khớp nội dung tìm.':'Không có dữ liệu trong kỳ.'}</p>:
-                <div className="report-table-scroll" tabIndex={0} role="region" aria-label="Bảng báo cáo"><table className="work-table">
+                <div className="report-table-scroll" tabIndex={0} role="region" aria-label="Bảng báo cáo"><table className="work-table" data-cards>
                   <caption className="sr-only">{daily?'Chứng từ cuối ngày':'Dòng báo cáo thử'}</caption>
                   <thead><tr><th scope="col">Mã</th><th scope="col">Diễn giải</th><th scope="col">Thời điểm</th>{data.projection?.money!==false&&<th scope="col" className="numeric">{amountLabel(data)}</th>}{data.projection?.columns.map(col=><th key={col.label} scope="col" className={col.money?'numeric':undefined}>{col.label}</th>)}</tr></thead>
                   <tbody>{data.rows.map(row=><tr key={row.id}><th scope="row" className="work-code">{sourceLink(row)?<Link className="report-link" to={sourceLink(row)!}>{row.code}</Link>:row.code}</th>
-                    <td className="work-text">{row.label}</td><td className="work-code">{stamp.format(new Date(row.at))}</td>{data.projection?.money!==false&&<td className="numeric">{reportAmount(row.amountVnd)}</td>}{data.projection?.columns.map((col,i)=><td key={col.label} className={col.money?'numeric':undefined}>{col.money?reportAmount(row.values?.[i]??null):row.values?.[i]??'N/A'}</td>)}</tr>)}</tbody>
+                    <td className="work-text" data-label="Diễn giải">{row.label}</td><td className="work-code" data-label="Thời điểm">{stamp.format(new Date(row.at))}</td>{data.projection?.money!==false&&<td className="numeric" data-label={amountLabel(data)}>{reportAmount(row.amountVnd)}</td>}{data.projection?.columns.map((col,i)=><td key={col.label} className={col.money?'numeric':undefined} data-label={col.label}>{col.money?reportAmount(row.values?.[i]??null):row.values?.[i]??'N/A'}</td>)}</tr>)}</tbody>
                 </table></div>}
               <form className="report-tools report-pages" onSubmit={e=>{e.preventDefault();go(Number(targetPage));}}>
                 <button type="button" className="button secondary" disabled={page===1} onClick={()=>go(1)}>Đầu</button>

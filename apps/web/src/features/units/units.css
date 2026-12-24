@@ -38,4 +38,6 @@
 .units-actions .button.secondary[aria-label^="Xóa "] { color: var(--mya-color-error-text); }
 @media (width < 48rem) {
   .units-page .units-table > * > tr > * { padding-inline: var(--mya-space-2); }
+  .units-table .units-actions { gap: var(--mya-space-1); }
+  .units-table .units-actions .button { padding-inline: var(--mya-space-2); }
 }

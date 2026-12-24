@@ -170,7 +170,7 @@ export function UserSettings({ viewerId }: { viewerId: string }) {
           : query.isError ? <Retry message={query.error.message} onRetry={() => void query.refetch()} />
           : <>
             {query.data.items.length ? <div className="work-inset" role="region" aria-label="Bảng tài khoản" tabIndex={0}>
-              <table className="work-table user-table"><thead><tr>
+              <table className="work-table user-table" data-cards><thead><tr>
                 <th scope="col">Tên hiển thị</th><th scope="col">Tên đăng nhập</th><th scope="col">Điện thoại</th>
                 <th scope="col">Vai trò</th><th scope="col">Trạng thái</th>
               </tr></thead><tbody>{query.data.items.map(account => <tr key={account.id}>
@@ -178,8 +178,8 @@ export function UserSettings({ viewerId }: { viewerId: string }) {
                   state={{ fromUserList: true }}
                   to={{ search: next({ account: account.id }).toString() }}>{account.displayName}</Link>
                   {account.isSelf && <span className="user-self">Tôi</span>}</th>
-                <td>{account.username ?? '—'}</td><td>{account.phone ?? '—'}</td>
-                <td>{roleLabel[account.role]}</td><td><StateBadge active={account.active} /></td>
+                <td data-label="Tên đăng nhập">{account.username ?? '—'}</td><td data-label="Điện thoại">{account.phone ?? '—'}</td>
+                <td data-label="Vai trò">{roleLabel[account.role]}</td><td data-label="Trạng thái"><StateBadge active={account.active} /></td>
               </tr>)}</tbody></table>
             </div> : <p>{page > 1 && query.data.total > 0 ? 'Trang này không còn tài khoản.' : 'Không có tài khoản phù hợp.'}</p>}
             <div className="actions user-page">

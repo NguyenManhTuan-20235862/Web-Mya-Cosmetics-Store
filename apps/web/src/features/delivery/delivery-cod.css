@@ -28,3 +28,8 @@
   .cod-page .work-frame { flex: none; }
   .work-filter.cod-side { inline-size: 100%; }
 }
+@media (width < 48rem) {
+  .cod-page .work-table[data-cards] > tbody > tr > .cod-remove-cell { position: absolute; inset-block-start: var(--mya-space-1); inset-inline-end: var(--mya-space-1); }
+  .cod-page .cod-remove { inline-size: var(--mya-size-action-prominent); block-size: var(--mya-size-action-prominent); }
+  .cod-page .work-table .work-cell-input { inline-size: 100%; margin-block-start: var(--mya-space-2); min-block-size: var(--mya-size-action-prominent); }
+}
