@@ -10,7 +10,7 @@ import {renderPrintHtml} from '../../apps/server/src/modules/documents/print-pdf
 
 const schema='pos163_'+randomUUID().replaceAll('-',''),origin='http://localhost:5173';
 let root:ReturnType<typeof makeDb>,db:ReturnType<typeof makeDb>,app:Awaited<ReturnType<typeof createApp>>,storage:Storage;
-let actor:string,staffId:string,admin:string,staff:string,warehouse:string,cash:string,unit:string,product:string,customer:string,category:string,attribute:string,image:string;
+let actor:string,staffId:string,admin:string,staff:string,warehouse:string,cash:string,unit:string,product:string,customer:string,category:string,attribute:string,finish:string,child:string,image:string;
 const call=(method:'GET'|'POST',path:string,payload?:object,cookie=admin)=>app.inject({method,url:'/api/v1'+path,headers:{cookie,origin},...(payload?{payload}:{})});
 async function post(path:string,body:object,status=200){const r=await call('POST',path,body);expect(r.statusCode,r.body).toBe(status);return r.json();}
 async function session(role:'ADMIN'|'STAFF'){const row=await db.insertInto('users').values({issuer:'fixture',subject:randomUUID(),display_name:role,role}).returning('id').executeTakeFirstOrThrow();const token=randomUUID();
@@ -28,12 +28,13 @@ beforeAll(async()=>{
  cash=(await post('/cashbook/accounts',{requestId:randomUUID(),kind:'CASH',warehouseId:warehouse,name:'Fixture',note:''},201)).id;
  unit=(await db.insertInto('units').values({name:'Unit',normalized_name:'unit'}).returning('id').executeTakeFirstOrThrow()).id;
  category=(await db.insertInto('categories').values({name:'Parent 163'}).returning('id').executeTakeFirstOrThrow()).id;
- const child=(await db.insertInto('categories').values({name:'Child 163',parent_id:category}).returning('id').executeTakeFirstOrThrow()).id;
+ child=(await db.insertInto('categories').values({name:'Child 163',parent_id:category}).returning('id').executeTakeFirstOrThrow()).id;
  attribute=(await db.insertInto('product_attributes').values({name:'Color',normalized_name:'color'}).returning('id').executeTakeFirstOrThrow()).id;
  const group=(await db.insertInto('product_groups').values({name:'Fixture group'}).returning('id').executeTakeFirstOrThrow()).id;
+ finish=(await db.insertInto('product_attributes').values({name:'Finish',normalized_name:'finish'}).returning('id').executeTakeFirstOrThrow()).id;
  product=(await db.insertInto('products').values({sku:'POS163-A',name:'Sample A',product_group_id:group,variant_key:'fixture',category_id:child,base_unit_id:unit,sale_price_vnd:'10000'}).returning('id').executeTakeFirstOrThrow()).id;
  await db.insertInto('products').values({sku:'POS163-B',name:'Sample B',product_group_id:null,category_id:child,base_unit_id:unit,sale_price_vnd:'15000'}).execute();
- await db.insertInto('product_variant_values').values({product_id:product,attribute_id:attribute,value:'Red'}).execute();
+ await db.insertInto('product_variant_values').values([{product_id:product,attribute_id:attribute,value:'Red'},{product_id:product,attribute_id:finish,value:'Matte'}]).execute();
  image=randomUUID();await db.insertInto('product_images').values({id:image,product_id:product,uploaded_by:actor,position:0,ready:true,expires_at:null,object_key:'product-images/'+image,content_type:'image/png',byte_size:90}).execute();
  customer=(await db.insertInto('customers').values({code:'KH-POS163',name:'Fixture customer',created_by:actor}).returning('id').executeTakeFirstOrThrow()).id;
  await db.transaction().execute(trx=>postStock(trx,{kind:'OPENING',warehouseId:warehouse,documentId:randomUUID()},[{lineId:randomUUID(),productId:product,quantityBase:10,unitCost:'2000'}]));
@@ -52,6 +53,9 @@ it('filters descendant category and attributes, stable pagination, primary photo
  expect((await call('GET',q+'&page=2')).json()).toMatchObject({page:2,total:2,items:[{sku:'POS163-B',bookedQuantity:'0',primaryImageId:null}]});
  const filtered=await call('GET',q+'&attributeValue='+attribute+':Red');expect(filtered.statusCode,filtered.body).toBe(200);expect(filtered.json().total).toBe(1);
  expect((await call('GET',q+'&attributeValue='+attribute+':Blue')).json().total).toBe(0);
+ expect((await call('GET',q+'&categoryId='+child)).json().total).toBe(2);
+ expect((await call('GET',q+'&attributeValue='+attribute+':Red&attributeValue='+attribute+':Blue&attributeValue='+finish+':Matte')).json().total).toBe(1);
+ expect((await call('GET',q+'&attributeValue='+attribute+':Red&attributeValue='+finish+':Gloss')).json().total).toBe(0);
  expect(filtered.body).not.toMatch(/object_key|unitCost|product-images/);
  const grants=['invoice.view','product.view','product.saleprice.view','customer.view','finance.revenue.view','invoice.create','invoice.payment.collect'];
  await db.insertInto('user_permissions').values(grants.map(permission_code=>({user_id:staffId,permission_code}))).execute();
