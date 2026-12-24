@@ -54,7 +54,18 @@ if(mode==='prepare'){
       if(!caReady)await sleep(1000);
     }
     if(!caReady)throw Error('Private trial CA unavailable');
-    for(const service of ['migrate','storage-provision','provision','seed'])must([...dc,'--profile','setup','run','--rm',service],service);
+    for(const service of ['migrate','storage-provision'])must([...dc,'--profile','setup','run','--rm',service],service);
+    // Compose's running state does not mean the Keycloak master realm is ready.
+    // A cold JVM under load can exceed the provisioning token retry window.
+    let identityReady=false;
+    for(let i=0;i<180&&!identityReady;i++){
+      const health=docker([...dc,'exec','-T','keycloak','bash','-ec',
+        'exec 3<>/dev/tcp/127.0.0.1/8080; printf "GET /realms/master/.well-known/openid-configuration HTTP/1.0\\r\\n\\r\\n" >&3; IFS= read -r -t 3 response <&3; [[ "$response" == *" 200 "* ]]']);
+      identityReady=health.status===0;
+      if(!identityReady)await sleep(1000);
+    }
+    if(!identityReady)throw Error('Sample Keycloak master realm not ready');
+    for(const service of ['provision','seed'])must([...dc,'--profile','setup','run','--rm',service],service);
     must([...dc,'up','-d','api','worker','web'],'Start sample Store');
     console.log('Stage164 synthetic HTTPS fixture running on loopback 53163.');
   }else{
