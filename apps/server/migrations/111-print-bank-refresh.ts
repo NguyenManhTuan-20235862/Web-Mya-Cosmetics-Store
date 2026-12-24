@@ -44,6 +44,9 @@ export async function up(db:Kysely<unknown>){
    create index print_bank_refresh_candidates on print_documents(kind,source_id,source_version desc)
      where kind in ('POS_INVOICE','DELIVERY_INVOICE') and format='A4'
        and (jsonb_typeof(snapshot->'bank')='object' or print_bank_snapshot_receivable(kind,snapshot));
+   do $$ begin
+     execute format('comment on table print_bank_refresh is %L',pg_get_functiondef('refresh_print_payment_bank()'::regprocedure));
+   end $$;
    -- The deferred callback now schedules work only. A clearDefault + insert pair
    -- sees one final effective destination and advances the generation at most once.
    create or replace function refresh_print_payment_bank() returns trigger language plpgsql as $$
@@ -82,16 +85,7 @@ export async function down(db:Kysely<unknown>){
      ) then raise exception 'Print bank refresh has stale snapshots; complete it before rollback'; end if;
    end $$;
    drop trigger capture_bank_deleted_print on cashbook_cash_accounts;
-   create or replace function refresh_print_payment_bank() returns trigger language plpgsql as $$
-   declare target record;
-   begin
-     for target in select distinct kind,source_id from print_documents
-       where kind in ('POS_INVOICE','DELIVERY_INVOICE') order by kind,source_id
-     loop
-       perform capture_print_snapshot(target.kind,target.source_id);
-     end loop;
-     return new;
-   end $$;
+   do $$ begin execute obj_description('print_bank_refresh'::regclass,'pg_class'); end $$;
    drop index print_bank_refresh_candidates;
    drop table print_bank_refresh;
    drop function print_bank_snapshot_matches(text,jsonb,jsonb),print_bank_snapshot_receivable(text,jsonb);

@@ -34,7 +34,13 @@ export async function processPrintBankRefresh(db:Kysely<Schema>){
          and newer.source_id=d.source_id and newer.source_version>d.source_version)
      order by d.kind,d.source_id limit ${printBankRefreshBatch}
    `.execute(trx);
-   for(const row of rows)await sql`select capture_print_snapshot(${row.kind},${row.source_id})`.execute(trx);
+   for(const row of rows){
+     // Match capture_print_snapshot's existing source lock. Do not wait behind
+     // a financial transaction (or hold an earlier source while waiting on a
+     // later one). A skipped source is retried by the periodic pass.
+     const {rows:[sourceLease]}=await sql<{locked:boolean}>`select pg_try_advisory_xact_lock(hashtextextended(${row.kind+':'+row.source_id},0)) locked`.execute(trx);
+     if(sourceLease?.locked)await sql`select capture_print_snapshot(${row.kind},${row.source_id})`.execute(trx);
+   }
    const more=rows.length===printBankRefreshBatch;
    const tail=more?rows.at(-1):undefined;
    await trx.updateTable('print_bank_refresh').set({

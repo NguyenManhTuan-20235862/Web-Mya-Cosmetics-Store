@@ -9,7 +9,8 @@ import {postStock} from '../../apps/server/src/modules/inventory/post.js';
 import {processPrintJob} from '../../apps/server/src/platform/print-jobs.js';
 import {processPrintBankRefresh} from '../../apps/server/src/modules/documents/print-bank-refresh.js';
 import {renderPrintHtml} from '../../apps/server/src/modules/documents/print-pdf.js';
-import {vietQrPayload} from '../../apps/server/src/modules/documents/vietqr.js';
+import {vietQrDataUrl,vietQrPayload} from '../../apps/server/src/modules/documents/vietqr.js';
+import {down as rollbackPrintBankRefresh,up as installPrintBankRefresh} from '../../apps/server/migrations/111-print-bank-refresh.js';
 import {Readable} from 'node:stream';
 const schema='print151_'+randomUUID().replaceAll('-','');
 const origin='http://localhost:5173';
@@ -24,7 +25,7 @@ async function session(role:'ADMIN'|'STAFF') {
   if(role==='ADMIN') actor=id;else staffId=id;
   return 'mya_session='+token;
 }
-const call=(method:'GET'|'POST'|'PUT',url:string,payload?:object,cookie=admin,requestOrigin=origin)=>
+const call=(method:'GET'|'POST'|'PUT'|'PATCH',url:string,payload?:object,cookie=admin,requestOrigin=origin)=>
   app.inject({method,url:'/api/v1'+url,headers:{cookie,origin:requestOrigin},...(payload&&{payload})});
 async function post(url:string,payload:object,status=200) {
   const r=await call('POST',url,payload);
@@ -110,9 +111,58 @@ it('captures private immutable invoice snapshots and produces actual A4/K80 PDFs
     expect((await call('GET','/print-documents/'+document.id+'/pdf',undefined,staff)).statusCode).toBe(403);
   }
   const paid=await post('/pos/checkout',sale());
-  const paidSnapshot=await db.selectFrom('print_documents').select('snapshot').where('source_id','=',paid.id).where('format','=','A4').executeTakeFirstOrThrow();
-  expect(paidSnapshot.snapshot).toMatchObject({bank:null});
-  expect(renderPrintHtml('POS_INVOICE','A4',paidSnapshot.snapshot)).not.toContain('data:image/gif;base64,');
+  const paidRows=()=>db.selectFrom('print_documents').selectAll().where('source_id','=',paid.id).orderBy('format').execute();
+  const paidBefore=await paidRows();
+  expect(paidBefore[0]!.snapshot).toMatchObject({bank:null});
+  expect(renderPrintHtml('POS_INVOICE','A4',paidBefore[0]!.snapshot)).not.toContain('data:image/gif;base64,');
+
+  // Default-bank setting commits during the object fetch of a previously READY PDF.
+  // An old link must not return bytes after that completed switch.
+  const oldA4=ready.find(r=>r.format==='A4')!;
+  let replacement:{id:string;version:number}|undefined;
+  let body:Readable|undefined;
+  vi.mocked(storage.getPdf).mockImplementationOnce(async key=>{
+    replacement=await post('/cashbook/accounts',{requestId:randomUUID(),kind:'BANK',bankCode:'BIDV',bankNumber:'0012346',
+      holder:'Fixture new',name:'Race fixture bank',note:'',isDefault:true},201);
+    body=Readable.from([files.get(key)!]);
+    return {Body:body} as Awaited<ReturnType<Storage['getPdf']>>;
+  });
+  const raced=await call('GET','/print-documents/'+oldA4.id+'/pdf');
+  expect(raced.statusCode).toBe(409);expect(raced.json().code).toBe('PRINT_SUPERSEDED');
+  expect(body?.destroyed).toBe(true);
+  const waiting=await call('GET',url);
+  expect(waiting.json()).toEqual(expect.arrayContaining([expect.objectContaining({id:oldA4.id,status:'PENDING',sourceVersion:oldA4.source_version})]));
+  expect(waiting.json().every((r:{status:string})=>r.status==='PENDING')).toBe(true);
+  await drainBankRefresh();
+  const latest=()=>db.selectFrom('print_documents').selectAll().where('source_id','=',invoice.id).where('format','=','A4')
+    .orderBy('source_version','desc').executeTakeFirstOrThrow();
+  const switched=await latest();
+  expect(switched.source_version).toBe(oldA4.source_version+1);
+  expect(switched.snapshot).toMatchObject({bank:{bankCode:'BIDV',account:'0012346',holder:'Fixture new',amount:'10000'}});
+  const qr=vietQrPayload({bankCode:'BIDV',account:'0012346',amount:'10000'},(switched.snapshot as {code:string}).code);
+  expect(qr).not.toBeNull();
+  expect(renderPrintHtml('POS_INVOICE','A4',switched.snapshot)).toContain(vietQrDataUrl(qr!));
+  expect(await paidRows()).toEqual(paidBefore);
+  expect(await db.selectFrom('print_documents').selectAll().where('id','=',oldA4.id).executeTakeFirstOrThrow()).toEqual(oldA4);
+  expect(createHash('sha256').update(files.get(oldA4.object_key!)!).digest('hex')).toBe(oldA4.sha256);
+
+  // Remove an unused default account through the actual API, then restore the
+  // original bank. No stale QR can be downloaded in either pending interval.
+  expect(replacement).toBeDefined();
+  await post('/cashbook/accounts/'+replacement!.id+'/remove',{requestId:randomUUID(),expectedVersion:replacement!.version});
+  expect((await call('GET','/print-documents/'+switched.id+'/pdf')).json().code).toBe('PRINT_SUPERSEDED');
+  await drainBankRefresh();
+  expect((await latest()).snapshot).toMatchObject({bank:null});
+  const original=(await call('GET','/cashbook/accounts')).json().accounts.find((r:{id:string})=>r.id===bank);
+  const update={requestId:randomUUID(),expectedVersion:original.version,name:original.name,note:original.note,active:true,isDefault:true};
+  const restored=await call('PATCH','/cashbook/accounts/'+bank,update);expect(restored.statusCode,restored.body).toBe(200);
+  await drainBankRefresh();
+  expect((await latest()).snapshot).toMatchObject({bank:{bankCode:'VCB',account:'0012345'}});
+  const generation=await db.selectFrom('print_bank_refresh').select('generation').executeTakeFirstOrThrow();
+  const noteOnly=await call('PATCH','/cashbook/accounts/'+bank,{...update,requestId:randomUUID(),expectedVersion:restored.json().version,note:'Fixture note'});
+  expect(noteOnly.statusCode,noteOnly.body).toBe(200);
+  expect(await db.selectFrom('print_bank_refresh').select('generation').executeTakeFirstOrThrow()).toEqual(generation);
+  expect(await paidRows()).toEqual(paidBefore);
 },60000);
 
 it('generates the official VietQR sample, rejects zero and missing or unsupported banks',()=>{
@@ -187,6 +237,7 @@ it('refreshes unpaid QR when default bank changes and suppresses unsupported int
   expect(pending.statusCode).toBe(200);
   expect(pending.json()).toEqual(expect.arrayContaining([expect.objectContaining({id:initial.id,status:'PENDING',sourceVersion:initial.source_version})]));
   expect((await call('GET','/print-documents/'+initial.id+'/pdf')).json().code).toBe('PRINT_SUPERSEDED');
+  await expect(db.transaction().execute(rollbackPrintBankRefresh)).rejects.toThrow('Print bank refresh has stale snapshots');
   await drainBankRefresh();
   let versions=await rows();
   expect(versions).toHaveLength(2);
@@ -205,6 +256,11 @@ it('refreshes unpaid QR when default bank changes and suppresses unsupported int
   versions=await rows();
   expect(versions).toHaveLength(3);
   expect(versions[2]!.snapshot).toMatchObject({bank:null});
+  const originalDefinition=(await sql<{source:string}>`select obj_description('print_bank_refresh'::regclass,'pg_class') source`.execute(db)).rows[0]!.source;
+  await db.transaction().execute(rollbackPrintBankRefresh);
+  expect((await sql<{source:string}>`select pg_get_functiondef('refresh_print_payment_bank()'::regprocedure) source`.execute(db)).rows[0]!.source).toBe(originalDefinition);
+  expect(await rows()).toEqual(versions);
+  await db.transaction().execute(installPrintBankRefresh);
 });
 
 it('reissues current QR for each allocated invoice after actual debt receipt reversal',async()=>{
@@ -245,4 +301,46 @@ it('lists default print templates for Admin and renders a real trial PDF without
    expect(pdf.headers['content-disposition']).toContain('ban-in-thu');
  }
  expect(await counts()).toEqual(before);
+},60000);
+
+
+it('drains bounded batches, resets cursor on a later bank switch and reconciles a temporarily locked source',async()=>{
+  await drainBankRefresh();
+  const bulkProduct=(await db.insertInto('products').values({sku:'POS-164-BULK',name:'Fixture refresh batch',product_group_id:null,
+    base_unit_id:unit,sale_price_vnd:'10000'}).returning('id').executeTakeFirstOrThrow()).id;
+  await db.transaction().execute(trx=>postStock(trx,{kind:'OPENING',warehouseId:warehouse,documentId:randomUUID()},
+    [{lineId:randomUUID(),productId:bulkProduct,quantityBase:25,unitCost:'2000'}]));
+  const invoiceIds:string[]=[];
+  for(let i=0;i<13;i++)invoiceIds.push((await post('/pos/checkout',sale({customerId:customer,allowReceivable:true,cashTenderVnd:'0',
+    lines:[{productId:bulkProduct,unitId:unit,quantity:1,expectedFactor:1,expectedUnitPriceVnd:'10000'}]}))).id);
+  const switchBank=(bankCode:string,bankNumber:string)=>post('/cashbook/accounts',{requestId:randomUUID(),kind:'BANK',bankCode,bankNumber,
+    holder:'Fixture batch bank',name:'Fixture batch bank '+bankNumber,note:'',isDefault:true},201);
+  const state=()=>db.selectFrom('print_bank_refresh').select(['generation','pending','cursor_kind','cursor_source_id']).executeTakeFirstOrThrow();
+  await switchBank('BIDV','0012381');
+  expect(await processPrintBankRefresh(db)).toBe(12);
+  const intermediate=await state();expect(intermediate.pending).toBe(true);expect(intermediate.cursor_source_id).not.toBeNull();
+  await switchBank('VCB','0012382');
+  const reset=await state();expect(BigInt(reset.generation)).toBeGreaterThan(BigInt(intermediate.generation));
+  expect(reset).toMatchObject({pending:true,cursor_kind:null,cursor_source_id:null});
+  const lockedId=invoiceIds[0]!;
+  // Keep one genuine unpaid invoice's existing advisory lock held, as during
+  // a financial posting. A refresh batch must not block on it; the cursor can
+  // advance and periodic reconciliation must later pick it up.
+  await db.transaction().execute(async trx=>{
+    await sql`select pg_advisory_xact_lock(hashtextextended(${'POS_INVOICE:'+lockedId},0))`.execute(trx);
+    await drainBankRefresh();
+    const row=await db.selectFrom('print_documents').selectAll().where('source_id','=',lockedId).where('format','=','A4')
+      .orderBy('source_version','desc').executeTakeFirstOrThrow();
+    expect(row.snapshot).not.toMatchObject({bank:{account:'0012382'}});
+    expect((await call('GET','/print-documents/'+row.id+'/pdf')).json().code).toBe('PRINT_SUPERSEDED');
+  });
+  // Simulate the periodic rescan becoming due; no real-time wait.
+  await db.updateTable('print_bank_refresh').set({completed_at:sql<Date>`now()-interval '2 minutes'`}).where('id','=',true).execute();
+  await drainBankRefresh();
+  for(const id of invoiceIds){
+    const row=await db.selectFrom('print_documents').selectAll().where('source_id','=',id).where('format','=','A4')
+      .orderBy('source_version','desc').executeTakeFirstOrThrow();
+    expect(row.snapshot).toMatchObject({bank:{bankCode:'VCB',account:'0012382',amount:'10000'}});
+  }
+  expect((await state()).pending).toBe(false);
 },60000);
