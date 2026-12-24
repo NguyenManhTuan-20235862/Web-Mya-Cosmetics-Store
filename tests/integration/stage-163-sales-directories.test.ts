@@ -108,6 +108,9 @@ it('unifies real POS and delivery sources without duplicate totals; keeps cancel
   expect(await read('/invoices/'+delivery.invoiceId)).toMatchObject({sourceKind:'DELIVERY',status:'COMPLETED',shipmentState:'DELIVERED',
     hasReturn:true,returnCodes:[deliveredReturn.code],paymentMethods:['BANK'],paidVnd:'23000',receivableVnd:'0'});
   expect((await call('GET','/invoices/'+delivery.invoiceId+'?sourceKind=POS')).statusCode).toBe(404);
+  const owed=new Map([...a.items,...b.items].map((x:{id:string;receivableVnd:string|null})=>[x.id,x.receivableVnd]));
+  expect([processing.invoiceId,delivery.invoiceId,cancelled.invoiceId,staffInvoice.id].map(id=>owed.get(id))).toEqual(['12000','0',null,'0']);
+  for(const [id,amount] of owed){const own=(await read('/invoices/'+id)).receivableVnd;if(own!==null)expect(amount,id).toBe(own);}
 });
 it('uses OR within and AND across exact snapshot filters, inactive creators/sellers, personal stars and historical price list',async()=>{
   const query=new URLSearchParams([['creatorIds',owner.id],['creatorIds',inactive.id],['sellerIds',owner.id],['sellerIds',inactive.id],['product','son do %'],['customer','khach thu']]);
@@ -153,7 +156,7 @@ it('exports full filters and exact selected authorized IDs in CSV/XLSX with safe
 });
 it('preserves deny by default, ownership scope, link/note redaction and export grants on existing authenticated session',async()=>{
   const own=await read('/invoices?starred=true',staff.cookie);
-  expect(own).toMatchObject({total:1,totals:{paidVnd:null},items:[{id:staffInvoice.id,starred:true,note:null,bookingCode:null,paidVnd:null,hasReturn:null,returnCodes:null}]});
+  expect(own).toMatchObject({total:1,totals:{paidVnd:null},items:[{id:staffInvoice.id,starred:true,note:null,bookingCode:null,paidVnd:null,receivableVnd:null,hasReturn:null,returnCodes:null}]});
   expect((await call('GET','/invoices?note=Private',undefined,staff.cookie)).statusCode).toBe(403);
   expect((await call('GET','/invoices?hasReturn=true',undefined,staff.cookie)).statusCode).toBe(403);
   expect((await call('GET','/invoices?provinceCode=01',undefined,staff.cookie)).statusCode).toBe(403);

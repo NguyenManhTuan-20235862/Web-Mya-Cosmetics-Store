@@ -51,6 +51,9 @@ it('filters descendant category and attributes, stable pagination, primary photo
  const q=picker()+'&categoryId='+category+'&pageSize=1';
  expect((await call('GET',q)).json()).toMatchObject({page:1,pageSize:1,total:2,items:[{productId:product,onHand:10,bookedQuantity:'2',primaryImageId:image}]});
  expect((await call('GET',q+'&page=2')).json()).toMatchObject({page:2,total:2,items:[{sku:'POS163-B',bookedQuantity:'0',primaryImageId:null}]});
+ expect((await call('GET',picker()+'&productId='+product)).json()).toMatchObject({total:1,items:[{productId:product}]});
+ expect((await call('GET',picker()+'&productId='+randomUUID())).json()).toMatchObject({total:0,items:[]});
+ expect((await call('GET',picker()+'&productId=x')).statusCode).toBe(422);
  const filtered=await call('GET',q+'&attributeValue='+attribute+':Red');expect(filtered.statusCode,filtered.body).toBe(200);expect(filtered.json().total).toBe(1);
  expect((await call('GET',q+'&attributeValue='+attribute+':Blue')).json().total).toBe(0);
  expect((await call('GET',q+'&categoryId='+child)).json().total).toBe(2);

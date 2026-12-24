@@ -18769,6 +18769,8 @@ export interface operations {
                 priceListId?: string;
                 q?: string;
                 categoryId?: string[];
+                /** @description Chỉ lấy các SKU này, dùng khi chép hóa đơn cũ sang giỏ mới. */
+                productId?: string[];
                 attributeValue?: string[];
                 page?: number;
                 pageSize?: number;
@@ -19690,6 +19692,8 @@ export interface operations {
                             discountVnd: string | null;
                             /** @description Tiền thu theo chứng từ, gồm cọc/thu nợ đã phân bổ, không phải doanh thu và không trừ hoàn trả; Admin only. */
                             paidVnd: string | null;
+                            /** @description Còn phải thu theo hóa đơn, cùng nguồn với chi tiết; hóa đơn quầy đã thu đủ là 0. Null khi đã hủy, chưa đối chiếu được chứng từ, hoặc người xem không phải Admin. */
+                            receivableVnd: string | null;
                             returnCodes: string[] | null;
                             shipmentCode: string | null;
                         }[];

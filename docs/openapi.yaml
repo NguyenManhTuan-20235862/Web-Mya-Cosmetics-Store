@@ -2420,6 +2420,21 @@
             }
           },
           {
+            "name": "productId",
+            "in": "query",
+            "description": "Chỉ lấy các SKU này, dùng khi chép hóa đơn cũ sang giỏ mới.",
+            "style": "form",
+            "explode": true,
+            "schema": {
+              "type": "array",
+              "maxItems": 100,
+              "items": {
+                "type": "string",
+                "format": "uuid"
+              }
+            }
+          },
+          {
             "name": "attributeValue",
             "in": "query",
             "style": "form",
@@ -4304,6 +4319,7 @@
                           "grossVnd",
                           "discountVnd",
                           "paidVnd",
+                          "receivableVnd",
                           "returnCodes",
                           "shipmentCode"
                         ],
@@ -4457,6 +4473,11 @@
                             "type": "string",
                             "nullable": true,
                             "description": "Tiền thu theo chứng từ, gồm cọc/thu nợ đã phân bổ, không phải doanh thu và không trừ hoàn trả; Admin only."
+                          },
+                          "receivableVnd": {
+                            "type": "string",
+                            "nullable": true,
+                            "description": "Còn phải thu theo hóa đơn, cùng nguồn với chi tiết; hóa đơn quầy đã thu đủ là 0. Null khi đã hủy, chưa đối chiếu được chứng từ, hoặc người xem không phải Admin."
                           },
                           "returnCodes": {
                             "type": "array",
