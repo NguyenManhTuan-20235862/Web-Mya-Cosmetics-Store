@@ -91,7 +91,7 @@ export async function createDeliveryInvoice(db:Kysely<Schema>,actorId:string,inp
         from booking_lines where booking_id=${input.bookingId} order by position for share`.execute(trx);
       if(rows.length!==lines.length||rows.some(row=>!lines.some(l=>l.productId===row.productId&&l.unitId===row.unitId&&l.expectedFactor===row.factor&&l.quantity===row.quantity&&l.expectedUnitPriceVnd===row.unitPriceVnd)))
         throw new Problem(409,'DELIVERY_BOOKING_CHANGED','Dòng hàng phiếu đặt đã thay đổi.');
-      bookingLines=rows;bookingPricing=booking.pricing;
+      bookingLines=rows.map(row=>({...row,note:lines.find(l=>l.productId===row.productId&&l.unitId===row.unitId)?.note}));bookingPricing=booking.pricing;
     }
     if(!input.customerId&&!originWalkin)throw new Problem(422,'DELIVERY_CUSTOMER_REQUIRED','Cần khách hàng cụ thể.');
     const customer=input.customerId?await lockActiveCustomer(trx,input.customerId,false):{id:null,code:'WALK_IN',name:'Khách lẻ'};
@@ -122,12 +122,12 @@ export async function createDeliveryInvoice(db:Kysely<Schema>,actorId:string,inp
     await sql`insert into delivery_invoices(id,code,warehouse_id,customer_id,customer_code,customer_name,created_by,
       request_id,input_hash,created_at,goods_vnd,shipping_vnd,total_vnd,cod_vnd,status,pricing_snapshot,booking_id,deposit_vnd,prepaid_vnd,seller_employee_id,seller_user_id,seller_name,price_list_id,price_list_name)
       values(${invoiceId},${invoiceCode},${input.warehouseId},${customer.id},${customer.code},${customer.name},${actorId},
-        ${input.requestId},${hash},${at},${String(goods)},${input.shippingVnd},${String(total)},${String(total-deposit-prepaid)},'PROCESSING',${JSON.stringify(pricing)}::jsonb,${input.bookingId??null},${String(deposit)},${String(prepaid)},${seller.employeeId},${seller.userId},${seller.name},${list?.id??null},${input.bookingId?null:list?.name??'Bảng giá chung'})`.execute(trx);
+        ${input.requestId},${hash},${at},${String(goods)},${input.shippingVnd},${String(total)},${String(total-deposit-prepaid)},'PROCESSING',${JSON.stringify(pricing)}::jsonb,${input.bookingId??null},${String(deposit)},${String(prepaid)},${seller.employeeId},${seller.userId},${seller.name},${list?.id??null},${list?.name??'Bảng giá chung'})`.execute(trx);
     await sql`insert into shipments(id,invoice_id,code,state,recipient,phone,address,created_at,expected_at,recipient_province_code,recipient_ward_code)
       values(${id},${invoiceId},${code},'PENDING',${input.recipient},${input.phone},${input.address},${at},${expectedAt},${provinceCode},${wardCode})`.execute(trx);
     for(const l of priced) {
-      await sql`insert into delivery_invoice_lines(id,invoice_id,product_id,unit_id,sku,name,unit_name,factor,quantity,quantity_base,unit_price_vnd,net_vnd)
-        values(${l.lineId},${invoiceId},${l.productId},${l.unitId},${l.sku},${l.name},${l.unitName},${l.factor},${l.quantity},${l.quantityBase},${l.unitPriceVnd},${pricing.lines.find(row=>row.lineId===l.lineId)!.netVnd})`.execute(trx);
+      await sql`insert into delivery_invoice_lines(id,invoice_id,product_id,unit_id,sku,name,unit_name,factor,quantity,quantity_base,unit_price_vnd,net_vnd,line_note)
+        values(${l.lineId},${invoiceId},${l.productId},${l.unitId},${l.sku},${l.name},${l.unitName},${l.factor},${l.quantity},${l.quantityBase},${l.unitPriceVnd},${pricing.lines.find(row=>row.lineId===l.lineId)!.netVnd},${l.lineNote})`.execute(trx);
       await trx.updateTable('product_units').set({used:true}).where('product_id','=',l.productId).where('unit_id','=',l.unitId).execute();
     }
     if(input.bookingId){

@@ -1082,6 +1082,7 @@
                         },
                         "note": {
                           "type": "string",
+                          "minLength": 1,
                           "maxLength": 500
                         }
                       },
@@ -1211,6 +1212,7 @@
         }
       }
     },
+    "/api/v1/shipment-creators": {"get":{"operationId":"shipmentCreatorOptions","summary":"Admin. ID tài khoản người tạo vận đơn (kể cả lịch sử ngừng hoạt động), không phải ID nhân viên/người bán.","parameters":[{"name":"q","in":"query","schema":{"type":"string","maxLength":100}}],"responses":{"200":{"description":"OK","content":{"application/json":{"schema":{"type":"object","properties":{"items":{"type":"array","items":{"type":"object","properties":{"id":{"type":"string","format":"uuid"},"name":{"type":"string"},"code":{"type":"string","nullable":true},"active":{"type":"boolean"}},"required":["id","name","code","active"],"additionalProperties":false}},"truncated":{"type":"boolean"}},"required":["items","truncated"],"additionalProperties":false}}}},"default":{"description":"Problem","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}}}}},
     "/api/v1/shipments": {
       "get": {
         "operationId": "listShipments",
