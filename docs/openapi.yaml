@@ -1892,6 +1892,12 @@
                         },
                         "discount": {
                           "$ref": "#/components/schemas/SalesDiscountRule"
+                        },
+                        "note": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 500,
+                          "description": "Optional trimmed immutable line note."
                         }
                       },
                       "additionalProperties": false
@@ -2064,7 +2070,7 @@
     "/api/v1/pos/items": {
       "get": {
         "operationId": "posItems",
-        "description": "Admin hoặc Staff được cấp quyền bán và thu tiền tại quầy, chỉ trong môi trường thử cô lập.",
+        "description": "Admin hoặc Staff có quyền bán và thu tiền. Tồn và lượng đặt theo đơn vị cơ sở; lượng đặt chỉ trả khi có quyền đọc toàn bộ phiếu đặt, nếu không là null.",
         "parameters": [
           {
             "name": "warehouseId",
@@ -2089,6 +2095,54 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "categoryId",
+            "in": "query",
+            "style": "form",
+            "explode": true,
+            "schema": {
+              "type": "array",
+              "maxItems": 100,
+              "items": {
+                "type": "string",
+                "format": "uuid"
+              }
+            }
+          },
+          {
+            "name": "attributeValue",
+            "in": "query",
+            "style": "form",
+            "explode": true,
+            "schema": {
+              "type": "array",
+              "maxItems": 100,
+              "items": {
+                "type": "string",
+                "maxLength": 137
+              }
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000000,
+              "default": 1
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 30
+            }
           }
         ],
         "responses": {
@@ -2099,7 +2153,10 @@
                 "schema": {
                   "type": "object",
                   "required": [
-                    "items"
+                    "items",
+                    "total",
+                    "page",
+                    "pageSize"
                   ],
                   "properties": {
                     "items": {
@@ -2114,7 +2171,9 @@
                           "unitName",
                           "factor",
                           "onHand",
-                          "unitPriceVnd"
+                          "unitPriceVnd",
+                          "primaryImageId",
+                          "bookedQuantity"
                         ],
                         "properties": {
                           "productId": {
@@ -2143,10 +2202,32 @@
                           "unitPriceVnd": {
                             "type": "string",
                             "nullable": true
+                          },
+                          "primaryImageId": {
+                            "type": "string",
+                            "format": "uuid",
+                            "nullable": true
+                          },
+                          "bookedQuantity": {
+                            "type": "string",
+                            "nullable": true,
+                            "description": "Open booking quantity in base unit, null without permission."
                           }
                         },
                         "additionalProperties": false
                       }
+                    },
+                    "total": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "page": {
+                      "type": "integer",
+                      "minimum": 1
+                    },
+                    "pageSize": {
+                      "type": "integer",
+                      "minimum": 1
                     }
                   },
                   "additionalProperties": false
@@ -4264,10 +4345,38 @@
                     "type": "string",
                     "format": "uuid"
                   },
-                  "expectedVersion": {"type":"integer","minimum":1,"maximum":2147483646},
+                  "expectedVersion": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 2147483646
+                  },
                   "receivedCashVnd": {
                     "type": "string",
                     "pattern": "^(0|[1-9][0-9]{0,17})$"
+                  },
+                  "lineNotes": {
+                    "type": "array",
+                    "maxItems": 100,
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "bookingLineId",
+                        "note"
+                      ],
+                      "additionalProperties": false,
+                      "properties": {
+                        "bookingLineId": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "note": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 500,
+                          "description": "Optional trimmed immutable line note."
+                        }
+                      }
+                    }
                   }
                 }
               }
