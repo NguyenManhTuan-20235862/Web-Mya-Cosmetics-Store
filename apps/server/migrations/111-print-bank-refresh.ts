@@ -60,6 +60,11 @@ export async function up(db:Kysely<unknown>){
        where id and destination is distinct from target;
      return null;
    end $$;
+   -- Include a formerly default BANK even if a maintenance update changes its kind.
+   drop trigger capture_bank_updated_print on cashbook_cash_accounts;
+   create constraint trigger capture_bank_updated_print after update on cashbook_cash_accounts deferrable initially deferred
+     for each row when(((old.kind='BANK' and old.is_default) or (new.kind='BANK' and new.is_default)) and old.* is distinct from new.*)
+     execute function refresh_print_payment_bank();
    create constraint trigger capture_bank_deleted_print after delete on cashbook_cash_accounts deferrable initially deferred
      for each row when(old.kind='BANK' and old.is_default) execute function refresh_print_payment_bank();
  `.execute(db);
@@ -85,7 +90,11 @@ export async function down(db:Kysely<unknown>){
      ) then raise exception 'Print bank refresh has stale snapshots; complete it before rollback'; end if;
    end $$;
    drop trigger capture_bank_deleted_print on cashbook_cash_accounts;
+   drop trigger capture_bank_updated_print on cashbook_cash_accounts;
    do $$ begin execute obj_description('print_bank_refresh'::regclass,'pg_class'); end $$;
+   create constraint trigger capture_bank_updated_print after update on cashbook_cash_accounts deferrable initially deferred
+      for each row when(new.kind='BANK' and (old.is_default or new.is_default) and old.* is distinct from new.*)
+      execute function refresh_print_payment_bank();
    drop index print_bank_refresh_candidates;
    drop table print_bank_refresh;
    drop function print_bank_snapshot_matches(text,jsonb,jsonb),print_bank_snapshot_receivable(text,jsonb);
