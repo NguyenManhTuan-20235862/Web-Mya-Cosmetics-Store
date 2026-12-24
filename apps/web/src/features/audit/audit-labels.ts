@@ -42,7 +42,7 @@ const actions:Record<string,string>={
   'staff.enable_sync_failed':'Mở lại tài khoản: đồng bộ thất bại','staff.disable_sync_failed':'Ngừng tài khoản: đồng bộ thất bại',
   'employee.create':'Thêm nhân viên','employee.edit':'Sửa nhân viên','employee.edit_contact':'Sửa liên hệ nhân viên','employee.activate':'Cho nhân viên làm lại','employee.deactivate':'Cho nhân viên nghỉ',
   'employee.avatar':'Đổi ảnh nhân viên','employee.link_account':'Gắn tài khoản cho nhân viên','employee.disable_sync_pending':'Ngừng tài khoản nhân viên: chờ đồng bộ','employee.disable_synced':'Ngừng tài khoản nhân viên: đã đồng bộ',
-  'report.daily.export':'Xuất báo cáo cuối ngày','report.export':'Xuất báo cáo','report.sample.export':'Xuất báo cáo thử',
+  'report.daily.export':'Xuất báo cáo cuối ngày','report.export':'Xuất báo cáo','report.sample.export':'Xuất báo cáo mẫu',
   'document.pdf_ready':'Tạo xong bản in PDF','document.pdf_failed':'Tạo bản in PDF thất bại',
 };
 const verbs:Record<string,string>={create:'Thêm',update:'Sửa',rename:'Đổi tên',delete:'Xóa',reorder:'Sắp xếp'};
