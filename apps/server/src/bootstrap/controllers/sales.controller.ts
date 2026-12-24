@@ -87,7 +87,7 @@ export class SalesController {
     const actor=await this.counterAccess(req,true);
     requirePermissions(actor,'sales_return.view','sales_return.create');
     const input=parse(receiveSalesReturnInput,body);
-    await assertPosInvoice(this.db,input.invoiceId,actor);
+    if(actor.role!=='ADMIN')await assertPosInvoice(this.db,input.invoiceId,actor);
     return receiveSalesReturn(this.db,actor.id,input);
   }
 
@@ -167,7 +167,7 @@ export class SalesController {
   async salesReturnOptions(@Req() req:FastifyRequest,@Param('id') id:string) {
     const actor=await this.counterAccess(req);
     requirePermissions(actor,'sales_return.view');
-    await assertPosInvoice(this.db,parse(z.uuid(),id),actor);
+    if(actor.role!=='ADMIN')await assertPosInvoice(this.db,parse(z.uuid(),id),actor);
     return returnOptions(this.db,parse(z.uuid(),id));
   }
 

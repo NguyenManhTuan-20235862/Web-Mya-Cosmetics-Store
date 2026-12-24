@@ -1,3 +1,4 @@
+import {up as addDeliveryRights,down as removeDeliveryRights} from '../../apps/server/migrations/113-delivery-return-permissions.js';
 import {processPrintBankRefresh} from '../../apps/server/src/modules/documents/print-bank-refresh.js';
 import {down as rollbackCarrierRefunds} from '../../apps/server/migrations/093-carrier-debt-refunds.js';
 import {salesSummary} from '../../apps/server/src/modules/dashboard/revenue.js';
@@ -641,9 +642,12 @@ it('165.1 staff granted delivery/return scope and admin-only financial actions, 
   const base=['product.view','product.saleprice.view','customer.view','customer.sensitive.view','finance.revenue.view','invoice.view','invoice.create','invoice.print'];
   const grants=[...base,'shipment.view','shipment.create','shipment.process','sales_return.view','sales_return.create'];
   await grant(base);
+  await db.transaction().execute(trx=>removeDeliveryRights(trx));
+  await db.transaction().execute(trx=>addDeliveryRights(trx));
   expect((await call('GET','/shipments',undefined,staff)).statusCode).toBe(403);
   expect((await call('POST','/delivery-invoices',order(1,0),staff)).statusCode).toBe(403);
   await grant(grants);
+  await expect(db.transaction().execute(trx=>removeDeliveryRights(trx))).rejects.toThrow('Revoke delivery/return permissions explicitly before rollback');
   const other=await create(1,0);
   expect((await call('GET','/shipments/'+other.id,undefined,staff)).statusCode).toBe(404);
   expect((await call('GET','/invoices/'+other.invoiceId,undefined,staff)).statusCode).toBe(404);
