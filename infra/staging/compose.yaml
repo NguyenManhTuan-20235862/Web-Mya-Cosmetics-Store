@@ -68,6 +68,7 @@ services:
       KC_PROXY_TRUSTED_ADDRESSES: 172.30.60.2
       KC_BOOTSTRAP_ADMIN_USERNAME: stage-bootstrap
       KC_BOOTSTRAP_ADMIN_PASSWORD: "${STAGE_KEYCLOAK_BOOTSTRAP_PASSWORD:?Provision temporary stage admin}"
+    volumes: ["../keycloak/themes/mya:/opt/keycloak/themes/mya:ro"]
     networks: [default, edge]
     depends_on:
       identity-db:

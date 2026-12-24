@@ -228,7 +228,8 @@ test('limits alerts by SKU and isolates a failed negative stock query', async ({
   unavailable = false;
   await negative.getByRole('button', { name: 'Thử lại' }).press('Enter');
   await expect(negative.getByText('-2')).toBeVisible();
-  await expect(negative.getByRole('link')).toHaveAttribute('href', '/products?stock=range&stockTo=-1');
+  await expect(negative.getByRole('link', { name: 'Xem tất cả hàng tồn âm' })).toHaveAttribute('href', '/products?stock=range&stockTo=-1');
+  await expect(negative.getByRole('link', { name: 'SKU-0 · Son 0' })).toHaveAttribute('href', '/products?q=SKU-0&inspect=0');
 });
 
 test('shows signed inventory metrics and only Admin sees inventory cost',async({page})=>{

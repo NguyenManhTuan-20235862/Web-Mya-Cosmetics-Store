@@ -66,7 +66,7 @@ function StockAlert({ accountId, kind,includeInactive=false }: { accountId: stri
               <h3>{low ? 'Cần nhập thêm' : 'Cần kiểm tra tồn'}</h3>
               <ul className="dashboard-stock-list">
                 {inventory.data.items.flatMap(group => group.skus).slice(0, 5).map(sku => (
-                  <li key={sku.id}><span>{sku.sku} · {sku.name}</span> <strong>{formatNumber(sku.onHand)}</strong></li>
+                  <li key={sku.id}><Link to={'/products?q=' + encodeURIComponent(sku.sku) + '&inspect=' + encodeURIComponent(sku.id) + (businessStatus === 'all' ? '&businessStatus=all' : '')}>{sku.sku} · {sku.name}</Link> <strong>{formatNumber(sku.onHand)}</strong></li>
                 ))}
               </ul>
             </>

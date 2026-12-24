@@ -24,6 +24,7 @@ try{
   try{await storage.send(new HeadBucketCommand({Bucket:env.S3_BUCKET}));}catch(error){absent=error instanceof Error&&['NotFound','NoSuchBucket'].includes(error.name);}
   if(!absent)throw Error('Refusing existing or unverified sample bucket');
   const created=await fetch(base+'/admin/realms',{method:'POST',headers,body:JSON.stringify({realm,enabled:true,registrationAllowed:false,bruteForceProtected:true,passwordPolicy:'length(15)',
+    loginTheme:'mya',internationalizationEnabled:true,supportedLocales:['vi'],defaultLocale:'vi',
     clients:[{clientId:env.OIDC_CLIENT_ID,secret:env.OIDC_CLIENT_SECRET,enabled:true,publicClient:false,standardFlowEnabled:true,directAccessGrantsEnabled:false,
       redirectUris:[env.APP_ORIGIN+'/auth/callback'],webOrigins:[env.APP_ORIGIN],attributes:{'pkce.code.challenge.method':'S256','post.logout.redirect.uris':env.APP_ORIGIN+'/'}}],
     users:names.map((id,i)=>({id,username:i===0?'trial-admin':'trial-staff',enabled:true,firstName:i===0?'Quản trị':'Nhân viên',lastName:'mẫu',

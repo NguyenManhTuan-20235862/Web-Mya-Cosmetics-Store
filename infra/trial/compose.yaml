@@ -40,7 +40,7 @@ services:
       KC_PROXY_TRUSTED_ADDRESSES: 172.31.60.2
       KC_BOOTSTRAP_ADMIN_USERNAME: trial-bootstrap
       KC_BOOTSTRAP_ADMIN_PASSWORD: "${TRIAL_KC_BOOTSTRAP_PASSWORD:?Set unique sample bootstrap password}"
-    volumes: ["identity:/opt/keycloak/data"]
+    volumes: ["identity:/opt/keycloak/data", "../keycloak/themes/mya:/opt/keycloak/themes/mya:ro"]
     networks: [edge]
   storage:
     image: rustfs/rustfs:1.0.6

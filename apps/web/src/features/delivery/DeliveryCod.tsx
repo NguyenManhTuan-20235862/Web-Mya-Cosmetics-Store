@@ -69,13 +69,13 @@ export function DeliveryCod() {
           })}</ul>}
         </div>
         <div className="work-scroll" tabIndex={0} role="region" aria-label="Khoản COD ghi nhận">
-          <table className="work-table"><thead><tr><th scope="col">Vận đơn</th><th scope="col">Hóa đơn</th><th scope="col" className="numeric">COD còn lại</th>
+          <table className="work-table" data-cards><thead><tr><th scope="col">Vận đơn</th><th scope="col">Hóa đơn</th><th scope="col" className="numeric">COD còn lại</th>
             <th scope="col" className="numeric">Thực vào quỹ</th><th scope="col" className="numeric">Phí hãng đã trừ</th><th scope="col"><span className="sr-only">Bỏ dòng</span></th></tr></thead>
-            <tbody>{entries.map((e,i)=><tr key={e.shipment.id}><td className="work-code">{e.shipment.code}</td><td className="work-code">{e.shipment.invoiceCode}</td>
-              <td className="numeric">{formatVnd(e.shipment.remainingVnd)}</td>
-              <td className="numeric"><input className="work-cell-input" aria-label={'Tiền thực vào quỹ '+e.shipment.code} inputMode="numeric" value={e.net} maxLength={18} onChange={event=>change(i,'net',event.target.value)}/></td>
-              <td className="numeric"><input className="work-cell-input" aria-label={'Phí hãng đã trừ '+e.shipment.code} inputMode="numeric" value={e.fee} maxLength={18} onChange={event=>change(i,'fee',event.target.value)}/></td>
-              <td className="numeric"><button type="button" className="cod-remove" aria-label={'Bỏ '+e.shipment.code} title={'Bỏ '+e.shipment.code}
+            <tbody>{entries.map((e,i)=><tr key={e.shipment.id}><th scope="row" className="work-code">{e.shipment.code}</th><td className="work-code" data-label="Hóa đơn">{e.shipment.invoiceCode}</td>
+              <td className="numeric" data-label="COD còn lại">{formatVnd(e.shipment.remainingVnd)}</td>
+              <td className="numeric" data-label="Thực vào quỹ"><input className="work-cell-input" aria-label={'Tiền thực vào quỹ '+e.shipment.code} inputMode="numeric" value={e.net} maxLength={18} onChange={event=>change(i,'net',event.target.value)}/></td>
+              <td className="numeric" data-label="Phí hãng đã trừ"><input className="work-cell-input" aria-label={'Phí hãng đã trừ '+e.shipment.code} inputMode="numeric" value={e.fee} maxLength={18} onChange={event=>change(i,'fee',event.target.value)}/></td>
+              <td className="numeric cod-remove-cell"><button type="button" className="cod-remove" aria-label={'Bỏ '+e.shipment.code} title={'Bỏ '+e.shipment.code}
                 onClick={()=>edit(entries.filter(item=>item.shipment.id!==e.shipment.id))}><ListToolbarIcon name="close"/></button></td></tr>)}</tbody></table>
           {!entries.length&&<p className="work-state">Chọn vận đơn ở trên để ghi số tiền đã nhận.</p>}
         </div>

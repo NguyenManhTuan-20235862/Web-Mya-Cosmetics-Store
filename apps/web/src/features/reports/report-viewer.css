@@ -36,3 +36,6 @@
   .report-body { flex: none; }
   .report-table-scroll { flex: none; }
 }
+@media (width < 48rem) {
+  .report-table-scroll .work-table[data-cards] > tbody > tr > .work-text { grid-column: 1 / -1; }
+}

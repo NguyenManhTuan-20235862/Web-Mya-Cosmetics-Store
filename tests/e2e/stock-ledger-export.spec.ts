@@ -26,7 +26,7 @@ test('HH34 downloads the visible SKU ledger in both formats through Store', asyn
   await page.goto('/');
   const lowStock = page.getByRole('region', { name: 'Sắp hết hàng' });
   await expect(lowStock).toContainText('1 SKU');
-  await lowStock.getByRole('link').click();
+  await lowStock.getByRole('link', { name: 'Xem hàng sắp hết' }).click();
   await expect(page).toHaveURL(/\/products\?stock=low-stock$/);
   await page.getByRole('button', { name: 'SKU ' + tag, exact: true }).click();
   const detail = page.getByRole('region', { name: 'Chi tiết ' + tag, exact: true });

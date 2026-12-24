@@ -13,10 +13,11 @@ const group = {
   }],
 };
 
+/** Trên điện thoại hàng tiêu đề được ẩn và nhãn cột nằm trong từng thẻ, nên đọc cả tiêu đề đang ẩn. */
 function configurableHeaders(page: Page) {
-  return page.getByRole('columnheader')
+  return page.locator('.product-table > thead').getByRole('columnheader', { includeHidden: true })
     .filter({ hasNot: page.getByRole('checkbox') })
-    .filter({ hasNot: page.getByRole('button', { name: 'Lọc theo dấu sao', exact: true }) });
+    .filter({ hasNot: page.getByRole('button', { name: 'Lọc theo dấu sao', exact: true, includeHidden: true }) });
 }
 
 test('saves supported product columns by account and keeps SKU details accessible on mobile', async ({ page }) => {
@@ -82,10 +83,10 @@ test('saves supported product columns by account and keeps SKU details accessibl
   await expect(dialog).toHaveCount(0);
   const accountAHeaders = ['Tồn thực tế', 'Thời gian tạo', ...newColumns];
   await expect(headers).toHaveText(accountAHeaders);
-  const sku = page.getByRole('row').filter({ has: page.getByRole('cell', { name: '001230', exact: true }) });
-  await expect(sku.getByRole('cell', { name: '0 ₫', exact: true })).toBeVisible();
-  await expect(sku.getByRole('cell', { name: '0', exact: true })).toBeVisible();
-  await expect(sku.getByRole('cell', { name: '25', exact: true })).toBeVisible();
+  const sku = page.getByRole('row').filter({ has: page.getByRole('cell', { name: 'Mã vạch 001230', exact: true }) });
+  await expect(sku.getByRole('cell', { name: 'Giá bán 0 ₫', exact: true })).toBeVisible();
+  await expect(sku.getByRole('cell', { name: 'Định mức tồn ít nhất 0', exact: true })).toBeVisible();
+  await expect(sku.getByRole('cell', { name: 'Định mức tồn nhiều nhất 25', exact: true })).toBeVisible();
   expect(writes.at(-1)).toEqual(['stock', 'createdAt', 'barcode', 'salePrice', 'minStock', 'maxStock']);
   expect(await page.locator('html').evaluate(element => element.scrollWidth)).toBe(390);
 
@@ -219,7 +220,7 @@ test('enables the image column per account and requests only visible SKU photos'
   const dialog=page.getByRole('dialog',{name:'Hiển thị cột'});
   await dialog.getByRole('checkbox',{name:'Hình ảnh',exact:true}).check();
   await dialog.getByRole('button',{name:'Lưu cấu hình'}).click();
-  await expect(page.getByRole('columnheader',{name:'Hình ảnh',exact:true})).toBeVisible();
+  await expect(page.getByRole('columnheader',{name:'Hình ảnh',exact:true,includeHidden:true})).toBeAttached();
   const actual=page.getByRole('img',{name:'Ảnh Son có ảnh',exact:true});
   await expect(actual).toHaveAttribute('src','/api/v1/product-images/'+first);
   await actual.scrollIntoViewIfNeeded();
@@ -233,7 +234,7 @@ test('enables the image column per account and requests only visible SKU photos'
   await open.click();
   await dialog.getByRole('checkbox',{name:'Hình ảnh',exact:true}).uncheck();
   await dialog.getByRole('button',{name:'Lưu cấu hình'}).click();
-  await expect(page.getByRole('columnheader',{name:'Hình ảnh',exact:true})).toHaveCount(0);
+  await expect(page.getByRole('columnheader',{name:'Hình ảnh',exact:true,includeHidden:true})).toHaveCount(0);
   expect(columns).toEqual(['sku','name']);
 });
 

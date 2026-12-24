@@ -32,10 +32,16 @@
   .user-settings-grid:not(.filters-hidden) { grid-template-columns: var(--mya-size-filter) minmax(0, 1fr); }
   .user-detail-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
-.staff-permissions-grid { display: grid; gap: .75rem; margin-block: 1rem; }
-.staff-permissions-grid fieldset { min-width: 0; margin: 0; border: 1px solid var(--border, #ddd); border-radius: .5rem; padding: .65rem .85rem; }
-.staff-permissions-grid legend { font-weight: 600; padding-inline: .25rem; }
-.staff-permission-option { display: flex; align-items: flex-start; gap: .55rem; min-height: 2rem; padding-block: .25rem; }
-.staff-permission-option input { flex: none; margin-top: .2rem; }
-.staff-permission-option small { display: block; }
+.staff-permissions-grid { display: grid; gap: var(--mya-space-3); margin-block: var(--mya-space-4); }
+.staff-permissions-grid fieldset { min-width: 0; margin: 0; border: 1px solid var(--mya-color-border); border-radius: var(--mya-radius-control); padding: var(--mya-space-2) var(--mya-space-3); }
+.staff-permissions-grid legend { font-weight: 600; padding-inline: var(--mya-space-1); }
+.staff-permission-option { display: flex; align-items: flex-start; gap: var(--mya-space-2); min-height: var(--mya-size-control); padding-block: var(--mya-space-2); }
+.staff-permission-option input { flex: none; inline-size: 1rem; block-size: 1rem; margin-block-start: 0.125rem; accent-color: var(--mya-color-primary); }
+.staff-permission-option:has(input:disabled) { color: var(--mya-color-text-muted); }
+.staff-permission-option small { display: block; color: var(--mya-color-text-muted); font-size: 0.75rem; line-height: 1.3333; }
+.staff-permissions-dialog { font-size: 0.875rem; line-height: 1.4286; }
+.staff-permissions-dialog form > .actions { position: sticky; inset-block-end: calc(-1 * var(--mya-space-6)); margin-block-end: calc(-1 * var(--mya-space-6)); padding-block: var(--mya-space-3); border-block-start: 1px solid var(--mya-color-border); background: var(--mya-color-surface); }
 .user-table th[scope="row"] a { color: var(--mya-color-primary); font-weight: 600; }
+@media (width >= 48rem) {
+  .staff-permissions-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+}

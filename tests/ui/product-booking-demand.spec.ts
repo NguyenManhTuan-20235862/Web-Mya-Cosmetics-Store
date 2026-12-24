@@ -38,20 +38,20 @@ for (const available of [true, false]) {
       await booking.check();
       await picker.getByRole('button', { name: 'Lưu cấu hình' }).click();
       expect(columns).toContain('reserved');
-      await expect(page.getByRole('columnheader', { name: 'Khách đặt', exact: true })).toBeVisible();
+      await expect(page.locator('.product-table td[data-label="Khách đặt"]').first()).toBeVisible();
       await expect(page.getByRole('cell', { name: 'Tổng khách đặt theo đơn vị' })).toHaveText('3 chai · 0 hộp');
     } else {
       await expect(booking).toBeDisabled();
       await page.keyboard.press('Escape');
-      await expect(page.getByRole('columnheader', { name: 'Khách đặt' })).toHaveCount(0);
+      await expect(page.getByRole('columnheader', { name: 'Khách đặt', includeHidden: true })).toHaveCount(0);
     }
 
     await page.getByRole('button', { name: 'Nhóm Demand', exact: true }).click();
     const rowA = page.getByRole('row').filter({ has: page.getByRole('button', { name: a.name, exact: true }) });
     if (available) {
-      await expect(rowA.getByRole('cell', { name: '3', exact: true })).toBeVisible();
+      await expect(rowA.getByRole('cell', { name: 'Khách đặt 3', exact: true })).toBeVisible();
       const rowB = page.getByRole('row').filter({ has: page.getByRole('button', { name: b.name, exact: true }) });
-      await expect(rowB.getByRole('cell', { name: '0', exact: true })).toBeVisible();
+      await expect(rowB.getByRole('cell', { name: 'Khách đặt 0', exact: true })).toBeVisible();
     }
     await rowA.getByRole('button', { name: a.name, exact: true }).click();
     const detail = page.getByRole('region', { name: 'Chi tiết ' + a.sku, exact: true });

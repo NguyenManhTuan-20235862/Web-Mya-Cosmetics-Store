@@ -18,3 +18,11 @@
   .price-lists .receipt-entry-foot { position: static; }
   .price-lists-directory:not(:last-child) { max-block-size: none; }
 }
+@media (width < 48rem) {
+  .price-lists .work-table[data-cards] > tbody > tr > th { padding-inline-end: 0; }
+  .price-lists .work-table[data-cards] > tbody > tr > :is(.price-items-own, .price-lists-open) { grid-column: 1 / -1; }
+  .price-lists .work-table[data-cards] :is(.button, input) { min-block-size: var(--mya-size-action-prominent); }
+  .price-lists-open > .button { inline-size: 100%; }
+  .price-items-edit { flex-wrap: wrap; }
+  .receipt-entry .price-items-edit input { flex: 1 1 8rem; min-inline-size: 0; }
+}

@@ -4,6 +4,10 @@
   "registrationAllowed": false,
   "bruteForceProtected": true,
   "passwordPolicy": "length(15)",
+  "loginTheme": "mya",
+  "internationalizationEnabled": true,
+  "supportedLocales": ["vi"],
+  "defaultLocale": "vi",
   "clients": [
     {
       "clientId": "mya-web",
