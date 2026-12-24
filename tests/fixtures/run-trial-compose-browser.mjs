@@ -196,6 +196,21 @@ try{
    }
   }finally{await ctx.close();}
  }
+ if(stage164){
+  phase='runtime credential literal audit';
+  const credentials=Object.keys(env).filter(key=>/PASSWORD|SECRET|ACCESS_KEY/u.test(key));
+  assert.equal(credentials.length,9);
+  for(const service of ['api','worker','web','proxy','postgres','keycloak','storage']){
+   const logs=spawnSync('docker',[...dc,'logs','--no-color','--no-log-prefix',service],
+     {encoding:'utf8',windowsHide:true,maxBuffer:16*1024*1024});
+   if(logs.status!==0)throw Error('Could not verify synthetic service logs');
+   for(const key of credentials){
+    // Never output the value or the matching log line, even on failure.
+    assert(!(logs.stdout+logs.stderr).includes(env[key]));
+   }
+  }
+  console.log('Seven real trial service logs checked against nine generated credential fields: zero literal matches.');
+ }
 }catch(error){
  if(!stage164)throw error;
  // Playwright diagnostics may contain session cookies. Never print its raw exception,
