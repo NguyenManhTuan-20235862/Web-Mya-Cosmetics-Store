@@ -29,7 +29,8 @@ export const confirmLocalPosInput = z.strictObject({
   lines: z.array(z.strictObject({ productId: uuid, unitId: uuid, quantity })).min(1).max(100)
     .refine(lines => new Set(lines.map(line => line.productId + '/' + line.unitId)).size === lines.length),
 });
-const checkoutLine=z.strictObject({productId:uuid,unitId:uuid,quantity,expectedFactor:quantity,expectedUnitPriceVnd:amount,discount:salesDiscountInput.optional()});
+export const invoiceLineNote=z.string().trim().min(1).max(500).refine(v=>!/[\p{Cc}\p{Cs}]/u.test(v));
+const checkoutLine=z.strictObject({productId:uuid,unitId:uuid,quantity,expectedFactor:quantity,expectedUnitPriceVnd:amount,discount:salesDiscountInput.optional(),note:invoiceLineNote.optional()});
 export const posCheckoutInput=z.strictObject({
   requestId:uuid,warehouseId:uuid,sellerId:uuid.optional(),customerId:uuid.optional(),priceListId:uuid.optional(),expectedTotalVnd:amount,
   documentDiscount:salesDiscountInput.optional(),cashTenderVnd:amount,bankVnd:amount,bankAccountId:uuid.optional(),confirmed:z.literal(true),allowReceivable:z.literal(true).optional(),
@@ -45,12 +46,13 @@ export const confirmLocalReturnInput = z.strictObject({
 export const bookingPosBody = z.strictObject({
   requestId: uuid, warehouseId: uuid, receivedCashVnd: amount,
   expectedVersion: z.int().min(1).max(2_147_483_646),
+  lineNotes:z.array(z.strictObject({bookingLineId:uuid,note:invoiceLineNote})).max(100).refine(rows=>new Set(rows.map(r=>r.bookingLineId)).size===rows.length).optional(),
 });
 const bookingPosInput = bookingPosBody.extend({ bookingId: uuid });
 type SaleInput = z.infer<typeof confirmLocalPosInput>;
 type BookingInput = z.infer<typeof bookingPosInput>;
 type BookingLine = SaleInput['lines'][number] & {
-  bookingLineId: string; factor: number; sku: string; name: string; unitName: string; unitPriceVnd: string;
+  bookingLineId: string; factor: number; sku: string; name: string; unitName: string; unitPriceVnd: string; note?:string;
 };
 
 type SaleCustomer = { id: string; code: string; name: string };
@@ -101,7 +103,7 @@ async function lockRequest(trx: Transaction<Schema>, namespace: 'sale' | 'return
 
 type PosItem = {
   lineId: string; productId: string; unitId: string; sku: string; name: string; unitName: string;
-  factor: number; quantity: number; quantityBase: number; unitPriceVnd: string; bookingLineId: string | null;
+  factor: number; quantity: number; quantityBase: number; unitPriceVnd: string; bookingLineId: string | null; lineNote:string|null;
 };
 
 export async function priceAndLock(
@@ -146,7 +148,7 @@ export async function priceAndLock(
     return { productId: line.productId, unitId: line.unitId, quantity: line.quantity,
       lineId: randomUUID(), sku: snapshot?.sku ?? product.sku, name: snapshot?.name ?? product.name,
       unitName: snapshot?.unitName ?? unit.name, factor: unit.factor,
-      quantityBase: Number(qty), unitPriceVnd: price, bookingLineId: snapshot?.bookingLineId ?? null };
+      quantityBase: Number(qty), unitPriceVnd: price, bookingLineId: snapshot?.bookingLineId ?? null,lineNote:'note' in line?line.note??null:null };
   });
 }
 
@@ -157,15 +159,15 @@ function exactCash(total: bigint, input: string) {
 async function insertInvoiceLines(trx: Transaction<Schema>, id: string, lines: PosItem[], pricing:SalesPricingSnapshot) {
   await sql`
     insert into sales_pos_invoice_lines(id, invoice_id, product_id, unit_id, sku, name, unit_name, unit_factor,
-      quantity, quantity_base, unit_price_vnd, booking_line_id,net_vnd)
+      quantity, quantity_base, unit_price_vnd, booking_line_id,net_vnd,line_note)
     select x.id, ${id}, x.product_id, x.unit_id, x.sku, x.name, x.unit_name, x.unit_factor,
-      x.quantity, x.quantity_base, x.unit_price_vnd, x.booking_line_id,x.net_vnd
+      x.quantity, x.quantity_base, x.unit_price_vnd, x.booking_line_id,x.net_vnd,x.line_note
     from jsonb_to_recordset(${JSON.stringify(lines.map(line => ({ id: line.lineId, product_id: line.productId,
       unit_id: line.unitId, sku: line.sku, name: line.name, unit_name: line.unitName, unit_factor: line.factor,
       quantity: line.quantity, quantity_base: line.quantityBase, unit_price_vnd: line.unitPriceVnd,
-      booking_line_id: line.bookingLineId ?? null,net_vnd:pricing.lines.find(row=>row.lineId===line.lineId)!.netVnd })))}::jsonb)
+      booking_line_id: line.bookingLineId ?? null,line_note:line.lineNote,net_vnd:pricing.lines.find(row=>row.lineId===line.lineId)!.netVnd })))}::jsonb)
     as x(id uuid, product_id uuid, unit_id uuid, sku text, name text, unit_name text, unit_factor int,
-      quantity int, quantity_base int, unit_price_vnd numeric, booking_line_id uuid,net_vnd numeric)
+      quantity int, quantity_base int, unit_price_vnd numeric, booking_line_id uuid,net_vnd numeric,line_note text)
   `.execute(trx);
 }
 
@@ -187,7 +189,7 @@ async function settlePos(db: Kysely<Schema>, actorId: string, input: SaleInput |
     ? [...input.lines].sort((a,b) => (a.productId + '/' + a.unitId).localeCompare(b.productId + '/' + b.unitId))
     : [];
   const digest = hash([input.warehouseId, input.receivedCashVnd,
-    'bookingId' in input ? { bookingId, expectedVersion: input.expectedVersion } : ordered,...('sellerId' in input&&input.sellerId?[input.sellerId]:[])]);
+    'bookingId' in input ? { bookingId, expectedVersion: input.expectedVersion,...(input.lineNotes?.length?{lineNotes:[...input.lineNotes].sort((a,b)=>a.bookingLineId.localeCompare(b.bookingLineId))}:{}) } : ordered,...('sellerId' in input&&input.sellerId?[input.sellerId]:[])]);
   return withStockTransaction(db, async trx => {
     await lockRequest(trx, 'sale', actorId, input.requestId);
     const previous = await sql<Document>`
@@ -198,7 +200,10 @@ async function settlePos(db: Kysely<Schema>, actorId: string, input: SaleInput |
 
     const source = 'bookingId' in input ? await lockReadyBooking(trx, input.bookingId, input.expectedVersion) : null;
     const seller=bookingId?await bookingSeller(trx,bookingId):await resolveSeller(trx,actorId,'sellerId' in input?input.sellerId:undefined);
-    const lines = await priceAndLock(trx, source?.lines ?? ordered, input.warehouseId);
+    const lineNotes='bookingId' in input?input.lineNotes??[]:[];
+    if(lineNotes.some(note=>!source?.lines.some(l=>l.bookingLineId===note.bookingLineId)))throw new Problem(422,'BOOKING_LINE_INVALID','Ghi chú không thuộc dòng phiếu đặt.');
+    const noteById=new Map(lineNotes.map(row=>[row.bookingLineId,row.note]));
+    const lines = await priceAndLock(trx, source?.lines.map(l=>({...l,note:noteById.get(l.bookingLineId)})) ?? ordered, input.warehouseId);
     const pricing=priceSalesDocument(lines.map(line=>({lineId:line.lineId,quantity:line.quantity,unitPriceVnd:line.unitPriceVnd,
       discount:source?.pricing?.lines.find(row=>row.lineId===line.productId)?.discount})),source?.pricing?.documentDiscount);
     const total=BigInt(pricing.payableVnd);

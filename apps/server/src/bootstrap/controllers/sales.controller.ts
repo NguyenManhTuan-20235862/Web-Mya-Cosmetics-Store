@@ -1,3 +1,4 @@
+import {canReadBookingDemand} from '../../modules/catalog/booking-demand.js';
 import {changeSeller,sellerChangeInput} from '../../modules/document-seller/seller.js';
 import { posCustomerQuery, posCustomers, posItemQuery, posItems, posOptions } from '../../modules/sales/pos-picker.js';
 import { receiveSalesReturn, receiveSalesReturnInput } from '../../modules/sales/return-post.js';
@@ -63,8 +64,8 @@ export class SalesController {
 
   @Get('api/v1/pos/items') @Header('Cache-Control','no-store')
   async posItemChoices(@Req() req: FastifyRequest,@Query() query:unknown) {
-    await this.counterCheckout(req);
-    return posItems(this.db,parse(posItemQuery,query));
+    const actor=await this.counterCheckout(req);
+    return posItems(this.db,parse(posItemQuery,query),await canReadBookingDemand(this.db,actor,this.localBookingPos));
   }
 
   @Get('api/v1/pos/customers') @Header('Cache-Control','no-store')

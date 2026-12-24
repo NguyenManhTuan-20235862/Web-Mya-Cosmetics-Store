@@ -6,7 +6,10 @@ import {listSalePriceLists} from '../pricing/product-prices.js';
 import {matches,searchTerm} from './invoice-directory.js';
 
 export const posCustomerQuery=z.strictObject({q:searchTerm.default('')});
-export const posItemQuery=posCustomerQuery.extend({warehouseId:z.uuid(),priceListId:z.uuid().optional()});
+const multiple=(item:z.ZodType<string>)=>z.union([item.transform(v=>[v]),z.array(item).min(1).max(100)]).optional();
+export const posItemQuery=posCustomerQuery.extend({warehouseId:z.uuid(),priceListId:z.uuid().optional(),
+  categoryId:multiple(z.uuid()),attributeValue:multiple(z.string().max(137).regex(/^[a-f\d]{8}(?:-[a-f\d]{4}){3}-[a-f\d]{12}:[^\0]+$/i)),
+  page:z.coerce.number().int().min(1).max(1000000).default(1),pageSize:z.coerce.number().int().min(1).max(100).default(30)});
 export async function posOptions(db:Kysely<Schema>) {
   const [warehouses,lists,banks]=await Promise.all([
     db.selectFrom('warehouses').select(['id','name']).where('active','=',true).orderBy('name').orderBy('id').limit(100).execute(),
@@ -22,21 +25,40 @@ export async function currentPriceList(db:Kysely<Schema>|Transaction<Schema>,id:
   if(!list) throw new Problem(409,'POS_PRICE_LIST_UNAVAILABLE','Bảng giá không còn hiệu lực.');
   return list;
 }
-type PickRow={productId:string;unitId:string;sku:string;name:string;unitName:string;factor:number;onHand:number;unitPriceVnd:string|null};
-export async function posItems(db:Kysely<Schema>,q:z.infer<typeof posItemQuery>) {
+type PickRow={productId:string;unitId:string;sku:string;name:string;unitName:string;factor:number;onHand:number;unitPriceVnd:string|null;primaryImageId:string|null;bookedQuantity:string|null};
+export async function posItems(db:Kysely<Schema>,q:z.infer<typeof posItemQuery>,includeDemand:boolean) {
   if(q.priceListId) await currentPriceList(db,q.priceListId);
   const warehouse=await db.selectFrom('warehouses').select('id').where('id','=',q.warehouseId).where('active','=',true).executeTakeFirst();
   if(!warehouse) throw new Problem(409,'POS_WAREHOUSE_REQUIRED','Kho đã ngừng hoạt động.');
-  const {rows}=await sql<PickRow>`select p.id as "productId",u.unit_id as "unitId",p.sku,p.name,n.name as "unitName",
-    u.factor,coalesce(b.on_hand,0)::int as "onHand",
-    coalesce(o.price_vnd,case when p.base_unit_id=u.unit_id then p.sale_price_vnd else u.sale_price_vnd end)::text as "unitPriceVnd"
+  const attributes=new Map<string,string[]>();
+  for(const value of q.attributeValue??[]){
+    const id=value.slice(0,36).toLowerCase();
+    attributes.set(id,[...(attributes.get(id)??[]),value.slice(37)]);
+  }
+  const attrPredicates=[...attributes].map(([id,values])=>sql`exists(select 1 from product_variant_values v where v.product_id=p.id and v.attribute_id=${id}::uuid and v.value=any(${values}::text[]))`);
+  const {rows:[result]}=await sql<{items:PickRow[];total:number}>`with recursive selected_categories as (
+    select id from categories where id=any(${q.categoryId??[]}::uuid[])
+    union
+    select c.id from categories c join selected_categories root on root.id=c.parent_id
+  ), eligible as (
+    select p.id as "productId",u.unit_id as "unitId",p.sku,p.name,n.name as "unitName",
+      u.factor,coalesce(b.on_hand,0)::int as "onHand",
+      coalesce(o.price_vnd,case when p.base_unit_id=u.unit_id then p.sale_price_vnd else u.sale_price_vnd end)::text as "unitPriceVnd"
     from products p join product_units u on u.product_id=p.id join units n on n.id=u.unit_id
     left join stock_balances b on b.product_id=p.id and b.warehouse_id=${q.warehouseId}
     left join sale_price_overrides o on o.product_id=p.id and o.unit_id=u.unit_id and o.price_list_id=${q.priceListId??null}
     where p.active and u.active and u.direct_sale
+      and ${q.categoryId?sql`p.category_id in (select id from selected_categories)`:sql`true`}
+      and ${attrPredicates.length?sql.join(attrPredicates,sql` and `):sql`true`}
       and ${q.q?sql`(${matches(sql`p.name`,q.q)} or ${matches(sql`p.sku`,q.q)} or p.barcode=${q.q})`:sql`true`}
-    order by p.name,p.sku,u.factor,u.unit_id limit 30`.execute(db);
-  return {items:rows};
+  ), paged as (
+    select * from eligible order by name,sku,factor,"unitId" limit ${q.pageSize} offset ${(q.page-1)*q.pageSize}
+  ) select (select count(*)::int from eligible) as total,
+    coalesce((select jsonb_agg(to_jsonb(paged)||jsonb_build_object('primaryImageId',img.id,'bookedQuantity',
+      ${includeDemand?sql`coalesce(demand.booked,0)::text`:sql`null::text`}) order by paged.name,paged.sku,paged.factor,paged."unitId")
+      from paged left join product_images img on img.product_id=paged."productId" and img.position=0 and img.ready
+      ${includeDemand?sql`left join lateral(select sum(l.quantity_base)::numeric booked from booking_lines l join bookings k on k.id=l.booking_id where l.product_id=paged."productId" and k.status='OPEN') demand on true`:sql``}), '[]'::jsonb) as items`.execute(db);
+  return {items:result!.items,total:result!.total,page:q.page,pageSize:q.pageSize};
 }
 export async function posCustomers(db:Kysely<Schema>,query:string) {
   if(!query) return {items:[]};
