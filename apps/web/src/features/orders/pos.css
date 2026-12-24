@@ -108,6 +108,9 @@
 .pos-notice { padding: var(--mya-space-2) var(--mya-space-3); border-radius: var(--mya-radius-control); background: var(--mya-color-posted-surface); color: var(--mya-color-posted-text); font-weight: 600; }
 .pos-summary, .pos-customer { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--mya-space-3); }
 .pos-customer { position: relative; gap: var(--mya-space-2); }
+.pos-customer-find { display: flex; flex-wrap: wrap; align-items: end; gap: var(--mya-space-2); }
+.pos-customer-find > .field { flex: 1 1 9rem; min-inline-size: 0; }
+.pos-customer-find > .button { flex: none; }
 .pos-people { border: 1px solid var(--mya-color-border); border-radius: var(--mya-radius-control); max-block-size: 14rem; overflow-y: auto; }
 .pos-people button { inline-size: 100%; min-block-size: var(--mya-size-control); padding: var(--mya-space-1) var(--mya-space-3); text-align: start; cursor: pointer; }
 .pos-people button:hover { background: var(--mya-color-selected); }

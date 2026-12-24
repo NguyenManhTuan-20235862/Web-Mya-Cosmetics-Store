@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { api, type components } from '@mya/api-client';
+import { CustomerEditor } from '../customers/CustomerEditor.js';
 import './booking-customer.css';
 
 type Customer = components['schemas']['CustomerDirectoryItem'];
@@ -19,12 +20,13 @@ export function BookingCustomerSummary({ customer, canViewCustomers, canReadCont
   </>;
 }
 
-export function BookingCustomerPicker({ accountId, canReadContact, selection, onChange, busy }: {
+export function BookingCustomerPicker({ accountId, canReadContact, selection, onChange, busy, canCreateCustomer=false }: {
   accountId: string; canReadContact: boolean; selection: BookingSelection | undefined;
-  onChange: (next: BookingSelection | undefined) => void; busy: boolean;
+  onChange: (next: BookingSelection | undefined) => void; busy: boolean; canCreateCustomer?: boolean;
 }) {
   const [search, setSearch] = useState('');
   const [term, setTerm] = useState('');
+  const [quickOpen,setQuickOpen] = useState(false);
   const customers = useQuery({
     queryKey: ['booking-customers', accountId, canReadContact, term],
     enabled: Boolean(term), gcTime: 0, retry: false,
@@ -84,7 +86,11 @@ export function BookingCustomerPicker({ accountId, canReadContact, selection, on
           onChange={event => { setSearch(event.target.value); setTerm(''); }} />
       </label>
       <button className="button secondary" disabled={busy || !search.trim() || customers.isFetching}>Tìm khách</button>
+      {canCreateCustomer && <button type="button" className="button secondary" disabled={busy} onClick={()=>setQuickOpen(true)}>Thêm khách</button>}
     </form>
+    {quickOpen && canCreateCustomer && <CustomerEditor quick canEditAddress={false}
+      initialQuery={term === search.trim() && customers.data?.length === 0 && !customers.isFetching ? term : ''}
+      onClose={()=>setQuickOpen(false)} onSaved={(_id, item)=>{setQuickOpen(false);setTerm('');setSearch('');onChange({customer:item});}} />}
     {term && (customers.isFetching ? <p role="status">Đang tìm khách hàng…</p> :
       customers.isError ? <p role="alert">{customers.error.message}</p> :
         customers.data?.length ? <ul aria-label="Khách đang hoạt động">

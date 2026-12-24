@@ -40,8 +40,8 @@ function amounts(booking: Booking) {
   return { gross, net };
 }
 
-export function BookingWorkspace({ accountId, canCreate, canCancel, canViewCustomers, canReadContact, canSnapshotPrint, canSettings, canExport }: {
-  accountId: string; canCreate: boolean; canCancel: boolean; canViewCustomers: boolean; canReadContact: boolean; canSnapshotPrint?: boolean; canSettings?:boolean; canExport?: boolean;
+export function BookingWorkspace({ accountId, canCreate, canCancel, canViewCustomers, canReadContact, canSnapshotPrint, canSettings, canExport, canCreateCustomer=false }: {
+  accountId: string; canCreate: boolean; canCancel: boolean; canViewCustomers: boolean; canReadContact: boolean; canSnapshotPrint?: boolean; canSettings?:boolean; canExport?: boolean; canCreateCustomer?: boolean;
 }) {
   const queryClient = useQueryClient();
   const cacheKey = ['bookings', accountId, canViewCustomers, canReadContact];
@@ -226,7 +226,7 @@ export function BookingWorkspace({ accountId, canCreate, canCancel, canViewCusto
       <section className="work-frame booking-side" aria-label="Thông tin phiếu đặt">
         <div className="booking-side-fields">
           {canViewCustomers ? <BookingCustomerPicker key={requestId} accountId={accountId} canReadContact={canReadContact}
-            selection={selection} onChange={setSelection} busy={put.isPending} /> : <p>Khách lẻ</p>}
+            selection={selection} onChange={setSelection} busy={put.isPending} canCreateCustomer={canCreateCustomer} /> : <p>Khách lẻ</p>}
           <form id={panel} className="work-form" onSubmit={event => { event.preventDefault(); if (canSave) submit({ type: 'draft' }); }}>
             <SellerSelect value={sellerId} change={setSellerId} disabled={put.isPending} />
             <DiscountControl disabled={put.isPending} label="Giảm giá toàn phiếu" rule={documentDiscount} onChange={setDocumentDiscount} />

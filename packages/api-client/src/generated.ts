@@ -1964,6 +1964,78 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/delivery/payment-options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lựa chọn nhận tiền trước khi giao
+         * @description shipment.create và invoice.payment.collect; không trả số dư, phiếu thu chi hoặc nợ.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Danh mục tài khoản nhận */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            accounts: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                /** @enum {string} */
+                                kind: "CASH" | "BANK";
+                                /** Format: uuid */
+                                warehouseId: string | null;
+                                isDefault: boolean;
+                                active: boolean;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Chưa đăng nhập */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Thiếu quyền */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Module tắt */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/shipments/{id}/transitions": {
         parameters: {
             query?: never;
@@ -4015,7 +4087,7 @@ export interface paths {
         put?: never;
         /**
          * Tìm kiếm danh sách khách hàng
-         * @description Chỉ đọc; kiểm Origin và customer.view. Chỉ tìm theo điện thoại và trả primaryPhone khi có customer.sensitive.view. Ngày lọc theo Việt Nam; không truyền từ khóa trong URL. Email cần customer.sensitive.view. Mã hóa đơn theo quyền xem hóa đơn; hóa đơn giao hàng chỉ Admin. Khoảng nợ bao gồm hai mút, chỉ Admin khi bật sales; nợ chưa đối soát là null, không phải 0.
+         * @description Chỉ đọc; kiểm Origin và customer.view. Chỉ tìm theo điện thoại và trả primaryPhone khi có customer.sensitive.view. Số điện thoại đầy đủ khớp thêm số chuẩn hóa (ví dụ 0 và +84) như kiểm tra trùng số. Ngày lọc theo Việt Nam; không truyền từ khóa trong URL. Email cần customer.sensitive.view. Mã hóa đơn theo quyền xem hóa đơn; hóa đơn giao hàng chỉ Admin. Khoảng nợ bao gồm hai mút, chỉ Admin khi bật sales; nợ chưa đối soát là null, không phải 0.
          */
         post: {
             parameters: {
@@ -13502,78 +13574,6 @@ export interface paths {
          * @description Store 157; server-to-server only; disabled unless explicitly configured in runtime and database. Read-only consistent manifest for nightly reconciliation; never repair automatically.
          */
         get: operations["originReconciliation"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/delivery/payment-options": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Lựa chọn nhận tiền trước khi giao
-         * @description shipment.create và invoice.payment.collect; không trả số dư, phiếu thu chi hoặc nợ.
-         */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Danh mục tài khoản nhận */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            accounts: {
-                                /** Format: uuid */
-                                id: string;
-                                name: string;
-                                /** @enum {string} */
-                                kind: "CASH" | "BANK";
-                                /** Format: uuid */
-                                warehouseId: string | null;
-                                isDefault: boolean;
-                                active: boolean;
-                            }[];
-                        };
-                    };
-                };
-                /** @description Chưa đăng nhập */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Thiếu quyền */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-                /** @description Module tắt */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-            };
-        };
         put?: never;
         post?: never;
         delete?: never;
