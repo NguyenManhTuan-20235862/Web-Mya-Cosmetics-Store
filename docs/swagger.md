@@ -193,3 +193,13 @@ Thay UUID bằng ID của hàng đang hoạt động trong database thử. Mỗi
 ## Store-Origin (157 runtime; 156.2 contract)
 
 The eight /api/v1/integration/origin paths have x-implementation-status: implemented. Runtime access requires both the environment flag and enabled integration settings/client; these are off by default. Their OAuth2 client_credentials scheme is separate from browser sessions; the example.invalid token URL is a placeholder for environment-specific Keycloak configuration. Do not use the browser client or expose a client secret. See [ARC-07](progress/arc-07-origin-draft.md) and ADR 0016.
+
+
+## Quyền giao hàng và nhận trả (165.1)
+
+- `shipment.view`: đọc vận đơn, bộ lọc, hóa đơn giao trong phạm vi do mình lập/được phân công; `shipment.view.others` mở rộng phạm vi. Ngoài phạm vi trả 404.
+- `shipment.create`: lập hóa đơn giao; giữ giảm đã chốt khi chuyển phiếu đặt; Staff không được nhập giảm giá mới.
+- `GET /api/v1/delivery/payment-options`: cần `shipment.create` và `invoice.payment.collect`; chỉ trả ID/tên/loại và thông tin chọn tài khoản nhận, không trả số dư hoặc phiếu thu chi. Thu trước cần quyền thu tiền.
+- `shipment.process`: chuyển trạng thái và nhận chuyển hoàn. Nhận trả tại quầy và hàng đã giao cần `sales_return.create`, xem cần `sales_return.view` và phạm vi hóa đơn tương ứng. Bộ lọc `pendingRefund=true` thể hiện phần còn phải hoàn.
+- In hóa đơn giao, vận đơn, phiếu trả cần `invoice.print` và quyền xem chứng từ nguồn. Mỗi lần tải lại kiểm quyền; Staff không nhận dữ liệu giá vốn, quỹ/phiếu thu chi hoặc khoản hãng nợ từ API danh sách/chi tiết.
+- COD, ghi hãng nợ, hoàn tiền, hủy đơn giao, phân phụ trách, sửa người bán, thiết lập/tổng quan và xuất vận đơn/phiếu trả vẫn Admin-only.
