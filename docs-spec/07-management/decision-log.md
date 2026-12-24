@@ -726,3 +726,15 @@ Chủ shop chốt cho [C13 của SCR-PRODUCT-001](../02-screen-specs/hang-hoa/da
 - Ô trống không ghi giá riêng và không xóa giá đã lưu; nhập 0 là đặt giá 0.
 - **Xong** chỉ giữ nháp trong form. Lưu hàng hóa mới ghi giá phụ cùng thay đổi của SKU.
 - Không sửa Bảng giá chung, giá website, giá vốn hay tồn. Quản trị toàn màn Thiết lập giá, công thức, áp dụng tại quầy và các mục Pending khác không thuộc đợt nối C13.
+
+## Quyền Staff giao hàng, trả hàng và thêm khách nhanh — 24/12/2026
+
+Chủ dự án chốt kế hoạch chặng 165. Chi tiết: [ADR 0022](../../docs/adr/0022-stage-165-staff-delivery-returns.md).
+
+| Mã | Nội dung |
+| --- | --- |
+| DEC-165-001 | Staff giao và nhận trả theo sáu quyền riêng, mặc định không cấp; kiểm API và phạm vi chứng từ |
+| DEC-165-002 | Staff không bán thiếu, không giảm giá đơn giao trực tiếp; COD được phép, giữ giảm giá phiếu đặt nguồn; thu trước cần quyền thu tiền |
+| DEC-165-003 | COD, hãng nợ, hoàn tiền, hủy hóa đơn giao, phân phụ trách, sửa người bán, thiết lập/tổng quan, xuất file và Sổ quỹ vẫn chỉ Admin |
+| DEC-165-004 | Thêm khách nhanh dùng form/API hiện có, cần customer.create, giữ giỏ và chống lưu lặp |
+| DEC-165-005 | Không hóa đơn điện tử |
