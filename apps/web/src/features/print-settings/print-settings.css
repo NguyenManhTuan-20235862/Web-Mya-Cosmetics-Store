@@ -1,1 +1,7 @@
-.print-settings-layout article{min-width:0}.print-settings-filters{display:flex;align-items:end;flex-wrap:wrap;gap:12px;margin:16px 0}.print-settings-preview{width:100%;min-height:580px;border:1px solid var(--line,#d1d5db);background:white}.print-settings-filters .field{min-width:140px;max-width:100%}
+.print-settings-layout > article { min-inline-size: 0; }
+.print-settings-filters { display: flex; flex-wrap: wrap; align-items: end; gap: var(--mya-space-3); margin-block: var(--mya-space-4); }
+.print-settings-filters > .field { flex: 0 1 14rem; min-inline-size: min(9rem, 100%); }
+.print-settings-preview { display: block; inline-size: 100%; block-size: max(36rem, 70dvh); margin-block-start: var(--mya-space-2); border: 1px solid var(--mya-color-border); border-radius: var(--mya-radius-control); background: var(--mya-color-surface); }
+@media (width < 48rem) {
+  .print-settings-filters > * { flex: 1 1 100%; }
+}
