@@ -1,3 +1,4 @@
+import { SalesListPreferencesController } from './controllers/sales-list-preferences.controller.js';
 import { AuditController } from './controllers/audit.controller.js';
 import { DashboardController } from './controllers/dashboard.controller.js';
 import { ReportsController } from './controllers/reports.controller.js';
@@ -39,6 +40,7 @@ export const controllers = [
   ReportsController,
   CashbookController,
   SalesController,
+  SalesListPreferencesController,
   DeliveryController,
   HealthController,
   IdentityController,
