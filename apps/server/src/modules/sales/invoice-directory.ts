@@ -21,7 +21,7 @@ const invoiceFilters=z.strictObject({
   paymentMethods:many(z.enum(['CASH','BANK'])),priceListId:priceId.optional(),priceListIds:many(priceId),
   starred:boolParam,note:term,...dateFields,
 });
-export const invoiceQuery=invoiceFilters.extend(pageFields).refine(validDates);
+export const invoiceQuery=invoiceFilters.extend({...pageFields,receivableTotal:boolParam}).refine(validDates);
 export const invoiceExportInput=z.discriminatedUnion('scope',[
   z.strictObject({format:exportFormat,scope:z.literal('selected'),ids:selectedIds,filters:invoiceFilters.refine(validDates)}),
   z.strictObject({format:exportFormat,scope:z.literal('filtered'),filters:invoiceFilters.refine(validDates)}),
@@ -177,7 +177,7 @@ function filtersWhere(q:InvoiceFilters,access:InvoiceDirectoryAccess,ids?:readon
 const posReceivable=sql`(d.amount_vnd-coalesce((select sum(p.debt_offset_vnd) from sales_pos_return_postings p join sales_pos_returns r on r.id=p.return_id where r.invoice_id=i.id),0)
           -coalesce((select sum(a.amount_vnd) from customer_debt_allocations a where a.invoice_id=i.id
             and not exists(select 1 from customer_debt_receipt_reversals v where v.receipt_id=a.receipt_id)),0))::text`;
-/** Còn phải thu của đúng các hóa đơn trong trang. Chưa đối chiếu được, đã hủy hoặc không phải Admin thì là null. */
+/** Còn phải thu của từng hóa đơn trong trang hoặc trong tệp xuất. Chưa đối chiếu được, đã hủy hoặc không phải Admin thì là null. */
 async function pageReceivables(trx:Transaction<Schema>,rows:Head[],access:InvoiceDirectoryAccess) {
   const found=new Map<string,string>();
   if(!access.allowDelivery)return found;
@@ -199,12 +199,35 @@ async function pageReceivables(trx:Transaction<Schema>,rows:Head[],access:Invoic
   }
   return found;
 }
+type ReceivableKeys={debtIds:string[]|null;shipmentIds:string[]|null;unverified:number};
+/** Gom khóa để cộng còn phải thu trên cả bộ lọc, đọc cùng lượt với các tổng khác. */
+const receivableKeys=sql`array_agg(d.id) filter(where d.source_kind='POS' and exists(select 1 from sales_pos_receivables x where x.invoice_id=d.id)) as "debtIds",
+      array_agg(d.shipment_id) filter(where d.source_kind='DELIVERY' and d.status<>'CANCELLED' and d.shipment_id is not null) as "shipmentIds",
+      (count(*) filter(where d.status<>'CANCELLED' and case when d.source_kind='POS'
+        then coalesce(d.paid_vnd<d.total_vnd,true) and not exists(select 1 from sales_pos_receivables x where x.invoice_id=d.id)
+        else d.shipment_id is null end))::int as unverified`;
+/** Cùng quy tắc với pageReceivables. Chỉ cần một hóa đơn chưa đối chiếu được thì tổng là null, không cộng thiếu. */
+async function totalReceivable(trx:Transaction<Schema>,keys:ReceivableKeys,access:InvoiceDirectoryAccess) {
+  if(!access.allowDelivery||keys.unverified>0)return null;
+  const shipments=keys.shipmentIds??[],proofs=await deliveryFinancialProofs(trx,shipments);
+  if(proofs.size!==shipments.length)return null;
+  let total=0n;
+  for(const proof of proofs.values())total+=proof.debt;
+  if(keys.debtIds?.length){
+    const {rows:[pos]}=await sql<{amount:string}>`select coalesce(sum(x.amount::numeric),0)::text amount from (select ${posReceivable} as amount
+      from sales_pos_invoices i join sales_pos_receivables d on d.invoice_id=i.id where i.id=any(${keys.debtIds}::uuid[])) x`.execute(trx);
+    total+=BigInt(pos!.amount);
+  }
+  return String(total);
+}
 const dto=(r:Head)=>({...r,completedAt:r.completedAt.toISOString()});
 export function listInvoices(db:Kysely<Schema>,q:z.infer<typeof invoiceQuery>,access:InvoiceDirectoryAccess) {
   return db.transaction().setIsolationLevel('repeatable read').setAccessMode('read only').execute(async trx=>{
     // EXPLAIN on 40k invoices showed 666ms of JIT compilation alone for an
     // interactive total query. Avoid that cost in this transaction only.
     await sql`set local jit=off`.execute(trx);
+    // Đối chiếu từng vận đơn trên cả bộ lọc tốn thời gian: chỉ tính khi màn hình đang hiện cột này.
+    const wantsReceivable=q.receivableTotal===true;
     const matched=await collectMatchingLines(trx,access,q.product);
     const where=filtersWhere(q,access),needed={...filterFacts(q),...(matched?{matched}:{})};
     // Choose the page first, then resolve payments, links and line sums for those rows only.
@@ -213,7 +236,7 @@ export function listInvoices(db:Kysely<Schema>,q:z.infer<typeof invoiceQuery>,ac
     const {rows:heads}=keys.length?await sql<Head>`select ${head(access)} ${directorySource(access,{...allFacts,ids:keys.map(k=>k.id)})}`.execute(trx):{rows:[]};
     const rows=keys.map(k=>heads.find(h=>h.id===k.id&&h.sourceKind===k.sourceKind)!);
     const source=directorySource(access,{...needed,payments:needed.payments||access.allowDelivery,gross:true});
-    const {rows:[count]}=await sql<Totals>`${matchingLines(access,q.product,matched)} select count(*)::int as total,
+    const {rows:[count]}=await sql<Totals&Partial<ReceivableKeys>>`${matchingLines(access,q.product,matched)} select count(*)::int as total,
       coalesce(sum(d.total_vnd) filter(where d.status<>'CANCELLED'),0)::text as "totalVnd",
       coalesce(sum(d.goods_vnd) filter(where d.status<>'CANCELLED'),0)::text as "goodsVnd",
       coalesce(sum(d.shipping_vnd) filter(where d.status<>'CANCELLED'),0)::text as "shippingVnd",
@@ -223,27 +246,29 @@ export function listInvoices(db:Kysely<Schema>,q:z.infer<typeof invoiceQuery>,ac
         else coalesce(sum(d.gross_vnd-d.goods_vnd) filter(where d.status<>'CANCELLED'),0)::text end as "discountVnd",
       case when not ${access.allowDelivery} or count(*) filter(where d.status<>'CANCELLED' and d.paid_vnd is null)>0 then null
         else coalesce(sum(d.paid_vnd) filter(where d.status<>'CANCELLED'),0)::text end as "paidVnd"
+      ${wantsReceivable?sql`,${receivableKeys}`:sql``}
       ${source} ${where}`.execute(trx);
-    const {total,...totals}=count!;
+    const {total,debtIds,shipmentIds,unverified,...totals}=count!;
     const receivables=await pageReceivables(trx,rows,access);
-    return {items:rows.map(r=>({...dto(r),receivableVnd:receivables.get(r.id)??null})),total,totals,page:q.page,pageSize:q.pageSize};
+    const owed=wantsReceivable?{receivableVnd:await totalReceivable(trx,{debtIds:debtIds??null,shipmentIds:shipmentIds??null,unverified:unverified??0},access)}:{};
+    return {items:rows.map(r=>({...dto(r),receivableVnd:receivables.get(r.id)??null})),total,totals:{...totals,...owed},page:q.page,pageSize:q.pageSize};
   });
 }
 export async function exportInvoices(db:Kysely<Schema>,input:z.infer<typeof invoiceExportInput>,access:InvoiceDirectoryAccess) {
-  const rows=await db.transaction().setIsolationLevel('repeatable read').setAccessMode('read only').execute(async trx=>{
+  const {rows,receivables}=await db.transaction().setIsolationLevel('repeatable read').setAccessMode('read only').execute(async trx=>{
     const matched=await collectMatchingLines(trx,access,input.filters.product);
     const where=filtersWhere(input.filters,access,input.scope==='selected'?input.ids:undefined);
     const {rows}=await sql<Head>`${matchingLines(access,input.filters.product,matched)} select ${head(access)} ${directorySource(access,{...allFacts,...(matched?{matched}:{}),...(input.scope==='selected'?{ids:input.ids}:{})})} ${where}
       order by d.recorded_at desc,d.id desc,d.source_kind limit ${exportLimit+1}`.execute(trx);
     if(rows.length>exportLimit)throw new Problem(422,'EXPORT_LIMIT','Tối đa 50.000 dòng; hãy thu hẹp bộ lọc.');
     if(input.scope==='selected'&&rows.length!==input.ids.length)throw new Problem(409,'INVOICE_SELECTION_CHANGED','Danh sách chọn đã thay đổi hoặc không được phép xem.');
-    return rows;
+    return {rows,receivables:await pageReceivables(trx,rows,access)};
   });
   const file=await renderTableExport(input.format,['Mã hóa đơn','Nguồn','Trạng thái','Ghi nhận','Mã khách','Khách hàng','Người bán','Người tạo',
-    'Tiền hàng trước giảm VND','Giảm giá VND','Tiền hàng VND','Phí giao VND','Tổng tiền VND',...(access.allowDelivery?['Đã thu theo chứng từ VND']:[]),'Bảng giá',...(access.bookingLink?['Mã phiếu đặt']:[]),...(access.allowNote?['Ghi chú']:[])],
+    'Tiền hàng trước giảm VND','Giảm giá VND','Tiền hàng VND','Phí giao VND','Tổng tiền VND',...(access.allowDelivery?['Đã thu theo chứng từ VND','Còn phải thu VND']:[]),'Bảng giá',...(access.bookingLink?['Mã phiếu đặt']:[]),...(access.allowNote?['Ghi chú']:[])],
     rows.map(r=>[r.code,sourceLabels[r.sourceKind],statusLabels[r.status],r.completedAt,r.customerCode,r.customerName,r.sellerName,r.createdByName,
-      r.grossVnd,r.discountVnd,r.goodsVnd,r.shippingVnd,r.totalVnd,...(access.allowDelivery?[r.paidVnd]:[]),r.priceListName,...(access.bookingLink?[r.bookingCode]:[]),...(access.allowNote?[r.note]:[])]),
-    'Hóa đơn',{textColumns:[0,4,...(access.bookingLink?[access.allowDelivery?15:14]:[])],decimalAmountColumns:[8,9,10,11,12,...(access.allowDelivery?[13]:[])],numericCsv:true});
+      r.grossVnd,r.discountVnd,r.goodsVnd,r.shippingVnd,r.totalVnd,...(access.allowDelivery?[r.paidVnd,receivables.get(r.id)??null]:[]),r.priceListName,...(access.bookingLink?[r.bookingCode]:[]),...(access.allowNote?[r.note]:[])]),
+    'Hóa đơn',{textColumns:[0,4,...(access.bookingLink?[access.allowDelivery?16:14]:[])],decimalAmountColumns:[8,9,10,11,12,...(access.allowDelivery?[13,14]:[])],numericCsv:true});
   await db.insertInto('audit_logs').values({actor_id:access.actorId,entity_id:'00000000-0000-4000-8000-000000000104',action:'sales.invoice_export',
     details:JSON.stringify({format:input.format,scope:input.scope,count:rows.length})}).execute();
   return {...file,name:'HoaDon.'+input.format};

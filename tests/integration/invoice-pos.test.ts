@@ -304,6 +304,9 @@ it('separates same-invoice debt offsets from confirmed partial refunds against o
   expect((await call('GET','/invoices/'+invoice.id)).json().receivableVnd).toBe('0');
   const listed=(await call('GET','/invoices?pageSize=100')).json().items as {id:string;receivableVnd:string|null}[];
   expect([unrelated.id,invoice.id].map(id=>listed.find(x=>x.id===id)?.receivableVnd)).toEqual(['10000','0']);
+  const all=(await call('GET','/invoices?receivableTotal=true&pageSize=100')).json(),known=listed.filter(x=>x.receivableVnd!==null);
+  expect(known).toHaveLength(all.total);
+  expect(all.totals.receivableVnd).toBe(String(known.reduce((sum,x)=>sum+BigInt(x.receivableVnd!),0n)));
   const url='/sales-returns/'+result.id;
   expect((await call('GET',url)).json()).toMatchObject({paidRefundVnd:'0',payments:[]});
   const options=async()=>(await call('GET',url+'/refund-options')).json();
