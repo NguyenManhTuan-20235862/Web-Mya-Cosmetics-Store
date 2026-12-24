@@ -23,4 +23,3 @@ export async function deliveryFinancialProof(trx:Transaction<Schema>,shipmentId:
   if(carrierDebt>BigInt(invoice.carrierShortfall))throw bad();
   return {debt:debt-carrierDebt,carrierDebt,sources,invoice};
 }
-
