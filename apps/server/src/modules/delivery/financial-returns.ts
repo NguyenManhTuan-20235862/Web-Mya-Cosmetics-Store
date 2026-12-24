@@ -54,7 +54,7 @@ export const deliveredReturnInput=z.strictObject({requestId:uuid,reason:textValu
     .refine(xs=>new Set(xs.map(x=>x.invoiceLineId)).size===xs.length)});
 type Input=z.infer<typeof deliveredReturnInput>;
 type Line={id:string;sku:string;name:string;unitName:string;productId:string;factor:number;quantity:number;quantityBase:number;netVnd:string;movementId:string;cost:string|null;returned:string;returnedBase:string};
-async function returnedSource(trx:DB,id:string) {
+export async function returnedSource(trx:DB,id:string) {
   const {rows:[header]}=await sql<{invoiceId:string;warehouseId:string;goods:string;state:string;status:string}>`select s.invoice_id as "invoiceId",i.warehouse_id as "warehouseId",i.goods_vnd::text as goods,s.state,i.status from shipments s join delivery_invoices i on i.id=s.invoice_id where s.id=${id}`.execute(trx);
   if(!header||header.state!=='DELIVERED'||header.status!=='COMPLETED')throw bad();
   const {rows}=await sql<Line>`select l.id,l.sku,l.name,l.unit_name as "unitName",l.product_id as "productId",l.factor,l.quantity,l.quantity_base as "quantityBase",

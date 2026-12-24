@@ -1,3 +1,4 @@
+import {bumpMetadata} from '../document-metadata/store.js';
 import {sql,type Kysely,type Transaction} from 'kysely';
 import {z} from 'zod';
 import type {Schema} from '../../platform/db.js';
@@ -49,6 +50,11 @@ export async function changeSeller(db:Kysely<Schema>,actor:string,kind:'booking'
    await sql`update ${sql.table(table)} set seller_employee_id=${seller.employeeId},seller_user_id=${seller.userId},seller_name=${seller.name}
      ${kind==='booking'?sql`,version=version+1`:sql``} where id=${id}`.execute(trx);
    if(kind==='delivery')await sql`update shipments set version=version+1 where invoice_id=${id}`.execute(trx);
+   if(kind==='invoice'||kind==='delivery')await bumpMetadata(trx,'INVOICE',id);
+   if(kind==='delivery'){
+     const {rows:[shipment]}=await sql<{id:string}>`select id from shipments where invoice_id=${id}`.execute(trx);
+     if(shipment)await bumpMetadata(trx,'SHIPMENT',shipment.id);
+   }
    const result={sellerId:input.sellerId,sellerName:seller.name};
    await trx.insertInto('audit_logs').values({actor_id:actor,entity_id:id,action:kind+'.seller_changed',details:JSON.stringify({before:previous,after:result,reason:input.reason})}).execute();
    return result;
