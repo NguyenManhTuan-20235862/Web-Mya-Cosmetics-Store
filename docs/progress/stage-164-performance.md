@@ -77,3 +77,46 @@ Bốn trường hợp chưa có đủ 30 lượt trong lần này: Tổng quan g
 
 - HTTP báo cáo cả năm 422 INVALID_INPUT (contract 31 ngày). Hai reader SALES_TIME và SALES_GROSS_PROFIT một năm chạy nội bộ đều timeout SQLSTATE 57014; export 200, 5.514.113 bytes, 7.210ms; POS 30/30 HTTP200, trùng ít nhất một tải 30/30, cả ba 16/30, p95 **1.411,37ms** (chưa đạt 1s).
 - Hai report HTTP 31 ngày dưới tải trả 500 (15.924ms/16.856ms wall), export200 cùng kích thước 2.482ms; POS 30/30 HTTP200, trùng tải 30/30, cả ba 7/30, p95 670,81ms. **Cả kịch bản chưa đạt vì report lỗi**, không suy ra đạt chỉ từ POS. Parser dòng CSV lần đầu sai escape, không dùng số “1 dòng”; cần xác minh export 50k thực bằng parser sửa. DSN bình thường, limiter 5s riêng subprocess bank ban đầu không áp dụng vào báo cáo. Reader production tự đặt statement_timeout 8s.
+
+## Kết quả sau các tối ưu bổ sung (quiet window, không dừng dev)
+
+Mỗi dòng dưới là 30 lượt, cùng bộ dữ liệu. Các ca có baseline lần chạy rộng đều khớp SHA và số dòng. 3 ca mới không có SHA trước: Staff có kết quả, creator+product, tổng quan giao. Hai ca danh sách vẫn vượt 500ms; không đánh dấu TEST-08 đạt toàn bộ.
+
+| Ca | p95 lần rộng | p95 cuối (ms) |
+|---|---:|---:|
+| Invoice accent | 173.77 | 38.42 |
+| Invoice folded | 267.23 | 37.11 |
+| Invoice broad product | 706.21 | **580.92** |
+| Invoice literal wildcard | 643.54 | 165.78 |
+| Invoice Staff không khớp | 88.38 | 18.78 |
+| Invoice Staff khớp | — | 19.90 |
+| Invoice nhiều creator + product | — | 37.97 |
+| Invoice payment | 1208.59 | 294.77 |
+| Invoice customer | 914.11 | 429.67 |
+| Return broad product | 1486.14 | 286.69 |
+| Delivery overview | — | 14.87 |
+| Cash deep | 749.77 | **544.95** |
+| Cash note | 528.58 | 253.80 |
+| Customer deep | 10535.99 | 58.58 |
+| Customer debt range | 10636.82 | 453.67 |
+
+Invoice: probe giới hạn 1.001 ID/nguồn, dùng danh sách nhỏ để giới hạn aggregate theo nguồn; broad fallback, không áp giới hạn kết quả hoặc tổng tài chính. Customer deep chọn ID trang trước khi chiếu nợ khi lọc/sort không phụ thuộc nợ; customer debt range rộng dùng cùng event builder và 4 điều kiện kiểm chứng ledger dạng set-based; kết quả scalar và grouped của **5.000/5.000 khách khớp, 0 sai**, 3.146,85ms cho phép đối chiếu toàn bộ. Giá trị null/âm/0 và phạm vi Staff được giữ. Regression 7 suite, 32/32 PASS. Các kết quả cũ chưa được đo lại trên commit cuối không phải bằng chứng full-run trên head cuối.
+
+### Báo cáo sau migration 112
+
+EXPLAIN trước sửa (diagnostic 30s, không phải API) cho SALES_TIME lặp Seq Scan cashbook 3.452 lần, 13.639ms riêng node; API thật vẫn giới hạn 8s và trả 500. Index partial FK phiếu trả giao, lọc nhánh nguồn tại lateral và JIT tắt cục bộ, không đổi công thức. Diagnostic toàn bộ 3.452 dòng SHA khớp tuyệt đối trước/sau cho cả SALES_TIME (14.564,79 → 319,70ms) và GROSS_PROFIT (17.310,45 → 383,57ms). API thật sau sửa, 30 lượt:
+
+| Báo cáo | Khoảng | Số dòng | p95 ms |
+|---|---|---:|---:|
+| SALES_TIME | 31 ngày | 3452 | 380.45 |
+| SALES_GROSS_PROFIT | 31 ngày | 3452 | 394.96 |
+| SALES_RETURNS | 31 ngày | 164 | 168.45 |
+| DAILY_GOODS | 7 ngày | 805 | 62.91 |
+
+DAILY_GOODS 31 ngày vượt cap 1.000 SKU vẫn 422 theo contract, không nới hạn mức. SALES_RETURNS khớp digest trước đó; 2 báo cáo timeout trước không có digest API baseline, chỉ đối chiếu raw reader nêu trên. 5 suite regression report/migration, 11/11 PASS (index partial down/up không đổi dòng ledger).
+
+### Tải đồng thời sau sửa báo cáo
+
+- Annual: API 422 đúng giới hạn 31 ngày; reader cả năm vẫn timeout. Export HTTP200 **50.000 dòng dữ liệu** (5.822.144 bytes, 2.317,59ms); 30/30 POS HTTP200, p95 197,03ms (30 trùng ít nhất một tải, 7 trùng cả ba). Không tính đạt scenario cả năm.
+- 31 ngày hợp lệ: trong lần đo ban đầu sau 112, cả hai report HTTP201 (3.452 dòng) và export HTTP200 50.000 dòng; chỉ 4 checkout bắt đầu khi cả ba tải active, nên không dùng mẫu đó kết luận p95.
+- Wave đo lại trên bản sao DB mới, warm-up POS HTTP200 205,75ms, **6 wave x hai report + CSV**, cả 12 report HTTP201, mỗi bản 3.452 dòng; 6 CSV HTTP200, mỗi file 50.000 dòng. **30/30** POS HTTP200 và **30/30** bắt đầu khi cả ba request đang active, p95 **2.144,56ms**, max 2.660,02ms. Report theo wave: SALES_TIME 423–746ms, GROSS_PROFIT 474–3.145ms, export 2.301–3.206ms. **Chưa đạt mốc POS dưới 1s**; không kết luận TEST-08 hoàn tất. Checkout nối tiếp, mỗi lượt đợi lượt trước xong, không chạy song song nhiều quầy. Đây là thực nghiệm local qua HTTP inject và PostgreSQL, không có đo mạng/TLS production.

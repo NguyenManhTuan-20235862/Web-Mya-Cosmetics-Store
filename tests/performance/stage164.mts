@@ -88,7 +88,10 @@ try{
       const query=db.getExecutor().compileQuery(args.node,args.queryId);
       if(query.sql.includes('count(*)')&&(query.sql.includes('sales_pos_invoice_lines')||query.sql.includes('sales_pos_returns')))compiled=query;
       if(query.sql.includes('select d.seller_id')&&query.sql.includes('sales_pos_returns')&&query.sql.includes('limit'))compiledPage=query;
-      if(query.sql.includes('with events as materialized')&&query.sql.includes('cost_totals as'))reportQuery=query;
+      if(query.sql.includes('with events as materialized')&&query.sql.includes('cost_totals as')){
+        reportQuery=query;
+        if(mode==='report-diagnose'&&process.argv.includes('--diagnostic-result'))throw Error('CAPTURE_REPORT_QUERY');
+      }
       return args.node;
     },
     async transformResult(args){return args.result;},
@@ -170,15 +173,25 @@ try{
     console.log('DEBT_PROOF '+JSON.stringify({...proof.rows[0],ms:+(performance.now()-start).toFixed(2)}));
   }
   if(mode==='report-diagnose'){
-    for(const kind of ['SALES_TIME','SALES_GROSS_PROFIT'] as const){
+    for(const kind of (['SALES_TIME','SALES_GROSS_PROFIT'] as const).filter(kind=>!option('--diagnose-kind')||kind===option('--diagnose-kind'))){
       const start=performance.now();reportQuery=undefined;
       try{
         const result=await readSalesReport(traced,{id:actorId('admin'),role:'ADMIN'},{report:kind,from:'2026-06-01',to:'2026-06-30'},new Date());
         console.log('REPORT_READER '+JSON.stringify({kind,rows:result.rows.length,ms:+(performance.now()-start).toFixed(2)}));
       }catch(error){
-        console.log('REPORT_READER_ERROR '+JSON.stringify({kind,sqlstate:(error as {code?:string}).code??'unknown',ms:+(performance.now()-start).toFixed(2)}));
+        if(error instanceof Error&&error.message==='CAPTURE_REPORT_QUERY')console.log('REPORT_QUERY_CAPTURED '+kind);
+        else console.log('REPORT_READER_ERROR '+JSON.stringify({kind,sqlstate:(error as {code?:string}).code??'unknown',ms:+(performance.now()-start).toFixed(2)}));
       }
       const query=reportQuery as Query|undefined;
+      if(query&&process.argv.includes('--diagnostic-result')){
+        const start=performance.now();
+        const result=await db.transaction().setAccessMode('read only').execute(async trx=>{
+          await sql`set local statement_timeout='30s'`.execute(trx);await sql`set local jit=off`.execute(trx);
+          return trx.executeQuery<{id:string;kind:string;code:string}>(query);
+        });
+        const ordered=[...result.rows].sort((a,b)=>a.id.localeCompare(b.id)||a.kind.localeCompare(b.kind)||a.code.localeCompare(b.code));
+        console.log('REPORT_DIAGNOSE_RESULT '+JSON.stringify({kind,rows:ordered.length,digest:hash(ordered),ms:+(performance.now()-start).toFixed(2)}));
+      }
       if(query&&process.argv.includes('--diagnostic-explain')){
         try{
           const result=await db.transaction().setAccessMode('read only').execute(async trx=>{
@@ -187,11 +200,66 @@ try{
             await sql`set local jit=off`.execute(trx);
             return trx.executeQuery<{'QUERY PLAN':unknown}>({...query,sql:'EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON) '+query.sql});
           });
-          const plan=(result.rows[0]?.['QUERY PLAN'] as { 'Execution Time':number;'Planning Time':number;JIT?:unknown }[])[0]!;
-          console.log('REPORT_DIAGNOSE '+JSON.stringify({kind,executionMs:plan['Execution Time'],planningMs:plan['Planning Time'],jit:plan.JIT}));
+          type Node={'Node Type':string;'Actual Total Time':number;'Actual Loops':number;'Actual Rows':number;'Plan Rows':number;'Subplan Name'?:string;'Relation Name'?:string;'Index Name'?:string;Plans?:Node[]};
+          const plan=(result.rows[0]?.['QUERY PLAN'] as { Plan:Node;'Execution Time':number;'Planning Time':number;JIT?:unknown }[])[0]!;
+          const walk=(node:Node):{type:string;relation?:string;subplan?:string;index?:string;time:number;loops:number;rows:number;estimate:number}[]=>[
+            {type:node['Node Type'],relation:node['Relation Name'],subplan:node['Subplan Name'],index:node['Index Name'],time:+(node['Actual Total Time']*node['Actual Loops']).toFixed(2),loops:node['Actual Loops'],rows:node['Actual Rows'],estimate:node['Plan Rows']},
+            ...(node.Plans??[]).flatMap(walk)];
+          console.log('REPORT_DIAGNOSE '+JSON.stringify({kind,executionMs:plan['Execution Time'],planningMs:plan['Planning Time'],jit:plan.JIT,hot:walk(plan.Plan).sort((a,b)=>b.time-a.time).slice(0,18)}));
         }catch(error){console.log('REPORT_DIAGNOSE_ERROR '+JSON.stringify({kind,sqlstate:(error as {code?:string}).code??'unknown'}));}
       }
     }
+  }
+  if(mode==='supported-load'){
+    // Report/CSV work now finishes quickly; repeat waves rather than report a p95
+    // from the four checkouts that happened to overlap one short run.
+    let nextSku=1;
+    const checkout=async()=>{
+      const response=await app!.inject({method:'POST',url:'/api/v1/pos/checkout',headers:{cookie:cookies.admin!,origin},payload:{
+        requestId:randomUUID(),warehouseId:actorId('warehouse'),confirmed:true,expectedTotalVnd:'10000',cashTenderVnd:'10000',bankVnd:'0',
+        lines:[{productId:actorId('sku'+nextSku++),unitId:actorId('unit'),quantity:1,expectedFactor:1,expectedUnitPriceVnd:'10000'}]}});
+      return response;
+    };
+    const warmAt=performance.now(),warm=await checkout();
+    equal(warm.statusCode,200,'warm-up POS failed');
+    console.log('LOAD_WARMUP '+JSON.stringify({status:warm.statusCode,ms:+(performance.now()-warmAt).toFixed(2)}));
+    const samples:{ms:number;active:number;status:number}[]=[],allThree:number[]=[],waves:unknown[]=[];
+    for(let wave=1;wave<=30&&allThree.length<30;wave++){
+      const active=new Set(['sales','gross','export']);
+      const task=async(name:string,fn:()=>Promise<object>)=>{
+        const start=performance.now();
+        try{const result=await fn();return {name,ms:+(performance.now()-start).toFixed(2),...result};}
+        finally{active.delete(name);}
+      };
+      const report=async(kind:'SALES_TIME'|'SALES_GROSS_PROFIT')=>{
+        const res=await app!.inject({method:'POST',url:'/api/v1/reports/snapshots',headers:{cookie:cookies.admin!,origin},
+          payload:{report:kind,from:'2026-06-01',to:'2026-06-30'}});
+        return {status:res.statusCode,rows:res.statusCode===201?res.json().count:0};
+      };
+      const results=Promise.allSettled([task('sales',()=>report('SALES_TIME')),task('gross',()=>report('SALES_GROSS_PROFIT')),
+        task('export',async()=>{
+          const res=await app!.inject({method:'POST',url:'/api/v1/cashbook/vouchers/export',headers:{cookie:cookies.admin!,origin},
+            payload:{scope:'filtered',format:'csv',filters:{from:'2025-12-24',to:'2026-12-23'}}});
+          return {status:res.statusCode,dataRows:res.statusCode===200?res.body.trimEnd().split(/\r?\n/u).length-1:0};
+        })]);
+      while(active.size>0&&allThree.length<30&&samples.length<1000){
+        const busy=active.size,start=performance.now(),response=await checkout(),ms=+(performance.now()-start).toFixed(2);
+        samples.push({ms,active:busy,status:response.statusCode});
+        if(busy===3)allThree.push(ms);
+        equal(response.statusCode,200,'busy POS failed');
+      }
+      const result=await results;waves.push({wave,result});
+      for(const r of result){
+        if(r.status==='rejected')throw r.reason;
+        const value=r.value as {name:string;status?:number;rows?:number;dataRows?:number};
+        if(value.name==='export'){equal(value.status,200);equal(value.dataRows,50000);}
+        else {equal(value.status,201);equal(value.rows,3452);}
+      }
+      console.log('LOAD_WAVE '+JSON.stringify({wave,allThree:allThree.length,samples:samples.length,result}));
+    }
+    equal(allThree.length,30,'Need 30 POS requests beginning with all three workloads active');
+    const sorted=allThree.sort((a,b)=>a-b);
+    console.log('LOAD_SUPPORTED '+JSON.stringify({waves:waves.length,samples:samples.length,overlapAllThree:sorted.length,p95:sorted[Math.ceil(sorted.length*.95)-1],max:sorted.at(-1),allSucceeded:samples.every(s=>s.status===200),results:waves}));
   }
   if(mode==='contention'){
     const from='2025-12-24',to='2026-12-23';
@@ -215,7 +283,7 @@ try{
       const work=[background('sales-time',()=>report('SALES_TIME')),background('gross-profit',()=>report('SALES_GROSS_PROFIT')),
         background('export',async()=>{
           const res=await app!.inject({method:'POST',url:'/api/v1/cashbook/vouchers/export',headers:{cookie:cookies.admin!,origin},payload:{scope:'filtered',filters:{from,to},format:'csv'}});
-          return {status:res.statusCode,bytes:res.body.length,lines:res.statusCode===200?res.body.trimEnd().split(/\r?\n/u).length:0};
+          return {status:res.statusCode,bytes:Buffer.byteLength(res.body),dataRows:res.statusCode===200?res.body.trimEnd().split(/\r?\n/u).length-1:0};
         })];
       const outcomes=Promise.allSettled(work);
       const samples:{ms:number;active:number;status:number}[]=[];

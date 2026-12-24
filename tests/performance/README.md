@@ -50,3 +50,11 @@ node --import tsx ../../tests/performance/stage164.mts --group=contention
 Bài thử này ghi 60 hóa đơn mới vào bản sao; không dùng bản sao để đối chiếu SHA hoặc chạy lại trên fixture gốc. Ghi status POS, số mẫu thực sự trùng thời gian, p95, trạng thái/độ dài CSV. Ngày xuất 2025-12-24 đến 2026-12-23: có đúng 50.000 phiếu (không gồm 101 phiếu trước kỳ và POS mới). API báo cáo hiện giới hạn 31 ngày; ghi rõ HTTP 422 khi xin cả năm, vẫn thử tải trên reader nội bộ một năm, và thử hai HTTP báo cáo hợp lệ 31 ngày riêng, không nới contract. Báo cáo Hàng hóa cuối ngày còn cap 1.000 SKU, nên đo phạm vi 7 ngày hợp lệ và ghi trường hợp 31 ngày quá cap. `--group=report-diagnose --diagnostic-explain` có giới hạn 30s **chỉ cho EXPLAIN chẩn đoán** trong DB test; reader thường vẫn 8s như app. Không dùng kết quả chẩn đoán làm kết quả API.
 
 Sau khi xong, dừng/xóa **chỉ container fixture do mình tạo** và volume thử tương ứng. Không dừng dev stack hay động dữ liệu thật.
+
+Để đo đủ 30 checkout bắt đầu khi hai báo cáo hợp lệ và CSV cùng active, dùng bản sao **mới** độc lập (bài thử ghi POS thật vào DB thử):
+
+```sh
+node --import tsx ../../tests/performance/stage164.mts --group=supported-load
+```
+
+Bài thử warm-up một checkout, lặp các wave report 30 ngày + CSV 50k và assert mã HTTP/số dòng, ghi p95 đúng 30 checkout bắt đầu khi tất cả ba request còn active. Đọc kết luận dưới 1s từ số đo thực, không chỉ từ status HTTP.
