@@ -1,3 +1,4 @@
+import {up as deliveryReturnCashIndex,down as rollbackDeliveryReturnCashIndex} from '../../migrations/112-delivery-return-cash-index.js';
 import {up as invoiceLineSearchTrgm,down as rollbackInvoiceLineSearchTrgm} from '../../migrations/110-invoice-line-search-trgm.js';
 import {up as invoiceLineNotes,down as rollbackInvoiceLineNotes} from '../../migrations/107-invoice-line-notes.js';
 import { up as salesExportPermissions, down as rollbackSalesExportPermissions } from '../../migrations/108-sales-export-permissions.js';
@@ -210,6 +211,7 @@ export const migrations = {
   '109_customer_cash_directory_indexes':{up:customerCashDirectoryIndexes,down:rollbackCustomerCashDirectoryIndexes},
   '110_invoice_line_search_trgm':{up:invoiceLineSearchTrgm,down:rollbackInvoiceLineSearchTrgm},
   '111_print_bank_refresh':{up:printBankRefresh,down:rollbackPrintBankRefresh},
+  '112_delivery_return_cash_index':{up:deliveryReturnCashIndex,down:rollbackDeliveryReturnCashIndex},
 };
 
 export async function migrate(db: Kysely<Schema>, migrationTableSchema?: string, target?: keyof typeof migrations) {

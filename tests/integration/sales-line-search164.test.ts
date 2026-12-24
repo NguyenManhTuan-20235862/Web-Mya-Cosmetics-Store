@@ -1,3 +1,4 @@
+import {up as refundIndexUp,down as refundIndexDown} from '../../apps/server/migrations/112-delivery-return-cash-index.js';
 import {randomUUID} from 'node:crypto';
 import {afterAll,beforeAll,expect,it} from 'vitest';
 import {makeDb,sql} from '../../apps/server/src/platform/db.js';
@@ -38,4 +39,16 @@ it('installs and reverses only the two indexed invoice-line expressions',async()
   expect(await indexes()).toEqual([]);
   await db.transaction().execute(up);
   expect(await indexes()).toEqual(['delivery_invoice_lines_search_trgm','sales_pos_invoice_lines_search_trgm']);
+});
+
+it('delivery cash-source index 112 is partial and reversible without touching ledger rows',async()=>{
+  const definition=async()=> (await sql<{indexdef:string}>`
+    select indexdef from pg_indexes where schemaname=${schema} and indexname='cashbook_delivery_return_entries'
+  `.execute(db)).rows[0]?.indexdef;
+  const count=async()=> (await sql<{n:number}>`select count(*)::int n from cashbook_cash_entries`.execute(db)).rows[0]!.n;
+  const before=await count();
+  expect(await definition()).toMatch(/delivery_sales_return_id\).*WHERE \(delivery_sales_return_id IS NOT NULL\)/i);
+  await db.transaction().execute(refundIndexDown);expect(await definition()).toBeUndefined();
+  await db.transaction().execute(refundIndexUp);expect(await definition()).toContain('delivery_sales_return_id');
+  expect(await count()).toBe(before);
 });
