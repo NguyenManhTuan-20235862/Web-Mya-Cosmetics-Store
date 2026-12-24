@@ -20,8 +20,8 @@ async function changePrint(db:Kysely<unknown>,add:boolean){
 export async function up(db:Kysely<unknown>){
  await sql`alter table sales_pos_invoice_lines add column line_note text check(line_note is null or (char_length(line_note) between 1 and 500 and line_note=btrim(line_note) and line_note !~ '[[:cntrl:]]'));
  alter table delivery_invoice_lines add column line_note text check(line_note is null or (char_length(line_note) between 1 and 500 and line_note=btrim(line_note) and line_note !~ '[[:cntrl:]]'));`.execute(db);
- await sql`create function guard_invoice_line_note() returns trigger language plpgsql as $ begin
-  if new.line_note is distinct from old.line_note then raise exception 'Invoice line note is immutable' using errcode='23514'; end if; return new; end $;
+ await sql`create function guard_invoice_line_note() returns trigger language plpgsql as $$ begin
+  if new.line_note is distinct from old.line_note then raise exception 'Invoice line note is immutable' using errcode='23514'; end if; return new; end $$;
  create trigger sales_pos_line_note_immutable before update of line_note on sales_pos_invoice_lines for each row execute function guard_invoice_line_note();
  create trigger delivery_line_note_immutable before update of line_note on delivery_invoice_lines for each row execute function guard_invoice_line_note();`.execute(db);
  await changePrint(db,true);
