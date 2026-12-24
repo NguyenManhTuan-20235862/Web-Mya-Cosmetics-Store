@@ -16,34 +16,35 @@ type Actor = Access & { id: string };
 type Column = { key: string; permissions?: readonly string[]; adminOnly?: true };
 const column = (key: string, ...permissions: string[]): Column => ({key, permissions});
 const admin = (key: string): Column => ({key, adminOnly: true});
+// Star and row-selection are controls, not hideable data columns. Only actual sources are listed; unavailable or deferred defaults are deliberately omitted.
 const definitions: Record<SalesDirectory,{columns: readonly Column[];defaults:readonly string[]}> = {
   BOOKING: {
-    columns: ['code','status','createdAt','creator','sellerName','note','originOrderCode','totalVnd','hasDeposit','starred'].map(key => column(key))
-      .concat(column('customer','customer.view'), column('primaryPhone','customer.view','customer.sensitive.view'),
+    columns: ['code','status','createdAt','creator','sellerName','note','originOrderCode','totalVnd','hasDeposit'].map(key => column(key))
+      .concat(column('customer','customer.view'),column('customerCode','customer.view'), column('primaryPhone','customer.view','customer.sensitive.view'),
         column('shippingAddress','customer.view','customer.sensitive.view'),admin('paidVnd'),admin('paymentMethods')),
-    defaults: ['code','status','createdAt','customer','totalVnd'],
+    defaults: ['code','createdAt','customerCode','customer','totalVnd','paidVnd','status'],
   },
   INVOICE: {
-    columns: ['code','status','completedAt','sellerName','customerCode','customerName','totalVnd','createdByName','paymentMethods','priceListName','goodsVnd','shippingVnd','sourceKind','starred'].map(key => column(key))
+    columns: ['code','status','completedAt','sellerName','customerCode','customerName','totalVnd','createdByName','paymentMethods','priceListName','goodsVnd','shippingVnd','sourceKind'].map(key => column(key))
       .concat(column('bookingCode','booking.view','booking.view.others'),column('note','customer.sensitive.view'),admin('receivableVnd'),admin('hasReturn'),admin('shipmentState'),admin('provinceCode'),admin('wardCode')),
-    defaults: ['code','status','completedAt','customerName','totalVnd'],
+    defaults: ['code','completedAt','customerCode','customerName','goodsVnd','totalVnd'],
   },
   RETURN: {
-    columns: ['code','status','invoiceCode','completedAt','sellerName','createdByName','sourceKind','customerCode','customerName','returnValueVnd','paidRefundVnd','note','starred'].map(key => column(key)),
-    defaults: ['code','invoiceCode','status','completedAt','returnValueVnd'],
+    columns: ['code','status','invoiceCode','completedAt','sellerName','createdByName','sourceKind','customerCode','customerName','returnValueVnd','paidRefundVnd','note'].map(key => column(key)),
+    defaults: ['code','sellerName','completedAt','customerCode','customerName','returnValueVnd','paidRefundVnd','status'],
   },
   SHIPMENT: {
-    columns: ['code','invoiceCode','state','invoiceStatus','createdAt','sellerName','assigneeName','creatorName','province','ward','hasCod','priceListName','totalVnd','shippingVnd','codVnd','starred'].map(key => column(key)),
-    defaults: ['code','invoiceCode','state','createdAt','assigneeName'],
+    columns: ['code','invoiceCode','state','invoiceStatus','createdAt','sellerName','assigneeName','creatorName','province','ward','hasCod','priceListName','totalVnd','shippingVnd','codVnd'].map(key => column(key)),
+    defaults: ['code','invoiceCode','state','createdAt','codVnd','shippingVnd'],
   },
   CASHBOOK: {
-    columns: ['code','postedAt','accountName','amountVnd','sourceKind','sourceCode','categoryName','counterparty','note','cancelled','creatorName','starred'].map(key => column(key)),
-    defaults: ['code','postedAt','accountName','amountVnd','categoryName'],
+    columns: ['code','postedAt','accountName','amountVnd','sourceKind','sourceCode','categoryName','counterparty','note','cancelled','creatorName'].map(key => column(key)),
+    defaults: ['code','postedAt','categoryName','counterparty','amountVnd'],
   },
   CUSTOMER: {
-    columns: ['code','name','active','createdAt','creatorName','starred'].map(key => column(key))
+    columns: ['code','name','active','createdAt','creatorName'].map(key => column(key))
       .concat(column('primaryPhone','customer.sensitive.view'),column('email','customer.sensitive.view'),admin('debtVnd')),
-    defaults: ['code','name','active','primaryPhone'],
+    defaults: ['code','name','primaryPhone','debtVnd'],
   },
 };
 
