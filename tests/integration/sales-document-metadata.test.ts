@@ -78,6 +78,8 @@ it('invoice and cash metadata: authorization, strict fields, lost update and imm
  await patch(p,{expectedVersion:2,note:'Stale after legacy seller'},409);
  expect(await patch(c,{expectedVersion:0,note:'Display note'})).toMatchObject({version:1,note:'Display note'});
  expect(await patch(c,{expectedVersion:1,note:null})).toMatchObject({version:2,note:null});
+ const cashHistory=await db.selectFrom('audit_logs').select('details').where('entity_id','=',voucher.id).where('action','=','cashbook.metadata_updated').orderBy('created_at').execute();
+ expect(cashHistory).toHaveLength(2);expect(cashHistory[0]!.details).toMatchObject({before:{version:0,note:'Original proof'},after:{version:1,note:'Display note'}});expect(cashHistory[1]!.details).toMatchObject({before:{version:1,note:'Display note'},after:{version:2,note:null}});
  expect(await snapshot()).toEqual(before);
  const history=(await db.selectFrom('audit_logs').select('details').where('entity_id','=',invoice.id).where('action','=','pos_invoice.metadata_updated').orderBy('created_at').execute());
  expect(history).toHaveLength(2);expect(history[0]!.details).toMatchObject({before:{version:0,note:null},after:{version:1,note:winner.note}});
