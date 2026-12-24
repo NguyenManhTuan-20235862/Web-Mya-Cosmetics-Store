@@ -4,7 +4,7 @@ import { z } from 'zod';
 import type { Schema } from '../../platform/db.js';
 import { Problem } from '../../platform/problem.js';
 import { exportLimit, renderExportName, renderTableExport } from '../common-export/table-export.js';
-import { customerFilters, filteredCustomers, type CustomerDirectoryAccess } from './customers.js';
+import { customerFilters, filteredCustomers, matchingDebtCustomers, type CustomerDirectoryAccess } from './customers.js';
 
 export const customerExportInput = z.discriminatedUnion('scope', [
   z.strictObject({ format: z.enum(['csv','xlsx']), scope: z.literal('selected'),
@@ -19,7 +19,9 @@ export async function exportCustomers(db: Kysely<Schema>, access: CustomerDirect
   try {
     const rows=await db.transaction().setIsolationLevel('repeatable read').setAccessMode('read only').execute(async trx=>{
       if(input.filters?.debtMinVnd!==undefined||input.filters?.debtMaxVnd!==undefined)await sql`set local jit=off`.execute(trx);
-      let query = filteredCustomers(trx, input.filters??{ status: 'all' }, access, false);
+      const filters=input.filters??{ status: 'all' as const };
+      const debtIds=input.scope==='filtered'?await matchingDebtCustomers(trx,filters,access):undefined;
+      let query = filteredCustomers(trx, filters, access, false,debtIds);
       if (input.scope === 'selected') query = query.where('c.id', 'in', input.ids);
       return query.orderBy('c.created_at', 'desc').orderBy('c.id', 'desc').limit(exportLimit + 1).execute();
     });

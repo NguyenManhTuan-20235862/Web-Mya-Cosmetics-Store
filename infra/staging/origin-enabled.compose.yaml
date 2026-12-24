@@ -1,0 +1,9 @@
+# Explicit opt-in only after the rollout approval and Origin DB permissions lock.
+# Apply after infra/staging/compose.yaml; omit this overlay to keep integration disabled.
+services:
+  api:
+    environment:
+      ORIGIN_INTEGRATION_ENABLED: "1"
+  worker:
+    environment:
+      ORIGIN_INTEGRATION_ENABLED: "1"

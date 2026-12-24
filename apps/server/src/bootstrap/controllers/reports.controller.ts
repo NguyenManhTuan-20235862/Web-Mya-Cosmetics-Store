@@ -82,6 +82,7 @@ export class ReportsController {
     if(this.reportExports.has(actor.id)||this.reportExports.size>=2)
       throw new Problem(429,'REPORT_EXPORT_BUSY','Đang chuẩn bị file. Hãy thử lại sau.');
     this.reportExports.add(actor.id);
+    this.reportSnapshots.pin(s.id);
     try {
       const file=await renderReportOutput(s,input);
       if(file.body.byteLength>16*1024*1024)throw new Problem(422,'REPORT_OUTPUT_TOO_LARGE','File quá lớn. Hãy thu hẹp kỳ.');
@@ -92,6 +93,6 @@ export class ReportsController {
           format:input.format,orientation:input.orientation})}).execute();
       this.reportSnapshots.read(await this.reportActor(req),s.id);
       return reply.type(file.type).header('Content-Disposition',(input.format==='print'?'inline':'attachment')+'; filename="'+file.name+'"').send(file.body);
-    }finally{this.reportExports.delete(actor.id);}
+    }finally{this.reportSnapshots.unpin(s.id);this.reportExports.delete(actor.id);}
   }
 }

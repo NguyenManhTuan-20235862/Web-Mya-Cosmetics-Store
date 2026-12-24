@@ -69,10 +69,10 @@ Cập nhật 163 (24/12/2026): 88 dòng thiếu chức năng mốc 152 được 
 
 | AC/TC | Kết luận | Bằng chứng / lỗi còn lại |
 |---|---|---|
-| AC-BOOK-01 / TC-BOOK-01 | Chờ màn mới | 163 — API khoảng ngày/phân trang có; mặc định tháng và trạng thái UI theo màn mới. |
+| AC-BOOK-01 / TC-BOOK-01 | Chưa đạt | 164 — BookingWorkspace.tsx defaultFilters from/to rỗng: 20 dòng có, nhưng không mặc định Tháng này theo ngày đặt. UI gap. |
 | AC-BOOK-02 / TC-BOOK-02 | Chưa đạt | Thiếu kiểm chứng riêng toàn bộ điều kiện (không kết luận chức năng hỏng): Phân trang; Chọn 10/50/100; Đổi kích thước, không nhân bản bản ghi.; Đặc tả. |
 | AC-BOOK-03 / TC-BOOK-03 | Đạt | 163 — sales-list-preferences.test.ts + booking-directory-163.test.ts: sao cá nhân và lọc theo sao. |
-| AC-BOOK-04 / TC-BOOK-04 | Chờ màn mới | 163 — Selection qua trang/xóa khi đổi lọc; API export nhận tập ID. |
+| AC-BOOK-04 / TC-BOOK-04 | Đạt | 164 — Chromium stage-164-reconciliation.spec.ts DH: chọn hai trang, xuất đúng 2 ID, đổi truy vấn bỏ chọn, không bulk hủy. WorkTable scope + BookingWorkspace. |
 | AC-BOOK-05 / TC-BOOK-05 | Chưa đạt | Thiếu kiểm chứng riêng toàn bộ điều kiện (không kết luận chức năng hỏng): Inline; Mở phiếu A rồi B; A đóng; B mở, không đổi selection.; Đặc tả. |
 | AC-BOOK-06 / TC-BOOK-06 | Đạt | 163 — sales-list-preferences.test.ts: cột riêng, tối thiểu 1, reset mặc định 7 Admin. |
 | AC-BOOK-07 / TC-BOOK-07 | Chưa đạt | Thiếu kiểm chứng riêng toàn bộ điều kiện (không kết luận chức năng hỏng): Lọc trạng thái; Chọn nhiều rồi bỏ tất cả; OR trong nhóm; bỏ hết không giới hạn; danh mục đầy đủ còn blocked.; Phụ thuộc. |
@@ -81,7 +81,7 @@ Cập nhật 163 (24/12/2026): 88 dòng thiếu chức năng mốc 152 được 
 | AC-BOOK-10 / TC-BOOK-10 | Đạt | 163 — booking-directory-163.test.ts: filter CASH/BANK theo thực thu/cọc ròng; ca CASH dương và BANK rỗng, không suy diễn phương thức. |
 | AC-BOOK-11 / TC-BOOK-11 | Chưa đạt | Thiếu kiểm chứng riêng toàn bộ điều kiện (không kết luận chức năng hỏng): Tìm nhanh; Nhập một phần mã; Trả đúng phiếu theo mã.; Đặc tả. |
 | AC-BOOK-12 / TC-BOOK-12 | Đạt | 163 — booking-directory-163.test.ts: tìm hàng/khách AND, tiếng Việt và literal. |
-| AC-BOOK-13 / TC-BOOK-13 | Chờ màn mới | 163 — API lọc ghi chú có test; đóng/mở sidebar giữ trạng thái thuộc màn mới. |
+| AC-BOOK-13 / TC-BOOK-13 | Chưa đạt | 164 — Chromium 164: ghi chú đã áp dụng còn nguyên khi mở lại tìm nâng cao và ẩn/hiện bộ lọc. WorkSearch nháp chưa submit bị mất khi popover unmount; chưa thu gọn/mở rộng đủ trường theo BOOK-D23–24. |
 | AC-BOOK-14 / TC-BOOK-14 | Chưa đạt | Thiếu kiểm chứng riêng toàn bộ điều kiện (không kết luận chức năng hỏng): Empty/error; Không có kết quả hoặc API lỗi; Phân biệt rỗng và lỗi; không hiện dữ liệu giả.; Đặc tả. |
 | AC-BOOK-15 / TC-BOOK-15 | Chưa đạt | Thiếu kiểm chứng riêng toàn bộ điều kiện (không kết luận chức năng hỏng): Chi tiết; Mở phiếu có lịch sử; Đúng hai tab của Đặt hàng; không có chi nhánh/kênh.; Đặc tả. |
 | AC-BOOK-16 / TC-BOOK-16 | Chưa đạt | Thiếu kiểm chứng riêng toàn bộ điều kiện (không kết luận chức năng hỏng): Quyền; Người không quyền gọi API xem/sửa/xuất; Bị từ chối, không lộ dữ liệu; RBAC chi tiết Pending.; Phụ thuộc. |
@@ -99,8 +99,8 @@ Cập nhật 163 (24/12/2026): 88 dòng thiếu chức năng mốc 152 được 
 | AC-BOOK-28 / TC-BOOK-28 | Đạt | 163 — sales-document-metadata.test.ts: copy seed giữ hàng/khách, không mã/chứng từ/tiền; lưu nháp bằng thao tác riêng. |
 | AC-BOOK-29 / TC-BOOK-29 | Đạt | 163 — booking-directory-163.test.ts: CSV/XLSX tập chọn hoặc toàn tập lọc, quyền, tổng không hủy. |
 | AC-BOOK-30 / TC-BOOK-30 | Chưa đạt | Thiếu kiểm chứng riêng toàn bộ điều kiện (không kết luận chức năng hỏng): In; Bấm in khi chưa có mẫu; Mẫu Pending, không làm phát sinh tài chính.; Phụ thuộc. |
-| AC-BOOK-31 / TC-BOOK-31 | Chờ màn mới | 163 — Tab xử lý và editor mới; không đổi giao diện đợt 163. |
-| AC-BOOK-32 / TC-BOOK-32 | Chờ màn mới | 163 — Popup/F3/F4/bảng giá cho màn đặt mới. Cùng SKU dòng phụ Hoãn DEC-PND-007; không mở hợp đồng bảng giá mới cho booking trong 163. |
+| AC-BOOK-31 / TC-BOOK-31 | Chưa đạt | 164 — BookingWorkspace tạo form riêng qua creating, không có tab cam Đặt hàng trong multi-cart và ba mode theo AC. Không sửa UI ở 164. |
+| AC-BOOK-32 / TC-BOOK-32 | Chưa đạt | 164 — BookingWorkspace dùng tìm SKU/tên và giảm giá, chưa F3/F4/picker dùng chung và chọn bảng giá; dòng phụ cùng SKU Hoãn DEC-PND-007, không bật thay. |
 | AC-BOOK-33 / TC-BOOK-33 | Hoãn | 153.1 DEC-PND-006: người bán và nhân viên lịch sử. |
 | AC-BOOK-34 / TC-BOOK-34 | Chưa đạt | Thiếu kiểm chứng riêng toàn bộ điều kiện (không kết luận chức năng hỏng): 77–78; Khách lẻ đặt tại shop, sau đó chọn giao không có người nhận; thử phiếu rỗng; Khách lẻ hợp lệ; giao thiếu người nhận hoặc không có dòng hợp lệ bị chặn. |
 | AC-BOOK-35 / TC-BOOK-35 | Chưa đạt | `tests/integration/booking-demand.test.ts` — uses only open demand, preserves exact units and never writes inventory, with owner scope and stable retries; còn thiếu chứng minh toàn bộ điều kiện. |
@@ -112,7 +112,7 @@ Cập nhật 163 (24/12/2026): 88 dòng thiếu chức năng mốc 152 được 
 | AC-BOOK-41 / TC-BOOK-41 | Chưa đạt | Thiếu kiểm chứng riêng toàn bộ điều kiện (không kết luận chức năng hỏng): 93–96; Mở Xử lý đơn sau khi bảng giá thay đổi, nhấn LƯU; Đúng mã và dữ liệu đã lưu, giữ giá; không hóa đơn/kho. |
 | AC-BOOK-42 / TC-BOOK-42 | Chưa đạt | Thiếu kiểm chứng riêng toàn bộ điều kiện (không kết luận chức năng hỏng): 97–98; Sửa đơn có cọc 100.000: tổng mới 90.000 rồi 120.000; Chặn 90.000; 120.000 có thể lưu nếu đủ quyền/hợp lệ; cọc không đổi. |
 | AC-BOOK-43 / TC-BOOK-43 | Chưa đạt | Thiếu kiểm chứng riêng toàn bộ điều kiện (không kết luận chức năng hỏng): 99–100; Đổi khách đơn chưa có giao dịch rồi thử đơn đã có tiền hoặc hóa đơn; Chỉ trường hợp đầu trong phạm vi; phần đã chuyển bất biến. |
-| AC-BOOK-44 / TC-BOOK-44 | Chờ màn mới | 163 — Thêm tab giữ nguồn thuộc màn mới; API xác nhận tách riêng. |
+| AC-BOOK-44 / TC-BOOK-44 | Chưa đạt | 164 — BookingWorkspace xử lý inline, BookingDelivery lập giao hàng từ phiếu; chưa thêm tab hóa đơn giữ tab DH và snapshot trên UI. API 163 có tạo từ nguồn. |
 | AC-BOOK-45 / TC-BOOK-45 | Chưa đạt | Thiếu kiểm chứng riêng toàn bộ điều kiện (không kết luận chức năng hỏng): 104–106; Đơn 303.300 đã trả 303.300 rồi tạo hóa đơn; Còn thu 0, không thu lại 303.300; phân bổ không quá số tiền khả dụng. |
 | AC-BOOK-46 / TC-BOOK-46 | Đạt | `tests/integration/cashbook-workspace.test.ts` — allocates yesterday’s deposit but only receives the remaining cash on invoice day |
 | AC-BOOK-47 / TC-BOOK-47 | Đạt | 163 — pos-163.test.ts: đọc phiếu/cọc không đổi tồn, tiền, nợ, xử lý; booking-deposit-version.spec.ts quay lại trước trả tiền không POST. |
@@ -133,8 +133,8 @@ Cập nhật 163 (24/12/2026): 88 dòng thiếu chức năng mốc 152 được 
 | AC-INV2-01 / TC-INV2-01 | Chưa đạt | Thiếu kiểm chứng riêng toàn bộ điều kiện (không kết luận chức năng hỏng): Ba chế độ, Bán giao hàng có bố cục đã chốt; Mở màn, kiểm 3 chế độ và vùng; Bán thường theo AC19+, Bán nhanh theo AC33+; Scope. |
 | AC-INV2-02 / TC-INV2-02 | Chưa đạt | Thiếu kiểm chứng riêng toàn bộ điều kiện (không kết luận chức năng hỏng): Tab hóa đơn và điều khiển x; Kiểm nhãn và điều khiển; đóng khi có dữ liệu theo D105; Partial. |
 | AC-INV2-03 / TC-INV2-03 | Chưa đạt | Thiếu kiểm chứng riêng toàn bộ điều kiện (không kết luận chức năng hỏng): Menu lối tắt không mở nghiệp vụ ngoài phạm vi; Kiểm Đặt hàng/Sửa chữa không được bật khi chưa chốt; Scope. |
-| AC-INV2-04 / TC-INV2-04 | Chờ màn mới | 163 — F3/focus và hiển thị ảnh/tồn/lượng đặt thuộc màn mới; pos-163.test.ts API đã kiểm. |
-| AC-INV2-05 / TC-INV2-05 | Chờ màn mới | 163 — Giá xanh/click giỏ thuộc màn mới; API giá theo bảng giữ nguyên. Thêm hàng mới từ POS Hoãn DEC-PND-007. |
+| AC-INV2-04 / TC-INV2-04 | Đạt | 164 — Chromium stage-164-reconciliation.spec.ts POS F3 khi màn sẵn sàng: focus, ảnh tải naturalWidth>0, mã/tên, tồn 12 và khách đặt 3. API pos-163.test.ts kiểm quyền/dữ liệu. |
+| AC-INV2-05 / TC-INV2-05 | Chưa đạt | 164 — Chromium 164: chọn bảng giá, gửi ID, giá đúng 12.000, click Bán thường thêm giỏ, không POST checkout. Pos.css chưa giá xanh (D49); thêm hàng nhanh Hoãn DEC-PND-007. |
 | AC-INV2-06 / TC-INV2-06 | Hoãn | 153.1 DEC-PND-006: người bán. |
 | AC-INV2-07 / TC-INV2-07 | Hoãn | SFB-08 ADR 0006: loại Kênh bán toàn hệ thống. |
 | AC-INV2-08 / TC-INV2-08 | Hoãn | 163 — Thêm khách nhanh được hoãn theo plan 23/12; tìm khách F4 thuộc màn mới. |
@@ -149,10 +149,10 @@ Cập nhật 163 (24/12/2026): 88 dòng thiếu chức năng mốc 152 được 
 | AC-INV2-17 / TC-INV2-17 | Chưa đạt | Thiếu kiểm chứng riêng toàn bộ điều kiện (không kết luận chức năng hỏng): Kế thừa giá và doanh thu; Kiểm thiết kế không thay snapshot/không coi COD chưa thu là doanh thu; Design. |
 | AC-INV2-18 / TC-INV2-18 | Chưa đạt | Thiếu kiểm chứng riêng toàn bộ điều kiện (không kết luận chức năng hỏng): Dữ liệu cá nhân và quyền; Kiểm mẫu không có PII, quyền dữ liệu chi tiết Pending RBAC; Design. |
 | AC-INV2-19 / TC-INV2-19 | Chưa đạt | Thiếu kiểm chứng riêng toàn bộ điều kiện (không kết luận chức năng hỏng): Bố cục Bán thường; D43–44: Mở Bán thường; giỏ trái, danh mục/khách/thanh toán phải, F3/F4 và tab chung; không có panel giao nhận.; UI. |
-| AC-INV2-20 / TC-INV2-20 | Chờ màn mới | 163 — Hai chế độ hiển thị 24/12, ảnh placeholder và tùy chọn UI; API ảnh/phân trang đã có. |
+| AC-INV2-20 / TC-INV2-20 | Chưa đạt | 164 — PosWorkspace catalogSize=30, lưới ảnh/placeholder; chưa hai chế độ thường/hình 24/12 và lưu tùy chọn riêng tài khoản. |
 | AC-INV2-21 / TC-INV2-21 | Chưa đạt | Thiếu kiểm chứng riêng toàn bộ điều kiện (không kết luận chức năng hỏng): Giá theo bảng áp dụng và thêm hàng; D49–50: Giá hợp lệ 68.000 hoặc 0 hiển thị là giá, click tạo dòng trong tab hiện hành, không posting; xử lý thiếu nguồn giá chờ checkout.; Partial. |
 | AC-INV2-22 / TC-INV2-22 | Đạt | 163 — pos-163.test.ts: nhóm cha gồm con, nhiều nhóm không lặp SKU; drawer và thao tác tìm chờ màn mới. |
-| AC-INV2-23 / TC-INV2-23 | Chờ màn mới | 163 — Apply/bỏ qua/xóa lọc/reset trang là trạng thái editor mới. |
+| AC-INV2-23 / TC-INV2-23 | Chưa đạt | 164 — CheckList nhóm đổi ngay khi tick, PosWorkspace reset trang; chưa nháp Xong/Bỏ qua/Khôi phục (D56–57). |
 | AC-INV2-24 / TC-INV2-24 | Đạt | 163 — pos-163.test.ts: giá trị cùng thuộc tính OR, khác thuộc tính AND, kết hợp nhóm. |
 | AC-INV2-25 / TC-INV2-25 | Chưa đạt | Thiếu kiểm chứng riêng toàn bộ điều kiện (không kết luận chức năng hỏng): Không mất giỏ; D61: Thêm hàng rồi đổi bộ lọc/đổi chế độ danh mục, các dòng hóa đơn vẫn còn.; UI. |
 | AC-INV2-26 / TC-INV2-26 | Chưa đạt | Thiếu kiểm chứng riêng toàn bộ điều kiện (không kết luận chức năng hỏng): Thêm và sửa lượng; D62–65: Hàng mới lên đầu, mặc định 1; nhập và +/-; thêm cùng SKU/đơn vị tăng dòng phù hợp; D114 chọn phù hợp giá/ghi chú; tie-break nếu nhiều ứng viên tương đương Pending.; Partial. |
@@ -160,10 +160,10 @@ Cập nhật 163 (24/12/2026): 88 dòng thiếu chức năng mốc 152 được 
 | AC-INV2-28 / TC-INV2-28 | Chưa đạt | Thiếu kiểm chứng riêng toàn bộ điều kiện (không kết luận chức năng hỏng): Giá và thành tiền; D70–71: Thử quyền cho phép/từ chối sửa, giữ giá gốc/giá thực tế, tính lượng × giá; độ chính xác/giảm giá dòng chờ hợp đồng.; Partial. |
 | AC-INV2-29 / TC-INV2-29 | Chưa đạt | Thiếu kiểm chứng riêng toàn bộ điều kiện (không kết luận chức năng hỏng): Kiểm tra tồn tổng hợp; D72–73: Cùng SKU 2 dòng và 1 đơn vị quy đổi; so tổng về đơn vị cơ bản với tồn; vượt tồn cảnh báo đỏ, không nhân tồn.; Design. |
 | AC-INV2-30 / TC-INV2-30 | Đạt | 163 — pos-163.test.ts: ghi chú đúng dòng, immutable, replay và in A4/K80; mở chi tiết sản phẩm/quay về giỏ chờ UI. |
-| AC-INV2-31 / TC-INV2-31 | Chờ màn mới | 163 — Ghi chú theo tab/giỏ và tổng khi đổi lọc là UI; dòng phụ hoãn DEC-PND-007. |
+| AC-INV2-31 / TC-INV2-31 | Chưa đạt | 164 — Chromium 164: ghi chú dòng và tổng độc lập 2 giỏ, lọc nhóm không đổi tổng; PosCart thiếu ghi chú toàn hóa đơn (D76); dòng phụ Hoãn DEC-PND-007. |
 | AC-INV2-32 / TC-INV2-32 | Chưa đạt | Thiếu kiểm chứng riêng toàn bộ điều kiện (không kết luận chức năng hỏng): Chặn nghiệp vụ chưa chốt; D78–79: Draft không post; giảm giá theo D116–119; checkout UI và posting production chờ hợp đồng.; Blocked. |
 | AC-INV2-33 / TC-INV2-33 | Chưa đạt | Thiếu kiểm chứng riêng toàn bộ điều kiện (không kết luận chức năng hỏng): 80–88; Bán nhanh; Mở mode; không có danh mục, có F3/F4, panel tổng/giảm/thu và ghi chú; tách dòng dùng chung.. |
-| AC-INV2-34 / TC-INV2-34 | Chờ màn mới | 163 — Popup chi tiết tồn, giữ giỏ; picker trả tồn/lượng đặt nhưng chưa nối popup. |
+| AC-INV2-34 / TC-INV2-34 | Chưa đạt | 164 — PosWorkspace hiện tồn và lượng đặt trong picker/giỏ, chưa popup ⓘ chi tiết tồn đóng vẫn giữ giỏ. |
 | AC-INV2-35 / TC-INV2-35 | Chưa đạt | Thiếu kiểm chứng riêng toàn bộ điều kiện (không kết luận chức năng hỏng): 93–96; Tồn khả dụng; Tồn 92, KH đặt 12 → có thể bán 92; thiếu nguồn KH đặt chỉ đánh dấu nhu cầu chưa có dữ liệu, không trừ tồn. Nếu tồn chưa biết thì khả dụng chưa có dữ liệu; quy đổi và cảnh báo đúng.. |
 | AC-INV2-36 / TC-INV2-36 | Chưa đạt | Thiếu kiểm chứng riêng toàn bộ điều kiện (không kết luận chức năng hỏng): 97–101; Ngân hàng; Không tài khoản vẫn bán tiền mặt; người thiếu quyền không thêm/sửa; QR và xác nhận ngân hàng blocked.. |
 | AC-INV2-37 / TC-INV2-37 | Đạt | `tests/ui/pos-consent.spec.ts` — POS tách hàng, khách, bảng giá, tiền và xác nhận giữa các giỏ; đóng cuối mở giỏ mới; POS không đổi hoặc đóng giỏ trong lúc giữ yêu cầu thanh toán chưa rõ kết quả. |
@@ -184,12 +184,12 @@ Cập nhật 163 (24/12/2026): 88 dòng thiếu chức năng mốc 152 được 
 |---|---|---|
 | AC-INV-001 / TC-INV-001 | Chưa đạt | Thiếu kiểm chứng riêng toàn bộ điều kiện (không kết luận chức năng hỏng): 02–03; Tải danh sách 25 phiếu có ngày tạo khác ngày bán; 20 dòng, mới tạo trước; đổi cỡ trang 10/50/100. |
 | AC-INV-002 / TC-INV-002 | Đạt | 163 — sales-list-preferences.test.ts + stage-163-sales-directories.test.ts: sao riêng tài khoản và lọc đúng scope. |
-| AC-INV-003 / TC-INV-003 | Chờ màn mới | 163 — Selection qua trang/đổi truy vấn; export API nhận ID. |
+| AC-INV-003 / TC-INV-003 | Đạt | 164 — Chromium stage-164-reconciliation.spec.ts HD: hai trang chọn đúng ID, export selected, quay lại còn chọn, đổi mã bỏ chọn; không bulk hủy. |
 | AC-INV-004 / TC-INV-004 | Chưa đạt | `tests/ui/invoice-directory.spec.ts` — Hóa đơn hiển thị dòng đã lưu và đóng chi tiết khi đổi bộ lọc; chưa kiểm hai inline và sao/checkbox. |
 | AC-INV-005 / TC-INV-005 | Đạt | 163 — sales-list-preferences.test.ts: tối thiểu một cột, restore, 9 mặc định Admin và quyền. |
 | AC-INV-006 / TC-INV-006 | Chưa đạt | `tests/integration/invoice-pos.test.ts` — keeps store and sale snapshots, while date filtering uses Vietnam midnight; còn thiếu chứng minh toàn bộ điều kiện. |
 | AC-INV-007 / TC-INV-007 | Đạt | 163 — stage-163-sales-directories.test.ts: status/đã trả theo chứng từ hoàn thành và lọc rỗng. |
-| AC-INV-008 / TC-INV-008 | Chờ màn mới | 163 — Nhóm cha/lá/indeterminate và apply UI; multi shipmentStates API đã có. |
+| AC-INV-008 / TC-INV-008 | Chưa đạt | 164 — InvoiceDirectory CheckList trạng thái giao tick áp dụng ngay; chưa cây cha/lá, indeterminate, Bỏ qua/Áp dụng. |
 | AC-INV-009 / TC-INV-009 | Chưa đạt | Thiếu kiểm chứng riêng toàn bộ điều kiện (không kết luận chức năng hỏng): 21,28; Mở sidebar; Không có filter Đối tác/Kênh bán. |
 | AC-INV-010 / TC-INV-010 | Hoãn | 163 — Phần khu vực/trạng thái giao đã có API; ngày giao dự kiến/ khoảng thời gian giao không thuộc phạm vi 163.2, chưa chốt chặng bổ sung. |
 | AC-INV-011 / TC-INV-011 | Đạt | 163 — stage-163-sales-directories.test.ts: theo phương thức thu thực, không giả khoản COD đã thu. |
@@ -200,9 +200,9 @@ Cập nhật 163 (24/12/2026): 88 dòng thiếu chức năng mốc 152 được 
 | AC-INV-016 / TC-INV-016 | Đạt | 163 — stage-163-sales-directories.test.ts: xuất CSV/XLSX tập chọn/phạm vi lọc, không lọt quyền. |
 | AC-INV-017 / TC-INV-017 | Đạt | 163 — stage-163-sales-directories.test.ts: tổng 15 hóa đơn qua trang, loại phiếu hủy. |
 | AC-INV-018 / TC-INV-018 | Chưa đạt | Thiếu kiểm chứng riêng toàn bộ điều kiện (không kết luận chức năng hỏng): 44–47; Tài khoản đủ và thiếu quyền, gọi API trực tiếp; Chỉ 2 tab Thông tin/Lịch sử giao hàng, không hiện hai tab tài chính; API không trả dữ liệu trái quyền. |
-| AC-INV-019 / TC-INV-019 | Chờ màn mới | 163 — Click link khách/SKU thuộc UI; nguồn ID thật, người tạo bất biến, metadata payload strict. |
+| AC-INV-019 / TC-INV-019 | Chưa đạt | 164 — InvoiceDirectory/SalesLines hiển thị khách, SKU và người tạo dạng text readonly; chưa link khách/SKU theo quyền, chỉ link vận đơn. |
 | AC-INV-020 / TC-INV-020 | Đạt | `tests/integration/invoice-pos.test.ts` — keeps store and sale snapshots, while date filtering uses Vietnam midnight |
-| AC-INV-021 / TC-INV-021 | Chờ màn mới | 163 — Collapse khối giao/lịch sử là UI mới, nguồn vận đơn qua shipmentId. |
+| AC-INV-021 / TC-INV-021 | Chưa đạt | 164 — InvoiceDirectory có link vận đơn và detail readonly, chưa khối giao và lịch sử collapse; chi tiết mở rộng vẫn blocked. |
 | AC-INV-022 / TC-INV-022 | Đạt | 163 — sales-document-metadata.test.ts: chỉnh sửa hẹp, copy seed không tiền/thanh toán/vận đơn, quyền và CAS. |
 | AC-INV-023 / TC-INV-023 | Chưa đạt | Thiếu kiểm chứng riêng toàn bộ điều kiện (không kết luận chức năng hỏng): 58–60; Mở action trả/in/QR; Nguồn hóa đơn bắt buộc khi trả; cap/mẫu/QR blocked. |
 | AC-INV-024 / TC-INV-024 | Chưa đạt | Thiếu kiểm chứng riêng toàn bộ điều kiện (không kết luận chức năng hỏng): 10–11; Kiểm tra toolbar và + Tạo mới; Không tự thực hiện nghiệp vụ Pending. |
@@ -224,12 +224,12 @@ Cập nhật 163 (24/12/2026): 88 dòng thiếu chức năng mốc 152 được 
 | AC-DEL-07 / TC-DEL-07 | Chưa đạt | `tests/integration/delivery-workspace.test.ts` — keeps old alerts outside the filtered report and does not infer deadlines; còn thiếu chứng minh toàn bộ điều kiện. |
 | AC-DEL-08 / TC-DEL-08 | Chưa đạt | Thiếu kiểm chứng riêng toàn bộ điều kiện (không kết luận chức năng hỏng): 20–22; 265 vận đơn pending, COD 322340000; Tải KPI; 265 và 322340000 dự kiến; không ghi nhận thực thu. |
 | AC-DEL-09 / TC-DEL-09 | Chưa đạt | Thiếu kiểm chứng riêng toàn bộ điều kiện (không kết luận chức năng hỏng): 21–22; Vận đơn hủy có COD; Tải tổng; Không cộng COD hủy; phí chỉ từ nguồn hợp lệ. |
-| AC-DEL-10 / TC-DEL-10 | Chờ màn mới | 163 — Dữ liệu aggregate thực có API, chart, hover và drilldown thuộc màn mới. |
+| AC-DEL-10 / TC-DEL-10 | Đạt | 164 — Chromium stage-164-reconciliation.spec.ts: 3 metric cùng tập, title hover giá trị/% đúng, click trạng thái mang kỳ tới Vận đơn; API aggregate stage-163-delivery-directory.test.ts. |
 | AC-DEL-11 / TC-DEL-11 | Chưa đạt | Thiếu kiểm chứng riêng toàn bộ điều kiện (không kết luận chức năng hỏng): 29; Tổng metric 0; Render; Không NaN/chia 0. |
 | AC-DEL-12 / TC-DEL-12 | Chưa đạt | Thiếu kiểm chứng riêng toàn bộ điều kiện (không kết luận chức năng hỏng): 30–33; Thiếu nguồn thu thực tế; Tải bảng; Không giả 0; giữ cột chính; GTB không bật. |
 | AC-DEL-13 / TC-DEL-13 | Đạt | 163 — stage-163-delivery-directory.test.ts: overview export CSV/XLSX theo trạng thái chọn hoặc toàn tập ngày, không theo trang. |
 | AC-DEL-14 / TC-DEL-14 | Chưa đạt | Thiếu kiểm chứng riêng toàn bộ điều kiện (không kết luận chức năng hỏng): 34–35; Chọn khoảng ngày và trạng thái; Xem chi tiết, quay lại; Giữ bộ lọc đúng. |
-| AC-DEL-15 / TC-DEL-15 | Chờ màn mới | 163 — Chọn kích thước trang, sắp xếp/renderer thuộc màn mới; API phân trang hiện hành. |
+| AC-DEL-15 / TC-DEL-15 | Đạt | 164 — Chromium 164 ở Vận đơn (đích drilldown): mặc định 20, 10/20/50/100, query đúng, reset trang, giữ thứ tự. API delivery/directory.ts s.created_at desc,s.id desc; API test 163 phân trang. |
 | AC-DEL-16 / TC-DEL-16 | Chưa đạt | Thiếu kiểm chứng riêng toàn bộ điều kiện (không kết luận chức năng hỏng): 39–40; Chọn action; Xem vận đơn; Điều hướng đúng ID; không mutation. |
 | AC-DEL-17 / TC-DEL-17 | Chưa đạt | Thiếu kiểm chứng riêng toàn bộ điều kiện (không kết luận chức năng hỏng): 41–44; Ghi hóa đơn giao hàng; Tạo vận đơn và đóng gói; Chờ xử lý → Đang lấy hàng; chưa xuất. |
 | AC-DEL-18 / TC-DEL-18 | Chưa đạt | Thiếu kiểm chứng riêng toàn bộ điều kiện (không kết luận chức năng hỏng): 45; Chờ lấy lại; Thử lấy lần nữa; Đang lấy hàng; chưa xuất. |
@@ -261,19 +261,19 @@ Cập nhật 163 (24/12/2026): 88 dòng thiếu chức năng mốc 152 được 
 | AC-SRET-01 / TC-SRET-01 | Chưa đạt | Thiếu kiểm chứng riêng toàn bộ điều kiện (không kết luận chức năng hỏng): Danh sách mặc định; Có phiếu ngày tạo/ngày trả khác nhau, mở trang; Tháng này theo ngày trả; mới tạo trước; 20 dòng; Đặc tả. |
 | AC-SRET-02 / TC-SRET-02 | Chưa đạt | Thiếu kiểm chứng riêng toàn bộ điều kiện (không kết luận chức năng hỏng): Phân trang; Chọn 10/50/100; Kích thước đúng, không nhân bản; Đặc tả. |
 | AC-SRET-03 / TC-SRET-03 | Đạt | 163 — sales-list-preferences.test.ts + stage-163-sales-directories.test.ts: sao riêng/lọc sao. |
-| AC-SRET-04 / TC-SRET-04 | Chờ màn mới | 163 — Selection giữ ID qua trang/reset khi lọc; export API đã sẵn sàng. |
+| AC-SRET-04 / TC-SRET-04 | Đạt | 164 — Chromium stage-164-reconciliation.spec.ts TH: hai trang giữ ID, export đúng, đổi lọc/tìm bỏ chọn. |
 | AC-SRET-05 / TC-SRET-05 | Chưa đạt | Thiếu kiểm chứng riêng toàn bộ điều kiện (không kết luận chức năng hỏng): Inline; Mở A rồi B; Chỉ B mở, không đổi lựa chọn; Đặc tả. |
 | AC-SRET-06 / TC-SRET-06 | Đạt | 163 — sales-list-preferences.test.ts: tối thiểu một cột, reset, quyền; không thêm chi nhánh/kênh. |
 | AC-SRET-07 / TC-SRET-07 | Đạt | 163 — stage-163-sales-directories.test.ts: tổng toàn tập, giá trị trả và hoàn tiền tách riêng. |
-| AC-SRET-08 / TC-SRET-08 | Chờ màn mới | 163 — Picker loại trả thuộc màn mới; trả nhanh/hoàn tiền riêng Hoãn DEC-PND-007, không tạo nguồn giả. |
+| AC-SRET-08 / TC-SRET-08 | Chưa đạt | 164 — SalesReturns có Nguồn bán POS/DELIVERY, không có picker Loại trả theo SRET-D13/20. Ba thao tác Pending giữ ẩn DEC-PND-007. |
 | AC-SRET-09 / TC-SRET-09 | Đạt | 163 — stage-163-sales-directories.test.ts: trạng thái thực, bỏ chọn không hạn chế; không giả draft/cancel. |
 | AC-SRET-10 / TC-SRET-10 | Hoãn | 163 — Mapping trạng thái giao của phiếu trả SRET-D22 còn Pending; plan 163.2 không yêu cầu, không đoán mapping. |
 | AC-SRET-11 / TC-SRET-11 | Đạt | 163 — stage-163-sales-directories.test.ts: người tạo/người bán đa chọn lịch sử; không giả vai trò nhận trả riêng. |
 | AC-SRET-12 / TC-SRET-12 | Chưa đạt | Thiếu kiểm chứng riêng toàn bộ điều kiện (không kết luận chức năng hỏng): Tìm nhanh; Nhập mã phiếu trả; Chỉ trả kết quả phù hợp; Đặc tả. |
 | AC-SRET-13 / TC-SRET-13 | Chưa đạt | Thiếu kiểm chứng riêng toàn bộ điều kiện (không kết luận chức năng hỏng): Tìm nâng cao; Nhập hàng và khách không dấu; AND giữa trường, OR nội trường, không nhân dòng; Đặc tả. |
-| AC-SRET-14 / TC-SRET-14 | Chờ màn mới | 163 — Advanced filter collapse giữ note thuộc UI; note query đã có. |
+| AC-SRET-14 / TC-SRET-14 | Đạt | 164 — Chromium stage-164-reconciliation.spec.ts: ghi chú nháp giữ qua ẩn/hiện sidebar rồi gửi đúng note query; API 163. |
 | AC-SRET-15 / TC-SRET-15 | Chưa đạt | Thiếu kiểm chứng riêng toàn bộ điều kiện (không kết luận chức năng hỏng): Empty/error; Không kết quả và lỗi tải lần lượt; Phân biệt hai trạng thái, không giả số liệu; Đề xuất kỹ thuật. |
-| AC-SRET-16 / TC-SRET-16 | Chờ màn mới | 163 — Hai tab UI mới. |
+| AC-SRET-16 / TC-SRET-16 | Đạt | 164 — Chromium stage-164-reconciliation.spec.ts: đúng 2 tab Thông tin/Lịch sử thanh toán, hoàn đơn giao link VD nguồn, không mở lại hóa đơn; test system-flow và sales-lists kiểm luồng tiền. |
 | AC-SRET-17 / TC-SRET-17 | Chưa đạt | Thiếu kiểm chứng riêng toàn bộ điều kiện (không kết luận chức năng hỏng): Quyền link; Người dùng không có quyền đối tượng; Không truy cập/rò dữ liệu đích; Phụ thuộc. |
 | AC-SRET-18 / TC-SRET-18 | Đạt | 163 — sales-document-metadata.test.ts: note version/audit, lý do trả gốc bất biến, tiền/nợ/tồn không đổi. |
 | AC-SRET-19 / TC-SRET-19 | Đạt | 163 — stage-163-sales-directories.test.ts: detail nguồn thanh toán/hoàn thực POS/giao, lịch sử readonly. |
@@ -340,13 +340,13 @@ Cập nhật 163 (24/12/2026): 88 dòng thiếu chức năng mốc 152 được 
 | AC-SHIP-16 / TC-SHIP-16 | Chưa đạt | Thiếu kiểm chứng riêng toàn bộ điều kiện (không kết luận chức năng hỏng): 03,24–27; Scope lọc; Mở sidebar; Quan sát bộ lọc; Không chi nhánh/đối tác/khai giá/đối soát nhanh; nội bộ pending không kích hoạt. |
 | AC-SHIP-17 / TC-SHIP-17 | Chưa đạt | Thiếu kiểm chứng riêng toàn bộ điều kiện (không kết luận chức năng hỏng): 29–32; Tìm nhanh và nâng cao; Vận đơn có mã và tên có dấu; Tìm mã; tìm tên không dấu và mã hóa đơn; Khớp theo quy tắc chung; AND giữa trường. |
 | AC-SHIP-18 / TC-SHIP-18 | Đạt | 163 — stage-163-delivery-directory.test.ts: số đếm toàn tập theo trạng thái, không theo trang; tab UI chờ. |
-| AC-SHIP-19 / TC-SHIP-19 | Chờ màn mới | 163 — API cột source-backed; 15 cột/8 mặc định và tab settings UI chưa nối, không tạo trường nguồn giả. |
-| AC-SHIP-20 / TC-SHIP-20 | Chờ màn mới | 163 — Prefs độc lập và lưu/reset API đã kiểm; Lưu/Bỏ qua editor thuộc màn mới. |
+| AC-SHIP-19 / TC-SHIP-19 | Chưa đạt | 164 — Shipments/WorkColumns cấu hình 15 cột source-backed; list-preferences SHIPMENT có 6 mặc định thay vì 8, popup một tab (tab settings Pending). |
+| AC-SHIP-20 / TC-SHIP-20 | Chưa đạt | 164 — WorkColumns có nháp/lưu/hủy; preference API actor độc lập và reset (sales-list-preferences.test.ts). Vận đơn chỉ Admin, chưa có bằng chứng hai tài khoản A/B cùng quyền; không tự tạo Admin thứ hai. |
 | AC-SHIP-21 / TC-SHIP-21 | Đạt | 163 — sales-list-preferences.test.ts: không cho lưu 0 cột. |
-| AC-SHIP-22 / TC-SHIP-22 | Chờ màn mới | 163 — API restore mặc định source-backed đã có; đủ 8 cột tham chiếu còn chờ màn/nguồn in và người nhận. |
+| AC-SHIP-22 / TC-SHIP-22 | Chưa đạt | 164 — WorkColumns Khôi phục mặc định gọi reset API; SHIPMENT defaults có 6 cột, chưa đúng 8 tham chiếu. |
 | AC-SHIP-23 / TC-SHIP-23 | Đạt | 163 — sales-document-metadata.test.ts: sửa recipient/expectedAt pre-pickup, không đổi customer, post-pickup 409. |
-| AC-SHIP-24 / TC-SHIP-24 | Chờ màn mới | 163 — API detail invoiceId/customerId readonly; click điều hướng thuộc màn mới, không sửa giá/hàng từ vận đơn. |
-| AC-SHIP-25 / TC-SHIP-25 | Chờ màn mới | 163 — Mã/ngày/người tạo immutable qua API; UI chưa nối. Số kiện không có nguồn được chốt, ngoài phạm vi 163.3 (DEC-PND-006). |
+| AC-SHIP-24 / TC-SHIP-24 | Chưa đạt | 164 — Shipments detail mã hóa đơn và khách dạng text; hàng readonly, chưa link đúng ID khách/hóa đơn theo quyền. |
+| AC-SHIP-25 / TC-SHIP-25 | Chưa đạt | 164 — Shipments mã/ngày/người tạo nguồn thật ở danh sách readonly, API giữ bất biến; chưa đủ phần detail, kiện hàng chưa có nguồn chốt (DEC-PND-006). |
 | AC-SHIP-26 / TC-SHIP-26 | Chưa đạt | `tests/integration/delivery-workspace.test.ts` — assigns active internal employees with replay, version, audit, terminal-state and auth checks; exports exact selected or filtered rows; còn thiếu chứng minh toàn bộ điều kiện. |
 | AC-SHIP-27 / TC-SHIP-27 | Chưa đạt | `tests/integration/delivery-workspace.test.ts` — assigns active internal employees with replay, version, audit, terminal-state and auth checks; exports exact selected or filtered rows; còn thiếu chứng minh toàn bộ điều kiện. |
 | AC-SHIP-28 / TC-SHIP-28 | Chưa đạt | Thiếu kiểm chứng riêng toàn bộ điều kiện (không kết luận chức năng hỏng): 62–63; In; Vận đơn chưa in; Mở dialog rồi hủy; Không tự đánh dấu Đã in, không đổi kho/tài chính; mẫu Pending. |
@@ -367,7 +367,7 @@ Cập nhật 163 (24/12/2026): 88 dòng thiếu chức năng mốc 152 được 
 
 | AC/TC | Kết luận | Bằng chứng / lỗi còn lại |
 |---|---|---|
-| AC-CASH-001 / TC-CASH-001 | Chờ màn mới | 163 — Mặc định quỹ/kỳ/trạng thái trên màn mới; không đổi ô tổng bằng bộ lọc. |
+| AC-CASH-001 / TC-CASH-001 | Chưa đạt | 164 — CashbookDirectory defaults accountId/from/to rỗng, chọn Tổng quỹ/toàn kỳ; chưa mặc định Tiền mặt/Tháng này/Đã thanh toán. |
 | AC-CASH-002 / TC-CASH-002 | Chưa đạt | Thiếu kiểm chứng riêng toàn bộ điều kiện (không kết luận chức năng hỏng): Tổng quỹ; Tiền mặt 10m, bank 5m; Chọn Tổng quỹ; Tồn 15m; không phải quỹ ghi phiếu. |
 | AC-CASH-003 / TC-CASH-003 | Chưa đạt | Thiếu kiểm chứng riêng toàn bộ điều kiện (không kết luận chức năng hỏng): KPI mẫu; O=0, thu 9.907m, chi 9.907m; Tải kỳ; O=0; I=9.907m; E=−9.907m; C=0. |
 | AC-CASH-004 / TC-CASH-004 | Chưa đạt | Thiếu kiểm chứng riêng toàn bộ điều kiện (không kết luận chức năng hỏng): Quỹ đầu kỳ; Thu 500k trước kỳ, chi 100k trong kỳ; Xem kỳ; O=500k, C=400k. |
@@ -499,3 +499,11 @@ Lỗi thực: mặc định danh sách khách là all, sửa search API và init
 | **Tổng** | **42** | **28** | **18** | **88** |
 
 Các quyết định hoãn: 163.5, thêm khách nhanh, CASH-024/025 và DEC-PND-007 theo plan 23/12. Những tiêu chí còn ngoài phạm vi 163 (ngày giao dự kiến làm bộ lọc, mapping trạng thái giao của phiếu trả, kiện hàng/danh bạ đối tượng thu chi riêng) chưa có quyết định triển khai tiếp; không đánh dấu đạt. UI mới, dữ liệu thật, production và nghiệm thu thuộc các chặng khác.
+
+## 164.5 — Kết quả đối chiếu lại 28 dòng (24/12/2026)
+
+Main kiểm tra `854a10d` (UI #79 + #81). Không dựng lại màn. Đã đổi đủ 28 dòng từng ghi “Chờ màn mới”: **8 Đạt ở mức UI kiểm thử + chứng cứ API/source**, **20 Chưa đạt**, **0 Hoãn toàn dòng** (các phần Pending của dòng vẫn Hoãn đúng ADR, không mở nghiệp vụ). Toàn ma trận 384 dòng: **123 Đạt, 230 Chưa đạt/thiếu bằng chứng, 31 Hoãn, 0 Chờ màn mới**. Các kết quả 163 ở trên là lịch sử, không phải số hiện tại; không đổi các dòng ngoài phạm vi 28.
+
+**Chứng cứ mới:** `tests/ui/stage-164-reconciliation.spec.ts` dùng màn hiện hành và API giả với dữ liệu tổng hợp; Chromium 8/8, 0 bỏ qua, 30,5 giây, một worker, một Vite dev server local cổng riêng. Trước đó web server khởi động quá 35 giây dưới tải (chưa chạy test), và ba lỗi harness (ambiguity locator, F3 trước màn sẵn sàng, locator select theo label thay vì combobox) được sửa; lượt cuối trọn 8 đều xanh. Không đánh dấu test chạy UI bằng API giả thành E2E với DB thật. Mốc trước đó API và CI main đã có; UAT từng nghiệp vụ vẫn do chủ shop.
+
+Danh sách thiếu: [UI gap 164](stage-164-ui-gap-list.md). Mã nghiệp vụ/hiệu năng/bảo mật và trạng thái workbook: [ma trận nguồn giai đoạn 5](stage-164-phase5-source-matrix.md). Bàn giao tổng ở `stage-164-handoff.md`, chủ dự án review REV-04 rồi nghiệm thu PM-20.

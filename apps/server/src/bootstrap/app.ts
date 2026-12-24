@@ -6,7 +6,7 @@ import { APP_GUARD, NestFactory } from '@nestjs/core';
 import { FastifyAdapter, type NestFastifyApplication } from '@nestjs/platform-fastify';
 import cookie from '@fastify/cookie';
 import type { FastifyReply } from 'fastify';
-import pino from 'pino';
+import pino, { type DestinationStream } from 'pino';
 import type { Kysely } from 'kysely';
 import { APP_ORIGIN, AUTH, BUSINESS_STATUS_WRITES, DB, GROUP_EDITS, LOCAL_BOOKING_POS, ENABLED_MODULES, STOCKTAKE_ENABLED, REPORTS_ENABLED, TRIAL_MODE, FIXTURE_SAMPLE, ORIGIN_AUTH, ORIGIN_ENABLED, STAFF_PROVIDER, STORAGE } from './tokens.js';
 import { controllers } from './controller.js';
@@ -22,14 +22,14 @@ import type { Schema } from '../platform/db.js';
 import { Problem } from '../platform/problem.js';
 import { Storage } from '../platform/storage.js';
 
-export async function createApp(env: Config, db: Kysely<Schema>, storage: Storage) {
+export async function createApp(env: Config, db: Kysely<Schema>, storage: Storage, requestLogDestination?: DestinationStream) {
   const dbUrl = new URL(env.DATABASE_URL);
   // Sample reports are fixture-only; this switch never enables any module.
   const fixtureSample = env.LOCAL_POS_FIXTURE === '1' && env.NODE_ENV === 'test' &&
     dbUrl.hostname === '127.0.0.1' && dbUrl.pathname.endsWith('_test');
   const modules = enabledModules(env);
   const sales = modules.includes('sales');
-  const log = pino({ level: env.PINO_LEVEL });
+  const log = requestLogDestination ? pino({ level: env.PINO_LEVEL }, requestLogDestination) : pino({ level: env.PINO_LEVEL });
   const originAuth = new OriginAuth(db, env);
   @Catch()
   class ProblemFilter implements ExceptionFilter {
@@ -85,11 +85,11 @@ export async function createApp(env: Config, db: Kysely<Schema>, storage: Storag
     });
   const http = adapter.getInstance();
   http.addHook('onResponse', async (request, reply) => {
-    if (!request.url.startsWith('/api/v1/integration/origin/')) return;
     const principal = originAuth.authenticatedPrincipal(request);
-    // Record only the route template, authenticated machine identity and result. No raw URL, body or token.
-    log.info({ requestId: request.id, route: request.routeOptions.url ?? 'unmatched', status: reply.statusCode,
-      ...(principal ?? {}) }, 'Origin integration request');
+    // Never log the raw URL, query, parameters, request body, IP, cookies or tokens.
+    // Fastify's route template is fixed at registration; unmatched routes use a constant label.
+    log.info({ requestId: request.id, method: request.method, route: request.routeOptions.url ?? 'unmatched',
+      status: reply.statusCode, durationMs: Number(reply.elapsedTime.toFixed(2)), ...(principal ?? {}) }, 'HTTP request completed');
   });
   http.addHook('onRoute', route => {
     if (route.method === 'PUT' && [storeLogoPath,employeeAvatarRoute].includes(route.url)) route.bodyLimit = imageLimit;

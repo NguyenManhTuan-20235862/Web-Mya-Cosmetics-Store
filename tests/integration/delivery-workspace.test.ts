@@ -1,3 +1,4 @@
+import {processPrintBankRefresh} from '../../apps/server/src/modules/documents/print-bank-refresh.js';
 import {down as rollbackCarrierRefunds} from '../../apps/server/migrations/093-carrier-debt-refunds.js';
 import {salesSummary} from '../../apps/server/src/modules/dashboard/revenue.js';
 import {salesChart} from '../../apps/server/src/modules/dashboard/chart.js';
@@ -480,7 +481,14 @@ it('classifies a verified COD shortfall as carrier debt without cash, allows ret
   expect(await cashTotal()).toBe(before);
   expect((await get(debt)).ledgerBalanceVnd).toBe('0');
   expect(await inspect(s)).toMatchObject({carrierShortfallVnd:'40000',carrierDebtVnd:'40000'});
-  expect((await currentPrint('DELIVERY_INVOICE',s.invoiceId)).snapshot).toMatchObject({bank:null,totals:expect.arrayContaining([{label:'Còn phải thu (COD)',amount:'0'}])});
+  const carrierPrint=await currentPrint('DELIVERY_INVOICE',s.invoiceId);
+  expect(carrierPrint.snapshot).toMatchObject({bank:null,totals:expect.arrayContaining([{label:'Còn phải thu (COD)',amount:'0'}])});
+  // Carrier debt is not a customer receivable. A bank switch must not revise
+  // this invoice (or reintroduce its payment QR), even while other COD is due.
+  await post('/cashbook/accounts',{requestId:randomUUID(),kind:'BANK',bankCode:'BIDV',bankNumber:'0012376',
+    holder:'Fixture carrier bank',name:'Fixture carrier bank',note:'',isDefault:true},201);
+  for(let batches=0;await processPrintBankRefresh(db);batches++){if(batches>30)throw Error('Print bank refresh did not finish');}
+  expect(await currentPrint('DELIVERY_INVOICE',s.invoiceId)).toEqual(carrierPrint);
   for(const [kind,id] of [['DELIVERY_INVOICE',s.invoiceId],['SHIPMENT',s.id]] as const){
     const printed=JSON.stringify((await currentPrint(kind,id)).snapshot);
     expect(printed).not.toMatch(/nợ hãng/iu);expect(printed.split('Còn phải thu (COD)')).toHaveLength(2);

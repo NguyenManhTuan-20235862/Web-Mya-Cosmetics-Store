@@ -3,55 +3,57 @@ import type {Schema} from '../../platform/db.js';
 
 // Monetary history derives from the recorded invoice, not the mutable COD balance.
 // Recorded original COD is invoice total less the historical booking deposit and actual invoice prepayments.
-export const deliveryDebtEvents=(customer:string|RawBuilder<unknown>)=>sql`
-  select i.id,i.code,'DELIVERY_SALE' as kind,i.created_at as at,i.total_vnd as amount,0 as seq
-    from delivery_invoices i where i.customer_id=${customer}
-  union all select a.receipt_id,e.code||' / '||i.code,'DELIVERY_DEPOSIT_APPLIED',a.posted_at,-a.amount_vnd,1
+export const customerFilter=(column:RawBuilder<unknown>,customer?:string|RawBuilder<unknown>)=>
+  customer===undefined?sql`${column} is not null`:sql`${column}=${customer}`;
+export const deliveryDebtEvents=(customer?:string|RawBuilder<unknown>)=>sql`
+  select i.id,i.code,'DELIVERY_SALE' as kind,i.created_at as at,i.total_vnd as amount,0 as seq,i.customer_id
+    from delivery_invoices i where ${customerFilter(sql`i.customer_id`,customer)}
+  union all select a.receipt_id,e.code||' / '||i.code,'DELIVERY_DEPOSIT_APPLIED',a.posted_at,-a.amount_vnd,1,i.customer_id
     from cashbook_delivery_deposit_allocations a join delivery_invoices i on i.id=a.invoice_id
       join cashbook_cash_entries e on e.id=a.receipt_id
-    where i.customer_id=${customer} and e.entry_kind='DEPOSIT' and e.amount_vnd>=a.amount_vnd
-  union all select e.id,e.code,'DELIVERY_PREPAYMENT',e.posted_at,-e.amount_vnd,1
+    where ${customerFilter(sql`i.customer_id`,customer)} and e.entry_kind='DEPOSIT' and e.amount_vnd>=a.amount_vnd
+  union all select e.id,e.code,'DELIVERY_PREPAYMENT',e.posted_at,-e.amount_vnd,1,i.customer_id
     from delivery_invoice_payments p join delivery_invoices i on i.id=p.invoice_id
       join cashbook_cash_entries e on e.delivery_invoice_payment_id=p.id and e.entry_kind='DELIVERY_INVOICE_PAYMENT'
         and e.account_id=p.account_id and e.amount_vnd=p.amount_vnd and e.created_by=p.actor_id and e.posted_at=p.posted_at
-    where i.customer_id=${customer}
-  union all select e.id,e.code,'DELIVERY_PREPAYMENT_REFUND',e.posted_at,-e.amount_vnd,0
+    where ${customerFilter(sql`i.customer_id`,customer)}
+  union all select e.id,e.code,'DELIVERY_PREPAYMENT_REFUND',e.posted_at,-e.amount_vnd,0,i.customer_id
     from delivery_invoice_payments p join delivery_invoices i on i.id=p.invoice_id
       join cashbook_cash_entries e on e.delivery_invoice_payment_id=p.id and e.entry_kind='DELIVERY_INVOICE_REFUND'
         and e.account_id=p.account_id and e.amount_vnd=-p.amount_vnd
-    where i.customer_id=${customer} and i.status='CANCELLED'
+    where ${customerFilter(sql`i.customer_id`,customer)} and i.status='CANCELLED'
       and exists(select 1 from shipments s join shipment_events v on v.shipment_id=s.id
         where s.invoice_id=i.id and v.to_state='CANCELLED' and v.actor_id=e.created_by and v.at=e.posted_at)
-  union all select a.receipt_id,e.code||' / '||i.code,'DELIVERY_DEPOSIT_RELEASED',a.released_at,a.amount_vnd,0
+  union all select a.receipt_id,e.code||' / '||i.code,'DELIVERY_DEPOSIT_RELEASED',a.released_at,a.amount_vnd,0,i.customer_id
     from cashbook_delivery_deposit_allocations a join delivery_invoices i on i.id=a.invoice_id
       join cashbook_cash_entries e on e.id=a.receipt_id
-    where i.customer_id=${customer} and a.released_at is not null and e.entry_kind='DEPOSIT' and e.amount_vnd>=a.amount_vnd
-  union all select v.id,i.code,'DELIVERY_CANCEL',v.at,-i.total_vnd,1
+    where ${customerFilter(sql`i.customer_id`,customer)} and a.released_at is not null and e.entry_kind='DEPOSIT' and e.amount_vnd>=a.amount_vnd
+  union all select v.id,i.code,'DELIVERY_CANCEL',v.at,-i.total_vnd,1,i.customer_id
     from shipment_events v join shipments s on s.id=v.shipment_id join delivery_invoices i on i.id=s.invoice_id
-    where i.customer_id=${customer} and v.to_state='CANCELLED'
-  union all select r.shipment_id,s.code,'DELIVERY_RETURN',r.received_at,-r.cod_reduction_vnd,0
+    where ${customerFilter(sql`i.customer_id`,customer)} and v.to_state='CANCELLED'
+  union all select r.shipment_id,s.code,'DELIVERY_RETURN',r.received_at,-r.cod_reduction_vnd,0,i.customer_id
     from shipment_returns r join shipments s on s.id=r.shipment_id join delivery_invoices i on i.id=s.invoice_id
-    where i.customer_id=${customer} and not exists(select 1 from delivery_sales_returns x where x.shipment_id=s.id and x.kind='CARRIER_RETURN')
-  union all select r.id,r.code,'DELIVERY_RETURN',r.posted_at,-r.return_value_vnd,0
+    where ${customerFilter(sql`i.customer_id`,customer)} and not exists(select 1 from delivery_sales_returns x where x.shipment_id=s.id and x.kind='CARRIER_RETURN')
+  union all select r.id,r.code,'DELIVERY_RETURN',r.posted_at,-r.return_value_vnd,0,i.customer_id
     from delivery_sales_returns r join shipments s on s.id=r.shipment_id join delivery_invoices i on i.id=s.invoice_id
-    where i.customer_id=${customer}
-  union all select e.id,e.code,'DELIVERY_REFUND',e.posted_at,-e.amount_vnd,1
+    where ${customerFilter(sql`i.customer_id`,customer)}
+  union all select e.id,e.code,'DELIVERY_REFUND',e.posted_at,-e.amount_vnd,1,i.customer_id
     from cashbook_cash_entries e join delivery_sales_returns r on r.id=e.delivery_sales_return_id
       join shipments s on s.id=r.shipment_id join delivery_invoices i on i.id=s.invoice_id
       join delivery_sales_return_disbursements d on d.voucher_id=e.id and d.return_id=r.id
-    where i.customer_id=${customer} and e.entry_kind='DELIVERY_SALES_REFUND' and e.amount_vnd<0
-  union all select e.id,e.code,'DELIVERY_COD',e.posted_at,-e.amount_vnd,1
+    where ${customerFilter(sql`i.customer_id`,customer)} and e.entry_kind='DELIVERY_SALES_REFUND' and e.amount_vnd<0
+  union all select e.id,e.code,'DELIVERY_COD',e.posted_at,-e.amount_vnd,1,i.customer_id
     from delivery_cod_allocations a join shipments s on s.id=a.shipment_id join delivery_invoices i on i.id=s.invoice_id
       join cashbook_cash_entries e on e.delivery_cod_id=a.id and e.entry_kind='DELIVERY_COD' and e.amount_vnd=a.gross_vnd and e.account_id=a.account_id
-    where i.customer_id=${customer} and not exists(select 1 from delivery_carrier_shortfalls x where x.shipment_id=s.id and not(a.id=any(x.prior_cod_ids)))
-  union all select d.id,s.code,'DELIVERY_CARRIER_SHORTFALL',d.posted_at,-d.amount_vnd,1
+    where ${customerFilter(sql`i.customer_id`,customer)} and not exists(select 1 from delivery_carrier_shortfalls x where x.shipment_id=s.id and not(a.id=any(x.prior_cod_ids)))
+  union all select d.id,s.code,'DELIVERY_CARRIER_SHORTFALL',d.posted_at,-d.amount_vnd,1,i.customer_id
     from delivery_carrier_shortfalls d join shipments s on s.id=d.shipment_id join delivery_invoices i on i.id=s.invoice_id
-    where i.customer_id=${customer}
+    where ${customerFilter(sql`i.customer_id`,customer)}
 `;
 
 type CarrierDebt={invoiceId:string;code:string;shipmentId:string;shipmentCode:string;state:string;
   expectedCodVnd:string;confirmedGrossVnd:string;outstandingVnd:string;carrierDebtVnd:string;verified:boolean};
-export const deliveryDebtSourceQuery=(customer:string|RawBuilder<unknown>)=>sql<CarrierDebt>`
+export const deliveryDebtSourceQuery=(customer:string|RawBuilder<unknown>|undefined,includeCustomer=false)=>sql<CarrierDebt>`
     select i.id as "invoiceId",i.code,s.id as "shipmentId",s.code as "shipmentCode",s.state,
       (i.total_vnd-i.deposit_vnd-i.prepaid_vnd)::text as "expectedCodVnd",coalesce(cod.received,0)::text as "confirmedGrossVnd",
       (i.cod_vnd-coalesce(cod.received,0))::text as "outstandingVnd",
@@ -71,7 +73,7 @@ export const deliveryDebtSourceQuery=(customer:string|RawBuilder<unknown>)=>sql<
         and (coalesce(fin.carrier,0)=0 or r.cod_reduction_vnd is not distinct from fin.carrier_offset)
         and coalesce(cod.valid,true)
         and (coalesce(cod.received,0)=0 or s.state='DELIVERED' and i.status='COMPLETED')
-      ) as verified
+      ) as verified${includeCustomer?sql`,i.customer_id`:sql``}
     from delivery_invoices i join shipments s on s.invoice_id=i.id
     left join shipment_returns r on r.shipment_id=s.id
     left join lateral (
@@ -110,7 +112,8 @@ export const deliveryDebtSourceQuery=(customer:string|RawBuilder<unknown>)=>sql<
         and coalesce((select -sum(e.amount_vnd) from cashbook_cash_entries e where e.delivery_cod_id=a.id and e.entry_kind='DELIVERY_COD_FEE' and e.account_id=a.account_id),0)=a.fee_vnd
       ) as valid from delivery_cod_allocations a where a.shipment_id=s.id
     ) cod on true
-    where i.customer_id=${customer} order by i.created_at,i.id
+    where ${customerFilter(sql`i.customer_id`,customer)}
+    ${customer===undefined?sql``:sql`order by i.created_at,i.id`}
   `;
 export async function deliveryDebtSources(db:Kysely<Schema>,customer:string){
   const {rows}=await deliveryDebtSourceQuery(customer).execute(db);

@@ -1,0 +1,140 @@
+name: Origin two-system
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/origin-two-system.yml'
+      - '.github/actions/setup/**'
+      - 'tests/fixtures/*origin*'
+      - 'apps/server/migrations/**'
+      - 'apps/server/package.json'
+      - 'apps/server/src/modules/origin-integration/**'
+      - 'apps/server/src/modules/catalog/**'
+      - 'apps/server/src/modules/inventory/**'
+      - 'apps/server/src/modules/bookings/**'
+      - 'apps/server/src/modules/booking/**'
+      - 'apps/server/src/modules/sales/**'
+      - 'apps/server/src/modules/delivery/**'
+      - 'apps/server/src/modules/cashbook/**'
+      - 'apps/server/src/modules/parties/**'
+      - 'apps/server/src/bootstrap/api.ts'
+      - 'apps/server/src/bootstrap/worker.ts'
+      - 'apps/server/src/bootstrap/app.ts'
+      - 'apps/server/src/bootstrap/controller.ts'
+      - 'apps/server/src/bootstrap/module-guard.ts'
+      - 'apps/server/src/bootstrap/controllers/*origin*'
+      - 'apps/server/src/platform/config.ts'
+      - 'apps/server/src/platform/db.ts'
+      - 'apps/server/src/platform/migrations.ts'
+      - 'packages/api-client/**'
+      - 'docs/openapi.yaml'
+      - 'infra/**'
+      - 'package.json'
+      - 'pnpm-lock.yaml'
+      - 'pnpm-workspace.yaml'
+      - '.node-version'
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      scale:
+        description: Include the 10,000 SKU scenario (manual only)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: origin-two-system-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  paired:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      ORIGIN_FIXTURE_ROOT: ${{ github.workspace }}/.local/origin-fixture
+      ORIGIN_VENDOR_CACHE: mya164-ci-origin-vendor
+      ORIGIN_FIXTURE_STORE_PG: mya164-fixture-storepg
+      ORIGIN_FIXTURE_LINUX_HOST_NETWORK: '1'
+      ORIGIN_FIXTURE_LOCK_STORE: '1'
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          chromium: 'true'
+      - name: Read the committed Origin revision
+        id: pin
+        shell: bash
+        run: |
+          set -euo pipefail
+          revision="$(cat tests/fixtures/origin-revision.txt)"
+          [[ "$revision" =~ ^[0-9a-f]{40}$ ]]
+          printf 'revision=%s\n' "$revision" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
+        with:
+          repository: NguyenManhTuan-20235862/mya-cosmetics
+          ref: ${{ steps.pin.outputs.revision }}
+          path: .local/origin-fixture
+          persist-credentials: false
+      - name: Verify exact checkout and build fixture images
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C "$ORIGIN_FIXTURE_ROOT" rev-parse HEAD)" = "$(cat tests/fixtures/origin-revision.txt)"
+          test ! -e "$ORIGIN_FIXTURE_ROOT/backend/.env"
+          sudo sysctl -w net.ipv4.ip_local_reserved_ports=3097,3098,3197,3198,5188,5288,8088,8188,55442,55463,55542,55641,55642,58024,58124,59023,59123
+          docker build --target dev -f "$ORIGIN_FIXTURE_ROOT/docker/php/Dockerfile" -t mya-php:dev "$ORIGIN_FIXTURE_ROOT"
+          docker build --target prod -f "$ORIGIN_FIXTURE_ROOT/docker/php/Dockerfile" -t mya-php:stage164-vendor "$ORIGIN_FIXTURE_ROOT"
+          docker build -f "$ORIGIN_FIXTURE_ROOT/docker/minio/Dockerfile" -t mya-minio:2025.04.22 "$ORIGIN_FIXTURE_ROOT"
+          docker pull postgres:18.4-bookworm
+          docker pull postgres:16.10-alpine
+          docker pull redis:7.4.6-alpine
+          docker pull quay.io/keycloak/keycloak:26.8.2
+          docker volume create --label mya.fixture=stage164 "$ORIGIN_VENDOR_CACHE"
+          docker run --rm --user root --entrypoint sh --mount "type=volume,source=$ORIGIN_VENDOR_CACHE,target=/fixture-vendor" mya-php:stage164-vendor -c 'cp -a /var/www/html/vendor/. /fixture-vendor/'
+      - name: Install locked Origin browser dependencies
+        working-directory: .local/origin-fixture/frontend
+        run: |
+          npm ci --no-audit --no-fund
+          npx playwright install chromium
+      - name: Start isolated Store PostgreSQL
+        shell: bash
+        run: |
+          set -euo pipefail
+          POSTGRES_PASSWORD="$(openssl rand -hex 24)"
+          echo "::add-mask::$POSTGRES_PASSWORD"
+          export POSTGRES_PASSWORD
+          docker run --pull never --detach --name "$ORIGIN_FIXTURE_STORE_PG" --label mya.fixture=stage164 -p 127.0.0.1:55463:5432 -e POSTGRES_USER=mya_dev -e POSTGRES_PASSWORD -e POSTGRES_DB=postgres postgres:18.4-bookworm
+          printf 'TEST_DATABASE_URL=postgresql://mya_dev:%s@127.0.0.1:55463/mya_origin_164_test\n' "$POSTGRES_PASSWORD" >> "$GITHUB_ENV"
+          for attempt in {1..60}; do
+            if docker exec "$ORIGIN_FIXTURE_STORE_PG" pg_isready -h 127.0.0.1 -U mya_dev -d postgres >/dev/null; then exit 0; fi
+            sleep 2
+          done
+          exit 1
+      - name: Seven phases with Origin runtime SQL privileges locked
+        env:
+          ORIGIN_FIXTURE_SCENARIO: tests/fixtures/run-origin-system-scenario.mjs
+        run: node --import ./apps/server/node_modules/tsx/dist/loader.mjs tests/fixtures/run-origin-two-system.mjs
+      - name: Real Origin Chromium checkout, cancellation and recovery
+        env:
+          ORIGIN_FIXTURE_BROWSER: '1'
+        run: node --import ./apps/server/node_modules/tsx/dist/loader.mjs tests/fixtures/run-origin-two-system.mjs
+      - name: Optional 10,000 SKU catalog scale (manual only)
+        if: github.event_name == 'workflow_dispatch' && inputs.scale
+        env:
+          ORIGIN_FIXTURE_SCALE_ONLY: '1'
+        run: node --import ./apps/server/node_modules/tsx/dist/loader.mjs tests/fixtures/run-origin-two-system.mjs
+      - name: Remove disposable Store resources
+        if: always()
+        shell: bash
+        run: |
+          if [[ "$(docker inspect -f '{{index .Config.Labels "mya.fixture"}}' "$ORIGIN_FIXTURE_STORE_PG" 2>/dev/null || true)" == stage164 ]]; then
+            docker rm -fv "$ORIGIN_FIXTURE_STORE_PG" >/dev/null
+          fi
+          if [[ "$(docker volume inspect -f '{{index .Labels "mya.fixture"}}' "$ORIGIN_VENDOR_CACHE" 2>/dev/null || true)" == stage164 ]]; then
+            docker volume rm "$ORIGIN_VENDOR_CACHE" >/dev/null
+          fi

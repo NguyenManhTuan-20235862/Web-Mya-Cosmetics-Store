@@ -173,3 +173,23 @@ it('preserves deny by default, ownership scope, link/note redaction and export g
   await db.deleteFrom('user_permissions').where('user_id','=',staff.id).where('permission_code','=','invoice.export').execute();
   expect((await call('POST','/invoices/export',filtered,staff.cookie)).statusCode).toBe(403);
 });
+
+it('keeps materialized line candidates identical across pages, payment scope and filtered/selected exports',async()=>{
+  const product=encodeURIComponent('son do %');
+  for(const page of [1,2]){
+    const all=await read('/invoices?pageSize=10&page='+page);
+    const matched=await read('/invoices?pageSize=10&page='+page+'&product='+product);
+    expect(matched).toEqual(all);
+  }
+  expect(await read('/invoices?paymentMethods=BANK&product='+product)).toEqual(await read('/invoices?paymentMethods=BANK'));
+  expect(await read('/invoices?product='+product,staff.cookie)).toEqual(await read('/invoices',staff.cookie));
+  expect(await read('/invoices?product='+encodeURIComponent('%_\\'))).toMatchObject({total:0,items:[],totals:{
+    totalVnd:'0',goodsVnd:'0',shippingVnd:'0',grossVnd:'0',discountVnd:'0',paidVnd:'0'}});
+  const all=await call('POST','/invoices/export',{scope:'filtered',format:'csv',filters:{}});
+  const filtered=await call('POST','/invoices/export',{scope:'filtered',format:'csv',filters:{product:'son do %'}});
+  expect(all.statusCode).toBe(200);expect(filtered.statusCode).toBe(200);expect(filtered.body).toEqual(all.body);
+  expect((await call('POST','/invoices/export',{scope:'selected',format:'csv',ids:[first.id],filters:{product:'missing SKU'}})).statusCode).toBe(409);
+  const returns=await call('POST','/sales-returns/export',{scope:'filtered',format:'csv',filters:{}});
+  const returnsFiltered=await call('POST','/sales-returns/export',{scope:'filtered',format:'csv',filters:{product:'son do %'}});
+  expect(returns.statusCode).toBe(200);expect(returnsFiltered.statusCode).toBe(200);expect(returnsFiltered.body).toEqual(returns.body);
+});

@@ -64,3 +64,20 @@ it('keeps grouped goods rows in net revenue order and never invents a daily seri
   const s=new ReportSnapshots().create(actor,{report:'GOODS_SALES',from:'2026-12-20',to:'2026-12-21'},rows,at,{money:true,columns:[],notes:[]});
   expect(reportPage(s,{page:1})).toMatchObject({rows:[{code:'A'},{code:'B'}],series:[],totalVnd:'1100000'});
 });
+
+it('evicts the oldest unpinned snapshot for the fifth owner, preserves exports and always rechecks ownership/TTL',()=>{
+  const store=new ReportSnapshots();
+  const owners=Array.from({length:6},(_,i)=>({...actor,id:'actor-'+i}));
+  const items=owners.slice(0,4).map(owner=>store.create(owner,filter,sampleSource(at),at));
+  store.pin(items[0]!.id);
+  const fifth=store.create(owners[4]!,filter,sampleSource(at),at);
+  expect(store.read(owners[0]!,items[0]!.id,+at).id).toBe(items[0]!.id);
+  expect(()=>store.read(owners[1]!,items[1]!.id,+at)).toThrow(/Hãy làm mới/);
+  expect(store.read(owners[2]!,items[2]!.id,+at).id).toBe(items[2]!.id);
+  expect(store.read(owners[4]!,fifth.id,+at).id).toBe(fifth.id);
+  expect(()=>store.read(owners[5]!,fifth.id,+at)).toThrow(/Không tìm/);
+  store.unpin(items[0]!.id);
+  store.create(owners[5]!,filter,sampleSource(at),at);
+  expect(()=>store.read(owners[0]!,items[0]!.id,+at)).toThrow(/Hãy làm mới/);
+  expect(()=>store.read(owners[4]!,fifth.id,+at+600_000)).toThrow(/không còn/);
+});

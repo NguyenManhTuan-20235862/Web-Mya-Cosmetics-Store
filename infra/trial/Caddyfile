@@ -1,5 +1,25 @@
+{
+  # Backend emits the sanitized completion log. Proxy failures must not log raw
+  # URLs, query parameters or request/response headers (OIDC codes, cookies).
+  log {
+    format filter {
+      wrap json
+      fields {
+        request delete
+        resp_headers delete
+      }
+    }
+  }
+}
 {$TRIAL_STORE_ORIGIN} {
   tls {$TRIAL_TLS}
+  header {
+    >Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; frame-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'"
+    >X-Frame-Options SAMEORIGIN
+    X-Content-Type-Options nosniff
+    Referrer-Policy no-referrer
+    Strict-Transport-Security "max-age=31536000"
+  }
   @backend path /api/* /auth/* /health/*
   handle @backend {
     reverse_proxy api:3000 {

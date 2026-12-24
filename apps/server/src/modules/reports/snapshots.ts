@@ -55,6 +55,11 @@ export function reportPage(s:ReportSnapshot,{page,find}:{page:number;find?:strin
 
 export class ReportSnapshots {
   private readonly records=new Map<string,ReportSnapshot>();
+  private readonly pinned=new Set<string>();
+  // The controller caps concurrent exports at two. Keep their snapshots until its export
+  // finishes, while read() still checks current owner, permissions and TTL.
+  pin(id:string){this.pinned.add(id);}
+  unpin(id:string){this.pinned.delete(id);}
   create(actor:ReportActor,filters:ReportInput,sourceRows:readonly ReportRow[],at:Date,projection?:Omit<ReportProjection,'rows'>,filterNames:Readonly<Record<string,string>>={}){
     const {access,money}=reportScope(actor,filters.report);
     const {lower,upper}=reportWindow(filters,at);
@@ -75,13 +80,19 @@ export class ReportSnapshots {
     const item:ReportSnapshot={id:randomUUID(),owner:actor.id,access,filters:structuredClone(filters),asOf:at.toISOString(),
       expiresAt:new Date(expires).toISOString(),expires,coverage:projection?'POSTED_TEST':'SYNTHETIC',rows,top10,filterNames:{...filterNames},...summarizeReport(rows),...(aggregated?{series:[]}:{}),...(projection?{projection,...(!projection.money?{totalVnd:null,series:[]}:{})}:{})};
     for(const [id,value] of this.records)if(value.expires<=+at||value.owner===actor.id)this.records.delete(id);
-    if(this.records.size>=4)throw new Problem(429,'REPORT_BUSY','Hệ thống đang giữ quá nhiều bản báo cáo thử.');
+    if(this.records.size>=4){
+      // Map order is creation order. Preserve the existing bounded cache and make room
+      // for one more owner, rather than retaining an unbounded number of large projections.
+      const oldest=[...this.records.keys()].find(id=>!this.pinned.has(id));
+      if(!oldest)throw new Problem(429,'REPORT_BUSY','Đang xuất các báo cáo đang giữ. Hãy thử lại sau.');
+      this.records.delete(oldest);
+    }
     this.records.set(item.id,item);
     return item;
   }
   read(actor:ReportActor,id:string,now=Date.now()){
     const item=this.records.get(id);
-    if(!item||item.owner!==actor.id)throw new Problem(404,'REPORT_SNAPSHOT_NOT_FOUND','Không tìm thấy bản báo cáo. Hãy làm mới.');
+    if(!item||item.owner!==actor.id)throw new Problem(404,'REPORT_SNAPSHOT_NOT_FOUND','Không tìm thấy bản báo cáo đang giữ. Hãy làm mới.');
     const {access}=reportScope(actor,item.filters.report);
     if(item.expires<=now||item.access!==access){
       this.records.delete(id);

@@ -83,6 +83,18 @@ services:
     ports: ['127.0.0.1:56900:9000']
     volumes:
       - stage_objects:/data
+  storage-provision:
+    image: rustfs/rustfs:1.0.6
+    profiles: [storage-bootstrap]
+    entrypoint: [/bin/sh, /setup/provision-private.sh]
+    environment:
+      STORE_BUCKET: mya-store-stage-private
+      STORE_ADMIN_KEY: "${STAGE_S3_ADMIN_ACCESS_KEY:?Provide separate stage storage admin}"
+      STORE_ADMIN_SECRET: "${STAGE_S3_ADMIN_SECRET_KEY:?Provide separate stage storage admin}"
+      STORE_APP_KEY: "${STAGE_S3_APP_ACCESS_KEY:?Provision restricted app principal}"
+      STORE_APP_SECRET: "${STAGE_S3_APP_SECRET_KEY:?Provision restricted app principal}"
+    volumes: ["../storage/provision-private.sh:/setup/provision-private.sh:ro"]
+    depends_on: [storage]
   migrate:
     image: "${STAGE_API_IMAGE:?Use verified API image for the chosen commit}"
     restart: "no"

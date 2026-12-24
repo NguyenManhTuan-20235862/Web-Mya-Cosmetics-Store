@@ -24,3 +24,12 @@ export const oneOf=(column:RawBuilder<unknown>,values:readonly string[],kind:'uu
 export function and(clauses:RawBuilder<unknown>[]){return sql`${sql.join(clauses,sql` and `)}`;}
 export const stars=(actorId:string,directory:'INVOICE'|'RETURN',id:RawBuilder<unknown>)=>sql`exists(select 1 from sales_list_stars st where st.user_id=${actorId} and st.directory=${directory} and st.document_id=${id})`;
 export const sourceDetailQuery=z.strictObject({sourceKind:sourceKind.optional()});
+
+ // Use an index-compatible LIKE predicate only on the invoice-line snapshots.
+ // Translate exactly as matches(); LIKE metacharacters are escaped, not wildcards.
+ export const indexedLineMatches=(column:RawBuilder<unknown>,query:string)=>{
+   const normalized=(x:RawBuilder<unknown>)=>sql`lower(translate(normalize(coalesce(${x},''),NFD),${sql.lit('Đđ\u0300\u0301\u0302\u0303\u0306\u0309\u031b\u0323')},'Dd'))`;
+   const needle=normalized(sql`${query}::text`);
+   const escaped=sql`replace(replace(replace(${needle},chr(92),chr(92)||chr(92)),'%',chr(92)||'%'),'_',chr(92)||'_')`;
+   return sql`${normalized(column)} like ('%'||${escaped}||'%') escape chr(92)`;
+ };

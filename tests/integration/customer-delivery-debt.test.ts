@@ -1,3 +1,4 @@
+import {knownCustomerDebt,customerDebtSummarySet} from '../../apps/server/src/modules/parties/customer-ledger-query.js';
 import {bookingInput,createBooking,openBooking} from '../../apps/server/src/modules/booking/bookings.js';
 import {bookingDepositInfo,receiveBookingDeposit} from '../../apps/server/src/modules/cashbook/booking-deposits.js';
 import {createHash,randomUUID} from 'node:crypto';
@@ -254,4 +255,16 @@ it('counts carrier financial return exactly once when legacy shipment_return row
   const rp='/delivery-sales-returns/'+returns[0].id,opts=await get(rp+'/refund-options');
   await post(rp+'/refunds',{requestId:randomUUID(),receiptId:opts.receipts[0].receiptId,accountId:cash,amountVnd:'25000',reason:'Hoàn cọc',confirmedDisbursed:true});
   expect(await get(path)).toMatchObject({ledgerBalanceVnd:'0',carrierOutstandingVnd:'0',deliveryUnverified:false});
+});
+
+it('grouped directory proof agrees with the exact scalar ledger for all delivery source scenarios',async()=>{
+  const rows=await db.transaction().execute(async trx=>{
+    await sql`set local jit=off`.execute(trx);
+    return sql<{id:string;scalar:string|null;grouped:string|null}>`
+      select c.id,(${knownCustomerDebt(sql`c.id`)})::text scalar,d.debt grouped from customers c
+      join (${customerDebtSummarySet()}) d on d.id=c.id order by c.id
+    `.execute(trx);
+  });
+  expect(rows.rows.length).toBeGreaterThan(1);
+  expect(rows.rows.every(row=>row.scalar===row.grouped)).toBe(true);
 });

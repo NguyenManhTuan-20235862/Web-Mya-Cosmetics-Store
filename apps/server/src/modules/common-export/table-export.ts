@@ -15,7 +15,14 @@ const xml=(value:string)=>value.replace(/[^\u0009\u000a\u000d\u0020-\ud7ff\ue000
 const normalizedText=(value:string)=>/^(?:[\t\r\n]|[\p{White_Space}\uFEFF]*[=+\-@])/u.test(value)?"'"+value:value;
 const fmt=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Ho_Chi_Minh',year:'numeric',month:'2-digit',day:'2-digit',
   hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+// Vietnam has been UTC+7 without daylight saving since 13/06/1975; older dates keep the full time zone rules.
+const fixedOffsetFrom=Date.UTC(1976,0,1),fixedOffsetTo=Date.UTC(9999,0,1),vietnamOffset=7*3_600_000;
 function dateParts(value:Date) {
+  const at=value.getTime();
+  if(at>=fixedOffsetFrom&&at<fixedOffsetTo){
+    const iso=new Date(at+vietnamOffset).toISOString();
+    return {day:iso.slice(8,10),month:iso.slice(5,7),year:iso.slice(0,4),hour:iso.slice(11,13),minute:iso.slice(14,16)};
+  }
   const p=Object.fromEntries(fmt.formatToParts(value).map(({type,value})=>[type,value]));
   return {day:p.day!,month:p.month!,year:p.year!,hour:p.hour!,minute:p.minute!};
 }
@@ -39,6 +46,16 @@ function csvCell(cell:ExportCell,decimalAmount:boolean){
   if(typeof cell==='number')return Number.isFinite(cell)?String(cell):'';
   const text=cell instanceof Date ? displayDate(cell) : normalizedText(cell);
   return '"'+text.replaceAll('"','""')+'"';
+}
+// Large exports share the API process with POS: give waiting requests a turn between batches.
+const rowsPerTurn=500;
+async function renderRows(rows:readonly (readonly ExportCell[])[],render:(row:readonly ExportCell[],index:number)=>string){
+  const lines:string[]=[];
+  for(const [index,row] of rows.entries()){
+    if(index>0&&index%rowsPerTurn===0)await new Promise<void>(done=>{setImmediate(done);});
+    lines.push(render(row,index));
+  }
+  return lines;
 }
 function columnName(index:number){
   let num=index+1,name='';
@@ -69,10 +86,10 @@ async function xlsxBytes(headers:readonly string[],items:readonly (readonly Expo
     ? '<cols>'+formatted.map(index=>'<col min="'+(index+1)+'" max="'+(index+1)+'" style="3"/>').join('')+'</cols>'
     : '';
   const decimalAmounts=new Set(decimalAmountColumns.filter(index=>!formatted.includes(index)));
-  const rows=[headers,...items].map((cells,index)=>{
+  const rows=(await renderRows([headers,...items],(cells,index)=>{
     const row=index+1;
     return '<row r="'+row+'">'+cells.map((value,i)=>workbookCell(value,col[i]!+row,index===0,decimalAmounts.has(i))).join('')+'</row>';
-  }).join('');
+  })).join('');
   return zipParts([
     ['[Content_Types].xml',prefix+'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'+
       '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'+
@@ -104,7 +121,7 @@ export function renderExportName(prefixName:'HangHoa_TongQuan'|'TheKho_ChiTiet'|
 }
 export async function renderTableExport(format:ExportFormat,headers:readonly string[],rows:readonly (readonly ExportCell[])[],sheetName='Hàng hóa',options:{textColumns?:readonly number[];decimalAmountColumns?:readonly number[];numericCsv?:boolean}={}){
   return format==='csv'
-    ? {type:'text/csv; charset=utf-8',body:Buffer.from('\ufeff'+[headers,...rows].map((row,index)=>row.map((cell,i)=>
-      csvCell(cell,index>0 && options.numericCsv===true && !!options.decimalAmountColumns?.includes(i) && !options.textColumns?.includes(i))).join(',')).join('\r\n')+'\r\n','utf8')}
+    ? {type:'text/csv; charset=utf-8',body:Buffer.from('\ufeff'+(await renderRows([headers,...rows],(row,index)=>row.map((cell,i)=>
+      csvCell(cell,index>0 && options.numericCsv===true && !!options.decimalAmountColumns?.includes(i) && !options.textColumns?.includes(i))).join(','))).join('\r\n')+'\r\n','utf8')}
     : {type:excelType,body:await xlsxBytes(headers,rows,sheetName,options.textColumns??[],options.decimalAmountColumns??[])};
 }

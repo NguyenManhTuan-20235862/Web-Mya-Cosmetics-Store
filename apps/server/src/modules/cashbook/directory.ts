@@ -102,10 +102,19 @@ export const cashExportInput=z.discriminatedUnion('scope',[
  z.strictObject({scope:z.literal('selected'),format:z.enum(['xlsx','csv']),ids:z.array(cashId).min(1).max(5000).refine(x=>new Set(x).size===x.length),filters:orderedVoucherFilters.optional()}),
  z.strictObject({scope:z.literal('filtered'),format:z.enum(['xlsx','csv']),filters:orderedVoucherFilters})
 ]);
+const exportBatch=1000;
 export async function exportCashVouchers(db:Kysely<Schema>,actor:string,input:z.infer<typeof cashExportInput>){
  const rows=await db.transaction().setIsolationLevel('repeatable read').setAccessMode('read only').execute(async trx=>{
  const where=sql`${bounds(input.filters??{},actor).filter} ${input.scope==='selected'?sql`and e.id=any(${input.ids}::uuid[])`:sql``}`;
- const {rows}=await sql<Row>`select ${select(actor)} ${joins} ${where} order by e.posted_at desc,e.id desc limit ${exportLimit+1}`.execute(trx);
+ // Read through a cursor: parsing 50,000 rows at once would hold up POS requests in the same process.
+ await sql`set local cursor_tuple_fraction=1`.execute(trx);
+ await sql`declare cash_export no scroll cursor for select ${select(actor)} ${joins} ${where} order by e.posted_at desc,e.id desc limit ${exportLimit+1}`.execute(trx);
+ const rows:Row[]=[];
+ for(;;){
+  const {rows:batch}=await sql<Row>`fetch forward ${sql.raw(String(exportBatch))} from cash_export`.execute(trx);
+  rows.push(...batch);
+  if(batch.length<exportBatch)break;
+ }
  if(rows.length>exportLimit)throw new Problem(422,'EXPORT_LIMIT','Tối đa 50.000 dòng.');
  if(input.scope==='selected'&&rows.length!==input.ids.length)throw new Problem(409,'CASH_SELECTION_CHANGED','Danh sách phiếu đã thay đổi.');
  return rows;

@@ -1,6 +1,9 @@
+import {up as deliveryReturnCashIndex,down as rollbackDeliveryReturnCashIndex} from '../../migrations/112-delivery-return-cash-index.js';
+import {up as invoiceLineSearchTrgm,down as rollbackInvoiceLineSearchTrgm} from '../../migrations/110-invoice-line-search-trgm.js';
 import {up as invoiceLineNotes,down as rollbackInvoiceLineNotes} from '../../migrations/107-invoice-line-notes.js';
 import { up as salesExportPermissions, down as rollbackSalesExportPermissions } from '../../migrations/108-sales-export-permissions.js';
 import {up as customerCashDirectoryIndexes,down as rollbackCustomerCashDirectoryIndexes} from '../../migrations/109-customer-cash-directory-indexes.js';
+import {up as printBankRefresh,down as rollbackPrintBankRefresh} from '../../migrations/111-print-bank-refresh.js';
 import { up as salesListPreferences, down as rollbackSalesListPreferences } from '../../migrations/104-sales-list-preferences.js';
 import {up as deliverySourceSnapshots,down as rollbackDeliverySourceSnapshots} from '../../migrations/105-delivery-source-snapshots.js';
 import {up as salesDocumentMetadata,down as rollbackSalesDocumentMetadata} from '../../migrations/106-sales-document-metadata.js';
@@ -206,6 +209,9 @@ export const migrations = {
   '107_invoice_line_notes':{up:invoiceLineNotes,down:rollbackInvoiceLineNotes},
   '108_sales_export_permissions': {up: salesExportPermissions, down: rollbackSalesExportPermissions},
   '109_customer_cash_directory_indexes':{up:customerCashDirectoryIndexes,down:rollbackCustomerCashDirectoryIndexes},
+  '110_invoice_line_search_trgm':{up:invoiceLineSearchTrgm,down:rollbackInvoiceLineSearchTrgm},
+  '111_print_bank_refresh':{up:printBankRefresh,down:rollbackPrintBankRefresh},
+  '112_delivery_return_cash_index':{up:deliveryReturnCashIndex,down:rollbackDeliveryReturnCashIndex},
 };
 
 export async function migrate(db: Kysely<Schema>, migrationTableSchema?: string, target?: keyof typeof migrations) {

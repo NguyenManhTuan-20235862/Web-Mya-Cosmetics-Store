@@ -19,6 +19,23 @@ describe('Safe tabular exports',()=>{
     expect(file).toContain('"\'-mẫu"');
     expect(renderExportName('HangHoa_TongQuan','csv',date)).toBe('HangHoa_TongQuan_20261217-0104.csv');
   });
+  it('keeps Vietnam time across day, year and pre-1975 offset boundaries in a large file',async()=>{
+    const zone=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Ho_Chi_Minh',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'});
+    const edges=['1970-01-01T00:00:00Z','1975-06-12T16:30:00Z','1975-12-31T23:59:59Z','1976-01-01T00:00:00Z','2024-02-28T17:00:00Z','2026-12-31T16:59:59Z','2026-12-31T17:00:00Z'].map(x=>new Date(x));
+    const rows=Array.from({length:1203},(_,i)=>[i,edges[i%edges.length]!] as const);
+    const lines=(await renderTableExport('csv',['STT','Tạo'],rows)).body.toString('utf8').trimEnd().split('\r\n').slice(1);
+    expect(lines).toEqual(rows.map(([i,at])=>i+',"'+zone.format(at)+'"'));
+  });
+  it('lets other work run while a large file is being written',async()=>{
+    const rows=Array.from({length:5000},(_,i)=>[i,date]);
+    for(const format of ['csv','xlsx'] as const){
+      let turns=0,finished=false;
+      const count=()=>{if(finished)return;turns++;setImmediate(count);};
+      setImmediate(count);
+      await renderTableExport(format,['STT','Tạo'],rows);finished=true;
+      expect(turns).toBeGreaterThan(5);
+    }
+  });
   it('writes frozen headers, literal text, numeric cells and an Excel date style',async()=>{
     const result=await renderTableExport('xlsx',['Tên','Mã','Giá','Tạo'],[['=2+2 & <mẫu>','00003',-12,date]]);
     expect(result.type).toContain('spreadsheetml.sheet');
