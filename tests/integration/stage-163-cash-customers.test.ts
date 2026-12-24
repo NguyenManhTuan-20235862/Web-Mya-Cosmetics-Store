@@ -1,3 +1,4 @@
+import {knownCustomerDebt,customerDebtSummarySet} from '../../apps/server/src/modules/parties/customer-ledger-query.js';
 import {createHash,randomUUID} from 'node:crypto';
 import {afterAll,beforeAll,expect,it} from 'vitest';
 import {createApp} from '../../apps/server/src/bootstrap/app.js';
@@ -152,4 +153,37 @@ it('directory indexes have reversible DDL and PostgreSQL chooses the debt source
   const plan=await sql`explain(analyze,format json) select sum(amount_vnd) from customer_debt_adjustments where customer_id=${row.id}`.execute(trx);
   expect(JSON.stringify(plan.rows)).toContain('customer_debt_adjustments_customer_time');
  });
+});
+
+it('broad grouped debt range and export match every scalar proof, distinguish invalid source from zero, and preserve Staff denial',async()=>{
+  const broken=await createCustomer('CC-BROKEN-164',undefined,owner.id,true);
+  // A deliberately unbalanced legacy fixture: invoice exists, but no tender/payment
+  // or receivable evidence. Its amount must never become known debt or zero.
+  await db.insertInto('sales_pos_invoices').values({warehouse_id:warehouse,cash_account_id:null,
+    created_by:owner.id,request_id:randomUUID(),input_hash:'legacy-unbalanced',code:'LEGACY-164-BROKEN',
+    total_vnd:'10000',completed_at:new Date(),customer_id:broken,customer_snapshot:JSON.stringify({id:broken,code:'CC-BROKEN-164',name:'Fixture broken'})}).execute();
+  const result=await db.transaction().execute(async trx=>{
+    await sql`set local jit=off`.execute(trx);
+    return sql<{id:string;code:string;scalar:string|null;grouped:string|null}>`
+      select c.id,c.code,(${knownCustomerDebt(sql`c.id`)})::text scalar,d.debt grouped from customers c
+      join (${customerDebtSummarySet()}) d on d.id=c.id order by c.id
+    `.execute(trx);
+  });
+  expect(result.rows.length).toBeGreaterThan(500);
+  expect(result.rows.every(r=>r.scalar===r.grouped)).toBe(true);
+  expect(result.rows.find(r=>r.id===broken)).toMatchObject({scalar:null,grouped:null});
+  expect(result.rows.find(r=>r.code==='CC-POS')?.grouped).toBe('22000');
+  expect(result.rows.find(r=>r.code==='CC-NEG')?.grouped).toBe('-100000');
+  expect(result.rows.find(r=>r.code==='CC-UNKNOWN')?.grouped).toBe('0');
+  const filters={debtMinVnd:'0',debtMaxVnd:'20'};
+  const expected=result.rows.filter(row=>row.scalar!==null&&BigInt(row.scalar)>=0n&&BigInt(row.scalar)<=20n);
+  const page=await search({...filters,pageSize:10,page:20});
+  expect(page.total).toBe(expected.length);
+  const expectedById=new Map(expected.map(row=>[row.id,row.scalar]));
+  expect(page.items.every((row:{id:string;debtVnd:string})=>expectedById.get(row.id)===row.debtVnd)).toBe(true);
+  const csv=await call('POST','/customers/export',{scope:'filtered',format:'csv',filters});
+  expect(csv.statusCode,csv.body).toBe(200);expect(csv.body.trimEnd().split(/\r?\n/u)).toHaveLength(expected.length+1);
+  expect(csv.body).not.toContain('CC-BROKEN-164');expect(csv.body).toContain('CC-UNKNOWN');
+  expect((await call('POST','/customers/search',filters,staff)).statusCode).toBe(403);
+  expect((await call('POST','/customers/export',{scope:'filtered',format:'csv',filters},staff)).statusCode).toBe(403);
 });
