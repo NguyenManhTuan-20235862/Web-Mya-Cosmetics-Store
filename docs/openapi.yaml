@@ -3989,7 +3989,7 @@
     "/api/v1/invoices": {
       "get": {
         "operationId": "listInvoices",
-        "description": "Admin hoặc Staff có quyền xem hóa đơn, sản phẩm, giá bán, khách hàng và doanh thu. Staff chỉ xem hóa đơn của mình nếu không có invoice.view.others; không trả số phải thu cho Staff. Admin xem cả POS và giao hàng; Staff chỉ xem POS. Không chọn nhóm lọc là không giới hạn. Lọc ghi chú cần customer.sensitive.view; lọc trả hàng/khu vực/trạng thái giao hàng chỉ Admin. Thời gian hóa đơn giao hàng dùng lúc ghi nhận. Tổng tính toàn tập, loại hủy; không phải doanh thu thực thu.",
+        "description": "Admin hoặc Staff có quyền xem hóa đơn, sản phẩm, giá bán, khách hàng và doanh thu. Staff chỉ xem hóa đơn của mình nếu không có invoice.view.others; không trả số phải thu cho Staff. Admin xem cả POS và giao hàng; Staff chỉ xem POS. Không chọn nhóm lọc là không giới hạn. Lọc ghi chú cần customer.sensitive.view; lọc trả hàng/khu vực/trạng thái giao hàng chỉ Admin. Thời gian hóa đơn giao hàng dùng lúc ghi nhận. Tổng tính toàn tập, loại hủy; không phải doanh thu thực thu. Phương thức thực thu từ chứng từ; Staff chỉ nhận phương thức thu trực tiếp tại POS, tổng đã thu chỉ Admin.",
         "parameters": [
           {
             "name": "code",
@@ -4200,7 +4200,7 @@
             "in": "query",
             "schema": {
               "type": "string",
-              "pattern": "^\\d{1,8}$"
+              "pattern": "^\\d{2}$"
             }
           },
           {
@@ -4208,7 +4208,7 @@
             "in": "query",
             "schema": {
               "type": "string",
-              "pattern": "^\\d{1,8}$"
+              "pattern": "^\\d{5}$"
             }
           },
           {
@@ -4844,11 +4844,11 @@
                           },
                           "provinceCode": {
                             "type": "string",
-                            "pattern": "^\\d{1,8}$"
+                            "pattern": "^\\d{2}$"
                           },
                           "wardCode": {
                             "type": "string",
-                            "pattern": "^\\d{1,8}$"
+                            "pattern": "^\\d{5}$"
                           },
                           "paymentMethods": {
                             "type": "array",
@@ -5019,11 +5019,11 @@
                           },
                           "provinceCode": {
                             "type": "string",
-                            "pattern": "^\\d{1,8}$"
+                            "pattern": "^\\d{2}$"
                           },
                           "wardCode": {
                             "type": "string",
-                            "pattern": "^\\d{1,8}$"
+                            "pattern": "^\\d{5}$"
                           },
                           "paymentMethods": {
                             "type": "array",

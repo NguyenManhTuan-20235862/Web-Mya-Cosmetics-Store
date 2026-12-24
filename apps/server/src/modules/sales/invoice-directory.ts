@@ -11,12 +11,12 @@ export {matches,searchTerm} from './sales-directory-query.js';
 const statuses=['PROCESSING','COMPLETED','FAILED_DELIVERY','CANCELLED'] as const;
 const shipmentStates=['PENDING','PICKING','PICKUP_RETRY','PICKED_UP','IN_TRANSIT','DELIVERY_RETRY','DELIVERED','RETURN_PENDING','RETURNING','RETURN_RETRY','RETURNED','CANCELLED'] as const;
 const priceId=z.union([z.uuid(),z.literal('COMMON')]);
-const areaCode=z.string().regex(/^\d{1,8}$/u);
+const province=z.string().regex(/^\d{2}$/u),ward=z.string().regex(/^\d{5}$/u);
 const invoiceFilters=z.strictObject({
   sellerId:z.uuid().optional(),sellerIds:uuidList,code:term,bookingCode:term,product:term,customer:term,
   createdBy:z.uuid().optional(),creatorIds:uuidList,
   sourceKind:sourceKind.optional(),status:z.enum(statuses).optional(),statuses:many(z.enum(statuses)),
-  hasReturn:boolParam,shipmentStates:many(z.enum(shipmentStates)),provinceCode:areaCode.optional(),wardCode:areaCode.optional(),
+  hasReturn:boolParam,shipmentStates:many(z.enum(shipmentStates)),provinceCode:province.optional(),wardCode:ward.optional(),
   paymentMethods:many(z.enum(['CASH','BANK'])),priceListId:priceId.optional(),priceListIds:many(priceId),
   starred:boolParam,note:term,...dateFields,
 });
@@ -179,10 +179,12 @@ export function invoiceFilterOptions(db:Kysely<Schema>,access:InvoiceDirectoryAc
     const {rows:creators}=await sql<{id:string;name:string;active:boolean}>`select distinct d.created_by id,d.created_by_name name,
       (u.active and not exists(select 1 from employees e where e.user_id=u.id and not e.active)) active
       ${source} join users u on u.id=d.created_by order by name,id`.execute(trx);
-    const {rows:priceLists}=await sql<{id:string;name:string;active:boolean}>`select distinct
-      coalesce(d.price_list_id::text,'COMMON') id,d.price_list_name name,
-      (d.price_list_id is null or (p.active and now()>=p.starts_at and now()<p.ends_at)) active
-      ${source} left join sale_price_lists p on p.id=d.price_list_id where d.price_list_name is not null order by name,id`.execute(trx);
+    const {rows:priceLists}=await sql<{id:string;name:string;active:boolean}>`select id,name,active from (
+      select distinct on (coalesce(d.price_list_id::text,'COMMON')) coalesce(d.price_list_id::text,'COMMON') id,d.price_list_name name,
+        (d.price_list_id is null or (p.active and now()>=p.starts_at and now()<p.ends_at)) active
+        ${source} left join sale_price_lists p on p.id=d.price_list_id where d.price_list_name is not null
+        order by coalesce(d.price_list_id::text,'COMMON'),d.recorded_at desc,d.id desc
+      ) options order by name,id`.execute(trx);
     return {creators,priceLists};
   });
 }
