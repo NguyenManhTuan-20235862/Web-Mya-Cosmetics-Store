@@ -25,8 +25,7 @@ export function LiveActivity({accountId}:{accountId:string}) {
       return data.items;
     }});
   return <section className="dashboard-panel dashboard-live-feed" aria-labelledby="live-activity">
-    <div className="dashboard-panel-heading"><h2 id="live-activity">Hoạt động bán hàng gần đây</h2>
-      <span className="dashboard-note">POS và giao hàng thử</span></div>
+    <div className="dashboard-panel-heading"><h2 id="live-activity">Hoạt động bán hàng gần đây</h2></div>
     {events.isPending?<p role="status">Đang tải hoạt động…</p>:events.isError?<div>
       <p role="alert">{events.error.message}</p>
       <button type="button" className="button secondary" onClick={()=>void events.refetch()}>Thử lại</button>

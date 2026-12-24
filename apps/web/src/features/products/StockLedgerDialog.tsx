@@ -21,7 +21,7 @@ export function StockLedgerDialog({ forecastAvailable=false, canExport=false, ca
   return (
     <Dialog.Root>
       <Dialog.Trigger asChild>
-        <button type="button" className="button secondary" aria-label={`Xem thẻ kho ${sku}`}>Xem thẻ kho</button>
+        <button type="button" className="work-row-button" aria-label={`Xem thẻ kho ${sku}`}>Xem<span className="product-ledger-word"> thẻ kho</span></button>
       </Dialog.Trigger>
       <Dialog.Portal>
         <Dialog.Overlay className="dialog-overlay" />

@@ -308,7 +308,7 @@ test('keeps independent sales panels mounted when today fails and retries', asyn
   await expect(today.getByRole('alert')).toContainText('Lỗi thẻ hôm nay');
   const period = page.getByRole('combobox', { name: 'Kỳ biểu đồ doanh thu' });
   await period.selectOption('TODAY');
-  await expect(page.getByText('Tổng trong kỳ đã đối soát:', { exact: false })).toBeVisible();
+  await expect(page.getByText('Tổng trong kỳ:', { exact: false })).toBeVisible();
   await expect(page.getByText('Chưa có dữ liệu trong phạm vi này.')).toHaveCount(2);
   await expect(page.getByRole('link', { name: 'HD100000' })).toBeVisible();
   await expect(page.getByRole('link',{name:'Admin',exact:true})).toHaveAttribute('href','/employees?id=00000000-0000-4000-8000-000000000001');

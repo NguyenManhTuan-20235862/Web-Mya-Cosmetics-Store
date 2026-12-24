@@ -2,7 +2,15 @@
 import type {ReactNode} from 'react';
 import {useQuery} from '@tanstack/react-query';
 import {api} from '@mya/api-client';
+import {Explain} from './Explain.js';
 export const vnd=(s:string)=>new Intl.NumberFormat('vi-VN').format(BigInt(s))+' ₫';
+/** Mức tăng có dấu +, mức giảm có dấu − và màu cảnh báo. */
+function Change({value}:{value:string|null}) {
+  if(value===null)return <dd>—</dd>;
+  const down=value.startsWith('-'),size=value.replace('-','').replace('.',',')+'%';
+  const flat=/^-?0+(?:\.0+)?$/u.test(value);
+  return <dd data-tone={down&&!flat?'error':undefined}>{flat?'':down?'−':'+'}{size}</dd>;
+}
 
 export function SalesSummary({accountId,between,children}:{accountId:string;between?:ReactNode;children?:ReactNode}) {
   const sales=useQuery({queryKey:['dashboard','sales',accountId],refetchInterval:60_000,retry:false,queryFn:async({signal})=>{
@@ -22,13 +30,13 @@ export function SalesSummary({accountId,between,children}:{accountId:string;betw
       <p role="alert">{sales.error.message}</p>
       <button type="button" className="button secondary" onClick={()=>void sales.refetch()}>Thử lại</button>
     </div>:value==='denied'?<p role="alert">Bạn không có quyền xem dữ liệu bán hàng.</p>:!value?<p role="status">Chưa có dữ liệu tổng hợp bán hàng.</p>:<>
-      <p className="dashboard-note">Dữ liệu thử · Tiền hàng thực thu đã đối soát (kể cả thu nợ đã phân bổ). Không phải tổng doanh số cửa hàng.</p>
+      <Explain about="kết quả bán hàng">Doanh thu thực thu là tiền hàng đã thu trong ngày, gồm cả tiền khách trả nợ cho hóa đơn cũ. Hóa đơn chưa thu tiền chưa được tính, nên số này có thể khác tổng giá trị hóa đơn bán trong ngày. Hai mức so sánh dùng số sau hoàn tiền.</Explain>
       <dl className="dashboard-metrics dashboard-live-metrics">
         <div className="dashboard-metric dashboard-metric-featured"><dt>Doanh thu thực thu</dt><dd>{vnd(value.receivedVnd)}</dd>
-          <dd className="dashboard-metric-note">{value.invoiceCount} hóa đơn có thu · Thuần {vnd(value.netVnd)}</dd></div>
-        <div className="dashboard-metric"><dt>Khoản giảm thực thu (hoàn tiền/đảo phiếu)</dt><dd>{vnd(value.refundedVnd)}</dd></div>
-        <div className="dashboard-metric"><dt>Thuần so với hôm qua</dt><dd>{value.versusYesterday===null?'—':value.versusYesterday.replace('.',',')+'%'}</dd></div>
-        <div className="dashboard-metric"><dt>Thuần so với cùng kỳ tháng trước</dt><dd>{value.versusPreviousMonth===null?'—':value.versusPreviousMonth.replace('.',',')+'%'}</dd></div>
+          <dd className="dashboard-metric-note">{value.invoiceCount} hóa đơn có thu, sau hoàn còn {vnd(value.netVnd)}</dd></div>
+        <div className="dashboard-metric"><dt>Hoàn tiền và đảo phiếu</dt><dd>{vnd(value.refundedVnd)}</dd></div>
+        <div className="dashboard-metric"><dt>So với hôm qua</dt><Change value={value.versusYesterday}/></div>
+        <div className="dashboard-metric"><dt>So với cùng kỳ tháng trước</dt><Change value={value.versusPreviousMonth}/></div>
       </dl>
     </>}
   </section>

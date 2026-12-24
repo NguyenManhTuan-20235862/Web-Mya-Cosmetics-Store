@@ -44,6 +44,9 @@
 .work-page .product-stock-amount { display: inline-block; min-inline-size: 4.5rem; }
 .work-page .product-stock-status[data-in-stock="true"] { padding-inline: 0; background: transparent; }
 .work-page .product-stock-status[data-in-stock="false"] { background: var(--mya-color-error-surface); color: var(--mya-color-error-text); }
+.work-page .product-stock-status { white-space: nowrap; }
+.work-page .product-stock-status:not([data-level="normal"]) { font-weight: 600; }
+.work-page .product-stock-status[data-level="low"] { padding-inline: var(--mya-space-2); background: var(--mya-color-draft-surface); color: var(--mya-color-draft-text); }
 .product-stock-gauge {
   position: relative;
   display: inline-block;
@@ -57,13 +60,15 @@
 }
 .product-stock-gauge > span { position: absolute; inset-block: 0; inset-inline-start: 0; background: var(--mya-color-disabled-text); }
 .product-stock-gauge::after { content: ""; position: absolute; inset-block: 0; inset-inline-start: 25%; inline-size: 2px; background: var(--mya-color-surface); }
-.product-stock-gauge[data-level="low"] > span { background: #d97706; }
-.product-stock-gauge[data-level="none"] { background: #fca5a5; }
+.product-stock-gauge[data-level="low"] > span { background: var(--mya-color-stock-low); }
+.product-stock-gauge[data-level="none"] { background: var(--mya-color-stock-none); }
 
 .work-page .product-table > .product-group > tr > th { background: var(--mya-color-surface); font-weight: 600; }
 .work-page .product-table > .product-group > tr > th { padding-inline-start: 0; font-size: 0.875rem; }
 .work-page .product-group th > * { vertical-align: middle; }
 .work-page .product-group .product-row-name { display: inline-flex; inline-size: auto; }
+/* Ngừng kinh doanh cả nhóm nằm ở mép phải vùng nhìn thấy, tách khỏi Sao chép. */
+.work-page .product-group-business-actions { position: sticky; inset-inline-end: var(--mya-space-3); float: inline-end; }
 .work-page .product-bulk-status { position: sticky; inset-inline-start: 0; inline-size: 100cqi; padding: var(--mya-space-1) var(--mya-space-3); background: var(--mya-color-selected); }
 .work-page .product-bulk-status > span { color: var(--mya-color-primary); font-weight: 600; }
 .work-page .product-table > tbody[data-expanded] > tr:first-child > td { background: var(--mya-color-selected); }
@@ -90,7 +95,7 @@
 .product-detail-actions .button.secondary { border-color: var(--mya-color-control-border); font-size: 0.875rem; }
 .product-detail-actions .button.secondary:hover { text-decoration: none; }
 
-.product-select-page { display: none; }
+.product-select-page, .product-ledger-word { display: none; }
 
 @media (width < 48rem) {
   .work-page .product-favorite-filter { min-inline-size: var(--mya-size-action-prominent); }
@@ -110,12 +115,20 @@
   .work-page .product-table[data-cards] > .product-table-summary > tr > th { padding: 0; order: 0; }
   .work-page .product-table[data-cards] > tbody > tr > .product-row-control { position: absolute; inset-block-start: var(--mya-space-1); inset-inline-end: var(--mya-space-1); z-index: 1; }
   .work-page .product-table[data-cards] > tbody > tr > .product-row-control:first-child { inset-inline-end: calc(var(--mya-size-action-prominent) + var(--mya-space-1)); }
-  .work-page .product-table[data-cards] > tbody > tr > .product-name { grid-column: 1 / -1; order: -1; min-block-size: 2.5rem; padding-inline-end: 5.5rem; }
+  .work-page .product-table[data-cards] > tbody > tr > .product-name { grid-column: 1 / -1; order: -2; min-block-size: 2.5rem; padding-inline-end: 5.5rem; }
   .work-page .product-table[data-cards] > tbody > tr > .product-list-photo-cell { position: absolute; inset-block-start: var(--mya-space-3); inset-inline-start: var(--mya-space-3); }
   .work-page .product-table[data-cards] > tbody > [data-product-variant] > .product-list-photo-cell { inset-inline-start: var(--mya-space-6); }
   .work-page .product-table[data-cards] > tbody > tr:has(> .product-list-photo-cell):has(> .product-name) > .product-name { padding-inline-start: 3rem; }
   .work-page .product-table[data-cards] > tbody > tr:has(> .product-list-photo-cell):not(:has(> .product-name)) { padding-block-start: 3.75rem; }
   .work-page .product-table[data-cards] > tbody[data-expanded] > tr:first-child { background: var(--mya-color-selected); box-shadow: inset 3px 0 var(--mya-color-primary); }
+  /* Thẻ gọn: mã nằm ngay dưới tên, thẻ kho cùng hàng với mã, trạng thái chỉ hiện khi cần chú ý. */
+  .work-page .product-table[data-cards] > tbody > tr:has(> .product-name) > .product-sku-cell { grid-column: 1 / -1; order: -1; margin-block-start: calc(-1 * var(--mya-space-2)); padding-inline-end: 6rem; font-size: 0.75rem; }
+  .work-page .product-table[data-cards] > tbody > tr:has(> .product-name) > .product-sku-cell::before { display: none; }
+  .work-page .product-table[data-cards] > tbody > tr:has(> .product-list-photo-cell):has(> .product-name) > .product-sku-cell { padding-inline-start: 3rem; }
+  .product-ledger-word { display: inline; }
+  .work-page .product-table[data-cards] > tbody > tr:has(> .product-name):has(> .product-sku-cell) > .product-ledger-cell { position: relative; grid-column: 1 / -1; order: -1; block-size: 0; margin-block-start: calc(-1 * var(--mya-space-2)); }
+  .work-page .product-table[data-cards] > tbody > tr > .product-ledger-cell > .work-row-button { position: absolute; min-block-size: var(--mya-size-control); inset-block-end: calc(-0.5 * var(--mya-size-control) + 0.5rem); inset-inline-end: 0; font-size: 0.75rem; }
+  .work-page .product-table[data-cards] > tbody > tr:has(> .product-stock-value) > td:has(> .product-stock-status[data-level="normal"]) { display: none; }
   .work-page .product-table[data-cards] > .product-group > tr > th { padding: 0; }
   .work-page .product-table[data-cards] [data-product-variant] { padding-inline-start: var(--mya-space-6); }
   .work-page .product-table[data-cards] > tbody > .product-detail-row, .work-page .product-table[data-cards] > tbody > .product-detail-row > td { display: block; padding: 0; }

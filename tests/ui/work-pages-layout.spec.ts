@@ -169,7 +169,7 @@ test('Tổng quan bản rộng đặt chỉ số trước biểu đồ và hoạ
   await page.goto('/');
   const box = async (name: string) => (await page.getByRole('region', { name, exact: true }).boundingBox())!;
   await expect(page.getByRole('link', { name: 'HD001286' })).toBeVisible();
-  await expect(page.getByText('Tổng trong kỳ đã đối soát:')).toBeVisible();
+  await expect(page.getByText('Tổng trong kỳ:')).toBeVisible();
   const [today, stock, revenue, ranking, activity] = await Promise.all(['Kết quả bán hàng hôm nay', 'Tổng quan tồn kho', 'Doanh thu thuần theo kỳ',
     'Top 10 SKU bán chạy', 'Hoạt động bán hàng gần đây'].map(box));
   expect(stock!.y).toBeGreaterThan(today!.y);

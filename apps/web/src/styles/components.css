@@ -374,6 +374,7 @@
 
 .text-link { color: var(--mya-color-primary); font-weight: 600; text-decoration: underline; }
 .status-error { color: var(--mya-color-error-text); }
+.field-error { color: var(--mya-color-error-text); font-size: 0.75rem; line-height: 1.3333; font-weight: 400; }
 
 .gate { display: grid; place-items: center; align-content: center; min-height: 100dvh; padding: var(--mya-space-4); }
 /* Hide the workspace and its portals without unmounting drafts during a failed session refresh. */
