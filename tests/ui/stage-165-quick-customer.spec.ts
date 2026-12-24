@@ -79,4 +79,3 @@ test('Staff chưa có customer.create không thấy nút nhanh tại POS hoặc 
   await expect(page.getByRole('button',{name:'Tìm khách'})).toBeVisible();
   await expect(page.getByRole('button',{name:'Thêm khách',exact:true})).toHaveCount(0);
 });
-
