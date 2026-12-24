@@ -134,6 +134,7 @@ test('POS: F3 focus hiện ảnh, mã/tên, tồn/khách đặt; ghi chú và t�
   await expect.poll(() => queries.at(-1)?.get('priceListId')).toBe(id(94));
   await first.getByRole('button', { name: 'Bán thường' }).click();
   await expect(result).toContainText('12.000'); await result.click();
+  await first.getByRole('button', { name: 'Ghi chú, giảm giá MAU1' }).click();
   const note = first.getByLabel('Ghi chú dòng MAU1');
   await note.fill('Gói riêng A'); await expect(first.locator('.pos-due')).toContainText('12.000');
   await first.getByText('Nhóm hàng', { exact: true }).click(); await first.getByRole('checkbox', { name: 'Chăm sóc da' }).check();
@@ -143,6 +144,7 @@ test('POS: F3 focus hiện ảnh, mã/tên, tồn/khách đặt; ghi chú và t�
   const second = page.getByRole('region', { name: 'Giỏ hóa đơn 2' });
   await second.getByRole('button', { name: 'Bán thường' }).click();
   await second.getByRole('button', { name: /^MAU1/ }).click();
+  await second.getByRole('button', { name: 'Ghi chú, giảm giá MAU1' }).click();
   await expect(second.getByLabel('Ghi chú dòng MAU1')).toHaveValue('');
   await second.getByLabel('Ghi chú dòng MAU1').fill('Gói riêng B');
   await expect(second.locator('.pos-due')).toContainText('10.000');

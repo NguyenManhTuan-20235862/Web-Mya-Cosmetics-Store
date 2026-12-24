@@ -27,7 +27,7 @@
 
 ## Sau review (24/12/2026)
 
-- **CI hai hệ thống đỏ:** Origin ghi cứng cổng Redis 6379 trong khi fixture Linux dùng cổng khác, nên `artisan migrate` bị từ chối kết nối. Đã dựng lại đúng lỗi, sửa ở Origin `4e8d4d2` (đọc `REDIS_PORT`), cập nhật pin. Các pha sau migrate trên GitHub: **Chưa kiểm chứng** tới khi CI chạy lại.
+- **CI hai hệ thống đỏ:** Origin ghi cứng cổng Redis 6379 trong khi fixture Linux dùng cổng khác, nên `artisan migrate` bị từ chối kết nối. Đã dựng lại đúng lỗi, sửa ở Origin `4e8d4d2` (đọc `REDIS_PORT`), cập nhật pin. Job `paired` trên GitHub đã xanh đủ các pha và trình duyệt ở Store `4270173`.
 - **POS lúc máy bận:** nguyên nhân là đổi giờ từng ô và đọc 50.000 dòng một lượt khi xuất sổ quỹ. Giờ đọc theo lô 1.000 dòng và nhường lượt sau mỗi 500 dòng khi ghi file. Hai lượt đo trên hai bản sao DB, mỗi lượt 30 checkout khi cả ba tải đang chạy: p95 314,15 và 408,40ms. CSV và XLSX 50.000 dòng giống hệt bản trước sửa từng byte.
 - **Log fixture:** in cả đầu và cuối lỗi, che bí mật trước khi cắt.
 - **Việc còn nợ:** tìm hóa đơn theo tên hàng quá chung (580,92ms) và sổ quỹ trang rất sâu (544,95ms) vẫn trên mốc 500ms, để lại cho đợt sau khách test lần 1.
