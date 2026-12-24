@@ -39,44 +39,68 @@ type Totals={total:number;totalVnd:string;goodsVnd:string;shippingVnd:string;gro
 
 // Derived facts a query really reads. Lists hold a year of invoices, so resolving payments,
 // line sums and links for every row before paging is not affordable.
-type Facts={ids?:readonly string[];payments?:boolean;gross?:boolean;booking?:boolean;returns?:boolean;product?:string};
+type MatchIds={POS:string[]|null;DELIVERY:string[]|null};
+type Facts={ids?:readonly string[];payments?:boolean;gross?:boolean;booking?:boolean;returns?:boolean;matched?:MatchIds};
 const allFacts:Facts={payments:true,gross:true,booking:true,returns:true};
+const matchLimit=1000;
+const matchingProductQuery=(table:'sales_pos_invoice_lines'|'delivery_invoice_lines',product:string)=>sql`
+  select distinct l.invoice_id from ${sql.table(table)} l
+  where ${indexedLineMatches(sql`l.sku`,product)} or ${indexedLineMatches(sql`l.name`,product)}
+`;
+async function collectMatchingLines(db:Kysely<Schema>,access:InvoiceDirectoryAccess,product:string|undefined):Promise<MatchIds|undefined>{
+  if(!product)return undefined;
+  const probe=(table:'sales_pos_invoice_lines'|'delivery_invoice_lines',kind:'POS'|'DELIVERY')=>sql`
+    select ${kind}::text as kind,found.invoice_id from (${matchingProductQuery(table,product)} limit ${matchLimit+1}) found
+  `;
+  const {rows}=await sql<{kind:'POS'|'DELIVERY';invoice_id:string}>`
+    ${probe('sales_pos_invoice_lines','POS')}
+    ${access.allowDelivery?sql`union all ${probe('delivery_invoice_lines','DELIVERY')}`:sql``}
+  `.execute(db);
+  const picked={POS:[] as string[],DELIVERY:[] as string[]};
+  for(const row of rows)picked[row.kind].push(row.invoice_id);
+  // Null is a query-planning signal, never a monetary value: broad matches use
+  // the original grouped totals instead of transmitting thousands of IDs.
+  return {POS:picked.POS.length>matchLimit?null:picked.POS,DELIVERY:picked.DELIVERY.length>matchLimit?null:picked.DELIVERY};
+}
+const matchingLines=(access:InvoiceDirectoryAccess,product:string|undefined,ids:MatchIds|undefined)=>{
+  if(!ids||!product)return sql``;
+  const source=(items:string[]|null,table:'sales_pos_invoice_lines'|'delivery_invoice_lines')=>items===null?sql`(${matchingProductQuery(table,product)})`:sql`materialized (select unnest(${items}::uuid[]) invoice_id)`;
+  return sql`with matched_pos as ${source(ids.POS,'sales_pos_invoice_lines')}
+    ${access.allowDelivery?sql`,matched_delivery as ${source(ids.DELIVERY,'delivery_invoice_lines')}`:sql``}`;
+};
 function directorySource(access:InvoiceDirectoryAccess,facts:Facts) {
-  const only=(column:RawBuilder<unknown>)=>facts.ids?sql`${column}=any(${facts.ids}::uuid[])`:sql`true`;
+  const only=(column:RawBuilder<unknown>,kind:'POS'|'DELIVERY',owner=false)=>sql`(
+    ${facts.ids?sql`${column}=any(${facts.ids}::uuid[])`:sql`true`}
+    and ${facts.matched&&(owner||facts.matched[kind]!==null)?sql`${column} in (select invoice_id from ${sql.table(kind==='POS'?'matched_pos':'matched_delivery')})`:sql`true`})`;
   const booking=access.bookingLink&&facts.booking,returns=access.allowReturnInfo&&facts.returns;
   // One grouped set per source instead of one lookup per invoice; ids narrow it to the page.
   const posPayments=sql`left join (
       select p.invoice_id,array_agg(distinct p.method order by p.method) methods,sum(p.amount) paid from (
         select e.invoice_id,a.kind method,e.amount_vnd amount from cashbook_cash_entries e join cashbook_cash_accounts a on a.id=e.account_id
-          where e.invoice_id is not null and ${only(sql`e.invoice_id`)} and e.amount_vnd>0 and not exists(select 1 from cashbook_cash_entries v where v.reverses_id=e.id)
-        ${access.allowDelivery?sql`union all select d.invoice_id,a.kind,d.amount_vnd from cashbook_deposit_allocations d join cashbook_cash_accounts a on a.id=d.account_id where ${only(sql`d.invoice_id`)}
+          where e.invoice_id is not null and ${only(sql`e.invoice_id`,'POS')} and e.amount_vnd>0 and not exists(select 1 from cashbook_cash_entries v where v.reverses_id=e.id)
+        ${access.allowDelivery?sql`union all select d.invoice_id,a.kind,d.amount_vnd from cashbook_deposit_allocations d join cashbook_cash_accounts a on a.id=d.account_id where ${only(sql`d.invoice_id`,'POS')}
         union all select d.invoice_id,a.kind,d.amount_vnd from customer_debt_allocations d join customer_debt_receipts r on r.id=d.receipt_id
           join cashbook_cash_accounts a on a.id=r.account_id join cashbook_cash_entries e on e.customer_debt_receipt_id=r.id
-            and e.account_id=r.account_id and e.amount_vnd=r.amount_vnd where ${only(sql`d.invoice_id`)}
+            and e.account_id=r.account_id and e.amount_vnd=r.amount_vnd where ${only(sql`d.invoice_id`,'POS')}
               and not exists(select 1 from customer_debt_receipt_reversals v where v.receipt_id=r.id)`:sql``}
       ) p group by p.invoice_id
     ) pay on pay.invoice_id=i.id`;
   const deliveryPayments=sql`left join (
       select p.invoice_id,array_agg(distinct p.method order by p.method) methods,sum(p.amount) paid from (
         select p.invoice_id,p.method,e.amount_vnd amount from delivery_invoice_payments p join cashbook_cash_entries e
-          on e.delivery_invoice_payment_id=p.id and e.entry_kind='DELIVERY_INVOICE_PAYMENT' and e.account_id=p.account_id and e.amount_vnd=p.amount_vnd where ${only(sql`p.invoice_id`)}
+          on e.delivery_invoice_payment_id=p.id and e.entry_kind='DELIVERY_INVOICE_PAYMENT' and e.account_id=p.account_id and e.amount_vnd=p.amount_vnd where ${only(sql`p.invoice_id`,'DELIVERY')}
         union all select a.invoice_id,f.kind,a.amount_vnd from cashbook_delivery_deposit_allocations a join cashbook_cash_accounts f on f.id=a.account_id
-          join cashbook_cash_entries e on e.id=a.receipt_id and e.account_id=a.account_id and e.entry_kind='DEPOSIT' and e.amount_vnd>=a.amount_vnd where ${only(sql`a.invoice_id`)}
+          join cashbook_cash_entries e on e.id=a.receipt_id and e.account_id=a.account_id and e.entry_kind='DEPOSIT' and e.amount_vnd>=a.amount_vnd where ${only(sql`a.invoice_id`,'DELIVERY')}
         union all select x.invoice_id,f.kind,e.amount_vnd from shipments x join delivery_cod_allocations a on a.shipment_id=x.id
           join cashbook_cash_entries e on e.delivery_cod_id=a.id and e.entry_kind='DELIVERY_COD'
-          and e.amount_vnd=a.gross_vnd and e.account_id=a.account_id join cashbook_cash_accounts f on f.id=e.account_id where ${only(sql`x.invoice_id`)}
+          and e.amount_vnd=a.gross_vnd and e.account_id=a.account_id join cashbook_cash_accounts f on f.id=e.account_id where ${only(sql`x.invoice_id`,'DELIVERY')}
       ) p group by p.invoice_id
     ) pay on pay.invoice_id=i.id`;
   const gross=(table:string)=>sql`left join (select l.invoice_id,sum(l.quantity::numeric*l.unit_price_vnd) amount from ${sql.table(table)} l
-      where ${only(sql`l.invoice_id`)} group by l.invoice_id) lines on lines.invoice_id=i.id`;
+      where ${only(sql`l.invoice_id`,table==='sales_pos_invoice_lines'?'POS':'DELIVERY')} group by l.invoice_id) lines on lines.invoice_id=i.id`;
   const methods=facts.payments?sql`coalesce(pay.methods,'{}'::text[])`:sql`'{}'::text[]`;
   const grossVnd=facts.gross?sql`lines.amount`:sql`null::numeric`;
-  const owner=sql`(${access.ownerId??null}::uuid is null or i.created_by=${access.ownerId??null}) and ${only(sql`i.id`)}`;
-  // Resolve matching source-specific invoice IDs before listing or summing facts.
-  const product=(table:'sales_pos_invoice_lines'|'delivery_invoice_lines')=>facts.product?sql`i.id in (
-    select l.invoice_id from ${sql.table(table)} l
-    where ${indexedLineMatches(sql`l.sku`,facts.product)} or ${indexedLineMatches(sql`l.name`,facts.product)}
-  )`:sql`true`;
+  const owner=(kind:'POS'|'DELIVERY')=>sql`(${access.ownerId??null}::uuid is null or i.created_by=${access.ownerId??null}) and ${only(sql`i.id`,kind,true)}`;
   // Delivery was and remains Admin-only; never make it visible through expanded counter access.
   return sql`from (
     select 'POS'::text source_kind,'COMPLETED'::text status,i.id,i.code,i.warehouse_id,i.created_by,u.display_name created_by_name,
@@ -94,7 +118,7 @@ function directorySource(access:InvoiceDirectoryAccess,facts:Facts) {
       left join sales_pos_tenders t on t.invoice_id=i.id
       ${booking?sql`left join lateral (select code from bookings where completed_invoice_id=i.id order by id limit 1) b on true`:sql``}
       ${facts.payments?posPayments:sql``} ${facts.gross?gross('sales_pos_invoice_lines'):sql``}
-      where ${owner} and ${product('sales_pos_invoice_lines')}
+      where ${owner('POS')}
     ${access.allowDelivery?sql`union all
       select 'DELIVERY',i.status,i.id,i.code,i.warehouse_id,i.created_by,u.display_name,
         i.created_at,i.total_vnd,i.goods_vnd,i.shipping_vnd,i.customer_id,i.customer_code,i.customer_name,
@@ -107,12 +131,12 @@ function directorySource(access:InvoiceDirectoryAccess,facts:Facts) {
       from delivery_invoices i join users u on u.id=i.created_by left join shipments s on s.invoice_id=i.id
       ${booking?sql`left join bookings b on b.id=i.booking_id`:sql``}
       ${facts.payments?deliveryPayments:sql``} ${facts.gross?gross('delivery_invoice_lines'):sql``}
-      where ${owner} and ${product('delivery_invoice_lines')}
+      where ${owner('DELIVERY')}
     `:sql``}
   ) d left join sales_document_metadata m on m.directory='INVOICE' and m.document_id=d.id`;
 }
 // Facts the predicate itself needs, whatever the caller selects.
-const filterFacts=(q:InvoiceFilters):Facts=>({payments:!!q.paymentMethods?.length,booking:!!q.bookingCode,returns:q.hasReturn!==undefined,...(q.product?{product:q.product}:{})});
+const filterFacts=(q:InvoiceFilters):Facts=>({payments:!!q.paymentMethods?.length,booking:!!q.bookingCode,returns:q.hasReturn!==undefined});
 function head(access:InvoiceDirectoryAccess) {
   return sql`d.seller_id as "sellerId",d.seller_name as "sellerName",d.id,d.code,d.warehouse_id as "warehouseId",
     d.created_by as "createdBy",d.created_by_name as "createdByName",d.recorded_at as "completedAt",
@@ -155,14 +179,15 @@ export function listInvoices(db:Kysely<Schema>,q:z.infer<typeof invoiceQuery>,ac
     // EXPLAIN on 40k invoices showed 666ms of JIT compilation alone for an
     // interactive total query. Avoid that cost in this transaction only.
     await sql`set local jit=off`.execute(trx);
-    const where=filtersWhere(q,access),needed=filterFacts(q);
+    const matched=await collectMatchingLines(trx,access,q.product);
+    const where=filtersWhere(q,access),needed={...filterFacts(q),...(matched?{matched}:{})};
     // Choose the page first, then resolve payments, links and line sums for those rows only.
-    const {rows:keys}=await sql<Pick<Head,'id'|'sourceKind'>>`select d.id,d.source_kind as "sourceKind" ${directorySource(access,needed)} ${where}
+    const {rows:keys}=await sql<Pick<Head,'id'|'sourceKind'>>`${matchingLines(access,q.product,matched)} select d.id,d.source_kind as "sourceKind" ${directorySource(access,needed)} ${where}
       order by d.recorded_at desc,d.id desc,d.source_kind limit ${q.pageSize} offset ${(q.page-1)*q.pageSize}`.execute(trx);
     const {rows:heads}=keys.length?await sql<Head>`select ${head(access)} ${directorySource(access,{...allFacts,ids:keys.map(k=>k.id)})}`.execute(trx):{rows:[]};
     const rows=keys.map(k=>heads.find(h=>h.id===k.id&&h.sourceKind===k.sourceKind)!);
     const source=directorySource(access,{...needed,payments:needed.payments||access.allowDelivery,gross:true});
-    const {rows:[count]}=await sql<Totals>`select count(*)::int as total,
+    const {rows:[count]}=await sql<Totals>`${matchingLines(access,q.product,matched)} select count(*)::int as total,
       coalesce(sum(d.total_vnd) filter(where d.status<>'CANCELLED'),0)::text as "totalVnd",
       coalesce(sum(d.goods_vnd) filter(where d.status<>'CANCELLED'),0)::text as "goodsVnd",
       coalesce(sum(d.shipping_vnd) filter(where d.status<>'CANCELLED'),0)::text as "shippingVnd",
@@ -179,8 +204,9 @@ export function listInvoices(db:Kysely<Schema>,q:z.infer<typeof invoiceQuery>,ac
 }
 export async function exportInvoices(db:Kysely<Schema>,input:z.infer<typeof invoiceExportInput>,access:InvoiceDirectoryAccess) {
   const rows=await db.transaction().setIsolationLevel('repeatable read').setAccessMode('read only').execute(async trx=>{
+    const matched=await collectMatchingLines(trx,access,input.filters.product);
     const where=filtersWhere(input.filters,access,input.scope==='selected'?input.ids:undefined);
-    const {rows}=await sql<Head>`select ${head(access)} ${directorySource(access,{...allFacts,...(input.filters.product?{product:input.filters.product}:{}),...(input.scope==='selected'?{ids:input.ids}:{})})} ${where}
+    const {rows}=await sql<Head>`${matchingLines(access,input.filters.product,matched)} select ${head(access)} ${directorySource(access,{...allFacts,...(matched?{matched}:{}),...(input.scope==='selected'?{ids:input.ids}:{})})} ${where}
       order by d.recorded_at desc,d.id desc,d.source_kind limit ${exportLimit+1}`.execute(trx);
     if(rows.length>exportLimit)throw new Problem(422,'EXPORT_LIMIT','Tối đa 50.000 dòng; hãy thu hẹp bộ lọc.');
     if(input.scope==='selected'&&rows.length!==input.ids.length)throw new Problem(409,'INVOICE_SELECTION_CHANGED','Danh sách chọn đã thay đổi hoặc không được phép xem.');
