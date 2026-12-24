@@ -46,7 +46,7 @@ This is a **disposable local demo**, not staging, production, DATA-02 or actual 
    TRIAL_MODE=1 sh ./infra/trial/reset.sh "$f" mya-store-trial
    ```
 
-   Both reset commands verify the exact five named Compose volume labels and database marker before down -v; no reset for staging/dev/production. It removes trial local identity, storage and sample DB only, then rerun step 1. If marker absent, do not force-delete an unknown volume. Remove dedicated browser trust when done.
+   Both reset commands verify the exact five named Compose volume labels, then the database named by TRIAL_DB_NAME: it must carry the sample marker, or hold no business rows at all (setup stopped before seeding). Data without the marker is always refused. Postgres must be running; no reset for staging/dev/production. It removes trial local identity, storage and sample DB only, then rerun step 1. If reset refuses, do not force-delete an unknown volume. Remove dedicated browser trust when done.
 
 ## Đổi sang tên miền thật
 
