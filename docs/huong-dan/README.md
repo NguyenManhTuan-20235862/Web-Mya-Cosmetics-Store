@@ -2,7 +2,7 @@
 
 Dùng đúng tài khoản được cấp. Các ảnh minh họa màn thật của bản thử HTTPS với dữ liệu tổng hợp; không chứa dữ liệu khách thật. Tên menu có thể khác nếu shop chưa bật module/chưa cấp quyền.
 
-Mốc ảnh: UI từ main 854a10d (24/12/2026), Chromium 1440×900 trên Caddy/Keycloak/API/PostgreSQL/kho tệp Docker thử thật. Đã xác minh 14 PNG hợp lệ và đủ liên kết ảnh cho 18 hướng dẫn. Không ghi chứng từ trong lúc chụp.
+Mốc ảnh: UI từ main 854a10d (24/12/2026), Chromium 1440×900 trên Caddy/Keycloak/API/PostgreSQL/kho tệp Docker thử thật. Đã xác minh 14 PNG hợp lệ và đủ liên kết ảnh cho 18 hướng dẫn. Không ghi chứng từ trong lúc chụp. Các ảnh 02, 03, 04, 05, 13 và 19–21 đã chụp mới trên bản 165 với ba tài khoản mẫu.
 
 ## Staff
 

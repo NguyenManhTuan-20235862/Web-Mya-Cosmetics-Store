@@ -10,9 +10,10 @@ import { parseEnv } from 'node:util';
 const supplied = process.argv[2];
 const requested = process.argv[3];
 if (!supplied || process.argv.length > 4 || requested && !requested.startsWith('--only=')) throw Error('Provide the dedicated .164security-fixture directory and optionally --only=name,name');
-const staffNames = ['01-dang-nhap','02-ban-tai-quay','03-dat-hang'];
+const staffNames = ['01-dang-nhap','02-ban-tai-quay','03-dat-hang','19-them-khach-nhanh'];
 const adminNames = ['04-giao-hang','05-tra-hang','06-kiem-kho','07-them-hang','08-nhap-hang','09-doi-soat-cod','10-thu-no','11-chot-quy','12-bao-cao','13-cap-quyen','18-web-ngung-nhan-don'];
-const allNames = [...staffNames, ...adminNames];
+const deliveryNames=['20-van-don-staff','21-tra-hang-staff'];
+const allNames = [...staffNames, ...adminNames,...deliveryNames];
 const wanted = new Set(requested ? requested.slice(7).split(',') : allNames);
 if (!wanted.size || [...wanted].some(name => !allNames.includes(name))) throw Error('Unknown guide image in --only');
 const fixture = realpathSync(supplied);
@@ -35,7 +36,7 @@ if (!/^[0-9a-f]{12,64}$/u.test(apiContainer) || docker(['inspect', '--format', '
 const proof = docker([...compose, 'exec', '-T', 'postgres', 'psql', '-U', 'trial', '-d', env.TRIAL_DB_NAME, '-tAc',
   "select count(*) from trial_fixture_marker where state='READY' and not exists(select 1 from products where sku not like 'TRIAL-%') and not exists(select 1 from customers where code not like 'TRIAL-%')"]);
 assert.equal(proof, '1', 'Require synthetic marker and only fixture catalog/client codes');
-for (const key of ['TRIAL_ADMIN_PASSWORD', 'TRIAL_STAFF_PASSWORD']) if (!env[key] || env[key].length < 15) throw Error('Missing fixture password');
+for (const key of ['TRIAL_ADMIN_PASSWORD', 'TRIAL_STAFF_PASSWORD','TRIAL_DELIVERY_PASSWORD']) if (!env[key] || env[key].length < 15) throw Error('Missing fixture password');
 const output = resolve('docs/huong-dan/anh');
 mkdirSync(output, { recursive: true });
 const require = createRequire(resolve('apps/server/package.json'));
@@ -69,8 +70,8 @@ async function login(role) {
   await page.goto(store.origin + '/auth/login', { timeout: 90000 });
   await page.locator('#username').waitFor({ timeout: 60000 });
   if (role === 'STAFF' && wanted.has('01-dang-nhap')) await image(page, '01-dang-nhap'); // before entering username/password
-  await page.locator('#username').fill(role === 'STAFF' ? 'trial-staff' : 'trial-admin');
-  await page.locator('#password').fill(env[role === 'STAFF' ? 'TRIAL_STAFF_PASSWORD' : 'TRIAL_ADMIN_PASSWORD']);
+  await page.locator('#username').fill(role==='DELIVERY'?'trial-delivery':role === 'STAFF' ? 'trial-staff' : 'trial-admin');
+  await page.locator('#password').fill(env[role==='DELIVERY'?'TRIAL_DELIVERY_PASSWORD':role === 'STAFF' ? 'TRIAL_STAFF_PASSWORD' : 'TRIAL_ADMIN_PASSWORD']);
   await page.locator('#kc-login').click();
   await page.waitForURL(store.origin + '/', { timeout: 90000 });
   const session = await page.evaluate(async () => {
@@ -78,8 +79,8 @@ async function login(role) {
     if (!r.ok) throw Error('No synthetic session');
     return r.json();
   });
-  assert.equal(session.role, role); assert.equal(session.trialMode, true);
-  assert.equal(session.displayName, role === 'ADMIN' ? 'Quản trị mẫu' : 'Nhân viên mẫu');
+  assert.equal(session.role, role==='DELIVERY'?'STAFF':role); assert.equal(session.trialMode, true);
+  assert.equal(session.displayName, role==='DELIVERY'?'Nhân viên giao hàng mẫu':role === 'ADMIN' ? 'Quản trị mẫu' : 'Nhân viên mẫu');
   await page.getByText('Bản dùng thử, dữ liệu mẫu', { exact: true }).waitFor();
   return { context, page };
 }
@@ -96,9 +97,15 @@ try {
       await enter(staff.page, '/orders/pos', 'Bán hàng POS');
       const finder = staff.page.getByLabel('Hàng hóa (F3)', { exact: true });
       await finder.fill('TRIAL-001');
-      await staff.page.getByRole('button', { name: /^TRIAL-001/ }).click();
+      await staff.page.getByRole('button', { name: /^TRIAL-001.*Hộp/u }).click();
       await staff.page.getByLabel('Số lượng', { exact: true }).waitFor();
       await image(staff.page, '02-ban-tai-quay');
+    });
+    await step('19-them-khach-nhanh', async () => {
+      await enter(staff.page, '/orders/pos', 'Bán hàng POS');
+      await staff.page.getByRole('button',{name:'Thêm khách',exact:true}).click();
+      await staff.page.getByRole('dialog').getByLabel('Tên khách hàng').waitFor();
+      await image(staff.page,'19-them-khach-nhanh');
     });
     await step('03-dat-hang', async () => {
       await enter(staff.page, '/orders/bookings', 'Phiếu đặt');
@@ -110,6 +117,21 @@ try {
       await image(staff.page, '03-dat-hang');
     });
   } finally { await staff.context.close(); }
+  }
+  if(deliveryNames.some(name=>wanted.has(name))){
+    const delivery=await login('DELIVERY');
+    try{
+      await step('20-van-don-staff',async()=>{
+        await enter(delivery.page,'/orders/shipments','Vận đơn');
+        await delivery.page.getByRole('region',{name:'Bảng vận đơn'}).getByRole('button',{name:/^VD\d+$/u}).first().waitFor();
+        await image(delivery.page,'20-van-don-staff');
+      });
+      await step('21-tra-hang-staff',async()=>{
+        await enter(delivery.page,'/orders/sales-returns','Trả hàng bán');
+        await delivery.page.getByText('Kiểm tra hóa đơn gốc',{exact:true}).waitFor();
+        await image(delivery.page,'21-tra-hang-staff');
+      });
+    }finally{await delivery.context.close();}
   }
   if (adminNames.some(name => wanted.has(name))) {
   const admin = await login('ADMIN');

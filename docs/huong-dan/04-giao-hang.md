@@ -11,3 +11,5 @@
 4. Với giao thất bại/chuyển hoàn, dùng mốc trạng thái hợp lệ và lý do. Không nhập kho nếu chưa nhận lại hàng.
 
 **Kiểm tra:** lịch sử/trạng thái và tồn đúng. Giao thành công chuyển [đối soát COD](09-doi-soat-cod.md).
+
+![Vận đơn trong phạm vi Staff](anh/20-van-don-staff.png)

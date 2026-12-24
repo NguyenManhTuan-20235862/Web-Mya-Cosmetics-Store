@@ -11,3 +11,5 @@
 4. Mở **Lịch sử thanh toán**, chọn phiếu thu nguồn, quỹ thực chi; chỉ ghi phiếu chi khi thực hoàn. Đơn giao hoàn theo nguồn thu trong Vận đơn, không hoàn phí giao thành tiền hàng.
 
 **Kiểm tra:** không vượt lượng còn trả; hàng trả và hoàn tiền tách biệt, không lặp. Không dùng luồng Trả nhanh/Hoàn tiền độc lập chưa hỗ trợ.
+
+![Màn nhận trả khi Staff được cấp quyền](anh/21-tra-hang-staff.png)
