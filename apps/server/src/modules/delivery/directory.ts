@@ -2,7 +2,7 @@ import {sql,type Kysely,type RawBuilder} from 'kysely';
 import {z} from 'zod';
 import type {Schema} from '../../platform/db.js';
 import {Problem} from '../../platform/problem.js';
-import {shipmentScope} from './access.js';
+import {shipmentScope} from '../identity/sales-document-scope.js';
 import {beforePickup,routes} from './state.js';
 import {renderTableExport,exportLimit} from '../common-export/table-export.js';
 import {matches,searchTerm} from '../sales/invoice-directory.js';

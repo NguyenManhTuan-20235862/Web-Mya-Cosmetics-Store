@@ -1,4 +1,4 @@
-import {shipmentScope} from './access.js';
+import {shipmentScope} from '../identity/sales-document-scope.js';
 import {deliveryFinancialProof} from '../financial-proof/delivery.js';
 export {deliveryFinancialProof} from '../financial-proof/delivery.js';
 import {randomUUID} from 'node:crypto';

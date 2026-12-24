@@ -1,4 +1,4 @@
-import {assertShipment,assertPosInvoice} from '../../modules/delivery/access.js';
+import {assertShipment,assertPosInvoice} from '../../modules/identity/sales-document-scope.js';
 import {printTemplates,renderTemplatePdf,type TemplateKind} from '../../modules/documents/print-templates.js';
 import {Controller,Get,Header,Inject,Param,Req,Res} from '@nestjs/common';
 import type {FastifyReply,FastifyRequest} from 'fastify';

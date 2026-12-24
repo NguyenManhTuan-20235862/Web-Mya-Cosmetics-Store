@@ -12,7 +12,7 @@ import { Body, Controller, Get, Header, HttpCode, Inject, Param, Patch, Post, Qu
 import type { FastifyRequest,FastifyReply } from 'fastify';
 import { sql,type Kysely } from 'kysely';
 import { z } from 'zod';
-import {assertShipment,shipmentOwner} from '../../modules/delivery/access.js';
+import {assertShipment,shipmentOwner} from '../../modules/identity/sales-document-scope.js';
 import { forbidden,hasPermission,requirePermissions,requireAdmin } from '../../modules/identity/permissions.js';
 import type { Auth } from '../../modules/identity/session.js';
 import type { Schema } from '../../platform/db.js';

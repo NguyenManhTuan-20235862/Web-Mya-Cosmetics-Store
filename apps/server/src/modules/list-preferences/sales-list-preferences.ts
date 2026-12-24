@@ -1,7 +1,7 @@
 import { sql, type Kysely } from 'kysely';
 import { z } from 'zod';
 import type { SalesDirectory, Schema } from '../../platform/db.js';
-import {shipmentScope,shipmentOwner} from '../delivery/access.js';
+import {shipmentScope,shipmentOwner} from '../identity/sales-document-scope.js';
 import { Problem } from '../../platform/problem.js';
 import { hasPermission, requireAdmin, requirePermissions, type Access } from '../identity/permissions.js';
 

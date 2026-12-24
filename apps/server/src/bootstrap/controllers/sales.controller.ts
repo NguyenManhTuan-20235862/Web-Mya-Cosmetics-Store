@@ -1,4 +1,4 @@
-import {assertPosInvoice,shipmentOwner} from '../../modules/delivery/access.js';
+import {assertPosInvoice,shipmentOwner} from '../../modules/identity/sales-document-scope.js';
 import {canReadBookingDemand} from '../../modules/catalog/booking-demand.js';
 import {changeSeller,sellerChangeInput} from '../../modules/document-seller/seller.js';
 import { posCustomerQuery, posCustomers, posItemQuery, posItems, posOptions } from '../../modules/sales/pos-picker.js';

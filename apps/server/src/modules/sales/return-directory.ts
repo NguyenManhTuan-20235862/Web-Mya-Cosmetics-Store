@@ -1,4 +1,4 @@
-import {shipmentScope,shipmentOwner,invoiceOwner,type ScopedActor} from '../delivery/access.js';
+import {shipmentScope,shipmentOwner,invoiceOwner,type ScopedActor} from '../identity/sales-document-scope.js';
 import {hasPermission} from '../identity/permissions.js';
 import {sql,type Kysely,type RawBuilder} from 'kysely';
 import {z} from 'zod';

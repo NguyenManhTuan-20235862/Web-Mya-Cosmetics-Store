@@ -1,4 +1,4 @@
-import {shipmentScope} from './access.js';
+import {shipmentScope} from '../identity/sales-document-scope.js';
 import {refundInvoicePayments} from './invoice-payments.js';
 import {sql,type Kysely,type Transaction} from 'kysely';
 import {z} from 'zod';

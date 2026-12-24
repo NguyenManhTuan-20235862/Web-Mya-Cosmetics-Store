@@ -1,7 +1,7 @@
 import {sql,type Kysely} from 'kysely';
 import type {Schema} from '../../platform/db.js';
 import {Problem} from '../../platform/problem.js';
-import {hasPermission,type Access} from '../identity/permissions.js';
+import {hasPermission,type Access} from './permissions.js';
 export type ScopedActor=Access&{id:string};
 export function shipmentOwner(actor:ScopedActor) {
   return hasPermission(actor,'shipment.view.others')?undefined:actor.id;
