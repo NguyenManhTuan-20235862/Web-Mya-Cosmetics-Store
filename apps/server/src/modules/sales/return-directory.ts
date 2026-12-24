@@ -34,7 +34,18 @@ const deliveryPayments=sql`from cashbook_cash_entries e join cashbook_cash_accou
   where e.delivery_sales_return_id=r.id and e.amount_vnd<0 and e.entry_kind='DELIVERY_SALES_REFUND'
     and not exists(select 1 from cashbook_cash_entries v where v.reverses_id=e.id)`;
 
-const source=sql`from (
+// Apply the matching line set inside its own return source. A row-valued semijoin
+// keeps the original invoice link proof and avoids an OR spanning both source branches.
+const productCandidates=(query:string|undefined,kind:'POS'|'DELIVERY')=>{
+  if(!query)return sql`true`;
+  const lines=kind==='POS'?'sales_pos_invoice_lines':'delivery_invoice_lines',
+    returned=kind==='POS'?'sales_pos_return_lines':'delivery_sales_return_lines';
+  return sql`(r.id,i.id) in (
+    select rl.return_id,l.invoice_id from ${sql.table(lines)} l join ${sql.table(returned)} rl on rl.invoice_line_id=l.id
+    where ${indexedLineMatches(sql`l.sku`,query)} or ${indexedLineMatches(sql`l.name`,query)}
+  )`;
+};
+const source=(query?:string)=>sql`from (
   select 'POS'::text source_kind,null::text return_kind,'COMPLETED'::text status,r.id,r.code,i.id invoice_id,i.code invoice_code,
     r.completed_at recorded_at,i.customer_id,i.customer_snapshot->>'code' customer_code,i.customer_snapshot->>'name' customer_name,
     i.seller_id,i.seller_name,r.created_by,u.display_name created_by_name,r.refund_vnd return_value_vnd,
@@ -43,11 +54,13 @@ const source=sql`from (
       else (select -sum(e.amount_vnd) ${posPayments}) end paid_refund_vnd,
     r.reason,exists(select 1 from sales_pos_return_postings p where p.return_id=r.id) has_posting,null::uuid shipment_id
     from sales_pos_returns r join sales_pos_invoices i on i.id=r.invoice_id join users u on u.id=r.created_by
+    where ${productCandidates(query,'POS')}
   union all
   select 'DELIVERY',r.kind,'COMPLETED',r.id,r.code,i.id,i.code,r.posted_at,i.customer_id,i.customer_code,i.customer_name,
     i.seller_id,i.seller_name,r.actor_id,u.display_name,r.return_value_vnd,coalesce((select -sum(e.amount_vnd) ${deliveryPayments}),0),
     r.reason,true,s.id from delivery_sales_returns r join shipments s on s.id=r.shipment_id
     join delivery_invoices i on i.id=s.invoice_id join users u on u.id=r.actor_id
+    where ${productCandidates(query,'DELIVERY')}
 ) d left join sales_document_metadata m on m.directory='RETURN' and m.document_id=d.id`;
 const head=(actorId:string)=>sql`d.seller_id as "sellerId",d.seller_name as "sellerName",d.id,d.code,d.invoice_id as "invoiceId",
   d.invoice_code as "invoiceCode",d.recorded_at as "completedAt",d.customer_id as "customerId",d.customer_code as "customerCode",d.customer_name as "customerName",
@@ -69,17 +82,6 @@ function filtersWhere(q:z.infer<typeof returnFilters>,actorId:string,ids?:readon
   if(q.invoiceCode)clauses.push(matches(sql`d.invoice_code`,q.invoiceCode));
   if(q.note)clauses.push(matches(sql`m.note`,q.note));
   if(q.customer)clauses.push(sql`(${matches(sql`d.customer_code`,q.customer)} or ${matches(sql`d.customer_name`,q.customer)})`);
-  if(q.product)clauses.push(sql`(
-    (d.source_kind='POS' and d.id in (
-      select rl.return_id from sales_pos_invoice_lines l join sales_pos_return_lines rl on rl.invoice_line_id=l.id
-      join sales_pos_returns r on r.id=rl.return_id and r.invoice_id=l.invoice_id
-      where ${indexedLineMatches(sql`l.sku`,q.product)} or ${indexedLineMatches(sql`l.name`,q.product)}
-    )) or (d.source_kind='DELIVERY' and d.id in (
-      select rl.return_id from delivery_invoice_lines l join delivery_sales_return_lines rl on rl.invoice_line_id=l.id
-      join delivery_sales_returns r on r.id=rl.return_id join shipments s on s.id=r.shipment_id and s.invoice_id=l.invoice_id
-      where ${indexedLineMatches(sql`l.sku`,q.product)} or ${indexedLineMatches(sql`l.name`,q.product)}
-    ))
-  )`);
   if(ids)clauses.push(oneOf(sql`d.id`,ids,'uuid'));
   return sql`where ${and(clauses)}`;
 }
@@ -87,13 +89,13 @@ function filtersWhere(q:z.infer<typeof returnFilters>,actorId:string,ids?:readon
 export function listSalesReturns(db:Kysely<Schema>,q:z.infer<typeof salesReturnQuery>,actorId:string) {
   return db.transaction().setIsolationLevel('repeatable read').setAccessMode('read only').execute(async trx=>{
     const where=filtersWhere(q,actorId);
-    const {rows}=await sql<Head>`select ${head(actorId)} ${source} ${where}
+    const {rows}=await sql<Head>`select ${head(actorId)} ${source(q.product)} ${where}
       order by d.recorded_at desc,d.id desc,d.source_kind limit ${q.pageSize} offset ${(q.page-1)*q.pageSize}`.execute(trx);
     const {rows:[count]}=await sql<Totals>`select count(*)::int as total,
       coalesce(sum(d.return_value_vnd) filter(where d.status<>'CANCELLED'),0)::text as "returnValueVnd",
       case when count(*) filter(where d.status<>'CANCELLED' and d.paid_refund_vnd is null)>0 then null
         else coalesce(sum(d.paid_refund_vnd) filter(where d.status<>'CANCELLED'),0)::text end as "paidRefundVnd"
-      ${source} ${where}`.execute(trx);
+      ${source(q.product)} ${where}`.execute(trx);
     const {total,...totals}=count!;
     return {items:rows.map(dto),total,totals,page:q.page,pageSize:q.pageSize};
   });
@@ -101,7 +103,7 @@ export function listSalesReturns(db:Kysely<Schema>,q:z.infer<typeof salesReturnQ
 export async function exportSalesReturns(db:Kysely<Schema>,actorId:string,input:z.infer<typeof salesReturnExportInput>) {
   const rows=await db.transaction().setIsolationLevel('repeatable read').setAccessMode('read only').execute(async trx=>{
     const where=filtersWhere(input.filters,actorId,input.scope==='selected'?input.ids:undefined);
-    const {rows}=await sql<Head>`select ${head(actorId)} ${source} ${where}
+    const {rows}=await sql<Head>`select ${head(actorId)} ${source(input.filters.product)} ${where}
       order by d.recorded_at desc,d.id desc,d.source_kind limit ${exportLimit+1}`.execute(trx);
     if(rows.length>exportLimit)throw new Problem(422,'EXPORT_LIMIT','Tối đa 50.000 dòng; hãy thu hẹp bộ lọc.');
     if(input.scope==='selected'&&rows.length!==input.ids.length)throw new Problem(409,'SALES_RETURN_SELECTION_CHANGED','Danh sách chọn đã thay đổi hoặc không được phép xem.');
@@ -119,13 +121,13 @@ export async function exportSalesReturns(db:Kysely<Schema>,actorId:string,input:
 export async function salesReturnFilterOptions(db:Kysely<Schema>) {
   const {rows:creators}=await sql<{id:string;name:string;active:boolean}>`select distinct d.created_by id,d.created_by_name name,
     (u.active and not exists(select 1 from employees e where e.user_id=u.id and not e.active)) active
-    ${source} join users u on u.id=d.created_by order by name,id`.execute(db);
+    ${source()} join users u on u.id=d.created_by order by name,id`.execute(db);
   return {creators};
 }
 
 export function readSalesReturn(db:Kysely<Schema>,id:string,actorId:string,kind?:z.infer<typeof sourceKind>) {
   return db.transaction().setIsolationLevel('repeatable read').setAccessMode('read only').execute(async trx=>{
-    const {rows}=await sql<Head & {reason:string;hasPosting:boolean}>`select ${head(actorId)},d.reason,d.has_posting as "hasPosting" ${source}
+    const {rows}=await sql<Head & {reason:string;hasPosting:boolean}>`select ${head(actorId)},d.reason,d.has_posting as "hasPosting" ${source()}
       where d.id=${id} and (${kind??null}::text is null or d.source_kind=${kind??null})`.execute(trx);
     const row=rows[0];
     if(!row||rows.length!==1)throw new Problem(404,'SALES_RETURN_NOT_FOUND','Không tìm thấy phiếu trả hàng bán.');

@@ -152,6 +152,9 @@ function filtersWhere(q:InvoiceFilters,access:InvoiceDirectoryAccess,ids?:readon
 const dto=(r:Head)=>({...r,completedAt:r.completedAt.toISOString()});
 export function listInvoices(db:Kysely<Schema>,q:z.infer<typeof invoiceQuery>,access:InvoiceDirectoryAccess) {
   return db.transaction().setIsolationLevel('repeatable read').setAccessMode('read only').execute(async trx=>{
+    // EXPLAIN on 40k invoices showed 666ms of JIT compilation alone for an
+    // interactive total query. Avoid that cost in this transaction only.
+    await sql`set local jit=off`.execute(trx);
     const where=filtersWhere(q,access),needed=filterFacts(q);
     // Choose the page first, then resolve payments, links and line sums for those rows only.
     const {rows:keys}=await sql<Pick<Head,'id'|'sourceKind'>>`select d.id,d.source_kind as "sourceKind" ${directorySource(access,needed)} ${where}
