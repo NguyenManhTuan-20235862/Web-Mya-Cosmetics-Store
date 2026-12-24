@@ -1,4 +1,5 @@
 import { up as salesListPreferences, down as rollbackSalesListPreferences } from '../../migrations/104-sales-list-preferences.js';
+import {up as deliverySourceSnapshots,down as rollbackDeliverySourceSnapshots} from '../../migrations/105-delivery-source-snapshots.js';
 import {up as originReviewFixes,down as rollbackOriginReviewFixes} from '../../migrations/103-origin-review-fixes.js';
 import {up as originEventHooks,down as rollbackOriginEventHooks} from '../../migrations/101-origin-event-hooks.js';
 import {up as originOrderSnapshot,down as rollbackOriginOrderSnapshot} from '../../migrations/099-origin-order-snapshot.js';
@@ -196,6 +197,7 @@ export const migrations = {
   '102_origin_reconciliation':{up:originReconciliation,down:rollbackOriginReconciliation},
   '103_origin_review_fixes':{up:originReviewFixes,down:rollbackOriginReviewFixes},
   '104_sales_list_preferences': {up: salesListPreferences, down: rollbackSalesListPreferences},
+  '105_delivery_source_snapshots':{up:deliverySourceSnapshots,down:rollbackDeliverySourceSnapshots},
 };
 
 export async function migrate(db: Kysely<Schema>, migrationTableSchema?: string, target?: keyof typeof migrations) {
