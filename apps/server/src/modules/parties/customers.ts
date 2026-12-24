@@ -91,11 +91,16 @@ export async function searchCustomers(db: Kysely<Schema>, input: z.infer<typeof 
     if(access.canReadDebt)await sql`set local jit=off`.execute(trx);
     const query = filteredCustomers(trx, input, access, true);
     const { total } = await query.clearSelect().select(eb => eb.fn.countAll<string>().as('total')).executeTakeFirstOrThrow();
-    const items = await query.innerJoin('users as creator','creator.id','c.created_by')
+    // Deep pages must not calculate monetary proof for thousands of skipped customers.
+    // Keep filtering/count unchanged, then resolve the visible IDs in this same snapshot.
+    const keys=(await query.clearSelect().select('c.id')
+      .orderBy('c.created_at','desc').orderBy('c.id','desc').limit(pageSize).offset((page-1)*pageSize).execute()).map(row=>row.id);
+    const items = keys.length?await profiles(trx,access.canReadContact).where('c.id','in',keys)
+      .innerJoin('users as creator','creator.id','c.created_by')
       .select(['c.created_by as creatorId','creator.display_name as creatorName']).select(stars(access.actorId).as('starred'))
       .$if(access.canReadContact,q=>q.select('c.email'))
       .$if(access.canReadDebt,q=>q.select(sql<string|null>`(${knownCustomerDebt(sql`c.id`)})::text`.as('debtVnd')).select(customerOpeningVerified(sql`c.id`).as('debtOpeningVerified')))
-      .orderBy('c.created_at', 'desc').orderBy('c.id', 'desc').limit(pageSize).offset((page - 1) * pageSize).execute();
+      .orderBy('c.created_at', 'desc').orderBy('c.id', 'desc').execute():[];
     const creators=await trx.selectFrom('users as u').select(['u.id','u.display_name as name','u.active'])
       .where(sql<boolean>`exists(select 1 from customers c where c.created_by=u.id)`).orderBy('u.display_name').orderBy('u.id').execute();
     return { items, total: Number(total), page, pageSize, creators };
