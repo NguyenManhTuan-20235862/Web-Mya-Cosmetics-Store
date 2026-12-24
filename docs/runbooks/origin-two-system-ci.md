@@ -1,0 +1,10 @@
+# CI Origin–Store (TEST-07)
+
+Workflow riêng `origin-two-system.yml` chạy khi push main, khi PR thay đổi các phần có thể tác động tích hợp và khi bấm Run workflow. PR chỉ sửa hướng dẫn/UI không cần chờ job này. Cổng CI Store hiện tại vẫn độc lập, không bỏ kiểm tra. Với thay đổi tích hợp cần **cả hai workflow xanh** mới review/merge; cấu hình required checks theo path ở GitHub thuộc quyền chủ repo.
+
+- `tests/fixtures/origin-revision.txt` là SHA 40 ký tự của Origin đã duyệt. Thay SHA trong một commit riêng; merge Origin trước Store. Không tự trôi theo main. Job kiểm lại HEAD đã checkout, dùng lockfile Origin PHP/Node và Store. Không đọc tệp `.env` của người phát triển.
+- Job dùng PostgreSQL Store riêng có label `mya.fixture=stage164`, DB `_test`, Origin cùng các dịch vụ mẫu riêng; runner Linux dùng host network cho PHP để gọi các cổng loopback đã khóa, không mở proxy ra mạng. Chạy bảy pha API, rồi một DB mới cho Chromium checkout/cancel/outage/recovery. Sau seed, PHP chạy bằng tài khoản app đã khóa SQL; test ứng dụng guard thực hiện trước khi khóa, test SQL thực hiện sau khóa và lúc kết thúc. Chọn `scale=true` khi dispatch để thêm 10.000 SKU; không chạy tải lớn ở PR tự động.
+- Workflow chỉ in kết luận định danh fixture, thời gian và trạng thái; thông tin xác thực tạo ngẫu nhiên, không đưa vào Git. Không tải artifact log có bí mật. Rerun riêng nếu đúng commit cần kiểm lại; không coi lần chạy xanh là nghiệm thu người dùng.
+
+## Khi Origin chuyển thành private
+Tạo fine-grained personal access token qua chủ repo hoặc GitHub App installation token chỉ `Contents: read` cho **repo Origin**. Lưu dưới Actions secret `ORIGIN_READ_TOKEN` ở Store; không dùng token ghi hay token của nhân viên. Thêm `token: ${{ secrets.ORIGIN_READ_TOKEN }}` vào bước checkout Origin, giữ `persist-credentials: false`. Không chạy checkout có secret trên PR từ fork chưa tin cậy; kiểm thử các PR đó ở nhánh nội bộ sau kiểm tra mã. Không dùng `pull_request_target` để chạy mã chưa tin. Khi ci chưa có quyền đọc, ghi TEST-07 chưa kiểm chứng thay vì bỏ job. Chủ kho chủ động xoay/thu hồi token khi không cần.

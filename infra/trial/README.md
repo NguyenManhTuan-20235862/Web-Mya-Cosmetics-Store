@@ -12,6 +12,7 @@ This is a **disposable local demo**, not staging, production, DATA-02 or actual 
    # Wait for the proxy's root.crt to exist. Only copy the public certificate.
    docker @dc exec -T proxy sh -c 'cp /data/caddy/pki/authorities/local/root.crt /ca/root.crt && chmod 644 /ca/root.crt'
    docker @dc --profile setup run --rm migrate
+   docker @dc --profile setup run --rm storage-provision
    docker @dc --profile setup run --rm provision
    docker @dc --profile setup run --rm seed
    docker @dc up -d api worker web
@@ -28,12 +29,13 @@ This is a **disposable local demo**, not staging, production, DATA-02 or actual 
    # Wait for the proxy's root.crt to exist. Only copy the public certificate.
    dc exec -T proxy sh -c 'cp /data/caddy/pki/authorities/local/root.crt /ca/root.crt && chmod 644 /ca/root.crt'
    dc --profile setup run --rm migrate
+   dc --profile setup run --rm storage-provision
    dc --profile setup run --rm provision
    dc --profile setup run --rm seed
    dc up -d api worker web
    ```
 
-   Provision refuses existing realm or storage bucket; seed refuses any existing business data and creates an irreversible SEEDING marker before writes, then READY only after the sample workflow succeeds. If partial failure, inspect synthetic project only; never rerun seed over it. No demo passwords in Git.
+   Storage-provision refuses existing bucket, IAM user or policy, creates a private bucket and scoped object-only principal, and checks app put/get/delete. Supply distinct storage administrator and app credentials; never use an administrator credential for the app. Realm provision refuses an existing realm; seed refuses any existing business data and creates an irreversible SEEDING marker before writes, then READY only after the sample workflow succeeds. If partial failure, inspect synthetic project only; never rerun seed over it. No demo passwords in Git.
 2. Caddy issues a private local CA (not public PKI). Inspect/export *only* root certificate from proxy volume, trust it in a dedicated trial browser profile/OS test trust store with user approval; remove trust after trial. Never export private key or disable verification globally. API/worker mount only the exported public CA volume; the proxy private CA key remains in its own TLS volume. Visit https://mya-trial.localhost:53160, log in as trial-admin then trial-staff using generated sample secrets. Check banner, role access, direct deep links, health, stock/POS/delivery/COD/return/cashbook/reports. Sample data includes three SKU, two synthetic customers, supplier, inventory opening ledger, bookings/POS and shipment states. Origin remains off; no real notifications, web orders or payments.
 3. Stop without losing sample data: `docker @dc stop` (PowerShell) or `dc stop` (POSIX shell). To reset **only this named disposable trial**, use PowerShell:
    ```powershell
@@ -68,4 +70,4 @@ Chỉ sửa tệp env, không sửa Compose hay Caddyfile. Mở ra ngoài cần 
 
 Proxy trả 404 cho trang quản trị Keycloak ở mọi cấu hình.
 
-This trial uses Keycloak start-dev, local internal TLS and a sample DB/storage owner, not a production deployment. For actual staging use protected credentials, separate runtime roles, authorized DNS and public/approved TLS certificate policy; see infra/staging/README.md.
+This trial uses Keycloak start-dev, local internal TLS and a sample DB owner and a scoped storage principal, not a production deployment. For actual staging use protected credentials, separate runtime roles, authorized DNS and public/approved TLS certificate policy; see infra/staging/README.md.

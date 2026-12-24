@@ -1,0 +1,11 @@
+# Bán tại quầy (Staff có quyền, Admin)
+
+![Giỏ bán hàng của Staff](anh/02-ban-tai-quay.png)
+
+1. Vào **Đơn hàng → Bán hàng POS**, kiểm kho và bảng giá.
+2. Nhấn **F3**, tìm mã/tên/mã vạch; chọn đúng SKU và đơn vị, lượng, xem tồn, ghi chú dòng nếu cần. **F4** tìm khách đã có hoặc chọn Khách lẻ; chưa có tạo khách nhanh tại POS.
+3. Kiểm giá, tổng tiền, khách, tiền thực nhận; Staff không tự giảm giá hoặc mở nợ ngoài quyền. Nhập tiền thực nhận, xác nhận khi đã nhận thật.
+4. Bấm **Ghi nhận hóa đơn** một lần, chờ mã HD. Nếu mất kết nối/chưa rõ kết quả, dùng nút kiểm tra/gửi lại của màn; không lập lần hai.
+5. Xem **Hóa đơn**, in nếu có quyền; nếu chưa có bản in xem [hướng dẫn](16-chua-co-ban-in.md).
+
+**Kiểm tra:** mã HD, tiền và tồn đúng, phiếu không lặp; chưa xác nhận thì giỏ không làm đổi tồn. Không bán vượt tồn.

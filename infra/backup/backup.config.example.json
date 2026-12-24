@@ -1,0 +1,15 @@
+{
+  "backupRoot": "/srv/mya-backup",
+  "keyFile": "/secure/mya-backup-key.bin",
+  "retentionDays": 14,
+  "pgBin": "",
+  "storeUrl": "",
+  "identityUrl": "",
+  "storage": {
+    "endpoint": "",
+    "region": "us-east-1",
+    "bucket": "",
+    "accessKeyId": "",
+    "secretAccessKey": ""
+  }
+}

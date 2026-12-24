@@ -126,6 +126,8 @@ export interface Schema {
   inventory_posts: { kind: StockMovementKind; document_id: string; warehouse_id: string; input_hash: string;
     result: ColumnType<unknown, string | null | undefined, string> };
   inventory_post_requests: { actor_id: string; kind: StockMovementKind; request_key: string; document_id: string };
+  print_bank_refresh: { id: Generated<boolean>; destination: ColumnType<unknown,string|null,string|null>; generation: Generated<string>;
+    pending: Generated<boolean>; cursor_kind: Generated<'POS_INVOICE'|'DELIVERY_INVOICE'|null>; cursor_source_id: Generated<string|null>; completed_at: Generated<Date|null> };
   print_documents: { id: Generated<string>; kind: import('../modules/documents/print-pdf.js').PrintKind;
     source_id: string; source_version: number; format: 'A4' | 'K80'; snapshot: Json; brand_logo_asset_id: Generated<string | null>;
     status: Generated<'PENDING' | 'RUNNING' | 'READY' | 'FAILED'>; attempts: Generated<number>; run_at: Timestamp;
