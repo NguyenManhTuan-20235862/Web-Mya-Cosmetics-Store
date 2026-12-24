@@ -77,6 +77,23 @@ try{
       const delivery=username==='trial-delivery';
       assert.equal(data.permissions.includes('shipment.create'),delivery);
       assert.equal(data.permissions.includes('sales_return.create'),delivery);
+      if(!delivery&&stage164){
+        phase='165 Staff quick customer browser and booking';
+        await page.goto(origin+'/orders/pos');
+        await page.getByRole('button',{name:'Thêm khách',exact:true}).click();
+        const dialog=page.getByRole('dialog');
+        await dialog.getByLabel('Tên khách hàng').fill('Khách thử nhanh');
+        await dialog.getByLabel('Điện thoại chính').fill('0000000099');
+        await dialog.getByRole('button',{name:'Lưu hồ sơ'}).click();
+        await dialog.waitFor({state:'hidden'});
+        await page.getByText(/Khách thử nhanh/).waitFor();
+        const booking=await page.evaluate(async({ids,requestId})=>{
+          const r=await fetch('/api/v1/bookings',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({requestId,customerId:ids.customerId,lines:[{productId:ids.productId,unitId:ids.unitId,quantity:1}]})});
+          return {status:r.status,body:await r.json()};
+        },{ids,requestId:randomUUID()});
+        assert.equal(booking.status,201);assert(booking.body.id);
+        console.log('Actual Staff quick customer browser click and booking HTTP creation: PASS');
+      }
       if(delivery){
         await page.goto(origin+'/orders/shipments');
         await page.getByRole('heading',{name:'Vận đơn',exact:true}).waitFor();
@@ -202,13 +219,26 @@ try{
       recipient:'Người nhận mẫu chưa đối soát',phone:'0900000000',address:'Địa chỉ mẫu',shippingVnd:'0',expectedTotalVnd:'100000',confirmed:true,lines:[line]});
     let pendingVersion=1;for(const to of ['PICKING','PICKED_UP','IN_TRANSIT','DELIVERED'])await post('/shipments/'+pendingCod.id+'/transitions',{requestId:randomUUID(),expectedVersion:pendingVersion++,confirmed:true,to});
     console.log('Generated one synthetic receivable and unsettled COD for read-only guide screenshots.');
+    phase='165 debt collection and stocktake';
+    const balanceBefore=BigInt((await get('/cashbook/vouchers')).totals.balanceVnd);
+    const debtBefore=BigInt((await get('/customers/'+ids.customerId+'/debt')).receivableVnd);
+    await post('/customers/'+ids.customerId+'/debt/receipts',{requestId:randomUUID(),accountId:ids.bankId,amountVnd:'10000',reason:'Synthetic collect',confirmed:true,allocations:[{invoiceId:owed.id,amountVnd:'10000'}]});
+    assert.equal(BigInt((await get('/customers/'+ids.customerId+'/debt')).receivableVnd),debtBefore-10000n);
+    assert.equal(BigInt((await get('/cashbook/vouchers')).totals.balanceVnd),balanceBefore+10000n);
+    const sku=(await get('/stocktake-products?q=TRIAL-002')).find(x=>x.id===ids.productId);assert(sku);
+    const check=await post('/stocktakes',{requestId:randomUUID(),note:'Synthetic stocktake',lines:[{productId:sku.id,version:sku.version,actual:sku.onHand-1}]});
+    const stockPreview=await post('/stocktakes/'+check.id+'/balance-preview',{expectedVersion:check.version});
+    assert(stockPreview.canBalance&&stockPreview.previewToken);
+    const counted=await post('/stocktakes/'+check.id+'/balance',{expectedVersion:check.version,previewToken:stockPreview.previewToken,operationId:randomUUID()});
+    assert.equal(counted.status,'BALANCED');assert.equal(await stock(),sku.onHand-1);
+    console.log('Actual HTTPS debt collection, stocktake and fund reconciliation: PASS');
    }
   }finally{await ctx.close();}
  }
  if(stage164){
   phase='runtime credential literal audit';
   const credentials=Object.keys(env).filter(key=>/PASSWORD|SECRET|ACCESS_KEY/u.test(key));
-  assert.equal(credentials.length,9);
+  assert.equal(credentials.length,10);
   for(const service of ['api','worker','web','proxy','postgres','keycloak','storage']){
    const logs=spawnSync('docker',[...dc,'logs','--no-color','--no-log-prefix',service],
      {encoding:'utf8',windowsHide:true,maxBuffer:16*1024*1024});
@@ -218,7 +248,7 @@ try{
     assert(!(logs.stdout+logs.stderr).includes(env[key]));
    }
   }
-  console.log('Seven real trial service logs checked against nine generated credential fields: zero literal matches.');
+  console.log('Seven real trial service logs checked against ten generated credential fields: zero literal matches.');
  }
 }catch(error){
  if(!stage164)throw error;
