@@ -13,7 +13,7 @@ export const sourceKind=z.enum(['POS','DELIVERY']);
 export const pageFields={page:z.coerce.number().int().min(1).max(10000).default(1),
   pageSize:z.union([z.enum(['10','20','50','100']).transform(Number),z.literal([10,20,50,100])]).default(20)};
 export const dateFields={from:z.iso.date().optional(),to:z.iso.date().optional()};
-export const validDates=(q:{from?:string;to?:string})=>!(q.from&&q.to&&q.from>q.to);
+export const validDates=(q:{from?:string|undefined;to?:string|undefined})=>!(q.from&&q.to&&q.from>q.to);
 export const fromDate=(s:string)=>new Date(s+'T00:00:00+07:00');
 export const throughDate=(s:string)=>new Date(fromDate(s).getTime()+86400000);
 export const selectedIds=z.array(z.uuid()).min(1).max(5000).refine(ids=>new Set(ids).size===ids.length);

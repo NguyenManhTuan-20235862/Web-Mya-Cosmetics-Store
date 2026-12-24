@@ -3,7 +3,6 @@ import {z} from 'zod';
 import type {Schema} from '../../platform/db.js';
 import {Problem} from '../../platform/problem.js';
 import {exportLimit,renderTableExport} from '../common-export/table-export.js';
-import {deliveryFinancialProof} from '../delivery/financial-returns.js';
 import {and,boolParam,dateFields,exportFormat,fromDate,many,matches,oneOf,pageFields,selectedIds,sourceKind,stars,term,throughDate,uuidList,validDates} from './sales-directory-query.js';
 
 // Preserve the common search imports used in booking, shipment and other directories.
@@ -27,7 +26,7 @@ export const invoiceExportInput=z.discriminatedUnion('scope',[
   z.strictObject({format:exportFormat,scope:z.literal('filtered'),filters:invoiceFilters.refine(validDates)}),
 ]);
 export type InvoiceFilters=z.infer<typeof invoiceFilters>;
-export type InvoiceDirectoryAccess={actorId:string;ownerId?:string;allowDelivery:boolean;bookingLink:boolean;allowNote:boolean;allowReturnInfo:boolean};
+export type InvoiceDirectoryAccess={actorId:string;ownerId?:string|undefined;allowDelivery:boolean;bookingLink:boolean;allowNote:boolean;allowReturnInfo:boolean};
 
 type Head={sellerId:string|null;sellerName:string|null;id:string;code:string;warehouseId:string;createdBy:string;createdByName:string;completedAt:Date;
   totalVnd:string;goodsVnd:string;shippingVnd:string;grossVnd:string|null;discountVnd:string|null;paidVnd:string|null;customerId:string|null;customerCode:string|null;customerName:string|null;bookingCode:string|null;
@@ -216,7 +215,7 @@ export function readInvoice(db:Kysely<Schema>,id:string,access:InvoiceDirectoryA
     // Null rather than inventing debt if legacy shipment sources cannot be verified.
     let receivableVnd:string|null=null;
     if(row.shipmentId&&row.status!=='CANCELLED'){
-      try{receivableVnd=String((await deliveryFinancialProof(trx,row.shipmentId)).debt);}
+      try{const {deliveryFinancialProof}=await import('../delivery/financial-returns.js');receivableVnd=String((await deliveryFinancialProof(trx,row.shipmentId)).debt);}
       catch(error){if(!(error instanceof Problem&&error.code==='DELIVERY_RETURN_FINANCE_UNVERIFIED'))throw error;}
     }
     return {...dto(row),lines,store:profile?.store??null,receivableVnd};
