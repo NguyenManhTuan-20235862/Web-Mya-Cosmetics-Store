@@ -66,6 +66,7 @@ export function InvoiceDirectory({canSettings=false,canSell=true,canDelivery=tru
     shippingVnd:{label:'Phí giao hàng',kind:'numeric',cell:x=>money(x.shippingVnd)},
     totalVnd:{label:'Khách cần trả',kind:'numeric',cell:x=>money(x.totalVnd)},
     paidVnd:{label:'Khách đã trả',kind:'numeric',cell:x=>money(x.paidVnd)},
+    ...(canDelivery&&{receivableVnd:{label:'Còn phải thu',kind:'numeric' as const,cell:(x:Invoice)=>x.status==='CANCELLED'?'—':money(x.receivableVnd)}}),
     paymentMethods:{label:'Phương thức',cell:x=>x.paymentMethods.map(m=>paymentMethods[m]).join(', ')||'—'},
     ...(canReadBookingLink&&{bookingCode:{label:'Mã phiếu đặt',kind:'code' as const,cell:(x:Invoice)=>x.bookingCode??'—'}}),
     ...(canReadNote&&{note:{label:'Ghi chú',kind:'text' as const,cell:(x:Invoice)=>x.note||'—'}}),
@@ -111,9 +112,11 @@ export function InvoiceDirectory({canSettings=false,canSell=true,canDelivery=tru
       <SalesLines lines={detail.data.lines}/>
       <dl className="work-totals">{BigInt(detail.data.shippingVnd??0)>0n&&<div><dt>Phí giao hàng</dt><dd>{formatVnd(detail.data.shippingVnd)}</dd></div>}<div><dt>Tổng tiền</dt><dd>{formatVnd(detail.data.totalVnd)}</dd></div>
         {detail.data.receivableVnd&&<div><dt>Còn phải thu theo hóa đơn</dt><dd>{formatVnd(detail.data.receivableVnd)}</dd></div>}</dl>
-      {detail.data.sourceKind==='DELIVERY'?canDelivery&&<PrintSnapshotLinks kind="DELIVERY_INVOICE" id={detail.data.id} formats={['A4','K80']} label="Bản in hóa đơn giao hàng"/>:canPrint&&<div className="work-detail-actions">
-        <Link className="button secondary" to={invoiceWorkspacePath+'/'+id+'/print/k80'}><ListToolbarIcon name="print"/> In K80</Link>
-        <Link className="button secondary" to={invoiceWorkspacePath+'/'+id+'/print/a4'}><ListToolbarIcon name="print"/> In A4</Link></div>}
+      {detail.data.sourceKind==='DELIVERY'&&canDelivery&&<PrintSnapshotLinks kind="DELIVERY_INVOICE" id={detail.data.id} formats={['A4','K80']} label="Bản in hóa đơn giao hàng"/>}
+      {(detail.data.sourceKind==='POS'?canPrint||canSell:canDelivery)&&<div className="work-detail-actions">
+        {detail.data.sourceKind==='POS'&&canPrint&&<><Link className="button secondary" to={invoiceWorkspacePath+'/'+id+'/print/k80'}><ListToolbarIcon name="print"/> In K80</Link>
+          <Link className="button secondary" to={invoiceWorkspacePath+'/'+id+'/print/a4'}><ListToolbarIcon name="print"/> In A4</Link></>}
+        {(detail.data.sourceKind==='POS'?canSell:canDelivery)&&<Link className="button secondary" to={'/orders/pos?'+(detail.data.sourceKind==='DELIVERY'?'mode=delivery&':'')+'copy='+detail.data.id}><ListToolbarIcon name="copy"/> Sao chép hóa đơn</Link>}</div>}
     </>}
   </section>;
   return <div className="work-page">

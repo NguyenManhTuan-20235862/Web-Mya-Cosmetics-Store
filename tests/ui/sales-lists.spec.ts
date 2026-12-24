@@ -6,7 +6,7 @@ const session = (role: 'ADMIN' | 'STAFF', permissions: string[] = []) => ({ id: 
   enabledModules: ['goods', 'stocktake', 'sales', 'reports'], cashbookWorkspace: role === 'ADMIN' });
 const invoice = (n: number, extra: object = {}) => ({ id: id(n), code: 'HD00000' + n, status: 'COMPLETED', completedAt: at, totalVnd: '20000', bookingCode: null,
   customerCode: 'KH0001', customerName: 'Khách thử', sellerId: null, sellerName: null, sourceKind: 'POS', createdByName: 'Người lập', starred: false, note: null,
-  goodsVnd: '20000', shippingVnd: '0', grossVnd: '25000', discountVnd: '5000', paidVnd: '20000', hasReturn: false, returnCodes: [], shipmentId: null,
+  goodsVnd: '20000', shippingVnd: '0', grossVnd: '25000', discountVnd: '5000', paidVnd: '20000', receivableVnd: '0', hasReturn: false, returnCodes: [], shipmentId: null,
   shipmentCode: null, shipmentState: null, provinceCode: null, wardCode: null, paymentMethods: ['CASH'], priceListId: null, priceListName: null, metadataVersion: 1, ...extra });
 
 async function open(page: Page, replies: Record<string, unknown>, role: 'ADMIN' | 'STAFF' = 'ADMIN', permissions: string[] = []) {
@@ -19,8 +19,8 @@ async function open(page: Page, replies: Record<string, unknown>, role: 'ADMIN' 
 
 const invoiceReplies = () => ({
   'invoices/filter-options': { creators: [{ id: id(80), name: 'Lan', active: false }], priceLists: [{ id: 'COMMON', name: 'Bảng giá chung', active: true }] },
-  'sales-list-preferences/INVOICE': { columns: ['code', 'customerName', 'totalVnd', 'receivableVnd'],
-    availableColumns: ['code', 'customerName', 'totalVnd', 'paidVnd', 'receivableVnd'], defaultColumns: ['code', 'totalVnd'] },
+  'sales-list-preferences/INVOICE': { columns: ['code', 'customerName', 'totalVnd', 'wardCode'],
+    availableColumns: ['code', 'customerName', 'totalVnd', 'paidVnd', 'wardCode'], defaultColumns: ['code', 'totalVnd'] },
 });
 
 test('Hóa đơn: cột đã lưu, dòng tổng, đánh dấu và xuất đúng dòng đã chọn', async ({ page }) => {
@@ -44,7 +44,7 @@ test('Hóa đơn: cột đã lưu, dòng tổng, đánh dấu và xuất đúng 
   });
   await page.goto('/orders/invoices');
   await expect(page.getByRole('columnheader', { name: 'Khách cần trả' })).toBeVisible();
-  await expect(page.getByRole('columnheader', { name: 'receivableVnd' })).toHaveCount(0);
+  await expect(page.getByRole('columnheader', { name: 'wardCode' })).toHaveCount(0);
   await expect(page.locator('.work-total')).toContainText('40.000');
 
   await page.getByRole('button', { name: 'Đánh dấu HD000001' }).click();

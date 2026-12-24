@@ -2,7 +2,9 @@ import {SellerSelect,SellerEdit} from '../orders/SellerSelect.js';
 import {CarrierShortfall} from './CarrierShortfall.js';
 import {PrintSnapshotLinks} from '../common-files/PrintSnapshotLinks.js';
 import {DeliveryFinancialReturns} from './DeliveryFinancialReturns.js';
-import {Link,useSearchParams} from 'react-router';
+import {Link,useLocation,useSearchParams} from 'react-router';
+import {RecipientEdit} from './RecipientEdit.js';
+import type {ReturnDraft} from '../orders/copy-draft.js';
 import {ShipmentReturn} from './ShipmentReturn.js';
 import {ShipmentAssignment} from './ShipmentAssignment.js';
 import {TableExport} from '../products/ProductCatalogExport.js';
@@ -53,6 +55,7 @@ const defs:WorkColumnMap<Shipment>={
 };
 export function Shipments() {
   const [params]=useSearchParams();
+  const copied=(useLocation().state as {returnDraft?:ReturnDraft}|null)?.returnDraft;
   const selected=params.get('state') as State|null;
   const [q,search]=useState(params.get('q')??''),[state,filter]=useState<State|''>(selected&&Object.hasOwn(labels,selected)?selected:''),
     [from,setFrom]=useState(params.get('from')??''),[to,setTo]=useState(params.get('to')??'');
@@ -85,7 +88,7 @@ export function Shipments() {
   const view=<section className="work-detail" aria-label="Chi tiết vận đơn">
     {detail.isPending&&<p role="status">Đang tải chi tiết…</p>}
     {detail.error&&<p role="alert">{detail.error.message}</p>}
-    {detail.data&&!detail.error&&<ShipmentDetail shipment={detail.data}/>}
+    {detail.data&&!detail.error&&<ShipmentDetail shipment={detail.data} {...(copied?.invoiceId===detail.data.invoiceId&&{copied})}/>}
   </section>;
   return <div className="work-page">
     <header className="work-bar"><h1>Vận đơn</h1>
@@ -134,16 +137,18 @@ export function Shipments() {
     </div>
   </div>;
 }
-function ShipmentDetail({shipment:s}:{shipment:Detail}) {
+function ShipmentDetail({shipment:s,copied}:{shipment:Detail;copied?:ReturnDraft}) {
   return <><div className="work-detail-head"><h2>{s.code} · {labels[s.state]}</h2></div>
     <dl className="work-facts">
       <div><dt>Hóa đơn</dt><dd>{s.invoiceCode}</dd></div>
       <div><dt>Khách hàng</dt><dd>{s.customerName}</dd></div>
       <div><dt>Người nhận</dt><dd>{s.recipient} · {s.phone}</dd></div>
       <div className="delivery-address"><dt>Địa chỉ giao</dt><dd>{s.address}</dd></div>
+      {s.province&&<div><dt>Khu vực giao</dt><dd>{[s.ward,s.province].filter(Boolean).join(', ')}</dd></div>}
       {s.expectedAt&&<div><dt>Dự kiến giao</dt><dd>{clock.format(new Date(s.expectedAt))}</dd></div>}
     </dl>
     <SellerEdit key={s.invoiceId+s.sellerId} kind="delivery" id={s.invoiceId} current={s} allowed={s.cancellable}/>
+    {s.cancellable&&<RecipientEdit key={s.id+':recipient'} id={s.id}/>}
     <div className="work-inset" tabIndex={0} role="region" aria-label="Dòng hàng"><table className="work-table">
       <thead><tr><th scope="col">Mã hàng</th><th scope="col">Tên hàng</th><th scope="col">Đơn vị</th><th scope="col" className="numeric">Số lượng</th></tr></thead>
       <tbody>{s.lines.map(l=><tr key={l.id}><td className="work-code">{l.sku}</td><td className="work-text">{l.name}</td><td>{l.unitName}</td><td className="numeric">{l.quantity}</td></tr>)}</tbody>
@@ -163,7 +168,7 @@ function ShipmentDetail({shipment:s}:{shipment:Detail}) {
     {!!s.returnItems.length&&<section className="work-section"><h3>Thực nhận chuyển hoàn</h3><ul className="delivery-log">{s.returnItems.map(r=><li key={r.lineId}>
       {s.lines.find(l=>l.id===r.lineId)?.sku} · Nhận tốt {r.good}{r.gap?' · Chênh lệch '+r.gap+': '+r.reason:''}
     </li>)}</ul></section>}
-    {(s.state==='DELIVERED'||s.state==='RETURNED')&&<DeliveryFinancialReturns key={s.id} id={s.id}/>}
+    {(s.state==='DELIVERED'||s.state==='RETURNED')&&<DeliveryFinancialReturns key={s.id} id={s.id} {...(copied&&{copied})}/>}
     <div className="delivery-steps">
       <section className="work-section"><h3>Lịch sử</h3><ol className="delivery-log">{s.events.map(e=><li key={e.at+e.toState}><time>{clock.format(new Date(e.at))}</time> · {labels[e.toState]}{e.reason?' · '+e.reason:''}</li>)}</ol></section>
       {!!s.assignmentHistory.length&&<section className="work-section"><h3>Lịch sử phân công</h3><ol className="delivery-log">{s.assignmentHistory.map(a=><li key={a.version}><time>{clock.format(new Date(a.at))}</time> · {a.assigneeName??'Bỏ phân công'}</li>)}</ol></section>}

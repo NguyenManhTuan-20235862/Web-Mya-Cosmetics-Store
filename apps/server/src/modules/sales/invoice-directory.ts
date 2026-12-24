@@ -1,5 +1,5 @@
-import {deliveryFinancialProof} from '../financial-proof/delivery.js';
-import {sql,type Kysely,type RawBuilder} from 'kysely';
+import {deliveryFinancialProofs} from '../financial-proof/delivery.js';
+import {sql,type Kysely,type RawBuilder,type Transaction} from 'kysely';
 import {z} from 'zod';
 import type {Schema} from '../../platform/db.js';
 import {Problem} from '../../platform/problem.js';
@@ -173,6 +173,32 @@ function filtersWhere(q:InvoiceFilters,access:InvoiceDirectoryAccess,ids?:readon
   return sql`where ${and(clauses)}`;
 }
 
+// Cùng công thức cho danh sách và chi tiết: nợ ghi lúc bán trừ hàng trả cấn nợ và tiền thu nợ còn hiệu lực.
+const posReceivable=sql`(d.amount_vnd-coalesce((select sum(p.debt_offset_vnd) from sales_pos_return_postings p join sales_pos_returns r on r.id=p.return_id where r.invoice_id=i.id),0)
+          -coalesce((select sum(a.amount_vnd) from customer_debt_allocations a where a.invoice_id=i.id
+            and not exists(select 1 from customer_debt_receipt_reversals v where v.receipt_id=a.receipt_id)),0))::text`;
+/** Còn phải thu của đúng các hóa đơn trong trang. Chưa đối chiếu được, đã hủy hoặc không phải Admin thì là null. */
+async function pageReceivables(trx:Transaction<Schema>,rows:Head[],access:InvoiceDirectoryAccess) {
+  const found=new Map<string,string>();
+  if(!access.allowDelivery)return found;
+  const pos=rows.filter(r=>r.sourceKind==='POS'),delivery=rows.filter(r=>r.sourceKind==='DELIVERY'&&r.status!=='CANCELLED'&&r.shipmentId);
+  if(pos.length){
+    const {rows:debts}=await sql<{id:string;amount:string}>`select i.id,${posReceivable} as amount
+      from sales_pos_invoices i join sales_pos_receivables d on d.invoice_id=i.id where i.id=any(${pos.map(r=>r.id)}::uuid[])`.execute(trx);
+    const owed=new Map(debts.map(d=>[d.id,d.amount]));
+    for(const r of pos){
+      // Bán thu đủ không ghi dòng nợ: chỉ coi là 0 khi tiền thu theo chứng từ đã đủ.
+      const amount=owed.get(r.id)??(r.paidVnd!==null&&BigInt(r.paidVnd)>=BigInt(r.totalVnd)?'0':undefined);
+      if(amount!==undefined)found.set(r.id,amount);
+    }
+  }
+  const proofs=await deliveryFinancialProofs(trx,delivery.map(r=>r.shipmentId!));
+  for(const r of delivery){
+    const proof=proofs.get(r.shipmentId!);
+    if(proof)found.set(r.id,String(proof.debt));
+  }
+  return found;
+}
 const dto=(r:Head)=>({...r,completedAt:r.completedAt.toISOString()});
 export function listInvoices(db:Kysely<Schema>,q:z.infer<typeof invoiceQuery>,access:InvoiceDirectoryAccess) {
   return db.transaction().setIsolationLevel('repeatable read').setAccessMode('read only').execute(async trx=>{
@@ -199,7 +225,8 @@ export function listInvoices(db:Kysely<Schema>,q:z.infer<typeof invoiceQuery>,ac
         else coalesce(sum(d.paid_vnd) filter(where d.status<>'CANCELLED'),0)::text end as "paidVnd"
       ${source} ${where}`.execute(trx);
     const {total,...totals}=count!;
-    return {items:rows.map(dto),total,totals,page:q.page,pageSize:q.pageSize};
+    const receivables=await pageReceivables(trx,rows,access);
+    return {items:rows.map(r=>({...dto(r),receivableVnd:receivables.get(r.id)??null})),total,totals,page:q.page,pageSize:q.pageSize};
   });
 }
 export async function exportInvoices(db:Kysely<Schema>,input:z.infer<typeof invoiceExportInput>,access:InvoiceDirectoryAccess) {
@@ -251,9 +278,7 @@ export function readInvoice(db:Kysely<Schema>,id:string,access:InvoiceDirectoryA
         case when ${access.allowNote} then line_note end note
         from sales_pos_invoice_lines where invoice_id=${id} order by sku,unit_name,id`.execute(trx);
       const {rows:[extra]}=await sql<{receivableVnd:string|null;store:Store|null}>`
-        select (d.amount_vnd-coalesce((select sum(p.debt_offset_vnd) from sales_pos_return_postings p join sales_pos_returns r on r.id=p.return_id where r.invoice_id=i.id),0)
-          -coalesce((select sum(a.amount_vnd) from customer_debt_allocations a where a.invoice_id=i.id
-            and not exists(select 1 from customer_debt_receipt_reversals v where v.receipt_id=a.receipt_id)),0))::text as "receivableVnd",
+        select ${posReceivable} as "receivableVnd",
           case when p.invoice_id is not null then jsonb_build_object('name',p.name,'address',p.address,'phone',p.phone) end as store
         from sales_pos_invoices i left join sales_pos_receivables d on d.invoice_id=i.id left join sales_pos_print_profiles p on p.invoice_id=i.id where i.id=${id}`.execute(trx);
       return {...dto(row),lines,...extra!,receivableVnd:access.allowDelivery?extra!.receivableVnd:null};
@@ -267,8 +292,8 @@ export function readInvoice(db:Kysely<Schema>,id:string,access:InvoiceDirectoryA
     // Null rather than inventing debt if legacy shipment sources cannot be verified.
     let receivableVnd:string|null=null;
     if(row.shipmentId&&row.status!=='CANCELLED'){
-      try{receivableVnd=String((await deliveryFinancialProof(trx,row.shipmentId)).debt);}
-      catch(error){if(!(error instanceof Problem&&error.code==='DELIVERY_RETURN_FINANCE_UNVERIFIED'))throw error;}
+      const proof=(await deliveryFinancialProofs(trx,[row.shipmentId])).get(row.shipmentId);
+      if(proof)receivableVnd=String(proof.debt);
     }
     return {...dto(row),lines,store:profile?.store??null,receivableVnd};
   });

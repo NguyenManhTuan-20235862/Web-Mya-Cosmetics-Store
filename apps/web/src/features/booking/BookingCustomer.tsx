@@ -4,7 +4,7 @@ import { api, type components } from '@mya/api-client';
 import './booking-customer.css';
 
 type Customer = components['schemas']['CustomerDirectoryItem'];
-export type BookingSelection = { customer: Customer; shippingAddressId?: string };
+export type BookingSelection = { customer: Pick<Customer, 'id' | 'code' | 'name' | 'primaryPhone'>; shippingAddressId?: string };
 
 export function BookingCustomerSummary({ customer, canViewCustomers, canReadContact }: {
   customer: components['schemas']['BookingListItem']['customer']; canViewCustomers: boolean; canReadContact: boolean;

@@ -4,13 +4,14 @@ import {useQuery,useQueryClient} from '@tanstack/react-query';
 import {api,type paths} from '@mya/api-client';
 import {MoneyInput} from '../../app/MoneyInput.js';
 import {formatVnd} from '../cashbook/cashbook-request.js';
+import {returnCopyNotice,returnQuantities,type ReturnDraft} from '../orders/copy-draft.js';
 import {ReturnActionError,useReturnAction} from '../orders/return-action-error.js';
 
 type Receive=paths['/api/v1/shipments/{id}/sales-returns']['post']['requestBody']['content']['application/json'];
 type Refund=paths['/api/v1/delivery-sales-returns/{id}/refunds']['post']['requestBody']['content']['application/json'];
 const uncertain=(status:number)=>status>=500||[401,403,408,429].includes(status);
-export function DeliveryFinancialReturns({id}:{id:string}) {
- const cache=useQueryClient(),[quantities,setQuantities]=useState<Record<string,string>>({}),[reason,setReason]=useState(''),[confirmed,confirm]=useState(false);
+export function DeliveryFinancialReturns({id,copied}:{id:string;copied?:ReturnDraft}) {
+ const cache=useQueryClient(),[quantities,setQuantities]=useState<Record<string,string>>(()=>returnQuantities(copied)),[reason,setReason]=useState(''),[confirmed,confirm]=useState(false);
  const options=useQuery({queryKey:['delivery-return-options',id],retry:false,queryFn:async({signal})=>{
    const r=await api.GET('/api/v1/shipments/{id}/sales-return-options',{signal,params:{path:{id}}});
    if(!r.data)throw new Error(r.error?.detail??'Không tải được nguồn trả hàng giao.');return r.data;
@@ -31,6 +32,7 @@ export function DeliveryFinancialReturns({id}:{id:string}) {
     {returnable&&codPending&&!post.attempt&&<p role="status">Đối soát hết COD của đơn này trước khi nhận trả hàng.</p>}
     {returnable&&!codPending&&!post.attempt&&<form className="work-form" onSubmit={e=>{e.preventDefault();if(valid&&selected.length&&reason.trim()&&confirmed)post.submit({requestId:crypto.randomUUID(),lines:selected,reason:reason.trim(),expectedValueVnd:String(total),confirmedSellable:true});}}>
       <fieldset disabled={post.isPending}><legend>Hàng thực nhận còn bán được</legend>
+       {copied&&!post.data&&<p role="status">{returnCopyNotice(copied)}</p>}
        {lines.map(l=><label key={l.invoiceLineId} className="field">{l.sku} · {l.name} (còn {l.remaining} {l.unitName})<input type="number" min={0} max={l.remaining} value={quantities[l.invoiceLineId]??''} onChange={e=>{setQuantities(q=>({...q,[l.invoiceLineId]:e.target.value}));confirm(false);}}/></label>)}
        <p>Giá trị hàng trả: {formatVnd(String(total))}</p><label className="field">Lý do nhận trả<input maxLength={500} value={reason} onChange={e=>{setReason(e.target.value);confirm(false);}}/></label>
        <label className="work-choice"><input type="checkbox" checked={confirmed} onChange={e=>confirm(e.target.checked)}/> Đã nhận và xác nhận hàng còn bán được</label></fieldset>

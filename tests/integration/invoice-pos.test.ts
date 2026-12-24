@@ -138,6 +138,7 @@ it('records only confirmed invoice receivable, with no synthetic cash receipt',a
   const debt=await post('/pos/checkout',sale({cashTenderVnd:'4000',allowReceivable:true,customerId:customer}));
   expect(await funds(debt.id)).toEqual(['4000']);
   expect((await call('GET','/invoices/'+debt.id)).json()).toMatchObject({customerId:customer,receivableVnd:'6000'});
+  expect((await call('GET','/invoices?code='+debt.code)).json().items[0]).toMatchObject({id:debt.id,receivableVnd:'6000'});
   expect((await call('GET','/cashbook/reconciliation')).json().checks.brokenInvoices).toBe(0);
   await expect(db.transaction().execute(trx=>rollback(trx as unknown as Parameters<typeof rollback>[0])))
     .rejects.toThrow('POS debt or print history must be preserved');
@@ -301,6 +302,8 @@ it('separates same-invoice debt offsets from confirmed partial refunds against o
   expect(await stock()).toBe(before+2);
   expect((await call('GET','/invoices/'+unrelated.id)).json().receivableVnd).toBe('10000');
   expect((await call('GET','/invoices/'+invoice.id)).json().receivableVnd).toBe('0');
+  const listed=(await call('GET','/invoices?pageSize=100')).json().items as {id:string;receivableVnd:string|null}[];
+  expect([unrelated.id,invoice.id].map(id=>listed.find(x=>x.id===id)?.receivableVnd)).toEqual(['10000','0']);
   const url='/sales-returns/'+result.id;
   expect((await call('GET',url)).json()).toMatchObject({paidRefundVnd:'0',payments:[]});
   const options=async()=>(await call('GET',url+'/refund-options')).json();

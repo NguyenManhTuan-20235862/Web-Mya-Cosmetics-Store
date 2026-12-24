@@ -8,7 +8,7 @@ import {matches,searchTerm} from './invoice-directory.js';
 export const posCustomerQuery=z.strictObject({q:searchTerm.default('')});
 const multiple=(item:z.ZodType<string>)=>z.union([item.transform(v=>[v]),z.array(item).min(1).max(100)]).optional();
 export const posItemQuery=posCustomerQuery.extend({warehouseId:z.uuid(),priceListId:z.uuid().optional(),
-  categoryId:multiple(z.uuid()),attributeValue:multiple(z.string().max(137).regex(/^[a-f\d]{8}(?:-[a-f\d]{4}){3}-[a-f\d]{12}:[^\0]+$/i)),
+  categoryId:multiple(z.uuid()),productId:multiple(z.uuid()),attributeValue:multiple(z.string().max(137).regex(/^[a-f\d]{8}(?:-[a-f\d]{4}){3}-[a-f\d]{12}:[^\0]+$/i)),
   page:z.coerce.number().int().min(1).max(1000000).default(1),pageSize:z.coerce.number().int().min(1).max(100).default(30)});
 export async function posOptions(db:Kysely<Schema>) {
   const [warehouses,lists,banks]=await Promise.all([
@@ -49,6 +49,7 @@ export async function posItems(db:Kysely<Schema>,q:z.infer<typeof posItemQuery>,
     left join sale_price_overrides o on o.product_id=p.id and o.unit_id=u.unit_id and o.price_list_id=${q.priceListId??null}
     where p.active and u.active and u.direct_sale
       and ${q.categoryId?sql`p.category_id in (select id from selected_categories)`:sql`true`}
+      and ${q.productId?sql`p.id=any(${q.productId}::uuid[])`:sql`true`}
       and ${attrPredicates.length?sql.join(attrPredicates,sql` and `):sql`true`}
       and ${q.q?sql`(${matches(sql`p.name`,q.q)} or ${matches(sql`p.sku`,q.q)} or p.barcode=${q.q})`:sql`true`}
   ), paged as (

@@ -2,14 +2,16 @@ import {returnedValue} from './SalesDiscountControl.js';
 import {useState} from 'react';
 import {useQuery,useQueryClient} from '@tanstack/react-query';
 import {api,type paths} from '@mya/api-client';
+import {returnCopyNotice,returnQuantities,type ReturnDraft} from './copy-draft.js';
 import {ReturnActionError,useReturnAction} from './return-action-error.js';
 import {formatVnd} from '../cashbook/cashbook-request.js';
 
 type Input=paths['/api/v1/sales-returns']['post']['requestBody']['content']['application/json'];
-export function SalesReturnSource() {
-  const [search,setSearch]=useState('');
-  const [term,setTerm]=useState('');
-  const [id,setId]=useState('');
+export type ReturnCopy={invoiceCode:string;draft:ReturnDraft};
+export function SalesReturnSource({copied}:{copied?:ReturnCopy|undefined}) {
+  const [search,setSearch]=useState(copied?.invoiceCode??'');
+  const [term,setTerm]=useState(copied?.invoiceCode??'');
+  const [id,setId]=useState(copied?.draft.invoiceId??'');
   const invoices=useQuery({queryKey:['sales-return-invoice-search',term],enabled:!!term,retry:false,queryFn:async ({signal})=>{
     const r=await api.GET('/api/v1/invoices',{signal,params:{query:{sourceKind:'POS',code:term,pageSize:10}}});
     if(!r.data) throw Error(r.error?.detail??'Không tìm được hóa đơn.');
@@ -20,7 +22,7 @@ export function SalesReturnSource() {
     if(!r.data) throw Error(r.error?.detail??'Không đọc được lượng có thể trả.');
     return r.data;
   }});
-  const [quantities,setQuantities]=useState<Record<string,string>>({});
+  const [quantities,setQuantities]=useState<Record<string,string>>(()=>returnQuantities(copied?.draft));
   const [reason,setReason]=useState('');
   const [confirmed,confirm]=useState(false);
   const client=useQueryClient();
@@ -41,7 +43,7 @@ export function SalesReturnSource() {
       client.invalidateQueries({queryKey:['sales-returns']}),client.invalidateQueries({queryKey:['invoice',body.invoiceId]})]);
   });
   const locked=!!receive.attempt||receive.isPending;
-  return <details className="work-fold"><summary>Kiểm tra hóa đơn gốc</summary>
+  return <details className="work-fold" open={copied?true:undefined}><summary>Kiểm tra hóa đơn gốc</summary>
     <form className="work-inline" onSubmit={e=>{e.preventDefault();setTerm(search.trim());setId('');resetItems();receive.reset();}}>
       <label className="field">Mã hóa đơn gốc<input required maxLength={100} disabled={locked} value={search} onChange={e=>setSearch(e.target.value)}/></label>
       <button className="button secondary" type="submit" disabled={locked}>Tìm hóa đơn gốc</button>
@@ -51,6 +53,7 @@ export function SalesReturnSource() {
     {term&&invoices.isPending&&<p role="status">Đang tìm hóa đơn…</p>}
     {invoices.error&&<p role="alert">{invoices.error.message}</p>}
     {invoices.data&&!invoices.data.length&&<p className="work-hint">Không tìm thấy hóa đơn khớp mã.</p>}
+    {copied&&id===copied.draft.invoiceId&&!receive.data&&!receive.attempt&&<p role="status">{returnCopyNotice(copied.draft)}</p>}
     {id&&source.isPending&&<p role="status">Đang đối chiếu dòng bán…</p>}
     {source.error&&<p role="alert">{source.error.message}</p>}
     {receive.attempt&&<div className="work-section">
