@@ -153,4 +153,3 @@ it('filters recorded actor IDs and original COD, isolates stars, computes totals
   }finally{await disabled.close();}
   expect(await finance()).toEqual(before);
 },60000);
-
