@@ -3,9 +3,10 @@ import { bookingPosBody, confirmLocalBookingPos } from '../../modules/sales/pos-
 import { listPosCashWarehouses } from '../../modules/cashbook/pos-cash.js';
 import { bookingEditInput, editBooking } from '../../modules/booking/booking-edit.js';
 import { bookingListQuery } from '../../modules/booking/booking-search.js';
+import { bookingExportInput,exportBookings } from '../../modules/booking/booking-export.js';
 import { bookingInput, bookingCancelInput, listBookings, createBooking, openBooking, cancelBooking } from '../../modules/booking/bookings.js';
-import { Body, Controller, Get, Header, HttpCode, Inject, Param, Patch, Post, Query, Req } from '@nestjs/common';
-import type { FastifyRequest } from 'fastify';
+import { Body, Controller, Get, Header, HttpCode, Inject, Param, Patch, Post, Query, Req, Res } from '@nestjs/common';
+import type { FastifyRequest,FastifyReply } from 'fastify';
 import { type Kysely } from 'kysely';
 import { z } from 'zod';
 import { hasPermission, requireAdmin, forbidden } from '../../modules/identity/permissions.js';
@@ -50,7 +51,7 @@ export class BookingsController {
       listBookings(this.db, actor.id, hasPermission(actor, 'booking.view.others'), {
         canOpen: hasPermission(actor, 'booking.create'), canCancel: hasPermission(actor, 'booking.cancel'),
         canCancelOthers: actor.role === 'ADMIN', canConvert,
-        canViewCustomer: hasPermission(actor, 'customer.view'), canViewContact: hasPermission(actor, 'customer.sensitive.view'),
+        canViewCustomer: hasPermission(actor, 'customer.view'), canViewContact: hasPermission(actor, 'customer.sensitive.view'),canViewPayment:actor.role==='ADMIN',
         canEdit: hasPermission(actor, 'booking.edit'), canEditOthers: actor.role === 'ADMIN',
       }, parse(bookingListQuery, query)),
       canConvert ? listPosCashWarehouses(this.db) : Promise.resolve([]),
@@ -58,6 +59,16 @@ export class BookingsController {
     return { ...list, ...(canConvert ? { cashWarehouses } : {}) };
   }
 
+
+  @Post('api/v1/bookings/export') @HttpCode(200) @Header('Cache-Control','no-store')
+  async bookingExport(@Req() req:FastifyRequest,@Res() reply:FastifyReply,@Body() body:unknown){
+    this.bookingAvailable(); this.auth.checkOrigin(req);
+    const actor=await this.auth.require(req,'booking.view','booking.export','product.view','product.saleprice.view');
+    const file=await exportBookings(this.db,actor.id,hasPermission(actor,'booking.view.others'),{
+      canViewCustomer:hasPermission(actor,'customer.view'),canViewPayment:actor.role==='ADMIN',
+    },parse(bookingExportInput,body));
+    return reply.type(file.type).header('Content-Disposition','attachment; filename="'+file.name+'"').send(file.body);
+  }
 
   @Post('api/v1/bookings/:id/confirm-local-pos') @HttpCode(200)
   async confirmBookingPos(@Req() req: FastifyRequest, @Param('id') id: string, @Body() body: unknown) {

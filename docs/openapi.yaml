@@ -4037,8 +4037,8 @@
     "/api/v1/stocktakes/{id}/cancel": {"post": {"summary": "Người tạo hoặc Admin hủy phiếu kiểm tạm", "parameters": [{"in": "path", "name": "id", "required": true, "schema": {"type": "string", "format": "uuid"}}], "requestBody": {"required": true, "content": {"application/json": {"schema": {"type": "object", "required": ["reason"], "properties": {"reason": {"type": "string", "minLength": 1, "maxLength": 1000}, "expectedVersion": {"type": "integer"}, "operationId": {"type": "string", "format": "uuid"}}}}}}, "responses": {"200": {"description": "Thành công", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/StocktakeDetail"}}}}, "default": {"description": "Thiếu quyền, trạng thái không hợp lệ hoặc dữ liệu thay đổi", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}}}},
     "/api/v1/bookings": {
       "get": {
-        "summary": "Danh sách phiếu đặt local/thử theo quyền và phạm vi phiếu",
-        "description": "Tìm mã phiếu, mã đơn web, hàng hóa và mã/tên khách khi có quyền. Không tìm theo điện thoại. Ngày tính theo giờ Việt Nam. Kết quả sắp xếp mới nhất trước.",
+        "summary": "Danh sách phiếu đặt theo quyền và phạm vi phiếu",
+        "description": "Bộ lọc AND giữa trường, OR trong nhóm trạng thái/người/phương thức. Người bán và người tạo chọn độc lập, kể cả người đã nghỉ. Chỉ lọc phương thức khi có quyền Admin; khách khi có customer.view. Tổng trên toàn tập lọc (không kể phiếu hủy), không phụ thuộc trang. Ngày theo giờ Việt Nam.",
         "parameters": [
           {
             "in": "query",
@@ -4112,6 +4112,86 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          {
+            "in": "query",
+            "name": "product",
+            "schema": {
+              "type": "string",
+              "maxLength": 100
+            }
+          },
+          {
+            "in": "query",
+            "name": "customer",
+            "schema": {
+              "type": "string",
+              "maxLength": 100,
+              "description": "Mã/tên khách snapshot; yêu cầu quyền customer.view, không lọc theo thông tin liên hệ."
+            }
+          },
+          {
+            "in": "query",
+            "name": "note",
+            "schema": {
+              "type": "string",
+              "maxLength": 100
+            }
+          },
+          {
+            "in": "query",
+            "name": "paymentMethod",
+            "schema": {
+              "type": "array",
+              "maxItems": 2,
+              "items": {
+                "type": "string",
+                "enum": [
+                  "CASH",
+                  "BANK"
+                ]
+              },
+              "description": "Chỉ Admin; phương thức thực tế của phiếu cọc đã thu. Không suy diễn từ trạng thái hoặc giá trị."
+            }
+          },
+          {
+            "in": "query",
+            "name": "starred",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "sellerIds",
+            "schema": {
+              "type": "array",
+              "maxItems": 50,
+              "items": {
+                "type": "string",
+                "format": "uuid"
+              }
+            }
+          },
+          {
+            "in": "query",
+            "name": "creatorId",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "in": "query",
+            "name": "creatorIds",
+            "schema": {
+              "type": "array",
+              "maxItems": 50,
+              "items": {
+                "type": "string",
+                "format": "uuid"
+              }
+            }
           }
         ],
         "responses": {
@@ -4155,6 +4235,53 @@
                           },
                           "name": {
                             "type": "string"
+                          }
+                        }
+                      }
+                    },
+                    "total": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "totals": {
+                      "type": "object",
+                      "required": [
+                        "totalVnd"
+                      ],
+                      "additionalProperties": false,
+                      "properties": {
+                        "totalVnd": {
+                          "type": "string",
+                          "pattern": "^[0-9]+$",
+                          "description": "Tổng giá trị hàng net trên toàn tập lọc, loại phiếu hủy."
+                        },
+                        "paidVnd": {
+                          "type": "string",
+                          "pattern": "^[0-9]+$",
+                          "description": "Chỉ Admin: tổng cọc thực nhận trừ hoàn cọc, loại phiếu hủy."
+                        }
+                      }
+                    },
+                    "creatorOptions": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "id",
+                          "name",
+                          "active"
+                        ],
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "active": {
+                            "type": "boolean"
                           }
                         }
                       }
@@ -4202,6 +4329,277 @@
           },
           "default": {
             "description": "Thiếu quyền, trạng thái không hợp lệ hoặc dữ liệu thay đổi",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/bookings/export": {
+      "post": {
+        "summary": "Xuất danh sách phiếu đặt Excel/CSV",
+        "description": "Cần booking.export, booking.view, product.view và product.saleprice.view, kiểm Origin. Selected phải đều thuộc tập lọc được phép xem; nếu thay đổi trả 409. Filtered xuất toàn bộ tập lọc (tối đa 50.000). Không xuất cột khách hoặc thanh toán khi thiếu quyền.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "scope",
+                      "format",
+                      "filters",
+                      "ids"
+                    ],
+                    "properties": {
+                      "scope": {
+                        "type": "string",
+                        "enum": [
+                          "selected"
+                        ]
+                      },
+                      "format": {
+                        "type": "string",
+                        "enum": [
+                          "xlsx",
+                          "csv"
+                        ]
+                      },
+                      "filters": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "properties": {
+                          "q": {
+                            "type": "string",
+                            "maxLength": 100
+                          },
+                          "product": {
+                            "type": "string",
+                            "maxLength": 100
+                          },
+                          "customer": {
+                            "type": "string",
+                            "maxLength": 100,
+                            "description": "Mã/tên khách snapshot; yêu cầu quyền customer.view, không lọc theo thông tin liên hệ."
+                          },
+                          "note": {
+                            "type": "string",
+                            "maxLength": 100
+                          },
+                          "paymentMethod": {
+                            "type": "array",
+                            "maxItems": 2,
+                            "items": {
+                              "type": "string",
+                              "enum": [
+                                "CASH",
+                                "BANK"
+                              ]
+                            },
+                            "description": "Chỉ Admin; phương thức thực tế của phiếu cọc đã thu. Không suy diễn từ trạng thái hoặc giá trị."
+                          },
+                          "starred": {
+                            "type": "boolean"
+                          },
+                          "sellerId": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "sellerIds": {
+                            "type": "array",
+                            "maxItems": 50,
+                            "items": {
+                              "type": "string",
+                              "format": "uuid"
+                            }
+                          },
+                          "creatorId": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "creatorIds": {
+                            "type": "array",
+                            "maxItems": 50,
+                            "items": {
+                              "type": "string",
+                              "format": "uuid"
+                            }
+                          },
+                          "status": {
+                            "type": "array",
+                            "maxItems": 4,
+                            "items": {
+                              "type": "string",
+                              "enum": [
+                                "DRAFT",
+                                "OPEN",
+                                "CANCELLED",
+                                "COMPLETED"
+                              ]
+                            }
+                          },
+                          "from": {
+                            "type": "string",
+                            "format": "date"
+                          },
+                          "to": {
+                            "type": "string",
+                            "format": "date"
+                          }
+                        }
+                      },
+                      "ids": {
+                        "type": "array",
+                        "minItems": 1,
+                        "maxItems": 5000,
+                        "uniqueItems": true,
+                        "items": {
+                          "type": "string",
+                          "format": "uuid"
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "scope",
+                      "format",
+                      "filters"
+                    ],
+                    "properties": {
+                      "scope": {
+                        "type": "string",
+                        "enum": [
+                          "filtered"
+                        ]
+                      },
+                      "format": {
+                        "type": "string",
+                        "enum": [
+                          "xlsx",
+                          "csv"
+                        ]
+                      },
+                      "filters": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "properties": {
+                          "q": {
+                            "type": "string",
+                            "maxLength": 100
+                          },
+                          "product": {
+                            "type": "string",
+                            "maxLength": 100
+                          },
+                          "customer": {
+                            "type": "string",
+                            "maxLength": 100,
+                            "description": "Mã/tên khách snapshot; yêu cầu quyền customer.view, không lọc theo thông tin liên hệ."
+                          },
+                          "note": {
+                            "type": "string",
+                            "maxLength": 100
+                          },
+                          "paymentMethod": {
+                            "type": "array",
+                            "maxItems": 2,
+                            "items": {
+                              "type": "string",
+                              "enum": [
+                                "CASH",
+                                "BANK"
+                              ]
+                            },
+                            "description": "Chỉ Admin; phương thức thực tế của phiếu cọc đã thu. Không suy diễn từ trạng thái hoặc giá trị."
+                          },
+                          "starred": {
+                            "type": "boolean"
+                          },
+                          "sellerId": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "sellerIds": {
+                            "type": "array",
+                            "maxItems": 50,
+                            "items": {
+                              "type": "string",
+                              "format": "uuid"
+                            }
+                          },
+                          "creatorId": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "creatorIds": {
+                            "type": "array",
+                            "maxItems": 50,
+                            "items": {
+                              "type": "string",
+                              "format": "uuid"
+                            }
+                          },
+                          "status": {
+                            "type": "array",
+                            "maxItems": 4,
+                            "items": {
+                              "type": "string",
+                              "enum": [
+                                "DRAFT",
+                                "OPEN",
+                                "CANCELLED",
+                                "COMPLETED"
+                              ]
+                            }
+                          },
+                          "from": {
+                            "type": "string",
+                            "format": "date"
+                          },
+                          "to": {
+                            "type": "string",
+                            "format": "date"
+                          }
+                        }
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Tệp tải xuống",
+            "content": {
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "text/csv": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi quyền, bộ lọc hoặc lựa chọn",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -9773,6 +10171,35 @@
             "additionalProperties": false,
             "nullable": true,
             "description": "Immutable receiver, shipping fee and fulfillment warehouse for mapped web booking; null or omitted without contact access."
+          },
+          "creatorId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "starred": {
+            "type": "boolean",
+            "description": "Sao riêng của tài khoản hiện tại."
+          },
+          "totalVnd": {
+            "type": "string",
+            "pattern": "^[0-9]+$",
+            "description": "Giá trị net từ dòng phiếu snapshot."
+          },
+          "paidVnd": {
+            "type": "string",
+            "pattern": "^[0-9]+$",
+            "description": "Chỉ Admin, cọc thực thu trừ hoàn cọc."
+          },
+          "paymentMethods": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "CASH",
+                "BANK"
+              ]
+            },
+            "description": "Chỉ Admin, phương thức của chứng từ cọc thực thu."
           }
         }
       },

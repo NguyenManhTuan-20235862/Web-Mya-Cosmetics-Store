@@ -58,6 +58,7 @@ const bookingGroup = { key: 'bookings', label: 'Phiếu đặt', permissions: [
   rule('booking.view', 'Xem phiếu của mình', 'product.view', 'product.saleprice.view'),
   rule('booking.view.others', 'Xem phiếu của người khác', 'booking.view'),
   rule('booking.create', 'Lập và mở phiếu của mình', 'booking.view'),
+  rule('booking.export', 'Xuất phiếu đặt được phép xem', 'booking.view'),
   rule('booking.edit', 'Sửa phiếu của mình', 'booking.view'),
   rule('booking.cancel', 'Hủy phiếu của mình chưa phát sinh giao dịch', 'booking.view'),
 ] };
@@ -75,6 +76,7 @@ const counterGroup = { key: 'counter', label: 'Bán hàng tại quầy', permiss
   rule('invoice.view.others', 'Xem hóa đơn của người khác', 'invoice.view'),
   rule('invoice.create', 'Bán tại quầy', 'invoice.view'),
   rule('invoice.payment.collect', 'Thu tiền tại quầy', 'invoice.create'),
+  rule('invoice.export', 'Xuất hóa đơn được phép xem', 'invoice.view'),
   rule('invoice.print', 'In hóa đơn được phép xem', 'invoice.view'),
 ]};
 const enabledGroups = (withBookings: boolean, withReports = withBookings) => [...groups, ...(withBookings ? [bookingGroup] : []), ...(withReports ? [reportGroup] : []), ...(withBookings ? [counterGroup] : [])];

@@ -7,7 +7,7 @@ import { z } from 'zod';
 import type { Schema } from '../../platform/db.js';
 import { nextDocumentCode } from '../../platform/document-codes.js';
 import { Problem } from '../../platform/problem.js';
-import type { BookingSearch } from './booking-search.js';
+import {bookingPredicate,bookingStar,type BookingAccess,type BookingFilters,type BookingSearch} from './booking-search.js';
 import { bookingCustomerSnapshot, lockActiveCustomer, requireCustomerAccess, type CustomerAccess, type CustomerSnapshot } from './booking-customer.js';
 
 const lineInput = z.strictObject({
@@ -25,42 +25,33 @@ type Status = 'DRAFT' | 'OPEN' | 'CANCELLED' | 'COMPLETED';
 type Booking = { id: string; code: string; status: Status };
 type BookingLine = { productId: string; sku: string; name: string; unitId: string; unit: string;
   quantity: number; quantityBase: number; unitPriceVnd: string;netVnd:string };
-type ListRecord = Booking & { sellerId:string|null;sellerName:string|null; createdAt: Date; note: string; originOrderCode: string | null; creator: string; version: number; canEdit: boolean; canOpen: boolean; canCancel: boolean; canConvert: boolean;canConvertDelivery:boolean; hasDeposit: boolean; lines: BookingLine[] };
+type ListRecord = Booking & { sellerId:string|null;sellerName:string|null; createdAt: Date; note: string; originOrderCode: string | null; creator: string; creatorId:string; starred:boolean; totalVnd:string; paidVnd?:string; paymentMethods?:string[]; version: number; canEdit: boolean; canOpen: boolean; canCancel: boolean; canConvert: boolean;canConvertDelivery:boolean; hasDeposit: boolean; lines: BookingLine[] };
 
 export async function listBookings(db: Kysely<Schema>, actorId: string, canViewOthers: boolean,
-  capabilities: CustomerAccess & { canOpen: boolean; canCancel: boolean; canCancelOthers: boolean; canConvert?: boolean; canEdit?: boolean; canEditOthers?: boolean } = { canOpen: false, canCancel: false, canCancelOthers: false, canConvert: false }, query?: BookingSearch) {
+  capabilities: CustomerAccess & BookingAccess & { canOpen: boolean; canCancel: boolean; canCancelOthers: boolean; canConvert?: boolean; canEdit?: boolean; canEditOthers?: boolean } = { canOpen: false, canCancel: false, canCancelOthers: false, canConvert: false }, query?: BookingSearch) {
   const limit = query ? query.pageSize + 1 : 100;
   const offset = query ? (query.page - 1) * query.pageSize : 0;
-  const folded = (value: unknown) => sql`lower(translate(normalize(${value}, NFD), ${'Đđ\u0300\u0301\u0302\u0303\u0306\u0309\u031b\u0323'}, 'Dd'))`;
-  const term = query?.q?.normalize('NFC');
-  const conditions = [
-    query?.sellerId?sql`b.seller_id=${query.sellerId}`:sql`true`,
-    query?.status?.length ? sql`b.status = any(${query.status}::text[])` : sql`true`,
-    query?.from ? sql`b.created_at >= (${query.from}::date::timestamp at time zone 'Asia/Ho_Chi_Minh')` : sql`true`,
-    query?.to ? sql`b.created_at < ((${query.to}::date + 1)::timestamp at time zone 'Asia/Ho_Chi_Minh')` : sql`true`,
-    term ? sql`(strpos(${folded(sql.ref('b.code'))}, ${folded(term)}) > 0
-      or strpos(${folded(sql.ref('b.origin_order_code'))}, ${folded(term)}) > 0
-      or (${capabilities.canViewCustomer ?? false} and (
-        strpos(${folded(sql`b.customer_snapshot->>'code'`)}, ${folded(term)}) > 0
-        or strpos(${folded(sql`b.customer_snapshot->>'name'`)}, ${folded(term)}) > 0))
-      or exists (select 1 from booking_lines m where m.booking_id=b.id and (
-        strpos(${folded(sql.ref('m.sku_snapshot'))}, ${folded(term)}) > 0
-        or strpos(${folded(sql.ref('m.name_snapshot'))}, ${folded(term)}) > 0)))` : sql`true`,
-  ];
+  const where=bookingPredicate(actorId,canViewOthers,capabilities,query);
+  return db.transaction().setIsolationLevel('repeatable read').setAccessMode('read only').execute(async trx=>{
   const result = await sql<ListRecord & { customer: CustomerSnapshot | null; identified: boolean }>`
     with visible as (
       select id, code, status, created_at, note, created_by, origin_order_code, customer_id, version, pricing_snapshot,seller_id,seller_name,
-        customer_snapshot ? 'shippingAddress' as shipping,
+        ${bookingStar(actorId)} as starred, customer_snapshot ? 'shippingAddress' as shipping,
         case when ${capabilities.canViewContact ?? false} then (select jsonb_build_object('warehouseId',m.warehouse_id,'shippingVnd',m.shipping_fee_vnd::text,'recipient',m.receiver_snapshot->>'name','phone',m.receiver_snapshot->>'phone','address',m.receiver_snapshot->>'addressLine') from origin_order_mappings m where m.booking_id=b.id) end as origin_shipping,
         case when not ${capabilities.canViewCustomer ?? false} then null
           when ${capabilities.canViewContact ?? false} then customer_snapshot
           else customer_snapshot - 'primaryPhone' - 'shippingAddress' end as customer
       from bookings b
-      where (${canViewOthers} or b.created_by = ${actorId}) and ${sql.join(conditions, sql` and `)}
+      where ${where}
       order by created_at desc, id desc limit ${limit} offset ${offset}
     )
-    select b.id, b.code, b.status, b.created_at as "createdAt", b.note, b.origin_order_code as "originOrderCode", u.display_name as creator, b.version,b.seller_id as "sellerId",b.seller_name as "sellerName",
-      b.customer_id is not null as identified, b.customer,b.origin_shipping as "originShipping", coalesce(b.pricing_snapshot->'documentDiscount','{"kind":"AMOUNT","value":"0"}'::jsonb) as "documentDiscount",
+    select b.id, b.code, b.status, b.created_at as "createdAt", b.note, b.origin_order_code as "originOrderCode", u.display_name as creator,b.created_by as "creatorId",b.starred, b.version,b.seller_id as "sellerId",b.seller_name as "sellerName",
+      coalesce(sum(coalesce(l.net_vnd,l.quantity::numeric*l.unit_price_vnd)),0)::text as "totalVnd",
+      ${capabilities.canViewPayment?sql`(select coalesce(sum(e.amount_vnd),0)::text from cashbook_cash_entries e
+        where e.booking_id=b.id and e.entry_kind in ('DEPOSIT','DEPOSIT_REFUND')) as "paidVnd",
+        array(select distinct a.kind from cashbook_cash_entries e join cashbook_cash_accounts a on a.id=e.account_id
+          where e.booking_id=b.id and e.entry_kind='DEPOSIT' and e.amount_vnd>0 order by a.kind) as "paymentMethods",`:sql``}
+      b.customer_id is not null as identified,b.customer,b.origin_shipping as "originShipping", coalesce(b.pricing_snapshot->'documentDiscount','{"kind":"AMOUNT","value":"0"}'::jsonb) as "documentDiscount",
       exists(select 1 from cashbook_cash_entries d where d.booking_id=b.id and d.entry_kind='DEPOSIT'
         and d.amount_vnd+coalesce((select sum(r.amount_vnd) from cashbook_cash_entries r where r.refunds_id=d.id),0)
         -coalesce((select a.amount_vnd from cashbook_deposit_allocations a where a.receipt_id=d.id),0)
@@ -78,12 +69,33 @@ export async function listBookings(db: Kysely<Schema>, actorId: string, canViewO
         'name', l.name_snapshot, 'unitId', l.unit_id, 'unit', l.unit_snapshot, 'quantity', l.quantity,
         'quantityBase', l.quantity_base, 'unitPriceVnd', l.unit_price_vnd::text,'netVnd',coalesce(l.net_vnd,l.quantity::numeric*l.unit_price_vnd)::text, 'discount',coalesce((select x->'discount' from jsonb_array_elements(b.pricing_snapshot->'lines') x where x->>'lineId'=l.product_id::text),'{"kind":"AMOUNT","value":"0"}'::jsonb)) order by l.position) as lines
     from visible b join booking_lines l on l.booking_id = b.id join users u on u.id=b.created_by
-    group by b.id,b.code,b.status,b.created_at,b.note,b.created_by,b.origin_order_code,b.customer_id,b.customer,b.shipping,b.origin_shipping,u.display_name,b.version,b.pricing_snapshot,b.seller_id,b.seller_name
+    group by b.id,b.code,b.status,b.created_at,b.note,b.created_by,b.origin_order_code,b.customer_id,b.customer,b.shipping,b.origin_shipping,u.display_name,b.version,b.pricing_snapshot,b.seller_id,b.seller_name,b.starred
     order by b.created_at desc,b.id desc
-  `.execute(db);
+  `.execute(trx);
+  const totals=query?await bookingTotals(trx,actorId,canViewOthers,capabilities,query):undefined;
+  const creatorOptions=query?(await sql<{id:string;name:string;active:boolean}>`
+    select u.id,u.display_name as name,u.active and coalesce(e.active,true) as active
+    from users u left join employees e on e.user_id=u.id
+    where exists(select 1 from bookings b where b.created_by=u.id and (${canViewOthers} or b.created_by=${actorId}))
+    order by u.display_name,u.id
+  `.execute(trx)).rows:undefined;
   return { items: result.rows.slice(0, query?.pageSize ?? 100).map(({ identified, customer, ...item }) =>
     identified && !customer ? item : { ...item, customer }),
-  ...(query && { page: query.page, pageSize: query.pageSize, hasNext: result.rows.length > query.pageSize }) };
+  ...(query && { page: query.page, pageSize: query.pageSize, hasNext: result.rows.length > query.pageSize, ...totals,creatorOptions }) };
+  });
+}
+
+async function bookingTotals(db:Kysely<Schema>,actorId:string,canViewOthers:boolean,access:BookingAccess,query:BookingFilters){
+  const {rows:[row]}=await sql<{total:number;totalVnd:string;paidVnd?:string}>`
+    with matched as materialized(select b.id,b.status from bookings b where ${bookingPredicate(actorId,canViewOthers,access,query)})
+    select (select count(*)::int from matched) as total,
+      (select coalesce(sum(coalesce(l.net_vnd,l.quantity::numeric*l.unit_price_vnd)),0)::text from booking_lines l
+        join matched m on m.id=l.booking_id and m.status<>'CANCELLED') as "totalVnd"
+      ${access.canViewPayment?sql`,(select coalesce(sum(e.amount_vnd),0)::text from cashbook_cash_entries e
+        join matched m on m.id=e.booking_id and m.status<>'CANCELLED' where e.entry_kind in ('DEPOSIT','DEPOSIT_REFUND')) as "paidVnd"`:sql``}
+  `.execute(db);
+  const {total,...totals}=row!;
+  return {total,totals};
 }
 
 export async function createBooking(db: Kysely<Schema>, actorId: string, command: Command, access: CustomerAccess = {}) {
