@@ -142,6 +142,17 @@ it('captures private immutable invoice snapshots and produces actual A4/K80 PDFs
   const qr=vietQrPayload({bankCode:'BIDV',account:'0012346',amount:'10000'},(switched.snapshot as {code:string}).code);
   expect(qr).not.toBeNull();
   expect(renderPrintHtml('POS_INVOICE','A4',switched.snapshot)).toContain(vietQrDataUrl(qr!));
+  // Prioritize just this technical PDF job in the isolated test queue; the
+  // real worker still claims/renders/stores it, using the current snapshot.
+  await db.updateTable('print_documents').set({run_at:new Date(0)}).where('id','=',switched.id).execute();
+  expect(await processPrintJob(db,storage,log)).toBe(true);
+  const switchedReady=await latest();expect(switchedReady.status).toBe('READY');
+  const switchedBytes=files.get(switchedReady.object_key!)!;
+  expect(switchedBytes.subarray(0,5).toString()).toBe('%PDF-');
+  expect(switchedReady.sha256).toBe(createHash('sha256').update(switchedBytes).digest('hex'));
+  expect(switchedReady.sha256).not.toBe(oldA4.sha256);
+  const freshPdf=await call('GET','/print-documents/'+switchedReady.id+'/pdf');
+  expect(freshPdf.statusCode).toBe(200);expect(freshPdf.rawPayload).toEqual(switchedBytes);
   expect(await paidRows()).toEqual(paidBefore);
   expect(await db.selectFrom('print_documents').selectAll().where('id','=',oldA4.id).executeTakeFirstOrThrow()).toEqual(oldA4);
   expect(createHash('sha256').update(files.get(oldA4.object_key!)!).digest('hex')).toBe(oldA4.sha256);
@@ -344,3 +355,20 @@ it('drains bounded batches, resets cursor on a later bank switch and reconciles 
   }
   expect((await state()).pending).toBe(false);
 },60000);
+
+
+it('recognizes previous receipt-total labels and never treats carrier debt, cancelled orders or oversized amounts as QR candidates',async()=>{
+  const eligible=async(kind:string,label:string,amount:string,note='')=>(await sql<{valid:boolean}>`
+    select print_bank_snapshot_receivable(${kind},${JSON.stringify({totals:[{label,amount}],note})}::jsonb) valid
+  `.execute(db)).rows[0]!.valid;
+  expect(await eligible('POS_INVOICE','Còn phải trả','10000')).toBe(true);
+  expect(await eligible('DELIVERY_INVOICE','Còn phải trả (COD)','10000')).toBe(true);
+  expect(await eligible('POS_INVOICE','Còn phải thu','10000')).toBe(true);
+  expect(await eligible('DELIVERY_INVOICE','Còn phải thu (COD)','10000')).toBe(true);
+  expect(await eligible('DELIVERY_INVOICE','Còn phải thu (COD)','10000','Đã chuyển hoàn')).toBe(false);
+  expect(await eligible('DELIVERY_INVOICE','Còn phải thu (COD)','10000','Đã hủy')).toBe(false);
+  expect(await eligible('DELIVERY_INVOICE','Nợ hãng còn phải thu','10000')).toBe(false);
+  expect(await eligible('POS_INVOICE','Còn phải thu','10000000000000')).toBe(false);
+  expect(await eligible('POS_INVOICE','Còn phải thu','0')).toBe(false);
+  expect(await eligible('BOOKING','Còn phải trả','10000')).toBe(false);
+});
