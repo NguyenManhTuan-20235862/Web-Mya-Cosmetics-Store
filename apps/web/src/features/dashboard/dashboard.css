@@ -333,6 +333,8 @@
   overflow-wrap: anywhere;
 }
 .dashboard-stock-list strong { flex-shrink: 0; }
+.dashboard-stock-list a { min-inline-size: 0; color: var(--mya-color-primary); }
+.dashboard-stock-list a:hover { text-decoration: underline; }
 
 /* Số liệu thật: dải chỉ số liền khung, biểu đồ bên trái, hoạt động gần đây ở cột phải. */
 .dashboard-live .dashboard-heading { justify-content: start; align-items: baseline; }
