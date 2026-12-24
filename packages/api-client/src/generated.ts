@@ -19623,6 +19623,8 @@ export interface operations {
                 sellerIds?: string[];
                 creatorIds?: string[];
                 sourceKind?: "POS" | "DELIVERY";
+                /** @description Gửi true để nhận thêm totals.receivableVnd. */
+                receivableTotal?: boolean;
                 starred?: boolean;
                 note?: string;
                 status?: "PROCESSING" | "COMPLETED" | "FAILED_DELIVERY" | "CANCELLED";
@@ -19708,6 +19710,8 @@ export interface operations {
                             discountVnd: string | null;
                             /** @description Tiền thu theo chứng từ, gồm cọc/thu nợ đã phân bổ, không phải doanh thu và không trừ hoàn trả; Admin only. */
                             paidVnd: string | null;
+                            /** @description Chỉ có khi gửi receivableTotal=true. Tổng còn phải thu theo bộ lọc, không kể hóa đơn hủy, cùng công thức với từng dòng. Null khi có hóa đơn chưa đối chiếu được chứng từ, hoặc người xem không phải Admin. */
+                            receivableVnd?: string | null;
                         };
                     };
                 };
