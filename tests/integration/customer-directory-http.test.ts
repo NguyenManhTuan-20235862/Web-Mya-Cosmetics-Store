@@ -185,37 +185,6 @@ it('requires address permission on both write paths and keeps ordinary profile e
   await grant([]);
 });
 
-it('quick customer creation respects grants and phone normalization, and replays one successful write', async () => {
-  const staff = await account('STAFF');
-  const url = '/api/v1/users/' + staff.id + '/permissions';
-  const admin = { cookie: owner.cookie, origin };
-  const grant = async (permissions: string[]) => {
-    const version = (await app.inject({ method: 'GET', url, headers: admin })).json().version;
-    expect((await app.inject({ method: 'PUT', url, headers: admin, payload: { version, permissions } })).statusCode).toBe(200);
-  };
-  const rights = ['customer.view', 'customer.sensitive.view'];
-  const payload = { requestId: randomUUID(), name: 'Khách mẫu nhanh', primaryPhone: '+84901234567' };
-  const send = (body: object) => app.inject({ method: 'POST', url: base, headers: { cookie: staff.cookie, origin }, payload: body });
-  await grant(rights);
-  expect((await send(payload)).statusCode).toBe(403);
-  await grant([...rights, 'customer.create']);
-  const existing = await search({ q: payload.primaryPhone, status: 'active', page: 1, pageSize: 100 }, staff.cookie);
-  expect(existing.statusCode).toBe(200);
-  expect(existing.json().items.map((item: { id: string }) => item.id)).toContain(target);
-  const before = await db.selectFrom('customers').select(eb => eb.fn.countAll<string>().as('total')).executeTakeFirstOrThrow();
-  expect((await send(payload)).json().code).toBe('CUSTOMER_PHONE_SHARED');
-  const pair = await Promise.all([send({...payload, allowSharedPhone: true}), send({...payload, allowSharedPhone: true})]);
-  expect(pair.map(row=>row.statusCode)).toEqual([201,201]);
-  expect(pair[0]!.json().id).toBe(pair[1]!.json().id);
-  const after = await db.selectFrom('customers').select(eb => eb.fn.countAll<string>().as('total')).executeTakeFirstOrThrow();
-  expect(BigInt(after.total)).toBe(BigInt(before.total)+1n);
-  await grant(rights);
-  expect((await send(payload)).statusCode).toBe(403);
-  await grant(['customer.view']);
-  expect((await search({ q: payload.primaryPhone, status: 'active', page: 1, pageSize: 100 }, staff.cookie)).json().items)
-    .toEqual([]);
-});
-
 it('stores versioned Admin-only required fields, enforces them atomically, and exports only allowed columns', async () => {
   const settings = '/api/v1/settings/customers';
   const staff = await account('STAFF');
@@ -373,4 +342,36 @@ it('CUS-AC001 defaults to newest 20 active customers and counts the entire match
   const second = await search({ q: codePrefix, page: 2 }, owner.cookie);
   expect(second.statusCode).toBe(200);
   expect(second.json().items.map((row: { id: string }) => row.id)).toEqual(created.slice(0, 5).reverse().map(row => row.id));
+});
+
+it('quick customer creation respects grants and phone normalization, and replays one successful write', async () => {
+  const staff = await account('STAFF');
+  const url = '/api/v1/users/' + staff.id + '/permissions';
+  const admin = { cookie: owner.cookie, origin };
+  const grant = async (permissions: string[]) => {
+    const version = (await app.inject({ method: 'GET', url, headers: admin })).json().version;
+    expect((await app.inject({ method: 'PUT', url, headers: admin, payload: { version, permissions } })).statusCode).toBe(200);
+  };
+  const rights = ['customer.view', 'customer.sensitive.view'];
+  const payload = { requestId: randomUUID(), name: 'Khách mẫu nhanh', primaryPhone: '+84901234567' };
+  const send = (body: object) => app.inject({ method: 'POST', url: base, headers: { cookie: staff.cookie, origin }, payload: body });
+  await grant(rights);
+  expect((await send(payload)).statusCode).toBe(403);
+  await grant([...rights, 'customer.create']);
+  const existing = await search({ q: payload.primaryPhone, status: 'active', page: 1, pageSize: 100 }, staff.cookie);
+  expect(existing.statusCode).toBe(200);
+  expect(existing.json().items.map((item: { id: string }) => item.id)).toContain(target);
+  const before = await db.selectFrom('customers').select(eb => eb.fn.countAll<string>().as('total')).executeTakeFirstOrThrow();
+  expect((await send(payload)).json().code).toBe('CUSTOMER_PHONE_SHARED');
+  const pair = await Promise.all([send({...payload, allowSharedPhone: true}), send({...payload, allowSharedPhone: true})]);
+  expect(pair.map(row=>row.statusCode)).toEqual([201,201]);
+  expect(pair[0]!.json().id).toBe(pair[1]!.json().id);
+  const after = await db.selectFrom('customers').select(eb => eb.fn.countAll<string>().as('total')).executeTakeFirstOrThrow();
+  expect(BigInt(after.total)).toBe(BigInt(before.total)+1n);
+  await grant(rights);
+  expect((await send(payload)).statusCode).toBe(403);
+  await grant(['customer.view']);
+  expect((await search({ q: payload.primaryPhone, status: 'active', page: 1, pageSize: 100 }, staff.cookie)).json().items)
+    .toEqual([]);
+  await grant([]);
 });

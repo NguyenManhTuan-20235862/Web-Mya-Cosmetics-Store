@@ -41,7 +41,7 @@ test('POS nhanh giữ giỏ và requestId khi mất phản hồi, không cần f
   expect(requests).toEqual([requests[0],requests[0]]);
   await expect(page.getByText(/KH165 · Khách mẫu nhanh/)).toBeVisible();
   await expect(page.getByLabel('Số lượng')).toHaveValue('2');
-  await expect(page.getByRole('button',{name:'Hóa đơn 1'})).toHaveAttribute('aria-pressed','true');
+  await expect(page.getByRole('button',{name:'Hóa đơn 1',exact:true})).toHaveAttribute('aria-pressed','true');
 });
 test('phiếu đặt mobile chọn khách có sẵn khi trùng số, giữ ghi chú',async({page})=>{
   await page.setViewportSize({width:390,height:844});
@@ -51,7 +51,7 @@ test('phiếu đặt mobile chọn khách có sẵn khi trùng số, giữ ghi c
   await page.route('**/api/v1/customers',route=>{writes++;return route.fulfill({status:409,json:{code:'CUSTOMER_PHONE_SHARED'}});});
   await page.goto('/orders/bookings');
   await page.getByRole('button',{name:'Lập phiếu đặt'}).click();
-  await page.getByLabel('Ghi chú',{exact:true}).fill('Ghi chú mẫu');
+  await page.getByRole('textbox',{name:'Ghi chú',exact:true}).fill('Ghi chú mẫu');
   await page.getByRole('searchbox').fill(customer.primaryPhone);
   await page.getByRole('button',{name:'Tìm khách'}).click();
   await expect(page.getByText('Không có khách đang hoạt động phù hợp.')).toBeVisible();
@@ -66,7 +66,7 @@ test('phiếu đặt mobile chọn khách có sẵn khi trùng số, giữ ghi c
   await expect(dialog).toHaveCount(0);
   expect(writes).toBe(1);
   await expect(page.getByText(/KH165 · Khách mẫu nhanh/)).toBeVisible();
-  await expect(page.getByLabel('Ghi chú',{exact:true})).toHaveValue('Ghi chú mẫu');
+  await expect(page.getByRole('textbox',{name:'Ghi chú',exact:true})).toHaveValue('Ghi chú mẫu');
   expect(await page.locator('html').evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true);
 });
 test('Staff chưa có customer.create không thấy nút nhanh tại POS hoặc phiếu đặt',async({page})=>{
