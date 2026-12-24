@@ -65,6 +65,10 @@
 .receipt-entry-money[data-total] dd { color: var(--mya-color-primary); font-size: 1.25rem; line-height: 1.4; font-weight: 700; }
 .receipt-entry-foot { flex: none; display: grid; gap: var(--mya-space-3); padding: var(--mya-space-3) var(--mya-space-4) var(--mya-space-4); border-block-start: 1px solid var(--mya-color-border); background: var(--mya-color-surface); }
 .receipt-entry-foot .button { min-block-size: var(--mya-size-action-prominent); }
+.receipt-entry .receipt-entry-side .receipt-entry-paid { inline-size: 10.5rem; text-align: end; font-variant-numeric: tabular-nums; }
+.receipt-entry-side .receipt-entry-paid[aria-invalid] { border-color: var(--mya-color-error-text); }
+.receipt-entry-submit { display: flex; gap: var(--mya-space-2); }
+.receipt-entry-submit .button { flex: 1; }
 .receipt-entry-foot .receipt-caption { font-size: 0.75rem; line-height: 1.3333; }
 
 @media (48rem <= width < 80rem) {

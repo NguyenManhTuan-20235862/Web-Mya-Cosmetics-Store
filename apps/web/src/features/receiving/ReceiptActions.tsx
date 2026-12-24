@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { api } from '@mya/api-client';
 import { useSubmitOnce } from '../attributes/catalog-form.js';
 import { supplierResult } from '../suppliers/supplier-directory.js';
-import { ListToolbarIcon } from '../../app/ListToolbarIcon.js';
+import { WorkColumns } from '../../app/WorkColumns.js';
 import { TableExport } from '../products/ProductCatalogExport.js';
 import { isUncertain, receiptApi, receiptMoney, type ReceiptColumn, type ReceiptFilters, type ReceiptRow } from './receipt-workspace.js';
 
@@ -19,54 +19,9 @@ export const receiptDefaultColumns = (admin: boolean) => defaultColumns.filter(k
 export function ReceiptColumnsControl({ columns, admin, onSaved }: {
   columns: ReceiptColumn[]; admin: boolean; onSaved: (value: { columns: ReceiptColumn[] }) => void;
 }) {
-  const [open, setOpen] = useState(false);
-  const [draft, setDraft] = useState<ReceiptColumn[]>([]);
-  const selectOnce = useSubmitOnce();
-  const mutation = useMutation({
-    mutationFn: receiptApi.saveColumns,
-    onSuccess: value => { onSaved(value); setOpen(false); },
-  });
   const available = (Object.keys(receiptColumns) as ReceiptColumn[]).filter(key => admin || key !== 'totalMinor');
-  return <Dialog.Root open={open} onOpenChange={next => {
-    if (mutation.isPending) return;
-    if (next) { mutation.reset(); setDraft([...columns]); }
-    setOpen(next);
-  }}>
-    <Dialog.Trigger asChild><button type="button" className="button secondary list-toolbar-icon-button"
-      aria-label="Cấu hình cột" title="Cấu hình cột"><ListToolbarIcon name="columns" /></button></Dialog.Trigger>
-    <Dialog.Portal><Dialog.Overlay className="dialog-overlay" /><Dialog.Content className="dialog-content receipt-modal">
-      <Dialog.Title>Cấu hình cột phiếu nhập</Dialog.Title>
-      <Dialog.Description>Thứ tự cột được lưu cho tài khoản của bạn.</Dialog.Description>
-      <form onSubmit={event => {
-        event.preventDefault(); if (draft.length && !mutation.isPending) selectOnce(() => mutation.mutateAsync(draft));
-      }}>
-        <fieldset className="receipt-column-checks dialog-form" disabled={mutation.isPending}>
-          <legend>Cột hiển thị</legend>
-          {available.map(key => <label key={key}>
-            <input type="checkbox" checked={draft.includes(key)} onChange={event =>
-              setDraft(current => event.target.checked ? [...current, key] : current.filter(column => column !== key))} /> {receiptColumns[key]}
-          </label>)}
-        </fieldset>
-        <ol className="receipt-column-order" aria-label="Thứ tự cột">
-          {draft.map((key, index) => <li key={key}><span>{receiptColumns[key]}</span>
-            <div className="receipt-actions">{([-1, 1] as const).map(offset => <button key={offset} type="button"
-              className="button secondary" disabled={mutation.isPending || index + offset < 0 || index + offset >= draft.length}
-              aria-label={(offset < 0 ? 'Đưa lên: ' : 'Đưa xuống: ') + receiptColumns[key]} onClick={() => {
-                const copy = [...draft];
-                [copy[index], copy[index + offset]] = [copy[index + offset]!, copy[index]!];
-                setDraft(copy);
-              }}>{offset < 0 ? 'Lên' : 'Xuống'}</button>)}</div>
-          </li>)}
-        </ol>
-        {mutation.error && <p role="alert" className="status-error">{mutation.error.message}</p>}
-        <div className="actions">
-          <Dialog.Close asChild><button className="button secondary" type="button" disabled={mutation.isPending}>Hủy</button></Dialog.Close>
-          <button type="button" className="button secondary" disabled={mutation.isPending} onClick={() => selectOnce(() => mutation.mutateAsync([]))}>Khôi phục mặc định</button>
-          <button className="button" type="submit" disabled={mutation.isPending || !draft.length}>{mutation.isPending ? 'Đang lưu…' : 'Lưu cột'}</button>
-        </div>
-      </form>
-    </Dialog.Content></Dialog.Portal>
-  </Dialog.Root>;
+  return <WorkColumns title="Cấu hình cột phiếu nhập" labels={receiptColumns} available={available} columns={columns}
+    onSave={async next => onSaved(await receiptApi.saveColumns(next ?? []))} />;
 }
 
 export function ReceiptExport({ ids, filters, disabled }: { ids: string[]; filters: ReceiptFilters; disabled: boolean }) {
@@ -112,8 +67,12 @@ export function ReceiptChangeDialog({ row, kind, onSaved }: { row: ReceiptRow; k
   </Dialog.Root>;
 }
 
-function PostingForm({ row, onDone, onBusy }: { row: ReceiptRow; onDone: () => void; onBusy: (busy: boolean) => void }) {
-  const [paid, setPaid] = useState('0');
+type PostingTarget = Pick<ReceiptRow, 'id' | 'code' | 'version'>;
+
+function PostingForm({ row, initialPaid = '0', onDone, onBusy }: {
+  row: PostingTarget; initialPaid?: string; onDone: () => void; onBusy: (busy: boolean) => void;
+}) {
+  const [paid, setPaid] = useState(initialPaid);
   const [cashAccountId, setCashAccount] = useState('');
   const [retry, setRetry] = useState<{ expectedVersion: number; operationId: string; paidVnd?: string; cashAccountId?: string }>();
   const [validation, setValidation] = useState('');
@@ -155,7 +114,7 @@ function PostingForm({ row, onDone, onBusy }: { row: ReceiptRow; onDone: () => v
       <div><dt>Nợ tăng thêm</dt><dd>{receiptMoney(due)}</dd></div>
     </dl>
     <fieldset className="form-fields" disabled={post.isPending || !!retry}>
-      <label className="field">Tiền trả ngay (₫)<input inputMode="numeric" value={paid} readOnly={!accounts.length}
+      <label className="field">Tiền trả ngay (₫)<input inputMode="numeric" value={paid} readOnly={!accounts.length && paid === '0'}
         onChange={event => { setPaid(event.target.value); setValidation(''); }} /></label>
       {accounts.length > 0 && <label className="field">Quỹ thanh toán
         <select value={cashAccountId} onChange={event => setCashAccount(event.target.value)}>
@@ -173,6 +132,20 @@ function PostingForm({ row, onDone, onBusy }: { row: ReceiptRow; onDone: () => v
       </button>
     </div>
   </form>;
+}
+
+/** Hộp hoàn thành mở ngay sau khi màn lập phiếu đã lưu nháp. Đóng hộp vẫn giữ phiếu tạm. */
+export function ReceiptPostingDialog({ row, initialPaid, onClose, onDone }: {
+  row: PostingTarget; initialPaid: string; onClose: () => void; onDone: () => void;
+}) {
+  const [busy, setBusy] = useState(false);
+  return <Dialog.Root open onOpenChange={next => { if (!next && !busy) onClose(); }}>
+    <Dialog.Portal><Dialog.Overlay className="dialog-overlay" /><Dialog.Content className="dialog-content receipt-modal">
+      <Dialog.Title>Hoàn thành phiếu {row.code}</Dialog.Title>
+      <Dialog.Description>Phiếu tạm đã lưu. Kiểm tra số tiền trước khi ghi kho và sổ công nợ.</Dialog.Description>
+      <PostingForm row={row} initialPaid={initialPaid} onBusy={setBusy} onDone={onDone} />
+    </Dialog.Content></Dialog.Portal>
+  </Dialog.Root>;
 }
 
 export function ReceiptComplete({ row, onDone }: { row: ReceiptRow; onDone: () => void }) {

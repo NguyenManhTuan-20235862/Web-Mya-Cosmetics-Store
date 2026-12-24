@@ -11,6 +11,7 @@ import { productCatalog } from '../products/product-catalog.js';
 import { ProductCreateDialog } from '../products/ProductCreateDialog.js';
 import { SupplierEditor } from '../suppliers/SupplierEditor.js';
 import { supplierKeys, supplierResult } from '../suppliers/supplier-directory.js';
+import { ReceiptPostingDialog } from './ReceiptActions.js';
 import { ReceiptRetry, type ReceiptAccess } from './ReceiptDirectory.js';
 import { isReceiptId, isUncertain, receiptApi, ReceiptProblem, receiptMoney, receiptPath, type Discount,
   type DraftInput, type ReceiptDetail, type ReceiptSaved } from './receipt-workspace.js';
@@ -24,6 +25,7 @@ type Line = {
   quantity: string; price: string; discountType: Discount; discountValue: string; note: string;
 };
 type EditDraft = ReturnType<typeof initial>;
+type Save = { body: DraftInput; requestId: string; complete: boolean };
 const precision = 1_000_000n;
 const legalAmount = /^\d{1,12}(?:[.,]\d{1,6})?$/u;
 const amount = (value: string) => value.trim().replace(',', '.');
@@ -106,7 +108,9 @@ function Editor({ access, record, copy, fromList }: { access: ReceiptAccess; rec
   const [findingSupplier, setFindingSupplier] = useState(false);
   const [supplierQuery, setSupplierQuery] = useState('');
   const [supplierPage, setSupplierPage] = useState(1);
-  const [uncertain, setUncertain] = useState<{ body: DraftInput; requestId: string }>();
+  const [uncertain, setUncertain] = useState<Save>();
+  const [paid, setPaid] = useState('0');
+  const [posting, setPosting] = useState<ReceiptSaved>();
   const searchInput = useRef<HTMLInputElement>(null);
   const supplierButton = useRef<HTMLButtonElement>(null);
   const supplierToggle = useRef<HTMLButtonElement>(null);
@@ -136,24 +140,27 @@ function Editor({ access, record, copy, fromList }: { access: ReceiptAccess; rec
     queryFn: async ({ signal }) => supplierResult(await api.GET('/api/v1/receipt-workspace-receivers', { signal }), 'Không tải được người nhập.'),
   });
   const mutation = useMutation({
-    mutationFn: async ({ body, requestId }: { body: DraftInput; requestId: string }) => {
+    mutationFn: async ({ body, requestId, complete }: Save) => {
       try {
         const current = appliedSource.current;
         return current ? await receiptApi.patch(current.id, body, current.version) : await receiptApi.create(body, requestId);
       } catch (problem) {
-        if (!appliedSource.current && isUncertain(problem)) setUncertain({ body, requestId });
+        if (!appliedSource.current && isUncertain(problem)) setUncertain({ body, requestId, complete });
         else setUncertain(undefined);
         throw problem;
       }
     },
-    onSuccess: (saved: ReceiptSaved) => {
+    onSuccess: (saved: ReceiptSaved, { complete }) => {
       justSaved.current = true;
-      void cache.invalidateQueries({ queryKey: ['receipt-directory'] });
-      void cache.invalidateQueries({ queryKey: ['receipt-directory-detail', access.accountId, saved.id] });
-      const to = new URLSearchParams(fromList); to.set('receipt', saved.id);
-      navigate(receiptPath + '?' + to, { replace: true });
+      if (complete) { setUncertain(undefined); setPosting(saved); } else leave(saved);
     },
   });
+  function leave(saved: ReceiptSaved) {
+    void cache.invalidateQueries({ queryKey: ['receipt-directory'] });
+    void cache.invalidateQueries({ queryKey: ['receipt-directory-detail', access.accountId, saved.id] });
+    const to = new URLSearchParams(fromList); to.set('receipt', saved.id);
+    navigate(receiptPath + '?' + to, { replace: true });
+  }
 
   useEffect(() => {
     const timer = window.setTimeout(() => setSearch(find.trim().normalize('NFC')), 220);
@@ -232,11 +239,11 @@ function Editor({ access, record, copy, fromList }: { access: ReceiptAccess; rec
   function changeLine(key: string, patch: Partial<Line>) {
     setDraft(current => ({ ...current, lines: current.lines.map(line => line.key === key ? { ...line, ...patch } : line) }));
   }
-  function submit(event: FormEvent) {
-    event.preventDefault();
-    if (mutation.isPending) return;
+  function submit(event: FormEvent) { event.preventDefault(); save(false); }
+  function save(complete: boolean) {
+    if (mutation.isPending || posting) return;
     if (uncertain) { submitOnce(() => mutation.mutateAsync(uncertain)); return; }
-    if (!draft.lines.length) { setError('Thêm ít nhất một dòng hàng để lưu tạm.'); searchInput.current?.focus(); return; }
+    if (!draft.lines.length) { setError('Thêm ít nhất một dòng hàng trước khi lưu.'); searchInput.current?.focus(); return; }
     for (const [index, line] of draft.lines.entries()) {
       if (!/^[0-9]{1,7}$/u.test(line.quantity) || Number(line.quantity) < 1 || Number(line.quantity) > 1_000_000 ||
           (line.price.trim() && !legalAmount.test(line.price.trim())) ||
@@ -249,6 +256,11 @@ function Editor({ access, record, copy, fromList }: { access: ReceiptAccess; rec
     if ((draft.discountValue.trim() && !legalAmount.test(draft.discountValue.trim())) ||
           (draft.discountType === 'PERCENT' && Number(amount(draft.discountValue)) > 100) ||
           (total !== undefined && finalTotal === undefined)) { setError('Giảm giá toàn phiếu không hợp lệ.'); return; }
+    if (complete) {
+      if (!draft.supplier) { setError('Chọn nhà cung cấp trước khi hoàn thành.'); supplierToggle.current?.focus(); return; }
+      if (finalTotal === undefined) { setError('Nhập đủ đơn giá các dòng hàng trước khi hoàn thành.'); return; }
+      if (!validPaid) { setError('Tiền trả NCC phải là số nguyên, không vượt số cần trả.'); return; }
+    }
     setError('');
     const input: DraftInput = {
       supplierId: draft.supplier?.id ?? null, ...(access.admin ? { receiverId: draft.receiverId || null } : {}),
@@ -258,13 +270,15 @@ function Editor({ access, record, copy, fromList }: { access: ReceiptAccess; rec
         unitPriceMinor: amount(line.price) || null, discountType: line.discountType, discountValue: amount(line.discountValue) || '0', note: line.note.trim(),
       })),
     };
-    submitOnce(() => mutation.mutateAsync({ body: input, requestId: crypto.randomUUID() }));
+    submitOnce(() => mutation.mutateAsync({ body: input, requestId: crypto.randomUUID(), complete }));
   }
   const amounts = draft.lines.map(lineNet);
   const total = amounts.length && amounts.every(value => value !== undefined)
     ? amounts.reduce<bigint>((sum, value) => sum + value!, 0n) : undefined;
   const finalTotal = total !== undefined ? discounted(total, draft.discountType, draft.discountValue.trim()) : undefined;
-  const disabled = mutation.isPending || !!uncertain;
+  const paidVnd = paid.trim() || '0';
+  const validPaid = /^\d{1,18}$/u.test(paidVnd) && finalTotal !== undefined && BigInt(paidVnd) <= finalTotal;
+  const disabled = mutation.isPending || !!uncertain || !!posting;
   const pendingLookup = find.trim().normalize('NFC') !== search;
   return <div className="work-page receipt-entry">
     <header className="work-bar">
@@ -398,6 +412,13 @@ function Editor({ access, record, copy, fromList }: { access: ReceiptAccess; rec
                 onChange={event => setDraft(current => ({ ...current, discountType: event.target.value as Discount }))}>
                 <option value="AMOUNT">VND</option><option value="PERCENT">%</option>
               </select></div></div>
+          {access.canComplete && <>
+            <label className="receipt-entry-money"><span>Tiền trả NCC</span>
+              <input className="receipt-entry-paid" inputMode="numeric" maxLength={18} value={paid} aria-invalid={finalTotal !== undefined && !validPaid || undefined}
+                onChange={event => setPaid(event.target.value)} /></label>
+            <dl className="receipt-entry-money"><div><dt>Tính vào công nợ</dt>
+              <dd>{receiptMoney(validPaid ? (finalTotal! - BigInt(paidVnd)).toString() : undefined)}</dd></div></dl>
+          </>}
         </fieldset>
         <div className="receipt-entry-foot">
           <dl className="receipt-entry-money" data-total><div><dt>Cần trả NCC dự kiến</dt><dd>{receiptMoney(finalTotal?.toString())}</dd></div></dl>
@@ -405,14 +426,19 @@ function Editor({ access, record, copy, fromList }: { access: ReceiptAccess; rec
           {mutation.error && <p role="alert" className="status-error">{uncertain
             ? 'Chưa xác nhận kết quả. Thử lại đúng yêu cầu này để không tạo trùng.'
             : mutation.error instanceof ReceiptProblem ? mutation.error.message : 'Không lưu được phiếu. Dữ liệu đang nhập vẫn còn.'}</p>}
-          <button type="submit" className="button" disabled={mutation.isPending || !draft.lines.length}>
-            {mutation.isPending ? 'Đang lưu…' : uncertain ? 'Kiểm tra lại' : 'Lưu tạm'}
-          </button>
-          <p className="receipt-caption">Phiếu tạm chưa cộng tồn kho. Mở phiếu vừa lưu và bấm Hoàn thành để nhập kho.</p>
+          <div className="receipt-entry-submit">
+            <button type="submit" className={access.canComplete && !uncertain ? 'button secondary' : 'button'} disabled={mutation.isPending || !!posting || !draft.lines.length}>
+              {mutation.isPending ? 'Đang lưu…' : uncertain ? 'Kiểm tra lại' : 'Lưu tạm'}
+            </button>
+            {access.canComplete && !uncertain && <button type="button" className="button" disabled={disabled || !draft.lines.length} onClick={() => save(true)}>Hoàn thành</button>}
+          </div>
+          <p className="receipt-caption">{access.canComplete ? 'Lưu tạm chưa cộng tồn kho. Hoàn thành sẽ hỏi quỹ thanh toán và xác nhận trước khi nhập kho.'
+            : 'Phiếu tạm chưa cộng tồn kho. Người có quyền sẽ hoàn thành phiếu để nhập kho.'}</p>
         </div>
       </section>
     </form>
 
+    {posting && <ReceiptPostingDialog row={posting} initialPaid={paidVnd} onClose={() => leave(posting)} onDone={() => leave(posting)} />}
     {addingSupplier && access.admin && <SupplierEditor keys={prefs}
       onClose={() => { setAddingSupplier(false); requestAnimationFrame(() => supplierButton.current?.focus()); }}
       onSaved={supplier => {
