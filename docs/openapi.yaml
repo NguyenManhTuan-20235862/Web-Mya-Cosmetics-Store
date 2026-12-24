@@ -1720,6 +1720,11 @@
                       "type": "string",
                       "format": "uuid"
                     },
+                    "customerId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "nullable": true
+                    },
                     "customerName": {
                       "type": "string"
                     },

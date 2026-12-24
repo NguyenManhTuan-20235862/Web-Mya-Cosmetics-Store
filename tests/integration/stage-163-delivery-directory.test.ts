@@ -70,7 +70,7 @@ it('captures validated immutable receiver area and price list, handles replay an
   expect(await post('/delivery-invoices',payload)).toEqual(first);
   expect((await call('POST','/delivery-invoices',{...payload,provinceCode:'04',wardCode:'01273'})).statusCode).toBe(409);
   const detail=await get('/shipments/'+first.id);
-  expect(detail).toMatchObject({...area,province:'Thành phố Hà Nội',ward:'Phường Ba Đình',priceListId:priceList,priceListName:'Giá lịch sử',hasCod:true});
+  expect(detail).toMatchObject({...area,customerId:customer,invoiceId:first.invoiceId,province:'Thành phố Hà Nội',ward:'Phường Ba Đình',priceListId:priceList,priceListName:'Giá lịch sử',hasCod:true});
   expect(detail.lines[0].note).toBe('Ghi chú thử & <kiểm>');
   const snapshots=await db.selectFrom('print_documents').select(['format','snapshot']).where('kind','=','DELIVERY_INVOICE').where('source_id','=',first.invoiceId).execute();
   expect(snapshots).toHaveLength(2);
