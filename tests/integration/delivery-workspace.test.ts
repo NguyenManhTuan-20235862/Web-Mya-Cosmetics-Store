@@ -113,7 +113,8 @@ it('creates one invoice and shipment without stock, cash or a false POS invoice'
   expect(await stock()).toBe(before);expect(await cashTotal()).toBe(money);
   expect(await inspect(s)).toMatchObject({state:'PENDING',version:1,invoiceStatus:'PROCESSING',codVnd:'330000',codReceivedVnd:'0'});
   expect((await get('/shipments?q='+s.code)).items).toEqual([expect.not.objectContaining({phone:'0901000110'})]);
-  expect((await get('/invoices?code='+s.invoiceCode)).total).toBe(0);
+  expect((await get('/invoices?code='+s.invoiceCode)).items).toMatchObject([{id:s.invoiceId,sourceKind:'DELIVERY',status:'PROCESSING'}]);
+  expect((await get('/invoices?sourceKind=POS&code='+s.invoiceCode)).total).toBe(0);
   expect((await call('POST','/delivery-invoices',{...request,address:'Thử địa chỉ khác'})).json().code).toBe('DELIVERY_REPLAY_MISMATCH');
   expect((await call('POST','/delivery-invoices',{...order(),lines:[{...order().lines[0],expectedFactor:2}]})).json().code).toBe('POS_FACTOR_CHANGED');
 });
