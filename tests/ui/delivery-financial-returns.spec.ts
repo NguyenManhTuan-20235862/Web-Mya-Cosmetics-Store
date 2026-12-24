@@ -15,7 +15,7 @@ test('delivered shipment returns verified net goods then explicitly confirms a s
  await page.route('**/api/v1/shipments/'+id+'/sales-returns',r=>{expect(r.request().postDataJSON()).toMatchObject({expectedValueVnd:'30000',confirmedSellable:true,lines:[{invoiceLineId:line,quantity:1}]});returned=true;return r.fulfill({json:result});});
  await page.route('**/api/v1/delivery-sales-returns/'+ret+'/refund-options',r=>r.fulfill({json:{refundDueVnd:'30000',paidRefundVnd:paid?'20000':'0',remainingVnd:paid?'10000':'30000',funds:[{id:account,name:'Quỹ thử',kind:'BANK'}],receipts:paid?[]:[{receiptId:receipt,receiptCode:'PT000100',kind:'COD',method:'BANK',maxVnd:'20000'},{receiptId:line,receiptCode:'VD000100',kind:'CARRIER_SHORTFALL',maxVnd:'10000'}]}}));
  await page.route('**/api/v1/delivery-sales-returns/'+ret+'/refunds',r=>{expect(r.request().postDataJSON()).toMatchObject({receiptId:receipt,accountId:account,amountVnd:'20000',confirmedDisbursed:true});paid=true;return r.fulfill({json:{voucherId:ret,code:'PC000100',amountVnd:'20000'}});});
- await page.goto('/orders/shipments');await page.getByRole('button',{name:'VD000100'}).click();
+ await page.goto('/orders/shipments');await page.getByRole('button',{name:'VD000100',exact:true}).click();
  const section=page.getByRole('region',{name:'Trả hàng của đơn giao'});
  await expect(section.getByText('Đối soát hết COD của đơn này trước khi nhận trả hàng.')).toBeVisible();
  await expect(section.getByRole('button',{name:'Ghi nhận hàng trả'})).toHaveCount(0);

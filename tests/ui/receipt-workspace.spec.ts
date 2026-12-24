@@ -70,6 +70,39 @@ test('presses F3 and saves an incomplete draft without replacing an empty price 
   expect(writes[0]).toMatchObject({ supplierId: null, lines: [{ productId: product.id, quantity: 1, unitPriceMinor: null }] });
 });
 
+test('hoàn thành ngay từ màn lập phiếu: lưu tạm trước, mang số tiền trả sang hộp nhập kho', async ({ page }) => {
+  const { writes } = await setup(page);
+  const supplier = { id: 'c3e1f0aa-8d5e-4c0b-9a53-0b8f0c1f4a10', name: 'NCC thử', code: 'NCC000001', version: 1, groupId: null, groupName: null, createdAt: null };
+  await page.route(/\/api\/v1\/suppliers(\/|\?|$)/, route => route.fulfill({ json: { items: [supplier], total: 1, page: 1, pageSize: 20 } }));
+  const posts: unknown[] = [];
+  await page.route('**/api/v1/purchase-receipts/*/preview', route => route.fulfill({ json: { version: 1, merchandiseVnd: '300000', discountVnd: '0', payableVnd: '300000',
+    cashAccounts: [{ id: 'd3e1f0aa-8d5e-4c0b-9a53-0b8f0c1f4a10', name: 'Tiền mặt' }] } }));
+  await page.route('**/api/v1/purchase-receipts/*/post', route => { posts.push(route.request().postDataJSON()); return route.fulfill({ json: { id: row.id, code: row.code, status: 'COMPLETED', version: 2 } }); });
+  await page.goto(path + '/new');
+  await page.getByRole('searchbox', { name: 'Tìm SKU, tên hoặc mã vạch' }).fill('MH101');
+  await page.getByRole('button', { name: /MH101.*Sữa rửa mặt/ }).click();
+  await page.getByLabel('Số lượng 1').fill('3');
+  const complete = page.getByRole('button', { name: 'Hoàn thành', exact: true });
+  await complete.click();
+  await expect(page.getByRole('alert')).toBeVisible();
+  expect(writes).toHaveLength(0);
+  await page.getByLabel('Đơn giá 1 (₫)').fill('100000');
+  await page.getByRole('button', { name: 'Chọn nhà cung cấp' }).click();
+  await page.getByRole('button', { name: /NCC thử/ }).click();
+  await page.getByLabel(/Tiền trả NCC/).fill('100000');
+  await complete.click();
+  const dialog = page.getByRole('dialog', { name: 'Hoàn thành phiếu PN000424' });
+  await expect(dialog.getByLabel('Tiền trả ngay (₫)')).toHaveValue('100000');
+  await expect(dialog).toContainText('200.000');
+  expect(posts).toHaveLength(0);
+  await dialog.getByLabel('Quỹ thanh toán').selectOption({ label: 'Tiền mặt' });
+  await dialog.getByRole('button', { name: 'Xác nhận nhập kho' }).click();
+  await expect(dialog).toHaveCount(0);
+  expect(writes).toHaveLength(1);
+  expect(posts).toHaveLength(1);
+  expect(posts[0]).toMatchObject({ expectedVersion: 1, paidVnd: '100000', cashAccountId: 'd3e1f0aa-8d5e-4c0b-9a53-0b8f0c1f4a10' });
+});
+
 for (const width of [390, 768, 1440]) {
   test('entry form keeps total and save visible without page overflow at ' + width + 'px', async ({ page }) => {
     await page.setViewportSize({ width, height: 800 });
@@ -82,7 +115,7 @@ for (const width of [390, 768, 1440]) {
     await page.getByLabel('Đơn giá 1 (₫)').fill('100000');
     await page.getByLabel('Loại giảm dòng 1').selectOption('PERCENT');
     await page.getByLabel('Giảm dòng 1', { exact: true }).fill('10');
-    await expect(page.getByText('270.000 ₫')).toHaveCount(3);
+    await expect(page.getByText('270.000 ₫')).toHaveCount(4);
     await page.evaluate(() => window.scrollTo(0, 0));
     await expect(page.getByRole('button', { name: 'Lưu tạm', exact: true })).toBeInViewport({ ratio: 1 });
     expect(await page.locator('html').evaluate(node => node.scrollWidth)).toBe(width);

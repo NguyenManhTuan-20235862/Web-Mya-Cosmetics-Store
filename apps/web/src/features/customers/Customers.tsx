@@ -1,8 +1,11 @@
 import { CustomerDebt } from './CustomerDebt.js';
-import { Fragment, useId, useState } from 'react';
+import { useId, useState } from 'react';
 import { ListPagination } from '../../app/ListPagination.js';
 import { ListToolbarIcon } from '../../app/ListToolbarIcon.js';
 import { WorkFilterButton, WorkRetry, WorkSearch } from '../../app/WorkSearch.js';
+import { CheckList } from '../../app/CheckList.js';
+import { peopleOptions, useWorkList, WorkListColumns, WorkListNotices, WorkTable, type WorkColumnMap } from '../../app/WorkTable.js';
+import { formatVnd } from '../../shared/vnd-format.js';
 import { Link } from 'react-router';
 import { TableExport } from '../products/ProductCatalogExport.js';
 import { customerSettingsPath } from './customer-settings-path.js';
@@ -14,7 +17,10 @@ import './customers.css';
 
 type Status = 'all' | 'active' | 'inactive';
 type PageSize = 10 | 20 | 50 | 100;
-const empty = { q: '', status: 'active' as Status, createdFrom: '', createdTo: '' };
+const empty = { q: '', status: 'active' as Status, createdFrom: '', createdTo: '',
+  invoiceCode: '', email: '', debtMin: '', debtMax: '', creatorIds: [] as string[], starred: false };
+type CustomerRow = components['schemas']['CustomerDirectoryItem'];
+const fallback = ['code', 'name', 'primaryPhone', 'active', 'createdAt'];
 const date = new Intl.DateTimeFormat('vi-VN', { dateStyle: 'short', timeZone: 'Asia/Ho_Chi_Minh' });
 const formatDate = (value: string) => date.format(new Date(value));
 const statusName = (active: boolean) => active ? 'Đang hoạt động' : 'Ngừng hoạt động';
@@ -84,12 +90,11 @@ function CustomerDetail({ id, accountId, canReadContact, edit, canEditAddress, c
     {canReadContact && <CustomerLocations id={id} accountId={accountId} canEdit={canEditAddress} />}</>;
 }
 
-export function Customers({ accountId, canReadContact, canCreate, canEdit, canEditAddress, canDeactivate, canReactivate, canExport, canManageSettings, debtEnabled=false }: {
+export function Customers({ accountId, canReadContact, canCreate, canEdit, canEditAddress, canDeactivate, canReactivate, canExport, canManageSettings, debtEnabled=false, canFindInvoice=false }: {
   accountId: string; canReadContact: boolean; canCreate: boolean; canEdit: boolean;
-  canEditAddress: boolean; canDeactivate: boolean; canReactivate: boolean; canExport: boolean; canManageSettings: boolean; debtEnabled?: boolean;
+  canEditAddress: boolean; canDeactivate: boolean; canReactivate: boolean; canExport: boolean; canManageSettings: boolean; debtEnabled?: boolean; canFindInvoice?: boolean;
 }) {
   const cache = useQueryClient();
-  const [selected, setSelected] = useState<string[]>([]);
   const [editor, setEditor] = useState<{ customer?: Profile } | null>(null);
   const [notice, setNotice] = useState('');
   // Keep search terms out of browser history, referrers and query strings.
@@ -99,49 +104,71 @@ export function Customers({ accountId, canReadContact, canCreate, canEdit, canEd
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState<PageSize>(20);
   const [open, setOpen] = useState('');
+  const filterBody = { q: filters.q, status: filters.status,
+    ...(filters.createdFrom && { createdFrom: filters.createdFrom }), ...(filters.createdTo && { createdTo: filters.createdTo }),
+    ...(filters.invoiceCode && { invoiceCode: filters.invoiceCode }), ...(filters.email && { email: filters.email }),
+    ...(filters.debtMin && { debtMinVnd: filters.debtMin }), ...(filters.debtMax && { debtMaxVnd: filters.debtMax }),
+    ...(filters.creatorIds.length && { creatorIds: filters.creatorIds }), ...(filters.starred && { starred: true }) };
+  const defs: WorkColumnMap<CustomerRow> = {
+    code: { label: 'Mã khách hàng', kind: 'code', cell: row => row.code },
+    name: { label: 'Tên khách hàng', kind: 'text', cell: row => row.name },
+    ...(canReadContact && {
+      primaryPhone: { label: 'Điện thoại', kind: 'code' as const, cell: (row: CustomerRow) => row.primaryPhone ?? '—' },
+      email: { label: 'Email', kind: 'text' as const, cell: (row: CustomerRow) => row.email || '—' },
+    }),
+    ...(debtEnabled && { debtVnd: { label: 'Nợ hiện tại', kind: 'numeric' as const, cell: (row: CustomerRow) => row.debtVnd == null ? 'Chưa đối chiếu'
+      : <>{formatVnd(row.debtVnd)}{row.debtOpeningVerified === false && <small className="customers-debt-hint">Chưa chốt đầu kỳ</small>}</> } }),
+    creatorName: { label: 'Người tạo', cell: row => row.creatorName ?? '—' },
+    active: { label: 'Trạng thái', cell: row => <span className="work-badge" data-tone={row.active ? 'success' : undefined}>{statusName(row.active)}</span> },
+    createdAt: { label: 'Ngày tạo', kind: 'code', cell: row => formatDate(row.createdAt) },
+  };
+  const table = useWorkList({ directory: 'CUSTOMER', defs, fallback, scope: JSON.stringify(filterBody), listKey: 'customers' });
   const list = useQuery({
     queryKey: ['customers', accountId, canReadContact, 'list', filters, page, pageSize],
     retry: false, gcTime: 0,
     queryFn: async ({ signal }) => result(await api.POST('/api/v1/customers/search', {
-      body: { q: filters.q, status: filters.status, page, pageSize,
-        ...(filters.createdFrom ? { createdFrom: filters.createdFrom } : {}),
-        ...(filters.createdTo ? { createdTo: filters.createdTo } : {}) },
+      body: { ...filterBody, page, pageSize },
       signal,
     }), 'Không tải được danh sách khách hàng.'),
   });
   function go(next: number) { setPage(next); setOpen(''); }
-  function apply() {
+  function apply(search?: Record<string, string>) {
     if (draft.createdFrom && draft.createdTo && draft.createdFrom > draft.createdTo) {
       setError('Ngày đến phải từ ngày bắt đầu trở đi.');
       return;
     }
-    setError(''); setSelected([]); setFilters({ ...draft, q: draft.q.trim() }); go(1);
+    const amount = (value: string) => value.trim().replace(/[.\s]/gu, '');
+    const next = { ...draft, ...search, q: (search?.q ?? draft.q).trim(), debtMin: amount(draft.debtMin), debtMax: amount(draft.debtMax) };
+    if ([next.debtMin, next.debtMax].some(value => value && !/^-?\d{1,18}$/u.test(value)) ||
+        next.debtMin && next.debtMax && BigInt(next.debtMin) > BigInt(next.debtMax)) {
+      setError('Khoảng nợ phải là số tiền, giá trị từ không lớn hơn giá trị đến.');
+      return;
+    }
+    setError(''); setDraft(next); setFilters(next); go(1);
   }
   const rows = list.isError ? [] : list.data?.items ?? [];
   const last = Math.min(10000, Math.max(1, Math.ceil((list.data?.total ?? 0) / pageSize)));
   const panel = useId();
   const [filtersOpen, setFiltersOpen] = useState(() => window.matchMedia('(width >= 75rem)').matches);
-  const used = [filters.status !== empty.status, filters.createdFrom, filters.createdTo].filter(Boolean).length;
-  const colCount = (canReadContact ? 5 : 4) + (canExport ? 1 : 0);
+  const used = [filters.status !== empty.status, filters.createdFrom, filters.createdTo, filters.debtMin || filters.debtMax, filters.creatorIds.length, filters.starred].filter(Boolean).length;
   return <div className="work-page">
     <header className="work-bar"><h1>Khách hàng</h1>
       <WorkFilterButton open={filtersOpen} count={used} controls={panel} onToggle={() => setFiltersOpen(value => !value)} />
       <WorkSearch label="Tìm khách hàng" placeholder={canReadContact ? 'Mã, tên hoặc điện thoại' : 'Mã hoặc tên'}
-        value={draft.q} onChange={q => setDraft({ ...draft, q })} onSearch={apply} />
+        value={draft.q} onChange={q => setDraft({ ...draft, q })} onSearch={apply}
+        fields={[...(canFindInvoice ? [{ name: 'invoiceCode', label: 'Theo mã hóa đơn', value: filters.invoiceCode }] : []),
+          ...(canReadContact ? [{ name: 'email', label: 'Theo email', value: filters.email }] : [])]} />
       <div className="work-bar-actions">
         {canManageSettings && <Link to={customerSettingsPath} className="button secondary list-toolbar-icon-button"
           aria-label="Thiết lập Khách hàng" title="Thiết lập Khách hàng"><ListToolbarIcon name="settings" /></Link>}
         {canExport && <TableExport title="Xuất danh sách khách hàng" prefix="KhachHang"
-          description={selected.length ? 'Xuất ' + selected.length + ' hồ sơ đã chọn, không gồm thông tin liên hệ hay công nợ.'
+          description={table.ids.size ? 'Xuất ' + table.ids.size + ' hồ sơ đã chọn, không gồm thông tin liên hệ hay công nợ.'
             : 'Xuất kết quả theo bộ lọc, tối đa 50.000 dòng; chỉ có mã, tên, trạng thái và ngày tạo.'}
           disabled={list.isPending || list.isError || !list.data?.total}
           success="Đã tạo tệp danh sách khách hàng."
-          request={format => api.POST('/api/v1/customers/export', { parseAs: 'blob', body: selected.length
-            ? { format, scope: 'selected', ids: selected }
-            : { format, scope: 'filtered', filters: { q: filters.q, status: filters.status,
-              ...(filters.createdFrom ? { createdFrom: filters.createdFrom } : {}),
-              ...(filters.createdTo ? { createdTo: filters.createdTo } : {}) } },
-          })} />}
+          request={format => api.POST('/api/v1/customers/export', { parseAs: 'blob', body: table.ids.size
+            ? { format, scope: 'selected', ids: [...table.ids] } : { format, scope: 'filtered', filters: filterBody } })} />}
+        <WorkListColumns list={table} defs={defs} title="Cấu hình cột khách hàng" />
         {canCreate && <button className="button" type="button" onClick={() => { setNotice(''); setEditor({}); }}><ListToolbarIcon name="plus" /> Thêm khách hàng</button>}
       </div>
     </header>
@@ -162,47 +189,35 @@ export function Customers({ accountId, canReadContact, canCreate, canEdit, canEd
           <label className="field">Ngày tạo đến<input type="date" value={draft.createdTo} max="9999-12-31" aria-invalid={Boolean(error)}
             aria-describedby={error ? 'customer-date-error' : undefined}
             onChange={event => { setError(''); setDraft({ ...draft, createdTo: event.target.value }); }} /></label>
+          {debtEnabled && <><label className="field">Nợ từ (₫)<input inputMode="numeric" maxLength={24} value={draft.debtMin}
+            onChange={event => { setError(''); setDraft({ ...draft, debtMin: event.target.value }); }} /></label>
+          <label className="field">Nợ đến (₫)<input inputMode="numeric" maxLength={24} value={draft.debtMax}
+            onChange={event => { setError(''); setDraft({ ...draft, debtMax: event.target.value }); }} /></label></>}
+          <CheckList label="Người tạo" options={peopleOptions(list.data?.creators)} value={draft.creatorIds} onChange={creatorIds => setDraft({ ...draft, creatorIds })} />
+          <label className="work-choice"><input type="checkbox" checked={draft.starred} onChange={event => setDraft({ ...draft, starred: event.target.checked })} /> Chỉ khách đánh dấu</label>
           {error && <p id="customer-date-error" className="status-error" role="alert">{error}</p>}
           <div className="work-filter-actions">
             <button className="button">Lọc</button>
-            <button type="button" className="button secondary" onClick={() => { setError(''); setDraft(empty); setFilters(empty); setSelected([]); go(1); }}>Đặt lại</button>
+            <button type="button" className="button secondary" onClick={() => { setError(''); setDraft(empty); setFilters(empty); go(1); }}>Đặt lại</button>
           </div>
         </form>
       </aside>
       <section className="work-frame" aria-label="Danh sách khách hàng" aria-busy={list.isPending}>
         {notice && <p role="status" className="work-notice" data-tone="success">{notice}</p>}
-        {selected.length > 0 && <div className="work-notice" data-tone="selected"><span>Đã chọn {selected.length} khách hàng</span>
-          <button type="button" className="button secondary" onClick={() => setSelected([])}>Bỏ chọn</button></div>}
+        <WorkListNotices list={table} itemLabel="khách hàng" />
+        {(filters.invoiceCode || filters.email) && <div className="work-notice"><span>Đang áp dụng điều kiện tìm nâng cao.</span>
+          <button type="button" className="button secondary" onClick={() => { const next = { ...filters, invoiceCode: '', email: '' }; setDraft(next); setFilters(next); go(1); }}>Bỏ tìm nâng cao</button></div>}
         {list.isError ? <WorkRetry onRetry={() => void list.refetch()}>{list.error.message}</WorkRetry> : list.isPending ?
           <p className="work-state" role="status">Đang tải danh sách…</p> :
           <>
             <div className="work-scroll" tabIndex={0} role="region" aria-label="Bảng khách hàng">
-              <table className="work-table">
-                <thead><tr>{canExport && <th scope="col" className="work-check"><span className="sr-only">Chọn</span></th>}<th scope="col">Mã khách hàng</th><th scope="col">Tên khách hàng</th>
-                  {canReadContact && <th scope="col">Điện thoại</th>}<th scope="col">Trạng thái</th><th scope="col">Ngày tạo</th>
-                </tr></thead>
-                <tbody>
-                  {rows.map(row => <Fragment key={row.id}>
-                    <tr data-open={open === row.id || undefined}>
-                      {canExport && <td className="work-check"><input type="checkbox" aria-label={'Chọn ' + row.code} checked={selected.includes(row.id)}
-                        disabled={selected.length >= 5000 && !selected.includes(row.id)} onChange={event => setSelected(previous =>
-                          event.target.checked ? [...previous, row.id] : previous.filter(id => id !== row.id))} /></td>}
-                      <th scope="row" className="work-code"><button type="button" className="work-row-button"
-                        aria-expanded={open === row.id} aria-controls={open === row.id ? 'customer-' + row.id : undefined}
-                        onClick={() => setOpen(open === row.id ? '' : row.id)}>{row.code}</button></th>
-                      <td className="work-text">{row.name}</td>{canReadContact && <td className="work-code">{row.primaryPhone ?? '—'}</td>}
-                      <td><span className="work-badge" data-tone={row.active ? 'success' : undefined}>{statusName(row.active)}</span></td>
-                      <td className="work-code">{formatDate(row.createdAt)}</td>
-                    </tr>
-                    {open === row.id && <tr><td colSpan={colCount} className="work-detail-cell"><section className="work-detail" id={'customer-' + row.id} aria-label="Hồ sơ khách hàng">
-                      <CustomerDetail id={row.id} accountId={accountId} canReadContact={canReadContact} canEditAddress={canEditAddress}
-                        canDeactivate={canDeactivate} canReactivate={canReactivate}
-                        edit={canEdit ? (customer => { setNotice(''); setEditor({ customer }); }) : undefined} />
-                      {debtEnabled&&<CustomerDebt id={row.id} accountId={accountId}/>}
-                    </section></td></tr>}
-                  </Fragment>)}
-                </tbody>
-              </table>
+              <WorkTable list={table} defs={defs} rows={rows} selectable={canExport} opened={open || undefined} onOpen={id => setOpen(id ?? '')}
+                detail={row => <section className="work-detail" aria-label="Hồ sơ khách hàng">
+                  <CustomerDetail id={row.id} accountId={accountId} canReadContact={canReadContact} canEditAddress={canEditAddress}
+                    canDeactivate={canDeactivate} canReactivate={canReactivate}
+                    edit={canEdit ? (customer => { setNotice(''); setEditor({ customer }); }) : undefined} />
+                  {debtEnabled&&<CustomerDebt id={row.id} accountId={accountId}/>}
+                </section>} />
               {rows.length === 0 && <p className="work-state">Không có khách hàng phù hợp.</p>}
             </div>
             <ListPagination label="Phân trang khách hàng" itemLabel="khách hàng" page={page} pageCount={last} pageSize={pageSize} pageSizes={[10, 20, 50, 100]}

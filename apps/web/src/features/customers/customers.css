@@ -10,3 +10,5 @@
 .work-form.customers-dialog { margin-block-start: var(--mya-space-4); font-size: 0.875rem; }
 .customers-dialog > fieldset.work-fields { grid-template-columns: repeat(auto-fill, minmax(min(13rem, 100%), 1fr)); }
 .customers-dialog-foot { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--mya-space-2); }
+
+.customers-debt-hint { display: block; color: var(--mya-color-text-muted); font-size: 0.75rem; line-height: 1.3333; font-weight: 400; }

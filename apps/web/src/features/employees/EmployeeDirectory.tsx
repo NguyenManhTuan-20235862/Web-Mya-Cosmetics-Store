@@ -106,8 +106,8 @@ export function EmployeeDirectory({accountId}:{accountId:string}) {
         {error&&<p role="alert" className="work-notice" data-tone="error">{error}</p>}
         {list.isPending?<p className="work-state" role="status">Đang tải danh sách…</p>:list.isError?<WorkRetry onRetry={()=>void list.refetch()}>{list.error.message}</WorkRetry>:
           <><div className="work-scroll" tabIndex={0} role="region" aria-label="Bảng Nhân viên">
-            <table className="work-table" aria-label="Danh sách nhân viên"><thead><tr>{columns.map(key=><th key={key} scope="col">{labels[key]}</th>)}</tr></thead>
-              <tbody>{list.data.items.map(row=><Fragment key={row.id}><tr data-open={selected===row.id||undefined}>{columns.map((key,index)=><td key={key} className={plain.includes(key)?'work-code':'work-text'}>
+            <table className="work-table" data-cards="" aria-label="Danh sách nhân viên"><thead><tr>{columns.map(key=><th key={key} scope="col">{labels[key]}</th>)}</tr></thead>
+              <tbody>{list.data.items.map(row=><Fragment key={row.id}><tr data-open={selected===row.id||undefined}>{columns.map((key,index)=><td key={key} className={plain.includes(key)?'work-code':'work-text'} data-label={index===0?undefined:labels[key]}>
                 {index===0?<button type="button" className="work-row-button" aria-expanded={selected===row.id}
                   aria-label={'Xem hồ sơ '+row.displayName+(row.code?' '+row.code:'')}
                   onClick={()=>setSelected(selected===row.id?null:row.id)}>{cell(row,key)}</button>:

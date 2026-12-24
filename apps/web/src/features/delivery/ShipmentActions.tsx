@@ -2,7 +2,8 @@ import {formatVnd} from '../cashbook/cashbook-request.js';
 import {useRef,useState} from 'react';
 import {useQueryClient} from '@tanstack/react-query';
 import {api} from '@mya/api-client';
-import {labels,type Detail} from './Shipments.js';
+import {labels} from './shipment-states.js';
+import type {Detail} from './Shipments.js';
 type Choice=Detail['state']|'cancel';
 export function ShipmentActions({shipment:s}:{shipment:Detail}) {
   const cache=useQueryClient();

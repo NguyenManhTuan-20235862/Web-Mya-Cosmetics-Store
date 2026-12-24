@@ -275,7 +275,7 @@ export function ReceiptDirectory(access: ReceiptAccess) {
         {quickPending || list.isPending ? <p className="work-state" role="status">Đang tải danh sách…</p>
           : list.isError ? <WorkRetry onRetry={() => void list.refetch()}>{list.error.message}</WorkRetry> : <>
             <div className="work-scroll" role="region" aria-label="Bảng phiếu nhập" tabIndex={0}>
-              <table className="work-table"><thead><tr>
+              <table className="work-table" data-cards=""><thead><tr>
                 {access.admin && <th scope="col" className="work-check"><input type="checkbox" aria-label="Chọn cả trang" disabled={!rows.length}
                   checked={allSelected} ref={node => { if (node) node.indeterminate = someSelected && !allSelected; }}
                   onChange={() => editSelection(rows.map(row => row.id), !allSelected)} /></th>}
@@ -285,7 +285,7 @@ export function ReceiptDirectory(access: ReceiptAccess) {
               {access.admin && rows.length > 0 && list.data.completedTotalMinor != null && <tr className="work-total">
                 <td colSpan={leading + (moneyAt < 0 ? columns.length : moneyAt)}>Cần trả của phiếu đã nhập kho theo bộ lọc
                   {moneyAt < 0 && ': ' + receiptMoney(list.data.completedTotalMinor)}</td>
-                {moneyAt >= 0 && <td className="numeric">{receiptMoney(list.data.completedTotalMinor)}</td>}
+                {moneyAt >= 0 && <td className="numeric" data-label={receiptColumns.totalMinor}>{receiptMoney(list.data.completedTotalMinor)}</td>}
                 {moneyAt >= 0 && moneyAt < columns.length - 1 && <td colSpan={columns.length - 1 - moneyAt} />}
               </tr>}</thead><tbody>{rows.map(row => <Fragment key={row.id}>
                 <tr data-open={openReceipt === row.id || undefined}>
@@ -298,7 +298,7 @@ export function ReceiptDirectory(access: ReceiptAccess) {
                       aria-controls={openReceipt === row.id ? section + row.id : undefined}
                       aria-label={column === 'code' ? undefined : 'Xem phiếu ' + row.code}
                       onClick={() => goTo(row.id)}>{cell(row, column)}</button>
-                  </th> : <td key={column} className={columnClass(column)}>{cell(row, column)}</td>)}
+                  </th> : <td key={column} className={columnClass(column)} data-label={receiptColumns[column]}>{cell(row, column)}</td>)}
                 </tr>
                 {openReceipt === row.id && <tr><td colSpan={columns.length + leading} className="work-detail-cell">
                   <ReceiptDetails id={row.id} sectionId={section + row.id} access={access} listSearch={listSearch} refresh={refresh} />

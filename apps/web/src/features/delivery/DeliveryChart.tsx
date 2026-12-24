@@ -1,7 +1,7 @@
 import {useState} from 'react';
 import {Link} from 'react-router';
 import type {paths} from '@mya/api-client';
-import {labels} from './Shipments.js';
+import {labels} from './shipment-states.js';
 import {formatVnd} from '../cashbook/cashbook-request.js';
 
 type Overview=paths['/api/v1/delivery/overview']['get']['responses'][200]['content']['application/json'];

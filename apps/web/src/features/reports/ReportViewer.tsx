@@ -1,8 +1,11 @@
 
-import {Link} from 'react-router';
-import {useId,useRef,useState} from 'react';
+import {Link,useSearchParams} from 'react-router';
+import {useEffect,useId,useRef,useState} from 'react';
 import {ListToolbarIcon} from '../../app/ListToolbarIcon.js';
 import {WorkFilterButton} from '../../app/WorkSearch.js';
+import {CheckList} from '../../app/CheckList.js';
+import {distinctLabels} from '../../shared/distinct-labels.js';
+import {periodRange,reportPeriods,reportSections,type ReportPeriod} from './report-periods.js';
 import {useMutation,useQuery,useQueryClient} from '@tanstack/react-query';
 import {api,type components} from '@mya/api-client';
 import {ReportDownloads} from './ReportDownloads.js';
@@ -10,13 +13,11 @@ import './report-viewer.css';
 
 type Page=components['schemas']['ReportSamplePage'];
 type Filters=components['schemas']['ReportSampleInput'];
-const calendar=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Ho_Chi_Minh',dateStyle:'short'});
 const stamp=new Intl.DateTimeFormat('vi-VN',{timeZone:'Asia/Ho_Chi_Minh',dateStyle:'short',timeStyle:'short'});
 const integer=new Intl.NumberFormat('vi-VN');
 export const reportAmount=(v:string|null)=>v===null?'N/A':integer.format(BigInt(v))+' ₫';
 const reportNames:Record<Filters['report'],string>={ENGINE_SAMPLE:'Báo cáo thử',DAILY_SALES:'Cuối ngày · Bán hàng',DAILY_GOODS:'Cuối ngày · Hàng hóa',DAILY_CASH:'Cuối ngày · Thu chi',SALES_TIME:'Bán hàng · Thời gian',SALES_GROSS_PROFIT:'Bán hàng · Lợi nhuận gộp',SALES_RETURNS:'Bán hàng · Trả hàng',GOODS_SALES:'Hàng hóa · Bán hàng'};
 const amountLabel=(data:Page)=>data.projection?.amountLabel??(data.filters.report==='DAILY_CASH'?'Thu chi ngoài quỹ (VND)':data.filters.report==='ENGINE_SAMPLE'?'Giá trị mẫu':'Doanh thu (VND)');
-const today=()=>calendar.format(new Date());
 const dayLabel=(date:string)=>date.split('-').reverse().join('/');
 const keyFor=(accountId:string,id:string|undefined,page:number,find:string)=>['reports',accountId,id,page,find];
 
@@ -51,7 +52,13 @@ function ReportChart({data,top=false}:{data:Page;top?:boolean}) {
 
 export function ReportViewer({accountId,daily=false,canExport=true,canPrint=true,canCash=false,admin=false,canMoney=false,canInvoices=false,canCustomers=false}:{accountId:string;daily?:boolean;canExport?:boolean;canPrint?:boolean;canCash?:boolean;admin?:boolean;canMoney?:boolean;canInvoices?:boolean;canCustomers?:boolean}) {
   const cache=useQueryClient();
-  const [mode,setMode]=useState<Filters['report']>('DAILY_SALES');
+  const [params,setParams]=useSearchParams();
+  // Chỉ mở những nội dung tài khoản được xem; đường dẫn sai quyền rơi về Cuối ngày · Bán hàng.
+  const sections=reportSections.filter(s=>admin||s.id==='daily').map(s=>({...s,reports:s.reports.filter(x=>x.report!=='DAILY_CASH'||canCash)}));
+  const asked=params.get('report');
+  const section=sections.find(s=>s.reports.some(x=>x.report===asked))??sections[0]!;
+  const mode:Filters['report']=section.reports.find(x=>x.report===asked)?.report??'DAILY_SALES';
+  const [period,setPeriod]=useState<ReportPeriod>('today');
   const [sku,setSku]=useState('');
   const [customerId,setCustomerId]=useState(''),[sellerIds,setSellerIds]=useState<string[]>([]),[creatorIds,setCreatorIds]=useState<string[]>([]);
   const [saleMethod,setSaleMethod]=useState<''|'POS'|'DELIVERY'>(''),[paymentMethod,setPaymentMethod]=useState<''|'CASH'|'BANK'>('');
@@ -61,10 +68,11 @@ export function ReportViewer({accountId,daily=false,canExport=true,canPrint=true
     if(!r.data)throw Error(r.error?.detail??'Không tải được danh mục lọc.');
     return r.data;
   }});
-  const selected=(e:React.ChangeEvent<HTMLSelectElement>)=>Array.from(e.target.selectedOptions,o=>o.value);
-  const people=daily&&mode!=='GOODS_SALES';
-  const sales=people&&mode!=='DAILY_CASH';
-  const payment=people&&mode.startsWith('DAILY_')&&canMoney;
+  const scopeOf=(report:Filters['report'])=>{
+    const people=daily&&report!=='GOODS_SALES';
+    return {people,sales:people&&report!=='DAILY_CASH',payment:people&&report.startsWith('DAILY_')&&canMoney};
+  };
+  const {people,sales,payment}=scopeOf(mode);
   const sourceLink=(row:Page['rows'][number])=>{
     if(!row.source)return undefined;
     const id=encodeURIComponent(row.source.id),code=encodeURIComponent(row.code);
@@ -76,8 +84,8 @@ export function ReportViewer({accountId,daily=false,canExport=true,canPrint=true
      default:return undefined;
     }
   };
-  const [from,setFrom]=useState(today);
-  const [to,setTo]=useState(today);
+  const [from,setFrom]=useState(()=>periodRange('today').from);
+  const [to,setTo]=useState(()=>periodRange('today').to);
   const [fromTime,setFromTime]=useState('');
   const [untilTime,setUntilTime]=useState('');
   const [findInput,setFindInput]=useState('');
@@ -97,6 +105,29 @@ export function ReportViewer({accountId,daily=false,canExport=true,canPrint=true
     setView('table');setPage(1);setTargetPage('');setFind('');setFindInput('');
     cache.setQueryData(keyFor(accountId,value.id,1,''),value);
   }});
+  function build(next:{report?:Filters['report'];from?:string;to?:string}={}){
+    const report=next.report??mode,scope=scopeOf(report);
+    run.mutate({report:daily?report:'ENGINE_SAMPLE',from:next.from??from,to:next.to??to,...(daily&&['DAILY_GOODS','GOODS_SALES'].includes(report)&&sku.trim()?{sku:sku.trim()}:{}),
+      ...(scope.sales&&canCustomers&&customerId?{customerId}:{}),...(scope.sales&&sellerIds.length?{sellerIds}:{}),...(scope.people&&creatorIds.length?{creatorIds}:{}),
+      ...(scope.sales&&saleMethod?{saleMethod}:{}),...(scope.payment&&paymentMethod?{paymentMethod}:{}),...(report==='GOODS_SALES'?{groupBy,...(categoryIds.length?{categoryIds}:{})}:{}),...(fromTime?{fromTime}:{}),...(untilTime?{untilTime}:{})});
+  }
+  function choose(report:Filters['report']){
+    if(report===mode)return;
+    setParams(report==='DAILY_SALES'?{}:{report},{replace:true});
+    build({report});
+  }
+  function pickPeriod(next:ReportPeriod){
+    setPeriod(next);
+    if(next==='custom')return;
+    const range=periodRange(next);
+    setFrom(range.from);setTo(range.to);build(range);
+  }
+  const opening=useRef(build);
+  useEffect(()=>{
+    if(!daily)return;
+    const timer=window.setTimeout(()=>opening.current(),0);
+    return ()=>window.clearTimeout(timer);
+  },[daily]);
   const id=run.data?.id;
   const result=useQuery({queryKey:keyFor(accountId,id,page,find),enabled:!!id,retry:false,staleTime:0,
     queryFn:async({signal})=>{
@@ -120,38 +151,40 @@ export function ReportViewer({accountId,daily=false,canExport=true,canPrint=true
     }catch{setScreenError('Không thể mở toàn màn hình.');}
   }
   const panel=useId();
-  const [open,setOpen]=useState(true);
+  const [open,setOpen]=useState(()=>!daily||window.matchMedia('(width >= 75rem)').matches);
   return <div className="work-page">
     <header className="work-bar">
-      <h1>{!daily?'Báo cáo thử · Report Viewer':mode==='GOODS_SALES'?'Báo cáo hàng hóa':mode.startsWith('SALES_')?'Báo cáo bán hàng':'Báo cáo cuối ngày'}</h1>
+      <h1>{!daily?'Báo cáo thử · Report Viewer':section.title}</h1>
+      {daily&&sections.length>1&&<div className="report-views" role="group" aria-label="Loại báo cáo">{sections.map(s=><button key={s.id} type="button" className="button secondary"
+        aria-pressed={s.id===section.id} disabled={run.isPending} onClick={()=>{if(s.id!==section.id)choose(s.reports[0]!.report);}}>{s.label}</button>)}</div>}
       <WorkFilterButton open={open} count={0} controls={panel} onToggle={()=>setOpen(!open)} />
       <p className="work-hint">{daily?'Đọc chứng từ đã ghi nhận. Giờ Việt Nam.':<><strong>Dữ liệu giả lập</strong>. Không phải Báo cáo cuối ngày hoặc số liệu của cửa hàng.</>}</p>
     </header>
     <div className="work-body">
       <aside className="work-filter" id={panel} hidden={!open} aria-label="Kỳ báo cáo">
         <form className="work-form" onSubmit={e=>{
-          e.preventDefault();
-          run.mutate({report:daily?mode:'ENGINE_SAMPLE',from,to,...(daily&&['DAILY_GOODS','GOODS_SALES'].includes(mode)&&sku.trim()?{sku:sku.trim()}:{}),
-            ...(sales&&canCustomers&&customerId?{customerId}:{}),...(sales&&sellerIds.length?{sellerIds}:{}),...(people&&creatorIds.length?{creatorIds}:{}),
-            ...(sales&&saleMethod?{saleMethod}:{}),...(payment&&paymentMethod?{paymentMethod}:{}),...(mode==='GOODS_SALES'?{groupBy,...(categoryIds.length?{categoryIds}:{})}:{}),...(fromTime?{fromTime}:{}),...(untilTime?{untilTime}:{})});
+          e.preventDefault();build();
         }}>
-          {daily&&<label className="field">Nội dung<select value={mode} onChange={e=>setMode(e.target.value as Filters['report'])}>
-            <option value="DAILY_SALES">Bán hàng (theo ngày bán)</option><option value="DAILY_GOODS">Hàng hóa</option>{canCash&&<option value="DAILY_CASH">Thu chi</option>}{admin&&<><option value="SALES_TIME">{reportNames.SALES_TIME}</option><option value="SALES_GROSS_PROFIT">{reportNames.SALES_GROSS_PROFIT}</option><option value="SALES_RETURNS">{reportNames.SALES_RETURNS}</option><option value="GOODS_SALES">{reportNames.GOODS_SALES}</option></>}
+          {daily&&section.reports.length>1&&<label className="field">Nội dung<select value={mode} disabled={run.isPending} onChange={e=>choose(e.target.value as Filters['report'])}>
+            {section.reports.map(x=><option key={x.report} value={x.report}>{x.label}</option>)}
           </select></label>}
-          <label className="field">Từ ngày<input type="date" required value={from} onChange={e=>setFrom(e.target.value)} /></label>
-          <label className="field">Đến ngày<input type="date" required min={from} value={to} onChange={e=>setTo(e.target.value)} /></label>
+          {daily&&<label className="field">Kỳ<select value={period} disabled={run.isPending} onChange={e=>pickPeriod(e.target.value as ReportPeriod)}>
+            {Object.entries(reportPeriods).map(([key,text])=><option key={key} value={key}>{text}</option>)}
+          </select></label>}
+          <label className="field">Từ ngày<input type="date" required value={from} onChange={e=>{setFrom(e.target.value);setPeriod('custom');}} /></label>
+          <label className="field">Đến ngày<input type="date" required min={from} value={to} onChange={e=>{setTo(e.target.value);setPeriod('custom');}} /></label>
           <label className="field">Từ giờ (không bắt buộc)<input type="time" value={fromTime} onChange={e=>setFromTime(e.target.value)} /></label>
           <label className="field">Đến trước giờ<input inputMode="numeric" placeholder="24:00" value={untilTime} maxLength={5}
             onChange={e=>setUntilTime(e.target.value)} /></label>
           {daily&&['DAILY_GOODS','GOODS_SALES'].includes(mode)&&<label className="field">Mã SKU (không bắt buộc)<input value={sku} maxLength={100} onChange={e=>setSku(e.target.value)} /></label>}
           {daily&&options.isError&&<p role="alert">{options.error.message}</p>}
           {options.data?.truncated&&<p role="status">Danh mục lọc vượt giới hạn; một số lựa chọn không hiển thị.</p>}
-          {sales&&canCustomers&&<label className="field">Khách hàng<select value={customerId} onChange={e=>setCustomerId(e.target.value)}><option value="">Tất cả</option>{options.data?.customers.map(o=><option key={o.id} value={o.id}>{o.label} · {o.id.slice(0,8)}</option>)}</select></label>}
-          {sales&&<label className="field">Người bán<select multiple value={sellerIds} onChange={e=>setSellerIds(selected(e))}>{options.data?.sellers.map(o=><option key={o.id} value={o.id}>{o.label} · {o.id.slice(0,8)}</option>)}</select></label>}
-          {people&&<label className="field">Người lập<select multiple value={creatorIds} onChange={e=>setCreatorIds(selected(e))}>{options.data?.creators.map(o=><option key={o.id} value={o.id}>{o.label} · {o.id.slice(0,8)}</option>)}</select></label>}
+          {sales&&canCustomers&&<label className="field">Khách hàng<select value={customerId} onChange={e=>setCustomerId(e.target.value)}><option value="">Tất cả</option>{distinctLabels(options.data?.customers??[]).map(o=><option key={o.id} value={o.id}>{o.label}</option>)}</select></label>}
+          {sales&&<CheckList label="Người bán" options={distinctLabels(options.data?.sellers??[])} value={sellerIds} onChange={setSellerIds}/>}
+          {people&&<CheckList label="Người lập" options={distinctLabels(options.data?.creators??[])} value={creatorIds} onChange={setCreatorIds}/>}
           {sales&&<label className="field">Phương thức bán<select value={saleMethod} onChange={e=>setSaleMethod(e.target.value as typeof saleMethod)}><option value="">Tất cả</option><option value="POS">Tại quầy</option><option value="DELIVERY">Giao hàng</option></select></label>}
           {payment&&<label className="field">Phương thức thanh toán<select value={paymentMethod} onChange={e=>setPaymentMethod(e.target.value as typeof paymentMethod)}><option value="">Tất cả</option><option value="CASH">Tiền mặt</option><option value="BANK">Ngân hàng</option></select></label>}
-          {daily&&mode==='GOODS_SALES'&&<><label className="field">Nhóm hàng (gồm nhóm con)<select multiple value={categoryIds} onChange={e=>setCategoryIds(selected(e))}>{options.data?.categories.map(o=><option key={o.id} value={o.id}>{o.label}</option>)}</select></label><label className="field">Gộp theo<select value={groupBy} onChange={e=>setGroupBy(e.target.value as typeof groupBy)}><option value="SKU">SKU / đơn vị bán</option><option value="PRODUCT">Hàng hóa</option><option value="GROUP">Nhóm hàng</option></select></label></>}
+          {daily&&mode==='GOODS_SALES'&&<><CheckList label="Nhóm hàng (gồm nhóm con)" options={options.data?.categories??[]} value={categoryIds} onChange={setCategoryIds}/><label className="field">Gộp theo<select value={groupBy} onChange={e=>setGroupBy(e.target.value as typeof groupBy)}><option value="SKU">SKU / đơn vị bán</option><option value="PRODUCT">Hàng hóa</option><option value="GROUP">Nhóm hàng</option></select></label></>}
           <div className="work-filter-actions"><button className="button" disabled={run.isPending}>Lập / Làm mới báo cáo</button>
             {daily&&<button type="button" className="button secondary" onClick={()=>{setCustomerId('');setSellerIds([]);setCreatorIds([]);setSaleMethod('');setPaymentMethod('');setCategoryIds([]);setGroupBy('SKU');setSku('');}}>Xóa bộ lọc</button>}</div>
         </form>
@@ -160,7 +193,7 @@ export function ReportViewer({accountId,daily=false,canExport=true,canPrint=true
         {(run.isPending||(id&&result.isPending))&&<p className="work-state" role="status">Đang tải báo cáo…</p>}
         {run.isError&&<p className="work-state" role="alert">{run.error.message}</p>}
         {!run.isError&&result.isError&&<p className="work-state" role="alert">{result.error.message}</p>}
-        {!id&&!run.isPending&&!run.isError&&<p className="work-state">Chọn kỳ và lập báo cáo để bắt đầu.</p>}
+        {!daily&&!id&&!run.isPending&&!run.isError&&<p className="work-state">Chọn kỳ và lập báo cáo để bắt đầu.</p>}
         {data&&<>
           <div className="report-meta">
             <h2>{daily?(data.filters.report==='DAILY_GOODS'?'Hàng hóa':data.filters.report==='DAILY_CASH'?'Thu chi':data.filters.report==='DAILY_SALES'?'Bán hàng':reportNames[data.filters.report])+' · Mya Cosmetics':'Mya Cosmetics · Kết quả mẫu'}</h2>

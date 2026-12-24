@@ -8,6 +8,8 @@
 .report-tools input[type="number"] { inline-size: 5rem; }
 .report-tools .button { gap: var(--mya-space-2); }
 .report-views { display: flex; margin-inline-end: auto; }
+.work-bar > .report-views { margin-inline-end: 0; }
+.report-views > .button[aria-pressed="true"] { position: relative; border-color: var(--mya-color-primary); background: var(--mya-color-selected); color: var(--mya-color-primary); }
 .report-views > .button { border-radius: 0; margin-inline-start: -1px; }
 .report-views > .button:first-child { border-start-start-radius: var(--mya-radius-control); border-end-start-radius: var(--mya-radius-control); margin-inline-start: 0; }
 .report-views > .button:last-child { border-start-end-radius: var(--mya-radius-control); border-end-end-radius: var(--mya-radius-control); }

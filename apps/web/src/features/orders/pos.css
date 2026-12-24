@@ -57,7 +57,8 @@
 .pos-line-sum { font-size: 0.9375rem; font-weight: 600; }
 .pos-line-remove { display: grid; place-items: center; block-size: var(--mya-size-control); border-radius: var(--mya-radius-control); color: var(--mya-color-text-muted); cursor: pointer; }
 .pos-line-remove:hover { background: var(--mya-color-error-surface); color: var(--mya-color-error-text); }
-.pos-line > .discount-control { grid-column: 1 / -1; font-size: 0.75rem; color: var(--mya-color-text-muted); }
+.pos-line-extra { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: var(--mya-space-1) var(--mya-space-3); font-size: 0.75rem; color: var(--mya-color-text-muted); }
+.pos-line-note { flex: 1 1 10rem; min-inline-size: 0; min-block-size: 2rem; padding-inline: var(--mya-space-2); border: 1px solid var(--mya-color-control-border); border-radius: var(--mya-radius-control); background: var(--mya-color-surface); color: var(--mya-color-text); font-size: 0.8125rem; }
 .pos-quantity { display: flex; block-size: 2.5rem; border: 1px solid var(--mya-color-control-border); border-radius: var(--mya-radius-control); background: var(--mya-color-surface); }
 .pos-quantity button { inline-size: 2.25rem; font-size: 1.125rem; cursor: pointer; }
 .pos-quantity button:hover:not(:disabled) { background: var(--mya-color-table-header); }
@@ -83,14 +84,20 @@
   display: flex; flex-direction: column; gap: 2px; block-size: 100%; min-block-size: 6rem; padding: var(--mya-space-2);
   border: 1px solid var(--mya-color-border); border-radius: var(--mya-radius-control); background: var(--mya-color-surface);
 }
+.pos-item-photo { display: grid; place-items: center; overflow: hidden; border-radius: var(--mya-radius-control); background: var(--mya-color-table-header); color: var(--mya-color-control-border); }
+.pos-item-photo img { inline-size: 100%; block-size: 100%; object-fit: contain; }
+.pos-catalog .pos-item-photo { flex: none; block-size: 4.5rem; margin-block-end: var(--mya-space-1); }
+.pos-catalog .work-picks { margin-block: var(--mya-space-2); }
+.pos-pages { display: flex; align-items: center; justify-content: space-between; gap: var(--mya-space-2); padding-block-start: var(--mya-space-3); font-variant-numeric: tabular-nums; }
 .pos-catalog .pos-item:hover:not(:disabled) { border-color: var(--mya-color-primary); }
 .pos-catalog .pos-item-name { display: -webkit-box; overflow: hidden; overflow-wrap: anywhere; font-size: 0.8125rem; line-height: 1.3077; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
 .pos-catalog .pos-item-price { margin-block-start: auto; font-size: 0.75rem; font-weight: 600; }
-.pos-results .pos-item { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 var(--mya-space-3); padding: var(--mya-space-2) var(--mya-space-3); border-block-end: 1px solid var(--mya-color-border); }
+.pos-results .pos-item { display: grid; grid-template-columns: 2.5rem minmax(0, 1fr) auto; gap: 0 var(--mya-space-3); padding: var(--mya-space-2) var(--mya-space-3); border-block-end: 1px solid var(--mya-color-border); }
 .pos-results .pos-item:hover:not(:disabled), .pos-results .pos-item:focus-visible { background: var(--mya-color-selected); }
-.pos-results .pos-item-name { grid-row: 1; grid-column: 1; font-weight: 500; overflow-wrap: anywhere; }
-.pos-results .pos-item-code { grid-row: 2; grid-column: 1; }
-.pos-results :is(.pos-item-price, .pos-item-stock) { grid-column: 2; text-align: end; }
+.pos-results .pos-item-photo { grid-row: 1 / 3; grid-column: 1; block-size: 2.5rem; }
+.pos-results .pos-item-name { grid-row: 1; grid-column: 2; font-weight: 500; overflow-wrap: anywhere; }
+.pos-results .pos-item-code { grid-row: 2; grid-column: 2; }
+.pos-results :is(.pos-item-price, .pos-item-stock) { grid-column: 3; text-align: end; }
 .pos-results .pos-item-price { grid-row: 1; font-weight: 600; }
 .pos-results > .work-hint { padding: var(--mya-space-3); }
 
@@ -169,3 +176,4 @@ p.pos-result, .pos-result[data-tone="due"] > p:first-child { display: flex; just
 @media (width < 64rem) and (height < 30rem) {
   .pos-submit { position: static; }
 }
+.pos-item-stock > span { white-space: nowrap; }

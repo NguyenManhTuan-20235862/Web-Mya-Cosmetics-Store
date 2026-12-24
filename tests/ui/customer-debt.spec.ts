@@ -24,7 +24,7 @@ test('Admin opens real customer workspace, can collect FIFO, and sees the result
     return route.fulfill({status:201,json:{receiptId:id,voucherId:account,code:'PT001',amountVnd:'10000',allocations:[{invoiceId,amountVnd:'10000'}],unappliedVnd:'0'}});
   });
   await page.goto('/customers');
-  await page.getByRole('button',{name:'KH001'}).click();
+  await page.getByRole('button',{name:'KH001',exact:true}).click();
   const debt=page.getByRole('region',{name:'Công nợ và lịch sử mua trả'});
   await expect(debt).toContainText('Chưa xác nhận số dư đầu kỳ.');
   await expect(debt.getByRole('table',{name:'COD theo vận đơn'})).toContainText('VD001');

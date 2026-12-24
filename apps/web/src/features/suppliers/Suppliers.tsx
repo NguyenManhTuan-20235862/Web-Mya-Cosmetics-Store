@@ -312,7 +312,7 @@ export function Suppliers({ accountId, canManage, canViewReceipts, canViewReturn
           </div> :
           <>
             <div className="work-scroll" tabIndex={0} role="region" aria-label="Bảng nhà cung cấp">
-              <table className="work-table supplier-list">
+              <table className="work-table supplier-list" data-cards="">
                 <thead>
                   <tr>
                     {canManage && <th scope="col" className="work-check"><input type="checkbox"
@@ -324,7 +324,7 @@ export function Suppliers({ accountId, canManage, canViewReceipts, canViewReturn
                   </tr>
                   {debtEnabled && <tr className="work-total">
                     <td colSpan={columns - moneyColumns.length}>Tổng theo bộ lọc <span className="supplier-hint">Chưa đối soát số dư đầu kỳ.</span></td>
-                    {moneyColumns.map(([key]) => <td key={key} className="numeric">{finance.data ? debtMoney(finance.data.totals[key]) : '—'}</td>)}
+                    {moneyColumns.map(([key, label]) => <td key={key} className="numeric" data-label={label}>{finance.data ? debtMoney(finance.data.totals[key]) : '—'}</td>)}
                   </tr>}
                 </thead>
                 <tbody>{items.map(row => {
@@ -350,10 +350,10 @@ export function Suppliers({ accountId, canManage, canViewReceipts, canViewReturn
                           onClick={() => setSelected(open ? '' : row.id)}>
                           {columnValue(row, column)}
                         </button></th>
-                        : <td key={column} className={['code', 'phone', 'createdAt', 'taxCode', 'identityNumber'].includes(column) ? 'work-code' : undefined}>
+                        : <td key={column} className={['code', 'phone', 'createdAt', 'taxCode', 'identityNumber'].includes(column) ? 'work-code' : undefined} data-label={columnLabels[column]}>
                           {columnValue(row, column)}
                         </td>)}
-                      {debtEnabled && moneyColumns.map(([key]) => <td key={key} className="numeric">
+                      {debtEnabled && moneyColumns.map(([key, label]) => <td key={key} className="numeric" data-label={label}>
                         {financeRows.has(row.id) ? debtMoney(financeRows.get(row.id)![key]) : '—'}</td>)}
                     </tr>
                     {open && <tr><td colSpan={columns} className="work-detail-cell">

@@ -27,7 +27,7 @@ test('an address draft retains its opening version across a reconnect', async ({
     }] } });
   });
   await page.goto('/customers');
-  await page.getByRole('button', { name: 'KH001' }).click();
+  await page.getByRole('button', { name: 'KH001', exact: true }).click();
   await page.getByRole('button', { name: 'Sửa địa chỉ Nhà 1' }).click();
   const line = page.getByLabel('Địa chỉ chi tiết');
   await line.fill('Bản nháp');

@@ -93,7 +93,7 @@ for (const [name, path, ready] of [
   ['Khách hàng', '/customers', 'KH000031'],
   ['Nhân viên', '/employees', 'NV000001'],
   ['Sổ quỹ', '/cashbook', 'PT000430'],
-  ['Báo cáo cuối ngày', '/reports', 'Chọn kỳ và lập báo cáo để bắt đầu.'],
+  ['Báo cáo cuối ngày', '/reports', 'Không có dữ liệu thử'],
   ['Thiết lập Đơn hàng', '/settings/orders', 'Phiếu đặt và tồn kho'],
   ['Thiết lập Giao hàng', '/settings/delivery', 'Chế độ bán mặc định'],
   ['Thiết lập Sổ quỹ', '/settings/cashbook', 'Chưa có quỹ.'],

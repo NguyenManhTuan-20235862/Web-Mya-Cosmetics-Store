@@ -40,7 +40,7 @@ test('lập vận đơn, bàn giao, giao thành công rồi mới ghi thu COD v�
   await move('Đang lấy hàng');await move('Đã lấy hàng');await move('Đang giao hàng');await move('Giao thành công');
   await expect(page.getByText(/COD đã xác nhận 0\s*₫/u)).toBeVisible();
   await page.getByRole('link',{name:'Xác nhận COD',exact:true}).click();
-  await page.getByRole('button',{name:new RegExp(code!)}).click();
+  await page.getByRole('button',{name:new RegExp('^'+code+' ')}).click();
   await page.getByLabel('Tài khoản nhận').selectOption({label:'Ngân hàng giao thử'});
   await page.getByLabel('Tham chiếu đối soát').fill('FIXTURE-COD-E2E');
   await page.getByLabel('Tiền thực vào quỹ '+code).fill('30000');

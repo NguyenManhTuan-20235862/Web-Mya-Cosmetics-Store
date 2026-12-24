@@ -192,7 +192,7 @@ export function StocktakeDirectory({ accountId, canCreate, canExport, canManageG
         {query.isPending ? <p className="work-state" role="status">Đang tải phiếu…</p>
           : query.isError ? <WorkRetry onRetry={() => void query.refetch()}>{query.error.message}</WorkRetry> : <>
           <div className="work-scroll" role="region" aria-label="Bảng phiếu kiểm kho" tabIndex={0}>
-            <table className="work-table"><thead><tr>
+            <table className="work-table" data-cards=""><thead><tr>
               {canExport && <th scope="col" className="work-check"><input type="checkbox" aria-label="Chọn các phiếu trên trang" checked={all} disabled={!rows.length}
                 ref={node => { if (node) node.indeterminate = selected.length > 0 && !all; }}
                 onChange={e => setSelection(e.target.checked ? rows.map(row => row.id) : [])} /></th>}
@@ -206,7 +206,7 @@ export function StocktakeDirectory({ accountId, canCreate, canExport, canManageG
                   <td className="work-star"><button type="button" disabled={!favorites.data || mark.isPending}
                     aria-pressed={marks.has(row.id)} aria-label={(marks.has(row.id) ? 'Bỏ đánh dấu ' : 'Đánh dấu ') + row.code}
                     onClick={() => mark.mutate({ id: row.id, starred: !marks.has(row.id) })}>{marks.has(row.id) ? '★' : '☆'}</button></td>
-                  {fixedColumns.map(column => <td key={column} className={columnClass(column)}>{column === 'code'
+                  {fixedColumns.map(column => <td key={column} className={columnClass(column)} data-label={column === 'code' ? undefined : stocktakeColumnLabels[column]}>{column === 'code'
                     ? <Link className="stocktake-code" to={link(row.id)} aria-expanded={target === row.id}>{row.code}</Link>
                     : column === 'createdAt' ? <time dateTime={row.createdAt}>{stocktakeDate.format(new Date(row.createdAt))}</time>
                     : column === 'status' ? <span className={'stocktake-status ' + row.status}>{stocktakeStatus[row.status]}</span>

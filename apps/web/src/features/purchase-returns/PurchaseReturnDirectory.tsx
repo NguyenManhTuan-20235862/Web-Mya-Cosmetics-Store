@@ -246,7 +246,7 @@ export function PurchaseReturnDirectory(access: ReturnAccess) {
         {typing || data.isPending ? <p className="work-state" role="status">Đang tải danh sách…</p>
           : data.error ? <WorkRetry onRetry={() => void data.refetch()}>{data.error.message}</WorkRetry> : <>
             <div className="work-scroll" tabIndex={0} role="region" aria-label="Bảng phiếu trả">
-              <table className="work-table"><thead><tr>
+              <table className="work-table" data-cards=""><thead><tr>
                 {access.admin && <th scope="col" className="work-check"><input type="checkbox" checked={allMarked} disabled={!rows.length} aria-label="Chọn các phiếu trên trang"
                   ref={node => { if (node) node.indeterminate = someMarked && !allMarked; }}
                   onChange={() => mark(rows.map(row => row.id), !allMarked)} /></th>}
@@ -265,7 +265,7 @@ export function PurchaseReturnDirectory(access: ReturnAccess) {
                       aria-label={column === 'code' ? undefined : 'Xem ' + row.code} aria-expanded={open === row.id}
                       aria-controls={open === row.id ? uid + row.id : undefined}
                       onClick={() => apply({ return: open === row.id ? '' : row.id }, false)}>{value(row, column)}</button>
-                  </th> : <td key={column} className={columnClass(column)}>{value(row, column)}</td>)}
+                  </th> : <td key={column} className={columnClass(column)} data-label={returnColumnLabels[column]}>{value(row, column)}</td>)}
                 </tr>
                 {open === row.id && <tr><td className="work-detail-cell" colSpan={columns.length + Number(access.admin) + 1}>
                   <ReturnDetails id={row.id} access={access} sectionId={uid + row.id} refresh={refresh} />

@@ -33,7 +33,7 @@ test('authorized Staff can filter, recover from error, page and open a private p
   await expect(page.getByRole('alert')).toContainText('Không tải được');
   await page.getByRole('button', { name: 'Thử lại' }).click();
   await expect(page).toHaveURL(/\/customers$/);
-  const toggle = page.getByRole('button', { name: 'KH001' });
+  const toggle = page.getByRole('button', { name: 'KH001', exact: true });
   await toggle.focus();
   await page.keyboard.press('Enter');
   await expect(toggle).toHaveAttribute('aria-expanded', 'true');
@@ -65,7 +65,7 @@ test('profile editors without address rights cannot fill a missing mandatory add
   await page.route('**/api/v1/customers/*/addresses', route => route.fulfill({ json: { items: [], version: 1 } }));
   await page.route('**/api/v1/customer-form-policy', route => route.fulfill({ json: { required: ['profileAddress'], version: 1 } }));
   await page.goto('/customers');
-  await page.getByRole('button', { name: 'KH001' }).click();
+  await page.getByRole('button', { name: 'KH001', exact: true }).click();
   await page.getByRole('button', { name: 'Sửa hồ sơ' }).click();
   const form = page.getByRole('dialog');
   await expect(form.getByRole('alert')).toContainText('quyền quản lý địa chỉ');
@@ -94,7 +94,7 @@ test('the real Admin workspace fits phone, tablet and desktop and links to custo
   } }));
   await page.route('**/api/v1/settings/customers', route => route.fulfill({ json: { required: [], version: 1 } }));
   await page.goto('/customers');
-  await expect(page.getByRole('button', { name: 'KH001' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'KH001', exact: true })).toBeVisible();
   for (const width of [390, 768, 1440]) {
     await page.setViewportSize({ width, height: 840 });
     expect(await page.locator('html').evaluate(documentRoot => documentRoot.scrollWidth)).toBeLessThanOrEqual(width);

@@ -12,6 +12,8 @@ test('Admin audit navigates live list, opens one detail, filters and preserves c
  await page.getByRole('button',{name:'Staff',exact:true}).click();await expect(page.getByText('1000 → 2000')).toHaveCount(0);
  await page.getByRole('button',{name:'Lọc',exact:true}).click();await page.getByLabel('Tìm kiếm').fill('SP001');await page.getByRole('button',{name:'Áp dụng'}).click();
  await expect.poll(()=>calls.at(-1)).toContain('q=SP001');
+ await page.locator('summary').filter({hasText:/^Nhân viên$/u}).click();await page.getByRole('checkbox',{name:'Admin',exact:true}).check();await page.getByRole('button',{name:'Áp dụng'}).click();
+ await expect.poll(()=>new URL(calls.at(-1)!).searchParams.getAll('actor')).toEqual([id]);
  await page.getByText('Tùy chỉnh cột',{exact:true}).click();await page.getByRole('checkbox',{name:'Thao tác'}).click();await expect.poll(()=>columns).toContain('action');await expect(page.getByRole('checkbox',{name:'Thao tác'})).toBeChecked();
  await expect(page.getByRole('button',{name:/Xuất/})).toHaveCount(0);
 });
