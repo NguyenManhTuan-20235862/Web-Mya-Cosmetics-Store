@@ -48,3 +48,9 @@ pnpm --filter @mya/server exec node --import tsx ../../tests/fixtures/run-stage-
 ~~~
 
 Fixture dựng PostgreSQL, Keycloak dùng PostgreSQL và RustFS Docker mới theo nhãn `mya.fixture=stage164backup`, volume tạm chưa bao giờ dùng thật và port ngẫu nhiên loopback. Tạo nghiệp vụ bằng seeder dùng thử đã có, ảnh qua module upload thật. Khóa/password ngẫu nhiên từng lần. Kiểm backup và restore, khóa sai/file sửa bị chặn trước khi tạo đích, tạo lại trùng tên và trùng bucket bị từ chối, DB/object nguồn không bị ghi đè, đọc lại ảnh và đăng nhập Keycloak phục hồi. Cấu hình/khóa/archive tạm riêng được dọn sau khi chạy.
+
+## Bằng chứng local 24/12/2026
+
+- `node --check scripts/store-backup.mjs`, `node --check tests/fixtures/run-stage-164-backup.mjs`: đạt. Unit `stage-164-backup-crypto.test.mjs`: 2/2 đạt (xác thực AES-GCM, sai khóa, sửa dữ liệu/tên phần/ID, object rỗng; retention chỉ xóa archive hết hạn được xác thực, giữ archive khác khóa, file dư và `.partial`).
+- Diễn tập bằng lệnh ở trên kết thúc exit 0: PostgreSQL thật, Keycloak chạy thật và RustFS thật trên fixture mới, dữ liệu dùng thử với 3 SKU; 123 bảng Store và 101 bảng Keycloak; số dòng và fingerprint mọi bảng, số SKU/tồn/các nguồn công nợ/quỹ khớp, 1 ảnh byte-for-byte. Khôi phục Keycloak đăng nhập quản trị thành công và ID hai tài khoản mẫu khớp. Đọc ảnh qua module Store thật, nguồn nguyên vẹn. Từ chối sửa ciphertext, sai khóa, chạy lại đích đã có, bucket đích đã tồn tại.
+- Backup 3,70 giây; restore và đối chiếu 8,52 giây; từ bắt đầu restore qua kiểm tra từ chối trùng đích, đọc ảnh, khởi động Keycloak và đăng nhập 56,29 giây; cả buổi diễn tập từ bắt đầu backup (kể cả các ca từ chối) 61,59 giây. Đạt dưới 30 phút với fixture mẫu trên máy local đang có tải reseed benchmark, không suy ra RTO server hay dữ liệu thật. Chưa triển khai lịch server/WAL, SLA lưu trữ, bộ dữ liệu nhập thật hoặc thử trên staging; chặng 161 kiểm lại với hạ tầng và dữ liệu được duyệt.
