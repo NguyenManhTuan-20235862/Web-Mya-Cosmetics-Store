@@ -8,7 +8,7 @@ import {setTimeout as sleep} from 'node:timers/promises';
 const url=new URL(process.env.TEST_DATABASE_URL);
 if(url.hostname!=='127.0.0.1'||url.pathname!=='/mya_delivery_browser_test')throw Error('Only the delivery browser fixture is allowed');
 const env={...process.env,...parseEnv(readFileSync('.env.example','utf8')),DATABASE_URL:url.href,APP_ORIGIN:'http://localhost:5195',
-  API_HOST:'127.0.0.1',PORT:'3095',NODE_ENV:'test',LOCAL_POS_FIXTURE:'1',ENABLED_MODULES:'goods,stocktake,sales,reports',MYA_DELIVERY_E2E_SESSION:randomUUID()};
+  API_HOST:'127.0.0.1',PORT:'3095',NODE_ENV:'test',LOCAL_POS_FIXTURE:'1',ENABLED_MODULES:'goods,stocktake,sales,reports',MYA_DELIVERY_E2E_SESSION:randomUUID(),MYA_DELIVERY_E2E_STAFF_SESSION:randomUUID()};
 const start=(cwd,args,stdio='inherit')=>spawn(process.execPath,args,{cwd,env,stdio,windowsHide:true});
 const finish=p=>new Promise((resolve,reject)=>{p.on('error',reject);p.on('exit',code=>resolve(code??1));});
 if(await finish(start('apps/server',['--import','tsx','src/bootstrap/migrate.ts'],'ignore')))throw Error('Fixture migration failed');
@@ -18,6 +18,10 @@ try{
  const {rows:[actor]}=await db.query("insert into users(issuer,subject,display_name,role) values('fixture','delivery','Admin giao hàng','ADMIN') returning id");
  await db.query("insert into sessions(token_hash,user_id,expires_at) values($1,$2,now()+interval '20 minutes')",
   [createHash('sha256').update(env.MYA_DELIVERY_E2E_SESSION).digest('hex'),actor.id]);
+ const {rows:[staff]}=await db.query("insert into users(issuer,subject,display_name,role) values('fixture','delivery-staff','Staff giao hàng','STAFF') returning id");
+ env.MYA_DELIVERY_E2E_STAFF_ID=staff.id;
+ await db.query("insert into sessions(token_hash,user_id,expires_at) values($1,$2,now()+interval '20 minutes')",
+  [createHash('sha256').update(env.MYA_DELIVERY_E2E_STAFF_SESSION).digest('hex'),staff.id]);
  const {rows:[warehouse]}=await db.query("insert into warehouses(code,name) values('DEL-UI','Kho giao thử') returning id");
  await db.query("insert into cashbook_cash_accounts(kind,name,bank_code,bank_number,holder) values('BANK','Ngân hàng giao thử','VCB','0001234','Fixture')");
  const {rows:[unit]}=await db.query("insert into units(name,normalized_name) values('Hộp','hộp') returning id");
