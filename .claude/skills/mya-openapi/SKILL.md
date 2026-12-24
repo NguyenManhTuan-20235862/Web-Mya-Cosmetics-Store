@@ -1,9 +1,11 @@
 ---
 name: mya-openapi
-description: Cập nhật hoặc rà soát Swagger, hợp đồng REST và client TypeScript sinh từ OpenAPI của dự án Mya.
+description: "Đổi hoặc rà soát hợp đồng REST của Mya Store trong docs/openapi.yaml, sinh lại client TypeScript, kiểm Swagger."
 ---
 
-1. Đọc `docs/swagger.md` và `docs/openapi.yaml`. Kiểm tra đường dẫn và response thực tế trong `apps/server/src/bootstrap/controller.ts`, validator trong module và caller trong `apps/web`.
-2. Xác nhận session, Origin và vai trò, trạng thái lỗi, nullable và trường bắt buộc. Mô tả chính xác dữ liệu PDF dạng nhị phân và chuỗi tiền VND. Giữ endpoint roadmap ở tài liệu kế hoạch đến khi có backend tương ứng.
-3. Với thay đổi hợp đồng được phép, cập nhật file OpenAPI rồi chạy `pnpm api:generate`. Kiểm tra diff client và typecheck caller. Với tài liệu hướng dẫn thuần Markdown, giữ spec và client hiện hành khớp nhau.
-4. Xem Swagger UI cục bộ bằng config tài liệu trong repo. Giữ Try it out và validator online tắt cho bản tra cứu. Dùng test ứng dụng để xác nhận endpoint có session hoặc thay đổi trạng thái.
+1. Đối chiếu hợp đồng với code: đường dẫn và mã trả về ở `apps/server/src/bootstrap/controllers/`, kiểu đầu vào (Zod) và dữ liệu trả về ở `apps/server/src/modules/`, nơi gọi ở `apps/web/src/features`.
+2. Sửa `docs/openapi.yaml`. File viết theo kiểu JSON và rất lớn: tìm theo đường dẫn hoặc tên schema rồi sửa đúng chỗ, không định dạng lại cả file.
+3. Ghi đủ: quyền cần có, Origin cho lệnh ghi, các mã lỗi, trường bắt buộc, trường có thể `null` và lý do, tiền dạng chuỗi, tệp nhị phân.
+4. Chạy lần lượt `pnpm api:generate`, xem diff `generated.ts`, `pnpm typecheck`.
+5. Endpoint mới: thêm vào test ma trận quyền `tests/integration/stage-145-security.test.ts` và cập nhật bảng quyền trong `docs/swagger.md`.
+6. Không đưa endpoint chưa có code vào hợp đồng. Xem thử bằng Swagger cục bộ theo `docs/swagger.md`; giữ Try it out tắt.

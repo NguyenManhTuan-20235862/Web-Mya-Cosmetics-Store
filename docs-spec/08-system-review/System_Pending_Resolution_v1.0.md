@@ -22,7 +22,7 @@ Xét lần lượt, gặp trường hợp nào thì dừng ở đó.
 | 3 | Mục ở trang Thiết lập | Theo bảng của [ADR 0015](../../docs/adr/0015-settings-pending-disposition.md). |
 | 4 | Thuộc Q1–Q7 (mục 4) | Theo DEC-PND-001–007 ([ADR 0018](../../docs/adr/0018-pending-resolution.md)). |
 | 5 | Thao tác, cột, bộ lọc hay luồng nghiệp vụ chưa có quyết định và không thuộc mục 4 | **Ẩn ở go-live**: không có trên UI, không có endpoint (ADR 0006). |
-| 6 | Chỉ thiếu ảnh, chi tiết giao diện, validation, xử lý xung đột, phân trang, responsive hoặc chi tiết kỹ thuật | Agent tự quyết theo mẫu dùng chung (DEC-SET-001) và rule 05–14; ghi lựa chọn trong mô tả PR. Áp dụng các mặc định ở mục 3. |
+| 6 | Chỉ thiếu ảnh, chi tiết giao diện, validation, xử lý xung đột, phân trang, responsive hoặc chi tiết kỹ thuật | Agent tự quyết theo mẫu dùng chung (DEC-SET-001) và rule theo phần code trong `AGENTS.md`; ghi lựa chọn trong mô tả PR. Áp dụng các mặc định ở mục 3. |
 
 ## 2. Chủ đề đã có quyết định
 

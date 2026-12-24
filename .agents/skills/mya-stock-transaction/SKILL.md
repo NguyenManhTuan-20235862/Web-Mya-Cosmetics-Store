@@ -1,22 +1,26 @@
 ---
 name: mya-stock-transaction
-description: Triển khai hoặc rà soát transaction kho của Mya (nhập, trả hàng nhập, kiểm kho, xuất bán, chuyển hoàn, trả hàng bán, tồn đầu kỳ), giá vốn bình quân, đơn vị quy đổi và thẻ kho.
+description: "Triển khai hoặc rà soát ghi kho của Mya Store: nhập hàng, trả hàng nhập, kiểm kho, xuất bán, giao hàng, chuyển hoàn, trả hàng bán, tồn đầu kỳ, giá vốn, đơn vị quy đổi, thẻ kho."
 ---
 
-1. Đọc ADR 0003, 0005, 0007, 0009, 0010, 0014, 0018 (không lùi ngày chứng từ) và `docs-spec/04-business-rules/inventory-rules.md`, `stocktake-rules.md`. Xem migration hiện tại, `apps/server/src/modules/inventory/receive.ts` và `apps/server/src/modules/receiving/receipts.ts`. Trong `docs/inventory-system-architecture.md`, chỉ dùng phần khóa và transaction; mô hình giữ hàng `reserved` ở đó đã bị thay thế.
-2. Quy tắc nghiệp vụ đã chốt:
-   - **Không giữ hàng:** phiếu đặt không đổi tồn.
-   - **Xuất bán:** cấm xuất vượt tồn (SFB-01). Hóa đơn giao hàng xuất kho một lần tại "Đã lấy hàng". Bán tại quầy xuất ngay khi ghi nhận.
-   - **Tồn âm:** chỉ chứng từ tồn đầu kỳ được tạo; SKU có tồn ≤ 0 không xuất được.
-   - **Đơn vị:** tồn ghi theo đơn vị cơ bản, số nguyên. Dòng chứng từ lưu `unit_id`, `unit_factor` snapshot và lượng quy đổi.
-   - **Giá vốn** (ADR 0010):
-     - Nhập khi tồn trước > 0: tính WAC.
-     - Nhập khi tồn trước ≤ 0: giá vốn = giá nhập.
-     - Xuất và kiểm kho tăng: không đổi giá vốn.
-     - Trả hàng bán và chuyển hoàn: nhập theo giá vốn lúc xuất.
-     - Kiểu dữ liệu `numeric(18,6)`.
-     - Biến động lưu `unit_cost` và `avg_cost_after`.
-   - **Chứng từ đã hoàn thành có tác động kho không hủy:** sửa bằng chứng từ ngược (ADR 0014).
-3. Tách nháp khỏi bút toán kho. Khi hoàn thành, dùng một transaction cho kiểm trạng thái, sinh mã (bộ đếm, ADR 0009), cập nhật số dư, giá vốn, thẻ kho, audit, phiếu tiền liên quan và outbox cho Origin. Khóa phiếu trước, sau đó khóa số dư theo thứ tự SKU ổn định.
-4. Gọi lại cùng phiếu hoặc cùng idempotency key phải trả kết quả đã ghi. Giữ ràng buộc ở DB, không dựa vào việc vô hiệu nút trên UI. Bất kỳ bước nào lỗi thì tồn, giá vốn và trạng thái chứng từ phải nhất quán sau rollback.
-5. Dùng PostgreSQL thử riêng (`_test`) để chứng minh tranh chấp, retry, rollback và ba ví dụ giá vốn trong ADR 0010. Kịch bản gốc ở `tests/integration/receiving.test.ts`.
+1. **Đọc:** ADR 0019 (sổ kho), 0010 (giá vốn), 0007 (đơn vị), 0014 (hủy), 0018 (không lùi ngày), và `docs-spec/04-business-rules/inventory-rules.md`, `stocktake-rules.md`.
+2. **Code:** mọi biến động đi qua `postStock` trong `apps/server/src/modules/inventory/post.ts`. Xem cách gọi mẫu ở `receiving/receipt-workspace-post.ts`, `stocktake/finalize.ts`, `sales/return-post.ts`, `delivery/workflow.ts`.
+3. **Khi nào ghi kho:**
+
+   | Nguồn | Thời điểm | Giá vốn |
+   |---|---|---|
+   | Nhập hàng | Hoàn thành phiếu | Tính lại bình quân; tồn trước ≤ 0 thì lấy giá nhập |
+   | Bán tại quầy | Ghi nhận hóa đơn | Xuất theo giá vốn hiện hành |
+   | Giao hàng | Vận đơn "Đã lấy hàng" | Xuất theo giá vốn hiện hành |
+   | Chuyển hoàn, trả hàng bán | Xác nhận nhận lại | Nhập theo giá vốn lúc xuất, chỉ hàng còn bán được |
+   | Trả hàng nhập | Hoàn thành phiếu | Xuất theo giá vốn hiện hành; tiền NCC hoàn tính riêng |
+   | Kiểm kho | Cân bằng | Không đổi giá vốn bình quân |
+
+4. **Quy tắc:**
+   - Phiếu đặt và nháp không đổi tồn. Cấm xuất vượt tồn; thiếu một dòng thì từ chối cả phiếu.
+   - Tồn âm chỉ có từ chứng từ đầu kỳ.
+   - Tồn ghi theo đơn vị cơ bản. Dòng chứng từ lưu đơn vị, hệ số và lượng quy đổi tại thời điểm lập.
+   - Kiểm kho so phiên bản của mọi dòng; tồn đã đổi thì yêu cầu kiểm lại.
+   - Chứng từ đã ghi kho không hủy, chỉnh bằng chứng từ ngược.
+5. **Một transaction** gồm: khóa chứng từ, kiểm trạng thái, sinh mã, ghi kho, phiếu tiền liên quan, audit, sự kiện cho Origin.
+6. **Test trên PostgreSQL `_test`:** gửi lặp, hai người xuất cùng lúc, lỗi giữa chừng thì hoàn tác hết, ba ví dụ giá vốn trong ADR 0010. Mẫu ở `tests/integration/receiving.test.ts`.

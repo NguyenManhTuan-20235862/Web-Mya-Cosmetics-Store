@@ -2,10 +2,6 @@
 
 # Claude Code
 
-Khởi chạy từ gốc repo. Quy tắc theo đường dẫn nằm trong `.claude/rules/`. Dùng skill theo luồng:
-
-- `/mya-inventory-ui`: màn hình nghiệp vụ.
-- `/mya-stock-transaction`: kho, giá vốn.
-- `/mya-sales-order`: đơn, POS, thanh toán, Sổ quỹ, hủy.
-- `/mya-origin-integration`: tích hợp website Origin.
-- `/mya-openapi`: hợp đồng API.
+- Rule trong `.claude/rules/` tự nạp khi đọc file khớp `paths`.
+- Trước khi làm, gọi skill `mya-*` khớp với việc (bảng ở AGENTS.md). Việc chạm nhiều phần thì gọi nhiều skill.
+- Máy Windows: lệnh trong tài liệu viết cho PowerShell, CI chạy bash trên Linux.
