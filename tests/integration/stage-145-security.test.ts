@@ -34,11 +34,11 @@ beforeAll(async()=>{
   if(u.hostname!=='127.0.0.1'||!u.pathname.endsWith('_test'))throw Error('Only isolated test DB');
   root=makeDb(u.href);await root.schema.createSchema(schema).execute();
   u.searchParams.set('options','-csearch_path='+schema);db=makeDb(u.href);await migrate(db,schema);
-  const config:Config={NODE_ENV:'test',LOCAL_POS_FIXTURE:'1',APP_ORIGIN:origin,API_HOST:'127.0.0.1',PORT:3000,DATABASE_URL:u.href,
+  const config:Config={NODE_ENV:'test',ENABLED_MODULES:'goods,stocktake,sales,reports,origin',LOCAL_POS_FIXTURE:'1',APP_ORIGIN:origin,API_HOST:'127.0.0.1',PORT:3000,DATABASE_URL:u.href,
     OIDC_ISSUER:origin,OIDC_CLIENT_ID:'fixture',OIDC_CLIENT_SECRET:'fixture',S3_REGION:'us-east-1',S3_BUCKET:'sec145-test',PINO_LEVEL:'silent',WORKER_CONCURRENCY:1};
   storage=new Storage(config);
   dev=await createApp(config,db,storage);
-  prod=await createApp({...config,NODE_ENV:'production',APP_ORIGIN:'https://store.invalid',OIDC_ISSUER:'https://id.invalid'},db,storage);
+  prod=await createApp({...config,NODE_ENV:'production',ENABLED_MODULES:'',APP_ORIGIN:'https://store.invalid',OIDC_ISSUER:'https://id.invalid'},db,storage);
   for(const [app,registered] of [[dev,devRegistered],[prod,prodRegistered]] as const){
     app.getHttpAdapter().getInstance().addHook('onRoute',(r:{method:string;url:string})=>{if(r.method!=='HEAD')registered.push(r.method+' '+r.url);});
     await app.init();
@@ -147,7 +147,7 @@ it('OIDC login emits S256, hashed state, nonce and bounded flow; callback reject
   let oidcApp:App|undefined;
   const secureOrigin='https://store.invalid';
   try{
-    oidcApp=await createApp({NODE_ENV:'test',APP_ORIGIN:secureOrigin,API_HOST:'127.0.0.1',PORT:3000,DATABASE_URL:process.env.TEST_DATABASE_URL!,
+    oidcApp=await createApp({NODE_ENV:'test',ENABLED_MODULES:'goods,stocktake,sales,reports,origin',APP_ORIGIN:secureOrigin,API_HOST:'127.0.0.1',PORT:3000,DATABASE_URL:process.env.TEST_DATABASE_URL!,
       OIDC_ISSUER:issuer,OIDC_CLIENT_ID:'fixture',OIDC_CLIENT_SECRET:'fixture',S3_REGION:'us-east-1',S3_BUCKET:'sec145-test',PINO_LEVEL:'silent',WORKER_CONCURRENCY:1},db,storage);
     await oidcApp.init();
     const started=await oidcApp.inject({method:'GET',url:'/auth/login'});

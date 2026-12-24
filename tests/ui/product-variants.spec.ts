@@ -10,7 +10,7 @@ const box = { id: 'c8850f21-4262-4e2c-9add-de9a32baee2b', name: 'Hộp', skuCoun
 async function openVariantForm(page: Page) {
   await mockCatalogSettings(page);
   await page.route('**/api/v1/session', route => route.fulfill({
-    json: { id: 'product-variant-tester', role: 'ADMIN', displayName: 'Tài khoản thử' },
+    json: {enabledModules:['goods','stocktake'], id: 'product-variant-tester', role: 'ADMIN', displayName: 'Tài khoản thử' },
   }));
   await page.route('**/api/v1/units', route => route.fulfill({ json: [bottle, box] }));
   await page.route('**/api/v1/product-attributes', route => route.fulfill({ json: [color, size] }));
@@ -114,6 +114,7 @@ test('keeps the variant table scrollable on narrow screens and returns focus to 
   await expect(discard.getByRole('button', { name: 'Tiếp tục chỉnh sửa' })).toBeFocused();
   await discard.getByRole('button', { name: 'Tiếp tục chỉnh sửa' }).click();
   await expect(matrix).toBeFocused();
+  await expect(dialog).toHaveCSS('pointer-events', 'auto');
   await page.keyboard.press('Escape');
   await discard.getByRole('button', { name: 'Bỏ nháp' }).click();
   await expect(dialog).toHaveCount(0);

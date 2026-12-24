@@ -7,7 +7,7 @@ test('delivered shipment returns verified net goods then explicitly confirms a s
  let returned=false,paid=false,settled=false;
  await page.route('**/api/v1/print-documents/source/**',r=>r.fulfill({json:r.request().url().includes('/DELIVERY_SALES_RETURN/')?
    [{id:paid?account:ret,format:'A4',status:'READY',sourceVersion:paid?2:1},{id:paid?receipt:line,format:'K80',status:'READY',sourceVersion:paid?2:1}]:[]}));
- await page.route('**/api/v1/session',r=>r.fulfill({json:{id:'admin',displayName:'Admin',role:'ADMIN',permissions:[],cashbookWorkspace:true}}));
+ await page.route('**/api/v1/session',r=>r.fulfill({json:{enabledModules:['goods','stocktake','sales','reports'],id:'admin',displayName:'Admin',role:'ADMIN',permissions:[],cashbookWorkspace:true}}));
  await page.route('**/api/v1/shipments?*',r=>r.fulfill({json:{items:[h],total:1,page:1,pageSize:20}}));
  await page.route('**/api/v1/shipments/'+id,r=>r.fulfill({json:{...h,recipient:'Fixture',phone:'0911111111',address:'Fixture',customerName:'Khách thử',warehouseId:id,expectedAt:null,totalVnd:'60000',shippingVnd:'0',codVnd:'60000',codReceivedVnd:'50000',codRemainingVnd:'10000',carrierShortfallVnd:settled?'10000':'0',carrierDebtVnd:settled?'10000':'0',lines:[],events:[],returnItems:[],assignmentHistory:[],assigneeId:null,assigneeName:null,assignable:false,payments:[],prepaidVnd:'0',depositVnd:'0',allowed:[],cancellable:false}}));
  const result={id:ret,code:'TH000100',kind:'CUSTOMER_RETURN',returnValueVnd:'30000',debtOffsetVnd:'0',refundDueVnd:'30000'};

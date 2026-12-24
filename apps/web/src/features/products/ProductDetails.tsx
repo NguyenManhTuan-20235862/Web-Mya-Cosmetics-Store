@@ -146,18 +146,18 @@ export function ProductDetails({
               {canWrite && product.active !== false && catalog.update && (
                 <ProductEditDialog canEditPrice={canEditPrice} canSeeSalePrice={canSeeSalePrice} product={product} showInfo canSeeSuppliers={canSeeSuppliers} save={catalog.update} onRemoved={focusResults} />
               )}
-              {import.meta.env.DEV && trialGoodsActions && isGrouped && canWrite && product.active !== false
+              {trialGoodsActions && isGrouped && canWrite && product.active !== false
                 && <ProductGroupEdit productId={product.id} />}
               {canCopy && (
                 <button type="button" className="button secondary"
                   onClick={event => onCopyRequested({ kind: 'single', id: product.id }, event.currentTarget)}>Sao chép</button>
               )}
               {!isGrouped && addRelated}
-              {import.meta.env.DEV && trialGoodsActions && canWrite && (product.active!==false || canSeeInactive) &&
+              {trialGoodsActions && canWrite && (product.active!==false || canSeeInactive) &&
                 <div className="product-business-actions"><ProductBusinessStatus scope="sku" id={product.id}
                   label={product.sku + ' · ' + product.name} active={product.active===false}
                   onSaved={onBusinessStatusSaved} focusResults={focusResults} /></div>}
-              {import.meta.env.DEV && trialGoodsActions && canDelete &&
+              {trialGoodsActions && canDelete &&
                 <ProductDeleteAction id={product.id} onDeleted={onProductDeleted} focusResults={focusResults} />}
             </div>}
           </>

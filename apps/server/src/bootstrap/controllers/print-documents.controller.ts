@@ -17,7 +17,7 @@ export class PrintDocumentsController {
   constructor(@Inject(DB) private readonly db:Kysely<Schema>,@Inject(AUTH) private readonly auth:Auth,
     @Inject(STORAGE) private readonly storage:Storage,@Inject(LOCAL_BOOKING_POS) private readonly localBookingPos:boolean) {}
   private async authorize(req:FastifyRequest) {
-    if(!this.localBookingPos)throw new Problem(404,'PRINT_DISABLED','Mẫu in thử chưa được bật.');
+    if(!this.localBookingPos)throw new Problem(404,'PRINT_DISABLED','Mẫu in chưa được bật.');
     const actor=await this.auth.require(req);
     requirePermissions(actor,'invoice.view','product.view','product.saleprice.view','customer.view','finance.revenue.view','invoice.print');
     return actor;

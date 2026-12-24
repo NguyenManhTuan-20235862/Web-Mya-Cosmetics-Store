@@ -32,7 +32,7 @@ export function reportHtml(s:ReportSnapshot) {
     body{font:12px 'Noto Sans',Arial,sans-serif;color:#24272b}table{border-collapse:collapse;width:100%}
     th,td{border:1px solid #999;padding:5px;text-align:left;overflow-wrap:anywhere}
     thead{display:table-header-group}tr{break-inside:avoid}
-    </style><h1>Mya Cosmetics · ${e(reportLabels[s.filters.report])}</h1><p>${s.coverage==='SYNTHETIC'?'Dữ liệu giả lập':'Chứng từ môi trường thử'} · ${e(period)}${s.filters.sku?' · SKU: '+e(s.filters.sku):''} · Lập lúc ${e(printTime(s.asOf))} (giờ VN)</p>
+    </style><h1>Mya Cosmetics · ${e(reportLabels[s.filters.report])}</h1><p>${s.coverage==='SYNTHETIC'?'Dữ liệu giả lập':'Chứng từ đã ghi nhận'} · ${e(period)}${s.filters.sku?' · SKU: '+e(s.filters.sku):''} · Lập lúc ${e(printTime(s.asOf))} (giờ VN)</p>
     ${filterDetails(s).map(([k,v])=>'<p>'+e(k)+': '+e(v)+'</p>').join('')}<table><thead><tr><th>Mã</th><th>Diễn giải</th><th>Thời điểm</th>${hasMoney(s)?'<th>'+e(amountColumn(s))+'</th>':''}${valueColumns(s).map(c=>'<th>'+e(c.label)+'</th>').join('')}</tr></thead>
     <tbody>${s.rows.map(row=>'<tr><td>'+e(row.code)+'</td><td>'+e(row.label)+'</td><td>'+e(printTime(row.at))+'</td>'+(hasMoney(s)?'<td>'+e(money(row.amountVnd))+'</td>':'')+
       valueColumns(s).map((c,i)=>'<td>'+e(c.money?money(row.values?.[i]??null):row.values?.[i]??'N/A')+'</td>').join('')+'</tr>').join('')}</tbody></table>
@@ -55,7 +55,7 @@ export async function renderReportOutput(s:ReportSnapshot,{format,orientation}:z
     ...s.rows.map(r=>[r.code,r.label,new Date(r.at),...(monetary?[cell(r.amountVnd)]:[]),
       ...extra.map((col,i)=>(col.money||col.numeric)?cell(r.values?.[i]??null):r.values?.[i]??'N/A')]),
     ['Tổng',s.rows.length+' dòng',null,...(monetary?[cell(s.totalVnd)]:[])],
-    [s.coverage==='SYNTHETIC'?'Dữ liệu giả lập':'Chứng từ môi trường thử',s.filters.from+' – '+s.filters.to+(s.filters.fromTime?' · '+s.filters.fromTime+'–'+s.filters.untilTime:''),new Date(s.asOf)],
+    [s.coverage==='SYNTHETIC'?'Dữ liệu giả lập':'Chứng từ đã ghi nhận',s.filters.from+' – '+s.filters.to+(s.filters.fromTime?' · '+s.filters.fromTime+'–'+s.filters.untilTime:''),new Date(s.asOf)],
     ...(s.filters.sku?[['SKU lọc',s.filters.sku]]:[]),...filterDetails(s),
     ...(s.projection?.stats??[]).map(x=>[x.label,x.value]),
     ...(s.projection?.notes??[]).map(note=>['Ghi chú',note]),

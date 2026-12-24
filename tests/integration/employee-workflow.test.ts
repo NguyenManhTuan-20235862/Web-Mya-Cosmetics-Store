@@ -46,7 +46,7 @@ beforeAll(async()=>{
     {display_name:'Đỗ Hội %',user_id:null,phone:'0900123456',email:'staff-fixture@example.test'},
     {display_name:'Đỗ Hoa',user_id:null,active:false},
   ]).execute();
-  const config:Config={NODE_ENV:'test',APP_ORIGIN:origin,API_HOST:'127.0.0.1',PORT:3092,DATABASE_URL:url.href,OIDC_ISSUER:issuer,
+  const config:Config={NODE_ENV:'test',ENABLED_MODULES:'goods,stocktake,sales,reports',APP_ORIGIN:origin,API_HOST:'127.0.0.1',PORT:3092,DATABASE_URL:url.href,OIDC_ISSUER:issuer,
     OIDC_CLIENT_ID:'fixture-client',OIDC_CLIENT_SECRET:'fixture-local-only',S3_REGION:'us-east-1',S3_BUCKET:'fixture-employee',
     PINO_LEVEL:'silent',WORKER_CONCURRENCY:1};
   storage=new Storage(config);

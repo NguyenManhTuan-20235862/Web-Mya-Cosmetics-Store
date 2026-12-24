@@ -37,7 +37,7 @@ beforeAll(async()=>{
   url.searchParams.set('options','-csearch_path='+schema);
   db=makeDb(url.href);await migrate(db,schema);
   await db.transaction().execute(async trx=>{await reversalDown(trx);await refundSourcesDown(trx);await debtDown(trx);await debtUp(trx);await refundSourcesUp(trx);await reversalUp(trx);});
-  cfg={NODE_ENV:'test',LOCAL_POS_FIXTURE:'1',APP_ORIGIN:origin,API_HOST:'127.0.0.1',PORT:3000,DATABASE_URL:url.href,
+  cfg={NODE_ENV:'test',ENABLED_MODULES:'goods,stocktake,sales,reports',LOCAL_POS_FIXTURE:'1',APP_ORIGIN:origin,API_HOST:'127.0.0.1',PORT:3000,DATABASE_URL:url.href,
     OIDC_ISSUER:origin,OIDC_CLIENT_ID:'fixture',OIDC_CLIENT_SECRET:'fixture',S3_REGION:'us-east-1',S3_BUCKET:'pos-test',
     PINO_LEVEL:'silent',WORKER_CONCURRENCY:1};
   storage=new Storage(cfg);app=await createApp(cfg,db,storage);await app.init();
@@ -103,7 +103,7 @@ it('collects FIFO, allows later manual allocation without a second PT, caps rece
   expect(adjustment).toMatchObject({amountVnd:'100',balanceVnd:'100'});
   expect((await call('GET',base)).json()).toMatchObject({ledgerBalanceVnd:'100',receivableVnd:'0',openingVerified:false});
   expect(await stock()).toBe(before);
-  const off=await createApp({...cfg,LOCAL_POS_FIXTURE:undefined},db,storage);
+  const off=await createApp({...cfg,LOCAL_POS_FIXTURE:undefined,ENABLED_MODULES:''},db,storage);
   try{await off.init();expect((await off.inject({url:'/api/v1'+base,headers:{cookie:admin}})).statusCode).toBe(404);}
   finally{await off.close();}
 });

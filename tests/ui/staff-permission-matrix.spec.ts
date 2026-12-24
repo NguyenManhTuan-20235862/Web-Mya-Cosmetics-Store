@@ -2,8 +2,8 @@ import { randomUUID } from 'node:crypto';
 import { expect, test } from '@playwright/test';
 import { mockFlatProductCatalog } from './product-catalog-fixture.js';
 
-const owner = { id: randomUUID(), displayName: 'Chủ shop', role: 'ADMIN', isSelf: true, active: true, employee: null };
-const staff = { id: randomUUID(), displayName: 'Staff thử', role: 'STAFF', isSelf: false,
+const owner = {enabledModules:['goods','stocktake'], id: randomUUID(), displayName: 'Chủ shop', role: 'ADMIN', isSelf: true, active: true, employee: null };
+const staff = {enabledModules:['goods','stocktake'], id: randomUUID(), displayName: 'Staff thử', role: 'STAFF', isSelf: false,
   active: true, employee: null, username: 'staff-test', phone: null, email: null };
 const groups = [{ key: 'receipts', label: 'Nhập hàng', permissions: [
   { code: 'purchase.view', label: 'Xem phiếu của mình', requires: [] },

@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test';
 test('walk-in sale sends the displayed booking version', async ({ page }) => {
   const id = 'd238489b-8088-4fd7-b7ae-5fb168c71de7';
   const warehouseId = 'b238489b-8088-4fd7-b7ae-5fb168c71de7';
-  await page.route('**/api/v1/session', route => route.fulfill({ json: {
+  await page.route('**/api/v1/session', route => route.fulfill({ json: {enabledModules:['goods','stocktake','sales','reports'],
     id: 'maker', displayName: 'Admin', role: 'ADMIN', cashbookWorkspace: true, permissions: ['booking.view'],
   } }));
   await page.route('**/api/v1/bookings', route => route.fulfill({ json: {
@@ -17,9 +17,9 @@ test('walk-in sale sends the displayed booking version', async ({ page }) => {
   const path = '**/api/v1/bookings/' + id + '/confirm-local-pos';
   await page.route(path, route => route.fulfill({ json: { code: 'HD000123' } }));
   await page.goto('/orders/bookings');
-  await page.getByRole('button', { name: 'Lập hóa đơn thử' }).click();
+  await page.getByRole('button', { name: 'Lập hóa đơn', exact: true }).click();
   await page.getByLabel('Tiền mặt xác nhận').fill('20000');
   const sale = page.waitForRequest(path);
-  await page.getByRole('button', { name: 'Xác nhận hóa đơn thử' }).click();
+  await page.getByRole('button', { name: 'Xác nhận hóa đơn', exact: true }).click();
   expect((await sale).postDataJSON()).toMatchObject({ expectedVersion: 7, warehouseId, receivedCashVnd: '20000' });
 });

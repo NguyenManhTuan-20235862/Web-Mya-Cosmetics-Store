@@ -98,7 +98,7 @@ export function CashbookDirectory() {
         </select></label>
         <label className="field">Loại thu chi<select aria-label="Lọc loại thu chi" multiple value={query.categories?query.categories.split(','):[]} onChange={e=>change('categories',Array.from(e.target.selectedOptions,o=>o.value).join(','))}>{categories.data?.map(c=><option key={c.id} value={c.id}>{c.name}{!c.active?' (ngừng)':''}</option>)}</select></label>
         {(used>0||query.q)&&<button type="button" className="text-link" onClick={()=>{setQuery(filters);setPage(1);select(undefined);setSelected([]);}}>Bỏ lọc</button>}
-        <p className="work-hint">Đang dùng dữ liệu từ môi trường thử. Số dư là số theo sổ, không phải số dư xác minh tại ngân hàng.</p>
+        <p className="work-hint">Số dư là số theo sổ, không phải số dư xác minh tại ngân hàng.</p>
       </aside>
       <section className="work-frame" aria-label="Danh sách phiếu thu chi" aria-busy={list.isFetching}>
         {list.isPending?<p className="work-state" role="status">Đang tải phiếu…</p>:

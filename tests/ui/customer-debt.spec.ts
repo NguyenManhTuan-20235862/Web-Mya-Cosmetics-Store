@@ -4,7 +4,7 @@ const id='e236489b-8088-4fd7-b7ae-5fb168c71de7',invoiceId='b236489b-8088-4fd7-b7
 const account='a236489b-8088-4fd7-b7ae-5fb168c71de7';
 const customer={id,code:'KH001',name:'Khách thử',active:true,createdAt:'2026-12-19T08:00:00Z'};
 test('Admin opens real customer workspace, can collect FIFO, and sees the resulting debt history',async({page})=>{
-  await page.route('**/api/v1/session',route=>route.fulfill({json:{id:'debt-admin',role:'ADMIN',displayName:'Admin',permissions:[],cashbookWorkspace:true}}));
+  await page.route('**/api/v1/session',route=>route.fulfill({json:{enabledModules:['goods','stocktake','sales','reports'],id:'debt-admin',role:'ADMIN',displayName:'Admin',permissions:[],cashbookWorkspace:true}}));
   await page.route('**/api/v1/customers/search',route=>route.fulfill({json:{page:1,pageSize:20,total:1,items:[customer]}}));
   await page.route('**/api/v1/customers/'+id,route=>route.fulfill({json:{...customer,version:1,creatorName:'Admin',profileAddressReady:false}}));
   await page.route('**/api/v1/customers/*/addresses',route=>route.fulfill({json:{items:[],version:1}}));

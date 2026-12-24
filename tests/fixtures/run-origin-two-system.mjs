@@ -7,7 +7,8 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync, unlinkSync, rmdirSy
 import { resolve } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { pathToFileURL } from 'node:url';
-import { makeDb } from '../../apps/server/src/platform/db.ts';
+import { relayOriginEvents } from '../../apps/server/src/modules/origin-integration/outbox.ts';
+import { makeDb, sql } from '../../apps/server/src/platform/db.ts';
 import { migrate } from '../../apps/server/src/platform/migrations.ts';
 import { postStock } from '../../apps/server/src/modules/inventory/post.ts';
 import { createFund } from '../../apps/server/src/modules/cashbook/accounts.ts';
@@ -15,29 +16,36 @@ import { createFund } from '../../apps/server/src/modules/cashbook/accounts.ts';
 const originRoot=resolve(process.env.ORIGIN_FIXTURE_ROOT??'');
 if(!process.env.ORIGIN_FIXTURE_ROOT||!existsSync(resolve(originRoot,'backend/composer.lock'))||existsSync(resolve(originRoot,'backend/.env')))throw Error('Set ORIGIN_FIXTURE_ROOT to the separate Origin test checkout with no backend/.env');
 const dbUrl=new URL(process.env.TEST_DATABASE_URL??'');
-if(dbUrl.hostname!=='127.0.0.1'||dbUrl.port!=='55432'||!/^\/mya_[a-z0-9_]+_test$/u.test(dbUrl.pathname))throw Error('TEST_DATABASE_URL must be a named local disposable Store DB on 55432');
+if(dbUrl.hostname!=='127.0.0.1'||dbUrl.port!==(process.env.ORIGIN_FIXTURE_STORE_PG==='mya160-fixture-storepg'?'55462':'55432')||!/^\/mya_[a-z0-9_]+_test$/u.test(dbUrl.pathname))throw Error('TEST_DATABASE_URL must be a named local disposable Store DB on the selected fixture port');
 const storeDbName=dbUrl.pathname.slice(1);
+// Optional entirely disposable Store PostgreSQL, isolated from the developer stack.
+const fixtureStorePg=process.env.ORIGIN_FIXTURE_STORE_PG??'mya-cosmetics-dev-postgres-1';
+if(fixtureStorePg!=='mya-cosmetics-dev-postgres-1'&&fixtureStorePg!=='mya160-fixture-storepg')throw Error('Unknown Store fixture PostgreSQL');
+const scaleOnly=process.env.ORIGIN_FIXTURE_SCALE_ONLY==='1';
+const ports=scaleOnly?{store:3198,proxy:3197,origin:8188,web:5288,kc:58124,pg:55542,s3:59123}:{store:3098,proxy:3097,origin:8088,web:5188,kc:58024,pg:55442,s3:59023};
 const project='mya158'+randomBytes(5).toString('hex'),realm=project,secret=randomUUID(),kcAdmin=randomUUID(),pgPassword=randomUUID(),redisPassword=randomUUID(),s3Password=randomUUID(),originKey='base64:'+randomBytes(32).toString('base64');
 const local=resolve('node_modules','.'+project);mkdirSync(local,{recursive:false});
 const composePath=resolve(local,'compose.json'),envPath=resolve(local,'empty.env'),appVolume=project+'_app',archivePath=resolve(local,'origin-backend.tar');
-const issuer='http://127.0.0.1:58024/realms/'+realm,storeUrl='http://127.0.0.1:3098',originUrl='http://127.0.0.1:8088',originFrontendOrigin='http://localhost:5188';
-const storageEndpoint='http://127.0.0.1:59023',bucket='store-fixture',clientIdent='origin-integration-fixture';
+const issuer=`http://127.0.0.1:${ports.kc}/realms/${realm}`,storeUrl=`http://127.0.0.1:${ports.store}`,originUrl=`http://127.0.0.1:${ports.origin}`,originFrontendOrigin=`http://localhost:${ports.web}`;
+const storageEndpoint=`http://127.0.0.1:${ports.s3}`,bucket='store-fixture',clientIdent='origin-integration-fixture';
 const originDbName='mya_158_'+project.slice(6)+'_test';
 const couponOnly=process.env.ORIGIN_FIXTURE_COUPON_ONLY==='1';
-const phpEnv={ORIGIN_FIXTURE:'1',MYA_STORE_INTEGRATION_SMOKE:'1',APP_NAME:'Fixture',APP_ENV:'local',APP_KEY:originKey,APP_DEBUG:'false',APP_URL:originUrl,FRONTEND_URL:originFrontendOrigin,
+const browserMode=process.env.ORIGIN_FIXTURE_BROWSER==='1';
+if([scaleOnly,couponOnly,browserMode].filter(Boolean).length>1)throw Error('Scale, coupon-only and browser fixture modes are exclusive');
+const phpEnv={ORIGIN_FIXTURE:'1',MYA_STORE_INTEGRATION_SMOKE:'1',APP_NAME:'Fixture',APP_ENV:'local',APP_KEY:originKey,APP_DEBUG:'false',APP_URL:browserMode?`http://localhost:${ports.origin}`:originUrl,FRONTEND_URL:originFrontendOrigin,
   DB_CONNECTION:'pgsql',DB_HOST:'postgres',DB_PORT:'5432',DB_DATABASE:originDbName,DB_USERNAME:'fixture',DB_PASSWORD:pgPassword,
   REDIS_HOST:'redis',REDIS_PASSWORD:redisPassword,CACHE_STORE:'redis',SESSION_DRIVER:'redis',QUEUE_CONNECTION:'sync',SESSION_SECURE_COOKIE:'false',SESSION_HTTP_ONLY:'true',SESSION_SAME_SITE:'lax',
   MAIL_MAILER:'array',SHOP_NEW_ORDER_EMAIL:'',LOG_CHANNEL:'stderr',LOG_LEVEL:'error',
-  CORS_ALLOWED_ORIGINS:originFrontendOrigin,SANCTUM_STATEFUL_DOMAINS:'localhost:5188,127.0.0.1:8088',
-  FILESYSTEM_DISK:'s3',FILAMENT_FILESYSTEM_DISK:'s3',AWS_ACCESS_KEY_ID:'fixtureadmin',AWS_SECRET_ACCESS_KEY:s3Password,AWS_DEFAULT_REGION:'us-east-1',AWS_BUCKET:'fixture-origin',AWS_EXPORT_BUCKET:'fixture-origin-exports',AWS_REVIEW_BUCKET:'fixture-origin-reviews',AWS_ENDPOINT:'http://minio:9000',AWS_URL:'http://127.0.0.1:59023/fixture-origin',AWS_USE_PATH_STYLE_ENDPOINT:'true',
-  STORE_INTEGRATION_ENABLED:'true',STORE_INTEGRATION_BASE_URL:'http://host.docker.internal:3097',STORE_INTEGRATION_TOKEN_URL:'http://host.docker.internal:58024/realms/'+realm+'/protocol/openid-connect/token',STORE_INTEGRATION_CLIENT_ID:clientIdent,STORE_INTEGRATION_CLIENT_SECRET:secret,STORE_INTEGRATION_ALLOW_LOCAL_HTTP:'true',
-  STORE_INTEGRATION_SHIPPING_FEE_EXPRESS_VND:'0',STORE_INTEGRATION_SHIPPING_FEE_INNER_CITY_VND:'0',STORE_INTEGRATION_SHIPPING_FEE_PROVINCE_VND:'0',PHP_CLI_SERVER_WORKERS:'4'};
+  CORS_ALLOWED_ORIGINS:originFrontendOrigin,SANCTUM_STATEFUL_DOMAINS:`localhost:${ports.web},localhost:${ports.origin},127.0.0.1:${ports.origin}`,
+  FILESYSTEM_DISK:'s3',FILAMENT_FILESYSTEM_DISK:'s3',AWS_ACCESS_KEY_ID:'fixtureadmin',AWS_SECRET_ACCESS_KEY:s3Password,AWS_DEFAULT_REGION:'us-east-1',AWS_BUCKET:'fixture-origin',AWS_EXPORT_BUCKET:'fixture-origin-exports',AWS_REVIEW_BUCKET:'fixture-origin-reviews',AWS_ENDPOINT:'http://minio:9000',AWS_URL:`http://127.0.0.1:${ports.s3}/fixture-origin`,AWS_USE_PATH_STYLE_ENDPOINT:'true',
+  STORE_INTEGRATION_ENABLED:'true',STORE_INTEGRATION_BASE_URL:`http://host.docker.internal:${ports.proxy}`,STORE_INTEGRATION_TOKEN_URL:`http://host.docker.internal:${ports.kc}/realms/${realm}/protocol/openid-connect/token`,STORE_INTEGRATION_CLIENT_ID:clientIdent,STORE_INTEGRATION_CLIENT_SECRET:secret,STORE_INTEGRATION_ALLOW_LOCAL_HTTP:'true',
+  STORE_INTEGRATION_SHIPPING_FEE_EXPRESS_VND:'0',STORE_INTEGRATION_SHIPPING_FEE_INNER_CITY_VND:browserMode?'20000':'0',STORE_INTEGRATION_SHIPPING_FEE_PROVINCE_VND:'0',PHP_CLI_SERVER_WORKERS:'4'};
 const compose={services:{
-  postgres:{image:'postgres:16.10-alpine',environment:{POSTGRES_DB:originDbName,POSTGRES_USER:'fixture',POSTGRES_PASSWORD:pgPassword},ports:['127.0.0.1:55442:5432'],volumes:['pgdata:/var/lib/postgresql/data'],healthcheck:{test:['CMD-SHELL','pg_isready -U fixture -d '+originDbName],interval:'2s',timeout:'3s',retries:60}},
+  postgres:{image:'postgres:16.10-alpine',environment:{POSTGRES_DB:originDbName,POSTGRES_USER:'fixture',POSTGRES_PASSWORD:pgPassword},ports:[`127.0.0.1:${ports.pg}:5432`],volumes:['pgdata:/var/lib/postgresql/data'],healthcheck:{test:['CMD-SHELL','pg_isready -U fixture -d '+originDbName],interval:'2s',timeout:'3s',retries:60}},
   redis:{image:'redis:7.4.6-alpine',command:['redis-server','--requirepass',redisPassword],volumes:['redisdata:/data']},
-  minio:{image:'mya-minio:2025.04.22',command:['server','/data'],environment:{MINIO_ROOT_USER:'fixtureadmin',MINIO_ROOT_PASSWORD:s3Password},ports:['127.0.0.1:59023:9000'],volumes:['miniodata:/data']},
-  keycloak:{image:'quay.io/keycloak/keycloak:26.8.2',command:['start-dev'],environment:{KC_BOOTSTRAP_ADMIN_USERNAME:'fixture-admin',KC_BOOTSTRAP_ADMIN_PASSWORD:kcAdmin,KC_HOSTNAME:'http://127.0.0.1:58024'},ports:['127.0.0.1:58024:8080']},
-  php:{image:'mya-php:dev',environment:phpEnv,working_dir:'/var/www/html',ports:['127.0.0.1:8088:8080'],
+  minio:{image:'mya-minio:2025.04.22',command:['server','/data'],environment:{MINIO_ROOT_USER:'fixtureadmin',MINIO_ROOT_PASSWORD:s3Password},ports:[`127.0.0.1:${ports.s3}:9000`],volumes:['miniodata:/data']},
+  keycloak:{image:'quay.io/keycloak/keycloak:26.8.2',command:['start-dev'],environment:{KC_BOOTSTRAP_ADMIN_USERNAME:'fixture-admin',KC_BOOTSTRAP_ADMIN_PASSWORD:kcAdmin,KC_HOSTNAME:`http://127.0.0.1:${ports.kc}`},ports:[`127.0.0.1:${ports.kc}:8080`]},
+  php:{image:'mya-php:dev',environment:phpEnv,working_dir:'/var/www/html',ports:[`127.0.0.1:${ports.origin}:8080`],
     volumes:['app:/var/www/html'],
     command:['sh','-c','cd public && exec php -S 0.0.0.0:8080 ../vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php']}
 },volumes:{pgdata:{},redisdata:{},miniodata:{},app:{name:appVolume}}};
@@ -82,13 +90,16 @@ const createAppChild=(file,env)=>{
 };
 const until=async(fn,ms=120000)=>{const end=Date.now()+ms;while(Date.now()<end){try{const value=await fn();if(value)return value;}catch{}await sleep(500);}throw Error('Fixture readiness timeout');};
 const token=async(iss,params)=>{const response=await fetch(iss+'/protocol/openid-connect/token',{method:'POST',body:new URLSearchParams(params),signal:AbortSignal.timeout(4000)});if(!response.ok)return null;return (await response.json()).access_token;};
-const serverEnv={NODE_ENV:'test',APP_ORIGIN:'http://localhost:5173',API_HOST:'127.0.0.1',PORT:'3098',DATABASE_URL:dbUrl.href,OIDC_ISSUER:issuer,OIDC_CLIENT_ID:'fixture-web',OIDC_CLIENT_SECRET:randomUUID(),ORIGIN_INTEGRATION_ENABLED:'1',LOCAL_POS_FIXTURE:'1',S3_ENDPOINT:storageEndpoint,S3_REGION:'us-east-1',S3_BUCKET:bucket,S3_ACCESS_KEY:'fixtureadmin',S3_SECRET_KEY:s3Password,PINO_LEVEL:'silent',WORKER_CONCURRENCY:'1',PATH:process.env.PATH,SystemRoot:process.env.SystemRoot,TEMP:process.env.TEMP,TMP:process.env.TMP,USERPROFILE:process.env.USERPROFILE};
+const serverEnv={NODE_ENV:'test',ENABLED_MODULES:'goods,stocktake,sales,reports,origin',APP_ORIGIN:'http://localhost:5173',API_HOST:'127.0.0.1',PORT:String(ports.store),DATABASE_URL:dbUrl.href,OIDC_ISSUER:issuer,OIDC_CLIENT_ID:'fixture-web',OIDC_CLIENT_SECRET:randomUUID(),ORIGIN_INTEGRATION_ENABLED:'1',S3_ENDPOINT:storageEndpoint,S3_REGION:'us-east-1',S3_BUCKET:bucket,S3_ACCESS_KEY:'fixtureadmin',S3_SECRET_KEY:s3Password,PINO_LEVEL:'silent',WORKER_CONCURRENCY:'1',PATH:process.env.PATH,SystemRoot:process.env.SystemRoot,TEMP:process.env.TEMP,TMP:process.env.TMP,USERPROFILE:process.env.USERPROFILE};
 function readOnly(pool,query,params=[]){if(!/^\s*select\b/iu.test(query)||query.includes(';'))throw Error('Fixture read-only SELECT required');return pool.connect().then(async c=>{try{await c.query('begin read only');const r=await c.query(query,params);await c.query('rollback');return r.rows;}finally{await c.query('rollback').catch(()=>{});c.release();}});}
 try {
   console.log('Disposable project: '+project+(couponOnly?'; coupon-only Origin DB: '+originDbName:'; Store DB: '+storeDbName));
   if(!/^mya158[a-f0-9]{10}$/u.test(project)||!/^mya_[a-z0-9_]+_test$/u.test(storeDbName))throw Error('Invalid fixture namespace');
   // A separate database; createdb refuses an existing name; cleanup only follows successful creation.
-  if(!couponOnly){docker(['exec','mya-cosmetics-dev-postgres-1','createdb','-U','mya_dev',storeDbName]);dbCreated=true;}
+  if(!couponOnly){
+    if(fixtureStorePg==='mya160-fixture-storepg'&&docker(['inspect','--format','{{index .Config.Labels "mya.fixture"}}',fixtureStorePg],{capture:true}).trim()!=='stage160')throw Error('Store fixture container must have the stage160 label');
+    docker(['exec',fixtureStorePg,'createdb','-U','mya_dev',storeDbName]);dbCreated=true;
+  }
   if(!/^[a-zA-Z0-9_-]+$/u.test(fixtureVendorSource)||!docker(['volume','inspect','--format','{{.Name}}',fixtureVendorSource],{capture:true}))throw Error('Vendor-only cache is missing');
   console.log(docker(['run','--rm','--pull','never',...verifyMounts,'--entrypoint','php','mya-php:dev','-r',verifyVendorCode],{capture:true}));
   const archive=spawnSync('git',['-C',originRoot,'archive','--format=tar','--output='+archivePath,'HEAD','backend'],{windowsHide:true,stdio:'ignore'});
@@ -103,9 +114,9 @@ try {
     await execOrigin(['php','artisan','migrate','--force','--no-interaction']);
     await focusedTool('store-checkout-coupon-fixture.php','PASS durable checkout lost response');
   }else{
-  const adminToken=await until(()=>token('http://127.0.0.1:58024/realms/master',{grant_type:'password',client_id:'admin-cli',username:'fixture-admin',password:kcAdmin}),180000);
+  const adminToken=await until(()=>token(`http://127.0.0.1:${ports.kc}/realms/master`,{grant_type:'password',client_id:'admin-cli',username:'fixture-admin',password:kcAdmin}),180000);
   const scopes=['catalog.read','orders.read','orders.write','events.read','reconcile.read'];
-  const createRealm=await fetch('http://127.0.0.1:58024/admin/realms',{method:'POST',headers:{authorization:'Bearer '+adminToken,'content-type':'application/json'},body:JSON.stringify({realm,enabled:true,sslRequired:'NONE',accessTokenLifespan:300,
+  const createRealm=await fetch(`http://127.0.0.1:${ports.kc}/admin/realms`,{method:'POST',headers:{authorization:'Bearer '+adminToken,'content-type':'application/json'},body:JSON.stringify({realm,enabled:true,sslRequired:'NONE',accessTokenLifespan:300,
     clientScopes:scopes.map(name=>({name,protocol:'openid-connect',attributes:{'include.in.token.scope':'true'}})),clients:[{clientId:clientIdent,enabled:true,secret,publicClient:false,serviceAccountsEnabled:true,standardFlowEnabled:false,directAccessGrantsEnabled:false,defaultClientScopes:scopes,protocolMappers:[{name:'integration audience',protocol:'openid-connect',protocolMapper:'oidc-audience-mapper',config:{'included.custom.audience':'mya-store-integration','access.token.claim':'true','id.token.claim':'false'}}]}]})});
   if(!createRealm.ok)throw Error('Fixture Keycloak realm creation failed');
   const machineToken=await until(()=>token(issuer,{grant_type:'client_credentials',client_id:clientIdent,client_secret:secret}));
@@ -130,7 +141,7 @@ try {
   }
   const require=createRequire(resolve('apps/server/package.json'));
   const {Pool}=require('pg'),{S3Client,CreateBucketCommand}=require('@aws-sdk/client-s3');
-  originPool=new Pool({host:'127.0.0.1',port:55442,user:'fixture',password:pgPassword,database:originDbName});
+  originPool=new Pool({host:'127.0.0.1',port:ports.pg,user:'fixture',password:pgPassword,database:originDbName});
   storageClient=new S3Client({endpoint:storageEndpoint,region:'us-east-1',forcePathStyle:true,credentials:{accessKeyId:'fixtureadmin',secretAccessKey:s3Password}});
   await until(async()=>{await storageClient.send(new CreateBucketCommand({Bucket:bucket}));return true;});
   for(const b of ['fixture-origin','fixture-origin-exports','fixture-origin-reviews'])await storageClient.send(new CreateBucketCommand({Bucket:b}));
@@ -145,9 +156,27 @@ try {
     await originPool.query('insert into product_variants(id,product_id,sku,name,price) values($1,$2,$3,$4,$5)',[product.variantId,result.rows[0].id,product.sku,'Fixture '+name,product.priceVnd]);
     if((await originPool.query("select to_regclass('public.store_variant_mappings') as name")).rows[0].name)await originPool.query('insert into store_variant_mappings(origin_variant_id,store_product_id) values($1,$2)',[product.variantId,product.storeId]);
   }
+  if(scaleOnly){
+    // Model pre-existing catalog loaded before integration is enabled; no artificial event backlog for initial import.
+    await db.updateTable('origin_integration_settings').set({warehouse_id:null,enabled:false}).execute();
+    // Version/variant digits are fixed so ids are RFC 4122 like gen_random_uuid(); the event contract rejects others.
+    // Fixture-only synthetic catalog rows; source ledger is exercised separately on the six normal products.
+    await db.transaction().execute(async trx=>{
+      await sql`insert into products(id,sku,name,base_unit_id,sale_price_vnd) select overlay(overlay(md5('scale160-store-'||i) placing '4' from 13) placing '8' from 17)::uuid,'SCALE160-'||lpad(i::text,5,'0'),'Synthetic scale '||i,${unitId}::uuid,100000+i from generate_series(1,9994)i`.execute(trx);
+      await sql`insert into stock_balances(warehouse_id,product_id,on_hand,avg_cost) select ${warehouseId}::uuid,id,10,50000 from products where sku like 'SCALE160-%'`.execute(trx);
+      await sql`insert into origin_product_mappings(origin_variant_id,store_product_id) select overlay(overlay(md5('scale160-variant-'||i) placing '4' from 13) placing '8' from 17)::uuid::text,overlay(overlay(md5('scale160-store-'||i) placing '4' from 13) placing '8' from 17)::uuid from generate_series(1,9994)i`.execute(trx);
+    });
+    await originPool.query(`insert into products(id,name,slug) select overlay(overlay(md5('scale160-origin-'||i) placing '4' from 13) placing '8' from 17)::uuid,'Synthetic scale '||i,'scale160-'||i from generate_series(1,9994)i`);
+    await originPool.query(`insert into product_variants(id,product_id,sku,name,price) select overlay(overlay(md5('scale160-variant-'||i) placing '4' from 13) placing '8' from 17)::uuid,overlay(overlay(md5('scale160-origin-'||i) placing '4' from 13) placing '8' from 17)::uuid,'SCALE160-'||lpad(i::text,5,'0'),'Synthetic scale '||i,1 from generate_series(1,9994)i`);
+    await originPool.query(`insert into store_variant_mappings(origin_variant_id,store_product_id) select overlay(overlay(md5('scale160-variant-'||i) placing '4' from 13) placing '8' from 17)::uuid,overlay(overlay(md5('scale160-store-'||i) placing '4' from 13) placing '8' from 17)::uuid from generate_series(1,9994)i`);
+    await db.updateTable('origin_integration_settings').set({warehouse_id:warehouseId,enabled:true}).execute();
+    while(await relayOriginEvents(db,500)>0){ /* real relay to stable starting watermark; seed time excluded */ }
+  }
   const api=createAppChild('src/bootstrap/api.ts',serverEnv);createAppChild('src/bootstrap/worker.ts',serverEnv);
   await until(async()=>{if(api.exitCode!==null)throw Error('Store API stopped');return (await fetch(storeUrl+'/health/ready',{signal:AbortSignal.timeout(2000)})).ok;});
+  const trace=(req,started,result)=>{if(process.env.ORIGIN_FIXTURE_TRACE==='1')console.log('Store request '+req.method+' '+req.url.split('?')[0]+' '+result+' '+Math.round(performance.now()-started)+' ms');};
   proxy=createServer(async(req,res)=>{
+    const started=performance.now();
     if(mode==='outage'){res.destroy();return;}
     try{
       const chunks=[];for await(const chunk of req)chunks.push(chunk);const body=Buffer.concat(chunks);
@@ -155,17 +184,19 @@ try {
       const upstream=await fetch(storeUrl+req.url,{method:req.method,headers,...(body.length?{body}:{}),signal:AbortSignal.timeout(30000)});
       const bytes=Buffer.from(await upstream.arrayBuffer());
       if(mode==='drop'&&req.method==='POST'&&req.url==='/api/v1/integration/origin/orders'&&[200,201].includes(upstream.status)){mode='off';dropped++;res.destroy();return;}
-      res.statusCode=upstream.status;for(const [key,value] of upstream.headers){if(!['connection','content-encoding','content-length','transfer-encoding'].includes(key))res.setHeader(key,value);}res.end(bytes);
-    }catch{res.destroy();}
+      trace(req,started,upstream.status);res.statusCode=upstream.status;for(const [key,value] of upstream.headers){if(!['connection','content-encoding','content-length','transfer-encoding'].includes(key))res.setHeader(key,value);}res.end(bytes);
+    }catch(error){trace(req,started,error.name);res.destroy();}
   });
-  await new Promise(r=>proxy.listen(3097,'127.0.0.1',r));
+  await new Promise(r=>proxy.listen(ports.proxy,'127.0.0.1',r));
   // Genuine token + actual Store catalog request from PHP container, no token/secret in output.
+  if(!scaleOnly){
   const proof=await execOrigin(['php','-r',`$p=['grant_type'=>'client_credentials','client_id'=>getenv('STORE_INTEGRATION_CLIENT_ID'),'client_secret'=>getenv('STORE_INTEGRATION_CLIENT_SECRET')];$c=stream_context_create(['http'=>['method'=>'POST','header'=>'Content-Type: application/x-www-form-urlencoded','content'=>http_build_query($p),'timeout'=>5]]);$t=json_decode(file_get_contents(getenv('STORE_INTEGRATION_TOKEN_URL'),false,$c),true);if(!isset($t['access_token']))exit(2);$r=stream_context_create(['http'=>['header'=>'Authorization: Bearer '.$t['access_token'],'timeout'=>5]]);$data=json_decode(file_get_contents(getenv('STORE_INTEGRATION_BASE_URL').'/api/v1/integration/origin/catalog',false,$r),true);if(count($data['items']??[])!==6)exit(3);echo 'PHP machine catalog: six synthetic products';`]);
   console.log(proof);
   if((await originPool.query("select to_regclass('public.store_catalog_projections') as name")).rows[0].name){await execOrigin(['php','artisan','store:poll','--no-interaction']);const {rows:[row]}=await originPool.query('select count(*)::int n from store_catalog_projections where active');if(row.n!==6)throw Error('Actual Origin poll did not capture six projections');console.log('Actual Origin StoreClient poll: six durable projections');}
+  }
   const storePool=new Pool({connectionString:dbUrl.href});
   const fixture={disposable:true,storeUrl,originUrl,originFrontendOrigin,storeAppOrigin:serverEnv.APP_ORIGIN,adminCookie:'mya_session='+adminSession,warehouseId,unitId,cashAccountId,products,clientId,
-    execOrigin,queryStore:(q,p)=>readOnly(storePool,q,p),queryOrigin:(q,p)=>readOnly(originPool,q,p),
+    execOrigin,scaleOnly,applyScaleDelta:async()=>{if(!scaleOnly)throw Error('Scale-only fixture');await db.transaction().execute(async trx=>{await sql`update products set sale_price_vnd=sale_price_vnd+1000 where sku in ('SCALE160-00001','SCALE160-00002')`.execute(trx);await sql`update products set sku='SCALE160-RENAMED' where sku='SCALE160-00003'`.execute(trx);});while(await relayOriginEvents(db,500)>0){ /* real relay */ }},queryStore:(q,p)=>readOnly(storePool,q,p),queryOrigin:(q,p)=>readOnly(originPool,q,p),
     fault:(value)=>{if(!['off','drop','outage'].includes(value))throw Error('Invalid fault mode');mode=value;return {dropped};},
     getDroppedResponses:()=>dropped,
     sync:async()=>{await until(async()=>{const {rows:[row]}=await storePool.query('select count(*)::int as n from origin_outbox where sequence is null');return row.n===0;},30000);return execOrigin(['php','artisan','store:poll','--no-interaction']);},
@@ -173,7 +204,18 @@ try {
     injectOriginProjectionDrift:async(id)=>{if(!Object.values(products).some(p=>p.storeId===id))throw Error('Fixture product only');const {rows:[row]}=await originPool.query("update store_catalog_projections set sale_price_vnd=sale_price_vnd+1,projection=jsonb_set(projection,'{salePriceVnd}',to_jsonb((sale_price_vnd+1)::text)) where store_product_id=$1 returning sale_price_vnd::text as price",[id]);return {corruptedPrice:row.price};},
     verifyGuards};
   try {
-    if(process.env.ORIGIN_FIXTURE_SCENARIO){const scenario=await import(pathToFileURL(resolve(process.env.ORIGIN_FIXTURE_SCENARIO)).href);await scenario.runOriginSystemScenario(fixture);}
+    if(browserMode){
+      const front=resolve(originRoot,'frontend'),next=resolve(front,'node_modules/next/dist/bin/next');if(!existsSync(next))throw Error('Install locked Origin frontend dependencies first');
+      const web=spawn(process.execPath,[next,'dev','--hostname','127.0.0.1','--port',String(ports.web)],{cwd:front,env:{...process.env,API_URL:`http://localhost:${ports.origin}/api/v1`,NEXT_PUBLIC_API_URL:`http://localhost:${ports.origin}/api/v1`,STOREFRONT_MODE:'live',NEXT_TELEMETRY_DISABLED:'1'},stdio:['ignore','ignore','ignore'],windowsHide:true});children.push(web);
+      await until(async()=>web.exitCode===null&&(await fetch(originFrontendOrigin+'/products/fixture-race',{signal:AbortSignal.timeout(20000)})).ok,120000);
+      // Precompile route shells only: no order ID, no checkout/confirmation or data mutation.
+      for(const path of ['/gio-hang','/dat-hang','/dat-hang-thanh-cong'])await until(async()=>web.exitCode===null&&(await fetch(originFrontendOrigin+path,{signal:AbortSignal.timeout(30000)})).ok,120000);
+      const scenario=await import(pathToFileURL(resolve(front,'tools/e2e/store-origin-browser-scenario.mjs')).href);
+      let polling=true;const poll=async()=>{while(polling){await sleep(15000);if(!polling)break;await fixture.sync().catch(()=>{});}};const pollingTask=poll();
+      try{await scenario.runStoreOriginBrowser(fixture);}finally{polling=false;await pollingTask;}
+    }
+    const scenarioPath=scaleOnly?'tests/fixtures/run-origin-scale-scenario.mjs':process.env.ORIGIN_FIXTURE_SCENARIO;
+    if(scenarioPath){const scenario=await import(pathToFileURL(resolve(scenarioPath)).href);await scenario.runOriginSystemScenario(fixture);}
     if(process.env.ORIGIN_FIXTURE_FOCUSED==='1')await focusedTool('store-checkout-coupon-fixture.php','PASS durable checkout lost response');
   }finally{await storePool.end();}
   }
@@ -184,7 +226,7 @@ try {
   await db?.destroy();await originPool?.end();storageClient?.destroy();
   if(composeStarted)dc(['down','-v','--remove-orphans'],{allowFailure:true});
   if(appCreated)docker(['volume','rm',appVolume],{allowFailure:true});
-  if(dbCreated)docker(['exec','mya-cosmetics-dev-postgres-1','dropdb','-U','mya_dev',storeDbName],{allowFailure:true});
+  if(dbCreated)docker(['exec',fixtureStorePg,'dropdb','-U','mya_dev',storeDbName],{allowFailure:true});
   for(const file of [composePath,envPath,archivePath])if(existsSync(file))unlinkSync(file);
   rmdirSync(local);
 }

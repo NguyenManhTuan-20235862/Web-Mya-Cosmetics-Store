@@ -11019,6 +11019,8 @@
       "User": {
         "type": "object",
         "properties": {
+          "enabledModules":{"type":"array","uniqueItems":true,"items":{"type":"string","enum":["goods","stocktake","sales","reports","origin"]}},
+          "trialMode":{"type":"boolean"},
           "cashbookWorkspace": {"type":"boolean"},
           "stocktakeWorkspace": {"type":"boolean","description":"Máy chủ đã mở luồng Kiểm kho"},
           "id": {
@@ -11039,7 +11041,7 @@
         "required": [
           "id",
           "displayName",
-          "role", "permissions"
+          "role", "permissions", "enabledModules", "trialMode"
         ]
       },
       "Problem": {

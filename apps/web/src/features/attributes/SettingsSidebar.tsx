@@ -10,15 +10,15 @@ import { purchaseSettingsPath } from '../purchase-settings/purchase-settings-lin
 import { storeProfilePath } from '../store-profile/store-profile-path.js';
 import { goodsAttributesPath } from './attribute-catalog.js';
 
-const pages = [
-  { name: 'Thiết lập hàng hóa', href: '/settings/goods' },
-  { name: 'Đơn vị tính', href: goodsUnitsPath },
-  { name: 'Thuộc tính', href: goodsAttributesPath },
+const pages: { name: string; href: string; needs?: 'canManageProductSettings' | 'canAccessCashbook' }[] = [
+  { name: 'Thiết lập hàng hóa', href: '/settings/goods', needs: 'canManageProductSettings' },
+  { name: 'Đơn vị tính', href: goodsUnitsPath, needs: 'canManageProductSettings' },
+  { name: 'Thuộc tính', href: goodsAttributesPath, needs: 'canManageProductSettings' },
   { name: 'Quản lý người dùng', href: usersSettingsPath },
-  { name: 'Mua hàng', href: purchaseSettingsPath },
+  { name: 'Mua hàng', href: purchaseSettingsPath, needs: 'canManageProductSettings' },
   { name: 'Đơn hàng', href: '/settings/orders' },
-  { name: 'Giao hàng', href: '/settings/delivery', cashbook: true },
-  { name: 'Sổ quỹ', href: '/settings/cashbook', cashbook: true },
+  { name: 'Giao hàng', href: '/settings/delivery', needs: 'canAccessCashbook' },
+  { name: 'Sổ quỹ', href: '/settings/cashbook', needs: 'canAccessCashbook' },
   { name: 'Khách hàng', href: customerSettingsPath },
   { name: 'Thông tin cửa hàng', href: storeProfilePath },
   { name: 'Quản lý tiền tệ', href: currencySettingsPath },
@@ -26,11 +26,11 @@ const pages = [
   { name: 'Lịch sử thao tác', href: '/settings/audit' },
 ];
 
-/** Giao hàng và Sổ quỹ chỉ mở khi phiên có quyền Sổ quỹ, giống điều kiện của route. */
+/** Mục thuộc module đang tắt thì ẩn, giống điều kiện của route. */
 function usePages() {
   const session = useSession().data;
-  const cashbook = Boolean(session && getWorkspaceAccess(session).canAccessCashbook);
-  return pages.filter(page => cashbook || !('cashbook' in page));
+  const access = session && getWorkspaceAccess(session);
+  return pages.filter(page => !page.needs || access?.[page.needs]);
 }
 
 const normalize = (s: string) => s.toLocaleLowerCase('vi').normalize('NFD').replace(/\p{Diacritic}/gu, '').replace(/đ/g, 'd').trim();

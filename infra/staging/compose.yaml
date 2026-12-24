@@ -6,6 +6,8 @@ x-store-env: &store-env
   NODE_ENV: production
   API_HOST: 0.0.0.0
   PORT: "3000"
+  TRUSTED_PROXY_IPS: "172.30.60.2"
+  ENABLED_MODULES: "${STAGE_ENABLED_MODULES:-}"
   APP_ORIGIN: "${STAGE_APP_ORIGIN:?Set authorized HTTPS Store origin}"
   DATABASE_URL: "postgresql://mya_stage_app:${STAGE_PG_APP_PASSWORD:?Provision stage runtime role}@postgres:5432/mya_stage"
   OIDC_ISSUER: "${STAGE_KEYCLOAK_ORIGIN:?Set authorized HTTPS Keycloak origin}/realms/mya-staging"
@@ -63,9 +65,10 @@ services:
       KC_HOSTNAME_STRICT: "true"
       KC_HTTP_ENABLED: "true"
       KC_PROXY_HEADERS: xforwarded
+      KC_PROXY_TRUSTED_ADDRESSES: 172.30.60.2
       KC_BOOTSTRAP_ADMIN_USERNAME: stage-bootstrap
       KC_BOOTSTRAP_ADMIN_PASSWORD: "${STAGE_KEYCLOAK_BOOTSTRAP_PASSWORD:?Provision temporary stage admin}"
-    ports: ['127.0.0.1:56880:8080']
+    networks: [default, edge]
     depends_on:
       identity-db:
         condition: service_healthy
@@ -94,7 +97,7 @@ services:
     image: "${STAGE_API_IMAGE:?Use verified API image for the chosen commit}"
     restart: "no"
     environment: *store-env
-    ports: ['127.0.0.1:56300:3000']
+    networks: [default, edge]
     depends_on:
       postgres:
         condition: service_healthy
@@ -103,6 +106,25 @@ services:
       interval: 10s
       timeout: 5s
       retries: 12
+  web:
+    image: "${STAGE_WEB_IMAGE:?Use verified web image for the same chosen commit}"
+    restart: "no"
+    networks: [edge]
+  proxy:
+    image: caddy:2
+    restart: "no"
+    environment:
+      STAGE_APP_ORIGIN: "${STAGE_APP_ORIGIN:?Set authorized HTTPS Store origin}"
+      STAGE_KEYCLOAK_ORIGIN: "${STAGE_KEYCLOAK_ORIGIN:?Set authorized HTTPS Keycloak origin}"
+    ports: ["${STAGE_HTTPS_BIND:-127.0.0.1}:443:443", "${STAGE_HTTPS_BIND:-127.0.0.1}:80:80"]
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - stage_tls:/data
+    networks:
+      edge:
+        ipv4_address: 172.30.60.2
+        aliases: ["${STAGE_APP_DOMAIN:?Set Store DNS name}", "${STAGE_KEYCLOAK_DOMAIN:?Set Keycloak DNS name}"]
+    depends_on: [api, web, keycloak]
   worker:
     image: "${STAGE_WORKER_IMAGE:?Use verified worker image for the chosen commit}"
     restart: "no"
@@ -115,3 +137,11 @@ volumes:
   stage_db:
   stage_identity_db:
   stage_objects:
+
+  stage_tls:
+networks:
+  edge:
+    ipam:
+      config:
+        - subnet: 172.30.60.0/24
+          ip_range: 172.30.60.128/25

@@ -7,7 +7,7 @@ const b='39bde9c4-3f75-4675-a4c7-ad44c68faeae';
 
 test('sub-price popup keeps zero as a draft and excludes blank prices until the product saves',async({page})=>{
   await mockCatalogSettings(page);
-  await page.route('**/api/v1/session',route=>route.fulfill({json:{id:'price-test',role:'ADMIN',displayName:'Quản trị thử'}}));
+  await page.route('**/api/v1/session',route=>route.fulfill({json:{enabledModules:['goods','stocktake'],id:'price-test',role:'ADMIN',displayName:'Quản trị thử'}}));
   await page.route('**/api/v1/units',route=>route.fulfill({json:[unit]}));
   await page.route('**/api/v1/product-list-columns',route=>route.fulfill({json:{columns:['sku','name','stock','status']}}));
   await page.route('**/api/v1/product-catalog?*',route=>route.fulfill({json:{items:[],page:1,pageSize:20,totalGroups:0,totalSkus:0}}));

@@ -314,7 +314,7 @@ export function Products({
         onToggleFilters={() => preview ? setShowFilters(open => !open) : setFiltersOpen(open => !open)}
         onCreated={resetFilters}
         starredOnly={starredOnly} onToggleStarred={toggleStarred}
-        exportAction={import.meta.env.DEV && trialGoodsActions && !preview && bulkPageQuery && <ProductCatalogExport filters={bulkPageQuery} />}
+        exportAction={trialGoodsActions && !preview && bulkPageQuery && <ProductCatalogExport filters={bulkPageQuery} />}
         columnsAction={accountId && <ProductColumnsDialog accountId={accountId} bookingAvailable={bookingAvailable} forecastAvailable={forecastAvailable} preferences={preferences} canSeeSalePrice={allowSalePrice} />} />
   );
 

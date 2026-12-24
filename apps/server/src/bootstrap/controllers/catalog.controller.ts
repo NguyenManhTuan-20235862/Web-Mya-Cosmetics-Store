@@ -29,7 +29,7 @@ import { readSpecialPrices } from '../../modules/pricing/product-prices.js';
 import type { Schema } from '../../platform/db.js';
 import { parse, Problem } from '../../platform/problem.js';
 import type { Storage } from '../../platform/storage.js';
-import { DB, AUTH, STORAGE, GROUP_EDITS, BUSINESS_STATUS_WRITES } from '../tokens.js';
+import { DB, AUTH, STORAGE, GROUP_EDITS, BUSINESS_STATUS_WRITES, LOCAL_BOOKING_POS } from '../tokens.js';
 
 const requiredCategory = { categoryId: z.uuid({ error: 'Cần chọn Nhóm hàng hợp lệ' }).toLowerCase() };
 const productCopyKind = z.enum(['single', 'group']);
@@ -42,6 +42,7 @@ export class CatalogController {
     @Inject(STORAGE) private readonly storage: Storage,
     @Inject(GROUP_EDITS) private readonly groupEdits: boolean,
     @Inject(BUSINESS_STATUS_WRITES) private readonly businessStatusWrites: boolean,
+    @Inject(LOCAL_BOOKING_POS) private readonly salesEnabled: boolean,
   ) {}
 
   @Get('api/v1/products') async products(@Req() req: FastifyRequest, @Query('q') q?: string, @Query('unitStatus') unitStatus?: string,
@@ -65,7 +66,7 @@ export class CatalogController {
 
   @Get('api/v1/product-catalog') async catalogPage(@Req() req: FastifyRequest, @Query() query: unknown) {
     const actor = await this.auth.require(req, 'product.view');
-    return listProductCatalog(this.db, parse(productCatalogQuery, query), actor, this.businessStatusWrites);
+    return listProductCatalog(this.db, parse(productCatalogQuery, query), actor, this.salesEnabled);
   }
 
 
@@ -416,7 +417,7 @@ export class CatalogController {
   @Get('api/v1/products/:id/related-skus') async relatedSkus(@Req() req: FastifyRequest, @Param('id') id: string) {
     const actor = await this.auth.require(req, 'product.view');
     return listRelatedSkus(this.db, parse(z.uuid(), id), actor.role, hasPermission(actor, 'product.inactive.view'),
-      hasPermission(actor, 'product.saleprice.view'), await canReadBookingDemand(this.db, actor, this.businessStatusWrites));
+      hasPermission(actor, 'product.saleprice.view'), await canReadBookingDemand(this.db, actor, this.salesEnabled));
   }
 
 

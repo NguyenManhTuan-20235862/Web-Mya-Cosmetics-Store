@@ -1,6 +1,6 @@
 import {expect,test} from '@playwright/test';
 test('cashbook selection survives paging, exports only chosen vouchers and clears on filter',async({page})=>{
- await page.route('**/api/v1/session',r=>r.fulfill({json:{id:'admin',displayName:'Admin',role:'ADMIN',permissions:[],cashbookWorkspace:true}}));
+ await page.route('**/api/v1/session',r=>r.fulfill({json:{enabledModules:['goods','stocktake','sales','reports'],id:'admin',displayName:'Admin',role:'ADMIN',permissions:[],cashbookWorkspace:true}}));
  await page.route('**/api/v1/cashbook/categories',r=>r.fulfill({json:{items:[{id:'OTHER_RECEIPT',name:'Thu nhập khác',direction:'receipt',active:true,system:true,manual:true,accounted:true}]}}));
  const row=(n:number)=>({id:'voucher-'+n,code:'PT'+n,accountId:'fund',accountName:'Fixture',postedAt:'2026-12-22T00:00:00Z',amountVnd:'100',sourceKind:'MANUAL',categoryId:'OTHER_RECEIPT',categoryName:'Thu nhập khác'});
  await page.route('**/api/v1/cashbook/vouchers?*',r=>{const q=new URL(r.request().url()).searchParams;return r.fulfill({json:{items:q.get('page')==='2'?[row(21)]:Array.from({length:20},(_,i)=>row(i+1)),funds:[{id:'fund',name:'Fixture',active:true,kind:'CASH'}],total:21,totals:{openingVnd:'0',receivedVnd:'2100',paidVnd:'0',balanceVnd:'2100'}}});});

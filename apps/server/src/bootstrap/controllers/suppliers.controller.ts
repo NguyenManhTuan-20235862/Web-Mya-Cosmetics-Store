@@ -47,7 +47,7 @@ export class SuppliersController {
 
 
   private async debtAdmin(req: FastifyRequest, write=false) {
-    if(!this.localBookingPos) throw new Problem(404,'SUPPLIER_DEBT_DISABLED','Sổ nợ chỉ bật trên bản thử cô lập.');
+    if(!this.localBookingPos) throw new Problem(404,'SUPPLIER_DEBT_DISABLED','Chưa bật module bán hàng.');
     if(write)this.auth.checkOrigin(req);
     const actor=await this.auth.require(req,'supplier.view');
     requireAdmin(actor);

@@ -10,7 +10,7 @@ test('an admin manages units and assigns an existing SKU without changing the st
   let unit: { id: string; name: string; skuCount: number } | undefined;
   let assigned = false;
   await page.route('**/api/v1/session', route => route.fulfill({
-    json: { id: unitId, role: 'ADMIN', displayName: 'Quản trị thử' },
+    json: {enabledModules:['goods','stocktake'], id: unitId, role: 'ADMIN', displayName: 'Quản trị thử' },
   }));
   await page.route('**/api/v1/units', async route => {
     if (route.request().method() === 'POST') {

@@ -9,7 +9,7 @@ for (const available of [true, false]) {
   test('catalog exposes booking demand only when available: ' + available, async ({ page }) => {
     const skus = available ? [{ ...a, bookedQuantity: '3' }, { ...b, bookedQuantity: '0' }] : [a, b];
     let columns = available ? ['sku', 'name', 'stock'] : ['sku', 'name', 'stock', 'reserved'];
-    await page.route('**/api/v1/session', route => route.fulfill({ json: {
+    await page.route('**/api/v1/session', route => route.fulfill({ json: {enabledModules:['goods','stocktake'],
       id: 'qa-demand', role: 'STAFF', displayName: 'Nhân viên',
       permissions: available ? ['product.view', 'booking.view', 'booking.view.others'] : ['product.view'],
     } }));

@@ -27,10 +27,6 @@
 .pos-tab[data-active] { border-color: var(--mya-color-primary); background: var(--mya-color-selected); color: var(--mya-color-primary); }
 .pos-tab[data-active] button { font-weight: 600; }
 .pos-links { display: flex; align-items: center; gap: var(--mya-space-2); }
-.pos-trial {
-  padding: 2px var(--mya-space-2); border-radius: var(--mya-radius-badge); background: var(--mya-color-draft-surface); color: var(--mya-color-draft-text);
-  font-size: 0.75rem; line-height: 1.3333; font-weight: 600; white-space: nowrap;
-}
 .pos-locked { background: var(--mya-color-draft-surface); color: var(--mya-color-draft-text); }
 
 .pos-cart:not([hidden]) { flex: 1; display: flex; min-block-size: 0; }
@@ -161,7 +157,6 @@ p.pos-result, .pos-result[data-tone="due"] > p:first-child { display: flex; just
   .pos-link { inline-size: var(--mya-size-action-prominent); min-block-size: var(--mya-size-action-prominent); padding-inline: 0; }
   .pos-link span { display: none; }
   .pos-links > .button { min-block-size: var(--mya-size-action-prominent); }
-  .pos-trial { display: none; }
   .pos-find .list-search { flex-basis: 100%; }
   .pos-source { flex: 1 1 8rem; }
   .pos-modes button { flex: 1; min-block-size: var(--mya-size-action-prominent); padding-inline: var(--mya-space-1); }

@@ -1,0 +1,27 @@
+{$TRIAL_STORE_ORIGIN} {
+  tls {$TRIAL_TLS}
+  @backend path /api/* /auth/* /health/*
+  handle @backend {
+    reverse_proxy api:3000 {
+      header_up X-Forwarded-For {http.request.remote.host}
+      header_up X-Forwarded-Proto https
+      header_up -Forwarded
+      header_up -X-Real-IP
+    }
+  }
+  handle {
+    reverse_proxy web:80
+  }
+}
+{$TRIAL_IDENTITY_ORIGIN} {
+  tls {$TRIAL_TLS}
+  # Administration stays on the private network; provisioning calls Keycloak directly.
+  @admin path /admin /admin/* /realms/master /realms/master/*
+  respond @admin 404
+  reverse_proxy keycloak:8080 {
+    header_up X-Forwarded-For {http.request.remote.host}
+    header_up X-Forwarded-Proto https
+    header_up -Forwarded
+    header_up -X-Real-IP
+  }
+}

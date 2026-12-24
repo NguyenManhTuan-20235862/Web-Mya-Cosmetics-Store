@@ -10,7 +10,7 @@ const draft = { id, code: 'KK000042', status: 'BALANCED', note: '', creator: 'Kh
   canEdit: false, canEditNote: false, canUpdateNote: false, canCopy: false, canBalance: false, canCancel: false };
 
 test('production frontend hides the route if the connected API has disabled stocktake', async ({ page }) => {
-  await page.route('**/api/v1/session', route => route.fulfill({ json: { id: account, displayName: 'Admin thử',
+  await page.route('**/api/v1/session', route => route.fulfill({ json: {enabledModules:['goods'], id: account, displayName: 'Admin thử',
     role: 'ADMIN', permissions: [], stocktakeWorkspace: false } }));
   await page.route('**/api/v1/product-catalog**', route => route.fulfill({ json: { groups: [], totalSkus: 0 } }));
   await page.goto('/inventory/stocktakes');
@@ -21,7 +21,7 @@ test('production frontend hides the route if the connected API has disabled stoc
 
 test('production frontend displays a scoped mobile list, persists a favorite and hides staff-only unavailable controls', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 850 });
-  await page.route('**/api/v1/session', route => route.fulfill({ json: { id: account, displayName: 'Kho thử',
+  await page.route('**/api/v1/session', route => route.fulfill({ json: {enabledModules:['goods','stocktake'], id: account, displayName: 'Kho thử',
     role: 'STAFF', permissions: ['stocktake.view'], stocktakeWorkspace: true } }));
   await page.route('**/api/v1/stocktakes?**', route => route.fulfill({ json: {
     items: [draft], total: 1, page: 1, pageSize: 20, hasMore: false, people: { creators: [] }, categories: [],

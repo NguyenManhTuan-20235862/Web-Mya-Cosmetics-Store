@@ -57,7 +57,7 @@ export function CustomerDebt({id,accountId}:{id:string;accountId:string}){
   }
   return <section aria-label="Công nợ và lịch sử mua trả" className="work-section customers-debt">
     <h3>Công nợ và lịch sử mua trả</h3>
-    <p className="work-hint">Gồm dữ liệu POS và giao hàng đã ghi sổ thử nghiệm; chưa xác nhận các nguồn chưa đối chiếu. COD đang theo dõi được ghi là nợ, không thu thêm bằng phiếu thu nợ POS. Không áp dụng hạn mức tín dụng.
+    <p className="work-hint">Gồm dữ liệu POS và giao hàng đã ghi sổ; chưa xác nhận các nguồn chưa đối chiếu. COD đang theo dõi được ghi là nợ, không thu thêm bằng phiếu thu nợ POS. Không áp dụng hạn mức tín dụng.
       {data&&!data.openingVerified&&<> <strong>Chưa xác nhận số dư đầu kỳ.</strong></>}</p>
     {history.isError&&<p role="alert">{history.error.message} <button type="button" className="button secondary" onClick={()=>void history.refetch()}>Thử lại</button></p>}
     {history.isPending&&<p role="status">Đang tải công nợ.</p>}

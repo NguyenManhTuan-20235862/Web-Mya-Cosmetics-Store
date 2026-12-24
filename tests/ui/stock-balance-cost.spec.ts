@@ -5,7 +5,7 @@ for (const role of ['ADMIN', 'STAFF'] as const) {
   test('only Admin reads exact stock average cost: ' + role, async ({ page }) => {
     let reads = 0;
     await page.route('**/api/v1/session', route => route.fulfill({
-      json: { id: 'stock-user', role, displayName: role, permissions: ['product.view', 'product.ledger.view'] },
+      json: {enabledModules:['goods','stocktake'], id: 'stock-user', role, displayName: role, permissions: ['product.view', 'product.ledger.view'] },
     }));
     await page.route('**/api/v1/product-list-columns', route => route.fulfill({
       json: { columns: ['sku', 'name', 'stock', 'status'] },

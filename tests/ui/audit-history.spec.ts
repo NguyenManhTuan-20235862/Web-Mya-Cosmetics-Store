@@ -1,7 +1,7 @@
 import {expect,test} from '@playwright/test';
 test('Admin audit navigates live list, opens one detail, filters and preserves column preference',async({page})=>{
  const id='a0000000-0000-4000-8000-000000000001';
- await page.route('**/api/v1/session',r=>r.fulfill({json:{id,role:'ADMIN',displayName:'Admin',permissions:[]}}));
+ await page.route('**/api/v1/session',r=>r.fulfill({json:{enabledModules:['goods','stocktake'],id,role:'ADMIN',displayName:'Admin',permissions:[]}}));
  let columns=['actor','feature','time','detail'];
  await page.route('**/api/v1/settings/audit/columns',r=>{if(r.request().method()==='PATCH')columns=r.request().postDataJSON().columns;return r.fulfill({json:{columns}});});
  const calls:string[]=[];
@@ -16,6 +16,6 @@ test('Admin audit navigates live list, opens one detail, filters and preserves c
  await expect(page.getByRole('button',{name:/Xuất/})).toHaveCount(0);
 });
 test('Staff cannot navigate the audit screen',async({page})=>{
- await page.route('**/api/v1/session',r=>r.fulfill({json:{id:'staff',role:'STAFF',displayName:'Staff',permissions:['product.view']}}));
+ await page.route('**/api/v1/session',r=>r.fulfill({json:{enabledModules:['goods','stocktake'],id:'staff',role:'STAFF',displayName:'Staff',permissions:['product.view']}}));
  await page.goto('/settings/audit');await expect(page.getByRole('heading',{name:'Lịch sử thao tác'})).toHaveCount(0);
 });

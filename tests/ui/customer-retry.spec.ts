@@ -4,7 +4,7 @@ const customer = { id: 'e236489b-8088-4fd7-b7ae-5fb168c71de7', code: 'KH001',
   name: 'Khách kiểm thử', active: true, createdAt: '2026-12-19T08:00:00Z' };
 
 test.beforeEach(async ({ page }) => {
-  await page.route('**/api/v1/session', route => route.fulfill({ json: {
+  await page.route('**/api/v1/session', route => route.fulfill({ json: {enabledModules:['goods','stocktake'],
     id: 'customer-owner', role: 'ADMIN', displayName: 'Chủ cửa hàng', permissions: [],
   } }));
   await page.route('**/api/v1/customers/search', route => route.fulfill({ json: {

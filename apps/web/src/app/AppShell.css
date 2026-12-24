@@ -6,6 +6,13 @@
   overflow: clip;
 }
 .content:has(> .viewport-workspace) { min-block-size: 0; }
+.trial-banner {
+  flex: none; margin: 0; padding: 2px var(--mya-space-3); background: var(--mya-color-draft-surface); color: var(--mya-color-draft-text);
+  font-size: 0.75rem; line-height: 1.3333; font-weight: 600; text-align: center;
+}
+/* Màn cao đúng bằng cửa sổ phải nhường chỗ cho dòng báo, không để đáy bị cắt. */
+.content:has(> .trial-banner + :is(.pos, .work-page)) { display: flex; flex-direction: column; }
+.trial-banner + :is(.pos, .work-page) { flex: 1 1 auto; block-size: auto; min-block-size: 0; }
 .mark { display: grid; width: 2.25rem; aspect-ratio: 1; place-items: center; border-radius: var(--mya-radius-control); background: var(--mya-color-primary); color: var(--mya-color-on-primary); font-weight: 700; }
 .app-header { position: relative; z-index: 9; margin: 0; border-bottom: var(--mya-border-width) solid var(--mya-color-border); background: var(--mya-color-nav); }
 .app-header-inner,

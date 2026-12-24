@@ -61,7 +61,7 @@ beforeAll(async () => {
   }
 
   const env: Config = {
-    NODE_ENV: 'test', APP_ORIGIN: origin, API_HOST: '127.0.0.1', PORT: 3000, DATABASE_URL: url.href,
+    NODE_ENV: 'test',ENABLED_MODULES:'goods,stocktake', APP_ORIGIN: origin, API_HOST: '127.0.0.1', PORT: 3000, DATABASE_URL: url.href,
     OIDC_ISSUER: issuer, OIDC_CLIENT_ID: 'receipt-history-test', OIDC_CLIENT_SECRET: 'test-only',
     S3_REGION: 'us-east-1', S3_BUCKET: 'receipt-history-test', PINO_LEVEL: 'silent', WORKER_CONCURRENCY: 1,
   };

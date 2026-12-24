@@ -61,7 +61,7 @@ const objectServer=createServer(async(req,res)=>{
   }catch(error){return res.writeHead(error.code==='ENOENT'?404:500).end();}
 });
 await new Promise((resolve,reject)=>{objectServer.on('error',reject);objectServer.listen(0,'127.0.0.1',resolve);});
-const config={NODE_ENV:'test',LOCAL_POS_FIXTURE:'1',APP_ORIGIN:origin,API_HOST:'127.0.0.1',PORT:56147,DATABASE_URL:u.href,
+const config={NODE_ENV:'test',LOCAL_POS_FIXTURE:'1',ENABLED_MODULES:'goods,stocktake,sales,reports',APP_ORIGIN:origin,API_HOST:'127.0.0.1',PORT:56147,DATABASE_URL:u.href,
   OIDC_ISSUER:origin+'/realms/disposable-fixture',OIDC_CLIENT_ID:'stage147-fixture',OIDC_CLIENT_SECRET:'fixture-only',
   S3_REGION:'us-east-1',S3_BUCKET:bucket,S3_ENDPOINT:'http://127.0.0.1:'+objectServer.address().port,
   S3_ACCESS_KEY:'fixture',S3_SECRET_KEY:'fixture-only',PINO_LEVEL:'silent',WORKER_CONCURRENCY:1};

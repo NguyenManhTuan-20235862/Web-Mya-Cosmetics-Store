@@ -5,7 +5,7 @@ const endpoint='**/api/v1/settings/origin/reconciliation';
 async function open(page:Page,role:'ADMIN'|'READER',enabled:boolean,alert=true){
   let requests=0;
   await page.route('**/api/v1/**',route=>route.fulfill({status:404,json:{code:'FIXTURE_UNAVAILABLE'}}));
-  await page.route('**/api/v1/session',route=>route.fulfill({json:{id:'origin-alert-'+role,displayName:'Fixture',...catalogSession(role)}}));
+  await page.route('**/api/v1/session',route=>route.fulfill({json:{id:'origin-alert-'+role,displayName:'Fixture',...catalogSession(role),enabledModules:['goods','stocktake','origin']}}));
   await page.route('**/api/v1/dashboard/inventory',route=>route.fulfill({json:{quantity:'5',valueVnd:role==='ADMIN'?'0.000000':null,inStock:1,lowStock:0,zeroStock:0,negative:0,canSeeValue:role==='ADMIN',asOf:new Date().toISOString()}}));
   await page.route(endpoint,route=>{
     requests++;

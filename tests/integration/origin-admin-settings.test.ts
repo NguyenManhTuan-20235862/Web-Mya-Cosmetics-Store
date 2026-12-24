@@ -13,7 +13,7 @@ const root = makeDb(url.href);
 url.searchParams.set('options', '-csearch_path=' + schema);
 const db = makeDb(url.href);
 const origin = 'http://localhost:5173';
-const cfg: Config = { NODE_ENV: 'test', APP_ORIGIN: origin, API_HOST: '127.0.0.1', PORT: 3000, DATABASE_URL: url.href,
+const cfg: Config = { NODE_ENV: 'test',ENABLED_MODULES:'goods,stocktake,sales,reports,origin', APP_ORIGIN: origin, API_HOST: '127.0.0.1', PORT: 3000, DATABASE_URL: url.href,
   OIDC_ISSUER: origin, OIDC_CLIENT_ID: 'fixture', OIDC_CLIENT_SECRET: 'fixture', S3_REGION: 'us-east-1',
   S3_BUCKET: 'origin-test', PINO_LEVEL: 'silent', WORKER_CONCURRENCY: 1 };
 let app: Awaited<ReturnType<typeof createApp>>, storage: Storage, admin: string, staff: string, warehouse: string, inactive: string;

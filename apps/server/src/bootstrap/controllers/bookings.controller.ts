@@ -12,19 +12,18 @@ import { hasPermission, requireAdmin, forbidden } from '../../modules/identity/p
 import type { Auth } from '../../modules/identity/session.js';
 import type { Schema } from '../../platform/db.js';
 import { parse, Problem } from '../../platform/problem.js';
-import { DB, AUTH, BUSINESS_STATUS_WRITES, LOCAL_BOOKING_POS } from '../tokens.js';
+import { DB, AUTH, LOCAL_BOOKING_POS } from '../tokens.js';
 
 @Controller()
 export class BookingsController {
   constructor(
     @Inject(DB) private readonly db: Kysely<Schema>,
     @Inject(AUTH) private readonly auth: Auth,
-    @Inject(BUSINESS_STATUS_WRITES) private readonly businessStatusWrites: boolean,
     @Inject(LOCAL_BOOKING_POS) private readonly localBookingPos: boolean,
   ) {}
 
   private bookingAvailable() {
-    if (!this.businessStatusWrites) throw new Problem(404, 'FEATURE_UNAVAILABLE', 'Chưa bật phiếu đặt.');
+    if (!this.localBookingPos) throw new Problem(404, 'FEATURE_UNAVAILABLE', 'Chưa bật phiếu đặt.');
   }
 
 
@@ -62,7 +61,7 @@ export class BookingsController {
 
   @Post('api/v1/bookings/:id/confirm-local-pos') @HttpCode(200)
   async confirmBookingPos(@Req() req: FastifyRequest, @Param('id') id: string, @Body() body: unknown) {
-    if (!this.localBookingPos) throw new Problem(404, 'FEATURE_UNAVAILABLE', 'Chưa bật hóa đơn thử.');
+    if (!this.localBookingPos) throw new Problem(404, 'FEATURE_UNAVAILABLE', 'Chưa bật module bán hàng.');
     this.auth.checkOrigin(req);
     const actor = await this.auth.require(req, 'booking.view', 'product.view', 'product.saleprice.view');
     requireAdmin(actor);

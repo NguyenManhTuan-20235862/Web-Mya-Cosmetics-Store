@@ -6,7 +6,7 @@ test('previews the logo, keeps it on upload error, then supports explicit replac
   const patch = { name: 'Mya Cosmetics', phone: null, addressLine: null, provinceCode: null, wardCode: null,
     countryCode: 'VN', accessUrl: 'http://localhost:5173', logo: null as null | { id: string }, version: 1, updatedAt: '2026-12-18T10:00:00Z' };
   let uploads = 0;
-  await page.route('**/api/v1/session', r => r.fulfill({ json: { id: 'test', role: 'ADMIN', displayName: 'Mya' } }));
+  await page.route('**/api/v1/session', r => r.fulfill({ json: {enabledModules:['goods','stocktake'], id: 'test', role: 'ADMIN', displayName: 'Mya' } }));
   await page.route('**' + api, r => r.fulfill({ json: patch }));
   await page.route('**' + api + '/administrative-areas', r => r.fulfill({ json: { catalogVersion: 'test', items: [] } }));
   await page.route('**' + api + '/logo?*', r => {
@@ -46,7 +46,7 @@ test('a local profile save keeps the chosen logo valid and a remote conflict req
   const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aKvwAAAAASUVORK5CYII=', 'base64');
   const profile = { name: 'Mya', logo: null as null | { id: string }, version: 1, phone: null, addressLine: null, provinceCode: null, wardCode: null };
   const sent: number[] = [];
-  await page.route('**/api/v1/session', r => r.fulfill({ json: { id: 'test', role: 'ADMIN', displayName: 'Mya' } }));
+  await page.route('**/api/v1/session', r => r.fulfill({ json: {enabledModules:['goods','stocktake'], id: 'test', role: 'ADMIN', displayName: 'Mya' } }));
   await page.route('**' + api + '/administrative-areas', r => r.fulfill({ json: { items: [] } }));
   await page.route('**' + api, r => {
     if (r.request().method() === 'PATCH') { profile.name = 'Mya mới'; profile.version++; }

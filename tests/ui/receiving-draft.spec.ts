@@ -4,7 +4,7 @@ test('locks draft edits while saving and keeps the values on failure', async ({ 
   const product = { id: 'b0b834c5-ff6c-4681-8a3b-fd037f65d371', sku: 'PN-001', name: 'Hàng mẫu', onHand: 0, baseUnit: null };
   const response = Promise.withResolvers<void>();
   await page.route('**/api/v1/session', route => route.fulfill({
-    json: { id: 'preview-user', role: 'ADMIN', displayName: 'Nhân viên kiểm thử' },
+    json: {enabledModules:['goods','stocktake'], id: 'preview-user', role: 'ADMIN', displayName: 'Nhân viên kiểm thử' },
   }));
   await page.route('**/api/v1/products?usage=receiving', route => route.fulfill({ json: [product] }));
   await page.route('**/api/v1/purchase-receipts', async route => {
@@ -48,7 +48,7 @@ test('creates a selected supplier without clearing the current receipt draft', a
   const product = { id: 'b0b834c5-ff6c-4681-8a3b-fd037f65d371', sku: 'PN-042', name: 'Dòng cần giữ' };
   const added = { id: 'b0b834c5-ff6c-4681-8a3b-fd037f65d312', name: 'NCC trong phiếu', code: 'NCC000421',
     groupId: null, groupName: null, createdAt: null, version: 1 };
-  await page.route('**/api/v1/session', route => route.fulfill({ json: { id: 'ui42', role: 'ADMIN', permissions: [], displayName: 'Kiểm thử' } }));
+  await page.route('**/api/v1/session', route => route.fulfill({ json: {enabledModules:['goods','stocktake'], id: 'ui42', role: 'ADMIN', permissions: [], displayName: 'Kiểm thử' } }));
   await page.route('**/api/v1/supplier-groups', route => route.fulfill({ json: [] }));
   await page.route('**/api/v1/suppliers', route => route.fulfill({ status: 201, json: added }));
   await page.route('**/api/v1/products?usage=receiving', route => route.fulfill({ json: [product] }));

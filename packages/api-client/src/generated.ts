@@ -14773,6 +14773,8 @@ export interface components {
             hasMore: boolean;
         };
         User: {
+            enabledModules: ("goods" | "stocktake" | "sales" | "reports" | "origin")[];
+            trialMode: boolean;
             cashbookWorkspace?: boolean;
             /** @description Máy chủ đã mở luồng Kiểm kho */
             stocktakeWorkspace?: boolean;

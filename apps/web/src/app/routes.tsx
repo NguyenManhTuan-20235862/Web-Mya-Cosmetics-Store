@@ -65,7 +65,7 @@ type WorkspaceRoute = NavigationLink & {
 export const dashboardRoute = {
   path: '/',
   label: 'Tổng quan',
-  render: (access?: WorkspaceAccess, accountId?: string) => <Dashboard {...(access?.isAdmin && accountId ? { originAdminAccountId:accountId } : {})} {...(access?.canAccessCashbook && accountId ? { salesAccountId: accountId } : {})} canViewData={access?.isAdmin ?? true} {...(access?.canViewProducts && accountId ? { stockAccountId: accountId,includeInactiveStock:access.canViewInactiveProducts } : {})}
+  render: (access?: WorkspaceAccess, accountId?: string) => <Dashboard {...(access?.isAdmin && access.originEnabled && accountId ? { originAdminAccountId:accountId } : {})} {...(access?.canAccessCashbook && accountId ? { salesAccountId: accountId } : {})} canViewData={access?.isAdmin ?? true} {...(access?.canViewProducts && accountId ? { stockAccountId: accountId,includeInactiveStock:access.canViewInactiveProducts } : {})}
     {...(access?.canViewStocktake && accountId ? { stocktakeAccountId: accountId } : {})} />,
 } satisfies WorkspaceRoute;
 
@@ -182,9 +182,9 @@ const customerSettingsRoute = {
 const settingsAliasRoute = {
   path: '/settings',
   label: 'Thiết lập',
-  access: 'canManageProductSettings',
+  access: 'isAdmin',
   showInNavigation: () => false,
-  render: () => <Navigate to="/settings/goods" replace />,
+  render: (access) => <Navigate to={access.goodsEnabled ? '/settings/goods' : storeProfilePath} replace />,
 } satisfies WorkspaceRoute;
 
 const auditHistoryRoute={path:auditHistoryPath,label:"Lịch sử thao tác",access:"isAdmin",showInNavigation:()=>false,render:(_,id)=><AuditHistory key={id} accountId={id}/>} satisfies WorkspaceRoute;
@@ -196,7 +196,7 @@ const usersSettingsRoute = {
 
 const storeProfileRoute = {
   path: storeProfilePath, label: 'Thông tin cửa hàng', access: 'isAdmin',
-  showInNavigation: () => false, render: (_, id) => <StoreProfileSettings key={id} accountId={id} />,
+  showInNavigation: access => !access.goodsEnabled, render: (_, id) => <StoreProfileSettings key={id} accountId={id} />,
 } satisfies WorkspaceRoute;
 
 const printSettingsRoute = {path:printSettingsPath,label:'Mẫu in',access:'isAdmin',showInNavigation:()=>false,render:()=> <PrintSettings/>} satisfies WorkspaceRoute;
@@ -207,7 +207,7 @@ const currencySettingsRoute = {
 } satisfies WorkspaceRoute;
 
 const purchaseSettingsRoute = {
-  path: purchaseSettingsPath, label: 'Thiết lập Mua hàng', access: 'isAdmin',
+  path: purchaseSettingsPath, label: 'Thiết lập Mua hàng', access: 'canManageProductSettings',
   showInNavigation: () => false, render: () => <PurchaseSettings />,
 } satisfies WorkspaceRoute;
 
@@ -221,7 +221,7 @@ const stocktakesRoute = {
   label: 'Kiểm kho',
   access: 'canViewStocktake',
   render: (access, id) => <Stocktakes key={id} accountId={id} canCreate={access.canCreateStocktake}
-    canViewProduct={access.canViewProducts} canPrint={access.isAdmin} canExport={access.isAdmin} canSnapshotPrint={access.canAccessCashbook && import.meta.env.DEV}
+    canViewProduct={access.canViewProducts} canPrint={access.isAdmin} canExport={access.isAdmin} canSnapshotPrint={access.canAccessCashbook}
     canCreateProduct={access.canViewProducts && access.canCreateProduct} canManageUnits={access.canManageUnits}
     canSeeSalePrice={access.canViewSalePrice} canEditPrice={access.canEditPrice} canSeeSuppliers={access.canViewSuppliers} />,
 } satisfies WorkspaceRoute;
@@ -243,7 +243,7 @@ const bookingsRoute = {
     canViewCustomers={access.canViewCustomers} canReadContact={access.canReadCustomerContact} canSnapshotPrint={access.canAccessCashbook} canSettings={access.isAdmin} />,
 } satisfies WorkspaceRoute;
 
-const routes: WorkspaceRoute[] = [dashboardRoute, productsRoute, suppliersRoute, receiptsRoute, purchaseReturnRoute, ...purchaseReturnForms, ...receiptFormRoutes, ...(import.meta.env.DEV ? [legacyReceiving] : []), goodsSettingsRoute, unitsRoute, attributesRoute, ...catalogRoutes, settingsAliasRoute, auditHistoryRoute, usersSettingsRoute, orderSettingsRoute, priceSettingsRoute, purchaseSettingsRoute, storeProfileRoute, currencySettingsRoute, printSettingsRoute, stocktakesRoute, ...(import.meta.env.DEV ? [bookingsRoute, invoicesRoute, posRoute, shipmentsRoute, deliveryOverviewRoute, salesReturnsRoute, deliveryCodRoute, deliverySettingsRoute, invoicePrintRoute] : []), customersRoute, employeesRoute, customerSettingsRoute, ...(import.meta.env.DEV ? [{path:'/reports/workspace',label:'Báo cáo thử',access:'canAccessCashbook',showInNavigation:()=>false,render:(_access:WorkspaceAccess,id:string)=><ReportViewer key={id} accountId={id} />}, {path:'/reports',label:'Báo cáo',access:'canViewDailyReports',render:(access:WorkspaceAccess,id:string)=><ReportViewer key={[id,access.has('report.daily.view.others'),access.has('report.daily.money'),access.has('report.daily.cash'),access.has('report.daily.export'),access.has('report.daily.print'),access.isAdmin,access.canViewCustomers,access.canViewInvoices].join(':')} accountId={id} daily admin={access.isAdmin} canCustomers={access.canViewCustomers} canInvoices={access.canViewInvoices} canMoney={access.has('report.daily.money')} canExport={access.has('report.daily.export')} canPrint={access.has('report.daily.print')} canCash={access.has('report.daily.money')&&access.has('report.daily.cash')} />}, { path: cashbookPath, label: "Sổ quỹ", access: "canAccessCashbook", render: () => <CashbookDirectory /> }, { path: cashbookSettingsPath, label: "Thiết lập Sổ quỹ", access: "canAccessCashbook", showInNavigation: () => false, render: () => <CashbookSettings /> }] as const : [])];
+const routes: WorkspaceRoute[] = [dashboardRoute, productsRoute, suppliersRoute, receiptsRoute, purchaseReturnRoute, ...purchaseReturnForms, ...receiptFormRoutes, ...(import.meta.env.DEV ? [legacyReceiving] : []), goodsSettingsRoute, unitsRoute, attributesRoute, ...catalogRoutes, settingsAliasRoute, auditHistoryRoute, usersSettingsRoute, orderSettingsRoute, priceSettingsRoute, purchaseSettingsRoute, storeProfileRoute, currencySettingsRoute, printSettingsRoute, stocktakesRoute, bookingsRoute, invoicesRoute, posRoute, shipmentsRoute, deliveryOverviewRoute, salesReturnsRoute, deliveryCodRoute, deliverySettingsRoute, invoicePrintRoute, customersRoute, employeesRoute, customerSettingsRoute, ...(import.meta.env.DEV ? [{path:'/reports/workspace',label:'Báo cáo thử',access:'canAccessCashbook',showInNavigation:()=>false,render:(_access:WorkspaceAccess,id:string)=><ReportViewer key={id} accountId={id} />}] as const : []), {path:'/reports',label:'Báo cáo',access:'canViewDailyReports',render:(access:WorkspaceAccess,id:string)=><ReportViewer key={[id,access.has('report.daily.view.others'),access.has('report.daily.money'),access.has('report.daily.cash'),access.has('report.daily.export'),access.has('report.daily.print'),access.isAdmin,access.canViewCustomers,access.canViewInvoices].join(':')} accountId={id} daily admin={access.isAdmin} canCustomers={access.canViewCustomers} canInvoices={access.canViewInvoices} canMoney={access.has('report.daily.money')} canExport={access.has('report.daily.export')} canPrint={access.has('report.daily.print')} canCash={access.has('report.daily.money')&&access.has('report.daily.cash')} />}, { path: cashbookPath, label: "Sổ quỹ", access: "canAccessCashbook", render: () => <CashbookDirectory /> }, { path: cashbookSettingsPath, label: "Thiết lập Sổ quỹ", access: "canAccessCashbook", showInNavigation: () => false, render: () => <CashbookSettings /> }];
 
 export function getWorkspaceRoutes(access: WorkspaceAccess) {
   return routes.filter(route => !route.access || access[route.access]);

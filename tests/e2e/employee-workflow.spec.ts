@@ -147,7 +147,7 @@ test('Employee UI uses real Keycloak credentials, locks/unlocks accounts and cha
 
     const permissions=page.getByRole('dialog',{name:'Phân quyền Staff'});
     const openPermissions=detail.getByRole('button',{name:'Phân quyền',exact:true});
-    const daily=permissions.getByRole('group',{name:'Báo cáo cuối ngày (môi trường thử)'});
+    const daily=permissions.getByRole('group',{name:'Báo cáo cuối ngày'});
     await openPermissions.click();
     await permissions.getByRole('checkbox',{name:'Xem danh mục',exact:true}).check();
     // Grant rules in dependency order; removing view later must remove dependent rights.

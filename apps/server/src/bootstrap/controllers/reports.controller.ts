@@ -13,21 +13,22 @@ import { requirePermissions } from '../../modules/identity/permissions.js';
 import type { Auth } from '../../modules/identity/session.js';
 import type { Schema } from '../../platform/db.js';
 import { parse, Problem } from '../../platform/problem.js';
-import { DB, AUTH, LOCAL_BOOKING_POS } from '../tokens.js';
+import { DB, AUTH, REPORTS_ENABLED, FIXTURE_SAMPLE } from '../tokens.js';
 
 @Controller()
 export class ReportsController {
   constructor(
     @Inject(DB) private readonly db: Kysely<Schema>,
     @Inject(AUTH) private readonly auth: Auth,
-    @Inject(LOCAL_BOOKING_POS) private readonly localBookingPos: boolean,
+    @Inject(REPORTS_ENABLED) private readonly localBookingPos: boolean,
+    @Inject(FIXTURE_SAMPLE) private readonly fixtureSample: boolean,
   ) {}
 
   private readonly reportSnapshots=new ReportSnapshots();
 
 
   private async reportActor(req:FastifyRequest,write=false) {
-    if(!this.localBookingPos)throw new Problem(404,'REPORT_DISABLED','Báo cáo thử chưa được bật.');
+    if(!this.localBookingPos)throw new Problem(404,'REPORT_DISABLED','Báo cáo chưa được bật.');
     if(write)this.auth.checkOrigin(req);
     return this.auth.require(req,'report.daily.view');
   }
@@ -46,7 +47,10 @@ export class ReportsController {
     const actor=await this.reportActor(req,true);
     const filter=parse(reportInput,input);
     const at=new Date();
-    if(filter.report==='ENGINE_SAMPLE')return reportPage(this.reportSnapshots.create(actor,filter,sampleSource(at),at),{page:1});
+    if(filter.report==='ENGINE_SAMPLE'){
+      if(!this.fixtureSample)throw new Problem(404,'FEATURE_UNAVAILABLE','Sample report unavailable');
+      return reportPage(this.reportSnapshots.create(actor,filter,sampleSource(at),at),{page:1});
+    }
     const scope=reportScope(actor,filter.report);
     if(filter.customerId)requirePermissions(actor,'customer.view');
     if(filter.paymentMethod&&!scope.money)requirePermissions(actor,'report.daily.money');

@@ -57,7 +57,7 @@ beforeAll(async () => {
     .returning('id').executeTakeFirstOrThrow()).id;
   await db.insertInto('product_units').values({ product_id: productId, unit_id: boxId, factor: 4, direct_sale: false }).execute();
   const env: Config = {
-    NODE_ENV: 'test', APP_ORIGIN: origin, API_HOST: '127.0.0.1', PORT: 3000, DATABASE_URL: url.href,
+    NODE_ENV: 'test',ENABLED_MODULES:'goods,stocktake', APP_ORIGIN: origin, API_HOST: '127.0.0.1', PORT: 3000, DATABASE_URL: url.href,
     OIDC_ISSUER: 'http://localhost/unused-test-provider', OIDC_CLIENT_ID: 'test', OIDC_CLIENT_SECRET: 'test',
     S3_REGION: 'us-east-1', S3_BUCKET: 'unused-receipt-test', PINO_LEVEL: 'silent', WORKER_CONCURRENCY: 1,
   };

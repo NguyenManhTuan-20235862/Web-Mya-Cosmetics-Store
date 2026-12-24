@@ -41,7 +41,7 @@ beforeAll(async () => {
     .returning('id').executeTakeFirstOrThrow()).id;
   await db.insertInto('employees').values({ user_id: null, display_name: 'Chưa được cấp tài khoản' }).execute();
   await db.insertInto('user_permissions').values({ user_id: actor.staff!, permission_code: 'product.view' }).execute();
-  const config: Config = { NODE_ENV: 'test', APP_ORIGIN: 'http://localhost:5197', API_HOST: '127.0.0.1', PORT: 3016,
+  const config: Config = { NODE_ENV: 'test',ENABLED_MODULES:'goods,stocktake', APP_ORIGIN: 'http://localhost:5197', API_HOST: '127.0.0.1', PORT: 3016,
     DATABASE_URL: url.href, OIDC_ISSUER: 'http://127.0.0.1:58080/realms/test', OIDC_CLIENT_ID: 'fixture',
     OIDC_CLIENT_SECRET: 'fixture-only', S3_REGION: 'us-east-1', S3_BUCKET: 'fixture-users', PINO_LEVEL: 'silent', WORKER_CONCURRENCY: 1 };
   storage = new Storage(config);

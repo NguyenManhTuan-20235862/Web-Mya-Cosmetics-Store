@@ -253,7 +253,7 @@ export function ProductTable({
     );
   }
 
-  const bulkStatus = import.meta.env.DEV && trialGoodsActions && !showDetails && canEdit && bulkPageQuery && selectedOnPage > 0;
+  const bulkStatus = trialGoodsActions && !showDetails && canEdit && bulkPageQuery && selectedOnPage > 0;
 
   return (
     <>
@@ -344,7 +344,7 @@ export function ProductTable({
           showPriceSummary={tableColumns.includes('salePrice')}
           onToggle={() => setGroupExpanded(group.id, !groupIsExpanded(group.id))} renderSku={renderSku}
           selected={selected} onSelect={selectRows}
-          businessActions={import.meta.env.DEV && trialGoodsActions && !showDetails && canEdit && (
+          businessActions={trialGoodsActions && !showDetails && canEdit && (
             <span className="product-group-business-actions">
               {group.skus.some(sku=>sku.active!==false) && <ProductBusinessStatus scope="group" id={group.id}
                 label={group.name} active={false} onSaved={statusSaved} focusResults={focusResults} />}

@@ -15,7 +15,7 @@ const secret = randomUUID();
 const env = {
   ...process.env, ...parseEnv(readFileSync('.env.example', 'utf8')),
   DATABASE_URL: url.href, APP_ORIGIN: 'http://localhost:5191',
-  API_HOST: '127.0.0.1', PORT: '3091', NODE_ENV: 'test', LOCAL_POS_FIXTURE: '1',
+  API_HOST: '127.0.0.1', PORT: '3091', NODE_ENV: 'test', LOCAL_POS_FIXTURE: '1',ENABLED_MODULES:'goods,stocktake,sales,reports',
   S3_BUCKET: 'mya-booking-browser-fixture',
 };
 env.MYA_BOOKING_E2E_SESSION=secret;

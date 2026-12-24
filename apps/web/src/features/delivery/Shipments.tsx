@@ -84,7 +84,6 @@ export function Shipments() {
         <label className="field">Đến ngày<input type="date" value={to} onChange={e=>{setTo(e.target.value);go(1,true);}}/></label>
         <SellerSelect filter value={sellerId} change={value=>{setSellerId(value);go(1,true);}}/>
         {used>0&&<button type="button" className="text-link" onClick={()=>{filter('');setFrom('');setTo('');setSellerId('');go(1,true);}}>Xóa bộ lọc</button>}
-        <p className="work-hint">Dữ liệu môi trường thử.</p>
       </aside>
       <section className="work-frame" aria-label="Danh sách vận đơn">
         {checked.length>0&&<div className="work-notice" data-tone="selected"><span>Đã chọn {checked.length} vận đơn</span>

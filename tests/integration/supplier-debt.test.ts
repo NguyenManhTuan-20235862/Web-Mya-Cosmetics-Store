@@ -52,7 +52,7 @@ beforeAll(async()=>{
  expect(await db.selectFrom('stock_balances').selectAll().execute()).toEqual(stock);
  await receipt('PN-NEW',true);
  for(const accountId of [fund,bank])await createManualVoucher(db,actor,{requestId:randomUUID(),confirmed:true,amountVnd:'1000',note:'Fixture',accountId,direction:'receipt',counterparty:'Fixture'});
- const env:Config={NODE_ENV:'test',LOCAL_POS_FIXTURE:'1',APP_ORIGIN:origin,API_HOST:'127.0.0.1',PORT:3000,DATABASE_URL:url.href,OIDC_ISSUER:'http://localhost/test',OIDC_CLIENT_ID:'test',OIDC_CLIENT_SECRET:'test',S3_REGION:'us-east-1',S3_BUCKET:'unused-debt',PINO_LEVEL:'silent',WORKER_CONCURRENCY:1};
+ const env:Config={NODE_ENV:'test',ENABLED_MODULES:'goods,stocktake,sales,reports',LOCAL_POS_FIXTURE:'1',APP_ORIGIN:origin,API_HOST:'127.0.0.1',PORT:3000,DATABASE_URL:url.href,OIDC_ISSUER:'http://localhost/test',OIDC_CLIENT_ID:'test',OIDC_CLIENT_SECRET:'test',S3_REGION:'us-east-1',S3_BUCKET:'unused-debt',PINO_LEVEL:'silent',WORKER_CONCURRENCY:1};
  storage=new Storage(env);app=await createApp(env,db,storage);await app.init();
 });
 afterAll(async()=>{await app?.close();storage?.destroy();await db?.destroy();if(root){await root.schema.dropSchema(namespace).ifExists().cascade().execute();await root.destroy();}});

@@ -100,7 +100,7 @@ export class CustomersController {
 
 
   private async debtAdmin(req: FastifyRequest, write=false) {
-    if(!this.localBookingPos)throw new Problem(404,'CUSTOMER_DEBT_DISABLED','Công nợ chỉ bật trong môi trường thử nghiệm cô lập.');
+    if(!this.localBookingPos)throw new Problem(404,'CUSTOMER_DEBT_DISABLED','Chưa bật module bán hàng.');
     if(write)this.auth.checkOrigin(req);
     const actor=await this.auth.require(req);
     requireAdmin(actor);

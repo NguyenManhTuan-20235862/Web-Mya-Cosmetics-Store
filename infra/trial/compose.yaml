@@ -1,0 +1,132 @@
+# Dedicated sample-only environment. Never overlay dev/staging/production.
+name: mya-store-trial
+x-runtime: &runtime
+  NODE_ENV: production
+  TRIAL_MODE: "1"
+  ENABLED_MODULES: goods,stocktake,sales,reports
+  API_HOST: 0.0.0.0
+  PORT: "3000"
+  APP_ORIGIN: "${TRIAL_STORE_ORIGIN:-https://mya-trial.localhost:53160}"
+  OIDC_ISSUER: "${TRIAL_IDENTITY_ORIGIN:-https://mya-identity.localhost:53160}/realms/mya-trial"
+  OIDC_CLIENT_ID: mya-trial-web
+  OIDC_CLIENT_SECRET: "${TRIAL_OIDC_SECRET:?Set trial client secret}"
+  DATABASE_URL: "postgresql://trial:${TRIAL_DB_PASSWORD:?Set trial DB password}@postgres:5432/${TRIAL_DB_NAME:-mya_store_trial}"
+  TRUSTED_PROXY_IPS: 172.31.60.2
+  S3_ENDPOINT: http://storage:9000
+  S3_REGION: us-east-1
+  S3_BUCKET: trial-private
+  S3_ACCESS_KEY: "${TRIAL_S3_ACCESS_KEY:?Set unique sample storage access key}"
+  S3_SECRET_KEY: "${TRIAL_S3_SECRET_KEY:?Set unique sample storage secret}"
+  NODE_EXTRA_CA_CERTS: /trial-ca/root.crt
+  TRIAL_ADMIN_SUBJECT: "${TRIAL_ADMIN_SUBJECT:?Set UUID for trial Admin}"
+  TRIAL_STAFF_SUBJECT: "${TRIAL_STAFF_SUBJECT:?Set UUID for trial Staff}"
+services:
+  postgres:
+    image: postgres:18.4-bookworm
+    environment:
+      POSTGRES_USER: trial
+      POSTGRES_PASSWORD: "${TRIAL_DB_PASSWORD:?Set trial DB password}"
+      POSTGRES_DB: "${TRIAL_DB_NAME:-mya_store_trial}"
+    volumes: ["db:/var/lib/postgresql"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U trial -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.8.2
+    command: [start-dev, "--hostname=${TRIAL_IDENTITY_ORIGIN:-https://mya-identity.localhost:53160}", "--proxy-headers=xforwarded"]
+    environment:
+      KC_PROXY_TRUSTED_ADDRESSES: 172.31.60.2
+      KC_BOOTSTRAP_ADMIN_USERNAME: trial-bootstrap
+      KC_BOOTSTRAP_ADMIN_PASSWORD: "${TRIAL_KC_BOOTSTRAP_PASSWORD:?Set unique sample bootstrap password}"
+    volumes: ["identity:/opt/keycloak/data"]
+    networks: [edge]
+  storage:
+    image: rustfs/rustfs:1.0.6
+    environment:
+      RUSTFS_ACCESS_KEY: "${TRIAL_S3_ACCESS_KEY:?Set unique sample storage access key}"
+      RUSTFS_SECRET_KEY: "${TRIAL_S3_SECRET_KEY:?Set unique sample storage secret}"
+      RUSTFS_CONSOLE_ENABLE: "false"
+    volumes: ["objects:/data"]
+  migrate:
+    image: mya-trial-api:local
+    build:
+      context: ../..
+      dockerfile: infra/docker/server.Dockerfile
+      target: api
+    profiles: [setup]
+    environment: *runtime
+    volumes: ["public_ca:/trial-ca:ro"]
+    command: [node, apps/server/dist/src/bootstrap/migrate.js]
+    depends_on:
+      postgres:
+        condition: service_healthy
+  provision:
+    image: mya-trial-api:local
+    profiles: [setup]
+    environment:
+      <<: *runtime
+      TRIAL_ADMIN_PASSWORD: "${TRIAL_ADMIN_PASSWORD:?Set sample Admin password}"
+      TRIAL_STAFF_PASSWORD: "${TRIAL_STAFF_PASSWORD:?Set sample Staff password}"
+      TRIAL_KC_BOOTSTRAP_PASSWORD: "${TRIAL_KC_BOOTSTRAP_PASSWORD:?Set unique sample bootstrap password}"
+    volumes: ["public_ca:/trial-ca:ro"]
+    command: [node, apps/server/dist/src/bootstrap/provision-trial.js]
+    networks: [default, edge]
+  seed:
+    image: mya-trial-api:local
+    profiles: [setup]
+    environment: *runtime
+    volumes: ["public_ca:/trial-ca:ro"]
+    command: [node, apps/server/dist/src/bootstrap/seed-trial.js]
+  api:
+    image: mya-trial-api:local
+    build:
+      context: ../..
+      dockerfile: infra/docker/server.Dockerfile
+      target: api
+    environment: *runtime
+    volumes: ["public_ca:/trial-ca:ro"]
+    networks: [default, edge]
+    depends_on:
+      postgres:
+        condition: service_healthy
+  worker:
+    image: mya-trial-worker:local
+    build:
+      context: ../..
+      dockerfile: infra/docker/server.Dockerfile
+      target: worker
+    environment: *runtime
+    volumes: ["public_ca:/trial-ca:ro"]
+  web:
+    image: mya-trial-web:local
+    build:
+      context: ../..
+      dockerfile: infra/docker/web.Dockerfile
+    networks: [edge]
+  proxy:
+    image: caddy:2
+    environment:
+      TRIAL_STORE_ORIGIN: "${TRIAL_STORE_ORIGIN:-https://mya-trial.localhost:53160}"
+      TRIAL_IDENTITY_ORIGIN: "${TRIAL_IDENTITY_ORIGIN:-https://mya-identity.localhost:53160}"
+      TRIAL_TLS: "${TRIAL_TLS:-internal}"
+    # Same port inside and outside: API reaches the identity origin through this proxy.
+    ports: ["${TRIAL_HTTPS_BIND:-127.0.0.1}:${TRIAL_HTTPS_PORT:-53160}:${TRIAL_HTTPS_PORT:-53160}"]
+    volumes: ["./Caddyfile:/etc/caddy/Caddyfile:ro", "tls:/data", "public_ca:/ca"]
+    networks:
+      edge:
+        ipv4_address: 172.31.60.2
+        aliases: ["${TRIAL_STORE_DOMAIN:-mya-trial.localhost}", "${TRIAL_IDENTITY_DOMAIN:-mya-identity.localhost}"]
+volumes:
+  db:
+  identity:
+  objects:
+  tls:
+  public_ca:
+networks:
+  edge:
+    ipam:
+      config:
+        - subnet: 172.31.60.0/24
+          ip_range: 172.31.60.128/25

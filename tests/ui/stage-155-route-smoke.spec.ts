@@ -1,7 +1,7 @@
 import {expect,test,type Page} from '@playwright/test';
 
 const fixtureId='d238489b-8088-4fd7-b7ae-5fb168c71de7';
-const admin={id:fixtureId,role:'ADMIN',displayName:'Smoke Admin',permissions:[],cashbookWorkspace:true,stocktakeWorkspace:true};
+const admin={enabledModules:['goods','stocktake','sales','reports'],id:fixtureId,role:'ADMIN',displayName:'Smoke Admin',permissions:[],cashbookWorkspace:true,stocktakeWorkspace:true};
 const settings=[
  ['/settings/goods','Thiết lập hàng hóa'],['/settings/users','Quản lý người dùng'],['/settings/store-profile','Thông tin cửa hàng'],
  ['/settings/currency','Quản lý tiền tệ'],['/settings/orders','Thiết lập Đơn hàng'],['/settings/delivery','Thiết lập Giao hàng'],

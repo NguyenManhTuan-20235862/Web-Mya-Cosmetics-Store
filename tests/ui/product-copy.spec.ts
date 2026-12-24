@@ -11,7 +11,7 @@ const attributeId = '66666666-6666-4666-8666-666666666666';
 async function prepare(page: Page, item: unknown, showSource = () => true) {
   await mockCatalogSettings(page);
   await page.route('**/api/v1/session', route => route.fulfill({
-    json: { id: 'copy-user', role: 'ADMIN', displayName: 'Nhân viên thử nghiệm' },
+    json: {enabledModules:['goods','stocktake'], id: 'copy-user', role: 'ADMIN', displayName: 'Nhân viên thử nghiệm' },
   }));
   await page.route('**/api/v1/product-list-columns', route => route.fulfill({ json: { columns: ['sku', 'name', 'stock', 'status'] } }));
   await page.route('**/api/v1/units', route => route.fulfill({ json: [unit] }));
@@ -64,6 +64,7 @@ test('copies one SKU by source id and retains edits after a save error', async (
   const confirmDiscard = page.getByRole('alertdialog', { name: 'Bỏ thay đổi chưa lưu?' });
   await expect(confirmDiscard).toBeVisible();
   await confirmDiscard.getByRole('button', { name: 'Tiếp tục chỉnh sửa' }).click();
+  await expect(dialog).toHaveCSS('pointer-events', 'auto');
   await page.keyboard.press('Escape');
   await page.getByRole('alertdialog', { name: 'Bỏ thay đổi chưa lưu?' }).getByRole('button', { name: 'Bỏ nháp' }).click();
   await expect(dialog).toHaveCount(0);

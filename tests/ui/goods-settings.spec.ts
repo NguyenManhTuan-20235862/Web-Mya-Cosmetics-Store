@@ -4,7 +4,7 @@ import { mockFlatProductCatalog } from './product-catalog-fixture.js';
 
 async function session(page: Page, role = 'ADMIN') {
   await page.route('**/api/v1/session', route => route.fulfill({
-    json: { id: 'settings-user', displayName: 'Mya', role, permissions: ['product.view', 'product.create'] },
+    json: {enabledModules:['goods','stocktake'], id: 'settings-user', displayName: 'Mya', role, permissions: ['product.view', 'product.create'] },
   }));
   await mockCatalogSettings(page);
   await page.route('**/api/v1/product-attributes', route => route.fulfill({ json: [] }));
