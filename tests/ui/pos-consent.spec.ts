@@ -134,7 +134,7 @@ test('POS tách hàng, khách, bảng giá, tiền và xác nhận giữa các g
   await expect(first.getByText(/Khách: KH1 .*An/)).toBeVisible();
   await expect(first.getByLabel('Bảng giá')).toHaveValue('');
   await expect(first.getByLabel('Tiền mặt khách đưa')).toHaveValue('500');
-  await expect(first.getByLabel('Chuyển khoản đã nhận')).toHaveValue('1000');
+  await expect(first.getByLabel('Chuyển khoản đã nhận')).toHaveValue('1.000');
   await expect(first.getByLabel('Tài khoản nhận')).toHaveValue('bank1');
   await expect(first.getByLabel(/Xác nhận khoản/)).toBeChecked();
   await first.getByLabel('Tiền mặt khách đưa').press('F3');
@@ -143,7 +143,7 @@ test('POS tách hàng, khách, bảng giá, tiền và xác nhận giữa các g
   await expect(second.getByText(/Khách: KH2 .*Ba/)).toBeVisible();
   await expect(second.getByLabel('Số lượng')).toHaveValue('2');
   await expect(second.getByLabel('Bảng giá')).toHaveValue('list');
-  await expect(second.getByLabel('Tiền mặt khách đưa')).toHaveValue('20000');
+  await expect(second.getByLabel('Tiền mặt khách đưa')).toHaveValue('20.000');
   await expect(second.getByLabel('Chuyển khoản đã nhận')).toHaveValue('');
   await expect(second.getByLabel(/Xác nhận khoản/)).toBeChecked();
   page.once('dialog',dialog=>dialog.dismiss());
@@ -197,6 +197,8 @@ test('POS discounts are exact, reset consent and travel with the reviewed checko
   const line=page.getByLabel('Gi\u1ea3m gi\u00e1 d\u00f2ng M1 - gi\u00e1 tr\u1ecb');
   const whole=page.getByLabel('Gi\u1ea3m gi\u00e1 to\u00e0n phi\u1ebfu - gi\u00e1 tr\u1ecb');
   await approve();
+  await page.getByRole('button',{name:'Ghi chú, giảm giá M1'}).click();
+  await expect(confirm).toBeChecked();
   await line.fill('1000');
   await expect(confirm).not.toBeChecked();
   await page.getByLabel('Gi\u1ea3m gi\u00e1 to\u00e0n phi\u1ebfu - lo\u1ea1i').selectOption('PERCENT');

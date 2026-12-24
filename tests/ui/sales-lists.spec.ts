@@ -206,6 +206,7 @@ test('POS: lọc nhóm, chuyển trang, thấy lượng khách đặt và gửi 
   expect(queries.at(-1)!.get('page')).toBe('1');
   await catalog.getByRole('button', { name: /^M1/ }).click();
   await catalog.getByRole('button', { name: /^M2/ }).click();
+  await page.getByRole('button', { name: 'Ghi chú, giảm giá M1' }).click();
   await page.getByLabel('Ghi chú dòng M1').fill('  Gói quà ');
   await page.getByLabel('Tiền mặt khách đưa').fill('30000');
   await page.getByLabel(/Xác nhận khoản/).check();

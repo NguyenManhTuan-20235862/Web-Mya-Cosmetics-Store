@@ -17,7 +17,14 @@ const formatNumber = (value: number) => new Intl.NumberFormat('vi-VN').format(va
 export function Dashboard({ canViewData = true, salesAccountId, stockAccountId, stocktakeAccountId,originAdminAccountId,includeInactiveStock=false }: { includeInactiveStock?:boolean;canViewData?: boolean; salesAccountId?: string; stockAccountId?: string; stocktakeAccountId?: string; originAdminAccountId?:string }) {
   const preview = import.meta.env.DEV && ['dashboard-preview', 'products-preview'].includes(import.meta.env.MODE);
   if (preview && DashboardPreview) return <Suspense fallback={null}><DashboardPreview /></Suspense>;
-  const stock = stockAccountId && <StockCounts accountId={stockAccountId} includeInactive={includeInactiveStock} />;
+  // Hàng cần xử lý đứng ngay sau dải chỉ số tồn, trước biểu đồ và xếp hạng.
+  const stock = stockAccountId && <>
+    <StockCounts accountId={stockAccountId} includeInactive={includeInactiveStock} />
+    <div className="dashboard-grid">
+      <StockAlert accountId={stockAccountId} kind="low-stock" />
+      <StockAlert accountId={stockAccountId} kind="negative" includeInactive={includeInactiveStock} />
+    </div>
+  </>;
   return (
     <div className="dashboard dashboard-live">
       <header className="dashboard-heading">
@@ -28,10 +35,6 @@ export function Dashboard({ canViewData = true, salesAccountId, stockAccountId, 
       {!canViewData && !stockAccountId && !stocktakeAccountId &&
         <p role="status">Bạn chưa được cấp quyền xem dữ liệu tổng quan.</p>}
       {!(canViewData && salesAccountId) && stock}
-      {stockAccountId && <div className="dashboard-grid">
-        <StockAlert accountId={stockAccountId} kind="low-stock" />
-        <StockAlert accountId={stockAccountId} kind="negative" includeInactive={includeInactiveStock} />
-      </div>}
       {stocktakeAccountId && <StocktakeActivity accountId={stocktakeAccountId} />}
     </div>
   );
@@ -89,7 +92,6 @@ function StocktakeActivity({ accountId }: { accountId: string }) {
   return <section className="dashboard-panel" aria-labelledby="dashboard-stocktake">
     <div className="dashboard-panel-heading">
       <h2 id="dashboard-stocktake">Phiếu kiểm kho đã cân bằng</h2>
-      <span className="dashboard-note">Dữ liệu thực tế</span>
     </div>
     {query.isPending ? <p role="status">Đang tải phiếu kiểm kho…</p> : query.isError ? <>
       <p role="alert">{query.error.message}</p>

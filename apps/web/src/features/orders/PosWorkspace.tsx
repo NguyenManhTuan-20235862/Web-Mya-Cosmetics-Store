@@ -17,9 +17,14 @@ import './pos.css';
 export const posWorkspacePath='/orders/pos';
 type Item=paths['/api/v1/pos/items']['get']['responses'][200]['content']['application/json']['items'][number];
 type Customer={id:string;code:string;name:string};
-type Line=Item&{quantity:number;discount?:DiscountRule;note?:string};
+type Line=Item&{quantity:number;discount?:DiscountRule;note?:string;open?:boolean};
 const catalogSize=30;
 const count=new Intl.NumberFormat('vi-VN');
+const stockText=(l:Item)=>'Tồn '+count.format(l.onHand)+(l.factor===1?'':' (đơn vị cơ bản)');
+function lineNotes(l:Line) {
+  const rule=l.discount;
+  return [l.note?.trim(),rule&&rule.value!==''&&Number(rule.value)>0&&'Giảm '+(rule.kind==='PERCENT'?rule.value.replace('.',',')+'%':formatVnd(rule.value))].filter(Boolean).join(' · ');
+}
 const lineKey=(l:Item)=>l.productId+'/'+l.unitId;
 type Mode='quick'|'regular'|'delivery';
 const modeLabels:Record<Mode,string>={quick:'Bán nhanh',regular:'Bán thường',delivery:'Bán giao hàng'};
@@ -181,7 +186,7 @@ function PosCart({active,initial,counterOnly=false,onLock,onCompleted}:{active:b
       <PosPhoto key={i.primaryImageId} id={i.primaryImageId}/>
       <span className="pos-item-code">{i.sku}</span> <span className="pos-item-name">{i.name}</span>{' '}
       <span className="pos-item-price">{i.unitPriceVnd===null?'Chưa có giá':formatVnd(i.unitPriceVnd)+' / '+i.unitName}</span>{' '}
-      <span className="pos-item-stock" data-empty={i.onHand<=0||undefined}>Tồn {count.format(i.onHand)}{i.bookedQuantity!=null&&<>{' · '}<span>{'Khách đặt '+count.format(Number(i.bookedQuantity))}</span></>}</span></button></li>)}</ul>
+      <span className="pos-item-stock"><span data-empty={i.onHand<=0||undefined}>Tồn {count.format(i.onHand)}</span>{i.bookedQuantity!=null&&Number(i.bookedQuantity)>0&&<>{' · '}<span>{'Khách đặt '+count.format(Number(i.bookedQuantity))}</span></>}</span></button></li>)}</ul>
     {mode==='quick'&&foundTotal>found.length&&<p className="work-hint">Còn {count.format(foundTotal-found.length)} hàng khác. Gõ thêm để thu hẹp.</p>}</>;
   return <div className="pos-body" data-mode={mode}>
     <fieldset className="pos-sale" disabled={locked}><legend className="sr-only">Giỏ bán hàng</legend>
@@ -191,7 +196,7 @@ function PosCart({active,initial,counterOnly=false,onLock,onCompleted}:{active:b
             if(e.key==='Escape'&&resultsOpen){e.preventDefault();productInput.current?.focus();setResultsOpen(false);}
           }}>
             <label className="field list-search-field"><ListToolbarIcon name="search" />
-              <input type="search" ref={productInput} aria-label="Hàng hóa (F3)" placeholder="Tìm hàng theo mã, tên, mã vạch (F3)" value={term} maxLength={100}
+              <input type="search" ref={productInput} aria-label="Hàng hóa (F3)" placeholder="Tìm mã, tên, mã vạch (F3)" value={term} maxLength={100}
                 onFocus={()=>setResultsOpen(true)} onClick={()=>setResultsOpen(true)} onChange={e=>{setTerm(e.target.value);setResultsOpen(true);}}/></label>
             {mode==='quick'&&resultsOpen&&!!term.trim()&&catalog&&<section className="list-toolbar-popover pos-results" aria-label="Hàng có thể chọn">{catalog}</section>}
           </div>
@@ -207,11 +212,13 @@ function PosCart({active,initial,counterOnly=false,onLock,onCompleted}:{active:b
           {!lines.length&&<div className="pos-empty"><p>Chưa có hàng.</p><p>Nhấn F3 để tìm theo mã, tên hoặc mã vạch.</p></div>}
           {lines.length>0&&<ul>{lines.map(l=>{
             const over=(demand.get(l.productId)??0)>l.onHand;
+            const extra=counterOnly?'Ghi chú':'Ghi chú, giảm giá';
             const change=(n:number)=>{if(Number.isInteger(n)&&n>=1&&n<=1000000)setLines(lines.map(x=>lineKey(x)===lineKey(l)?{...x,quantity:n}:x));};
             return <li key={lineKey(l)} className="pos-line" data-over={over||undefined}>
               <div className="pos-line-name"><strong>{l.name}</strong>
-                <span className="work-hint">{l.sku} · {l.unitName} · Tồn cơ bản {l.onHand}</span>
-                {over&&<span role="alert" className="pos-alert">Tổng lượng quy đổi vượt tồn đã đọc.</span>}</div>
+                <span className="work-hint">{l.sku} · {l.unitName} · {stockText(l)}</span>
+                {!l.open&&lineNotes(l)&&<span className="work-hint pos-line-notes">{lineNotes(l)}</span>}
+                {over&&<span role="alert" className="pos-alert">Số lượng bán vượt tồn kho.</span>}</div>
               <div className="pos-quantity">
                 <button type="button" aria-label={'Bớt 1 '+l.sku} disabled={l.quantity<=1} onClick={()=>change(l.quantity-1)}>−</button>
                 <label><span className="sr-only">Số lượng</span><input type="number" min="1" max="1000000" value={l.quantity} onChange={e=>change(e.target.valueAsNumber)}/></label>
@@ -219,12 +226,14 @@ function PosCart({active,initial,counterOnly=false,onLock,onCompleted}:{active:b
               </div>
               <span className="pos-line-price">{formatVnd(l.unitPriceVnd!)}</span>
               <span className="pos-line-sum">{formatVnd(String(BigInt(l.unitPriceVnd!)*BigInt(l.quantity)))}</span>
+              <button type="button" className="pos-line-edit" aria-expanded={!!l.open} aria-label={extra+' '+l.sku} title={extra}
+                onClick={()=>setLines(lines.map(x=>lineKey(x)===lineKey(l)?{...x,open:!x.open}:x))}><ListToolbarIcon name="note" /></button>
               <button type="button" className="pos-line-remove" aria-label={'Bỏ dòng '+l.sku} title={'Bỏ dòng '+l.sku}
                 onClick={()=>setLines(lines.filter(x=>lineKey(x)!==lineKey(l)))}><ListToolbarIcon name="trash" /></button>
-              <div className="pos-line-extra">
+              {l.open&&<div className="pos-line-extra">
                 <input className="pos-line-note" aria-label={'Ghi chú dòng '+l.sku} placeholder="Ghi chú dòng" maxLength={500} value={l.note??''}
                   onChange={e=>setLines(lines.map(x=>lineKey(x)===lineKey(l)?{...x,note:e.target.value}:x))}/>
-              {!counterOnly&&<DiscountControl text="Giảm giá" label={'Giảm giá dòng '+l.sku} rule={l.discount??noDiscount} onChange={discount=>setLines(lines.map(x=>lineKey(x)===lineKey(l)?{...x,discount}:x))}/>}</div>
+              {!counterOnly&&<DiscountControl text="Giảm giá" label={'Giảm giá dòng '+l.sku} rule={l.discount??noDiscount} onChange={discount=>setLines(lines.map(x=>lineKey(x)===lineKey(l)?{...x,discount}:x))}/>}</div>}
             </li>;})}</ul>}
         </div>
         <div className="pos-modes" role="group" aria-label="Chế độ">

@@ -27,6 +27,7 @@ Bộ chuẩn v1 cho website quản lý kho Mya. Dùng tiếng Việt, giao diệ
 | `--mya-color-error-text` / `--mya-color-error-surface` | `#B91C1C` / `#FEE2E2` | Lỗi nhập liệu, phản hồi lỗi và thao tác nguy hiểm dạng chữ |
 | `--mya-color-running-text` / `--mya-color-running-surface` | `#1E40AF` / `#DBEAFE` | Trạng thái đang chạy, như Đang giao hàng |
 | `--mya-color-cancelled-text` / `--mya-color-cancelled-surface` | `#475569` / `#F1F5F9` | Đã hủy, Ngừng kinh doanh |
+| `--mya-color-stock-low` / `--mya-color-stock-none` | `#D97706` / `#FCA5A5` | Thước tồn: sắp hết và hết hàng. Chỉ tô thước, không dùng cho chữ. |
 | `--mya-color-booking` / `--mya-color-booking-hover` / `--mya-color-booking-surface` | `#C2410C` / `#9A3412` / `#FFF7ED` | Tab và nút của phiếu đặt trong màn bán hàng |
 
 Xanh lá chỉ dùng cho nghĩa hoàn thành. Mỗi vùng thao tác có một nút nền xanh dương.

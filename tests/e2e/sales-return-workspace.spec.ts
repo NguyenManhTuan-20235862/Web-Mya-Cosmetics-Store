@@ -60,12 +60,12 @@ test('bán tại quầy, nhập lại một đơn vị rồi ghi phiếu chi ri�
   const metrics=page.getByRole('region',{name:'Kết quả bán hàng hôm nay'});
   await expect(metrics).toContainText('60.000');
   await expect(metrics).toContainText('1 hóa đơn');
-  await expect(metrics).toContainText('Thuần 30.000');
+  await expect(metrics).toContainText('sau hoàn còn 30.000');
   const chart=page.getByRole('region',{name:'Doanh thu thuần theo kỳ'});
   await chart.getByRole('combobox',{name:'Kỳ biểu đồ doanh thu'}).selectOption('TODAY');
   for(const name of ['Theo ngày','Theo giờ','Theo thứ']){
     await chart.getByRole('button',{name,exact:true}).press('Enter');
-    await expect(chart.getByText('Tổng trong kỳ đã đối soát:')).toContainText('30.000');
+    await expect(chart.getByText('Tổng trong kỳ:')).toContainText('30.000');
   }
   await expect(page.getByRole('region',{name:'Top 10 khách mua nhiều nhất'})).toContainText('Khách lẻ');
   const activity=page.getByRole('region',{name:'Hoạt động bán hàng gần đây'});

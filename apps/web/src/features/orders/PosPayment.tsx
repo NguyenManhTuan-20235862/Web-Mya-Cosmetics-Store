@@ -2,6 +2,7 @@ import {useRef,useState} from 'react';
 import {useQueryClient} from '@tanstack/react-query';
 import {api,type paths} from '@mya/api-client';
 import {formatVnd} from '../cashbook/cashbook-request.js';
+import {MoneyInput} from '../../app/MoneyInput.js';
 type Route=paths['/api/v1/pos/checkout']['post'];
 type Input=Route['requestBody']['content']['application/json'];
 type Result=Route['responses'][200]['content']['application/json'];
@@ -37,9 +38,7 @@ export function PosPayment({cart,banks,allowed,lock,completed,allowCredit=true}:
   const change=difference>=0n&&cashValue>difference?cashValue-difference:0n;
   const ready=allowed&&confirmed&&bankValue<=total&&(bankValue===0n||!!bankId)&&(cashValue>=difference||Boolean(allowCredit&&cart.customerId&&credit))
     &&!(difference===0n&&cashValue>0n);
-  function edit(value:string,set:(v:string)=>void) {
-    if(/^\d{0,18}$/u.test(value)){set(value);resetConsent();}
-  }
+  function edit(value:string,set:(v:string)=>void) {set(value);resetConsent();}
   async function submit() {
     if(busy.current||(!attempt&&!ready)) return;
     const body:Input=attempt??{...cart,requestId:crypto.randomUUID(),cashTenderVnd:String(cashValue),bankVnd:String(bankValue),
@@ -61,10 +60,10 @@ export function PosPayment({cart,banks,allowed,lock,completed,allowCredit=true}:
       setError('Chưa xác minh được kết quả. Hãy gửi lại cùng yêu cầu, không tạo giao dịch mới.');
     } finally {busy.current=false;setPending(false);}
   }
-  return <section aria-label="Thanh toán thử" className="pos-payment"><h2>Thanh toán</h2>
+  return <section aria-label="Thanh toán" className="pos-payment"><h2>Thanh toán</h2>
     <div className="pos-payment-fields">
-      <label className="field">Tiền mặt khách đưa<input inputMode="numeric" value={cash} disabled={waiting} onChange={e=>edit(e.target.value,setCash)}/></label>
-      <label className="field">Chuyển khoản đã nhận<input inputMode="numeric" value={bank} disabled={waiting} onChange={e=>edit(e.target.value,setBank)}/></label>
+      <label className="field">Tiền mặt khách đưa<MoneyInput value={cash} disabled={waiting} onValueChange={v=>edit(v,setCash)}/></label>
+      <label className="field">Chuyển khoản đã nhận<MoneyInput value={bank} disabled={waiting} onValueChange={v=>edit(v,setBank)}/></label>
       {bankValue>0n&&<label className="field pos-wide">Tài khoản nhận<select value={bankId} disabled={waiting} onChange={e=>{bankAccount(e.target.value);resetConsent();}}>
         <option value="">Chọn tài khoản</option>{banks.map(b=><option key={b.id} value={b.id}>{b.name}</option>)}
       </select></label>}
@@ -72,9 +71,9 @@ export function PosPayment({cart,banks,allowed,lock,completed,allowCredit=true}:
     {difference>cashValue?<div className="pos-result" data-tone="due"><p>Còn phải thu: <strong>{formatVnd(String(difference-cashValue))}</strong></p>{cart.customerId&&allowCredit
       ?<label className="work-choice"><input type="checkbox" checked={credit} disabled={waiting} onChange={e=>{setCredit(e.target.checked);confirm(false);}}/> Ghi phải thu cho khách đã chọn</label>
       :<p>{allowCredit?'Chọn khách cụ thể để ghi phải thu.':'Hãy thu đủ tiền tại quầy.'}</p>}</div>
-      :<p className="pos-result">Tiền thối: <strong>{formatVnd(String(change))}</strong></p>}
+      :(total>0n||cashValue>0n)&&<p className="pos-result">Tiền thối: <strong>{formatVnd(String(change))}</strong></p>}
     <div className="pos-submit">
-      <label className="work-choice"><input type="checkbox" checked={confirmed} disabled={waiting} onChange={e=>confirm(e.target.checked)}/> Xác nhận khoản tiền đã nhận (chỉ ghi sổ thử)</label>
+      <label className="work-choice"><input type="checkbox" checked={confirmed} disabled={waiting} onChange={e=>confirm(e.target.checked)}/> Xác nhận khoản tiền đã nhận</label>
       <button className="button" type="button" disabled={pending||(!attempt&&!ready)} onClick={()=>void submit()}>
         {pending?'Đang ghi nhận…':attempt?'Kiểm tra lại giao dịch':'Ghi nhận hóa đơn'}</button>
       {error&&<p role="alert" className="pos-alert">{error}</p>}

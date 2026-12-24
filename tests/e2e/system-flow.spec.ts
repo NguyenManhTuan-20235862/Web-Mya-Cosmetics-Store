@@ -38,6 +38,7 @@ test('real receipt through discounted POS, debt allocation, supplier reversal, d
   await page.getByLabel('Hàng hóa (F3)',{exact:true}).fill('SYS-E2E');
   await page.getByRole('button',{name:/SYS-E2E.*System fixture/}).click();
   await page.getByLabel('Số lượng',{exact:true}).fill('2');
+  await page.getByRole('button',{name:'Ghi chú, giảm giá SYS-E2E'}).click();
   await page.getByLabel('Giảm giá dòng SYS-E2E - loại').selectOption('PERCENT');
   await page.getByLabel('Giảm giá dòng SYS-E2E - giá trị').fill('10');
   await page.getByLabel('Giảm giá toàn phiếu - giá trị').fill('4000');
