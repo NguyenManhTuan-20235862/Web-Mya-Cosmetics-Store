@@ -57,11 +57,15 @@ const compose={services:{
 },volumes:{pgdata:{},redisdata:{},miniodata:{},app:{name:appVolume}}};
 writeFileSync(composePath,JSON.stringify(compose),{mode:0o600});writeFileSync(envPath,'',{mode:0o600});
 const composeArgs=['compose','--project-name',project,'--project-directory',local,'--env-file',envPath,'-f',composePath];
+// Redact before cutting, so a secret is never split across the cut. The first lines name the error; the last show where it stopped.
+function safeDiagnostic(text){
+  for(const value of [secret,kcAdmin,pgPassword,redisPassword,s3Password,originKey,appPassword])text=text.replaceAll(value,'[redacted]');
+  return text.length>6000?text.slice(0,3000)+'\n… ['+(text.length-6000)+' characters omitted] …\n'+text.slice(-3000):text;
+}
 function docker(args,{capture=false,allowFailure=false}={}){
   const r=spawnSync('docker',args,{encoding:'utf8',windowsHide:true,stdio:['ignore','pipe','pipe'],maxBuffer:8*1024*1024});
   if(r.status!==0&&!allowFailure){
-    let diagnostic=(r.stderr??'').slice(-3000);
-    for(const value of [secret,kcAdmin,pgPassword,redisPassword,s3Password,originKey,appPassword])diagnostic=diagnostic.replaceAll(value,'[redacted]');
+    const diagnostic=safeDiagnostic(r.stderr??'');
     throw Error('Fixture Docker step failed: '+args.slice(0,2).join(' ')+' (exit '+r.status+') '+diagnostic);
   }
   if(capture)return r.stdout.trim();
@@ -74,14 +78,14 @@ const execOrigin=(args)=>new Promise((resolve,reject)=>{
   const out=[],err=[];child.stdout.on('data',x=>out.push(x));child.stderr.on('data',x=>err.push(x));child.on('error',reject);
   child.on('exit',code=>{
     if(code===0)resolve(Buffer.concat(out).toString().trim());
-    else { let diagnostic=Buffer.concat(err).toString().slice(-3000);for(const value of [secret,kcAdmin,pgPassword,redisPassword,s3Password,originKey,appPassword])diagnostic=diagnostic.replaceAll(value,'[redacted]');reject(Error('Fixture PHP step failed (exit '+code+') '+diagnostic)); }
+    else { const diagnostic=safeDiagnostic(Buffer.concat(err).toString());reject(Error('Fixture PHP step failed (exit '+code+') '+diagnostic)); }
   });
 });
 const fixtureVendorSource=process.env.ORIGIN_VENDOR_CACHE??'mya_phpvendor';
 const focusedTool=async(tool,marker)=>{
   const result=await execOrigin(['php','tools/'+tool]);
   if(!result.includes(marker)){
-    let diagnostic=result.slice(-1200);for(const value of [secret,kcAdmin,pgPassword,redisPassword,s3Password,originKey,appPassword])diagnostic=diagnostic.replaceAll(value,'[redacted]');
+    const diagnostic=safeDiagnostic(result);
     throw Error('Fixture smoke did not report explicit success: '+tool+' '+diagnostic);
   }
   console.log(result);return result;
