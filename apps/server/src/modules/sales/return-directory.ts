@@ -3,7 +3,7 @@ import {z} from 'zod';
 import type {Schema} from '../../platform/db.js';
 import {Problem} from '../../platform/problem.js';
 import {exportLimit,renderTableExport} from '../common-export/table-export.js';
-import {and,boolParam,dateFields,exportFormat,fromDate,many,matches,oneOf,pageFields,selectedIds,sourceKind,sourceLabels,stars,term,throughDate,uuidList,validDates} from './sales-directory-query.js';
+import {and,boolParam,dateFields,exportFormat,fromDate,many,matches,indexedLineMatches,oneOf,pageFields,selectedIds,sourceKind,sourceLabels,stars,term,throughDate,uuidList,validDates} from './sales-directory-query.js';
 
 // Only completed return documents are currently persisted. Processing/cancelled
 // filters are supported for the list but cannot manufacture a draft or cancellation.
@@ -70,10 +70,15 @@ function filtersWhere(q:z.infer<typeof returnFilters>,actorId:string,ids?:readon
   if(q.note)clauses.push(matches(sql`m.note`,q.note));
   if(q.customer)clauses.push(sql`(${matches(sql`d.customer_code`,q.customer)} or ${matches(sql`d.customer_name`,q.customer)})`);
   if(q.product)clauses.push(sql`(
-    (d.source_kind='POS' and exists(select 1 from sales_pos_return_lines rl join sales_pos_invoice_lines l on l.id=rl.invoice_line_id and l.invoice_id=d.invoice_id
-      where rl.return_id=d.id and (${matches(sql`l.sku`,q.product)} or ${matches(sql`l.name`,q.product)})))
-    or (d.source_kind='DELIVERY' and exists(select 1 from delivery_sales_return_lines rl join delivery_invoice_lines l on l.id=rl.invoice_line_id and l.invoice_id=d.invoice_id
-      where rl.return_id=d.id and (${matches(sql`l.sku`,q.product)} or ${matches(sql`l.name`,q.product)})))
+    (d.source_kind='POS' and d.id in (
+      select rl.return_id from sales_pos_invoice_lines l join sales_pos_return_lines rl on rl.invoice_line_id=l.id
+      join sales_pos_returns r on r.id=rl.return_id and r.invoice_id=l.invoice_id
+      where ${indexedLineMatches(sql`l.sku`,q.product)} or ${indexedLineMatches(sql`l.name`,q.product)}
+    )) or (d.source_kind='DELIVERY' and d.id in (
+      select rl.return_id from delivery_invoice_lines l join delivery_sales_return_lines rl on rl.invoice_line_id=l.id
+      join delivery_sales_returns r on r.id=rl.return_id join shipments s on s.id=r.shipment_id and s.invoice_id=l.invoice_id
+      where ${indexedLineMatches(sql`l.sku`,q.product)} or ${indexedLineMatches(sql`l.name`,q.product)}
+    ))
   )`);
   if(ids)clauses.push(oneOf(sql`d.id`,ids,'uuid'));
   return sql`where ${and(clauses)}`;

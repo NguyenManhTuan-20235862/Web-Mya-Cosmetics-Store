@@ -4,7 +4,7 @@ import {z} from 'zod';
 import type {Schema} from '../../platform/db.js';
 import {Problem} from '../../platform/problem.js';
 import {exportLimit,renderTableExport} from '../common-export/table-export.js';
-import {and,boolParam,dateFields,exportFormat,fromDate,many,matches,oneOf,pageFields,selectedIds,sourceKind,sourceLabels,stars,term,throughDate,uuidList,validDates} from './sales-directory-query.js';
+import {and,boolParam,dateFields,exportFormat,fromDate,many,matches,indexedLineMatches,oneOf,pageFields,selectedIds,sourceKind,sourceLabels,stars,term,throughDate,uuidList,validDates} from './sales-directory-query.js';
 
 // Preserve the common search imports used in booking, shipment and other directories.
 export {matches,searchTerm} from './sales-directory-query.js';
@@ -39,7 +39,7 @@ type Totals={total:number;totalVnd:string;goodsVnd:string;shippingVnd:string;gro
 
 // Derived facts a query really reads. Lists hold a year of invoices, so resolving payments,
 // line sums and links for every row before paging is not affordable.
-type Facts={ids?:readonly string[];payments?:boolean;gross?:boolean;booking?:boolean;returns?:boolean};
+type Facts={ids?:readonly string[];payments?:boolean;gross?:boolean;booking?:boolean;returns?:boolean;product?:string};
 const allFacts:Facts={payments:true,gross:true,booking:true,returns:true};
 function directorySource(access:InvoiceDirectoryAccess,facts:Facts) {
   const only=(column:RawBuilder<unknown>)=>facts.ids?sql`${column}=any(${facts.ids}::uuid[])`:sql`true`;
@@ -72,6 +72,11 @@ function directorySource(access:InvoiceDirectoryAccess,facts:Facts) {
   const methods=facts.payments?sql`coalesce(pay.methods,'{}'::text[])`:sql`'{}'::text[]`;
   const grossVnd=facts.gross?sql`lines.amount`:sql`null::numeric`;
   const owner=sql`(${access.ownerId??null}::uuid is null or i.created_by=${access.ownerId??null}) and ${only(sql`i.id`)}`;
+  // Resolve matching source-specific invoice IDs before listing or summing facts.
+  const product=(table:'sales_pos_invoice_lines'|'delivery_invoice_lines')=>facts.product?sql`i.id in (
+    select l.invoice_id from ${sql.table(table)} l
+    where ${indexedLineMatches(sql`l.sku`,facts.product)} or ${indexedLineMatches(sql`l.name`,facts.product)}
+  )`:sql`true`;
   // Delivery was and remains Admin-only; never make it visible through expanded counter access.
   return sql`from (
     select 'POS'::text source_kind,'COMPLETED'::text status,i.id,i.code,i.warehouse_id,i.created_by,u.display_name created_by_name,
@@ -89,7 +94,7 @@ function directorySource(access:InvoiceDirectoryAccess,facts:Facts) {
       left join sales_pos_tenders t on t.invoice_id=i.id
       ${booking?sql`left join lateral (select code from bookings where completed_invoice_id=i.id order by id limit 1) b on true`:sql``}
       ${facts.payments?posPayments:sql``} ${facts.gross?gross('sales_pos_invoice_lines'):sql``}
-      where ${owner}
+      where ${owner} and ${product('sales_pos_invoice_lines')}
     ${access.allowDelivery?sql`union all
       select 'DELIVERY',i.status,i.id,i.code,i.warehouse_id,i.created_by,u.display_name,
         i.created_at,i.total_vnd,i.goods_vnd,i.shipping_vnd,i.customer_id,i.customer_code,i.customer_name,
@@ -102,12 +107,12 @@ function directorySource(access:InvoiceDirectoryAccess,facts:Facts) {
       from delivery_invoices i join users u on u.id=i.created_by left join shipments s on s.invoice_id=i.id
       ${booking?sql`left join bookings b on b.id=i.booking_id`:sql``}
       ${facts.payments?deliveryPayments:sql``} ${facts.gross?gross('delivery_invoice_lines'):sql``}
-      where ${owner}
+      where ${owner} and ${product('delivery_invoice_lines')}
     `:sql``}
   ) d left join sales_document_metadata m on m.directory='INVOICE' and m.document_id=d.id`;
 }
 // Facts the predicate itself needs, whatever the caller selects.
-const filterFacts=(q:InvoiceFilters):Facts=>({payments:!!q.paymentMethods?.length,booking:!!q.bookingCode,returns:q.hasReturn!==undefined});
+const filterFacts=(q:InvoiceFilters):Facts=>({payments:!!q.paymentMethods?.length,booking:!!q.bookingCode,returns:q.hasReturn!==undefined,...(q.product?{product:q.product}:{})});
 function head(access:InvoiceDirectoryAccess) {
   return sql`d.seller_id as "sellerId",d.seller_name as "sellerName",d.id,d.code,d.warehouse_id as "warehouseId",
     d.created_by as "createdBy",d.created_by_name as "createdByName",d.recorded_at as "completedAt",
@@ -140,12 +145,6 @@ function filtersWhere(q:InvoiceFilters,access:InvoiceDirectoryAccess,ids?:readon
   if(q.bookingCode)clauses.push(matches(sql`d.booking_code`,q.bookingCode));
   if(q.note)clauses.push(matches(sql`m.note`,q.note));
   if(q.customer)clauses.push(sql`(${matches(sql`d.customer_code`,q.customer)} or ${matches(sql`d.customer_name`,q.customer)})`);
-  if(q.product)clauses.push(sql`(
-    (d.source_kind='POS' and exists(select 1 from sales_pos_invoice_lines l where l.invoice_id=d.id
-      and (${matches(sql`l.sku`,q.product)} or ${matches(sql`l.name`,q.product)})))
-    or (d.source_kind='DELIVERY' and exists(select 1 from delivery_invoice_lines l where l.invoice_id=d.id
-      and (${matches(sql`l.sku`,q.product)} or ${matches(sql`l.name`,q.product)})))
-  )`);
   if(ids)clauses.push(oneOf(sql`d.id`,ids,'uuid'));
   return sql`where ${and(clauses)}`;
 }
@@ -178,7 +177,7 @@ export function listInvoices(db:Kysely<Schema>,q:z.infer<typeof invoiceQuery>,ac
 export async function exportInvoices(db:Kysely<Schema>,input:z.infer<typeof invoiceExportInput>,access:InvoiceDirectoryAccess) {
   const rows=await db.transaction().setIsolationLevel('repeatable read').setAccessMode('read only').execute(async trx=>{
     const where=filtersWhere(input.filters,access,input.scope==='selected'?input.ids:undefined);
-    const {rows}=await sql<Head>`select ${head(access)} ${directorySource(access,{...allFacts,...(input.scope==='selected'?{ids:input.ids}:{})})} ${where}
+    const {rows}=await sql<Head>`select ${head(access)} ${directorySource(access,{...allFacts,...(input.filters.product?{product:input.filters.product}:{}),...(input.scope==='selected'?{ids:input.ids}:{})})} ${where}
       order by d.recorded_at desc,d.id desc,d.source_kind limit ${exportLimit+1}`.execute(trx);
     if(rows.length>exportLimit)throw new Problem(422,'EXPORT_LIMIT','Tối đa 50.000 dòng; hãy thu hẹp bộ lọc.');
     if(input.scope==='selected'&&rows.length!==input.ids.length)throw new Problem(409,'INVOICE_SELECTION_CHANGED','Danh sách chọn đã thay đổi hoặc không được phép xem.');
