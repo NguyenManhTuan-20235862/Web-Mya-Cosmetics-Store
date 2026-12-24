@@ -159,21 +159,24 @@ try {
   if(scaleOnly){
     // Model pre-existing catalog loaded before integration is enabled; no artificial event backlog for initial import.
     await db.updateTable('origin_integration_settings').set({warehouse_id:null,enabled:false}).execute();
+    // Version/variant digits are fixed so ids are RFC 4122 like gen_random_uuid(); the event contract rejects others.
     // Fixture-only synthetic catalog rows; source ledger is exercised separately on the six normal products.
     await db.transaction().execute(async trx=>{
-      await sql`insert into products(id,sku,name,base_unit_id,sale_price_vnd) select md5('scale160-store-'||i)::uuid,'SCALE160-'||lpad(i::text,5,'0'),'Synthetic scale '||i,${unitId}::uuid,100000+i from generate_series(1,9994)i`.execute(trx);
+      await sql`insert into products(id,sku,name,base_unit_id,sale_price_vnd) select overlay(overlay(md5('scale160-store-'||i) placing '4' from 13) placing '8' from 17)::uuid,'SCALE160-'||lpad(i::text,5,'0'),'Synthetic scale '||i,${unitId}::uuid,100000+i from generate_series(1,9994)i`.execute(trx);
       await sql`insert into stock_balances(warehouse_id,product_id,on_hand,avg_cost) select ${warehouseId}::uuid,id,10,50000 from products where sku like 'SCALE160-%'`.execute(trx);
-      await sql`insert into origin_product_mappings(origin_variant_id,store_product_id) select md5('scale160-variant-'||i)::uuid::text,md5('scale160-store-'||i)::uuid from generate_series(1,9994)i`.execute(trx);
+      await sql`insert into origin_product_mappings(origin_variant_id,store_product_id) select overlay(overlay(md5('scale160-variant-'||i) placing '4' from 13) placing '8' from 17)::uuid::text,overlay(overlay(md5('scale160-store-'||i) placing '4' from 13) placing '8' from 17)::uuid from generate_series(1,9994)i`.execute(trx);
     });
-    await originPool.query(`insert into products(id,name,slug) select md5('scale160-origin-'||i)::uuid,'Synthetic scale '||i,'scale160-'||i from generate_series(1,9994)i`);
-    await originPool.query(`insert into product_variants(id,product_id,sku,name,price) select md5('scale160-variant-'||i)::uuid,md5('scale160-origin-'||i)::uuid,'SCALE160-'||lpad(i::text,5,'0'),'Synthetic scale '||i,1 from generate_series(1,9994)i`);
-    await originPool.query(`insert into store_variant_mappings(origin_variant_id,store_product_id) select md5('scale160-variant-'||i)::uuid,md5('scale160-store-'||i)::uuid from generate_series(1,9994)i`);
+    await originPool.query(`insert into products(id,name,slug) select overlay(overlay(md5('scale160-origin-'||i) placing '4' from 13) placing '8' from 17)::uuid,'Synthetic scale '||i,'scale160-'||i from generate_series(1,9994)i`);
+    await originPool.query(`insert into product_variants(id,product_id,sku,name,price) select overlay(overlay(md5('scale160-variant-'||i) placing '4' from 13) placing '8' from 17)::uuid,overlay(overlay(md5('scale160-origin-'||i) placing '4' from 13) placing '8' from 17)::uuid,'SCALE160-'||lpad(i::text,5,'0'),'Synthetic scale '||i,1 from generate_series(1,9994)i`);
+    await originPool.query(`insert into store_variant_mappings(origin_variant_id,store_product_id) select overlay(overlay(md5('scale160-variant-'||i) placing '4' from 13) placing '8' from 17)::uuid,overlay(overlay(md5('scale160-store-'||i) placing '4' from 13) placing '8' from 17)::uuid from generate_series(1,9994)i`);
     await db.updateTable('origin_integration_settings').set({warehouse_id:warehouseId,enabled:true}).execute();
     while(await relayOriginEvents(db,500)>0){ /* real relay to stable starting watermark; seed time excluded */ }
   }
   const api=createAppChild('src/bootstrap/api.ts',serverEnv);createAppChild('src/bootstrap/worker.ts',serverEnv);
   await until(async()=>{if(api.exitCode!==null)throw Error('Store API stopped');return (await fetch(storeUrl+'/health/ready',{signal:AbortSignal.timeout(2000)})).ok;});
+  const trace=(req,started,result)=>{if(process.env.ORIGIN_FIXTURE_TRACE==='1')console.log('Store request '+req.method+' '+req.url.split('?')[0]+' '+result+' '+Math.round(performance.now()-started)+' ms');};
   proxy=createServer(async(req,res)=>{
+    const started=performance.now();
     if(mode==='outage'){res.destroy();return;}
     try{
       const chunks=[];for await(const chunk of req)chunks.push(chunk);const body=Buffer.concat(chunks);
@@ -181,8 +184,8 @@ try {
       const upstream=await fetch(storeUrl+req.url,{method:req.method,headers,...(body.length?{body}:{}),signal:AbortSignal.timeout(30000)});
       const bytes=Buffer.from(await upstream.arrayBuffer());
       if(mode==='drop'&&req.method==='POST'&&req.url==='/api/v1/integration/origin/orders'&&[200,201].includes(upstream.status)){mode='off';dropped++;res.destroy();return;}
-      res.statusCode=upstream.status;for(const [key,value] of upstream.headers){if(!['connection','content-encoding','content-length','transfer-encoding'].includes(key))res.setHeader(key,value);}res.end(bytes);
-    }catch{res.destroy();}
+      trace(req,started,upstream.status);res.statusCode=upstream.status;for(const [key,value] of upstream.headers){if(!['connection','content-encoding','content-length','transfer-encoding'].includes(key))res.setHeader(key,value);}res.end(bytes);
+    }catch(error){trace(req,started,error.name);res.destroy();}
   });
   await new Promise(r=>proxy.listen(ports.proxy,'127.0.0.1',r));
   // Genuine token + actual Store catalog request from PHP container, no token/secret in output.

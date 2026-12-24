@@ -47,21 +47,23 @@ export async function runOriginSystemScenario(fixture){
  const qO=async(q,p=[])=>rows(await fixture.queryOrigin(q,p)),qS=async(q,p=[])=>rows(await fixture.queryStore(q,p));
  const now=()=>performance.now();
  assert.equal(Number((await qO('select count(*)::int n from store_catalog_projections'))[0].n),0,'Initial sync must start empty');
- const first=now();await fixture.execOrigin(['php','artisan','store:poll','--no-interaction']);const initialMs=now()-first;
+ // store:poll keeps its reason in the durable state, not in the exit output.
+ const poll=()=>fixture.execOrigin(['php','artisan','store:poll','--no-interaction']).catch(async error=>{const [failed]=await qO('select last_error from store_integration_state where id=1');throw Error('store:poll failed: '+failed?.last_error,{cause:error});});
+ const first=now();await poll();const initialMs=now()-first;
  const [state]=await qO('select watermark::text,last_error,last_success_at from store_integration_state where id=1');
  assert(state.last_success_at&&!state.last_error,'Actual Origin initial sync did not complete');
  assert.equal(Number((await qO('select count(*)::int n from store_catalog_projections where active'))[0].n),10000);
  assert.equal(Number((await qO('select count(*)::int n from store_variant_mappings m join store_catalog_projections p on p.store_product_id=m.store_product_id where p.active'))[0].n),10000);
  const snapshotBefore=await qO('select store_product_id::text id,sku,version::text,sale_price_vnd::text price,refreshed_at from store_catalog_projections order by store_product_id');
- const deltaTotalStart=now();await fixture.applyScaleDelta();const start=now();await fixture.execOrigin(['php','artisan','store:poll','--no-interaction']);const deltaMs=now()-start,deltaTotalMs=now()-deltaTotalStart;
+ const deltaTotalStart=now();await fixture.applyScaleDelta();const start=now();await poll();const deltaMs=now()-start,deltaTotalMs=now()-deltaTotalStart;
  const snapshotAfter=await qO('select store_product_id::text id,sku,version::text,sale_price_vnd::text price,refreshed_at from store_catalog_projections order by store_product_id');
  assert.equal(snapshotAfter.length,10000);const changes=snapshotAfter.filter((v,i)=>JSON.stringify(v)!==JSON.stringify(snapshotBefore[i]));assert.equal(changes.length,3,'Small delta rewrote unchanged catalog rows');
  assert(changes.some(x=>x.sku==='SCALE160-RENAMED'));assert(changes.some(x=>x.sku==='SCALE160-00001'&&x.price==='101001'));assert(changes.some(x=>x.sku==='SCALE160-00002'&&x.price==='101002'));
  const [afterState]=await qO('select watermark::text,last_error,last_success_at from store_integration_state where id=1');assert(afterState.last_success_at&&!afterState.last_error&&BigInt(afterState.watermark)>BigInt(state.watermark));
  const stats=[];
  for(const path of ['/api/v1/products?per_page=24','/api/v1/products?q=SCALE160-00001&per_page=24','/api/v1/products?min=100500&max=104000&sort=price-asc&per_page=24']){
-  const samples=[];let firstMs=0;for(let n=0;n<12;n++){const t=now(),r=await fetch(origin+path,{headers:{accept:'application/json'},signal:AbortSignal.timeout(20000)});assert.equal(r.status,200);const data=await r.json();assert(Array.isArray(data.data));assert(data.data.length>0,'Benchmark query must return actual products');if(path.includes('q=SCALE160-00001'))assert(data.data.some(p=>p.variants.some(v=>v.sku==='SCALE160-00001'&&v.price===101001)),'Public search did not reflect canonical delta price');if(path.includes('sort=price-asc')){const prices=data.data.map(p=>Math.min(...p.variants.map(v=>v.price)));assert.deepEqual(prices,[...prices].sort((a,b)=>a-b));}if(n===0)firstMs=now()-t;if(n>=2)samples.push(now()-t);for(const p of data.data)for(const v of p.variants){assert(!('availableBase' in v)&&!('cost_price' in v));assert.equal(typeof v.store_product_id,'string');}}
-  samples.sort((a,b)=>a-b);stats.push({path,firstMs:+firstMs.toFixed(2),p95Ms:+samples[Math.ceil(samples.length*.95)-1].toFixed(2),maxMs:+samples.at(-1).toFixed(2),samples:samples.length});
+  const samples=[];let firstMs=0;for(let n=0;n<22;n++){const t=now(),r=await fetch(origin+path,{headers:{accept:'application/json'},signal:AbortSignal.timeout(20000)});assert.equal(r.status,200);const data=await r.json();assert(Array.isArray(data.data));assert(data.data.length>0,'Benchmark query must return actual products');if(path.includes('q=SCALE160-00001'))assert(data.data.some(p=>p.variants.some(v=>v.sku==='SCALE160-00001'&&v.price===101001)),'Public search did not reflect canonical delta price');if(path.includes('sort=price-asc')){const prices=data.data.map(p=>Math.min(...p.variants.map(v=>v.price)));assert.deepEqual(prices,[...prices].sort((a,b)=>a-b));}if(n===0)firstMs=now()-t;if(n>=2)samples.push(now()-t);for(const p of data.data)for(const v of p.variants){assert(!('availableBase' in v)&&!('cost_price' in v));assert.equal(typeof v.store_product_id,'string');}}
+  const inOrderMs=samples.map(Math.round);samples.sort((a,b)=>a-b);stats.push({path,firstMs:+firstMs.toFixed(2),medianMs:+samples[Math.floor(samples.length/2)].toFixed(2),inOrderMs,p95Ms:+samples[Math.ceil(samples.length*.95)-1].toFixed(2),maxMs:+samples.at(-1).toFixed(2),samples:samples.length});
  }
  console.log('160.3 scale actual Origin sync/list '+JSON.stringify({rows:10000,initialMs:+initialMs.toFixed(2),deltaMs:+deltaMs.toFixed(2),deltaTotalMs:+deltaTotalMs.toFixed(2),deltaRows:changes.length,publicList:stats}));
  const product=fixture.products.return,client=guestClient(origin,frontend);await client.init();
