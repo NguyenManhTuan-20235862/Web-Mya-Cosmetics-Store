@@ -19,6 +19,7 @@ x-runtime: &runtime
   S3_SECRET_KEY: "${TRIAL_S3_SECRET_KEY:?Set unique sample storage secret}"
   NODE_EXTRA_CA_CERTS: /trial-ca/root.crt
   TRIAL_ADMIN_SUBJECT: "${TRIAL_ADMIN_SUBJECT:?Set UUID for trial Admin}"
+  TRIAL_DELIVERY_SUBJECT: "${TRIAL_DELIVERY_SUBJECT:?Set UUID for trial delivery Staff}"
   TRIAL_STAFF_SUBJECT: "${TRIAL_STAFF_SUBJECT:?Set UUID for trial Staff}"
 services:
   postgres:
@@ -80,6 +81,7 @@ services:
     environment:
       <<: *runtime
       TRIAL_ADMIN_PASSWORD: "${TRIAL_ADMIN_PASSWORD:?Set sample Admin password}"
+      TRIAL_DELIVERY_PASSWORD: "${TRIAL_DELIVERY_PASSWORD:?Set sample delivery Staff password}"
       TRIAL_STAFF_PASSWORD: "${TRIAL_STAFF_PASSWORD:?Set sample Staff password}"
       TRIAL_KC_BOOTSTRAP_PASSWORD: "${TRIAL_KC_BOOTSTRAP_PASSWORD:?Set unique sample bootstrap password}"
     volumes: ["public_ca:/trial-ca:ro"]

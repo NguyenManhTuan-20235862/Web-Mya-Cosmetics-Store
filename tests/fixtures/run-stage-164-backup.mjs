@@ -102,16 +102,16 @@ try{
   }
   const headers={authorization:'Bearer '+await access(issuer),'content-type':'application/json'};
   const realm='backup-fixture';
-  const realmCreate=await fetch(issuer+'/admin/realms',{method:'POST',headers,body:JSON.stringify({realm,enabled:true,users:[{username:'fixture-admin',enabled:true},{username:'fixture-staff',enabled:true}],clients:[{clientId:'fixture-web',enabled:true,publicClient:true}]})});
+  const realmCreate=await fetch(issuer+'/admin/realms',{method:'POST',headers,body:JSON.stringify({realm,enabled:true,users:[{username:'fixture-admin',enabled:true},{username:'fixture-staff',enabled:true},{username:'fixture-z-delivery',enabled:true}],clients:[{clientId:'fixture-web',enabled:true,publicClient:true}]})});
   assert.equal(realmCreate.status,201);
   const usersResponse=await fetch(issuer+'/admin/realms/'+realm+'/users',{headers});assert.equal(usersResponse.status,200);
   const sourceSubjects=(await usersResponse.json()).map(user=>({username:user.username,id:user.id})).sort((a,b)=>a.username.localeCompare(b.username));
-  assert.equal(sourceSubjects.length,2);
+  assert.equal(sourceSubjects.length,3);
   currentPhase='migrate and seed actual Store sample transactions';
   const db=makeDb(storeUrl);try{await migrate(db);}finally{await db.destroy();}
   const env={NODE_ENV:'test',TRIAL_MODE:'1',ENABLED_MODULES:'goods,stocktake,sales,reports',DATABASE_URL:storeUrl,
     OIDC_ISSUER:issuer+'/realms/'+realm,OIDC_CLIENT_ID:'fixture-web',OIDC_CLIENT_SECRET:randomBytes(16).toString('hex'),
-    TRIAL_ADMIN_SUBJECT:sourceSubjects[0].id,TRIAL_STAFF_SUBJECT:sourceSubjects[1].id,
+    TRIAL_ADMIN_SUBJECT:sourceSubjects[0].id,TRIAL_STAFF_SUBJECT:sourceSubjects[1].id,TRIAL_DELIVERY_SUBJECT:sourceSubjects[2].id,
     S3_ENDPOINT:s3Endpoint,S3_REGION:'us-east-1',S3_BUCKET:sourceBucket,S3_ACCESS_KEY:s3Access,S3_SECRET_KEY:s3Secret,PINO_LEVEL:'silent',WORKER_CONCURRENCY:1};
   await command(process.execPath,['--import',pathToFileURL(require.resolve('tsx')).href,'apps/server/src/bootstrap/seed-trial.ts'],{env});
   const source={backupRoot,keyFile,retentionDays:3,storeUrl,identityUrl,storage};
@@ -138,7 +138,7 @@ try{
   currentPhase='restore into newly created DBs and bucket';
   const restoreStarted=performance.now();
   const restored=await cli('restore',targetConfig,backup.archive);assert.equal(restored.status,'restore-verified');assert.equal(restored.stockDebtCashMatch,true);assert.equal(restored.objects,1);
-  assert.equal(restored.skuCount,'3');assert.ok(restored.restoreSeconds<1800);
+  assert.equal(restored.skuCount,'40');assert.ok(restored.restoreSeconds<1800);
   currentPhase='verify restored image via real Store module and prove no overwrite';
   await checkImage(target,{...env,DATABASE_URL:target.storeUrl,S3_BUCKET:target.storage.bucket},image);
   await cli('restore',targetConfig,backup.archive,false);

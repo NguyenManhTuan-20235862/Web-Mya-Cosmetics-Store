@@ -36,7 +36,7 @@ const require=createRequire(resolve('apps/server/package.json'));
 const {chromium}=require('playwright');const browser=await chromium.launch({headless:true,args:[stage164?'--host-resolver-rules=MAP mya-trial-164.localhost 127.0.0.1,MAP mya-identity-164.localhost 127.0.0.1':'--host-resolver-rules=MAP mya-trial.localhost 127.0.0.1,MAP mya-identity.localhost 127.0.0.1']});
 let phase='browser startup';
 try{
- for(const [role,password] of [['ADMIN',env.TRIAL_ADMIN_PASSWORD],['STAFF',env.TRIAL_STAFF_PASSWORD]]){
+ for(const [role,password,username] of [['ADMIN',env.TRIAL_ADMIN_PASSWORD,'trial-admin'],['STAFF',env.TRIAL_STAFF_PASSWORD,'trial-staff'],['STAFF',env.TRIAL_DELIVERY_PASSWORD,'trial-delivery']]){
   const ctx=await browser.newContext({ignoreHTTPSErrors:true});
   try{
    const violations=[];
@@ -50,7 +50,7 @@ try{
    const page=await ctx.newPage();
    const browserFetch=(path,init={},mode='headers')=>page.evaluate(async({path,init,mode})=>{const r=await fetch(path,init);return {status:r.status,headers:Object.fromEntries(r.headers),body:mode==='bytes'?Array.from(new Uint8Array(await r.arrayBuffer())):mode==='text'?await r.text():null};},{path,init,mode});
    if(stage164){page.setDefaultTimeout(60_000);page.setDefaultNavigationTimeout(90_000);}
-   await page.goto(origin+'/auth/login',{timeout:90000});await page.locator('#username').fill(role==='ADMIN'?'trial-admin':'trial-staff');await page.locator('#password').fill(password);await page.locator('#kc-login').click();
+   await page.goto(origin+'/auth/login',{timeout:90000});await page.locator('#username').fill(username);await page.locator('#password').fill(password);await page.locator('#kc-login').click();
    await page.waitForURL(origin+'/',{timeout:90000});
    await page.getByText('Bản dùng thử, dữ liệu mẫu',{exact:true}).waitFor({timeout:60000});
    const session=await page.evaluate(async()=>{const r=await fetch('/api/v1/session');return {status:r.status,body:await r.json()};});assert.equal(session.status,200);const data=session.body;assert.equal(data.role,role);assert.equal(data.trialMode,true);
@@ -73,7 +73,16 @@ try{
     assert.equal((await verifiedNodeRequest('/api/v1/session','GET',{origin:'https://untrusted.invalid'})).headers['access-control-allow-origin'],undefined);
    }
    console.log('Actual Docker HTTPS web/Keycloak '+role+' secure login and trial banner: PASS');
-   if(role!=='ADMIN'){assert.deepEqual(violations,[]);continue;}
+   if(role!=='ADMIN'){
+      const delivery=username==='trial-delivery';
+      assert.equal(data.permissions.includes('shipment.create'),delivery);
+      assert.equal(data.permissions.includes('sales_return.create'),delivery);
+      if(delivery){
+        await page.goto(origin+'/orders/shipments');
+        await page.getByRole('heading',{name:'Vận đơn',exact:true}).waitFor();
+      }
+      assert.deepEqual(violations,[]);continue;
+   }
    if(stage164){
     phase='structured request log';
     const requestId=randomUUID(), marker='stage164-private-'+randomUUID();
