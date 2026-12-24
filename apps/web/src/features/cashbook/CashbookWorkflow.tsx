@@ -1,7 +1,9 @@
+import { Link } from 'react-router';
 import { useMutation,useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import type {CashCategory} from './CashCategories.js';
 import { api } from '@mya/api-client';
+import { MoneyInput } from '../../app/MoneyInput.js';
 import { useCashbookRequest } from './cashbook-request.js';
 
 type Fund={id:string;name:string};
@@ -23,8 +25,8 @@ export function CashbookMovementForm({funds,categories}:{funds:Fund[];categories
     request.finish();setSaved('Đã ghi '+result);setAmount('');setNote('');setPerson('');setConfirmed(false);
     await cache.invalidateQueries({queryKey:['cashbook']});
   }});
-  if(!funds.length)return <p>Thiết lập quỹ đang hoạt động trước khi ghi phiếu thử.</p>;
-  return <details className="cash-tool"><summary className="button">Ghi thu, chi hoặc chuyển quỹ thử</summary>
+  if(!funds.length)return <p className="cash-tools-empty">Chưa có quỹ đang hoạt động. <Link className="text-link" to="/settings/cashbook">Thiết lập quỹ</Link> trước khi ghi phiếu.</p>;
+  return <details className="cash-tool"><summary className="button">Ghi thu, chi hoặc chuyển quỹ</summary>
     <form className="work-form" onSubmit={e=>{e.preventDefault();if(confirmed&&!mutation.isPending){setSaved('');mutation.mutate();}}}>
       <fieldset disabled={mutation.isPending}><div className="work-fields">
         <label className="field">Thao tác <select value={kind} onChange={e=>{setKind(e.target.value as typeof kind);setCategory('');setConfirmed(false);}}>
@@ -39,10 +41,10 @@ export function CashbookMovementForm({funds,categories}:{funds:Fund[];categories
           <option value="">Chọn quỹ nhận</option>{funds.filter(f=>f.id!==from).map(f=><option key={f.id} value={f.id}>{f.name}</option>)}
         </select></label>:<label className="field">Người nộp/nhận<input required maxLength={150} value={person}
           onChange={e=>{setPerson(e.target.value);setConfirmed(false);}}/></label>}
-        <label className="field">Số tiền VND <input inputMode="numeric" pattern="[1-9][0-9]{0,17}" required value={amount}
-          onChange={e=>{setAmount(e.target.value);setConfirmed(false);}}/></label>
+        <label className="field">Số tiền (₫)<MoneyInput pattern="[1-9][0-9.]*" required value={amount}
+          onValueChange={v=>{setAmount(v);setConfirmed(false);}}/></label>
         <label className="field work-wide">Diễn giải<textarea required maxLength={500} value={note} onChange={e=>{setNote(e.target.value);setConfirmed(false);}}/></label></div>
-        <label className="work-choice"><input type="checkbox" checked={confirmed} onChange={e=>setConfirmed(e.target.checked)}/> Xác nhận khoản tiền đã thực hiện (dữ liệu thử)</label>
+        <label className="work-choice"><input type="checkbox" checked={confirmed} onChange={e=>setConfirmed(e.target.checked)}/> Xác nhận khoản tiền đã thực hiện</label>
         <div><button type="submit" className="button" disabled={!confirmed}>Ghi phiếu</button></div>
       </fieldset>
       {saved&&<p role="status">{saved}</p>}{mutation.error&&<p role="alert">{mutation.error.message}</p>}

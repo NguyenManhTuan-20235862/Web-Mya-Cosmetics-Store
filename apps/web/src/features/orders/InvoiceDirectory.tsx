@@ -127,8 +127,8 @@ export function InvoiceDirectory({canSettings=false,canSell=true,canDelivery=tru
             ?{format,scope:'selected',ids:[...table.ids],filters:query}:{format,scope:'filtered',filters:query}})}/>}
         <WorkListColumns list={table} defs={defs} title="Cấu hình cột hóa đơn"/>
         {canSettings&&<Link className="button secondary list-toolbar-icon-button" to="/settings/orders" aria-label="Thiết lập Đơn hàng" title="Thiết lập Đơn hàng"><ListToolbarIcon name="settings"/></Link>}
-        {canDelivery&&<Link className="button secondary" to="/orders/shipments">Hóa đơn giao hàng / Vận đơn</Link>}
-        {canSell&&<Link className="button" to="/orders/pos"><ListToolbarIcon name="cart"/> Bán hàng POS</Link>}
+        {canDelivery&&<Link className="button secondary" to="/orders/shipments">Vận đơn</Link>}
+        {canSell&&<Link className="button work-wide-only" to="/orders/pos"><ListToolbarIcon name="cart"/> Bán hàng POS</Link>}
       </div>
     </header>
     {id&&!list.isPending&&!items.some(x=>x.id===id)&&<div className="work-external">{view}</div>}

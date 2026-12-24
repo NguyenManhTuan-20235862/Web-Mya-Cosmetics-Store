@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { api } from '@mya/api-client';
+import { MoneyInput } from '../../app/MoneyInput.js';
 
 type Warehouse = { id: string; name: string };
 
@@ -44,11 +45,11 @@ export function BookingCashTest({ bookingId, version, code, amount, appliedDepos
       </select>
     </label>
     <label className="field">Tiền mặt xác nhận (₫)
-      <input required inputMode="numeric" maxLength={18} value={cash} disabled={disabled || sale.isPending}
-        onChange={event => { setCash(event.target.value.trim()); setKey(crypto.randomUUID()); sale.reset(); }} />
+      <MoneyInput required value={cash} disabled={disabled || sale.isPending}
+        onValueChange={value => { setCash(value); setKey(crypto.randomUUID()); sale.reset(); }} />
     </label>
     </div>
-    {cash !== '' && cash !== amount.toString() && <p>Nhập đúng số tiền còn phải thu, không dùng dấu phân cách.</p>}
+    {cash !== '' && cash !== amount.toString() && <p>Nhập đúng số tiền còn phải thu.</p>}
     {sale.error && <p role="alert">{sale.error.message}</p>}
     <div className="work-inline">
     <button type="submit" className="button" disabled={!valid || disabled || sale.isPending}>Xác nhận hóa đơn</button>

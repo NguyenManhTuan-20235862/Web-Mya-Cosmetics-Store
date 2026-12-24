@@ -1,5 +1,6 @@
 import * as Dialog from '@radix-ui/react-dialog';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {MoneyInput} from '../../app/MoneyInput.js';
 import { api, type paths } from '@mya/api-client';
 import { useState } from 'react';
 import { supplierResult, SupplierError } from './supplier-directory.js';
@@ -66,7 +67,7 @@ export function SupplierDebt({id,accountId}:{id:string;accountId:string}) {
           mutation.mutate(form==='REFUND'?{...common,kind:form,accountId:fund,purchaseReturnId}:form==='PAYMENT'?{...common,kind:form,accountId:fund}:form==='ADJUSTMENT'?{...common,kind:form,direction}:{...common,kind:form});}}>
           <fieldset className="form-fields dialog-form" disabled={mutation.isPending}>
             {form==='ADJUSTMENT'&&<label>Loại điều chỉnh<select value={direction} onChange={e=>setDirection(e.target.value as typeof direction)}><option value="increase">Tăng nợ</option><option value="decrease">Giảm nợ</option></select></label>}
-            <label>Số tiền (₫)<input inputMode="numeric" value={amount} onChange={e=>setAmount(e.target.value)} maxLength={18} required/></label>
+            <label>Số tiền (₫)<MoneyInput value={amount} onValueChange={setAmount} required/></label>
             {form==='REFUND'&&<label>Phiếu trả tham chiếu<select required value={purchaseReturnId} onChange={e=>setPurchaseReturnId(e.target.value)}><option value="">Chọn phiếu trả</option>{data.refundSources.map(row=><option key={row.id} value={row.id}>{row.code} · {debtMoney(row.remainingVnd)}</option>)}</select></label>}
             {(form==='PAYMENT'||form==='REFUND')&&<label>Quỹ thanh toán<select required value={fund} onChange={e=>setFund(e.target.value)}><option value="">Chọn quỹ</option>{data.funds.map(f=><option key={f.id} value={f.id}>{f.kind==='CASH'?'Tiền mặt':'Chuyển khoản'} · {f.name}</option>)}</select></label>}
             <label>Lý do / ghi chú<textarea value={reason} onChange={e=>setReason(e.target.value)} maxLength={500} required/></label>

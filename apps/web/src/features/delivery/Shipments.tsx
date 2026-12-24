@@ -92,14 +92,14 @@ export function Shipments() {
       <WorkFilterButton open={filtersOpen} count={used} controls={panel} onToggle={()=>setOpen(!filtersOpen)}/>
       <WorkSearch label="Mã vận đơn / hóa đơn" placeholder="Tìm theo mã vận đơn, hóa đơn" value={q} onChange={value=>{search(value);go(1);}} onSearch={()=>{}}/>
       <div className="work-bar-actions">
-        <Link className="button secondary list-toolbar-icon-button" to="/settings/delivery" aria-label="Thiết lập Giao hàng" title="Thiết lập Giao hàng"><ListToolbarIcon name="settings"/></Link>
-        <Link className="button secondary" to="/orders/delivery">Quản lý giao hàng</Link>
-        <Link className="button secondary" to="/orders/delivery/cod">Xác nhận COD</Link>
         <TableExport title="Xuất danh sách vận đơn" description={table.ids.size?'Xuất '+table.ids.size+' vận đơn đã chọn.':'Xuất tất cả vận đơn theo bộ lọc, tối đa 50.000 dòng.'}
           prefix="VanDon" success="Đã tạo tệp vận đơn." disabled={list.isPending||list.isError||!list.data?.total}
           request={format=>api.POST('/api/v1/shipments/export',{parseAs:'blob',body:table.ids.size
             ?{format,scope:'selected',ids:[...table.ids]}:{format,scope:'filtered',filters}})}/>
         <WorkListColumns list={table} defs={defs} title="Cấu hình cột vận đơn"/>
+        <Link className="button secondary list-toolbar-icon-button" to="/settings/delivery" aria-label="Thiết lập Giao hàng" title="Thiết lập Giao hàng"><ListToolbarIcon name="settings"/></Link>
+        <Link className="button secondary" to="/orders/delivery">Quản lý giao hàng</Link>
+        <Link className="button secondary" to="/orders/delivery/cod">Xác nhận COD</Link>
         <Link className="button" to="/orders/pos?mode=delivery"><ListToolbarIcon name="cart"/> Bán giao hàng</Link>
       </div>
     </header>
@@ -148,8 +148,12 @@ function ShipmentDetail({shipment:s}:{shipment:Detail}) {
       <thead><tr><th scope="col">Mã hàng</th><th scope="col">Tên hàng</th><th scope="col">Đơn vị</th><th scope="col" className="numeric">Số lượng</th></tr></thead>
       <tbody>{s.lines.map(l=><tr key={l.id}><td className="work-code">{l.sku}</td><td className="work-text">{l.name}</td><td>{l.unitName}</td><td className="numeric">{l.quantity}</td></tr>)}</tbody>
     </table></div>
-    <div className="delivery-money"><p>Phí giao hàng {formatVnd(s.shippingVnd)} · COD dự kiến {formatVnd(s.codVnd)}</p>
-      <p>COD đã xác nhận {formatVnd(s.codReceivedVnd)} · {s.state==='RETURNED'?'Phần COD chưa điều chỉnh':'Còn phải thu theo vận đơn'} {formatVnd(s.codRemainingVnd)}</p></div>
+    <dl className="work-totals">
+      <div><dt>Phí giao hàng</dt><dd>{formatVnd(s.shippingVnd)}</dd></div>
+      <div><dt>COD dự kiến</dt><dd>{formatVnd(s.codVnd)}</dd></div>
+      <div><dt>COD đã xác nhận</dt><dd>{formatVnd(s.codReceivedVnd)}</dd></div>
+      <div><dt>{s.state==='RETURNED'?'Phần COD chưa điều chỉnh':'Còn phải thu theo vận đơn'}</dt><dd>{formatVnd(s.codRemainingVnd)}</dd></div>
+    </dl>
     <div className="delivery-steps">
       <ShipmentActions key={s.id+':'+s.version} shipment={s}/>
       <ShipmentAssignment key={s.id+':assignment:'+s.version} shipment={s}/>

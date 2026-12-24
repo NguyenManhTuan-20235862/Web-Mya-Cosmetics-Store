@@ -8,10 +8,15 @@
 .cash-tool div > * + * { margin-block-start: var(--mya-space-2); }
 .cash-tool .work-fields > * { margin: 0; }
 .cash-categories li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--mya-space-2); min-block-size: var(--mya-size-control); }
+/* Phiếu thu có dấu cộng và màu chính, phiếu chi giữ dấu trừ, nên đọc lướt vẫn tách được hai loại. */
+.work-aside[data-income] { color: var(--mya-color-primary); }
+.cash-tools-empty { flex: 1 1 100%; }
 .work-strip > [data-main] dd { color: var(--mya-color-primary); }
 .cash-void > summary, .cash-void-submit { color: var(--mya-color-error-text); }
 .cash-void > form { max-inline-size: 36rem; }
 @media (width < 48rem) {
   .cash-tools { max-block-size: none; }
-  .cash-tool, .cash-tool > :is(summary, button) { flex: 1 1 100%; inline-size: 100%; }
+  .cash-tool { flex: 1 1 calc(50% - var(--mya-space-1)); }
+  .cash-tool:first-child { flex-basis: 100%; }
+  .cash-tool > :is(summary, button) { inline-size: 100%; min-block-size: var(--mya-size-action-prominent); padding-inline: var(--mya-space-2); }
 }

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import { useQuery } from '@tanstack/react-query';
+import { MoneyInput } from '../../app/MoneyInput.js';
 import { CategoryField } from './ProductInfoFields.js';
 import { UnitSelect } from '../units/UnitSelect.js';
 import type { ProductCatalog, ProductCopyDraft, ProductCopyInput, ProductCopySource } from './product-catalog.js';
@@ -134,8 +135,8 @@ function ProductCopyForm({ catalog, source, canManageUnits, canEditPrice, canSee
                 <UnitSelect loadUnits={catalog.units} value={row.baseUnitId} canManage={canManageUnits}
                   onChange={baseUnitId => updateRow(row.id, { baseUnitId })} />
                 {canEditPrice && <label className="field">Giá bán (₫){label}
-                  <input required={group} inputMode="numeric" pattern="[0-9]{1,12}" value={row.salePrice}
-                    onChange={event => updateRow(row.id, { salePrice: event.target.value })} />
+                  <MoneyInput required={group} maxDigits={12} value={row.salePrice}
+                    onValueChange={salePrice => updateRow(row.id, { salePrice })} />
                 </label>}
                 <p>Tồn đầu 0</p>
               </fieldset>

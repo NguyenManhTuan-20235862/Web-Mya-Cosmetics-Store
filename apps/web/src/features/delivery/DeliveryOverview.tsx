@@ -10,6 +10,8 @@ import {ListToolbarIcon} from '../../app/ListToolbarIcon.js';
 import {WorkRetry} from '../../app/WorkSearch.js';
 import './delivery.css';
 export const deliveryOverviewPath='/orders/delivery';
+/** Ngày trong kỳ là chuỗi năm-tháng-ngày theo giờ Việt Nam; đổi cách viết, không đổi múi giờ. */
+const day=(value:string)=>value.split('-').reverse().join('/');
 const clock=new Intl.DateTimeFormat('vi-VN',{dateStyle:'short',timeStyle:'short',timeZone:'Asia/Ho_Chi_Minh'});
 export function DeliveryOverview() {
   const [from,setFrom]=useState(''),[to,setTo]=useState('');
@@ -33,12 +35,12 @@ export function DeliveryOverview() {
     <div className="work-body"><section className="work-frame" aria-label="Thống kê giao hàng">
       {q.isPending?<p className="work-state" role="status">Đang tải…</p>:q.error?<WorkRetry onRetry={()=>void q.refetch()}>{q.error.message}</WorkRetry>:<>
         <dl className="work-strip">
-          <div><dt>Giao thất bại chưa xử lý</dt><dd>{q.data.alerts.failed}</dd></div>
-          <div><dt>Đang chờ/chuyển hoàn</dt><dd>{q.data.alerts.returnPending}</dd></div>
-          <div><dt>Quá hạn</dt><dd>{q.data.alerts.late}</dd></div>
+          <div data-tone={q.data.alerts.failed>0?'error':undefined}><dt>Giao thất bại chưa xử lý</dt><dd>{q.data.alerts.failed}</dd></div>
+          <div data-tone={q.data.alerts.returnPending>0?'warning':undefined}><dt>Đang chờ/chuyển hoàn</dt><dd>{q.data.alerts.returnPending}</dd></div>
+          <div data-tone={q.data.alerts.late>0?'error':undefined}><dt>Quá hạn</dt><dd>{q.data.alerts.late}</dd></div>
         </dl>
         <div className="work-scroll delivery-overview" tabIndex={0} role="region" aria-label="Số liệu giao hàng">
-          <p className="work-hint">Kỳ: {q.data.from} tới {q.data.to} · Cập nhật {clock.format(new Date(q.data.asOf))}. Thống kê theo ngày tạo. Cảnh báo tính trên toàn bộ vận đơn chưa xử lý.</p>
+          <p className="work-hint">Vận đơn tạo từ {day(q.data.from)} đến {day(q.data.to)}, cập nhật lúc {clock.format(new Date(q.data.asOf))}. Ba số cảnh báo ở trên tính mọi vận đơn chưa xử lý, không theo kỳ.</p>
           <DeliveryChart overview={q.data}/>
           <section className="work-section"><h2>Số liệu theo trạng thái</h2>
           {!q.data.rows.length?<p>Không có vận đơn trong kỳ.</p>:<div className="work-inset" tabIndex={0} role="region" aria-label="Bảng theo trạng thái"><table className="work-table" data-cards=""><thead><tr>

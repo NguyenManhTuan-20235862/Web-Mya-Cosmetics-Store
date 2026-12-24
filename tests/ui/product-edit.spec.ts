@@ -77,7 +77,7 @@ test('preserves edits after a duplicate response and allows retry', async ({ pag
   await expect(dialog.getByRole('alert')).toContainText('Mã SKU đã được sử dụng.');
   await expect(dialog.getByLabel('Mã SKU')).toHaveValue('SON-002');
   await expect(dialog.getByLabel('Mã vạch')).toHaveValue('');
-  await expect(dialog.getByLabel('Giá bán (₫)')).toHaveValue('00');
+  await expect(dialog.getByLabel('Giá bán (₫)')).toHaveValue('0');
   await dialog.getByRole('button', { name: 'Lưu thay đổi' }).click();
   await expect(dialog).toHaveCount(0);
   await expect(page.getByRole('cell', { name: 'SON-002', exact: true })).toBeVisible();

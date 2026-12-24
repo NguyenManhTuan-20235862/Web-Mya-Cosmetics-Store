@@ -89,7 +89,7 @@ type Result = Omit<Document, 'hash'>;
 
 function authorize(ctx: Context) {
   if (ctx.environment === 'production') throw new Problem(404, 'POS_DISABLED', 'Phạm vi POS này chưa bật trên production.');
-  if (ctx.actor.role !== 'ADMIN') throw new Problem(403, 'POS_ADMIN_REQUIRED', 'Chỉ Admin được ghi giao dịch thử.');
+  if (ctx.actor.role !== 'ADMIN') throw new Problem(403, 'POS_ADMIN_REQUIRED', 'Chỉ Admin được ghi giao dịch này.');
   return ctx.actor.id;
 }
 const hash = (data: unknown) => createHash('sha256').update(JSON.stringify(data)).digest('hex');

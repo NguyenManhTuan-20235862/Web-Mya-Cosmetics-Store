@@ -33,7 +33,7 @@ test('saves a real price-list member and zero price without changing common pric
     await page.getByRole('button', { name: 'Xem mặt hàng', exact: true }).click();
     await page.getByRole('button', { name: 'Thêm theo giá chung', exact: true }).click();
     const price = page.getByRole('textbox', { name: 'Giá riêng PRICING-LIVE · Chai' });
-    await expect(price).toHaveValue('15000');
+    await expect(price).toHaveValue('15.000');
     await price.fill('0');
     await page.getByRole('button', { name: 'Lưu giá', exact: true }).click();
     await expect(page.getByText('Đã lưu giá riêng cho PRICING-LIVE.', { exact: true })).toBeVisible();
@@ -61,7 +61,7 @@ test('saves a real price-list member and zero price without changing common pric
     expect(await db.selectFrom('sale_price_overrides').select('price_vnd').where('price_list_id', '=', list.id).execute()).toEqual([]);
     await addDialog.getByRole('button', { name: 'Xác nhận áp dụng' }).click();
     await expect(addDialog).toHaveCount(0);
-    await expect(page.getByLabel('Giá riêng PRICING-LIVE · Chai')).toHaveValue('16500');
+    await expect(page.getByLabel('Giá riêng PRICING-LIVE · Chai')).toHaveValue('16.500');
     await page.getByRole('button', { name: 'Công thức', exact: true }).click();
     const editDialog = page.getByRole('dialog', { name: 'Đặt giá theo công thức' });
     await editDialog.getByLabel('Nguồn giá').selectOption('CURRENT');
@@ -71,7 +71,7 @@ test('saves a real price-list member and zero price without changing common pric
     await editDialog.getByRole('button', { name: 'Xem trước giá' }).click();
     await expect(editDialog.getByRole('status')).toContainText('1 dòng');
     await editDialog.getByRole('button', { name: 'Xác nhận áp dụng' }).click();
-    await expect(page.getByLabel('Giá riêng PRICING-LIVE · Chai')).toHaveValue('14850');
+    await expect(page.getByLabel('Giá riêng PRICING-LIVE · Chai')).toHaveValue('14.850');
     expect(await db.selectFrom('sale_price_overrides').select('price_vnd').where('price_list_id', '=', list.id).execute())
       .toEqual([{ price_vnd: '14850' }]);
     expect(await db.selectFrom('products').select('sale_price_vnd').where('id', '=', product).executeTakeFirst())

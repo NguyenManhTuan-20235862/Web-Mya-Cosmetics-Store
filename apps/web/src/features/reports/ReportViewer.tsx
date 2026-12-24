@@ -217,13 +217,15 @@ export function ReportViewer({accountId,daily=false,canExport=true,canPrint=true
             <button type="button" className="button secondary" onClick={()=>void fullscreen()}><ListToolbarIcon name="fullscreen" /> Toàn màn hình</button>
           </div>
           {screenError&&<p role="alert">{screenError}</p>}
-          {shown==='table'&&(canExport||canPrint)&&<ReportDownloads key={data.id+orientation} id={data.id} orientation={orientation} canExport={canExport} canPrint={canPrint} />}
+          {shown==='table'&&<div className="report-bar">
+            {(canExport||canPrint)&&<ReportDownloads key={data.id+orientation} id={data.id} orientation={orientation} canExport={canExport} canPrint={canPrint} />}
+            <form className="report-tools report-find" onSubmit={e=>{e.preventDefault();setPage(1);setFind(findInput.trim());}}>
+              <label>Tìm trong kết quả<input value={findInput} onChange={e=>setFindInput(e.target.value)} maxLength={80} /></label>
+              <button type="submit" className="button secondary">Tìm</button>
+            </form>
+          </div>}
           <div className="report-body" style={{fontSize:0.875*zoom/100+'rem'}}>
             {shown!=='table'?<><ReportChart key={data.id+shown} data={data} top={shown==='top'}/>{shown==='top'&&data.projection?.quantityTop?.length? <section aria-label="Top 10 số lượng"><h3>Top 10 số lượng theo đơn vị</h3><ul>{data.projection.quantityTop.map((x,i)=><li key={i}>{x.label}: {x.quantity} {x.unit}</li>)}</ul></section>:null}</>:<>
-              <form className="report-tools" onSubmit={e=>{e.preventDefault();setPage(1);setFind(findInput.trim());}}>
-                <label>Tìm trong kết quả<input value={findInput} onChange={e=>setFindInput(e.target.value)} maxLength={80} /></label>
-                <button type="submit" className="button secondary">Tìm</button>
-              </form>
               {data.rows.length===0?<p className="work-state" role="status">{data.count?'Không có dòng khớp nội dung tìm.':'Không có dữ liệu trong kỳ.'}</p>:
                 <div className="report-table-scroll" tabIndex={0} role="region" aria-label="Bảng báo cáo"><table className="work-table" data-cards>
                   <caption className="sr-only">{daily?'Chứng từ cuối ngày':'Dòng báo cáo thử'}</caption>

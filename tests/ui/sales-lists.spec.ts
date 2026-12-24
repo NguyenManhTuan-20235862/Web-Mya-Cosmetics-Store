@@ -131,6 +131,9 @@ test('Khách hàng: lọc khoảng nợ và người tạo, nợ chưa đối ch
   await expect(page.getByRole('cell', { name: 'Chưa đối chiếu' })).toBeVisible();
   const low = page.getByLabel('Nợ từ (₫)');
   if (!await low.isVisible()) await page.getByRole('button', { name: /^Bộ lọc/ }).click();
+  await low.fill('-500000');
+  await low.blur();
+  await expect(low).toHaveValue('-500.000');
   await low.fill('500.000');
   await page.getByLabel('Nợ đến (₫)').fill('100000');
   await page.getByRole('button', { name: 'Lọc', exact: true }).click();

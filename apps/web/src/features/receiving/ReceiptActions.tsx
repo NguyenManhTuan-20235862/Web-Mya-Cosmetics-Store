@@ -2,6 +2,7 @@ import * as Dialog from '@radix-ui/react-dialog';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { api } from '@mya/api-client';
+import { MoneyInput } from '../../app/MoneyInput.js';
 import { useSubmitOnce } from '../attributes/catalog-form.js';
 import { supplierResult } from '../suppliers/supplier-directory.js';
 import { WorkColumns } from '../../app/WorkColumns.js';
@@ -114,8 +115,8 @@ function PostingForm({ row, initialPaid = '0', onDone, onBusy }: {
       <div><dt>Nợ tăng thêm</dt><dd>{receiptMoney(due)}</dd></div>
     </dl>
     <fieldset className="form-fields" disabled={post.isPending || !!retry}>
-      <label className="field">Tiền trả ngay (₫)<input inputMode="numeric" value={paid} readOnly={!accounts.length && paid === '0'}
-        onChange={event => { setPaid(event.target.value); setValidation(''); }} /></label>
+      <label className="field">Tiền trả ngay (₫)<MoneyInput value={paid} readOnly={!accounts.length && paid === '0'}
+        onValueChange={value => { setPaid(value); setValidation(''); }} /></label>
       {accounts.length > 0 && <label className="field">Quỹ thanh toán
         <select value={cashAccountId} onChange={event => setCashAccount(event.target.value)}>
           <option value="">Chọn nếu trả ngay</option>{accounts.map(account => <option key={account.id} value={account.id}>{account.name}</option>)}

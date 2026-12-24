@@ -1,6 +1,7 @@
 import {useState} from 'react';
 import {useQuery,useMutation,useQueryClient} from '@tanstack/react-query';
 import {api} from '@mya/api-client';
+import { MoneyInput } from '../../app/MoneyInput.js';
 import {formatVnd,useCashbookRequest} from '../cashbook/cashbook-request.js';
 
 const kinds:Record<string,string>={SALE:'Hóa đơn',SALE_PAYMENT:'Thanh toán hóa đơn',DEPOSIT_APPLIED:'Phân bổ tiền cọc',
@@ -79,7 +80,7 @@ export function CustomerDebt({id,accountId}:{id:string;accountId:string}){
       {mode&&<form className="work-form customers-debt-form" onSubmit={e=>{e.preventDefault();if(!mutation.isPending&&window.confirm('Xác nhận ghi công nợ?'))mutation.mutate();}}>
         <fieldset disabled={mutation.isPending}>
           <legend>{mode==='collect'?'Thu nợ':mode==='allocate'?'Phân bổ khoản thu':'Điều chỉnh số dư sổ'}</legend><div className="work-fields">
-          {mode!=='allocate'&&<><label className="field">{mode==='adjust'?'Số dư đích':'Số tiền thu'}<input inputMode="numeric" pattern="[0-9]{1,18}" required maxLength={18} value={amount} onChange={e=>setAmount(e.target.value)}/></label>
+          {mode!=='allocate'&&<><label className="field">{mode==='adjust'?'Số dư đích':'Số tiền thu'}<MoneyInput pattern="[0-9.]+" required value={amount} onValueChange={setAmount}/></label>
             <label className="field">Lý do<textarea required maxLength={500} value={reason} onChange={e=>setReason(e.target.value)}/></label></>}
           {mode==='collect'&&<><label className="field">Quỹ<select required value={account} onChange={e=>setAccount(e.target.value)}><option value="">Chọn quỹ</option>
             {funds.data?.map(a=><option key={a.id} value={a.id}>{a.name}</option>)}</select></label>
@@ -88,8 +89,8 @@ export function CustomerDebt({id,accountId}:{id:string;accountId:string}){
           {mode==='allocate'&&<label className="field">Phiếu thu<select required value={receipt} onChange={e=>setReceipt(e.target.value)}><option value="">Chọn phiếu</option>
             {data.unapplied.map(a=><option key={a.id} value={a.id}>{a.code} · {formatVnd(a.remainingVnd)}</option>)}</select></label>}
           {(mode==='allocate'||mode==='collect'&&manual)&&data.invoices.map(i=><label key={i.invoiceId} className="field">{i.code} · Còn {formatVnd(i.remainingVnd)}
-            <input aria-label={'Phân bổ '+i.code} pattern="[1-9][0-9]{0,17}" maxLength={18} inputMode="numeric" value={allocation[i.invoiceId]??''}
-              onChange={e=>setAllocation(previous=>({...previous,[i.invoiceId]:e.target.value}))}/></label>)}
+            <MoneyInput aria-label={'Phân bổ '+i.code} pattern="[1-9][0-9.]*" value={allocation[i.invoiceId]??''}
+              onValueChange={value=>setAllocation(previous=>({...previous,[i.invoiceId]:value}))}/></label>)}
           </div>
           {mutation.isError&&<p role="alert">{mutation.error.message}</p>}
           <div className="customers-buttons"><button type="submit" className="button" disabled={history.isFetching||mutation.isPending}>Xác nhận</button>

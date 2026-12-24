@@ -1,6 +1,7 @@
 import { useMutation,useQuery,useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { api } from '@mya/api-client';
+import { MoneyInput } from '../../app/MoneyInput.js';
 import { formatVnd,useCashbookRequest } from '../cashbook/cashbook-request.js';
 import { BookingCashTest } from './BookingCashTest.js';
 
@@ -47,7 +48,7 @@ export function BookingDepositPanel({id,version,code,gross,warehouses,disabled,a
   const remaining=gross-deposit;
   const hasDeposit=deposit>0n;
   return <>
-    <details className="work-fold booking-process"><summary>Tiền cọc thử · {formatVnd(info.data.availableVnd)} còn lại</summary>
+    <details className="work-fold booking-process"><summary>Tiền cọc · {formatVnd(info.data.availableVnd)} còn lại</summary>
       {info.data.receipts.length>0 && <ul>{info.data.receipts.map(r=><li key={r.id}>{r.code} · {r.accountName}: {formatVnd(r.amountVnd)} (còn {formatVnd(r.availableVnd)})</li>)}</ul>}
       {info.data.canPost && <form className="work-form" onSubmit={e=>{e.preventDefault();if(confirmed&&!mutation.isPending&&!disabled)mutation.mutate();}}>
         <fieldset disabled={mutation.isPending||disabled} className="work-fields">
@@ -63,12 +64,12 @@ export function BookingDepositPanel({id,version,code,gross,warehouses,disabled,a
           {mode==='refund' && <label className="field">Phiếu thu cọc<select required value={receipt} onChange={e=>{setReceipt(e.target.value);setConfirmed(false);}}>
             <option value="">Chọn phiếu thu</option>{info.data.receipts.filter(r=>BigInt(r.availableVnd)>0n).map(r=><option key={r.id} value={r.id}>{r.code}</option>)}
           </select></label>}
-          {(mode==='receive'||mode==='refund') && <label className="field">Số tiền cọc VND<input required inputMode="numeric" pattern="[1-9][0-9]{0,17}" value={amount}
-            onChange={e=>{setAmount(e.target.value);setConfirmed(false);}}/></label>}
+          {(mode==='receive'||mode==='refund') && <label className="field">Số tiền cọc (₫)<MoneyInput required pattern="[1-9][0-9.]*" value={amount}
+            onValueChange={v=>{setAmount(v);setConfirmed(false);}}/></label>}
           <label className="field work-wide">Lý do hoặc diễn giải<textarea required maxLength={500} value={note}
             onChange={e=>{setNote(e.target.value);setConfirmed(false);}}/></label>
-          <label className="work-choice work-wide"><input type="checkbox" checked={confirmed} onChange={e=>setConfirmed(e.target.checked)}/> Xác nhận thao tác với dữ liệu thử</label>
-          <button type="submit" className="button booking-submit" disabled={!confirmed}>Ghi thao tác cọc thử</button>
+          <label className="work-choice work-wide"><input type="checkbox" checked={confirmed} onChange={e=>setConfirmed(e.target.checked)}/> {mode==='receive'?'Xác nhận đã nhận đủ tiền cọc':mode==='refund'?'Xác nhận đã hoàn tiền cọc cho khách':mode==='cancel-refund'?'Xác nhận hủy phiếu và đã hoàn hết cọc':'Xác nhận hủy phiếu và giữ lại tiền cọc'}</label>
+          <button type="submit" className="button booking-submit" disabled={!confirmed}>{mode==='receive'?'Ghi nhận cọc':mode==='refund'?'Ghi hoàn cọc':'Hủy phiếu đặt'}</button>
         </fieldset>
       </form>}
       {result && <p role="status">{result}</p>}

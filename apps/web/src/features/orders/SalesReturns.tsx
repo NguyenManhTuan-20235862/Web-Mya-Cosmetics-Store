@@ -132,7 +132,7 @@ export function SalesReturns() {
           <CheckList label="Người tạo" options={peopleOptions(choices.data?.creators)} value={draft.creatorIds} onChange={creatorIds=>setDraft({...draft,creatorIds})}/>
           <label className="work-choice"><input type="checkbox" checked={draft.starred} onChange={e=>setDraft({...draft,starred:e.target.checked})}/> Chỉ phiếu đánh dấu</label>
           {choices.isError&&<p role="alert">{choices.error.message}</p>}
-          <div className="work-filter-actions"><button className="button" type="submit">Tìm kiếm</button>
+          <div className="work-filter-actions"><button className="button secondary" type="submit">Lọc phiếu</button>
             <button className="button secondary" type="button" onClick={()=>{const v={...initial(),from:'',to:''};setDraft(v);setFilters(v);go(1);}}>Xóa bộ lọc</button></div>
         </form>
       </aside>

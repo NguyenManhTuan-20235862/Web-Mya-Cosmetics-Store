@@ -30,6 +30,7 @@ test('Admin opens real customer workspace, can collect FIFO, and sees the result
   await expect(debt.getByRole('table',{name:'COD theo vận đơn'})).toContainText('VD001');
   await debt.getByRole('button',{name:'Thu nợ',exact:true}).click();
   await debt.getByLabel('Số tiền thu').fill('10000');
+  await expect(debt.getByLabel('Số tiền thu')).toHaveValue('10.000');
   await debt.getByLabel('Lý do').fill('Thu thử');
   await debt.getByLabel('Quỹ').selectOption(account);
   page.once('dialog',dialog=>dialog.accept());

@@ -29,7 +29,7 @@ async function mock(page: Page) {
 test('chooses one completed source, enforces its remaining quantity, and saves only source line IDs', async ({ page }) => {
   const writes = await mock(page);
   await page.goto(home);
-  await page.getByRole('link', { name: 'Lập phiếu trả hàng nhập', exact: true }).click();
+  await page.getByRole('link', { name: 'Lập phiếu trả', exact: true }).click();
   await page.getByRole('button', { name: /PN000456/ }).click();
   await expect(page.getByText('NCC Thử', { exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Thêm nhà cung cấp' })).toHaveCount(0);

@@ -1,4 +1,5 @@
 import type { components } from '@mya/api-client';
+import { MoneyInput } from '../../app/MoneyInput.js';
 
 type Manual = components['schemas']['PriceManualFormula'];
 type Initial = components['schemas']['PriceInitialFormula'];
@@ -44,8 +45,9 @@ export function PriceFormulaFields({ draft, change, creation = false, lists = []
       </select></label>
     </div>
     <div className="form-row">
-      <label className="field">Giá trị<input inputMode="decimal" maxLength={19} value={draft.value}
-        onChange={e => change({ ...draft, value: e.target.value.replace(',', '.') })} /></label>
+      <label className="field">Giá trị{draft.mode === 'VND'
+        ? <MoneyInput maxDigits={12} decimals={6} value={draft.value} onValueChange={value => change({ ...draft, value })} />
+        : <input inputMode="decimal" maxLength={19} value={draft.value} onChange={e => change({ ...draft, value: e.target.value.replace(',', '.') })} />}</label>
       <label className="field">Đơn vị công thức<select value={draft.mode}
         onChange={e => change({ ...draft, mode: e.target.value as Manual['mode'] })}>
         <option value="VND">VND</option><option value="PERCENT">%</option>

@@ -1,6 +1,7 @@
 import { useId, useState } from 'react';
 import { Link } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
+import { MoneyInput } from '../../app/MoneyInput.js';
 import { goodsAttributesPath, listProductAttributes, productAttributesKey } from '../attributes/attribute-catalog.js';
 import { PriceListPicker } from './PriceListPicker.js';
 import { UnitSetupEditor } from './UnitSetupEditor.js';
@@ -173,8 +174,8 @@ export function ProductVariantsFields({ value, onChange, loadUnits, baseUnitId, 
                           disabled={row.excluded} value={row.barcode} onChange={event => updateRow(row.key, { barcode: event.target.value })} /></span>
                       </td>
                       <td className="field-cell">
-                        <span className="field"><input className="numeric" aria-label={'Giá bán ' + label} inputMode="numeric" required
-                          disabled={row.excluded} value={row.salePrice} onChange={event => updateRow(row.key, { salePrice: event.target.value })} /></span>
+                        <span className="field"><MoneyInput className="numeric" aria-label={'Giá bán ' + label} maxDigits={12} required
+                          disabled={row.excluded} value={row.salePrice} onValueChange={salePrice => updateRow(row.key, { salePrice })} /></span>
                       </td>
                       <td className="field-cell">
                         <span className="field">

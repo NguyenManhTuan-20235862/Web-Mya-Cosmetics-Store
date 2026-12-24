@@ -54,10 +54,10 @@ export function StocktakeExport(props: { filters: Filters; selected: string[] } 
     download(result.data, filename(result.response, 'KiemKho.' + format));
   }, onSuccess: () => setOpen(false) });
   return <div className="stocktake-disclosure">
-    <button type="button" className="button secondary" aria-expanded={open} onClick={() => {
+    <button type="button" className={'button secondary' + (detail ? '' : ' work-export')} aria-expanded={open} onClick={() => {
       if (!open) { save.reset(); if (!detail) setScope(props.selected.length ? 'selected' : 'filtered'); }
       setOpen(!open);
-    }}><ListToolbarIcon name="export" /> {detail ? 'Xuất chi tiết' : 'Xuất file'}</button>
+    }}><ListToolbarIcon name="export" /> <span>{detail ? 'Xuất chi tiết' : 'Xuất file'}</span></button>
     {open && <div className="stocktake-popover">
       {!detail && <label className="field">Phạm vi xuất<select value={scope} onChange={e => setScope(e.target.value === 'selected' ? 'selected' : 'filtered')}>
         <option value="filtered">Tất cả kết quả theo bộ lọc</option>

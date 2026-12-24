@@ -2,6 +2,7 @@ import {PrintSnapshotLinks} from '../common-files/PrintSnapshotLinks.js';
 import {useState} from 'react';
 import {useQuery,useQueryClient} from '@tanstack/react-query';
 import {api,type paths} from '@mya/api-client';
+import {MoneyInput} from '../../app/MoneyInput.js';
 import {formatVnd} from '../cashbook/cashbook-request.js';
 import {ReturnActionError,useReturnAction} from '../orders/return-action-error.js';
 
@@ -55,7 +56,7 @@ function DeliveryRefund({id}:{id:string}) {
    <fieldset disabled={post.isPending}><legend>Ghi khoản hoàn thực tế</legend>
     <label className="field">Nguồn hoàn<select required value={receiptId} onChange={e=>{setReceiptId(e.target.value);confirm(false);}}><option value="">Chọn nguồn</option>{options.data.receipts.map(r=><option key={r.receiptId} value={r.receiptId}>{r.kind==='CARRIER_SHORTFALL'?'Shop hoàn trước, hãng còn nợ ('+r.receiptCode+')':r.receiptCode} · {formatVnd(r.maxVnd)}</option>)}</select></label>
     <label className="field">Quỹ thực chi<select required value={accountId} onChange={e=>{setAccountId(e.target.value);confirm(false);}}><option value="">Chọn quỹ</option>{options.data.funds.map(f=><option key={f.id} value={f.id}>{f.name}</option>)}</select></label>
-    <label className="field">Số tiền đã hoàn (VND)<input value={amountVnd} maxLength={18} inputMode="numeric" onChange={e=>{setAmount(e.target.value);confirm(false);}}/></label>
+    <label className="field">Số tiền đã hoàn (VND)<MoneyInput value={amountVnd} onValueChange={v=>{setAmount(v);confirm(false);}}/></label>
     <label className="field">Lý do hoàn<input value={reason} maxLength={500} onChange={e=>{setReason(e.target.value);confirm(false);}}/></label>
     <label className="work-choice"><input type="checkbox" checked={confirmed} onChange={e=>confirm(e.target.checked)}/> Đã thực trả qua quỹ được chọn</label></fieldset>
    <button type="submit" className="button" disabled={!ready||post.isPending}>Ghi phiếu chi</button>

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import { useQuery } from '@tanstack/react-query';
 import { api, type components } from '@mya/api-client';
+import { MoneyInput } from '../../app/MoneyInput.js';
 import { listUnits, unitsKey } from '../units/unit-catalog.js';
 import './product-price-book.css';
 
@@ -123,8 +124,8 @@ function PriceBookDraft({ lists, units, original, draft, onDone }: {
     {unitId && lists.map(list => {
       const key=mapKey(list.id,unitId);
       return <label key={key} className="field">Giá bảng {list.name}
-        <input aria-label={'Giá bảng '+list.name} inputMode="numeric" maxLength={12} value={values[key] ?? ''}
-          onChange={event=>{setValues({ ...values,[key]:event.target.value });setTouched({ ...touched,[key]:true });setError('');}} />
+        <MoneyInput aria-label={'Giá bảng '+list.name} maxDigits={12} value={values[key] ?? ''}
+          onValueChange={value=>{setValues({ ...values,[key]:value });setTouched({ ...touched,[key]:true });setError('');}} />
       </label>;
     })}
     {[...pending].some(([key,row]) => row.expectedPriceVnd !== (baseline.get(key) ?? null) && !touched[key]) &&

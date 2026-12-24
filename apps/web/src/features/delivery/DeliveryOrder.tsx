@@ -1,6 +1,7 @@
 import {useRef,useState} from 'react';
 import {useQuery,useQueryClient} from '@tanstack/react-query';
 import {api,type paths} from '@mya/api-client';
+import {MoneyInput} from '../../app/MoneyInput.js';
 import {formatVnd} from '../cashbook/cashbook-request.js';
 import './delivery.css';
 
@@ -26,7 +27,7 @@ export function DeliveryOrder({cart,goods,deposit=0n,validPricing=true,locked,lo
   const payments=[...(cashVnd>0n&&cashFund?[{accountId:cashFund.id,amountVnd:String(cashVnd)}]:[]),
     ...(bankVnd>0n&&pickedBank?[{accountId:pickedBank,amountVnd:String(bankVnd)}]:[])];
   function clearConsent(){confirm(false);setReceived(false);}
-  function editPayment(value:string,update:(value:string)=>void){if(/^\d{0,18}$/u.test(value)){update(value);clearConsent();}}
+  function editPayment(value:string,update:(value:string)=>void){update(value);clearConsent();}
   const busy=useRef(false);
   const cartKey=JSON.stringify([cart,form,payments,String(deposit)]);
   const received=receivedReview===cartKey;
@@ -56,21 +57,19 @@ export function DeliveryOrder({cart,goods,deposit=0n,validPricing=true,locked,lo
     }catch{show('Chưa rõ kết quả. Hãy kiểm tra lại cùng yêu cầu.');}
     finally{busy.current=false;wait(false);}
   }
-  const fields=[['recipient','Người nhận',120],['phone','Điện thoại nhận',16],['address','Địa chỉ giao',400],['shipping','Phí giao hàng',18]] as const;
+  const fields=[['recipient','Người nhận',120],['phone','Điện thoại nhận',16],['address','Địa chỉ giao',400],['shipping','Phí giao hàng',undefined]] as const;
   return <section className="work-form delivery-order" aria-label="Hóa đơn giao hàng"><h2>Bán giao hàng</h2>
     <p className="work-hint">{originShipping?'Đơn web: giữ nguyên người nhận và phí giao.':'Chọn khách cụ thể.'} Khi lập hóa đơn chưa giữ hàng hay xuất kho; chỉ ghi khoản tiền đã thực nhận.</p>
     <div className="work-fields">{fields.map(([key,label,max])=><label key={key} className={key==='address'?'field work-wide':'field'}>{label}
-      <input disabled={locked||!!originShipping} value={form[key]} maxLength={max} {...((key==='shipping'||key==='phone')&&{inputMode:key==='phone'?'tel':'numeric'})} onChange={e=>{
-        if(key==='shipping'&&!/^\d{0,18}$/u.test(e.target.value))return;
-        edit({...form,[key]:e.target.value});clearConsent();
-      }}/></label>)}<label className="field">Dự kiến giao (giờ Việt Nam)<input type="datetime-local" disabled={locked}
+      {key==='shipping'?<MoneyInput disabled={locked||!!originShipping} value={form.shipping} onValueChange={v=>{edit({...form,shipping:v});clearConsent();}}/>
+      :<input disabled={locked||!!originShipping} value={form[key]} maxLength={max} inputMode={key==='phone'?'tel':undefined} onChange={e=>{edit({...form,[key]:e.target.value});clearConsent();}}/>}</label>)}<label className="field">Dự kiến giao (giờ Việt Nam)<input type="datetime-local" disabled={locked}
         value={form.expectedAt} onChange={e=>{edit({...form,expectedAt:e.target.value});clearConsent();}}/></label></div>
     <label className="work-choice"><input type="checkbox" disabled={locked} checked={paymentEnabled} onChange={e=>{payEnable(e.target.checked);clearConsent();}}/> Đã nhận tiền trước khi giao</label>
     {paymentEnabled&&<fieldset className="delivery-paid" disabled={locked}><legend>Tiền đã thực nhận</legend>
       {accounts.isPending&&<p role="status">Đang tải quỹ</p>}{accounts.error&&<p role="alert">{accounts.error.message}</p>}
       <div className="work-fields">
-      <label className="field">Tiền mặt ({cashFund?.name??'chưa có quỹ của kho'})<input inputMode="numeric" value={cash} disabled={!cashFund} onChange={e=>editPayment(e.target.value,setCash)}/></label>
-      <label className="field">Chuyển khoản<input inputMode="numeric" value={bank} onChange={e=>editPayment(e.target.value,setBank)}/></label>
+      <label className="field">Tiền mặt ({cashFund?.name??'chưa có quỹ của kho'})<MoneyInput value={cash} disabled={!cashFund} onValueChange={v=>editPayment(v,setCash)}/></label>
+      <label className="field">Chuyển khoản<MoneyInput value={bank} onValueChange={v=>editPayment(v,setBank)}/></label>
       {bankVnd>0n&&<label className="field work-wide">Tài khoản nhận<select value={pickedBank} onChange={e=>{setBankId(e.target.value);clearConsent();}}><option value="">Chọn tài khoản</option>{banks.map(a=><option key={a.id} value={a.id}>{a.name}</option>)}</select></label>}
       </div>
       <label className="work-choice"><input type="checkbox" checked={received} onChange={e=>{setReceived(e.target.checked?cartKey:false);confirm(false);}}/> Xác nhận đã thực nhận đúng số tiền và quỹ</label>
