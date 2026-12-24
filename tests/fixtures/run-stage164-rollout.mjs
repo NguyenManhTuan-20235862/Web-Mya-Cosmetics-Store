@@ -35,31 +35,39 @@ const proof=()=>JSON.parse(sql("select json_build_object('sku',(select count(*) 
 const before=proof(),begin=performance.now(),require=createRequire(resolve('apps/server/package.json'));
 const {chromium}=require('playwright'),browser=await chromium.launch({headless:true,args:['--host-resolver-rules=MAP mya-trial-164.localhost 127.0.0.1,MAP mya-identity-164.localhost 127.0.0.1']});
 const ctx=await browser.newContext({ignoreHTTPSErrors:true}); // isolated internal trial CA; no OS trust change.
-let changed=false;
+let changed=false,page,step='login';
 const all=['goods','stocktake','sales','reports'];
 const paths=['/api/v1/product-catalog','/api/v1/stocktakes','/api/v1/bookings','/api/v1/reports/filter-options','/api/v1/settings/origin'];
-const get=path=>ctx.request.get(origin+path,{timeout:5000});
+// Chromium resolves the private .localhost domains. APIRequestContext uses Node DNS
+// on Windows and may print session cookies on request errors, so do not use it.
+const get=(path,noCookie=false)=>page.evaluate(async({path,noCookie})=>{
+  const response=await fetch(path,{credentials:noCookie?'omit':'same-origin',signal:AbortSignal.timeout(5000)});
+  const modules=path==='/api/v1/session'&&response.ok?(await response.json()).enabledModules:undefined;
+  if(path!=='/api/v1/session')await response.body?.cancel();
+  return {status:response.status,modules};
+},{path,noCookie});
 async function ready(){
   for(let i=0;i<90;i++){
-    try{if((await get('/health/ready')).ok())return;}catch{/* container recreation */}
+    try{if((await get('/health/ready')).status===200)return;}catch{/* container recreation */}
     await sleep(1000);
   }
   throw Error('Trial API readiness timeout');
 }
 async function check(modules,machineEnabled){
   await ready();
-  const session=await get('/api/v1/session');assert.equal(session.status(),200);
-  assert.deepEqual((await session.json()).enabledModules,modules);
+  const session=await get('/api/v1/session');assert.equal(session.status,200);
+  assert.deepEqual(session.modules,modules);
   for(const [i,path] of paths.entries()){
     const module=[...all,'origin'][i],r=await get(path);
-    assert.equal(r.status(),modules.includes(module)?200:404,'Module '+module+' route visibility mismatch');
+    assert.equal(r.status,modules.includes(module)?200:404,'Module '+module+' route visibility mismatch');
   }
-  const machine=await ctx.request.get(origin+'/api/v1/integration/origin/catalog',{headers:{cookie:''},timeout:5000});
-  assert.equal(machine.status(),machineEnabled?401:modules.includes('origin')?503:404,'Machine API must require flag and auth');
+  const machine=await get('/api/v1/integration/origin/catalog',true);
+  assert.equal(machine.status,machineEnabled?401:modules.includes('origin')?503:404,'Machine API must require flag and auth');
   assert.deepEqual(proof(),before,'Read-only rollout changed business proof');
   console.log('Trial modules '+(modules.join(',')||'(off)')+', machine flag '+(machineEnabled?'on':'off')+': PASS');
 }
 async function setModules(modules,machine=false){
+  step='modules '+(modules.join(',')||'(off)');
   const environment={ENABLED_MODULES:modules.join(','),...(machine?{ORIGIN_INTEGRATION_ENABLED:'1'}:{})};
   writeFileSync(toggle,JSON.stringify({services:{api:{environment},worker:{environment}}}),{mode:0o600});
   changed=true;
@@ -68,7 +76,7 @@ async function setModules(modules,machine=false){
   await check(modules,machine);
 }
 try{
-  const page=await ctx.newPage();
+  page=await ctx.newPage();
   await page.goto(origin+'/auth/login',{timeout:90000});await page.locator('#username').fill('trial-admin');
   await page.locator('#password').fill(env.TRIAL_ADMIN_PASSWORD);await page.locator('#kc-login').click();
   await page.waitForURL(origin+'/',{timeout:90000});
@@ -78,6 +86,9 @@ try{
   await setModules([...all,'origin']);
   await setModules([...all,'origin'],true); // no real Origin or client; auth must remain denied.
   await setModules([]); // fail-closed rollback rehearsal.
+}catch(error){
+  // No Playwright URL, cookies, headers or body in logs. Assertion messages use only status/module/proof.
+  throw Error('Trial rollout '+step+' failed: '+(error?.name==='AssertionError'?error.message:error?.name??'Unknown'));
 }finally{
   try{
     if(changed){
