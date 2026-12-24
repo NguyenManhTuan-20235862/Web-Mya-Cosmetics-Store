@@ -1,9 +1,11 @@
 import {printTemplates,renderTemplatePdf,type TemplateKind} from '../../modules/documents/print-templates.js';
 import {Controller,Get,Header,Inject,Param,Req,Res} from '@nestjs/common';
 import type {FastifyReply,FastifyRequest} from 'fastify';
+import {Readable} from 'node:stream';
 import {sql,type Kysely} from 'kysely';
 import {z} from 'zod';
 import {printKinds,type PrintKind} from '../../modules/documents/print-pdf.js';
+import {currentPrintSource,requireCurrentPrint} from '../../modules/documents/print-bank-refresh.js';
 import {forbidden,hasPermission,requireAdmin,requirePermissions} from '../../modules/identity/permissions.js';
 import type {Auth} from '../../modules/identity/session.js';
 import type {Schema} from '../../platform/db.js';
@@ -53,25 +55,31 @@ export class PrintDocumentsController {
     const actor=await this.authorize(req);
     const sourceId=parse(z.uuid(),raw),printKind=parse(z.enum(printKinds),kind);
     await this.authorizeSource(actor,printKind,sourceId);
-    const rows=await this.db.selectFrom('print_documents').select(['id','format','status','source_version'])
-      .where('kind','=',printKind).where('source_id','=',sourceId)
-      .orderBy('source_version','desc').orderBy('format').execute();
+    const rows=await currentPrintSource(this.db,printKind,sourceId);
     if(!rows.length)throw new Problem(404,'PRINT_NOT_FOUND','Chưa có bản in đã chốt của chứng từ.');
-    return rows.filter(row=>row.source_version===rows[0]!.source_version).map(({source_version,...row})=>({...row,sourceVersion:source_version}));
+    return rows;
   }
   @Get('api/v1/print-documents/:id/pdf') @Header('Cache-Control','no-store')
   async pdf(@Req() req:FastifyRequest,@Res() reply:FastifyReply,@Param('id') raw:string) {
     const actor=await this.authorize(req);
-    const record=await this.db.selectFrom('print_documents').select(['status','object_key','format','kind','source_id','source_version'])
-      .where('id','=',parse(z.uuid(),raw)).executeTakeFirst();
+    const id=parse(z.uuid(),raw);
+    const record=await this.db.selectFrom('print_documents').select(['status','object_key','format','kind','source_id'])
+      .where('id','=',id).executeTakeFirst();
     if(!record)throw new Problem(404,'PRINT_NOT_FOUND','Không tìm thấy bản in.');
     await this.authorizeSource(actor,record.kind,record.source_id);
-    const newer=await this.db.selectFrom('print_documents').select('id').where('kind','=',record.kind)
-      .where('source_id','=',record.source_id).where('source_version','>',record.source_version).executeTakeFirst();
-    if(newer)throw new Problem(409,'PRINT_SUPERSEDED','Bản in đã có phiên bản mới. Hãy mở bản mới nhất.');
+    await requireCurrentPrint(this.db,id);
     if(record.status!=='READY'||!record.object_key)throw new Problem(409,'PDF_UNAVAILABLE','Tệp PDF chưa sẵn sàng.');
     const file=await this.storage.getPdf(record.object_key);
     if(!file.Body)throw new Problem(503,'PDF_UNAVAILABLE','Tệp PDF chưa sẵn sàng.');
+    try {
+      // A bank switch or a new source revision may commit while S3 responds.
+      // Never start sending the old bytes after this final validation.
+      await this.authorizeSource(await this.authorize(req),record.kind,record.source_id);
+      await requireCurrentPrint(this.db,id);
+    }catch(error){
+      if(file.Body instanceof Readable)file.Body.destroy();
+      throw error;
+    }
     return reply.type('application/pdf').header('content-disposition','inline; filename="chung-tu-'+record.format.toLowerCase()+'.pdf"').send(file.Body);
   }
 }

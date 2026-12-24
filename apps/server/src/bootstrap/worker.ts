@@ -10,6 +10,7 @@ import { Storage } from '../platform/storage.js';
 import { cleanProductImage } from '../modules/catalog/product-images.js';
 import { processPdfJob } from '../platform/pdf-jobs.js';
 import { processPrintJob } from '../platform/print-jobs.js';
+import { processPrintBankRefresh } from '../modules/documents/print-bank-refresh.js';
 import { authCleanupBatch, cleanExpiredAuth } from '../modules/identity/auth-cleanup.js';
 
 const env = config();
@@ -86,6 +87,17 @@ async function maintainOrigin() {
     await sleep(5_000);
   }
 }
-await Promise.all([...Array.from({ length: env.WORKER_CONCURRENCY }, poll), relayOrigin(), cleanImages(), cleanAuth(), maintainOrigin()]);
+// Separate from PDF rendering: bank changes must be reflected even while print jobs are busy.
+async function refreshPrintBank() {
+  while (!closing) {
+    try {
+      if (!(await processPrintBankRefresh(db))) await sleep(1000);
+    } catch (error) {
+      log.error({ errorType: error instanceof Error ? error.name : 'Unknown' }, 'Print bank refresh failed');
+      await sleep(2_000);
+    }
+  }
+}
+await Promise.all([...Array.from({ length: env.WORKER_CONCURRENCY }, poll), relayOrigin(), cleanImages(), cleanAuth(), maintainOrigin(), refreshPrintBank()]);
 storage.destroy();
 await db.destroy();

@@ -7,6 +7,7 @@ import {migrate} from '../../apps/server/src/platform/migrations.js';
 import {Storage} from '../../apps/server/src/platform/storage.js';
 import {postStock} from '../../apps/server/src/modules/inventory/post.js';
 import {processPrintJob} from '../../apps/server/src/platform/print-jobs.js';
+import {processPrintBankRefresh} from '../../apps/server/src/modules/documents/print-bank-refresh.js';
 import {renderPrintHtml} from '../../apps/server/src/modules/documents/print-pdf.js';
 import {vietQrPayload} from '../../apps/server/src/modules/documents/vietqr.js';
 import {Readable} from 'node:stream';
@@ -56,6 +57,10 @@ beforeAll(async()=>{
 afterAll(async()=>{await app?.close();storage?.destroy();await db?.destroy();
   if(root){await root.schema.dropSchema(schema).ifExists().cascade().execute();await root.destroy();}
 });
+async function drainBankRefresh(){
+  for(let i=0;i<20;i++){if(!(await processPrintBankRefresh(db)))return;}
+  throw Error('Print bank refresh did not finish the test queue');
+}
 const sale=(extra:object={})=>({requestId:randomUUID(),warehouseId:warehouse,expectedTotalVnd:'10000',
   cashTenderVnd:'10000',bankVnd:'0',confirmed:true,
   lines:[{productId:product,unitId:unit,quantity:1,expectedFactor:1,expectedUnitPriceVnd:'10000'}],...extra});
@@ -177,6 +182,12 @@ it('refreshes unpaid QR when default bank changes and suppresses unsupported int
   expect(initial.snapshot).toMatchObject({bank:{bankCode:'VCB',amount:'10000'}});
   await post('/cashbook/accounts',{requestId:randomUUID(),kind:'BANK',bankCode:'BIDV',bankNumber:'0015678',holder:'Fixture',
     name:'Replacement bank',note:'',isDefault:true},201);
+  expect(await rows()).toEqual([initial]);
+  const pending=await call('GET','/print-documents/source/POS_INVOICE/'+invoice.id);
+  expect(pending.statusCode).toBe(200);
+  expect(pending.json()).toEqual(expect.arrayContaining([expect.objectContaining({id:initial.id,status:'PENDING',sourceVersion:initial.source_version})]));
+  expect((await call('GET','/print-documents/'+initial.id+'/pdf')).json().code).toBe('PRINT_SUPERSEDED');
+  await drainBankRefresh();
   let versions=await rows();
   expect(versions).toHaveLength(2);
   expect(versions[0]!.snapshot).toEqual(initial.snapshot);
@@ -189,6 +200,8 @@ it('refreshes unpaid QR when default bank changes and suppresses unsupported int
     await sql`insert into cashbook_cash_accounts(kind,name,bank_code,bank_number,holder,note,is_default,created_at)
       values('BANK','Legacy unsupported','INTERNAL','0019999','Fixture','',true,now())`.execute(trx);
   });
+  expect((await call('GET','/print-documents/'+versions[1]!.id+'/pdf')).json().code).toBe('PRINT_SUPERSEDED');
+  await drainBankRefresh();
   versions=await rows();
   expect(versions).toHaveLength(3);
   expect(versions[2]!.snapshot).toMatchObject({bank:null});

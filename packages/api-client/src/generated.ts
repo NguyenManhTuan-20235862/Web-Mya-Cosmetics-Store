@@ -1025,7 +1025,7 @@ export interface paths {
             };
             requestBody?: never;
             responses: {
-                /** @description Các khổ in của phiên bản mới nhất */
+                /** @description Các khổ in của phiên bản mới nhất. Khi tài khoản nhận tiền đổi và bản in chưa cập nhật, tạm trả PENDING với id/sourceVersion hiện tại (không được tải PDF cũ). */
                 200: {
                     headers: {
                         [name: string]: unknown;
