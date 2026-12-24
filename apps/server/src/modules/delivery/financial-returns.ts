@@ -58,14 +58,15 @@ export function deliveryReturnOptions(db:Kysely<Schema>,id:string) {
   return {debtVnd:String(proof.debt),lines:lines.map(l=>({invoiceLineId:l.id,sku:l.sku,name:l.name,unitName:l.unitName,quantity:l.quantity,previous:l.previous,remaining:l.remaining,netVnd:l.netVnd})),returns};
  });
 }
-export function receiveDeliveredReturn(db:Kysely<Schema>,actor:string,id:string,input:Input) {
+export function receiveDeliveredReturn(db:Kysely<Schema>,actor:string,id:string,input:Input,owner?:string) {
  const items=[...input.lines].sort((a,b)=>a.invoiceLineId.localeCompare(b.invoiceLineId));
  const hash=digest([id,items,input.reason,input.expectedValueVnd,input.confirmedSellable]);
  return withStockTransaction(db,async trx=>{
   await requestLock(trx,'sales-return',actor,input.requestId);
+  const s=await lockShipment(trx,id,false,owner);
   const {rows:[old]}=await sql<{id:string;code:string;hash:string;returnValueVnd:string;debtOffsetVnd:string;refundDueVnd:string}>`select id,code,input_hash as hash,return_value_vnd::text as "returnValueVnd",debt_offset_vnd::text as "debtOffsetVnd",refund_due_vnd::text as "refundDueVnd" from delivery_sales_returns where actor_id=${actor} and request_id=${input.requestId}`.execute(trx);
   if(old){if(old.hash!==hash)throw replayMismatch();const {hash:_,...result}=old;void _;return result;}
-  const s=await lockShipment(trx,id),source=await returnedSource(trx,id),proof=await deliveryFinancialProof(trx,id),byId=new Map(source.map(l=>[l.id,l]));
+  const source=await returnedSource(trx,id),proof=await deliveryFinancialProof(trx,id),byId=new Map(source.map(l=>[l.id,l]));
   // The customer may already have paid the carrier: offsetting unsettled COD would lose that refund
   // and later reject the money the carrier really remits.
   if(proof.debt>0n)throw codPending();

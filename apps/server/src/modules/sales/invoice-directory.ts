@@ -27,7 +27,7 @@ export const invoiceExportInput=z.discriminatedUnion('scope',[
   z.strictObject({format:exportFormat,scope:z.literal('filtered'),filters:invoiceFilters.refine(validDates)}),
 ]);
 export type InvoiceFilters=z.infer<typeof invoiceFilters>;
-export type InvoiceDirectoryAccess={actorId:string;ownerId?:string|undefined;allowDelivery:boolean;bookingLink:boolean;allowNote:boolean;allowReturnInfo:boolean};
+export type InvoiceDirectoryAccess={actorId:string;ownerId?:string|undefined;allowDelivery:boolean;deliveryOwner?:string|undefined;admin?:boolean;bookingLink:boolean;allowNote:boolean;allowReturnInfo:boolean};
 
 type Head={sellerId:string|null;sellerName:string|null;id:string;code:string;warehouseId:string;createdBy:string;createdByName:string;completedAt:Date;
   totalVnd:string;goodsVnd:string;shippingVnd:string;grossVnd:string|null;discountVnd:string|null;paidVnd:string|null;customerId:string|null;customerCode:string|null;customerName:string|null;bookingCode:string|null;
@@ -100,7 +100,7 @@ function directorySource(access:InvoiceDirectoryAccess,facts:Facts) {
       where ${only(sql`l.invoice_id`,table==='sales_pos_invoice_lines'?'POS':'DELIVERY')} group by l.invoice_id) lines on lines.invoice_id=i.id`;
   const methods=facts.payments?sql`coalesce(pay.methods,'{}'::text[])`:sql`'{}'::text[]`;
   const grossVnd=facts.gross?sql`lines.amount`:sql`null::numeric`;
-  const owner=(kind:'POS'|'DELIVERY')=>sql`(${access.ownerId??null}::uuid is null or i.created_by=${access.ownerId??null}) and ${only(sql`i.id`,kind,true)}`;
+  const owner=(kind:'POS'|'DELIVERY')=>sql`${kind==='DELIVERY'?sql`(${access.deliveryOwner??null}::uuid is null or i.created_by=${access.deliveryOwner??null} or s.assignee_id in(select id from employees where user_id=${access.deliveryOwner??null}))`:sql`(${access.ownerId??null}::uuid is null or i.created_by=${access.ownerId??null})`} and ${only(sql`i.id`,kind,true)}`;
   // Delivery was and remains Admin-only; never make it visible through expanded counter access.
   return sql`from (
     select 'POS'::text source_kind,'COMPLETED'::text status,i.id,i.code,i.warehouse_id,i.created_by,u.display_name created_by_name,
@@ -110,7 +110,7 @@ function directorySource(access:InvoiceDirectoryAccess,facts:Facts) {
       ${returns?sql`exists(select 1 from sales_pos_returns r where r.invoice_id=i.id)`:sql`null::boolean`} has_return,
       null::uuid shipment_id,null::text shipment_state,null::text province_code,null::text ward_code,
       ${methods} payment_methods,${grossVnd} gross_vnd,
-      ${access.allowDelivery&&facts.payments?sql`case when pay.paid is not null or i.total_vnd=0 or exists(select 1 from sales_pos_receivables x where x.invoice_id=i.id)
+      ${access.admin!==false&&access.allowDelivery&&facts.payments?sql`case when pay.paid is not null or i.total_vnd=0 or exists(select 1 from sales_pos_receivables x where x.invoice_id=i.id)
         then coalesce(pay.paid,0) end`:sql`null::numeric`} paid_vnd,
       ${returns?sql`array(select r.code from sales_pos_returns r where r.invoice_id=i.id order by r.completed_at,r.id)`:sql`null::text[]`} return_codes,
       null::text shipment_code
@@ -181,7 +181,7 @@ const posReceivable=sql`(d.amount_vnd-coalesce((select sum(p.debt_offset_vnd) fr
 async function pageReceivables(trx:Transaction<Schema>,rows:Head[],access:InvoiceDirectoryAccess) {
   const found=new Map<string,string>();
   if(!access.allowDelivery)return found;
-  const pos=rows.filter(r=>r.sourceKind==='POS'),delivery=rows.filter(r=>r.sourceKind==='DELIVERY'&&r.status!=='CANCELLED'&&r.shipmentId);
+  const pos=rows.filter(r=>r.sourceKind==='POS'&&access.admin!==false),delivery=rows.filter(r=>r.sourceKind==='DELIVERY'&&r.status!=='CANCELLED'&&r.shipmentId);
   if(pos.length){
     const {rows:debts}=await sql<{id:string;amount:string}>`select i.id,${posReceivable} as amount
       from sales_pos_invoices i join sales_pos_receivables d on d.invoice_id=i.id where i.id=any(${pos.map(r=>r.id)}::uuid[])`.execute(trx);
@@ -281,7 +281,7 @@ export function readInvoice(db:Kysely<Schema>,id:string,access:InvoiceDirectoryA
         select ${posReceivable} as "receivableVnd",
           case when p.invoice_id is not null then jsonb_build_object('name',p.name,'address',p.address,'phone',p.phone) end as store
         from sales_pos_invoices i left join sales_pos_receivables d on d.invoice_id=i.id left join sales_pos_print_profiles p on p.invoice_id=i.id where i.id=${id}`.execute(trx);
-      return {...dto(row),lines,...extra!,receivableVnd:access.allowDelivery?extra!.receivableVnd:null};
+      return {...dto(row),lines,...extra!,receivableVnd:access.admin!==false&&access.allowDelivery?extra!.receivableVnd:null};
     }
     const {rows:lines}=await sql<Line>`select id,product_id as "productId",sku,name,unit_name as "unitName",factor,
       quantity,quantity_base as "quantityBase",unit_price_vnd::text as "unitPriceVnd",coalesce(net_vnd,quantity::numeric*unit_price_vnd)::text as "netVnd",line_note note

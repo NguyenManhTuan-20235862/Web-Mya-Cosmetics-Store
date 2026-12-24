@@ -1,3 +1,4 @@
+import {shipmentScope} from './access.js';
 import {refundInvoicePayments} from './invoice-payments.js';
 import {sql,type Kysely,type Transaction} from 'kysely';
 import {z} from 'zod';
@@ -12,11 +13,11 @@ const base=z.strictObject({requestId:uuid,expectedVersion:version,confirmed:conf
 export const transitionInput=base.extend({to:z.enum(shipmentStates),reason:textValue(500).optional()});
 export const cancelInput=base.extend({reason:textValue(500),confirmedRefunded:confirmation.optional()});
 type Locked={id:string;invoiceId:string;state:State;version:number;warehouseId:string;status:InvoiceStatus;pickedUpAt:Date|null;codVnd:string;bookingId:string|null;prepaidVnd:string};
-export async function lockShipment(trx:Transaction<Schema>,id:string,invoice=false) {
+export async function lockShipment(trx:Transaction<Schema>,id:string,invoice=false,owner?:string) {
   const {rows:[row]}=await sql<Locked>`select s.id,s.invoice_id as "invoiceId",s.state,s.version,
     i.warehouse_id as "warehouseId",i.status,s.picked_up_at as "pickedUpAt",i.cod_vnd::text as "codVnd",i.booking_id as "bookingId",i.prepaid_vnd::text as "prepaidVnd"
     from shipments s join delivery_invoices i on i.id=s.invoice_id
-    where ${invoice?sql`i.id=${id}`:sql`s.id=${id}`} for update of s,i`.execute(trx);
+    where ${invoice?sql`i.id=${id}`:sql`s.id=${id}`} and ${shipmentScope(owner)} for update of s,i`.execute(trx);
   if(!row)throw new Problem(404,'SHIPMENT_NOT_FOUND','Không tìm thấy vận đơn.');
   return row;
 }
@@ -45,9 +46,9 @@ export async function appendEvent(trx:Transaction<Schema>,s:Locked,actor:string,
     details:JSON.stringify({from:s.state,to,version,reason,invoiceId:s.invoiceId})}).execute();
   return {id:s.id,state:to,version};
 }
-export async function transitionShipment(db:Kysely<Schema>,actor:string,id:string,input:z.infer<typeof transitionInput>) {
+export async function transitionShipment(db:Kysely<Schema>,actor:string,id:string,input:z.infer<typeof transitionInput>,owner?:string) {
   return withStockTransaction(db,async trx=>{
-    const s=await lockShipment(trx,id);
+    const s=await lockShipment(trx,id,false,owner);
     const hash=digest(['transition',input.expectedVersion,input.to,input.reason??null]);
     const previous=await existingEvent(trx,id,actor,input.requestId,hash);
     if(previous)return previous;

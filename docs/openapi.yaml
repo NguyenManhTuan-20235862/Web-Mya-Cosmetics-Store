@@ -29,8 +29,360 @@
     "/api/v1/cashbook/categories/{id}/disable": {"post":{"operationId":"disableCashCategory","parameters":[{"name":"id","in":"path","required":true,"schema":{"type":"string"}}],"requestBody":{"required":true,"content":{"application/json":{"schema":{"type":"object","properties":{"requestId":{"type":"string","format":"uuid"},"confirmed":{"type":"boolean","enum":[true]}},"required":["requestId","confirmed"],"additionalProperties":false}}}},"responses":{"200":{"description":"OK","content":{"application/json":{"schema":{"type":"object","properties":{"id":{"type":"string"},"name":{"type":"string"},"direction":{"type":"string","enum":["receipt","expense"]},"active":{"type":"boolean"},"system":{"type":"boolean"},"accounted":{"type":"boolean"},"manual":{"type":"boolean"}},"required":["id","name","direction","active","system","accounted","manual"],"additionalProperties":false}}}},"default":{"description":"Từ chối, không bật hoặc dữ liệu không hợp lệ","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}}}}},
     "/api/v1/cashbook/vouchers/export": {"post":{"operationId":"cashVoucherExport","requestBody":{"required":true,"content":{"application/json":{"schema":{"oneOf":[{"type":"object","properties":{"scope":{"type":"string","enum":["selected"]},"format":{"type":"string","enum":["xlsx","csv"]},"ids":{"type":"array","items":{"type":"string","format":"uuid"},"minItems":1,"maxItems":5000},"filters":{"type":"object","properties":{"accountId":{"type":"string","format":"uuid"},"q":{"type":"string"},"direction":{"type":"string","enum":["receipt","expense"]},"from":{"type":"string","format":"date"},"to":{"type":"string","format":"date"},"categories":{"type":"string"},"creatorIds":{"type":"array","items":{"type":"string","format":"uuid"},"minItems":1,"maxItems":100,"uniqueItems":true},"note":{"type":"string","maxLength":80},"starred":{"type":"boolean"}},"required":[],"additionalProperties":false}},"required":["scope","format","ids"],"additionalProperties":false},{"type":"object","properties":{"scope":{"type":"string","enum":["filtered"]},"format":{"type":"string","enum":["xlsx","csv"]},"filters":{"type":"object","properties":{"accountId":{"type":"string","format":"uuid"},"q":{"type":"string"},"direction":{"type":"string","enum":["receipt","expense"]},"from":{"type":"string","format":"date"},"to":{"type":"string","format":"date"},"categories":{"type":"string"},"creatorIds":{"type":"array","items":{"type":"string","format":"uuid"},"minItems":1,"maxItems":100,"uniqueItems":true},"note":{"type":"string","maxLength":80},"starred":{"type":"boolean"}},"required":[],"additionalProperties":false}},"required":["scope","format","filters"],"additionalProperties":false}]}}}},"responses":{"200":{"description":"OK","content":{"text/csv":{"schema":{"type":"string","format":"binary"}},"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet":{"schema":{"type":"string","format":"binary"}}}},"default":{"description":"Từ chối, không bật hoặc dữ liệu không hợp lệ","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}}}}},
     "/api/v1/shipments/{id}/carrier-shortfall": {"post":{"operationId":"recordCarrierShortfall","parameters":[{"name":"id","in":"path","required":true,"schema":{"type":"string","format":"uuid"}}],"requestBody":{"required":true,"content":{"application/json":{"schema":{"type":"object","required":["requestId","expectedVersion","amountVnd","reason","confirmed"],"properties":{"requestId":{"type":"string","format":"uuid"},"expectedVersion":{"type":"integer"},"amountVnd":{"type":"string","pattern":"^[1-9][0-9]{0,17}$"},"reason":{"type":"string"},"confirmed":{"type":"boolean","enum":[true]}}}}}},"responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"type":"object","required":["id","amountVnd"],"properties":{"id":{"type":"string","format":"uuid"},"amountVnd":{"type":"string","pattern":"^[1-9][0-9]{0,17}$"}}}}}},"400":{"description":"Problem","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},"401":{"description":"Problem","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},"403":{"description":"Problem","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},"404":{"description":"Problem","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},"409":{"description":"Problem","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},"422":{"description":"Problem","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}}}}},
-    "/api/v1/shipments/{id}/sales-return-options": {"get":{"operationId":"deliveryReturnOptions","parameters":[{"name":"id","in":"path","required":true,"schema":{"type":"string","format":"uuid"}}],"responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"type":"object","required":["debtVnd","lines","returns"],"properties":{"debtVnd":{"type":"string","pattern":"^(0|[1-9][0-9]{0,17})$"},"lines":{"type":"array","items":{"type":"object","required":["invoiceLineId","sku","name","unitName","quantity","previous","remaining","netVnd"],"properties":{"invoiceLineId":{"type":"string","format":"uuid"},"sku":{"type":"string"},"name":{"type":"string"},"unitName":{"type":"string"},"quantity":{"type":"integer"},"previous":{"type":"integer"},"remaining":{"type":"integer"},"netVnd":{"type":"string","pattern":"^(0|[1-9][0-9]{0,17})$"}}}},"returns":{"type":"array","items":{"type":"object","required":["id","code","returnValueVnd","debtOffsetVnd","refundDueVnd","kind"],"properties":{"id":{"type":"string","format":"uuid"},"code":{"type":"string"},"returnValueVnd":{"type":"string","pattern":"^(0|[1-9][0-9]{0,17})$"},"debtOffsetVnd":{"type":"string","pattern":"^(0|[1-9][0-9]{0,17})$"},"refundDueVnd":{"type":"string","pattern":"^(0|[1-9][0-9]{0,17})$"},"kind":{"type":"string"}}}}}}}}},"400":{"description":"Problem","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},"401":{"description":"Problem","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},"403":{"description":"Problem","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},"404":{"description":"Problem","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},"409":{"description":"Problem","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},"422":{"description":"Problem","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}}}}},
-    "/api/v1/shipments/{id}/sales-returns": {"post":{"operationId":"receiveDeliveredReturn","description":"Nhận trả hàng của đơn đã giao. Đơn còn COD chưa đối soát trả 409 DELIVERY_RETURN_COD_PENDING.","parameters":[{"name":"id","in":"path","required":true,"schema":{"type":"string","format":"uuid"}}],"responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"type":"object","required":["id","code","returnValueVnd","debtOffsetVnd","refundDueVnd"],"properties":{"id":{"type":"string","format":"uuid"},"code":{"type":"string"},"returnValueVnd":{"type":"string","pattern":"^(0|[1-9][0-9]{0,17})$"},"debtOffsetVnd":{"type":"string","pattern":"^(0|[1-9][0-9]{0,17})$"},"refundDueVnd":{"type":"string","pattern":"^(0|[1-9][0-9]{0,17})$"}}}}}},"400":{"description":"Problem","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},"401":{"description":"Problem","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},"403":{"description":"Problem","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},"404":{"description":"Problem","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},"409":{"description":"Problem","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},"422":{"description":"Problem","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}}},"requestBody":{"required":true,"content":{"application/json":{"schema":{"type":"object","required":["requestId","reason","confirmedSellable","expectedValueVnd","lines"],"properties":{"requestId":{"type":"string","format":"uuid"},"reason":{"type":"string"},"confirmedSellable":{"type":"boolean","enum":[true]},"expectedValueVnd":{"type":"string","pattern":"^(0|[1-9][0-9]{0,17})$"},"lines":{"type":"array","items":{"type":"object","required":["invoiceLineId","quantity"],"properties":{"invoiceLineId":{"type":"string","format":"uuid"},"quantity":{"type":"integer"}}}}}}}}}}},
+    "/api/v1/shipments/{id}/sales-return-options": {
+      "get": {
+        "operationId": "deliveryReturnOptions",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "debtVnd",
+                    "lines",
+                    "returns"
+                  ],
+                  "properties": {
+                    "debtVnd": {
+                      "type": "string",
+                      "pattern": "^(0|[1-9][0-9]{0,17})$"
+                    },
+                    "lines": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "invoiceLineId",
+                          "sku",
+                          "name",
+                          "unitName",
+                          "quantity",
+                          "previous",
+                          "remaining",
+                          "netVnd"
+                        ],
+                        "properties": {
+                          "invoiceLineId": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "sku": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "unitName": {
+                            "type": "string"
+                          },
+                          "quantity": {
+                            "type": "integer"
+                          },
+                          "previous": {
+                            "type": "integer"
+                          },
+                          "remaining": {
+                            "type": "integer"
+                          },
+                          "netVnd": {
+                            "type": "string",
+                            "pattern": "^(0|[1-9][0-9]{0,17})$"
+                          }
+                        }
+                      }
+                    },
+                    "returns": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "id",
+                          "code",
+                          "returnValueVnd",
+                          "debtOffsetVnd",
+                          "refundDueVnd",
+                          "kind"
+                        ],
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "code": {
+                            "type": "string"
+                          },
+                          "returnValueVnd": {
+                            "type": "string",
+                            "pattern": "^(0|[1-9][0-9]{0,17})$"
+                          },
+                          "debtOffsetVnd": {
+                            "type": "string",
+                            "pattern": "^(0|[1-9][0-9]{0,17})$"
+                          },
+                          "refundDueVnd": {
+                            "type": "string",
+                            "pattern": "^(0|[1-9][0-9]{0,17})$"
+                          },
+                          "kind": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "description": "sales_return.view và shipment.view"
+      }
+    },
+    "/api/v1/shipments/{id}/sales-returns": {
+      "post": {
+        "operationId": "receiveDeliveredReturn",
+        "description": "sales_return.create và shipment.view; ngoài phạm vi 404",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "id",
+                    "code",
+                    "returnValueVnd",
+                    "debtOffsetVnd",
+                    "refundDueVnd"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "returnValueVnd": {
+                      "type": "string",
+                      "pattern": "^(0|[1-9][0-9]{0,17})$"
+                    },
+                    "debtOffsetVnd": {
+                      "type": "string",
+                      "pattern": "^(0|[1-9][0-9]{0,17})$"
+                    },
+                    "refundDueVnd": {
+                      "type": "string",
+                      "pattern": "^(0|[1-9][0-9]{0,17})$"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "requestId",
+                  "reason",
+                  "confirmedSellable",
+                  "expectedValueVnd",
+                  "lines"
+                ],
+                "properties": {
+                  "requestId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "reason": {
+                    "type": "string"
+                  },
+                  "confirmedSellable": {
+                    "type": "boolean",
+                    "enum": [
+                      true
+                    ]
+                  },
+                  "expectedValueVnd": {
+                    "type": "string",
+                    "pattern": "^(0|[1-9][0-9]{0,17})$"
+                  },
+                  "lines": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "invoiceLineId",
+                        "quantity"
+                      ],
+                      "properties": {
+                        "invoiceLineId": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "quantity": {
+                          "type": "integer"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/delivery-sales-returns/{id}/refund-options": {"get":{"operationId":"deliveryRefundOptions","parameters":[{"name":"id","in":"path","required":true,"schema":{"type":"string","format":"uuid"}}],"responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"type":"object","required":["refundDueVnd","paidRefundVnd","remainingVnd","funds","receipts"],"properties":{"refundDueVnd":{"type":"string","pattern":"^(0|[1-9][0-9]{0,17})$"},"paidRefundVnd":{"type":"string","pattern":"^(0|[1-9][0-9]{0,17})$"},"remainingVnd":{"type":"string","pattern":"^(0|[1-9][0-9]{0,17})$"},"funds":{"type":"array","items":{"type":"object","required":["id","name","kind"],"properties":{"id":{"type":"string","format":"uuid"},"name":{"type":"string"},"kind":{"type":"string"}}}},"receipts":{"type":"array","items":{"type":"object","required":["receiptId","receiptCode","kind","maxVnd"],"properties":{"receiptId":{"type":"string","format":"uuid","description":"Mã phiếu thu nguồn; với kind CARRIER_SHORTFALL là mã chứng từ nợ hãng."},"receiptCode":{"type":"string"},"method":{"type":"string","enum":["CASH","BANK"]},"kind":{"type":"string","enum":["COD","DEPOSIT","PREPAYMENT","CARRIER_SHORTFALL"]},"maxVnd":{"type":"string","pattern":"^(0|[1-9][0-9]{0,17})$"}}}}}}}}},"400":{"description":"Problem","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},"401":{"description":"Problem","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},"403":{"description":"Problem","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},"404":{"description":"Problem","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},"409":{"description":"Problem","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},"422":{"description":"Problem","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}}}}},
     "/api/v1/delivery-sales-returns/{id}/refunds": {"post":{"operationId":"confirmDeliveryRefund","parameters":[{"name":"id","in":"path","required":true,"schema":{"type":"string","format":"uuid"}}],"responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"type":"object","required":["voucherId","code","amountVnd"],"properties":{"voucherId":{"type":"string","format":"uuid"},"code":{"type":"string"},"amountVnd":{"type":"string","pattern":"^(0|[1-9][0-9]{0,17})$"}}}}}},"400":{"description":"Problem","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},"401":{"description":"Problem","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},"403":{"description":"Problem","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},"404":{"description":"Problem","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},"409":{"description":"Problem","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},"422":{"description":"Problem","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}}},"requestBody":{"required":true,"content":{"application/json":{"schema":{"type":"object","required":["requestId","receiptId","accountId","amountVnd","reason","confirmedDisbursed"],"properties":{"requestId":{"type":"string","format":"uuid"},"receiptId":{"type":"string","format":"uuid"},"accountId":{"type":"string","format":"uuid"},"amountVnd":{"type":"string","pattern":"^[1-9][0-9]{0,17}$"},"reason":{"type":"string"},"confirmedDisbursed":{"type":"boolean","enum":[true]}}}}}}}},
 
@@ -307,7 +659,8 @@
               }
             }
           }
-        }
+        },
+        "description": "shipment.process; ngoài phạm vi 404"
       }
     },
     "/api/v1/delivery/cod": {
@@ -514,6 +867,79 @@
         }
       }
     },
+    "/api/v1/delivery/payment-options": {
+      "get": {
+        "summary": "Lựa chọn nhận tiền trước khi giao",
+        "description": "shipment.create và invoice.payment.collect; không trả số dư, phiếu thu chi hoặc nợ.",
+        "responses": {
+          "200": {
+            "description": "Danh mục tài khoản nhận",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "accounts"
+                  ],
+                  "properties": {
+                    "accounts": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "id",
+                          "name",
+                          "kind",
+                          "warehouseId",
+                          "isDefault",
+                          "active"
+                        ],
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "CASH",
+                              "BANK"
+                            ]
+                          },
+                          "warehouseId": {
+                            "type": "string",
+                            "format": "uuid",
+                            "nullable": true
+                          },
+                          "isDefault": {
+                            "type": "boolean"
+                          },
+                          "active": {
+                            "type": "boolean"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa đăng nhập"
+          },
+          "403": {
+            "description": "Thiếu quyền"
+          },
+          "404": {
+            "description": "Module tắt"
+          }
+        }
+      }
+    },
     "/api/v1/shipments/{id}/transitions": {
       "post": {
         "operationId": "transitionShipment",
@@ -633,7 +1059,8 @@
               }
             }
           }
-        }
+        },
+        "description": "shipment.process; ngoài phạm vi 404"
       }
     },
     "/api/v1/delivery-invoices/{id}/cancel": {
@@ -1209,7 +1636,8 @@
               }
             }
           }
-        }
+        },
+        "description": "shipment.create và quyền phụ thuộc; thu trước cần invoice.payment.collect"
       }
     },
     "/api/v1/shipment-creators": {"get":{"operationId":"shipmentCreatorOptions","summary":"Admin. ID tài khoản người tạo vận đơn (kể cả lịch sử ngừng hoạt động), không phải ID nhân viên/người bán.","parameters":[{"name":"q","in":"query","schema":{"type":"string","maxLength":100}}],"responses":{"200":{"description":"OK","content":{"application/json":{"schema":{"type":"object","properties":{"items":{"type":"array","items":{"type":"object","properties":{"id":{"type":"string","format":"uuid"},"name":{"type":"string"},"code":{"type":"string","nullable":true},"active":{"type":"boolean"}},"required":["id","name","code","active"],"additionalProperties":false}},"truncated":{"type":"boolean"}},"required":["items","truncated"],"additionalProperties":false}}}},"default":{"description":"Problem","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}}}}},
@@ -1635,7 +2063,8 @@
               }
             }
           }
-        }
+        },
+        "description": "shipment.view; phạm vi của mình hoặc phụ trách, shipment.view.others xem tất cả"
       }
     },
     "/api/v1/shipments/{id}": {
@@ -2082,7 +2511,6 @@
                     "events",
                     "allowed",
                     "cancellable",
-                    "codReceivedVnd",
                     "codRemainingVnd",
                     "returnItems",
                     "assigneeId",
@@ -2106,7 +2534,8 @@
               }
             }
           }
-        }
+        },
+        "description": "shipment.view; ngoài phạm vi 404. Staff không nhận dữ liệu quỹ và nợ hãng."
       }
     },
     "/api/v1/pos/checkout": {
@@ -2803,7 +3232,8 @@
               }
             }
           }
-        }
+        },
+        "description": "sales_return.create; ngoài phạm vi hóa đơn 404"
       },
       "get": {
         "operationId": "listSalesReturns",
@@ -2978,6 +3408,14 @@
               "maxItems": 100,
               "uniqueItems": true
             }
+          },
+          {
+            "name": "pendingRefund",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            },
+            "description": "Lọc phiếu chờ hoàn tiền."
           }
         ],
         "responses": {
@@ -3092,7 +3530,7 @@
             }
           }
         },
-        "description": "Chỉ Admin. Phiếu trả đã ghi nhận POS hoặc giao hàng, trạng thái trả độc lập hoàn tiền. Không có phiếu nháp/hủy trong nguồn hiện hành. Tổng đã hoàn null nếu có dữ liệu legacy chưa đối chiếu."
+        "description": "sales_return.view; phạm vi hóa đơn được xem"
       }
     },
     "/api/v1/sales-returns/filter-options": {
@@ -3615,7 +4053,7 @@
             }
           }
         },
-        "description": "Chỉ Admin. Đọc lại đúng nguồn POS hoặc giao hàng; sourceKind tùy chọn."
+        "description": "sales_return.view; ngoài phạm vi 404"
       }
     },
     "/api/v1/invoices/{id}/sales-return-options": {
@@ -3703,7 +4141,8 @@
               }
             }
           }
-        }
+        },
+        "description": "sales_return.view; ngoài phạm vi 404"
       }
     },
     "/api/v1/sales-returns/{id}/refund-options": {
@@ -11693,6 +12132,10 @@
               "CARRIER_RETURN"
             ],
             "nullable": true
+          },
+          "pendingRefund": {
+            "type": "boolean",
+            "description": "Còn khoản phải hoàn; không phải phiếu chi."
           }
         }
       },

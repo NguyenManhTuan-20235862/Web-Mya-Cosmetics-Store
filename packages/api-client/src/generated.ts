@@ -696,6 +696,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** @description sales_return.view và shipment.view */
         get: operations["deliveryReturnOptions"];
         put?: never;
         post?: never;
@@ -714,7 +715,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Nhận trả hàng của đơn đã giao. Đơn còn COD chưa đối soát trả 409 DELIVERY_RETURN_COD_PENDING. */
+        /** @description sales_return.create và shipment.view; ngoài phạm vi 404 */
         post: operations["receiveDeliveredReturn"];
         delete?: never;
         options?: never;
@@ -1939,6 +1940,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /** @description shipment.process; ngoài phạm vi 404 */
         post: operations["receiveShipmentReturn"];
         delete?: never;
         options?: never;
@@ -1971,6 +1973,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /** @description shipment.process; ngoài phạm vi 404 */
         post: operations["transitionShipment"];
         delete?: never;
         options?: never;
@@ -2052,6 +2055,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /** @description shipment.create và quyền phụ thuộc; thu trước cần invoice.payment.collect */
         post: operations["createDeliveryInvoice"];
         delete?: never;
         options?: never;
@@ -2083,6 +2087,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** @description shipment.view; phạm vi của mình hoặc phụ trách, shipment.view.others xem tất cả */
         get: operations["listShipments"];
         put?: never;
         post?: never;
@@ -2099,6 +2104,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** @description shipment.view; ngoài phạm vi 404. Staff không nhận dữ liệu quỹ và nợ hãng. */
         get: operations["shipmentDetail"];
         put?: never;
         post?: never;
@@ -2183,9 +2189,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Chỉ Admin. Phiếu trả đã ghi nhận POS hoặc giao hàng, trạng thái trả độc lập hoàn tiền. Không có phiếu nháp/hủy trong nguồn hiện hành. Tổng đã hoàn null nếu có dữ liệu legacy chưa đối chiếu. */
+        /** @description sales_return.view; phạm vi hóa đơn được xem */
         get: operations["listSalesReturns"];
         put?: never;
+        /** @description sales_return.create; ngoài phạm vi hóa đơn 404 */
         post: operations["receiveSalesReturn"];
         delete?: never;
         options?: never;
@@ -2234,7 +2241,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Chỉ Admin. Đọc lại đúng nguồn POS hoặc giao hàng; sourceKind tùy chọn. */
+        /** @description sales_return.view; ngoài phạm vi 404 */
         get: operations["readSalesReturn"];
         put?: never;
         post?: never;
@@ -2251,6 +2258,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** @description sales_return.view; ngoài phạm vi 404 */
         get: operations["salesReturnOptions"];
         put?: never;
         post?: never;
@@ -13502,6 +13510,78 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/delivery/payment-options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lựa chọn nhận tiền trước khi giao
+         * @description shipment.create và invoice.payment.collect; không trả số dư, phiếu thu chi hoặc nợ.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Danh mục tài khoản nhận */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            accounts: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                /** @enum {string} */
+                                kind: "CASH" | "BANK";
+                                /** Format: uuid */
+                                warehouseId: string | null;
+                                isDefault: boolean;
+                                active: boolean;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Chưa đăng nhập */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Thiếu quyền */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Module tắt */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -13918,6 +13998,8 @@ export interface components {
             shipmentId: string | null;
             /** @enum {string|null} */
             returnKind: "CUSTOMER_RETURN" | "CARRIER_RETURN" | null;
+            /** @description Còn khoản phải hoàn; không phải phiếu chi. */
+            pendingRefund?: boolean;
         };
         SalesReturnDetail: components["schemas"]["SalesReturnHead"] & {
             hasPosting: boolean;
@@ -18581,7 +18663,7 @@ export interface operations {
                         }[];
                         allowed: ("PENDING" | "PICKING" | "PICKUP_RETRY" | "PICKED_UP" | "IN_TRANSIT" | "DELIVERY_RETRY" | "DELIVERED" | "RETURN_PENDING" | "RETURNING" | "RETURN_RETRY" | "RETURNED" | "CANCELLED")[];
                         cancellable: boolean;
-                        codReceivedVnd: string;
+                        codReceivedVnd?: string;
                         carrierShortfallVnd?: string;
                         carrierDebtVnd?: string;
                         codRemainingVnd: string;
@@ -18879,6 +18961,8 @@ export interface operations {
                 note?: string;
                 status?: "PROCESSING" | "COMPLETED" | "CANCELLED";
                 statuses?: ("PROCESSING" | "COMPLETED" | "CANCELLED")[];
+                /** @description Lọc phiếu chờ hoàn tiền. */
+                pendingRefund?: boolean;
             };
             header?: never;
             path?: never;

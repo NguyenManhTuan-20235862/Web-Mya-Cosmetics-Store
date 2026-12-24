@@ -2,6 +2,7 @@ import {sql,type Kysely,type RawBuilder} from 'kysely';
 import {z} from 'zod';
 import type {Schema} from '../../platform/db.js';
 import {Problem} from '../../platform/problem.js';
+import {shipmentScope} from './access.js';
 import {beforePickup,routes} from './state.js';
 import {renderTableExport,exportLimit} from '../common-export/table-export.js';
 import {matches,searchTerm} from '../sales/invoice-directory.js';
@@ -44,8 +45,8 @@ const joins=sql`from shipments s join delivery_invoices i on i.id=s.invoice_id j
 const dto=<T extends Header>(r:T)=>({...r,...administrativeAreaNames(r.provinceCode,r.wardCode),createdAt:r.createdAt.toISOString()});
 const starOf=(actorId:string)=>sql`exists(select 1 from sales_list_stars f where f.user_id=${actorId} and f.directory='SHIPMENT' and f.document_id=s.id)`;
 const listShape=(actorId:string)=>sql`${shape},${starOf(actorId)} as starred,i.total_vnd::text as "totalVnd",i.shipping_vnd::text as "shippingVnd",i.cod_vnd::text as "codVnd"`;
-function filterConditions(q:z.infer<typeof shipmentFilters>,actorId:string,includeState=true) {
-    const clauses:RawBuilder<unknown>[]=[sql`true`];
+function filterConditions(q:z.infer<typeof shipmentFilters>,actorId:string,includeState=true,owner?:string) {
+    const clauses:RawBuilder<unknown>[]=[shipmentScope(owner)];
     const sellers=q.sellerIds??(q.sellerId?[q.sellerId]:[]);
     const creators=q.creatorIds??(q.creatorId?[q.creatorId]:[]);
     if(sellers.length)clauses.push(sql`i.seller_id=any(${sellers}::uuid[])`);
@@ -61,9 +62,9 @@ function filterConditions(q:z.infer<typeof shipmentFilters>,actorId:string,inclu
     return sql.join(clauses,sql` and `);
 }
 type Totals={count:number;totalVnd:string;codVnd:string;shippingVnd:string};
-export async function listShipments(db:Kysely<Schema>,q:z.infer<typeof shipmentQuery>,actorId:string) {
+export async function listShipments(db:Kysely<Schema>,q:z.infer<typeof shipmentQuery>,actorId:string,owner?:string) {
   return db.transaction().setIsolationLevel('repeatable read').setAccessMode('read only').execute(async trx=>{
-    const where=filterConditions(q,actorId);
+    const where=filterConditions(q,actorId,true,owner);
     const rows=await sql<ListRow>`select ${listShape(actorId)} ${joins} where ${where} order by s.created_at desc,s.id desc
       limit ${q.pageSize} offset ${(q.page-1)*q.pageSize}`.execute(trx);
     const {rows:[totals]}=await sql<Totals>`select count(*)::int as count,
@@ -72,7 +73,7 @@ export async function listShipments(db:Kysely<Schema>,q:z.infer<typeof shipmentQ
       coalesce(sum(i.shipping_vnd) filter(where s.state<>'CANCELLED'),0)::text as "shippingVnd"
       ${joins} where ${where}`.execute(trx);
     const counts=await sql<{state:State;count:number}>`select s.state,count(*)::int as count ${joins}
-      where ${filterConditions(q,actorId,false)} group by s.state`.execute(trx);
+      where ${filterConditions(q,actorId,false,owner)} group by s.state`.execute(trx);
     const stateCounts=Object.fromEntries(shipmentStates.map(state=>[state,counts.rows.find(r=>r.state===state)?.count??0]));
     return {items:rows.rows.map(dto),total:totals!.count,page:q.page,pageSize:q.pageSize,totals:totals!,stateCounts};
   });
@@ -101,17 +102,17 @@ export async function exportShipments(db:Kysely<Schema>,actorId:string,input:z.i
   return {...file,name:'VanDon.'+input.format};
 }
 export const shipmentCreatorQuery=z.strictObject({q:searchTerm.optional()});
-export async function shipmentCreators(db:Kysely<Schema>,actorId:string,q:z.infer<typeof shipmentCreatorQuery>){
+export async function shipmentCreators(db:Kysely<Schema>,actorId:string,q:z.infer<typeof shipmentCreatorQuery>,owner?:string){
   // IDs are account (creator) IDs, not employee (seller) IDs.
   const {rows}=await sql<{id:string;name:string;code:string|null;active:boolean}>`
     select u.id,u.display_name as name,e.code,(u.active and coalesce(e.active,true)) as active
     from users u left join employees e on e.user_id=u.id
-    where (u.id=${actorId} or exists(select 1 from delivery_invoices i where i.created_by=u.id))
+    where (u.id=${actorId} or exists(select 1 from delivery_invoices i join shipments s on s.invoice_id=i.id where i.created_by=u.id and ${shipmentScope(owner)}))
       and ${q.q?sql`(${matches(sql`u.display_name`,q.q)} or ${matches(sql`e.code`,q.q)})`:sql`true`}
     order by u.display_name,u.id limit 101`.execute(db);
   return {items:rows.slice(0,100),truncated:rows.length>100};
 }
-export async function readShipment(db:Kysely<Schema>,id:string) {
+export async function readShipment(db:Kysely<Schema>,id:string,owner?:string,admin=true) {
   return db.transaction().setIsolationLevel('repeatable read').setAccessMode('read only').execute(async trx=>{
     const {rows:[r]}=await sql<Detail>`select ${shape},s.recipient,s.phone,s.address,
       i.warehouse_id as "warehouseId",i.customer_id as "customerId",i.customer_name as "customerName",s.expected_at as "expectedAt",
@@ -119,7 +120,7 @@ export async function readShipment(db:Kysely<Schema>,id:string) {
       coalesce(c.amount,0)::text as "codReceivedVnd",(i.cod_vnd-coalesce(c.amount,0))::text as "codRemainingVnd",
       coalesce((select d.amount_vnd from delivery_carrier_shortfalls d where d.shipment_id=s.id),0)::text as "carrierShortfallVnd",
       case when exists(select 1 from delivery_carrier_shortfalls d where d.shipment_id=s.id) then (i.cod_vnd-coalesce(c.amount,0))::text else '0' end as "carrierDebtVnd"
-      ${joins} left join lateral(select sum(gross_vnd) amount from delivery_cod_allocations where shipment_id=s.id) c on true where s.id=${id}`.execute(trx);
+      ${joins} left join lateral(select sum(gross_vnd) amount from delivery_cod_allocations where shipment_id=s.id) c on true where s.id=${id} and ${shipmentScope(owner)}`.execute(trx);
     if(!r) throw new Problem(404,'SHIPMENT_NOT_FOUND','Không tìm thấy vận đơn.');
     const lines=await sql<Line>`select id,sku,name,unit_name as "unitName",quantity,factor,unit_price_vnd::text as "unitPriceVnd",coalesce(net_vnd,quantity::numeric*unit_price_vnd)::text as "netVnd",line_note as note
       from delivery_invoice_lines where invoice_id=${r.invoiceId} order by sku,unit_name,id`.execute(trx);
@@ -132,6 +133,6 @@ export async function readShipment(db:Kysely<Schema>,id:string) {
       select p.id,e.account_name_snapshot as "accountName",p.method,p.amount_vnd::text as "amountVnd",e.code as "receiptCode"
       from delivery_invoice_payments p join cashbook_cash_entries e on e.delivery_invoice_payment_id=p.id and e.entry_kind='DELIVERY_INVOICE_PAYMENT'
       where p.invoice_id=${r.invoiceId} order by p.account_id`.execute(trx);
-    return {...dto(r),assignmentHistory:assignments.rows.map(a=>({...a,at:a.at.toISOString()})),payments:payments.rows,returnItems:result.rows,allowed:routes[r.state],cancellable:beforePickup(r.state),expectedAt:r.expectedAt?.toISOString()??null,lines:lines.rows,events:events.rows.map(e=>({...e,at:e.at.toISOString()}))};
+    return {...dto(r),...(!admin?{carrierShortfallVnd:undefined,carrierDebtVnd:undefined,codReceivedVnd:undefined,codRemainingVnd:r.carrierShortfallVnd!=='0'?'0':r.codRemainingVnd}:{}),assignmentHistory:assignments.rows.map(a=>({...a,at:a.at.toISOString()})),payments:admin?payments.rows:[],returnItems:result.rows,allowed:routes[r.state],cancellable:admin&&beforePickup(r.state),expectedAt:r.expectedAt?.toISOString()??null,lines:lines.rows,events:events.rows.map(e=>({...e,at:e.at.toISOString()}))};
   });
 }

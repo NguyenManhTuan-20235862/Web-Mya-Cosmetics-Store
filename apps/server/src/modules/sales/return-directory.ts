@@ -1,3 +1,5 @@
+import {shipmentScope,shipmentOwner,invoiceOwner,type ScopedActor} from '../delivery/access.js';
+import {hasPermission} from '../identity/permissions.js';
 import {sql,type Kysely,type RawBuilder} from 'kysely';
 import {z} from 'zod';
 import type {Schema} from '../../platform/db.js';
@@ -11,7 +13,7 @@ const statuses=['PROCESSING','COMPLETED','CANCELLED'] as const;
 const returnFilters=z.strictObject({
   sellerId:z.uuid().optional(),sellerIds:uuidList,createdBy:z.uuid().optional(),creatorIds:uuidList,
   code:term,invoiceCode:term,product:term,customer:term,note:term,starred:boolParam,
-  sourceKind:sourceKind.optional(),status:z.enum(statuses).optional(),statuses:many(z.enum(statuses)),
+  pendingRefund:boolParam,sourceKind:sourceKind.optional(),status:z.enum(statuses).optional(),statuses:many(z.enum(statuses)),
   ...dateFields,
 });
 export const salesReturnQuery=returnFilters.extend(pageFields).refine(validDates);
@@ -22,7 +24,7 @@ export const salesReturnExportInput=z.discriminatedUnion('scope',[
 type Head={sellerId:string|null;sellerName:string|null;id:string;code:string;invoiceId:string;invoiceCode:string;completedAt:Date;customerCode:string|null;
   customerName:string|null;customerId:string|null;returnValueVnd:string;paidRefundVnd:string|null;sourceKind:'POS'|'DELIVERY';returnKind:'CUSTOMER_RETURN'|'CARRIER_RETURN'|null;
   status:typeof statuses[number];createdBy:string;createdByName:string;note:string|null;metadataVersion:number;starred:boolean;
-  shipmentId:string|null};
+  shipmentId:string|null;pendingRefund:boolean};
 type Payment={id:string;code:string;postedAt:Date;method:'CASH'|'BANK';amountVnd:string};
 type Line={id:string;invoiceLineId:string;sku:string;name:string;unitName:string;factor:number;quantity:number;quantityBase:number;unitPriceVnd:string;netVnd:string};
 type Totals={total:number;returnValueVnd:string;paidRefundVnd:string|null};
@@ -45,27 +47,27 @@ const productCandidates=(query:string|undefined,kind:'POS'|'DELIVERY')=>{
     where ${indexedLineMatches(sql`l.sku`,query)} or ${indexedLineMatches(sql`l.name`,query)}
   )`;
 };
-const source=(query?:string)=>sql`from (
+const source=(query?:string,actor?:ScopedActor)=>sql`from (
   select 'POS'::text source_kind,null::text return_kind,'COMPLETED'::text status,r.id,r.code,i.id invoice_id,i.code invoice_code,
     r.completed_at recorded_at,i.customer_id,i.customer_snapshot->>'code' customer_code,i.customer_snapshot->>'name' customer_name,
     i.seller_id,i.seller_name,r.created_by,u.display_name created_by_name,r.refund_vnd return_value_vnd,
     case when r.refund_vnd=0 or exists(select 1 from sales_pos_return_postings p where p.return_id=r.id)
       then coalesce((select -sum(e.amount_vnd) ${posPayments}),0)
       else (select -sum(e.amount_vnd) ${posPayments}) end paid_refund_vnd,
-    r.reason,exists(select 1 from sales_pos_return_postings p where p.return_id=r.id) has_posting,null::uuid shipment_id
+    r.reason,exists(select 1 from sales_pos_return_postings p where p.return_id=r.id) has_posting,null::uuid shipment_id,coalesce((select refund_due_vnd from sales_pos_return_postings p where p.return_id=r.id),0) refund_due_vnd
     from sales_pos_returns r join sales_pos_invoices i on i.id=r.invoice_id join users u on u.id=r.created_by
-    where ${productCandidates(query,'POS')}
+    where ${productCandidates(query,'POS')} and ${actor&&invoiceOwner(actor)?sql`i.created_by=${actor.id}`:sql`true`}
   union all
   select 'DELIVERY',r.kind,'COMPLETED',r.id,r.code,i.id,i.code,r.posted_at,i.customer_id,i.customer_code,i.customer_name,
     i.seller_id,i.seller_name,r.actor_id,u.display_name,r.return_value_vnd,coalesce((select -sum(e.amount_vnd) ${deliveryPayments}),0),
-    r.reason,true,s.id from delivery_sales_returns r join shipments s on s.id=r.shipment_id
+    r.reason,true,s.id,r.refund_due_vnd from delivery_sales_returns r join shipments s on s.id=r.shipment_id
     join delivery_invoices i on i.id=s.invoice_id join users u on u.id=r.actor_id
-    where ${productCandidates(query,'DELIVERY')}
+    where ${productCandidates(query,'DELIVERY')} and ${actor?sql`${hasPermission(actor,'shipment.view')} and ${shipmentScope(shipmentOwner(actor))}`:sql`true`}
 ) d left join sales_document_metadata m on m.directory='RETURN' and m.document_id=d.id`;
 const head=(actorId:string)=>sql`d.seller_id as "sellerId",d.seller_name as "sellerName",d.id,d.code,d.invoice_id as "invoiceId",
   d.invoice_code as "invoiceCode",d.recorded_at as "completedAt",d.customer_id as "customerId",d.customer_code as "customerCode",d.customer_name as "customerName",
   d.return_value_vnd::text as "returnValueVnd",d.paid_refund_vnd::text as "paidRefundVnd",d.source_kind as "sourceKind",d.return_kind as "returnKind",
-  d.status,d.created_by as "createdBy",d.created_by_name as "createdByName",d.shipment_id as "shipmentId",
+  (d.refund_due_vnd>coalesce(d.paid_refund_vnd,0)) as "pendingRefund",d.status,d.created_by as "createdBy",d.created_by_name as "createdByName",d.shipment_id as "shipmentId",
   m.note,coalesce(m.version,0) as "metadataVersion",${stars(actorId,'RETURN',sql`d.id`)} starred`;
 const dto=(r:Head)=>({...r,completedAt:r.completedAt.toISOString()});
 
@@ -80,24 +82,25 @@ function filtersWhere(q:z.infer<typeof returnFilters>,actorId:string,ids?:readon
   if(q.starred!==undefined)clauses.push(sql`${stars(actorId,'RETURN',sql`d.id`)}=${q.starred}`);
   if(q.code)clauses.push(matches(sql`d.code`,q.code));
   if(q.invoiceCode)clauses.push(matches(sql`d.invoice_code`,q.invoiceCode));
+  if(q.pendingRefund!==undefined)clauses.push(sql`(d.refund_due_vnd>coalesce(d.paid_refund_vnd,0))=${q.pendingRefund}`);
   if(q.note)clauses.push(matches(sql`m.note`,q.note));
   if(q.customer)clauses.push(sql`(${matches(sql`d.customer_code`,q.customer)} or ${matches(sql`d.customer_name`,q.customer)})`);
   if(ids)clauses.push(oneOf(sql`d.id`,ids,'uuid'));
   return sql`where ${and(clauses)}`;
 }
 
-export function listSalesReturns(db:Kysely<Schema>,q:z.infer<typeof salesReturnQuery>,actorId:string) {
+export function listSalesReturns(db:Kysely<Schema>,q:z.infer<typeof salesReturnQuery>,actorId:string,actor?:ScopedActor) {
   return db.transaction().setIsolationLevel('repeatable read').setAccessMode('read only').execute(async trx=>{
     const where=filtersWhere(q,actorId);
-    const {rows}=await sql<Head>`select ${head(actorId)} ${source(q.product)} ${where}
+    const {rows}=await sql<Head>`select ${head(actorId)} ${source(q.product,actor)} ${where}
       order by d.recorded_at desc,d.id desc,d.source_kind limit ${q.pageSize} offset ${(q.page-1)*q.pageSize}`.execute(trx);
     const {rows:[count]}=await sql<Totals>`select count(*)::int as total,
       coalesce(sum(d.return_value_vnd) filter(where d.status<>'CANCELLED'),0)::text as "returnValueVnd",
       case when count(*) filter(where d.status<>'CANCELLED' and d.paid_refund_vnd is null)>0 then null
         else coalesce(sum(d.paid_refund_vnd) filter(where d.status<>'CANCELLED'),0)::text end as "paidRefundVnd"
-      ${source(q.product)} ${where}`.execute(trx);
+      ${source(q.product,actor)} ${where}`.execute(trx);
     const {total,...totals}=count!;
-    return {items:rows.map(dto),total,totals,page:q.page,pageSize:q.pageSize};
+    return {items:rows.map(row=>({...dto(row),...(actor?.role==='STAFF'?{paidRefundVnd:null}: {})})),total,totals:{...totals,...(actor?.role==='STAFF'?{paidRefundVnd:null}:{})},page:q.page,pageSize:q.pageSize};
   });
 }
 export async function exportSalesReturns(db:Kysely<Schema>,actorId:string,input:z.infer<typeof salesReturnExportInput>) {
@@ -118,16 +121,16 @@ export async function exportSalesReturns(db:Kysely<Schema>,actorId:string,input:
     details:JSON.stringify({format:input.format,scope:input.scope,count:rows.length})}).execute();
   return {...file,name:'TraHangBan.'+input.format};
 }
-export async function salesReturnFilterOptions(db:Kysely<Schema>) {
+export async function salesReturnFilterOptions(db:Kysely<Schema>,actor?:ScopedActor) {
   const {rows:creators}=await sql<{id:string;name:string;active:boolean}>`select distinct d.created_by id,d.created_by_name name,
     (u.active and not exists(select 1 from employees e where e.user_id=u.id and not e.active)) active
-    ${source()} join users u on u.id=d.created_by order by name,id`.execute(db);
+    ${source(undefined,actor)} join users u on u.id=d.created_by order by name,id`.execute(db);
   return {creators};
 }
 
-export function readSalesReturn(db:Kysely<Schema>,id:string,actorId:string,kind?:z.infer<typeof sourceKind>) {
+export function readSalesReturn(db:Kysely<Schema>,id:string,actorId:string,kind?:z.infer<typeof sourceKind>,actor?:ScopedActor) {
   return db.transaction().setIsolationLevel('repeatable read').setAccessMode('read only').execute(async trx=>{
-    const {rows}=await sql<Head & {reason:string;hasPosting:boolean}>`select ${head(actorId)},d.reason,d.has_posting as "hasPosting" ${source()}
+    const {rows}=await sql<Head & {reason:string;hasPosting:boolean}>`select ${head(actorId)},d.reason,d.has_posting as "hasPosting" ${source(undefined,actor)}
       where d.id=${id} and (${kind??null}::text is null or d.source_kind=${kind??null})`.execute(trx);
     const row=rows[0];
     if(!row||rows.length!==1)throw new Problem(404,'SALES_RETURN_NOT_FOUND','Không tìm thấy phiếu trả hàng bán.');
@@ -143,6 +146,6 @@ export function readSalesReturn(db:Kysely<Schema>,id:string,actorId:string,kind?
       from ${row.sourceKind==='POS'?sql`sales_pos_returns`:sql`delivery_sales_returns`} r
       cross join lateral (select e.id,e.code,e.posted_at,e.account_id,e.amount_vnd ${row.sourceKind==='POS'?posPayments:deliveryPayments}) e
       join cashbook_cash_accounts a on a.id=e.account_id where r.id=${id} order by e.posted_at,e.id`.execute(trx);
-    return {...dto(row),lines,payments:history.map(x=>({...x,postedAt:x.postedAt.toISOString()}))};
+    return {...dto(row),...(actor?.role==='STAFF'?{paidRefundVnd:null}:{}),lines,payments:(actor?.role==='STAFF'?[]:history).map(x=>({...x,postedAt:x.postedAt.toISOString()}))};
   });
 }

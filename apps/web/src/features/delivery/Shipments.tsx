@@ -53,7 +53,7 @@ const defs:WorkColumnMap<Shipment>={
   codVnd:{label:'COD',kind:'numeric',cell:r=>vnd(r.codVnd)},
   shippingVnd:{label:'Phí giao',kind:'numeric',cell:r=>vnd(r.shippingVnd)},
 };
-export function Shipments() {
+export function Shipments({admin=true,canProcess=true,canCreate=true,canReturn=true,canPrint=true}:{admin?:boolean;canProcess?:boolean;canCreate?:boolean;canReturn?:boolean;canPrint?:boolean}) {
   const [params]=useSearchParams();
   const copied=(useLocation().state as {returnDraft?:ReturnDraft}|null)?.returnDraft;
   const selected=params.get('state') as State|null;
@@ -88,22 +88,22 @@ export function Shipments() {
   const view=<section className="work-detail" aria-label="Chi tiết vận đơn">
     {detail.isPending&&<p role="status">Đang tải chi tiết…</p>}
     {detail.error&&<p role="alert">{detail.error.message}</p>}
-    {detail.data&&!detail.error&&<ShipmentDetail shipment={detail.data} {...(copied?.invoiceId===detail.data.invoiceId&&{copied})}/>}
+    {detail.data&&!detail.error&&<ShipmentDetail shipment={detail.data} admin={admin} canProcess={canProcess} canReturn={canReturn} canPrint={canPrint} {...(copied?.invoiceId===detail.data.invoiceId&&{copied})}/>}
   </section>;
   return <div className="work-page">
     <header className="work-bar"><h1>Vận đơn</h1>
       <WorkFilterButton open={filtersOpen} count={used} controls={panel} onToggle={()=>setOpen(!filtersOpen)}/>
       <WorkSearch label="Mã vận đơn / hóa đơn" placeholder="Tìm theo mã vận đơn, hóa đơn" value={q} onChange={value=>{search(value);go(1);}} onSearch={()=>{}}/>
       <div className="work-bar-actions">
-        <TableExport title="Xuất danh sách vận đơn" description={table.ids.size?'Xuất '+table.ids.size+' vận đơn đã chọn.':'Xuất tất cả vận đơn theo bộ lọc, tối đa 50.000 dòng.'}
+        {admin&&<TableExport title="Xuất danh sách vận đơn" description={table.ids.size?'Xuất '+table.ids.size+' vận đơn đã chọn.':'Xuất tất cả vận đơn theo bộ lọc, tối đa 50.000 dòng.'}
           prefix="VanDon" success="Đã tạo tệp vận đơn." disabled={list.isPending||list.isError||!list.data?.total}
           request={format=>api.POST('/api/v1/shipments/export',{parseAs:'blob',body:table.ids.size
-            ?{format,scope:'selected',ids:[...table.ids]}:{format,scope:'filtered',filters}})}/>
+            ?{format,scope:'selected',ids:[...table.ids]}:{format,scope:'filtered',filters}})}/>}
         <WorkListColumns list={table} defs={defs} title="Cấu hình cột vận đơn"/>
-        <Link className="button secondary list-toolbar-icon-button" to="/settings/delivery" aria-label="Thiết lập Giao hàng" title="Thiết lập Giao hàng"><ListToolbarIcon name="settings"/></Link>
+        {admin&&<><Link className="button secondary list-toolbar-icon-button" to="/settings/delivery" aria-label="Thiết lập Giao hàng" title="Thiết lập Giao hàng"><ListToolbarIcon name="settings"/></Link>
         <Link className="button secondary" to="/orders/delivery">Quản lý giao hàng</Link>
-        <Link className="button secondary" to="/orders/delivery/cod">Xác nhận COD</Link>
-        <Link className="button" to="/orders/pos?mode=delivery"><ListToolbarIcon name="cart"/> Bán giao hàng</Link>
+        <Link className="button secondary" to="/orders/delivery/cod">Xác nhận COD</Link></>}
+        {canCreate&&<Link className="button" to="/orders/pos?mode=delivery"><ListToolbarIcon name="cart"/> Bán giao hàng</Link>}
       </div>
     </header>
     {id&&!list.isPending&&!items.some(r=>r.id===id)&&<div className="work-external">{view}</div>}
@@ -137,7 +137,7 @@ export function Shipments() {
     </div>
   </div>;
 }
-function ShipmentDetail({shipment:s,copied}:{shipment:Detail;copied?:ReturnDraft}) {
+function ShipmentDetail({shipment:s,copied,admin,canProcess,canReturn,canPrint}:{shipment:Detail;copied?:ReturnDraft;admin:boolean;canProcess:boolean;canReturn:boolean;canPrint:boolean}) {
   return <><div className="work-detail-head"><h2>{s.code} · {labels[s.state]}</h2></div>
     <dl className="work-facts">
       <div><dt>Hóa đơn</dt><dd>{s.invoiceCode}</dd></div>
@@ -147,7 +147,7 @@ function ShipmentDetail({shipment:s,copied}:{shipment:Detail;copied?:ReturnDraft
       {s.province&&<div><dt>Khu vực giao</dt><dd>{[s.ward,s.province].filter(Boolean).join(', ')}</dd></div>}
       {s.expectedAt&&<div><dt>Dự kiến giao</dt><dd>{clock.format(new Date(s.expectedAt))}</dd></div>}
     </dl>
-    <SellerEdit key={s.invoiceId+s.sellerId} kind="delivery" id={s.invoiceId} current={s} allowed={s.cancellable}/>
+    {admin&&<SellerEdit key={s.invoiceId+s.sellerId} kind="delivery" id={s.invoiceId} current={s} allowed={s.cancellable}/>}
     {s.cancellable&&<RecipientEdit key={s.id+':recipient'} id={s.id}/>}
     <div className="work-inset" tabIndex={0} role="region" aria-label="Dòng hàng"><table className="work-table">
       <thead><tr><th scope="col">Mã hàng</th><th scope="col">Tên hàng</th><th scope="col">Đơn vị</th><th scope="col" className="numeric">Số lượng</th></tr></thead>
@@ -156,24 +156,24 @@ function ShipmentDetail({shipment:s,copied}:{shipment:Detail;copied?:ReturnDraft
     <dl className="work-totals">
       <div><dt>Phí giao hàng</dt><dd>{formatVnd(s.shippingVnd)}</dd></div>
       <div><dt>COD dự kiến</dt><dd>{formatVnd(s.codVnd)}</dd></div>
-      <div><dt>COD đã xác nhận</dt><dd>{formatVnd(s.codReceivedVnd)}</dd></div>
+      {admin&&<div><dt>COD đã xác nhận</dt><dd>{formatVnd(s.codReceivedVnd??"0")}</dd></div>}
       <div><dt>{s.state==='RETURNED'?'Phần COD chưa điều chỉnh':'Còn phải thu theo vận đơn'}</dt><dd>{formatVnd(s.codRemainingVnd)}</dd></div>
     </dl>
     <div className="delivery-steps">
-      <ShipmentActions key={s.id+':'+s.version} shipment={s}/>
-      <ShipmentAssignment key={s.id+':assignment:'+s.version} shipment={s}/>
+      {canProcess&&<ShipmentActions key={s.id+':'+s.version} shipment={s}/>}
+      {admin&&<ShipmentAssignment key={s.id+':assignment:'+s.version} shipment={s}/>}
     </div>
-    {s.state==='DELIVERED'&&<CarrierShortfall key={s.id+':carrier'} shipment={s}/>}
-    <ShipmentReturn key={s.id+':return:'+s.version} shipment={s}/>
+    {admin&&s.state==='DELIVERED'&&<CarrierShortfall key={s.id+':carrier'} shipment={s}/>}
+    {canProcess&&<ShipmentReturn key={s.id+':return:'+s.version} shipment={s}/>}
     {!!s.returnItems.length&&<section className="work-section"><h3>Thực nhận chuyển hoàn</h3><ul className="delivery-log">{s.returnItems.map(r=><li key={r.lineId}>
       {s.lines.find(l=>l.id===r.lineId)?.sku} · Nhận tốt {r.good}{r.gap?' · Chênh lệch '+r.gap+': '+r.reason:''}
     </li>)}</ul></section>}
-    {(s.state==='DELIVERED'||s.state==='RETURNED')&&<DeliveryFinancialReturns key={s.id} id={s.id} {...(copied&&{copied})}/>}
+    {(admin||canReturn)&&(s.state==='DELIVERED'||s.state==='RETURNED')&&<DeliveryFinancialReturns key={s.id} id={s.id} admin={admin} canPrint={canPrint} {...(copied&&{copied})}/>}
     <div className="delivery-steps">
       <section className="work-section"><h3>Lịch sử</h3><ol className="delivery-log">{s.events.map(e=><li key={e.at+e.toState}><time>{clock.format(new Date(e.at))}</time> · {labels[e.toState]}{e.reason?' · '+e.reason:''}</li>)}</ol></section>
       {!!s.assignmentHistory.length&&<section className="work-section"><h3>Lịch sử phân công</h3><ol className="delivery-log">{s.assignmentHistory.map(a=><li key={a.version}><time>{clock.format(new Date(a.at))}</time> · {a.assigneeName??'Bỏ phân công'}</li>)}</ol></section>}
     </div>
-    <PrintSnapshotLinks kind="SHIPMENT" id={s.id} revision={s.version} label="Bản in vận đơn" />
-    <PrintSnapshotLinks kind="DELIVERY_INVOICE" id={s.invoiceId} formats={['A4','K80']} revision={s.version} label="Bản in hóa đơn giao hàng" />
+    {canPrint&&<><PrintSnapshotLinks kind="SHIPMENT" id={s.id} revision={s.version} label="Bản in vận đơn" />
+    <PrintSnapshotLinks kind="DELIVERY_INVOICE" id={s.invoiceId} formats={['A4','K80']} revision={s.version} label="Bản in hóa đơn giao hàng" /></>}
   </>;
 }
