@@ -14,7 +14,7 @@ export function SellerSelect({value,change,filter=false,disabled=false}:{value:s
      {sellers.data?.filter(s=>filter||s.active).map(s=><option key={s.id} value={s.id}>
        {s.code?s.name+' · '+s.code:names.get(s.id)}{s.active?'':s.code?' · Ngừng hoạt động':' · Chỉ tra cứu'}
      </option>)}
-   </select>{sellers.isError&&<small>Chưa tải được danh mục người bán.</small>}
+   </select>{sellers.isError&&<small className="field-error">Chưa tải được danh mục người bán.</small>}
  </label>;
 }
 type SellerDoc={sellerId?:string|null;sellerName?:string|null};
