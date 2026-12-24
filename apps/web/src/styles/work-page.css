@@ -140,6 +140,8 @@
 .work-strip a { color: var(--mya-color-primary); }
 .work-strip > div { padding: var(--mya-space-2) var(--mya-space-3); }
 .work-strip dt { color: var(--mya-color-text-muted); font-size: 0.75rem; line-height: 1.3333; }
+.work-strip [data-tone="error"] dd { color: var(--mya-color-error-text); }
+.work-strip [data-tone="warning"] dd { color: var(--mya-color-draft-text); }
 .work-strip dd { margin: 0; font-size: 1rem; line-height: 1.5; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .work-tabs { display: flex; gap: var(--mya-space-4); border-block-end: 1px solid var(--mya-color-border); }
 .work-tabs button { min-block-size: var(--mya-size-control); padding: 0; color: var(--mya-color-text-muted); font-weight: 600; cursor: pointer; }
@@ -218,7 +220,12 @@
   .work-text { min-inline-size: 12rem; }
   .work-inset .work-table { min-inline-size: 42rem; }
   .work-bar-actions { flex: 1 1 100%; margin-inline-start: 0; }
-  .work-bar-actions > .button:not(.list-toolbar-icon-button) { flex: 1 1 auto; }
+  .work-bar-actions > .button:not(.list-toolbar-icon-button, .work-export) { flex: 1 1 auto; }
+  /* Màn hẹp chỉ giữ biểu tượng của nút xuất, để cả hàng nút gọn trong một dòng. */
+  .work-bar-actions .work-export { inline-size: var(--mya-size-action-prominent); padding-inline: 0; }
+  /* Nút trùng với lối vào đã có trên header. */
+  .work-bar-actions > .work-wide-only { display: none; }
+  .work-export > span { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }
 
 /* Trên điện thoại, bảng danh sách có data-cards đổi mỗi dòng thành một thẻ: nhãn cột nằm trên giá trị, không phải vuốt ngang. */
@@ -238,6 +245,30 @@
     background: none; box-shadow: none; text-align: start; white-space: normal; overflow-wrap: anywhere;
   }
   .work-table[data-cards] > tbody > tr > :is(th, td:has(> .work-row-button, > .stocktake-code)) { grid-column: 1 / -1; order: -1; padding-inline-end: 5.5rem; }
+  /* Danh sách không có nút sao: tên chỉ cần tránh một ô chọn. */
+  .work-table[data-cards] > tbody > tr:not(:has(> .work-star)) > th:has(> .work-row-button) { padding-inline-end: 3rem; }
+  /* Cột tên dài chiếm trọn hàng để không bẻ thành ba dòng; các cột ngắn dồn lên lấp chỗ. */
+  .work-table[data-cards] > tbody > tr { grid-auto-flow: dense; }
+  .work-table[data-cards] > tbody > tr > .work-wide { grid-column: 1 / -1; }
+  /* Thẻ có mã chứng từ làm tiêu đề thì trạng thái nằm ngay cạnh mã, bớt một hàng. */
+  .work-table[data-cards] > tbody > tr:not(:has(> .work-lead)):has(> .work-code > :is(.work-row-button, .stocktake-code)) > td:has(> :is(.work-badge, .receipt-status, .stocktake-status, .work-aside)) {
+    position: absolute; inset-block-start: var(--mya-space-3); inset-inline-end: 5.75rem; display: grid; align-items: center; block-size: var(--mya-size-action-prominent);
+  }
+  .work-table[data-cards] > tbody > tr:not(:has(> .work-lead)):has(> .work-code > :is(.work-row-button, .stocktake-code)) > td:has(> :is(.work-badge, .receipt-status, .stocktake-status, .work-aside))::before { display: none; }
+  /* Nút mã đã cao 44px nên hàng đầu thẻ không cần thêm khoảng đệm. */
+  .work-table[data-cards] > tbody > tr:not(:has(> .work-lead)):has(> .work-code > :is(.work-row-button, .stocktake-code)) { padding-block-start: var(--mya-space-1); row-gap: var(--mya-space-1); }
+  .work-table[data-cards] > tbody > tr:not(:has(> .work-lead)):has(> .work-code > :is(.work-row-button, .stocktake-code)) > :is(.work-check, .work-star, td:has(> :is(.work-badge, .receipt-status, .stocktake-status, .work-aside))):not(.work-detail-cell) { inset-block-start: var(--mya-space-1); }
+  /* Danh sách người: tên là tiêu đề, dưới là mã và trạng thái. Bấm vào tên cũng mở hồ sơ vì vùng bấm của nút mã phủ lên cả tên. */
+  .work-table[data-cards] > tbody > tr:has(> .work-lead) { row-gap: var(--mya-space-1); }
+  .work-table[data-cards] > tbody > tr > .work-lead { grid-column: 1 / -1; order: -3; padding-inline-end: 5.5rem; font-size: 1rem; font-weight: 600; }
+  .work-table[data-cards] > tbody > tr:not(:has(> .work-star)) > .work-lead { padding-inline-end: 0; }
+  .work-table[data-cards] > tbody > tr > td.work-lead::before { display: none; }
+  .work-table[data-cards] > tbody > tr:has(> .work-lead) > :is(th, td):has(> .work-row-button) { grid-column: auto; order: -2; padding-inline-end: 0; }
+  .work-table[data-cards] > tbody > tr:has(> .work-lead) > * > .work-row-button { min-block-size: 1.75rem; font-size: 0.875rem; }
+  .work-table[data-cards] > tbody > tr:has(> .work-lead) > * > .work-row-button::after { content: ""; position: absolute; inset-block-start: 0; inset-inline: 0 5.5rem; block-size: 4rem; }
+  .work-table[data-cards] > tbody > tr:has(> .work-lead) > td:has(> .work-badge) { order: -1; align-self: center; }
+  .work-table[data-cards] > tbody > tr:has(> .work-lead) > td:has(> .work-badge)::before { display: none; }
+  .work-table[data-cards] > tbody > tr > * > .stocktake-code { display: inline-flex; align-items: center; min-block-size: var(--mya-size-action-prominent); font-size: 1rem; }
   .work-table[data-cards] > tbody > tr > * > .work-row-button { min-block-size: var(--mya-size-action-prominent); font-size: 1rem; }
   .work-table[data-cards] > * > tr > td[data-label]::before { content: attr(data-label); display: block; color: var(--mya-color-text-muted); font-size: 0.75rem; line-height: 1.3333; font-weight: 400; }
   .work-table[data-cards] > tbody > tr > .numeric { font-weight: 600; }
@@ -247,6 +278,7 @@
   }
   .work-table[data-cards] > tbody > tr > .work-star button { min-inline-size: var(--mya-size-action-prominent); min-block-size: var(--mya-size-action-prominent); }
   .work-table[data-cards] > tbody > tr > .work-check:has(+ .work-star) { inset-inline-end: 2.75rem; }
+  .work-table[data-cards] > tbody > tr:has(> .work-lead) > :is(.work-check, .work-star):not(.work-detail-cell) { inset-block-start: 0; }
   .work-table[data-cards] > tbody > tr > .work-check input { inline-size: 1.25rem; block-size: 1.25rem; }
   .work-table[data-cards] > tbody > tr[data-open] { background: var(--mya-color-selected); box-shadow: inset 3px 0 var(--mya-color-primary); }
   .work-table[data-cards] > tbody > tr:has(> .work-detail-cell), .work-table[data-cards] > tbody > tr > .work-detail-cell { display: block; block-size: auto; }

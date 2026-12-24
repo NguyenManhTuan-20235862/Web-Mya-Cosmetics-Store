@@ -24,7 +24,7 @@ function cell(row:Row,key:Key) {
   switch(key) {
     case 'status': return row.status==='ACTIVE'?'Đang hoạt động':'Ngừng hoạt động';
     case 'role': return row.account?.role==='STAFF'?'Staff':row.account?.role==='ADMIN'?'Admin':'Không có tài khoản';
-    case 'username': return row.account?.username??(row.account?'Chưa có':'Không có tài khoản');
+    case 'username': return row.account?.username??(row.account?'Chưa có':'—');
     case 'createdAt': return row.createdAt?date.format(new Date(row.createdAt)):'Chưa có';
     case 'birthDate': return row.birthDate?row.birthDate.split('-').reverse().join('/'):'Chưa có';
     case 'gender': return row.gender==='FEMALE'?'Nữ':row.gender==='MALE'?'Nam':row.gender==='OTHER'?'Khác':'Chưa có';
@@ -107,7 +107,7 @@ export function EmployeeDirectory({accountId}:{accountId:string}) {
         {list.isPending?<p className="work-state" role="status">Đang tải danh sách…</p>:list.isError?<WorkRetry onRetry={()=>void list.refetch()}>{list.error.message}</WorkRetry>:
           <><div className="work-scroll" tabIndex={0} role="region" aria-label="Bảng Nhân viên">
             <table className="work-table" data-cards="" aria-label="Danh sách nhân viên"><thead><tr>{columns.map(key=><th key={key} scope="col">{labels[key]}</th>)}</tr></thead>
-              <tbody>{list.data.items.map(row=><Fragment key={row.id}><tr data-open={selected===row.id||undefined}>{columns.map((key,index)=><td key={key} className={plain.includes(key)?'work-code':'work-text'} data-label={index===0?undefined:labels[key]}>
+              <tbody>{list.data.items.map(row=><Fragment key={row.id}><tr data-open={selected===row.id||undefined}>{columns.map((key,index)=><td key={key} className={(plain.includes(key)?'work-code':'work-text')+(index>0&&key==='displayName'?' work-lead':'')} data-label={index===0?undefined:labels[key]}>
                 {index===0?<button type="button" className="work-row-button" aria-expanded={selected===row.id}
                   aria-label={'Xem hồ sơ '+row.displayName+(row.code?' '+row.code:'')}
                   onClick={()=>setSelected(selected===row.id?null:row.id)}>{cell(row,key)}</button>:
@@ -134,7 +134,7 @@ function Detail({id,accountId,edit}:{id:string;accountId:string;edit:(row:Record
   return <section className="work-detail" aria-label={'Hồ sơ '+row.displayName}>
     <div className="work-detail-head"><h2>{row.displayName}</h2><StatusBadge active={row.status==='ACTIVE'}>{cell(row,'status')}</StatusBadge></div>
     <dl className="work-facts">{keys.filter(key=>key!=='displayName'&&key!=='status').map(key=><div key={key}><dt>{labels[key]}</dt><dd>{cell(row,key)}</dd></div>)}
-      <div><dt>Đăng nhập</dt><dd>{row.account?(row.account.active?'Được phép':'Đang khóa'):'Không có tài khoản'}</dd></div>
+      <div><dt>Đăng nhập</dt><dd>{row.account?(row.account.active?'Được phép':'Đang khóa'):'—'}</dd></div>
     </dl>
     <EmployeeAvatar row={row} updated={()=>void cache.invalidateQueries({queryKey:['employees',accountId]})} />
     <div className="work-detail-actions">

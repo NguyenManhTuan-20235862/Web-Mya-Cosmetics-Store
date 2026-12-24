@@ -92,7 +92,7 @@ test('hoàn thành ngay từ màn lập phiếu: lưu tạm trước, mang số 
   await page.getByLabel(/Tiền trả NCC/).fill('100000');
   await complete.click();
   const dialog = page.getByRole('dialog', { name: 'Hoàn thành phiếu PN000424' });
-  await expect(dialog.getByLabel('Tiền trả ngay (₫)')).toHaveValue('100000');
+  await expect(dialog.getByLabel('Tiền trả ngay (₫)')).toHaveValue('100.000');
   await expect(dialog).toContainText('200.000');
   expect(posts).toHaveLength(0);
   await dialog.getByLabel('Quỹ thanh toán').selectOption({ label: 'Tiền mặt' });
@@ -101,6 +101,30 @@ test('hoàn thành ngay từ màn lập phiếu: lưu tạm trước, mang số 
   expect(writes).toHaveLength(1);
   expect(posts).toHaveLength(1);
   expect(posts[0]).toMatchObject({ expectedVersion: 1, paidVnd: '100000', cashAccountId: 'd3e1f0aa-8d5e-4c0b-9a53-0b8f0c1f4a10' });
+});
+
+test('ô tiền phiếu nhập có dấu chấm, giữ phần lẻ của đơn giá và gửi đúng số', async ({ page }) => {
+  const { writes } = await setup(page);
+  await page.goto(path + '/new');
+  await page.getByRole('searchbox', { name: 'Tìm SKU, tên hoặc mã vạch' }).fill('MH101');
+  await page.getByRole('button', { name: /MH101.*Sữa rửa mặt/ }).click();
+  await page.getByLabel('Số lượng 1').fill('2');
+  const price = page.getByLabel('Đơn giá 1 (₫)');
+  await price.pressSequentially('1250000,75');
+  await expect(price).toHaveValue('1.250.000,75');
+  await price.press('Tab');
+  const discount = page.getByLabel('Giảm dòng 1', { exact: true });
+  await discount.fill('50000');
+  await expect(discount).toHaveValue('50.000');
+  await page.getByLabel(/Tiền trả NCC/).fill('1000000');
+  await expect(page.getByLabel(/Tiền trả NCC/)).toHaveValue('1.000.000');
+  await expect(page.getByText('2.450.002 ₫').first()).toBeVisible();
+  await page.getByLabel('Loại giảm toàn phiếu').selectOption('PERCENT');
+  await page.getByLabel('Giảm toàn phiếu', { exact: true }).fill('12.5');
+  await expect(page.getByLabel('Giảm toàn phiếu', { exact: true })).toHaveValue('12.5');
+  await page.getByRole('button', { name: 'Lưu tạm', exact: true }).click();
+  await expect(page.getByRole('region', { name: 'Chi tiết phiếu nhập' })).toBeVisible();
+  expect(writes[0]).toMatchObject({ discountType: 'PERCENT', discountValue: '12.5', lines: [{ unitPriceMinor: '1250000.75', discountType: 'AMOUNT', discountValue: '50000' }] });
 });
 
 for (const width of [390, 768, 1440]) {

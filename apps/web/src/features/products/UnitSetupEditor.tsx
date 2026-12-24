@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { api, type components } from '@mya/api-client';
+import { MoneyInput } from '../../app/MoneyInput.js';
 import { unitsKey, listUnits } from '../units/unit-catalog.js';
 import './unit-setup.css';
 
@@ -90,8 +91,8 @@ export function UnitSetupEditor({ baseUnitId, basePrice, canEditPrice, canSeePri
           <div className="unit-setup-fields">
             <label className="field">Hệ số {label}<input inputMode="numeric" value={row.factor} aria-label={'Hệ số ' + label}
               disabled={row.used} onChange={event => edit(row.key, { factor: event.target.value })} /></label>
-            {canSeePrice && <label className="field">Giá bán quy đổi {label} (₫)<input inputMode="numeric" value={row.price} maxLength={12}
-              disabled={!mayWritePrice} onChange={event => edit(row.key, { price: event.target.value })} /></label>}
+            {canSeePrice && <label className="field">Giá bán quy đổi {label} (₫)<MoneyInput value={row.price} maxDigits={12}
+              disabled={!mayWritePrice} onValueChange={price => edit(row.key, { price })} /></label>}
           </div>
           <p className="dialog-description">1 {row.original?.name ?? 'đơn vị quy đổi'} = {row.factor || '…'} {baseName ?? 'đơn vị cơ bản'}.
             {row.used ? ' Hệ số đã khóa vì có giao dịch.' : ''}</p>

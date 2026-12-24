@@ -2,6 +2,7 @@ import {useState} from 'react';
 import {useQuery,useQueryClient} from '@tanstack/react-query';
 import {api,type paths} from '@mya/api-client';
 import {ReturnActionError,useReturnAction} from './return-action-error.js';
+import {MoneyInput} from '../../app/MoneyInput.js';
 import {formatVnd} from '../cashbook/cashbook-request.js';
 
 type Input=paths['/api/v1/sales-returns/{id}/refunds']['post']['requestBody']['content']['application/json'];
@@ -50,8 +51,8 @@ export function SalesRefund({id}:{id:string}) {
             {p.receiptCode} · {p.method==='CASH'?'Tiền mặt':'Chuyển khoản'} · Tối đa {formatVnd(p.maxVnd)}</option>)}</select></label>
         <label className="field">Quỹ thực chi<select required value={accountId} onChange={e=>{setAccountId(e.target.value);confirm(false);}}>
           <option value="">Chọn quỹ thực chi</option>{options.data.funds.map(f=><option key={f.id} value={f.id}>{f.name}</option>)}</select></label>
-        <label className="field">Số tiền đã hoàn (VND)<input required inputMode="numeric" maxLength={18} value={amountVnd}
-          onChange={e=>{setAmount(e.target.value);confirm(false);}}/></label>
+        <label className="field">Số tiền đã hoàn (VND)<MoneyInput required value={amountVnd}
+          onValueChange={v=>{setAmount(v);confirm(false);}}/></label>
         <label className="field">Lý do hoàn<input required maxLength={500} value={reason} onChange={e=>{setReason(e.target.value);confirm(false);}}/></label></div>
         <label className="work-choice"><input type="checkbox" checked={confirmed} onChange={e=>confirm(e.target.checked)}/> Đã trả tiền thực tế qua quỹ được chọn</label>
       </fieldset>

@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router';
 import * as Dialog from '@radix-ui/react-dialog';
 import { api, type components } from '@mya/api-client';
+import { MoneyInput } from '../../app/MoneyInput.js';
 import { formatStocktakeVnd, stocktakeNumber } from './StocktakeDirectory.js';
 
 type Detail = components['schemas']['StocktakeDetail'];
@@ -114,8 +115,8 @@ export function StocktakeFinalize({ draft, accountId }: { draft: Detail; account
               <legend>Nhập giá vốn cho SKU tăng tồn chưa có giá vốn</legend>
               <p>Chỉ nhập 0 khi có căn cứ SKU thực sự không có chi phí.</p>
               {costing.map(row => <label key={row.productId} className="field">Giá vốn ban đầu {row.sku}
-                <input type="text" inputMode="decimal" pattern="[0-9]{1,12}([.,][0-9]{1,6})?" maxLength={19}
-                  value={costs[row.productId] ?? ''} onChange={event => setCosts(old => ({ ...old, [row.productId]: event.target.value }))} />
+                <MoneyInput maxDigits={12} decimals={6}
+                  value={costs[row.productId] ?? ''} onValueChange={value => setCosts(old => ({ ...old, [row.productId]: value }))} />
               </label>)}
             </fieldset>}
           </>}

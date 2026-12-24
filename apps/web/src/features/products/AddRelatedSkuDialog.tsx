@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { MoneyInput } from '../../app/MoneyInput.js';
 import { listProductAttributes, productAttributesKey } from '../attributes/attribute-catalog.js';
 import { UnitSelect } from '../units/UnitSelect.js';
 import { unitsKey } from '../units/unit-catalog.js';
@@ -203,8 +204,8 @@ export function AddRelatedSkuDialog({ product, isGrouped, canSeeSalePrice, loadU
             <label className="field">Mã SKU mới<input ref={skuInput} placeholder="Tự cấp nếu để trống" maxLength={64} value={sku} onChange={event => setSku(event.target.value)} /></label>
             <label className="field">Mã vạch mới<input maxLength={64} value={barcode} onChange={event => setBarcode(event.target.value)} /></label>
             <UnitSelect loadUnits={loadUnits} value={baseUnitId} onChange={id => { setBaseUnitId(id); setUnitDraft({}); setPriceDraft([]); }} canManage={false} />
-            <label className="field">Giá bán (₫)<input required inputMode="numeric" pattern="[0-9]{1,12}" value={salePrice}
-              onChange={event => setSalePrice(event.target.value)} /></label>
+            <label className="field">Giá bán (₫)<MoneyInput required maxDigits={12} value={salePrice}
+              onValueChange={setSalePrice} /></label>
             {isGrouped && axes.map((axis, index) => <label className="field" key={axis.attributeId}>Giá trị {sourceAttributes.find(attribute => attribute.id === axis.attributeId)?.name}
               <input required maxLength={100} value={axis.newValue} onChange={event => updateAxis(index, { newValue: event.target.value })} />
             </label>)}

@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { MoneyInput } from '../../app/MoneyInput.js';
 import { infoChanges, infoDraft, ProductInfoFields } from './ProductInfoFields.js';
 import { ProductSupplierFields, supplierIds, type SupplierChoice } from './ProductSupplierFields.js';
 import { ExistingUnitSetup, type UnitDraft } from './UnitSetupEditor.js';
@@ -237,8 +238,8 @@ export function ProductEditDialog({ product, save, notes, onRemoved, showInfo = 
                 baseUnitId={product.baseUnit?.id ?? ''} unitSetup={unitDraft.setup} draft={priceDraft} onChange={setPriceDraft} />}
               {showInfo && <ExistingProductPhotos productId={product.id} onChange={setImageIds} onBusy={setPhotoBusy} />}
               {showInfo && canSeeSuppliers && <ProductSupplierFields selected={suppliers} onChange={setSuppliers} />}
-              {canEditPrice && <label className="field">Giá bán (₫)<input inputMode="numeric" maxLength={12} value={salePrice} onChange={event => {
-                setSalePrice(event.target.value); setValidationError(''); update.reset();
+              {canEditPrice && <label className="field">Giá bán (₫)<MoneyInput maxDigits={12} value={salePrice} onValueChange={value => {
+                setSalePrice(value); setValidationError(''); update.reset();
               }} /></label>}
               <label className="field">Định mức tồn ít nhất<input aria-label="Định mức tồn ít nhất" inputMode="numeric" value={minStock} onChange={event => {
                 setMinStock(event.target.value); setValidationError(''); update.reset();

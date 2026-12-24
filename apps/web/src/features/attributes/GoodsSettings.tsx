@@ -45,9 +45,8 @@ export function GoodsSettings() {
     return () => window.removeEventListener('scroll', update);
   }, []);
   return <div className="goods-settings-layout">
-    <SettingsSidebar label="Thiết lập hàng hóa" />
+    <SettingsSidebar label="Thiết lập hàng hóa" search={<SettingsSearch label="Tìm thiết lập hàng hóa" extra={targets} />} />
     <article><h1>Thiết lập hàng hóa</h1>
-      <SettingsSearch label="Tìm thiết lập hàng hóa" extra={targets} />
       <section tabIndex={-1} id="thong-tin"><h2>Thông tin hàng hóa</h2><p>Mã vạch luôn được hỗ trợ và không bắt buộc.</p></section>
       <section tabIndex={-1} id="danh-muc"><h2>Danh mục hàng hóa</h2>
         <p><Link to={goodsUnitsPath}>Đơn vị tính</Link> {units.isPending ? 'Đang tải…' : units.isError ? <>Không tải được <button type="button" onClick={() => void units.refetch()}>Thử lại</button></> : units.data.length}</p>

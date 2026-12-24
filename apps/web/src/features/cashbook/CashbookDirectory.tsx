@@ -32,8 +32,8 @@ const defs:WorkColumnMap<Voucher>={
   sourceCode:{label:'Mã chứng từ gốc',kind:'code',cell:row=>row.sourceCode??'—'},
   note:{label:'Diễn giải',kind:'text',cell:row=>row.note||'—'},
   creatorName:{label:'Người tạo',cell:row=>row.creatorName??'—'},
-  cancelled:{label:'Trạng thái',cell:row=><span className="work-badge" data-tone={row.cancelled?'error':'success'}>{row.cancelled?'Đã hủy':'Đã ghi sổ'}</span>},
-  amountVnd:{label:'Giá trị',kind:'numeric',cell:row=>formatVnd(row.amountVnd)},
+  cancelled:{label:'Trạng thái',cell:row=><span><span className="work-badge" data-tone={row.cancelled?'error':'success'}>{row.cancelled?'Đã hủy':'Đã ghi sổ'}</span></span>},
+  amountVnd:{label:'Giá trị',kind:'numeric',cell:row=><span className="work-aside" data-income={BigInt(row.amountVnd)>0n||undefined}>{BigInt(row.amountVnd)>0n&&'+'}{formatVnd(row.amountVnd)}</span>},
 };
 export function CashbookDirectory() {
   const [query,setQuery] = useState(filters);

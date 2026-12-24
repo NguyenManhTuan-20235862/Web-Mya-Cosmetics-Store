@@ -25,6 +25,10 @@ const date = new Intl.DateTimeFormat('vi-VN', { dateStyle: 'short', timeZone: 'A
 const formatDate = (value: string) => date.format(new Date(value));
 const statusName = (active: boolean) => active ? 'Đang hoạt động' : 'Ngừng hoạt động';
 
+/** Khoảng nợ cho phép số âm (cửa hàng nợ khách) nên không dùng MoneyInput; thêm dấu chấm khi rời ô. */
+const debtDigits = (value: string) => value.trim().replace(/[.\s]/gu, '');
+const debtText = (value: string) => /^-?\d{1,18}$/u.test(debtDigits(value)) ? debtDigits(value).replace(/\B(?=(?:\d{3})+$)/gu, '.') : value;
+
 function result<T>(value: { data?: T | undefined; response: Response }, fallback: string): T {
   if (value.response.status === 403) {
     window.dispatchEvent(new Event('mya:permission-denied'));
@@ -137,14 +141,13 @@ export function Customers({ accountId, canReadContact, canCreate, canEdit, canEd
       setError('Ngày đến phải từ ngày bắt đầu trở đi.');
       return;
     }
-    const amount = (value: string) => value.trim().replace(/[.\s]/gu, '');
-    const next = { ...draft, ...search, q: (search?.q ?? draft.q).trim(), debtMin: amount(draft.debtMin), debtMax: amount(draft.debtMax) };
+    const next = { ...draft, ...search, q: (search?.q ?? draft.q).trim(), debtMin: debtDigits(draft.debtMin), debtMax: debtDigits(draft.debtMax) };
     if ([next.debtMin, next.debtMax].some(value => value && !/^-?\d{1,18}$/u.test(value)) ||
         next.debtMin && next.debtMax && BigInt(next.debtMin) > BigInt(next.debtMax)) {
       setError('Khoảng nợ phải là số tiền, giá trị từ không lớn hơn giá trị đến.');
       return;
     }
-    setError(''); setDraft(next); setFilters(next); go(1);
+    setError(''); setDraft({ ...next, debtMin: debtText(next.debtMin), debtMax: debtText(next.debtMax) }); setFilters(next); go(1);
   }
   const rows = list.isError ? [] : list.data?.items ?? [];
   const last = Math.min(10000, Math.max(1, Math.ceil((list.data?.total ?? 0) / pageSize)));
@@ -190,9 +193,9 @@ export function Customers({ accountId, canReadContact, canCreate, canEdit, canEd
             aria-describedby={error ? 'customer-date-error' : undefined}
             onChange={event => { setError(''); setDraft({ ...draft, createdTo: event.target.value }); }} /></label>
           {debtEnabled && <><label className="field">Nợ từ (₫)<input inputMode="numeric" maxLength={24} value={draft.debtMin}
-            onChange={event => { setError(''); setDraft({ ...draft, debtMin: event.target.value }); }} /></label>
+            onChange={event => { setError(''); setDraft({ ...draft, debtMin: event.target.value }); }} onBlur={() => setDraft(value => ({ ...value, debtMin: debtText(value.debtMin) }))} /></label>
           <label className="field">Nợ đến (₫)<input inputMode="numeric" maxLength={24} value={draft.debtMax}
-            onChange={event => { setError(''); setDraft({ ...draft, debtMax: event.target.value }); }} /></label></>}
+            onChange={event => { setError(''); setDraft({ ...draft, debtMax: event.target.value }); }} onBlur={() => setDraft(value => ({ ...value, debtMax: debtText(value.debtMax) }))} /></label></>}
           <CheckList label="Người tạo" options={peopleOptions(list.data?.creators)} value={draft.creatorIds} onChange={creatorIds => setDraft({ ...draft, creatorIds })} />
           <label className="work-choice"><input type="checkbox" checked={draft.starred} onChange={event => setDraft({ ...draft, starred: event.target.checked })} /> Chỉ khách đánh dấu</label>
           {error && <p id="customer-date-error" className="status-error" role="alert">{error}</p>}
@@ -211,7 +214,7 @@ export function Customers({ accountId, canReadContact, canCreate, canEdit, canEd
           <p className="work-state" role="status">Đang tải danh sách…</p> :
           <>
             <div className="work-scroll" tabIndex={0} role="region" aria-label="Bảng khách hàng">
-              <WorkTable list={table} defs={defs} rows={rows} selectable={canExport} opened={open || undefined} onOpen={id => setOpen(id ?? '')}
+              <WorkTable list={table} defs={defs} rows={rows} lead="name" selectable={canExport} opened={open || undefined} onOpen={id => setOpen(id ?? '')}
                 detail={row => <section className="work-detail" aria-label="Hồ sơ khách hàng">
                   <CustomerDetail id={row.id} accountId={accountId} canReadContact={canReadContact} canEditAddress={canEditAddress}
                     canDeactivate={canDeactivate} canReactivate={canReactivate}

@@ -1,26 +1,33 @@
-import type { ChangeEvent, InputHTMLAttributes } from 'react';
-import { formatVnd } from '../shared/vnd-format.js';
+import type { ChangeEvent, FocusEvent, InputHTMLAttributes } from 'react';
+import { moneyText, readMoney } from '../shared/money-text.js';
 
-const digitsOf = (text: string) => text.replace(/[.\s]/gu, '');
+const countOf = (text: string) => text.replace(/[.\s]/gu, '').length;
 
-/** Ô nhập tiền VND: hiện dấu chấm phân nhóm, nhưng `value` và `onValueChange` chỉ mang chữ số. */
-export function MoneyInput({ value, onValueChange, ...props }: Omit<InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange' | 'type'> & {
-  value: string; onValueChange: (digits: string) => void;
+/**
+ * Ô nhập tiền VND: hiện dấu chấm phân nhóm, nhưng `value` và `onValueChange` chỉ mang chữ số.
+ * `decimals` cho nhập phần lẻ sau dấu phẩy; khi đó giá trị dùng dấu chấm thập phân, ví dụ `12500.75`.
+ */
+export function MoneyInput({ value, onValueChange, maxDigits = 18, decimals = 0, onBlur, ...props }: Omit<InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange' | 'type'> & {
+  value: string; onValueChange: (amount: string) => void; maxDigits?: number; decimals?: number;
 }) {
   function change(event: ChangeEvent<HTMLInputElement>) {
     const input = event.target;
-    const typed = digitsOf(input.value);
-    if (!/^\d{0,18}$/u.test(typed)) return;
-    const digits = typed.replace(/^0+(?=\d)/u, '');
-    // Giữ con trỏ đứng sau đúng số chữ số như lúc gõ, vì thêm hoặc bớt dấu chấm làm đổi vị trí.
-    const removed = typed.length - digits.length;
-    let left = Math.max(0, digitsOf(input.value.slice(0, input.selectionStart ?? input.value.length)).length - removed);
-    const text = digits && formatVnd(digits, '');
+    const { inputType, data } = event.nativeEvent as InputEvent;
+    const typed = input.value;
+    const amount = readMoney(typed, { digits: maxDigits, decimals, whole: !inputType || (inputType === 'insertFromPaste' && (data === typed || !value)) });
+    if (amount === null) return;
+    const text = moneyText(amount);
+    // Giữ con trỏ đứng sau đúng số ký tự như lúc gõ, vì thêm hoặc bớt dấu chấm làm đổi vị trí.
+    let left = Math.max(0, countOf(typed.slice(0, input.selectionStart ?? typed.length)) + countOf(text) - countOf(typed));
     let caret = 0;
     while (left > 0 && caret < text.length) if (text[caret++] !== '.') left--;
     input.value = text;
     input.setSelectionRange(caret, caret);
-    onValueChange(digits);
+    onValueChange(amount);
   }
-  return <input {...props} type="text" inputMode="numeric" autoComplete="off" value={value && formatVnd(value, '')} onChange={change} />;
+  function blur(event: FocusEvent<HTMLInputElement>) {
+    if (value.endsWith('.')) onValueChange(value.slice(0, -1));
+    onBlur?.(event);
+  }
+  return <input {...props} type="text" inputMode={decimals ? 'decimal' : 'numeric'} autoComplete="off" value={moneyText(value)} onChange={change} onBlur={blur} />;
 }

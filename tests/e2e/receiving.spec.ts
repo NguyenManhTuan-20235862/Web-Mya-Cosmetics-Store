@@ -283,7 +283,7 @@ test('creates five variants, receives stock for one SKU and continues adding to 
   await save.click();
   expect((await conflict).status()).toBe(409);
   await expect(form.getByRole('alert')).toBeVisible();
-  await expect(form.getByLabel('Giá bán Đỏ / 30 ml', { exact: true })).toHaveValue('175000');
+  await expect(form.getByLabel('Giá bán Đỏ / 30 ml', { exact: true })).toHaveValue('175.000');
   const findGroup = () => page.request.get('/api/v1/product-catalog', { params: { q: name } });
   expect((await (await findGroup()).json()).totalSkus).toBe(0);
 
@@ -350,7 +350,7 @@ test('creates five variants, receives stock for one SKU and continues adding to 
   await expect(stockedRow.getByRole('cell', { name: '2 ' + unit, exact: true })).toBeVisible();
   await detail.getByRole('button', { name: 'Thêm hàng cùng loại', exact: true }).click();
   const add = page.getByRole('dialog', { name: 'Thêm hàng cùng loại', exact: true });
-  await expect(add.getByLabel('Giá bán (₫)', { exact: true })).toHaveValue('175000');
+  await expect(add.getByLabel('Giá bán (₫)', { exact: true })).toHaveValue('175.000');
   await expect(add.getByLabel('Mã vạch mới', { exact: true })).toHaveValue('');
   await add.getByLabel('Giá bán (₫)', { exact: true }).fill('180000');
   await add.getByLabel('Mã vạch mới', { exact: true }).fill('01' + tag);
@@ -363,7 +363,7 @@ test('creates five variants, receives stock for one SKU and continues adding to 
   await expect(add.getByLabel('Mã SKU mới')).toHaveValue('');
   await expect(add.getByLabel('Mã SKU mới')).toBeFocused();
   await expect(add.getByLabel('Mã vạch mới', { exact: true })).toHaveValue('');
-  await expect(add.getByLabel('Giá bán (₫)', { exact: true })).toHaveValue('180000');
+  await expect(add.getByLabel('Giá bán (₫)', { exact: true })).toHaveValue('180.000');
   await expect(add.getByRole('combobox', { name: 'Đơn vị cơ bản', exact: true })).toHaveValue(baseUnitId);
   await expect(add.getByLabel('Giá trị ' + color)).toHaveValue('');
   await expect(add.getByLabel('Giá trị ' + size)).toHaveValue('');
@@ -435,7 +435,7 @@ test('copies a stocked standalone SKU with its configuration and zero stock', as
   await expect(dialog.getByLabel('Tên hàng', { exact: true })).toHaveValue(sourceName);
   await expect(dialog.getByLabel('Mã SKU mới', { exact: true })).toHaveValue('');
   await expect(dialog.getByLabel('Mã vạch mới', { exact: true })).toHaveValue('');
-  await expect(dialog.getByLabel('Giá bán (₫)', { exact: true })).toHaveValue('95000');
+  await expect(dialog.getByLabel('Giá bán (₫)', { exact: true })).toHaveValue('95.000');
   await expect(dialog.getByRole('combobox', { name: 'Đơn vị cơ bản', exact: true })).toHaveValue(baseUnitId);
   await dialog.getByLabel('Tên hàng', { exact: true }).fill(copyName);
   await dialog.getByLabel('Mã SKU mới', { exact: true }).fill(copiedSku.toLowerCase());
@@ -841,7 +841,7 @@ test('HH23 sets up a six-bottle pack, receives two packs and locks the factor af
   await form.getByRole('combobox', { name: 'Chọn đơn vị quy đổi 1', exact: true }).selectOption({ label: box });
   await form.getByLabel('Hệ số 1', { exact: true }).fill('6');
   await form.getByRole('button', { name: 'Dùng giá gợi ý', exact: true }).click();
-  await expect(form.getByLabel('Giá bán quy đổi 1 (₫)', { exact: true })).toHaveValue('60000');
+  await expect(form.getByLabel('Giá bán quy đổi 1 (₫)', { exact: true })).toHaveValue('60.000');
   await form.getByLabel('Giá bán quy đổi 1 (₫)', { exact: true }).fill('55000');
   await form.getByRole('checkbox', { name: 'Bán trực tiếp đơn vị 1', exact: true }).uncheck();
   const saved = page.waitForResponse(r => r.url().endsWith('/api/v1/products') && r.request().method() === 'POST');

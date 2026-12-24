@@ -92,10 +92,12 @@ test('narrow purchase settings is read-only, does not call purchase APIs and omi
   const content = page.getByRole('article');
   await expect(content.getByRole('heading', { name: linkName, exact: true })).toBeVisible();
   await expect(content.getByText(/chỉ đọc/i)).toBeVisible();
-  await expect(content.getByRole('searchbox', { name: 'Tìm thiết lập' })).toBeVisible();
+  const search = page.getByRole('searchbox', { name: 'Tìm thiết lập' });
+  await expect(search).toBeVisible();
   await expect(content.locator('form, button, input:not([type="search"]), select, textarea, [role="switch"]')).toHaveCount(0);
-  await content.getByRole('searchbox').fill('mua hang');
-  await expect(content.getByRole('link', { name: 'Mua hàng', exact: true })).toBeVisible();
+  await search.fill('mua hang');
+  await expect(page.getByRole('navigation', { name: 'Kết quả tìm kiếm' }).getByRole('link', { name: 'Mua hàng', exact: true })).toBeVisible();
+  await expect(page.getByRole('navigation', { name: 'Thiết lập', exact: true })).toBeHidden();
   await expect(content.getByText(/chi phí nhập|đặt hàng nhập|mua dịch vụ/i)).toHaveCount(0);
   expect(await page.locator('html').evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
   expect(requests).toEqual([]);

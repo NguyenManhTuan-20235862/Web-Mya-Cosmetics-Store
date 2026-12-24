@@ -1,3 +1,4 @@
+import { MoneyInput } from '../../app/MoneyInput.js';
 import { formatVnd } from '../../shared/vnd-format.js';
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -125,8 +126,8 @@ function PriceRow({ item, listId, editable, hasFormula, reload, onNotice, onOper
     <td className="numeric" data-label="Giá chung (₫)">{item.commonPriceVnd === null ? 'Chưa có giá' : formatVnd(item.commonPriceVnd, '')}</td>
     <td className="price-items-own" data-label="Giá riêng (₫)">{!editable ? (member ? formatVnd(item.specialPriceVnd, '') : 'Chưa thuộc bảng')
       : member ? <form className="price-items-edit" onSubmit={event => { event.preventDefault(); void save(); }}>
-        <input aria-label={'Giá riêng ' + item.sku + ' · ' + item.unitName} inputMode="numeric" maxLength={12}
-          value={draft} disabled={saving || stale} onChange={event => setDraft(event.target.value)}
+        <MoneyInput aria-label={'Giá riêng ' + item.sku + ' · ' + item.unitName} maxDigits={12}
+          value={draft} disabled={saving || stale} onValueChange={setDraft}
           onKeyDown={event => { if (event.key === 'Escape') setDraft(item.specialPriceVnd?.toString() ?? ''); }} />
         <button type="submit" className="button secondary" disabled={!legal || Number(draft) === item.specialPriceVnd || saving || stale}>Lưu giá</button>
         <button type="button" className="button secondary" disabled={saving || stale} onClick={() => onOperation('formula')}>Công thức</button>

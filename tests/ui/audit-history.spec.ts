@@ -8,7 +8,9 @@ test('Admin audit navigates live list, opens one detail, filters and preserves c
  await page.route('**/api/v1/settings/audit?*',r=>{calls.push(r.request().url());return r.fulfill({json:{items:[{id,actorId:id,actor:'Admin',actorSnapshot:true,feature:'product',action:'product.update',at:'2026-12-22T17:00:00Z',entityId:id,details:{before:{price:'1000'},after:{price:'2000'}}},{id:id.replace(/1$/,'2'),actorId:id,actor:'Staff',actorSnapshot:true,feature:'product',action:'product.create',at:'2026-12-22T16:00:00Z',entityId:id,details:{code:'SP001'}}],total:2,page:1,pageSize:20,actors:[{id,name:'Admin',active:true}],actions:[{action:'product.update',feature:'product'}]}});});
  await page.goto('/settings/audit');await expect(page.getByRole('heading',{name:'Lịch sử thao tác'})).toBeVisible();
  await page.getByRole('button',{name:'Admin',exact:true}).click();await expect(page.getByText('1000 → 2000')).toBeVisible();
- await expect(page.getByText('Sửa hàng hóa · '+id)).toBeVisible();
+ await expect(page.getByText('Mã bản ghi: '+id)).toBeVisible();
+ await expect(page.getByRole('cell',{name:'Sửa hàng hóa',exact:true})).toBeVisible();await expect(page.getByRole('cell',{name:id,exact:true})).toHaveCount(0);
+ await expect(page.getByText(/snapshot/u)).toHaveCount(0);
  await page.getByRole('button',{name:'Staff',exact:true}).click();await expect(page.getByText('1000 → 2000')).toHaveCount(0);
  await page.getByRole('button',{name:'Lọc',exact:true}).click();await page.getByLabel('Tìm kiếm').fill('SP001');await page.getByRole('button',{name:'Áp dụng'}).click();
  await expect.poll(()=>calls.at(-1)).toContain('q=SP001');

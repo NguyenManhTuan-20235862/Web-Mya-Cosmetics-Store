@@ -3,7 +3,7 @@ import * as Dialog from '@radix-ui/react-dialog';
 import { useBlocker } from 'react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '@mya/api-client';
-import { SettingsSearch, SettingsSidebar } from '../attributes/SettingsSidebar.js';
+import { SettingsSidebar } from '../attributes/SettingsSidebar.js';
 import '../attributes/goods-settings.css';
 import { StoreLogoEditor } from './StoreLogoEditor.js';
 import './store-profile.css';
@@ -217,7 +217,6 @@ export function StoreProfileSettings({ accountId }: { accountId: string }) {
         <p>Thiết lập / Cửa hàng</p>
         <h1>Thông tin cửa hàng</h1>
       </header>
-      <SettingsSearch />
       {!data && (profile.isPending ? <p role="status">Đang tải hồ sơ…</p> : <p role="alert">{profile.error?.message}{' '}
         <button type="button" className="button secondary" onClick={() => void profile.refetch()}>Thử lại</button>
       </p>)}

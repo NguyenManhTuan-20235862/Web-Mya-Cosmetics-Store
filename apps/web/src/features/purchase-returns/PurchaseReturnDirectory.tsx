@@ -21,7 +21,7 @@ function Status({ status }: { status: ReturnStatus }) {
 }
 const columnClass = (column: ReturnColumn) => column === 'totalMinor' ? 'numeric'
   : ['code', 'receiptCode', 'createdAt', 'completedAt'].includes(column) ? 'work-code'
-  : ['supplier', 'note'].includes(column) ? 'work-text' : undefined;
+  : ['supplier', 'note'].includes(column) ? 'work-text work-wide' : undefined;
 function value(row: ReturnRow, column: ReturnColumn) {
   switch (column) {
     case 'status': return <Status status={row.status} />;
@@ -203,7 +203,7 @@ export function PurchaseReturnDirectory(access: ReturnAccess) {
         {prefs.isSuccess && <ReturnColumnEditor columns={columns} admin={access.admin} onSaved={saved => client.setQueryData(columnKey(access), saved)} />}
         {prefs.isError && <button className="button secondary" type="button" onClick={() => void prefs.refetch()}>Tải lại cấu hình cột</button>}
         {access.admin && <PurchaseSettingsLink />}
-        {access.canCreate && <Link className="button" to={newPurchaseReturnPath}><ListToolbarIcon name="plus" /> Lập phiếu trả hàng nhập</Link>}
+        {access.canCreate && <Link className="button" to={newPurchaseReturnPath}><ListToolbarIcon name="plus" /> Lập phiếu trả</Link>}
       </div>
     </header>
     {open && !rows.some(row => row.id === open) && !typing && <div className="work-external">

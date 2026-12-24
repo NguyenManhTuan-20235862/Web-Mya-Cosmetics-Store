@@ -55,7 +55,7 @@ export function TableExport({ title, description, prefix, success, request, disa
       if (value) { download.reset(); setSaved(''); }
       setOpen(value);
     }}>
-      <Dialog.Trigger asChild><button type="button" className="button secondary" disabled={disabled}><ListToolbarIcon name="export" /> Xuất file</button></Dialog.Trigger>
+      <Dialog.Trigger asChild><button type="button" className="button secondary work-export" disabled={disabled}><ListToolbarIcon name="export" /> <span>Xuất file</span></button></Dialog.Trigger>
       <Dialog.Portal>
         <Dialog.Overlay className="dialog-overlay" />
         <Dialog.Content className="dialog-content">

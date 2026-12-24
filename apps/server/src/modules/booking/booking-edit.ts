@@ -55,7 +55,7 @@ export async function editBooking(db: Kysely<Schema>, actorId: string, id: strin
     const rulesChanged=Boolean(input.documentDiscount&&changedRule(input.documentDiscount,booking.pricing_snapshot?.documentDiscount))
       ||input.lines.some(line=>line.discount&&changedRule(line.discount,booking.pricing_snapshot?.lines.find(row=>row.lineId===line.productId)?.discount));
     if ((changes.length||priceChanged||rulesChanged) && availableDepositAmount(await bookingDeposits(trx,id))>0n) {
-      throw new Problem(409,'BOOKING_HAS_DEPOSIT','Hoàn tiền cọc trước khi sửa số lượng hoặc giảm giá của phiếu thử.');
+      throw new Problem(409,'BOOKING_HAS_DEPOSIT','Hoàn tiền cọc trước khi sửa số lượng hoặc giảm giá của phiếu.');
     }
     for (const line of changes) {
       const quantity = quantities.get(line.product_id)!;

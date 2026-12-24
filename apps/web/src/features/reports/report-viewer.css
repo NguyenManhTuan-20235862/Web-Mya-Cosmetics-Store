@@ -7,6 +7,8 @@
 .report-tools :is(input, select) { min-inline-size: 0; max-inline-size: 100%; min-block-size: var(--mya-size-control); padding: var(--mya-space-1) var(--mya-space-2); border: 1px solid var(--mya-color-control-border); border-radius: var(--mya-radius-control); background: var(--mya-color-surface); font: inherit; }
 .report-tools input[type="number"] { inline-size: 5rem; }
 .report-tools .button { gap: var(--mya-space-2); }
+.report-bar { flex: none; display: flex; flex-wrap: wrap; justify-content: space-between; border-block-end: 1px solid var(--mya-color-border); }
+.report-bar > .report-tools { flex: 0 1 auto; border-block-end: 0; }
 .report-views { display: flex; margin-inline-end: auto; }
 .work-bar > .report-views { margin-inline-end: 0; }
 .report-views > .button[aria-pressed="true"] { position: relative; border-color: var(--mya-color-primary); background: var(--mya-color-selected); color: var(--mya-color-primary); }
@@ -37,5 +39,12 @@
   .report-table-scroll { flex: none; }
 }
 @media (width < 48rem) {
+  /* Điện thoại đã có chụm để phóng to; bỏ cụm này để số liệu lên sớm hơn. */
+  .report-zoom { display: none; }
+  .report-bar > .report-tools { flex: 1 1 100%; }
+  .report-bar > .report-tools:not(.report-find) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .report-bar > .report-tools > :not(.button, label) { grid-column: 1 / -1; }
+  .report-bar > .report-find { flex-wrap: nowrap; align-items: end; padding-block-start: 0; }
+  .report-find > label { flex: 1; display: grid; gap: var(--mya-space-1); }
   .report-table-scroll .work-table[data-cards] > tbody > tr > .work-text { grid-column: 1 / -1; }
 }

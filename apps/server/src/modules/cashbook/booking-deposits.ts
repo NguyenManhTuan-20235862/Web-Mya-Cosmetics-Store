@@ -43,7 +43,7 @@ async function lockBooking(trx:CashTrx,id:string,version:number) {
     customer_id as "customerId" from bookings where id=${id} for update`.execute(trx);
   if(!row)throw new Problem(404,'BOOKING_NOT_FOUND','Không tìm thấy phiếu đặt.');
   if(row.version!==version)throw new Problem(409,'BOOKING_VERSION_CONFLICT','Phiếu đã thay đổi. Hãy tải lại.');
-  if(row.status!=='OPEN'||!row.allowed)throw new Problem(409,'BOOKING_DEPOSIT_SCOPE','Chỉ phiếu thủ công đang mở mới dùng cọc thử.');
+  if(row.status!=='OPEN'||!row.allowed)throw new Problem(409,'BOOKING_DEPOSIT_SCOPE','Chỉ phiếu thủ công đang mở mới nhận được cọc.');
   return row;
 }
 async function amountDue(trx:CashTrx,id:string) {
@@ -64,7 +64,7 @@ async function postDeposit(trx:CashTrx,actor:string,bookingId:string,fund:Fund,a
 export function receiveBookingDeposit(db:Kysely<Schema>,actor:string,bookingId:string,input:z.infer<typeof receiveDepositInput>) {
   return cashOperation(db,actor,'booking.deposit',input.requestId,{bookingId,...input},async trx=>{
     const booking=await lockBooking(trx,bookingId,input.expectedVersion);
-    if (!booking.customerId) throw new Problem(409,'BOOKING_DEPOSIT_CUSTOMER','Chọn hồ sơ khách trước khi nhận cọc thử.');
+    if (!booking.customerId) throw new Problem(409,'BOOKING_DEPOSIT_CUSTOMER','Chọn hồ sơ khách trước khi nhận cọc.');
     const amount=BigInt(input.amountVnd);
     const previous=await bookingDeposits(trx,bookingId);
     if (previous.some(r=>BigInt(r.availableVnd)>0n && r.accountId!==input.accountId)) {
@@ -73,7 +73,7 @@ export function receiveBookingDeposit(db:Kysely<Schema>,actor:string,bookingId:s
     if(availableDepositAmount(previous)+amount>await amountDue(trx,bookingId))
       throw new Problem(409,'BOOKING_DEPOSIT_EXCESS','Tiền cọc vượt tổng giá đã lưu trên phiếu.');
     const fund=(await lockCashFunds(trx,[input.accountId])).get(input.accountId)!;
-    if(fund.kind!=='CASH')throw new Problem(409,'BOOKING_CASH_ONLY','Cọc thử chỉ hỗ trợ tiền mặt.');
+    if(fund.kind!=='CASH')throw new Problem(409,'BOOKING_CASH_ONLY','Tiền cọc chỉ nhận bằng tiền mặt.');
     const row=await postDeposit(trx,actor,bookingId,fund,amount,input.note,new Date());
     await sql`update bookings set version=version+1 where id=${bookingId}`.execute(trx);
     await auditCash(trx,actor,'cashbook.booking.deposit',bookingId,row);

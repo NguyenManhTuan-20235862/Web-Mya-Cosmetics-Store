@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, type components } from '@mya/api-client';
 
+import { MoneyInput } from '../../app/MoneyInput.js';
 import { SupplierEditor } from '../suppliers/SupplierEditor.js';
 import { supplierKeys, supplierResult, type Supplier } from '../suppliers/supplier-directory.js';
 
@@ -160,8 +161,8 @@ export function ReceiptDraftForm({ accountId, canSelectSupplier, canCreateSuppli
             </label>
             <label className="field">
               Đơn giá {index + 1} (₫)
-              <input inputMode="numeric" pattern="[0-9]{1,12}" required value={line.unitPriceMinor}
-                onChange={e => changeLine(line.key, { unitPriceMinor: e.target.value })} />
+              <MoneyInput maxDigits={12} required value={line.unitPriceMinor}
+                onValueChange={unitPriceMinor => changeLine(line.key, { unitPriceMinor })} />
             </label>
             {lines.length > 1 && (
               <button type="button" className="button secondary"

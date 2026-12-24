@@ -43,8 +43,8 @@ test('currency settings on mobile is read-only and does not request a configurat
   await expect(content.getByText('1.234.567', { exact: true })).toBeVisible();
   await expect(content.getByText('1.234,56789 ₫', { exact: true })).toBeVisible();
   await expect(content.locator('form, button, input:not([type="search"]), select, textarea, [role="switch"]')).toHaveCount(0);
-  await content.getByRole('searchbox').fill('ty gia');
-  await expect(content.getByText('Không có kết quả.')).toBeVisible();
+  await page.getByRole('searchbox', { name: 'Tìm thiết lập' }).fill('ty gia');
+  await expect(page.getByText('Không có kết quả.')).toBeVisible();
   expect(await page.locator('html').evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
   expect(requests).toEqual([]);
 });

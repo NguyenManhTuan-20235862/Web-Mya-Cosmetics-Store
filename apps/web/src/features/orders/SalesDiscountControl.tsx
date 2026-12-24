@@ -1,4 +1,5 @@
 import {type ChangeEvent} from 'react';
+import {MoneyInput} from '../../app/MoneyInput.js';
 
 export type DiscountRule={kind:'AMOUNT'|'PERCENT';value:string};
 export const noDiscount:DiscountRule={kind:'AMOUNT',value:'0'};
@@ -35,9 +36,10 @@ export function returnedValue(netVnd:string,sold:number,remaining:number,quantit
 export function DiscountControl({label,text=label,rule,disabled=false,onChange}:{label:string;text?:string;rule:DiscountRule;disabled?:boolean;onChange:(rule:DiscountRule)=>void}) {
   function edit(e:ChangeEvent<HTMLInputElement>) {
     const value=e.target.value;
-    if((rule.kind==='AMOUNT'?/^\d{0,18}$/u:/^\d{0,3}(?:\.\d{0,6})?$/u).test(value))onChange({...rule,value});
+    if(/^\d{0,3}(?:\.\d{0,6})?$/u.test(value))onChange({...rule,value});
   }
   return <span className="discount-control"><label>{text} <select disabled={disabled} aria-label={label+' - lo\u1ea1i'} value={rule.kind} onChange={e=>onChange({kind:e.target.value as DiscountRule['kind'],value:'0'})}>
     <option value="AMOUNT">VND</option><option value="PERCENT">%</option></select></label>{' '}
-    <input disabled={disabled} aria-label={label+' - gi\u00e1 tr\u1ecb'} inputMode="decimal" value={rule.value} onChange={edit}/></span>;
+    {rule.kind==='AMOUNT'?<MoneyInput disabled={disabled} aria-label={label+' - giá trị'} value={rule.value} onValueChange={value=>onChange({...rule,value})}/>
+    :<input disabled={disabled} aria-label={label+' - giá trị'} inputMode="decimal" value={rule.value} onChange={edit}/>}</span>;
 }

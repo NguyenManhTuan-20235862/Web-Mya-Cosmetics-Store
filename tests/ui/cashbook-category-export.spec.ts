@@ -7,8 +7,8 @@ test('cashbook selection survives paging, exports only chosen vouchers and clear
  let request:unknown;
  await page.route('**/api/v1/cashbook/vouchers/export',r=>{request=r.request().postDataJSON();return r.fulfill({contentType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',body:'fixture'});});
  await page.goto('/cashbook');
- await page.getByText('Ghi thu, chi hoặc chuyển quỹ thử',{exact:true}).click();
- const form=page.locator('details').filter({hasText:'Ghi thu, chi hoặc chuyển quỹ thử'});
+ await page.getByText('Ghi thu, chi hoặc chuyển quỹ',{exact:true}).click();
+ const form=page.locator('details').filter({hasText:'Ghi thu, chi hoặc chuyển quỹ'});
  const category=form.getByRole('combobox',{name:'Loại thu chi'});
  await expect(category).toHaveValue('');
  expect(await category.evaluate((el:HTMLSelectElement)=>el.validity.valueMissing)).toBe(true);

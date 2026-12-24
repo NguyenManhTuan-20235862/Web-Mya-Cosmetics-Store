@@ -69,7 +69,7 @@ test('creates a selected supplier without clearing the current receipt draft', a
   await expect(page.getByLabel('Nhà cung cấp', { exact: true })).toHaveValue(added.name);
   await expect(page.getByLabel('Ghi chú', { exact: true })).toHaveValue('Bản nháp cần giữ');
   await expect(page.getByLabel('Số lượng 1')).toHaveValue('7');
-  await expect(page.getByLabel('Đơn giá 1 (₫)')).toHaveValue('2800');
+  await expect(page.getByLabel('Đơn giá 1 (₫)')).toHaveValue('2.800');
   const post = page.waitForRequest(request => request.method() === 'POST' && request.url().endsWith('/purchase-receipts'));
   await page.getByRole('button', { name: 'Lưu tạm' }).click();
   expect((await post).postDataJSON()).toEqual({ supplierId: added.id, note: 'Bản nháp cần giữ',

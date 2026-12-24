@@ -107,7 +107,7 @@ function ReceiptDetails({ id, sectionId, access, listSearch, refresh }: {
 const codeColumns: ReceiptColumn[] = ['code', 'createdAt', 'completedAt', 'supplierCode'];
 const columnClass = (column: ReceiptColumn) => column === 'totalMinor' || column === 'itemCount' ? 'numeric'
   : codeColumns.includes(column) ? 'work-code'
-  : ['supplier', 'note'].includes(column) ? 'work-text' : undefined;
+  : ['supplier', 'note'].includes(column) ? 'work-text work-wide' : undefined;
 
 function cell(row: ReceiptRow, column: ReceiptColumn) {
   switch (column) {

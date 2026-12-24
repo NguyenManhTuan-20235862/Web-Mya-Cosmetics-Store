@@ -32,7 +32,7 @@ test('adds one member from common price, filters, and saves zero instead of blan
   const items = page.getByRole('region', { name: 'Mặt hàng bảng Ưu đãi' });
   await items.getByRole('button', { name: 'Thêm theo giá chung' }).click();
   const amount = items.getByRole('textbox', { name: 'Giá riêng A-1 · Chai' });
-  await expect(amount).toHaveValue('15000');
+  await expect(amount).toHaveValue('15.000');
   await items.getByLabel('Thành viên').selectOption('member');
   await items.getByRole('searchbox', { name: 'SKU hoặc tên hàng' }).fill('A-1');
   await items.getByRole('button', { name: 'Lọc mặt hàng' }).click();
@@ -79,11 +79,11 @@ test('keeps another unit draft through a failed refresh and clears the old succe
   await bottle.press('Enter');
   await expect(retry).toBeVisible();
   await expect(success).toBeVisible();
-  await expect(box).toHaveValue('17500');
+  await expect(box).toHaveValue('17.500');
   await retry.click();
   await expect(bottle).toBeEnabled();
   await expect(bottle).toHaveValue('0');
-  await expect(box).toHaveValue('17500');
+  await expect(box).toHaveValue('17.500');
   await bottle.fill('9999');
   await bottle.press('Enter');
   await expect(page.getByText('Giá đã thay đổi.')).toBeVisible();
@@ -91,8 +91,8 @@ test('keeps another unit draft through a failed refresh and clears the old succe
   failRefresh = true;
   await page.getByRole('button', { name: 'Tải lại giá' }).click();
   await expect(retry).toBeVisible();
-  await expect(bottle).toHaveValue('9999');
-  await expect(box).toHaveValue('17500');
+  await expect(bottle).toHaveValue('9.999');
+  await expect(box).toHaveValue('17.500');
   expect(writes).toBe(2);
 });
 
@@ -137,7 +137,7 @@ test('previews all matching pages, confirms deliberately, and requires a new pre
   await expect(dialog.getByRole('button',{name:'Xác nhận áp dụng'})).toBeEnabled();
   await dialog.getByRole('button',{name:'Xác nhận áp dụng'}).click();
   await expect(dialog).toHaveCount(0);
-  await expect(page.getByLabel('Giá riêng A-1 · Chai')).toHaveValue('16500');
+  await expect(page.getByLabel('Giá riêng A-1 · Chai')).toHaveValue('16.500');
   expect(applyCount).toBe(2);
 });
 

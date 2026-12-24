@@ -69,7 +69,7 @@ test('retains row edits, exclusions and attribute values after regeneration and 
     await expect(dialog.getByRole('alert')).toHaveText(message);
     await expect(firstSku).toHaveValue('son-01');
     await expect(firstBarcode).toHaveValue('Box01');
-    await expect(firstPrice).toHaveValue('45000');
+    await expect(firstPrice).toHaveValue('45.000');
     await expect(firstUnit).toHaveValue(box.id);
     await expect(dialog.getByLabel('Tên hàng', { exact: true })).toHaveValue('Son tint');
     await expect(dialog.getByLabel('Giá trị Dung tích')).toHaveValue('100 ml\n 30  ml \n50 ml');

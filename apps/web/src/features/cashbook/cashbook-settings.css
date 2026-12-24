@@ -2,3 +2,9 @@
 .cash-settings-actions { display: flex; flex-wrap: wrap; gap: var(--mya-space-2); }
 .cash-settings-done { margin-block-start: var(--mya-space-3); padding: var(--mya-space-2) var(--mya-space-3); border-radius: var(--mya-radius-control); background: var(--mya-color-posted-surface); color: var(--mya-color-posted-text); }
 .goods-settings-layout .work-inset .work-table:not([data-cards]) { min-inline-size: 32rem; }
+.goods-settings-layout .cash-fund-edit { text-decoration: none; }
+.cash-fund-edit:hover { text-decoration: underline; }
+@media (width < 48rem) {
+  .goods-settings-layout .work-table[data-cards] > tbody > tr > .work-text { grid-column: 1 / -1; }
+  .cash-fund-edit { min-block-size: var(--mya-size-action-prominent); }
+}

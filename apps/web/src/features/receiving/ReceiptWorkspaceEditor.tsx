@@ -1,3 +1,4 @@
+import { MoneyInput } from '../../app/MoneyInput.js';
 import { ReceiptImport, sameReceiptImportUnit, type ReceiptImportChoice } from './ReceiptImport.js';
 import type { ReceiptImportItem } from './receipt-xlsx.js';
 import { formatVndDecimal } from '../../shared/vnd-format.js';
@@ -27,6 +28,11 @@ type Line = {
 type EditDraft = ReturnType<typeof initial>;
 type Save = { body: DraftInput; requestId: string; complete: boolean };
 const precision = 1_000_000n;
+/** Giảm theo tiền thì có dấu chấm phân nhóm; giảm theo % là số thường. */
+function DiscountInput({ label, type, value, onChange }: { label: string; type: Discount; value: string; onChange: (value: string) => void }) {
+  return type === 'AMOUNT' ? <MoneyInput aria-label={label} maxDigits={12} decimals={6} value={value} onValueChange={onChange} />
+    : <input aria-label={label} inputMode="decimal" maxLength={19} value={value} onChange={event => onChange(event.target.value)} />;
+}
 const legalAmount = /^\d{1,12}(?:[.,]\d{1,6})?$/u;
 const amount = (value: string) => value.trim().replace(',', '.');
 function exact(value: string) {
@@ -341,11 +347,11 @@ function Editor({ access, record, copy, fromList }: { access: ReceiptAccess; rec
               <td className="receipt-entry-unit">{line.unitName ?? 'Đơn vị cơ bản'}</td>
               <td className="numeric" data-label="Số lượng"><input className="receipt-entry-quantity" aria-label={'Số lượng ' + (index + 1)} inputMode="numeric" value={line.quantity}
                 onChange={event => changeLine(line.key, { quantity: event.target.value })} /></td>
-              <td className="numeric" data-label="Đơn giá"><input className="receipt-entry-price" aria-label={'Đơn giá ' + (index + 1) + ' (₫)'} inputMode="decimal" value={line.price} maxLength={19}
-                placeholder="Chưa nhập" onChange={event => changeLine(line.key, { price: event.target.value })} /></td>
+              <td className="numeric" data-label="Đơn giá"><MoneyInput className="receipt-entry-price" aria-label={'Đơn giá ' + (index + 1) + ' (₫)'} maxDigits={12} decimals={6} value={line.price}
+                placeholder="Chưa nhập" onValueChange={price => changeLine(line.key, { price })} /></td>
               <td className="numeric" data-label="Giảm giá"><div className="receipt-entry-discount">
-                <input aria-label={'Giảm dòng ' + (index + 1)} inputMode="decimal" value={line.discountValue} maxLength={19}
-                  onChange={event => changeLine(line.key, { discountValue: event.target.value })} />
+                <DiscountInput label={'Giảm dòng ' + (index + 1)} type={line.discountType} value={line.discountValue}
+                  onChange={discountValue => changeLine(line.key, { discountValue })} />
                 <select aria-label={'Loại giảm dòng ' + (index + 1)} value={line.discountType}
                   onChange={event => changeLine(line.key, { discountType: event.target.value as Discount })}>
                   <option value="AMOUNT">VND</option><option value="PERCENT">%</option>
@@ -406,16 +412,16 @@ function Editor({ access, record, copy, fromList }: { access: ReceiptAccess; rec
           <dl className="receipt-entry-money"><div><dt>Tiền hàng</dt><dd>{receiptMoney(total?.toString())}</dd></div></dl>
           <div className="receipt-entry-money"><span id="receipt-entry-discount">Giảm giá</span>
             <div className="receipt-entry-discount" role="group" aria-labelledby="receipt-entry-discount">
-              <input aria-label="Giảm toàn phiếu" inputMode="decimal" maxLength={19} value={draft.discountValue}
-                onChange={event => setDraft(current => ({ ...current, discountValue: event.target.value }))} />
+              <DiscountInput label="Giảm toàn phiếu" type={draft.discountType} value={draft.discountValue}
+                onChange={discountValue => setDraft(current => ({ ...current, discountValue }))} />
               <select aria-label="Loại giảm toàn phiếu" value={draft.discountType}
                 onChange={event => setDraft(current => ({ ...current, discountType: event.target.value as Discount }))}>
                 <option value="AMOUNT">VND</option><option value="PERCENT">%</option>
               </select></div></div>
           {access.canComplete && <>
             <label className="receipt-entry-money"><span>Tiền trả NCC</span>
-              <input className="receipt-entry-paid" inputMode="numeric" maxLength={18} value={paid} aria-invalid={finalTotal !== undefined && !validPaid || undefined}
-                onChange={event => setPaid(event.target.value)} /></label>
+              <MoneyInput className="receipt-entry-paid" value={paid} aria-invalid={finalTotal !== undefined && !validPaid || undefined}
+                onValueChange={setPaid} /></label>
             <dl className="receipt-entry-money"><div><dt>Tính vào công nợ</dt>
               <dd>{receiptMoney(validPaid ? (finalTotal! - BigInt(paidVnd)).toString() : undefined)}</dd></div></dl>
           </>}

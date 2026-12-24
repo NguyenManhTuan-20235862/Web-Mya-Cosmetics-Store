@@ -70,10 +70,12 @@ export function WorkListNotices({ list, itemLabel }: { list: WorkList; itemLabel
 }
 
 /** Bảng danh sách theo cột đã lưu. Dưới 48rem mỗi dòng thành một thẻ có nhãn cột nên không phải vuốt ngang. */
-export function WorkTable<Item extends Row>({ list, defs, rows, selectable, opened, onOpen, detail, totals, totalLabel = 'Tổng theo bộ lọc' }: {
+export function WorkTable<Item extends Row>({ list, defs, rows, selectable, opened, onOpen, detail, totals, totalLabel = 'Tổng theo bộ lọc', lead }: {
   list: WorkList; defs: WorkColumnMap<Item>; rows: readonly Item[]; selectable: boolean;
   opened: string | undefined; onOpen: (id: string | undefined) => void; detail: (row: Item) => ReactNode;
   totals?: Partial<Record<string, string>> | undefined; totalLabel?: ReactNode;
+  /** Cột làm tiêu đề thẻ trên điện thoại, ví dụ tên người; bỏ trống thì lấy mã. */
+  lead?: string;
 }) {
   const section = useId();
   const { columns, ids } = list;
@@ -109,7 +111,7 @@ export function WorkTable<Item extends Row>({ list, defs, rows, selectable, open
           {columns.map(column => column === toggle ? <th key={column} scope="row" className={classOf(column)}>
             <button type="button" className="work-row-button" aria-expanded={open} aria-controls={open ? section + row.id : undefined}
               aria-label={column === 'code' ? undefined : 'Xem ' + row.code} onClick={() => onOpen(open ? undefined : row.id)}>{defs[column]!.cell(row)}</button>
-          </th> : <td key={column} className={classOf(column)} data-label={defs[column]!.label}>{defs[column]!.cell(row)}</td>)}
+          </th> : <td key={column} className={column === lead ? classOf(column) + ' work-lead' : classOf(column)} data-label={defs[column]!.label}>{defs[column]!.cell(row)}</td>)}
         </tr>
         {open && <tr><td colSpan={columns.length + leading} className="work-detail-cell" id={section + row.id}>{detail(row)}</td></tr>}
       </Fragment>;

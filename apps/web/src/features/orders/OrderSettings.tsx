@@ -1,5 +1,5 @@
 import { Link } from 'react-router';
-import { SettingsSearch, SettingsSidebar } from '../attributes/SettingsSidebar.js';
+import { SettingsSidebar } from '../attributes/SettingsSidebar.js';
 import '../attributes/goods-settings.css';
 
 export const orderSettingsPath = '/settings/orders';
@@ -10,7 +10,6 @@ export function OrderSettings({canAccessBookings=false}:{canAccessBookings?:bool
     <SettingsSidebar label="Thiết lập" /><article>
       <header className="page-heading"><p>Thiết lập / Đơn hàng</p><h1>Thiết lập Đơn hàng</h1>
         <p>Các quy tắc đang áp dụng, chỉ để xem.</p></header>
-      <SettingsSearch />
       <section aria-labelledby="order-stock">
         <h2 id="order-stock">Phiếu đặt và tồn kho</h2>
         <p>Phiếu đặt theo dõi nhu cầu, không giữ hàng, không trừ tồn hay đổi giá vốn. Có thể đặt vượt số hiện có.</p>

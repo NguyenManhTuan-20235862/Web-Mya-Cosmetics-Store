@@ -3,3 +3,12 @@
 .goods-settings-layout > .audit-history > .page-heading { margin-block-end: 0; }
 .audit-history .work-inset { container-type: inline-size; }
 @media (width >= 48rem) { .audit-history .work-inset > .work-table { min-inline-size: 48rem; } }
+.audit-tools { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--mya-space-2); }
+.audit-columns > summary { inline-size: fit-content; list-style: none; }
+.audit-columns > summary::-webkit-details-marker { display: none; }
+.audit-columns[open] { display: flex; flex-wrap: wrap; align-items: center; gap: var(--mya-space-2) var(--mya-space-4); }
+.audit-filters { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(13rem, 100%), 1fr)); align-items: end; gap: var(--mya-space-3); padding: var(--mya-space-3); border: 1px solid var(--mya-color-border); border-radius: var(--mya-radius-control); }
+.audit-filters > .work-filter-actions { grid-column: 1 / -1; max-inline-size: 16rem; }
+.audit-history .work-detail > h2 { font-size: 1rem; font-weight: 600; }
+@media (width < 48rem) { .audit-history .work-table[data-cards] > tbody > tr > td[data-label="Chi tiết"] { grid-column: 1 / -1; } }
+.audit-history .work-table td[data-label="Chi tiết"] { white-space: normal; }

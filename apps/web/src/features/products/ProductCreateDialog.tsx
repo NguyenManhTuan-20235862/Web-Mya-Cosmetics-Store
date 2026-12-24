@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactElement } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { api, type components } from '@mya/api-client';
+import { MoneyInput } from '../../app/MoneyInput.js';
 import { UnitSelect } from '../units/UnitSelect.js';
 import { unitsKey } from '../units/unit-catalog.js';
 import { infoChanges, infoDraft, ProductInfoFields } from './ProductInfoFields.js';
@@ -256,8 +257,8 @@ export function ProductCreateDialog({ catalog, onCreated, canManageUnits, canSee
               {canSeeSuppliers && !catalog.previewFacets && <ProductSupplierFields selected={suppliers} onChange={setSuppliers} />}
               <UnitSelect loadUnits={catalog.units} value={baseUnitId} onChange={id => { setBaseUnitId(id); setUnitDraft({}); setPriceDraft([]); }} canManage={canManageUnits} />
               {!catalog.previewFacets && !isGroup && <>
-                {canEditPrice && canSeeSalePrice && <label className="field">Giá bán cơ bản (₫)<input inputMode="numeric" maxLength={12}
-                  value={salePrice} onChange={event => setSalePrice(event.target.value)} /></label>}
+                {canEditPrice && canSeeSalePrice && <label className="field">Giá bán cơ bản (₫)<MoneyInput maxDigits={12}
+                  value={salePrice} onValueChange={setSalePrice} /></label>}
                 <UnitSetupEditor key={baseUnitId || 'no-base'} baseUnitId={baseUnitId} basePrice={salePrice}
                   canEditPrice={canEditPrice} canSeePrice={canSeeSalePrice} onChange={setUnitDraft} />
                 {canEditPrice && canSeeSalePrice && <PriceListPicker baseUnitId={baseUnitId} unitSetup={unitDraft.setup}

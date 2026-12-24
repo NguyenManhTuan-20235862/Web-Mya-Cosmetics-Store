@@ -1,5 +1,5 @@
 import {printSettingsPath} from '../print-settings/print-settings-path.js';
-import { useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { getWorkspaceAccess, useSession } from '../../app/session.js';
 import { Link, NavLink } from 'react-router';
 import { customerSettingsPath } from '../customers/customer-settings-path.js';
@@ -44,16 +44,24 @@ export function SettingsSearch({ label = 'Tìm thiết lập', extra = [] }: {
   const query = normalize(search);
   const matches = [...pages, ...extra].filter(item => normalize(item.name).includes(query));
   return <>
-    <label className="field">{label}<input type="search" value={search} onChange={e => setSearch(e.target.value)} /></label>
-    {query && <nav aria-label="Kết quả tìm kiếm">{matches.length ? matches.map(item => item.href.startsWith('#')
+    <label className="field settings-search"><span className="sr-only">{label}</span><input type="search" placeholder={label} value={search} onChange={e => setSearch(e.target.value)} /></label>
+    {query && <nav className="settings-results" aria-label="Kết quả tìm kiếm">{matches.length ? matches.map(item => item.href.startsWith('#')
       ? <a key={item.name} href={item.href}>{item.name}</a>
       : <Link key={item.href} to={item.href}>{item.name}</Link>) : <p>Không có kết quả.</p>}</nav>}
   </>;
 }
 
-export function SettingsSidebar({ label }: { label: string }) {
+/** Menu trái của mọi trang Thiết lập. Đang tìm thì kết quả thay chỗ danh sách trang. */
+export function SettingsSidebar({ label, search = <SettingsSearch /> }: { label: string; search?: ReactNode }) {
   const pages = usePages();
-  return <aside><nav aria-label={label}>
+  const list = useRef<HTMLElement>(null);
+  const count = pages.length;
+  // Màn hẹp xếp menu thành một hàng cuộn ngang: cuộn sẵn tới trang đang mở.
+  useEffect(() => {
+    const nav = list.current, current = nav?.querySelector<HTMLElement>('[aria-current]');
+    if (nav && current) nav.scrollLeft += current.getBoundingClientRect().left - nav.getBoundingClientRect().left - (nav.clientWidth - current.clientWidth) / 2;
+  }, [count]);
+  return <aside>{search}<nav ref={list} className="settings-pages" aria-label={label}>
     {pages.map(page => <NavLink key={page.href} to={page.href} end>{page.name}</NavLink>)}
   </nav></aside>;
 }

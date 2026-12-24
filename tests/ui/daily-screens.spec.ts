@@ -96,6 +96,7 @@ test('POS thu gọn ghi chú và giảm giá, đóng lại vẫn thấy nội du
   await toggle.click();
   await page.getByLabel('Ghi chú dòng SP3').fill('Gói quà');
   await page.getByLabel('Giảm giá dòng SP3 - giá trị').fill('50000');
+  await expect(page.getByLabel('Giảm giá dòng SP3 - giá trị')).toHaveValue('50.000');
   await toggle.click();
   await expect(toggle).toHaveAttribute('aria-expanded', 'false');
   await expect(page.getByText(/Gói quà · Giảm 50\.000/)).toBeVisible();
@@ -116,4 +117,77 @@ test('Tổng quan nêu hàng cần xử lý trước biểu đồ, ghi rõ tăng
   await expect(page.getByRole('button', { name: /^24\/12/ })).toBeInViewport({ ratio: 0.9 });
   await expect(page.getByText(/dữ liệu thử|giao hàng thử/i)).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+});
+
+test('Bán giao hàng và Sổ quỹ: ô tiền có dấu chấm, chỉ gửi chữ số và không còn chữ thử', async ({ page }) => {
+  await mock(page, { 'cashbook/accounts': { accounts: [{ id: id(90), name: 'Quỹ quầy', kind: 'CASH', active: true, warehouseId: id(1), isDefault: true }], banks: [], warehouses: [] },
+    'cashbook/categories': { items: [{ id: id(91), name: 'Thu khác', direction: 'receipt', active: true, manual: true }] },
+    'cashbook/vouchers': { items: [], total: 0, page: 1, pageSize: 20, funds: [{ id: id(90), name: 'Quỹ quầy', kind: 'CASH', active: true }], totals: { openingVnd: '0', receivedVnd: '0', paidVnd: '0', balanceVnd: '0' } } });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/orders/pos');
+  await page.getByRole('button', { name: 'Bán giao hàng', exact: true }).click();
+  const shipping = page.getByLabel('Phí giao hàng', { exact: true });
+  await shipping.fill('30000');
+  await expect(shipping).toHaveValue('30.000');
+  await page.getByLabel('Đã nhận tiền trước khi giao').check();
+  const transfer = page.getByLabel('Chuyển khoản', { exact: true });
+  await transfer.fill('1250000');
+  await expect(transfer).toHaveValue('1.250.000');
+
+  const sent: unknown[] = [];
+  await page.route('**/api/v1/cashbook/vouchers', route => {
+    if (route.request().method() !== 'POST') return route.fallback();
+    sent.push(route.request().postDataJSON());
+    return route.fulfill({ json: { code: 'PT000001' } });
+  });
+  await page.goto('/cashbook');
+  await page.getByText('Ghi thu, chi hoặc chuyển quỹ', { exact: true }).click();
+  const form = page.locator('details').filter({ hasText: 'Ghi thu, chi hoặc chuyển quỹ' });
+  await form.getByRole('combobox', { name: 'Loại thu chi' }).selectOption('Thu khác');
+  await form.getByRole('combobox', { name: 'Quỹ', exact: true }).selectOption('Quỹ quầy');
+  await form.getByLabel('Người nộp/nhận').fill('Lan');
+  const amount = page.getByLabel('Số tiền (₫)');
+  await amount.fill('1500000');
+  await expect(amount).toHaveValue('1.500.000');
+  await form.getByRole('textbox', { name: 'Diễn giải' }).fill('Thu thêm');
+  await page.getByLabel('Xác nhận khoản tiền đã thực hiện').check();
+  await page.getByRole('button', { name: 'Ghi phiếu' }).click();
+  await expect(page.getByText('Đã ghi PT000001')).toBeVisible();
+  expect(sent).toHaveLength(1);
+  expect(sent[0]).toMatchObject({ amountVnd: '1500000', direction: 'receipt' });
+  await expect(page.getByText(/quỹ thử|dữ liệu thử/i)).toHaveCount(0);
+});
+
+test('Danh sách trên điện thoại: nút phụ gọn một hàng, không lặp nút Bán hàng', async ({ page }) => {
+  const columns = ['code', 'totalVnd'];
+  await mock(page, { invoices: { items: [], total: 0, page: 1, pageSize: 20 }, 'sales-list-preferences/INVOICE': { columns, availableColumns: columns, defaultColumns: columns } });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/orders/invoices');
+  const exporter = page.getByRole('button', { name: 'Xuất file', exact: true });
+  const link = page.locator('.work-bar').getByRole('link', { name: 'Vận đơn', exact: true });
+  const [first, last] = [await exporter.boundingBox(), await link.boundingBox()];
+  expect(first).toMatchObject({ width: 44, height: 44 });
+  expect(last!.y).toBe(first!.y);
+  await expect(page.getByRole('link', { name: 'Bán hàng POS' })).toBeHidden();
+  await expect(page.getByRole('link', { name: 'Bán hàng', exact: true })).toBeVisible();
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await expect(page.getByRole('link', { name: 'Bán hàng POS' })).toBeVisible();
+});
+
+test('Quản lý giao hàng: cảnh báo chỉ nổi khi khác 0, ngày kiểu Việt Nam, biểu đồ theo tiêu chí', async ({ page }) => {
+  await mock(page, { 'delivery/overview': { from: '2026-12-11', to: '2026-12-17', asOf: at, alerts: { failed: 3, returnPending: 2, late: 0 },
+    rows: [{ state: 'IN_TRANSIT', count: 1, codVnd: '900000', shippingVnd: '30000' }, { state: 'DELIVERED', count: 3, codVnd: '100000', shippingVnd: '0' }],
+    totals: { count: 4, codVnd: '1000000', shippingVnd: '30000' } } });
+  await page.goto('/orders/delivery');
+  await expect(page.getByText(/Vận đơn tạo từ 11\/12\/2026 đến 17\/12\/2026/)).toBeVisible();
+  const alert = (name: string) => page.locator('.work-strip > div').filter({ hasText: name });
+  await expect(alert('Giao thất bại')).toHaveAttribute('data-tone', 'error');
+  await expect(alert('chuyển hoàn')).toHaveAttribute('data-tone', 'warning');
+  await expect(alert('Quá hạn')).not.toHaveAttribute('data-tone');
+  const chart = page.getByRole('region', { name: 'Biểu đồ trạng thái vận đơn' });
+  const moving = chart.getByRole('list').getByRole('link', { name: /Đang giao hàng/ });
+  await expect(moving).toContainText('25%');
+  await chart.getByLabel('Tiêu chí').selectOption('codVnd');
+  await expect(moving).toContainText('90%');
+  await expect(moving).toHaveAttribute('href', '/orders/shipments?state=IN_TRANSIT&from=2026-12-11&to=2026-12-17');
 });

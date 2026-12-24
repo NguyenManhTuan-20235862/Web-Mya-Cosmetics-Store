@@ -5,6 +5,7 @@
 }
 .store-profile-dialog fieldset { margin: 0; padding: 0; border: 0; min-inline-size: 0; }
 .store-profile-dialog .actions { display: flex; flex-wrap: wrap; gap: var(--mya-space-2); }
+#store-logo-hint { margin-block: var(--mya-space-2); }
 .store-logo-previews { display: flex; gap: var(--mya-space-3); flex-wrap: wrap; }
 .store-logo-preview, .store-logo-placeholder { width: 92px; height: 92px; border: 1px solid var(--mya-color-border);
   border-radius: var(--mya-radius-panel); background: var(--mya-color-surface); object-fit: contain; }

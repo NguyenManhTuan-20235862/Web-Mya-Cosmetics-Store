@@ -20,12 +20,12 @@ test('the isolated cashbook posts confirmed cash and reconciles after reload',as
   await page.getByRole('button',{name:'Lưu quỹ'}).click();
   await expect(page.getByRole('status').filter({hasText:'Đã lưu thiết lập quỹ'})).toBeVisible();
   await page.getByRole('link',{name:'Về Sổ quỹ'}).click();
-  await page.getByText('Ghi thu, chi hoặc chuyển quỹ thử',{exact:true}).click();
-  const entry=page.locator('details').filter({hasText:'Ghi thu, chi hoặc chuyển quỹ thử'});
+  await page.getByText('Ghi thu, chi hoặc chuyển quỹ',{exact:true}).click();
+  const entry=page.locator('details').filter({hasText:'Ghi thu, chi hoặc chuyển quỹ'});
   await entry.getByRole('combobox',{name:'Quỹ',exact:true}).selectOption({label:tag});
   await entry.getByLabel('Loại thu chi').selectOption('OTHER_RECEIPT');
   await entry.getByLabel('Người nộp/nhận').fill('Khách giả lập');
-  await entry.getByLabel('Số tiền VND').fill('100000');
+  await entry.getByLabel('Số tiền (₫)').fill('100000');
   await entry.getByLabel('Diễn giải').fill('Đã nhận tiền trong môi trường thử');
   const save=entry.getByRole('button',{name:'Ghi phiếu'});
   await expect(save).toBeDisabled();

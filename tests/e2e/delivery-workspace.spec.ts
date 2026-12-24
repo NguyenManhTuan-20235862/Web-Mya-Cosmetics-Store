@@ -38,7 +38,7 @@ test('lập vận đơn, bàn giao, giao thành công rồi mới ghi thu COD v�
     await expect(page.getByRole('heading',{name:code+' · '+next})).toBeVisible();
   }
   await move('Đang lấy hàng');await move('Đã lấy hàng');await move('Đang giao hàng');await move('Giao thành công');
-  await expect(page.getByText(/COD đã xác nhận 0\s*₫/u)).toBeVisible();
+  await expect(page.getByText(/COD đã xác nhận\s*0\s*₫/u)).toBeVisible();
   await page.getByRole('link',{name:'Xác nhận COD',exact:true}).click();
   await page.getByRole('button',{name:new RegExp('^'+code+' ')}).click();
   await page.getByLabel('Tài khoản nhận').selectOption({label:'Ngân hàng giao thử'});

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, type components } from '@mya/api-client';
-import { SettingsSearch, SettingsSidebar } from '../attributes/SettingsSidebar.js';
+import { SettingsSidebar } from '../attributes/SettingsSidebar.js';
 import '../attributes/goods-settings.css';
 
 type Field = components['schemas']['CustomerProfilePolicy']['required'][number];
@@ -44,7 +44,6 @@ export function CustomerSettings() {
     <SettingsSidebar label="Thiết lập" /><article>
       <header className="page-heading"><p>Thiết lập / Khách hàng</p><h1>Thiết lập Khách hàng</h1>
         <p>Áp dụng toàn cửa hàng khi thêm hoặc sửa hồ sơ. Không tự sửa khách hàng hiện có.</p></header>
-      <SettingsSearch />
       <section aria-labelledby="customer-required"><h2 id="customer-required">Thông tin bắt buộc</h2>
         {policy.isPending && <p role="status">Đang tải thiết lập…</p>}
         {policy.isError && <p role="alert">{policy.error.message}{' '}

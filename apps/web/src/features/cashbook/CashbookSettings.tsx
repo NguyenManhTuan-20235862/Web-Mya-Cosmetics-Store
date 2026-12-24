@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
 import { api, type components } from '@mya/api-client';
-import { SettingsSearch, SettingsSidebar } from '../attributes/SettingsSidebar.js';
+import { SettingsSidebar } from '../attributes/SettingsSidebar.js';
 import '../attributes/goods-settings.css';
 import './cashbook-settings.css';
 import { useCashbookRequest } from './cashbook-request.js';
@@ -58,19 +58,18 @@ export function CashbookSettings() {
     <SettingsSidebar label="Thiết lập" /><article>
       <header className="page-heading"><p>Thiết lập / Sổ quỹ</p><h1>Thiết lập Sổ quỹ</h1>
         <p>Quỹ ngân hàng là sổ nội bộ. Không kết nối hoặc kiểm tra số dư thực tại ngân hàng. <Link to="/cashbook">Về Sổ quỹ</Link></p></header>
-      <SettingsSearch />
       {message && <p role="status" className="cash-settings-done">{message}</p>}
       {settings.isPending && <p role="status">Đang tải quỹ…</p>}
       {settings.error && <p role="alert" className="status-error">{settings.error.message}</p>}
       {settings.data && <>
       <section aria-labelledby="cash-accounts"><h2 id="cash-accounts">Tài khoản thu chi ({settings.data.accounts.length})</h2>
-        {!settings.data.accounts.length ? <p>Chưa có quỹ.</p> : <div className="work-inset" tabIndex={0} role="region" aria-label="Danh sách quỹ"><table className="work-table">
+        {!settings.data.accounts.length ? <p>Chưa có quỹ.</p> : <div className="work-inset" tabIndex={0} role="region" aria-label="Danh sách quỹ"><table className="work-table" data-cards="">
           <thead><tr><th scope="col">Tên quỹ</th><th scope="col">Loại</th><th scope="col">Trạng thái</th><th scope="col"><span className="sr-only">Thao tác</span></th></tr></thead>
           <tbody>{settings.data.accounts.map(row => <tr key={row.id} data-open={target?.id===row.id||undefined}>
             <td className="work-text"><strong>{row.name}</strong>{row.isDefault && <> <span className="work-badge">Mặc định</span></>}</td>
-            <td>{row.kind === 'BANK' ? row.bankCode + ' · ' + row.bankNumber : 'Tiền mặt'}</td>
-            <td><span className="work-badge" data-tone={row.active?'success':undefined}>{row.active ? 'Đang hoạt động' : 'Đã ngừng'}</span></td>
-            <td className="numeric"><button type="button" className="work-row-button" aria-label={'Chỉnh sửa '+row.name} disabled={mutate.isPending} onClick={() => edit(row)}>Chỉnh sửa</button></td>
+            <td data-label="Loại">{row.kind === 'BANK' ? row.bankCode + ' · ' + row.bankNumber : 'Tiền mặt'}</td>
+            <td data-label="Trạng thái"><span className="work-badge" data-tone={row.active?'success':undefined}>{row.active ? 'Đang hoạt động' : 'Đã ngừng'}</span></td>
+            <td className="numeric"><button type="button" className="text-link cash-fund-edit" aria-label={'Chỉnh sửa '+row.name} disabled={mutate.isPending} onClick={() => edit(row)}>Chỉnh sửa</button></td>
           </tr>)}</tbody></table></div>}
       </section>
       <section aria-labelledby="cash-form"><h2 id="cash-form">{target ? 'Sửa quỹ' : 'Thêm quỹ'}</h2>
