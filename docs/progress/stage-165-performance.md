@@ -100,3 +100,7 @@ Commit thực chạy `399497964fbc42ee88aa11f0b71bd20ceb5ef415` (đã cherry-pic
 | cash note filter | `80fe367dc94d96c6823be57e683e62ec1472bb6938850e266137579accbd0eee` |
 
 Phạm vi số đo là fixture local, không đo staging/production. Không sửa công nợ hoặc nới ngưỡng. Chặng 165.3 chưa đạt toàn bộ mốc danh sách vì còn một ca lọc nợ khách. Người dùng review và quyết định xử lý tiếp.
+
+## Kiểm lại riêng lọc khoảng nợ khách
+
+Sau tích hợp sửa phạm vi quyền/Swagger, SHA `ae453f734327461fe5b902bdd5cbc82580c0f02a` đầu/cuối không đổi. Tạm dừng build/browser/integration của các tác vụ triển khai để đo 30 lượt HTTP: p95 **607,37ms**, p50 446,76ms, max 613,80ms, count 250; toàn payload SHA `7f7bf32a9d8ec00f17ef2d43021e1603496b6c02bf946507a31625d5d4a08af3` đúng lượt đầu (1.128,25ms). Cả hai lần đều vượt 500ms. EXPLAIN natural, JIT off giống transaction nghiệp vụ: câu lấy ID qua grouped balance 444,194ms execution + 11,443ms planning; ghép chi tiết trang 7,764ms execution + 19,249ms planning. EXPLAIN không thay cho p95. So diff `d2e3b38..ae453f7`: `customer-ledger-query.ts` giữ nguyên, `customers.ts` chỉ thêm so số điện thoại chuẩn hóa trong nhánh `if (input.q)`; case debt range không có `q`, không chạy nhánh này. Không có bằng chứng chính query/công thức nợ bị thay đổi trong chặng 165. Đóng cửa sổ benchmark cho phép các bộ test khác chạy tiếp, không tự mở rộng việc sửa truy vấn nợ ngoài hai vị trí ghi ở plan.
