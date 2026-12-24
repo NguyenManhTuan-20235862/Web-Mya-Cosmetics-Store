@@ -27,6 +27,10 @@ Trong repo Store: `node tests/fixtures/setup-stage164-trial.mjs prepare`, tiếp
 
 Lượt bootstrap ban đầu Keycloak cold startup chưa sẵn sàng; đã xác minh master HTTP 200, realm trial HTTPS HTTP 404, chỉ chạy lại provision trong guard rồi seed một lần. Script đã bổ sung poll master readiness; điều kiện HTTP 200 được kiểm thật, không chạy lại từ bộ volume trắng sau sửa. Lượt test browser đầu lỗi DNS của Node (Chromium host resolver không áp dụng cho Playwright APIRequestContext). Một session tổng hợp trong diagnostic cục bộ đã thu hồi ngay; không có credential thật hoặc giá trị đó trong Git/CI. Test sửa dùng fetch cùng nguồn trong Chromium, Node probe CA không cookie, thông báo lỗi chỉ phase/kind/status; lượt cuối không phát ra giá trị credential. Mã COD mẫu dùng UUID mỗi lần để chạy lại trên fixture tổng hợp không trùng tham chiếu.
 
+## Dọn fixture
+
+Sau browser smoke, chụp hướng dẫn và diễn tập bật/tắt module của nhóm tích hợp (cùng image), đã dừng đúng project tổng hợp. Trước khi dọn, kiểm chứng 7 container và 5 volume mang nhãn project; `node tests/fixtures/setup-stage164-trial.mjs cleanup` exit 0. Kiểm lại không còn container, volume, network mang nhãn đó và thư mục env mẫu/CA công khai đã xóa. Không dừng hay xóa tài nguyên dev; image build không chứa dữ liệu fixture được giữ lại.
+
 ## Còn lại trước khi phát hành
 
 Chặng 161 xác minh chứng chỉ công khai/đúng DNS, mạng private và quyền kho tệp thực tế của server, versioning, retention, cảnh báo, kiểm tra lỗi proxy và log tập trung. Quét lịch sử ở đây là heuristic theo chữ ký và assignment, không phải xác nhận mọi secret đã sạch hay credential được xoay vòng; không quét vật thể Git không còn ref trên server. Bật secret scanning, xoay vòng credential hoặc sửa lịch sử nếu phát hiện giá trị thật phải do chủ repo quyết định. Không có nghiệm thu production hoặc PM-20 trong bằng chứng này.
