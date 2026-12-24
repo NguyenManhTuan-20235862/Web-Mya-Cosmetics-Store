@@ -96,7 +96,7 @@ test('Trả hàng: ghi chú nháp giữ khi ẩn/hiện bộ lọc; chi tiết c
   await note.fill('Gói quà');
   await filter.click(); await filter.click();
   await expect(note).toHaveValue('Gói quà');
-  await page.getByRole('button', { name: 'Tìm kiếm', exact: true }).click();
+  await page.getByRole('button', { name: 'Lọc phiếu', exact: true }).click();
   await expect.poll(() => queries.at(-1)?.get('note')).toBe('Gói quà');
   await page.getByRole('button', { name: row.code, exact: true }).click();
   const detail = page.getByRole('region', { name: 'Chi tiết phiếu trả' });
@@ -164,7 +164,7 @@ test('Giao hàng: ba metric cùng tập dữ liệu, giá trị/phần trăm và
   const chart = page.getByRole('region', { name: 'Biểu đồ trạng thái vận đơn' });
   const legend = chart.locator('.delivery-legend');
   const pending = legend.getByRole('link', { name: /Chờ xử lý/ });
-  await expect(pending).toContainText('1 · 25%');
+  await expect(pending).toHaveText('Chờ xử lý 1 25%');
   const metric = chart.getByLabel('Tiêu chí');
   await metric.selectOption('codVnd'); await expect(pending).toContainText('30.000'); await expect(pending).toContainText('75%');
   await pending.hover(); await expect(pending).toHaveAttribute('title', /30\.000.*75%/);
