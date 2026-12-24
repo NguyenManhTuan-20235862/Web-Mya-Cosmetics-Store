@@ -50,7 +50,7 @@ export function ProductBusinessStatus({ scope, id, label, active, onSaved, focus
     if(value){save.reset();void query.refetch();}
     setOpen(value);
   }}>
-    <Dialog.Trigger asChild><button className="button secondary" type="button">{buttonLabel}</button></Dialog.Trigger>
+    <Dialog.Trigger asChild><button className={'button secondary'+(scope==='group'&&!active?' work-danger':'')} type="button">{buttonLabel}</button></Dialog.Trigger>
     <Dialog.Portal>
       <Dialog.Overlay className="dialog-overlay" />
       <Dialog.Content className="dialog-content">

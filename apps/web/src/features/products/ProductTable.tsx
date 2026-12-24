@@ -172,7 +172,7 @@ export function ProductTable({
           ? <ProductListPhoto key={product.primaryImageId} id={product.primaryImageId} name={product.name} />
           : <ProductListPhotoFallback label="Chưa có ảnh" />,
       },
-      sku: { className: 'product-code', value: product.sku },
+      sku: { className: 'product-code product-sku-cell', value: product.sku },
       barcode: { className: 'product-code', value: product.barcode ?? '—' },
       category: { value: product.category ?? '—' },
       brand: { value: product.brand ?? '—' },
@@ -205,8 +205,8 @@ export function ProductTable({
       expectedOut: { value: stockForecast ? stockForecast.options.find(option => option.value === product.expectedOut)?.label ?? '—' : forecastLabel(product.forecast) },
       status: {
         value: (
-          <span className="product-stock-status" data-in-stock={product.onHand > 0}>
-            {product.onHand > 0 ? 'Còn hàng' : 'Hết hàng'}
+          <span className="product-stock-status" data-in-stock={product.onHand > 0} data-level={stockLevel(product)}>
+            {stockLabels[stockLevel(product)]}
           </span>
         ),
       },
@@ -240,7 +240,7 @@ export function ProductTable({
               )}
             </td>
           ))}
-          {showLedgerColumn && <td><StockLedgerDialog canExport={trialGoodsActions} canPrint={canPrint} canSeeReceipts={canSeeReceipts} canSeeCost={canManageUnits} catalog={catalog} forecastAvailable={forecastAvailable} productId={product.id} sku={product.sku} /></td>}
+          {showLedgerColumn && <td className="product-ledger-cell"><StockLedgerDialog canExport={trialGoodsActions} canPrint={canPrint} canSeeReceipts={canSeeReceipts} canSeeCost={canManageUnits} catalog={catalog} forecastAvailable={forecastAvailable} productId={product.id} sku={product.sku} /></td>}
         </tr>
         {expanded && (
           <tr className="product-detail-row"><td colSpan={columnCount}>
@@ -404,6 +404,14 @@ function ProductGroupRows({ group, expanded, columns, showPriceSummary, onToggle
       {expanded && group.skus.map(product => renderSku(product, true))}
     </>
   );
+}
+
+const stockLabels = { negative: 'Tồn âm', none: 'Hết hàng', low: 'Sắp hết hàng', normal: 'Còn hàng' };
+/** Cùng mức với Tổng quan: sắp hết là hàng đang kinh doanh, còn hàng nhưng không vượt định mức ít nhất. */
+function stockLevel({ onHand, minStock, active }: CatalogProduct): keyof typeof stockLabels {
+  if (onHand < 0) return 'negative';
+  if (onHand === 0) return 'none';
+  return active !== false && minStock != null && onHand <= minStock ? 'low' : 'normal';
 }
 
 /** Vạch trắng trên thước là định mức ít nhất, đặt ở một phần tư thước. */

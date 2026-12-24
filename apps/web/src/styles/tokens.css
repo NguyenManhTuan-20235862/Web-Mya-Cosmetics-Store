@@ -28,6 +28,8 @@
   --mya-color-booking: #c2410c;
   --mya-color-booking-hover: #9a3412;
   --mya-color-booking-surface: #fff7ed;
+  --mya-color-stock-low: #d97706;
+  --mya-color-stock-none: #fca5a5;
   --mya-font-ui: "Inter Variable", Inter, "Segoe UI", system-ui, sans-serif;
   --mya-space-1: 0.25rem;
   --mya-space-2: 0.5rem;
