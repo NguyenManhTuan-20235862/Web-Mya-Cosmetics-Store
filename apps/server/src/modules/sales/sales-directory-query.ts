@@ -10,6 +10,7 @@ export const many=<T extends z.ZodType>(item:T)=>z.preprocess(value=>typeof valu
 export const uuidList=many(z.uuid());
 export const boolParam=z.preprocess(value=>value==='true'?true:value==='false'?false:value,z.boolean().optional());
 export const sourceKind=z.enum(['POS','DELIVERY']);
+export const sourceLabels:Record<z.infer<typeof sourceKind>,string>={POS:'Tại quầy',DELIVERY:'Giao hàng'};
 export const pageFields={page:z.coerce.number().int().min(1).max(10000).default(1),
   pageSize:z.union([z.enum(['10','20','50','100']).transform(Number),z.literal([10,20,50,100])]).default(20)};
 export const dateFields={from:z.iso.date().optional(),to:z.iso.date().optional()};

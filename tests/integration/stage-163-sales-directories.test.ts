@@ -140,14 +140,14 @@ it('exports full filters and exact selected authorized IDs in CSV/XLSX with safe
   const before=(await sql`select count(*) from cashbook_cash_entries`.execute(db)).rows;
   const csv=await call('POST','/invoices/export',{scope:'filtered',format:'csv',filters:{sourceKind:'POS'}});
   expect(csv.statusCode,csv.body).toBe(200);expect(csv.body.split('\r\n').filter(Boolean)).toHaveLength(13);
-  expect(csv.body).toContain("'=SUM(1,1)");expect(csv.body).not.toContain(cancelled.invoiceCode);
+  expect(csv.body).toContain("'=SUM(1,1)");expect(csv.body).toContain('"Tại quầy"');expect(csv.body).not.toContain(cancelled.invoiceCode);
   const xlsx=await call('POST','/invoices/export',{scope:'selected',format:'xlsx',ids:[first.id],filters:{sourceKind:'POS',starred:true}});
   expect(xlsx.statusCode).toBe(200);
   const xml=zipEntry(xlsx.rawPayload,'xl/worksheets/sheet1.xml');expect(xml).toContain(first.code);
   expect(xml).toContain("'=SUM(1,1)");expect(xml).not.toContain('<f>');expect(xml).not.toContain(staffInvoice.code);
   expect((await call('POST','/invoices/export',{scope:'selected',format:'csv',ids:[first.id,staffInvoice.id],filters:{starred:true}})).statusCode).toBe(409);
   const returns=await call('POST','/sales-returns/export',{scope:'selected',format:'csv',ids:[deliveredReturn.id],filters:{starred:true}});
-  expect(returns.statusCode).toBe(200);expect(returns.body).toContain(deliveredReturn.code);expect(returns.body).not.toContain(posting.code);
+  expect(returns.statusCode).toBe(200);expect(returns.body).toContain(deliveredReturn.code);expect(returns.body).toContain('"Giao hàng"');expect(returns.body).not.toContain(posting.code);
   expect(returns.body).toContain("'=SUM(2,2)");expect((await call('POST','/sales-returns/export',{scope:'selected',format:'xlsx',ids:[posting.id],filters:{starred:true}})).statusCode).toBe(409);
   expect((await sql`select count(*) from cashbook_cash_entries`.execute(db)).rows).toEqual(before);
 });

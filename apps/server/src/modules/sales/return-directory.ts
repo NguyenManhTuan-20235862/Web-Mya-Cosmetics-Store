@@ -3,7 +3,7 @@ import {z} from 'zod';
 import type {Schema} from '../../platform/db.js';
 import {Problem} from '../../platform/problem.js';
 import {exportLimit,renderTableExport} from '../common-export/table-export.js';
-import {and,boolParam,dateFields,exportFormat,fromDate,many,matches,oneOf,pageFields,selectedIds,sourceKind,stars,term,throughDate,uuidList,validDates} from './sales-directory-query.js';
+import {and,boolParam,dateFields,exportFormat,fromDate,many,matches,oneOf,pageFields,selectedIds,sourceKind,sourceLabels,stars,term,throughDate,uuidList,validDates} from './sales-directory-query.js';
 
 // Only completed return documents are currently persisted. Processing/cancelled
 // filters are supported for the list but cannot manufacture a draft or cancellation.
@@ -104,7 +104,7 @@ export async function exportSalesReturns(db:Kysely<Schema>,actorId:string,input:
   });
   const file=await renderTableExport(input.format,['Mã phiếu trả','Mã hóa đơn','Nguồn','Trạng thái','Ngày trả','Mã khách','Khách hàng','Người bán',
     'Người tạo','Giá trị trả VND','Đã hoàn VND','Ghi chú'],
-    rows.map(r=>[r.code,r.invoiceCode,r.sourceKind,r.status==='COMPLETED'?'Đã trả':r.status==='CANCELLED'?'Đã hủy':'Đang xử lý',
+    rows.map(r=>[r.code,r.invoiceCode,sourceLabels[r.sourceKind],r.status==='COMPLETED'?'Đã trả':r.status==='CANCELLED'?'Đã hủy':'Đang xử lý',
       r.completedAt,r.customerCode,r.customerName,r.sellerName,r.createdByName,r.returnValueVnd,r.paidRefundVnd,r.note]),
     'Trả hàng',{textColumns:[0,1,5],decimalAmountColumns:[9,10],numericCsv:true});
   await db.insertInto('audit_logs').values({actor_id:actorId,entity_id:'00000000-0000-4000-8000-000000000104',action:'sales.return_export',
