@@ -9,7 +9,7 @@ import { changeCustomerStatus, customerAddressInput, customerStatusInput, readCu
 import { readCustomerPolicy } from '../../modules/parties/customer-policy.js';
 import { customerExportInput, exportCustomers } from '../../modules/parties/customer-export.js';
 import { createCustomer, createCustomerInput, updateCustomer, updateCustomerInput } from '../../modules/parties/customer-profile.js';
-import { customerSearchInput, readCustomer, searchCustomers } from '../../modules/parties/customers.js';
+import { customerDirectoryAccess, customerSearchInput, readCustomer, searchCustomers } from '../../modules/parties/customers.js';
 import type { Schema } from '../../platform/db.js';
 import { parse, Problem } from '../../platform/problem.js';
 import { administrativeAreasQuery, listAdministrativeAreas } from '../../modules/administrative-areas/catalog.js';
@@ -27,7 +27,7 @@ export class CustomersController {
   async customerSearch(@Req() req: FastifyRequest, @Body() body: unknown) {
     this.auth.checkOrigin(req);
     const actor = await this.auth.require(req, 'customer.view');
-    return searchCustomers(this.db, parse(customerSearchInput, body), hasPermission(actor, 'customer.sensitive.view'));
+    return searchCustomers(this.db, parse(customerSearchInput, body), customerDirectoryAccess(actor,this.localBookingPos));
   }
 
 
@@ -61,7 +61,7 @@ export class CustomersController {
   async customerExport(@Req() req: FastifyRequest, @Res() reply: FastifyReply, @Body() body: unknown) {
     this.auth.checkOrigin(req);
     const actor = await this.auth.require(req, 'customer.view', 'customer.export');
-    const file = await exportCustomers(this.db, actor.id, parse(customerExportInput, body), hasPermission(actor, 'customer.sensitive.view'));
+    const file = await exportCustomers(this.db, customerDirectoryAccess(actor,this.localBookingPos), parse(customerExportInput, body));
     return reply.type(file.type).header('content-disposition', 'attachment; filename="' + file.name + '"').send(file.body);
   }
 

@@ -1,4 +1,5 @@
-import {deliveryDebtEvents,deliveryDebtSources} from './customer-delivery-debt.js';
+import {deliveryDebtSources} from './customer-delivery-debt.js';
+import {customerLedgerEvents} from './customer-ledger-query.js';
 import {sql,type Kysely} from 'kysely';
 import {z} from 'zod';
 import type {Schema} from '../../platform/db.js';
@@ -73,20 +74,7 @@ async function writeAllocations(trx:CashTrx,actor:string,receiptId:string,alloca
 type History={id:string;code:string;kind:string;postedAt:Date;amountVnd:string;balanceVnd:string};
 async function ledger(db:Kysely<Schema>,customer:string,includeDelivery=false){
   return (await sql<History>`with events as (
-    select i.id,i.code,'SALE' as kind,i.completed_at as at,i.total_vnd as amount,0 as seq from sales_pos_invoices i where i.customer_id=${customer}
-    union all select e.id,e.code,'SALE_PAYMENT',e.posted_at,-e.amount_vnd,1 from cashbook_cash_entries e join sales_pos_invoices i on i.id=e.invoice_id where i.customer_id=${customer}
-    union all select a.receipt_id,e.code,'DEPOSIT_APPLIED',a.posted_at,-a.amount_vnd,1 from cashbook_deposit_allocations a
-      join cashbook_cash_entries e on e.id=a.receipt_id join sales_pos_invoices i on i.id=a.invoice_id where i.customer_id=${customer}
-    union all select r.id,r.code,'RETURN',r.completed_at,-r.refund_vnd,0 from sales_pos_returns r join sales_pos_invoices i on i.id=r.invoice_id where i.customer_id=${customer}
-    union all select e.id,e.code,'REFUND',e.posted_at,-e.amount_vnd,1 from cashbook_cash_entries e join sales_pos_returns r on r.id=e.return_id
-      join sales_pos_invoices i on i.id=r.invoice_id where i.customer_id=${customer}
-    union all select r.id,e.code,'DEBT_RECEIPT',r.posted_at,-r.amount_vnd,1 from customer_debt_receipts r join cashbook_cash_entries e on e.customer_debt_receipt_id=r.id where r.customer_id=${customer}
-    union all select v.id,e.code,'DEBT_RECEIPT_REVERSAL',v.posted_at,r.amount_vnd,1
-      from customer_debt_receipt_reversals v join customer_debt_receipts r on r.id=v.receipt_id
-      join cashbook_cash_entries e on e.customer_debt_reversal_id=v.id where r.customer_id=${customer}
-    union all select customer_id,source_reference,'OPENING',as_of,amount_vnd,-1 from customer_debt_opening_balances where customer_id=${customer}
-    union all select id,id::text,'ADJUSTMENT',posted_at,amount_vnd,0 from customer_debt_adjustments where customer_id=${customer}
-    ${includeDelivery?sql`union all ${deliveryDebtEvents(customer)}`:sql``}
+    ${customerLedgerEvents(customer,includeDelivery)}
   ) select id,code,kind,at as "postedAt",amount::text as "amountVnd",
     sum(amount) over(order by at,seq,id,code,kind rows unbounded preceding)::text as "balanceVnd"
     from events order by at,seq,id,code,kind`.execute(db)).rows;

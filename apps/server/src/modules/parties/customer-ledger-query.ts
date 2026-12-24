@@ -1,0 +1,37 @@
+import {sql,type RawBuilder} from 'kysely';
+import {invoiceSettlement} from '../cashbook/invoice-settlement.js';
+import {deliveryDebtEvents,deliveryDebtSourceQuery} from './customer-delivery-debt.js';
+
+// Shared event source for the signed ledger and directory debt filtering. Keep the
+// exact historical payment/return rules in one place and do not round monetary values.
+export const customerLedgerEvents=(customer:string|RawBuilder<unknown>,includeDelivery:boolean)=>sql`
+    select i.id,i.code,'SALE' as kind,i.completed_at as at,i.total_vnd as amount,0 as seq from sales_pos_invoices i where i.customer_id=${customer}
+    union all select e.id,e.code,'SALE_PAYMENT',e.posted_at,-e.amount_vnd,1 from cashbook_cash_entries e join sales_pos_invoices i on i.id=e.invoice_id where i.customer_id=${customer}
+    union all select a.receipt_id,e.code,'DEPOSIT_APPLIED',a.posted_at,-a.amount_vnd,1 from cashbook_deposit_allocations a
+      join cashbook_cash_entries e on e.id=a.receipt_id join sales_pos_invoices i on i.id=a.invoice_id where i.customer_id=${customer}
+    union all select r.id,r.code,'RETURN',r.completed_at,-r.refund_vnd,0 from sales_pos_returns r join sales_pos_invoices i on i.id=r.invoice_id where i.customer_id=${customer}
+    union all select e.id,e.code,'REFUND',e.posted_at,-e.amount_vnd,1 from cashbook_cash_entries e join sales_pos_returns r on r.id=e.return_id
+      join sales_pos_invoices i on i.id=r.invoice_id where i.customer_id=${customer}
+    union all select r.id,e.code,'DEBT_RECEIPT',r.posted_at,-r.amount_vnd,1 from customer_debt_receipts r join cashbook_cash_entries e on e.customer_debt_receipt_id=r.id where r.customer_id=${customer}
+    union all select v.id,e.code,'DEBT_RECEIPT_REVERSAL',v.posted_at,r.amount_vnd,1
+      from customer_debt_receipt_reversals v join customer_debt_receipts r on r.id=v.receipt_id
+      join cashbook_cash_entries e on e.customer_debt_reversal_id=v.id where r.customer_id=${customer}
+    union all select customer_id,source_reference,'OPENING',as_of,amount_vnd,-1 from customer_debt_opening_balances where customer_id=${customer}
+    union all select id,id::text,'ADJUSTMENT',posted_at,amount_vnd,0 from customer_debt_adjustments where customer_id=${customer}
+    ${includeDelivery?sql`union all ${deliveryDebtEvents(customer)}`:sql``}
+`;
+
+// Opening balance is unknown until reconciled; an inconsistent POS or delivery
+// source also invalidates the total. Missing proof is not equivalent to zero.
+export function knownCustomerDebt(customer:RawBuilder<unknown>){
+  return sql<string|null>`case when exists(select 1 from customer_debt_opening_balances b where b.customer_id=${customer})
+    and not exists(select 1 from sales_pos_invoices i left join (${invoiceSettlement}) settlement on settlement.id=i.id
+      where i.customer_id=${customer} and settlement.balanced is not true)
+    and not exists(select 1 from sales_pos_returns r join sales_pos_invoices i on i.id=r.invoice_id
+      where i.customer_id=${customer} and not exists(select 1 from sales_pos_return_postings p where p.return_id=r.id))
+    and not exists(select 1 from delivery_invoices i where i.customer_id=${customer}
+      and not exists(select 1 from shipments s where s.invoice_id=i.id))
+    and not exists(select 1 from (${deliveryDebtSourceQuery(customer)}) proof where proof.verified is not true)
+    then (select coalesce(sum(events.amount),0) from (${customerLedgerEvents(customer,true)}) events)
+    else null end`;
+}
