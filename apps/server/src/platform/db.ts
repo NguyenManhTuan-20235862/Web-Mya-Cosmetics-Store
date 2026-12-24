@@ -10,6 +10,7 @@ export type SalesDirectory = 'BOOKING' | 'INVOICE' | 'RETURN' | 'SHIPMENT' | 'CA
 export interface Schema {
   sales_list_column_preferences: { user_id: string; directory: SalesDirectory; visible_columns: string[] };
   sales_list_stars: { user_id: string; directory: SalesDirectory; document_id: string; starred_at: Timestamp };
+  sales_document_metadata: {directory: 'INVOICE'|'RETURN'|'SHIPMENT'|'CASHBOOK'; document_id:string;note:string|null;version:number;updated_at:Timestamp};
   origin_integration_clients: { id: Generated<string>; issuer: string; client_id: string; subject: string; actor_id: string; enabled: Generated<boolean> };
   origin_integration_settings: { singleton: Generated<boolean>; warehouse_id: Generated<string|null>; low_stock_threshold: Generated<number>; enabled: Generated<boolean>; version: Generated<string> };
   origin_product_mappings: { origin_variant_id: string; store_product_id: string; created_at: Timestamp };
