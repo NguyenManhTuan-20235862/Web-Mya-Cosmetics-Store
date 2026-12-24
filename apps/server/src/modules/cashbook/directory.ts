@@ -56,7 +56,7 @@ function bounds(query:z.infer<typeof voucherFilters>,actor:string){
       and (${lower}::timestamptz is null or e.posted_at>=${lower})
       and (${upper}::timestamptz is null or e.posted_at<${upper})
       and (${query.direction ?? null}::text is null or (e.amount_vnd>0)=(${query.direction ?? null}::text='receipt'))
-      and strpos(lower(e.code),lower(${query.q ?? ''}))>0
+      and (${query.q?sql`strpos(lower(e.code),lower(${query.q}))>0`:sql`true`})
       and (${query.categories?.length?sql`${categoryExpr}=any(${query.categories}::text[])`:sql`true`})
       and (${query.creatorIds?.length?sql`e.created_by=any(${query.creatorIds}::uuid[])`:sql`true`})
       and (${query.note?sql`strpos(lower(coalesce(${noteExpr},'')),lower(${query.note}))>0`:sql`true`})
@@ -66,10 +66,15 @@ function bounds(query:z.infer<typeof voucherFilters>,actor:string){
 export async function listCashVouchers(db:Kysely<Schema>,actor:string,query:z.infer<typeof voucherQuery>){
  return db.transaction().setIsolationLevel('repeatable read').setAccessMode('read only').execute(async trx=>{
  const {lower,upper,account,filter}=bounds(query,actor);
- const [rows,count,totals,funds,filteredTotals,creators] = await Promise.all([
-      sql<Row>`select ${select(actor)} ${joins} ${filter} order by e.posted_at desc,e.id desc limit ${query.pageSize}
-        offset ${(query.page-1)*query.pageSize}`.execute(trx),
-      sql<{ total: number }>`select count(*)::int as total ${joins} ${filter}`.execute(trx),
+ // The predicate uses the entry itself (and metadata only for note search).
+ // Account/user references are non-null foreign keys; all other detail joins are
+ // optional one-to-one references. Resolve these only after selecting the page.
+ await sql`set local jit=off`.execute(trx);
+ const filterSource=sql`from cashbook_cash_entries e ${query.note?sql`left join sales_document_metadata metadata on metadata.directory='CASHBOOK' and metadata.document_id=e.id`:sql``}`;
+ const {rows:keys}=await sql<{id:string}>`select e.id ${filterSource} ${filter} order by e.posted_at desc,e.id desc limit ${query.pageSize}
+    offset ${(query.page-1)*query.pageSize}`.execute(trx);
+ const [rows,totals,funds,filtered,creators] = await Promise.all([
+      keys.length?sql<Row>`select ${select(actor)} ${joins} where e.id=any(${keys.map(k=>k.id)}::uuid[]) order by e.posted_at desc,e.id desc`.execute(trx):{rows:[]},
       sql<Totals>`select
         coalesce(sum(e.amount_vnd) filter(where e.posted_at<${lower}::timestamptz),0)::text as "openingVnd",
         coalesce(sum(e.amount_vnd) filter(where (${lower}::timestamptz is null or e.posted_at>=${lower})
@@ -84,16 +89,17 @@ export async function listCashVouchers(db:Kysely<Schema>,actor:string,query:z.in
         select id,name,kind,active from cashbook_cash_accounts order by kind,name,id`.execute(trx),
       // For the filtered result the original and reversal of a cancelled entry are not counted;
       // the account KPIs above retain the full signed ledger and are independent of the filters.
-      sql<{receivedVnd:string;paidVnd:string;netVnd:string}>`select
-        coalesce(sum(e.amount_vnd) filter(where e.amount_vnd>0),0)::text as "receivedVnd",
-        coalesce(-sum(e.amount_vnd) filter(where e.amount_vnd<0),0)::text as "paidVnd",
-        coalesce(sum(e.amount_vnd),0)::text as "netVnd"
-        ${joins} ${filter} and not ${cancelledExpr} and e.reverses_id is null`.execute(trx),
+      sql<{total:number;receivedVnd:string;paidVnd:string;netVnd:string}>`select count(*)::int as total,
+        coalesce(sum(e.amount_vnd) filter(where e.amount_vnd>0 and reversal.id is null and e.reverses_id is null),0)::text as "receivedVnd",
+        coalesce(-sum(e.amount_vnd) filter(where e.amount_vnd<0 and reversal.id is null and e.reverses_id is null),0)::text as "paidVnd",
+        coalesce(sum(e.amount_vnd) filter(where reversal.id is null and e.reverses_id is null),0)::text as "netVnd"
+        ${filterSource} left join cashbook_cash_entries reversal on reversal.reverses_id=e.id ${filter}`.execute(trx),
       sql<{id:string;name:string;active:boolean}>`select u.id,u.display_name as name,u.active from users u
         where exists(select 1 from cashbook_cash_entries e where e.created_by=u.id) order by name,u.id`.execute(trx),
     ]);
-    return { items: rows.rows.map(dto), total: count.rows[0]!.total, page: query.page, pageSize: query.pageSize,
-      totals: totals.rows[0]!, funds: funds.rows, filteredTotals:filteredTotals.rows[0]!, creators:creators.rows };
+    const {total,...filteredTotals}=filtered.rows[0]!;
+    return { items: rows.rows.map(dto), total, page: query.page, pageSize: query.pageSize,
+      totals: totals.rows[0]!, funds: funds.rows, filteredTotals, creators:creators.rows };
   });
 }
 

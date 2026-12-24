@@ -40,7 +40,7 @@ type Totals={total:number;totalVnd:string;goodsVnd:string;shippingVnd:string;gro
 // Derived facts a query really reads. Lists hold a year of invoices, so resolving payments,
 // line sums and links for every row before paging is not affordable.
 type MatchIds={POS:string[]|null;DELIVERY:string[]|null};
-type Facts={ids?:readonly string[];payments?:boolean;gross?:boolean;booking?:boolean;returns?:boolean;matched?:MatchIds};
+type Facts={ids?:readonly string[];payments?:boolean;gross?:boolean;booking?:boolean;returns?:boolean;matched?:MatchIds;restrictBroad?:boolean};
 const allFacts:Facts={payments:true,gross:true,booking:true,returns:true};
 const matchLimit=1000;
 const matchingProductQuery=(table:'sales_pos_invoice_lines'|'delivery_invoice_lines',product:string)=>sql`
@@ -71,7 +71,7 @@ const matchingLines=(access:InvoiceDirectoryAccess,product:string|undefined,ids:
 function directorySource(access:InvoiceDirectoryAccess,facts:Facts) {
   const only=(column:RawBuilder<unknown>,kind:'POS'|'DELIVERY',owner=false)=>sql`(
     ${facts.ids?sql`${column}=any(${facts.ids}::uuid[])`:sql`true`}
-    and ${facts.matched&&(owner||facts.matched[kind]!==null)?sql`${column} in (select invoice_id from ${sql.table(kind==='POS'?'matched_pos':'matched_delivery')})`:sql`true`})`;
+    and ${facts.matched&&(owner||facts.restrictBroad||facts.matched[kind]!==null)?sql`${column} in (select invoice_id from ${sql.table(kind==='POS'?'matched_pos':'matched_delivery')})`:sql`true`})`;
   const booking=access.bookingLink&&facts.booking,returns=access.allowReturnInfo&&facts.returns;
   // One grouped set per source instead of one lookup per invoice; ids narrow it to the page.
   const posPayments=sql`left join (
@@ -200,20 +200,7 @@ async function pageReceivables(trx:Transaction<Schema>,rows:Head[],access:Invoic
   return found;
 }
 const dto=(r:Head)=>({...r,completedAt:r.completedAt.toISOString()});
-export function listInvoices(db:Kysely<Schema>,q:z.infer<typeof invoiceQuery>,access:InvoiceDirectoryAccess) {
-  return db.transaction().setIsolationLevel('repeatable read').setAccessMode('read only').execute(async trx=>{
-    // EXPLAIN on 40k invoices showed 666ms of JIT compilation alone for an
-    // interactive total query. Avoid that cost in this transaction only.
-    await sql`set local jit=off`.execute(trx);
-    const matched=await collectMatchingLines(trx,access,q.product);
-    const where=filtersWhere(q,access),needed={...filterFacts(q),...(matched?{matched}:{})};
-    // Choose the page first, then resolve payments, links and line sums for those rows only.
-    const {rows:keys}=await sql<Pick<Head,'id'|'sourceKind'>>`${matchingLines(access,q.product,matched)} select d.id,d.source_kind as "sourceKind" ${directorySource(access,needed)} ${where}
-      order by d.recorded_at desc,d.id desc,d.source_kind limit ${q.pageSize} offset ${(q.page-1)*q.pageSize}`.execute(trx);
-    const {rows:heads}=keys.length?await sql<Head>`select ${head(access)} ${directorySource(access,{...allFacts,ids:keys.map(k=>k.id)})}`.execute(trx):{rows:[]};
-    const rows=keys.map(k=>heads.find(h=>h.id===k.id&&h.sourceKind===k.sourceKind)!);
-    const source=directorySource(access,{...needed,payments:needed.payments||access.allowDelivery,gross:true});
-    const {rows:[count]}=await sql<Totals>`${matchingLines(access,q.product,matched)} select count(*)::int as total,
+const totalsColumns=(access:InvoiceDirectoryAccess)=>sql`count(*)::int as total,
       coalesce(sum(d.total_vnd) filter(where d.status<>'CANCELLED'),0)::text as "totalVnd",
       coalesce(sum(d.goods_vnd) filter(where d.status<>'CANCELLED'),0)::text as "goodsVnd",
       coalesce(sum(d.shipping_vnd) filter(where d.status<>'CANCELLED'),0)::text as "shippingVnd",
@@ -222,7 +209,40 @@ export function listInvoices(db:Kysely<Schema>,q:z.infer<typeof invoiceQuery>,ac
       case when count(*) filter(where d.status<>'CANCELLED' and d.gross_vnd is null)>0 then null
         else coalesce(sum(d.gross_vnd-d.goods_vnd) filter(where d.status<>'CANCELLED'),0)::text end as "discountVnd",
       case when not ${access.allowDelivery} or count(*) filter(where d.status<>'CANCELLED' and d.paid_vnd is null)>0 then null
-        else coalesce(sum(d.paid_vnd) filter(where d.status<>'CANCELLED'),0)::text end as "paidVnd"
+        else coalesce(sum(d.paid_vnd) filter(where d.status<>'CANCELLED'),0)::text end as "paidVnd"`;
+export function listInvoices(db:Kysely<Schema>,q:z.infer<typeof invoiceQuery>,access:InvoiceDirectoryAccess) {
+  return db.transaction().setIsolationLevel('repeatable read').setAccessMode('read only').execute(async trx=>{
+    // EXPLAIN on 40k invoices showed 666ms of JIT compilation alone for an
+    // interactive total query. Avoid that cost in this transaction only.
+    await sql`set local jit=off`.execute(trx);
+    const matched=await collectMatchingLines(trx,access,q.product);
+    const where=filtersWhere(q,access),needed={...filterFacts(q),...(matched?{matched}:{})};
+    const broad=matched!==undefined&&(matched.POS===null||matched.DELIVERY===null);
+    if(broad){
+      // Resolve the broad matching set once, then reuse it for page keys and
+      // totals (rather than doing the line-matching joins twice).
+      const source=directorySource(access,{...needed,payments:needed.payments||access.allowDelivery,gross:true,restrictBroad:true});
+      type Key=Pick<Head,'id'|'sourceKind'>;
+      const {rows:[count]}=await sql<Totals&{keys:Key[]}>`${matchingLines(access,q.product,matched)}, filtered as materialized (
+        select d.id,d.source_kind,d.recorded_at,d.status,d.total_vnd,d.goods_vnd,d.shipping_vnd,d.gross_vnd,d.paid_vnd
+        ${source} ${where}
+      ) select ${totalsColumns(access)},
+        (select coalesce(jsonb_agg(jsonb_build_object('id',k.id,'sourceKind',k.source_kind) order by k.recorded_at desc,k.id desc,k.source_kind),'[]'::jsonb)
+          from (select id,source_kind,recorded_at from filtered order by recorded_at desc,id desc,source_kind limit ${q.pageSize} offset ${(q.page-1)*q.pageSize}) k) keys
+        from filtered d`.execute(trx);
+      const {total,keys,...totals}=count!;
+      const {rows:heads}=keys.length?await sql<Head>`select ${head(access)} ${directorySource(access,{...allFacts,ids:keys.map(k=>k.id)})}`.execute(trx):{rows:[]};
+      const rows=keys.map(k=>heads.find(h=>h.id===k.id&&h.sourceKind===k.sourceKind)!);
+      const receivables=await pageReceivables(trx,rows,access);
+      return {items:rows.map(r=>({...dto(r),receivableVnd:receivables.get(r.id)??null})),total,totals,page:q.page,pageSize:q.pageSize};
+    }
+    // Choose the page first, then resolve payments, links and line sums for those rows only.
+    const {rows:keys}=await sql<Pick<Head,'id'|'sourceKind'>>`${matchingLines(access,q.product,matched)} select d.id,d.source_kind as "sourceKind" ${directorySource(access,needed)} ${where}
+      order by d.recorded_at desc,d.id desc,d.source_kind limit ${q.pageSize} offset ${(q.page-1)*q.pageSize}`.execute(trx);
+    const {rows:heads}=keys.length?await sql<Head>`select ${head(access)} ${directorySource(access,{...allFacts,ids:keys.map(k=>k.id)})}`.execute(trx):{rows:[]};
+    const rows=keys.map(k=>heads.find(h=>h.id===k.id&&h.sourceKind===k.sourceKind)!);
+    const source=directorySource(access,{...needed,payments:needed.payments||access.allowDelivery,gross:true});
+    const {rows:[count]}=await sql<Totals>`${matchingLines(access,q.product,matched)} select ${totalsColumns(access)}
       ${source} ${where}`.execute(trx);
     const {total,...totals}=count!;
     const receivables=await pageReceivables(trx,rows,access);
