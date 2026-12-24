@@ -1,13 +1,15 @@
+import {canReadBookingDemand} from '../../modules/catalog/booking-demand.js';
 import {changeSeller,sellerChangeInput} from '../../modules/document-seller/seller.js';
 import { posCustomerQuery, posCustomers, posItemQuery, posItems, posOptions } from '../../modules/sales/pos-picker.js';
 import { receiveSalesReturn, receiveSalesReturnInput } from '../../modules/sales/return-post.js';
 import { confirmSalesRefund, salesRefundInput, salesRefundOptions } from '../../modules/sales/return-refund.js';
 import { returnOptions } from '../../modules/sales/return-source.js';
-import { listSalesReturns, readSalesReturn, salesReturnQuery } from '../../modules/sales/return-directory.js';
-import { invoiceQuery, listInvoices, readInvoice } from '../../modules/sales/invoice-directory.js';
+import { exportSalesReturns, listSalesReturns, readSalesReturn, salesReturnExportInput, salesReturnFilterOptions, salesReturnQuery } from '../../modules/sales/return-directory.js';
+import { exportInvoices, invoiceExportInput, invoiceFilterOptions, invoiceQuery, listInvoices, readInvoice, type InvoiceDirectoryAccess, type InvoiceFilters } from '../../modules/sales/invoice-directory.js';
+import {sourceDetailQuery} from '../../modules/sales/sales-directory-query.js';
 import { checkoutPos, posCheckoutInput } from '../../modules/sales/pos-source.js';
-import { Body, Controller, Get, Header, HttpCode, Inject, Param, Patch, Post, Query, Req } from '@nestjs/common';
-import type { FastifyRequest } from 'fastify';
+import { Body, Controller, Get, Header, HttpCode, Inject, Param, Patch, Post, Query, Req, Res } from '@nestjs/common';
+import type { FastifyRequest, FastifyReply } from 'fastify';
 import { type Kysely } from 'kysely';
 import { z } from 'zod';
 import { hasPermission, requireAdmin, requirePermissions, forbidden } from '../../modules/identity/permissions.js';
@@ -63,8 +65,8 @@ export class SalesController {
 
   @Get('api/v1/pos/items') @Header('Cache-Control','no-store')
   async posItemChoices(@Req() req: FastifyRequest,@Query() query:unknown) {
-    await this.counterCheckout(req);
-    return posItems(this.db,parse(posItemQuery,query));
+    const actor=await this.counterCheckout(req);
+    return posItems(this.db,parse(posItemQuery,query),await canReadBookingDemand(this.db,actor,this.localBookingPos));
   }
 
   @Get('api/v1/pos/customers') @Header('Cache-Control','no-store')
@@ -93,25 +95,59 @@ export class SalesController {
 
   @Get('api/v1/sales-returns') @Header('Cache-Control','no-store')
   async salesReturns(@Req() req:FastifyRequest,@Query() query:unknown) {
+    const actor=await this.invoiceAdmin(req);
+    return listSalesReturns(this.db,parse(salesReturnQuery,query),actor.id);
+  }
+
+  @Get('api/v1/sales-returns/filter-options') @Header('Cache-Control','no-store')
+  async returnListOptions(@Req() req:FastifyRequest) {
     await this.invoiceAdmin(req);
-    return listSalesReturns(this.db,parse(salesReturnQuery,query));
+    return salesReturnFilterOptions(this.db);
+  }
+
+  @Post('api/v1/sales-returns/export') @HttpCode(200) @Header('Cache-Control','no-store')
+  async salesReturnExport(@Req() req:FastifyRequest,@Res() reply:FastifyReply,@Body() body:unknown) {
+    const actor=await this.invoiceAdmin(req,true);
+    const file=await exportSalesReturns(this.db,actor.id,parse(salesReturnExportInput,body));
+    return reply.type(file.type).header('Content-Disposition','attachment; filename="'+file.name+'"').send(file.body);
   }
 
   @Get('api/v1/sales-returns/:id') @Header('Cache-Control','no-store')
-  async salesReturn(@Req() req:FastifyRequest,@Param('id') id:string) {
-    await this.invoiceAdmin(req);
-    return readSalesReturn(this.db,parse(z.uuid(),id));
+  async salesReturn(@Req() req:FastifyRequest,@Param('id') id:string,@Query() query:unknown) {
+    const actor=await this.invoiceAdmin(req);
+    return readSalesReturn(this.db,parse(z.uuid(),id),actor.id,parse(sourceDetailQuery,query).sourceKind);
+  }
+
+  private invoiceListAccess(actor:Awaited<ReturnType<SalesController['counterAccess']>>,filters?:InvoiceFilters):InvoiceDirectoryAccess {
+    const admin=actor.role==='ADMIN';
+    const bookingLink=hasPermission(actor,'booking.view')&&hasPermission(actor,'booking.view.others');
+    const allowNote=hasPermission(actor,'customer.sensitive.view');
+    if(filters&&(filters.bookingCode&&!bookingLink||filters.note&&!allowNote||
+      !admin&&(filters.hasReturn!==undefined||filters.shipmentStates?.length||filters.provinceCode||filters.wardCode)))throw forbidden();
+    return {actorId:actor.id,ownerId:hasPermission(actor,'invoice.view.others')?undefined:actor.id,
+      allowDelivery:admin,bookingLink,allowNote,allowReturnInfo:admin};
   }
 
   @Get('api/v1/invoices') @Header('Cache-Control','no-store')
   async invoices(@Req() req: FastifyRequest, @Query() query: unknown) {
     const actor=await this.counterAccess(req);
-    const scope=hasPermission(actor,'invoice.view.others')?undefined:actor.id;
     const parsed=parse(invoiceQuery,query);
-    const canReadBookingLink=hasPermission(actor,'booking.view')&&hasPermission(actor,'booking.view.others');
-    if(parsed.bookingCode&&!canReadBookingLink) throw forbidden();
-    const result=await listInvoices(this.db,parsed,scope);
-    return canReadBookingLink?result:{...result,items:result.items.map(row=>({...row,bookingCode:null}))};
+    return listInvoices(this.db,parsed,this.invoiceListAccess(actor,parsed));
+  }
+
+  @Get('api/v1/invoices/filter-options') @Header('Cache-Control','no-store')
+  async invoiceListOptions(@Req() req:FastifyRequest) {
+    const actor=await this.counterAccess(req);
+    return invoiceFilterOptions(this.db,this.invoiceListAccess(actor));
+  }
+
+  @Post('api/v1/invoices/export') @HttpCode(200) @Header('Cache-Control','no-store')
+  async invoiceExport(@Req() req:FastifyRequest,@Res() reply:FastifyReply,@Body() body:unknown) {
+    const actor=await this.counterAccess(req,true);
+    requirePermissions(actor,'invoice.export');
+    const parsed=parse(invoiceExportInput,body);
+    const file=await exportInvoices(this.db,parsed,this.invoiceListAccess(actor,parsed.filters));
+    return reply.type(file.type).header('Content-Disposition','attachment; filename="'+file.name+'"').send(file.body);
   }
 
   @Get('api/v1/invoices/:id/sales-return-options') @Header('Cache-Control','no-store')
@@ -127,11 +163,8 @@ export class SalesController {
   }
 
   @Get('api/v1/invoices/:id') @Header('Cache-Control','no-store')
-  async invoice(@Req() req: FastifyRequest,@Param('id') id: string) {
+  async invoice(@Req() req: FastifyRequest,@Param('id') id: string,@Query() query:unknown) {
     const actor=await this.counterAccess(req);
-    const scope=hasPermission(actor,'invoice.view.others')?undefined:actor.id;
-    const invoice=await readInvoice(this.db,parse(z.uuid(),id),scope);
-    const canReadBookingLink=hasPermission(actor,'booking.view')&&hasPermission(actor,'booking.view.others');
-    return actor.role==='ADMIN'?invoice:{...invoice,receivableVnd:null,bookingCode:canReadBookingLink?invoice.bookingCode:null};
+    return readInvoice(this.db,parse(z.uuid(),id),this.invoiceListAccess(actor),parse(sourceDetailQuery,query).sourceKind);
   }
 }

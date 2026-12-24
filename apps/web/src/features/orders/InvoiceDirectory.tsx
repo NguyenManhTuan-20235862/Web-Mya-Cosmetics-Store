@@ -30,12 +30,12 @@ export function InvoiceDirectory({canSettings=false,canSell=true,canDelivery=tru
   const [id,select]=useState<string|undefined>(params.get('id')??undefined);
   const list=useQuery({queryKey:['invoices',filters,page,pageSize],queryFn:async ({signal})=>{
     const {from,to,sellerId,...terms}=filters;
-    const r=await api.GET('/api/v1/invoices',{signal,params:{query:{...terms,...(sellerId&&{sellerId}),...(from&&{from}),...(to&&{to}),page,pageSize}}});
+    const r=await api.GET('/api/v1/invoices',{signal,params:{query:{sourceKind:'POS',...terms,...(sellerId&&{sellerId}),...(from&&{from}),...(to&&{to}),page,pageSize}}});
     if(!r.data) throw new Error(r.error?.detail??'Không tải được hóa đơn.');
     return r.data;
   }});
   const detail=useQuery({queryKey:['invoice',id],enabled:!!id,queryFn:async ({signal})=>{
-    const r=await api.GET('/api/v1/invoices/{id}',{signal,params:{path:{id:id!}}});
+    const r=await api.GET('/api/v1/invoices/{id}',{signal,params:{path:{id:id!},query:{sourceKind:'POS'}}});
     if(!r.data) throw new Error(r.error?.detail??'Không đọc được hóa đơn.');
     return r.data;
   }});

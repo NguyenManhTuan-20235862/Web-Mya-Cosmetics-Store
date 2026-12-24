@@ -15,7 +15,7 @@ const brand=z.object({name:text,phone:text.nullable(),addressLine:text.nullable(
 export const printSnapshotSchema=z.object({schemaVersion:z.literal(1),code:text,at:z.iso.datetime({offset:true}),sourceVersion:z.number().int().positive().optional(),capturedAt:z.iso.datetime({offset:true}).optional(),
   actor:text,warehouse:nullableText,party:z.object({name:nullableText,phone:nullableText,address:nullableText}).nullable(),note:text,brand:brand.nullable(),
   lines:z.array(z.object({sku:text,name:text,unit:text,quantity:money,unitPrice:optionalMoney,discount:optionalMoney,
-    amount:optionalMoney,before:optionalMoney,delta:optionalMoney})).max(5000),
+    amount:optionalMoney,before:optionalMoney,delta:optionalMoney,note:text.optional()})).max(5000),
   totals:z.array(z.object({label:text,amount:money})).max(20),
   bank:z.object({bankCode:text,account:text,holder:text,amount:money}).nullable(),
 });
@@ -33,7 +33,7 @@ export function renderPrintHtml(kind:PrintKind,format:PrintFormat,value:unknown,
   const qr=(kind==='POS_INVOICE'||kind==='DELIVERY_INVOICE')&&doc.bank?vietQrPayload(doc.bank,doc.code):null;
   const cols=count?'<th>Tồn trước</th><th>Thực tế</th><th>Chênh</th>':'<th>SL</th><th>Đơn giá</th><th>Giảm giá</th><th>Thành tiền</th>';
   const rows=doc.lines.map((row,index)=>'<tr><td>'+String(index+1)+'</td><td>'+
-    (format==='A4'?e(row.sku)+'<br>':'')+e(row.name)+'<br>'+e(row.unit)+'</td>'+
+    (format==='A4'?e(row.sku)+'<br>':'')+e(row.name)+'<br>'+e(row.unit)+(row.note?'<br><small>'+e(row.note)+'</small>':'')+'</td>'+
     (count?'<td>'+e(row.before??'—')+'</td><td>'+e(row.quantity)+'</td><td>'+e(row.delta??'—')+'</td>':
       '<td>'+e(row.quantity)+'</td><td>'+moneyCell(row.unitPrice)+'</td><td>'+moneyCell(row.discount)+'</td><td>'+moneyCell(row.amount)+'</td>')+'</tr>').join('');
   return '<!doctype html><html lang="vi"><meta charset="utf-8"><style>'+

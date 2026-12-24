@@ -5,9 +5,9 @@ import { createDeliveryInvoice, deliveryInput, deliverySettings, settingsInput, 
 import { codInput, receiveReturn, returnInput, settleCod } from '../../modules/delivery/settlement.js';
 import { codOptions, codOptionsQuery } from '../../modules/delivery/cod-options.js';
 import { cancelDeliveryInvoice, cancelInput, transitionInput, transitionShipment } from '../../modules/delivery/workflow.js';
-import { deliveryOverview, overviewQuery } from '../../modules/delivery/overview.js';
+import { deliveryOverview, overviewQuery, exportDeliveryOverview, overviewExportInput } from '../../modules/delivery/overview.js';
 import {activeAssignees,assignShipment,assignmentInput,assigneeQuery} from '../../modules/delivery/assignment.js';
-import { listShipments, readShipment, shipmentQuery,shipmentExportInput,exportShipments } from '../../modules/delivery/directory.js';
+import { listShipments, readShipment, shipmentQuery,shipmentExportInput,exportShipments,shipmentCreatorQuery,shipmentCreators } from '../../modules/delivery/directory.js';
 import { Body, Controller, Get, Header, HttpCode, Inject, Param, Patch, Post, Query, Req,Res } from '@nestjs/common';
 import type { FastifyRequest,FastifyReply } from 'fastify';
 import { type Kysely } from 'kysely';
@@ -125,12 +125,25 @@ export class DeliveryController {
     return deliveryOverview(this.db,parse(overviewQuery,query));
   }
 
-  @Get('api/v1/shipments') @Header('Cache-Control','no-store')
-  async shipments(@Req() req:FastifyRequest,@Query() query:unknown) {
-    await this.deliveryAdmin(req);
-    return listShipments(this.db,parse(shipmentQuery,query));
+  @Post('api/v1/delivery/overview/export') @HttpCode(200) @Header('Cache-Control','no-store')
+  async deliveryOverviewExport(@Req() req:FastifyRequest,@Res() reply:FastifyReply,@Body() body:unknown){
+    const actor=await this.deliveryAdmin(req,true);
+    const file=await exportDeliveryOverview(this.db,actor.id,parse(overviewExportInput,body));
+    return reply.type(file.type).header('Content-Disposition','attachment; filename="'+file.name+'"').send(file.body);
   }
 
+  @Get('api/v1/shipments') @Header('Cache-Control','no-store')
+  async shipments(@Req() req:FastifyRequest,@Query() query:unknown) {
+    const actor=await this.deliveryAdmin(req);
+    return listShipments(this.db,parse(shipmentQuery,query),actor.id);
+  }
+
+
+  @Get('api/v1/shipment-creators') @Header('Cache-Control','no-store')
+  async shipmentCreatorOptions(@Req() req:FastifyRequest,@Query() query:unknown){
+    const actor=await this.deliveryAdmin(req);
+    return shipmentCreators(this.db,actor.id,parse(shipmentCreatorQuery,query));
+  }
 
   @Get('api/v1/shipment-assignees') @Header('Cache-Control','no-store')
   async shipmentAssignees(@Req() req:FastifyRequest,@Query() query:unknown) {

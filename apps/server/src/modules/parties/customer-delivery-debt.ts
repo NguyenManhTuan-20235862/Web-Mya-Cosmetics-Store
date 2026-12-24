@@ -1,9 +1,9 @@
-import {sql,type Kysely} from 'kysely';
+import {sql,type Kysely,type RawBuilder} from 'kysely';
 import type {Schema} from '../../platform/db.js';
 
 // Monetary history derives from the recorded invoice, not the mutable COD balance.
 // Recorded original COD is invoice total less the historical booking deposit and actual invoice prepayments.
-export const deliveryDebtEvents=(customer:string)=>sql`
+export const deliveryDebtEvents=(customer:string|RawBuilder<unknown>)=>sql`
   select i.id,i.code,'DELIVERY_SALE' as kind,i.created_at as at,i.total_vnd as amount,0 as seq
     from delivery_invoices i where i.customer_id=${customer}
   union all select a.receipt_id,e.code||' / '||i.code,'DELIVERY_DEPOSIT_APPLIED',a.posted_at,-a.amount_vnd,1
@@ -51,8 +51,7 @@ export const deliveryDebtEvents=(customer:string)=>sql`
 
 type CarrierDebt={invoiceId:string;code:string;shipmentId:string;shipmentCode:string;state:string;
   expectedCodVnd:string;confirmedGrossVnd:string;outstandingVnd:string;carrierDebtVnd:string;verified:boolean};
-export async function deliveryDebtSources(db:Kysely<Schema>,customer:string){
-  const {rows}=await sql<CarrierDebt>`
+export const deliveryDebtSourceQuery=(customer:string|RawBuilder<unknown>)=>sql<CarrierDebt>`
     select i.id as "invoiceId",i.code,s.id as "shipmentId",s.code as "shipmentCode",s.state,
       (i.total_vnd-i.deposit_vnd-i.prepaid_vnd)::text as "expectedCodVnd",coalesce(cod.received,0)::text as "confirmedGrossVnd",
       (i.cod_vnd-coalesce(cod.received,0))::text as "outstandingVnd",
@@ -112,7 +111,9 @@ export async function deliveryDebtSources(db:Kysely<Schema>,customer:string){
       ) as valid from delivery_cod_allocations a where a.shipment_id=s.id
     ) cod on true
     where i.customer_id=${customer} order by i.created_at,i.id
-  `.execute(db);
+  `;
+export async function deliveryDebtSources(db:Kysely<Schema>,customer:string){
+  const {rows}=await deliveryDebtSourceQuery(customer).execute(db);
   const verified=rows.filter(row=>row.verified);
   const pending=verified.filter(row=>!['DELIVERED','RETURNED','CANCELLED'].includes(row.state));
   const outstanding=(items:CarrierDebt[])=>String(items.reduce((sum,row)=>sum+BigInt(row.outstandingVnd),0n));

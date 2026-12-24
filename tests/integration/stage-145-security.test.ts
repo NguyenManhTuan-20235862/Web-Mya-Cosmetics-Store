@@ -46,7 +46,7 @@ beforeAll(async()=>{
   staff=await account('STAFF');admin=await account('ADMIN');expired=await account('STAFF',true);
 },90000);
 afterAll(async()=>{await dev?.close();await prod?.close();storage?.destroy();await db?.destroy();if(root){await root.schema.dropSchema(schema).ifExists().cascade().execute();await root.destroy();}});
-function actual(path:string){return path.replace(/\{([^}]+)\}/gu,(_m,p:string)=>p==='kind'?'categories':p==='scope'?'sku':id);}
+function actual(path:string){return path.replace(/\{([^}]+)\}/gu,(_m,p:string)=>p==='kind'?(path.includes('/sales-documents/')?'BOOKING':'categories'):p==='directory'?'BOOKING':p==='scope'?'sku':id);}
 const send=(app:App,method:Verb,path:string,from:string,cookie?:string)=>{
   const url=actual(path);
   const binary=method==='POST'&&path==='/api/v1/product-image-uploads';

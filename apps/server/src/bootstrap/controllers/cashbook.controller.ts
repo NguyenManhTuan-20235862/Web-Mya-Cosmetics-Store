@@ -58,8 +58,8 @@ export class CashbookController {
 
   @Get('api/v1/cashbook/vouchers') @Header('Cache-Control','no-store')
   async cashVouchers(@Req() req: FastifyRequest, @Query() query: unknown) {
-    await this.cashbookAdmin(req);
-    return listCashVouchers(this.db,parse(voucherQuery,query));
+    const actor=await this.cashbookAdmin(req);
+    return listCashVouchers(this.db,actor.id,parse(voucherQuery,query));
   }
 
 
@@ -76,8 +76,8 @@ export class CashbookController {
   }
   @Get('api/v1/cashbook/vouchers/:id') @Header('Cache-Control','no-store')
   async cashVoucher(@Req() req: FastifyRequest, @Param('id') id: string) {
-    await this.cashbookAdmin(req);
-    return readCashVoucher(this.db,parse(cashId,id));
+    const actor=await this.cashbookAdmin(req);
+    return readCashVoucher(this.db,actor.id,parse(cashId,id));
   }
 
 

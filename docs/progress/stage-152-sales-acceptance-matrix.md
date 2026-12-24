@@ -4,6 +4,8 @@ Baseline fd47bde; bằng chứng test hiện hành, chưa phải biên bản ngh
 
 152.2 COD thiếu, loại thu chi/xuất, liên kết thiết lập, VietQR và Staff giảm giá đặt hàng được triển khai riêng; kiểm lại trên stack cuối. DATA-01, website, máy in thật, production và RET-002 ngoài phạm vi theo plan 152.
 
+Cập nhật 163 (24/12/2026): 88 dòng thiếu chức năng mốc 152 được phân loại lại theo phạm vi **API, quyền, dữ liệu và test**. Đạt ở dòng 163 nghĩa là phần API có bằng chứng, không phải nghiệm thu màn hình/production; thao tác UI vẫn chờ màn thiết kế lại. Hoãn ghi rõ quyết định hoặc ngoài phạm vi plan 163 chưa được chốt bổ sung. Giữ nguyên 210 dòng thiếu bằng chứng riêng đã có từ 152 (kiểm tay khi khách dùng thử theo plan); không tự nhận nghiệm thu.
+
 ## customer-ac-tc.md
 
 [Nguồn](../../docs-spec/06-testing/khach-hang/customer-ac-tc.md)
@@ -15,10 +17,10 @@ Baseline fd47bde; bằng chứng test hiện hành, chưa phải biên bản ngh
 | CUS-AC003 / CUS-TC003 | Chưa đạt | Thiếu kiểm chứng riêng toàn bộ điều kiện (không kết luận chức năng hỏng): Hai dòng khách; Mở lần lượt; Chỉ một inline, mặc định Thông tin. |
 | CUS-AC004 / CUS-TC004 | Đạt | `tests/ui/customer-directory.spec.ts` — authorized Staff can filter, recover from error, page and open a private profile inline; API `customer-directory-http.test.ts` — finds Vietnamese names and codes, treats wildcard characters as literal, and paginates results. |
 | CUS-AC005 / CUS-TC005 | Đạt | `tests/integration/customer-directory-http.test.ts` — finds Vietnamese names and codes, treats wildcard characters as literal, and paginates results; denies ungranted Staff, hides contact from reads and predicates, and applies permission changes without login (secondary phone after explicit grant). |
-| CUS-AC006 / CUS-TC006 | Chưa đạt | Thiếu chức năng — `Customers.tsx / customer-directory HTTP`: chưa có truy vấn tìm hóa đơn/phạm vi nợ, ảnh khách, thêm nhanh từ POS, doanh số theo kỳ đủ nguồn hoặc luồng import khách. |
+| CUS-AC006 / CUS-TC006 | Đạt | 163 — stage-163-cash-customers.test.ts: mã hóa đơn POS/giao và email AND, phạm vi Staff và quyền nhạy cảm. |
 | CUS-AC007 / CUS-TC007 | Chưa đạt | Thiếu kiểm chứng riêng toàn bộ điều kiện (không kết luận chức năng hỏng): Khách tạo bởi nhân viên inactive; Lọc người tạo; Tìm được lịch sử. |
 | CUS-AC008 / CUS-TC008 | Chưa đạt | Thiếu kiểm chứng riêng toàn bộ điều kiện (không kết luận chức năng hỏng): Khách chưa khai giới tính; Chọn Tất cả rồi Nam; Có trong tất cả, không trong Nam. |
-| CUS-AC009 / CUS-TC009 | Chưa đạt | Thiếu chức năng — `Customers.tsx / customer-directory HTTP`: chưa có truy vấn tìm hóa đơn/phạm vi nợ, ảnh khách, thêm nhanh từ POS, doanh số theo kỳ đủ nguồn hoặc luồng import khách. |
+| CUS-AC009 / CUS-TC009 | Đạt | 163 — stage-163-cash-customers.test.ts: khoảng nợ hai mút âm/0/dương; nợ trên danh sách khớp sổ công nợ, khách chưa có số dư đầu kỳ vẫn được tính và kèm cờ `debtOpeningVerified=false`. |
 | CUS-AC010 / CUS-TC010 | Chưa đạt | Thiếu kiểm chứng riêng toàn bộ điều kiện (không kết luận chức năng hỏng): Khách có 2 địa chỉ cùng tỉnh; Lọc khu vực; Không nhân đôi khách/tổng. |
 | CUS-AC011 / CUS-TC011 | Chưa đạt | Thiếu kiểm chứng riêng toàn bộ điều kiện (không kết luận chức năng hỏng): Hai tài khoản; Lưu cột ở A; B không đổi; tối thiểu 1 cột hợp quyền. |
 | CUS-AC012 / CUS-TC012 | Đạt | `tests/integration/customer-directory-http.test.ts` — denies ungranted Staff, hides contact from reads and predicates, and applies permission changes without login; stores versioned Admin-only required fields, enforces them atomically, and exports only allowed columns |
@@ -27,16 +29,16 @@ Baseline fd47bde; bằng chứng test hiện hành, chưa phải biên bản ngh
 | CUS-AC015 / CUS-TC015 | Chưa đạt | Thiếu kiểm chứng riêng toàn bộ điều kiện (không kết luận chức năng hỏng): Mã trống, tên hợp lệ; Lưu; Mã unique, ID mới, active, nợ 0. |
 | CUS-AC016 / CUS-TC016 | Đạt | `tests/integration/customer-directory-http.test.ts` — stores versioned Admin-only required fields, enforces them atomically, and exports only allowed columns (primaryPhone 0922000099 round trip). |
 | CUS-AC017 / CUS-TC017 | Chưa đạt | Thiếu kiểm chứng riêng toàn bộ điều kiện (không kết luận chức năng hỏng): Email sai hoặc sinh nhật tương lai; Lưu; Báo lỗi, không ghi. |
-| CUS-AC018 / CUS-TC018 | Chưa đạt | Thiếu chức năng — `Customers.tsx / customer-directory HTTP`: chưa có truy vấn tìm hóa đơn/phạm vi nợ, ảnh khách, thêm nhanh từ POS, doanh số theo kỳ đủ nguồn hoặc luồng import khách. |
+| CUS-AC018 / CUS-TC018 | Hoãn | 163 — Ảnh khách — plan 163.5, quyết định 23/12. |
 | CUS-AC019 / CUS-TC019 | Chưa đạt | Thiếu kiểm chứng riêng toàn bộ điều kiện (không kết luận chức năng hỏng): Form đã chỉnh; Đóng và chọn tiếp tục sửa; Giữ dữ liệu. |
-| CUS-AC020 / CUS-TC020 | Chưa đạt | Thiếu chức năng — `Customers.tsx / customer-directory HTTP`: chưa có truy vấn tìm hóa đơn/phạm vi nợ, ảnh khách, thêm nhanh từ POS, doanh số theo kỳ đủ nguồn hoặc luồng import khách. |
+| CUS-AC020 / CUS-TC020 | Hoãn | 163 — Thêm khách nhanh POS/đặt hàng — quyết định 23/12, không mở API. |
 | CUS-AC021 / CUS-TC021 | Đạt | `tests/integration/customer-directory-http.test.ts` — isolates addresses by customer, preserves the only default under competing changes, and versions status |
 | CUS-AC022 / CUS-TC022 | Chưa đạt | Thiếu kiểm chứng riêng toàn bộ điều kiện (không kết luận chức năng hỏng): Địa chỉ không đủ giao; Tạo vận đơn; Không giao bằng dữ liệu thiếu. |
 | CUS-AC023 / CUS-TC023 | Chưa đạt | `tests/e2e/booking-demand.spec.ts` — booking retains customer and shipping details after the live profile changes; chưa kiểm riêng snapshot vận đơn khi sửa địa chỉ hồ sơ. |
-| CUS-AC024 / CUS-TC024 | Chưa đạt | Thiếu chức năng — `Customers.tsx / customer-directory HTTP`: chưa có truy vấn tìm hóa đơn/phạm vi nợ, ảnh khách, thêm nhanh từ POS, doanh số theo kỳ đủ nguồn hoặc luồng import khách. |
-| CUS-AC025 / CUS-TC025 | Chưa đạt | Thiếu chức năng — `Customers.tsx / customer-directory HTTP`: chưa có truy vấn tìm hóa đơn/phạm vi nợ, ảnh khách, thêm nhanh từ POS, doanh số theo kỳ đủ nguồn hoặc luồng import khách. |
-| CUS-AC026 / CUS-TC026 | Chưa đạt | Thiếu chức năng — `Customers.tsx / customer-directory HTTP`: chưa có truy vấn tìm hóa đơn/phạm vi nợ, ảnh khách, thêm nhanh từ POS, doanh số theo kỳ đủ nguồn hoặc luồng import khách. |
-| CUS-AC027 / CUS-TC027 | Chưa đạt | Thiếu chức năng — `Customers.tsx / customer-directory HTTP`: chưa có truy vấn tìm hóa đơn/phạm vi nợ, ảnh khách, thêm nhanh từ POS, doanh số theo kỳ đủ nguồn hoặc luồng import khách. |
+| CUS-AC024 / CUS-TC024 | Hoãn | 163 — Doanh số hồ sơ theo kỳ — plan 163.5. |
+| CUS-AC025 / CUS-TC025 | Hoãn | 163 — Doanh số hồ sơ theo kỳ — plan 163.5. |
+| CUS-AC026 / CUS-TC026 | Hoãn | 163 — Doanh số hồ sơ theo kỳ — plan 163.5. |
+| CUS-AC027 / CUS-TC027 | Hoãn | 163 — Doanh số hồ sơ theo kỳ — plan 163.5. |
 | CUS-AC028 / CUS-TC028 | Đạt | `tests/integration/customer-debt.test.ts` — preserves signed running history before the visible date range, and lets inactive customers pay existing debt |
 | CUS-AC029 / CUS-TC029 | Chưa đạt | Thiếu kiểm chứng riêng toàn bộ điều kiện (không kết luận chức năng hỏng): Ledger nhiều loại; Chỉ lọc Thanh toán; Dư lịch sử giữ nguyên. |
 | CUS-AC030 / CUS-TC030 | Đạt | `tests/integration/customer-debt.test.ts` — collects FIFO, allows later manual allocation without a second PT, caps receipts and invoices |
@@ -52,8 +54,8 @@ Baseline fd47bde; bằng chứng test hiện hành, chưa phải biên bản ngh
 | CUS-AC040 / CUS-TC040 | Chưa đạt | `tests/integration/customer-debt.test.ts` — preserves signed running history before the visible date range, and lets inactive customers pay existing debt; còn thiếu chứng minh toàn bộ điều kiện. |
 | CUS-AC041 / CUS-TC041 | Chưa đạt | Thiếu kiểm chứng riêng toàn bộ điều kiện (không kết luận chức năng hỏng): Khách inactive; Kích hoạt theo quyền; Cho sử dụng mới; lịch sử giữ. |
 | CUS-AC042 / CUS-TC042 | Hoãn | ADR 0018: không xóa vật lý lịch sử. |
-| CUS-AC043 / CUS-TC043 | Chưa đạt | Thiếu chức năng — `Customers.tsx / customer-directory HTTP`: chưa có truy vấn tìm hóa đơn/phạm vi nợ, ảnh khách, thêm nhanh từ POS, doanh số theo kỳ đủ nguồn hoặc luồng import khách. |
-| CUS-AC044 / CUS-TC044 | Chưa đạt | Thiếu chức năng — `Customers.tsx / customer-directory HTTP`: chưa có truy vấn tìm hóa đơn/phạm vi nợ, ảnh khách, thêm nhanh từ POS, doanh số theo kỳ đủ nguồn hoặc luồng import khách. |
+| CUS-AC043 / CUS-TC043 | Hoãn | 163 — Nhập khách từ file — plan 163.5. |
+| CUS-AC044 / CUS-TC044 | Hoãn | 163 — Nhập khách từ file — plan 163.5. |
 | CUS-AC045 / CUS-TC045 | Chưa đạt | Thiếu kiểm chứng riêng toàn bộ điều kiện (không kết luận chức năng hỏng): Chọn 2 khách trong 2 trang; Xuất file; Chỉ 2 khách hợp quyền, không CCCD mặc định. |
 | CUS-AC046 / CUS-TC046 | Chưa đạt | Thiếu kiểm chứng riêng toàn bộ điều kiện (không kết luận chức năng hỏng): Không chọn dòng; Xuất file; Toàn bộ phạm vi lọc hợp quyền. |
 | CUS-AC047 / CUS-TC047 | Chưa đạt | Thiếu kiểm chứng riêng toàn bộ điều kiện (không kết luận chức năng hỏng): Màn khách hàng/giá/POS; Kiểm tra nhóm; Không trường, cột, lọc, tạo nhóm hoặc scope giá theo nhóm. |
@@ -67,19 +69,19 @@ Baseline fd47bde; bằng chứng test hiện hành, chưa phải biên bản ngh
 
 | AC/TC | Kết luận | Bằng chứng / lỗi còn lại |
 |---|---|---|
-| AC-BOOK-01 / TC-BOOK-01 | Chưa đạt | Thiếu chức năng — `BookingWorkspace.tsx`: bộ lọc thực chỉ q/status/from/to; thiếu mặc định tháng, người bán/lọc phương thức và trường tìm nâng cao theo AC. |
+| AC-BOOK-01 / TC-BOOK-01 | Chờ màn mới | 163 — API khoảng ngày/phân trang có; mặc định tháng và trạng thái UI theo màn mới. |
 | AC-BOOK-02 / TC-BOOK-02 | Chưa đạt | Thiếu kiểm chứng riêng toàn bộ điều kiện (không kết luận chức năng hỏng): Phân trang; Chọn 10/50/100; Đổi kích thước, không nhân bản bản ghi.; Đặc tả. |
-| AC-BOOK-03 / TC-BOOK-03 | Chưa đạt | Thiếu chức năng — `BookingWorkspace.tsx`: không có sao cá nhân, lựa chọn dòng, tùy biến cột hoặc API xuất phiếu. |
-| AC-BOOK-04 / TC-BOOK-04 | Chưa đạt | Thiếu chức năng — `BookingWorkspace.tsx`: không có sao cá nhân, lựa chọn dòng, tùy biến cột hoặc API xuất phiếu. |
+| AC-BOOK-03 / TC-BOOK-03 | Đạt | 163 — sales-list-preferences.test.ts + booking-directory-163.test.ts: sao cá nhân và lọc theo sao. |
+| AC-BOOK-04 / TC-BOOK-04 | Chờ màn mới | 163 — Selection qua trang/xóa khi đổi lọc; API export nhận tập ID. |
 | AC-BOOK-05 / TC-BOOK-05 | Chưa đạt | Thiếu kiểm chứng riêng toàn bộ điều kiện (không kết luận chức năng hỏng): Inline; Mở phiếu A rồi B; A đóng; B mở, không đổi selection.; Đặc tả. |
-| AC-BOOK-06 / TC-BOOK-06 | Chưa đạt | Thiếu chức năng — `BookingWorkspace.tsx`: không có sao cá nhân, lựa chọn dòng, tùy biến cột hoặc API xuất phiếu. |
+| AC-BOOK-06 / TC-BOOK-06 | Đạt | 163 — sales-list-preferences.test.ts: cột riêng, tối thiểu 1, reset mặc định 7 Admin. |
 | AC-BOOK-07 / TC-BOOK-07 | Chưa đạt | Thiếu kiểm chứng riêng toàn bộ điều kiện (không kết luận chức năng hỏng): Lọc trạng thái; Chọn nhiều rồi bỏ tất cả; OR trong nhóm; bỏ hết không giới hạn; danh mục đầy đủ còn blocked.; Phụ thuộc. |
 | AC-BOOK-08 / TC-BOOK-08 | Chưa đạt | Thiếu kiểm chứng riêng toàn bộ điều kiện (không kết luận chức năng hỏng): Lọc ngày; Ngày tạo khác ngày đặt; Lọc theo ngày đặt, không lấy ngày tạo.; Đặc tả. |
 | AC-BOOK-09 / TC-BOOK-09 | Hoãn | 153.1 DEC-PND-006: người bán và nhân viên lịch sử. |
-| AC-BOOK-10 / TC-BOOK-10 | Chưa đạt | Thiếu chức năng — `BookingWorkspace.tsx`: bộ lọc thực chỉ q/status/from/to; thiếu mặc định tháng, người bán/lọc phương thức và trường tìm nâng cao theo AC. |
+| AC-BOOK-10 / TC-BOOK-10 | Đạt | 163 — booking-directory-163.test.ts: filter CASH/BANK theo thực thu/cọc ròng; ca CASH dương và BANK rỗng, không suy diễn phương thức. |
 | AC-BOOK-11 / TC-BOOK-11 | Chưa đạt | Thiếu kiểm chứng riêng toàn bộ điều kiện (không kết luận chức năng hỏng): Tìm nhanh; Nhập một phần mã; Trả đúng phiếu theo mã.; Đặc tả. |
-| AC-BOOK-12 / TC-BOOK-12 | Chưa đạt | Thiếu chức năng — `BookingWorkspace.tsx`: bộ lọc thực chỉ q/status/from/to; thiếu mặc định tháng, người bán/lọc phương thức và trường tìm nâng cao theo AC. |
-| AC-BOOK-13 / TC-BOOK-13 | Chưa đạt | Thiếu chức năng — `BookingWorkspace.tsx`: bộ lọc thực chỉ q/status/from/to; thiếu mặc định tháng, người bán/lọc phương thức và trường tìm nâng cao theo AC. |
+| AC-BOOK-12 / TC-BOOK-12 | Đạt | 163 — booking-directory-163.test.ts: tìm hàng/khách AND, tiếng Việt và literal. |
+| AC-BOOK-13 / TC-BOOK-13 | Chờ màn mới | 163 — API lọc ghi chú có test; đóng/mở sidebar giữ trạng thái thuộc màn mới. |
 | AC-BOOK-14 / TC-BOOK-14 | Chưa đạt | Thiếu kiểm chứng riêng toàn bộ điều kiện (không kết luận chức năng hỏng): Empty/error; Không có kết quả hoặc API lỗi; Phân biệt rỗng và lỗi; không hiện dữ liệu giả.; Đặc tả. |
 | AC-BOOK-15 / TC-BOOK-15 | Chưa đạt | Thiếu kiểm chứng riêng toàn bộ điều kiện (không kết luận chức năng hỏng): Chi tiết; Mở phiếu có lịch sử; Đúng hai tab của Đặt hàng; không có chi nhánh/kênh.; Đặc tả. |
 | AC-BOOK-16 / TC-BOOK-16 | Chưa đạt | Thiếu kiểm chứng riêng toàn bộ điều kiện (không kết luận chức năng hỏng): Quyền; Người không quyền gọi API xem/sửa/xuất; Bị từ chối, không lộ dữ liệu; RBAC chi tiết Pending.; Phụ thuộc. |
@@ -94,11 +96,11 @@ Baseline fd47bde; bằng chứng test hiện hành, chưa phải biên bản ngh
 | AC-BOOK-25 / TC-BOOK-25 | Chưa đạt | Thiếu kiểm chứng riêng toàn bộ điều kiện (không kết luận chức năng hỏng): Đặt trước; Nhận đủ hoặc một phần cọc; Chứng từ khi xác nhận thực nhận, không doanh thu chỉ từ phiếu; tích hợp blocked.; Phụ thuộc. |
 | AC-BOOK-26 / TC-BOOK-26 | Đạt | `tests/integration/cashbook-workspace.test.ts` — allocates yesterday’s deposit but only receives the remaining cash on invoice day |
 | AC-BOOK-27 / TC-BOOK-27 | Chưa đạt | Thiếu kiểm chứng riêng toàn bộ điều kiện (không kết luận chức năng hỏng): Thao tác hoãn; Gộp, hủy có tiền, kết thúc chưa chốt; Không bật ghi dữ liệu; không điều chỉnh tồn.; Phụ thuộc. |
-| AC-BOOK-28 / TC-BOOK-28 | Chưa đạt | Thiếu chức năng — `BookingWorkspace.tsx`: không có sao chép độc lập, tab xử lý nguồn giao với các tab POS, popup tìm nhanh đầy đủ theo mẫu. |
-| AC-BOOK-29 / TC-BOOK-29 | Chưa đạt | Thiếu chức năng — `BookingWorkspace.tsx`: không có sao cá nhân, lựa chọn dòng, tùy biến cột hoặc API xuất phiếu. |
+| AC-BOOK-28 / TC-BOOK-28 | Đạt | 163 — sales-document-metadata.test.ts: copy seed giữ hàng/khách, không mã/chứng từ/tiền; lưu nháp bằng thao tác riêng. |
+| AC-BOOK-29 / TC-BOOK-29 | Đạt | 163 — booking-directory-163.test.ts: CSV/XLSX tập chọn hoặc toàn tập lọc, quyền, tổng không hủy. |
 | AC-BOOK-30 / TC-BOOK-30 | Chưa đạt | Thiếu kiểm chứng riêng toàn bộ điều kiện (không kết luận chức năng hỏng): In; Bấm in khi chưa có mẫu; Mẫu Pending, không làm phát sinh tài chính.; Phụ thuộc. |
-| AC-BOOK-31 / TC-BOOK-31 | Chưa đạt | Thiếu chức năng — `BookingWorkspace.tsx`: không có sao chép độc lập, tab xử lý nguồn giao với các tab POS, popup tìm nhanh đầy đủ theo mẫu. |
-| AC-BOOK-32 / TC-BOOK-32 | Chưa đạt | Thiếu chức năng — `BookingWorkspace.tsx`: không có sao chép độc lập, tab xử lý nguồn giao với các tab POS, popup tìm nhanh đầy đủ theo mẫu. |
+| AC-BOOK-31 / TC-BOOK-31 | Chờ màn mới | 163 — Tab xử lý và editor mới; không đổi giao diện đợt 163. |
+| AC-BOOK-32 / TC-BOOK-32 | Chờ màn mới | 163 — Popup/F3/F4/bảng giá cho màn đặt mới. Cùng SKU dòng phụ Hoãn DEC-PND-007; không mở hợp đồng bảng giá mới cho booking trong 163. |
 | AC-BOOK-33 / TC-BOOK-33 | Hoãn | 153.1 DEC-PND-006: người bán và nhân viên lịch sử. |
 | AC-BOOK-34 / TC-BOOK-34 | Chưa đạt | Thiếu kiểm chứng riêng toàn bộ điều kiện (không kết luận chức năng hỏng): 77–78; Khách lẻ đặt tại shop, sau đó chọn giao không có người nhận; thử phiếu rỗng; Khách lẻ hợp lệ; giao thiếu người nhận hoặc không có dòng hợp lệ bị chặn. |
 | AC-BOOK-35 / TC-BOOK-35 | Chưa đạt | `tests/integration/booking-demand.test.ts` — uses only open demand, preserves exact units and never writes inventory, with owner scope and stable retries; còn thiếu chứng minh toàn bộ điều kiện. |
@@ -110,10 +112,10 @@ Baseline fd47bde; bằng chứng test hiện hành, chưa phải biên bản ngh
 | AC-BOOK-41 / TC-BOOK-41 | Chưa đạt | Thiếu kiểm chứng riêng toàn bộ điều kiện (không kết luận chức năng hỏng): 93–96; Mở Xử lý đơn sau khi bảng giá thay đổi, nhấn LƯU; Đúng mã và dữ liệu đã lưu, giữ giá; không hóa đơn/kho. |
 | AC-BOOK-42 / TC-BOOK-42 | Chưa đạt | Thiếu kiểm chứng riêng toàn bộ điều kiện (không kết luận chức năng hỏng): 97–98; Sửa đơn có cọc 100.000: tổng mới 90.000 rồi 120.000; Chặn 90.000; 120.000 có thể lưu nếu đủ quyền/hợp lệ; cọc không đổi. |
 | AC-BOOK-43 / TC-BOOK-43 | Chưa đạt | Thiếu kiểm chứng riêng toàn bộ điều kiện (không kết luận chức năng hỏng): 99–100; Đổi khách đơn chưa có giao dịch rồi thử đơn đã có tiền hoặc hóa đơn; Chỉ trường hợp đầu trong phạm vi; phần đã chuyển bất biến. |
-| AC-BOOK-44 / TC-BOOK-44 | Chưa đạt | Thiếu chức năng — `BookingWorkspace.tsx`: không có sao chép độc lập, tab xử lý nguồn giao với các tab POS, popup tìm nhanh đầy đủ theo mẫu. |
+| AC-BOOK-44 / TC-BOOK-44 | Chờ màn mới | 163 — Thêm tab giữ nguồn thuộc màn mới; API xác nhận tách riêng. |
 | AC-BOOK-45 / TC-BOOK-45 | Chưa đạt | Thiếu kiểm chứng riêng toàn bộ điều kiện (không kết luận chức năng hỏng): 104–106; Đơn 303.300 đã trả 303.300 rồi tạo hóa đơn; Còn thu 0, không thu lại 303.300; phân bổ không quá số tiền khả dụng. |
 | AC-BOOK-46 / TC-BOOK-46 | Đạt | `tests/integration/cashbook-workspace.test.ts` — allocates yesterday’s deposit but only receives the remaining cash on invoice day |
-| AC-BOOK-47 / TC-BOOK-47 | Chưa đạt | Thiếu chức năng — `BookingWorkspace.tsx`: không có sao chép độc lập, tab xử lý nguồn giao với các tab POS, popup tìm nhanh đầy đủ theo mẫu. |
+| AC-BOOK-47 / TC-BOOK-47 | Đạt | 163 — pos-163.test.ts: đọc phiếu/cọc không đổi tồn, tiền, nợ, xử lý; booking-deposit-version.spec.ts quay lại trước trả tiền không POST. |
 | AC-BOOK-48 / TC-BOOK-48 | Chưa đạt | Thiếu kiểm chứng riêng toàn bộ điều kiện (không kết luận chức năng hỏng): 109–110; Thử vượt lượng nguồn hoặc chỉ chuyển một phần; Chặn vượt và không bật xử lý từng phần; toàn bộ lượng chưa xử lý mới hợp lệ. |
 | AC-BOOK-49 / TC-BOOK-49 | Đạt | `tests/integration/local-pos-source.test.ts` — allows exactly one conversion with distinct keys and leaves demand after a refused sale |
 | AC-BOOK-50 / TC-BOOK-50 | Đạt | `tests/integration/delivery-workspace.test.ts` — uses booking discount snapshot and deposit exactly once, releases deposit and reopens on pre-pickup cancellation |
@@ -131,15 +133,15 @@ Baseline fd47bde; bằng chứng test hiện hành, chưa phải biên bản ngh
 | AC-INV2-01 / TC-INV2-01 | Chưa đạt | Thiếu kiểm chứng riêng toàn bộ điều kiện (không kết luận chức năng hỏng): Ba chế độ, Bán giao hàng có bố cục đã chốt; Mở màn, kiểm 3 chế độ và vùng; Bán thường theo AC19+, Bán nhanh theo AC33+; Scope. |
 | AC-INV2-02 / TC-INV2-02 | Chưa đạt | Thiếu kiểm chứng riêng toàn bộ điều kiện (không kết luận chức năng hỏng): Tab hóa đơn và điều khiển x; Kiểm nhãn và điều khiển; đóng khi có dữ liệu theo D105; Partial. |
 | AC-INV2-03 / TC-INV2-03 | Chưa đạt | Thiếu kiểm chứng riêng toàn bộ điều kiện (không kết luận chức năng hỏng): Menu lối tắt không mở nghiệp vụ ngoài phạm vi; Kiểm Đặt hàng/Sửa chữa không được bật khi chưa chốt; Scope. |
-| AC-INV2-04 / TC-INV2-04 | Chưa đạt | Thiếu chức năng — `PosWorkspace.tsx`: picker giỏ hiện hành không có đủ ảnh/tồn nhu cầu, drawer nhóm/thuộc tính, chi tiết dòng phụ/ghi chú, thêm khách nhanh hoặc popup theo AC. |
-| AC-INV2-05 / TC-INV2-05 | Chưa đạt | Thiếu chức năng — `PosWorkspace.tsx`: picker giỏ hiện hành không có đủ ảnh/tồn nhu cầu, drawer nhóm/thuộc tính, chi tiết dòng phụ/ghi chú, thêm khách nhanh hoặc popup theo AC. |
+| AC-INV2-04 / TC-INV2-04 | Chờ màn mới | 163 — F3/focus và hiển thị ảnh/tồn/lượng đặt thuộc màn mới; pos-163.test.ts API đã kiểm. |
+| AC-INV2-05 / TC-INV2-05 | Chờ màn mới | 163 — Giá xanh/click giỏ thuộc màn mới; API giá theo bảng giữ nguyên. Thêm hàng mới từ POS Hoãn DEC-PND-007. |
 | AC-INV2-06 / TC-INV2-06 | Hoãn | 153.1 DEC-PND-006: người bán. |
 | AC-INV2-07 / TC-INV2-07 | Hoãn | SFB-08 ADR 0006: loại Kênh bán toàn hệ thống. |
-| AC-INV2-08 / TC-INV2-08 | Chưa đạt | Thiếu chức năng — `PosWorkspace.tsx`: picker giỏ hiện hành không có đủ ảnh/tồn nhu cầu, drawer nhóm/thuộc tính, chi tiết dòng phụ/ghi chú, thêm khách nhanh hoặc popup theo AC. |
-| AC-INV2-09 / TC-INV2-09 | Chưa đạt | Thiếu chức năng — `PosWorkspace.tsx`: picker giỏ hiện hành không có đủ ảnh/tồn nhu cầu, drawer nhóm/thuộc tính, chi tiết dòng phụ/ghi chú, thêm khách nhanh hoặc popup theo AC. |
+| AC-INV2-08 / TC-INV2-08 | Hoãn | 163 — Thêm khách nhanh được hoãn theo plan 23/12; tìm khách F4 thuộc màn mới. |
+| AC-INV2-09 / TC-INV2-09 | Hoãn | 163 — Modal thêm nhanh khách hoãn theo plan 23/12. |
 | AC-INV2-10 / TC-INV2-10 | Hoãn | ADR 0018: không gọi dịch vụ bên ngoài khi chưa có hợp đồng. |
 | AC-INV2-11 / TC-INV2-11 | Chưa đạt | Thiếu kiểm chứng riêng toàn bộ điều kiện (không kết luận chức năng hỏng): Thông tin giao nhận; Kiểm các trường, cảnh báo thiếu địa chỉ lấy; Partial. |
-| AC-INV2-12 / TC-INV2-12 | Chưa đạt | Thiếu chức năng — `PosWorkspace.tsx`: picker giỏ hiện hành không có đủ ảnh/tồn nhu cầu, drawer nhóm/thuộc tính, chi tiết dòng phụ/ghi chú, thêm khách nhanh hoặc popup theo AC. |
+| AC-INV2-12 / TC-INV2-12 | Hoãn | 163 — Kiện hàng/kích thước/ghi chú giao hàng chưa có nguồn được chốt, ngoài phạm vi 163.4. Ghi chú dòng hóa đơn đã có API riêng. |
 | AC-INV2-13 / TC-INV2-13 | Chưa đạt | Thiếu kiểm chứng riêng toàn bộ điều kiện (không kết luận chức năng hỏng): COD có bật/tắt và số tiền; Kiểm hiển thị; không mặc định công thức hoặc post doanh thu; Partial. |
 | AC-INV2-14 / TC-INV2-14 | Hoãn | ADR 0018: không gọi dịch vụ bên ngoài khi chưa có hợp đồng. |
 | AC-INV2-15 / TC-INV2-15 | Chưa đạt | Thiếu kiểm chứng riêng toàn bộ điều kiện (không kết luận chức năng hỏng): Popup giảm giá có VND/%; Kiểm hai lựa chọn; quy tắc D116–119, chưa chạy test; Partial. |
@@ -147,21 +149,21 @@ Baseline fd47bde; bằng chứng test hiện hành, chưa phải biên bản ngh
 | AC-INV2-17 / TC-INV2-17 | Chưa đạt | Thiếu kiểm chứng riêng toàn bộ điều kiện (không kết luận chức năng hỏng): Kế thừa giá và doanh thu; Kiểm thiết kế không thay snapshot/không coi COD chưa thu là doanh thu; Design. |
 | AC-INV2-18 / TC-INV2-18 | Chưa đạt | Thiếu kiểm chứng riêng toàn bộ điều kiện (không kết luận chức năng hỏng): Dữ liệu cá nhân và quyền; Kiểm mẫu không có PII, quyền dữ liệu chi tiết Pending RBAC; Design. |
 | AC-INV2-19 / TC-INV2-19 | Chưa đạt | Thiếu kiểm chứng riêng toàn bộ điều kiện (không kết luận chức năng hỏng): Bố cục Bán thường; D43–44: Mở Bán thường; giỏ trái, danh mục/khách/thanh toán phải, F3/F4 và tab chung; không có panel giao nhận.; UI. |
-| AC-INV2-20 / TC-INV2-20 | Chưa đạt | Thiếu chức năng — `PosWorkspace.tsx`: picker giỏ hiện hành không có đủ ảnh/tồn nhu cầu, drawer nhóm/thuộc tính, chi tiết dòng phụ/ghi chú, thêm khách nhanh hoặc popup theo AC. |
+| AC-INV2-20 / TC-INV2-20 | Chờ màn mới | 163 — Hai chế độ hiển thị 24/12, ảnh placeholder và tùy chọn UI; API ảnh/phân trang đã có. |
 | AC-INV2-21 / TC-INV2-21 | Chưa đạt | Thiếu kiểm chứng riêng toàn bộ điều kiện (không kết luận chức năng hỏng): Giá theo bảng áp dụng và thêm hàng; D49–50: Giá hợp lệ 68.000 hoặc 0 hiển thị là giá, click tạo dòng trong tab hiện hành, không posting; xử lý thiếu nguồn giá chờ checkout.; Partial. |
-| AC-INV2-22 / TC-INV2-22 | Chưa đạt | Thiếu chức năng — `PosWorkspace.tsx`: picker giỏ hiện hành không có đủ ảnh/tồn nhu cầu, drawer nhóm/thuộc tính, chi tiết dòng phụ/ghi chú, thêm khách nhanh hoặc popup theo AC. |
-| AC-INV2-23 / TC-INV2-23 | Chưa đạt | Thiếu chức năng — `PosWorkspace.tsx`: picker giỏ hiện hành không có đủ ảnh/tồn nhu cầu, drawer nhóm/thuộc tính, chi tiết dòng phụ/ghi chú, thêm khách nhanh hoặc popup theo AC. |
-| AC-INV2-24 / TC-INV2-24 | Chưa đạt | Thiếu chức năng — `PosWorkspace.tsx`: picker giỏ hiện hành không có đủ ảnh/tồn nhu cầu, drawer nhóm/thuộc tính, chi tiết dòng phụ/ghi chú, thêm khách nhanh hoặc popup theo AC. |
+| AC-INV2-22 / TC-INV2-22 | Đạt | 163 — pos-163.test.ts: nhóm cha gồm con, nhiều nhóm không lặp SKU; drawer và thao tác tìm chờ màn mới. |
+| AC-INV2-23 / TC-INV2-23 | Chờ màn mới | 163 — Apply/bỏ qua/xóa lọc/reset trang là trạng thái editor mới. |
+| AC-INV2-24 / TC-INV2-24 | Đạt | 163 — pos-163.test.ts: giá trị cùng thuộc tính OR, khác thuộc tính AND, kết hợp nhóm. |
 | AC-INV2-25 / TC-INV2-25 | Chưa đạt | Thiếu kiểm chứng riêng toàn bộ điều kiện (không kết luận chức năng hỏng): Không mất giỏ; D61: Thêm hàng rồi đổi bộ lọc/đổi chế độ danh mục, các dòng hóa đơn vẫn còn.; UI. |
 | AC-INV2-26 / TC-INV2-26 | Chưa đạt | Thiếu kiểm chứng riêng toàn bộ điều kiện (không kết luận chức năng hỏng): Thêm và sửa lượng; D62–65: Hàng mới lên đầu, mặc định 1; nhập và +/-; thêm cùng SKU/đơn vị tăng dòng phù hợp; D114 chọn phù hợp giá/ghi chú; tie-break nếu nhiều ứng viên tương đương Pending.; Partial. |
-| AC-INV2-27 / TC-INV2-27 | Chưa đạt | Thiếu chức năng — `PosWorkspace.tsx`: picker giỏ hiện hành không có đủ ảnh/tồn nhu cầu, drawer nhóm/thuộc tính, chi tiết dòng phụ/ghi chú, thêm khách nhanh hoặc popup theo AC. |
+| AC-INV2-27 / TC-INV2-27 | Hoãn | 163 — Dòng phụ độc lập cùng SKU hoãn DEC-PND-007. |
 | AC-INV2-28 / TC-INV2-28 | Chưa đạt | Thiếu kiểm chứng riêng toàn bộ điều kiện (không kết luận chức năng hỏng): Giá và thành tiền; D70–71: Thử quyền cho phép/từ chối sửa, giữ giá gốc/giá thực tế, tính lượng × giá; độ chính xác/giảm giá dòng chờ hợp đồng.; Partial. |
 | AC-INV2-29 / TC-INV2-29 | Chưa đạt | Thiếu kiểm chứng riêng toàn bộ điều kiện (không kết luận chức năng hỏng): Kiểm tra tồn tổng hợp; D72–73: Cùng SKU 2 dòng và 1 đơn vị quy đổi; so tổng về đơn vị cơ bản với tồn; vượt tồn cảnh báo đỏ, không nhân tồn.; Design. |
-| AC-INV2-30 / TC-INV2-30 | Chưa đạt | Thiếu chức năng — `PosWorkspace.tsx`: picker giỏ hiện hành không có đủ ảnh/tồn nhu cầu, drawer nhóm/thuộc tính, chi tiết dòng phụ/ghi chú, thêm khách nhanh hoặc popup theo AC. |
-| AC-INV2-31 / TC-INV2-31 | Chưa đạt | Thiếu chức năng — `PosWorkspace.tsx`: picker giỏ hiện hành không có đủ ảnh/tồn nhu cầu, drawer nhóm/thuộc tính, chi tiết dòng phụ/ghi chú, thêm khách nhanh hoặc popup theo AC. |
+| AC-INV2-30 / TC-INV2-30 | Đạt | 163 — pos-163.test.ts: ghi chú đúng dòng, immutable, replay và in A4/K80; mở chi tiết sản phẩm/quay về giỏ chờ UI. |
+| AC-INV2-31 / TC-INV2-31 | Chờ màn mới | 163 — Ghi chú theo tab/giỏ và tổng khi đổi lọc là UI; dòng phụ hoãn DEC-PND-007. |
 | AC-INV2-32 / TC-INV2-32 | Chưa đạt | Thiếu kiểm chứng riêng toàn bộ điều kiện (không kết luận chức năng hỏng): Chặn nghiệp vụ chưa chốt; D78–79: Draft không post; giảm giá theo D116–119; checkout UI và posting production chờ hợp đồng.; Blocked. |
 | AC-INV2-33 / TC-INV2-33 | Chưa đạt | Thiếu kiểm chứng riêng toàn bộ điều kiện (không kết luận chức năng hỏng): 80–88; Bán nhanh; Mở mode; không có danh mục, có F3/F4, panel tổng/giảm/thu và ghi chú; tách dòng dùng chung.. |
-| AC-INV2-34 / TC-INV2-34 | Chưa đạt | Thiếu chức năng — `PosWorkspace.tsx`: picker giỏ hiện hành không có đủ ảnh/tồn nhu cầu, drawer nhóm/thuộc tính, chi tiết dòng phụ/ghi chú, thêm khách nhanh hoặc popup theo AC. |
+| AC-INV2-34 / TC-INV2-34 | Chờ màn mới | 163 — Popup chi tiết tồn, giữ giỏ; picker trả tồn/lượng đặt nhưng chưa nối popup. |
 | AC-INV2-35 / TC-INV2-35 | Chưa đạt | Thiếu kiểm chứng riêng toàn bộ điều kiện (không kết luận chức năng hỏng): 93–96; Tồn khả dụng; Tồn 92, KH đặt 12 → có thể bán 92; thiếu nguồn KH đặt chỉ đánh dấu nhu cầu chưa có dữ liệu, không trừ tồn. Nếu tồn chưa biết thì khả dụng chưa có dữ liệu; quy đổi và cảnh báo đúng.. |
 | AC-INV2-36 / TC-INV2-36 | Chưa đạt | Thiếu kiểm chứng riêng toàn bộ điều kiện (không kết luận chức năng hỏng): 97–101; Ngân hàng; Không tài khoản vẫn bán tiền mặt; người thiếu quyền không thêm/sửa; QR và xác nhận ngân hàng blocked.. |
 | AC-INV2-37 / TC-INV2-37 | Đạt | `tests/ui/pos-consent.spec.ts` — POS tách hàng, khách, bảng giá, tiền và xác nhận giữa các giỏ; đóng cuối mở giỏ mới; POS không đổi hoặc đóng giỏ trong lúc giữ yêu cầu thanh toán chưa rõ kết quả. |
@@ -181,27 +183,27 @@ Baseline fd47bde; bằng chứng test hiện hành, chưa phải biên bản ngh
 | AC/TC | Kết luận | Bằng chứng / lỗi còn lại |
 |---|---|---|
 | AC-INV-001 / TC-INV-001 | Chưa đạt | Thiếu kiểm chứng riêng toàn bộ điều kiện (không kết luận chức năng hỏng): 02–03; Tải danh sách 25 phiếu có ngày tạo khác ngày bán; 20 dòng, mới tạo trước; đổi cỡ trang 10/50/100. |
-| AC-INV-002 / TC-INV-002 | Chưa đạt | Thiếu chức năng — `InvoiceDirectory.tsx`: bộ lọc và bảng thực chỉ mã, mã đặt, hàng, khách, ngày, phân trang, một chi tiết; thiếu bộ lọc/cấu hình/selection/export/tổng theo AC. |
-| AC-INV-003 / TC-INV-003 | Chưa đạt | Thiếu chức năng — `InvoiceDirectory.tsx`: bộ lọc và bảng thực chỉ mã, mã đặt, hàng, khách, ngày, phân trang, một chi tiết; thiếu bộ lọc/cấu hình/selection/export/tổng theo AC. |
+| AC-INV-002 / TC-INV-002 | Đạt | 163 — sales-list-preferences.test.ts + stage-163-sales-directories.test.ts: sao riêng tài khoản và lọc đúng scope. |
+| AC-INV-003 / TC-INV-003 | Chờ màn mới | 163 — Selection qua trang/đổi truy vấn; export API nhận ID. |
 | AC-INV-004 / TC-INV-004 | Chưa đạt | `tests/ui/invoice-directory.spec.ts` — Hóa đơn hiển thị dòng đã lưu và đóng chi tiết khi đổi bộ lọc; chưa kiểm hai inline và sao/checkbox. |
-| AC-INV-005 / TC-INV-005 | Chưa đạt | Thiếu chức năng — `InvoiceDirectory.tsx`: bộ lọc và bảng thực chỉ mã, mã đặt, hàng, khách, ngày, phân trang, một chi tiết; thiếu bộ lọc/cấu hình/selection/export/tổng theo AC. |
+| AC-INV-005 / TC-INV-005 | Đạt | 163 — sales-list-preferences.test.ts: tối thiểu một cột, restore, 9 mặc định Admin và quyền. |
 | AC-INV-006 / TC-INV-006 | Chưa đạt | `tests/integration/invoice-pos.test.ts` — keeps store and sale snapshots, while date filtering uses Vietnam midnight; còn thiếu chứng minh toàn bộ điều kiện. |
-| AC-INV-007 / TC-INV-007 | Chưa đạt | Thiếu chức năng — `InvoiceDirectory.tsx`: bộ lọc và bảng thực chỉ mã, mã đặt, hàng, khách, ngày, phân trang, một chi tiết; thiếu bộ lọc/cấu hình/selection/export/tổng theo AC. |
-| AC-INV-008 / TC-INV-008 | Chưa đạt | Thiếu chức năng — `InvoiceDirectory.tsx`: bộ lọc và bảng thực chỉ mã, mã đặt, hàng, khách, ngày, phân trang, một chi tiết; thiếu bộ lọc/cấu hình/selection/export/tổng theo AC. |
+| AC-INV-007 / TC-INV-007 | Đạt | 163 — stage-163-sales-directories.test.ts: status/đã trả theo chứng từ hoàn thành và lọc rỗng. |
+| AC-INV-008 / TC-INV-008 | Chờ màn mới | 163 — Nhóm cha/lá/indeterminate và apply UI; multi shipmentStates API đã có. |
 | AC-INV-009 / TC-INV-009 | Chưa đạt | Thiếu kiểm chứng riêng toàn bộ điều kiện (không kết luận chức năng hỏng): 21,28; Mở sidebar; Không có filter Đối tác/Kênh bán. |
-| AC-INV-010 / TC-INV-010 | Chưa đạt | Thiếu chức năng — `InvoiceDirectory.tsx`: bộ lọc và bảng thực chỉ mã, mã đặt, hàng, khách, ngày, phân trang, một chi tiết; thiếu bộ lọc/cấu hình/selection/export/tổng theo AC. |
-| AC-INV-011 / TC-INV-011 | Chưa đạt | Thiếu chức năng — `InvoiceDirectory.tsx`: bộ lọc và bảng thực chỉ mã, mã đặt, hàng, khách, ngày, phân trang, một chi tiết; thiếu bộ lọc/cấu hình/selection/export/tổng theo AC. |
+| AC-INV-010 / TC-INV-010 | Hoãn | 163 — Phần khu vực/trạng thái giao đã có API; ngày giao dự kiến/ khoảng thời gian giao không thuộc phạm vi 163.2, chưa chốt chặng bổ sung. |
+| AC-INV-011 / TC-INV-011 | Đạt | 163 — stage-163-sales-directories.test.ts: theo phương thức thu thực, không giả khoản COD đã thu. |
 | AC-INV-012 / TC-INV-012 | Hoãn | 153.1 DEC-PND-006: người bán và lọc theo ID. |
-| AC-INV-013 / TC-INV-013 | Chưa đạt | Thiếu chức năng — `InvoiceDirectory.tsx`: bộ lọc và bảng thực chỉ mã, mã đặt, hàng, khách, ngày, phân trang, một chi tiết; thiếu bộ lọc/cấu hình/selection/export/tổng theo AC. |
-| AC-INV-014 / TC-INV-014 | Chưa đạt | Thiếu chức năng — `InvoiceDirectory.tsx`: bộ lọc và bảng thực chỉ mã, mã đặt, hàng, khách, ngày, phân trang, một chi tiết; thiếu bộ lọc/cấu hình/selection/export/tổng theo AC. |
+| AC-INV-013 / TC-INV-013 | Đạt | 163 — stage-163-sales-directories.test.ts: bảng giá lịch sử kể cả hết hiệu lực, snapshot delivery mới. |
+| AC-INV-014 / TC-INV-014 | Hoãn | 163 — Thu khác ẩn theo ADR0015/DEC-PAY-004. |
 | AC-INV-015 / TC-INV-015 | Chưa đạt | Thiếu kiểm chứng riêng toàn bộ điều kiện (không kết luận chức năng hỏng): 34–38; Tìm không dấu, nhiều trường, thu gọn; AND/OR đúng; không nhân bản hóa đơn; giữ điều kiện. |
-| AC-INV-016 / TC-INV-016 | Chưa đạt | Thiếu chức năng — `InvoiceDirectory.tsx`: bộ lọc và bảng thực chỉ mã, mã đặt, hàng, khách, ngày, phân trang, một chi tiết; thiếu bộ lọc/cấu hình/selection/export/tổng theo AC. |
-| AC-INV-017 / TC-INV-017 | Chưa đạt | Thiếu chức năng — `InvoiceDirectory.tsx`: bộ lọc và bảng thực chỉ mã, mã đặt, hàng, khách, ngày, phân trang, một chi tiết; thiếu bộ lọc/cấu hình/selection/export/tổng theo AC. |
+| AC-INV-016 / TC-INV-016 | Đạt | 163 — stage-163-sales-directories.test.ts: xuất CSV/XLSX tập chọn/phạm vi lọc, không lọt quyền. |
+| AC-INV-017 / TC-INV-017 | Đạt | 163 — stage-163-sales-directories.test.ts: tổng 15 hóa đơn qua trang, loại phiếu hủy. |
 | AC-INV-018 / TC-INV-018 | Chưa đạt | Thiếu kiểm chứng riêng toàn bộ điều kiện (không kết luận chức năng hỏng): 44–47; Tài khoản đủ và thiếu quyền, gọi API trực tiếp; Chỉ 2 tab Thông tin/Lịch sử giao hàng, không hiện hai tab tài chính; API không trả dữ liệu trái quyền. |
-| AC-INV-019 / TC-INV-019 | Chưa đạt | Thiếu chức năng — `InvoiceDirectory.tsx`: không có chỉnh sửa/đổi metadata/sao chép và liên kết/lịch sử giao đầy đủ. |
+| AC-INV-019 / TC-INV-019 | Chờ màn mới | 163 — Click link khách/SKU thuộc UI; nguồn ID thật, người tạo bất biến, metadata payload strict. |
 | AC-INV-020 / TC-INV-020 | Đạt | `tests/integration/invoice-pos.test.ts` — keeps store and sale snapshots, while date filtering uses Vietnam midnight |
-| AC-INV-021 / TC-INV-021 | Chưa đạt | Thiếu chức năng — `InvoiceDirectory.tsx`: không có chỉnh sửa/đổi metadata/sao chép và liên kết/lịch sử giao đầy đủ. |
-| AC-INV-022 / TC-INV-022 | Chưa đạt | Thiếu chức năng — `InvoiceDirectory.tsx`: không có chỉnh sửa/đổi metadata/sao chép và liên kết/lịch sử giao đầy đủ. |
+| AC-INV-021 / TC-INV-021 | Chờ màn mới | 163 — Collapse khối giao/lịch sử là UI mới, nguồn vận đơn qua shipmentId. |
+| AC-INV-022 / TC-INV-022 | Đạt | 163 — sales-document-metadata.test.ts: chỉnh sửa hẹp, copy seed không tiền/thanh toán/vận đơn, quyền và CAS. |
 | AC-INV-023 / TC-INV-023 | Chưa đạt | Thiếu kiểm chứng riêng toàn bộ điều kiện (không kết luận chức năng hỏng): 58–60; Mở action trả/in/QR; Nguồn hóa đơn bắt buộc khi trả; cap/mẫu/QR blocked. |
 | AC-INV-024 / TC-INV-024 | Chưa đạt | Thiếu kiểm chứng riêng toàn bộ điều kiện (không kết luận chức năng hỏng): 10–11; Kiểm tra toolbar và + Tạo mới; Không tự thực hiện nghiệp vụ Pending. |
 | AC-INV-025 / TC-INV-025 | Chưa đạt | Thiếu kiểm chứng riêng toàn bộ điều kiện (không kết luận chức năng hỏng): 43,51; Ví dụ 750k tiền hàng +30k ship, chưa thu; Khách cần trả 780k không đồng nhất doanh thu; nguồn ghi nhận theo BR-REV. |
@@ -222,12 +224,12 @@ Baseline fd47bde; bằng chứng test hiện hành, chưa phải biên bản ngh
 | AC-DEL-07 / TC-DEL-07 | Chưa đạt | `tests/integration/delivery-workspace.test.ts` — keeps old alerts outside the filtered report and does not infer deadlines; còn thiếu chứng minh toàn bộ điều kiện. |
 | AC-DEL-08 / TC-DEL-08 | Chưa đạt | Thiếu kiểm chứng riêng toàn bộ điều kiện (không kết luận chức năng hỏng): 20–22; 265 vận đơn pending, COD 322340000; Tải KPI; 265 và 322340000 dự kiến; không ghi nhận thực thu. |
 | AC-DEL-09 / TC-DEL-09 | Chưa đạt | Thiếu kiểm chứng riêng toàn bộ điều kiện (không kết luận chức năng hỏng): 21–22; Vận đơn hủy có COD; Tải tổng; Không cộng COD hủy; phí chỉ từ nguồn hợp lệ. |
-| AC-DEL-10 / TC-DEL-10 | Chưa đạt | Thiếu chức năng — `DeliveryOverview.tsx`: bảng tổng quan hiện hành chưa đầy đủ chart metric, tooltip và export/phân trang theo AC. |
+| AC-DEL-10 / TC-DEL-10 | Chờ màn mới | 163 — Dữ liệu aggregate thực có API, chart, hover và drilldown thuộc màn mới. |
 | AC-DEL-11 / TC-DEL-11 | Chưa đạt | Thiếu kiểm chứng riêng toàn bộ điều kiện (không kết luận chức năng hỏng): 29; Tổng metric 0; Render; Không NaN/chia 0. |
 | AC-DEL-12 / TC-DEL-12 | Chưa đạt | Thiếu kiểm chứng riêng toàn bộ điều kiện (không kết luận chức năng hỏng): 30–33; Thiếu nguồn thu thực tế; Tải bảng; Không giả 0; giữ cột chính; GTB không bật. |
-| AC-DEL-13 / TC-DEL-13 | Chưa đạt | Thiếu chức năng — `DeliveryOverview.tsx`: bảng tổng quan hiện hành chưa đầy đủ chart metric, tooltip và export/phân trang theo AC. |
+| AC-DEL-13 / TC-DEL-13 | Đạt | 163 — stage-163-delivery-directory.test.ts: overview export CSV/XLSX theo trạng thái chọn hoặc toàn tập ngày, không theo trang. |
 | AC-DEL-14 / TC-DEL-14 | Chưa đạt | Thiếu kiểm chứng riêng toàn bộ điều kiện (không kết luận chức năng hỏng): 34–35; Chọn khoảng ngày và trạng thái; Xem chi tiết, quay lại; Giữ bộ lọc đúng. |
-| AC-DEL-15 / TC-DEL-15 | Chưa đạt | Thiếu chức năng — `DeliveryOverview.tsx`: bảng tổng quan hiện hành chưa đầy đủ chart metric, tooltip và export/phân trang theo AC. |
+| AC-DEL-15 / TC-DEL-15 | Chờ màn mới | 163 — Chọn kích thước trang, sắp xếp/renderer thuộc màn mới; API phân trang hiện hành. |
 | AC-DEL-16 / TC-DEL-16 | Chưa đạt | Thiếu kiểm chứng riêng toàn bộ điều kiện (không kết luận chức năng hỏng): 39–40; Chọn action; Xem vận đơn; Điều hướng đúng ID; không mutation. |
 | AC-DEL-17 / TC-DEL-17 | Chưa đạt | Thiếu kiểm chứng riêng toàn bộ điều kiện (không kết luận chức năng hỏng): 41–44; Ghi hóa đơn giao hàng; Tạo vận đơn và đóng gói; Chờ xử lý → Đang lấy hàng; chưa xuất. |
 | AC-DEL-18 / TC-DEL-18 | Chưa đạt | Thiếu kiểm chứng riêng toàn bộ điều kiện (không kết luận chức năng hỏng): 45; Chờ lấy lại; Thử lấy lần nữa; Đang lấy hàng; chưa xuất. |
@@ -258,23 +260,23 @@ Baseline fd47bde; bằng chứng test hiện hành, chưa phải biên bản ngh
 |---|---|---|
 | AC-SRET-01 / TC-SRET-01 | Chưa đạt | Thiếu kiểm chứng riêng toàn bộ điều kiện (không kết luận chức năng hỏng): Danh sách mặc định; Có phiếu ngày tạo/ngày trả khác nhau, mở trang; Tháng này theo ngày trả; mới tạo trước; 20 dòng; Đặc tả. |
 | AC-SRET-02 / TC-SRET-02 | Chưa đạt | Thiếu kiểm chứng riêng toàn bộ điều kiện (không kết luận chức năng hỏng): Phân trang; Chọn 10/50/100; Kích thước đúng, không nhân bản; Đặc tả. |
-| AC-SRET-03 / TC-SRET-03 | Chưa đạt | Thiếu chức năng — `SalesReturns.tsx`: không có bộ lọc nâng cao/tổng, sao/selection/cột, sao chép, chỉnh note hoặc xuất trong workspace thật. |
-| AC-SRET-04 / TC-SRET-04 | Chưa đạt | Thiếu chức năng — `SalesReturns.tsx`: không có bộ lọc nâng cao/tổng, sao/selection/cột, sao chép, chỉnh note hoặc xuất trong workspace thật. |
+| AC-SRET-03 / TC-SRET-03 | Đạt | 163 — sales-list-preferences.test.ts + stage-163-sales-directories.test.ts: sao riêng/lọc sao. |
+| AC-SRET-04 / TC-SRET-04 | Chờ màn mới | 163 — Selection giữ ID qua trang/reset khi lọc; export API đã sẵn sàng. |
 | AC-SRET-05 / TC-SRET-05 | Chưa đạt | Thiếu kiểm chứng riêng toàn bộ điều kiện (không kết luận chức năng hỏng): Inline; Mở A rồi B; Chỉ B mở, không đổi lựa chọn; Đặc tả. |
-| AC-SRET-06 / TC-SRET-06 | Chưa đạt | Thiếu chức năng — `SalesReturns.tsx`: không có bộ lọc nâng cao/tổng, sao/selection/cột, sao chép, chỉnh note hoặc xuất trong workspace thật. |
-| AC-SRET-07 / TC-SRET-07 | Chưa đạt | Thiếu chức năng — `SalesReturns.tsx`: không có bộ lọc nâng cao/tổng, sao/selection/cột, sao chép, chỉnh note hoặc xuất trong workspace thật. |
-| AC-SRET-08 / TC-SRET-08 | Chưa đạt | Thiếu chức năng — `SalesReturns.tsx`: không có bộ lọc nâng cao/tổng, sao/selection/cột, sao chép, chỉnh note hoặc xuất trong workspace thật. |
-| AC-SRET-09 / TC-SRET-09 | Chưa đạt | Thiếu chức năng — `SalesReturns.tsx`: không có bộ lọc nâng cao/tổng, sao/selection/cột, sao chép, chỉnh note hoặc xuất trong workspace thật. |
-| AC-SRET-10 / TC-SRET-10 | Chưa đạt | Thiếu chức năng — `SalesReturns.tsx`: không có bộ lọc nâng cao/tổng, sao/selection/cột, sao chép, chỉnh note hoặc xuất trong workspace thật. |
-| AC-SRET-11 / TC-SRET-11 | Chưa đạt | Thiếu chức năng — `SalesReturns.tsx`: không có bộ lọc nâng cao/tổng, sao/selection/cột, sao chép, chỉnh note hoặc xuất trong workspace thật. |
+| AC-SRET-06 / TC-SRET-06 | Đạt | 163 — sales-list-preferences.test.ts: tối thiểu một cột, reset, quyền; không thêm chi nhánh/kênh. |
+| AC-SRET-07 / TC-SRET-07 | Đạt | 163 — stage-163-sales-directories.test.ts: tổng toàn tập, giá trị trả và hoàn tiền tách riêng. |
+| AC-SRET-08 / TC-SRET-08 | Chờ màn mới | 163 — Picker loại trả thuộc màn mới; trả nhanh/hoàn tiền riêng Hoãn DEC-PND-007, không tạo nguồn giả. |
+| AC-SRET-09 / TC-SRET-09 | Đạt | 163 — stage-163-sales-directories.test.ts: trạng thái thực, bỏ chọn không hạn chế; không giả draft/cancel. |
+| AC-SRET-10 / TC-SRET-10 | Hoãn | 163 — Mapping trạng thái giao của phiếu trả SRET-D22 còn Pending; plan 163.2 không yêu cầu, không đoán mapping. |
+| AC-SRET-11 / TC-SRET-11 | Đạt | 163 — stage-163-sales-directories.test.ts: người tạo/người bán đa chọn lịch sử; không giả vai trò nhận trả riêng. |
 | AC-SRET-12 / TC-SRET-12 | Chưa đạt | Thiếu kiểm chứng riêng toàn bộ điều kiện (không kết luận chức năng hỏng): Tìm nhanh; Nhập mã phiếu trả; Chỉ trả kết quả phù hợp; Đặc tả. |
 | AC-SRET-13 / TC-SRET-13 | Chưa đạt | Thiếu kiểm chứng riêng toàn bộ điều kiện (không kết luận chức năng hỏng): Tìm nâng cao; Nhập hàng và khách không dấu; AND giữa trường, OR nội trường, không nhân dòng; Đặc tả. |
-| AC-SRET-14 / TC-SRET-14 | Chưa đạt | Thiếu chức năng — `SalesReturns.tsx`: không có bộ lọc nâng cao/tổng, sao/selection/cột, sao chép, chỉnh note hoặc xuất trong workspace thật. |
+| AC-SRET-14 / TC-SRET-14 | Chờ màn mới | 163 — Advanced filter collapse giữ note thuộc UI; note query đã có. |
 | AC-SRET-15 / TC-SRET-15 | Chưa đạt | Thiếu kiểm chứng riêng toàn bộ điều kiện (không kết luận chức năng hỏng): Empty/error; Không kết quả và lỗi tải lần lượt; Phân biệt hai trạng thái, không giả số liệu; Đề xuất kỹ thuật. |
-| AC-SRET-16 / TC-SRET-16 | Chưa đạt | Thiếu chức năng — `SalesReturns.tsx`: không có bộ lọc nâng cao/tổng, sao/selection/cột, sao chép, chỉnh note hoặc xuất trong workspace thật. |
+| AC-SRET-16 / TC-SRET-16 | Chờ màn mới | 163 — Hai tab UI mới. |
 | AC-SRET-17 / TC-SRET-17 | Chưa đạt | Thiếu kiểm chứng riêng toàn bộ điều kiện (không kết luận chức năng hỏng): Quyền link; Người dùng không có quyền đối tượng; Không truy cập/rò dữ liệu đích; Phụ thuộc. |
-| AC-SRET-18 / TC-SRET-18 | Chưa đạt | Thiếu chức năng — `SalesReturns.tsx`: không có bộ lọc nâng cao/tổng, sao/selection/cột, sao chép, chỉnh note hoặc xuất trong workspace thật. |
-| AC-SRET-19 / TC-SRET-19 | Chưa đạt | Thiếu chức năng — `SalesReturns.tsx`: không có bộ lọc nâng cao/tổng, sao/selection/cột, sao chép, chỉnh note hoặc xuất trong workspace thật. |
+| AC-SRET-18 / TC-SRET-18 | Đạt | 163 — sales-document-metadata.test.ts: note version/audit, lý do trả gốc bất biến, tiền/nợ/tồn không đổi. |
+| AC-SRET-19 / TC-SRET-19 | Đạt | 163 — stage-163-sales-directories.test.ts: detail nguồn thanh toán/hoàn thực POS/giao, lịch sử readonly. |
 | AC-SRET-20 / TC-SRET-20 | Chưa đạt | `tests/integration/invoice-pos.test.ts` — offers only posted direct POS lines with immutable quantities and rejects unrelated sources; còn thiếu chứng minh toàn bộ điều kiện. |
 | AC-SRET-21 / TC-SRET-21 | Chưa đạt | `tests/integration/invoice-pos.test.ts` — offers only posted direct POS lines with immutable quantities and rejects unrelated sources; còn thiếu chứng minh toàn bộ điều kiện. |
 | AC-SRET-22 / TC-SRET-22 | Chưa đạt | Thiếu kiểm chứng riêng toàn bộ điều kiện (không kết luận chức năng hỏng): Dòng cùng SKU; Hai dòng nguồn cùng SKU giá khác; Kiểm cap và giá theo từng dòng nguồn; Phụ thuộc. |
@@ -295,9 +297,9 @@ Baseline fd47bde; bằng chứng test hiện hành, chưa phải biên bản ngh
 | AC-SRET-37 / TC-SRET-37 | Chưa đạt | Thiếu kiểm chứng riêng toàn bộ điều kiện (không kết luận chức năng hỏng): Doanh thu; Cấn300k và chi100k tiền hàng đủ điều kiện; Giảm doanh thu 100k đúng một lần; Phụ thuộc. |
 | AC-SRET-38 / TC-SRET-38 | Đạt | `tests/integration/delivery-workspace.test.ts` — refuses a return until COD is fully settled, then separately disburses proven actual receipt |
 | AC-SRET-39 / TC-SRET-39 | Chưa đạt | Thiếu kiểm chứng riêng toàn bộ điều kiện (không kết luận chức năng hỏng): Cạnh tranh; Hai request cùng trả phần còn lại; Không vượt cap, không restock/chi trùng; Phụ thuộc. |
-| AC-SRET-40 / TC-SRET-40 | Chưa đạt | Thiếu chức năng — `SalesReturns.tsx`: không có bộ lọc nâng cao/tổng, sao/selection/cột, sao chép, chỉnh note hoặc xuất trong workspace thật. |
+| AC-SRET-40 / TC-SRET-40 | Đạt | 163 — sales-document-metadata.test.ts: copy seed với khách/hàng và lượng còn trả, hết lượng 409. |
 | AC-SRET-41 / TC-SRET-41 | Chưa đạt | Thiếu kiểm chứng riêng toàn bộ điều kiện (không kết luận chức năng hỏng): Hủy hoàn thành; Bấm hủy phiếu đã trả; Không bật khi chưa chốt reversal; Phụ thuộc. |
-| AC-SRET-42 / TC-SRET-42 | Chưa đạt | Thiếu chức năng — `SalesReturns.tsx`: không có bộ lọc nâng cao/tổng, sao/selection/cột, sao chép, chỉnh note hoặc xuất trong workspace thật. |
+| AC-SRET-42 / TC-SRET-42 | Đạt | 163 — stage-163-sales-directories.test.ts: selected/filtered CSV/XLSX cùng scope, chống công thức. |
 | AC-SRET-43 / TC-SRET-43 | Chưa đạt | Thiếu kiểm chứng riêng toàn bộ điều kiện (không kết luận chức năng hỏng): In; In chứng từ; Không ghi nhận tài chính mới, mẫu chưa chốt; Phụ thuộc. |
 | AC-SRET-44 / TC-SRET-44 | Chưa đạt | Thiếu kiểm chứng riêng toàn bộ điều kiện (không kết luận chức năng hỏng): Giá nhập lại; Giá trên ảnh bằng giá trả; Không tự dùng làm cost; công thức UI Pending; Phụ thuộc. |
 | AC-SRET-45 / TC-SRET-45 | Chưa đạt | Thiếu kiểm chứng riêng toàn bộ điều kiện (không kết luận chức năng hỏng): Phân quyền; Người xem không có quyền hoàn tiền/xem cost; Không thao tác hoặc lộ cost qua API/export; Phụ thuộc. |
@@ -332,19 +334,19 @@ Baseline fd47bde; bằng chứng test hiện hành, chưa phải biên bản ngh
 | AC-SHIP-10 / TC-SHIP-10 | Chưa đạt | `tests/integration/delivery-workspace.test.ts` — assigns active internal employees with replay, version, audit, terminal-state and auth checks; exports exact selected or filtered rows; còn thiếu chứng minh toàn bộ điều kiện. |
 | AC-SHIP-11 / TC-SHIP-11 | Chưa đạt | Thiếu kiểm chứng riêng toàn bộ điều kiện (không kết luận chức năng hỏng): 15–17; Ngày mặc định; Dữ liệu nhiều tháng; Mở màn hình; Ngày tạo tháng này, hoàn thành toàn thời gian. |
 | AC-SHIP-12 / TC-SHIP-12 | Chưa đạt | Thiếu kiểm chứng riêng toàn bộ điều kiện (không kết luận chức năng hỏng): 17; Ngày tùy chỉnh; Bản ghi trước, trong và sau khoảng; Lọc ngày tạo; Chỉ bản ghi trong khoảng theo bộ lọc chung. |
-| AC-SHIP-13 / TC-SHIP-13 | Chưa đạt | Thiếu chức năng — `Shipments.tsx`: chỉ q/state/from/to, phân trang và selection; không có lọc vùng/nhân viên/COD đa chọn, tab đếm, tùy biến cột. |
-| AC-SHIP-14 / TC-SHIP-14 | Chưa đạt | Thiếu chức năng — `Shipments.tsx`: chỉ q/state/from/to, phân trang và selection; không có lọc vùng/nhân viên/COD đa chọn, tab đếm, tùy biến cột. |
-| AC-SHIP-15 / TC-SHIP-15 | Chưa đạt | Thiếu chức năng — `Shipments.tsx`: chỉ q/state/from/to, phân trang và selection; không có lọc vùng/nhân viên/COD đa chọn, tab đếm, tùy biến cột. |
+| AC-SHIP-13 / TC-SHIP-13 | Đạt | 163 — stage-163-delivery-directory.test.ts: hasCod true/false/omitted theo nghĩa vụ COD gốc, không đoán receipt. |
+| AC-SHIP-14 / TC-SHIP-14 | Đạt | 163 — stage-163-delivery-directory.test.ts: creator/seller đa chọn, lịch sử nhân viên nghỉ, options thực. |
+| AC-SHIP-15 / TC-SHIP-15 | Đạt | 163 — stage-163-delivery-directory.test.ts: khu vực snapshot nhận, thay hồ sơ khách không ảnh hưởng. |
 | AC-SHIP-16 / TC-SHIP-16 | Chưa đạt | Thiếu kiểm chứng riêng toàn bộ điều kiện (không kết luận chức năng hỏng): 03,24–27; Scope lọc; Mở sidebar; Quan sát bộ lọc; Không chi nhánh/đối tác/khai giá/đối soát nhanh; nội bộ pending không kích hoạt. |
 | AC-SHIP-17 / TC-SHIP-17 | Chưa đạt | Thiếu kiểm chứng riêng toàn bộ điều kiện (không kết luận chức năng hỏng): 29–32; Tìm nhanh và nâng cao; Vận đơn có mã và tên có dấu; Tìm mã; tìm tên không dấu và mã hóa đơn; Khớp theo quy tắc chung; AND giữa trường. |
-| AC-SHIP-18 / TC-SHIP-18 | Chưa đạt | Thiếu chức năng — `Shipments.tsx`: chỉ q/state/from/to, phân trang và selection; không có lọc vùng/nhân viên/COD đa chọn, tab đếm, tùy biến cột. |
-| AC-SHIP-19 / TC-SHIP-19 | Chưa đạt | Thiếu chức năng — `Shipments.tsx`: chỉ q/state/from/to, phân trang và selection; không có lọc vùng/nhân viên/COD đa chọn, tab đếm, tùy biến cột. |
-| AC-SHIP-20 / TC-SHIP-20 | Chưa đạt | Thiếu chức năng — `Shipments.tsx`: chỉ q/state/from/to, phân trang và selection; không có lọc vùng/nhân viên/COD đa chọn, tab đếm, tùy biến cột. |
-| AC-SHIP-21 / TC-SHIP-21 | Chưa đạt | Thiếu chức năng — `Shipments.tsx`: chỉ q/state/from/to, phân trang và selection; không có lọc vùng/nhân viên/COD đa chọn, tab đếm, tùy biến cột. |
-| AC-SHIP-22 / TC-SHIP-22 | Chưa đạt | Thiếu chức năng — `Shipments.tsx`: chỉ q/state/from/to, phân trang và selection; không có lọc vùng/nhân viên/COD đa chọn, tab đếm, tùy biến cột. |
-| AC-SHIP-23 / TC-SHIP-23 | Chưa đạt | Thiếu chức năng — `Shipments.tsx`: snapshot hiển thị nhưng không có workflow sửa người nhận/kiện hàng và liên kết nguồn đầy đủ. |
-| AC-SHIP-24 / TC-SHIP-24 | Chưa đạt | Thiếu chức năng — `Shipments.tsx`: snapshot hiển thị nhưng không có workflow sửa người nhận/kiện hàng và liên kết nguồn đầy đủ. |
-| AC-SHIP-25 / TC-SHIP-25 | Chưa đạt | Thiếu chức năng — `Shipments.tsx`: snapshot hiển thị nhưng không có workflow sửa người nhận/kiện hàng và liên kết nguồn đầy đủ. |
+| AC-SHIP-18 / TC-SHIP-18 | Đạt | 163 — stage-163-delivery-directory.test.ts: số đếm toàn tập theo trạng thái, không theo trang; tab UI chờ. |
+| AC-SHIP-19 / TC-SHIP-19 | Chờ màn mới | 163 — API cột source-backed; 15 cột/8 mặc định và tab settings UI chưa nối, không tạo trường nguồn giả. |
+| AC-SHIP-20 / TC-SHIP-20 | Chờ màn mới | 163 — Prefs độc lập và lưu/reset API đã kiểm; Lưu/Bỏ qua editor thuộc màn mới. |
+| AC-SHIP-21 / TC-SHIP-21 | Đạt | 163 — sales-list-preferences.test.ts: không cho lưu 0 cột. |
+| AC-SHIP-22 / TC-SHIP-22 | Chờ màn mới | 163 — API restore mặc định source-backed đã có; đủ 8 cột tham chiếu còn chờ màn/nguồn in và người nhận. |
+| AC-SHIP-23 / TC-SHIP-23 | Đạt | 163 — sales-document-metadata.test.ts: sửa recipient/expectedAt pre-pickup, không đổi customer, post-pickup 409. |
+| AC-SHIP-24 / TC-SHIP-24 | Chờ màn mới | 163 — API detail invoiceId/customerId readonly; click điều hướng thuộc màn mới, không sửa giá/hàng từ vận đơn. |
+| AC-SHIP-25 / TC-SHIP-25 | Chờ màn mới | 163 — Mã/ngày/người tạo immutable qua API; UI chưa nối. Số kiện không có nguồn được chốt, ngoài phạm vi 163.3 (DEC-PND-006). |
 | AC-SHIP-26 / TC-SHIP-26 | Chưa đạt | `tests/integration/delivery-workspace.test.ts` — assigns active internal employees with replay, version, audit, terminal-state and auth checks; exports exact selected or filtered rows; còn thiếu chứng minh toàn bộ điều kiện. |
 | AC-SHIP-27 / TC-SHIP-27 | Chưa đạt | `tests/integration/delivery-workspace.test.ts` — assigns active internal employees with replay, version, audit, terminal-state and auth checks; exports exact selected or filtered rows; còn thiếu chứng minh toàn bộ điều kiện. |
 | AC-SHIP-28 / TC-SHIP-28 | Chưa đạt | Thiếu kiểm chứng riêng toàn bộ điều kiện (không kết luận chức năng hỏng): 62–63; In; Vận đơn chưa in; Mở dialog rồi hủy; Không tự đánh dấu Đã in, không đổi kho/tài chính; mẫu Pending. |
@@ -365,19 +367,19 @@ Baseline fd47bde; bằng chứng test hiện hành, chưa phải biên bản ngh
 
 | AC/TC | Kết luận | Bằng chứng / lỗi còn lại |
 |---|---|---|
-| AC-CASH-001 / TC-CASH-001 | Chưa đạt | Thiếu chức năng — `CashbookDirectory.tsx`: bộ lọc tài khoản/q/ngày/hướng tiền, không có lọc người tạo, ghi chú nâng cao, tùy chọn sao/cột/selection, loại thu chi/hạch toán hoặc sửa ghi chú; 152.2 BE-18 chỉnh một phần. |
+| AC-CASH-001 / TC-CASH-001 | Chờ màn mới | 163 — Mặc định quỹ/kỳ/trạng thái trên màn mới; không đổi ô tổng bằng bộ lọc. |
 | AC-CASH-002 / TC-CASH-002 | Chưa đạt | Thiếu kiểm chứng riêng toàn bộ điều kiện (không kết luận chức năng hỏng): Tổng quỹ; Tiền mặt 10m, bank 5m; Chọn Tổng quỹ; Tồn 15m; không phải quỹ ghi phiếu. |
 | AC-CASH-003 / TC-CASH-003 | Chưa đạt | Thiếu kiểm chứng riêng toàn bộ điều kiện (không kết luận chức năng hỏng): KPI mẫu; O=0, thu 9.907m, chi 9.907m; Tải kỳ; O=0; I=9.907m; E=−9.907m; C=0. |
 | AC-CASH-004 / TC-CASH-004 | Chưa đạt | Thiếu kiểm chứng riêng toàn bộ điều kiện (không kết luận chức năng hỏng): Quỹ đầu kỳ; Thu 500k trước kỳ, chi 100k trong kỳ; Xem kỳ; O=500k, C=400k. |
-| AC-CASH-005 / TC-CASH-005 | Chưa đạt | Thiếu chức năng: bộ lọc theo người tạo chưa có. `cashbook-category-export.test.ts` đã kiểm lọc loại thu chi không đổi KPI, chưa chứng minh bộ lọc actor. |
+| AC-CASH-005 / TC-CASH-005 | Đạt | 163 — stage-163-cash-customers.test.ts: đa người tạo, KPI không đổi. |
 | AC-CASH-006 / TC-CASH-006 | Đạt | `tests/integration/cashbook-workspace.test.ts` — posts/replays an exact transfer and reverses both legs without duplicating money |
-| AC-CASH-007 / TC-CASH-007 | Chưa đạt | Thiếu chức năng — `CashbookDirectory.tsx`: bộ lọc tài khoản/q/ngày/hướng tiền, không có lọc người tạo, ghi chú nâng cao, tùy chọn sao/cột/selection, loại thu chi/hạch toán hoặc sửa ghi chú; 152.2 BE-18 chỉnh một phần. |
+| AC-CASH-007 / TC-CASH-007 | Đạt | 163 — stage-163-cash-customers.test.ts: q + note AND, ca khớp/không khớp; không đổi KPI. |
 | AC-CASH-008 / TC-CASH-008 | Chưa đạt | Thiếu kiểm chứng riêng toàn bộ điều kiện (không kết luận chức năng hỏng): Loại chứng từ; Có thu và chi; Bỏ hết lựa chọn loại; Hiện cả thu chi. |
-| AC-CASH-009 / TC-CASH-009 | Chưa đạt | Thiếu chức năng — `CashbookDirectory.tsx`: bộ lọc tài khoản/q/ngày/hướng tiền, không có lọc người tạo, ghi chú nâng cao, tùy chọn sao/cột/selection, loại thu chi/hạch toán hoặc sửa ghi chú; 152.2 BE-18 chỉnh một phần. |
+| AC-CASH-009 / TC-CASH-009 | Đạt | 163 — stage-163-cash-customers.test.ts: creator Staff đã nghỉ xuất hiện và lọc được. |
 | AC-CASH-010 / TC-CASH-010 | Chưa đạt | Thiếu kiểm chứng riêng toàn bộ điều kiện (không kết luận chức năng hỏng): Phân trang; Có 51 phiếu; Chọn 20, sang trang; 20 dòng mặc định, số liệu toàn tập. |
-| AC-CASH-011 / TC-CASH-011 | Chưa đạt | Thiếu chức năng — `CashbookDirectory.tsx`: bộ lọc tài khoản/q/ngày/hướng tiền, không có lọc người tạo, ghi chú nâng cao, tùy chọn sao/cột/selection, loại thu chi/hạch toán hoặc sửa ghi chú; 152.2 BE-18 chỉnh một phần. |
+| AC-CASH-011 / TC-CASH-011 | Đạt | 163 — sales-list-preferences.test.ts + stage-163-cash-customers.test.ts: Admin sao/lọc, Staff403; isolation chung (chỉ 1 Admin shop). |
 | AC-CASH-012 / TC-CASH-012 | Đạt | `tests/ui/cashbook-category-export.spec.ts` — cashbook selection survives paging, exports only chosen vouchers and clears on filter; `tests/integration/cashbook-category-export.test.ts` — keeps category history, filters without changing totals, exports selected vouchers across pages. |
-| AC-CASH-013 / TC-CASH-013 | Chưa đạt | Thiếu chức năng — `CashbookDirectory.tsx`: bộ lọc tài khoản/q/ngày/hướng tiền, không có lọc người tạo, ghi chú nâng cao, tùy chọn sao/cột/selection, loại thu chi/hạch toán hoặc sửa ghi chú; 152.2 BE-18 chỉnh một phần. |
+| AC-CASH-013 / TC-CASH-013 | Đạt | 163 — sales-list-preferences.test.ts: cột riêng, min1, restore 5 mặc định. |
 | AC-CASH-014 / TC-CASH-014 | Chưa đạt | Thiếu kiểm chứng riêng toàn bộ điều kiện (không kết luận chức năng hỏng): Inline; Hai phiếu; Mở lần lượt; Chỉ một inline. |
 | AC-CASH-015 / TC-CASH-015 | Chưa đạt | Thiếu kiểm chứng riêng toàn bộ điều kiện (không kết luận chức năng hỏng): Thu tiền mặt; Đủ dữ liệu, thực nhận 100k; Lưu; Một phiếu thu +100k. |
 | AC-CASH-016 / TC-CASH-016 | Chưa đạt | Thiếu kiểm chứng riêng toàn bộ điều kiện (không kết luận chức năng hỏng): Chi tiền mặt; Quỹ đủ, chi 100k; Lưu; Một phiếu chi −100k. |
@@ -385,11 +387,11 @@ Baseline fd47bde; bằng chứng test hiện hành, chưa phải biên bản ngh
 | AC-CASH-018 / TC-CASH-018 | Chưa đạt | Thiếu kiểm chứng riêng toàn bộ điều kiện (không kết luận chức năng hỏng): Số tiền không hợp lệ; Form mở; Nhập 0 hoặc âm; Không lưu. |
 | AC-CASH-019 / TC-CASH-019 | Chưa đạt | Thiếu kiểm chứng riêng toàn bộ điều kiện (không kết luận chức năng hỏng): Mã trùng; Mã đã dùng; Lưu mã đó; Chặn. |
 | AC-CASH-020 / TC-CASH-020 | Chưa đạt | Thiếu kiểm chứng riêng toàn bộ điều kiện (không kết luận chức năng hỏng): Ngân hàng thiếu tài khoản; Chọn bank; Lưu khi chưa chọn account; Chặn. |
-| AC-CASH-021 / TC-CASH-021 | Chưa đạt | Thiếu chức năng — `CashbookDirectory.tsx`: bộ lọc tài khoản/q/ngày/hướng tiền, không có lọc người tạo, ghi chú nâng cao, tùy chọn sao/cột/selection, loại thu chi/hạch toán hoặc sửa ghi chú; 152.2 BE-18 chỉnh một phần. |
+| AC-CASH-021 / TC-CASH-021 | Hoãn | 163 — Danh bạ/tạo đối tượng thu chi khác độc lập chưa có API; không thuộc phạm vi plan 163.1–4, chưa chốt chặng bổ sung (không giả Đạt). |
 | AC-CASH-022 / TC-CASH-022 | Chưa đạt | Thiếu kiểm chứng riêng toàn bộ điều kiện (không kết luận chức năng hỏng): Bỏ form; Form đã nhập; Bỏ qua; Không phát sinh phiếu. |
 | AC-CASH-023 / TC-CASH-023 | Chưa đạt | Thiếu kiểm chứng riêng toàn bộ điều kiện (không kết luận chức năng hỏng): Lưu & In; Phiếu hợp lệ; Lưu & In rồi Cancel print; Phiếu vẫn tồn tại đúng một lần. |
-| AC-CASH-024 / TC-CASH-024 | Chưa đạt | Thiếu chức năng — `CashbookDirectory.tsx`: bộ lọc tài khoản/q/ngày/hướng tiền, không có lọc người tạo, ghi chú nâng cao, tùy chọn sao/cột/selection, loại thu chi/hạch toán hoặc sửa ghi chú; 152.2 BE-18 chỉnh một phần. |
-| AC-CASH-025 / TC-CASH-025 | Chưa đạt | Thiếu chức năng — `CashbookDirectory.tsx`: bộ lọc tài khoản/q/ngày/hướng tiền, không có lọc người tạo, ghi chú nâng cao, tùy chọn sao/cột/selection, loại thu chi/hạch toán hoặc sửa ghi chú; 152.2 BE-18 chỉnh một phần. |
+| AC-CASH-024 / TC-CASH-024 | Hoãn | 163 — Hạch toán KQKD hoãn theo quyết định 23/12. |
+| AC-CASH-025 / TC-CASH-025 | Hoãn | 163 — Hạch toán KQKD hoãn theo quyết định 23/12. |
 | AC-CASH-026 / TC-CASH-026 | Chưa đạt | `cashbook-category-export.test.ts` đã chứng minh loại đã ngừng không thể dùng mới và tên snapshot giữ nguyên; thiếu ca trực tiếp thử xóa loại hệ thống có lịch sử. |
 | AC-CASH-027 / TC-CASH-027 | Chưa đạt | `tests/integration/invoice-pos.test.ts` — records only confirmed invoice receivable, with no synthetic cash receipt; còn thiếu chứng minh toàn bộ điều kiện. |
 | AC-CASH-028 / TC-CASH-028 | Chưa đạt | `tests/integration/invoice-pos.test.ts` — records only confirmed invoice receivable, with no synthetic cash receipt; còn thiếu chứng minh toàn bộ điều kiện. |
@@ -410,7 +412,7 @@ Baseline fd47bde; bằng chứng test hiện hành, chưa phải biên bản ngh
 | AC-CASH-043 / TC-CASH-043 | Đạt | `tests/integration/cashbook-workspace.test.ts` — cannot spend one balance twice or leave a half-transfer on a failed debit |
 | AC-CASH-044 / TC-CASH-044 | Chưa đạt | Thiếu kiểm chứng riêng toàn bộ điều kiện (không kết luận chức năng hỏng): Chuyển trùng quỹ; Nguồn=đích; Lưu; Chặn. |
 | AC-CASH-045 / TC-CASH-045 | Chưa đạt | Thiếu kiểm chứng riêng toàn bộ điều kiện (không kết luận chức năng hỏng): Sửa số tiền; Phiếu đã lưu; Mở sửa; Số tiền không sửa trực tiếp. |
-| AC-CASH-046 / TC-CASH-046 | Chưa đạt | Thiếu chức năng — `CashbookDirectory.tsx`: bộ lọc tài khoản/q/ngày/hướng tiền, không có lọc người tạo, ghi chú nâng cao, tùy chọn sao/cột/selection, loại thu chi/hạch toán hoặc sửa ghi chú; 152.2 BE-18 chỉnh một phần. |
+| AC-CASH-046 / TC-CASH-046 | Đạt | 163 — sales-document-metadata.test.ts: note version/audit before-after, giữ chứng từ gốc và tiền, nợ, kho. |
 | AC-CASH-047 / TC-CASH-047 | Chưa đạt | Thiếu kiểm chứng riêng toàn bộ điều kiện (không kết luận chức năng hỏng): Hủy thiếu lý do; Phiếu ghi nhầm; Hủy không lý do; Chặn. |
 | AC-CASH-048 / TC-CASH-048 | Đạt | `tests/integration/cashbook-workspace.test.ts` — allocates yesterday's deposit but only receives the remaining cash on invoice day (direct void of source deposit rejected). |
 | AC-CASH-049 / TC-CASH-049 | Chưa đạt | `tests/integration/customer-debt-reversal.test.ts` — voids a manually collected receipt exactly once, reverses original allocations and unapplied credit, and protects funds and returns; còn thiếu chứng minh toàn bộ điều kiện. |
@@ -451,7 +453,7 @@ Baseline fd47bde; bằng chứng test hiện hành, chưa phải biên bản ngh
 | SYS-AC-21 | Chưa đạt | Thiếu kiểm chứng riêng toàn bộ điều kiện (không kết luận chức năng hỏng): Hành động trên chứng từ có Pending nghiệp vụ; Không mở ghi thực chỉ vì đã có nút UI hoặc ảnh. |
 | SYS-AC-22 | Đạt | `tests/integration/invoice-pos.test.ts` — uses one shared allowance for chuyển hoàn and a return against the same pickup |
 
-Tổng: 384 tiêu chí; Đạt: 73, Chưa đạt: 298, Hoãn: 13.
+Tổng sau 163: 384 tiêu chí; Đạt: 115 (gồm 42 dòng 163 ở tầng API), Chưa đạt/thiếu bằng chứng riêng: 210, Chờ màn mới: 28, Hoãn: 31. Không phải nghiệm thu.
 
 ## TEST-05 — luồng xuyên suốt
 
@@ -463,7 +465,7 @@ Tổng: 384 tiêu chí; Đạt: 73, Chưa đạt: 298, Hoãn: 13.
 - COD thiếu: đã kiểm test `classifies a verified COD shortfall as carrier debt without cash, allows return, and settles carrier debt without charging customer twice` trong `tests/integration/delivery-workspace.test.ts`; kiểm Admin, audit/replay, nguồn tiền thật, trả hàng, ledger khách/hãng và nộp bù. Không tự coi phần hãng còn thiếu là tiền thu hoặc nợ khách.
 - Staff giảm giá phiếu đặt, hiển thị trong chuyển hóa đơn: kiểm theo quyết định 23/12, còn POS chỉ Admin giảm giá. Bộ UI 152.2 đã chạy 6/6, không suy rộng thành kết quả mọi AC đặt hàng.
 
-## Tổng hợp mã việc và blocker cần quyết định
+## Tổng hợp mã việc và blocker tại mốc 152 (lịch sử, trước 163)
 
 | Mã việc | Đạt | Thiếu chức năng | Thiếu bằng chứng đầy đủ | Hoãn | Nhóm thiếu lớn |
 |---|---:|---:|---:|---:|---|
@@ -480,3 +482,20 @@ Tổng: 384 tiêu chí; Đạt: 73, Chưa đạt: 298, Hoãn: 13.
 ### CUS-AC001 — đã sửa và xác nhận
 
 Lỗi thực: mặc định danh sách khách là all, sửa search API và initial/reset UI thành active; explicit all/inactive vẫn hợp lệ, export trực tiếp giữ contract cũ khi thiếu status (UI gửi bộ lọc đang dùng). Ca kiểm 25 active + 1 inactive, 20 dòng mới nhất và trang 2 thực chạy: customer-directory-http 8/8, Chromium customer-directory 1/1, lint pass. SYS-AC-20 trước đó 3 file/15 test pass. Stack tích hợp 152.2 carrier-shortfall-migration, delivery-workspace, cashbook-category-export, print-snapshots 25/25 pass theo lần chạy trên stack hợp nhất; UI category/selection 1/1, small UI 6/6.
+
+
+## Tổng hợp phân loại riêng 88 dòng chặng 163
+
+| Nhóm | Đạt API | Chờ màn mới | Hoãn trong phạm vi hiện tại | Tổng |
+|---|---:|---:|---:|---:|
+| Khách | 2 | 0 | 8 | 10 |
+| Đặt hàng | 7 | 6 | 0 | 13 |
+| Hóa đơn | 8 | 4 | 2 | 14 |
+| POS | 3 | 6 | 4 | 13 |
+| Trả hàng | 9 | 4 | 1 | 14 |
+| Vận đơn | 6 | 5 | 0 | 11 |
+| Giao hàng | 1 | 2 | 0 | 3 |
+| Sổ quỹ | 6 | 1 | 3 | 10 |
+| **Tổng** | **42** | **28** | **18** | **88** |
+
+Các quyết định hoãn: 163.5, thêm khách nhanh, CASH-024/025 và DEC-PND-007 theo plan 23/12. Những tiêu chí còn ngoài phạm vi 163 (ngày giao dự kiến làm bộ lọc, mapping trạng thái giao của phiếu trả, kiện hàng/danh bạ đối tượng thu chi riêng) chưa có quyết định triển khai tiếp; không đánh dấu đạt. UI mới, dữ liệu thật, production và nghiệm thu thuộc các chặng khác.

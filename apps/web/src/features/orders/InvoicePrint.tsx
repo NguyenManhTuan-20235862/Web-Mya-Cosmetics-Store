@@ -11,7 +11,7 @@ export function InvoicePrint() {
   const {id,format}=useParams();
   const valid=format==='k80'||format==='a4';
   const query=useQuery({queryKey:['invoice',id],enabled:!!id&&valid,queryFn:async ({signal})=>{
-    const r=await api.GET('/api/v1/invoices/{id}',{signal,params:{path:{id:id!}}});
+    const r=await api.GET('/api/v1/invoices/{id}',{signal,params:{path:{id:id!},query:{sourceKind:'POS'}}});
     if(!r.data) throw new Error(r.error?.detail??'Không đọc được hóa đơn để in.');
     return r.data;
   }});

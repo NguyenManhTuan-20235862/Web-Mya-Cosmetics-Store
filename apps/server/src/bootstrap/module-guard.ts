@@ -8,7 +8,7 @@ const groups: Record<string, ModuleName> = {
   CatalogController: 'goods', InventoryController: 'goods', PricingController: 'goods',
   ReceivingController: 'goods', PurchaseReturnsController: 'goods', DocumentsController: 'goods', SuppliersController: 'goods',
   StocktakeController: 'stocktake', BookingsController: 'sales', CashbookController: 'sales',
-  SalesController: 'sales', DeliveryController: 'sales', ReportsController: 'reports',
+  DocumentMetadataController: 'sales', SalesController: 'sales', SalesListPreferencesController: 'sales', DeliveryController: 'sales', ReportsController: 'reports',
   OriginCatalogController: 'origin', OriginEventsController: 'origin', OriginOrdersController: 'origin',
   OriginReconciliationController: 'origin', OriginAdminSettingsController: 'origin',
 };

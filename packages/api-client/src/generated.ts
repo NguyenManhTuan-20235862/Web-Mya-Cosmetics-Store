@@ -4,6 +4,41 @@
  */
 
 export interface paths {
+    "/api/v1/sales-documents/{kind}/{id}/metadata": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Admin đọc metadata chứng từ, phiên bản 0 nếu chưa sửa */
+        get: operations["readSalesDocumentMetadata"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Admin sửa ghi chú, người bán hoặc người nhận/ngày giao trước lấy hàng; Origin check, expectedVersion, và expectedShipmentVersion cho thay đổi người nhận/hẹn giao/người bán vận đơn. Không sửa giá, dòng hàng, tiền. */
+        patch: operations["patchSalesDocumentMetadata"];
+        trace?: never;
+    };
+    "/api/v1/sales-documents/{kind}/{id}/copy-draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Seed nháp chỉ đọc theo quyền tạo/xem nguồn; không tạo chứng từ, thanh toán, kho, vận đơn. Trả hàng cap theo lượng còn lại đã xác minh, adjusted nếu cắt. */
+        get: operations["copySalesDocumentDraft"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/settings/origin": {
         parameters: {
             query?: never;
@@ -32,6 +67,42 @@ export interface paths {
         /** Admin: local nightly manifest and verified diagnostics (cross-system comparison not reported) */
         get: operations["readOriginReconciliationAdmin"];
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sales-list-preferences/{directory}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Cột danh sách của chính tài khoản (module sales; quyền xem danh sách tương ứng). Cột nhạy cảm bị loại nếu mất quyền. */
+        get: operations["readSalesListPreferences"];
+        /** Lưu hoặc khôi phục cột riêng tài khoản (kiểm Origin; ít nhất một cột có quyền). */
+        put: operations["writeSalesListPreferences"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sales-list-preferences/{directory}/stars/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Đọc sao riêng tài khoản; chỉ với mục đang được phép xem. */
+        get: operations["readSalesListStar"];
+        /** Đặt hoặc bỏ sao riêng tài khoản (kiểm Origin; idempotent; không sửa nghiệp vụ). */
+        put: operations["writeSalesListStar"];
         post?: never;
         delete?: never;
         options?: never;
@@ -1939,6 +2010,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/delivery/overview/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Xuất các dòng trạng thái đã chọn hoặc toàn tập ngày tạo; Admin. */
+        post: operations["exportDeliveryOverview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/settings/delivery": {
         parameters: {
             query?: never;
@@ -1965,6 +2053,23 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["createDeliveryInvoice"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/shipment-creators": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Admin. ID tài khoản người tạo vận đơn (kể cả lịch sử ngừng hoạt động), không phải ID nhân viên/người bán. */
+        get: operations["shipmentCreatorOptions"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -2044,7 +2149,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Admin hoặc Staff được cấp quyền bán và thu tiền tại quầy, chỉ trong môi trường thử cô lập. */
+        /** @description Admin hoặc Staff có quyền bán và thu tiền. Tồn và lượng đặt theo đơn vị cơ sở; lượng đặt chỉ trả khi có quyền đọc toàn bộ phiếu đặt, nếu không là null. */
         get: operations["posItems"];
         put?: never;
         post?: never;
@@ -2078,9 +2183,44 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** @description Chỉ Admin. Phiếu trả đã ghi nhận POS hoặc giao hàng, trạng thái trả độc lập hoàn tiền. Không có phiếu nháp/hủy trong nguồn hiện hành. Tổng đã hoàn null nếu có dữ liệu legacy chưa đối chiếu. */
         get: operations["listSalesReturns"];
         put?: never;
         post: operations["receiveSalesReturn"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sales-returns/filter-options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Chỉ Admin; người tạo của các phiếu trả đã ghi, kể cả inactive. */
+        get: operations["salesReturnFilterOptions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sales-returns/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Chỉ Admin và Origin hợp lệ. selected không cho xuất ID ngoài tập lọc. */
+        post: operations["exportSalesReturns"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2094,6 +2234,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** @description Chỉ Admin. Đọc lại đúng nguồn POS hoặc giao hàng; sourceKind tùy chọn. */
         get: operations["readSalesReturn"];
         put?: never;
         post?: never;
@@ -2158,10 +2299,44 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Admin hoặc Staff có quyền xem hóa đơn, sản phẩm, giá bán, khách hàng và doanh thu. Staff chỉ xem hóa đơn của mình nếu không có invoice.view.others; không trả số phải thu cho Staff. */
+        /** @description Admin hoặc Staff có quyền xem hóa đơn, sản phẩm, giá bán, khách hàng và doanh thu. Staff chỉ xem hóa đơn của mình nếu không có invoice.view.others; không trả số phải thu cho Staff. Admin xem cả POS và giao hàng; Staff chỉ xem POS. Không chọn nhóm lọc là không giới hạn. Lọc ghi chú cần customer.sensitive.view; lọc trả hàng/khu vực/trạng thái giao hàng chỉ Admin. Thời gian hóa đơn giao hàng dùng lúc ghi nhận. Tổng tính toàn tập, loại hủy; không phải doanh thu thực thu. Phương thức thực thu từ chứng từ; Staff chỉ nhận phương thức thu trực tiếp tại POS, tổng đã thu chỉ Admin. */
         get: operations["listInvoices"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/invoices/filter-options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Cùng quyền và phạm vi danh sách; tùy chọn lịch sử bao gồm nhân viên/bảng giá inactive. */
+        get: operations["invoiceFilterOptions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/invoices/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Cùng bộ lọc và phạm vi quyền danh sách, yêu cầu Origin và invoice.export; selected không cho xuất ID ngoài tập lọc. */
+        post: operations["exportInvoices"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2175,7 +2350,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Admin hoặc Staff có quyền xem hóa đơn, sản phẩm, giá bán, khách hàng và doanh thu. Staff chỉ xem hóa đơn của mình nếu không có invoice.view.others; không trả số phải thu cho Staff. */
+        /** @description Admin hoặc Staff có quyền xem hóa đơn, sản phẩm, giá bán, khách hàng và doanh thu. Staff chỉ xem hóa đơn của mình nếu không có invoice.view.others; không trả số phải thu cho Staff. sourceKind được dùng để giới hạn chi tiết theo nguồn thực; không đưa ghi chú cho Staff thiếu customer.sensitive.view. */
         get: operations["readInvoice"];
         put?: never;
         post?: never;
@@ -2672,8 +2847,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Danh sách phiếu Sổ quỹ, đọc dữ liệu thử
-         * @description Chỉ Admin, giới hạn môi trường thử cô lập.
+         * Danh sách phiếu Sổ quỹ
+         * @description Chỉ Admin khi bật sales; tổng kết quả lọc khác các KPI quỹ theo tài khoản/ngày; phiếu hủy và phiếu đảo không cộng vào filteredTotals.
          */
         get: {
             parameters: {
@@ -2686,6 +2861,9 @@ export interface paths {
                     page?: number;
                     pageSize?: number;
                     categories?: string;
+                    creatorIds?: string[];
+                    note?: string;
+                    starred?: boolean;
                 };
                 header?: never;
                 path?: never;
@@ -2718,6 +2896,17 @@ export interface paths {
                                 kind: "CASH" | "BANK";
                                 active: boolean;
                             }[];
+                            creators?: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                active: boolean;
+                            }[];
+                            filteredTotals?: {
+                                receivedVnd: string;
+                                paidVnd: string;
+                                netVnd: string;
+                            };
                         };
                     };
                 };
@@ -2798,7 +2987,7 @@ export interface paths {
         };
         /**
          * Chi tiết phiếu Sổ quỹ
-         * @description Chỉ Admin, giới hạn môi trường thử cô lập.
+         * @description Chỉ Admin khi bật sales. Ghi chú hiện tại và phiên bản metadata; sổ gốc không đổi.
          */
         get: {
             parameters: {
@@ -3280,7 +3469,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Xuất cột cơ bản của khách hàng theo lựa chọn hoặc bộ lọc; cần customer.export */
+        /**
+         * Xuất cột cơ bản của khách hàng theo lựa chọn hoặc bộ lọc; cần customer.export
+         * @description Bộ lọc cùng quyền với customer search; xuất cột cơ bản, không xuất email/nợ. Lựa chọn kèm filters phải còn thuộc tập lọc.
+         */
         post: {
             parameters: {
                 query?: never;
@@ -3815,7 +4007,7 @@ export interface paths {
         put?: never;
         /**
          * Tìm kiếm danh sách khách hàng
-         * @description Chỉ đọc; kiểm Origin và customer.view. Chỉ tìm theo điện thoại và trả primaryPhone khi có customer.sensitive.view. Ngày lọc theo Việt Nam; không truyền từ khóa trong URL.
+         * @description Chỉ đọc; kiểm Origin và customer.view. Chỉ tìm theo điện thoại và trả primaryPhone khi có customer.sensitive.view. Ngày lọc theo Việt Nam; không truyền từ khóa trong URL. Email cần customer.sensitive.view. Mã hóa đơn theo quyền xem hóa đơn; hóa đơn giao hàng chỉ Admin. Khoảng nợ bao gồm hai mút, chỉ Admin khi bật sales; nợ chưa đối soát là null, không phải 0.
          */
         post: {
             parameters: {
@@ -3844,6 +4036,12 @@ export interface paths {
                          * @enum {integer}
                          */
                         pageSize?: 10 | 20 | 50 | 100;
+                        creatorIds?: string[];
+                        invoiceCode?: string;
+                        email?: string;
+                        debtMinVnd?: string;
+                        debtMaxVnd?: string;
+                        starred?: boolean;
                     };
                 };
             };
@@ -5624,8 +5822,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Danh sách phiếu đặt local/thử theo quyền và phạm vi phiếu
-         * @description Tìm mã phiếu, mã đơn web, hàng hóa và mã/tên khách khi có quyền. Không tìm theo điện thoại. Ngày tính theo giờ Việt Nam. Kết quả sắp xếp mới nhất trước.
+         * Danh sách phiếu đặt theo quyền và phạm vi phiếu
+         * @description Bộ lọc AND giữa trường, OR trong nhóm trạng thái/người/phương thức. Người bán và người tạo chọn độc lập, kể cả người đã nghỉ. Chỉ lọc phương thức khi có quyền Admin; khách khi có customer.view. Tổng trên toàn tập lọc (không kể phiếu hủy), không phụ thuộc trang. Ngày theo giờ Việt Nam.
          */
         get: {
             parameters: {
@@ -5637,6 +5835,14 @@ export interface paths {
                     page?: number;
                     pageSize?: "10" | "20" | "50" | "100";
                     sellerId?: string;
+                    product?: string;
+                    customer?: string;
+                    note?: string;
+                    paymentMethod?: ("CASH" | "BANK")[];
+                    starred?: boolean;
+                    sellerIds?: string[];
+                    creatorId?: string;
+                    creatorIds?: string[];
                 };
                 header?: never;
                 path?: never;
@@ -5659,6 +5865,19 @@ export interface paths {
                                 /** Format: uuid */
                                 id: string;
                                 name: string;
+                            }[];
+                            total?: number;
+                            totals?: {
+                                /** @description Tổng giá trị hàng net trên toàn tập lọc, loại phiếu hủy. */
+                                totalVnd: string;
+                                /** @description Chỉ Admin: tổng cọc thực nhận trừ hoàn cọc, loại phiếu hủy. */
+                                paidVnd?: string;
+                            };
+                            creatorOptions?: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                active: boolean;
                             }[];
                         };
                     };
@@ -5702,6 +5921,112 @@ export interface paths {
                     };
                 };
                 /** @description Thiếu quyền, trạng thái không hợp lệ hoặc dữ liệu thay đổi */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/bookings/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Xuất danh sách phiếu đặt Excel/CSV
+         * @description Cần booking.export, booking.view, product.view và product.saleprice.view, kiểm Origin. Selected phải đều thuộc tập lọc được phép xem; nếu thay đổi trả 409. Filtered xuất toàn bộ tập lọc (tối đa 50.000). Không xuất cột khách hoặc thanh toán khi thiếu quyền.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        scope: "selected";
+                        /** @enum {string} */
+                        format: "xlsx" | "csv";
+                        filters: {
+                            q?: string;
+                            product?: string;
+                            /** @description Mã/tên khách snapshot; yêu cầu quyền customer.view, không lọc theo thông tin liên hệ. */
+                            customer?: string;
+                            note?: string;
+                            /** @description Chỉ Admin; phương thức thực tế của phiếu cọc đã thu. Không suy diễn từ trạng thái hoặc giá trị. */
+                            paymentMethod?: ("CASH" | "BANK")[];
+                            starred?: boolean;
+                            /** Format: uuid */
+                            sellerId?: string;
+                            sellerIds?: string[];
+                            /** Format: uuid */
+                            creatorId?: string;
+                            creatorIds?: string[];
+                            status?: ("DRAFT" | "OPEN" | "CANCELLED" | "COMPLETED")[];
+                            /** Format: date */
+                            from?: string;
+                            /** Format: date */
+                            to?: string;
+                        };
+                        ids: string[];
+                    } | {
+                        /** @enum {string} */
+                        scope: "filtered";
+                        /** @enum {string} */
+                        format: "xlsx" | "csv";
+                        filters: {
+                            q?: string;
+                            product?: string;
+                            /** @description Mã/tên khách snapshot; yêu cầu quyền customer.view, không lọc theo thông tin liên hệ. */
+                            customer?: string;
+                            note?: string;
+                            /** @description Chỉ Admin; phương thức thực tế của phiếu cọc đã thu. Không suy diễn từ trạng thái hoặc giá trị. */
+                            paymentMethod?: ("CASH" | "BANK")[];
+                            starred?: boolean;
+                            /** Format: uuid */
+                            sellerId?: string;
+                            sellerIds?: string[];
+                            /** Format: uuid */
+                            creatorId?: string;
+                            creatorIds?: string[];
+                            status?: ("DRAFT" | "OPEN" | "CANCELLED" | "COMPLETED")[];
+                            /** Format: date */
+                            from?: string;
+                            /** Format: date */
+                            to?: string;
+                        };
+                    };
+                };
+            };
+            responses: {
+                /** @description Tệp tải xuống */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                        "text/csv": string;
+                    };
+                };
+                /** @description Lỗi quyền, bộ lọc hoặc lựa chọn */
                 default: {
                     headers: {
                         [name: string]: unknown;
@@ -5914,6 +6239,12 @@ export interface paths {
                         warehouseId: string;
                         expectedVersion: number;
                         receivedCashVnd: string;
+                        lineNotes?: {
+                            /** Format: uuid */
+                            bookingLineId: string;
+                            /** @description Optional trimmed immutable line note. */
+                            note: string;
+                        }[];
                     };
                 };
             };
@@ -13573,6 +13904,20 @@ export interface components {
             /** Format: uuid */
             sellerId: string | null;
             sellerName: string | null;
+            /** @enum {string} */
+            sourceKind: "POS" | "DELIVERY";
+            createdByName: string;
+            starred: boolean;
+            note: string | null;
+            metadataVersion: number;
+            /** Format: uuid */
+            createdBy: string;
+            /** Format: uuid */
+            customerId: string | null;
+            /** Format: uuid */
+            shipmentId: string | null;
+            /** @enum {string|null} */
+            returnKind: "CUSTOMER_RETURN" | "CARRIER_RETURN" | null;
         };
         SalesReturnDetail: components["schemas"]["SalesReturnHead"] & {
             hasPosting: boolean;
@@ -13650,6 +13995,11 @@ export interface components {
             sourceCode: string | null;
             categoryId: string;
             categoryName: string;
+            /** Format: uuid */
+            createdBy?: string;
+            creatorName?: string;
+            starred?: boolean;
+            metadataVersion?: number;
         };
         CashbookSettings: {
             accounts: {
@@ -13720,6 +14070,21 @@ export interface components {
             /** @enum {string} */
             scope: "selected";
             ids: string[];
+            filters?: {
+                q?: string;
+                /** @enum {string} */
+                status?: "all" | "active" | "inactive";
+                /** Format: date */
+                createdFrom?: string;
+                /** Format: date */
+                createdTo?: string;
+                creatorIds?: string[];
+                invoiceCode?: string;
+                email?: string;
+                debtMinVnd?: string;
+                debtMaxVnd?: string;
+                starred?: boolean;
+            };
         } | {
             /** @enum {string} */
             format: "csv" | "xlsx";
@@ -13733,6 +14098,12 @@ export interface components {
                 createdFrom?: string;
                 /** Format: date */
                 createdTo?: string;
+                creatorIds?: string[];
+                invoiceCode?: string;
+                email?: string;
+                debtMinVnd?: string;
+                debtMaxVnd?: string;
+                starred?: boolean;
             };
         };
         CustomerProfileLocation: {
@@ -13829,6 +14200,15 @@ export interface components {
             /** Format: date-time */
             createdAt: string;
             primaryPhone?: string | null;
+            /** Format: uuid */
+            creatorId?: string;
+            creatorName?: string;
+            starred?: boolean;
+            email?: string | null;
+            /** @description Cùng số với sổ công nợ của khách; null khi nguồn chứng từ không khớp. Chỉ Admin khi bật sales */
+            debtVnd?: string | null;
+            /** @description false khi khách chưa có số dư đầu kỳ được xác nhận. Chỉ Admin khi bật sales */
+            debtOpeningVerified?: boolean;
         };
         CustomerDirectoryDetail: components["schemas"]["CustomerDirectoryItem"] & {
             profileAddressReady?: boolean;
@@ -13848,6 +14228,12 @@ export interface components {
             total: number;
             page: number;
             pageSize: number;
+            creators?: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                active: boolean;
+            }[];
         };
         StoreProfile: {
             name: string;
@@ -13979,6 +14365,16 @@ export interface components {
                 phone: string;
                 address: string;
             } | null;
+            /** Format: uuid */
+            creatorId?: string;
+            /** @description Sao riêng của tài khoản hiện tại. */
+            starred?: boolean;
+            /** @description Giá trị net từ dòng phiếu snapshot. */
+            totalVnd?: string;
+            /** @description Chỉ Admin, cọc thực thu trừ hoàn cọc. */
+            paidVnd?: string;
+            /** @description Chỉ Admin, phương thức của chứng từ cọc thực thu. */
+            paymentMethods?: ("CASH" | "BANK")[];
         };
         StocktakeItem: {
             /** Format: uuid */
@@ -15940,6 +16336,204 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    readSalesDocumentMetadata: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kind: "POS_INVOICE" | "DELIVERY_INVOICE" | "POS_RETURN" | "DELIVERY_RETURN" | "SHIPMENT" | "CASHBOOK";
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        /** @enum {string} */
+                        kind: "POS_INVOICE" | "DELIVERY_INVOICE" | "POS_RETURN" | "DELIVERY_RETURN" | "SHIPMENT" | "CASHBOOK";
+                        version: number;
+                        note: string | null;
+                        canEditSeller: boolean;
+                        canEditRecipient: boolean;
+                        /** Format: uuid */
+                        sellerId?: string | null;
+                        sellerName?: string | null;
+                        shipmentVersion?: number;
+                        recipient?: {
+                            name: string;
+                            phone: string;
+                            address: string;
+                            provinceCode: string | null;
+                            wardCode: string | null;
+                        };
+                        /** Format: date-time */
+                        expectedAt?: string | null;
+                    };
+                };
+            };
+            /** @description Problem */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    patchSalesDocumentMetadata: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kind: "POS_INVOICE" | "DELIVERY_INVOICE" | "POS_RETURN" | "DELIVERY_RETURN" | "SHIPMENT" | "CASHBOOK";
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    expectedVersion: number;
+                    note?: string | null;
+                    /** Format: uuid */
+                    sellerId?: string;
+                    expectedShipmentVersion?: number;
+                    recipient?: {
+                        name: string;
+                        phone: string;
+                        address: string;
+                        provinceCode: string | null;
+                        wardCode: string | null;
+                    };
+                    /** Format: date-time */
+                    expectedAt?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        /** @enum {string} */
+                        kind: "POS_INVOICE" | "DELIVERY_INVOICE" | "POS_RETURN" | "DELIVERY_RETURN" | "SHIPMENT" | "CASHBOOK";
+                        version: number;
+                        note: string | null;
+                        canEditSeller: boolean;
+                        canEditRecipient: boolean;
+                        /** Format: uuid */
+                        sellerId?: string | null;
+                        sellerName?: string | null;
+                        shipmentVersion?: number;
+                        recipient?: {
+                            name: string;
+                            phone: string;
+                            address: string;
+                            provinceCode: string | null;
+                            wardCode: string | null;
+                        };
+                        /** Format: date-time */
+                        expectedAt?: string | null;
+                    };
+                };
+            };
+            /** @description Problem */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    copySalesDocumentDraft: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kind: "BOOKING" | "POS_INVOICE" | "DELIVERY_INVOICE" | "POS_RETURN" | "DELIVERY_RETURN";
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        kind: "BOOKING" | "INVOICE";
+                        /** @enum {string} */
+                        status: "DRAFT";
+                        /** Format: uuid */
+                        sourceId: string;
+                        /** Format: uuid */
+                        customerId: string | null;
+                        lines: {
+                            /** Format: uuid */
+                            productId: string;
+                            /** Format: uuid */
+                            unitId: string;
+                            quantity: number;
+                        }[];
+                    } | {
+                        /** @enum {string} */
+                        kind: "RETURN";
+                        /** @enum {string} */
+                        status: "DRAFT";
+                        /** Format: uuid */
+                        sourceId: string;
+                        /** Format: uuid */
+                        invoiceId: string;
+                        /** Format: uuid */
+                        customerId: string | null;
+                        lines: {
+                            /** Format: uuid */
+                            productId: string;
+                            /** Format: uuid */
+                            unitId: string;
+                            quantity: number;
+                            /** Format: uuid */
+                            invoiceLineId: string;
+                            sourceQuantity: number;
+                            quantityRemaining: number;
+                        }[];
+                        adjusted: boolean;
+                    };
+                };
+            };
+            /** @description Problem */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     readOriginAdminSettings: {
         parameters: {
             query?: never;
@@ -16081,6 +16675,267 @@ export interface operations {
             };
             /** @description Problem */
             default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    readSalesListPreferences: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                directory: "BOOKING" | "INVOICE" | "RETURN" | "SHIPMENT" | "CASHBOOK" | "CUSTOMER";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        columns: string[];
+                        availableColumns: string[];
+                        defaultColumns: string[];
+                    };
+                };
+            };
+            /** @description Chưa đăng nhập */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Không đủ quyền hoặc Origin không hợp lệ */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Module chưa bật hoặc mục không được phép xem */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Dữ liệu không hợp lệ */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    writeSalesListPreferences: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                directory: "BOOKING" | "INVOICE" | "RETURN" | "SHIPMENT" | "CASHBOOK" | "CUSTOMER";
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    columns: string[];
+                } | {
+                    /** @enum {boolean} */
+                    reset: true;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        columns: string[];
+                        availableColumns: string[];
+                        defaultColumns: string[];
+                    };
+                };
+            };
+            /** @description Chưa đăng nhập */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Không đủ quyền hoặc Origin không hợp lệ */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Module chưa bật hoặc mục không được phép xem */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Dữ liệu không hợp lệ */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    readSalesListStar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                directory: "BOOKING" | "INVOICE" | "RETURN" | "SHIPMENT" | "CASHBOOK" | "CUSTOMER";
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        starred: boolean;
+                    };
+                };
+            };
+            /** @description Chưa đăng nhập */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Không đủ quyền hoặc Origin không hợp lệ */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Module chưa bật hoặc mục không được phép xem */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Dữ liệu không hợp lệ */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    writeSalesListStar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                directory: "BOOKING" | "INVOICE" | "RETURN" | "SHIPMENT" | "CASHBOOK" | "CUSTOMER";
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    starred: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        starred: boolean;
+                    };
+                };
+            };
+            /** @description Chưa đăng nhập */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Không đủ quyền hoặc Origin không hợp lệ */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Module chưa bật hoặc mục không được phép xem */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Dữ liệu không hợp lệ */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -16282,6 +17137,21 @@ export interface operations {
                     /** @enum {string} */
                     format: "xlsx" | "csv";
                     ids: string[];
+                    filters?: {
+                        /** Format: uuid */
+                        accountId?: string;
+                        q?: string;
+                        /** @enum {string} */
+                        direction?: "receipt" | "expense";
+                        /** Format: date */
+                        from?: string;
+                        /** Format: date */
+                        to?: string;
+                        categories?: string;
+                        creatorIds?: string[];
+                        note?: string;
+                        starred?: boolean;
+                    };
                 } | {
                     /** @enum {string} */
                     scope: "filtered";
@@ -16298,6 +17168,9 @@ export interface operations {
                         /** Format: date */
                         to?: string;
                         categories?: string;
+                        creatorIds?: string[];
+                        note?: string;
+                        starred?: boolean;
                     };
                 };
             };
@@ -16910,6 +17783,23 @@ export interface operations {
                     /** @enum {string} */
                     scope: "selected";
                     ids: string[];
+                    filters?: {
+                        q?: string;
+                        /** @enum {string} */
+                        state?: "PENDING" | "PICKING" | "PICKUP_RETRY" | "PICKED_UP" | "IN_TRANSIT" | "DELIVERY_RETRY" | "DELIVERED" | "RETURN_PENDING" | "RETURNING" | "RETURN_RETRY" | "RETURNED" | "CANCELLED";
+                        from?: string;
+                        to?: string;
+                        /** Format: uuid */
+                        sellerId?: string;
+                        sellerIds?: string[];
+                        /** Format: uuid */
+                        creatorId?: string;
+                        creatorIds?: string[];
+                        hasCod?: boolean;
+                        starred?: boolean;
+                        provinceCode?: string;
+                        wardCode?: string;
+                    };
                 } | {
                     /** @enum {string} */
                     format: "xlsx" | "csv";
@@ -16923,6 +17813,14 @@ export interface operations {
                         to?: string;
                         /** Format: uuid */
                         sellerId?: string;
+                        sellerIds?: string[];
+                        /** Format: uuid */
+                        creatorId?: string;
+                        creatorIds?: string[];
+                        hasCod?: boolean;
+                        starred?: boolean;
+                        provinceCode?: string;
+                        wardCode?: string;
                     };
                 };
             };
@@ -17234,7 +18132,69 @@ export interface operations {
                             returnPending: number;
                             late: number;
                         };
+                        totals?: {
+                            count: number;
+                            codVnd: string;
+                            shippingVnd: string;
+                        };
                     };
+                };
+            };
+            /** @description Problem */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    exportDeliveryOverview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    format: "xlsx" | "csv";
+                    /** @enum {string} */
+                    scope: "selected";
+                    filters: {
+                        /** Format: date */
+                        from?: string;
+                        /** Format: date */
+                        to?: string;
+                    };
+                    states: ("PENDING" | "PICKING" | "PICKUP_RETRY" | "PICKED_UP" | "IN_TRANSIT" | "DELIVERY_RETRY" | "DELIVERED" | "RETURN_PENDING" | "RETURNING" | "RETURN_RETRY" | "RETURNED" | "CANCELLED")[];
+                } | {
+                    /** @enum {string} */
+                    format: "xlsx" | "csv";
+                    /** @enum {string} */
+                    scope: "filtered";
+                    filters: {
+                        /** Format: date */
+                        from?: string;
+                        /** Format: date */
+                        to?: string;
+                    };
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                    "text/csv": string;
                 };
             };
             /** @description Problem */
@@ -17358,6 +18318,7 @@ export interface operations {
                         expectedFactor: number;
                         expectedUnitPriceVnd: string;
                         discount?: components["schemas"]["SalesDiscountRule"];
+                        note?: string;
                     }[];
                     documentDiscount?: components["schemas"]["SalesDiscountRule"];
                     /** Format: uuid */
@@ -17372,6 +18333,8 @@ export interface operations {
                     confirmedReceived?: true;
                     /** Format: uuid */
                     sellerId?: string;
+                    provinceCode?: string;
+                    wardCode?: string;
                 };
             };
         };
@@ -17403,6 +18366,46 @@ export interface operations {
             };
         };
     };
+    shipmentCreatorOptions: {
+        parameters: {
+            query?: {
+                q?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: {
+                            /** Format: uuid */
+                            id: string;
+                            name: string;
+                            code: string | null;
+                            active: boolean;
+                        }[];
+                        truncated: boolean;
+                    };
+                };
+            };
+            /** @description Problem */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     listShipments: {
         parameters: {
             query?: {
@@ -17413,6 +18416,13 @@ export interface operations {
                 page?: number;
                 pageSize?: 10 | 20 | 50 | 100;
                 sellerId?: string;
+                sellerIds?: string[];
+                creatorId?: string;
+                creatorIds?: string[];
+                hasCod?: boolean;
+                starred?: boolean;
+                provinceCode?: string;
+                wardCode?: string;
             };
             header?: never;
             path?: never;
@@ -17447,10 +18457,47 @@ export interface operations {
                             /** Format: uuid */
                             sellerId: string | null;
                             sellerName: string | null;
+                            /** Format: uuid */
+                            createdBy?: string;
+                            creatorName?: string;
+                            provinceCode?: string | null;
+                            wardCode?: string | null;
+                            province?: string | null;
+                            ward?: string | null;
+                            /** @description Nghĩa vụ COD gốc (tổng hóa đơn trừ cọc/trả trước), không suy từ thực thu. */
+                            hasCod?: boolean;
+                            /** Format: uuid */
+                            priceListId?: string | null;
+                            priceListName?: string | null;
+                            starred?: boolean;
+                            totalVnd?: string;
+                            codVnd?: string;
+                            shippingVnd?: string;
                         }[];
                         total: number;
                         page: number;
                         pageSize: number;
+                        totals?: {
+                            count: number;
+                            codVnd: string;
+                            shippingVnd: string;
+                            totalVnd: string;
+                        };
+                        /** @description Số đếm mọi tab theo các điều kiện còn lại, không áp điều kiện state. */
+                        stateCounts?: {
+                            PENDING: number;
+                            PICKING: number;
+                            PICKUP_RETRY: number;
+                            PICKED_UP: number;
+                            IN_TRANSIT: number;
+                            DELIVERY_RETRY: number;
+                            DELIVERED: number;
+                            RETURN_PENDING: number;
+                            RETURNING: number;
+                            RETURN_RETRY: number;
+                            RETURNED: number;
+                            CANCELLED: number;
+                        };
                     };
                 };
             };
@@ -17501,6 +18548,8 @@ export interface operations {
                         address: string;
                         /** Format: uuid */
                         warehouseId: string;
+                        /** Format: uuid */
+                        customerId?: string | null;
                         customerName: string;
                         /** Format: date-time */
                         expectedAt: string | null;
@@ -17517,6 +18566,7 @@ export interface operations {
                             factor: number;
                             unitPriceVnd: string;
                             netVnd?: string;
+                            note?: string | null;
                         }[];
                         events: {
                             /** @enum {string|null} */
@@ -17569,6 +18619,18 @@ export interface operations {
                         /** Format: uuid */
                         sellerId: string | null;
                         sellerName: string | null;
+                        /** Format: uuid */
+                        createdBy?: string;
+                        creatorName?: string;
+                        provinceCode?: string | null;
+                        wardCode?: string | null;
+                        province?: string | null;
+                        ward?: string | null;
+                        /** @description Nghĩa vụ COD gốc (tổng hóa đơn trừ cọc/trả trước), không suy từ thực thu. */
+                        hasCod?: boolean;
+                        /** Format: uuid */
+                        priceListId?: string | null;
+                        priceListName?: string | null;
                     };
                 };
             };
@@ -17617,6 +18679,8 @@ export interface operations {
                         expectedFactor: number;
                         expectedUnitPriceVnd: string;
                         discount?: components["schemas"]["SalesDiscountRule"];
+                        /** @description Optional trimmed immutable line note. */
+                        note?: string;
                     }[];
                     /** @enum {boolean} */
                     allowReceivable?: true;
@@ -17704,6 +18768,10 @@ export interface operations {
                 warehouseId: string;
                 priceListId?: string;
                 q?: string;
+                categoryId?: string[];
+                attributeValue?: string[];
+                page?: number;
+                pageSize?: number;
             };
             header?: never;
             path?: never;
@@ -17729,7 +18797,14 @@ export interface operations {
                             factor: number;
                             onHand: number;
                             unitPriceVnd: string | null;
+                            /** Format: uuid */
+                            primaryImageId: string | null;
+                            /** @description Open booking quantity in base unit, null without permission. */
+                            bookedQuantity: string | null;
                         }[];
+                        total: number;
+                        page: number;
+                        pageSize: number;
                     };
                 };
             };
@@ -17794,6 +18869,14 @@ export interface operations {
                 page?: number;
                 pageSize?: 10 | 20 | 50 | 100;
                 sellerId?: string;
+                sellerIds?: string[];
+                createdBy?: string;
+                creatorIds?: string[];
+                sourceKind?: "POS" | "DELIVERY";
+                starred?: boolean;
+                note?: string;
+                status?: "PROCESSING" | "COMPLETED" | "CANCELLED";
+                statuses?: ("PROCESSING" | "COMPLETED" | "CANCELLED")[];
             };
             header?: never;
             path?: never;
@@ -17812,6 +18895,10 @@ export interface operations {
                         total: number;
                         page: number;
                         pageSize: number;
+                        totals: {
+                            returnValueVnd: string;
+                            paidRefundVnd: string | null;
+                        };
                     };
                 };
             };
@@ -17970,9 +19057,210 @@ export interface operations {
             };
         };
     };
-    readSalesReturn: {
+    salesReturnFilterOptions: {
         parameters: {
             query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        creators: {
+                            /** Format: uuid */
+                            id: string;
+                            name: string;
+                            active: boolean;
+                        }[];
+                    };
+                };
+            };
+            /** @description Problem */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    exportSalesReturns: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    format: "csv" | "xlsx";
+                    /** @enum {string} */
+                    scope: "selected";
+                    ids: string[];
+                    filters: {
+                        /** Format: uuid */
+                        sellerId?: string;
+                        sellerIds?: string[];
+                        /** Format: uuid */
+                        createdBy?: string;
+                        creatorIds?: string[];
+                        /** @enum {string} */
+                        sourceKind?: "POS" | "DELIVERY";
+                        starred?: boolean;
+                        note?: string;
+                        code?: string;
+                        product?: string;
+                        customer?: string;
+                        /** Format: date */
+                        from?: string;
+                        /** Format: date */
+                        to?: string;
+                        invoiceCode?: string;
+                        /** @enum {string} */
+                        status?: "PROCESSING" | "COMPLETED" | "CANCELLED";
+                        statuses?: ("PROCESSING" | "COMPLETED" | "CANCELLED")[];
+                    };
+                } | {
+                    /** @enum {string} */
+                    format: "csv" | "xlsx";
+                    /** @enum {string} */
+                    scope: "filtered";
+                    filters: {
+                        /** Format: uuid */
+                        sellerId?: string;
+                        sellerIds?: string[];
+                        /** Format: uuid */
+                        createdBy?: string;
+                        creatorIds?: string[];
+                        /** @enum {string} */
+                        sourceKind?: "POS" | "DELIVERY";
+                        starred?: boolean;
+                        note?: string;
+                        code?: string;
+                        product?: string;
+                        customer?: string;
+                        /** Format: date */
+                        from?: string;
+                        /** Format: date */
+                        to?: string;
+                        invoiceCode?: string;
+                        /** @enum {string} */
+                        status?: "PROCESSING" | "COMPLETED" | "CANCELLED";
+                        statuses?: ("PROCESSING" | "COMPLETED" | "CANCELLED")[];
+                    };
+                };
+            };
+        };
+        responses: {
+            /** @description File */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": string;
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                };
+            };
+            /** @description Problem */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    readSalesReturn: {
+        parameters: {
+            query?: {
+                sourceKind?: "POS" | "DELIVERY";
+            };
             header?: never;
             path: {
                 id: string;
@@ -18330,6 +19618,20 @@ export interface operations {
                 page?: number;
                 pageSize?: 10 | 20 | 50 | 100;
                 sellerId?: string;
+                sellerIds?: string[];
+                creatorIds?: string[];
+                sourceKind?: "POS" | "DELIVERY";
+                starred?: boolean;
+                note?: string;
+                status?: "PROCESSING" | "COMPLETED" | "FAILED_DELIVERY" | "CANCELLED";
+                statuses?: ("PROCESSING" | "COMPLETED" | "FAILED_DELIVERY" | "CANCELLED")[];
+                hasReturn?: boolean;
+                shipmentStates?: ("PENDING" | "PICKING" | "PICKUP_RETRY" | "PICKED_UP" | "IN_TRANSIT" | "DELIVERY_RETRY" | "DELIVERED" | "RETURN_PENDING" | "RETURNING" | "RETURN_RETRY" | "RETURNED" | "CANCELLED")[];
+                provinceCode?: string;
+                wardCode?: string;
+                paymentMethods?: ("CASH" | "BANK")[];
+                priceListId?: string;
+                priceListIds?: string[];
             };
             header?: never;
             path?: never;
@@ -18361,14 +19663,48 @@ export interface operations {
                             bookingCode: string | null;
                             totalVnd: string;
                             /** @enum {string} */
-                            status: "COMPLETED";
+                            status: "PROCESSING" | "COMPLETED" | "FAILED_DELIVERY" | "CANCELLED";
                             /** Format: uuid */
                             sellerId: string | null;
                             sellerName: string | null;
+                            /** @enum {string} */
+                            sourceKind: "POS" | "DELIVERY";
+                            createdByName: string;
+                            starred: boolean;
+                            note: string | null;
+                            metadataVersion: number;
+                            goodsVnd: string;
+                            shippingVnd: string;
+                            hasReturn: boolean | null;
+                            /** Format: uuid */
+                            shipmentId: string | null;
+                            /** @enum {string|null} */
+                            shipmentState: "PENDING" | "PICKING" | "PICKUP_RETRY" | "PICKED_UP" | "IN_TRANSIT" | "DELIVERY_RETRY" | "DELIVERED" | "RETURN_PENDING" | "RETURNING" | "RETURN_RETRY" | "RETURNED" | "CANCELLED" | null;
+                            provinceCode: string | null;
+                            wardCode: string | null;
+                            paymentMethods: ("CASH" | "BANK")[];
+                            /** Format: uuid */
+                            priceListId: string | null;
+                            priceListName: string | null;
+                            grossVnd: string | null;
+                            discountVnd: string | null;
+                            /** @description Tiền thu theo chứng từ, gồm cọc/thu nợ đã phân bổ, không phải doanh thu và không trừ hoàn trả; Admin only. */
+                            paidVnd: string | null;
+                            returnCodes: string[] | null;
+                            shipmentCode: string | null;
                         }[];
                         page: number;
                         pageSize: number;
                         total: number;
+                        totals: {
+                            totalVnd: string;
+                            goodsVnd: string;
+                            shippingVnd: string;
+                            grossVnd: string | null;
+                            discountVnd: string | null;
+                            /** @description Tiền thu theo chứng từ, gồm cọc/thu nợ đã phân bổ, không phải doanh thu và không trừ hoàn trả; Admin only. */
+                            paidVnd: string | null;
+                        };
                     };
                 };
             };
@@ -18410,9 +19746,232 @@ export interface operations {
             };
         };
     };
-    readInvoice: {
+    invoiceFilterOptions: {
         parameters: {
             query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        creators: {
+                            /** Format: uuid */
+                            id: string;
+                            name: string;
+                            active: boolean;
+                        }[];
+                        priceLists: {
+                            /** @description UUID bảng giá đã dùng, hoặc COMMON cho bảng chung có snapshot; legacy chưa biết không khớp. */
+                            id: string;
+                            name: string;
+                            active: boolean;
+                        }[];
+                    };
+                };
+            };
+            /** @description Problem */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    exportInvoices: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    format: "csv" | "xlsx";
+                    /** @enum {string} */
+                    scope: "selected";
+                    ids: string[];
+                    filters: {
+                        /** Format: uuid */
+                        sellerId?: string;
+                        sellerIds?: string[];
+                        /** Format: uuid */
+                        createdBy?: string;
+                        creatorIds?: string[];
+                        /** @enum {string} */
+                        sourceKind?: "POS" | "DELIVERY";
+                        starred?: boolean;
+                        note?: string;
+                        code?: string;
+                        product?: string;
+                        customer?: string;
+                        /** Format: date */
+                        from?: string;
+                        /** Format: date */
+                        to?: string;
+                        bookingCode?: string;
+                        /** @enum {string} */
+                        status?: "PROCESSING" | "COMPLETED" | "FAILED_DELIVERY" | "CANCELLED";
+                        statuses?: ("PROCESSING" | "COMPLETED" | "FAILED_DELIVERY" | "CANCELLED")[];
+                        hasReturn?: boolean;
+                        shipmentStates?: ("PENDING" | "PICKING" | "PICKUP_RETRY" | "PICKED_UP" | "IN_TRANSIT" | "DELIVERY_RETRY" | "DELIVERED" | "RETURN_PENDING" | "RETURNING" | "RETURN_RETRY" | "RETURNED" | "CANCELLED")[];
+                        provinceCode?: string;
+                        wardCode?: string;
+                        paymentMethods?: ("CASH" | "BANK")[];
+                        /** @description UUID bảng giá đã dùng, hoặc COMMON cho bảng chung có snapshot; legacy chưa biết không khớp. */
+                        priceListId?: string;
+                        priceListIds?: string[];
+                    };
+                } | {
+                    /** @enum {string} */
+                    format: "csv" | "xlsx";
+                    /** @enum {string} */
+                    scope: "filtered";
+                    filters: {
+                        /** Format: uuid */
+                        sellerId?: string;
+                        sellerIds?: string[];
+                        /** Format: uuid */
+                        createdBy?: string;
+                        creatorIds?: string[];
+                        /** @enum {string} */
+                        sourceKind?: "POS" | "DELIVERY";
+                        starred?: boolean;
+                        note?: string;
+                        code?: string;
+                        product?: string;
+                        customer?: string;
+                        /** Format: date */
+                        from?: string;
+                        /** Format: date */
+                        to?: string;
+                        bookingCode?: string;
+                        /** @enum {string} */
+                        status?: "PROCESSING" | "COMPLETED" | "FAILED_DELIVERY" | "CANCELLED";
+                        statuses?: ("PROCESSING" | "COMPLETED" | "FAILED_DELIVERY" | "CANCELLED")[];
+                        hasReturn?: boolean;
+                        shipmentStates?: ("PENDING" | "PICKING" | "PICKUP_RETRY" | "PICKED_UP" | "IN_TRANSIT" | "DELIVERY_RETRY" | "DELIVERED" | "RETURN_PENDING" | "RETURNING" | "RETURN_RETRY" | "RETURNED" | "CANCELLED")[];
+                        provinceCode?: string;
+                        wardCode?: string;
+                        paymentMethods?: ("CASH" | "BANK")[];
+                        /** @description UUID bảng giá đã dùng, hoặc COMMON cho bảng chung có snapshot; legacy chưa biết không khớp. */
+                        priceListId?: string;
+                        priceListIds?: string[];
+                    };
+                };
+            };
+        };
+        responses: {
+            /** @description File */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": string;
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                };
+            };
+            /** @description Problem */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Problem */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    readInvoice: {
+        parameters: {
+            query?: {
+                sourceKind?: "POS" | "DELIVERY";
+            };
             header?: never;
             path: {
                 id: string;
@@ -18444,7 +20003,7 @@ export interface operations {
                         bookingCode: string | null;
                         totalVnd: string;
                         /** @enum {string} */
-                        status: "COMPLETED";
+                        status: "PROCESSING" | "COMPLETED" | "FAILED_DELIVERY" | "CANCELLED";
                         lines: {
                             /** Format: uuid */
                             id: string;
@@ -18458,6 +20017,7 @@ export interface operations {
                             quantityBase: number;
                             unitPriceVnd: string;
                             netVnd?: string;
+                            note: string | null;
                         }[];
                         priceListName: string | null;
                         receivableVnd: string | null;
@@ -18469,6 +20029,30 @@ export interface operations {
                         /** Format: uuid */
                         sellerId: string | null;
                         sellerName: string | null;
+                        /** @enum {string} */
+                        sourceKind: "POS" | "DELIVERY";
+                        createdByName: string;
+                        starred: boolean;
+                        note: string | null;
+                        metadataVersion: number;
+                        goodsVnd: string;
+                        shippingVnd: string;
+                        hasReturn: boolean | null;
+                        /** Format: uuid */
+                        shipmentId: string | null;
+                        /** @enum {string|null} */
+                        shipmentState: "PENDING" | "PICKING" | "PICKUP_RETRY" | "PICKED_UP" | "IN_TRANSIT" | "DELIVERY_RETRY" | "DELIVERED" | "RETURN_PENDING" | "RETURNING" | "RETURN_RETRY" | "RETURNED" | "CANCELLED" | null;
+                        provinceCode: string | null;
+                        wardCode: string | null;
+                        paymentMethods: ("CASH" | "BANK")[];
+                        /** Format: uuid */
+                        priceListId: string | null;
+                        grossVnd: string | null;
+                        discountVnd: string | null;
+                        /** @description Tiền thu theo chứng từ, gồm cọc/thu nợ đã phân bổ, không phải doanh thu và không trừ hoàn trả; Admin only. */
+                        paidVnd: string | null;
+                        returnCodes: string[] | null;
+                        shipmentCode: string | null;
                     };
                 };
             };

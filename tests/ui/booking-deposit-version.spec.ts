@@ -5,6 +5,7 @@ test('Tải lại phiếu và cọc khác phiên bản trước khi thu phần c
   const warehouseId = 'b238489b-8088-4fd7-b7ae-5fb168c71de7';
   let version = 7;
   let depositReads = 0;
+  let confirmations = 0;
   await page.route('**/api/v1/session', route => route.fulfill({ json: {enabledModules:['goods','stocktake','sales','reports'],
     id: 'maker', displayName: 'Admin', role: 'ADMIN', cashbookWorkspace: true, permissions: ['booking.view'],
   } }));
@@ -20,7 +21,9 @@ test('Tải lại phiếu và cọc khác phiên bản trước khi thu phần c
     return route.fulfill({ json: { version: 8, canPost: true, availableVnd: '5000', receipts: [], funds: [] } });
   });
   const path = '**/api/v1/bookings/' + id + '/confirm-local-pos';
-  await page.route(path, route => route.fulfill({ json: { code: 'HD000123' } }));
+  await page.route(path, route => { confirmations++; return route.fulfill({ json: { code: 'HD000123' } }); });
+  await page.route('**/api/v1/sellers', route => route.fulfill({json:[]}));
+  await page.route('**/api/v1/print-documents/source/BOOKING/**', route => route.fulfill({json:[]}));
   await page.goto('/orders/bookings');
   const invoice = page.getByRole('button', { name: 'Lập hóa đơn', exact: true });
   await expect(page.getByText(/Phiếu đặt và tiền cọc khác phiên bản/)).toBeVisible();
@@ -35,6 +38,12 @@ test('Tải lại phiếu và cọc khác phiên bản trước khi thu phần c
   await cash.fill('30000');
   await expect(page.getByText(/Nhập đúng số tiền còn phải thu/)).toBeVisible();
   await expect(confirm).toBeDisabled();
+  await cash.fill('25000');
+  await page.getByRole('button', { name: 'Quay lại', exact: true }).click();
+  await expect(invoice).toBeVisible();
+  expect(confirmations).toBe(0);
+  await invoice.click();
+  await expect(page.getByText(/Cấn cọc/)).toBeVisible();
   await cash.fill('25000');
   const sale = page.waitForRequest(path);
   await confirm.click();

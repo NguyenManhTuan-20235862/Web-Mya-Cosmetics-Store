@@ -11,7 +11,7 @@ export function SalesReturnSource() {
   const [term,setTerm]=useState('');
   const [id,setId]=useState('');
   const invoices=useQuery({queryKey:['sales-return-invoice-search',term],enabled:!!term,retry:false,queryFn:async ({signal})=>{
-    const r=await api.GET('/api/v1/invoices',{signal,params:{query:{code:term,pageSize:10}}});
+    const r=await api.GET('/api/v1/invoices',{signal,params:{query:{sourceKind:'POS',code:term,pageSize:10}}});
     if(!r.data) throw Error(r.error?.detail??'Không tìm được hóa đơn.');
     return r.data.items;
   }});
