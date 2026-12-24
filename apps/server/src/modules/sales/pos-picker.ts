@@ -53,11 +53,11 @@ export async function posItems(db:Kysely<Schema>,q:z.infer<typeof posItemQuery>,
       and ${q.q?sql`(${matches(sql`p.name`,q.q)} or ${matches(sql`p.sku`,q.q)} or p.barcode=${q.q})`:sql`true`}
   ), paged as (
     select * from eligible order by name,sku,factor,"unitId" limit ${q.pageSize} offset ${(q.page-1)*q.pageSize}
-  ) select (select count(*)::int from eligible) as total,
+  ) ${includeDemand?sql`, page_demand as (select l.product_id,sum(l.quantity_base)::numeric booked from booking_lines l join bookings k on k.id=l.booking_id where k.status='OPEN' and l.product_id in (select "productId" from paged) group by l.product_id)`:sql``} select (select count(*)::int from eligible) as total,
     coalesce((select jsonb_agg(to_jsonb(paged)||jsonb_build_object('primaryImageId',img.id,'bookedQuantity',
       ${includeDemand?sql`coalesce(demand.booked,0)::text`:sql`null::text`}) order by paged.name,paged.sku,paged.factor,paged."unitId")
       from paged left join product_images img on img.product_id=paged."productId" and img.position=0 and img.ready
-      ${includeDemand?sql`left join lateral(select sum(l.quantity_base)::numeric booked from booking_lines l join bookings k on k.id=l.booking_id where l.product_id=paged."productId" and k.status='OPEN') demand on true`:sql``}), '[]'::jsonb) as items`.execute(db);
+      ${includeDemand?sql`left join page_demand demand on demand.product_id=paged."productId"`:sql``}), '[]'::jsonb) as items`.execute(db);
   return {items:result!.items,total:result!.total,page:q.page,pageSize:q.pageSize};
 }
 export async function posCustomers(db:Kysely<Schema>,query:string) {
