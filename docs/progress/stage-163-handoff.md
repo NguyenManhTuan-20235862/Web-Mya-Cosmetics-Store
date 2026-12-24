@@ -11,7 +11,7 @@ Base Store: `082264a` (PR 77 chặng 160 đã merge). Origin 160 cũng đã merg
 | 163.5 | Hoãn | Ảnh khách, doanh số kỳ hồ sơ, import khách, quick add; CASH-024/025 và thao tác ẩn DEC-PND-007 theo plan. |
 | 163.6 | Đối chiếu đủ 88 dòng | stage-152-sales-acceptance-matrix.md: 42 Đạt API, 28 Chờ màn mới, 18 Hoãn/phần ngoài phạm vi. Không coi UI hay owner acceptance đã qua. |
 
-Migration mới 104–109: preferences, snapshot khu vực/bảng giá giao (không suy diễn legacy), metadata, line notes/print capture, grant mặc định từ chối export, indexes. Không chỉnh migration lịch sử. OpenAPI và generated client đồng bộ. 
+Migration mới 104–109: preferences, snapshot khu vực/bảng giá giao (không suy diễn legacy), metadata, line notes/print capture, grant mặc định từ chối export, indexes. Không chỉnh migration lịch sử. OpenAPI và generated client đồng bộ.
 
 Kiểm thử local trên PostgreSQL 18 cô lập, schema/DB synthetic: sáu suite 163 mới **20/20**, 12 suite integration gồm invoice/return mới và hồi quy tiền/nợ/kho, cashbook, prints, module flags **99/99**; các lượt này trên nhánh hợp nhất trước chỉnh nhỏ cuối giá lịch sử/validate mã khu vực. Lượt kiểm lại invoice/returns được ghi riêng. Build production thành công, preview guard hoạt động. Customer filtered debt chỉ tắt JIT trong transaction read/export: EXPLAIN mẫu cùng fixture JIT ON execution 1492.774 ms (1395.035 ms compilation) vs OFF 6.450 ms, planning riêng 94.959/55.739 ms; không suy rộng thành SLO/dữ liệu quy mô 10k.
 

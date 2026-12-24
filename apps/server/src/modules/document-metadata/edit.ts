@@ -4,7 +4,7 @@ import {parse,Problem} from '../../platform/problem.js';
 import type {Schema} from '../../platform/db.js';
 import {provinceCodeInput,wardCodeInput,wardBelongsTo} from '../administrative-areas/catalog.js';
 import {resolveSeller} from '../document-seller/seller.js';
-import {bumpMetadata,saveMetadata,type MetadataDirectory} from './store.js';
+import {bumpMetadata,saveMetadata,type MetadataDirectory} from '../document-metadata-store/store.js';
 
 const uuid=z.uuid().toLowerCase();
 const text=(max:number)=>z.string().trim().min(1).max(max).refine(value=>!/[\p{Cc}\p{Cs}]/u.test(value));

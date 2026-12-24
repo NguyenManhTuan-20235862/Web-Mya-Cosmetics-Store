@@ -1,3 +1,4 @@
+import {deliveryFinancialProof} from '../financial-proof/delivery.js';
 import {sql,type Kysely,type RawBuilder} from 'kysely';
 import {z} from 'zod';
 import type {Schema} from '../../platform/db.js';
@@ -217,7 +218,7 @@ export function readInvoice(db:Kysely<Schema>,id:string,access:InvoiceDirectoryA
     // Null rather than inventing debt if legacy shipment sources cannot be verified.
     let receivableVnd:string|null=null;
     if(row.shipmentId&&row.status!=='CANCELLED'){
-      try{const {deliveryFinancialProof}=await import('../delivery/financial-returns.js');receivableVnd=String((await deliveryFinancialProof(trx,row.shipmentId)).debt);}
+      try{receivableVnd=String((await deliveryFinancialProof(trx,row.shipmentId)).debt);}
       catch(error){if(!(error instanceof Problem&&error.code==='DELIVERY_RETURN_FINANCE_UNVERIFIED'))throw error;}
     }
     return {...dto(row),lines,store:profile?.store??null,receivableVnd};

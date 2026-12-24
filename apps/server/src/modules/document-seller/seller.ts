@@ -1,4 +1,4 @@
-import {bumpMetadata} from '../document-metadata/store.js';
+import {bumpMetadata} from '../document-metadata-store/store.js';
 import {sql,type Kysely,type Transaction} from 'kysely';
 import {z} from 'zod';
 import type {Schema} from '../../platform/db.js';

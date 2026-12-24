@@ -22,7 +22,7 @@ test('Tải lại phiếu và cọc khác phiên bản trước khi thu phần c
   });
   const path = '**/api/v1/bookings/' + id + '/confirm-local-pos';
   await page.route(path, route => { confirmations++; return route.fulfill({ json: { code: 'HD000123' } }); });
-  await page.route('**/api/v1/sellers', route => route.fulfill({json:{items:[]}}));
+  await page.route('**/api/v1/sellers', route => route.fulfill({json:[]}));
   await page.route('**/api/v1/print-documents/source/BOOKING/**', route => route.fulfill({json:[]}));
   await page.goto('/orders/bookings');
   const invoice = page.getByRole('button', { name: 'Lập hóa đơn', exact: true });
