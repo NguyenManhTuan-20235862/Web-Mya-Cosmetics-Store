@@ -20,7 +20,7 @@ test('cashbook selection survives paging, exports only chosen vouchers and clear
  await page.getByRole('button',{name:'Xuất file'}).click();
  const download=page.waitForEvent('download');await page.getByRole('button',{name:'Tải xuống'}).click();expect((await download).suggestedFilename()).toBe('SoQuy.xlsx');
  expect(request).toEqual({scope:'selected',format:'xlsx',ids:['voucher-1','voucher-21']});
- await page.getByRole('listbox',{name:'Lọc loại thu chi'}).selectOption('OTHER_RECEIPT');
+ await page.getByRole('complementary').getByText('Loại thu chi',{exact:true}).click();await page.getByRole('checkbox',{name:'Thu nhập khác'}).check();
  await expect(page.getByRole('button',{name:'Bỏ chọn (2)'})).toHaveCount(0);
  await expect(page.getByRole('checkbox',{name:'Chọn PT1',exact:true})).not.toBeChecked();
 });

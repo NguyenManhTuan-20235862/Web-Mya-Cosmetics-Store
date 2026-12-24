@@ -1,16 +1,18 @@
 import {useState} from 'react';
 import {useQuery,useQueryClient} from '@tanstack/react-query';
 import {api} from '@mya/api-client';
+import {distinctLabels} from '../../shared/distinct-labels.js';
 
 export function SellerSelect({value,change,filter=false,disabled=false}:{value:string;change:(id:string)=>void;filter?:boolean;disabled?:boolean}){
  const sellers=useQuery({queryKey:['seller-options'],queryFn:async({signal})=>{
    const r=await api.GET('/api/v1/sellers',{signal});if(!r.data)throw Error(r.error?.detail??'Không đọc được danh mục người bán.');return r.data;
  },retry:false,gcTime:0});
+ const names=new Map(distinctLabels((sellers.data??[]).map(s=>({id:s.id,label:s.name}))).map(s=>[s.id,s.label]));
  return <label className="field">{filter?'Lọc theo người bán':'Người bán'}
    <select aria-label={filter?'Lọc theo người bán':'Người bán'} value={value} onChange={e=>change(e.target.value)} disabled={disabled}>
      <option value="">{filter?'Tất cả người bán':'Người lập (mặc định)'}</option>
      {sellers.data?.filter(s=>filter||s.active).map(s=><option key={s.id} value={s.id}>
-       {s.name} · {s.code??s.id.slice(0,8)}{s.active?'':s.code?' · Ngừng hoạt động':' · Chỉ tra cứu'}
+       {s.code?s.name+' · '+s.code:names.get(s.id)}{s.active?'':s.code?' · Ngừng hoạt động':' · Chỉ tra cứu'}
      </option>)}
    </select>{sellers.isError&&<small>Chưa tải được danh mục người bán.</small>}
  </label>;

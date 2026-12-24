@@ -111,7 +111,7 @@ test('real receipt through discounted POS, debt allocation, supplier reversal, d
   await move('Đang lấy hàng');await move('Đã lấy hàng');expect(await balance()).toBe(7);
   await move('Đang giao hàng');await move('Giao thành công');
   await page.getByRole('link',{name:'Xác nhận COD',exact:true}).click();
-  await page.getByRole('button',{name:new RegExp(delivery!)}).click();
+  await page.getByRole('button',{name:new RegExp('^'+delivery+' ')}).click();
   await page.getByLabel('Tài khoản nhận').selectOption({label:'Bank fixture'});
   await page.getByLabel('Tham chiếu đối soát').fill('SYS-COD-FIXTURE');
   await page.getByLabel('Tiền thực vào quỹ '+delivery).fill('18000');

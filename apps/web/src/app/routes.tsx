@@ -134,7 +134,7 @@ const customersRoute = {
   render: (access, id) => <Customers key={id} accountId={id} canReadContact={access.canReadCustomerContact}
     canCreate={access.canCreateCustomer} canEdit={access.canEditCustomer} canEditAddress={access.canEditCustomerAddress}
     canDeactivate={access.canDeactivateCustomer} canReactivate={access.canReactivateCustomer}
-    canExport={access.canExportCustomers} canManageSettings={access.isAdmin} debtEnabled={access.canAccessCashbook} />,
+    canExport={access.canExportCustomers} canManageSettings={access.isAdmin} debtEnabled={access.canAccessCashbook} canFindInvoice={access.canViewInvoices} />,
 } satisfies WorkspaceRoute;
 
 const employeesRoute = {
@@ -233,14 +233,14 @@ const deliveryCodRoute = {path:deliveryCodPath,label:'Xác nhận COD',access:'c
 const deliveryOverviewRoute = {path:deliveryOverviewPath,label:'Quản lý giao hàng',group:'Đơn hàng',access:'canAccessCashbook',render:()=> <DeliveryOverview />} satisfies WorkspaceRoute;
 const shipmentsRoute = {path:shipmentsPath,label:'Vận đơn',group:'Đơn hàng',access:'canAccessCashbook',render:()=> <Shipments />} satisfies WorkspaceRoute;
 const salesReturnsRoute = {path:salesReturnsPath,label:'Trả hàng bán',group:'Đơn hàng',access:'canAccessCashbook',render:()=> <SalesReturns />} satisfies WorkspaceRoute;
-const invoicesRoute = {path:invoiceWorkspacePath,label:'Hóa đơn',group:'Đơn hàng',access:'canViewInvoices',render:(access)=> <InvoiceDirectory canSettings={access.isAdmin} canSell={access.canSellCounter} canDelivery={access.isAdmin} canPrint={access.canPrintInvoices} canReadBookingLink={access.has('booking.view')&&access.has('booking.view.others')} />} satisfies WorkspaceRoute;
+const invoicesRoute = {path:invoiceWorkspacePath,label:'Hóa đơn',group:'Đơn hàng',access:'canViewInvoices',render:(access)=> <InvoiceDirectory canSettings={access.isAdmin} canSell={access.canSellCounter} canDelivery={access.isAdmin} canPrint={access.canPrintInvoices} canReadBookingLink={access.has('booking.view')&&access.has('booking.view.others')} canExport={access.has('invoice.export')} canReadNote={access.canReadCustomerContact} />} satisfies WorkspaceRoute;
 
 const bookingsRoute = {
   path: '/orders/bookings',
   label: 'Phiếu đặt', group: 'Đơn hàng',
   access: 'canViewBookings',
   render: (access, id) => <BookingWorkspace accountId={id} canCreate={access.canCreateBooking} canCancel={access.canCancelBooking}
-    canViewCustomers={access.canViewCustomers} canReadContact={access.canReadCustomerContact} canSnapshotPrint={access.canAccessCashbook} canSettings={access.isAdmin} />,
+    canViewCustomers={access.canViewCustomers} canReadContact={access.canReadCustomerContact} canSnapshotPrint={access.canAccessCashbook} canSettings={access.isAdmin} canExport={access.has('booking.export')} />,
 } satisfies WorkspaceRoute;
 
 const routes: WorkspaceRoute[] = [dashboardRoute, productsRoute, suppliersRoute, receiptsRoute, purchaseReturnRoute, ...purchaseReturnForms, ...receiptFormRoutes, ...(import.meta.env.DEV ? [legacyReceiving] : []), goodsSettingsRoute, unitsRoute, attributesRoute, ...catalogRoutes, settingsAliasRoute, auditHistoryRoute, usersSettingsRoute, orderSettingsRoute, priceSettingsRoute, purchaseSettingsRoute, storeProfileRoute, currencySettingsRoute, printSettingsRoute, stocktakesRoute, bookingsRoute, invoicesRoute, posRoute, shipmentsRoute, deliveryOverviewRoute, salesReturnsRoute, deliveryCodRoute, deliverySettingsRoute, invoicePrintRoute, customersRoute, employeesRoute, customerSettingsRoute, ...(import.meta.env.DEV ? [{path:'/reports/workspace',label:'Báo cáo thử',access:'canAccessCashbook',showInNavigation:()=>false,render:(_access:WorkspaceAccess,id:string)=><ReportViewer key={id} accountId={id} />}] as const : []), {path:'/reports',label:'Báo cáo',access:'canViewDailyReports',render:(access:WorkspaceAccess,id:string)=><ReportViewer key={[id,access.has('report.daily.view.others'),access.has('report.daily.money'),access.has('report.daily.cash'),access.has('report.daily.export'),access.has('report.daily.print'),access.isAdmin,access.canViewCustomers,access.canViewInvoices].join(':')} accountId={id} daily admin={access.isAdmin} canCustomers={access.canViewCustomers} canInvoices={access.canViewInvoices} canMoney={access.has('report.daily.money')} canExport={access.has('report.daily.export')} canPrint={access.has('report.daily.print')} canCash={access.has('report.daily.money')&&access.has('report.daily.cash')} />}, { path: cashbookPath, label: "Sổ quỹ", access: "canAccessCashbook", render: () => <CashbookDirectory /> }, { path: cashbookSettingsPath, label: "Thiết lập Sổ quỹ", access: "canAccessCashbook", showInNavigation: () => false, render: () => <CashbookSettings /> }];

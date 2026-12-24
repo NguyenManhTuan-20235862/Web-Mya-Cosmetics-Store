@@ -7,29 +7,50 @@ import {ShipmentReturn} from './ShipmentReturn.js';
 import {ShipmentAssignment} from './ShipmentAssignment.js';
 import {TableExport} from '../products/ProductCatalogExport.js';
 import {ShipmentActions} from './ShipmentActions.js';
-import {Fragment,useId,useState} from 'react';
+import {useId,useState} from 'react';
 import {useQuery} from '@tanstack/react-query';
 import {api,type paths} from '@mya/api-client';
 import {formatVnd} from '../cashbook/cashbook-request.js';
 import {ListPagination} from '../../app/ListPagination.js';
 import {ListToolbarIcon} from '../../app/ListToolbarIcon.js';
 import {WorkFilterButton,WorkRetry,WorkSearch} from '../../app/WorkSearch.js';
+import {CheckList} from '../../app/CheckList.js';
+import {peopleOptions,useWorkList,WorkListColumns,WorkListNotices,WorkTable,type WorkColumnMap} from '../../app/WorkTable.js';
+import {AreaFilter} from '../customers/AreaFilter.js';
+import {documentStatuses} from '../orders/sales-labels.js';
+import {labels} from './shipment-states.js';
 import './delivery.css';
 
 export const shipmentsPath='/orders/shipments';
 export type Detail=paths['/api/v1/shipments/{id}']['get']['responses'][200]['content']['application/json'];
 type State=Detail['state'];
-export const labels:Record<State,string>={PENDING:'Chờ xử lý',PICKING:'Đang lấy hàng',PICKUP_RETRY:'Chờ lấy lại',
-  PICKED_UP:'Đã lấy hàng',IN_TRANSIT:'Đang giao hàng',DELIVERY_RETRY:'Chờ giao lại',DELIVERED:'Giao thành công',
-  RETURN_PENDING:'Chờ chuyển hoàn',RETURNING:'Đang chuyển hoàn',RETURN_RETRY:'Chờ chuyển hoàn lại',
-  RETURNED:'Đã chuyển hoàn',CANCELLED:'Đã hủy'};
 function tone(state:State) {
   if(state==='PENDING'||state==='CANCELLED')return undefined;
   if(state==='DELIVERED')return 'success';
   return ['PICKUP_RETRY','DELIVERY_RETRY','RETURN_PENDING','RETURN_RETRY','RETURNED'].includes(state)?'error':'info';
 }
 const sizes=[10,20,50,100] as const;
+type Shipment=paths['/api/v1/shipments']['get']['responses'][200]['content']['application/json']['items'][number];
+const fallback=['code','invoiceCode','state','createdAt','sellerName','assigneeName'];
+const vnd=(value:string|undefined)=>value===undefined?'—':formatVnd(value);
 const clock=new Intl.DateTimeFormat('vi-VN',{dateStyle:'short',timeStyle:'short',timeZone:'Asia/Ho_Chi_Minh'});
+const defs:WorkColumnMap<Shipment>={
+  code:{label:'Mã vận đơn',kind:'code',cell:r=>r.code},
+  invoiceCode:{label:'Hóa đơn',kind:'code',cell:r=>r.invoiceCode},
+  state:{label:'Trạng thái',cell:r=><span className="work-badge" data-tone={tone(r.state)}>{labels[r.state]}</span>},
+  invoiceStatus:{label:'Trạng thái hóa đơn',cell:r=>documentStatuses[r.invoiceStatus]},
+  createdAt:{label:'Ngày tạo',kind:'code',cell:r=>clock.format(new Date(r.createdAt))},
+  sellerName:{label:'Người bán',cell:r=>r.sellerName??'Chưa ghi nhận'},
+  assigneeName:{label:'Người giao',cell:r=>r.assigneeName??'—'},
+  creatorName:{label:'Người tạo',cell:r=>r.creatorName??'—'},
+  province:{label:'Tỉnh/Thành phố',kind:'text',cell:r=>r.province??'—'},
+  ward:{label:'Phường/Xã',kind:'text',cell:r=>r.ward??'—'},
+  hasCod:{label:'Thu hộ',cell:r=>r.hasCod===undefined?'—':r.hasCod?'Có COD':'Không COD'},
+  priceListName:{label:'Bảng giá',kind:'text',cell:r=>r.priceListName??'Bảng giá chung'},
+  totalVnd:{label:'Tổng hóa đơn',kind:'numeric',cell:r=>vnd(r.totalVnd)},
+  codVnd:{label:'COD',kind:'numeric',cell:r=>vnd(r.codVnd)},
+  shippingVnd:{label:'Phí giao',kind:'numeric',cell:r=>vnd(r.shippingVnd)},
+};
 export function Shipments() {
   const [params]=useSearchParams();
   const selected=params.get('state') as State|null;
@@ -37,10 +58,16 @@ export function Shipments() {
     [from,setFrom]=useState(params.get('from')??''),[to,setTo]=useState(params.get('to')??'');
   const [page,setPage]=useState(1),[pageSize,size]=useState<10|20|50|100>(20),[id,open]=useState<string|undefined>(params.get('id')??undefined);
   const [sellerId,setSellerId]=useState('');
-  const [checked,setChecked]=useState<string[]>([]);
-  function go(n:number,reset=false){setPage(n);open(undefined);if(reset)setChecked([]);}
-  const filters={q,...(sellerId&&{sellerId}),...(state&&{state}),...(from&&{from}),...(to&&{to})};
-  const list=useQuery({queryKey:['shipments',q,state,from,to,sellerId,page,pageSize],queryFn:async({signal})=>{
+  const [creatorIds,setCreatorIds]=useState<string[]>([]),[cod,setCod]=useState<''|'yes'|'no'>(''),[starred,setStarred]=useState(false),[area,setArea]=useState({provinceCode:'',wardCode:''});
+  function go(n:number){setPage(n);open(undefined);}
+  const filters={q,...(sellerId&&{sellerId}),...(creatorIds.length&&{creatorIds}),...(cod&&{hasCod:cod==='yes'}),...(starred&&{starred}),...(area.provinceCode&&{provinceCode:area.provinceCode}),...(area.wardCode&&{wardCode:area.wardCode}),...(state&&{state}),...(from&&{from}),...(to&&{to})};
+  const table=useWorkList({directory:'SHIPMENT',defs,fallback,scope:JSON.stringify(filters),listKey:'shipments'});
+  const choices=useQuery({queryKey:['invoice-filter-options'],retry:false,queryFn:async({signal})=>{
+    const r=await api.GET('/api/v1/invoices/filter-options',{signal});
+    if(!r.data)throw new Error('Không tải được danh mục người tạo.');
+    return r.data;
+  }});
+  const list=useQuery({queryKey:['shipments',filters,page,pageSize],queryFn:async({signal})=>{
     const r=await api.GET('/api/v1/shipments',{signal,params:{query:{...filters,page,pageSize}}});
     if(!r.data)throw new Error(r.error?.detail??'Không tải được vận đơn.');
     return r.data;
@@ -52,7 +79,8 @@ export function Shipments() {
   }});
   const panel=useId();
   const [filtersOpen,setOpen]=useState(()=>window.matchMedia('(width >= 75rem)').matches);
-  const used=[state,from,to,sellerId].filter(Boolean).length;
+  const used=[state,from,to,sellerId,creatorIds.length,cod,starred,area.provinceCode].filter(Boolean).length;
+  const counts=list.data?.stateCounts;
   const items=list.data&&!list.error?list.data.items:[];
   const view=<section className="work-detail" aria-label="Chi tiết vận đơn">
     {detail.isPending&&<p role="status">Đang tải chi tiết…</p>}
@@ -62,43 +90,42 @@ export function Shipments() {
   return <div className="work-page">
     <header className="work-bar"><h1>Vận đơn</h1>
       <WorkFilterButton open={filtersOpen} count={used} controls={panel} onToggle={()=>setOpen(!filtersOpen)}/>
-      <WorkSearch label="Mã vận đơn / hóa đơn" placeholder="Tìm theo mã vận đơn, hóa đơn" value={q} onChange={value=>{search(value);go(1,true);}} onSearch={()=>{}}/>
+      <WorkSearch label="Mã vận đơn / hóa đơn" placeholder="Tìm theo mã vận đơn, hóa đơn" value={q} onChange={value=>{search(value);go(1);}} onSearch={()=>{}}/>
       <div className="work-bar-actions">
         <Link className="button secondary list-toolbar-icon-button" to="/settings/delivery" aria-label="Thiết lập Giao hàng" title="Thiết lập Giao hàng"><ListToolbarIcon name="settings"/></Link>
         <Link className="button secondary" to="/orders/delivery">Quản lý giao hàng</Link>
         <Link className="button secondary" to="/orders/delivery/cod">Xác nhận COD</Link>
-        <TableExport title="Xuất danh sách vận đơn" description={checked.length?'Xuất '+checked.length+' vận đơn đã chọn.':'Xuất tất cả vận đơn theo bộ lọc, tối đa 50.000 dòng.'}
+        <TableExport title="Xuất danh sách vận đơn" description={table.ids.size?'Xuất '+table.ids.size+' vận đơn đã chọn.':'Xuất tất cả vận đơn theo bộ lọc, tối đa 50.000 dòng.'}
           prefix="VanDon" success="Đã tạo tệp vận đơn." disabled={list.isPending||list.isError||!list.data?.total}
-          request={format=>api.POST('/api/v1/shipments/export',{parseAs:'blob',body:checked.length
-            ?{format,scope:'selected',ids:checked}:{format,scope:'filtered',filters}})}/>
+          request={format=>api.POST('/api/v1/shipments/export',{parseAs:'blob',body:table.ids.size
+            ?{format,scope:'selected',ids:[...table.ids]}:{format,scope:'filtered',filters}})}/>
+        <WorkListColumns list={table} defs={defs} title="Cấu hình cột vận đơn"/>
         <Link className="button" to="/orders/pos?mode=delivery"><ListToolbarIcon name="cart"/> Bán giao hàng</Link>
       </div>
     </header>
     {id&&!list.isPending&&!items.some(r=>r.id===id)&&<div className="work-external">{view}</div>}
     <div className="work-body">
       <aside className="work-filter" id={panel} hidden={!filtersOpen} aria-label="Bộ lọc vận đơn">
-        <label className="field">Trạng thái<select value={state} onChange={e=>{filter(e.target.value as State|'');go(1,true);}}>
-          <option value="">Tất cả</option>{Object.entries(labels).map(([key,label])=><option key={key} value={key}>{label}</option>)}
+        <label className="field">Trạng thái<select value={state} onChange={e=>{filter(e.target.value as State|'');go(1);}}>
+          <option value="">Tất cả</option>{Object.entries(labels).map(([key,label])=><option key={key} value={key}>{label}{counts?' ('+counts[key as State]+')':''}</option>)}
         </select></label>
-        <label className="field">Từ ngày<input type="date" value={from} onChange={e=>{setFrom(e.target.value);go(1,true);}}/></label>
-        <label className="field">Đến ngày<input type="date" value={to} onChange={e=>{setTo(e.target.value);go(1,true);}}/></label>
-        <SellerSelect filter value={sellerId} change={value=>{setSellerId(value);go(1,true);}}/>
-        {used>0&&<button type="button" className="text-link" onClick={()=>{filter('');setFrom('');setTo('');setSellerId('');go(1,true);}}>Xóa bộ lọc</button>}
+        <label className="field">Từ ngày<input type="date" value={from} onChange={e=>{setFrom(e.target.value);go(1);}}/></label>
+        <label className="field">Đến ngày<input type="date" value={to} onChange={e=>{setTo(e.target.value);go(1);}}/></label>
+        <SellerSelect filter value={sellerId} change={value=>{setSellerId(value);go(1);}}/>
+        <CheckList label="Người tạo" options={peopleOptions(choices.data?.creators)} value={creatorIds} onChange={value=>{setCreatorIds(value);go(1);}}/>
+        <label className="field">Thu hộ COD<select value={cod} onChange={e=>{setCod(e.target.value as typeof cod);go(1);}}>
+          <option value="">Tất cả</option><option value="yes">Có COD</option><option value="no">Không COD</option></select></label>
+        <AreaFilter province={area.provinceCode} ward={area.wardCode} onChange={(provinceCode,wardCode)=>{setArea({provinceCode,wardCode});go(1);}}/>
+        <label className="work-choice"><input type="checkbox" checked={starred} onChange={e=>{setStarred(e.target.checked);go(1);}}/> Chỉ vận đơn đánh dấu</label>
+        {used>0&&<button type="button" className="text-link" onClick={()=>{setCreatorIds([]);setCod('');setStarred(false);setArea({provinceCode:'',wardCode:''});filter('');setFrom('');setTo('');setSellerId('');go(1);}}>Xóa bộ lọc</button>}
       </aside>
       <section className="work-frame" aria-label="Danh sách vận đơn">
-        {checked.length>0&&<div className="work-notice" data-tone="selected"><span>Đã chọn {checked.length} vận đơn</span>
-          <button type="button" className="button secondary" onClick={()=>setChecked([])}>Bỏ chọn ({checked.length})</button></div>}
+        <WorkListNotices list={table} itemLabel="vận đơn"/>
         {list.isPending?<p className="work-state" role="status">Đang tải vận đơn…</p>:
           list.error?<WorkRetry onRetry={()=>void list.refetch()}>{list.error.message}</WorkRetry>:<>
-          <div className="work-scroll" tabIndex={0} role="region" aria-label="Bảng vận đơn"><table className="work-table">
-            <thead><tr><th scope="col" className="work-check"><span className="sr-only">Chọn</span></th><th scope="col">Mã vận đơn</th><th scope="col">Hóa đơn</th>
-              <th scope="col">Trạng thái</th><th scope="col">Ngày tạo</th><th scope="col">Người bán</th><th scope="col">Người giao</th></tr></thead>
-            <tbody>{items.map(r=><Fragment key={r.id}><tr data-open={id===r.id||undefined}>
-              <td className="work-check"><input type="checkbox" aria-label={'Chọn '+r.code} checked={checked.includes(r.id)} disabled={!checked.includes(r.id)&&checked.length>=5000} onChange={e=>setChecked(old=>e.target.checked?[...old,r.id]:old.filter(id=>id!==r.id))}/></td>
-              <td className="work-code"><button className="work-row-button" type="button" aria-expanded={id===r.id} onClick={()=>open(id===r.id?undefined:r.id)}>{r.code}</button></td>
-              <td className="work-code">{r.invoiceCode}</td><td><span className="work-badge" data-tone={tone(r.state)}>{labels[r.state]}</span></td>
-              <td className="work-code">{clock.format(new Date(r.createdAt))}</td><td>{r.sellerName??'Chưa ghi nhận'}</td><td>{r.assigneeName??'—'}</td></tr>
-              {id===r.id&&<tr><td colSpan={7} className="work-detail-cell">{view}</td></tr>}</Fragment>)}</tbody></table>
+          <div className="work-scroll" tabIndex={0} role="region" aria-label="Bảng vận đơn">
+            <WorkTable list={table} defs={defs} rows={items} selectable opened={id} onOpen={open} detail={()=>view}
+              totals={list.data.totals&&{totalVnd:formatVnd(list.data.totals.totalVnd),codVnd:formatVnd(list.data.totals.codVnd),shippingVnd:formatVnd(list.data.totals.shippingVnd)}}/>
             {!items.length&&<p className="work-state">Không có vận đơn khớp bộ lọc.</p>}</div>
           <ListPagination label="Phân trang vận đơn" itemLabel="vận đơn" page={page} pageSize={pageSize} pageSizes={sizes} total={list.data.total}
             pageCount={Math.max(1,Math.ceil(list.data.total/pageSize))} onPage={n=>go(n)} onPageSize={n=>{size(n as typeof pageSize);go(1);}}/>

@@ -76,7 +76,7 @@ test('Admin verifies Staff permissions and the customer profile, address and exp
     await staffPage.goto('/customers');
     await staffPage.getByRole('searchbox', { name: 'Tìm khách hàng' }).fill('do my');
     await staffPage.getByRole('button', { name: 'Lọc', exact: true }).click();
-    await staffPage.getByRole('button', { name: 'KH-TEST-01' }).click();
+    await staffPage.getByRole('button', { name: 'KH-TEST-01', exact: true }).click();
     await expect(staffPage.getByRole('region', { name: 'Hồ sơ khách hàng' })).toContainText('Đỗ Mỹ thử');
     await expect(staffPage.getByText('0900100011', { exact: true })).toHaveCount(0);
 
@@ -87,7 +87,7 @@ test('Admin verifies Staff permissions and the customer profile, address and exp
     await staffPage.reload();
     await staffPage.getByRole('searchbox', { name: 'Tìm khách hàng' }).fill('0900100011');
     await staffPage.getByRole('button', { name: 'Lọc', exact: true }).click();
-    await staffPage.getByRole('button', { name: 'KH-TEST-01' }).click();
+    await staffPage.getByRole('button', { name: 'KH-TEST-01', exact: true }).click();
     await expect(staffPage.getByRole('region', { name: 'Hồ sơ khách hàng' })).toContainText('0900100011');
     await expect(staffPage).toHaveURL(/\/customers$/);
 

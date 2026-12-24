@@ -25,7 +25,7 @@ export function StockLedgerExport({ productId, sku }: { productId: string; sku: 
 }
 
 export function TableExport({ title, description, prefix, success, request, disabled = false }: {
-  title: string; description: string; prefix: 'HangHoa_TongQuan' | 'TheKho_ChiTiet' | 'NhaCungCap' | 'PhieuNhap_DanhSach' | 'TraHangNhap_DanhSach' | 'KhachHang' | 'VanDon' | 'SoQuy'; success: string; disabled?: boolean;
+  title: string; description: string; prefix: 'HangHoa_TongQuan' | 'TheKho_ChiTiet' | 'NhaCungCap' | 'PhieuNhap_DanhSach' | 'TraHangNhap_DanhSach' | 'KhachHang' | 'VanDon' | 'SoQuy' | 'DatHang' | 'HoaDon' | 'TraHangBan' | 'TongQuanGiaoHang'; success: string; disabled?: boolean;
   request: (format: Format) => Promise<DownloadResponse>;
 }) {
   const [open, setOpen] = useState(false);

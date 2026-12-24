@@ -3,35 +3,50 @@ import {TableExport} from '../products/ProductCatalogExport.js';
 import {PrintSnapshotLinks} from '../common-files/PrintSnapshotLinks.js';
 import { CashbookReconciliation } from './CashbookReconciliation.js';
 import { keepPreviousData,useQuery } from '@tanstack/react-query';
-import { Fragment,useId,useState } from 'react';
+import { useId,useState } from 'react';
 import {ListPagination} from '../../app/ListPagination.js';
 import {ListToolbarIcon} from '../../app/ListToolbarIcon.js';
 import {WorkFilterButton,WorkRetry,WorkSearch} from '../../app/WorkSearch.js';
 import './cashbook-directory.css';
 import { Link,useSearchParams } from 'react-router';
-import { api } from '@mya/api-client';
+import { api,type components } from '@mya/api-client';
+import {CheckList} from '../../app/CheckList.js';
+import {peopleOptions,useWorkList,WorkListColumns,WorkListNotices,WorkTable,type WorkColumnMap} from '../../app/WorkTable.js';
 import { CashbookMovementForm, CashbookVoidForm } from './CashbookWorkflow.js';
 import { formatVnd } from './cashbook-request.js';
 
 export const cashbookPath = '/cashbook';
 const sourceNames: Record<string,string> = { CUSTOMER_DEBT_RECEIPT:'Thu nợ khách hàng',SUPPLIER_PAYMENT:'Trả nợ nhà cung cấp',SUPPLIER_REFUND:'Nhận tiền NCC hoàn', POS_INVOICE:'Hóa đơn POS',POS_RETURN:'Trả hàng POS',PURCHASE_RECEIPT:'Phiếu nhập',MANUAL:'Lập tay',TRANSFER:'Chuyển quỹ',REVERSAL:'Đảo phiếu',DEPOSIT:'Cọc Phiếu đặt',DEPOSIT_REFUND:'Hoàn cọc Phiếu đặt',DELIVERY_SALES_REFUND:'Hoàn hàng giao',DELIVERY_INVOICE_PAYMENT:'Thu hóa đơn giao hàng',DELIVERY_INVOICE_REFUND:'Hoàn tiền hủy hóa đơn giao hàng',DELIVERY_COD:'Thu COD vận đơn',DELIVERY_COD_FEE:'Phí hãng đã trừ' };
 const dateTime = new Intl.DateTimeFormat('vi-VN',{timeZone:'Asia/Ho_Chi_Minh',dateStyle:'short',timeStyle:'short'});
-const filters = {q:'',from:'',to:'',accountId:'',direction:'',categories:''};
+const filters = {q:'',from:'',to:'',accountId:'',direction:'',categories:[] as string[],creatorIds:[] as string[],note:'',starred:false};
 const sizes = [20,50,100] as const;
+type Voucher=components['schemas']['CashVoucher'];
+const fallback=['code','postedAt','accountName','categoryName','amountVnd'];
+const defs:WorkColumnMap<Voucher>={
+  code:{label:'Mã phiếu',kind:'code',cell:row=>row.code},
+  postedAt:{label:'Thời gian',kind:'code',cell:row=>dateTime.format(new Date(row.postedAt))},
+  accountName:{label:'Quỹ',kind:'text',cell:row=>row.accountName},
+  categoryName:{label:'Loại thu chi',kind:'text',cell:row=>row.categoryName},
+  counterparty:{label:'Người nộp/nhận',kind:'text',cell:row=>row.counterparty||'—'},
+  sourceKind:{label:'Nguồn',cell:row=>sourceNames[row.sourceKind]??row.sourceKind},
+  sourceCode:{label:'Mã chứng từ gốc',kind:'code',cell:row=>row.sourceCode??'—'},
+  note:{label:'Diễn giải',kind:'text',cell:row=>row.note||'—'},
+  creatorName:{label:'Người tạo',cell:row=>row.creatorName??'—'},
+  cancelled:{label:'Trạng thái',cell:row=><span className="work-badge" data-tone={row.cancelled?'error':'success'}>{row.cancelled?'Đã hủy':'Đã ghi sổ'}</span>},
+  amountVnd:{label:'Giá trị',kind:'numeric',cell:row=>formatVnd(row.amountVnd)},
+};
 export function CashbookDirectory() {
   const [query,setQuery] = useState(filters);
-  const [selected,setSelected]=useState<string[]>([]);
   const categories=useQuery({queryKey:['cashbook','categories'],queryFn:async()=>{const r=await api.GET('/api/v1/cashbook/categories');if(!r.data)throw Error(r.error?.detail??'Không tải loại thu chi.');return r.data.items;}});
-  const filterQuery={...(query.q&&{q:query.q}),...(query.from&&{from:query.from}),...(query.to&&{to:query.to}),...(query.accountId&&{accountId:query.accountId}),...(query.direction&&{direction:query.direction==='receipt'?'receipt' as const:'expense' as const}),...(query.categories&&{categories:query.categories})};
+  const filterQuery={...(query.q&&{q:query.q}),...(query.from&&{from:query.from}),...(query.to&&{to:query.to}),...(query.accountId&&{accountId:query.accountId}),...(query.direction&&{direction:query.direction==='receipt'?'receipt' as const:'expense' as const}),...(query.categories.length&&{categories:query.categories.join(',')}),...(query.creatorIds.length&&{creatorIds:query.creatorIds}),...(query.note&&{note:query.note}),...(query.starred&&{starred:true})};
+  const table=useWorkList({directory:'CASHBOOK',defs,fallback,scope:JSON.stringify(filterQuery),listKey:'cashbook'});
   const [page,setPage] = useState(1);
   const [size,setSize] = useState(20);
   const [params]=useSearchParams();
   const [id,select] = useState<string|undefined>(params.get('id')??undefined);
   const list = useQuery({queryKey:['cashbook','vouchers',query,page,size],placeholderData:keepPreviousData,queryFn:async () => {
     const reply = await api.GET('/api/v1/cashbook/vouchers',{params:{query:{
-      page,pageSize:size,...(query.q && {q:query.q}),...(query.from && {from:query.from}),
-      ...(query.to && {to:query.to}),...(query.accountId && {accountId:query.accountId}),
-      ...(query.direction && {direction:query.direction === 'receipt' ? 'receipt' : 'expense'}),...(query.categories&&{categories:query.categories}),
+      page,pageSize:size,...filterQuery,
     }}});
     if (!reply.data) throw new Error(reply.error?.detail ?? 'Không đọc được Sổ quỹ.');
     return reply.data;
@@ -41,12 +56,12 @@ export function CashbookDirectory() {
     if (!reply.data) throw new Error(reply.error?.detail ?? 'Không đọc được phiếu.');
     return reply.data;
   }});
-  function change(key: keyof typeof filters,value: string) {
-    setQuery({...query,[key]:value});setPage(1);select(undefined);setSelected([]);
+  function change<Key extends keyof typeof filters>(key: Key,value: (typeof filters)[Key]) {
+    setQuery({...query,[key]:value});setPage(1);select(undefined);
   }
   const panel=useId();
   const [open,setOpen]=useState(()=>window.matchMedia('(width >= 75rem)').matches);
-  const used=[query.from,query.to,query.accountId,query.direction,query.categories].filter(Boolean).length;
+  const used=[query.from,query.to,query.accountId,query.direction,query.categories.length,query.creatorIds.length,query.note,query.starred].filter(Boolean).length;
   const items=list.data?.items??[];
   const totals=list.data?.totals;
   const voucher=detail.data;
@@ -77,7 +92,8 @@ export function CashbookDirectory() {
       <WorkSearch label="Tìm mã phiếu" placeholder="Tìm theo mã phiếu" value={query.q} onChange={value=>change('q',value.slice(0,80))} onSearch={()=>{}} />
       <div className="work-bar-actions">
         <Link className="button secondary list-toolbar-icon-button" to="/settings/cashbook" aria-label="Thiết lập Sổ quỹ" title="Thiết lập Sổ quỹ"><ListToolbarIcon name="settings" /></Link>
-        {list.data&&<TableExport title="Xuất Sổ quỹ" description={selected.length?'Xuất '+selected.length+' phiếu đã chọn.':'Xuất toàn bộ kết quả lọc, tối đa 50.000 dòng.'} prefix="SoQuy" success="Đã tạo tệp Sổ quỹ." disabled={list.isFetching||list.isError||!list.data.total} request={format=>api.POST('/api/v1/cashbook/vouchers/export',{parseAs:'blob',body:selected.length?{scope:'selected',format,ids:selected}:{scope:'filtered',format,filters:filterQuery}})}/>}
+        {list.data&&<TableExport title="Xuất Sổ quỹ" description={table.ids.size?'Xuất '+table.ids.size+' phiếu đã chọn.':'Xuất toàn bộ kết quả lọc, tối đa 50.000 dòng.'} prefix="SoQuy" success="Đã tạo tệp Sổ quỹ." disabled={list.isFetching||list.isError||!list.data.total} request={format=>api.POST('/api/v1/cashbook/vouchers/export',{parseAs:'blob',body:table.ids.size?{scope:'selected',format,ids:[...table.ids]}:{scope:'filtered',format,filters:filterQuery}})}/>}
+        <WorkListColumns list={table} defs={defs} title="Cấu hình cột Sổ quỹ"/>
       </div>
     </header>
     <div className="cash-tools">
@@ -96,29 +112,26 @@ export function CashbookDirectory() {
         <label className="field">Hướng tiền <select value={query.direction} onChange={e=>change('direction',e.target.value)}>
           <option value="">Tất cả</option><option value="receipt">Thu</option><option value="expense">Chi</option>
         </select></label>
-        <label className="field">Loại thu chi<select aria-label="Lọc loại thu chi" multiple value={query.categories?query.categories.split(','):[]} onChange={e=>change('categories',Array.from(e.target.selectedOptions,o=>o.value).join(','))}>{categories.data?.map(c=><option key={c.id} value={c.id}>{c.name}{!c.active?' (ngừng)':''}</option>)}</select></label>
-        {(used>0||query.q)&&<button type="button" className="text-link" onClick={()=>{setQuery(filters);setPage(1);select(undefined);setSelected([]);}}>Bỏ lọc</button>}
+        <CheckList label="Loại thu chi" options={(categories.data??[]).map(c=>({id:c.id,label:c.name+(c.active?'':' (ngừng)')}))} value={query.categories} onChange={value=>change('categories',value)}/>
+        <CheckList label="Người tạo" options={peopleOptions(list.data?.creators)} value={query.creatorIds} onChange={value=>change('creatorIds',value)}/>
+        <label className="field">Diễn giải<input value={query.note} maxLength={100} onChange={e=>change('note',e.target.value)}/></label>
+        <label className="work-choice"><input type="checkbox" checked={query.starred} onChange={e=>change('starred',e.target.checked)}/> Chỉ phiếu đánh dấu</label>
+        {(used>0||query.q)&&<button type="button" className="text-link" onClick={()=>{setQuery(filters);setPage(1);select(undefined);}}>Bỏ lọc</button>}
         <p className="work-hint">Số dư là số theo sổ, không phải số dư xác minh tại ngân hàng.</p>
       </aside>
       <section className="work-frame" aria-label="Danh sách phiếu thu chi" aria-busy={list.isFetching}>
         {list.isPending?<p className="work-state" role="status">Đang tải phiếu…</p>:
           list.error||!list.data?<WorkRetry onRetry={()=>void list.refetch()}>{list.error?.message??'Không đọc được Sổ quỹ.'}</WorkRetry>:<>
-          {selected.length>0&&<div className="work-notice" data-tone="selected"><span>Đã chọn {selected.length} phiếu</span>
-            <button type="button" className="button secondary" onClick={()=>setSelected([])}>Bỏ chọn ({selected.length})</button></div>}
+          <WorkListNotices list={table} itemLabel="phiếu"/>
           <dl className="work-strip" aria-label="Số theo quỹ và kỳ">
             <div><dt>Đầu kỳ</dt><dd>{formatVnd(totals!.openingVnd)}</dd></div>
             <div><dt>Thu ròng trong kỳ</dt><dd>{formatVnd(totals!.receivedVnd)}</dd></div>
             <div><dt>Chi ròng trong kỳ</dt><dd>{formatVnd(totals!.paidVnd)}</dd></div>
             <div data-main><dt>Cuối kỳ</dt><dd>{formatVnd(totals!.balanceVnd)}</dd></div></dl>
-          <div className="work-scroll" tabIndex={0} role="region" aria-label="Bảng phiếu thu chi"><table className="work-table">
-            <thead><tr><th scope="col" className="work-check"><span className="sr-only">Chọn</span></th><th scope="col">Mã phiếu</th><th scope="col">Thời gian</th><th scope="col">Quỹ</th><th scope="col">Loại thu chi</th><th scope="col" className="numeric">Giá trị</th></tr></thead>
-            <tbody>{items.map(row=><Fragment key={row.id}><tr data-open={id===row.id||undefined}>
-              <td className="work-check"><input type="checkbox" aria-label={'Chọn '+row.code} checked={selected.includes(row.id)} disabled={!selected.includes(row.id)&&selected.length>=5000} onChange={e=>setSelected(old=>e.target.checked?[...old,row.id]:old.filter(i=>i!==row.id))}/></td>
-              <td className="work-code"><button type="button" className="work-row-button" aria-expanded={id===row.id}
-                onClick={()=>select(id===row.id?undefined:row.id)}>{row.code}</button></td>
-              <td className="work-code">{dateTime.format(new Date(row.postedAt))}</td><td className="work-text">{row.accountName}</td><td className="work-text">{row.categoryName}</td>
-              <td className="numeric">{formatVnd(row.amountVnd)}</td>
-            </tr>{id===row.id&&<tr><td colSpan={6} className="work-detail-cell">{view}</td></tr>}</Fragment>)}</tbody></table>
+          <div className="work-scroll" tabIndex={0} role="region" aria-label="Bảng phiếu thu chi">
+            <WorkTable list={table} defs={defs} rows={items} selectable opened={id} onOpen={select} detail={()=>view}
+              totalLabel={list.data.filteredTotals&&'Theo bộ lọc: thu '+formatVnd(list.data.filteredTotals.receivedVnd)+', chi '+formatVnd(list.data.filteredTotals.paidVnd)}
+              totals={list.data.filteredTotals&&{amountVnd:formatVnd(list.data.filteredTotals.netVnd)}}/>
             {!items.length&&<p className="work-state">Không có phiếu khớp bộ lọc.</p>}</div>
           <ListPagination label="Phân trang sổ quỹ" itemLabel="phiếu" page={page} pageSize={size} pageSizes={sizes} total={list.data.total}
             pageCount={Math.max(1,Math.ceil(list.data.total/size))} onPage={next=>{setPage(next);select(undefined);}} onPageSize={next=>{setSize(next);setPage(1);select(undefined);}} />

@@ -1,15 +1,19 @@
 import {SellerSelect} from './SellerSelect.js';
 import {PrintSnapshotLinks} from '../common-files/PrintSnapshotLinks.js';
-import {Fragment,useId,useState} from 'react';
+import {useId,useState} from 'react';
 import {Link,useSearchParams} from 'react-router';
 import {useQuery} from '@tanstack/react-query';
-import {api} from '@mya/api-client';
+import {api,type components} from '@mya/api-client';
 import {SalesRefund} from './SalesRefund.js';
 import {SalesReturnSource} from './SalesReturnSource.js';
 import {formatVnd} from '../cashbook/cashbook-request.js';
 import {ListPagination} from '../../app/ListPagination.js';
 import {WorkFilterButton,WorkRetry,WorkSearch} from '../../app/WorkSearch.js';
 import {SalesLines} from './SalesLines.js';
+import {CheckList} from '../../app/CheckList.js';
+import {peopleOptions,useWorkList,WorkListColumns,WorkListNotices,WorkTable,type WorkColumnMap} from '../../app/WorkTable.js';
+import {TableExport} from '../products/ProductCatalogExport.js';
+import {documentStatuses,documentTones,sourceKinds,type SourceKind} from './sales-labels.js';
 
 export const salesReturnsPath='/orders/sales-returns';
 const stamp=new Intl.DateTimeFormat('vi-VN',{dateStyle:'short',timeStyle:'short',timeZone:'Asia/Ho_Chi_Minh'});
@@ -19,9 +23,25 @@ const fields=[['invoiceCode','Mã hóa đơn'],['product','Mã / tên hàng'],
 function initial() {
   const today=new Date(Date.now()+7*3600000).toISOString().slice(0,10);
   const end=new Date(Date.UTC(Number(today.slice(0,4)),Number(today.slice(5,7)),0)).toISOString().slice(0,10);
-  return {sellerId:'',code:'',invoiceCode:'',product:'',customer:'',from:today.slice(0,7)+'-01',to:end};
+  return {sellerId:'',code:'',invoiceCode:'',product:'',customer:'',from:today.slice(0,7)+'-01',to:end,note:'',sourceKind:'' as SourceKind|'',starred:false,creatorIds:[] as string[]};
 }
 const sizes=[10,20,50,100] as const;
+type Return=components['schemas']['SalesReturnHead'];
+const fallback=['code','invoiceCode','completedAt','customerName','sellerName','returnValueVnd','paidRefundVnd'];
+const defs:WorkColumnMap<Return>={
+  code:{label:'Mã phiếu trả',kind:'code',cell:x=>x.code},
+  invoiceCode:{label:'Hóa đơn',kind:'code',cell:x=>x.invoiceCode},
+  completedAt:{label:'Ngày trả',kind:'code',cell:x=>stamp.format(new Date(x.completedAt))},
+  customerCode:{label:'Mã khách',kind:'code',cell:x=>x.customerCode??'—'},
+  customerName:{label:'Khách hàng',kind:'text',cell:x=>x.customerName??'Không có hồ sơ'},
+  sellerName:{label:'Người bán',cell:x=>x.sellerName??'Chưa ghi nhận'},
+  createdByName:{label:'Người tạo',cell:x=>x.createdByName},
+  sourceKind:{label:'Nguồn bán',cell:x=>sourceKinds[x.sourceKind]},
+  returnValueVnd:{label:'Giá trị trả',kind:'numeric',cell:x=>money(x.returnValueVnd)},
+  paidRefundVnd:{label:'Đã hoàn',kind:'numeric',cell:x=>money(x.paidRefundVnd)},
+  note:{label:'Ghi chú',kind:'text',cell:x=>x.note||'—'},
+  status:{label:'Trạng thái',cell:x=><span className="work-badge" data-tone={documentTones[x.status]}>{documentStatuses[x.status]}</span>},
+};
 export function SalesReturns() {
   const [params]=useSearchParams();
   const [draft,setDraft]=useState(()=>{
@@ -34,21 +54,28 @@ export function SalesReturns() {
   const [id,select]=useState<string|undefined>(params.get('id')??undefined);
   const [tab,setTab]=useState<'info'|'money'>('info');
   function go(n:number){setPage(n);select(undefined);setTab('info');}
+  const {from,to,sellerId,note,sourceKind,starred,creatorIds,...terms}=filters;
+  const query={...terms,...(sellerId&&{sellerId}),...(from&&{from}),...(to&&{to}),...(note&&{note}),...(sourceKind&&{sourceKind}),...(starred&&{starred}),...(creatorIds.length&&{creatorIds})};
+  const table=useWorkList({directory:'RETURN',defs,fallback,scope:JSON.stringify(query),listKey:'sales-returns'});
+  const choices=useQuery({queryKey:['sales-return-filter-options'],retry:false,queryFn:async({signal})=>{
+    const r=await api.GET('/api/v1/sales-returns/filter-options',{signal});
+    if(!r.data)throw new Error('Không tải được danh mục lọc.');
+    return r.data;
+  }});
   const list=useQuery({queryKey:['sales-returns',filters,page,pageSize],retry:false,queryFn:async ({signal})=>{
-    const {from,to,sellerId,...terms}=filters;
-    const r=await api.GET('/api/v1/sales-returns',{signal,params:{query:{sourceKind:'POS',...terms,...(sellerId&&{sellerId}),...(from&&{from}),...(to&&{to}),page,pageSize}}});
+    const r=await api.GET('/api/v1/sales-returns',{signal,params:{query:{...query,page,pageSize}}});
     if(!r.data) throw new Error(r.response.status===403?'Bạn không có quyền xem phiếu trả.':r.error?.detail??'Không tải được danh sách.');
     return r.data;
   }});
   const detail=useQuery({queryKey:['sales-return',id],enabled:!!id,retry:false,queryFn:async ({signal})=>{
-    const r=await api.GET('/api/v1/sales-returns/{id}',{signal,params:{path:{id:id!},query:{sourceKind:'POS'}}});
+    const r=await api.GET('/api/v1/sales-returns/{id}',{signal,params:{path:{id:id!}}});
     if(!r.data) throw new Error(r.response.status===403?'Bạn không có quyền xem phiếu trả.':r.error?.detail??'Không tải được chi tiết.');
     return r.data;
   }});
   const panel=useId();
   const [open,setOpen]=useState(()=>window.matchMedia('(width >= 75rem)').matches);
   const base=initial();
-  const used=[...fields.map(([key])=>key),'sellerId' as const].filter(key=>filters[key]!==''&&filters[key]!==base[key]).length;
+  const used=(Object.keys(base) as (keyof typeof base)[]).filter(key=>key!=='code'&&String(filters[key])!==''&&String(filters[key])!==String(base[key])).length;
   const items=list.data&&!list.error?list.data.items:[];
   function apply(){setFilters(draft);go(1);}
   const view=<section className="work-detail" aria-label="Chi tiết phiếu trả">
@@ -60,16 +87,18 @@ export function SalesReturns() {
         <button type="button" aria-pressed={tab==='info'} onClick={()=>setTab('info')}>Thông tin</button>
         <button type="button" aria-pressed={tab==='money'} onClick={()=>setTab('money')}>Lịch sử thanh toán</button>
       </div>
-      {tab==='money'&&detail.data.hasPosting&&<SalesRefund key={id} id={detail.data.id} />}
+      {tab==='money'&&(detail.data.sourceKind==='POS'?detail.data.hasPosting&&<SalesRefund key={id} id={detail.data.id} />
+        :<p>Hoàn tiền đơn giao hàng làm ở {detail.data.shipmentId?<Link className="text-link" to={'/orders/shipments?id='+detail.data.shipmentId}>vận đơn của phiếu này</Link>:'màn Vận đơn'}.</p>)}
       {tab==='info'?<>
         <dl className="work-facts">
           <div><dt>Hóa đơn</dt><dd>{detail.data.invoiceCode}</dd></div>
           <div><dt>Ngày trả</dt><dd>{stamp.format(new Date(detail.data.completedAt))}</dd></div>
+          <div><dt>Nguồn bán</dt><dd>{sourceKinds[detail.data.sourceKind]}</dd></div>
           <div><dt>Người bán</dt><dd>{detail.data.sellerName??'Chưa ghi nhận'}</dd></div>
           <div><dt>Lý do</dt><dd>{detail.data.reason}</dd></div>
         </dl>
         <SalesLines lines={detail.data.lines}/>
-        <PrintSnapshotLinks kind="SALES_RETURN" id={detail.data.id} formats={['A4','K80']} />
+        <PrintSnapshotLinks kind={detail.data.sourceKind==='POS'?'SALES_RETURN':'DELIVERY_SALES_RETURN'} id={detail.data.id} formats={['A4','K80']} />
       </>:detail.data.payments.length?<div className="work-inset" tabIndex={0} role="region" aria-label="Phiếu chi hoàn tiền"><table className="work-table">
         <thead><tr><th scope="col">Phiếu chi</th><th scope="col">Thời gian</th><th scope="col">Hình thức</th><th scope="col" className="numeric">Số tiền</th></tr></thead>
         <tbody>{detail.data.payments.map(p=><tr key={p.id}><td className="work-code">{p.code}</td><td className="work-code">{stamp.format(new Date(p.postedAt))}</td>
@@ -81,7 +110,13 @@ export function SalesReturns() {
     <header className="work-bar"><h1>Trả hàng bán</h1>
       <WorkFilterButton open={open} count={used} controls={panel} onToggle={()=>setOpen(!open)}/>
       <WorkSearch label="Mã phiếu trả" placeholder="Tìm theo mã phiếu trả" value={draft.code} onChange={code=>setDraft({...draft,code})} onSearch={apply}/>
-      <div className="work-bar-actions"><Link className="button secondary" to="/orders/invoices">Danh sách hóa đơn</Link></div>
+      <div className="work-bar-actions">
+        <TableExport title="Xuất danh sách trả hàng bán" prefix="TraHangBan" success="Đã tạo tệp trả hàng bán." disabled={list.isPending||list.isError||!list.data?.total}
+          description={table.ids.size?'Xuất '+table.ids.size+' phiếu trả đã chọn.':'Xuất tất cả phiếu trả theo bộ lọc, tối đa 50.000 dòng.'}
+          request={format=>api.POST('/api/v1/sales-returns/export',{parseAs:'blob',body:table.ids.size
+            ?{format,scope:'selected',ids:[...table.ids],filters:query}:{format,scope:'filtered',filters:query}})}/>
+        <WorkListColumns list={table} defs={defs} title="Cấu hình cột trả hàng bán"/>
+        <Link className="button secondary" to="/orders/invoices">Danh sách hóa đơn</Link></div>
     </header>
     <div className="work-external"><SalesReturnSource /></div>
     {id&&!list.isPending&&!items.some(x=>x.id===id)&&<div className="work-external">{view}</div>}
@@ -91,23 +126,23 @@ export function SalesReturns() {
           {fields.map(([key,label])=><label className="field" key={key}>{label}<input type={key==='from'||key==='to'?'date':'text'}
             maxLength={100} value={draft[key]} onChange={e=>setDraft({...draft,[key]:e.target.value})}/></label>)}
           <SellerSelect filter value={draft.sellerId} change={sellerId=>setDraft({...draft,sellerId})}/>
-          <p className="work-hint">Chỉ hiển thị phiếu trả theo hóa đơn tại quầy.</p>
+          <label className="field">Ghi chú<input value={draft.note} maxLength={100} onChange={e=>setDraft({...draft,note:e.target.value})}/></label>
+          <label className="field">Nguồn bán<select value={draft.sourceKind} onChange={e=>setDraft({...draft,sourceKind:e.target.value as SourceKind|''})}>
+            <option value="">Tất cả</option>{Object.entries(sourceKinds).map(([key,label])=><option key={key} value={key}>{label}</option>)}</select></label>
+          <CheckList label="Người tạo" options={peopleOptions(choices.data?.creators)} value={draft.creatorIds} onChange={creatorIds=>setDraft({...draft,creatorIds})}/>
+          <label className="work-choice"><input type="checkbox" checked={draft.starred} onChange={e=>setDraft({...draft,starred:e.target.checked})}/> Chỉ phiếu đánh dấu</label>
+          {choices.isError&&<p role="alert">{choices.error.message}</p>}
           <div className="work-filter-actions"><button className="button" type="submit">Tìm kiếm</button>
             <button className="button secondary" type="button" onClick={()=>{const v={...initial(),from:'',to:''};setDraft(v);setFilters(v);go(1);}}>Xóa bộ lọc</button></div>
         </form>
       </aside>
       <section className="work-frame" aria-label="Danh sách phiếu trả">
+        <WorkListNotices list={table} itemLabel="phiếu trả"/>
         {list.isPending?<p className="work-state" role="status">Đang tải phiếu trả…</p>:
           list.error?<WorkRetry onRetry={()=>void list.refetch()}>{list.error.message}</WorkRetry>:<>
-          <div className="work-scroll" tabIndex={0} role="region" aria-label="Bảng phiếu trả"><table className="work-table">
-            <thead><tr>{['Mã phiếu trả','Hóa đơn','Ngày trả','Khách hàng','Người bán'].map(h=><th scope="col" key={h}>{h}</th>)}
-              <th scope="col" className="numeric">Giá trị trả</th><th scope="col" className="numeric">Đã hoàn</th></tr></thead>
-            <tbody>{items.map(x=><Fragment key={x.id}><tr data-open={id===x.id||undefined}>
-              <td className="work-code"><button type="button" className="work-row-button" aria-expanded={id===x.id}
-                onClick={()=>{select(id===x.id?undefined:x.id);setTab('info');}}>{x.code}</button></td><td className="work-code">{x.invoiceCode}</td>
-              <td className="work-code">{stamp.format(new Date(x.completedAt))}</td><td className="work-text">{[x.customerCode,x.customerName].filter(Boolean).join(' · ')||'Không có hồ sơ'}</td>
-              <td>{x.sellerName??'Chưa ghi nhận'}</td><td className="numeric">{money(x.returnValueVnd)}</td><td className="numeric">{money(x.paidRefundVnd)}</td></tr>
-              {id===x.id&&<tr><td colSpan={7} className="work-detail-cell">{view}</td></tr>}</Fragment>)}</tbody></table>
+          <div className="work-scroll" tabIndex={0} role="region" aria-label="Bảng phiếu trả">
+            <WorkTable list={table} defs={defs} rows={items} selectable opened={id} onOpen={next=>{select(next);setTab('info');}} detail={()=>view} totalLabel="Tổng theo bộ lọc, không kể phiếu hủy"
+              totals={list.data.totals&&{returnValueVnd:money(list.data.totals.returnValueVnd),paidRefundVnd:money(list.data.totals.paidRefundVnd)}}/>
             {!items.length&&<p className="work-state">Không có phiếu trả khớp bộ lọc.</p>}</div>
           <ListPagination label="Phân trang phiếu trả" itemLabel="phiếu trả" page={page} pageSize={pageSize} pageSizes={sizes} total={list.data.total}
             pageCount={Math.max(1,Math.ceil(list.data.total/pageSize))} onPage={go} onPageSize={size=>{setPageSize(size as typeof pageSize);go(1);}}/>

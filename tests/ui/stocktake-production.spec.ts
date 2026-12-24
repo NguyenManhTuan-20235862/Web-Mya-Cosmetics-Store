@@ -58,9 +58,9 @@ test('production frontend displays a scoped mobile list, persists a favorite and
   await expect(page.getByRole('checkbox', { name: 'Giá trị lệch', exact: true })).toHaveCount(0);
   await page.getByRole('checkbox', { name: 'SL thực tế', exact: true }).check();
   await page.getByRole('button', { name: 'Lưu cột', exact: true }).click();
-  await expect(page.getByRole('columnheader', { name: 'SL thực tế', exact: true })).toBeVisible();
+  await expect(page.locator('td[data-label="SL thực tế"]').first()).toBeVisible();
   expect(await page.locator('html').evaluate(node => node.scrollWidth)).toBe(390);
   await page.reload();
   await expect(page.getByRole('button', { name: 'Bỏ đánh dấu ' + draft.code })).toBeVisible();
-  await expect(page.getByRole('columnheader', { name: 'SL thực tế', exact: true })).toBeVisible();
+  await expect(page.locator('td[data-label="SL thực tế"]').first()).toBeVisible();
 });

@@ -154,7 +154,16 @@
   min-block-size: 4.5rem; padding: var(--mya-space-2) var(--mya-space-3); border: 1px solid var(--mya-color-control-border);
   border-radius: var(--mya-radius-control); background: var(--mya-color-surface); color: inherit; font: inherit; font-weight: 400; resize: vertical;
 }
-.work-page .field > select[multiple] { block-size: 6.5rem; padding: var(--mya-space-1); }
+.work-picks { display: grid; min-inline-size: 0; font-size: 0.875rem; }
+.work-picks > summary { display: flex; align-items: center; gap: var(--mya-space-2); min-block-size: var(--mya-size-control); padding-inline: var(--mya-space-3); border: 1px solid var(--mya-color-control-border); border-radius: var(--mya-radius-control); background: var(--mya-color-surface); font-weight: 600; cursor: pointer; }
+.work-picks > summary::after { content: ""; flex: none; inline-size: 0.375rem; block-size: 0.375rem; margin-inline-start: auto; border: solid currentColor; border-width: 0 2px 2px 0; rotate: 45deg; translate: 0 -0.125rem; }
+.work-picks[open] > summary { background: var(--mya-color-selected); color: var(--mya-color-primary); }
+.work-picks[open] > summary::after { rotate: 225deg; translate: 0 0.125rem; }
+.work-picks > input[type="search"] { inline-size: 100%; min-block-size: var(--mya-size-control); margin-block-start: var(--mya-space-1); padding-inline: var(--mya-space-3); border: 1px solid var(--mya-color-control-border); border-radius: var(--mya-radius-control); background: var(--mya-color-surface); font: inherit; }
+.work-picks-list { display: grid; align-content: start; max-block-size: 14rem; padding: var(--mya-space-1) 0.1875rem; overflow-y: auto; }
+.work-picks-list > .work-choice { min-block-size: 2rem; font-weight: 400; cursor: pointer; }
+.work-picks-list > .work-choice > span { min-inline-size: 0; overflow-wrap: anywhere; }
+.work-picks > .text-link { justify-self: start; font-size: 0.75rem; }
 .work-section { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--mya-space-2); min-inline-size: 0; }
 .work-section > section, .work-detail > section[aria-label^="Bản in"] { display: flex; flex-wrap: wrap; align-items: center; gap: var(--mya-space-2) var(--mya-space-3); }
 .work-page [role="alert"]:where(p, span) { color: var(--mya-color-error-text); }
@@ -182,6 +191,14 @@
 }
 :is(.pos, .work-page) .discount-control input { inline-size: 7rem; text-align: end; font-variant-numeric: tabular-nums; }
 
+.sales-line-note { display: block; }
+.work-columns form, .work-columns ol { display: grid; gap: var(--mya-space-3); }
+.work-columns fieldset { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: var(--mya-space-2); }
+.work-columns legend { margin-block-end: var(--mya-space-2); font-weight: 600; }
+.work-columns ol { gap: var(--mya-space-1); max-block-size: 16rem; overflow-y: auto; padding: var(--mya-space-1); }
+.work-columns li, .work-columns li > div { display: flex; align-items: center; gap: var(--mya-space-2); }
+.work-columns li { justify-content: space-between; }
+
 @media (width >= 48rem) and (height >= 34rem) {
   .shell:has(> .content > .work-page) {
     display: grid;
@@ -202,4 +219,35 @@
   .work-inset .work-table { min-inline-size: 42rem; }
   .work-bar-actions { flex: 1 1 100%; margin-inline-start: 0; }
   .work-bar-actions > .button:not(.list-toolbar-icon-button) { flex: 1 1 auto; }
+}
+
+/* Trên điện thoại, bảng danh sách có data-cards đổi mỗi dòng thành một thẻ: nhãn cột nằm trên giá trị, không phải vuốt ngang. */
+@media (width < 48rem) {
+  .work-table[data-cards], .work-table[data-cards] > :is(thead, tbody) { display: block; min-inline-size: 0; }
+  .work-table[data-cards] > thead { position: static; }
+  .work-table[data-cards] > thead > tr:not(.work-total) { display: none; }
+  .work-table[data-cards] > * > tr:is(.work-total, :not(:has(> .work-detail-cell))) {
+    position: relative; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--mya-space-2) var(--mya-space-3);
+    padding: var(--mya-space-3); border-block-end: 1px solid var(--mya-color-border);
+  }
+  .work-table[data-cards] > thead > .work-total { background: var(--mya-color-table-header); }
+  .work-table[data-cards] > thead > .work-total > td:not([data-label]) { grid-column: 1 / -1; }
+  .work-table[data-cards] > thead > .work-total > td:empty { display: none; }
+  .work-table[data-cards] > * > tr > :is(th, td):not(.work-detail-cell) {
+    display: block; block-size: auto; inline-size: auto; min-inline-size: 0; max-inline-size: none; padding: 0; border: 0;
+    background: none; box-shadow: none; text-align: start; white-space: normal; overflow-wrap: anywhere;
+  }
+  .work-table[data-cards] > tbody > tr > :is(th, td:has(> .work-row-button, > .stocktake-code)) { grid-column: 1 / -1; order: -1; padding-inline-end: 5.5rem; }
+  .work-table[data-cards] > tbody > tr > * > .work-row-button { min-block-size: var(--mya-size-action-prominent); font-size: 1rem; }
+  .work-table[data-cards] > * > tr > td[data-label]::before { content: attr(data-label); display: block; color: var(--mya-color-text-muted); font-size: 0.75rem; line-height: 1.3333; font-weight: 400; }
+  .work-table[data-cards] > tbody > tr > .numeric { font-weight: 600; }
+  .work-table[data-cards] > tbody > tr > :is(.work-check, .work-star):not(.work-detail-cell) {
+    position: absolute; inset-block-start: var(--mya-space-3); inset-inline-end: var(--mya-space-1);
+    display: grid; place-items: center; inline-size: var(--mya-size-action-prominent); block-size: var(--mya-size-action-prominent);
+  }
+  .work-table[data-cards] > tbody > tr > .work-star button { min-inline-size: var(--mya-size-action-prominent); min-block-size: var(--mya-size-action-prominent); }
+  .work-table[data-cards] > tbody > tr > .work-check:has(+ .work-star) { inset-inline-end: 2.75rem; }
+  .work-table[data-cards] > tbody > tr > .work-check input { inline-size: 1.25rem; block-size: 1.25rem; }
+  .work-table[data-cards] > tbody > tr[data-open] { background: var(--mya-color-selected); box-shadow: inset 3px 0 var(--mya-color-primary); }
+  .work-table[data-cards] > tbody > tr:has(> .work-detail-cell), .work-table[data-cards] > tbody > tr > .work-detail-cell { display: block; block-size: auto; }
 }

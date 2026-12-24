@@ -3,9 +3,12 @@ import {PrintSnapshotLinks} from '../common-files/PrintSnapshotLinks.js';
 import {formatVnd} from '../cashbook/cashbook-request.js';
 import {DiscountControl,noDiscount,type DiscountRule} from '../orders/SalesDiscountControl.js';
 import {BookingDelivery} from './BookingDelivery.js';
-import { Fragment, useId, useState } from 'react';
+import { useId, useState } from 'react';
 import { SalesLines } from '../orders/SalesLines.js';
-import { ListStepper } from '../../app/ListPagination.js';
+import { ListPagination, ListStepper } from '../../app/ListPagination.js';
+import { CheckList } from '../../app/CheckList.js';
+import { TableExport } from '../products/ProductCatalogExport.js';
+import { peopleOptions, useWorkList, WorkListColumns, WorkListNotices, WorkTable, type WorkColumnMap } from '../../app/WorkTable.js';
 import { ListToolbarIcon } from '../../app/ListToolbarIcon.js';
 import { WorkFilterButton, WorkRetry, WorkSearch } from '../../app/WorkSearch.js';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -18,8 +21,12 @@ import { listProductCatalogPage } from '../products/product-catalog.js';
 
 type Booking = components['schemas']['BookingListItem'];
 type Line = { id: string; sku: string; name: string; quantity: string;discount?:DiscountRule };
-type Filters = { sellerId:string;q: string; status: (keyof typeof statuses)[]; from: string; to: string };
-const defaultFilters: Filters = { sellerId:'',q: '', status: [], from: '', to: '' };
+type PaymentMethod = NonNullable<Booking['paymentMethods']>[number];
+type Filters = { sellerId:string;q: string; status: (keyof typeof statuses)[]; from: string; to: string;
+  product: string; customer: string; note: string; creatorIds: string[]; paymentMethod: PaymentMethod[]; starred: boolean };
+const defaultFilters: Filters = { sellerId:'',q: '', status: [], from: '', to: '', product: '', customer: '', note: '', creatorIds: [], paymentMethod: [], starred: false };
+const methods: Record<PaymentMethod, string> = { CASH: 'Tiền mặt', BANK: 'Ngân hàng' };
+const bookingFallback = ['code', 'createdAt', 'customer', 'sellerName', 'totalVnd', 'status'];
 const statuses = { DRAFT: 'Phiếu tạm', OPEN: 'Phiếu đặt mở', CANCELLED: 'Đã hủy', COMPLETED: 'Đã lập hóa đơn' } as const;
 const tones = { DRAFT: undefined, OPEN: 'info', CANCELLED: 'error', COMPLETED: 'success' } as const;
 const pageSizes = ['10', '20', '50', '100'] as const;
@@ -32,8 +39,8 @@ function amounts(booking: Booking) {
   return { gross, net };
 }
 
-export function BookingWorkspace({ accountId, canCreate, canCancel, canViewCustomers, canReadContact, canSnapshotPrint, canSettings }: {
-  accountId: string; canCreate: boolean; canCancel: boolean; canViewCustomers: boolean; canReadContact: boolean; canSnapshotPrint?: boolean; canSettings?:boolean;
+export function BookingWorkspace({ accountId, canCreate, canCancel, canViewCustomers, canReadContact, canSnapshotPrint, canSettings, canExport }: {
+  accountId: string; canCreate: boolean; canCancel: boolean; canViewCustomers: boolean; canReadContact: boolean; canSnapshotPrint?: boolean; canSettings?:boolean; canExport?: boolean;
 }) {
   const queryClient = useQueryClient();
   const cacheKey = ['bookings', accountId, canViewCustomers, canReadContact];
@@ -60,9 +67,40 @@ export function BookingWorkspace({ accountId, canCreate, canCancel, canViewCusto
   const [reason, setReason] = useState('');
   const [message, setMessage] = useState('');
   const [failure, setFailure] = useState('');
+  const filterQuery = {
+    ...(applied.sellerId && { sellerId: applied.sellerId }), ...(applied.q && { q: applied.q }), ...(applied.status.length && { status: applied.status }),
+    ...(applied.from && { from: applied.from }), ...(applied.to && { to: applied.to }), ...(applied.product && { product: applied.product }),
+    ...(applied.customer && { customer: applied.customer }), ...(applied.note && { note: applied.note }), ...(applied.creatorIds.length && { creatorIds: applied.creatorIds }),
+    ...(applied.paymentMethod.length && { paymentMethod: applied.paymentMethod }), ...(applied.starred && { starred: true }),
+  };
+  const customerOf = (booking: Booking) => booking.customer === null ? 'Khách lẻ' : canViewCustomers && booking.customer ? booking.customer.name : 'Được ẩn';
+  const defs: WorkColumnMap<Booking> = {
+    code: { label: 'Mã đặt hàng', kind: 'code', cell: row => row.code },
+    createdAt: { label: 'Thời gian', kind: 'code', cell: row => when(row.createdAt) },
+    customerCode: { label: 'Mã khách', kind: 'code', cell: row => canViewCustomers && row.customer ? row.customer.code : '—' },
+    customer: { label: 'Khách hàng', kind: 'text', cell: customerOf },
+    ...(canReadContact && {
+      primaryPhone: { label: 'Điện thoại', kind: 'code' as const, cell: (row: Booking) => row.customer?.primaryPhone ?? '—' },
+      shippingAddress: { label: 'Địa chỉ giao', kind: 'text' as const, cell: (row: Booking) => {
+        const address = row.customer?.shippingAddress;
+        return address ? [address.addressLine, address.ward, address.province].join(', ') : '—';
+      } },
+    }),
+    sellerName: { label: 'Người bán', cell: row => row.sellerName ?? 'Chưa ghi nhận' },
+    creator: { label: 'Người tạo', cell: row => row.creator ?? '—' },
+    originOrderCode: { label: 'Mã đơn web', kind: 'code', cell: row => row.originOrderCode ?? '—' },
+    hasDeposit: { label: 'Đặt cọc', cell: row => row.hasDeposit ? 'Đã cọc' : 'Chưa cọc' },
+    totalVnd: { label: 'Khách cần trả', kind: 'numeric', cell: row => formatVnd(row.totalVnd ?? String(amounts(row).net)) },
+    ...(canSettings && {
+      paidVnd: { label: 'Khách đã trả', kind: 'numeric' as const, cell: (row: Booking) => row.paidVnd === undefined ? '—' : formatVnd(row.paidVnd) },
+      paymentMethods: { label: 'Phương thức', cell: (row: Booking) => row.paymentMethods?.map(method => methods[method]).join(', ') || '—' },
+    }),
+    note: { label: 'Ghi chú', kind: 'text', cell: row => row.note || '—' },
+    status: { label: 'Trạng thái', cell: row => <span className="work-badge" data-tone={tones[row.status]}>{statuses[row.status]}</span> },
+  };
+  const table = useWorkList({ directory: 'BOOKING', defs, fallback: bookingFallback, scope: JSON.stringify(filterQuery), listKey: 'bookings' });
   const list = useQuery({ queryKey: [...cacheKey, applied, page, pageSize], gcTime: 0, queryFn: async ({ signal }) => {
-    const { q, status, from, to,sellerId } = applied;
-    const query = { ...(sellerId&&{sellerId}),...(q && { q }), ...(status.length && { status }), ...(from && { from }), ...(to && { to }),
+    const query = { ...filterQuery,
       ...(page !== 1 && { page }), ...(pageSize !== '20' && { pageSize }) };
     const { data, error } = await api.GET('/api/v1/bookings', { signal, params: { query } });
     if (!data) throw new Error(error?.detail ?? 'Không tải được phiếu đặt.');
@@ -108,9 +146,14 @@ export function BookingWorkspace({ accountId, canCreate, canCancel, canViewCusto
     Number(line.quantity) > 0 && Number(line.quantity) <= 1_000_000);
   function applyFilters(next: Filters) {
     if (next.from && next.to && next.from > next.to) { setFilterFailure('Ngày đến phải từ ngày bắt đầu.'); return; }
-    setFilterFailure(''); setOpened(null); setPage(1); setApplied({ ...next, q: next.q.trim() });
+    setFilterFailure(''); setOpened(null); setPage(1); setApplied({ ...next, q: next.q.trim(), product: next.product.trim(), customer: next.customer.trim(), note: next.note.trim() });
   }
-  const usedFilters = [applied.sellerId, applied.from, applied.to, applied.status.length].filter(Boolean).length;
+  const usedFilters = [applied.sellerId, applied.from, applied.to, applied.status.length, applied.creatorIds.length, applied.paymentMethod.length, applied.starred].filter(Boolean).length;
+  const creators = peopleOptions(list.data?.creatorOptions);
+  const bookingTotals = list.data?.totals && { totalVnd: formatVnd(list.data.totals.totalVnd),
+    ...(list.data.totals.paidVnd !== undefined && { paidVnd: formatVnd(list.data.totals.paidVnd) }) };
+  const goPage = (next: number) => { setPage(next); setOpened(null); };
+  const changeSize = (size: number) => { const picked = pageSizes.find(value => Number(value) === size); if (picked) setPageSize(picked); setPage(1); setOpened(null); };
   const notices = <>
     {message && <p className="work-notice" data-tone="success" role="status">{message}</p>}
     {failure && <p className="work-notice" data-tone="error" role="alert">{failure}</p>}
@@ -243,8 +286,18 @@ export function BookingWorkspace({ accountId, canCreate, canCancel, canViewCusto
     <header className="work-bar"><h1>Phiếu đặt</h1>
       <WorkFilterButton open={showFilters} count={usedFilters} controls={panel} onToggle={() => setShowFilters(!showFilters)} />
       <WorkSearch label="Tìm phiếu đặt" placeholder="Mã phiếu, mã web hoặc hàng hóa" value={filters.q}
-        onChange={q => setFilters({ ...filters, q })} onSearch={() => applyFilters(filters)} />
+        onChange={q => setFilters({ ...filters, q })}
+        fields={[{ name: 'product', label: 'Theo mã hoặc tên hàng', value: applied.product },
+          ...(canViewCustomers ? [{ name: 'customer', label: 'Theo mã hoặc tên khách', value: applied.customer }] : []),
+          { name: 'note', label: 'Theo ghi chú', value: applied.note }]}
+        onSearch={values => { const next = { ...filters, ...values }; setFilters(next); applyFilters(next); }} />
       <div className="work-bar-actions">
+        {canExport && <TableExport title="Xuất danh sách phiếu đặt" prefix="DatHang" success="Đã tạo tệp phiếu đặt."
+          description={table.ids.size ? 'Xuất ' + table.ids.size + ' phiếu đã chọn.' : 'Xuất tất cả phiếu theo bộ lọc, tối đa 50.000 dòng.'}
+          disabled={list.isPending || list.isError || !list.data.items.length}
+          request={format => api.POST('/api/v1/bookings/export', { parseAs: 'blob', body: table.ids.size
+            ? { format, scope: 'selected', ids: [...table.ids], filters: filterQuery } : { format, scope: 'filtered', filters: filterQuery } })} />}
+        <WorkListColumns list={table} defs={defs} title="Cấu hình cột phiếu đặt" />
         {canSettings && <Link className="button secondary list-toolbar-icon-button" to="/settings/orders" aria-label="Thiết lập Đơn hàng" title="Thiết lập Đơn hàng"><ListToolbarIcon name="settings" /></Link>}
         {canCreate && <button type="button" className="button" onClick={() => { setMessage(''); setFailure(''); setCreating(true); }}><ListToolbarIcon name="plus" /> Lập phiếu đặt</button>}
       </div>
@@ -264,6 +317,10 @@ export function BookingWorkspace({ accountId, canCreate, canCancel, canViewCusto
           <label className="field">Đến ngày<input type="date" value={filters.to}
             onChange={event => setFilters({ ...filters, to: event.target.value })} /></label>
           <SellerSelect filter value={filters.sellerId} change={sellerId => setFilters({ ...filters, sellerId })} />
+          <CheckList label="Người tạo" options={creators} value={filters.creatorIds} onChange={creatorIds => setFilters({ ...filters, creatorIds })} />
+          {canSettings && <CheckList label="Phương thức cọc" options={Object.entries(methods).map(([id, label]) => ({ id, label }))} value={filters.paymentMethod}
+            onChange={paymentMethod => setFilters({ ...filters, paymentMethod: paymentMethod as PaymentMethod[] })} />}
+          <label className="work-choice"><input type="checkbox" checked={filters.starred} onChange={event => setFilters({ ...filters, starred: event.target.checked })} /> Chỉ phiếu đánh dấu</label>
           {filterFailure && <p role="alert">{filterFailure}</p>}
           <p className="work-hint">Phiếu đặt không giữ hay trừ tồn.</p>
           <div className="work-filter-actions"><button type="submit" className="button secondary">Lọc phiếu</button>
@@ -274,33 +331,20 @@ export function BookingWorkspace({ accountId, canCreate, canCancel, canViewCusto
       </aside>
       <section className="work-frame" aria-label="Danh sách phiếu đặt">
         {notices}
+        <WorkListNotices list={table} itemLabel="phiếu đặt" />
+        {(applied.product || applied.customer || applied.note) && <div className="work-notice"><span>Đang áp dụng điều kiện tìm nâng cao.</span>
+          <button type="button" className="button secondary" onClick={() => { const next = { ...applied, product: '', customer: '', note: '' }; setFilters(next); applyFilters(next); }}>Bỏ tìm nâng cao</button></div>}
         {list.isPending ? <p className="work-state" role="status">Đang tải phiếu đặt…</p> :
           list.isError ? <WorkRetry onRetry={() => void list.refetch()}>{list.error.message}</WorkRetry> : <>
             <div className="work-scroll" tabIndex={0} role="region" aria-label="Bảng phiếu đặt">
-              <table className="work-table">
-                <thead><tr><th scope="col">Mã đặt hàng</th><th scope="col">Thời gian</th><th scope="col">Khách hàng</th><th scope="col">Người bán</th>
-                  <th scope="col" className="numeric">Khách cần trả</th><th scope="col">Trạng thái</th></tr></thead>
-                <tbody>{list.data.items.map((booking, index) => {
-                  const expanded = opened === undefined ? index === 0 : opened === booking.id;
-                  return <Fragment key={booking.id}>
-                    <tr data-open={expanded || undefined}>
-                      <td className="work-code"><button type="button" className="work-row-button" aria-expanded={expanded}
-                        onClick={() => setOpened(expanded ? null : booking.id)}>{booking.code}</button></td>
-                      <td className="work-code">{when(booking.createdAt)}</td>
-                      <td className="work-text">{booking.customer === null ? 'Khách lẻ' : canViewCustomers && booking.customer ? booking.customer.name : 'Được ẩn'}</td>
-                      <td>{booking.sellerName ?? 'Chưa ghi nhận'}</td>
-                      <td className="numeric">{formatVnd(String(amounts(booking).net))}</td>
-                      <td><span className="work-badge" data-tone={tones[booking.status]}>{statuses[booking.status]}</span></td>
-                    </tr>
-                    {expanded && <tr><td colSpan={6} className="work-detail-cell">{detail(booking)}</td></tr>}
-                  </Fragment>;
-                })}</tbody>
-              </table>
+              <WorkTable list={table} defs={defs} rows={list.data.items} selectable={!!canExport} totals={bookingTotals} totalLabel="Tổng theo bộ lọc, không kể phiếu hủy"
+                opened={opened === undefined ? list.data.items[0]?.id : opened ?? undefined} onOpen={id => setOpened(id ?? null)} detail={detail} />
               {!list.data.items.length && <p className="work-state">Chưa có phiếu đặt.</p>}
             </div>
-            <ListStepper label="Phân trang phiếu đặt" page={page} pageSize={Number(pageSize)} pageSizes={pageSizes.map(Number)}
-              hasNext={!!list.data.hasNext && page < 10000} onPage={next => { setPage(next); setOpened(null); }}
-              onPageSize={size => { const picked = pageSizes.find(value => Number(value) === size); if (picked) setPageSize(picked); setPage(1); setOpened(null); }} />
+            {list.data.total === undefined ? <ListStepper label="Phân trang phiếu đặt" page={page} pageSize={Number(pageSize)} pageSizes={pageSizes.map(Number)}
+              hasNext={!!list.data.hasNext && page < 10000} onPage={goPage} onPageSize={changeSize} />
+              : <ListPagination label="Phân trang phiếu đặt" itemLabel="phiếu đặt" page={page} pageSize={Number(pageSize)} pageSizes={pageSizes.map(Number)} total={list.data.total}
+                pageCount={Math.min(10000, Math.max(1, Math.ceil(list.data.total / Number(pageSize))))} onPage={goPage} onPageSize={changeSize} />}
           </>}
       </section>
     </div>
