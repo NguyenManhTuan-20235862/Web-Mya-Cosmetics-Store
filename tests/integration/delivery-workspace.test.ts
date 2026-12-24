@@ -631,3 +631,63 @@ it('proves 100k goods plus 20k shipping, and refuses incomplete recorded COD pro
  })).rejects.toBe(rollback);
  expect(BigInt((await get('/dashboard/sales')).receivedVnd)).toBe(previous);
 });
+
+it('165.1 staff granted delivery/return scope and admin-only financial actions, revocation and idempotency',async()=>{
+  const grant=async(permissions:string[])=>{
+    const current=await get('/users/'+staffId+'/permissions');
+    const res=await app.inject({method:'PUT',url:'/api/v1/users/'+staffId+'/permissions',headers:{cookie:admin,origin},payload:{version:current.version,permissions}});
+    expect(res.statusCode,res.body).toBe(200);
+  };
+  const base=['product.view','product.saleprice.view','customer.view','customer.sensitive.view','finance.revenue.view','invoice.view','invoice.create','invoice.print'];
+  const grants=[...base,'shipment.view','shipment.create','shipment.process','sales_return.view','sales_return.create'];
+  await grant(base);
+  expect((await call('GET','/shipments',undefined,staff)).statusCode).toBe(403);
+  expect((await call('POST','/delivery-invoices',order(1,0),staff)).statusCode).toBe(403);
+  await grant(grants);
+  const other=await create(1,0);
+  expect((await call('GET','/shipments/'+other.id,undefined,staff)).statusCode).toBe(404);
+  expect((await call('GET','/invoices/'+other.invoiceId,undefined,staff)).statusCode).toBe(404);
+  const ordinary=order(1,0);
+  expect((await call('POST','/delivery-invoices',{...ordinary,documentDiscount:{kind:'AMOUNT',value:'1'}},staff)).statusCode).toBe(403);
+  expect((await call('POST','/delivery-invoices',{...ordinary,confirmedReceived:true,payments:[{accountId:fund,amountVnd:'1000'}]},staff)).statusCode).toBe(403);
+  expect((await call('GET','/delivery/payment-options',undefined,staff)).statusCode).toBe(403);
+  let response=await call('POST','/delivery-invoices',ordinary,staff);
+  expect(response.statusCode,response.body).toBe(200);const own=response.json() as Shipment;
+  expect((await call('GET','/shipments',undefined,staff)).json()).toMatchObject({total:1,items:[{id:own.id}],totals:{count:1,totalVnd:'30000'}});
+  expect((await call('GET','/shipments/'+own.id,undefined,staff)).json()).not.toHaveProperty('carrierDebtVnd');
+  expect((await call('GET','/print-documents/source/SHIPMENT/'+own.id,undefined,staff)).statusCode).toBe(200);
+  const before=await stock(),cash=await cashTotal(),proof=JSON.stringify(await inspect(own));
+  for(const [url,payload] of [
+    ['/delivery/cod',cod([row(own,'30000')])],
+    ['/delivery-invoices/'+own.invoiceId+'/cancel',{requestId:randomUUID(),expectedVersion:1,reason:'Fixture',confirmed:true}],
+    ['/shipments/'+own.id+'/assignment',{requestId:randomUUID(),expectedVersion:1,assigneeId:null}],
+    ['/shipments/'+own.id+'/carrier-shortfall',{}],
+    ['/delivery-sales-returns/'+randomUUID()+'/refunds',{}],
+  ] as const)expect((await call('POST',url,payload,staff)).statusCode,url).toBe(403);
+  expect(await stock()).toBe(before);expect(await cashTotal()).toBe(cash);expect(JSON.stringify(await inspect(own))).toBe(proof);
+  for(const [state,v] of [['PICKING',1],['PICKED_UP',2],['IN_TRANSIT',3],['DELIVERED',4]] as const){
+    response=await call('POST','/shipments/'+own.id+'/transitions',step(state,v),staff);
+    expect(response.statusCode,response.body).toBe(200);
+  }
+  expect(await stock()).toBe(before-1);
+  await post('/delivery/cod',cod([row(own,'30000')]));
+  const options=(await call('GET','/shipments/'+own.id+'/sales-return-options',undefined,staff)).json();
+  const data={requestId:randomUUID(),reason:'Fixture staff return',confirmedSellable:true,expectedValueVnd:'30000',lines:[{invoiceLineId:options.lines[0].invoiceLineId,quantity:1}]};
+  response=await call('POST','/shipments/'+own.id+'/sales-returns',data,staff);expect(response.statusCode,response.body).toBe(200);
+  const ret=response.json();
+  expect(ret).toMatchObject({returnValueVnd:'30000',refundDueVnd:'30000',debtOffsetVnd:'0'});
+  expect((await call('POST','/shipments/'+own.id+'/sales-returns',data,staff)).json()).toEqual(ret);
+  expect(await stock()).toBe(before);
+  expect((await call('GET','/sales-returns?pendingRefund=true',undefined,staff)).json()).toMatchObject({total:1,items:[{id:ret.id,pendingRefund:true,paidRefundVnd:null}]});
+  expect((await call('GET','/sales-returns/'+ret.id,undefined,staff)).json()).toMatchObject({payments:[]});
+  expect((await call('GET','/delivery-sales-returns/'+ret.id+'/refund-options',undefined,staff)).statusCode).toBe(403);
+  const refund=await get('/delivery-sales-returns/'+ret.id+'/refund-options');
+  await post('/delivery-sales-returns/'+ret.id+'/refunds',{requestId:randomUUID(),receiptId:refund.receipts[0].receiptId,accountId:fund,amountVnd:'30000',reason:'Fixture admin refund',confirmedDisbursed:true});
+  expect((await get('/sales-returns?code='+ret.code)).items[0]).toMatchObject({pendingRefund:false,paidRefundVnd:'30000'});
+  await grant([...grants,'shipment.view.others']);
+  expect((await call('GET','/shipments/'+other.id,undefined,staff)).statusCode).toBe(200);
+  await grant([]);
+  for(const url of ['/shipments','/shipments/'+own.id,'/sales-returns','/sales-returns/'+ret.id,'/print-documents/source/SHIPMENT/'+own.id])
+    expect((await call('GET',url,undefined,staff)).statusCode,url).toBe(403);
+  expect((await call('POST','/shipments/'+own.id+'/sales-returns',data,staff)).statusCode).toBe(403);
+},30000);
