@@ -246,3 +246,31 @@ test('Báo cáo: mở lên có số liệu ngay, đổi mục và kỳ thì tự
   await expect.poll(() => inputs.at(-1)!.from.slice(-2)).toBe('01');
   expect(inputs).toHaveLength(3);
 });
+
+test('Hóa đơn: bật cột Còn phải thu mới xin tổng, hiện ở dòng tổng và báo khi chưa đối chiếu', async ({ page }) => {
+  let columns = ['code', 'totalVnd'], total: string | null = '822000';
+  const asked: (string | null)[] = [];
+  const prefs = { availableColumns: ['code', 'totalVnd', 'receivableVnd'], defaultColumns: ['code', 'totalVnd'] };
+  await open(page, invoiceReplies());
+  await page.route('**/api/v1/sales-list-preferences/INVOICE', route => {
+    if (route.request().method() === 'PUT') columns = (route.request().postDataJSON() as { columns: string[] }).columns;
+    return route.fulfill({ json: { ...prefs, columns } });
+  });
+  await page.route('**/api/v1/invoices?*', route => {
+    const want = new URL(route.request().url()).searchParams.get('receivableTotal'); asked.push(want);
+    return route.fulfill({ json: { items: [invoice(1)], total: 1, page: 1, pageSize: 20, totals: { totalVnd: '40000', goodsVnd: '40000', shippingVnd: '0',
+      grossVnd: '50000', discountVnd: '10000', paidVnd: '40000', ...(want && { receivableVnd: total }) } } });
+  });
+  await page.goto('/orders/invoices');
+  await expect(page.getByRole('row', { name: /Tổng theo bộ lọc/ })).toBeVisible();
+  expect(new Set(asked)).toEqual(new Set([null]));
+  await page.getByRole('button', { name: 'Cấu hình cột' }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByRole('checkbox', { name: 'Còn phải thu' }).check();
+  await dialog.getByRole('button', { name: 'Lưu cột' }).click();
+  await expect(page.getByRole('row', { name: /Tổng theo bộ lọc/ })).toContainText('822.000');
+  expect(asked.at(-1)).toBe('true');
+  total = null;
+  await page.reload();
+  await expect(page.getByRole('row', { name: /Tổng theo bộ lọc/ })).toContainText('Chưa đối chiếu');
+});

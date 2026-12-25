@@ -21,7 +21,7 @@ const invoiceFilters=z.strictObject({
   paymentMethods:many(z.enum(['CASH','BANK'])),priceListId:priceId.optional(),priceListIds:many(priceId),
   starred:boolParam,note:term,...dateFields,
 });
-export const invoiceQuery=invoiceFilters.extend(pageFields).refine(validDates);
+export const invoiceQuery=invoiceFilters.extend({...pageFields,receivableTotal:boolParam}).refine(validDates);
 export const invoiceExportInput=z.discriminatedUnion('scope',[
   z.strictObject({format:exportFormat,scope:z.literal('selected'),ids:selectedIds,filters:invoiceFilters.refine(validDates)}),
   z.strictObject({format:exportFormat,scope:z.literal('filtered'),filters:invoiceFilters.refine(validDates)}),
@@ -101,7 +101,7 @@ function directorySource(access:InvoiceDirectoryAccess,facts:Facts) {
   const methods=facts.payments?sql`coalesce(pay.methods,'{}'::text[])`:sql`'{}'::text[]`;
   const grossVnd=facts.gross?sql`lines.amount`:sql`null::numeric`;
   const owner=(kind:'POS'|'DELIVERY')=>sql`${kind==='DELIVERY'?sql`(${access.deliveryOwner??null}::uuid is null or i.created_by=${access.deliveryOwner??null} or s.assignee_id in(select id from employees where user_id=${access.deliveryOwner??null}))`:sql`(${access.ownerId??null}::uuid is null or i.created_by=${access.ownerId??null})`} and ${only(sql`i.id`,kind,true)}`;
-  // Delivery was and remains Admin-only; never make it visible through expanded counter access.
+  // Đơn giao chỉ hiện khi có quyền xem vận đơn, theo phạm vi deliveryOwner; quyền bán tại quầy không mở phần này (ADR 0022).
   return sql`from (
     select 'POS'::text source_kind,'COMPLETED'::text status,i.id,i.code,i.warehouse_id,i.created_by,u.display_name created_by_name,
       i.completed_at recorded_at,i.total_vnd,i.total_vnd goods_vnd,0::numeric shipping_vnd,
@@ -110,7 +110,7 @@ function directorySource(access:InvoiceDirectoryAccess,facts:Facts) {
       ${returns?sql`exists(select 1 from sales_pos_returns r where r.invoice_id=i.id)`:sql`null::boolean`} has_return,
       null::uuid shipment_id,null::text shipment_state,null::text province_code,null::text ward_code,
       ${methods} payment_methods,${grossVnd} gross_vnd,
-      ${access.admin!==false&&access.allowDelivery&&facts.payments?sql`case when pay.paid is not null or i.total_vnd=0 or exists(select 1 from sales_pos_receivables x where x.invoice_id=i.id)
+      ${seesMoney(access)&&facts.payments?sql`case when pay.paid is not null or i.total_vnd=0 or exists(select 1 from sales_pos_receivables x where x.invoice_id=i.id)
         then coalesce(pay.paid,0) end`:sql`null::numeric`} paid_vnd,
       ${returns?sql`array(select r.code from sales_pos_returns r where r.invoice_id=i.id order by r.completed_at,r.id)`:sql`null::text[]`} return_codes,
       null::text shipment_code
@@ -126,7 +126,7 @@ function directorySource(access:InvoiceDirectoryAccess,facts:Facts) {
         ${returns?sql`exists(select 1 from delivery_sales_returns r where r.shipment_id=s.id)`:sql`null::boolean`},
         s.id,s.state,s.recipient_province_code,s.recipient_ward_code,
         ${methods},${grossVnd},
-        ${facts.payments?sql`case when i.status='CANCELLED' then 0 else coalesce(pay.paid,0) end`:sql`null::numeric`},
+        ${seesMoney(access)&&facts.payments?sql`case when i.status='CANCELLED' then 0 else coalesce(pay.paid,0) end`:sql`null::numeric`},
         ${returns?sql`array(select r.code from delivery_sales_returns r where r.shipment_id=s.id order by r.posted_at,r.id)`:sql`null::text[]`},s.code
       from delivery_invoices i join users u on u.id=i.created_by left join shipments s on s.invoice_id=i.id
       ${booking?sql`left join bookings b on b.id=i.booking_id`:sql``}
@@ -177,11 +177,11 @@ function filtersWhere(q:InvoiceFilters,access:InvoiceDirectoryAccess,ids?:readon
 const posReceivable=sql`(d.amount_vnd-coalesce((select sum(p.debt_offset_vnd) from sales_pos_return_postings p join sales_pos_returns r on r.id=p.return_id where r.invoice_id=i.id),0)
           -coalesce((select sum(a.amount_vnd) from customer_debt_allocations a where a.invoice_id=i.id
             and not exists(select 1 from customer_debt_receipt_reversals v where v.receipt_id=a.receipt_id)),0))::text`;
-/** Còn phải thu của đúng các hóa đơn trong trang. Chưa đối chiếu được, đã hủy hoặc không phải Admin thì là null. */
+/** Còn phải thu của từng hóa đơn trong trang hoặc trong tệp xuất. Chưa đối chiếu được, đã hủy hoặc không phải Admin thì là null. */
 async function pageReceivables(trx:Transaction<Schema>,rows:Head[],access:InvoiceDirectoryAccess) {
   const found=new Map<string,string>();
-  if(!access.allowDelivery)return found;
-  const pos=rows.filter(r=>r.sourceKind==='POS'&&access.admin!==false),delivery=rows.filter(r=>r.sourceKind==='DELIVERY'&&r.status!=='CANCELLED'&&r.shipmentId);
+  if(!seesMoney(access))return found;
+  const pos=rows.filter(r=>r.sourceKind==='POS'),delivery=rows.filter(r=>r.sourceKind==='DELIVERY'&&r.status!=='CANCELLED'&&r.shipmentId);
   if(pos.length){
     const {rows:debts}=await sql<{id:string;amount:string}>`select i.id,${posReceivable} as amount
       from sales_pos_invoices i join sales_pos_receivables d on d.invoice_id=i.id where i.id=any(${pos.map(r=>r.id)}::uuid[])`.execute(trx);
@@ -199,6 +199,29 @@ async function pageReceivables(trx:Transaction<Schema>,rows:Head[],access:Invoic
   }
   return found;
 }
+type ReceivableKeys={debtIds:string[]|null;shipmentIds:string[]|null;unverified:number};
+/** Gom khóa để cộng còn phải thu trên cả bộ lọc, đọc cùng lượt với các tổng khác. */
+const receivableKeys=sql`array_agg(d.id) filter(where d.source_kind='POS' and exists(select 1 from sales_pos_receivables x where x.invoice_id=d.id)) as "debtIds",
+      array_agg(d.shipment_id) filter(where d.source_kind='DELIVERY' and d.status<>'CANCELLED' and d.shipment_id is not null) as "shipmentIds",
+      (count(*) filter(where d.status<>'CANCELLED' and case when d.source_kind='POS'
+        then coalesce(d.paid_vnd<d.total_vnd,true) and not exists(select 1 from sales_pos_receivables x where x.invoice_id=d.id)
+        else d.shipment_id is null end))::int as unverified`;
+/** Cùng quy tắc với pageReceivables. Chỉ cần một hóa đơn chưa đối chiếu được thì tổng là null, không cộng thiếu. */
+async function totalReceivable(trx:Transaction<Schema>,keys:ReceivableKeys,access:InvoiceDirectoryAccess) {
+  if(!seesMoney(access)||keys.unverified>0)return null;
+  const shipments=keys.shipmentIds??[],proofs=await deliveryFinancialProofs(trx,shipments);
+  if(proofs.size!==shipments.length)return null;
+  let total=0n;
+  for(const proof of proofs.values())total+=proof.debt;
+  if(keys.debtIds?.length){
+    const {rows:[pos]}=await sql<{amount:string}>`select coalesce(sum(x.amount::numeric),0)::text amount from (select ${posReceivable} as amount
+      from sales_pos_invoices i join sales_pos_receivables d on d.invoice_id=i.id where i.id=any(${keys.debtIds}::uuid[])) x`.execute(trx);
+    total+=BigInt(pos!.amount);
+  }
+  return String(total);
+}
+/** Tiền đã thu và còn phải thu chỉ dành cho Admin; Staff xem được vận đơn vẫn không thấy hai số này. */
+const seesMoney=(access:InvoiceDirectoryAccess)=>access.allowDelivery&&access.admin!==false;
 const dto=(r:Head)=>({...r,completedAt:r.completedAt.toISOString()});
 const totalsColumns=(access:InvoiceDirectoryAccess)=>sql`count(*)::int as total,
       coalesce(sum(d.total_vnd) filter(where d.status<>'CANCELLED'),0)::text as "totalVnd",
@@ -208,62 +231,66 @@ const totalsColumns=(access:InvoiceDirectoryAccess)=>sql`count(*)::int as total,
         else coalesce(sum(d.gross_vnd) filter(where d.status<>'CANCELLED'),0)::text end as "grossVnd",
       case when count(*) filter(where d.status<>'CANCELLED' and d.gross_vnd is null)>0 then null
         else coalesce(sum(d.gross_vnd-d.goods_vnd) filter(where d.status<>'CANCELLED'),0)::text end as "discountVnd",
-      case when not ${access.allowDelivery} or count(*) filter(where d.status<>'CANCELLED' and d.paid_vnd is null)>0 then null
+      case when not ${seesMoney(access)} or count(*) filter(where d.status<>'CANCELLED' and d.paid_vnd is null)>0 then null
         else coalesce(sum(d.paid_vnd) filter(where d.status<>'CANCELLED'),0)::text end as "paidVnd"`;
 export function listInvoices(db:Kysely<Schema>,q:z.infer<typeof invoiceQuery>,access:InvoiceDirectoryAccess) {
   return db.transaction().setIsolationLevel('repeatable read').setAccessMode('read only').execute(async trx=>{
     // EXPLAIN on 40k invoices showed 666ms of JIT compilation alone for an
     // interactive total query. Avoid that cost in this transaction only.
     await sql`set local jit=off`.execute(trx);
+    // Đối chiếu từng vận đơn trên cả bộ lọc tốn thời gian: chỉ tính khi màn hình đang hiện cột này.
+    const wantsReceivable=q.receivableTotal===true;
+    const owed=async (keys:{[K in keyof ReceivableKeys]:ReceivableKeys[K]|undefined})=>wantsReceivable?{receivableVnd:await totalReceivable(trx,
+      {debtIds:keys.debtIds??null,shipmentIds:keys.shipmentIds??null,unverified:keys.unverified??0},access)}:{};
     const matched=await collectMatchingLines(trx,access,q.product);
     const where=filtersWhere(q,access),needed={...filterFacts(q),...(matched?{matched}:{})};
     const broad=matched!==undefined&&(matched.POS===null||matched.DELIVERY===null);
     if(broad){
       // Resolve the broad matching set once, then reuse it for page keys and
       // totals (rather than doing the line-matching joins twice).
-      const source=directorySource(access,{...needed,payments:needed.payments||access.allowDelivery,gross:true,restrictBroad:true});
+      const source=directorySource(access,{...needed,payments:needed.payments||seesMoney(access),gross:true,restrictBroad:true});
       type Key=Pick<Head,'id'|'sourceKind'>;
-      const {rows:[count]}=await sql<Totals&{keys:Key[]}>`${matchingLines(access,q.product,matched)}, filtered as materialized (
-        select d.id,d.source_kind,d.recorded_at,d.status,d.total_vnd,d.goods_vnd,d.shipping_vnd,d.gross_vnd,d.paid_vnd
+      const {rows:[count]}=await sql<Totals&Partial<ReceivableKeys>&{keys:Key[]}>`${matchingLines(access,q.product,matched)}, filtered as materialized (
+        select d.id,d.source_kind,d.recorded_at,d.status,d.total_vnd,d.goods_vnd,d.shipping_vnd,d.gross_vnd,d.paid_vnd,d.shipment_id
         ${source} ${where}
-      ) select ${totalsColumns(access)},
+      ) select ${totalsColumns(access)}${wantsReceivable?sql`,${receivableKeys}`:sql``},
         (select coalesce(jsonb_agg(jsonb_build_object('id',k.id,'sourceKind',k.source_kind) order by k.recorded_at desc,k.id desc,k.source_kind),'[]'::jsonb)
           from (select id,source_kind,recorded_at from filtered order by recorded_at desc,id desc,source_kind limit ${q.pageSize} offset ${(q.page-1)*q.pageSize}) k) keys
         from filtered d`.execute(trx);
-      const {total,keys,...totals}=count!;
+      const {total,keys,debtIds,shipmentIds,unverified,...totals}=count!;
       const {rows:heads}=keys.length?await sql<Head>`select ${head(access)} ${directorySource(access,{...allFacts,ids:keys.map(k=>k.id)})}`.execute(trx):{rows:[]};
       const rows=keys.map(k=>heads.find(h=>h.id===k.id&&h.sourceKind===k.sourceKind)!);
       const receivables=await pageReceivables(trx,rows,access);
-      return {items:rows.map(r=>({...dto(r),receivableVnd:receivables.get(r.id)??null})),total,totals,page:q.page,pageSize:q.pageSize};
+      return {items:rows.map(r=>({...dto(r),receivableVnd:receivables.get(r.id)??null})),total,totals:{...totals,...await owed({debtIds,shipmentIds,unverified})},page:q.page,pageSize:q.pageSize};
     }
     // Choose the page first, then resolve payments, links and line sums for those rows only.
     const {rows:keys}=await sql<Pick<Head,'id'|'sourceKind'>>`${matchingLines(access,q.product,matched)} select d.id,d.source_kind as "sourceKind" ${directorySource(access,needed)} ${where}
       order by d.recorded_at desc,d.id desc,d.source_kind limit ${q.pageSize} offset ${(q.page-1)*q.pageSize}`.execute(trx);
     const {rows:heads}=keys.length?await sql<Head>`select ${head(access)} ${directorySource(access,{...allFacts,ids:keys.map(k=>k.id)})}`.execute(trx):{rows:[]};
     const rows=keys.map(k=>heads.find(h=>h.id===k.id&&h.sourceKind===k.sourceKind)!);
-    const source=directorySource(access,{...needed,payments:needed.payments||access.allowDelivery,gross:true});
-    const {rows:[count]}=await sql<Totals>`${matchingLines(access,q.product,matched)} select ${totalsColumns(access)}
+    const source=directorySource(access,{...needed,payments:needed.payments||seesMoney(access),gross:true});
+    const {rows:[count]}=await sql<Totals&Partial<ReceivableKeys>>`${matchingLines(access,q.product,matched)} select ${totalsColumns(access)}${wantsReceivable?sql`,${receivableKeys}`:sql``}
       ${source} ${where}`.execute(trx);
-    const {total,...totals}=count!;
+    const {total,debtIds,shipmentIds,unverified,...totals}=count!;
     const receivables=await pageReceivables(trx,rows,access);
-    return {items:rows.map(r=>({...dto(r),receivableVnd:receivables.get(r.id)??null})),total,totals,page:q.page,pageSize:q.pageSize};
+    return {items:rows.map(r=>({...dto(r),receivableVnd:receivables.get(r.id)??null})),total,totals:{...totals,...await owed({debtIds,shipmentIds,unverified})},page:q.page,pageSize:q.pageSize};
   });
 }
 export async function exportInvoices(db:Kysely<Schema>,input:z.infer<typeof invoiceExportInput>,access:InvoiceDirectoryAccess) {
-  const rows=await db.transaction().setIsolationLevel('repeatable read').setAccessMode('read only').execute(async trx=>{
+  const {rows,receivables}=await db.transaction().setIsolationLevel('repeatable read').setAccessMode('read only').execute(async trx=>{
     const matched=await collectMatchingLines(trx,access,input.filters.product);
     const where=filtersWhere(input.filters,access,input.scope==='selected'?input.ids:undefined);
     const {rows}=await sql<Head>`${matchingLines(access,input.filters.product,matched)} select ${head(access)} ${directorySource(access,{...allFacts,...(matched?{matched}:{}),...(input.scope==='selected'?{ids:input.ids}:{})})} ${where}
       order by d.recorded_at desc,d.id desc,d.source_kind limit ${exportLimit+1}`.execute(trx);
     if(rows.length>exportLimit)throw new Problem(422,'EXPORT_LIMIT','Tối đa 50.000 dòng; hãy thu hẹp bộ lọc.');
     if(input.scope==='selected'&&rows.length!==input.ids.length)throw new Problem(409,'INVOICE_SELECTION_CHANGED','Danh sách chọn đã thay đổi hoặc không được phép xem.');
-    return rows;
+    return {rows,receivables:await pageReceivables(trx,rows,access)};
   });
   const file=await renderTableExport(input.format,['Mã hóa đơn','Nguồn','Trạng thái','Ghi nhận','Mã khách','Khách hàng','Người bán','Người tạo',
-    'Tiền hàng trước giảm VND','Giảm giá VND','Tiền hàng VND','Phí giao VND','Tổng tiền VND',...(access.allowDelivery?['Đã thu theo chứng từ VND']:[]),'Bảng giá',...(access.bookingLink?['Mã phiếu đặt']:[]),...(access.allowNote?['Ghi chú']:[])],
+    'Tiền hàng trước giảm VND','Giảm giá VND','Tiền hàng VND','Phí giao VND','Tổng tiền VND',...(seesMoney(access)?['Đã thu theo chứng từ VND','Còn phải thu VND']:[]),'Bảng giá',...(access.bookingLink?['Mã phiếu đặt']:[]),...(access.allowNote?['Ghi chú']:[])],
     rows.map(r=>[r.code,sourceLabels[r.sourceKind],statusLabels[r.status],r.completedAt,r.customerCode,r.customerName,r.sellerName,r.createdByName,
-      r.grossVnd,r.discountVnd,r.goodsVnd,r.shippingVnd,r.totalVnd,...(access.allowDelivery?[r.paidVnd]:[]),r.priceListName,...(access.bookingLink?[r.bookingCode]:[]),...(access.allowNote?[r.note]:[])]),
-    'Hóa đơn',{textColumns:[0,4,...(access.bookingLink?[access.allowDelivery?15:14]:[])],decimalAmountColumns:[8,9,10,11,12,...(access.allowDelivery?[13]:[])],numericCsv:true});
+      r.grossVnd,r.discountVnd,r.goodsVnd,r.shippingVnd,r.totalVnd,...(seesMoney(access)?[r.paidVnd,receivables.get(r.id)??null]:[]),r.priceListName,...(access.bookingLink?[r.bookingCode]:[]),...(access.allowNote?[r.note]:[])]),
+    'Hóa đơn',{textColumns:[0,4,...(access.bookingLink?[seesMoney(access)?16:14]:[])],decimalAmountColumns:[8,9,10,11,12,...(seesMoney(access)?[13,14]:[])],numericCsv:true});
   await db.insertInto('audit_logs').values({actor_id:access.actorId,entity_id:'00000000-0000-4000-8000-000000000104',action:'sales.invoice_export',
     details:JSON.stringify({format:input.format,scope:input.scope,count:rows.length})}).execute();
   return {...file,name:'HoaDon.'+input.format};
@@ -301,7 +328,7 @@ export function readInvoice(db:Kysely<Schema>,id:string,access:InvoiceDirectoryA
         select ${posReceivable} as "receivableVnd",
           case when p.invoice_id is not null then jsonb_build_object('name',p.name,'address',p.address,'phone',p.phone) end as store
         from sales_pos_invoices i left join sales_pos_receivables d on d.invoice_id=i.id left join sales_pos_print_profiles p on p.invoice_id=i.id where i.id=${id}`.execute(trx);
-      return {...dto(row),lines,...extra!,receivableVnd:access.admin!==false&&access.allowDelivery?extra!.receivableVnd:null};
+      return {...dto(row),lines,...extra!,receivableVnd:seesMoney(access)?extra!.receivableVnd:null};
     }
     const {rows:lines}=await sql<Line>`select id,product_id as "productId",sku,name,unit_name as "unitName",factor,
       quantity,quantity_base as "quantityBase",unit_price_vnd::text as "unitPriceVnd",coalesce(net_vnd,quantity::numeric*unit_price_vnd)::text as "netVnd",line_note note
@@ -311,7 +338,7 @@ export function readInvoice(db:Kysely<Schema>,id:string,access:InvoiceDirectoryA
       from print_documents where kind='DELIVERY_INVOICE' and source_id=${id} order by source_version,format limit 1`.execute(trx);
     // Null rather than inventing debt if legacy shipment sources cannot be verified.
     let receivableVnd:string|null=null;
-    if(row.shipmentId&&row.status!=='CANCELLED'){
+    if(seesMoney(access)&&row.shipmentId&&row.status!=='CANCELLED'){
       const proof=(await deliveryFinancialProofs(trx,[row.shipmentId])).get(row.shipmentId);
       if(proof)receivableVnd=String(proof.debt);
     }

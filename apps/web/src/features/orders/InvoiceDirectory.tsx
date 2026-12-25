@@ -77,11 +77,14 @@ export function InvoiceDirectory({canSettings=false,canSell=true,canDelivery=tru
     provinceCode:{label:'Tỉnh/Thành phố',kind:'text',cell:x=>x.provinceCode?provinces.get(x.provinceCode)??x.provinceCode:'—'},
   };
   const table=useWorkList({directory:'INVOICE',defs,fallback,scope:JSON.stringify(query),listKey:'invoices'});
-  const list=useQuery({queryKey:['invoices',filters,page,pageSize],queryFn:async ({signal})=>{
-    const r=await api.GET('/api/v1/invoices',{signal,params:{query:{...query,page,pageSize}}});
+  // Tổng còn phải thu tốn thời gian tính: chỉ xin khi đang hiện cột, đổi cột thì giữ bảng cũ trong lúc chờ.
+  const receivableTotal=table.columns.includes('receivableVnd');
+  const list=useQuery({queryKey:['invoices',filters,page,pageSize,receivableTotal],
+    queryFn:async ({signal})=>{
+    const r=await api.GET('/api/v1/invoices',{signal,params:{query:{...query,page,pageSize,...(receivableTotal&&{receivableTotal})}}});
     if(!r.data) throw new Error(r.error?.detail??'Không tải được hóa đơn.');
     return r.data;
-  }});
+  },placeholderData:(old,last)=>last&&JSON.stringify(last.queryKey.slice(1,4))===JSON.stringify([filters,page,pageSize])?old:undefined});
   const detail=useQuery({queryKey:['invoice',id],enabled:!!id,queryFn:async ({signal})=>{
     const r=await api.GET('/api/v1/invoices/{id}',{signal,params:{path:{id:id!}}});
     if(!r.data) throw new Error(r.error?.detail??'Không đọc được hóa đơn.');
@@ -165,7 +168,7 @@ export function InvoiceDirectory({canSettings=false,canSell=true,canDelivery=tru
           <div className="work-scroll" tabIndex={0} role="region" aria-label="Bảng hóa đơn">
             <WorkTable list={table} defs={defs} rows={items} selectable={canExport} opened={id} onOpen={select} detail={()=>view} totalLabel="Tổng theo bộ lọc, không kể hóa đơn hủy"
               totals={list.data.totals&&{totalVnd:money(list.data.totals.totalVnd),goodsVnd:money(list.data.totals.goodsVnd),shippingVnd:money(list.data.totals.shippingVnd),grossVnd:money(list.data.totals.grossVnd),
-                discountVnd:money(list.data.totals.discountVnd),...(canDelivery&&{paidVnd:money(list.data.totals.paidVnd)})}}/>
+                discountVnd:money(list.data.totals.discountVnd),...(canDelivery&&{paidVnd:money(list.data.totals.paidVnd),...(list.data.totals.receivableVnd!==undefined&&{receivableVnd:money(list.data.totals.receivableVnd)})})}}/>
             {!items.length&&<p className="work-state">Không có hóa đơn khớp bộ lọc.</p>}</div>
           <ListPagination label="Phân trang hóa đơn" itemLabel="hóa đơn" page={page} pageSize={pageSize} pageSizes={sizes} total={list.data.total}
             pageCount={Math.max(1,Math.ceil(list.data.total/pageSize))} onPage={go} onPageSize={size=>{setSize(size as typeof pageSize);go(1);}}/>

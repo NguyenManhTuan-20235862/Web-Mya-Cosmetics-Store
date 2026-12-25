@@ -94,15 +94,16 @@ afterAll(async()=>{await app?.close();storage?.destroy();await db?.destroy();
 });
 
 it('unifies real POS and delivery sources without duplicate totals; keeps cancelled visible but not in financial totals',async()=>{
-  const a=await read('/invoices?pageSize=10'),b=await read('/invoices?pageSize=10&page=2');
+  const a=await read('/invoices?pageSize=10&receivableTotal=true'),b=await read('/invoices?pageSize=10&page=2&receivableTotal=true');
   expect(a.items).toHaveLength(10);expect(b.items).toHaveLength(5);expect(new Set([...a.items,...b.items].map(x=>x.id)).size).toBe(15);
   expect(a.total).toBe(15);expect(b.total).toBe(15);
-  expect(a.totals).toEqual({totalVnd:'154000',goodsVnd:'149000',shippingVnd:'5000',grossVnd:'150000',discountVnd:'1000',paidVnd:'142000'});
+  expect(a.totals).toEqual({totalVnd:'154000',goodsVnd:'149000',shippingVnd:'5000',grossVnd:'150000',discountVnd:'1000',paidVnd:'142000',receivableVnd:'12000'});
   expect(b.totals).toEqual(a.totals);
-  expect(await read('/invoices?status=CANCELLED')).toMatchObject({total:1,items:[{id:cancelled.invoiceId,status:'CANCELLED'}],
-    totals:{totalVnd:'0',goodsVnd:'0',shippingVnd:'0',paidVnd:'0'}});
-  expect(await read('/invoices?sourceKind=POS')).toMatchObject({total:12});
-  expect(await read('/invoices?sourceKind=DELIVERY')).toMatchObject({total:3});
+  expect(await read('/invoices?receivableTotal=true&status=CANCELLED')).toMatchObject({total:1,items:[{id:cancelled.invoiceId,status:'CANCELLED'}],
+    totals:{totalVnd:'0',goodsVnd:'0',shippingVnd:'0',paidVnd:'0',receivableVnd:'0'}});
+  expect(await read('/invoices?receivableTotal=true&sourceKind=POS')).toMatchObject({total:12,totals:{receivableVnd:'0'}});
+  expect(await read('/invoices?receivableTotal=true&sourceKind=DELIVERY')).toMatchObject({total:3,totals:{receivableVnd:'12000'}});
+  expect((await read('/invoices')).totals).not.toHaveProperty('receivableVnd');
   expect(await read('/invoices/'+processing.invoiceId)).toMatchObject({id:processing.invoiceId,sourceKind:'DELIVERY',status:'PROCESSING',
     goodsVnd:'10000',shippingVnd:'2000',totalVnd:'12000',receivableVnd:'12000',shipmentId:processing.id,lines:[{sku:'SALES-163'}]});
   expect(await read('/invoices/'+delivery.invoiceId)).toMatchObject({sourceKind:'DELIVERY',status:'COMPLETED',shipmentState:'DELIVERED',
@@ -144,6 +145,11 @@ it('exports full filters and exact selected authorized IDs in CSV/XLSX with safe
   const csv=await call('POST','/invoices/export',{scope:'filtered',format:'csv',filters:{sourceKind:'POS'}});
   expect(csv.statusCode,csv.body).toBe(200);expect(csv.body.split('\r\n').filter(Boolean)).toHaveLength(13);
   expect(csv.body).toContain("'=SUM(1,1)");expect(csv.body).toContain('"Tại quầy"');expect(csv.body).not.toContain(cancelled.invoiceCode);
+  const all=(await call('POST','/invoices/export',{scope:'filtered',format:'csv',filters:{}})).body.replace(/^\uFEFF/u,'').split('\r\n').map((line:string)=>line.split(','));
+  const owedColumn=all[0]!.indexOf('"Còn phải thu VND"');
+  expect(owedColumn).toBe(all[0]!.indexOf('"Đã thu theo chứng từ VND"')+1);
+  const owedOf=(code:string)=>all.find((line:string[])=>line[0]==='"'+code+'"')![owedColumn];
+  expect([processing.invoiceCode,delivery.invoiceCode,first.code,cancelled.invoiceCode].map(owedOf)).toEqual(['12000','0','0','']);
   const xlsx=await call('POST','/invoices/export',{scope:'selected',format:'xlsx',ids:[first.id],filters:{sourceKind:'POS',starred:true}});
   expect(xlsx.statusCode).toBe(200);
   const xml=zipEntry(xlsx.rawPayload,'xl/worksheets/sheet1.xml');expect(xml).toContain(first.code);
@@ -155,8 +161,8 @@ it('exports full filters and exact selected authorized IDs in CSV/XLSX with safe
   expect((await sql`select count(*) from cashbook_cash_entries`.execute(db)).rows).toEqual(before);
 });
 it('preserves deny by default, ownership scope, link/note redaction and export grants on existing authenticated session',async()=>{
-  const own=await read('/invoices?starred=true',staff.cookie);
-  expect(own).toMatchObject({total:1,totals:{paidVnd:null},items:[{id:staffInvoice.id,starred:true,note:null,bookingCode:null,paidVnd:null,receivableVnd:null,hasReturn:null,returnCodes:null}]});
+  const own=await read('/invoices?receivableTotal=true&starred=true',staff.cookie);
+  expect(own).toMatchObject({total:1,totals:{paidVnd:null,receivableVnd:null},items:[{id:staffInvoice.id,starred:true,note:null,bookingCode:null,paidVnd:null,receivableVnd:null,hasReturn:null,returnCodes:null}]});
   expect((await call('GET','/invoices?note=Private',undefined,staff.cookie)).statusCode).toBe(403);
   expect((await call('GET','/invoices?hasReturn=true',undefined,staff.cookie)).statusCode).toBe(403);
   expect((await call('GET','/invoices?provinceCode=01',undefined,staff.cookie)).statusCode).toBe(403);
@@ -167,7 +173,7 @@ it('preserves deny by default, ownership scope, link/note redaction and export g
   await db.insertInto('user_permissions').values({user_id:staff.id,permission_code:'invoice.export'}).execute();
   const allowed=await call('POST','/invoices/export',filtered,staff.cookie);
   expect(allowed.statusCode,allowed.body).toBe(200);expect(allowed.body).toContain(staffInvoice.code);
-  expect(allowed.body).not.toContain(first.code);expect(allowed.body).not.toContain('Private fixture note');expect(allowed.body).not.toContain('Đã thu theo chứng từ VND');
+  expect(allowed.body).not.toContain(first.code);expect(allowed.body).not.toContain('Private fixture note');expect(allowed.body).not.toContain('Đã thu theo chứng từ VND');expect(allowed.body).not.toContain('Còn phải thu VND');
   expect((await call('POST','/invoices/export',{scope:'selected',format:'csv',ids:[first.id],filters:{}},staff.cookie)).statusCode).toBe(409);
   expect((await call('POST','/invoices/export',filtered,staff.cookie,'https://invalid.example')).statusCode).toBe(403);
   await db.insertInto('user_permissions').values({user_id:staff.id,permission_code:'invoice.view.others'}).execute();
@@ -180,8 +186,8 @@ it('preserves deny by default, ownership scope, link/note redaction and export g
 it('keeps materialized line candidates identical across pages, payment scope and filtered/selected exports',async()=>{
   const product=encodeURIComponent('son do %');
   for(const page of [1,2]){
-    const all=await read('/invoices?pageSize=10&page='+page);
-    const matched=await read('/invoices?pageSize=10&page='+page+'&product='+product);
+    const all=await read('/invoices?pageSize=10&receivableTotal=true&page='+page);
+    const matched=await read('/invoices?pageSize=10&receivableTotal=true&page='+page+'&product='+product);
     expect(matched).toEqual(all);
   }
   expect(await read('/invoices?paymentMethods=BANK&product='+product)).toEqual(await read('/invoices?paymentMethods=BANK'));
@@ -195,4 +201,21 @@ it('keeps materialized line candidates identical across pages, payment scope and
   const returns=await call('POST','/sales-returns/export',{scope:'filtered',format:'csv',filters:{}});
   const returnsFiltered=await call('POST','/sales-returns/export',{scope:'filtered',format:'csv',filters:{product:'son do %'}});
   expect(returns.statusCode).toBe(200);expect(returnsFiltered.statusCode).toBe(200);expect(returnsFiltered.body).toEqual(returns.body);
+});
+
+it('leaves the receivable total unknown when one delivery cannot be reconciled, without hiding verified filters',async()=>{
+  const tamper=(delta:number)=>db.transaction().execute(async trx=>{
+    await sql`set local session_replication_role=replica`.execute(trx);
+    await sql`update delivery_invoices set cod_vnd=cod_vnd+${delta} where id=${processing.invoiceId}`.execute(trx);
+  });
+  await tamper(-1);
+  try{
+    const list=await read('/invoices?receivableTotal=true&sourceKind=DELIVERY');
+    expect(list.totals.receivableVnd).toBeNull();
+    expect(list.items.find((x:{id:string})=>x.id===processing.invoiceId).receivableVnd).toBeNull();
+    expect(await read('/invoices?receivableTotal=true&sourceKind=POS')).toMatchObject({totals:{receivableVnd:'0'}});
+    const csv=await call('POST','/invoices/export',{scope:'selected',format:'csv',ids:[processing.invoiceId],filters:{}});
+    expect(csv.statusCode).toBe(200);
+  }finally{await tamper(1);}
+  expect(await read('/invoices?receivableTotal=true')).toMatchObject({totals:{receivableVnd:'12000'}});
 });
