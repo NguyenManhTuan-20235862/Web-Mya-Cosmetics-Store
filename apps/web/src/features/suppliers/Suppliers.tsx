@@ -174,12 +174,14 @@ export function Suppliers({ accountId, canManage, canViewReceipts, canViewReturn
   function closeEditor(reload: boolean) {
     const last = editor;
     setEditor(null);
-    if (reload && last?.record) void cache.invalidateQueries({ queryKey: keys.detail(last.record.id) });
-    requestAnimationFrame(() => {
+    // An edit button is disabled while its detail refetches. Restore the
+    // actual opener after the refresh, not just the profile's row trigger.
+    const refreshed = reload && last?.record ? cache.invalidateQueries({ queryKey: keys.detail(last.record.id) }) : Promise.resolve();
+    void refreshed.finally(() => requestAnimationFrame(() => {
       if (last?.opener?.isConnected && !(last.opener as HTMLButtonElement).disabled) last.opener.focus();
       else if (last?.record) document.getElementById(baseId + '-trigger-' + last.record.id)?.focus();
       else addButton.current?.focus();
-    });
+    }));
   }
   function saveComplete(supplier: Supplier) {
     cache.setQueryData(keys.detail(supplier.id), supplier);
@@ -402,7 +404,7 @@ export function Suppliers({ accountId, canManage, canViewReceipts, canViewReturn
           </>}
       </section>
     </div>
-    {editor && canManage && <SupplierEditor keys={keys}
+    {editor && canManage && <SupplierEditor keys={keys} restoreFocus
       {...(editor.record ? { record: editor.record } : {})} invoiceFocus={editor.invoiceFocus ?? false}
       onClose={() => closeEditor(true)} onSaved={saveComplete} />}
     {groupOpen && canManage && <SupplierGroupEditor keys={keys} onClose={() => setGroupOpen(false)} onSaved={group => {

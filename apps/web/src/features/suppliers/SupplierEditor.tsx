@@ -64,8 +64,8 @@ function patchBody(draft: Draft, row: Supplier): UpdateSupplier {
 const isUncertain = (error: unknown) => !(error instanceof SupplierError) || error.status >= 500 ||
   error.status === 408 || error.code === 'SUPPLIER_REQUEST_CONFLICT';
 
-export function SupplierEditor({ record, invoiceFocus, keys, onClose, onSaved }: {
-  record?: Supplier; invoiceFocus?: boolean; keys: SupplierKeys;
+export function SupplierEditor({ record, invoiceFocus, keys, restoreFocus = false, onClose, onSaved }: {
+  record?: Supplier; invoiceFocus?: boolean; keys: SupplierKeys; restoreFocus?: boolean;
   onClose: () => void; onSaved: (supplier: Supplier) => void;
 }) {
   const groupLabelId = useId();
@@ -142,6 +142,7 @@ export function SupplierEditor({ record, invoiceFocus, keys, onClose, onSaved }:
     <Dialog.Portal>
       <Dialog.Overlay className="dialog-overlay" />
       <Dialog.Content ref={dialogRef} className="dialog-content supplier-editor"
+        onCloseAutoFocus={event => { if (restoreFocus) event.preventDefault(); }}
         onOpenAutoFocus={event => {
           event.preventDefault();
           dialogRef.current?.querySelector<HTMLElement>(invoiceFocus ? '[name="companyName"]' : '[name="name"]')?.focus();
