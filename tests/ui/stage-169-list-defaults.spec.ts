@@ -73,3 +73,42 @@ for(const width of [390,768,1440]){
   expect(last['cashbook/vouchers'].get('status')).toBe(null);
  });
 }
+
+test('Sổ quỹ giữ quỹ tiền mặt mặc định khi gõ mã phiếu đúng lúc trang vừa tải',async({page})=>{
+ let last=new URLSearchParams();
+ await page.route('**/api/v1/**',route=>{
+  const url=new URL(route.request().url()),key=url.pathname.replace('/api/v1/','');
+  if(key==='cashbook/vouchers')last=url.searchParams;
+  const replies:Record<string,unknown>={
+   session:{id:id(99),role:'ADMIN',displayName:'Fixture',permissions:[],enabledModules:['goods','sales','reports'],cashbookWorkspace:true},
+   'cashbook/vouchers':{items:[],total:0,page:1,pageSize:20,funds,defaultCashAccountId:id(2),totals,filteredTotals:{receivedVnd:'0',paidVnd:'0',netVnd:'0'},creators:[]},
+   'cashbook/categories':{items:[]},
+  };
+  return key in replies?route.fulfill({json:replies[key]}):route.fulfill({status:404,json:{detail:'Fixture not available'}});
+ });
+ // Gõ sau đúng n lượt xử lý kể từ khi dữ liệu đầu tiên về, để quét qua khoảnh khắc trang tự chọn quỹ.
+ await page.addInitScript(()=>{
+  const real=window.fetch;let started=false;
+  const type=()=>{
+   const input=[...document.querySelectorAll('input')].find(e=>(e.getAttribute('aria-label')??e.labels?.[0]?.textContent??'').includes('Tìm mã phiếu'));
+   if(!input)return;
+   Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value')!.set!.call(input,'PT1');
+   input.dispatchEvent(new Event('input',{bubbles:true}));
+  };
+  window.fetch=async(...args)=>{
+   const reply=await real(...args);
+   if(!started&&reply.url.includes('/cashbook/vouchers')){
+    started=true;let turns=Number(location.hash.slice(1));
+    const channel=new MessageChannel();
+    channel.port1.onmessage=()=>{if(turns--<=0)type();else channel.port2.postMessage(0);};
+    channel.port2.postMessage(0);
+   }
+   return reply;
+  };
+ });
+ for(let turns=0;turns<6;turns++){
+  last=new URLSearchParams();
+  await page.goto('about:blank');await page.goto('/cashbook#'+turns);
+  await expect.poll(()=>[last.get('q'),last.get('accountId')],{message:'lượt '+turns}).toEqual(['PT1',id(2)]);
+ }
+});
