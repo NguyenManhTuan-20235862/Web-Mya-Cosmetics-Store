@@ -386,6 +386,9 @@ test('SUP-AC04 applies identical signed ranges to list, finance and export at 39
   const ctx=await setup(page);
   const listQueries:URLSearchParams[]=[],financeQueries:URLSearchParams[]=[],exports:Record<string,unknown>[]=[];
   let role:'ADMIN'|'STAFF'='ADMIN';
+  await page.route('**/api/v1/supplier-list-columns', r => r.fulfill({ json: { columns: role === 'ADMIN'
+    ? ['code','name','groupName','phone','createdAt','grossVnd','netVnd','debtVnd']
+    : ['code','name','groupName','createdAt'] } }));
   await page.route('**/api/v1/session',r=>r.fulfill({json:{enabledModules:['goods','stocktake','sales','reports'],id:role==='ADMIN'?'s167-admin':'s167-staff',role,permissions:['supplier.view'],displayName:'Kiểm thử',cashbookWorkspace:role==='ADMIN'}}));
   const money=[{id:sample.id,grossVnd:'100',netVnd:'80',debtVnd:'-20'},{id:legacy.id,grossVnd:'50',netVnd:'50',debtVnd:'50'}];
   function matches(params:URLSearchParams){
