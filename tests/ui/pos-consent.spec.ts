@@ -396,3 +396,22 @@ test('169.3 keeps invoice notes per cart and across modes; live stock preview do
   await expect(page.getByText(/VD169/)).toBeVisible();expect(deliveries[0]).toMatchObject({note:'Ghi chú hai',customerId:'a'});
   await expect(note).toHaveValue('');
 });
+
+test('169.2 bán xong thì giỏ sau lại bán được hàng chỉ có giá chung',async({page})=>{
+  await openCart(page);
+  await page.route('**/api/v1/pos/checkout',r=>r.fulfill({json:{id:'i',code:'HD169',changeVnd:'0'}}));
+  await page.route('**/api/v1/pos/items*',r=>{
+    const q=new URL(r.request().url()).searchParams;
+    const base={unitId:'u',unitName:'hộp',factor:1,onHand:12,bookedQuantity:null,primaryImageId:null};
+    return r.fulfill({json:{total:2,page:1,pageSize:30,items:[{...base,factor:2,productId:'p',sku:'M1',name:'Son',unitPriceVnd:'8000'},
+      {...base,productId:'q',sku:'M2',name:'Kem',unitPriceVnd:q.get('requireListPrice')?null:'5000'}]}});
+  });
+  const search=page.getByLabel('Hàng hóa (F3)'),m2=page.getByRole('button',{name:/^M2/});
+  await page.getByLabel('Bảng giá').selectOption('list');
+  await page.getByRole('button',{name:'Xác nhận đổi bảng giá'}).click();
+  await search.fill('Ke');await expect(m2).toBeDisabled();
+  await page.getByLabel('Tiền mặt khách đưa').fill('8000');await page.getByLabel(/Xác nhận khoản/).check();
+  await page.getByRole('button',{name:'Ghi nhận hóa đơn'}).click();await expect(page.getByText(/Đã lưu HD169/)).toBeVisible();
+  await search.fill('Kem');
+  await expect(page.getByLabel('Bảng giá')).toHaveValue('list');await expect(m2).toBeEnabled();
+});

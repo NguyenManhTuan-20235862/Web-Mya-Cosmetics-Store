@@ -127,6 +127,8 @@ function PosCart({seed,active,initial,counterOnly=false,canDelivery=!counterOnly
   const [sellerId,setSellerId]=useState('');
   const [customer,setCustomer]=useState<Customer|undefined>(seed?.customer);
   const [lines,setLines]=useState<Line[]>(seed?.lines??[]);
+  // Chỉ giỏ vừa đổi bảng giá mới chặn hàng thiếu giá riêng; giỏ trống trở lại quy tắc chung.
+  if(strictPriceList&&!lines.length)setStrictPriceList(false);
   const [documentDiscount,setDocumentDiscount]=useState<DiscountRule>(noDiscount);
   const [notice,setNotice]=useState(seed?.notice??'');
   const [locked,setLocked]=useState(false);
