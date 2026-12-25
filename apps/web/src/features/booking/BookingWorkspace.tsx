@@ -257,7 +257,7 @@ export function BookingWorkspace({ accountId, canCreate, canCancel, canViewCusto
       </dl>
       <SellerEdit key={booking.id + booking.sellerId} kind="booking" id={booking.id} current={booking} allowed={!!canSettings && ['DRAFT', 'OPEN'].includes(booking.status)} />
       {editing && booking.canEdit && booking.version ? <BookingEditor key={booking.id + ':' + editorRevision}
-        reloading={list.isFetching} onReload={async () => {
+        accountId={accountId} canReadContact={canReadContact} canCreateCustomer={canCreateCustomer} reloading={list.isFetching} onReload={async () => {
           const result = await list.refetch();
           if (result.isSuccess) setEditorRevision(previous => previous + 1);
         }}
@@ -277,6 +277,7 @@ export function BookingWorkspace({ accountId, canCreate, canCancel, canViewCusto
           onSuccess={async code => { setFailure(''); setMessage('Đã ghi hóa đơn ' + code); await refresh(); }} />}
       {booking.canConvertDelivery && booking.version && !editing && <BookingDelivery staff={staff} canReadContact={canReadContact} canCollect={canCollect} key={'delivery:' + booking.id + ':' + booking.version} booking={{ ...booking, version: booking.version }}
         warehouses={list.data?.cashWarehouses ?? []} onSuccess={async code => { setMessage(code); await refresh(); }} />}
+      {!editing && booking.customerChangeReason && !booking.canChangeCustomer && !booking.canEdit && <p className="work-hint">{booking.customerChangeReason}</p>}
       {canSnapshotPrint && booking.status !== 'DRAFT' && <PrintSnapshotLinks kind="BOOKING" id={booking.id} revision={booking.version ?? undefined} />}
       {cancelId === booking.id ? <form className="work-form booking-cancel" onSubmit={event => {
         event.preventDefault(); if (reason.trim()) submit({ type: 'cancel', id: booking.id });

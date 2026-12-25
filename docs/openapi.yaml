@@ -6988,7 +6988,7 @@
         }
       }
     },
-    "/api/v1/bookings/{id}": {"patch":{"summary":"Sửa số lượng, giảm giá và ghi chú Phiếu đặt (local/thử)","parameters":[{"in":"path","name":"id","required":true,"schema":{"type":"string","format":"uuid"}}],"requestBody":{"required":true,"content":{"application/json":{"schema":{"type":"object","required":["requestId","expectedVersion","note","lines"],"properties":{"requestId":{"type":"string","format":"uuid"},"expectedVersion":{"type":"integer","minimum":1},"note":{"type":"string","maxLength":500},"documentDiscount":{"$ref":"#/components/schemas/SalesDiscountRule"},"lines":{"type":"array","minItems":1,"maxItems":100,"items":{"type":"object","required":["productId","quantity"],"properties":{"productId":{"type":"string","format":"uuid"},"quantity":{"type":"integer","minimum":1,"maximum":1000000},"discount":{"$ref":"#/components/schemas/SalesDiscountRule"}},"additionalProperties":false}}},"additionalProperties":false}}}},"responses":{"200":{"description":"Đã lưu","content":{"application/json":{"schema":{"allOf":[{"$ref":"#/components/schemas/BookingMutationResult"},{"type":"object","required":["version"],"properties":{"version":{"type":"integer"}}}]}}}},"default":{"description":"Không thể cập nhật","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}}}}},
+    "/api/v1/bookings/{id}": {"patch":{"summary":"Sửa phiếu đặt, đổi khách trước tiền cọc và hóa đơn (local/thử)","description":"Cần quyền sửa phiếu và quyền hàng/giá; Staff chỉ sửa phiếu do mình tạo. Đổi khách cần customer.view, thêm địa chỉ cần customer.sensitive.view. Chỉ DRAFT/OPEN thủ công chưa từng nhận cọc hoặc tạo hóa đơn, kể cả đã hoàn cọc/hủy hóa đơn. Kiểm version/requestId, trả 409 nếu phiếu đã có lịch sử hoặc phiên bản cũ, 403 nếu thiếu quyền.","parameters":[{"in":"path","name":"id","required":true,"schema":{"type":"string","format":"uuid"}}],"requestBody":{"required":true,"content":{"application/json":{"schema":{"type":"object","required":["requestId","expectedVersion","note","lines"],"properties":{"requestId":{"type":"string","format":"uuid"},"expectedVersion":{"type":"integer","minimum":1},"note":{"type":"string","maxLength":500},"documentDiscount":{"$ref":"#/components/schemas/SalesDiscountRule"},"customerId":{"type":"string","format":"uuid","nullable":true,"description":"Bỏ trường để giữ snapshot; null đổi về Khách lẻ; UUID đổi khách và bỏ địa chỉ cũ nếu không chọn lại."},"shippingAddressId":{"type":"string","format":"uuid","description":"Chỉ đi cùng customerId là UUID; địa chỉ đang hoạt động của khách mới."},"lines":{"type":"array","minItems":1,"maxItems":100,"items":{"type":"object","required":["productId","quantity"],"properties":{"productId":{"type":"string","format":"uuid"},"quantity":{"type":"integer","minimum":1,"maximum":1000000},"discount":{"$ref":"#/components/schemas/SalesDiscountRule"}},"additionalProperties":false}}},"additionalProperties":false}}}},"responses":{"200":{"description":"Đã lưu","content":{"application/json":{"schema":{"allOf":[{"$ref":"#/components/schemas/BookingMutationResult"},{"type":"object","required":["version"],"properties":{"version":{"type":"integer"}}}]}}}},"default":{"description":"Không thể cập nhật","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}}}}},
     "/api/v1/bookings/{id}/open": {
       "post": {
         "summary": "Mở phiếu đặt nháp, không trừ tồn (local/thử)",
@@ -12428,6 +12428,15 @@
           "canEdit": {
             "type": "boolean"
           },
+          "canChangeCustomer": {
+            "type": "boolean",
+            "description": "Đủ quyền sửa và xem khách, phiếu thủ công mở/nháp chưa từng nhận cọc hay tạo hóa đơn."
+          },
+          "customerChangeReason": {
+            "type": "string",
+            "nullable": true,
+            "description": "Lý do không được đổi khách, null khi cho phép."
+          },
           "originOrderCode": {
             "type": "string",
             "nullable": true
@@ -12446,7 +12455,7 @@
             "description": "POS thử chỉ nhận phiếu thủ công đủ điều kiện, không giao hàng."
           },
           "customer": {
-            "description": "Thông tin lúc lập phiếu. Khách lẻ trả null. Ẩn cả trường nếu thiếu quyền xem khách, ẩn điện thoại và địa chỉ nếu thiếu quyền xem liên hệ.",
+            "description": "Snapshot khách lúc lập hoặc đổi hợp lệ trên phiếu. Khách lẻ trả null. Ẩn cả trường nếu thiếu quyền xem khách, ẩn điện thoại và địa chỉ nếu thiếu quyền xem liên hệ.",
             "type": "object",
             "nullable": true,
             "required": [

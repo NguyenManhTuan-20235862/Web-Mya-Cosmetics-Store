@@ -1,4 +1,4 @@
-import type { Transaction } from 'kysely';
+import {sql,type RawBuilder,type Transaction} from 'kysely';
 import type { Schema } from '../../platform/db.js';
 import { Problem } from '../../platform/problem.js';
 import { administrativeAreaNames, wardBelongsTo } from '../administrative-areas/catalog.js';
@@ -38,3 +38,12 @@ export async function bookingCustomerSnapshot(trx: Transaction<Schema>, id: stri
   return { ...customer, shippingAddress: { id: address.id, label: address.label, recipient: address.recipient,
     phone: address.phone, addressLine: address.addressLine, province, ward } };
 }
+
+
+// Includes historical deposits after full refund and cancelled delivery invoices.
+// Keep this gate aligned with migration 114's database trigger.
+export const bookingCustomerHistory=(id:RawBuilder<unknown>)=>sql<boolean>`
+  exists(select 1 from cashbook_cash_entries e where e.booking_id=${id} and e.entry_kind='DEPOSIT')
+  or exists(select 1 from delivery_invoices i where i.booking_id=${id})
+  or exists(select 1 from sales_pos_invoice_lines il join booking_lines bl on bl.id=il.booking_line_id where bl.booking_id=${id})
+`;

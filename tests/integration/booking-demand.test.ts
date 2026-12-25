@@ -154,6 +154,7 @@ it('pins the active customer and shipping address, respects visibility and prote
   expect((await listBookings(db, ownerId, false, capabilities, bookingListQuery.parse({ from: '2000-01-01', to: '2000-01-02' }))).items).toEqual([]);
   expect(bookingListQuery.safeParse({ from: '2000-01-02', to: '2000-01-01' }).success).toBe(false);
   await expect(openBooking(db, ownerId, draft.id, false)).rejects.toMatchObject({ status: 403 });
+  await cancelBooking(db, ownerId, draft.id, {reason:'Không tiếp tục'}, false, false);
   await expect(sql`update bookings set customer_snapshot = null, customer_id = null where id = ${draft.id}`.execute(db))
     .rejects.toMatchObject({ code: '23514' });
   await expect(db.transaction().execute(removeCustomers)).rejects.toThrow('Cannot remove customer snapshots');

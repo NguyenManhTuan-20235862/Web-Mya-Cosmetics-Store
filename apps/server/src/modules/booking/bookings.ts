@@ -8,7 +8,7 @@ import type { Schema } from '../../platform/db.js';
 import { nextDocumentCode } from '../../platform/document-codes.js';
 import { Problem } from '../../platform/problem.js';
 import {bookingPredicate,bookingStar,type BookingAccess,type BookingFilters,type BookingSearch} from './booking-search.js';
-import { bookingCustomerSnapshot, lockActiveCustomer, requireCustomerAccess, type CustomerAccess, type CustomerSnapshot } from './booking-customer.js';
+import { bookingCustomerHistory, bookingCustomerSnapshot, lockActiveCustomer, requireCustomerAccess, type CustomerAccess, type CustomerSnapshot } from './booking-customer.js';
 
 const lineInput = z.strictObject({
   productId: z.uuid().toLowerCase(), unitId: z.uuid().toLowerCase().optional(), quantity: z.int().positive().max(1_000_000), discount:salesDiscountInput.optional(),
@@ -25,7 +25,7 @@ type Status = 'DRAFT' | 'OPEN' | 'CANCELLED' | 'COMPLETED';
 type Booking = { id: string; code: string; status: Status };
 type BookingLine = { productId: string; sku: string; name: string; unitId: string; unit: string;
   quantity: number; quantityBase: number; unitPriceVnd: string;netVnd:string };
-type ListRecord = Booking & { sellerId:string|null;sellerName:string|null; createdAt: Date; note: string; originOrderCode: string | null; creator: string; creatorId:string; starred:boolean; totalVnd:string; paidVnd?:string; paymentMethods?:string[]; version: number; canEdit: boolean; canOpen: boolean; canCancel: boolean; canConvert: boolean;canConvertDelivery:boolean; hasDeposit: boolean; availableDepositVnd?:string; lines: BookingLine[] };
+type ListRecord = Booking & { sellerId:string|null;sellerName:string|null; createdAt: Date; note: string; originOrderCode: string | null; creator: string; creatorId:string; starred:boolean; totalVnd:string; paidVnd?:string; paymentMethods?:string[]; version: number; canEdit: boolean; canOpen: boolean; canCancel: boolean; canConvert: boolean;canConvertDelivery:boolean;canChangeCustomer:boolean;customerChangeReason:string|null; hasDeposit: boolean; availableDepositVnd?:string; lines: BookingLine[] };
 
 export async function listBookings(db: Kysely<Schema>, actorId: string, canViewOthers: boolean,
   capabilities: CustomerAccess & BookingAccess & { canOpen: boolean; canCancel: boolean; canCancelOthers: boolean; canConvert?: boolean; canConvertDelivery?: boolean; canEdit?: boolean; canEditOthers?: boolean } = { canOpen: false, canCancel: false, canCancelOthers: false, canConvert: false }, query?: BookingSearch) {
@@ -36,7 +36,7 @@ export async function listBookings(db: Kysely<Schema>, actorId: string, canViewO
   return db.transaction().setIsolationLevel('repeatable read').setAccessMode('read only').execute(async trx=>{
   const result = await sql<ListRecord & { customer: CustomerSnapshot | null; identified: boolean }>`
     with visible as (
-      select id, code, status, created_at, note, created_by, origin_order_code, customer_id, version, pricing_snapshot,seller_id,seller_name,
+      select id, code, status, created_at, note, created_by, origin_order_code, customer_id, version, pricing_snapshot,seller_id,seller_name,completed_invoice_id,completed_delivery_invoice_id,
         ${bookingStar(actorId)} as starred, customer_snapshot ? 'shippingAddress' as shipping,
         case when ${capabilities.canViewContact ?? false} then (select jsonb_build_object('warehouseId',m.warehouse_id,'shippingVnd',m.shipping_fee_vnd::text,'recipient',m.receiver_snapshot->>'name','phone',m.receiver_snapshot->>'phone','address',m.receiver_snapshot->>'addressLine') from origin_order_mappings m where m.booking_id=b.id) end as origin_shipping,
         case when not ${capabilities.canViewCustomer ?? false} then null
@@ -63,6 +63,16 @@ export async function listBookings(db: Kysely<Schema>, actorId: string, canViewO
         -coalesce((select a.amount_vnd from cashbook_delivery_deposit_allocations a where a.receipt_id=d.id and a.released_at is null),0)>0) as "hasDeposit",
       (${capabilities.canOpen} and b.status='DRAFT' and b.created_by=${actorId}
         and (b.customer_id is null or (b.customer is not null and (not b.shipping or ${capabilities.canViewContact ?? false})))) as "canOpen",
+      (${capabilities.canEdit??false} and ${capabilities.canViewCustomer??false} and (b.created_by=${actorId} or ${capabilities.canEditOthers??false})
+        and (b.customer_id is null or (b.customer is not null and (not b.shipping or ${capabilities.canViewContact??false}))) and b.status in ('DRAFT','OPEN') and b.origin_order_code is null and b.completed_invoice_id is null and b.completed_delivery_invoice_id is null
+        and not (${bookingCustomerHistory(sql`b.id`)})) as "canChangeCustomer",
+      case when not (${capabilities.canEdit??false} and ${capabilities.canViewCustomer??false} and (b.created_by=${actorId} or ${capabilities.canEditOthers??false})
+        and (b.customer_id is null or (b.customer is not null and (not b.shipping or ${capabilities.canViewContact??false})))) then 'Không có quyền đổi khách của phiếu này.'
+        when b.origin_order_code is not null then 'Không đổi khách của đơn website.'
+        when b.status not in ('DRAFT','OPEN') then 'Phiếu không còn mở để đổi khách.'
+        when b.completed_invoice_id is not null or b.completed_delivery_invoice_id is not null
+          or (${bookingCustomerHistory(sql`b.id`)}) then 'Phiếu đã từng nhận cọc hoặc lập hóa đơn, không thể đổi khách.'
+      end as "customerChangeReason",
       (${capabilities.canEdit ?? false} and b.status in ('DRAFT','OPEN') and b.origin_order_code is null
         and (b.created_by=${actorId} or ${capabilities.canEditOthers ?? false})
         and (b.customer_id is null or (b.customer is not null and (not b.shipping or ${capabilities.canViewContact ?? false})))) as "canEdit",
@@ -74,7 +84,7 @@ export async function listBookings(db: Kysely<Schema>, actorId: string, canViewO
         'name', l.name_snapshot, 'unitId', l.unit_id, 'unit', l.unit_snapshot, 'quantity', l.quantity,
         'quantityBase', l.quantity_base, 'unitPriceVnd', l.unit_price_vnd::text,'netVnd',coalesce(l.net_vnd,l.quantity::numeric*l.unit_price_vnd)::text, 'discount',coalesce((select x->'discount' from jsonb_array_elements(b.pricing_snapshot->'lines') x where x->>'lineId'=l.product_id::text),'{"kind":"AMOUNT","value":"0"}'::jsonb)) order by l.position) as lines
     from visible b join booking_lines l on l.booking_id = b.id join users u on u.id=b.created_by
-    group by b.id,b.code,b.status,b.created_at,b.note,b.created_by,b.origin_order_code,b.customer_id,b.customer,b.shipping,b.origin_shipping,u.display_name,b.version,b.pricing_snapshot,b.seller_id,b.seller_name,b.starred
+    group by b.id,b.code,b.status,b.created_at,b.note,b.created_by,b.origin_order_code,b.customer_id,b.customer,b.shipping,b.origin_shipping,u.display_name,b.version,b.pricing_snapshot,b.seller_id,b.seller_name,b.starred,b.completed_invoice_id,b.completed_delivery_invoice_id
     order by b.created_at desc,b.id desc
   `.execute(trx);
   const totals=query?await bookingTotals(trx,actorId,canViewOthers,capabilities,query):undefined;

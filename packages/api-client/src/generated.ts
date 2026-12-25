@@ -6136,7 +6136,10 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** Sửa số lượng, giảm giá và ghi chú Phiếu đặt (local/thử) */
+        /**
+         * Sửa phiếu đặt, đổi khách trước tiền cọc và hóa đơn (local/thử)
+         * @description Cần quyền sửa phiếu và quyền hàng/giá; Staff chỉ sửa phiếu do mình tạo. Đổi khách cần customer.view, thêm địa chỉ cần customer.sensitive.view. Chỉ DRAFT/OPEN thủ công chưa từng nhận cọc hoặc tạo hóa đơn, kể cả đã hoàn cọc/hủy hóa đơn. Kiểm version/requestId, trả 409 nếu phiếu đã có lịch sử hoặc phiên bản cũ, 403 nếu thiếu quyền.
+         */
         patch: {
             parameters: {
                 query?: never;
@@ -6154,6 +6157,16 @@ export interface paths {
                         expectedVersion: number;
                         note: string;
                         documentDiscount?: components["schemas"]["SalesDiscountRule"];
+                        /**
+                         * Format: uuid
+                         * @description Bỏ trường để giữ snapshot; null đổi về Khách lẻ; UUID đổi khách và bỏ địa chỉ cũ nếu không chọn lại.
+                         */
+                        customerId?: string | null;
+                        /**
+                         * Format: uuid
+                         * @description Chỉ đi cùng customerId là UUID; địa chỉ đang hoạt động của khách mới.
+                         */
+                        shippingAddressId?: string;
                         lines: {
                             /** Format: uuid */
                             productId: string;
@@ -14398,13 +14411,17 @@ export interface components {
             creator?: string;
             version: number;
             canEdit?: boolean;
+            /** @description Đủ quyền sửa và xem khách, phiếu thủ công mở/nháp chưa từng nhận cọc hay tạo hóa đơn. */
+            canChangeCustomer?: boolean;
+            /** @description Lý do không được đổi khách, null khi cho phép. */
+            customerChangeReason?: string | null;
             originOrderCode?: string | null;
             canOpen: boolean;
             canCancel: boolean;
             hasDeposit: boolean;
             /** @description POS thử chỉ nhận phiếu thủ công đủ điều kiện, không giao hàng. */
             canConvert: boolean;
-            /** @description Thông tin lúc lập phiếu. Khách lẻ trả null. Ẩn cả trường nếu thiếu quyền xem khách, ẩn điện thoại và địa chỉ nếu thiếu quyền xem liên hệ. */
+            /** @description Snapshot khách lúc lập hoặc đổi hợp lệ trên phiếu. Khách lẻ trả null. Ẩn cả trường nếu thiếu quyền xem khách, ẩn điện thoại và địa chỉ nếu thiếu quyền xem liên hệ. */
             customer?: {
                 /** Format: uuid */
                 id: string;
