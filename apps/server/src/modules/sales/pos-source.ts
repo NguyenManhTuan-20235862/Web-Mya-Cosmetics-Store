@@ -116,7 +116,7 @@ export async function priceAndLock(
   const ids = [...new Set(lines.map(line => line.productId))].sort();
   const products = await trx.selectFrom('products').select(['id', 'sku', 'name', 'active', 'base_unit_id', 'sale_price_vnd'])
     .where('id', 'in', ids).orderBy('id').forNoKeyUpdate().execute();
-  if (products.length !== ids.length || products.some(product => !product.active)) throw invalid();
+  if (products.length !== ids.length) throw invalid();
   const byProduct = new Map(products.map(product => [product.id, product]));
   const unitIds = [...new Set(lines.map(line => line.unitId))].sort();
   const units = await trx.selectFrom('product_units as p').innerJoin('units as u', 'u.id', 'p.unit_id')
@@ -130,6 +130,10 @@ export async function priceAndLock(
   const special=new Map(overrides.map(r=>[r.product_id+'/'+r.unit_id,r.price_vnd]));
   return lines.map(line => {
     const product = byProduct.get(line.productId)!;
+    // Only server-loaded lines from a locked OPEN booking carry bookingLineId.
+    // ADR 0011 permits finishing that document after the SKU stops trading.
+    const snapshot = 'bookingLineId' in line ? line : null;
+    if (!product.active && !snapshot) throw invalid();
     const unit = byUnit.get(line.productId + '/' + line.unitId);
     if (!unit || !unit.active || !unit.direct_sale) throw invalid();
     const isBase = product.base_unit_id === line.unitId;
@@ -137,7 +141,6 @@ export async function priceAndLock(
     if ('expectedFactor' in line && line.expectedFactor !== unit.factor) {
       throw new Problem(409, 'POS_FACTOR_CHANGED', 'Hệ số quy đổi đã thay đổi. Hãy chọn lại mặt hàng trước khi thanh toán.');
     }
-    const snapshot = 'bookingLineId' in line ? line : null;
     if (snapshot && unit.factor !== snapshot.factor) throw invalid();
     // Linked sales honor the saved price; standalone conversion units require explicit prices.
     const price = snapshot?.unitPriceVnd ?? special.get(line.productId+'/'+line.unitId) ?? (isBase ? product.sale_price_vnd : unit.sale_price_vnd);

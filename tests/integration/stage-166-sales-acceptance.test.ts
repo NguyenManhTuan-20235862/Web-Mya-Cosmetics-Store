@@ -204,3 +204,76 @@ it('AC-SRET-26 and AC-SRET-32 distinguish genuinely free goods from an unproven 
   }
   expect(await state(p)).toEqual(initial);
 });
+it.each(['POS','DELIVERY'] as const)('ADR 0011 continues a trusted OPEN stopped-SKU booking through %s but rejects new sales',async(mode)=>{
+  const p=await sku('S166-STOP-'+mode,'10000',2,'4000');
+  const bookingInput={requestId:randomUUID(),customerId:customer,lines:[{productId:p,unitId:unit,quantity:1}]};
+  const opened=await post('/bookings',bookingInput,201);
+  await post('/bookings/'+opened.id+'/open',{});
+  const draft=await post('/bookings',{...bookingInput,requestId:randomUUID()},201);
+  const original=(await get('/bookings?q='+opened.code)).items[0];
+  expect(original).toMatchObject({id:opened.id,status:'OPEN'});
+  const target='/product-business-status/sku/'+p;
+  const preview=await get(target+'?active=false');
+  const stopped=await app.inject({method:'PATCH',url:'/api/v1'+target,headers:{cookie:admin,origin},payload:{version:preview.version,active:false,confirmed:true}});
+  expect(stopped.statusCode,stopped.body).toBe(200);
+  expect(stopped.json()).toEqual({updatedSkus:1});
+  expect((await get('/pos/items?warehouseId='+warehouse+'&q=S166-STOP-'+mode)).items).toEqual([]);
+  const delivery={requestId:randomUUID(),warehouseId:warehouse,customerId:customer,confirmed:true,
+    recipient:'Fixture receiver',phone:'0900000000',address:'Fixture address',shippingVnd:'2000',expectedTotalVnd:'12000',lines:[line(p,'10000')]};
+  const noWrites=await state(p);
+  const noDelivery=await db.selectFrom('delivery_invoices').select('id').orderBy('id').execute();
+  const blockedSale=await call('POST','/pos/checkout',sale([line(p,'10000')],'10000'));
+  expect(blockedSale.statusCode,blockedSale.body).toBe(409);expect(blockedSale.json().code).toBe('POS_SKU_NOT_SELLABLE');
+  const blockedDelivery=await call('POST','/delivery-invoices',delivery);
+  expect(blockedDelivery.statusCode,blockedDelivery.body).toBe(409);expect(blockedDelivery.json().code).toBe('POS_SKU_NOT_SELLABLE');
+  const blockedBooking=await call('POST','/bookings',{...bookingInput,requestId:randomUUID()});
+  expect(blockedBooking.statusCode,blockedBooking.body).toBe(422);expect(blockedBooking.json().code).toBe('BOOKING_SKU_UNAVAILABLE');
+  expect((await call('POST','/bookings/'+draft.id+'/open',{})).statusCode).toBe(409);
+  const sourceLine=(await db.selectFrom('booking_lines').select('id').where('booking_id','=',opened.id).executeTakeFirstOrThrow()).id;
+  const forged={...line(p,'10000'),bookingLineId:sourceLine};
+  expect((await call('POST','/pos/checkout',sale([forged],'10000'))).statusCode).toBe(422);
+  expect((await call('POST','/delivery-invoices',{...delivery,lines:[forged]})).statusCode).toBe(422);
+  expect(await state(p)).toEqual(noWrites);
+  expect(await db.selectFrom('delivery_invoices').select('id').orderBy('id').execute()).toEqual(noDelivery);
+
+  const endpoint=mode==='POS'?'/bookings/'+opened.id+'/confirm-local-pos':'/delivery-invoices';
+  const conversion=mode==='POS'?{requestId:randomUUID(),warehouseId:warehouse,receivedCashVnd:'10000',expectedVersion:original.version}
+    :{...delivery,requestId:randomUUID(),bookingId:opened.id,expectedBookingVersion:original.version,confirmedReceived:true,payments:[{accountId:cash,amountVnd:'3000'}]};
+  expect((await call('POST',endpoint,conversion,secondStaff)).statusCode).toBe(403);
+  if(mode==='DELIVERY'){
+    const mismatch=await call('POST',endpoint,{...conversion,lines:[line(p,'10000',2)],expectedTotalVnd:'22000'});
+    expect(mismatch.statusCode).toBe(409);expect(mismatch.json().code).toBe('DELIVERY_BOOKING_CHANGED');
+  }
+  // Stopped-SKU continuation does not bypass inactive/non-saleable unit constraints.
+  await db.updateTable('product_units').set({direct_sale:false}).where('product_id','=',p).where('unit_id','=',unit).execute();
+  const inactiveUnit=await call('POST',endpoint,conversion);
+  expect(inactiveUnit.statusCode).toBe(409);expect(inactiveUnit.json().code).toBe('POS_SKU_NOT_SELLABLE');
+  await db.updateTable('product_units').set({direct_sale:true}).where('product_id','=',p).where('unit_id','=',unit).execute();
+  expect(await state(p)).toEqual(noWrites);
+  expect(await db.selectFrom('delivery_invoices').select('id').orderBy('id').execute()).toEqual(noDelivery);
+  // A changed current selling price must not replace the OPEN booking price.
+  await db.updateTable('products').set({sale_price_vnd:'14000'}).where('id','=',p).execute();
+  const issued=await post(endpoint,conversion);
+  expect(await post(endpoint,conversion)).toEqual(issued);
+  const completed=(await get('/bookings?q='+opened.code)).items[0];
+  expect(completed).toMatchObject({id:opened.id,status:'COMPLETED'});
+  const stock=async()=>(await db.selectFrom('stock_balances').select('on_hand').where('product_id','=',p).executeTakeFirstOrThrow()).on_hand;
+  if(mode==='POS'){
+    expect(issued.amount).toBe('10000');expect(await stock()).toBe(1);
+    expect((await sql`select delta from stock_movements where document_id=${issued.id}`.execute(db)).rows).toEqual([{delta:-1}]);
+    expect((await sql`select amount_vnd from cashbook_cash_entries where invoice_id=${issued.id}`.execute(db)).rows).toEqual([{amount_vnd:'10000'}]);
+    expect((await sql`select booking_line_id,unit_price_vnd from sales_pos_invoice_lines where invoice_id=${issued.id}`.execute(db)).rows).toEqual([{booking_line_id:sourceLine,unit_price_vnd:'10000'}]);
+  }else{
+    expect(await stock()).toBe(2);
+    expect(await get('/shipments/'+issued.id)).toMatchObject({state:'PENDING',totalVnd:'12000',codVnd:'9000',codReceivedVnd:'0'});
+    expect((await sql`select e.amount_vnd from cashbook_cash_entries e join delivery_invoice_payments p on p.id=e.delivery_invoice_payment_id where p.invoice_id=${issued.invoiceId}`.execute(db)).rows).toEqual([{amount_vnd:'3000'}]);
+    expect((await sql`select unit_price_vnd from delivery_invoice_lines where invoice_id=${issued.invoiceId}`.execute(db)).rows).toEqual([{unit_price_vnd:'10000'}]);
+    await post('/shipments/'+issued.id+'/transitions',{requestId:randomUUID(),expectedVersion:1,to:'PICKING',confirmed:true});
+    const collect={requestId:randomUUID(),expectedVersion:2,to:'PICKED_UP',confirmed:true};
+    expect(await post('/shipments/'+issued.id+'/transitions',collect)).toEqual(await post('/shipments/'+issued.id+'/transitions',collect));
+    expect(await stock()).toBe(1);
+    expect((await sql`select delta from stock_movements where document_id=${issued.id}`.execute(db)).rows).toEqual([{delta:-1}]);
+  }
+  expect((await db.selectFrom('products').select('active').where('id','=',p).executeTakeFirstOrThrow()).active).toBe(false);
+  expect((await get('/pos/items?warehouseId='+warehouse+'&q=S166-STOP-'+mode)).items).toEqual([]);
+});
