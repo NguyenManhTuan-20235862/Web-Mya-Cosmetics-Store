@@ -66,6 +66,23 @@ it('shows legacy purchase amount but never invents old debt or verified opening;
  const finance=await get('/api/v1/supplier-finance?pageSize=1&from=2025-01-01&to=2025-01-31');
  expect(finance.statusCode,finance.body).toBe(200);expect(finance.json().totals).toMatchObject({grossVnd:'100',debtVnd:'100'});
 });
+it('SUP-AC18: finance column order, period-consistent CSV, permissions and finance toggles do not change ledger', async()=>{
+ const prefs='/api/v1/supplier-list-columns', files='/api/v1/suppliers/export';
+ const save=(columns:string[],cookie=adminCookie)=>app.inject({method:'PUT',url:prefs,payload:{columns},headers:{cookie,origin}});
+ const before=await db.selectFrom('supplier_debt_ledger').selectAll().execute();
+ const filtered={from:'2025-01-01',to:'2025-01-31'};
+ expect((await get(prefs)).json().columns).toEqual(expect.arrayContaining(['grossVnd','netVnd','debtVnd']));
+ expect((await save(['debtVnd','name','grossVnd'])).json()).toEqual({columns:['debtVnd','name','grossVnd']});
+ expect((await get(prefs)).json()).toEqual({columns:['debtVnd','name','grossVnd']});
+ expect((await save(['debtVnd'],staffCookie)).statusCode).toBe(403);
+ const exported=await app.inject({method:'POST',url:files,payload:{format:'csv',scope:'selected',ids:[supplier],filters:filtered},headers:{cookie:adminCookie,origin}});
+ expect(exported.statusCode,exported.body).toBe(200);
+ expect(exported.body).toContain('"Nợ ghi nhận","Tên nhà cung cấp","Tổng mua"');
+ expect(exported.body).toContain('100,"NCC thử",100');
+ expect((await get('/api/v1/supplier-finance?from=2025-01-01&to=2025-01-31')).json().totals).toMatchObject({grossVnd:'100',netVnd:'100',debtVnd:'100'});
+ expect((await save(['name','netVnd'])).json()).toEqual({columns:['name','netVnd']});
+ expect(await db.selectFrom('supplier_debt_ledger').selectAll().execute()).toEqual(before);
+});
 it('SUP-AC23–32: partial and full cash/bank payment, no replay or overpayment, adjustments and discount, filtered balance',async()=>{
  const input={kind:'PAYMENT',amountVnd:'30',expectedDebtVnd:'100',accountId:fund,requestId:randomUUID(),reason:'Trả nợ',confirmed:true};
  const r=await post(input);expect(r.statusCode,r.body).toBe(200);expect(r.json().balanceVnd).toBe('70');

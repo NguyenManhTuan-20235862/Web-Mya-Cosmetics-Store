@@ -71,6 +71,7 @@ export interface Schema {
   supplier_groups: { id: Generated<string>; name: string; notes: Generated<string | null>; created_at: Timestamp };
   suppliers: { id: Generated<string>; name: string; code: Generated<string | null>; group_id: Generated<string | null>;
     phone: Generated<string | null>; email: Generated<string | null>; address: Generated<string | null>; notes: Generated<string | null>;
+    province_code: Generated<string | null>; ward_code: Generated<string | null>; created_by: Generated<string | null>;
     company_name: Generated<string | null>; tax_code: Generated<string | null>; identity_number: Generated<string | null>;
     created_at: Generated<Date | null>; version: Generated<number>; create_request_id: Generated<string | null>;
     create_request_hash: Generated<string | null> };
@@ -136,7 +137,7 @@ export interface Schema {
     brand_logo_asset_id: Generated<string | null>; staff_object_key: Generated<string | null>; snapshot: Json; status: 'PENDING' | 'READY' | 'FAILED'; object_key: string | null; sha256: string | null; created_at: Timestamp };
   jobs: { id: Generated<string>; document_id: string; status: 'PENDING' | 'RUNNING' | 'DONE' | 'FAILED'; attempts: Generated<number>; run_at: Timestamp; lease_until: Date | null; claim_token: string | null; last_error: string | null };
   product_list_column_preferences: { user_id: string; visible_columns: string[] };
-  supplier_list_column_preferences: { user_id: string; visible_columns: string[] };
+  supplier_list_column_preferences: { user_id: string; visible_columns: string[]; finance_columns_configured: Generated<boolean> };
   receipt_list_column_preferences: { user_id: string; visible_columns: string[] };
   stocktake_list_column_preferences: { user_id: string; visible_columns: string[] };
   receipt_favorites: { user_id: string; receipt_id: string };

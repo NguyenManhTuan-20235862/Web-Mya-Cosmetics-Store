@@ -16,6 +16,7 @@ let storage: Storage;
 let admin: string;
 let staff: string;
 let noAccess: string;
+let legacyAreaId: string;
 
 async function account(role: 'ADMIN' | 'STAFF', canView = false) {
   const account = await db.insertInto('users').values({ issuer: 'supplier43', subject: randomUUID(), role, display_name: 'Tài khoản thử' })
@@ -38,9 +39,16 @@ beforeAll(async () => {
   await root.schema.createSchema(schema).execute();
   url.searchParams.set('options', '-csearch_path=' + schema);
   db = makeDb(url.href);
-  for (const migration of Object.values(migrations)) {
+  for (const [key, migration] of Object.entries(migrations)) {
+    if (key === '115_supplier_profile_columns') break;
     await db.transaction().execute(trx => migration.up(trx as unknown as Parameters<typeof migration.up>[0]));
   }
+  // A real pre-migration profile with free text must not be backfilled.
+  legacyAreaId = (await db.insertInto('suppliers').values({ name: 'NCC địa chỉ cũ', address: 'Hà Nội, địa chỉ chưa xác minh' })
+    .returning('id').executeTakeFirstOrThrow()).id;
+  const area = migrations['115_supplier_profile_columns'];
+  const ddl = async (change: typeof area.up) => db.transaction().execute(trx => change(trx as unknown as Parameters<typeof area.up>[0]));
+  await ddl(area.up); await ddl(area.down); await ddl(area.up);
   const owner = await account('ADMIN');
   admin = owner.cookie;
   staff = (await account('STAFF', true)).cookie;
@@ -140,4 +148,53 @@ it('refuses filtered exports over the row cap without creating an audit event', 
   expect(file.json().code).toBe('EXPORT_ROW_LIMIT');
   expect(file.headers['content-disposition']).toBeUndefined();
   expect(await count()).toEqual(before);
+});
+
+
+it('SUP-AC06/18: optional validated areas, unchanged legacy address, new creator, ordered export and redacted columns', async () => {
+  const areas = '/api/v1/supplier-administrative-areas';
+  expect((await get(areas)).statusCode).toBe(401);
+  expect((await get(areas, staff)).statusCode).toBe(403);
+  const provinces = await get(areas, admin);
+  expect(provinces.statusCode, provinces.body).toBe(200);
+  expect(provinces.json().items).toContainEqual({ code: '01', name: 'Thành phố Hà Nội' });
+  const wards = await get(areas + '?provinceCode=01', admin);
+  expect(wards.json().items).toContainEqual({ code: '00004', name: 'Phường Ba Đình' });
+  expect((await get(endpoint + '/' + legacyAreaId, admin)).json()).toMatchObject({
+    provinceCode: null, wardCode: null, province: null, ward: null, createdBy: null, createdByName: null, address: 'Hà Nội, địa chỉ chưa xác minh',
+  });
+  const payload = { requestId: randomUUID(), name: 'NCC khu vực mới', address: 'Địa chỉ chi tiết', provinceCode: '01', wardCode: '00004' };
+  for (const invalid of [{ provinceCode: '99' }, { provinceCode: '79' }, { provinceCode: null }]) {
+    expect((await write('POST', endpoint, { ...payload, ...invalid })).statusCode).toBe(422);
+  }
+  const inserted = await write('POST', endpoint, payload);
+  expect(inserted.statusCode, inserted.body).toBe(201);
+  const record = inserted.json();
+  expect(record).toMatchObject({ province: 'Thành phố Hà Nội', ward: 'Phường Ba Đình', createdBy: expect.any(String), createdByName: 'Tài khoản thử' });
+  expect((await write('POST', endpoint, payload)).json()).toEqual(record);
+  expect((await write('POST', endpoint, { ...payload, wardCode: null })).statusCode).toBe(409);
+  const address = endpoint + '/' + record.id;
+  const hidden = (await get(address, staff)).json();
+  for (const key of ['provinceCode', 'wardCode', 'province', 'ward', 'address', 'createdBy', 'createdByName']) expect(hidden).not.toHaveProperty(key);
+  const listed = (await get(endpoint + '?q=' + encodeURIComponent(payload.name), staff)).json();
+  expect(listed.total).toBe(1);
+  for (const key of ['provinceCode', 'wardCode', 'province', 'ward', 'address']) expect(listed.items[0]).not.toHaveProperty(key);
+  expect((await save(['name', 'province'], staff)).statusCode).toBe(403);
+  expect((await save(['name', 'grossVnd'], staff)).statusCode).toBe(403);
+  expect((await save(['grossVnd'], admin)).statusCode).toBe(403); // sales disabled
+  expect((await save(['ward', 'province', 'createdByName', 'name'])).json()).toEqual({ columns: ['ward', 'province', 'createdByName', 'name'] });
+  const csv = await download({ scope: 'selected', format: 'csv', ids: [record.id] });
+  expect(csv.statusCode, csv.body).toBe(200);
+  expect(csv.body).toContain('"Phường/Xã","Khu vực","Người tạo","Tên nhà cung cấp"');
+  expect(csv.body).toContain('"Phường Ba Đình","Thành phố Hà Nội","Tài khoản thử","NCC khu vực mới"');
+  expect((await write('PATCH', address, { expectedVersion: record.version, provinceCode: '79', wardCode: '00004' })).statusCode).toBe(422);
+  const changed = await write('PATCH', address, { expectedVersion: record.version, provinceCode: '79' });
+  expect(changed.statusCode, changed.body).toBe(200);
+  expect(changed.json()).toMatchObject({ provinceCode: '79', wardCode: null, ward: null, address: payload.address, createdBy: record.createdBy });
+  expect((await write('PATCH', address, { expectedVersion: changed.json().version, provinceCode: null })).json()).toMatchObject({
+    provinceCode: null, wardCode: null, address: payload.address, createdBy: record.createdBy,
+  });
+  expect((await write('PATCH', address, { expectedVersion: record.version, createdBy: randomUUID() })).statusCode).toBe(422);
+  const area = migrations['115_supplier_profile_columns'];
+  await expect(db.transaction().execute(trx => area.down!(trx as unknown as Parameters<typeof area.up>[0]))).rejects.toThrow(/refusing lossy rollback/);
 });

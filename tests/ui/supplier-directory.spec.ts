@@ -21,6 +21,8 @@ async function setup(page: Page, role: 'ADMIN' | 'STAFF' = 'ADMIN', permissions 
   let loseReply = false;
   let listError = false;
   const accepted = new Map<string, typeof sample>();
+  await page.route('**/api/v1/supplier-administrative-areas*', route => route.fulfill({ json: { catalogVersion: 'test',
+    items: new URL(route.request().url()).searchParams.has('provinceCode') ? [] : [{code:'01',name:'Thành phố Hà Nội'}] } }));
   await page.route('**/api/v1/catalog-settings/**', route => route.fulfill({ json: [] }));
   await page.route('**/api/v1/units', route => route.fulfill({ json: [] }));
   await page.route('**/api/v1/product-attributes', route => route.fulfill({ json: [] }));

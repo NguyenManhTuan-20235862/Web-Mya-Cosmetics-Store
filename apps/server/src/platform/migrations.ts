@@ -113,6 +113,7 @@ import {up as printDocuments,down as rollbackPrintDocuments} from '../../migrati
 import {up as printSourceRevisions,down as rollbackPrintSourceRevisions} from '../../migrations/088-print-source-revisions.js';
 
 import {up as cashbookCategories,down as rollbackCashbookCategories} from '../../migrations/091-cashbook-categories.js';
+import { up as supplierProfileColumns, down as rollbackSupplierProfileColumns } from '../../migrations/115-supplier-profile-columns.js';
 export const migrations = {
   '001_initial': { up: initial },
   '002_product_base_units': { up: productBaseUnits },
@@ -217,6 +218,7 @@ export const migrations = {
   '112_delivery_return_cash_index':{up:deliveryReturnCashIndex,down:rollbackDeliveryReturnCashIndex},
   '113_delivery_return_permissions':{up:deliveryReturnPermissions,down:rollbackDeliveryReturnPermissions},
   '114_booking_customer_change':{up:bookingCustomerChange,down:rollbackBookingCustomerChange},
+  '115_supplier_profile_columns': { up: supplierProfileColumns, down: rollbackSupplierProfileColumns },
   '117_receipt_list_columns':{up:receiptDirectoryColumns,down:rollbackReceiptDirectoryColumns},
 };
 
@@ -226,3 +228,4 @@ export async function migrate(db: Kysely<Schema>, migrationTableSchema?: string,
   if (result.error) throw result.error;
   return result.results ?? [];
 }
+
