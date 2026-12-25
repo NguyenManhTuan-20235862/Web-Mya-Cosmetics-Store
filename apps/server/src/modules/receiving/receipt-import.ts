@@ -27,8 +27,8 @@ export async function previewReceiptImport(db: Kysely<Schema>, input: z.infer<ty
   });
   return db.transaction().setIsolationLevel('repeatable read').execute(async trx => {
     const skus = Array.from(new Set(codes.map(code => code.sku)));
-    const products = await trx.selectFrom('products').select(['id', 'sku', 'name', 'base_unit_id'])
-      .where('sku', 'in', skus).where('active', '=', true).execute();
+    const products = await trx.selectFrom('products').select(['id', 'sku', 'name', 'base_unit_id', 'active'])
+      .where('sku', 'in', skus).execute();
     const ids = products.map(product => product.id);
     const units = ids.length ? await trx.selectFrom('product_units as pu').innerJoin('units as u', 'u.id', 'pu.unit_id')
       .select(['pu.product_id', 'pu.unit_id', 'pu.factor', 'u.name']).where('pu.product_id', 'in', ids)
@@ -41,7 +41,7 @@ export async function previewReceiptImport(db: Kysely<Schema>, input: z.infer<ty
       const { sku, unit } = codes[index]!;
       const label = 'Dòng ' + line.row + ': ';
       const product = found.get(sku);
-      if (!product) { errors.push(label + 'Không tìm thấy SKU đang kinh doanh ' + sku + '.'); return []; }
+      if (!product) { errors.push(label + 'Không tìm thấy SKU ' + sku + '.'); return []; }
       const unitId = unit ?? product.base_unit_id;
       const matched = unitId ? units.find(candidate => candidate.product_id === product.id && candidate.unit_id === unitId) : undefined;
       if (unitId && !matched) { errors.push(label + 'Đơn vị không thuộc SKU hoặc đã ngừng dùng.'); return []; }
@@ -64,7 +64,7 @@ export async function previewReceiptImport(db: Kysely<Schema>, input: z.infer<ty
         if (!(error instanceof Problem)) throw error;
         errors.push(label + error.message); return [];
       }
-      return [{ ...line, productId: product.id, sku: product.sku, name: product.name,
+      return [{ ...line, productId: product.id, sku: product.sku, name: product.name, active: product.active,
         unitId, unitName: matched?.name ?? null, factor, isBase: unitId === product.base_unit_id }];
     });
     return { items: errors.length ? [] : items, errors };

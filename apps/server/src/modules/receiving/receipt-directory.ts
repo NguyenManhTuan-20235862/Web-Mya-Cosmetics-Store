@@ -125,6 +125,8 @@ export async function readReceiptWorkspace(db: Kysely<Schema>, actor: Actor, id:
       .select([
         (productLink ? sql<string | null>`case when item.active or ${inactiveLink} then item.sku else null end`
           : sql<null>`null`).as('currentSku'),
+        // Người lập phiếu cần biết hàng đã ngừng bán (ADR 0011), cùng quyền với ô chọn hàng.
+        (hasPermission(actor, 'purchase.create') ? sql<boolean | null>`item.active` : sql<null>`null`).as('productActive'),
         (productLink || canEdit ? sql<string | null>`l.product_id` : sql<null>`null`).as('productId'),
         (amount ? sql<string | null>`l.unit_price_minor::text` : sql<null>`null`).as('unitPriceMinor'),
         (amount ? sql<Discount | null>`l.discount_type` : sql<null>`null`).as('discountType'),

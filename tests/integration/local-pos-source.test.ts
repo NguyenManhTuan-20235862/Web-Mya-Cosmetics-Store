@@ -162,7 +162,11 @@ it('allows exactly one conversion with distinct keys and leaves demand after a r
   expect(await demand(product)).toBe('2');
 
   await db.updateTable('products').set({ active: false }).where('id', '=', product).execute();
-  await expect(confirmLocalBookingPos(db, ctx(), bookingSale(booking.id))).rejects.toMatchObject({ code: 'POS_SKU_NOT_SELLABLE' });
+  // ADR 0011 allows an OPEN booking to continue after stopping its SKU, but
+  // the original insufficient stock still blocks conversion without consuming demand.
+  await expect(confirmLocalBookingPos(db, ctx(), bookingSale(booking.id))).rejects.toMatchObject({ code: 'STOCK_INSUFFICIENT' });
+  expect(await balance(product)).toBe(1);
+  expect(await demand(product)).toBe('2');
   await db.updateTable('products').set({ active: true }).where('id', '=', product).execute();
   const readyProduct = await sku('BOOK-POS-02-RACE', 5);
   const ready = await draftBooking(readyProduct);

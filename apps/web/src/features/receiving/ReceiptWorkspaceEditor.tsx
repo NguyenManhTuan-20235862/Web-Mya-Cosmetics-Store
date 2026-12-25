@@ -19,10 +19,10 @@ import { isReceiptId, isUncertain, receiptApi, ReceiptProblem, receiptMoney, rec
 import './receipt-entry.css';
 
 type Unit = { id: string | null; name: string; factor: number; referencePrice: string | null; onHand: number | null };
-type Picker = { id: string; sku: string; name: string; units: Unit[] };
+type Picker = { id: string; sku: string; name: string; active: boolean; units: Unit[] };
 type Contact = { id: string; name: string; code: string | null };
 type Line = {
-  key: string; productId: string; sku: string; name: string; unitId: string | null; unitName: string | null; factor: number;
+  key: string; productId: string; sku: string; name: string; active: boolean; unitId: string | null; unitName: string | null; factor: number;
   quantity: string; price: string; discountType: Discount; discountValue: string; note: string;
 };
 type EditDraft = ReturnType<typeof initial>;
@@ -63,7 +63,7 @@ function initial(record?: ReceiptDetail, copy = false) {
     discountType: !copy ? record?.discountType ?? 'AMOUNT' as const : 'AMOUNT' as const,
     discountValue: !copy ? record?.discountValue ?? '0' : '0',
     lines: record?.lines.flatMap(line => line.productId ? [{
-      key: line.id, productId: line.productId, sku: line.sku, name: line.name, unitId: line.unitId, unitName: line.unitName,
+      key: line.id, productId: line.productId, sku: line.sku, name: line.name, active: line.productActive !== false, unitId: line.unitId, unitName: line.unitName,
       factor: line.unitFactor, quantity: String(line.quantity), price: !copy ? line.unitPriceMinor ?? '' : '',
       discountType: !copy ? line.discountType ?? 'AMOUNT' as const : 'AMOUNT' as const,
       discountValue: !copy ? line.discountValue ?? '0' : '0', note: !copy ? line.note ?? '' : '',
@@ -71,7 +71,7 @@ function initial(record?: ReceiptDetail, copy = false) {
   };
 }
 function newLine(product: Picker, unit: Unit): Line {
-  return { key: crypto.randomUUID(), productId: product.id, sku: product.sku, name: product.name, unitId: unit.id,
+  return { key: crypto.randomUUID(), productId: product.id, sku: product.sku, name: product.name, active: product.active, unitId: unit.id,
     unitName: unit.name, factor: unit.factor, quantity: '1', price: unit.referencePrice ?? '',
     discountType: 'AMOUNT', discountValue: '0', note: '' };
 }
@@ -132,7 +132,7 @@ function Editor({ access, record, copy, fromList }: { access: ReceiptAccess; rec
     enabled: !!search,
     queryFn: async ({ signal }) => supplierResult(await api.GET('/api/v1/receipt-workspace-products', {
       params: { query: { q: search } }, signal,
-    }), 'Không tải được hàng đang kinh doanh.'),
+    }), 'Không tải được danh sách hàng.'),
   });
   const candidates = useQuery({
     queryKey: ['receipt-workspace-suppliers', access.accountId, supplierQuery, supplierPage],
@@ -219,7 +219,7 @@ function Editor({ access, record, copy, fromList }: { access: ReceiptAccess; rec
       if (index >= 0 && choices[item.row] !== 'overwrite') continue;
       const imported: Line = {
         key: index >= 0 ? lines[index]!.key : crypto.randomUUID(),
-        productId: item.productId, sku: item.sku, name: item.name, unitId: item.unitId,
+        productId: item.productId, sku: item.sku, name: item.name, active: item.active, unitId: item.unitId,
         unitName: item.unitName, factor: item.factor, quantity: String(item.quantity),
         price: item.unitPriceMinor ?? '', discountType: item.discountType, discountValue: item.discountValue, note: item.note,
       };
@@ -301,11 +301,11 @@ function Editor({ access, record, copy, fromList }: { access: ReceiptAccess; rec
         {!!find.trim() && <div className="list-toolbar-popover receipt-entry-results">{pendingLookup || lookup.isPending
           ? <p role="status">Đang tìm hàng…</p> : lookup.isError ? <ReceiptRetry error={lookup.error} onRetry={() => void lookup.refetch()} />
             : <>
-              {lookup.data?.length === 0 && <p>Không tìm thấy hàng đang kinh doanh.</p>}
+              {lookup.data?.length === 0 && <p>Không tìm thấy hàng phù hợp.</p>}
               {lookup.data?.map(item => item.units.map(unit =>
                 <button key={item.id + ':' + unit.id} type="button" onClick={() => pick(item, unit)}
                   disabled={disabled || draft.lines.length >= 100 && !draft.lines.some(line => line.productId === item.id && line.unitId === unit.id)}>
-                  <span><strong>{item.sku} · {item.name}</strong> · {unit.name}</span>
+                  <span><strong>{item.sku} · {item.name}</strong> · {unit.name}{!item.active && <small> · Ngừng kinh doanh</small>}</span>
                   <small>{unit.onHand == null ? '' : ' Tồn ' + unit.onHand + ' · '}
                     {access.admin && unit.referencePrice != null ? 'Giá nhập cuối ' + formatVndDecimal(unit.referencePrice) + ' · ' : ''}
                     Mã nhập Excel: <span className="receipt-import-code">{item.sku}{unit.id ? ':' + unit.id : ''}</span></small>
@@ -318,7 +318,7 @@ function Editor({ access, record, copy, fromList }: { access: ReceiptAccess; rec
             restoreFocus: () => createProductButton.current?.focus() }}
           canManageUnits={access.admin} canSeeSuppliers={access.canSelectSupplier} canSeeSalePrice={access.canEditPrice} canEditPrice={access.canEditPrice}
           onCreated={() => void cache.invalidateQueries({ queryKey: ['receipt-workspace-products'] })}
-          onSingleCreated={product => pick({ ...product, units: [] }, {
+          onSingleCreated={product => pick({ ...product, active: true, units: [] }, {
             id: product.baseUnit?.id ?? null, name: product.baseUnit?.name ?? 'Đơn vị cơ bản', factor: 1, referencePrice: null, onHand: null,
           })} />}
         <ReceiptImport lines={draft.lines} disabled={disabled} onApply={importLines} />
@@ -341,7 +341,7 @@ function Editor({ access, record, copy, fromList }: { access: ReceiptAccess; rec
             <tbody>{draft.lines.map((line, index) => <tr key={line.key} aria-label={'Dòng ' + (index + 1)}>
               <td className="receipt-entry-order">{index + 1}</td>
               <td className="receipt-entry-sku"><span>{line.sku}</span></td>
-              <td className="receipt-entry-name"><strong>{line.name}</strong>
+              <td className="receipt-entry-name"><strong>{line.name}</strong>{!line.active && <small> · Ngừng kinh doanh</small>}
                 <input className="receipt-entry-note" aria-label={'Ghi chú dòng ' + (index + 1)} placeholder="Ghi chú dòng" value={line.note} maxLength={500}
                   onChange={event => changeLine(line.key, { note: event.target.value })} /></td>
               <td className="receipt-entry-unit">{line.unitName ?? 'Đơn vị cơ bản'}</td>

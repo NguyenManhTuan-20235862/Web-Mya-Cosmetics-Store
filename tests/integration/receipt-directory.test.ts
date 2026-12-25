@@ -110,7 +110,7 @@ it('scopes receipts/metadata and stars to the viewer and hides cost and out-of-s
     total: 1, completedTotalMinor: null, items: [{ id: posted, starred: true, totalMinor: null, supplierCode: null, supplierId: null }],
   });
   expect((await get(detail(posted), staff)).json()).toMatchObject({ canEdit: false, canEditNote: true, lines: [{
-    productId: null, name: 'Phấn dưỡng', unitPriceMinor: null, lineTotalMinor: null,
+    productActive: true, productId: null, name: 'Phấn dưỡng', unitPriceMinor: null, lineTotalMinor: null,
   }] });
   expect((await get(detail(draft), staff)).json()).toMatchObject({ canEdit: true, canEditNote: false, canCancel: true, supplier: null, lines: [{ unitPriceMinor: null }] });
   expect((await get(detail(posted), admin)).json()).toMatchObject({ lines: [{ unitPriceMinor: '1000', lineTotalMinor: '2100' }] });

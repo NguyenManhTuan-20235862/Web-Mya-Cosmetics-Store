@@ -207,10 +207,10 @@ it('searches literal SKU/barcode or accent-insensitive titles and restricts pric
   expect((await query(products,reader.cookie)).statusCode).toBe(403);
   const result = await query(products + '?q=sku%20thu',admin.cookie);
   expect(result.statusCode,result.body).toBe(200);
-  expect(result.json()).toMatchObject([{ id: productId, sku: 'S45-A', barcode: '00012345678', units: [
+  expect(result.json()).toMatchObject([{ id: productId, sku: 'S45-A', barcode: '00012345678', active:true, units: [
     { id: baseId, factor: 1, referencePrice: '1.234567', onHand: 9 },
     { id: boxId, factor: 4, referencePrice: '4.938268', onHand: 2 },
-  ] }]);
+  ] }, {sku:'S45-STOP',active:false,units:[{id:null,factor:1,referencePrice:null,onHand:0}]}]);
   const basic = await query(products + '?q=000123',staff.cookie);
   expect(basic.statusCode,basic.body).toBe(200);
   expect(basic.json()).toMatchObject([{ id: productId, units: [{ referencePrice: null }, { referencePrice: null }] }]);

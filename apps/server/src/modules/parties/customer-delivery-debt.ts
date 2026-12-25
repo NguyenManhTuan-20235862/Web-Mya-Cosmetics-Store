@@ -53,7 +53,7 @@ export const deliveryDebtEvents=(customer?:string|RawBuilder<unknown>)=>sql`
 
 type CarrierDebt={invoiceId:string;code:string;shipmentId:string;shipmentCode:string;state:string;
   expectedCodVnd:string;confirmedGrossVnd:string;outstandingVnd:string;carrierDebtVnd:string;verified:boolean};
-export const deliveryDebtSourceQuery=(customer:string|RawBuilder<unknown>|undefined,includeCustomer=false)=>sql<CarrierDebt>`
+export const deliveryDebtSourceQuery=(customer:string|RawBuilder<unknown>|undefined,includeCustomer=false,customerSet?:RawBuilder<unknown>)=>sql<CarrierDebt>`
     select i.id as "invoiceId",i.code,s.id as "shipmentId",s.code as "shipmentCode",s.state,
       (i.total_vnd-i.deposit_vnd-i.prepaid_vnd)::text as "expectedCodVnd",coalesce(cod.received,0)::text as "confirmedGrossVnd",
       (i.cod_vnd-coalesce(cod.received,0))::text as "outstandingVnd",
@@ -113,6 +113,7 @@ export const deliveryDebtSourceQuery=(customer:string|RawBuilder<unknown>|undefi
       ) as valid from delivery_cod_allocations a where a.shipment_id=s.id
     ) cod on true
     where ${customerFilter(sql`i.customer_id`,customer)}
+    ${customerSet?sql`and i.customer_id in (${customerSet})`:sql``}
     ${customer===undefined?sql``:sql`order by i.created_at,i.id`}
   `;
 export async function deliveryDebtSources(db:Kysely<Schema>,customer:string){

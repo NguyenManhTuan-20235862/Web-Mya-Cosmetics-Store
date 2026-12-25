@@ -26,7 +26,7 @@ export type ReceiptPage = {
   people?: { creators: Person[]; receivers: Person[] };
 };
 export type ReceiptLine = {
-  id: string; productId: string | null; currentSku?: string | null; sku: string; name: string; unitId: string | null; unitName: string | null;
+  id: string; productId: string | null; currentSku?: string | null; productActive?: boolean | null; sku: string; name: string; unitId: string | null; unitName: string | null;
   unitFactor: number; quantity: number; unitPriceMinor: string | null; lineTotalMinor: string | null;
   lineDiscountMinor?: string | null; receiptDiscountMinor?: string | null;
   note?: string | null; discountType?: Discount | null; discountValue?: string | null;

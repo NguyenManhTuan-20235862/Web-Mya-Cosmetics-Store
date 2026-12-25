@@ -10874,6 +10874,8 @@ export interface paths {
                                 productId: string;
                                 sku: string;
                                 name: string;
+                                /** @description SKU đang kinh doanh (false vẫn nhập hàng được) */
+                                active: boolean;
                                 /** Format: uuid */
                                 unitId: string | null;
                                 unitName: string | null;
@@ -15646,6 +15648,8 @@ export interface components {
                 discountValue: string | null;
                 /** @description Mã hiện tại, chỉ trả khi có quyền xem SKU đích. */
                 currentSku?: string | null;
+                /** @description SKU đang kinh doanh, chỉ trả khi có quyền lập phiếu nhập. */
+                productActive: boolean | null;
             }[];
         };
         ReceiptDirectoryPage: {
@@ -20886,6 +20890,8 @@ export interface operations {
                         sku: string;
                         name: string;
                         barcode: string | null;
+                        /** @description SKU đang kinh doanh (false vẫn nhập hàng được) */
+                        active: boolean;
                         units: {
                             /** Format: uuid */
                             id: string | null;

@@ -58,8 +58,8 @@ async function acceptedContents(db: Kysely<Schema>, actor: Actor, contents: Draf
 
   const ids = Array.from(new Set(contents.lines.map(row => row.productId)));
   const products = await db.selectFrom('products').select(['id', 'sku', 'name', 'base_unit_id'])
-    .where('id', 'in', ids).where('active', '=', true).orderBy('id').forShare().execute();
-  if (products.length !== ids.length) throw new Problem(422, 'SKU_INVALID', 'Có SKU không tồn tại hoặc đã ngừng kinh doanh.');
+    .where('id', 'in', ids).orderBy('id').forShare().execute();
+  if (products.length !== ids.length) throw new Problem(422, 'SKU_INVALID', 'Có SKU không tồn tại.');
   const units = await db.selectFrom('product_units as pu').innerJoin('units as u', 'u.id', 'pu.unit_id')
     .select(['pu.product_id', 'pu.unit_id', 'pu.factor', 'u.name']).where('pu.product_id', 'in', ids)
     .where('pu.active', '=', true).orderBy('pu.product_id').orderBy('pu.unit_id').forShare('pu').execute();

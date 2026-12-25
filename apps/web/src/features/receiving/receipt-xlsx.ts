@@ -3,7 +3,7 @@ import type { Discount } from './receipt-workspace.js';
 
 export type ReceiptImportRow = { row: number; code: string; quantity: number; unitPriceMinor: string | null;
   discountType: Discount; discountValue: string; note: string };
-export type ReceiptImportItem = ReceiptImportRow & { productId: string; sku: string; name: string;
+export type ReceiptImportItem = ReceiptImportRow & { productId: string; sku: string; name: string; active: boolean;
   unitId: string | null; unitName: string | null; factor: number; isBase: boolean };
 const headers = ['Mã đơn vị hàng', 'Số lượng', 'Đơn giá', 'Loại giảm giá', 'Giá trị giảm giá', 'Ghi chú'];
 const unitCode = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}(?::[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})?$/iu;

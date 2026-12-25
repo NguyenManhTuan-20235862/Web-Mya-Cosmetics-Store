@@ -1,3 +1,4 @@
+import { renderTableExport } from '../../apps/server/src/modules/common-export/table-export.js';
 import { expect, test, type Page } from '@playwright/test';
 
 const path = '/warehouse/receipts';
@@ -68,6 +69,43 @@ test('presses F3 and saves an incomplete draft without replacing an empty price 
   await expect(page.getByRole('region', { name: 'Chi tiết phiếu nhập' })).toBeVisible();
   expect(writes).toHaveLength(1);
   expect(writes[0]).toMatchObject({ supplierId: null, lines: [{ productId: product.id, quantity: 1, unitPriceMinor: null }] });
+});
+
+test('báo hàng đã ngừng kinh doanh ở ô tìm, dòng hàng và phiếu tạm mở lại', async ({ page }) => {
+  await setup(page);
+  const units = [{ id: null, name: 'Đơn vị cơ bản', factor: 1, referencePrice: null, onHand: 0 }];
+  await page.route('**/api/v1/receipt-workspace-products?*', route => route.fulfill({ json: [
+    { ...product, units }, { ...product, id: crypto.randomUUID(), sku: 'MH102', name: 'Kem cũ', active: false, units },
+  ] }));
+  await page.goto(path + '/new');
+  await page.getByRole('searchbox', { name: 'Tìm SKU, tên hoặc mã vạch' }).fill('MH10');
+  await expect(page.getByRole('button', { name: /MH101/ })).not.toContainText('Ngừng kinh doanh');
+  const stopped = page.getByRole('button', { name: /MH102/ });
+  await expect(stopped).toContainText('Ngừng kinh doanh');
+  await stopped.click();
+  await expect(page.getByRole('row', { name: 'Dòng 1' })).toContainText('Ngừng kinh doanh');
+
+  await page.route('**/api/v1/receipt-import/preview', route => route.fulfill({ json: { errors: [], items: [
+    { ...route.request().postDataJSON().lines[0], productId: crypto.randomUUID(), sku: 'MH104', name: 'Son cũ', active: false,
+      unitId: null, unitName: null, factor: 1, isBase: true },
+  ] } }));
+  const book = await renderTableExport('xlsx', ['Mã đơn vị hàng', 'Số lượng', 'Đơn giá', 'Loại giảm giá', 'Giá trị giảm giá', 'Ghi chú'],
+    [['MH104', 1, null, 'VND', 0, null]], 'Nhập hàng', { textColumns: [0, 2, 3, 4, 5] });
+  await page.getByRole('button', { name: 'Nhập dòng từ Excel', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Nhập dòng từ Excel' });
+  await dialog.getByLabel('Tệp Excel (.xlsx)').setInputFiles({ name: 'NhapHang_Mau.xlsx', mimeType: book.type, buffer: book.body });
+  await dialog.getByRole('button', { name: 'Kiểm tra tệp' }).click();
+  await expect(dialog.getByRole('region', { name: 'Xem trước dòng nhập từ Excel' })).toContainText('Ngừng kinh doanh');
+  await dialog.getByRole('button', { name: 'Áp vào bản nháp' }).click();
+  await expect(page.getByRole('row', { name: 'Dòng 2' })).toContainText('Ngừng kinh doanh');
+
+  await page.route('**/api/v1/purchase-receipts/*/workspace', route => route.fulfill({ json: { ...row, lines: [
+    { ...line, productActive: false }, { ...line, id: crypto.randomUUID(), productId: crypto.randomUUID(), sku: 'MH103', productActive: true },
+  ] } }));
+  page.on('dialog', dialog => void dialog.accept());
+  await page.goto(path + '/' + row.id + '/edit');
+  await expect(page.getByRole('row', { name: 'Dòng 1' })).toContainText('Ngừng kinh doanh');
+  await expect(page.getByRole('row', { name: 'Dòng 2' })).not.toContainText('Ngừng kinh doanh');
 });
 
 test('hoàn thành ngay từ màn lập phiếu: lưu tạm trước, mang số tiền trả sang hộp nhập kho', async ({ page }) => {

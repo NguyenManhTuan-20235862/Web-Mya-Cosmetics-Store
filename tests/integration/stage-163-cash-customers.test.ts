@@ -175,6 +175,13 @@ it('broad grouped debt range and export match every scalar proof, distinguish in
   expect(result.rows.find(r=>r.code==='CC-POS')?.grouped).toBe('22000');
   expect(result.rows.find(r=>r.code==='CC-NEG')?.grouped).toBe('-100000');
   expect(result.rows.find(r=>r.code==='CC-UNKNOWN')?.grouped).toBe('0');
+  // The unbalanced invoice has a raw ledger sum in this range, but must
+  // still be excluded by the candidate-restricted proof.
+  const positiveRange=await search({debtMinVnd:'10000',pageSize:100});
+  const positiveIds=result.rows.filter(row=>row.scalar!==null&&BigInt(row.scalar)>=10000n).map(row=>row.id);
+  expect(positiveRange.total).toBe(positiveIds.length);
+  expect(itemIds(positiveRange).sort()).toEqual(positiveIds.sort());
+  expect(itemIds(positiveRange)).not.toContain(broken);
   const filters={debtMinVnd:'0',debtMaxVnd:'20'};
   const expected=result.rows.filter(row=>row.scalar!==null&&BigInt(row.scalar)>=0n&&BigInt(row.scalar)<=20n);
   const page=await search({...filters,pageSize:10,page:20});

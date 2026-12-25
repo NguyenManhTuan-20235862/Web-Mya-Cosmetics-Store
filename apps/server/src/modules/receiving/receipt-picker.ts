@@ -21,8 +21,8 @@ function unitPrice(base: string | null, factor: number) {
 export async function listReceiptWorkspaceProducts(db: Kysely<Schema>, q: string, admin: boolean) {
   return db.transaction().setIsolationLevel('repeatable read').execute(async trx => {
     const warehouse = await trx.selectFrom('warehouses').select('id').where('active', '=', true).executeTakeFirst();
-    const products = await trx.selectFrom('products as p').select(['p.id','p.sku','p.name','p.barcode','p.base_unit_id'])
-      .where('p.active', '=', true)
+    const products = await trx.selectFrom('products as p').select(['p.id','p.sku','p.name','p.barcode','p.base_unit_id','p.active'])
+      // ADR 0011: stopped SKUs remain receivable; expose state for a warning.
       .$if(Boolean(q), query => query.where(eb => eb.or([
         sql<boolean>`strpos(lower(p.sku),lower(${q})) > 0`,
         sql<boolean>`strpos(${folded(sql`p.name`)},${folded(sql`${q}::text`)}) > 0`,

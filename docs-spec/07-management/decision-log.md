@@ -738,3 +738,12 @@ Chủ dự án chốt kế hoạch chặng 165. Chi tiết: [ADR 0022](../../doc
 | DEC-165-003 | COD, hãng nợ, hoàn tiền, hủy hóa đơn giao, phân phụ trách, sửa người bán, thiết lập/tổng quan, xuất file và Sổ quỹ vẫn chỉ Admin |
 | DEC-165-004 | Thêm khách nhanh dùng form/API hiện có, cần customer.create, giữ giỏ và chống lưu lặp |
 | DEC-165-005 | Không hóa đơn điện tử |
+
+## Tiêu chí hoãn sau lần khách dùng thử đầu — 25/12/2026
+
+Chủ dự án duyệt khi review PR 89 (chặng 166). Lý do từng dòng: [bàn giao chặng 166](../../docs/progress/stage-166-handoff.md).
+
+| Mã | Nội dung |
+| --- | --- |
+| DEC-166-001 | Hoãn 18 tiêu chí: PRD-AC-11, 15; AC-PRICE-08, 10; SUP-AC04; AC-IMP2-29; AC-IMP-25; RET-AC29; AC-IC-078; EC-IC-032; HH44; CUS-AC029; AC-BOOK-24, 27, 35, 37, 41, 43 |
+| DEC-166-002 | Riêng AC-BOOK-43: Đổi khách trên phiếu đặt từng được giữ ở DEC-PND-007, nay hoãn cùng đợt; các mục khác của DEC-PND-007 không đổi |

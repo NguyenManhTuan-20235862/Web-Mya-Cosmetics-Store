@@ -54,8 +54,14 @@ export async function editBooking(db: Kysely<Schema>, actorId: string, id: strin
     const changedRule=(a:{kind:string;value:string},b:{kind:string;value:string}|undefined)=>a.kind!==(b?.kind??'AMOUNT')||a.value!==(b?.value??'0');
     const rulesChanged=Boolean(input.documentDiscount&&changedRule(input.documentDiscount,booking.pricing_snapshot?.documentDiscount))
       ||input.lines.some(line=>line.discount&&changedRule(line.discount,booking.pricing_snapshot?.lines.find(row=>row.lineId===line.productId)?.discount));
-    if ((changes.length||priceChanged||rulesChanged) && availableDepositAmount(await bookingDeposits(trx,id))>0n) {
-      throw new Problem(409,'BOOKING_HAS_DEPOSIT','Hoàn tiền cọc trước khi sửa số lượng hoặc giảm giá của phiếu.');
+    if (changes.length||priceChanged||rulesChanged) {
+      const held=availableDepositAmount(await bookingDeposits(trx,id));
+      if (held>0n && (!access.admin||BigInt(pricing.payableVnd)<held)) {
+        throw new Problem(409,'BOOKING_HAS_DEPOSIT','Hoàn tiền cọc trước khi sửa số lượng hoặc giảm giá của phiếu.');
+      }
+      // Admin may edit a still-open booking above its posted deposit. The
+      // booking row lock also serializes deposit receipts/refunds, so the
+      // already-held amount cannot change before the new price is saved.
     }
     for (const line of changes) {
       const quantity = quantities.get(line.product_id)!;

@@ -58,3 +58,13 @@ node --import tsx ../../tests/performance/stage164.mts --group=supported-load
 ```
 
 Bài thử warm-up một checkout, lặp các wave report 30 ngày + CSV 50k và assert mã HTTP/số dòng, ghi p95 đúng 30 checkout bắt đầu khi tất cả ba request còn active. Đọc kết luận dưới 1s từ số đo thực, không chỉ từ status HTTP.
+
+### Stage 166 debt and receivable measurements
+
+Run on the same fixture with 30 samples and compare complete response hashes:
+
+    node --import tsx ../../tests/performance/stage164.mts --group=debt-diagnose
+    node --import tsx ../../tests/performance/stage164.mts --case="invoice receivable total|customer debt range" --out=after.json --compare=before.json
+    node --import tsx ../../tests/performance/stage164.mts --group=debt-proof
+
+The optional --profile-receivable flag is for untimed diagnosis only (query timing and row counts, without parameters). Never treat a profile or EXPLAIN as HTTP p95.
