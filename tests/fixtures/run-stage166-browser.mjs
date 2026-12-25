@@ -266,4 +266,3 @@ finally{
  writeFileSync(resultFile,JSON.stringify({start,results,pdfs,manual,end,reportBefore},null,2));await browser.close();
 }
 if(results.length!==12||results.some(r=>r.status!=='Đạt')||pdfs.length!==4||pdfs.some(p=>p.status!=='Đạt')||manual.some(x=>x.status!=='Đạt'))process.exitCode=1;
-

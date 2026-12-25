@@ -84,4 +84,3 @@ try{
  });
 }finally{await browser.close();}
 if(results.some(r=>r.status!=='Đạt')||results.length!==3)process.exitCode=1;
-
