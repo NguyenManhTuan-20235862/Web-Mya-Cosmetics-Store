@@ -1,4 +1,5 @@
 import {useState} from 'react';
+import * as Dialog from '@radix-ui/react-dialog';
 import {useMutation,useQueryClient} from '@tanstack/react-query';
 import {useCashbookRequest} from './cashbook-request.js';
 import {api,type paths} from '@mya/api-client';
@@ -12,12 +13,27 @@ export function CashCategories({items}:{items:CashCategory[]}){
   :await api.POST('/api/v1/cashbook/categories',{body:{requestId,name,direction,accounted}});
   if(!r.data)throw Error(r.error?.detail??'Không lưu được loại thu chi.');
  },onSuccess:async()=>{request.finish();setName('');await qc.invalidateQueries({queryKey:['cashbook']});}});
- return <details className="cash-tool cash-categories"><summary className="button secondary">Quản lý loại thu chi</summary><form className="work-form" onSubmit={e=>{e.preventDefault();change.mutate(null);}}>
- <div className="work-fields"><label className="field">Tên loại tùy chỉnh<input value={name} required maxLength={100} onChange={e=>setName(e.target.value)}/></label>
- <label className="field">Chiều<select value={direction} onChange={e=>setDirection(e.target.value as typeof direction)}><option value="receipt">Thu</option><option value="expense">Chi</option></select></label></div>
- <label className="work-choice"><input type="checkbox" checked={accounted} onChange={e=>setAccounted(e.target.checked)}/> Hạch toán mặc định (chưa mở báo cáo KQKD)</label>
- <div><button type="submit" className="button secondary" disabled={change.isPending||!name.trim()}>Thêm loại</button></div></form>
- {change.error&&<p role="alert">{change.error.message}</p>}
- <ul>{items.filter(c=>c.manual&&!c.system).map(c=><li key={c.id}>{c.name} · {c.active?'Hoạt động':'Ngừng sử dụng'} {c.active&&<button className="button secondary" disabled={change.isPending} type="button" onClick={()=>{if(window.confirm('Ngừng sử dụng '+c.name+'? Lịch sử vẫn giữ nguyên.'))change.mutate(c.id);}}>Ngừng sử dụng</button>}</li>)}</ul>
- </details>;
+ const rows=items.filter(c=>c.manual&&!c.system);
+ return <Dialog.Root onOpenChange={open=>{if(open)change.reset();}}>
+  <Dialog.Trigger asChild><button type="button" className="button secondary">Quản lý loại thu chi</button></Dialog.Trigger>
+  <Dialog.Portal><Dialog.Overlay className="dialog-overlay" /><Dialog.Content className="dialog-content dialog-wide">
+   <Dialog.Title>Loại thu chi tự tạo</Dialog.Title>
+   <Dialog.Description>Ngừng sử dụng một loại không làm đổi các phiếu đã ghi.</Dialog.Description>
+   <form className="work-form" onSubmit={e=>{e.preventDefault();change.mutate(null);}}>
+    <div className="work-fields"><label className="field">Tên loại tùy chỉnh<input value={name} required maxLength={100} onChange={e=>setName(e.target.value)}/></label>
+     <label className="field">Chiều<select value={direction} onChange={e=>setDirection(e.target.value as typeof direction)}><option value="receipt">Thu</option><option value="expense">Chi</option></select></label></div>
+    <label className="work-choice"><input type="checkbox" checked={accounted} onChange={e=>setAccounted(e.target.checked)}/> Tính vào kết quả kinh doanh</label>
+    <p className="work-hint">Lựa chọn này được lưu sẵn; báo cáo kết quả kinh doanh chưa mở.</p>
+    <div><button type="submit" className="button" disabled={change.isPending||!name.trim()}>Thêm loại</button></div>
+   </form>
+   {change.error&&<p role="alert" className="status-error">{change.error.message}</p>}
+   {rows.length?<div className="work-inset" role="region" tabIndex={0} aria-label="Bảng loại thu chi tự tạo"><table className="work-table" data-cards>
+    <thead><tr><th scope="col">Tên loại</th><th scope="col">Chiều</th><th scope="col">Kết quả kinh doanh</th><th scope="col">Trạng thái</th><th scope="col"><span className="sr-only">Thao tác</span></th></tr></thead>
+    <tbody>{rows.map(c=><tr key={c.id}><th scope="row">{c.name}</th><td data-label="Chiều">{c.direction==='receipt'?'Thu':'Chi'}</td><td data-label="Kết quả kinh doanh">{c.accounted?'Có tính':'Không tính'}</td>
+     <td data-label="Trạng thái"><span className="work-badge" data-tone={c.active?'success':undefined}>{c.active?'Hoạt động':'Ngừng sử dụng'}</span></td>
+     <td>{c.active&&<button className="button secondary" disabled={change.isPending} type="button" aria-label={'Ngừng sử dụng '+c.name} onClick={()=>{if(window.confirm('Ngừng sử dụng '+c.name+'? Lịch sử vẫn giữ nguyên.'))change.mutate(c.id);}}>Ngừng sử dụng</button>}</td></tr>)}</tbody>
+   </table></div>:<p>Chưa có loại tự tạo.</p>}
+   <div className="dialog-foot"><Dialog.Close asChild><button type="button" className="button secondary">Đóng</button></Dialog.Close></div>
+  </Dialog.Content></Dialog.Portal>
+ </Dialog.Root>;
 }

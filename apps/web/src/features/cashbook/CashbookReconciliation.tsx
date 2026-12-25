@@ -16,13 +16,13 @@ export function CashbookReconciliation() {
     {report.data&&<div role="status">
       <p>{report.data.ok?'Không thấy lệch trong các kiểm tra dưới đây.':'Phát hiện khoản cần đối chiếu.'}</p>
       <ul><li>Chuyển quỹ thiếu hoặc lệch vế: {report.data.checks.brokenTransfers}</li>
-        <li>Bút toán đảo lệch nguồn: {report.data.checks.brokenReversals}</li>
+        <li>Phiếu hủy không khớp phiếu gốc: {report.data.checks.brokenReversals}</li>
         <li>Tiền cọc hoặc phân bổ không khớp: {report.data.checks.brokenDeposits}</li>
         <li>Hóa đơn có cọc lệch số thực thu: {report.data.checks.brokenInvoices}</li>
         <li>Trả hàng bán lệch tiền hoặc công nợ: {report.data.checks.brokenSalesReturns}</li>
         <li>Quỹ ngừng còn số dư: {report.data.checks.inactiveNonzero}</li></ul>
       <p>Cọc còn giữ ở phiếu đã hủy: {formatVnd(report.data.retainedDepositVnd)}.</p>
-      <p>Kết quả không xác minh số dư ngân hàng và không tạo bút toán.</p>
+      <p>Kết quả không xác minh số dư ngân hàng và không ghi thêm phiếu nào.</p>
     </div>}
   </section>;
 }

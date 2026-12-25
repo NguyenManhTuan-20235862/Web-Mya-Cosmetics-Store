@@ -81,7 +81,7 @@ export function CashbookDirectory() {
         {voucher.note && <div><dt>Diễn giải</dt><dd>{voucher.note}</dd></div>}
       </dl>
       {!voucher.hasAccountSnapshot && <p className="work-hint">Tên quỹ trên chứng từ cũ được đối chiếu theo danh mục hiện tại.</p>}
-      {voucher.cancelled && <p>Đã hủy qua bút toán đảo.</p>}
+      {voucher.cancelled && <p>Đã hủy bằng một phiếu ngược lại; phiếu gốc được giữ.</p>}
       <PrintSnapshotLinks kind={BigInt(voucher.amountVnd)>0n?'CASH_RECEIPT':'CASH_PAYMENT'} id={voucher.id} />
       {!voucher.cancelled && ['MANUAL','TRANSFER','SUPPLIER_REFUND','CUSTOMER_DEBT_RECEIPT'].includes(voucher.sourceKind) && <CashbookVoidForm key={voucher.id} id={voucher.sourceKind==='TRANSFER'?voucher.sourceId:voucher.id} transfer={voucher.sourceKind==='TRANSFER'} />}
     </>}

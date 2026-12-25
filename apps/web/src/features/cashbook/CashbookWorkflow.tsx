@@ -1,6 +1,8 @@
 import { Link } from 'react-router';
 import { useMutation,useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useId,useState } from 'react';
+import * as Dialog from '@radix-ui/react-dialog';
+import { DiscardNotice,useDraftDismiss } from '../attributes/catalog-form.js';
 import type {CashCategory} from './CashCategories.js';
 import { api } from '@mya/api-client';
 import { MoneyInput } from '../../app/MoneyInput.js';
@@ -13,6 +15,18 @@ export function CashbookMovementForm({funds,categories}:{funds:Fund[];categories
   const [categoryId,setCategory]=useState('');
   const [from,setFrom]=useState(''),[to,setTo]=useState(''),[amount,setAmount]=useState(''),[note,setNote]=useState('');
   const [person,setPerson]=useState(''),[confirmed,setConfirmed]=useState(false),[saved,setSaved]=useState('');
+  const [open,setOpen]=useState(false);
+  const dismiss=useDraftDismiss();
+  const hint=useId();
+  const transfer=kind==='transfer';
+  const toFund=to===from?'':to;
+  const dirty=!!(categoryId||from||to||amount||note||person);
+  const missing=[!transfer&&!categoryId&&'loại thu chi',!from&&(transfer?'quỹ chuyển đi':'quỹ'),transfer&&!toFund&&'quỹ nhận',!transfer&&!person.trim()&&'người nộp/nhận',
+    !/^[1-9]\d*$/u.test(amount)&&'số tiền',!note.trim()&&'diễn giải',!confirmed&&'ô xác nhận'].filter(Boolean);
+  function close() {
+    dismiss.reset();setOpen(false);
+    setKind('receipt');setCategory('');setFrom('');setTo('');setAmount('');setNote('');setPerson('');setConfirmed(false);
+  }
   const mutation=useMutation({mutationFn:async()=>{
     const body={amountVnd:amount,note,confirmed:true as const};
     const requestId=request.issue({kind,from,to,amount,note,person,categoryId});
@@ -22,33 +36,48 @@ export function CashbookMovementForm({funds,categories}:{funds:Fund[];categories
     if(!reply.data)throw new Error(reply.error?.detail??'Không ghi được phiếu.');
     return 'entries' in reply.data?reply.data.entries.map(e=>e.code).join(', '):reply.data.code;
   },onSuccess:async result=>{
-    request.finish();setSaved('Đã ghi '+result);setAmount('');setNote('');setPerson('');setConfirmed(false);
+    request.finish();setSaved('Đã ghi '+result);close();
     await cache.invalidateQueries({queryKey:['cashbook']});
   }});
   if(!funds.length)return <p className="cash-tools-empty">Chưa có quỹ đang hoạt động. <Link className="text-link" to="/settings/cashbook">Thiết lập quỹ</Link> trước khi ghi phiếu.</p>;
-  return <details className="cash-tool"><summary className="button">Ghi thu, chi hoặc chuyển quỹ</summary>
-    <form className="work-form" onSubmit={e=>{e.preventDefault();if(confirmed&&!mutation.isPending){setSaved('');mutation.mutate();}}}>
-      <fieldset disabled={mutation.isPending}><div className="work-fields">
-        <label className="field">Thao tác <select value={kind} onChange={e=>{setKind(e.target.value as typeof kind);setCategory('');setConfirmed(false);}}>
-          <option value="receipt">Phiếu thu</option><option value="expense">Phiếu chi</option><option value="transfer">Chuyển quỹ</option>
-        </select></label>
-        {kind!=='transfer'&&<label className="field">Loại thu chi<select required value={categoryId} onChange={e=>{setCategory(e.target.value);setConfirmed(false);}}><option value="">Chọn loại</option>{categories.filter(c=>c.active&&c.manual&&c.direction===kind).map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>}
-        <label className="field">{kind==='transfer'?'Quỹ chuyển đi':'Quỹ'}
-          <select required value={from} onChange={e=>{setFrom(e.target.value);setConfirmed(false);}}>
-            <option value="">Chọn quỹ</option>{funds.map(f=><option key={f.id} value={f.id}>{f.name}</option>)}
+  return <Dialog.Root open={open} onOpenChange={next=>{
+    if(mutation.isPending)return;
+    if(next){setSaved('');mutation.reset();setOpen(true);}else dismiss.request(dirty,close);
+  }}>
+    <Dialog.Trigger asChild><button type="button" className="button">Ghi thu, chi hoặc chuyển quỹ</button></Dialog.Trigger>
+    {saved&&<p role="status">{saved}</p>}
+    <Dialog.Portal><Dialog.Overlay className="dialog-overlay" /><Dialog.Content className="dialog-content dialog-wide">
+      <Dialog.Title>Ghi thu, chi hoặc chuyển quỹ</Dialog.Title>
+      <Dialog.Description>Chỉ ghi khoản tiền đã thực sự thu, chi hoặc chuyển.</Dialog.Description>
+      <form className="work-form" aria-busy={mutation.isPending} onSubmit={e=>{e.preventDefault();if(!missing.length&&!mutation.isPending&&!dismiss.confirming)mutation.mutate();}}>
+        <fieldset disabled={mutation.isPending||dismiss.confirming}><div className="work-fields">
+          <label className="field">Thao tác <select value={kind} onChange={e=>{setKind(e.target.value as typeof kind);setCategory('');setConfirmed(false);}}>
+            <option value="receipt">Phiếu thu</option><option value="expense">Phiếu chi</option><option value="transfer">Chuyển quỹ</option>
           </select></label>
-        {kind==='transfer'?<label className="field">Quỹ nhận <select required value={to===from?'':to} onChange={e=>{setTo(e.target.value);setConfirmed(false);}}>
-          <option value="">Chọn quỹ nhận</option>{funds.filter(f=>f.id!==from).map(f=><option key={f.id} value={f.id}>{f.name}</option>)}
-        </select></label>:<label className="field">Người nộp/nhận<input required maxLength={150} value={person}
-          onChange={e=>{setPerson(e.target.value);setConfirmed(false);}}/></label>}
-        <label className="field">Số tiền (₫)<MoneyInput pattern="[1-9][0-9.]*" required value={amount}
-          onValueChange={v=>{setAmount(v);setConfirmed(false);}}/></label>
-        <label className="field work-wide">Diễn giải<textarea required maxLength={500} value={note} onChange={e=>{setNote(e.target.value);setConfirmed(false);}}/></label></div>
-        <label className="work-choice"><input type="checkbox" checked={confirmed} onChange={e=>setConfirmed(e.target.checked)}/> Xác nhận khoản tiền đã thực hiện</label>
-        <div><button type="submit" className="button" disabled={!confirmed}>Ghi phiếu</button></div>
-      </fieldset>
-      {saved&&<p role="status">{saved}</p>}{mutation.error&&<p role="alert">{mutation.error.message}</p>}
-    </form></details>;
+          {!transfer&&<label className="field">Loại thu chi<select required value={categoryId} onChange={e=>{setCategory(e.target.value);setConfirmed(false);}}><option value="">Chọn loại</option>{categories.filter(c=>c.active&&c.manual&&c.direction===kind).map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>}
+          <label className="field">{transfer?'Quỹ chuyển đi':'Quỹ'}
+            <select required value={from} onChange={e=>{setFrom(e.target.value);setConfirmed(false);}}>
+              <option value="">Chọn quỹ</option>{funds.map(f=><option key={f.id} value={f.id}>{f.name}</option>)}
+            </select></label>
+          {transfer?<label className="field">Quỹ nhận <select required value={toFund} onChange={e=>{setTo(e.target.value);setConfirmed(false);}}>
+            <option value="">Chọn quỹ nhận</option>{funds.filter(f=>f.id!==from).map(f=><option key={f.id} value={f.id}>{f.name}</option>)}
+          </select></label>:<label className="field">Người nộp/nhận<input required maxLength={150} value={person}
+            onChange={e=>{setPerson(e.target.value);setConfirmed(false);}}/></label>}
+          <label className="field">Số tiền (₫)<MoneyInput pattern="[1-9][0-9.]*" required value={amount}
+            onValueChange={v=>{setAmount(v);setConfirmed(false);}}/></label>
+          <label className="field work-wide">Diễn giải<textarea required maxLength={500} value={note} onChange={e=>{setNote(e.target.value);setConfirmed(false);}}/></label></div>
+          <label className="work-choice"><input type="checkbox" checked={confirmed} onChange={e=>setConfirmed(e.target.checked)}/> Xác nhận khoản tiền đã thực hiện</label>
+        </fieldset>
+        <div className="dialog-foot">
+          {mutation.error&&<p role="alert" className="status-error">{mutation.error.message}</p>}
+          <p className="work-hint dialog-foot-note" id={hint}>{missing.length>0&&'Còn thiếu: '+missing.join(', ')+'.'}</p>
+          <Dialog.Close asChild><button type="button" className="button secondary" disabled={mutation.isPending}>Bỏ qua</button></Dialog.Close>
+          <button type="submit" className="button" aria-describedby={hint} disabled={!!missing.length||mutation.isPending}>{mutation.isPending?'Đang ghi…':'Ghi phiếu'}</button>
+        </div>
+      </form>
+      {dismiss.confirming&&<DiscardNotice onKeep={dismiss.keep} onDiscard={close} />}
+    </Dialog.Content></Dialog.Portal>
+  </Dialog.Root>;
 }
 
 export function CashbookVoidForm({id,transfer}:{id:string;transfer:boolean}) {
@@ -64,8 +93,8 @@ export function CashbookVoidForm({id,transfer}:{id:string;transfer:boolean}) {
     <form className="work-form" onSubmit={e=>{e.preventDefault();if(confirmed&&!mutation.isPending)mutation.mutate();}}>
       <fieldset disabled={mutation.isPending}>
         <label className="field">Lý do hủy <textarea required maxLength={500} value={reason} onChange={e=>{setReason(e.target.value);setConfirmed(false);}}/></label>
-        <label className="work-choice"><input type="checkbox" checked={confirmed} onChange={e=>setConfirmed(e.target.checked)}/> Xác nhận tạo bút toán đảo, giữ nguyên phiếu gốc</label>
-        <div><button type="submit" className="button secondary cash-void-submit" disabled={!confirmed}>Xác nhận hủy</button></div>
+        <label className="work-choice"><input type="checkbox" checked={confirmed} onChange={e=>setConfirmed(e.target.checked)}/> Xác nhận hủy bằng một phiếu ngược lại, giữ nguyên phiếu gốc</label>
+        <div><button type="submit" className="button danger" disabled={!confirmed||!reason.trim()}>Xác nhận hủy</button></div>
       </fieldset>
       {mutation.error&&<p role="alert">{mutation.error.message}</p>}
     </form></details>;
