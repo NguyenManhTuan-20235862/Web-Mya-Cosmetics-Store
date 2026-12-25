@@ -53,7 +53,7 @@ test('SGO002–007, 009–010 Admin opens settings, searches and returns from un
   await expect(results.getByRole('link', { name: 'Đơn vị tính' })).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL(/\/goods\/units$/);
-  await page.getByRole('link', { name: 'Quay lại Thiết lập hàng hóa' }).click();
+  await page.getByRole('navigation', { name: 'Thiết lập', exact: true }).getByRole('link', { name: 'Thiết lập hàng hóa' }).click();
   await expect(heading).toBeVisible();
 });
 
@@ -65,7 +65,7 @@ test('SGO004–006 compact navigation and scroll tracking', async ({ page }) => 
   await page.getByLabel('Tìm thiết lập hàng hóa').fill('thuoc tinh');
   await page.getByRole('navigation', { name: 'Kết quả tìm kiếm' }).getByRole('link', { name: 'Thuộc tính' }).click();
   await expect(page).toHaveURL(/\/goods\/attributes$/);
-  await page.getByRole('link', { name: 'Quay lại Thiết lập hàng hóa' }).click();
+  await page.getByRole('navigation', { name: 'Thiết lập', exact: true }).getByRole('link', { name: 'Thiết lập hàng hóa' }).click();
   await expect(page.getByLabel('Tìm thiết lập hàng hóa')).toBeVisible();
   expect(await page.locator('html').evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
   await page.setViewportSize({ width: 1200, height: 420 });

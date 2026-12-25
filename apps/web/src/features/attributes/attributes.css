@@ -1,7 +1,3 @@
-.goods-settings-links { display: flex; gap: var(--mya-space-4); overflow-x: auto; scrollbar-width: none; border-block-end: 1px solid var(--mya-color-border); }
-.goods-settings-links a { flex: none; display: flex; align-items: center; min-block-size: 2.5rem; outline-offset: -3px; color: var(--mya-color-text-muted); font-weight: 600; }
-.goods-settings-links a:hover { color: var(--mya-color-text); }
-.goods-settings-links [aria-current="page"] { color: var(--mya-color-primary); box-shadow: inset 0 -2px var(--mya-color-primary); }
 
 .attribute-search {
   max-inline-size: 24rem;

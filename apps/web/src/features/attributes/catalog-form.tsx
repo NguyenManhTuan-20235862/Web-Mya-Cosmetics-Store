@@ -36,11 +36,11 @@ export function useSubmitOnce() {
 export function DiscardNotice({ onKeep, onDiscard }: { onKeep: () => void; onDiscard: () => void }) {
   const keep = useRef<HTMLButtonElement>(null);
   useEffect(() => { keep.current?.focus(); }, []);
-  return <div className="card">
+  return <div className="card discard-notice">
     <p role="alert">Bạn có thay đổi chưa lưu. Bỏ thay đổi này?</p>
     <div className="actions">
       <button ref={keep} type="button" className="button secondary" onClick={onKeep}>Tiếp tục chỉnh</button>
-      <button type="button" className="button" onClick={onDiscard}>Bỏ thay đổi</button>
+      <button type="button" className="button danger" onClick={onDiscard}>Bỏ thay đổi</button>
     </div>
   </div>;
 }

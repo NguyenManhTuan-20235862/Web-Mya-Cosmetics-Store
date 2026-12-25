@@ -2,8 +2,9 @@ import { useId, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import * as Dialog from '@radix-ui/react-dialog';
 import { catalogNameKey, DiscardNotice, normalizeCatalogName, useDraftDismiss, useSubmitOnce, validCatalogName } from '../attributes/catalog-form.js';
-import { GoodsSettingsNav } from '../attributes/GoodsSettingsNav.js';
+import { SettingsSidebar } from '../attributes/SettingsSidebar.js';
 import { deleteUnit, listUnits, saveUnit, unitsKey, type Unit } from './unit-catalog.js';
+import '../attributes/goods-settings.css';
 import './units.css';
 
 type Action = { type: 'create' } | { type: 'rename' | 'delete'; unit: Unit };
@@ -50,7 +51,7 @@ export function UnitsSettings() {
   const duplicate = !deleting && !!normalized && units.data?.some(unit =>
     unit.id !== (action?.type === 'rename' ? action.unit.id : '') && catalogNameKey(unit.name) === catalogNameKey(normalized));
   return (
-    <section className="units-page">
+    <div className="goods-settings-layout"><SettingsSidebar label="Thiết lập" /><article className="units-page">
       <header className="page-heading units-heading">
         <div>
           <p>Thiết lập / Hàng hóa</p>
@@ -59,7 +60,6 @@ export function UnitsSettings() {
         <button className="button" type="button" ref={createButton} aria-haspopup="dialog"
           onClick={event => open({ type: 'create' }, event.currentTarget)}>Tạo đơn vị tính</button>
       </header>
-      <GoodsSettingsNav />
       {notice && <p role="status">{notice}</p>}
       {units.isPending && <p role="status">Đang tải đơn vị tính…</p>}
       {units.isError && (
@@ -116,9 +116,9 @@ export function UnitsSettings() {
                     </label>}
                     {duplicate && <p className="status-error" role="alert">Tên đơn vị tính đã tồn tại</p>}
                     {change.isError && <p id={errorId} className="status-error" role="alert">{change.error.message}</p>}
-                    <div className="actions">
+                    <div className="dialog-foot">
                       <Dialog.Close asChild><button className="button secondary" type="button">Bỏ qua</button></Dialog.Close>
-                      <button className="button" type="submit" disabled={!deleting && (!validCatalogName(normalized) || !!duplicate)}>
+                      <button className={'button' + (deleting ? ' danger' : '')} type="submit" disabled={!deleting && (!validCatalogName(normalized) || !!duplicate)}>
                         {change.isPending ? 'Đang xử lý…' : deleting ? 'Xóa đơn vị tính' : 'Lưu'}
                       </button>
                     </div>
@@ -130,6 +130,6 @@ export function UnitsSettings() {
           </Dialog.Content>
         </Dialog.Portal>
       </Dialog.Root>
-    </section>
+    </article></div>
   );
 }

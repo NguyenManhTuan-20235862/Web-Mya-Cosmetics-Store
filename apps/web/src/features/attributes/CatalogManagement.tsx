@@ -4,8 +4,9 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { api, type components } from '@mya/api-client';
 import { useSettings } from '../products/ProductInfoFields.js';
 import { catalogSettingsPages, type CatalogKind } from './catalog-settings-pages.js';
-import { GoodsSettingsNav } from './GoodsSettingsNav.js';
+import { SettingsSidebar } from './SettingsSidebar.js';
 import { catalogNameKey, DiscardNotice, normalizeCatalogName, useDraftDismiss, useSubmitOnce, validCatalogName } from './catalog-form.js';
+import './goods-settings.css';
 import '../units/units.css';
 import './catalog-management.css';
 
@@ -95,7 +96,7 @@ function OrderEditor({ items, pending, error, onSave, onDirtyChange }: {
         setOverride(undefined); setAnnouncement('Đã khôi phục thứ tự ban đầu.'); onDirtyChange(false);
       }}>Khôi phục thứ tự ban đầu</button>}
       {error && <p role="alert" className="status-error">{error}</p>}
-      <div className="actions">
+      <div className="dialog-foot">
         <Dialog.Close asChild><button type="button" className="button secondary">Bỏ qua</button></Dialog.Close>
         <button className="button" type="submit" disabled={!dirty}>Lưu thứ tự</button>
       </div>
@@ -188,7 +189,7 @@ export function CatalogManagement({ kind }: { kind: CatalogKind }) {
 
   const title = action?.type === 'order' ? 'Đổi thứ tự hiển thị nhóm hàng' :
     (action?.type === 'edit' ? 'Sửa ' : action?.type === 'delete' ? 'Xóa ' : 'Tạo ') + label;
-  return <section className="units-page catalog-management">
+  return <div className="goods-settings-layout"><SettingsSidebar label="Thiết lập" /><article className="units-page catalog-management">
     <header className="page-heading units-heading">
       <div><p>Thiết lập / Hàng hóa</p><h1>{page.name}</h1></div>
       <div className="units-actions">
@@ -198,7 +199,6 @@ export function CatalogManagement({ kind }: { kind: CatalogKind }) {
           onClick={event => open({ type: 'create' }, event.currentTarget)}>Tạo {label}</button>
       </div>
     </header>
-    <GoodsSettingsNav />
     <label className="field attribute-search">Tìm {label}
       <input type="search" value={search} onChange={event => setSearch(event.target.value)} />
     </label>
@@ -218,7 +218,7 @@ export function CatalogManagement({ kind }: { kind: CatalogKind }) {
           const referenced = (item.skuCount ?? 0) > 0 || hasChildren;
           const isExpanded = !collapsed.has(item.id);
           return <tr key={item.id}>
-            <th scope="row"><div className="catalog-entry-name" style={{ paddingInlineStart: Math.min(depth, 6) + 'rem' }}>
+            <th scope="row"><div className="catalog-entry-name" style={{ paddingInlineStart: Math.min(depth, 6) * 1.5 + 'rem' }}>
               {category && hasChildren && !q && <button type="button" className="button secondary catalog-branch-button"
                 aria-label={(isExpanded ? 'Thu gọn ' : 'Mở rộng ') + item.name} aria-expanded={isExpanded}
                 onClick={() => setCollapsed(previous => {
@@ -226,6 +226,7 @@ export function CatalogManagement({ kind }: { kind: CatalogKind }) {
                   if (next.has(item.id)) next.delete(item.id); else next.add(item.id);
                   return next;
                 })}>{isExpanded ? '−' : '+'}</button>}
+              {category && !hasChildren && !q && <span className="catalog-branch-gap" aria-hidden="true" />}
               <span>{item.name}</span>
             </div></th>
             <td className="numeric">{(item.skuCount ?? 0).toLocaleString('vi-VN')}</td>
@@ -269,9 +270,9 @@ export function CatalogManagement({ kind }: { kind: CatalogKind }) {
                 </>}
                 {duplicate && <p className="status-error" role="alert">Tên đã tồn tại</p>}
                 {mutation.error && <p className="status-error" role="alert">{mutation.error.message}</p>}
-                <div className="actions">
+                <div className="dialog-foot">
                   <Dialog.Close asChild><button ref={cancelButton} type="button" className="button secondary">Bỏ qua</button></Dialog.Close>
-                  <button className="button" type="submit" disabled={action?.type !== 'delete' && (!validCatalogName(normalized) || duplicate)}>
+                  <button className={'button' + (action?.type === 'delete' ? ' danger' : '')} type="submit" disabled={action?.type !== 'delete' && (!validCatalogName(normalized) || duplicate)}>
                     {action?.type === 'delete' ? 'Xóa ' + label : 'Lưu'}</button>
                 </div>
               </fieldset>
@@ -280,5 +281,5 @@ export function CatalogManagement({ kind }: { kind: CatalogKind }) {
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>
-  </section>;
+  </article></div>;
 }
