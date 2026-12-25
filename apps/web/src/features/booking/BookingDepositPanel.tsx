@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { api } from '@mya/api-client';
 import { MoneyInput } from '../../app/MoneyInput.js';
 import { formatVnd,useCashbookRequest } from '../cashbook/cashbook-request.js';
+import {BookingTender,cashDifference} from './BookingTender.js';
 import { BookingCashTest } from './BookingCashTest.js';
 
 type Mode='receive'|'refund'|'cancel-refund'|'cancel-keep';
@@ -12,7 +13,7 @@ export function BookingDepositPanel({id,version,code,gross,warehouses,disabled,a
 }) {
   const cache=useQueryClient(),request=useCashbookRequest();
   const [mode,setMode]=useState<Mode>('receive'),[fund,setFund]=useState(''),[receipt,setReceipt]=useState('');
-  const [amount,setAmount]=useState(''),[note,setNote]=useState(''),[confirmed,setConfirmed]=useState(false);
+  const [amount,setAmount]=useState(''),[given,setGiven]=useState(''),[note,setNote]=useState(''),[confirmed,setConfirmed]=useState(false);
   const [result,setResult]=useState('');
   const info=useQuery({queryKey:['booking-deposit',id],queryFn:async()=>{
     const reply=await api.GET('/api/v1/bookings/{id}/deposits',{params:{path:{id}}});
@@ -32,7 +33,7 @@ export function BookingDepositPanel({id,version,code,gross,warehouses,disabled,a
     if(!reply.data)throw new Error(reply.error?.detail??'Không lưu được thao tác cọc.');
     return 'entries' in reply.data?'Đã hủy phiếu đặt.':'Đã ghi '+reply.data.code;
   },onSuccess:async message=>{
-    request.finish();setResult(message);setConfirmed(false);setAmount('');setNote('');
+    request.finish();setResult(message);setConfirmed(false);setAmount('');setGiven('');setNote('');
     await Promise.all([cache.invalidateQueries({queryKey:['booking-deposit',id]}),
       cache.invalidateQueries({queryKey:['cashbook']}),cache.invalidateQueries({queryKey:['print-snapshot','BOOKING',id]}),onChanged()]);
   }});
@@ -47,12 +48,14 @@ export function BookingDepositPanel({id,version,code,gross,warehouses,disabled,a
   const deposit=BigInt(info.data.availableVnd);
   const remaining=gross-deposit;
   const hasDeposit=deposit>0n;
+  const receiveAmount=/^[1-9][0-9]{0,17}$/u.test(amount)?BigInt(amount):null;
+  const canReceive=receiveAmount!==null&&receiveAmount<=remaining&&cashDifference(receiveAmount,given)?.shortfall===0n;
   return <>
     <details className="work-fold booking-process"><summary>Tiền cọc · {formatVnd(info.data.availableVnd)} còn lại</summary>
       {info.data.receipts.length>0 && <ul>{info.data.receipts.map(r=><li key={r.id}>{r.code} · {r.accountName}: {formatVnd(r.amountVnd)} (còn {formatVnd(r.availableVnd)})</li>)}</ul>}
-      {info.data.canPost && <form className="work-form" onSubmit={e=>{e.preventDefault();if(confirmed&&!mutation.isPending&&!disabled)mutation.mutate();}}>
+      {info.data.canPost && <form className="work-form" onSubmit={e=>{e.preventDefault();if(confirmed&&!mutation.isPending&&!disabled&&(mode!=='receive'||canReceive))mutation.mutate();}}>
         <fieldset disabled={mutation.isPending||disabled} className="work-fields">
-          <label className="field">Xử lý cọc<select value={mode} onChange={e=>{setMode(e.target.value as Mode);setConfirmed(false);}}>
+          <label className="field">Xử lý cọc<select value={mode} onChange={e=>{setMode(e.target.value as Mode);setGiven('');setConfirmed(false);}}>
             <option value="receive">Nhận cọc tiền mặt</option>
             {hasDeposit && <><option value="refund">Hoàn một khoản cọc</option>
               <option value="cancel-refund">Hủy phiếu và hoàn toàn bộ cọc</option>
@@ -66,10 +69,14 @@ export function BookingDepositPanel({id,version,code,gross,warehouses,disabled,a
           </select></label>}
           {(mode==='receive'||mode==='refund') && <label className="field">Số tiền cọc (₫)<MoneyInput required pattern="[1-9][0-9.]*" value={amount}
             onValueChange={v=>{setAmount(v);setConfirmed(false);}}/></label>}
+          {mode==='receive'&&<><BookingTender due={receiveAmount} given={given} disabled={mutation.isPending||disabled}
+            onChange={v=>{setGiven(v);setConfirmed(false);}}/>
+            {receiveAmount!==null&&receiveAmount>remaining&&<p role="alert">Số tiền cọc vượt số còn phải thu.</p>}
+          </>}
           <label className="field work-wide">Lý do hoặc diễn giải<textarea required maxLength={500} value={note}
             onChange={e=>{setNote(e.target.value);setConfirmed(false);}}/></label>
           <label className="work-choice work-wide"><input type="checkbox" checked={confirmed} onChange={e=>setConfirmed(e.target.checked)}/> {mode==='receive'?'Xác nhận đã nhận đủ tiền cọc':mode==='refund'?'Xác nhận đã hoàn tiền cọc cho khách':mode==='cancel-refund'?'Xác nhận hủy phiếu và đã hoàn hết cọc':'Xác nhận hủy phiếu và giữ lại tiền cọc'}</label>
-          <button type="submit" className="button booking-submit" disabled={!confirmed}>{mode==='receive'?'Ghi nhận cọc':mode==='refund'?'Ghi hoàn cọc':'Hủy phiếu đặt'}</button>
+          <button type="submit" className="button booking-submit" disabled={!confirmed||(mode==='receive'&&!canReceive)}>{mode==='receive'?'Ghi nhận cọc':mode==='refund'?'Ghi hoàn cọc':'Hủy phiếu đặt'}</button>
         </fieldset>
       </form>}
       {result && <p role="status">{result}</p>}

@@ -244,7 +244,7 @@ function ReturnForm({ access, heading, source, original, copying }: {
     {options.map(line => {
       const count = sourceBalance(line);
       return <button type="button" key={line.id} onClick={() => add(line)} disabled={disabled || count <= 0}>
-        <strong>{line.sku} · {line.name}</strong><small>{line.unitName || 'ĐVT gốc'} · Còn trả {count}</small>
+        <strong>{line.sku} · {line.name}</strong>{line.active===false&&<small> · Ngừng kinh doanh</small>}<small>{line.unitName || 'ĐVT gốc'} · Còn trả {count}</small>
       </button>;
     })}
   </div>;
@@ -289,7 +289,7 @@ function ReturnForm({ access, heading, source, original, copying }: {
               return <tr key={line.receiptLineId}>
                 <td className="receipt-entry-order">{index + 1}</td>
                 <td className="receipt-entry-sku"><span>{sku}</span></td>
-                <td className="receipt-entry-name"><strong>{from?.name ?? historical?.name ?? 'Không còn thấy dòng nguồn'}</strong>
+                <td className="receipt-entry-name"><strong>{from?.name ?? historical?.name ?? 'Không còn thấy dòng nguồn'}</strong>{from?.active===false&&<small> · Ngừng kinh doanh</small>}
                   <input className="receipt-entry-note" aria-label={'Ghi chú dòng ' + (index + 1)} placeholder="Ghi chú dòng" maxLength={500} value={line.note}
                     onChange={event => edit(line, { note: event.target.value })} /></td>
                 <td className="receipt-entry-unit">{from?.unitName ?? historical?.unitName ?? '—'}</td>

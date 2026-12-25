@@ -53,7 +53,7 @@ export class BookingsController {
       listBookings(this.db, actor.id, hasPermission(actor, 'booking.view.others'), {
         canOpen: hasPermission(actor, 'booking.create'), canCancel: hasPermission(actor, 'booking.cancel'),
         canCancelOthers: actor.role === 'ADMIN', canConvert, canConvertDelivery,
-        canViewCustomer: hasPermission(actor, 'customer.view'), canViewContact: hasPermission(actor, 'customer.sensitive.view'),canViewPayment:actor.role==='ADMIN',
+        canViewCustomer: hasPermission(actor, 'customer.view'), canViewContact: hasPermission(actor, 'customer.sensitive.view'),canViewPayment:actor.role==='ADMIN',canViewInactive:hasPermission(actor,'product.inactive.view'),
         canEdit: hasPermission(actor, 'booking.edit'), canEditOthers: actor.role === 'ADMIN',
       }, parse(bookingListQuery, query)),
       canConvertDelivery ? listPosCashWarehouses(this.db) : Promise.resolve([]),

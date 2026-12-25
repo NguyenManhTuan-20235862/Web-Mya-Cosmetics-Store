@@ -747,3 +747,13 @@ Chủ dự án duyệt khi review PR 89 (chặng 166). Lý do từng dòng: [bà
 | --- | --- |
 | DEC-166-001 | Hoãn 18 tiêu chí: PRD-AC-11, 15; AC-PRICE-08, 10; SUP-AC04; AC-IMP2-29; AC-IMP-25; RET-AC29; AC-IC-078; EC-IC-032; HH44; CUS-AC029; AC-BOOK-24, 27, 35, 37, 41, 43 |
 | DEC-166-002 | Riêng AC-BOOK-43: Đổi khách trên phiếu đặt từng được giữ ở DEC-PND-007, nay hoãn cùng đợt; các mục khác của DEC-PND-007 không đổi |
+
+## Mở lại bảy mục chặng 167 — 25/12/2026
+
+Theo plan-chang-167 đã chốt, hoàn tất phần tương ứng của DEC-166-001 và DEC-166-002; bằng chứng tại [bàn giao chặng 167](../../docs/progress/stage-167-handoff.md).
+
+| Mã | Nội dung |
+| --- | --- |
+| DEC-167-001 | Không còn hoãn SUP-AC04, CUS-AC029, AC-BOOK-24, 35, 37, 41, 43. BOOK-D99: chỉ đổi khách phiếu thủ công Nháp/Đang mở chưa từng nhận cọc (hoàn hết vẫn khóa), chưa có hóa đơn/đơn giao; giữ giá/giảm giá/hàng và chọn lại địa chỉ. Kiểm quyền, phiên bản, replay và trigger 114. Đặt vượt tồn sau quy đổi chỉ cảnh báo, không giữ/trừ hàng. Tiền khách đưa chỉ phục vụ tính tiền thừa, quỹ ghi số thực thu. Lọc NCC số mua theo kỳ, nợ hiện tại signed; lọc nợ khách sau lũy kế. Các mục DEC-166-001 khác và DEC-PND-007 khác không đổi. |
+
+HH38: nhãn Ngừng kinh doanh theo trạng thái SKU hiện tại tại chi tiết/sửa phiếu OPEN, chuyển đơn giao và lập phiếu trả hàng nhập; không thay đổi ADR 0011 hay mở bán mới. Không tự nghiệm thu toàn BE-42.

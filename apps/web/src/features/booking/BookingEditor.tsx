@@ -2,17 +2,23 @@ import {DiscountControl,discountTotals,noDiscount,type DiscountRule} from '../or
 import { useState } from 'react';
 import { formatVnd } from '../cashbook/cashbook-request.js';
 import { useMutation } from '@tanstack/react-query';
+import {BookingStockHint} from './BookingStockHint.js';
+import { BookingCustomerPicker,type BookingSelection } from './BookingCustomer.js';
 import { api, type components } from '@mya/api-client';
 
 type Booking = components['schemas']['BookingListItem'];
 
 class BookingVersionConflict extends Error {}
+/** Máy chủ đã từ chối nên chắc chắn chưa lưu gì; người dùng được sửa tiếp. */
+class BookingEditRejected extends Error {}
 
-export function BookingEditor({ booking, onDone, onClose, onReload, reloading }: {
+export function BookingEditor({ booking, onDone, onClose, onReload, reloading,accountId,canReadContact,canCreateCustomer }: {
   booking: Booking & { version: number }; onDone: () => Promise<void>; onClose: () => void;
-  onReload: () => Promise<void>; reloading: boolean;
+  onReload: () => Promise<void>; reloading: boolean;accountId:string;canReadContact:boolean;canCreateCustomer:boolean;
 }) {
   const changed=(a:DiscountRule,b:DiscountRule)=>a.kind!==b.kind||a.value!==b.value;
+  const [selection,setSelection]=useState<BookingSelection|undefined>(()=>booking.customer?{customer:booking.customer,...(booking.customer.shippingAddress&&{shippingAddressId:booking.customer.shippingAddress.id})}:undefined);
+  const customerChanged=!!booking.canChangeCustomer&&((selection?.customer.id??null)!==(booking.customer?.id??null)||selection?.shippingAddressId!==booking.customer?.shippingAddress?.id);
   const [note, setNote] = useState(booking.note);
   const [requestId] = useState(() => crypto.randomUUID());
   const [version] = useState(booking.version);
@@ -21,26 +27,34 @@ export function BookingEditor({ booking, onDone, onClose, onReload, reloading }:
   const save = useMutation({
     mutationFn: async () => {
       const result = await api.PATCH('/api/v1/bookings/{id}', { params: { path: { id: booking.id } },
-        body: { requestId, expectedVersion: version, note, ...(changed(documentDiscount,booking.documentDiscount??noDiscount)&&{documentDiscount}), lines: lines.map(line => ({ productId: line.productId, quantity: Number(line.input),...(changed(line.discount,booking.lines.find(row=>row.productId===line.productId)?.discount??noDiscount)&&{discount:line.discount}) })) } });
+        body: { requestId, expectedVersion: version, note, ...(customerChanged&&{customerId:selection?.customer.id??null,...(selection?.shippingAddressId&&{shippingAddressId:selection.shippingAddressId})}), ...(changed(documentDiscount,booking.documentDiscount??noDiscount)&&{documentDiscount}), lines: lines.map(line => ({ productId: line.productId, quantity: Number(line.input),...(changed(line.discount,booking.lines.find(row=>row.productId===line.productId)?.discount??noDiscount)&&{discount:line.discount}) })) } });
       if (result.error?.code === 'BOOKING_VERSION_CONFLICT') throw new BookingVersionConflict(result.error.detail);
+      if (result.error && result.response.status >= 400 && result.response.status < 500) throw new BookingEditRejected(result.error.detail ?? 'Không lưu được thay đổi. Kiểm tra lại rồi lưu.');
       if (!result.data) throw new Error(result.error?.detail ?? 'Không xác nhận được kết quả. Gửi lại cùng nội dung trước khi chỉnh thêm.');
       return result.data;
     },
     onSuccess: onDone,
   });
   const conflict = save.error instanceof BookingVersionConflict;
+  const uncertain = save.isError && !(save.error instanceof BookingEditRejected);
   const totals=discountTotals(lines.map(line=>({...line,quantity:Number(line.input)})),documentDiscount);
   const valid = !!totals && lines.length > 0 && lines.every(line => /^\d+$/u.test(line.input) && Number(line.input) > 0 && Number(line.input) <= 1_000_000);
-  return <form className="work-form" aria-label={'Sửa phiếu ' + booking.code} onSubmit={event => {
+  return <>
+    {booking.canChangeCustomer?<section aria-label="Đổi khách trên phiếu đặt" className="work-form">
+      <p className="work-hint">Đổi khách sẽ bỏ địa chỉ giao cũ. Chọn lại địa chỉ của khách mới nếu cần.</p>
+      <BookingCustomerPicker accountId={accountId} canReadContact={canReadContact} canCreateCustomer={canCreateCustomer}
+        selection={selection} onChange={setSelection} busy={save.isPending||uncertain}/>
+    </section>:<p className="work-hint">{booking.customerChangeReason??'Không thể đổi khách của phiếu này.'}</p>}
+    <form className="work-form" aria-label={'Sửa phiếu ' + booking.code} onSubmit={event => {
     event.preventDefault(); if (valid && !save.isPending && !conflict) save.mutate();
   }}>
     <p className="work-hint">Sửa số lượng, giảm giá và ghi chú, giữ đơn giá trên phiếu. Không giữ hay trừ tồn.</p>
-    <fieldset disabled={save.isPending || save.isError}><legend>Dòng hàng trên phiếu</legend>
+    <fieldset disabled={save.isPending || uncertain}><legend>Dòng hàng trên phiếu</legend>
       <div className="work-inset" tabIndex={0} role="region" aria-label="Dòng hàng đang sửa"><table className="work-table">
         <thead><tr><th scope="col">Mã hàng</th><th scope="col">Tên hàng</th><th scope="col">Đơn vị</th><th scope="col" className="numeric">Đơn giá</th>
           <th scope="col" className="numeric">Số lượng</th><th scope="col">Giảm giá</th></tr></thead>
         <tbody>{lines.map(line => <tr key={line.productId}>
-          <td className="work-code">{line.sku}</td><td className="work-text">{line.name}</td><td>{line.unit}</td>
+          <td className="work-code">{line.sku}</td><td className="work-text">{line.name}{booking.status==='OPEN'&&booking.lines.find(row=>row.productId===line.productId)?.active===false&&<small> · Ngừng kinh doanh</small>}<div><BookingStockHint onHand={line.onHand} quantity={line.input} factor={line.unitFactor??line.quantityBase/line.quantity} baseUnit={line.baseUnitName}/></div></td><td>{line.unit}</td>
           <td className="numeric">{formatVnd(line.unitPriceVnd)}</td>
           <td className="numeric"><input className="work-cell-input" type="number" min={1} max={1_000_000} required value={line.input} aria-label={'Số lượng sửa ' + line.sku}
             onChange={event => setLines(previous => previous.map(row => row.productId === line.productId ? { ...row, input: event.target.value } : row))} /></td>
@@ -55,8 +69,9 @@ export function BookingEditor({ booking, onDone, onClose, onReload, reloading }:
     <div className="work-detail-actions">
       {conflict
         ? <button type="button" className="button" disabled={reloading} onClick={onReload}>{reloading ? 'Đang tải…' : 'Tải lại phiếu'}</button>
-        : <button className="button" disabled={!valid || save.isPending}>{save.isError ? 'Gửi lại cùng nội dung' : 'Lưu thay đổi'}</button>}
+        : <button className="button" disabled={!valid || save.isPending}>{uncertain ? 'Gửi lại cùng nội dung' : 'Lưu thay đổi'}</button>}
       <button type="button" className="button secondary" onClick={onClose} disabled={save.isPending}>Đóng chỉnh sửa</button>
     </div>
-  </form>;
+  </form>
+  </>;
 }

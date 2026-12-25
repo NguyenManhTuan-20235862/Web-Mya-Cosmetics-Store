@@ -4,6 +4,8 @@ import { z } from 'zod';
 import type { Schema } from '../../platform/db.js';
 import { nextDocumentCode } from '../../platform/document-codes.js';
 import { Problem } from '../../platform/problem.js';
+import { hasFinanceFilters, hasMoneyRange, matchedSupplierIds, orderedSupplierFilters, supplierFilterFields, supplierFilters } from './supplier-directory-filter.js';
+export { supplierFilters } from './supplier-directory-filter.js';
 
 const name = z.string().max(400).transform(value => value.normalize('NFC').trim().replace(/\s+/gu, ' '))
   .pipe(z.string().min(1).max(100).refine(value => !/[\p{Cc}\p{Cf}\p{Cs}]/u.test(value)));
@@ -30,13 +32,11 @@ export const supplierCreate = z.strictObject({ ...fields, requestId: id });
 export const supplierPatch = z.strictObject({ ...fields, name: name.optional(), expectedVersion: z.int32().positive() })
   .refine(value => Object.keys(value).some(key => key !== 'expectedVersion'), 'Cần ít nhất một trường cần sửa');
 export const supplierGroupInput = z.strictObject({ name, notes: maybeText(1000) });
-export const supplierFilters = z.strictObject({
-  q: cleanText(100).optional(), notes: cleanText(100).optional(), groupId: id.optional(),
-});
-export const supplierListQuery = supplierFilters.extend({
+export const supplierListQuery = z.strictObject({
+  ...supplierFilterFields,
   page: z.coerce.number().int().min(1).max(10_000).default(1),
   pageSize: z.coerce.number().int().refine(value => [10, 20, 50, 100].includes(value)).default(20),
-});
+}).refine(orderedSupplierFilters);
 type Create = z.infer<typeof supplierCreate>;
 type Patch = z.infer<typeof supplierPatch>;
 type Query = z.infer<typeof supplierListQuery>;
@@ -51,22 +51,13 @@ function rows(db: Kysely<Schema>, privateRead: boolean) {
 
 function filteredRows(db: Kysely<Schema>, input: z.infer<typeof supplierFilters>, privateRead: boolean) {
   if (input.notes && !privateRead) throw new Problem(403, 'FORBIDDEN', 'Không có quyền tìm theo ghi chú nhà cung cấp');
-  return rows(db, privateRead)
-    .$if(Boolean(input.groupId), query => query.where('s.group_id', '=', input.groupId!))
-    .$if(Boolean(input.q), query => query.where(eb => {
-      const term = (input.q ?? '').normalize('NFC');
-      const where = [
-        sql<boolean>`strpos(lower(s.name), lower(${term})) > 0`,
-        sql<boolean>`strpos(lower(coalesce(s.code,'')), lower(${term})) > 0`,
-      ];
-      if (privateRead) where.push(sql<boolean>`strpos(coalesce(s.phone,''), ${term}) > 0`);
-      return eb.or(where);
-    }))
-    .$if(Boolean(input.notes), query => query.where(sql<boolean>`strpos(lower(coalesce(s.notes,'')), lower(${input.notes ?? ''})) > 0`));
+  if (hasFinanceFilters(input) && !privateRead) throw new Problem(403, 'FORBIDDEN', 'Không có quyền lọc số tiền nhà cung cấp');
+  return rows(db, privateRead).where('s.id', 'in', matchedSupplierIds(input,privateRead));
 }
 
 export async function listSuppliers(db: Kysely<Schema>, input: Query, privateRead: boolean) {
   return db.transaction().setIsolationLevel('repeatable read').execute(async trx => {
+    if (hasMoneyRange(input)) await sql`set local jit=off`.execute(trx);
     const filtered = filteredRows(trx, input, privateRead);
     const { total } = await filtered.clearSelect().select(eb => eb.fn.countAll<string>().as('total')).executeTakeFirstOrThrow();
     const items = await filtered.orderBy(sql`s.created_at desc nulls last`).orderBy('s.id', 'desc')
@@ -84,7 +75,7 @@ export type SupplierColumn = keyof typeof exportColumns;
 
 export function listSuppliersForExport(db: Kysely<Schema>, input: z.infer<typeof supplierFilters>, ids: string[] | undefined,
   columns: SupplierColumn[], limit: number) {
-  return filteredRows(db, ids ? {} : input, true).clearSelect().select(columns.map(key => exportColumns[key]))
+  return filteredRows(db, ids && !hasMoneyRange(input) ? {} : input, true).clearSelect().select(columns.map(key => exportColumns[key]))
     .$if(ids !== undefined, query => query.where('s.id', 'in', ids!))
     .orderBy(sql`s.created_at desc nulls last`).orderBy('s.id', 'desc').limit(limit).execute();
 }

@@ -33,12 +33,14 @@ test('Tải lại phiếu và cọc khác phiên bản trước khi thu phần c
   await page.getByRole('button', { name: 'Tải lại phiếu và tiền cọc' }).click();
   await invoice.click();
   expect(depositReads).toBeGreaterThan(1);
-  const cash = page.getByLabel('Tiền mặt xác nhận');
+  const cash = page.getByRole('form',{name:'Hóa đơn DH000123'}).getByLabel('Tiền khách đưa');
   const confirm = page.getByRole('button', { name: 'Xác nhận hóa đơn', exact: true });
-  await cash.fill('30000');
-  await expect(page.getByText(/Nhập đúng số tiền còn phải thu/)).toBeVisible();
+  await cash.fill('24000');
+  await expect(page.getByText('Còn thiếu 1.000 ₫')).toBeVisible();
   await expect(confirm).toBeDisabled();
-  await cash.fill('25000');
+  await cash.fill('30000');
+  await expect(page.getByText('Tiền thừa: 5.000 ₫')).toBeVisible();
+  await expect(confirm).toBeEnabled();
   await page.getByRole('button', { name: 'Quay lại', exact: true }).click();
   await expect(invoice).toBeVisible();
   expect(confirmations).toBe(0);

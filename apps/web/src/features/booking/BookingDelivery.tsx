@@ -14,7 +14,9 @@ export function BookingDelivery({booking,warehouses,onSuccess,staff=false,canCol
   }});
   const deposit=staff?booking.availableDepositVnd:deposits.data?.version===booking.version?deposits.data.availableVnd:undefined;
   const goods=booking.lines.reduce((sum,l)=>sum+BigInt(l.netVnd??String(BigInt(l.unitPriceVnd)*BigInt(l.quantity))),0n);
+  const stopped=booking.status==='OPEN'?booking.lines.filter(line=>line.active===false):[];
   return <details className="work-fold booking-process"><summary>Lập hóa đơn giao hàng từ phiếu đặt</summary>
+    {stopped.length>0&&<ul aria-label="Hàng ngừng kinh doanh trong phiếu đặt">{stopped.map(line=><li key={line.productId}>{line.sku} · {line.name}<small> · Ngừng kinh doanh</small></li>)}</ul>}
     <label className="field booking-warehouse">Kho giao hàng<select value={picked} disabled={locked||!!booking.originShipping} onChange={e=>setWarehouse(e.target.value)}>{warehouses.map(w=><option key={w.id} value={w.id}>{w.name}</option>)}</select></label>
     {deposit!==undefined?<DeliveryOrder staff={staff} canCollect={canCollect} goods={goods} deposit={BigInt(deposit)} locked={locked} lock={lock}
       originShipping={booking.originShipping??undefined} customer={booking.customer??undefined} bookingAddress={booking.customer?.shippingAddress} canReadContact={canReadContact} cart={{warehouseId:picked,...(booking.customer?.id&&{customerId:booking.customer.id}),bookingId:booking.id,expectedBookingVersion:booking.version,

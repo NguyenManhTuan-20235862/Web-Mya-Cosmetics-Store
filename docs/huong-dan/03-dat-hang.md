@@ -3,9 +3,14 @@
 ![Màn lập phiếu đặt](anh/03-dat-hang.png)
 
 1. Vào **Đơn hàng → Phiếu đặt → Lập phiếu đặt**.
-2. Nhập mã/tên hàng, **Tìm hàng**, thêm đúng SKU/đơn vị, điền lượng. Chọn khách đã có hoặc Khách lẻ, người bán và ghi chú nếu cần.
-3. Kiểm giá/giảm giá được phép; **Lưu phiếu tạm**. Mở mã DH và chọn **Mở phiếu đặt** khi đã xác nhận nhu cầu.
-4. Phiếu đặt chưa xuất kho, không đồng nghĩa đã bán. Chuyển Admin khi cần nhận/hoàn cọc.
-5. Khi xử lý, mở phiếu nguồn theo nút tạo hóa đơn có sẵn. Giao hàng/COD do Admin; không lập lại đơn website đã nhận.
+2. Nhập mã/tên hàng, **Tìm hàng**, thêm đúng SKU/đơn vị, điền lượng. Chọn khách đã có hoặc Khách lẻ, người bán và ghi chú nếu cần. Nếu có quyền, dùng Thêm khách nhanh ngay ở ô chọn khách.
+3. Xem **Tồn hiện có** tại kết quả và dòng hàng. Nếu lượng đặt sau quy đổi vượt tồn, hệ thống ghi **Đặt vượt tồn**; vẫn được lưu phiếu vì phiếu đặt không giữ hay trừ hàng. Ví dụ tồn 10 thỏi, đặt 1 thùng = 24 thỏi sẽ cảnh báo.
+4. Kiểm giá/giảm giá được phép; **Lưu phiếu tạm**. Mở mã DH và chọn **Mở phiếu đặt** khi đã xác nhận nhu cầu.
+5. Đổi khách: mở **Sửa phiếu**, chọn khách mới/Khách lẻ. Chọn lại địa chỉ giao của khách mới vì địa chỉ cũ bị bỏ. Chỉ sửa khách trên phiếu thủ công Nháp/Đang mở chưa từng có cọc, hóa đơn hay đơn giao; cọc hoàn hết vẫn khóa. Staff chỉ sửa phiếu thuộc quyền của mình, cần quyền xem khách. Hàng, giá đã lưu và giảm giá giữ nguyên khi chỉ đổi khách.
+6. Phiếu đặt chưa xuất kho, không đồng nghĩa đã bán. Chuyển Admin khi cần nhận/hoàn cọc. Khi SKU trên phiếu Đang mở đã ngừng bán, đọc nhãn **Ngừng kinh doanh**; vẫn được xử lý phiếu nguồn theo quy tắc hiện hành, không lập phiếu bán mới cho SKU đó.
+7. Admin nhận cọc: nhập **Số tiền cọc**, chọn quỹ, lý do, nhập **Tiền khách đưa** nếu khác số cọc. Xem tiền thừa hoặc còn thiếu, xác nhận đã nhận đủ; không ghi số khách đưa vào quỹ.
+8. Khi xử lý tại quầy, mở phiếu nguồn và chọn **Lập hóa đơn**, kiểm số còn phải thu sau cọc. Nhập **Tiền khách đưa** nếu đưa khác số còn phải thu; bỏ trống là vừa đủ. Hệ thống khóa xác nhận nếu còn thiếu. Ví dụ cần thu 303.300đ, đưa 350.000đ, trả lại 46.700đ; quỹ chỉ ghi 303.300đ. Giao hàng/COD theo quyền đã cấp, không lập lại đơn website đã nhận.
 
-**Kiểm tra:** mã DH, trạng thái đúng; không xuất kho/thu tiền ngầm. [Phiếu bị sửa](15-phieu-bi-sua.md).
+**Kiểm tra:** mã DH, trạng thái đúng, không xuất kho/thu tiền ngầm; giá gốc 10.000đ trên phiếu vẫn là 10.000đ sau khi giá chung đổi 14.000đ. [Phiếu bị sửa](15-phieu-bi-sua.md).
+
+Ảnh là màn minh họa đã có; không phải ảnh chụp riêng mọi thao tác mới.

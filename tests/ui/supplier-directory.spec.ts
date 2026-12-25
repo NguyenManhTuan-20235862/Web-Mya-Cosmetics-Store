@@ -379,3 +379,67 @@ test('filter panel toggles, advanced search closes with Escape, and the header r
   await expect(page.getByRole('columnheader', { name: 'Tên nhà cung cấp' })).toBeInViewport();
   await expect(page.getByRole('button', { name: 'Trang sau' })).toBeInViewport();
 });
+
+test('SUP-AC04 applies identical signed ranges to list, finance and export at 390/768/1440; Staff has no money filters',async({page})=>{
+  const ctx=await setup(page);
+  const listQueries:URLSearchParams[]=[],financeQueries:URLSearchParams[]=[],exports:Record<string,unknown>[]=[];
+  let role:'ADMIN'|'STAFF'='ADMIN';
+  await page.route('**/api/v1/session',r=>r.fulfill({json:{enabledModules:['goods','stocktake','sales','reports'],id:role==='ADMIN'?'s167-admin':'s167-staff',role,permissions:['supplier.view'],displayName:'Kiểm thử',cashbookWorkspace:role==='ADMIN'}}));
+  const money=[{id:sample.id,grossVnd:'100',netVnd:'80',debtVnd:'-20'},{id:legacy.id,grossVnd:'50',netVnd:'50',debtVnd:'50'}];
+  function matches(params:URLSearchParams){
+    return money.filter(x=>[['grossMinVnd','grossVnd',1],['grossMaxVnd','grossVnd',-1],['debtMinVnd','debtVnd',1],['debtMaxVnd','debtVnd',-1]].every(([filter,key,sign])=>{
+      const value=params.get(String(filter));return value===null||Number(sign)*(Number(x[key as 'grossVnd'|'debtVnd'])-Number(value))>=0;
+    }));
+  }
+  await page.route(/\/api\/v1\/suppliers\?/u,r=>{
+    const params=new URL(r.request().url()).searchParams;listQueries.push(params);
+    const ids=matches(params).map(x=>x.id),items=ctx.rows.filter(x=>ids.includes(x.id));
+    return r.fulfill({json:{items,total:items.length,page:Number(params.get('page')??1),pageSize:Number(params.get('pageSize')??20)}});
+  });
+  await page.route('**/api/v1/supplier-finance*',r=>{
+    const params=new URL(r.request().url()).searchParams;financeQueries.push(params);
+    const items=matches(params);return r.fulfill({json:{items,totals:Object.fromEntries((['grossVnd','netVnd','debtVnd'] as const).map(k=>[k,String(items.reduce((acc,x)=>acc+Number(x[k]),0))])),openingVerified:false}});
+  });
+  await page.route('**/api/v1/suppliers/export',r=>{exports.push(r.request().postDataJSON());return r.fulfill({body:'NCC\nMỹ phẩm A',headers:{'content-type':'text/csv','content-disposition':'attachment; filename=NCC.csv'}});});
+  for(const width of [390,768,1440]){
+    await page.setViewportSize({width,height:900});await page.goto('/purchase/suppliers');
+    await expect(supplier(page,'Mỹ phẩm A')).toBeVisible();
+    const filter=page.getByRole('button',{name:/^Bộ lọc/u});if(await filter.getAttribute('aria-expanded')==='false')await filter.click();
+    await page.getByLabel('Tổng mua từ (₫)').fill('1.000.000');
+    await expect(page.getByLabel('Tổng mua từ (₫)')).toHaveValue('1.000.000');
+    await page.getByLabel('Nợ hiện tại từ (₫)').pressSequentially('-1500000');
+    await expect(page.getByLabel('Nợ hiện tại từ (₫)')).toHaveValue('-1.500.000');
+    await page.getByRole('button',{name:'Áp dụng khoảng tiền'}).click();
+    await expect.poll(()=>Object.fromEntries(listQueries.at(-1)??[])).toEqual(expect.objectContaining({grossMinVnd:'1000000',debtMinVnd:'-1500000'}));
+    await page.getByLabel('Tổng mua từ (₫)').fill('100');
+    await page.getByLabel('Tổng mua tới (₫)').fill('99');
+    await page.getByRole('button',{name:'Áp dụng khoảng tiền'}).click();
+    await expect(page.getByText(/Từ không lớn hơn Tới/u)).toBeVisible();
+    await page.getByLabel('Tổng mua tới (₫)').fill('100');
+    await page.getByLabel('Nợ hiện tại từ (₫)').fill('-20');
+    await page.getByLabel('Nợ hiện tại tới (₫)').fill('-20');
+    await page.getByRole('button',{name:'Áp dụng khoảng tiền'}).click();
+    await expect(supplier(page,'Mỹ phẩm B')).toHaveCount(0);
+    await expect(supplier(page,'Mỹ phẩm A')).toBeVisible();
+    await expect(page.locator('tr.work-total')).toContainText('-20');
+    await expect.poll(()=>Object.fromEntries(listQueries.at(-1)??[])).toEqual(expect.objectContaining({grossMinVnd:'100',grossMaxVnd:'100',debtMinVnd:'-20',debtMaxVnd:'-20',page:'1'}));
+    await expect.poll(()=>Object.fromEntries(financeQueries.at(-1)??[])).toEqual(Object.fromEntries(listQueries.at(-1)!));
+    await page.getByRole('button',{name:'Xuất file',exact:true}).click();
+    const dialog=page.getByRole('dialog',{name:'Xuất danh sách nhà cung cấp'});
+    const n=exports.length;await dialog.getByLabel('Định dạng').selectOption('csv');
+    await dialog.getByRole('button',{name:'Tải xuống'}).click();
+    await expect.poll(()=>exports.length).toBe(n+1);await expect(dialog).toHaveCount(0);
+    expect(exports.at(-1)).toMatchObject({scope:'filtered',filters:{grossMinVnd:'100',grossMaxVnd:'100',debtMinVnd:'-20',debtMaxVnd:'-20'}});
+    await page.getByLabel('Chọn Mỹ phẩm A').check();
+    await page.getByLabel('Từ ngày mua').fill('2026-06-01');
+    await expect(page.getByText(/Đã chọn 1 nhà cung cấp/u)).toHaveCount(0);
+    await expect.poll(()=>Object.fromEntries(listQueries.at(-1)??[])).toEqual(expect.objectContaining({from:'2026-06-01',page:'1'}));
+    await expect.poll(()=>Object.fromEntries(financeQueries.at(-1)??[])).toEqual(Object.fromEntries(listQueries.at(-1)!));
+    await page.getByRole('button',{name:'Xóa khoảng tiền'}).click();
+    await expect(supplier(page,'Mỹ phẩm B')).toBeVisible();
+  }
+  role='STAFF';await page.reload();
+  await expect(supplier(page,'Mỹ phẩm A')).toBeVisible();
+  expect(await page.getByLabel('Tổng mua từ (₫)').count()).toBe(0);
+  expect(await page.getByLabel('Nợ hiện tại tới (₫)').count()).toBe(0);
+});

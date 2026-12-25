@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '@mya/api-client';
 import { useSearchParams } from 'react-router';
 import { Fragment, useEffect, useId, useRef, useState } from 'react';
+import { MoneyInput } from '../../app/MoneyInput.js';
 import { ListPagination } from '../../app/ListPagination.js';
 import { ListToolbarIcon } from '../../app/ListToolbarIcon.js';
 import { PurchaseSettingsLink } from '../purchase-settings/purchase-settings-link.js';
@@ -133,14 +134,20 @@ export function Suppliers({ accountId, canManage, canViewReceipts, canViewReturn
   const [announcement, setAnnouncement] = useState('');
 
   const [from,setFrom]=useState(''),[to,setTo]=useState('');
-  const filter = { page, pageSize, ...(quick && { q: quick }), ...(canManage && notes && { notes }), ...(groupId && { groupId }) };
+  const [ranges,setRanges]=useState({grossMinVnd:'',grossMaxVnd:'',debtMinVnd:'',debtMaxVnd:''});
+  const [draftRanges,setDraftRanges]=useState(ranges);
+  const [rangeError,setRangeError]=useState('');
+  const badDates = Boolean(debtEnabled && from && to && from > to);
+  const filtered = { ...(quick && { q: quick }), ...(canManage && notes && { notes }), ...(groupId && { groupId }),
+    ...(debtEnabled && { ...(from && {from}), ...(to && {to}), ...Object.fromEntries(Object.entries(ranges).filter(([,v])=>v!=='')) }) };
+  const filter = { page, pageSize, ...filtered };
   const list = useQuery({
-    queryKey: keys.list(filter), retry: false,
+    queryKey: keys.list(filter), enabled:!badDates, retry: false,
     queryFn: async ({ signal }) => supplierResult(await api.GET('/api/v1/suppliers', { params: { query: filter }, signal }),
       'Không tải được danh sách nhà cung cấp.'),
   });
-  const finance=useQuery({queryKey:['supplier-finance',accountId,filter,from,to],enabled:debtEnabled&&(!from||!to||from<=to),retry:false,
-    queryFn:async({signal})=>supplierResult(await api.GET('/api/v1/supplier-finance',{params:{query:{...filter,...(from?{from}:{}),...(to?{to}:{})}},signal}),'Không tải được số mua và công nợ.')});
+  const finance=useQuery({queryKey:['supplier-finance',accountId,filter],enabled:debtEnabled&&!badDates,retry:false,
+    queryFn:async({signal})=>supplierResult(await api.GET('/api/v1/supplier-finance',{params:{query:filter},signal}),'Không tải được số mua và công nợ.')});
   const financeRows=new Map(finance.data?.items.map(row=>[row.id,row]));
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -175,27 +182,34 @@ export function Suppliers({ accountId, canManage, canViewReceipts, canViewReturn
   function saveComplete(supplier: Supplier) {
     cache.setQueryData(keys.detail(supplier.id), supplier);
     void cache.invalidateQueries({ queryKey: keys.lists });
+    void cache.invalidateQueries({queryKey:['supplier-finance',accountId]});
     void cache.invalidateQueries({ queryKey: ['product-supplier-picker'] });
     void cache.invalidateQueries({ queryKey: ['receiving-suppliers', accountId] });
     const wasEdit = Boolean(editor?.record);
     closeEditor(false);
     if (!wasEdit) {
-      setQuick(''); setDraftQuick(''); setNotes(''); setDraftNotes(''); setGroupId(''); resetPage();
+      setQuick(''); setDraftQuick(''); setNotes(''); setDraftNotes(''); setGroupId(''); setFrom('');setTo('');const cleared={grossMinVnd:'',grossMaxVnd:'',debtMinVnd:'',debtMaxVnd:''};setRanges(cleared);setDraftRanges(cleared);setRangeError('');resetPage();
     }
     setAnnouncement(wasEdit ? 'Đã lưu hồ sơ nhà cung cấp.' : 'Đã tạo ' + supplier.name + ' · ' + supplierCode(supplier) + '.');
   }
 
   const quickPending = cleanSearch(draftQuick) !== quick;
-  const items = list.isError || quickPending ? [] : list.data?.items ?? [];
+  const items = list.isError || quickPending || badDates ? [] : list.data?.items ?? [];
   const total = list.data?.total ?? 0;
   const pages = Math.min(10_000, Math.max(1, Math.ceil(total / pageSize)));
   const columns = visible.length + (canManage ? 1 : 0)+(debtEnabled?3:0);
   const allMarked = items.length > 0 && items.every(row => marked.has(row.id));
   const markedOnPage = items.some(row => marked.has(row.id));
-  const filtered = { ...(quick && { q: quick }), ...(notes && { notes }), ...(groupId && { groupId }) };
   const limit = 5000;
-  const badDates = Boolean(from && to && from > to);
-  const activeFilters = [groupId, debtEnabled && (from || to)].filter(Boolean).length;
+  const activeFilters = [groupId, debtEnabled && (from || to), debtEnabled && (ranges.grossMinVnd || ranges.grossMaxVnd),
+    debtEnabled && (ranges.debtMinVnd || ranges.debtMaxVnd)].filter(Boolean).length;
+  function applyRanges() {
+    if(Object.values(draftRanges).some(v=>v!==''&&!/^(0|-?[1-9][0-9]{0,17})$/u.test(v)) ||
+      [[draftRanges.grossMinVnd,draftRanges.grossMaxVnd],[draftRanges.debtMinVnd,draftRanges.debtMaxVnd]].some(([a,b])=>a&&b&&BigInt(a)>BigInt(b))){
+      setRangeError('Nhập số tiền hợp lệ; Từ không lớn hơn Tới.'); return;
+    }
+    setRangeError('');setRanges({...draftRanges});resetPage();
+  }
   const moneyColumns = [['grossVnd', 'Tổng mua'], ['netVnd', 'Mua trừ trả hàng'], ['debtVnd', 'Nợ ghi nhận']] as const;
 
   function markPage() {
@@ -252,7 +266,7 @@ export function Suppliers({ accountId, canManage, canViewReceipts, canViewReturn
         {preference.isError && <button className="button secondary" type="button"
           onClick={() => void preference.refetch()}>Tải lại cấu hình cột</button>}
         {canManage && <SupplierExport ids={[...marked]} filters={filtered}
-          disabled={!preference.isSuccess || list.isError || list.isPending || quickPending || (!marked.size && !total)} />}
+          disabled={!preference.isSuccess || list.isError || list.isPending || quickPending || badDates || (debtEnabled && (finance.isPending || finance.isError)) || (!marked.size && !total)} />}
         {preference.isSuccess && <SupplierColumnsControl columns={visible} accountId={accountId} canManage={canManage} />}
         {canManage && <PurchaseSettingsLink />}
         {canManage && <button ref={addButton} className="button" type="button"
@@ -285,10 +299,20 @@ export function Suppliers({ accountId, canManage, canViewReceipts, canViewReturn
             onClick={() => setGroupOpen(true)}>Tạo nhóm nhà cung cấp</button>}
         </div>
         {debtEnabled && <div className="work-filter-group">
-          <label className="field">Từ ngày mua<input type="date" value={from} max={to || undefined} onChange={event => setFrom(event.target.value)} /></label>
-          <label className="field">Đến ngày mua<input type="date" value={to} min={from || undefined} onChange={event => setTo(event.target.value)} /></label>
+          <label className="field">Từ ngày mua<input type="date" value={from} max={to || undefined} onChange={event => {setFrom(event.target.value);resetPage();}} /></label>
+          <label className="field">Đến ngày mua<input type="date" value={to} min={from || undefined} onChange={event => {setTo(event.target.value);resetPage();}} /></label>
           {badDates && <p className="status-error" role="alert">Từ ngày phải trước hoặc bằng Đến ngày.</p>}
-          <p className="supplier-hint">Khoảng ngày chỉ đổi số tiền mua, không ẩn nhà cung cấp.</p>
+          <p className="supplier-hint">Khoảng ngày đổi tổng mua; nợ luôn là nợ hiện tại.</p>
+          <form onSubmit={event=>{event.preventDefault();applyRanges();}}>
+            {([['grossMinVnd','Tổng mua từ (₫)'],['grossMaxVnd','Tổng mua tới (₫)'],
+              ['debtMinVnd','Nợ hiện tại từ (₫)'],['debtMaxVnd','Nợ hiện tại tới (₫)']] as const).map(([key,label])=>
+              <label className="field" key={key}>{label}<MoneyInput signed={key.startsWith('debt')} value={draftRanges[key]}
+                aria-invalid={Boolean(rangeError)} onValueChange={value=>{setRangeError('');setDraftRanges(old=>({...old,[key]:value}));}}/></label>)}
+            <p className="supplier-hint">Nợ âm: nhà cung cấp còn nợ lại shop.</p>
+            {rangeError && <p role="alert" className="status-error">{rangeError}</p>}
+            <button type="submit" className="button secondary">Áp dụng khoảng tiền</button>
+            <button type="button" className="button secondary" onClick={()=>{const cleared={grossMinVnd:'',grossMaxVnd:'',debtMinVnd:'',debtMaxVnd:''};setRanges(cleared);setDraftRanges(cleared);setRangeError('');resetPage();}}>Xóa khoảng tiền</button>
+          </form>
         </div>}
       </aside>
       <section className="work-frame" aria-label="Danh sách nhà cung cấp">
@@ -305,7 +329,7 @@ export function Suppliers({ accountId, canManage, canViewReceipts, canViewReturn
           <button className="button secondary" type="button" onClick={() => void finance.refetch()}>Tải lại số tiền</button>
         </div>}
         <p role="status" className={announcement ? 'work-notice' : 'sr-only'} data-tone="success">{announcement}</p>
-        {quickPending || list.isPending ? <p className="work-state" role="status">Đang tải nhà cung cấp…</p> :
+        {badDates ? <p className="work-state">Khoảng ngày không hợp lệ.</p> : quickPending || list.isPending ? <p className="work-state" role="status">Đang tải nhà cung cấp…</p> :
           list.isError ? <div className="work-state">
             <p className="status-error" role="alert">{list.error.message}</p>
             <button type="button" className="button secondary" onClick={() => void list.refetch()}>Thử lại</button>
@@ -366,7 +390,7 @@ export function Suppliers({ accountId, canManage, canViewReceipts, canViewReturn
               {!items.length && <div className="work-state">{total && page > pages
                 ? <><p>Trang này không còn dữ liệu.</p>
                   <button type="button" className="button secondary" onClick={() => setPage(pages)}>Về trang cuối</button></>
-                : <p>{quick || notes || groupId ? 'Không tìm thấy nhà cung cấp phù hợp.' : 'Chưa có nhà cung cấp.'}</p>}</div>}
+                : <p>{quick || notes || groupId || Object.values(ranges).some(Boolean) ? 'Không tìm thấy nhà cung cấp phù hợp.' : 'Chưa có nhà cung cấp.'}</p>}</div>}
             </div>
             <ListPagination label="Phân trang nhà cung cấp" itemLabel="nhà cung cấp" page={Math.min(page, pages)} pageCount={pages}
               pageSize={pageSize} pageSizes={pageSizes} total={total}

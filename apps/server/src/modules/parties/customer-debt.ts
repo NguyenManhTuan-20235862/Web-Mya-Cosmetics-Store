@@ -16,7 +16,18 @@ export const collectCustomerDebtInput=z.strictObject({
   allocations:manual.optional(),
 });
 export const allocateCustomerDebtInput=z.strictObject({requestId:cashId,receiptId:cashId,allocations:manual.min(1)});
-export const debtHistoryInput=z.strictObject({from:z.iso.date().optional(),to:z.iso.date().optional()})
+const historyGroups=z.enum(['SALE','PAYMENT','RETURN','ADJUSTMENT']);
+// Group by the source operation, not by the sign of money: reversals stay
+// with the original operation. A carrier shortfall moves the debt to the
+// carrier, not a customer payment. Opening belongs to adjustments.
+const kindsByGroup:Record<z.infer<typeof historyGroups>,readonly string[]>={
+  SALE:['SALE','DELIVERY_SALE','DELIVERY_CANCEL'],
+  PAYMENT:['SALE_PAYMENT','DEPOSIT_APPLIED','DEBT_RECEIPT','DEBT_RECEIPT_REVERSAL','DELIVERY_DEPOSIT_APPLIED',
+    'DELIVERY_DEPOSIT_RELEASED','DELIVERY_PREPAYMENT','DELIVERY_PREPAYMENT_REFUND','DELIVERY_COD'],
+  RETURN:['RETURN','REFUND','DELIVERY_RETURN','DELIVERY_REFUND'],
+  ADJUSTMENT:['OPENING','ADJUSTMENT','DELIVERY_CARRIER_SHORTFALL'],
+};
+export const debtHistoryInput=z.strictObject({from:z.iso.date().optional(),to:z.iso.date().optional(),kind:historyGroups.optional()})
   .refine(q=>!(q.from&&q.to&&q.from>q.to));
 const signedVnd=z.string().regex(/^(0|-?[1-9][0-9]{0,17})$/u);
 export const adjustCustomerDebtInput=z.strictObject({
@@ -88,9 +99,12 @@ export async function customerDebtSummary(db:Kysely<Schema>,customer:string,quer
     const carrier=await deliveryDebtSources(trx,customer);
     const lower=query.from?new Date(query.from+'T00:00:00+07:00').getTime():-Infinity;
     const upper=query.to?new Date(query.to+'T00:00:00+07:00').getTime()+86400000:Infinity;
+    // History filters are a view only. Calculate the signed running balance,
+    // collectible POS debt and COD against all events before filtering.
+    const selected=query.kind?kindsByGroup[query.kind]:undefined;
     return {scope:'POS_AND_DELIVERY' as const,openingVerified:exists.openingVerified,ledgerBalanceVnd:rows.at(-1)?.balanceVnd??'0',...carrier,
       receivableVnd:String(collectible(debts,credits,posRows.at(-1)?.balanceVnd??'0')),invoices:debts,unapplied:credits,
-      history:rows.filter(r=>r.postedAt.getTime()>=lower&&r.postedAt.getTime()<upper)};
+      history:rows.filter(r=>r.postedAt.getTime()>=lower&&r.postedAt.getTime()<upper&&(!selected||selected.includes(r.kind)))};
   });
 }
 export function collectCustomerDebt(db:Kysely<Schema>,actor:string,customer:string,input:z.infer<typeof collectCustomerDebtInput>){

@@ -71,11 +71,12 @@ test('the isolated cash confirmation reduces demand and on-hand exactly once', a
   const row = page.locator('article').filter({ has: page.getByRole('heading', { name: booking.code + ' · Phiếu đặt mở' }) });
   await row.getByRole('button', { name: 'Lập hóa đơn', exact: true }).click();
   const confirm = row.getByRole('button', { name: 'Xác nhận hóa đơn', exact: true });
-  await expect(confirm).toBeDisabled();
-  await row.getByLabel('Tiền mặt xác nhận (₫)').fill('19000');
+  await expect(confirm).toBeEnabled(); // blank tender means exact payment
+  await row.getByRole('form',{name:'Hóa đơn '+booking.code}).getByLabel('Tiền khách đưa (₫)').fill('19000');
   await expect(confirm).toBeDisabled();
   await demand('2', 5);
-  await row.getByLabel('Tiền mặt xác nhận (₫)').fill('20000');
+  await row.getByRole('form',{name:'Hóa đơn '+booking.code}).getByLabel('Tiền khách đưa (₫)').fill('25000');
+  await expect(row.getByText('Tiền thừa: 5.000 ₫',{exact:true})).toBeVisible();
   await confirm.click();
   await expect(page.getByRole('status').filter({ hasText: /Đã ghi hóa đơn HD\d+/ })).toBeVisible();
   await expect(page.getByRole('heading', { name: booking.code + ' · Đã lập hóa đơn' })).toBeVisible();
@@ -174,10 +175,79 @@ test('booking retains customer and shipping details after the live profile chang
   await page.reload();
   const atCounter = page.locator('article').filter({ has: page.getByRole('heading', { name: new RegExp('^' + counter.code + ' ·') }) });
   await atCounter.getByRole('button', { name: 'Lập hóa đơn', exact: true }).click();
-  await atCounter.getByLabel('Tiền mặt xác nhận (₫)').fill('10000');
+  await atCounter.getByRole('form',{name:'Hóa đơn '+counter.code}).getByLabel('Tiền khách đưa (₫)').fill('10000');
   await atCounter.getByRole('button', { name: 'Xác nhận hóa đơn', exact: true }).click();
   await expect(page.getByRole('heading', { name: counter.code + ' · Đã lập hóa đơn' })).toBeVisible();
   await expect(atCounter).toContainText('Đã đổi tên');
   const after = await page.request.get('/api/v1/product-catalog?q=' + tag);
   expect((await after.json()).items[0].skus[0]).toMatchObject({ onHand: 0, bookedQuantity: '1' });
+});
+
+test('AC-BOOK-41 preserves 10000 saved booking price after common price changes to 14000', async ({ page, baseURL }) => {
+  const session = process.env.MYA_BOOKING_E2E_SESSION;
+  const origin = new URL(baseURL!).origin;
+  test.skip(!session || origin !== 'http://localhost:5191', 'Run against isolated booking service');
+  await page.context().addCookies([{ name: 'mya_session', value: session!, url: origin }]);
+  const tag = 'BOOK-PRICE-' + randomUUID().slice(0, 8).toUpperCase();
+  const name = 'Hàng ' + tag;
+  const post = async (path: string, data: object) => {
+    const response = await page.request.post('/api/v1/' + path, { headers: { origin }, data });
+    expect(response.status(), path).toBe(201);
+    return response.json();
+  };
+  const unit = await post('units', { name: 'Thỏi ' + tag });
+  const category = await post('catalog-settings/categories', { name: 'Nhóm ' + tag });
+  const product = await post('products', { sku: tag, name, categoryId: category.id, baseUnitId: unit.id, salePriceVnd: 10000 });
+  const get = async (path: string) => {
+    const response = await page.request.get('/api/v1/' + path);
+    expect(response.status(), path).toBe(200);
+    return response.json();
+  };
+  const ledger = await get('products/' + product.id + '/stock-ledger');
+  const invoiceCount = (await get('invoices')).total;
+  expect(typeof invoiceCount).toBe('number');
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/orders/bookings');
+  await page.getByRole('button', { name: 'Lập phiếu đặt' }).click();
+  await page.getByLabel('Tìm theo SKU hoặc tên').fill(tag);
+  await page.getByRole('button', { name: 'Tìm hàng' }).click();
+  await page.getByRole('button', { name: new RegExp('^Thêm ' + tag) }).click();
+  await page.getByRole('button', { name: 'Lưu phiếu tạm' }).click();
+  const initial = page.locator('article').filter({ hasText: tag });
+  await expect(initial.getByRole('heading')).toContainText('Phiếu tạm');
+  await initial.getByRole('button', { name: 'Mở phiếu đặt' }).click();
+  await expect(initial.getByRole('heading')).toContainText('Phiếu đặt mở');
+  const saved = (await get('bookings?q=' + tag)).items[0];
+  expect(saved).toMatchObject({ status: 'OPEN', lines: [{ productId: product.id, quantity: 1, unitPriceVnd: '10000' }] });
+
+  // Change the actual common selling price via the catalog UI, not a mock.
+  await page.goto('/products?q=' + tag);
+  await page.getByRole('button', { name, exact: true }).click();
+  await page.getByRole('region', { name: 'Chi tiết ' + tag }).getByRole('button', { name: 'Sửa', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Sửa hàng hóa' });
+  await dialog.getByLabel('Giá bán (₫)', { exact: true }).fill('14000');
+  await dialog.getByRole('button', { name: 'Lưu thay đổi', exact: true }).click();
+  await expect(dialog).toHaveCount(0);
+  expect((await get('product-catalog?q=' + tag)).items[0].skus[0]).toMatchObject({ salePrice: 14000, onHand: 0 });
+
+  for (const width of [390, 768, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('/orders/bookings');
+    const row = page.getByRole('article', { name: 'Chi tiết phiếu đặt ' + saved.code });
+    const trigger = page.getByRole('button', { name: saved.code, exact: true });
+    await expect(trigger).toBeVisible();
+    if (await trigger.getAttribute('aria-expanded') !== 'true') await trigger.click();
+    await expect(row).toBeVisible();
+    await row.getByRole('button', { name: 'Sửa phiếu', exact: true }).click();
+    const editor = row.getByRole('form', { name: 'Sửa phiếu ' + saved.code });
+    await expect(editor.getByRole('cell', { name: '10.000 ₫', exact: true })).toBeVisible();
+    await expect(editor.getByRole('cell', { name: '14.000 ₫', exact: true })).toHaveCount(0);
+    await editor.getByRole('button', { name: 'Lưu thay đổi' }).click();
+    await expect(page.getByText('Đã lưu ' + saved.code, { exact: true })).toBeVisible();
+    const after = (await get('bookings?q=' + tag)).items[0];
+    expect(after).toMatchObject({ id: saved.id, status: 'OPEN', lines: [{ productId: product.id, quantity: 1, unitPriceVnd: '10000' }] });
+    expect((await get('product-catalog?q=' + tag)).items[0].skus[0]).toMatchObject({ salePrice: 14000, bookedQuantity: '1', onHand: 0 });
+    expect(await get('products/' + product.id + '/stock-ledger')).toEqual(ledger);
+    expect((await get('invoices')).total).toBe(invoiceCount);
+  }
 });

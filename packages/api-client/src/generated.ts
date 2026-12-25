@@ -768,6 +768,8 @@ export interface paths {
                 query?: {
                     from?: string;
                     to?: string;
+                    /** @description Nhóm lịch sử, bỏ trống để xem tất cả. SALE: hóa đơn POS/giao và hủy hóa đơn giao; PAYMENT: thanh toán, cọc phân bổ/giải phóng, thu nợ/đảo, trả trước/hoàn trả trước và COD; RETURN: trả hàng và hoàn tiền hàng; ADJUSTMENT: số dư đầu kỳ, điều chỉnh và chuyển nợ sang hãng. Chỉ lọc dòng lịch sử; số dư lũy kế và các tổng tính trên toàn sổ. */
+                    kind?: "SALE" | "PAYMENT" | "RETURN" | "ADJUSTMENT";
                 };
                 header?: never;
                 path: {
@@ -6136,7 +6138,10 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** Sửa số lượng, giảm giá và ghi chú Phiếu đặt (local/thử) */
+        /**
+         * Sửa phiếu đặt, đổi khách trước tiền cọc và hóa đơn (local/thử)
+         * @description Cần quyền sửa phiếu và quyền hàng/giá; Staff chỉ sửa phiếu do mình tạo. Đổi khách cần customer.view, thêm địa chỉ cần customer.sensitive.view. Chỉ DRAFT/OPEN thủ công chưa từng nhận cọc hoặc tạo hóa đơn, kể cả đã hoàn cọc/hủy hóa đơn. Kiểm version/requestId, trả 409 nếu phiếu đã có lịch sử hoặc phiên bản cũ, 403 nếu thiếu quyền.
+         */
         patch: {
             parameters: {
                 query?: never;
@@ -6154,6 +6159,16 @@ export interface paths {
                         expectedVersion: number;
                         note: string;
                         documentDiscount?: components["schemas"]["SalesDiscountRule"];
+                        /**
+                         * Format: uuid
+                         * @description Bỏ trường để giữ snapshot; null đổi về Khách lẻ; UUID đổi khách và bỏ địa chỉ cũ nếu không chọn lại.
+                         */
+                        customerId?: string | null;
+                        /**
+                         * Format: uuid
+                         * @description Chỉ đi cùng customerId là UUID; địa chỉ đang hoạt động của khách mới.
+                         */
+                        shippingAddressId?: string;
                         lines: {
                             /** Format: uuid */
                             productId: string;
@@ -8434,7 +8449,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Tổng hợp mua hàng và công nợ NCC (Admin, bản thử) */
+        /**
+         * Tổng hợp mua hàng và công nợ NCC (Admin, bản thử)
+         * @description Tổng mua theo kỳ ngày Việt Nam; nợ ký hiệu cả hai dấu là hiện tại, không theo kỳ. Khoảng tiền bao gồm hai mút.
+         */
         get: {
             parameters: {
                 query?: {
@@ -8445,6 +8463,10 @@ export interface paths {
                     pageSize?: number;
                     from?: string;
                     to?: string;
+                    grossMinVnd?: string;
+                    grossMaxVnd?: string;
+                    debtMinVnd?: string;
+                    debtMaxVnd?: string;
                 };
                 header?: never;
                 path?: never;
@@ -8741,11 +8763,17 @@ export interface paths {
         };
         /**
          * Danh sách nhà cung cấp
-         * @description Cần supplier.view. Staff chỉ đọc mã, tên, nhóm và metadata cơ bản; tìm điện thoại/ghi chú và đọc thông tin liên hệ/định danh chỉ Admin.
+         * @description Cần supplier.view. Staff chỉ đọc mã, tên, nhóm và metadata cơ bản; tìm điện thoại/ghi chú và đọc thông tin liên hệ/định danh chỉ Admin. Khoảng tổng mua theo kỳ và nợ hiện tại bao gồm hai mút, chỉ Admin có module sales.
          */
         get: {
             parameters: {
                 query?: {
+                    from?: string;
+                    to?: string;
+                    grossMinVnd?: string;
+                    grossMaxVnd?: string;
+                    debtMinVnd?: string;
+                    debtMaxVnd?: string;
                     q?: string;
                     notes?: string;
                     groupId?: string;
@@ -14398,13 +14426,17 @@ export interface components {
             creator?: string;
             version: number;
             canEdit?: boolean;
+            /** @description Đủ quyền sửa và xem khách, phiếu thủ công mở/nháp chưa từng nhận cọc hay tạo hóa đơn. */
+            canChangeCustomer?: boolean;
+            /** @description Lý do không được đổi khách, null khi cho phép. */
+            customerChangeReason?: string | null;
             originOrderCode?: string | null;
             canOpen: boolean;
             canCancel: boolean;
             hasDeposit: boolean;
             /** @description POS thử chỉ nhận phiếu thủ công đủ điều kiện, không giao hàng. */
             canConvert: boolean;
-            /** @description Thông tin lúc lập phiếu. Khách lẻ trả null. Ẩn cả trường nếu thiếu quyền xem khách, ẩn điện thoại và địa chỉ nếu thiếu quyền xem liên hệ. */
+            /** @description Snapshot khách lúc lập hoặc đổi hợp lệ trên phiếu. Khách lẻ trả null. Ẩn cả trường nếu thiếu quyền xem khách, ẩn điện thoại và địa chỉ nếu thiếu quyền xem liên hệ. */
             customer?: {
                 /** Format: uuid */
                 id: string;
@@ -14432,6 +14464,13 @@ export interface components {
                 unit: string;
                 quantity: number;
                 quantityBase: number;
+                /** @description Hệ số quy đổi đã ghi trên dòng phiếu. */
+                unitFactor?: number;
+                /** @description Tồn hiện có tại kho đang hoạt động, đơn vị cơ bản, không trừ nhu cầu phiếu đặt. Null khi hàng ngừng kinh doanh và người xem thiếu product.inactive.view. */
+                onHand?: number | null;
+                baseUnitName?: string | null;
+                /** @description Trạng thái kinh doanh hiện tại của SKU đã có trên phiếu. */
+                active?: boolean;
                 unitPriceVnd: string;
                 discount?: components["schemas"]["SalesDiscountRule"];
                 netVnd?: string;
@@ -15015,6 +15054,14 @@ export interface components {
                 notes?: string;
                 /** Format: uuid */
                 groupId?: string;
+                /** Format: date */
+                from?: string;
+                /** Format: date */
+                to?: string;
+                grossMinVnd?: string;
+                grossMaxVnd?: string;
+                debtMinVnd?: string;
+                debtMaxVnd?: string;
             };
         };
         PurchaseReturnDraftLineInput: {
@@ -15165,6 +15212,8 @@ export interface components {
                 remainingQuantityBase: number;
                 returnedQuantityBase: number;
                 onHand: number;
+                /** @description Trạng thái kinh doanh SKU hiện tại; null khi không còn SKU nguồn. */
+                active?: boolean | null;
                 barcode: string | null;
                 netMinor: string | null;
                 unitPriceMinor: string | null;

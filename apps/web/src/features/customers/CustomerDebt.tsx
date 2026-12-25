@@ -1,6 +1,6 @@
 import {useState} from 'react';
 import {useQuery,useMutation,useQueryClient} from '@tanstack/react-query';
-import {api} from '@mya/api-client';
+import {api,type paths} from '@mya/api-client';
 import { MoneyInput } from '../../app/MoneyInput.js';
 import {formatVnd,useCashbookRequest} from '../cashbook/cashbook-request.js';
 
@@ -8,21 +8,24 @@ const kinds:Record<string,string>={SALE:'Hóa đơn',SALE_PAYMENT:'Thanh toán h
   RETURN:'Trả hàng',REFUND:'Hoàn tiền',DEBT_RECEIPT:'Thu nợ',DEBT_RECEIPT_REVERSAL:'Đảo phiếu thu nợ',OPENING:'Số dư đầu kỳ',ADJUSTMENT:'Điều chỉnh',DELIVERY_SALE:'Hóa đơn giao hàng',DELIVERY_DEPOSIT_APPLIED:'Phân bổ cọc giao hàng',
   DELIVERY_DEPOSIT_RELEASED:'Giải phóng cọc giao hàng',DELIVERY_CANCEL:'Hủy hóa đơn giao hàng',DELIVERY_RETURN:'Trả hàng giao',DELIVERY_CARRIER_SHORTFALL:'Chuyển nợ sang hãng',DELIVERY_COD:'Xác nhận COD',DELIVERY_PREPAYMENT:'Thanh toán trước giao hàng',
   DELIVERY_PREPAYMENT_REFUND:'Hoàn tiền trả trước khi hủy',DELIVERY_REFUND:'Hoàn tiền hàng giao'};
-export async function fetchCustomerDebt(id:string,signal?:AbortSignal,from='',to=''){
-  const result=await api.GET('/api/v1/customers/{id}/debt',{params:{path:{id},query:{...(from?{from}:{}),...(to?{to}:{})}},...(signal?{signal}:{})});
+type HistoryGroup=NonNullable<NonNullable<paths['/api/v1/customers/{id}/debt']['get']['parameters']['query']>['kind']>;
+const historyGroups:Record<HistoryGroup,string>={SALE:'Bán hàng',PAYMENT:'Thanh toán',RETURN:'Trả hàng',ADJUSTMENT:'Điều chỉnh'};
+export async function fetchCustomerDebt(id:string,signal?:AbortSignal,from='',to='',kind:HistoryGroup|''=''){
+  const result=await api.GET('/api/v1/customers/{id}/debt',{params:{path:{id},query:{...(from?{from}:{}),...(to?{to}:{}),...(kind?{kind}:{})}},...(signal?{signal}:{})});
   if(!result.data)throw new Error(result.error?.detail??'Không tải được công nợ.');
   return result.data;
 }
 export function CustomerDebt({id,accountId}:{id:string;accountId:string}){
   const queryClient=useQueryClient(),request=useCashbookRequest();
   const [from,setFrom]=useState(''),[to,setTo]=useState('');
+  const [kind,setKind]=useState<HistoryGroup|''>('');
   const [mode,modeSet]=useState<'collect'|'allocate'|'adjust'|null>(null);
   const [account,setAccount]=useState(''),[amount,setAmount]=useState(''),[reason,setReason]=useState('');
   const [receipt,setReceipt]=useState(''),[manual,setManual]=useState(false);
   const [allocation,setAllocation]=useState<Record<string,string>>({});
   const [notice,setNotice]=useState('');
-  const history=useQuery({queryKey:['customer-debt',accountId,id,from,to],retry:false,gcTime:0,
-    enabled:!(from&&to&&from>to),queryFn:({signal})=>fetchCustomerDebt(id,signal,from,to)});
+  const history=useQuery({queryKey:['customer-debt',accountId,id,from,to,kind],retry:false,gcTime:0,
+    enabled:!(from&&to&&from>to),queryFn:({signal})=>fetchCustomerDebt(id,signal,from,to,kind)});
   const funds=useQuery({queryKey:['cashbook','settings',accountId],enabled:mode==='collect',queryFn:async({signal})=>{
     const result=await api.GET('/api/v1/cashbook/accounts',{signal});
     if(!result.data)throw new Error(result.error?.detail??'Không tải được quỹ.');
@@ -105,7 +108,10 @@ export function CustomerDebt({id,accountId}:{id:string;accountId:string}){
       </table></div>}
     </>}
     <div className="work-inline"><label className="field">Từ ngày<input type="date" value={from} onChange={e=>setFrom(e.target.value)}/></label>
-      <label className="field">Đến ngày<input type="date" value={to} onChange={e=>setTo(e.target.value)}/></label></div>
+      <label className="field">Đến ngày<input type="date" value={to} onChange={e=>setTo(e.target.value)}/></label>
+      <label className="field">Loại<select value={kind} onChange={e=>setKind(e.target.value as HistoryGroup|'')}>
+        <option value="">Tất cả</option>{Object.entries(historyGroups).map(([value,label])=><option key={value} value={value}>{label}</option>)}
+      </select></label></div>
     {from&&to&&from>to&&<p role="alert">Ngày đến phải sau hoặc bằng ngày bắt đầu.</p>}
     {data&&<>
       {!!data.history.length&&<div className="work-inset"><table className="work-table"><thead><tr><th scope="col">Mã chứng từ</th><th scope="col">Ngày</th><th scope="col">Loại</th><th scope="col" className="numeric">Phát sinh</th><th scope="col" className="numeric">Số dư sau</th></tr></thead>

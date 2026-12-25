@@ -1,3 +1,4 @@
+import { orderedSupplierFilters, supplierFilterFields, supplierFinanceCte } from './supplier-directory-filter.js';
 import { sql, type Kysely } from 'kysely';
 import { z } from 'zod';
 import type { Schema } from '../../platform/db.js';
@@ -94,33 +95,16 @@ export function postSupplierDebt(db:Kysely<Schema>,actor:string,id:string,input:
   });
 }
 
-export const supplierFinanceQuery=z.strictObject({q:z.string().max(100).optional(),notes:z.string().max(100).optional(),
-  groupId:cashId.optional(),page:z.coerce.number().int().min(1).max(10_000).default(1),
-  pageSize:z.coerce.number().int().min(1).max(100).default(20),from:z.iso.date().optional(),to:z.iso.date().optional()})
-  .refine(value=>!value.from||!value.to||value.from<=value.to);
+export const supplierFinanceQuery=z.strictObject({...supplierFilterFields,page:z.coerce.number().int().min(1).max(10_000).default(1),
+  pageSize:z.coerce.number().int().min(1).max(100).default(20)}).refine(orderedSupplierFilters);
 export async function supplierFinance(db:Kysely<Schema>,q:z.infer<typeof supplierFinanceQuery>) {
   return db.transaction().setIsolationLevel('repeatable read').setAccessMode('read only').execute(async trx=>{
-    const base=sql`with filtered as (
-      select id,created_at from suppliers s where
-      (${q.groupId??null}::uuid is null or s.group_id=${q.groupId??null})
-      and (${q.notes??''}='' or strpos(lower(coalesce(s.notes,'')),lower(${q.notes??''}))>0)
-      and (${q.q??''}='' or strpos(lower(s.name),lower(${q.q??''}))>0 or strpos(lower(coalesce(s.code,'')),lower(${q.q??''}))>0 or strpos(coalesce(s.phone,''),${q.q??''})>0)
-    ), purchases as (
-      select p.supplier_id,sum(case when d.snapshot->>'totalMinor' ~ '^[0-9]{1,18}$' then (d.snapshot->>'totalMinor')::numeric else 0 end) as gross
-      from purchase_receipts p join filtered f on f.id=p.supplier_id left join documents d on d.receipt_id=p.id
-      where p.status='COMPLETED' and (${q.from??null}::date is null or (p.completed_at at time zone 'Asia/Ho_Chi_Minh')::date>=${q.from??null}::date)
-      and (${q.to??null}::date is null or (p.completed_at at time zone 'Asia/Ho_Chi_Minh')::date<=${q.to??null}::date) group by p.supplier_id
-    ), returns as (
-      select p.supplier_id,sum(p.total_minor) as returned from purchase_returns p join filtered f on f.id=p.supplier_id where p.status='RETURNED'
-      and (${q.from??null}::date is null or (p.completed_at at time zone 'Asia/Ho_Chi_Minh')::date>=${q.from??null}::date)
-      and (${q.to??null}::date is null or (p.completed_at at time zone 'Asia/Ho_Chi_Minh')::date<=${q.to??null}::date) group by p.supplier_id
-    ), debt as (select l.supplier_id,sum(l.amount_vnd) as debt from supplier_debt_ledger l join filtered f on f.id=l.supplier_id group by l.supplier_id),
-    totals as (select f.id,f.created_at,coalesce(p.gross,0) gross,coalesce(p.gross,0)-coalesce(r.returned,0) net,coalesce(d.debt,0) debt
-      from filtered f left join purchases p on p.supplier_id=f.id left join returns r on r.supplier_id=f.id left join debt d on d.supplier_id=f.id)`;
+    await sql`set local jit=off`.execute(trx);
+    const base=supplierFinanceCte(q);
     const [items,total]=await Promise.all([
       sql<{id:string;grossVnd:string;netVnd:string;debtVnd:string}>`${base} select id,gross::text as "grossVnd",net::text as "netVnd",debt::text as "debtVnd"
-        from totals order by created_at desc nulls last,id desc limit ${q.pageSize} offset ${(q.page-1)*q.pageSize}`.execute(trx),
-      sql<{grossVnd:string;netVnd:string;debtVnd:string}>`${base} select coalesce(sum(gross),0)::text as "grossVnd",coalesce(sum(net),0)::text as "netVnd",coalesce(sum(debt),0)::text as "debtVnd" from totals`.execute(trx)
+        from matched order by created_at desc nulls last,id desc limit ${q.pageSize} offset ${(q.page-1)*q.pageSize}`.execute(trx),
+      sql<{grossVnd:string;netVnd:string;debtVnd:string}>`${base} select coalesce(sum(gross),0)::text as "grossVnd",coalesce(sum(net),0)::text as "netVnd",coalesce(sum(debt),0)::text as "debtVnd" from matched`.execute(trx)
     ]);
     return {items:items.rows,totals:total.rows[0]!,openingVerified:false};
   });
