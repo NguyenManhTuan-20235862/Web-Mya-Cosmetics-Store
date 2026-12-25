@@ -28,7 +28,9 @@ test('Admin balances and cancels saved drafts with the confirmation UI', async (
   await page.getByRole('textbox', { name: 'Giá vốn ban đầu ' + tag }).fill('12,3456');
   await page.getByRole('button', { name: 'Tính lại chênh lệch', exact: true }).click();
   await page.getByRole('button', { name: 'Xác nhận cân bằng', exact: true }).click();
-  await expect(page.getByRole('heading', { name: first.code + ' · Đã cân bằng' })).toBeVisible();
+  const details = page.getByRole('region', { name: 'Chi tiết phiếu kiểm kho', exact: true });
+  await expect(details.getByRole('heading', { name: first.code, exact: true })).toBeVisible();
+  await expect(details.getByText('Đã cân bằng', { exact: true })).toBeVisible();
   const ledger = await page.request.get('/api/v1/products/' + productId + '/stock-ledger');
   expect(await ledger.json()).toMatchObject([{ kind: 'STOCKTAKE', delta: 8, stocktake: { id: first.id, code: first.code } }]);
   const second = await draft(1, 1);
@@ -37,7 +39,8 @@ test('Admin balances and cancels saved drafts with the confirmation UI', async (
   await expect(page.getByRole('button', { name: 'Xác nhận hủy', exact: true })).toBeDisabled();
   await page.getByRole('textbox', { name: 'Lý do hủy', exact: true }).fill('Đếm lại');
   await page.getByRole('button', { name: 'Xác nhận hủy', exact: true }).click();
-  await expect(page.getByRole('heading', { name: second.code + ' · Đã hủy' })).toBeVisible();
+  await expect(details.getByRole('heading', { name: second.code, exact: true })).toBeVisible();
+  await expect(details.getByText('Đã hủy', { exact: true })).toBeVisible();
   expect(await (await page.request.get('/api/v1/products/' + productId + '/stock-ledger')).json()).toHaveLength(1);
   expect(await page.locator('html').evaluate(el => el.scrollWidth)).toBe(420);
 });
