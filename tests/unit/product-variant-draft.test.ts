@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildProductGroup, generateVariants } from '../../apps/web/src/features/products/product-variants.js';
+import { addVariantValues, buildProductGroup, generateVariants } from '../../apps/web/src/features/products/product-variants.js';
 
 const color = '7c3182c2-5858-4bda-a2cc-b84b57aa9810';
 const size = '6c3182c2-5858-4bda-a2cc-b84b57aa9811';
@@ -47,6 +47,27 @@ describe('product variant drafts', () => {
       { ...first, values: ['30 ML', 'HỒNG'] },
       { key: expect.any(String), values: ['200 ml', 'HỒNG'], sku: '', barcode: '', salePrice: '0', baseUnitId: bottle, excluded: false },
     ]);
+  });
+
+  it('carries row data over when an attribute is added, giving unique codes to the first row only', () => {
+    const generated = generateVariants([{ attributeId: color, rawValues: 'Hồng\nXanh' }], bottle, []);
+    if ('error' in generated) throw new Error(generated.error);
+    const [pink, green] = generated.rows;
+    const next = generateVariants([{ attributeId: color, rawValues: 'Hồng\nXanh' }, { attributeId: size, rawValues: '30 ml\n50 ml' }], bottle, [
+      { ...pink!, sku: 'SON-01', barcode: 'BOX01', salePrice: '45000', baseUnitId: box }, { ...green!, excluded: true },
+    ]);
+    if ('error' in next) throw new Error(next.error);
+    expect(next.rows).toMatchObject([
+      { values: ['Hồng', '30 ml'], sku: 'SON-01', barcode: 'BOX01', salePrice: '45000', baseUnitId: box, excluded: false },
+      { values: ['Hồng', '50 ml'], sku: '', barcode: '', salePrice: '45000', baseUnitId: box, excluded: false },
+      { values: ['Xanh', '30 ml'], sku: '', excluded: true },
+      { values: ['Xanh', '50 ml'], sku: '', excluded: true },
+    ]);
+  });
+
+  it('adds pasted values, keeping the new ones and reporting repeats and invalid text', () => {
+    expect(addVariantValues('Hồng', ' XANH \nhồng\nCam')).toEqual({ rawValues: 'Hồng\nXANH\nCam', error: 'Đã có giá trị hồng.' });
+    expect(addVariantValues('Hồng', 'x'.repeat(101))).toEqual({ rawValues: 'Hồng', error: expect.stringContaining('100 ký tự') });
   });
 
   it('blocks oversized matrices before allocating candidates', () => {

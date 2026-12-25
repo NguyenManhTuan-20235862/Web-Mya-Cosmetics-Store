@@ -3,7 +3,13 @@ import type { SpecialPrice } from './PriceListPicker.js';
 import type { UnitDraft } from './UnitSetupEditor.js';
 
 export type ProductGroupInput = components['schemas']['ProductGroupInput'];
-export type VariantAttributeDraft = { attributeId: string; rawValues: string };
+export type VariantAttributeDraft = {
+  attributeId: string;
+  /** Các giá trị đã thêm, mỗi dòng một giá trị. */
+  rawValues: string;
+  /** Chữ đang gõ, chưa nhấn Enter. */
+  typing?: string;
+};
 export type VariantRowDraft = {
   key: string;
   values: string[];
@@ -29,6 +35,47 @@ function normalize(value: string) {
 }
 
 const canonicalValue = (value: string) => value.toLowerCase().normalize('NFC');
+export const sameVariantValue = (a: string, b: string) => canonicalValue(normalize(a)) === canonicalValue(normalize(b));
+export const variantValues = (rawValues: string) => rawValues.split(/\r?\n/u).map(normalize).filter(Boolean);
+
+/** Thêm một hoặc nhiều giá trị (mỗi dòng một giá trị). Giá trị trùng hoặc sai được bỏ qua và nêu trong `error`. */
+export function addVariantValues(rawValues: string, text: string): { rawValues: string; error: string } {
+  const values = variantValues(rawValues);
+  const repeated: string[] = [];
+  let invalid = false;
+  for (const value of variantValues(text)) {
+    if (value.length > 100 || control.test(value)) invalid = true;
+    else if (values.some(added => sameVariantValue(added, value))) repeated.push(value);
+    else values.push(value);
+  }
+  const error = repeated.length ? 'Đã có giá trị ' + repeated.join(', ') + '.'
+    : invalid ? 'Mỗi giá trị tối đa 100 ký tự và không chứa ký tự lạ.' : '';
+  return { rawValues: values.join('\n'), error };
+}
+
+type KeyPairs = [attributeId: string, value: string][];
+const within = (part: KeyPairs, whole: KeyPairs) =>
+  part.every(([id, value]) => whole.some(([otherId, other]) => otherId === id && other === value));
+
+/**
+ * Thêm hoặc bỏ thuộc tính làm đổi khóa của mọi dòng. Dòng mới lấy lại dữ liệu từ dòng cũ có cùng giá trị;
+ * mã SKU và mã vạch phải duy nhất nên chỉ dòng đầu tiên nhận.
+ */
+function inheritRow(key: string, previousRows: VariantRowDraft[], given: Set<string>) {
+  const pairs = JSON.parse(key) as KeyPairs;
+  const related = previousRows.filter(row => {
+    const old = JSON.parse(row.key) as KeyPairs;
+    return old.length !== pairs.length && (within(old, pairs) || within(pairs, old));
+  });
+  const source = related.find(row => !row.excluded) ?? related[0];
+  if (!source) return undefined;
+  const first = !given.has(source.key);
+  given.add(source.key);
+  return {
+    sku: first ? source.sku : '', barcode: first ? source.barcode : '',
+    salePrice: source.salePrice, baseUnitId: source.baseUnitId, excluded: source.excluded,
+  };
+}
 
 export function generateVariants(
   drafts: VariantAttributeDraft[],
@@ -45,7 +92,7 @@ export function generateVariants(
       return { error: field + ' cần chọn một tên thuộc tính khác với các dòng còn lại.' };
     }
 
-    const values = rawValues.split(/\r?\n/u).map(normalize).filter(Boolean);
+    const values = variantValues(rawValues);
     if (!values.length || values.some(value => value.length > 100 || control.test(value))) {
       return { error: field + ' cần ít nhất một giá trị hợp lệ, tối đa 100 ký tự mỗi giá trị.' };
     }
@@ -61,6 +108,7 @@ export function generateVariants(
   }
 
   const oldRows = new Map(previousRows.map(row => [row.key, row]));
+  const given = new Set<string>();
   const keyOrder = attributes.map(({ attributeId }, index) => ({ attributeId, index }))
     .sort((a, b) => a.attributeId.localeCompare(b.attributeId));
   const combinations = attributes.reduce<string[][]>((groups, { values }) =>
@@ -70,7 +118,7 @@ export function generateVariants(
     const existing = oldRows.get(key);
     return existing
       ? { ...existing, values }
-      : { key, values, sku: '', barcode: '', salePrice: '0', baseUnitId, excluded: false };
+      : { key, values, sku: '', barcode: '', salePrice: '0', baseUnitId, excluded: false, ...inheritRow(key, previousRows, given) };
   });
 
   return { attributes, rows };
