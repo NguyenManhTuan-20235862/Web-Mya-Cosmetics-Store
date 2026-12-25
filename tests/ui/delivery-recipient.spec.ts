@@ -16,7 +16,7 @@ const people: Record<string, Customer> = {
 const customerId = (code: string) => uuid(100 + Number(code.slice(2)));
 
 async function base(page: Page, permissions?: string[]) {
-  const reply = (path: string, json: object) => page.route('**/api/v1/' + path, r => r.fulfill({ json }));
+  const reply = (path: string, json: object) => page.route(path==='bookings'?/\/api\/v1\/bookings(?:\?.*)?$/u:'**/api/v1/' + path, r => r.fulfill({ json }));
   const sent: Record<string, unknown>[] = [], calls: string[] = [];
   page.on('request', r => calls.push(new URL(r.url()).pathname));
   await page.route('**/api/v1/**', r => r.fulfill({ status: 503, json: { detail: 'Không có dữ liệu mẫu' } }));

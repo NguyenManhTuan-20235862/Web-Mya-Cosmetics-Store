@@ -3,7 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 const customer = { id:'48fbab44-cc1c-48f5-91f4-91a66fde2dc0', code:'KH165', name:'Khách mẫu nhanh', active:true, primaryPhone:'0900000001' };
 const rights = ['product.view','product.saleprice.view','customer.view','customer.sensitive.view','invoice.view','invoice.create','invoice.payment.collect','finance.revenue.view','booking.view','booking.create'];
 async function setup(page:Page,allow:boolean) {
-  const reply=(path:string,json:object)=>page.route('**/api/v1/'+path,r=>r.fulfill({json}));
+  const reply=(path:string,json:object)=>page.route(path==='bookings'?/\/api\/v1\/bookings(?:\?.*)?$/u:'**/api/v1/'+path,r=>r.fulfill({json}));
   await reply('session',{enabledModules:['goods','stocktake','sales','reports'],id:'staff165',role:'STAFF',displayName:'Staff mẫu',permissions:allow?[...rights,'customer.create']:rights});
   await reply('pos/options',{warehouses:[{id:'wh',name:'Kho'}],priceLists:[],banks:[]});
   await reply('pos/items*',{items:[{productId:'p',unitId:'u',sku:'M1',name:'Son mẫu',unitName:'hộp',factor:1,onHand:12,unitPriceVnd:'10000'}]});

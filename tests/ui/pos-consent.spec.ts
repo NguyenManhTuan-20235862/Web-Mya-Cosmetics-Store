@@ -356,10 +356,17 @@ test('169.3 keeps invoice notes per cart and across modes; live stock preview do
   const note=page.getByRole('textbox',{name:'Ghi chú hóa đơn'});
   await note.fill('Ghi chú một');
   await page.getByLabel('Số lượng').fill('2');
-  await page.getByRole('button',{name:'Bán thường',exact:true}).click();
-  await expect(note).toHaveValue('Ghi chú một');
-  await page.getByRole('button',{name:'Bán nhanh',exact:true}).click();
-  await expect(page.getByLabel('Số lượng')).toHaveValue('2');
+  const lineNote=page.getByLabel('Ghi chú dòng M1');
+  await page.getByRole('button',{name:'Ghi chú, giảm giá M1'}).click();await lineNote.fill('Ghi chú dòng giữ nguyên');
+  await page.getByLabel('Giảm giá dòng M1 - giá trị').fill('1000');
+  await page.getByLabel('Giảm giá toàn phiếu - loại').selectOption('PERCENT');await page.getByLabel('Giảm giá toàn phiếu - giá trị').fill('10');
+  for(const mode of ['Bán thường','Bán nhanh']){
+    await page.getByRole('button',{name:mode,exact:true}).click();
+    await expect(note).toHaveValue('Ghi chú một');await expect(page.getByLabel('Số lượng')).toHaveValue('2');
+    if(!await lineNote.isVisible())await page.getByRole('button',{name:'Ghi chú, giảm giá M1'}).click();
+    await expect(lineNote).toHaveValue('Ghi chú dòng giữ nguyên');await expect(page.getByLabel('Giảm giá dòng M1 - giá trị')).toHaveValue('1000');
+    await expect(page.getByLabel('Giảm giá toàn phiếu - giá trị')).toHaveValue('10');await expect(page.locator('.pos-chosen')).toContainText('An');
+  }
   for(const width of [390,768,1440]){
     await page.setViewportSize({width,height:900});
     await page.getByRole('button',{name:'Xem tồn M1'}).click();
@@ -376,7 +383,7 @@ test('169.3 keeps invoice notes per cart and across modes; live stock preview do
   await expect(note).toHaveValue('Ghi chú một');
   await page.getByRole('checkbox',{name:/Ghi phải thu/}).check();await page.getByRole('checkbox',{name:/Xác nhận khoản/}).check();
   await page.getByRole('button',{name:'Ghi nhận hóa đơn'}).click();
-  await expect(page.getByText(/HD169/)).toBeVisible();expect(writes[0]).toMatchObject({note:'Ghi chú một',customerId:'a',lines:[{quantity:2}]});
+  await expect(page.getByText(/HD169/)).toBeVisible();expect(writes[0]).toMatchObject({note:'Ghi chú một',customerId:'a',documentDiscount:{kind:'PERCENT',value:'10'},lines:[{quantity:2,note:'Ghi chú dòng giữ nguyên',discount:{kind:'AMOUNT',value:'1000'}}]});
   await expect(note).toHaveValue('');
   await page.getByRole('button',{name:'Hóa đơn 2',exact:true}).click();
   await expect(note).toHaveValue('Ghi chú hai');
