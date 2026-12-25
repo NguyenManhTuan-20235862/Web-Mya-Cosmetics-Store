@@ -15234,7 +15234,15 @@ export interface components {
                 active?: boolean | null;
                 barcode: string | null;
                 netMinor: string | null;
+                /** @description Đơn giá trả sau giảm theo ảnh chụp phiếu gốc; null khi không có quyền lập hoặc hoàn thành phiếu trả. */
                 unitPriceMinor: string | null;
+                /** @description Đơn giá nhập trước giảm từ ảnh chụp phiếu gốc; null khi không có quyền lập hoặc hoàn thành phiếu trả. */
+                originalUnitPriceMinor?: string | null;
+                /**
+                 * Format: uuid
+                 * @description Ảnh chính hiện tại, chỉ khi có quyền xem SKU kể cả trạng thái ngừng kinh doanh.
+                 */
+                primaryImageId?: string | null;
             }[];
         };
         PurchaseReturnSourcePage: {

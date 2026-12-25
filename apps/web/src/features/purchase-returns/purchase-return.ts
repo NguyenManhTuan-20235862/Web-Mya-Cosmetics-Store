@@ -34,7 +34,7 @@ export type SourceReceipt = { id: string; code: string; supplierId: string | nul
 export type SourceLine = {
   id: string; productId: string | null; sku: string; name: string; unitId: string | null; unitName: string | null;
   unitFactor: number; quantity: number; quantityBase: number; remainingQuantityBase: number; remainingQuantity?: number;
-  onHand: number | null; netMinor: string | null; unitPriceMinor: string | null; barcode?: string | null; active?: boolean | null;
+  onHand: number | null; netMinor: string | null; unitPriceMinor: string | null; originalUnitPriceMinor?: string | null; primaryImageId?: string | null; barcode?: string | null; active?: boolean | null;
 };
 export type SourceDetail = SourceReceipt & { lines: SourceLine[] };
 export type Page<T> = { items: T[]; total: number; page: number; pageSize: number };
