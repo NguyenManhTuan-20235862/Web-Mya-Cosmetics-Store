@@ -19,4 +19,13 @@
 }
 .catalog-filter input[type="checkbox"] { flex: none; width: 16px; height: 16px; accent-color: var(--mya-color-primary); }
 .catalog-choices { max-height: 200px; overflow: auto; }
+.catalog-choice { display: flex; flex-wrap: wrap; align-items: center; column-gap: 4px; }
+.catalog-choice label { flex: 1; min-width: 0; }
+.catalog-choice small { flex-basis: 100%; padding-inline-start: 28px; color: var(--mya-color-text-muted); }
+.catalog-fold { display: grid; place-items: center; flex: none; inline-size: 24px; block-size: 32px; padding: 0; border: 0; background: none; color: var(--mya-color-text-muted); }
+button.catalog-fold { cursor: pointer; border-radius: var(--mya-radius-badge); }
+button.catalog-fold:hover { color: var(--mya-color-text); }
+button.catalog-fold:focus-visible { outline: 2px solid var(--mya-color-focus); outline-offset: -2px; }
+.catalog-fold svg { inline-size: 16px; block-size: 16px; }
+.catalog-fold[aria-expanded="false"] svg { transform: rotate(-90deg); }
 .catalog-actions { display: flex; flex-wrap: wrap; gap: 6px; padding-block: 8px; }
