@@ -12556,6 +12556,24 @@
                   "type": "integer",
                   "minimum": 1
                 },
+                "unitFactor": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "description": "Hệ số quy đổi đã ghi trên dòng phiếu."
+                },
+                "onHand": {
+                  "type": "integer",
+                  "nullable": true,
+                  "description": "Tồn hiện có tại kho đang hoạt động, đơn vị cơ bản, không trừ nhu cầu phiếu đặt. Null khi hàng ngừng kinh doanh và người xem thiếu product.inactive.view."
+                },
+                "baseUnitName": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "active": {
+                  "type": "boolean",
+                  "description": "Trạng thái kinh doanh hiện tại của SKU đã có trên phiếu."
+                },
                 "unitPriceVnd": {
                   "type": "string"
                 },

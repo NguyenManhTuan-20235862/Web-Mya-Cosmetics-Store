@@ -28,9 +28,9 @@ async function post(path:string,payload:object,status=200,cookie=admin){
   const r=await call('POST',path,payload,cookie);expect(r.statusCode,path+' '+r.body).toBe(status);return r.json();
 }
 async function customer(name:string){return (await post('/customers',{requestId:randomUUID(),name},201)).id as string;}
-async function product(sku:string,price:string){
+async function product(sku:string,price:string,initial=200){
   const id=(await db.insertInto('products').values({sku,name:sku,base_unit_id:unit,sale_price_vnd:price,product_group_id:null}).returning('id').executeTakeFirstOrThrow()).id;
-  await db.transaction().execute(trx=>postStock(trx,{kind:'OPENING',warehouseId:warehouse,documentId:randomUUID()},[{lineId:randomUUID(),productId:id,quantityBase:200,unitCost:'1000'}]));
+  await db.transaction().execute(trx=>postStock(trx,{kind:'OPENING',warehouseId:warehouse,documentId:randomUUID()},[{lineId:randomUUID(),productId:id,quantityBase:initial,unitCost:'1000'}]));
   return id;
 }
 async function state(){
@@ -222,4 +222,34 @@ it('AC-BOOK-43: concurrent customer update and first deposit serialize on the sa
   });
   expect(await blocked).toMatchObject({code:'23514'});
   expect((await booking(d)).customer).toMatchObject({id:a});
+});
+
+
+it('AC-BOOK-24/35: booking beyond on-hand 5 and converted 24 exceeds stock 10 but creation/edit never reserves or posts inventory',async()=>{
+  const one=await product('ST167-FIVE','10000',5),ten=await product('ST167-TEN','10000',10);
+  const box=(await db.insertInto('units').values({name:'Thung mau',normalized_name:'thung mau'}).returning('id').executeTakeFirstOrThrow()).id;
+  await db.insertInto('product_units').values({product_id:ten,unit_id:box,factor:24,active:true,direct_sale:true}).execute();
+  const before=await state(),stock=async()=>[...(await db.selectFrom('stock_balances').select(['product_id','on_hand']).where('product_id','in',[one,ten]).execute())].sort((a,b)=>a.product_id.localeCompare(b.product_id));
+  const balances=await stock();
+  const catalog=async(sku:string)=>(await read('/product-catalog?q='+sku)).items.flatMap((g:{skus:unknown[]})=>g.skus)[0];
+  expect(await catalog('ST167-FIVE')).toMatchObject({onHand:5});
+  expect(await catalog('ST167-TEN')).toMatchObject({onHand:10});
+  const first=await createOpened({requestId:randomUUID(),lines:[{productId:one,quantity:10}]});
+  const second=await createOpened({requestId:randomUUID(),lines:[{productId:ten,unitId:box,quantity:1}]});
+  const a=await booking(first),b=await booking(second);
+  expect(a.lines).toMatchObject([{quantity:10,quantityBase:10,onHand:5,unitFactor:1,active:true}]);
+  expect(b.lines).toMatchObject([{quantity:1,quantityBase:24,onHand:10,unitFactor:24,active:true}]);
+  const edited=await patch(first,{requestId:randomUUID(),expectedVersion:a.version,note:'Vượt tồn vẫn đặt',lines:[{productId:one,quantity:12}]});
+  expect(edited.version).toBe(a.version+1);
+  expect((await booking(first)).lines).toMatchObject([{quantity:12,quantityBase:12,onHand:5}]);
+  expect(await catalog('ST167-FIVE')).toMatchObject({onHand:5});
+  expect(await stock()).toEqual(balances);expect(await state()).toEqual(before);
+  await grants(['product.view','product.saleprice.view','booking.view','booking.create','booking.edit']);
+  const own=await createOpened({requestId:randomUUID(),lines:[{productId:ten,unitId:box,quantity:1}]},staff);
+  const ownRead=async()=> (await read('/bookings',staff)).items.find((r:{id:string})=>r.id===own);
+  expect((await ownRead()).lines).toMatchObject([{onHand:10,active:true,unitFactor:24}]);
+  await db.updateTable('products').set({active:false}).where('id','=',ten).execute();
+  expect((await ownRead()).lines).toMatchObject([{onHand:null,active:false,unitFactor:24}]);
+  expect((await booking(own)).lines).toMatchObject([{onHand:10,active:false,unitFactor:24}]);
+  expect(await stock()).toEqual(balances);expect(await state()).toEqual(before);
 });

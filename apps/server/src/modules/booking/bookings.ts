@@ -24,11 +24,11 @@ type Command = z.infer<typeof bookingInput>;
 type Status = 'DRAFT' | 'OPEN' | 'CANCELLED' | 'COMPLETED';
 type Booking = { id: string; code: string; status: Status };
 type BookingLine = { productId: string; sku: string; name: string; unitId: string; unit: string;
-  quantity: number; quantityBase: number; unitPriceVnd: string;netVnd:string };
+  quantity: number; quantityBase: number;unitFactor:number; onHand:number|null;baseUnitName:string|null;active:boolean; unitPriceVnd: string;netVnd:string };
 type ListRecord = Booking & { sellerId:string|null;sellerName:string|null; createdAt: Date; note: string; originOrderCode: string | null; creator: string; creatorId:string; starred:boolean; totalVnd:string; paidVnd?:string; paymentMethods?:string[]; version: number; canEdit: boolean; canOpen: boolean; canCancel: boolean; canConvert: boolean;canConvertDelivery:boolean;canChangeCustomer:boolean;customerChangeReason:string|null; hasDeposit: boolean; availableDepositVnd?:string; lines: BookingLine[] };
 
 export async function listBookings(db: Kysely<Schema>, actorId: string, canViewOthers: boolean,
-  capabilities: CustomerAccess & BookingAccess & { canOpen: boolean; canCancel: boolean; canCancelOthers: boolean; canConvert?: boolean; canConvertDelivery?: boolean; canEdit?: boolean; canEditOthers?: boolean } = { canOpen: false, canCancel: false, canCancelOthers: false, canConvert: false }, query?: BookingSearch) {
+  capabilities: CustomerAccess & BookingAccess & {canViewInactive?:boolean; canOpen: boolean; canCancel: boolean; canCancelOthers: boolean; canConvert?: boolean; canConvertDelivery?: boolean; canEdit?: boolean; canEditOthers?: boolean } = { canOpen: false, canCancel: false, canCancelOthers: false, canConvert: false }, query?: BookingSearch) {
   const canConvertDelivery = capabilities.canConvertDelivery ?? capabilities.canConvert ?? false;
   const limit = query ? query.pageSize + 1 : 100;
   const offset = query ? (query.page - 1) * query.pageSize : 0;
@@ -82,8 +82,10 @@ export async function listBookings(db: Kysely<Schema>, actorId: string, canViewO
       (${canConvertDelivery} and b.status='OPEN' and ((b.origin_order_code is null and b.customer_id is not null and b.customer is not null) or (b.origin_order_code is not null and b.origin_shipping is not null and (b.customer_id is null or b.customer is not null)))) as "canConvertDelivery",
       jsonb_agg(jsonb_build_object('productId', l.product_id, 'sku', l.sku_snapshot,
         'name', l.name_snapshot, 'unitId', l.unit_id, 'unit', l.unit_snapshot, 'quantity', l.quantity,
-        'quantityBase', l.quantity_base, 'unitPriceVnd', l.unit_price_vnd::text,'netVnd',coalesce(l.net_vnd,l.quantity::numeric*l.unit_price_vnd)::text, 'discount',coalesce((select x->'discount' from jsonb_array_elements(b.pricing_snapshot->'lines') x where x->>'lineId'=l.product_id::text),'{"kind":"AMOUNT","value":"0"}'::jsonb)) order by l.position) as lines
+        'quantityBase', l.quantity_base,'unitFactor',l.unit_factor,'onHand',case when p.active or ${capabilities.canViewInactive??false} then coalesce(sb.on_hand,0) end,'baseUnitName',bu.name,'active',p.active, 'unitPriceVnd', l.unit_price_vnd::text,'netVnd',coalesce(l.net_vnd,l.quantity::numeric*l.unit_price_vnd)::text, 'discount',coalesce((select x->'discount' from jsonb_array_elements(b.pricing_snapshot->'lines') x where x->>'lineId'=l.product_id::text),'{"kind":"AMOUNT","value":"0"}'::jsonb)) order by l.position) as lines
     from visible b join booking_lines l on l.booking_id = b.id join users u on u.id=b.created_by
+    join products p on p.id=l.product_id left join units bu on bu.id=p.base_unit_id
+    left join stock_balances sb on sb.product_id=p.id and sb.warehouse_id=(select id from warehouses where active)
     group by b.id,b.code,b.status,b.created_at,b.note,b.created_by,b.origin_order_code,b.customer_id,b.customer,b.shipping,b.origin_shipping,u.display_name,b.version,b.pricing_snapshot,b.seller_id,b.seller_name,b.starred,b.completed_invoice_id,b.completed_delivery_invoice_id
     order by b.created_at desc,b.id desc
   `.execute(trx);

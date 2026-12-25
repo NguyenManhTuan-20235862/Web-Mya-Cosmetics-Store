@@ -14449,6 +14449,13 @@ export interface components {
                 unit: string;
                 quantity: number;
                 quantityBase: number;
+                /** @description Hệ số quy đổi đã ghi trên dòng phiếu. */
+                unitFactor?: number;
+                /** @description Tồn hiện có tại kho đang hoạt động, đơn vị cơ bản, không trừ nhu cầu phiếu đặt. Null khi hàng ngừng kinh doanh và người xem thiếu product.inactive.view. */
+                onHand?: number | null;
+                baseUnitName?: string | null;
+                /** @description Trạng thái kinh doanh hiện tại của SKU đã có trên phiếu. */
+                active?: boolean;
                 unitPriceVnd: string;
                 discount?: components["schemas"]["SalesDiscountRule"];
                 netVnd?: string;
