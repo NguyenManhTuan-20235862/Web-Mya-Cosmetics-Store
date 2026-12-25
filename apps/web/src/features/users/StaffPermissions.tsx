@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import { useQuery } from '@tanstack/react-query';
 import { api, type components } from '@mya/api-client';
@@ -12,7 +12,9 @@ export function StaffPermissions({ account, viewerId }: { account: Account; view
   const [open, setOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState('');
-  const [dirty, setDirty] = useState(false);
+  // Dùng ref để phím Esc bấm ngay sau khi tích vẫn thấy thay đổi mới nhất.
+  const dirty = useRef(false);
+  const setDirty = useCallback((value: boolean) => { dirty.current = value; }, []);
   const dismiss = useDraftDismiss();
   const close = () => { dismiss.reset(); setDirty(false); setOpen(false); };
   const params = { path: { id: account.id } };
@@ -27,7 +29,7 @@ export function StaffPermissions({ account, viewerId }: { account: Account; view
   });
   return <Dialog.Root open={open} onOpenChange={next => {
     if (saving) return;
-    if (next) { setNotice(''); setOpen(true); } else dismiss.request(dirty, close);
+    if (next) { setNotice(''); setOpen(true); } else dismiss.request(dirty.current, close);
   }}>
     <Dialog.Trigger asChild><button type="button" className="button secondary">Phân quyền</button></Dialog.Trigger>
     {notice && <span role="status">{notice}</span>}
@@ -66,7 +68,8 @@ function PermissionForm({ matrix, reload, saving, asking, setSaving, onDirty, on
     const home = homes.get(code);
     return !home ? code : home.group === group ? home.label : home.group + ': ' + home.label;
   };
-  const dirty = selected.size !== matrix.permissions.length || matrix.permissions.some(code => !selected.has(code));
+  const changed = (codes: Set<string>) => codes.size !== matrix.permissions.length || matrix.permissions.some(code => !codes.has(code));
+  const dirty = changed(selected);
   useEffect(() => onDirty(dirty), [dirty, onDirty]);
   function change(code: string, checked: boolean) {
     const next = new Set(selected);
@@ -81,6 +84,7 @@ function PermissionForm({ matrix, reload, saving, asking, setSaving, onDirty, on
       } while (next.size !== previousSize);
     }
     setSelected(next);
+    onDirty(changed(next));
   }
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
