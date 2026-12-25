@@ -275,7 +275,7 @@ test('F3 và F4 chọn đúng ô của giỏ đang mở, kể cả khi con trỏ
 });
 
 test('169.2 compares paginated exact units, rejects missing price, cancels safely and renews consent at three widths',async({page})=>{
-  let missing=true,strictPages:number[]=[];
+  let missing=true;const strictPages:number[]=[];
   const original={productId:'p',unitId:'u',sku:'M1',name:'Son',unitName:'hộp',factor:2,onHand:12,unitPriceVnd:'10000',bookedQuantity:'3',primaryImageId:null};
   await openCart(page);
   await page.route('**/api/v1/sellers',route=>route.fulfill({json:[{id:'seller1',name:'Người bán mẫu',active:true}]}));
