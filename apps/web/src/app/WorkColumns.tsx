@@ -33,13 +33,13 @@ export function WorkColumns<Key extends string>({ title, labels, available, colu
         </fieldset>
         <ol aria-label="Thứ tự cột">
           {draft.map((key, index) => <li key={key}><span>{label(key)}</span>
-            <div>{([-1, 1] as const).map(offset => <button key={offset} type="button" className="button secondary"
+            <div>{([-1, 1] as const).map(offset => <button key={offset} type="button" className="button secondary list-toolbar-icon-button" title={offset < 0 ? 'Đưa lên' : 'Đưa xuống'}
               disabled={save.isPending || index + offset < 0 || index + offset >= draft.length}
               aria-label={(offset < 0 ? 'Đưa lên: ' : 'Đưa xuống: ') + label(key)} onClick={() => {
                 const copy = [...draft];
                 [copy[index], copy[index + offset]] = [copy[index + offset]!, copy[index]!];
                 setDraft(copy);
-              }}>{offset < 0 ? 'Lên' : 'Xuống'}</button>)}</div>
+              }}><ListToolbarIcon name={offset < 0 ? 'chevronUp' : 'chevron'} /></button>)}</div>
           </li>)}
         </ol>
         {save.error && <p role="alert" className="status-error">{save.error.message}</p>}
