@@ -364,8 +364,8 @@ test('169.3 keeps invoice notes per cart and across modes; live stock preview do
     await page.getByRole('button',{name:mode,exact:true}).click();
     await expect(note).toHaveValue('Ghi chú một');await expect(page.getByLabel('Số lượng')).toHaveValue('2');
     if(!await lineNote.isVisible())await page.getByRole('button',{name:'Ghi chú, giảm giá M1'}).click();
-    await expect(lineNote).toHaveValue('Ghi chú dòng giữ nguyên');await expect(page.getByLabel('Giảm giá dòng M1 - giá trị')).toHaveValue('1000');
-    await expect(page.getByLabel('Giảm giá toàn phiếu - giá trị')).toHaveValue('10');await expect(page.locator('.pos-chosen')).toContainText('An');
+    await expect(lineNote).toHaveValue('Ghi chú dòng giữ nguyên');await expect(page.getByLabel('Giảm giá dòng M1 - giá trị')).toHaveValue('1.000');
+    await expect(page.getByLabel('Giảm giá toàn phiếu - giá trị')).toHaveValue('10');await expect(page.getByText(/Khách: KH1 .*An/)).toBeVisible();
   }
   for(const width of [390,768,1440]){
     await page.setViewportSize({width,height:900});
