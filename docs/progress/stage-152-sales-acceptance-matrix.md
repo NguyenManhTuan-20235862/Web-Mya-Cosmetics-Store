@@ -1,5 +1,7 @@
 # 152.3 — Ma trận AC/TC khách, đơn hàng, giao hàng, trả hàng bán và sổ quỹ
 
+> **169.0 (26/12/2026):** 384 tiêu chí: 228 Đạt, 127 Chưa đạt, 29 Hoãn. Đóng AC-CASH-003 theo [PR #94](https://github.com/NguyenManhTuan-20235862/Web-Mya-Cosmetics-Store/pull/94); không tự nghiệm thu.
+
 > **167.7 (25/12/2026):** 384 tiêu chí: 227 Đạt, 128 Chưa đạt, 29 Hoãn; sáu dòng trước Hoãn được đóng bằng chứng (DEC-167-001). Không phải nghiệm thu khách/production.
 
 > **Chặng 166.2:** đối chiếu phần tiền, nợ, tồn, quyền và dòng đã cũ. Đạt có tên ca hoặc bằng chứng xác định, không hàm ý nghiệm thu giao diện. Tiêu chí thuần UI chưa đóng giữ nguyên hoặc ghi Hoãn khi chủ dự án đã duyệt (DEC-166-001, 25/12/2026).
@@ -373,7 +375,7 @@ Cập nhật 163 (24/12/2026): 88 dòng thiếu chức năng mốc 152 được 
 |---|---|---|
 | AC-CASH-001 / TC-CASH-001 | Chưa đạt | 164 — CashbookDirectory defaults accountId/from/to rỗng, chọn Tổng quỹ/toàn kỳ; chưa mặc định Tiền mặt/Tháng này/Đã thanh toán. |
 | AC-CASH-002 / TC-CASH-002 | Đạt | 166 — 166.2 — `tests/integration/stage-166-cashbook.test.ts` — “166.2 CASH-002/015/016/054: aggregate is not a fund; actual manual receipts/expenses and transfer do not touch stock” (HTTP/PG 10m + 5m = 15m; tổng quỹ không là account, thiếu/sai account bị chặn). `CashbookDirectory` chỉ dùng option Tổng quỹ cho lọc, truyền funds thật cho `CashbookMovementForm`. |
-| AC-CASH-003 / TC-CASH-003 | Chưa đạt | 166 — 166.2 — `tests/integration/stage-166-cashbook.test.ts` — “166.2 CASH-003/004: reconciles signed expense and opening/closing at Vietnam midnight”; số dư 0 + thu 9.907.000 − chi 9.907.000 = 0, phiếu chi signed −9.907.000. API `paidVnd` là độ lớn chi dương, `CashbookDirectory` hiển thị nó dương nhưng CASH-D013 yêu cầu Tổng chi âm; thiếu đúng hiển thị UI, không sửa UI 166. |
+| AC-CASH-003 / TC-CASH-003 | Đạt | PR #94 (899d211): `tests/ui/phone-cards.spec.ts` “Sổ quỹ: phiếu thu có dấu cộng, phiếu chi có dấu trừ, số tiền nằm cạnh mã”; Chi ròng trong kỳ và chi Theo bộ lọc hiện âm. `tests/integration/stage-166-cashbook.test.ts` “166.2 CASH-003/004: reconciles signed expense and opening/closing at Vietnam midnight”; không đổi công thức. |
 | AC-CASH-004 / TC-CASH-004 | Đạt | 166 — 166.2 — `tests/integration/stage-166-cashbook.test.ts` — “166.2 CASH-003/004: reconciles signed expense and opening/closing at Vietnam midnight”; 500.000 trước 00:00 VN, chi 100.000 tại 00:00, cuối 400.000; phiếu ngày sau bị loại đúng. |
 | AC-CASH-005 / TC-CASH-005 | Đạt | 163 — stage-163-cash-customers.test.ts: đa người tạo, KPI không đổi. |
 | AC-CASH-006 / TC-CASH-006 | Đạt | `tests/integration/cashbook-workspace.test.ts` — posts/replays an exact transfer and reverses both legs without duplicating money |
