@@ -1,3 +1,4 @@
+import { hasFinanceFilters, supplierMoneyFilterKeys } from '../../modules/parties/supplier-directory-filter.js';
 import {supplierVoidInput,voidSupplierOperation} from '../../modules/cashbook/supplier-debt-reversal.js';
 import { listSupplierDebt, postSupplierDebt, supplierDebtInput, supplierDebtQuery, supplierFinance, supplierFinanceQuery } from '../../modules/parties/supplier-debt.js';
 import { Body, Controller, Get, Header, HttpCode, Inject, Param, Patch, Post, Put, Query, Req, Res } from '@nestjs/common';
@@ -24,6 +25,8 @@ export class SuppliersController {
 
   @Get('api/v1/suppliers') async supplierList(@Req() req: FastifyRequest, @Query() query: unknown) {
     const actor = await this.auth.require(req, 'supplier.view');
+    if(query && typeof query === 'object' && supplierMoneyFilterKeys.some(k=>Object.hasOwn(query,k)) &&
+      (actor.role !== 'ADMIN' || !this.localBookingPos)) throw new Problem(403,'FORBIDDEN','Không có quyền lọc số tiền nhà cung cấp');
     return listSuppliers(this.db, parse(supplierListQuery, query), actor.role === 'ADMIN');
   }
 
@@ -118,7 +121,10 @@ export class SuppliersController {
     this.auth.checkOrigin(req);
     const actor = await this.auth.require(req, 'supplier.view');
     requireAdmin(actor);
-    const file = await exportSuppliers(this.db, actor.id, parse(supplierExportInput, body));
+    const input = parse(supplierExportInput, body);
+    if(input.filters && hasFinanceFilters(input.filters) && !this.localBookingPos)
+      throw new Problem(403,'FORBIDDEN','Không có quyền lọc số tiền nhà cung cấp');
+    const file = await exportSuppliers(this.db, actor.id, input);
     return reply.type(file.type).header('content-disposition', 'attachment; filename="' + file.name + '"').send(file.body);
   }
 

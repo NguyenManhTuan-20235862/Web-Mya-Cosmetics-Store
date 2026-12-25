@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
-import type { Kysely } from 'kysely';
+import { sql, type Kysely } from 'kysely';
+import { hasMoneyRange } from './supplier-directory-filter.js';
 import { z } from 'zod';
 import type { Schema } from '../../platform/db.js';
 import { Problem } from '../../platform/problem.js';
@@ -60,6 +61,7 @@ export async function exportSuppliers(db: Kysely<Schema>, userId: string, input:
     const selected = input.scope === 'selected' ? input.ids : undefined;
     const filters = input.filters ?? {};
     const { columns, rows } = await db.transaction().setIsolationLevel('repeatable read').execute(async trx => {
+      if (hasMoneyRange(filters)) await sql`set local jit=off`.execute(trx);
       const { columns } = await getSupplierListColumns(trx, userId, true);
       return { columns, rows: await listSuppliersForExport(trx, filters, selected, columns, exportLimit + 1) };
     });

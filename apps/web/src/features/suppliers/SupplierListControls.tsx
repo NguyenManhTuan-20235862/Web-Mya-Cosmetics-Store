@@ -106,6 +106,6 @@ export function SupplierExport({ ids, filters, disabled }: { ids: string[]; filt
       : 'Không có dòng được chọn. Xuất toàn bộ kết quả khớp bộ lọc, tối đa 50.000 dòng, theo các cột đang bật.'}
     disabled={disabled} success="Đã tạo tệp danh sách nhà cung cấp."
     request={format => api.POST('/api/v1/suppliers/export', {
-      body: ids.length ? { format, scope: 'selected', ids } : { format, scope: 'filtered', filters }, parseAs: 'blob',
+      body: ids.length ? { format, scope: 'selected', ids, ...((filters.grossMinVnd!==undefined||filters.grossMaxVnd!==undefined||filters.debtMinVnd!==undefined||filters.debtMaxVnd!==undefined) && { filters }) } : { format, scope: 'filtered', filters }, parseAs: 'blob',
     })} />;
 }

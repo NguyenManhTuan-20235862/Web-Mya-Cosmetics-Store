@@ -8447,7 +8447,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Tổng hợp mua hàng và công nợ NCC (Admin, bản thử) */
+        /**
+         * Tổng hợp mua hàng và công nợ NCC (Admin, bản thử)
+         * @description Tổng mua theo kỳ ngày Việt Nam; nợ ký hiệu cả hai dấu là hiện tại, không theo kỳ. Khoảng tiền bao gồm hai mút.
+         */
         get: {
             parameters: {
                 query?: {
@@ -8458,6 +8461,10 @@ export interface paths {
                     pageSize?: number;
                     from?: string;
                     to?: string;
+                    grossMinVnd?: string;
+                    grossMaxVnd?: string;
+                    debtMinVnd?: string;
+                    debtMaxVnd?: string;
                 };
                 header?: never;
                 path?: never;
@@ -8754,11 +8761,17 @@ export interface paths {
         };
         /**
          * Danh sách nhà cung cấp
-         * @description Cần supplier.view. Staff chỉ đọc mã, tên, nhóm và metadata cơ bản; tìm điện thoại/ghi chú và đọc thông tin liên hệ/định danh chỉ Admin.
+         * @description Cần supplier.view. Staff chỉ đọc mã, tên, nhóm và metadata cơ bản; tìm điện thoại/ghi chú và đọc thông tin liên hệ/định danh chỉ Admin. Khoảng tổng mua theo kỳ và nợ hiện tại bao gồm hai mút, chỉ Admin có module sales.
          */
         get: {
             parameters: {
                 query?: {
+                    from?: string;
+                    to?: string;
+                    grossMinVnd?: string;
+                    grossMaxVnd?: string;
+                    debtMinVnd?: string;
+                    debtMaxVnd?: string;
                     q?: string;
                     notes?: string;
                     groupId?: string;
@@ -15039,6 +15052,14 @@ export interface components {
                 notes?: string;
                 /** Format: uuid */
                 groupId?: string;
+                /** Format: date */
+                from?: string;
+                /** Format: date */
+                to?: string;
+                grossMinVnd?: string;
+                grossMaxVnd?: string;
+                debtMinVnd?: string;
+                debtMaxVnd?: string;
             };
         };
         PurchaseReturnDraftLineInput: {

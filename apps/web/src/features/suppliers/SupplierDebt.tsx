@@ -4,7 +4,7 @@ import {MoneyInput} from '../../app/MoneyInput.js';
 import { api, type paths } from '@mya/api-client';
 import { useState } from 'react';
 import { ListStepper } from '../../app/ListPagination.js';
-import { supplierResult, SupplierError } from './supplier-directory.js';
+import { supplierKeys, supplierResult, SupplierError } from './supplier-directory.js';
 
 const date = new Intl.DateTimeFormat('vi-VN', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Asia/Ho_Chi_Minh' });
 
@@ -31,11 +31,11 @@ export function SupplierDebt({id,accountId}:{id:string;accountId:string}) {
     queryFn:async({signal})=>supplierResult(await api.GET('/api/v1/suppliers/{id}/debt',{params:{path:{id},query:{page,...(kind?{kind}:{})}},signal}),'Không tải được công nợ.')});
   const data=query.data;
   const mutation=useMutation({mutationFn:async(body:Input)=>supplierResult(await api.POST('/api/v1/suppliers/{id}/debt',{params:{path:{id}},body}),'Không ghi được công nợ.'),
-    onSuccess:()=>{setForm(null);void cache.invalidateQueries({queryKey:['supplier-debt',accountId,id]});void cache.invalidateQueries({queryKey:['supplier-finance',accountId]});}});
+    onSuccess:()=>{setForm(null);void cache.invalidateQueries({queryKey:['supplier-debt',accountId,id]});void cache.invalidateQueries({queryKey:['supplier-finance',accountId]});void cache.invalidateQueries({queryKey:supplierKeys(accountId,true).lists});}});
   const voidMutation=useMutation({mutationFn:async(body:{operationId:string;requestId:string;reason:string;confirmed:true})=>{
     const {operationId,...payload}=body;
     return supplierResult(await api.POST('/api/v1/suppliers/{id}/debt/{operationId}/void',{params:{path:{id,operationId}},body:payload}),'Không hủy được chứng từ.');
-  },onSuccess:()=>{setVoidTarget(null);void cache.invalidateQueries({queryKey:['supplier-debt',accountId,id]});void cache.invalidateQueries({queryKey:['supplier-finance',accountId]});void cache.invalidateQueries({queryKey:['cashbook']});}});
+  },onSuccess:()=>{setVoidTarget(null);void cache.invalidateQueries({queryKey:['supplier-debt',accountId,id]});void cache.invalidateQueries({queryKey:['supplier-finance',accountId]});void cache.invalidateQueries({queryKey:supplierKeys(accountId,true).lists});void cache.invalidateQueries({queryKey:['cashbook']});}});
   function open(value:NonNullable<typeof form>){
     setAmount('');setReason('');setFund('');setPurchaseReturnId('');setDirection('increase');setRequestId(crypto.randomUUID());mutation.reset();setForm(value);
   }
