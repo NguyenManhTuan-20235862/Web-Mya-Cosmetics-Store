@@ -2164,6 +2164,11 @@
                       "format": "uuid",
                       "nullable": true
                     },
+                    "customerCode": {
+                      "type": "string",
+                      "nullable": true,
+                      "description": "Mã khách snapshot nếu có quyền customer.view."
+                    },
                     "customerName": {
                       "type": "string"
                     },
@@ -2192,6 +2197,16 @@
                           "id": {
                             "type": "string",
                             "format": "uuid"
+                          },
+                          "productId": {
+                            "type": "string",
+                            "format": "uuid",
+                            "nullable": true
+                          },
+                          "currentSku": {
+                            "type": "string",
+                            "nullable": true,
+                            "description": "SKU hiện tại chỉ khi có quyền xem sản phẩm, gồm quyền ngừng kinh doanh nếu cần."
                           },
                           "sku": {
                             "type": "string"
@@ -5774,6 +5789,11 @@
                           "productId": {
                             "type": "string",
                             "format": "uuid"
+                          },
+                          "currentSku": {
+                            "type": "string",
+                            "nullable": true,
+                            "description": "SKU hiện tại để mở đúng productId, null nếu SKU ngừng và thiếu quyền xem."
                           },
                           "sku": {
                             "type": "string"

@@ -121,3 +121,24 @@ it('HH30/HH33 actual pickup and carrier return resolve the same shipment, enforc
   expect(await read()).toEqual(adminRows);
   expect(await db.selectFrom('stock_balances').selectAll().where('product_id','=',product).executeTakeFirstOrThrow()).toEqual(stock);
 },60000);
+it('169.4 reads exact invoice and shipment source IDs, preserves snapshots and redacts inactive links by scope and permission',async()=>{
+  await grant([...shipmentRights,'shipment.view.others']);
+  const shipment=await create();
+  const stock=await db.selectFrom('stock_balances').selectAll().where('product_id','=',product).executeTakeFirstOrThrow();
+  await db.updateTable('products').set({sku:'LED169-CURRENT'}).where('id','=',product).execute();
+  try{
+    const detail=await json('GET','/shipments/'+shipment.id,undefined,staff);
+    expect(detail).toMatchObject({id:shipment.id,code:shipment.code,invoiceId:shipment.invoiceId,invoiceCode:shipment.invoiceCode,customerId:customer,customerCode:'KH-LED168',createdBy:actor,
+      lines:[{productId:product,currentSku:'LED169-CURRENT',sku:'LED168'}]});
+    const invoice=await json('GET','/invoices/'+shipment.invoiceId,undefined,staff);
+    expect(invoice).toMatchObject({shipmentId:shipment.id,customerId:customer,lines:[{productId:product,currentSku:'LED169-CURRENT',sku:'LED168'}]});
+    await db.updateTable('products').set({active:false}).where('id','=',product).execute();
+    expect((await json('GET','/shipments/'+shipment.id,undefined,staff)).lines[0]).toMatchObject({productId:null,currentSku:null,sku:'LED168'});
+    expect((await json('GET','/invoices/'+shipment.invoiceId,undefined,staff)).lines[0]).toMatchObject({currentSku:null,sku:'LED168'});
+    expect((await json('GET','/shipments/'+shipment.id)).lines[0]).toMatchObject({productId:product,currentSku:'LED169-CURRENT',sku:'LED168'});
+    await grant(shipmentRights);
+    expect((await call('GET','/shipments/'+shipment.id,undefined,staff)).statusCode).toBe(404);
+    expect((await call('GET','/invoices/'+shipment.invoiceId,undefined,staff)).statusCode).toBe(404);
+    expect(await db.selectFrom('stock_balances').selectAll().where('product_id','=',product).executeTakeFirstOrThrow()).toEqual(stock);
+  }finally{await db.updateTable('products').set({active:true,sku:'LED168'}).where('id','=',product).execute();}
+},60000);

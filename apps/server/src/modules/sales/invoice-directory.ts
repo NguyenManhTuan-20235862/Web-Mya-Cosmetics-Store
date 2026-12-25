@@ -27,13 +27,13 @@ export const invoiceExportInput=z.discriminatedUnion('scope',[
   z.strictObject({format:exportFormat,scope:z.literal('filtered'),filters:invoiceFilters.refine(validDates)}),
 ]);
 export type InvoiceFilters=z.infer<typeof invoiceFilters>;
-export type InvoiceDirectoryAccess={actorId:string;ownerId?:string|undefined;allowDelivery:boolean;deliveryOwner?:string|undefined;admin?:boolean;bookingLink:boolean;allowNote:boolean;allowReturnInfo:boolean};
+export type InvoiceDirectoryAccess={actorId:string;ownerId?:string|undefined;allowDelivery:boolean;deliveryOwner?:string|undefined;admin?:boolean;bookingLink:boolean;allowNote:boolean;allowReturnInfo:boolean;allowInactiveProducts?:boolean};
 
 type Head={sellerId:string|null;sellerName:string|null;id:string;code:string;warehouseId:string;createdBy:string;createdByName:string;completedAt:Date;
   totalVnd:string;goodsVnd:string;shippingVnd:string;grossVnd:string|null;discountVnd:string|null;paidVnd:string|null;customerId:string|null;customerCode:string|null;customerName:string|null;bookingCode:string|null;
   status:typeof statuses[number];sourceKind:'POS'|'DELIVERY';hasReturn:boolean|null;returnCodes:string[]|null;shipmentId:string|null;shipmentCode:string|null;shipmentState:typeof shipmentStates[number]|null;
   provinceCode:string|null;wardCode:string|null;paymentMethods:('CASH'|'BANK')[];priceListId:string|null;priceListName:string|null;note:string|null;metadataVersion:number;starred:boolean};
-type Line={id:string;productId:string;sku:string;name:string;unitName:string;factor:number;quantity:number;quantityBase:number;unitPriceVnd:string;netVnd:string;note:string|null};
+type Line={id:string;productId:string;currentSku:string|null;sku:string;name:string;unitName:string;factor:number;quantity:number;quantityBase:number;unitPriceVnd:string;netVnd:string;note:string|null};
 type Store={name:string;address:string|null;phone:string|null};
 type Totals={total:number;totalVnd:string;goodsVnd:string;shippingVnd:string;grossVnd:string|null;discountVnd:string|null;paidVnd:string|null};
 
@@ -328,19 +328,19 @@ export function readInvoice(db:Kysely<Schema>,id:string,access:InvoiceDirectoryA
     const row=rows[0];
     if(!row||rows.length!==1)throw new Problem(404,'INVOICE_NOT_FOUND','Không tìm thấy hóa đơn.');
     if(row.sourceKind==='POS'){
-      const {rows:lines}=await sql<Line>`select id,product_id as "productId",sku,name,unit_name as "unitName",unit_factor as factor,
+      const {rows:lines}=await sql<Line>`select l.id,l.product_id as "productId",case when p.active or ${access.allowInactiveProducts===true} then p.sku end as "currentSku",l.sku,l.name,l.unit_name as "unitName",l.unit_factor as factor,
         quantity,quantity_base as "quantityBase",unit_price_vnd::text as "unitPriceVnd",coalesce(net_vnd,quantity::numeric*unit_price_vnd)::text as "netVnd",
         case when ${access.allowNote} then line_note end note
-        from sales_pos_invoice_lines where invoice_id=${id} order by sku,unit_name,id`.execute(trx);
+        from sales_pos_invoice_lines l left join products p on p.id=l.product_id where l.invoice_id=${id} order by l.sku,l.unit_name,l.id`.execute(trx);
       const {rows:[extra]}=await sql<{receivableVnd:string|null;store:Store|null}>`
         select ${posReceivable} as "receivableVnd",
           case when p.invoice_id is not null then jsonb_build_object('name',p.name,'address',p.address,'phone',p.phone) end as store
         from sales_pos_invoices i left join sales_pos_receivables d on d.invoice_id=i.id left join sales_pos_print_profiles p on p.invoice_id=i.id where i.id=${id}`.execute(trx);
       return {...dto(row),lines,...extra!,receivableVnd:seesMoney(access)?posReceivableAmount(extra!.receivableVnd,row):null};
     }
-    const {rows:lines}=await sql<Line>`select id,product_id as "productId",sku,name,unit_name as "unitName",factor,
+    const {rows:lines}=await sql<Line>`select l.id,l.product_id as "productId",case when p.active or ${access.allowInactiveProducts===true} then p.sku end as "currentSku",l.sku,l.name,l.unit_name as "unitName",l.factor,
       quantity,quantity_base as "quantityBase",unit_price_vnd::text as "unitPriceVnd",coalesce(net_vnd,quantity::numeric*unit_price_vnd)::text as "netVnd",line_note note
-      from delivery_invoice_lines where invoice_id=${id} order by sku,unit_name,id`.execute(trx);
+      from delivery_invoice_lines l left join products p on p.id=l.product_id where l.invoice_id=${id} order by l.sku,l.unit_name,l.id`.execute(trx);
     const {rows:[profile]}=await sql<{store:Store|null}>`select case when jsonb_typeof(snapshot->'brand')='object' then
       jsonb_build_object('name',snapshot#>>'{brand,name}','address',snapshot#>>'{brand,addressLine}','phone',snapshot#>>'{brand,phone}') end store
       from print_documents where kind='DELIVERY_INVOICE' and source_id=${id} order by source_version,format limit 1`.execute(trx);

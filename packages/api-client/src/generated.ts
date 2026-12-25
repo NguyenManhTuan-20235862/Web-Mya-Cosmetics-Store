@@ -18833,6 +18833,8 @@ export interface operations {
                         warehouseId: string;
                         /** Format: uuid */
                         customerId?: string | null;
+                        /** @description Mã khách snapshot nếu có quyền customer.view. */
+                        customerCode?: string | null;
                         customerName: string;
                         /** Format: date-time */
                         expectedAt: string | null;
@@ -18842,6 +18844,10 @@ export interface operations {
                         lines: {
                             /** Format: uuid */
                             id: string;
+                            /** Format: uuid */
+                            productId?: string | null;
+                            /** @description SKU hiện tại chỉ khi có quyền xem sản phẩm, gồm quyền ngừng kinh doanh nếu cần. */
+                            currentSku?: string | null;
                             sku: string;
                             name: string;
                             unitName: string;
@@ -20310,6 +20316,8 @@ export interface operations {
                             id: string;
                             /** Format: uuid */
                             productId: string;
+                            /** @description SKU hiện tại để mở đúng productId, null nếu SKU ngừng và thiếu quyền xem. */
+                            currentSku?: string | null;
                             sku: string;
                             name: string;
                             unitName: string;

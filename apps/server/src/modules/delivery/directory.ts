@@ -33,9 +33,9 @@ export const throughDate=(s:string)=>new Date(fromDate(s).getTime()+86400000);
 type Header={sellerId:string|null;sellerName:string|null;id:string;invoiceId:string;code:string;invoiceCode:string;state:State;invoiceStatus:InvoiceStatus;createdAt:Date;version:number;assigneeId:string|null;assigneeName:string|null;
   createdBy:string;creatorName:string;provinceCode:string|null;wardCode:string|null;hasCod:boolean;priceListId:string|null;priceListName:string|null};
 type ListRow=Header&{starred:boolean;totalVnd:string;shippingVnd:string;codVnd:string};
-type Detail=Header&{recipient:string;phone:string;address:string;warehouseId:string;customerId:string|null;customerName:string;expectedAt:Date|null;
+type Detail=Header&{recipient:string;phone:string;address:string;warehouseId:string;customerId:string|null;customerCode:string|null;customerName:string;expectedAt:Date|null;
   totalVnd:string;depositVnd:string;prepaidVnd:string;shippingVnd:string;codVnd:string;codReceivedVnd:string;codRemainingVnd:string;carrierShortfallVnd:string;carrierDebtVnd:string};
-type Line={id:string;sku:string;name:string;unitName:string;quantity:number;factor:number;unitPriceVnd:string;netVnd:string;note:string|null};
+type Line={id:string;productId:string|null;currentSku:string|null;sku:string;name:string;unitName:string;quantity:number;factor:number;unitPriceVnd:string;netVnd:string;note:string|null};
 type Event={fromState:State|null;toState:State;reason:string|null;actorId:string;at:Date};
 // Original COD obligation, not amount received or current remaining debt. Cancellation/returns may change cod_vnd.
 const hasCod=sql`(i.total_vnd-i.deposit_vnd-i.prepaid_vnd>0)`;
@@ -112,18 +112,18 @@ export async function shipmentCreators(db:Kysely<Schema>,actorId:string,q:z.infe
     order by u.display_name,u.id limit 101`.execute(db);
   return {items:rows.slice(0,100),truncated:rows.length>100};
 }
-export async function readShipment(db:Kysely<Schema>,id:string,owner?:string,admin=true) {
+export async function readShipment(db:Kysely<Schema>,id:string,owner?:string,admin=true,links={product:admin,inactive:admin,customer:admin}) {
   return db.transaction().setIsolationLevel('repeatable read').setAccessMode('read only').execute(async trx=>{
     const {rows:[r]}=await sql<Detail>`select ${shape},s.recipient,s.phone,s.address,
-      i.warehouse_id as "warehouseId",i.customer_id as "customerId",i.customer_name as "customerName",s.expected_at as "expectedAt",
+      i.warehouse_id as "warehouseId",i.customer_id as "customerId",case when ${links.customer} then i.customer_code end as "customerCode",i.customer_name as "customerName",s.expected_at as "expectedAt",
       i.total_vnd::text as "totalVnd",i.deposit_vnd::text as "depositVnd",i.prepaid_vnd::text as "prepaidVnd",i.shipping_vnd::text as "shippingVnd",i.cod_vnd::text as "codVnd",
       coalesce(c.amount,0)::text as "codReceivedVnd",(i.cod_vnd-coalesce(c.amount,0))::text as "codRemainingVnd",
       coalesce((select d.amount_vnd from delivery_carrier_shortfalls d where d.shipment_id=s.id),0)::text as "carrierShortfallVnd",
       case when exists(select 1 from delivery_carrier_shortfalls d where d.shipment_id=s.id) then (i.cod_vnd-coalesce(c.amount,0))::text else '0' end as "carrierDebtVnd"
       ${joins} left join lateral(select sum(gross_vnd) amount from delivery_cod_allocations where shipment_id=s.id) c on true where s.id=${id} and ${shipmentScope(owner)}`.execute(trx);
     if(!r) throw new Problem(404,'SHIPMENT_NOT_FOUND','Không tìm thấy vận đơn.');
-    const lines=await sql<Line>`select id,sku,name,unit_name as "unitName",quantity,factor,unit_price_vnd::text as "unitPriceVnd",coalesce(net_vnd,quantity::numeric*unit_price_vnd)::text as "netVnd",line_note as note
-      from delivery_invoice_lines where invoice_id=${r.invoiceId} order by sku,unit_name,id`.execute(trx);
+    const lines=await sql<Line>`select l.id,case when ${links.product} and (p.active or ${links.inactive}) then l.product_id end as "productId",case when ${links.product} and (p.active or ${links.inactive}) then p.sku end as "currentSku",l.sku,l.name,l.unit_name as "unitName",l.quantity,l.factor,l.unit_price_vnd::text as "unitPriceVnd",coalesce(l.net_vnd,l.quantity::numeric*l.unit_price_vnd)::text as "netVnd",l.line_note as note
+      from delivery_invoice_lines l left join products p on p.id=l.product_id where l.invoice_id=${r.invoiceId} order by l.sku,l.unit_name,l.id`.execute(trx);
     const events=await sql<Event>`select from_state as "fromState",to_state as "toState",reason,actor_id as "actorId",at
       from shipment_events where shipment_id=${id} order by version`.execute(trx);
     const result=await sql<{lineId:string;good:number;gap:number;reason:string|null}>`select invoice_line_id as "lineId",

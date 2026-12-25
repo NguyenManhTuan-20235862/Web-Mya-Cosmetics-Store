@@ -1,4 +1,6 @@
 import {SalesLines} from './SalesLines.js';
+import {CustomerSourceLink} from './document-links.js';
+import {InvoiceDeliveryHistory} from './InvoiceDeliveryHistory.js';
 import {SellerSelect,SellerEdit} from './SellerSelect.js';
 import {Link,useSearchParams} from 'react-router';
 import {useId,useState} from 'react';
@@ -30,7 +32,7 @@ function initial() {
 const fields=[['bookingCode','Mã phiếu đặt'],['product','Mã / tên hàng'],['customer','Mã / tên khách'],
   ['from','Từ ngày'],['to','Đến ngày']] as const;
 const sizes=[10,20,50,100] as const;
-export function InvoiceDirectory({canSettings=false,canSell=true,canDelivery=true,canPrint=true,canReadBookingLink=true,canExport=false,canReadNote=false}:{canExport?:boolean;canReadNote?:boolean;canSettings?:boolean;canSell?:boolean;canDelivery?:boolean;canPrint?:boolean;canReadBookingLink?:boolean}) {
+export function InvoiceDirectory({canSettings=false,canSell=true,canDelivery=true,canPrint=true,canReadBookingLink=true,canExport=false,canReadNote=false,canViewCustomers=false,canViewProducts=false,canViewInactive=false}:{canViewCustomers?:boolean;canViewProducts?:boolean;canViewInactive?:boolean;canExport?:boolean;canReadNote?:boolean;canSettings?:boolean;canSell?:boolean;canDelivery?:boolean;canPrint?:boolean;canReadBookingLink?:boolean}) {
   const [params]=useSearchParams();
   const [filters,update]=useState(()=>{
     const code=params.get('code')?.slice(0,100);
@@ -104,15 +106,16 @@ export function InvoiceDirectory({canSettings=false,canSell=true,canDelivery=tru
       <div className="work-detail-head"><h2>Hóa đơn {detail.data.code}</h2><span className="work-badge" data-tone={documentTones[detail.data.status]}>{documentStatuses[detail.data.status]}</span></div>
       <dl className="work-facts">
         <div><dt>Ghi nhận</dt><dd>{stamp.format(new Date(detail.data.completedAt))}</dd></div>
-        <div><dt>Khách hàng</dt><dd>{detail.data.customerCode} {detail.data.customerName??'Không có hồ sơ khách'}</dd></div>
+        <div><dt>Khách hàng</dt><dd><CustomerSourceLink id={detail.data.customerId} allowed={canViewCustomers} label={[detail.data.customerCode,detail.data.customerName??'Không có hồ sơ khách'].filter(Boolean).join(' ')}/></dd></div>
         <div><dt>Nguồn bán</dt><dd>{sourceKinds[detail.data.sourceKind]}</dd></div>
         <div><dt>Người tạo</dt><dd>{detail.data.createdByName}</dd></div>
-        {detail.data.shipmentId&&<div><dt>Vận đơn</dt><dd><Link className="text-link" to={'/orders/shipments?id='+detail.data.shipmentId}>{detail.data.shipmentCode??'Xem vận đơn'}</Link></dd></div>}
+        {detail.data.shipmentId&&<div><dt>Vận đơn</dt><dd>{canDelivery&&canReadNote?<Link className="text-link" to={'/orders/shipments?id='+detail.data.shipmentId}>{detail.data.shipmentCode??'Xem vận đơn'}</Link>:detail.data.shipmentCode??'—'}</dd></div>}
         {detail.data.note&&<div><dt>Ghi chú</dt><dd>{detail.data.note}</dd></div>}
         {detail.data.bookingCode&&<div><dt>Phiếu đặt</dt><dd>{detail.data.bookingCode}</dd></div>}
       </dl>
       <SellerEdit key={detail.data.id+detail.data.sellerId} kind={detail.data.sourceKind==='DELIVERY'?'delivery':'invoice'} id={detail.data.id} current={detail.data} allowed={canSettings&&detail.data.sourceKind==='POS'&&detail.data.status!=='CANCELLED'}/>
-      <SalesLines lines={detail.data.lines}/>
+      <SalesLines lines={detail.data.lines} canViewProducts={canViewProducts} includeInactive={canViewInactive}/>
+      {detail.data.sourceKind==='DELIVERY'&&detail.data.shipmentId&&canDelivery&&canReadNote&&<InvoiceDeliveryHistory id={detail.data.shipmentId} code={detail.data.shipmentCode}/>}
       <dl className="work-totals">{BigInt(detail.data.shippingVnd??0)>0n&&<div><dt>Phí giao hàng</dt><dd>{formatVnd(detail.data.shippingVnd)}</dd></div>}<div><dt>Tổng tiền</dt><dd>{formatVnd(detail.data.totalVnd)}</dd></div>
         {detail.data.receivableVnd&&<div><dt>Còn phải thu theo hóa đơn</dt><dd>{formatVnd(detail.data.receivableVnd)}</dd></div>}</dl>
       {detail.data.sourceKind==='DELIVERY'&&canDelivery&&canPrint&&<PrintSnapshotLinks kind="DELIVERY_INVOICE" id={detail.data.id} formats={['A4','K80']} label="Bản in hóa đơn giao hàng"/>}
