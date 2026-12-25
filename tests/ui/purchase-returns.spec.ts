@@ -152,12 +152,19 @@ test('RET-AC15/30 displays source prices read-only, toggles images and sorts onl
   const codes=region.locator('tbody tr .receipt-entry-sku');
   for(const width of [390,768,1440]){
     await page.setViewportSize({width,height:900});
-    await expect(region.getByRole('columnheader',{name:'Giá nhập trước giảm'})).toBeVisible();
-    await expect(region.getByRole('columnheader',{name:'Giá trả (đã giảm)'})).toBeVisible();
-    await expect(region.getByRole('row').filter({hasText:'H-456'})).toContainText('40.000');
-    await expect(region.getByRole('row').filter({hasText:'H-456'})).toContainText('33.333,333333');
-    await expect(region.getByRole('row').filter({hasText:'A-100'})).toContainText('60.000');
-    await expect(region.getByRole('row').filter({hasText:'A-100'})).toContainText('50.000');
+    // At narrow widths receipt-entry renders cards with each cell's explicit label.
+    const beforePrice = region.locator('td[data-label="Giá nhập trước giảm"]');
+    const returnPrice = region.locator('td[data-label="Giá trả (đã giảm)"]');
+    await expect(beforePrice.first()).toBeVisible();
+    await expect(returnPrice.first()).toBeVisible();
+    if (width === 390) {
+      expect(await beforePrice.first().evaluate(el=>getComputedStyle(el,'::before').content)).toContain('Giá nhập trước giảm');
+      expect(await returnPrice.first().evaluate(el=>getComputedStyle(el,'::before').content)).toContain('Giá trả (đã giảm)');
+    }
+    await expect(region.locator('tbody tr').filter({hasText:'H-456'})).toContainText('40.000');
+    await expect(region.locator('tbody tr').filter({hasText:'H-456'})).toContainText('33.333,333333');
+    await expect(region.locator('tbody tr').filter({hasText:'A-100'})).toContainText('60.000');
+    await expect(region.locator('tbody tr').filter({hasText:'A-100'})).toContainText('50.000');
     await expect(region.locator('td[data-label="Giá nhập trước giảm"] input,td[data-label="Giá trả (đã giảm)"] input')).toHaveCount(0);
     await images.check(); await expect(region.locator('img')).toHaveCount(1);
     await images.uncheck();await expect(region.locator('img')).toHaveCount(0);

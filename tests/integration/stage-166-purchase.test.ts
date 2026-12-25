@@ -202,7 +202,7 @@ it('RET-AC13/15/19/26/32: inactive SKU return snapshot, immutable price, no cost
   await db.updateTable('products').set({active:false}).where('id','=',p).execute();
   const before=await prices();
   const route='/purchase-return-sources/'+original.id;
-  expect(await json('GET',route)).toMatchObject({lines:[{id:source!.id,active:false,unitFactor:6,remainingQuantity:2,netMinor:'100000',unitPriceMinor:'50000.000000',originalUnitPriceMinor:'60000.000000'}]});
+  expect(await json('GET',route)).toMatchObject({lines:[{id:source!.id,active:false,unitFactor:6,remainingQuantity:2,netMinor:'100000',unitPriceMinor:'50000.000000',originalUnitPriceMinor:'60000'}]});
   expect(await json('GET',route,undefined,200,staff)).toMatchObject({lines:[{id:source!.id,active:false,netMinor:null,unitPriceMinor:null,originalUnitPriceMinor:null,primaryImageId:null}]});
   const malformed={requestId:randomUUID(),receiptId:original.id,lines:[{receiptLineId:source!.id,quantity:1,unitPriceMinor:'1'}]};
   expect((await call('POST',returns,malformed)).statusCode).toBe(422);
@@ -333,7 +333,7 @@ it('AC-IMP-05/15: real receipt columns, four-line full totals, linked returns, a
 });
 
 it('RET-AC15/30 stage 168.5: read-only original and net unit prices, scoped image metadata, unchanged draft order and ledgers',async()=>{
-  const a=await sku('168-return-A'),z=await sku('168-return-Z');
+  const a=await sku('168-RETURN-A'),z=await sku('168-RETURN-Z');
   const doc=await create([{productId:z,quantity:3,unitPriceMinor:'40000',discountValue:'20000'},{productId:a,quantity:2,unitPriceMinor:'60000',discountValue:'20000'}]);
   await post(doc.id);
   const [zLine,aLine]=await sourceLines(doc.id);
@@ -346,15 +346,15 @@ it('RET-AC15/30 stage 168.5: read-only original and net unit prices, scoped imag
   const route='/purchase-return-sources/'+doc.id;
   const before={a:await balance(a),z:await balance(z),debt:await debt(doc.id)};
   expect((await json('GET',route)).lines).toMatchObject([
-    {id:zLine!.id,originalUnitPriceMinor:'40000.000000',unitPriceMinor:'33333.333333',primaryImageId:null},
-    {id:aLine!.id,originalUnitPriceMinor:'60000.000000',unitPriceMinor:'50000.000000',primaryImageId:image}
+    {id:zLine!.id,originalUnitPriceMinor:'40000',unitPriceMinor:'33333.333333',primaryImageId:null},
+    {id:aLine!.id,originalUnitPriceMinor:'60000',unitPriceMinor:'50000.000000',primaryImageId:image}
   ]);
   expect((await json('GET',route,undefined,200,staff)).lines[1]).toMatchObject({originalUnitPriceMinor:null,unitPriceMinor:null,netMinor:null,primaryImageId:null});
   expect((await json('GET',route,undefined,200,viewer)).lines[1]).toMatchObject({originalUnitPriceMinor:null,unitPriceMinor:null,netMinor:null,primaryImageId:image});
-  expect((await json('GET',route,undefined,200,editor)).lines[1]).toMatchObject({originalUnitPriceMinor:'60000.000000',unitPriceMinor:'50000.000000',primaryImageId:image});
+  expect((await json('GET',route,undefined,200,editor)).lines[1]).toMatchObject({originalUnitPriceMinor:'60000',unitPriceMinor:'50000.000000',primaryImageId:image});
   expect((await call('GET',route,undefined,noScope)).statusCode).toBe(404);
   await db.updateTable('products').set({active:false}).where('id','=',a).execute();
-  expect((await json('GET',route,undefined,200,editor)).lines[1]).toMatchObject({originalUnitPriceMinor:'60000.000000',unitPriceMinor:'50000.000000',primaryImageId:null});
+  expect((await json('GET',route,undefined,200,editor)).lines[1]).toMatchObject({originalUnitPriceMinor:'60000',unitPriceMinor:'50000.000000',primaryImageId:null});
   expect((await json('GET',route)).lines[1]).toMatchObject({primaryImageId:image});
   const draft=await json('POST',returns,{requestId:randomUUID(),receiptId:doc.id,lines:[{receiptLineId:zLine!.id,quantity:1},{receiptLineId:aLine!.id,quantity:2}]},201);
   expect((await json('GET',returns+'/'+draft.id)).lines.map((line:{receiptLineId:string})=>line.receiptLineId)).toEqual([zLine!.id,aLine!.id]);

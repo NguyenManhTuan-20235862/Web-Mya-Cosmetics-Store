@@ -319,7 +319,7 @@ function ReturnForm({ access, heading, source, original, copying }: {
               const sku = from?.sku ?? historical?.sku ?? 'Dòng ' + (index + 1);
               return <tr key={line.receiptLineId}>
                 <td className="receipt-entry-order">{index + 1}</td>
-                {showImages && access.canViewProduct && <td><SourcePhoto id={from?.primaryImageId} /></td>}
+                {showImages && access.canViewProduct && <td data-label="Ảnh"><SourcePhoto id={from?.primaryImageId} /></td>}
                 <td className="receipt-entry-sku"><span>{sku}</span></td>
                 <td className="receipt-entry-name"><strong>{from?.name ?? historical?.name ?? 'Không còn thấy dòng nguồn'}</strong>{from?.active===false&&<small> · Ngừng kinh doanh</small>}
                   <input className="receipt-entry-note" aria-label={'Ghi chú dòng ' + (index + 1)} placeholder="Ghi chú dòng" maxLength={500} value={line.note}
