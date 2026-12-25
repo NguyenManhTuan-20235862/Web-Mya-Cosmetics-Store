@@ -5,7 +5,7 @@
 **Staff được cấp quyền** (nhóm **Giao hàng và trả hàng**): **Xem vận đơn của mình hoặc phụ trách** để mở màn Vận đơn; **Lập hóa đơn giao hàng** để lập đơn giao ở Bán hàng hoặc từ phiếu đặt đang mở; **Xử lý vận đơn và nhận chuyển hoàn** để cập nhật trạng thái. COD, hủy đơn và phân công vẫn do Admin. Đơn giao lập trực tiếp không giảm giá, đơn từ phiếu đặt giữ mức giảm đã chốt. Nhận tiền trước cần thêm quyền **Thu tiền tại quầy**. Chưa có quyền thì chuyển Admin, không mượn tài khoản.
 
 **Staff có quyền hoặc Admin:**
-1. Từ phiếu đặt mở, chọn **Lập hóa đơn giao hàng từ phiếu đặt** hoặc POS **Bán giao hàng**. Kiểm khách, người nhận, địa chỉ, phí, giá, tiền đã thực nhận.
+1. Từ phiếu đặt mở, chọn **Lập hóa đơn giao hàng từ phiếu đặt** hoặc POS **Bán giao hàng**. Chọn khách thì người nhận, điện thoại và địa chỉ lấy từ địa chỉ mặc định đã lưu; phiếu đặt đã chọn địa chỉ thì lấy đúng địa chỉ trên phiếu. Sửa ở đây chỉ đổi đơn này. Kiểm khách, người nhận, địa chỉ, phí, giá, tiền đã thực nhận.
 2. Xác nhận lập hóa đơn và vận đơn Chờ xử lý một lần. Lưu mã VD/HD.
 3. Vào **Đơn hàng → Vận đơn**, mở VD. Dùng **Hành động → Xác nhận cập nhật → Lưu trạng thái** theo thực tế; chỉ **Đã lấy hàng** sau bàn giao thật vì sẽ xuất kho.
 4. Với giao thất bại/chuyển hoàn, dùng mốc trạng thái hợp lệ và lý do. Không nhập kho nếu chưa nhận lại hàng.

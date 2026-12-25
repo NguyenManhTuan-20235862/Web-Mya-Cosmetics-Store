@@ -275,7 +275,7 @@ export function BookingWorkspace({ accountId, canCreate, canCancel, canViewCusto
           disabled={put.isPending || cancelId === booking.id} allowCounter={!!booking.canConvert} gross={net}
           onChanged={refresh}
           onSuccess={async code => { setFailure(''); setMessage('Đã ghi hóa đơn ' + code); await refresh(); }} />}
-      {booking.canConvertDelivery && booking.version && !editing && <BookingDelivery staff={staff} canCollect={canCollect} key={'delivery:' + booking.id + ':' + booking.version} booking={{ ...booking, version: booking.version }}
+      {booking.canConvertDelivery && booking.version && !editing && <BookingDelivery staff={staff} canReadContact={canReadContact} canCollect={canCollect} key={'delivery:' + booking.id + ':' + booking.version} booking={{ ...booking, version: booking.version }}
         warehouses={list.data?.cashWarehouses ?? []} onSuccess={async code => { setMessage(code); await refresh(); }} />}
       {canSnapshotPrint && booking.status !== 'DRAFT' && <PrintSnapshotLinks kind="BOOKING" id={booking.id} revision={booking.version ?? undefined} />}
       {cancelId === booking.id ? <form className="work-form booking-cancel" onSubmit={event => {

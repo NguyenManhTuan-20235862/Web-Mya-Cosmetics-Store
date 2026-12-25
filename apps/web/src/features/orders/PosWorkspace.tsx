@@ -30,7 +30,7 @@ function lineNotes(l:Line) {
 const lineKey=(l:Item)=>l.productId+'/'+l.unitId;
 type Mode='quick'|'regular'|'delivery';
 const modeLabels:Record<Mode,string>={quick:'Bán nhanh',regular:'Bán thường',delivery:'Bán giao hàng'};
-export function PosWorkspace({counterOnly=false,canDelivery=!counterOnly,canCollect=true,canCreateCustomer=false}:{counterOnly?:boolean;canDelivery?:boolean;canCollect?:boolean;canCreateCustomer?:boolean}) {
+export function PosWorkspace({counterOnly=false,canDelivery=!counterOnly,canCollect=true,canCreateCustomer=false,canReadContact=false}:{canReadContact?:boolean;counterOnly?:boolean;canDelivery?:boolean;canCollect?:boolean;canCreateCustomer?:boolean}) {
   const [query,setQuery]=useSearchParams();
   const [source,setSource]=useState(()=>posCopySource(query,!canDelivery));
   const copy=useQuery({queryKey:['pos-copy',source],enabled:!!source,retry:false,gcTime:0,staleTime:Infinity,queryFn:({signal})=>loadPosCopy(source!,signal)});
@@ -44,17 +44,17 @@ export function PosWorkspace({counterOnly=false,canDelivery=!counterOnly,canColl
     <button type="button" className="button" onClick={()=>{setSource(undefined);setQuery({},{replace:true});}}>Mở hóa đơn trống</button>
     <Link className="button secondary" to={'/orders/invoices?id='+source.id}>Về hóa đơn cũ</Link>
   </section>;
-  if(source&&copy.data)return <PosCarts initial={source.kind==='DELIVERY_INVOICE'?'delivery':'quick'} counterOnly={counterOnly} canDelivery={canDelivery} canCollect={canCollect} canCreateCustomer={canCreateCustomer} seed={copy.data}/>;
-  if(counterOnly)return <PosCarts initial={canDelivery&&(query.get('mode')==='delivery'||!canCollect)?'delivery':'quick'} counterOnly canDelivery={canDelivery} canCollect={canCollect} canCreateCustomer={canCreateCustomer} />;
+  if(source&&copy.data)return <PosCarts initial={source.kind==='DELIVERY_INVOICE'?'delivery':'quick'} counterOnly={counterOnly} canDelivery={canDelivery} canCollect={canCollect} canCreateCustomer={canCreateCustomer} canReadContact={canReadContact} seed={copy.data}/>;
+  if(counterOnly)return <PosCarts initial={canDelivery&&(query.get('mode')==='delivery'||!canCollect)?'delivery':'quick'} counterOnly canDelivery={canDelivery} canCollect={canCollect} canCreateCustomer={canCreateCustomer} canReadContact={canReadContact} />;
   if(settings.isPending)return <p role="status">Đang đọc thiết lập bán hàng…</p>;
   if(!settings.data)return <section className="card">
     <p role="alert">Không đọc được thiết lập bán hàng.</p>
     <button type="button" className="button" onClick={()=>void settings.refetch()}>Tải lại thiết lập</button>
   </section>;
-  return <PosCarts initial={query.get('mode')==='delivery'||settings.data.defaultDelivery?'delivery':'quick'} canCreateCustomer={canCreateCustomer}/>;
+  return <PosCarts initial={query.get('mode')==='delivery'||settings.data.defaultDelivery?'delivery':'quick'} canCreateCustomer={canCreateCustomer} canReadContact={canReadContact}/>;
 }
 
-function PosCarts({initial,counterOnly=false,seed,canDelivery=!counterOnly,canCollect=true,canCreateCustomer=false}:{seed?:PosSeed;initial:Mode;counterOnly?:boolean;canDelivery?:boolean;canCollect?:boolean;canCreateCustomer?:boolean}) {
+function PosCarts({initial,counterOnly=false,seed,canDelivery=!counterOnly,canCollect=true,canCreateCustomer=false,canReadContact=false}:{canReadContact?:boolean;seed?:PosSeed;initial:Mode;counterOnly?:boolean;canDelivery?:boolean;canCollect?:boolean;canCreateCustomer?:boolean}) {
   const nextId=useRef(2);
   const [carts,setCarts]=useState([1]);
   const [active,setActive]=useState(1);
@@ -96,7 +96,7 @@ function PosCarts({initial,counterOnly=false,seed,canDelivery=!counterOnly,canCo
     {locked&&<p role="status" className="work-notice pos-locked">Xác minh giao dịch hiện tại trước khi đổi hoặc đóng hóa đơn.</p>}
     {carts.map(id=><section key={id} className="pos-cart" hidden={active!==id} aria-label={'Giỏ hóa đơn '+id}
       onChangeCapture={()=>dirty.current.add(id)} onClickCapture={()=>dirty.current.add(id)}>
-      <PosCart {...(id===1&&seed&&{seed})} active={active===id} initial={initial} counterOnly={counterOnly} canDelivery={canDelivery} canCollect={canCollect} canCreateCustomer={canCreateCustomer} onLock={value=>setLockedCart(current=>value?id:current===id?undefined:current)}
+      <PosCart {...(id===1&&seed&&{seed})} active={active===id} initial={initial} counterOnly={counterOnly} canDelivery={canDelivery} canCollect={canCollect} canCreateCustomer={canCreateCustomer} canReadContact={canReadContact} onLock={value=>setLockedCart(current=>value?id:current===id?undefined:current)}
         onCompleted={()=>dirty.current.delete(id)}/>
     </section>)}
   </div>;
@@ -108,7 +108,7 @@ function PosPhoto({id}:{id:string|null}) {
     ?<img src={productPhotoUrl(id)} alt="" loading="lazy" decoding="async" onError={()=>setFailed(true)}/>:<ListToolbarIcon name="parcel"/>}</span>;
 }
 
-function PosCart({seed,active,initial,counterOnly=false,canDelivery=!counterOnly,canCollect=true,canCreateCustomer=false,onLock,onCompleted}:{seed?:PosSeed;active:boolean;initial:Mode;counterOnly?:boolean;canDelivery?:boolean;canCollect?:boolean;canCreateCustomer?:boolean;onLock:(value:boolean)=>void;onCompleted:()=>void}) {
+function PosCart({seed,active,initial,counterOnly=false,canDelivery=!counterOnly,canCollect=true,canCreateCustomer=false,canReadContact=false,onLock,onCompleted}:{canReadContact?:boolean;seed?:PosSeed;active:boolean;initial:Mode;counterOnly?:boolean;canDelivery?:boolean;canCollect?:boolean;canCreateCustomer?:boolean;onLock:(value:boolean)=>void;onCompleted:()=>void}) {
   const [warehouseId,warehouse]=useState(seed?.warehouseId??'');
   const [priceListId,priceList]=useState('');
   const [mode,setMode]=useState<Mode>(initial);
@@ -286,7 +286,7 @@ function PosCart({seed,active,initial,counterOnly=false,canDelivery=!counterOnly
         {pricing?<><p className="pos-sums"><span>Tạm tính: {formatVnd(String(pricing.gross))}</span><span>Giảm giá: {formatVnd(String(pricing.gross-pricing.net))}</span></p>
           <p className="pos-due">Tổng tiền hàng: <strong>{formatVnd(String(total))}</strong></p></>:<p role="alert" className="pos-alert">Giảm giá không hợp lệ.</p>}
       </fieldset>
-      {mode==='delivery'?<DeliveryOrder canCollect={canCollect} staff={counterOnly} goods={total} validPricing={pricing!==undefined} locked={locked} lock={lock}
+      {mode==='delivery'?<DeliveryOrder customer={customer} canReadContact={canReadContact} canCollect={canCollect} staff={counterOnly} goods={total} validPricing={pricing!==undefined} locked={locked} lock={lock}
         cart={{warehouseId:picked,...(sellerId&&{sellerId}),...(priceListId&&{priceListId}),...(customer&&{customerId:customer.id}),
           lines:cartLines,...discountPayload}}
         complete={r=>{setNotice('Đã lập '+r.invoiceCode+' · Vận đơn '+r.code);setSellerId('');setLines([]);setDocumentDiscount(noDiscount);setCustomer(undefined);onCompleted();}}/>
