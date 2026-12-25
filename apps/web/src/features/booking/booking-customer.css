@@ -49,5 +49,5 @@
   .booking-entry .work-text { min-inline-size: 6.5rem; }
 }
 
-.booking-stock-warning { color: var(--mya-color-draft-text); font-size: .75rem; font-weight: 600; }
+.booking-stock-warning, .booking-money-shortfall { color: var(--mya-color-draft-text); font-size: .75rem; font-weight: 600; }
 .booking-unit-picker { min-inline-size: 0; margin-block-start: var(--mya-space-1); }

@@ -71,11 +71,12 @@ test('the isolated cash confirmation reduces demand and on-hand exactly once', a
   const row = page.locator('article').filter({ has: page.getByRole('heading', { name: booking.code + ' · Phiếu đặt mở' }) });
   await row.getByRole('button', { name: 'Lập hóa đơn', exact: true }).click();
   const confirm = row.getByRole('button', { name: 'Xác nhận hóa đơn', exact: true });
-  await expect(confirm).toBeDisabled();
-  await row.getByLabel('Tiền mặt xác nhận (₫)').fill('19000');
+  await expect(confirm).toBeEnabled(); // blank tender means exact payment
+  await row.getByRole('form',{name:'Hóa đơn '+booking.code}).getByLabel('Tiền khách đưa (₫)').fill('19000');
   await expect(confirm).toBeDisabled();
   await demand('2', 5);
-  await row.getByLabel('Tiền mặt xác nhận (₫)').fill('20000');
+  await row.getByRole('form',{name:'Hóa đơn '+booking.code}).getByLabel('Tiền khách đưa (₫)').fill('25000');
+  await expect(row.getByText('Tiền thừa: 5.000 ₫',{exact:true})).toBeVisible();
   await confirm.click();
   await expect(page.getByRole('status').filter({ hasText: /Đã ghi hóa đơn HD\d+/ })).toBeVisible();
   await expect(page.getByRole('heading', { name: booking.code + ' · Đã lập hóa đơn' })).toBeVisible();
@@ -174,7 +175,7 @@ test('booking retains customer and shipping details after the live profile chang
   await page.reload();
   const atCounter = page.locator('article').filter({ has: page.getByRole('heading', { name: new RegExp('^' + counter.code + ' ·') }) });
   await atCounter.getByRole('button', { name: 'Lập hóa đơn', exact: true }).click();
-  await atCounter.getByLabel('Tiền mặt xác nhận (₫)').fill('10000');
+  await atCounter.getByRole('form',{name:'Hóa đơn '+counter.code}).getByLabel('Tiền khách đưa (₫)').fill('10000');
   await atCounter.getByRole('button', { name: 'Xác nhận hóa đơn', exact: true }).click();
   await expect(page.getByRole('heading', { name: counter.code + ' · Đã lập hóa đơn' })).toBeVisible();
   await expect(atCounter).toContainText('Đã đổi tên');

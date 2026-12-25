@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { api } from '@mya/api-client';
-import { MoneyInput } from '../../app/MoneyInput.js';
+import { useCashbookRequest } from '../cashbook/cashbook-request.js';
+import { BookingTender,cashDifference } from './BookingTender.js';
 
 type Warehouse = { id: string; name: string };
 
@@ -13,18 +14,19 @@ export function BookingCashTest({ bookingId, version, code, amount, appliedDepos
   const [expanded, setExpanded] = useState(false);
   const [warehouseId, setWarehouseId] = useState(warehouses.length === 1 ? warehouses[0]!.id : '');
   const [cash, setCash] = useState('');
-  const [key, setKey] = useState(() => crypto.randomUUID());
+  const request=useCashbookRequest();
   const sale = useMutation({
     mutationFn: async () => {
+      const body={warehouseId,receivedCashVnd:String(amount),expectedVersion};
       const { data, error } = await api.POST('/api/v1/bookings/{id}/confirm-local-pos', {
-        params: { path: { id: bookingId } }, body: { warehouseId, requestId: key, receivedCashVnd: cash, expectedVersion },
+        params: { path: { id: bookingId } }, body: { ...body,requestId:request.issue({bookingId,...body}) },
       });
       if (!data) throw new Error(error?.detail ?? 'Không ghi được hóa đơn. Hãy gửi lại trước khi thao tác khác.');
       return data;
     },
-    onSuccess: async data => { setExpanded(false); await onSuccess(data.code); },
+    onSuccess: async data => { request.finish();setCash('');setExpanded(false); await onSuccess(data.code); },
   });
-  const valid = cash === amount.toString() && cash.length <= 18 && warehouses.some(w => w.id === warehouseId);
+  const valid = cashDifference(amount,cash)?.shortfall===0n && warehouses.some(w => w.id === warehouseId);
   if (!expanded) {
     return <button type="button" className="button secondary booking-submit" disabled={disabled} onClick={() => setExpanded(true)}>Lập hóa đơn</button>;
   }
@@ -38,22 +40,18 @@ export function BookingCashTest({ bookingId, version, code, amount, appliedDepos
     <div className="work-fields">
     <label className="field">Kho bán
       <select required value={warehouseId} disabled={disabled || sale.isPending} onChange={event => {
-        setWarehouseId(event.target.value); setKey(crypto.randomUUID()); sale.reset();
+        setWarehouseId(event.target.value); sale.reset();
       }}>
         <option value="">Chọn kho</option>
         {warehouses.map(w => <option key={w.id} value={w.id}>{w.name}</option>)}
       </select>
     </label>
-    <label className="field">Tiền mặt xác nhận (₫)
-      <MoneyInput required value={cash} disabled={disabled || sale.isPending}
-        onValueChange={value => { setCash(value); setKey(crypto.randomUUID()); sale.reset(); }} />
-    </label>
+    <BookingTender due={amount} given={cash} disabled={disabled||sale.isPending} onChange={value=>{setCash(value);sale.reset();}}/>
     </div>
-    {cash !== '' && cash !== amount.toString() && <p>Nhập đúng số tiền còn phải thu.</p>}
     {sale.error && <p role="alert">{sale.error.message}</p>}
     <div className="work-inline">
     <button type="submit" className="button" disabled={!valid || disabled || sale.isPending}>Xác nhận hóa đơn</button>
-    <button type="button" className="button secondary" disabled={sale.isPending} onClick={() => setExpanded(false)}>Quay lại</button>
+    <button type="button" className="button secondary" disabled={sale.isPending} onClick={() => {setCash('');setExpanded(false);sale.reset();}}>Quay lại</button>
     </div>
   </form>;
 }

@@ -18,7 +18,7 @@ test('walk-in sale sends the displayed booking version', async ({ page }) => {
   await page.route(path, route => route.fulfill({ json: { code: 'HD000123' } }));
   await page.goto('/orders/bookings');
   await page.getByRole('button', { name: 'Lập hóa đơn', exact: true }).click();
-  await page.getByLabel('Tiền mặt xác nhận').fill('20000');
+  await page.getByRole('form',{name:'Hóa đơn DH000123'}).getByLabel('Tiền khách đưa').fill('20000');
   const sale = page.waitForRequest(path);
   await page.getByRole('button', { name: 'Xác nhận hóa đơn', exact: true }).click();
   expect((await sale).postDataJSON()).toMatchObject({ expectedVersion: 7, warehouseId, receivedCashVnd: '20000' });
