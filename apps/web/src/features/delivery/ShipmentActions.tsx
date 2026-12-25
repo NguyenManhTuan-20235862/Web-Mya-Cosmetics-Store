@@ -1,5 +1,5 @@
 import {formatVnd} from '../cashbook/cashbook-request.js';
-import {useRef,useState} from 'react';
+import {useId,useRef,useState} from 'react';
 import {useQueryClient} from '@tanstack/react-query';
 import {api} from '@mya/api-client';
 import {labels} from './shipment-states.js';
@@ -12,7 +12,8 @@ export function ShipmentActions({shipment:s}:{shipment:Detail}) {
   const saved=useRef<{key:string;signature:string}>(null);
   const requestInFlight=useRef(false);
   const needsRefund=choice==='cancel'&&BigInt(s.prepaidVnd??'0')>0n;
-  const valid=(!needsRefund||refunded)&&choice!==' '&&confirmed&&(!['cancel','PICKUP_RETRY','DELIVERY_RETRY','RETURN_PENDING','RETURN_RETRY'].includes(choice)||!!reason.trim());
+  const needsReason=['cancel','PICKUP_RETRY','DELIVERY_RETRY','RETURN_PENDING','RETURN_RETRY'].includes(choice),reasonId=useId();
+  const valid=(!needsRefund||refunded)&&choice!==' '&&confirmed&&(!needsReason||!!reason.trim());
   async function submit() {
     if(requestInFlight.current||!valid)return;
     requestInFlight.current=true;wait(true);report('');
@@ -40,7 +41,8 @@ export function ShipmentActions({shipment:s}:{shipment:Detail}) {
       <option value=" ">Chọn hành động</option>{s.allowed.map(key=><option key={key} value={key}>{labels[key]}</option>)}
       {s.cancellable&&<option value="cancel">Hủy hóa đơn và vận đơn</option>}
     </select></label>
-    <label className="field">Lý do<input value={reason} maxLength={500} disabled={pending} onChange={e=>{setReason(e.target.value);confirm(false);setRefunded(false);}}/></label>
+    <div className="field"><label htmlFor={reasonId}>Lý do</label><input id={reasonId} aria-describedby={reasonId+'-hint'} required={needsReason} value={reason} maxLength={500} disabled={pending} onChange={e=>{setReason(e.target.value);confirm(false);setRefunded(false);}}/>
+      <small className="work-hint" id={reasonId+'-hint'}>{choice===' '?'Bắt buộc khi hủy, giao lại hoặc chuyển hoàn.':needsReason?'Bắt buộc với hành động này.':'Không bắt buộc với hành động này.'}</small></div>
     {choice==='PICKED_UP'&&<p>Chỉ xác nhận khi đã bàn giao hàng thực tế. Thao tác sẽ xuất kho.</p>}
     {choice==='cancel'&&<p>Hủy cùng hóa đơn, không xóa lịch sử và không nhập/xuất kho.</p>}
     {needsRefund&&<section className="work-form"><p>Cần hoàn tiền đã nhận: {formatVnd(s.prepaidVnd!)}</p><ul>{s.payments?.map(p=><li key={p.id}>{p.receiptCode} - {p.accountName}: {formatVnd(p.amountVnd)}</li>)}</ul>
