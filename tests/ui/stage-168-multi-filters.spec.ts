@@ -28,17 +28,25 @@ for(const width of [390,768,1440])test('168.1 multi-status/person controls seria
       await expect(draft).toBeChecked();await expect(second).toBeChecked();
     }else{
       await expect(draft).not.toBeChecked();await expect(second).not.toBeChecked();
-      await draft.check();await second.check();
+      await draft.click();await expect(draft).toBeChecked();await second.click();await expect(second).toBeChecked();
     }
     const creators=filter.locator('details').filter({has:page.locator('summary').filter({hasText:/^Người tạo/u})});
     await creators.locator('summary').click();
-    await creators.getByRole('checkbox',{name:'Người A',exact:true}).check();
-    await creators.getByRole('checkbox',{name:'Người B (Ngừng hoạt động)',exact:true}).check();
+    await creators.getByRole('checkbox',{name:'Người A',exact:true}).click();
+      await expect.poll(()=>queries.at(-1)?.getAll('creatorId')).toContain(one);
+      await expect(creators.getByRole('checkbox',{name:'Người A',exact:true})).toBeChecked();
+    await creators.getByRole('checkbox',{name:'Người B (Ngừng hoạt động)',exact:true}).click();
+      await expect.poll(()=>queries.at(-1)?.getAll('creatorId')).toContain(two);
+      await expect(creators.getByRole('checkbox',{name:'Người B (Ngừng hoạt động)',exact:true})).toBeChecked();
     if(screen.receiver){
       const receivers=filter.locator('details').filter({has:page.locator('summary').filter({hasText:new RegExp('^'+screen.receiver,'u')})});
       await receivers.locator('summary').click();
-      await receivers.getByRole('checkbox',{name:'Người A',exact:true}).check();
-      await receivers.getByRole('checkbox',{name:'Người B (Ngừng hoạt động)',exact:true}).check();
+      await receivers.getByRole('checkbox',{name:'Người A',exact:true}).click();
+      await expect.poll(()=>queries.at(-1)?.getAll('receiverId')).toContain(one);
+      await expect(receivers.getByRole('checkbox',{name:'Người A',exact:true})).toBeChecked();
+      await receivers.getByRole('checkbox',{name:'Người B (Ngừng hoạt động)',exact:true}).click();
+      await expect.poll(()=>queries.at(-1)?.getAll('receiverId')).toContain(two);
+      await expect(receivers.getByRole('checkbox',{name:'Người B (Ngừng hoạt động)',exact:true})).toBeChecked();
       await expect.poll(()=>queries.at(-1)?.getAll('receiverId').sort()).toEqual([one,two]);
     }
     await expect.poll(()=>queries.at(-1)?.getAll('status').sort()).toEqual(['DRAFT',screen.state].sort());
