@@ -1,6 +1,7 @@
 import { sql, type Kysely } from 'kysely';
 import { z } from 'zod';
 import type { SalesDirectory, Schema } from '../../platform/db.js';
+import {shipmentScope,shipmentOwner} from '../identity/sales-document-scope.js';
 import { Problem } from '../../platform/problem.js';
 import { hasPermission, requireAdmin, requirePermissions, type Access } from '../identity/permissions.js';
 
@@ -30,7 +31,7 @@ const definitions: Record<SalesDirectory,{columns: readonly Column[];defaults:re
     defaults: ['code','completedAt','returnCodes','customerCode','customerName','grossVnd','discountVnd','goodsVnd','paidVnd'],
   },
   RETURN: {
-    columns: ['code','status','invoiceCode','completedAt','sellerName','createdByName','sourceKind','customerCode','customerName','returnValueVnd','paidRefundVnd','note'].map(key => column(key)),
+    columns: ['code','status','invoiceCode','completedAt','sellerName','createdByName','sourceKind','customerCode','customerName','returnValueVnd','note'].map(key => column(key)).concat(admin('paidRefundVnd')),
     defaults: ['code','sellerName','completedAt','customerCode','customerName','returnValueVnd','paidRefundVnd','status'],
   },
   SHIPMENT: {
@@ -62,8 +63,8 @@ export function requireDirectoryAccess(actor: Actor, directory: SalesDirectory) 
     case 'CUSTOMER':
       requirePermissions(actor,'customer.view');
       break;
-    case 'RETURN':
-    case 'SHIPMENT':
+    case 'RETURN': requirePermissions(actor,'sales_return.view','invoice.view');break;
+    case 'SHIPMENT': requirePermissions(actor,'shipment.view','invoice.view');break;
     case 'CASHBOOK':
       requireAdmin(actor);
   }
@@ -113,9 +114,9 @@ async function requireVisibleDocument(db: Kysely<Schema>, actor: Actor, director
   const candidate = {
     BOOKING: sql`select id from bookings where id=${id} and ${ownerBooking}`,
     INVOICE: sql`select id from sales_pos_invoices where id=${id} and ${ownerInvoice}
-      ${actor.role==='ADMIN'?sql`union all select id from delivery_invoices where id=${id}`:sql``}`,
-    RETURN: sql`select id from sales_pos_returns where id=${id} union all select id from delivery_sales_returns where id=${id}`,
-    SHIPMENT: sql`select id from shipments where id=${id}`,
+       ${hasPermission(actor,'shipment.view')?sql`union all select i.id from delivery_invoices i join shipments s on s.invoice_id=i.id where i.id=${id} and ${shipmentScope(shipmentOwner(actor))}`:sql``}`,
+    RETURN: sql`select r.id from sales_pos_returns r join sales_pos_invoices i on i.id=r.invoice_id where r.id=${id} and (${hasPermission(actor,'invoice.view.others')} or i.created_by=${actor.id}) ${hasPermission(actor,'shipment.view')?sql`union all select r.id from delivery_sales_returns r join shipments s on s.id=r.shipment_id join delivery_invoices i on i.id=s.invoice_id where r.id=${id} and ${shipmentScope(shipmentOwner(actor))}`:sql``}`,
+    SHIPMENT: sql`select s.id from shipments s join delivery_invoices i on i.id=s.invoice_id where s.id=${id} and ${shipmentScope(shipmentOwner(actor))}`,
     CASHBOOK: sql`select id from cashbook_cash_entries where id=${id}`,
     CUSTOMER: sql`select id from customers where id=${id}`,
   }[directory];

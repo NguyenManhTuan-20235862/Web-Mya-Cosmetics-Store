@@ -328,3 +328,8 @@ Các cặp AC/TC dưới đây là đặc tả kiểm thử, chưa thực thi; c
 
 ## Cập nhật DEL-D41–74 (04/12/2026) — quy tắc hiện hành
 Hóa đơn giao hàng đã ghi nhận tự sinh vận đơn Chờ xử lý; không trừ tồn khi lập hóa đơn/tạo vận đơn. Xuất kho một lần khi xác nhận **Đã lấy hàng** (bàn giao vật lý), cost hợp lệ tại thời điểm xuất; giao lại/giao thành công không xuất thêm. Chuyển hoàn chỉ nhập thực nhận đủ điều kiện từng xuất, cost lịch sử, không trùng RET. Giao thành công → Hóa đơn Hoàn thành, Đã chuyển hoàn → Không giao được; thanh toán độc lập. Hủy trước xuất chỉ xem xét, tài chính hủy/custody COD/đối soát/ngoại lệ kho Pending. Phiếu đặt vẫn không giữ/trừ tồn. Các dòng lịch sử ghi “chờ Quản lý giao hàng” về mốc xuất kho/vòng đời chính được thay thế bởi DEL; không đóng các dependency triển khai. [BR-DEL](../../../04-business-rules/delivery-rules.md).
+
+
+## Bổ sung chặng 165 — 24/12/2026
+
+Theo [ADR 0022](../../../../docs/adr/0022-stage-165-staff-delivery-returns.md): Staff cần quyền `shipment.view` (kèm `invoice.view` và `customer.sensitive.view`); chỉ xem vận đơn mình lập hoặc được giao phụ trách, mở toàn bộ khi có `shipment.view.others`. Chuyển trạng thái và nhận hàng hãng chuyển hoàn cần `shipment.process`. In cần `invoice.print` và chứng từ đúng phạm vi. Phân công, đổi người bán, sửa thông tin phụ ngoài phạm vi đã cấp, hủy đơn, xác nhận COD, ghi nợ hãng, hoàn tiền, thiết lập, tổng quan và xuất file giữ Admin. Dòng tổng, bộ lọc và API chi tiết theo đúng phạm vi; ngoài phạm vi 404; ẩn giá vốn, quỹ, phiếu thu chi, khoản hãng nợ, vẫn hiện tiền khách cần trả.

@@ -36,7 +36,7 @@ const require=createRequire(resolve('apps/server/package.json'));
 const {chromium}=require('playwright');const browser=await chromium.launch({headless:true,args:[stage164?'--host-resolver-rules=MAP mya-trial-164.localhost 127.0.0.1,MAP mya-identity-164.localhost 127.0.0.1':'--host-resolver-rules=MAP mya-trial.localhost 127.0.0.1,MAP mya-identity.localhost 127.0.0.1']});
 let phase='browser startup';
 try{
- for(const [role,password] of [['ADMIN',env.TRIAL_ADMIN_PASSWORD],['STAFF',env.TRIAL_STAFF_PASSWORD]]){
+ for(const [role,password,username] of [['ADMIN',env.TRIAL_ADMIN_PASSWORD,'trial-admin'],['STAFF',env.TRIAL_STAFF_PASSWORD,'trial-staff'],['STAFF',env.TRIAL_DELIVERY_PASSWORD,'trial-delivery']]){
   const ctx=await browser.newContext({ignoreHTTPSErrors:true});
   try{
    const violations=[];
@@ -50,7 +50,7 @@ try{
    const page=await ctx.newPage();
    const browserFetch=(path,init={},mode='headers')=>page.evaluate(async({path,init,mode})=>{const r=await fetch(path,init);return {status:r.status,headers:Object.fromEntries(r.headers),body:mode==='bytes'?Array.from(new Uint8Array(await r.arrayBuffer())):mode==='text'?await r.text():null};},{path,init,mode});
    if(stage164){page.setDefaultTimeout(60_000);page.setDefaultNavigationTimeout(90_000);}
-   await page.goto(origin+'/auth/login',{timeout:90000});await page.locator('#username').fill(role==='ADMIN'?'trial-admin':'trial-staff');await page.locator('#password').fill(password);await page.locator('#kc-login').click();
+   await page.goto(origin+'/auth/login',{timeout:90000});await page.locator('#username').fill(username);await page.locator('#password').fill(password);await page.locator('#kc-login').click();
    await page.waitForURL(origin+'/',{timeout:90000});
    await page.getByText('Bản dùng thử, dữ liệu mẫu',{exact:true}).waitFor({timeout:60000});
    const session=await page.evaluate(async()=>{const r=await fetch('/api/v1/session');return {status:r.status,body:await r.json()};});assert.equal(session.status,200);const data=session.body;assert.equal(data.role,role);assert.equal(data.trialMode,true);
@@ -73,7 +73,33 @@ try{
     assert.equal((await verifiedNodeRequest('/api/v1/session','GET',{origin:'https://untrusted.invalid'})).headers['access-control-allow-origin'],undefined);
    }
    console.log('Actual Docker HTTPS web/Keycloak '+role+' secure login and trial banner: PASS');
-   if(role!=='ADMIN'){assert.deepEqual(violations,[]);continue;}
+   if(role!=='ADMIN'){
+      const delivery=username==='trial-delivery';
+      assert.equal(data.permissions.includes('shipment.create'),delivery);
+      assert.equal(data.permissions.includes('sales_return.create'),delivery);
+      if(!delivery&&stage164){
+        phase='165 Staff quick customer browser and booking';
+        await page.goto(origin+'/orders/pos');
+        await page.getByRole('button',{name:'Thêm khách',exact:true}).click();
+        const dialog=page.getByRole('dialog');
+        await dialog.getByLabel('Tên khách hàng').fill('Khách thử nhanh');
+        await dialog.getByLabel('Điện thoại chính').fill('0000000099');
+        await dialog.getByRole('button',{name:'Lưu hồ sơ'}).click();
+        await dialog.waitFor({state:'hidden'});
+        await page.getByText(/Khách thử nhanh/).waitFor();
+        const booking=await page.evaluate(async({ids,requestId})=>{
+          const r=await fetch('/api/v1/bookings',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({requestId,customerId:ids.customerId,lines:[{productId:ids.productId,unitId:ids.unitId,quantity:1}]})});
+          return {status:r.status,body:await r.json()};
+        },{ids,requestId:randomUUID()});
+        assert.equal(booking.status,201);assert(booking.body.id);
+        console.log('Actual Staff quick customer browser click and booking HTTP creation: PASS');
+      }
+      if(delivery){
+        await page.goto(origin+'/orders/shipments');
+        await page.getByRole('heading',{name:'Vận đơn',exact:true}).waitFor();
+      }
+      assert.deepEqual(violations,[]);continue;
+   }
    if(stage164){
     phase='structured request log';
     const requestId=randomUUID(), marker='stage164-private-'+randomUUID();
@@ -193,13 +219,26 @@ try{
       recipient:'Người nhận mẫu chưa đối soát',phone:'0900000000',address:'Địa chỉ mẫu',shippingVnd:'0',expectedTotalVnd:'100000',confirmed:true,lines:[line]});
     let pendingVersion=1;for(const to of ['PICKING','PICKED_UP','IN_TRANSIT','DELIVERED'])await post('/shipments/'+pendingCod.id+'/transitions',{requestId:randomUUID(),expectedVersion:pendingVersion++,confirmed:true,to});
     console.log('Generated one synthetic receivable and unsettled COD for read-only guide screenshots.');
+    phase='165 debt collection and stocktake';
+    const balanceBefore=BigInt((await get('/cashbook/vouchers')).totals.balanceVnd);
+    const debtBefore=BigInt((await get('/customers/'+ids.customerId+'/debt')).receivableVnd);
+    await post('/customers/'+ids.customerId+'/debt/receipts',{requestId:randomUUID(),accountId:ids.bankId,amountVnd:'10000',reason:'Synthetic collect',confirmed:true,allocations:[{invoiceId:owed.id,amountVnd:'10000'}]});
+    assert.equal(BigInt((await get('/customers/'+ids.customerId+'/debt')).receivableVnd),debtBefore-10000n);
+    assert.equal(BigInt((await get('/cashbook/vouchers')).totals.balanceVnd),balanceBefore+10000n);
+    const sku=(await get('/stocktake-products?q=TRIAL-002')).find(x=>x.id===ids.productId);assert(sku);
+    const check=await post('/stocktakes',{requestId:randomUUID(),note:'Synthetic stocktake',lines:[{productId:sku.id,version:sku.version,actual:sku.onHand-1}]});
+    const stockPreview=await post('/stocktakes/'+check.id+'/balance-preview',{expectedVersion:check.version});
+    assert(stockPreview.canBalance&&stockPreview.previewToken);
+    const counted=await post('/stocktakes/'+check.id+'/balance',{expectedVersion:check.version,previewToken:stockPreview.previewToken,operationId:randomUUID()});
+    assert.equal(counted.status,'BALANCED');assert.equal(await stock(),sku.onHand-1);
+    console.log('Actual HTTPS debt collection, stocktake and fund reconciliation: PASS');
    }
   }finally{await ctx.close();}
  }
  if(stage164){
   phase='runtime credential literal audit';
   const credentials=Object.keys(env).filter(key=>/PASSWORD|SECRET|ACCESS_KEY/u.test(key));
-  assert.equal(credentials.length,9);
+  assert.equal(credentials.length,10);
   for(const service of ['api','worker','web','proxy','postgres','keycloak','storage']){
    const logs=spawnSync('docker',[...dc,'logs','--no-color','--no-log-prefix',service],
      {encoding:'utf8',windowsHide:true,maxBuffer:16*1024*1024});
@@ -209,7 +248,7 @@ try{
     assert(!(logs.stdout+logs.stderr).includes(env[key]));
    }
   }
-  console.log('Seven real trial service logs checked against nine generated credential fields: zero literal matches.');
+  console.log('Seven real trial service logs checked against ten generated credential fields: zero literal matches.');
  }
 }catch(error){
  if(!stage164)throw error;

@@ -10,7 +10,7 @@ import {ReturnActionError,useReturnAction} from '../orders/return-action-error.j
 type Receive=paths['/api/v1/shipments/{id}/sales-returns']['post']['requestBody']['content']['application/json'];
 type Refund=paths['/api/v1/delivery-sales-returns/{id}/refunds']['post']['requestBody']['content']['application/json'];
 const uncertain=(status:number)=>status>=500||[401,403,408,429].includes(status);
-export function DeliveryFinancialReturns({id,copied}:{id:string;copied?:ReturnDraft}) {
+export function DeliveryFinancialReturns({id,copied,admin=true,canPrint=true}:{id:string;copied?:ReturnDraft;admin?:boolean;canPrint?:boolean}) {
  const cache=useQueryClient(),[quantities,setQuantities]=useState<Record<string,string>>(()=>returnQuantities(copied)),[reason,setReason]=useState(''),[confirmed,confirm]=useState(false);
  const options=useQuery({queryKey:['delivery-return-options',id],retry:false,queryFn:async({signal})=>{
    const r=await api.GET('/api/v1/shipments/{id}/sales-return-options',{signal,params:{path:{id}}});
@@ -37,7 +37,7 @@ export function DeliveryFinancialReturns({id,copied}:{id:string;copied?:ReturnDr
        <p>Giá trị hàng trả: {formatVnd(String(total))}</p><label className="field">Lý do nhận trả<input maxLength={500} value={reason} onChange={e=>{setReason(e.target.value);confirm(false);}}/></label>
        <label className="work-choice"><input type="checkbox" checked={confirmed} onChange={e=>confirm(e.target.checked)}/> Đã nhận và xác nhận hàng còn bán được</label></fieldset>
       <button type="submit" className="button" disabled={!valid||!selected.length||!reason.trim()||!confirmed||post.isPending}>Ghi nhận hàng trả</button>
-    </form>}{options.data.returns.map(r=><details key={r.id} className="work-fold"><summary>{r.code} · {formatVnd(r.returnValueVnd)}</summary><p>Cấn nợ {formatVnd(r.debtOffsetVnd)} · Cần hoàn {formatVnd(r.refundDueVnd)}</p><PrintSnapshotLinks kind="DELIVERY_SALES_RETURN" id={r.id} formats={['A4','K80']} /><DeliveryRefund id={r.id}/></details>)}</>}
+    </form>}{options.data.returns.map(r=><details key={r.id} className="work-fold"><summary>{r.code} · {formatVnd(r.returnValueVnd)}</summary><p>Cấn nợ {formatVnd(r.debtOffsetVnd)} · Cần hoàn {formatVnd(r.refundDueVnd)}</p>{canPrint&&<PrintSnapshotLinks kind="DELIVERY_SALES_RETURN" id={r.id} formats={['A4','K80']} />}{admin?<DeliveryRefund id={r.id}/>:null}</details>)}</>}
   {post.error&&<p role="alert">{post.error.message}</p>}{post.data&&<p role="status">Đã ghi phiếu {post.data.code}.</p>}
  </section>;
 }

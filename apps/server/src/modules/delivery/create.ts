@@ -46,7 +46,7 @@ export async function updateDeliverySettings(db:Kysely<Schema>,actorId:string,in
     return saved;
   });
 }
-export async function createDeliveryInvoice(db:Kysely<Schema>,actorId:string,input:z.infer<typeof deliveryInput>) {
+export async function createDeliveryInvoice(db:Kysely<Schema>,actorId:string,input:z.infer<typeof deliveryInput>,bookingOwner?:string) {
   const discounted=!!input.documentDiscount||input.lines.some(line=>line.discount);
   const lines=discounted?input.lines:[...input.lines].sort((a,b)=>(a.productId+'/'+a.unitId).localeCompare(b.productId+'/'+b.unitId));
   const expectedAt=input.expectedAt?new Date(input.expectedAt):null;
@@ -70,7 +70,8 @@ export async function createDeliveryInvoice(db:Kysely<Schema>,actorId:string,inp
     if(input.bookingId){
       const {rows:[booking]}=await sql<{status:string;version:number;customerId:string|null;origin:string|null;pricing:SalesPricingSnapshot|null}>`
         select status,version,customer_id as "customerId",origin_order_code as origin,pricing_snapshot as pricing
-        from bookings where id=${input.bookingId} for update`.execute(trx);
+        from bookings where id=${input.bookingId} and (${bookingOwner??null}::uuid is null or created_by=${bookingOwner??null}) for update`.execute(trx);
+      if(!booking&&bookingOwner)throw new Problem(404,'BOOKING_NOT_FOUND','Không tìm thấy phiếu đặt.');
       if(!booking||booking.status!=='OPEN'||booking.version!==input.expectedBookingVersion||booking.customerId!==(input.customerId??null)
         ||discounted||input.priceListId)throw new Problem(409,'DELIVERY_BOOKING_CHANGED','Phiếu đặt đã thay đổi hoặc chưa hỗ trợ.');
       if(booking.origin!==null){

@@ -18,10 +18,10 @@ const mode=process.argv[2];
 if(mode==='prepare'){
   if(existsSync(dir))throw Error('Fixture already exists. Inspect it or use cleanup; never overwrite.');
   mkdirSync(dir);
-  const env={...origins,TRIAL_ADMIN_SUBJECT:randomUUID(),TRIAL_STAFF_SUBJECT:randomUUID()};
+  const env={...origins,TRIAL_ADMIN_SUBJECT:randomUUID(),TRIAL_STAFF_SUBJECT:randomUUID(),TRIAL_DELIVERY_SUBJECT:randomUUID()};
   for(const name of ['TRIAL_DB_PASSWORD','TRIAL_KC_BOOTSTRAP_PASSWORD','TRIAL_OIDC_SECRET',
     'TRIAL_S3_ADMIN_SECRET_KEY','TRIAL_S3_SECRET_KEY',
-    'TRIAL_ADMIN_PASSWORD','TRIAL_STAFF_PASSWORD'])env[name]=randomUUID().replaceAll('-','');
+    'TRIAL_ADMIN_PASSWORD','TRIAL_STAFF_PASSWORD','TRIAL_DELIVERY_PASSWORD'])env[name]=randomUUID().replaceAll('-','');
   env.TRIAL_S3_ADMIN_ACCESS_KEY='admin-'+randomUUID().replaceAll('-','').slice(0,12);
   env.TRIAL_S3_ACCESS_KEY='app-'+randomUUID().replaceAll('-','').slice(0,12);
   writeFileSync(envFile,Object.entries(env).map(([k,v])=>k+'='+v).join('\n')+'\n',{mode:0o600});

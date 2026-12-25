@@ -115,11 +115,11 @@ export function InvoiceDirectory({canSettings=false,canSell=true,canDelivery=tru
       <SalesLines lines={detail.data.lines}/>
       <dl className="work-totals">{BigInt(detail.data.shippingVnd??0)>0n&&<div><dt>Phí giao hàng</dt><dd>{formatVnd(detail.data.shippingVnd)}</dd></div>}<div><dt>Tổng tiền</dt><dd>{formatVnd(detail.data.totalVnd)}</dd></div>
         {detail.data.receivableVnd&&<div><dt>Còn phải thu theo hóa đơn</dt><dd>{formatVnd(detail.data.receivableVnd)}</dd></div>}</dl>
-      {detail.data.sourceKind==='DELIVERY'&&canDelivery&&<PrintSnapshotLinks kind="DELIVERY_INVOICE" id={detail.data.id} formats={['A4','K80']} label="Bản in hóa đơn giao hàng"/>}
+      {detail.data.sourceKind==='DELIVERY'&&canDelivery&&canPrint&&<PrintSnapshotLinks kind="DELIVERY_INVOICE" id={detail.data.id} formats={['A4','K80']} label="Bản in hóa đơn giao hàng"/>}
       {(detail.data.sourceKind==='POS'?canPrint||canSell:canDelivery)&&<div className="work-detail-actions">
         {detail.data.sourceKind==='POS'&&canPrint&&<><Link className="button secondary" to={invoiceWorkspacePath+'/'+id+'/print/k80'}><ListToolbarIcon name="print"/> In K80</Link>
           <Link className="button secondary" to={invoiceWorkspacePath+'/'+id+'/print/a4'}><ListToolbarIcon name="print"/> In A4</Link></>}
-        {(detail.data.sourceKind==='POS'?canSell:canDelivery)&&<Link className="button secondary" to={'/orders/pos?'+(detail.data.sourceKind==='DELIVERY'?'mode=delivery&':'')+'copy='+detail.data.id}><ListToolbarIcon name="copy"/> Sao chép hóa đơn</Link>}</div>}
+        {(detail.data.sourceKind==='POS'?canSell:canSettings)&&<Link className="button secondary" to={'/orders/pos?'+(detail.data.sourceKind==='DELIVERY'?'mode=delivery&':'')+'copy='+detail.data.id}><ListToolbarIcon name="copy"/> Sao chép hóa đơn</Link>}</div>}
     </>}
   </section>;
   return <div className="work-page">

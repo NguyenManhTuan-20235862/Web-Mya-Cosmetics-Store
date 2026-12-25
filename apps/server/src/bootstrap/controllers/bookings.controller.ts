@@ -47,16 +47,18 @@ export class BookingsController {
     this.bookingAvailable();
     const actor = await this.auth.require(req, 'booking.view', 'product.view', 'product.saleprice.view');
     const canConvert = this.localBookingPos && actor.role === 'ADMIN';
+    // Cùng bộ quyền với POST /delivery-invoices có bookingId; bán tại quầy từ phiếu đặt vẫn chỉ Admin.
+    const canConvertDelivery = this.localBookingPos && ['invoice.view','shipment.view','shipment.create','invoice.create','customer.view','customer.sensitive.view'].every(code => hasPermission(actor, code));
     const [list, cashWarehouses] = await Promise.all([
       listBookings(this.db, actor.id, hasPermission(actor, 'booking.view.others'), {
         canOpen: hasPermission(actor, 'booking.create'), canCancel: hasPermission(actor, 'booking.cancel'),
-        canCancelOthers: actor.role === 'ADMIN', canConvert,
+        canCancelOthers: actor.role === 'ADMIN', canConvert, canConvertDelivery,
         canViewCustomer: hasPermission(actor, 'customer.view'), canViewContact: hasPermission(actor, 'customer.sensitive.view'),canViewPayment:actor.role==='ADMIN',
         canEdit: hasPermission(actor, 'booking.edit'), canEditOthers: actor.role === 'ADMIN',
       }, parse(bookingListQuery, query)),
-      canConvert ? listPosCashWarehouses(this.db) : Promise.resolve([]),
+      canConvertDelivery ? listPosCashWarehouses(this.db) : Promise.resolve([]),
     ]);
-    return { ...list, ...(canConvert ? { cashWarehouses } : {}) };
+    return { ...list, ...(canConvertDelivery ? { cashWarehouses } : {}) };
   }
 
 

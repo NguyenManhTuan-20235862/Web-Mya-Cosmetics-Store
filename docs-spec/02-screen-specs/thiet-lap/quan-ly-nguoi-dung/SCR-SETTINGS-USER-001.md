@@ -170,3 +170,8 @@ Nguồn: [TXT gốc — nguyên byte](../../../01-reference-analysis/thiet-lap/r
 Câu 01–09, 26–48: một nguồn hồ sơ nhân viên/tài khoản, vòng đời tài khoản và thu hồi phiên; câu 49–60: chỉ Admin/Staff, không tạo vai trò tùy chỉnh, Admin bổ sung Pending (54/P09). Không mở rộng quyền chủ shop cho Admin bổ sung khi chưa giải quyết gate. Câu 63 giữ giới hạn Admin-only về giá. Câu 61–90: quyền nghiệp vụ, dữ liệu nhạy cảm, export độc lập, quyền own/others, backend enforcement và log; không vượt khóa sổ. Ma trận quyền kỹ thuật/mapping API P10 vẫn Pending.
 
 [SFB v1.0](../../../08-system-review/System_Functional_Baseline_v1.0.md) · [Dependency Register](../../../07-management/dependency-register.md). Không tự đóng Pending; chưa kiểm thử ứng dụng.
+
+
+## Bổ sung chặng 165 — 24/12/2026
+
+Theo [ADR 0022](../../../../docs/adr/0022-stage-165-staff-delivery-returns.md): Nhóm Giao hàng và trả hàng gồm sáu quyền và phụ thuộc tại ADR; mặc định không cấp. Chỉ Admin cấp và thu hồi. Quyền đổi có hiệu lực từ yêu cầu API sau.

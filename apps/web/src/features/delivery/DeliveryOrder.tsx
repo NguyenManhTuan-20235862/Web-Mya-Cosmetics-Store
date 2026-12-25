@@ -9,7 +9,7 @@ type Input=paths['/api/v1/delivery-invoices']['post']['requestBody']['content'][
 type Result=paths['/api/v1/delivery-invoices']['post']['responses'][200]['content']['application/json'];
 type Cart=Pick<Input,'warehouseId'|'sellerId'|'priceListId'|'lines'|'documentDiscount'|'bookingId'|'expectedBookingVersion'>&{customerId?:string};
 type OriginShipping={warehouseId:string;shippingVnd:string;recipient:string;phone:string;address:string};
-export function DeliveryOrder({cart,goods,deposit=0n,validPricing=true,locked,lock,complete,originShipping}:{cart:Cart;originShipping?:OriginShipping|undefined;goods:bigint;deposit?:bigint;validPricing?:boolean;locked:boolean;lock:(v:boolean)=>void;complete:(r:Result)=>void}) {
+export function DeliveryOrder({cart,goods,deposit=0n,validPricing=true,locked,lock,complete,originShipping,canCollect=true,staff=false}:{cart:Cart;canCollect?:boolean;staff?:boolean;originShipping?:OriginShipping|undefined;goods:bigint;deposit?:bigint;validPricing?:boolean;locked:boolean;lock:(v:boolean)=>void;complete:(r:Result)=>void}) {
   const cache=useQueryClient();
   const [form,edit]=useState({recipient:originShipping?.recipient??'',phone:originShipping?.phone??'',address:originShipping?.address??'',shipping:originShipping?.shippingVnd??'0',expectedAt:''});
   const [approvedCart,confirm]=useState<string|false>(false),[pending,wait]=useState(false),[error,show]=useState('');
@@ -17,7 +17,7 @@ export function DeliveryOrder({cart,goods,deposit=0n,validPricing=true,locked,lo
   const [paymentEnabled,payEnable]=useState(false),[cash,setCash]=useState(''),[bank,setBank]=useState(''),[bankId,setBankId]=useState('');
   const [receivedReview,setReceived]=useState<string|false>(false);
   const accounts=useQuery({queryKey:['delivery-payment-accounts'],enabled:paymentEnabled,queryFn:async({signal})=>{
-    const r=await api.GET('/api/v1/cashbook/accounts',{signal});
+    const r=staff?await api.GET('/api/v1/delivery/payment-options',{signal}):await api.GET('/api/v1/cashbook/accounts',{signal});
     if(!r.data)throw Error(r.error?.detail??'Không tải được quỹ.');return r.data.accounts.filter(a=>a.active);
   }});
   const cashFund=accounts.data?.find(a=>a.kind==='CASH'&&a.warehouseId===cart.warehouseId);
@@ -64,7 +64,7 @@ export function DeliveryOrder({cart,goods,deposit=0n,validPricing=true,locked,lo
       {key==='shipping'?<MoneyInput disabled={locked||!!originShipping} value={form.shipping} onValueChange={v=>{edit({...form,shipping:v});clearConsent();}}/>
       :<input disabled={locked||!!originShipping} value={form[key]} maxLength={max} inputMode={key==='phone'?'tel':undefined} onChange={e=>{edit({...form,[key]:e.target.value});clearConsent();}}/>}</label>)}<label className="field">Dự kiến giao (giờ Việt Nam)<input type="datetime-local" disabled={locked}
         value={form.expectedAt} onChange={e=>{edit({...form,expectedAt:e.target.value});clearConsent();}}/></label></div>
-    <label className="work-choice"><input type="checkbox" disabled={locked} checked={paymentEnabled} onChange={e=>{payEnable(e.target.checked);clearConsent();}}/> Đã nhận tiền trước khi giao</label>
+    {canCollect&&<label className="work-choice"><input type="checkbox" disabled={locked} checked={paymentEnabled} onChange={e=>{payEnable(e.target.checked);clearConsent();}}/> Đã nhận tiền trước khi giao</label>}
     {paymentEnabled&&<fieldset className="delivery-paid" disabled={locked}><legend>Tiền đã thực nhận</legend>
       {accounts.isPending&&<p role="status">Đang tải quỹ</p>}{accounts.error&&<p role="alert">{accounts.error.message}</p>}
       <div className="work-fields">

@@ -2,18 +2,18 @@
 
 Dùng đúng tài khoản được cấp. Các ảnh minh họa màn thật của bản thử HTTPS với dữ liệu tổng hợp; không chứa dữ liệu khách thật. Tên menu có thể khác nếu shop chưa bật module/chưa cấp quyền.
 
-Mốc ảnh: UI từ main 854a10d (24/12/2026), Chromium 1440×900 trên Caddy/Keycloak/API/PostgreSQL/kho tệp Docker thử thật. Đã xác minh 14 PNG hợp lệ và đủ liên kết ảnh cho 18 hướng dẫn. Không ghi chứng từ trong lúc chụp.
+Mốc ảnh: UI từ main 854a10d (24/12/2026), Chromium 1440×900 trên Caddy/Keycloak/API/PostgreSQL/kho tệp Docker thử thật. Đã xác minh 14 PNG hợp lệ và đủ liên kết ảnh cho 18 hướng dẫn. Không ghi chứng từ trong lúc chụp. Các ảnh 02, 03, 04, 05, 13 và 19–21 đã chụp mới trên bản 165 với ba tài khoản mẫu.
 
 ## Staff
 
 - [Đăng nhập, đăng xuất](01-dang-nhap.md)
 - [Bán tại quầy](02-ban-tai-quay.md)
 - [Lập phiếu đặt](03-dat-hang.md)
-- [Giao hàng: bàn giao Admin](04-giao-hang.md)
-- [Hàng trả: bàn giao Admin](05-tra-hang.md)
+- [Giao hàng theo quyền](04-giao-hang.md)
+- [Nhận hàng trả theo quyền](05-tra-hang.md)
 - [Kiểm kho](06-kiem-kho.md)
 
-Giao hàng/trả hàng hiện Staff bàn giao Admin thực hiện đúng quyền; Staff có quyền kiểm kho lập phiếu tạm, không cân bằng ngoài quyền.
+Giao hàng/trả hàng Staff làm theo quyền được cấp, COD và hoàn tiền chỉ Admin; Staff có quyền kiểm kho lập phiếu tạm, không cân bằng ngoài quyền.
 
 ## Admin
 
@@ -33,9 +33,9 @@ Giao hàng/trả hàng hiện Staff bàn giao Admin thực hiện đúng quyền
 - [Quên mật khẩu](17-quen-mat-khau.md)
 - [Web ngừng nhận đơn](18-web-ngung-nhan-don.md)
 
-## Chụp lại ảnh
+## Chụp lại ảnh (fixture dùng thử)
 
-Từ checkout Store sau khi tích hợp 164, dependency đã khóa và Chromium đã có. Dùng fixture riêng [setup-stage164-trial.mjs](../../tests/fixtures/setup-stage164-trial.mjs) và [capture-stage164-guides.mjs](../../scripts/capture-stage164-guides.mjs). Đảm bảo cổng 53163 và mạng trial fixture không bị môi trường khác sử dụng; không dừng môi trường thật để chạy.
+Từ checkout Store hiện tại, dependency đã khóa và Chromium đã có. Dùng fixture riêng [setup-stage164-trial.mjs](../../tests/fixtures/setup-stage164-trial.mjs) và [capture-stage164-guides.mjs](../../scripts/capture-stage164-guides.mjs). Đảm bảo cổng 53163 và mạng trial fixture không bị môi trường khác sử dụng; không dừng môi trường thật để chạy.
 
 ```powershell
 node tests/fixtures/setup-stage164-trial.mjs prepare
@@ -47,6 +47,10 @@ node tests/fixtures/setup-stage164-trial.mjs cleanup
 ```
 
 Fixture tự sinh bí mật dùng thử riêng. Không chia sẻ file fixture, không dùng `.env` thật, chỉ chạy cleanup khi các bước đã xong và không ai đang dùng fixture. Script ảnh chỉ nhận fixture có project/DB `mya_164security_test` đã kiểm marker, không chấp nhận URL tùy ý. Kiểm phiên thử trước khi chụp, chặn các lệnh ghi nghiệp vụ; chỉ mở màn, tạo nháp giao diện không gửi, read query và lập snapshot báo cáo. Nếu đã có fixture 164 riêng đang chạy, có thể truyền thư mục tuyệt đối đã xác minh. Ảnh lưu ở `docs/huong-dan/anh/`. Muốn chụp lại riêng một vài màn, thêm tham số `--only=07-them-hang,18-web-ngung-nhan-don` (chỉ nhận tên ảnh trong danh mục). Các ảnh lỗi minh họa vị trí xử lý, không giả lập lỗi thực.
+
+## Kịch bản dùng thử chặng 165
+
+- [12 việc dùng thử và ghi góp ý](kich-ban-dung-thu.md)
 
 ## Kịch bản người mới (DOC-04)
 

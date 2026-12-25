@@ -183,3 +183,8 @@ Nguồn chuẩn: customer-rules.md (BR-CUS).
 ## Hợp đồng Sổ quỹ v1.0 (04/12/2026)
 
 Hóa đơn thu phần tiền thực nhận, ghi nợ toàn bộ không sinh thu; cọc đã phân bổ không thu lại. COD xác nhận vào quỹ qua handler chung từ INV/SHIP, không theo trạng thái giao. Ví điện tử mới ngoài phạm vi Sổ quỹ; không tự remap lịch sử. Nhiều phương thức/thẻ, ship và cutoff Pending. [BR-CASH](cashbook-rules.md) · [Dependency](../07-management/integrations/cashbook-integration-register.md).
+
+
+## Bổ sung chặng 165 — 24/12/2026
+
+Theo [ADR 0022](../../docs/adr/0022-stage-165-staff-delivery-returns.md): Staff lập giao hàng khi đủ `shipment.create`, `shipment.view`, `invoice.create`, `customer.sensitive.view` (và quyền phụ thuộc). Không bán thiếu; COD được phép; thu trước cần `invoice.payment.collect`. Staff không giảm giá khi lập giao trực tiếp, giữ giảm giá đã chốt nếu chuyển từ phiếu đặt. Thêm khách nhanh chỉ khi có `customer.create`, dùng lại CustomerEditor và API khách hàng, nhập sẵn chuỗi tìm kiếm khi không có kết quả, cảnh báo trùng số, chọn hồ sơ cũ hoặc tạo mới, giữ giỏ/tab và gửi lặp không tạo hai khách.

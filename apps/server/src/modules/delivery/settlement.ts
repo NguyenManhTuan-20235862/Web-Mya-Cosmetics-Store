@@ -21,9 +21,9 @@ export const codInput=z.strictObject({requestId:uuid,accountId:uuid,confirmed:co
     .refine(rows=>unique(rows.map(r=>r.shipmentId)))});
 type ReturnLine={id:string;productId:string;quantity:number;factor:number;unitPriceVnd:string;netVnd:string;movementId:string};
 
-export async function receiveReturn(db:Kysely<Schema>,actor:string,id:string,input:z.infer<typeof returnInput>) {
+export async function receiveReturn(db:Kysely<Schema>,actor:string,id:string,input:z.infer<typeof returnInput>,owner?:string) {
   return withStockTransaction(db,async trx=>{
-    const s=await lockShipment(trx,id);
+    const s=await lockShipment(trx,id,false,owner);
     const lines=[...input.lines].sort((a,b)=>a.id.localeCompare(b.id));
     const hash=digest(['return',input.expectedVersion,lines.map(l=>[l.id,l.good,l.reason??null])]);
     const replay=await existingEvent(trx,id,actor,input.requestId,hash);

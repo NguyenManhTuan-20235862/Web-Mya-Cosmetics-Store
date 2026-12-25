@@ -61,3 +61,8 @@ Nguồn chuẩn: customer-rules.md (BR-CUS).
 ## Hợp đồng Sổ quỹ v1.0 (04/12/2026)
 
 Chỉ chi tiền hoàn thực tế sau cấn nợ hóa đơn gốc và cap. RET-002 Draft v0.2, hàng đổi và refund phí/thuế/COD vẫn gate, không tạo phiếu chi giả. Không thay mốc restock. [BR-CASH](cashbook-rules.md) · [Dependency](../07-management/integrations/cashbook-integration-register.md).
+
+
+## Bổ sung chặng 165 — 24/12/2026
+
+Theo [ADR 0022](../../docs/adr/0022-stage-165-staff-delivery-returns.md): Staff có `sales_return.view` chỉ xem phiếu trả từ hóa đơn mình có quyền xem; nhận hàng khách trả tại quầy hoặc từ đơn đã giao cần `sales_return.create`. Giữ điều kiện đối soát COD của đơn giao. Ghi nhận trả cập nhật tồn và nghĩa vụ hoàn như Admin, gửi lặp không ghi lần hai. Chưa hoàn hết hiện “Chờ Admin hoàn tiền”, Admin lọc được; hoàn tiền và xuất phiếu trả chỉ Admin. Staff có `invoice.print` in được phiếu đúng phạm vi. Không thêm trả nhanh không hóa đơn.

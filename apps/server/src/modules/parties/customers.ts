@@ -5,6 +5,7 @@ import { Problem } from '../../platform/problem.js';
 import { wardBelongsTo } from '../administrative-areas/catalog.js';
 import {forbidden,hasPermission,type Access} from '../identity/permissions.js';
 import {customerDebtSummarySet,customerOpeningVerified,knownCustomerDebt} from './customer-ledger-query.js';
+import { canonicalCustomerPhone, canonicalPhoneSql } from './customer-identity.js';
 
 const customerDate = z.iso.date().refine(value => !value.startsWith('0000'));
 const literalSearch=(max:number)=>z.string().trim().min(1).max(max).refine(value=>!value.includes(String.fromCharCode(0)));
@@ -67,6 +68,10 @@ export function filteredCustomers(db: Kysely<Schema>, input: z.infer<typeof cust
       ...(access.canReadContact ? [
         sql<boolean>`strpos(c.primary_phone, ${term}) > 0`,
         sql<boolean>`strpos(c.secondary_phone, ${term}) > 0`,
+        ...(/^\+?[0-9]{7,15}$/u.test(canonicalCustomerPhone(term)) ? [
+          sql<boolean>`${canonicalPhoneSql('c.primary_phone')} = ${canonicalCustomerPhone(term)}`,
+          sql<boolean>`${canonicalPhoneSql('c.secondary_phone')} = ${canonicalCustomerPhone(term)}`,
+        ] : []),
       ] : []),
     ]));
   }

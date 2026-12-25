@@ -1,5 +1,6 @@
 import {SellerSelect} from './SellerSelect.js';
 import {fetchCustomerDebt} from '../customers/CustomerDebt.js';
+import {CustomerEditor} from '../customers/CustomerEditor.js';
 import {useEffect,useRef,useState} from 'react';
 import {useQuery} from '@tanstack/react-query';
 import {Link,useSearchParams} from 'react-router';
@@ -29,9 +30,9 @@ function lineNotes(l:Line) {
 const lineKey=(l:Item)=>l.productId+'/'+l.unitId;
 type Mode='quick'|'regular'|'delivery';
 const modeLabels:Record<Mode,string>={quick:'Bán nhanh',regular:'Bán thường',delivery:'Bán giao hàng'};
-export function PosWorkspace({counterOnly=false}:{counterOnly?:boolean}) {
+export function PosWorkspace({counterOnly=false,canDelivery=!counterOnly,canCollect=true,canCreateCustomer=false}:{counterOnly?:boolean;canDelivery?:boolean;canCollect?:boolean;canCreateCustomer?:boolean}) {
   const [query,setQuery]=useSearchParams();
-  const [source,setSource]=useState(()=>posCopySource(query,counterOnly));
+  const [source,setSource]=useState(()=>posCopySource(query,!canDelivery));
   const copy=useQuery({queryKey:['pos-copy',source],enabled:!!source,retry:false,gcTime:0,staleTime:Infinity,queryFn:({signal})=>loadPosCopy(source!,signal)});
   const copied=!!copy.data;
   // Bỏ tham số sau khi đã chép để tải lại trang không dựng lại giỏ vừa bán xong.
@@ -43,17 +44,17 @@ export function PosWorkspace({counterOnly=false}:{counterOnly?:boolean}) {
     <button type="button" className="button" onClick={()=>{setSource(undefined);setQuery({},{replace:true});}}>Mở hóa đơn trống</button>
     <Link className="button secondary" to={'/orders/invoices?id='+source.id}>Về hóa đơn cũ</Link>
   </section>;
-  if(source&&copy.data)return <PosCarts initial={source.kind==='DELIVERY_INVOICE'?'delivery':'quick'} counterOnly={counterOnly} seed={copy.data}/>;
-  if(counterOnly)return <PosCarts initial='quick' counterOnly />;
+  if(source&&copy.data)return <PosCarts initial={source.kind==='DELIVERY_INVOICE'?'delivery':'quick'} counterOnly={counterOnly} canDelivery={canDelivery} canCollect={canCollect} canCreateCustomer={canCreateCustomer} seed={copy.data}/>;
+  if(counterOnly)return <PosCarts initial={canDelivery&&(query.get('mode')==='delivery'||!canCollect)?'delivery':'quick'} counterOnly canDelivery={canDelivery} canCollect={canCollect} canCreateCustomer={canCreateCustomer} />;
   if(settings.isPending)return <p role="status">Đang đọc thiết lập bán hàng…</p>;
   if(!settings.data)return <section className="card">
     <p role="alert">Không đọc được thiết lập bán hàng.</p>
     <button type="button" className="button" onClick={()=>void settings.refetch()}>Tải lại thiết lập</button>
   </section>;
-  return <PosCarts initial={query.get('mode')==='delivery'||settings.data.defaultDelivery?'delivery':'quick'}/>;
+  return <PosCarts initial={query.get('mode')==='delivery'||settings.data.defaultDelivery?'delivery':'quick'} canCreateCustomer={canCreateCustomer}/>;
 }
 
-function PosCarts({initial,counterOnly=false,seed}:{seed?:PosSeed;initial:Mode;counterOnly?:boolean}) {
+function PosCarts({initial,counterOnly=false,seed,canDelivery=!counterOnly,canCollect=true,canCreateCustomer=false}:{seed?:PosSeed;initial:Mode;counterOnly?:boolean;canDelivery?:boolean;canCollect?:boolean;canCreateCustomer?:boolean}) {
   const nextId=useRef(2);
   const [carts,setCarts]=useState([1]);
   const [active,setActive]=useState(1);
@@ -95,7 +96,7 @@ function PosCarts({initial,counterOnly=false,seed}:{seed?:PosSeed;initial:Mode;c
     {locked&&<p role="status" className="work-notice pos-locked">Xác minh giao dịch hiện tại trước khi đổi hoặc đóng hóa đơn.</p>}
     {carts.map(id=><section key={id} className="pos-cart" hidden={active!==id} aria-label={'Giỏ hóa đơn '+id}
       onChangeCapture={()=>dirty.current.add(id)} onClickCapture={()=>dirty.current.add(id)}>
-      <PosCart {...(id===1&&seed&&{seed})} active={active===id} initial={initial} counterOnly={counterOnly} onLock={value=>setLockedCart(current=>value?id:current===id?undefined:current)}
+      <PosCart {...(id===1&&seed&&{seed})} active={active===id} initial={initial} counterOnly={counterOnly} canDelivery={canDelivery} canCollect={canCollect} canCreateCustomer={canCreateCustomer} onLock={value=>setLockedCart(current=>value?id:current===id?undefined:current)}
         onCompleted={()=>dirty.current.delete(id)}/>
     </section>)}
   </div>;
@@ -107,7 +108,7 @@ function PosPhoto({id}:{id:string|null}) {
     ?<img src={productPhotoUrl(id)} alt="" loading="lazy" decoding="async" onError={()=>setFailed(true)}/>:<ListToolbarIcon name="parcel"/>}</span>;
 }
 
-function PosCart({seed,active,initial,counterOnly=false,onLock,onCompleted}:{seed?:PosSeed;active:boolean;initial:Mode;counterOnly?:boolean;onLock:(value:boolean)=>void;onCompleted:()=>void}) {
+function PosCart({seed,active,initial,counterOnly=false,canDelivery=!counterOnly,canCollect=true,canCreateCustomer=false,onLock,onCompleted}:{seed?:PosSeed;active:boolean;initial:Mode;counterOnly?:boolean;canDelivery?:boolean;canCollect?:boolean;canCreateCustomer?:boolean;onLock:(value:boolean)=>void;onCompleted:()=>void}) {
   const [warehouseId,warehouse]=useState(seed?.warehouseId??'');
   const [priceListId,priceList]=useState('');
   const [mode,setMode]=useState<Mode>(initial);
@@ -115,6 +116,7 @@ function PosCart({seed,active,initial,counterOnly=false,onLock,onCompleted}:{see
   const [groupIds,setGroupIds]=useState<string[]>([]);
   const [catalogPage,setCatalogPage]=useState({source:'',page:1});
   const [name,setName]=useState('');
+  const [quickOpen,setQuickOpen]=useState(false);
   const [sellerId,setSellerId]=useState('');
   const [customer,setCustomer]=useState<Customer|undefined>(seed?.customer);
   const [lines,setLines]=useState<Line[]>(seed?.lines??[]);
@@ -250,7 +252,7 @@ function PosCart({seed,active,initial,counterOnly=false,onLock,onCompleted}:{see
             </li>;})}</ul>}
         </div>
         <div className="pos-modes" role="group" aria-label="Chế độ">
-          {(Object.keys(modeLabels) as Mode[]).filter(m=>!counterOnly||m!=='delivery').map(m=><button key={m} type="button" aria-pressed={mode===m} onClick={()=>setMode(m)}>{modeLabels[m]}</button>)}
+          {(Object.keys(modeLabels) as Mode[]).filter(m=>m==='delivery'?canDelivery:canCollect).map(m=><button key={m} type="button" aria-pressed={mode===m} onClick={()=>setMode(m)}>{modeLabels[m]}</button>)}
         </div>
       </div>
       {mode!=='quick'&&<section className="pos-catalog" aria-label="Hàng có thể chọn"><h2>Danh mục hàng</h2>
@@ -266,7 +268,13 @@ function PosCart({seed,active,initial,counterOnly=false,onLock,onCompleted}:{see
       {notice&&<p role="status" className="pos-notice">{notice}</p>}
       <fieldset className="pos-summary" disabled={locked}><legend className="sr-only">Khách hàng và tổng tiền</legend>
         <div className="pos-customer">
-          <label className="field">Khách hàng (F4)<input ref={customerInput} value={name} maxLength={100} placeholder="Tìm theo mã, tên, điện thoại" onChange={e=>setName(e.target.value)}/></label>
+          <div className="pos-customer-find">
+            <label className="field">Khách hàng (F4)<input ref={customerInput} value={name} maxLength={100} placeholder="Tìm theo mã, tên, điện thoại" onChange={e=>setName(e.target.value)}/></label>
+            {canCreateCustomer && <button type="button" className="button secondary" disabled={locked} onClick={()=>setQuickOpen(true)}>Thêm khách</button>}
+          </div>
+          {quickOpen && canCreateCustomer && active && <CustomerEditor quick canEditAddress={false}
+            initialQuery={customers.data?.length===0 && !customers.isFetching?name:''} onClose={()=>setQuickOpen(false)}
+            onSaved={(_id, item)=>{setCustomer(item);setName('');setQuickOpen(false);}} />}
           {customers.data?.length?<ul className="pos-people">{customers.data.map(c=><li key={c.id}><button type="button" onClick={()=>{setCustomer(c);setName('');}}>{c.code} · {c.name}</button></li>)}</ul>:null}
           {customers.error&&<p role="alert" className="pos-alert">{customers.error.message}</p>}
           <div className="pos-chosen"><p>Khách: <strong>{customer?customer.code+' · '+customer.name:'Khách lẻ'}</strong></p>
@@ -278,7 +286,7 @@ function PosCart({seed,active,initial,counterOnly=false,onLock,onCompleted}:{see
         {pricing?<><p className="pos-sums"><span>Tạm tính: {formatVnd(String(pricing.gross))}</span><span>Giảm giá: {formatVnd(String(pricing.gross-pricing.net))}</span></p>
           <p className="pos-due">Tổng tiền hàng: <strong>{formatVnd(String(total))}</strong></p></>:<p role="alert" className="pos-alert">Giảm giá không hợp lệ.</p>}
       </fieldset>
-      {mode==='delivery'?<DeliveryOrder goods={total} validPricing={pricing!==undefined} locked={locked} lock={lock}
+      {mode==='delivery'?<DeliveryOrder canCollect={canCollect} staff={counterOnly} goods={total} validPricing={pricing!==undefined} locked={locked} lock={lock}
         cart={{warehouseId:picked,...(sellerId&&{sellerId}),...(priceListId&&{priceListId}),...(customer&&{customerId:customer.id}),
           lines:cartLines,...discountPayload}}
         complete={r=>{setNotice('Đã lập '+r.invoiceCode+' · Vận đơn '+r.code);setSellerId('');setLines([]);setDocumentDiscount(noDiscount);setCustomer(undefined);onCompleted();}}/>

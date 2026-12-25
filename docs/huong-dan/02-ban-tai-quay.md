@@ -9,3 +9,9 @@
 5. Xem **Hóa đơn**, in nếu có quyền; nếu chưa có bản in xem [hướng dẫn](16-chua-co-ban-in.md).
 
 **Kiểm tra:** mã HD, tiền và tồn đúng, phiếu không lặp; chưa xác nhận thì giỏ không làm đổi tồn. Không bán vượt tồn.
+
+## Thêm khách nhanh
+
+Nếu có quyền tạo khách, bấm Thêm khách cạnh ô tìm; nhập thông tin mẫu, xác nhận trùng số nếu cần. Lưu xong khách đã được chọn, giỏ không đổi.
+
+![Thêm khách nhanh không rời POS](anh/19-them-khach-nhanh.png)

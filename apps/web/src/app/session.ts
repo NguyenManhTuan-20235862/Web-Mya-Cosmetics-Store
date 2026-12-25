@@ -30,7 +30,10 @@ export function getWorkspaceAccess(session: Pick<WorkspaceSession, 'role' | 'per
   return {
     isAdmin, goodsEnabled, salesEnabled, reportsEnabled, stocktakeEnabled, originEnabled: modules.includes('origin'),
     canViewInvoices,
-    canSellCounter: canViewInvoices && has('invoice.create') && has('invoice.payment.collect'),
+    canViewShipments:canViewInvoices&&has("shipment.view"),
+    canViewSalesReturns:canViewInvoices&&has("sales_return.view"),
+    canCreateShipment:canViewInvoices&&has("shipment.create"),
+    canSellCounter: canViewInvoices && has('invoice.create') && (has('invoice.payment.collect')||has('shipment.create')),
     canPrintInvoices: canViewInvoices && has('invoice.print'),
     canViewDailyReports: reportsEnabled && has('report.daily.view'),
     canAccessCashbook: isAdmin && salesEnabled,

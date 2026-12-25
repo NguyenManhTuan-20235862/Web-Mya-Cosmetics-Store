@@ -91,3 +91,8 @@ Hóa đơn giao hàng đã ghi nhận tự sinh vận đơn Chờ xử lý; khô
 ## Hợp đồng Sổ quỹ v1.0 (04/12/2026)
 
 Chi tiết chứng từ có liên kết tài chính đúng quyền, không khôi phục hai tab tài chính đã loại. Phiếu tiền không sửa trực tiếp; hủy theo gate nguồn. Hợp đồng tài chính còn mở không được bật. [BR-CASH](cashbook-rules.md) · [Dependency](../07-management/integrations/cashbook-integration-register.md).
+
+
+## Bổ sung chặng 165 — 24/12/2026
+
+Theo [ADR 0022](../../docs/adr/0022-stage-165-staff-delivery-returns.md): Hóa đơn giao được Staff xem/in nếu có quyền và phạm vi vận đơn tương ứng; in thêm invoice.print, ngoài phạm vi 404. Không mở quyền tài chính Admin.

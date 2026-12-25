@@ -24,3 +24,8 @@ Chọn Số lượng (default), COD dự kiến, Phí giao. Giá trị mỗi tr�
 Thẻ cảnh báo mở SHIP-001 theo phạm vi toàn bộ tồn đọng, không thừa hưởng khoảng ngày thống kê. Bảng/biểu đồ mở DEL-002 theo khoảng ngày đang chọn; việc click dòng bảng là đề xuất giao diện, không thêm quyết định. Tách xem lượng/tài chính/export. Không làm thay đổi dữ liệu khi xem, lọc, xuất hay refresh.
 ## 7. Truy vết
 DEL-D01–40,75–77; hợp đồng nghiệp vụ D41–74 dùng chung. [BR-DEL](../../../04-business-rules/delivery-rules.md) · [DEL-002](SCR-ORD-DEL-002.md) · [AC/TC](../../../06-testing/don-hang/quan-ly-giao-hang/delivery-ac-tc.md) · [Ảnh](../../../01-reference-analysis/don-hang/quan-ly-giao-hang/reference-notes.md).
+
+
+## Bổ sung chặng 165 — 24/12/2026
+
+Theo [ADR 0022](../../../../docs/adr/0022-stage-165-staff-delivery-returns.md): Tổng quan giao hàng và xuất file vẫn chỉ Admin. Không suy ra quyền xem tổng quan từ quyền vận đơn.

@@ -1,3 +1,4 @@
+import {assertShipment,assertPosInvoice} from '../../modules/identity/sales-document-scope.js';
 import {printTemplates,renderTemplatePdf,type TemplateKind} from '../../modules/documents/print-templates.js';
 import {Controller,Get,Header,Inject,Param,Req,Res} from '@nestjs/common';
 import type {FastifyReply,FastifyRequest} from 'fastify';
@@ -26,6 +27,22 @@ export class PrintDocumentsController {
   }
   private async authorizeSource(actor:Actor,kind:PrintKind,sourceId:string) {
     if(actor.role==='ADMIN')return;
+    if(kind==='DELIVERY_INVOICE'||kind==='SHIPMENT'){
+      requirePermissions(actor,'shipment.view','customer.sensitive.view');
+      return assertShipment(this.db,sourceId,actor,kind==='DELIVERY_INVOICE');
+    }
+    if(kind==='SALES_RETURN'||kind==='DELIVERY_SALES_RETURN'){
+      requirePermissions(actor,'sales_return.view');
+      if(kind==='SALES_RETURN'){
+        const {rows:[r]}=await sql<{invoice_id:string}>`select invoice_id from sales_pos_returns where id=${sourceId}`.execute(this.db);
+        if(!r)throw new Problem(404,'PRINT_NOT_FOUND','Không tìm thấy bản in.');
+        return assertPosInvoice(this.db,r.invoice_id,actor);
+      }
+      requirePermissions(actor,'shipment.view');
+      const {rows:[r]}=await sql<{shipment_id:string}>`select shipment_id from delivery_sales_returns where id=${sourceId}`.execute(this.db);
+      if(!r)throw new Problem(404,'PRINT_NOT_FOUND','Không tìm thấy bản in.');
+      return assertShipment(this.db,r.shipment_id,actor);
+    }
     if(kind!=='POS_INVOICE')throw forbidden();
     const {rows:[invoice]}=await sql<{id:string}>`select id from sales_pos_invoices where id=${sourceId}
       and (${hasPermission(actor,'invoice.view.others')} or created_by=${actor.id})`.execute(this.db);

@@ -72,3 +72,8 @@ Giữ mã tạo nhanh theo nghiệp vụ được duyệt, không suy ra quyền
 ## Ca nghiệm thu khi chuyển quyền
 
 Kiểm tra Staff mới, Staff chỉ được xem của mình, Staff được xem nhưng không sửa của người khác, Staff được sửa có đủ quyền thao tác và Admin. Thử trực tiếp URL, ID người khác, PDF, bộ lọc SKU ngừng, trường giá vốn, tổng và tệp xuất. Rút quyền khi phiên đang mở rồi gửi lại yêu cầu và kiểm UI. Đây là ca cần chạy ở DB-05/BE-03.
+
+
+## Bổ sung chặng 165 — 24/12/2026
+
+Theo [ADR 0022](../../docs/adr/0022-stage-165-staff-delivery-returns.md): Nhóm Giao hàng và trả hàng bổ sung shipment.view (invoice.view + customer.sensitive.view), shipment.view.others (shipment.view), shipment.create (shipment.view + invoice.create), shipment.process (shipment.view), sales_return.view (invoice.view), sales_return.create (sales_return.view). Sáu quyền mặc định tắt. Phạm vi và ngoại lệ quyền sửa/nhận trả theo ADR 0022, không suy ra quyền quản trị, xuất file, COD hoặc hoàn tiền. In thêm invoice.print.

@@ -40,8 +40,8 @@ function amounts(booking: Booking) {
   return { gross, net };
 }
 
-export function BookingWorkspace({ accountId, canCreate, canCancel, canViewCustomers, canReadContact, canSnapshotPrint, canSettings, canExport }: {
-  accountId: string; canCreate: boolean; canCancel: boolean; canViewCustomers: boolean; canReadContact: boolean; canSnapshotPrint?: boolean; canSettings?:boolean; canExport?: boolean;
+export function BookingWorkspace({ accountId, canCreate, canCancel, canViewCustomers, canReadContact, canSnapshotPrint, canSettings, canExport, canCreateCustomer=false, staff=false, canCollect=true }: {
+  accountId: string; canCreate: boolean; canCancel: boolean; canViewCustomers: boolean; canReadContact: boolean; canSnapshotPrint?: boolean; canSettings?:boolean; canExport?: boolean; canCreateCustomer?: boolean; staff?: boolean; canCollect?: boolean;
 }) {
   const queryClient = useQueryClient();
   const cacheKey = ['bookings', accountId, canViewCustomers, canReadContact];
@@ -226,7 +226,7 @@ export function BookingWorkspace({ accountId, canCreate, canCancel, canViewCusto
       <section className="work-frame booking-side" aria-label="Thông tin phiếu đặt">
         <div className="booking-side-fields">
           {canViewCustomers ? <BookingCustomerPicker key={requestId} accountId={accountId} canReadContact={canReadContact}
-            selection={selection} onChange={setSelection} busy={put.isPending} /> : <p>Khách lẻ</p>}
+            selection={selection} onChange={setSelection} busy={put.isPending} canCreateCustomer={canCreateCustomer} /> : <p>Khách lẻ</p>}
           <form id={panel} className="work-form" onSubmit={event => { event.preventDefault(); if (canSave) submit({ type: 'draft' }); }}>
             <SellerSelect value={sellerId} change={setSellerId} disabled={put.isPending} />
             <DiscountControl disabled={put.isPending} label="Giảm giá toàn phiếu" rule={documentDiscount} onChange={setDocumentDiscount} />
@@ -270,12 +270,12 @@ export function BookingWorkspace({ accountId, canCreate, canCancel, canViewCusto
           <div><dt>Khách cần trả</dt><dd>{formatVnd(String(net))}</dd></div>
         </dl>
       </>}
-      {!editing && (booking.canConvert || booking.canConvertDelivery) && !!booking.version &&
+      {!staff && !editing && (booking.canConvert || booking.canConvertDelivery) && !!booking.version &&
         <BookingDepositPanel key={'deposit:' + booking.id + ':' + booking.version} id={booking.id} version={booking.version} code={booking.code} warehouses={list.data?.cashWarehouses ?? []}
           disabled={put.isPending || cancelId === booking.id} allowCounter={!!booking.canConvert} gross={net}
           onChanged={refresh}
           onSuccess={async code => { setFailure(''); setMessage('Đã ghi hóa đơn ' + code); await refresh(); }} />}
-      {booking.canConvertDelivery && booking.version && !editing && <BookingDelivery key={'delivery:' + booking.id + ':' + booking.version} booking={{ ...booking, version: booking.version }}
+      {booking.canConvertDelivery && booking.version && !editing && <BookingDelivery staff={staff} canCollect={canCollect} key={'delivery:' + booking.id + ':' + booking.version} booking={{ ...booking, version: booking.version }}
         warehouses={list.data?.cashWarehouses ?? []} onSuccess={async code => { setMessage(code); await refresh(); }} />}
       {canSnapshotPrint && booking.status !== 'DRAFT' && <PrintSnapshotLinks kind="BOOKING" id={booking.id} revision={booking.version ?? undefined} />}
       {cancelId === booking.id ? <form className="work-form booking-cancel" onSubmit={event => {

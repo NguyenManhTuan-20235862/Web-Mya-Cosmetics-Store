@@ -8,4 +8,4 @@
 4. Yêu cầu nhân viên thử màn được cấp/thu hồi. Nếu 403, đọc lại quyền; không dùng URL để vượt quyền.
 5. Nếu thay đổi đồng thời, **Tải lại quyền**, xem bản mới rồi sửa.
 
-**Kiểm tra:** mở đúng màn/thao tác được cấp, ngoài quyền bị từ chối. Tài chính/đơn giao/COD vẫn Admin.
+**Kiểm tra:** mở đúng màn/thao tác được cấp, ngoài quyền bị từ chối. Tài chính và COD vẫn Admin. Nhóm **Giao hàng và trả hàng** có sáu quyền, mặc định tắt. Người giao hàng cần cả quyền **Xem và tìm theo thông tin liên hệ** của nhóm Khách hàng vì vận đơn có điện thoại, địa chỉ người nhận. Nút **Thêm khách** ở Bán hàng và Đặt hàng cần quyền **Tạo hồ sơ khách hàng**.
