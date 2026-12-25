@@ -150,7 +150,7 @@ test('Khách hàng: lọc khoảng nợ và người tạo, nợ chưa đối ch
 
 test('Nhà cung cấp trên điện thoại thấy đủ ba cột tiền trong thẻ, không phải vuốt ngang', async ({ page }) => {
   const money = { grossVnd: '18500000', netVnd: '17900000', debtVnd: '4200000' };
-  await open(page, { 'supplier-list-columns': { columns: ['code', 'name', 'phone'] }, 'supplier-groups': [],
+  await open(page, { 'supplier-list-columns': { columns: ['code', 'name', 'phone', 'grossVnd', 'netVnd', 'debtVnd'] }, 'supplier-groups': [],
     suppliers: { items: [{ id: id(4), name: 'Mỹ phẩm Bình Minh', code: 'NCC000004', version: 1, groupId: null, groupName: null, createdAt: at, phone: '0900000004' }], total: 1, page: 1, pageSize: 20 },
     'supplier-finance': { items: [{ id: id(4), ...money }], totals: money, openingVerified: false } });
   await page.setViewportSize({ width: 390, height: 844 });
