@@ -152,7 +152,22 @@ try{
   return 'Không chọn dòng: CSV đúng toàn bộ 25 mã qua 2 trang; 20 mới nhất, tiếp 5, không trùng.';
  });
  await run(['AC-BOOK-02'],()=>sizing(book,25));
- await run(['AC-SHIP-04'],()=>sizing(ship,25));
+ await run(['AC-SHIP-04'],async()=>{
+  const db=new pg.Client({connectionString:url.href});await db.connect();
+  const ids=shipments.map(x=>x.id),original=(await db.query('select id,created_at from shipments where id=any($1::uuid[])',[ids])).rows;
+  try{
+   // Exact 25 distinct synthetic creation dates in one month, with a controlled
+   // UTC timestamp offset that remains in the Vietnam calendar date.
+   for(const [i,id] of ids.entries()) await db.query('update shipments set created_at=$2 where id=$1',[id,'2025-02-'+String(i+1).padStart(2,'0')+'T02:00:00Z']);
+   const first=await api('GET','shipments?from=2025-02-01&to=2025-02-28'),next=await api('GET','shipments?from=2025-02-01&to=2025-02-28&page=2');
+   assert.deepEqual([...first.items,...next.items].map(r=>r.id),ids.slice().reverse());
+   await open(ship.path+'?from=2025-02-01&to=2025-02-28');const codes=codeButtons('VD');await expect(codes).toHaveCount(20);
+   assert.deepEqual(await codes.allTextContents(),first.items.map(r=>r.code));
+   await admin.getByRole('button',{name:'Trang sau',exact:true}).click();await expect(codes).toHaveCount(5);assert.deepEqual(await codes.allTextContents(),next.items.map(r=>r.code));
+   for(const n of [10,50,100]){await admin.getByRole('combobox',{name:'Hiển thị số dòng mỗi trang'}).selectOption(String(n));await expect(codes).toHaveCount(Math.min(n,25));assert.equal(new Set(await codes.allTextContents()).size,Math.min(n,25));}
+  }finally{for(const row of original)await db.query('update shipments set created_at=$2 where id=$1',[row.id,row.created_at]);await db.end();}
+  return '25 ngày tạo khác nhau, thứ tự mới nhất 20+5 đúng API/UI, 10/50/100 không trùng; timestamp fixture được khôi phục.';
+ });
  await run(['AC-SRET-02'],()=>sizing(ret,25));
  await run(['AC-BOOK-05'],()=>inline(book));
  await run(['AC-SHIP-07'],()=>inline(ship));

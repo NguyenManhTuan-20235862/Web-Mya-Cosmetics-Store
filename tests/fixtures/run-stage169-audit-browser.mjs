@@ -37,7 +37,7 @@ try{
   };
   await createUser('ADMIN',env.MYA_169_AUDIT_ADMIN);
   const second=await createUser('STAFF',env.MYA_169_AUDIT_SECOND);
-  await seed.query("insert into user_permissions(user_id,permission_code) select $1, unnest($2::text[])",[second,['customer.view','shipment.view','shipment.view.others','invoice.view','product.view','product.saleprice.view','finance.revenue.view']]);
+  await seed.query("insert into user_permissions(user_id,permission_code) select $1, unnest($2::text[])",[second,['customer.view','shipment.view','shipment.view.others','invoice.view','customer.sensitive.view','product.view','product.saleprice.view','finance.revenue.view']]);
   const staff=await createUser('STAFF',env.MYA_169_AUDIT_STAFF);
   await seed.query("insert into user_permissions(user_id,permission_code) select $1, unnest($2::text[])",[staff,['customer.view']]);
   const {rows:[warehouse]}=await seed.query("insert into warehouses(code,name) values('ST169-AUDIT','Kho mẫu 169 audit') returning id");
