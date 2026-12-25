@@ -27,24 +27,40 @@ export function storeHeaderHtml(brand: z.infer<typeof storeBrandSchema> | undefi
     (brand.address ? '<p>' + e(brand.address) + '</p>' : '') + (brand.phone ? '<p>' + e(brand.phone) + '</p>' : '');
 }
 
+// Kiểu chung của mọi phiếu in. Ô số không được ngắt giữa chừng; chỉ ô chữ mới xuống dòng.
+export const printStyle = "body{font:13px/1.45 'Noto Sans',Arial,sans-serif;color:#20252a;margin:0}p{margin:3px 0;overflow-wrap:anywhere}" +
+  'h1{font-size:20px;line-height:1.3;text-align:center;margin:16px 0 2px}h1+p{text-align:center;margin-bottom:12px}' +
+  'table{border-collapse:collapse;width:100%;margin:14px 0}th,td{padding:6px 8px;border:1px solid #c8ccd1;text-align:left;vertical-align:top;overflow-wrap:anywhere}' +
+  'th{background:#f1f3f5;overflow-wrap:normal}th.num,td.num{text-align:right;white-space:nowrap;overflow-wrap:normal;font-variant-numeric:tabular-nums}' +
+  'thead{display:table-header-group}tr,.summary{break-inside:avoid}small{color:#59616a}' +
+  '.totals{width:auto;min-width:46%;margin:0 0 12px auto}.totals :is(th,td){padding:3px 8px;border:0;background:none;font-weight:400}.totals td.num,.totals tr.main th{font-weight:700}' +
+  '.signature{display:flex;margin-top:28px;break-inside:avoid;text-align:center}.signature span{flex:1;font-weight:700}.signature small{display:block;font-weight:400}.signature span{min-height:26mm}' +
+  '.store-print-logo{display:block;max-height:20mm;max-width:55mm;width:auto;height:auto;object-fit:contain}';
+
+export const printTotals = (rows: { label: string; value: string; main?: boolean }[]) => rows.length
+  ? '<table class="totals"><tbody>' + rows.map(row => '<tr' + (row.main ? ' class="main"' : '') + '><th>' + escapeReceiptText(row.label) +
+    '</th><td class="num">' + row.value + ' ₫</td></tr>').join('') + '</tbody></table>' : '';
+export const printSignature = (names: string[]) => '<div class="signature">' + names.map(name =>
+  '<span>' + escapeReceiptText(name) + '<small>(Ký, ghi rõ họ tên)</small></span>').join('') + '</div>';
+
 export function renderReceiptHtml(value: unknown, logo?: PrintLogo) {
   const doc = receiptSnapshotSchema.parse(value);
   const date = printTime(doc.completedAt);
-  const rows = doc.lines.map(line => `<tr><td>${escapeReceiptText(line.sku)}</td><td>${escapeReceiptText(line.name)}</td>
-    <td>${line.quantity}${line.unitName ? ' ' + escapeReceiptText(line.unitName) : ''}</td><td>${printMoney(line.unitPriceMinor)}</td><td>${printMoney(line.lineTotalMinor)}</td></tr>`).join('');
+  const rows = doc.lines.map((line, index) => `<tr><td class="num">${index + 1}</td><td>${escapeReceiptText(line.name)}<br><small>${escapeReceiptText(line.sku)}</small></td>
+    <td class="num">${line.quantity}${line.unitName ? ' ' + escapeReceiptText(line.unitName) : ''}</td><td class="num">${printMoney(line.unitPriceMinor)}</td><td class="num">${printMoney(line.lineTotalMinor)}</td></tr>`).join('');
   return `<!doctype html><html lang="vi"><meta charset="utf-8">
-    <style>body{font:14px 'Noto Sans',Arial,sans-serif;color:#20252a}
-    table{border-collapse:collapse;width:100%;margin:16px 0}td,th{padding:8px;border:1px solid #ddd}
-    th{background:#f4f4f4;text-align:left}h1{margin-bottom:0}thead{display:table-header-group}tr{break-inside:avoid}
-    .store-print-logo{display:block;max-height:20mm;max-width:55mm;width:auto;height:auto;object-fit:contain}</style>
+    <style>${printStyle}</style>
     ${storeHeaderHtml(doc.storeBrand, logo)}<h1>Phiếu nhập kho</h1>
-    <p>Mã phiếu: ${escapeReceiptText(doc.code)} · ${escapeReceiptText(date)}</p>
+    <p>Mã: ${escapeReceiptText(doc.code)} · ${escapeReceiptText(date)}</p>
     <p>Nhà cung cấp: ${escapeReceiptText(doc.supplier)}</p>
-    <table><thead><tr><th>SKU</th><th>Hàng hóa</th><th>SL</th><th>Đơn giá (₫)</th><th>Thành tiền (₫)</th></tr></thead><tbody>${rows}</tbody></table>
-    ${doc.merchandiseMinor !== undefined ? '<p>Tiền hàng sau giảm dòng: ' + printMoney(doc.merchandiseMinor) +
-      ' ₫ · Giảm toàn phiếu: ' + printMoney(doc.discountMinor ?? '0') + ' ₫</p>' : ''}
-    ${doc.paidMinor !== undefined ? '<p>Đã trả: ' + printMoney(doc.paidMinor) + ' ₫</p>' : ''}
-    <p><strong>Tổng tiền: ${printMoney(doc.totalMinor)} ₫</strong></p><p>Ghi chú: ${escapeReceiptText(doc.note)}</p></html>`;
+    <table><thead><tr><th class="num">STT</th><th>Hàng hóa</th><th class="num">SL</th><th class="num">Đơn giá (₫)</th><th class="num">Thành tiền (₫)</th></tr></thead><tbody>${rows}</tbody></table>
+    ${printTotals([
+      ...(doc.merchandiseMinor !== undefined ? [{ label: 'Tiền hàng sau giảm dòng', value: printMoney(doc.merchandiseMinor) },
+        { label: 'Giảm toàn phiếu', value: printMoney(doc.discountMinor ?? '0') }] : []),
+      { label: 'Tổng tiền', value: printMoney(doc.totalMinor), main: true },
+      ...(doc.paidMinor !== undefined ? [{ label: 'Đã trả', value: printMoney(doc.paidMinor) }] : []),
+    ])}
+    ${doc.note ? '<p>Ghi chú: ' + escapeReceiptText(doc.note) + '</p>' : ''}${printSignature(['Người lập', 'Nhà cung cấp', 'Người duyệt'])}</html>`;
 }
 export function renderReceiptPdf(snapshot: unknown, logo?: PrintLogo) {
   return renderA4Html(renderReceiptHtml(snapshot, logo));
