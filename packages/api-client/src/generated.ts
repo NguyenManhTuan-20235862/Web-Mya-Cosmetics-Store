@@ -7024,6 +7024,8 @@ export interface paths {
                     q?: string;
                     /** @description Nhóm hàng và toàn bộ nhóm con. */
                     categoryId?: string;
+                    /** @description Trang kết quả, mỗi trang tối đa 30 SKU. */
+                    page?: number;
                 };
                 header?: never;
                 path?: never;
@@ -14620,6 +14622,8 @@ export interface components {
                 unitId: string;
                 difference: number | null;
                 currentSku: string | null;
+                /** @description Chỉ Admin và phiếu tạm: tồn hoặc đơn vị hiện tại đã khác lúc lưu, cần đối chiếu lại. */
+                basisChanged?: boolean;
                 /** @description Chỉ Admin, giá vốn đơn vị hiện tại dùng để tạm tính. Null khi chưa xác định hoặc tồn đối chiếu đã đổi. */
                 unitCost?: string | null;
             }[];
@@ -15727,7 +15731,7 @@ export interface components {
             version: number;
             canComplete: boolean;
             starred: boolean;
-            /** @description Các mã phiếu trả gắn với phiếu nhập, chỉ trả khi có quyền purchase.return.view. */
+            /** @description Mã các phiếu trả đã hoàn thành của phiếu nhập (không gồm phiếu tạm hoặc đã hủy), chỉ trả khi có quyền purchase.return.view. */
             returnCodes: string | null;
             /**
              * Format: date-time

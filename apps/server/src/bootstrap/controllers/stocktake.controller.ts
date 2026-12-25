@@ -10,7 +10,7 @@ import type { Auth } from '../../modules/identity/session.js';
 import type { Schema } from '../../platform/db.js';
 import { parse, Problem } from '../../platform/problem.js';
 import { exportStocktakeDetail, exportStocktakes, getStocktakeColumns, previewStocktakeImport, saveStocktakeColumns, stocktakeColumnsInput, stocktakeDetailExportInput, stocktakeExportInput, stocktakeImportInput, stocktakeImportTemplate } from '../../modules/stocktake/file-tools.js';
-import { createStocktakeDraft, readStocktakeDraft, searchStocktakeProducts, stocktakeDraftInput, stocktakeSearch } from '../../modules/stocktake/drafts.js';
+import { createStocktakeDraft, readStocktakeDraft, searchStocktakeProducts, stocktakeDraftInput, stocktakePage, stocktakeSearch } from '../../modules/stocktake/drafts.js';
 import { listStocktakeDirectory, stocktakeDirectoryQuery } from '../../modules/stocktake/directory.js';
 import { DB, AUTH, STOCKTAKE_ENABLED } from '../tokens.js';
 
@@ -97,10 +97,10 @@ export class StocktakeController {
   }
 
 
-  @Get('api/v1/stocktake-products') async stocktakeProducts(@Req() req: FastifyRequest, @Query('q') q?: string, @Query('categoryId') categoryId?: string) {
+  @Get('api/v1/stocktake-products') async stocktakeProducts(@Req() req: FastifyRequest, @Query('q') q?: string, @Query('categoryId') categoryId?: string, @Query('page') page?: string) {
     this.stocktakeAvailable();
     const actor=await this.auth.require(req, 'stocktake.view', 'stocktake.create');
-    return searchStocktakeProducts(this.db, parse(stocktakeSearch, q ?? ''),actor,parse(z.uuid().optional(),categoryId));
+    return searchStocktakeProducts(this.db, parse(stocktakeSearch, q ?? ''),actor,parse(z.uuid().optional(),categoryId),parse(stocktakePage,page??1));
   }
 
 

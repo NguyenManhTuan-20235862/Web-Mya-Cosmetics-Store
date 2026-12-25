@@ -204,4 +204,23 @@ it('168.3 group descendants, sale-price grant and Admin-only draft estimate leav
   }
   expect(await db.selectFrom('stock_balances').selectAll().execute()).toEqual(before);
   expect(await db.selectFrom('stock_movements').selectAll().execute()).toEqual(ledger);
+  // Stock that moves after saving is stale, which is not the same as having no cost.
+  const lines=async(id:string,actor:string)=>(await get(path+'/'+id,actor)).json().lines;
+  expect(await lines(unknownDraft.json().id,'admin')).toMatchObject([{basisChanged:false},{basisChanged:false,unitCost:null}]);
+  await db.updateTable('stock_balances').set({on_hand:9,version:2}).where('product_id','=',known!.id).execute();
+  expect(await lines(unknownDraft.json().id,'admin')).toMatchObject([{basisChanged:true,unitCost:null},{basisChanged:false,unitCost:null}]);
+  expect((await lines(unknownDraft.json().id,'creator'))[0]).not.toHaveProperty('basisChanged');
+});
+
+it('pages a large product group without skipping or repeating SKUs',async()=>{
+  const unit=await db.selectFrom('units').select('id').executeTakeFirstOrThrow();
+  const group=await db.insertInto('categories').values({name:'Nhóm lớn 168'}).returning('id').executeTakeFirstOrThrow();
+  const skus=Array.from({length:45},(_,i)=>'ST168-P'+String(i).padStart(2,'0'));
+  await db.insertInto('products').values(skus.map(sku=>({sku,name:'Hàng '+sku,base_unit_id:unit.id,category_id:group.id}))).execute();
+  const url='/api/v1/stocktake-products?categoryId='+group.id;
+  const page=async(n:number)=>(await get(url+'&page='+n)).json().map((row:{sku:string})=>row.sku);
+  expect(await page(1)).toHaveLength(30);
+  expect([...await page(1),...await page(2)]).toEqual(skus);
+  expect(await page(3)).toEqual([]);
+  expect((await get(url+'&page=0')).statusCode).toBe(422);
 });

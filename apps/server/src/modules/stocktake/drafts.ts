@@ -36,7 +36,7 @@ export function stocktakeProductsAtWarehouse(db: Kysely<Schema>, warehouseId: st
     .$if(!!actor&&hasPermission(actor,'product.saleprice.view'),query=>query.select('p.sale_price_vnd as salePriceVnd'));
 }
 
-export async function searchStocktakeProducts(db: Kysely<Schema>, query: string, actor: Actor, categoryId?:string) {
+export async function searchStocktakeProducts(db: Kysely<Schema>, query: string, actor: Actor, categoryId?:string, page=1) {
   if (!query&&!categoryId) return [];
   const folded = query.normalize('NFD').toLowerCase().replace(/\p{M}/gu, '').replaceAll('đ','d');
   return stocktakeProductsAtWarehouse(db, await warehouse(db),actor)
@@ -50,7 +50,8 @@ export async function searchStocktakeProducts(db: Kysely<Schema>, query: string,
         select id from categories where id=${categoryId}::uuid
         union select c.id from categories c join descendants d on c.parent_id=d.id
       ) select id from descendants)`))
-    .orderBy(sql`(p.barcode = ${query}) desc nulls last`).orderBy('p.sku').limit(30).execute();
+    .orderBy(sql`(p.barcode = ${query}) desc nulls last`).orderBy('p.sku').orderBy('p.id')
+    .limit(30).offset((page-1)*30).execute();
 }
 
 export async function listStocktakeDrafts(db: Kysely<Schema>, actor: Actor, page: number) {

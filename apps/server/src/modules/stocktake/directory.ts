@@ -129,7 +129,11 @@ export async function readStocktakeDirectoryDetail(db: Kysely<Schema>, actor: Ac
       .$if(actor.role==='ADMIN'&&draft.status==='DRAFT',q=>q.select(sql<string|null>`(select b.avg_cost
         from stock_balances b join stocktakes st on st.warehouse_id=b.warehouse_id
         where st.id=l.stocktake_id and b.product_id=l.product_id and b.version=l.balance_version
-          and b.on_hand=l.quantity_before and p.base_unit_id=l.unit_id)`.as('unitCost')))
+          and b.on_hand=l.quantity_before and p.base_unit_id=l.unit_id)`.as('unitCost'))
+        .select(sql<boolean>`(p.base_unit_id is distinct from l.unit_id or not exists(select 1
+          from stocktakes st left join stock_balances b on b.warehouse_id=st.warehouse_id and b.product_id=l.product_id
+          where st.id=l.stocktake_id and coalesce(b.version,0)=l.balance_version
+            and coalesce(b.on_hand,0)=l.quantity_before))`.as('basisChanged')))
       .execute();
     const counted=lines.filter(line=>line.actual!==null);
     const missing=counted.some(line=>line.actual!==line.onHand&&line.unitCost==null);

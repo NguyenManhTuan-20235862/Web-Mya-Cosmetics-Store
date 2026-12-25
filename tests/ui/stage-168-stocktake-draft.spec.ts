@@ -48,3 +48,32 @@ for(const width of [390,768,1440])test('168.3 group lookup, recent counts, provi
     await page.getByRole('link',{name:'Quay lại'}).click();
   }
 });
+
+test('168 review: large groups load further pages and moved stock is not reported as missing cost',async({page})=>{
+  const row=(n:number)=>({...item,id:'20000000-0000-4000-8000-'+String(n).padStart(12,'0'),sku:'ST168-P'+String(n).padStart(2,'0')});
+  await page.route('**/health/ready',route=>route.fulfill({json:{status:'ok'}}));
+  await page.route('**/api/v1/session',route=>route.fulfill({json:{enabledModules:['goods','stocktake'],id,role:'ADMIN',displayName:'Mẫu',permissions:[]}}));
+  await page.route('**/api/v1/stocktake-list-columns',route=>route.fulfill({json:{columns:['code','status']}}));
+  await page.route('**/api/v1/stocktake-favorites',route=>route.fulfill({json:{ids:[]}}));
+  await page.route('**/api/v1/stocktakes?*',route=>route.fulfill({json:{items:[],total:0,page:1,pageSize:10,hasMore:false,people:{creators:[]},categories:[{id:parent,name:'Nhóm lớn',parentId:null}]}}));
+  await page.route('**/api/v1/stocktake-products?*',route=>{
+    const first=new URL(route.request().url()).searchParams.get('page')==='1';
+    return route.fulfill({json:Array.from({length:first?30:15},(_,i)=>row(i+(first?0:30)))});
+  });
+  await page.goto('/inventory/stocktakes?new=1');
+  await page.getByLabel('Nhóm hàng tìm SKU',{exact:true}).selectOption(parent);
+  await page.getByRole('button',{name:'Tìm SKU',exact:true}).click();
+  const results=page.getByRole('list',{name:'Kết quả tìm SKU'});
+  await expect(results.getByRole('listitem')).toHaveCount(30);
+  await page.getByRole('button',{name:/^Xem thêm/u}).click();
+  await expect(results.getByRole('listitem')).toHaveCount(45);
+  await expect(page.getByRole('button',{name:/^Xem thêm/u})).toHaveCount(0);
+
+  const line={...item,productId:id,currentSku:null,actual:12,difference:2,unitCost:null};
+  await page.route('**/api/v1/stocktakes/'+id,route=>route.fulfill({json:{id,code:'KK000168',status:'DRAFT',note:'',creator:'Mẫu',creatorId:id,createdAt:'2026-12-25T03:00:00.000Z',version:1,
+    lines:[{...line,basisChanged:true},{...line,id:child,productId:child,sku:'ST168-02',basisChanged:false}],estimateValueVnd:null}}));
+  await page.goto('/inventory/stocktakes?draft='+id);
+  const moved=page.getByRole('row').filter({has:page.getByRole('rowheader',{name:'ST168-01',exact:true})});
+  await expect(moved).toContainText('cần đối chiếu lại');await expect(moved).not.toContainText('Chưa có giá vốn');
+  await expect(page.getByRole('row').filter({has:page.getByRole('rowheader',{name:'ST168-02',exact:true})})).toContainText('Chưa có giá vốn');
+});

@@ -294,12 +294,13 @@ it('AC-IMP-05/15: real receipt columns, four-line full totals, linked returns, a
   const source=await sourceLines(draft.id);
   const r1=await returnDraft(draft.id,source[0]!.id,1);await returnPost(r1.id);
   const r2=await returnDraft(draft.id,source[1]!.id,1);await returnPost(r2.id);
+  await returnDraft(draft.id,source[2]!.id,1); // An unfinished return must not look like returned goods.
   const posted=await json('GET',receipt+'/'+draft.id+'/workspace');
   await json('PATCH',receipt+'/'+draft.id+'/note',{expectedVersion:posted.version,note:'168 receipt real audited update'});
   const row=await json('GET',receipt+'/'+draft.id+'/workspace');
   const expected={itemCount:4,quantityTotal:370,totalMinor:'84750000',merchandiseMinor:'85000000',discountMinor:'250000',paidMinor:'100000'};
   expect(row).toMatchObject(expected);
-  const actualCodes=(await db.selectFrom('purchase_returns').select('code').where('receipt_id','=',draft.id).orderBy('created_at').orderBy('id').execute()).map(x=>x.code).join(', ');
+  const actualCodes=(await db.selectFrom('purchase_returns').select('code').where('receipt_id','=',draft.id).where('status','=','RETURNED').orderBy('created_at').orderBy('id').execute()).map(x=>x.code).join(', ');
   expect(row.returnCodes).toBe(actualCodes);expect(actualCodes.split(', ')).toHaveLength(2);
   const audit=await db.selectFrom('audit_logs').select('created_at').where('entity_id','=',draft.id).where('action','=','receipt.note').executeTakeFirstOrThrow();
   expect(row.updatedAt).toBe(audit.created_at.toISOString());

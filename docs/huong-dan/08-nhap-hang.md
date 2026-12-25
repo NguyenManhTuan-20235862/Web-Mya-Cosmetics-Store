@@ -12,7 +12,7 @@
 ## Danh sách Nhập hàng (chặng 168)
 
 - Mặc định chọn **Phiếu tạm** và **Đã nhập hàng**. Có thể lọc nhiều trạng thái, người tạo hoặc người nhập; bỏ chọn cả nhóm để xem tất cả. Người đã nghỉ vẫn có thể chọn, có nhãn Ngừng hoạt động. Kết hợp với tìm kiếm và kỳ ngày; các nhóm lọc khác nhau cùng áp dụng.
-- Trong **Cấu hình cột**, bật thêm Mã trả hàng nhập (đủ mã được phép xem), Ngày cập nhật, Tổng số lượng, Tổng tiền hàng, Giảm giá, Tiền đã trả NCC. Các cột tiền chỉ có khi được cấp quyền. Tiền đã trả là số ghi nhận trên phiếu nhập; không phân bổ khoản thanh toán chung của NCC vào phiếu. Không có cột chiết khấu thanh toán theo phiếu vì chưa có nguồn số liệu đó.
+- Trong **Cấu hình cột**, bật thêm Mã trả hàng nhập (chỉ phiếu đã trả, không gồm phiếu tạm hoặc đã hủy), Ngày cập nhật, Tổng số lượng, Tổng tiền hàng, Giảm giá, Tiền đã trả NCC. Các cột tiền chỉ có khi được cấp quyền. Tiền đã trả là số ghi nhận trên phiếu nhập; không phân bổ khoản thanh toán chung của NCC vào phiếu. Không có cột chiết khấu thanh toán theo phiếu vì chưa có nguồn số liệu đó.
 - Mở chi tiết, tìm dòng hàng nếu cần. Dòng tổng số mặt hàng, số lượng và tiền là tổng toàn phiếu, không giảm theo số dòng đang tìm. Chọn phiếu qua các trang hoặc xuất toàn bộ kết quả lọc; khi mất mạng/chưa tải được danh sách, thử lại trước khi xuất.
 
 ## Trả hàng nhập

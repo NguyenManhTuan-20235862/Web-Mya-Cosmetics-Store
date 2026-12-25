@@ -59,7 +59,7 @@ export function receiptDirectoryRows(db: Kysely<Schema>, actor: Actor, filters: 
       // Actual receipt lifecycle/notes audit times, never the read time.
       sql<Date>`greatest(r.created_at,r.completed_at,(select max(a.created_at) from audit_logs a
         where a.entity_id=r.id and a.action in ('receipt.draft','receipt.workspace.create','receipt.workspace.update','receipt.complete','receipt.cancel','receipt.note')))`.as('updatedAt'),
-      (returnView ? sql<string | null>`(select string_agg(pr.code, ', ' order by pr.created_at, pr.id) from purchase_returns pr where pr.receipt_id=r.id)`
+      (returnView ? sql<string | null>`(select string_agg(pr.code, ', ' order by pr.created_at, pr.id) from purchase_returns pr where pr.receipt_id=r.id and pr.status='RETURNED')`
         : sql<null>`null`).as('returnCodes'),
       sql<number>`(select count(*)::int from purchase_receipt_lines l where l.receipt_id = r.id)`.as('itemCount'),
       sql<number>`(select coalesce(sum(l.quantity),0)::float8 from purchase_receipt_lines l where l.receipt_id=r.id)`.as('quantityTotal'),
