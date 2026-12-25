@@ -14,14 +14,16 @@
 
 | Quyền | Cho phép | Cần có trước |
 |---|---|---|
-| `shipment.view` | Xem vận đơn mình lập hoặc được giao phụ trách | `invoice.view` |
+| `shipment.view` | Xem vận đơn mình lập hoặc được giao phụ trách | `invoice.view`, `customer.sensitive.view` |
 | `shipment.view.others` | Xem vận đơn của người khác | `shipment.view` |
-| `shipment.create` | Lập hóa đơn giao hàng | `shipment.view`, `invoice.create`, `customer.sensitive.view` |
+| `shipment.create` | Lập hóa đơn giao hàng | `shipment.view`, `invoice.create` |
 | `shipment.process` | Chuyển trạng thái giao; nhận hàng hãng chuyển hoàn | `shipment.view` |
 | `sales_return.view` | Xem phiếu trả của hóa đơn mình được xem | `invoice.view` |
 | `sales_return.create` | Nhận hàng khách trả tại quầy và từ đơn đã giao | `sales_return.view` |
 
 Phạm vi xem áp dụng đồng nhất ở chi tiết, in, danh sách, tổng, bộ lọc và đường dẫn gọi trực tiếp; ngoài phạm vi trả 404. Staff in hóa đơn giao, vận đơn và phiếu trả cần thêm `invoice.print`. API không trả giá vốn, thông tin quỹ, phiếu thu chi hay nợ hãng cho Staff; vẫn hiện khoản khách cần thanh toán. Staff nhận trả ghi tồn và nghĩa vụ hoàn đúng như Admin, không trực tiếp chi trả; phiếu còn phải hoàn hiện “Chờ Admin hoàn tiền” và Admin có bộ lọc. Gửi lặp không tăng tồn/nợ/quỹ lần hai.
+
+Vận đơn luôn có điện thoại, địa chỉ người nhận và ghi chú, nên cấp `shipment.view` bắt buộc kèm quyền xem thông tin liên hệ. Tiền đã thu và còn phải thu trên hóa đơn, dòng tổng và tệp xuất chỉ Admin thấy; Staff xem tiền cần thu ở vận đơn. Staff lập đơn giao từ phiếu đặt chỉ thấy tổng cọc còn trừ được; nhận cọc, hoàn cọc và bán tại quầy từ phiếu đặt vẫn chỉ Admin.
 
 ## Quan hệ với ADR và đặc tả cũ
 

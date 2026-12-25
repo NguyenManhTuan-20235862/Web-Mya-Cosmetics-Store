@@ -12,7 +12,7 @@
 | 165.1 BE-17 | Nhận trả tại quầy hoặc đơn đã giao; ghi tồn một lần, nợ/hoàn đúng nguồn, Staff không chi hoàn; Admin lọc chờ hoàn | Đạt kỹ thuật | Test PostgreSQL thực: gọi trực tiếp COD, hãng nợ, hoàn tiền, hủy, phân phụ trách bị chặn; tồn, nợ, quỹ không đổi; replay POS và đơn giao không ghi hai lần. |
 | 165.1 FE-14/15 | Menu theo quyền, POS Staff bán giao, luồng Admin cấp quyền → Staff giao, nhận trả → Admin hoàn | Đạt kỹ thuật | Chromium actual browser 2/2 (ca mới 9,6s); quyền bị thu hồi chặn. |
 | 165.1 FE-14/15 | In chứng từ thuộc phạm vi Staff | Đạt kiểm soát API; chưa đủ nghiệm thu thao tác | Có quyền + phạm vi đọc source; thiếu quyền 403, ngoài phạm vi 404, PDF pending trả 409. Bản dùng thử render PDF A4/K80; chưa kiểm tải bytes PDF READY dưới phiên Staff đối với mọi loại. |
-| 165.1 FE | Chuyển phiếu đặt giảm giá từ màn Staff | Chưa kiểm chứng UI | API hỗ trợ đúng; BookingDelivery UI dùng lựa chọn cọc privileged nên vẫn Admin. Không nới quyền cọc. |
+| 165.1 FE | Chuyển phiếu đặt giảm giá từ màn Staff | Đạt kỹ thuật (sửa sau review) | Nút hiện theo `shipment.create`; Staff chỉ nhận `availableDepositVnd`, không gọi phiếu thu cọc. `stage-165-booking-delivery.spec.ts` 2/2; API đơn 27.000 trừ cọc 7.000 còn COD 20.000. |
 | 165.2 BE-13 FE-11/12/13 | Thêm khách nhanh POS/phiếu đặt, form dùng chung, trường theo settings, chọn hồ sơ đã có hoặc xác nhận tạo mới, giữ giỏ/tab, gửi lặp | Đạt kỹ thuật | `customer-directory-http.test.ts` 9/9; Chromium desktop/mobile 3/3 ca mới và 5/5 ca UI cũ; request ID giữ nguyên, trùng số chuẩn hóa 0/+84; thiếu quyền API 403 và nút ẩn. Actual HTTPS Staff bấm thêm khách thành công. |
 | 165.3 TEST-08 | Hóa đơn tìm tên hàng phổ biến, Sổ quỹ trang sâu | Đạt | 30 lượt/ca, bản tích hợp p95 271,04 và 59,99 ms, trước 670,39 và 543,09 ms. 18/18 digest toàn payload (thứ tự, dòng tổng, count) khớp. |
 | 165.3 TEST-08 | Mọi danh sách/tìm kiếm p95 <500ms | **Chưa đạt** | 45/46 ca x30 dưới 500; lọc khoảng nợ khách 1.128,25 ms, kiểm lại yên tải 607,37 ms. Query nợ không đổi, không nới ngưỡng; [chi tiết](stage-165-performance.md). |
@@ -32,6 +32,14 @@
 ## Còn mở
 
 1. TEST-08 lọc khoảng nợ khách còn p95 607,37 ms ở lượt kiểm lại; chưa đủ tiêu chí mọi danh sách. Hai mục tối ưu 165.3 đạt.
-2. Chưa có người dùng bấm xuyên suốt cả 12 kịch bản, kiểm máy in thật, chuyển phiếu đặt qua UI Staff và tải PDF READY theo đủ loại dưới Staff; không suy diễn nghiệm thu từ API.
+2. Chưa có người dùng bấm xuyên suốt cả 12 kịch bản, kiểm máy in thật, và tải PDF READY theo đủ loại dưới Staff; không suy diễn nghiệm thu từ API.
 3. CI toàn bộ Store và workflow Origin two-system phải xem kết quả đúng commit PR. Không sửa repo Origin; không tự merge, rerun CI đỏ hay deploy sau bàn giao.
 4. Dữ liệu thật chặng 159, staging/UAT/Go 161–162, tiêu chí 166, báo cáo 167 vẫn ngoài phạm vi.
+
+## Sửa sau review — 25/12/2026
+
+- Ghép `main` có PR #87. Tiền đã thu, còn phải thu (dòng, tổng, chi tiết, tệp xuất) chỉ Admin; nhánh tìm hàng rộng trên 1.000 hóa đơn cũng trả tổng còn phải thu, có test so với danh sách không lọc.
+- `shipment.view` bắt buộc kèm `customer.sensitive.view`, chặn cả lúc lưu quyền và ở API.
+- Staff có `shipment.create` lập được đơn giao từ phiếu đặt trên màn hình.
+- Hướng dẫn dùng tên quyền trên màn thay cho mã.
+- Kiểm tại máy: unit 150/150, 14 suite tích hợp liên quan, giao diện 56/56, Chromium giao hàng 2/2. Chưa đo lại p95 sau khi ghép PR #87.

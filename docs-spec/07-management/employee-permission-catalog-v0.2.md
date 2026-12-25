@@ -76,4 +76,4 @@ Kiểm tra Staff mới, Staff chỉ được xem của mình, Staff được xem
 
 ## Bổ sung chặng 165 — 24/12/2026
 
-Theo [ADR 0022](../../docs/adr/0022-stage-165-staff-delivery-returns.md): Nhóm Giao hàng và trả hàng bổ sung shipment.view (invoice.view), shipment.view.others (shipment.view), shipment.create (shipment.view + invoice.create + customer.sensitive.view), shipment.process (shipment.view), sales_return.view (invoice.view), sales_return.create (sales_return.view). Sáu quyền mặc định tắt. Phạm vi và ngoại lệ quyền sửa/nhận trả theo ADR 0022, không suy ra quyền quản trị, xuất file, COD hoặc hoàn tiền. In thêm invoice.print.
+Theo [ADR 0022](../../docs/adr/0022-stage-165-staff-delivery-returns.md): Nhóm Giao hàng và trả hàng bổ sung shipment.view (invoice.view + customer.sensitive.view), shipment.view.others (shipment.view), shipment.create (shipment.view + invoice.create), shipment.process (shipment.view), sales_return.view (invoice.view), sales_return.create (sales_return.view). Sáu quyền mặc định tắt. Phạm vi và ngoại lệ quyền sửa/nhận trả theo ADR 0022, không suy ra quyền quản trị, xuất file, COD hoặc hoàn tiền. In thêm invoice.print.

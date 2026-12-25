@@ -2,7 +2,7 @@
 
 ![Màn Trả hàng bán](anh/05-tra-hang.png)
 
-**Staff được cấp quyền:** sales_return.view và sales_return.create cho phép xem/nhận hàng trả trong phạm vi hóa đơn được xem; đơn giao cần đã đối soát. Khi còn khoản phải hoàn, phiếu chờ Admin hoàn tiền. Staff không tự chi quỹ.
+**Staff được cấp quyền** (nhóm **Giao hàng và trả hàng**): **Xem phiếu trả của hóa đơn được xem** và **Nhận hàng khách trả**. Đơn giao phải được Admin xác nhận COD trước khi nhận trả. Còn khoản phải hoàn thì phiếu hiện **Chờ Admin hoàn tiền**; Staff không tự chi quỹ.
 
 **Staff có quyền hoặc Admin (bước 4 chỉ Admin):**
 1. Vào **Đơn hàng → Trả hàng bán → Kiểm tra hóa đơn gốc**, nhập HD và chọn nguồn. Đơn giao xử lý trong chi tiết Vận đơn.

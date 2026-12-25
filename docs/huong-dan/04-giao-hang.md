@@ -2,7 +2,7 @@
 
 ![Chi tiết vận đơn trên tài khoản Admin](anh/04-giao-hang.png)
 
-**Staff được cấp quyền:** có thể mở Vận đơn (shipment.view), lập đơn giao tại POS (shipment.create), cập nhật trạng thái và nhận chuyển hoàn (shipment.process). Chỉ xem đơn của mình hoặc được giao phụ trách; COD/hủy/phân công vẫn Admin. Đơn giao trực tiếp không giảm giá; thu trước cần invoice.payment.collect. Staff chưa có quyền bàn giao Admin, không mượn tài khoản.
+**Staff được cấp quyền** (nhóm **Giao hàng và trả hàng**): **Xem vận đơn của mình hoặc phụ trách** để mở màn Vận đơn; **Lập hóa đơn giao hàng** để lập đơn giao ở Bán hàng hoặc từ phiếu đặt đang mở; **Xử lý vận đơn và nhận chuyển hoàn** để cập nhật trạng thái. COD, hủy đơn và phân công vẫn do Admin. Đơn giao lập trực tiếp không giảm giá, đơn từ phiếu đặt giữ mức giảm đã chốt. Nhận tiền trước cần thêm quyền **Thu tiền tại quầy**. Chưa có quyền thì chuyển Admin, không mượn tài khoản.
 
 **Staff có quyền hoặc Admin:**
 1. Từ phiếu đặt mở, chọn **Lập hóa đơn giao hàng từ phiếu đặt** hoặc POS **Bán giao hàng**. Kiểm khách, người nhận, địa chỉ, phí, giá, tiền đã thực nhận.
