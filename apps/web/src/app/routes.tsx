@@ -227,7 +227,7 @@ const stocktakesRoute = {
 } satisfies WorkspaceRoute;
 
 const invoicePrintRoute = {path:invoicePrintPath,label:'In hóa đơn',access:'canPrintInvoices',showInNavigation:()=>false,render:()=> <InvoicePrint />} satisfies WorkspaceRoute;
-const posRoute = {path:posWorkspacePath,label:'Bán hàng POS',group:'Đơn hàng',access:'canSellCounter',render:(access)=> <PosWorkspace counterOnly={!access.isAdmin} canDelivery={access.canCreateShipment} canCollect={access.has('invoice.payment.collect')} canCreateCustomer={access.canViewCustomers&&access.canCreateCustomer} />} satisfies WorkspaceRoute;
+const posRoute = {path:posWorkspacePath,label:'Bán hàng POS',group:'Đơn hàng',access:'canSellCounter',render:(access)=> <PosWorkspace counterOnly={!access.isAdmin} canDelivery={access.canCreateShipment} canCollect={access.has('invoice.payment.collect')} canCreateCustomer={access.canViewCustomers&&access.canCreateCustomer} canReadContact={access.canReadCustomerContact} />} satisfies WorkspaceRoute;
 const deliverySettingsRoute = {path:deliverySettingsPath,label:'Thiết lập Giao hàng',access:'canAccessCashbook',showInNavigation:()=>false,render:()=> <DeliverySettings />} satisfies WorkspaceRoute;
 const deliveryCodRoute = {path:deliveryCodPath,label:'Xác nhận COD',access:'canAccessCashbook',showInNavigation:()=>false,render:()=> <DeliveryCod />} satisfies WorkspaceRoute;
 const deliveryOverviewRoute = {path:deliveryOverviewPath,label:'Quản lý giao hàng',group:'Đơn hàng',access:'canAccessCashbook',render:()=> <DeliveryOverview />} satisfies WorkspaceRoute;

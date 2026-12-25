@@ -3,6 +3,7 @@
 .delivery-order fieldset.delivery-paid { padding: var(--mya-space-3); border: 1px solid var(--mya-color-border); border-radius: var(--mya-radius-control); }
 .delivery-order fieldset.delivery-paid > legend { margin: 0; padding-inline: var(--mya-space-1); }
 .delivery-order .field { min-inline-size: 0; align-content: start; }
+.delivery-saved select { inline-size: 100%; }
 .delivery-submit { display: grid; gap: var(--mya-space-3); max-inline-size: 24rem; }
 .delivery-cod-total { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0 var(--mya-space-3); font-variant-numeric: tabular-nums; }
 .delivery-cod-total strong { color: var(--mya-color-primary); font-size: 1.125rem; font-weight: 700; }

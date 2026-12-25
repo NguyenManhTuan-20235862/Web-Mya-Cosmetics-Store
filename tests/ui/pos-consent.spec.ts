@@ -82,9 +82,12 @@ test('POS giữ hệ số, khách và mã yêu cầu khi chưa biết kết qu�
 
 test('Giao hàng yêu cầu xác nhận lại sau mỗi lần đổi giỏ hoặc khách',async({page})=>{
   const {pick}=await openCart(page,true);
-  await page.getByLabel('Người nhận').fill('An');
-  await page.getByLabel('Điện thoại nhận').fill('0900000000');
-  await page.getByLabel('Địa chỉ giao').fill('Hà Nội');
+  const receiver=async()=>{
+    await page.getByLabel('Người nhận').fill('An');
+    await page.getByLabel('Điện thoại nhận').fill('0900000000');
+    await page.getByLabel('Địa chỉ giao').fill('Hà Nội');
+  };
+  await receiver();
   const consent=page.getByLabel(/Xác nhận lập hóa đơn/);
   const submit=page.getByRole('button',{name:'Lập hóa đơn giao hàng'});
   const item=page.getByRole('button',{name:/^M1/});
@@ -100,6 +103,8 @@ test('Giao hàng yêu cầu xác nhận lại sau mỗi lần đổi giỏ hoặ
     await expect(consent).not.toBeChecked();
     await expect(submit).toBeDisabled();
     if(!await page.getByLabel('Số lượng').count())await item.click();
+    // Đổi khách thì ba ô người nhận theo khách mới; các thay đổi khác giữ nguyên.
+    if(!await page.getByLabel('Địa chỉ giao').inputValue())await receiver();
   }
   await expect(page.getByLabel('Người nhận')).toHaveValue('An');
 });
@@ -222,6 +227,7 @@ test('Delivery requires confirmed actual payment and freezes exact fund choice w
   const actual=page.getByLabel(/X\u00e1c nh\u1eadn \u0111\u00e3 th\u1ef1c nh\u1eadn/),consent=page.getByLabel(/X\u00e1c nh\u1eadn l\u1eadp h\u00f3a \u0111\u01a1n/),submit=page.getByRole('button',{name:'L\u1eadp h\u00f3a \u0111\u01a1n giao h\u00e0ng'});
   await consent.check();await expect(submit).toBeDisabled();await actual.check();await consent.check();await expect(submit).toBeEnabled();
   await pick('KH2');await expect(actual).not.toBeChecked();await expect(submit).toBeDisabled();
+  await page.getByLabel('Ng\u01b0\u1eddi nh\u1eadn').fill('An');await page.getByLabel('\u0110i\u1ec7n tho\u1ea1i nh\u1eadn').fill('0900000000');await page.getByLabel('\u0110\u1ecba ch\u1ec9 giao').fill('Ha Noi');
   await actual.check();await consent.check();await submit.click();await expect(page.getByText(/VD001/)).toBeVisible();
   expect(request).toMatchObject({customerId:'b',expectedTotalVnd:'10000',confirmedReceived:true,payments:[{accountId:'cash1',amountVnd:'1000'},{accountId:'bank1',amountVnd:'2000'}]});
 });

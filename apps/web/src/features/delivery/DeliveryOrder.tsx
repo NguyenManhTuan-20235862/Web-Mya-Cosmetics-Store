@@ -3,15 +3,18 @@ import {useQuery,useQueryClient} from '@tanstack/react-query';
 import {api,type paths} from '@mya/api-client';
 import {MoneyInput} from '../../app/MoneyInput.js';
 import {formatVnd} from '../cashbook/cashbook-request.js';
+import {useRecipient,type BookingAddress,type DeliveryCustomer} from './useRecipient.js';
 import './delivery.css';
 
 type Input=paths['/api/v1/delivery-invoices']['post']['requestBody']['content']['application/json'];
 type Result=paths['/api/v1/delivery-invoices']['post']['responses'][200]['content']['application/json'];
 type Cart=Pick<Input,'warehouseId'|'sellerId'|'priceListId'|'lines'|'documentDiscount'|'bookingId'|'expectedBookingVersion'>&{customerId?:string};
 type OriginShipping={warehouseId:string;shippingVnd:string;recipient:string;phone:string;address:string};
-export function DeliveryOrder({cart,goods,deposit=0n,validPricing=true,locked,lock,complete,originShipping,canCollect=true,staff=false}:{cart:Cart;canCollect?:boolean;staff?:boolean;originShipping?:OriginShipping|undefined;goods:bigint;deposit?:bigint;validPricing?:boolean;locked:boolean;lock:(v:boolean)=>void;complete:(r:Result)=>void}) {
+export function DeliveryOrder({cart,goods,deposit=0n,validPricing=true,locked,lock,complete,originShipping,customer,bookingAddress,canReadContact=false,canCollect=true,staff=false}:{cart:Cart;customer?:DeliveryCustomer|undefined;bookingAddress?:BookingAddress|undefined;canReadContact?:boolean;canCollect?:boolean;staff?:boolean;originShipping?:OriginShipping|undefined;goods:bigint;deposit?:bigint;validPricing?:boolean;locked:boolean;lock:(v:boolean)=>void;complete:(r:Result)=>void}) {
   const cache=useQueryClient();
-  const [form,edit]=useState({recipient:originShipping?.recipient??'',phone:originShipping?.phone??'',address:originShipping?.address??'',shipping:originShipping?.shippingVnd??'0',expectedAt:''});
+  const [form,edit]=useState({shipping:originShipping?.shippingVnd??'0',expectedAt:''});
+  const receiver=useRecipient({customer,canReadContact,fixed:originShipping,bookingAddress,fromBooking:!!cart.bookingId});
+  const to=receiver.fields,area=receiver.area;
   const [approvedCart,confirm]=useState<string|false>(false),[pending,wait]=useState(false),[error,show]=useState('');
   const [attempt,retry]=useState<Input>();
   const [paymentEnabled,payEnable]=useState(false),[cash,setCash]=useState(''),[bank,setBank]=useState(''),[bankId,setBankId]=useState('');
@@ -29,12 +32,13 @@ export function DeliveryOrder({cart,goods,deposit=0n,validPricing=true,locked,lo
   function clearConsent(){confirm(false);setReceived(false);}
   function editPayment(value:string,update:(value:string)=>void){update(value);clearConsent();}
   const busy=useRef(false);
-  const cartKey=JSON.stringify([cart,form,payments,String(deposit)]);
+  const cartKey=JSON.stringify([cart,form,to,area,payments,String(deposit)]);
   const received=receivedReview===cartKey;
   const consent=approvedCart===cartKey;
   if(approvedCart&&!consent)clearConsent();
   const total=goods+BigInt(form.shipping||'0');
-  const phone=form.phone.trim(),missingId=useId();
+  const phone=to.phone.trim(),missingId=useId(),longId=useId();
+  const tooLong=(key:'recipient'|'address',max:number)=>to[key].trim().length>max;
   // Các điều kiện để lập hóa đơn. Thiếu mục nào thì nút mờ và nêu đúng mục đó.
   const checks:[boolean,string][]=[
     [cart.lines.length>0,'hàng trong giỏ'],
@@ -42,9 +46,12 @@ export function DeliveryOrder({cart,goods,deposit=0n,validPricing=true,locked,lo
     [validPricing,'giá và giảm giá hợp lệ'],
     [!!(cart.customerId||originShipping),'khách hàng'],
     [!!cart.warehouseId,'kho'],
-    [!!form.recipient.trim(),'người nhận'],
+    [!receiver.loading,'địa chỉ đã lưu đang tải'],
+    [!!to.recipient.trim(),'người nhận'],
+    [!tooLong('recipient',120),'tên người nhận không quá 120 ký tự'],
     [/^\+?[0-9]{7,15}$/u.test(phone),phone?'điện thoại nhận gồm 7 đến 15 chữ số':'điện thoại nhận'],
-    [!!form.address.trim(),'địa chỉ giao'],
+    [!!to.address.trim(),'địa chỉ giao'],
+    [!tooLong('address',400),'địa chỉ giao không quá 400 ký tự'],
     [total<=999999999999999999n,'tổng tiền trong giới hạn'],
     [prepaid+deposit<=total,'tiền đã nhận không vượt tổng đơn'],
     [!paymentEnabled||prepaid>0n,'số tiền đã thực nhận'],
@@ -55,8 +62,8 @@ export function DeliveryOrder({cart,goods,deposit=0n,validPricing=true,locked,lo
   const missing=checks.filter(([done])=>!done).map(([,label])=>label),ready=!missing.length;
   async function send() {
     if(busy.current||(!attempt&&!ready))return;
-    const {recipient,phone,address,shipping,expectedAt}=form;
-    const body=attempt??{...cart,customerId:cart.customerId!,requestId:crypto.randomUUID(),recipient,phone,address,
+    const {recipient,phone,address}=to,{shipping,expectedAt}=form;
+    const body=attempt??{...cart,customerId:cart.customerId!,requestId:crypto.randomUUID(),recipient,phone,address,...area,
       shippingVnd:String(BigInt(shipping||'0')),expectedTotalVnd:String(total),
       ...(payments.length&&{payments,confirmedReceived:true as const}),...(expectedAt&&{expectedAt:expectedAt+':00+07:00'}),confirmed:true as const};
     busy.current=true;wait(true);show('');retry(body);lock(true);
@@ -68,7 +75,7 @@ export function DeliveryOrder({cart,goods,deposit=0n,validPricing=true,locked,lo
         show(r.error?.detail??'Chưa rõ kết quả. Hãy kiểm tra lại cùng yêu cầu.');
         return;
       }
-      retry(undefined);lock(false);confirm(false);edit({recipient:'',phone:'',address:'',shipping:'0',expectedAt:''});payEnable(false);setCash('');setBank('');setBankId('');setReceived(false);complete(r.data);
+      retry(undefined);lock(false);confirm(false);edit({shipping:'0',expectedAt:''});receiver.clear();payEnable(false);setCash('');setBank('');setBankId('');setReceived(false);complete(r.data);
       await Promise.all([cache.invalidateQueries({queryKey:['shipments']}),cache.invalidateQueries({queryKey:['cashbook']}),cache.invalidateQueries({queryKey:['customer-debt']})]);
     }catch{show('Chưa rõ kết quả. Hãy kiểm tra lại cùng yêu cầu.');}
     finally{busy.current=false;wait(false);}
@@ -76,9 +83,15 @@ export function DeliveryOrder({cart,goods,deposit=0n,validPricing=true,locked,lo
   const fields=[['recipient','Người nhận',120],['phone','Điện thoại nhận',16],['address','Địa chỉ giao',400],['shipping','Phí giao hàng',undefined]] as const;
   return <section className="work-form delivery-order" aria-label="Hóa đơn giao hàng"><h2>Bán giao hàng</h2>
     <p className="work-hint">{originShipping?'Đơn web: giữ nguyên người nhận và phí giao.':'Chọn khách cụ thể.'} Khi lập hóa đơn chưa giữ hàng hay xuất kho; chỉ ghi khoản tiền đã thực nhận.</p>
+    {receiver.loading&&<p role="status" className="work-hint">Đang tải địa chỉ đã lưu…</p>}
+    {receiver.error&&<p role="alert">{receiver.error.message} Bạn vẫn nhập tay được. <button type="button" className="text-link" disabled={locked} onClick={receiver.retry}>Thử lại</button></p>}
+    {receiver.options.length>0&&<label className="field delivery-saved">Địa chỉ đã lưu<select value={receiver.chosenId} disabled={locked||receiver.loading} onChange={e=>{receiver.choose(e.target.value);clearConsent();}}>
+      <option value="">Chọn địa chỉ hoặc nhập tay</option>{receiver.options.map(a=><option key={a.id} value={a.id}>{a.label}{a.isDefault?' (Mặc định)':''} · {a.recipient} · {a.addressLine}</option>)}</select></label>}
     <div className="work-fields">{fields.map(([key,label,max])=><label key={key} className={key==='address'?'field work-wide':'field'}>{label}
       {key==='shipping'?<MoneyInput disabled={locked||!!originShipping} value={form.shipping} onValueChange={v=>{edit({...form,shipping:v});clearConsent();}}/>
-      :<input disabled={locked||!!originShipping} value={form[key]} maxLength={max} inputMode={key==='phone'?'tel':undefined} onChange={e=>{edit({...form,[key]:e.target.value});clearConsent();}}/>}</label>)}<label className="field">Dự kiến giao<input type="datetime-local" aria-label="Dự kiến giao (giờ Việt Nam)" disabled={locked}
+      :<input disabled={locked||!!originShipping||receiver.loading} value={to[key]} inputMode={key==='phone'?'tel':undefined} aria-invalid={key!=='phone'&&tooLong(key,max)||undefined} aria-describedby={key!=='phone'&&tooLong(key,max)?longId+key:undefined} maxLength={key==='phone'||!tooLong(key,max)?max:undefined}
+        onChange={e=>{receiver.type(key,e.target.value);clearConsent();}}/>}
+      {key!=='shipping'&&key!=='phone'&&tooLong(key,max)&&<small className="field-error" id={longId+key}>Dài {to[key].trim().length}/{max} ký tự, hãy rút gọn.</small>}</label>)}<label className="field">Dự kiến giao<input type="datetime-local" aria-label="Dự kiến giao (giờ Việt Nam)" disabled={locked}
         value={form.expectedAt} onChange={e=>{edit({...form,expectedAt:e.target.value});clearConsent();}}/></label></div>
     {canCollect&&<label className="work-choice"><input type="checkbox" disabled={locked} checked={paymentEnabled} onChange={e=>{payEnable(e.target.checked);clearConsent();}}/> Đã nhận tiền trước khi giao</label>}
     {paymentEnabled&&<fieldset className="delivery-paid" disabled={locked}><legend>Tiền đã thực nhận</legend>
