@@ -8,6 +8,8 @@ for(const width of [390,768,1440])test('168.3 group lookup, recent counts, provi
   let admin=true;
   const searches:URLSearchParams[]=[];
   await page.route('**/health/ready',route=>route.fulfill({json:{status:'ok'}}));
+  await page.route('**/api/v1/stocktake-list-columns',route=>route.fulfill({json:{columns:['code','status']}}));
+  await page.route('**/api/v1/stocktake-favorites',route=>route.fulfill({json:{ids:[]}}));
   await page.route('**/api/v1/session',route=>route.fulfill({json:{enabledModules:['goods','stocktake'],id:admin?id:child,role:admin?'ADMIN':'STAFF',displayName:'Mẫu',permissions:admin?[]:['stocktake.view','stocktake.create']}}));
   await page.route('**/api/v1/stocktakes?*',route=>route.fulfill({json:{items:[],total:0,page:1,pageSize:10,hasMore:false,people:{creators:[]},categories:[{id:parent,name:'Nhóm gốc',parentId:null},{id:child,name:'Nhóm con',parentId:parent}]}}));
   await page.route('**/api/v1/stocktake-products?*',route=>{
@@ -32,7 +34,7 @@ for(const width of [390,768,1440])test('168.3 group lookup, recent counts, provi
     await expect(recent.getByText(/ST168-01.*12/u)).toBeVisible();
     await recent.locator('summary').click();await expect(recent.getByText(/ST168-01.*12/u)).toBeHidden();
     await recent.locator('summary').click();await expect(recent.getByText(/ST168-01.*12/u)).toBeVisible();
-    if(admin)await expect(page.getByText('Giá trị lệch tạm tính',{exact:true})).toBeVisible();
+    if(admin)await expect(page.locator('dl.work-totals div').filter({has:page.getByText('Giá trị lệch tạm tính',{exact:true})}).locator('dd')).toContainText('200.001');
     else await expect(page.getByText('Giá trị lệch tạm tính',{exact:true})).toHaveCount(0);
     await page.getByRole('button',{name:'Tìm SKU',exact:true}).click();
     await results.getByRole('button',{name:/ST168-02/u}).click();
