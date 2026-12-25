@@ -768,6 +768,8 @@ export interface paths {
                 query?: {
                     from?: string;
                     to?: string;
+                    /** @description Nhóm lịch sử, bỏ trống để xem tất cả. SALE: hóa đơn POS/giao và hủy hóa đơn giao; PAYMENT: thanh toán, cọc phân bổ/giải phóng, thu nợ/đảo, trả trước/hoàn trả trước và COD; RETURN: trả hàng và hoàn tiền hàng; ADJUSTMENT: số dư đầu kỳ, điều chỉnh và chuyển nợ sang hãng. Chỉ lọc dòng lịch sử; số dư lũy kế và các tổng tính trên toàn sổ. */
+                    kind?: "SALE" | "PAYMENT" | "RETURN" | "ADJUSTMENT";
                 };
                 header?: never;
                 path: {
