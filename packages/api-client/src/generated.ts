@@ -18519,6 +18519,11 @@ export interface operations {
                     customerId?: string;
                     /** Format: uuid */
                     priceListId?: string;
+                    /**
+                     * @description Chỉ áp dụng bảng giá riêng được chọn. Từ chối nếu đơn vị không có giá riêng; không dùng giá chung thay thế.
+                     * @enum {boolean}
+                     */
+                    requireListPrice?: true;
                     recipient: string;
                     phone: string;
                     address: string;
@@ -18882,6 +18887,11 @@ export interface operations {
                     customerId?: string;
                     /** Format: uuid */
                     priceListId?: string;
+                    /**
+                     * @description Chỉ áp dụng bảng giá riêng được chọn. Từ chối nếu đơn vị không có giá riêng; không dùng giá chung thay thế.
+                     * @enum {boolean}
+                     */
+                    requireListPrice?: true;
                     expectedTotalVnd: string;
                     cashTenderVnd: string;
                     bankVnd: string;
@@ -18986,6 +18996,8 @@ export interface operations {
             query: {
                 warehouseId: string;
                 priceListId?: string;
+                /** @description Yêu cầu giá riêng khi xem trước chuyển bảng giá; thiếu giá trả null thay vì giá chung. */
+                requireListPrice?: "1";
                 q?: string;
                 categoryId?: string[];
                 /** @description Chỉ lấy các SKU này, dùng khi chép hóa đơn cũ sang giỏ mới. */

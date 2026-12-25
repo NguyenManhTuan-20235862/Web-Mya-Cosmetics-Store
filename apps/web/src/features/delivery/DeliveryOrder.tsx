@@ -8,7 +8,7 @@ import './delivery.css';
 
 type Input=paths['/api/v1/delivery-invoices']['post']['requestBody']['content']['application/json'];
 type Result=paths['/api/v1/delivery-invoices']['post']['responses'][200]['content']['application/json'];
-type Cart=Pick<Input,'warehouseId'|'sellerId'|'priceListId'|'lines'|'documentDiscount'|'bookingId'|'expectedBookingVersion'>&{customerId?:string};
+type Cart=Pick<Input,'warehouseId'|'sellerId'|'priceListId'|'requireListPrice'|'lines'|'documentDiscount'|'bookingId'|'expectedBookingVersion'>&{customerId?:string};
 type OriginShipping={warehouseId:string;shippingVnd:string;recipient:string;phone:string;address:string};
 export function DeliveryOrder({cart,goods,deposit=0n,validPricing=true,locked,lock,complete,originShipping,customer,bookingAddress,canReadContact=false,canCollect=true,staff=false}:{cart:Cart;customer?:DeliveryCustomer|undefined;bookingAddress?:BookingAddress|undefined;canReadContact?:boolean;canCollect?:boolean;staff?:boolean;originShipping?:OriginShipping|undefined;goods:bigint;deposit?:bigint;validPricing?:boolean;locked:boolean;lock:(v:boolean)=>void;complete:(r:Result)=>void}) {
   const cache=useQueryClient();

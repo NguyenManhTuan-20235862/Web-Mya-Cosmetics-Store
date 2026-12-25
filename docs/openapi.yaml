@@ -1454,6 +1454,11 @@
                     "type": "string",
                     "format": "uuid"
                   },
+                  "requireListPrice": {
+                    "type": "boolean",
+                    "enum": [true],
+                    "description": "Chỉ áp dụng bảng giá riêng được chọn. Từ chối nếu đơn vị không có giá riêng; không dùng giá chung thay thế."
+                  },
                   "recipient": {
                     "type": "string"
                   },
@@ -2574,6 +2579,11 @@
                     "type": "string",
                     "format": "uuid"
                   },
+                  "requireListPrice": {
+                    "type": "boolean",
+                    "enum": [true],
+                    "description": "Chỉ áp dụng bảng giá riêng được chọn. Từ chối nếu đơn vị không có giá riêng; không dùng giá chung thay thế."
+                  },
                   "expectedTotalVnd": {
                     "type": "string",
                     "pattern": "^(0|[1-9][0-9]{0,17})$"
@@ -2826,6 +2836,12 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          {
+            "name": "requireListPrice",
+            "in": "query",
+            "description": "Yêu cầu giá riêng khi xem trước chuyển bảng giá; thiếu giá trả null thay vì giá chung.",
+            "schema": {"type": "string", "enum": ["1"]}
           },
           {
             "name": "q",

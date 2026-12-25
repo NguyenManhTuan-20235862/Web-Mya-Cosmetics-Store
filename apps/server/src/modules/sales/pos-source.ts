@@ -32,11 +32,11 @@ export const confirmLocalPosInput = z.strictObject({
 export const invoiceLineNote=z.string().trim().min(1).max(500).refine(v=>!/[\p{Cc}\p{Cs}]/u.test(v));
 const checkoutLine=z.strictObject({productId:uuid,unitId:uuid,quantity,expectedFactor:quantity,expectedUnitPriceVnd:amount,discount:salesDiscountInput.optional(),note:invoiceLineNote.optional()});
 export const posCheckoutInput=z.strictObject({
-  requestId:uuid,warehouseId:uuid,sellerId:uuid.optional(),customerId:uuid.optional(),priceListId:uuid.optional(),expectedTotalVnd:amount,
+  requestId:uuid,warehouseId:uuid,sellerId:uuid.optional(),customerId:uuid.optional(),priceListId:uuid.optional(),requireListPrice:z.literal(true).optional(),expectedTotalVnd:amount,
   documentDiscount:salesDiscountInput.optional(),cashTenderVnd:amount,bankVnd:amount,bankAccountId:uuid.optional(),confirmed:z.literal(true),allowReceivable:z.literal(true).optional(),
   lines:z.array(checkoutLine).min(1).max(100)
     .refine(lines=>new Set(lines.map(l=>l.productId+'/'+l.unitId)).size===lines.length),
-});
+}).refine(input=>!input.requireListPrice||!!input.priceListId);
 type Checkout=z.infer<typeof posCheckoutInput>;
 export const confirmLocalReturnInput = z.strictObject({
   requestId: uuid, invoiceId: uuid, refundedCashVnd: amount, reason: z.string().trim().min(1).max(1000),
@@ -108,7 +108,7 @@ type PosItem = {
 
 export async function priceAndLock(
   trx: Transaction<Schema>, lines: (SaleInput['lines'][number] | BookingLine | Checkout['lines'][number])[], warehouseId: string,
-  priceListId?:string,
+  priceListId?:string,requireListPrice=false,
 ): Promise<PosItem[]> {
   const warehouse = await trx.selectFrom('warehouses').select('id').where('id', '=', warehouseId)
     .where('active', '=', true).forShare().executeTakeFirst();
@@ -143,6 +143,7 @@ export async function priceAndLock(
     }
     if (snapshot && unit.factor !== snapshot.factor) throw invalid();
     // Linked sales honor the saved price; standalone conversion units require explicit prices.
+    if(requireListPrice&&!special.has(line.productId+'/'+line.unitId))throw new Problem(409,'POS_PRICE_MISSING','Hàng '+product.sku+' chưa có giá tại bảng giá đã chọn.');
     const price = snapshot?.unitPriceVnd ?? special.get(line.productId+'/'+line.unitId) ?? (isBase ? product.sale_price_vnd : unit.sale_price_vnd);
     if (price === null) throw new Problem(409, 'POS_PRICE_MISSING', 'Chưa có giá bán cho đơn vị đã chọn.');
     if('expectedUnitPriceVnd' in line && line.expectedUnitPriceVnd!==price) throw stale();
@@ -258,7 +259,7 @@ export async function checkoutPos(db:Kysely<Schema>,actorId:string,input:Checkou
   const discounted=!!input.documentDiscount||input.lines.some(line=>line.discount);
   const ordered=discounted?input.lines:[...input.lines].sort((a,b)=>(a.productId+'/'+a.unitId).localeCompare(b.productId+'/'+b.unitId));
   const digest=hash(['checkout',input.warehouseId,input.customerId??null,input.priceListId??null,
-    input.expectedTotalVnd,input.cashTenderVnd,input.bankVnd,input.bankAccountId??null,input.allowReceivable??null,ordered,...(discounted?[input.documentDiscount??null]:[]),...(input.sellerId?[input.sellerId]:[])]);
+    input.expectedTotalVnd,input.cashTenderVnd,input.bankVnd,input.bankAccountId??null,input.allowReceivable??null,ordered,...(discounted?[input.documentDiscount??null]:[]),...(input.sellerId?[input.sellerId]:[]),...(input.requireListPrice?[{requireListPrice:true}]:[])]);
   return withStockTransaction(db,async trx=>{
     await lockRequest(trx,'sale',actorId,input.requestId);
     const {rows:[existing]}=await sql<Document&{changeVnd:string|null}>`
@@ -274,7 +275,7 @@ export async function checkoutPos(db:Kysely<Schema>,actorId:string,input:Checkou
     const seller=await resolveSeller(trx,actorId,input.sellerId);
     const customer=input.customerId?await lockActiveCustomer(trx,input.customerId,false):null;
     const list=input.priceListId?await currentPriceList(trx,input.priceListId,true):null;
-    const lines=await priceAndLock(trx,ordered,input.warehouseId,list?.id);
+    const lines=await priceAndLock(trx,ordered,input.warehouseId,list?.id,input.requireListPrice);
     const pricing=priceSalesDocument(lines.map((l,index)=>({lineId:l.lineId,unitPriceVnd:l.unitPriceVnd,quantity:l.quantity,discount:ordered[index]!.discount})),input.documentDiscount);
     const total=BigInt(pricing.payableVnd);
     exactCash(total,input.expectedTotalVnd);

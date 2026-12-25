@@ -192,3 +192,12 @@ p.pos-result, .pos-result[data-tone="due"] > p:first-child { display: flex; just
   .pos-submit { position: static; }
 }
 .pos-item-stock > span { white-space: nowrap; }
+
+/* Giữ vùng so sánh gọn trên điện thoại, không cần vuốt ngang. */
+.pos-price-compare { width: min(100% - 2rem, 44rem); }
+.pos-price-rows { display: grid; gap: var(--mya-space-2); max-block-size: min(45dvh, 24rem); overflow-y: auto; padding: var(--mya-space-1); }
+.pos-price-row { padding: var(--mya-space-3); border: 1px solid var(--mya-color-border); border-radius: var(--mya-radius-control); overflow-wrap: anywhere; }
+.pos-price-row dl, .pos-price-totals { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: var(--mya-space-2); margin-block: var(--mya-space-2); }
+.pos-price-row dt,.pos-price-totals dt { font-size: .8125rem; color: var(--mya-color-text-muted); }
+.pos-price-row dd,.pos-price-totals dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
+.pos-price-totals { font-size: 1.125rem; }

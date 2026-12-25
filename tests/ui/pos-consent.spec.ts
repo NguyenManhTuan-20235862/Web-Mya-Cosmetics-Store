@@ -50,10 +50,9 @@ test('POS yêu cầu xác nhận lại tiền và nợ khi thay đổi giao dị
     await expect(confirm).not.toBeChecked();
   }
   await approve();
-  page.once('dialog',dialog=>dialog.accept());
   await page.getByLabel('Bảng giá').selectOption('list');
-  await page.getByLabel('Hàng hóa (F3)').focus();
-  await page.getByRole('button',{name:/^M1/}).click();
+  await page.getByRole('button',{name:'Xác nhận đổi bảng giá'}).click();
+  await expect(page.getByLabel('Số lượng')).toHaveValue('2');
   await expect(credit).not.toBeChecked();
   await expect(confirm).not.toBeChecked();
   await expect(submit).toBeDisabled();
@@ -95,7 +94,7 @@ test('Giao hàng yêu cầu xác nhận lại sau mỗi lần đổi giỏ hoặ
   for(const change of [
     ()=>pick('KH2'),()=>pick('KH1'),()=>page.getByLabel('Số lượng').fill('2'),
     ()=>item.click(),()=>page.getByRole('button',{name:'Bỏ dòng M1'}).click(),
-    ()=>page.getByLabel('Bảng giá').selectOption('list'),()=>page.getByRole('combobox',{name:'Kho',exact:true}).selectOption('wh2'),
+    async()=>{await page.getByLabel('Bảng giá').selectOption('list');await page.getByRole('button',{name:'Xác nhận đổi bảng giá'}).click();},()=>page.getByRole('combobox',{name:'Kho',exact:true}).selectOption('wh2'),
   ]) {
     await consent.check();
     await expect(submit).toBeEnabled();
@@ -273,4 +272,73 @@ test('F3 và F4 chọn đúng ô của giỏ đang mở, kể cả khi con trỏ
       await expect(cart(n).getByLabel(label)).toBeFocused();
     }
   }
+});
+
+test('169.2 compares paginated exact units, rejects missing price, cancels safely and renews consent at three widths',async({page})=>{
+  let missing=true,strictPages:number[]=[];
+  const original={productId:'p',unitId:'u',sku:'M1',name:'Son',unitName:'hộp',factor:2,onHand:12,unitPriceVnd:'10000',bookedQuantity:'3',primaryImageId:null};
+  await openCart(page);
+  await page.route('**/api/v1/sellers',route=>route.fulfill({json:[{id:'seller1',name:'Người bán mẫu',active:true}]}));
+  // Refresh the initial seller query after adding the fixture route.
+  await page.reload();
+  await page.getByLabel('Hàng hóa (F3)').fill('Son');await page.getByRole('button',{name:/^M1/}).click();
+  await page.getByLabel('Khách hàng (F4)').fill('KH1');await page.getByRole('button',{name:/^KH1/}).click();
+  await page.getByLabel('Người bán',{exact:true}).selectOption('seller1');
+  await page.route('**/api/v1/pos/items*',route=>{
+    const query=new URL(route.request().url()).searchParams,number=Number(query.get('page')??'1');
+    if(query.get('requireListPrice')==='1'&&query.has('productId')){
+      strictPages.push(number);
+      // All first-page units differ from the chosen unit. Only page 2 matches.
+      return route.fulfill({json:{page:number,pageSize:100,total:101,items:number===1?
+        Array.from({length:100},(_,i)=>({...original,unitId:'other'+i,unitPriceVnd:'3000'})):
+        [{...original,unitPriceVnd:missing?null:'4000'}]}});
+    }
+    return route.fulfill({json:{items:[{...original,unitPriceVnd:query.get('priceListId')?'4000':'10000'}],total:1,page:number,pageSize:30}});
+  });
+  await page.getByLabel('Số lượng').fill('2');
+  await page.getByRole('button',{name:'Ghi chú, giảm giá M1'}).click();
+  await page.getByLabel('Ghi chú dòng M1').fill('Giữ dòng này');
+  await page.getByLabel('Giảm giá dòng M1 - giá trị').fill('15000');
+  await page.getByLabel('Giảm giá toàn phiếu - loại').selectOption('PERCENT');
+  await page.getByLabel('Giảm giá toàn phiếu - giá trị').fill('10');
+  await page.getByLabel('Tiền mặt khách đưa').fill('10000');
+  await page.getByLabel(/Xác nhận khoản/).check();
+  await expect(page.locator('.pos-due')).toContainText('4.500');
+  for(const width of [390,768,1440]){
+    await page.setViewportSize({width,height:900});
+    await page.getByLabel('Bảng giá').selectOption('list');
+    const dialog=page.getByRole('dialog',{name:'So sánh bảng giá'});
+    await expect(dialog.getByRole('alert')).toContainText('Chưa có giá tại bảng giá mới');
+    await expect(dialog.getByRole('button',{name:'Xác nhận đổi bảng giá'})).toBeDisabled();
+    await dialog.getByRole('button',{name:'Hủy',exact:true}).click();
+    await expect(page.getByLabel('Bảng giá')).toHaveValue('');
+    await expect(page.getByLabel('Số lượng')).toHaveValue('2');
+    await expect(page.locator('.pos-due')).toContainText('4.500');
+  }
+  missing=false;
+  await page.getByLabel('Bảng giá').selectOption('list');
+  const dialog=page.getByRole('dialog',{name:'So sánh bảng giá'});
+  await expect(dialog.getByText('Bỏ giảm giá theo số tiền vì vượt thành tiền mới.')).toBeVisible();
+  await expect(dialog.getByText('7.200',{exact:false})).toBeVisible();
+  expect(strictPages).toContain(2);
+  await dialog.getByRole('button',{name:'Xác nhận đổi bảng giá'}).click();
+  await expect(page.getByLabel('Bảng giá')).toHaveValue('list');
+  await expect(page.getByLabel('Số lượng')).toHaveValue('2');
+  await expect(page.getByLabel('Ghi chú dòng M1')).toHaveValue('Giữ dòng này');
+  await expect(page.getByLabel('Giảm giá dòng M1 - giá trị')).toHaveValue('0');
+  await expect(page.getByLabel('Giảm giá toàn phiếu - giá trị')).toHaveValue('10');
+  await expect(page.getByLabel('Người bán',{exact:true})).toHaveValue('seller1');
+  await expect(page.getByText(/Khách: KH1 .*An/)).toBeVisible();
+  await expect(page.getByLabel('Tiền mặt khách đưa')).toHaveValue('10.000');
+  await expect(page.getByLabel(/Xác nhận khoản/)).not.toBeChecked();
+  await expect(page.locator('.pos-due')).toContainText('7.200');
+  const writes:unknown[]=[];
+  await page.route('**/api/v1/pos/checkout',route=>{writes.push(route.request().postDataJSON());return route.fulfill({status:409,json:{code:'POS_PRICE_CHANGED',detail:'Giá đã thay đổi'}});});
+  await page.getByLabel(/Xác nhận khoản/).check();
+  await page.getByRole('button',{name:'Ghi nhận hóa đơn'}).click();
+  await expect(page.getByRole('alert').filter({hasText:'Giá đã thay đổi'})).toBeVisible();
+  expect(writes[0]).toMatchObject({requireListPrice:true,priceListId:'list',customerId:'a',sellerId:'seller1',expectedTotalVnd:'7200',
+    lines:[{quantity:2,expectedUnitPriceVnd:'4000',note:'Giữ dòng này'}],documentDiscount:{kind:'PERCENT',value:'10'}});
+  await expect(page.getByLabel('Số lượng')).toHaveValue('2');
+  await expect(page.getByLabel('Ghi chú dòng M1')).toHaveValue('Giữ dòng này');
 });
