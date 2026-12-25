@@ -45,7 +45,7 @@ Fixture đối soát trước và sau 18 thao tác không ghi nghiệp vụ: t�
 | BE-10 Kiểm kho | Đề nghị nghiệm thu phạm vi 166/168.1–3/8, lưu nháp không ghi tồn, cân bằng Admin theo luật cũ; điều chỉnh tự động FT-IC-018 vẫn hoãn. |
 | BE-11 Thẻ kho | Đề nghị nghiệm thu link/CSV/XLSX/permission và tồn đã kiểm; qty=0 do điều chỉnh giá vốn độc lập vẫn hoãn ADR0019. |
 
-Chủ dự án quyết định nghiệm thu; không tự đổi Schedule. Ma trận 544 dòng: **490 Đạt, 26 Thiếu giao diện, 28 Hoãn, 0 Kiểm tay**. PRD-AC-51/52 sửa trạng thái theo chứng cứ 153.3/166; HH riêng 9 Đạt/1 Hoãn. Phần Hoãn DEC-166-001 giữ nguyên (ngoài hai dòng cũ dự báo đã làm). 384 tiêu chí sales không sửa, bốn báo cáo còn lại và các phần 169 ngoài scope.
+Chủ dự án quyết định nghiệm thu; không tự đổi Schedule. Ma trận 544 dòng: **503 Đạt, 13 Thiếu giao diện, 28 Hoãn, 0 Kiểm tay** (sau review). PRD-AC-51/52 sửa trạng thái theo chứng cứ 153.3/166; HH riêng 9 Đạt/1 Hoãn. Phần Hoãn DEC-166-001 giữ nguyên (ngoài hai dòng cũ dự báo đã làm). 384 tiêu chí sales không sửa, bốn báo cáo còn lại và các phần 169 ngoài scope.
 
 ## Kiểm tra tổng hợp
 
