@@ -72,7 +72,7 @@ export function ProductCreateDialog({ catalog, onCreated, canManageUnits, canSee
   const thresholdsChanged = minStock !== String(stockThresholdDefaults.minStock) ||
     maxStock !== String(stockThresholdDefaults.maxStock);
   const dirty = activeCopySource ? copyDirty : Boolean(priceDraft.length || unitDraft.setup || unitDraft.error || salePrice || imageIds?.length || sku || name || barcode || suppliers.length || info.categoryId || info.brandId || info.locationIds.length || info.weight || baseUnitId || thresholdsChanged || isGroup ||
-    variants.attributes.some(attribute => attribute.attributeId || attribute.rawValues) || variants.generated);
+    variants.attributes.some(attribute => attribute.attributeId || attribute.rawValues || attribute.typing) || variants.generated);
   const currentVariants = variants.generated?.source === variants.attributes ? variants.generated : undefined;
   const canSave = imageJobs === 0 && (isGroup || !unitDraft.error) && (catalog.previewFacets || info.categoryId) && (isGroup ? currentVariants?.rows.some(row => !row.excluded) : baseUnitId);
   const cache = useQueryClient();

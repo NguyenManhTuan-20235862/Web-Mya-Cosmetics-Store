@@ -258,10 +258,16 @@ test('creates five variants, receives stock for one SKU and continues adding to 
   await form.getByRole('combobox', { name: 'Nhóm hàng', exact: true }).selectOption(categoryId);
   await form.getByRole('combobox', { name: 'Đơn vị cơ bản', exact: true }).selectOption({ label: unit });
   await form.getByRole('combobox', { name: 'Thuộc tính 1', exact: true }).selectOption({ label: color });
-  await form.getByLabel('Giá trị ' + color).fill('Đỏ\nHồng');
+  for (const value of ['Đỏ', 'Hồng']) {
+    await form.getByLabel('Giá trị ' + color).fill(value);
+    await form.getByLabel('Giá trị ' + color).press('Enter');
+  }
   await form.getByRole('button', { name: 'Thêm thuộc tính' }).click();
   await form.getByRole('combobox', { name: 'Thuộc tính 2', exact: true }).selectOption({ label: size });
-  await form.getByLabel('Giá trị ' + size).fill('30 ml\n50 ml\n100 ml');
+  for (const value of ['30 ml', '50 ml', '100 ml']) {
+    await form.getByLabel('Giá trị ' + size).fill(value);
+    await form.getByLabel('Giá trị ' + size).press('Enter');
+  }
   await form.getByRole('button', { name: 'Sinh bảng biến thể' }).click();
   const rows = ['Đỏ / 30 ml', 'Đỏ / 50 ml', 'Đỏ / 100 ml', 'Hồng / 30 ml', 'Hồng / 50 ml'];
   await form.locator('summary').getByText('Ảnh theo biến thể', { exact: true }).click();
