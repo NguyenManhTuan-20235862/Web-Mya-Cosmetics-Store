@@ -1,5 +1,5 @@
 import { CheckList } from '../../app/CheckList.js';
-import { Fragment, useEffect, useId, useState } from 'react';
+import { Fragment, useEffect, useId, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ListPagination } from '../../app/ListPagination.js';
@@ -102,6 +102,7 @@ function ReturnDetails({ id, sectionId, access, refresh }: { id: string; section
 export function PurchaseReturnDirectory(access: ReturnAccess) {
   const [params, setParams] = useSearchParams();
   const [quick, setQuick] = useState(params.get('q') ?? '');
+  const quickTimer = useRef<number | undefined>(undefined);
   const [filtersOpen, setFiltersOpen] = useState(() => window.matchMedia('(width >= 75rem)').matches);
   const client = useQueryClient();
   const uid = useId();
@@ -149,6 +150,7 @@ export function PurchaseReturnDirectory(access: ReturnAccess) {
   useEffect(() => {
     if (!typing) return;
     const timer = window.setTimeout(() => {
+      quickTimer.current = undefined;
       setSelected(new Set());
       setParams(old => {
         const next = new URLSearchParams(old);
@@ -158,9 +160,15 @@ export function PurchaseReturnDirectory(access: ReturnAccess) {
         return next;
       }, { replace: true });
     }, 240);
-    return () => window.clearTimeout(timer);
+    quickTimer.current = timer;
+    return () => { window.clearTimeout(timer); if (quickTimer.current === timer) quickTimer.current = undefined; };
   }, [quick, typing, setParams]);
   function apply(values: Record<string, string | string[]>, reset = true) {
+    // Submitting advanced search includes the current q; a pending quick-search
+    // timer must not navigate from an older URL and discard those five fields.
+    if (Object.hasOwn(values, 'q') && quickTimer.current !== undefined) {
+      window.clearTimeout(quickTimer.current); quickTimer.current = undefined;
+    }
     if (reset) setSelected(new Set());
     setParams(old => {
       const next = new URLSearchParams(old);

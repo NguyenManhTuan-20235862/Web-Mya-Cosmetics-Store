@@ -180,3 +180,24 @@ test('RET-AC15/30 displays source prices read-only, toggles images and sorts onl
   expect(writes).toHaveLength(1);
   expect(writes[0]).toMatchObject({receiptId:sourceId,lines:[{receiptLineId:lineId,quantity:2,note:''},{receiptLineId:second.id,quantity:1,note:''}]});
 });
+
+// RET-AC06: submit an advanced search while the quick-field navigation is pending.
+test('RET-AC06 preserves all six search fields when submitting during quick search', async ({page}) => {
+  await mock(page);
+  await page.goto(home);
+  await expect(page.getByRole('button',{name:'THN000123',exact:true})).toBeVisible();
+  await page.clock.install();
+  await page.getByRole('button',{name:'Tìm nâng cao',exact:true}).click();
+  const fields = {source:'PN000456',product:'H-456',supplier:'NCC Thử',note:'Nháp thử',lineNote:'Dòng thử'};
+  for (const [name,value] of Object.entries(fields)) await page.locator('input[name="'+name+'"]').fill(value);
+  await page.getByRole('searchbox',{name:'Tìm theo mã phiếu trả'}).fill('THN000123');
+  const matches = (url:URL) => url.searchParams.get('q') === 'THN000123' &&
+    Object.entries(fields).every(([key,value])=>url.searchParams.get(key)===value);
+  const request = page.waitForRequest(req=>req.url().includes('/api/v1/purchase-returns?') && matches(new URL(req.url())));
+  await page.getByRole('button',{name:'Tìm kiếm',exact:true}).click();
+  await request;
+  await page.clock.runFor(300);
+  await expect(page).toHaveURL(matches);
+  await page.getByRole('button',{name:'Tìm nâng cao',exact:true}).click();
+  for(const [name,value] of Object.entries(fields)) await expect(page.locator('input[name="'+name+'"]')).toHaveValue(value);
+});
