@@ -28,7 +28,7 @@ export class PrintDocumentsController {
   private async authorizeSource(actor:Actor,kind:PrintKind,sourceId:string) {
     if(actor.role==='ADMIN')return;
     if(kind==='DELIVERY_INVOICE'||kind==='SHIPMENT'){
-      requirePermissions(actor,'shipment.view');
+      requirePermissions(actor,'shipment.view','customer.sensitive.view');
       return assertShipment(this.db,sourceId,actor,kind==='DELIVERY_INVOICE');
     }
     if(kind==='SALES_RETURN'||kind==='DELIVERY_SALES_RETURN'){

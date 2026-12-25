@@ -219,3 +219,31 @@ it('leaves the receivable total unknown when one delivery cannot be reconciled, 
   }finally{await tamper(1);}
   expect(await read('/invoices?receivableTotal=true')).toMatchObject({totals:{receivableVnd:'12000'}});
 });
+
+it('giữ nguyên trang, dòng tổng và còn phải thu khi từ khóa khớp hơn 1.000 hóa đơn',async()=>{
+  // Vượt ngưỡng 1.000 để đi vào nhánh tìm rộng, so với danh sách không lọc hàng.
+  const copies=1100;
+  await db.transaction().execute(async trx=>{
+    await sql`set local session_replication_role=replica`.execute(trx);
+    await sql`create temp table broad_copy on commit drop as select gen_random_uuid() id,n from generate_series(1,${copies}::int) n`.execute(trx);
+    const copy=async(table:string,from:ReturnType<typeof sql>)=>{
+      const {rows}=await sql<{name:string}>`select attname as name from pg_attribute where attrelid=${table}::regclass and attnum>0 and not attisdropped and attgenerated=''`.execute(trx);
+      const columns=rows.map(r=>r.name);
+      await sql`insert into ${sql.table(table)}(${sql.join(columns.map(c=>sql.ref(c)))}) select ${sql.join(columns.map(c=>sql.ref('x.'+c)))} from (${from}) s cross join lateral jsonb_populate_record(null::${sql.table(table)},s.data) x`.execute(trx);
+    };
+    await copy('sales_pos_invoices',sql`select to_jsonb(i)||jsonb_build_object('id',c.id,'code','RONG'||c.n,'request_id',gen_random_uuid(),'completed_at',i.completed_at-c.n*interval '1 second') data
+      from sales_pos_invoices i cross join broad_copy c where i.id=${first.id}`);
+    await copy('sales_pos_invoice_lines',sql`select to_jsonb(l)||jsonb_build_object('id',gen_random_uuid(),'invoice_id',c.id) data
+      from sales_pos_invoice_lines l cross join broad_copy c where l.invoice_id=${first.id}`);
+    await copy('sales_pos_receivables',sql`select to_jsonb(i)||jsonb_build_object('invoice_id',i.id,'amount_vnd',700,'posted_at',i.completed_at) data
+      from sales_pos_invoices i where i.code like 'RONG%'`);
+  });
+  const product=encodeURIComponent('son do %');
+  for(const page of [1,2,56]){
+    const all=await read('/invoices?pageSize=20&receivableTotal=true&page='+page);
+    expect(all.total).toBeGreaterThan(copies);
+    expect(await read('/invoices?pageSize=20&receivableTotal=true&page='+page+'&product='+product)).toEqual(all);
+  }
+  expect((await read('/invoices?receivableTotal=true&sourceKind=POS&product='+product)).totals.receivableVnd).toBe(String(copies*700));
+  expect((await read('/invoices?product='+product)).totals).not.toHaveProperty('receivableVnd');
+});

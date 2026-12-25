@@ -40,7 +40,8 @@ export class DeliveryController {
     if(!this.localBookingPos) throw new Problem(404,'DELIVERY_DISABLED','Chưa bật module bán hàng.');
     if(writes) this.auth.checkOrigin(req);
     const actor=await this.auth.require(req);
-    requirePermissions(actor,'invoice.view','shipment.view',permission);
+    // Vận đơn luôn có điện thoại, địa chỉ người nhận nên cần cả quyền xem thông tin liên hệ.
+    requirePermissions(actor,'invoice.view','shipment.view','customer.sensitive.view',permission);
     return actor;
   }
 
@@ -67,7 +68,7 @@ export class DeliveryController {
   @Post('api/v1/delivery-invoices') @HttpCode(200) @Header('Cache-Control','no-store')
   async newDeliveryInvoice(@Req() req:FastifyRequest,@Body() body:unknown) {
     const actor=await this.deliveryAccess(req,'shipment.create',true);
-    requirePermissions(actor,'invoice.create','customer.sensitive.view');
+    requirePermissions(actor,'invoice.create');
     const input=parse(deliveryInput,body);
     if(actor.role!=='ADMIN'){
       if([input.documentDiscount,...input.lines.map(l=>l.discount)].some(d=>d&&d.value!=='0'))throw forbidden();

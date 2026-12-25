@@ -25,10 +25,11 @@ type Status = 'DRAFT' | 'OPEN' | 'CANCELLED' | 'COMPLETED';
 type Booking = { id: string; code: string; status: Status };
 type BookingLine = { productId: string; sku: string; name: string; unitId: string; unit: string;
   quantity: number; quantityBase: number; unitPriceVnd: string;netVnd:string };
-type ListRecord = Booking & { sellerId:string|null;sellerName:string|null; createdAt: Date; note: string; originOrderCode: string | null; creator: string; creatorId:string; starred:boolean; totalVnd:string; paidVnd?:string; paymentMethods?:string[]; version: number; canEdit: boolean; canOpen: boolean; canCancel: boolean; canConvert: boolean;canConvertDelivery:boolean; hasDeposit: boolean; lines: BookingLine[] };
+type ListRecord = Booking & { sellerId:string|null;sellerName:string|null; createdAt: Date; note: string; originOrderCode: string | null; creator: string; creatorId:string; starred:boolean; totalVnd:string; paidVnd?:string; paymentMethods?:string[]; version: number; canEdit: boolean; canOpen: boolean; canCancel: boolean; canConvert: boolean;canConvertDelivery:boolean; hasDeposit: boolean; availableDepositVnd?:string; lines: BookingLine[] };
 
 export async function listBookings(db: Kysely<Schema>, actorId: string, canViewOthers: boolean,
-  capabilities: CustomerAccess & BookingAccess & { canOpen: boolean; canCancel: boolean; canCancelOthers: boolean; canConvert?: boolean; canEdit?: boolean; canEditOthers?: boolean } = { canOpen: false, canCancel: false, canCancelOthers: false, canConvert: false }, query?: BookingSearch) {
+  capabilities: CustomerAccess & BookingAccess & { canOpen: boolean; canCancel: boolean; canCancelOthers: boolean; canConvert?: boolean; canConvertDelivery?: boolean; canEdit?: boolean; canEditOthers?: boolean } = { canOpen: false, canCancel: false, canCancelOthers: false, canConvert: false }, query?: BookingSearch) {
+  const canConvertDelivery = capabilities.canConvertDelivery ?? capabilities.canConvert ?? false;
   const limit = query ? query.pageSize + 1 : 100;
   const offset = query ? (query.page - 1) * query.pageSize : 0;
   const where=bookingPredicate(actorId,canViewOthers,capabilities,query);
@@ -51,6 +52,10 @@ export async function listBookings(db: Kysely<Schema>, actorId: string, canViewO
         where e.booking_id=b.id and e.entry_kind in ('DEPOSIT','DEPOSIT_REFUND')) as "paidVnd",
         array(select distinct a.kind from cashbook_cash_entries e join cashbook_cash_accounts a on a.id=e.account_id
           where e.booking_id=b.id and e.entry_kind='DEPOSIT' and e.amount_vnd>0 order by a.kind) as "paymentMethods",`:sql``}
+      ${canConvertDelivery?sql`(select coalesce(sum(d.amount_vnd+coalesce((select sum(r.amount_vnd) from cashbook_cash_entries r where r.refunds_id=d.id),0)
+        -coalesce((select a.amount_vnd from cashbook_deposit_allocations a where a.receipt_id=d.id),0)
+        -coalesce((select a.amount_vnd from cashbook_delivery_deposit_allocations a where a.receipt_id=d.id and a.released_at is null),0)),0)::text
+        from cashbook_cash_entries d where d.booking_id=b.id and d.entry_kind='DEPOSIT') as "availableDepositVnd",`:sql``}
       b.customer_id is not null as identified,b.customer,b.origin_shipping as "originShipping", coalesce(b.pricing_snapshot->'documentDiscount','{"kind":"AMOUNT","value":"0"}'::jsonb) as "documentDiscount",
       exists(select 1 from cashbook_cash_entries d where d.booking_id=b.id and d.entry_kind='DEPOSIT'
         and d.amount_vnd+coalesce((select sum(r.amount_vnd) from cashbook_cash_entries r where r.refunds_id=d.id),0)
@@ -64,7 +69,7 @@ export async function listBookings(db: Kysely<Schema>, actorId: string, canViewO
       (${capabilities.canCancel} and b.status in ('DRAFT','OPEN') and (b.created_by=${actorId} or ${capabilities.canCancelOthers})) as "canCancel",
       (${capabilities.canConvert ?? false} and b.status='OPEN' and b.origin_order_code is null
         and (b.customer_id is null or (b.customer is not null and not b.shipping))) as "canConvert",
-      (${capabilities.canConvert ?? false} and b.status='OPEN' and ((b.origin_order_code is null and b.customer_id is not null and b.customer is not null) or (b.origin_order_code is not null and b.origin_shipping is not null and (b.customer_id is null or b.customer is not null)))) as "canConvertDelivery",
+      (${canConvertDelivery} and b.status='OPEN' and ((b.origin_order_code is null and b.customer_id is not null and b.customer is not null) or (b.origin_order_code is not null and b.origin_shipping is not null and (b.customer_id is null or b.customer is not null)))) as "canConvertDelivery",
       jsonb_agg(jsonb_build_object('productId', l.product_id, 'sku', l.sku_snapshot,
         'name', l.name_snapshot, 'unitId', l.unit_id, 'unit', l.unit_snapshot, 'quantity', l.quantity,
         'quantityBase', l.quantity_base, 'unitPriceVnd', l.unit_price_vnd::text,'netVnd',coalesce(l.net_vnd,l.quantity::numeric*l.unit_price_vnd)::text, 'discount',coalesce((select x->'discount' from jsonb_array_elements(b.pricing_snapshot->'lines') x where x->>'lineId'=l.product_id::text),'{"kind":"AMOUNT","value":"0"}'::jsonb)) order by l.position) as lines

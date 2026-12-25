@@ -12561,7 +12561,13 @@
             }
           },
           "canConvertDelivery": {
-            "type": "boolean"
+            "type": "boolean",
+            "description": "Admin, hoặc Staff có shipment.create cùng các quyền phụ thuộc."
+          },
+          "availableDepositVnd": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]{0,17})$",
+            "description": "Tổng cọc còn trừ được. Chỉ có khi người xem được lập đơn giao từ phiếu đặt; không kèm quỹ hoặc phiếu thu."
           },
           "sellerId": {
             "type": "string",

@@ -648,6 +648,10 @@ it('165.1 staff granted delivery/return scope and admin-only financial actions, 
   expect((await call('POST','/delivery-invoices',order(1,0),staff)).statusCode).toBe(403);
   await grant(grants);
   await expect(db.transaction().execute(trx=>removeDeliveryRights(trx))).rejects.toThrow('Revoke delivery/return permissions explicitly before rollback');
+  // Vận đơn có điện thoại, địa chỉ: không lưu được quyền xem vận đơn khi thiếu quyền xem liên hệ.
+  const current=await get('/users/'+staffId+'/permissions');
+  expect((await app.inject({method:'PUT',url:'/api/v1/users/'+staffId+'/permissions',headers:{cookie:admin,origin},
+    payload:{version:current.version,permissions:grants.filter(x=>x!=='customer.sensitive.view')}})).statusCode).toBe(422);
   const other=await create(1,0);
   expect((await call('GET','/shipments/'+other.id,undefined,staff)).statusCode).toBe(404);
   expect((await call('GET','/invoices/'+other.invoiceId,undefined,staff)).statusCode).toBe(404);
@@ -722,13 +726,35 @@ it('165.1 staff granted delivery/return scope and admin-only financial actions, 
   expect((await call('GET','/shipments/'+other.id,undefined,staff)).statusCode).toBe(404);
   await grant([...grants,'shipment.view.others']);
   expect((await call('GET','/shipments/'+other.id,undefined,staff)).statusCode).toBe(200);
+  // Hóa đơn giao: Staff không thấy tiền đã thu, còn phải thu ở dòng, tổng, chi tiết và tệp xuất.
+  await grant([...grants,'shipment.view.others','invoice.export']);
+  for(const path of ['/invoices?receivableTotal=true','/invoices?receivableTotal=true&sourceKind=DELIVERY']){
+    const seen=(await call('GET',path,undefined,staff)).json();
+    expect(seen.total).toBeGreaterThan(0);expect(seen.totals).toMatchObject({paidVnd:null,receivableVnd:null});
+    for(const item of seen.items)expect(item).toMatchObject({paidVnd:null,receivableVnd:null});
+  }
+  expect((await call('GET','/invoices/'+own.invoiceId,undefined,staff)).json()).toMatchObject({paidVnd:null,receivableVnd:null});
+  const file=await call('POST','/invoices/export',{format:'csv',scope:'filtered',filters:{}},staff);
+  expect(file.statusCode).toBe(200);expect(file.body).toContain(own.invoiceCode);expect(file.body).not.toMatch(/Đã thu|Còn phải thu/u);
   await grant([...grants,'booking.view','invoice.payment.collect']);
   const b=await createBooking(db,staffId,bookingInput.parse({requestId:randomUUID(),customerId:customer,lines:[{productId:product,unitId:unit,quantity:1}],documentDiscount:{kind:'PERCENT',value:'10'}}),{canViewCustomer:true});
   await openBooking(db,staffId,b.id,false,{canViewCustomer:true});
-  const info=await bookingDepositInfo(db,b.id);
+  let info=await bookingDepositInfo(db,b.id);
+  const till=(await sql<{id:string}>`select id from cashbook_cash_accounts where warehouse_id=${warehouse} and kind='CASH' and active`.execute(db)).rows[0]?.id
+    ??(await post('/cashbook/accounts',{requestId:randomUUID(),kind:'CASH',warehouseId:warehouse,name:'Quỹ cọc 165',note:''},201)).id;
+  await receiveBookingDeposit(db,actor,b.id,{requestId:randomUUID(),expectedVersion:info.version,confirmed:true,accountId:till,amountVnd:'7000',note:'Fixture deposit'});
+  info=await bookingDepositInfo(db,b.id);
+  const seenBooking=async()=>(await call('GET','/bookings',undefined,staff)).json().items.find((x:{id:string})=>x.id===b.id);
+  const offered=await seenBooking();
+  expect(offered).toMatchObject({canConvert:false,canConvertDelivery:true,availableDepositVnd:'7000',version:info.version});
+  expect(offered).not.toHaveProperty('paidVnd');
+  expect((await call('GET','/bookings/'+b.id+'/deposits',undefined,staff)).statusCode).toBe(403);
+  await grant([...grants.filter(x=>x!=='shipment.create'),'booking.view']);
+  const hidden=await seenBooking();expect(hidden.canConvertDelivery).toBe(false);expect(hidden).not.toHaveProperty('availableDepositVnd');
+  await grant([...grants,'booking.view','invoice.payment.collect']);
   response=await call('POST','/delivery-invoices',{...order(1,0),bookingId:b.id,expectedBookingVersion:info.version,expectedTotalVnd:'27000'},staff);
   expect(response.statusCode,response.body).toBe(200);
-  expect((await inspect(response.json())).totalVnd).toBe('27000');
+  expect(await inspect(response.json())).toMatchObject({totalVnd:'27000',depositVnd:'7000',codVnd:'20000'});
   // A counter return also uses the unchanged inventory and refund kernel, not a Staff-specific posting path.
   const posBefore=await stock();
   response=await call('POST','/pos/checkout',{requestId:randomUUID(),warehouseId:warehouse,customerId:customer,expectedTotalVnd:'30000',

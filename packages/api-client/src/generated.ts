@@ -14434,7 +14434,10 @@ export interface components {
                 discount?: components["schemas"]["SalesDiscountRule"];
                 netVnd?: string;
             }[];
+            /** @description Admin, hoặc Staff có shipment.create cùng các quyền phụ thuộc. */
             canConvertDelivery?: boolean;
+            /** @description Tổng cọc còn trừ được. Chỉ có khi người xem được lập đơn giao từ phiếu đặt; không kèm quỹ hoặc phiếu thu. */
+            availableDepositVnd?: string;
             /** Format: uuid */
             sellerId: string | null;
             sellerName: string | null;

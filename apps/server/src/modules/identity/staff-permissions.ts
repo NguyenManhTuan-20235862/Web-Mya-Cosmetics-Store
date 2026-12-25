@@ -80,9 +80,9 @@ const counterGroup = { key: 'counter', label: 'Bán hàng tại quầy', permiss
   rule('invoice.print', 'In hóa đơn được phép xem', 'invoice.view'),
 ]};
 const deliveryGroup = { key:'delivery', label:'Giao hàng và trả hàng', permissions:[
-  rule('shipment.view','Xem vận đơn của mình hoặc phụ trách','invoice.view'),
+  rule('shipment.view','Xem vận đơn của mình hoặc phụ trách','invoice.view','customer.sensitive.view'),
   rule('shipment.view.others','Xem vận đơn người khác','shipment.view'),
-  rule('shipment.create','Lập hóa đơn giao hàng','shipment.view','invoice.create','customer.sensitive.view'),
+  rule('shipment.create','Lập hóa đơn giao hàng','shipment.view','invoice.create'),
   rule('shipment.process','Xử lý vận đơn và nhận chuyển hoàn','shipment.view'),
   rule('sales_return.view','Xem phiếu trả của hóa đơn được xem','invoice.view'),
   rule('sales_return.create','Nhận hàng khách trả','sales_return.view'),
