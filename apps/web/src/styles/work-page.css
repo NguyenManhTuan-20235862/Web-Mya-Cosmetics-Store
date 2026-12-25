@@ -101,6 +101,8 @@
 }
 .work-row-button:hover { text-decoration: underline; }
 .work-text { overflow-wrap: break-word; }
+/* Dưới khổ máy tính, bảng cuộn ngang chứ không bóp tên thành mỗi dòng một chữ. */
+@media (width < 75rem) { .work-table > tbody > tr > .work-text { min-inline-size: 12rem; } }
 .work-code { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .work-external {
   flex: none; max-block-size: 50%; overflow: auto; padding: var(--mya-space-3);
@@ -253,6 +255,8 @@
   /* Cột tên dài chiếm trọn hàng để không bẻ thành ba dòng; các cột ngắn dồn lên lấp chỗ. */
   .work-table[data-cards] > tbody > tr { grid-auto-flow: dense; }
   .work-table[data-cards] > tbody > tr > .work-wide { grid-column: 1 / -1; }
+  /* Dòng hàng trong chi tiết phiếu: tên hàng là tiêu đề của thẻ. */
+  .work-table[data-cards] > tbody > tr > .work-line-name { order: -1; font-weight: 600; }
   /* Thẻ có mã chứng từ làm tiêu đề thì trạng thái nằm ngay cạnh mã, bớt một hàng. */
   .work-table[data-cards] > tbody > tr:not(:has(> .work-lead)):has(> .work-code > :is(.work-row-button, .stocktake-code)) > td:has(> :is(.work-badge, .receipt-status, .stocktake-status, .work-aside)) {
     position: absolute; inset-block-start: var(--mya-space-3); inset-inline-end: 5.75rem; display: grid; align-items: center; block-size: var(--mya-size-action-prominent);
