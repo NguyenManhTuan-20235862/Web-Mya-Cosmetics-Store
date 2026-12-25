@@ -5,6 +5,7 @@ import {useQueryClient} from '@tanstack/react-query';
 import {api,type components} from '@mya/api-client';
 import {employeeData} from './EmployeeDirectory.js';
 import {usersSettingsPath} from '../users/UserSettings.js';
+import {usernameRule} from '../users/StaffAction.js';
 
 type Row=components['schemas']['EmployeeDetail'];
 export function EmployeeLogin({row,accountId}:{row:Row;accountId:string}) {
@@ -53,15 +54,18 @@ export function EmployeeLogin({row,accountId}:{row:Row;accountId:string}) {
         <Dialog.Title>{mode==='create'?'Cấp tài khoản Staff':'Đặt lại mật khẩu'}</Dialog.Title>
         <Dialog.Description>{row.displayName} · Nhân viên phải đổi mật khẩu ở lần đăng nhập kế tiếp.</Dialog.Description>
         <form className="work-form employee-form" onSubmit={save}>
-          {mode==='create'&&<label className="field">Tên đăng nhập<input name="username" autoComplete="off" required minLength={3} maxLength={64} disabled={pending||uncertain} /></label>}
-          <label className="field">Mật khẩu tạm<input name="password" type={visible?'text':'password'} required minLength={15} maxLength={128}
+          {mode==='create'&&<label className="field">Tên đăng nhập<input name="username" autoComplete="off" required maxLength={64}
+            pattern="[A-Za-z0-9._\-]{3,64}" title={usernameRule} aria-describedby="employee-username-rule" disabled={pending||uncertain} /></label>}
+          {mode==='create'&&<p className="work-hint" id="employee-username-rule">{usernameRule}.</p>}
+          <label className="field">Mật khẩu tạm<input name="password" aria-describedby="employee-password-rule" type={visible?'text':'password'} required minLength={15} maxLength={128}
             autoComplete="new-password" disabled={pending||uncertain} /></label>
+          <p className="work-hint" id="employee-password-rule">Mật khẩu dài từ 15 đến 128 ký tự.</p>
           <label className="field">Nhập lại mật khẩu<input name="confirmation" type={visible?'text':'password'} required minLength={15} maxLength={128}
             autoComplete="new-password" disabled={pending||uncertain} /></label>
           <div><button className="button secondary" type="button" onClick={()=>setVisible(!visible)}>{visible?'Ẩn':'Hiện'} mật khẩu</button></div>
           {issue&&<p role="alert" className="status-error">{issue}</p>}
-          <div className="employee-form-foot"><button className="button" type="submit" disabled={pending||uncertain}>Xác nhận</button>
-            <Dialog.Close asChild><button className="button secondary" type="button" disabled={pending}>Đóng</button></Dialog.Close></div>
+          <div className="dialog-foot"><Dialog.Close asChild><button className="button secondary" type="button" disabled={pending}>Bỏ qua</button></Dialog.Close>
+            <button className="button" type="submit" disabled={pending||uncertain}>Xác nhận</button></div>
         </form>
       </Dialog.Content></Dialog.Portal>
     </Dialog.Root>}

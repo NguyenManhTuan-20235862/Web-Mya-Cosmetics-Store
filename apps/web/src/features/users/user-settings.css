@@ -18,6 +18,7 @@
 .user-self { display: inline-block; border-radius: var(--mya-radius-badge); padding: var(--mya-space-1) var(--mya-space-2); font-size: 0.75rem; line-height: 1.3333; font-weight: 600; }
 .user-self { margin-inline-start: var(--mya-space-2); color: var(--mya-color-primary); background: var(--mya-color-selected); }
 .user-detail-dialog { display: grid; gap: var(--mya-space-3); max-height: 88dvh; overflow-y: auto; }
+.user-detail-dialog .text-link { justify-self: start; }
 .user-detail-fields { display: grid; gap: var(--mya-space-3); margin: 0; }
 .user-detail-fields > div { display: grid; gap: var(--mya-space-1); border-block-end: 1px solid var(--mya-color-border); padding-block-end: var(--mya-space-2); }
 .user-detail-fields dt { color: var(--mya-color-text-muted); }
@@ -35,7 +36,6 @@
 .staff-permission-option:has(input:disabled) { color: var(--mya-color-text-muted); }
 .staff-permission-option small { display: block; color: var(--mya-color-text-muted); font-size: 0.75rem; line-height: 1.3333; }
 .staff-permissions-dialog { font-size: 0.875rem; line-height: 1.4286; }
-.staff-permissions-dialog form > .actions { position: sticky; inset-block-end: calc(-1 * var(--mya-space-6)); margin-block-end: calc(-1 * var(--mya-space-6)); padding-block: var(--mya-space-3); border-block-start: 1px solid var(--mya-color-border); background: var(--mya-color-surface); }
 .user-table th[scope="row"] a { color: var(--mya-color-primary); font-weight: 600; }
 @media (width >= 48rem) {
   .staff-permissions-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
