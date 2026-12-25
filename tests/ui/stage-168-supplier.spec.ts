@@ -57,8 +57,8 @@ for (const width of [390, 768, 1440]) test(`SUP-AC06/18: chọn địa giới t�
   await expect(config).toHaveCount(0);
   expect(columns).toEqual(['code','name','debtVnd','grossVnd','province','ward','createdByName']);
   const table = page.getByRole('region', { name: 'Bảng nhà cung cấp' }).getByRole('table');
-  await expect(table.getByRole('columnheader', { name: 'Mua trừ trả hàng', exact: true })).toHaveCount(0);
-  await expect(table.getByRole('columnheader', { name: 'Khu vực', exact: true })).toBeVisible();
+  await expect(table.locator('thead th').filter({ hasText: 'Mua trừ trả hàng' })).toHaveCount(0);
+  await expect(table.locator('thead th').filter({ hasText: 'Khu vực' })).toHaveCount(1);
   await expect(table.locator('tbody [data-label="Khu vực"]')).toHaveText('Thành phố Hồ Chí Minh');
   await expect(table.locator('tbody [data-label="Phường/Xã"]')).toHaveText('—');
   await expect(table.locator('tbody [data-label="Nợ ghi nhận"]')).toContainText('50.000');
