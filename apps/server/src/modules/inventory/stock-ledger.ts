@@ -6,6 +6,7 @@ import type { Schema, StockMovementKind } from '../../platform/db.js';
 import { Problem } from '../../platform/problem.js';
 
 import { readPosLedgerSources } from './pos-ledger-source.js';
+import { readShipmentLedgerSources } from './shipment-ledger-source.js';
 
 const stockLedgerLimit = 100;
 const movementLabels = {
@@ -57,6 +58,9 @@ export async function readStockLedger(db: Kysely<Schema>, actor: Access & { id: 
   const pos = posSources && actor.role === 'ADMIN'
     ? await readPosLedgerSources(db, movements.filter(m => m.kind === 'POS_SALE' || m.kind === 'SALES_RETURN').map(m => m.id))
     : new Map<string, never>();
+  const shipments = posSources
+    ? await readShipmentLedgerSources(db, actor, movements.filter(m => m.kind === 'PICKUP' || m.kind === 'DELIVERY_RETURN').map(m => m.id))
+    : new Map<string, never>();
   const returnMovementIds = canReadReceipts && hasPermission(actor, 'purchase.return.view')
     ? movements.filter(movement => movement.kind === 'PURCHASE_RETURN').map(movement => movement.id) : [];
   // Query only when such movements exist; older database fixtures/clients can still read plain receipts.
@@ -75,7 +79,8 @@ export async function readStockLedger(db: Kysely<Schema>, actor: Access & { id: 
     const source = pos.get(movement.id);
     const purchaseReturn = purchasesByMovement.get(movement.id);
     return { ...movement, ...(receipt ? { receipt } : {}), ...(stocktake ? { stocktake } : {}),
-      ...(source ? { pos: source } : {}), ...(purchaseReturn ? { purchaseReturn } : {}) };
+      ...(source ? { pos: source } : {}), ...(purchaseReturn ? { purchaseReturn } : {}),
+      ...(shipments.has(movement.id) ? { shipment: shipments.get(movement.id)! } : {}) };
   });
 }
 
@@ -96,7 +101,7 @@ export async function exportStockLedger(db: Kysely<Schema>, actor: Access & { id
   const headers = ['Thời gian', 'Chứng từ', 'Loại giao dịch', 'Đối tác', 'Thay đổi', 'Trước', 'Sau',
     ...(canSeeCost ? costHeaders : [])];
   const file = await renderTableExport(format, headers, rows.map(row => [
-    row.occurredAt, row.receipt?.code ?? row.stocktake?.code ?? row.pos?.code ?? row.purchaseReturn?.code ?? null, movementLabels[row.kind], row.receipt?.supplier ?? row.purchaseReturn?.supplier ?? null,
+    row.occurredAt, row.receipt?.code ?? row.stocktake?.code ?? row.pos?.code ?? row.purchaseReturn?.code ?? row.shipment?.code ?? null, movementLabels[row.kind], row.receipt?.supplier ?? row.purchaseReturn?.supplier ?? null,
     row.delta, row.before, row.after,
     ...(canSeeCost ? [costCell(row.unitCost, format), costCell(row.avgCostAfter, format)] : []),
   ]), 'Thẻ kho');

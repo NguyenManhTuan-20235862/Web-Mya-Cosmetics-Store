@@ -10770,7 +10770,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Tối đa 100 biến động đã ghi sổ của SKU, mới nhất theo phiên bản số dư rồi ID. Thông tin phiếu nhập, kiểm kho và trả hàng nhập chỉ hiện khi được xem chứng từ nguồn; POS chỉ có trên fixture và chỉ Admin. Giá vốn chỉ trả cho Admin. */
+        /** @description Tối đa 100 biến động đã ghi sổ của SKU, mới nhất theo phiên bản số dư rồi ID. Thông tin phiếu nhập, kiểm kho, trả hàng nhập và vận đơn chỉ hiện khi được xem chứng từ nguồn; POS chỉ có trên fixture và chỉ Admin. Giá vốn chỉ trả cho Admin. */
         get: {
             parameters: {
                 query?: never;
@@ -15512,6 +15512,12 @@ export interface components {
             name: string;
         };
         Movement: {
+            /** @description Vận đơn nguồn của lấy hàng giao hoặc chuyển hoàn; chỉ trả khi người dùng có quyền xem vận đơn và thuộc phạm vi được xem. */
+            shipment?: {
+                /** Format: uuid */
+                id: string;
+                code: string;
+            };
             /** @description Phiếu trả hàng nhập chỉ hiện khi được phép mở chứng từ nguồn. */
             purchaseReturn?: {
                 /** Format: uuid */

@@ -3,6 +3,8 @@ import type {Schema} from '../../platform/db.js';
 import {Problem} from '../../platform/problem.js';
 import {hasPermission,type Access} from './permissions.js';
 export type ScopedActor=Access&{id:string};
+/** The contact-bearing shipment detail and any links to it use the same permission set. */
+export const shipmentReadPermissions=['invoice.view','shipment.view','customer.sensitive.view'] as const;
 export function shipmentOwner(actor:ScopedActor) {
   return hasPermission(actor,'shipment.view.others')?undefined:actor.id;
 }

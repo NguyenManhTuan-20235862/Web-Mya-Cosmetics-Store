@@ -68,7 +68,9 @@ export function LedgerEntries({ canExport=false, canPrint, canSeeReceipts, canSe
                   ? <Link className="text-link" to={'/warehouse/purchase-returns?' + new URLSearchParams({ return: row.purchaseReturn.id })}>{row.purchaseReturn.code}</Link>
                 : row.stocktake
                   ? <Link className="text-link" to={'/inventory/stocktakes?draft=' + encodeURIComponent(row.stocktake.id)}>{row.stocktake.code}</Link>
-                  : row.pos && canSeeCost ? <PosLedgerDialog source={row.pos} /> : '—'}</td>
+                  : row.shipment
+                    ? <Link className="text-link" to={'/orders/shipments?' + new URLSearchParams({q:row.shipment.code,id:row.shipment.id})}>{row.shipment.code}</Link>
+                    : row.pos && canSeeCost ? <PosLedgerDialog source={row.pos} /> : '—'}</td>
               <td>{row.kind ? movementLabels[row.kind] : '—'}</td>
               <td className="product-ledger-partner">{canSeeReceipts ? row.receipt?.supplier ?? row.purchaseReturn?.supplier ?? '—' : '—'}</td>
               <td className="numeric">{delta.format(row.delta)}</td>

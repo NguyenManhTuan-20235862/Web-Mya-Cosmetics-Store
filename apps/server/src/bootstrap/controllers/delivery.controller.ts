@@ -12,7 +12,7 @@ import { Body, Controller, Get, Header, HttpCode, Inject, Param, Patch, Post, Qu
 import type { FastifyRequest,FastifyReply } from 'fastify';
 import { sql,type Kysely } from 'kysely';
 import { z } from 'zod';
-import {assertShipment,shipmentOwner} from '../../modules/identity/sales-document-scope.js';
+import {assertShipment,shipmentOwner,shipmentReadPermissions} from '../../modules/identity/sales-document-scope.js';
 import { forbidden,hasPermission,requirePermissions,requireAdmin } from '../../modules/identity/permissions.js';
 import type { Auth } from '../../modules/identity/session.js';
 import type { Schema } from '../../platform/db.js';
@@ -41,7 +41,7 @@ export class DeliveryController {
     if(writes) this.auth.checkOrigin(req);
     const actor=await this.auth.require(req);
     // Vận đơn luôn có điện thoại, địa chỉ người nhận nên cần cả quyền xem thông tin liên hệ.
-    requirePermissions(actor,'invoice.view','shipment.view','customer.sensitive.view',permission);
+    requirePermissions(actor,...shipmentReadPermissions,permission);
     return actor;
   }
 
