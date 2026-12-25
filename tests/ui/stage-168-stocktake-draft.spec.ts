@@ -3,6 +3,7 @@ const id='10000000-0000-4000-8000-000000000001',parent='10000000-0000-4000-8000-
 const item={id,sku:'ST168-01',name:'Hàng thử',active:true,unitId:id,unit:'Cái',onHand:10,version:1};
 const item2={...item,id:child,sku:'ST168-02',name:'Hàng chưa có vốn',onHand:0,version:0};
 for(const width of [390,768,1440])test('168.3 group lookup, recent counts, provisional valuation and staff redaction at '+width,async({page})=>{
+  test.setTimeout(90000); // Two authenticated UI sessions, multiple search/count operations.
   await page.setViewportSize({width,height:900});
   let admin=true;
   const searches:URLSearchParams[]=[];

@@ -202,6 +202,8 @@ export function StocktakeDirectory({ accountId, canCreate, canExport, canManageG
           <option value="">Tất cả nhóm hàng</option>
           {categoryNames(query.data?.categories ?? []).map(category => <option value={category.id} key={category.id}>{category.label}</option>)}
         </select></label>
+        <label className="work-choice"><input type="checkbox" checked={!!filters.starred}
+          onChange={e=>update({starred:e.target.checked?'1':''})} /> Chỉ phiếu đánh dấu</label>
         {filtered && <button className="button secondary" type="button" onClick={() => {
           setQuick({ from: '', value: '' });
           update({ q: '', status: '', from: '', to: '', creatorId: '', categoryId: '', product: '',starred:'',period:'' });

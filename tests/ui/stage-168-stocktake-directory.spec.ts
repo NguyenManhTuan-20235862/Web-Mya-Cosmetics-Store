@@ -4,6 +4,7 @@ const path='/inventory/stocktakes',one='10000000-0000-4000-8000-000000000001',tw
 const time='2026-12-17T11:00:00.000Z';
 const row=(id:string,code:string)=>({id,code,status:'DRAFT',note:'',creator:'Admin mẫu',creatorId:one,createdAt:time,updatedAt:time,finalizedAt:null,finalizedBy:null,finalizedByName:null,version:1,cancelReason:null,valueVnd:null,lineCount:0,countedCount:0,differenceCount:0,totalActual:null,netDelta:null,totalIncrease:null,totalDecrease:null,increaseValueVnd:null,decreaseValueVnd:null,canEdit:true,canEditNote:true,canUpdateNote:true,canCopy:true,canBalance:true,canCancel:true});
 for(const width of [390,768,1440])test('168.2 stocktake selection, export, navigation, date, star and hidden code at '+width,async({page})=>{
+  test.setTimeout(90000); // Multiple list navigations and a real file download on an isolated Vite server.
   await page.setViewportSize({width,height:900});
   const first=row(one,'KK000001'),second=row(two,'KK000002');
   let stars=[one],columns=['code','status'];
@@ -55,7 +56,13 @@ for(const width of [390,768,1440])test('168.2 stocktake selection, export, navig
   await expect(page.getByRole('columnheader',{name:'Mã phiếu'})).toHaveCount(0);
   await page.getByRole('link',{name:'Mở phiếu KK000002'}).click();
   await expect(page.getByRole('region',{name:'Chi tiết phiếu kiểm kho'})).toContainText('KK000002');
-  await page.getByRole('button',{name:'Chỉ phiếu đánh dấu'}).click();
+  const starButton=page.getByRole('button',{name:'Chỉ phiếu đánh dấu'});
+  if(await starButton.isVisible())await starButton.click();
+  else{
+    const sidebar=page.locator('aside.work-filter');
+    if(!await sidebar.isVisible())await page.getByRole('button',{name:/^Bộ lọc/u}).click();
+    await sidebar.getByRole('checkbox',{name:'Chỉ phiếu đánh dấu'}).click();
+  }
   await expect(page.getByRole('link',{name:'Mở phiếu KK000001'})).toBeVisible();
   await page.getByRole('button',{name:'Bỏ đánh dấu KK000001'}).click();
   await expect(page.getByText('Không có phiếu phù hợp bộ lọc.')).toBeVisible();
