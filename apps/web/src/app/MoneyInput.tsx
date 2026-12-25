@@ -8,7 +8,7 @@ const countOf = (text: string) => text.replace(/[.\s]/gu, '').length;
  * `decimals` cho nhập phần lẻ sau dấu phẩy; khi đó giá trị dùng dấu chấm thập phân, ví dụ `12500.75`.
  * `signed` cho nhập số âm, giữ dấu trừ ở đầu giá trị.
  */
-export function MoneyInput({ value, onValueChange, maxDigits = 18, decimals = 0, signed = false, onBlur, ...props }: Omit<InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange' | 'type'> & {
+export function MoneyInput({ value, onValueChange, maxDigits = 18, decimals = 0, signed = false, onBlur, inputMode, ...props }: Omit<InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange' | 'type'> & {
   value: string; onValueChange: (amount: string) => void; maxDigits?: number; decimals?: number; signed?: boolean;
 }) {
   const show = (amount: string) => signed && amount.startsWith('-') ? '-' + moneyText(amount.slice(1)) : moneyText(amount);
@@ -33,5 +33,5 @@ export function MoneyInput({ value, onValueChange, maxDigits = 18, decimals = 0,
     if (value.endsWith('.')) onValueChange(value.slice(0, -1));
     onBlur?.(event);
   }
-  return <input {...props} type="text" inputMode={signed ? 'text' : decimals ? 'decimal' : 'numeric'} autoComplete="off" value={show(value)} onChange={change} onBlur={blur} />;
+  return <input {...props} type="text" inputMode={inputMode ?? (signed ? 'text' : decimals ? 'decimal' : 'numeric')} autoComplete="off" value={show(value)} onChange={change} onBlur={blur} />;
 }

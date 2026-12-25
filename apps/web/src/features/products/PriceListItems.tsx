@@ -1,20 +1,23 @@
 import { MoneyInput } from '../../app/MoneyInput.js';
 import { formatVnd } from '../../shared/vnd-format.js';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, type components } from '@mya/api-client';
 import { PriceOperationDialog, type PriceAction, type PriceOperationTarget } from './PriceOperationDialog.js';
 
 type Item = components['schemas']['SalePriceListItem'];
 type SalePriceList = components['schemas']['SalePriceList'];
+type Notice = { message: string; unit: string; row?: string; failed?: boolean };
 type Membership = 'all' | 'member' | 'candidate';
 const lookup = '/api/v1/price-lists/{id}/items';
+const rowKey = (item: Item) => item.productId + ':' + item.unitId;
+const priceText = (price: number | null) => price?.toString() ?? '';
 const write = '/api/v1/price-lists/{id}/items/{productId}/{unitId}';
 
 export function PriceListItems({ list }: { list: SalePriceList }) {
   const [search, setSearch] = useState('');
   const [q, setQ] = useState('');
-  const [notice, setNotice] = useState<{ message: string; unit: string } | null>(null);
+  const [notice, setNotice] = useState<Notice | null>(null);
   const [membership, setMembership] = useState<Membership>('all');
   const [page, setPage] = useState(1);
   const [operation, setOperation] = useState<{ action: PriceAction; target: PriceOperationTarget; launcher: HTMLElement | null } | null>(null);
@@ -52,10 +55,10 @@ export function PriceListItems({ list }: { list: SalePriceList }) {
         {membership !== 'candidate' && <button type="button" className="button secondary" disabled={result.isFetching}
           onClick={() => launch('formula', { kind: 'all', q, membership })}>Áp dụng công thức theo bộ lọc</button>}
       </div>}
-      <p className="work-hint">Giá bảng phụ không đổi giá chung hoặc giá website. Bỏ trống không xóa giá; nhập 0 để lưu giá 0.</p>
+      <p className="work-hint">Giá bảng phụ không đổi giá chung hoặc giá website. Nhấn Enter hoặc rời ô để lưu, Esc để lấy lại giá cũ. Bỏ trống không xóa giá; nhập 0 để lưu giá 0.</p>
     </div>
     {!editable && <p className="work-notice" role="status">Bảng chưa có hiệu lực. Chỉ xem giá.</p>}
-    {notice && <p className="work-notice" data-tone="success" role="status"><span><span>{notice.message}</span>{notice.unit && ' Đơn vị ' + notice.unit + '.'}</span></p>}
+    {notice && <p className="work-notice" data-tone={notice.failed ? 'error' : 'success'} role={notice.failed ? 'alert' : 'status'}><span><span>{notice.message}</span>{notice.unit && ' Đơn vị ' + notice.unit + '.'}</span></p>}
     {operation && <PriceOperationDialog list={list} action={operation.action} target={operation.target} close={closeOperation}
       done={async count => { setNotice({ message: 'Đã cập nhật ' + count + ' dòng.', unit: '' }); await cache.invalidateQueries({queryKey:key}).catch(() => undefined); }} />}
     {result.isPending && <p className="work-state" role="status">Đang tải mặt hàng…</p>}
@@ -66,11 +69,16 @@ export function PriceListItems({ list }: { list: SalePriceList }) {
       <div className="work-scroll" role="region" aria-label="Danh sách giá" tabIndex={0}>
         {result.data.items.length === 0 ? <p className="work-state">Không có mặt hàng phù hợp.</p> : <table className="work-table" data-cards>
           <thead><tr><th scope="col">SKU / tên hàng</th><th scope="col">Đơn vị</th><th scope="col" className="numeric">Giá chung (₫)</th><th scope="col">Giá riêng (₫)</th></tr></thead>
-          <tbody>{result.data.items.map(item => <PriceRow key={[item.productId, item.unitId, item.commonPriceVnd, item.specialPriceVnd].join(':')}
+          <tbody>{result.data.items.map(item => <PriceRow key={rowKey(item)}
             item={item} listId={list.id} editable={editable && item.active} hasFormula={!!list.formula}
             onOperation={action => launch(action, { kind: 'one', productId: item.productId, unitId: item.unitId })}
-            onNotice={message => setNotice(message ? { message, unit: item.unitName } : null)}
-            reload={() => cache.invalidateQueries({ queryKey: key }, { throwOnError: true })} />)}</tbody>
+            onSaved={message => setNotice({ message, unit: item.unitName, row: rowKey(item) })}
+            onFailed={message => setNotice(previous => message ? { message, unit: item.unitName, failed: true }
+              : previous?.row === rowKey(item) ? null : previous)}
+            reload={async () => {
+              await cache.invalidateQueries({ queryKey: key }, { throwOnError: true });
+              return cache.getQueryData<typeof result.data>([...key, q, membership, page])?.items.find(row => rowKey(row) === rowKey(item));
+            }} />)}</tbody>
         </table>}
       </div>
       <div className="price-items-pages">
@@ -82,67 +90,115 @@ export function PriceListItems({ list }: { list: SalePriceList }) {
   </section>;
 }
 
-function PriceRow({ item, listId, editable, hasFormula, reload, onNotice, onOperation }: {
-  item: Item; listId: string; editable: boolean; hasFormula: boolean; reload: () => Promise<void>; onNotice: (message: string | null) => void;
+function PriceRow({ item, listId, editable, hasFormula, reload, onSaved, onFailed, onOperation }: {
+  item: Item; listId: string; editable: boolean; hasFormula: boolean; reload: () => Promise<Item | undefined>;
+  onSaved: (message: string) => void;
+  /** Có nội dung khi dòng đã rời màn hình nên không tự báo lỗi được. */
+  onFailed: (message?: string) => void;
   onOperation: (action: PriceAction) => void;
 }) {
-  const [draft, setDraft] = useState(item.specialPriceVnd?.toString() ?? '');
+  const [price, setPrice] = useState(item.specialPriceVnd);
+  const [seen, setSeen] = useState(item.specialPriceVnd);
+  const [draft, setDraft] = useState(priceText(item.specialPriceVnd));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [stale, setStale] = useState(false);
-  const member = item.specialPriceVnd !== null;
+  const [review, setReview] = useState(false);
+  const [outside, setOutside] = useState<number | null>();
+  const busy = useRef(false);
+  const mounted = useRef(true);
+  // Giá vừa gửi bị lỗi: rời ô lần nữa không tự gửi lại, phải bấm Enter hoặc Lưu giá.
+  const failedDraft = useRef<string | null>(null);
+  useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
+  // Danh sách tải lại: dòng chưa sửa nhận giá mới, dòng đang gõ giữ nguyên số và để máy chủ báo xung đột khi lưu.
+  if (item.specialPriceVnd !== seen) {
+    setSeen(item.specialPriceVnd);
+    if (draft === priceText(price)) {
+      setPrice(item.specialPriceVnd);
+      setDraft(priceText(item.specialPriceVnd));
+    } else setOutside(item.specialPriceVnd);
+  }
+  const member = price !== null;
   const legal = /^\d{1,12}$/.test(draft);
-  async function save() {
-    if (saving || stale || !editable) return;
-    if (item.specialPriceVnd !== null && (!legal || Number(draft) === item.specialPriceVnd)) return;
-    if (!member && item.commonPriceVnd === null) return;
-    setSaving(true);
-    onNotice(null);
+  const changed = legal && Number(draft) !== price;
+  function adopt(next: number | null) {
+    setPrice(next);
+    setDraft(priceText(next));
     setError('');
+    setReview(false);
+    setOutside(undefined);
+    failedDraft.current = null;
+  }
+  async function save() {
+    if (busy.current || stale || !editable) return;
+    if (member ? !changed : item.commonPriceVnd === null) return;
+    busy.current = true;
+    setSaving(true);
+    setError('');
+    const fail = (message: string, mustReload: boolean) => {
+      failedDraft.current = draft;
+      setStale(mustReload);
+      setReview(false);
+      setError(message);
+      onFailed(mounted.current ? undefined : 'Chưa lưu được giá của ' + item.sku + '. ' + message);
+    };
     try {
       const result = await api.PUT(write, {
         params: { path: { id: listId, productId: item.productId, unitId: item.unitId } },
-        body: item.specialPriceVnd === null
+        body: price === null
           ? { action: 'add', expectedCommonPriceVnd: item.commonPriceVnd! }
-          : { action: 'edit', expectedPriceVnd: item.specialPriceVnd, priceVnd: Number(draft) },
+          : { action: 'edit', expectedPriceVnd: price, priceVnd: Number(draft) },
       });
-      if (!result.data) {
-        setStale(result.response.status === 409);
-        setError(result.error?.detail ?? 'Không lưu được giá.');
-      } else {
-        setStale(true);
-        onNotice(member ? 'Đã lưu giá riêng cho ' + item.sku + '.' : 'Đã thêm ' + item.sku + ' vào bảng.');
+      if (!result.data) fail(result.error?.detail ?? 'Không lưu được giá.', result.response.status === 409);
+      else {
+        adopt(result.data.priceVnd);
+        onSaved(member ? 'Đã lưu giá riêng cho ' + item.sku + '.' : 'Đã thêm ' + item.sku + ' vào bảng.');
         // A failed list refresh is reported above the table. The write already succeeded.
-        await reload().catch(() => undefined);
+        void reload().catch(() => undefined);
       }
     } catch {
-      setStale(true);
-      setError('Chưa xác nhận được kết quả. Hãy tải lại.');
-    } finally { setSaving(false); }
+      fail('Chưa xác nhận được kết quả. Hãy tải lại.', true);
+    } finally { busy.current = false; setSaving(false); }
+  }
+  async function reloadPrice() {
+    const latest = await reload().catch(() => null);
+    if (latest === null) return;
+    const next = latest?.specialPriceVnd ?? null;
+    setStale(false);
+    if (next === null || Number(draft) === next) { adopt(next); return; }
+    // Giữ số đang gõ; người dùng xem giá mới rồi mới quyết định thay.
+    setPrice(next);
+    setOutside(undefined);
+    setError('');
+    setReview(true);
   }
   return <tr>
     <th scope="row" className="price-items-name"><small>{item.sku}</small>{item.name}{!item.active && <small> · Ngừng bán</small>}</th>
     <td data-label="Đơn vị">{item.unitName}</td>
     <td className="numeric" data-label="Giá chung (₫)">{item.commonPriceVnd === null ? 'Chưa có giá' : formatVnd(item.commonPriceVnd, '')}</td>
-    <td className="price-items-own" data-label="Giá riêng (₫)">{!editable ? (member ? formatVnd(item.specialPriceVnd, '') : 'Chưa thuộc bảng')
+    <td className="price-items-own" data-label="Giá riêng (₫)">{!editable ? (member ? formatVnd(price, '') : 'Chưa thuộc bảng')
       : member ? <form className="price-items-edit" onSubmit={event => { event.preventDefault(); void save(); }}>
-        <MoneyInput aria-label={'Giá riêng ' + item.sku + ' · ' + item.unitName} maxDigits={12}
-          value={draft} disabled={saving || stale} onValueChange={setDraft}
-          onKeyDown={event => { if (event.key === 'Escape') setDraft(item.specialPriceVnd?.toString() ?? ''); }} />
-        <button type="submit" className="button secondary" disabled={!legal || Number(draft) === item.specialPriceVnd || saving || stale}>Lưu giá</button>
-        <button type="button" className="button secondary" disabled={saving || stale} onClick={() => onOperation('formula')}>Công thức</button>
+        <MoneyInput aria-label={'Giá riêng ' + item.sku + ' · ' + item.unitName} maxDigits={12} signed inputMode="numeric"
+          value={draft} readOnly={saving || stale} aria-invalid={draft !== '' && !legal ? true : undefined}
+          onValueChange={next => { failedDraft.current = null; setDraft(next); }}
+          onBlur={event => {
+            // Chuyển sang cửa sổ khác thì ô vẫn đang được chọn, chưa phải rời ô.
+            if (document.activeElement === event.currentTarget || draft === failedDraft.current) return;
+            void save();
+          }}
+          onKeyDown={event => { if (event.key === 'Escape' && !saving && !stale) adopt(outside === undefined ? price : outside); }} />
+        <button type="submit" className="button secondary" disabled={!changed || saving || stale}>Lưu giá</button>
+        <button type="button" className="button secondary" disabled={stale} onClick={() => onOperation('formula')}>Công thức</button>
       </form>
       : hasFormula ? <button type="button" className="button secondary" disabled={saving || stale}
         onClick={() => onOperation('add')}>Thêm theo công thức</button>
       : <button type="button" className="button secondary" disabled={item.commonPriceVnd === null || saving || stale}
         onClick={() => void save()}>Thêm theo giá chung</button>}
-      {editable && member && draft !== '' && !legal && <p>Nhập số đồng nguyên từ 0 đến 999.999.999.999.</p>}
+      {editable && member && draft !== '' && !legal && <p className="field-error" role="alert">{draft.startsWith('-') ? 'Giá không được âm.' : 'Nhập số đồng nguyên từ 0 đến 999.999.999.999.'}</p>}
+      {review && <div className="price-items-review"><p role="status">Giá đang lưu là {formatVnd(price)}. Bấm Lưu giá để thay bằng số bạn nhập.</p>
+        <button type="button" className="button secondary" disabled={saving} onClick={() => adopt(price)}>Giữ giá đang lưu</button></div>}
       {error && <p className="status-error" role="alert">{error}</p>}
-      {stale && error && <button type="button" className="button secondary" onClick={() => {
-        void reload().then(() => {
-          setStale(false); setError(''); setDraft(item.specialPriceVnd?.toString() ?? '');
-        }).catch(() => undefined);
-      }}>Tải lại giá</button>}
+      {stale && error && <button type="button" className="button secondary" onClick={() => void reloadPrice()}>Tải lại giá</button>}
     </td>
   </tr>;
 }

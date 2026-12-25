@@ -26,3 +26,4 @@
   .price-items-edit { flex-wrap: wrap; }
   .receipt-entry .price-items-edit input { flex: 1 1 8rem; min-inline-size: 0; }
 }
+.price-items-review { display: flex; flex-wrap: wrap; align-items: center; gap: var(--mya-space-2); }
