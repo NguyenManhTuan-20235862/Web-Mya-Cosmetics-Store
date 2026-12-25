@@ -9,6 +9,11 @@ export function WorkSearch({ label, placeholder, value, onChange, fields = [], o
   fields?: WorkSearchField[]; onSearch: (values: Record<string, string>) => void;
 }) {
   const [open, setOpen] = useState(false);
+  // Unsaved advanced terms survive close/reopen, but not an external change of applied terms.
+  const [draft, setDraft] = useState<{ basedOn: string; terms: Record<string, string> }>();
+  const basedOn = JSON.stringify(fields.map(field => [field.name, field.value]));
+  if (draft && draft.basedOn !== basedOn) setDraft(undefined);
+  const terms = draft?.basedOn === basedOn ? draft.terms : {};
   const box = useRef<HTMLFormElement>(null);
   const toggle = useRef<HTMLButtonElement>(null);
   const panel = useId();
@@ -26,7 +31,7 @@ export function WorkSearch({ label, placeholder, value, onChange, fields = [], o
     onSubmit={event => {
       event.preventDefault();
       onSearch(Object.fromEntries([...new FormData(event.currentTarget)].map(([name, text]) => [name, String(text)])));
-      if (open) close();
+      if (open) { setDraft(undefined); close(); }
     }}>
     <label className="field list-search-field"><span className="sr-only">{label}</span>
       <ListToolbarIcon name="search" />
@@ -37,7 +42,8 @@ export function WorkSearch({ label, placeholder, value, onChange, fields = [], o
       aria-expanded={open} aria-controls={open ? panel : undefined} onClick={() => setOpen(value => !value)}><ListToolbarIcon name="sliders" /></button>}
     {open && <div className="list-toolbar-popover" id={panel}>
       <div className="list-advanced-fields">{fields.map((field, index) => <label className="field" key={field.name}>{field.label}
-        <input name={field.name} maxLength={100} defaultValue={field.value} autoFocus={index === 0} /></label>)}</div>
+        <input name={field.name} maxLength={100} value={terms[field.name] ?? field.value} autoFocus={index === 0}
+          onChange={event => { const text = event.target.value; setDraft({ basedOn, terms: { ...terms, [field.name]: text } }); }} /></label>)}</div>
       <div className="list-advanced-footer"><button type="submit" className="button">Tìm kiếm</button></div>
     </div>}
   </form>;

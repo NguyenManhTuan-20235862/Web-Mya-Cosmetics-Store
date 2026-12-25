@@ -3,7 +3,7 @@ import {PrintSnapshotLinks} from '../common-files/PrintSnapshotLinks.js';
 import {formatVnd} from '../cashbook/cashbook-request.js';
 import {DiscountControl,noDiscount,type DiscountRule} from '../orders/SalesDiscountControl.js';
 import {BookingDelivery} from './BookingDelivery.js';
-import { useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { SalesLines } from '../orders/SalesLines.js';
 import { ListPagination, ListStepper } from '../../app/ListPagination.js';
 import { CheckList } from '../../app/CheckList.js';
@@ -53,6 +53,19 @@ export function BookingWorkspace({ accountId, canCreate, canCancel, canViewCusto
   const panel = useId();
   const [showFilters, setShowFilters] = useState(() => window.matchMedia('(width >= 75rem)').matches);
   const [creating, setCreating] = useState(false);
+  const productInput = useRef<HTMLInputElement>(null), customerInput = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (!creating || !canCreate) return;
+    const shortcut = (event: KeyboardEvent) => {
+      if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || (event.key !== 'F3' && event.key !== 'F4')) return;
+      if (document.activeElement?.closest('[role=dialog]')) return;
+      const input = (event.key === 'F3' ? productInput : customerInput).current;
+      if (!input || input.disabled) return;
+      event.preventDefault(); input.focus();
+    };
+    document.addEventListener('keydown', shortcut);
+    return () => document.removeEventListener('keydown', shortcut);
+  }, [creating, canCreate]);
   const [opened, setOpened] = useState<string | null>();
   const [editId, setEditId] = useState<string | null>(null);
   const [editorRevision, setEditorRevision] = useState(0);
@@ -186,7 +199,7 @@ export function BookingWorkspace({ accountId, canCreate, canCancel, canViewCusto
       <h1>Lập phiếu đặt</h1>
       <form onSubmit={event => { event.preventDefault(); setTargetSearch(search.trim()); }} className="list-search" role="search">
         <label className="field list-search-field"><span className="sr-only">Tìm theo SKU hoặc tên</span><ListToolbarIcon name="search" />
-          <input value={search} placeholder="Tìm theo SKU hoặc tên hàng" onChange={event => setSearch(event.target.value)} maxLength={100} />
+          <input ref={productInput} value={search} placeholder="Tìm theo SKU hoặc tên hàng" aria-keyshortcuts="F3" title="F3: Tìm hàng" onChange={event => setSearch(event.target.value)} maxLength={100} />
         </label>
         <button type="submit" className="button secondary" disabled={!search.trim() || put.isPending}>Tìm hàng</button>
       </form>
@@ -230,7 +243,7 @@ export function BookingWorkspace({ accountId, canCreate, canCancel, canViewCusto
       <section className="work-frame booking-side" aria-label="Thông tin phiếu đặt">
         <div className="booking-side-fields">
           {canViewCustomers ? <BookingCustomerPicker key={requestId} accountId={accountId} canReadContact={canReadContact}
-            selection={selection} onChange={setSelection} busy={put.isPending} canCreateCustomer={canCreateCustomer} /> : <p>Khách lẻ</p>}
+            selection={selection} onChange={setSelection} busy={put.isPending} canCreateCustomer={canCreateCustomer} searchRef={customerInput} /> : <p>Khách lẻ</p>}
           <form id={panel} className="work-form" onSubmit={event => { event.preventDefault(); if (canSave) submit({ type: 'draft' }); }}>
             <SellerSelect value={sellerId} change={setSellerId} disabled={put.isPending} />
             <DiscountControl disabled={put.isPending} label="Giảm giá toàn phiếu" rule={documentDiscount} onChange={setDocumentDiscount} />
