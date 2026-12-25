@@ -6,6 +6,7 @@ test('cashbook selection survives paging, exports only chosen vouchers and clear
  await page.route('**/api/v1/cashbook/vouchers?*',r=>{const q=new URL(r.request().url()).searchParams;return r.fulfill({json:{items:q.get('page')==='2'?[row(21)]:Array.from({length:20},(_,i)=>row(i+1)),funds:[{id:'fund',name:'Fixture',active:true,kind:'CASH'}],total:21,totals:{openingVnd:'0',receivedVnd:'2100',paidVnd:'0',balanceVnd:'2100'}}});});
  let request:unknown;
  await page.route('**/api/v1/cashbook/vouchers/export',r=>{request=r.request().postDataJSON();return r.fulfill({contentType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',body:'fixture'});});
+ await page.clock.setFixedTime(new Date('2026-12-25T03:00:00Z'));
  await page.goto('/cashbook');
  await page.getByText('Ghi thu, chi hoặc chuyển quỹ',{exact:true}).click();
  const form = page.getByRole('dialog', { name: 'Ghi thu, chi hoặc chuyển quỹ' });
@@ -21,7 +22,7 @@ test('cashbook selection survives paging, exports only chosen vouchers and clear
  await page.getByRole('checkbox',{name:'Chọn PT21',exact:true}).check();
  await page.getByRole('button',{name:'Xuất file'}).click();
  const download=page.waitForEvent('download');await page.getByRole('button',{name:'Tải xuống'}).click();expect((await download).suggestedFilename()).toBe('SoQuy.xlsx');
- expect(request).toEqual({scope:'selected',format:'xlsx',ids:['voucher-1','voucher-21']});
+ expect(request).toEqual({scope:'selected',format:'xlsx',ids:['voucher-1','voucher-21'],filters:{accountId:'fund',from:'2026-12-01',to:'2026-12-31',status:'POSTED'}});
  await page.getByRole('complementary').getByText('Loại thu chi',{exact:true}).click();await page.getByRole('checkbox',{name:'Thu nhập khác'}).check();
  await expect(page.getByRole('button',{name:'Bỏ chọn (2)'})).toHaveCount(0);
  await expect(page.getByRole('checkbox',{name:'Chọn PT1',exact:true})).not.toBeChecked();
