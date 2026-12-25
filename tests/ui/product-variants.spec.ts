@@ -1,11 +1,20 @@
 import { catalogCategory, mockCatalogSettings } from './catalog-settings-fixture';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { mockFlatProductCatalog } from './product-catalog-fixture';
 
 const color = { id: '7c3182c2-5858-4bda-a2cc-b84b57aa9810', name: 'Màu sắc' };
 const size = { id: '6c3182c2-5858-4bda-a2cc-b84b57aa9811', name: 'Dung tích' };
 const bottle = { id: 'd8850f21-4262-4e2c-9add-de9a32baee2b', name: 'Chai', skuCount: 0 };
 const box = { id: 'c8850f21-4262-4e2c-9add-de9a32baee2b', name: 'Hộp', skuCount: 0 };
+
+async function addValues(dialog: Locator, name: string, values: string[]) {
+  const input = dialog.getByRole('textbox', { name: 'Giá trị ' + name, exact: true });
+  for (const value of values) {
+    await input.fill(value);
+    await input.press('Enter');
+    await expect(input).toHaveValue('');
+  }
+}
 
 async function openVariantForm(page: Page) {
   await mockCatalogSettings(page);
@@ -22,10 +31,10 @@ async function openVariantForm(page: Page) {
   await dialog.getByRole('combobox', { name: 'Nhóm hàng', exact: true }).selectOption(catalogCategory.id);
   await dialog.getByRole('combobox', { name: 'Đơn vị cơ bản', exact: true }).selectOption(bottle.id);
   await dialog.getByRole('combobox', { name: 'Thuộc tính 1', exact: true }).selectOption(color.id);
-  await dialog.getByLabel('Giá trị Màu sắc').fill('Hồng\nXanh');
+  await addValues(dialog, 'Màu sắc', ['Hồng', 'Xanh']);
   await dialog.getByRole('button', { name: 'Thêm thuộc tính' }).click();
   await dialog.getByRole('combobox', { name: 'Thuộc tính 2', exact: true }).selectOption(size.id);
-  await dialog.getByLabel('Giá trị Dung tích').fill('30 ml\n50 ml\n100 ml');
+  await addValues(dialog, 'Dung tích', ['30 ml', '50 ml', '100 ml']);
   await dialog.getByRole('button', { name: 'Sinh bảng biến thể' }).click();
   return dialog;
 }
@@ -60,7 +69,10 @@ test('retains row edits, exclusions and attribute values after regeneration and 
   await firstBarcode.fill('Box01');
   await firstPrice.fill('45000');
   await firstUnit.selectOption(box.id);
-  await dialog.getByLabel('Giá trị Dung tích').fill('100 ml\n 30  ml \n50 ml');
+  const sizes = dialog.getByRole('list', { name: 'Đã thêm cho Dung tích' }).getByRole('listitem');
+  for (const value of ['30 ml', '50 ml']) await dialog.getByRole('button', { name: 'Xóa giá trị ' + value, exact: true }).click();
+  await addValues(dialog, 'Dung tích', [' 30  ml ', '50 ml']);
+  await expect(sizes).toHaveText(['100 ml', '30 ml', '50 ml']);
   await expect(save).toBeDisabled();
   await dialog.getByRole('button', { name: 'Sinh bảng biến thể' }).click();
 
@@ -72,7 +84,7 @@ test('retains row edits, exclusions and attribute values after regeneration and 
     await expect(firstPrice).toHaveValue('45.000');
     await expect(firstUnit).toHaveValue(box.id);
     await expect(dialog.getByLabel('Tên hàng', { exact: true })).toHaveValue('Son tint');
-    await expect(dialog.getByLabel('Giá trị Dung tích')).toHaveValue('100 ml\n 30  ml \n50 ml');
+    await expect(sizes).toHaveText(['100 ml', '30 ml', '50 ml']);
     await expect(dialog.getByLabel('Lưu biến thể Xanh / 50 ml', { exact: true })).not.toBeChecked();
   }
 
@@ -119,4 +131,68 @@ test('shows variants as cards on narrow screens and returns focus to the launche
   await discard.getByRole('button', { name: 'Bỏ nháp' }).click();
   await expect(dialog).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Tạo hàng hóa', exact: true })).toBeFocused();
+});
+
+for (const width of [390, 768, 1440]) test('PRD-AC-19 thêm, xóa, chọn nhanh giá trị và sinh lại bảng không mất dữ liệu ở ' + width, async ({ page }) => {
+  await mockFlatProductCatalog(page, () => []);
+  await page.route('**/api/v1/product-catalog?*', route => new URL(route.request().url()).searchParams.get('includeFilters')
+    ? route.fulfill({ json: { items: [], page: 1, pageSize: 10, totalGroups: 0, totalSkus: 0, filterOptions: [
+      { key: 'attributeValue', id: color.id + ':Cam', name: 'Cam', attributeName: color.name },
+      { key: 'attributeValue', id: color.id + ':Hồng', name: 'Hồng', attributeName: color.name },
+      { key: 'attributeValue', id: size.id + ':200 ml', name: '200 ml', attributeName: size.name },
+    ] } })
+    : route.fallback());
+  await page.setViewportSize({ width, height: 900 });
+  const dialog = await openVariantForm(page);
+  const input = dialog.getByRole('textbox', { name: 'Giá trị Màu sắc', exact: true });
+  const tags = dialog.getByRole('list', { name: 'Đã thêm cho Màu sắc' }).getByRole('listitem');
+  const generate = dialog.getByRole('button', { name: 'Sinh bảng biến thể' });
+  const cell = (field: string, label: string) => dialog.getByLabel(field + ' ' + label, { exact: true });
+
+  // Trùng thì báo và giữ chữ đang gõ, không phân biệt hoa thường.
+  await input.fill('hồng');
+  await input.press('Enter');
+  await expect(dialog.getByRole('alert')).toHaveText('Đã có giá trị hồng.');
+  await expect(input).toHaveValue('hồng');
+  await expect(tags).toHaveCount(2);
+
+  // Chọn nhanh chỉ nêu giá trị chưa thêm của đúng thuộc tính.
+  await input.fill('');
+  await expect(dialog.getByRole('alert')).toHaveCount(0);
+  const quick = dialog.getByRole('group', { name: 'Chọn nhanh Màu sắc' });
+  await expect(quick.getByRole('button')).toHaveText(['Cam']);
+  await quick.getByRole('button', { name: 'Cam' }).click();
+  await expect(tags).toHaveText(['Hồng', 'Xanh', 'Cam']);
+  await expect(input).toBeFocused();
+
+  await cell('Mã SKU', 'Hồng / 30 ml').fill('son-01');
+  await cell('Mã vạch', 'Hồng / 30 ml').fill('BOX01');
+  await cell('Giá bán', 'Hồng / 30 ml').fill('45000');
+  await cell('Đơn vị', 'Hồng / 30 ml').selectOption(box.id);
+  await generate.click();
+  await expect(dialog.getByRole('textbox', { name: /^Mã SKU / })).toHaveCount(9);
+  const kept = async () => {
+    await expect(cell('Mã SKU', 'Hồng / 30 ml')).toHaveValue('son-01');
+    await expect(cell('Mã vạch', 'Hồng / 30 ml')).toHaveValue('BOX01');
+    await expect(cell('Giá bán', 'Hồng / 30 ml')).toHaveValue('45.000');
+    await expect(cell('Đơn vị', 'Hồng / 30 ml')).toHaveValue(box.id);
+  };
+  await kept();
+
+  // Bỏ giá trị, sinh lại, rồi thêm lại: chữ chưa nhấn Enter vẫn được tính.
+  await dialog.getByRole('button', { name: 'Xóa giá trị Hồng', exact: true }).click();
+  await generate.click();
+  await expect(cell('Mã SKU', 'Hồng / 30 ml')).toHaveCount(0);
+  await input.fill('Hồng');
+  await expect(dialog.getByRole('button', { name: 'Lưu hàng hóa' })).toBeDisabled();
+  await generate.click();
+  await expect(tags).toHaveText(['Xanh', 'Cam', 'Hồng']);
+  await kept();
+
+  // Bỏ hẳn một thuộc tính: dòng mới lấy lại dữ liệu của dòng cũ cùng giá trị.
+  await dialog.getByRole('button', { name: 'Bỏ thuộc tính Dung tích' }).click();
+  await generate.click();
+  await expect(cell('Mã SKU', 'Hồng')).toHaveValue('son-01');
+  await expect(cell('Giá bán', 'Hồng')).toHaveValue('45.000');
+  expect(await dialog.evaluate(node => node.scrollWidth > node.clientWidth)).toBe(false);
 });

@@ -3,3 +3,6 @@
 .shared-edit-changes div { padding-block: var(--mya-space-1); }
 .shared-edit-changes dt { font-weight: 600; }
 .shared-edit-changes dd { margin: 0; white-space: pre-wrap; }
+.shared-edit-apply { grid-column: 1 / -1; display: grid; gap: var(--mya-space-1); }
+.shared-edit-apply label { display: inline-flex; align-items: center; justify-self: start; gap: var(--mya-space-2); min-block-size: var(--mya-size-control); font-weight: 600; }
+.shared-edit-apply input { accent-color: var(--mya-color-primary); }

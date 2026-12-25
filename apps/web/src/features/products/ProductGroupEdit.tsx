@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useId, useState, type FormEvent } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, type components } from '@mya/api-client';
@@ -32,6 +32,8 @@ export function ProductGroupEdit({ productId }: { productId: string }) {
   const [open, setOpen] = useState(false);
   const [reviewed, setReviewed] = useState<Preview | null>(null);
   const [draft, setDraft] = useState<Changes>({});
+  const [applyAll, setApplyAll] = useState(false);
+  const applyHint = useId();
   const [saved, setSaved] = useState<number>();
   const cache = useQueryClient();
   const source = useQuery({
@@ -73,13 +75,14 @@ export function ProductGroupEdit({ productId }: { productId: string }) {
   const conflict = update.error && 'conflict' in update.error && update.error.conflict === true;
   function guide(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (entries.length && !source.isFetching && !source.isError) setReviewed(current);
+    if (applyAll && entries.length && !source.isFetching && !source.isError) setReviewed(current);
   }
   function onOpen(next: boolean) {
     if (update.isPending) return;
     if (next) {
       setReviewed(null);
       setDraft({});
+      setApplyAll(false);
       setSaved(undefined);
       update.reset();
       void source.refetch();
@@ -94,7 +97,7 @@ export function ProductGroupEdit({ productId }: { productId: string }) {
         <Dialog.Overlay className="dialog-overlay" />
         <Dialog.Content className="dialog-content dialog-wide">
           <Dialog.Title>{reviewed ? 'Xác nhận áp dụng thông tin chung' : 'Sửa thông tin chung'}</Dialog.Title>
-          <Dialog.Description>Chỉ các trường bạn sửa sẽ được áp dụng cho SKU đang kinh doanh trong nhóm. Không đổi mã, giá, tồn kho, mã vạch, ảnh hay đơn vị.</Dialog.Description>
+          <Dialog.Description>{reviewed ? 'Kiểm tra SKU và thay đổi trước khi áp dụng.' : 'Các trường này dùng chung cho mọi SKU trong nhóm.'}</Dialog.Description>
           {!reviewed ? <form className="form-fields dialog-form product-form" onSubmit={guide}>
             <label className="field work-wide">Tên cơ sở<input required maxLength={200} value={valueFor('baseName') ?? ''}
               onChange={event => setDraft({ ...draft, baseName: event.target.value })} /></label>
@@ -112,10 +115,16 @@ export function ProductGroupEdit({ productId }: { productId: string }) {
             {brands.isError && <button type="button" className="button secondary" onClick={() => void brands.refetch()}>Tải lại thương hiệu</button>}
             {textFields.map(field => <label className="field work-wide" key={field}>{labels[field]}<textarea rows={2} maxLength={4000}
               value={valueFor(field) ?? ''} onChange={event => setDraft({ ...draft, [field]: event.target.value })} /></label>)}
+            <div className="shared-edit-apply">
+              <label><input type="checkbox" checked={applyAll} aria-describedby={applyHint}
+                onChange={event => setApplyAll(event.target.checked)} /> Áp dụng cho cả nhóm</label>
+              <p className="dialog-description" id={applyHint}>Chỉ áp dụng những trường bạn sửa trong số: {Object.values(labels).join(', ')}. Giá bán, mã vạch, mã SKU, tồn kho, ảnh và đơn vị của từng SKU giữ nguyên.</p>
+            </div>
             {source.isError && <p className="status-error" role="alert">Không tải được danh sách SKU mới nhất.</p>}
             <div className="dialog-foot">
+              {!applyAll && entries.length > 0 && <p className="dialog-foot-note">Tích “Áp dụng cho cả nhóm” để xem trước.</p>}
               <Dialog.Close asChild><button type="button" className="button secondary">Hủy</button></Dialog.Close>
-              <button type="submit" className="button" disabled={!entries.length || source.isFetching || source.isError}>Xem trước</button>
+              <button type="submit" className="button" disabled={!applyAll || !entries.length || source.isFetching || source.isError}>Xem trước</button>
             </div>
           </form> : <div className="dialog-form">
             <p><strong>{current.skus.length} SKU đang kinh doanh</strong></p>

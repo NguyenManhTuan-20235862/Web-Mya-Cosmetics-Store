@@ -38,6 +38,18 @@ test('bulk edit is opt-in, previews exact SKU set and requires renewed confirmat
   await expect(modal.getByRole('button',{name:'Xem trước',exact:true})).toBeDisabled();
   await modal.getByLabel('Tên cơ sở',{exact:true}).fill('Son đổi tên');
   await modal.getByLabel('Ghi chú đặt hàng',{exact:true}).fill('Ghi chú chung');
+  // PRD-AC-20: ô tích mặc định tắt, chú thích nêu đúng trường dùng chung và trường giữ riêng.
+  const applyAll=modal.getByRole('checkbox',{name:'Áp dụng cho cả nhóm',exact:true});
+  await expect(applyAll).not.toBeChecked();
+  await expect(applyAll).toHaveAccessibleDescription('Chỉ áp dụng những trường bạn sửa trong số: Tên cơ sở, Nhóm hàng, Thương hiệu, Mô tả, Ghi chú đặt hàng, Ghi chú hóa đơn. Giá bán, mã vạch, mã SKU, tồn kho, ảnh và đơn vị của từng SKU giữ nguyên.');
+  await expect(modal.getByRole('button',{name:'Xem trước',exact:true})).toBeDisabled();
+  for(const width of [390,768,1440]){
+    await page.setViewportSize({width,height:900});
+    await applyAll.scrollIntoViewIfNeeded();
+    expect(await modal.evaluate(node=>node.scrollWidth>node.clientWidth)).toBe(false);
+  }
+  await applyAll.press('Space');
+  await expect(applyAll).toBeChecked();
   await modal.getByRole('button',{name:'Xem trước',exact:true}).click();
   expect(posted).toHaveLength(0);
   await expect(modal.getByRole('list',{name:'SKU sẽ áp dụng'})).toContainText('HH25-B');
