@@ -1,3 +1,4 @@
+import { stocktakeHref, stocktakeListParams } from './stocktake-navigation.js';
 import {PrintSnapshotLinks} from '../common-files/PrintSnapshotLinks.js';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
@@ -30,7 +31,7 @@ export function Stocktakes(props: Props) {
   const editing = params.get('edit');
   const copying = props.canCreate ? params.get('copy') : null;
   const creating = params.get('new') === '1' && props.canCreate;
-  const onSaved = (id: string) => update({ draft: id }, { replace: true });
+  const onSaved = (id: string) => update(stocktakeListParams(params,id), { replace: true });
   return editing ? <EditDraft key={editing} {...props} id={editing} onSaved={onSaved} />
     : copying ? <CopyDraft key={copying} {...props} id={copying} onSaved={onSaved} />
     : creating ? <DraftForm key="new" {...props} onSaved={onSaved} />
@@ -38,9 +39,10 @@ export function Stocktakes(props: Props) {
       detail={id => <DraftDetail key={id} id={id} {...props} />} />;
 }
 
-function FormBar({ title, back = stocktakesPath, children }: { title: string; back?: string; children?: ReactNode }) {
+function FormBar({ title, back, children }: { title: string; back?: string; children?: ReactNode }) {
+  const [params]=useSearchParams();
   return <header className="work-bar">
-    <Link to={back} className="button secondary list-toolbar-icon-button" aria-label="Quay lại" title="Quay lại kiểm kho"><ListToolbarIcon name="back" /></Link>
+    <Link to={back ?? stocktakeHref(params)} className="button secondary list-toolbar-icon-button" aria-label="Quay lại" title="Quay lại kiểm kho"><ListToolbarIcon name="back" /></Link>
     <h1>{title}</h1>{children}</header>;
 }
 
@@ -61,11 +63,12 @@ function useDraft(id: string, accountId: string) {
 }
 
 function EditDraft(props: Props & { id: string; onSaved: (id: string) => void }) {
+  const [params]=useSearchParams();
   const query = useDraft(props.id, props.accountId);
   if (query.isPending) return <FormState title="Sửa phiếu kiểm kho"><p role="status">Đang tải phiếu…</p></FormState>;
   if (query.isError) return <FormState title="Sửa phiếu kiểm kho"><Retry message={query.error.message} retry={() => void query.refetch()} /></FormState>;
   if (!query.data.canEdit) return <FormState title="Sửa phiếu kiểm kho"><p role="alert">Phiếu này không thể sửa.</p>
-    <Link className="button secondary" to={stocktakesPath + '?draft=' + props.id}>Mở chi tiết phiếu</Link></FormState>;
+    <Link className="button secondary" to={stocktakeHref(params,{draft:props.id})}>Mở chi tiết phiếu</Link></FormState>;
   return <DraftForm {...props} draft={query.data} />;
 }
 
@@ -92,6 +95,7 @@ function toDraftLine(product: Omit<Item, 'unitId'> & Partial<Pick<Item, 'unitId'
 }
 
 function DraftDetail({ id, accountId, canExport, canPrint, canSnapshotPrint, canViewProduct }: Pick<Props, 'accountId' | 'canExport' | 'canPrint' | 'canSnapshotPrint' | 'canViewProduct'> & { id: string }) {
+  const [params]=useSearchParams();
   const query = useDraft(id, accountId);
   const [search, setSearch] = useState('');
   if (query.isPending) return <p role="status">Đang tải chi tiết phiếu…</p>;
@@ -119,8 +123,8 @@ function DraftDetail({ id, accountId, canExport, canPrint, canSnapshotPrint, can
     <StocktakeNote key={draft.id + ':' + draft.version} draft={draft} accountId={accountId} />
     <div className="work-detail-actions">
       {(draft.canBalance || draft.canCancel) && <StocktakeFinalize key={id + ':' + draft.version} draft={draft} accountId={accountId} />}
-      {draft.canEdit && <Link className="button secondary" to={'?edit=' + draft.id}>Sửa phiếu tạm</Link>}
-      {draft.canCopy && <Link className="button secondary" to={'?copy=' + draft.id}>Sao chép</Link>}
+      {draft.canEdit && <Link className="button secondary" to={stocktakeHref(params,{edit:draft.id})}>Sửa phiếu tạm</Link>}
+      {draft.canCopy && <Link className="button secondary" to={stocktakeHref(params,{copy:draft.id})}>Sao chép</Link>}
       {canExport && <StocktakeExport id={draft.id} />}
       {canPrint && (canSnapshotPrint&&draft.status==='BALANCED' ? <PrintSnapshotLinks kind="STOCKTAKE" id={draft.id} revision={draft.version} /> : <StocktakePrint draft={draft} />)}
     </div>
@@ -330,7 +334,7 @@ function DraftForm(props: Props & {
   }
   const frozen = save.isPending || importing || importRows !== null;
   return <div className="work-page receipt-entry">
-    <FormBar title={props.draft ? 'Sửa phiếu ' + props.draft.code : 'Lập phiếu kiểm kho'} back={props.draft ? stocktakesPath + '?draft=' + props.draft.id : stocktakesPath}>
+    <FormBar title={props.draft ? 'Sửa phiếu ' + props.draft.code : 'Lập phiếu kiểm kho'} back={stocktakeHref(formParams,props.draft?{draft:props.draft.id}:{})}>
       <span className="stocktake-status DRAFT">{props.draft || props.copied ? 'Phiếu tạm' : 'Phiếu mới'}</span>
       <div ref={searchBox} className="list-search stocktake-search" onKeyDown={event => {
         if (event.key === 'Escape' && finding) { event.preventDefault(); setFinding(false); }

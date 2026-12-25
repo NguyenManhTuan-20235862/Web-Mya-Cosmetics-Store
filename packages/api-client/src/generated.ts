@@ -7059,6 +7059,8 @@ export interface paths {
                     categoryId?: string;
                     page?: number;
                     pageSize?: 10 | 20 | 50 | 100;
+                    /** @description Chỉ phiếu đã đánh dấu của tài khoản hiện tại. */
+                    starred?: "1";
                 };
                 header?: never;
                 path?: never;
@@ -14664,6 +14666,8 @@ export interface components {
                 creatorId?: string | string[];
                 /** Format: uuid */
                 categoryId?: string;
+                /** @enum {string} */
+                starred?: "1";
             };
         };
         StocktakeSearchItem: {

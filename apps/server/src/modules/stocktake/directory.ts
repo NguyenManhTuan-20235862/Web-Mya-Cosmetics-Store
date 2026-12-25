@@ -12,7 +12,7 @@ const date = z.iso.date().refine(value => value >= '0001-01-01', 'Ngày không h
 const id = z.uuid().toLowerCase();
 export const stocktakeDirectoryFilters = z.strictObject({
   q: term, product: term, status: many(z.enum(['DRAFT', 'BALANCED', 'CANCELLED'])),
-  from: date, to: date, creatorId: uuidList, categoryId: id.optional(),
+  from: date, to: date, creatorId: uuidList, categoryId: id.optional(), starred: z.literal('1').optional(),
 }).refine(f => !f.from || !f.to || f.from <= f.to, 'Ngày kết thúc phải từ ngày bắt đầu');
 export const stocktakeDirectoryQuery = stocktakeDirectoryFilters.safeExtend({
   page: z.coerce.number().int().min(1).max(10_000).default(1),
@@ -83,6 +83,7 @@ export function stocktakeDirectoryRows(db: Kysely<Schema>, actor: Actor, filters
     .$if(Boolean(filters.creatorId?.length), q => q.where('s.created_by', 'in', filters.creatorId!))
     .$if(Boolean(filters.from), q => q.where(sql<boolean>`s.created_at >= (${filters.from!}::date::timestamp at time zone 'Asia/Ho_Chi_Minh')`))
     .$if(Boolean(filters.to), q => q.where(sql<boolean>`s.created_at < ((${filters.to!}::date + 1)::timestamp at time zone 'Asia/Ho_Chi_Minh')`))
+    .$if(Boolean(filters.starred), q => q.where(sql<boolean>`exists(select 1 from stocktake_favorites f where f.user_id=${actor.id} and f.stocktake_id=s.id)`))
     .$if(Boolean(filters.categoryId), q => q.where(sql<boolean>`exists (
       with recursive descendants(id) as (
         select id from categories where id = ${filters.categoryId!}::uuid

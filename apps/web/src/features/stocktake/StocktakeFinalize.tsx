@@ -1,6 +1,7 @@
+import { stocktakeHref } from './stocktake-navigation.js';
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Link } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import * as Dialog from '@radix-ui/react-dialog';
 import { api, type components } from '@mya/api-client';
 import { MoneyInput } from '../../app/MoneyInput.js';
@@ -17,6 +18,7 @@ const issues = {
 } as const;
 
 export function StocktakeFinalize({ draft, accountId }: { draft: Detail; accountId: string }) {
+  const [params]=useSearchParams();
   const cache = useQueryClient();
   const [mode, setMode] = useState<'balance' | 'cancel' | null>(null);
   const [reason, setReason] = useState('');
@@ -110,7 +112,7 @@ export function StocktakeFinalize({ draft, accountId }: { draft: Detail; account
               </li>)}
             </ul>}
             {draft.canEdit && (recount.length > 0 || preview.data.lines.some(line => line.issue === 'UNCOUNTED')) &&
-              <Link className="button secondary stocktake-recount" to={'?edit=' + draft.id + (recount[0] ? '&recount=' + encodeURIComponent(recount[0].sku) : '')}>Quay lại phiếu để kiểm đếm</Link>}
+              <Link className="button secondary stocktake-recount" to={stocktakeHref(params,{edit:draft.id,...(recount[0]?{recount:recount[0].sku}:{})})}>Quay lại phiếu để kiểm đếm</Link>}
             {costing.length > 0 && <fieldset className="stocktake-costs" disabled={save.isPending}>
               <legend>Nhập giá vốn cho SKU tăng tồn chưa có giá vốn</legend>
               <p>Chỉ nhập 0 khi có căn cứ SKU thực sự không có chi phí.</p>
