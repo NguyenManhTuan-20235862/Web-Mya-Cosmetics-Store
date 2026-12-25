@@ -56,7 +56,7 @@ Mỗi việc ghi nhận kết quả theo thao tác thật; không dùng số li�
 ## 08. Thu nợ (Admin)
 1. Mở Khách mẫu A và công nợ.
 2. Đối chiếu số dư ghi nhận, chọn hóa đơn bán thiếu.
-3. Thu một phần vào quỹ mẫu; kiểm nợ giảm bằng đúng tiền thu.
+3. Nhập tiền thu và lý do, chọn Quỹ mẫu, bấm Xác nhận rồi đồng ý hộp “Xác nhận ghi công nợ?”. Chờ thông báo đã thu nợ và kiểm nợ POS giảm đúng số tiền.
 - Đạt/Chưa đạt: ____ · Vướng ở đâu: ____ · Góp ý: ____
 
 ## 09. Nhập hàng (Admin)
@@ -79,6 +79,6 @@ Mỗi việc ghi nhận kết quả theo thao tác thật; không dùng số li�
 
 ## 12. Xem báo cáo (Admin)
 1. Mở Báo cáo Cuối ngày, chọn ngày thử.
-2. Kiểm bán hàng, hàng hóa, thu chi; tách doanh thu và tiền thu.
-3. So số tiền hàng thực thu và hoàn tiền với phiếu nguồn, không tính phí giao thành doanh thu.
+2. Kiểm từng nội dung Bán hàng, Hàng hóa, Thu chi. Doanh thu Bán hàng là theo ngày ghi nhận hóa đơn; cột Đã thu là tiền hàng phân bổ tới lúc lập báo cáo.
+3. Mở Tổng quan để so tiền hàng thực thu sau hoàn tiền, cả thu nợ hóa đơn cũ. Phí giao không phải doanh thu; phí hãng là khoản chi riêng. Báo cáo Thu chi phải khớp sổ quỹ trong kỳ.
 - Đạt/Chưa đạt: ____ · Vướng ở đâu: ____ · Góp ý: ____
