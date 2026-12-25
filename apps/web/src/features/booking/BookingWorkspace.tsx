@@ -267,7 +267,7 @@ export function BookingWorkspace({ accountId, canCreate, canCancel, canViewCusto
         }}
         booking={{ ...booking, version: booking.version }} onClose={() => { setEditId(null); void refresh(); }}
         onDone={async () => { setEditId(null); setMessage('Đã lưu ' + booking.code); await refresh(); }} /> : <>
-        <SalesLines lines={booking.lines.map(line => ({ ...line, id: line.productId, unitName: line.unit }))} />
+        <SalesLines showStopped={booking.status==='OPEN'} lines={booking.lines.map(line => ({ ...line, id: line.productId, unitName: line.unit }))} />
         <dl className="work-totals">
           <div><dt>Tổng tiền hàng</dt><dd>{formatVnd(String(gross))}</dd></div>
           <div><dt>Giảm giá đã lưu</dt><dd>{formatVnd(String(gross - net))}</dd></div>

@@ -50,7 +50,7 @@ export function BookingEditor({ booking, onDone, onClose, onReload, reloading,ac
         <thead><tr><th scope="col">Mã hàng</th><th scope="col">Tên hàng</th><th scope="col">Đơn vị</th><th scope="col" className="numeric">Đơn giá</th>
           <th scope="col" className="numeric">Số lượng</th><th scope="col">Giảm giá</th></tr></thead>
         <tbody>{lines.map(line => <tr key={line.productId}>
-          <td className="work-code">{line.sku}</td><td className="work-text">{line.name}<div><BookingStockHint onHand={line.onHand} quantity={line.input} factor={line.unitFactor??line.quantityBase/line.quantity} baseUnit={line.baseUnitName}/></div></td><td>{line.unit}</td>
+          <td className="work-code">{line.sku}</td><td className="work-text">{line.name}{booking.status==='OPEN'&&booking.lines.find(row=>row.productId===line.productId)?.active===false&&<small> · Ngừng kinh doanh</small>}<div><BookingStockHint onHand={line.onHand} quantity={line.input} factor={line.unitFactor??line.quantityBase/line.quantity} baseUnit={line.baseUnitName}/></div></td><td>{line.unit}</td>
           <td className="numeric">{formatVnd(line.unitPriceVnd)}</td>
           <td className="numeric"><input className="work-cell-input" type="number" min={1} max={1_000_000} required value={line.input} aria-label={'Số lượng sửa ' + line.sku}
             onChange={event => setLines(previous => previous.map(row => row.productId === line.productId ? { ...row, input: event.target.value } : row))} /></td>

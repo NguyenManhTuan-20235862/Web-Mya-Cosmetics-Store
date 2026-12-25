@@ -223,7 +223,7 @@ export async function readPurchaseReturnSource(db: Kysely<Schema>, actor: Actor,
     .leftJoin('stock_balances as b', join => join.onRef('b.product_id', '=', 'l.product_id').on('b.warehouse_id', '=', source.warehouseId))
     .select(['l.id', 'l.product_id as productId', 'l.sku_snapshot as sku', 'l.name_snapshot as name',
       'l.unit_id as unitId', 'l.unit_name as unitName', 'l.unit_factor as unitFactor', 'l.quantity', 'l.quantity_base as quantityBase',
-      'm.id as sourceMovementId', 'lookup_item.barcode'])
+      'm.id as sourceMovementId', 'lookup_item.barcode', 'lookup_item.active'])
     .select([
       sql<number>`coalesce(b.on_hand,0)`.as('onHand'),
       sql<string>`coalesce((select sum(rl.quantity_base) from purchase_return_lines rl join purchase_returns r on r.id = rl.return_id

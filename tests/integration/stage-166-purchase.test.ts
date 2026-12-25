@@ -198,11 +198,12 @@ it('RET-AC13/15/19/26/32: inactive SKU return snapshot, immutable price, no cost
   const original=await create([{productId:p,unitId:pack,quantity:2,unitPriceMinor:'60000',discountValue:'20000'}]);await post(original.id);
   const last=await create([{productId:p,quantity:1,unitPriceMinor:'1000'}]);await post(last.id);
   const [source]=await sourceLines(original.id);
+  expect(await json('GET','/purchase-return-sources/'+original.id)).toMatchObject({lines:[{id:source!.id,active:true}]});
   await db.updateTable('products').set({active:false}).where('id','=',p).execute();
   const before=await prices();
   const route='/purchase-return-sources/'+original.id;
-  expect(await json('GET',route)).toMatchObject({lines:[{id:source!.id,unitFactor:6,remainingQuantity:2,netMinor:'100000',unitPriceMinor:'50000.000000'}]});
-  expect(await json('GET',route,undefined,200,staff)).toMatchObject({lines:[{id:source!.id,netMinor:null,unitPriceMinor:null}]});
+  expect(await json('GET',route)).toMatchObject({lines:[{id:source!.id,active:false,unitFactor:6,remainingQuantity:2,netMinor:'100000',unitPriceMinor:'50000.000000'}]});
+  expect(await json('GET',route,undefined,200,staff)).toMatchObject({lines:[{id:source!.id,active:false,netMinor:null,unitPriceMinor:null}]});
   const malformed={requestId:randomUUID(),receiptId:original.id,lines:[{receiptLineId:source!.id,quantity:1,unitPriceMinor:'1'}]};
   expect((await call('POST',returns,malformed)).statusCode).toBe(422);
   const ret=await returnDraft(original.id,source!.id,1);expect(await json('POST',returns+'/'+ret.id+'/preview',{expectedVersion:1})).toMatchObject({totalMinor:'50000',lines:[{quantityBase:6,netMinor:'50000'}]});

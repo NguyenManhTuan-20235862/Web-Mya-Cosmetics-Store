@@ -15189,6 +15189,8 @@ export interface components {
                 remainingQuantityBase: number;
                 returnedQuantityBase: number;
                 onHand: number;
+                /** @description Trạng thái kinh doanh SKU hiện tại; null khi không còn SKU nguồn. */
+                active?: boolean | null;
                 barcode: string | null;
                 netMinor: string | null;
                 unitPriceMinor: string | null;
