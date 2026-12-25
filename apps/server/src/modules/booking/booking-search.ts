@@ -8,6 +8,7 @@ const multiple = <T extends z.ZodType>(item: T, max: number) =>
   z.union([item, z.array(item).max(max)]).transform(value => Array.isArray(value) ? value : [value]);
 const searchText = z.string().trim().max(100);
 const filterFields = z.strictObject({
+  id:z.uuid().optional(),
   sellerId:z.uuid().optional(), sellerIds:multiple(z.uuid(),50).optional(),
   creatorId:z.uuid().optional(), creatorIds:multiple(z.uuid(),50).optional(),
   q: searchText.optional(), product:searchText.optional(), customer:searchText.optional(),note:searchText.optional(),
@@ -42,6 +43,7 @@ export function bookingPredicate(actorId:string,canViewOthers:boolean,access:Boo
   const creators=query?.creatorIds?.length?query.creatorIds:query?.creatorId?[query.creatorId]:[];
   const conditions=[
     sql`(${canViewOthers} or b.created_by=${actorId})`,
+    query?.id?sql`b.id=${query.id}`:sql`true`,
     sellers.length?sql`b.seller_id=any(${sellers}::uuid[])`:sql`true`,
     creators.length?sql`b.created_by=any(${creators}::uuid[])`:sql`true`,
     query?.status?.length?sql`b.status=any(${query.status}::text[])`:sql`true`,

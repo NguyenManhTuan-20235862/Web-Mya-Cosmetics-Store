@@ -3,6 +3,7 @@ import {CarrierShortfall} from './CarrierShortfall.js';
 import {PrintSnapshotLinks,printSnapshotNote} from '../common-files/PrintSnapshotLinks.js';
 import {DeliveryFinancialReturns} from './DeliveryFinancialReturns.js';
 import {Link,useLocation,useSearchParams} from 'react-router';
+import {isDirectoryLink,vietnamMonth} from '../../shared/directory-defaults.js';
 import {RecipientEdit} from './RecipientEdit.js';
 import type {ReturnDraft} from '../orders/copy-draft.js';
 import {ShipmentReturn} from './ShipmentReturn.js';
@@ -33,7 +34,7 @@ function tone(state:State) {
 }
 const sizes=[10,20,50,100] as const;
 type Shipment=paths['/api/v1/shipments']['get']['responses'][200]['content']['application/json']['items'][number];
-const fallback=['code','invoiceCode','state','createdAt','sellerName','assigneeName'];
+const fallback=['code','invoiceCode','state','createdAt','codVnd','shippingVnd','sellerName','assigneeName'];
 const vnd=(value:string|undefined)=>value===undefined?'—':formatVnd(value);
 const clock=new Intl.DateTimeFormat('vi-VN',{dateStyle:'short',timeStyle:'short',timeZone:'Asia/Ho_Chi_Minh'});
 const defs:WorkColumnMap<Shipment>={
@@ -58,7 +59,7 @@ export function Shipments({admin=true,canProcess=true,canCreate=true,canReturn=t
   const copied=(useLocation().state as {returnDraft?:ReturnDraft}|null)?.returnDraft;
   const selected=params.get('state') as State|null;
   const [q,search]=useState(params.get('q')??''),[state,filter]=useState<State|''>(selected&&Object.hasOwn(labels,selected)?selected:''),
-    [from,setFrom]=useState(params.get('from')??''),[to,setTo]=useState(params.get('to')??'');
+    [from,setFrom]=useState(()=>isDirectoryLink(params)?params.get('from')??'':vietnamMonth().from),[to,setTo]=useState(()=>isDirectoryLink(params)?params.get('to')??'':vietnamMonth().to);
   const [page,setPage]=useState(1),[pageSize,size]=useState<10|20|50|100>(20),[id,open]=useState<string|undefined>(params.get('id')??undefined);
   const [sellerId,setSellerId]=useState('');
   const [creatorIds,setCreatorIds]=useState<string[]>([]),[cod,setCod]=useState<''|'yes'|'no'>(''),[starred,setStarred]=useState(false),[area,setArea]=useState({provinceCode:'',wardCode:''});
@@ -120,7 +121,7 @@ export function Shipments({admin=true,canProcess=true,canCreate=true,canReturn=t
           <option value="">Tất cả</option><option value="yes">Có COD</option><option value="no">Không COD</option></select></label>
         <AreaFilter province={area.provinceCode} ward={area.wardCode} onChange={(provinceCode,wardCode)=>{setArea({provinceCode,wardCode});go(1);}}/>
         <label className="work-choice"><input type="checkbox" checked={starred} onChange={e=>{setStarred(e.target.checked);go(1);}}/> Chỉ vận đơn đánh dấu</label>
-        {used>0&&<button type="button" className="text-link" onClick={()=>{setCreatorIds([]);setCod('');setStarred(false);setArea({provinceCode:'',wardCode:''});filter('');setFrom('');setTo('');setSellerId('');go(1);}}>Xóa bộ lọc</button>}
+        {(used>0||q)&&<button type="button" className="text-link" onClick={()=>{search('');setCreatorIds([]);setCod('');setStarred(false);setArea({provinceCode:'',wardCode:''});filter('');setFrom('');setTo('');setSellerId('');go(1);}}>Xóa bộ lọc</button>}
       </aside>
       <section className="work-frame" aria-label="Danh sách vận đơn">
         <WorkListNotices list={table} itemLabel="vận đơn"/>

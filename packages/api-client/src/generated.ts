@@ -2946,6 +2946,7 @@ export interface paths {
                     creatorIds?: string[];
                     note?: string;
                     starred?: boolean;
+                    status?: "POSTED" | "CANCELLED";
                 };
                 header?: never;
                 path?: never;
@@ -2978,6 +2979,11 @@ export interface paths {
                                 kind: "CASH" | "BANK";
                                 active: boolean;
                             }[];
+                            /**
+                             * Format: uuid
+                             * @description Quỹ tiền mặt còn hoạt động của kho đang hoạt động, null nếu không có.
+                             */
+                            defaultCashAccountId: string | null;
                             creators?: {
                                 /** Format: uuid */
                                 id: string;
@@ -5930,6 +5936,8 @@ export interface paths {
         get: {
             parameters: {
                 query?: {
+                    /** @description Mở phiếu từ liên kết theo đúng ID và cùng phạm vi quyền. */
+                    id?: string;
                     q?: string;
                     status?: ("DRAFT" | "OPEN" | "CANCELLED" | "COMPLETED")[];
                     from?: string;
@@ -6067,6 +6075,8 @@ export interface paths {
                         /** @enum {string} */
                         format: "xlsx" | "csv";
                         filters: {
+                            /** Format: uuid */
+                            id?: string;
                             q?: string;
                             product?: string;
                             /** @description Mã/tên khách snapshot; yêu cầu quyền customer.view, không lọc theo thông tin liên hệ. */
@@ -6094,6 +6104,8 @@ export interface paths {
                         /** @enum {string} */
                         format: "xlsx" | "csv";
                         filters: {
+                            /** Format: uuid */
+                            id?: string;
                             q?: string;
                             product?: string;
                             /** @description Mã/tên khách snapshot; yêu cầu quyền customer.view, không lọc theo thông tin liên hệ. */
@@ -17406,6 +17418,11 @@ export interface operations {
                         creatorIds?: string[];
                         note?: string;
                         starred?: boolean;
+                        /**
+                         * @description Không gửi = tất cả. Theo trạng thái hiển thị của phiếu; không ảnh hưởng bốn KPI theo quỹ và kỳ.
+                         * @enum {string}
+                         */
+                        status?: "POSTED" | "CANCELLED";
                     };
                 } | {
                     /** @enum {string} */
@@ -17426,6 +17443,11 @@ export interface operations {
                         creatorIds?: string[];
                         note?: string;
                         starred?: boolean;
+                        /**
+                         * @description Không gửi = tất cả. Theo trạng thái hiển thị của phiếu; không ảnh hưởng bốn KPI theo quỹ và kỳ.
+                         * @enum {string}
+                         */
+                        status?: "POSTED" | "CANCELLED";
                     };
                 };
             };

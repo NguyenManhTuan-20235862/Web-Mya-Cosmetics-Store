@@ -12,7 +12,8 @@ import { peopleOptions, useWorkList, WorkListColumns, WorkListNotices, WorkTable
 import { ListToolbarIcon } from '../../app/ListToolbarIcon.js';
 import { WorkFilterButton, WorkRetry, WorkSearch } from '../../app/WorkSearch.js';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Link } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
+import { isDirectoryLink, vietnamMonth } from '../../shared/directory-defaults.js';
 import { api, type components } from '@mya/api-client';
 import { BookingEditor } from './BookingEditor.js';
 import { fetchCopyDraft } from '../orders/copy-draft.js';
@@ -24,14 +25,20 @@ import { listProductCatalogPage } from '../products/product-catalog.js';
 type Booking = components['schemas']['BookingListItem'];
 type Line = { id: string; unitId?: string; unit?: string;unitFactor?:number|undefined;onHand?:number|null|undefined;baseUnitId?:string|undefined;baseUnitName?:string|null|undefined; sku: string; name: string; quantity: string;discount?:DiscountRule };
 type PaymentMethod = NonNullable<Booking['paymentMethods']>[number];
-type Filters = { sellerId:string;q: string; status: (keyof typeof statuses)[]; from: string; to: string;
+type Filters = { id:string;sellerId:string;q: string; status: (keyof typeof statuses)[]; from: string; to: string;
   product: string; customer: string; note: string; creatorIds: string[]; paymentMethod: PaymentMethod[]; starred: boolean };
-const defaultFilters: Filters = { sellerId:'',q: '', status: [], from: '', to: '', product: '', customer: '', note: '', creatorIds: [], paymentMethod: [], starred: false };
+const defaultFilters: Filters = { id:'',sellerId:'',q: '', status: [], from: '', to: '', product: '', customer: '', note: '', creatorIds: [], paymentMethod: [], starred: false };
 const methods: Record<PaymentMethod, string> = { CASH: 'Tiền mặt', BANK: 'Ngân hàng' };
 const bookingFallback = ['code', 'createdAt', 'customer', 'sellerName', 'totalVnd', 'status'];
 const statuses = { DRAFT: 'Phiếu tạm', OPEN: 'Phiếu đặt mở', CANCELLED: 'Đã hủy', COMPLETED: 'Đã lập hóa đơn' } as const;
 const tones = { DRAFT: undefined, OPEN: 'info', CANCELLED: 'error', COMPLETED: 'success' } as const;
 const pageSizes = ['10', '20', '50', '100'] as const;
+function initialFilters(params:URLSearchParams):Filters {
+  if (!isDirectoryLink(params)) return {...defaultFilters,...vietnamMonth()};
+  const state=params.get('state')??params.get('status');
+  return {...defaultFilters,id:params.get('id')??'',q:params.get('q')??'',from:params.get('from')??'',to:params.get('to')??'',
+    status:state&&Object.hasOwn(statuses,state)?[state as keyof typeof statuses]:[]};
+}
 const stamp = new Intl.DateTimeFormat('vi-VN', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Asia/Ho_Chi_Minh' });
 const when = (value: string) => value ? stamp.format(new Date(value)) : '—';
 
@@ -46,8 +53,9 @@ export function BookingWorkspace({ accountId, canCreate, canCancel, canViewCusto
 }) {
   const queryClient = useQueryClient();
   const cacheKey = ['bookings', accountId, canViewCustomers, canReadContact];
-  const [filters, setFilters] = useState<Filters>(defaultFilters);
-  const [applied, setApplied] = useState<Filters>(defaultFilters);
+  const [params]=useSearchParams();
+  const [filters, setFilters] = useState<Filters>(()=>initialFilters(params));
+  const [applied, setApplied] = useState<Filters>(()=>initialFilters(params));
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState<'10' | '20' | '50' | '100'>('20');
   const panel = useId();
@@ -66,7 +74,7 @@ export function BookingWorkspace({ accountId, canCreate, canCancel, canViewCusto
     document.addEventListener('keydown', shortcut);
     return () => document.removeEventListener('keydown', shortcut);
   }, [creating, canCreate]);
-  const [opened, setOpened] = useState<string | null>();
+  const [opened, setOpened] = useState<string | null | undefined>(()=>params.get('id')??undefined);
   const [editId, setEditId] = useState<string | null>(null);
   const [editorRevision, setEditorRevision] = useState(0);
   const [filterFailure, setFilterFailure] = useState('');
@@ -83,7 +91,7 @@ export function BookingWorkspace({ accountId, canCreate, canCancel, canViewCusto
   const [message, setMessage] = useState('');
   const [failure, setFailure] = useState('');
   const filterQuery = {
-    ...(applied.sellerId && { sellerId: applied.sellerId }), ...(applied.q && { q: applied.q }), ...(applied.status.length && { status: applied.status }),
+    ...(applied.id && { id:applied.id }), ...(applied.sellerId && { sellerId: applied.sellerId }), ...(applied.q && { q: applied.q }), ...(applied.status.length && { status: applied.status }),
     ...(applied.from && { from: applied.from }), ...(applied.to && { to: applied.to }), ...(applied.product && { product: applied.product }),
     ...(applied.customer && { customer: applied.customer }), ...(applied.note && { note: applied.note }), ...(applied.creatorIds.length && { creatorIds: applied.creatorIds }),
     ...(applied.paymentMethod.length && { paymentMethod: applied.paymentMethod }), ...(applied.starred && { starred: true }),
@@ -147,7 +155,7 @@ export function BookingWorkspace({ accountId, canCreate, canCancel, canViewCusto
       setMessage(data.code + ': ' + statuses[data.status]);
       if (operation.type === 'draft') {
         setSelection(undefined); setSellerId('');setLines([]); setDocumentDiscount(noDiscount);setNote(''); setRequestId(crypto.randomUUID());
-        setCreating(false); setOpened(data.id); setPage(1); setApplied(defaultFilters); setFilters(defaultFilters);
+        setCreating(false); setOpened(data.id); setPage(1); setApplied({...defaultFilters,...vietnamMonth()}); setFilters({...defaultFilters,...vietnamMonth()});
       }
       if (operation.type === 'cancel') { setCancelId(null); setReason(''); }
       await refresh();
@@ -181,7 +189,7 @@ export function BookingWorkspace({ accountId, canCreate, canCancel, canViewCusto
     if (next.from && next.to && next.from > next.to) { setFilterFailure('Ngày đến phải từ ngày bắt đầu.'); return; }
     setFilterFailure(''); setOpened(null); setPage(1); setApplied({ ...next, q: next.q.trim(), product: next.product.trim(), customer: next.customer.trim(), note: next.note.trim() });
   }
-  const usedFilters = [applied.sellerId, applied.from, applied.to, applied.status.length, applied.creatorIds.length, applied.paymentMethod.length, applied.starred].filter(Boolean).length;
+  const usedFilters = [applied.id, applied.sellerId, applied.from, applied.to, applied.status.length, applied.creatorIds.length, applied.paymentMethod.length, applied.starred].filter(Boolean).length;
   const creators = peopleOptions(list.data?.creatorOptions);
   const bookingTotals = list.data?.totals && { totalVnd: formatVnd(list.data.totals.totalVnd),
     ...(list.data.totals.paidVnd !== undefined && { paidVnd: formatVnd(list.data.totals.paidVnd) }) };

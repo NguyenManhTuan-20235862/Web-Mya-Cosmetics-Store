@@ -1,6 +1,6 @@
 import {expect,test,type Page} from '@playwright/test';
 const id=(n:number)=>'30000000-0000-4000-8000-'+String(n).padStart(12,'0');
-const at='2026-12-24T03:00:00Z';
+const at='2026-12-24T03:00:00Z'; // previous month at the fixed test clock
 const sku={id:id(1),sku:'LED168',name:'Hàng giao mẫu',onHand:10,baseUnit:{id:id(9),name:'Hộp'},active:true};
 const shipment={id:id(2),invoiceId:id(3),code:'VD000168',invoiceCode:'HD000168',state:'RETURNED',invoiceStatus:'FAILED_DELIVERY',createdAt:at,version:7};
 const detail={...shipment,recipient:'Người nhận mẫu',phone:'0900000000',address:'Địa chỉ mẫu',customerName:'Khách mẫu',warehouseId:id(80),expectedAt:null,
@@ -24,6 +24,7 @@ async function mock(page:Page,allowed:boolean){
   await page.route('**/api/v1/**',route=>{
     const path=new URL(route.request().url()).pathname.replace('/api/v1/','');
     if(path.startsWith('shipments/'))reads.push(path);
+    if(path==='shipments'){const q=new URL(route.request().url()).searchParams;expect(q.has('from')).toBe(false);expect(q.has('to')).toBe(false);expect(q.get('q')).toBe(shipment.code);}
     if(!allowed&&path.startsWith('shipments'))return route.fulfill({status:403,json:{detail:'Không có quyền'}});
     return route.fulfill(path in replies?{json:replies[path]}:{status:404,json:{detail:'Không có dữ liệu mẫu'}});
   });
@@ -31,6 +32,7 @@ async function mock(page:Page,allowed:boolean){
 }
 for(const width of [390,768,1440]){
   test('HH30/HH33 both ledger shipment links open the same actual shipment route '+width,async({page})=>{
+    await page.clock.setFixedTime(new Date('2026-12-31T17:10:00Z')); // January in Vietnam
     await page.setViewportSize({width,height:900});const reads=await mock(page,true);
     for(const kind of ['Lấy hàng giao','Chuyển hoàn']){
       await page.goto('/products');
