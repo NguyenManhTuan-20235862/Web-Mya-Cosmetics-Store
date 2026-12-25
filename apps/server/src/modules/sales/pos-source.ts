@@ -1,3 +1,4 @@
+import {saveMetadata} from '../document-metadata-store/store.js';
 import {resolveSeller,bookingSeller} from '../document-seller/seller.js';
 import {priceSalesDocument,salesDiscountInput,salesRefundForQuantity,type SalesPricingSnapshot} from '../../platform/sales-pricing.js';
 import { captureStoreBrand } from '../store-profile/store-brand.js';
@@ -32,7 +33,7 @@ export const confirmLocalPosInput = z.strictObject({
 export const invoiceLineNote=z.string().trim().min(1).max(500).refine(v=>!/[\p{Cc}\p{Cs}]/u.test(v));
 const checkoutLine=z.strictObject({productId:uuid,unitId:uuid,quantity,expectedFactor:quantity,expectedUnitPriceVnd:amount,discount:salesDiscountInput.optional(),note:invoiceLineNote.optional()});
 export const posCheckoutInput=z.strictObject({
-  requestId:uuid,warehouseId:uuid,sellerId:uuid.optional(),customerId:uuid.optional(),priceListId:uuid.optional(),requireListPrice:z.literal(true).optional(),expectedTotalVnd:amount,
+  requestId:uuid,warehouseId:uuid,sellerId:uuid.optional(),customerId:uuid.optional(),priceListId:uuid.optional(),requireListPrice:z.literal(true).optional(),note:invoiceLineNote.optional(),expectedTotalVnd:amount,
   documentDiscount:salesDiscountInput.optional(),cashTenderVnd:amount,bankVnd:amount,bankAccountId:uuid.optional(),confirmed:z.literal(true),allowReceivable:z.literal(true).optional(),
   lines:z.array(checkoutLine).min(1).max(100)
     .refine(lines=>new Set(lines.map(l=>l.productId+'/'+l.unitId)).size===lines.length),
@@ -259,7 +260,7 @@ export async function checkoutPos(db:Kysely<Schema>,actorId:string,input:Checkou
   const discounted=!!input.documentDiscount||input.lines.some(line=>line.discount);
   const ordered=discounted?input.lines:[...input.lines].sort((a,b)=>(a.productId+'/'+a.unitId).localeCompare(b.productId+'/'+b.unitId));
   const digest=hash(['checkout',input.warehouseId,input.customerId??null,input.priceListId??null,
-    input.expectedTotalVnd,input.cashTenderVnd,input.bankVnd,input.bankAccountId??null,input.allowReceivable??null,ordered,...(discounted?[input.documentDiscount??null]:[]),...(input.sellerId?[input.sellerId]:[]),...(input.requireListPrice?[{requireListPrice:true}]:[])]);
+    input.expectedTotalVnd,input.cashTenderVnd,input.bankVnd,input.bankAccountId??null,input.allowReceivable??null,ordered,...(discounted?[input.documentDiscount??null]:[]),...(input.sellerId?[input.sellerId]:[]),...(input.requireListPrice?[{requireListPrice:true}]:[]),...(input.note?[{note:input.note}]:[])]);
   return withStockTransaction(db,async trx=>{
     await lockRequest(trx,'sale',actorId,input.requestId);
     const {rows:[existing]}=await sql<Document&{changeVnd:string|null}>`
@@ -290,6 +291,7 @@ export async function checkoutPos(db:Kysely<Schema>,actorId:string,input:Checkou
         ${at},${customer?.id??null},${customer?JSON.stringify(customer):null}::jsonb,${JSON.stringify(pricing)}::jsonb,${seller.employeeId},${seller.userId},${seller.name})
     `.execute(trx);
     await insertInvoiceLines(trx,id,lines,pricing);
+    if(input.note)await saveMetadata(trx,'INVOICE',id,input.note);
     await savePrintProfile(trx,id);
     if(tender.debt>0n&&customer) {
       await sql`insert into sales_pos_receivables(invoice_id,customer_id,amount_vnd,posted_at)

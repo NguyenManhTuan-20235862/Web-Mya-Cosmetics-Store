@@ -18582,6 +18582,7 @@ export interface operations {
                      * @enum {boolean}
                      */
                     requireListPrice?: true;
+                    note?: string;
                     recipient: string;
                     phone: string;
                     address: string;
@@ -18950,6 +18951,7 @@ export interface operations {
                      * @enum {boolean}
                      */
                     requireListPrice?: true;
+                    note?: string;
                     expectedTotalVnd: string;
                     cashTenderVnd: string;
                     bankVnd: string;

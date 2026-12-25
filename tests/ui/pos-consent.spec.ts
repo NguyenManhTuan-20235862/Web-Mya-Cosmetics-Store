@@ -342,3 +342,50 @@ test('169.2 compares paginated exact units, rejects missing price, cancels safel
   await expect(page.getByLabel('Số lượng')).toHaveValue('2');
   await expect(page.getByLabel('Ghi chú dòng M1')).toHaveValue('Giữ dòng này');
 });
+
+test('169.3 keeps invoice notes per cart and across modes; live stock preview does not subtract bookings',async({page})=>{
+  const writes:unknown[]=[],deliveries:unknown[]=[];
+  await page.route('**/api/v1/pos/checkout',r=>{writes.push(r.request().postDataJSON());return r.fulfill({json:{id:'i',code:'HD169',changeVnd:'0'}});});
+  await page.route('**/api/v1/delivery-invoices',r=>{deliveries.push(r.request().postDataJSON());return r.fulfill({json:{id:'s',code:'VD169',invoiceId:'di',invoiceCode:'HD170'}});});
+  await page.route('**/api/v1/sellers',r=>r.fulfill({json:[]}));
+  await page.route('**/api/v1/cashbook/accounts',r=>r.fulfill({json:{accounts:[]}}));
+  await page.route('**/api/v1/catalog-settings/categories',r=>r.fulfill({json:[]}));
+  await openCart(page);
+  let booked:string|null='3';
+  await page.route('**/api/v1/pos/items*',r=>r.fulfill({json:{total:1,items:[{productId:'p',unitId:'u',sku:'M1',name:'Son',unitName:'hộp',factor:2,onHand:9,bookedQuantity:booked,unitPriceVnd:'10000'}]}}));
+  const note=page.getByRole('textbox',{name:'Ghi chú hóa đơn'});
+  await note.fill('Ghi chú một');
+  await page.getByLabel('Số lượng').fill('2');
+  await page.getByRole('button',{name:'Bán thường',exact:true}).click();
+  await expect(note).toHaveValue('Ghi chú một');
+  await page.getByRole('button',{name:'Bán nhanh',exact:true}).click();
+  await expect(page.getByLabel('Số lượng')).toHaveValue('2');
+  for(const width of [390,768,1440]){
+    await page.setViewportSize({width,height:900});
+    await page.getByRole('button',{name:'Xem tồn M1'}).click();
+    const dialog=page.getByRole('dialog',{name:'Tồn kho'});
+    await expect(dialog.locator('dl div').filter({hasText:'Tồn hiện tại'})).toContainText('9');
+    await expect(dialog.locator('dl div').filter({hasText:'Có thể bán'})).toContainText('9');
+    await expect(dialog.locator('dl div').filter({hasText:'Khách đặt'})).toContainText(booked??'Chưa có dữ liệu');
+    await dialog.getByRole('button',{name:'Đóng'}).click();
+    booked=null;
+  }
+  await page.getByRole('button',{name:'Thêm hóa đơn'}).click();
+  await expect(note).toHaveValue('');await note.fill('Ghi chú hai');
+  await page.getByRole('button',{name:'Hóa đơn 1',exact:true}).click();
+  await expect(note).toHaveValue('Ghi chú một');
+  await page.getByRole('checkbox',{name:/Ghi phải thu/}).check();await page.getByRole('checkbox',{name:/Xác nhận khoản/}).check();
+  await page.getByRole('button',{name:'Ghi nhận hóa đơn'}).click();
+  await expect(page.getByText(/HD169/)).toBeVisible();expect(writes[0]).toMatchObject({note:'Ghi chú một',customerId:'a',lines:[{quantity:2}]});
+  await expect(note).toHaveValue('');
+  await page.getByRole('button',{name:'Hóa đơn 2',exact:true}).click();
+  await expect(note).toHaveValue('Ghi chú hai');
+  await page.getByRole('button',{name:'Bán giao hàng',exact:true}).click();
+  await page.getByRole('button',{name:/^M1/}).click();
+  await page.getByRole('textbox',{name:'Khách hàng (F4)'}).fill('KH1');await page.getByRole('button',{name:/^KH1/}).click();
+  await page.getByLabel('Người nhận').fill('An');await page.getByLabel('Điện thoại nhận').fill('0900000000');await page.getByLabel('Địa chỉ giao').fill('Hà Nội');
+  await page.getByLabel(/Xác nhận lập hóa đơn/).check();
+  await page.getByRole('button',{name:'Lập hóa đơn giao hàng'}).click();
+  await expect(page.getByText(/VD169/)).toBeVisible();expect(deliveries[0]).toMatchObject({note:'Ghi chú hai',customerId:'a'});
+  await expect(note).toHaveValue('');
+});

@@ -584,6 +584,28 @@ it('169.2 strict switched price list rejects missing/stale prices and posts the 
   expect(await before()).toEqual({on_hand:3});
 });
 
+it('169.3 saves invoice notes once in shared metadata for POS and delivery',async()=>{
+  const prod=(await db.insertInto('products').values({sku:'POS169-NOTE',name:'Note fixture',base_unit_id:unit,sale_price_vnd:'10000'}).returning('id').executeTakeFirstOrThrow()).id;
+  await db.transaction().execute(trx=>postStock(trx,{kind:'OPENING',warehouseId:warehouse,documentId:randomUUID()},[{lineId:randomUUID(),productId:prod,quantityBase:4,unitCost:'2000'}]));
+  const lines=[{productId:prod,unitId:unit,quantity:1,expectedFactor:1,expectedUnitPriceVnd:'10000'}];
+  const note='Giao chú ý',payload=sale({note,lines});
+  expect((await call('POST','/pos/checkout',{...payload,note:'x'.repeat(501)})).statusCode).toBe(422);
+  const pos=await post('/pos/checkout',payload);
+  expect(await post('/pos/checkout',payload)).toEqual(pos);
+  expect((await call('POST','/pos/checkout',{...payload,note:'Changed'})).statusCode).toBe(409);
+  expect((await call('GET','/invoices/'+pos.id)).json()).toMatchObject({note,metadataVersion:1});
+  expect(await funds(pos.id)).toEqual(['10000']);
+  const delivery={requestId:randomUUID(),warehouseId:warehouse,customerId:customer,recipient:'Fixture',phone:'0900000000',address:'Fixture address',shippingVnd:'0',expectedTotalVnd:'10000',confirmed:true,lines,note};
+  expect((await call('POST','/delivery-invoices',{...delivery,note:'x'.repeat(501)})).statusCode).toBe(422);
+  const delivered=await post('/delivery-invoices',delivery);
+  expect(await post('/delivery-invoices',delivery)).toEqual(delivered);
+  expect((await call('POST','/delivery-invoices',{...delivery,note:'Changed'})).statusCode).toBe(409);
+  expect((await call('GET','/invoices/'+delivered.invoiceId+'?sourceKind=DELIVERY')).json()).toMatchObject({note,metadataVersion:1});
+  const rows=await db.selectFrom('sales_document_metadata').select(['note','version']).where('directory','=','INVOICE').where('document_id','in',[pos.id,delivered.invoiceId]).execute();
+  expect(rows).toEqual([{note,version:1},{note,version:1}]);
+  expect(await db.selectFrom('stock_balances').select('on_hand').where('product_id','=',prod).executeTakeFirstOrThrow()).toEqual({on_hand:3});
+});
+
 it('rolls back stock and money separately on posting failure and protects history from migration rollback',async()=>{
   const invoice=await post('/pos/checkout',sale());
   const line=(await call('GET','/invoices/'+invoice.id)).json().lines[0].id;

@@ -8,6 +8,7 @@ import {DeliveryOrder} from '../delivery/DeliveryOrder.js';
 import {fetchDeliverySettings,settingsKey} from '../delivery/DeliverySettings.js';
 import {api,type paths} from '@mya/api-client';
 import {PosPayment} from './PosPayment.js';
+import {PosStockDialog} from './PosStockDialog.js';
 import {PosPriceComparison,type PosLine} from './PosPriceComparison.js';
 import {DiscountControl,discountTotals,noDiscount,type DiscountRule} from './SalesDiscountControl.js';
 import {formatVnd} from '../cashbook/cashbook-request.js';
@@ -114,6 +115,8 @@ function PosCart({seed,active,initial,counterOnly=false,canDelivery=!counterOnly
   const [priceListId,priceList]=useState('');
   const [strictPriceList,setStrictPriceList]=useState(false);
   const [priceTarget,setPriceTarget]=useState<string>();
+  const [stockTarget,setStockTarget]=useState<{line:Line;opener:HTMLButtonElement}>();
+  const [invoiceNote,setInvoiceNote]=useState('');
   const priceInput=useRef<HTMLSelectElement>(null);
   const [mode,setMode]=useState<Mode>(initial);
   const [term,setTerm]=useState('');
@@ -138,7 +141,7 @@ function PosCart({seed,active,initial,counterOnly=false,canDelivery=!counterOnly
   },[resultsOpen]);
   // Nghe trên document vì lúc vừa mở màn hoặc đổi hóa đơn, con trỏ chưa nằm trong giỏ. Chỉ giỏ đang hiện nhận phím.
   useEffect(()=>{
-    if(!active||priceTarget!==undefined)return;
+    if(!active||priceTarget!==undefined||stockTarget!==undefined)return;
     const shortcut=(event:KeyboardEvent)=>{
       if(event.altKey||event.ctrlKey||event.metaKey||event.shiftKey||event.key!=='F3'&&event.key!=='F4')return;
       event.preventDefault();
@@ -147,7 +150,7 @@ function PosCart({seed,active,initial,counterOnly=false,canDelivery=!counterOnly
     };
     document.addEventListener('keydown',shortcut);
     return ()=>document.removeEventListener('keydown',shortcut);
-  },[active,priceTarget]);
+  },[active,priceTarget,stockTarget]);
   function lock(value:boolean){setLocked(value);onLock(value);}
   const options=useQuery({queryKey:['pos-options'],queryFn:async ({signal})=>{
     const r=await api.GET('/api/v1/pos/options',{signal});
@@ -237,6 +240,7 @@ function PosCart({seed,active,initial,counterOnly=false,canDelivery=!counterOnly
             return <li key={lineKey(l)} className="pos-line" data-over={over||undefined}>
               <div className="pos-line-name"><strong>{l.name}</strong>
                 <span className="work-hint">{l.sku} · {l.unitName} · {stockText(l)}</span>
+                <button type="button" className="text-link" aria-label={'Xem tồn '+l.sku} onClick={e=>setStockTarget({line:l,opener:e.currentTarget})}>Xem tồn</button>
                 {!l.open&&lineNotes(l)&&<span className="work-hint pos-line-notes">{lineNotes(l)}</span>}
                 {over&&<span role="alert" className="pos-alert">Số lượng bán vượt tồn kho.</span>}</div>
               <div className="pos-quantity">
@@ -272,6 +276,7 @@ function PosCart({seed,active,initial,counterOnly=false,canDelivery=!counterOnly
     {priceTarget!==undefined&&active&&<PosPriceComparison warehouseId={picked} priceListId={priceTarget} lines={lines} documentDiscount={documentDiscount}
       listName={options.data?.priceLists.find(p=>p.id===priceTarget)?.name??'Bảng giá chung'} close={()=>setPriceTarget(undefined)}
       restoreFocus={()=>priceInput.current?.focus()} confirm={(newLines,newDocument)=>{setLines(newLines);setDocumentDiscount(newDocument);priceList(priceTarget);setStrictPriceList(!!priceTarget);setPriceTarget(undefined);setNotice('Đã đổi bảng giá. Xác nhận lại tiền khách đưa.');}}/>}
+    {stockTarget&&active&&<PosStockDialog line={stockTarget.line} warehouseId={picked} close={()=>setStockTarget(undefined)} restoreFocus={()=>stockTarget.opener.focus()}/>}
     <div className="pos-pay">
       {notice&&<p role="status" className="pos-notice">{notice}</p>}
       <fieldset className="pos-summary" disabled={locked}><legend className="sr-only">Khách hàng và tổng tiền</legend>
@@ -290,19 +295,20 @@ function PosCart({seed,active,initial,counterOnly=false,canDelivery=!counterOnly
           {customer&&!counterOnly&&<p role="status" className="work-hint">{debt.data?'Số dư ghi nhận: '+formatVnd(debt.data.ledgerBalanceVnd)+' · Nợ POS có thể thu: '+formatVnd(debt.data.receivableVnd)+' · COD còn theo dõi: '+formatVnd(debt.data.carrierOutstandingVnd)+(!debt.data.openingVerified?' · Chưa xác nhận số dư đầu kỳ.':''):debt.isError?'Không đối chiếu được số nợ.':'Đang tải nợ.'}</p>}
         </div>
         <SellerSelect value={sellerId} change={setSellerId} disabled={locked}/>
+        <label className="field">Ghi chú hóa đơn<input maxLength={500} value={invoiceNote} onChange={e=>setInvoiceNote(e.target.value)}/></label>
         {!counterOnly&&<DiscountControl label="Giảm giá toàn phiếu" rule={documentDiscount} onChange={setDocumentDiscount}/>}
         {pricing?<><p className="pos-sums"><span>Tạm tính: {formatVnd(String(pricing.gross))}</span><span>Giảm giá: {formatVnd(String(pricing.gross-pricing.net))}</span></p>
           <p className="pos-due">Tổng tiền hàng: <strong>{formatVnd(String(total))}</strong></p></>:<p role="alert" className="pos-alert">Giảm giá không hợp lệ.</p>}
       </fieldset>
       {mode==='delivery'?<DeliveryOrder customer={customer} canReadContact={canReadContact} canCollect={canCollect} staff={counterOnly} goods={total} validPricing={pricing!==undefined} locked={locked} lock={lock}
         cart={{warehouseId:picked,...(sellerId&&{sellerId}),...(priceListId&&{priceListId}),...(strictPriceList&&priceListId&&{requireListPrice:true as const}),...(customer&&{customerId:customer.id}),
-          lines:cartLines,...discountPayload}}
-        complete={r=>{setNotice('Đã lập '+r.invoiceCode+' · Vận đơn '+r.code);setSellerId('');setLines([]);setDocumentDiscount(noDiscount);setCustomer(undefined);onCompleted();}}/>
+          lines:cartLines,...discountPayload,...(invoiceNote.trim()&&{note:invoiceNote.trim()})}}
+        complete={r=>{setNotice('Đã lập '+r.invoiceCode+' · Vận đơn '+r.code);setSellerId('');setInvoiceNote('');setLines([]);setDocumentDiscount(noDiscount);setCustomer(undefined);onCompleted();}}/>
         :<PosPayment allowCredit={!counterOnly} banks={options.data?.banks??[]} allowed={!!picked&&lines.length>0&&lines.length<=100
         &&pricing!==undefined&&total<=999999999999999999n&&lines.every(l=>(demand.get(l.productId)??0)<=l.onHand)}
         cart={{warehouseId:picked,...(sellerId&&{sellerId}),...(priceListId&&{priceListId}),...(strictPriceList&&priceListId&&{requireListPrice:true as const}),...(customer&&{customerId:customer.id}),expectedTotalVnd:String(total),
-          lines:cartLines,...discountPayload}}
-        lock={lock} completed={r=>{setNotice('Đã lưu '+r.code+' · Tiền thối: '+formatVnd(r.changeVnd));setSellerId('');setLines([]);setDocumentDiscount(noDiscount);setCustomer(undefined);onCompleted();}}/>}
+          lines:cartLines,...discountPayload,...(invoiceNote.trim()&&{note:invoiceNote.trim()})}}
+        lock={lock} completed={r=>{setNotice('Đã lưu '+r.code+' · Tiền thối: '+formatVnd(r.changeVnd));setSellerId('');setInvoiceNote('');setLines([]);setDocumentDiscount(noDiscount);setCustomer(undefined);onCompleted();}}/>}
     </div>
   </div>;
 }

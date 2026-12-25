@@ -1459,6 +1459,11 @@
                     "enum": [true],
                     "description": "Chỉ áp dụng bảng giá riêng được chọn. Từ chối nếu đơn vị không có giá riêng; không dùng giá chung thay thế."
                   },
+                  "note": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 500
+                  },
                   "recipient": {
                     "type": "string"
                   },
@@ -2583,6 +2588,11 @@
                     "type": "boolean",
                     "enum": [true],
                     "description": "Chỉ áp dụng bảng giá riêng được chọn. Từ chối nếu đơn vị không có giá riêng; không dùng giá chung thay thế."
+                  },
+                  "note": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 500
                   },
                   "expectedTotalVnd": {
                     "type": "string",
