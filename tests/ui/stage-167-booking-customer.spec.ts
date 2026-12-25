@@ -10,7 +10,7 @@ for(const width of [390,768,1440])test('AC-BOOK-43: đổi khách trong sửa ph
   await page.route('**/api/v1/**',r=>r.fulfill({status:404,json:{detail:'Fixture không có dữ liệu khác'}}));
   await page.route('**/api/v1/session',r=>r.fulfill({json:{id:'maker',displayName:'Staff',role:'STAFF',enabledModules:['goods','stocktake','sales'],cashbookWorkspace:true,
     permissions:['product.view','product.saleprice.view','booking.view','booking.edit','customer.view','customer.sensitive.view','customer.create']}}));
-  await page.route('**/api/v1/bookings',r=>r.fulfill({json:{items:[row],total:1,page:1,pageSize:20}}));
+  await page.route(/\/api\/v1\/bookings(?:\?.*)?$/,r=>r.fulfill({json:{items:[row],total:1,page:1,pageSize:20}}));
   await page.route('**/api/v1/bookings/'+id,r=>{
     requests.push(r.request().postDataJSON());
     if(requests.length===1)return r.fulfill({status:503,json:{detail:'Mất kết nối thử'}});
@@ -60,7 +60,7 @@ test('AC-BOOK-43: máy chủ từ chối địa chỉ thì chọn lại được
   await page.route('**/api/v1/**',r=>r.fulfill({status:404,json:{detail:'Fixture không có dữ liệu khác'}}));
   await page.route('**/api/v1/session',r=>r.fulfill({json:{id:'maker',displayName:'Staff',role:'STAFF',enabledModules:['goods','stocktake','sales'],cashbookWorkspace:true,
     permissions:['product.view','product.saleprice.view','booking.view','booking.edit','customer.view','customer.sensitive.view']}}));
-  await page.route('**/api/v1/bookings',r=>r.fulfill({json:{items:[row],total:1,page:1,pageSize:20}}));
+  await page.route(/\/api\/v1\/bookings(?:\?.*)?$/,r=>r.fulfill({json:{items:[row],total:1,page:1,pageSize:20}}));
   await page.route('**/api/v1/bookings/'+id,r=>{
     requests.push(r.request().postDataJSON());
     if(requests.length===1)return r.fulfill({status:409,json:{code:'BOOKING_ADDRESS_UNAVAILABLE',detail:'Địa chỉ nhận hàng không còn hợp lệ. Hãy chọn lại.'}});

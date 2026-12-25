@@ -11,7 +11,7 @@ async function edit(page: Page, firstResponse: 'conflict' | 'unavailable') {
   await page.route('**/api/v1/session', route => route.fulfill({ json: {enabledModules:['goods','stocktake','sales','reports'],
     id: 'maker', displayName: 'Admin', role: 'ADMIN', cashbookWorkspace: true, permissions: ['booking.view', 'booking.edit'],
   } }));
-  await page.route('**/api/v1/bookings', route => route.fulfill({ json: { items: [{
+  await page.route(/\/api\/v1\/bookings(?:\?.*)?$/, route => route.fulfill({ json: { items: [{
     id, code: 'DH000123', status: 'DRAFT', note, customer: null, version, canEdit: true,
     lines: [{ productId, sku: 'M1', name: 'Son', quantity, unit: 'thỏi', unitPriceVnd: '10000' }],
   }] } }));
@@ -72,7 +72,7 @@ test('Xung đột phiên bản cho tải lại và sửa với phiên bản và 
 test('Staff edits stored discounts without an Admin settings link',async({page})=>{
   await page.route('**/api/v1/session',r=>r.fulfill({json:{enabledModules:['goods','stocktake','sales','reports'],id:'staff',displayName:'Staff',role:'STAFF',cashbookWorkspace:true,
     permissions:['product.view','product.saleprice.view','booking.view','booking.edit']}}));
-  await page.route('**/api/v1/bookings',r=>r.fulfill({json:{items:[{id,code:'DH000123',status:'DRAFT',note:'',customer:null,version:1,canEdit:true,
+  await page.route(/\/api\/v1\/bookings(?:\?.*)?$/,r=>r.fulfill({json:{items:[{id,code:'DH000123',status:'DRAFT',note:'',customer:null,version:1,canEdit:true,
     documentDiscount:{kind:'AMOUNT',value:'500'},lines:[{productId,sku:'M1',name:'Son',quantity:1,unit:'Hộp',unitPriceVnd:'10000',
       discount:{kind:'PERCENT',value:'10'}}]}]}}));
   let request:unknown;

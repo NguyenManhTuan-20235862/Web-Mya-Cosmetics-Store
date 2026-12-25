@@ -26,7 +26,7 @@ test('mobile booking selects a customer and shipping address, retries safely and
   await page.route('**/api/v1/customers/' + customer.id + '/addresses', route => route.fulfill({ json: { items: [
     shipping, { ...shipping, active: false, label: 'Cũ' }, { ...shipping, purpose: 'PROFILE', label: 'Hồ sơ' },
   ] } }));
-  await page.route('**/api/v1/bookings', route => {
+  await page.route(/\/api\/v1\/bookings(?:\?.*)?$/, route => {
     if (route.request().method() === 'GET') return route.fulfill({ json: { items: requests.length >= 2 ? [booking] : [] } });
     requests.push(route.request().postDataJSON());
     if (requests.length === 1) return route.fulfill({ status: 503, json: { detail: 'Thử lại sau' } });
@@ -69,7 +69,7 @@ for (const view of [false, true]) {
     await setup(page, view ? ['customer.view'] : []);
     const addresses: string[] = [];
     page.on('request', req => { if (req.url().endsWith('/addresses')) addresses.push(req.url()); });
-    await page.route('**/api/v1/bookings', route => route.fulfill({ json: { items: [booking] } }));
+    await page.route(/\/api\/v1\/bookings(?:\?.*)?$/, route => route.fulfill({ json: { items: [booking] } }));
     await page.goto('/orders/bookings');
     await expect(page.getByRole('article')).toContainText(view ? 'An lúc đặt' : 'Thông tin khách hàng được ẩn');
     await page.getByRole('button', { name: 'Lập phiếu đặt' }).click();

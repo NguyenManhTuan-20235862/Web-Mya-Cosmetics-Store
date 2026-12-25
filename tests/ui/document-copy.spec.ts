@@ -67,7 +67,7 @@ test('Hóa đơn giao: mở Bán giao hàng, không chép người nhận; lỗi
 test('Phiếu đặt: sao chép mở phiếu mới với khách và hàng, chỉ tạo khi bấm lưu', async ({ page }) => {
   const saved: Record<string, unknown>[] = [];
   await open(page, '/orders/bookings', { ['sales-documents/BOOKING/' + booking + '/copy-draft']: draft('BOOKING'), ['customers/' + customer + '/addresses']: { items: [] } });
-  await page.route('**/api/v1/bookings', route => {
+  await page.route(/\/api\/v1\/bookings(?:\?.*)?$/, route => {
     if (route.request().method() === 'POST') { saved.push(route.request().postDataJSON()); return route.fulfill({ status: 201, json: { id: other, code: 'DH000002', status: 'DRAFT' } }); }
     return route.fulfill({ json: { items: [{ id: booking, code: 'DH000001', status: 'CANCELLED', note: 'Ghi chú cũ', createdAt: at, customer: { id: customer, code: 'KH1', name: 'An' }, version: 1,
       lines: [{ productId: product, unitId: box, sku: 'M1', name: 'Son', quantity: 2, quantityBase: 2, unit: 'Hộp', unitPriceVnd: '10000', netVnd: '15000' }] }] } });
