@@ -316,7 +316,7 @@ test('SUP debt confirmation and DEC-PND-002 reference refund; cancel never recor
  await page.goto('/purchase/suppliers');
  await supplier(page,'Mỹ phẩm A').click();
  await page.getByRole('tab',{name:'Nợ cần trả NCC'}).click();
- await expect(page.getByRole('region',{name:'Sổ công nợ nhà cung cấp'})).toContainText('Nợ ghi nhận: 100');
+ await expect(page.getByRole('region',{name:'Sổ công nợ nhà cung cấp'})).toContainText('Nợ ghi nhận100');
  await page.getByRole('button',{name:'Thanh toán',exact:true}).click();
  let form=page.getByRole('dialog',{name:'Thanh toán'});
  await form.getByLabel('Số tiền (₫)').fill('101');await form.getByLabel('Quỹ thanh toán').selectOption(fund);

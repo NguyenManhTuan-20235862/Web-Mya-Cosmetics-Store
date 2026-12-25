@@ -22,8 +22,8 @@
 .receipt-entry-results li > button:disabled { opacity: 0.55; cursor: not-allowed; }
 .receipt-entry td input[id^="stocktake-actual-"] { inline-size: 7rem; }
 .stocktake-import { display: grid; gap: var(--mya-space-2); justify-items: start; padding-block-end: var(--mya-space-4); border-block-end: 1px solid var(--mya-color-border); }
-.stocktake-import .field { inline-size: 100%; }
-.stocktake-back { justify-self: center; }
+.stocktake-import h2 { font-weight: 600; }
+.stocktake-recount { justify-self: start; }
 
 .stocktake-disclosure { position: relative; }
 .stocktake-popover { position: absolute; inset-inline-end: 0; top: calc(100% + var(--mya-space-1)); z-index: 4; display: grid; gap: var(--mya-space-2);

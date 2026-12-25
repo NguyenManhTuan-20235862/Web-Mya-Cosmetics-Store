@@ -170,7 +170,7 @@ export function SupplierEditor({ record, invoiceFocus, keys, onClose, onSaved }:
             : save.error instanceof SupplierError ? save.error.message : 'Không thể lưu. Kiểm tra kết nối và thử lại.'}
             {stale && ' Đóng form rồi mở lại để dùng dữ liệu mới.'}</p>}
           {dismiss.confirming && <DiscardNotice onKeep={dismiss.keep} onDiscard={onClose} />}
-          {!dismiss.confirming && <div className="actions supplier-dialog-actions">
+          {!dismiss.confirming && <div className="dialog-foot">
             <Dialog.Close asChild><button className="button secondary" type="button" disabled={save.isPending}>Bỏ qua</button></Dialog.Close>
             <button className="button" type="submit" disabled={save.isPending || stale || !changed || (!uncertain && !normalizeCatalogName(draft.name))}>
               {save.isPending ? 'Đang lưu…' : uncertain ? 'Thử lại' : 'Lưu'}
@@ -225,7 +225,7 @@ export function SupplierGroupEditor({ keys, onClose, onSaved }: {
           </fieldset>
           {save.isError && <p role="alert" className="status-error">{save.error.message}</p>}
           {dismiss.confirming ? <DiscardNotice onKeep={dismiss.keep} onDiscard={onClose} /> :
-            <div className="actions supplier-dialog-actions">
+            <div className="dialog-foot">
               <Dialog.Close asChild><button className="button secondary" type="button" disabled={save.isPending}>Bỏ qua</button></Dialog.Close>
               <button className="button" type="submit" disabled={save.isPending || !validCatalogName(normalized)}>{save.isPending ? 'Đang lưu…' : 'Lưu'}</button>
             </div>}

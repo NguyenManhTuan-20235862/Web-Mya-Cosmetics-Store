@@ -1,4 +1,6 @@
 .purchase-return-print { margin-block: var(--mya-space-4); }
+.purchase-return-print .data-table :is(th, td):not(.numeric) { white-space: normal; overflow-wrap: break-word; }
+.purchase-return-print tr { break-inside: avoid; }
 .purchase-return-print :is(h2, p) { margin-block: var(--mya-space-2); }
 @media print {
   body:has(.purchase-return-print) * { visibility: hidden; }

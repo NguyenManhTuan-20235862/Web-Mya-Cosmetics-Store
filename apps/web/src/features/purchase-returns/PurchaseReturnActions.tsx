@@ -48,7 +48,7 @@ export function ReturnColumnEditor({ columns, admin, onSaved }: { columns: Retur
           </li>)}
         </ol>
         {save.error && <p role="alert" className="status-error">{save.error.message}</p>}
-        <div className="actions"><Dialog.Close asChild><button type="button" className="button secondary" disabled={save.isPending}>Hủy</button></Dialog.Close>
+        <div className="dialog-foot"><Dialog.Close asChild><button type="button" className="button secondary" disabled={save.isPending}>Bỏ qua</button></Dialog.Close>
           <button type="button" className="button secondary" disabled={save.isPending} onClick={() => once(() => save.mutateAsync([]))}>Khôi phục mặc định</button>
           <button type="submit" className="button" disabled={save.isPending || !draft.length}>Lưu cột</button>
         </div>
@@ -89,8 +89,8 @@ export function ReturnNoteOrCancel({ row, mode, onDone }: { row: ReturnRow; mode
         <label className="field">{cancel ? 'Lý do hủy' : 'Ghi chú'}<textarea required={cancel} value={value} maxLength={500} rows={4}
           disabled={mutation.isPending} onChange={event => setValue(event.target.value)} /></label>
         {mutation.error && <p className="status-error" role="alert">{mutation.error.message}</p>}
-        <div className="actions"><Dialog.Close asChild><button type="button" className="button secondary" disabled={mutation.isPending}>Quay lại</button></Dialog.Close>
-          <button className="button" type="submit" disabled={mutation.isPending || cancel && !value.trim()}>{cancel ? 'Xác nhận hủy' : 'Lưu ghi chú'}</button>
+        <div className="dialog-foot"><Dialog.Close asChild><button type="button" className="button secondary" disabled={mutation.isPending}>Bỏ qua</button></Dialog.Close>
+          <button className={'button' + (cancel ? ' danger' : '')} type="submit" disabled={mutation.isPending || cancel && !value.trim()}>{cancel ? 'Xác nhận hủy' : 'Lưu ghi chú'}</button>
         </div>
       </form>
     </Dialog.Content></Dialog.Portal>
@@ -132,8 +132,8 @@ export function CompleteReturn({ row, onDone }: { row: ReturnRow; onDone: () => 
       </dl>}
       {mutation.error && <p role="alert" className="status-error">{retryId
         ? 'Chưa nhận được kết quả. Kiểm tra lại đúng yêu cầu để không xuất kho hai lần.' : mutation.error.message}</p>}
-      <div className="actions">
-        <Dialog.Close asChild><button className="button secondary" type="button" disabled={mutation.isPending}>Quay lại</button></Dialog.Close>
+      <div className="dialog-foot">
+        <Dialog.Close asChild><button className="button secondary" type="button" disabled={mutation.isPending}>Bỏ qua</button></Dialog.Close>
         <button className="button" type="button" disabled={mutation.isPending || !retryId && (!preview.data || preview.isFetching || preview.isError)}
           onClick={() => once(() => mutation.mutateAsync(retryId ?? crypto.randomUUID()))}>
           {mutation.isPending ? 'Đang ghi nhận…' : retryId ? 'Kiểm tra lại yêu cầu' : 'Xác nhận trả hàng'}
@@ -146,7 +146,7 @@ export function CompleteReturn({ row, onDone }: { row: ReturnRow; onDone: () => 
 export function PrintReturn({ row, admin }: { row: ReturnDetail; admin: boolean }) {
   return <Dialog.Root>
     <Dialog.Trigger asChild><button className="button secondary" type="button">In phiếu trả</button></Dialog.Trigger>
-    <Dialog.Portal><Dialog.Overlay className="dialog-overlay" /><Dialog.Content className="dialog-content receipt-modal">
+    <Dialog.Portal><Dialog.Overlay className="dialog-overlay" /><Dialog.Content className="dialog-content receipt-modal dialog-wide">
       <Dialog.Title>In phiếu {row.code}</Dialog.Title>
       <Dialog.Description>Xem trước bản in phiếu đã hoàn thành. In không ghi lại giao dịch.</Dialog.Description>
       <article className="purchase-return-print">
@@ -154,16 +154,16 @@ export function PrintReturn({ row, admin }: { row: ReturnDetail; admin: boolean 
         <p>Phiếu nhập gốc: {row.receiptCode} · {formatReturnDate(row.completedAt)}</p>
         <p>Nhà cung cấp: {row.supplier}</p>
         <table className="data-table"><thead><tr>
-          <th scope="col">Mã SKU</th><th scope="col">Tên hàng</th><th scope="col">ĐVT</th><th scope="col">Số lượng</th>
-          {admin && <th scope="col">Giá trị trả</th>}
+          <th scope="col">Mã SKU</th><th scope="col">Tên hàng</th><th scope="col">ĐVT</th><th scope="col" className="numeric">Số lượng</th>
+          {admin && <th scope="col" className="numeric">Giá trị trả</th>}
         </tr></thead><tbody>{row.lines.map(line => <tr key={line.id}>
-          <td>{line.sku}</td><td>{line.name}</td><td>{line.unitName || '—'}</td><td>{line.quantity}</td>
-          {admin && <td>{receiptMoney(line.netMinor)}</td>}
+          <td>{line.sku}</td><td>{line.name}</td><td>{line.unitName || '—'}</td><td className="numeric">{line.quantity}</td>
+          {admin && <td className="numeric">{receiptMoney(line.netMinor)}</td>}
         </tr>)}</tbody></table>
         {admin && <p>Tổng giá trị trả: <strong>{receiptMoney(row.totalMinor)}</strong></p>}
         {row.note && <p>Ghi chú: {row.note}</p>}
       </article>
-      <div className="actions">
+      <div className="dialog-foot">
         <Dialog.Close asChild><button type="button" className="button secondary">Đóng</button></Dialog.Close>
         <button type="button" className="button" onClick={() => window.print()}>In</button>
       </div>

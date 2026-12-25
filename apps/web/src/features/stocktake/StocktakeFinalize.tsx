@@ -110,7 +110,7 @@ export function StocktakeFinalize({ draft, accountId }: { draft: Detail; account
               </li>)}
             </ul>}
             {draft.canEdit && (recount.length > 0 || preview.data.lines.some(line => line.issue === 'UNCOUNTED')) &&
-              <Link to={'?edit=' + draft.id + (recount[0] ? '&recount=' + encodeURIComponent(recount[0].sku) : '')}>Quay lại phiếu để kiểm đếm</Link>}
+              <Link className="button secondary stocktake-recount" to={'?edit=' + draft.id + (recount[0] ? '&recount=' + encodeURIComponent(recount[0].sku) : '')}>Quay lại phiếu để kiểm đếm</Link>}
             {costing.length > 0 && <fieldset className="stocktake-costs" disabled={save.isPending}>
               <legend>Nhập giá vốn cho SKU tăng tồn chưa có giá vốn</legend>
               <p>Chỉ nhập 0 khi có căn cứ SKU thực sự không có chi phí.</p>
@@ -124,15 +124,15 @@ export function StocktakeFinalize({ draft, accountId }: { draft: Detail; account
           <textarea required maxLength={1000} disabled={save.isPending} value={reason} onChange={event => setReason(event.target.value)} />
         </label>}
         {save.error && <p className="status-error" role="alert">{save.error.message}</p>}
-        <div className="actions">
-          <button type="submit" className="button" disabled={save.isPending || (mode === 'cancel'
-            ? !reason.trim() : preview.isFetching || (!costDirty && !canSubmit))}>
-            {save.isPending ? 'Đang xử lý…' : mode === 'cancel' ? 'Xác nhận hủy' : costDirty ? 'Tính lại chênh lệch' : 'Xác nhận cân bằng'}
-          </button>
+        <div className="dialog-foot">
+          <Dialog.Close asChild><button type="button" className="button secondary" disabled={save.isPending}>Bỏ qua</button></Dialog.Close>
           {mode === 'balance' && !preview.isFetching && (preview.isError || save.isError) &&
             <button className="button secondary" type="button" disabled={save.isPending}
               onClick={() => { save.reset(); void preview.refetch(); }}>Cập nhật xem trước</button>}
-          <Dialog.Close asChild><button type="button" className="button secondary" disabled={save.isPending}>Quay lại</button></Dialog.Close>
+          <button type="submit" className={'button' + (mode === 'cancel' ? ' danger' : '')} disabled={save.isPending || (mode === 'cancel'
+            ? !reason.trim() : preview.isFetching || (!costDirty && !canSubmit))}>
+            {save.isPending ? 'Đang xử lý…' : mode === 'cancel' ? 'Xác nhận hủy' : costDirty ? 'Tính lại chênh lệch' : 'Xác nhận cân bằng'}
+          </button>
         </div>
       </form>
     </Dialog.Content></Dialog.Portal>}

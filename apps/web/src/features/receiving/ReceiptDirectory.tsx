@@ -72,16 +72,16 @@ function ReceiptDetails({ id, sectionId, access, listSearch, refresh }: {
         <label className="field work-detail-search">Lọc dòng theo mã hoặc tên<input type="search" maxLength={100}
           value={words} onChange={event => setWords(event.target.value)} /></label>
         <div className="work-inset" role="region" tabIndex={0} aria-label="Dòng hàng trong phiếu">
-          <table className="work-table">
+          <table className="work-table" data-cards>
             <thead><tr><th scope="col">Mã SKU</th><th scope="col">Tên hàng</th><th scope="col">ĐVT</th>
               <th scope="col" className="numeric">Số lượng</th>{access.admin && <><th scope="col" className="numeric">Đơn giá</th><th scope="col" className="numeric">Thành tiền</th></>}
               <th scope="col">Ghi chú dòng</th></tr></thead>
             <tbody>{row.lines.filter(line => !match || [line.sku, line.name].some(value => value.toLocaleLowerCase('vi').includes(match))).map(line =>
-              <tr key={line.id}><td className="work-code">{access.canViewProducts && line.productId && line.currentSku ?
+              <tr key={line.id}><td className="work-code" data-label="Mã SKU">{access.canViewProducts && line.productId && line.currentSku ?
                 <Link className="text-link" to={'/products?' + new URLSearchParams({ q: line.currentSku, inspect: line.productId })}>{line.sku}</Link> : line.sku}</td>
-                <td>{line.name}</td><td>{line.unitName || '—'}</td><td className="numeric">{line.quantity}</td>
-                {access.admin && <><td className="numeric">{formatVndDecimal(line.unitPriceMinor)}</td><td className="numeric">{receiptMoney(line.lineTotalMinor)}</td></>}
-                <td>{line.note || '—'}</td></tr>)}</tbody>
+                <td className="work-wide work-line-name">{line.name}</td><td data-label="ĐVT">{line.unitName || '—'}</td><td className="numeric" data-label="Số lượng">{line.quantity}</td>
+                {access.admin && <><td className="numeric" data-label="Đơn giá">{formatVndDecimal(line.unitPriceMinor)}</td><td className="numeric" data-label="Thành tiền">{receiptMoney(line.lineTotalMinor)}</td></>}
+                <td data-label="Ghi chú dòng">{line.note || '—'}</td></tr>)}</tbody>
           </table>
         </div>
         {access.admin && <dl className="work-totals">

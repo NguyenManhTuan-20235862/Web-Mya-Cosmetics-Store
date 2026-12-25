@@ -64,10 +64,10 @@ function ChoosePurchaseSource({ access, heading, onChoose }: { access: ReturnAcc
         : sources.error ? <WorkRetry onRetry={() => void sources.refetch()}>{sources.error.message}</WorkRetry> : <>
           <div className="work-scroll" role="region" aria-label="Phiếu nhập có thể trả" tabIndex={0}>
             {sources.data.items.length === 0 ? <p className="work-state">Không tìm thấy phiếu nhập gốc đủ điều kiện.</p>
-              : <table className="work-table"><thead><tr><th scope="col">Mã phiếu nhập</th><th scope="col">Nhà cung cấp</th><th scope="col">Ngày nhập kho</th></tr></thead>
+              : <table className="work-table" data-cards><thead><tr><th scope="col">Mã phiếu nhập</th><th scope="col">Nhà cung cấp</th><th scope="col">Ngày nhập kho</th></tr></thead>
                 <tbody>{sources.data.items.map(receipt => <tr key={receipt.id}>
                   <th scope="row" className="work-code"><button className="work-row-button" type="button" onClick={() => onChoose(receipt.id)}>{receipt.code}</button></th>
-                  <td>{receipt.supplier}</td><td className="work-code">{formatReturnDate(receipt.completedAt)}</td>
+                  <td className="work-wide" data-label="Nhà cung cấp">{receipt.supplier}</td><td className="work-code" data-label="Ngày nhập kho">{formatReturnDate(receipt.completedAt)}</td>
                 </tr>)}</tbody></table>}
           </div>
           <ListPagination label="Phân trang phiếu nhập gốc" itemLabel="phiếu" page={Math.min(page, pages)} pageCount={pages}
@@ -278,7 +278,7 @@ function ReturnForm({ access, heading, source, original, copying }: {
           {!draft.lines.length ? picker : <table className="work-table">
             <thead><tr>
               <th scope="col">STT</th><th scope="col">Mã hàng</th><th scope="col">Tên hàng</th><th scope="col">Đơn vị</th>
-              {access.admin && <th scope="col" className="numeric">Đơn giá gốc ròng</th>}
+              {access.admin && <th scope="col" className="numeric">Đơn giá nhập (đã giảm)</th>}
               <th scope="col" className="numeric">Còn trả</th><th scope="col" className="numeric">Số lượng trả</th>
               <th scope="col"><span className="sr-only">Thao tác</span></th>
             </tr></thead>
@@ -293,7 +293,7 @@ function ReturnForm({ access, heading, source, original, copying }: {
                   <input className="receipt-entry-note" aria-label={'Ghi chú dòng ' + (index + 1)} placeholder="Ghi chú dòng" maxLength={500} value={line.note}
                     onChange={event => edit(line, { note: event.target.value })} /></td>
                 <td className="receipt-entry-unit">{from?.unitName ?? historical?.unitName ?? '—'}</td>
-                {access.admin && <td className="numeric" data-label="Đơn giá gốc ròng">{formatVndDecimal(from?.unitPriceMinor)}</td>}
+                {access.admin && <td className="numeric" data-label="Đơn giá nhập (đã giảm)">{formatVndDecimal(from?.unitPriceMinor)}</td>}
                 <td className="numeric" data-label="Còn trả">{from ? sourceBalance(from) : '—'}</td>
                 <td className="numeric" data-label="Số lượng trả"><input className="receipt-entry-quantity" type="number" min={1} step={1} value={line.quantity}
                   aria-label={'Số lượng trả ' + sku + (draft.lines.filter(item => byId.get(item.receiptLineId)?.sku === sku).length > 1 ? ' dòng ' + (index + 1) : '')}

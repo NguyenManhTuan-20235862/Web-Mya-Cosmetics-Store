@@ -67,14 +67,14 @@ function ReturnDetails({ id, sectionId, access, refresh }: { id: string; section
         {row.cancelReason && <div><dt>Lý do hủy</dt><dd>{row.cancelReason}</dd></div>}
       </dl>
       {row.lines.length === 0 ? <p>Không có dòng hàng để hiển thị.</p> : <div className="work-inset" role="region" aria-label="Dòng hàng trả" tabIndex={0}>
-        <table className="work-table">
-          <thead><tr><th scope="col">SKU</th><th scope="col">Tên hàng</th><th scope="col">ĐVT gốc</th><th scope="col" className="numeric">Lượng trả</th>
-            <th scope="col" className="numeric">Lượng cơ bản</th><th scope="col">Ghi chú dòng</th>{access.admin && <th scope="col" className="numeric">Giá trị trả</th>}</tr></thead>
+        <table className="work-table" data-cards>
+          <thead><tr><th scope="col">SKU</th><th scope="col">Tên hàng</th><th scope="col">ĐVT</th><th scope="col" className="numeric">Lượng trả</th>
+            <th scope="col" className="numeric">Quy ra đơn vị cơ bản</th><th scope="col">Ghi chú dòng</th>{access.admin && <th scope="col" className="numeric">Giá trị trả</th>}</tr></thead>
           <tbody>{row.lines.map(line => <tr key={line.id}>
-            <td className="work-code">{access.canViewProduct && line.productId && line.currentSku
+            <td className="work-code" data-label="SKU">{access.canViewProduct && line.productId && line.currentSku
               ? <Link className="text-link" to={'/products?' + new URLSearchParams({ q: line.currentSku, inspect: line.productId })}>{line.sku}</Link> : line.sku}</td>
-            <td>{line.name}</td><td>{line.unitName || '—'}</td><td className="numeric">{line.quantity}</td><td className="numeric">{line.quantityBase}</td>
-            <td>{line.note || '—'}</td>{access.admin && <td className="numeric">{receiptMoney(line.netMinor)}</td>}
+            <td className="work-wide work-line-name">{line.name}</td><td data-label="ĐVT">{line.unitName || '—'}</td><td className="numeric" data-label="Lượng trả">{line.quantity}</td><td className="numeric" data-label="Quy ra đơn vị cơ bản">{line.quantityBase}</td>
+            <td data-label="Ghi chú dòng">{line.note || '—'}</td>{access.admin && <td className="numeric" data-label="Giá trị trả">{receiptMoney(line.netMinor)}</td>}
           </tr>)}</tbody>
         </table>
       </div>}

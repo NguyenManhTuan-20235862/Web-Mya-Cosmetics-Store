@@ -50,8 +50,8 @@ test('HH29 creates one SKU from a counted draft and reloads its blank count', as
   expect(saved.status()).toBe(201);
   const { code, lines } = await saved.json();
   expect(lines.map((line: {actual: number | null; onHand: number}) => [line.actual, line.onHand])).toEqual([[0, 0], [null, 0]]);
-  await expect(page.getByRole('heading', { name: code + ' · Phiếu tạm' })).toBeVisible();
-  await page.getByRole('link', { name: 'Về danh sách phiếu' }).click();
+  await expect(page.getByRole('heading', { name: code, exact: true })).toBeVisible();
+  await page.goto('/inventory/stocktakes');
   await page.getByRole('link', { name: code, exact: true }).click();
   await page.reload();
   await expect(page.getByRole('row', { name: new RegExp(tag + '-B') })).toContainText('Chưa kiểm');
