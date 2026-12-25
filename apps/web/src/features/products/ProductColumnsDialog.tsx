@@ -124,7 +124,7 @@ function ProductColumnsForm({ initial, saving, error, onSave, canSeeSalePrice, b
         })}
       </fieldset>
       <fieldset className="product-column-order" disabled={saving}>
-        <legend>Thứ tự cột (kéo thả hoặc dùng nút lên/xuống)</legend>
+        <legend>Thứ tự cột (kéo thả hoặc bấm mũi tên)</legend>
         <ol aria-label="Thứ tự cột đang hiển thị">
           {orderedVisible.map((key, index) => (
             <li key={key} draggable={!saving} onDragStart={event => {
@@ -134,18 +134,18 @@ function ProductColumnsForm({ initial, saving, error, onSave, canSeeSalePrice, b
             }} onDragOver={event => event.preventDefault()} onDrop={event => dropColumn(event, key)}
               onDragEnd={() => setDragging(null)} data-dragging={dragging === key || undefined}>
               <span>{productColumnLabels[key]}</span>
-              <button type="button" className="button secondary" aria-label={`Đưa ${productColumnLabels[key]} lên`}
-                disabled={index === 0} onClick={() => moveColumn(key, orderedVisible[index - 1]!)}>Lên</button>
-              <button type="button" className="button secondary" aria-label={`Đưa ${productColumnLabels[key]} xuống`}
-                disabled={index === orderedVisible.length - 1} onClick={() => moveColumn(key, orderedVisible[index + 1]!)}>Xuống</button>
+              <button type="button" className="button secondary list-toolbar-icon-button" title="Đưa lên" aria-label={`Đưa ${productColumnLabels[key]} lên`}
+                disabled={index === 0} onClick={() => moveColumn(key, orderedVisible[index - 1]!)}><ListToolbarIcon name="chevronUp" /></button>
+              <button type="button" className="button secondary list-toolbar-icon-button" title="Đưa xuống" aria-label={`Đưa ${productColumnLabels[key]} xuống`}
+                disabled={index === orderedVisible.length - 1} onClick={() => moveColumn(key, orderedVisible[index + 1]!)}><ListToolbarIcon name="chevron" /></button>
             </li>
           ))}
         </ol>
       </fieldset>
-      {error && <p className="status-error" role="alert">{error.message}</p>}
-      <div className="actions">
-        <button type="submit" className="button" disabled={saving}>{saving ? 'Đang lưu…' : 'Lưu cấu hình'}</button>
+      <div className="dialog-foot">
+        {error && <p className="status-error" role="alert">{error.message}</p>}
         <Dialog.Close asChild><button type="button" className="button secondary" disabled={saving}>Hủy</button></Dialog.Close>
+        <button type="submit" className="button" disabled={saving}>{saving ? 'Đang lưu…' : 'Lưu cấu hình'}</button>
       </div>
     </form>
   );

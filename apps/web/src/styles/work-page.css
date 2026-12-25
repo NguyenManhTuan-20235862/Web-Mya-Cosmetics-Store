@@ -42,7 +42,7 @@
 .work-filter h2 { font-weight: 600; }
 .work-filter-group { display: grid; gap: var(--mya-space-2); min-inline-size: 0; }
 .work-filter .text-link { justify-self: start; font-size: 0.75rem; }
-.work-hint { color: var(--mya-color-text-muted); font-size: 0.75rem; line-height: 1.3333; }
+.work-hint { color: var(--mya-color-text-muted); font-size: 0.75rem; line-height: 1.3333; font-weight: 400; }
 .work-choice { display: flex; align-items: center; gap: var(--mya-space-2); }
 .work-choice > input[type="checkbox"] { flex: none; inline-size: 1rem; min-block-size: 0; block-size: 1rem; padding: 0; accent-color: var(--mya-color-primary); }
 .work-frame { flex: 1; display: flex; flex-direction: column; min-inline-size: 0; overflow: hidden; }
@@ -152,7 +152,8 @@
 .work-fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(13rem, 100%), 1fr)); align-items: start; gap: var(--mya-space-3); }
 .work-wide { grid-column: 1 / -1; }
 .work-page .field > :is(input, select, textarea), .work-form .field > :is(input, select, textarea) { inline-size: 100%; }
-.work-page .field > textarea, .work-form .field > textarea {
+:is(.work-page, .work-form, .dialog-content) .field > textarea {
+  inline-size: 100%;
   min-block-size: 4.5rem; padding: var(--mya-space-2) var(--mya-space-3); border: 1px solid var(--mya-color-control-border);
   border-radius: var(--mya-radius-control); background: var(--mya-color-surface); color: inherit; font: inherit; font-weight: 400; resize: vertical;
 }
@@ -167,7 +168,7 @@
 .work-picks-list > .work-choice > span { min-inline-size: 0; overflow-wrap: anywhere; }
 .work-picks > .text-link { justify-self: start; font-size: 0.75rem; }
 .work-section { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--mya-space-2); min-inline-size: 0; }
-.work-section > section, .work-detail > section[aria-label^="Bản in"] { display: flex; flex-wrap: wrap; align-items: center; gap: var(--mya-space-2) var(--mya-space-3); }
+.work-section > section, .work-fold > section[aria-label^="Bản in"], .work-detail > section[aria-label^="Bản in"] { display: flex; flex-wrap: wrap; align-items: center; gap: var(--mya-space-2) var(--mya-space-3); }
 .work-page [role="alert"]:where(p, span) { color: var(--mya-color-error-text); }
 .work-fold > summary { inline-size: fit-content; min-block-size: var(--mya-size-control); display: flex; align-items: center; gap: var(--mya-space-1); color: var(--mya-color-primary); font-weight: 600; cursor: pointer; }
 .work-fold > summary::before { content: ""; inline-size: 0.375rem; block-size: 0.375rem; margin-inline: 0.125rem 0.375rem; border: solid currentColor; border-width: 0 2px 2px 0; rotate: -45deg; }
@@ -200,6 +201,7 @@
 .work-columns ol { gap: var(--mya-space-1); max-block-size: 16rem; overflow-y: auto; padding: var(--mya-space-1); }
 .work-columns li, .work-columns li > div { display: flex; align-items: center; gap: var(--mya-space-2); }
 .work-columns li { justify-content: space-between; }
+.work-columns li .button { inline-size: var(--mya-size-control); padding-inline: 0; }
 
 @media (width >= 48rem) and (height >= 34rem) {
   .shell:has(> .content > .work-page) {
@@ -237,6 +239,7 @@
     position: relative; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--mya-space-2) var(--mya-space-3);
     padding: var(--mya-space-3); border-block-end: 1px solid var(--mya-color-border);
   }
+  .work-inset > .work-table[data-cards] > tbody > tr:last-child { border-block-end: 0; }
   .work-table[data-cards] > thead > .work-total { background: var(--mya-color-table-header); }
   .work-table[data-cards] > thead > .work-total > td:not([data-label]) { grid-column: 1 / -1; }
   .work-table[data-cards] > thead > .work-total > td:empty { display: none; }

@@ -158,7 +158,7 @@ export function SalesReturns({admin=true,canCreate=true,canPrint=true}:{admin?:b
         {list.isPending?<p className="work-state" role="status">Đang tải phiếu trả…</p>:
           list.error?<WorkRetry onRetry={()=>void list.refetch()}>{list.error.message}</WorkRetry>:<>
           <div className="work-scroll" tabIndex={0} role="region" aria-label="Bảng phiếu trả">
-            <WorkTable list={table} defs={defs} rows={items} selectable opened={id} onOpen={next=>{select(next);setTab('info');copy.reset();}} detail={()=>view} totalLabel="Tổng theo bộ lọc, không kể phiếu hủy"
+            <WorkTable list={table} defs={defs} rows={items} selectable={admin} opened={id} onOpen={next=>{select(next);setTab('info');copy.reset();}} detail={()=>view} totalLabel="Tổng theo bộ lọc, không kể phiếu hủy"
               totals={list.data.totals&&{returnValueVnd:money(list.data.totals.returnValueVnd),paidRefundVnd:money(list.data.totals.paidRefundVnd)}}/>
             {!items.length&&<p className="work-state">Không có phiếu trả khớp bộ lọc.</p>}</div>
           <ListPagination label="Phân trang phiếu trả" itemLabel="phiếu trả" page={page} pageSize={pageSize} pageSizes={sizes} total={list.data.total}

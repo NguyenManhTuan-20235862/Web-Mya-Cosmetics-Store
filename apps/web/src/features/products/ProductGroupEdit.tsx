@@ -92,11 +92,11 @@ export function ProductGroupEdit({ productId }: { productId: string }) {
       <Dialog.Trigger asChild><button className="button secondary" type="button">Sửa thông tin chung</button></Dialog.Trigger>
       <Dialog.Portal>
         <Dialog.Overlay className="dialog-overlay" />
-        <Dialog.Content className="dialog-content">
+        <Dialog.Content className="dialog-content dialog-wide">
           <Dialog.Title>{reviewed ? 'Xác nhận áp dụng thông tin chung' : 'Sửa thông tin chung'}</Dialog.Title>
           <Dialog.Description>Chỉ các trường bạn sửa sẽ được áp dụng cho SKU đang kinh doanh trong nhóm. Không đổi mã, giá, tồn kho, mã vạch, ảnh hay đơn vị.</Dialog.Description>
-          {!reviewed ? <form className="form-fields dialog-form" onSubmit={guide}>
-            <label className="field">Tên cơ sở<input required maxLength={200} value={valueFor('baseName') ?? ''}
+          {!reviewed ? <form className="form-fields dialog-form product-form" onSubmit={guide}>
+            <label className="field work-wide">Tên cơ sở<input required maxLength={200} value={valueFor('baseName') ?? ''}
               onChange={event => setDraft({ ...draft, baseName: event.target.value })} /></label>
             <label className="field">Nhóm hàng<select aria-label="Nhóm hàng" value={valueFor('categoryId') ?? ''}
               disabled={categories.isPending || categories.isError} onChange={event => setDraft({ ...draft, categoryId: event.target.value })}>
@@ -110,12 +110,12 @@ export function ProductGroupEdit({ productId }: { productId: string }) {
             </select></label>
             {categories.isError && <button type="button" className="button secondary" onClick={() => void categories.refetch()}>Tải lại nhóm hàng</button>}
             {brands.isError && <button type="button" className="button secondary" onClick={() => void brands.refetch()}>Tải lại thương hiệu</button>}
-            {textFields.map(field => <label className="field" key={field}>{labels[field]}<textarea rows={2} maxLength={4000}
+            {textFields.map(field => <label className="field work-wide" key={field}>{labels[field]}<textarea rows={2} maxLength={4000}
               value={valueFor(field) ?? ''} onChange={event => setDraft({ ...draft, [field]: event.target.value })} /></label>)}
             {source.isError && <p className="status-error" role="alert">Không tải được danh sách SKU mới nhất.</p>}
-            <div className="actions">
-              <button type="submit" className="button" disabled={!entries.length || source.isFetching || source.isError}>Xem trước</button>
+            <div className="dialog-foot">
               <Dialog.Close asChild><button type="button" className="button secondary">Hủy</button></Dialog.Close>
+              <button type="submit" className="button" disabled={!entries.length || source.isFetching || source.isError}>Xem trước</button>
             </div>
           </form> : <div className="dialog-form">
             <p><strong>{current.skus.length} SKU đang kinh doanh</strong></p>
@@ -127,8 +127,11 @@ export function ProductGroupEdit({ productId }: { productId: string }) {
                 ? categories.data?.find(row => row.id === value)?.name ?? 'Nhóm hàng đã chọn'
                 : field === 'brandId' ? brands.data?.find(row => row.id === value)?.name ?? 'Không có thương hiệu' : value?.trim() || 'Xóa nội dung'}</dd>
             </div>)}</dl>
-            {update.error && <p role="alert" className="status-error">{update.error.message}</p>}
-            <div className="actions">
+            <div className="dialog-foot">
+              {update.error && <p role="alert" className="status-error">{update.error.message}</p>}
+              <button type="button" className="button secondary" disabled={update.isPending} onClick={() => {
+                update.reset(); setReviewed(null);
+              }}>Quay lại</button>
               {conflict ? <button type="button" className="button" disabled={source.isFetching} onClick={async () => {
                 const result = await source.refetch();
                 if (result.isSuccess) { update.reset(); setReviewed(null); }
@@ -137,9 +140,6 @@ export function ProductGroupEdit({ productId }: { productId: string }) {
                   onClick={() => update.mutate({ reviewed: current, changes })}>
                   {update.isPending ? 'Đang lưu…' : 'Áp dụng cho ' + current.skus.length + ' SKU'}
                 </button>}
-              <button type="button" className="button secondary" disabled={update.isPending} onClick={() => {
-                update.reset(); setReviewed(null);
-              }}>Quay lại</button>
             </div>
           </div>}
         </Dialog.Content>

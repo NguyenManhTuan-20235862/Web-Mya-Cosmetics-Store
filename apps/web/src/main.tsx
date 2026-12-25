@@ -4,6 +4,7 @@ import { createBrowserRouter, RouterProvider } from 'react-router';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { api } from '@mya/api-client';
 import { App } from './app/App.js';
+import { RouteError } from './app/RouteError.js';
 import './styles.css';
 
 api.use({
@@ -15,7 +16,7 @@ api.use({
 });
 
 const queries = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-const router = createBrowserRouter([{ path: '*', element: <App /> }]);
+const router = createBrowserRouter([{ path: '*', element: <App />, errorElement: <RouteError /> }]);
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <QueryClientProvider client={queries}>

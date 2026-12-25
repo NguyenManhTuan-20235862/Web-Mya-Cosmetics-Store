@@ -50,7 +50,7 @@ export function PriceOperationDialog({ list, action, target, close, done }: {
   return <Dialog.Root open onOpenChange={open => { if (!open && !pending) close(); }}>
     <Dialog.Portal>
       <Dialog.Overlay className="dialog-overlay" />
-      <Dialog.Content className="dialog-content">
+      <Dialog.Content className="dialog-content price-operation">
         <Dialog.Title>{title}</Dialog.Title>
         <Dialog.Description>Bảng {list.name}. {target.kind === 'all' ? 'Toàn bộ kết quả bộ lọc đang kinh doanh, kể cả trang khác.' : 'Chỉ hàng hóa và đơn vị đã chọn.'}</Dialog.Description>
         {action === 'add' ? <p>{list.formula ? 'Dùng công thức đã lưu của bảng; không ghi đè giá thành viên có sẵn.' :
@@ -63,15 +63,15 @@ export function PriceOperationDialog({ list, action, target, close, done }: {
         {preview && <div className="form-fields">
           <p role="status">{preview.result.count} dòng sẽ được xử lý. Không cập nhật dòng nào cho đến khi xác nhận.</p>
           <div className="table-scroll" role="region" aria-label="Giá xem trước" tabIndex={0}>
-            <table className="data-table"><thead><tr><th scope="col">SKU / đơn vị</th><th scope="col">Giá trước</th><th scope="col">Giá sau</th></tr></thead>
+            <table className="data-table"><thead><tr><th scope="col">SKU / đơn vị</th><th scope="col" className="numeric">Giá trước</th><th scope="col" className="numeric">Giá sau</th></tr></thead>
               <tbody>{preview.result.rows.map(row => <tr key={row.productId + '/' + row.unitId}>
-                <th scope="row">{row.sku} · {row.unitName}</th><td>{row.beforePriceVnd === null ? 'Chưa thuộc bảng' : formatVnd(row.beforePriceVnd, '')}</td>
-                <td>{formatVnd(row.afterPriceVnd, '')}</td></tr>)}</tbody></table>
+                <th scope="row">{row.sku} · {row.unitName}</th><td className="numeric">{row.beforePriceVnd === null ? 'Chưa thuộc bảng' : formatVnd(row.beforePriceVnd, '')}</td>
+                <td className="numeric">{formatVnd(row.afterPriceVnd, '')}</td></tr>)}</tbody></table>
           </div>
           {preview.result.count > preview.result.rows.length && <p>Hiển thị {preview.result.rows.length} dòng đầu. Xác nhận áp dụng cho cả {preview.result.count} dòng.</p>}
         </div>}
-        {error && <p className="status-error" role="alert">{error}</p>}
-        <div className="actions">
+        <div className="dialog-foot">
+          {error && <p className="status-error" role="alert">{error}</p>}
           <button type="button" className="button secondary" disabled={pending} onClick={close}>Bỏ qua</button>
           <button type="button" className="button" disabled={!preview || pending} onClick={() => void apply()}>{pending ? 'Đang xử lý…' : 'Xác nhận áp dụng'}</button>
         </div>

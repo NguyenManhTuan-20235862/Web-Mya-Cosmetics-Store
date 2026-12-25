@@ -1,6 +1,6 @@
 import {SellerSelect,SellerEdit} from '../orders/SellerSelect.js';
 import {CarrierShortfall} from './CarrierShortfall.js';
-import {PrintSnapshotLinks} from '../common-files/PrintSnapshotLinks.js';
+import {PrintSnapshotLinks,printSnapshotNote} from '../common-files/PrintSnapshotLinks.js';
 import {DeliveryFinancialReturns} from './DeliveryFinancialReturns.js';
 import {Link,useLocation,useSearchParams} from 'react-router';
 import {RecipientEdit} from './RecipientEdit.js';
@@ -127,7 +127,7 @@ export function Shipments({admin=true,canProcess=true,canCreate=true,canReturn=t
         {list.isPending?<p className="work-state" role="status">Đang tải vận đơn…</p>:
           list.error?<WorkRetry onRetry={()=>void list.refetch()}>{list.error.message}</WorkRetry>:<>
           <div className="work-scroll" tabIndex={0} role="region" aria-label="Bảng vận đơn">
-            <WorkTable list={table} defs={defs} rows={items} selectable opened={id} onOpen={open} detail={()=>view}
+            <WorkTable list={table} defs={defs} rows={items} selectable={admin} opened={id} onOpen={open} detail={()=>view}
               totals={list.data.totals&&{totalVnd:formatVnd(list.data.totals.totalVnd),codVnd:formatVnd(list.data.totals.codVnd),shippingVnd:formatVnd(list.data.totals.shippingVnd)}}/>
             {!items.length&&<p className="work-state">Không có vận đơn khớp bộ lọc.</p>}</div>
           <ListPagination label="Phân trang vận đơn" itemLabel="vận đơn" page={page} pageSize={pageSize} pageSizes={sizes} total={list.data.total}
@@ -147,11 +147,13 @@ function ShipmentDetail({shipment:s,copied,admin,canProcess,canReturn,canPrint}:
       {s.province&&<div><dt>Khu vực giao</dt><dd>{[s.ward,s.province].filter(Boolean).join(', ')}</dd></div>}
       {s.expectedAt&&<div><dt>Dự kiến giao</dt><dd>{clock.format(new Date(s.expectedAt))}</dd></div>}
     </dl>
-    {admin&&<SellerEdit key={s.invoiceId+s.sellerId} kind="delivery" id={s.invoiceId} current={s} allowed={s.cancellable}/>}
-    {s.cancellable&&<RecipientEdit key={s.id+':recipient'} id={s.id}/>}
-    <div className="work-inset" tabIndex={0} role="region" aria-label="Dòng hàng"><table className="work-table">
+    {(admin||s.cancellable)&&<div className="delivery-edits">
+      {admin&&<SellerEdit key={s.invoiceId+s.sellerId} kind="delivery" id={s.invoiceId} current={s} allowed={s.cancellable}/>}
+      {s.cancellable&&<RecipientEdit key={s.id+':recipient'} id={s.id}/>}
+    </div>}
+    <div className="work-inset" tabIndex={0} role="region" aria-label="Dòng hàng"><table className="work-table" data-cards="">
       <thead><tr><th scope="col">Mã hàng</th><th scope="col">Tên hàng</th><th scope="col">Đơn vị</th><th scope="col" className="numeric">Số lượng</th></tr></thead>
-      <tbody>{s.lines.map(l=><tr key={l.id}><td className="work-code">{l.sku}</td><td className="work-text">{l.name}</td><td>{l.unitName}</td><td className="numeric">{l.quantity}</td></tr>)}</tbody>
+      <tbody>{s.lines.map(l=><tr key={l.id}><td className="work-code" data-label="Mã hàng">{l.sku}</td><td className="work-text work-lead">{l.name}</td><td data-label="Đơn vị">{l.unitName}</td><td className="numeric" data-label="Số lượng">{l.quantity}</td></tr>)}</tbody>
     </table></div>
     <dl className="work-totals">
       <div><dt>Phí giao hàng</dt><dd>{formatVnd(s.shippingVnd)}</dd></div>
@@ -173,7 +175,8 @@ function ShipmentDetail({shipment:s,copied,admin,canProcess,canReturn,canPrint}:
       <section className="work-section"><h3>Lịch sử</h3><ol className="delivery-log">{s.events.map(e=><li key={e.at+e.toState}><time>{clock.format(new Date(e.at))}</time> · {labels[e.toState]}{e.reason?' · '+e.reason:''}</li>)}</ol></section>
       {!!s.assignmentHistory.length&&<section className="work-section"><h3>Lịch sử phân công</h3><ol className="delivery-log">{s.assignmentHistory.map(a=><li key={a.version}><time>{clock.format(new Date(a.at))}</time> · {a.assigneeName??'Bỏ phân công'}</li>)}</ol></section>}
     </div>
-    {canPrint&&<><PrintSnapshotLinks kind="SHIPMENT" id={s.id} revision={s.version} label="Bản in vận đơn" />
-    <PrintSnapshotLinks kind="DELIVERY_INVOICE" id={s.invoiceId} formats={['A4','K80']} revision={s.version} label="Bản in hóa đơn giao hàng" /></>}
+    {canPrint&&<div className="work-section delivery-prints"><h3>Bản in PDF</h3><p className="work-hint">{printSnapshotNote}</p>
+      <PrintSnapshotLinks kind="SHIPMENT" id={s.id} revision={s.version} label="Bản in vận đơn" title="Vận đơn" />
+      <PrintSnapshotLinks kind="DELIVERY_INVOICE" id={s.invoiceId} formats={['A4','K80']} revision={s.version} label="Bản in hóa đơn giao hàng" title="Hóa đơn" /></div>}
   </>;
 }

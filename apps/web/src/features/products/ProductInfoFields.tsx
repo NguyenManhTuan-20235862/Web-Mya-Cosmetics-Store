@@ -112,9 +112,9 @@ export function QuickAdd({ kind, categories, onCreated }: { kind: Kind; categori
             </select></label>}
             {duplicate && <p className="status-error" role="alert">Tên đã tồn tại</p>}
             {add.error && <p className="status-error" role="alert">{add.error.message}</p>}
-            <div className="actions">
-              <button className="button" type="submit" disabled={!validCatalogName(normalized) || !!duplicate}>{add.isPending ? 'Đang lưu…' : 'Lưu'}</button>
+            <div className="dialog-foot">
               <Dialog.Close asChild><button className="button secondary" type="button">Hủy</button></Dialog.Close>
+              <button className="button" type="submit" disabled={!validCatalogName(normalized) || !!duplicate}>{add.isPending ? 'Đang lưu…' : 'Lưu'}</button>
             </div>
           </fieldset>
         </form>
@@ -147,12 +147,12 @@ export function useSettings(kind: Kind, enabled = true) {
   }, retry: false });
 }
 
-export function ProductInfoFields({ draft, onChange, requiresCategory = false }: {
-  draft: Draft; onChange: (draft: Draft) => void; requiresCategory?: boolean;
-}) {
+type InfoProps = { draft: Draft; onChange: (draft: Draft) => void };
+
+/** Nhóm hàng và thương hiệu. */
+export function ProductInfoFields({ draft, onChange, requiresCategory = false }: InfoProps & { requiresCategory?: boolean }) {
   const category = useSettings('categories');
   const brand = useSettings('brands');
-  const location = useSettings('locations');
   const categories = categoryOptions(category.data ?? []);
   function select(kind: 'categories' | 'brands', query: typeof category, rows: { id: string; name: string }[]) {
     const field = kind === 'categories' ? 'categoryId' : 'brandId';
@@ -176,7 +176,12 @@ export function ProductInfoFields({ draft, onChange, requiresCategory = false }:
   return <>
     {select('categories', category, categories)}
     {select('brands', brand, brand.data ?? [])}
-    <fieldset className="product-info-locations">
+  </>;
+}
+
+export function ProductLocationFields({ draft, onChange, wide = false }: InfoProps & { wide?: boolean }) {
+  const location = useSettings('locations');
+  return <fieldset className={wide ? 'product-info-locations work-wide' : 'product-info-locations'}>
       <legend>Vị trí</legend>
       {location.isPending && <p>Đang tải vị trí…</p>}
       {location.isError && <button type="button" className="button secondary" onClick={() => void location.refetch()}>Tải lại vị trí</button>}
@@ -187,14 +192,16 @@ export function ProductInfoFields({ draft, onChange, requiresCategory = false }:
             : draft.locationIds.filter(id => id !== item.id) })} /> {item.name}</label>)}
       </div>}
       <QuickAdd kind="locations" categories={[]} onCreated={id => onChange({ ...draft, locationIds: [...draft.locationIds, id] })} />
-    </fieldset>
-    <div className="product-info-weight">
+    </fieldset>;
+}
+
+export function ProductWeightField({ draft, onChange }: InfoProps) {
+  return <div className="product-info-weight">
       <label className="field">Trọng lượng<input inputMode="decimal" maxLength={15} value={draft.weight}
         onChange={event => onChange({ ...draft, weight: event.target.value })} /></label>
       <label className="field">Đơn vị trọng lượng<select value={draft.unit}
         onChange={event => onChange({ ...draft, unit: event.target.value === 'kg' ? 'kg' : 'g' })}>
         <option value="g">g</option><option value="kg">kg</option>
       </select></label>
-    </div>
-  </>;
+    </div>;
 }

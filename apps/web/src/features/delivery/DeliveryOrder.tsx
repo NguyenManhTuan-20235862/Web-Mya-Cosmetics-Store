@@ -1,4 +1,4 @@
-import {useRef,useState} from 'react';
+import {useId,useRef,useState} from 'react';
 import {useQuery,useQueryClient} from '@tanstack/react-query';
 import {api,type paths} from '@mya/api-client';
 import {MoneyInput} from '../../app/MoneyInput.js';
@@ -34,9 +34,25 @@ export function DeliveryOrder({cart,goods,deposit=0n,validPricing=true,locked,lo
   const consent=approvedCart===cartKey;
   if(approvedCart&&!consent)clearConsent();
   const total=goods+BigInt(form.shipping||'0');
-  const ready=validPricing&&!!(cart.customerId||originShipping)&&!!cart.warehouseId&&cart.lines.length>0&&cart.lines.length<=100
-    &&form.recipient.trim()&&/^\+?[0-9]{7,15}$/u.test(form.phone.trim())&&form.address.trim()
-    &&total<=999999999999999999n&&prepaid+deposit<=total&&(!paymentEnabled||prepaid>0n&&received&&!!accounts.data&&payments.reduce((n,p)=>n+BigInt(p.amountVnd),0n)===prepaid)&&consent;
+  const phone=form.phone.trim(),missingId=useId();
+  // Các điều kiện để lập hóa đơn. Thiếu mục nào thì nút mờ và nêu đúng mục đó.
+  const checks:[boolean,string][]=[
+    [cart.lines.length>0,'hàng trong giỏ'],
+    [cart.lines.length<=100,'giỏ hàng không quá 100 dòng'],
+    [validPricing,'giá và giảm giá hợp lệ'],
+    [!!(cart.customerId||originShipping),'khách hàng'],
+    [!!cart.warehouseId,'kho'],
+    [!!form.recipient.trim(),'người nhận'],
+    [/^\+?[0-9]{7,15}$/u.test(phone),phone?'điện thoại nhận gồm 7 đến 15 chữ số':'điện thoại nhận'],
+    [!!form.address.trim(),'địa chỉ giao'],
+    [total<=999999999999999999n,'tổng tiền trong giới hạn'],
+    [prepaid+deposit<=total,'tiền đã nhận không vượt tổng đơn'],
+    [!paymentEnabled||prepaid>0n,'số tiền đã thực nhận'],
+    [!paymentEnabled||!!accounts.data&&payments.reduce((n,p)=>n+BigInt(p.amountVnd),0n)===prepaid,'quỹ nhận tiền'],
+    [!paymentEnabled||received,'xác nhận đã thực nhận tiền'],
+    [consent,'xác nhận lập hóa đơn'],
+  ];
+  const missing=checks.filter(([done])=>!done).map(([,label])=>label),ready=!missing.length;
   async function send() {
     if(busy.current||(!attempt&&!ready))return;
     const {recipient,phone,address,shipping,expectedAt}=form;
@@ -62,13 +78,13 @@ export function DeliveryOrder({cart,goods,deposit=0n,validPricing=true,locked,lo
     <p className="work-hint">{originShipping?'Đơn web: giữ nguyên người nhận và phí giao.':'Chọn khách cụ thể.'} Khi lập hóa đơn chưa giữ hàng hay xuất kho; chỉ ghi khoản tiền đã thực nhận.</p>
     <div className="work-fields">{fields.map(([key,label,max])=><label key={key} className={key==='address'?'field work-wide':'field'}>{label}
       {key==='shipping'?<MoneyInput disabled={locked||!!originShipping} value={form.shipping} onValueChange={v=>{edit({...form,shipping:v});clearConsent();}}/>
-      :<input disabled={locked||!!originShipping} value={form[key]} maxLength={max} inputMode={key==='phone'?'tel':undefined} onChange={e=>{edit({...form,[key]:e.target.value});clearConsent();}}/>}</label>)}<label className="field">Dự kiến giao (giờ Việt Nam)<input type="datetime-local" disabled={locked}
+      :<input disabled={locked||!!originShipping} value={form[key]} maxLength={max} inputMode={key==='phone'?'tel':undefined} onChange={e=>{edit({...form,[key]:e.target.value});clearConsent();}}/>}</label>)}<label className="field">Dự kiến giao<input type="datetime-local" aria-label="Dự kiến giao (giờ Việt Nam)" disabled={locked}
         value={form.expectedAt} onChange={e=>{edit({...form,expectedAt:e.target.value});clearConsent();}}/></label></div>
     {canCollect&&<label className="work-choice"><input type="checkbox" disabled={locked} checked={paymentEnabled} onChange={e=>{payEnable(e.target.checked);clearConsent();}}/> Đã nhận tiền trước khi giao</label>}
     {paymentEnabled&&<fieldset className="delivery-paid" disabled={locked}><legend>Tiền đã thực nhận</legend>
       {accounts.isPending&&<p role="status">Đang tải quỹ</p>}{accounts.error&&<p role="alert">{accounts.error.message}</p>}
       <div className="work-fields">
-      <label className="field">Tiền mặt ({cashFund?.name??'chưa có quỹ của kho'})<MoneyInput value={cash} disabled={!cashFund} onValueChange={v=>editPayment(v,setCash)}/></label>
+      <label className="field">Tiền mặt<MoneyInput aria-label={'Tiền mặt ('+(cashFund?.name??'chưa có quỹ của kho')+')'} value={cash} disabled={!cashFund} onValueChange={v=>editPayment(v,setCash)}/><small className="work-hint">{cashFund?.name??'Chưa có quỹ của kho'}</small></label>
       <label className="field">Chuyển khoản<MoneyInput value={bank} onValueChange={v=>editPayment(v,setBank)}/></label>
       {bankVnd>0n&&<label className="field work-wide">Tài khoản nhận<select value={pickedBank} onChange={e=>{setBankId(e.target.value);clearConsent();}}><option value="">Chọn tài khoản</option>{banks.map(a=><option key={a.id} value={a.id}>{a.name}</option>)}</select></label>}
       </div>
@@ -78,7 +94,8 @@ export function DeliveryOrder({cart,goods,deposit=0n,validPricing=true,locked,lo
       <p className="delivery-cod-total">COD dự kiến: <strong>{formatVnd(String(total-deposit-prepaid))}</strong></p>
       <label className="work-choice"><input type="checkbox" disabled={locked} checked={consent} onChange={e=>confirm(e.target.checked?cartKey:false)}/> Xác nhận lập hóa đơn và vận đơn Chờ xử lý</label>
       {error&&<p role="alert">{error}</p>}
-      <button type="button" className="button" disabled={pending||(!attempt&&!ready)} onClick={()=>void send()}>
+      {!attempt&&!locked&&!ready&&<p className="work-hint" id={missingId}>Còn thiếu: {missing.join(', ')}.</p>}
+      <button type="button" className="button" aria-describedby={missingId} disabled={pending||(!attempt&&!ready)} onClick={()=>void send()}>
         {pending?'Đang lưu…':attempt?'Kiểm tra lại yêu cầu':'Lập hóa đơn giao hàng'}</button>
     </div>
   </section>;

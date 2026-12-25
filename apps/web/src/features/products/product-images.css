@@ -1,5 +1,7 @@
-.product-photo-section { min-width: 0; margin: var(--mya-space-3) 0; padding: var(--mya-space-3); border: 1px solid var(--mya-color-border); border-radius: var(--mya-radius-control); }
-.product-photo-section legend { font-weight: 600; }
+.product-photo-section { min-width: 0; margin: 0; padding: var(--mya-space-3); border: 1px solid var(--mya-color-border); border-radius: var(--mya-radius-control); }
+section.product-photo-section { margin-block: var(--mya-space-3); }
+.product-photo-section legend { padding-inline: var(--mya-space-1); font-weight: 600; }
+.product-photo-section > * + * { margin-block-start: var(--mya-space-2); }
 .product-photo-list { display: flex; flex-wrap: wrap; gap: var(--mya-space-3); padding: 0; list-style: none; }
 .product-photo-list li { flex: 0 1 auto; }
 .product-photo-list img { display: block; width: 7rem; height: 7rem; object-fit: contain; border: 1px solid var(--mya-color-border); border-radius: var(--mya-radius-control); }

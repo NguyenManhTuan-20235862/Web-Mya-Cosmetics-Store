@@ -69,8 +69,9 @@ export function BulkProductStatus({ids,pageQuery,canSeeInactive,onDone,focusResu
               <ul className="shared-edit-list" aria-label="SKU đã chọn">
                 {preview.data.skus.map(row=><li key={row.id}><strong>{row.sku}</strong> · {row.name}{row.active===draft?.active?' · Bỏ qua':''}</li>)}
               </ul></>}
-            {problem&&<p role="alert" className="status-error">{problem.message}</p>}
-            <div className="actions">
+            <div className="dialog-foot">
+              {problem&&<p role="alert" className="status-error">{problem.message}</p>}
+              <Dialog.Close asChild><button type="button" className="button secondary" disabled={save.isPending}>Hủy</button></Dialog.Close>
               {stale ? <button type="button" className="button" onClick={async()=>{
                 if(!draft)return;
                 const input=draft;
@@ -84,7 +85,6 @@ export function BulkProductStatus({ids,pageQuery,canSeeInactive,onDone,focusResu
                 onClick={()=>{if(draft&&preview.data)save.mutate({input:draft,version:preview.data.version});}}>
                 {save.isPending?'Đang lưu…':'Xác nhận'}
               </button>}
-              <Dialog.Close asChild><button type="button" className="button secondary" disabled={save.isPending}>Hủy</button></Dialog.Close>
             </div>
           </div>
         </Dialog.Content>

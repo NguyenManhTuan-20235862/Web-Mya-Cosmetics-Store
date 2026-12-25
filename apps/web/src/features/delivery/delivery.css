@@ -2,17 +2,22 @@
 .delivery-order h2 { font-size: 1rem; line-height: 1.5; font-weight: 600; }
 .delivery-order fieldset.delivery-paid { padding: var(--mya-space-3); border: 1px solid var(--mya-color-border); border-radius: var(--mya-radius-control); }
 .delivery-order fieldset.delivery-paid > legend { margin: 0; padding-inline: var(--mya-space-1); }
-.delivery-order .field { min-inline-size: 0; align-content: end; }
+.delivery-order .field { min-inline-size: 0; align-content: start; }
 .delivery-submit { display: grid; gap: var(--mya-space-3); max-inline-size: 24rem; }
 .delivery-cod-total { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0 var(--mya-space-3); font-variant-numeric: tabular-nums; }
 .delivery-cod-total strong { color: var(--mya-color-primary); font-size: 1.125rem; font-weight: 700; }
 
 /* Chi tiết vận đơn. */
 .delivery-address { grid-column: span 2; }
+.delivery-edits { display: flex; flex-wrap: wrap; align-items: start; gap: 0 var(--mya-space-6); }
+.delivery-edits .seller-edit { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--mya-space-4); }
+.delivery-edits > :has(> details[open]), .delivery-edits details[open] { flex: 1 1 100%; }
+.delivery-prints .print-title { min-inline-size: 5rem; font-weight: 600; }
 .delivery-steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(20rem, 100%), 1fr)); align-items: start; gap: var(--mya-space-3); }
 .work-detail .delivery-step { padding: var(--mya-space-3); border: 1px solid var(--mya-color-border); border-radius: var(--mya-radius-control); }
 .delivery-step > .button, .delivery-step form > .button { justify-self: start; }
 .delivery-step > .field, .delivery-step form > .field, .delivery-step fieldset > .field { max-inline-size: 28rem; }
+.work-fields.delivery-return-lines { align-items: end; }
 .delivery-reason { inline-size: 100%; min-inline-size: 12rem; text-align: start; }
 .delivery-log { display: grid; gap: var(--mya-space-1); margin: 0; padding: 0; list-style: none; overflow-wrap: anywhere; }
 .delivery-log time { color: var(--mya-color-text-muted); font-variant-numeric: tabular-nums; }

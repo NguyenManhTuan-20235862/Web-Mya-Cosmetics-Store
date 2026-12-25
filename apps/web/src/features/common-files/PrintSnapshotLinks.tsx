@@ -4,8 +4,11 @@ import {api,type paths} from '@mya/api-client';
 type Kind=paths['/api/v1/print-documents/source/{kind}/{sourceId}']['get']['parameters']['path']['kind'];
 type Format='A4'|'K80';
 type Rows=paths['/api/v1/print-documents/source/{kind}/{sourceId}']['get']['responses'][200]['content']['application/json'];
-export function PrintSnapshotLinks({kind,id,formats=['A4'],revision,label='Bản in PDF'}:{
+export const printSnapshotNote='Bản PDF lưu tại thời điểm lập chứng từ, không phải số dư thanh toán hiện tại.';
+export function PrintSnapshotLinks({kind,id,formats=['A4'],revision,label='Bản in PDF',title}:{
   kind:Kind;id:string;formats?:Format[];revision?:number|undefined;label?:string;
+  /** Tên bản in khi nhiều khối nằm chung dưới một câu nhắc `printSnapshotNote`. */
+  title?:string;
 }) {
   const query=useQuery<Rows>({queryKey:['print-snapshot',kind,id,revision],gcTime:0,retry:false,
     refetchInterval:query=>query.state.data?.some(row=>row.status==='PENDING'||row.status==='RUNNING')?2000:false,
@@ -20,7 +23,7 @@ export function PrintSnapshotLinks({kind,id,formats=['A4'],revision,label='Bản
     {query.isPending?<p role="status">Đang kiểm tra bản in PDF.</p>:query.error?
       <p role="alert">{query.error.message} <button className="button secondary" type="button" onClick={()=>void query.refetch()}>Kiểm tra lại</button></p>:
       <>
-        <p>Bản PDF lưu tại thời điểm lập chứng từ, không phải số dư thanh toán hiện tại.</p>
+        {title?<strong className="print-title">{title}</strong>:<p>{printSnapshotNote}</p>}
         {formats.map(format=>{
           const row=query.data?.find(row=>row.format===format);
           return <div key={format}>{row?.status==='READY'?

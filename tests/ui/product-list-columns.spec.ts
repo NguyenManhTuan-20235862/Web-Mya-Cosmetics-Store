@@ -164,7 +164,7 @@ test('reorders columns by keyboard or drag and persists the table order', async 
   const dialog = page.getByRole('dialog', { name: 'Hiển thị cột' });
   const order = dialog.getByRole('list', { name: 'Thứ tự cột đang hiển thị' });
   await order.getByRole('button', { name: 'Đưa Thương hiệu lên' }).click();
-  await expect(order.locator('li')).toHaveText(['Thương hiệuLênXuống', 'Nhóm hàngLênXuống', 'Vị tríLênXuống']);
+  await expect(order.locator('li')).toHaveText(['Thương hiệu', 'Nhóm hàng', 'Vị trí']);
   await dialog.getByRole('button', { name: 'Lưu cấu hình' }).click();
   await expect(headers).toHaveText(['Thương hiệu', 'Nhóm hàng', 'Vị trí']);
   expect(saved).toEqual(['brand', 'category', 'location']);
@@ -177,7 +177,7 @@ test('reorders columns by keyboard or drag and persists the table order', async 
   const reordered = page.getByRole('dialog', { name: 'Hiển thị cột' })
     .getByRole('list', { name: 'Thứ tự cột đang hiển thị' });
   await reordered.locator('li').nth(2).dragTo(reordered.locator('li').nth(0));
-  await expect(reordered.locator('li')).toHaveText(['Vị tríLênXuống', 'Thương hiệuLênXuống', 'Nhóm hàngLênXuống']);
+  await expect(reordered.locator('li')).toHaveText(['Vị trí', 'Thương hiệu', 'Nhóm hàng']);
   await page.getByRole('dialog', { name: 'Hiển thị cột' }).getByRole('button', { name: 'Lưu cấu hình' }).click();
   await expect(headers).toHaveText(['Vị trí', 'Thương hiệu', 'Nhóm hàng']);
   expect(saved).toEqual(['location', 'brand', 'category']);

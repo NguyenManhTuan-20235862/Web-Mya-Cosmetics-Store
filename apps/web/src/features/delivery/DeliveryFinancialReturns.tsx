@@ -33,8 +33,9 @@ export function DeliveryFinancialReturns({id,copied,admin=true,canPrint=true}:{i
     {returnable&&!codPending&&!post.attempt&&<form className="work-form" onSubmit={e=>{e.preventDefault();if(valid&&selected.length&&reason.trim()&&confirmed)post.submit({requestId:crypto.randomUUID(),lines:selected,reason:reason.trim(),expectedValueVnd:String(total),confirmedSellable:true});}}>
       <fieldset disabled={post.isPending}><legend>Hàng thực nhận còn bán được</legend>
        {copied&&!post.data&&<p role="status">{returnCopyNotice(copied)}</p>}
-       {lines.map(l=><label key={l.invoiceLineId} className="field">{l.sku} · {l.name} (còn {l.remaining} {l.unitName})<input type="number" min={0} max={l.remaining} value={quantities[l.invoiceLineId]??''} onChange={e=>{setQuantities(q=>({...q,[l.invoiceLineId]:e.target.value}));confirm(false);}}/></label>)}
-       <p>Giá trị hàng trả: {formatVnd(String(total))}</p><label className="field">Lý do nhận trả<input maxLength={500} value={reason} onChange={e=>{setReason(e.target.value);confirm(false);}}/></label>
+       <div className="work-fields delivery-return-lines">{lines.map(l=><label key={l.invoiceLineId} className="field">{l.sku} · {l.name} (còn {l.remaining} {l.unitName})<input type="number" min={0} max={l.remaining} value={quantities[l.invoiceLineId]??''} onChange={e=>{setQuantities(q=>({...q,[l.invoiceLineId]:e.target.value}));confirm(false);}}/></label>)}
+       <label className="field">Lý do nhận trả<input maxLength={500} value={reason} onChange={e=>{setReason(e.target.value);confirm(false);}}/></label></div>
+       <p>Giá trị hàng trả: <strong>{formatVnd(String(total))}</strong></p>
        <label className="work-choice"><input type="checkbox" checked={confirmed} onChange={e=>confirm(e.target.checked)}/> Đã nhận và xác nhận hàng còn bán được</label></fieldset>
       <button type="submit" className="button" disabled={!valid||!selected.length||!reason.trim()||!confirmed||post.isPending}>Ghi nhận hàng trả</button>
     </form>}{options.data.returns.map(r=><details key={r.id} className="work-fold"><summary>{r.code} · {formatVnd(r.returnValueVnd)}</summary><p>Cấn nợ {formatVnd(r.debtOffsetVnd)} · Cần hoàn {formatVnd(r.refundDueVnd)}</p>{canPrint&&<PrintSnapshotLinks kind="DELIVERY_SALES_RETURN" id={r.id} formats={['A4','K80']} />}{admin?<DeliveryRefund id={r.id}/>:null}</details>)}</>}
@@ -56,10 +57,10 @@ function DeliveryRefund({id}:{id:string}) {
  return <><p>Đã hoàn {formatVnd(options.data.paidRefundVnd)} · Còn phải hoàn {formatVnd(options.data.remainingVnd)}</p>
   {!!options.data.receipts.length&&<form className="work-form" onSubmit={e=>{e.preventDefault();if(ready)post.submit({requestId:crypto.randomUUID(),receiptId,accountId,amountVnd,reason:reason.trim(),confirmedDisbursed:true});}}>
    <fieldset disabled={post.isPending}><legend>Ghi khoản hoàn thực tế</legend>
-    <label className="field">Nguồn hoàn<select required value={receiptId} onChange={e=>{setReceiptId(e.target.value);confirm(false);}}><option value="">Chọn nguồn</option>{options.data.receipts.map(r=><option key={r.receiptId} value={r.receiptId}>{r.kind==='CARRIER_SHORTFALL'?'Shop hoàn trước, hãng còn nợ ('+r.receiptCode+')':r.receiptCode} · {formatVnd(r.maxVnd)}</option>)}</select></label>
+    <div className="work-fields"><label className="field">Nguồn hoàn<select required value={receiptId} onChange={e=>{setReceiptId(e.target.value);confirm(false);}}><option value="">Chọn nguồn</option>{options.data.receipts.map(r=><option key={r.receiptId} value={r.receiptId}>{r.kind==='CARRIER_SHORTFALL'?'Shop hoàn trước, hãng còn nợ ('+r.receiptCode+')':r.receiptCode} · {formatVnd(r.maxVnd)}</option>)}</select></label>
     <label className="field">Quỹ thực chi<select required value={accountId} onChange={e=>{setAccountId(e.target.value);confirm(false);}}><option value="">Chọn quỹ</option>{options.data.funds.map(f=><option key={f.id} value={f.id}>{f.name}</option>)}</select></label>
     <label className="field">Số tiền đã hoàn (VND)<MoneyInput value={amountVnd} onValueChange={v=>{setAmount(v);confirm(false);}}/></label>
-    <label className="field">Lý do hoàn<input value={reason} maxLength={500} onChange={e=>{setReason(e.target.value);confirm(false);}}/></label>
+    <label className="field">Lý do hoàn<input value={reason} maxLength={500} onChange={e=>{setReason(e.target.value);confirm(false);}}/></label></div>
     <label className="work-choice"><input type="checkbox" checked={confirmed} onChange={e=>confirm(e.target.checked)}/> Đã thực trả qua quỹ được chọn</label></fieldset>
    <button type="submit" className="button" disabled={!ready||post.isPending}>Ghi phiếu chi</button>
   </form>}{post.error&&<p role="alert">{post.error.message}</p>}{post.data&&<p role="status">Đã ghi phiếu chi {post.data.code}.</p>}</>;

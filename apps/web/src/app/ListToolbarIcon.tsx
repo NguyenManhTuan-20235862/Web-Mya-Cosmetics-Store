@@ -16,6 +16,7 @@ const iconShapes = {
   trash: <path d="M4 7h16m-14 0 1 13h10l1-13M9 7V4h6v3m-5 4v5m4-5v5" />,
   lock: <path d="M6 11h12v9H6zm2 0V8a4 4 0 0 1 8 0v3m-4 4v2" />,
   chevron: <path d="m8 10 4 4 4-4" />,
+  chevronUp: <path d="m8 14 4-4 4 4" />,
   doubleChevron: <path d="m8 7 5 5-5 5m5-10 5 5-5 5" />,
   parcel: <path d="m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3zm0 9 8-4.5M4 7.5l8 4.5v9m-4-15.75 8 4.5" />,
   pencil: <path d="m4 20 4.65-1.1L20 7.55a2.15 2.15 0 0 0-3.05-3.05L5.6 15.85 4 20zm11.4-13.95 3.05 3.05" />,

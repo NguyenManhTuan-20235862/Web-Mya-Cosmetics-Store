@@ -132,10 +132,18 @@ export function ProductUnitSummary({ productId, canSeePrice }: { productId: stri
     queryFn: ({ signal }) => readUnits(productId, signal), retry: false });
   const rows = query.data ?? [];
   if (!rows.some(row => row.factor > 1 || !row.directSale)) return null;
-  return <section className="unit-setup" aria-label="Đơn vị của hàng hóa">
+  const baseName = rows.find(row => row.factor === 1)?.name ?? 'đơn vị cơ bản';
+  return <section className="unit-summary" aria-label="Đơn vị của hàng hóa">
     <h3>Đơn vị của hàng hóa</h3>
-    <ul>{rows.map(row => <li key={row.unitId}>{row.name} · {row.factor === 1 ? 'Đơn vị cơ bản' : 'Hệ số ' + row.factor}
-      {' · '}{!row.active ? 'Ngừng dùng' : row.directSale ? 'Bán trực tiếp' : 'Không bán trực tiếp'}
-      {!canSeePrice || row.salePriceVnd == null ? '' : ' · ' + currency.format(row.salePriceVnd) + ' ₫'}</li>)}</ul>
+    <div className="work-inset"><table className="work-table" data-cards="">
+      <thead><tr><th scope="col">Đơn vị</th><th scope="col">Quy đổi</th><th scope="col">Bán hàng</th>
+        {canSeePrice && <th scope="col" className="numeric">Giá bán</th>}</tr></thead>
+      <tbody>{rows.map(row => <tr key={row.unitId}>
+        <td className="work-lead">{row.name}</td>
+        <td data-label="Quy đổi">{row.factor === 1 ? 'Đơn vị cơ bản' : currency.format(row.factor) + ' ' + baseName}</td>
+        <td data-label="Bán hàng">{!row.active ? 'Ngừng dùng' : row.directSale ? 'Bán trực tiếp' : 'Không bán trực tiếp'}</td>
+        {canSeePrice && <td className="numeric" data-label="Giá bán">{row.salePriceVnd == null ? '—' : currency.format(row.salePriceVnd) + ' ₫'}</td>}
+      </tr>)}</tbody>
+    </table></div>
   </section>;
 }

@@ -50,7 +50,7 @@ export function AssignBaseUnit({ product, loadUnits, assign, onAssigned }: Assig
             <fieldset className="form-fields dialog-form" disabled={save.isPending}>
               <UnitSelect loadUnits={loadUnits} value={baseUnitId} onChange={setBaseUnitId} canManage />
               {save.isError && <p className="status-error" role="alert">{save.error.message}</p>}
-              <div className="actions">
+              <div className="dialog-foot">
                 <Dialog.Close asChild><button className="button secondary" type="button">Bỏ qua</button></Dialog.Close>
                 <button className="button" type="submit" disabled={!baseUnitId}>{save.isPending ? 'Đang lưu…' : 'Lưu'}</button>
               </div>

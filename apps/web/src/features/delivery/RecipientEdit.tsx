@@ -58,7 +58,7 @@ function RecipientForm({id,close}:{id:string;close:()=>void}) {
           {!phoneOk&&<small className="field-error">Nhập 7 đến 15 chữ số.</small>}</label>
         <label className="field work-wide">Địa chỉ nhận<input required maxLength={400} value={form.address} onChange={e=>set({address:e.target.value})}/></label>
         <AreaFilter empty="Chưa chọn" province={form.provinceCode} ward={form.wardCode} onChange={(provinceCode,wardCode)=>set({provinceCode,wardCode})}/>
-        <label className="field">Dự kiến giao (giờ Việt Nam)<input type="datetime-local" value={form.expectedAt} onChange={e=>set({expectedAt:e.target.value})}/></label>
+        <label className="field">Dự kiến giao<input type="datetime-local" aria-label="Dự kiến giao (giờ Việt Nam)" value={form.expectedAt} onChange={e=>set({expectedAt:e.target.value})}/></label>
       </div>
       {!areaOk&&<p className="work-hint">Chọn phường/xã của tỉnh/thành này.</p>}
     </fieldset>

@@ -69,6 +69,7 @@
   color: var(--mya-color-text-muted);
   font-size: 0.75rem;
   font-weight: 600;
+  text-align: start;
 }
 .data-table tbody tr:hover { background: var(--mya-color-row-hover); }
 .data-table .numeric { text-align: end; font-variant-numeric: tabular-nums; }
@@ -382,6 +383,8 @@ body:has(> .session-lock) > :not(.session-lock) { display: none !important; }
 .session-lock { position: fixed; inset: 0; background: var(--mya-color-page); gap: var(--mya-space-4); }
 .gate-card { padding: var(--mya-space-6); }
 .gate-card h1 { margin-top: var(--mya-space-3); }
+.route-error { max-inline-size: 30rem; }
+.route-error h1 { margin-top: 0; }
 
 .dialog-overlay { position: fixed; inset: 0; z-index: 10; background: rgb(15 23 42 / 36%); }
 .dialog-content {
@@ -397,7 +400,37 @@ body:has(> .session-lock) > :not(.session-lock) { display: none !important; }
   border-radius: var(--mya-radius-dialog);
   background: var(--mya-color-surface);
   box-shadow: var(--mya-shadow-overlay);
+  font-size: 0.875rem;
+  line-height: 1.4286;
   transform: translate(-50%, -50%);
 }
+.dialog-content.dialog-wide { width: min(calc(100% - 2 * var(--mya-space-4)), 48rem); }
+.dialog-content.dialog-table { width: min(calc(100% - 2 * var(--mya-space-4)), 63rem); }
+:where(.dialog-content > p:not(.sr-only) + *) { margin-block-start: var(--mya-space-3); }
+/* Nút của hộp thoại dài: bám đáy hộp, nút chính ở ngoài cùng bên phải. */
+.dialog-foot {
+  position: sticky;
+  inset-block-end: calc(-1 * var(--mya-space-5));
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--mya-space-2);
+  margin: var(--mya-space-1) calc(-1 * var(--mya-space-5)) calc(-1 * var(--mya-space-5));
+  padding: var(--mya-space-3) var(--mya-space-5);
+  border-block-start: var(--mya-border-width) solid var(--mya-color-border);
+  background: var(--mya-color-surface);
+}
+.dialog-foot > [role="alert"] { order: -2; flex: 1 1 100%; margin: 0; }
+.dialog-foot > [value="continue"] { order: -1; margin-inline-end: auto; }
+@media (width < 48rem) {
+  .dialog-foot > .button { flex: 1 1 auto; }
+  .dialog-foot > [value="continue"] { margin-inline-end: 0; }
+}
+/* Ô chọn tệp hiện như nút tiếng Việt, không dùng chữ của trình duyệt. */
+.file-button { position: relative; inline-size: fit-content; cursor: pointer; }
+.file-button:focus-within { outline: var(--mya-focus-width) solid var(--mya-color-focus); outline-offset: var(--mya-focus-offset); }
+.file-button:has(input:disabled) { opacity: 0.55; cursor: not-allowed; }
 .dialog-description { color: var(--mya-color-text-muted); }
 .dialog-form { display: grid; gap: var(--mya-space-3); }

@@ -224,7 +224,7 @@ function PosCart({seed,active,initial,counterOnly=false,canDelivery=!counterOnly
         {items.error&&<p role="alert" className="pos-alert">{items.error.message}</p>}
         <h2 className="sr-only">Giỏ hàng</h2>
         <div className="pos-list">
-          {!lines.length&&<div className="pos-empty"><p>Chưa có hàng.</p><p>Nhấn F3 để tìm theo mã, tên hoặc mã vạch.</p></div>}
+          {!lines.length&&<div className="pos-empty"><p>Chưa có hàng.</p><p><span className="pos-key">Nhấn F3 để tìm</span><span className="pos-touch">Tìm hàng ở ô phía trên</span> theo mã, tên hoặc mã vạch.</p></div>}
           {lines.length>0&&<ul>{lines.map(l=>{
             const over=(demand.get(l.productId)??0)>l.onHand;
             const extra=counterOnly?'Ghi chú':'Ghi chú, giảm giá';
@@ -278,7 +278,7 @@ function PosCart({seed,active,initial,counterOnly=false,canDelivery=!counterOnly
           {customers.data?.length?<ul className="pos-people">{customers.data.map(c=><li key={c.id}><button type="button" onClick={()=>{setCustomer(c);setName('');}}>{c.code} · {c.name}</button></li>)}</ul>:null}
           {customers.error&&<p role="alert" className="pos-alert">{customers.error.message}</p>}
           <div className="pos-chosen"><p>Khách: <strong>{customer?customer.code+' · '+customer.name:'Khách lẻ'}</strong></p>
-            {customer&&<button type="button" className="text-link" onClick={()=>setCustomer(undefined)}>Bỏ chọn khách</button>}</div>
+            {customer&&<button type="button" className="text-link pos-unpick" onClick={()=>setCustomer(undefined)}>Bỏ chọn khách</button>}</div>
           {customer&&!counterOnly&&<p role="status" className="work-hint">{debt.data?'Số dư ghi nhận: '+formatVnd(debt.data.ledgerBalanceVnd)+' · Nợ POS có thể thu: '+formatVnd(debt.data.receivableVnd)+' · COD còn theo dõi: '+formatVnd(debt.data.carrierOutstandingVnd)+(!debt.data.openingVerified?' · Chưa xác nhận số dư đầu kỳ.':''):debt.isError?'Không đối chiếu được số nợ.':'Đang tải nợ.'}</p>}
         </div>
         <SellerSelect value={sellerId} change={setSellerId} disabled={locked}/>

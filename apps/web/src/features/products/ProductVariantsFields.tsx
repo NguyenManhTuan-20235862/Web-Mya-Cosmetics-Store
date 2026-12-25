@@ -156,7 +156,7 @@ export function ProductVariantsFields({ value, onChange, loadUnits, baseUnitId, 
                   <th scope="col">Mã vạch <span className="sr-only">(không bắt buộc)</span></th>
                   <th scope="col" className="numeric">Giá bán (₫)</th>
                   <th scope="col">Đơn vị</th>
-                  <th scope="col">Lưu</th>
+                  <th scope="col" className="product-variant-include">Lưu</th>
                 </tr>
               </thead>
               <tbody>
@@ -165,19 +165,19 @@ export function ProductVariantsFields({ value, onChange, loadUnits, baseUnitId, 
                   return (
                     <tr key={row.key}>
                       <th scope="row">{label}</th>
-                      <td className="field-cell">
+                      <td className="field-cell" data-label="Mã SKU">
                         <span className="field"><input aria-label={'Mã SKU ' + label} placeholder="Tự cấp nếu để trống" maxLength={64}
                           disabled={row.excluded} value={row.sku} onChange={event => updateRow(row.key, { sku: event.target.value })} /></span>
                       </td>
-                      <td className="field-cell">
+                      <td className="field-cell" data-label="Mã vạch">
                         <span className="field"><input aria-label={'Mã vạch ' + label} maxLength={64}
                           disabled={row.excluded} value={row.barcode} onChange={event => updateRow(row.key, { barcode: event.target.value })} /></span>
                       </td>
-                      <td className="field-cell">
+                      <td className="field-cell" data-label="Giá bán (₫)">
                         <span className="field"><MoneyInput className="numeric" aria-label={'Giá bán ' + label} maxDigits={12} required
                           disabled={row.excluded} value={row.salePrice} onValueChange={salePrice => updateRow(row.key, { salePrice })} /></span>
                       </td>
-                      <td className="field-cell">
+                      <td className="field-cell" data-label="Đơn vị">
                         <span className="field">
                           <select aria-label={'Đơn vị ' + label} disabled={row.excluded} required value={row.baseUnitId}
                             onChange={event => updateRow(row.key, { baseUnitId: event.target.value, unitDraft: undefined, specialPrices: undefined })}>

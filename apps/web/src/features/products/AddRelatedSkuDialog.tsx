@@ -147,24 +147,19 @@ export function AddRelatedSkuDialog({ product, isGrouped, canSeeSalePrice, loadU
     </Dialog.Trigger>
     <Dialog.Portal>
       <Dialog.Overlay className="dialog-overlay" />
-      <Dialog.Content className="dialog-content product-variants-dialog" onFocusCapture={rememberFocus}>
+      <Dialog.Content className="dialog-content dialog-wide" onFocusCapture={rememberFocus}>
         <Dialog.Title>{isGrouped ? 'Thêm hàng cùng loại' : 'Chuyển thành hàng nhiều biến thể'}</Dialog.Title>
         <Dialog.Description className="sr-only">Nhập thông tin SKU mới và các giá trị thuộc tính.</Dialog.Description>
+        {lastSavedSku && <p role="status">Đã lưu SKU {lastSavedSku}.</p>}
         <form onSubmit={event => {
           event.preventDefault();
           const submitter = (event.nativeEvent as SubmitEvent).submitter;
           submit(isGrouped && submitter instanceof HTMLButtonElement && submitter.value === 'continue');
         }} aria-busy={add.isPending}>
-          <fieldset className="form-fields dialog-form" disabled={add.isPending || photosBusy}>
-            <ProductPhotoEditor key={photoDraft} onChange={setImages} onBusy={setPhotosBusy} />
-            <UnitSetupEditor key={photoDraft + ':' + baseUnitId} baseUnitId={baseUnitId} basePrice={salePrice}
-              canSeePrice={canSeeSalePrice} canEditPrice={canSeeSalePrice} onChange={setUnitDraft} />
-            {canSeeSalePrice && <PriceListPicker baseUnitId={baseUnitId} unitSetup={unitDraft.setup}
-              draft={priceDraft} onChange={setPriceDraft} />}
-            <CategoryField value={categoryId} onChange={setCategoryId} />
+          <fieldset className="form-fields dialog-form product-form" disabled={add.isPending || photosBusy}>
             {!isGrouped && <>
               {!canConvert ? <p role="alert">Hãy hoàn tất Đơn vị cơ bản và Giá bán trong thông tin hàng hóa trước khi chuyển đổi.</p> : <>
-                <label className="field">Tên nhóm hàng<input required maxLength={200} value={groupName} onChange={event => setGroupName(event.target.value)} /></label>
+                <label className="field work-wide">Tên nhóm hàng<input required maxLength={200} value={groupName} onChange={event => setGroupName(event.target.value)} /></label>
                 <fieldset className="product-variants-fields">
                   <legend>Giá trị hàng hóa gốc</legend>
                   <p>SKU gốc <strong>{product.sku}</strong> · Tồn hiện tại {number.format(product.onHand)} {product.baseUnit?.name}</p>
@@ -198,26 +193,31 @@ export function AddRelatedSkuDialog({ product, isGrouped, canSeeSalePrice, loadU
                     setConfirmsSource(false);
                   }}>Thêm thuộc tính</button>}
                 </fieldset>
-                <label className="product-create-types"><input type="checkbox" checked={confirmsSource} onChange={event => setConfirmsSource(event.target.checked)} /> Xác nhận tổ hợp của SKU gốc</label>
+                <label className="work-choice"><input type="checkbox" checked={confirmsSource} onChange={event => setConfirmsSource(event.target.checked)} /> Xác nhận tổ hợp của SKU gốc</label>
               </>}
             </>}
             <label className="field">Mã SKU mới<input ref={skuInput} placeholder="Tự cấp nếu để trống" maxLength={64} value={sku} onChange={event => setSku(event.target.value)} /></label>
             <label className="field">Mã vạch mới<input maxLength={64} value={barcode} onChange={event => setBarcode(event.target.value)} /></label>
-            <UnitSelect loadUnits={loadUnits} value={baseUnitId} onChange={id => { setBaseUnitId(id); setUnitDraft({}); setPriceDraft([]); }} canManage={false} />
-            <label className="field">Giá bán (₫)<MoneyInput required maxDigits={12} value={salePrice}
-              onValueChange={setSalePrice} /></label>
             {isGrouped && axes.map((axis, index) => <label className="field" key={axis.attributeId}>Giá trị {sourceAttributes.find(attribute => attribute.id === axis.attributeId)?.name}
               <input required maxLength={100} value={axis.newValue} onChange={event => updateAxis(index, { newValue: event.target.value })} />
             </label>)}
-            <div className="actions">
+            <CategoryField value={categoryId} onChange={setCategoryId} />
+            <UnitSelect loadUnits={loadUnits} value={baseUnitId} onChange={id => { setBaseUnitId(id); setUnitDraft({}); setPriceDraft([]); }} canManage={false} />
+            <label className="field">Giá bán (₫)<MoneyInput required maxDigits={12} value={salePrice}
+              onValueChange={setSalePrice} /></label>
+            <UnitSetupEditor key={photoDraft + ':' + baseUnitId} baseUnitId={baseUnitId} basePrice={salePrice}
+              canSeePrice={canSeeSalePrice} canEditPrice={canSeeSalePrice} onChange={setUnitDraft} />
+            {canSeeSalePrice && <PriceListPicker baseUnitId={baseUnitId} unitSetup={unitDraft.setup}
+              draft={priceDraft} onChange={setPriceDraft} />}
+            <ProductPhotoEditor key={photoDraft} onChange={setImages} onBusy={setPhotosBusy} />
+            <div className="dialog-foot">
+              {add.error && <p role="alert" className="status-error">{add.error.message}</p>}
+              <Dialog.Close asChild><button type="button" className="button secondary">Hủy</button></Dialog.Close>
               <button type="submit" className="button" disabled={saveDisabled}>{add.isPending ? 'Đang lưu…' : 'Lưu SKU mới'}</button>
               {isGrouped && <button type="submit" className="button secondary" value="continue" disabled={saveDisabled}>Lưu &amp; Thêm cùng loại</button>}
-              <Dialog.Close asChild><button type="button" className="button secondary">Hủy</button></Dialog.Close>
             </div>
           </fieldset>
-          {add.error && <p role="alert" className="status-error">{add.error.message}</p>}
         </form>
-        {lastSavedSku && <p role="status">Đã lưu SKU {lastSavedSku}.</p>}
         {confirmation}
       </Dialog.Content>
     </Dialog.Portal>
