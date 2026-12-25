@@ -15648,6 +15648,8 @@ export interface components {
                 discountValue: string | null;
                 /** @description Mã hiện tại, chỉ trả khi có quyền xem SKU đích. */
                 currentSku?: string | null;
+                /** @description SKU đang kinh doanh, chỉ trả khi có quyền lập phiếu nhập. */
+                productActive: boolean | null;
             }[];
         };
         ReceiptDirectoryPage: {

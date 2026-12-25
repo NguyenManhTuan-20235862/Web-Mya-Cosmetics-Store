@@ -69,7 +69,7 @@ export function ReceiptImport({ lines, disabled, onApply }: {
           <tbody>{preview.data?.items.map(item => {
             const duplicate = lines.some(line => sameReceiptImportUnit(line, item));
             return <tr key={item.row}>
-              <td>{item.row}. {item.sku} · {item.name} · {item.unitName ?? 'Đơn vị cơ bản'}</td>
+              <td>{item.row}. {item.sku} · {item.name} · {item.unitName ?? 'Đơn vị cơ bản'}{!item.active && <small> · Ngừng kinh doanh</small>}</td>
               <td>{item.quantity}</td><td>{item.unitPriceMinor ?? 'Chưa nhập'}</td>
               <td>{item.discountValue} {item.discountType === 'PERCENT' ? '%' : 'VND'}</td><td>{item.note || '—'}</td>
               <td>{duplicate ? <select aria-label={'Xử lý dòng ' + item.row + ' đã có'} value={choices[item.row] ?? 'skip'}

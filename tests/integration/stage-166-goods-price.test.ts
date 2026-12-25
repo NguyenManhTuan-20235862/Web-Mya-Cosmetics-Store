@@ -98,6 +98,7 @@ it('PRD-AC-10/11 and AC-PRICE-24 stop sales while receiving/counting, keep sourc
   const draftInput={requestId:randomUUID(),supplierId,lines:[{productId:id,unitId:bottle,quantity:2,unitPriceMinor:'2000'}]};
   const draft=await json('POST','/purchase-receipts/workspace',draftInput,201,buyer);
   const inactiveReceipt=draft.id;
+  expect((await json('GET','/purchase-receipts/'+draft.id+'/workspace',undefined,200,buyer)).lines).toMatchObject([{productId:id,productActive:false}]);
   expect(await json('POST','/purchase-receipts/'+draft.id+'/preview',{expectedVersion:draft.version},200,buyer)).toMatchObject({payableVnd:'4000'});
   await json('POST','/purchase-receipts/'+draft.id+'/post',{expectedVersion:draft.version,operationId:randomUUID()},200,buyer);
   expect(await balance(id)).toMatchObject({on_hand:9,avg_cost:'2000.000000'});
