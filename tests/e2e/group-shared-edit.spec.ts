@@ -48,6 +48,7 @@ test('HH25 updates shared fields together and keeps the siblings’ private pric
   await form.getByLabel('Tên cơ sở').fill(newName);
   await form.getByRole('combobox', { name: 'Thương hiệu', exact: true }).selectOption(brandId);
   await form.getByLabel('Ghi chú đặt hàng').fill('Ghi chú đã xác nhận');
+  await form.getByRole('checkbox', { name: 'Áp dụng cho cả nhóm', exact: true }).check();
   await form.getByRole('button', { name: 'Xem trước', exact: true }).click();
   const preview = page.getByRole('dialog', { name: 'Xác nhận áp dụng thông tin chung' });
   await expect(preview.getByRole('list', { name:'SKU sẽ áp dụng' })).toContainText(secondSku);
