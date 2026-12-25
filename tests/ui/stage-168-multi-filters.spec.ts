@@ -20,6 +20,7 @@ for(const width of [390,768,1440])test('168.1 multi-status/person controls seria
     });
     await page.goto(screen.path);
     const filter=page.locator('aside.work-filter');
+    await expect(page.getByRole('button',{name:/^Bộ lọc/u})).toBeVisible();
     if(!await filter.isVisible())await page.getByRole('button',{name:/^Bộ lọc/u}).click();
     const status=filter.locator('details').filter({has:page.locator('summary').filter({hasText:/^Trạng thái/u})});
     await status.locator('summary').click();
