@@ -82,10 +82,12 @@ try{
     OIDC_ISSUER:origin,OIDC_CLIENT_ID:'fixture',OIDC_CLIENT_SECRET:'fixture',S3_REGION:'us-east-1',S3_BUCKET:'stage164-test',PINO_LEVEL:'silent',WORKER_CONCURRENCY:1};
   storage=new Storage(config);
   type Query=ReturnType<ReturnType<typeof db.getExecutor>['compileQuery']>;
+  const profileQueries=new Map<unknown,{start:number;query:Query}>();
   let compiled:Query|undefined,compiledPage:Query|undefined,reportQuery:Query|undefined;
   const traced=db.withPlugin({
     transformQuery(args){
       const query=db.getExecutor().compileQuery(args.node,args.queryId);
+      if(process.argv.includes('--profile-receivable'))profileQueries.set(args.queryId,{start:performance.now(),query});
       if(query.sql.includes('count(*)')&&(query.sql.includes('sales_pos_invoice_lines')||query.sql.includes('sales_pos_returns')))compiled=query;
       if(query.sql.includes('select d.seller_id')&&query.sql.includes('sales_pos_returns')&&query.sql.includes('limit'))compiledPage=query;
       if(query.sql.includes('with events as materialized')&&query.sql.includes('cost_totals as')){
@@ -94,7 +96,11 @@ try{
       }
       return args.node;
     },
-    async transformResult(args){return args.result;},
+    async transformResult(args){
+      const measured=profileQueries.get(args.queryId);
+      if(measured){profileQueries.delete(args.queryId);console.log('QUERY_PROFILE '+JSON.stringify({ms:+(performance.now()-measured.start).toFixed(2),rows:args.result.rows.length,sql:measured.query.sql.replace(/\s+/gu,' ').trim().slice(0,140)}));}
+      return args.result;
+    },
   });
   app=await createApp(config,traced,storage);await app.init();
   if(mode==='bank'){
@@ -157,6 +163,32 @@ try{
     const lines=res.body.trimEnd().split(/\r?\n/u).length;
     equal(lines,50001,'50,000 exported data rows + header');
     console.log('EXPORT50K '+JSON.stringify({status:res.statusCode,dataRows:lines-1,bytes:Buffer.byteLength(res.body),ms:+(performance.now()-start).toFixed(2)}));
+  }
+  if(mode==='debt-diagnose'){
+    const {customerLedgerEvents,customerDebtSummarySet}=await import('../../apps/server/src/modules/parties/customer-ledger-query.js');
+    const {invoiceSettlement,invoiceSettlementBulk}=await import('../../apps/server/src/modules/cashbook/invoice-settlement.js');
+    const {deliveryDebtSourceQuery}=await import('../../apps/server/src/modules/parties/customer-delivery-debt.js');
+    const queries=[
+      ['ledger',sql`select customer_id,sum(amount) from (${customerLedgerEvents(undefined,true)}) events group by customer_id`],
+      ['invalid POS settlement',sql`select i.customer_id from sales_pos_invoices i left join (${invoiceSettlement}) s on s.id=i.id where i.customer_id is not null and s.balanced is not true`],
+      ['invalid POS settlement bulk',sql`select i.customer_id from sales_pos_invoices i left join (${invoiceSettlementBulk}) s on s.id=i.id where i.customer_id is not null and s.balanced is not true`],
+      ['invalid POS returns',sql`select i.customer_id from sales_pos_returns r join sales_pos_invoices i on i.id=r.invoice_id where i.customer_id is not null and not exists(select 1 from sales_pos_return_postings p where p.return_id=r.id)`],
+      ['missing shipment',sql`select i.customer_id from delivery_invoices i where i.customer_id is not null and not exists(select 1 from shipments s where s.invoice_id=i.id)`],
+      ['invalid delivery proof',sql`select p.customer_id from (${deliveryDebtSourceQuery(undefined,true)}) p where p.verified is not true`],
+      ['full summary',sql`select d.id from (${customerDebtSummarySet()}) d where d.debt::numeric>=10000`],
+    ] as const;
+    for(const [label,query] of queries){
+      const result=await db.transaction().setAccessMode('read only').execute(async trx=>{
+        await sql`set local jit=off`.execute(trx);
+        return sql<{ 'QUERY PLAN':unknown }>`EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON) ${query}`.execute(trx);
+      });
+      type Node={'Node Type':string;'Actual Total Time':number;'Actual Loops':number;'Relation Name'?:string;Plans?:Node[]};
+      const plan=(result.rows[0]?.['QUERY PLAN'] as {Plan:Node;'Execution Time':number;'Planning Time':number}[])[0]!;
+      const walk=(node:Node):{type:string;relation?:string;time:number;loops:number}[]=>[
+        {type:node['Node Type'],relation:node['Relation Name'],time:+(node['Actual Total Time']*node['Actual Loops']).toFixed(2),loops:node['Actual Loops']},
+        ...(node.Plans??[]).flatMap(walk)];
+      console.log('DEBT_DIAGNOSE '+JSON.stringify({label,executionMs:plan['Execution Time'],planningMs:plan['Planning Time'],hot:walk(plan.Plan).sort((a,b)=>b.time-a.time).slice(0,8)}));
+    }
   }
   if(mode==='debt-proof'){
     const start=performance.now();
@@ -302,7 +334,7 @@ try{
   type Case={label:string;path:string;role?:string;payload?:object;report?:boolean};
   const c=(label:string,path:string,role?:string,payload?:object):Case=>({label,path,...(role?{role}:{}),...(payload?{payload}:{})});
   const cases:Case[]=[
-    c('invoice first','/invoices'),c('invoice deep','/invoices?page=1900'),
+    c('invoice first','/invoices'),c('invoice receivable total','/invoices?receivableTotal=true'),c('invoice deep','/invoices?page=1900'),
     c('invoice accented','/invoices?product='+encodeURIComponent('Đồ dưỡng độc nhất')),c('invoice folded','/invoices?product=do+duong+doc+nhat'),
     c('invoice broad product','/invoices?product=kem+duong'),c('invoice literal wildcard','/invoices?product='+encodeURIComponent('%_\\')),
     c('invoice staff own','/invoices','staff'),c('invoice staff product','/invoices?product=do+duong+doc+nhat','staff'),c('invoice staff matching product','/invoices?product=PERF-08730','staff'),

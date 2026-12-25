@@ -40,3 +40,53 @@ export async function deliveryFinancialProof(trx:Transaction<Schema>,shipmentId:
   if(!proof)throw bad();
   return proof;
 }
+
+
+// Aggregate proof for the full filtered directory, without transporting every
+// receipt and invoice to JavaScript. Same source view and checks as prove():
+// any missing/inconsistent shipment makes the total unknown, never partial.
+export async function totalDeliveryReceivable(trx:Transaction<Schema>,shipmentIds:readonly string[]) {
+  if(!shipmentIds.length)return 0n;
+  const {rows:[total]}=await sql<{amount:string|null}>`
+    with picked as materialized (
+      select s.id,i.total_vnd,i.goods_vnd,i.shipping_vnd,i.deposit_vnd,
+        i.prepaid_vnd prepaid,i.cod_vnd
+      from shipments s join delivery_invoices i on i.id=s.invoice_id
+      where s.id=any(${shipmentIds}::uuid[])
+    ), allocated as (
+      select a.shipment_id,sum(a.gross_vnd) gross from delivery_cod_allocations a
+      join picked p on p.id=a.shipment_id group by a.shipment_id
+    ), returns as (
+      select r.shipment_id,sum(r.debt_offset_vnd) debt_offset,
+        bool_or(r.kind='CARRIER_RETURN') carrier
+      from delivery_sales_returns r join picked p on p.id=r.shipment_id group by r.shipment_id
+    ), sources as (
+      select src.shipment_id,sum(src.amount_vnd) filter(where src.source_kind='COD') cod,
+        sum(src.amount_vnd) filter(where src.source_kind='DEPOSIT') deposit,
+        sum(src.amount_vnd) filter(where src.source_kind='PREPAYMENT') prepaid,
+        count(*) source_count,count(distinct src.receipt_id) unique_sources
+      from delivery_refund_sources src join picked p on p.id=src.shipment_id
+      group by src.shipment_id
+    ), proof as (
+      select p.cod_vnd-coalesce(a.gross,0) debt,
+        coalesce(d.amount_vnd,0)>0 carrier,
+        ((p.cod_vnd>=coalesce(a.gross,0))
+          and p.goods_vnd+p.shipping_vnd=p.total_vnd
+          and coalesce(src.cod,0)=coalesce(a.gross,0)
+          and coalesce(src.deposit,0)=p.deposit_vnd
+          and coalesce(src.prepaid,0)=p.prepaid
+          and p.total_vnd-p.deposit_vnd-p.prepaid-coalesce(r.debt_offset,0)
+            -case when coalesce(r.carrier,false) then 0 else coalesce(legacy.cod_reduction_vnd,0) end=p.cod_vnd
+          and coalesce(src.source_count,0)=coalesce(src.unique_sources,0)
+          and (case when coalesce(d.amount_vnd,0)>0 then p.cod_vnd-coalesce(a.gross,0) else 0 end<=coalesce(d.amount_vnd,0))) verified
+      from picked p left join allocated a on a.shipment_id=p.id
+      left join returns r on r.shipment_id=p.id
+      left join shipment_returns legacy on legacy.shipment_id=p.id
+      left join delivery_carrier_shortfalls d on d.shipment_id=p.id
+      left join sources src on src.shipment_id=p.id
+    )
+    select case when count(*)=${shipmentIds.length} and bool_and(verified is true)
+      then coalesce(sum(case when carrier then 0 else debt end),0)::text end amount from proof
+  `.execute(trx);
+  return total?.amount==null?null:BigInt(total.amount);
+}

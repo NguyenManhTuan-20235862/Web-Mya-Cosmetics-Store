@@ -1,4 +1,4 @@
-import {deliveryFinancialProofs} from '../financial-proof/delivery.js';
+import {deliveryFinancialProofs,totalDeliveryReceivable} from '../financial-proof/delivery.js';
 import {sql,type Kysely,type RawBuilder,type Transaction} from 'kysely';
 import {z} from 'zod';
 import type {Schema} from '../../platform/db.js';
@@ -40,7 +40,7 @@ type Totals={total:number;totalVnd:string;goodsVnd:string;shippingVnd:string;gro
 // Derived facts a query really reads. Lists hold a year of invoices, so resolving payments,
 // line sums and links for every row before paging is not affordable.
 type MatchIds={POS:string[]|null;DELIVERY:string[]|null};
-type Facts={ids?:readonly string[];payments?:boolean;gross?:boolean;booking?:boolean;returns?:boolean;matched?:MatchIds;restrictBroad?:boolean};
+type Facts={ids?:readonly string[];payments?:boolean;gross?:boolean;booking?:boolean;returns?:boolean;matched?:MatchIds;restrictBroad?:boolean;receivable?:boolean};
 const allFacts:Facts={payments:true,gross:true,booking:true,returns:true};
 const matchLimit=1000;
 const matchingProductQuery=(table:'sales_pos_invoice_lines'|'delivery_invoice_lines',product:string)=>sql`
@@ -98,6 +98,7 @@ function directorySource(access:InvoiceDirectoryAccess,facts:Facts) {
     ) pay on pay.invoice_id=i.id`;
   const gross=(table:string)=>sql`left join (select l.invoice_id,sum(l.quantity::numeric*l.unit_price_vnd) amount from ${sql.table(table)} l
       where ${only(sql`l.invoice_id`,table==='sales_pos_invoice_lines'?'POS':'DELIVERY')} group by l.invoice_id) lines on lines.invoice_id=i.id`;
+  const hasDebt=facts.receivable?sql`recv.invoice_id is not null`:sql`exists(select 1 from sales_pos_receivables x where x.invoice_id=i.id)`;
   const methods=facts.payments?sql`coalesce(pay.methods,'{}'::text[])`:sql`'{}'::text[]`;
   const grossVnd=facts.gross?sql`lines.amount`:sql`null::numeric`;
   const owner=(kind:'POS'|'DELIVERY')=>sql`${kind==='DELIVERY'?sql`(${access.deliveryOwner??null}::uuid is null or i.created_by=${access.deliveryOwner??null} or s.assignee_id in(select id from employees where user_id=${access.deliveryOwner??null}))`:sql`(${access.ownerId??null}::uuid is null or i.created_by=${access.ownerId??null})`} and ${only(sql`i.id`,kind,true)}`;
@@ -110,12 +111,13 @@ function directorySource(access:InvoiceDirectoryAccess,facts:Facts) {
       ${returns?sql`exists(select 1 from sales_pos_returns r where r.invoice_id=i.id)`:sql`null::boolean`} has_return,
       null::uuid shipment_id,null::text shipment_state,null::text province_code,null::text ward_code,
       ${methods} payment_methods,${grossVnd} gross_vnd,
-      ${seesMoney(access)&&facts.payments?sql`case when pay.paid is not null or i.total_vnd=0 or exists(select 1 from sales_pos_receivables x where x.invoice_id=i.id)
+      ${seesMoney(access)&&facts.payments?sql`case when pay.paid is not null or i.total_vnd=0 or ${hasDebt}
         then coalesce(pay.paid,0) end`:sql`null::numeric`} paid_vnd,
       ${returns?sql`array(select r.code from sales_pos_returns r where r.invoice_id=i.id order by r.completed_at,r.id)`:sql`null::text[]`} return_codes,
-      null::text shipment_code
+      null::text shipment_code,${facts.receivable?hasDebt:sql`false`} has_debt
       from sales_pos_invoices i join users u on u.id=i.created_by
       left join sales_pos_tenders t on t.invoice_id=i.id
+      ${facts.receivable?sql`left join sales_pos_receivables recv on recv.invoice_id=i.id`:sql``}
       ${booking?sql`left join lateral (select code from bookings where completed_invoice_id=i.id order by id limit 1) b on true`:sql``}
       ${facts.payments?posPayments:sql``} ${facts.gross?gross('sales_pos_invoice_lines'):sql``}
       where ${owner('POS')}
@@ -127,7 +129,7 @@ function directorySource(access:InvoiceDirectoryAccess,facts:Facts) {
         s.id,s.state,s.recipient_province_code,s.recipient_ward_code,
         ${methods},${grossVnd},
         ${seesMoney(access)&&facts.payments?sql`case when i.status='CANCELLED' then 0 else coalesce(pay.paid,0) end`:sql`null::numeric`},
-        ${returns?sql`array(select r.code from delivery_sales_returns r where r.shipment_id=s.id order by r.posted_at,r.id)`:sql`null::text[]`},s.code
+        ${returns?sql`array(select r.code from delivery_sales_returns r where r.shipment_id=s.id order by r.posted_at,r.id)`:sql`null::text[]`},s.code,false
       from delivery_invoices i join users u on u.id=i.created_by left join shipments s on s.invoice_id=i.id
       ${booking?sql`left join bookings b on b.id=i.booking_id`:sql``}
       ${facts.payments?deliveryPayments:sql``} ${facts.gross?gross('delivery_invoice_lines'):sql``}
@@ -201,21 +203,25 @@ async function pageReceivables(trx:Transaction<Schema>,rows:Head[],access:Invoic
 }
 type ReceivableKeys={debtIds:string[]|null;shipmentIds:string[]|null;unverified:number};
 /** Gom khóa để cộng còn phải thu trên cả bộ lọc, đọc cùng lượt với các tổng khác. */
-const receivableKeys=sql`array_agg(d.id) filter(where d.source_kind='POS' and exists(select 1 from sales_pos_receivables x where x.invoice_id=d.id)) as "debtIds",
+const receivableKeys=sql`array_agg(d.id) filter(where d.source_kind='POS' and d.has_debt) as "debtIds",
       array_agg(d.shipment_id) filter(where d.source_kind='DELIVERY' and d.status<>'CANCELLED' and d.shipment_id is not null) as "shipmentIds",
       (count(*) filter(where d.status<>'CANCELLED' and case when d.source_kind='POS'
-        then coalesce(d.paid_vnd<d.total_vnd,true) and not exists(select 1 from sales_pos_receivables x where x.invoice_id=d.id)
+        then coalesce(d.paid_vnd<d.total_vnd,true) and not d.has_debt
         else d.shipment_id is null end))::int as unverified`;
 /** Cùng quy tắc với pageReceivables. Chỉ cần một hóa đơn chưa đối chiếu được thì tổng là null, không cộng thiếu. */
 async function totalReceivable(trx:Transaction<Schema>,keys:ReceivableKeys,access:InvoiceDirectoryAccess) {
   if(!seesMoney(access)||keys.unverified>0)return null;
-  const shipments=keys.shipmentIds??[],proofs=await deliveryFinancialProofs(trx,shipments);
-  if(proofs.size!==shipments.length)return null;
-  let total=0n;
-  for(const proof of proofs.values())total+=proof.debt;
+  const delivery=await totalDeliveryReceivable(trx,keys.shipmentIds??[]);
+  if(delivery===null)return null;
+  let total=delivery;
   if(keys.debtIds?.length){
-    const {rows:[pos]}=await sql<{amount:string}>`select coalesce(sum(x.amount::numeric),0)::text amount from (select ${posReceivable} as amount
-      from sales_pos_invoices i join sales_pos_receivables d on d.invoice_id=i.id where i.id=any(${keys.debtIds}::uuid[])) x`.execute(trx);
+    const ids=keys.debtIds;
+    const {rows:[pos]}=await sql<{amount:string}>`select (
+      coalesce((select sum(d.amount_vnd) from sales_pos_receivables d where d.invoice_id=any(${ids}::uuid[])),0)
+      -coalesce((select sum(p.debt_offset_vnd) from sales_pos_return_postings p join sales_pos_returns r on r.id=p.return_id where r.invoice_id=any(${ids}::uuid[])),0)
+      -coalesce((select sum(a.amount_vnd) from customer_debt_allocations a where a.invoice_id=any(${ids}::uuid[])
+        and not exists(select 1 from customer_debt_receipt_reversals v where v.receipt_id=a.receipt_id)),0)
+    )::text amount`.execute(trx);
     total+=BigInt(pos!.amount);
   }
   return String(total);
@@ -248,10 +254,10 @@ export function listInvoices(db:Kysely<Schema>,q:z.infer<typeof invoiceQuery>,ac
     if(broad){
       // Resolve the broad matching set once, then reuse it for page keys and
       // totals (rather than doing the line-matching joins twice).
-      const source=directorySource(access,{...needed,payments:needed.payments||seesMoney(access),gross:true,restrictBroad:true});
+      const source=directorySource(access,{...needed,payments:needed.payments||seesMoney(access),gross:true,restrictBroad:true,receivable:wantsReceivable});
       type Key=Pick<Head,'id'|'sourceKind'>;
       const {rows:[count]}=await sql<Totals&Partial<ReceivableKeys>&{keys:Key[]}>`${matchingLines(access,q.product,matched)}, filtered as materialized (
-        select d.id,d.source_kind,d.recorded_at,d.status,d.total_vnd,d.goods_vnd,d.shipping_vnd,d.gross_vnd,d.paid_vnd,d.shipment_id
+        select d.id,d.source_kind,d.recorded_at,d.status,d.total_vnd,d.goods_vnd,d.shipping_vnd,d.gross_vnd,d.paid_vnd,d.shipment_id,d.has_debt
         ${source} ${where}
       ) select ${totalsColumns(access)}${wantsReceivable?sql`,${receivableKeys}`:sql``},
         (select coalesce(jsonb_agg(jsonb_build_object('id',k.id,'sourceKind',k.source_kind) order by k.recorded_at desc,k.id desc,k.source_kind),'[]'::jsonb)
@@ -268,7 +274,7 @@ export function listInvoices(db:Kysely<Schema>,q:z.infer<typeof invoiceQuery>,ac
       order by d.recorded_at desc,d.id desc,d.source_kind limit ${q.pageSize} offset ${(q.page-1)*q.pageSize}`.execute(trx);
     const {rows:heads}=keys.length?await sql<Head>`select ${head(access)} ${directorySource(access,{...allFacts,ids:keys.map(k=>k.id)})}`.execute(trx):{rows:[]};
     const rows=keys.map(k=>heads.find(h=>h.id===k.id&&h.sourceKind===k.sourceKind)!);
-    const source=directorySource(access,{...needed,payments:needed.payments||seesMoney(access),gross:true});
+    const source=directorySource(access,{...needed,payments:needed.payments||seesMoney(access),gross:true,receivable:wantsReceivable});
     const {rows:[count]}=await sql<Totals&Partial<ReceivableKeys>>`${matchingLines(access,q.product,matched)} select ${totalsColumns(access)}${wantsReceivable?sql`,${receivableKeys}`:sql``}
       ${source} ${where}`.execute(trx);
     const {total,debtIds,shipmentIds,unverified,...totals}=count!;

@@ -98,7 +98,7 @@ export async function matchingDebtCustomers(db:Kysely<Schema>,input:z.infer<type
   if(probe.length<=500)return undefined;
   const predicate=low!==undefined&&high!==undefined?sql`d.debt::numeric between ${low}::numeric and ${high}::numeric`:
     low!==undefined?sql`d.debt::numeric>=${low}::numeric`:sql`d.debt::numeric<=${high}::numeric`;
-  const {rows}=await sql<{id:string}>`select d.id from (${customerDebtSummarySet()}) d where ${predicate}`.execute(db);
+  const {rows}=await sql<{id:string}>`select d.id from (${customerDebtSummarySet(low,high)}) d where ${predicate}`.execute(db);
   return rows.map(row=>row.id);
 }
 
