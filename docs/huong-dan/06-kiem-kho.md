@@ -8,3 +8,11 @@
 4. Nếu dữ liệu đổi trong lúc đếm, tải lại/tính lại trước khi chốt.
 
 **Kiểm tra:** trạng thái Đã cân bằng, thẻ kho khớp; phiếu đã cân bằng không sửa/hủy. Không chỉnh tồn trực tiếp ở Hàng hóa.
+
+## Danh sách và phiếu tạm (chặng 168)
+
+- Trong **Bộ lọc**, chọn một hoặc nhiều trạng thái và người tạo. Một nhóm khớp bất kỳ lựa chọn nào; các nhóm khác nhau đều phải khớp. Bỏ hết lựa chọn để không lọc nhóm đó. Người đã nghỉ có nhãn Ngừng hoạt động.
+- Chọn kỳ nhanh **Hôm nay**, **Hôm qua**, **7 ngày qua**, **Tháng này**, **Tháng trước**, hoặc nhập khoảng ngày tùy chỉnh. Bấm sao đầu cột (hoặc checkbox sao trong Bộ lọc ở màn nhỏ) để chỉ xem phiếu đánh dấu của mình; bỏ sao thì phiếu biến mất khỏi kết quả đang lọc.
+- Tích các phiếu cần xuất ở nhiều trang; số đã chọn là tổng trên tất cả trang. Đổi bộ lọc sẽ bỏ chọn. Xuất theo phạm vi đang chọn/đang lọc. Có thể ẩn Mã phiếu nhưng phải giữ ít nhất một cột; bấm cột đầu tiên hiện để mở chi tiết.
+- Khi lập phiếu, có thể lọc nhóm hàng (gồm nhóm con). Giá bán hiện tại chỉ hiện nếu được phép xem. Khung **Kiểm gần đây** chỉ ghi nhớ các SKU vừa nhập số trong phiếu đang mở và có thể thu gọn.
+- Giá trị lệch tạm tính chỉ dành cho Admin. Nếu chưa có giá vốn, đọc cảnh báo thay vì coi là 0. Giá tạm tính không ghi tồn/giá vốn; chỉ cân bằng kho đã xác nhận mới ghi sổ. Lưu hoặc quay về danh sách giữ bộ lọc và trang đang dùng; nếu trang trống thì về trang cuối hợp lệ.

@@ -8,3 +8,7 @@
 - Nếu đã bấm ghi HD rồi mất phản hồi, dùng kiểm tra giao dịch, không tạo lần hai.
 
 Ảnh minh họa vị trí xem tồn, không giả lập thông báo lỗi.
+
+## Đối chiếu thẻ kho (chặng 168)
+
+Trong Hàng hóa, mở **Thẻ kho** của đúng SKU. Dòng “Lấy hàng giao” và “Chuyển hoàn” hiển thị mã vận đơn khi tài khoản được quyền xem đúng vận đơn. Bấm mã để mở chứng từ giao hàng; bản xuất Thẻ kho cũng dùng mã đó. Nếu thiếu quyền hoặc chứng từ không thuộc phạm vi xem, cột chứng từ là “—”, không tìm cách suy mã từ dữ liệu khác. Khi đối chiếu, kiểm số lượng thay đổi, tồn trước/sau và cùng mã vận đơn trước khi báo Admin.

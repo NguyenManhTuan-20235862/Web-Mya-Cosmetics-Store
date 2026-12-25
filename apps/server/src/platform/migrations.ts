@@ -228,4 +228,3 @@ export async function migrate(db: Kysely<Schema>, migrationTableSchema?: string,
   if (result.error) throw result.error;
   return result.results ?? [];
 }
-
