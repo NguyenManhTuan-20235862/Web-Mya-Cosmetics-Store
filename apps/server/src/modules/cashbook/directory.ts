@@ -62,7 +62,7 @@ function bounds(query:z.infer<typeof voucherFilters>,actor:string){
       and (${query.creatorIds?.length?sql`e.created_by=any(${query.creatorIds}::uuid[])`:sql`true`})
       and (${query.note?sql`strpos(lower(coalesce(${noteExpr},'')),lower(${query.note}))>0`:sql`true`})
       and (${query.starred===undefined?sql`true`:sql`${starExpr(actor)}=${query.starred}`})
-      and (${query.status===undefined?sql`true`:sql`${cancelledExpr}=${query.status==='CANCELLED'}`})`;
+      and (${query.status===undefined?sql`true`:sql`(${cancelledExpr} or e.reverses_id is not null)=${query.status==='CANCELLED'}`})`;
     return {lower,upper,account,filter};
 }
 export async function listCashVouchers(db:Kysely<Schema>,actor:string,query:z.infer<typeof voucherQuery>){
@@ -128,7 +128,7 @@ export async function exportCashVouchers(db:Kysely<Schema>,actor:string,input:z.
  if(input.scope==='selected'&&rows.length!==input.ids.length)throw new Problem(409,'CASH_SELECTION_CHANGED','Danh sách phiếu đã thay đổi.');
  return rows;
  });
- const file=await renderTableExport(input.format,['Mã phiếu','Quỹ','Thời gian','Loại thu chi','Giá trị VND','Trạng thái','Mã nguồn','Người nộp/nhận','Diễn giải'],rows.map(r=>[r.code,r.accountName,r.postedAt,categoryLabel(r.categoryId,r.categoryName),r.amountVnd,r.cancelled?'Đã hủy':'Đã ghi',r.sourceCode,r.counterparty,r.note]),'Sổ quỹ',{textColumns:[0,6],decimalAmountColumns:[4],numericCsv:true});
+ const file=await renderTableExport(input.format,['Mã phiếu','Quỹ','Thời gian','Loại thu chi','Giá trị VND','Trạng thái','Mã nguồn','Người nộp/nhận','Diễn giải'],rows.map(r=>[r.code,r.accountName,r.postedAt,categoryLabel(r.categoryId,r.categoryName),r.amountVnd,r.cancelled?'Đã hủy':r.sourceKind==='REVERSAL'?'Phiếu đảo':'Đã ghi',r.sourceCode,r.counterparty,r.note]),'Sổ quỹ',{textColumns:[0,6],decimalAmountColumns:[4],numericCsv:true});
  await db.insertInto('audit_logs').values({actor_id:actor,entity_id:actor,action:'cashbook.export',details:JSON.stringify({scope:input.scope,count:rows.length,format:input.format})}).execute();
  return {...file,name:'SoQuy.'+input.format};
 }

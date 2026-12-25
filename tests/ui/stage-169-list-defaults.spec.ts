@@ -56,6 +56,14 @@ for(const width of [390,768,1440]){
   await filters.getByLabel('Trạng thái').selectOption('');
   await expect.poll(()=>last['cashbook/vouchers'].get('status')).toBe(null);
   await expect(strip.locator('dd')).toHaveText(baseline);
+  await page.goto('/cashbook');
+  await expect.poll(()=>last['cashbook/vouchers'].get('accountId')).toBe(id(2));
+  await page.getByLabel('Tìm mã phiếu').fill('PT000003');
+  await expect(page.getByText('Đang tìm trong: Current warehouse, từ 01/01/2027, đến 31/01/2027, phiếu đã ghi sổ.')).toBeVisible();
+  await page.getByRole('button',{name:'Tìm trong tất cả phiếu'}).click();
+  await expect.poll(()=>last['cashbook/vouchers'].toString()).toBe('page=1&pageSize=20&q=PT000003');
+  await page.goto('/cashbook');
+  await expect.poll(()=>last['cashbook/vouchers'].get('accountId')).toBe(id(2));
   await clear('cashbook/vouchers');
   await expect.poll(()=>last['cashbook/vouchers'].has('accountId')).toBe(false);
   await page.goto('/cashbook?q=PT0001&from=2026-12-01&to=2026-12-31');

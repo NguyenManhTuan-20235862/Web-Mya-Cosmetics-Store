@@ -51,17 +51,17 @@ it('cash creator history, own stars, effective note, full filtered totals and se
  await db.updateTable('users').set({active:false}).where('id','=',other.id).execute();
  const base=await json('GET','/cashbook/vouchers');expect(base.totals).toMatchObject({balanceVnd:'10100'});
  // 169.1: status filters the same persisted cancellation projection used in list/export;
- // reversal legs still carry their own posted status, but are excluded from filtered sums.
+ // a reversal leg is listed with its cancelled original, never alone among posted vouchers.
  expect(base.defaultCashAccountId).toBe(cash);
  const posted=await json('GET','/cashbook/vouchers?accountId='+cash+'&status=POSTED');
  const voided=await json('GET','/cashbook/vouchers?accountId='+cash+'&status=CANCELLED');
  const scoped=await json('GET','/cashbook/vouchers?accountId='+cash);
- expect(posted.items).toHaveLength(3);expect(posted.items.every((row:{cancelled:boolean})=>!row.cancelled)).toBe(true);
- expect(itemIds(voided)).toEqual([c.id]);expect(voided.filteredTotals).toEqual({receivedVnd:'0',paidVnd:'0',netVnd:'0'});
+ expect(itemIds(posted).sort()).toEqual([a.id,b.id].sort());expect(posted.items.every((row:{cancelled:boolean})=>!row.cancelled)).toBe(true);
+ expect(voided.items).toHaveLength(2);expect(itemIds(voided)).toContain(c.id);expect(voided.items.map((row:{sourceKind:string})=>row.sourceKind)).toContain('REVERSAL');expect(voided.filteredTotals).toEqual({receivedVnd:'0',paidVnd:'0',netVnd:'0'});
  expect(posted.totals).toEqual(scoped.totals);expect(voided.totals).toEqual(scoped.totals);
  expect(posted.filteredTotals).toEqual(scoped.filteredTotals);
  const cancelledExport=await call('POST','/cashbook/vouchers/export',{scope:'filtered',format:'csv',filters:{accountId:cash,status:'CANCELLED'}});
- expect(cancelledExport.statusCode).toBe(200);expect(cancelledExport.body).toContain(c.code);expect(cancelledExport.body).not.toContain(a.code);
+ expect(cancelledExport.statusCode).toBe(200);expect(cancelledExport.body).toContain(c.code);expect(cancelledExport.body).toContain('Phiếu đảo');expect(cancelledExport.body).not.toContain(a.code);
  expect((await call('POST','/cashbook/vouchers/export',{scope:'selected',format:'csv',ids:[a.id],filters:{status:'CANCELLED'}})).statusCode).toBe(409);
  expect((await call('GET','/cashbook/vouchers?status=invalid')).statusCode).toBe(422);
  expect((await call('GET','/cashbook/vouchers?status=POSTED',undefined,staff)).statusCode).toBe(403);

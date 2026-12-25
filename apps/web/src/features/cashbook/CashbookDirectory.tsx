@@ -25,6 +25,7 @@ type Voucher=components['schemas']['CashVoucher'];
 // API trả độ lớn tiền chi; Sổ quỹ hiện tiền chi là số âm (CASH-D013).
 const outflow=(vnd:string)=>String(-BigInt(vnd));
 const fallback=['code','postedAt','accountName','categoryName','amountVnd'];
+const statusOf=(row:Voucher)=>row.cancelled?{label:'Đã hủy',tone:'error'}:row.sourceKind==='REVERSAL'?{label:'Phiếu đảo'}:{label:'Đã ghi sổ',tone:'success'};
 const defs:WorkColumnMap<Voucher>={
   code:{label:'Mã phiếu',kind:'code',cell:row=>row.code},
   postedAt:{label:'Thời gian',kind:'code',cell:row=>dateTime.format(new Date(row.postedAt))},
@@ -35,7 +36,7 @@ const defs:WorkColumnMap<Voucher>={
   sourceCode:{label:'Mã chứng từ gốc',kind:'code',cell:row=>row.sourceCode??'—'},
   note:{label:'Diễn giải',kind:'text',cell:row=>row.note||'—'},
   creatorName:{label:'Người tạo',cell:row=>row.creatorName??'—'},
-  cancelled:{label:'Trạng thái',cell:row=><span><span className="work-badge" data-tone={row.cancelled?'error':'success'}>{row.cancelled?'Đã hủy':'Đã ghi sổ'}</span></span>},
+  cancelled:{label:'Trạng thái',cell:row=><span><span className="work-badge" data-tone={statusOf(row).tone}>{statusOf(row).label}</span></span>},
   amountVnd:{label:'Giá trị',kind:'numeric',cell:row=><span className="work-aside" data-income={BigInt(row.amountVnd)>0n||undefined}>{BigInt(row.amountVnd)>0n&&'+'}{formatVnd(row.amountVnd)}</span>},
 };
 function initialCashFilters(params:URLSearchParams):typeof filters {
@@ -86,13 +87,17 @@ export function CashbookDirectory() {
   const used=[query.from,query.to,query.accountId,query.direction,query.status,query.categories.length,query.creatorIds.length,query.note,query.starred].filter(Boolean).length;
   const items=list.data?.items??[];
   const totals=list.data?.totals;
+  const day=(value:string)=>value.split('-').reverse().join('/');
+  // Bộ lọc mở sẵn dễ làm người tìm mã tưởng phiếu không tồn tại, nên nói rõ đang tìm ở đâu.
+  const narrowed=[list.data?.funds.find(f=>f.id===query.accountId)?.name,query.from&&'từ '+day(query.from),query.to&&'đến '+day(query.to),
+    query.status&&(query.status==='POSTED'?'phiếu đã ghi sổ':'phiếu đã hủy')].filter(Boolean).join(', ');
   const voucher=detail.data;
   const view=<section className="work-detail" aria-label="Chi tiết phiếu">
     {detail.isPending && <p role="status">Đang tải chi tiết…</p>}
     {detail.error && <p role="alert">{detail.error.message}</p>}
     {voucher && <>
       <div className="work-detail-head"><h2>Phiếu {voucher.code}</h2>
-        <span className="work-badge" data-tone={voucher.cancelled?'error':'success'}>{voucher.cancelled?'Đã hủy':'Đã ghi sổ'}</span></div>
+        <span className="work-badge" data-tone={statusOf(voucher).tone}>{statusOf(voucher).label}</span></div>
       <p>{sourceNames[voucher.sourceKind]??voucher.sourceKind}: {voucher.sourceCode??'Không có mã nguồn'}</p>
       <dl className="work-facts">
         <div><dt>Giá trị</dt><dd><strong>{formatVnd(voucher.amountVnd)}</strong></dd></div>
@@ -158,7 +163,9 @@ export function CashbookDirectory() {
             <WorkTable list={table} defs={defs} rows={items} selectable opened={id} onOpen={select} detail={()=>view}
               totalLabel={list.data.filteredTotals&&'Theo bộ lọc: thu '+formatVnd(list.data.filteredTotals.receivedVnd)+', chi '+formatVnd(outflow(list.data.filteredTotals.paidVnd))}
               totals={list.data.filteredTotals&&{amountVnd:formatVnd(list.data.filteredTotals.netVnd)}}/>
-            {!items.length&&<p className="work-state">Không có phiếu khớp bộ lọc.</p>}</div>
+            {!items.length&&<div className="work-state"><p>Không có phiếu khớp bộ lọc.</p>
+              {query.q&&used>0&&<><p>{narrowed?'Đang tìm trong: '+narrowed+'.':'Đang dùng thêm bộ lọc khác.'}</p>
+                <button type="button" className="button secondary" onClick={()=>{setAwaitCashDefault(false);setQuery({...filters,q:query.q});setPage(1);select(undefined);}}>Tìm trong tất cả phiếu</button></>}</div>}</div>
           <ListPagination label="Phân trang sổ quỹ" itemLabel="phiếu" page={page} pageSize={size} pageSizes={sizes} total={list.data.total}
             pageCount={Math.max(1,Math.ceil(list.data.total/size))} onPage={next=>{setPage(next);select(undefined);}} onPageSize={next=>{setSize(next);setPage(1);select(undefined);}} />
           </>}

@@ -17419,7 +17419,7 @@ export interface operations {
                         note?: string;
                         starred?: boolean;
                         /**
-                         * @description Không gửi = tất cả. Theo trạng thái hiển thị của phiếu; không ảnh hưởng bốn KPI theo quỹ và kỳ.
+                         * @description Không gửi = tất cả. CANCELLED gồm phiếu đã hủy và phiếu đảo của nó; không ảnh hưởng bốn KPI theo quỹ và kỳ.
                          * @enum {string}
                          */
                         status?: "POSTED" | "CANCELLED";
@@ -17444,7 +17444,7 @@ export interface operations {
                         note?: string;
                         starred?: boolean;
                         /**
-                         * @description Không gửi = tất cả. Theo trạng thái hiển thị của phiếu; không ảnh hưởng bốn KPI theo quỹ và kỳ.
+                         * @description Không gửi = tất cả. CANCELLED gồm phiếu đã hủy và phiếu đảo của nó; không ảnh hưởng bốn KPI theo quỹ và kỳ.
                          * @enum {string}
                          */
                         status?: "POSTED" | "CANCELLED";
