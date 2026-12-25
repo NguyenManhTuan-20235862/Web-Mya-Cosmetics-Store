@@ -39,7 +39,7 @@ beforeAll(async()=>{
   customer=(await db.insertInto('customers').values({code:'KH-LED168',name:'Khách mẫu',created_by:actor}).returning('id').executeTakeFirstOrThrow()).id;
   await db.transaction().execute(trx=>postStock(trx,{kind:'OPENING',warehouseId:warehouse,documentId:randomUUID()},[{lineId:randomUUID(),productId:product,quantityBase:10,unitCost:'15000'}]));
 },60000);
-afterAll(async()=>{await app?.close();storage?.destroy();await db?.destroy();if(root){await root.schema.dropSchema(schema).ifExists().cascade().execute();await root.destroy();}});
+afterAll(async()=>{await app?.close();storage?.destroy();await db?.destroy();if(root){await root.schema.dropSchema(schema).ifExists().cascade().execute();await root.destroy();}},60000);
 type Shipment={id:string;code:string;invoiceId:string;invoiceCode:string};
 type LedgerRow={id:string;kind:string;delta:number;before:number;after:number;shipment?:{id:string;code:string};unitCost?:string;avgCostAfter?:string};
 const order=()=>({requestId:randomUUID(),warehouseId:warehouse,customerId:customer,confirmed:true,recipient:'Người nhận mẫu',phone:'0901000110',address:'Địa chỉ mẫu',shippingVnd:'0',expectedTotalVnd:'30000',lines:[{productId:product,unitId:unit,quantity:1,expectedFactor:1,expectedUnitPriceVnd:'30000'}]});
