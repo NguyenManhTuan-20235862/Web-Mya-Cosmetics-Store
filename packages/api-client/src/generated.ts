@@ -10874,6 +10874,8 @@ export interface paths {
                                 productId: string;
                                 sku: string;
                                 name: string;
+                                /** @description SKU đang kinh doanh (false vẫn nhập hàng được) */
+                                active: boolean;
                                 /** Format: uuid */
                                 unitId: string | null;
                                 unitName: string | null;
@@ -20886,6 +20888,8 @@ export interface operations {
                         sku: string;
                         name: string;
                         barcode: string | null;
+                        /** @description SKU đang kinh doanh (false vẫn nhập hàng được) */
+                        active: boolean;
                         units: {
                             /** Format: uuid */
                             id: string | null;

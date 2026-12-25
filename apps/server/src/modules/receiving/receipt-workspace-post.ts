@@ -49,8 +49,10 @@ async function priceDraft(db: Kysely<Schema>, receipt: Header, expectedVersion: 
   const lines = await db.selectFrom('purchase_receipt_lines').selectAll().where('receipt_id', '=', receipt.id).orderBy('position').orderBy('id').execute();
   if (!lines.length) throw new Problem(422, 'RECEIPT_EMPTY', 'Phiếu nhập chưa có hàng.');
   if (lines.some(line => !line.unit_id)) throw new Problem(409, 'UNIT_CHANGED', 'Chưa xác định đơn vị hợp lệ của dòng nhập.');
-  const products = await db.selectFrom('products').select(['id', 'active'])
-    .where('id', 'in', [...new Set(lines.map(line => line.product_id))]).orderBy('id')
+  const productIds = [...new Set(lines.map(line => line.product_id))];
+  // ADR 0011 permits receiving stopped products; lock identity and validate the actual unit.
+  const products = await db.selectFrom('products').select('id')
+    .where('id', 'in', productIds).orderBy('id')
     .$if(lock, query => query.forShare()).execute();
   const units = await db.selectFrom('product_units as unit')
     .innerJoin('purchase_receipt_lines as line', join =>
@@ -59,10 +61,10 @@ async function priceDraft(db: Kysely<Schema>, receipt: Header, expectedVersion: 
     .where('line.receipt_id', '=', receipt.id).orderBy('unit.product_id').orderBy('unit.unit_id')
     .$if(lock, query => query.forUpdate('unit')).execute();
   const byId = new Map(units.map(unit => [unit.id, unit]));
-  if (products.some(product => !product.active) || lines.some(line => {
+  if (products.length !== productIds.length || lines.some(line => {
     const unit = byId.get(line.id);
     return !unit?.active || unit.factor !== line.unit_factor;
-  })) throw new Problem(409, 'UNIT_CHANGED', 'Hàng hoặc đơn vị đã ngừng dùng, hoặc hệ số đã đổi. Hãy cập nhật phiếu.');
+  })) throw new Problem(409, 'UNIT_CHANGED', 'Hàng không tồn tại, đơn vị đã ngừng dùng hoặc hệ số đã đổi. Hãy cập nhật phiếu.');
   const totals = priceWorkspaceReceipt(lines.map(line => ({
     id: line.id, productId: line.product_id, quantity: line.quantity, factor: line.unit_factor,
     price: line.unit_price_minor, discount: { type: line.discount_type, value: line.discount_value },
