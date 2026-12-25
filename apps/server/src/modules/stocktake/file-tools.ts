@@ -1,3 +1,4 @@
+import { stocktakeProductsAtWarehouse } from './drafts.js';
 import { randomUUID } from 'node:crypto';
 import { sql, type Kysely } from 'kysely';
 import { z } from 'zod';
@@ -69,15 +70,12 @@ export function stocktakeImportTemplate() {
   return renderTableExport('xlsx', ['SKU', 'Số thực tế'], [], 'Kiểm kho', { textColumns: [0] });
 }
 
-export async function previewStocktakeImport(db: Kysely<Schema>, { lines }: z.infer<typeof stocktakeImportInput>) {
+export async function previewStocktakeImport(db: Kysely<Schema>, { lines }: z.infer<typeof stocktakeImportInput>, actor:Actor) {
   return db.transaction().setIsolationLevel('repeatable read').execute(async trx => {
     const warehouses = await trx.selectFrom('warehouses').select('id').where('active', '=', true).limit(2).execute();
     if (warehouses.length !== 1) throw new Problem(409, 'STOCKTAKE_WAREHOUSE', 'Cần đúng một kho đang hoạt động để xem trước tệp.');
     const skus = [...new Set(lines.map(line => line.sku))];
-    const rows = await trx.selectFrom('products as p').innerJoin('units as u', 'p.base_unit_id', 'u.id')
-      .leftJoin('stock_balances as b', join => join.onRef('b.product_id', '=', 'p.id').on('b.warehouse_id', '=', warehouses[0]!.id))
-      .select(['p.id', 'p.sku', 'p.name', 'p.active', 'u.id as unitId', 'u.name as unit'])
-      .select([sql<number>`coalesce(b.on_hand, 0)`.as('onHand'), sql<number>`coalesce(b.version, 0)`.as('version')])
+    const rows = await stocktakeProductsAtWarehouse(trx,warehouses[0]!.id,actor)
       .where('p.sku', 'in', skus).execute();
     const found = new Map(rows.map(row => [row.sku, row]));
     const seen = new Set<string>();

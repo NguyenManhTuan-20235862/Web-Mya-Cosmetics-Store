@@ -162,3 +162,46 @@ it('balances a counted draft once, rejects missing costs and stale unchanged lin
   expect(await db.selectFrom('stock_movements').select('id').where('document_id', '=', stale).execute()).toHaveLength(0);
   expect((await get(path + '/' + stale)).json().status).toBe('DRAFT');
 });
+it('168.3 group descendants, sale-price grant and Admin-only draft estimate leave stock unchanged', async()=>{
+  const unit=await db.insertInto('units').values({name:'Bộ 168',normalized_name:'bộ 168'}).returning('id').executeTakeFirstOrThrow();
+  const parent=await db.insertInto('categories').values({name:'Nhóm 168'}).returning('id').executeTakeFirstOrThrow();
+  const child=await db.insertInto('categories').values({name:'Nhóm con 168',parent_id:parent.id}).returning('id').executeTakeFirstOrThrow();
+  const unrelated=await db.insertInto('categories').values({name:'Nhóm ngoài 168'}).returning('id').executeTakeFirstOrThrow();
+  const [known,unknown]=await db.insertInto('products').values([
+    {sku:'ST168-KNOWN',name:'Hàng rõ vốn',base_unit_id:unit.id,category_id:child.id,sale_price_vnd:'150000'},
+    {sku:'ST168-UNKNOWN',name:'Hàng chưa có vốn',base_unit_id:unit.id,category_id:parent.id,sale_price_vnd:'250000'},
+    {sku:'ST168-OUTSIDE',name:'Hàng ngoài nhóm',base_unit_id:unit.id,category_id:unrelated.id,sale_price_vnd:'350000'},
+  ]).returning('id').execute();
+  await db.insertInto('stock_balances').values({warehouse_id:warehouse,product_id:known!.id,on_hand:10,version:1,avg_cost:'100000.250000'}).execute();
+  const before=await db.selectFrom('stock_balances').selectAll().execute();
+  const ledger=await db.selectFrom('stock_movements').selectAll().execute();
+  const search='/api/v1/stocktake-products?categoryId='+parent.id;
+  const adminSearch=await get(search,'admin');
+  expect(adminSearch.statusCode,adminSearch.body).toBe(200);
+  expect(adminSearch.json()).toMatchObject([{sku:'ST168-KNOWN',salePriceVnd:'150000',unitCost:'100000.250000'},{sku:'ST168-UNKNOWN',salePriceVnd:'250000',unitCost:null}]);
+  const staffSearch=await get(search);
+  expect(staffSearch.json()).toHaveLength(2);
+  for(const line of staffSearch.json()){expect(line).not.toHaveProperty('unitCost');expect(line).not.toHaveProperty('salePriceVnd');}
+  await db.insertInto('user_permissions').values({user_id:user.creator!,permission_code:'product.saleprice.view'}).execute();
+  const permitted=await get(search+'&q=ST168-KNOWN');
+  expect(permitted.json()).toMatchObject([{sku:'ST168-KNOWN',salePriceVnd:'150000'}]);
+  expect(permitted.json()[0]).not.toHaveProperty('unitCost');
+  const draft=await post({requestId:randomUUID(),note:'168.3',lines:[{productId:known!.id,version:1,actual:12}]});
+  expect(draft.statusCode,draft.body).toBe(201);
+  expect(draft.json()).not.toHaveProperty('estimateValueVnd');expect(draft.json().lines[0]).not.toHaveProperty('unitCost');
+  expect((await get(path+'/'+draft.json().id,'admin')).json()).toMatchObject({estimateValueVnd:'200000.500000',lines:[{unitCost:'100000.250000'}]});
+  const unknownDraft=await post({requestId:randomUUID(),note:'168.3 missing',lines:[{productId:known!.id,version:1,actual:12},{productId:unknown!.id,version:0,actual:1}]});
+  expect(unknownDraft.statusCode,unknownDraft.body).toBe(201);
+  expect((await get(path+'/'+unknownDraft.json().id,'admin')).json()).toMatchObject({estimateValueVnd:null,lines:[{unitCost:'100000.250000'},{unitCost:null}]});
+  const copyPath=path+'/'+draft.json().id+'/copy-candidate';
+  expect((await get(copyPath,'admin')).json()).toMatchObject({lines:[{unitCost:'100000.250000',actual:null}]});
+  expect((await get(copyPath)).json().lines[0]).not.toHaveProperty('unitCost');
+  for(const actor of ['admin','creator']){
+    const preview=await app.inject({method:'POST',url:'/api/v1/stocktake-import/preview',headers:{cookie:cookie[actor]!,origin},payload:{lines:[{sku:'ST168-KNOWN',actual:12}]}});
+    expect(preview.statusCode,preview.body).toBe(200);
+    if(actor==='admin')expect(preview.json().items[0]).toMatchObject({unitCost:'100000.250000'});
+    else expect(preview.json().items[0]).not.toHaveProperty('unitCost');
+  }
+  expect(await db.selectFrom('stock_balances').selectAll().execute()).toEqual(before);
+  expect(await db.selectFrom('stock_movements').selectAll().execute()).toEqual(ledger);
+});

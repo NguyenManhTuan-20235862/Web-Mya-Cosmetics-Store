@@ -26,7 +26,7 @@ const validStatus = (value: string): value is keyof typeof stocktakeStatus => Ob
 type Filters = NonNullable<paths['/api/v1/stocktakes']['get']['parameters']['query']>;
 const sizes = [10, 20, 50, 100] as const;
 
-function categoryNames(rows: { id: string; name: string; parentId?: string | null }[]) {
+export function categoryNames(rows: { id: string; name: string; parentId?: string | null }[]) {
   const byParent = new Map<string | null, typeof rows>();
   const ids = new Set(rows.map(row => row.id));
   for (const row of rows) {

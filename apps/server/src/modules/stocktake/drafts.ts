@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { sql, type Kysely } from 'kysely';
 import { z } from 'zod';
-import type { Access } from '../identity/permissions.js';
+import { hasPermission, type Access } from '../identity/permissions.js';
 import type { Schema } from '../../platform/db.js';
 import { nextDocumentCode } from '../../platform/document-codes.js';
 import { Problem } from '../../platform/problem.js';
@@ -27,22 +27,29 @@ async function warehouse(db: Kysely<Schema>) {
   return rows[0]!.id;
 }
 
-export function stocktakeProductsAtWarehouse(db: Kysely<Schema>, warehouseId: string) {
+export function stocktakeProductsAtWarehouse(db: Kysely<Schema>, warehouseId: string, actor?:Actor) {
   return db.selectFrom('products as p').innerJoin('units as u', 'p.base_unit_id', 'u.id')
     .leftJoin('stock_balances as b', join => join.onRef('b.product_id', '=', 'p.id').on('b.warehouse_id', '=', warehouseId))
     .select(['p.id', 'p.sku', 'p.name', 'p.active', 'u.id as unitId', 'u.name as unit'])
-    .select([sql<number>`coalesce(b.on_hand, 0)`.as('onHand'), sql<number>`coalesce(b.version, 0)`.as('version')]);
+    .select([sql<number>`coalesce(b.on_hand, 0)`.as('onHand'), sql<number>`coalesce(b.version, 0)`.as('version')])
+    .$if(actor?.role==='ADMIN', query=>query.select('b.avg_cost as unitCost'))
+    .$if(!!actor&&hasPermission(actor,'product.saleprice.view'),query=>query.select('p.sale_price_vnd as salePriceVnd'));
 }
 
-export async function searchStocktakeProducts(db: Kysely<Schema>, query: string) {
-  if (!query) return [];
+export async function searchStocktakeProducts(db: Kysely<Schema>, query: string, actor: Actor, categoryId?:string) {
+  if (!query&&!categoryId) return [];
   const folded = query.normalize('NFD').toLowerCase().replace(/\p{M}/gu, '').replaceAll('đ','d');
-  return stocktakeProductsAtWarehouse(db, await warehouse(db))
-    .where(eb => eb.or([
+  return stocktakeProductsAtWarehouse(db, await warehouse(db),actor)
+    .$if(!!query,q=>q.where(eb => eb.or([
       sql<boolean>`strpos(lower(p.sku), lower(${query})) > 0`,
       sql<boolean>`strpos(translate(normalize(lower(p.name), NFD), ${'đ\u0300\u0301\u0302\u0303\u0306\u0309\u031b\u0323'}, 'd'), ${folded}) > 0`,
       eb('p.barcode', '=', query),
-    ]))
+    ])))
+    .$if(!!categoryId,q=>q.where(sql<boolean>`p.category_id in (
+      with recursive descendants(id) as (
+        select id from categories where id=${categoryId}::uuid
+        union select c.id from categories c join descendants d on c.parent_id=d.id
+      ) select id from descendants)`))
     .orderBy(sql`(p.barcode = ${query}) desc nulls last`).orderBy('p.sku').limit(30).execute();
 }
 

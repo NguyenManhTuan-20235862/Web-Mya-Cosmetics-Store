@@ -69,8 +69,8 @@ export class StocktakeController {
   async stocktakeImportPreview(@Req() req: FastifyRequest, @Body() body: unknown) {
     this.stocktakeAvailable();
     this.auth.checkOrigin(req);
-    await this.auth.require(req, 'stocktake.view', 'stocktake.create');
-    return previewStocktakeImport(this.db, parse(stocktakeImportInput, body));
+    const actor=await this.auth.require(req, 'stocktake.view', 'stocktake.create');
+    return previewStocktakeImport(this.db, parse(stocktakeImportInput, body),actor);
   }
 
 
@@ -97,10 +97,10 @@ export class StocktakeController {
   }
 
 
-  @Get('api/v1/stocktake-products') async stocktakeProducts(@Req() req: FastifyRequest, @Query('q') q?: string) {
+  @Get('api/v1/stocktake-products') async stocktakeProducts(@Req() req: FastifyRequest, @Query('q') q?: string, @Query('categoryId') categoryId?: string) {
     this.stocktakeAvailable();
-    await this.auth.require(req, 'stocktake.view', 'stocktake.create');
-    return searchStocktakeProducts(this.db, parse(stocktakeSearch, q ?? ''));
+    const actor=await this.auth.require(req, 'stocktake.view', 'stocktake.create');
+    return searchStocktakeProducts(this.db, parse(stocktakeSearch, q ?? ''),actor,parse(z.uuid().optional(),categoryId));
   }
 
 

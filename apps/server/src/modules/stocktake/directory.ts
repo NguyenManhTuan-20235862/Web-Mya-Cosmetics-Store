@@ -1,3 +1,4 @@
+import { costScale,parseCost } from '../inventory/stock-cost.js';
 import { many, uuidList } from '../sales/sales-directory-query.js';
 import { sql, type Kysely, type RawBuilder } from 'kysely';
 import { z } from 'zod';
@@ -124,8 +125,18 @@ export async function readStocktakeDirectoryDetail(db: Kysely<Schema>, actor: Ac
       .select([
         sql<string | null>`case when ${productLink} and (p.active or ${inactive}) then p.sku else null end`.as('currentSku'),
         sql<number | null>`(l.actual_quantity::bigint - l.quantity_before::bigint)::float8`.as('difference'),
-      ]).execute();
-    return { ...draft, lines };
+      ])
+      .$if(actor.role==='ADMIN'&&draft.status==='DRAFT',q=>q.select(sql<string|null>`(select b.avg_cost
+        from stock_balances b join stocktakes st on st.warehouse_id=b.warehouse_id
+        where st.id=l.stocktake_id and b.product_id=l.product_id and b.version=l.balance_version
+          and b.on_hand=l.quantity_before and p.base_unit_id=l.unit_id)`.as('unitCost')))
+      .execute();
+    const counted=lines.filter(line=>line.actual!==null);
+    const missing=counted.some(line=>line.actual!==line.onHand&&line.unitCost==null);
+    const scaled=missing||!counted.length?null:counted.reduce((sum,line)=>sum+(line.unitCost==null?0n:parseCost(line.unitCost)*BigInt(line.actual!-line.onHand)),0n);
+    const magnitude=scaled===null?null:scaled<0n?-scaled:scaled;
+    const estimateValueVnd=magnitude===null?null:(scaled!<0n?'-':'')+(magnitude/costScale)+'.'+String(magnitude%costScale).padStart(6,'0');
+    return { ...draft, lines, ...(actor.role==='ADMIN'&&draft.status==='DRAFT'?{estimateValueVnd}:{}) };
   };
   return db.isTransaction ? run(db) : db.transaction().setIsolationLevel('repeatable read').execute(run);
 }

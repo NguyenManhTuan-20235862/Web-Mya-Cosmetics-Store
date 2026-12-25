@@ -9,7 +9,7 @@ import { ListToolbarIcon } from '../../app/ListToolbarIcon.js';
 import { ProductCreateDialog } from '../products/ProductCreateDialog.js';
 import { productCatalog } from '../products/product-catalog.js';
 import { StocktakeFinalize } from './StocktakeFinalize.js';
-import { StocktakeDirectory, stocktakeStatus, stocktakeDate as date, stocktakeNumber as numberFormat, formatStocktakeVnd } from './StocktakeDirectory.js';
+import { StocktakeDirectory, categoryNames, stocktakeStatus, stocktakeDate as date, stocktakeNumber as numberFormat, formatStocktakeVnd } from './StocktakeDirectory.js';
 import { StocktakeExport, useStocktakeTemplate } from './StocktakeFiles.js';
 import { readStocktakeXlsx } from './stocktake-xlsx.js';
 import '../receiving/receipt-entry.css';
@@ -19,7 +19,7 @@ export const stocktakesPath = '/inventory/stocktakes';
 type Item = components['schemas']['StocktakeSearchItem'];
 type Detail = components['schemas']['StocktakeDetail'];
 type Line = Detail['lines'][number];
-type DraftLine = Pick<Line, 'productId' | 'sku' | 'name' | 'unit' | 'active' | 'onHand' | 'version' | 'actual'> & Partial<Pick<Line, 'currentSku' | 'unitId'>>;
+type DraftLine = Pick<Line, 'productId' | 'sku' | 'name' | 'unit' | 'active' | 'onHand' | 'version' | 'actual'> & Partial<Pick<Line, 'currentSku' | 'unitId' | 'unitCost'>>;
 type DraftInput = components['schemas']['StocktakeDraftInput'];
 type Props = { accountId: string; canCreate: boolean; canCreateProduct: boolean; canManageUnits: boolean;
   canSeeSalePrice: boolean; canEditPrice: boolean; canSeeSuppliers: boolean; canViewProduct: boolean;
@@ -91,7 +91,7 @@ const stocktakeBasisChanged = (old: DraftLine, next: { version: number; unitId?:
 
 function toDraftLine(product: Omit<Item, 'unitId'> & Partial<Pick<Item, 'unitId'>>): DraftLine {
   return { productId: product.id, sku: product.sku, name: product.name, active: product.active,
-    ...(product.unitId ? { unitId: product.unitId } : {}), unit: product.unit, onHand: product.onHand, version: product.version, actual: null };
+    ...(product.unitId ? { unitId: product.unitId } : {}), unit: product.unit, onHand: product.onHand, version: product.version, actual: null, ...(product.unitCost!==undefined?{unitCost:product.unitCost}:{}) };
 }
 
 function DraftDetail({ id, accountId, canExport, canPrint, canSnapshotPrint, canViewProduct }: Pick<Props, 'accountId' | 'canExport' | 'canPrint' | 'canSnapshotPrint' | 'canViewProduct'> & { id: string }) {
@@ -117,9 +117,9 @@ function DraftDetail({ id, accountId, canExport, canPrint, canSnapshotPrint, can
     </dl>
     <label className="field work-detail-search">Tìm hàng trong phiếu<input type="search" maxLength={100}
       value={search} onChange={e => setSearch(e.target.value)} /></label>
-    {visible.length ? <LineTable lines={visible} canViewProduct={canViewProduct} frame="work-inset" />
+    {visible.length ? <LineTable lines={visible} canViewProduct={canViewProduct} frame="work-inset" showCost={canExport&&draft.status==='DRAFT'} />
       : <p>Không có hàng khớp với nội dung tìm.</p>}
-    <StocktakeTotals lines={draft.lines} {...(canExport ? { valueVnd: draft.valueVnd } : {})} />
+    <StocktakeTotals lines={draft.lines} {...(canExport ? (draft.status==='DRAFT'?{estimateVnd:draft.estimateValueVnd??null}:{valueVnd:draft.valueVnd}) : {})} />
     <StocktakeNote key={draft.id + ':' + draft.version} draft={draft} accountId={accountId} />
     <div className="work-detail-actions">
       {(draft.canBalance || draft.canCancel) && <StocktakeFinalize key={id + ':' + draft.version} draft={draft} accountId={accountId} />}
@@ -133,7 +133,22 @@ function DraftDetail({ id, accountId, canExport, canPrint, canSnapshotPrint, can
 
 const fold = (value: string) => value.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replaceAll('đ', 'd').trim();
 
-function StocktakeTotals({ lines, valueVnd }: { lines: DraftLine[]; valueVnd?: string | null }) {
+function estimate(lines:DraftLine[]){
+  const counted=lines.filter(row=>row.actual!==null&&Number.isInteger(row.actual));
+  if(!counted.length)return null;
+  let scaled=0n;
+  for(const row of counted){
+    const delta=row.actual!-row.onHand;
+    if(!delta)continue;
+    if(row.unitCost==null)return null;
+    const [whole,fraction='']=row.unitCost.split('.');
+    if(!/^\d{1,12}$/u.test(whole??'')||!/^\d{0,6}$/u.test(fraction))return null;
+    scaled+=(BigInt(whole!)*1_000_000n+BigInt(fraction.padEnd(6,'0')))*BigInt(delta);
+  }
+  const magnitude=scaled<0n?-scaled:scaled;
+  return (scaled<0n?'-':'')+(magnitude/1_000_000n)+'.'+String(magnitude%1_000_000n).padStart(6,'0');
+}
+function StocktakeTotals({ lines, valueVnd,estimateVnd }: { lines: DraftLine[]; valueVnd?: string | null;estimateVnd?:string|null }) {
   let increase = 0;
   let decrease = 0;
   let counted = 0;
@@ -149,6 +164,7 @@ function StocktakeTotals({ lines, valueVnd }: { lines: DraftLine[]; valueVnd?: s
     <div><dt>SL lệch tăng</dt><dd>{number(increase)}</dd></div>
     <div><dt>SL lệch giảm</dt><dd>{number(decrease)}</dd></div>
     <div><dt>Chênh lệch ròng</dt><dd>{number(increase - decrease)}</dd></div>
+    {estimateVnd!==undefined&&<div><dt>Giá trị lệch tạm tính</dt><dd>{estimateVnd===null?'—':formatStocktakeVnd(estimateVnd)}</dd></div>}
     {valueVnd !== undefined && <div><dt>Giá trị lệch</dt><dd>{valueVnd === null ? '—' : formatStocktakeVnd(valueVnd)}</dd></div>}
   </dl>;
 }
@@ -214,6 +230,10 @@ function DraftForm(props: Props & {
   const recountSku = formParams.get('recount')?.slice(0, 100) ?? '';
   const [search, setSearch] = useState(recountSku);
   const [submitted, searchFor] = useState(recountSku);
+  const [category,setCategory]=useState('');
+  const [submittedCategory,setSubmittedCategory]=useState('');
+  const [recent,setRecent]=useState<string[]>([]);
+  const [recentOpen,setRecentOpen]=useState(true);
   const [finding, setFinding] = useState(recountSku.length > 0);
   const searchBox = useRef<HTMLDivElement>(null);
   const createProduct = useRef<HTMLButtonElement>(null);
@@ -257,11 +277,19 @@ function DraftForm(props: Props & {
     document.addEventListener('pointerdown', dismiss);
     return () => document.removeEventListener('pointerdown', dismiss);
   }, [finding]);
+  const categories=useQuery({
+    queryKey:['stocktake-categories',props.accountId],
+    queryFn:async({signal})=>{
+      const {data,error}=await api.GET('/api/v1/stocktakes',{params:{query:{pageSize:10}},signal});
+      if(!data)throw new Error(error?.detail??'Không tải được nhóm hàng.');
+      return data.categories;
+    },
+  });
   const lookup = useQuery({
-    queryKey: ['stocktake-lookup', props.accountId, submitted],
-    enabled: submitted.length > 0,
+    queryKey: ['stocktake-lookup', props.accountId, submitted,submittedCategory],
+    enabled: submitted.length > 0||!!submittedCategory,
     queryFn: async ({ signal }) => {
-      const { data, error } = await api.GET('/api/v1/stocktake-products', { params: { query: { q: submitted } }, signal });
+      const { data, error } = await api.GET('/api/v1/stocktake-products', { params: { query: { q: submitted,...(submittedCategory?{categoryId:submittedCategory}:{}) } }, signal });
       if (!data) throw new Error(error?.detail ?? 'Không tìm được SKU.');
       return data;
     },
@@ -339,14 +367,19 @@ function DraftForm(props: Props & {
       <div ref={searchBox} className="list-search stocktake-search" onKeyDown={event => {
         if (event.key === 'Escape' && finding) { event.preventDefault(); setFinding(false); }
       }}>
-        <form className="stocktake-search-row" role="search" onSubmit={event => { event.preventDefault(); const term = search.trim(); setFinding(true); if (term === submitted) void lookup.refetch(); else searchFor(term); }}>
+        <form className="stocktake-search-row" role="search" onSubmit={event => { event.preventDefault(); const term = search.trim(); setFinding(true); if (term === submitted&&category===submittedCategory) void lookup.refetch(); else {searchFor(term);setSubmittedCategory(category);} }}>
           <label className="field list-search-field"><span className="sr-only">Tìm theo mã, tên hoặc mã vạch</span>
             <ListToolbarIcon name="search" />
             <input type="search" value={search} maxLength={100} autoComplete="off" placeholder="Tìm theo mã, tên hoặc mã vạch" disabled={frozen} onChange={event => setSearch(event.target.value)} />
           </label>
-          <button className="button secondary" type="submit" disabled={!search.trim() || frozen}>Tìm SKU</button>
+          <label className="field"><span className="sr-only">Nhóm hàng tìm SKU</span>
+            <select aria-label="Nhóm hàng tìm SKU" value={category} disabled={frozen||categories.isPending||categories.isError} onChange={e=>setCategory(e.target.value)}>
+              <option value="">Tất cả nhóm hàng</option>{categoryNames(categories.data??[]).map(item=><option key={item.id} value={item.id}>{item.label}</option>)}
+            </select></label>
+          <button className="button secondary" type="submit" disabled={(!search.trim()&&!category)||frozen}>Tìm SKU</button>
         </form>
-        {finding && submitted && <div className="list-toolbar-popover receipt-entry-results">{lookup.isPending ? <p role="status">Đang tìm SKU…</p>
+        {categories.isError&&<button type="button" className="text-link" onClick={()=>void categories.refetch()}>Tải lại nhóm hàng</button>}
+        {finding && (submitted||submittedCategory) && <div className="list-toolbar-popover receipt-entry-results">{lookup.isPending ? <p role="status">Đang tìm SKU…</p>
           : lookup.isError ? <Retry message={lookup.error.message} retry={() => void lookup.refetch()} />
           : !lookup.data.length ? <p>Không tìm thấy SKU có đơn vị cơ bản.</p>
           : <ul aria-label="Kết quả tìm SKU">{lookup.data.map(item => {
@@ -356,6 +389,7 @@ function DraftForm(props: Props & {
               <button type="button" disabled={frozen || (rows.length >= 100 && !existing)}
                 onClick={() => put(item)}>{item.sku} · {item.name}{changed && ' · Lấy tồn mới'}</button>
               {!item.active && <small>Ngừng kinh doanh</small>}
+              {props.canSeeSalePrice&&item.salePriceVnd!==undefined&&<small>Giá bán: {item.salePriceVnd===null?'—':formatStocktakeVnd(item.salePriceVnd)}</small>}
             </li>;
           })}</ul>}</div>}
       </div>
@@ -381,10 +415,11 @@ function DraftForm(props: Props & {
         {message && <p className="work-notice" role="status">{message}</p>}
         {!rows.length ? <div className="work-state"><p><strong>Chưa có hàng</strong></p>
           <p>Tìm và chọn SKU ở ô phía trên, hoặc nhập số đếm từ Excel.</p></div>
-          : <LineTable lines={rows} frame="work-scroll" readonlyIds={rebaselined} {...(!frozen ? {
+          : <LineTable lines={rows} frame="work-scroll" showCost={props.canExport} readonlyIds={rebaselined} {...(!frozen ? {
             change: (id: string, value: number | null) => {
               setRows(current => current.map(row => row.productId === id ? { ...row, actual: value } : row));
               setDirty(true);
+              setRecent(previous=>value!==null&&Number.isInteger(value)?[id,...previous.filter(item=>item!==id)]:previous.filter(item=>item!==id));
             },
             remove: (id: string) => { setRows(current => current.filter(row => row.productId !== id)); setDirty(true); },
           } : {})} />}
@@ -402,7 +437,12 @@ function DraftForm(props: Props & {
             {importing && <p role="status">Đang kiểm tra toàn bộ file…</p>}
           </section>
           <label className="field">Ghi chú<textarea rows={3} maxLength={1000} value={note} disabled={frozen} onChange={e => { setNote(e.target.value); setDirty(true); }} /></label>
-          <StocktakeTotals lines={rows} />
+          <details className="work-picks" open={recentOpen} onToggle={e=>setRecentOpen(e.currentTarget.open)}>
+            <summary>Kiểm gần đây</summary>
+            <ul>{recent.flatMap(id=>{const line=rows.find(row=>row.productId===id&&row.actual!==null);return line?[<li key={id}>{line.sku} · {line.name}: {number(line.actual!)}</li>]:[];})}</ul>
+            {!recent.some(id=>rows.some(row=>row.productId===id&&row.actual!==null))&&<p className="work-hint">Chưa nhập số đếm trong phiếu này.</p>}
+          </details>
+          <StocktakeTotals lines={rows} {...(props.canExport?{estimateVnd:estimate(rows)}:{})} />
           <p className="work-hint">Dòng chưa đếm để trống. Nhập 0 nếu đã đếm và không còn hàng.</p>
         </div>
         <div className="receipt-entry-foot">
@@ -423,6 +463,7 @@ function DraftForm(props: Props & {
             const byId = new Map(rows.map(row => [row.productId, row]));
             for (const row of importRows) byId.set(row.productId, row);
             setRows([...byId.values()]);
+            setRecent(previous=>[...importRows.filter(row=>row.actual!==null).map(row=>row.productId).reverse(),...previous.filter(id=>!importRows.some(row=>row.productId===id))]);
             setDirty(true);
             setMessage('Đã đưa số đếm Excel vào biểu mẫu. Chưa lưu phiếu.');
             setImportRows(null);
@@ -433,8 +474,8 @@ function DraftForm(props: Props & {
   </div>;
 }
 
-function LineTable({ lines, change, remove, readonlyIds = [], canViewProduct = false, frame }: { lines: DraftLine[];
-  readonlyIds?: string[]; canViewProduct?: boolean; frame?: 'work-inset' | 'work-scroll';
+function LineTable({ lines, change, remove, readonlyIds = [], canViewProduct = false, frame,showCost=false }: { lines: DraftLine[];
+  readonlyIds?: string[]; canViewProduct?: boolean; showCost?:boolean;frame?: 'work-inset' | 'work-scroll';
   change?: (id: string, actual: number | null) => void; remove?: (id: string) => void }) {
   if (!lines.length) return <p>Chưa thêm SKU vào phiếu.</p>;
   return <div className={frame ?? 'table-scroll'} role="region" aria-label="Các dòng kiểm kho có thể cuộn" tabIndex={0}>
@@ -444,7 +485,7 @@ function LineTable({ lines, change, remove, readonlyIds = [], canViewProduct = f
       {remove && <th scope="col"><span className="sr-only">Thao tác</span></th>}
     </tr></thead><tbody>{lines.map(row => <tr key={row.productId}>
       <th scope="row" className="stocktake-sku">{canViewProduct && row.currentSku ? <Link className="text-link" to={'/products?q=' + encodeURIComponent(row.currentSku) + '&inspect=' + row.productId}>{row.sku}</Link> : row.sku}</th>
-      <td className="receipt-entry-name work-wide work-line-name">{row.name}{!row.active && <small> · Ngừng kinh doanh</small>}</td>
+      <td className="receipt-entry-name work-wide work-line-name">{row.name}{!row.active && <small> · Ngừng kinh doanh</small>}{showCost&&row.unitCost==null&&<small> · Chưa có giá vốn</small>}</td>
       <td className="receipt-entry-unit" {...(frame === 'work-inset' ? { 'data-label': 'ĐVT' } : {})}>{row.unit}</td><td className="numeric" data-label="Tồn đối chiếu">{number(row.onHand)}</td>
       <td className="numeric" data-label="Thực tế">{change ? <input type="number" id={'stocktake-actual-' + row.productId}
         disabled={readonlyIds.includes(row.productId)} aria-label={'Thực tế ' + row.sku} placeholder="Chưa kiểm" min="0" max="2147483647" step="1"

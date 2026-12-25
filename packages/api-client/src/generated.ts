@@ -7002,6 +7002,8 @@ export interface paths {
             parameters: {
                 query?: {
                     q?: string;
+                    /** @description Nhóm hàng và toàn bộ nhóm con. */
+                    categoryId?: string;
                 };
                 header?: never;
                 path?: never;
@@ -14598,6 +14600,8 @@ export interface components {
                 unitId: string;
                 difference: number | null;
                 currentSku: string | null;
+                /** @description Chỉ Admin, giá vốn đơn vị hiện tại dùng để tạm tính. Null khi chưa xác định hoặc tồn đối chiếu đã đổi. */
+                unitCost?: string | null;
             }[];
             /** Format: uuid */
             creatorId: string;
@@ -14627,6 +14631,8 @@ export interface components {
             canCancel: boolean;
             /** @description Giá trị lệch ròng chính xác sau cân bằng; chỉ Admin được đọc. */
             valueVnd: string | null;
+            /** @description Chỉ Admin trên phiếu tạm: giá trị lệch tạm tính các dòng đã đếm; null nếu chưa đếm hoặc thiếu giá vốn. */
+            estimateValueVnd?: string | null;
         };
         /** @enum {string} */
         StocktakeColumnKey: "code" | "createdAt" | "status" | "creator" | "lineCount" | "note" | "countedCount" | "differenceCount" | "finalizedByName" | "finalizedAt" | "totalActual" | "netDelta" | "totalIncrease" | "totalDecrease" | "valueVnd" | "increaseValueVnd" | "decreaseValueVnd";
@@ -14681,6 +14687,10 @@ export interface components {
             active: boolean;
             onHand: number;
             version: number;
+            /** @description Chỉ Admin, giá vốn đơn vị hiện tại dùng để tạm tính. Null khi chưa xác định hoặc tồn đối chiếu đã đổi. */
+            unitCost?: string | null;
+            /** @description Giá bán hiện tại của đơn vị cơ bản; chỉ người có product.saleprice.view. */
+            salePriceVnd?: string | null;
         };
         StocktakeEditDraftInput: {
             expectedVersion: number;
@@ -14709,6 +14719,10 @@ export interface components {
                 onHand: number;
                 version: number;
                 actual: number | null;
+                /** @description Chỉ Admin, giá vốn đơn vị hiện tại dùng để tạm tính. Null khi chưa xác định hoặc tồn đối chiếu đã đổi. */
+                unitCost?: string | null;
+                /** @description Giá bán hiện tại của đơn vị cơ bản; chỉ người có product.saleprice.view. */
+                salePriceVnd?: string | null;
             }[];
             omittedSkus: string[];
         };

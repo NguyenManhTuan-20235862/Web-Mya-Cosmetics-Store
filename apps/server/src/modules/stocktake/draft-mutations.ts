@@ -90,7 +90,7 @@ export async function copyStocktakeCandidate(db: Kysely<Schema>, actor: Actor, i
     if (!original) missing();
     await requireActiveWarehouse(trx,original.warehouse_id);
     const lines = await trx.selectFrom('stocktake_lines').select(['product_id','sku_snapshot']).where('stocktake_id','=',id).orderBy('position').execute();
-    const current = lines.length ? await stocktakeProductsAtWarehouse(trx,original.warehouse_id)
+    const current = lines.length ? await stocktakeProductsAtWarehouse(trx,original.warehouse_id,actor)
       .where('p.id','in',lines.map(line => line.product_id)).execute() : [];
     const product = new Map(current.map(row => [row.id,row]));
     const omittedSkus: string[] = [];
