@@ -9,3 +9,8 @@
 5. Xuất danh sách nếu cần, lưu số và người kiểm trong sổ bàn giao của shop.
 
 **Kiểm tra:** sổ và thực tế khớp hoặc chênh lệch có lý do để theo dõi. Không có nút khóa sổ nghiệp vụ đã chốt trong phạm vi hiện tại.
+
+
+## Chặng 169
+
+Sổ quỹ mở mặc định quỹ tiền mặt đang dùng, tháng này và phiếu đã ghi sổ. Bộ lọc Trạng thái chọn Đã ghi sổ/Đã hủy/Tất cả; không thay đổi bốn ô tổng theo quỹ/kỳ, chỉ thay danh sách và tổng theo bộ lọc. **Xóa bộ lọc** để xem tổng quỹ/toàn thời gian. Chi hiện số âm; đọc Đầu kỳ + Thu + Chi = Cuối kỳ. COD chỉ ghi ở màn Xác nhận COD, không ghi lần nữa tại Hóa đơn.

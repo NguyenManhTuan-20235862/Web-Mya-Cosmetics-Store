@@ -13,3 +13,9 @@
 **Kiểm tra:** lịch sử/trạng thái và tồn đúng. Giao thành công chuyển [đối soát COD](09-doi-soat-cod.md).
 
 ![Vận đơn trong phạm vi Staff](anh/20-van-don-staff.png)
+
+
+## Chặng 169
+
+- Vận đơn mặc định ngày tạo tháng này, 8 cột (thêm Người bán, Người giao); cấu hình riêng đã lưu không bị ghi đè. Xóa bộ lọc để xem toàn kỳ. Mở từ Thẻ kho, báo cáo hoặc hóa đơn theo ID/mã giữ đúng liên kết kể cả chứng từ cũ.
+- Chi tiết mã, ngày tạo và người tạo chỉ đọc; nếu có quyền, mở đúng khách/hóa đơn/hàng bằng nguồn ID. Hóa đơn giao có khối Giao hàng và Lịch sử thu gọn. Không sửa giá/dòng/tiền ở chi tiết; COD và hoàn tiền vẫn Admin theo luồng riêng.
