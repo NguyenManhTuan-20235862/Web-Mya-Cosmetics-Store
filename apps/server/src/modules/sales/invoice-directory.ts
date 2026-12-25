@@ -180,6 +180,8 @@ const posReceivable=sql`(d.amount_vnd-coalesce((select sum(p.debt_offset_vnd) fr
           -coalesce((select sum(a.amount_vnd) from customer_debt_allocations a where a.invoice_id=i.id
             and not exists(select 1 from customer_debt_receipt_reversals v where v.receipt_id=a.receipt_id)),0))::text`;
 /** Còn phải thu của từng hóa đơn trong trang hoặc trong tệp xuất. Chưa đối chiếu được, đã hủy hoặc không phải Admin thì là null. */
+const posReceivableAmount=(debt:string|null|undefined,row:Pick<Head,'paidVnd'|'totalVnd'>)=>
+  debt??(row.paidVnd!==null&&BigInt(row.paidVnd)>=BigInt(row.totalVnd)?'0':null);
 async function pageReceivables(trx:Transaction<Schema>,rows:Head[],access:InvoiceDirectoryAccess) {
   const found=new Map<string,string>();
   if(!seesMoney(access))return found;
@@ -190,8 +192,8 @@ async function pageReceivables(trx:Transaction<Schema>,rows:Head[],access:Invoic
     const owed=new Map(debts.map(d=>[d.id,d.amount]));
     for(const r of pos){
       // Bán thu đủ không ghi dòng nợ: chỉ coi là 0 khi tiền thu theo chứng từ đã đủ.
-      const amount=owed.get(r.id)??(r.paidVnd!==null&&BigInt(r.paidVnd)>=BigInt(r.totalVnd)?'0':undefined);
-      if(amount!==undefined)found.set(r.id,amount);
+      const amount=posReceivableAmount(owed.get(r.id),r);
+      if(amount!==null)found.set(r.id,amount);
     }
   }
   const proofs=await deliveryFinancialProofs(trx,delivery.map(r=>r.shipmentId!));
@@ -334,7 +336,7 @@ export function readInvoice(db:Kysely<Schema>,id:string,access:InvoiceDirectoryA
         select ${posReceivable} as "receivableVnd",
           case when p.invoice_id is not null then jsonb_build_object('name',p.name,'address',p.address,'phone',p.phone) end as store
         from sales_pos_invoices i left join sales_pos_receivables d on d.invoice_id=i.id left join sales_pos_print_profiles p on p.invoice_id=i.id where i.id=${id}`.execute(trx);
-      return {...dto(row),lines,...extra!,receivableVnd:seesMoney(access)?extra!.receivableVnd:null};
+      return {...dto(row),lines,...extra!,receivableVnd:seesMoney(access)?posReceivableAmount(extra!.receivableVnd,row):null};
     }
     const {rows:lines}=await sql<Line>`select id,product_id as "productId",sku,name,unit_name as "unitName",factor,
       quantity,quantity_base as "quantityBase",unit_price_vnd::text as "unitPriceVnd",coalesce(net_vnd,quantity::numeric*unit_price_vnd)::text as "netVnd",line_note note
