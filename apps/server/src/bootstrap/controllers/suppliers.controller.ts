@@ -36,7 +36,7 @@ export class SuppliersController {
     const actor = await this.auth.require(req, 'supplier.view', 'purchase.return.view', 'purchase.view');
     const supplierId = parse(z.uuid(), id);
     const page = parse(purchaseReturnHistoryQuery, query);
-    return listPurchaseReturns(this.db, actor, { ...page, status: 'RETURNED' }, supplierId);
+    return listPurchaseReturns(this.db, actor, { ...page, status: ['RETURNED'] }, supplierId);
   }
 
 

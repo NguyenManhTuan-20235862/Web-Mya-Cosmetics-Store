@@ -10,8 +10,8 @@ export type ReceiptPageSize = typeof receiptPageSizes[number];
 export type ReceiptStatus = 'DRAFT' | 'COMPLETED' | 'CANCELLED';
 export type Discount = 'AMOUNT' | 'PERCENT';
 export type ReceiptFilters = {
-  q?: string; product?: string; supplier?: string; note?: string; lineNote?: string; status?: ReceiptStatus;
-  from?: string; to?: string; creatorId?: string; receiverId?: string; starred?: '1';
+  q?: string; product?: string; supplier?: string; note?: string; lineNote?: string; status?: ReceiptStatus | ReceiptStatus[];
+  from?: string; to?: string; creatorId?: string | string[]; receiverId?: string | string[]; starred?: '1';
 };
 export type ReceiptRow = {
   id: string; code: string; status: ReceiptStatus; supplier: string | null; supplierId: string | null; supplierCode: string | null;
@@ -20,7 +20,7 @@ export type ReceiptRow = {
   documentStatus: 'READY' | 'PENDING' | 'FAILED' | null; canComplete: boolean; canEdit?: boolean; canCancel?: boolean;
   canEditNote?: boolean; starred: boolean; version: number; workspace: boolean;
 };
-export type Person = { id: string; name: string };
+export type Person = { id: string; name: string; active?: boolean };
 export type ReceiptPage = {
   items: ReceiptRow[]; page: number; pageSize: number; total: number; completedTotalMinor: string | null;
   people?: { creators: Person[]; receivers: Person[] };

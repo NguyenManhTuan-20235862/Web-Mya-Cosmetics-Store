@@ -136,6 +136,19 @@ it('searches snapshots, filters by starred and Vietnamese posted date, and reads
     posting_operation_id:randomUUID(), posting_hash:'test-fixture', posted_by:staff.id, total_minor:'16',
     stock_cost_vnd:'16', purchase_difference_vnd:'0',
   }).where('id','=',receipt.id).execute();
+  // A second creator with a real draft, distinct from the staff member's two returns.
+  const foreignSource = await source(admin);
+  const foreignDraft = await write('POST',route,{receiptId:foreignSource.receiptId,requestId:randomUUID(),note:'168.1',lines:[{receiptLineId:foreignSource.receiptLineId,quantity:1}]});
+  expect(foreignDraft.statusCode,foreignDraft.body).toBe(201);
+  const multi = '?status=RETURNED&status=DRAFT&creatorId='+admin.id+'&creatorId='+staff.id;
+  const filtered = await get(route+multi);
+  expect(filtered.statusCode,filtered.body).toBe(200);
+  expect(filtered.json()).toMatchObject({total:3,completedTotalMinor:'16'});
+  expect((await get(route+multi,staff.cookie)).json()).toMatchObject({total:2,completedTotalMinor:null});
+  expect((await get(route+multi+'&receiverId='+staff.id+'&receiverId='+admin.id)).json()).toMatchObject({total:1,completedTotalMinor:'16'});
+  const exportMulti=await write('POST',route+'/export',{format:'csv',scope:'filtered',filters:{status:['DRAFT','RETURNED'],creatorId:[staff.id,admin.id]}});
+  expect(exportMulti.statusCode,exportMulti.body).toBe(200);
+  for(const item of filtered.json().items)expect(exportMulti.body).toContain(item.code);
   const query = '?status=RETURNED&from=2026-12-18&to=2026-12-18&product=phan%20duong&supplier=ten%20nguon&lineNote=doi%20soat&note=lich%20su';
   const list = await get(route+query);
   expect(list.statusCode,list.body).toBe(200);

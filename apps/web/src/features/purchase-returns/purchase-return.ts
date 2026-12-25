@@ -13,8 +13,8 @@ export type ReturnAccess = {
   canViewSupplier: boolean; canViewProduct: boolean;
 };
 export type ReturnFilters = {
-  q?: string; source?: string; note?: string; product?: string; supplier?: string; lineNote?: string; status?: ReturnStatus;
-  from?: string; to?: string; creatorId?: string; receiverId?: string; starred?: '1'; supplierId?: string;
+  q?: string; source?: string; note?: string; product?: string; supplier?: string; lineNote?: string; status?: ReturnStatus | ReturnStatus[];
+  from?: string; to?: string; creatorId?: string | string[]; receiverId?: string | string[]; starred?: '1'; supplierId?: string;
 };
 export type ReturnRow = {
   id: string; code: string; status: ReturnStatus; receiptId: string; receiptCode: string; supplierId: string | null;

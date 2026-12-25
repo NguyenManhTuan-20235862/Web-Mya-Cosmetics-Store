@@ -1,3 +1,4 @@
+import { CheckList } from '../../app/CheckList.js';
 import { formatVnd } from '../../shared/vnd-format.js';
 import { Fragment, useEffect, useId, useState, type ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -65,13 +66,14 @@ export function StocktakeDirectory({ accountId, canCreate, canExport, canManageG
   const target = read('draft');
   const page = Math.max(1, Math.min(10000, Number.parseInt(read('page'), 10) || 1));
   const size = sizes.find(value => value === Number(read('pageSize'))) ?? 20;
-  const status = read('status');
+  const status = [...new Set(params.getAll('status').filter(validStatus))].slice(0, 100);
   const product = read('product');
   const isDate = (value: string) => /^\d{4}-\d{2}-\d{2}$/.test(value);
   const isId = (value: string) => /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(value);
-  const filters = { ...(q ? { q: q.slice(0, 100) } : {}), ...(validStatus(status) ? { status } : {}),
+  const creatorId = [...new Set(params.getAll('creatorId').filter(isId))].slice(0, 100);
+  const filters = { ...(q ? { q: q.slice(0, 100) } : {}), ...(status.length ? { status } : {}),
     ...(isDate(read('from')) ? { from: read('from') } : {}), ...(isDate(read('to')) ? { to: read('to') } : {}),
-    ...(isId(read('creatorId')) ? { creatorId: read('creatorId') } : {}),
+    ...(creatorId.length ? { creatorId } : {}),
     ...(isId(read('categoryId')) ? { categoryId: read('categoryId') } : {}),
     ...(product ? { product: product.slice(0, 100) } : {}) } satisfies Filters;
   const query = useQuery({
@@ -108,10 +110,13 @@ export function StocktakeDirectory({ accountId, canCreate, canExport, canManageG
   const all = rows.length > 0 && selected.length === rows.length;
   const allowedColumns = columns.filter(column => canExport || !stocktakeValueColumns.has(column));
   const fixedColumns = allowedColumns.includes('code') ? allowedColumns : (['code', ...allowedColumns] as StocktakeColumn[]);
-  function update(changes: Record<string, string>, paging = false) {
+  function update(changes: Record<string, string | string[]>, paging = false) {
     const next = new URLSearchParams(params);
     for (const [key, value] of Object.entries(changes)) {
-      if (value) next.set(key, value); else next.delete(key);
+      next.delete(key);
+      if (Array.isArray(value)) {
+        for (const item of value) next.append(key, item);
+      } else if (value) next.set(key, value);
     }
     if (!paging) next.delete('page');
     next.delete('draft');
@@ -140,7 +145,7 @@ export function StocktakeDirectory({ accountId, canCreate, canExport, canManageG
   }
 
   const filtered = Object.keys(filters).length > 0;
-  const panelFilters = [read('status'), read('from') || read('to'), read('creatorId'), read('categoryId')].filter(Boolean).length;
+  const panelFilters = [status.length, read('from') || read('to'), creatorId.length, read('categoryId')].filter(Boolean).length;
   const total = query.data?.total ?? 0;
   const pages = Math.min(10000, Math.max(1, Math.ceil(total / size)));
   return <div className="work-page stocktake-directory">
@@ -160,18 +165,12 @@ export function StocktakeDirectory({ accountId, canCreate, canExport, canManageG
     {target && !visible.has(target) && (!query.isPending || query.isError) && <div className="work-external">{detail(target)}</div>}
     <div className="work-body">
       <aside className="work-filter" id={uid + '-filters'} hidden={!filtersOpen} aria-label="Bộ lọc kiểm kho">
-        <label className="field">Trạng thái<select value={status} onChange={e => update({ status: e.target.value })}>
-          <option value="">Tất cả trạng thái</option>
-          {Object.entries(stocktakeStatus).map(([value, label]) => <option value={value} key={value}>{label}</option>)}
-        </select></label>
+        <CheckList label="Trạng thái" options={Object.entries(stocktakeStatus).map(([id, label]) => ({ id, label }))} value={status} onChange={value => update({ status: value })} />
         <div className="work-filter-group">
           <label className="field">Ngày tạo từ<input type="date" value={read('from')} max={read('to') || undefined} onChange={e => update({ from: e.target.value })} /></label>
           <label className="field">Ngày tạo đến<input type="date" value={read('to')} min={read('from') || undefined} onChange={e => update({ to: e.target.value })} /></label>
         </div>
-        <label className="field">Người tạo<select value={read('creatorId')} onChange={e => update({ creatorId: e.target.value })}>
-          <option value="">Tất cả người tạo</option>
-          {query.data?.people.creators.map(person => <option key={person.id} value={person.id}>{person.name}</option>)}
-        </select></label>
+        <CheckList label="Người tạo" options={(query.data?.people.creators ?? []).map(person => ({ id: person.id, label: person.name + (person.active === false ? ' (Ngừng hoạt động)' : '') }))} value={creatorId} onChange={value => update({ creatorId: value })} />
         <label className="field">Nhóm hàng<select value={read('categoryId')} onChange={e => update({ categoryId: e.target.value })}>
           <option value="">Tất cả nhóm hàng</option>
           {categoryNames(query.data?.categories ?? []).map(category => <option value={category.id} key={category.id}>{category.label}</option>)}

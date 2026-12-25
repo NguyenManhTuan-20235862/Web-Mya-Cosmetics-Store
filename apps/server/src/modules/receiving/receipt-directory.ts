@@ -1,3 +1,4 @@
+import { many, uuidList } from '../sales/sales-directory-query.js';
 import { sql, type Kysely, type RawBuilder } from 'kysely';
 import { z } from 'zod';
 import type { Schema } from '../../platform/db.js';
@@ -10,8 +11,8 @@ const date = z.iso.date().refine(value => value >= '0001-01-01', 'Ngày không h
 const status = z.enum(['DRAFT', 'COMPLETED', 'CANCELLED']);
 export const receiptDirectoryFilters = z.strictObject({
   q: term, product: term, supplier: term, note: term, lineNote: term,
-  status: status.optional(), from: date, to: date,
-  creatorId: z.uuid().optional(), receiverId: z.uuid().optional(), starred: z.literal('1').optional(),
+  status: many(status), from: date, to: date,
+  creatorId: uuidList, receiverId: uuidList, starred: z.literal('1').optional(),
 }).refine(f => !f.from || !f.to || f.from <= f.to, 'Ngày kết thúc phải từ ngày bắt đầu');
 type PageSize = 10 | 20 | 50 | 100;
 export const receiptDirectoryQuery = receiptDirectoryFilters.safeExtend({
@@ -68,9 +69,9 @@ export function receiptDirectoryRows(db: Kysely<Schema>, actor: Actor, filters: 
       contains(sql`r.supplier_name`, filters.supplier!),
       ...(supplierLink ? [contains(sql`s.code`, filters.supplier!)] : []),
     ])))
-    .$if(Boolean(filters.status), query => query.where(sql<boolean>`r.status = ${filters.status!}`))
-    .$if(Boolean(filters.creatorId), query => query.where('r.created_by', '=', filters.creatorId!))
-    .$if(Boolean(filters.receiverId), query => query.where('r.receiver_id', '=', filters.receiverId!))
+    .$if(Boolean(filters.status?.length), query => query.where('r.status', 'in', filters.status!))
+    .$if(Boolean(filters.creatorId?.length), query => query.where('r.created_by', 'in', filters.creatorId!))
+    .$if(Boolean(filters.receiverId?.length), query => query.where('r.receiver_id', 'in', filters.receiverId!))
     .$if(Boolean(filters.from), query => query.where(sql<boolean>`r.completed_at >= (${filters.from!}::date::timestamp at time zone 'Asia/Ho_Chi_Minh')`))
     .$if(Boolean(filters.to), query => query.where(sql<boolean>`r.completed_at < ((${filters.to!}::date + 1)::timestamp at time zone 'Asia/Ho_Chi_Minh')`))
     .$if(Boolean(filters.starred), query => query.where(starred));
@@ -92,11 +93,11 @@ export async function listReceiptDirectory(db: Kysely<Schema>, actor: Actor, { p
     const items = await query.orderBy('r.created_at', 'desc').orderBy('r.id', 'desc')
       .offset((page - 1) * pageSize).limit(pageSize).execute();
     const scoped = receiptDirectoryRows(trx, actor, {}).clearSelect();
-    const creators = await scoped.select(['r.created_by as id', 'creator.display_name as name'])
+    const creators = await scoped.select(['r.created_by as id', 'creator.display_name as name', 'creator.active'])
       .distinct().orderBy('name').orderBy('id').execute();
-    const receivers = await scoped.select(['receiver.id', 'receiver.display_name as name'])
+    const receivers = await scoped.select(['receiver.id', 'receiver.display_name as name', 'receiver.active'])
       .where('receiver.id', 'is not', null).distinct().orderBy('name').orderBy('id').execute();
-    const availableReceivers = receivers.flatMap(row => row.id && row.name ? [{ id: row.id, name: row.name }] : []);
+    const availableReceivers = receivers.flatMap(row => row.id && row.name ? [{ id: row.id, name: row.name, active: row.active === true }] : []);
     return { items, total, completedTotalMinor, page, pageSize, people: { creators, receivers: availableReceivers } };
   });
 }

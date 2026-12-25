@@ -1,3 +1,4 @@
+import { CheckList } from '../../app/CheckList.js';
 import { Fragment, useEffect, useId, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -110,9 +111,9 @@ export function PurchaseReturnDirectory(access: ReturnAccess) {
   const detailId = params.get('return');
   const get = (name: string) => params.get(name) ?? '';
   const open = returnUuid(detailId) ? detailId : '';
-  const status = get('status') as ReturnStatus;
-  const creatorId = params.get('creatorId');
-  const receiverId = params.get('receiverId');
+  const status = [...new Set(params.getAll('status').filter((value): value is ReturnStatus => statuses.includes(value as ReturnStatus)))].slice(0, 100);
+  const creatorId = [...new Set(params.getAll('creatorId').filter(returnUuid))].slice(0, 100);
+  const receiverId = [...new Set(params.getAll('receiverId').filter(returnUuid))].slice(0, 100);
   const filters: ReturnFilters = {
     ...(get('q') ? { q: trimReturnSearch(get('q')) } : {}),
     ...(get('source') ? { source: trimReturnSearch(get('source')) } : {}),
@@ -120,10 +121,10 @@ export function PurchaseReturnDirectory(access: ReturnAccess) {
     ...(get('product') ? { product: trimReturnSearch(get('product')) } : {}),
     ...(get('supplier') ? { supplier: trimReturnSearch(get('supplier')) } : {}),
     ...(get('lineNote') ? { lineNote: trimReturnSearch(get('lineNote')) } : {}),
-    ...(statuses.includes(status) ? { status } : {}),
+    ...(status.length ? { status } : {}),
     ...(get('from') ? { from: get('from') } : {}), ...(get('to') ? { to: get('to') } : {}),
-    ...(returnUuid(creatorId) ? { creatorId } : {}),
-    ...(returnUuid(receiverId) ? { receiverId } : {}),
+    ...(creatorId.length ? { creatorId } : {}),
+    ...(receiverId.length ? { receiverId } : {}),
     ...(get('starred') === '1' ? { starred: '1' } : {}),
   };
   const typing = trimReturnSearch(quick) !== get('q');
@@ -159,12 +160,17 @@ export function PurchaseReturnDirectory(access: ReturnAccess) {
     }, 240);
     return () => window.clearTimeout(timer);
   }, [quick, typing, setParams]);
-  function apply(values: Record<string, string>, reset = true) {
+  function apply(values: Record<string, string | string[]>, reset = true) {
     if (reset) setSelected(new Set());
     setParams(old => {
       const next = new URLSearchParams(old);
       if (reset) { next.delete('return'); next.delete('page'); }
-      for (const [key, text] of Object.entries(values)) if (text) next.set(key, text); else next.delete(key);
+      for (const [key, text] of Object.entries(values)) {
+        next.delete(key);
+        if (Array.isArray(text)) {
+          for (const item of text) next.append(key, item);
+        } else if (text) next.set(key, text);
+      }
       return next;
     }, { replace: true });
   }
@@ -211,26 +217,15 @@ export function PurchaseReturnDirectory(access: ReturnAccess) {
     </div>}
     <div className="work-body">
       <aside className="work-filter" id={uid + '-filters'} hidden={!filtersOpen} aria-label="Bộ lọc trả hàng nhập">
-        <label className="field">Trạng thái<select aria-label="Trạng thái" value={status} onChange={event => apply({ status: event.target.value })}>
-          <option value="">Tất cả</option>{statuses.map(option => <option key={option} value={option}>{returnStatus[option]}</option>)}
-        </select></label>
+        <CheckList label="Trạng thái" options={Object.entries(returnStatus).map(([id, label]) => ({ id, label }))} value={status} onChange={value => apply({ status: value })} />
         <div className="work-filter-group">
           <label className="field">Ngày trả từ<input aria-label="Ngày trả từ" type="date" max={get('to') || undefined}
             value={get('from')} onChange={event => apply({ from: event.target.value })} /></label>
           <label className="field">Ngày trả đến<input aria-label="Ngày trả đến" type="date" min={get('from') || undefined}
             value={get('to')} onChange={event => apply({ to: event.target.value })} /></label>
         </div>
-        {(data.data?.people?.creators.length ?? 0) > 0 && <label className="field">Người tạo
-          <select aria-label="Người tạo" value={get('creatorId')} onChange={event => apply({ creatorId: event.target.value })}>
-            <option value="">Tất cả</option>{data.data?.people?.creators.map(person => <option key={person.id} value={person.id}>{person.name}{person.active === false ? ' (Ngừng hoạt động)' : ''}</option>)}
-          </select>
-        </label>}
-        {(data.data?.people?.receivers?.length ?? 0) > 0 && <label className="field">Người trả
-          <select aria-label="Người trả" value={get('receiverId')} onChange={event => apply({ receiverId: event.target.value })}>
-            <option value="">Tất cả</option>{data.data?.people?.receivers?.map(person => <option key={person.id} value={person.id}>
-              {person.name}{person.active === false ? ' (Ngừng hoạt động)' : ''}</option>)}
-          </select>
-        </label>}
+        <CheckList label="Người tạo" options={(data.data?.people?.creators ?? []).map(person => ({ id: person.id, label: person.name + (person.active === false ? ' (Ngừng hoạt động)' : '') }))} value={creatorId} onChange={value => apply({ creatorId: value })} />
+        <CheckList label="Người trả" options={(data.data?.people?.receivers ?? []).map(person => ({ id: person.id, label: person.name + (person.active === false ? ' (Ngừng hoạt động)' : '') }))} value={receiverId} onChange={value => apply({ receiverId: value })} />
         <label className="work-choice"><input type="checkbox" checked={filters.starred === '1'}
           onChange={event => apply({ starred: event.target.checked ? '1' : '' })} /> Chỉ phiếu đánh dấu</label>
         {filtered && <button type="button" className="button secondary" onClick={() => {

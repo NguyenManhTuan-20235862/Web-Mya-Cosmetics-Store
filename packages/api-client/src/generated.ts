@@ -7050,10 +7050,12 @@ export interface paths {
                 query?: {
                     q?: string;
                     product?: string;
-                    status?: "DRAFT" | "BALANCED" | "CANCELLED";
+                    /** @description Single value or repeated values (OR within group; AND across groups). */
+                    status?: ("DRAFT" | "BALANCED" | "CANCELLED") | ("DRAFT" | "BALANCED" | "CANCELLED")[];
                     from?: string;
                     to?: string;
-                    creatorId?: string;
+                    /** @description Single value or repeated values (OR within group; AND across groups). */
+                    creatorId?: string | string[];
                     categoryId?: string;
                     page?: number;
                     pageSize?: 10 | 20 | 50 | 100;
@@ -14654,14 +14656,12 @@ export interface components {
             filters?: {
                 q?: string;
                 product?: string;
-                /** @enum {string} */
-                status?: "DRAFT" | "BALANCED" | "CANCELLED";
+                status?: ("DRAFT" | "BALANCED" | "CANCELLED") | ("DRAFT" | "BALANCED" | "CANCELLED")[];
                 /** Format: date */
                 from?: string;
                 /** Format: date */
                 to?: string;
-                /** Format: uuid */
-                creatorId?: string;
+                creatorId?: string | string[];
                 /** Format: uuid */
                 categoryId?: string;
             };
@@ -15713,11 +15713,13 @@ export interface components {
                     /** Format: uuid */
                     id: string;
                     name: string;
+                    active: boolean;
                 }[];
                 receivers: {
                     /** Format: uuid */
                     id: string;
                     name: string;
+                    active: boolean;
                 }[];
             };
         };
@@ -15741,16 +15743,13 @@ export interface components {
                 supplier?: string;
                 note?: string;
                 lineNote?: string;
-                /** @enum {string} */
-                status?: "DRAFT" | "COMPLETED" | "CANCELLED";
+                status?: ("DRAFT" | "COMPLETED" | "CANCELLED") | ("DRAFT" | "COMPLETED" | "CANCELLED")[];
                 /** Format: date */
                 from?: string;
                 /** Format: date */
                 to?: string;
-                /** Format: uuid */
-                creatorId?: string;
-                /** Format: uuid */
-                receiverId?: string;
+                creatorId?: string | string[];
+                receiverId?: string | string[];
                 /** @enum {string} */
                 starred?: "1";
             };
@@ -15915,16 +15914,13 @@ export interface components {
                 supplier?: string;
                 lineNote?: string;
                 note?: string;
-                /** @enum {string} */
-                status?: "DRAFT" | "RETURNED" | "CANCELLED";
+                status?: ("DRAFT" | "RETURNED" | "CANCELLED") | ("DRAFT" | "RETURNED" | "CANCELLED")[];
                 /** Format: date */
                 from?: string;
                 /** Format: date */
                 to?: string;
-                /** Format: uuid */
-                creatorId?: string;
-                /** Format: uuid */
-                receiverId?: string;
+                creatorId?: string | string[];
+                receiverId?: string | string[];
                 /** @enum {string} */
                 starred?: "1";
             };
@@ -20295,9 +20291,12 @@ export interface operations {
                 lineNote?: string;
                 from?: string;
                 to?: string;
-                status?: "DRAFT" | "RETURNED" | "CANCELLED";
-                creatorId?: string;
-                receiverId?: string;
+                /** @description Single value or repeated values (OR within group; AND across groups). */
+                status?: ("DRAFT" | "RETURNED" | "CANCELLED") | ("DRAFT" | "RETURNED" | "CANCELLED")[];
+                /** @description Single value or repeated values (OR within group; AND across groups). */
+                creatorId?: string | string[];
+                /** @description Single value or repeated values (OR within group; AND across groups). */
+                receiverId?: string | string[];
                 starred?: "1";
                 page?: number;
                 pageSize?: 10 | 20 | 50 | 100;
@@ -21251,11 +21250,14 @@ export interface operations {
                 supplier?: string;
                 note?: string;
                 lineNote?: string;
-                status?: "DRAFT" | "COMPLETED" | "CANCELLED";
+                /** @description Single value or repeated values (OR within group; AND across groups). */
+                status?: ("DRAFT" | "COMPLETED" | "CANCELLED") | ("DRAFT" | "COMPLETED" | "CANCELLED")[];
                 from?: string;
                 to?: string;
-                creatorId?: string;
-                receiverId?: string;
+                /** @description Single value or repeated values (OR within group; AND across groups). */
+                creatorId?: string | string[];
+                /** @description Single value or repeated values (OR within group; AND across groups). */
+                receiverId?: string | string[];
                 starred?: "1";
                 page?: number;
                 pageSize?: 10 | 20 | 50 | 100;
