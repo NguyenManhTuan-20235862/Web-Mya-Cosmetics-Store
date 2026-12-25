@@ -160,6 +160,9 @@ test('Sổ quỹ: phiếu thu có dấu cộng, phiếu chi có dấu trừ, s�
       totals: { openingVnd: '0', receivedVnd: '462000', paidVnd: '1633000', balanceVnd: '-1171000' } } });
   const region = page.getByRole('region', { name: 'Bảng phiếu thu chi' });
   await fits(page, region);
+  const strip = page.getByLabel('Số theo quỹ và kỳ');
+  await expect(strip.getByText('-1.633.000 ₫', { exact: true })).toBeVisible();
+  await expect(strip.getByText('462.000 ₫', { exact: true })).toBeVisible();
   for (const [code, amount] of [['PT000430', '+462.000'], ['PC000429', '-1.633.000']] as const) {
     const row = region.getByRole('row').filter({ has: page.getByRole('button', { name: code, exact: true }) });
     const money = row.getByText(amount);

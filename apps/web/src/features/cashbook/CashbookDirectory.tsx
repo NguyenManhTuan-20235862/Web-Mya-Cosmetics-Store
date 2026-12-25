@@ -21,6 +21,8 @@ const dateTime = new Intl.DateTimeFormat('vi-VN',{timeZone:'Asia/Ho_Chi_Minh',da
 const filters = {q:'',from:'',to:'',accountId:'',direction:'',categories:[] as string[],creatorIds:[] as string[],note:'',starred:false};
 const sizes = [20,50,100] as const;
 type Voucher=components['schemas']['CashVoucher'];
+// API trả độ lớn tiền chi; Sổ quỹ hiện tiền chi là số âm (CASH-D013).
+const outflow=(vnd:string)=>String(-BigInt(vnd));
 const fallback=['code','postedAt','accountName','categoryName','amountVnd'];
 const defs:WorkColumnMap<Voucher>={
   code:{label:'Mã phiếu',kind:'code',cell:row=>row.code},
@@ -126,11 +128,11 @@ export function CashbookDirectory() {
           <dl className="work-strip" aria-label="Số theo quỹ và kỳ">
             <div><dt>Đầu kỳ</dt><dd>{formatVnd(totals!.openingVnd)}</dd></div>
             <div><dt>Thu ròng trong kỳ</dt><dd>{formatVnd(totals!.receivedVnd)}</dd></div>
-            <div><dt>Chi ròng trong kỳ</dt><dd>{formatVnd(totals!.paidVnd)}</dd></div>
+            <div><dt>Chi ròng trong kỳ</dt><dd>{formatVnd(outflow(totals!.paidVnd))}</dd></div>
             <div data-main><dt>Cuối kỳ</dt><dd>{formatVnd(totals!.balanceVnd)}</dd></div></dl>
           <div className="work-scroll" tabIndex={0} role="region" aria-label="Bảng phiếu thu chi">
             <WorkTable list={table} defs={defs} rows={items} selectable opened={id} onOpen={select} detail={()=>view}
-              totalLabel={list.data.filteredTotals&&'Theo bộ lọc: thu '+formatVnd(list.data.filteredTotals.receivedVnd)+', chi '+formatVnd(list.data.filteredTotals.paidVnd)}
+              totalLabel={list.data.filteredTotals&&'Theo bộ lọc: thu '+formatVnd(list.data.filteredTotals.receivedVnd)+', chi '+formatVnd(outflow(list.data.filteredTotals.paidVnd))}
               totals={list.data.filteredTotals&&{amountVnd:formatVnd(list.data.filteredTotals.netVnd)}}/>
             {!items.length&&<p className="work-state">Không có phiếu khớp bộ lọc.</p>}</div>
           <ListPagination label="Phân trang sổ quỹ" itemLabel="phiếu" page={page} pageSize={size} pageSizes={sizes} total={list.data.total}

@@ -92,6 +92,8 @@ test('conversion requires complete base data, an attribute combination, and conf
   await page.getByLabel('Giá trị SKU mới Màu').fill('Cam');
   await page.getByLabel('Mã SKU mới').fill('LIP-02');
   await expect(page.getByRole('button', { name: 'Lưu SKU mới' })).toBeDisabled();
+  const sale = page.getByRole('checkbox', { name: 'Bán trực tiếp theo đơn vị cơ bản', exact: true });
+  await expect(sale).toHaveAccessibleDescription(/sẽ hiện khi bán hàng và đặt hàng/);
   await page.getByLabel('Xác nhận tổ hợp của SKU gốc').check();
   await expect(page.getByRole('button', { name: 'Lưu SKU mới' })).toBeEnabled();
   await page.getByLabel('Giá trị SKU gốc Màu').fill('Hồng');

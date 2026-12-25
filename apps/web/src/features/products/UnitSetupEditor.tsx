@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { api, type components } from '@mya/api-client';
 import { MoneyInput } from '../../app/MoneyInput.js';
@@ -63,6 +63,7 @@ export function UnitSetupEditor({ baseUnitId, basePrice, canEditPrice, canSeePri
   const baseName = options.data?.find(unit => unit.id === baseUnitId)?.name ?? initial.find(row => row.factor === 1)?.name;
   const mayWritePrice = canEditPrice && canSeePrice;
   const compiled = compile(rows, baseSale, originalBase, baseUnitId, mayWritePrice);
+  const saleHint = useId();
   function change(next: Row[], base = baseSale) {
     setRows(next);
     setBaseSale(base);
@@ -74,8 +75,9 @@ export function UnitSetupEditor({ baseUnitId, basePrice, canEditPrice, canSeePri
   return <fieldset className="unit-setup">
     <legend>Đơn vị quy đổi</legend>
     {!baseUnitId ? <p>Chọn đơn vị cơ bản trước khi thêm đơn vị quy đổi.</p> : <>
-      <label className="unit-toggle"><input type="checkbox" checked={baseSale}
+      <label className="unit-toggle"><input type="checkbox" checked={baseSale} aria-describedby={saleHint}
         onChange={event => change(rows, event.target.checked)} /> Bán trực tiếp theo đơn vị cơ bản</label>
+      <p className="dialog-description" id={saleHint}>Đơn vị có tích “Bán trực tiếp” sẽ hiện khi bán hàng và đặt hàng. Bỏ tích thì không bán được theo đơn vị đó.</p>
       {rows.map((row, index) => {
         const label = String(index + 1);
         const guess = canSeePrice && basePrice && whole.test(basePrice) && whole.test(row.factor)
@@ -100,7 +102,7 @@ export function UnitSetupEditor({ baseUnitId, basePrice, canEditPrice, canSeePri
             Giá gợi ý: {currency.format(guess)} ₫. {mayWritePrice && <button type="button" className="button secondary"
               onClick={() => edit(row.key, { price: String(guess) })}>Dùng giá gợi ý</button>}
           </p>}
-          <label className="unit-toggle"><input type="checkbox" checked={row.directSale}
+          <label className="unit-toggle"><input type="checkbox" checked={row.directSale} aria-describedby={saleHint}
             onChange={event => edit(row.key, { directSale: event.target.checked })} /> Bán trực tiếp đơn vị {label}</label>
           {row.original ? <label className="unit-toggle"><input type="checkbox" checked={row.active}
             onChange={event => edit(row.key, { active: event.target.checked })} /> Đang sử dụng đơn vị {label}</label>
