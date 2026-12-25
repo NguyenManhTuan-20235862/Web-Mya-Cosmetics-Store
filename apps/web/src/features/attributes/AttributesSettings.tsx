@@ -5,7 +5,8 @@ import { catalogNameKey, DiscardNotice, normalizeCatalogName, useDraftDismiss, u
 import {
   deleteProductAttribute, listProductAttributes, productAttributesKey, saveProductAttribute, type ProductAttribute,
 } from './attribute-catalog.js';
-import { GoodsSettingsNav } from './GoodsSettingsNav.js';
+import { SettingsSidebar } from './SettingsSidebar.js';
+import './goods-settings.css';
 import '../units/units.css';
 
 type Action = { type: 'create' } | { type: 'rename' | 'delete'; attribute: ProductAttribute };
@@ -61,7 +62,7 @@ export function AttributesSettings({ canManage }: { canManage: boolean }) {
     attribute.id !== (action?.type === 'rename' ? action.attribute.id : '') && catalogNameKey(attribute.name) === catalogNameKey(normalized));
 
   return (
-    <section className="units-page">
+    <div className="goods-settings-layout"><SettingsSidebar label="Thiết lập" /><article className="units-page">
       <header className="page-heading units-heading">
         <div>
           <p>Thiết lập / Hàng hóa</p>
@@ -70,7 +71,6 @@ export function AttributesSettings({ canManage }: { canManage: boolean }) {
         {canManage && <button className="button" type="button" ref={createButton} aria-haspopup="dialog"
           onClick={event => open({ type: 'create' }, event.currentTarget)}>Tạo thuộc tính</button>}
       </header>
-      {canManage && <GoodsSettingsNav />}
       <label className="field attribute-search">Tìm thuộc tính
         <input type="search" value={search} onChange={event => setSearch(event.target.value)} />
       </label>
@@ -132,9 +132,9 @@ export function AttributesSettings({ canManage }: { canManage: boolean }) {
                     </label>}
                     {duplicate && <p className="status-error" role="alert">Tên thuộc tính đã tồn tại</p>}
                     {change.isError && <p id={errorId} className="status-error" role="alert">{change.error.message}</p>}
-                    <div className="actions">
+                    <div className="dialog-foot">
                       <Dialog.Close asChild><button className="button secondary" type="button">Bỏ qua</button></Dialog.Close>
-                      <button className="button" type="submit" disabled={!deleting && (!validCatalogName(normalized) || !!duplicate)}>
+                      <button className={'button' + (deleting ? ' danger' : '')} type="submit" disabled={!deleting && (!validCatalogName(normalized) || !!duplicate)}>
                         {change.isPending ? 'Đang xử lý…' : deleting ? 'Xóa thuộc tính' : 'Lưu'}
                       </button>
                     </div>
@@ -146,6 +146,6 @@ export function AttributesSettings({ canManage }: { canManage: boolean }) {
           </Dialog.Content>
         </Dialog.Portal>
       </Dialog.Root>
-    </section>
+    </article></div>
   );
 }

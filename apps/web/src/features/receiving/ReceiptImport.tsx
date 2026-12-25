@@ -52,8 +52,10 @@ export function ReceiptImport({ lines, disabled, onApply }: {
           {download.isPending ? 'Đang tạo mẫu…' : 'Tải mẫu Excel'}
         </button>
         {download.error && <p role="alert" className="status-error">{download.error.message}</p>}
-        <label className="field">Tệp Excel (.xlsx)<input type="file" accept=".xlsx" disabled={busy}
-          onChange={event => { setFile(event.target.files?.item(0) ?? undefined); reset(); }} /></label>
+        <div className="field"><span>Tệp Excel (.xlsx)</span><div className="file-row">
+          <label className="button secondary file-button">Chọn tệp<input type="file" className="sr-only" aria-label="Tệp Excel (.xlsx)" accept=".xlsx" disabled={busy}
+            onChange={event => { setFile(event.target.files?.item(0) ?? undefined); reset(); }} /></label>
+          <span>{file?.name ?? 'Chưa chọn tệp'}</span></div></div>
         <button type="button" className="button secondary" disabled={!file || busy}
           onClick={() => { if (file) { reset(); preview.mutate(file); } }}>
           {preview.isPending ? 'Đang kiểm tra…' : 'Kiểm tra tệp'}
@@ -83,7 +85,7 @@ export function ReceiptImport({ lines, disabled, onApply }: {
         </table>
       </div>}
       {applyError && <p role="alert" className="status-error">{applyError}</p>}
-      <div className="actions">
+      <div className="dialog-foot">
         <Dialog.Close asChild><button type="button" className="button secondary" disabled={busy}>Bỏ qua</button></Dialog.Close>
         <button type="button" className="button" disabled={!ready || busy || disabled} onClick={() => {
           if (!preview.data || !ready || disabled) return;

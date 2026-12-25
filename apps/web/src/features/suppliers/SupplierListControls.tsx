@@ -88,8 +88,8 @@ export function SupplierColumnsControl({ columns, accountId, canManage }: { colu
               </li>)}
           </ol>}
           {save.isError && <p className="status-error" role="alert">{save.error.message}</p>}
-          <div className="actions supplier-dialog-actions">
-            <Dialog.Close asChild><button type="button" className="button secondary" disabled={save.isPending}>Hủy</button></Dialog.Close>
+          <div className="dialog-foot">
+            <Dialog.Close asChild><button type="button" className="button secondary" disabled={save.isPending}>Bỏ qua</button></Dialog.Close>
             <button type="button" className="button secondary" disabled={save.isPending}
               onClick={() => guard(() => save.mutateAsync([]))}>Khôi phục mặc định</button>
             <button type="submit" className="button" disabled={save.isPending || !draft.length}>{save.isPending ? 'Đang lưu…' : 'Lưu cột'}</button>

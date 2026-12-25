@@ -30,18 +30,18 @@ export function Stocktakes(props: Props) {
   const editing = params.get('edit');
   const copying = props.canCreate ? params.get('copy') : null;
   const creating = params.get('new') === '1' && props.canCreate;
-  const close = new URLSearchParams(params);
-  close.delete('draft');
   const onSaved = (id: string) => update({ draft: id }, { replace: true });
   return editing ? <EditDraft key={editing} {...props} id={editing} onSaved={onSaved} />
     : copying ? <CopyDraft key={copying} {...props} id={copying} onSaved={onSaved} />
     : creating ? <DraftForm key="new" {...props} onSaved={onSaved} />
     : <StocktakeDirectory accountId={props.accountId} canCreate={props.canCreate} canExport={props.canExport} canManageGoods={props.canManageUnits}
-      detail={id => <DraftDetail key={id} id={id} {...props} close={stocktakesPath + (close.size ? '?' + close.toString() : '')} />} />;
+      detail={id => <DraftDetail key={id} id={id} {...props} />} />;
 }
 
-function FormBar({ title, children }: { title: string; children?: ReactNode }) {
-  return <header className="work-bar"><h1>{title}</h1>{children}</header>;
+function FormBar({ title, back = stocktakesPath, children }: { title: string; back?: string; children?: ReactNode }) {
+  return <header className="work-bar">
+    <Link to={back} className="button secondary list-toolbar-icon-button" aria-label="Quay lại" title="Quay lại kiểm kho"><ListToolbarIcon name="back" /></Link>
+    <h1>{title}</h1>{children}</header>;
 }
 
 function FormState({ title, children }: { title: string; children: ReactNode }) {
@@ -91,9 +91,7 @@ function toDraftLine(product: Omit<Item, 'unitId'> & Partial<Pick<Item, 'unitId'
     ...(product.unitId ? { unitId: product.unitId } : {}), unit: product.unit, onHand: product.onHand, version: product.version, actual: null };
 }
 
-function DraftDetail({ id, accountId, canExport, canPrint, canSnapshotPrint, canViewProduct, close }: Pick<Props, 'accountId' | 'canExport' | 'canPrint' | 'canSnapshotPrint' | 'canViewProduct'> & {
-  id: string; close: string;
-}) {
+function DraftDetail({ id, accountId, canExport, canPrint, canSnapshotPrint, canViewProduct }: Pick<Props, 'accountId' | 'canExport' | 'canPrint' | 'canSnapshotPrint' | 'canViewProduct'> & { id: string }) {
   const query = useDraft(id, accountId);
   const [search, setSearch] = useState('');
   if (query.isPending) return <p role="status">Đang tải chi tiết phiếu…</p>;
@@ -103,8 +101,7 @@ function DraftDetail({ id, accountId, canExport, canPrint, canSnapshotPrint, can
   const visible = draft.lines.filter(row => fold(row.sku + ' ' + row.name).includes(term));
   return <section className="work-detail" aria-label="Chi tiết phiếu kiểm kho">
     <div className="work-detail-head">
-      <h2>{draft.code} · {stocktakeStatus[draft.status]}</h2>
-      <Link className="text-link" to={close}>Về danh sách phiếu</Link>
+      <h2>{draft.code}</h2><span className={'stocktake-status ' + draft.status}>{stocktakeStatus[draft.status]}</span>
     </div>
     <dl className="work-facts">
       <div><dt>Người tạo</dt><dd>{draft.creator}</dd></div>
@@ -198,7 +195,7 @@ function StocktakePrint({ draft }: { draft: Detail }) {
         <StocktakeTotals lines={draft.lines} valueVnd={draft.valueVnd} />
         {draft.note && <p className="stocktake-note">Ghi chú: {draft.note}</p>}
       </article>
-      <div className="actions">
+      <div className="dialog-foot">
         <Dialog.Close asChild><button type="button" className="button secondary">Đóng</button></Dialog.Close>
         <button type="button" className="button" onClick={() => window.print()}>In</button>
       </div>
@@ -333,7 +330,8 @@ function DraftForm(props: Props & {
   }
   const frozen = save.isPending || importing || importRows !== null;
   return <div className="work-page receipt-entry">
-    <FormBar title={props.draft ? 'Sửa phiếu ' + props.draft.code : 'Lập phiếu kiểm kho'}>
+    <FormBar title={props.draft ? 'Sửa phiếu ' + props.draft.code : 'Lập phiếu kiểm kho'} back={props.draft ? stocktakesPath + '?draft=' + props.draft.id : stocktakesPath}>
+      <span className="stocktake-status DRAFT">{props.draft || props.copied ? 'Phiếu tạm' : 'Phiếu mới'}</span>
       <div ref={searchBox} className="list-search stocktake-search" onKeyDown={event => {
         if (event.key === 'Escape' && finding) { event.preventDefault(); setFinding(false); }
       }}>
@@ -391,9 +389,10 @@ function DraftForm(props: Props & {
       <section className="work-frame receipt-entry-side" aria-label="Thông tin phiếu kiểm kho">
         <div className="receipt-entry-fields">
           <section className="stocktake-import" aria-label="Nhập số đếm Excel">
-            <label className="field">Nhập số đếm Excel<input type="file" accept=".xlsx" disabled={frozen}
+            <h2>Nhập số đếm từ Excel</h2>
+            <div className="file-row"><label className="button secondary file-button">Chọn tệp<input type="file" className="sr-only" aria-label="Nhập số đếm Excel" accept=".xlsx" disabled={frozen}
               onChange={e => { const file = e.target.files?.[0]; e.target.value = ''; if (file) void previewImport(file); }} /></label>
-            <button type="button" className="button secondary" disabled={template.isPending} onClick={() => template.mutate()}>Tải mẫu Excel</button>
+            <button type="button" className="button secondary" disabled={template.isPending} onClick={() => template.mutate()}>Tải mẫu Excel</button></div>
             {template.error && <p role="alert" className="status-error">{template.error.message}</p>}
             {importError && <p role="alert" className="status-error stocktake-note">{importError}</p>}
             {importing && <p role="status">Đang kiểm tra toàn bộ file…</p>}
@@ -405,7 +404,6 @@ function DraftForm(props: Props & {
         <div className="receipt-entry-foot">
           {save.error && <p className="status-error" role="alert">{save.error.message}</p>}
           <button type="submit" className="button" disabled={!rows.length || frozen}>{save.isPending ? 'Đang lưu…' : 'Lưu tạm'}</button>
-          {!save.isPending && <Link className="text-link stocktake-back" to={props.draft ? stocktakesPath + '?draft=' + props.draft.id : stocktakesPath}>Về danh sách phiếu</Link>}
           <p className="receipt-caption">Phiếu tạm không thay đổi tồn kho.</p>
         </div>
       </section>
@@ -415,7 +413,7 @@ function DraftForm(props: Props & {
         <Dialog.Title>Xem trước số đếm Excel</Dialog.Title>
         <Dialog.Description>{importRows.length} SKU hợp lệ. {importRows.filter(item => rows.some(row => row.productId === item.productId)).length} dòng đã có sẽ được ghi đè khi áp dụng. Chưa lưu phiếu và chưa đổi tồn.</Dialog.Description>
         <LineTable lines={importRows} />
-        <div className="actions">
+        <div className="dialog-foot">
           <Dialog.Close asChild><button type="button" className="button secondary">Không áp dụng</button></Dialog.Close>
           <button type="button" className="button" onClick={() => {
             const byId = new Map(rows.map(row => [row.productId, row]));
@@ -436,14 +434,14 @@ function LineTable({ lines, change, remove, readonlyIds = [], canViewProduct = f
   change?: (id: string, actual: number | null) => void; remove?: (id: string) => void }) {
   if (!lines.length) return <p>Chưa thêm SKU vào phiếu.</p>;
   return <div className={frame ?? 'table-scroll'} role="region" aria-label="Các dòng kiểm kho có thể cuộn" tabIndex={0}>
-    <table className={(frame ? 'work-table' : 'data-table') + ' stocktake-lines'}><thead><tr>
+    <table className={(frame ? 'work-table' : 'data-table') + ' stocktake-lines'} data-cards={frame === 'work-inset' ? '' : undefined}><thead><tr>
       <th scope="col">Mã SKU</th><th scope="col">Tên hàng</th><th scope="col">ĐVT</th>
       <th scope="col" className="numeric">Tồn đối chiếu</th><th scope="col" className="numeric">Thực tế</th><th scope="col" className="numeric">SL lệch</th>
       {remove && <th scope="col"><span className="sr-only">Thao tác</span></th>}
     </tr></thead><tbody>{lines.map(row => <tr key={row.productId}>
       <th scope="row" className="stocktake-sku">{canViewProduct && row.currentSku ? <Link className="text-link" to={'/products?q=' + encodeURIComponent(row.currentSku) + '&inspect=' + row.productId}>{row.sku}</Link> : row.sku}</th>
-      <td className="receipt-entry-name">{row.name}{!row.active && <small> · Ngừng kinh doanh</small>}</td>
-      <td className="receipt-entry-unit">{row.unit}</td><td className="numeric" data-label="Tồn đối chiếu">{number(row.onHand)}</td>
+      <td className="receipt-entry-name work-wide work-line-name">{row.name}{!row.active && <small> · Ngừng kinh doanh</small>}</td>
+      <td className="receipt-entry-unit" {...(frame === 'work-inset' ? { 'data-label': 'ĐVT' } : {})}>{row.unit}</td><td className="numeric" data-label="Tồn đối chiếu">{number(row.onHand)}</td>
       <td className="numeric" data-label="Thực tế">{change ? <input type="number" id={'stocktake-actual-' + row.productId}
         disabled={readonlyIds.includes(row.productId)} aria-label={'Thực tế ' + row.sku} placeholder="Chưa kiểm" min="0" max="2147483647" step="1"
         value={row.actual ?? ''} onChange={e => change(row.productId, e.target.value === '' ? null : e.target.valueAsNumber)} />

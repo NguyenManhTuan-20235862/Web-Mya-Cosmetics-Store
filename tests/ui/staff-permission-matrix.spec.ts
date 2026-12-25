@@ -123,3 +123,32 @@ test('a Staff session without a permissions list keeps access denied', async ({ 
   await expect(page.getByRole('link', { name: 'Hàng hóa', exact: true })).toHaveCount(0);
   await expect(page.getByRole('link', { name: 'Thiết lập', exact: true })).toHaveCount(0);
 });
+
+test('Đóng hộp phân quyền khi đang sửa thì hỏi trước, giữ lại đúng các quyền vừa chọn', async ({ page }) => {
+  let writes = 0;
+  await page.route('**/api/v1/session', route => route.fulfill({ json: { ...owner, permissions: [] } }));
+  await page.route('**/api/v1/users?*', route =>
+    route.fulfill({ json: { items: [owner, staff], page: 1, pageSize: 20, total: 2, hasMore: false } }));
+  await page.route('**/api/v1/users/' + staff.id, route => route.fulfill({ json: staff }));
+  await page.route('**/api/v1/users/' + staff.id + '/permissions', route => {
+    if (route.request().method() !== 'GET') writes++;
+    return route.fulfill({ json: matrix });
+  });
+  await page.goto('/settings/users');
+  await page.getByRole('link', { name: staff.displayName, exact: true }).click();
+  await page.getByRole('button', { name: 'Phân quyền', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Phân quyền Staff' });
+  const mine = dialog.getByRole('checkbox', { name: /^Xem phiếu của mình/ });
+  await mine.check();
+  await page.keyboard.press('Escape');
+  await dialog.getByRole('button', { name: 'Tiếp tục chỉnh' }).click();
+  await expect(mine).toBeChecked();
+  await page.keyboard.press('Escape');
+  await dialog.getByRole('button', { name: 'Bỏ thay đổi' }).click();
+  await expect(dialog).toHaveCount(0);
+  await page.getByRole('button', { name: 'Phân quyền', exact: true }).click();
+  await expect(mine).not.toBeChecked();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
+  expect(writes).toBe(0);
+});

@@ -57,9 +57,9 @@ export function ReceiptChangeDialog({ row, kind, onSaved }: { row: ReceiptRow; k
             value={value} onChange={event => setValue(event.target.value)} />
         </label>
         {mutation.error && <p role="alert" className="status-error">{mutation.error.message}</p>}
-        <div className="actions">
+        <div className="dialog-foot">
           <Dialog.Close asChild><button className="button secondary" type="button" disabled={mutation.isPending}>Bỏ qua</button></Dialog.Close>
-          <button className="button" type="submit" disabled={mutation.isPending || (kind === 'cancel' && !value.trim())}>
+          <button className={'button' + (kind === 'cancel' ? ' danger' : '')} type="submit" disabled={mutation.isPending || (kind === 'cancel' && !value.trim())}>
             {kind === 'cancel' ? 'Xác nhận hủy phiếu' : 'Lưu ghi chú'}
           </button>
         </div>
@@ -114,7 +114,7 @@ function PostingForm({ row, initialPaid = '0', onDone, onBusy }: {
       <div><dt>Cần trả NCC</dt><dd>{receiptMoney(data.payableVnd)}</dd></div>
       <div><dt>Nợ tăng thêm</dt><dd>{receiptMoney(due)}</dd></div>
     </dl>
-    <fieldset className="form-fields" disabled={post.isPending || !!retry}>
+    <fieldset className="form-fields dialog-form" disabled={post.isPending || !!retry}>
       <label className="field">Tiền trả ngay (₫)<MoneyInput value={paid} readOnly={!accounts.length && paid === '0'}
         onValueChange={value => { setPaid(value); setValidation(''); }} /></label>
       {accounts.length > 0 && <label className="field">Quỹ thanh toán
@@ -126,8 +126,8 @@ function PostingForm({ row, initialPaid = '0', onDone, onBusy }: {
     {!accounts.length && <p>Phiếu này chưa có quỹ được phép dùng. Chỉ có thể hoàn thành với tiền trả ngay bằng 0.</p>}
     {validation && <p className="status-error" role="alert">{validation}</p>}
     {post.error && <p className="status-error" role="alert">{retry ? 'Chưa nhận được kết quả. Kiểm tra lại đúng yêu cầu này để tránh ghi trùng.' : post.error.message}</p>}
-    <div className="actions">
-      <Dialog.Close asChild><button className="button secondary" type="button" disabled={post.isPending}>Quay lại</button></Dialog.Close>
+    <div className="dialog-foot">
+      <Dialog.Close asChild><button className="button secondary" type="button" disabled={post.isPending}>Bỏ qua</button></Dialog.Close>
       <button className="button" type="submit" disabled={post.isPending}>
         {post.isPending ? 'Đang xác nhận…' : retry ? 'Kiểm tra lại' : 'Xác nhận nhập kho'}
       </button>
@@ -165,9 +165,9 @@ export function ReceiptComplete({ row, onDone }: { row: ReceiptRow; onDone: () =
       <Dialog.Description>{row.workspace ? 'Kiểm tra số tiền trước khi ghi kho và sổ công nợ.'
         : 'Phiếu theo luồng cũ. Xác nhận để ghi tăng tồn theo dữ liệu trên phiếu.'}</Dialog.Description>
       {row.workspace ? <PostingForm row={row} onBusy={setBusy} onDone={() => { setOpen(false); onDone(); }} /> :
-        <div className="actions">
+        <div className="dialog-foot">
           {complete.error && <p className="status-error" role="alert">{complete.error.message}</p>}
-          <Dialog.Close asChild><button type="button" className="button secondary" disabled={complete.isPending}>Quay lại</button></Dialog.Close>
+          <Dialog.Close asChild><button type="button" className="button secondary" disabled={complete.isPending}>Bỏ qua</button></Dialog.Close>
           <button className="button" type="button" disabled={complete.isPending} onClick={() => once(() => complete.mutateAsync())}>Xác nhận nhập kho</button>
         </div>}
     </Dialog.Content></Dialog.Portal>

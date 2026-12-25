@@ -1,7 +1,7 @@
 .catalog-management .table-scroll { min-inline-size: 0; }
 .catalog-entry-name { display: flex; align-items: center; gap: var(--mya-space-2); min-inline-size: 8rem; }
 .catalog-entry-name span { overflow-wrap: anywhere; }
-.catalog-branch-button { min-inline-size: 2rem; padding-inline: var(--mya-space-1); }
+.catalog-branch-button, .catalog-branch-gap { flex: none; inline-size: 2rem; padding-inline: var(--mya-space-1); }
 .catalog-order-list { display: grid; gap: var(--mya-space-2); padding-inline-start: var(--mya-space-4); }
 .catalog-order-list li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--mya-space-2); padding: var(--mya-space-2); border: 1px solid var(--mya-color-border); cursor: grab; }
 .catalog-order-list li[data-dragging] { background: var(--mya-color-selected); }

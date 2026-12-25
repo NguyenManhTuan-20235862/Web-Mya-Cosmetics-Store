@@ -49,7 +49,7 @@ test('production frontend displays a scoped mobile list, persists a favorite and
   await page.getByRole('button', { name: 'Đánh dấu ' + draft.code, exact: true }).click();
   await expect(page.getByRole('button', { name: 'Bỏ đánh dấu ' + draft.code, exact: true })).toHaveAttribute('aria-pressed', 'true');
   await page.getByRole('link', { name: draft.code, exact: true }).click();
-  await expect(page.getByRole('heading', { name: draft.code + ' · Đã cân bằng' })).toBeVisible();
+  await expect(page.locator('.work-detail-head').filter({ hasText: draft.code }).getByText('Đã cân bằng')).toBeVisible();
   await expect(page.getByRole('button', { name: 'In phiếu' })).toHaveCount(0);
   await page.getByRole('searchbox', { name: 'Tìm hàng trong phiếu' }).fill('không tồn tại');
   await expect(page.getByText('Không có hàng khớp với nội dung tìm.')).toBeVisible();

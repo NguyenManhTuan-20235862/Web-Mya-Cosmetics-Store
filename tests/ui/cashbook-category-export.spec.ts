@@ -8,12 +8,14 @@ test('cashbook selection survives paging, exports only chosen vouchers and clear
  await page.route('**/api/v1/cashbook/vouchers/export',r=>{request=r.request().postDataJSON();return r.fulfill({contentType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',body:'fixture'});});
  await page.goto('/cashbook');
  await page.getByText('Ghi thu, chi hoặc chuyển quỹ',{exact:true}).click();
- const form=page.locator('details').filter({hasText:'Ghi thu, chi hoặc chuyển quỹ'});
+ const form = page.getByRole('dialog', { name: 'Ghi thu, chi hoặc chuyển quỹ' });
  const category=form.getByRole('combobox',{name:'Loại thu chi'});
  await expect(category).toHaveValue('');
  expect(await category.evaluate((el:HTMLSelectElement)=>el.validity.valueMissing)).toBe(true);
  await category.selectOption('OTHER_RECEIPT');
  expect(await category.evaluate((el:HTMLSelectElement)=>el.validity.valueMissing)).toBe(false);
+ await expect(form.getByText('Còn thiếu: quỹ, người nộp/nhận, số tiền, diễn giải, ô xác nhận.')).toBeVisible();
+ await form.getByRole('button',{name:'Bỏ qua'}).click();await form.getByRole('button',{name:'Bỏ thay đổi'}).click();await expect(form).toHaveCount(0);
  await page.getByRole('checkbox',{name:'Chọn PT1',exact:true}).check();
  await page.getByRole('button',{name:'Trang sau'}).click();
  await page.getByRole('checkbox',{name:'Chọn PT21',exact:true}).check();

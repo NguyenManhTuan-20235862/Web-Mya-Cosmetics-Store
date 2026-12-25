@@ -142,7 +142,7 @@ test('Bán giao hàng và Sổ quỹ: ô tiền có dấu chấm, chỉ gửi ch
   });
   await page.goto('/cashbook');
   await page.getByText('Ghi thu, chi hoặc chuyển quỹ', { exact: true }).click();
-  const form = page.locator('details').filter({ hasText: 'Ghi thu, chi hoặc chuyển quỹ' });
+  const form = page.getByRole('dialog', { name: 'Ghi thu, chi hoặc chuyển quỹ' });
   await form.getByRole('combobox', { name: 'Loại thu chi' }).selectOption('Thu khác');
   await form.getByRole('combobox', { name: 'Quỹ', exact: true }).selectOption('Quỹ quầy');
   await form.getByLabel('Người nộp/nhận').fill('Lan');

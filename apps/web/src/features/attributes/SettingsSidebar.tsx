@@ -9,11 +9,13 @@ import { usersSettingsPath } from '../users/UserSettings.js';
 import { purchaseSettingsPath } from '../purchase-settings/purchase-settings-link.js';
 import { storeProfilePath } from '../store-profile/store-profile-path.js';
 import { goodsAttributesPath } from './attribute-catalog.js';
+import { catalogSettingsPages } from './catalog-settings-pages.js';
 
 const pages: { name: string; href: string; needs?: 'canManageProductSettings' | 'canAccessCashbook' }[] = [
   { name: 'Thiết lập hàng hóa', href: '/settings/goods', needs: 'canManageProductSettings' },
   { name: 'Đơn vị tính', href: goodsUnitsPath, needs: 'canManageProductSettings' },
   { name: 'Thuộc tính', href: goodsAttributesPath, needs: 'canManageProductSettings' },
+  ...catalogSettingsPages.map(page => ({ name: page.name, href: page.path, needs: 'canManageProductSettings' as const })),
   { name: 'Quản lý người dùng', href: usersSettingsPath },
   { name: 'Mua hàng', href: purchaseSettingsPath, needs: 'canManageProductSettings' },
   { name: 'Đơn hàng', href: '/settings/orders' },
@@ -42,7 +44,8 @@ export function SettingsSearch({ label = 'Tìm thiết lập', extra = [] }: {
   const [search, setSearch] = useState('');
   const pages = usePages();
   const query = normalize(search);
-  const matches = [...pages, ...extra].filter(item => normalize(item.name).includes(query));
+  // Mục có sẵn ngay trên trang này thì nhảy tới mục đó, không liệt kê thêm trang riêng cùng tên.
+  const matches = [...pages.filter(page => !extra.some(item => item.name === page.name)), ...extra].filter(item => normalize(item.name).includes(query));
   return <>
     <label className="field settings-search"><span className="sr-only">{label}</span><input type="search" placeholder={label} value={search} onChange={e => setSearch(e.target.value)} /></label>
     {query && <nav className="settings-results" aria-label="Kết quả tìm kiếm">{matches.length ? matches.map(item => item.href.startsWith('#')

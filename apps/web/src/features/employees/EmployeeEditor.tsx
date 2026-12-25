@@ -56,8 +56,8 @@ export function EmployeeEditor({row,close,saved}:{row:Row|null;close:()=>void;sa
         <label className="field work-wide">Ghi chú<textarea value={form.notes} onChange={e=>change('notes',e.target.value)} maxLength={1000} /></label>
       </fieldset>
       {error&&<p role="alert" className="status-error">{error}</p>}
-      <div className="employee-form-foot"><button type="submit" className="button" disabled={pending}>{uncertain?'Gửi lại':'Lưu hồ sơ'}</button>
-        <button type="button" className="button secondary" disabled={pending} onClick={cancel}>Bỏ qua</button></div></form>
+      <div className="dialog-foot"><button type="button" className="button secondary" disabled={pending} onClick={cancel}>Bỏ qua</button>
+        <button type="submit" className="button" disabled={pending}>{uncertain?'Gửi lại':'Lưu hồ sơ'}</button></div></form>
     </Dialog.Content></Dialog.Portal>
   </Dialog.Root>;
 }
@@ -82,9 +82,10 @@ export function EmployeeAvatar({row,updated}:{row:Row;updated:()=>void}) {
   }
   return <div className="employee-actions">
     {row.hasAvatar?<img width={64} height={64} alt={'Ảnh '+row.displayName} src={'/api/v1/employees/'+row.id+'/avatar?v='+row.version} />:null}
-    <label>Ảnh nhân viên <input type="file" accept="image/jpeg,image/png,image/webp" disabled={pending}
+    <label className="button secondary file-button">{row.hasAvatar?'Đổi ảnh':'Thêm ảnh'}<input type="file" className="sr-only" aria-label="Ảnh nhân viên" accept="image/jpeg,image/png,image/webp" disabled={pending}
       onChange={e=>{const file=e.target.files?.[0];e.target.value='';if(file)void update(file);}} /></label>
     {row.hasAvatar&&<button className="button secondary" type="button" disabled={pending} onClick={()=>{if(window.confirm('Gỡ ảnh nhân viên?'))void update();}}>Gỡ ảnh</button>}
+    <small>JPG, PNG hoặc WebP, tối đa 2 MB</small>
     {error&&<p role="alert" className="status-error">{error}</p>}
   </div>;
 }

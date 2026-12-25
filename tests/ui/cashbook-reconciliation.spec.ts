@@ -38,9 +38,9 @@ test('Cashbook only manually entered supplier refund is voidable, bank uses the 
  await page.getByText('Hủy phiếu lập tay',{exact:true}).click();
  await page.getByLabel('Lý do hủy').fill('Ghi nhầm');
  await expect(page.getByRole('button',{name:'Xác nhận hủy'})).toBeDisabled();
- await page.getByLabel('Xác nhận tạo bút toán đảo, giữ nguyên phiếu gốc').check();
+ await page.getByLabel('Xác nhận hủy bằng một phiếu ngược lại, giữ nguyên phiếu gốc').check();
  await page.getByRole('button',{name:'Xác nhận hủy'}).click();
- await expect(page.getByText('Đã hủy qua bút toán đảo.')).toBeVisible();expect(calls).toMatchObject([{reason:'Ghi nhầm',confirmed:true}]);
+ await expect(page.getByText('Đã hủy bằng một phiếu ngược lại; phiếu gốc được giữ.')).toBeVisible();expect(calls).toMatchObject([{reason:'Ghi nhầm',confirmed:true}]);
  let created:Record<string,unknown>|undefined;
  await page.route('**/api/v1/cashbook/accounts',r=>{
   if(r.request().method()==='POST'){created=r.request().postDataJSON();return r.fulfill({status:201,json:{id:'created',version:1}});}

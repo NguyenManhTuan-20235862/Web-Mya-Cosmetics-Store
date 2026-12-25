@@ -1,9 +1,10 @@
-import { useState, type FormEvent } from 'react';
+import { useId, useState, type FormEvent } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ListToolbarIcon } from '../../app/ListToolbarIcon.js';
 import { api, type components } from '@mya/api-client';
 
+export const usernameRule = '3–64 chữ cái không dấu, chữ số, dấu chấm, gạch dưới hoặc gạch ngang';
 type Account = components['schemas']['UserDirectoryAccount'];
 type Props = { viewerId: string } & ({ mode: 'create'; account?: never }
   | { mode: 'edit' | 'status' | 'reset'; account: Account });
@@ -17,6 +18,7 @@ export function StaffAction({ mode, account, viewerId }: Props) {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [editVersion, setEditVersion] = useState<number>();
+  const hintId = useId();
   const creating = mode === 'create';
   const title = { create: 'Tạo tài khoản', edit: 'Sửa thông tin', reset: 'Đặt lại mật khẩu',
     status: account?.active ? 'Ngừng hoạt động' : 'Kích hoạt lại' }[mode];
@@ -66,7 +68,7 @@ export function StaffAction({ mode, account, viewerId }: Props) {
             ? await api.POST('/api/v1/users/{id}/status', { params, body: { active: !account.active } })
             : await api.POST('/api/v1/users/{id}/reset-password', { params, body: { password } });
       if (!result.data) {
-        setError(result.error?.detail ?? 'Không cập nhật được tài khoản. Hãy kiểm tra kết nối Keycloak.');
+        setError(result.error?.detail ?? 'Không cập nhật được tài khoản. Hãy thử lại sau ít phút.');
         return;
       }
       cache.setQueryData(['user-directory', viewerId, 'detail', result.data.id], result.data);
@@ -91,7 +93,7 @@ export function StaffAction({ mode, account, viewerId }: Props) {
     setOpen(next);
     if (next) { setVisible(false); setNewProfile(false); setError(''); setNotice(''); }
   }}>
-    <Dialog.Trigger asChild><button type="button" className={creating ? 'button' : 'button secondary'}>
+    <Dialog.Trigger asChild><button type="button" className={creating ? 'button' : 'button secondary' + (mode === 'status' && account.active ? ' work-danger' : '')}>
       {creating && <ListToolbarIcon name="plus" />}{title}
     </button></Dialog.Trigger>
     {notice && <span role="status">{notice}</span>}
@@ -116,7 +118,8 @@ export function StaffAction({ mode, account, viewerId }: Props) {
                   {employees.data.map(person => <option key={person.id} value={person.id}>{person.displayName}{person.code?' · '+person.code:''}</option>)}
                 </select></label> : <p role="status">Chưa có nhân viên phù hợp. Bạn có thể tạo hồ sơ mới.</p>)}
               <label className="field">Tên đăng nhập<input name="username" required autoComplete="off" maxLength={64}
-                pattern="[A-Za-z0-9._\-]{3,64}" title="3–64 chữ cái không dấu, chữ số, dấu chấm, gạch dưới hoặc gạch ngang" /></label>
+                pattern="[A-Za-z0-9._\-]{3,64}" title={usernameRule} aria-describedby={hintId} /></label>
+              <p className="user-hint" id={hintId}>{usernameRule}.</p>
             </>}
             {(creating || mode === 'edit') && <div className="user-contact-fields" key={String(newProfile)}>
               {(newProfile || mode === 'edit') && <label className="field">Tên hiển thị<input name="displayName" required
@@ -132,9 +135,9 @@ export function StaffAction({ mode, account, viewerId }: Props) {
             </>}
             {mode === 'status' && <p>{account.active ? 'Tất cả phiên đăng nhập của nhân viên sẽ bị thu hồi.' : 'Nhân viên sẽ có thể đăng nhập lại.'}</p>}
             {error && <p role="alert" className="status-error">{error}</p>}
-            <div className="actions">
+            <div className="dialog-foot">
               <Dialog.Close asChild><button className="button secondary" type="button">Bỏ qua</button></Dialog.Close>
-              <button type="submit" className="button" disabled={unavailable}>{saving ? 'Đang lưu…' : mode === 'status' ? 'Xác nhận' : 'Lưu'}</button>
+              <button type="submit" className={'button' + (mode === 'status' && account.active ? ' danger' : '')} disabled={unavailable}>{saving ? 'Đang lưu…' : mode === 'status' ? 'Xác nhận' : 'Lưu'}</button>
             </div>
           </fieldset>
         </form>

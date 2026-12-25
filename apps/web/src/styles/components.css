@@ -22,6 +22,9 @@
   color: var(--mya-color-text);
 }
 .button.secondary:hover { background: var(--mya-color-row-hover); }
+/* Nút xác nhận việc hủy, xóa hoặc ngừng hoạt động. */
+.button.danger { background: var(--mya-color-error-text); }
+.button.danger:hover { background: color-mix(in srgb, var(--mya-color-error-text) 85%, var(--mya-color-text)); }
 .button[aria-pressed="true"] { background: var(--mya-color-selected); color: var(--mya-color-primary); }
 .button:disabled { opacity: 0.55; cursor: not-allowed; }
 
@@ -424,13 +427,22 @@ body:has(> .session-lock) > :not(.session-lock) { display: none !important; }
 }
 .dialog-foot > [role="alert"] { order: -2; flex: 1 1 100%; margin: 0; }
 .dialog-foot > [value="continue"] { order: -1; margin-inline-end: auto; }
+/* Biểu mẫu hoặc bảng đứng ngay sau mô tả hay biểu mẫu khác cần một khoảng tách. */
+.dialog-content > :is(.work-form, .work-inset) { margin-block-start: var(--mya-space-4); }
+/* Câu nhắc còn thiếu gì nằm bên trái hàng nút. */
+.dialog-foot > .dialog-foot-note { flex: 1 1 14rem; margin: 0; }
 @media (width < 48rem) {
   .dialog-foot > .button { flex: 1 1 auto; }
   .dialog-foot > [value="continue"] { margin-inline-end: 0; }
+  .dialog-foot > .dialog-foot-note { flex-basis: 100%; }
 }
+/* Đang hỏi bỏ thay đổi thì chỉ còn hai nút của câu hỏi. */
+.discard-notice > .actions { justify-content: flex-end; margin-block-start: var(--mya-space-3); }
+.dialog-content:has(.discard-notice) .dialog-foot { display: none; }
 /* Ô chọn tệp hiện như nút tiếng Việt, không dùng chữ của trình duyệt. */
 .file-button { position: relative; inline-size: fit-content; cursor: pointer; }
 .file-button:focus-within { outline: var(--mya-focus-width) solid var(--mya-color-focus); outline-offset: var(--mya-focus-offset); }
+.file-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--mya-space-2) var(--mya-space-3); font-weight: 400; overflow-wrap: anywhere; }
 .file-button:has(input:disabled) { opacity: 0.55; cursor: not-allowed; }
 .dialog-description { color: var(--mya-color-text-muted); }
 .dialog-form { display: grid; gap: var(--mya-space-3); }

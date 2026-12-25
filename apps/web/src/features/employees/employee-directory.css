@@ -6,4 +6,3 @@
 .employee-actions img { border-radius: var(--mya-radius-control); object-fit: cover; }
 .work-form.employee-form { margin-block-start: var(--mya-space-4); font-size: 0.875rem; }
 .employee-form > fieldset.work-fields { grid-template-columns: repeat(auto-fill, minmax(min(13rem, 100%), 1fr)); }
-.employee-form-foot { display: flex; flex-flow: row-reverse wrap; justify-content: flex-start; gap: var(--mya-space-2); }

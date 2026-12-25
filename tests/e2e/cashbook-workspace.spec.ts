@@ -21,7 +21,7 @@ test('the isolated cashbook posts confirmed cash and reconciles after reload',as
   await expect(page.getByRole('status').filter({hasText:'Đã lưu thiết lập quỹ'})).toBeVisible();
   await page.getByRole('link',{name:'Về Sổ quỹ'}).click();
   await page.getByText('Ghi thu, chi hoặc chuyển quỹ',{exact:true}).click();
-  const entry=page.locator('details').filter({hasText:'Ghi thu, chi hoặc chuyển quỹ'});
+  const entry=page.getByRole('dialog',{name:'Ghi thu, chi hoặc chuyển quỹ'});
   await entry.getByRole('combobox',{name:'Quỹ',exact:true}).selectOption({label:tag});
   await entry.getByLabel('Loại thu chi').selectOption('OTHER_RECEIPT');
   await entry.getByLabel('Người nộp/nhận').fill('Khách giả lập');
@@ -31,7 +31,7 @@ test('the isolated cashbook posts confirmed cash and reconciles after reload',as
   await expect(save).toBeDisabled();
   await entry.getByRole('checkbox').check();
   await save.click();
-  const posted=entry.getByRole('status').filter({hasText:/Đã ghi PT\d+/});
+  const posted=page.getByRole('status').filter({hasText:/Đã ghi PT\d+/});
   await expect(posted).toBeVisible();
   const code=(await posted.innerText()).replace('Đã ghi ','');
   await page.reload();

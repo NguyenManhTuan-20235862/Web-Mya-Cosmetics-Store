@@ -107,7 +107,7 @@ for (const kind of [
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/settings/goods/' + kind.path);
     await expect(page.getByRole('button', { name: 'Xóa ' + kind.linked })).toBeDisabled();
-    const search = page.getByRole('searchbox');
+    const search = page.getByRole('searchbox', { name: /^Tìm (thương hiệu|vị trí|nhóm hàng)$/ });
     await search.fill('không tồn tại');
     await expect(page.getByText('Không tìm thấy ' + kind.label + ' phù hợp.')).toBeVisible();
     await search.fill(kind.search);

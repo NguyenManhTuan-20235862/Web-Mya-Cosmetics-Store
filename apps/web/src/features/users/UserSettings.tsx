@@ -69,7 +69,7 @@ function AccountDetail({ id, viewerId, close }: { id: string; viewerId: string; 
               {(account.active || account.employee?.active) && <StaffAction mode="status" account={account} viewerId={viewerId} />}
             </div>}
           </>}
-        <Dialog.Close asChild><button type="button" className="button secondary">Đóng chi tiết</button></Dialog.Close>
+        <div className="dialog-foot"><Dialog.Close asChild><button type="button" className="button secondary">Đóng chi tiết</button></Dialog.Close></div>
       </Dialog.Content>
     </Dialog.Portal>
   </Dialog.Root>;

@@ -3,7 +3,10 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {MoneyInput} from '../../app/MoneyInput.js';
 import { api, type paths } from '@mya/api-client';
 import { useState } from 'react';
+import { ListStepper } from '../../app/ListPagination.js';
 import { supplierResult, SupplierError } from './supplier-directory.js';
+
+const date = new Intl.DateTimeFormat('vi-VN', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Asia/Ho_Chi_Minh' });
 
 type Input = paths['/api/v1/suppliers/{id}/debt']['post']['requestBody']['content']['application/json'];
 type Kind = 'RECEIPT'|'RETURN'|'PAYMENT'|'ADJUSTMENT'|'DISCOUNT'|'REFUND'|'REVERSAL';
@@ -44,8 +47,9 @@ export function SupplierDebt({id,accountId}:{id:string;accountId:string}) {
   const canPost=magnitude>0n&&reason.trim().length>0&&(!form||!['PAYMENT','REFUND'].includes(form)||!!fund)&&
     (delta>0n||balance>0n&&-delta<=balance)&&(form!=='ADJUSTMENT'||balance>=0n)&&(form!=='REFUND'||balance<0n&&magnitude<=-balance&&data.refundSources.some(row=>row.id===purchaseReturnId&&magnitude<=BigInt(row.remainingVnd)))&&!query.isFetching;
   return <section className="supplier-state" aria-label="Sổ công nợ nhà cung cấp">
-    <p><strong>Nợ ghi nhận: {debtMoney(data.debtVnd)}</strong> · Tổng mua: {debtMoney(data.grossVnd)} · Mua ròng: {debtMoney(data.netVnd)}</p>
-    <p>Chưa xác nhận số dư đầu kỳ. Số tiền trên là phát sinh đã ghi sổ, không phải số dư đã đối soát.{data.legacyUnverified&&' Có phiếu nhập cũ chưa đối soát.'}</p>
+    <dl className="work-facts supplier-debt-facts"><div data-main><dt>Nợ ghi nhận</dt><dd>{debtMoney(data.debtVnd)}</dd></div>
+      <div><dt>Tổng mua</dt><dd>{debtMoney(data.grossVnd)}</dd></div><div><dt>Mua sau trả hàng</dt><dd>{debtMoney(data.netVnd)}</dd></div></dl>
+    <p className="work-hint">Chưa xác nhận số dư đầu kỳ. Số tiền trên là phát sinh đã ghi sổ, không phải số dư đã đối soát.{data.legacyUnverified&&' Có phiếu nhập cũ chưa đối soát.'}</p>
     <div className="supplier-actions">
       <label>Loại giao dịch<select value={kind} onChange={e=>{setKind(e.target.value as Kind|'');setPage(1);}}><option value="">Tất cả giao dịch</option>{Object.entries(kinds).map(([value,label])=><option key={value} value={value}>{label}</option>)}</select></label>
       <button type="button" className="button secondary" disabled={balance<=0n} onClick={()=>open('PAYMENT')}>Thanh toán</button>
@@ -53,12 +57,12 @@ export function SupplierDebt({id,accountId}:{id:string;accountId:string}) {
       <button type="button" className="button secondary" disabled={balance<=0n} onClick={()=>open('DISCOUNT')}>Chiết khấu thanh toán</button>
       <button type="button" className="button secondary" disabled={balance>=0n||!data.refundSources.length} onClick={()=>open('REFUND')}>Nhận tiền NCC hoàn</button>
     </div>
-    <div className="work-inset"><table className="work-table"><thead><tr><th>Mã phiếu</th><th>Thời gian</th><th>Loại</th><th className="numeric">Giá trị</th><th className="numeric">Nợ sau</th><th>Ghi chú</th><th>Thao tác</th></tr></thead>
-      <tbody>{data.items.map(row=><tr key={row.id}><th scope="row">{row.sourceCode}</th><td>{new Date(row.postedAt).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'})}</td>
-        <td>{kinds[row.kind]}</td><td className="numeric">{debtMoney(row.amountVnd)}</td><td className="numeric">{debtMoney(row.balanceVnd)}</td><td>{row.reason??'—'}</td><td>{row.cancelled?'Đã hủy':row.voidable?<button type="button" className="button secondary"
+    <div className="work-inset" tabIndex={0} role="region" aria-label="Bảng giao dịch công nợ"><table className="work-table" data-cards><thead><tr><th>Mã phiếu</th><th>Thời gian</th><th>Loại</th><th className="numeric">Giá trị</th><th className="numeric">Nợ sau</th><th>Ghi chú</th><th>Thao tác</th></tr></thead>
+      <tbody>{data.items.map(row=><tr key={row.id}><th scope="row">{row.sourceCode}</th><td data-label="Thời gian">{date.format(new Date(row.postedAt))}</td>
+        <td data-label="Loại">{kinds[row.kind]}</td><td className="numeric" data-label="Giá trị">{debtMoney(row.amountVnd)}</td><td className="numeric" data-label="Nợ sau">{debtMoney(row.balanceVnd)}</td><td className="work-wide" data-label="Ghi chú">{row.reason??'—'}</td><td data-label="Thao tác">{row.cancelled?'Đã hủy':row.voidable?<button type="button" className="button secondary"
           onClick={()=>{setVoidReason('');setVoidRequestId(crypto.randomUUID());voidMutation.reset();setVoidTarget({id:row.id,code:row.sourceCode,amountVnd:row.amountVnd});}}>Hủy thanh toán</button>:'—'}</td></tr>)}</tbody></table></div>
     {!data.items.length&&<p>Chưa có giao dịch phù hợp.</p>}
-    <div className="supplier-actions"><button type="button" className="button secondary" disabled={page===1} onClick={()=>setPage(page-1)}>Trang trước</button><span>Trang {page}</span><button type="button" className="button secondary" disabled={!data.hasNext} onClick={()=>setPage(page+1)}>Trang sau</button></div>
+    {(page>1||data.hasNext)&&<ListStepper label="Phân trang công nợ" page={page} pageSize={20} pageSizes={[20]} hasNext={data.hasNext} onPage={setPage} onPageSize={() => undefined} />}
     <Dialog.Root open={form!==null} onOpenChange={value=>{if(!value&&!mutation.isPending)setForm(null);}}>
       <Dialog.Portal><Dialog.Overlay className="dialog-overlay"/><Dialog.Content className="dialog-content supplier-editor">
         <Dialog.Title>{form&&kinds[form]}</Dialog.Title><Dialog.Description>Xác nhận ghi chứng từ công nợ; không sửa phiếu nguồn.</Dialog.Description>
@@ -66,26 +70,26 @@ export function SupplierDebt({id,accountId}:{id:string;accountId:string}) {
           const common={requestId,amountVnd:amount,expectedDebtVnd:data.debtVnd,reason,confirmed:true as const};
           mutation.mutate(form==='REFUND'?{...common,kind:form,accountId:fund,purchaseReturnId}:form==='PAYMENT'?{...common,kind:form,accountId:fund}:form==='ADJUSTMENT'?{...common,kind:form,direction}:{...common,kind:form});}}>
           <fieldset className="form-fields dialog-form" disabled={mutation.isPending}>
-            {form==='ADJUSTMENT'&&<label>Loại điều chỉnh<select value={direction} onChange={e=>setDirection(e.target.value as typeof direction)}><option value="increase">Tăng nợ</option><option value="decrease">Giảm nợ</option></select></label>}
-            <label>Số tiền (₫)<MoneyInput value={amount} onValueChange={setAmount} required/></label>
-            {form==='REFUND'&&<label>Phiếu trả tham chiếu<select required value={purchaseReturnId} onChange={e=>setPurchaseReturnId(e.target.value)}><option value="">Chọn phiếu trả</option>{data.refundSources.map(row=><option key={row.id} value={row.id}>{row.code} · {debtMoney(row.remainingVnd)}</option>)}</select></label>}
-            {(form==='PAYMENT'||form==='REFUND')&&<label>Quỹ thanh toán<select required value={fund} onChange={e=>setFund(e.target.value)}><option value="">Chọn quỹ</option>{data.funds.map(f=><option key={f.id} value={f.id}>{f.kind==='CASH'?'Tiền mặt':'Chuyển khoản'} · {f.name}</option>)}</select></label>}
-            <label>Lý do / ghi chú<textarea value={reason} onChange={e=>setReason(e.target.value)} maxLength={500} required/></label>
+            {form==='ADJUSTMENT'&&<label className="field">Loại điều chỉnh<select value={direction} onChange={e=>setDirection(e.target.value as typeof direction)}><option value="increase">Tăng nợ</option><option value="decrease">Giảm nợ</option></select></label>}
+            <label className="field">Số tiền (₫)<MoneyInput value={amount} onValueChange={setAmount} required/></label>
+            {form==='REFUND'&&<label className="field">Phiếu trả tham chiếu<select required value={purchaseReturnId} onChange={e=>setPurchaseReturnId(e.target.value)}><option value="">Chọn phiếu trả</option>{data.refundSources.map(row=><option key={row.id} value={row.id}>{row.code} · {debtMoney(row.remainingVnd)}</option>)}</select></label>}
+            {(form==='PAYMENT'||form==='REFUND')&&<label className="field">Quỹ thanh toán<select required value={fund} onChange={e=>setFund(e.target.value)}><option value="">Chọn quỹ</option>{data.funds.map(f=><option key={f.id} value={f.id}>{f.kind==='CASH'?'Tiền mặt':'Chuyển khoản'} · {f.name}</option>)}</select></label>}
+            <label className="field">Lý do / ghi chú<textarea value={reason} onChange={e=>setReason(e.target.value)} maxLength={500} required/></label>
             <p>Nợ trước: {debtMoney(data.debtVnd)} · Nợ sau dự kiến: {debtMoney((balance+delta).toString())}</p>
             {mutation.isError&&<p role="alert">{mutation.error.message} <button type="button" onClick={()=>{if(mutation.error instanceof SupplierError && mutation.error.code==='SUPPLIER_DEBT_CHANGED')setRequestId(crypto.randomUUID());mutation.reset();void query.refetch();}}>Tải lại số dư</button></p>}
           </fieldset>
-          <div className="supplier-actions"><button type="button" className="button secondary" disabled={mutation.isPending} onClick={()=>setForm(null)}>Bỏ qua</button><button type="submit" className="button" disabled={!canPost||mutation.isPending}>{mutation.isPending?'Đang ghi…':'Xác nhận'}</button></div>
+          <div className="dialog-foot"><button type="button" className="button secondary" disabled={mutation.isPending} onClick={()=>setForm(null)}>Bỏ qua</button><button type="submit" className="button" disabled={!canPost||mutation.isPending}>{mutation.isPending?'Đang ghi…':'Xác nhận'}</button></div>
         </form>
       </Dialog.Content></Dialog.Portal>
     </Dialog.Root>
     <Dialog.Root open={voidTarget!==null} onOpenChange={open=>{if(!open&&!voidMutation.isPending)setVoidTarget(null);}}>
       <Dialog.Portal><Dialog.Overlay className="dialog-overlay"/><Dialog.Content className="dialog-content supplier-editor">
-        <Dialog.Title>Hủy chứng từ trả nợ</Dialog.Title><Dialog.Description>Ghi bút toán đảo và khôi phục nợ; không xóa chứng từ gốc.</Dialog.Description>
+        <Dialog.Title>Hủy chứng từ trả nợ</Dialog.Title><Dialog.Description>Khoản nợ được cộng lại như trước khi trả. Chứng từ gốc vẫn giữ trong sổ.</Dialog.Description>
         {voidTarget&&<form className="form-fields dialog-form" onSubmit={e=>{e.preventDefault();if(voidReason.trim()&&!voidMutation.isPending)voidMutation.mutate({operationId:voidTarget.id,requestId:voidRequestId,reason:voidReason,confirmed:true});}}>
           <p>{voidTarget.code} · Khôi phục nợ {debtMoney((-BigInt(voidTarget.amountVnd)).toString())}</p>
-          <label>Lý do hủy<textarea required maxLength={500} value={voidReason} disabled={voidMutation.isPending} onChange={e=>setVoidReason(e.target.value)}/></label>
+          <label className="field">Lý do hủy<textarea required maxLength={500} value={voidReason} disabled={voidMutation.isPending} onChange={e=>setVoidReason(e.target.value)}/></label>
           {voidMutation.error&&<p role="alert">{voidMutation.error.message}</p>}
-          <div className="supplier-actions"><button type="button" className="button secondary" disabled={voidMutation.isPending} onClick={()=>setVoidTarget(null)}>Bỏ qua</button><button type="submit" className="button" disabled={!voidReason.trim()||voidMutation.isPending}>{voidMutation.isPending?'Đang hủy…':'Xác nhận hủy'}</button></div>
+          <div className="dialog-foot"><button type="button" className="button secondary" disabled={voidMutation.isPending} onClick={()=>setVoidTarget(null)}>Bỏ qua</button><button type="submit" className="button danger" disabled={!voidReason.trim()||voidMutation.isPending}>{voidMutation.isPending?'Đang hủy…':'Xác nhận hủy'}</button></div>
         </form>}
       </Dialog.Content></Dialog.Portal>
     </Dialog.Root>

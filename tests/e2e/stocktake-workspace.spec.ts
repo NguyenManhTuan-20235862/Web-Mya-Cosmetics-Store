@@ -127,10 +127,12 @@ test('filters the child category, recounts after a receipt, previews Excel and w
   await page.goto('/');
   const dashboard = page.getByRole('region',{name:'Phiếu kiểm kho đã cân bằng',exact:true});
   await dashboard.getByRole('link',{name:saved.code,exact:true}).click();
-  await expect(details.getByRole('heading',{name:saved.code+' · Đã cân bằng',exact:true})).toBeVisible();
+  await expect(details.getByRole('heading',{name:saved.code,exact:true})).toBeVisible();
+  await expect(details.getByText('Đã cân bằng',{exact:true})).toBeVisible();
 
   await page.goto('/products?'+new URLSearchParams({q:sku,inspect:product.id}));
   await page.getByRole('tab',{name:'Thẻ kho',exact:true}).click();
   await page.getByRole('tabpanel').getByRole('link',{name:saved.code,exact:true}).click();
-  await expect(details.getByRole('heading',{name:saved.code+' · Đã cân bằng',exact:true})).toBeVisible();
+  await expect(details.getByRole('heading',{name:saved.code,exact:true})).toBeVisible();
+  await expect(details.getByText('Đã cân bằng',{exact:true})).toBeVisible();
 });
