@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { sql, type Kysely } from 'kysely';
+import { sql, type Kysely, type Selectable } from 'kysely';
 import { z } from 'zod';
 import type { Schema } from '../../platform/db.js';
 import { Problem } from '../../platform/problem.js';
@@ -13,6 +13,9 @@ import { returnLineValue } from './return-value.js';
 
 export const purchaseReturnPreviewInput = z.strictObject({ expectedVersion: z.number().int().positive().max(2147483646) });
 export const purchaseReturnPostInput = purchaseReturnPreviewInput.extend({ operationId: z.uuid().toLowerCase() });
+export const purchaseReturnUnsavedPreviewInput = z.strictObject({ lines: z.array(z.strictObject({
+  receiptLineId: z.uuid().toLowerCase(), quantity: z.number().int().min(1).max(1_000_000),
+})).min(1).max(100).refine(lines => new Set(lines.map(line => line.receiptLineId)).size === lines.length) });
 type Actor = Access & { id: string };
 type Input = z.infer<typeof purchaseReturnPostInput>;
 
@@ -33,31 +36,32 @@ async function header(db: Kysely<Schema>, actor: Actor, id: string, lock: boolea
 }
 type Header = Awaited<ReturnType<typeof header>>;
 
-async function exactSource(db: Kysely<Schema>, actor: Actor, row: Header, lock: boolean) {
+async function exactSource(db: Kysely<Schema>, actor: Actor, receiptId: string, lock: boolean,
+  binding?: Pick<Header, 'warehouse_id' | 'supplier_id'>) {
   const original = await db.selectFrom('purchase_receipts').select(['id', 'completed_at', 'workspace'])
-    .where('status', '=', 'COMPLETED').where('id', '=', row.receipt_id)
+    .where('status', '=', 'COMPLETED').where('id', '=', receiptId)
     .$if(actor.role !== 'ADMIN' && !hasPermission(actor, 'purchase.view.others'), query => query.where(eb =>
       eb.or([eb('created_by', '=', actor.id), eb('assigned_to', '=', actor.id)])))
     .$if(lock, query => query.forUpdate()).executeTakeFirst();
   if (!original?.completed_at) throw new Problem(404, 'PURCHASE_RETURN_SOURCE_NOT_FOUND', 'Không tìm thấy phiếu nhập gốc đã hoàn thành.');
   if (!original.workspace) throw new Problem(409, 'PURCHASE_RETURN_RECONCILE', 'Phiếu nhập cũ cần đối soát trước khi trả.');
-  const source = await readPurchaseReturnSource(db, actor, row.receipt_id);
-  if (source.warehouseId !== row.warehouse_id || source.supplierId !== row.supplier_id) {
+  const source = await readPurchaseReturnSource(db, actor, receiptId);
+  if (binding && (source.warehouseId !== binding.warehouse_id || source.supplierId !== binding.supplier_id)) {
     throw new Problem(409, 'PURCHASE_RETURN_SOURCE_CHANGED', 'Kho hoặc nhà cung cấp của phiếu gốc không khớp.');
   }
-  const doc = await db.selectFrom('documents').select('snapshot').where('receipt_id', '=', row.receipt_id).executeTakeFirst();
+  const doc = await db.selectFrom('documents').select('snapshot').where('receipt_id', '=', receiptId).executeTakeFirst();
   const parsed = receiptSnapshotSchema.safeParse(doc?.snapshot);
   if (!parsed.success || parsed.data.paidMinor === undefined ||
     parsed.data.lines.reduce((total, line) => total + BigInt(line.lineTotalMinor), 0n) !== BigInt(parsed.data.totalMinor)) {
     throw new Problem(409, 'PURCHASE_RETURN_RECONCILE', 'Giá trị ròng và thanh toán trên phiếu nhập gốc cần đối soát.');
   }
   const debt = await db.selectFrom('supplier_receipt_debt_entries')
-    .select(['kind', 'amount_vnd', 'supplier_id', 'cash_entry_id']).where('receipt_id', '=', row.receipt_id).execute();
+    .select(['kind', 'amount_vnd', 'supplier_id', 'cash_entry_id']).where('receipt_id', '=', receiptId).execute();
   const payable = BigInt(parsed.data.totalMinor);
   const paid = BigInt(parsed.data.paidMinor);
   const due = debt.find(entry => entry.kind === 'PAYABLE');
   const payment = debt.find(entry => entry.kind === 'PAYMENT');
-  if (paid > payable || debt.some(entry => entry.supplier_id !== row.supplier_id) ||
+  if (paid > payable || debt.some(entry => entry.supplier_id !== source.supplierId) ||
     (due ? BigInt(due.amount_vnd) !== payable : payable !== 0n) ||
     (payment ? !payment.cash_entry_id || BigInt(payment.amount_vnd) !== -paid : paid !== 0n)) {
     throw new Problem(409, 'PURCHASE_RETURN_RECONCILE', 'Công nợ của phiếu nhập gốc chưa khớp sổ ghi nhận.');
@@ -65,7 +69,7 @@ async function exactSource(db: Kysely<Schema>, actor: Actor, row: Header, lock: 
   if (payment?.cash_entry_id) {
     const matchingReceipt = await sql<{ present: boolean }>`
       select exists(select 1 from cashbook_cash_entries
-        where id = ${payment.cash_entry_id} and purchase_receipt_id = ${row.receipt_id}
+        where id = ${payment.cash_entry_id} and purchase_receipt_id = ${receiptId}
           and amount_vnd = ${(-paid).toString()}) as present
     `.execute(db);
     if (!matchingReceipt.rows[0]?.present) throw new Problem(409, 'PURCHASE_RETURN_RECONCILE', 'Phiếu chi của lần nhập gốc chưa khớp.');
@@ -77,15 +81,24 @@ async function calculate(db: Kysely<Schema>, actor: Actor, row: Header, expected
   if (row.status !== 'DRAFT' || expectedVersion !== row.version) {
     throw new Problem(409, 'PURCHASE_RETURN_STALE', 'Phiếu đã đổi hoặc không còn là phiếu tạm. Hãy tải lại.');
   }
-  const source = await exactSource(db, actor, row, lock);
+  const source = await exactSource(db, actor, row.receipt_id, lock, row);
   const lines = await db.selectFrom('purchase_return_lines').selectAll().where('return_id', '=', row.id).orderBy('position').execute();
   if (!lines.length) throw new Problem(422, 'PURCHASE_RETURN_EMPTY', 'Cần chọn ít nhất một dòng trả.');
+  return calculateLines(db, source, lines, true);
+}
+
+type CalculationSource = Awaited<ReturnType<typeof exactSource>>;
+type CalculationLine = Pick<Selectable<Schema['purchase_return_lines']>, 'id' | 'receipt_line_id' | 'source_movement_id' |
+  'product_id' | 'unit_id' | 'unit_factor' | 'quantity_base' | 'quantity' | 'sku_snapshot' | 'name_snapshot' | 'unit_name'>;
+
+// The same cumulative allocation and reconciliation for unsaved and saved returns.
+async function calculateLines(db: Kysely<Schema>, source: CalculationSource, lines: CalculationLine[], checkStock: boolean) {
   const prior = await db.selectFrom('purchase_return_lines as line')
     .innerJoin('purchase_returns as receipt', 'receipt.id', 'line.return_id')
     .select('line.receipt_line_id')
     .select(eb => [eb.fn.sum<string>('line.quantity').as('quantity'), eb.fn.sum<string>('line.net_minor').as('value'),
       eb.fn.countAll<string>().as('lineCount'), eb.fn.count<string>('line.net_minor').as('valuedCount')])
-    .where('receipt.receipt_id', '=', row.receipt_id).where('receipt.status', '=', 'RETURNED')
+    .where('receipt.receipt_id', '=', source.id).where('receipt.status', '=', 'RETURNED')
     .groupBy('line.receipt_line_id').execute();
   const priorByLine = new Map(prior.map(item => [item.receipt_line_id, item]));
   const originalMovementIds = [...new Set(lines.map(line => line.source_movement_id))];
@@ -110,7 +123,7 @@ async function calculate(db: Kysely<Schema>, actor: Actor, row: Header, expected
       throw new Problem(409, 'PURCHASE_RETURN_RECONCILE', 'Lượng hoặc giá trị đã trả cần đối soát với thẻ kho.');
     }
     const requested = (requestedBySku.get(line.product_id) ?? 0) + line.quantity_base;
-    if (requested > original.onHand) {
+    if (checkStock && requested > original.onHand) {
       throw new Problem(409, 'STOCK_INSUFFICIENT', 'Không đủ tồn hiện tại để trả tất cả các dòng cùng SKU.');
     }
     requestedBySku.set(line.product_id, requested);
@@ -122,6 +135,33 @@ async function calculate(db: Kysely<Schema>, actor: Actor, row: Header, expected
   const total = items.reduce((sum, line) => sum + BigInt(line.netMinor), 0n);
   if (total > 999_999_999_999_999_999n) throw new Problem(422, 'PURCHASE_RETURN_VALUE_RANGE', 'Giá trị trả vượt giới hạn.');
   return { items, total };
+}
+
+/** Quote draft amounts without allocating a document code, creating a draft or reserving stock.
+ * A draft may be saved with inadequate on-hand; the completion preview and posting still check stock.
+ */
+export async function previewUnsavedPurchaseReturn(db: Kysely<Schema>, actor: Actor, receiptId: string,
+  input: z.infer<typeof purchaseReturnUnsavedPreviewInput>) {
+  if (!['purchase.view', 'purchase.return.view', 'purchase.return.create'].every(permission => hasPermission(actor, permission))) {
+    throw new Problem(403, 'FORBIDDEN', 'Bạn không có quyền lập phiếu trả hàng nhập.');
+  }
+  return db.transaction().setIsolationLevel('repeatable read').setAccessMode('read only').execute(async trx => {
+    const source = await exactSource(trx, actor, receiptId, false);
+    const byId = new Map(source.lines.map(line => [line.id, line]));
+    const requested = input.lines.map(line => {
+      const original = byId.get(line.receiptLineId);
+      if (!original) throw new Problem(422, 'PURCHASE_RETURN_LINE_INVALID', 'Có dòng không thuộc phiếu nhập đã chọn.');
+      if (line.quantity > original.remainingQuantity) {
+        throw new Problem(409, 'PURCHASE_RETURN_EXCEEDS_SOURCE', 'Số lượng vượt phần còn được trả của dòng nhập.');
+      }
+      return { id: original.id, receipt_line_id: original.id, source_movement_id: original.sourceMovementId,
+        product_id: original.productId, unit_id: original.unitId, unit_factor: original.unitFactor,
+        quantity_base: line.quantity * original.unitFactor, quantity: line.quantity, sku_snapshot: original.sku,
+        name_snapshot: original.name, unit_name: original.unitName };
+    });
+    const calc = await calculateLines(trx, source, requested, false);
+    return { totalMinor: calc.total.toString(), lines: calc.items.map(({ receiptLineId, netMinor }) => ({ receiptLineId, netMinor })) };
+  });
 }
 
 const decimal = (scaled: bigint) => {

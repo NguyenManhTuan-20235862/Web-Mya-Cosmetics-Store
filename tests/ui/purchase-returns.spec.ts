@@ -17,6 +17,7 @@ async function mock(page: Page) {
   await page.route('**/api/v1/session', route => route.fulfill({ json: {enabledModules:['goods','stocktake'], id: 'admin', role: 'ADMIN', displayName: 'Kiểm thử', permissions: [] } }));
   await page.route('**/api/v1/purchase-return-sources?*', route => route.fulfill({ json: { items: [source], total: 1, page: 1, pageSize: 20 } }));
   await page.route('**/api/v1/purchase-return-sources/' + sourceId, route => route.fulfill({ json: source }));
+  await page.route('**/api/v1/purchase-return-sources/' + sourceId + '/preview', route => route.fulfill({ status: 503, json: { detail: 'Fixture không định giá' } }));
   await page.route('**/api/v1/purchase-return-list-columns', route => route.fulfill({ json: { columns: ['code','supplier','status'] } }));
   await page.route('**/api/v1/purchase-returns?*', route => route.fulfill({ json: { items: [summary], total: 1, page: 1, pageSize: 20, completedTotalMinor: '0' } }));
   await page.route('**/api/v1/purchase-returns', route => {
@@ -200,4 +201,47 @@ test('RET-AC06 preserves all six search fields when submitting during quick sear
   await expect(page).toHaveURL(matches);
   await page.getByRole('button',{name:'Tìm nâng cao',exact:true}).click();
   for(const [name,value] of Object.entries(fields)) await expect(page.locator('input[name="'+name+'"]')).toHaveValue(value);
+});
+
+test('169.6 RET-AC15 quotes server line and total before saving; hides stale values at 390/768/1440', async ({page})=>{
+  const writes=await mock(page);
+  const quoted=page.getByLabel('Tổng thành tiền dự kiến',{exact:true});
+  const amounts=page.locator('td[data-label="Thành tiền"]');
+  let hold=false, release:()=>void=()=>{}, failOnce=false;
+  const calls:number[]=[];
+  await page.route('**/api/v1/purchase-return-sources/'+sourceId+'/preview',async route=>{
+    const body=route.request().postDataJSON() as {lines:{receiptLineId:string;quantity:number}[]};
+    expect(body.lines).toHaveLength(1);expect(body.lines[0]!.receiptLineId).toBe(lineId);
+    const quantity=body.lines[0]!.quantity;calls.push(quantity);
+    if(hold){hold=false;await new Promise<void>(resolve=>{release=resolve;});}
+    if(failOnce){failOnce=false;await route.fulfill({status:503,json:{detail:'Không tải được giá thử'}});return;}
+    // Deliberately use the exact server fixture values, not a browser unit-price calculation.
+    const netMinor=quantity===1?'33333':'66667';
+    await route.fulfill({json:{totalMinor:netMinor,lines:[{receiptLineId:lineId,netMinor}]}});
+  });
+  await page.goto(home+'/new?receipt='+sourceId);
+  await page.getByRole('button',{name:/H-456.*Hàng đang trả/}).click();
+  await expect(quoted).toHaveText('33.333 ₫');await expect(amounts).toHaveText('33.333 ₫');
+  const qty=page.getByRole('spinbutton',{name:'Số lượng trả H-456'});
+  hold=true;
+  const requested=page.waitForRequest(r=>r.url().endsWith('/preview'));
+  await qty.fill('2');await requested;
+  await expect(quoted).toHaveText('—');await expect(amounts).toHaveText('—');
+  await expect(page.getByText('Đang tính thành tiền dự kiến…')).toBeVisible();
+  await expect.poll(()=>calls.at(-1)).toBe(2);
+  release();
+  await expect(quoted).toHaveText('66.667 ₫');await expect(amounts).toHaveText('66.667 ₫');
+  for(const width of [390,768,1440]){
+    await page.setViewportSize({width,height:900});
+    await expect(quoted).toBeVisible();await expect(amounts).toBeVisible();
+    if(width===390)expect(await amounts.evaluate(el=>getComputedStyle(el,'::before').content)).toContain('Thành tiền');
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1)).toBe(true);
+  }
+  await qty.fill('3');await expect(quoted).toHaveText('—');await expect(amounts).toHaveText('—');
+  failOnce=true;
+  await qty.fill('1');await expect(page.getByText('Không tải được giá thử')).toBeVisible();
+  await expect(quoted).toHaveText('—');await expect(amounts).toHaveText('—');
+  await page.getByRole('button',{name:'Tính lại thành tiền'}).click();
+  await expect(quoted).toHaveText('33.333 ₫');
+  expect(writes).toEqual([]);
 });

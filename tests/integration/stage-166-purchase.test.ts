@@ -362,3 +362,54 @@ it('RET-AC15/30 stage 168.5: read-only original and net unit prices, scoped imag
   expect(await json('POST',returns+'/'+draft.id+'/preview',{expectedVersion:1})).toMatchObject({totalMinor:'133333',lines:[{receiptLineId:zLine!.id,netMinor:'33333'},{receiptLineId:aLine!.id,netMinor:'100000'}]});
   expect({a:await balance(a),z:await balance(z),debt:await debt(doc.id)}).toEqual(before);
 });
+
+it('169.6 RET-AC15 unsaved return quote preserves cumulative rounding and performs no writes',async()=>{
+  const p=await sku('STAGE169-QUOTE');
+  const doc=await create([{productId:p,quantity:3,unitPriceMinor:'33333.333333'}]);
+  await post(doc.id,'0');
+  const [line]=await sourceLines(doc.id);
+  const path='/purchase-return-sources/'+doc.id+'/preview';
+  const request={lines:[{receiptLineId:line!.id,quantity:1}]};
+  const actor=await account('STAFF',['purchase.view','purchase.view.others','purchase.return.view','purchase.return.create']);
+  const noScope=await account('STAFF',['purchase.view','purchase.return.view','purchase.return.create']);
+  const snapshot=async()=> (await sql<Record<string,string>>`select
+    (select count(*)::text from purchase_returns) as returns,
+    (select count(*)::text from purchase_return_lines) as lines,
+    (select count(*)::text from stock_movements) as movements,
+    (select count(*)::text from supplier_purchase_return_debt_entries) as debt,
+    (select count(*)::text from cashbook_cash_entries) as cash,
+    (select count(*)::text from audit_logs) as audit,
+    (select count(*)::text from documents) as documents,
+    (select count(*)::text from jobs) as jobs,
+    (select sum(on_hand)::text from stock_balances) as stock
+  `.execute(db)).rows[0];
+  const before=await snapshot();
+  const denied=await call('POST',path,request,staff);
+  expect(denied.statusCode).toBe(403);expect(denied.json()).not.toHaveProperty('totalMinor');expect(denied.json()).not.toHaveProperty('lines');
+  expect((await call('POST',path,request,noScope)).statusCode).toBe(404);
+  expect(await json('POST',path,request,200,actor)).toEqual({totalMinor:'33333',lines:[{receiptLineId:line!.id,netMinor:'33333'}]});
+  expect((await call('POST',path,{lines:[...request.lines,...request.lines]})).statusCode).toBe(422);
+  expect((await call('POST',path,{lines:[{receiptLineId:randomUUID(),quantity:1}]})).statusCode).toBe(422);
+  expect((await call('POST',path,{lines:[{receiptLineId:line!.id,quantity:0}]})).statusCode).toBe(422);
+  expect((await call('POST',path,{lines:[{receiptLineId:line!.id,quantity:4}]})).statusCode).toBe(409);
+  expect(await snapshot()).toEqual(before);
+  const amounts:string[]=[];
+  for(let i=0;i<3;i++){
+    const previous=await snapshot();
+    const result=await json('POST',path,request);
+    expect(result.lines).toEqual([{receiptLineId:line!.id,netMinor:result.totalMinor}]);
+    expect(await snapshot()).toEqual(previous);
+    const saved=await returnDraft(doc.id,line!.id,1);
+    const confirmed=await json('POST',returns+'/'+saved.id+'/preview',{expectedVersion:saved.version});
+    expect(confirmed.totalMinor).toBe(result.totalMinor);
+    const completed=await returnPost(saved.id);
+    expect(completed.totalMinor).toBe(result.totalMinor);
+    amounts.push(result.totalMinor);
+  }
+  expect(amounts).toEqual(['33333','33334','33333']);
+  expect(amounts.reduce((sum,n)=>sum+BigInt(n),0n)).toBe(100000n);
+  expect((await call('POST',path,request)).statusCode).toBe(409);
+  await db.deleteFrom('user_permissions').where('user_id','=',actor.id).where('permission_code','=','purchase.return.create').execute();
+  expect((await call('POST',path,request,actor)).statusCode).toBe(403);
+  expect(await balance(p)).toMatchObject({on_hand:0});
+});

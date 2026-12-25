@@ -9024,6 +9024,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/purchase-return-sources/{id}/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Xem trước thành tiền phiếu trả hàng nhập chưa lưu
+         * @description Chỉ đọc, cần purchase.view, purchase.return.view, purchase.return.create và quyền xem phiếu gốc. Dùng phân bổ dồn của máy chủ; không tạo phiếu, không ghi tồn, nợ. Chưa kiểm tồn để hoàn thành, không giữ chỗ hàng.
+         */
+        post: operations["previewUnsavedPurchaseReturn"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/purchase-return-sources/{id}": {
         parameters: {
             query?: never;
@@ -15619,6 +15639,22 @@ export interface components {
             /** Format: uuid */
             cashAccountId?: string;
         };
+        PurchaseReturnUnsavedPreviewInput: {
+            /** @description Mỗi ID dòng nhập chỉ được chọn một lần */
+            lines: {
+                /** Format: uuid */
+                receiptLineId: string;
+                quantity: number;
+            }[];
+        };
+        PurchaseReturnUnsavedPreview: {
+            totalMinor: string;
+            lines: {
+                /** Format: uuid */
+                receiptLineId: string;
+                netMinor: string;
+            }[];
+        };
         PurchaseReturnPreviewInput: {
             expectedVersion: number;
         };
@@ -20881,6 +20917,77 @@ export interface operations {
                 };
             };
             /** @description Dữ liệu không hợp lệ */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    previewUnsavedPurchaseReturn: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PurchaseReturnUnsavedPreviewInput"];
+            };
+        };
+        responses: {
+            /** @description Thành tiền từng dòng và tổng từ máy chủ */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PurchaseReturnUnsavedPreview"];
+                };
+            };
+            /** @description Cần đăng nhập */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Không đủ quyền xem giá khi lập phiếu trả */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Nguồn không tồn tại hoặc ngoài phạm vi */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Vượt lượng còn trả hoặc cần đối soát */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Dòng hoặc số lượng không hợp lệ */
             422: {
                 headers: {
                     [name: string]: unknown;

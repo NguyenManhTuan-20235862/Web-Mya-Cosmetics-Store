@@ -42,6 +42,8 @@ export type ReturnPerson = { id: string; name: string; active?: boolean };
 export type ReturnPage = Page<ReturnRow> & { completedTotalMinor?: string | null; people?: { creators: ReturnPerson[]; receivers?: ReturnPerson[] } };
 export type ReturnSaved = Pick<ReturnRow, 'id' | 'code' | 'status' | 'version'>;
 export type ReturnDraft = { lines: { receiptLineId: string; quantity: number; note?: string }[]; note?: string };
+export type ReturnQuote = { totalMinor: string; lines: { receiptLineId: string; netMinor: string }[] };
+export type ReturnQuoteLine = { receiptLineId: string; quantity: number };
 export type ReturnPreview = { id: string; version: number; totalMinor: string; debtDeltaMinor?: string; lines: { id: string; receiptLineId: string; quantityBase: number; netMinor: string }[] };
 export type ReturnColumn = 'code' | 'receiptCode' | 'completedAt' | 'createdAt' | 'supplier' | 'supplierCode' |
   'createdByName' | 'returnedByName' | 'note' | 'quantityTotal' | 'itemCount' | 'status' | 'totalMinor';
@@ -72,6 +74,11 @@ export const purchaseReturns = {
   async source(id: string, signal?: AbortSignal): Promise<SourceDetail> {
     return parseResult(await api.GET('/api/v1/purchase-return-sources/{id}', { params: { path: { id } }, signal: signal ?? null }),
       'Không mở được phiếu nhập gốc.');
+  },
+  async quote(id: string, lines: ReturnQuoteLine[], signal?: AbortSignal): Promise<ReturnQuote> {
+    return parseResult(await api.POST('/api/v1/purchase-return-sources/{id}/preview', {
+      params: { path: { id } }, body: { lines }, signal: signal ?? null,
+    }), 'Không tính được thành tiền dự kiến.');
   },
   async create(body: ReturnDraft & { requestId: string; receiptId: string }): Promise<ReturnSaved> {
     return parseResult(await api.POST('/api/v1/purchase-returns', { body }), 'Không lưu được nháp.');

@@ -1,4 +1,4 @@
-import { formatVndDecimal } from '../../shared/vnd-format.js';
+import { formatVnd, formatVndDecimal } from '../../shared/vnd-format.js';
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -209,6 +209,20 @@ function ReturnForm({ access, heading, source, original, copying }: {
   const disabled = save.isPending || !!retry;
   const byId = new Map(source.lines.map(line => [line.id, line]));
   const showPrices = access.admin || source.lines.some(line => line.originalUnitPriceMinor != null || line.unitPriceMinor != null);
+  const quoteLines = draft.lines.map(line => ({ receiptLineId: line.receiptLineId, quantity: Number(line.quantity) }));
+  const canQuote = showPrices && !disabled && quoteLines.length > 0 && quoteLines.every(line => {
+    const original = byId.get(line.receiptLineId);
+    return !!original && Number.isInteger(line.quantity) && line.quantity > 0 && line.quantity <= 1_000_000 &&
+      line.quantity <= sourceBalance(original);
+  });
+  const quote = useQuery({
+    queryKey: ['purchase-return-quote', access.accountId, source.id, quoteLines],
+    enabled: canQuote, gcTime: 0, staleTime: 0, retry: false,
+    queryFn: ({ signal }) => purchaseReturns.quote(source.id, quoteLines, signal),
+  });
+  // Never show the previous request's total while a changed or revalidated quantity is pending.
+  const quoted = canQuote && !quote.isFetching && !quote.isError ? quote.data : undefined;
+  const amounts = new Map(quoted?.lines.map(line => [line.receiptLineId, line.netMinor]) ?? []);
   const visibleLines = draft.lines.map((line, index) => ({ line, index }));
   if (lineSort !== 'original') {
     visibleLines.sort((a, b) => {
@@ -311,6 +325,7 @@ function ReturnForm({ access, heading, source, original, copying }: {
               <th scope="col">STT</th>{showImages && access.canViewProduct && <th scope="col">Ảnh</th>}<th scope="col">Mã hàng</th><th scope="col">Tên hàng</th><th scope="col">Đơn vị</th>
               {showPrices && <><th scope="col" className="numeric">Giá nhập trước giảm</th><th scope="col" className="numeric">Giá trả (đã giảm)</th></>}
               <th scope="col" className="numeric">Còn trả</th><th scope="col" className="numeric">Số lượng trả</th>
+              {showPrices && <th scope="col" className="numeric">Thành tiền</th>}
               <th scope="col"><span className="sr-only">Thao tác</span></th>
             </tr></thead>
             <tbody>{visibleLines.map(({ line, index }) => {
@@ -331,6 +346,7 @@ function ReturnForm({ access, heading, source, original, copying }: {
                 <td className="numeric" data-label="Số lượng trả"><input className="receipt-entry-quantity" type="number" min={1} step={1} value={line.quantity}
                   aria-label={'Số lượng trả ' + sku + (draft.lines.filter(item => byId.get(item.receiptLineId)?.sku === sku).length > 1 ? ' dòng ' + (index + 1) : '')}
                   onChange={event => edit(line, { quantity: event.target.value })} /></td>
+                {showPrices && <td className="numeric receipt-entry-amount" data-label="Thành tiền">{formatVnd(amounts.get(line.receiptLineId))}</td>}
                 <td className="receipt-entry-remove"><button type="button" aria-label={'Bỏ dòng ' + (index + 1)} title="Bỏ dòng" onClick={() => {
                   setDraft(current => ({ ...current, lines: current.lines.filter(item => item.receiptLineId !== line.receiptLineId) }));
                   searchInput.current?.focus();
@@ -352,6 +368,12 @@ function ReturnForm({ access, heading, source, original, copying }: {
             onChange={event => setDraft(current => ({ ...current, note: event.target.value }))} /></label>
         </div>
         <div className="receipt-entry-foot">
+          {showPrices && <>
+            <dl className="receipt-entry-money" data-total><div><dt>Tổng thành tiền dự kiến</dt><dd aria-label="Tổng thành tiền dự kiến">{formatVnd(quoted?.totalMinor)}</dd></div></dl>
+            {canQuote && quote.isFetching && <p role="status">Đang tính thành tiền dự kiến…</p>}
+            {canQuote && quote.error && <div><p role="status">{quote.error.message}</p>
+              <button type="button" className="button secondary" onClick={() => void quote.refetch()}>Tính lại thành tiền</button></div>}
+          </>}
           {stockWarning.length > 0 && <p role="status">Tồn hiện tại không đủ cho {stockWarning.join(', ')}. Có thể lưu tạm nhưng chưa thể hoàn thành.</p>}
           {localError && <p role="alert" className="status-error">{localError}</p>}
           {save.error && <p role="alert" className="status-error">{retry ? 'Chưa rõ đã lưu hay chưa. Kiểm tra lại cùng yêu cầu để không tạo trùng.' : save.error.message}</p>}
