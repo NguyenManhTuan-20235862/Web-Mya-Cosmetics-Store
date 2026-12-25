@@ -1,5 +1,7 @@
 # Chặng 150.5 — Ma trận AC/TC và trạng thái kiểm chứng
 
+> **Review 169 (26/12/2026):** 544 tiêu chí: 510 Đạt, 28 Hoãn, 6 Thiếu giao diện, 0 Kiểm tay, sau khi ghép [PR #97](https://github.com/NguyenManhTuan-20235862/Web-Mya-Cosmetics-Store/pull/97) (PRD-AC-19, PRD-AC-20, AC-PRICE-05). Còn thiếu: AC-PRICE-01 đến 04, 16, 17.
+
 > **169.8 (26/12/2026):** 544 tiêu chí: 507 Đạt, 28 Hoãn, 9 Thiếu giao diện, 0 Kiểm tay. Đóng AC-PRICE-20 và RET-AC15 bằng test 169.2/6, trial 13/14. Không tự nghiệm thu.
 
 > **169.0 (26/12/2026):** 544 tiêu chí: 505 Đạt, 28 Hoãn, 11 Thiếu giao diện, 0 Kiểm tay. Đóng PRD-AC-23/25 theo [PR #94](https://github.com/NguyenManhTuan-20235862/Web-Mya-Cosmetics-Store/pull/94); không tự nghiệm thu.

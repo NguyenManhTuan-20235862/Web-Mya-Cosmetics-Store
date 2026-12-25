@@ -76,3 +76,10 @@ Cả 5 nhóm đạt mốc p95 dưới 500 ms trong fixture này; không suy rộ
 ## Kiểm tra tổng hợp trước push
 
 Codegen khớp sau tích hợp, lint/typecheck 3 workspace, unit 150/150 và build đạt; cảnh báo chunk >500k còn như trước. Full integration trên PostgreSQL mới (`--hookTimeout 90000 --maxWorkers 2`): 101/102 file pass, 492 pass, 2 skip có điều kiện (token Keycloak thật cần ORIGIN_FIXTURE_ADMIN; branding cần browserRequired), exit 0. Lượt đầu dừng vì chạy cùng build/đo hiệu năng và hook setup quá tải; không dùng làm bằng chứng. Full UI lượt đầu 436 pass/3 fail do fixture booking còn route cũ không nhận query tháng; đã sửa matcher. Lượt thứ hai 438 pass/1 fail do assertion mới về tiền chờ 1000 nhưng UI định dạng 1.000; sửa đúng định dạng, vẫn assert giá trị payload 1000 và khách/giảm giá/note. Ca đó chạy riêng pass. **Lượt full UI cuối (`--workers=3`): 439/439 pass, exit 0, 7,1 phút**, không lọc test. Các fixture thật là dữ liệu tổng hợp, không UAT khách/máy in/staging hoặc Go. Người dùng review, sửa, merge.
+
+## Sau review PR #96
+
+- Ghép `main` có PR #97: ma trận hàng hóa 510 Đạt, 6 Thiếu giao diện, 28 Hoãn (các số 507/9 ở trên là trước khi ghép).
+- Giỏ vừa đổi bảng giá chặn hàng thiếu giá riêng; khi giỏ trống (bán xong hoặc bỏ hết dòng) trở lại quy tắc giá chung.
+- Sổ quỹ: phiếu đảo xếp vào Đã hủy cùng phiếu gốc, nhãn **Phiếu đảo**; không đổi bốn ô tổng.
+- Tìm mã phiếu không thấy thì nêu đang tìm trong quỹ, kỳ, trạng thái nào và có nút tìm trong tất cả phiếu.
