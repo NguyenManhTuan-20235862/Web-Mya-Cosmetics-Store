@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '@mya/api-client';
 import { useSearchParams } from 'react-router';
 import { Fragment, useEffect, useId, useRef, useState } from 'react';
+import { MoneyInput } from '../../app/MoneyInput.js';
 import { ListPagination } from '../../app/ListPagination.js';
 import { ListToolbarIcon } from '../../app/ListToolbarIcon.js';
 import { PurchaseSettingsLink } from '../purchase-settings/purchase-settings-link.js';
@@ -205,7 +206,7 @@ export function Suppliers({ accountId, canManage, canViewReceipts, canViewReturn
   function applyRanges() {
     if(Object.values(draftRanges).some(v=>v!==''&&!/^(0|-?[1-9][0-9]{0,17})$/u.test(v)) ||
       [[draftRanges.grossMinVnd,draftRanges.grossMaxVnd],[draftRanges.debtMinVnd,draftRanges.debtMaxVnd]].some(([a,b])=>a&&b&&BigInt(a)>BigInt(b))){
-      setRangeError('Nhập số nguyên có dấu, tối đa 18 chữ số; Từ không lớn hơn Tới.'); return;
+      setRangeError('Nhập số tiền hợp lệ; Từ không lớn hơn Tới.'); return;
     }
     setRangeError('');setRanges({...draftRanges});resetPage();
   }
@@ -305,8 +306,8 @@ export function Suppliers({ accountId, canManage, canViewReceipts, canViewReturn
           <form onSubmit={event=>{event.preventDefault();applyRanges();}}>
             {([['grossMinVnd','Tổng mua từ (₫)'],['grossMaxVnd','Tổng mua tới (₫)'],
               ['debtMinVnd','Nợ hiện tại từ (₫)'],['debtMaxVnd','Nợ hiện tại tới (₫)']] as const).map(([key,label])=>
-              <label className="field" key={key}>{label}<input maxLength={19} value={draftRanges[key]}
-                aria-invalid={Boolean(rangeError)} onChange={event=>{setRangeError('');setDraftRanges(old=>({...old,[key]:event.target.value.trim()}));}}/></label>)}
+              <label className="field" key={key}>{label}<MoneyInput signed={key.startsWith('debt')} value={draftRanges[key]}
+                aria-invalid={Boolean(rangeError)} onValueChange={value=>{setRangeError('');setDraftRanges(old=>({...old,[key]:value}));}}/></label>)}
             <p className="supplier-hint">Nợ âm: nhà cung cấp còn nợ lại shop.</p>
             {rangeError && <p role="alert" className="status-error">{rangeError}</p>}
             <button type="submit" className="button secondary">Áp dụng khoảng tiền</button>

@@ -405,6 +405,12 @@ test('SUP-AC04 applies identical signed ranges to list, finance and export at 39
     await page.setViewportSize({width,height:900});await page.goto('/purchase/suppliers');
     await expect(supplier(page,'Mỹ phẩm A')).toBeVisible();
     const filter=page.getByRole('button',{name:/^Bộ lọc/u});if(await filter.getAttribute('aria-expanded')==='false')await filter.click();
+    await page.getByLabel('Tổng mua từ (₫)').fill('1.000.000');
+    await expect(page.getByLabel('Tổng mua từ (₫)')).toHaveValue('1.000.000');
+    await page.getByLabel('Nợ hiện tại từ (₫)').pressSequentially('-1500000');
+    await expect(page.getByLabel('Nợ hiện tại từ (₫)')).toHaveValue('-1.500.000');
+    await page.getByRole('button',{name:'Áp dụng khoảng tiền'}).click();
+    await expect.poll(()=>Object.fromEntries(listQueries.at(-1)??[])).toEqual(expect.objectContaining({grossMinVnd:'1000000',debtMinVnd:'-1500000'}));
     await page.getByLabel('Tổng mua từ (₫)').fill('100');
     await page.getByLabel('Tổng mua tới (₫)').fill('99');
     await page.getByRole('button',{name:'Áp dụng khoảng tiền'}).click();

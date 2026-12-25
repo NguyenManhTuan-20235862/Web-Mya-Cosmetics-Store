@@ -52,3 +52,35 @@ for(const width of [390,768,1440])test('AC-BOOK-43: đổi khách trong sửa ph
   await expect(section).toHaveCount(0);
   expect(await page.locator('html').evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true);
 });
+
+test('AC-BOOK-43: máy chủ từ chối địa chỉ thì chọn lại được ngay, không phải mở lại phần sửa',async({page})=>{
+  const row={id,code:'DH167',status:'OPEN',version:2,canEdit:true,canChangeCustomer:true,customer:null,note:'',totalVnd:'10000',
+    lines:[{productId,sku:'M167',name:'Son mẫu',unit:'thỏi',quantity:1,unitPriceVnd:'10000',netVnd:'10000'}]};
+  const requests:Record<string,unknown>[]=[];
+  await page.route('**/api/v1/**',r=>r.fulfill({status:404,json:{detail:'Fixture không có dữ liệu khác'}}));
+  await page.route('**/api/v1/session',r=>r.fulfill({json:{id:'maker',displayName:'Staff',role:'STAFF',enabledModules:['goods','stocktake','sales'],cashbookWorkspace:true,
+    permissions:['product.view','product.saleprice.view','booking.view','booking.edit','customer.view','customer.sensitive.view']}}));
+  await page.route('**/api/v1/bookings',r=>r.fulfill({json:{items:[row],total:1,page:1,pageSize:20}}));
+  await page.route('**/api/v1/bookings/'+id,r=>{
+    requests.push(r.request().postDataJSON());
+    if(requests.length===1)return r.fulfill({status:409,json:{code:'BOOKING_ADDRESS_UNAVAILABLE',detail:'Địa chỉ nhận hàng không còn hợp lệ. Hãy chọn lại.'}});
+    return r.fulfill({json:{id,code:'DH167',status:'OPEN',version:3}});
+  });
+  await page.route('**/api/v1/customers/search',r=>r.fulfill({json:{items:[customer],total:1,page:1,pageSize:20}}));
+  await page.route('**/api/v1/customers/'+customerId+'/addresses',r=>r.fulfill({json:{items:[shipping],version:1}}));
+  await page.goto('/orders/bookings');
+  await page.getByRole('button',{name:'Sửa phiếu',exact:true}).click();
+  const section=page.getByRole('region',{name:'Đổi khách trên phiếu đặt'});
+  await section.getByRole('searchbox').fill('Khách mới');
+  await section.getByRole('button',{name:'Tìm khách'}).click();
+  await section.getByRole('button',{name:/^Chọn KH167/u}).click();
+  await section.getByLabel('Địa chỉ nhận hàng').selectOption(shipping.id);
+  await page.getByRole('button',{name:'Lưu thay đổi'}).click();
+  await expect(page.getByText('Hãy chọn lại.')).toBeVisible();
+  await section.getByLabel('Địa chỉ nhận hàng').selectOption('');
+  await page.getByRole('button',{name:'Lưu thay đổi'}).click();
+  await expect(page.getByText('Đã lưu DH167')).toBeVisible();
+  expect(requests[0]).toMatchObject({customerId,shippingAddressId:shipping.id});
+  expect(requests[1]).toMatchObject({customerId});
+  expect(requests[1]).not.toHaveProperty('shippingAddressId');
+});
