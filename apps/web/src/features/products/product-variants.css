@@ -1,7 +1,3 @@
-.dialog-content.product-variants-dialog {
-  width: min(calc(100% - 2 * var(--mya-space-4)), 63rem);
-}
-
 .product-discard-overlay { z-index: 12; }
 .dialog-content.product-discard-dialog { z-index: 13; }
 .product-discard-dialog .actions { margin-block-start: var(--mya-space-4); }
@@ -64,6 +60,8 @@
   gap: var(--mya-space-2);
 }
 
+.product-variants-fields + .product-variants-fields { margin-block-start: var(--mya-space-3); }
+
 .product-variant-attribute {
   display: grid;
   align-items: start;
@@ -75,16 +73,6 @@
   overflow-wrap: anywhere;
 }
 
-.product-variant-attribute textarea {
-  width: 100%;
-  padding: var(--mya-space-2) var(--mya-space-3);
-  border: var(--mya-border-width) solid var(--mya-color-control-border);
-  border-radius: var(--mya-radius-control);
-  background: var(--mya-color-surface);
-  font-weight: 400;
-  resize: vertical;
-}
-
 .product-variants-table {
   max-height: min(20rem, 52dvh);
   border: var(--mya-border-width) solid var(--mya-color-border);
@@ -92,7 +80,7 @@
 }
 
 .product-variants-table table {
-  min-width: 46rem;
+  min-width: 41rem;
 }
 
 .product-variants-table thead th {
@@ -104,25 +92,29 @@
 .product-variants-table tbody th {
   max-width: 13rem;
   background: var(--mya-color-surface);
+  color: inherit;
+  font-size: inherit;
+  text-align: start;
   overflow-wrap: anywhere;
   white-space: normal;
 }
 
+.product-variants-table thead th { text-align: start; }
+.product-variants-table thead .numeric { text-align: end; }
 .product-variants-table .field-cell {
   width: 15%;
   padding: var(--mya-space-2);
 }
+.product-variants-table .field-cell[data-label="Mã SKU"] { min-width: 11rem; }
 
 .product-variants-table .field > :is(input, select) {
   width: 100%;
 }
 
-.product-variant-include {
-  text-align: center;
-}
+.product-variants-table .product-variant-include { text-align: center; }
 
 @media (min-width: 48rem) {
-  .product-variants-dialog .product-copy-fields {
+  .dialog-table .product-copy-fields {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
@@ -133,4 +125,23 @@
   .product-variant-attribute > .button {
     margin-block-start: 1.5rem;
   }
+}
+
+/* Trên điện thoại mỗi biến thể là một thẻ, ô Lưu nằm cạnh tên. */
+@media (width < 48rem) {
+  .product-variants-table { max-height: none; }
+  .product-variants-table table, .product-variants-table tbody { display: block; min-width: 0; }
+  .product-variants-table thead { display: none; }
+  .product-variants-table tbody tr {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--mya-space-2) var(--mya-space-3);
+    padding: var(--mya-space-3); border-block-end: var(--mya-border-width) solid var(--mya-color-border);
+  }
+  .product-variants-table tbody tr:last-child { border-block-end: 0; }
+  .product-variants-table tbody tr > :is(th, td) { display: block; width: auto; max-width: none; padding: 0; border: 0; background: none; }
+  .product-variants-table tbody tr > .field-cell[data-label] { width: auto; min-width: 0; padding: 0; }
+  .product-variants-table tbody tr > :is([data-label="Mã SKU"], [data-label="Mã vạch"]) { grid-column: 1 / -1; }
+  .product-variants-table tbody th { align-self: center; font-size: 1rem; }
+  .product-variants-table tbody tr > .product-variant-include { order: -1; grid-column: 2; grid-row: 1; justify-self: end; display: grid; place-items: center; inline-size: var(--mya-size-action-prominent); block-size: var(--mya-size-action-prominent); }
+  .product-variants-table .product-variant-include input { inline-size: 1.25rem; block-size: 1.25rem; }
+  .product-variants-table td[data-label]::before { content: attr(data-label); display: block; color: var(--mya-color-text-muted); font-size: 0.75rem; line-height: 1.3333; }
 }

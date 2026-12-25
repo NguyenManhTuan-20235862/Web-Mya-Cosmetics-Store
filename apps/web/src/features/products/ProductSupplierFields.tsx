@@ -15,14 +15,14 @@ export function ProductSupplierFields({ selected, onChange }: {
       return data;
     },
   });
-  return <fieldset className="product-info-locations">
+  return <fieldset className="product-info-locations work-wide">
     <legend>Nhà cung cấp</legend>
     {selected.map(row => <div className="product-info-picker" key={row.id}>
       <span>{row.name}</span>
       <button type="button" className="button secondary" aria-label={'Bỏ nhà cung cấp ' + row.name}
         onClick={() => onChange(selected.filter(value => value.id !== row.id))}>Bỏ</button>
     </div>)}
-    <label className="field">Tìm nhà cung cấp<input type="search" maxLength={100} value={q}
+    <div className="product-info-suppliers"><label className="field">Tìm nhà cung cấp<input type="search" maxLength={100} value={q}
       onChange={event => setQ(event.target.value)} /></label>
     <label className="field">Thêm nhà cung cấp<select value="" disabled={!query.isSuccess || selected.length >= 100}
       onChange={event => {
@@ -32,7 +32,7 @@ export function ProductSupplierFields({ selected, onChange }: {
       <option value="">Chọn nhà cung cấp</option>
       {query.data?.filter(row => !selected.some(value => value.id === row.id)).map(row =>
         <option key={row.id} value={row.id}>{row.name}</option>)}
-    </select></label>
+    </select></label></div>
     {query.isPending && <p>Đang tải nhà cung cấp…</p>}
     {query.isError && <button type="button" className="button secondary" onClick={() => void query.refetch()}>Tải lại nhà cung cấp</button>}
     {query.data?.length === 0 && <p className="dialog-description">Không có nhà cung cấp phù hợp.</p>}

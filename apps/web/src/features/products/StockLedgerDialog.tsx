@@ -25,12 +25,12 @@ export function StockLedgerDialog({ forecastAvailable=false, canExport=false, ca
       </Dialog.Trigger>
       <Dialog.Portal>
         <Dialog.Overlay className="dialog-overlay" />
-        <Dialog.Content className="dialog-content">
+        <Dialog.Content className="dialog-content dialog-table">
           <Dialog.Title>Thẻ kho</Dialog.Title>
           <Dialog.Description className="dialog-description">SKU {sku}</Dialog.Description>
           {forecastAvailable && <ForecastPreview catalog={catalog} productId={productId} />}
           <LedgerEntries canExport={canExport} canPrint={canPrint} canSeeReceipts={canSeeReceipts} canSeeCost={canSeeCost} catalog={catalog} productId={productId} sku={sku} />
-          <Dialog.Close asChild><button type="button" className="button secondary">Đóng</button></Dialog.Close>
+          <div className="dialog-foot"><Dialog.Close asChild><button type="button" className="button secondary">Đóng</button></Dialog.Close></div>
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>
@@ -44,7 +44,7 @@ export function LedgerEntries({ canExport=false, canPrint, canSeeReceipts, canSe
   if (!ledger.data?.length) return <p>Chưa có biến động.</p>;
 
   return (
-    <div>
+    <div className="product-ledger">
       <p className="dialog-description">Tối đa 100 giao dịch mới nhất cho SKU này.</p>
       {canExport && !catalog.previewFacets && <StockLedgerExport key={productId} productId={productId} sku={sku} />}
       <div className="table-scroll" role="region" aria-label="Giao dịch thẻ kho có thể cuộn" tabIndex={0}>
@@ -70,7 +70,7 @@ export function LedgerEntries({ canExport=false, canPrint, canSeeReceipts, canSe
                   ? <Link className="text-link" to={'/inventory/stocktakes?draft=' + encodeURIComponent(row.stocktake.id)}>{row.stocktake.code}</Link>
                   : row.pos && canSeeCost ? <PosLedgerDialog source={row.pos} /> : '—'}</td>
               <td>{row.kind ? movementLabels[row.kind] : '—'}</td>
-              <td>{canSeeReceipts ? row.receipt?.supplier ?? row.purchaseReturn?.supplier ?? '—' : '—'}</td>
+              <td className="product-ledger-partner">{canSeeReceipts ? row.receipt?.supplier ?? row.purchaseReturn?.supplier ?? '—' : '—'}</td>
               <td className="numeric">{delta.format(row.delta)}</td>
               <td className="numeric">{quantity.format(row.before)}</td>
               <td className="numeric">{quantity.format(row.after)}</td>
@@ -100,7 +100,7 @@ function PosLedgerDialog({ source }: { source: NonNullable<StockMovement['pos']>
             <div><dt>Đơn giá đã lưu</dt><dd>{formatVnd(source.unitPriceVnd, '\u00a0₫')}</dd></div>
             <div><dt>{invoice ? 'Phiếu thu' : 'Phiếu chi'}</dt><dd>{source.voucherCode ?? 'Không phát sinh'}</dd></div>
           </dl>
-          <Dialog.Close asChild><button type="button" className="button secondary">Đóng</button></Dialog.Close>
+          <div className="dialog-foot"><Dialog.Close asChild><button type="button" className="button secondary">Đóng</button></Dialog.Close></div>
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>
@@ -113,11 +113,11 @@ function ReceiptDialog({ canPrint, receiptId, code }: { canPrint: boolean; recei
       <Dialog.Trigger asChild><button type="button" className="text-link">{code}</button></Dialog.Trigger>
       <Dialog.Portal>
         <Dialog.Overlay className="dialog-overlay" />
-        <Dialog.Content className="dialog-content">
+        <Dialog.Content className="dialog-content dialog-wide">
           <Dialog.Title>Chi tiết phiếu nhập</Dialog.Title>
           <Dialog.Description className="dialog-description">{code} · Thông tin phiếu đã hoàn thành, chỉ xem.</Dialog.Description>
           <ReceiptContent canPrint={canPrint} receiptId={receiptId} />
-          <Dialog.Close asChild><button type="button" className="button secondary">Đóng</button></Dialog.Close>
+          <div className="dialog-foot"><Dialog.Close asChild><button type="button" className="button secondary">Đóng</button></Dialog.Close></div>
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>

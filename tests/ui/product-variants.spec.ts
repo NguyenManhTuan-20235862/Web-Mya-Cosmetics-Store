@@ -97,14 +97,14 @@ test('retains row edits, exclusions and attribute values after regeneration and 
   });
 });
 
-test('keeps the variant table scrollable on narrow screens and returns focus to the launcher', async ({ page }) => {
+test('shows variants as cards on narrow screens and returns focus to the launcher', async ({ page }) => {
   await mockFlatProductCatalog(page, () => []);
   await page.setViewportSize({ width: 390, height: 844 });
   const dialog = await openVariantForm(page);
   const matrix = dialog.getByRole('region', { name: 'Bảng biến thể' });
   await expect(matrix).toBeVisible();
   const overflow = await matrix.evaluate(element => element.scrollWidth > element.clientWidth);
-  expect(overflow).toBe(true);
+  expect(overflow).toBe(false);
   const outsideDialog = await dialog.evaluate(element => element.scrollWidth > element.clientWidth);
   expect(outsideDialog).toBe(false);
   await matrix.focus();

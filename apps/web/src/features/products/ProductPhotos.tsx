@@ -109,7 +109,7 @@ export function ProductPhotoEditor({ original = [], onChange, onBusy, label = '�
           disabled={busy} onClick={() => remove(photo)}>Bỏ</button>
       </div>
     </li>)}</ol>}
-    <label className="field">Thêm ảnh<input type="file" accept="image/jpeg,image/png,image/webp" multiple
+    <label className="button secondary file-button">Thêm ảnh<input type="file" className="sr-only" accept="image/jpeg,image/png,image/webp" multiple
       disabled={busy || photos.length === maxImages} onChange={event => {
         const files = Array.from(event.currentTarget.files ?? []);
         event.currentTarget.value = '';

@@ -1,4 +1,7 @@
-.unit-setup, .unit-setup-entry { min-width: 0; border: 1px solid var(--mya-color-border); border-radius: var(--mya-radius-control); margin: var(--mya-space-2) 0; padding: var(--mya-space-3); }
-.unit-setup legend, .unit-setup-entry legend { font-weight: 600; }
+.unit-setup, .unit-setup-entry { display: grid; justify-items: start; gap: var(--mya-space-2); min-width: 0; border: 1px solid var(--mya-color-border); border-radius: var(--mya-radius-control); margin: 0; padding: var(--mya-space-3); }
+.unit-setup-entry, .unit-setup :is(.field, .unit-setup-fields) { inline-size: 100%; }
+.unit-setup legend, .unit-setup-entry legend { padding-inline: var(--mya-space-1); font-weight: 600; }
 .unit-setup-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(10rem, 100%), 1fr)); gap: var(--mya-space-2); }
-.unit-toggle { display: block; margin: var(--mya-space-2) 0; }
+.unit-toggle { display: flex; align-items: center; gap: var(--mya-space-2); min-block-size: 2rem; }
+.unit-summary { display: grid; gap: var(--mya-space-2); margin-block-start: var(--mya-space-3); }
+.unit-summary h3 { font-size: 0.875rem; font-weight: 600; }

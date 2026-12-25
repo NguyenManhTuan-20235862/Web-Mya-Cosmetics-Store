@@ -90,7 +90,7 @@ test('edits stock thresholds with defaults, validation, and retained errors', as
   await details.getByRole('button', { name: 'Sửa', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'Sửa hàng hóa' });
   await expect(dialog.getByLabel('Định mức tồn ít nhất')).toHaveValue('5');
-  await expect(dialog.getByLabel('Định mức tồn nhiều nhất')).toHaveValue('999999999');
+  await expect(dialog.getByLabel('Định mức tồn nhiều nhất')).toHaveValue('999.999.999');
   await dialog.getByLabel('Định mức tồn ít nhất').fill('12');
   await dialog.getByLabel('Định mức tồn nhiều nhất').fill('10');
   await dialog.getByRole('button', { name: 'Lưu thay đổi' }).click();

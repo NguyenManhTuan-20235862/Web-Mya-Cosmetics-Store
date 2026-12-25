@@ -131,10 +131,10 @@ function PriceBookDraft({ lists, units, original, draft, onDone }: {
     {[...pending].some(([key,row]) => row.expectedPriceVnd !== (baseline.get(key) ?? null) && !touched[key]) &&
       <p role="status">Giá đã lưu đã thay đổi. Xem lại và nhập lại giá muốn lưu hoặc để trống để giữ giá hiện tại.</p>}
     <p className="dialog-description">Để trống không xóa giá đã lưu. Xong chỉ giữ nháp; bấm Lưu hàng hóa mới ghi vào bảng.</p>
-    {error && <p role="alert" className="status-error">{error}</p>}
-    <div className="actions">
-      <button className="button" type="button" onClick={done}>Xong</button>
+    <div className="dialog-foot">
+      {error && <p role="alert" className="status-error">{error}</p>}
       <Dialog.Close asChild><button className="button secondary" type="button">Bỏ qua</button></Dialog.Close>
+      <button className="button" type="button" onClick={done}>Xong</button>
     </div>
   </div>;
 }

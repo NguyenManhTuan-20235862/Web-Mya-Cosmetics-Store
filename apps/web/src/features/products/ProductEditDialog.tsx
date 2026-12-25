@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { MoneyInput } from '../../app/MoneyInput.js';
-import { infoChanges, infoDraft, ProductInfoFields } from './ProductInfoFields.js';
+import { infoChanges, infoDraft, ProductInfoFields, ProductLocationFields, ProductWeightField } from './ProductInfoFields.js';
 import { ProductSupplierFields, supplierIds, type SupplierChoice } from './ProductSupplierFields.js';
 import { ExistingUnitSetup, type UnitDraft } from './UnitSetupEditor.js';
 import { PriceListPicker, type SpecialPrice } from './PriceListPicker.js';
@@ -192,6 +192,8 @@ export function ProductEditDialog({ product, save, notes, onRemoved, showInfo = 
     update.mutate(input);
   }
 
+  const changeInfo = (value: typeof info) => { setInfo(value); setValidationError(''); update.reset(); };
+  const formError = validationError || update.error?.message;
   return (
     <Dialog.Root open={open} onOpenChange={changeOpen}>
       <Dialog.Trigger asChild><button ref={trigger} type="button" className="button">
@@ -199,7 +201,7 @@ export function ProductEditDialog({ product, save, notes, onRemoved, showInfo = 
       </button></Dialog.Trigger>
       <Dialog.Portal>
         <Dialog.Overlay className="dialog-overlay" />
-        <Dialog.Content className="dialog-content">
+        <Dialog.Content className="dialog-content dialog-wide">
           <Dialog.Title>Sửa hàng hóa</Dialog.Title>
           <Dialog.Description className={notes ? 'dialog-description' : 'sr-only'}>
             {notes ? 'Mô tả, ghi chú' : 'Cập nhật thông tin hàng hóa.'}
@@ -209,15 +211,15 @@ export function ProductEditDialog({ product, save, notes, onRemoved, showInfo = 
               saving: saveNotes.isPending, saveError: saveNotes.error, onSave: saveNotes.mutate,
             }} />
           ) : <form onSubmit={event => { event.preventDefault(); submit(); }} aria-busy={update.isPending} noValidate>
-            <fieldset className="form-fields dialog-form" disabled={update.isPending || photoBusy}>
+            <fieldset className="form-fields dialog-form product-form" disabled={update.isPending || photoBusy}>
               <label className="field">Mã SKU<input maxLength={64} value={sku} onChange={event => {
                 setSku(event.target.value); setValidationError(''); update.reset();
               }} /></label>
-              <label className="field">Tên hàng<input maxLength={200} value={name} onChange={event => {
-                setName(event.target.value); setValidationError(''); update.reset();
-              }} /></label>
               <label className="field">Mã vạch<input maxLength={64} value={barcode} onChange={event => {
                 setBarcode(event.target.value); setValidationError(''); update.reset();
+              }} /></label>
+              <label className="field work-wide">Tên hàng<input maxLength={200} value={name} onChange={event => {
+                setName(event.target.value); setValidationError(''); update.reset();
               }} /></label>
               {originalAttributes.length > 0 && <>
                 <p className="dialog-description">Thuộc tính chỉ áp dụng cho SKU đang sửa.</p>
@@ -231,28 +233,30 @@ export function ProductEditDialog({ product, save, notes, onRemoved, showInfo = 
                   </label>
                 ))}
               </>}
-              {showInfo && <ProductInfoFields draft={info} onChange={value => { setInfo(value); setValidationError(''); update.reset(); }} />}
+              {showInfo && <ProductInfoFields draft={info} onChange={changeInfo} />}
+              {canEditPrice && <label className="field">Giá bán (₫)<MoneyInput maxDigits={12} value={salePrice} onValueChange={value => {
+                setSalePrice(value); setValidationError(''); update.reset();
+              }} /></label>}
+              {showInfo && <ProductWeightField draft={info} onChange={changeInfo} />}
+              <label className="field">Định mức tồn ít nhất<MoneyInput aria-label="Định mức tồn ít nhất" maxDigits={10} value={minStock} onValueChange={value => {
+                setMinStock(value); setValidationError(''); update.reset();
+              }} /></label>
+              <label className="field">Định mức tồn nhiều nhất<MoneyInput aria-label="Định mức tồn nhiều nhất" maxDigits={10} value={maxStock} onValueChange={value => {
+                setMaxStock(value); setValidationError(''); update.reset();
+              }} /></label>
+              {showInfo && <ProductLocationFields draft={info} onChange={changeInfo} wide />}
+              {showInfo && canSeeSuppliers && <ProductSupplierFields selected={suppliers} onChange={setSuppliers} />}
               {showInfo && <ExistingUnitSetup productId={product.id} baseUnitId={product.baseUnit?.id ?? ''}
                 basePrice={salePrice} canEditPrice={canEditPrice} canSeePrice={canSeeSalePrice} onChange={setUnitDraft} />}
               {showInfo && canSeeSalePrice && canEditPrice && <PriceListPicker productId={product.id}
                 baseUnitId={product.baseUnit?.id ?? ''} unitSetup={unitDraft.setup} draft={priceDraft} onChange={setPriceDraft} />}
               {showInfo && <ExistingProductPhotos productId={product.id} onChange={setImageIds} onBusy={setPhotoBusy} />}
-              {showInfo && canSeeSuppliers && <ProductSupplierFields selected={suppliers} onChange={setSuppliers} />}
-              {canEditPrice && <label className="field">Giá bán (₫)<MoneyInput maxDigits={12} value={salePrice} onValueChange={value => {
-                setSalePrice(value); setValidationError(''); update.reset();
-              }} /></label>}
-              <label className="field">Định mức tồn ít nhất<input aria-label="Định mức tồn ít nhất" inputMode="numeric" value={minStock} onChange={event => {
-                setMinStock(event.target.value); setValidationError(''); update.reset();
-              }} /></label>
-              <label className="field">Định mức tồn nhiều nhất<input aria-label="Định mức tồn nhiều nhất" inputMode="numeric" value={maxStock} onChange={event => {
-                setMaxStock(event.target.value); setValidationError(''); update.reset();
-              }} /></label>
-              <div className="actions">
-                <button type="submit" className="button" disabled={!dirty || photoBusy || Boolean(unitDraft.error)}>{update.isPending ? 'Đang lưu…' : 'Lưu thay đổi'}</button>
+              <div className="dialog-foot">
+                {formError && <p className="status-error" role="alert">{formError}</p>}
                 <Dialog.Close asChild><button type="button" className="button secondary">Hủy</button></Dialog.Close>
+                <button type="submit" className="button" disabled={!dirty || photoBusy || Boolean(unitDraft.error)}>{update.isPending ? 'Đang lưu…' : 'Lưu thay đổi'}</button>
               </div>
             </fieldset>
-            {(validationError || update.error) && <p className="status-error" role="alert">{validationError || update.error?.message}</p>}
           </form>}
         </Dialog.Content>
       </Dialog.Portal>

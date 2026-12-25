@@ -52,12 +52,12 @@ function ProductNotesForm({ baseline, saving, saveError, onSave }: EditProps & {
           <textarea id={formId + key} maxLength={4000} rows={3} value={draft[key]}
             onChange={event => setDraft({ ...draft, [key]: event.target.value })} />
         </div>)}
-        <div className="actions">
-          <button type="submit" className="button" disabled={!dirty}>{saving ? 'Đang lưu…' : 'Lưu ghi chú'}</button>
+        <div className="dialog-foot">
+          {saveError && <p className="status-error" role="alert">{saveError.message}</p>}
           <Dialog.Close asChild><button type="button" className="button secondary">Hủy</button></Dialog.Close>
+          <button type="submit" className="button" disabled={!dirty}>{saving ? 'Đang lưu…' : 'Lưu ghi chú'}</button>
         </div>
       </fieldset>
-      {saveError && <p className="status-error" role="alert">{saveError.message}</p>}
     </form>
   );
 }

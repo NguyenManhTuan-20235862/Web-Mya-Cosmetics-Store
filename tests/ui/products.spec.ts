@@ -223,7 +223,7 @@ test('keeps product form values after an API error and refreshes the list after 
   const minStock = dialog.getByLabel('Định mức tồn ít nhất', { exact: true });
   const maxStock = dialog.getByLabel('Định mức tồn nhiều nhất', { exact: true });
   await expect(minStock).toHaveValue('5');
-  await expect(maxStock).toHaveValue('999999999');
+  await expect(maxStock).toHaveValue('999.999.999');
   await minStock.fill('2');
   await maxStock.fill('20');
   await dialog.getByRole('button', { name: 'Lưu hàng hóa' }).click();
