@@ -1,3 +1,4 @@
+import { administrativeAreasQuery, listAdministrativeAreas } from '../../modules/administrative-areas/catalog.js';
 import { hasFinanceFilters, supplierMoneyFilterKeys } from '../../modules/parties/supplier-directory-filter.js';
 import {supplierVoidInput,voidSupplierOperation} from '../../modules/cashbook/supplier-debt-reversal.js';
 import { listSupplierDebt, postSupplierDebt, supplierDebtInput, supplierDebtQuery, supplierFinance, supplierFinanceQuery } from '../../modules/parties/supplier-debt.js';
@@ -36,7 +37,7 @@ export class SuppliersController {
     const actor = await this.auth.require(req, 'supplier.view', 'purchase.return.view', 'purchase.view');
     const supplierId = parse(z.uuid(), id);
     const page = parse(purchaseReturnHistoryQuery, query);
-    return listPurchaseReturns(this.db, actor, { ...page, status: 'RETURNED' }, supplierId);
+    return listPurchaseReturns(this.db, actor, { ...page, status: ['RETURNED'] }, supplierId);
   }
 
 
@@ -103,16 +104,22 @@ export class SuppliersController {
   }
 
 
+  @Get('api/v1/supplier-administrative-areas')
+  async supplierAreas(@Req() req: FastifyRequest, @Query() query: unknown) {
+    requireAdmin(await this.auth.require(req, 'supplier.view'));
+    return listAdministrativeAreas(parse(administrativeAreasQuery, query).provinceCode);
+  }
+
   @Get('api/v1/supplier-list-columns') async supplierColumns(@Req() req: FastifyRequest) {
     const actor = await this.auth.require(req, 'supplier.view');
-    return getSupplierListColumns(this.db, actor.id, actor.role === 'ADMIN');
+    return getSupplierListColumns(this.db, actor.id, actor.role === 'ADMIN', actor.role === 'ADMIN' && this.localBookingPos);
   }
 
 
   @Put('api/v1/supplier-list-columns') async setSupplierColumns(@Req() req: FastifyRequest, @Body() body: unknown) {
     this.auth.checkOrigin(req);
     const actor = await this.auth.require(req, 'supplier.view');
-    return saveSupplierListColumns(this.db, actor.id, actor.role === 'ADMIN', parse(supplierColumnsInput, body));
+    return saveSupplierListColumns(this.db, actor.id, actor.role === 'ADMIN', parse(supplierColumnsInput, body), actor.role === 'ADMIN' && this.localBookingPos);
   }
 
 
@@ -124,7 +131,7 @@ export class SuppliersController {
     const input = parse(supplierExportInput, body);
     if(input.filters && hasFinanceFilters(input.filters) && !this.localBookingPos)
       throw new Problem(403,'FORBIDDEN','Không có quyền lọc số tiền nhà cung cấp');
-    const file = await exportSuppliers(this.db, actor.id, input);
+    const file = await exportSuppliers(this.db, actor.id, input, this.localBookingPos);
     return reply.type(file.type).header('content-disposition', 'attachment; filename="' + file.name + '"').send(file.body);
   }
 

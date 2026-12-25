@@ -1,3 +1,6 @@
+import { stocktakeHref } from './stocktake-navigation.js';
+import { periodRange, reportPeriods, type ReportPeriod } from '../reports/report-periods.js';
+import { CheckList } from '../../app/CheckList.js';
 import { formatVnd } from '../../shared/vnd-format.js';
 import { Fragment, useEffect, useId, useState, type ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -23,7 +26,7 @@ const validStatus = (value: string): value is keyof typeof stocktakeStatus => Ob
 type Filters = NonNullable<paths['/api/v1/stocktakes']['get']['parameters']['query']>;
 const sizes = [10, 20, 50, 100] as const;
 
-function categoryNames(rows: { id: string; name: string; parentId?: string | null }[]) {
+export function categoryNames(rows: { id: string; name: string; parentId?: string | null }[]) {
   const byParent = new Map<string | null, typeof rows>();
   const ids = new Set(rows.map(row => row.id));
   for (const row of rows) {
@@ -61,19 +64,23 @@ export function StocktakeDirectory({ accountId, canCreate, canExport, canManageG
   const [filtersOpen, setFiltersOpen] = useState(() => window.matchMedia('(width >= 75rem)').matches);
   const uid = useId();
   const [columns, setColumns] = useState<StocktakeColumn[]>(defaultStocktakeColumns);
-  const [selection, setSelection] = useState<string[]>([]);
+
   const target = read('draft');
   const page = Math.max(1, Math.min(10000, Number.parseInt(read('page'), 10) || 1));
   const size = sizes.find(value => value === Number(read('pageSize'))) ?? 20;
-  const status = read('status');
+  const status = [...new Set(params.getAll('status').filter(validStatus))].slice(0, 100);
   const product = read('product');
   const isDate = (value: string) => /^\d{4}-\d{2}-\d{2}$/.test(value);
   const isId = (value: string) => /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(value);
-  const filters = { ...(q ? { q: q.slice(0, 100) } : {}), ...(validStatus(status) ? { status } : {}),
+  const creatorId = [...new Set(params.getAll('creatorId').filter(isId))].slice(0, 100);
+  const filters = { ...(q ? { q: q.slice(0, 100) } : {}), ...(status.length ? { status } : {}),
     ...(isDate(read('from')) ? { from: read('from') } : {}), ...(isDate(read('to')) ? { to: read('to') } : {}),
-    ...(isId(read('creatorId')) ? { creatorId: read('creatorId') } : {}),
+    ...(creatorId.length ? { creatorId } : {}),
     ...(isId(read('categoryId')) ? { categoryId: read('categoryId') } : {}),
-    ...(product ? { product: product.slice(0, 100) } : {}) } satisfies Filters;
+    ...(product ? { product: product.slice(0, 100) } : {}), ...(read('starred') === '1' ? { starred: '1' as const } : {}) } satisfies Filters;
+  const selectionScope=JSON.stringify([accountId,filters]);
+  const [selection,setSelection]=useState<{scope:string;ids:string[]}>({scope:selectionScope,ids:[]});
+  const selected=selection.scope===selectionScope?selection.ids:[];
   const query = useQuery({
     queryKey: ['stocktakes', accountId, filters, page, size],
     queryFn: async ({ signal }) => {
@@ -100,22 +107,38 @@ export function StocktakeDirectory({ accountId, canCreate, canExport, canManageG
       const next = new Set(favorites.data?.ids ?? []);
       if (data.starred) next.add(data.id); else next.delete(data.id);
       cache.setQueryData(favoritesKey, { ids: [...next] });
+      if(filters.starred && !data.starred) {
+        setSelection(previous=>({scope:selectionScope,ids:previous.scope===selectionScope?previous.ids.filter(id=>id!==data.id):[]}));
+        if(target===data.id)setParams(previous=>{const next=new URLSearchParams(previous);next.delete('draft');return next;},{replace:true});
+      }
+      void cache.invalidateQueries({queryKey:['stocktakes',accountId]});
     },
   });
   const rows = query.data?.items ?? [];
   const visible = new Set(rows.map(row => row.id));
-  const selected = selection.filter(id => visible.has(id));
-  const all = rows.length > 0 && selected.length === rows.length;
+  const all=rows.length>0&&rows.every(row=>selected.includes(row.id));
+  const some=rows.some(row=>selected.includes(row.id));
+  function select(ids:string[],checked:boolean){
+    setSelection(previous=>{
+      const next=new Set(previous.scope===selectionScope?previous.ids:[]);
+      for(const id of ids){if(!checked)next.delete(id);else if(next.size<5000)next.add(id);}
+      return {scope:selectionScope,ids:[...next]};
+    });
+  }
   const allowedColumns = columns.filter(column => canExport || !stocktakeValueColumns.has(column));
-  const fixedColumns = allowedColumns.includes('code') ? allowedColumns : (['code', ...allowedColumns] as StocktakeColumn[]);
-  function update(changes: Record<string, string>, paging = false) {
+  const fixedColumns = allowedColumns.length ? allowedColumns : defaultStocktakeColumns;
+  const toggleColumn=fixedColumns.includes('code')?'code':fixedColumns[0];
+  function update(changes: Record<string, string | string[]>, paging = false) {
     const next = new URLSearchParams(params);
     for (const [key, value] of Object.entries(changes)) {
-      if (value) next.set(key, value); else next.delete(key);
+      next.delete(key);
+      if (Array.isArray(value)) {
+        for (const item of value) next.append(key, item);
+      } else if (value) next.set(key, value);
     }
     if (!paging) next.delete('page');
     next.delete('draft');
-    setSelection([]);
+    if (!paging) setSelection({scope:'',ids:[]});
     setParams(next);
   }
   const quickText = quick.from === q ? quick.value : q;
@@ -123,7 +146,7 @@ export function StocktakeDirectory({ accountId, canCreate, canExport, canManageG
     const text = quickText.trim();
     if (text === q) return;
     const timer = window.setTimeout(() => {
-      setSelection([]);
+      setSelection({scope:'',ids:[]});
       setParams(previous => {
         const next = new URLSearchParams(previous);
         if (text) next.set('q', text); else next.delete('q');
@@ -140,9 +163,14 @@ export function StocktakeDirectory({ accountId, canCreate, canExport, canManageG
   }
 
   const filtered = Object.keys(filters).length > 0;
-  const panelFilters = [read('status'), read('from') || read('to'), read('creatorId'), read('categoryId')].filter(Boolean).length;
+  const panelFilters = [status.length, read('from') || read('to'), creatorId.length, read('categoryId'),filters.starred].filter(Boolean).length;
   const total = query.data?.total ?? 0;
   const pages = Math.min(10000, Math.max(1, Math.ceil(total / size)));
+  useEffect(()=>{
+    if(!query.isSuccess||page<=pages)return;
+    setParams(previous=>{const next=new URLSearchParams(previous);next.set('page',String(pages));next.delete('draft');return next;},{replace:true});
+  },[query.isSuccess,page,pages,setParams]);
+  const period=Object.hasOwn(reportPeriods,read('period'))?read('period') as ReportPeriod:'custom';
   return <div className="work-page stocktake-directory">
     <header className="work-bar">
       <h1>Kiểm kho</h1>
@@ -154,36 +182,36 @@ export function StocktakeDirectory({ accountId, canCreate, canExport, canManageG
         {canExport && <StocktakeExport filters={filters} selected={selected} />}
         <StocktakeColumnControl accountId={accountId} onColumns={setColumns} canViewValue={canExport} />
         {canManageGoods && <GoodsSettingsLink />}
-        {canCreate && <Link className="button" to="?new=1"><ListToolbarIcon name="plus" /> Tạo phiếu kiểm kho</Link>}
+        {canCreate && <Link className="button" to={stocktakeHref(params,{new:'1'})}><ListToolbarIcon name="plus" /> Tạo phiếu kiểm kho</Link>}
       </div>
     </header>
     {target && !visible.has(target) && (!query.isPending || query.isError) && <div className="work-external">{detail(target)}</div>}
     <div className="work-body">
       <aside className="work-filter" id={uid + '-filters'} hidden={!filtersOpen} aria-label="Bộ lọc kiểm kho">
-        <label className="field">Trạng thái<select value={status} onChange={e => update({ status: e.target.value })}>
-          <option value="">Tất cả trạng thái</option>
-          {Object.entries(stocktakeStatus).map(([value, label]) => <option value={value} key={value}>{label}</option>)}
-        </select></label>
+        <CheckList label="Trạng thái" options={Object.entries(stocktakeStatus).map(([id, label]) => ({ id, label }))} value={status} onChange={value => update({ status: value })} />
         <div className="work-filter-group">
-          <label className="field">Ngày tạo từ<input type="date" value={read('from')} max={read('to') || undefined} onChange={e => update({ from: e.target.value })} /></label>
-          <label className="field">Ngày tạo đến<input type="date" value={read('to')} min={read('from') || undefined} onChange={e => update({ to: e.target.value })} /></label>
+          <label className="field">Kỳ nhanh<select aria-label="Kỳ nhanh" value={period} onChange={event=>{
+            const value=event.target.value as ReportPeriod;
+            update(value==='custom'?{period:value}:{period:value,...periodRange(value)});
+          }}>{Object.entries(reportPeriods).map(([id,label])=><option key={id} value={id}>{label}</option>)}</select></label>
+          <label className="field">Ngày tạo từ<input type="date" value={read('from')} max={read('to') || undefined} onChange={e => update({ from: e.target.value, period:'custom' })} /></label>
+          <label className="field">Ngày tạo đến<input type="date" value={read('to')} min={read('from') || undefined} onChange={e => update({ to: e.target.value, period:'custom' })} /></label>
         </div>
-        <label className="field">Người tạo<select value={read('creatorId')} onChange={e => update({ creatorId: e.target.value })}>
-          <option value="">Tất cả người tạo</option>
-          {query.data?.people.creators.map(person => <option key={person.id} value={person.id}>{person.name}</option>)}
-        </select></label>
+        <CheckList label="Người tạo" options={(query.data?.people.creators ?? []).map(person => ({ id: person.id, label: person.name + (person.active === false ? ' (Ngừng hoạt động)' : '') }))} value={creatorId} onChange={value => update({ creatorId: value })} />
         <label className="field">Nhóm hàng<select value={read('categoryId')} onChange={e => update({ categoryId: e.target.value })}>
           <option value="">Tất cả nhóm hàng</option>
           {categoryNames(query.data?.categories ?? []).map(category => <option value={category.id} key={category.id}>{category.label}</option>)}
         </select></label>
+        <label className="work-choice"><input type="checkbox" checked={!!filters.starred}
+          onChange={e=>update({starred:e.target.checked?'1':''})} /> Chỉ phiếu đánh dấu</label>
         {filtered && <button className="button secondary" type="button" onClick={() => {
           setQuick({ from: '', value: '' });
-          update({ q: '', status: '', from: '', to: '', creatorId: '', categoryId: '', product: '' });
+          update({ q: '', status: '', from: '', to: '', creatorId: '', categoryId: '', product: '',starred:'',period:'' });
         }}>Xóa bộ lọc</button>}
       </aside>
       <section className="work-frame" aria-label="Danh sách phiếu kiểm kho">
         {selected.length > 0 && <div className="work-notice" data-tone="selected"><span role="status">Đã chọn {selected.length} phiếu</span>
-          <button type="button" className="button secondary" onClick={() => setSelection([])}>Bỏ chọn tất cả</button></div>}
+          <button type="button" className="button secondary" onClick={() => setSelection({scope:selectionScope,ids:[]})}>Bỏ chọn tất cả</button></div>}
         {product && <div className="work-notice"><span>Đang lọc phiếu có hàng: {product}</span>
           <button type="button" className="button secondary" onClick={() => update({ product: '' })}>Bỏ lọc hàng</button></div>}
         {mark.error && <p role="alert" className="work-notice" data-tone="error">{mark.error.message}</p>}
@@ -194,25 +222,29 @@ export function StocktakeDirectory({ accountId, canCreate, canExport, canManageG
           <div className="work-scroll" role="region" aria-label="Bảng phiếu kiểm kho" tabIndex={0}>
             <table className="work-table" data-cards=""><thead><tr>
               {canExport && <th scope="col" className="work-check"><input type="checkbox" aria-label="Chọn các phiếu trên trang" checked={all} disabled={!rows.length}
-                ref={node => { if (node) node.indeterminate = selected.length > 0 && !all; }}
-                onChange={e => setSelection(e.target.checked ? rows.map(row => row.id) : [])} /></th>}
-              <th scope="col" className="work-star"><span className="sr-only">Đánh dấu</span></th>
+                ref={node => { if (node) node.indeterminate = some && !all; }}
+                onChange={e=>select(rows.map(row=>row.id),e.target.checked)} /></th>}
+              <th scope="col" className="work-star"><button type="button" aria-label="Chỉ phiếu đánh dấu" aria-pressed={!!filters.starred} onClick={()=>update({starred:filters.starred?'':'1'})}>{filters.starred?'★':'☆'}</button></th>
               {fixedColumns.map(column => <th scope="col" key={column} className={columnClass(column)}>{stocktakeColumnLabels[column]}</th>)}
             </tr></thead><tbody>
               {rows.map(row => <Fragment key={row.id}>
                 <tr data-open={target === row.id || undefined}>
                   {canExport && <td className="work-check"><input type="checkbox" aria-label={'Chọn ' + row.code} checked={selected.includes(row.id)}
-                    onChange={e => setSelection(e.target.checked ? [...selected, row.id] : selected.filter(id => id !== row.id))} /></td>}
+                    onChange={e=>select([row.id],e.target.checked)} /></td>}
                   <td className="work-star"><button type="button" disabled={!favorites.data || mark.isPending}
                     aria-pressed={marks.has(row.id)} aria-label={(marks.has(row.id) ? 'Bỏ đánh dấu ' : 'Đánh dấu ') + row.code}
                     onClick={() => mark.mutate({ id: row.id, starred: !marks.has(row.id) })}>{marks.has(row.id) ? '★' : '☆'}</button></td>
-                  {fixedColumns.map(column => <td key={column} className={columnClass(column)} data-label={column === 'code' ? undefined : stocktakeColumnLabels[column]}>{column === 'code'
-                    ? <Link className="stocktake-code" to={link(row.id)} aria-expanded={target === row.id}>{row.code}</Link>
-                    : column === 'createdAt' ? <time dateTime={row.createdAt}>{stocktakeDate.format(new Date(row.createdAt))}</time>
-                    : column === 'status' ? <span className={'stocktake-status ' + row.status}>{stocktakeStatus[row.status]}</span>
-                    : column === 'finalizedAt' ? (row.finalizedAt ? <time dateTime={row.finalizedAt}>{stocktakeDate.format(new Date(row.finalizedAt))}</time> : '—')
-                    : stocktakeValueColumns.has(column) ? (typeof row[column] === 'string' ? formatStocktakeVnd(row[column]) : '—')
-                    : typeof row[column] === 'number' ? stocktakeNumber.format(row[column]) : row[column] ?? '—'}</td>)}
+                  {fixedColumns.map(column => {
+                    const value=column==='createdAt' ? <time dateTime={row.createdAt}>{stocktakeDate.format(new Date(row.createdAt))}</time>
+                      : column === 'status' ? <span className={'stocktake-status ' + row.status}>{stocktakeStatus[row.status]}</span>
+                      : column === 'finalizedAt' ? (row.finalizedAt ? <time dateTime={row.finalizedAt}>{stocktakeDate.format(new Date(row.finalizedAt))}</time> : '—')
+                      : stocktakeValueColumns.has(column) ? (typeof row[column] === 'string' ? formatStocktakeVnd(row[column]) : '—')
+                      : typeof row[column] === 'number' ? stocktakeNumber.format(row[column]) : row[column] ?? '—';
+                    return <td key={column} className={columnClass(column)} data-label={column === toggleColumn ? undefined : stocktakeColumnLabels[column]}>
+                      {column===toggleColumn ? <Link className="stocktake-code" to={link(row.id)} aria-expanded={target===row.id}
+                        {...(column==='code'?{}:{'aria-label':'Mở phiếu '+row.code})}>{value}</Link>:value}
+                    </td>;
+                  })}
                 </tr>
                 {target === row.id && <tr><td className="work-detail-cell" colSpan={fixedColumns.length + Number(canExport) + 1}>{detail(row.id)}</td></tr>}
               </Fragment>)}
@@ -223,7 +255,7 @@ export function StocktakeDirectory({ accountId, canCreate, canExport, canManageG
           </div>
           <ListPagination label="Phân trang phiếu kiểm kho" itemLabel="phiếu" page={Math.min(page, pages)} pageCount={pages}
             pageSize={size} pageSizes={sizes} total={total}
-            onPage={next => update({ page: String(next) }, true)} onPageSize={next => update({ pageSize: String(next) })} />
+            onPage={next => update({ page: String(next) }, true)} onPageSize={next => update({ pageSize: String(next),page:'1' },true)} />
         </>}
       </section>
     </div>

@@ -102,6 +102,26 @@ it('filters by posted date in Vietnamese local time, accents, SKU snapshot, note
   expect((await get(endpoint + '?from=2026-12-18&to=2026-12-17', admin)).statusCode).toBe(422);
 });
 
+it('168.1 combines receipt status and creator lists, keeps totals/export and staff scope', async () => {
+  const filters = { status: ['DRAFT','COMPLETED'], creatorId: [admin.id,staff.id] };
+  const query = '?' + new URLSearchParams(filters.status.map(value=>['status',value]).concat(filters.creatorId.map(value=>['creatorId',value])));
+  const result = await get(endpoint+query, admin);
+  expect(result.statusCode,result.body).toBe(200);
+  expect(result.json()).toMatchObject({total:3,completedTotalMinor:'6100'});
+  expect(result.json().items.map((row:{id:string})=>row.id).sort()).toEqual([posted,other,draft].sort());
+  expect((await get(endpoint+query,staff)).json()).toMatchObject({total:2,completedTotalMinor:null});
+  expect((await get(endpoint+query+'&receiverId='+staff.id+'&receiverId='+admin.id,admin)).json()).toMatchObject({total:1,completedTotalMinor:'2100',items:[{id:posted}]});
+  await db.updateTable('users').set({active:false}).where('id','=',staff.id).execute();
+  expect((await get(endpoint,admin)).json().people.creators).toContainEqual({id:staff.id,name:'Nhân viên',active:false});
+  await db.updateTable('users').set({active:true}).where('id','=',staff.id).execute();
+  const file=await app.inject({method:'POST',url:'/api/v1/purchase-receipts/export',headers:{cookie:admin.cookie,origin:'http://localhost:5173'},payload:{format:'csv',scope:'filtered',filters}});
+  expect(file.statusCode,file.body).toBe(200);
+  for(const code of ['Z44-A','Z44-B','Z44-D'])expect(file.body).toContain(code);
+  const empty=await app.inject({method:'POST',url:'/api/v1/purchase-receipts/export',headers:{cookie:admin.cookie,origin:'http://localhost:5173'},payload:{format:'csv',scope:'filtered',filters:{status:[],creatorId:[]}}});
+  expect(empty.statusCode,empty.body).toBe(200);
+  for(const code of ['Z44-A','Z44-B','Z44-D'])expect(empty.body).toContain(code);
+});
+
 it('scopes receipts/metadata and stars to the viewer and hides cost and out-of-scope records', async () => {
   expect((await get(endpoint, unauthorised)).statusCode).toBe(403);
   expect((await get(detail(other), staff)).statusCode).toBe(404);

@@ -9,7 +9,7 @@ import { ListToolbarIcon } from '../../app/ListToolbarIcon.js';
 import { PurchaseSettingsLink } from '../purchase-settings/purchase-settings-link.js';
 import { SupplierEditor, SupplierGroupEditor } from './SupplierEditor.js';
 import { supplierCode, supplierKeys, supplierResult, useSupplierGroups, type PageSize, type Supplier, type SupplierKeys } from './supplier-directory.js';
-import { allowedColumns, columnLabels, columnValue, defaultColumns, SupplierColumnsControl, SupplierExport, useSupplierColumns, type Column } from './SupplierListControls.js';
+import { allowedColumns, columnLabels, columnValue, defaultColumns, isMoneyColumn, SupplierColumnsControl, SupplierExport, useSupplierColumns, type Column } from './SupplierListControls.js';
 import { SupplierReceiptHistory } from './SupplierReceiptHistory.js';
 import './suppliers.css';
 
@@ -71,6 +71,8 @@ function SupplierDetails({ id, accountId, keys, canManage, canViewReceipts, canV
               <Line term="Điện thoại" value={row.phone} />
               <Line term="Email" value={row.email} />
               <Line term="Địa chỉ" value={row.address} />
+              <Line term="Khu vực" value={row.province} /><Line term="Phường/Xã" value={row.ward} />
+              <Line term="Người tạo" value={row.createdByName} />
               <Line term="Ghi chú" value={row.notes} />
             </>}
           </dl>
@@ -108,10 +110,10 @@ export function Suppliers({ accountId, canManage, canViewReceipts, canViewReturn
   const externalProfile = profile && /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/iu.test(profile) ? profile : undefined;
   const keys = supplierKeys(accountId, canManage);
   const groups = useSupplierGroups(keys);
-  const preference = useSupplierColumns(accountId, canManage);
-  const permitted = allowedColumns(canManage);
+  const preference = useSupplierColumns(accountId, canManage, debtEnabled);
+  const permitted = allowedColumns(canManage, debtEnabled);
   const configured = preference.data?.columns.filter(column => permitted.includes(column));
-  const visible = configured?.length ? configured : defaultColumns(canManage);
+  const visible = configured?.length ? configured : defaultColumns(canManage, debtEnabled);
   const detailColumn: Column = visible.includes('name') ? 'name' : visible[0]!;
   const baseId = useId();
   const addButton = useRef<HTMLButtonElement>(null);
@@ -172,12 +174,14 @@ export function Suppliers({ accountId, canManage, canViewReceipts, canViewReturn
   function closeEditor(reload: boolean) {
     const last = editor;
     setEditor(null);
-    if (reload && last?.record) void cache.invalidateQueries({ queryKey: keys.detail(last.record.id) });
-    requestAnimationFrame(() => {
+    // An edit button is disabled while its detail refetches. Restore the
+    // actual opener after the refresh, not just the profile's row trigger.
+    const refreshed = reload && last?.record ? cache.invalidateQueries({ queryKey: keys.detail(last.record.id) }) : Promise.resolve();
+    void refreshed.finally(() => requestAnimationFrame(() => {
       if (last?.opener?.isConnected && !(last.opener as HTMLButtonElement).disabled) last.opener.focus();
       else if (last?.record) document.getElementById(baseId + '-trigger-' + last.record.id)?.focus();
       else addButton.current?.focus();
-    });
+    }));
   }
   function saveComplete(supplier: Supplier) {
     cache.setQueryData(keys.detail(supplier.id), supplier);
@@ -197,7 +201,7 @@ export function Suppliers({ accountId, canManage, canViewReceipts, canViewReturn
   const items = list.isError || quickPending || badDates ? [] : list.data?.items ?? [];
   const total = list.data?.total ?? 0;
   const pages = Math.min(10_000, Math.max(1, Math.ceil(total / pageSize)));
-  const columns = visible.length + (canManage ? 1 : 0)+(debtEnabled?3:0);
+  const columns = visible.length + (canManage ? 1 : 0);
   const allMarked = items.length > 0 && items.every(row => marked.has(row.id));
   const markedOnPage = items.some(row => marked.has(row.id));
   const limit = 5000;
@@ -210,7 +214,8 @@ export function Suppliers({ accountId, canManage, canViewReceipts, canViewReturn
     }
     setRangeError('');setRanges({...draftRanges});resetPage();
   }
-  const moneyColumns = [['grossVnd', 'Tổng mua'], ['netVnd', 'Mua trừ trả hàng'], ['debtVnd', 'Nợ ghi nhận']] as const;
+  const value = (row: Supplier, column: Column) => isMoneyColumn(column)
+    ? (financeRows.has(row.id) ? debtMoney(financeRows.get(row.id)![column]) : '—') : columnValue(row, column);
 
   function markPage() {
     setMarked(previous => {
@@ -267,7 +272,7 @@ export function Suppliers({ accountId, canManage, canViewReceipts, canViewReturn
           onClick={() => void preference.refetch()}>Tải lại cấu hình cột</button>}
         {canManage && <SupplierExport ids={[...marked]} filters={filtered}
           disabled={!preference.isSuccess || list.isError || list.isPending || quickPending || badDates || (debtEnabled && (finance.isPending || finance.isError)) || (!marked.size && !total)} />}
-        {preference.isSuccess && <SupplierColumnsControl columns={visible} accountId={accountId} canManage={canManage} />}
+        {preference.isSuccess && <SupplierColumnsControl columns={visible} accountId={accountId} canManage={canManage} finance={debtEnabled} />}
         {canManage && <PurchaseSettingsLink />}
         {canManage && <button ref={addButton} className="button" type="button"
           onClick={event => { setAnnouncement(''); setEditor({ opener: event.currentTarget }); }}>
@@ -343,12 +348,14 @@ export function Suppliers({ accountId, canManage, canViewReceipts, canViewReturn
                       aria-label="Chọn tất cả dòng trên trang" checked={allMarked}
                       ref={node => { if (node) node.indeterminate = markedOnPage && !allMarked; }}
                       disabled={!items.length || (!allMarked && marked.size === limit)} onChange={markPage} /></th>}
-                    {visible.map(column => <th key={column} scope="col">{columnLabels[column]}</th>)}
-                    {debtEnabled && moneyColumns.map(([key, label]) => <th key={key} scope="col" className="numeric">{label}</th>)}
+                    {visible.map(column => <th key={column} scope="col" className={isMoneyColumn(column) ? 'numeric' : undefined}>{columnLabels[column]}</th>)}
                   </tr>
-                  {debtEnabled && <tr className="work-total">
-                    <td colSpan={columns - moneyColumns.length}>Tổng theo bộ lọc <span className="supplier-hint">Chưa đối soát số dư đầu kỳ.</span></td>
-                    {moneyColumns.map(([key, label]) => <td key={key} className="numeric" data-label={label}>{finance.data ? debtMoney(finance.data.totals[key]) : '—'}</td>)}
+                  {debtEnabled && visible.some(isMoneyColumn) && <tr className="work-total">
+                    {canManage && <td className="work-check" aria-label="Tổng theo bộ lọc" title="Chưa đối soát số dư đầu kỳ.">∑</td>}
+                    {visible.map(column => <td key={column} className={isMoneyColumn(column) ? 'numeric' : undefined} data-label={columnLabels[column]}>
+                      {isMoneyColumn(column) ? (finance.data ? debtMoney(finance.data.totals[column]) : '—')
+                        : column === visible.find(key => !isMoneyColumn(key)) ? <>Tổng theo bộ lọc <span className="supplier-hint">Chưa đối soát số dư đầu kỳ.</span></> : null}
+                    </td>)}
                   </tr>}
                 </thead>
                 <tbody>{items.map(row => {
@@ -372,13 +379,11 @@ export function Suppliers({ accountId, canManage, canViewReceipts, canViewReturn
                           aria-label={column === 'name' ? undefined : 'Xem hồ sơ ' + row.name}
                           aria-expanded={open} aria-controls={open ? detailId : undefined}
                           onClick={() => setSelected(open ? '' : row.id)}>
-                          {columnValue(row, column)}
+                          {value(row, column)}
                         </button></th>
-                        : <td key={column} className={['code', 'phone', 'createdAt', 'taxCode', 'identityNumber'].includes(column) ? 'work-code' : undefined} data-label={columnLabels[column]}>
-                          {columnValue(row, column)}
+                        : <td key={column} className={isMoneyColumn(column) ? 'numeric' : ['code', 'phone', 'createdAt', 'taxCode', 'identityNumber'].includes(column) ? 'work-code' : undefined} data-label={columnLabels[column]}>
+                          {value(row, column)}
                         </td>)}
-                      {debtEnabled && moneyColumns.map(([key, label]) => <td key={key} className="numeric" data-label={label}>
-                        {financeRows.has(row.id) ? debtMoney(financeRows.get(row.id)![key]) : '—'}</td>)}
                     </tr>
                     {open && <tr><td colSpan={columns} className="work-detail-cell">
                       <SupplierDetails id={row.id} accountId={accountId} keys={keys} canManage={canManage} canViewReceipts={canViewReceipts} canViewReturns={canViewReturns} debtEnabled={debtEnabled} sectionId={detailId}
@@ -399,7 +404,7 @@ export function Suppliers({ accountId, canManage, canViewReceipts, canViewReturn
           </>}
       </section>
     </div>
-    {editor && canManage && <SupplierEditor keys={keys}
+    {editor && canManage && <SupplierEditor keys={keys} restoreFocus
       {...(editor.record ? { record: editor.record } : {})} invoiceFocus={editor.invoiceFocus ?? false}
       onClose={() => closeEditor(true)} onSaved={saveComplete} />}
     {groupOpen && canManage && <SupplierGroupEditor keys={keys} onClose={() => setGroupOpen(false)} onSaved={group => {

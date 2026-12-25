@@ -13,14 +13,18 @@ export const receiptColumns: Record<ReceiptColumn, string> = {
   code: 'Mã nhập hàng', completedAt: 'Thời gian nhập', createdAt: 'Thời gian tạo', supplierCode: 'Mã NCC',
   supplier: 'Nhà cung cấp', receiverName: 'Người nhập', createdByName: 'Người tạo', itemCount: 'Số mặt hàng',
   totalMinor: 'Cần trả NCC', note: 'Ghi chú', status: 'Trạng thái',
+  returnCodes: 'Mã trả hàng nhập', updatedAt: 'Ngày cập nhật', quantityTotal: 'Tổng số lượng',
+  merchandiseMinor: 'Tổng tiền hàng', discountMinor: 'Giảm giá', paidMinor: 'Tiền đã trả NCC',
 };
 const defaultColumns: ReceiptColumn[] = ['code', 'completedAt', 'supplierCode', 'supplier', 'totalMinor', 'status'];
-export const receiptDefaultColumns = (admin: boolean) => defaultColumns.filter(key => admin || key !== 'totalMinor');
+export const receiptMoneyColumns: readonly ReceiptColumn[] = ['totalMinor','merchandiseMinor','discountMinor','paidMinor'];
+export const receiptColumnAllowed = (admin: boolean,key:ReceiptColumn) => admin || !receiptMoneyColumns.includes(key);
+export const receiptDefaultColumns = (admin: boolean) => defaultColumns.filter(key => receiptColumnAllowed(admin,key));
 
 export function ReceiptColumnsControl({ columns, admin, onSaved }: {
   columns: ReceiptColumn[]; admin: boolean; onSaved: (value: { columns: ReceiptColumn[] }) => void;
 }) {
-  const available = (Object.keys(receiptColumns) as ReceiptColumn[]).filter(key => admin || key !== 'totalMinor');
+  const available = (Object.keys(receiptColumns) as ReceiptColumn[]).filter(key => receiptColumnAllowed(admin,key));
   return <WorkColumns title="Cấu hình cột phiếu nhập" labels={receiptColumns} available={available} columns={columns}
     onSave={async next => onSaved(await receiptApi.saveColumns(next ?? []))} />;
 }

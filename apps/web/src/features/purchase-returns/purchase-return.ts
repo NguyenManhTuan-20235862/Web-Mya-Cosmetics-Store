@@ -13,8 +13,8 @@ export type ReturnAccess = {
   canViewSupplier: boolean; canViewProduct: boolean;
 };
 export type ReturnFilters = {
-  q?: string; source?: string; note?: string; product?: string; supplier?: string; lineNote?: string; status?: ReturnStatus;
-  from?: string; to?: string; creatorId?: string; receiverId?: string; starred?: '1'; supplierId?: string;
+  q?: string; source?: string; note?: string; product?: string; supplier?: string; lineNote?: string; status?: ReturnStatus | ReturnStatus[];
+  from?: string; to?: string; creatorId?: string | string[]; receiverId?: string | string[]; starred?: '1'; supplierId?: string;
 };
 export type ReturnRow = {
   id: string; code: string; status: ReturnStatus; receiptId: string; receiptCode: string; supplierId: string | null;
@@ -34,7 +34,7 @@ export type SourceReceipt = { id: string; code: string; supplierId: string | nul
 export type SourceLine = {
   id: string; productId: string | null; sku: string; name: string; unitId: string | null; unitName: string | null;
   unitFactor: number; quantity: number; quantityBase: number; remainingQuantityBase: number; remainingQuantity?: number;
-  onHand: number | null; netMinor: string | null; unitPriceMinor: string | null; barcode?: string | null; active?: boolean | null;
+  onHand: number | null; netMinor: string | null; unitPriceMinor: string | null; originalUnitPriceMinor?: string | null; primaryImageId?: string | null; barcode?: string | null; active?: boolean | null;
 };
 export type SourceDetail = SourceReceipt & { lines: SourceLine[] };
 export type Page<T> = { items: T[]; total: number; page: number; pageSize: number };

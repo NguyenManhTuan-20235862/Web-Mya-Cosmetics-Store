@@ -1,8 +1,9 @@
+import { CheckList } from '../../app/CheckList.js';
 import { formatVndDecimal } from '../../shared/vnd-format.js';
 import { Fragment, useEffect, useId, useState, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ReceiptChangeDialog, ReceiptColumnsControl, ReceiptComplete, ReceiptExport, receiptColumns, receiptDefaultColumns } from './ReceiptActions.js';
+import { ReceiptChangeDialog, ReceiptColumnsControl, ReceiptComplete, ReceiptExport, receiptColumns, receiptDefaultColumns, receiptColumnAllowed, receiptMoneyColumns } from './ReceiptActions.js';
 import { isReceiptId, receiptApi, receiptDateTime, receiptMoney, receiptPath, receiptPageSizes, receiptStatus, workspaceEditPath, workspaceNewPath,
   type ReceiptColumn, type ReceiptDetail, type ReceiptFilters, type ReceiptRow, type ReceiptStatus } from './receipt-workspace.js';
 import { ListPagination } from '../../app/ListPagination.js';
@@ -84,12 +85,16 @@ function ReceiptDetails({ id, sectionId, access, listSearch, refresh }: {
                 <td data-label="Ghi chú dòng">{line.note || '—'}</td></tr>)}</tbody>
           </table>
         </div>
-        {access.admin && <dl className="work-totals">
+        <dl className="work-totals" aria-label="Tổng toàn phiếu">
+          <Info title="Số mặt hàng">{row.itemCount}</Info>
+          <Info title="Tổng số lượng">{row.quantityTotal ?? row.lines.reduce((sum,line)=>sum+line.quantity,0)}</Info>
+          {access.admin && <>
           {row.merchandiseMinor != null && <Info title="Tiền hàng">{receiptMoney(row.merchandiseMinor)}</Info>}
           {row.discountMinor != null && <Info title="Giảm toàn phiếu">{receiptMoney(row.discountMinor)}</Info>}
           <Info title="Cần trả NCC">{receiptMoney(row.totalMinor)}</Info>
           {row.paidMinor != null && <Info title="Tiền đã trả">{receiptMoney(row.paidMinor)}</Info>}
-        </dl>}
+          </>}
+        </dl>
         <div className="work-detail-actions">
           {access.canComplete && row.canComplete && <ReceiptComplete key={row.version} row={row} onDone={refresh} />}
           {row.canEdit && <Link to={workspaceEditPath(row.id) + (listSearch ? '?fromList=' + encodeURIComponent(listSearch) : '')} className="button secondary">Sửa phiếu tạm</Link>}
@@ -104,16 +109,20 @@ function ReceiptDetails({ id, sectionId, access, listSearch, refresh }: {
   </section>;
 }
 
-const codeColumns: ReceiptColumn[] = ['code', 'createdAt', 'completedAt', 'supplierCode'];
-const columnClass = (column: ReceiptColumn) => column === 'totalMinor' || column === 'itemCount' ? 'numeric'
+const codeColumns: ReceiptColumn[] = ['code', 'createdAt', 'completedAt', 'updatedAt', 'supplierCode'];
+const columnClass = (column: ReceiptColumn) => receiptMoneyColumns.includes(column) || column === 'itemCount' || column === 'quantityTotal' ? 'numeric'
   : codeColumns.includes(column) ? 'work-code'
-  : ['supplier', 'note'].includes(column) ? 'work-text work-wide' : undefined;
+  : ['supplier', 'note', 'returnCodes'].includes(column) ? 'work-text work-wide' : undefined;
 
 function cell(row: ReceiptRow, column: ReceiptColumn) {
   switch (column) {
     case 'createdAt':
-    case 'completedAt': return dateText(row[column]);
-    case 'totalMinor': return receiptMoney(row.totalMinor);
+    case 'completedAt':
+    case 'updatedAt': return dateText(row[column]);
+    case 'totalMinor':
+    case 'merchandiseMinor':
+    case 'discountMinor':
+    case 'paidMinor': return receiptMoney(row[column]);
     case 'status': return <span className="receipt-status" data-status={row.status}>{receiptStatus[row.status]}</span>;
     default: return row[column] ?? '—';
   }
@@ -129,18 +138,20 @@ export function ReceiptDirectory(access: ReceiptAccess) {
   const pageSize = receiptPageSizes.find(candidate => candidate === size) ?? 20;
   const get = (key: string) => params.get(key) ?? '';
   const quick = get('q');
-  const status = get('status') as ReceiptStatus;
+  const status = params.has('status') ? [...new Set(params.getAll('status').filter((value): value is ReceiptStatus => statuses.includes(value as ReceiptStatus)))].slice(0, 100) : ['DRAFT', 'COMPLETED'] as ReceiptStatus[];
+  const creatorId = [...new Set(params.getAll('creatorId').filter(isReceiptId))].slice(0, 100);
+  const receiverId = [...new Set(params.getAll('receiverId').filter(isReceiptId))].slice(0, 100);
   const focused = params.get('receipt');
   const openReceipt = isReceiptId(focused) ? focused : '';
   const filters: ReceiptFilters = {
-    ...(quick ? { q: searchText(quick) } : {}), ...(statuses.includes(status) ? { status } : {}),
+    ...(quick ? { q: searchText(quick) } : {}), ...(status.length ? { status } : {}),
     ...(get('product') ? { product: searchText(get('product')) } : {}),
     ...(get('supplier') ? { supplier: searchText(get('supplier')) } : {}),
     ...(get('note') ? { note: searchText(get('note')) } : {}),
     ...(get('lineNote') ? { lineNote: searchText(get('lineNote')) } : {}),
     ...(get('from') ? { from: get('from') } : {}), ...(get('to') ? { to: get('to') } : {}),
-    ...(isReceiptId(get('creatorId')) ? { creatorId: get('creatorId') } : {}),
-    ...(isReceiptId(get('receiverId')) ? { receiverId: get('receiverId') } : {}),
+    ...(creatorId.length ? { creatorId } : {}),
+    ...(receiverId.length ? { receiverId } : {}),
     ...(get('starred') === '1' ? { starred: '1' } : {}),
   };
   const query = { ...filters, page, pageSize };
@@ -157,7 +168,7 @@ export function ReceiptDirectory(access: ReceiptAccess) {
     refetchInterval: current => current.state.data?.items.some(row => row.documentStatus === 'PENDING') ? 2000 : false,
   });
   const prefs = useQuery({ queryKey: preferenceKey, queryFn: ({ signal }) => receiptApi.columns(signal) });
-  const allowed = prefs.data?.columns.filter(column => access.admin || column !== 'totalMinor');
+  const allowed = prefs.data?.columns.filter(column => receiptColumnAllowed(access.admin,column));
   const columns = allowed?.length ? allowed : receiptDefaultColumns(access.admin);
   const toggleKey = columns.includes('code') ? 'code' : columns[0];
   const favorite = useMutation({
@@ -178,11 +189,17 @@ export function ReceiptDirectory(access: ReceiptAccess) {
     }, 230);
     return () => window.clearTimeout(timer);
   }, [quickPending, draftQuick, setParams]);
-  function apply(values: Record<string, string>, resetPage = true) {
+  function apply(values: Record<string, string | string[]>, resetPage = true) {
     if (resetPage) setSelection({ scope: '', ids: new Set() });
     setParams(previous => {
       const next = new URLSearchParams(previous);
-      for (const [key, value] of Object.entries(values)) if (value) next.set(key, value); else next.delete(key);
+      for (const [key, value] of Object.entries(values)) {
+        next.delete(key);
+        if (Array.isArray(value)) {
+          for (const item of value) next.append(key, item);
+          if (key === 'status' && !value.length) next.set(key, 'all');
+        } else if (value) next.set(key, value);
+      }
       if (resetPage) { next.delete('page'); next.delete('receipt'); }
       return next;
     }, { replace: true });
@@ -240,9 +257,7 @@ export function ReceiptDirectory(access: ReceiptAccess) {
     </div>}
     <div className="work-body">
       <aside className="work-filter" id={section + '-filters'} hidden={!filtersOpen} aria-label="Bộ lọc phiếu nhập">
-        <label className="field">Trạng thái<select aria-label="Trạng thái" value={status} onChange={event => apply({ status: event.target.value })}>
-          <option value="">Tất cả trạng thái</option>{statuses.map(value => <option key={value} value={value}>{receiptStatus[value]}</option>)}
-        </select></label>
+        <CheckList label="Trạng thái" options={Object.entries(receiptStatus).map(([id, label]) => ({ id, label }))} value={status} onChange={value => apply({ status: value })} />
         <div className="work-filter-group">
           <label className="field">Ngày nhập từ<input aria-label="Ngày nhập từ" type="date" max={get('to') || undefined}
             value={get('from')} onChange={event => apply({ from: event.target.value })} /></label>
@@ -254,16 +269,12 @@ export function ReceiptDirectory(access: ReceiptAccess) {
           const filter = kind === 'creators' ? 'creatorId' : 'receiverId';
           const label = kind === 'creators' ? 'Người tạo' : 'Người nhập';
           const people = list.data?.people?.[kind] ?? [];
-          return <label className="field" key={filter}>{label}<select aria-label={label} value={get(filter)} onChange={event => apply({ [filter]: event.target.value })}>
-            <option value="">Tất cả</option>{get(filter) && !people.some(person => person.id === get(filter)) &&
-              <option value={get(filter)}>Đang chọn</option>}
-            {people.map(person => <option key={person.id} value={person.id}>{person.name}</option>)}
-          </select></label>;
+          return <CheckList key={filter} label={label} options={people.map(person => ({ id: person.id, label: person.name + (person.active === false ? ' (Ngừng hoạt động)' : '') }))} value={kind === 'creators' ? creatorId : receiverId} onChange={value => apply({ [filter]: value })} />;
         })}
         <label className="work-choice"><input type="checkbox" checked={filters.starred === '1'}
           onChange={event => apply({ starred: event.target.checked ? '1' : '' })} /> Chỉ phiếu đánh dấu</label>
         {filterActive && <button type="button" className="button secondary" onClick={() => {
-          setDraftQuick(''); setSelection({ scope, ids: new Set() }); setParams({}, { replace: true });
+          setDraftQuick(''); setSelection({ scope, ids: new Set() }); setParams({ status: 'all' }, { replace: true });
         }}>Xóa bộ lọc</button>}
       </aside>
       <section className="work-frame" aria-label="Danh sách phiếu nhập">

@@ -1,3 +1,4 @@
+import { many, uuidList } from '../sales/sales-directory-query.js';
 import { sql, type Kysely, type RawBuilder } from 'kysely';
 import { z } from 'zod';
 import type { Schema } from '../../platform/db.js';
@@ -16,8 +17,8 @@ const pagination = {
 };
 const statuses = z.enum(['DRAFT', 'RETURNED', 'CANCELLED']);
 export const purchaseReturnDirectoryFilters = z.strictObject({
-  q: text, source: text, product: text, supplier: text, note: text, lineNote: text, from: date, to: date, status: statuses.optional(),
-  creatorId: z.uuid().optional(), receiverId: z.uuid().optional(), starred: z.literal('1').optional(),
+  q: text, source: text, product: text, supplier: text, note: text, lineNote: text, from: date, to: date, status: many(statuses),
+  creatorId: uuidList, receiverId: uuidList, starred: z.literal('1').optional(),
 }).refine(f => !f.from || !f.to || f.from <= f.to, 'Ngày kết thúc phải từ ngày bắt đầu');
 export const purchaseReturnDirectoryQuery = purchaseReturnDirectoryFilters.safeExtend(pagination);
 export const purchaseReturnSourceQuery = z.strictObject({ q: text, ...pagination });
@@ -74,9 +75,9 @@ export function purchaseReturnDirectoryRows(db: Kysely<Schema>, actor: Actor, fi
       contains(sql`r.supplier_name`, filters.supplier!),
       ...(supplierView ? [contains(sql`directory_supplier.code`, filters.supplier!)] : []),
     ])))
-    .$if(Boolean(filters.status), query => query.where('r.status', '=', filters.status!))
-    .$if(Boolean(filters.creatorId), query => query.where('r.created_by', '=', filters.creatorId!))
-    .$if(Boolean(filters.receiverId), query => query.where('r.posted_by', '=', filters.receiverId!))
+    .$if(Boolean(filters.status?.length), query => query.where('r.status', 'in', filters.status!))
+    .$if(Boolean(filters.creatorId?.length), query => query.where('r.created_by', 'in', filters.creatorId!))
+    .$if(Boolean(filters.receiverId?.length), query => query.where('r.posted_by', 'in', filters.receiverId!))
     .$if(Boolean(filters.from), query => query.where(sql<boolean>`r.completed_at >= (${filters.from!}::date::timestamp at time zone 'Asia/Ho_Chi_Minh')`))
     .$if(Boolean(filters.to), query => query.where(sql<boolean>`r.completed_at < ((${filters.to!}::date + 1)::timestamp at time zone 'Asia/Ho_Chi_Minh')`))
     .$if(Boolean(filters.starred), query => query.where(starred));
@@ -242,7 +243,7 @@ export async function readPurchaseReturnSource(db: Kysely<Schema>, actor: Actor,
     if (!Number.isSafeInteger(returnedQuantityBase) || returnedQuantityBase < 0 || remainingQuantityBase < 0 ||
         remainingQuantityBase % line.unitFactor !== 0) unverified();
     return { ...line, returnedQuantityBase, remainingQuantityBase, remainingQuantity: remainingQuantityBase / line.unitFactor,
-      netMinor: snap.lineTotalMinor, unitPriceMinor: formatCost(divideCost(BigInt(snap.lineTotalMinor) * costScale, line.quantity)) };
+      originalUnitPriceMinor: snap.unitPriceMinor, netMinor: snap.lineTotalMinor, unitPriceMinor: formatCost(divideCost(BigInt(snap.lineTotalMinor) * costScale, line.quantity)) };
   });
   return { id: source.id, code: source.code, supplierId: source.supplierId, supplier: source.supplier,
     warehouseId: source.warehouseId, completedAt: source.completedAt, lines };
@@ -253,7 +254,15 @@ export async function readPurchaseReturnSourceForViewer(db: Kysely<Schema>, acto
     const source = await readPurchaseReturnSource(trx, actor, id);
     const values = hasPermission(actor, 'purchase.return.create') || hasPermission(actor, 'purchase.return.complete');
     const productLink = hasPermission(actor, 'product.view');
+    const inactiveLink = hasPermission(actor, 'product.inactive.view');
+    const visibleProducts = source.lines.filter(line => productLink && (line.active || inactiveLink)).map(line => line.productId);
+    const photos = visibleProducts.length ? await trx.selectFrom('product_images')
+      .select(['product_id', 'id']).where('product_id', 'in', visibleProducts).where('position', '=', 0)
+      .where('ready', '=', true).execute() : [];
+    const imageByProduct = new Map(photos.map(photo => [photo.product_id, photo.id]));
     return { ...source, lines: source.lines.map(line => ({ ...line, barcode: productLink ? line.barcode : null,
+      primaryImageId: imageByProduct.get(line.productId) ?? null,
+      originalUnitPriceMinor: values ? line.originalUnitPriceMinor : null,
       netMinor: values ? line.netMinor : null, unitPriceMinor: values ? line.unitPriceMinor : null })) };
   });
 }

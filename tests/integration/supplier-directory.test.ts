@@ -64,6 +64,8 @@ beforeAll(async () => {
   await ddl(up);
   await ddl(down);
   await ddl(up);
+  await ddl(migrations['025_supplier_list_columns'].up);
+  await ddl(migrations['115_supplier_profile_columns'].up);
   const env: Config = {
     NODE_ENV: 'test',ENABLED_MODULES:'goods,stocktake', APP_ORIGIN: origin, API_HOST: '127.0.0.1', PORT: 3000, DATABASE_URL: url.href,
     OIDC_ISSUER: 'http://localhost/unused-test-provider', OIDC_CLIENT_ID: 'test', OIDC_CLIENT_SECRET: 'test',

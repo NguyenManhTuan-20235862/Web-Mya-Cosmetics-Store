@@ -100,6 +100,19 @@ it('keeps row scope, date boundaries, exact totals and current parent/child grou
   expect((await get(path+'?categoryId='+otherGroup.id,'admin')).json()).toMatchObject({total:3});
   expect((await get(path+'/'+visible,'admin')).json()).toMatchObject({lineCount:1,countedCount:1,netDelta:2,
     lines:[{sku:'SKU-TRUOC',currentSku:'MA-MOI'}]});
+  const cancelled = await app.inject({method:'POST',url:path+'/'+hidden+'/cancel',headers:{cookie:cookie.admin!,origin},payload:{reason:'Fixture 168.1'}});
+  expect(cancelled.statusCode,cancelled.body).toBe(200);
+  const multi = '?status=DRAFT&status=CANCELLED&creatorId='+user.creator+'&creatorId='+user.other;
+  const combined = await get(path+multi,'admin');
+  expect(combined.statusCode, combined.body).toBe(200);
+  expect(combined.json()).toMatchObject({total:3});
+  expect(combined.json().items.map((item:{status:string})=>item.status)).toContain('CANCELLED');
+  expect((await get(path+multi)).json()).toMatchObject({total:2});
+  const exported=await app.inject({method:'POST',url:path+'/export',headers:{cookie:cookie.admin!,origin},payload:{format:'csv',scope:'filtered',filters:{status:['DRAFT','CANCELLED'],creatorId:[user.creator,user.other]}}});
+  expect(exported.statusCode,exported.body).toBe(200);
+  for(const item of combined.json().items)expect(exported.body).toContain(item.code);
+
+
 });
 
 it('uses id as a tie-break across pages, and keeps assignment visible without granting balance', async () => {

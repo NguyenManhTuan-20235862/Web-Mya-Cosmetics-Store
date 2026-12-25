@@ -8,6 +8,7 @@ import { WorkRetry } from '../../app/WorkSearch.js';
 import { useSubmitOnce } from '../attributes/catalog-form.js';
 import { ReceiptRetry } from '../receiving/ReceiptDirectory.js';
 import { receiptPath } from '../receiving/receipt-workspace.js';
+import { productPhotoUrl } from '../products/ProductPhotos.js';
 import { PurchaseReturnImport } from './PurchaseReturnImport.js';
 import { returnDetailKey, returnQueries, trimReturnSearch } from './PurchaseReturnDirectory.js';
 import { formatReturnDate, isUncertainReturn, purchaseReturnPath, purchaseReturns, returnUuid, sourceBalance,
@@ -18,6 +19,17 @@ import './purchase-return.css';
 
 type DraftLine = { receiptLineId: string; quantity: string; note: string };
 type DraftState = { note: string; lines: DraftLine[] };
+type LineSort = 'original' | 'sku-asc' | 'sku-desc' | 'name-asc' | 'name-desc' | 'qty-asc' | 'qty-desc';
+const lineSortOptions: { value: LineSort; label: string }[] = [
+  { value: 'original', label: 'Thứ tự nhập' },
+  { value: 'sku-asc', label: 'Mã hàng A–Z' }, { value: 'sku-desc', label: 'Mã hàng Z–A' },
+  { value: 'name-asc', label: 'Tên hàng A–Z' }, { value: 'name-desc', label: 'Tên hàng Z–A' },
+  { value: 'qty-asc', label: 'Số lượng tăng dần' }, { value: 'qty-desc', label: 'Số lượng giảm dần' },
+];
+const lineCollator = new Intl.Collator('vi', { numeric: true, sensitivity: 'base' });
+function SourcePhoto({ id }: { id: string | null | undefined }) {
+  return id ? <img className="purchase-return-photo" loading="lazy" alt="" src={productPhotoUrl(id)} /> : <span aria-label="Không có ảnh">—</span>;
+}
 type CreateInput = ReturnDraft & { requestId: string; receiptId: string };
 
 const fold = (text: string) => text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLocaleLowerCase('vi').replace(/đ/gu, 'd');
@@ -128,6 +140,8 @@ function ReturnForm({ access, heading, source, original, copying }: {
   const [baseline] = useState<DraftState>(() => ({ note: original?.note ?? '',
     lines: original?.lines.map(line => ({ receiptLineId: line.receiptLineId, quantity: String(line.quantity), note: line.note })) ?? [] }));
   const [draft, setDraft] = useState(baseline);
+  const [showImages, setShowImages] = useState(false);
+  const [lineSort, setLineSort] = useState<LineSort>('original');
   const [find, setFind] = useState('');
   const [finding, setFinding] = useState(false);
   const [localError, setLocalError] = useState('');
@@ -194,6 +208,17 @@ function ReturnForm({ access, heading, source, original, copying }: {
   }, [finding]);
   const disabled = save.isPending || !!retry;
   const byId = new Map(source.lines.map(line => [line.id, line]));
+  const showPrices = access.admin || source.lines.some(line => line.originalUnitPriceMinor != null || line.unitPriceMinor != null);
+  const visibleLines = draft.lines.map((line, index) => ({ line, index }));
+  if (lineSort !== 'original') {
+    visibleLines.sort((a, b) => {
+      const from = byId.get(a.line.receiptLineId), to = byId.get(b.line.receiptLineId);
+      const comparison = lineSort.startsWith('qty') ? (Number(a.line.quantity) || 0) - (Number(b.line.quantity) || 0)
+        : lineCollator.compare(lineSort.startsWith('sku') ? from?.sku ?? '' : from?.name ?? '',
+          lineSort.startsWith('sku') ? to?.sku ?? '' : to?.name ?? '');
+      return (lineSort.endsWith('desc') ? -comparison : comparison) || a.index - b.index;
+    });
+  }
   const search = fold(trimReturnSearch(find));
   const options = source.lines.filter(line => !search || [line.sku, line.name, line.barcode ?? ''].some(value => fold(value).includes(search)));
   function add(sourceLine: SourceLine) {
@@ -244,7 +269,7 @@ function ReturnForm({ access, heading, source, original, copying }: {
     {options.map(line => {
       const count = sourceBalance(line);
       return <button type="button" key={line.id} onClick={() => add(line)} disabled={disabled || count <= 0}>
-        <strong>{line.sku} · {line.name}</strong>{line.active===false&&<small> · Ngừng kinh doanh</small>}<small>{line.unitName || 'ĐVT gốc'} · Còn trả {count}</small>
+        {showImages && access.canViewProduct && <SourcePhoto id={line.primaryImageId} />}<strong>{line.sku} · {line.name}</strong>{line.active===false&&<small> · Ngừng kinh doanh</small>}<small>{line.unitName || 'ĐVT gốc'} · Còn trả {count}</small>
       </button>;
     })}
   </div>;
@@ -274,26 +299,34 @@ function ReturnForm({ access, heading, source, original, copying }: {
         <legend className="sr-only">Dòng hàng trả</legend>
         {copying && <p className="work-notice">Bản sao chỉ giữ các dòng và ghi chú. Lượng còn trả được kiểm tra lại.</p>}
         {!draft.lines.length && <p className="work-notice"><span><strong>Chọn hàng cần trả</strong> trong phiếu nhập gốc, hoặc nhập dòng từ Excel.</span></p>}
-        <div className="work-scroll">
+        <div className="purchase-return-line-tools">
+          {access.canViewProduct && <label><input type="checkbox" checked={showImages} onChange={event => setShowImages(event.target.checked)} /> Hiện ảnh</label>}
+          <label>Sắp xếp dòng <select value={lineSort} onChange={event => setLineSort(event.target.value as LineSort)}>
+            {lineSortOptions.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
+          </select></label>
+        </div>
+        <div className="work-scroll" role="region" aria-label="Dòng hàng trong phiếu trả" tabIndex={0}>
           {!draft.lines.length ? picker : <table className="work-table">
             <thead><tr>
-              <th scope="col">STT</th><th scope="col">Mã hàng</th><th scope="col">Tên hàng</th><th scope="col">Đơn vị</th>
-              {access.admin && <th scope="col" className="numeric">Đơn giá nhập (đã giảm)</th>}
+              <th scope="col">STT</th>{showImages && access.canViewProduct && <th scope="col">Ảnh</th>}<th scope="col">Mã hàng</th><th scope="col">Tên hàng</th><th scope="col">Đơn vị</th>
+              {showPrices && <><th scope="col" className="numeric">Giá nhập trước giảm</th><th scope="col" className="numeric">Giá trả (đã giảm)</th></>}
               <th scope="col" className="numeric">Còn trả</th><th scope="col" className="numeric">Số lượng trả</th>
               <th scope="col"><span className="sr-only">Thao tác</span></th>
             </tr></thead>
-            <tbody>{draft.lines.map((line, index) => {
+            <tbody>{visibleLines.map(({ line, index }) => {
               const from = byId.get(line.receiptLineId);
               const historical = original?.lines.find(item => item.receiptLineId === line.receiptLineId);
               const sku = from?.sku ?? historical?.sku ?? 'Dòng ' + (index + 1);
               return <tr key={line.receiptLineId}>
                 <td className="receipt-entry-order">{index + 1}</td>
+                {showImages && access.canViewProduct && <td data-label="Ảnh"><SourcePhoto id={from?.primaryImageId} /></td>}
                 <td className="receipt-entry-sku"><span>{sku}</span></td>
                 <td className="receipt-entry-name"><strong>{from?.name ?? historical?.name ?? 'Không còn thấy dòng nguồn'}</strong>{from?.active===false&&<small> · Ngừng kinh doanh</small>}
                   <input className="receipt-entry-note" aria-label={'Ghi chú dòng ' + (index + 1)} placeholder="Ghi chú dòng" maxLength={500} value={line.note}
                     onChange={event => edit(line, { note: event.target.value })} /></td>
                 <td className="receipt-entry-unit">{from?.unitName ?? historical?.unitName ?? '—'}</td>
-                {access.admin && <td className="numeric" data-label="Đơn giá nhập (đã giảm)">{formatVndDecimal(from?.unitPriceMinor)}</td>}
+                {showPrices && <><td className="numeric" data-label="Giá nhập trước giảm">{formatVndDecimal(from?.originalUnitPriceMinor)}</td>
+                  <td className="numeric" data-label="Giá trả (đã giảm)">{formatVndDecimal(from?.unitPriceMinor)}</td></>}
                 <td className="numeric" data-label="Còn trả">{from ? sourceBalance(from) : '—'}</td>
                 <td className="numeric" data-label="Số lượng trả"><input className="receipt-entry-quantity" type="number" min={1} step={1} value={line.quantity}
                   aria-label={'Số lượng trả ' + sku + (draft.lines.filter(item => byId.get(item.receiptLineId)?.sku === sku).length > 1 ? ' dòng ' + (index + 1) : '')}

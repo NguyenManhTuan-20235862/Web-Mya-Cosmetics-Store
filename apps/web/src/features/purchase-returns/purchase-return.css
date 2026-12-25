@@ -12,3 +12,16 @@
   }
   .purchase-return-print { position: absolute; inset: 0; margin: 0; }
 }
+
+.purchase-return-line-tools {
+  display: flex; flex-wrap: wrap; align-items: center; gap: var(--mya-space-3);
+  padding: var(--mya-space-2) var(--mya-space-3);
+  border-block-end: var(--mya-border-width) solid var(--mya-color-border);
+}
+.purchase-return-line-tools label { display: flex; flex-wrap: wrap; align-items: center; gap: var(--mya-space-2); }
+.purchase-return-line-tools select {
+  min-block-size: var(--mya-size-control); padding-inline: var(--mya-space-2);
+  border: var(--mya-border-width) solid var(--mya-color-control-border);
+  border-radius: var(--mya-radius-control); background: var(--mya-color-surface); font: inherit; color: inherit;
+}
+.purchase-return-photo { display: block; inline-size: 2.5rem; block-size: 2.5rem; object-fit: contain; }

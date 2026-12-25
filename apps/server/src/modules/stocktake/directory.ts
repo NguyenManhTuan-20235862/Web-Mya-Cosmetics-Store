@@ -1,3 +1,5 @@
+import { costScale,parseCost } from '../inventory/stock-cost.js';
+import { many, uuidList } from '../sales/sales-directory-query.js';
 import { sql, type Kysely, type RawBuilder } from 'kysely';
 import { z } from 'zod';
 import { hasPermission, requirePermissions, type Access } from '../identity/permissions.js';
@@ -10,8 +12,8 @@ const term = z.string().trim().max(100).optional();
 const date = z.iso.date().refine(value => value >= '0001-01-01', 'Ngày không hợp lệ').optional();
 const id = z.uuid().toLowerCase();
 export const stocktakeDirectoryFilters = z.strictObject({
-  q: term, product: term, status: z.enum(['DRAFT', 'BALANCED', 'CANCELLED']).optional(),
-  from: date, to: date, creatorId: id.optional(), categoryId: id.optional(),
+  q: term, product: term, status: many(z.enum(['DRAFT', 'BALANCED', 'CANCELLED'])),
+  from: date, to: date, creatorId: uuidList, categoryId: id.optional(), starred: z.literal('1').optional(),
 }).refine(f => !f.from || !f.to || f.from <= f.to, 'Ngày kết thúc phải từ ngày bắt đầu');
 export const stocktakeDirectoryQuery = stocktakeDirectoryFilters.safeExtend({
   page: z.coerce.number().int().min(1).max(10_000).default(1),
@@ -78,10 +80,11 @@ export function stocktakeDirectoryRows(db: Kysely<Schema>, actor: Actor, filters
     .$if(Boolean(filters.q), q => q.where(matches(sql`s.code`, filters.q!)))
     .$if(Boolean(filters.product), q => q.where(sql<boolean>`exists (select 1 from stocktake_lines l where l.stocktake_id=s.id
       and (${matches(sql`l.sku_snapshot`, filters.product!)} or ${matches(sql`l.name_snapshot`, filters.product!)}))`))
-    .$if(Boolean(filters.status), q => q.where('s.status', '=', filters.status!))
-    .$if(Boolean(filters.creatorId), q => q.where('s.created_by', '=', filters.creatorId!))
+    .$if(Boolean(filters.status?.length), q => q.where('s.status', 'in', filters.status!))
+    .$if(Boolean(filters.creatorId?.length), q => q.where('s.created_by', 'in', filters.creatorId!))
     .$if(Boolean(filters.from), q => q.where(sql<boolean>`s.created_at >= (${filters.from!}::date::timestamp at time zone 'Asia/Ho_Chi_Minh')`))
     .$if(Boolean(filters.to), q => q.where(sql<boolean>`s.created_at < ((${filters.to!}::date + 1)::timestamp at time zone 'Asia/Ho_Chi_Minh')`))
+    .$if(Boolean(filters.starred), q => q.where(sql<boolean>`exists(select 1 from stocktake_favorites f where f.user_id=${actor.id} and f.stocktake_id=s.id)`))
     .$if(Boolean(filters.categoryId), q => q.where(sql<boolean>`exists (
       with recursive descendants(id) as (
         select id from categories where id = ${filters.categoryId!}::uuid
@@ -122,8 +125,22 @@ export async function readStocktakeDirectoryDetail(db: Kysely<Schema>, actor: Ac
       .select([
         sql<string | null>`case when ${productLink} and (p.active or ${inactive}) then p.sku else null end`.as('currentSku'),
         sql<number | null>`(l.actual_quantity::bigint - l.quantity_before::bigint)::float8`.as('difference'),
-      ]).execute();
-    return { ...draft, lines };
+      ])
+      .$if(actor.role==='ADMIN'&&draft.status==='DRAFT',q=>q.select(sql<string|null>`(select b.avg_cost
+        from stock_balances b join stocktakes st on st.warehouse_id=b.warehouse_id
+        where st.id=l.stocktake_id and b.product_id=l.product_id and b.version=l.balance_version
+          and b.on_hand=l.quantity_before and p.base_unit_id=l.unit_id)`.as('unitCost'))
+        .select(sql<boolean>`(p.base_unit_id is distinct from l.unit_id or not exists(select 1
+          from stocktakes st left join stock_balances b on b.warehouse_id=st.warehouse_id and b.product_id=l.product_id
+          where st.id=l.stocktake_id and coalesce(b.version,0)=l.balance_version
+            and coalesce(b.on_hand,0)=l.quantity_before))`.as('basisChanged')))
+      .execute();
+    const counted=lines.filter(line=>line.actual!==null);
+    const missing=counted.some(line=>line.actual!==line.onHand&&line.unitCost==null);
+    const scaled=missing||!counted.length?null:counted.reduce((sum,line)=>sum+(line.unitCost==null?0n:parseCost(line.unitCost)*BigInt(line.actual!-line.onHand)),0n);
+    const magnitude=scaled===null?null:scaled<0n?-scaled:scaled;
+    const estimateValueVnd=magnitude===null?null:(scaled!<0n?'-':'')+(magnitude/costScale)+'.'+String(magnitude%costScale).padStart(6,'0');
+    return { ...draft, lines, ...(actor.role==='ADMIN'&&draft.status==='DRAFT'?{estimateValueVnd}:{}) };
   };
   return db.isTransaction ? run(db) : db.transaction().setIsolationLevel('repeatable read').execute(run);
 }

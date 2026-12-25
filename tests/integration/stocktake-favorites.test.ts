@@ -71,9 +71,16 @@ it('keeps marks per account, respects assignment and origin, and does not mutate
   expect((await favorite(id,true)).json()).toEqual({id,starred:true});
   expect((await get(favoritePath)).json()).toEqual({ids:[id]});
   expect((await get(favoritePath,'reader')).json()).toEqual({ids:[]});
+  expect((await get(path+'?starred=1')).json()).toMatchObject({total:1,items:[{id}]});
+  expect((await get(path+'?starred=1','reader')).json()).toMatchObject({total:0,items:[]});
+  expect((await favorite(id,true,'admin')).statusCode).toBe(200);
+  const csv=await app.inject({method:'POST',url:path+'/export',headers:{cookie:cookie.admin!,origin},payload:{scope:'filtered',format:'csv',filters:{starred:'1'}}});
+  expect(csv.statusCode,csv.body).toBe(200);
+  expect(csv.body).toContain('KK-FAV-ONE');
   expect((await favorite(id,true,'reader')).json()).toEqual({id,starred:true});
   expect((await favorite(id,false)).json()).toEqual({id,starred:false});
   expect((await get(favoritePath)).json()).toEqual({ids:[]});
+  expect((await get(path+'?starred=1')).json()).toMatchObject({total:0,items:[]});
   expect((await get(favoritePath,'reader')).json()).toEqual({ids:[id]});
   expect(await db.selectFrom('stocktakes').selectAll().where('id','=',id).executeTakeFirst()).toEqual(document);
   await db.updateTable('stocktakes').set({assigned_to:null}).where('id','=',id).execute();

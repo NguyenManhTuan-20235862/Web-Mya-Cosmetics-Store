@@ -1,6 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, expect, it } from 'vitest';
-import { up } from '../../apps/server/migrations/024-supplier-directory.js';
 import { createApp } from '../../apps/server/src/bootstrap/app.js';
 import type { Config } from '../../apps/server/src/platform/config.js';
 import { makeDb } from '../../apps/server/src/platform/db.js';
@@ -47,9 +46,6 @@ beforeAll(async () => {
     if (key === '024_supplier_directory') break;
     await db.transaction().execute(trx => migration.up(trx as unknown as Parameters<typeof migration.up>[0]));
   }
-  for (const migration of [migrations['038_store_profile'], migrations['039_store_branding']]) {
-    await db.transaction().execute(trx => migration.up(trx as unknown as Parameters<typeof migration.up>[0]));
-  }
   const owner = await account('ADMIN');
   admin = owner.cookie;
   staff = (await account('STAFF', true)).cookie;
@@ -63,8 +59,12 @@ beforeAll(async () => {
     code: 'PN-S40-LEGACY', status: 'DRAFT', warehouse_id: warehouse.id, supplier_id: legacyId,
     supplier_name: 'Tên NCC lưu trên phiếu', note: '', created_by: owner.id, completed_at: null,
   }).execute();
-  const ddl = async (migration: typeof up) => db.transaction().execute(trx => migration(trx as unknown as Parameters<typeof up>[0]));
-  await ddl(up);
+  // Upgrade the legacy rows through every later migration, so new supplier columns never leave this fixture behind.
+  let pending = false;
+  for (const [key, migration] of Object.entries(migrations)) {
+    pending ||= key === '024_supplier_directory';
+    if (pending) await db.transaction().execute(trx => migration.up(trx as unknown as Parameters<typeof migration.up>[0]));
+  }
   const env: Config = {
     NODE_ENV: 'test',ENABLED_MODULES:'goods,stocktake', APP_ORIGIN: origin, API_HOST: '127.0.0.1', PORT: 3000, DATABASE_URL: url.href,
     OIDC_ISSUER: 'http://localhost/unused-test-provider', OIDC_CLIENT_ID: 'test', OIDC_CLIENT_SECRET: 'test',

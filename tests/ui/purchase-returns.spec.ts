@@ -131,3 +131,73 @@ test('PDF polling keeps a note draft on 503 and hides the return when access is 
   await expect(details.getByText('Lỗi tải phiếu')).toBeVisible();
   await expect(details.getByRole('heading', { name: summary.code })).toHaveCount(0);
 });
+
+test('RET-AC15/30 displays source prices read-only, toggles images and sorts only presentation at 390, 768 and 1440', async ({ page }) => {
+  const writes = await mock(page);
+  const second = { ...source.lines[0]!, id: '176b4219-a3e5-4c38-8abe-56d443d085ea', sku: 'A-100', name: 'Alpha',
+    originalUnitPriceMinor: '60000.000000', unitPriceMinor: '50000.000000', remainingQuantityBase: 6 };
+  const first = { ...source.lines[0]!, name: 'Zulu', originalUnitPriceMinor: '40000.000000',
+    primaryImageId: '236b4219-a3e5-4c38-8abe-56d443d085ea' };
+  await page.route('**/api/v1/purchase-return-sources/' + sourceId, route => route.fulfill({json:{...source,lines:[first,second]}}));
+  await page.route('**/api/v1/product-images/*', route => route.fulfill({contentType:'image/svg+xml',body:'<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><rect width="10" height="10"/></svg>'}));
+  await page.goto(home + '/new?receipt=' + sourceId);
+  await page.getByRole('button', {name:/H-456.*Zulu/}).click();
+  const lookup = page.getByRole('searchbox', {name:'Tìm hàng trong phiếu gốc'});
+  await lookup.fill('A-100');
+  await page.getByRole('button', {name:/A-100.*Alpha/}).click();
+  await page.getByRole('spinbutton',{name:'Số lượng trả H-456'}).fill('2');
+  const region=page.getByRole('region',{name:'Dòng hàng trong phiếu trả'});
+  const sort=page.getByRole('combobox',{name:'Sắp xếp dòng'});
+  const images=page.getByRole('checkbox',{name:'Hiện ảnh'});
+  const codes=region.locator('tbody tr .receipt-entry-sku');
+  for(const width of [390,768,1440]){
+    await page.setViewportSize({width,height:900});
+    // At narrow widths receipt-entry renders cards with each cell's explicit label.
+    const beforePrice = region.locator('td[data-label="Giá nhập trước giảm"]');
+    const returnPrice = region.locator('td[data-label="Giá trả (đã giảm)"]');
+    await expect(beforePrice.first()).toBeVisible();
+    await expect(returnPrice.first()).toBeVisible();
+    if (width === 390) {
+      expect(await beforePrice.first().evaluate(el=>getComputedStyle(el,'::before').content)).toContain('Giá nhập trước giảm');
+      expect(await returnPrice.first().evaluate(el=>getComputedStyle(el,'::before').content)).toContain('Giá trả (đã giảm)');
+    }
+    await expect(region.locator('tbody tr').filter({hasText:'H-456'})).toContainText('40.000');
+    await expect(region.locator('tbody tr').filter({hasText:'H-456'})).toContainText('33.333,333333');
+    await expect(region.locator('tbody tr').filter({hasText:'A-100'})).toContainText('60.000');
+    await expect(region.locator('tbody tr').filter({hasText:'A-100'})).toContainText('50.000');
+    await expect(region.locator('td[data-label="Giá nhập trước giảm"] input,td[data-label="Giá trả (đã giảm)"] input')).toHaveCount(0);
+    await images.check(); await expect(region.locator('img')).toHaveCount(1);
+    await images.uncheck();await expect(region.locator('img')).toHaveCount(0);
+    for(const [value,expected] of [['sku-asc',['A-100','H-456']],['name-desc',['H-456','A-100']],['qty-asc',['A-100','H-456']],['qty-desc',['H-456','A-100']],['original',['H-456','A-100']]] as const){
+      await sort.selectOption(value);await expect(codes).toHaveText([...expected]);
+    }
+    await expect(page.getByRole('spinbutton',{name:'Số lượng trả H-456'})).toHaveValue('2');
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1)).toBe(true);
+  }
+  await sort.selectOption('sku-asc');
+  await page.getByRole('button',{name:'Lưu tạm',exact:true}).click();
+  await expect(page.getByRole('region',{name:'Chi tiết phiếu trả'})).toBeVisible();
+  expect(writes).toHaveLength(1);
+  expect(writes[0]).toMatchObject({receiptId:sourceId,lines:[{receiptLineId:lineId,quantity:2,note:''},{receiptLineId:second.id,quantity:1,note:''}]});
+});
+
+// RET-AC06: submit an advanced search while the quick-field navigation is pending.
+test('RET-AC06 preserves all six search fields when submitting during quick search', async ({page}) => {
+  await mock(page);
+  await page.goto(home);
+  await expect(page.getByRole('button',{name:'THN000123',exact:true})).toBeVisible();
+  await page.clock.install();
+  await page.getByRole('button',{name:'Tìm nâng cao',exact:true}).click();
+  const fields = {source:'PN000456',product:'H-456',supplier:'NCC Thử',note:'Nháp thử',lineNote:'Dòng thử'};
+  for (const [name,value] of Object.entries(fields)) await page.locator('input[name="'+name+'"]').fill(value);
+  await page.getByRole('searchbox',{name:'Tìm theo mã phiếu trả'}).fill('THN000123');
+  const matches = (url:URL) => url.searchParams.get('q') === 'THN000123' &&
+    Object.entries(fields).every(([key,value])=>url.searchParams.get(key)===value);
+  const request = page.waitForRequest(req=>req.url().includes('/api/v1/purchase-returns?') && matches(new URL(req.url())));
+  await page.getByRole('button',{name:'Tìm kiếm',exact:true}).click();
+  await request;
+  await page.clock.runFor(300);
+  await expect(page).toHaveURL(matches);
+  await page.getByRole('button',{name:'Tìm nâng cao',exact:true}).click();
+  for(const [name,value] of Object.entries(fields)) await expect(page.locator('input[name="'+name+'"]')).toHaveValue(value);
+});

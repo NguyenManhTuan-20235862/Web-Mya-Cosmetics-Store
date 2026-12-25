@@ -108,13 +108,13 @@ export function StocktakeColumnControl({ accountId, onColumns, canViewValue }: {
         <button type="button" className="button secondary" onClick={() => void query.refetch()}>Thử lại</button>
       </> : <>
         {(Object.keys(stocktakeColumnLabels) as StocktakeColumn[]).filter(eligible).map(column => <label key={column} className="stocktake-check">
-          <input type="checkbox" checked={column === 'code' || chosen.includes(column)} disabled={column === 'code' || save.isPending}
+          <input type="checkbox" checked={chosen.includes(column)} disabled={save.isPending || (chosen.includes(column) && chosen.length === 1)}
             onChange={e => setChosen(e.target.checked ? [...chosen, column] : chosen.filter(value => value !== column))} />{stocktakeColumnLabels[column]}
         </label>)}
         {save.error && <p className="status-error" role="alert">{save.error.message}</p>}
         <div className="actions">
-          <button type="button" className="button" disabled={save.isPending}
-            onClick={() => save.mutate((Object.keys(stocktakeColumnLabels) as StocktakeColumn[]).filter(column => eligible(column) && (column === 'code' || chosen.includes(column))))}>
+          <button type="button" className="button" disabled={save.isPending || !chosen.some(eligible)}
+            onClick={() => save.mutate((Object.keys(stocktakeColumnLabels) as StocktakeColumn[]).filter(column => eligible(column) && chosen.includes(column)))}>
             Lưu cột</button>
           <button type="button" className="text-link" disabled={save.isPending} onClick={() => save.mutate([])}>Mặc định</button>
         </div>

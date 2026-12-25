@@ -12,11 +12,14 @@ const labels = {
   code: 'Mã nhập hàng', completedAt: 'Thời gian nhập', createdAt: 'Thời gian tạo', supplierCode: 'Mã NCC',
   supplier: 'Nhà cung cấp', receiverName: 'Người nhập', createdByName: 'Người tạo', itemCount: 'Số lượng mặt hàng',
   totalMinor: 'Cần trả NCC', note: 'Ghi chú', status: 'Trạng thái',
+  returnCodes: 'Mã trả hàng nhập', updatedAt: 'Ngày cập nhật', quantityTotal: 'Tổng số lượng',
+  merchandiseMinor: 'Tổng tiền hàng', discountMinor: 'Giảm giá', paidMinor: 'Tiền đã trả NCC',
 } as const;
 type Column = keyof typeof labels;
 const allColumns = Object.keys(labels) as Column[];
 const defaults: readonly Column[] = ['code', 'completedAt', 'supplierCode', 'supplier', 'totalMinor', 'status'];
-const canUseColumn = (actor: Actor, column: Column) => column !== 'totalMinor' || actor.role === 'ADMIN';
+const moneyColumns: readonly Column[] = ['totalMinor','merchandiseMinor','discountMinor','paidMinor'];
+const canUseColumn = (actor: Actor, column: Column) => !moneyColumns.includes(column) || actor.role === 'ADMIN';
 const defaultColumns = (actor: Actor) => defaults.filter(column => canUseColumn(actor, column));
 const statuses = { DRAFT: 'Phiếu tạm', COMPLETED: 'Đã nhập hàng', CANCELLED: 'Đã hủy' } as const;
 
@@ -75,8 +78,8 @@ export async function setReceiptFavorite(db: Kysely<Schema>, actor: Actor, recei
 type Row = Awaited<ReturnType<ReturnType<typeof receiptDirectoryRows>['execute']>>[number];
 function exportCell(key: Column, row: Row): ExportCell {
   if (key === 'status') return statuses[row.status];
-  if (key === 'totalMinor') {
-    const amount = row.totalMinor;
+  if (key === 'totalMinor' || key === 'merchandiseMinor' || key === 'discountMinor' || key === 'paidMinor') {
+    const amount = row[key];
     return amount === null ? null : amount.length <= 15 ? Number(amount) : amount;
   }
   return row[key] ?? null;

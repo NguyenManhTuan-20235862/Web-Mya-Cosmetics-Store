@@ -3640,6 +3640,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/supplier-administrative-areas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Danh mục địa giới nhà cung cấp (Admin, module goods)
+         * @description Cần supplier.view và Admin.
+         */
+        get: operations["supplierAdministrativeAreas"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/customer-administrative-areas": {
         parameters: {
             query?: never;
@@ -7002,6 +7022,10 @@ export interface paths {
             parameters: {
                 query?: {
                     q?: string;
+                    /** @description Nhóm hàng và toàn bộ nhóm con. */
+                    categoryId?: string;
+                    /** @description Trang kết quả, mỗi trang tối đa 30 SKU. */
+                    page?: number;
                 };
                 header?: never;
                 path?: never;
@@ -7050,13 +7074,17 @@ export interface paths {
                 query?: {
                     q?: string;
                     product?: string;
-                    status?: "DRAFT" | "BALANCED" | "CANCELLED";
+                    /** @description Single value or repeated values (OR within group; AND across groups). */
+                    status?: ("DRAFT" | "BALANCED" | "CANCELLED") | ("DRAFT" | "BALANCED" | "CANCELLED")[];
                     from?: string;
                     to?: string;
-                    creatorId?: string;
+                    /** @description Single value or repeated values (OR within group; AND across groups). */
+                    creatorId?: string | string[];
                     categoryId?: string;
                     page?: number;
                     pageSize?: 10 | 20 | 50 | 100;
+                    /** @description Chỉ phiếu đã đánh dấu của tài khoản hiện tại. */
+                    starred?: "1";
                 };
                 header?: never;
                 path?: never;
@@ -10744,7 +10772,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Tối đa 100 biến động đã ghi sổ của SKU, mới nhất theo phiên bản số dư rồi ID. Thông tin phiếu nhập, kiểm kho và trả hàng nhập chỉ hiện khi được xem chứng từ nguồn; POS chỉ có trên fixture và chỉ Admin. Giá vốn chỉ trả cho Admin. */
+        /** @description Tối đa 100 biến động đã ghi sổ của SKU, mới nhất theo phiên bản số dư rồi ID. Thông tin phiếu nhập, kiểm kho, trả hàng nhập và vận đơn chỉ hiện khi được xem chứng từ nguồn; POS chỉ có trên fixture và chỉ Admin. Giá vốn chỉ trả cho Admin. */
         get: {
             parameters: {
                 query?: never;
@@ -14594,6 +14622,10 @@ export interface components {
                 unitId: string;
                 difference: number | null;
                 currentSku: string | null;
+                /** @description Chỉ Admin và phiếu tạm: tồn hoặc đơn vị hiện tại đã khác lúc lưu, cần đối chiếu lại. */
+                basisChanged?: boolean;
+                /** @description Chỉ Admin, giá vốn đơn vị hiện tại dùng để tạm tính. Null khi chưa xác định hoặc tồn đối chiếu đã đổi. */
+                unitCost?: string | null;
             }[];
             /** Format: uuid */
             creatorId: string;
@@ -14623,6 +14655,8 @@ export interface components {
             canCancel: boolean;
             /** @description Giá trị lệch ròng chính xác sau cân bằng; chỉ Admin được đọc. */
             valueVnd: string | null;
+            /** @description Chỉ Admin trên phiếu tạm: giá trị lệch tạm tính các dòng đã đếm; null nếu chưa đếm hoặc thiếu giá vốn. */
+            estimateValueVnd?: string | null;
         };
         /** @enum {string} */
         StocktakeColumnKey: "code" | "createdAt" | "status" | "creator" | "lineCount" | "note" | "countedCount" | "differenceCount" | "finalizedByName" | "finalizedAt" | "totalActual" | "netDelta" | "totalIncrease" | "totalDecrease" | "valueVnd" | "increaseValueVnd" | "decreaseValueVnd";
@@ -14654,16 +14688,16 @@ export interface components {
             filters?: {
                 q?: string;
                 product?: string;
-                /** @enum {string} */
-                status?: "DRAFT" | "BALANCED" | "CANCELLED";
+                status?: ("DRAFT" | "BALANCED" | "CANCELLED") | ("DRAFT" | "BALANCED" | "CANCELLED")[];
                 /** Format: date */
                 from?: string;
                 /** Format: date */
                 to?: string;
-                /** Format: uuid */
-                creatorId?: string;
+                creatorId?: string | string[];
                 /** Format: uuid */
                 categoryId?: string;
+                /** @enum {string} */
+                starred?: "1";
             };
         };
         StocktakeSearchItem: {
@@ -14677,6 +14711,10 @@ export interface components {
             active: boolean;
             onHand: number;
             version: number;
+            /** @description Chỉ Admin, giá vốn đơn vị hiện tại dùng để tạm tính. Null khi chưa xác định hoặc tồn đối chiếu đã đổi. */
+            unitCost?: string | null;
+            /** @description Giá bán hiện tại của đơn vị cơ bản; chỉ người có product.saleprice.view. */
+            salePriceVnd?: string | null;
         };
         StocktakeEditDraftInput: {
             expectedVersion: number;
@@ -14705,6 +14743,10 @@ export interface components {
                 onHand: number;
                 version: number;
                 actual: number | null;
+                /** @description Chỉ Admin, giá vốn đơn vị hiện tại dùng để tạm tính. Null khi chưa xác định hoặc tồn đối chiếu đã đổi. */
+                unitCost?: string | null;
+                /** @description Giá bán hiện tại của đơn vị cơ bản; chỉ người có product.saleprice.view. */
+                salePriceVnd?: string | null;
             }[];
             omittedSkus: string[];
         };
@@ -15003,6 +15045,19 @@ export interface components {
             companyName?: string | null;
             taxCode?: string | null;
             identityNumber?: string | null;
+            provinceCode?: string | null;
+            wardCode?: string | null;
+            /** @description Admin only; null when unknown */
+            province?: string | null;
+            /** @description Admin only; null when unknown */
+            ward?: string | null;
+            /**
+             * Format: uuid
+             * @description Admin only; not backfilled
+             */
+            createdBy?: string | null;
+            /** @description Admin only; null for old rows */
+            createdByName?: string | null;
         };
         SupplierDirectoryPage: {
             items: components["schemas"]["SupplierDirectoryRecord"][];
@@ -15024,6 +15079,8 @@ export interface components {
             companyName?: string | null;
             taxCode?: string | null;
             identityNumber?: string | null;
+            provinceCode?: string | null;
+            wardCode?: string | null;
         };
         SupplierPatchInput: {
             expectedVersion: number;
@@ -15037,9 +15094,11 @@ export interface components {
             companyName?: string | null;
             taxCode?: string | null;
             identityNumber?: string | null;
+            provinceCode?: string | null;
+            wardCode?: string | null;
         };
         /** @enum {string} */
-        SupplierColumnKey: "code" | "name" | "groupName" | "createdAt" | "phone" | "email" | "address" | "notes" | "companyName" | "taxCode" | "identityNumber";
+        SupplierColumnKey: "code" | "name" | "groupName" | "createdAt" | "phone" | "email" | "address" | "notes" | "companyName" | "taxCode" | "identityNumber" | "province" | "ward" | "createdByName" | "grossVnd" | "netVnd" | "debtVnd";
         SupplierListColumns: {
             columns: components["schemas"]["SupplierColumnKey"][];
         };
@@ -15216,7 +15275,15 @@ export interface components {
                 active?: boolean | null;
                 barcode: string | null;
                 netMinor: string | null;
+                /** @description Đơn giá trả sau giảm theo ảnh chụp phiếu gốc; null khi không có quyền lập hoặc hoàn thành phiếu trả. */
                 unitPriceMinor: string | null;
+                /** @description Đơn giá nhập trước giảm từ ảnh chụp phiếu gốc; null khi không có quyền lập hoặc hoàn thành phiếu trả. */
+                originalUnitPriceMinor?: string | null;
+                /**
+                 * Format: uuid
+                 * @description Ảnh chính hiện tại, chỉ khi có quyền xem SKU kể cả trạng thái ngừng kinh doanh.
+                 */
+                primaryImageId?: string | null;
             }[];
         };
         PurchaseReturnSourcePage: {
@@ -15449,6 +15516,12 @@ export interface components {
             name: string;
         };
         Movement: {
+            /** @description Vận đơn nguồn của lấy hàng giao hoặc chuyển hoàn; chỉ trả khi người dùng có quyền xem vận đơn và thuộc phạm vi được xem. */
+            shipment?: {
+                /** Format: uuid */
+                id: string;
+                code: string;
+            };
             /** @description Phiếu trả hàng nhập chỉ hiện khi được phép mở chứng từ nguồn. */
             purchaseReturn?: {
                 /** Format: uuid */
@@ -15658,6 +15731,21 @@ export interface components {
             version: number;
             canComplete: boolean;
             starred: boolean;
+            /** @description Mã các phiếu trả đã hoàn thành của phiếu nhập (không gồm phiếu tạm hoặc đã hủy), chỉ trả khi có quyền purchase.return.view. */
+            returnCodes: string | null;
+            /**
+             * Format: date-time
+             * @description Thời điểm gần nhất từ tạo, hoàn thành hoặc nhật ký thay đổi thực tế.
+             */
+            updatedAt: string;
+            /** @description Tổng số lượng theo đơn vị ghi trên các dòng, không quy đổi. */
+            quantityTotal: number;
+            /** @description Tổng tiền hàng từ snapshot phiếu đã hoàn thành, chỉ Admin. */
+            merchandiseMinor: string | null;
+            /** @description Giảm giá toàn phiếu từ snapshot, chỉ Admin. */
+            discountMinor: string | null;
+            /** @description Tiền trả tại lúc ghi phiếu từ snapshot, không phân bổ khoản thanh toán chung nhà cung cấp; chỉ Admin. */
+            paidMinor: string | null;
         };
         ReceiptWorkspace: components["schemas"]["ReceiptDirectoryRow"] & {
             /** Format: uuid */
@@ -15667,9 +15755,6 @@ export interface components {
             canEdit: boolean;
             canCancel: boolean;
             canEditNote: boolean;
-            merchandiseMinor: string | null;
-            discountMinor: string | null;
-            paidMinor: string | null;
             cashVoucherCode: string | null;
             cancelReason: string | null;
             /** @enum {string|null} */
@@ -15713,16 +15798,18 @@ export interface components {
                     /** Format: uuid */
                     id: string;
                     name: string;
+                    active: boolean;
                 }[];
                 receivers: {
                     /** Format: uuid */
                     id: string;
                     name: string;
+                    active: boolean;
                 }[];
             };
         };
         /** @enum {string} */
-        ReceiptColumnKey: "code" | "completedAt" | "createdAt" | "supplierCode" | "supplier" | "receiverName" | "createdByName" | "itemCount" | "totalMinor" | "note" | "status";
+        ReceiptColumnKey: "code" | "completedAt" | "createdAt" | "supplierCode" | "supplier" | "receiverName" | "createdByName" | "itemCount" | "totalMinor" | "note" | "status" | "returnCodes" | "updatedAt" | "quantityTotal" | "merchandiseMinor" | "discountMinor" | "paidMinor";
         ReceiptListColumns: {
             columns: components["schemas"]["ReceiptColumnKey"][];
         };
@@ -15741,16 +15828,13 @@ export interface components {
                 supplier?: string;
                 note?: string;
                 lineNote?: string;
-                /** @enum {string} */
-                status?: "DRAFT" | "COMPLETED" | "CANCELLED";
+                status?: ("DRAFT" | "COMPLETED" | "CANCELLED") | ("DRAFT" | "COMPLETED" | "CANCELLED")[];
                 /** Format: date */
                 from?: string;
                 /** Format: date */
                 to?: string;
-                /** Format: uuid */
-                creatorId?: string;
-                /** Format: uuid */
-                receiverId?: string;
+                creatorId?: string | string[];
+                receiverId?: string | string[];
                 /** @enum {string} */
                 starred?: "1";
             };
@@ -15915,16 +15999,13 @@ export interface components {
                 supplier?: string;
                 lineNote?: string;
                 note?: string;
-                /** @enum {string} */
-                status?: "DRAFT" | "RETURNED" | "CANCELLED";
+                status?: ("DRAFT" | "RETURNED" | "CANCELLED") | ("DRAFT" | "RETURNED" | "CANCELLED")[];
                 /** Format: date */
                 from?: string;
                 /** Format: date */
                 to?: string;
-                /** Format: uuid */
-                creatorId?: string;
-                /** Format: uuid */
-                receiverId?: string;
+                creatorId?: string | string[];
+                receiverId?: string | string[];
                 /** @enum {string} */
                 starred?: "1";
             };
@@ -20242,6 +20323,64 @@ export interface operations {
             };
         };
     };
+    supplierAdministrativeAreas: {
+        parameters: {
+            query?: {
+                provinceCode?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoreAdministrativeAreas"];
+                };
+            };
+            /** @description Chưa đăng nhập */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Thiếu quyền hoặc sai Origin */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Dữ liệu không hợp lệ */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Không thể xử lý yêu cầu */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     previewStocktakeBalance: {
         parameters: {
             query?: never;
@@ -20295,9 +20434,12 @@ export interface operations {
                 lineNote?: string;
                 from?: string;
                 to?: string;
-                status?: "DRAFT" | "RETURNED" | "CANCELLED";
-                creatorId?: string;
-                receiverId?: string;
+                /** @description Single value or repeated values (OR within group; AND across groups). */
+                status?: ("DRAFT" | "RETURNED" | "CANCELLED") | ("DRAFT" | "RETURNED" | "CANCELLED")[];
+                /** @description Single value or repeated values (OR within group; AND across groups). */
+                creatorId?: string | string[];
+                /** @description Single value or repeated values (OR within group; AND across groups). */
+                receiverId?: string | string[];
                 starred?: "1";
                 page?: number;
                 pageSize?: 10 | 20 | 50 | 100;
@@ -21251,11 +21393,14 @@ export interface operations {
                 supplier?: string;
                 note?: string;
                 lineNote?: string;
-                status?: "DRAFT" | "COMPLETED" | "CANCELLED";
+                /** @description Single value or repeated values (OR within group; AND across groups). */
+                status?: ("DRAFT" | "COMPLETED" | "CANCELLED") | ("DRAFT" | "COMPLETED" | "CANCELLED")[];
                 from?: string;
                 to?: string;
-                creatorId?: string;
-                receiverId?: string;
+                /** @description Single value or repeated values (OR within group; AND across groups). */
+                creatorId?: string | string[];
+                /** @description Single value or repeated values (OR within group; AND across groups). */
+                receiverId?: string | string[];
                 starred?: "1";
                 page?: number;
                 pageSize?: 10 | 20 | 50 | 100;

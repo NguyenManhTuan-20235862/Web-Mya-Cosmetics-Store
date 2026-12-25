@@ -1,3 +1,4 @@
+import { many, uuidList } from '../sales/sales-directory-query.js';
 import { sql, type Kysely, type RawBuilder } from 'kysely';
 import { z } from 'zod';
 import type { Schema } from '../../platform/db.js';
@@ -10,8 +11,8 @@ const date = z.iso.date().refine(value => value >= '0001-01-01', 'Ngày không h
 const status = z.enum(['DRAFT', 'COMPLETED', 'CANCELLED']);
 export const receiptDirectoryFilters = z.strictObject({
   q: term, product: term, supplier: term, note: term, lineNote: term,
-  status: status.optional(), from: date, to: date,
-  creatorId: z.uuid().optional(), receiverId: z.uuid().optional(), starred: z.literal('1').optional(),
+  status: many(status), from: date, to: date,
+  creatorId: uuidList, receiverId: uuidList, starred: z.literal('1').optional(),
 }).refine(f => !f.from || !f.to || f.from <= f.to, 'Ngày kết thúc phải từ ngày bắt đầu');
 type PageSize = 10 | 20 | 50 | 100;
 export const receiptDirectoryQuery = receiptDirectoryFilters.safeExtend({
@@ -34,6 +35,9 @@ export function receiptDirectoryRows(db: Kysely<Schema>, actor: Actor, filters: 
   const canEditOthers = viewOthers && hasPermission(actor, 'purchase.edit.others');
   const supplierLink = hasPermission(actor, 'supplier.view');
   const amount = actor.role === 'ADMIN';
+  const returnView = hasPermission(actor, 'purchase.return.view');
+  const snapshotMoney = (key: 'totalMinor' | 'merchandiseMinor' | 'discountMinor' | 'paidMinor') => amount
+    ? sql<string | null>`case when r.status = 'COMPLETED' and (d.snapshot ->> ${key}::text) ~ '^[0-9]+$' then d.snapshot ->> ${key}::text else null end` : sql<null>`null`;
   const starred = sql<boolean>`exists (select 1 from receipt_favorites rf where rf.receipt_id = r.id and rf.user_id = ${actor.id})`;
   const own = sql<boolean>`(r.created_by = ${actor.id} or r.assigned_to is not distinct from ${actor.id})`;
   return db.selectFrom('purchase_receipts as r')
@@ -48,8 +52,17 @@ export function receiptDirectoryRows(db: Kysely<Schema>, actor: Actor, filters: 
       'receiver.display_name as receiverName', 'r.receiver_id as receiverId',
       (supplierLink ? sql<string | null>`r.supplier_id` : sql<null>`null`).as('supplierId'),
       (supplierLink ? sql<string | null>`s.code` : sql<null>`null`).as('supplierCode'),
-      (amount ? sql<string | null>`case when r.status = 'COMPLETED' and (d.snapshot ->> 'totalMinor') ~ '^[0-9]+$' then d.snapshot ->> 'totalMinor' else null end` : sql<null>`null`).as('totalMinor'),
+      snapshotMoney('totalMinor').as('totalMinor'),
+      snapshotMoney('merchandiseMinor').as('merchandiseMinor'),
+      snapshotMoney('discountMinor').as('discountMinor'),
+      snapshotMoney('paidMinor').as('paidMinor'),
+      // Actual receipt lifecycle/notes audit times, never the read time.
+      sql<Date>`greatest(r.created_at,r.completed_at,(select max(a.created_at) from audit_logs a
+        where a.entity_id=r.id and a.action in ('receipt.draft','receipt.workspace.create','receipt.workspace.update','receipt.complete','receipt.cancel','receipt.note')))`.as('updatedAt'),
+      (returnView ? sql<string | null>`(select string_agg(pr.code, ', ' order by pr.created_at, pr.id) from purchase_returns pr where pr.receipt_id=r.id and pr.status='RETURNED')`
+        : sql<null>`null`).as('returnCodes'),
       sql<number>`(select count(*)::int from purchase_receipt_lines l where l.receipt_id = r.id)`.as('itemCount'),
+      sql<number>`(select coalesce(sum(l.quantity),0)::float8 from purchase_receipt_lines l where l.receipt_id=r.id)`.as('quantityTotal'),
       sql<boolean>`(r.status = 'DRAFT' and ${canComplete} and (${canEditOthers} or ${own}))`.as('canComplete'),
       starred.as('starred'),
     ])
@@ -68,9 +81,9 @@ export function receiptDirectoryRows(db: Kysely<Schema>, actor: Actor, filters: 
       contains(sql`r.supplier_name`, filters.supplier!),
       ...(supplierLink ? [contains(sql`s.code`, filters.supplier!)] : []),
     ])))
-    .$if(Boolean(filters.status), query => query.where(sql<boolean>`r.status = ${filters.status!}`))
-    .$if(Boolean(filters.creatorId), query => query.where('r.created_by', '=', filters.creatorId!))
-    .$if(Boolean(filters.receiverId), query => query.where('r.receiver_id', '=', filters.receiverId!))
+    .$if(Boolean(filters.status?.length), query => query.where('r.status', 'in', filters.status!))
+    .$if(Boolean(filters.creatorId?.length), query => query.where('r.created_by', 'in', filters.creatorId!))
+    .$if(Boolean(filters.receiverId?.length), query => query.where('r.receiver_id', 'in', filters.receiverId!))
     .$if(Boolean(filters.from), query => query.where(sql<boolean>`r.completed_at >= (${filters.from!}::date::timestamp at time zone 'Asia/Ho_Chi_Minh')`))
     .$if(Boolean(filters.to), query => query.where(sql<boolean>`r.completed_at < ((${filters.to!}::date + 1)::timestamp at time zone 'Asia/Ho_Chi_Minh')`))
     .$if(Boolean(filters.starred), query => query.where(starred));
@@ -92,11 +105,11 @@ export async function listReceiptDirectory(db: Kysely<Schema>, actor: Actor, { p
     const items = await query.orderBy('r.created_at', 'desc').orderBy('r.id', 'desc')
       .offset((page - 1) * pageSize).limit(pageSize).execute();
     const scoped = receiptDirectoryRows(trx, actor, {}).clearSelect();
-    const creators = await scoped.select(['r.created_by as id', 'creator.display_name as name'])
+    const creators = await scoped.select(['r.created_by as id', 'creator.display_name as name', 'creator.active'])
       .distinct().orderBy('name').orderBy('id').execute();
-    const receivers = await scoped.select(['receiver.id', 'receiver.display_name as name'])
+    const receivers = await scoped.select(['receiver.id', 'receiver.display_name as name', 'receiver.active'])
       .where('receiver.id', 'is not', null).distinct().orderBy('name').orderBy('id').execute();
-    const availableReceivers = receivers.flatMap(row => row.id && row.name ? [{ id: row.id, name: row.name }] : []);
+    const availableReceivers = receivers.flatMap(row => row.id && row.name ? [{ id: row.id, name: row.name, active: row.active === true }] : []);
     return { items, total, completedTotalMinor, page, pageSize, people: { creators, receivers: availableReceivers } };
   });
 }
@@ -134,7 +147,7 @@ export async function readReceiptWorkspace(db: Kysely<Schema>, actor: Actor, id:
       ]).where('l.receipt_id', '=', id).orderBy('l.position').orderBy('l.id').execute();
     type SnapshotLine = { id?: string; sku?: string; unitName?: string; lineTotalMinor?: string;
       lineDiscountMinor?: string; receiptDiscountMinor?: string };
-    let snapshot: { lines?: SnapshotLine[]; merchandiseMinor?: string; discountMinor?: string; paidMinor?: string; cashVoucherCode?: string } | null | undefined;
+    let snapshot: { lines?: SnapshotLine[]; cashVoucherCode?: string } | null | undefined;
     let lineTotals: SnapshotLine[] = [];
     if (amount && receipt.documentId) {
       const row = await trx.selectFrom('documents').select('snapshot').where('id', '=', receipt.documentId).executeTakeFirst();
@@ -142,8 +155,7 @@ export async function readReceiptWorkspace(db: Kysely<Schema>, actor: Actor, id:
       lineTotals = Array.isArray(snapshot?.lines) ? snapshot.lines : [];
     }
     return { ...receipt, canEdit, canEditNote, canCancel: receipt.status === 'DRAFT' && (actor.role === 'ADMIN' || receipt.creatorId === actor.id),
-      merchandiseMinor: snapshot?.merchandiseMinor ?? null, discountMinor: snapshot?.discountMinor ?? null,
-      paidMinor: snapshot?.paidMinor ?? null, cashVoucherCode: snapshot?.cashVoucherCode ?? null, discountType: amount ? receipt.discountType : null, discountValue: amount ? receipt.discountValue : null,
+      cashVoucherCode: snapshot?.cashVoucherCode ?? null, discountType: amount ? receipt.discountType : null, discountValue: amount ? receipt.discountValue : null,
       lines: lines.map(line => {
         const total = lineTotals.find(l => l.id === line.id) ?? lineTotals.find(l => !l.id && l.sku === line.sku &&
           (l.unitName ?? null) === line.unitName);

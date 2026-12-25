@@ -202,8 +202,8 @@ it('RET-AC13/15/19/26/32: inactive SKU return snapshot, immutable price, no cost
   await db.updateTable('products').set({active:false}).where('id','=',p).execute();
   const before=await prices();
   const route='/purchase-return-sources/'+original.id;
-  expect(await json('GET',route)).toMatchObject({lines:[{id:source!.id,active:false,unitFactor:6,remainingQuantity:2,netMinor:'100000',unitPriceMinor:'50000.000000'}]});
-  expect(await json('GET',route,undefined,200,staff)).toMatchObject({lines:[{id:source!.id,active:false,netMinor:null,unitPriceMinor:null}]});
+  expect(await json('GET',route)).toMatchObject({lines:[{id:source!.id,active:false,unitFactor:6,remainingQuantity:2,netMinor:'100000',unitPriceMinor:'50000.000000',originalUnitPriceMinor:'60000'}]});
+  expect(await json('GET',route,undefined,200,staff)).toMatchObject({lines:[{id:source!.id,active:false,netMinor:null,unitPriceMinor:null,originalUnitPriceMinor:null,primaryImageId:null}]});
   const malformed={requestId:randomUUID(),receiptId:original.id,lines:[{receiptLineId:source!.id,quantity:1,unitPriceMinor:'1'}]};
   expect((await call('POST',returns,malformed)).statusCode).toBe(422);
   const ret=await returnDraft(original.id,source!.id,1);expect(await json('POST',returns+'/'+ret.id+'/preview',{expectedVersion:1})).toMatchObject({totalMinor:'50000',lines:[{quantityBase:6,netMinor:'50000'}]});
@@ -281,4 +281,84 @@ it('SUP-AC04: inclusive signed purchase and current debt ranges agree across pag
   expect((await call('POST','/suppliers/export',{scope:'filtered',format:'csv',filters:filter},staff)).statusCode).toBe(403);
   const ordinary=await json('GET','/suppliers?q=167-range',undefined,200,staff);
   expect(ordinary.total).toBe(12);expect(ordinary.items.every((x:object)=>!('debtVnd'in x)&&!('grossVnd'in x)&&!('phone'in x))).toBe(true);
+});
+
+it('AC-IMP-05/15: real receipt columns, four-line full totals, linked returns, audit time and money redaction',async()=>{
+  const products=await Promise.all(['168-COL-A','168-COL-B','168-COL-C','168-COL-D'].map(n=>sku(n)));
+  const quantities=[100,120,50,100],prices=['225000','225000','225000','242500'];
+  const draft=await create(products.map((productId,i)=>({productId,quantity:quantities[i]!,unitPriceMinor:prices[i]!})),{discountValue:'250000'});
+  const before=await json('GET',receipt+'/'+draft.id+'/workspace');
+  expect(before).toMatchObject({itemCount:4,quantityTotal:370,merchandiseMinor:null,discountMinor:null,paidMinor:null,totalMinor:null});
+  expect(await preview(draft.id)).toMatchObject({merchandiseVnd:'85000000',discountVnd:'250000',payableVnd:'84750000'});
+  await post(draft.id,'100000');
+  const source=await sourceLines(draft.id);
+  const r1=await returnDraft(draft.id,source[0]!.id,1);await returnPost(r1.id);
+  const r2=await returnDraft(draft.id,source[1]!.id,1);await returnPost(r2.id);
+  await returnDraft(draft.id,source[2]!.id,1); // An unfinished return must not look like returned goods.
+  const posted=await json('GET',receipt+'/'+draft.id+'/workspace');
+  await json('PATCH',receipt+'/'+draft.id+'/note',{expectedVersion:posted.version,note:'168 receipt real audited update'});
+  const row=await json('GET',receipt+'/'+draft.id+'/workspace');
+  const expected={itemCount:4,quantityTotal:370,totalMinor:'84750000',merchandiseMinor:'85000000',discountMinor:'250000',paidMinor:'100000'};
+  expect(row).toMatchObject(expected);
+  const actualCodes=(await db.selectFrom('purchase_returns').select('code').where('receipt_id','=',draft.id).where('status','=','RETURNED').orderBy('created_at').orderBy('id').execute()).map(x=>x.code).join(', ');
+  expect(row.returnCodes).toBe(actualCodes);expect(actualCodes.split(', ')).toHaveLength(2);
+  const audit=await db.selectFrom('audit_logs').select('created_at').where('entity_id','=',draft.id).where('action','=','receipt.note').executeTakeFirstOrThrow();
+  expect(row.updatedAt).toBe(audit.created_at.toISOString());
+  const list=await json('GET',receipt+'/directory?q='+row.code+'&product='+encodeURIComponent(row.lines[0].sku));
+  expect(list.items).toHaveLength(1);expect(list.items[0]).toMatchObject({...expected,returnCodes:actualCodes,updatedAt:row.updatedAt});
+  expect(list.completedTotalMinor).toBe('84750000');
+  const money=['merchandiseMinor','discountMinor','paidMinor','totalMinor'];
+  const cols=['code','completedAt','createdAt','supplierCode','supplier','receiverName','createdByName','itemCount','totalMinor','note','status','returnCodes','updatedAt','quantityTotal','merchandiseMinor','discountMinor','paidMinor'];
+  const pref=(actor:typeof admin,columns:string[])=>app.inject({method:'PUT',url:'/api/v1/receipt-list-columns',headers:{cookie:actor.cookie,origin},payload:{columns}});
+  const adminPrefs=await pref(admin,cols);expect(adminPrefs.statusCode).toBe(200);expect(adminPrefs.json().columns).toEqual(cols);
+  expect((await json('GET','/receipt-list-columns')).columns).toEqual(cols);
+  for(const key of money)expect((await pref(staff,[key])).statusCode).toBe(403);
+  expect((await pref(staff,['code','quantityTotal','returnCodes','updatedAt'])).statusCode).toBe(200);
+  const staffRow=await json('GET',receipt+'/'+draft.id+'/workspace',undefined,200,staff);
+  expect(staffRow).toMatchObject({itemCount:4,quantityTotal:370,totalMinor:null,merchandiseMinor:null,discountMinor:null,paidMinor:null,returnCodes:actualCodes});
+  expect(staffRow.lines.every((l:{unitPriceMinor:unknown;lineTotalMinor:unknown})=>l.unitPriceMinor===null&&l.lineTotalMinor===null)).toBe(true);
+  const readOnly=await account('STAFF',['purchase.view','purchase.view.others']);
+  const redacted=await json('GET',receipt+'/directory?q='+row.code,undefined,200,readOnly);
+  expect(redacted.items[0]).toMatchObject({itemCount:4,quantityTotal:370,totalMinor:null,merchandiseMinor:null,discountMinor:null,paidMinor:null,returnCodes:null});
+  expect(redacted.completedTotalMinor).toBeNull();
+  const csv=await call('POST',receipt+'/export',{scope:'selected',format:'csv',ids:[draft.id]});
+  expect(csv.statusCode,csv.body).toBe(200);
+  for(const text of ['Mã trả hàng nhập','Ngày cập nhật','Tổng số lượng','Tổng tiền hàng','Giảm giá','Tiền đã trả NCC',actualCodes,'84750000','85000000','250000','100000','370'])expect(csv.body).toContain(text);
+  expect(csv.body).not.toContain('Chiết khấu thanh toán');
+  expect((await call('POST',receipt+'/export',{scope:'selected',format:'csv',ids:[draft.id]},staff)).statusCode).toBe(403);
+  expect((await pref(admin,[])).json().columns).toEqual(['code','completedAt','supplierCode','supplier','totalMinor','status']);
+  // A later supplier-wide repayment cannot be attributed back to this receipt.
+  const debtBefore=(await sql<{value:string}>`select coalesce(sum(amount_vnd),0)::text as value from supplier_debt_ledger where supplier_id=${supplier}`.execute(db)).rows[0]!.value;
+  await json('POST','/suppliers/'+supplier+'/debt',{requestId:randomUUID(),kind:'PAYMENT',amountVnd:'50000',expectedDebtVnd:debtBefore,accountId:cash,reason:'168 supplier-wide repayment',confirmed:true});
+  const after=await json('GET',receipt+'/'+draft.id+'/workspace');expect(after).toMatchObject(expected);
+});
+
+it('RET-AC15/30 stage 168.5: read-only original and net unit prices, scoped image metadata, unchanged draft order and ledgers',async()=>{
+  const a=await sku('168-RETURN-A'),z=await sku('168-RETURN-Z');
+  const doc=await create([{productId:z,quantity:3,unitPriceMinor:'40000',discountValue:'20000'},{productId:a,quantity:2,unitPriceMinor:'60000',discountValue:'20000'}]);
+  await post(doc.id);
+  const [zLine,aLine]=await sourceLines(doc.id);
+  const image=randomUUID();
+  // Metadata fixture only: this read endpoint does not fetch image bytes from object storage.
+  await db.insertInto('product_images').values({id:image,product_id:a,uploaded_by:admin.id,object_key:'synthetic/'+image,content_type:'image/png',byte_size:8,position:0,ready:true}).execute();
+  const viewer=await account('STAFF',['purchase.view','purchase.view.others','purchase.return.view','product.view']);
+  const editor=await account('STAFF',['purchase.view','purchase.view.others','purchase.return.view','purchase.return.create','product.view']);
+  const noScope=await account('STAFF',['purchase.view','purchase.return.view','purchase.return.create','product.view']);
+  const route='/purchase-return-sources/'+doc.id;
+  const before={a:await balance(a),z:await balance(z),debt:await debt(doc.id)};
+  expect((await json('GET',route)).lines).toMatchObject([
+    {id:zLine!.id,originalUnitPriceMinor:'40000',unitPriceMinor:'33333.333333',primaryImageId:null},
+    {id:aLine!.id,originalUnitPriceMinor:'60000',unitPriceMinor:'50000.000000',primaryImageId:image}
+  ]);
+  expect((await json('GET',route,undefined,200,staff)).lines[1]).toMatchObject({originalUnitPriceMinor:null,unitPriceMinor:null,netMinor:null,primaryImageId:null});
+  expect((await json('GET',route,undefined,200,viewer)).lines[1]).toMatchObject({originalUnitPriceMinor:null,unitPriceMinor:null,netMinor:null,primaryImageId:image});
+  expect((await json('GET',route,undefined,200,editor)).lines[1]).toMatchObject({originalUnitPriceMinor:'60000',unitPriceMinor:'50000.000000',primaryImageId:image});
+  expect((await call('GET',route,undefined,noScope)).statusCode).toBe(404);
+  await db.updateTable('products').set({active:false}).where('id','=',a).execute();
+  expect((await json('GET',route,undefined,200,editor)).lines[1]).toMatchObject({originalUnitPriceMinor:'60000',unitPriceMinor:'50000.000000',primaryImageId:null});
+  expect((await json('GET',route)).lines[1]).toMatchObject({primaryImageId:image});
+  const draft=await json('POST',returns,{requestId:randomUUID(),receiptId:doc.id,lines:[{receiptLineId:zLine!.id,quantity:1},{receiptLineId:aLine!.id,quantity:2}]},201);
+  expect((await json('GET',returns+'/'+draft.id)).lines.map((line:{receiptLineId:string})=>line.receiptLineId)).toEqual([zLine!.id,aLine!.id]);
+  expect(await json('POST',returns+'/'+draft.id+'/preview',{expectedVersion:1})).toMatchObject({totalMinor:'133333',lines:[{receiptLineId:zLine!.id,netMinor:'33333'},{receiptLineId:aLine!.id,netMinor:'100000'}]});
+  expect({a:await balance(a),z:await balance(z),debt:await debt(doc.id)}).toEqual(before);
 });

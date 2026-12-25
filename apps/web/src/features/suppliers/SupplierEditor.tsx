@@ -1,5 +1,5 @@
 import * as Dialog from '@radix-ui/react-dialog';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '@mya/api-client';
 import { useId, useRef, useState } from 'react';
 import { DiscardNotice, normalizeCatalogName, useDraftDismiss, useSubmitOnce, validCatalogName } from '../attributes/catalog-form.js';
@@ -12,12 +12,12 @@ const profile = [
   ['identityNumber', 'Số CCCD/CMND', 32],
 ] as const;
 type TextField = typeof profile[number][0];
-type Field = TextField | 'name' | 'groupId';
+type Field = TextField | 'name' | 'groupId' | 'provinceCode' | 'wardCode';
 type Draft = Record<Field, string>;
 
 function fromRecord(row?: Supplier): Draft {
   return { name: row?.name ?? '', groupId: row?.groupId ?? '', phone: row?.phone ?? '', email: row?.email ?? '',
-    address: row?.address ?? '', notes: row?.notes ?? '', companyName: row?.companyName ?? '',
+    address: row?.address ?? '', provinceCode: row?.provinceCode ?? '', wardCode: row?.wardCode ?? '', notes: row?.notes ?? '', companyName: row?.companyName ?? '',
     taxCode: row?.taxCode ?? '', identityNumber: row?.identityNumber ?? '' };
 }
 
@@ -44,6 +44,7 @@ function createBody(draft: Draft): CreateSupplier {
   return {
     requestId: crypto.randomUUID(), name: normalizeCatalogName(draft.name), groupId: draft.groupId || null,
     phone: clean(draft.phone) || null, email: clean(draft.email) || null, address: clean(draft.address) || null,
+    ...(draft.provinceCode ? { provinceCode: draft.provinceCode } : {}), ...(draft.wardCode ? { wardCode: draft.wardCode } : {}),
     notes: clean(draft.notes) || null, companyName: clean(draft.companyName) || null,
     taxCode: clean(draft.taxCode) || null, identityNumber: clean(draft.identityNumber) || null,
   };
@@ -54,6 +55,8 @@ function patchBody(draft: Draft, row: Supplier): UpdateSupplier {
   const body: UpdateSupplier = { expectedVersion: row.version };
   if (normalizeCatalogName(draft.name) !== normalizeCatalogName(before.name)) body.name = normalizeCatalogName(draft.name);
   if (draft.groupId !== before.groupId) body.groupId = draft.groupId || null;
+  if (draft.provinceCode !== before.provinceCode) body.provinceCode = draft.provinceCode || null;
+  if (draft.wardCode !== before.wardCode) body.wardCode = draft.wardCode || null;
   for (const [key] of profile) if (clean(draft[key]) !== clean(before[key])) body[key] = clean(draft[key]) || null;
   return body;
 }
@@ -61,13 +64,18 @@ function patchBody(draft: Draft, row: Supplier): UpdateSupplier {
 const isUncertain = (error: unknown) => !(error instanceof SupplierError) || error.status >= 500 ||
   error.status === 408 || error.code === 'SUPPLIER_REQUEST_CONFLICT';
 
-export function SupplierEditor({ record, invoiceFocus, keys, onClose, onSaved }: {
-  record?: Supplier; invoiceFocus?: boolean; keys: SupplierKeys;
+export function SupplierEditor({ record, invoiceFocus, keys, restoreFocus = false, onClose, onSaved }: {
+  record?: Supplier; invoiceFocus?: boolean; keys: SupplierKeys; restoreFocus?: boolean;
   onClose: () => void; onSaved: (supplier: Supplier) => void;
 }) {
   const groupLabelId = useId();
   const groups = useSupplierGroups(keys);
   const [draft, setDraft] = useState(() => fromRecord(record));
+  const loadAreas = async (provinceCode?: string) => supplierResult(await api.GET('/api/v1/supplier-administrative-areas',
+    provinceCode ? { params: { query: { provinceCode } } } : {}), 'Không tải được danh mục địa giới.').items;
+  const provinces = useQuery({ queryKey: ['supplier-areas'], queryFn: () => loadAreas(), retry: false });
+  const wards = useQuery({ queryKey: ['supplier-areas', draft.provinceCode], queryFn: () => loadAreas(draft.provinceCode),
+    enabled: Boolean(draft.provinceCode), retry: false });
   const [errors, setErrors] = useState<Partial<Record<Field, string>>>({});
   const [groupOpen, setGroupOpen] = useState(false);
   const [uncertain, setUncertain] = useState<CreateSupplier>();
@@ -99,7 +107,7 @@ export function SupplierEditor({ record, invoiceFocus, keys, onClose, onSaved }:
   const stale = save.error instanceof SupplierError && save.error.code === 'SUPPLIER_CHANGED';
   const close = () => { if (!save.isPending) dismiss.request(dirty || !!uncertain, onClose); };
   const setField = (key: Field, value: string) => {
-    setDraft(current => ({ ...current, [key]: value }));
+    setDraft(current => ({ ...current, [key]: value, ...(key === 'provinceCode' && value !== current.provinceCode ? { wardCode: '' } : {}) }));
     setErrors(current => ({ ...current, [key]: undefined }));
     if (save.isError && !stale && !uncertain) save.reset();
   };
@@ -134,6 +142,7 @@ export function SupplierEditor({ record, invoiceFocus, keys, onClose, onSaved }:
     <Dialog.Portal>
       <Dialog.Overlay className="dialog-overlay" />
       <Dialog.Content ref={dialogRef} className="dialog-content supplier-editor"
+        onCloseAutoFocus={event => { if (restoreFocus) event.preventDefault(); }}
         onOpenAutoFocus={event => {
           event.preventDefault();
           dialogRef.current?.querySelector<HTMLElement>(invoiceFocus ? '[name="companyName"]' : '[name="name"]')?.focus();
@@ -148,6 +157,22 @@ export function SupplierEditor({ record, invoiceFocus, keys, onClose, onSaved }:
             </label>
             <label className="field">Mã nhà cung cấp<input value={record ? supplierCode(record) : 'Tự động'} readOnly /></label>
             {textFields(profile.slice(0, 3))}
+            <label className="field">Tỉnh/Thành phố
+              <select {...fieldProps('provinceCode')} disabled={!provinces.data} onChange={event => setField('provinceCode', event.target.value)}>
+                <option value="">Chưa chọn</option>
+                {draft.provinceCode && !provinces.data?.some(item => item.code === draft.provinceCode) && <option value={draft.provinceCode}>{record?.province ?? draft.provinceCode}</option>}
+                {provinces.data?.map(item => <option key={item.code} value={item.code}>{item.name}</option>)}
+              </select>
+            </label>
+            <label className="field">Phường/Xã
+              <select {...fieldProps('wardCode')} disabled={!draft.provinceCode || !wards.data} onChange={event => setField('wardCode', event.target.value)}>
+                <option value="">Chưa chọn</option>
+                {draft.wardCode && !wards.data?.some(item => item.code === draft.wardCode) && <option value={draft.wardCode}>{record?.ward ?? draft.wardCode}</option>}
+                {wards.data?.map(item => <option key={item.code} value={item.code}>{item.name}</option>)}
+              </select>
+            </label>
+            {(provinces.isError || wards.isError) && <p className="supplier-span status-error" role="status">Không tải được danh mục địa giới. <button className="button secondary" type="button"
+              onClick={() => { if (provinces.isError) void provinces.refetch(); if (wards.isError) void wards.refetch(); }}>Tải lại địa giới</button></p>}
             <div className="supplier-span supplier-group-field">
               <label className="field"><span id={groupLabelId}>Nhóm nhà cung cấp</span>
                 <select {...fieldProps('groupId')} aria-labelledby={groupLabelId} disabled={!groups.data} onChange={event => setField('groupId', event.target.value)}>
