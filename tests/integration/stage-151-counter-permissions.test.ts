@@ -82,6 +82,11 @@ it('enforces new counter rights and creator scope from fresh grants on the same 
   const sold=await call('POST','/pos/checkout',sale(),staff);
   expect(sold.statusCode,sold.body).toBe(200);
   const invoice=sold.json();
+  const adminVouchers=await call('GET','/cashbook/vouchers?accountId='+fund);
+  expect(adminVouchers.statusCode).toBe(200);
+  expect(adminVouchers.json().items.filter((v:{sourceId:string})=>v.sourceId===invoice.id)).toEqual([
+    expect.objectContaining({sourceKind:'POS_INVOICE',accountId:fund,amountVnd:'30000',createdBy:staffId})
+  ]);
   const own=await call('GET','/invoices/'+invoice.id,undefined,staff);
   expect(own.statusCode).toBe(200);
   expect(own.json()).toMatchObject({createdBy:staffId,totalVnd:'30000',receivableVnd:null});
