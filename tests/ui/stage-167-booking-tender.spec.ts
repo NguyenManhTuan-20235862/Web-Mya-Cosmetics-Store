@@ -9,7 +9,7 @@ for(const width of [390,768,1440])test('AC-BOOK-37: nhận 303.300 từ tiền �
     lines:[{productId:id(6),sku:'M167',name:'Son mẫu',unit:'thỏi',quantity:1,unitPriceVnd:'303300',netVnd:'303300'}]});
   await page.route('**/api/v1/**',r=>r.fulfill({status:404,json:{detail:'Fixture không có dữ liệu khác'}}));
   await page.route('**/api/v1/session',r=>r.fulfill({json:{id:'maker',displayName:'Admin',role:'ADMIN',enabledModules:['goods','stocktake','sales'],cashbookWorkspace:true,permissions:[]}}));
-  await page.route('**/api/v1/bookings',r=>r.fulfill({json:{cashWarehouses:[{id:warehouse,name:'Kho mẫu'}],items:[
+  await page.route(/\/api\/v1\/bookings(?:\?.*)?$/,r=>r.fulfill({json:{cashWarehouses:[{id:warehouse,name:'Kho mẫu'}],items:[
     row(one,'DH-CỌC',deposited?3:2,'OPEN'),row(two,'DH-QUẦY',completed?3:2,completed?'COMPLETED':'OPEN')],total:2,page:1,pageSize:20}}));
   const info=(version:number,amount:string)=>({version,canPost:true,availableVnd:amount,receipts:amount==='0'?[]:[{id:id(7),code:'PT167',accountId:fund,accountName:'Quỹ mẫu',amountVnd:amount,availableVnd:amount}],funds:[{id:fund,name:'Quỹ mẫu'}]});
   await page.route('**/api/v1/bookings/'+one+'/deposits',r=>{

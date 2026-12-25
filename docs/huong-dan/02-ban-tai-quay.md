@@ -15,3 +15,10 @@
 Nếu có quyền tạo khách, bấm Thêm khách cạnh ô tìm; nhập thông tin mẫu, xác nhận trùng số nếu cần. Lưu xong khách đã được chọn, giỏ không đổi.
 
 ![Thêm khách nhanh không rời POS](anh/19-them-khach-nhanh.png)
+
+
+## Chặng 169
+
+- Khi giỏ có hàng và đổi **Bảng giá**, hộp so sánh liệt kê giá/tổng cũ và mới. **Hủy** giữ nguyên giỏ; xác nhận giữ số lượng, khách, người bán, ghi chú và giảm %; giảm tiền vượt thành tiền mới được bỏ và báo rõ. Hàng thiếu đúng giá SKU/đơn vị ở bảng mới chặn đổi, không lấy giá chung. Xác nhận lại tiền khách đưa trước khi ghi nhận.
+- Ghi chú hóa đơn (tối đa 500 ký tự) riêng mỗi giỏ, giữ khi chuyển Bán nhanh/Bán thường; ghi chú dòng vẫn riêng. Dùng **Xem tồn** để xem tồn hiện tại, khách đặt và có thể bán (bằng tồn); nếu không có quyền xem khách đặt thì “Chưa có dữ liệu”, không trừ nhu cầu đặt.
+- Trong danh sách Hóa đơn, mở liên kết khách, hàng hoặc vận đơn đúng mã khi có quyền; thiếu quyền chỉ hiện chữ. Hóa đơn giao có thông tin giao hàng/lịch sử thu gọn, đọc lại chứng từ gốc.

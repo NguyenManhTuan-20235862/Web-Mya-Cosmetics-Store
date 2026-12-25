@@ -7,9 +7,9 @@ import {matches,searchTerm} from './invoice-directory.js';
 
 export const posCustomerQuery=z.strictObject({q:searchTerm.default('')});
 const multiple=(item:z.ZodType<string>)=>z.union([item.transform(v=>[v]),z.array(item).min(1).max(100)]).optional();
-export const posItemQuery=posCustomerQuery.extend({warehouseId:z.uuid(),priceListId:z.uuid().optional(),
+export const posItemQuery=posCustomerQuery.extend({warehouseId:z.uuid(),priceListId:z.uuid().optional(),requireListPrice:z.literal('1').optional(),
   categoryId:multiple(z.uuid()),productId:multiple(z.uuid()),attributeValue:multiple(z.string().max(137).regex(/^[a-f\d]{8}(?:-[a-f\d]{4}){3}-[a-f\d]{12}:[^\0]+$/i)),
-  page:z.coerce.number().int().min(1).max(1000000).default(1),pageSize:z.coerce.number().int().min(1).max(100).default(30)});
+  page:z.coerce.number().int().min(1).max(1000000).default(1),pageSize:z.coerce.number().int().min(1).max(100).default(30)}).refine(q=>!q.requireListPrice||!!q.priceListId);
 export async function posOptions(db:Kysely<Schema>) {
   const [warehouses,lists,banks]=await Promise.all([
     db.selectFrom('warehouses').select(['id','name']).where('active','=',true).orderBy('name').orderBy('id').limit(100).execute(),
@@ -43,7 +43,7 @@ export async function posItems(db:Kysely<Schema>,q:z.infer<typeof posItemQuery>,
   ), eligible as (
     select p.id as "productId",u.unit_id as "unitId",p.sku,p.name,n.name as "unitName",
       u.factor,coalesce(b.on_hand,0)::int as "onHand",
-      coalesce(o.price_vnd,case when p.base_unit_id=u.unit_id then p.sale_price_vnd else u.sale_price_vnd end)::text as "unitPriceVnd"
+      (case when ${!!q.requireListPrice} then o.price_vnd else coalesce(o.price_vnd,case when p.base_unit_id=u.unit_id then p.sale_price_vnd else u.sale_price_vnd end) end)::text as "unitPriceVnd"
     from products p join product_units u on u.product_id=p.id join units n on n.id=u.unit_id
     left join stock_balances b on b.product_id=p.id and b.warehouse_id=${q.warehouseId}
     left join sale_price_overrides o on o.product_id=p.id and o.unit_id=u.unit_id and o.price_list_id=${q.priceListId??null}

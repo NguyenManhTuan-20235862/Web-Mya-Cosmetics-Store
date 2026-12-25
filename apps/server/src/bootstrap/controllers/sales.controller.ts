@@ -138,7 +138,7 @@ export class SalesController {
     if(filters&&(filters.bookingCode&&!bookingLink||filters.note&&!allowNote||
       (!hasPermission(actor,'sales_return.view')&&filters.hasReturn!==undefined)||(!hasPermission(actor,'shipment.view')&&(filters.shipmentStates?.length||filters.provinceCode||filters.wardCode))))throw forbidden();
     return {actorId:actor.id,ownerId:hasPermission(actor,'invoice.view.others')?undefined:actor.id,
-      allowDelivery:hasPermission(actor,'shipment.view'),deliveryOwner:shipmentOwner(actor),admin,bookingLink,allowNote,allowReturnInfo:hasPermission(actor,'sales_return.view')};
+      allowDelivery:hasPermission(actor,'shipment.view'),deliveryOwner:shipmentOwner(actor),admin,bookingLink,allowNote,allowInactiveProducts:hasPermission(actor,'product.inactive.view'),allowReturnInfo:hasPermission(actor,'sales_return.view')};
   }
 
   @Get('api/v1/invoices') @Header('Cache-Control','no-store')

@@ -1,8 +1,10 @@
 import {SellerSelect,SellerEdit} from '../orders/SellerSelect.js';
+import {CustomerSourceLink,ProductSourceLink} from '../orders/document-links.js';
 import {CarrierShortfall} from './CarrierShortfall.js';
 import {PrintSnapshotLinks,printSnapshotNote} from '../common-files/PrintSnapshotLinks.js';
 import {DeliveryFinancialReturns} from './DeliveryFinancialReturns.js';
 import {Link,useLocation,useSearchParams} from 'react-router';
+import {isDirectoryLink,vietnamMonth} from '../../shared/directory-defaults.js';
 import {RecipientEdit} from './RecipientEdit.js';
 import type {ReturnDraft} from '../orders/copy-draft.js';
 import {ShipmentReturn} from './ShipmentReturn.js';
@@ -33,7 +35,7 @@ function tone(state:State) {
 }
 const sizes=[10,20,50,100] as const;
 type Shipment=paths['/api/v1/shipments']['get']['responses'][200]['content']['application/json']['items'][number];
-const fallback=['code','invoiceCode','state','createdAt','sellerName','assigneeName'];
+const fallback=['code','invoiceCode','state','createdAt','codVnd','shippingVnd','sellerName','assigneeName'];
 const vnd=(value:string|undefined)=>value===undefined?'—':formatVnd(value);
 const clock=new Intl.DateTimeFormat('vi-VN',{dateStyle:'short',timeStyle:'short',timeZone:'Asia/Ho_Chi_Minh'});
 const defs:WorkColumnMap<Shipment>={
@@ -53,12 +55,12 @@ const defs:WorkColumnMap<Shipment>={
   codVnd:{label:'COD',kind:'numeric',cell:r=>vnd(r.codVnd)},
   shippingVnd:{label:'Phí giao',kind:'numeric',cell:r=>vnd(r.shippingVnd)},
 };
-export function Shipments({admin=true,canProcess=true,canCreate=true,canReturn=true,canPrint=true}:{admin?:boolean;canProcess?:boolean;canCreate?:boolean;canReturn?:boolean;canPrint?:boolean}) {
+export function Shipments({admin=true,canProcess=true,canCreate=true,canReturn=true,canPrint=true,canViewInvoices=false,canViewCustomers=false,canViewProducts=false,canViewInactive=false}:{canViewInvoices?:boolean;canViewCustomers?:boolean;canViewProducts?:boolean;canViewInactive?:boolean;admin?:boolean;canProcess?:boolean;canCreate?:boolean;canReturn?:boolean;canPrint?:boolean}) {
   const [params]=useSearchParams();
   const copied=(useLocation().state as {returnDraft?:ReturnDraft}|null)?.returnDraft;
   const selected=params.get('state') as State|null;
   const [q,search]=useState(params.get('q')??''),[state,filter]=useState<State|''>(selected&&Object.hasOwn(labels,selected)?selected:''),
-    [from,setFrom]=useState(params.get('from')??''),[to,setTo]=useState(params.get('to')??'');
+    [from,setFrom]=useState(()=>isDirectoryLink(params)?params.get('from')??'':vietnamMonth().from),[to,setTo]=useState(()=>isDirectoryLink(params)?params.get('to')??'':vietnamMonth().to);
   const [page,setPage]=useState(1),[pageSize,size]=useState<10|20|50|100>(20),[id,open]=useState<string|undefined>(params.get('id')??undefined);
   const [sellerId,setSellerId]=useState('');
   const [creatorIds,setCreatorIds]=useState<string[]>([]),[cod,setCod]=useState<''|'yes'|'no'>(''),[starred,setStarred]=useState(false),[area,setArea]=useState({provinceCode:'',wardCode:''});
@@ -88,7 +90,7 @@ export function Shipments({admin=true,canProcess=true,canCreate=true,canReturn=t
   const view=<section className="work-detail" aria-label="Chi tiết vận đơn">
     {detail.isPending&&<p role="status">Đang tải chi tiết…</p>}
     {detail.error&&<p role="alert">{detail.error.message}</p>}
-    {detail.data&&!detail.error&&<ShipmentDetail shipment={detail.data} admin={admin} canProcess={canProcess} canReturn={canReturn} canPrint={canPrint} {...(copied?.invoiceId===detail.data.invoiceId&&{copied})}/>}
+    {detail.data&&!detail.error&&<ShipmentDetail shipment={detail.data} admin={admin} canProcess={canProcess} canReturn={canReturn} canPrint={canPrint} canViewInvoices={canViewInvoices} canViewCustomers={canViewCustomers} canViewProducts={canViewProducts} canViewInactive={canViewInactive} {...(copied?.invoiceId===detail.data.invoiceId&&{copied})}/>}
   </section>;
   return <div className="work-page">
     <header className="work-bar"><h1>Vận đơn</h1>
@@ -120,7 +122,7 @@ export function Shipments({admin=true,canProcess=true,canCreate=true,canReturn=t
           <option value="">Tất cả</option><option value="yes">Có COD</option><option value="no">Không COD</option></select></label>
         <AreaFilter province={area.provinceCode} ward={area.wardCode} onChange={(provinceCode,wardCode)=>{setArea({provinceCode,wardCode});go(1);}}/>
         <label className="work-choice"><input type="checkbox" checked={starred} onChange={e=>{setStarred(e.target.checked);go(1);}}/> Chỉ vận đơn đánh dấu</label>
-        {used>0&&<button type="button" className="text-link" onClick={()=>{setCreatorIds([]);setCod('');setStarred(false);setArea({provinceCode:'',wardCode:''});filter('');setFrom('');setTo('');setSellerId('');go(1);}}>Xóa bộ lọc</button>}
+        {(used>0||q)&&<button type="button" className="text-link" onClick={()=>{search('');setCreatorIds([]);setCod('');setStarred(false);setArea({provinceCode:'',wardCode:''});filter('');setFrom('');setTo('');setSellerId('');go(1);}}>Xóa bộ lọc</button>}
       </aside>
       <section className="work-frame" aria-label="Danh sách vận đơn">
         <WorkListNotices list={table} itemLabel="vận đơn"/>
@@ -137,11 +139,14 @@ export function Shipments({admin=true,canProcess=true,canCreate=true,canReturn=t
     </div>
   </div>;
 }
-function ShipmentDetail({shipment:s,copied,admin,canProcess,canReturn,canPrint}:{shipment:Detail;copied?:ReturnDraft;admin:boolean;canProcess:boolean;canReturn:boolean;canPrint:boolean}) {
+function ShipmentDetail({shipment:s,copied,admin,canProcess,canReturn,canPrint,canViewInvoices,canViewCustomers,canViewProducts,canViewInactive}:{canViewInvoices:boolean;canViewCustomers:boolean;canViewProducts:boolean;canViewInactive:boolean;shipment:Detail;copied?:ReturnDraft;admin:boolean;canProcess:boolean;canReturn:boolean;canPrint:boolean}) {
   return <><div className="work-detail-head"><h2>{s.code} · {labels[s.state]}</h2></div>
     <dl className="work-facts">
-      <div><dt>Hóa đơn</dt><dd>{s.invoiceCode}</dd></div>
-      <div><dt>Khách hàng</dt><dd>{s.customerName}</dd></div>
+      <div><dt>Mã vận đơn</dt><dd>{s.code}</dd></div>
+      <div><dt>Ngày tạo</dt><dd>{s.createdAt?clock.format(new Date(s.createdAt)):'—'}</dd></div>
+      <div><dt>Người tạo</dt><dd>{s.creatorName??'—'}</dd></div>
+      <div><dt>Hóa đơn</dt><dd>{canViewInvoices?<Link className="text-link" to={'/orders/invoices?'+new URLSearchParams({id:s.invoiceId,code:s.invoiceCode})}>{s.invoiceCode}</Link>:s.invoiceCode}</dd></div>
+      <div><dt>Khách hàng</dt><dd><CustomerSourceLink id={s.customerId} allowed={canViewCustomers} label={[s.customerCode,s.customerName].filter(Boolean).join(' ')}/></dd></div>
       <div><dt>Người nhận</dt><dd>{s.recipient} · {s.phone}</dd></div>
       <div className="delivery-address"><dt>Địa chỉ giao</dt><dd>{s.address}</dd></div>
       {s.province&&<div><dt>Khu vực giao</dt><dd>{[s.ward,s.province].filter(Boolean).join(', ')}</dd></div>}
@@ -153,7 +158,7 @@ function ShipmentDetail({shipment:s,copied,admin,canProcess,canReturn,canPrint}:
     </div>}
     <div className="work-inset" tabIndex={0} role="region" aria-label="Dòng hàng"><table className="work-table" data-cards="">
       <thead><tr><th scope="col">Mã hàng</th><th scope="col">Tên hàng</th><th scope="col">Đơn vị</th><th scope="col" className="numeric">Số lượng</th></tr></thead>
-      <tbody>{s.lines.map(l=><tr key={l.id}><td className="work-code" data-label="Mã hàng">{l.sku}</td><td className="work-text work-lead">{l.name}</td><td data-label="Đơn vị">{l.unitName}</td><td className="numeric" data-label="Số lượng">{l.quantity}</td></tr>)}</tbody>
+      <tbody>{s.lines.map(l=><tr key={l.id}><td className="work-code" data-label="Mã hàng"><ProductSourceLink id={l.productId} currentSku={l.currentSku} sku={l.sku} allowed={canViewProducts} includeInactive={canViewInactive}/></td><td className="work-text work-lead">{l.name}</td><td data-label="Đơn vị">{l.unitName}</td><td className="numeric" data-label="Số lượng">{l.quantity}</td></tr>)}</tbody>
     </table></div>
     <dl className="work-totals">
       <div><dt>Phí giao hàng</dt><dd>{formatVnd(s.shippingVnd)}</dd></div>

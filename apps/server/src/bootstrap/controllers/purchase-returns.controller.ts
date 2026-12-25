@@ -1,4 +1,4 @@
-import { postPurchaseReturn, previewPurchaseReturn, purchaseReturnPostInput, purchaseReturnPreviewInput } from '../../modules/purchase-returns/return-post.js';
+import { postPurchaseReturn, previewPurchaseReturn, purchaseReturnPostInput, purchaseReturnPreviewInput, previewUnsavedPurchaseReturn, purchaseReturnUnsavedPreviewInput } from '../../modules/purchase-returns/return-post.js';
 import { cancelPurchaseReturnDraft, createPurchaseReturnDraft, purchaseReturnCancelInput, purchaseReturnCreateInput, purchaseReturnNoteInput, purchaseReturnUpdateInput, updatePurchaseReturnDraft, updatePurchaseReturnNotes } from '../../modules/receiving/purchase-return-draft.js';
 import { Body, Controller, Get, HttpCode, Inject, Param, Patch, Post, Put, Query, Req, Res } from '@nestjs/common';
 import type { FastifyReply, FastifyRequest } from 'fastify';
@@ -86,6 +86,13 @@ export class PurchaseReturnsController {
     return readPurchaseReturnSourceForViewer(this.db, actor, parse(z.uuid(), id));
   }
 
+
+  @Post('api/v1/purchase-return-sources/:id/preview') @HttpCode(200)
+  async previewUnsavedReturn(@Req() req: FastifyRequest, @Param('id') id: string, @Body() body: unknown) {
+    this.auth.checkOrigin(req);
+    const actor = await this.auth.require(req, 'purchase.view', 'purchase.return.view', 'purchase.return.create');
+    return previewUnsavedPurchaseReturn(this.db, actor, parse(z.uuid(), id), parse(purchaseReturnUnsavedPreviewInput, body));
+  }
 
   @Post('api/v1/purchase-returns')
   async addPurchaseReturnDraft(@Req() req: FastifyRequest, @Body() body: unknown) {

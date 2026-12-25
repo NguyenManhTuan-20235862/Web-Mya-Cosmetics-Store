@@ -193,6 +193,6 @@ export class DeliveryController {
   @Get('api/v1/shipments/:id') @Header('Cache-Control','no-store')
   async shipment(@Req() req:FastifyRequest,@Param('id') id:string) {
     const actor=await this.deliveryAccess(req,'shipment.view');
-    return readShipment(this.db,parse(z.uuid(),id),shipmentOwner(actor),actor.role==='ADMIN');
+    return readShipment(this.db,parse(z.uuid(),id),shipmentOwner(actor),actor.role==='ADMIN',{product:hasPermission(actor,'product.view'),inactive:hasPermission(actor,'product.inactive.view'),customer:hasPermission(actor,'customer.view')});
   }
 }

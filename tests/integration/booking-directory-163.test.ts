@@ -82,6 +82,10 @@ it('counts and totals the entire owner-authorized filtered dataset, not the page
   const cancelledOnly=await get(staff.cookie,'?status=CANCELLED');
   expect(cancelledOnly.json()).toMatchObject({total:1,totals:{totalVnd:'0'}});
   expect((await get(admin.cookie)).json().totals).toEqual({totalVnd:'190000',paidVnd:'4000'});
+  expect((await get(staff.cookie,'?id='+adminBooking.id)).json().total).toBe(0);
+  expect((await get(staff.cookie,'?id='+own[0]!.id)).json()).toMatchObject({total:1,items:[{id:own[0]!.id}]});
+  expect((await get(admin.cookie,'?id='+adminBooking.id)).json()).toMatchObject({total:1,items:[{id:adminBooking.id}]});
+  expect((await get(admin.cookie,'?id=not-a-uuid')).statusCode).toBe(422);
 });
 it('filters name/customer/note AND accent-insensitively, and OR across inactive seller and creator selections',async()=>{
   const query=new URLSearchParams({product:'dau goi',customer:'nguyen thu',note:'ghi chu',status:'OPEN'});

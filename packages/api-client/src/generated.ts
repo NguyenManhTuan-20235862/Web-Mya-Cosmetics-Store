@@ -2946,6 +2946,7 @@ export interface paths {
                     creatorIds?: string[];
                     note?: string;
                     starred?: boolean;
+                    status?: "POSTED" | "CANCELLED";
                 };
                 header?: never;
                 path?: never;
@@ -2978,6 +2979,11 @@ export interface paths {
                                 kind: "CASH" | "BANK";
                                 active: boolean;
                             }[];
+                            /**
+                             * Format: uuid
+                             * @description Quỹ tiền mặt còn hoạt động của kho đang hoạt động, null nếu không có.
+                             */
+                            defaultCashAccountId: string | null;
                             creators?: {
                                 /** Format: uuid */
                                 id: string;
@@ -5930,6 +5936,8 @@ export interface paths {
         get: {
             parameters: {
                 query?: {
+                    /** @description Mở phiếu từ liên kết theo đúng ID và cùng phạm vi quyền. */
+                    id?: string;
                     q?: string;
                     status?: ("DRAFT" | "OPEN" | "CANCELLED" | "COMPLETED")[];
                     from?: string;
@@ -6067,6 +6075,8 @@ export interface paths {
                         /** @enum {string} */
                         format: "xlsx" | "csv";
                         filters: {
+                            /** Format: uuid */
+                            id?: string;
                             q?: string;
                             product?: string;
                             /** @description Mã/tên khách snapshot; yêu cầu quyền customer.view, không lọc theo thông tin liên hệ. */
@@ -6094,6 +6104,8 @@ export interface paths {
                         /** @enum {string} */
                         format: "xlsx" | "csv";
                         filters: {
+                            /** Format: uuid */
+                            id?: string;
                             q?: string;
                             product?: string;
                             /** @description Mã/tên khách snapshot; yêu cầu quyền customer.view, không lọc theo thông tin liên hệ. */
@@ -9018,6 +9030,26 @@ export interface paths {
         get: operations["listPurchaseReturnSources"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchase-return-sources/{id}/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Xem trước thành tiền phiếu trả hàng nhập chưa lưu
+         * @description Chỉ đọc, cần purchase.view, purchase.return.view, purchase.return.create và quyền xem phiếu gốc. Dùng phân bổ dồn của máy chủ; không tạo phiếu, không ghi tồn, nợ. Chưa kiểm tồn để hoàn thành, không giữ chỗ hàng.
+         */
+        post: operations["previewUnsavedPurchaseReturn"];
         delete?: never;
         options?: never;
         head?: never;
@@ -15619,6 +15651,22 @@ export interface components {
             /** Format: uuid */
             cashAccountId?: string;
         };
+        PurchaseReturnUnsavedPreviewInput: {
+            /** @description Mỗi ID dòng nhập chỉ được chọn một lần */
+            lines: {
+                /** Format: uuid */
+                receiptLineId: string;
+                quantity: number;
+            }[];
+        };
+        PurchaseReturnUnsavedPreview: {
+            totalMinor: string;
+            lines: {
+                /** Format: uuid */
+                receiptLineId: string;
+                netMinor: string;
+            }[];
+        };
         PurchaseReturnPreviewInput: {
             expectedVersion: number;
         };
@@ -17370,6 +17418,11 @@ export interface operations {
                         creatorIds?: string[];
                         note?: string;
                         starred?: boolean;
+                        /**
+                         * @description Không gửi = tất cả. CANCELLED gồm phiếu đã hủy và phiếu đảo của nó; không ảnh hưởng bốn KPI theo quỹ và kỳ.
+                         * @enum {string}
+                         */
+                        status?: "POSTED" | "CANCELLED";
                     };
                 } | {
                     /** @enum {string} */
@@ -17390,6 +17443,11 @@ export interface operations {
                         creatorIds?: string[];
                         note?: string;
                         starred?: boolean;
+                        /**
+                         * @description Không gửi = tất cả. CANCELLED gồm phiếu đã hủy và phiếu đảo của nó; không ảnh hưởng bốn KPI theo quỹ và kỳ.
+                         * @enum {string}
+                         */
+                        status?: "POSTED" | "CANCELLED";
                     };
                 };
             };
@@ -18519,6 +18577,12 @@ export interface operations {
                     customerId?: string;
                     /** Format: uuid */
                     priceListId?: string;
+                    /**
+                     * @description Chỉ áp dụng bảng giá riêng được chọn. Từ chối nếu đơn vị không có giá riêng; không dùng giá chung thay thế.
+                     * @enum {boolean}
+                     */
+                    requireListPrice?: true;
+                    note?: string;
                     recipient: string;
                     phone: string;
                     address: string;
@@ -18769,6 +18833,8 @@ export interface operations {
                         warehouseId: string;
                         /** Format: uuid */
                         customerId?: string | null;
+                        /** @description Mã khách snapshot nếu có quyền customer.view. */
+                        customerCode?: string | null;
                         customerName: string;
                         /** Format: date-time */
                         expectedAt: string | null;
@@ -18778,6 +18844,10 @@ export interface operations {
                         lines: {
                             /** Format: uuid */
                             id: string;
+                            /** Format: uuid */
+                            productId?: string | null;
+                            /** @description SKU hiện tại chỉ khi có quyền xem sản phẩm, gồm quyền ngừng kinh doanh nếu cần. */
+                            currentSku?: string | null;
                             sku: string;
                             name: string;
                             unitName: string;
@@ -18882,6 +18952,12 @@ export interface operations {
                     customerId?: string;
                     /** Format: uuid */
                     priceListId?: string;
+                    /**
+                     * @description Chỉ áp dụng bảng giá riêng được chọn. Từ chối nếu đơn vị không có giá riêng; không dùng giá chung thay thế.
+                     * @enum {boolean}
+                     */
+                    requireListPrice?: true;
+                    note?: string;
                     expectedTotalVnd: string;
                     cashTenderVnd: string;
                     bankVnd: string;
@@ -18986,6 +19062,8 @@ export interface operations {
             query: {
                 warehouseId: string;
                 priceListId?: string;
+                /** @description Yêu cầu giá riêng khi xem trước chuyển bảng giá; thiếu giá trả null thay vì giá chung. */
+                requireListPrice?: "1";
                 q?: string;
                 categoryId?: string[];
                 /** @description Chỉ lấy các SKU này, dùng khi chép hóa đơn cũ sang giỏ mới. */
@@ -20238,6 +20316,8 @@ export interface operations {
                             id: string;
                             /** Format: uuid */
                             productId: string;
+                            /** @description SKU hiện tại để mở đúng productId, null nếu SKU ngừng và thiếu quyền xem. */
+                            currentSku?: string | null;
                             sku: string;
                             name: string;
                             unitName: string;
@@ -20869,6 +20949,77 @@ export interface operations {
                 };
             };
             /** @description Dữ liệu không hợp lệ */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    previewUnsavedPurchaseReturn: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PurchaseReturnUnsavedPreviewInput"];
+            };
+        };
+        responses: {
+            /** @description Thành tiền từng dòng và tổng từ máy chủ */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PurchaseReturnUnsavedPreview"];
+                };
+            };
+            /** @description Cần đăng nhập */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Không đủ quyền xem giá khi lập phiếu trả */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Nguồn không tồn tại hoặc ngoài phạm vi */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Vượt lượng còn trả hoặc cần đối soát */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Dòng hoặc số lượng không hợp lệ */
             422: {
                 headers: {
                     [name: string]: unknown;

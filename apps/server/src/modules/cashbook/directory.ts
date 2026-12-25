@@ -14,6 +14,7 @@ const voucherFilters=z.strictObject({
   accountId: cashId.optional(), q: cashText(80).optional(),
   from: z.iso.date().optional(), to: z.iso.date().optional(),
   direction: z.enum(['receipt','expense']).optional(),
+  status:z.enum(['POSTED','CANCELLED']).optional(),
   categories:z.string().max(4000).transform(v=>v.split(',')).pipe(z.array(categoryKey).max(50)).optional(),
   creatorIds:creatorIds.optional(), note:cashText(80).optional(), starred:starredFilter.optional(),
 });
@@ -60,7 +61,8 @@ function bounds(query:z.infer<typeof voucherFilters>,actor:string){
       and (${query.categories?.length?sql`${categoryExpr}=any(${query.categories}::text[])`:sql`true`})
       and (${query.creatorIds?.length?sql`e.created_by=any(${query.creatorIds}::uuid[])`:sql`true`})
       and (${query.note?sql`strpos(lower(coalesce(${noteExpr},'')),lower(${query.note}))>0`:sql`true`})
-      and (${query.starred===undefined?sql`true`:sql`${starExpr(actor)}=${query.starred}`})`;
+      and (${query.starred===undefined?sql`true`:sql`${starExpr(actor)}=${query.starred}`})
+      and (${query.status===undefined?sql`true`:sql`(${cancelledExpr} or e.reverses_id is not null)=${query.status==='CANCELLED'}`})`;
     return {lower,upper,account,filter};
 }
 export async function listCashVouchers(db:Kysely<Schema>,actor:string,query:z.infer<typeof voucherQuery>){
@@ -85,8 +87,9 @@ export async function listCashVouchers(db:Kysely<Schema>,actor:string,query:z.in
         from cashbook_cash_entries e left join cashbook_cash_entries o on o.id=e.reverses_id
         where (${account}::uuid is null or e.account_id=${account}) and
           (${upper}::timestamptz is null or e.posted_at<${upper})`.execute(trx),
-      sql<{ id: string; name: string; kind: 'CASH' | 'BANK'; active: boolean }>`
-        select id,name,kind,active from cashbook_cash_accounts order by kind,name,id`.execute(trx),
+      sql<{ id: string; name: string; kind: 'CASH' | 'BANK'; active: boolean; currentCash:boolean }>`
+        select a.id,a.name,a.kind,a.active,(a.kind='CASH' and a.active and coalesce(w.active,false)) as "currentCash"
+        from cashbook_cash_accounts a left join warehouses w on w.id=a.warehouse_id order by a.kind,a.name,a.id`.execute(trx),
       // For the filtered result the original and reversal of a cancelled entry are not counted;
       // the account KPIs above retain the full signed ledger and are independent of the filters.
       sql<{total:number;receivedVnd:string;paidVnd:string;netVnd:string}>`select count(*)::int as total,
@@ -99,7 +102,7 @@ export async function listCashVouchers(db:Kysely<Schema>,actor:string,query:z.in
     ]);
     const {total,...filteredTotals}=filtered.rows[0]!;
     return { items: rows.rows.map(dto), total, page: query.page, pageSize: query.pageSize,
-      totals: totals.rows[0]!, funds: funds.rows, filteredTotals, creators:creators.rows };
+      totals: totals.rows[0]!, funds: funds.rows.map(fund=>({id:fund.id,name:fund.name,kind:fund.kind,active:fund.active})), defaultCashAccountId:funds.rows.find(fund=>fund.currentCash)?.id??null, filteredTotals, creators:creators.rows };
   });
 }
 
@@ -125,7 +128,7 @@ export async function exportCashVouchers(db:Kysely<Schema>,actor:string,input:z.
  if(input.scope==='selected'&&rows.length!==input.ids.length)throw new Problem(409,'CASH_SELECTION_CHANGED','Danh sách phiếu đã thay đổi.');
  return rows;
  });
- const file=await renderTableExport(input.format,['Mã phiếu','Quỹ','Thời gian','Loại thu chi','Giá trị VND','Trạng thái','Mã nguồn','Người nộp/nhận','Diễn giải'],rows.map(r=>[r.code,r.accountName,r.postedAt,categoryLabel(r.categoryId,r.categoryName),r.amountVnd,r.cancelled?'Đã hủy':'Đã ghi',r.sourceCode,r.counterparty,r.note]),'Sổ quỹ',{textColumns:[0,6],decimalAmountColumns:[4],numericCsv:true});
+ const file=await renderTableExport(input.format,['Mã phiếu','Quỹ','Thời gian','Loại thu chi','Giá trị VND','Trạng thái','Mã nguồn','Người nộp/nhận','Diễn giải'],rows.map(r=>[r.code,r.accountName,r.postedAt,categoryLabel(r.categoryId,r.categoryName),r.amountVnd,r.cancelled?'Đã hủy':r.sourceKind==='REVERSAL'?'Phiếu đảo':'Đã ghi',r.sourceCode,r.counterparty,r.note]),'Sổ quỹ',{textColumns:[0,6],decimalAmountColumns:[4],numericCsv:true});
  await db.insertInto('audit_logs').values({actor_id:actor,entity_id:actor,action:'cashbook.export',details:JSON.stringify({scope:input.scope,count:rows.length,format:input.format})}).execute();
  return {...file,name:'SoQuy.'+input.format};
 }

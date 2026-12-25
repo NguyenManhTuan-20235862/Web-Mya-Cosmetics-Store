@@ -14,3 +14,9 @@
 **Kiểm tra:** mã DH, trạng thái đúng, không xuất kho/thu tiền ngầm; giá gốc 10.000đ trên phiếu vẫn là 10.000đ sau khi giá chung đổi 14.000đ. [Phiếu bị sửa](15-phieu-bi-sua.md).
 
 Ảnh là màn minh họa đã có; không phải ảnh chụp riêng mọi thao tác mới.
+
+
+## Chặng 169
+
+- Danh sách mở mặc định tháng này theo thời gian lập phiếu hiện có, 20 dòng, mới trước. Chọn **Xóa bộ lọc** để xem toàn kỳ; liên kết tới chứng từ cũ không tự ép tháng hiện tại.
+- F3 vào tìm hàng, F4 vào tìm khách khi lập phiếu (nếu ô tìm đang có quyền hiển thị). Đóng/mở Tìm nâng cao giữ nội dung chưa gửi; chỉ áp dụng khi bấm Tìm kiếm, không tự gửi khi đóng. Chọn bảng giá của phiếu đặt vẫn dùng giá chung theo DEC-169-001.

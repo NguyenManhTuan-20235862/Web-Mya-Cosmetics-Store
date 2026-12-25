@@ -551,6 +551,61 @@ it('persists exact line and document discounts; returns cumulative net without u
 });
 
 
+it('169.2 strict switched price list rejects missing/stale prices and posts the exact server total once', async()=>{
+  const prod=(await db.insertInto('products').values({sku:'POS169-SWITCH',name:'Son thử đổi giá',product_group_id:null,
+    base_unit_id:unit,sale_price_vnd:'10000'}).returning('id').executeTakeFirstOrThrow()).id;
+  await db.transaction().execute(trx=>postStock(trx,{kind:'OPENING',warehouseId:warehouse,documentId:randomUUID()},
+    [{lineId:randomUUID(),productId:prod,quantityBase:5,unitCost:'2000'}]));
+  const {id:listId}=await db.insertInto('sale_price_lists').values({name:'Bảng 169',active:true,created_by:actor,created_at:new Date(),
+    starts_at:new Date(Date.now()-60000),ends_at:new Date(Date.now()+600000)}).returning('id').executeTakeFirstOrThrow();
+  const lookup='/pos/items?warehouseId='+warehouse+'&priceListId='+listId+'&productId='+prod;
+  const before=()=>db.selectFrom('stock_balances').select('on_hand').where('product_id','=',prod).executeTakeFirstOrThrow();
+  expect((await call('GET',lookup)).json().items[0].unitPriceVnd).toBe('10000');
+  expect((await call('GET',lookup+'&requireListPrice=1')).json().items[0].unitPriceVnd).toBeNull();
+  const payload=sale({priceListId:listId,requireListPrice:true,expectedTotalVnd:'14000',cashTenderVnd:'14000',documentDiscount:{kind:'AMOUNT',value:'400'},
+    lines:[{productId:prod,unitId:unit,quantity:2,expectedFactor:1,expectedUnitPriceVnd:'8000',discount:{kind:'PERCENT',value:'10'}}]});
+  expect((await call('POST','/pos/checkout',payload)).json().code).toBe('POS_PRICE_MISSING');
+  expect(await before()).toEqual({on_hand:5});
+  await db.insertInto('sale_price_overrides').values({price_list_id:listId,product_id:prod,unit_id:unit,price_vnd:'8000'}).execute();
+  expect((await call('GET',lookup+'&requireListPrice=1')).json().items[0].unitPriceVnd).toBe('8000');
+  await db.updateTable('sale_price_overrides').set({price_vnd:'9000'}).where('price_list_id','=',listId).where('product_id','=',prod).where('unit_id','=',unit).execute();
+  expect((await call('POST','/pos/checkout',payload)).json().code).toBe('POS_PRICE_CHANGED');
+  expect(await before()).toEqual({on_hand:5});
+  await db.updateTable('sale_price_overrides').set({price_vnd:'8000'}).where('price_list_id','=',listId).where('product_id','=',prod).where('unit_id','=',unit).execute();
+  const saved=await post('/pos/checkout',payload);
+  expect(saved.amount).toBe('14000');expect(await funds(saved.id)).toEqual(['14000']);
+  expect(await post('/pos/checkout',payload)).toEqual(saved);expect(await before()).toEqual({on_hand:3});
+  // Removal of a same-value override must never silently fall back on switched carts.
+  await db.deleteFrom('sale_price_overrides').where('price_list_id','=',listId).where('product_id','=',prod).where('unit_id','=',unit).execute();
+  const same=sale({priceListId:listId,requireListPrice:true,lines:[{productId:prod,unitId:unit,quantity:1,expectedFactor:1,expectedUnitPriceVnd:'10000'}]});
+  expect((await call('POST','/pos/checkout',same)).json().code).toBe('POS_PRICE_MISSING');
+  const delivery={requestId:randomUUID(),warehouseId:warehouse,customerId:customer,priceListId:listId,requireListPrice:true,recipient:'Người nhận mẫu',phone:'0900000000',address:'Địa chỉ mẫu',shippingVnd:'0',expectedTotalVnd:'10000',confirmed:true,lines:same.lines};
+  expect((await call('POST','/delivery-invoices',delivery)).json().code).toBe('POS_PRICE_MISSING');
+  expect(await before()).toEqual({on_hand:3});
+});
+
+it('169.3 saves invoice notes once in shared metadata for POS and delivery',async()=>{
+  const prod=(await db.insertInto('products').values({sku:'POS169-NOTE',name:'Note fixture',base_unit_id:unit,sale_price_vnd:'10000'}).returning('id').executeTakeFirstOrThrow()).id;
+  await db.transaction().execute(trx=>postStock(trx,{kind:'OPENING',warehouseId:warehouse,documentId:randomUUID()},[{lineId:randomUUID(),productId:prod,quantityBase:4,unitCost:'2000'}]));
+  const lines=[{productId:prod,unitId:unit,quantity:1,expectedFactor:1,expectedUnitPriceVnd:'10000'}];
+  const note='Giao chú ý',payload=sale({note,lines});
+  expect((await call('POST','/pos/checkout',{...payload,note:'x'.repeat(501)})).statusCode).toBe(422);
+  const pos=await post('/pos/checkout',payload);
+  expect(await post('/pos/checkout',payload)).toEqual(pos);
+  expect((await call('POST','/pos/checkout',{...payload,note:'Changed'})).statusCode).toBe(409);
+  expect((await call('GET','/invoices/'+pos.id)).json()).toMatchObject({note,metadataVersion:1});
+  expect(await funds(pos.id)).toEqual(['10000']);
+  const delivery={requestId:randomUUID(),warehouseId:warehouse,customerId:customer,recipient:'Fixture',phone:'0900000000',address:'Fixture address',shippingVnd:'0',expectedTotalVnd:'10000',confirmed:true,lines,note};
+  expect((await call('POST','/delivery-invoices',{...delivery,note:'x'.repeat(501)})).statusCode).toBe(422);
+  const delivered=await post('/delivery-invoices',delivery);
+  expect(await post('/delivery-invoices',delivery)).toEqual(delivered);
+  expect((await call('POST','/delivery-invoices',{...delivery,note:'Changed'})).statusCode).toBe(409);
+  expect((await call('GET','/invoices/'+delivered.invoiceId+'?sourceKind=DELIVERY')).json()).toMatchObject({note,metadataVersion:1});
+  const rows=await db.selectFrom('sales_document_metadata').select(['note','version']).where('directory','=','INVOICE').where('document_id','in',[pos.id,delivered.invoiceId]).execute();
+  expect(rows).toEqual([{note,version:1},{note,version:1}]);
+  expect(await db.selectFrom('stock_balances').select('on_hand').where('product_id','=',prod).executeTakeFirstOrThrow()).toEqual({on_hand:3});
+});
+
 it('rolls back stock and money separately on posting failure and protects history from migration rollback',async()=>{
   const invoice=await post('/pos/checkout',sale());
   const line=(await call('GET','/invoices/'+invoice.id)).json().lines[0].id;

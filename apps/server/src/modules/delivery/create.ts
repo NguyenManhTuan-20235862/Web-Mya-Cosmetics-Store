@@ -1,3 +1,4 @@
+import {saveMetadata} from '../document-metadata-store/store.js';
 import {resolveSeller,bookingSeller} from '../document-seller/seller.js';
 import {invoicePaymentsInput,paymentTotal,prepareInvoicePayments,postInvoicePayments} from './invoice-payments.js';
 import {allocateDeliveryDeposits,availableDepositAmount,bookingDeposits} from '../cashbook/booking-deposits.js';
@@ -9,7 +10,7 @@ import {z} from 'zod';
 import type {Schema} from '../../platform/db.js';
 import {Problem} from '../../platform/problem.js';
 import {nextDocumentCode} from '../../platform/document-codes.js';
-import {priceAndLock,posCheckoutInput} from '../sales/pos-source.js';
+import {priceAndLock,posCheckoutInput,invoiceLineNote} from '../sales/pos-source.js';
 import {currentPriceList} from '../sales/pos-picker.js';
 import {lockActiveCustomer} from '../booking/booking-customer.js';
 import {provinceCodeInput,wardCodeInput,wardBelongsTo} from '../administrative-areas/catalog.js';
@@ -19,10 +20,11 @@ export const vnd=z.string().regex(/^(0|[1-9][0-9]{0,17})$/u);
 export const textValue=(max:number)=>z.string().trim().min(1).max(max).refine(value=>!/[\p{Cc}\p{Cs}]/u.test(value));
 export const version=z.number().int().min(1).max(2147483646);
 export const confirmation=z.literal(true);
-export const deliveryInput=z.strictObject({requestId:uuid,warehouseId:uuid,customerId:uuid.optional(),sellerId:uuid.optional(),priceListId:uuid.optional(),
+export const deliveryInput=z.strictObject({requestId:uuid,warehouseId:uuid,customerId:uuid.optional(),sellerId:uuid.optional(),priceListId:uuid.optional(),requireListPrice:z.literal(true).optional(),note:invoiceLineNote.optional(),
   recipient:textValue(120),phone:z.string().trim().regex(/^\+?[0-9]{7,15}$/u),address:textValue(400),provinceCode:provinceCodeInput.optional(),wardCode:wardCodeInput.optional(),
   expectedAt:z.iso.datetime({offset:true}).optional(),shippingVnd:vnd,expectedTotalVnd:vnd,confirmed:confirmation,
   payments:invoicePaymentsInput.optional(),confirmedReceived:confirmation.optional(),bookingId:uuid.optional(),expectedBookingVersion:version.optional(),documentDiscount:salesDiscountInput.optional(),lines:posCheckoutInput.shape.lines})
+  .refine(i=>!i.requireListPrice||!!i.priceListId&&!i.bookingId)
   .refine(i=>(i.customerId||i.bookingId)&&(!i.bookingId||!i.sellerId)&&Boolean(i.bookingId)===Boolean(i.expectedBookingVersion)&&Boolean(i.payments)===Boolean(i.confirmedReceived))
   .refine(i=>i.provinceCode===undefined&&i.wardCode===undefined||Boolean(i.provinceCode&&i.wardCode&&wardBelongsTo(i.wardCode,i.provinceCode)),{path:['wardCode'],message:'Khu vực nhận hàng không hợp lệ'});
 export const settingsInput=z.strictObject({expectedVersion:version,defaultDelivery:z.boolean()});
@@ -52,7 +54,7 @@ export async function createDeliveryInvoice(db:Kysely<Schema>,actorId:string,inp
   const expectedAt=input.expectedAt?new Date(input.expectedAt):null;
   const payments=[...(input.payments??[])].sort((a,b)=>a.accountId.localeCompare(b.accountId));
   const hash=digest([input.warehouseId,input.customerId,input.priceListId??null,input.recipient,input.phone,input.address,
-    expectedAt,input.shippingVnd,input.expectedTotalVnd,lines,...(discounted?[input.documentDiscount??null]:[]),...(input.bookingId?[input.bookingId,input.expectedBookingVersion]:[]),...(payments.length?[payments]:[]),...(input.sellerId?[input.sellerId]:[]),...(input.provinceCode?[{provinceCode:input.provinceCode,wardCode:input.wardCode}]:[])]);
+    expectedAt,input.shippingVnd,input.expectedTotalVnd,lines,...(discounted?[input.documentDiscount??null]:[]),...(input.bookingId?[input.bookingId,input.expectedBookingVersion]:[]),...(payments.length?[payments]:[]),...(input.sellerId?[input.sellerId]:[]),...(input.provinceCode?[{provinceCode:input.provinceCode,wardCode:input.wardCode}]:[]),...(input.requireListPrice?[{requireListPrice:true}]:[]),...(input.note?[{note:input.note}]:[])]);
   return db.transaction().execute(async trx=>{
     await requestLock(trx,'create',actorId,input.requestId);
     const {rows:[existing]}=await sql<{id:string;code:string;invoiceId:string;invoiceCode:string;hash:string}>`
@@ -97,7 +99,7 @@ export async function createDeliveryInvoice(db:Kysely<Schema>,actorId:string,inp
     if(!input.customerId&&!originWalkin)throw new Problem(422,'DELIVERY_CUSTOMER_REQUIRED','Cần khách hàng cụ thể.');
     const customer=input.customerId?await lockActiveCustomer(trx,input.customerId,false):{id:null,code:'WALK_IN',name:'Khách lẻ'};
     const list=input.priceListId?await currentPriceList(trx,input.priceListId,true):null;
-    const priced=await priceAndLock(trx,bookingLines??lines,input.warehouseId,list?.id);
+    const priced=await priceAndLock(trx,bookingLines??lines,input.warehouseId,list?.id,input.requireListPrice);
     const requested=new Map<string,bigint>();
     for(const l of priced) requested.set(l.productId,(requested.get(l.productId)??0n)+BigInt(l.quantityBase));
     const balances=await trx.selectFrom('stock_balances').select(['product_id','on_hand']).where('warehouse_id','=',input.warehouseId)
@@ -124,6 +126,7 @@ export async function createDeliveryInvoice(db:Kysely<Schema>,actorId:string,inp
       request_id,input_hash,created_at,goods_vnd,shipping_vnd,total_vnd,cod_vnd,status,pricing_snapshot,booking_id,deposit_vnd,prepaid_vnd,seller_employee_id,seller_user_id,seller_name,price_list_id,price_list_name)
       values(${invoiceId},${invoiceCode},${input.warehouseId},${customer.id},${customer.code},${customer.name},${actorId},
         ${input.requestId},${hash},${at},${String(goods)},${input.shippingVnd},${String(total)},${String(total-deposit-prepaid)},'PROCESSING',${JSON.stringify(pricing)}::jsonb,${input.bookingId??null},${String(deposit)},${String(prepaid)},${seller.employeeId},${seller.userId},${seller.name},${list?.id??null},${list?.name??'Bảng giá chung'})`.execute(trx);
+    if(input.note)await saveMetadata(trx,'INVOICE',invoiceId,input.note);
     await sql`insert into shipments(id,invoice_id,code,state,recipient,phone,address,created_at,expected_at,recipient_province_code,recipient_ward_code)
       values(${id},${invoiceId},${code},'PENDING',${input.recipient},${input.phone},${input.address},${at},${expectedAt},${provinceCode},${wardCode})`.execute(trx);
     for(const l of priced) {

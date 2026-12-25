@@ -13,7 +13,7 @@ async function setup(page:Page,width:number){
 }
 async function bookings(page:Page){
   let active=false;
-  await page.route('**/api/v1/bookings',r=>r.fulfill({json:{cashWarehouses:[{id:warehouseId,name:'Kho mẫu'}],items:[{id,code:'DH000167',status:'OPEN',version:1,note:'',
+  await page.route(/\/api\/v1\/bookings(?:\?.*)?$/,r=>r.fulfill({json:{cashWarehouses:[{id:warehouseId,name:'Kho mẫu'}],items:[{id,code:'DH000167',status:'OPEN',version:1,note:'',
     customer:{id:customerId,code:'KH167',name:'Khách mẫu'},canEdit:true,canConvert:false,canConvertDelivery:true,hasDeposit:false,availableDepositVnd:'0',
     lines:[{...line,active},liveLine]}]}}));
   await page.goto('/orders/bookings');

@@ -36,6 +36,8 @@ test('the isolated cashbook posts confirmed cash and reconciles after reload',as
   const code=(await posted.innerText()).replace('Đã ghi ','');
   await page.reload();
   await page.getByLabel('Tìm mã phiếu').fill(code);
+  // Sổ quỹ mở sẵn quỹ tiền mặt; phiếu này ghi vào quỹ ngân hàng.
+  await page.getByRole('button',{name:'Tìm trong tất cả phiếu',exact:true}).click();
   const row=page.getByRole('button',{name:code,exact:true});
   await page.getByRole('checkbox',{name:'Chọn '+code}).check();
   await page.getByRole('button',{name:'Xuất file'}).click();

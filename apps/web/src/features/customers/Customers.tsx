@@ -6,7 +6,7 @@ import { WorkFilterButton, WorkRetry, WorkSearch } from '../../app/WorkSearch.js
 import { CheckList } from '../../app/CheckList.js';
 import { peopleOptions, useWorkList, WorkListColumns, WorkListNotices, WorkTable, type WorkColumnMap } from '../../app/WorkTable.js';
 import { formatVnd } from '../../shared/vnd-format.js';
-import { Link } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import { TableExport } from '../products/ProductCatalogExport.js';
 import { customerSettingsPath } from './customer-settings-path.js';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -107,7 +107,10 @@ export function Customers({ accountId, canReadContact, canCreate, canEdit, canEd
   const [error, setError] = useState('');
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState<PageSize>(20);
-  const [open, setOpen] = useState('');
+  // Document links carry only the opaque profile ID, not a mutable name/phone.
+  const [params]=useSearchParams();
+  const linkedId=params.get('id');
+  const [open,setOpen]=useState(()=>linkedId&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iu.test(linkedId)?linkedId:'');
   const filterBody = { q: filters.q, status: filters.status,
     ...(filters.createdFrom && { createdFrom: filters.createdFrom }), ...(filters.createdTo && { createdTo: filters.createdTo }),
     ...(filters.invoiceCode && { invoiceCode: filters.invoiceCode }), ...(filters.email && { email: filters.email }),
@@ -150,6 +153,12 @@ export function Customers({ accountId, canReadContact, canCreate, canEdit, canEd
     setError(''); setDraft({ ...next, debtMin: debtText(next.debtMin), debtMax: debtText(next.debtMax) }); setFilters(next); go(1);
   }
   const rows = list.isError ? [] : list.data?.items ?? [];
+  const view=(id:string)=><section className="work-detail" aria-label="Hồ sơ khách hàng">
+    <CustomerDetail id={id} accountId={accountId} canReadContact={canReadContact} canEditAddress={canEditAddress}
+      canDeactivate={canDeactivate} canReactivate={canReactivate}
+      edit={canEdit ? (customer => { setNotice(''); setEditor({ customer }); }) : undefined}/>
+    {debtEnabled&&<CustomerDebt id={id} accountId={accountId}/>}
+  </section>;
   const last = Math.min(10000, Math.max(1, Math.ceil((list.data?.total ?? 0) / pageSize)));
   const panel = useId();
   const [filtersOpen, setFiltersOpen] = useState(() => window.matchMedia('(width >= 75rem)').matches);
@@ -179,6 +188,7 @@ export function Customers({ accountId, canReadContact, canCreate, canEdit, canEd
       setNotice(editor.customer ? 'Đã cập nhật hồ sơ khách hàng.' : 'Đã thêm khách hàng.');
       setEditor(null); void cache.invalidateQueries({ queryKey: ['customers', accountId] });
     }} />}
+    {open&&!list.isPending&&!rows.some(row=>row.id===open)&&<div className="work-external"><button type="button" className="text-link" onClick={()=>setOpen('')}>Đóng hồ sơ</button>{view(open)}</div>}
     <div className="work-body">
       <aside className="work-filter" id={panel} hidden={!filtersOpen} aria-label="Bộ lọc khách hàng">
         <form className="work-form" onSubmit={event => { event.preventDefault(); apply(); }}>
@@ -215,12 +225,7 @@ export function Customers({ accountId, canReadContact, canCreate, canEdit, canEd
           <>
             <div className="work-scroll" tabIndex={0} role="region" aria-label="Bảng khách hàng">
               <WorkTable list={table} defs={defs} rows={rows} lead="name" selectable={canExport} opened={open || undefined} onOpen={id => setOpen(id ?? '')}
-                detail={row => <section className="work-detail" aria-label="Hồ sơ khách hàng">
-                  <CustomerDetail id={row.id} accountId={accountId} canReadContact={canReadContact} canEditAddress={canEditAddress}
-                    canDeactivate={canDeactivate} canReactivate={canReactivate}
-                    edit={canEdit ? (customer => { setNotice(''); setEditor({ customer }); }) : undefined} />
-                  {debtEnabled&&<CustomerDebt id={row.id} accountId={accountId}/>}
-                </section>} />
+                detail={row=>view(row.id)} />
               {rows.length === 0 && <p className="work-state">Không có khách hàng phù hợp.</p>}
             </div>
             <ListPagination label="Phân trang khách hàng" itemLabel="khách hàng" page={page} pageCount={last} pageSize={pageSize} pageSizes={[10, 20, 50, 100]}

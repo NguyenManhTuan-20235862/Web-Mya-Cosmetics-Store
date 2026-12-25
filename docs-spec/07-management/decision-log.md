@@ -757,3 +757,13 @@ Theo plan-chang-167 đã chốt, hoàn tất phần tương ứng của DEC-166-
 | DEC-167-001 | Không còn hoãn SUP-AC04, CUS-AC029, AC-BOOK-24, 35, 37, 41, 43. BOOK-D99: chỉ đổi khách phiếu thủ công Nháp/Đang mở chưa từng nhận cọc (hoàn hết vẫn khóa), chưa có hóa đơn/đơn giao; giữ giá/giảm giá/hàng và chọn lại địa chỉ. Kiểm quyền, phiên bản, replay và trigger 114. Đặt vượt tồn sau quy đổi chỉ cảnh báo, không giữ/trừ hàng. Tiền khách đưa chỉ phục vụ tính tiền thừa, quỹ ghi số thực thu. Lọc NCC số mua theo kỳ, nợ hiện tại signed; lọc nợ khách sau lũy kế. Các mục DEC-166-001 khác và DEC-PND-007 khác không đổi. |
 
 HH38: nhãn Ngừng kinh doanh theo trạng thái SKU hiện tại tại chi tiết/sửa phiếu OPEN, chuyển đơn giao và lập phiếu trả hàng nhập; không thay đổi ADR 0011 hay mở bán mới. Không tự nghiệm thu toàn BE-42.
+
+## Quyết định phạm vi chặng 169 — 26/12/2026
+
+Theo plan-chang-169 đã chốt, không mở lại các nghiệp vụ Pending hoặc đổi công thức tiền, nợ, tồn, giá vốn; máy chủ vẫn là nơi tính cuối cùng.
+
+| Mã | Nội dung |
+| --- | --- |
+| DEC-169-001 | Hoãn AC-INV2-23, AC-INV-008: giữ tích lọc ngay; AC-INV2-20: giữ lưới 30 hàng, không thêm 24/12; AC-INV2-05: giữ màu thiết kế mới; AC-BOOK-31/44: giữ màn Đặt hàng riêng, không gộp tab hóa đơn; AC-BOOK-32: phím F3/F4 đã triển khai, phần chọn bảng giá phiếu đặt hoãn (giá chung); AC-CASH-040: xác nhận COD chỉ tại màn Xác nhận COD. Không ghi Đạt toàn dòng vì phần được hoãn. |
+
+Chặng 169 không tự mở trạng thái/danh mục hoặc thao tác đã hoãn khác; không đổi Schedule. Chủ dự án review và quyết định nghiệm thu.

@@ -5,7 +5,7 @@ async function setup(page:Page,canDeliver:boolean){
   await page.route('**/api/v1/**',r=>{calls.push(new URL(r.request().url()).pathname);return r.fulfill({status:503,json:{detail:'Fixture endpoint not needed'}});});
   await page.route('**/api/v1/session',r=>r.fulfill({json:{enabledModules:['goods','stocktake','sales','reports'],id:'staff165',displayName:'Staff mẫu',role:'STAFF',
     permissions:['product.view','product.saleprice.view','booking.view','customer.view','customer.sensitive.view','finance.revenue.view','invoice.view',...(canDeliver?['invoice.create','shipment.view','shipment.create']:[])]}}));
-  await page.route('**/api/v1/bookings',r=>r.fulfill({json:{...(canDeliver&&{cashWarehouses:[{id:warehouseId,name:'Kho mẫu'}]}),items:[{id,code:'DH000165',originOrderCode:null,status:'OPEN',version:3,
+  await page.route(/\/api\/v1\/bookings(?:\?.*)?$/,r=>r.fulfill({json:{...(canDeliver&&{cashWarehouses:[{id:warehouseId,name:'Kho mẫu'}]}),items:[{id,code:'DH000165',originOrderCode:null,status:'OPEN',version:3,
     customer:{id:customerId,code:'KH165',name:'Khách mẫu'},canConvert:false,canConvertDelivery:canDeliver,hasDeposit:true,...(canDeliver&&{availableDepositVnd:'7000'}),
     lines:[{productId,unitId,sku:'M1',name:'Son mẫu',unit:'Hộp',quantity:1,quantityBase:1,unitPriceVnd:'30000',netVnd:'27000'}]}]}}));
   await page.goto('/orders/bookings');

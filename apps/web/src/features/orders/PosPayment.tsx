@@ -6,7 +6,7 @@ import {MoneyInput} from '../../app/MoneyInput.js';
 type Route=paths['/api/v1/pos/checkout']['post'];
 type Input=Route['requestBody']['content']['application/json'];
 type Result=Route['responses'][200]['content']['application/json'];
-type Cart=Pick<Input,'warehouseId'|'sellerId'|'priceListId'|'customerId'|'expectedTotalVnd'|'lines'|'documentDiscount'>;
+type Cart=Pick<Input,'warehouseId'|'sellerId'|'priceListId'|'requireListPrice'|'customerId'|'expectedTotalVnd'|'lines'|'documentDiscount'|'note'>;
 type Bank={id:string;name:string};
 
 export function PosPayment({cart,banks,allowed,lock,completed,allowCredit=true}:{cart:Cart;banks:Bank[];allowed:boolean;allowCredit?:boolean;

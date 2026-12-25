@@ -17,7 +17,7 @@ for(const width of [390,768,1440])test('AC-BOOK-24/35: cảnh báo tồn thực 
     return r.fulfill({json:{items:[{skus:[item]}],totalSkus:1}});
   });
   await page.route('**/api/v1/products/'+ten.id+'/units',r=>r.fulfill({json:[{unitId:base.id,name:base.name,factor:1,active:true,directSale:true,used:true},box]}));
-  await page.route('**/api/v1/bookings',r=>{
+  await page.route(/\/api\/v1\/bookings(?:\?.*)?$/,r=>{
     if(r.request().method()==='POST'){
       requests.push(r.request().postDataJSON());saved=true;
       return r.fulfill({status:201,json:{id:bookingId,code:'DH167-STOCK',status:'DRAFT'}});

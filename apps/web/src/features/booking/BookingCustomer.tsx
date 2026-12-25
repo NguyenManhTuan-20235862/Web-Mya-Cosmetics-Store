@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type Ref } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { api, type components } from '@mya/api-client';
 import { CustomerEditor } from '../customers/CustomerEditor.js';
@@ -20,9 +20,9 @@ export function BookingCustomerSummary({ customer, canViewCustomers, canReadCont
   </>;
 }
 
-export function BookingCustomerPicker({ accountId, canReadContact, selection, onChange, busy, canCreateCustomer=false }: {
+export function BookingCustomerPicker({ accountId, canReadContact, selection, onChange, busy, canCreateCustomer=false, searchRef }: {
   accountId: string; canReadContact: boolean; selection: BookingSelection | undefined;
-  onChange: (next: BookingSelection | undefined) => void; busy: boolean; canCreateCustomer?: boolean;
+  onChange: (next: BookingSelection | undefined) => void; busy: boolean; canCreateCustomer?: boolean; searchRef?: Ref<HTMLInputElement>;
 }) {
   const [search, setSearch] = useState('');
   const [term, setTerm] = useState('');
@@ -82,7 +82,7 @@ export function BookingCustomerPicker({ accountId, canReadContact, selection, on
       else setTerm(search.trim());
     }}>
       <label className="field">{canReadContact ? 'Mã, tên hoặc điện thoại khách hàng' : 'Mã hoặc tên khách hàng'}
-        <input type="search" autoComplete="off" maxLength={100} disabled={busy} value={search}
+        <input ref={searchRef} aria-keyshortcuts={searchRef ? "F4" : undefined} title={searchRef ? "F4: Tìm khách" : undefined} type="search" autoComplete="off" maxLength={100} disabled={busy} value={search}
           onChange={event => { setSearch(event.target.value); setTerm(''); }} />
       </label>
       <button className="button secondary" disabled={busy || !search.trim() || customers.isFetching}>Tìm khách</button>
