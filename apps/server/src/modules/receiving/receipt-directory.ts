@@ -35,6 +35,9 @@ export function receiptDirectoryRows(db: Kysely<Schema>, actor: Actor, filters: 
   const canEditOthers = viewOthers && hasPermission(actor, 'purchase.edit.others');
   const supplierLink = hasPermission(actor, 'supplier.view');
   const amount = actor.role === 'ADMIN';
+  const returnView = hasPermission(actor, 'purchase.return.view');
+  const snapshotMoney = (key: 'totalMinor' | 'merchandiseMinor' | 'discountMinor' | 'paidMinor') => amount
+    ? sql<string | null>`case when r.status = 'COMPLETED' and (d.snapshot ->> ${key}::text) ~ '^[0-9]+$' then d.snapshot ->> ${key}::text else null end` : sql<null>`null`;
   const starred = sql<boolean>`exists (select 1 from receipt_favorites rf where rf.receipt_id = r.id and rf.user_id = ${actor.id})`;
   const own = sql<boolean>`(r.created_by = ${actor.id} or r.assigned_to is not distinct from ${actor.id})`;
   return db.selectFrom('purchase_receipts as r')
@@ -49,8 +52,17 @@ export function receiptDirectoryRows(db: Kysely<Schema>, actor: Actor, filters: 
       'receiver.display_name as receiverName', 'r.receiver_id as receiverId',
       (supplierLink ? sql<string | null>`r.supplier_id` : sql<null>`null`).as('supplierId'),
       (supplierLink ? sql<string | null>`s.code` : sql<null>`null`).as('supplierCode'),
-      (amount ? sql<string | null>`case when r.status = 'COMPLETED' and (d.snapshot ->> 'totalMinor') ~ '^[0-9]+$' then d.snapshot ->> 'totalMinor' else null end` : sql<null>`null`).as('totalMinor'),
+      snapshotMoney('totalMinor').as('totalMinor'),
+      snapshotMoney('merchandiseMinor').as('merchandiseMinor'),
+      snapshotMoney('discountMinor').as('discountMinor'),
+      snapshotMoney('paidMinor').as('paidMinor'),
+      // Actual receipt lifecycle/notes audit times, never the read time.
+      sql<Date>`greatest(r.created_at,r.completed_at,(select max(a.created_at) from audit_logs a
+        where a.entity_id=r.id and a.action in ('receipt.draft','receipt.workspace.create','receipt.workspace.update','receipt.complete','receipt.cancel','receipt.note')))`.as('updatedAt'),
+      (returnView ? sql<string | null>`(select string_agg(pr.code, ', ' order by pr.created_at, pr.id) from purchase_returns pr where pr.receipt_id=r.id)`
+        : sql<null>`null`).as('returnCodes'),
       sql<number>`(select count(*)::int from purchase_receipt_lines l where l.receipt_id = r.id)`.as('itemCount'),
+      sql<number>`(select coalesce(sum(l.quantity),0)::float8 from purchase_receipt_lines l where l.receipt_id=r.id)`.as('quantityTotal'),
       sql<boolean>`(r.status = 'DRAFT' and ${canComplete} and (${canEditOthers} or ${own}))`.as('canComplete'),
       starred.as('starred'),
     ])
@@ -135,7 +147,7 @@ export async function readReceiptWorkspace(db: Kysely<Schema>, actor: Actor, id:
       ]).where('l.receipt_id', '=', id).orderBy('l.position').orderBy('l.id').execute();
     type SnapshotLine = { id?: string; sku?: string; unitName?: string; lineTotalMinor?: string;
       lineDiscountMinor?: string; receiptDiscountMinor?: string };
-    let snapshot: { lines?: SnapshotLine[]; merchandiseMinor?: string; discountMinor?: string; paidMinor?: string; cashVoucherCode?: string } | null | undefined;
+    let snapshot: { lines?: SnapshotLine[]; cashVoucherCode?: string } | null | undefined;
     let lineTotals: SnapshotLine[] = [];
     if (amount && receipt.documentId) {
       const row = await trx.selectFrom('documents').select('snapshot').where('id', '=', receipt.documentId).executeTakeFirst();
@@ -143,8 +155,7 @@ export async function readReceiptWorkspace(db: Kysely<Schema>, actor: Actor, id:
       lineTotals = Array.isArray(snapshot?.lines) ? snapshot.lines : [];
     }
     return { ...receipt, canEdit, canEditNote, canCancel: receipt.status === 'DRAFT' && (actor.role === 'ADMIN' || receipt.creatorId === actor.id),
-      merchandiseMinor: snapshot?.merchandiseMinor ?? null, discountMinor: snapshot?.discountMinor ?? null,
-      paidMinor: snapshot?.paidMinor ?? null, cashVoucherCode: snapshot?.cashVoucherCode ?? null, discountType: amount ? receipt.discountType : null, discountValue: amount ? receipt.discountValue : null,
+      cashVoucherCode: snapshot?.cashVoucherCode ?? null, discountType: amount ? receipt.discountType : null, discountValue: amount ? receipt.discountValue : null,
       lines: lines.map(line => {
         const total = lineTotals.find(l => l.id === line.id) ?? lineTotals.find(l => !l.id && l.sku === line.sku &&
           (l.unitName ?? null) === line.unitName);

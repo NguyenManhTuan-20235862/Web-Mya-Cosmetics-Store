@@ -15676,6 +15676,21 @@ export interface components {
             version: number;
             canComplete: boolean;
             starred: boolean;
+            /** @description Các mã phiếu trả gắn với phiếu nhập, chỉ trả khi có quyền purchase.return.view. */
+            returnCodes: string | null;
+            /**
+             * Format: date-time
+             * @description Thời điểm gần nhất từ tạo, hoàn thành hoặc nhật ký thay đổi thực tế.
+             */
+            updatedAt: string;
+            /** @description Tổng số lượng theo đơn vị ghi trên các dòng, không quy đổi. */
+            quantityTotal: number;
+            /** @description Tổng tiền hàng từ snapshot phiếu đã hoàn thành, chỉ Admin. */
+            merchandiseMinor: string | null;
+            /** @description Giảm giá toàn phiếu từ snapshot, chỉ Admin. */
+            discountMinor: string | null;
+            /** @description Tiền trả tại lúc ghi phiếu từ snapshot, không phân bổ khoản thanh toán chung nhà cung cấp; chỉ Admin. */
+            paidMinor: string | null;
         };
         ReceiptWorkspace: components["schemas"]["ReceiptDirectoryRow"] & {
             /** Format: uuid */
@@ -15685,9 +15700,6 @@ export interface components {
             canEdit: boolean;
             canCancel: boolean;
             canEditNote: boolean;
-            merchandiseMinor: string | null;
-            discountMinor: string | null;
-            paidMinor: string | null;
             cashVoucherCode: string | null;
             cancelReason: string | null;
             /** @enum {string|null} */
@@ -15742,7 +15754,7 @@ export interface components {
             };
         };
         /** @enum {string} */
-        ReceiptColumnKey: "code" | "completedAt" | "createdAt" | "supplierCode" | "supplier" | "receiverName" | "createdByName" | "itemCount" | "totalMinor" | "note" | "status";
+        ReceiptColumnKey: "code" | "completedAt" | "createdAt" | "supplierCode" | "supplier" | "receiverName" | "createdByName" | "itemCount" | "totalMinor" | "note" | "status" | "returnCodes" | "updatedAt" | "quantityTotal" | "merchandiseMinor" | "discountMinor" | "paidMinor";
         ReceiptListColumns: {
             columns: components["schemas"]["ReceiptColumnKey"][];
         };

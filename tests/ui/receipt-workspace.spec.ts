@@ -187,3 +187,60 @@ for (const width of [390, 768, 1440]) {
     await expect(page.getByRole('button', { name: 'Lưu tạm', exact: true })).toBeDisabled();
   });
 }
+
+test('AC-IMP-05/15 enables six real columns and preserves 4/370/84.750.000 total after line filtering at 390/768/1440',async({page})=>{
+  await setup(page);
+  const defaults=['code','completedAt','supplierCode','supplier','totalMinor','status'];
+  const fields=[['returnCodes','Mã trả hàng nhập'],['updatedAt','Ngày cập nhật'],['quantityTotal','Tổng số lượng'],
+    ['merchandiseMinor','Tổng tiền hàng'],['discountMinor','Giảm giá'],['paidMinor','Tiền đã trả NCC']] as const;
+  const posted={...row,status:'COMPLETED',completedAt:'2026-12-18T10:00:00.000Z',updatedAt:'2026-12-19T10:00:00.000Z',
+    returnCodes:'THN000001, THN000002',itemCount:4,quantityTotal:370,totalMinor:'84750000',merchandiseMinor:'85000000',discountMinor:'250000',paidMinor:'100000',canEdit:false,canCancel:false};
+  const lines=[100,120,50,100].map((quantity,i)=>({...line,id:crypto.randomUUID(),sku:'MH168'+i,name:'Hàng mẫu '+i,quantity,unitPriceMinor:'225000',lineTotalMinor:'20000000'}));
+  let cols=[...defaults],role:'ADMIN'|'STAFF'='ADMIN';
+  await page.route('**/api/v1/session',r=>r.fulfill({json:{enabledModules:['goods','stocktake'],id:role==='ADMIN'?'168-admin':'168-staff',displayName:'Kiểm thử',role,permissions:['purchase.view']}}));
+  await page.route('**/api/v1/receipt-list-columns',r=>{
+    if(r.request().method()==='PUT'){const saved=r.request().postDataJSON().columns;cols=saved.length?saved:[...defaults];}
+    return r.fulfill({json:{columns:cols}});
+  });
+  const present=()=>role==='ADMIN'?posted:{...posted,totalMinor:null,merchandiseMinor:null,discountMinor:null,paidMinor:null};
+  await page.route('**/api/v1/purchase-receipts/directory?*',r=>r.fulfill({json:{items:[present()],total:1,page:1,pageSize:20,completedTotalMinor:role==='ADMIN'?'84750000':null,people:{creators:[],receivers:[]}}}));
+  await page.route('**/api/v1/purchase-receipts/*/workspace',r=>r.fulfill({json:{...present(),lines}}));
+  for(const width of [390,768,1440]){
+    cols=[...defaults];
+    await page.setViewportSize({width,height:900});await page.goto(path);
+    const code=page.getByRole('button',{name:'PN000424',exact:true});await expect(code).toBeVisible();
+    for(const [,label] of fields)await expect(page.getByRole('columnheader',{name:label,exact:true,includeHidden:true})).toHaveCount(0);
+    await page.getByRole('button',{name:'Cấu hình cột'}).click();
+    const config=page.getByRole('dialog',{name:'Cấu hình cột phiếu nhập'});
+    await expect(config.getByRole('checkbox',{name:'Chiết khấu thanh toán',exact:true})).toHaveCount(0);
+    for(const [,label] of fields){const box=config.getByRole('checkbox',{name:label,exact:true});await expect(box).not.toBeChecked();await box.check();}
+    await config.getByRole('button',{name:'Lưu cột'}).click();await expect(config).toHaveCount(0);
+    expect(cols).toEqual([...defaults,...fields.map(([key])=>key)]);
+    for(const [,label] of fields){
+      await expect(page.locator('thead th').filter({hasText:label})).toBeAttached();
+      await expect(page.locator('tbody td[data-label="'+label+'"]')).toBeVisible();
+    }
+    await expect(page.getByText('THN000001, THN000002',{exact:true})).toBeAttached();
+    await code.click();
+    const detail=page.getByRole('region',{name:'Chi tiết phiếu nhập'});
+    const totals=detail.locator('dl[aria-label="Tổng toàn phiếu"]');
+    const full=()=>expect(totals).toContainText('84.750.000');
+    await expect(totals).toContainText('Số mặt hàng4');await expect(totals).toContainText('Tổng số lượng370');await full();
+    const table=detail.getByRole('region',{name:'Dòng hàng trong phiếu'});
+    await expect(table.locator('tbody tr')).toHaveCount(4);
+    await detail.getByRole('searchbox',{name:'Lọc dòng theo mã hoặc tên'}).fill('MH1680');
+    await expect(table.locator('tbody tr')).toHaveCount(1);
+    await expect(totals).toContainText('Số mặt hàng4');await expect(totals).toContainText('Tổng số lượng370');await full();
+  }
+  role='STAFF';cols=[...defaults,...fields.map(([k])=>k)];await page.goto(path);
+  await expect(page.getByRole('button',{name:'PN000424',exact:true})).toBeVisible();
+  for(const label of ['Cần trả NCC','Tổng tiền hàng','Giảm giá','Tiền đã trả NCC'])await expect(page.getByRole('columnheader',{name:label,exact:true,includeHidden:true})).toHaveCount(0);
+  await page.getByRole('button',{name:'Cấu hình cột'}).click();
+  const config=page.getByRole('dialog',{name:'Cấu hình cột phiếu nhập'});
+  for(const label of ['Cần trả NCC','Tổng tiền hàng','Giảm giá','Tiền đã trả NCC'])await expect(config.getByRole('checkbox',{name:label,exact:true})).toHaveCount(0);
+  await config.getByRole('button',{name:'Hủy'}).click();
+  await page.getByRole('button',{name:'PN000424',exact:true}).click();
+  const totals=page.getByRole('region',{name:'Chi tiết phiếu nhập'}).locator('dl[aria-label="Tổng toàn phiếu"]');
+  await expect(totals).toContainText('Số mặt hàng4');await expect(totals).toContainText('Tổng số lượng370');
+  await expect(totals).not.toContainText('84.750.000');
+});

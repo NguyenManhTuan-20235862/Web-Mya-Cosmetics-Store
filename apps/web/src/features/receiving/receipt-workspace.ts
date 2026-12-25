@@ -16,7 +16,8 @@ export type ReceiptFilters = {
 export type ReceiptRow = {
   id: string; code: string; status: ReceiptStatus; supplier: string | null; supplierId: string | null; supplierCode: string | null;
   note: string; createdAt: string; completedAt: string | null; receiverName: string | null; createdByName: string | null;
-  receiverId: string | null; itemCount: number; totalMinor: string | null; documentId: string | null;
+  receiverId: string | null; itemCount: number; quantityTotal: number; totalMinor: string | null; documentId: string | null;
+  updatedAt: string; returnCodes: string | null; merchandiseMinor: string | null; discountMinor: string | null; paidMinor: string | null;
   documentStatus: 'READY' | 'PENDING' | 'FAILED' | null; canComplete: boolean; canEdit?: boolean; canCancel?: boolean;
   canEditNote?: boolean; starred: boolean; version: number; workspace: boolean;
 };
@@ -32,11 +33,12 @@ export type ReceiptLine = {
   note?: string | null; discountType?: Discount | null; discountValue?: string | null;
 };
 export type ReceiptDetail = ReceiptRow & {
-  lines: ReceiptLine[]; merchandiseMinor?: string | null; discountMinor?: string | null; paidMinor?: string | null;
+  lines: ReceiptLine[];
   cashVoucherCode?: string | null; discountType?: Discount | null; discountValue?: string | null; cancelReason?: string | null;
 };
 export type ReceiptColumn = 'code' | 'completedAt' | 'createdAt' | 'supplierCode' | 'supplier' | 'receiverName' |
-  'createdByName' | 'itemCount' | 'totalMinor' | 'note' | 'status';
+  'createdByName' | 'itemCount' | 'totalMinor' | 'note' | 'status' | 'returnCodes' | 'updatedAt' | 'quantityTotal' |
+  'merchandiseMinor' | 'discountMinor' | 'paidMinor';
 export type DraftInput = {
   supplierId: string | null; receiverId?: string | null; note: string; discountType: Discount; discountValue: string;
   lines: { productId: string; unitId: string | null; quantity: number; unitPriceMinor: string | null;

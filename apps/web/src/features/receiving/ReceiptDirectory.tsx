@@ -3,7 +3,7 @@ import { formatVndDecimal } from '../../shared/vnd-format.js';
 import { Fragment, useEffect, useId, useState, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ReceiptChangeDialog, ReceiptColumnsControl, ReceiptComplete, ReceiptExport, receiptColumns, receiptDefaultColumns } from './ReceiptActions.js';
+import { ReceiptChangeDialog, ReceiptColumnsControl, ReceiptComplete, ReceiptExport, receiptColumns, receiptDefaultColumns, receiptColumnAllowed, receiptMoneyColumns } from './ReceiptActions.js';
 import { isReceiptId, receiptApi, receiptDateTime, receiptMoney, receiptPath, receiptPageSizes, receiptStatus, workspaceEditPath, workspaceNewPath,
   type ReceiptColumn, type ReceiptDetail, type ReceiptFilters, type ReceiptRow, type ReceiptStatus } from './receipt-workspace.js';
 import { ListPagination } from '../../app/ListPagination.js';
@@ -85,12 +85,16 @@ function ReceiptDetails({ id, sectionId, access, listSearch, refresh }: {
                 <td data-label="Ghi chú dòng">{line.note || '—'}</td></tr>)}</tbody>
           </table>
         </div>
-        {access.admin && <dl className="work-totals">
+        <dl className="work-totals" aria-label="Tổng toàn phiếu">
+          <Info title="Số mặt hàng">{row.itemCount}</Info>
+          <Info title="Tổng số lượng">{row.quantityTotal ?? row.lines.reduce((sum,line)=>sum+line.quantity,0)}</Info>
+          {access.admin && <>
           {row.merchandiseMinor != null && <Info title="Tiền hàng">{receiptMoney(row.merchandiseMinor)}</Info>}
           {row.discountMinor != null && <Info title="Giảm toàn phiếu">{receiptMoney(row.discountMinor)}</Info>}
           <Info title="Cần trả NCC">{receiptMoney(row.totalMinor)}</Info>
           {row.paidMinor != null && <Info title="Tiền đã trả">{receiptMoney(row.paidMinor)}</Info>}
-        </dl>}
+          </>}
+        </dl>
         <div className="work-detail-actions">
           {access.canComplete && row.canComplete && <ReceiptComplete key={row.version} row={row} onDone={refresh} />}
           {row.canEdit && <Link to={workspaceEditPath(row.id) + (listSearch ? '?fromList=' + encodeURIComponent(listSearch) : '')} className="button secondary">Sửa phiếu tạm</Link>}
@@ -105,16 +109,20 @@ function ReceiptDetails({ id, sectionId, access, listSearch, refresh }: {
   </section>;
 }
 
-const codeColumns: ReceiptColumn[] = ['code', 'createdAt', 'completedAt', 'supplierCode'];
-const columnClass = (column: ReceiptColumn) => column === 'totalMinor' || column === 'itemCount' ? 'numeric'
+const codeColumns: ReceiptColumn[] = ['code', 'createdAt', 'completedAt', 'updatedAt', 'supplierCode'];
+const columnClass = (column: ReceiptColumn) => receiptMoneyColumns.includes(column) || column === 'itemCount' || column === 'quantityTotal' ? 'numeric'
   : codeColumns.includes(column) ? 'work-code'
-  : ['supplier', 'note'].includes(column) ? 'work-text work-wide' : undefined;
+  : ['supplier', 'note', 'returnCodes'].includes(column) ? 'work-text work-wide' : undefined;
 
 function cell(row: ReceiptRow, column: ReceiptColumn) {
   switch (column) {
     case 'createdAt':
-    case 'completedAt': return dateText(row[column]);
-    case 'totalMinor': return receiptMoney(row.totalMinor);
+    case 'completedAt':
+    case 'updatedAt': return dateText(row[column]);
+    case 'totalMinor':
+    case 'merchandiseMinor':
+    case 'discountMinor':
+    case 'paidMinor': return receiptMoney(row[column]);
     case 'status': return <span className="receipt-status" data-status={row.status}>{receiptStatus[row.status]}</span>;
     default: return row[column] ?? '—';
   }
@@ -160,7 +168,7 @@ export function ReceiptDirectory(access: ReceiptAccess) {
     refetchInterval: current => current.state.data?.items.some(row => row.documentStatus === 'PENDING') ? 2000 : false,
   });
   const prefs = useQuery({ queryKey: preferenceKey, queryFn: ({ signal }) => receiptApi.columns(signal) });
-  const allowed = prefs.data?.columns.filter(column => access.admin || column !== 'totalMinor');
+  const allowed = prefs.data?.columns.filter(column => receiptColumnAllowed(access.admin,column));
   const columns = allowed?.length ? allowed : receiptDefaultColumns(access.admin);
   const toggleKey = columns.includes('code') ? 'code' : columns[0];
   const favorite = useMutation({
