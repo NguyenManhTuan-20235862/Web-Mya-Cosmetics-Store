@@ -1,6 +1,6 @@
 # Đề nghị nghiệm thu chặng 166 (PM-15)
 
-**Chưa phải biên bản nghiệm thu.** Chủ dự án xem lại và duyệt phần đề nghị hoãn. Bản thử dùng dữ liệu mẫu; chưa chuyển dữ liệu, chưa in bằng máy thật, chưa đưa vào sử dụng chính thức.
+**Chưa phải biên bản nghiệm thu.** Chủ dự án đã duyệt 18 tiêu chí hoãn ngày 25/12/2026; chưa nghiệm thu PM-15. Bản thử dùng dữ liệu mẫu; chưa chuyển dữ liệu, chưa in bằng máy thật, chưa đưa vào sử dụng chính thức.
 
 | Mã việc | Đề nghị nghiệm thu? | Vì sao |
 |---|---|---|
@@ -10,7 +10,7 @@
 | BE-10 Kiểm kho | Đề nghị phần xử lý | Số 0 khác chưa đếm; lỗi ở dòng thứ hai không đổi kho; tồn và báo cáo khớp. |
 | BE-11 Thẻ kho | Chưa toàn phần | Số tồn và xuất danh sách đã khớp; còn thiếu đường dẫn chứng từ giao/nhận trả; chỉnh vốn độc lập chưa mở. |
 | BE-12 Giá | Chưa toàn phần | Tính giá, hiệu lực và giá hóa đơn cũ đã kiểm; còn điều kiện người tạo và cảnh báo/giới hạn bảng giá. |
-| BE-42 Trạng thái hàng | Đề nghị phần xử lý | Hàng ngừng bán không bán mới, vẫn nhập/kiểm; phiếu đặt đang mở vẫn xử lý tiếp. Cảnh báo trên màn còn thiếu. |
+| BE-42 Trạng thái hàng | Đề nghị phần xử lý | Hàng ngừng bán không bán mới, vẫn nhập/kiểm; phiếu đặt đang mở vẫn xử lý tiếp. Màn nhập hàng và kiểm kho đã có cảnh báo; phiếu đặt và đơn giao còn thiếu. |
 | FE-03 Hàng hóa | Chưa toàn phần | Đã kiểm quy đổi, cột, giá riêng, quyền; còn phần giao diện và liên kết nguồn. |
 | FE-05 NCC | Chưa toàn phần | Thêm/sửa/lịch sử đã bấm; một số cảnh báo, xuất và thử đồng thời còn thiếu. |
 | FE-06 Nhập hàng | Chưa toàn phần | Đã nhập thật, thử Excel và lưu lại; còn điều kiện danh sách, quyền và kiểm hàng mới. |
@@ -23,4 +23,4 @@
 
 **Kết quả mẫu:** 12/12 việc qua trình duyệt, tồn 3.499 đúng thẻ kho; quỹ 755.000đ; nợ POS 50.000đ. Có 18 tiêu chí kiểm tay chưa đủ điều kiện xác nhận và 46 tiêu chí thiếu giao diện. Một màn hóa đơn còn chậm hơn mốc 0,5 giây.
 
-Xem [bàn giao đầy đủ](stage-166-handoff.md) để duyệt lỗi đã sửa và các mục đề nghị hoãn. Chưa đề nghị đóng PM-15 toàn bộ.
+Xem [bàn giao đầy đủ](stage-166-handoff.md) để xem lỗi đã sửa và các mục đã hoãn. Chưa đề nghị đóng PM-15 toàn bộ.

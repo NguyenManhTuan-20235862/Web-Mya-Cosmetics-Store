@@ -49,12 +49,14 @@ Nhánh `feature/stage-166-acceptance-closure`, base `d82127d` (main Store đã g
 |---|---|---|
 | AC-BOOK-42 | Admin sửa phiếu đang mở từ 100.000 cọc sang tổng 120.000 bị từ chối | Cho phép tổng ≥ cọc khi Admin; tổng 90.000 bị chặn, cọc/quỹ/tồn không đổi, Staff không suy ngược cọc. `stage-166-booking-customers.test.ts` ca “AC-BOOK-42 refuses a total below the existing deposit and preserves deposit on a valid Admin edit” |
 | AC-BOOK-45 / Còn phải thu | Phiếu cọc đủ lập hóa đơn không thu lần hai nhưng chi tiết nợ hiển thị N/A | Chi tiết dùng cùng điều kiện tiền đã thu của danh sách để trả 0 khi đã đủ, dữ liệu thiếu vẫn null và Staff ẩn. Ca toàn cọc 303.300đ trong cùng suite |
-| PRD-AC-10 / ADR0011 | Workspace nhập mới, picker và file nhập loại SKU ngừng bán, trái ADR | Cho phép nhập SKU ngừng nhưng giữ kiểm đơn vị/quy đổi và quyền; thêm trạng thái vào hai phản hồi, sinh lại client; POS bán mới vẫn chặn, kiểm kho/trả nhập/giá snapshots không đổi. `stage-166-goods-price.test.ts`, hồi quy `receipt-draft-workspace.test.ts`, `receipt-workspace-post.test.ts` |
+| PRD-AC-10 / ADR0011 | Workspace nhập mới, picker và file nhập loại SKU ngừng bán, trái ADR | Cho phép nhập SKU ngừng nhưng giữ kiểm đơn vị/quy đổi và quyền; thêm trạng thái vào hai phản hồi, sinh lại client; POS bán mới vẫn chặn, kiểm kho/trả nhập/giá snapshots không đổi. Sau review: màn lập phiếu nhập hiện nhãn “Ngừng kinh doanh” ở ô tìm, dòng hàng, phiếu tạm mở lại và xem trước Excel (`receipt-workspace.spec.ts`). `stage-166-goods-price.test.ts`, hồi quy `receipt-draft-workspace.test.ts`, `receipt-workspace-post.test.ts` |
 | HH38 / ADR0011 | Hai ca HTTP hợp lệ chuyển phiếu OPEN đã có SKU vừa ngừng sang POS/giao đều 409 | Chỉ cho phép dòng snapshot do server đọc từ phiếu OPEN đang khóa; dòng mới, draft mở sau ngừng, giả bookingLineId, đơn vị không bán trực tiếp hoặc thiếu tồn vẫn chặn. `stage-166-sales-acceptance.test.ts`: 2/2 ca đỏ→xanh; `local-pos-source.test.ts` bổ sung đối chiếu thiếu tồn đúng nguyên nhân, không mất tồn/cọc |
 
-Không đổi công thức tiền/giá vốn/nợ để đáp ứng test; không thêm migration. Không có quyết định nghiệp vụ mới cần ghi ADR/decision-log: các sửa trên áp dụng quyết định đã chốt. Đề nghị hoãn dưới đây **chưa được duyệt**, không ghi như quyết định.
+Không đổi công thức tiền/giá vốn/nợ để đáp ứng test; không thêm migration. Các sửa trên áp dụng quyết định đã chốt.
 
-## Tiêu chí đề nghị hoãn (chủ dự án review)
+## Tiêu chí hoãn, chủ dự án đã duyệt 25/12/2026
+
+18 tiêu chí dưới đây đã duyệt khi review PR 89, ghi ở DEC-166-001. Bảng số liệu phía trên là lúc bàn giao, khi còn ở cột Đề nghị hoãn; hai ma trận nay ghi Hoãn.
 
 - PRD-AC-11: điều chỉnh vốn độc lập qty=0 chưa mở theo ADR0019; liên kết nguồn giao còn thiếu. PRD-AC-15: quy cách hiển thị nhóm cha không quy đổi chung đang chờ chốt.
 - AC-PRICE-08/10: phạm vi người tạo và chế độ cảnh báo/giới hạn membership chưa có cấu hình; giá hợp lệ, fallback và snapshot đã kiểm.
@@ -68,10 +70,10 @@ Không đổi công thức tiền/giá vốn/nợ để đáp ứng test; không
 
 - Không đạt mốc p95 tổng Còn phải thu, không bỏ kiểm nguồn tiền.
 - 18 AC/TC còn điều kiện Kiểm tay: SUP-AC08/11/12/21; AC-IMP2-05; AC-IMP-01/03/14/21/26; RET-AC01/02/03/06/08/27; AC-IC-040/TC-IC-015. Quan sát phần đã làm và điều kiện fixture chưa đủ ở [166.4](stage-166-trial-proof.md#kiểm-tay-theo-ma-trận).
-- 46 dòng mã hàng/mua/kiểm kho thiếu phần giao diện. HH30/33: thẻ kho/chi tiết thiếu liên kết chứng từ giao/nhận trả, không tạo liên kết giả; HH38: thiếu cảnh báo SKU ngừng trên phiếu đang mở dù xử lý tiếp đã đúng. Chi tiết từng dòng: [ma trận 150](stage-150-acceptance-matrix.md).
+- 46 dòng mã hàng/mua/kiểm kho thiếu phần giao diện. HH30/33: thẻ kho/chi tiết thiếu liên kết chứng từ giao/nhận trả, không tạo liên kết giả; HH38: thiếu cảnh báo SKU ngừng trên phiếu đặt/giao đang mở và màn lập trả hàng nhập dù xử lý đã đúng. Chi tiết từng dòng: [ma trận 150](stage-150-acceptance-matrix.md).
 - 128 dòng bán hàng còn Chưa đạt (đa số UI/chưa kiểm toàn điều kiện; không suy tất cả là UI). CASH-003 hiển thị dấu chi; CASH-040 chưa xác nhận từ hai màn khác nhau; các mục như chuyển đổi/đổi khách/lọc loại giao dịch được ghi riêng. Không sửa giao diện trong chặng này.
 - Không làm bốn báo cáo chặng 167, data 159, staging 161, deployment 162.
-- Người dùng duyệt đề nghị hoãn, nghiệm thu PM-15, UAT khách và máy in. Không tự đổi trạng thái Schedule.
+- Người dùng nghiệm thu PM-15, UAT khách và máy in. Không tự đổi trạng thái Schedule.
 
 ## Kiểm tra thực tế
 
