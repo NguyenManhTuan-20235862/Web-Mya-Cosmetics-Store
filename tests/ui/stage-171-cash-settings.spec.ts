@@ -35,6 +35,7 @@ for(const width of [390,768,1440]) test(`171.6 FE-33 searchable bank and explici
   await expect(confirm).toBeVisible();expect(writes).toHaveLength(0);
   await page.keyboard.press('Escape');
   await expect(editor).toBeVisible();await expect(confirm).toHaveCount(0);expect(writes).toHaveLength(0);
+  await expect(editor.getByRole('button',{name:'Lưu quỹ'})).toBeFocused();
   await expect(editor.getByLabel('Ghi chú')).toHaveValue('Ghi chú còn giữ');
   await editor.getByRole('button',{name:'Lưu quỹ'}).click();
   await confirm.getByRole('button',{name:'Xác nhận ngừng hoạt động'}).click();

@@ -16,6 +16,12 @@ const stocktake = { id: id(3), code: 'KK000042', status: 'BALANCED', note: '', c
 async function mock(page: Page) {
   const replies: Record<string, unknown> = {
     session: { enabledModules: ['goods', 'stocktake', 'sales', 'reports'], id: id(9), role: 'ADMIN', displayName: 'Quản trị', permissions: [], cashbookWorkspace: true, stocktakeWorkspace: true },
+    'supplier-list-columns':{columns:['code','name','groupName','phone','createdAt']},
+    'supplier-groups':[],
+    suppliers:{items:[{id:id(80),name:supplier,code:'NCC000001',version:1,groupId:null,groupName:null,createdAt:at,phone:'0900000123'}],page:1,pageSize:20,total:1},
+    'receipt-workspace-receivers':[],
+    'settings/print-templates':[{kind:'POS_INVOICE',label:'Hóa đơn bán hàng',formats:['A4','K80']}],
+    users:{items:[{id:id(81),role:'STAFF',displayName:'Nhân viên mẫu',isSelf:false,active:true,employee:null,username:'fixture',phone:null,email:null}],page:1,pageSize:20,total:1,hasMore:false},
     'receipt-list-columns': { columns: ['code', 'createdAt', 'supplier', 'completedAt', 'totalMinor', 'status'] },
     'purchase-receipts/directory': { items: [receipt], total: 1, page: 1, pageSize: 20, completedTotalMinor: '12500000' },
     'purchase-return-list-columns': { columns: ['code', 'receiptCode', 'supplier', 'createdAt', 'totalMinor', 'status'] },
@@ -221,3 +227,118 @@ for (const [name, path, target] of [
     expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBe(800);
   });
 }
+
+// FE-39: Chromium's native accessibility tree checks computed names (including
+// SVG and icon-only buttons), not merely the presence of aria-label attributes.
+// The DOM scan supplements it with ID/label references, text contrast, and focus.
+// This does not claim full WCAG conformance or replace a screen-reader/manual test.
+async function accessibilityScan(page:Page){
+  const cdp=await page.context().newCDPSession(page);
+  const unnamed:string[]=[];
+  try{
+    await cdp.send('Accessibility.enable');
+    const {nodes}=await cdp.send('Accessibility.getFullAXTree');
+    const interactive=new Set(['button','link','checkbox','radio','searchbox','textbox','combobox','spinbutton','slider','switch','tab','menuitem','menuitemcheckbox','menuitemradio']);
+    for(const node of nodes){
+      if(node.ignored||!interactive.has(String(node.role?.value))||String(node.name?.value??'').trim()||node.properties?.some(p=>p.name==='disabled'&&p.value.value===true))continue;
+      const element=node.backendDOMNodeId?await cdp.send('DOM.describeNode',{backendNodeId:node.backendDOMNodeId}):null;
+      const tag=element?.node.nodeName??'';
+      const attrs=element?.node.attributes??[];
+      unnamed.push(String(node.role?.value)+' '+tag+' '+attrs.join(' ').slice(0,180));
+    }
+  }finally{await cdp.detach();}
+  const dom=await page.evaluate(()=>{
+    const severe:string[]=[],contrast:string[]=[];
+    const visible=(e:HTMLElement)=>e.checkVisibility({checkOpacity:true,checkVisibilityCSS:true})&&e.getBoundingClientRect().width>1&&e.getBoundingClientRect().height>1;
+    const label=(e:Element)=>e.tagName.toLowerCase()+(e.id?'#'+e.id:'')+(e.className&&typeof e.className==='string'?'.'+e.className.split(/\s+/u)[0]:'');
+    const seen=new Set<string>();
+    for(const e of document.querySelectorAll('[id]')){
+      if(seen.has(e.id))severe.push('duplicate id '+e.id);seen.add(e.id);
+    }
+    for(const e of document.querySelectorAll<HTMLElement>('button,a,input,select,textarea,[role],[aria-labelledby],[aria-describedby],img,iframe')){
+      if(!visible(e))continue;
+      if(e.matches('img:not([alt])'))severe.push('missing alt '+label(e));
+      if(e.matches('iframe:not([title])')||e.matches('iframe[title="]'))severe.push('missing frame title '+label(e));
+      if(e.tabIndex>=0&&e.closest('[aria-hidden="true"]')&&!e.closest('[inert]')&&!e.matches(':disabled'))severe.push('focusable in aria-hidden '+label(e));
+      for(const attr of ['aria-labelledby','aria-describedby']){
+        const ids=e.getAttribute(attr)?.trim().split(/\s+/u).filter(Boolean)??[];
+        if(ids.length&&!ids.some(id=>document.getElementById(id)))severe.push('unresolved '+attr+' '+label(e)+' '+ids.join(','));
+      }
+    }
+    const parse=(value:string):number[]|null=>{
+      if(!/^rgba?\(/u.test(value))return null;
+      const numbers=value.match(/\d+(?:\.\d+)?/gu)?.map(Number);
+      return numbers&&numbers.length>=3?[numbers[0]!,numbers[1]!,numbers[2]!,numbers[3]??1]:null;
+    };
+    const luminance=(rgb:number[])=>rgb.slice(0,3).reduce((sum,value,index)=>{const n=value/255;return sum+([.2126,.7152,.0722][index]??0)*(n<=.04045?n/12.92:((n+.055)/1.055)**2.4);},0);
+    const composite=(fg:number[],bg:number[])=>[0,1,2].map(i=>fg[i]!*fg[3]!+bg[i]!*(1-fg[3]!)).concat(1);
+    for(const e of document.querySelectorAll<HTMLElement>('body *')){
+      if(!visible(e)||e.closest('svg,script,style,option,optgroup,[aria-hidden="true"],:disabled,[aria-disabled="true"]'))continue;
+      const text=[...e.childNodes].filter(n=>n.nodeType===Node.TEXT_NODE).map(n=>n.textContent).join(' ').trim();
+      if(!text)continue;
+      const style=getComputedStyle(e),fg=parse(style.color);
+      if(!fg||style.clipPath!=='none'||style.clip!=='auto')continue;
+      const layers:number[][]=[];let known=true;
+      for(let el:HTMLElement|null=e;el;el=el.parentElement){
+        const s=getComputedStyle(el),bg=parse(s.backgroundColor);
+        if(s.backgroundImage!=='none'||!bg||Number(s.opacity)!==1){known=false;break;}
+        layers.unshift(bg);
+        if(bg[3]===1)break;
+      }
+      if(!known)continue;
+      const bg=layers.reduce((current,next)=>composite(next,current),[255,255,255,1]);
+      const f=luminance(composite(fg,bg)),b=luminance(bg);
+      const ratio=(Math.max(f,b)+.05)/(Math.min(f,b)+.05);
+      const size=parseFloat(style.fontSize),large=size>=24||(size>=18.67&&parseFloat(style.fontWeight)>=700);
+      if(ratio<(large?3:4.5)){
+        const problem='contrast '+ratio.toFixed(2)+':1 '+label(e)+' '+text.slice(0,55);
+        contrast.push(problem);
+        if(ratio<3)severe.push(problem);
+      }
+    }
+    if(!document.documentElement.lang)severe.push('missing document language');
+    if(!document.title.trim())severe.push('missing document title');
+    return {severe:[...new Set(severe)],contrast:[...new Set(contrast)]};
+  });
+  return {blocking:[...new Set([...unnamed,...dom.severe])],contrast:dom.contrast};
+}
+
+const a11yScreens=[
+  ['/','HD001286'],['/products','SP000121'],['/orders/pos','Chưa có hàng.'],
+  ['/purchase/suppliers','NCC000001'],['/warehouse/receipts','PN000424'],['/warehouse/receipts/new','Lập phiếu nhập'],['/warehouse/purchase-returns','THN000123'],
+  ['/warehouse/purchase-returns/new','PN000424'],['/inventory/stocktakes','KK000042'],
+  ['/inventory/stocktakes?new=1','Chưa có hàng'],['/settings/goods/price-lists','Khuyến mãi cuối năm'],
+  ['/orders/bookings','DH000208'],['/orders/invoices','HD001286'],['/orders/sales-returns','TH000058'],
+  ['/orders/shipments','VD000340'],['/orders/delivery','Số liệu theo trạng thái'],['/orders/delivery/cod','VD000340'],
+  ['/customers','KH000031'],['/employees','NV000001'],['/cashbook','PT000430'],
+  ['/reports','HD000001'],['/settings/orders','Phiếu đặt và tồn kho'],['/settings/delivery','Chế độ bán mặc định'],
+  ['/settings/cashbook','Chưa có quỹ.'],['/settings/audit','Sửa hàng hóa'],['/settings/print','In thử (mở PDF)'],['/settings/users','fixture'],
+] as const;
+for(const [path,ready] of a11yScreens)test('171.6 FE-39 scan '+path+' at 390 and 1440',async({page},testInfo)=>{
+  await mock(page);
+  if(path==='/reports'){
+    const report={id:id(20),count:1,matched:1,page:1,pageSize:20,totalVnd:'1250000',asOf:at,filters:{report:'DAILY_SALES',from:'2026-12-17',to:'2026-12-17'},
+      projection:{money:true,notes:[],stats:[],columns:[{label:'Khách hàng',money:false},{label:'Khách đã trả',money:true}]},
+      rows:[{id:id(21),code:'HD000001',label:productName,at,amountVnd:'1250000',values:['Khách lẻ','1250000'],source:null}]};
+    await page.route('**/api/v1/reports/snapshots',r=>r.fulfill({json:report}));
+    await page.route('**/api/v1/reports/snapshots/'+id(20)+'*',r=>r.fulfill({json:report}));
+  }
+  if(path==='/settings/print')await page.route('**/api/v1/settings/print-templates/*/*/pdf',r=>r.fulfill({contentType:'text/plain',body:'Bản in thử'}));
+  const scans=[];
+  for(const width of [390,1440]){
+    await page.setViewportSize({width,height:900});
+    await page.goto(path);
+    await expect(page.getByText(ready,{exact:true}).first()).toBeVisible();
+    const scan=await accessibilityScan(page);
+    await page.keyboard.press('Tab');
+    const visibleFocus=await page.evaluate(()=>{
+      const e=document.activeElement;
+      return !!e&&e!==document.body&&e!==document.documentElement&&!e.closest('[aria-hidden="true"],[inert]')&&e.getBoundingClientRect().width>0&&e.getBoundingClientRect().height>0;
+    });
+    if(!visibleFocus)scan.blocking.push('Keyboard Tab did not focus a rendered control');
+    scans.push({width,...scan});
+  }
+  await testInfo.attach('accessibility.json',{body:JSON.stringify(scans,null,2),contentType:'application/json'});
+  const blockers=scans.flatMap(scan=>scan.blocking.map(issue=>scan.width+' '+issue));
+  expect(blockers,JSON.stringify(scans,null,2)).toEqual([]);
+});
