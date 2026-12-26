@@ -1,17 +1,17 @@
 # 171.7 / 172 — Đối chiếu 127 tiêu chí ba báo cáo
 
-**Nền:** main `685e308` (PR #99 đã merge), kiểm local bằng dữ liệu mẫu. Không sửa công thức, quyền, query hay UI sản phẩm ở việc này. Nguồn ưu tiên [ADR 0006](../adr/0006-go-live-scope.md), [ADR 0017](../adr/0017-report-scope.md), DEC-153-002 và bằng chứng [154.5](stage-154-5-reconciliation.md). Ngày bán/ngày trả (giờ Việt Nam), hai cột đã thu/còn thu theo as-of, không thu COD giả, phí giao/phí hãng riêng. Không coi ba báo cáo đã nghiệm thu người dùng, không nghiệm thu máy in vật lý, dữ liệu lịch sử thật, production hay báo cáo ngoài scope.
+**Nền 171.7:** main `685e308` (PR #99 đã merge), kiểm local bằng dữ liệu mẫu. **Cập nhật chặng 172:** main `0394225` (PR #100 đã merge, CI xanh); 12 Hoãn theo DEC-172-001, 23 Đạt thêm, 1 Chưa đạt có lý do. Không sửa công thức hay quyền; chỉ nhãn biểu đồ, tên cửa hàng và kiểm khoảng ngày/giờ. Nguồn ưu tiên [ADR 0006](../adr/0006-go-live-scope.md), [ADR 0017](../adr/0017-report-scope.md), DEC-153-002 và bằng chứng [154.5](stage-154-5-reconciliation.md). Ngày bán/ngày trả (giờ Việt Nam), hai cột đã thu/còn thu theo as-of, không thu COD giả, phí giao/phí hãng riêng. Không coi ba báo cáo đã nghiệm thu người dùng, không nghiệm thu máy in vật lý, dữ liệu lịch sử thật, production hay báo cáo ngoài scope.
 
 | Báo cáo | Tổng AC | Đạt | Chưa đạt | Hoãn |
 |---|---:|---:|---:|---:|
-| Báo cáo Cuối ngày — BE-23, FE-20 | 41 | 38 | 2 | 1 |
+| Báo cáo Cuối ngày — BE-23, FE-20 | 41 | 40 | 0 | 1 |
 | Báo cáo Bán hàng — BE-24, FE-21 | 43 | 27 | 0 | 16 |
 | Báo cáo Hàng hóa — BE-26, FE-23 | 43 | 26 | 1 | 16 |
-| **Tổng** | **127** | **91** | **3** | **33** |
+| **Tổng** | **127** | **93** | **1** | **33** |
 
 **Cách đọc:** Đạt = ca tự động chứng minh phần nghiệp vụ còn hiệu lực theo ADR, không đồng nghĩa UAT. Chưa đạt = có thiếu thực tế hoặc chưa đủ bằng chứng cho từng điều kiện; không tự kết luận lỗi công thức. Hoãn = quyết định đã có ở ADR 0006/0017 hoặc DEC-172-001 (mối quan tâm hoặc cơ sở ngày bị loại). Nếu tiêu chí gốc gồm mode cả bật lẫn hoãn, ghi Hoãn và nêu phần đã hoạt động; không cộng thành Đạt. Mã chứng cứ ở mỗi dòng tra được tên test chính xác và file tại cuối trang, nhiều dòng dùng cùng một test chứ không nhân số test.
 
-## Kết quả kiểm thử local
+## Kết quả kiểm thử local 171.7 (lịch sử)
 
 - 11 file Vitest: 53/53 pass (424,67 giây). `corepack pnpm exec vitest run tests/unit/report-contract.test.ts tests/unit/report-output.test.ts tests/unit/report-periods.test.ts tests/unit/report-snapshot.test.ts tests/unit/goods-sales-report.test.ts tests/integration/report-basis.test.ts tests/integration/report-common.test.ts tests/integration/sales-reports.test.ts tests/integration/goods-sales-report.test.ts tests/integration/report-reconciliation154.test.ts tests/integration/invoice-pos.test.ts --hookTimeout 120000 --testTimeout 90000 --maxWorkers 1`.
 - Chạy chọn đúng hai ca COD/chuyển quỹ: `corepack pnpm exec vitest run tests/integration/delivery-workspace.test.ts tests/integration/cashbook-workspace.test.ts -t 'batches COD, records PT/PC|posts/replays an exact transfer' --hookTimeout 120000 --testTimeout 90000 --maxWorkers 1`: 2/2 pass, 35 ca khác chủ động không chọn (không cộng).
@@ -34,11 +34,11 @@
 | AC-REPORT-006 | Đạt | E04 I06 U03 | Trang 0/ngoài phạm vi bị giữ nguyên hoặc 422, không đọc sai trang. |
 | AC-REPORT-007 | Đạt | E01 E04 | Tìm, zoom, fullscreen, hướng giấy; tổng 215.000 không đổi. |
 | AC-REPORT-008 | Đạt | U09 E01 I06 | Mẫu 24 dòng qua hai trang; XLSX đủ dòng numeric, PDF/in cùng snapshot; cả 7 mode thật xuất 4 định dạng. |
-| AC-REPORT-009 | Chưa đạt | E02 | Kỳ và thời điểm lập có; tên Mya Cosmetics hard-code, chưa kiểm tên hồ sơ cửa hàng tùy chỉnh. |
+| AC-REPORT-009 | Đạt | I172-H U172-H E172-H1 | Store name từ hồ sơ khi tạo snapshot, tên cũ bất biến đến refresh; màn, CSV/XLSX, PDF/in đúng tên tiếng Việt và ký tự đặc biệt, không lộ hồ sơ Admin cho Staff. |
 | AC-REPORT-010 | Đạt | E02 | Mở mặc định DAILY_SALES, đổi DAILY_GOODS/DAILY_CASH và thấy snapshot theo mode. |
 | AC-REPORT-011 | Đạt | U01 U02 I04 | Kỳ Việt Nam qua 00:00, đầu năm, khoảng giờ độc quyền phút cuối. |
 | AC-REPORT-012 | Đạt | U01 I04 | Giờ 23:59–24:00 đúng một hóa đơn; không giờ cả ngày. |
-| AC-REPORT-013 | Chưa đạt | U01 I06 | API 422 khoảng/giờ sai; input ngày có min, nhưng sai cặp giờ còn gửi truy vấn. Chưa đạt phần FE không gửi. |
+| AC-REPORT-013 | Đạt | E172-H2 U01 I06 | Ngày đảo/thiếu/>31 ngày, giờ đảo/bằng/thiếu/sai định dạng, giờ với nhiều ngày: lỗi tại form, không POST kể cả đổi mode/kỳ; 09:00–24:00 hợp lệ gửi đúng một POST. |
 | AC-REPORT-014 | Đạt | E172-F | Hai khách trùng tên khác mã/SĐT, nhãn ID phân biệt, chọn đúng ID và dòng chứng từ, không gộp. Giữ select hiện tại (chưa tìm mã/SĐT riêng), Then của AC đã chứng minh. |
 | AC-REPORT-015 | Đạt | I01 | Seller inactive vẫn lọc theo snapshot, creator là ID khác; lọc sai creator ra 0. |
 | AC-REPORT-016 | Đạt | E172-F | Bán nhanh + thường mỗi 30k tại quầy; delivery 33k gồm 3k phí, COD chưa thu. POS 60k, DELIVERY 30k, CASH không gồm COD, ledger không đổi khi lập báo cáo. |
@@ -227,8 +227,14 @@
 | UI172-G3 | [tests/ui/stage-172-report-gates.spec.ts](../../tests/ui/stage-172-report-gates.spec.ts) | 172.3 AC-RGOODS-021: product drilldown stays pending, viewer controls work, Staff report cannot enter catalog route |
 | UI172-G4 | [tests/ui/stage-172-report-gates.spec.ts](../../tests/ui/stage-172-report-gates.spec.ts) | 172.3 AC-RSALES-030: return form shows 759000 liability separately and exposes no exchange control |
 
-## Phần còn thiếu cần chủ dự án quyết định
+| I172-H | [tests/integration/stage-172-report-header.test.ts](../../tests/integration/stage-172-report-header.test.ts) | 172.2 AC-REPORT-009: profile name is pinned to live report snapshots and exports without exposing profile fields to Staff |
+| U172-H | [tests/unit/report-output.test.ts](../../tests/unit/report-output.test.ts) | 172.2 AC-REPORT-009: escapes snapshot store name in the PDF HTML and literal spreadsheet cells |
+| E172-H1 | [tests/e2e/stage-172-report-validation.spec.ts](../../tests/e2e/stage-172-report-validation.spec.ts) | 172.2 AC-REPORT-009: renamed store appears literally in live report, Excel, CSV and print |
+| E172-H2 | [tests/e2e/stage-172-report-validation.spec.ts](../../tests/e2e/stage-172-report-validation.spec.ts) | 172.2 AC-REPORT-013: invalid dates, times and automatic report transitions never request a snapshot |
 
-- Ưu tiên sai khác UX: mặc định Bảng/Hôm nay và 7 ngày qua thay Chart/Tuần này ở hai báo cáo riêng; nhóm theo kỳ/expand, chart lợi nhuận gộp, bố cục nhóm hàng và cột; chọn khách tìm theo SĐT/mã, không gửi sai cặp giờ, header tên hồ sơ cửa hàng.
-- Các dòng chỉ thiếu kịch bản cụ thể (hai POS mode, sale lịch sử sau đổi giá, phí/phiếu trả NCC cùng kỳ, dữ liệu ảnh 7 đủ nguồn, các source gates) giữ Chưa đạt. Không bịa dữ liệu còn thiếu của ảnh hoặc tự chuyển Hoãn. Các quyết định nghiệp vụ thuộc phạm vi cũ giữ nguyên.
-- Không thay đối soát tiền và không mở bốn báo cáo hoãn. Đề nghị kiểm ba mode Cuối ngày, ba mode Bán hàng và Bán hàng-Hàng hóa với khách ở bản thử theo ADR; bàn giao riêng các tiêu chí chưa đạt ở trên, máy in vật lý và đối soát dữ liệu thật còn chờ.
+## Phần còn thiếu sau chặng 172
+
+- **AC-RGOODS-016:** Tie ổn định và hover Top tiền có tên/mã/giá trị, nhưng tooltip Top tiền thiếu đơn vị bán; Top số lượng hiện là danh sách tĩnh, không hover. Không ghi Đạt toàn AC, không đổi bố cục ngoài plan. Cần chủ dự án quyết định sau review.
+- DEC-172-001 đã chốt 12 mục Hoãn, gồm mặc định/kỳ/nhóm/bố cục, biểu đồ lợi nhuận (nhãn doanh thu thuần), đổi hàng, thiếu dữ liệu ảnh mẫu. Các Hoãn ADR 0017 giữ nguyên.
+- AC-REPORT-014 chọn đúng ID (Then) với nhãn phân biệt; chưa có tìm theo mã/SĐT riêng. AC-RSALES-028 chi tiết mapping phí trả vẫn Pending (không tự gán phí 0), phần trả khách vs NCC đã kiểm. AC-RGOODS-013 giữ gate đa nhóm. Không tự mở các tính năng hoãn.
+- [Bàn giao chặng 172](stage-172-handoff.md) ghi các test, kết quả từng lệnh và đề nghị nghiệm thu. Máy in vật lý, dữ liệu thật, UAT và production chưa kiểm chứng.
