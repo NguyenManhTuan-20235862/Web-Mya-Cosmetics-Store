@@ -8,7 +8,7 @@ const invoice={id:id(3),code:'HD169',status:'COMPLETED',sourceKind:'DELIVERY',co
   createdByName:'Người tạo mẫu',totalVnd:'30000',shippingVnd:'0',shipmentId:id(4),shipmentCode:'VD169',shipmentState:'DELIVERED',lines:[{id:id(5),productId:product.id,currentSku:product.sku,sku:'OLD169',name:'Hàng lịch sử',unitName:'Hộp',quantity:1,unitPriceVnd:'30000'}]};
 const shipment={id:invoice.shipmentId,invoiceId:invoice.id,code:invoice.shipmentCode,invoiceCode:invoice.code,state:'DELIVERED',invoiceStatus:'COMPLETED',createdAt:date,version:5,creatorName:'Người tạo mẫu',
   customerId:customer.id,customerCode:customer.code,customerName:customer.name,recipient:'Người nhận cũ',phone:'0900000000',address:'Địa chỉ giao cũ',warehouseId:id(80),expectedAt:null,
-  totalVnd:'30000',shippingVnd:'0',codVnd:'0',codRemainingVnd:'0',cancellable:false,allowed:[],lines:invoice.lines,events:[{at:date,toState:'DELIVERED',reason:'Giao mẫu'}],assignmentHistory:[],returnItems:[],payments:[]};
+  totalVnd:'30000',shippingVnd:'0',codVnd:'0',codRemainingVnd:'0',cancellable:false,allowed:[],lines:invoice.lines,events:[{at:date,fromState:'IN_TRANSIT',toState:'DELIVERED',actorId:id(91),actorName:'Người giao mẫu',reason:'Giao mẫu'}],assignmentHistory:[],returnItems:[],payments:[]};
 const rights=['invoice.view','product.view','product.saleprice.view','customer.view','finance.revenue.view','shipment.view','customer.sensitive.view'];
 async function mock(page:Page,goods=true,contact=true){
   const reads:string[]=[];
@@ -41,7 +41,7 @@ for(const width of [390,768,1440]){
     await expect(skuLink).toHaveAttribute('href','/products?q='+product.sku+'&inspect='+product.id);
     await detail.locator('summary').filter({hasText:/^Giao hàng$/u}).click();
     await expect(detail.getByText('Địa chỉ giao cũ',{exact:true})).toBeVisible();
-    await detail.locator('summary').filter({hasText:/^Lịch sử$/u}).click();await expect(detail.getByText(/Giao mẫu/)).toBeVisible();
+    await detail.locator('summary').filter({hasText:/^Lịch sử$/u}).click();await expect(detail.getByText(/Người giao mẫu.*Đang giao hàng.*Giao thành công.*Giao mẫu/)).toBeVisible();
     await detail.locator('summary').filter({hasText:/^Lịch sử$/u}).click();await expect(detail.getByText(/Giao mẫu/)).not.toBeVisible();
     await customerLink.click();
     await expect(page.getByRole('region',{name:'Hồ sơ khách hàng'})).toContainText(customer.name);
@@ -55,6 +55,7 @@ for(const width of [390,768,1440]){
     await expect(shipmentDetail.getByText('Ngày tạo',{exact:true})).toBeVisible();
     await expect(shipmentDetail.getByText('Mã vận đơn',{exact:true})).toBeVisible();
     await expect(shipmentDetail.getByRole('textbox')).toHaveCount(0);
+    await expect(shipmentDetail.getByText(/Người giao mẫu.*Đang giao hàng.*Giao thành công.*Giao mẫu/)).toBeVisible();
     await expect(shipmentDetail.getByRole('link',{name:'OLD169',exact:true})).toHaveAttribute('href','/products?q='+product.sku+'&inspect='+product.id);
     await shipmentDetail.getByRole('link',{name:invoice.code,exact:true}).click();
     await expect(detail).toContainText(invoice.code);expect(reads).toContain('invoices/'+invoice.id);

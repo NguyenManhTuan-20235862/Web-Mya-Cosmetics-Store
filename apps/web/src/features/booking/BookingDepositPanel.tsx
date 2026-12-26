@@ -6,9 +6,11 @@ import { formatVnd,useCashbookRequest } from '../cashbook/cashbook-request.js';
 import {BookingTender,cashDifference} from './BookingTender.js';
 import { BookingCashTest } from './BookingCashTest.js';
 
+const depositStamp=new Intl.DateTimeFormat('vi-VN',{dateStyle:'short',timeStyle:'short',timeZone:'Asia/Ho_Chi_Minh'});
+
 type Mode='receive'|'refund'|'cancel-refund'|'cancel-keep';
-export function BookingDepositPanel({id,version,code,gross,warehouses,disabled,allowCounter=true,onSuccess,onChanged}:{
-  id:string;version:number | undefined;code:string;gross:bigint;warehouses:{id:string;name:string}[];disabled:boolean;allowCounter?:boolean;
+export function BookingDepositPanel({id,version,code,gross,warehouses,disabled,allowActions=true,allowCounter=true,onSuccess,onChanged}:{
+  id:string;version:number | undefined;code:string;gross:bigint;warehouses:{id:string;name:string}[];disabled:boolean;allowActions?:boolean;allowCounter?:boolean;
   onSuccess:(code:string)=>Promise<void>;onChanged:()=>Promise<unknown>;
 }) {
   const cache=useQueryClient(),request=useCashbookRequest();
@@ -45,6 +47,8 @@ export function BookingDepositPanel({id,version,code,gross,warehouses,disabled,a
         onClick={() => Promise.all([info.refetch(), onChanged()])}>Tải lại phiếu và tiền cọc</button>
     </>;
   }
+  const history=info.data.history??[];
+  if(!allowActions&&!history.length)return null;
   const deposit=BigInt(info.data.availableVnd);
   const remaining=gross-deposit;
   const hasDeposit=deposit>0n;
@@ -53,7 +57,21 @@ export function BookingDepositPanel({id,version,code,gross,warehouses,disabled,a
   return <>
     <details className="work-fold booking-process"><summary>Tiền cọc · {formatVnd(info.data.availableVnd)} còn lại</summary>
       {info.data.receipts.length>0 && <ul>{info.data.receipts.map(r=><li key={r.id}>{r.code} · {r.accountName}: {formatVnd(r.amountVnd)} (còn {formatVnd(r.availableVnd)})</li>)}</ul>}
-      {info.data.canPost && <form className="work-form" onSubmit={e=>{e.preventDefault();if(confirmed&&!mutation.isPending&&!disabled&&(mode!=='receive'||canReceive))mutation.mutate();}}>
+      {history.length>0&&<div className="work-inset" role="region" aria-label="Lịch sử cọc" tabIndex={0}>
+        <table className="work-table" data-cards aria-label="Lịch sử cọc"><thead><tr>
+          {['Mã phiếu','Thời gian','Người tạo','Phương thức','Quỹ','Loại','Trạng thái','Số tiền'].map(label=><th scope="col" key={label} className={label==='Số tiền'?'numeric':undefined}>{label}</th>)}
+        </tr></thead><tbody>{history.map(row=><tr key={row.id}>
+          <td className="work-code" data-label="Mã phiếu">{row.code}</td>
+          <td data-label="Thời gian">{depositStamp.format(new Date(row.postedAt))}</td>
+          <td data-label="Người tạo" className="work-text">{row.creatorName}</td>
+          <td data-label="Phương thức">{row.method==='CASH'?'Tiền mặt':'Chuyển khoản'}</td>
+          <td data-label="Quỹ" className="work-text">{row.accountName}</td>
+          <td data-label="Loại">{row.kind==='DEPOSIT'?'Thu cọc':'Hoàn cọc'}</td>
+          <td data-label="Trạng thái">{row.status==='POSTED'?'Đã ghi sổ':'Đã hủy'}</td>
+          <td data-label="Số tiền" className="numeric work-aside">{formatVnd(row.amountVnd)}</td>
+        </tr>)}</tbody></table>
+      </div>}
+      {allowActions && info.data.canPost && <form className="work-form" onSubmit={e=>{e.preventDefault();if(confirmed&&!mutation.isPending&&!disabled&&(mode!=='receive'||canReceive))mutation.mutate();}}>
         <fieldset disabled={mutation.isPending||disabled} className="work-fields">
           <label className="field">Xử lý cọc<select value={mode} onChange={e=>{setMode(e.target.value as Mode);setGiven('');setConfirmed(false);}}>
             <option value="receive">Nhận cọc tiền mặt</option>
@@ -82,7 +100,7 @@ export function BookingDepositPanel({id,version,code,gross,warehouses,disabled,a
       {result && <p role="status">{result}</p>}
       {mutation.error && <p role="alert">{mutation.error.message}</p>}
     </details>
-    {allowCounter && info.data.canPost && remaining>=0n && warehouses.length>0 && <BookingCashTest key={version} bookingId={id} version={version}
+    {allowActions && allowCounter && info.data.canPost && remaining>=0n && warehouses.length>0 && <BookingCashTest key={version} bookingId={id} version={version}
       code={code} warehouses={warehouses} disabled={disabled||mutation.isPending} amount={remaining} appliedDeposit={deposit}
       onSuccess={async invoice=>{await cache.invalidateQueries({queryKey:['cashbook']});await onSuccess(invoice);}}/>}
   </>;

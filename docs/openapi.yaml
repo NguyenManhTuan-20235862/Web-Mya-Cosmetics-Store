@@ -392,7 +392,7 @@
     "/api/v1/customers/{id}/debt/adjustments": {"post":{"summary":"Công nợ khách hàng (Admin, kiểm Origin, môi trường thử cô lập)","parameters":[{"name":"id","in":"path","required":true,"schema":{"type":"string","format":"uuid"}}],"requestBody":{"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/CustomerDebtAdjustInput"}}}},"responses":{"201":{"description":"Thành công","content":{"application/json":{"schema":{"$ref":"#/components/schemas/CustomerDebtAdjustResult"}}}},"default":{"description":"Không có quyền hoặc dữ liệu không hợp lệ","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}}}}},
     "/api/v1/shipment-assignees": {"get":{"operationId":"shipmentAssignees","parameters":[{"name":"q","in":"query","required":false,"schema":{"type":"string"}}],"responses":{"200":{"description":"OK","content":{"application/json":{"schema":{"type":"object","properties":{"items":{"type":"array","items":{"type":"object","properties":{"id":{"type":"string","format":"uuid"},"name":{"type":"string"},"code":{"type":"string","nullable":true}},"required":["id","name","code"],"additionalProperties":false}},"truncated":{"type":"boolean"}},"required":["items","truncated"],"additionalProperties":false}}}},"default":{"description":"Problem","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}}}}},
     "/api/v1/shipments/{id}/assignment": {"post":{"operationId":"assignShipment","parameters":[{"name":"id","in":"path","required":true,"schema":{"type":"string","format":"uuid"}}],"requestBody":{"required":true,"content":{"application/json":{"schema":{"type":"object","properties":{"requestId":{"type":"string","format":"uuid"},"expectedVersion":{"type":"integer","minimum":1,"maximum":2147483646},"assigneeId":{"type":"string","format":"uuid","nullable":true}},"required":["requestId","expectedVersion","assigneeId"],"additionalProperties":false}}}},"responses":{"200":{"description":"OK","content":{"application/json":{"schema":{"type":"object","properties":{"id":{"type":"string","format":"uuid"},"version":{"type":"integer"},"assigneeId":{"type":"string","format":"uuid","nullable":true},"assigneeName":{"type":"string","nullable":true}},"required":["id","version","assigneeId","assigneeName"],"additionalProperties":false}}}},"default":{"description":"Problem","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}}}}},
-    "/api/v1/shipments/export": {"post":{"operationId":"shipmentExport","requestBody":{"required":true,"content":{"application/json":{"schema":{"oneOf":[{"type":"object","properties":{"format":{"type":"string","enum":["xlsx","csv"]},"scope":{"type":"string","enum":["selected"]},"ids":{"type":"array","items":{"type":"string","format":"uuid"},"minItems":1,"maxItems":5000,"uniqueItems":true},"filters":{"type":"object","properties":{"q":{"type":"string"},"state":{"type":"string","enum":["PENDING","PICKING","PICKUP_RETRY","PICKED_UP","IN_TRANSIT","DELIVERY_RETRY","DELIVERED","RETURN_PENDING","RETURNING","RETURN_RETRY","RETURNED","CANCELLED"]},"from":{"type":"string"},"to":{"type":"string"},"sellerId":{"type":"string","format":"uuid"},"sellerIds":{"type":"array","items":{"type":"string","format":"uuid"},"minItems":1,"maxItems":50,"uniqueItems":true},"creatorId":{"type":"string","format":"uuid"},"creatorIds":{"type":"array","items":{"type":"string","format":"uuid"},"minItems":1,"maxItems":50,"uniqueItems":true},"hasCod":{"type":"boolean"},"starred":{"type":"boolean"},"provinceCode":{"type":"string","pattern":"^[0-9]{2}$"},"wardCode":{"type":"string","pattern":"^[0-9]{5}$"}},"required":[],"additionalProperties":false}},"required":["format","scope","ids"],"additionalProperties":false},{"type":"object","properties":{"format":{"type":"string","enum":["xlsx","csv"]},"scope":{"type":"string","enum":["filtered"]},"filters":{"type":"object","properties":{"q":{"type":"string"},"state":{"type":"string","enum":["PENDING","PICKING","PICKUP_RETRY","PICKED_UP","IN_TRANSIT","DELIVERY_RETRY","DELIVERED","RETURN_PENDING","RETURNING","RETURN_RETRY","RETURNED","CANCELLED"]},"from":{"type":"string"},"to":{"type":"string"},"sellerId":{"type":"string","format":"uuid"},"sellerIds":{"type":"array","items":{"type":"string","format":"uuid"},"minItems":1,"maxItems":50,"uniqueItems":true},"creatorId":{"type":"string","format":"uuid"},"creatorIds":{"type":"array","items":{"type":"string","format":"uuid"},"minItems":1,"maxItems":50,"uniqueItems":true},"hasCod":{"type":"boolean"},"starred":{"type":"boolean"},"provinceCode":{"type":"string","pattern":"^[0-9]{2}$"},"wardCode":{"type":"string","pattern":"^[0-9]{5}$"}},"required":[],"additionalProperties":false}},"required":["format","scope","filters"],"additionalProperties":false}]}}}},"responses":{"200":{"description":"OK","content":{"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet":{"schema":{"type":"string","format":"binary"}},"text/csv":{"schema":{"type":"string","format":"binary"}}}},"default":{"description":"Problem","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}}}}},
+    "/api/v1/shipments/export": {"post":{"operationId":"shipmentExport","requestBody":{"required":true,"content":{"application/json":{"schema":{"oneOf":[{"type":"object","properties":{"format":{"type":"string","enum":["xlsx","csv"]},"scope":{"type":"string","enum":["selected"]},"ids":{"type":"array","items":{"type":"string","format":"uuid"},"minItems":1,"maxItems":5000,"uniqueItems":true},"filters":{"type":"object","properties":{"q":{"type":"string"},"state":{"type":"string","enum":["PENDING","PICKING","PICKUP_RETRY","PICKED_UP","IN_TRANSIT","DELIVERY_RETRY","DELIVERED","RETURN_PENDING","RETURNING","RETURN_RETRY","RETURNED","CANCELLED"]},"from":{"type":"string"},"to":{"type":"string"},"sellerId":{"type":"string","format":"uuid"},"sellerIds":{"type":"array","items":{"type":"string","format":"uuid"},"minItems":1,"maxItems":50,"uniqueItems":true},"creatorId":{"type":"string","format":"uuid"},"creatorIds":{"type":"array","items":{"type":"string","format":"uuid"},"minItems":1,"maxItems":50,"uniqueItems":true},"hasCod":{"type":"boolean"},"starred":{"type":"boolean"},"provinceCode":{"type":"string","pattern":"^[0-9]{2}$"},"wardCode":{"type":"string","pattern":"^[0-9]{5}$"},"customerName":{"type":"string","maxLength":100,"description":"Tên khách tại thời điểm lập hóa đơn, không phân biệt dấu; kết hợp AND với các ô khác."},"invoiceCode":{"type":"string","maxLength":100,"description":"Mã hóa đơn, kết hợp AND với các ô khác."},"alert":{"type":"string","enum":["failed","returnPending","late"],"description":"Cảnh báo tồn đọng dùng cùng điều kiện với tổng quan; không tự áp giới hạn ngày tạo."},"alertAsOf":{"type":"string","format":"date-time","description":"Mốc kiểm quá hạn từ tổng quan; chỉ dùng khi có alert."}},"required":[],"additionalProperties":false}},"required":["format","scope","ids"],"additionalProperties":false},{"type":"object","properties":{"format":{"type":"string","enum":["xlsx","csv"]},"scope":{"type":"string","enum":["filtered"]},"filters":{"type":"object","properties":{"q":{"type":"string"},"state":{"type":"string","enum":["PENDING","PICKING","PICKUP_RETRY","PICKED_UP","IN_TRANSIT","DELIVERY_RETRY","DELIVERED","RETURN_PENDING","RETURNING","RETURN_RETRY","RETURNED","CANCELLED"]},"from":{"type":"string"},"to":{"type":"string"},"sellerId":{"type":"string","format":"uuid"},"sellerIds":{"type":"array","items":{"type":"string","format":"uuid"},"minItems":1,"maxItems":50,"uniqueItems":true},"creatorId":{"type":"string","format":"uuid"},"creatorIds":{"type":"array","items":{"type":"string","format":"uuid"},"minItems":1,"maxItems":50,"uniqueItems":true},"hasCod":{"type":"boolean"},"starred":{"type":"boolean"},"provinceCode":{"type":"string","pattern":"^[0-9]{2}$"},"wardCode":{"type":"string","pattern":"^[0-9]{5}$"},"customerName":{"type":"string","maxLength":100,"description":"Tên khách tại thời điểm lập hóa đơn, không phân biệt dấu; kết hợp AND với các ô khác."},"invoiceCode":{"type":"string","maxLength":100,"description":"Mã hóa đơn, kết hợp AND với các ô khác."},"alert":{"type":"string","enum":["failed","returnPending","late"],"description":"Cảnh báo tồn đọng dùng cùng điều kiện với tổng quan; không tự áp giới hạn ngày tạo."},"alertAsOf":{"type":"string","format":"date-time","description":"Mốc kiểm quá hạn từ tổng quan; chỉ dùng khi có alert."}},"required":[],"additionalProperties":false}},"required":["format","scope","filters"],"additionalProperties":false}]}}}},"responses":{"200":{"description":"OK","content":{"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet":{"schema":{"type":"string","format":"binary"}},"text/csv":{"schema":{"type":"string","format":"binary"}}}},"default":{"description":"Problem","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}}}}},
     "/api/v1/print-documents/source/{kind}/{sourceId}": {
       "get": {
         "summary": "Bản in đã chốt của chứng từ (Admin hoặc Staff có quyền in hóa đơn POS được xem, môi trường thử)",
@@ -1242,13 +1242,20 @@
                           "shippingVnd": {
                             "type": "string",
                             "pattern": "^(0|[1-9][0-9]{0,17})$"
+                          },
+                          "codReceivedVnd": {
+                            "type": "string",
+                            "pattern": "^[0-9]+$",
+                            "nullable": true,
+                            "description": "Tổng COD gộp đã xác nhận. Null khi chưa có khoản COD xác nhận trong tập dữ liệu."
                           }
                         },
                         "required": [
                           "state",
                           "count",
                           "codVnd",
-                          "shippingVnd"
+                          "shippingVnd",
+                          "codReceivedVnd"
                         ],
                         "additionalProperties": false
                       }
@@ -1287,12 +1294,19 @@
                         "shippingVnd": {
                           "type": "string",
                           "pattern": "^[0-9]+$"
+                        },
+                        "codReceivedVnd": {
+                          "type": "string",
+                          "pattern": "^[0-9]+$",
+                          "nullable": true,
+                          "description": "Tổng COD gộp đã xác nhận. Null khi chưa có khoản COD xác nhận trong tập dữ liệu."
                         }
                       },
                       "required": [
                         "count",
                         "codVnd",
-                        "shippingVnd"
+                        "shippingVnd",
+                        "codReceivedVnd"
                       ],
                       "additionalProperties": false
                     }
@@ -1793,6 +1807,46 @@
             "schema": {
               "type": "string",
               "pattern": "^[0-9]{5}$"
+            }
+          },
+          {
+            "name": "customerName",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "maxLength": 100,
+              "description": "Tên khách tại thời điểm lập hóa đơn, không phân biệt dấu; kết hợp AND với các ô khác."
+            }
+          },
+          {
+            "name": "invoiceCode",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "maxLength": 100,
+              "description": "Mã hóa đơn, kết hợp AND với các ô khác."
+            }
+          },
+          {
+            "name": "alert",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "failed",
+                "returnPending",
+                "late"
+              ],
+              "description": "Cảnh báo tồn đọng dùng cùng điều kiện với tổng quan; không tự áp giới hạn ngày tạo."
+            }
+          },
+          {
+            "name": "alertAsOf",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "description": "Mốc kiểm quá hạn từ tổng quan; chỉ dùng khi có alert."
             }
           }
         ],
@@ -2299,6 +2353,10 @@
                           "at": {
                             "type": "string",
                             "format": "date-time"
+                          },
+                          "actorName": {
+                            "type": "string",
+                            "description": "Tên tài khoản đã ghi sự kiện, kể cả tài khoản ngừng hoạt động."
                           }
                         },
                         "required": [
@@ -2306,7 +2364,8 @@
                           "toState",
                           "reason",
                           "actorId",
-                          "at"
+                          "at",
+                          "actorName"
                         ],
                         "additionalProperties": false
                       }
@@ -6031,11 +6090,11 @@
     "/api/v1/customer-form-policy": {"get":{"summary":"Đọc chính sách tạo và sửa hồ sơ; cần quyền thao tác hồ sơ","responses":{"200":{"description":"Thành công","content":{"application/json":{"schema":{"$ref":"#/components/schemas/CustomerProfilePolicy"}}}},"401":{"description":"Chưa đăng nhập","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},"403":{"description":"Thiếu quyền hoặc sai Origin","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},"422":{"description":"Dữ liệu không hợp lệ","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},"default":{"description":"Không thể xử lý yêu cầu","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}}}}},
     "/api/v1/customers/export": {"post":{"summary":"Xuất cột cơ bản của khách hàng theo lựa chọn hoặc bộ lọc; cần customer.export","requestBody":{"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/CustomerExport"}}}},"responses":{"200":{"description":"Tệp tải về","content":{"text/csv":{"schema":{"type":"string","format":"binary"}},"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet":{"schema":{"type":"string","format":"binary"}}}},"401":{"description":"Chưa đăng nhập","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},"403":{"description":"Thiếu quyền hoặc sai Origin","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},"409":{"description":"Lựa chọn không còn khớp","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},"422":{"description":"Dữ liệu không hợp lệ","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},"429":{"description":"Đang bận","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},"default":{"description":"Không thể xử lý yêu cầu","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}}},"description":"Bộ lọc cùng quyền với customer search; xuất cột cơ bản, không xuất email/nợ. Lựa chọn kèm filters phải còn thuộc tập lọc."}},
     "/api/v1/supplier-administrative-areas": {"get": {"summary": "Danh mục địa giới nhà cung cấp (Admin, module goods)", "parameters": [{"in": "query", "name": "provinceCode", "schema": {"type": "string"}}], "responses": {"200": {"description": "Thành công", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/StoreAdministrativeAreas"}}}}, "401": {"description": "Chưa đăng nhập", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}, "403": {"description": "Thiếu quyền hoặc sai Origin", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}, "422": {"description": "Dữ liệu không hợp lệ", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}, "default": {"description": "Không thể xử lý yêu cầu", "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}}}, "operationId": "supplierAdministrativeAreas", "description": "Cần supplier.view và Admin."}},
-    "/api/v1/customer-administrative-areas": {"get":{"summary":"Danh mục tỉnh/thành và phường/xã cho nhập khách hàng","parameters":[{"in":"query","name":"provinceCode","schema":{"type":"string"}}],"responses":{"200":{"description":"Thành công","content":{"application/json":{"schema":{"$ref":"#/components/schemas/StoreAdministrativeAreas"}}}},"401":{"description":"Chưa đăng nhập","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},"403":{"description":"Thiếu quyền hoặc sai Origin","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},"422":{"description":"Dữ liệu không hợp lệ","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},"default":{"description":"Không thể xử lý yêu cầu","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}}}}},
+    "/api/v1/customer-administrative-areas": {"get":{"summary":"Danh mục tỉnh/thành và phường/xã cho nhập khách hàng","parameters":[{"in":"query","name":"provinceCode","schema":{"type":"string"}}],"responses":{"200":{"description":"Thành công","content":{"application/json":{"schema":{"$ref":"#/components/schemas/StoreAdministrativeAreas"}}}},"401":{"description":"Chưa đăng nhập","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},"403":{"description":"Thiếu quyền hoặc sai Origin","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},"422":{"description":"Dữ liệu không hợp lệ","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},"default":{"description":"Không thể xử lý yêu cầu","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}}},"description":"Danh mục không chứa dữ liệu khách hàng. Cần customer.view và một trong customer.sensitive.view, customer.address.edit, customer.create hoặc customer.edit."}},
     "/api/v1/customers/{id}/addresses": {"get":{"summary":"Đọc địa chỉ hồ sơ và nhận hàng khi có quyền liên hệ","parameters":[{"in":"path","name":"id","required":true,"schema":{"type":"string","format":"uuid"}}],"responses":{"200":{"description":"Thành công","content":{"application/json":{"schema":{"$ref":"#/components/schemas/CustomerAddressList"}}}},"401":{"description":"Chưa đăng nhập","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},"403":{"description":"Thiếu quyền hoặc sai Origin","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},"404":{"description":"Không tìm thấy hồ sơ","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},"422":{"description":"Dữ liệu không hợp lệ","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},"default":{"description":"Không thể xử lý yêu cầu","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}}}},"put":{"summary":"Lưu địa chỉ vào hồ sơ; kiểm phiên bản","requestBody":{"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/CustomerAddressUpdate"}}}},"parameters":[{"in":"path","name":"id","required":true,"schema":{"type":"string","format":"uuid"}}],"responses":{"200":{"description":"Thành công","content":{"application/json":{"schema":{"type":"object","properties":{"id":{"type":"string","format":"uuid"},"version":{"type":"integer"}},"required":["id","version"]}}}},"401":{"description":"Chưa đăng nhập","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},"403":{"description":"Thiếu quyền hoặc sai Origin","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},"404":{"description":"Không tìm thấy hồ sơ","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},"409":{"description":"Xung đột phiên bản, mã, lượt gửi hoặc điện thoại dùng chung","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},"422":{"description":"Dữ liệu không hợp lệ","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},"default":{"description":"Không thể xử lý yêu cầu","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}}}}},
     "/api/v1/customers/{id}/status": {"patch":{"summary":"Đổi trạng thái khách hàng theo quyền ngừng/kích hoạt","requestBody":{"required":true,"content":{"application/json":{"schema":{"type":"object","properties":{"active":{"type":"boolean"},"expectedVersion":{"type":"integer","minimum":1}},"required":["active","expectedVersion"]}}}},"parameters":[{"in":"path","name":"id","required":true,"schema":{"type":"string","format":"uuid"}}],"responses":{"200":{"description":"Thành công","content":{"application/json":{"schema":{"type":"object","properties":{"id":{"type":"string"},"version":{"type":"integer"},"active":{"type":"boolean"}},"required":["id","version","active"]}}}},"401":{"description":"Chưa đăng nhập","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},"403":{"description":"Thiếu quyền hoặc sai Origin","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},"404":{"description":"Không tìm thấy hồ sơ","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},"409":{"description":"Xung đột phiên bản, mã, lượt gửi hoặc điện thoại dùng chung","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},"422":{"description":"Dữ liệu không hợp lệ","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},"default":{"description":"Không thể xử lý yêu cầu","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}}}}},
     "/api/v1/customers": {"post":{"summary":"Tạo hồ sơ khách hàng; cần customer.create và customer.sensitive.view","requestBody":{"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/CustomerCreate"}}}},"responses":{"201":{"description":"Thành công","content":{"application/json":{"schema":{"$ref":"#/components/schemas/CustomerDirectoryDetail"}}}},"401":{"description":"Chưa đăng nhập","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},"403":{"description":"Thiếu quyền hoặc sai Origin","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},"404":{"description":"Không tìm thấy hồ sơ","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},"409":{"description":"Xung đột phiên bản, mã, lượt gửi hoặc điện thoại dùng chung","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},"422":{"description":"Dữ liệu không hợp lệ","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},"default":{"description":"Không thể xử lý yêu cầu","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}}}}},
-    "/api/v1/customers/search": {"post":{"summary":"Tìm kiếm danh sách khách hàng","description":"Chỉ đọc; kiểm Origin và customer.view. Chỉ tìm theo điện thoại và trả primaryPhone khi có customer.sensitive.view. Số điện thoại đầy đủ khớp thêm số chuẩn hóa (ví dụ 0 và +84) như kiểm tra trùng số. Ngày lọc theo Việt Nam; không truyền từ khóa trong URL. Email cần customer.sensitive.view. Mã hóa đơn theo quyền xem hóa đơn; hóa đơn giao hàng chỉ Admin. Khoảng nợ bao gồm hai mút, chỉ Admin khi bật sales; nợ chưa đối soát là null, không phải 0.","requestBody":{"required":true,"content":{"application/json":{"schema":{"type":"object","properties":{"q":{"type":"string","maxLength":100},"status":{"type":"string","enum":["all","active","inactive"],"default":"active"},"createdFrom":{"type":"string","format":"date"},"createdTo":{"type":"string","format":"date"},"page":{"type":"integer","minimum":1,"maximum":10000,"default":1},"pageSize":{"type":"integer","enum":[10,20,50,100],"default":20},"creatorIds":{"type":"array","items":{"type":"string","format":"uuid"},"minItems":1,"maxItems":100,"uniqueItems":true},"invoiceCode":{"type":"string","minLength":1,"maxLength":100},"email":{"type":"string","minLength":1,"maxLength":254},"debtMinVnd":{"type":"string","pattern":"^(0|-?[1-9][0-9]{0,17})$"},"debtMaxVnd":{"type":"string","pattern":"^(0|-?[1-9][0-9]{0,17})$"},"starred":{"type":"boolean"}},"additionalProperties":false}}}},"responses":{"200":{"description":"Danh sách theo ngày tạo mới nhất","content":{"application/json":{"schema":{"$ref":"#/components/schemas/CustomerDirectoryPage"}}}},"401":{"description":"Chưa đăng nhập","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},"403":{"description":"Không đủ quyền hoặc Origin không hợp lệ","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},"422":{"description":"Dữ liệu không hợp lệ","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},"default":{"description":"Không thể xử lý yêu cầu","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}}}}},
+    "/api/v1/customers/search": {"post":{"summary":"Tìm kiếm danh sách khách hàng","description":"Chỉ đọc; kiểm Origin và customer.view. Chỉ tìm theo điện thoại và trả primaryPhone khi có customer.sensitive.view. Số điện thoại đầy đủ khớp thêm số chuẩn hóa (ví dụ 0 và +84) như kiểm tra trùng số. Ngày lọc theo Việt Nam; không truyền từ khóa trong URL. Email cần customer.sensitive.view. Mã hóa đơn theo quyền xem hóa đơn; hóa đơn giao hàng chỉ Admin. Khoảng nợ bao gồm hai mút, chỉ Admin khi bật sales; nợ chưa đối soát là null, không phải 0. Lọc giới tính và địa giới cần customer.sensitive.view; bộ lọc địa giới khớp địa chỉ hồ sơ hoặc nhận hàng đang hoạt động.","requestBody":{"required":true,"content":{"application/json":{"schema":{"type":"object","properties":{"q":{"type":"string","maxLength":100},"status":{"type":"string","enum":["all","active","inactive"],"default":"active"},"createdFrom":{"type":"string","format":"date"},"createdTo":{"type":"string","format":"date"},"page":{"type":"integer","minimum":1,"maximum":10000,"default":1},"pageSize":{"type":"integer","enum":[10,20,50,100],"default":20},"creatorIds":{"type":"array","items":{"type":"string","format":"uuid"},"minItems":1,"maxItems":100,"uniqueItems":true},"invoiceCode":{"type":"string","minLength":1,"maxLength":100},"email":{"type":"string","minLength":1,"maxLength":254},"debtMinVnd":{"type":"string","pattern":"^(0|-?[1-9][0-9]{0,17})$"},"debtMaxVnd":{"type":"string","pattern":"^(0|-?[1-9][0-9]{0,17})$"},"starred":{"type":"boolean"},"gender":{"type":"string","enum":["MALE","FEMALE","OTHER"],"description":"Cần customer.sensitive.view. Bỏ qua gồm cả khách chưa khai giới tính."},"provinceCode":{"type":"string","pattern":"^[0-9]{2}$","description":"Cần customer.sensitive.view. Mã tỉnh/thành của địa chỉ hồ sơ hoặc nhận hàng đang hoạt động; mỗi khách chỉ khớp một lần."},"wardCode":{"type":"string","pattern":"^[0-9]{5}$","description":"Cần customer.sensitive.view; phải thuộc provinceCode đã chọn."}},"additionalProperties":false}}}},"responses":{"200":{"description":"Danh sách theo ngày tạo mới nhất","content":{"application/json":{"schema":{"$ref":"#/components/schemas/CustomerDirectoryPage"}}}},"401":{"description":"Chưa đăng nhập","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},"403":{"description":"Không đủ quyền hoặc Origin không hợp lệ","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},"422":{"description":"Dữ liệu không hợp lệ","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},"default":{"description":"Không thể xử lý yêu cầu","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}}}}},
     "/api/v1/customers/{id}": {"patch":{"summary":"Sửa hồ sơ Khách hàng; cần customer.edit và customer.sensitive.view","requestBody":{"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/CustomerUpdate"}}}},"parameters":[{"in":"path","name":"id","required":true,"schema":{"type":"string","format":"uuid"}}],"responses":{"200":{"description":"Thành công","content":{"application/json":{"schema":{"$ref":"#/components/schemas/CustomerDirectoryDetail"}}}},"401":{"description":"Chưa đăng nhập","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},"403":{"description":"Thiếu quyền hoặc sai Origin","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},"404":{"description":"Không tìm thấy hồ sơ","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},"409":{"description":"Xung đột phiên bản, mã, lượt gửi hoặc điện thoại dùng chung","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},"422":{"description":"Dữ liệu không hợp lệ","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},"default":{"description":"Không thể xử lý yêu cầu","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}}}},"get":{"summary":"Xem hồ sơ khách hàng","description":"Cần customer.view. Điện thoại và địa chỉ hồ sơ chỉ trả khi có customer.sensitive.view. Không trả hồ sơ xuất hóa đơn, địa chỉ nhận hàng hoặc công nợ.","parameters":[{"in":"path","name":"id","required":true,"schema":{"type":"string","format":"uuid"}}],"responses":{"200":{"description":"Hồ sơ","content":{"application/json":{"schema":{"$ref":"#/components/schemas/CustomerDirectoryDetail"}}}},"401":{"description":"Chưa đăng nhập","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},"403":{"description":"Không đủ quyền hoặc Origin không hợp lệ","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},"404":{"description":"Không tìm thấy khách hàng","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},"422":{"description":"Dữ liệu không hợp lệ","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},"default":{"description":"Không thể xử lý yêu cầu","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}}}}},
     "/api/v1/settings/store-profile/logo": {"get":{"summary":"Đọc logo hiện hành","description":"Chỉ Admin, không công khai khóa lưu trữ.","responses":{"200":{"description":"Ảnh","content":{"image/jpeg":{"schema":{"type":"string","format":"binary"}},"image/png":{"schema":{"type":"string","format":"binary"}},"image/webp":{"schema":{"type":"string","format":"binary"}}}},"401":{"description":"Chưa đăng nhập","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},"403":{"description":"Không đủ quyền hoặc Origin không hợp lệ","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},"404":{"description":"Không có logo","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},"503":{"description":"Kho lưu trữ tạm thời không sẵn sàng","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}}}},"put":{"summary":"Tải hoặc thay logo cửa hàng","description":"Chỉ Admin, kiểm Origin và phiên bản. Tối đa 2 MiB.","parameters":[{"name":"expectedVersion","in":"query","required":true,"schema":{"type":"integer","minimum":1,"maximum":2147483647}}],"requestBody":{"required":true,"content":{"image/jpeg":{"schema":{"type":"string","format":"binary"}},"image/png":{"schema":{"type":"string","format":"binary"}},"image/webp":{"schema":{"type":"string","format":"binary"}}}},"responses":{"200":{"description":"Hồ sơ sau thao tác.","content":{"application/json":{"schema":{"$ref":"#/components/schemas/StoreProfile"}}}},"401":{"description":"Chưa đăng nhập","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},"403":{"description":"Không đủ quyền hoặc Origin không hợp lệ","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},"409":{"description":"Phiên bản hồ sơ đã đổi","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},"413":{"description":"Ảnh vượt giới hạn","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},"415":{"description":"Định dạng không hỗ trợ","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},"422":{"description":"Dữ liệu không hợp lệ","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},"503":{"description":"Kho lưu trữ tạm thời không sẵn sàng","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}}}},"delete":{"summary":"Gỡ logo hiện hành","description":"Chỉ Admin, không xóa tài sản được lưu trên chứng từ cũ.","parameters":[{"name":"expectedVersion","in":"query","required":true,"schema":{"type":"integer","minimum":1,"maximum":2147483647}}],"responses":{"200":{"description":"Hồ sơ sau thao tác.","content":{"application/json":{"schema":{"$ref":"#/components/schemas/StoreProfile"}}}},"401":{"description":"Chưa đăng nhập","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},"403":{"description":"Không đủ quyền hoặc Origin không hợp lệ","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},"409":{"description":"Phiên bản hồ sơ đã đổi","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},"422":{"description":"Dữ liệu không hợp lệ","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},"503":{"description":"Kho lưu trữ tạm thời không sẵn sàng","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}}}}},
     "/api/v1/purchase-returns/{id}/pdf": {"get":{"summary":"Đọc PDF đã chốt của phiếu trả hàng nhập","description":"Cần quyền đọc phiếu gốc, xem trả hàng nhập và in; Staff nhận bản không có giá trị trả.","parameters":[{"name":"id","in":"path","required":true,"schema":{"type":"string","format":"uuid"}}],"responses":{"200":{"description":"PDF","content":{"application/pdf":{"schema":{"type":"string","format":"binary"}}}},"401":{"description":"Chưa đăng nhập","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},"403":{"description":"Không đủ quyền hoặc Origin không hợp lệ","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},"404":{"description":"Không có chứng từ phù hợp","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},"409":{"description":"PDF chưa sẵn sàng","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},"422":{"description":"Dữ liệu không hợp lệ","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}},"503":{"description":"Kho lưu trữ tạm thời không sẵn sàng","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}}}}},
@@ -7593,6 +7652,467 @@
           },
           "default": {
             "description": "Chưa bật, hết phiên, thiếu quyền, yêu cầu không hợp lệ hoặc hàng đã thay đổi",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/price-list-matrix": {
+      "get": {
+        "summary": "Danh sách giá theo SKU và đơn vị bán · Admin",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 100
+            }
+          },
+          {
+            "name": "listId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "maxItems": 100
+            }
+          },
+          {
+            "name": "categoryId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "maxItems": 100
+            }
+          },
+          {
+            "name": "stock",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "below-min",
+                "above-max",
+                "in",
+                "out"
+              ]
+            }
+          },
+          {
+            "name": "source",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "COST",
+                "LAST_RECEIPT"
+              ]
+            }
+          },
+          {
+            "name": "comparison",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "LT",
+                "LTE",
+                "EQ",
+                "GTE",
+                "GT"
+              ]
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10000
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "enum": [
+                10,
+                20,
+                50,
+                100
+              ],
+              "default": 20
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Kết quả",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "page",
+                    "pageSize",
+                    "total",
+                    "items"
+                  ],
+                  "properties": {
+                    "page": {
+                      "type": "integer"
+                    },
+                    "pageSize": {
+                      "type": "integer"
+                    },
+                    "total": {
+                      "type": "integer"
+                    },
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "productId",
+                          "sku",
+                          "name",
+                          "active",
+                          "unitId",
+                          "unitName",
+                          "commonPriceVnd",
+                          "stock",
+                          "prices"
+                        ],
+                        "properties": {
+                          "productId": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "sku": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "active": {
+                            "type": "boolean"
+                          },
+                          "unitId": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "unitName": {
+                            "type": "string"
+                          },
+                          "commonPriceVnd": {
+                            "type": "integer",
+                            "nullable": true
+                          },
+                          "stock": {
+                            "type": "integer"
+                          },
+                          "prices": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "additionalProperties": false,
+                              "required": [
+                                "listId",
+                                "priceVnd"
+                              ],
+                              "properties": {
+                                "listId": {
+                                  "type": "string",
+                                  "format": "uuid"
+                                },
+                                "priceVnd": {
+                                  "type": "integer",
+                                  "nullable": true
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Kết quả",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Kết quả",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Kết quả",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Kết quả",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Kết quả",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/price-list-matrix/columns": {
+      "get": {
+        "summary": "Cột hiển thị Thiết lập giá của tài khoản · Admin",
+        "responses": {
+          "200": {
+            "description": "Kết quả",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "columns"
+                  ],
+                  "properties": {
+                    "columns": {
+                      "type": "array",
+                      "minItems": 1,
+                      "maxItems": 4,
+                      "uniqueItems": true,
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "sku",
+                          "name",
+                          "unit",
+                          "stock"
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Kết quả",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Kết quả",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Kết quả",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Kết quả",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Kết quả",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "summary": "Lưu cột hiển thị của tài khoản · Admin",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "columns"
+                ],
+                "properties": {
+                  "columns": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 4,
+                    "uniqueItems": true,
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "sku",
+                        "name",
+                        "unit",
+                        "stock"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Kết quả",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "columns"
+                  ],
+                  "properties": {
+                    "columns": {
+                      "type": "array",
+                      "minItems": 1,
+                      "maxItems": 4,
+                      "uniqueItems": true,
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "sku",
+                          "name",
+                          "unit",
+                          "stock"
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Kết quả",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Kết quả",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Kết quả",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Kết quả",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Kết quả",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -12281,14 +12801,14 @@
         ]
       },
 
-    "CashbookBookingDeposit": {"type":"object","additionalProperties":false,"properties":{"version":{"type":"integer","minimum":1},"canPost":{"type":"boolean"},"availableVnd":{"type":"string"},"funds":{"type":"array","items":{"type":"object","additionalProperties":false,"properties":{"id":{"type":"string","format":"uuid"},"name":{"type":"string"}},"required":["id","name"]}},"receipts":{"type":"array","items":{"type":"object","additionalProperties":false,"properties":{"id":{"type":"string","format":"uuid"},"code":{"type":"string"},"accountId":{"type":"string","format":"uuid"},"accountName":{"type":"string"},"amountVnd":{"type":"string"},"availableVnd":{"type":"string"}},"required":["id","code","accountId","accountName","amountVnd","availableVnd"]}}},"required":["version","canPost","availableVnd","funds","receipts"]},
+    "CashbookBookingDeposit": {"type":"object","additionalProperties":false,"properties":{"version":{"type":"integer","minimum":1},"canPost":{"type":"boolean"},"availableVnd":{"type":"string"},"funds":{"type":"array","items":{"type":"object","additionalProperties":false,"properties":{"id":{"type":"string","format":"uuid"},"name":{"type":"string"}},"required":["id","name"]}},"history":{"type":"array","description":"Lịch sử sổ quỹ chỉ đọc: thu cọc và hoàn cọc là các dòng riêng theo thời gian ghi; hoàn cọc không hủy phiếu thu gốc.","items":{"type":"object","additionalProperties":false,"properties":{"id":{"type":"string","format":"uuid"},"code":{"type":"string"},"accountName":{"type":"string"},"amountVnd":{"type":"string","description":"Số tiền VND có dấu"},"postedAt":{"type":"string","format":"date-time"},"creatorName":{"type":"string"},"method":{"type":"string","enum":["CASH","BANK"]},"status":{"type":"string","enum":["POSTED","CANCELLED"]},"kind":{"type":"string","enum":["DEPOSIT","DEPOSIT_REFUND"]}},"required":["id","code","accountName","amountVnd","postedAt","creatorName","method","status","kind"]}},"receipts":{"type":"array","items":{"type":"object","additionalProperties":false,"properties":{"id":{"type":"string","format":"uuid"},"code":{"type":"string"},"accountId":{"type":"string","format":"uuid"},"accountName":{"type":"string"},"amountVnd":{"type":"string"},"availableVnd":{"type":"string"}},"required":["id","code","accountId","accountName","amountVnd","availableVnd"]}}},"required":["version","canPost","availableVnd","funds","receipts","history"]},
     "CashMovement": {"type":"object","additionalProperties":false,"properties":{"id":{"type":"string","format":"uuid"},"code":{"type":"string"},"accountId":{"type":"string","format":"uuid"},"amountVnd":{"type":"string"}},"required":["id","code","accountId","amountVnd"]},
     "CashVoucher": {"type":"object","additionalProperties":false,"properties":{"note":{"type":"string","nullable":true},"counterparty":{"type":"string","nullable":true},"cancelled":{"type":"boolean"},"hasAccountSnapshot":{"type":"boolean"},"id":{"type":"string","format":"uuid"},"accountId":{"type":"string","format":"uuid"},"accountName":{"type":"string"},"code":{"type":"string"},"amountVnd":{"type":"string"},"postedAt":{"type":"string","format":"date-time"},"sourceKind":{"type":"string"},"sourceId":{"type":"string","format":"uuid"},"sourceCode":{"type":"string","nullable":true},"categoryId":{"type":"string"},"categoryName":{"type":"string"},"createdBy":{"type":"string","format":"uuid"},"creatorName":{"type":"string"},"starred":{"type":"boolean"},"metadataVersion":{"type":"integer","minimum":0}},"required":["note","counterparty","cancelled","hasAccountSnapshot","id","accountId","accountName","code","amountVnd","postedAt","sourceKind","sourceId","sourceCode","categoryId","categoryName"]},
     "CashbookSettings": {"type":"object","additionalProperties":false,"properties":{"accounts":{"type":"array","items":{"type":"object","additionalProperties":false,"properties":{"id":{"type":"string","format":"uuid"},"name":{"type":"string"},"note":{"type":"string"},"kind":{"type":"string","enum":["CASH","BANK"]},"warehouseId":{"type":"string","format":"uuid","nullable":true},"active":{"type":"boolean"},"version":{"type":"integer","minimum":1},"bankCode":{"type":"string","nullable":true},"bankNumber":{"type":"string","nullable":true},"holder":{"type":"string","nullable":true},"isDefault":{"type":"boolean"}},"required":["id","name","note","kind","warehouseId","active","version","bankCode","bankNumber","holder","isDefault"]}},"warehouses":{"type":"array","items":{"type":"object","additionalProperties":false,"properties":{"id":{"type":"string","format":"uuid"},"name":{"type":"string"}},"required":["id","name"]}},"banks":{"type":"array","items":{"type":"string"}}},"required":["accounts","warehouses","banks"]},
     "CashFundCreate": {"oneOf":[{"type":"object","additionalProperties":false,"properties":{"requestId":{"type":"string","format":"uuid"},"kind":{"type":"string","enum":["CASH"]},"name":{"type":"string"},"note":{"type":"string"},"warehouseId":{"type":"string","format":"uuid"}},"required":["requestId","kind","name","note","warehouseId"]},{"type":"object","additionalProperties":false,"properties":{"requestId":{"type":"string","format":"uuid"},"kind":{"type":"string","enum":["BANK"]},"name":{"type":"string"},"note":{"type":"string"},"bankCode":{"type":"string","pattern":"^[A-Z0-9]{2,18}$","description":"Mã từ danh mục VietQR hỗ trợ trong GET /api/v1/cashbook/accounts; khi sửa, mã lịch sử có thể giữ nguyên."},"bankNumber":{"type":"string"},"holder":{"type":"string"},"isDefault":{"type":"boolean"}},"required":["requestId","kind","name","note","bankCode","bankNumber","holder","isDefault"]}]},
     "CashFundUpdate": {"type":"object","additionalProperties":false,"properties":{"requestId":{"type":"string","format":"uuid"},"expectedVersion":{"type":"integer","minimum":1},"name":{"type":"string"},"note":{"type":"string"},"active":{"type":"boolean"},"isDefault":{"type":"boolean"},"bankCode":{"type":"string","pattern":"^[A-Z0-9]{2,18}$","description":"Mã từ danh mục VietQR hỗ trợ trong GET /api/v1/cashbook/accounts; khi sửa, mã lịch sử có thể giữ nguyên."},"bankNumber":{"type":"string"},"holder":{"type":"string"}},"required":["requestId","expectedVersion","name","note","active","isDefault"]},
       "CustomerProfilePolicy": {"type":"object","properties":{"version":{"type":"integer"},"required":{"type":"array","items":{"type":"string","enum":["primaryPhone","email","gender","birthDate","profileAddress","facebook"]},"uniqueItems":true,"maxItems":6}},"required":["version","required"]},
-      "CustomerExport": {"oneOf":[{"type":"object","properties":{"format":{"type":"string","enum":["csv","xlsx"]},"scope":{"type":"string","enum":["selected"]},"ids":{"type":"array","items":{"type":"string","format":"uuid"},"minItems":1,"maxItems":5000,"uniqueItems":true},"filters":{"type":"object","properties":{"q":{"type":"string","maxLength":100},"status":{"type":"string","enum":["all","active","inactive"]},"createdFrom":{"type":"string","format":"date"},"createdTo":{"type":"string","format":"date"},"creatorIds":{"type":"array","items":{"type":"string","format":"uuid"},"minItems":1,"maxItems":100,"uniqueItems":true},"invoiceCode":{"type":"string","minLength":1,"maxLength":100},"email":{"type":"string","minLength":1,"maxLength":254},"debtMinVnd":{"type":"string","pattern":"^(0|-?[1-9][0-9]{0,17})$"},"debtMaxVnd":{"type":"string","pattern":"^(0|-?[1-9][0-9]{0,17})$"},"starred":{"type":"boolean"}},"additionalProperties":false}},"required":["format","scope","ids"],"additionalProperties":false},{"type":"object","properties":{"format":{"type":"string","enum":["csv","xlsx"]},"scope":{"type":"string","enum":["filtered"]},"filters":{"type":"object","properties":{"q":{"type":"string","maxLength":100},"status":{"type":"string","enum":["all","active","inactive"]},"createdFrom":{"type":"string","format":"date"},"createdTo":{"type":"string","format":"date"},"creatorIds":{"type":"array","items":{"type":"string","format":"uuid"},"minItems":1,"maxItems":100,"uniqueItems":true},"invoiceCode":{"type":"string","minLength":1,"maxLength":100},"email":{"type":"string","minLength":1,"maxLength":254},"debtMinVnd":{"type":"string","pattern":"^(0|-?[1-9][0-9]{0,17})$"},"debtMaxVnd":{"type":"string","pattern":"^(0|-?[1-9][0-9]{0,17})$"},"starred":{"type":"boolean"}},"additionalProperties":false}},"required":["format","scope","filters"],"additionalProperties":false}]},
+      "CustomerExport": {"oneOf":[{"type":"object","properties":{"format":{"type":"string","enum":["csv","xlsx"]},"scope":{"type":"string","enum":["selected"]},"ids":{"type":"array","items":{"type":"string","format":"uuid"},"minItems":1,"maxItems":5000,"uniqueItems":true},"filters":{"type":"object","properties":{"q":{"type":"string","maxLength":100},"status":{"type":"string","enum":["all","active","inactive"]},"createdFrom":{"type":"string","format":"date"},"createdTo":{"type":"string","format":"date"},"creatorIds":{"type":"array","items":{"type":"string","format":"uuid"},"minItems":1,"maxItems":100,"uniqueItems":true},"invoiceCode":{"type":"string","minLength":1,"maxLength":100},"email":{"type":"string","minLength":1,"maxLength":254},"debtMinVnd":{"type":"string","pattern":"^(0|-?[1-9][0-9]{0,17})$"},"debtMaxVnd":{"type":"string","pattern":"^(0|-?[1-9][0-9]{0,17})$"},"starred":{"type":"boolean"},"gender":{"type":"string","enum":["MALE","FEMALE","OTHER"],"description":"Cần customer.sensitive.view. Bỏ qua gồm cả khách chưa khai giới tính."},"provinceCode":{"type":"string","pattern":"^[0-9]{2}$","description":"Cần customer.sensitive.view. Mã tỉnh/thành của địa chỉ hồ sơ hoặc nhận hàng đang hoạt động; mỗi khách chỉ khớp một lần."},"wardCode":{"type":"string","pattern":"^[0-9]{5}$","description":"Cần customer.sensitive.view; phải thuộc provinceCode đã chọn."}},"additionalProperties":false}},"required":["format","scope","ids"],"additionalProperties":false},{"type":"object","properties":{"format":{"type":"string","enum":["csv","xlsx"]},"scope":{"type":"string","enum":["filtered"]},"filters":{"type":"object","properties":{"q":{"type":"string","maxLength":100},"status":{"type":"string","enum":["all","active","inactive"]},"createdFrom":{"type":"string","format":"date"},"createdTo":{"type":"string","format":"date"},"creatorIds":{"type":"array","items":{"type":"string","format":"uuid"},"minItems":1,"maxItems":100,"uniqueItems":true},"invoiceCode":{"type":"string","minLength":1,"maxLength":100},"email":{"type":"string","minLength":1,"maxLength":254},"debtMinVnd":{"type":"string","pattern":"^(0|-?[1-9][0-9]{0,17})$"},"debtMaxVnd":{"type":"string","pattern":"^(0|-?[1-9][0-9]{0,17})$"},"starred":{"type":"boolean"},"gender":{"type":"string","enum":["MALE","FEMALE","OTHER"],"description":"Cần customer.sensitive.view. Bỏ qua gồm cả khách chưa khai giới tính."},"provinceCode":{"type":"string","pattern":"^[0-9]{2}$","description":"Cần customer.sensitive.view. Mã tỉnh/thành của địa chỉ hồ sơ hoặc nhận hàng đang hoạt động; mỗi khách chỉ khớp một lần."},"wardCode":{"type":"string","pattern":"^[0-9]{5}$","description":"Cần customer.sensitive.view; phải thuộc provinceCode đã chọn."}},"additionalProperties":false}},"required":["format","scope","filters"],"additionalProperties":false}]},
       "CustomerProfileLocation": {"type":"object","properties":{"addressLine":{"type":"string","maxLength":500},"provinceCode":{"type":"string","pattern":"^[0-9]{2}$"},"wardCode":{"type":"string","pattern":"^[0-9]{5}$"}},"required":["addressLine","provinceCode","wardCode"],"additionalProperties":false},
       "CustomerAddressUpdate": {"oneOf":[{"type":"object","properties":{"addressLine":{"type":"string","maxLength":500},"provinceCode":{"type":"string","pattern":"^[0-9]{2}$"},"wardCode":{"type":"string","pattern":"^[0-9]{5}$"},"expectedVersion":{"type":"integer","minimum":1},"purpose":{"type":"string","enum":["PROFILE"]}},"required":["addressLine","provinceCode","wardCode","expectedVersion","purpose"],"additionalProperties":false},{"type":"object","properties":{"addressLine":{"type":"string","maxLength":500},"provinceCode":{"type":"string","pattern":"^[0-9]{2}$"},"wardCode":{"type":"string","pattern":"^[0-9]{5}$"},"expectedVersion":{"type":"integer","minimum":1},"purpose":{"type":"string","enum":["SHIPPING"]},"addressId":{"type":"string","format":"uuid"},"label":{"type":"string"},"recipient":{"type":"string"},"phone":{"type":"string"},"active":{"type":"boolean"},"isDefault":{"type":"boolean"}},"required":["addressLine","provinceCode","wardCode","expectedVersion","purpose","label","recipient","phone","active","isDefault"],"additionalProperties":false}]},
       "CustomerAddress": {"type":"object","properties":{"id":{"type":"string","format":"uuid"},"purpose":{"type":"string","enum":["PROFILE","SHIPPING","BILLING"]},"label":{"type":"string"},"recipient":{"type":"string","nullable":true},"phone":{"type":"string","nullable":true},"addressLine":{"type":"string"},"provinceCode":{"type":"string","nullable":true},"wardCode":{"type":"string","nullable":true},"province":{"type":"string","nullable":true},"ward":{"type":"string","nullable":true},"active":{"type":"boolean"},"isDefault":{"type":"boolean"},"createdAt":{"type":"string","format":"date-time"}},"required":["id","purpose","label","recipient","phone","addressLine","provinceCode","wardCode","province","ward","active","isDefault","createdAt"]},

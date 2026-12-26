@@ -33,8 +33,21 @@ export async function bookingDepositInfo(db: Kysely<Schema>, bookingId:string) {
     const {rows:funds}=await sql<{id:string;name:string}>`
       select a.id,a.name from cashbook_cash_accounts a join warehouses w on w.id=a.warehouse_id
       where a.kind='CASH' and a.active and w.active order by a.name,a.id`.execute(trx);
+    // History is a read-only projection of the ledger. Refunds are separate posted
+    // entries, not an edit of the original deposit or the available balance.
+    const {rows:history}=await sql<{id:string;code:string;accountName:string;amountVnd:string;postedAt:Date;
+      creatorName:string;method:'CASH'|'BANK';status:'POSTED'|'CANCELLED';kind:'DEPOSIT'|'DEPOSIT_REFUND'}>`
+      select e.id,e.code,e.account_name_snapshot as "accountName",e.amount_vnd::text as "amountVnd",
+        e.posted_at as "postedAt",u.display_name as "creatorName",a.kind as method,e.entry_kind as kind,
+        case when exists(select 1 from cashbook_cash_entries reversal where reversal.reverses_id=e.id)
+          then 'CANCELLED' else 'POSTED' end as status
+      from cashbook_cash_entries e join users u on u.id=e.created_by
+        join cashbook_cash_accounts a on a.id=e.account_id
+      where e.booking_id=${bookingId} and e.entry_kind in ('DEPOSIT','DEPOSIT_REFUND')
+      order by e.posted_at,e.id`.execute(trx);
     return {version:booking.version,canPost:booking.allowed&&booking.status==='OPEN',
-      availableVnd:availableDepositAmount(rows).toString(),receipts:rows,funds};
+      availableVnd:availableDepositAmount(rows).toString(),receipts:rows,funds,
+      history:history.map(row=>({...row,postedAt:row.postedAt.toISOString()}))};
   });
 }
 async function lockBooking(trx:CashTrx,id:string,version:number) {

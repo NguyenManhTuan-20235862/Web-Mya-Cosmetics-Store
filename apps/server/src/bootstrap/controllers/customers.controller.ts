@@ -69,7 +69,7 @@ export class CustomersController {
   @Get('api/v1/customer-administrative-areas')
   async customerAreas(@Req() req: FastifyRequest, @Query() query: unknown) {
     const actor = await this.auth.require(req, 'customer.view');
-    if (!['customer.address.edit', 'customer.create', 'customer.edit'].some(code => hasPermission(actor, code))) throw forbidden();
+    if (!['customer.sensitive.view', 'customer.address.edit', 'customer.create', 'customer.edit'].some(code => hasPermission(actor, code))) throw forbidden();
     return listAdministrativeAreas(parse(administrativeAreasQuery, query).provinceCode);
   }
 

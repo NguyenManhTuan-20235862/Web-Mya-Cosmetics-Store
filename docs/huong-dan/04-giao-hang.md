@@ -19,3 +19,9 @@
 
 - Vận đơn mặc định ngày tạo tháng này, 8 cột (thêm Người bán, Người giao); cấu hình riêng đã lưu không bị ghi đè. Xóa bộ lọc để xem toàn kỳ. Mở từ Thẻ kho, báo cáo hoặc hóa đơn theo ID/mã giữ đúng liên kết kể cả chứng từ cũ.
 - Chi tiết mã, ngày tạo và người tạo chỉ đọc; nếu có quyền, mở đúng khách/hóa đơn/hàng bằng nguồn ID. Hóa đơn giao có khối Giao hàng và Lịch sử thu gọn. Không sửa giá/dòng/tiền ở chi tiết; COD và hoàn tiền vẫn Admin theo luồng riêng.
+
+## Chặng 170
+
+- Vào Quản lý giao hàng: mặc định 7 ngày gồm hôm nay; chọn Hôm nay, Hôm qua, 7 ngày, Tháng này, Tháng trước hoặc Tùy chọn. Lỗi tải lại giữ số và giờ cập nhật trước; nhấn thử lại. Kỳ không giới hạn ba cảnh báo tồn đọng: bấm thẻ cảnh báo mở đúng tập vận đơn, kể cả đơn tháng trước.
+- Từ Vận đơn, tìm nâng cao theo tên khách hoặc mã hóa đơn; nhập cả hai thì phải khớp cả hai. Không cần dấu; vẫn chỉ thấy phạm vi đã được cấp.
+- Lịch sử đọc người thực hiện, giờ, trạng thái trước/sau và lý do. Không dùng số COD dự kiến thay thực thu; khi chưa có nguồn thực thu, hiện Chưa có dữ liệu.

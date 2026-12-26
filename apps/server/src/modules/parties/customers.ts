@@ -2,7 +2,7 @@ import { sql, type Kysely, type RawBuilder } from 'kysely';
 import { z } from 'zod';
 import type { Schema } from '../../platform/db.js';
 import { Problem } from '../../platform/problem.js';
-import { wardBelongsTo } from '../administrative-areas/catalog.js';
+import { hasProvince, provinceCodeInput, wardBelongsTo, wardCodeInput } from '../administrative-areas/catalog.js';
 import {forbidden,hasPermission,type Access} from '../identity/permissions.js';
 import {customerDebtSummarySet,customerOpeningVerified,knownCustomerDebt} from './customer-ledger-query.js';
 import { canonicalCustomerPhone, canonicalPhoneSql } from './customer-identity.js';
@@ -17,6 +17,8 @@ const filterFields = {
   createdTo: customerDate.optional(),
   creatorIds:z.array(z.uuid().toLowerCase()).min(1).max(100).refine(ids=>new Set(ids).size===ids.length).optional(),
   invoiceCode:literalSearch(100).optional(), email:literalSearch(254).optional(),
+  gender: z.enum(['MALE', 'FEMALE', 'OTHER']).optional(),
+  provinceCode: provinceCodeInput.optional(), wardCode: wardCodeInput.optional(),
   debtMinVnd:signedVnd.optional(), debtMaxVnd:signedVnd.optional(), starred:z.boolean().optional(),
 };
 const datesOrdered = ({ createdFrom, createdTo }: { createdFrom?: string | undefined; createdTo?: string | undefined }) =>
@@ -52,9 +54,11 @@ export function customerDirectoryAccess(actor:Access & {id:string},salesEnabled:
 const stars=(actorId:string)=>sql<boolean>`exists(select 1 from sales_list_stars star where star.user_id=${actorId} and star.directory='CUSTOMER' and star.document_id=c.id)`;
 export function filteredCustomers(db: Kysely<Schema>, input: z.infer<typeof customerFilters>, access: CustomerDirectoryAccess, includeContact: boolean, debtIds?:readonly string[]) {
   // Deny sensitive predicates before querying; otherwise even a count or empty export leaks data.
-  if(input.email!==undefined&&!access.canReadContact || input.invoiceCode!==undefined&&!access.canReadInvoices ||
+  if((input.email!==undefined||input.gender!==undefined||input.provinceCode!==undefined||input.wardCode!==undefined)&&!access.canReadContact || input.invoiceCode!==undefined&&!access.canReadInvoices ||
     (input.debtMinVnd!==undefined||input.debtMaxVnd!==undefined)&&!access.canReadDebt)throw forbidden();
-  const { status, createdFrom, createdTo } = input;
+  const { status, createdFrom, createdTo, provinceCode, wardCode, gender } = input;
+  if(provinceCode!==undefined&&!hasProvince(provinceCode)||wardCode!==undefined&&(!provinceCode||!wardBelongsTo(wardCode,provinceCode)))
+    throw new Problem(422,'CUSTOMER_ADDRESS_AREA','Phường/Xã không thuộc Tỉnh/Thành phố đã chọn.');
   const term = input.q?.normalize('NFC');
   let query = profiles(db, includeContact&&access.canReadContact);
   if (status !== 'all') query = query.where('c.active', '=', status === 'active');
@@ -77,6 +81,11 @@ export function filteredCustomers(db: Kysely<Schema>, input: z.infer<typeof cust
   }
   if(input.creatorIds)query=query.where('c.created_by','in',input.creatorIds);
   if(input.email!==undefined)query=query.where(sql<boolean>`strpos(lower(c.email),lower(${input.email}))>0`);
+  // The EXISTS predicate keeps one customer even when multiple active profile/shipping addresses match.
+  if(gender!==undefined)query=query.where('c.gender','=',gender);
+  if(provinceCode!==undefined)query=query.where(sql<boolean>`exists(select 1 from customer_addresses a
+    where a.customer_id=c.id and a.active and a.purpose in ('PROFILE','SHIPPING') and a.province_code=${provinceCode}
+    ${wardCode!==undefined?sql`and a.ward_code=${wardCode}`:sql``})`);
   if(input.invoiceCode!==undefined)query=query.where(sql<boolean>`(exists(select 1 from sales_pos_invoices i where i.customer_id=c.id
     and ${access.canReadOtherInvoices?sql`true`:sql`i.created_by=${access.actorId}`} and strpos(lower(i.code),lower(${input.invoiceCode}))>0)
     ${access.canReadDelivery?sql`or exists(select 1 from delivery_invoices i where i.customer_id=c.id and strpos(lower(i.code),lower(${input.invoiceCode}))>0)`:sql``})`);

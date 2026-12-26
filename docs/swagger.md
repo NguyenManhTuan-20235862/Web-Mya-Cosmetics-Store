@@ -117,6 +117,8 @@ Theo [ARC-03](../docs-spec/07-management/employee-permission-catalog-v0.2.md), A
 - Admin dùng `POST /api/v1/price-lists/{id}/operations/preview` để xem số dòng và tối đa 25 dòng giá trước/sau của tập một SKU × đơn vị hoặc mọi trang theo bộ lọc. `action: add` chỉ thêm dòng chưa thuộc bảng theo công thức khởi tạo (hoặc giá chung mặc định); `action: formula` chỉ sửa giá thành viên hiện hữu, với bốn nguồn CURRENT/COST/LAST_RECEIPT/COMMON. Giá theo VND hoặc phần trăm, tính chính xác đến đồng (half-up). SKU ngừng kinh doanh không thuộc tập cập nhật.
 - Gửi cùng `operation` và `token` ở `POST /api/v1/price-lists/{id}/operations/apply`. Máy chủ đọc lại nguồn giá, tập đích; thay đổi kể từ preview sẽ trả lỗi thay vì ghi giá sai. Cập nhật toàn bộ và audit trong một transaction, không ghi khi bất kỳ dòng nào lỗi. Không gỡ thành viên (D54).
 
+- `GET /api/v1/price-list-matrix` chỉ Admin: danh sách theo SKU × đơn vị bán, mặc định 20 dòng, `pageSize` 10/20/50/100. `listId`/`categoryId` lặp lại để chọn nhiều; nhóm cha gồm nhóm con. `source=COST|LAST_RECEIPT` và `comparison=LT|LTE|EQ|GTE|GT` áp vào giá chung theo đơn vị bán; thiếu nguồn không khớp. Không trả giá vốn. `stock` dùng tồn cơ bản; giá riêng không tồn tại không được điền giá chung. `GET/PUT /api/v1/price-list-matrix/columns` chỉ Admin, lưu theo ID tài khoản; PUT kiểm Origin, không thay đổi giá hoặc tồn.
+
 ## Đơn vị quy đổi
 
 - `GET /api/v1/products/{id}/units` đọc hệ số, trạng thái, Bán trực tiếp và dấu đã giao dịch. Chỉ trả giá bán khi có quyền xem giá.

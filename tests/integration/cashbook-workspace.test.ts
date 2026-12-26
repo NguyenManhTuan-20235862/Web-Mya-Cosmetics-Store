@@ -321,3 +321,56 @@ it('reconciles legitimate history and reports intentionally damaged fixture data
     await sql`delete from cashbook_transfers where id=${header.rows[0]!.id}`.execute(db);
   }
 });
+
+it('170.2 AC-BOOK-21 shows actual signed deposit and refund history after cancellation, read-only and Admin scoped',async()=>{
+  const b=await bookingFixture(),start=await balance(cash);
+  const receipt=await b.deposit('100000');
+  const refund=await write('POST',b.path+'/deposits/'+receipt.id+'/refund',{...money('40000','Fixture refund'),expectedVersion:await b.version()});
+  const cancelled=await write('POST',b.path+'/deposits/cancel-booking',{requestId:randomUUID(),expectedVersion:await b.version(),
+    confirmed:true,note:'Fixture cancel',disposition:'refund'});
+  const path=b.path+'/deposits',expectedIds=[receipt.id,refund.id,cancelled.entries![0]!.id];
+  const before=await balance(cash),beforeStock=await b.onHand();
+  const result=await call('GET',path);expect(result.statusCode).toBe(200);
+  const info=result.json();
+  expect(info).toMatchObject({canPost:false,availableVnd:'0',receipts:[{id:receipt.id,amountVnd:'100000',availableVnd:'0'}]});
+  expect(info.history.map((r:{id:string})=>r.id)).toEqual(expectedIds);
+  expect(info.history).toMatchObject([
+    {id:receipt.id,code:receipt.code,kind:'DEPOSIT',amountVnd:'100000',creatorName:'ADMIN',method:'CASH',status:'POSTED'},
+    {id:refund.id,code:refund.code,kind:'DEPOSIT_REFUND',amountVnd:'-40000',creatorName:'ADMIN',method:'CASH',status:'POSTED'},
+    {id:expectedIds[2],kind:'DEPOSIT_REFUND',amountVnd:'-60000',creatorName:'ADMIN',method:'CASH',status:'POSTED'},
+  ]);
+  for(const row of info.history){
+    const voucher=(await call('GET','/cashbook/vouchers/'+row.id)).json();
+    expect(row).toMatchObject({postedAt:voucher.postedAt,creatorName:voucher.creatorName,accountName:voucher.accountName,code:voucher.code});
+    expect(Number.isNaN(Date.parse(row.postedAt))).toBe(false);
+  }
+  expect((await call('GET',path)).json()).toEqual(info);
+  expect((await call('GET',path,undefined,staff)).statusCode).toBe(403);
+  expect((await call('GET',path,undefined,'')).statusCode).toBe(401);
+  expect(await balance(cash)).toBe(before);
+  expect(before).toBe(start);
+  expect(await b.onHand()).toBe(beforeStock);
+  expect(beforeStock).toBe(3);
+});
+
+it('170.2 AC-CASH-023 duplicate save and subsequent print reads retain one voucher and its signed amount',async()=>{
+  const start=BigInt(await balance(cash));
+  for(const direction of ['receipt','expense'] as const){
+    const cmd={...receipt('1000'),direction};
+    const [first,replay]=await Promise.all([write('POST','/cashbook/vouchers',cmd,201),write('POST','/cashbook/vouchers',cmd,201)]);
+    expect(replay).toEqual(first);
+    expect(first.amountVnd).toBe(direction==='receipt'?'1000':'-1000');
+    const documents='/print-documents/source/'+(direction==='receipt'?'CASH_RECEIPT':'CASH_PAYMENT')+'/'+first.id;
+    const source=await call('GET',documents);expect(source.statusCode).toBe(200);
+    expect(source.json()).toHaveLength(1);
+    expect(source.json()[0]).toMatchObject({format:'A4',status:'PENDING',id:expect.any(String)});
+    const expectedBalance=await balance(cash);
+    expect((await call('GET',documents)).json()).toEqual(source.json());
+    expect((await call('GET',documents,undefined,staff)).statusCode).toBe(403);
+    expect((await call('GET','/print-documents/'+source.json()[0].id+'/pdf')).statusCode).toBe(409);
+    expect((await call('GET','/print-documents/'+source.json()[0].id+'/pdf',undefined,staff)).statusCode).toBe(403);
+    expect((await call('GET','/cashbook/vouchers?q='+first.code)).json().items).toHaveLength(1);
+    expect(await balance(cash)).toBe(expectedBalance);
+    expect(BigInt(expectedBalance)).toBe(direction==='receipt'?start+1000n:start);
+  }
+});

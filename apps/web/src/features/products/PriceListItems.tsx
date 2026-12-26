@@ -90,13 +90,25 @@ export function PriceListItems({ list }: { list: SalePriceList }) {
   </section>;
 }
 
-function PriceRow({ item, listId, editable, hasFormula, reload, onSaved, onFailed, onOperation }: {
+type PriceCellProps = {
   item: Item; listId: string; editable: boolean; hasFormula: boolean; reload: () => Promise<Item | undefined>;
   onSaved: (message: string) => void;
   /** Có nội dung khi dòng đã rời màn hình nên không tự báo lỗi được. */
   onFailed: (message?: string) => void;
   onOperation: (action: PriceAction) => void;
-}) {
+  matrixLabel?: string;
+};
+function PriceRow(props: PriceCellProps) {
+  const item=props.item;
+  return <tr>
+    <th scope="row" className="price-items-name"><small>{item.sku}</small>{item.name}{!item.active && <small> · Ngừng bán</small>}</th>
+    <td data-label="Đơn vị">{item.unitName}</td>
+    <td className="numeric" data-label="Giá chung (₫)">{item.commonPriceVnd === null ? 'Chưa có giá' : formatVnd(item.commonPriceVnd, '')}</td>
+    <PriceCell {...props} />
+  </tr>;
+}
+
+export function PriceCell({ item, listId, editable, hasFormula, reload, onSaved, onFailed, onOperation, matrixLabel }: PriceCellProps) {
   const [price, setPrice] = useState(item.specialPriceVnd);
   const [seen, setSeen] = useState(item.specialPriceVnd);
   const [draft, setDraft] = useState(priceText(item.specialPriceVnd));
@@ -172,13 +184,9 @@ function PriceRow({ item, listId, editable, hasFormula, reload, onSaved, onFaile
     setError('');
     setReview(true);
   }
-  return <tr>
-    <th scope="row" className="price-items-name"><small>{item.sku}</small>{item.name}{!item.active && <small> · Ngừng bán</small>}</th>
-    <td data-label="Đơn vị">{item.unitName}</td>
-    <td className="numeric" data-label="Giá chung (₫)">{item.commonPriceVnd === null ? 'Chưa có giá' : formatVnd(item.commonPriceVnd, '')}</td>
-    <td className="price-items-own" data-label="Giá riêng (₫)">{!editable ? (member ? formatVnd(price, '') : 'Chưa thuộc bảng')
+  return <td className="price-items-own" data-label={matrixLabel ?? "Giá riêng (₫)"}>{!editable ? (member ? formatVnd(price, '') : matrixLabel ? '' : 'Chưa thuộc bảng')
       : member ? <form className="price-items-edit" onSubmit={event => { event.preventDefault(); void save(); }}>
-        <MoneyInput aria-label={'Giá riêng ' + item.sku + ' · ' + item.unitName} maxDigits={12} signed inputMode="numeric"
+        <MoneyInput aria-label={'Giá riêng ' + item.sku + ' · ' + item.unitName + (matrixLabel ? ' · ' + matrixLabel : '')} maxDigits={12} signed inputMode="numeric"
           value={draft} readOnly={saving || stale} aria-invalid={draft !== '' && !legal ? true : undefined}
           onValueChange={next => { failedDraft.current = null; setDraft(next); }}
           onBlur={event => {
@@ -199,6 +207,5 @@ function PriceRow({ item, listId, editable, hasFormula, reload, onSaved, onFaile
         <button type="button" className="button secondary" disabled={saving} onClick={() => adopt(price)}>Giữ giá đang lưu</button></div>}
       {error && <p className="status-error" role="alert">{error}</p>}
       {stale && error && <button type="button" className="button secondary" onClick={() => void reloadPrice()}>Tải lại giá</button>}
-    </td>
-  </tr>;
+    </td>;
 }

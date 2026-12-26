@@ -8,6 +8,7 @@ import { GoodsSettingsLink } from '../attributes/GoodsSettingsNav.js';
 import { goodsUnitsPath } from '../units/unit-catalog.js';
 import { listPriceLists, priceListKey } from './PriceListPicker.js';
 import { PriceListItems } from './PriceListItems.js';
+import { PriceMatrix } from './PriceMatrix.js';
 import { initialDraft, initialFormula, PriceFormulaFields } from './PriceFormula.js';
 
 import '../receiving/receipt-workspace.css';
@@ -19,6 +20,7 @@ const localTime = (value: string) => value ? new Date(value + '+07:00').toISOStr
 const time = new Intl.DateTimeFormat('vi-VN', { dateStyle:'short', timeStyle:'short', timeZone:'Asia/Ho_Chi_Minh' });
 export function PriceListSettings() {
   const [selectedId,setSelectedId]=useState('');
+  const [matrixLists,setMatrixLists]=useState<string[]>([]);
   const [name,setName]=useState('');
   const [active,setActive]=useState(false);
   const [start,setStart]=useState('');
@@ -54,16 +56,17 @@ export function PriceListSettings() {
             : lists.error ? <WorkRetry onRetry={() => void lists.refetch()}>{lists.error.message}</WorkRetry>
             : lists.data.length === 0 ? <div className="work-state"><p><strong>Chưa có bảng giá phụ.</strong></p><p>Điền tên ở ô Tạo bảng giá phụ để bắt đầu.</p></div>
             : <div className="work-scroll" role="region" aria-label="Danh sách bảng giá phụ" tabIndex={0}><table className="work-table" data-cards>
-              <thead><tr><th scope="col">Tên bảng</th><th scope="col">Bắt đầu</th><th scope="col">Kết thúc</th><th scope="col">Trạng thái</th><th scope="col"><span className="sr-only">Mặt hàng</span></th></tr></thead>
+              <thead><tr><th scope="col">Tên bảng</th><th scope="col">Bắt đầu</th><th scope="col">Kết thúc</th><th scope="col">Trạng thái</th><th scope="col">So sánh</th><th scope="col"><span className="sr-only">Mặt hàng</span></th></tr></thead>
               <tbody>{lists.data.map(row => <tr key={row.id} data-open={selectedId === row.id || undefined}>
                 <th scope="row" className="price-lists-name">{row.name}</th><td className="work-code" data-label="Bắt đầu">{time.format(new Date(row.startsAt))}</td><td className="work-code" data-label="Kết thúc">{time.format(new Date(row.endsAt))}</td>
                 <td data-label="Trạng thái"><span className="receipt-status" data-status={state(row) === 'Đang áp dụng' ? 'COMPLETED' : state(row) === 'Hết hiệu lực' ? 'CANCELLED' : 'DRAFT'}>{state(row)}</span></td>
+                <td data-label="So sánh"><input type="checkbox" aria-label={'So sánh bảng '+row.name} checked={matrixLists.includes(row.id)} onChange={e=>{setSelectedId('');setMatrixLists(old=>e.target.checked?[...old,row.id]:old.filter(id=>id!==row.id));}} /></td>
                 <td className="numeric price-lists-open"><button className="button secondary" type="button" aria-pressed={selectedId === row.id}
-                  onClick={() => setSelectedId(selectedId === row.id ? '' : row.id)}>{selectedId === row.id ? 'Đóng mặt hàng' : 'Xem mặt hàng'}</button></td>
+                  onClick={() => {setSelectedId(selectedId === row.id ? '' : row.id);setMatrixLists([]);}}>{selectedId === row.id ? 'Đóng mặt hàng' : 'Xem mặt hàng'}</button></td>
               </tr>)}</tbody>
             </table></div>}
         </section>
-        {selected && <PriceListItems key={selected.id} list={selected} />}
+        {selected ? <PriceListItems key={selected.id} list={selected} /> : <PriceMatrix lists={lists.data??[]} listIds={matrixLists} onRemoveList={id=>setMatrixLists(old=>old.filter(item=>item!==id))} />}
       </div>
       <form className="work-frame receipt-entry-side" aria-label="Tạo bảng giá phụ"
         onSubmit={event => { event.preventDefault(); if (name.trim() && !add.isPending && (!withFormula || formula)) add.mutate(); }}>

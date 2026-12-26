@@ -81,16 +81,22 @@ export function salesEvents(lower:Date,upper:Date) {
   `;
 }
 
+/** Compare month-to-date at the same Vietnam local time; clamp a short prior month to its end. */
+export function previousMonthCutoff(at:Date) {
+  const today=vnDay(at),month=today.slice(0,7)+'-01';
+  const lastPriorDay=shiftDay(month,-1);
+  const day=Number(today.slice(-2)),last=Number(lastPriorDay.slice(-2));
+  if(day>last)return dayStart(month);
+  const priorDay=lastPriorDay.slice(0,8)+today.slice(-2);
+  return new Date(dayStart(priorDay).getTime()+at.getTime()-dayStart(today).getTime());
+}
+
 export async function salesSummary(db:Kysely<Schema>,at=new Date()) {
   const today=vnDay(at);
   const yesterday=shiftDay(today,-1);
   const month=today.slice(0,7)+'-01';
   const priorMonth=shiftDay(month,-1).slice(0,7)+'-01';
-  const monthLength=Number(shiftDay(month,-1).slice(-2));
-  const currentLength=Number(shiftDay(shiftDay(month,32).slice(0,7)+'-01',-1).slice(-2));
-  const priorDay=priorMonth.slice(0,8)+today.slice(-2);
-  const priorCutoff=monthLength===currentLength
-    ?new Date(dayStart(priorDay).getTime()+at.getTime()-dayStart(today).getTime()):null;
+  const priorCutoff=previousMonthCutoff(at);
   type Row={day:string;received:string;refunded:string;count:number;priorNet:string;unverified:boolean};
   const {rows}=await sql<Row>`
     ${salesEvents(dayStart(priorMonth),at)}
@@ -108,6 +114,6 @@ export async function salesSummary(db:Kysely<Schema>,at=new Date()) {
   return {scope:'VERIFIED_FIXTURE_SOURCES' as const,asOf:at.toISOString(),day:today,
     receivedVnd:byDay?.received??'0',refundedVnd:byDay?.refunded??'0',netVnd:net(byDay).toString(),invoiceCount:byDay?.count??0,
     versusYesterday:percent(net(byDay),net(prev)),
-    versusPreviousMonth:priorCutoff===null?null:percent(sum(rows.filter(r=>r.day>=month).map(r=>net(r).toString())),
+    versusPreviousMonth:percent(sum(rows.filter(r=>r.day>=month).map(r=>net(r).toString())),
       sum(rows.filter(r=>r.day<month).map(r=>r.priorNet)))};
 }

@@ -1,3 +1,4 @@
+import { readPriceMatrixColumns } from '../../apps/server/src/modules/pricing/price-matrix.js';
 import { createHash, randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { createApp } from '../../apps/server/src/bootstrap/app.js';
@@ -331,3 +332,79 @@ it('AC-PRICE-13 and AC-PRICE-23 starts ordinary lists empty and keeps unsupporte
   expect(await memberPrices(id)).toEqual([]);
   expect((await get('/api/v1/price-lists',owner.cookie)).json()).toEqual(expect.arrayContaining([expect.objectContaining({id,name:'Empty ordinary AC-13 fixture'})]));
 });
+
+it('170.5 exact unit price matrix filters descendants and stock, compares common price to real costs, preserves lists and scoped column settings',async()=>{
+  const path='/api/v1/price-list-matrix';
+  const pref=path+'/columns';
+  const staff=await createAccount('STAFF');
+  await db.insertInto('user_permissions').values(['product.view','product.saleprice.view','price.edit'].map(permission_code=>({user_id:staff.id,permission_code}))).execute();
+  expect((await get(path)).statusCode).toBe(401);
+  expect((await get(path+'?source=COST&comparison=EQ',staff.cookie)).statusCode).toBe(403);
+  expect((await get(path+'?source=LAST_RECEIPT&comparison=GT',staff.cookie)).statusCode).toBe(403);
+  expect((await get(pref,staff.cookie)).statusCode).toBe(403);
+  expect((await write('PUT',pref,staff.cookie,{columns:['stock']})).statusCode).toBe(403);
+  expect((await write('PUT',pref,owner.cookie,{columns:['stock']},'https://other.invalid')).statusCode).toBe(403);
+  expect((await get(pref,owner.cookie)).json()).toEqual({columns:['sku','name','unit']});
+  expect((await write('PUT',pref,owner.cookie,{columns:['sku','stock']})).json()).toEqual({columns:['sku','stock']});
+  expect((await get(pref,owner.cookie)).json()).toEqual({columns:['sku','stock']});
+  expect(await readPriceMatrixColumns(db,staff.id)).toEqual({columns:['sku','name','unit']});
+  expect((await write('PUT',pref,owner.cookie,{columns:['stock','stock']})).statusCode).toBe(422);
+  // Thiếu cả SKU lẫn Tên hàng thì không biết đang sửa giá hàng nào.
+  expect((await write('PUT',pref,owner.cookie,{columns:['unit','stock']})).statusCode).toBe(422);
+  expect((await get(pref,owner.cookie)).json()).toEqual({columns:['sku','stock']});
+  await db.updateTable('price_list_column_preferences').set({visible_columns:['stock']}).where('user_id','=',owner.id).execute();
+  expect((await get(pref,owner.cookie)).json()).toEqual({columns:['sku','name','unit']});
+
+  const category=async(name:string,parent_id:string|null=null)=>(await db.insertInto('categories').values({name,parent_id}).returning('id').executeTakeFirstOrThrow()).id;
+  const parent=await category('Matrix parent');
+  const child=await category('Matrix child',parent);
+  const other=await category('Matrix other');
+  const newSku=async(code:string,id:string,price:string|null,minimum:number,maximum:number)=>{
+    const p=await db.insertInto('products').values({sku:code,name:code,base_unit_id:single,sale_price_vnd:price,category_id:id,min_stock:minimum,max_stock:maximum})
+      .returning('id').executeTakeFirstOrThrow();
+    await db.updateTable('product_units').set({direct_sale:true}).where('product_id','=',p.id).where('unit_id','=',single).execute();
+    return p.id;
+  };
+  const product=await newSku('MATRIX-A',child,'12000',4,10);
+  await db.insertInto('product_units').values({product_id:product,unit_id:bundle,factor:3,direct_sale:true,sale_price_vnd:'30000'}).execute();
+  const empty=await newSku('MATRIX-B',parent,'0',0,2);
+  const high=await newSku('MATRIX-C',other,'10000',0,1);
+  await newSku('MATRIX-D',other,null,0,2);
+  const receipt=await createDraft(db,owner.id,{supplier:'NCC matrix fixture',note:'',lines:[
+    {productId:product,quantity:3,unitPriceMinor:'10000'},{productId:high,quantity:2,unitPriceMinor:'12000'},
+  ]});
+  await completeReceipt(db,owner.id,receipt.id);
+  const a=(await write('POST','/api/v1/price-lists',owner.cookie,{name:'Matrix A',active:true})).json().id as string;
+  const b=(await write('POST','/api/v1/price-lists',owner.cookie,{name:'Matrix B',active:true})).json().id as string;
+  for(const id of [a,b])expect((await write('PUT',url(id,product,single),owner.cookie,{action:'add',expectedCommonPriceVnd:12000})).statusCode).toBe(200);
+  expect((await write('PUT',url(a,product,bundle),owner.cookie,{action:'add',expectedCommonPriceVnd:30000})).statusCode).toBe(200);
+  const base=path+'?q=MATRIX&listId='+a+'&listId='+b;
+  const filters='&categoryId='+parent+'&categoryId='+child+'&stock=below-min';
+  const filtered=await get(base+filters,owner.cookie);
+  expect(filtered.statusCode,filtered.body).toBe(200);
+  expect(filtered.json()).toMatchObject({page:1,pageSize:20,total:3,items:expect.arrayContaining([
+    {productId:product,unitId:single,sku:'MATRIX-A',name:'MATRIX-A',active:true,unitName:'Chai',commonPriceVnd:12000,stock:3,prices:expect.arrayContaining([{listId:a,priceVnd:12000},{listId:b,priceVnd:12000}])},
+    {productId:product,unitId:bundle,sku:'MATRIX-A',name:'MATRIX-A',active:true,unitName:'Hộp',commonPriceVnd:30000,stock:3,prices:[{listId:a,priceVnd:30000}]},
+    {productId:empty,unitId:single,sku:'MATRIX-B',name:'MATRIX-B',active:true,unitName:'Chai',commonPriceVnd:0,stock:0,prices:[]},
+  ])});
+  const matrix=async(query:string)=>{const result=await get(base+query,owner.cookie);expect(result.statusCode,result.body).toBe(200);return result.json() as {total:number;items:{productId:string;unitId:string;commonPriceVnd:number|null;prices:{listId:string;priceVnd:number}[]}[]}};
+  expect((await matrix('&stock=above-max')).items.map(x=>x.productId)).toEqual([high]);
+  expect((await matrix('&stock=in')).total).toBe(3);
+  expect((await matrix('&stock=out')).total).toBe(2);
+  expect((await matrix('&categoryId='+parent+'&categoryId='+other)).total).toBe(5);
+  for(const source of ['COST','LAST_RECEIPT']){
+    const totals={LT:1,LTE:2,EQ:1,GTE:2,GT:1};
+    for(const [op,total] of Object.entries(totals))expect((await matrix('&source='+source+'&comparison='+op)).total).toBe(total);
+  }
+  expect((await matrix('&pageSize=10&page=2')).total).toBe(5);
+  expect((await matrix('&pageSize=10&page=2')).items).toEqual([]);
+  expect((await get(base+'&pageSize=25',owner.cookie)).statusCode).toBe(422);
+  expect((await get(base+'&source=COST',owner.cookie)).statusCode).toBe(422);
+  const edit={action:'edit',expectedPriceVnd:12000,priceVnd:14000};
+  expect((await write('PUT',url(a,product,single),owner.cookie,edit)).statusCode).toBe(200);
+  expect((await write('PUT',url(a,product,single),owner.cookie,{...edit,priceVnd:15000})).statusCode).toBe(409);
+  const changed=(await matrix(filters)).items.find(x=>x.productId===product&&x.unitId===single)!;
+  expect(changed.commonPriceVnd).toBe(12000);
+  expect(changed.prices).toEqual(expect.arrayContaining([{listId:a,priceVnd:14000},{listId:b,priceVnd:12000}]));
+  expect(await db.selectFrom('stock_balances').select('on_hand').where('product_id','=',product).executeTakeFirst()).toEqual({on_hand:3});
+},60000);

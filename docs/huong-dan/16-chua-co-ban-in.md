@@ -8,3 +8,7 @@
 - Nếu vẫn không tải được, báo Admin mã chứng từ/trạng thái/thời điểm. Không gửi ảnh có dữ liệu khách/QR tài khoản thật cho người lạ.
 
 Ảnh minh họa vị trí mở bản in, không phải nghiệm thu máy in.
+
+## Chặng 170
+
+Đóng tab PDF hoặc hủy cửa sổ in, quay lại đúng mã chứng từ rồi mở PDF lại. Không có cờ phần mềm tự đánh dấu Đã in; chỉ biết bản PDF sẵn sàng. Nếu đang PENDING hoặc tải lỗi, kiểm tra lại, không bấm Lưu chứng từ lần nữa. Chỉ hủy nghiệp vụ qua luồng được cấp quyền.

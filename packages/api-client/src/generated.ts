@@ -3673,7 +3673,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Danh mục tỉnh/thành và phường/xã cho nhập khách hàng */
+        /**
+         * Danh mục tỉnh/thành và phường/xã cho nhập khách hàng
+         * @description Danh mục không chứa dữ liệu khách hàng. Cần customer.view và một trong customer.sensitive.view, customer.address.edit, customer.create hoặc customer.edit.
+         */
         get: {
             parameters: {
                 query?: {
@@ -4115,7 +4118,7 @@ export interface paths {
         put?: never;
         /**
          * Tìm kiếm danh sách khách hàng
-         * @description Chỉ đọc; kiểm Origin và customer.view. Chỉ tìm theo điện thoại và trả primaryPhone khi có customer.sensitive.view. Số điện thoại đầy đủ khớp thêm số chuẩn hóa (ví dụ 0 và +84) như kiểm tra trùng số. Ngày lọc theo Việt Nam; không truyền từ khóa trong URL. Email cần customer.sensitive.view. Mã hóa đơn theo quyền xem hóa đơn; hóa đơn giao hàng chỉ Admin. Khoảng nợ bao gồm hai mút, chỉ Admin khi bật sales; nợ chưa đối soát là null, không phải 0.
+         * @description Chỉ đọc; kiểm Origin và customer.view. Chỉ tìm theo điện thoại và trả primaryPhone khi có customer.sensitive.view. Số điện thoại đầy đủ khớp thêm số chuẩn hóa (ví dụ 0 và +84) như kiểm tra trùng số. Ngày lọc theo Việt Nam; không truyền từ khóa trong URL. Email cần customer.sensitive.view. Mã hóa đơn theo quyền xem hóa đơn; hóa đơn giao hàng chỉ Admin. Khoảng nợ bao gồm hai mút, chỉ Admin khi bật sales; nợ chưa đối soát là null, không phải 0. Lọc giới tính và địa giới cần customer.sensitive.view; bộ lọc địa giới khớp địa chỉ hồ sơ hoặc nhận hàng đang hoạt động.
          */
         post: {
             parameters: {
@@ -4150,6 +4153,15 @@ export interface paths {
                         debtMinVnd?: string;
                         debtMaxVnd?: string;
                         starred?: boolean;
+                        /**
+                         * @description Cần customer.sensitive.view. Bỏ qua gồm cả khách chưa khai giới tính.
+                         * @enum {string}
+                         */
+                        gender?: "MALE" | "FEMALE" | "OTHER";
+                        /** @description Cần customer.sensitive.view. Mã tỉnh/thành của địa chỉ hồ sơ hoặc nhận hàng đang hoạt động; mỗi khách chỉ khớp một lần. */
+                        provinceCode?: string;
+                        /** @description Cần customer.sensitive.view; phải thuộc provinceCode đã chọn. */
+                        wardCode?: string;
                     };
                 };
             };
@@ -7650,6 +7662,273 @@ export interface paths {
                 };
             };
         };
+        trace?: never;
+    };
+    "/api/v1/price-list-matrix": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Danh sách giá theo SKU và đơn vị bán · Admin */
+        get: {
+            parameters: {
+                query?: {
+                    q?: string;
+                    listId?: string[];
+                    categoryId?: string[];
+                    stock?: "below-min" | "above-max" | "in" | "out";
+                    source?: "COST" | "LAST_RECEIPT";
+                    comparison?: "LT" | "LTE" | "EQ" | "GTE" | "GT";
+                    page?: number;
+                    pageSize?: 10 | 20 | 50 | 100;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Kết quả */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            page: number;
+                            pageSize: number;
+                            total: number;
+                            items: {
+                                /** Format: uuid */
+                                productId: string;
+                                sku: string;
+                                name: string;
+                                active: boolean;
+                                /** Format: uuid */
+                                unitId: string;
+                                unitName: string;
+                                commonPriceVnd: number | null;
+                                stock: number;
+                                prices: {
+                                    /** Format: uuid */
+                                    listId: string;
+                                    priceVnd: number | null;
+                                }[];
+                            }[];
+                        };
+                    };
+                };
+                /** @description Kết quả */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Kết quả */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Kết quả */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Kết quả */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Kết quả */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/price-list-matrix/columns": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Cột hiển thị Thiết lập giá của tài khoản · Admin */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Kết quả */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            columns: ("sku" | "name" | "unit" | "stock")[];
+                        };
+                    };
+                };
+                /** @description Kết quả */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Kết quả */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Kết quả */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Kết quả */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Kết quả */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        /** Lưu cột hiển thị của tài khoản · Admin */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        columns: ("sku" | "name" | "unit" | "stock")[];
+                    };
+                };
+            };
+            responses: {
+                /** @description Kết quả */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            columns: ("sku" | "name" | "unit" | "stock")[];
+                        };
+                    };
+                };
+                /** @description Kết quả */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Kết quả */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Kết quả */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Kết quả */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Kết quả */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/price-lists/{id}/items": {
@@ -14128,6 +14407,24 @@ export interface components {
                 id: string;
                 name: string;
             }[];
+            /** @description Lịch sử sổ quỹ chỉ đọc: thu cọc và hoàn cọc là các dòng riêng theo thời gian ghi; hoàn cọc không hủy phiếu thu gốc. */
+            history: {
+                /** Format: uuid */
+                id: string;
+                code: string;
+                accountName: string;
+                /** @description Số tiền VND có dấu */
+                amountVnd: string;
+                /** Format: date-time */
+                postedAt: string;
+                creatorName: string;
+                /** @enum {string} */
+                method: "CASH" | "BANK";
+                /** @enum {string} */
+                status: "POSTED" | "CANCELLED";
+                /** @enum {string} */
+                kind: "DEPOSIT" | "DEPOSIT_REFUND";
+            }[];
             receipts: {
                 /** Format: uuid */
                 id: string;
@@ -14256,6 +14553,15 @@ export interface components {
                 debtMinVnd?: string;
                 debtMaxVnd?: string;
                 starred?: boolean;
+                /**
+                 * @description Cần customer.sensitive.view. Bỏ qua gồm cả khách chưa khai giới tính.
+                 * @enum {string}
+                 */
+                gender?: "MALE" | "FEMALE" | "OTHER";
+                /** @description Cần customer.sensitive.view. Mã tỉnh/thành của địa chỉ hồ sơ hoặc nhận hàng đang hoạt động; mỗi khách chỉ khớp một lần. */
+                provinceCode?: string;
+                /** @description Cần customer.sensitive.view; phải thuộc provinceCode đã chọn. */
+                wardCode?: string;
             };
         } | {
             /** @enum {string} */
@@ -14276,6 +14582,15 @@ export interface components {
                 debtMinVnd?: string;
                 debtMaxVnd?: string;
                 starred?: boolean;
+                /**
+                 * @description Cần customer.sensitive.view. Bỏ qua gồm cả khách chưa khai giới tính.
+                 * @enum {string}
+                 */
+                gender?: "MALE" | "FEMALE" | "OTHER";
+                /** @description Cần customer.sensitive.view. Mã tỉnh/thành của địa chỉ hồ sơ hoặc nhận hàng đang hoạt động; mỗi khách chỉ khớp một lần. */
+                provinceCode?: string;
+                /** @description Cần customer.sensitive.view; phải thuộc provinceCode đã chọn. */
+                wardCode?: string;
             };
         };
         CustomerProfileLocation: {
@@ -18076,6 +18391,20 @@ export interface operations {
                         starred?: boolean;
                         provinceCode?: string;
                         wardCode?: string;
+                        /** @description Tên khách tại thời điểm lập hóa đơn, không phân biệt dấu; kết hợp AND với các ô khác. */
+                        customerName?: string;
+                        /** @description Mã hóa đơn, kết hợp AND với các ô khác. */
+                        invoiceCode?: string;
+                        /**
+                         * @description Cảnh báo tồn đọng dùng cùng điều kiện với tổng quan; không tự áp giới hạn ngày tạo.
+                         * @enum {string}
+                         */
+                        alert?: "failed" | "returnPending" | "late";
+                        /**
+                         * Format: date-time
+                         * @description Mốc kiểm quá hạn từ tổng quan; chỉ dùng khi có alert.
+                         */
+                        alertAsOf?: string;
                     };
                 } | {
                     /** @enum {string} */
@@ -18098,6 +18427,20 @@ export interface operations {
                         starred?: boolean;
                         provinceCode?: string;
                         wardCode?: string;
+                        /** @description Tên khách tại thời điểm lập hóa đơn, không phân biệt dấu; kết hợp AND với các ô khác. */
+                        customerName?: string;
+                        /** @description Mã hóa đơn, kết hợp AND với các ô khác. */
+                        invoiceCode?: string;
+                        /**
+                         * @description Cảnh báo tồn đọng dùng cùng điều kiện với tổng quan; không tự áp giới hạn ngày tạo.
+                         * @enum {string}
+                         */
+                        alert?: "failed" | "returnPending" | "late";
+                        /**
+                         * Format: date-time
+                         * @description Mốc kiểm quá hạn từ tổng quan; chỉ dùng khi có alert.
+                         */
+                        alertAsOf?: string;
                     };
                 };
             };
@@ -18403,6 +18746,8 @@ export interface operations {
                             count: number;
                             codVnd: string;
                             shippingVnd: string;
+                            /** @description Tổng COD gộp đã xác nhận. Null khi chưa có khoản COD xác nhận trong tập dữ liệu. */
+                            codReceivedVnd: string | null;
                         }[];
                         alerts: {
                             failed: number;
@@ -18413,6 +18758,8 @@ export interface operations {
                             count: number;
                             codVnd: string;
                             shippingVnd: string;
+                            /** @description Tổng COD gộp đã xác nhận. Null khi chưa có khoản COD xác nhận trong tập dữ liệu. */
+                            codReceivedVnd: string | null;
                         };
                     };
                 };
@@ -18706,6 +19053,10 @@ export interface operations {
                 starred?: boolean;
                 provinceCode?: string;
                 wardCode?: string;
+                customerName?: string;
+                invoiceCode?: string;
+                alert?: "failed" | "returnPending" | "late";
+                alertAsOf?: string;
             };
             header?: never;
             path?: never;
@@ -18867,6 +19218,8 @@ export interface operations {
                             actorId: string;
                             /** Format: date-time */
                             at: string;
+                            /** @description Tên tài khoản đã ghi sự kiện, kể cả tài khoản ngừng hoạt động. */
+                            actorName: string;
                         }[];
                         allowed: ("PENDING" | "PICKING" | "PICKUP_RETRY" | "PICKED_UP" | "IN_TRANSIT" | "DELIVERY_RETRY" | "DELIVERED" | "RETURN_PENDING" | "RETURNING" | "RETURN_RETRY" | "RETURNED" | "CANCELLED")[];
                         cancellable: boolean;

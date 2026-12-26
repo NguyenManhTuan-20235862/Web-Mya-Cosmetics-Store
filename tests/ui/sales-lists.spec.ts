@@ -215,8 +215,11 @@ test('POS: lọc nhóm, chuyển trang, thấy lượng khách đặt và gửi 
   await page.getByLabel(/Xác nhận khoản/).check();
   await page.getByRole('button', { name: 'Ghi nhận hóa đơn' }).click();
   await expect(page.getByText(/Đã lưu HD000001/)).toBeVisible();
-  expect(sales[0]!.lines[0]).toMatchObject({ note: 'Gói quà' });
-  expect(sales[0]!.lines[1]).not.toHaveProperty('note');
+  // 170.2 AC-INV2-26: the newest distinct unit is at the top; notes still belong to their original SKU.
+  expect(sales[0]!.lines).toHaveLength(2);
+  expect(sales[0]!.lines[0]).toMatchObject({ productId: id(53), unitId: id(52) });
+  expect(sales[0]!.lines[0]).not.toHaveProperty('note');
+  expect(sales[0]!.lines[1]).toMatchObject({ productId: id(51), unitId: id(52), note: 'Gói quà' });
 });
 
 test('Báo cáo: mở lên có số liệu ngay, đổi mục và kỳ thì tự lập lại', async ({ page }) => {

@@ -190,7 +190,7 @@ function PosCart({seed,active,initial,counterOnly=false,canDelivery=!counterOnly
   function add(item:Item) {
     if(item.unitPriceVnd===null) return;
     const key=lineKey(item);
-    setLines(previous=>previous.some(l=>lineKey(l)===key)?previous.map(l=>lineKey(l)===key?{...l,quantity:l.quantity+1}:l):[...previous,{...item,quantity:1}]);
+    setLines(previous=>previous.some(l=>lineKey(l)===key)?previous.map(l=>lineKey(l)===key?{...l,quantity:l.quantity+1}:l):[{...item,quantity:1},...previous]);
   }
   function pick(item:Item) {
     add(item);
