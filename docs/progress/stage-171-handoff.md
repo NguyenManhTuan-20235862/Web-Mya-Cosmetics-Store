@@ -35,3 +35,28 @@
 Migration 119/120 mới, không sửa migration đã merge. Down 119 từ chối nếu có preference; down 120 từ chối nếu đã ghi IP để bảo toàn lịch sử. Nếu cần rollback, xem trạng thái trên môi trường được phép và kế hoạch bảo toàn dữ liệu, không drop cưỡng bức; chưa diễn tập trên staging/production. Không ghi IP nhạy cảm vào log/PR, chỉ lưu audit và Admin được đọc. Không đổi Origin, không real user/customer, không export dữ liệu thật, không gửi email/OTP, không thanh toán thật.
 
 Việc sau chặng này thuộc chủ dự án: review PR, chốt xử lý 1 AC Bán hàng và 36 AC báo cáo còn thiếu theo đúng nghiệp vụ, chọn môi trường thử và nhân sự hỗ trợ, ký xác nhận UAT/thiết bị. DATA-01/02, chặng159,161,162 và Go vẫn theo gate riêng. Không tự merge hoặc deploy.
+
+## 171.8 — AC-EMP-34 (BE-19, FE-17) theo yêu cầu bổ sung trên cùng PR #100
+
+**Đạt kỹ thuật AC-EMP-34** theo [AC/TC nhân viên](../../docs-spec/06-testing/nhan-vien/employee-ac-tc.md), chưa phải nghiệm thu chủ shop. **BE-19 và FE-17 là đề nghị nghiệm thu**, không tự nghiệm thu toàn mã việc. Tiếp tục `feature/stage-171-trial-ready` và [PR #100](https://github.com/NguyenManhTuan-20235862/Web-Mya-Cosmetics-Store/pull/100), không tạo nhánh/PR khác. Head trước 171.8 `46ff846` đã xanh [Store CI 6/6](https://github.com/NguyenManhTuan-20235862/Web-Mya-Cosmetics-Store/actions/runs/51948860999) + [Origin 1/1](https://github.com/NguyenManhTuan-20235862/Web-Mya-Cosmetics-Store/actions/runs/51948860765).
+
+### Sửa gì và test
+
+- Commit test trước `522130a`, red thật PG/API: `Zeta trùng tên` được max() chọn thay cho `Alpha đổi tên` mặc dù filter đúng ID; fallback tài khoản vẫn tên snapshot STAFF. Unit red thật: hai ID cùng 4 ký tự đầu có nhãn y hệt. Commit fix `cab9b11`: `reports/options.ts` chỉ lấy seller ID từ chứng từ đã scope quyền như cũ; mỗi ID đúng một lựa chọn ưu tiên tên hồ sơ employee hiện tại → tên account hiện tại → snapshot tên trên chứng từ gần nhất (timestamp và ID tie-break); customer, creator, category, công thức, sellerId/sellerIds không đổi. `distinct-labels.ts` giữ nhãn unique, nhóm trùng tên chỉ thêm tiền tố ID ngắn nhất phân biệt được; không đổi ID lựa chọn hay quyền. Không migration mới/không sửa migration, không update snapshot.
+- `tests/integration/stage-171-employee-report.test.ts`: **“171.8 AC-EMP-34: employee rename and code change preserve seller ID/history, reports, export and inactive lookup”**. Tạo A/B trùng tên qua API, A POS 2 hộp 20k + delivery 2 hộp 20k (phí5k riêng; chuyển đến DELIVERED) + phiếu trả POS 1 hộp −10k. B bán 4 hộp40k từ Staff riêng. PATCH A đổi tên Alpha (trước Zeta alphabet) và mã EMP-34-A-OLD→EMP-34-A-NEW qua API/version, A bán mới 3 hộp30k. ID A giữ; invoice cũ POS/giao và phiếu trả tên cũ, invoice mới tên mới. Tìm invoice sellerId=A đúng 3 hóa đơn, không B. API lập DAILY_SALES (sellerId), DAILY_GOODS/SALES_TIME/SALES_GROSS_PROFIT (sellerIds): đúng 4 dòng/60.000 net, source từng hóa đơn/vận đơn/phiếu trả khớp, hàng ròng6; SALES_RETURNS 1 dòng10k và tên người bán gốc vẫn Zeta. CSV và XLSX phần bộ lọc ghi Alpha đúng tên options, không tên cũ; sau API đổi status INACTIVE A các báo cáo/xuất vẫn khớp, tạo sale mới bị409. Staff chỉ thấy B từ chứng từ mình, lọc A ra0; không thêm quyền.
+- Cùng file: **“171.8 report seller label uses current unlinked account then most recent legacy snapshot”**. Account không có hồ sơ, invoice cũ giữ STAFF, mô phỏng tên hiện tại khác (không có API sửa tên account riêng) → options dùng Current account name. Fallback cuối test riêng tình huống lịch sử thiếu hồ sơ/tài khoản: hai sale API thật tên Zulu rồi Alpha, mô phỏng orphan duy nhất trong schema *_test bằng bỏ FK và hồ sơ mẫu (không đường API hiện tại, không đổi migration/main), snapshot cũ/mới nguyên; chọn Alpha gần nhất theo timestamp, CSV đúng, báo cáo cả hai. Ranh giới fixture mô phỏng không phải nghiệp vụ xóa hồ sơ được hỗ trợ.
+- `tests/ui/sales-lists.spec.ts`: **“171.8 AC-EMP-34: report seller filter distinguishes duplicate names sharing an ID prefix”**. Chromium actual React với API fixture 2 tên trùng, 2 ID cùng 4 ký tự đầu, hiện nhãn aabb1/aabb2, chọn từng checkbox và đúng sellerIds trong POST; đổi fixture tên rồi reload vẫn ID A với Alpha. Toàn file 11/11. `tests/unit/report-periods.test.ts`: **“171.8 extends only the colliding seller ID prefix, without renaming unique labels”**. Phép thử prefix collision red trước fix, green sau.
+- PG mục tiêu mới 2/2 sau thêm Excel. Hồi quy 4 file (seller snapshots, report common incl export, report periods và test AC-EMP-34) 11/11. Test API không giả nguồn tiền, không chèn dữ liệu thật; 171.8 không đổi công thức/nợ/tồn/quyền.
+
+### Kiểm trước push head 171.8
+
+- `corepack pnpm lint` — pass.
+- `corepack pnpm typecheck` — pass 3 workspace.
+- `corepack pnpm test:unit` — **173/173** (40 file), 14,51s.
+- `corepack pnpm build` — pass (342 module, 1.289,22 kB JS; warning chunk >500 kB cũ).
+- `corepack pnpm test:integration --hookTimeout 90000 --maxWorkers 2` riêng trên PG pin18.4 và RustFS mẫu mới: **514 pass, 2 conditional skip, 0 fail (105 file pass, 1 skip)**, 474,00s. Đây là lượt full sạch không ghép kết quả.
+- `corepack pnpm exec playwright test --config playwright.ui.config.ts tests/ui/sales-lists.spec.ts --workers=1` — **11/11** (1,3 phút), gồm ca duplicate-prefix mới và báo cáo.
+- `node tests/fixtures/run-sales-return-e2e.mjs` — **7/7**, gồm 5 report E2E + 2 sales-return; 0 skip/fail/flaky (18,67s). JSON report kiểm stats, không nới timeout.
+- Không đổi OpenAPI hoặc migration. Thử full UI thuộc CI chung trên head mới; chưa lại chạy full 512 ca UI cục bộ ở 171.8 (ca liên quan đã chạy đầy đủ bên trên). CI head trước 46ff846 7/7 xanh; CI head bổ sung cần kiểm riêng.
+
+Chưa kiểm chứng UAT người dùng thật, dữ liệu thật, máy in vật lý, production. Không merge.
