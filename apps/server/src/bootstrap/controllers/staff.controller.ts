@@ -11,7 +11,7 @@ import { changeEmployeeStatus, employeeStatus } from '../../modules/identity/emp
 import { changeEmployeeAvatar } from '../../modules/identity/employee-avatar.js';
 import { createEmployee, employeeCreate, employeeEdit, updateEmployee } from '../../modules/identity/employee-profile.js';
 import { employeeListColumns, saveEmployeeColumns } from '../../modules/identity/employee-directory.js';
-import { listUserAccounts, readUserAccount, userDirectoryQuery } from '../../modules/identity/user-directory.js';
+import { listUserAccounts, readUserAccount, userDirectoryQuery, readUserColumns, saveUserColumns, userListColumns } from '../../modules/identity/user-directory.js';
 import type { Schema } from '../../platform/db.js';
 import { parse } from '../../platform/problem.js';
 import type { Storage } from '../../platform/storage.js';
@@ -78,6 +78,17 @@ export class StaffController {
     return saveEmployeeColumns(this.db,actor.id,parse(employeeListColumns,body));
   }
 
+
+  @Get('api/v1/user-list-columns') @Header('Cache-Control','no-store')
+  async userColumns(@Req() req:FastifyRequest) {
+    return readUserColumns(this.db,await this.auth.require(req));
+  }
+
+  @Put('api/v1/user-list-columns') @Header('Cache-Control','no-store')
+  async updateUserColumns(@Req() req:FastifyRequest,@Body() body:unknown) {
+    const actor = await this.staffManager(req);
+    return saveUserColumns(this.db,actor,parse(userListColumns,body));
+  }
 
   @Get('api/v1/users/available-employees')
   async availableEmployees(@Req() req: FastifyRequest) {

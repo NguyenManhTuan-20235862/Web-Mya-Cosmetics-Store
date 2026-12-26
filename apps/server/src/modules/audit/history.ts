@@ -37,8 +37,8 @@ export function sanitizeAudit(value:unknown,key='',depth=0,action=''):unknown{
  if(typeof value==='object')return Object.fromEntries(Object.entries(value as Record<string,unknown>).filter(([k])=>safeKey.test(k)&&!secret.test(k)).map(([k,v])=>[k,sanitizeAudit(v,k,depth+1,action)]));
  return '[Ẩn]';
 }
-const rowShape=sql`a.id,a.actor_id as "actorId",coalesce(a.actor_name,u.display_name,'Hệ thống') as actor,a.actor_name is not null as "actorSnapshot",a.action,split_part(a.action,'.',1) as feature,a.created_at as "at",a.entity_id as "entityId",a.details`;
-type Row={id:string;actorId:string|null;actor:string;actorSnapshot:boolean;action:string;feature:string;at:Date;entityId:string;details:unknown};
+const rowShape=sql`a.id,a.actor_id as "actorId",coalesce(a.actor_name,u.display_name,'Hệ thống') as actor,a.actor_name is not null as "actorSnapshot",a.action,split_part(a.action,'.',1) as feature,a.created_at as "at",a.entity_id as "entityId",a.details,host(a.ip_address) as "ipAddress"`;
+type Row={id:string;actorId:string|null;actor:string;actorSnapshot:boolean;action:string;feature:string;at:Date;entityId:string;details:unknown;ipAddress:string|null};
 const fold=(x:unknown)=>sql`lower(translate(normalize(${x}::text,NFD),${'Đđ\u0300\u0301\u0302\u0303\u0306\u0309\u031b\u0323'},'Dd'))`;
 export async function listAudit(db:Kysely<Schema>,q:z.infer<typeof auditQuery>){
  const ids=q.actor?.filter(x=>x!=='system')??[],system=q.actor?.includes('system')??false;

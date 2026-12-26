@@ -16,6 +16,7 @@ import { imageLimit } from '../platform/image-validation.js';
 import { keycloakStaffProvider } from '../modules/identity/staff-provider.js';
 import { OriginAuth } from '../modules/origin-integration/auth.js';
 import { Auth } from '../modules/identity/session.js';
+import { AuditClientIpPlugin, withAuditClientIp } from '../modules/audit/http-ip.js';
 import { enabledModules, originModuleEnabled, type Config } from '../platform/config.js';
 import { moduleGuard } from './module-guard.js';
 import type { Schema } from '../platform/db.js';
@@ -30,7 +31,8 @@ export async function createApp(env: Config, db: Kysely<Schema>, storage: Storag
   const modules = enabledModules(env);
   const sales = modules.includes('sales');
   const log = requestLogDestination ? pino({ level: env.PINO_LEVEL }, requestLogDestination) : pino({ level: env.PINO_LEVEL });
-  const originAuth = new OriginAuth(db, env);
+  const requestDb = db.withPlugin(new AuditClientIpPlugin());
+  const originAuth = new OriginAuth(requestDb, env);
   @Catch()
   class ProblemFilter implements ExceptionFilter {
     catch(error: unknown, host: ArgumentsHost) {
@@ -54,7 +56,7 @@ export async function createApp(env: Config, db: Kysely<Schema>, storage: Storag
 
   @Module({
     controllers,
-    providers: [{ provide: DB, useValue: db }, { provide: AUTH, useValue: new Auth(db, env, log) }, { provide: STORAGE, useValue: storage },
+    providers: [{ provide: DB, useValue: requestDb }, { provide: AUTH, useValue: new Auth(requestDb, env, log) }, { provide: STORAGE, useValue: storage },
       { provide: ORIGIN_AUTH, useValue: originAuth }, { provide: ORIGIN_ENABLED, useValue: originModuleEnabled(env) }, { provide: STAFF_PROVIDER, useValue: keycloakStaffProvider(env) }, { provide: APP_ORIGIN, useValue: env.APP_ORIGIN },
       { provide: APP_GUARD, useValue: moduleGuard(modules) },
       { provide: ENABLED_MODULES, useValue: modules },
@@ -84,6 +86,7 @@ export async function createApp(env: Config, db: Kysely<Schema>, storage: Storag
       } else done(null, body);
     });
   const http = adapter.getInstance();
+  http.addHook('onRequest',(request,_reply,done)=>withAuditClientIp(request.ip,request.raw.socket.remoteAddress,done));
   http.addHook('onResponse', async (request, reply) => {
     const principal = originAuth.authenticatedPrincipal(request);
     // Never log the raw URL, query, parameters, request body, IP, cookies or tokens.

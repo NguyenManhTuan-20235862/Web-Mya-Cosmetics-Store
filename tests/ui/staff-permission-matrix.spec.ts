@@ -15,6 +15,7 @@ const matrix = { userId: staff.id, groups, permissions: [] as string[], unmanage
 test('the owner edits explicit Staff scope, reloads after conflict and sees a saved result on mobile', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 840 });
   await page.route('**/api/v1/session', route => route.fulfill({ json: { ...owner, permissions: [] } }));
+  await page.route('**/api/v1/user-list-columns', route => route.fulfill({json:{columns:['displayName','username','phone','role','status']}}));
   await page.route('**/api/v1/users?*', route =>
     route.fulfill({ json: { items: [owner, staff], page: 1, pageSize: 20, total: 2, hasMore: false } }));
   await page.route('**/api/v1/users/' + owner.id, route => route.fulfill({ json: owner }));
@@ -72,6 +73,7 @@ test('a failed session refresh locks open dialogs and preserves drafts only unti
   let writes = 0;
   await page.route('**/api/v1/session', route =>
     route.fulfill({ status, json: status === 200 ? { ...owner, permissions: [] } : {} }));
+  await page.route('**/api/v1/user-list-columns', route => route.fulfill({json:{columns:['displayName','username','phone','role','status']}}));
   await page.route('**/api/v1/users?*', route =>
     route.fulfill({ json: { items: [staff], page: 1, pageSize: 20, total: 1, hasMore: false } }));
   await page.route('**/api/v1/users/' + staff.id, route => route.fulfill({ json: staff }));
@@ -127,6 +129,7 @@ test('a Staff session without a permissions list keeps access denied', async ({ 
 test('Đóng hộp phân quyền khi đang sửa thì hỏi trước, giữ lại đúng các quyền vừa chọn', async ({ page }) => {
   let writes = 0;
   await page.route('**/api/v1/session', route => route.fulfill({ json: { ...owner, permissions: [] } }));
+  await page.route('**/api/v1/user-list-columns', route => route.fulfill({json:{columns:['displayName','username','phone','role','status']}}));
   await page.route('**/api/v1/users?*', route =>
     route.fulfill({ json: { items: [owner, staff], page: 1, pageSize: 20, total: 2, hasMore: false } }));
   await page.route('**/api/v1/users/' + staff.id, route => route.fulfill({ json: staff }));

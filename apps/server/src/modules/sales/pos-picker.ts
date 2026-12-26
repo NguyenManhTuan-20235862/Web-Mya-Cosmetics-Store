@@ -4,6 +4,7 @@ import type {Schema} from '../../platform/db.js';
 import {Problem} from '../../platform/problem.js';
 import {listSalePriceLists} from '../pricing/product-prices.js';
 import {matches,searchTerm} from './invoice-directory.js';
+import {hasPickupAddress} from '../store-profile/store-profile.js';
 
 export const posCustomerQuery=z.strictObject({q:searchTerm.default('')});
 const multiple=(item:z.ZodType<string>)=>z.union([item.transform(v=>[v]),z.array(item).min(1).max(100)]).optional();
@@ -11,12 +12,13 @@ export const posItemQuery=posCustomerQuery.extend({warehouseId:z.uuid(),priceLis
   categoryId:multiple(z.uuid()),productId:multiple(z.uuid()),attributeValue:multiple(z.string().max(137).regex(/^[a-f\d]{8}(?:-[a-f\d]{4}){3}-[a-f\d]{12}:[^\0]+$/i)),
   page:z.coerce.number().int().min(1).max(1000000).default(1),pageSize:z.coerce.number().int().min(1).max(100).default(30)}).refine(q=>!q.requireListPrice||!!q.priceListId);
 export async function posOptions(db:Kysely<Schema>) {
-  const [warehouses,lists,banks]=await Promise.all([
+  const [warehouses,lists,banks,pickupAddressConfigured]=await Promise.all([
     db.selectFrom('warehouses').select(['id','name']).where('active','=',true).orderBy('name').orderBy('id').limit(100).execute(),
     listSalePriceLists(db,true),
     sql<{id:string;name:string}>`select id,name from cashbook_cash_accounts where kind='BANK' and active order by name,id limit 100`.execute(db),
+    hasPickupAddress(db),
   ]);
-  return {warehouses,priceLists:lists.map(({id,name})=>({id,name})),banks:banks.rows};
+  return {warehouses,priceLists:lists.map(({id,name})=>({id,name})),banks:banks.rows,pickupAddressConfigured};
 }
 export async function currentPriceList(db:Kysely<Schema>|Transaction<Schema>,id:string,lock=false) {
   const now=new Date();

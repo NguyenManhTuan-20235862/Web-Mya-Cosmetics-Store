@@ -2,7 +2,7 @@ import {createHash,randomUUID} from 'node:crypto';
 import {afterAll,beforeAll,expect,it} from 'vitest';
 import {createApp} from '../../apps/server/src/bootstrap/app.js';
 import type {Config} from '../../apps/server/src/platform/config.js';
-import {makeDb} from '../../apps/server/src/platform/db.js';
+import {makeDb,sql} from '../../apps/server/src/platform/db.js';
 import {migrate} from '../../apps/server/src/platform/migrations.js';
 import {Storage} from '../../apps/server/src/platform/storage.js';
 import {postStock} from '../../apps/server/src/modules/inventory/post.js';
@@ -88,3 +88,52 @@ it('dispatches four admin modes, keeps immutable page and export, and denies Sta
  expect(namedCsv.body).toContain('Hồ Khánh');expect(namedCsv.body).toContain('"Người bán","ADMIN"');expect(namedCsv.body).not.toContain(customer);
  expect((await call('POST','/reports/snapshots',{report:'DAILY_SALES',from:day,to:day,paymentMethod:'CASH'},staff)).statusCode).toBe(403);
 });
+
+it('171.7: rejects deferred report modes and filters; all seven posted views and four outputs leave source records unchanged',async()=>{
+ const day=new Date(Date.now()+7*3600000).toISOString().slice(0,10);
+ const invoice=await post('/pos/checkout',{requestId:randomUUID(),warehouseId:warehouse,customerId:customer,
+  expectedTotalVnd:'30000',cashTenderVnd:'30000',bankVnd:'0',confirmed:true,
+  lines:[{productId:product,unitId:unit,quantity:1,expectedFactor:1,expectedUnitPriceVnd:'30000'}]});
+ const tables=['stock_balances','stock_movements','sales_pos_invoices','sales_pos_invoice_lines','sales_pos_receivables','sales_pos_returns',
+  'sales_pos_return_lines','cashbook_cash_entries','bookings','delivery_invoices','shipments'] as const;
+ const fingerprint=async()=>Promise.all(tables.map(async table=>{
+  const rows=(await sql<{value:string}> `select coalesce(jsonb_agg(to_jsonb(r) order by to_jsonb(r)::text)::text,'[]') value from ${sql.table(table)} r`.execute(db)).rows;
+  return [table,rows[0]?.value];
+ }));
+ const before=await fingerprint();
+ for(const report of ['BOOKING','CUSTOMER','SUPPLIER','EMPLOYEE','SALES_DISCOUNTS','SALES_EMPLOYEES','GOODS_PROFIT','GOODS_STOCK_VALUE','GOODS_MOVEMENTS','GOODS_MOVEMENT_DETAIL']){
+  expect((await call('POST','/reports/snapshots',{report,from:day,to:day})).statusCode).toBe(422);
+ }
+ for(const extra of [{priceListId:randomUUID()},{salesChannelId:randomUUID()},{basis:'cash'},{paymentMethod:'BANK'},{fromTime:'09:00',untilTime:'08:00'}]){
+  expect((await call('POST','/reports/snapshots',{report:'SALES_TIME',from:day,to:day,...extra})).statusCode).toBe(422);
+ }
+ for(const report of ['DAILY_SALES','DAILY_GOODS','DAILY_CASH','SALES_TIME','SALES_GROSS_PROFIT','SALES_RETURNS','GOODS_SALES']){
+  const snap=await post('/reports/snapshots',{report,from:day,to:day},201);
+  expect(snap).toMatchObject({coverage:'POSTED_TEST',filters:{report,from:day,to:day}});
+  const route='/reports/snapshots/'+snap.id;
+  expect((await call('GET',route)).json()).toEqual(snap);
+  expect((await call('GET',route+'?page=0')).statusCode).toBe(422);
+  expect((await call('GET',route+'?page=2501')).statusCode).toBe(422);
+  for(const format of ['xlsx','csv','pdf','print']){
+   const out=await call('POST',route+'/export',{format,orientation:'landscape'});
+   expect(out.statusCode,out.body).toBe(200);
+   if(format==='xlsx')expect(out.rawPayload.subarray(0,2).toString()).toBe('PK');
+   if(format==='pdf'||format==='print')expect(out.rawPayload.subarray(0,4).toString()).toBe('%PDF');
+  }
+  expect(await db.selectFrom('audit_logs').select(['actor_id','entity_id','action']).where('entity_id','=',snap.id).execute())
+   .toEqual(Array.from({length:4},()=>({actor_id:actor,entity_id:snap.id,action:report.startsWith('DAILY_')?'report.daily.export':'report.export'})));
+ }
+ expect(await fingerprint()).toEqual(before);
+ const old=await post('/reports/snapshots',{report:'DAILY_SALES',from:day,to:day},201);
+ expect(old.rows).toContainEqual(expect.objectContaining({id:invoice.id,amountVnd:'30000'}));
+ await post('/pos/checkout',{requestId:randomUUID(),warehouseId:warehouse,customerId:customer,
+  expectedTotalVnd:'30000',cashTenderVnd:'30000',bankVnd:'0',confirmed:true,
+  lines:[{productId:product,unitId:unit,quantity:1,expectedFactor:1,expectedUnitPriceVnd:'30000'}]});
+ expect((await call('GET','/reports/snapshots/'+old.id)).json()).toEqual(old);
+ const csv=await call('POST','/reports/snapshots/'+old.id+'/export',{format:'csv'});
+ expect(csv.statusCode,csv.body).toBe(200);
+ const refreshed=await post('/reports/snapshots',{report:'DAILY_SALES',from:day,to:day},201);
+ expect(refreshed.totalVnd).toBe(String(BigInt(old.totalVnd)+30000n));
+ expect(refreshed.count).toBe(old.count+1);
+ expect((await call('GET','/reports/snapshots/'+old.id)).statusCode).toBe(404);
+},120000);

@@ -777,3 +777,11 @@ Theo plan-chang-170, giữ nguyên tiền/nợ/tồn/giá vốn và quyền; kh�
 | DEC-170-001 | Hoãn AC-BOOK-08 (dùng ngày lập), AC-BOOK-15 và CUS-AC003 (giữ một trang), AC-SRET-46/47 (chọn nguồn ngay trong trang), AC-INV2-40 (gộp dòng SKU/đơn vị như trước), AC-DASH-043 (N/A khi chưa có phân bổ cấn nợ cấp dòng). Không ghi Đạt các tiêu chí này. |
 
 Không đổi các quyết định hoãn cũ hoặc Schedule; nghiệm thu thuộc chủ dự án, test mẫu không phải nghiệm thu shop.
+
+## Quyết định phạm vi chặng 171 — 26/12/2026
+
+Theo plan-chang-171 đã chốt, giữ nguyên công thức và quyền; các khác biệt dưới đây là Hoãn, không phải Đạt toàn bộ thiết kế gốc.
+
+| Mã | Nội dung |
+| --- | --- |
+| DEC-171-001 | Hoãn AC-INV2-13 công tắc COD riêng (giữ ô “Đã nhận tiền trước khi giao”, cùng kết quả); AC-INV2-28 sửa đơn giá trực tiếp trong giỏ (giữ giảm giá/bảng giá, chưa chốt quyền sửa); AC-INV-018 bố cục chi tiết hóa đơn hai tab (giữ một trang như phiếu đặt/khách; không bỏ kiểm quyền và che tiền); phần nhập khách từ file của FR-AC-CUS-03/CUS-AC043/044 (làm khi chuyển dữ liệu, đã Hoãn 163.5). Không mở API/Pending hay thay đổi tiền/nợ/tồn/giá vốn, không tự nghiệm thu. |

@@ -1,3 +1,4 @@
+import { up as addAuditClientIp } from '../../apps/server/migrations/120-audit-client-ip.js';
 import { createHash, randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { up, down } from '../../apps/server/migrations/024-supplier-directory.js';
@@ -72,6 +73,8 @@ beforeAll(async () => {
     S3_REGION: 'us-east-1', S3_BUCKET: 'unused-supplier-test', PINO_LEVEL: 'silent', WORKER_CONCURRENCY: 1,
   };
   storage = new Storage(env);
+  // This intentionally partial schema still serves the current HTTP app, whose audit INSERT now captures client IP.
+  await db.transaction().execute(trx => addAuditClientIp(trx as unknown as Parameters<typeof addAuditClientIp>[0]));
   app = await createApp(env, db, storage);
   await app.init();
 });

@@ -8,3 +8,4 @@
   .goods-settings-layout .work-table[data-cards] > tbody > tr > .work-text { grid-column: 1 / -1; }
   .cash-fund-edit { min-block-size: var(--mya-size-action-prominent); }
 }
+.cash-settings-note { overflow-wrap: anywhere; white-space: normal; }

@@ -36,7 +36,7 @@ export function AppShell({ children, links, account, saleTo }: AppShellProps) {
         }
       }}>
         <div className="app-header-inner">
-          <Link to="/" className="app-brand" onClick={closeMenu}>
+          <Link to="/" className="app-brand" aria-label="Mya Cosmetics – Tổng quan" onClick={closeMenu}>
             <span className="mark" aria-hidden="true">M</span>
             <span className="app-brand-name">Mya Cosmetics</span>
           </Link>

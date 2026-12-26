@@ -1,0 +1,51 @@
+# 171.1 — Bằng chứng kiểm nốt tiêu chí bán hàng
+
+Phạm vi: Store baseline 685e30897cfa700b384df1d91df35abcf689dad3 sau PR #99. Đây là kiểm kỹ thuật trên dữ liệu mẫu, không nghiệm thu khách, không deploy, không sửa công thức/giá vốn/quyền, không sửa Origin. Kế hoạch có 19 mã; bảng này có 18 mã đã giao cho audit. AC-BOOK-51 cần minh chứng riêng trong 171.4 (cùng phiếu đặt → hóa đơn → native Cancel → in lại đúng ID và không thêm chứng từ). Không dùng ca in hóa đơn POS thông thường để tự nâng AC-BOOK-51.
+
+## Runner và test
+
+- `tests/fixtures/run-stage171-audit-browser.mjs` → `tests/fixtures/stage171-audit-browser.mjs` chạy Fastify, PostgreSQL, RustFS, Vite và Chromium thực. Các nhóm trong bảng là tên probe (mã AC được in ra và ghi JSON). Chỉ nhận DB trống `mya_171_audit_test` tại 127.0.0.1:55517, user fixture `mya_dev`; hai port riêng 5197/32917 phải rảnh; RustFS fixture ở 127.0.0.1:59117. Cấp TEST_DATABASE_URL, AUDIT_STORAGE_ACCESS_KEY, AUDIT_STORAGE_SECRET_KEY từ env bảo vệ bên ngoài Git; không đưa khóa thật vào repo. Với container/dev fixture đã dựng riêng, chạy `node tests/fixtures/run-stage171-audit-browser.mjs test-results/stage171-audit.json`. Không chạy với DB dev/staging/production, không xóa DB nếu chưa xác định đúng fixture.
+- `tests/unit/stage-171-audit-contract.test.ts`: 3/3, lint file test đạt:
+  1. `171.1 DEC-PND-001: every invoice and return posting contract rejects caller-supplied business dates`.
+  2. `171.1 CUS-AC047 and SYS-AC-19: group and selling-channel fields are absent from live input contracts`.
+  3. `171.1 SYS-AC-21: unsupported financial/multi-document actions cannot be smuggled into valid posting inputs`.
+
+## Kết luận từng tiêu chí
+
+| Mã | Kết luận đề nghị theo tiêu chí hiện hành | Bằng chứng / phần còn khác thiết kế |
+|---|---|---|
+| CUS-AC047 | Đạt | Probe CUS-AC047 mở thật sidebar/cấu hình cột, form thêm/sửa khách, tạo bảng giá phụ/công thức/mặt hàng/matrix, POS bảng giá và khách nhanh; không trường/cột/lọc/tạo nhóm KH. Unit `group and selling-channel fields...` kiểm schema nhóm bị từ chối. Preview DEV riêng không phải màn thật. |
+| AC-INV2-01 | Đạt | Probe AC-INV2-01/19/33: đủ Bán thường/Bán nhanh/Bán giao hàng tại 390/768/1440; giao có panel người nhận, điện thoại, ngày dự kiến; không có panel thanh toán tại quầy; F3/F4, tab giỏ, ghi chú/tổng/giảm theo mode. |
+| AC-INV2-03 | Đạt | Probe AC-INV2-03: toolbar và link/nút không có Đặt hàng/Sửa chữa chưa chốt; tiêu chí cấm mở nghiệp vụ ngoài phạm vi, không đòi tạo menu giả. Không phát sinh chứng từ. |
+| AC-INV2-19 | Đạt | Probe AC-INV2-01/19/33: desktop giỏ trái, danh mục và thanh toán/khách phải (tọa độ boundingBox), không hiện panel giao; F3/F4, tab chung ở cả ba độ rộng. |
+| AC-INV2-33 | Đạt cho phần không hoãn | Probe AC-INV2-01/19/33: mode nhanh không danh mục, vẫn có F3/F4, ghi chú/toàn phiếu/giảm giá/tiền mặt/tổng. Tách dòng theo DEC-170-001 đã Hoãn, không kiểm lại như chức năng có sẵn. |
+| AC-INV2-36 | Đạt | Probe AC-INV2-36: Staff thực chỉ có quyền tại quầy; 0 bank trong pos/options, nhập chuyển khoản không tài khoản thì nút ghi disabled, không nút QR/thêm/sửa. POST bank 403, PATCH quỹ thật 403. UI thu tiền mặt 10.000đ: đúng 1 hóa đơn +10.000 quỹ, -1 tồn/movement, stock=ledger. Sau khi Admin tạo bank mẫu, Staff PATCH đúng ID bank 403, danh sách và quỹ bằng trước. |
+| AC-INV-001 | Đạt theo DEC-PND-001 | Probe AC-INV-001/006/SRET-01: 52 hóa đơn, 20 mặc định, 10/50/100, thứ tự ID đúng toàn trang theo timestamp giảm dần, tie-break ID, không trùng; một timestamp nguồn, không có ngày tạo/bán phân biệt (xem dưới). |
+| AC-INV-006 | Đạt theo DEC-PND-001 | Cùng probe, tháng hiện tại theo VN; lọc hôm nay đủ, lọc kỳ tương lai rỗng; POST giả ngày bị 400/422. `tests/integration/invoice-pos.test.ts`: `keeps store and sale snapshots, while date filtering uses Vietnam midnight`. |
+| AC-INV-015 | Đạt | Probe AC-INV-015/SRET-13: UI điền Mã/tên hàng và Mã/tên khách không dấu; tìm SKU+mã khách ra 2 hóa đơn đúng, điều kiện sai ra 0; UI khớp ID API theo thứ tự, không nhân dòng; đóng/mở Bộ lọc giữ cả hai điều kiện. SQL OR nội trường (sku/name, customer code/name), AND giữa trường. |
+| AC-INV-023 | Đạt | Probe AC-INV-023/024: mở link In K80/A4 đúng ID hóa đơn, mẫu lạ báo không hợp lệ; không QR/VAT/Sửa chữa/Trả nhanh. Form trả bắt buộc nguồn; chọn mã sai không ra source; 16/15 sản phẩm UI khóa, API thiếu source/vượt cap trả 4xx. Đọc không thay tiền/kho. PDF READY/read-only theo `tests/integration/stage-170-print-readonly.test.ts`: `170.4 saved booking, customer receipt, return and shipment print reads never post or mutate business rows, pending, error and repeated ready PDFs`. |
+| AC-INV-024 | Đạt theo scope | Cùng probe; click toolbar Bán hàng POS chỉ chuyển sang giỏ chưa ghi, action Pending không mở ghi. Không có nút + Tạo mới riêng (bản hiện hành dùng lối vào POS). |
+| AC-DEL-32 | Đạt theo mục tiêu không đồng nhất | Probe AC-DEL-32: khi chưa có allocation, Thu thực tế là null, UI Chưa có dữ liệu; không trang Dòng tiền. Probe AC-DEL-32-confirmed: Admin quyết toán COD dự kiến 12.000, gross 12.000, net 11.000, phí 1.000; báo cáo chỉ hiện số thực nhận từ allocation, không dùng đó làm số tiền nhân viên giữ hoặc bàn giao (chưa có nguồn riêng). DEL-D69/70 chờ Sổ quỹ/đối soát nội bộ Pending, không tự phát sinh trạng thái tiền. |
+| AC-DEL-36 | Đạt hành vi cùng nguồn | Probe AC-DEL-36: UI chuyển đúng shipment PENDING→PICKING. API hóa đơn state PICKING; biểu đồ và bảng tổng quan PENDING 25→24, PICKING=1; drill-down trạng thái đúng duy nhất ID đó, mở lại invoice/khối Giao hàng hiện Đang lấy hàng. Số kho/quỹ/chứng từ không đổi. Bản hiện hành drill-down trực tiếp Vận đơn, chưa có trang báo cáo chi tiết read-only riêng theo DEL-002; không có trạng thái độc lập. |
+| AC-SRET-01 | Đạt theo DEC-PND-001 | Probe AC-INV-001/006/SRET-01: 25 phiếu trả, tháng hiện tại, 20 mặc định và 10/50/100 đúng thứ tự nguồn/tie-break, ngày hôm nay đúng và tương lai 0. Không có ngày tạo khác ngày trả; API không nhận backdate. |
+| AC-SRET-08 | Đạt theo mục tiêu 171.1 không mở Pending; lưu ý khác UI | Probe AC-SRET-08: Nguồn bán lọc POS/DELIVERY; không nút/link Trả nhanh, Đổi hàng, Trả không hóa đơn, Hoàn tiền riêng. Chưa có picker Loại trả như hình gốc (chỉ filter nguồn hiện hữu); không tự giả enum hoặc mở nghiệp vụ đã hoãn. Nếu nghiệm thu riêng bố cục picker, phần đó chưa có. |
+| AC-SRET-13 | Đạt | Probe AC-INV-015/SRET-13: tìm tên hàng/khách không dấu và mã SKU/mã khách, trường sai 0; mã đúng duy nhất 1 phiếu; UI/API unique ID và giữ điều kiện khi đóng/mở. |
+| SYS-AC-19 | Đạt | Probe SYS-AC-19: màn active, directory CSV, 7 loại báo cáo thật và file CSV. Unit `group and selling-channel fields...` kiểm API reject field filter/POST/export kênh bán. Chữ Kênh bán chỉ còn ở fixture preview DEV `invoice-preview-data.ts`/`InvoicePreviewDetail.tsx`, không phải workspace thật. Nguồn bán POS/DELIVERY là loại nghiệp vụ, không phải Kênh bán theo SFB-08. |
+| SYS-AC-21 | Đạt phạm vi tiêu chí theo DEC-PND-007, không suy diễn toàn 695 dòng | Probe SYS-AC-21: 9 màn chứng từ bán, NCC, nhập/trả nhập, kiểm kho không lộ action Pending được kiểm; 5 write thử route chức năng chưa hỗ trợ trả 4xx; snapshot không đổi. Unit `unsupported financial/multi-document actions...` kiểm payload đúng hợp đồng trước, sau đó từ chối VAT/giảm thuế/thêm hàng/sửa chữa, trùng dòng giỏ, tách vận đơn/tiền bồi hoàn, giả tiền giữ/bàn giao, print status, trả nhanh/đổi/hoàn riêng, trả nhập không nguồn hoặc giá/giảm, thiết lập giá lúc nhập, tạo biến thể kiểm kho. Không thêm route nghiệp vụ. |
+
+### Chứng minh mốc ngày (AC-INV-001 / AC-INV-006 / AC-SRET-01)
+
+DEC-PND-001 ADR 0018: ngày chứng từ là lúc hoàn thành/ghi nhận, không lùi ngày. Code và schema của các đường ghi ngày:
+
+- `sales/pos-source.ts`: POS cũ/phiếu đặt chuyển POS và checkout mới lấy `new Date()`, ghi `sales_pos_invoices.completed_at`; trả POS cũ dùng `new Date()`.
+- `sales/return-post.ts`: nhận trả POS mới lấy `new Date()`, ghi `sales_pos_returns.completed_at`.
+- `delivery/create.ts`: lập hóa đơn giao lấy `new Date()`, ghi `delivery_invoices.created_at`; `expectedAt` là dự kiến giao có phép, không phải ngày bán.
+- `delivery/financial-returns.ts` lập trả giao lấy `new Date()`; carrier return trong `delivery/settlement.ts` dùng ngày server; ghi `delivery_sales_returns.posted_at`. Không có trường ngày tạo/ngày trả khác nhau.
+- `sales/invoice-directory.ts` và `sales/return-directory.ts` dùng chính timestamp nguồn làm `recorded_at`, lọc ngày VN nửa mở, sort cùng một cột + ID; không có bản sao ngày tạo/bán để diverge.
+- Probe kiểm `information_schema.columns`: chính 4 cột trên, không cột sale_date/return_date khác. Unit 8 schema tạo/return/booking/local/carrier đều từ chối 5 trường `createdAt/completedAt/postedAt/saleDate/returnDate` giả mốc (40 ca). Browser/API 3 endpoint thật từ chối 9 trường giả ngày, số chứng từ và tiền kho không đổi. Đây là bằng chứng thay cho việc tạo fixture hai ngày khác nhau trái ADR.
+
+## Kết quả chạy
+
+Lượt 1–2 phát hiện locator chưa đúng tên truy cập của Bảng giá/cột khách, trạng thái Giao thành công, chi tiết hóa đơn còn thu gọn, và fixture chưa có phiếu trả hàng nhập/kiểm kho để xuất. Một bootstrap lại gặp lock PID cũ của Vite; runner đã kiểm port riêng và cho phép bỏ lock đó. Không tính các lượt chưa đủ là pass. Lượt cuối dựng DB trống mới, thêm 1 phiếu trả nhập nháp + 1 phiếu kiểm kho nháp thật, **13/13 probe groups Pass, exit 0; 18 mã theo scope 171.1** (AC-BOOK-51 nằm ở bằng chứng riêng của 171.4). SYS-AC-19 mở 17 màn, 12 CSV directory, 7 báo cáo live và 7 CSV báo cáo. Unit 3/3 và ESLint file test đều exit 0.
+
+Trước → sau: tồn = ledger 194 → 192, movements 56 → 58; quỹ 1.009.000 → 1.030.000đ; phiếu thu/chi 26 → 29; POS 26 → 27 (tổng hóa đơn 51 → 52), vận đơn 25, trả bán 25, booking 25, khách 25, NCC 1, nhập 2, trả nhập nháp 1, kiểm kho nháp 1, thu nợ khách 0 và thao tác nợ NCC 0 đều không đổi. Duy nhất hai mutation kho/quỹ cố ý: Staff bán 1 SKU 10.000đ (1 movement/1 phiếu thu) và giao 1 SKU, COD gross 12.000/phí 1.000 (1 movement/2 phiếu); quyết toán replay bằng requestId không sinh phiếu lần hai. Chênh chứng minh đúng -2 tồn/+21.000 quỹ, stock-ledger drift 0. Probe chỉ đọc/ghi không hợp lệ assert snapshot trước=sau; export sinh audit theo hợp đồng nhưng không business posting. Không phải số dư thật, chưa chứng minh nghiệm thu khách/thiết bị in.

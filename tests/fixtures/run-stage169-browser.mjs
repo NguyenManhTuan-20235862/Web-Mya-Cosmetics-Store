@@ -1,23 +1,37 @@
 // Stage 169: mutations only through actual browser controls, no APIRequestContext/fetch.
 import assert from 'node:assert/strict';
 import {spawnSync} from 'node:child_process';
-import {readFileSync,writeFileSync,realpathSync} from 'node:fs';
+import {readFileSync,writeFileSync,realpathSync,existsSync} from 'node:fs';
+import {createHash} from 'node:crypto';
+import {setTimeout as delay} from 'node:timers/promises';
 import {resolve,basename,dirname} from 'node:path';
 import {parseEnv} from 'node:util';
 import {chromium,expect} from '@playwright/test';
 
-const fixture=realpathSync(resolve('node_modules/.164security-fixture'));
-assert.equal(basename(fixture),'.164security-fixture');
-assert.equal(basename(dirname(fixture)),'node_modules');
-const envFile=resolve(fixture,'trial.env'),override=resolve(fixture,'override.json');
-const env=parseEnv(readFileSync(envFile,'utf8')),project=readFileSync(resolve(fixture,'project'),'utf8').trim();
+// Verification of the README-built, named sample project (no alternate setup script).
+// The caller provides only the protected env file; all identity and DB guards remain.
+const readmeEnvIndex=process.argv.indexOf('--readme-env');
+const readme=readmeEnvIndex!==-1;
+const conversionPrint=process.argv.includes('--conversion-print');
+assert.ok(!conversionPrint||readme,'Conversion print requires the README-built trial');
+const fixture=readme?null:realpathSync(resolve('node_modules/.164security-fixture'));
+if(fixture){assert.equal(basename(fixture),'.164security-fixture');assert.equal(basename(dirname(fixture)),'node_modules');}
+const envFile=readme?realpathSync(resolve(process.argv[readmeEnvIndex+1])):resolve(fixture,'trial.env');
+const env=parseEnv(readFileSync(envFile,'utf8')),project=readme?'mya-store-trial':readFileSync(resolve(fixture,'project'),'utf8').trim();
 const store=new URL(env.TRIAL_STORE_ORIGIN),identity=new URL(env.TRIAL_IDENTITY_ORIGIN);
-assert.match(project,/^mya164security[a-f0-9]{8}$/u);
-assert.equal(env.TRIAL_DB_NAME,'mya_164security_test');
-assert.equal(store.origin,'https://mya-trial-164.localhost:53163');
-assert.equal(identity.origin,'https://mya-identity-164.localhost:53163');
+if(readme){
+ assert.equal(env.TRIAL_DB_NAME,'mya_store_trial');
+ assert.equal(store.origin,'https://mya-trial.localhost:53160');
+ assert.equal(identity.origin,'https://mya-identity.localhost:53160');
+ assert.equal(env.TRIAL_TLS,'internal');
+}else{
+ assert.match(project,/^mya164security[a-f0-9]{8}$/u);
+ assert.equal(env.TRIAL_DB_NAME,'mya_164security_test');
+ assert.equal(store.origin,'https://mya-trial-164.localhost:53163');
+ assert.equal(identity.origin,'https://mya-identity-164.localhost:53163');
+}
 assert.equal(env.TRIAL_HTTPS_BIND,'127.0.0.1');
-const compose=['compose','--project-name',project,'--env-file',envFile,'-f','infra/trial/compose.yaml','-f',override];
+const compose=['compose','--project-name',project,'--env-file',envFile,'-f','infra/trial/compose.yaml',...(readme?[]:['-f',resolve(fixture,'override.json')])];
 function docker(args){
  const r=spawnSync('docker',args,{encoding:'utf8',windowsHide:true,stdio:['ignore','pipe','pipe'],timeout:60000});
  if(r.status!==0)throw Error('Isolated trial read failed');
@@ -27,8 +41,8 @@ const api=docker([...compose,'ps','-q','api']);
 assert.match(api,/^[0-9a-f]{12,64}$/u);
 assert.equal(docker(['inspect','--format','{{index .Config.Labels "com.docker.compose.project"}}',api]),project);
 const sqlRead=statement=>JSON.parse(docker([...compose,'exec','-T','postgres','psql','-U','trial','-d',env.TRIAL_DB_NAME,'-tAc','begin read only; '+statement+'; rollback;']).split(/\r?\n/u).find(x=>x.startsWith('{'))??'null');
-const initialMarker=sqlRead("select json_build_object('ready',(select count(*) from trial_fixture_marker where state='READY'),'products',(select count(*) from products),'customers',(select count(*) from customers),'synthetic',not exists(select 1 from products where sku not like 'TRIAL-%') and not exists(select 1 from customers where code not like 'TRIAL-%'))");
-assert.deepEqual(initialMarker,{ready:1,products:40,customers:10,synthetic:true});
+const initialMarker=sqlRead("select json_build_object('ready',(select count(*) from trial_fixture_marker where state='READY'),'products',(select count(*) from products),'customers',(select count(*) from customers),'synthetic',not exists(select 1 from products where sku not like 'TRIAL-%') and not exists(select 1 from customers where code not like 'TRIAL-%'"+(conversionPrint?" and primary_phone is distinct from '0000000066'":"")+" ))");
+assert.deepEqual(initialMarker,{ready:1,products:40,customers:conversionPrint?11:10,synthetic:true});
 const proof=()=>sqlRead(`select json_build_object(
  'stock',(select coalesce(sum(on_hand),0)::text from stock_balances),
  'ledger',(select coalesce(sum(delta),0)::text from stock_movements),
@@ -95,8 +109,8 @@ async function downloadPdf(page,section,kind,format='A4'){
    }
   }
   assert.equal(body.subarray(0,5).toString(),'%PDF-');assert.ok(body.length>100);
-  if(stage170Print)writeFileSync(resolve('test-results','stage170-native-'+kind+'-'+format+'.pdf'),body);
-  pdfs.push({kind,format,status:'Đạt',bytes:body.length});
+  if(stage170Print||conversionPrint)writeFileSync(resolve('test-results',(conversionPrint?'stage171-converted-':'stage170-native-')+kind+'-'+format+'.pdf'),body);
+  pdfs.push({kind,format,status:'Đạt',bytes:body.length,...(conversionPrint?{sha256:createHash('sha256').update(body).digest('hex')}: {})});
  }catch(e){pdfs.push({kind,format,status:'Vướng',detail:String(e.message??e).split(/\r?\n/u)[0].slice(0,180)});}
  finally{ctx.off('page',onNew);page.off('download',onDownload);for(const p of ctx.pages())if(!existing.has(p))await p.close().catch(()=>{});}
 }
@@ -105,6 +119,69 @@ const dashboard=async p=>{
  const [r]=await Promise.all([p.waitForResponse(r=>r.url().endsWith('/api/v1/dashboard/sales')&&r.request().method()==='GET',{timeout:60000}),open(p,'/')]);
  assert.equal(r.status(),200);await expect(p.getByText('Doanh thu thực thu',{exact:true})).toBeVisible();return r.json();
 };
+if(process.argv.includes('--login-only')){
+ assert.ok(readme,'Login-only mode is for the README rebuild');
+ try{
+  for(const role of ['admin','staff','delivery']){
+   const p=await login(role);
+   console.log('REBUILD_LOGIN '+role+' PASS');
+   await p.context().close();
+  }
+  assert.deepEqual(proof(),start);
+  writeFileSync(resultFile,JSON.stringify({roles:['admin','staff','delivery'],start,end:proof(),status:'Đạt'},null,2));
+ }finally{await browser.close();}
+ process.exit(0);
+}
+// Independent continuation of the 15-scenario README trial. Actual booking -> its own invoice.
+// The local operator observes native Print/Cancel before signaling the ignored marker file;
+// the script then reopens that same invoice, downloads the same PDF and verifies business rows.
+if(conversionPrint){
+ const previous=JSON.parse(readFileSync(resolve('test-results','stage171-trial-first.json'),'utf8'));
+ assert.equal(previous.results.length,15);
+ assert.ok(previous.results.every(r=>r.status==='Đạt'));
+ assert.deepEqual(start,previous.end);
+ const code=previous.results.find(r=>r.id==='03')?.detail;
+ assert.match(code,/^DH\d+$/u);
+ const rows=()=>sqlRead("select json_build_object('booking',(select row_to_json(b) from bookings b where code='"+code+"'),'invoiceCount',(select count(*) from sales_pos_invoices),'voucherCount',(select count(*) from cashbook_cash_entries),'movements',(select count(*) from stock_movements),'stock',(select coalesce(sum(on_hand),0)::text from stock_balances),'funds',(select coalesce(sum(amount_vnd),0)::text from cashbook_cash_entries),'posDebt',(select coalesce(sum(amount_vnd),0)::text from sales_pos_receivables),'supplierDebt',(select coalesce(sum(amount_vnd),0)::text from supplier_debt_ledger),'invoice',(select row_to_json(i) from sales_pos_invoices i join bookings b on b.completed_invoice_id=i.id where b.code='"+code+"'))");
+ const before=rows();assert.equal(before.booking.status,'OPEN');assert.equal(before.invoice,null);
+ const p=await login('admin');
+ try{
+  await open(p,'/orders/bookings?id='+before.booking.id);
+  await p.getByRole('button',{name:'Lập hóa đơn',exact:true}).click();
+  await p.getByRole('button',{name:'Xác nhận hóa đơn',exact:true}).click();
+  const status=p.getByRole('status').filter({hasText:/Đã ghi hóa đơn HD\d+/u});
+  await expect(status).toBeVisible();
+  await expect(p.getByRole('heading',{name:code+' · Đã lập hóa đơn'})).toBeVisible();
+  const saved=rows();
+  assert.equal(saved.booking.status,'COMPLETED');assert.equal(saved.booking.completed_invoice_id,saved.invoice.id);
+  assert.equal(saved.invoiceCount,before.invoiceCount+1);assert.equal(saved.voucherCount,before.voucherCount+1);
+  assert.equal(saved.movements,before.movements+1);assert.equal(BigInt(saved.funds)-BigInt(before.funds),BigInt(saved.invoice.total_vnd));
+  assert.equal(saved.posDebt,before.posDebt);assert.equal(saved.supplierDebt,before.supplierDebt);
+  const inspect=async(kind)=>{
+   await open(p,'/orders/invoices');
+   await p.getByLabel('Mã hóa đơn').fill(saved.invoice.code);await p.getByRole('button',{name:saved.invoice.code,exact:true}).click();
+   await expect(p.getByRole('link',{name:'In A4',exact:true})).toBeVisible();
+   await p.getByRole('link',{name:'In A4',exact:true}).click();
+   await downloadPdf(p,p.getByRole('region',{name:'Bản in PDF'}),kind);
+   assert.equal(pdfs.at(-1)?.status,'Đạt');
+   assert.deepEqual(rows(),saved);
+  };
+  await inspect('FIRST');
+  const marker=resolve('test-results','stage171-native-cancel-observed');
+  assert.ok(!existsSync(marker),'Refuse stale native observation marker');
+  writeFileSync(resultFile,JSON.stringify({status:'awaiting native Cancel',code,invoiceCode:saved.invoice.code,invoiceId:saved.invoice.id,before,saved,pdfs},null,2));
+  console.log('NATIVE_CANCEL_READY '+saved.invoice.code);
+  for(let i=0;i<600&&!existsSync(marker);i++)await delay(1000);
+  assert.ok(existsSync(marker),'Native Cancel was not observed by operator');
+  assert.equal(readFileSync(marker,'utf8').trim(),saved.invoice.code);
+  assert.deepEqual(rows(),saved);
+  await inspect('REPRINT');
+  assert.equal(pdfs[0].sha256,pdfs[1].sha256);
+  writeFileSync(resultFile,JSON.stringify({status:'Đạt (native Cancel observed; reopen same PDF)',code,invoiceCode:saved.invoice.code,invoiceId:saved.invoice.id,before,saved,after:rows(),pdfs},null,2));
+  console.log('CONVERSION_REPRINT PASS '+saved.invoice.code);
+ }finally{await browser.close();}
+ process.exit(0);
+}
 let staff,admin,delivery,hd,shipment,returned,booking,receiptId,reportBefore,dashboardBefore;
 try{
  staff=await login('staff');admin=await login('admin');delivery=await login('delivery');

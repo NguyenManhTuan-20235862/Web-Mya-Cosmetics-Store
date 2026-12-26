@@ -34,6 +34,11 @@ const fields = (row: ProfileRow) => ({
 export function storeProfileResponse(row: ProfileRow, accessUrl: string) {
   return { ...fields(row), countryCode: 'VN' as const, accessUrl, logo: row.logo_asset_id ? { id: row.logo_asset_id } : null, version: row.version, updatedAt: row.updated_at.toISOString() };
 }
+// Only the presence of a detailed pickup address is needed by POS. Keep the profile itself Admin-only.
+export async function hasPickupAddress(db: Kysely<Schema>) {
+  const row = await db.selectFrom('store_profile').select('address_line').where('id', '=', storeProfileId).executeTakeFirst();
+  return Boolean(row?.address_line?.trim());
+}
 export async function readStoreProfile(db: Kysely<Schema>, accessUrl: string) {
   const row = await db.selectFrom('store_profile').selectAll().where('id', '=', storeProfileId).executeTakeFirstOrThrow();
   return storeProfileResponse(row, accessUrl);

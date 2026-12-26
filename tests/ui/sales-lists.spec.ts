@@ -277,3 +277,41 @@ test('Hóa đơn: bật cột Còn phải thu mới xin tổng, hiện ở dòng
   await page.reload();
   await expect(page.getByRole('row', { name: /Tổng theo bộ lọc/ })).toContainText('Chưa đối chiếu');
 });
+
+test('171.8 AC-EMP-34: report seller filter distinguishes duplicate names sharing an ID prefix', async ({ page }) => {
+  const a='aabb1111-1111-4111-8111-111111111111',b='aabb2222-2222-4222-8222-222222222222';
+  let renamed=false;
+  await open(page,{});
+  await page.route('**/api/v1/reports/filter-options',route=>route.fulfill({json:{truncated:false,customers:[],
+    sellers:[{id:a,label:renamed?'Alpha đổi tên':'Zeta trùng tên'},{id:b,label:'Zeta trùng tên'}],creators:[],categories:[]}}));
+  const inputs:{report:string;sellerIds?:string[]}[]=[];
+  const snapshot=(filters:object)=>({id:id(71),filters,asOf:at,expiresAt:at,coverage:'POSTED_TEST',page:1,pageSize:20,count:1,matched:1,totalVnd:'10000',
+    projection:{money:true,notes:[],columns:[]},rows:[{id:'r',code:'HD000001',label:'Khách lẻ',at,amountVnd:'10000'}],series:[],top10:[]});
+  await page.route('**/api/v1/reports/snapshots',route=>{
+    inputs.push(route.request().postDataJSON());
+    return route.fulfill({status:201,json:snapshot(inputs.at(-1)!)});
+  });
+  await page.route('**/api/v1/reports/snapshots/*',route=>route.fulfill({json:snapshot(inputs.at(-1)!)}));
+  await page.setViewportSize({width:1440,height:900});
+  await page.goto('/reports');
+  await expect(page.getByRole('rowheader',{name:'HD000001'})).toBeVisible();
+  await page.getByText('Người bán',{exact:true}).click();
+  const list=page.getByRole('group',{name:'Người bán',exact:true});
+  const first=list.getByRole('checkbox',{name:'Zeta trùng tên (aabb1)',exact:true});
+  const second=list.getByRole('checkbox',{name:'Zeta trùng tên (aabb2)',exact:true});
+  await expect(first).toHaveCount(1);await expect(second).toHaveCount(1);
+  await first.check();
+  await page.getByRole('button',{name:'Lập / Làm mới báo cáo'}).click();
+  await expect.poll(()=>inputs.at(-1)?.sellerIds).toEqual([a]);
+  await first.uncheck();await second.check();
+  await page.getByRole('button',{name:'Lập / Làm mới báo cáo'}).click();
+  await expect.poll(()=>inputs.at(-1)?.sellerIds).toEqual([b]);
+  renamed=true;
+  await page.reload();await expect(page.getByRole('rowheader',{name:'HD000001'})).toBeVisible();
+  await page.getByText('Người bán',{exact:true}).click();
+  await expect(list.getByRole('checkbox',{name:'Alpha đổi tên',exact:true})).toHaveCount(1);
+  await expect(list.getByRole('checkbox',{name:'Zeta trùng tên',exact:true})).toHaveCount(1);
+  await list.getByRole('checkbox',{name:'Alpha đổi tên',exact:true}).check();
+  await page.getByRole('button',{name:'Lập / Làm mới báo cáo'}).click();
+  await expect.poll(()=>inputs.at(-1)?.sellerIds).toEqual([a]);
+});

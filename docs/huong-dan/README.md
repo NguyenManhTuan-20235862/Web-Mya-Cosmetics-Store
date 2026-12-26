@@ -48,9 +48,10 @@ node tests/fixtures/setup-stage164-trial.mjs cleanup
 
 Fixture tự sinh bí mật dùng thử riêng. Không chia sẻ file fixture, không dùng `.env` thật, chỉ chạy cleanup khi các bước đã xong và không ai đang dùng fixture. Script ảnh chỉ nhận fixture có project/DB `mya_164security_test` đã kiểm marker, không chấp nhận URL tùy ý. Kiểm phiên thử trước khi chụp, chặn các lệnh ghi nghiệp vụ; chỉ mở màn, tạo nháp giao diện không gửi, read query và lập snapshot báo cáo. Nếu đã có fixture 164 riêng đang chạy, có thể truyền thư mục tuyệt đối đã xác minh. Ảnh lưu ở `docs/huong-dan/anh/`. Muốn chụp lại riêng một vài màn, thêm tham số `--only=07-them-hang,18-web-ngung-nhan-don` (chỉ nhận tên ảnh trong danh mục). Các ảnh lỗi minh họa vị trí xử lý, không giả lập lỗi thực.
 
-## Kịch bản dùng thử chặng 165
+## Kịch bản dùng thử chặng 171
 
-- [12 việc dùng thử và ghi góp ý](kich-ban-dung-thu.md)
+- [15 việc dùng thử và ghi góp ý](kich-ban-dung-thu.md)
+- [Phiếu góp ý một trang in A4](phieu-gop-y-dung-thu.html) (mở HTML trong trình duyệt và in; không chứa mật khẩu).
 
 ## Kịch bản người mới (DOC-04)
 

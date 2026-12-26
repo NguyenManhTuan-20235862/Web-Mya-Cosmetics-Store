@@ -9,6 +9,7 @@ const staff = {enabledModules:['goods','stocktake'], id: randomUUID(), role: 'ST
 async function setup(page: Page) {
   const account = structuredClone(staff);
   await page.route('**/api/v1/session', route => route.fulfill({ json: { ...owner, permissions: [] } }));
+  await page.route('**/api/v1/user-list-columns', route => route.fulfill({json:{columns:['displayName','username','phone','role','status']}}));
   await page.route('**/api/v1/users?*', route => route.fulfill({
     json: { items: [owner, account], page: 1, pageSize: 20, total: 2, hasMore: false },
   }));

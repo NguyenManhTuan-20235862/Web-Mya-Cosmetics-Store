@@ -53,6 +53,7 @@ export interface Schema {
     create_request_input: Generated<string | null> };
   employee_codes: {code:string;employee_id:string};
   employee_status_requests: {request_id:string;employee_id:string;actor_id:string;target_active:boolean;expected_version:number;applied_version:number};
+  user_list_column_preferences: { user_id: string; visible_columns: string[] };
   employee_list_columns: { user_id: string; columns: string[] };
   sessions: { token_hash: string; user_id: string; expires_at: Date };
   oidc_flows: { state_hash: string; verifier: string; nonce: string; expires_at: Date };
@@ -145,7 +146,7 @@ export interface Schema {
   purchase_return_list_column_preferences: { user_id: string; visible_columns: string[] };
   purchase_return_favorites: { user_id: string; return_id: string };
   product_favorites: { user_id: string; product_id: string };
-  audit_logs: { id: Generated<string>; actor_id: string|null;actor_name:Generated<string|null>; action: string; entity_id: string; details: Json; created_at: Timestamp };
+  audit_logs: { id: Generated<string>; actor_id: string|null;actor_name:Generated<string|null>; ip_address:Generated<string|null>; action: string; entity_id: string; details: Json; created_at: Timestamp };
 }
 export type Role = 'ADMIN' | 'STAFF';
 export const makeDb = (connectionString: string) =>

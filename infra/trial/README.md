@@ -1,11 +1,14 @@
-# Local sample-only HTTPS trial (160.2)
+# Bản dùng thử HTTPS với dữ liệu mẫu (160.2 / 171.4)
 
-This is a **disposable local demo**, not staging, production, DATA-02 or actual shop records. Use a separate checkout with 160.1 enabledModules + TRIAL_MODE session/banner available. Requirements: Docker Engine/Compose, available loopback port 53160, pinned build dependencies/images, unique independent generated secrets. No default .env, existing volumes, real customer or staff identities. Do not publish API, DB or Keycloak ports.
+This is a **disposable local demo**, not staging, production, DATA-02 or actual shop records. Use a separate checkout with 160.1 enabledModules + TRIAL_MODE session/banner available. Requirements: Docker Engine/Compose, available loopback port 53160, pinned build dependencies/images, unique independent generated secrets. No default .env, existing volumes, real customer or staff identities. Do not publish API, DB or Keycloak ports. Before starting, read [Trước khi đưa cho khách](before-customer.md). Keep the protected env file outside **the repository and Docker build context**. Start with a clean checkout of the approved version, not an existing dev project.
 
 1. Copy trial.env.example outside Git. Fill every value using independent random secrets; Admin and both Staff passwords each ≥15 chars, distinct from bootstrap password. Generate three distinct UUID subjects (PowerShell `[guid]::NewGuid()`, POSIX `uuidgen` or another local UUIDv4 generator); no real names/passwords. Default DNS names mya-trial.localhost and mya-identity.localhost resolve to loopback in modern browsers; for real domains see "Đổi sang tên miền thật" below. Keep secrets outside output/chat. Use one explicit compose prefix for every command:
    ```powershell
    $f='<protected trial env file>'
    $dc=@('compose','--project-name','mya-store-trial','--env-file',$f,'-f','infra/trial/compose.yaml')
+   # Preflight: both lists must be empty on a clean installation.
+   docker ps -a --filter 'label=com.docker.compose.project=mya-store-trial' --format '{{.Names}}'
+   docker volume ls --filter 'label=com.docker.compose.project=mya-store-trial' --format '{{.Name}}'
    docker @dc config --quiet
    docker @dc build api worker web
    docker @dc up -d postgres keycloak storage proxy
@@ -13,6 +16,9 @@ This is a **disposable local demo**, not staging, production, DATA-02 or actual 
    docker @dc exec -T proxy sh -c 'cp /data/caddy/pki/authorities/local/root.crt /ca/root.crt && chmod 644 /ca/root.crt'
    docker @dc --profile setup run --rm migrate
    docker @dc --profile setup run --rm storage-provision
+   # Keycloak running != master realm ready. Wait for HTTP 200 before provision.
+   # Repeat this read-only check until exit code 0; if it never succeeds, stop and diagnose.
+   docker @dc exec -T keycloak bash -ec 'exec 3<>/dev/tcp/127.0.0.1/8080; printf "GET /realms/master/.well-known/openid-configuration HTTP/1.0\r\n\r\n" >&3; IFS= read -r -t 3 response <&3; [[ "$response" == *" 200 "* ]]'
    docker @dc --profile setup run --rm provision
    docker @dc --profile setup run --rm seed
    docker @dc up -d api worker web
@@ -23,6 +29,9 @@ This is a **disposable local demo**, not staging, production, DATA-02 or actual 
    set -e
    f='<protected trial env file>'
    dc() { docker compose --project-name mya-store-trial --env-file "$f" -f infra/trial/compose.yaml "$@"; }
+   # Both lists must be empty first; do not overlay an existing deployment.
+   docker ps -a --filter 'label=com.docker.compose.project=mya-store-trial' --format '{{.Names}}'
+   docker volume ls --filter 'label=com.docker.compose.project=mya-store-trial' --format '{{.Name}}'
    dc config --quiet
    dc build api worker web
    dc up -d postgres keycloak storage proxy
@@ -30,6 +39,13 @@ This is a **disposable local demo**, not staging, production, DATA-02 or actual 
    dc exec -T proxy sh -c 'cp /data/caddy/pki/authorities/local/root.crt /ca/root.crt && chmod 644 /ca/root.crt'
    dc --profile setup run --rm migrate
    dc --profile setup run --rm storage-provision
+   # Wait for the local master realm (up to 180 checks) (not exposed by proxy).
+   ready=0
+   for i in $(seq 1 180); do
+     if dc exec -T keycloak bash -ec 'exec 3<>/dev/tcp/127.0.0.1/8080; printf "GET /realms/master/.well-known/openid-configuration HTTP/1.0\r\n\r\n" >&3; IFS= read -r -t 3 response <&3; [[ "$response" == *" 200 "* ]]'; then ready=1; break; fi
+     sleep 1
+   done
+   test "$ready" = 1
    dc --profile setup run --rm provision
    dc --profile setup run --rm seed
    dc up -d api worker web
@@ -37,6 +53,8 @@ This is a **disposable local demo**, not staging, production, DATA-02 or actual 
 
    Storage-provision refuses existing bucket, IAM user or policy, creates a private bucket and scoped object-only principal, and checks app put/get/delete. Supply distinct storage administrator and app credentials; never use an administrator credential for the app. Realm provision refuses an existing realm; seed refuses any existing business data and creates an irreversible SEEDING marker before writes, then READY only after the sample workflow succeeds. If partial failure, inspect synthetic project only; never rerun seed over it. No demo passwords in Git.
 2. Caddy issues a private local CA (not public PKI). Inspect/export *only* root certificate from proxy volume, trust it in a dedicated trial browser profile/OS test trust store with user approval; remove trust after trial. Never export private key or disable verification globally. API/worker mount only the exported public CA volume; the proxy private CA key remains in its own TLS volume. Visit https://mya-trial.localhost:53160, log in as trial-admin, trial-staff and trial-delivery using generated sample secrets. Check banner, role access, direct deep links, health, stock/POS/delivery/COD/return/cashbook/reports. Sample data includes 40 SKU, ten synthetic customers, three suppliers, receipts/returns, inventory, bookings/POS and shipment states. Origin remains off; no real notifications, web orders or payments.
+   Follow [15 việc dùng thử](../../docs/huong-dan/kich-ban-dung-thu.md) and the printed feedback sheet. Do not sign off on production or a real printer from this synthetic run.
+
 3. Stop without losing sample data: `docker @dc stop` (PowerShell) or `dc stop` (POSIX shell). To reset **only this named disposable trial**, use PowerShell:
    ```powershell
    $env:TRIAL_MODE='1'
@@ -66,7 +84,7 @@ Chỉ sửa tệp env, không sửa Compose hay Caddyfile. Mở ra ngoài cần 
    TRIAL_TLS=<email nhận thông báo chứng chỉ>
    ```
 3. Đặt các giá trị này **trước** lần dựng đầu. Realm lưu sẵn địa chỉ web, nên đổi tên miền sau đó phải reset rồi dựng lại.
-4. Với chứng chỉ công khai, bỏ qua bước chép `root.crt` và bước tin cậy CA. Node chỉ cảnh báo thiếu tệp CA, vẫn dùng CA hệ thống.
+4. Với chứng chỉ công khai, bỏ qua bước chép `root.crt` và bước tin cậy CA. Node chỉ cảnh báo thiếu tệp CA, vẫn dùng CA hệ thống. Đã kiểm cấu hình Compose với tên miền giả, chỉ một cổng 443 và issuer/host khớp env; DNS thật, cấp/gia hạn chứng chỉ công khai và kết nối từ Internet: **Chưa kiểm chứng**, không xem là staging.
 
 Proxy trả 404 cho trang quản trị Keycloak ở mọi cấu hình.
 

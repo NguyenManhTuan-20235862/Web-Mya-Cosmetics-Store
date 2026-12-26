@@ -20,3 +20,8 @@ it('chỉ gắn mã khi trùng tên', () => {
   expect(distinctLabels([{ id: 'aaaa1111', label: 'An' }, { id: 'bbbb2222', label: 'An' }, { id: 'cccc3333', label: 'Bình' }]))
     .toEqual([{ id: 'aaaa1111', label: 'An (aaaa)' }, { id: 'bbbb2222', label: 'An (bbbb)' }, { id: 'cccc3333', label: 'Bình' }]);
 });
+
+it('171.8 extends only the colliding seller ID prefix, without renaming unique labels', () => {
+  expect(distinctLabels([{id:'aaaa1111',label:'An'},{id:'aaaa2222',label:'An'},{id:'bbbb3333',label:'An'},{id:'cccc4444',label:'Bình'}]))
+    .toEqual([{id:'aaaa1111',label:'An (aaaa1)'},{id:'aaaa2222',label:'An (aaaa2)'},{id:'bbbb3333',label:'An (bbbb)'},{id:'cccc4444',label:'Bình'}]);
+});
