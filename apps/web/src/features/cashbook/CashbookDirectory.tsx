@@ -80,7 +80,7 @@ export function CashbookDirectory() {
   }});
   function change<Key extends keyof typeof filters>(key: Key,value: (typeof filters)[Key]) {
     if(key==='accountId')setAwaitCashDefault(false);
-    setQuery({...query,[key]:value});setPage(1);select(undefined);
+    setQuery(current=>({...current,[key]:value}));setPage(1);select(undefined);
   }
   const panel=useId();
   const [open,setOpen]=useState(()=>window.matchMedia('(width >= 75rem)').matches);
