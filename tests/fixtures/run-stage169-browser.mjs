@@ -6,18 +6,28 @@ import {resolve,basename,dirname} from 'node:path';
 import {parseEnv} from 'node:util';
 import {chromium,expect} from '@playwright/test';
 
-const fixture=realpathSync(resolve('node_modules/.164security-fixture'));
-assert.equal(basename(fixture),'.164security-fixture');
-assert.equal(basename(dirname(fixture)),'node_modules');
-const envFile=resolve(fixture,'trial.env'),override=resolve(fixture,'override.json');
-const env=parseEnv(readFileSync(envFile,'utf8')),project=readFileSync(resolve(fixture,'project'),'utf8').trim();
+// Verification of the README-built, named sample project (no alternate setup script).
+// The caller provides only the protected env file; all identity and DB guards remain.
+const readmeEnvIndex=process.argv.indexOf('--readme-env');
+const readme=readmeEnvIndex!==-1;
+const fixture=readme?null:realpathSync(resolve('node_modules/.164security-fixture'));
+if(fixture){assert.equal(basename(fixture),'.164security-fixture');assert.equal(basename(dirname(fixture)),'node_modules');}
+const envFile=readme?realpathSync(resolve(process.argv[readmeEnvIndex+1])):resolve(fixture,'trial.env');
+const env=parseEnv(readFileSync(envFile,'utf8')),project=readme?'mya-store-trial':readFileSync(resolve(fixture,'project'),'utf8').trim();
 const store=new URL(env.TRIAL_STORE_ORIGIN),identity=new URL(env.TRIAL_IDENTITY_ORIGIN);
-assert.match(project,/^mya164security[a-f0-9]{8}$/u);
-assert.equal(env.TRIAL_DB_NAME,'mya_164security_test');
-assert.equal(store.origin,'https://mya-trial-164.localhost:53163');
-assert.equal(identity.origin,'https://mya-identity-164.localhost:53163');
+if(readme){
+ assert.equal(env.TRIAL_DB_NAME,'mya_store_trial');
+ assert.equal(store.origin,'https://mya-trial.localhost:53160');
+ assert.equal(identity.origin,'https://mya-identity.localhost:53160');
+ assert.equal(env.TRIAL_TLS,'internal');
+}else{
+ assert.match(project,/^mya164security[a-f0-9]{8}$/u);
+ assert.equal(env.TRIAL_DB_NAME,'mya_164security_test');
+ assert.equal(store.origin,'https://mya-trial-164.localhost:53163');
+ assert.equal(identity.origin,'https://mya-identity-164.localhost:53163');
+}
 assert.equal(env.TRIAL_HTTPS_BIND,'127.0.0.1');
-const compose=['compose','--project-name',project,'--env-file',envFile,'-f','infra/trial/compose.yaml','-f',override];
+const compose=['compose','--project-name',project,'--env-file',envFile,'-f','infra/trial/compose.yaml',...(readme?[]:['-f',resolve(fixture,'override.json')])];
 function docker(args){
  const r=spawnSync('docker',args,{encoding:'utf8',windowsHide:true,stdio:['ignore','pipe','pipe'],timeout:60000});
  if(r.status!==0)throw Error('Isolated trial read failed');
@@ -105,6 +115,19 @@ const dashboard=async p=>{
  const [r]=await Promise.all([p.waitForResponse(r=>r.url().endsWith('/api/v1/dashboard/sales')&&r.request().method()==='GET',{timeout:60000}),open(p,'/')]);
  assert.equal(r.status(),200);await expect(p.getByText('Doanh thu thực thu',{exact:true})).toBeVisible();return r.json();
 };
+if(process.argv.includes('--login-only')){
+ assert.ok(readme,'Login-only mode is for the README rebuild');
+ try{
+  for(const role of ['admin','staff','delivery']){
+   const p=await login(role);
+   console.log('REBUILD_LOGIN '+role+' PASS');
+   await p.context().close();
+  }
+  assert.deepEqual(proof(),start);
+  writeFileSync(resultFile,JSON.stringify({roles:['admin','staff','delivery'],start,end:proof(),status:'Đạt'},null,2));
+ }finally{await browser.close();}
+ process.exit(0);
+}
 let staff,admin,delivery,hd,shipment,returned,booking,receiptId,reportBefore,dashboardBefore;
 try{
  staff=await login('staff');admin=await login('admin');delivery=await login('delivery');
