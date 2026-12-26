@@ -48,7 +48,7 @@ test('Cashbook only manually entered supplier refund is voidable, bank uses the 
  });
  await page.getByRole('link',{name:'Thiết lập Sổ quỹ'}).click();await page.getByRole('button',{name:'+ Thêm tài khoản'}).click();await page.getByLabel('Tên quỹ').fill('Quỹ mới');
  const bank=page.getByRole('combobox',{name:'Ngân hàng',exact:true});
- await expect(bank.locator('option')).toHaveText(['Chọn ngân hàng','ACB','VCB']);
+ await expect(bank.locator('option')).toHaveText(['Chọn ngân hàng','ACB – Á Châu','VCB – Vietcombank (Ngoại thương)']);
  await bank.selectOption('VCB');await expect(bank).toHaveValue('VCB');
  await page.getByLabel('Số tài khoản').fill('0001234');await page.getByLabel('Chủ tài khoản').fill('Nội bộ');
  await page.getByRole('button',{name:'Lưu quỹ'}).click();await expect(page.getByRole('status').filter({hasText:'Đã lưu thiết lập quỹ'})).toBeVisible();

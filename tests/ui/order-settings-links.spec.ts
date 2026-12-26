@@ -21,9 +21,9 @@ test('bank settings select only codes supplied by supported catalogue and displa
  await page.goto('/settings/cashbook');
  await page.getByRole('button',{name:'+ Thêm tài khoản'}).click();
  const select=page.getByRole('combobox',{name:'Ngân hàng',exact:true});
- await expect(select.locator('option')).toHaveText(['Chọn ngân hàng','ACB','VCB']);
+ await expect(select.locator('option')).toHaveText(['Chọn ngân hàng','ACB – Á Châu','VCB – Vietcombank (Ngoại thương)']);
  await page.getByRole('button',{name:'Bỏ qua',exact:true}).click();
  await page.getByRole('button',{name:'Chỉnh sửa Legacy'}).click();
  await expect(select).toHaveValue('OLD');
- await expect(select.locator('option')).toHaveText(['Chọn ngân hàng','OLD (mã cũ, không hỗ trợ VietQR)','ACB','VCB']);
+ await expect(select.locator('option')).toHaveText(['Chọn ngân hàng','OLD (mã cũ, không hỗ trợ VietQR)','ACB – Á Châu','VCB – Vietcombank (Ngoại thương)']);
 });

@@ -22,8 +22,14 @@ for(const width of [390,768,1440]) test(`171.6 FE-33 searchable bank and explici
   await edit.click();
   const editor=page.getByRole('dialog',{name:'Sửa quỹ'});
   const bank=editor.getByRole('combobox',{name:'Ngân hàng',exact:true});
-  await editor.getByRole('searchbox',{name:'Tìm ngân hàng'}).fill('vc');
-  await expect(bank.locator('option')).toHaveText(['Chọn ngân hàng','ACB','VCB']);
+  const search=editor.getByRole('searchbox',{name:'Tìm ngân hàng'});
+  for(const text of ['vc','Vietcombank','ngoai thuong']){
+    await search.fill(text);
+    await expect(bank.locator('option')).toHaveText(['Chọn ngân hàng','ACB – Á Châu','VCB – Vietcombank (Ngoại thương)']);
+    await expect(editor.getByText('Không tìm thấy ngân hàng phù hợp.')).toHaveCount(0);
+  }
+  await search.press('Enter');
+  await expect(editor).toBeVisible();await expect(editor.getByRole('button',{name:'Lưu quỹ'})).toBeEnabled();
   await expect(bank).toHaveValue('ACB');
   await editor.getByRole('searchbox',{name:'Tìm ngân hàng'}).fill('missing');
   await expect(editor.getByText('Không tìm thấy ngân hàng phù hợp.')).toBeVisible();

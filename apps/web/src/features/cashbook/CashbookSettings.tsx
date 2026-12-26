@@ -6,6 +6,7 @@ import { api, type components } from '@mya/api-client';
 import { SettingsSidebar } from '../attributes/SettingsSidebar.js';
 import '../attributes/goods-settings.css';
 import './cashbook-settings.css';
+import { bankLabel, bankMatches } from './bank-names.js';
 import { useCashbookRequest } from './cashbook-request.js';
 
 export const cashbookSettingsPath = '/settings/cashbook';
@@ -67,7 +68,7 @@ export function CashbookSettings() {
     if (!remove && target?.active && !form.active) {setConfirmInactive(true);return;}
     mutate.mutate(remove);
   }
-  const banks=settings.data?.banks.filter(bank=>bank===form.bankCode||bank.toLocaleLowerCase('vi').includes(bankSearch.trim().toLocaleLowerCase('vi')))??[];
+  const banks=settings.data?.banks.filter(bank=>bank===form.bankCode||bankMatches(bank,bankSearch))??[];
   return <div className="goods-settings-layout">
     <SettingsSidebar label="Thiết lập" /><article>
       <header className="page-heading"><p>Thiết lập / Sổ quỹ</p><h1>Thiết lập Sổ quỹ</h1>
@@ -108,13 +109,14 @@ export function CashbookSettings() {
             <option value="">Chọn kho</option>
             {settings.data?.warehouses.map(w=><option key={w.id} value={w.id}>{w.name}</option>)}
           </select></label> : <>
-          <label className="field">Tìm ngân hàng <input type="search" placeholder="Nhập mã ngân hàng" value={bankSearch} onChange={e=>setBankSearch(e.target.value)}/></label>
+          <label className="field">Tìm ngân hàng <input type="search" placeholder="Nhập tên hoặc mã ngân hàng" value={bankSearch} onChange={e=>setBankSearch(e.target.value)}
+            onKeyDown={e=>{if(e.key==='Enter')e.preventDefault();}}/></label>
           <label className="field">Ngân hàng <select required value={form.bankCode} onChange={e=>setForm({...form,bankCode:e.target.value})}>
           <option value="">Chọn ngân hàng</option>
           {target?.bankCode&&!settings.data?.banks.includes(target.bankCode)&&<option value={target.bankCode}>{target.bankCode} (mã cũ, không hỗ trợ VietQR)</option>}
-          {banks.map(b=><option key={b} value={b}>{b}</option>)}
+          {banks.map(b=><option key={b} value={b}>{bankLabel(b)}</option>)}
           </select></label>
-          {bankSearch.trim()&&!banks.some(bank=>bank.toLocaleLowerCase('vi').includes(bankSearch.trim().toLocaleLowerCase('vi')))&&<p role="status" className="work-hint work-wide">Không tìm thấy ngân hàng phù hợp.</p>}
+          {bankSearch.trim()&&!banks.some(bank=>bankMatches(bank,bankSearch))&&<p role="status" className="work-hint work-wide">Không tìm thấy ngân hàng phù hợp.</p>}
           <label className="field">Số tài khoản <input inputMode="numeric" pattern="[0-9]{4,34}" required value={form.bankNumber}
             onChange={e=>setForm({...form,bankNumber:e.target.value})}/></label>
           <label className="field">Chủ tài khoản <input required maxLength={120} value={form.holder} onChange={e=>setForm({...form,holder:e.target.value})}/></label>
