@@ -60,3 +60,11 @@ Việc sau chặng này thuộc chủ dự án: review PR, chốt xử lý 1 AC 
 - Không đổi OpenAPI hoặc migration. Thử full UI thuộc CI chung trên head mới; chưa lại chạy full 512 ca UI cục bộ ở 171.8 (ca liên quan đã chạy đầy đủ bên trên). CI head trước 46ff846 7/7 xanh; CI head bổ sung cần kiểm riêng.
 
 Chưa kiểm chứng UAT người dùng thật, dữ liệu thật, máy in vật lý, production. Không merge.
+
+## Sửa sau review PR #100
+
+- CI head `dd897a1` đỏ 1/512 ca giao diện (`stage-170-customer-filters.spec.ts`): test bấm nút Bộ lọc trước khi phiên tải xong nên đóng mất bảng đang mở. Test nay chờ nút rồi đọc `aria-expanded`; giữ phiên chậm 400 ms để ca luôn chạy đúng tình huống đó. Không đổi mã màn Khách hàng.
+- FE-33: Enter trong ô "Tìm ngân hàng" không còn lưu quỹ; danh sách hiện và tìm được theo mã lẫn tên, không phân biệt dấu (Vietcombank → VCB). Mã gửi lên API không đổi.
+- Bộ lọc khách của báo cáo và phần bộ lọc trong file xuất dùng tên khách hiện tại theo ID; tên trên hóa đơn cũ giữ nguyên, phạm vi quyền không đổi. Test: "171.8 report customer label uses the current name after a rename and keeps the old invoice snapshot".
+- Ghi IP: review gửi 20 yêu cầu đồng thời qua cổng mạng thật, thân chia hai đoạn, IP ghi đúng 20/20 (kiểm một lần, không lưu thành test).
+- Đã chạy trên máy: lint, typecheck server và web, unit 173/173, 6 file integration liên quan 15/15, 13/13 ca giao diện liên quan. Chưa chạy lại toàn bộ UI, integration và e2e trên máy; phần đó do CI.
