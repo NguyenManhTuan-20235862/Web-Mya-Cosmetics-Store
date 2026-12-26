@@ -18,17 +18,18 @@ type Overview=paths['/api/v1/delivery/overview']['get']['responses'][200]['conte
 const received=(value:string|null|undefined)=>value==null?'Chưa có dữ liệu':formatVnd(value);
 export function DeliveryOverview() {
   const [params,setParams]=useSearchParams();
-  const [initial]=useState(()=>deliveryPeriod('LAST_7'));
   const selected=params.get('period') as DeliveryPeriod|null;
   const period=selected&&Object.hasOwn(periods,selected)?selected:params.has('from')||params.has('to')?'CUSTOM':'LAST_7';
-  const from=params.get('from')??initial.from,to=params.get('to')??initial.to;
+  // Kỳ nhanh luôn tính lại theo hôm nay: link lưu từ hôm trước không được hiện số ngày cũ dưới tên "Hôm nay".
+  const preset=deliveryPeriod(period==='CUSTOM'?'LAST_7':period);
+  const from=period==='CUSTOM'?params.get('from')??preset.from:preset.from,to=period==='CUSTOM'?params.get('to')??preset.to:preset.to;
   const [last,setLast]=useState<Overview>();
   // Keep the period on the overview history entry when drilling into a shipment and returning.
-  function change(value:DeliveryPeriod,dates:{from:string;to:string}){
-    setParams(new URLSearchParams({period:value,...dates}),{replace:true});
+  function choose(value:DeliveryPeriod){
+    if(value==='CUSTOM')custom({from,to});
+    else setParams(new URLSearchParams({period:value}),{replace:true});
   }
-  function choose(value:DeliveryPeriod){change(value,value==='CUSTOM'?{from,to}:deliveryPeriod(value));}
-  function custom(value:{from:string;to:string}){change('CUSTOM',value);}
+  function custom(dates:{from:string;to:string}){setParams(new URLSearchParams({period:'CUSTOM',...dates}),{replace:true});}
   const q=useQuery({queryKey:['delivery-overview',from,to],queryFn:async({signal})=>{
     const r=await api.GET('/api/v1/delivery/overview',{signal,params:{query:{...(from&&{from}),...(to&&{to})}}});
     if(!r.data)throw new Error(r.error?.detail??'Không tải được thống kê.');

@@ -41,6 +41,11 @@ for(const width of [390,768,1440])test('170.1 period, stale data, backlog link; 
     await expect.poll(()=>periods.at(-1)?.get('from')).toBe(from);
     expect(periods.at(-1)?.get('to')).toBe(to);
   }
+  // Link kỳ nhanh lưu từ hôm trước phải tính lại theo hôm nay, không dùng ngày cũ trong link.
+  await page.goto('/orders/delivery?period=TODAY&from=2026-01-01&to=2026-01-01');
+  await expect(period).toHaveValue('TODAY');
+  await expect(page.getByLabel('Từ ngày')).toHaveValue('2026-12-04');
+  await expect.poll(()=>periods.at(-1)?.get('from')).toBe('2026-12-04');
   await period.selectOption('CUSTOM');
   await page.getByLabel('Từ ngày').fill('2026-12-02');
   await expect.poll(()=>periods.at(-1)?.get('from')).toBe('2026-12-02');
