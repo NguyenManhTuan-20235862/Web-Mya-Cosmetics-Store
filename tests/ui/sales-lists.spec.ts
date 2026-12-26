@@ -225,7 +225,7 @@ test('POS: lọc nhóm, chuyển trang, thấy lượng khách đặt và gửi 
 test('Báo cáo: mở lên có số liệu ngay, đổi mục và kỳ thì tự lập lại', async ({ page }) => {
   await open(page, { 'reports/filter-options': { truncated: false, customers: [], sellers: [{ id: id(81), label: 'Lan' }, { id: id(82), label: 'Mai' }], creators: [], categories: [] } });
   const inputs: { report: string; from: string; to: string }[] = [];
-  const snapshot = (filters: object) => ({ id: id(70), filters, asOf: at, expiresAt: at, coverage: 'POSTED_TEST', page: 1, pageSize: 20, count: 1, matched: 1, totalVnd: '30000',
+  const snapshot = (filters: object) => ({ id: id(70), filters, asOf: at, expiresAt: at, coverage: 'POSTED_TEST', storeName: 'Mya Cosmetics', page: 1, pageSize: 20, count: 1, matched: 1, totalVnd: '30000',
     projection: { money: true, notes: [], columns: [] }, rows: [{ id: 'r', code: 'HD000001', label: 'Khách lẻ', at, amountVnd: '30000' }], series: [], top10: [] });
   await page.route('**/api/v1/reports/snapshots', route => {
     inputs.push(route.request().postDataJSON());
@@ -285,7 +285,7 @@ test('171.8 AC-EMP-34: report seller filter distinguishes duplicate names sharin
   await page.route('**/api/v1/reports/filter-options',route=>route.fulfill({json:{truncated:false,customers:[],
     sellers:[{id:a,label:renamed?'Alpha đổi tên':'Zeta trùng tên'},{id:b,label:'Zeta trùng tên'}],creators:[],categories:[]}}));
   const inputs:{report:string;sellerIds?:string[]}[]=[];
-  const snapshot=(filters:object)=>({id:id(71),filters,asOf:at,expiresAt:at,coverage:'POSTED_TEST',page:1,pageSize:20,count:1,matched:1,totalVnd:'10000',
+  const snapshot=(filters:object)=>({id:id(71),filters,asOf:at,expiresAt:at,coverage:'POSTED_TEST',storeName:'Mya Cosmetics',page:1,pageSize:20,count:1,matched:1,totalVnd:'10000',
     projection:{money:true,notes:[],columns:[]},rows:[{id:'r',code:'HD000001',label:'Khách lẻ',at,amountVnd:'10000'}],series:[],top10:[]});
   await page.route('**/api/v1/reports/snapshots',route=>{
     inputs.push(route.request().postDataJSON());

@@ -53,3 +53,17 @@ it('exports filter names and grouped goods in revenue order, never raw identifie
   const csv=(await renderReportOutput(goods,{format:'csv',orientation:'portrait'})).body.toString();
   expect(csv.indexOf('NHIEU')).toBeLessThan(csv.indexOf('"IT"'));expect(csv).toContain('Nhóm hàng');
 });
+
+it('172.2 AC-REPORT-009: escapes snapshot store name in the PDF HTML and literal spreadsheet cells',async()=>{
+  const name='= Mỹ phẩm & <Thử> "Đẹp"';
+  const s=new ReportSnapshots().create({id:'a',role:'ADMIN'},{report:'DAILY_SALES',from:'2026-12-21',to:'2026-12-21'},[],
+    new Date('2026-12-22T00:00:00Z'),{money:true,columns:[],notes:[]},{},name);
+  const html=reportHtml(s);
+  expect(html).toContain('<h1>= Mỹ phẩm &amp; &lt;Thử&gt; &quot;Đẹp&quot; · Cuối ngày · Bán hàng</h1>');
+  expect(html).not.toContain('<Thử>');
+  const csv=(await renderReportOutput(s,{format:'csv',orientation:'portrait'})).body.toString();
+  expect(csv).toContain('"Cửa hàng","\'= Mỹ phẩm & <Thử> ""Đẹp"""');
+  const xlsx=zipEntry((await renderReportOutput(s,{format:'xlsx',orientation:'portrait'})).body,'xl/worksheets/sheet1.xml');
+  expect(xlsx).toContain("'= Mỹ phẩm &amp; &lt;Thử&gt; &quot;Đẹp&quot;");
+  expect(xlsx).not.toContain('<f>');
+});

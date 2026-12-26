@@ -21,6 +21,16 @@ const amountLabel=(data:Page)=>data.projection?.amountLabel??(data.filters.repor
 const dayLabel=(date:string)=>date.split('-').reverse().join('/');
 const keyFor=(accountId:string,id:string|undefined,page:number,find:string)=>['reports',accountId,id,page,find];
 
+function rangeError(from:string,to:string,fromTime:string,untilTime:string,badTime:boolean){
+  const validDate=(value:string)=>/^\d{4}-\d{2}-\d{2}$/u.test(value)&&value>='2000-01-01'&&value<='2099-12-31'&&
+    Number.isFinite(Date.parse(value+'T00:00:00Z'))&&new Date(value+'T00:00:00Z').toISOString().slice(0,10)===value;
+  if(!validDate(from)||!validDate(to)||from>to||Date.parse(to)-Date.parse(from)>=31*86_400_000)
+    return {field:'date',message:'Chọn khoảng không quá 31 ngày, ngày đầu không sau ngày cuối.'} as const;
+  const minute=/^(?:[01]\d|2[0-3]):[0-5]\d$/u;
+  if(badTime||((fromTime||untilTime)&&(from!==to||!minute.test(fromTime)||(!minute.test(untilTime)&&untilTime!=='24:00')||fromTime>=untilTime)))
+    return {field:'time',message:'Lọc giờ chỉ hỗ trợ một ngày, nhập đủ giờ hợp lệ và giờ kết thúc phải sau giờ bắt đầu.'} as const;
+}
+
 function ReportChart({data,top=false}:{data:Page;top?:boolean}) {
   const [focus,setFocus]=useState<string>();
   const points=top?(data.top10??[]).map(x=>({day:x.id,label:x.label,amountVnd:x.amountVnd})):data.series.map(x=>({...x,label:dayLabel(x.day)}));
@@ -89,6 +99,9 @@ export function ReportViewer({accountId,daily=false,canExport=true,canPrint=true
   const [to,setTo]=useState(()=>periodRange('today').to);
   const [fromTime,setFromTime]=useState('');
   const [untilTime,setUntilTime]=useState('');
+  const startTimeInput=useRef<HTMLInputElement>(null);
+  const [validationError,setValidationError]=useState<ReturnType<typeof rangeError>>();
+  const validationErrorId=useId();
   const [findInput,setFindInput]=useState('');
   const [find,setFind]=useState('');
   const [page,setPage]=useState(1);
@@ -107,8 +120,11 @@ export function ReportViewer({accountId,daily=false,canExport=true,canPrint=true
     cache.setQueryData(keyFor(accountId,value.id,1,''),value);
   }});
   function build(next:{report?:Filters['report'];from?:string;to?:string}={}){
-    const report=next.report??mode,scope=scopeOf(report);
-    run.mutate({report:daily?report:'ENGINE_SAMPLE',from:next.from??from,to:next.to??to,...(daily&&['DAILY_GOODS','GOODS_SALES'].includes(report)&&sku.trim()?{sku:sku.trim()}:{}),
+    const report=next.report??mode,scope=scopeOf(report),start=next.from??from,end=next.to??to;
+    const invalid=rangeError(start,end,fromTime,untilTime,startTimeInput.current?.validity.badInput??false);
+    setValidationError(invalid);
+    if(invalid)return;
+    run.mutate({report:daily?report:'ENGINE_SAMPLE',from:start,to:end,...(daily&&['DAILY_GOODS','GOODS_SALES'].includes(report)&&sku.trim()?{sku:sku.trim()}:{}),
       ...(scope.sales&&canCustomers&&customerId?{customerId}:{}),...(scope.sales&&sellerIds.length?{sellerIds}:{}),...(scope.people&&creatorIds.length?{creatorIds}:{}),
       ...(scope.sales&&saleMethod?{saleMethod}:{}),...(scope.payment&&paymentMethod?{paymentMethod}:{}),...(report==='GOODS_SALES'?{groupBy,...(categoryIds.length?{categoryIds}:{})}:{}),...(fromTime?{fromTime}:{}),...(untilTime?{untilTime}:{})});
   }
@@ -163,7 +179,7 @@ export function ReportViewer({accountId,daily=false,canExport=true,canPrint=true
     </header>
     <div className="work-body">
       <aside className="work-filter" id={panel} hidden={!open} aria-label="Kỳ báo cáo">
-        <form className="work-form" onSubmit={e=>{
+        <form className="work-form" noValidate onSubmit={e=>{
           e.preventDefault();build();
         }}>
           {daily&&section.reports.length>1&&<label className="field">Nội dung<select value={mode} disabled={run.isPending} onChange={e=>choose(e.target.value as Filters['report'])}>
@@ -172,11 +188,12 @@ export function ReportViewer({accountId,daily=false,canExport=true,canPrint=true
           {daily&&<label className="field">Kỳ<select value={period} disabled={run.isPending} onChange={e=>pickPeriod(e.target.value as ReportPeriod)}>
             {Object.entries(reportPeriods).map(([key,text])=><option key={key} value={key}>{text}</option>)}
           </select></label>}
-          <label className="field">Từ ngày<input type="date" required value={from} onChange={e=>{setFrom(e.target.value);setPeriod('custom');}} /></label>
-          <label className="field">Đến ngày<input type="date" required min={from} value={to} onChange={e=>{setTo(e.target.value);setPeriod('custom');}} /></label>
-          <label className="field">Từ giờ (không bắt buộc)<input type="time" value={fromTime} onChange={e=>setFromTime(e.target.value)} /></label>
-          <label className="field">Đến trước giờ<input inputMode="numeric" placeholder="24:00" value={untilTime} maxLength={5}
+          <label className="field">Từ ngày<input type="date" required aria-invalid={validationError?.field==='date'} aria-describedby={validationError?.field==='date'?validationErrorId:undefined} value={from} onChange={e=>{setFrom(e.target.value);setPeriod('custom');}} /></label>
+          <label className="field">Đến ngày<input type="date" required min={from} aria-invalid={validationError?.field==='date'} aria-describedby={validationError?.field==='date'?validationErrorId:undefined} value={to} onChange={e=>{setTo(e.target.value);setPeriod('custom');}} /></label>
+          <label className="field">Từ giờ (không bắt buộc)<input ref={startTimeInput} type="time" aria-invalid={validationError?.field==='time'} aria-describedby={validationError?.field==='time'?validationErrorId:undefined} value={fromTime} onChange={e=>setFromTime(e.target.value)} /></label>
+          <label className="field">Đến trước giờ<input inputMode="numeric" placeholder="24:00" aria-invalid={validationError?.field==='time'} aria-describedby={validationError?.field==='time'?validationErrorId:undefined} value={untilTime} maxLength={5}
             onChange={e=>setUntilTime(e.target.value)} /></label>
+          {validationError&&<p id={validationErrorId} className="field-error" role="alert">{validationError.message}</p>}
           {daily&&['DAILY_GOODS','GOODS_SALES'].includes(mode)&&<label className="field">Mã SKU (không bắt buộc)<input value={sku} maxLength={100} onChange={e=>setSku(e.target.value)} /></label>}
           {daily&&options.isError&&<p role="alert">{options.error.message}</p>}
           {options.data?.truncated&&<p role="status">Danh mục lọc vượt giới hạn; một số lựa chọn không hiển thị.</p>}
@@ -197,7 +214,7 @@ export function ReportViewer({accountId,daily=false,canExport=true,canPrint=true
         {!daily&&!id&&!run.isPending&&!run.isError&&<p className="work-state">Chọn kỳ và lập báo cáo để bắt đầu.</p>}
         {data&&<>
           <div className="report-meta">
-            <h2>{daily?(data.filters.report==='DAILY_GOODS'?'Hàng hóa':data.filters.report==='DAILY_CASH'?'Thu chi':data.filters.report==='DAILY_SALES'?'Bán hàng':reportNames[data.filters.report])+' · Mya Cosmetics':'Mya Cosmetics · Kết quả mẫu'}</h2>
+            <h2>{daily?(data.filters.report==='DAILY_GOODS'?'Hàng hóa':data.filters.report==='DAILY_CASH'?'Thu chi':data.filters.report==='DAILY_SALES'?'Bán hàng':reportNames[data.filters.report])+' · '+data.storeName:data.storeName+' · Kết quả mẫu'}</h2>
             <p>Kỳ {dayLabel(data.filters.from)} – {dayLabel(data.filters.to)}
               {data.filters.fromTime?' · '+data.filters.fromTime+' đến trước '+data.filters.untilTime:''}
               {data.filters.sku?' · SKU: '+data.filters.sku:''}{' · Lập lúc '+stamp.format(new Date(data.asOf))}</p>
