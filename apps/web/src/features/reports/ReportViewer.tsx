@@ -28,6 +28,7 @@ function ReportChart({data,top=false}:{data:Page;top?:boolean}) {
     const n=BigInt(p.amountVnd??'0'),abs=n<0n?-n:n;return abs>largest?abs:largest;
   },1n);
   return <section aria-label={top?"Biểu đồ Top 10":"Biểu đồ theo ngày"}>
+    {data.filters.report==='SALES_GROSS_PROFIT'&&<p>Doanh thu thuần (VND), không phải lợi nhuận gộp.</p>}
     {top&&<p>Top 10 xếp theo số tiền giảm dần; N/A không xếp.</p>}
     {points.length===0?<p>Không có dữ liệu để vẽ.</p>:<>
       <p>Trục giữa là 0. Khoản âm nằm bên trái; N/A không có cột.</p>

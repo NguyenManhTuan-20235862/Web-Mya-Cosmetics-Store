@@ -1,15 +1,15 @@
-# 171.7 — Đối chiếu 127 tiêu chí ba báo cáo
+# 171.7 / 172 — Đối chiếu 127 tiêu chí ba báo cáo
 
 **Nền:** main `685e308` (PR #99 đã merge), kiểm local bằng dữ liệu mẫu. Không sửa công thức, quyền, query hay UI sản phẩm ở việc này. Nguồn ưu tiên [ADR 0006](../adr/0006-go-live-scope.md), [ADR 0017](../adr/0017-report-scope.md), DEC-153-002 và bằng chứng [154.5](stage-154-5-reconciliation.md). Ngày bán/ngày trả (giờ Việt Nam), hai cột đã thu/còn thu theo as-of, không thu COD giả, phí giao/phí hãng riêng. Không coi ba báo cáo đã nghiệm thu người dùng, không nghiệm thu máy in vật lý, dữ liệu lịch sử thật, production hay báo cáo ngoài scope.
 
 | Báo cáo | Tổng AC | Đạt | Chưa đạt | Hoãn |
 |---|---:|---:|---:|---:|
-| Báo cáo Cuối ngày — BE-23, FE-20 | 41 | 30 | 11 | 0 |
-| Báo cáo Bán hàng — BE-24, FE-21 | 43 | 20 | 12 | 11 |
-| Báo cáo Hàng hóa — BE-26, FE-23 | 43 | 20 | 13 | 10 |
-| **Tổng** | **127** | **70** | **36** | **21** |
+| Báo cáo Cuối ngày — BE-23, FE-20 | 41 | 30 | 10 | 1 |
+| Báo cáo Bán hàng — BE-24, FE-21 | 43 | 20 | 7 | 16 |
+| Báo cáo Hàng hóa — BE-26, FE-23 | 43 | 20 | 7 | 16 |
+| **Tổng** | **127** | **70** | **24** | **33** |
 
-**Cách đọc:** Đạt = ca tự động chứng minh phần nghiệp vụ còn hiệu lực theo ADR, không đồng nghĩa UAT. Chưa đạt = có thiếu thực tế hoặc chưa đủ bằng chứng cho từng điều kiện; không tự kết luận lỗi công thức. Hoãn = quyết định đã có ở ADR 0006/0017 (mối quan tâm hoặc cơ sở ngày bị loại). Nếu tiêu chí gốc gồm mode cả bật lẫn hoãn, ghi Hoãn và nêu phần đã hoạt động; không cộng thành Đạt. Mã chứng cứ ở mỗi dòng tra được tên test chính xác và file tại cuối trang, nhiều dòng dùng cùng một test chứ không nhân số test.
+**Cách đọc:** Đạt = ca tự động chứng minh phần nghiệp vụ còn hiệu lực theo ADR, không đồng nghĩa UAT. Chưa đạt = có thiếu thực tế hoặc chưa đủ bằng chứng cho từng điều kiện; không tự kết luận lỗi công thức. Hoãn = quyết định đã có ở ADR 0006/0017 hoặc DEC-172-001 (mối quan tâm hoặc cơ sở ngày bị loại). Nếu tiêu chí gốc gồm mode cả bật lẫn hoãn, ghi Hoãn và nêu phần đã hoạt động; không cộng thành Đạt. Mã chứng cứ ở mỗi dòng tra được tên test chính xác và file tại cuối trang, nhiều dòng dùng cùng một test chứ không nhân số test.
 
 ## Kết quả kiểm thử local
 
@@ -43,7 +43,7 @@
 | AC-REPORT-015 | Đạt | I01 | Seller inactive vẫn lọc theo snapshot, creator là ID khác; lọc sai creator ra 0. |
 | AC-REPORT-016 | Chưa đạt | I01 I08 | POS/DELIVERY tách, COD gross không tự coi CASH. Chưa có ca tạo cả Bán nhanh và Bán thường qua giao diện rồi so lọc. |
 | AC-REPORT-017 | Chưa đạt | I01 | OR seller/creator, AND khách/phương thức đúng ở API trước tổng; scopeOf/mode FE bỏ lọc ngoài phạm vi theo code, chưa ca đổi mode sau khi chọn nhiều lọc. |
-| AC-REPORT-018 | Chưa đạt | I07 I08 | Cột tiền và quyền đúng; không VAT. Tổng ở header, chưa đủ cột tùy chọn/tổng cuối theo bố cục gốc. |
+| AC-REPORT-018 | Hoãn | DEC-172-001 · I07 I08 | Giữ bố cục cột chung và tổng đầu trang; không VAT. |
 | AC-REPORT-019 | Đạt | I02 I03 | ADR 0017 ngày bán, một giá trị sale; tiền nhận và phân bổ thay đổi riêng, replay không đúp; số lượng theo chứng từ. |
 | AC-REPORT-020 | Đạt | I03 I02 | Theo ADR 0017, kỳ thu nợ cũ không phát sinh lại doanh thu, tiền vào Sổ quỹ và số đã thu tới as-of. Không dùng basis thực thu. |
 | AC-REPORT-021 | Đạt | I02 I03 | Cọc chưa phân bổ không doanh thu Dashboard; chuyển chứng từ ghi sale một lần, phần cọc không thu lại; cancellation hoàn phân bổ. |
@@ -74,27 +74,27 @@
 
 | Mã | Kết quả | Test / quyết định | Điều đã chứng minh hoặc phần thiếu |
 |---|---|---|---|
-| AC-RSALES-001 | Chưa đạt | E02 U02 | Sidebar thu/mở; 3 báo cáo, không kênh, nhưng mặc định Bảng/Hôm nay, không Chart/Tuần này. |
+| AC-RSALES-001 | Hoãn | DEC-172-001 · E02 U02 | Giữ Bảng/Hôm nay; xem lại sau dùng thử. |
 | AC-RSALES-002 | Đạt | I06 E05 | priceListId ngoài hợp đồng 422; FE không có lọc bảng giá. |
 | AC-RSALES-003 | Hoãn | ADR 0017 · E02 I06 | Chỉ ba mode Thời gian/Lợi nhuận gộp/Trả hàng đã hoạt động; hai mode Giảm giá HĐ/Nhân viên hoãn. |
 | AC-RSALES-004 | Đạt | E01 E05 | Biểu đồ không có nút xuất riêng. |
 | AC-RSALES-005 | Đạt | E05 E01 U03 | Bảng/biểu đồ cùng snapshot, tổng/bộ lọc ngày không đổi. |
-| AC-RSALES-006 | Chưa đạt | U02 | Preset thực là 7 ngày qua, không tuần lịch bắt đầu thứ Hai; test thời điểm 01/01 xác nhận rolling 7. |
+| AC-RSALES-006 | Hoãn | DEC-172-001 · U02 | Giữ 7 ngày qua, không tuần lịch thứ Hai. |
 | AC-RSALES-007 | Đạt | U02 E05 | Hôm nay/Hôm qua/7 ngày/Tháng này/Tháng trước theo Việt Nam; tùy chỉnh có kỳ rõ. |
 | AC-RSALES-008 | Đạt | U01 I06 E05 | API validate sai khoảng; ngày đến có min và không gửi form không hợp lệ, không tự đảo. |
 | AC-RSALES-009 | Chưa đạt | I01 I03 I11 | Chứng từ POS và DELIVERY tách đúng, nhưng chưa có cả Bán nhanh/Bán thường qua UI trong một fixture. |
 | AC-RSALES-010 | Hoãn | ADR 0017 · I03 I06 | Basis thanh toán đủ điều kiện bị ẩn/422; cơ sở ngày bán và cột đã thu/còn thu as-of đã đối soát. |
 | AC-RSALES-011 | Chưa đạt | U03 I03 E01 | Có giá trị âm từ trả hàng và signed chart. Chưa fixture đủ giá trị 13.189.300/2.235.000 cùng tooltip ngày 04/12. |
 | AC-RSALES-012 | Đạt | U05 I11 | Aggregate rỗng là 0, source thiếu cost N/A, không 0 giả. |
-| AC-RSALES-013 | Chưa đạt | U03 | Viewer chỉ theo ngày, chưa nhóm kỳ dài/ngắn; thứ tự mặc định ngày tăng, khác mới nhất trước. |
+| AC-RSALES-013 | Hoãn | DEC-172-001 · U03 | Giữ xem theo ngày, không nhóm kỳ. |
 | AC-RSALES-014 | Đạt | U03 U09 E01 | Tổng toàn tập, không phụ thuộc page hoặc tìm. |
-| AC-RSALES-015 | Chưa đạt | — | Các nhóm kỳ chưa có expand từng nhóm hoặc nhiều nhóm cùng mở; không hoãn nếu ADR không nói. |
+| AC-RSALES-015 | Hoãn | DEC-172-001 | Giữ xem theo ngày, không expand nhóm kỳ. |
 | AC-RSALES-016 | Đạt | I05 I07 I06 | Admin-only theo ADR; Staff bị từ chối trực tiếp, owner snapshot khác 404; source ID thật trong dòng Admin. |
 | AC-RSALES-017 | Đạt | I02 I03 | Replay phân bổ/thu COD không đúp và sale-date không nhân theo thanh toán. |
 | AC-RSALES-018 | Hoãn | ADR 0017 · I03 | Không còn báo cáo basis thực thu để tính 200k vào seller A kỳ thu. Cột đã thu as-of từ hóa đơn gốc vẫn khớp; kỳ thu nợ không tạo sale. |
 | AC-RSALES-019 | Đạt | I02 I03 | Cọc chưa là sale; chuyển hóa đơn ghi đúng nguồn, không thu cọc lại. |
 | AC-RSALES-020 | Đạt | I03 I08 | Gross COD, phí giao và phí hãng riêng; trước thu 0 tiền hàng đã thu, sau thu tỷ lệ. Sale vẫn theo ngày hóa đơn. |
-| AC-RSALES-021 | Chưa đạt | I11 I03 | Lợi nhuận gộp 22.000 trên doanh thu 52.000/vốn 30.000, không trừ PC. Chart hiện doanh thu thuần, không phải series lợi nhuận gộp. |
+| AC-RSALES-021 | Hoãn | DEC-172-001 · I11 I03 · UI172-01 | Giữ biểu đồ doanh thu thuần (không phải lợi nhuận), bảng lợi nhuận vẫn đúng; nhãn biểu đồ nêu rõ. |
 | AC-RSALES-022 | Đạt | I11 I03 | Chưa có xuất kho -> cost/profit N/A; khi có movement khớp dòng lịch sử, dùng đúng giá vốn; không ghép ngày thu với ngày xuất. |
 | AC-RSALES-023 | Đạt | I11 | Thiếu movement điều kiện -> N/A row và tổng, có ghi chú, không 0. |
 | AC-RSALES-024 | Chưa đạt | I11 | Trả hàng âm -> margin null, sale dương 80%. Chưa ca doanh thu 0 và sale lỗ dương doanh thu 100k/vốn 150k. |
@@ -124,9 +124,9 @@
 
 | Mã | Kết quả | Test / quyết định | Điều đã chứng minh hoặc phần thiếu |
 |---|---|---|---|
-| AC-RGOODS-001 | Chưa đạt | E02 E05 | Chọn Hàng hóa -> Bán hàng, SKU mặc định; Bảng/Hôm nay chứ không biểu đồ/Tuần này. |
+| AC-RGOODS-001 | Hoãn | DEC-172-001 · E02 E05 | Giữ Bảng/Hôm nay; xem lại sau dùng thử. |
 | AC-RGOODS-002 | Hoãn | ADR 0017 · I06 E02 | Chỉ Bán hàng bật, 4 mode còn lại hoãn; không thêm kênh/chi nhánh/đối tác. |
-| AC-RGOODS-003 | Chưa đạt | U02 | Ngày Việt Nam đúng; 7 ngày qua không phải thứ Hai–Chủ nhật. |
+| AC-RGOODS-003 | Hoãn | DEC-172-001 · U02 | Giữ 7 ngày qua, không tuần lịch thứ Hai. |
 | AC-RGOODS-004 | Đạt | U01 I06 E05 | Khoảng sai không tự đảo, API 422, input ngày không hợp lệ không gửi. |
 | AC-RGOODS-005 | Đạt | I09 | Tìm 'do' khớp Đỏ A/B qua tên có dấu, filter SKU/tên và category không nhân dòng. |
 | AC-RGOODS-006 | Chưa đạt | I06 | Không có lọc loại hàng ngoài hợp đồng; chưa quyết định chính thức riêng cho loại hàng, chưa test trực tiếp trên FE. |
@@ -135,14 +135,14 @@
 | AC-RGOODS-009 | Đạt | I09 U11 | Hai SKU cùng Product ID gộp một, tiền 450k giữ nguyên. |
 | AC-RGOODS-010 | Đạt | I09 U11 | Số lượng historical base: 2 đơn lẻ + 3 pack factor 5 =17. Không dùng giá/hệ số mới để nhân. |
 | AC-RGOODS-011 | Đạt | U11 | Cái/ml không cộng hoặc xếp chéo; giữ Top riêng từng đơn vị. |
-| AC-RGOODS-012 | Chưa đạt | E02 U11 | UI Một select SKU/PRODUCT/GROUP, không hai checkbox kết hợp; groupBy vẫn hoạt động, khác thiết kế chưa có quyết định hoãn. |
+| AC-RGOODS-012 | Hoãn | DEC-172-001 · E02 U11 | Giữ một select SKU/PRODUCT/GROUP. |
 | AC-RGOODS-013 | Chưa đạt | I09 U11 | Category đơn trên Product, cha/con nhiều lựa chọn không đúp; có nhãn Chưa nhóm theo code, chưa fixture multi-category/chưa nhóm riêng. |
 | AC-RGOODS-014 | Đạt | U07 U12 U13 E02 | Top tiền 10 giá trị giảm dần, Top số lượng độc lập tối đa 10 mỗi đơn vị. 25 mặt hàng thử. |
 | AC-RGOODS-015 | Đạt | U13 | Fixture đúng 3 sản phẩm: cả Top tiền lẫn lượng chỉ 3 dòng, không pad, 100/100/−50 và 3/2/−5. |
 | AC-RGOODS-016 | Chưa đạt | U13 | Tie và thứ tự ổn định theo mã/ID qua đảo input; chưa kiểm hover cùng tên/mã/đơn vị/giá trị cho cả hai Top. |
 | AC-RGOODS-017 | Chưa đạt | U12 U13 | Giá trị âm −50 giữ trong Top tiền và tổng, shared chart có logic trục 0; chưa ca Chromium Top Hàng hóa với thanh âm và bảng đồng thời. |
 | AC-RGOODS-018 | Chưa đạt | E02 E05 | Đổi Group và filter lập snapshot mới; Top10 vẽ lại, không xuất riêng. Chưa ca cả hai Top thay đổi khi đổi lọc/gộp. |
-| AC-RGOODS-019 | Chưa đạt | E02 I09 U11 | Kỳ/ngày/chú thích phân bổ và đơn vị có; bố cục chung thêm thời điểm, không đúng 7 cột gốc. |
+| AC-RGOODS-019 | Hoãn | DEC-172-001 · E02 I09 U11 | Giữ bố cục cột chung và tổng đầu trang. |
 | AC-RGOODS-020 | Đạt | U12 U07 U08 U09 | 25+ SKU, tổng toàn tập, thứ tự doanh thu desc, pagination và Excel không giới hạn Top10. |
 | AC-RGOODS-021 | Chưa đạt | E04 I05 | Viewer hướng/zoom/page và cấm Staff theo ADR; link hàng hóa từ dòng report chưa có, giữ Pending theo đặc tả. |
 | AC-RGOODS-022 | Đạt | I03 | Ngày bán 77k, ngày sau trả -25k, thu nợ/COD không thêm doanh thu; goods tổng 52k. |
@@ -151,7 +151,7 @@
 | AC-RGOODS-025 | Chưa đạt | I09 I12 | Phân bổ tổng 26.999 qua ba lần trả chính xác; chưa chạy báo cáo Hàng hóa cho phần lẻ/mẫu số 0 của fixture đó. |
 | AC-RGOODS-026 | Đạt | U11 I09 | Bán/trả/số lượng ròng và tiền trên fixture hợp lệ; không cần bịa dòng thiếu của ảnh gốc. Ví dụ 450k −90k =360k. |
 | AC-RGOODS-027 | Đạt | I03 I09 I11 | Giá trị hàng trả và refund/offset khác nhau; phí giao loại khỏi sale. Không lấy tiền hoàn thay giá trị trả. |
-| AC-RGOODS-028 | Chưa đạt | I06 | Hàng đổi không có thao tác, không suy dữ liệu; ADR 0006 không ghi riêng đổi hàng nên chưa tự chuyển Hoãn. |
+| AC-RGOODS-028 | Hoãn | DEC-172-001 · I06 | Giữ hoãn đổi hàng, không tạo dữ liệu giả. |
 | AC-RGOODS-029 | Hoãn | ADR 0017 · I06 | Mối quan tâm Hàng hóa/Lợi nhuận hoãn, không API; Bán hàng/Lợi nhuận gộp riêng đã có. |
 | AC-RGOODS-030 | Hoãn | ADR 0017 | Giá vốn theo mối quan tâm Lợi nhuận của Hàng hóa chưa bật. |
 | AC-RGOODS-031 | Hoãn | ADR 0017 | Lợi nhuận/tỷ suất của Hàng hóa chưa bật, không giả nguồn. |
@@ -166,7 +166,7 @@
 | AC-RGOODS-040 | Đạt | E04 I06 | Audit export actual, UI pending không duplicate, fail/retry, N/A không giả 0. |
 | AC-RGOODS-041 | Đạt | U05 U12 E04 E05 I05 | Empty/Error/Forbidden/N/A phân biệt; cost thuộc mode hoãn; source unknown giữ null/N/A. |
 | AC-RGOODS-042 | Đạt | I06 | 7 mode và 4 định dạng thực giữ nguyên toàn bộ hàng nguồn stock/cash/debt/documents, audit ghi riêng. |
-| AC-RGOODS-043 | Chưa đạt | — | Thiếu đủ 10 dòng nguồn ảnh 7; chỉ biết tổng 267 bán/47 trả/220 ròng, 10.954.300. Không bịa 3 dòng để đạt. |
+| AC-RGOODS-043 | Hoãn | DEC-172-001 | Thiếu đủ 10 dòng nguồn ảnh, chỉ biết tổng; không bịa dữ liệu. |
 
 ## Từ điển test đã chạy (tên test nguyên văn)
 
@@ -202,6 +202,8 @@
 | E03 | [tests/e2e/report-workspace.spec.ts](../../tests/e2e/report-workspace.spec.ts) | keeps long SKU filters inside the daily report on narrow screens |
 | E04 | [tests/e2e/report-workspace.spec.ts](../../tests/e2e/report-workspace.spec.ts) | 171.7: report navigation, zoom, transient failure and export retry preserve the current snapshot |
 | E05 | [tests/e2e/report-workspace.spec.ts](../../tests/e2e/report-workspace.spec.ts) | 171.7: only agreed report modes and filters, empty range, validation and chart share one live snapshot |
+
+| UI172-01 | [tests/ui/stage-172-chart-label.spec.ts](../../tests/ui/stage-172-chart-label.spec.ts) | 172.1 AC-RSALES-021: gross profit chart explicitly labels net sales, not gross profit |
 
 ## Phần còn thiếu cần chủ dự án quyết định
 

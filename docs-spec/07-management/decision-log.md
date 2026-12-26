@@ -785,3 +785,11 @@ Theo plan-chang-171 đã chốt, giữ nguyên công thức và quyền; các kh
 | Mã | Nội dung |
 | --- | --- |
 | DEC-171-001 | Hoãn AC-INV2-13 công tắc COD riêng (giữ ô “Đã nhận tiền trước khi giao”, cùng kết quả); AC-INV2-28 sửa đơn giá trực tiếp trong giỏ (giữ giảm giá/bảng giá, chưa chốt quyền sửa); AC-INV-018 bố cục chi tiết hóa đơn hai tab (giữ một trang như phiếu đặt/khách; không bỏ kiểm quyền và che tiền); phần nhập khách từ file của FR-AC-CUS-03/CUS-AC043/044 (làm khi chuyển dữ liệu, đã Hoãn 163.5). Không mở API/Pending hay thay đổi tiền/nợ/tồn/giá vốn, không tự nghiệm thu. |
+
+## Quyết định phạm vi chặng 172 — 26/12/2026
+
+Theo plan-chang-172, chủ dự án chọn giữ giao diện hiện tại cho khách dùng thử, xem lại sau khi có góp ý. Không thêm màn mới, không đổi công thức tiền, nợ, tồn, giá vốn hoặc quyền.
+
+| Mã | Nội dung |
+| --- | --- |
+| DEC-172-001 | Hoãn 12 tiêu chí: AC-RSALES-001/AC-RGOODS-001 giữ Bảng/Hôm nay; AC-RSALES-006/AC-RGOODS-003 giữ 7 ngày qua; AC-RSALES-013/015 giữ xem theo ngày, không mở nhóm kỳ; AC-RSALES-021 giữ biểu đồ doanh thu thuần, ghi rõ nhãn, không vẽ lợi nhuận gộp; AC-RGOODS-012 giữ một ô chọn cách gộp; AC-RGOODS-019/AC-REPORT-018 giữ tổng đầu trang và bố cục cột chung; AC-RGOODS-028 không mở đổi hàng; AC-RGOODS-043 thiếu đủ 10 dòng nguồn ảnh, không bịa dữ liệu. Không ghi Đạt toàn bộ các tiêu chí này. |
