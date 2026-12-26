@@ -1,4 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto';
+import { inflateRawSync } from 'node:zlib';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { createApp } from '../../apps/server/src/bootstrap/app.js';
 import type { Config } from '../../apps/server/src/platform/config.js';
@@ -51,6 +52,16 @@ const line=(quantity:number)=>({productId:product,unitId:unit,quantity,expectedF
 const sell=(sellerId:string|undefined,quantity:number,cookie=admin)=>api('POST','/pos/checkout',{requestId:randomUUID(),warehouseId:warehouse,
   ...(sellerId?{sellerId}:{}),expectedTotalVnd:String(quantity*10000),cashTenderVnd:String(quantity*10000),bankVnd:'0',confirmed:true,lines:[line(quantity)]},200,cookie);
 const employee=(code:string,displayName:string)=>api('POST','/employees',{requestId:randomUUID(),code,displayName},201);
+function reportSheet(zip:Buffer) {
+  for(let offset=0;offset+30<=zip.length&&zip.readUInt32LE(offset)===0x04034b50;){
+    const nameSize=zip.readUInt16LE(offset+26),start=offset+30+nameSize+zip.readUInt16LE(offset+28);
+    const end=start+zip.readUInt32LE(offset+18);
+    if(zip.subarray(offset+30,offset+30+nameSize).toString('ascii')==='xl/worksheets/sheet1.xml')
+      return inflateRawSync(zip.subarray(start,end)).toString('utf8');
+    offset=end;
+  }
+  throw Error('Report worksheet is missing');
+}
 const day=()=>new Date(Date.now()+7*3600000).toISOString().slice(0,10);
 const opts=(cookie=admin)=>api('GET','/reports/filter-options',undefined,200,cookie);
 const snap=(report:string,filters:object,cookie=admin)=>api('POST','/reports/snapshots',{report,from:day(),to:day(),...filters},201,cookie);
@@ -99,6 +110,12 @@ it('171.8 AC-EMP-34: employee rename and code change preserve seller ID/history,
       if(report==='DAILY_GOODS')expect(data.projection.stats).toContainEqual({label:'Bán ròng · EMP171-SKU',value:'6'});
       const csv=await call('POST','/reports/snapshots/'+data.id+'/export',{format:'csv'});
       expect(csv.statusCode,csv.body).toBe(200);csvs.push(csv.body);
+      const xlsx=await call('POST','/reports/snapshots/'+data.id+'/export',{format:'xlsx'});
+      expect(xlsx.statusCode).toBe(200);
+      const sellerRows=reportSheet(xlsx.rawPayload).match(/<row\b[^>]*>[\s\S]*?<\/row>/gu)?.filter(row=>row.includes('>Người bán<'))??[];
+      expect(sellerRows).toHaveLength(1);
+      expect(sellerRows[0]).toContain('>'+currentName+'<');
+      expect(sellerRows[0]).not.toContain('>'+previousName+'<');
     }
     const returns=await snap('SALES_RETURNS',{sellerIds:[a.id]});
     expect(returns).toMatchObject({count:1,totalVnd:'10000',rows:[{id:returned.id,amountVnd:'10000',values:expect.arrayContaining([previousName])}]});
