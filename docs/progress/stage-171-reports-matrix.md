@@ -202,9 +202,7 @@
 | E03 | [tests/e2e/report-workspace.spec.ts](../../tests/e2e/report-workspace.spec.ts) | keeps long SKU filters inside the daily report on narrow screens |
 | E04 | [tests/e2e/report-workspace.spec.ts](../../tests/e2e/report-workspace.spec.ts) | 171.7: report navigation, zoom, transient failure and export retry preserve the current snapshot |
 | E05 | [tests/e2e/report-workspace.spec.ts](../../tests/e2e/report-workspace.spec.ts) | 171.7: only agreed report modes and filters, empty range, validation and chart share one live snapshot |
-
 | UI172-01 | [tests/ui/stage-172-chart-label.spec.ts](../../tests/ui/stage-172-chart-label.spec.ts) | 172.1 AC-RSALES-021: gross profit chart explicitly labels net sales, not gross profit |
-
 | E172-F | [tests/e2e/stage-172-report-filters.spec.ts](../../tests/e2e/stage-172-report-filters.spec.ts) | 172.3 AC-REPORT-014 AC-REPORT-016 AC-REPORT-017 AC-RSALES-009: actual quick, regular and COD delivery sales; ID and combined report filters |
 | I172-M1 | [tests/integration/stage-172-money-reports.test.ts](../../tests/integration/stage-172-money-reports.test.ts) | 172.3 AC-REPORT-025 AC-REPORT-028 AC-REPORT-029 AC-RSALES-028 AC-RSALES-031: historical sale price, separate units, capital and internal transfers, distinct customer and supplier returns |
 | I172-M2 | [tests/integration/stage-172-money-reports.test.ts](../../tests/integration/stage-172-money-reports.test.ts) | 172.3 AC-RSALES-011 AC-RGOODS-017: 13,189,300 minus 2,235,000 yields 10,954,300, day 04/12 and Goods Top stay signed |
@@ -226,7 +224,6 @@
 | UI172-G2 | [tests/ui/stage-172-report-gates.spec.ts](../../tests/ui/stage-172-report-gates.spec.ts) | 172.3 AC-REPORT-041 AC-RSALES-030 AC-RGOODS-006: live report controls never expose pending VAT, exchange or goods-type filters |
 | UI172-G3 | [tests/ui/stage-172-report-gates.spec.ts](../../tests/ui/stage-172-report-gates.spec.ts) | 172.3 AC-RGOODS-021: product drilldown stays pending, viewer controls work, Staff report cannot enter catalog route |
 | UI172-G4 | [tests/ui/stage-172-report-gates.spec.ts](../../tests/ui/stage-172-report-gates.spec.ts) | 172.3 AC-RSALES-030: return form shows 759000 liability separately and exposes no exchange control |
-
 | I172-H | [tests/integration/stage-172-report-header.test.ts](../../tests/integration/stage-172-report-header.test.ts) | 172.2 AC-REPORT-009: profile name is pinned to live report snapshots and exports without exposing profile fields to Staff |
 | U172-H | [tests/unit/report-output.test.ts](../../tests/unit/report-output.test.ts) | 172.2 AC-REPORT-009: escapes snapshot store name in the PDF HTML and literal spreadsheet cells |
 | E172-H1 | [tests/e2e/stage-172-report-validation.spec.ts](../../tests/e2e/stage-172-report-validation.spec.ts) | 172.2 AC-REPORT-009: renamed store appears literally in live report, Excel, CSV and print |
