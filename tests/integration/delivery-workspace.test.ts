@@ -782,25 +782,35 @@ it('170.1 backlog links include old failures exactly; history and confirmed COD 
   await move(old,'PICKING',1);await move(old,'PICKED_UP',2);await move(old,'IN_TRANSIT',3);
   await move(old,'DELIVERY_RETRY',4,'Không liên hệ được 170');
   await sql`update shipments set created_at='2020-02-01T00:00:00Z',expected_at='2020-02-02T00:00:00Z' where id=${old.id}`.execute(db);
+  const returningWithoutDeadline=await create();
+  await move(returningWithoutDeadline,'PICKING',1);await move(returningWithoutDeadline,'PICKED_UP',2);await move(returningWithoutDeadline,'IN_TRANSIT',3);
+  await move(returningWithoutDeadline,'RETURN_PENDING',4,'Chờ chuyển hoàn 170');
+  const terminal=await delivered(1,0);
+  await sql`update shipments set expected_at='2020-02-02T00:00:00Z' where id=${terminal.id}`.execute(db);
+  expect((await inspect(returningWithoutDeadline)).expectedAt).toBeNull();
   const before=await stock(),cashBefore=await cashTotal();
   const date='2090-01-01',overview=await get('/delivery/overview?from='+date+'&to='+date);
   expect(overview.rows).toEqual([]);expect(overview.totals.codReceivedVnd).toBeNull();
   for(const alert of ['failed','returnPending','late']){
     const list=await get('/shipments?'+new URLSearchParams({alert,alertAsOf:overview.asOf,pageSize:'100'}));
     expect(list.total).toBe(overview.alerts[alert]);
-    if(alert!=='returnPending')expect(list.items.map((x:{id:string})=>x.id)).toContain(old.id);
+    const ids=list.items.map((x:{id:string})=>x.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    if(alert!=='returnPending')expect(ids).toContain(old.id);
+    if(alert!=='late')expect(ids).toContain(returningWithoutDeadline.id);
+    else{expect(ids).not.toContain(returningWithoutDeadline.id);expect(ids).not.toContain(terminal.id);}
   }
   const exact='/shipments?'+new URLSearchParams({customerName:'khach giao thu',invoiceCode:old.invoiceCode});
   expect((await get(exact)).items.map((x:{id:string})=>x.id)).toEqual([old.id]);
   expect((await get(exact.replace('khach+giao+thu','khong+khop'))).total).toBe(0);
   expect((await call('GET',exact,undefined,staff)).statusCode).toBe(403);
   const base=['product.view','product.saleprice.view','customer.view','customer.sensitive.view','finance.revenue.view','invoice.view','invoice.create','invoice.print','shipment.view'];
-  const grant=async(permissions:string[])=>{
+  const grant=async(permissions:string[],status=200)=>{
     const current=await get('/users/'+staffId+'/permissions');
     const updated=await app.inject({method:'PUT',url:'/api/v1/users/'+staffId+'/permissions',headers:{cookie:admin,origin},payload:{version:current.version,permissions}});
-    expect(updated.statusCode,updated.body).toBe(200);
+    expect(updated.statusCode,updated.body).toBe(status);
   };
-  await grant(base.filter(x=>x!=='customer.sensitive.view'));
+  await grant(base.filter(x=>x!=='customer.sensitive.view'),422);
   expect((await call('GET',exact,undefined,staff)).statusCode).toBe(403);
   await grant(base);
   const scoped=await call('GET',exact,undefined,staff);

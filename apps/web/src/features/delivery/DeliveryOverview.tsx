@@ -1,6 +1,6 @@
 import {useState} from 'react';
 import {useQuery} from '@tanstack/react-query';
-import {Link} from 'react-router';
+import {Link,useSearchParams} from 'react-router';
 import {api,type paths} from '@mya/api-client';
 import {DeliveryChart} from './DeliveryChart.js';
 import {labels,alertLabels} from './shipment-states.js';
@@ -17,11 +17,18 @@ const clock=new Intl.DateTimeFormat('vi-VN',{dateStyle:'short',timeStyle:'short'
 type Overview=paths['/api/v1/delivery/overview']['get']['responses'][200]['content']['application/json'];
 const received=(value:string|null|undefined)=>value==null?'Chưa có dữ liệu':formatVnd(value);
 export function DeliveryOverview() {
-  const [period,setPeriod]=useState<DeliveryPeriod>('LAST_7');
-  const [{from,to},setDates]=useState(()=>deliveryPeriod('LAST_7'));
+  const [params,setParams]=useSearchParams();
+  const [initial]=useState(()=>deliveryPeriod('LAST_7'));
+  const selected=params.get('period') as DeliveryPeriod|null;
+  const period=selected&&Object.hasOwn(periods,selected)?selected:params.has('from')||params.has('to')?'CUSTOM':'LAST_7';
+  const from=params.get('from')??initial.from,to=params.get('to')??initial.to;
   const [last,setLast]=useState<Overview>();
-  function choose(value:DeliveryPeriod){setPeriod(value);if(value!=='CUSTOM')setDates(deliveryPeriod(value));}
-  function custom(value:{from:string;to:string}){setPeriod('CUSTOM');setDates(value);}
+  // Keep the period on the overview history entry when drilling into a shipment and returning.
+  function change(value:DeliveryPeriod,dates:{from:string;to:string}){
+    setParams(new URLSearchParams({period:value,...dates}),{replace:true});
+  }
+  function choose(value:DeliveryPeriod){change(value,value==='CUSTOM'?{from,to}:deliveryPeriod(value));}
+  function custom(value:{from:string;to:string}){change('CUSTOM',value);}
   const q=useQuery({queryKey:['delivery-overview',from,to],queryFn:async({signal})=>{
     const r=await api.GET('/api/v1/delivery/overview',{signal,params:{query:{...(from&&{from}),...(to&&{to})}}});
     if(!r.data)throw new Error(r.error?.detail??'Không tải được thống kê.');

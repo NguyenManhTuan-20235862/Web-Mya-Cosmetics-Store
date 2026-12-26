@@ -20,6 +20,7 @@ for(const width of [390,768,1440])test('170.1 period, stale data, backlog link; 
       periods.push(url.searchParams);
       return fail?route.fulfill({status:503,json:{detail:'Lỗi thử tải'}}):route.fulfill({json:{...overview,from:url.searchParams.get('from')??overview.from,to:url.searchParams.get('to')??overview.to}});
     }
+    if(path==='shipments/'+id)return route.fulfill({json:{...old,invoiceId:id,invoiceStatus:'PROCESSING',version:1,creatorName:'Quản trị',customerName:'Khách cũ',recipient:'Khách cũ',phone:'0900000000',address:'Địa chỉ cũ',codRemainingVnd:'10000',cancellable:false,allowed:[],lines:[],events:[],assignmentHistory:[],returnItems:[],payments:[]}});
     if(path==='shipments'){
       queries.push(url.searchParams);
       return route.fulfill({json:{items:[old],total:1,page:1,pageSize:20}});
@@ -47,6 +48,21 @@ for(const width of [390,768,1440])test('170.1 period, stale data, backlog link; 
   await expect(page.getByRole('button',{name:'Làm mới'})).toBeEnabled();
   await expect(page.getByText(/cập nhật lúc/)).toBeVisible();
   await expect(page.getByText('Chưa có dữ liệu',{exact:true}).first()).toBeVisible();
+  // AC-DEL-14: navigate a status within the selected period, view detail, then return.
+  const chart=page.getByRole('region',{name:'Biểu đồ trạng thái vận đơn'});
+  await chart.getByRole('link',{name:/Chờ giao lại/}).last().click();
+  await expect(page.getByRole('button',{name:'VD170OLD',exact:true})).toBeVisible();
+  expect(queries.at(-1)?.get('state')).toBe('DELIVERY_RETRY');
+  expect(queries.at(-1)?.get('from')).toBe('2026-12-02');
+  expect(queries.at(-1)?.get('to')).toBe('2026-12-04');
+  await page.getByRole('button',{name:'VD170OLD',exact:true}).click();
+  await expect(page.getByRole('region',{name:'Chi tiết vận đơn'})).toContainText('VD170OLD');
+  await page.goBack();
+  await expect(period).toHaveValue('CUSTOM');
+  await expect(page.getByLabel('Từ ngày')).toHaveValue('2026-12-02');
+  await expect(page.getByLabel('Đến ngày')).toHaveValue('2026-12-04');
+  await expect(chart.getByRole('link',{name:/Chờ giao lại/}).last()).toHaveAttribute('href','/orders/shipments?state=DELIVERY_RETRY&from=2026-12-02&to=2026-12-04');
+  await expect(page.getByRole('button',{name:'Làm mới'})).toBeEnabled();
   const stamp=await page.getByText(/cập nhật lúc/).textContent();
   fail=true;
   await page.getByRole('button',{name:'Làm mới'}).click();
