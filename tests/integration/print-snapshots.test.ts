@@ -305,14 +305,18 @@ it('lists default print templates for Admin and renders a real trial PDF without
  expect((await call('GET',url+'/POS_INVOICE/A4/pdf',undefined,staff)).statusCode).toBe(403);
  const counts=async()=> (await sql`select (select count(*) from print_documents) as docs,(select count(*) from cashbook_cash_entries) as cash,(select count(*) from sales_pos_invoices) as invoices,(select count(*) from stock_movements) as stock`.execute(db)).rows[0];
  const before=await counts();
- for(const [kind,format,width] of [['POS_INVOICE','K80',227],['RECEIPT','A4',595]] as const){
+  for(const [kind,format,width] of [
+   ['POS_INVOICE','A4',595],['POS_INVOICE','K80',227],['SALES_RETURN','A4',595],['SALES_RETURN','K80',227],
+   ['BOOKING','A4',595],['SHIPMENT','A4',595],['RECEIPT','A4',595],['PURCHASE_RETURN','A4',595],
+   ['STOCKTAKE','A4',595],['CASH_RECEIPT','A4',595],['CASH_PAYMENT','A4',595],
+ ] as const){
    const pdf=await call('GET',`${url}/${kind}/${format}/pdf`);expect(pdf.statusCode).toBe(200);expect(pdf.headers['content-type']).toContain('application/pdf');
    expect(pdf.rawPayload.subarray(0,5).toString()).toBe('%PDF-');
    expect(Number(pdf.rawPayload.toString('latin1').match(/\/MediaBox \[0 0 ([\d.]+) [\d.]+\]/)?.[1])).toBeCloseTo(width,-1);
    expect(pdf.headers['content-disposition']).toContain('ban-in-thu');
  }
  expect(await counts()).toEqual(before);
-},60000);
+},120000);
 
 
 it('drains bounded batches, resets cursor on a later bank switch and reconciles a temporarily locked source',async()=>{
