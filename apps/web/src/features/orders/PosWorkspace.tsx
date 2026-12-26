@@ -16,6 +16,7 @@ import {CheckList} from '../../app/CheckList.js';
 import {productPhotoUrl} from '../products/ProductPhotos.js';
 import {loadPosCopy,posCopySource,type PosSeed} from './pos-copy.js';
 import {ListToolbarIcon} from '../../app/ListToolbarIcon.js';
+import {storeProfilePath} from '../store-profile/store-profile-path.js';
 import './pos.css';
 
 export const posWorkspacePath='/orders/pos';
@@ -302,6 +303,7 @@ function PosCart({seed,active,initial,counterOnly=false,canDelivery=!counterOnly
         {pricing?<><p className="pos-sums"><span>Tạm tính: {formatVnd(String(pricing.gross))}</span><span>Giảm giá: {formatVnd(String(pricing.gross-pricing.net))}</span></p>
           <p className="pos-due">Tổng tiền hàng: <strong>{formatVnd(String(total))}</strong></p></>:<p role="alert" className="pos-alert">Giảm giá không hợp lệ.</p>}
       </fieldset>
+      {mode==='delivery'&&options.data?.pickupAddressConfigured===false&&<p role="alert" className="pos-alert">Chưa có địa chỉ lấy hàng. {counterOnly?'Báo Admin bổ sung tại Thông tin cửa hàng.':<Link to={storeProfilePath} className="text-link" target="_blank" rel="noopener">Bổ sung trong Thông tin cửa hàng (mở tab mới)</Link>} Bạn vẫn có thể lập hóa đơn giao hàng.</p>}
       {mode==='delivery'?<DeliveryOrder customer={customer} canReadContact={canReadContact} canCollect={canCollect} staff={counterOnly} goods={total} validPricing={pricing!==undefined} locked={locked} lock={lock}
         cart={{warehouseId:picked,...(sellerId&&{sellerId}),...(priceListId&&{priceListId}),...(strictPriceList&&priceListId&&{requireListPrice:true as const}),...(customer&&{customerId:customer.id}),
           lines:cartLines,...discountPayload,...(invoiceNote.trim()&&{note:invoiceNote.trim()})}}

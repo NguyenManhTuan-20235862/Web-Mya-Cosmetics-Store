@@ -2817,9 +2817,14 @@
                   "required": [
                     "warehouses",
                     "priceLists",
-                    "banks"
+                    "banks",
+                    "pickupAddressConfigured"
                   ],
                   "properties": {
+                    "pickupAddressConfigured": {
+                      "type": "boolean",
+                      "description": "Hồ sơ cửa hàng có địa chỉ chi tiết khác rỗng. Dùng để cảnh báo không chặn Bán giao hàng; không trả nội dung địa chỉ."
+                    },
                     "warehouses": {
                       "type": "array",
                       "items": {

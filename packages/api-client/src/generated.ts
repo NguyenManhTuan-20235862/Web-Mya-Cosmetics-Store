@@ -19381,6 +19381,8 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
+                        /** @description Hồ sơ cửa hàng có địa chỉ chi tiết khác rỗng. Dùng để cảnh báo không chặn Bán giao hàng; không trả nội dung địa chỉ. */
+                        pickupAddressConfigured: boolean;
                         warehouses: {
                             /** Format: uuid */
                             id: string;
