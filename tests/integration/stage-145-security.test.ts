@@ -250,6 +250,8 @@ const adminOnly = [
   ['GET','/api/v1/settings/customers'],
   ['PATCH','/api/v1/settings/customers'],
   ['GET','/api/v1/users'],
+  ['GET','/api/v1/user-list-columns'],
+  ['PUT','/api/v1/user-list-columns'],
   ['POST','/api/v1/employees'],
   ['PATCH','/api/v1/employees/{id}'],
   ['POST','/api/v1/employees/{id}/status'],

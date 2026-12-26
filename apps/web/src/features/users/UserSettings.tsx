@@ -1,8 +1,9 @@
 import { useState, type ReactNode } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import * as Dialog from '@radix-ui/react-dialog';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router';
-import { api } from '@mya/api-client';
+import { api, type components } from '@mya/api-client';
+import { WorkColumns } from '../../app/WorkColumns.js';
 import { StaffAction } from './StaffAction.js';
 import { StaffPermissions } from './StaffPermissions.js';
 import { ListPagination } from '../../app/ListPagination.js';
@@ -14,6 +15,19 @@ export const usersSettingsPath = '/settings/users';
 const sizes = [10, 20, 50] as const;
 const uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/iu;
 const roleLabel = { ADMIN: 'Admin', STAFF: 'Staff' } as const;
+type Column = components['schemas']['UserListColumns']['columns'][number];
+type Account = components['schemas']['UserDirectoryAccount'];
+const columnLabels = {displayName:'Tên hiển thị',username:'Tên đăng nhập',phone:'Điện thoại',role:'Vai trò',status:'Trạng thái',
+  email:'Email',birthDate:'Sinh nhật',address:'Địa chỉ',region:'Khu vực',ward:'Phường/Xã',notes:'Ghi chú'} satisfies Record<Column,string>;
+const availableColumns = Object.keys(columnLabels) as Column[];
+const defaultColumns = availableColumns.slice(0,5);
+function accountCell(account:Account,column:Column):ReactNode {
+  if(column==='role')return roleLabel[account.role];
+  if(column==='status')return <StateBadge active={account.active}/>;
+  if(column==='birthDate')return account.birthDate?.split('-').reverse().join('/')??'Chưa ghi nhận';
+  if(column==='region'||column==='ward')return account[column]??'Chưa ghi nhận';
+  return account[column]??'—';
+}
 
 function StateBadge({ active }: { active: boolean }) {
   return <span className="work-badge" data-tone={active ? 'success' : undefined}>
@@ -92,6 +106,19 @@ export function UserSettings({ viewerId }: { viewerId: string }) {
   const pageSize = sizes.find(size => size === Number(params.get('size'))) ?? 20;
   const about = params.get('tab') === 'roles';
   const selected = !about ? params.get('account') : null;
+  const cache = useQueryClient();
+  const preferenceKey = ['user-directory',viewerId,'columns'];
+  const preferences = useQuery({queryKey:preferenceKey,enabled:!about,retry:false,queryFn:async({signal})=>{
+    const result = await api.GET('/api/v1/user-list-columns',{signal});
+    if(!result.data)throw new Error(result.error?.detail??'Không tải được cấu hình cột.');
+    return result.data;
+  }});
+  const columns = preferences.data?.columns ?? defaultColumns;
+  async function saveColumns(next:Column[]|null) {
+    const result=await api.PUT('/api/v1/user-list-columns',{body:{columns:next}});
+    if(!result.data)throw Error(result.error?.detail??'Không lưu được cấu hình cột.');
+    cache.setQueryData(preferenceKey,result.data);
+  }
   const query = useQuery({
     queryKey: ['user-directory', viewerId, 'list', q, role, status, page, pageSize],
     enabled: !about,
@@ -145,8 +172,11 @@ export function UserSettings({ viewerId }: { viewerId: string }) {
           </form>
           <button type="button" className="button secondary" aria-expanded={filtersVisible} aria-controls="user-filters"
             onClick={() => setFiltersVisible(value => !value)}>{filtersVisible ? 'Đóng bộ lọc' : 'Mở bộ lọc'}</button>
+          {!preferences.isPending && !preferences.isError && <WorkColumns title="Cấu hình cột tài khoản" labels={columnLabels}
+            available={availableColumns} columns={columns} onSave={saveColumns}/>}
           <StaffAction mode="create" viewerId={viewerId} />
         </div>
+        {preferences.isError && <Retry message={preferences.error.message} onRetry={()=>void preferences.refetch()}/>}
         <div className="user-filters" id="user-filters" role="group" aria-label="Bộ lọc tài khoản" hidden={!filtersVisible}>
           <label className="field">Vai trò<select value={role ?? ''} onChange={e => filter({ role: e.target.value })}>
             <option value="">Tất cả vai trò</option><option value="ADMIN">Admin</option><option value="STAFF">Staff</option>
@@ -166,15 +196,14 @@ export function UserSettings({ viewerId }: { viewerId: string }) {
           : <>
             {query.data.items.length ? <div className="work-inset" role="region" aria-label="Bảng tài khoản" tabIndex={0}>
               <table className="work-table user-table" data-cards><thead><tr>
-                <th scope="col">Tên hiển thị</th><th scope="col">Tên đăng nhập</th><th scope="col">Điện thoại</th>
-                <th scope="col">Vai trò</th><th scope="col">Trạng thái</th>
+                {columns.map(column=><th key={column} scope="col">{columnLabels[column]}</th>)}
               </tr></thead><tbody>{query.data.items.map(account => <tr key={account.id}>
-                <th scope="row"><Link id={'user-open-' + account.id} aria-haspopup="dialog"
-                  state={{ fromUserList: true }}
-                  to={{ search: next({ account: account.id }).toString() }}>{account.displayName}</Link>
-                  {account.isSelf && <span className="user-self">Tôi</span>}</th>
-                <td data-label="Tên đăng nhập">{account.username ?? '—'}</td><td data-label="Điện thoại">{account.phone ?? '—'}</td>
-                <td data-label="Vai trò">{roleLabel[account.role]}</td><td data-label="Trạng thái"><StateBadge active={account.active} /></td>
+                {columns.map((column,index)=>index===0
+                  ? <th scope="row" key={column}><Link id={'user-open-' + account.id} aria-haspopup="dialog"
+                    {...(column!=='displayName'&&{'aria-label':'Chi tiết tài khoản '+account.displayName})}
+                    state={{ fromUserList: true }} to={{ search: next({account:account.id}).toString() }}>{accountCell(account,column)}</Link>
+                    {account.isSelf && <span className="user-self">Tôi</span>}</th>
+                  : <td key={column} data-label={columnLabels[column]}>{accountCell(account,column)}</td>)}
               </tr>)}</tbody></table>
             </div> : <p>{page > 1 && query.data.total > 0 ? 'Trang này không còn tài khoản.' : 'Không có tài khoản phù hợp.'}</p>}
             <ListPagination label="Phân trang tài khoản" itemLabel="tài khoản" page={page} pageSize={pageSize} pageSizes={sizes} total={query.data.total}

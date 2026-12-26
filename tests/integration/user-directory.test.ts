@@ -102,7 +102,7 @@ it('uses local relations and expected fields, respects actual status and never i
   expect(active.headers['cache-control']).toBe('no-store');
   expect(active.json()).toMatchObject({ page: 1, pageSize: 20, total: 3, hasMore: false,
     items: expect.arrayContaining([{ id: actor.owner, displayName: 'Chủ shop thử', role: 'ADMIN', active: true,
-      isSelf: true, username: null, phone: null, email: null, employee: null }]) });
+      isSelf: true, username: null, phone: null, email: null, employee: null, birthDate:null,address:null,notes:null,region:null,ward:null }]) });
   expect(active.body).not.toContain('Chưa được cấp tài khoản');
   expect(active.body).not.toContain('fixture-private');
   const detail = (await get(path + '/' + actor.staff)).json();
@@ -132,4 +132,39 @@ it('keeps stable page boundaries for duplicate display names and remains read-on
   expect(second).toMatchObject({ total: 13, page: 2, hasMore: false });
   expect([...first.items, ...second.items].map((row: { id: string }) => row.id)).toEqual(ids);
   expect(await db.selectFrom('audit_logs').select('id').execute()).toEqual(beforeAudit);
+});
+
+it('171.6 BE-30: persists owner columns by account; rejects zero, duplicates, invalid keys and Staff writes', async () => {
+  const prefs = '/api/v1/user-list-columns';
+  const defaults = ['displayName','username','phone','role','status'];
+  expect((await get(prefs)).json()).toEqual({columns:defaults});
+  expect((await get(prefs,null)).statusCode).toBe(401);
+  expect((await get(prefs,'staff')).statusCode).toBe(403);
+  // Store supports exactly one Admin. A separate account's stored preference
+  // (e.g. historical role) must never be read or overwritten by the owner.
+  await db.insertInto('user_list_column_preferences').values({user_id:actor.staff!,visible_columns:['status']}).execute();
+  const token=randomUUID();
+  cookies.alt='mya_session='+token;
+  await db.insertInto('sessions').values({token_hash:createHash('sha256').update(token).digest('hex'),user_id:actor.owner!,expires_at:new Date(Date.now()+300000)}).execute();
+  const put=(payload:object,key='owner',origin='http://localhost:5197')=>app.inject({method:'PUT',url:prefs,headers:{cookie:cookies[key]!,origin},payload});
+  expect((await put({columns:['email']},'staff')).statusCode).toBe(403);
+  expect((await put({columns:['email']},'owner','https://untrusted.invalid')).statusCode).toBe(403);
+  for(const columns of [[],['email','email'],['fake'],['email',null]])expect((await put({columns})).statusCode).toBe(422);
+  const custom=['email','birthDate','address','region','ward','notes'];
+  expect((await put({columns:custom})).json()).toEqual({columns:custom});
+  expect((await get(prefs)).json()).toEqual({columns:custom});
+  expect((await get(prefs,'alt')).json()).toEqual({columns:custom});
+  expect((await put({columns:['email'],userId:actor.staff})).statusCode).toBe(422);
+  expect((await db.selectFrom('user_list_column_preferences').select('visible_columns').where('user_id','=',actor.staff!).executeTakeFirstOrThrow()).visible_columns).toEqual(['status']);
+  expect((await put({columns:null})).json()).toEqual({columns:defaults});
+  expect((await get(prefs,'alt')).json()).toEqual({columns:defaults});
+  expect((await db.selectFrom('user_list_column_preferences').select('visible_columns').where('user_id','=',actor.staff!).executeTakeFirstOrThrow()).visible_columns).toEqual(['status']);
+  await expect(db.updateTable('user_list_column_preferences').set({visible_columns:[]}).where('user_id','=',actor.staff!).execute()).rejects.toMatchObject({code:'23514'});
+});
+it('171.6 BE-30: additional columns use linked employee profile and never invent region or ward', async () => {
+  await db.updateTable('employees').set({email:'test@example.invalid',birth_date:'1998-08-25',address:'Địa chỉ mẫu chứa tên địa phương',notes:'Ghi chú mẫu'}).where('id','=',employeeId).execute();
+  const staff=(await get(path+'?q=do%20hai')).json().items[0];
+  expect(staff).toMatchObject({id:actor.staff,email:'test@example.invalid',birthDate:'1998-08-25',address:'Địa chỉ mẫu chứa tên địa phương',notes:'Ghi chú mẫu',region:null,ward:null});
+  const legacy=(await get(path+'?q=chua%20lien%20ket')).json().items[0];
+  expect(legacy).toMatchObject({id:actor.legacy,email:null,birthDate:null,address:null,notes:null,region:null,ward:null});
 });

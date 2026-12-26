@@ -4936,6 +4936,131 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/user-list-columns": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Cấu hình cột tài khoản đang đăng nhập · Admin */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["UserListColumns"];
+                    };
+                };
+                /** @description Cần đăng nhập */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Chỉ Admin */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Lỗi */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        /** Lưu cột tài khoản đang đăng nhập · Admin; null khôi phục mặc định */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        columns: ("displayName" | "username" | "phone" | "role" | "status" | "email" | "birthDate" | "address" | "region" | "ward" | "notes")[] | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["UserListColumns"];
+                    };
+                };
+                /** @description Cần đăng nhập */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Chỉ Admin */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Cột không hợp lệ */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Lỗi */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/users": {
         parameters: {
             query?: never;
@@ -15692,6 +15817,9 @@ export interface components {
             unmanagedPermissions: number;
             version: string;
         };
+        UserListColumns: {
+            columns: ("displayName" | "username" | "phone" | "role" | "status" | "email" | "birthDate" | "address" | "region" | "ward" | "notes")[];
+        };
         UserDirectoryAccount: {
             /** Format: uuid */
             id: string;
@@ -15710,6 +15838,19 @@ export interface components {
                 displayName: string;
                 active: boolean;
             } | null;
+            /**
+             * Format: date
+             * @description Ngày sinh từ hồ sơ nhân viên; null nếu chưa ghi nhận. Có ở danh sách.
+             */
+            birthDate?: string | null;
+            /** @description Địa chỉ hồ sơ nhân viên; có ở danh sách. */
+            address?: string | null;
+            /** @description Ghi chú hồ sơ nhân viên; có ở danh sách. */
+            notes?: string | null;
+            /** @description Chưa có nguồn tỉnh thành riêng trong hồ sơ nhân viên; null, không suy đoán từ địa chỉ. */
+            region?: string | null;
+            /** @description Chưa có nguồn phường xã riêng trong hồ sơ nhân viên; null, không suy đoán từ địa chỉ. */
+            ward?: string | null;
         };
         UserDirectoryPage: {
             items: components["schemas"]["UserDirectoryAccount"][];

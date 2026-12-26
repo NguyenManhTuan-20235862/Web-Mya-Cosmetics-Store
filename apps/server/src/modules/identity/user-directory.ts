@@ -5,6 +5,29 @@ import { Problem } from '../../platform/problem.js';
 import { requireAdmin, type Access } from './permissions.js';
 
 type Actor = Access & { id: string };
+const defaultUserColumns = ['displayName','username','phone','role','status'] as const;
+const userColumnKeys = [...defaultUserColumns,'email','birthDate','address','region','ward','notes'] as const;
+const userColumns = z.array(z.enum(userColumnKeys)).min(1).max(userColumnKeys.length)
+  .refine(values => new Set(values).size === values.length);
+export const userListColumns = z.strictObject({columns: userColumns.nullable()});
+
+export async function readUserColumns(db: Kysely<Schema>, actor: Actor) {
+  requireAdmin(actor);
+  const row = await db.selectFrom('user_list_column_preferences').select('visible_columns').where('user_id','=',actor.id).executeTakeFirst();
+  const parsed = userColumns.safeParse(row?.visible_columns);
+  return {columns: parsed.success ? parsed.data : [...defaultUserColumns]};
+}
+
+export async function saveUserColumns(db: Kysely<Schema>, actor: Actor, input: z.infer<typeof userListColumns>) {
+  requireAdmin(actor);
+  if (input.columns === null) {
+    await db.deleteFrom('user_list_column_preferences').where('user_id','=',actor.id).execute();
+  } else {
+    await db.insertInto('user_list_column_preferences').values({user_id:actor.id,visible_columns:input.columns})
+      .onConflict(c => c.column('user_id').doUpdateSet({visible_columns:input.columns!})).execute();
+  }
+  return readUserColumns(db,actor);
+}
 export const userDirectoryQuery = z.strictObject({
   q: z.string().trim().max(100).optional(),
   role: z.enum(['ADMIN', 'STAFF']).optional(),
@@ -47,8 +70,11 @@ export async function listUserAccounts(db: Kysely<Schema>, actor: Actor, input: 
       .$if(term.length > 0, builder => builder.where(sql<boolean>`(${matches(sql`u.display_name`, term)} or ${matches(sql`e.display_name`, term)}
         or ${matches(sql`u.username`, term)} or ${matches(sql`e.phone`, term)} or ${matches(sql`e.email`, term)})`));
     const { total } = await query.clearSelect().select(sql<number>`count(*)::int`.as('total')).executeTakeFirstOrThrow();
-    const rows = await query.orderBy('u.display_name').orderBy('u.id').offset((page - 1) * pageSize).limit(pageSize).execute();
-    return { items: rows.map(row => present(row, actor)), total, page, pageSize, hasMore: page * pageSize < total };
+    const rows = await query.select(['e.address','e.notes',sql<string|null>`to_char(e.birth_date,'YYYY-MM-DD')`.as('birthDate')])
+      .orderBy('u.display_name').orderBy('u.id').offset((page - 1) * pageSize).limit(pageSize).execute();
+    // Employee profiles have only a free-text address. Never infer a province or ward from it.
+    return { items: rows.map(row => ({...present(row, actor), birthDate:row.birthDate, address:row.address, notes:row.notes,
+      region:null, ward:null})), total, page, pageSize, hasMore: page * pageSize < total };
   });
 }
 

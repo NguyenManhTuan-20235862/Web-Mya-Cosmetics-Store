@@ -53,6 +53,7 @@ export interface Schema {
     create_request_input: Generated<string | null> };
   employee_codes: {code:string;employee_id:string};
   employee_status_requests: {request_id:string;employee_id:string;actor_id:string;target_active:boolean;expected_version:number;applied_version:number};
+  user_list_column_preferences: { user_id: string; visible_columns: string[] };
   employee_list_columns: { user_id: string; columns: string[] };
   sessions: { token_hash: string; user_id: string; expires_at: Date };
   oidc_flows: { state_hash: string; verifier: string; nonce: string; expires_at: Date };
