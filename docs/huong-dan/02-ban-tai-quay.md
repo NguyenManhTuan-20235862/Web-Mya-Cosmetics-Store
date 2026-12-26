@@ -22,3 +22,7 @@ Nếu có quyền tạo khách, bấm Thêm khách cạnh ô tìm; nhập thông
 - Khi giỏ có hàng và đổi **Bảng giá**, hộp so sánh liệt kê giá/tổng cũ và mới. **Hủy** giữ nguyên giỏ; xác nhận giữ số lượng, khách, người bán, ghi chú và giảm %; giảm tiền vượt thành tiền mới được bỏ và báo rõ. Hàng thiếu đúng giá SKU/đơn vị ở bảng mới chặn đổi, không lấy giá chung. Xác nhận lại tiền khách đưa trước khi ghi nhận.
 - Ghi chú hóa đơn (tối đa 500 ký tự) riêng mỗi giỏ, giữ khi chuyển Bán nhanh/Bán thường; ghi chú dòng vẫn riêng. Dùng **Xem tồn** để xem tồn hiện tại, khách đặt và có thể bán (bằng tồn); nếu không có quyền xem khách đặt thì “Chưa có dữ liệu”, không trừ nhu cầu đặt.
 - Trong danh sách Hóa đơn, mở liên kết khách, hàng hoặc vận đơn đúng mã khi có quyền; thiếu quyền chỉ hiện chữ. Hóa đơn giao có thông tin giao hàng/lịch sử thu gọn, đọc lại chứng từ gốc.
+
+## Chặng 170
+
+Hàng mới thêm nằm trên đầu giỏ; thêm lại đúng mã và đơn vị thì tăng số lượng dòng đó, không sinh dòng thứ hai hoặc đổi giá đã chọn. Quyền giảm giá và xác nhận tiền vẫn giữ như trước. Rê chuột, chạm hoặc đưa focus bằng Tab vào điểm biểu đồ/hàng xếp hạng ở Tổng quan để xem tên và giá trị đầy đủ.

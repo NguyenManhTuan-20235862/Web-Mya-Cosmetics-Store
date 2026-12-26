@@ -14,3 +14,7 @@
 ## Chặng 169
 
 Sổ quỹ mở mặc định quỹ tiền mặt đang dùng, tháng này và phiếu đã ghi sổ. Bộ lọc Trạng thái chọn Đã ghi sổ/Đã hủy/Tất cả (phiếu đảo nằm cùng phiếu gốc ở Đã hủy); không thay đổi bốn ô tổng theo quỹ/kỳ, chỉ thay danh sách và tổng theo bộ lọc. Tìm mã phiếu không thấy thì bấm **Tìm trong tất cả phiếu**, vì phiếu có thể ở quỹ hoặc tháng khác. **Xóa bộ lọc** để xem tổng quỹ/toàn thời gian. Chi hiện số âm; đọc Đầu kỳ + Thu + Chi = Cuối kỳ. COD chỉ ghi ở màn Xác nhận COD, không ghi lần nữa tại Hóa đơn.
+
+## Chặng 170
+
+Khi lập phiếu thu hoặc chi đã xác nhận, Admin có thể chọn **Lưu và in**. Phiếu ghi thành công chỉ một lần; nếu cửa sổ PDF bị chặn hoặc PDF đang tạo/lỗi, giữ mã phiếu rồi mở bản in đã lưu, không lập phiếu mới. Hủy hộp thoại in không hủy bút toán đã ghi.

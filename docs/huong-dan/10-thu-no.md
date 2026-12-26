@@ -8,3 +8,7 @@
 4. Kiểm phiếu thu, số còn phải thu và từng hóa đơn phân bổ. Nếu nợ đầu kỳ chưa xác minh, không coi là số đã chốt.
 
 **Kiểm tra:** nợ giảm theo khoản thu, có phiếu thu; COD đi theo vận đơn. Không lập thêm phiếu thu tay trùng.
+
+## Chặng 170
+
+Danh sách khách lọc Giới tính (Tất cả gồm khách chưa khai; Nam/Nữ/Khác chỉ khách khai đúng). Khi có quyền xem dữ liệu nhạy cảm, chọn tỉnh/phường; một khách có hai địa chỉ cùng vùng vẫn chỉ tính một lần. In phiếu thu đã ghi từ Sổ quỹ; hủy in không phải hủy thu nợ.

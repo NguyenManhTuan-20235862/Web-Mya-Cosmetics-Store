@@ -20,3 +20,7 @@
 
 - Danh sách mở mặc định tháng này theo thời gian lập phiếu hiện có, 20 dòng, mới trước. Chọn **Xóa bộ lọc** để xem toàn kỳ; liên kết tới chứng từ cũ không tự ép tháng hiện tại.
 - F3 vào tìm hàng, F4 vào tìm khách khi lập phiếu (nếu ô tìm đang có quyền hiển thị). Đóng/mở Tìm nâng cao giữ nội dung chưa gửi; chỉ áp dụng khi bấm Tìm kiếm, không tự gửi khi đóng. Chọn bảng giá của phiếu đặt vẫn dùng giá chung theo DEC-169-001.
+
+## Chặng 170
+
+Admin xem lịch sử cọc và hoàn cọc ở chi tiết phiếu: thời gian, người tạo, phương thức, số tiền có dấu và trạng thái. Kể cả phiếu đã đóng, lịch sử chỉ đọc; không sửa phiếu thu cũ hoặc ghi thêm tiền để in lại.
