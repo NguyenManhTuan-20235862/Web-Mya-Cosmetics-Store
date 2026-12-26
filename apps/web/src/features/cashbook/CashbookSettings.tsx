@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
+import * as Dialog from '@radix-ui/react-dialog';
 import { Link } from 'react-router';
 import { api, type components } from '@mya/api-client';
 import { SettingsSidebar } from '../attributes/SettingsSidebar.js';
@@ -25,6 +26,12 @@ export function CashbookSettings() {
   const [target,setTarget] = useState<Account>();
   const [remove,setRemove] = useState(false);
   const [message,setMessage] = useState('');
+  const [open,setOpen] = useState(false);
+  const [confirmInactive,setConfirmInactive] = useState(false);
+  const [bankSearch,setBankSearch] = useState('');
+  const opener=useRef<HTMLButtonElement|null>(null);
+  const saveButton=useRef<HTMLButtonElement|null>(null);
+  const addButton=useRef<HTMLButtonElement|null>(null);
   const mutate = useMutation({ mutationFn: async (isRemove: boolean) => {
     const base = {name:form.name,note:form.note};
     const extra = form.kind === 'BANK' ? {bankCode:form.bankCode,bankNumber:form.bankNumber,holder:form.holder} : {};
@@ -42,18 +49,25 @@ export function CashbookSettings() {
     if (!reply.data) throw new Error(reply.error?.detail ?? 'Không lưu được quỹ.');
     return isRemove;
   }, onSuccess: async isRemove => {
-    requests.finish(); setTarget(undefined);setForm(empty());setRemove(false);
+    requests.finish(); setOpen(false);setConfirmInactive(false);setTarget(undefined);setForm(empty());setRemove(false);setBankSearch('');
     setMessage(isRemove?'Đã xóa quỹ chưa phát sinh.':'Đã lưu thiết lập quỹ.');
     await cache.invalidateQueries({queryKey:['cashbook']});
   }});
-  function edit(row: Account) {
+  function edit(row: Account, button:HTMLButtonElement) {
+    opener.current=button;setBankSearch('');setOpen(true);
     mutate.reset();setMessage('');setRemove(false);setTarget(row);
     setForm({...row,warehouseId:row.warehouseId??'',bankCode:row.bankCode??'',bankNumber:row.bankNumber??'',holder:row.holder??''});
   }
+  function add(button:HTMLButtonElement) {
+    opener.current=button;mutate.reset();setMessage('');setRemove(false);setTarget(undefined);setForm(empty());setBankSearch('');setOpen(true);
+  }
   function save(event: FormEvent) {
     event.preventDefault();setMessage('');
-    if (!mutate.isPending) mutate.mutate(remove);
+    if (mutate.isPending) return;
+    if (!remove && target?.active && !form.active) {setConfirmInactive(true);return;}
+    mutate.mutate(remove);
   }
+  const banks=settings.data?.banks.filter(bank=>bank===form.bankCode||bank.toLocaleLowerCase('vi').includes(bankSearch.trim().toLocaleLowerCase('vi')))??[];
   return <div className="goods-settings-layout">
     <SettingsSidebar label="Thiết lập" /><article>
       <header className="page-heading"><p>Thiết lập / Sổ quỹ</p><h1>Thiết lập Sổ quỹ</h1>
@@ -62,17 +76,25 @@ export function CashbookSettings() {
       {settings.isPending && <p role="status">Đang tải quỹ…</p>}
       {settings.error && <p role="alert" className="status-error">{settings.error.message}</p>}
       {settings.data && <>
-      <section aria-labelledby="cash-accounts"><h2 id="cash-accounts">Tài khoản thu chi ({settings.data.accounts.length})</h2>
+      <section aria-labelledby="cash-accounts"><h2 id="cash-accounts">Quản lý tài khoản thu chi</h2>
+        <p>{settings.data.accounts.filter(row=>row.kind==="BANK").length} tài khoản ngân hàng đã đăng ký</p>
+        <button ref={addButton} type="button" className="button" onClick={event=>add(event.currentTarget)}>+ Thêm tài khoản</button>
+        {!settings.data.accounts.some(row=>row.kind==='BANK') && <p>Chưa thêm tài khoản ngân hàng</p>}
         {!settings.data.accounts.length ? <p>Chưa có quỹ.</p> : <div className="work-inset" tabIndex={0} role="region" aria-label="Danh sách quỹ"><table className="work-table" data-cards="">
-          <thead><tr><th scope="col">Tên quỹ</th><th scope="col">Loại</th><th scope="col">Trạng thái</th><th scope="col"><span className="sr-only">Thao tác</span></th></tr></thead>
+          <thead><tr><th scope="col">Số tài khoản</th><th scope="col">Ngân hàng</th><th scope="col">Chủ tài khoản</th><th scope="col">Ghi chú</th><th scope="col">Trạng thái</th><th scope="col"><span className="sr-only">Thao tác</span></th></tr></thead>
           <tbody>{settings.data.accounts.map(row => <tr key={row.id} data-open={target?.id===row.id||undefined}>
-            <td className="work-text"><strong>{row.name}</strong>{row.isDefault && <> <span className="work-badge">Mặc định</span></>}</td>
-            <td data-label="Loại">{row.kind === 'BANK' ? row.bankCode + ' · ' + row.bankNumber : 'Tiền mặt'}</td>
-            <td data-label="Trạng thái"><span className="work-badge" data-tone={row.active?'success':undefined}>{row.active ? 'Đang hoạt động' : 'Đã ngừng'}</span></td>
-            <td className="numeric"><button type="button" className="text-link cash-fund-edit" aria-label={'Chỉnh sửa '+row.name} disabled={mutate.isPending} onClick={() => edit(row)}>Chỉnh sửa</button></td>
+            <td className="work-text" data-label="Số tài khoản"><strong>{row.name}</strong>{row.kind==='BANK'&&<><br/>{row.bankNumber}</>}{row.isDefault && <> <span className="work-badge">Mặc định</span></>}</td>
+            <td data-label="Ngân hàng">{row.kind === 'BANK' ? row.bankCode : 'Tiền mặt'}</td>
+            <td data-label="Chủ tài khoản">{row.holder||'—'}</td><td data-label="Ghi chú" className="cash-settings-note">{row.note||'—'}</td>
+            <td data-label="Trạng thái"><span className="work-badge" data-tone={row.active?'success':undefined}>{row.active ? 'Đang hoạt động' : 'Ngừng hoạt động'}</span></td>
+            <td className="numeric"><button type="button" className="text-link cash-fund-edit" aria-label={'Chỉnh sửa '+row.name} disabled={mutate.isPending} onClick={event => edit(row,event.currentTarget)}>Chỉnh sửa</button></td>
           </tr>)}</tbody></table></div>}
       </section>
-      <section aria-labelledby="cash-form"><h2 id="cash-form">{target ? 'Sửa quỹ' : 'Thêm quỹ'}</h2>
+      <Dialog.Root open={open} onOpenChange={next=>{if(!mutate.isPending){setOpen(next);if(!next)setConfirmInactive(false);}}}>
+      <Dialog.Portal><Dialog.Overlay className="dialog-overlay"/><Dialog.Content className="dialog-content dialog-wide"
+        onCloseAutoFocus={event=>{event.preventDefault();const button=opener.current;if(button?.isConnected&&!button.disabled)button.focus();else addButton.current?.focus();}}>
+        <Dialog.Title>{target?'Sửa quỹ':'Thêm quỹ'}</Dialog.Title>
+        <Dialog.Description>Quản lý quỹ nội bộ; không kết nối ngân hàng.</Dialog.Description>
       <form className="work-form cash-settings-form" onSubmit={save}>
         <fieldset disabled={mutate.isPending}><div className="work-fields">
         <label className="field">Loại quỹ <select disabled={Boolean(target)} value={form.kind}
@@ -86,11 +108,13 @@ export function CashbookSettings() {
             <option value="">Chọn kho</option>
             {settings.data?.warehouses.map(w=><option key={w.id} value={w.id}>{w.name}</option>)}
           </select></label> : <>
+          <label className="field">Tìm ngân hàng <input type="search" placeholder="Nhập mã ngân hàng" value={bankSearch} onChange={e=>setBankSearch(e.target.value)}/></label>
           <label className="field">Ngân hàng <select required value={form.bankCode} onChange={e=>setForm({...form,bankCode:e.target.value})}>
           <option value="">Chọn ngân hàng</option>
           {target?.bankCode&&!settings.data?.banks.includes(target.bankCode)&&<option value={target.bankCode}>{target.bankCode} (mã cũ, không hỗ trợ VietQR)</option>}
-          {settings.data?.banks.map(b=><option key={b} value={b}>{b}</option>)}
+          {banks.map(b=><option key={b} value={b}>{b}</option>)}
           </select></label>
+          {bankSearch.trim()&&!banks.some(bank=>bank.toLocaleLowerCase('vi').includes(bankSearch.trim().toLocaleLowerCase('vi')))&&<p role="status" className="work-hint work-wide">Không tìm thấy ngân hàng phù hợp.</p>}
           <label className="field">Số tài khoản <input inputMode="numeric" pattern="[0-9]{4,34}" required value={form.bankNumber}
             onChange={e=>setForm({...form,bankNumber:e.target.value})}/></label>
           <label className="field">Chủ tài khoản <input required maxLength={120} value={form.holder} onChange={e=>setForm({...form,holder:e.target.value})}/></label>
@@ -102,11 +126,23 @@ export function CashbookSettings() {
           isDefault:e.target.checked && form.isDefault})}/> Đang hoạt động</label>}
         {remove ? <p role="alert" className="status-error">Xác nhận chỉ xóa quỹ chưa phát sinh giao dịch.</p> : null}
         {mutate.error && <p role="alert" className="status-error">{mutate.error.message}</p>}
-        <div className="cash-settings-actions"><button type="submit" className="button">{remove ? 'Xác nhận xóa quỹ' : 'Lưu quỹ'}</button>
-          {target && <button type="button" className="button secondary" onClick={()=>{setTarget(undefined);setForm(empty());setRemove(false);mutate.reset();}}>Bỏ chỉnh sửa</button>}
+        <div className="cash-settings-actions"><button ref={saveButton} type="submit" className="button">{remove ? 'Xác nhận xóa quỹ' : 'Lưu quỹ'}</button>
+          <Dialog.Close asChild><button type="button" className="button secondary">Bỏ qua</button></Dialog.Close>
           {target && !remove && <button type="button" className="button secondary work-danger" onClick={()=>setRemove(true)}>Xóa quỹ chưa phát sinh</button>}</div>
         </fieldset>
-      </form></section>
+      </form>
+      <Dialog.Root open={confirmInactive} onOpenChange={setConfirmInactive}>
+        <Dialog.Portal><Dialog.Overlay className="dialog-overlay"/><Dialog.Content className="dialog-content" onCloseAutoFocus={event=>{event.preventDefault();saveButton.current?.focus();}}>
+          <Dialog.Title>Ngừng hoạt động tài khoản?</Dialog.Title>
+          <Dialog.Description>Ngừng sử dụng {target?.name} trong giao dịch mới. Lịch sử vẫn được giữ nguyên; quỹ còn số dư hoặc giao dịch chờ xử lý sẽ không được ngừng.</Dialog.Description>
+          <div className="dialog-foot">
+            <Dialog.Close asChild><button type="button" className="button secondary">Quay lại</button></Dialog.Close>
+            <button type="button" className="button danger" onClick={()=>{setConfirmInactive(false);mutate.mutate(false);}}>Xác nhận ngừng hoạt động</button>
+          </div>
+        </Dialog.Content></Dialog.Portal>
+      </Dialog.Root>
+      </Dialog.Content></Dialog.Portal>
+      </Dialog.Root>
       </>}
     </article>
   </div>;

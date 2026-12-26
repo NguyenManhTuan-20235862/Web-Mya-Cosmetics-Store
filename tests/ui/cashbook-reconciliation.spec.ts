@@ -46,7 +46,7 @@ test('Cashbook only manually entered supplier refund is voidable, bank uses the 
   if(r.request().method()==='POST'){created=r.request().postDataJSON();return r.fulfill({status:201,json:{id:'created',version:1}});}
   return r.fulfill({json:{accounts:[],warehouses:[],banks:['ACB','VCB']}});
  });
- await page.getByRole('link',{name:'Thiết lập Sổ quỹ'}).click();await page.getByLabel('Tên quỹ').fill('Quỹ mới');
+ await page.getByRole('link',{name:'Thiết lập Sổ quỹ'}).click();await page.getByRole('button',{name:'+ Thêm tài khoản'}).click();await page.getByLabel('Tên quỹ').fill('Quỹ mới');
  const bank=page.getByRole('combobox',{name:'Ngân hàng',exact:true});
  await expect(bank.locator('option')).toHaveText(['Chọn ngân hàng','ACB','VCB']);
  await bank.selectOption('VCB');await expect(bank).toHaveValue('VCB');
