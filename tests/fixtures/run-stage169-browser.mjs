@@ -158,7 +158,7 @@ if(conversionPrint){
   assert.equal(saved.movements,before.movements+1);assert.equal(BigInt(saved.funds)-BigInt(before.funds),BigInt(saved.invoice.total_vnd));
   assert.equal(saved.posDebt,before.posDebt);assert.equal(saved.supplierDebt,before.supplierDebt);
   const inspect=async(kind)=>{
-   await open(p,'/orders/invoices'); 
+   await open(p,'/orders/invoices');
    await p.getByLabel('Mã hóa đơn').fill(saved.invoice.code);await p.getByRole('button',{name:saved.invoice.code,exact:true}).click();
    await expect(p.getByRole('link',{name:'In A4',exact:true})).toBeVisible();
    await p.getByRole('link',{name:'In A4',exact:true}).click();
