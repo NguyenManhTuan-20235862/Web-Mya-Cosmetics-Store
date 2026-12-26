@@ -59,7 +59,7 @@ export function BookingDepositPanel({id,version,code,gross,warehouses,disabled,a
       {info.data.receipts.length>0 && <ul>{info.data.receipts.map(r=><li key={r.id}>{r.code} · {r.accountName}: {formatVnd(r.amountVnd)} (còn {formatVnd(r.availableVnd)})</li>)}</ul>}
       {history.length>0&&<div className="work-inset" role="region" aria-label="Lịch sử cọc" tabIndex={0}>
         <table className="work-table" data-cards aria-label="Lịch sử cọc"><thead><tr>
-          {['Mã phiếu','Thời gian','Người tạo','Phương thức','Quỹ','Loại','Trạng thái','Số tiền'].map(label=><th scope="col" key={label}>{label}</th>)}
+          {['Mã phiếu','Thời gian','Người tạo','Phương thức','Quỹ','Loại','Trạng thái','Số tiền'].map(label=><th scope="col" key={label} className={label==='Số tiền'?'numeric':undefined}>{label}</th>)}
         </tr></thead><tbody>{history.map(row=><tr key={row.id}>
           <td className="work-code" data-label="Mã phiếu">{row.code}</td>
           <td data-label="Thời gian">{depositStamp.format(new Date(row.postedAt))}</td>
