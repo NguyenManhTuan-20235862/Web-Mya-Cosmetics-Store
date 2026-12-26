@@ -1,5 +1,7 @@
 # 152.3 — Ma trận AC/TC khách, đơn hàng, giao hàng, trả hàng bán và sổ quỹ
 
+> **Chặng 172 (26/12/2026):** 384 tiêu chí: 338 Đạt, 0 Chưa đạt, 46 Hoãn. DEC-172-002 dùng Vận đơn làm báo cáo chi tiết; AC-DEL-36 có ca Chromium/API/PG thật. [Bàn giao 172](stage-172-handoff.md). Không tự nghiệm thu.
+
 > **Chặng 171 (26/12/2026):** 384 tiêu chí: 337 Đạt, 1 Chưa đạt (AC-DEL-36 thiếu báo cáo chi tiết riêng), 46 Hoãn. Đối chiếu 19 mục, cảnh báo địa chỉ pickup và DEC-171-001 hoãn ba dòng bố cục/hành động; import khách hoãn riêng FR-AC-CUS-03. [Audit 171.1](stage-171-audit-evidence.md), [bàn giao 171](stage-171-handoff.md). Không tự nghiệm thu.
 
 > **Chặng 170 (26/12/2026):** 384 tiêu chí: 318 Đạt, 23 Chưa đạt, 43 Hoãn. Đối chiếu đủ 66 dòng; DEC-170-001 hoãn 6. [Audit 170.3](stage-170-audit-evidence.md), [bàn giao 170](stage-170-handoff.md). Không tự nghiệm thu.
@@ -262,7 +264,7 @@ Cập nhật 163 (24/12/2026): 88 dòng thiếu chức năng mốc 152 được 
 | AC-DEL-33 / TC-DEL-33 | Đạt | 166 — `tests/integration/delivery-workspace.test.ts` — “batches COD, records PT/PC and keeps any unpaid balance, without posting twice”: PT gross300k, PC phí hãng30k, phần doanh thu hàng272727đ, phí giao27273đ; bảng Cuối ngày/Dashboard nguồn thật, không double thu. |
 | AC-DEL-34 / TC-DEL-34 | Đạt | 166 — `tests/integration/delivery-workspace.test.ts` — “receives sellable carrier return with deposit above outstanding COD, posts no cash until Admin confirms refund”: giá trị trả, phần cấn nợ và nghĩa vụ hoàn tách rõ; không tự chi tiền. Quy tắc hiện hành ADR 0013/0021. |
 | AC-DEL-35 / TC-DEL-35 | Đạt | 166 — `tests/integration/delivery-workspace.test.ts` — “165.1 staff granted delivery/return scope and admin-only financial actions, revocation and idempotency” (đã chạy lại 166.1): Staff được cấp chỉ dữ liệu thuộc quyền; COD, hủy, hoàn tiền, phân công, xuất vận đơn/phiếu trả chỉ Admin; Staff không thấy nợ hãng/cost và tiền đã thu, còn phải thu hóa đơn ở dòng/tổng/chi tiết/CSV, thu hồi quyền 403. ADR 0022. |
-| AC-DEL-36 / TC-DEL-36 | Chưa đạt | 171.1 — Probe AC-DEL-36: UI chuyển đúng shipment PENDING→PICKING. API hóa đơn state PICKING; biểu đồ và bảng tổng quan PENDING 25→24, PICKING=1; drill-down trạng thái đúng duy nhất ID đó, mở lại invoice/khối Giao hàng hiện Đang lấy hàng. Số kho/quỹ/chứng từ không đổi. Bản hiện hành drill-down trực tiếp Vận đơn, chưa có trang báo cáo chi tiết read-only riêng theo DEL-002; không có trạng thái độc lập. **Thiếu:** báo cáo chi tiết riêng (báo cáo thứ hai) theo DEL-002; chỉ đo biểu đồ/bảng tổng quan và drill-down Vận đơn, chưa thể khẳng định cả hai báo cáo độc lập được refresh. [Audit 171.1](stage-171-audit-evidence.md). |
+| AC-DEL-36 / TC-DEL-36 | Đạt | DEC-172-002: báo cáo chi tiết dùng danh sách Vận đơn mở từ Quản lý giao hàng. 172.4 — `tests/e2e/delivery-workspace.spec.ts`: “172.4 AC-DEL-36: đổi trạng thái tại Vận đơn, tải lại báo cáo và hóa đơn không đổi tiền kho”. Chromium/API/PG thật: PENDING→PICKING v2, tổng quan 1→0/0→1, tải lại danh sách và hóa đơn đúng ID/trạng thái; COD 33.000 gồm phí 3.000, chưa thực thu; 11 bảng tài chính/kho trước và sau giống byte-for-byte. 3/3 E2E đạt; không mở trang riêng, không nghiệm thu UAT. |
 
 ## sales-return-ac-tc.md
 
