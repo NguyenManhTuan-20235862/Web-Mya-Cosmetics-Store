@@ -39,12 +39,15 @@ export async function deliverySettings(db:Kysely<Schema>) {
 }
 export async function updateDeliverySettings(db:Kysely<Schema>,actorId:string,input:z.infer<typeof settingsInput>) {
   return db.transaction().execute(async trx=>{
+    const {rows:[before]}=await sql<{defaultDelivery:boolean;version:number}>`select
+      default_delivery as "defaultDelivery",version from delivery_settings where id for update`.execute(trx);
+    if(!before||before.version!==input.expectedVersion)throw new Problem(409,'DELIVERY_SETTINGS_CHANGED','Thiết lập đã thay đổi. Hãy tải lại.');
     const {rows:[saved]}=await sql<{defaultDelivery:boolean;version:number}>`update delivery_settings set
       default_delivery=${input.defaultDelivery},version=version+1 where id and version=${input.expectedVersion}
       returning default_delivery as "defaultDelivery", version`.execute(trx);
     if(!saved) throw new Problem(409,'DELIVERY_SETTINGS_CHANGED','Thiết lập đã thay đổi. Hãy tải lại.');
     await trx.insertInto('audit_logs').values({actor_id:actorId,action:'delivery.settings_updated',entity_id:'00000000-0000-4000-8000-000000000056',
-      details:JSON.stringify({defaultDelivery:saved.defaultDelivery,version:saved.version})}).execute();
+      details:JSON.stringify({defaultDelivery:saved.defaultDelivery,version:saved.version,before,after:saved})}).execute();
     return saved;
   });
 }

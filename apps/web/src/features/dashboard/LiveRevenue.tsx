@@ -1,5 +1,5 @@
 
-import {useEffect,useRef,useState} from 'react';
+import {useEffect,useId,useRef,useState} from 'react';
 import {useQuery} from '@tanstack/react-query';
 import {api} from '@mya/api-client';
 import {vnd} from './SalesSummary.js';
@@ -30,6 +30,7 @@ export function LiveRevenue({accountId}:{accountId:string}) {
   const [period,setPeriod]=useState<DashboardPeriod>('THIS_MONTH');
   const [group,setGroup]=useState<(typeof groups)[number][0]>('day');
   const [active,setActive]=useState<string>();
+  const tooltipId=useId();
   const result=useQuery({queryKey:['dashboard','chart',accountId,period,group],refetchInterval:60_000,retry:false,
     queryFn:async({signal})=>{
       const {data,error}=await api.GET('/api/v1/dashboard/revenue',{params:{query:{period,group}},signal});
@@ -76,7 +77,8 @@ export function LiveRevenue({accountId}:{accountId:string}) {
         {data.points.map(p=>{
           const n=BigInt(p.vnd),side=n<0n?bottom:top,height=side?Number(abs(n)*100n/side):0;
           return <button key={p.key} type="button" className="dashboard-live-bar" data-peak={p===peak||undefined} data-active={p===point||undefined} style={bottom>0n?{gridTemplateRows:`${11*(1-downShare)}rem ${11*downShare}rem auto`}:undefined}
-            aria-label={label(p.key)+': '+vnd(p.vnd)} onFocus={()=>setActive(p.key)} onClick={()=>setActive(p.key)}
+            aria-label={label(p.key)+': '+vnd(p.vnd)} aria-describedby={p===point?tooltipId:undefined}
+            onFocus={()=>setActive(p.key)} onClick={()=>setActive(p.key)} onKeyDown={e=>{if(e.key==='Escape'){e.stopPropagation();setActive(undefined);}}}
             onPointerEnter={()=>setActive(p.key)}>
             <span className="dashboard-live-bar-up"><i style={{height:n>0n?Math.max(2,height)+'%':'0%'}} /></span>
             <span className="dashboard-live-bar-down"><i style={{height:n<0n?Math.max(2,height)+'%':'0%'}} /></span>
@@ -84,7 +86,7 @@ export function LiveRevenue({accountId}:{accountId:string}) {
           </button>;
         })}
       </div></div></div>
-      <p className="dashboard-note" aria-live="polite">{point?label(point.key)+': '+vnd(point.vnd):peak?'Cao nhất '+label(peak.key)+': '+vnd(peak.vnd)+'. Chọn cột khác để xem số tiền.':'Chọn một cột để xem số tiền.'}</p>
+      <p id={tooltipId} className={point?'dashboard-note dashboard-chart-tooltip':'dashboard-note'} role={point?'tooltip':undefined} aria-live="polite">{point?label(point.key)+': '+vnd(point.vnd):peak?'Cao nhất '+label(peak.key)+': '+vnd(peak.vnd)+'. Chọn cột khác để xem số tiền.':'Chọn một cột để xem số tiền.'}</p>
       <Explain about="doanh thu thuần">Doanh thu thuần là tiền hàng đã thu trừ tiền đã hoàn, tính vào lúc khoản tiền được ghi nhận chứ không theo ngày lập hóa đơn.</Explain>
       <details className="dashboard-source-data"><summary>Xem bảng số liệu theo kỳ</summary><div className="dashboard-table-scroll"><table>
         <thead><tr><th scope="col">Thời gian</th><th scope="col">Doanh thu thuần</th></tr></thead>

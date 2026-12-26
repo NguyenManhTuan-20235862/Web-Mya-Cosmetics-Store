@@ -410,3 +410,28 @@
   padding-inline-start: var(--mya-space-5);
 }
 .dashboard-origin-alert ul:empty { display: none; }
+
+/* Keep chart detail outside the horizontal scroller; names in ranking tooltips
+   wrap rather than overflow a narrow panel. Both are focus/touch accessible. */
+.dashboard-chart-tooltip {
+  padding: var(--mya-space-2);
+  border: 1px solid var(--mya-color-control-border);
+  border-radius: var(--mya-radius-control);
+  color: var(--mya-color-text);
+  background: var(--mya-color-selected);
+  overflow-wrap: anywhere;
+}
+.dashboard-ranked-item { position: relative; align-items: center; }
+.dashboard-ranked-item .dashboard-rank-trigger {
+  flex: 1; min-width: 0; display: flex; align-items: center; justify-content: space-between;
+  gap: var(--mya-space-2); border: 0; background: none; color: inherit; text-align: start; font: inherit;
+  padding: var(--mya-space-1) 0; cursor: pointer;
+}
+.dashboard-rank-trigger > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dashboard-rank-trigger > strong { max-inline-size: 55%; text-align: end; overflow-wrap: anywhere; }
+.dashboard-ranked-item > .dashboard-rank-tooltip {
+  position: absolute; inset-inline: 0; inset-block-start: 100%; z-index: 2;
+  padding: var(--mya-space-2); border: 1px solid var(--mya-color-control-border);
+  border-radius: var(--mya-radius-control); background: var(--mya-color-surface);
+  color: var(--mya-color-text); box-shadow: var(--mya-shadow-overlay); overflow-wrap: anywhere;
+}

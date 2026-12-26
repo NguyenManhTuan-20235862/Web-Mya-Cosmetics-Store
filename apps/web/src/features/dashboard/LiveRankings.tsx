@@ -1,9 +1,22 @@
 
-import {useState} from 'react';
+import {useId,useState} from 'react';
 import {useQuery} from '@tanstack/react-query';
 import {api} from '@mya/api-client';
 import {vnd} from './SalesSummary.js';
 import {PeriodSelect,type DashboardPeriod} from './LiveRevenue.js';
+
+function RankedItem({name,value}:{name:string;value:string}) {
+  const [open,setOpen]=useState(false),id=useId();
+  return <li className="dashboard-ranked-item" onPointerEnter={e=>{if(e.pointerType!=='touch')setOpen(true);}}
+    onPointerLeave={e=>{if(e.pointerType!=='touch'&&!e.currentTarget.contains(document.activeElement))setOpen(false);}}>
+    <button type="button" className="dashboard-rank-trigger" aria-describedby={open?id:undefined}
+      onFocus={()=>setOpen(true)} onBlur={()=>setOpen(false)} onClick={()=>setOpen(true)}
+      onKeyDown={e=>{if(e.key==='Escape'){e.stopPropagation();setOpen(false);}}}>
+      <span>{name}</span><strong>{value}</strong>
+    </button>
+    {open&&<span id={id} role="tooltip" className="dashboard-rank-tooltip">{name} · {value}</span>}
+  </li>;
+}
 
 function Ranking({accountId,customer}:{accountId:string;customer:boolean}) {
   const [period,setPeriod]=useState<DashboardPeriod>('THIS_MONTH');
@@ -31,9 +44,8 @@ function Ranking({accountId,customer}:{accountId:string;customer:boolean}) {
       <button type="button" className="button secondary" onClick={()=>void result.refetch()}>Thử lại</button>
     </div>:!result.data.available?<p role="status">Chưa đủ nguồn phân bổ doanh thu theo SKU trong kỳ này.</p>:
       result.data.items.length===0?<p>Chưa có dữ liệu trong phạm vi này.</p>:
-        <ol className="dashboard-stock-list dashboard-ranked">{result.data.items.map(item=><li key={item.key}>
-          <span>{item.name}</span><strong>{kind==='sku-quantity'?new Intl.NumberFormat('vi-VN').format(BigInt(item.value)):vnd(item.value)}</strong>
-        </li>)}</ol>}
+        <ol className="dashboard-stock-list dashboard-ranked">{result.data.items.map(item=><RankedItem key={kind+period+item.key} name={item.name}
+          value={kind==='sku-quantity'?new Intl.NumberFormat('vi-VN').format(BigInt(item.value)):vnd(item.value)} />)}</ol>}
   </section>;
 }
 
