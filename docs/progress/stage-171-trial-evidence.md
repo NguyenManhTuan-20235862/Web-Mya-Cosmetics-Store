@@ -58,3 +58,13 @@ SQL read-only sau Cancel lần hai: 1 DH000004 trỏ 1 HD000018, tổng 5 POS in
 Sau kiểm native, dùng đúng `TRIAL_MODE=1 ./infra/trial/reset.ps1 -EnvFile <env-file> -ConfirmProject mya-store-trial`. Guard 5 volume có nhãn đúng/DB marker READY, xóa đúng project mẫu; **5,94 s**, hậu kiểm không còn container/volume nhãn project. Không force-delete và không dùng script reset khác.
 
 Kiểm config tên miền giả `thu.example.test`, `dangnhap.example.test`, bind0.0.0.0, port443, email mẫu: `docker compose config --quiet` thành công; định dạng JSON kiểm đúng một published port 443, API APP_ORIGIN/OIDC_ISSUER, Keycloak hostname, TLS email cùng env; không đưa config chứa bí mật ra log. Chỉ phân giải cấu hình, không chạy bind công khai hoặc DNS/ACME. **Chứng chỉ công khai: Chưa kiểm chứng.** [Checklist trước khi đưa cho khách](../../infra/trial/before-customer.md).
+
+## Dựng lần 2 sau reset, trên code chặng 171 đã tích hợp
+
+Từ app commit `cec306f203a674f0db413dd44396c6e826f2ea8a`; các commit sau chỉ test/tài liệu. Dựng lại đúng project với 5 volume mới, khóa/mật khẩu/UUID mẫu mới, không sửa Compose. **Build 103,97 s; build + setup 435,64 s** (7 phút 16 giây, có tải test song song). PostgreSQL pin18.4 xác nhận migrations `119_user_list_column_preferences` và `120_audit_client_ip` đã chạy. CA khác fingerprint lần 1; Node strict HTTP200, authorized true cả hai host.
+
+`--login-only` xác nhận cả 3 tài khoản admin/staff/delivery, băng dữ liệu mẫu; trước=sau login, tồn=ledger3.497, quỹ620.000, POS debt70.000, NCC175.250.000. Chạy **lại trọn 15/15** với `node tests/fixtures/run-stage169-browser.mjs test-results/stage171-trial-final.json --readme-env <env-file> --stage170-print`, 6 PDF thật, exit0, **255,67 s**. So deep equality cấu trúc JSON trước/sau/báo cáo giữa hai lượt (bỏ khác biệt thứ tự key của funds), số liệu **khớp chính xác**, tồn từng SKU drift0, quỹ875.000, nợ POS50.000, NCC175.300.000, Sales ngày1.220.000, Dashboard370.000, sai lệch 0. SQL cuối: 1 marker READY, 31 audit có IP, 236 null (seed/system), không rò IP thật ra log. Không thể xem là nghiệm thu thiết bị hoặc host đích.
+
+Snapshot cuối container RAM MiB: api145,3; Keycloak816,5; PG63,43; proxy18,15; RustFS43,73; web9,777; worker109,1 (tổng 1.205,987 MiB). Volume sau 15 ca: DB76,82 MB, identity3,909 MB, objects4,531 MB, TLS5,191 kB, CA627 B. Không đo peak.
+
+Sau kiểm cuối chạy reset.ps1 guard marker lần hai (26,52 s), kiểm **0 container / 0 volume** của project, xóa env và public CA tạm đã tạo. Docker cảnh báo extension jobs pipe đóng nhưng không còn bất kỳ container/volume được gắn nhãn project; reset exit0. Không để bản dùng thử public/luồng live. Các ảnh PDF/test evidence chỉ trong `test-results` ignored.
