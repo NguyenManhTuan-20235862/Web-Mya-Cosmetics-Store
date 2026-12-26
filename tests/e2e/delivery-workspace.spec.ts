@@ -62,6 +62,8 @@ test('lập vận đơn, bàn giao, giao thành công rồi mới ghi thu COD v�
   await expect(page.getByRole('button',{name:code!,exact:true})).toBeVisible();
   await page.goto('/orders/delivery');
   await page.getByLabel('Đến ngày').fill('2090-01-02');
+  await expect(page).toHaveURL(/to=2090-01-02/);
+  await expect(page.getByLabel('Đến ngày')).toHaveValue('2090-01-02');
   await page.getByLabel('Từ ngày').fill('2090-01-01');
   await expect(page.getByText('Không có giá trị trong kỳ cho tiêu chí này.')).toBeVisible();
   await expect(page.getByText('Không có vận đơn trong kỳ.')).toBeVisible();
