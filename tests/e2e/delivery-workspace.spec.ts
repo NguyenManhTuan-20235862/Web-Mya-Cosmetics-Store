@@ -1,3 +1,5 @@
+import {createRequire} from 'node:module';
+import {resolve} from 'node:path';
 import {expect,test} from '@playwright/test';
 
 const session=process.env.MYA_DELIVERY_E2E_SESSION;
@@ -145,4 +147,111 @@ test('165.1 quyền Staff giao hàng và nhận trả, Admin hoàn tiền',async
   await details.getByRole('checkbox').check();
   await details.getByRole('button',{name:'Ghi phiếu chi'}).click();
   await expect(details.getByText(/Còn phải hoàn 0/)).toBeVisible();
+});
+
+
+test('172.4 AC-DEL-36: đổi trạng thái tại Vận đơn, tải lại báo cáo và hóa đơn không đổi tiền kho',async({context,page,baseURL})=>{
+  await context.addCookies([{name:'mya_session',value:session!,url:baseURL!}]);
+  async function read(path:string){
+    const response=await page.request.get(baseURL+'/api/v1/'+path);
+    expect(response.ok()).toBeTruthy();
+    return response.json();
+  }
+  // Read exact rows (not just net sums, which could conceal offsetting movements) from
+  // the same disposable fixture used by the real browser/API. Never connect to dev data.
+  const url=new URL(process.env.TEST_DATABASE_URL!);
+  expect(url.hostname).toBe('127.0.0.1');
+  expect(url.pathname).toBe('/mya_delivery_browser_test');
+  const pg=createRequire(resolve('apps/server/package.json'))('pg');
+  async function balances(){
+    const db=new pg.Client({connectionString:url.href});
+    await db.connect();
+    try{
+      const tables=['stock_balances','stock_movements','cashbook_cash_accounts','cashbook_cash_entries',
+        'delivery_invoices','delivery_invoice_lines','delivery_cod_allocations',
+        'sales_pos_receivables','customer_debt_receipts','customer_debt_allocations','customer_debt_adjustments'];
+      const snapshot:Record<string,string>={};
+      for(const table of tables){
+        const {rows:[row]}=await db.query(`select coalesce(jsonb_agg(to_jsonb(t) order by to_jsonb(t)::text),'[]'::jsonb)::text as data from ${table} t`);
+        snapshot[table]=row.data;
+      }
+      return snapshot;
+    }finally{await db.end();}
+  }
+  // Post a fresh delivery through the actual counter UI, leaving it in PENDING.
+  await page.goto('/orders/shipments');
+  await page.getByRole('link',{name:'Bán giao hàng',exact:true}).click();
+  await page.getByRole('button',{name:/DEL-E2E.*Hộp giao thử/}).click();
+  await page.getByLabel('Khách hàng (F4)').fill('KH-E2E');
+  await page.getByRole('button',{name:/KH-E2E.*Khách giao thử/}).click();
+  await page.getByLabel('Người nhận',{exact:true}).fill('Người nhận AC-DEL-36');
+  await page.getByLabel('Điện thoại nhận').fill('0902000110');
+  await page.getByLabel('Địa chỉ giao').fill('Địa chỉ fixture AC-DEL-36');
+  await page.getByLabel('Phí giao hàng',{exact:true}).fill('3000');
+  await page.getByLabel('Xác nhận lập hóa đơn và vận đơn Chờ xử lý').check();
+  await page.getByRole('button',{name:'Lập hóa đơn giao hàng'}).click();
+  const saved=page.getByRole('status').filter({hasText:'Đã lập'});
+  await expect(saved).toContainText('Vận đơn VD');
+  const code=(await saved.textContent())?.match(/VD\d+/u)?.[0];
+  expect(code).toBeTruthy();
+  const shipment=(await read('shipments?q='+code)).items[0];
+  expect(shipment).toMatchObject({code,state:'PENDING',totalVnd:'33000',shippingVnd:'3000',codVnd:'33000'});
+  expect(await read('invoices/'+shipment.invoiceId)).toMatchObject({shipmentId:shipment.id,shipmentState:'PENDING'});
+
+  const overviewPath='/orders/delivery';
+  const chart=page.getByRole('region',{name:'Biểu đồ trạng thái vận đơn'}).getByRole('list');
+  const table=page.getByRole('region',{name:'Bảng theo trạng thái'});
+  const stateRow=(label:string)=>table.getByRole('row').filter({has:page.getByRole('link',{name:label,exact:true})});
+  await page.goto(overviewPath);
+  await expect(stateRow('Chờ xử lý').getByRole('cell').nth(1)).toHaveText('1');
+  await expect(chart.getByRole('link',{name:/Chờ xử lý/}).locator('strong')).toHaveText('1');
+  const overviewBefore=await read('delivery/overview');
+  expect(overviewBefore.rows.find((r:{state:string})=>r.state==='PENDING')).toMatchObject({count:1,codVnd:'33000',shippingVnd:'3000',codReceivedVnd:null});
+  expect(overviewBefore.rows.find((r:{state:string})=>r.state==='PICKING')).toBeUndefined();
+  const before=await balances();
+
+  // PENDING -> PICKING is deliberately a non-financial transition, before stock pickup.
+  await stateRow('Chờ xử lý').getByRole('link',{name:'Chờ xử lý',exact:true}).click();
+  await expect(page).toHaveURL(/state=PENDING/);
+  await page.getByRole('button',{name:code!,exact:true}).click();
+  const update=page.getByLabel('Cập nhật vận đơn');
+  await update.getByLabel('Hành động').selectOption('PICKING');
+  await update.getByLabel('Xác nhận cập nhật').check();
+  await update.getByRole('button',{name:'Lưu trạng thái'}).click();
+  await expect(page.getByRole('heading',{name:code+' · Đang lấy hàng'})).toBeVisible();
+
+  // Re-read the overview, then refresh and follow the detailed Vận đơn report (DEC-172-002).
+  await page.goto(overviewPath);
+  await page.reload();
+  await expect(stateRow('Đang lấy hàng').getByRole('cell').nth(1)).toHaveText('1');
+  await expect(stateRow('Chờ xử lý')).toHaveCount(0);
+  await expect(chart.getByRole('link',{name:/Đang lấy hàng/}).locator('strong')).toHaveText('1');
+  await expect(chart.getByRole('link',{name:/Chờ xử lý/})).toHaveCount(0);
+  const overviewAfter=await read('delivery/overview');
+  expect(overviewAfter.totals).toEqual(overviewBefore.totals);
+  expect(overviewAfter.rows.find((r:{state:string})=>r.state==='PICKING')).toMatchObject({count:1,codVnd:'33000',shippingVnd:'3000',codReceivedVnd:null});
+  expect(overviewAfter.rows.find((r:{state:string})=>r.state==='PENDING')).toBeUndefined();
+  await stateRow('Đang lấy hàng').getByRole('link',{name:'Đang lấy hàng',exact:true}).click();
+  await expect(page).toHaveURL(/state=PICKING/);
+  await page.reload();
+  await expect(page.getByRole('button',{name:/^VD\d+$/u})).toHaveCount(1);
+  const listRow=page.getByRole('row').filter({has:page.getByRole('button',{name:code!,exact:true})});
+  await expect(listRow.getByText('Đang lấy hàng',{exact:true})).toBeVisible();
+  expect((await read('shipments?state=PICKING')).items).toMatchObject([{id:shipment.id,code,state:'PICKING',invoiceId:shipment.invoiceId}]);
+  expect((await read('shipments?state=PENDING')).items).toEqual([]);
+  await page.getByRole('button',{name:code!,exact:true}).click();
+  await expect(page.getByRole('heading',{name:code+' · Đang lấy hàng'})).toBeVisible();
+  expect(await read('shipments/'+shipment.id)).toMatchObject({id:shipment.id,state:'PICKING',version:shipment.version+1,
+    invoiceId:shipment.invoiceId,totalVnd:'33000',codVnd:'33000',codReceivedVnd:'0'});
+
+  // Reload the invoice, not its cached row, and compare the live shipment state and exact ID.
+  await page.goto('/orders/invoices?id='+shipment.invoiceId+'&code='+shipment.invoiceCode);
+  await page.reload();
+  await expect(page.getByRole('heading',{name:'Hóa đơn '+shipment.invoiceCode})).toBeVisible();
+  const history=page.getByLabel('Chi tiết hóa đơn').locator('.delivery-steps details').first();
+  await history.locator('summary').click();
+  await expect(history.getByText('Đang lấy hàng',{exact:true})).toBeVisible();
+  await expect(history.getByRole('link',{name:code!,exact:true})).toHaveAttribute('href','/orders/shipments?id='+shipment.id);
+  expect(await read('invoices/'+shipment.invoiceId)).toMatchObject({shipmentId:shipment.id,shipmentState:'PICKING',totalVnd:'33000',shippingVnd:'3000'});
+  expect(await balances()).toEqual(before);
 });
