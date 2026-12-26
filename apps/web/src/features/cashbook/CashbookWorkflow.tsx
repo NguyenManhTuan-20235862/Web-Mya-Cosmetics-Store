@@ -1,12 +1,13 @@
 import { Link } from 'react-router';
 import { useMutation,useQueryClient } from '@tanstack/react-query';
-import { useId,useState } from 'react';
+import { useEffect,useId,useRef,useState } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import { DiscardNotice,useDraftDismiss } from '../attributes/catalog-form.js';
 import type {CashCategory} from './CashCategories.js';
 import { api } from '@mya/api-client';
 import { MoneyInput } from '../../app/MoneyInput.js';
 import { useCashbookRequest } from './cashbook-request.js';
+import { PrintSnapshotLinks } from '../common-files/PrintSnapshotLinks.js';
 
 type Fund={id:string;name:string};
 export function CashbookMovementForm({funds,categories}:{funds:Fund[];categories:CashCategory[]}) {
@@ -16,6 +17,21 @@ export function CashbookMovementForm({funds,categories}:{funds:Fund[];categories
   const [from,setFrom]=useState(''),[to,setTo]=useState(''),[amount,setAmount]=useState(''),[note,setNote]=useState('');
   const [person,setPerson]=useState(''),[confirmed,setConfirmed]=useState(false),[saved,setSaved]=useState('');
   const [open,setOpen]=useState(false);
+  const [savedPrint,setSavedPrint]=useState<{id:string;kind:'CASH_RECEIPT'|'CASH_PAYMENT'}>();
+  const sending=useRef(false),printTab=useRef<Window|null>(null);
+  // Close only a tab still waiting for the PDF, not one already displaying it.
+  useEffect(()=>()=>{printTab.current?.close();},[]);
+  function finishPrint(href:string|null) {
+    const tab=printTab.current;printTab.current=null;
+    try {
+      if(tab&&!tab.closed) {
+        if(href)tab.location.href=new URL(href,window.location.origin).href;
+        else tab.close();
+      }
+    } catch {
+      // The saved voucher and its explicit PDF link remain available even if the tab cannot navigate.
+    }
+  }
   const dismiss=useDraftDismiss();
   const hint=useId();
   const transfer=kind==='transfer';
@@ -27,29 +43,51 @@ export function CashbookMovementForm({funds,categories}:{funds:Fund[];categories
     dismiss.reset();setOpen(false);
     setKind('receipt');setCategory('');setFrom('');setTo('');setAmount('');setNote('');setPerson('');setConfirmed(false);
   }
-  const mutation=useMutation({mutationFn:async()=>{
+  const mutation=useMutation({mutationFn:async(print:boolean)=>{
     const body={amountVnd:amount,note,confirmed:true as const};
     const requestId=request.issue({kind,from,to,amount,note,person,categoryId});
     const reply=kind==='transfer'
       ? await api.POST('/api/v1/cashbook/transfers',{body:{...body,requestId,fromAccountId:from,toAccountId:to}})
       : await api.POST('/api/v1/cashbook/vouchers',{body:{...body,requestId,accountId:from,direction:kind,counterparty:person,categoryId}});
     if(!reply.data)throw new Error(reply.error?.detail??'Không ghi được phiếu.');
-    return 'entries' in reply.data?reply.data.entries.map(e=>e.code).join(', '):reply.data.code;
+    return 'entries' in reply.data?{code:reply.data.entries.map(e=>e.code).join(', ')}:
+      {code:reply.data.code,...(print&&{document:{id:reply.data.id,kind:kind==='receipt'?'CASH_RECEIPT' as const:'CASH_PAYMENT' as const}})};
   },onSuccess:async result=>{
-    request.finish();setSaved('Đã ghi '+result);close();
+    request.finish();setSaved('Đã ghi '+result.code);setSavedPrint(result.document);close();
     await cache.invalidateQueries({queryKey:['cashbook']});
-  }});
+  },onError:()=>finishPrint(null),onSettled:()=>{sending.current=false;}});
+  function submit(print:boolean) {
+    if(missing.length||sending.current||mutation.isPending||dismiss.confirming)return;
+    sending.current=true;
+    if(print&&!transfer) {
+      // Open under the click gesture (a delayed window.open would be blocked).
+      // A blocked or closed tab does not affect the posting or its PDF link.
+      try {
+        const tab=window.open('','_blank');
+        printTab.current=tab;
+        if(tab) {
+          tab.opener=null;
+          tab.document.title='Bản in phiếu';
+          if(tab.document.body)tab.document.body.textContent='Đang chuẩn bị bản in. Có thể đóng tab này mà không hủy phiếu.';
+        }
+      } catch {
+        finishPrint(null);
+      }
+    }
+    mutation.mutate(print&&!transfer);
+  }
   if(!funds.length)return <p className="cash-tools-empty">Chưa có quỹ đang hoạt động. <Link className="text-link" to="/settings/cashbook">Thiết lập quỹ</Link> trước khi ghi phiếu.</p>;
   return <Dialog.Root open={open} onOpenChange={next=>{
-    if(mutation.isPending)return;
-    if(next){setSaved('');mutation.reset();setOpen(true);}else dismiss.request(dirty,close);
+    if(sending.current||mutation.isPending)return;
+    if(next){finishPrint(null);setSavedPrint(undefined);setSaved('');mutation.reset();setOpen(true);}else dismiss.request(dirty,close);
   }}>
     <Dialog.Trigger asChild><button type="button" className="button">Ghi thu, chi hoặc chuyển quỹ</button></Dialog.Trigger>
     {saved&&<p role="status">{saved}</p>}
+    {savedPrint&&<PrintSnapshotLinks kind={savedPrint.kind} id={savedPrint.id} label="Bản in phiếu vừa lưu" onA4Href={finishPrint}/>}
     <Dialog.Portal><Dialog.Overlay className="dialog-overlay" /><Dialog.Content className="dialog-content dialog-wide">
       <Dialog.Title>Ghi thu, chi hoặc chuyển quỹ</Dialog.Title>
       <Dialog.Description>Chỉ ghi khoản tiền đã thực sự thu, chi hoặc chuyển.</Dialog.Description>
-      <form className="work-form" aria-busy={mutation.isPending} onSubmit={e=>{e.preventDefault();if(!missing.length&&!mutation.isPending&&!dismiss.confirming)mutation.mutate();}}>
+      <form className="work-form" aria-busy={mutation.isPending} onSubmit={e=>{e.preventDefault();submit(false);}}>
         <fieldset disabled={mutation.isPending||dismiss.confirming}><div className="work-fields">
           <label className="field">Thao tác <select value={kind} onChange={e=>{setKind(e.target.value as typeof kind);setCategory('');setConfirmed(false);}}>
             <option value="receipt">Phiếu thu</option><option value="expense">Phiếu chi</option><option value="transfer">Chuyển quỹ</option>
@@ -72,7 +110,8 @@ export function CashbookMovementForm({funds,categories}:{funds:Fund[];categories
           {mutation.error&&<p role="alert" className="status-error">{mutation.error.message}</p>}
           <p className="work-hint dialog-foot-note" id={hint}>{missing.length>0&&'Còn thiếu: '+missing.join(', ')+'.'}</p>
           <Dialog.Close asChild><button type="button" className="button secondary" disabled={mutation.isPending}>Bỏ qua</button></Dialog.Close>
-          <button type="submit" className="button" aria-describedby={hint} disabled={!!missing.length||mutation.isPending}>{mutation.isPending?'Đang ghi…':'Ghi phiếu'}</button>
+          {!transfer&&<button type="button" className="button secondary" aria-describedby={hint} disabled={!!missing.length||mutation.isPending||dismiss.confirming} onClick={e=>{if(e.currentTarget.form?.reportValidity())submit(true);}}>Lưu và in</button>}
+          <button type="submit" className="button" aria-describedby={hint} disabled={!!missing.length||mutation.isPending||dismiss.confirming}>{mutation.isPending?'Đang ghi…':'Ghi phiếu'}</button>
         </div>
       </form>
       {dismiss.confirming&&<DiscardNotice onKeep={dismiss.keep} onDiscard={close} />}

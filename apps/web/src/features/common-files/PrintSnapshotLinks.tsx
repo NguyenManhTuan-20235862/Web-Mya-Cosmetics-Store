@@ -1,3 +1,4 @@
+import {useEffect} from 'react';
 import {useQuery} from '@tanstack/react-query';
 import {api,type paths} from '@mya/api-client';
 
@@ -5,10 +6,12 @@ type Kind=paths['/api/v1/print-documents/source/{kind}/{sourceId}']['get']['para
 type Format='A4'|'K80';
 type Rows=paths['/api/v1/print-documents/source/{kind}/{sourceId}']['get']['responses'][200]['content']['application/json'];
 export const printSnapshotNote='Bản PDF lưu tại thời điểm lập chứng từ, không phải số dư thanh toán hiện tại.';
-export function PrintSnapshotLinks({kind,id,formats=['A4'],revision,label='Bản in PDF',title}:{
+export function PrintSnapshotLinks({kind,id,formats=['A4'],revision,label='Bản in PDF',title,onA4Href}:{
   kind:Kind;id:string;formats?:Format[];revision?:number|undefined;label?:string;
   /** Tên bản in khi nhiều khối nằm chung dưới một câu nhắc `printSnapshotNote`. */
   title?:string;
+  /** For an already-open print tab: ready URL or null when unavailable. Pending does not fire. */
+  onA4Href?:(href:string|null)=>void;
 }) {
   const query=useQuery<Rows>({queryKey:['print-snapshot',kind,id,revision],gcTime:0,retry:false,
     refetchInterval:query=>query.state.data?.some(row=>row.status==='PENDING'||row.status==='RUNNING')?2000:false,
@@ -19,6 +22,10 @@ export function PrintSnapshotLinks({kind,id,formats=['A4'],revision,label='Bản
         'Không kiểm tra được bản in PDF.');
       return r.data;
     }});
+  const a4=query.data?.find(row=>row.format==='A4');
+  const a4Href=query.isError?null:query.isPending||a4?.status==='PENDING'||a4?.status==='RUNNING'
+    ?undefined:a4?.status==='READY'?'/api/v1/print-documents/'+encodeURIComponent(a4.id)+'/pdf':null;
+  useEffect(()=>{if(a4Href!==undefined)onA4Href?.(a4Href);},[onA4Href,a4Href]);
   return <section aria-label={label}>
     {query.isPending?<p role="status">Đang kiểm tra bản in PDF.</p>:query.error?
       <p role="alert">{query.error.message} <button className="button secondary" type="button" onClick={()=>void query.refetch()}>Kiểm tra lại</button></p>:

@@ -295,9 +295,9 @@ export function BookingWorkspace({ accountId, canCreate, canCancel, canViewCusto
           <div><dt>Khách cần trả</dt><dd>{formatVnd(String(net))}</dd></div>
         </dl>
       </>}
-      {!staff && !editing && (booking.canConvert || booking.canConvertDelivery) && !!booking.version &&
+      {!staff && !editing && booking.status!=='DRAFT' && !!booking.version &&
         <BookingDepositPanel key={'deposit:' + booking.id + ':' + booking.version} id={booking.id} version={booking.version} code={booking.code} warehouses={list.data?.cashWarehouses ?? []}
-          disabled={put.isPending || cancelId === booking.id} allowCounter={!!booking.canConvert} gross={net}
+          disabled={put.isPending || cancelId === booking.id} allowActions={!!(booking.canConvert||booking.canConvertDelivery)} allowCounter={!!booking.canConvert} gross={net}
           onChanged={refresh}
           onSuccess={async code => { setFailure(''); setMessage('Đã ghi hóa đơn ' + code); await refresh(); }} />}
       {booking.canConvertDelivery && booking.version && !editing && <BookingDelivery staff={staff} canReadContact={canReadContact} canCollect={canCollect} key={'delivery:' + booking.id + ':' + booking.version} booking={{ ...booking, version: booking.version }}

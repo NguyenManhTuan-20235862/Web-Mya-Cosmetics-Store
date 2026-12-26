@@ -14140,6 +14140,24 @@ export interface components {
                 id: string;
                 name: string;
             }[];
+            /** @description Lịch sử sổ quỹ chỉ đọc: thu cọc và hoàn cọc là các dòng riêng theo thời gian ghi; hoàn cọc không hủy phiếu thu gốc. */
+            history: {
+                /** Format: uuid */
+                id: string;
+                code: string;
+                accountName: string;
+                /** @description Số tiền VND có dấu */
+                amountVnd: string;
+                /** Format: date-time */
+                postedAt: string;
+                creatorName: string;
+                /** @enum {string} */
+                method: "CASH" | "BANK";
+                /** @enum {string} */
+                status: "POSTED" | "CANCELLED";
+                /** @enum {string} */
+                kind: "DEPOSIT" | "DEPOSIT_REFUND";
+            }[];
             receipts: {
                 /** Format: uuid */
                 id: string;
