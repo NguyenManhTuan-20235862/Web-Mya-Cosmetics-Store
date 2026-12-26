@@ -342,8 +342,8 @@ try{
   await move('PICKING',1);await move('PICKED_UP',2);await move('IN_TRANSIT',3);await move('RETURN_PENDING',4,'Vắng khách');await assertStep('RETURN_PENDING');
   const ov=await api('GET','delivery/overview?from=2090-01-01&to=2090-01-02');assert.equal(ov.alerts.failed,1);assert.equal(ov.alerts.returnPending,1);assert.equal(ov.totals.count,0);
   await open('/orders/delivery');
-  await expect(admin.locator('.work-strip').getByText('Giao thất bại chưa xử lý',{exact:true})).toBeVisible();
-  await expect(admin.locator('.work-strip').getByText('Đang chờ/chuyển hoàn',{exact:true})).toBeVisible();
+  await expect(admin.getByRole('link',{name:/Giao thất bại chưa xử lý 1/})).toBeVisible();
+  await expect(admin.getByRole('link',{name:/Đang chờ\/chuyển hoàn 1/})).toBeVisible();
   await open('/orders/invoices?id='+s.invoiceId+'&code='+s.invoiceCode);
   await expect(admin.getByLabel('Chi tiết hóa đơn')).toBeVisible();
   const b=await balances();assert.equal(BigInt(b.stock),BigInt(movementStart.stock)-1n);assert.equal(BigInt(b.ledger),BigInt(movementStart.ledger)-1n);assert.equal(b.moves,movementStart.moves+1);assert.equal(b.cash,movementStart.cash);

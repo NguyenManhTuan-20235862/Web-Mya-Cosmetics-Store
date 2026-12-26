@@ -767,3 +767,13 @@ Theo plan-chang-169 đã chốt, không mở lại các nghiệp vụ Pending ho
 | DEC-169-001 | Hoãn AC-INV2-23, AC-INV-008: giữ tích lọc ngay; AC-INV2-20: giữ lưới 30 hàng, không thêm 24/12; AC-INV2-05: giữ màu thiết kế mới; AC-BOOK-31/44: giữ màn Đặt hàng riêng, không gộp tab hóa đơn; AC-BOOK-32: phím F3/F4 đã triển khai, phần chọn bảng giá phiếu đặt hoãn (giá chung); AC-CASH-040: xác nhận COD chỉ tại màn Xác nhận COD. Không ghi Đạt toàn dòng vì phần được hoãn. |
 
 Chặng 169 không tự mở trạng thái/danh mục hoặc thao tác đã hoãn khác; không đổi Schedule. Chủ dự án review và quyết định nghiệm thu.
+
+## Quyết định phạm vi chặng 170 — 26/12/2026
+
+Theo plan-chang-170, giữ nguyên tiền/nợ/tồn/giá vốn và quyền; không bật Pending, không deploy.
+
+| Mã | Nội dung |
+| --- | --- |
+| DEC-170-001 | Hoãn AC-BOOK-08 (dùng ngày lập), AC-BOOK-15 và CUS-AC003 (giữ một trang), AC-SRET-46/47 (chọn nguồn ngay trong trang), AC-INV2-40 (gộp dòng SKU/đơn vị như trước), AC-DASH-043 (N/A khi chưa có phân bổ cấn nợ cấp dòng). Không ghi Đạt các tiêu chí này. |
+
+Không đổi các quyết định hoãn cũ hoặc Schedule; nghiệm thu thuộc chủ dự án, test mẫu không phải nghiệm thu shop.

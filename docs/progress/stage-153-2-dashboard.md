@@ -9,15 +9,15 @@ Tiền hàng ghi nhận phân bổ theo net line snapshot (trừ giảm giá) b�
 | AC-DASH-001 | Đạt local | UI có bốn nhóm kết quả, Chromium 16/16 (kể cả responsive/retry). |
 | AC-DASH-002 | Đạt local | HTTP invoice-pos xác nhận distinct hóa đơn thu cùng ngày, không đếm nợ chưa thu. |
 | AC-DASH-003 | Đạt local | HTTP tổng 3 nhóm day/hour/weekday cùng net; Chromium đổi biểu đồ mẫu. |
-| AC-DASH-004 | Chưa đạt | Code mặc định day, THIS_MONTH; UI hiện hữu. |
+| AC-DASH-004 | Đạt local | 170.6 — PG stage170-dashboard.test.ts “170.6 AC-DASH-004/011/026 actual default day-to-date chart and customer periods include walk-in once”; UI stage170-dashboard.spec.ts mặc định và kỳ độc lập. |
 | AC-DASH-005 | Đạt local | Live PeriodSelect dùng danh mục 5 kỳ, HTTP period unit 2 test. |
 | AC-DASH-006 | Đạt local | Chromium đổi kỳ và giữ filter khi retry; HTTP cả 3 nhóm. |
-| AC-DASH-007 | Chưa đạt | UI mẫu kiểm tooltip/title; tooltip live cảm ứng chưa có test riêng. |
+| AC-DASH-007 | Đạt local | 170.6 — UI stage170-dashboard.spec.ts “AC-DASH-004/007/010/011/012/034 chart and ranking detail opens by hover, keyboard and touch”, 390/768/1440. |
 | AC-DASH-008 | Đạt local | SQL LIMIT 10; UI mẫu mở 10; cross-source HTTP 2 SKU. |
 | AC-DASH-009 | Đạt local | HTTP sku-revenue và sku-quantity; UI mẫu đổi tiêu chí. |
-| AC-DASH-010 | Chưa đạt | Tên và giá trị hiển thị trực tiếp; tooltip chuyên biệt chưa nghiệm thu riêng. |
-| AC-DASH-011 | Chưa đạt | Live ranking khách có PeriodSelect độc lập; chưa test fixture khách giao và trả. |
-| AC-DASH-012 | Chưa đạt | Tên và giá trị mua hiển thị trực tiếp; chưa test tooltip riêng. |
+| AC-DASH-010 | Đạt local | 170.6 — Cùng UI 170.6: tooltip tên SKU dài và giá trị đầy đủ, hover/tap/keyboard. |
+| AC-DASH-011 | Đạt local | 170.6 — PG stage170-dashboard.test.ts “170.6 AC-DASH-026/044 delivered customer return changes value and net quantity exactly once” và khách lẻ/period; UI kỳ khách độc lập. |
+| AC-DASH-012 | Đạt local | 170.6 — Cùng UI 170.6: tên khách dài, giá trị mua đầy đủ, mở tooltip bằng hover/tap/keyboard. |
 | AC-DASH-013 | Đạt local | Chromium empty state 2 bảng xếp hạng. |
 | AC-DASH-014 | Đạt local | Chromium kiểm đúng 18 bản ghi. |
 | AC-DASH-015 | Đạt local | Chromium desktop thấy đủ 14 bản ghi. |
@@ -31,7 +31,7 @@ Tiền hàng ghi nhận phân bổ theo net line snapshot (trừ giảm giá) b�
 | AC-DASH-023 | Đạt local | KPI số lượng, SKU còn/thấp/hết/âm, giá trị Admin; UI list cảnh báo. |
 | AC-DASH-024 | Đạt local | HTTP ngưỡng tồn riêng từ p.min_stock; test cũ low-stock với threshold riêng. |
 | AC-DASH-025 | Đạt local | HTTP ranking 2 SKU khác nhau, mỗi SKU 15k rồi 30k. |
-| AC-DASH-026 | Chưa đạt | Query nhóm customer_id NULL thành walk-in; chưa fixture khách lẻ riêng. |
+| AC-DASH-026 | Đạt local | 170.6 — PG stage170-dashboard.test.ts “170.6 AC-DASH-004/011/026 actual default day-to-date chart and customer periods include walk-in once” và “counter return reduces walk-in purchases and net sold quantity while refund remains separate”. |
 | AC-DASH-027 | Đạt local | HTTP cùng fixture day/hour/weekday bằng salesSummary net. |
 | AC-DASH-028 | Đạt local | HTTP actual COD, prepay, deposit, POS thu nợ và hoàn; không cộng khi chỉ ghi nợ. |
 | AC-DASH-029 | Đạt local | Logic cả ngày hôm qua được giữ; test invoice-pos biên giờ VN. |
@@ -39,19 +39,19 @@ Tiền hàng ghi nhận phân bổ theo net line snapshot (trừ giảm giá) b�
 | AC-DASH-031 | Đạt local | Nguồn POS theo code, delivery theo shipment ID. Quyền Admin của endpoint; HTTP shipment ID chính xác, Chromium href trực tiếp đã xác nhận. |
 | AC-DASH-032 | Hoãn | Ngoài phạm vi QR ting ting. |
 | AC-DASH-033 | Đạt local | Chromium viewport desktop/tablet/mobile. |
-| AC-DASH-034 | Chưa đạt | Chưa kiểm tooltip live trên thiết bị cảm ứng thật. |
-| AC-DASH-035 | Chưa đạt | HTTP Inventory chiếu từ stock_balances; Daily goods từ ledger, chưa E2E nối cả module. |
+| AC-DASH-034 | Đạt local | 170.6 — UI Chromium stage170-dashboard.spec.ts tap mô phỏng thiết bị cảm ứng, 390/768/1440; chưa UAT thiết bị vật lý. |
+| AC-DASH-035 | Đạt local | 170.6 — PG stage170-dashboard.test.ts “170.6 AC-DASH-035/044/046 and FR-AC-DEL-04: carrier out 3, good return 2 once, gap 1; inventory/report share ledger”: tồn = stock ledger, qty bán = Daily Goods, không tạo báo cáo mới. |
 | AC-DASH-036 | Đạt local | HTTP 100k+20k, 60k hai lần -> 50k + 50k; ba khoản lệch 37.001 -> 30k chính xác. |
 | AC-DASH-037 | Đạt local | HTTP trước COD không có doanh thu; 092 ghi thiếu không sinh PT. |
 | AC-DASH-038 | Đạt local | HTTP cọc 5k chưa phân bổ không sinh revenue; khi phân bổ+prepay 9k/36k -> 7.500. |
 | AC-DASH-039 | Đạt local | HTTP report-basis thu nợ, đảo thu một lần; đối chiếu ledger và quỹ. |
 | AC-DASH-040 | Đạt local | HTTP hoàn 30k hàng đủ phí giao; carrier refund 093 cả khi hãng chưa nộp; replay không trùng. RET-002 vẫn Hoãn. |
-| AC-DASH-041 | Chưa đạt | N/A tháng so sánh khác độ dài theo giới hạn cũ; chưa nghiệm thu quy tắc này. |
+| AC-DASH-041 | Đạt local | 170.6 — PG stage170-dashboard.test.ts “170.6 AC-DASH-041 clamped comparison reads real sales through exact Vietnam cutoff”: 31/03 so hết 28/02 = 100%, cùng ngày 07/03 = 200%; unit dashboard-periods.test.ts biên ngày/nhuận. |
 | AC-DASH-042 | Đạt local | DEC-153-002, HTTP COD gross và fee PC; phần thu 300k/330k -> 272.727 tiền hàng, báo cáo ghi 27.273 còn phải thu. |
-| AC-DASH-043 | Chưa đạt | HTTP 2 SKU chia theo net và hoàn theo net dòng trả; tổng chính xác. Nếu hóa đơn nhiều SKU có cấn nợ cấp hóa đơn và có dòng tiền trong kỳ, không có nguồn phân bổ tiền hàng/cấn nợ cấp SKU đáng tin cậy: xếp hạng doanh thu SKU trả N/A, không hiển thị số đoán. Cần quyết định nghiệp vụ và snapshot phân bổ cấp dòng để nghiệm thu AC này. HTTP fixture hai SKU 50k, thu 10k, trả cấn nợ 30k, thu thêm 10k xác nhận tổng thực thu 20k, số lượng đúng và xếp hạng doanh thu SKU N/A. |
-| AC-DASH-044 | Chưa đạt | HTTP SKU số lượng 1 sau bàn giao; SQL trừ thực trả/chuyển hoàn, chưa test toàn bộ tổ hợp trả/chuyển hoàn. |
+| AC-DASH-043 | Hoãn | DEC-170-001: nguồn cấn nợ cấp hóa đơn chưa có phân bổ cấp SKU; giữ N/A, không đoán số. |
+| AC-DASH-044 | Đạt local | 170.6 — PG stage170-dashboard.test.ts: delivered return, counter return, carrier out3/return2 usable/1 hỏng; bán thuần đúng, retry một lần, đối chiếu Daily Goods. |
 | AC-DASH-045 | Đạt local | HTTP min_stock mặc định 5. |
-| AC-DASH-046 | Chưa đạt | Chromium cảnh báo âm, không biến lỗi thành 0; backend dùng tồn có dấu. Chưa nhập fixture tồn âm thực tế. |
+| AC-DASH-046 | Đạt local | 170.6 — PG stage170-dashboard.test.ts nguồn tồn âm -3, đếm và lọc cảnh báo nhất quán với ledger. |
 | AC-DASH-047 | Đạt local | HTTP giá tồn chính xác 6 số thập phân từ avg_cost, Admin; thiếu cost khác 0 -> N/A. |
 | AC-DASH-048 | Đạt local | HTTP hàng ngừng kinh doanh còn 2 tồn vẫn tính Admin; Staff scope không gồm tới khi cấp quyền. |
 | AC-DASH-049 | Đạt local | HTTP hàng ngừng kinh doanh tồn 2 không làm tăng lowStock. |
@@ -65,7 +65,7 @@ Tiền hàng ghi nhận phân bổ theo net line snapshot (trừ giảm giá) b�
 | AC-DASH-057 | Đạt local | Chromium giữ kỳ chart khi sales retry; các panel có state riêng. |
 | AC-DASH-058 | Đạt local | HTTP giả mất PT trong transaction rollback: summary/chart 409 N/A, rank available=false; UI retry riêng với giá trị 0. |
 
-**Tổng kết:** 45 Đạt local, 12 Chưa đạt, 1 Hoãn (QR ting ting ngoài phạm vi). Đạt local chỉ trong fixture và ca kiểm chứng đã nêu, không phải nghiệm thu của chủ dự án. Chưa đạt gồm thiếu bằng chứng đủ điều kiện hoặc thiếu nguồn; không tự suy thành lỗi toàn bộ màn hình.
+**Tổng kết:** 56 Đạt local, 0 Chưa đạt, 2 Hoãn (QR ting ting; AC-DASH-043 DEC-170-001). Đạt local chỉ trong fixture và ca kiểm chứng đã nêu, không phải nghiệm thu của chủ dự án. Chưa đạt gồm thiếu bằng chứng đủ điều kiện hoặc thiếu nguồn; không tự suy thành lỗi toàn bộ màn hình.
 
 **Tên bộ kiểm:** HTTP = `tests/integration/delivery-workspace.test.ts`, `report-basis.test.ts`, `invoice-pos.test.ts`; Chromium = `tests/ui/dashboard.spec.ts`; unit = `tests/unit/dashboard-shipping-allocation.test.ts`, `dashboard-periods.test.ts`.
 

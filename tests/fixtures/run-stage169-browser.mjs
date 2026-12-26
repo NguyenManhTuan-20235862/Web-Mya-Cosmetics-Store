@@ -41,6 +41,7 @@ const proof=()=>sqlRead(`select json_build_object(
  'customers',(select count(*) from customers),'bookings',(select count(*) from bookings),
  'shipping',(select count(*) from shipments),'returns',(select count(*) from delivery_sales_returns),'stocktakes',(select count(*) from stocktakes))`);
 const resultFile=process.argv[2];assert.ok(resultFile,'Provide synthetic result JSON path');
+const stage170Print=process.argv.includes('--stage170-print');
 const results=[],pdfs=[],start=proof();
 let finalReport;
 const verifyLedger=p=>{assert.equal(p.stock,p.ledger);assert.equal(p.badStock,0);assert.equal(Object.values(p.funds).reduce((n,v)=>n+BigInt(v),0n),BigInt(p.cash));};
@@ -94,6 +95,7 @@ async function downloadPdf(page,section,kind,format='A4'){
    }
   }
   assert.equal(body.subarray(0,5).toString(),'%PDF-');assert.ok(body.length>100);
+  if(stage170Print)writeFileSync(resolve('test-results','stage170-native-'+kind+'-'+format+'.pdf'),body);
   pdfs.push({kind,format,status:'Đạt',bytes:body.length});
  }catch(e){pdfs.push({kind,format,status:'Vướng',detail:String(e.message??e).split(/\r?\n/u)[0].slice(0,180)});}
  finally{ctx.off('page',onNew);page.off('download',onDownload);for(const p of ctx.pages())if(!existing.has(p))await p.close().catch(()=>{});}
@@ -306,9 +308,20 @@ try{
   await downloadPdf(delivery,delivery.getByRole('region',{name:'Bản in hóa đơn giao hàng'}),'DELIVERY_INVOICE');
   if(returned){const details=delivery.locator('details').filter({hasText:returned});await details.locator('summary').click();await downloadPdf(delivery,details,'DELIVERY_SALES_RETURN');}
  }
-}catch(e){console.error('TRIAL_BLOCKER '+String(e.message??e).split(/\r?\n/u)[0].slice(0,200));}
+ if(stage170Print){
+  const beforePrint=proof();
+  // Actual saved sources from the preceding 15 scenarios, not a synthetic preview.
+  const docs=sqlRead("select json_build_object('booking',(select id from bookings where code='"+booking+"'),'receipt',(select id from cashbook_cash_entries where customer_debt_receipt_id is not null order by posted_at desc limit 1))");
+  assert.match(docs.booking,/^[a-f0-9-]{36}$/u);assert.match(docs.receipt,/^[a-f0-9-]{36}$/u);
+  await open(admin,'/orders/bookings?id='+docs.booking);
+  await downloadPdf(admin,admin.getByRole('region',{name:'Bản in PDF'}),'BOOKING');
+  await open(admin,'/cashbook?id='+docs.receipt);
+  await downloadPdf(admin,admin.getByRole('region',{name:'Bản in PDF'}),'CASH_RECEIPT');
+  assert.deepEqual(proof(),beforePrint);
+ }
+}catch(e){console.error('TRIAL_BLOCKER'+String(e.message??e).split(/\r?\n/u)[0].slice(0,200));}
 finally{
  const end=proof();verifyLedger(end);
  writeFileSync(resultFile,JSON.stringify({start,results,pdfs,end,reportBefore,finalReport},null,2));await browser.close();
 }
-if(results.length!==15||results.some(r=>r.status!=='Đạt')||pdfs.length!==4||pdfs.some(p=>p.status!=='Đạt')||!finalReport)process.exitCode=1;
+if(results.length!==15||results.some(r=>r.status!=='Đạt')||pdfs.length!==(stage170Print?6:4)||pdfs.some(p=>p.status!=='Đạt')||!finalReport)process.exitCode=1;
