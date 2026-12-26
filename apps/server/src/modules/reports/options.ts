@@ -24,12 +24,17 @@ export async function reportFilterOptions(db:Kysely<Schema>,actor:ReportActor){
       from delivery_sales_returns r join shipments s on s.id=r.shipment_id join delivery_invoices i on i.id=s.invoice_id
       where (${owner}::uuid is null or r.actor_id=${owner})
     -- The visible IDs still come solely from the scoped documents. Use the latest
-    -- snapshot only if neither the employee nor the account exists anymore.
+    -- snapshot only if the current employee, account or customer record is gone.
     ), latest_seller as (
       select distinct on(seller_id) seller_id,seller_name from docs where seller_id is not null
       order by seller_id,recorded_at desc,document_id desc
+    ), latest_customer as (
+      select distinct on(customer_id) customer_id,customer_name from docs
+      where ${hasPermission(actor,'customer.view')} and customer_id is not null
+      order by customer_id,recorded_at desc,document_id desc
     ), opts as (
-      select 'customer' kind,customer_id id,max(customer_name) label from docs where ${hasPermission(actor,'customer.view')} and customer_id is not null group by customer_id
+      select 'customer' kind,d.customer_id id,coalesce(nullif(c.name,''),d.customer_name) label
+      from latest_customer d left join customers c on c.id=d.customer_id
       union all select 'seller',s.seller_id,coalesce(nullif(e.display_name,''),nullif(u.display_name,''),s.seller_name)
       from latest_seller s left join employees e on e.id=s.seller_id left join users u on u.id=s.seller_id
       union all select 'creator',u.id,u.display_name from users u where u.id=${actor.id} or u.id in(select created_by from docs)

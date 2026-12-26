@@ -148,6 +148,24 @@ it('171.8 AC-EMP-34: employee rename and code change preserve seller ID/history,
   }
 });
 
+it('171.8 report customer label uses the current name after a rename and keeps the old invoice snapshot',async()=>{
+  const buyer=await db.insertInto('customers').values({code:'EMP171-RENAME',name:'Zeta khách cũ',created_by:adminId}).returning('id').executeTakeFirstOrThrow();
+  const buy=()=>api('POST','/pos/checkout',{requestId:randomUUID(),warehouseId:warehouse,customerId:buyer.id,
+    expectedTotalVnd:'10000',cashTenderVnd:'10000',bankVnd:'0',confirmed:true,lines:[line(1)]});
+  const first=await buy();
+  await db.updateTable('customers').set({name:'Alpha khách mới'}).where('id','=',buyer.id).execute();
+  const second=await buy();
+  expect((await opts()).customers.filter((c:{id:string})=>c.id===buyer.id)).toEqual([{id:buyer.id,label:'Alpha khách mới'}]);
+  const {rows}=await sql<{id:string;name:string}>`select id,customer_snapshot->>'name' as name from sales_pos_invoices where customer_id=${buyer.id}`.execute(db);
+  expect(rows).toHaveLength(2);
+  expect(rows).toEqual(expect.arrayContaining([{id:first.id,name:'Zeta khách cũ'},{id:second.id,name:'Alpha khách mới'}]));
+  const report=await snap('DAILY_SALES',{customerId:buyer.id});
+  expect(report).toMatchObject({count:2,totalVnd:'20000'});
+  const csv=(await call('POST','/reports/snapshots/'+report.id+'/export',{format:'csv'})).body;
+  expect(csv).toContain('"Khách hàng","Alpha khách mới"');
+  expect((await opts(staff)).customers.some((c:{id:string})=>c.id===buyer.id)).toBe(false);
+});
+
 it('171.8 report seller label uses current unlinked account then most recent legacy snapshot',async()=>{
   const original=await sell(undefined,1,staff);
   expect(await api('GET','/invoices/'+original.id,undefined,200,staff)).toMatchObject({sellerId:staffId,sellerName:'STAFF'});
