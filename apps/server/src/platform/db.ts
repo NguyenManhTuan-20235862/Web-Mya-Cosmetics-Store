@@ -136,6 +136,7 @@ export interface Schema {
   documents: { id: Generated<string>; receipt_id: Generated<string | null>; purchase_return_id: Generated<string | null>;
     brand_logo_asset_id: Generated<string | null>; staff_object_key: Generated<string | null>; snapshot: Json; status: 'PENDING' | 'READY' | 'FAILED'; object_key: string | null; sha256: string | null; created_at: Timestamp };
   jobs: { id: Generated<string>; document_id: string; status: 'PENDING' | 'RUNNING' | 'DONE' | 'FAILED'; attempts: Generated<number>; run_at: Timestamp; lease_until: Date | null; claim_token: string | null; last_error: string | null };
+  price_list_column_preferences: { user_id: string; visible_columns: string[] };
   product_list_column_preferences: { user_id: string; visible_columns: string[] };
   supplier_list_column_preferences: { user_id: string; visible_columns: string[]; finance_columns_configured: Generated<boolean> };
   receipt_list_column_preferences: { user_id: string; visible_columns: string[] };

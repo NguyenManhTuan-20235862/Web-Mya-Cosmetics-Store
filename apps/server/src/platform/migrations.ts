@@ -1,3 +1,4 @@
+import {up as priceMatrixPreferences,down as rollbackPriceMatrixPreferences} from '../../migrations/118-price-list-column-preferences.js';
 import {up as bookingCustomerChange,down as rollbackBookingCustomerChange} from '../../migrations/114-booking-customer-change.js';
 import {up as receiptDirectoryColumns,down as rollbackReceiptDirectoryColumns} from '../../migrations/117-receipt-list-columns.js';
 import {up as deliveryReturnPermissions,down as rollbackDeliveryReturnPermissions} from "../../migrations/113-delivery-return-permissions.js";
@@ -220,6 +221,7 @@ export const migrations = {
   '114_booking_customer_change':{up:bookingCustomerChange,down:rollbackBookingCustomerChange},
   '115_supplier_profile_columns': { up: supplierProfileColumns, down: rollbackSupplierProfileColumns },
   '117_receipt_list_columns':{up:receiptDirectoryColumns,down:rollbackReceiptDirectoryColumns},
+  '118_price_list_column_preferences':{up:priceMatrixPreferences,down:rollbackPriceMatrixPreferences},
 };
 
 export async function migrate(db: Kysely<Schema>, migrationTableSchema?: string, target?: keyof typeof migrations) {

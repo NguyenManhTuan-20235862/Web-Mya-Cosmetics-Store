@@ -1,3 +1,4 @@
+import { listPriceMatrix, priceMatrixQuery, priceMatrixColumns, readPriceMatrixColumns, savePriceMatrixColumns } from '../../modules/pricing/price-matrix.js';
 import { Body, Controller, Get, HttpCode, Inject, Param, Post, Put, Query, Req } from '@nestjs/common';
 import type { FastifyRequest } from 'fastify';
 import { type Kysely } from 'kysely';
@@ -16,6 +17,22 @@ export class PricingController {
     @Inject(DB) private readonly db: Kysely<Schema>,
     @Inject(AUTH) private readonly auth: Auth,
   ) {}
+
+  @Get('api/v1/price-list-matrix') async matrix(@Req() req: FastifyRequest, @Query() query: unknown) {
+    requireAdmin(await this.auth.require(req));
+    return listPriceMatrix(this.db, parse(priceMatrixQuery, query));
+  }
+
+  @Get('api/v1/price-list-matrix/columns') async matrixColumns(@Req() req: FastifyRequest) {
+    const actor = await this.auth.require(req); requireAdmin(actor);
+    return readPriceMatrixColumns(this.db, actor.id);
+  }
+
+  @Put('api/v1/price-list-matrix/columns') async saveMatrixColumns(@Req() req: FastifyRequest, @Body() body: unknown) {
+    this.auth.checkOrigin(req);
+    const actor = await this.auth.require(req); requireAdmin(actor);
+    return savePriceMatrixColumns(this.db, actor.id, parse(priceMatrixColumns, body));
+  }
 
   @Get('api/v1/price-lists') async priceLists(@Req() req: FastifyRequest, @Query() query: unknown) {
     const actor = await this.auth.require(req, 'product.view', 'product.saleprice.view');
