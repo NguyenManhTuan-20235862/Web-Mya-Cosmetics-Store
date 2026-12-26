@@ -64,6 +64,25 @@ for(const width of [390,768,1440])test('170.5 multi-list matrix filters, autosav
   await matrix.getByRole('checkbox',{name:'Tồn kho'}).click();
   await expect(matrix.getByRole('checkbox',{name:'Tồn kho'})).toBeChecked();
   await expect(table.getByRole('columnheader',{name:'Tồn kho'})).toBeVisible();
+  // Kéo ngang tới ô giá: cột nhận diện hàng vẫn trong khung và không che ô nhập.
+  const scroller=matrix.getByRole('region',{name:'Bảng so sánh giá'});
+  const pinnedInView=async()=>{
+    const last=matrix.getByRole('textbox',{name:'Giá riêng P1 · Chai · Giá B'});
+    await scroller.evaluate(el=>{el.scrollLeft=0;});
+    await last.focus();
+    const frame=(await scroller.boundingBox())!,head=(await table.getByRole('rowheader').first().boundingBox())!,input=(await last.boundingBox())!;
+    expect(head.x).toBeGreaterThanOrEqual(frame.x-1);
+    expect(input.x).toBeGreaterThanOrEqual(head.x+head.width-1);
+    expect(input.x+input.width).toBeLessThanOrEqual(frame.x+frame.width+1);
+  };
+  await pinnedInView();
+  await matrix.getByRole('checkbox',{name:'SKU',exact:true}).click();
+  await expect(table.getByRole('columnheader',{name:'SKU'})).toHaveCount(0);
+  await expect(matrix.getByRole('checkbox',{name:'Tên hàng'})).toBeDisabled();
+  await expect(table.getByRole('rowheader').first()).toContainText('Serum');
+  await pinnedInView();
+  await matrix.getByRole('checkbox',{name:'SKU',exact:true}).click();
+  await expect(matrix.getByRole('checkbox',{name:'Tên hàng'})).toBeEnabled();
   await page.reload();
   await expect(table.getByRole('columnheader',{name:'Tồn kho'})).toBeVisible();
   await page.getByLabel('So sánh bảng Giá A').check();

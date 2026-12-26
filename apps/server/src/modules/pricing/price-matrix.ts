@@ -20,11 +20,13 @@ const columnKeys = ['sku','name','unit','stock'] as const;
 const defaults: (typeof columnKeys)[number][] = ['sku','name','unit'];
 export const priceMatrixColumns = z.strictObject({
   columns:z.array(z.enum(columnKeys)).min(1).max(columnKeys.length)
-    .refine(c=>new Set(c).size===c.length,'Mỗi cột chỉ được chọn một lần.'),
+    .refine(c=>new Set(c).size===c.length,'Mỗi cột chỉ được chọn một lần.')
+    .refine(c=>c.includes('sku')||c.includes('name'),'Giữ lại SKU hoặc Tên hàng.'),
 });
 export async function readPriceMatrixColumns(db:Kysely<Schema>, userId:string) {
   const saved=await db.selectFrom('price_list_column_preferences').select('visible_columns').where('user_id','=',userId).executeTakeFirst();
-  return saved ? priceMatrixColumns.parse({columns:saved.visible_columns}) : {columns:[...defaults]};
+  const parsed=saved&&priceMatrixColumns.safeParse({columns:saved.visible_columns});
+  return parsed?.success ? parsed.data : {columns:[...defaults]};
 }
 export async function savePriceMatrixColumns(db:Kysely<Schema>, userId:string, input:z.infer<typeof priceMatrixColumns>) {
   await db.insertInto('price_list_column_preferences').values({user_id:userId,visible_columns:input.columns})

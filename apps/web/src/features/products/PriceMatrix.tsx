@@ -18,6 +18,9 @@ const defaults:Column[]=['sku','name','unit'];
 const rowKey = (row:Pick<Item,'productId'|'unitId'>) => row.productId+':'+row.unitId;
 function currentPrice(row:{prices:{listId:string;priceVnd:number|null}[]},id:string) {return row.prices.find(p=>p.listId===id)?.priceVnd??null;}
 
+/** Dòng phải luôn nhận ra được là hàng nào: giữ ít nhất SKU hoặc Tên hàng. */
+const identifies=(cols:Column[])=>cols.includes('sku')||cols.includes('name');
+
 export function PriceMatrix({lists,listIds,onRemoveList}:{lists:List[];listIds:string[];onRemoveList:(id:string)=>void}) {
   const cache=useQueryClient();
   const [search,setSearch]=useState('');
@@ -45,6 +48,8 @@ export function PriceMatrix({lists,listIds,onRemoveList}:{lists:List[];listIds:s
     return data.columns;
   }});
   const visible=prefs.data??defaults;
+  // Cột nhận diện đứng yên khi kéo ngang, để không nhập giá nhầm dòng.
+  const pinned:Column=visible.includes('sku')?'sku':'name';
   const changePrefs=useMutation({mutationFn:async(cols:Column[])=>{
     const {data,error}=await api.PUT('/api/v1/price-list-matrix/columns',{body:{columns:cols}});
     if(!data)throw Error(error?.detail??'Không lưu được cột.');
@@ -93,8 +98,9 @@ export function PriceMatrix({lists,listIds,onRemoveList}:{lists:List[];listIds:s
           <button type="button" className="button secondary" onClick={()=>{setPage(1);setCategories([]);}}>Bỏ chọn nhóm</button>
         </details>
         <details><summary>Cột hiển thị</summary>
+          <p className="work-hint">Luôn giữ SKU hoặc Tên hàng.</p>
           <div className="price-matrix-choices">{columns.map(c=><label className="work-choice" key={c.key}>
-            <input type="checkbox" checked={visible.includes(c.key)} disabled={!prefs.data||changePrefs.isPending||(visible.length===1&&visible.includes(c.key))}
+            <input type="checkbox" checked={visible.includes(c.key)} disabled={!prefs.data||changePrefs.isPending||(visible.includes(c.key)&&!identifies(visible.filter(v=>v!==c.key)))}
               onChange={()=>toggleColumn(c.key)}/>{c.name}
           </label>)}</div>
           {prefs.error&&<button className="button secondary" onClick={()=>void prefs.refetch()}>Tải lại cột</button>}
@@ -112,13 +118,14 @@ export function PriceMatrix({lists,listIds,onRemoveList}:{lists:List[];listIds:s
       <button type="button" className="button secondary" disabled={result.isFetching} onClick={()=>void result.refetch()}>Tải lại danh sách giá</button>
     </div>}
     {result.data&&<>
-      <div className="work-scroll" role="region" aria-label="Bảng so sánh giá" tabIndex={0}>
+      <div className="work-scroll price-matrix-scroll" role="region" aria-label="Bảng so sánh giá" tabIndex={0}>
         {!result.data.items.length?<p className="work-state">Không có mặt hàng phù hợp.</p>:<table className="work-table price-matrix-table">
-          <thead><tr>{columns.filter(c=>visible.includes(c.key)).map(c=><th key={c.key} scope="col">{c.name}</th>)}
+          <thead><tr>{columns.filter(c=>visible.includes(c.key)).map(c=><th key={c.key} scope="col" className={c.key===pinned?'price-matrix-pinned':undefined}>{c.name}</th>)}
             <th scope="col">Giá chung (₫)</th>{selected.map(l=><th key={l.id} scope="col">{l.name} (₫)</th>)}</tr></thead>
           <tbody>{result.data.items.map(row=><tr key={rowKey(row)}>
-            {visible.includes('sku')&&<th scope="row">{row.sku}</th>}
-            {visible.includes('name')&&<td>{row.name}{!row.active&&<small> · Ngừng bán</small>}</td>}
+            {visible.includes('sku')&&<th scope="row" className="price-matrix-pinned">{row.sku}</th>}
+            {visible.includes('name')&&(pinned==='name'?<th scope="row" className="price-matrix-pinned">{row.name}{!row.active&&<small> · Ngừng bán</small>}</th>
+              :<td>{row.name}{!row.active&&<small> · Ngừng bán</small>}</td>)}
             {visible.includes('unit')&&<td>{row.unitName}</td>}
             {visible.includes('stock')&&<td className="numeric">{row.stock.toLocaleString('vi-VN')}</td>}
             <td className="numeric">{row.commonPriceVnd===null?'Chưa có giá':formatVnd(row.commonPriceVnd,'')}</td>

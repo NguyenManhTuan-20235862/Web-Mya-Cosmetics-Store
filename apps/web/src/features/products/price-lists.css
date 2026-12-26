@@ -33,5 +33,10 @@
 .price-matrix-options summary { cursor:pointer; }
 .price-matrix-choices { max-block-size:12rem; overflow:auto; }
 .price-matrix-table { min-inline-size:max-content; }
+.price-matrix-scroll { scroll-padding-inline-start:10rem; }
+/* Cột nhận diện hàng đứng yên khi kéo ngang; nền đục lấy theo ô của bảng. */
+.price-matrix-table .price-matrix-pinned { position:sticky; inset-inline-start:0; z-index:1; max-inline-size:10rem; white-space:normal; overflow-wrap:anywhere; border-inline-end:1px solid var(--mya-color-border); }
+.price-matrix-table > tbody > tr:not(:hover) > .price-matrix-pinned { background:var(--mya-color-surface); }
+.price-matrix-table > thead { z-index:2; }
 .price-matrix-table .price-items-own { min-inline-size:11rem; }
 .price-items-pages { flex-wrap:wrap; }

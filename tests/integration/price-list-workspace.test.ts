@@ -349,6 +349,11 @@ it('170.5 exact unit price matrix filters descendants and stock, compares common
   expect((await get(pref,owner.cookie)).json()).toEqual({columns:['sku','stock']});
   expect(await readPriceMatrixColumns(db,staff.id)).toEqual({columns:['sku','name','unit']});
   expect((await write('PUT',pref,owner.cookie,{columns:['stock','stock']})).statusCode).toBe(422);
+  // Thiếu cả SKU lẫn Tên hàng thì không biết đang sửa giá hàng nào.
+  expect((await write('PUT',pref,owner.cookie,{columns:['unit','stock']})).statusCode).toBe(422);
+  expect((await get(pref,owner.cookie)).json()).toEqual({columns:['sku','stock']});
+  await db.updateTable('price_list_column_preferences').set({visible_columns:['stock']}).where('user_id','=',owner.id).execute();
+  expect((await get(pref,owner.cookie)).json()).toEqual({columns:['sku','name','unit']});
 
   const category=async(name:string,parent_id:string|null=null)=>(await db.insertInto('categories').values({name,parent_id}).returning('id').executeTakeFirstOrThrow()).id;
   const parent=await category('Matrix parent');
