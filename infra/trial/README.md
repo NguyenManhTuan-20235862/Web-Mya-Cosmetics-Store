@@ -17,10 +17,8 @@ This is a **disposable local demo**, not staging, production, DATA-02 or actual 
    docker @dc --profile setup run --rm migrate
    docker @dc --profile setup run --rm storage-provision
    # Keycloak running != master realm ready. Wait for HTTP 200 before provision.
-   # On PowerShell, repeat the following read-only check until exit code 0.
-   docker @dc exec -T keycloak bash -ec 'exec 3<>/dev/tcp/127.0.0.1/8080; printf "GET /realms/master/.well-known/openid-configuration HTTP/1.0
-
-" >&3; IFS= read -r -t 3 response <&3; [[ "$response" == *" 200 "* ]]'
+   # Repeat this read-only check until exit code 0; if it never succeeds, stop and diagnose.
+   docker @dc exec -T keycloak bash -ec 'exec 3<>/dev/tcp/127.0.0.1/8080; printf "GET /realms/master/.well-known/openid-configuration HTTP/1.0\r\n\r\n" >&3; IFS= read -r -t 3 response <&3; [[ "$response" == *" 200 "* ]]'
    docker @dc --profile setup run --rm provision
    docker @dc --profile setup run --rm seed
    docker @dc up -d api worker web
@@ -41,12 +39,10 @@ This is a **disposable local demo**, not staging, production, DATA-02 or actual 
    dc exec -T proxy sh -c 'cp /data/caddy/pki/authorities/local/root.crt /ca/root.crt && chmod 644 /ca/root.crt'
    dc --profile setup run --rm migrate
    dc --profile setup run --rm storage-provision
-   # Wait up to 180 seconds for the local master realm (not exposed by proxy).
+   # Wait for the local master realm (up to 180 checks) (not exposed by proxy).
    ready=0
    for i in $(seq 1 180); do
-     if dc exec -T keycloak bash -ec 'exec 3<>/dev/tcp/127.0.0.1/8080; printf "GET /realms/master/.well-known/openid-configuration HTTP/1.0
-
-" >&3; IFS= read -r -t 3 response <&3; [[ "$response" == *" 200 "* ]]'; then ready=1; break; fi
+     if dc exec -T keycloak bash -ec 'exec 3<>/dev/tcp/127.0.0.1/8080; printf "GET /realms/master/.well-known/openid-configuration HTTP/1.0\r\n\r\n" >&3; IFS= read -r -t 3 response <&3; [[ "$response" == *" 200 "* ]]'; then ready=1; break; fi
      sleep 1
    done
    test "$ready" = 1
