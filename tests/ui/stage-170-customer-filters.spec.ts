@@ -46,13 +46,19 @@ for (const width of [390,768,1440]) test('CUS-AC008/010 filter all and male, pro
 });
 
 test('CUS-AC008/010 hides sensitive filters and area lookup without grants', async ({page})=>{
-  await page.route('**/api/v1/session',route=>route.fulfill({json:{id:'customer170-basic',role:'STAFF',permissions:['customer.view'],displayName:'Staff mẫu',enabledModules:['goods','stocktake']}}));
+  await page.route('**/api/v1/session',async route=>{
+    await new Promise(resolve=>setTimeout(resolve,400));
+    return route.fulfill({json:{id:'customer170-basic',role:'STAFF',permissions:['customer.view'],displayName:'Staff mẫu',enabledModules:['goods','stocktake']}});
+  });
   await page.route('**/api/v1/customers/search',route=>route.fulfill({json:{page:1,pageSize:20,total:1,items:[male],creators:[]}}));
   let areas=0;
   await page.route('**/api/v1/customer-administrative-areas*',route=>{areas++;return route.fulfill({status:403,json:{}});});
   await page.goto('/customers');
   const panel=page.getByRole('complementary',{name:'Bộ lọc khách hàng'});
-  if(!await panel.isVisible())await page.getByRole('button',{name:/^Bộ lọc/u}).click();
+  // Wait for the page itself: checking the panel while the session loads would close it on desktop.
+  const toggle=page.getByRole('button',{name:/^Bộ lọc/u});
+  await expect(toggle).toBeVisible();
+  if(await toggle.getAttribute('aria-expanded')!=='true')await toggle.click();
   await expect(panel.getByLabel('Trạng thái')).toBeVisible();
   await expect(panel.getByLabel('Giới tính')).toHaveCount(0);
   await expect(panel.getByLabel('Tỉnh/Thành phố')).toHaveCount(0);
