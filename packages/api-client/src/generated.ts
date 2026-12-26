@@ -157,6 +157,8 @@ export interface paths {
                                 /** Format: uuid */
                                 entityId: string;
                                 details: unknown;
+                                /** @description IP máy khách do Backend nhận qua socket/proxy tin cậy. Null cho nhật ký cũ, hệ thống hoặc khi không xác định; chỉ Admin. */
+                                ipAddress: string | null;
                             }[];
                             total: number;
                             actors: {
