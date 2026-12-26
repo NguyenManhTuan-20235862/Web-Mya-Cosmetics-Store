@@ -1,4 +1,5 @@
 import { CustomerDebt } from './CustomerDebt.js';
+import { AreaFilter } from './AreaFilter.js';
 import { useId, useState } from 'react';
 import { ListPagination } from '../../app/ListPagination.js';
 import { ListToolbarIcon } from '../../app/ListToolbarIcon.js';
@@ -17,8 +18,9 @@ import './customers.css';
 
 type Status = 'all' | 'active' | 'inactive';
 type PageSize = 10 | 20 | 50 | 100;
+type Gender = '' | 'MALE' | 'FEMALE' | 'OTHER';
 const empty = { q: '', status: 'active' as Status, createdFrom: '', createdTo: '',
-  invoiceCode: '', email: '', debtMin: '', debtMax: '', creatorIds: [] as string[], starred: false };
+  invoiceCode: '', email: '', gender: '' as Gender, provinceCode: '', wardCode: '', debtMin: '', debtMax: '', creatorIds: [] as string[], starred: false };
 type CustomerRow = components['schemas']['CustomerDirectoryItem'];
 const fallback = ['code', 'name', 'primaryPhone', 'active', 'createdAt'];
 const date = new Intl.DateTimeFormat('vi-VN', { dateStyle: 'short', timeZone: 'Asia/Ho_Chi_Minh' });
@@ -114,6 +116,9 @@ export function Customers({ accountId, canReadContact, canCreate, canEdit, canEd
   const filterBody = { q: filters.q, status: filters.status,
     ...(filters.createdFrom && { createdFrom: filters.createdFrom }), ...(filters.createdTo && { createdTo: filters.createdTo }),
     ...(filters.invoiceCode && { invoiceCode: filters.invoiceCode }), ...(filters.email && { email: filters.email }),
+    ...(canReadContact && filters.gender && { gender: filters.gender }),
+    ...(canReadContact && filters.provinceCode && { provinceCode: filters.provinceCode }),
+    ...(canReadContact && filters.provinceCode && filters.wardCode && { wardCode: filters.wardCode }),
     ...(filters.debtMin && { debtMinVnd: filters.debtMin }), ...(filters.debtMax && { debtMaxVnd: filters.debtMax }),
     ...(filters.creatorIds.length && { creatorIds: filters.creatorIds }), ...(filters.starred && { starred: true }) };
   const defs: WorkColumnMap<CustomerRow> = {
@@ -162,7 +167,8 @@ export function Customers({ accountId, canReadContact, canCreate, canEdit, canEd
   const last = Math.min(10000, Math.max(1, Math.ceil((list.data?.total ?? 0) / pageSize)));
   const panel = useId();
   const [filtersOpen, setFiltersOpen] = useState(() => window.matchMedia('(width >= 75rem)').matches);
-  const used = [filters.status !== empty.status, filters.createdFrom, filters.createdTo, filters.debtMin || filters.debtMax, filters.creatorIds.length, filters.starred].filter(Boolean).length;
+  const used = [filters.status !== empty.status, filters.createdFrom, filters.createdTo, filters.debtMin || filters.debtMax, filters.creatorIds.length, filters.starred,
+    canReadContact && filters.gender, canReadContact && filters.provinceCode].filter(Boolean).length;
   return <div className="work-page">
     <header className="work-bar"><h1>Khách hàng</h1>
       <WorkFilterButton open={filtersOpen} count={used} controls={panel} onToggle={() => setFiltersOpen(value => !value)} />
@@ -179,7 +185,7 @@ export function Customers({ accountId, canReadContact, canCreate, canEdit, canEd
           disabled={list.isPending || list.isError || !list.data?.total}
           success="Đã tạo tệp danh sách khách hàng."
           request={format => api.POST('/api/v1/customers/export', { parseAs: 'blob', body: table.ids.size
-            ? { format, scope: 'selected', ids: [...table.ids] } : { format, scope: 'filtered', filters: filterBody } })} />}
+            ? { format, scope: 'selected', ids: [...table.ids], filters: filterBody } : { format, scope: 'filtered', filters: filterBody } })} />}
         <WorkListColumns list={table} defs={defs} title="Cấu hình cột khách hàng" />
         {canCreate && <button className="button" type="button" onClick={() => { setNotice(''); setEditor({}); }}><ListToolbarIcon name="plus" /> Thêm khách hàng</button>}
       </div>
@@ -197,6 +203,13 @@ export function Customers({ accountId, canReadContact, canCreate, canEdit, canEd
               <option value="all">Tất cả</option><option value="active">Đang hoạt động</option><option value="inactive">Ngừng hoạt động</option>
             </select>
           </label>
+          {canReadContact && <>
+            <label className="field">Giới tính<select value={draft.gender} onChange={event => setDraft(value => ({ ...value, gender: event.target.value as Gender }))}>
+              <option value="">Tất cả</option><option value="MALE">Nam</option><option value="FEMALE">Nữ</option><option value="OTHER">Khác</option>
+            </select></label>
+            {filtersOpen && <AreaFilter province={draft.provinceCode} ward={draft.wardCode}
+              onChange={(provinceCode, wardCode) => setDraft(value => ({ ...value, provinceCode, wardCode }))} />}
+          </>}
           <label className="field">Ngày tạo từ<input type="date" value={draft.createdFrom} max="9999-12-31"
             onChange={event => { setError(''); setDraft({ ...draft, createdFrom: event.target.value }); }} /></label>
           <label className="field">Ngày tạo đến<input type="date" value={draft.createdTo} max="9999-12-31" aria-invalid={Boolean(error)}

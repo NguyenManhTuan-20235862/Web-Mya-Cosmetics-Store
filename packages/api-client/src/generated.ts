@@ -3673,7 +3673,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Danh mục tỉnh/thành và phường/xã cho nhập khách hàng */
+        /**
+         * Danh mục tỉnh/thành và phường/xã cho nhập khách hàng
+         * @description Danh mục không chứa dữ liệu khách hàng. Cần customer.view và một trong customer.sensitive.view, customer.address.edit, customer.create hoặc customer.edit.
+         */
         get: {
             parameters: {
                 query?: {
@@ -4115,7 +4118,7 @@ export interface paths {
         put?: never;
         /**
          * Tìm kiếm danh sách khách hàng
-         * @description Chỉ đọc; kiểm Origin và customer.view. Chỉ tìm theo điện thoại và trả primaryPhone khi có customer.sensitive.view. Số điện thoại đầy đủ khớp thêm số chuẩn hóa (ví dụ 0 và +84) như kiểm tra trùng số. Ngày lọc theo Việt Nam; không truyền từ khóa trong URL. Email cần customer.sensitive.view. Mã hóa đơn theo quyền xem hóa đơn; hóa đơn giao hàng chỉ Admin. Khoảng nợ bao gồm hai mút, chỉ Admin khi bật sales; nợ chưa đối soát là null, không phải 0.
+         * @description Chỉ đọc; kiểm Origin và customer.view. Chỉ tìm theo điện thoại và trả primaryPhone khi có customer.sensitive.view. Số điện thoại đầy đủ khớp thêm số chuẩn hóa (ví dụ 0 và +84) như kiểm tra trùng số. Ngày lọc theo Việt Nam; không truyền từ khóa trong URL. Email cần customer.sensitive.view. Mã hóa đơn theo quyền xem hóa đơn; hóa đơn giao hàng chỉ Admin. Khoảng nợ bao gồm hai mút, chỉ Admin khi bật sales; nợ chưa đối soát là null, không phải 0. Lọc giới tính và địa giới cần customer.sensitive.view; bộ lọc địa giới khớp địa chỉ hồ sơ hoặc nhận hàng đang hoạt động.
          */
         post: {
             parameters: {
@@ -4150,6 +4153,15 @@ export interface paths {
                         debtMinVnd?: string;
                         debtMaxVnd?: string;
                         starred?: boolean;
+                        /**
+                         * @description Cần customer.sensitive.view. Bỏ qua gồm cả khách chưa khai giới tính.
+                         * @enum {string}
+                         */
+                        gender?: "MALE" | "FEMALE" | "OTHER";
+                        /** @description Cần customer.sensitive.view. Mã tỉnh/thành của địa chỉ hồ sơ hoặc nhận hàng đang hoạt động; mỗi khách chỉ khớp một lần. */
+                        provinceCode?: string;
+                        /** @description Cần customer.sensitive.view; phải thuộc provinceCode đã chọn. */
+                        wardCode?: string;
                     };
                 };
             };
@@ -14256,6 +14268,15 @@ export interface components {
                 debtMinVnd?: string;
                 debtMaxVnd?: string;
                 starred?: boolean;
+                /**
+                 * @description Cần customer.sensitive.view. Bỏ qua gồm cả khách chưa khai giới tính.
+                 * @enum {string}
+                 */
+                gender?: "MALE" | "FEMALE" | "OTHER";
+                /** @description Cần customer.sensitive.view. Mã tỉnh/thành của địa chỉ hồ sơ hoặc nhận hàng đang hoạt động; mỗi khách chỉ khớp một lần. */
+                provinceCode?: string;
+                /** @description Cần customer.sensitive.view; phải thuộc provinceCode đã chọn. */
+                wardCode?: string;
             };
         } | {
             /** @enum {string} */
@@ -14276,6 +14297,15 @@ export interface components {
                 debtMinVnd?: string;
                 debtMaxVnd?: string;
                 starred?: boolean;
+                /**
+                 * @description Cần customer.sensitive.view. Bỏ qua gồm cả khách chưa khai giới tính.
+                 * @enum {string}
+                 */
+                gender?: "MALE" | "FEMALE" | "OTHER";
+                /** @description Cần customer.sensitive.view. Mã tỉnh/thành của địa chỉ hồ sơ hoặc nhận hàng đang hoạt động; mỗi khách chỉ khớp một lần. */
+                provinceCode?: string;
+                /** @description Cần customer.sensitive.view; phải thuộc provinceCode đã chọn. */
+                wardCode?: string;
             };
         };
         CustomerProfileLocation: {

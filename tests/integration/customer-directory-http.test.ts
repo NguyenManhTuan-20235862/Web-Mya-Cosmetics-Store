@@ -2,7 +2,8 @@ import { createHash, randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { createApp } from '../../apps/server/src/bootstrap/app.js';
 import type { Config } from '../../apps/server/src/platform/config.js';
-import { makeDb } from '../../apps/server/src/platform/db.js';
+import { makeDb, sql } from '../../apps/server/src/platform/db.js';
+import { postStock } from '../../apps/server/src/modules/inventory/post.js';
 import { migrate } from '../../apps/server/src/platform/migrations.js';
 import { up, down } from '../../apps/server/migrations/042-customer-directory-read.js';
 import { Storage } from '../../apps/server/src/platform/storage.js';
@@ -13,6 +14,7 @@ const base = '/api/v1/customers';
 let db: ReturnType<typeof makeDb>;
 let root: ReturnType<typeof makeDb>;
 let storage: Storage;
+let config: Config;
 let app: Awaited<ReturnType<typeof createApp>>;
 let owner: Awaited<ReturnType<typeof account>>;
 let target: string;
@@ -44,6 +46,7 @@ beforeAll(async () => {
     S3_REGION: 'us-east-1', S3_BUCKET: 'customer-fixture', PINO_LEVEL: 'silent', WORKER_CONCURRENCY: 1,
   };
   owner = await account('ADMIN');
+  config = env;
   storage = new Storage(env);
   app = await createApp(env, db, storage);
   await app.init();
@@ -374,4 +377,149 @@ it('quick customer creation respects grants and phone normalization, and replays
   expect((await search({ q: payload.primaryPhone, status: 'active', page: 1, pageSize: 100 }, staff.cookie)).json().items)
     .toEqual([]);
   await grant([]);
+});
+
+it('CUS-AC008/010 filters declared gender and active address existence once for list, total and export; denies sensitive predicates', async () => {
+  const headers = { cookie: owner.cookie, origin };
+  const create = async (name: string, fields: object = {}) => {
+    const res = await app.inject({ method: 'POST', url: base, headers,
+      payload: { requestId: randomUUID(), name: 'S170 filter ' + name, ...fields } });
+    expect(res.statusCode, res.body).toBe(201);
+    return res.json() as { id:string; code:string; version:number };
+  };
+  const male = await create('Nam', { gender:'MALE', profileAddress: { addressLine:'Mẫu Hà Nội', provinceCode:'01', wardCode:'00004' } });
+  const unknown = await create('Chưa khai');
+  const female = await create('Nữ', { gender:'FEMALE', profileAddress: { addressLine:'Mẫu miền Nam', provinceCode:'79', wardCode:'25747' } });
+  const shipping = async (person: typeof male, provinceCode: string, wardCode: string, active: boolean) => {
+    const version=(await detail(person.id, owner.cookie)).json().version;
+    const res=await app.inject({method:'PUT', url:base+'/'+person.id+'/addresses', headers,
+      payload:{purpose:'SHIPPING',expectedVersion:version,label:'Mẫu nhận hàng',recipient:'Người nhận mẫu',phone:'0900001700',addressLine:'Địa chỉ mẫu',provinceCode,wardCode,active,isDefault:false}});
+    expect(res.statusCode,res.body).toBe(200);
+  };
+  // Same province twice, including two wards. Inactive shipping rows must not match.
+  await shipping(male,'01','00008',true);
+  await shipping(female,'01','00008',false);
+  await shipping(unknown,'01','00008',true);
+  const read = async (filters:object, cookie=owner.cookie) => {
+    const response=await search({q:'S170 filter', ...filters},cookie);
+    expect(response.statusCode,response.body).toBe(200);
+    const data=response.json();
+    return {total:data.total, ids:ids(data).sort()};
+  };
+  expect(await read({})).toEqual({total:3,ids:[male.id,unknown.id,female.id].sort()});
+  expect(await read({gender:'MALE'})).toEqual({total:1,ids:[male.id]});
+  expect(await read({gender:'FEMALE'})).toEqual({total:1,ids:[female.id]});
+  expect(await read({provinceCode:'01'})).toEqual({total:2,ids:[male.id,unknown.id].sort()});
+  expect(await read({provinceCode:'01',wardCode:'00004'})).toEqual({total:1,ids:[male.id]});
+  expect(await read({provinceCode:'01',wardCode:'00008',gender:'MALE'})).toEqual({total:1,ids:[male.id]});
+  expect(await read({provinceCode:'79'})).toEqual({total:1,ids:[female.id]});
+  for(const invalid of [{gender:'UNKNOWN'},{provinceCode:'99'},{wardCode:'00004'},{provinceCode:'01',wardCode:'25747'}])
+    expect((await search(invalid,owner.cookie)).statusCode).toBe(422);
+  const exportBody={format:'csv',scope:'filtered',filters:{q:'S170 filter',provinceCode:'01'}};
+  const exportRequest=(cookie:string,payload:object)=>app.inject({method:'POST',url:base+'/export',headers:{origin,cookie},payload});
+  const exported=await exportRequest(owner.cookie,exportBody);
+  expect(exported.statusCode,exported.body).toBe(200);
+  expect(exported.body.split(male.code)).toHaveLength(2);
+  expect(exported.body.split(unknown.code)).toHaveLength(2);
+  expect(exported.body).not.toContain(female.code);
+  expect((await exportRequest(owner.cookie,{format:'csv',scope:'selected',ids:[female.id],filters:{provinceCode:'01'}})).statusCode).toBe(409);
+
+  const staff=await account('STAFF');
+  const url='/api/v1/users/'+staff.id+'/permissions';
+  const grant=async (permissions:string[])=>{
+    const version=(await app.inject({method:'GET',url,headers})).json().version;
+    expect((await app.inject({method:'PUT',url,headers,payload:{version,permissions}})).statusCode).toBe(200);
+  };
+  const rights=['customer.view','customer.export'];
+  await grant(rights);
+  for(const filters of [{gender:'MALE'},{provinceCode:'01'},{provinceCode:'01',wardCode:'00008'}]) {
+    expect((await search(filters,staff.cookie)).statusCode).toBe(403);
+    expect((await exportRequest(staff.cookie,{...exportBody,filters})).statusCode).toBe(403);
+  }
+  const areas='/api/v1/customer-administrative-areas?provinceCode=01';
+  expect((await app.inject({method:'GET',url:areas,headers:{cookie:staff.cookie}})).statusCode).toBe(403);
+  await grant([...rights,'customer.sensitive.view']);
+  expect(await read({provinceCode:'01'},staff.cookie)).toEqual({total:2,ids:[male.id,unknown.id].sort()});
+  expect((await app.inject({method:'GET',url:areas,headers:{cookie:staff.cookie}})).statusCode).toBe(200);
+  await grant(rights);
+  expect((await search({provinceCode:'01'},staff.cookie)).statusCode).toBe(403);
+  expect((await exportRequest(staff.cookie,exportBody)).statusCode).toBe(403);
+});
+
+it('FR-AC-CUS-01/02/03/05: policy audit preserves ledgers and old customers, while legacy and guest sales still post exactly once', async () => {
+  const sales = await createApp({...config,ENABLED_MODULES:'goods,stocktake,sales,reports',LOCAL_POS_FIXTURE:'1'},db,storage);
+  const headers={cookie:owner.cookie,origin};
+  const call=(method:'GET'|'POST'|'PATCH',url:string,payload?:object)=>sales.inject({method,url,headers,...(payload&&{payload})});
+  const write=async(method:'POST'|'PATCH',url:string,payload:object,status=200)=>{
+    const res=await call(method,url,payload);expect(res.statusCode,res.body).toBe(status);return res.json();
+  };
+  const ledger=async()=>(await sql<{stock:string;movements:number;cash:string;vouchers:number;invoices:number;customerDebtMoves:number;supplierDebt:string;supplierDebtMoves:number;returns:number;deliveries:number}>`select
+    (select coalesce(sum(on_hand),0)::text from stock_balances) stock,
+    (select count(*)::int from stock_movements) movements,
+    (select coalesce(sum(amount_vnd),0)::text from cashbook_cash_entries) cash,
+    (select count(*)::int from cashbook_cash_entries) vouchers,
+    (select count(*)::int from sales_pos_invoices) invoices,
+    ((select count(*) from customer_debt_receipts)+(select count(*) from customer_debt_adjustments)+(select count(*) from customer_debt_opening_balances))::int "customerDebtMoves",
+    (select coalesce(sum(amount_vnd),0)::text from supplier_debt_ledger) "supplierDebt",
+    (select count(*)::int from supplier_debt_ledger) "supplierDebtMoves",
+    (select count(*)::int from sales_pos_returns) returns,
+    (select count(*)::int from delivery_invoices) deliveries`.execute(db)).rows[0]!;
+  try {
+    await sales.init();
+    const legacy=await write('POST',base,{requestId:randomUUID(),name:'S170 khách chưa khai'},201);
+    const warehouse=(await db.insertInto('warehouses').values({code:'S170CUS',name:'Kho mẫu'}).returning('id').executeTakeFirstOrThrow()).id;
+    const unit=(await db.insertInto('units').values({name:'Thỏi mẫu 170',normalized_name:'thỏi mẫu 170'}).returning('id').executeTakeFirstOrThrow()).id;
+    const product=(await db.insertInto('products').values({sku:'S170CUS',name:'Son mẫu 170',base_unit_id:unit,product_group_id:null,sale_price_vnd:'10000'}).returning('id').executeTakeFirstOrThrow()).id;
+    await db.transaction().execute(trx=>postStock(trx,{kind:'OPENING',warehouseId:warehouse,documentId:randomUUID()},[{lineId:randomUUID(),productId:product,quantityBase:3,unitCost:'2000'}]));
+    await write('POST','/api/v1/cashbook/accounts',{requestId:randomUUID(),kind:'CASH',warehouseId:warehouse,name:'Quỹ mẫu 170',note:''},201);
+
+    const policyPath='/api/v1/settings/customers';
+    const old=(await call('GET',policyPath)).json();
+    expect(old.required).toEqual([]);
+    const before=await ledger();
+    const anonymous=await sales.inject({method:'PATCH',url:policyPath,payload:{expectedVersion:old.version,required:['primaryPhone']},headers:{origin}});
+    expect(anonymous.statusCode).toBe(401);
+    const staff=await account('STAFF');
+    expect((await sales.inject({method:'PATCH',url:policyPath,payload:{expectedVersion:old.version,required:['primaryPhone']},headers:{origin,cookie:staff.cookie}})).statusCode).toBe(403);
+    const changed=await write('PATCH',policyPath,{expectedVersion:old.version,required:['primaryPhone','profileAddress']});
+    expect(changed.required).toEqual(['primaryPhone','profileAddress']);
+    expect(await ledger()).toEqual(before);
+    const audit=await db.selectFrom('audit_logs').selectAll().where('action','=','customer.policy_changed').orderBy('created_at','desc').executeTakeFirstOrThrow();
+    expect(audit.actor_id).toBe(owner.id);
+    expect(audit.created_at).toBeTruthy();
+    const details=typeof audit.details==='string'?JSON.parse(audit.details):audit.details;
+    expect(details).toMatchObject({before:[],after:['primaryPhone','profileAddress'],version:changed.version});
+    // Supplier is a separate profile/ledger and is not subject to mandatory customer fields.
+    const supplier=await write('POST','/api/v1/suppliers',{requestId:randomUUID(),name:'S170 khách chưa khai'},201);
+    expect(supplier.id).not.toBe(legacy.id);
+    expect((await call('GET','/api/v1/suppliers/'+supplier.id)).statusCode).toBe(200);
+    expect((await detail(supplier.id,owner.cookie)).statusCode).toBe(404);
+    expect(await ledger()).toEqual(before);
+    const oldProfile=(await detail(legacy.id,owner.cookie)).json();
+    expect(oldProfile.primaryPhone).toBeNull();
+    expect(oldProfile.profileAddressReady).toBe(false);
+    expect((await call('PATCH',base+'/'+legacy.id,{expectedVersion:legacy.version,name:'Không tự sửa'})).statusCode).toBe(422);
+    // Invalid optional field and whitespace are not silently filled.
+    for(const fields of [{name:'  '},{email:'not-an-email'},{primaryPhone:' ',name:'Mẫu không có số'}])
+      expect((await call('POST',base,{requestId:randomUUID(),name:'Mẫu',...fields})).statusCode).toBe(422);
+    const checkout=(customerId?:string)=>({requestId:randomUUID(),warehouseId:warehouse,...(customerId&&{customerId}),
+      confirmed:true,expectedTotalVnd:'10000',cashTenderVnd:'10000',bankVnd:'0',lines:[{productId:product,unitId:unit,quantity:1,expectedFactor:1,expectedUnitPriceVnd:'10000'}]});
+    for(const input of [checkout(legacy.id),checkout()]){
+      const first=await write('POST','/api/v1/pos/checkout',input);
+      expect(await write('POST','/api/v1/pos/checkout',input)).toEqual(first);
+    }
+    const after=await ledger();
+    expect(BigInt(after.stock)).toBe(BigInt(before.stock)-2n);
+    expect(BigInt(after.cash)).toBe(BigInt(before.cash)+20000n);
+    expect(after.movements-before.movements).toBe(2);
+    expect(after.vouchers-before.vouchers).toBe(2);
+    expect(after.invoices-before.invoices).toBe(2);
+    expect(after.customerDebtMoves).toBe(before.customerDebtMoves);
+    expect(after.supplierDebt).toBe(before.supplierDebt);
+    expect(after.supplierDebtMoves).toBe(before.supplierDebtMoves);
+    expect(after.returns).toBe(before.returns);
+    expect(after.deliveries).toBe(before.deliveries);
+    await write('PATCH',policyPath,{expectedVersion:changed.version,required:[]});
+    expect(await ledger()).toEqual(after);
+  }finally{await sales.close();}
 });
