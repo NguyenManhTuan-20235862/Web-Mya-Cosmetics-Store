@@ -392,7 +392,7 @@
     "/api/v1/customers/{id}/debt/adjustments": {"post":{"summary":"Công nợ khách hàng (Admin, kiểm Origin, môi trường thử cô lập)","parameters":[{"name":"id","in":"path","required":true,"schema":{"type":"string","format":"uuid"}}],"requestBody":{"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/CustomerDebtAdjustInput"}}}},"responses":{"201":{"description":"Thành công","content":{"application/json":{"schema":{"$ref":"#/components/schemas/CustomerDebtAdjustResult"}}}},"default":{"description":"Không có quyền hoặc dữ liệu không hợp lệ","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}}}}},
     "/api/v1/shipment-assignees": {"get":{"operationId":"shipmentAssignees","parameters":[{"name":"q","in":"query","required":false,"schema":{"type":"string"}}],"responses":{"200":{"description":"OK","content":{"application/json":{"schema":{"type":"object","properties":{"items":{"type":"array","items":{"type":"object","properties":{"id":{"type":"string","format":"uuid"},"name":{"type":"string"},"code":{"type":"string","nullable":true}},"required":["id","name","code"],"additionalProperties":false}},"truncated":{"type":"boolean"}},"required":["items","truncated"],"additionalProperties":false}}}},"default":{"description":"Problem","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}}}}},
     "/api/v1/shipments/{id}/assignment": {"post":{"operationId":"assignShipment","parameters":[{"name":"id","in":"path","required":true,"schema":{"type":"string","format":"uuid"}}],"requestBody":{"required":true,"content":{"application/json":{"schema":{"type":"object","properties":{"requestId":{"type":"string","format":"uuid"},"expectedVersion":{"type":"integer","minimum":1,"maximum":2147483646},"assigneeId":{"type":"string","format":"uuid","nullable":true}},"required":["requestId","expectedVersion","assigneeId"],"additionalProperties":false}}}},"responses":{"200":{"description":"OK","content":{"application/json":{"schema":{"type":"object","properties":{"id":{"type":"string","format":"uuid"},"version":{"type":"integer"},"assigneeId":{"type":"string","format":"uuid","nullable":true},"assigneeName":{"type":"string","nullable":true}},"required":["id","version","assigneeId","assigneeName"],"additionalProperties":false}}}},"default":{"description":"Problem","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}}}}},
-    "/api/v1/shipments/export": {"post":{"operationId":"shipmentExport","requestBody":{"required":true,"content":{"application/json":{"schema":{"oneOf":[{"type":"object","properties":{"format":{"type":"string","enum":["xlsx","csv"]},"scope":{"type":"string","enum":["selected"]},"ids":{"type":"array","items":{"type":"string","format":"uuid"},"minItems":1,"maxItems":5000,"uniqueItems":true},"filters":{"type":"object","properties":{"q":{"type":"string"},"state":{"type":"string","enum":["PENDING","PICKING","PICKUP_RETRY","PICKED_UP","IN_TRANSIT","DELIVERY_RETRY","DELIVERED","RETURN_PENDING","RETURNING","RETURN_RETRY","RETURNED","CANCELLED"]},"from":{"type":"string"},"to":{"type":"string"},"sellerId":{"type":"string","format":"uuid"},"sellerIds":{"type":"array","items":{"type":"string","format":"uuid"},"minItems":1,"maxItems":50,"uniqueItems":true},"creatorId":{"type":"string","format":"uuid"},"creatorIds":{"type":"array","items":{"type":"string","format":"uuid"},"minItems":1,"maxItems":50,"uniqueItems":true},"hasCod":{"type":"boolean"},"starred":{"type":"boolean"},"provinceCode":{"type":"string","pattern":"^[0-9]{2}$"},"wardCode":{"type":"string","pattern":"^[0-9]{5}$"}},"required":[],"additionalProperties":false}},"required":["format","scope","ids"],"additionalProperties":false},{"type":"object","properties":{"format":{"type":"string","enum":["xlsx","csv"]},"scope":{"type":"string","enum":["filtered"]},"filters":{"type":"object","properties":{"q":{"type":"string"},"state":{"type":"string","enum":["PENDING","PICKING","PICKUP_RETRY","PICKED_UP","IN_TRANSIT","DELIVERY_RETRY","DELIVERED","RETURN_PENDING","RETURNING","RETURN_RETRY","RETURNED","CANCELLED"]},"from":{"type":"string"},"to":{"type":"string"},"sellerId":{"type":"string","format":"uuid"},"sellerIds":{"type":"array","items":{"type":"string","format":"uuid"},"minItems":1,"maxItems":50,"uniqueItems":true},"creatorId":{"type":"string","format":"uuid"},"creatorIds":{"type":"array","items":{"type":"string","format":"uuid"},"minItems":1,"maxItems":50,"uniqueItems":true},"hasCod":{"type":"boolean"},"starred":{"type":"boolean"},"provinceCode":{"type":"string","pattern":"^[0-9]{2}$"},"wardCode":{"type":"string","pattern":"^[0-9]{5}$"}},"required":[],"additionalProperties":false}},"required":["format","scope","filters"],"additionalProperties":false}]}}}},"responses":{"200":{"description":"OK","content":{"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet":{"schema":{"type":"string","format":"binary"}},"text/csv":{"schema":{"type":"string","format":"binary"}}}},"default":{"description":"Problem","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}}}}},
+    "/api/v1/shipments/export": {"post":{"operationId":"shipmentExport","requestBody":{"required":true,"content":{"application/json":{"schema":{"oneOf":[{"type":"object","properties":{"format":{"type":"string","enum":["xlsx","csv"]},"scope":{"type":"string","enum":["selected"]},"ids":{"type":"array","items":{"type":"string","format":"uuid"},"minItems":1,"maxItems":5000,"uniqueItems":true},"filters":{"type":"object","properties":{"q":{"type":"string"},"state":{"type":"string","enum":["PENDING","PICKING","PICKUP_RETRY","PICKED_UP","IN_TRANSIT","DELIVERY_RETRY","DELIVERED","RETURN_PENDING","RETURNING","RETURN_RETRY","RETURNED","CANCELLED"]},"from":{"type":"string"},"to":{"type":"string"},"sellerId":{"type":"string","format":"uuid"},"sellerIds":{"type":"array","items":{"type":"string","format":"uuid"},"minItems":1,"maxItems":50,"uniqueItems":true},"creatorId":{"type":"string","format":"uuid"},"creatorIds":{"type":"array","items":{"type":"string","format":"uuid"},"minItems":1,"maxItems":50,"uniqueItems":true},"hasCod":{"type":"boolean"},"starred":{"type":"boolean"},"provinceCode":{"type":"string","pattern":"^[0-9]{2}$"},"wardCode":{"type":"string","pattern":"^[0-9]{5}$"},"customerName":{"type":"string","maxLength":100,"description":"Tên khách tại thời điểm lập hóa đơn, không phân biệt dấu; kết hợp AND với các ô khác."},"invoiceCode":{"type":"string","maxLength":100,"description":"Mã hóa đơn, kết hợp AND với các ô khác."},"alert":{"type":"string","enum":["failed","returnPending","late"],"description":"Cảnh báo tồn đọng dùng cùng điều kiện với tổng quan; không tự áp giới hạn ngày tạo."},"alertAsOf":{"type":"string","format":"date-time","description":"Mốc kiểm quá hạn từ tổng quan; chỉ dùng khi có alert."}},"required":[],"additionalProperties":false}},"required":["format","scope","ids"],"additionalProperties":false},{"type":"object","properties":{"format":{"type":"string","enum":["xlsx","csv"]},"scope":{"type":"string","enum":["filtered"]},"filters":{"type":"object","properties":{"q":{"type":"string"},"state":{"type":"string","enum":["PENDING","PICKING","PICKUP_RETRY","PICKED_UP","IN_TRANSIT","DELIVERY_RETRY","DELIVERED","RETURN_PENDING","RETURNING","RETURN_RETRY","RETURNED","CANCELLED"]},"from":{"type":"string"},"to":{"type":"string"},"sellerId":{"type":"string","format":"uuid"},"sellerIds":{"type":"array","items":{"type":"string","format":"uuid"},"minItems":1,"maxItems":50,"uniqueItems":true},"creatorId":{"type":"string","format":"uuid"},"creatorIds":{"type":"array","items":{"type":"string","format":"uuid"},"minItems":1,"maxItems":50,"uniqueItems":true},"hasCod":{"type":"boolean"},"starred":{"type":"boolean"},"provinceCode":{"type":"string","pattern":"^[0-9]{2}$"},"wardCode":{"type":"string","pattern":"^[0-9]{5}$"},"customerName":{"type":"string","maxLength":100,"description":"Tên khách tại thời điểm lập hóa đơn, không phân biệt dấu; kết hợp AND với các ô khác."},"invoiceCode":{"type":"string","maxLength":100,"description":"Mã hóa đơn, kết hợp AND với các ô khác."},"alert":{"type":"string","enum":["failed","returnPending","late"],"description":"Cảnh báo tồn đọng dùng cùng điều kiện với tổng quan; không tự áp giới hạn ngày tạo."},"alertAsOf":{"type":"string","format":"date-time","description":"Mốc kiểm quá hạn từ tổng quan; chỉ dùng khi có alert."}},"required":[],"additionalProperties":false}},"required":["format","scope","filters"],"additionalProperties":false}]}}}},"responses":{"200":{"description":"OK","content":{"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet":{"schema":{"type":"string","format":"binary"}},"text/csv":{"schema":{"type":"string","format":"binary"}}}},"default":{"description":"Problem","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}}}}},
     "/api/v1/print-documents/source/{kind}/{sourceId}": {
       "get": {
         "summary": "Bản in đã chốt của chứng từ (Admin hoặc Staff có quyền in hóa đơn POS được xem, môi trường thử)",
@@ -1242,13 +1242,20 @@
                           "shippingVnd": {
                             "type": "string",
                             "pattern": "^(0|[1-9][0-9]{0,17})$"
+                          },
+                          "codReceivedVnd": {
+                            "type": "string",
+                            "pattern": "^[0-9]+$",
+                            "nullable": true,
+                            "description": "Tổng COD gộp đã xác nhận. Null khi chưa có khoản COD xác nhận trong tập dữ liệu."
                           }
                         },
                         "required": [
                           "state",
                           "count",
                           "codVnd",
-                          "shippingVnd"
+                          "shippingVnd",
+                          "codReceivedVnd"
                         ],
                         "additionalProperties": false
                       }
@@ -1287,12 +1294,19 @@
                         "shippingVnd": {
                           "type": "string",
                           "pattern": "^[0-9]+$"
+                        },
+                        "codReceivedVnd": {
+                          "type": "string",
+                          "pattern": "^[0-9]+$",
+                          "nullable": true,
+                          "description": "Tổng COD gộp đã xác nhận. Null khi chưa có khoản COD xác nhận trong tập dữ liệu."
                         }
                       },
                       "required": [
                         "count",
                         "codVnd",
-                        "shippingVnd"
+                        "shippingVnd",
+                        "codReceivedVnd"
                       ],
                       "additionalProperties": false
                     }
@@ -1793,6 +1807,46 @@
             "schema": {
               "type": "string",
               "pattern": "^[0-9]{5}$"
+            }
+          },
+          {
+            "name": "customerName",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "maxLength": 100,
+              "description": "Tên khách tại thời điểm lập hóa đơn, không phân biệt dấu; kết hợp AND với các ô khác."
+            }
+          },
+          {
+            "name": "invoiceCode",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "maxLength": 100,
+              "description": "Mã hóa đơn, kết hợp AND với các ô khác."
+            }
+          },
+          {
+            "name": "alert",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "failed",
+                "returnPending",
+                "late"
+              ],
+              "description": "Cảnh báo tồn đọng dùng cùng điều kiện với tổng quan; không tự áp giới hạn ngày tạo."
+            }
+          },
+          {
+            "name": "alertAsOf",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "description": "Mốc kiểm quá hạn từ tổng quan; chỉ dùng khi có alert."
             }
           }
         ],
@@ -2299,6 +2353,10 @@
                           "at": {
                             "type": "string",
                             "format": "date-time"
+                          },
+                          "actorName": {
+                            "type": "string",
+                            "description": "Tên tài khoản đã ghi sự kiện, kể cả tài khoản ngừng hoạt động."
                           }
                         },
                         "required": [
@@ -2306,7 +2364,8 @@
                           "toState",
                           "reason",
                           "actorId",
-                          "at"
+                          "at",
+                          "actorName"
                         ],
                         "additionalProperties": false
                       }

@@ -775,3 +775,50 @@ it('165.1 staff granted delivery/return scope and admin-only financial actions, 
     expect((await call('GET',url,undefined,staff)).statusCode,url).toBe(403);
   expect((await call('POST','/shipments/'+own.id+'/sales-returns',data,staff)).statusCode).toBe(403);
 },30000);
+
+
+it('170.1 backlog links include old failures exactly; history and confirmed COD are read only; 170.2 shipment advanced AND scope',async()=>{
+  const old=await create();
+  await move(old,'PICKING',1);await move(old,'PICKED_UP',2);await move(old,'IN_TRANSIT',3);
+  await move(old,'DELIVERY_RETRY',4,'Không liên hệ được 170');
+  await sql`update shipments set created_at='2020-02-01T00:00:00Z',expected_at='2020-02-02T00:00:00Z' where id=${old.id}`.execute(db);
+  const before=await stock(),cashBefore=await cashTotal();
+  const date='2090-01-01',overview=await get('/delivery/overview?from='+date+'&to='+date);
+  expect(overview.rows).toEqual([]);expect(overview.totals.codReceivedVnd).toBeNull();
+  for(const alert of ['failed','returnPending','late']){
+    const list=await get('/shipments?'+new URLSearchParams({alert,alertAsOf:overview.asOf,pageSize:'100'}));
+    expect(list.total).toBe(overview.alerts[alert]);
+    if(alert!=='returnPending')expect(list.items.map((x:{id:string})=>x.id)).toContain(old.id);
+  }
+  const exact='/shipments?'+new URLSearchParams({customerName:'khach giao thu',invoiceCode:old.invoiceCode});
+  expect((await get(exact)).items.map((x:{id:string})=>x.id)).toEqual([old.id]);
+  expect((await get(exact.replace('khach+giao+thu','khong+khop'))).total).toBe(0);
+  expect((await call('GET',exact,undefined,staff)).statusCode).toBe(403);
+  const base=['product.view','product.saleprice.view','customer.view','customer.sensitive.view','finance.revenue.view','invoice.view','invoice.create','invoice.print','shipment.view'];
+  const grant=async(permissions:string[])=>{
+    const current=await get('/users/'+staffId+'/permissions');
+    const updated=await app.inject({method:'PUT',url:'/api/v1/users/'+staffId+'/permissions',headers:{cookie:admin,origin},payload:{version:current.version,permissions}});
+    expect(updated.statusCode,updated.body).toBe(200);
+  };
+  await grant(base.filter(x=>x!=='customer.sensitive.view'));
+  expect((await call('GET',exact,undefined,staff)).statusCode).toBe(403);
+  await grant(base);
+  const scoped=await call('GET',exact,undefined,staff);
+  expect(scoped.statusCode,scoped.body).toBe(200);expect(scoped.json()).toMatchObject({total:0,items:[]});
+  expect((await call('GET','/shipments/'+old.id,undefined,staff)).statusCode).toBe(404);
+  await grant([...base,'shipment.view.others']);
+  const expanded=await call('GET',exact,undefined,staff);
+  expect(expanded.statusCode,expanded.body).toBe(200);expect(expanded.json().items.map((x:{id:string})=>x.id)).toEqual([old.id]);
+  await grant([]);
+  const csv=await call('POST','/shipments/export',{format:'csv',scope:'filtered',filters:{customerName:'khach giao thu',invoiceCode:old.invoiceCode,alert:'failed',alertAsOf:overview.asOf}});
+  expect(csv.statusCode,csv.body).toBe(200);expect(csv.body.trim().split('\r\n')).toHaveLength(2);expect(csv.body).toContain(old.code);
+  const detail=await inspect(old);expect(detail.events.at(-1)).toMatchObject({actorId:actor,actorName:'ADMIN',fromState:'IN_TRANSIT',toState:'DELIVERY_RETRY',reason:'Không liên hệ được 170'});
+  expect((await inspect(old)).events).toEqual(detail.events);
+  expect(await stock()).toBe(before);expect(await cashTotal()).toBe(cashBefore);
+  const paid=await delivered(1,0);
+  await post('/delivery/cod',cod([row(paid,'25000','5000')]));
+  const today=(await get('/delivery/overview')).to;
+  const paidOverview=await get('/delivery/overview?from='+today+'&to='+today);
+  const total=(await sql<{n:string}>`select sum(c.gross_vnd)::text n from delivery_cod_allocations c join shipments s on s.id=c.shipment_id where s.created_at>=${new Date(today+'T00:00:00+07:00')} and s.created_at<${new Date(Date.parse(today+'T00:00:00+07:00')+86400000)}`.execute(db)).rows[0]!.n;
+  expect(paidOverview.totals.codReceivedVnd).toBe(total);
+});

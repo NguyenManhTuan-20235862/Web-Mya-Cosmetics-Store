@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import { api } from '@mya/api-client';
 import { WorkRetry } from '../../app/WorkSearch.js';
 import { labels } from '../delivery/shipment-states.js';
+import { ShipmentHistory } from '../delivery/ShipmentHistory.js';
 
 const stamp=new Intl.DateTimeFormat('vi-VN',{dateStyle:'short',timeStyle:'short',timeZone:'Asia/Ho_Chi_Minh'});
 
@@ -28,7 +29,7 @@ export function InvoiceDeliveryHistory({id,code}:{id:string;code:string|null}) {
       </dl>
     </details>
     <details className="work-fold"><summary>Lịch sử</summary>
-      <ol className="delivery-log">{s.events.map(e=><li key={e.at+e.toState}><time>{stamp.format(new Date(e.at))}</time> · {labels[e.toState]}{e.reason?' · '+e.reason:''}</li>)}</ol>
+      <ShipmentHistory events={s.events}/>
     </details>
   </div>;
 }

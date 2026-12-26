@@ -5,3 +5,5 @@ export const labels:Record<ShipmentState,string>={PENDING:'Chờ xử lý',PICKI
   PICKED_UP:'Đã lấy hàng',IN_TRANSIT:'Đang giao hàng',DELIVERY_RETRY:'Chờ giao lại',DELIVERED:'Giao thành công',
   RETURN_PENDING:'Chờ chuyển hoàn',RETURNING:'Đang chuyển hoàn',RETURN_RETRY:'Chờ chuyển hoàn lại',
   RETURNED:'Đã chuyển hoàn',CANCELLED:'Đã hủy'};
+
+export const alertLabels={failed:'Giao thất bại chưa xử lý',returnPending:'Đang chờ/chuyển hoàn',late:'Quá hạn'} as const;

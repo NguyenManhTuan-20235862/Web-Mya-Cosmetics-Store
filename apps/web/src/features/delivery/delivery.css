@@ -47,3 +47,8 @@
   .work-bar .delivery-period { flex: 1 1 calc(50% - var(--mya-space-2)); flex-direction: column; align-items: stretch; gap: var(--mya-space-1); min-inline-size: 0; }
   .work-bar .delivery-period input { inline-size: 100%; min-inline-size: 0; min-block-size: var(--mya-size-action-prominent); }
 }
+
+.delivery-alerts > div { position: relative; }
+.delivery-alerts a { color: inherit; text-decoration: underline; }
+.delivery-alerts a::after { content: ""; position: absolute; inset: 0; }
+.delivery-alerts a:focus-visible::after { outline: var(--mya-focus-width) solid var(--mya-color-primary); outline-offset: calc(-1 * var(--mya-focus-width)); }

@@ -22,7 +22,8 @@ import {CheckList} from '../../app/CheckList.js';
 import {peopleOptions,useWorkList,WorkListColumns,WorkListNotices,WorkTable,type WorkColumnMap} from '../../app/WorkTable.js';
 import {AreaFilter} from '../customers/AreaFilter.js';
 import {documentStatuses} from '../orders/sales-labels.js';
-import {labels} from './shipment-states.js';
+import {labels,alertLabels} from './shipment-states.js';
+import {ShipmentHistory} from './ShipmentHistory.js';
 import './delivery.css';
 
 export const shipmentsPath='/orders/shipments';
@@ -33,6 +34,7 @@ function tone(state:State) {
   if(state==='DELIVERED')return 'success';
   return ['PICKUP_RETRY','DELIVERY_RETRY','RETURN_PENDING','RETURN_RETRY','RETURNED'].includes(state)?'error':'info';
 }
+type Alert=keyof typeof alertLabels;
 const sizes=[10,20,50,100] as const;
 type Shipment=paths['/api/v1/shipments']['get']['responses'][200]['content']['application/json']['items'][number];
 const fallback=['code','invoiceCode','state','createdAt','codVnd','shippingVnd','sellerName','assigneeName'];
@@ -59,13 +61,18 @@ export function Shipments({admin=true,canProcess=true,canCreate=true,canReturn=t
   const [params]=useSearchParams();
   const copied=(useLocation().state as {returnDraft?:ReturnDraft}|null)?.returnDraft;
   const selected=params.get('state') as State|null;
+  const alertParam=params.get('alert') as Alert|null;
+  const linked=isDirectoryLink(params)||['alert','alertAsOf','customerName','invoiceCode'].some(key=>params.has(key));
+  const [alert,setAlert]=useState<Alert|''>(alertParam&&Object.hasOwn(alertLabels,alertParam)?alertParam:'');
+  const alertAsOf=alert?params.get('alertAsOf')??'':'';
+  const [customerName,setCustomerName]=useState(params.get('customerName')??''),[invoiceCode,setInvoiceCode]=useState(params.get('invoiceCode')??'');
   const [q,search]=useState(params.get('q')??''),[state,filter]=useState<State|''>(selected&&Object.hasOwn(labels,selected)?selected:''),
-    [from,setFrom]=useState(()=>isDirectoryLink(params)?params.get('from')??'':vietnamMonth().from),[to,setTo]=useState(()=>isDirectoryLink(params)?params.get('to')??'':vietnamMonth().to);
+    [from,setFrom]=useState(()=>linked?params.get('from')??'':vietnamMonth().from),[to,setTo]=useState(()=>linked?params.get('to')??'':vietnamMonth().to);
   const [page,setPage]=useState(1),[pageSize,size]=useState<10|20|50|100>(20),[id,open]=useState<string|undefined>(params.get('id')??undefined);
   const [sellerId,setSellerId]=useState('');
   const [creatorIds,setCreatorIds]=useState<string[]>([]),[cod,setCod]=useState<''|'yes'|'no'>(''),[starred,setStarred]=useState(false),[area,setArea]=useState({provinceCode:'',wardCode:''});
   function go(n:number){setPage(n);open(undefined);}
-  const filters={q,...(sellerId&&{sellerId}),...(creatorIds.length&&{creatorIds}),...(cod&&{hasCod:cod==='yes'}),...(starred&&{starred}),...(area.provinceCode&&{provinceCode:area.provinceCode}),...(area.wardCode&&{wardCode:area.wardCode}),...(state&&{state}),...(from&&{from}),...(to&&{to})};
+  const filters={q,...(customerName&&{customerName}),...(invoiceCode&&{invoiceCode}),...(alert&&{alert}),...(alertAsOf&&{alertAsOf}),...(sellerId&&{sellerId}),...(creatorIds.length&&{creatorIds}),...(cod&&{hasCod:cod==='yes'}),...(starred&&{starred}),...(area.provinceCode&&{provinceCode:area.provinceCode}),...(area.wardCode&&{wardCode:area.wardCode}),...(state&&{state}),...(from&&{from}),...(to&&{to})};
   const table=useWorkList({directory:'SHIPMENT',defs,fallback,scope:JSON.stringify(filters),listKey:'shipments'});
   const choices=useQuery({queryKey:['shipment-creator-options',admin],retry:false,queryFn:async({signal})=>{
     const r=admin?await api.GET('/api/v1/invoices/filter-options',{signal}):await api.GET('/api/v1/shipment-creators',{signal});
@@ -84,7 +91,7 @@ export function Shipments({admin=true,canProcess=true,canCreate=true,canReturn=t
   }});
   const panel=useId();
   const [filtersOpen,setOpen]=useState(()=>window.matchMedia('(width >= 75rem)').matches);
-  const used=[state,from,to,sellerId,creatorIds.length,cod,starred,area.provinceCode].filter(Boolean).length;
+  const used=[alert,customerName,invoiceCode,state,from,to,sellerId,creatorIds.length,cod,starred,area.provinceCode].filter(Boolean).length;
   const counts=list.data?.stateCounts;
   const items=list.data&&!list.error?list.data.items:[];
   const view=<section className="work-detail" aria-label="Chi tiết vận đơn">
@@ -95,7 +102,9 @@ export function Shipments({admin=true,canProcess=true,canCreate=true,canReturn=t
   return <div className="work-page">
     <header className="work-bar"><h1>Vận đơn</h1>
       <WorkFilterButton open={filtersOpen} count={used} controls={panel} onToggle={()=>setOpen(!filtersOpen)}/>
-      <WorkSearch label="Mã vận đơn / hóa đơn" placeholder="Tìm theo mã vận đơn, hóa đơn" value={q} onChange={value=>{search(value);go(1);}} onSearch={()=>{}}/>
+      <WorkSearch label="Mã vận đơn / hóa đơn" placeholder="Tìm theo mã vận đơn, hóa đơn" value={q} onChange={value=>{search(value);go(1);}}
+        fields={[{name:'customerName',label:'Tên khách hàng',value:customerName},{name:'invoiceCode',label:'Mã hóa đơn',value:invoiceCode}]}
+        onSearch={values=>{if('customerName' in values)setCustomerName(values.customerName??'');if('invoiceCode' in values)setInvoiceCode(values.invoiceCode??'');go(1);}}/>
       <div className="work-bar-actions">
         {admin&&<TableExport title="Xuất danh sách vận đơn" description={table.ids.size?'Xuất '+table.ids.size+' vận đơn đã chọn.':'Xuất tất cả vận đơn theo bộ lọc, tối đa 50.000 dòng.'}
           prefix="VanDon" success="Đã tạo tệp vận đơn." disabled={list.isPending||list.isError||!list.data?.total}
@@ -111,6 +120,7 @@ export function Shipments({admin=true,canProcess=true,canCreate=true,canReturn=t
     {id&&!list.isPending&&!items.some(r=>r.id===id)&&<div className="work-external">{view}</div>}
     <div className="work-body">
       <aside className="work-filter" id={panel} hidden={!filtersOpen} aria-label="Bộ lọc vận đơn">
+        {alert&&<p className="work-hint">Cảnh báo: {alertLabels[alert]} <button type="button" className="text-link" onClick={()=>{setAlert('');go(1);}}>Bỏ cảnh báo</button></p>}
         <label className="field">Trạng thái<select value={state} onChange={e=>{filter(e.target.value as State|'');go(1);}}>
           <option value="">Tất cả</option>{Object.entries(labels).map(([key,label])=><option key={key} value={key}>{label}{counts?' ('+counts[key as State]+')':''}</option>)}
         </select></label>
@@ -122,7 +132,7 @@ export function Shipments({admin=true,canProcess=true,canCreate=true,canReturn=t
           <option value="">Tất cả</option><option value="yes">Có COD</option><option value="no">Không COD</option></select></label>
         <AreaFilter province={area.provinceCode} ward={area.wardCode} onChange={(provinceCode,wardCode)=>{setArea({provinceCode,wardCode});go(1);}}/>
         <label className="work-choice"><input type="checkbox" checked={starred} onChange={e=>{setStarred(e.target.checked);go(1);}}/> Chỉ vận đơn đánh dấu</label>
-        {(used>0||q)&&<button type="button" className="text-link" onClick={()=>{search('');setCreatorIds([]);setCod('');setStarred(false);setArea({provinceCode:'',wardCode:''});filter('');setFrom('');setTo('');setSellerId('');go(1);}}>Xóa bộ lọc</button>}
+        {(used>0||q)&&<button type="button" className="text-link" onClick={()=>{search('');setCustomerName('');setInvoiceCode('');setAlert('');setCreatorIds([]);setCod('');setStarred(false);setArea({provinceCode:'',wardCode:''});filter('');setFrom('');setTo('');setSellerId('');go(1);}}>Xóa bộ lọc</button>}
       </aside>
       <section className="work-frame" aria-label="Danh sách vận đơn">
         <WorkListNotices list={table} itemLabel="vận đơn"/>
@@ -177,7 +187,7 @@ function ShipmentDetail({shipment:s,copied,admin,canProcess,canReturn,canPrint,c
     </li>)}</ul></section>}
     {(admin||canReturn)&&(s.state==='DELIVERED'||s.state==='RETURNED')&&<DeliveryFinancialReturns key={s.id} id={s.id} admin={admin} canPrint={canPrint} {...(copied&&{copied})}/>}
     <div className="delivery-steps">
-      <section className="work-section"><h3>Lịch sử</h3><ol className="delivery-log">{s.events.map(e=><li key={e.at+e.toState}><time>{clock.format(new Date(e.at))}</time> · {labels[e.toState]}{e.reason?' · '+e.reason:''}</li>)}</ol></section>
+      <section className="work-section"><h3>Lịch sử</h3><ShipmentHistory events={s.events}/></section>
       {!!s.assignmentHistory.length&&<section className="work-section"><h3>Lịch sử phân công</h3><ol className="delivery-log">{s.assignmentHistory.map(a=><li key={a.version}><time>{clock.format(new Date(a.at))}</time> · {a.assigneeName??'Bỏ phân công'}</li>)}</ol></section>}
     </div>
     {canPrint&&<div className="work-section delivery-prints"><h3>Bản in PDF</h3><p className="work-hint">{printSnapshotNote}</p>

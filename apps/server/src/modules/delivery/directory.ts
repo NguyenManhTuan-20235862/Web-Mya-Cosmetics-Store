@@ -4,6 +4,7 @@ import type {Schema} from '../../platform/db.js';
 import {Problem} from '../../platform/problem.js';
 import {shipmentScope} from '../identity/sales-document-scope.js';
 import {beforePickup,routes} from './state.js';
+import {alertCondition,shipmentAlert} from './alerts.js';
 import {renderTableExport,exportLimit} from '../common-export/table-export.js';
 import {matches,searchTerm} from '../sales/invoice-directory.js';
 import {administrativeAreaNames,hasProvince,provinceCodeInput,wardBelongsTo,wardCodeInput} from '../administrative-areas/catalog.js';
@@ -17,11 +18,13 @@ const people=z.union([z.uuid(),z.array(z.uuid()).min(1).max(50)])
 const booleanQuery=z.union([z.boolean(),z.enum(['true','false'])]).transform(value=>value===true||value==='true');
 const shipmentFilters=z.strictObject({
   sellerId:z.uuid().optional(),sellerIds:people.optional(),creatorId:z.uuid().optional(),creatorIds:people.optional(),
-  q:searchTerm.optional(),state:z.enum(shipmentStates).optional(),from:z.iso.date().optional(),to:z.iso.date().optional(),
+  q:searchTerm.optional(),customerName:searchTerm.optional(),invoiceCode:searchTerm.optional(),
+  alert:shipmentAlert.optional(),alertAsOf:z.iso.datetime({offset:true}).optional(),
+  state:z.enum(shipmentStates).optional(),from:z.iso.date().optional(),to:z.iso.date().optional(),
   hasCod:booleanQuery.optional(),starred:booleanQuery.optional(),provinceCode:provinceCodeInput.optional(),wardCode:wardCodeInput.optional(),
 });
 const validFilters=(q:z.infer<typeof shipmentFilters>)=>!(
-  (q.from&&q.to&&q.from>q.to)||(q.sellerId&&q.sellerIds)||(q.creatorId&&q.creatorIds)||
+  (q.from&&q.to&&q.from>q.to)||(q.sellerId&&q.sellerIds)||(q.creatorId&&q.creatorIds)||(q.alertAsOf&&!q.alert)||
   (q.provinceCode&&!hasProvince(q.provinceCode))||
   (q.wardCode&&(!q.provinceCode||!wardBelongsTo(q.wardCode,q.provinceCode)))
 );
@@ -36,7 +39,7 @@ type ListRow=Header&{starred:boolean;totalVnd:string;shippingVnd:string;codVnd:s
 type Detail=Header&{recipient:string;phone:string;address:string;warehouseId:string;customerId:string|null;customerCode:string|null;customerName:string;expectedAt:Date|null;
   totalVnd:string;depositVnd:string;prepaidVnd:string;shippingVnd:string;codVnd:string;codReceivedVnd:string;codRemainingVnd:string;carrierShortfallVnd:string;carrierDebtVnd:string};
 type Line={id:string;productId:string|null;currentSku:string|null;sku:string;name:string;unitName:string;quantity:number;factor:number;unitPriceVnd:string;netVnd:string;note:string|null};
-type Event={fromState:State|null;toState:State;reason:string|null;actorId:string;at:Date};
+type Event={fromState:State|null;toState:State;reason:string|null;actorId:string;actorName:string;at:Date};
 // Original COD obligation, not amount received or current remaining debt. Cancellation/returns may change cod_vnd.
 const hasCod=sql`(i.total_vnd-i.deposit_vnd-i.prepaid_vnd>0)`;
 const shape=sql`i.seller_id as "sellerId",i.seller_name as "sellerName",s.id,s.invoice_id as "invoiceId",s.code,i.code as "invoiceCode",s.state,i.status as "invoiceStatus",s.created_at as "createdAt",s.version,s.assignee_id as "assigneeId",s.assignee_name as "assigneeName",
@@ -45,13 +48,16 @@ const joins=sql`from shipments s join delivery_invoices i on i.id=s.invoice_id j
 const dto=<T extends Header>(r:T)=>({...r,...administrativeAreaNames(r.provinceCode,r.wardCode),createdAt:r.createdAt.toISOString()});
 const starOf=(actorId:string)=>sql`exists(select 1 from sales_list_stars f where f.user_id=${actorId} and f.directory='SHIPMENT' and f.document_id=s.id)`;
 const listShape=(actorId:string)=>sql`${shape},${starOf(actorId)} as starred,i.total_vnd::text as "totalVnd",i.shipping_vnd::text as "shippingVnd",i.cod_vnd::text as "codVnd"`;
-function filterConditions(q:z.infer<typeof shipmentFilters>,actorId:string,includeState=true,owner?:string) {
+function filterConditions(q:z.infer<typeof shipmentFilters>,actorId:string,includeState=true,owner?:string,asOf=new Date()) {
     const clauses:RawBuilder<unknown>[]=[shipmentScope(owner)];
     const sellers=q.sellerIds??(q.sellerId?[q.sellerId]:[]);
     const creators=q.creatorIds??(q.creatorId?[q.creatorId]:[]);
     if(sellers.length)clauses.push(sql`i.seller_id=any(${sellers}::uuid[])`);
     if(creators.length)clauses.push(sql`i.created_by=any(${creators}::uuid[])`);
     if(q.q) clauses.push(sql`(${matches(sql`s.code`,q.q)} or ${matches(sql`i.code`,q.q)})`);
+    if(q.customerName) clauses.push(matches(sql`i.customer_name`,q.customerName));
+    if(q.invoiceCode) clauses.push(matches(sql`i.code`,q.invoiceCode));
+    if(q.alert) clauses.push(alertCondition(q.alert,q.alertAsOf?new Date(q.alertAsOf):asOf));
     if(q.from) clauses.push(sql`s.created_at>=${fromDate(q.from)}`);
     if(q.to) clauses.push(sql`s.created_at<${throughDate(q.to)}`);
     if(q.state&&includeState) clauses.push(sql`s.state=${q.state}`);
@@ -64,7 +70,8 @@ function filterConditions(q:z.infer<typeof shipmentFilters>,actorId:string,inclu
 type Totals={count:number;totalVnd:string;codVnd:string;shippingVnd:string};
 export async function listShipments(db:Kysely<Schema>,q:z.infer<typeof shipmentQuery>,actorId:string,owner?:string) {
   return db.transaction().setIsolationLevel('repeatable read').setAccessMode('read only').execute(async trx=>{
-    const where=filterConditions(q,actorId,true,owner);
+    const asOf=new Date();
+    const where=filterConditions(q,actorId,true,owner,asOf);
     const rows=await sql<ListRow>`select ${listShape(actorId)} ${joins} where ${where} order by s.created_at desc,s.id desc
       limit ${q.pageSize} offset ${(q.page-1)*q.pageSize}`.execute(trx);
     const {rows:[totals]}=await sql<Totals>`select count(*)::int as count,
@@ -73,7 +80,7 @@ export async function listShipments(db:Kysely<Schema>,q:z.infer<typeof shipmentQ
       coalesce(sum(i.shipping_vnd) filter(where s.state<>'CANCELLED'),0)::text as "shippingVnd"
       ${joins} where ${where}`.execute(trx);
     const counts=await sql<{state:State;count:number}>`select s.state,count(*)::int as count ${joins}
-      where ${filterConditions(q,actorId,false,owner)} group by s.state`.execute(trx);
+      where ${filterConditions(q,actorId,false,owner,asOf)} group by s.state`.execute(trx);
     const stateCounts=Object.fromEntries(shipmentStates.map(state=>[state,counts.rows.find(r=>r.state===state)?.count??0]));
     return {items:rows.rows.map(dto),total:totals!.count,page:q.page,pageSize:q.pageSize,totals:totals!,stateCounts};
   });
@@ -124,8 +131,8 @@ export async function readShipment(db:Kysely<Schema>,id:string,owner?:string,adm
     if(!r) throw new Problem(404,'SHIPMENT_NOT_FOUND','Không tìm thấy vận đơn.');
     const lines=await sql<Line>`select l.id,case when ${links.product} and (p.active or ${links.inactive}) then l.product_id end as "productId",case when ${links.product} and (p.active or ${links.inactive}) then p.sku end as "currentSku",l.sku,l.name,l.unit_name as "unitName",l.quantity,l.factor,l.unit_price_vnd::text as "unitPriceVnd",coalesce(l.net_vnd,l.quantity::numeric*l.unit_price_vnd)::text as "netVnd",l.line_note as note
       from delivery_invoice_lines l left join products p on p.id=l.product_id where l.invoice_id=${r.invoiceId} order by l.sku,l.unit_name,l.id`.execute(trx);
-    const events=await sql<Event>`select from_state as "fromState",to_state as "toState",reason,actor_id as "actorId",at
-      from shipment_events where shipment_id=${id} order by version`.execute(trx);
+    const events=await sql<Event>`select e.from_state as "fromState",e.to_state as "toState",e.reason,e.actor_id as "actorId",u.display_name as "actorName",e.at
+      from shipment_events e join users u on u.id=e.actor_id where e.shipment_id=${id} order by e.version`.execute(trx);
     const result=await sql<{lineId:string;good:number;gap:number;reason:string|null}>`select invoice_line_id as "lineId",
       good_quantity as good,gap_quantity as gap,gap_reason as reason from shipment_return_items where shipment_id=${id} order by invoice_line_id`.execute(trx);
     const assignments=await sql<{assigneeId:string|null;assigneeName:string|null;actorId:string;at:Date;version:number}>`select assignee_id as "assigneeId",assignee_name as "assigneeName",actor_id as "actorId",at,version from shipment_assignment_events where shipment_id=${id} order by version`.execute(trx);

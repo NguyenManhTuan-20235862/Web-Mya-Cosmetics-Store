@@ -18076,6 +18076,20 @@ export interface operations {
                         starred?: boolean;
                         provinceCode?: string;
                         wardCode?: string;
+                        /** @description Tên khách tại thời điểm lập hóa đơn, không phân biệt dấu; kết hợp AND với các ô khác. */
+                        customerName?: string;
+                        /** @description Mã hóa đơn, kết hợp AND với các ô khác. */
+                        invoiceCode?: string;
+                        /**
+                         * @description Cảnh báo tồn đọng dùng cùng điều kiện với tổng quan; không tự áp giới hạn ngày tạo.
+                         * @enum {string}
+                         */
+                        alert?: "failed" | "returnPending" | "late";
+                        /**
+                         * Format: date-time
+                         * @description Mốc kiểm quá hạn từ tổng quan; chỉ dùng khi có alert.
+                         */
+                        alertAsOf?: string;
                     };
                 } | {
                     /** @enum {string} */
@@ -18098,6 +18112,20 @@ export interface operations {
                         starred?: boolean;
                         provinceCode?: string;
                         wardCode?: string;
+                        /** @description Tên khách tại thời điểm lập hóa đơn, không phân biệt dấu; kết hợp AND với các ô khác. */
+                        customerName?: string;
+                        /** @description Mã hóa đơn, kết hợp AND với các ô khác. */
+                        invoiceCode?: string;
+                        /**
+                         * @description Cảnh báo tồn đọng dùng cùng điều kiện với tổng quan; không tự áp giới hạn ngày tạo.
+                         * @enum {string}
+                         */
+                        alert?: "failed" | "returnPending" | "late";
+                        /**
+                         * Format: date-time
+                         * @description Mốc kiểm quá hạn từ tổng quan; chỉ dùng khi có alert.
+                         */
+                        alertAsOf?: string;
                     };
                 };
             };
@@ -18403,6 +18431,8 @@ export interface operations {
                             count: number;
                             codVnd: string;
                             shippingVnd: string;
+                            /** @description Tổng COD gộp đã xác nhận. Null khi chưa có khoản COD xác nhận trong tập dữ liệu. */
+                            codReceivedVnd: string | null;
                         }[];
                         alerts: {
                             failed: number;
@@ -18413,6 +18443,8 @@ export interface operations {
                             count: number;
                             codVnd: string;
                             shippingVnd: string;
+                            /** @description Tổng COD gộp đã xác nhận. Null khi chưa có khoản COD xác nhận trong tập dữ liệu. */
+                            codReceivedVnd: string | null;
                         };
                     };
                 };
@@ -18706,6 +18738,10 @@ export interface operations {
                 starred?: boolean;
                 provinceCode?: string;
                 wardCode?: string;
+                customerName?: string;
+                invoiceCode?: string;
+                alert?: "failed" | "returnPending" | "late";
+                alertAsOf?: string;
             };
             header?: never;
             path?: never;
@@ -18867,6 +18903,8 @@ export interface operations {
                             actorId: string;
                             /** Format: date-time */
                             at: string;
+                            /** @description Tên tài khoản đã ghi sự kiện, kể cả tài khoản ngừng hoạt động. */
+                            actorName: string;
                         }[];
                         allowed: ("PENDING" | "PICKING" | "PICKUP_RETRY" | "PICKED_UP" | "IN_TRANSIT" | "DELIVERY_RETRY" | "DELIVERED" | "RETURN_PENDING" | "RETURNING" | "RETURN_RETRY" | "RETURNED" | "CANCELLED")[];
                         cancellable: boolean;

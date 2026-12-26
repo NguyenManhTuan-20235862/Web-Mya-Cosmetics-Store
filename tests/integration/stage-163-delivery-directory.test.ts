@@ -133,7 +133,7 @@ it('filters recorded actor IDs and original COD, isolates stars, computes totals
   const xlsx=await call('POST','/shipments/export',selected);expect(xlsx.statusCode,xlsx.body).toBe(200);expect(xlsx.rawPayload.subarray(0,2).toString()).toBe('PK');
   expect((await call('POST','/shipments/export',{...selected,ids:[added[0]!.id]})).statusCode).toBe(409);
   const overview=await get('/delivery/overview');
-  expect(overview.totals).toEqual({count:14,codVnd:'144000',shippingVnd:'26000'});
+  expect(overview.totals).toEqual({count:14,codVnd:'144000',shippingVnd:'26000',codReceivedVnd:null});
   const overviewBody={format:'csv',scope:'filtered',filters:{}};
   const aggregate=await call('POST','/delivery/overview/export',overviewBody);
   expect(aggregate.statusCode,aggregate.body).toBe(200);expect(aggregate.body).toContain('"Tổng",14,144000,26000');
