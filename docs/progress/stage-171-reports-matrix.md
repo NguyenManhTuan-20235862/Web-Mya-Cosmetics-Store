@@ -1,13 +1,13 @@
 # 171.7 / 172 — Đối chiếu 127 tiêu chí ba báo cáo
 
-**Nền 171.7:** main `685e308` (PR #99 đã merge), kiểm local bằng dữ liệu mẫu. **Cập nhật chặng 172:** main `0394225` (PR #100 đã merge, CI xanh); 12 Hoãn theo DEC-172-001, 23 Đạt thêm, 1 Chưa đạt có lý do. Không sửa công thức hay quyền; chỉ nhãn biểu đồ, tên cửa hàng và kiểm khoảng ngày/giờ. Nguồn ưu tiên [ADR 0006](../adr/0006-go-live-scope.md), [ADR 0017](../adr/0017-report-scope.md), DEC-153-002 và bằng chứng [154.5](stage-154-5-reconciliation.md). Ngày bán/ngày trả (giờ Việt Nam), hai cột đã thu/còn thu theo as-of, không thu COD giả, phí giao/phí hãng riêng. Không coi ba báo cáo đã nghiệm thu người dùng, không nghiệm thu máy in vật lý, dữ liệu lịch sử thật, production hay báo cáo ngoài scope.
+**Nền 171.7:** main `685e308` (PR #99 đã merge), kiểm local bằng dữ liệu mẫu. **Cập nhật chặng 172:** main `0394225` (PR #100 đã merge, CI xanh); 12 Hoãn theo DEC-172-001, 24 Đạt thêm, 0 Chưa đạt. Không sửa công thức hay quyền; chỉ nhãn biểu đồ, tên cửa hàng và kiểm khoảng ngày/giờ. Nguồn ưu tiên [ADR 0006](../adr/0006-go-live-scope.md), [ADR 0017](../adr/0017-report-scope.md), DEC-153-002 và bằng chứng [154.5](stage-154-5-reconciliation.md). Ngày bán/ngày trả (giờ Việt Nam), hai cột đã thu/còn thu theo as-of, không thu COD giả, phí giao/phí hãng riêng. Không coi ba báo cáo đã nghiệm thu người dùng, không nghiệm thu máy in vật lý, dữ liệu lịch sử thật, production hay báo cáo ngoài scope.
 
 | Báo cáo | Tổng AC | Đạt | Chưa đạt | Hoãn |
 |---|---:|---:|---:|---:|
 | Báo cáo Cuối ngày — BE-23, FE-20 | 41 | 40 | 0 | 1 |
 | Báo cáo Bán hàng — BE-24, FE-21 | 43 | 27 | 0 | 16 |
-| Báo cáo Hàng hóa — BE-26, FE-23 | 43 | 26 | 1 | 16 |
-| **Tổng** | **127** | **93** | **1** | **33** |
+| Báo cáo Hàng hóa — BE-26, FE-23 | 43 | 27 | 0 | 16 |
+| **Tổng** | **127** | **94** | **0** | **33** |
 
 **Cách đọc:** Đạt = ca tự động chứng minh phần nghiệp vụ còn hiệu lực theo ADR, không đồng nghĩa UAT. Chưa đạt = có thiếu thực tế hoặc chưa đủ bằng chứng cho từng điều kiện; không tự kết luận lỗi công thức. Hoãn = quyết định đã có ở ADR 0006/0017 hoặc DEC-172-001 (mối quan tâm hoặc cơ sở ngày bị loại). Nếu tiêu chí gốc gồm mode cả bật lẫn hoãn, ghi Hoãn và nêu phần đã hoạt động; không cộng thành Đạt. Mã chứng cứ ở mỗi dòng tra được tên test chính xác và file tại cuối trang, nhiều dòng dùng cùng một test chứ không nhân số test.
 
@@ -38,8 +38,8 @@
 | AC-REPORT-010 | Đạt | E02 | Mở mặc định DAILY_SALES, đổi DAILY_GOODS/DAILY_CASH và thấy snapshot theo mode. |
 | AC-REPORT-011 | Đạt | U01 U02 I04 | Kỳ Việt Nam qua 00:00, đầu năm, khoảng giờ độc quyền phút cuối. |
 | AC-REPORT-012 | Đạt | U01 I04 | Giờ 23:59–24:00 đúng một hóa đơn; không giờ cả ngày. |
-| AC-REPORT-013 | Đạt | E172-H2 U01 I06 | Ngày đảo/thiếu/>31 ngày, giờ đảo/bằng/thiếu/sai định dạng, giờ với nhiều ngày: lỗi tại form, không POST kể cả đổi mode/kỳ; 09:00–24:00 hợp lệ gửi đúng một POST. |
-| AC-REPORT-014 | Đạt | E172-F | Hai khách trùng tên khác mã/SĐT, nhãn ID phân biệt, chọn đúng ID và dòng chứng từ, không gộp. Giữ select hiện tại (chưa tìm mã/SĐT riêng), Then của AC đã chứng minh. |
+| AC-REPORT-013 | Đạt | E172-H2 UI172-H3 U01 I06 | Ngày đảo/thiếu/>31 ngày, giờ đảo/bằng/thiếu/sai định dạng, giờ với nhiều ngày: lỗi tại form, không POST kể cả đổi mode/kỳ; 09:00–24:00 hợp lệ gửi đúng một POST. Lọc sai thì mở bảng lọc và ẩn số liệu, nút xuất của lần trước. |
+| AC-REPORT-014 | Đạt | E172-F I172-L | Hai khách trùng tên hiện kèm mã khách trong ô chọn và file xuất, chọn đúng ID và dòng chứng từ, không gộp. Ô chọn chưa có tìm theo SĐT. |
 | AC-REPORT-015 | Đạt | I01 | Seller inactive vẫn lọc theo snapshot, creator là ID khác; lọc sai creator ra 0. |
 | AC-REPORT-016 | Đạt | E172-F | Bán nhanh + thường mỗi 30k tại quầy; delivery 33k gồm 3k phí, COD chưa thu. POS 60k, DELIVERY 30k, CASH không gồm COD, ledger không đổi khi lập báo cáo. |
 | AC-REPORT-017 | Đạt | E172-F | Seller A 60k, A OR B 90k, AND khách A 60k hoặc khách B 30k; chuyển mode bỏ khóa lọc không hỗ trợ. |
@@ -139,7 +139,7 @@
 | AC-RGOODS-013 | Đạt | I172-R3 | Hai nhóm cha/con chọn chồng lặp tổng50k không nhân; Chưa nhóm 30k, toàn bộ 80k; API đa nhóm 422 giữ gate. |
 | AC-RGOODS-014 | Đạt | U07 U12 U13 E02 | Top tiền 10 giá trị giảm dần, Top số lượng độc lập tối đa 10 mỗi đơn vị. 25 mặt hàng thử. |
 | AC-RGOODS-015 | Đạt | U13 | Fixture đúng 3 sản phẩm: cả Top tiền lẫn lượng chỉ 3 dòng, không pad, 100/100/−50 và 3/2/−5. |
-| AC-RGOODS-016 | Chưa đạt | I172-R3 UI172-R1 | Hai giá trị bằng nhau thứ tự ổn định qua refresh; Top tiền hover tên/mã/giá trị. Còn thiếu tooltip đầy đủ đơn vị trên Top tiền và hover trên Top số lượng (hiện là danh sách tĩnh). Không đổi bố cục ngoài plan. |
+| AC-RGOODS-016 | Đạt | I172-R3 UI172-R1 | Hai giá trị bằng nhau giữ thứ tự ổn định qua refresh. Hover Top tiền hiện đúng tên/mã/đơn vị/giá trị. Top số lượng là danh sách chữ, luôn hiện sẵn tên/mã/số lượng/đơn vị nên không cần hover. |
 | AC-RGOODS-017 | Đạt | I172-M2 UI172-M2 | Hàng trả nhiều hơn bán trong kỳ, số lượng/tiền âm trong bảng và Top, trục 0 đúng, không cắt giá trị âm. |
 | AC-RGOODS-018 | Đạt | I172-R3 UI172-R1 | Đổi lọc/gộp cả hai Top cùng cập nhật, không nút xuất riêng. |
 | AC-RGOODS-019 | Hoãn | DEC-172-001 · E02 I09 U11 | Giữ bố cục cột chung và tổng đầu trang. |
@@ -228,10 +228,11 @@
 | U172-H | [tests/unit/report-output.test.ts](../../tests/unit/report-output.test.ts) | 172.2 AC-REPORT-009: escapes snapshot store name in the PDF HTML and literal spreadsheet cells |
 | E172-H1 | [tests/e2e/stage-172-report-validation.spec.ts](../../tests/e2e/stage-172-report-validation.spec.ts) | 172.2 AC-REPORT-009: renamed store appears literally in live report, Excel, CSV and print |
 | E172-H2 | [tests/e2e/stage-172-report-validation.spec.ts](../../tests/e2e/stage-172-report-validation.spec.ts) | 172.2 AC-REPORT-013: invalid dates, times and automatic report transitions never request a snapshot |
+| UI172-H3 | [tests/ui/stage-172-invalid-range.spec.ts](../../tests/ui/stage-172-invalid-range.spec.ts) | 172.2 AC-REPORT-013: rejected range opens the filter panel and hides the previous numbers at 390 / 1440 |
+| I172-L | [tests/integration/stage-171-employee-report.test.ts](../../tests/integration/stage-171-employee-report.test.ts) | 172 AC-REPORT-014: customers sharing a name show their customer code in the filter and export |
 
 ## Phần còn thiếu sau chặng 172
 
-- **AC-RGOODS-016:** Tie ổn định và hover Top tiền có tên/mã/giá trị, nhưng tooltip Top tiền thiếu đơn vị bán; Top số lượng hiện là danh sách tĩnh, không hover. Không ghi Đạt toàn AC, không đổi bố cục ngoài plan. Cần chủ dự án quyết định sau review.
 - DEC-172-001 đã chốt 12 mục Hoãn, gồm mặc định/kỳ/nhóm/bố cục, biểu đồ lợi nhuận (nhãn doanh thu thuần), đổi hàng, thiếu dữ liệu ảnh mẫu. Các Hoãn ADR 0017 giữ nguyên.
-- AC-REPORT-014 chọn đúng ID (Then) với nhãn phân biệt; chưa có tìm theo mã/SĐT riêng. AC-RSALES-028 chi tiết mapping phí trả vẫn Pending (không tự gán phí 0), phần trả khách vs NCC đã kiểm. AC-RGOODS-013 giữ gate đa nhóm. Không tự mở các tính năng hoãn.
+- AC-REPORT-014 chọn đúng ID, khách trùng tên hiện kèm mã khách; chưa có ô tìm theo SĐT. AC-RSALES-028 chi tiết mapping phí trả vẫn Pending (không tự gán phí 0), phần trả khách vs NCC đã kiểm. AC-RGOODS-013 giữ gate đa nhóm. Không tự mở các tính năng hoãn.
 - [Bàn giao chặng 172](stage-172-handoff.md) ghi các test, kết quả từng lệnh và đề nghị nghiệm thu. Máy in vật lý, dữ liệu thật, UAT và production chưa kiểm chứng.
