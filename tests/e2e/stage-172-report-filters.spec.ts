@@ -99,7 +99,7 @@ test('172.3 AC-REPORT-014 AC-REPORT-016 AC-REPORT-017 AC-RSALES-009: actual quic
   await built(()=>page.goto('/reports'));
   const customer=page.getByRole('combobox',{name:'Khách hàng',exact:true});
   const a=customer.locator('option[value="'+first.id+'"]'),b=customer.locator('option[value="'+second.id+'"]');
-  await expect(a).toContainText(buyerName);await expect(b).toContainText(buyerName);
+  await expect(a).toHaveText(buyerName+' · '+first.code);await expect(b).toHaveText(buyerName+' · '+second.code);
   const firstLabel=(await a.textContent())!,secondLabel=(await b.textContent())!;
   expect(firstLabel).not.toEqual(secondLabel);
 
