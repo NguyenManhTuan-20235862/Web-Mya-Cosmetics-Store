@@ -63,6 +63,8 @@ Căn phải cột số lượng, đơn giá và thành tiền, dùng `font-varia
 | `--mya-shadow-overlay` | `0 8px 24px rgb(15 23 42 / 12%)` | Hộp thoại, popover và menu nổi |
 | `--mya-motion-fast` / `--mya-motion-standard` | 120 / 180 ms | Đổi trạng thái và mở panel. Dùng `ease-out`. |
 
+Màn đăng nhập gồm màn chào của Store (`login.css`) và trang Keycloak (`infra/keycloak/themes/mya`), dùng chung bố cục: kệ hàng một bên, biểu mẫu một bên, từ 960 px. Hẹp hơn thì kệ thành dải trên đầu. Đổi bố cục hoặc hình thì sửa cả hai nơi.
+
 - Menu chính dùng header chung cho ứng dụng và bản xem thử, cao 52 px. Từ `64rem`, xếp một hàng: thương hiệu, liên kết điều hướng, nút Bán hàng, Thiết lập và tài khoản. Menu con và menu tài khoản mở bằng bấm chuột hoặc bàn phím. Dưới `90rem` ẩn tên thương hiệu và tên tài khoản. Dưới `64rem`, thu gọn bằng nút có nhãn **Menu** và giữ nút Bán hàng hiển thị. Dưới `48rem`, form một cột, bảng cuộn trong vùng nội dung.
 - Từ `48rem` đến dưới `75rem`, giữ khu vực làm việc rộng và mở bộ lọc khi cần. Từ `75rem`, danh sách có thể đặt bộ lọc bên trái và bảng bên phải. Form nhập có thể chia vùng dòng hàng với vùng thông tin phiếu. Cột bên trái thuộc màn danh sách khi cần bộ lọc.
 - Padding ngang vùng nội dung 16 px ở màn hẹp và 20 px khi đủ chỗ. Toolbar, bảng và tiêu đề cùng trục căn lề. Cho phép trường tên hàng xuống dòng và giữ thao tác chính truy cập được khi bảng cuộn.

@@ -8,6 +8,7 @@ import { posWorkspacePath } from '../features/orders/PosWorkspace.js';
 import { invoiceCreatePath, invoiceListPath } from '../features/orders/invoice-preview-paths.js';
 import { dashboardRoute, getWorkspaceRoutes, productsRoute, receiptsRoute } from './routes.js';
 import { getWorkspaceAccess, signOut, useSession, type WorkspaceSession } from './session.js';
+import './login.css';
 
 const ProductsPreview = import.meta.env.DEV ? lazy(() => import('../features/products/ProductsPreview.js')) : null;
 const ReceiptsPreview = import.meta.env.DEV ? lazy(() => import('../features/receiving/ReceiptsPreview.js')) : null;
@@ -102,11 +103,13 @@ function AuthenticatedApp() {
   }
   if (!session.data) {
     return (
-      <main className="gate">
-        <div className="card gate-card">
-          <div className="mark" aria-hidden="true">M</div>
-          <h1>Mya Cosmetics Store</h1>
-          <p>Đăng nhập để quản lý hàng hóa và kho.</p>
+      <main className="gate-login">
+        <div className="gate-login-panel">
+          <div className="gate-login-brand"><span className="mark" aria-hidden="true">M</span>Mya Cosmetics Store</div>
+          <div>
+            <h1>Vào làm việc</h1>
+            <p>Bán hàng, giao hàng và quản lý kho</p>
+          </div>
           <a className="button" href="/auth/login">Đăng nhập</a>
         </div>
       </main>

@@ -1,0 +1,20 @@
+/* Màn chào trước khi sang Keycloak. Trang nhập mật khẩu (infra/keycloak/themes/mya) dùng cùng bố cục. */
+.gate-login { display: grid; grid-template-rows: 9.5rem 1fr; min-block-size: 100dvh; background: var(--mya-color-surface); }
+.gate-login::before { content: ""; background: var(--mya-color-running-surface) url("./login-shelf.svg") 50% 53.5% / 24rem auto repeat-x; }
+.gate-login-panel {
+  display: grid; grid-template-columns: minmax(0, 22rem); justify-content: center; align-content: start; gap: var(--mya-space-6);
+  padding: var(--mya-space-6) var(--mya-space-5);
+}
+.gate-login-brand { display: flex; align-items: center; gap: var(--mya-space-3); font-size: 1rem; line-height: 1.5; font-weight: 600; }
+.gate-login h1 { font-size: 1.375rem; line-height: 1.3636; font-weight: 700; }
+.gate-login h1 + p { margin-block-start: var(--mya-space-1); color: var(--mya-color-text-muted); }
+.gate-login .button { inline-size: 100%; min-block-size: var(--mya-size-action-prominent); }
+@media (min-width: 60rem) {
+  .gate-login { grid-template: minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 1fr); }
+  .gate-login::before { background-position: 50% 50%; background-size: cover; }
+  .gate-login-panel { align-content: center; }
+}
+@media (max-width: 59.99rem) and (max-height: 35rem) {
+  .gate-login { grid-template-rows: 1fr; }
+  .gate-login::before { content: none; }
+}

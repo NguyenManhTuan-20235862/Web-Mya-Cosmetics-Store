@@ -19,3 +19,7 @@ test('màu của trang đăng nhập đều lấy từ token của Store và t�
     expect(tokens, color).toContain(color.toLowerCase() + ';');
   for (const [, file] of css.matchAll(/url\("\.\.\/([^"]+)"\)/gu)) expect(existsSync(theme + 'resources/' + file), file).toBe(true);
 });
+
+test('màn chào của Store và trang đăng nhập Keycloak dùng cùng một hình kệ hàng', () => {
+  expect(read(theme + 'resources/img/shelf.svg')).toBe(read('apps/web/src/app/login-shelf.svg'));
+});
