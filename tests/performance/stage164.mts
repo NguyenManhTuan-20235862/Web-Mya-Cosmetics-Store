@@ -334,7 +334,7 @@ try{
   type Case={label:string;path:string;role?:string;payload?:object;report?:boolean};
   const c=(label:string,path:string,role?:string,payload?:object):Case=>({label,path,...(role?{role}:{}),...(payload?{payload}:{})});
   const cases:Case[]=[
-    c('invoice first','/invoices'),c('invoice receivable total','/invoices?receivableTotal=true'),c('invoice deep','/invoices?page=1900'),
+    c('invoice first','/invoices'),c('invoice receivable total','/invoices?receivableTotal=true'),c('invoice receivable broad product','/invoices?receivableTotal=true&product=kem+duong'),c('invoice receivable paid method','/invoices?receivableTotal=true&paymentMethods=CASH'),c('invoice deep','/invoices?page=1900'),
     c('invoice accented','/invoices?product='+encodeURIComponent('Đồ dưỡng độc nhất')),c('invoice folded','/invoices?product=do+duong+doc+nhat'),
     c('invoice broad product','/invoices?product=kem+duong'),c('invoice literal wildcard','/invoices?product='+encodeURIComponent('%_\\')),
     c('invoice staff own','/invoices','staff'),c('invoice staff product','/invoices?product=do+duong+doc+nhat','staff'),c('invoice staff matching product','/invoices?product=PERF-08730','staff'),
