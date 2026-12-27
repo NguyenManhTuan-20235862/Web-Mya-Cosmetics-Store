@@ -39,6 +39,11 @@ export async function hasPickupAddress(db: Kysely<Schema>) {
   const row = await db.selectFrom('store_profile').select('address_line').where('id', '=', storeProfileId).executeTakeFirst();
   return Boolean(row?.address_line?.trim());
 }
+// Report headers expose only the store name, not the Admin-only profile fields.
+export async function readStoreName(db: Kysely<Schema>) {
+  const row = await db.selectFrom('store_profile').select('name').where('id', '=', storeProfileId).executeTakeFirstOrThrow();
+  return row.name;
+}
 export async function readStoreProfile(db: Kysely<Schema>, accessUrl: string) {
   const row = await db.selectFrom('store_profile').selectAll().where('id', '=', storeProfileId).executeTakeFirstOrThrow();
   return storeProfileResponse(row, accessUrl);

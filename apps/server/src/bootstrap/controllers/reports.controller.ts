@@ -2,6 +2,7 @@ import { reportFilterNames, reportFilterOptions } from '../../modules/reports/op
 import { readSalesReport } from '../../modules/reports/sales.js';
 import { readGoodsSalesReport } from '../../modules/reports/goods-sales.js';
 import { readDailyReport } from '../../modules/reports/daily.js';
+import { readStoreName } from '../../modules/store-profile/store-profile.js';
 import { renderReportOutput } from '../../modules/reports/output.js';
 import { exportInput, pageInput, reportInput, reportScope } from '../../modules/reports/contract.js';
 import { ReportSnapshots, reportPage, sampleSource } from '../../modules/reports/snapshots.js';
@@ -49,7 +50,11 @@ export class ReportsController {
     const at=new Date();
     if(filter.report==='ENGINE_SAMPLE'){
       if(!this.fixtureSample)throw new Problem(404,'FEATURE_UNAVAILABLE','Sample report unavailable');
-      return reportPage(this.reportSnapshots.create(actor,filter,sampleSource(at),at),{page:1});
+      const scope=reportScope(actor,filter.report);
+      const storeName=await readStoreName(this.db);
+      const current=await this.reportActor(req);
+      if(reportScope(current,filter.report).access!==scope.access)throw new Problem(409,'REPORT_ACCESS_CHANGED','Quyền báo cáo đã đổi. Hãy lập lại.');
+      return reportPage(this.reportSnapshots.create(current,filter,sampleSource(at),at,undefined,{},storeName),{page:1});
     }
     const scope=reportScope(actor,filter.report);
     if(filter.customerId)requirePermissions(actor,'customer.view');
@@ -57,9 +62,10 @@ export class ReportsController {
     const reader=filter.report.startsWith('SALES_')?readSalesReport:filter.report==='GOODS_SALES'?readGoodsSalesReport:readDailyReport;
     const {rows,...projection}=await reader(this.db,actor,filter,at);
     const filterNames=await reportFilterNames(this.db,actor,filter);
+    const storeName=await readStoreName(this.db);
     const current=await this.reportActor(req);
     if(reportScope(current,filter.report).access!==scope.access)throw new Problem(409,'REPORT_ACCESS_CHANGED','Quyền báo cáo đã đổi. Hãy lập lại.');
-    return reportPage(this.reportSnapshots.create(current,filter,rows,at,projection,filterNames),{page:1});
+    return reportPage(this.reportSnapshots.create(current,filter,rows,at,projection,filterNames,storeName),{page:1});
   }
 
 

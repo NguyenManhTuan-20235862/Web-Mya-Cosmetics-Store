@@ -97,5 +97,5 @@ export function projectGoodsSales(facts:readonly Fact[],mode:'SKU'|'PRODUCT'|'GR
   }
   return {money:true,amountLabel:'Doanh thu thuần (VND)',quantityTop,stats,notes:['Doanh thu theo ngày ghi nhận hóa đơn và phiếu trả; không theo ngày thu tiền. Giá trị hàng đã phân bổ giảm giá, không gồm phí giao hàng.','Số lượng gộp theo hệ số trên chứng từ. Không cộng hoặc xếp hạng chéo đơn vị không tương thích.'],
     columns:[{label:'Đơn vị',money:false},{label:'SL bán',money:false,numeric:true},{label:'Doanh thu (VND)',money:true},{label:'SL trả',money:false,numeric:true},{label:'Giá trị trả (VND)',money:true}],
-    rows:ordered.map(g=>({id:rowId(g.id),code:g.code,label:g.label,at:g.at.toISOString(),amountVnd:text(revenue(g)),values:[g.unit,String(g.sold),text(g.sales),String(g.returned),text(g.returns)]}))};
+    rows:ordered.map(g=>({id:rowId(g.id),code:g.code,label:g.label,at:g.at.toISOString(),amountVnd:text(revenue(g)),unit:g.unit,values:[g.unit,String(g.sold),text(g.sales),String(g.returned),text(g.returns)]}))};
 }

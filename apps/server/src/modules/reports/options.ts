@@ -33,14 +33,16 @@ export async function reportFilterOptions(db:Kysely<Schema>,actor:ReportActor){
       where ${hasPermission(actor,'customer.view')} and customer_id is not null
       order by customer_id,recorded_at desc,document_id desc
     ), opts as (
-      select 'customer' kind,d.customer_id id,coalesce(nullif(c.name,''),d.customer_name) label
+      select 'customer' kind,d.customer_id id,coalesce(nullif(c.name,''),d.customer_name) label,c.code
       from latest_customer d left join customers c on c.id=d.customer_id
-      union all select 'seller',s.seller_id,coalesce(nullif(e.display_name,''),nullif(u.display_name,''),s.seller_name)
+      union all select 'seller',s.seller_id,coalesce(nullif(e.display_name,''),nullif(u.display_name,''),s.seller_name),e.code
       from latest_seller s left join employees e on e.id=s.seller_id left join users u on u.id=s.seller_id
-      union all select 'creator',u.id,u.display_name from users u where u.id=${actor.id} or u.id in(select created_by from docs)
+      union all select 'creator',u.id,u.display_name,e.code from users u left join employees e on e.user_id=u.id where u.id=${actor.id} or u.id in(select created_by from docs)
         or (${hasPermission(actor,'report.daily.cash')} and u.id in(select created_by from cashbook_cash_entries where (${owner}::uuid is null or created_by=${owner})))
     )
-    select id,kind,coalesce(label,id::text) label from opts order by kind,label,id limit 10001`.execute(trx);
+    -- Same current name: show the customer or employee code the shop already knows.
+    select id,kind,coalesce(case when count(*) over(partition by kind,label)>1 and nullif(code,'') is not null
+      then label||' · '||code else label end,id::text) label from opts order by kind,label,id limit 10001`.execute(trx);
    const category=actor.role==='ADMIN'?(await sql<Option>`with recursive tree as (
     select id,name::text label,array[sort_order] sorts,array[id] ids from categories where parent_id is null
     union all select c.id,t.label||' / '||c.name,t.sorts||c.sort_order,t.ids||c.id from categories c join tree t on c.parent_id=t.id

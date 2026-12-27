@@ -10,7 +10,7 @@ const localTime=new Intl.DateTimeFormat('vi-VN',{timeZone:'Asia/Ho_Chi_Minh',dat
 const integer=new Intl.NumberFormat('vi-VN');
 const moneyText=(value:string|null)=>value===null?['N/A']:[value,integer.format(BigInt(value))+' ₫'];
 export type ReportSource={kind:'invoice'|'shipment'|'sales-return'|'booking'|'product'|'cash-voucher';id:string};
-export type ReportRow={id:string;code:string;label:string;at:string;amountVnd:string|null;values?:readonly (string|null)[];source?:ReportSource};
+export type ReportRow={id:string;code:string;label:string;at:string;amountVnd:string|null;values?:readonly (string|null)[];source?:ReportSource;unit?:string};
 export type ReportProjection={rows:readonly ReportRow[];columns:readonly {label:string;money:boolean;numeric?:boolean}[];
   notes:readonly string[];money:boolean;amountLabel?:string;quantityTop?:readonly {label:string;unit:string;quantity:string}[];stats?:readonly {label:string;value:string}[]};
 
@@ -34,9 +34,9 @@ export function summarizeReport(rows:readonly ReportRow[]){
   return {totalVnd:total?.toString()??null,series:[...amounts].sort(([a],[b])=>a.localeCompare(b))
     .map(([key,amount])=>({day:key,amountVnd:amount?.toString()??null}))};
 }
-export type ReportSnapshot={id:string;owner:string;access:string;filters:ReportInput;asOf:string;
+export type ReportSnapshot={id:string;owner:string;access:string;filters:ReportInput;asOf:string;storeName:string;
   expiresAt:string;expires:number;coverage:'SYNTHETIC'|'POSTED_TEST';filterNames?:Readonly<Record<string,string>>;projection?:Omit<ReportProjection,'rows'>;rows:readonly ReportRow[];totalVnd:string|null;
-  top10?:readonly {id:string;label:string;amountVnd:string}[];series:ReturnType<typeof summarizeReport>['series']};
+  top10?:readonly {id:string;label:string;amountVnd:string;unit?:string}[];series:ReturnType<typeof summarizeReport>['series']};
 export function reportPage(s:ReportSnapshot,{page,find}:{page:number;find?:string|undefined}){
   const term=fold(find??'');
   const matching=term?s.rows.filter(row=>[
@@ -48,8 +48,8 @@ export function reportPage(s:ReportSnapshot,{page,find}:{page:number;find?:strin
     })??[]),
   ].some(v=>fold(v).includes(term))):s.rows;
   if(page>Math.max(1,Math.ceil(matching.length/reportPageSize)))throw new Problem(422,'REPORT_PAGE_OUT_OF_RANGE','Trang không hợp lệ.');
-  const {id,filters,asOf,expiresAt,coverage,totalVnd,series,projection,top10}=s;
-  return {id,filters,asOf,expiresAt,coverage,totalVnd,series,...(top10?{top10}:{}),...(projection?{projection}:{}),page,pageSize:reportPageSize,count:s.rows.length,matched:matching.length,
+  const {id,filters,asOf,expiresAt,coverage,totalVnd,series,projection,top10,storeName}=s;
+  return {id,filters,asOf,expiresAt,coverage,totalVnd,series,storeName,...(top10?{top10}:{}),...(projection?{projection}:{}),page,pageSize:reportPageSize,count:s.rows.length,matched:matching.length,
     rows:matching.slice((page-1)*reportPageSize,page*reportPageSize)};
 }
 
@@ -60,7 +60,7 @@ export class ReportSnapshots {
   // finishes, while read() still checks current owner, permissions and TTL.
   pin(id:string){this.pinned.add(id);}
   unpin(id:string){this.pinned.delete(id);}
-  create(actor:ReportActor,filters:ReportInput,sourceRows:readonly ReportRow[],at:Date,projection?:Omit<ReportProjection,'rows'>,filterNames:Readonly<Record<string,string>>={}){
+  create(actor:ReportActor,filters:ReportInput,sourceRows:readonly ReportRow[],at:Date,projection?:Omit<ReportProjection,'rows'>,filterNames:Readonly<Record<string,string>>={},storeName='Cửa hàng mẫu'){
     const {access,money}=reportScope(actor,filters.report);
     const {lower,upper}=reportWindow(filters,at);
     const matches=sourceRows.filter(r=>{const time=Date.parse(r.at);return time>=+lower&&time<+upper;});
@@ -73,11 +73,15 @@ export class ReportSnapshots {
     if(!aggregated)rows.sort((a,b)=>a.at.localeCompare(b.at)||a.id.localeCompare(b.id));
     if(projection)projection={...structuredClone(projection),money:!hideMoney,columns:visibleIndices.map(i=>structuredClone(projection!.columns[i]!)),
       ...(hideMoney?{stats:[],quantityTop:[]}: {})};
-    const top10=hideMoney?[]:rows.filter((r):r is typeof r & {amountVnd:string}=>r.amountVnd!==null).sort((a,b)=>BigInt(a.amountVnd)>BigInt(b.amountVnd)?-1:BigInt(a.amountVnd)<BigInt(b.amountVnd)?1:a.id.localeCompare(b.id)).slice(0,10).map(r=>({id:r.id,label:r.code+' · '+r.label,amountVnd:r.amountVnd}));
+    const units=new Map(matches.map(r=>[r.id,r.unit]));
+    const top10=hideMoney?[]:rows.filter((r):r is typeof r & {amountVnd:string}=>r.amountVnd!==null).sort((a,b)=>BigInt(a.amountVnd)>BigInt(b.amountVnd)?-1:BigInt(a.amountVnd)<BigInt(b.amountVnd)?1:a.id.localeCompare(b.id)).slice(0,10).map(r=>{
+      const unit=units.get(r.id);
+      return {id:r.id,label:[r.code,r.label].filter(Boolean).join(' · '),amountVnd:r.amountVnd,...(unit?{unit}:{})};
+    });
     if(Buffer.byteLength(JSON.stringify({rows,projection}))>reportMaxBytes)throw new Problem(422,'REPORT_TOO_LARGE','Dữ liệu quá lớn. Thu hẹp bộ lọc.');
     if(new Set(rows.map(r=>r.id)).size!==rows.length)throw new Problem(500,'REPORT_SOURCE_INVALID','Nguồn báo cáo có dòng không nhất quán.');
     const expires=+at+reportTtlMs;
-    const item:ReportSnapshot={id:randomUUID(),owner:actor.id,access,filters:structuredClone(filters),asOf:at.toISOString(),
+    const item:ReportSnapshot={id:randomUUID(),owner:actor.id,access,filters:structuredClone(filters),asOf:at.toISOString(),storeName,
       expiresAt:new Date(expires).toISOString(),expires,coverage:projection?'POSTED_TEST':'SYNTHETIC',rows,top10,filterNames:{...filterNames},...summarizeReport(rows),...(aggregated?{series:[]}:{}),...(projection?{projection,...(!projection.money?{totalVnd:null,series:[]}:{})}:{})};
     for(const [id,value] of this.records)if(value.expires<=+at||value.owner===actor.id)this.records.delete(id);
     if(this.records.size>=4){

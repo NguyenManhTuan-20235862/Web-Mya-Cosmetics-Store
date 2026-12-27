@@ -14239,6 +14239,8 @@ export interface components {
             expiresAt: string;
             /** @enum {string} */
             coverage: "SYNTHETIC" | "POSTED_TEST";
+            /** @description Tên cửa hàng lấy từ hồ sơ tại thời điểm tạo bản báo cáo; giữ nguyên khi đọc, xuất hoặc in cùng bản. */
+            storeName: string;
             page: number;
             pageSize: number;
             count: number;
@@ -14288,6 +14290,8 @@ export interface components {
                 id: string;
                 label: string;
                 amountVnd: string;
+                /** @description Đơn vị bán, chỉ có ở báo cáo Hàng hóa. */
+                unit?: string;
             }[];
         };
         DashboardActivity: {

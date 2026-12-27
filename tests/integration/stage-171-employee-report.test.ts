@@ -83,7 +83,7 @@ it('171.8 AC-EMP-34: employee rename and code change preserve seller ID/history,
     confirmedSellable:true,reason:'Trả một hàng mẫu',lines:[{invoiceLineId:detail.lines[0].id,quantity:1}]});
   const oldOpts=(await opts()).sellers;
   expect(oldOpts.filter((s:{id:string})=>[a.id,b.id].includes(s.id))).toEqual(expect.arrayContaining([
-    {id:a.id,label:previousName},{id:b.id,label:previousName}]));
+    {id:a.id,label:previousName+' · EMP-34-A-OLD'},{id:b.id,label:previousName+' · EMP-34-B'}]));
   expect(oldOpts.filter((s:{id:string})=>[a.id,b.id].includes(s.id))).toHaveLength(2);
   const changed=await api('PATCH','/employees/'+a.id,{expectedVersion:a.version,code:'EMP-34-A-NEW',displayName:currentName});
   expect(changed).toMatchObject({id:a.id,code:'EMP-34-A-NEW',displayName:currentName,version:a.version+1});
@@ -164,6 +164,17 @@ it('171.8 report customer label uses the current name after a rename and keeps t
   const csv=(await call('POST','/reports/snapshots/'+report.id+'/export',{format:'csv'})).body;
   expect(csv).toContain('"Khách hàng","Alpha khách mới"');
   expect((await opts(staff)).customers.some((c:{id:string})=>c.id===buyer.id)).toBe(false);
+});
+
+it('172 AC-REPORT-014: customers sharing a name show their customer code in the filter and export',async()=>{
+  const buyers=await db.insertInto('customers').values(['EMP172-DUP-1','EMP172-DUP-2'].map(code=>({code,name:'Khách trùng tên',created_by:adminId}))).returning(['id','code']).execute();
+  for(const buyer of buyers)await api('POST','/pos/checkout',{requestId:randomUUID(),warehouseId:warehouse,customerId:buyer.id,
+    expectedTotalVnd:'10000',cashTenderVnd:'10000',bankVnd:'0',confirmed:true,lines:[line(1)]});
+  const customers=(await opts()).customers as {id:string;label:string}[];
+  for(const buyer of buyers)expect(customers.filter(c=>c.id===buyer.id)).toEqual([{id:buyer.id,label:'Khách trùng tên · '+buyer.code}]);
+  const report=await snap('DAILY_SALES',{customerId:buyers[0]!.id});
+  expect(report).toMatchObject({count:1,totalVnd:'10000'});
+  expect((await call('POST','/reports/snapshots/'+report.id+'/export',{format:'csv'})).body).toContain('"Khách hàng","Khách trùng tên · '+buyers[0]!.code+'"');
 });
 
 it('171.8 report seller label uses current unlinked account then most recent legacy snapshot',async()=>{
