@@ -246,6 +246,9 @@ export function listInvoices(db:Kysely<Schema>,q:z.infer<typeof invoiceQuery>,ac
     // EXPLAIN on 40k invoices showed 666ms of JIT compilation alone for an
     // interactive total query. Avoid that cost in this transaction only.
     await sql`set local jit=off`.execute(trx);
+    // Parallel workers each rebuilt the payment and line totals of all 30k POS invoices
+    // (loops=3), so three processes did three times the work. One process is faster here.
+    await sql`set local max_parallel_workers_per_gather=0`.execute(trx);
     // Đối chiếu từng vận đơn trên cả bộ lọc tốn thời gian: chỉ tính khi màn hình đang hiện cột này.
     const wantsReceivable=q.receivableTotal===true;
     const owed=async (keys:{[K in keyof ReceivableKeys]:ReceivableKeys[K]|undefined})=>wantsReceivable?{receivableVnd:await totalReceivable(trx,
