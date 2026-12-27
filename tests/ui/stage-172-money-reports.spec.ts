@@ -78,7 +78,7 @@ test('172.3 AC-RGOODS-017: one negative Goods row and both Top summaries retain 
     columns:columns('Đơn vị','SL bán','Doanh thu (VND)','SL trả','Giá trị trả (VND)'),
     quantityTop:[{label:'172-NEG · 172-NEG',unit:'Chai',quantity:'-1'}]},
     rows:[{id:id(20),code:'172-NEG',label:'172-NEG',at,amountVnd:'-2235000',values:['Chai','0','0','1','-2235000']}],
-    series:[],top10:[{id:id(20),label:'172-NEG · 172-NEG',amountVnd:'-2235000'}]}));
+    series:[],top10:[{id:id(20),label:'172-NEG · 172-NEG',amountVnd:'-2235000',unit:'Chai'}]}));
   await page.goto('/reports?report=GOODS_SALES');
   await expect(page.getByRole('heading',{level:1,name:'Báo cáo hàng hóa'})).toBeVisible();
   const table=page.getByRole('region',{name:'Bảng báo cáo'});
@@ -86,12 +86,12 @@ test('172.3 AC-RGOODS-017: one negative Goods row and both Top summaries retain 
   await expect(table.getByRole('cell',{name:'Chai',exact:true})).toBeVisible();
   await page.getByRole('button',{name:'Top 10',exact:true}).click();
   const chart=page.getByRole('region',{name:'Biểu đồ Top 10'});
-  const negative=chart.getByRole('button',{name:'172-NEG · 172-NEG: -2.235.000 ₫',exact:true});
+  const negative=chart.getByRole('button',{name:'172-NEG · 172-NEG (Chai): -2.235.000 ₫',exact:true});
   for(const width of [1440,768,390]){
     await page.setViewportSize({width,height:900});
     await signedBar(negative,'negative');
     await negative.hover();
-    await expect(chart.locator('[aria-live="polite"]')).toHaveText('172-NEG · 172-NEG: -2.235.000 ₫');
+    await expect(chart.locator('[aria-live="polite"]')).toHaveText('172-NEG · 172-NEG (Chai): -2.235.000 ₫');
     await expect(page.getByRole('region',{name:'Top 10 số lượng'})).toContainText('172-NEG · 172-NEG: -1 Chai');
   }
   await page.getByRole('button',{name:'Bảng',exact:true}).click();

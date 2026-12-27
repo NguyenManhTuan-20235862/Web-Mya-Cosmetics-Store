@@ -155,7 +155,7 @@ it('172.3 AC-RGOODS-013 AC-RGOODS-016 AC-RGOODS-018: overlapping parent/child ca
   expect(grouped.projection.quantityTop).toEqual([
     {label:'Nhóm con thử',unit:'Chai',quantity:'4'},{label:'Chưa nhóm',unit:'Chai',quantity:'3'},{label:'Nhóm cha thử',unit:'Chai',quantity:'1'}]);
   const childOnly=await report('GOODS_SALES',{sku:'TOP172',groupBy:'GROUP',categoryIds:[child]});
-  expect(childOnly).toMatchObject({count:1,totalVnd:'40000',top10:[expect.objectContaining({label:' · Nhóm con thử',amountVnd:'40000'})],
+  expect(childOnly).toMatchObject({count:1,totalVnd:'40000',top10:[expect.objectContaining({label:'Nhóm con thử',unit:'Chai',amountVnd:'40000'})],
     projection:{quantityTop:[{label:'Nhóm con thử',unit:'Chai',quantity:'4'}]}});
   const ledger=(await sql<{total:string}>`select sum(delta)::text total from stock_movements where product_id=any(${[a,b,c,d]}::uuid[])`.execute(db)).rows[0]!;
   expect(ledger.total).toBe('72');

@@ -159,7 +159,7 @@ it('172.3 AC-RSALES-011 AC-RGOODS-017: 13,189,300 minus 2,235,000 yields 10,954,
   ]));
   const goods=await report('GOODS_SALES','2025-12-04');
   expect(goods).toMatchObject({totalVnd:'-2235000',count:1,rows:[expect.objectContaining({code:'172-NEG',amountVnd:'-2235000',values:['Chai','0','0','1','-2235000']})],
-    top10:[expect.objectContaining({label:'172-NEG · 172-NEG',amountVnd:'-2235000'})],
+    top10:[expect.objectContaining({label:'172-NEG · 172-NEG',unit:'Chai',amountVnd:'-2235000'})],
     projection:{quantityTop:[{label:'172-NEG · 172-NEG',unit:'Chai',quantity:'-1'}]}
   });
 },60000);

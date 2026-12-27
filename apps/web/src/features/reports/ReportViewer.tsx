@@ -33,7 +33,7 @@ function rangeError(from:string,to:string,fromTime:string,untilTime:string,badTi
 
 function ReportChart({data,top=false}:{data:Page;top?:boolean}) {
   const [focus,setFocus]=useState<string>();
-  const points=top?(data.top10??[]).map(x=>({day:x.id,label:x.label,amountVnd:x.amountVnd})):data.series.map(x=>({...x,label:dayLabel(x.day)}));
+  const points=top?(data.top10??[]).map(x=>({day:x.id,label:x.unit?x.label+' ('+x.unit+')':x.label,amountVnd:x.amountVnd})):data.series.map(x=>({...x,label:dayLabel(x.day)}));
   const scale=points.reduce((largest,p)=>{
     const n=BigInt(p.amountVnd??'0'),abs=n<0n?-n:n;return abs>largest?abs:largest;
   },1n);
@@ -123,7 +123,8 @@ export function ReportViewer({accountId,daily=false,canExport=true,canPrint=true
     const report=next.report??mode,scope=scopeOf(report),start=next.from??from,end=next.to??to;
     const invalid=rangeError(start,end,fromTime,untilTime,startTimeInput.current?.validity.badInput??false);
     setValidationError(invalid);
-    if(invalid)return;
+    // The message sits in the filter panel, which may be closed.
+    if(invalid){setOpen(true);return;}
     run.mutate({report:daily?report:'ENGINE_SAMPLE',from:start,to:end,...(daily&&['DAILY_GOODS','GOODS_SALES'].includes(report)&&sku.trim()?{sku:sku.trim()}:{}),
       ...(scope.sales&&canCustomers&&customerId?{customerId}:{}),...(scope.sales&&sellerIds.length?{sellerIds}:{}),...(scope.people&&creatorIds.length?{creatorIds}:{}),
       ...(scope.sales&&saleMethod?{saleMethod}:{}),...(scope.payment&&paymentMethod?{paymentMethod}:{}),...(report==='GOODS_SALES'?{groupBy,...(categoryIds.length?{categoryIds}:{})}:{}),...(fromTime?{fromTime}:{}),...(untilTime?{untilTime}:{})});
@@ -153,7 +154,8 @@ export function ReportViewer({accountId,daily=false,canExport=true,canPrint=true
       if(!data)throw new Error(error?.detail??(response.status===403?'Bạn chưa có quyền xem.':'Không đọc được bản báo cáo. Hãy làm mới.'));
       return data;
     }});
-  const data=!run.isPending&&!run.isError&&!result.isError?result.data:undefined;
+  // Numbers built with the previous filters must not stay under a rejected choice.
+  const data=!validationError&&!run.isPending&&!run.isError&&!result.isError?result.data:undefined;
   // Grouped goods rows have no daily series; fall back to the table.
   const daySeries=data?.filters.report!=='GOODS_SALES';
   const shown=view==='chart'&&!daySeries?'table':view;
@@ -209,9 +211,10 @@ export function ReportViewer({accountId,daily=false,canExport=true,canPrint=true
       </aside>
       <section ref={viewer} className="work-frame report-result" aria-label="Kết quả báo cáo" data-orientation={orientation}>
         {(run.isPending||(id&&result.isPending))&&<p className="work-state" role="status">Đang tải báo cáo…</p>}
-        {run.isError&&<p className="work-state" role="alert">{run.error.message}</p>}
-        {!run.isError&&result.isError&&<p className="work-state" role="alert">{result.error.message}</p>}
-        {!daily&&!id&&!run.isPending&&!run.isError&&<p className="work-state">Chọn kỳ và lập báo cáo để bắt đầu.</p>}
+        {!validationError&&run.isError&&<p className="work-state" role="alert">{run.error.message}</p>}
+        {!validationError&&!run.isError&&result.isError&&<p className="work-state" role="alert">{result.error.message}</p>}
+        {validationError&&<p className="work-state">Sửa bộ lọc rồi lập lại báo cáo.</p>}
+        {!daily&&!validationError&&!id&&!run.isPending&&!run.isError&&<p className="work-state">Chọn kỳ và lập báo cáo để bắt đầu.</p>}
         {data&&<>
           <div className="report-meta">
             <h2>{daily?(data.filters.report==='DAILY_GOODS'?'Hàng hóa':data.filters.report==='DAILY_CASH'?'Thu chi':data.filters.report==='DAILY_SALES'?'Bán hàng':reportNames[data.filters.report])+' · '+data.storeName:data.storeName+' · Kết quả mẫu'}</h2>

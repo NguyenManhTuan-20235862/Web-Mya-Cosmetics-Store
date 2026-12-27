@@ -14290,6 +14290,8 @@ export interface components {
                 id: string;
                 label: string;
                 amountVnd: string;
+                /** @description Đơn vị bán, chỉ có ở báo cáo Hàng hóa. */
+                unit?: string;
             }[];
         };
         DashboardActivity: {

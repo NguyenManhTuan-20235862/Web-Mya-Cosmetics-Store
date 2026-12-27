@@ -32,7 +32,7 @@ test('172.3 AC-RGOODS-016 AC-RGOODS-018: equal Top ranks retain order, money hov
     return {id:id(70+inputs.length),filters,asOf:at,expiresAt:at,coverage:'POSTED_TEST',page:1,pageSize:20,count:rows.length,matched:rows.length,
       totalVnd:String(rows.reduce((sum,r)=>sum+Number(r.amountVnd),0)),storeName:'Mya Cosmetics',
       rows:rows.map(r=>({...r,at,values:['Chai',r.qty,r.amountVnd,'0','0']})),series:[],
-      top10:money.map(r=>({id:r.id,label:r.code+' · '+r.label,amountVnd:r.amountVnd})),
+      top10:money.map(r=>({id:r.id,label:[r.code,r.label].filter(Boolean).join(' · '),amountVnd:r.amountVnd,unit:'Chai'})),
       projection:{money:true,amountLabel:'Doanh thu thuần (VND)',columns:[],notes:[],quantityTop:rows.map(r=>({label:[r.code,r.label].filter(Boolean).join(' · '),unit:'Chai',quantity:r.qty}))}};
   };
   await page.route('**/api/v1/reports/snapshots',route=>{
@@ -56,7 +56,7 @@ test('172.3 AC-RGOODS-016 AC-RGOODS-018: equal Top ranks retain order, money hov
     await top();
   };
   await top();
-  const original=['TOP172-D · Chai D: 30.000 ₫','TOP172-B · Chai B: 20.000 ₫','TOP172-A · Chai A: 20.000 ₫','TOP172-C · Chai C: 10.000 ₫'];
+  const original=['TOP172-D · Chai D (Chai): 30.000 ₫','TOP172-B · Chai B (Chai): 20.000 ₫','TOP172-A · Chai A (Chai): 20.000 ₫','TOP172-C · Chai C (Chai): 10.000 ₫'];
   const moneyLabels=()=>money.getByRole('button');
   await expect(moneyLabels()).toHaveCount(4);
   for(const [i,label] of original.entries())await expect(moneyLabels().nth(i)).toHaveAccessibleName(label);
@@ -78,12 +78,12 @@ test('172.3 AC-RGOODS-016 AC-RGOODS-018: equal Top ranks retain order, money hov
   await refresh();
   expect(inputs.at(-1)).toMatchObject({categoryIds:[child],groupBy:'GROUP'});
   await expect(moneyLabels()).toHaveCount(1);
-  await expect(moneyLabels().nth(0)).toHaveAccessibleName('· Nhóm con thử: 40.000 ₫');
+  await expect(moneyLabels().nth(0)).toHaveAccessibleName('Nhóm con thử (Chai): 40.000 ₫');
   await expect(quantity.getByRole('listitem')).toHaveText(['Nhóm con thử: 4 Chai']);
   await page.getByRole('checkbox',{name:'Nhóm con thử',exact:true}).uncheck();
   await refresh();
   await expect(moneyLabels()).toHaveCount(3);
-  await expect(money.getByRole('button',{name:'· Chưa nhóm: 30.000 ₫'})).toBeVisible();
+  await expect(money.getByRole('button',{name:'Chưa nhóm (Chai): 30.000 ₫'})).toBeVisible();
   await expect(quantity.getByRole('listitem')).toHaveText(['Nhóm con thử: 4 Chai','Chưa nhóm: 3 Chai','Nhóm cha thử: 1 Chai']);
 });
 
