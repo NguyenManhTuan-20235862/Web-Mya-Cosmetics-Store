@@ -153,7 +153,7 @@ Bằng chứng Thuộc tính: [Kiểm thử Chặng 36](../archive/stages-35-63/
 | Mã | Tiêu chí đã bật | Kết quả | Bằng chứng |
 |---|---|---|---|
 | FE-04 | SGO001–105: điều hướng, danh mục, đơn vị, thuộc tính, nhóm, thương hiệu, vị trí, quy tắc kho, bảo mật, audit và quyền Staff, gồm SGO082 | Các bộ test liên quan đã chạy đạt local; không thay trạng thái nghiệm thu | [goods-settings.spec.ts](../../tests/ui/goods-settings.spec.ts), [catalog-management.spec.ts](../../tests/ui/catalog-management.spec.ts), [units.spec.ts](../../tests/ui/units.spec.ts), [attributes.spec.ts](../../tests/ui/attributes.spec.ts), [staff-permission-matrix.spec.ts](../../tests/ui/staff-permission-matrix.spec.ts), [catalog-settings-http.test.ts](../../tests/integration/catalog-settings-http.test.ts), [catalog-master-data.test.ts](../../tests/integration/catalog-master-data.test.ts), [units.test.ts](../../tests/integration/units.test.ts), [attributes.test.ts](../../tests/integration/attributes.test.ts), [staff-permissions-http.test.ts](../../tests/integration/staff-permissions-http.test.ts), [rbac.test.ts](../../tests/integration/rbac.test.ts), [inventory-post.test.ts](../../tests/integration/inventory-post.test.ts), [invoice-pos.test.ts](../../tests/integration/invoice-pos.test.ts), [booking-demand.test.ts](../../tests/integration/booking-demand.test.ts) |
-| FE-04 | TC-SGO-X10: quan hệ và thứ tự nhóm trong báo cáo có lọc nhóm | Chưa đạt đầy đủ | Báo cáo có lọc nhóm chưa bật, vẫn mở theo plan |
+| FE-04 | TC-SGO-X10: quan hệ và thứ tự nhóm trong báo cáo có lọc nhóm | Đạt 27/12/2026 | [stocktake-criteria.spec.ts](../../tests/e2e/stocktake-criteria.spec.ts) |
 
 Kiểm trên PostgreSQL thử và Chromium với API mô phỏng; không chạy từng ca thủ công trên production. Không có thay đổi code do hồi quy đã đạt. Không sửa Schedule và không tuyên bố nghiệm thu chủ shop.
 
@@ -168,4 +168,4 @@ Kiểm trên PostgreSQL thử và Chromium với API mô phỏng; không chạy 
 - [x] **TC-SGO-X07** · Given form có thay đổi; when Bỏ qua hoặc đóng sau xác nhận; then không lưu; khi Lưu thành công audit có actor, thời gian, trước/sau.
 - [x] **TC-SGO-X08** · Given lô/HSD Pending; when mở Thiết lập; then không có công tắc hoạt động hoặc endpoint có thể bật trái phạm vi.
 - [x] **TC-SGO-X09** · Given giá vốn/tồn âm lịch sử; when mở Thiết lập; then không chỉnh sửa tự động hoặc chuyển WAC sang giá cố định.
-- [ ] **TC-SGO-X10** · Một phần · Đã kiểm thứ tự mới trong bộ lọc Hàng hóa và quan hệ cha–con không đổi. Kiểm kho đã dùng bộ lọc nhóm thật và đã kiểm cha–con trên trình duyệt (Chặng 54–58). Báo cáo vẫn là preview nên chưa đóng X10.
+- [x] **TC-SGO-X10** · Đạt 27/12/2026 · Thứ tự mới và quan hệ cha–con giống nhau ở bộ lọc Hàng hóa, Kiểm kho và Báo cáo: `tests/e2e/stocktake-criteria.spec.ts`.

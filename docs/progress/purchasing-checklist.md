@@ -30,9 +30,9 @@ Kiểm thử local: integration + OpenAPI 7/7, Chromium UI 6/6 gồm parser chun
 
 ## Còn mở
 
-- [ ] FE-05 · Đối soát chi tiết và số dư khi có sổ công nợ nhà cung cấp.
-- [ ] TEST-03 · Đối chiếu toàn bộ tiêu chí và các ca hoãn trước khi đóng cụm. Xem [kết luận chặng 59](../archive/stages-35-63/stage-59-verification.md).
-- [ ] FE-04 · Kiểm quan hệ cha–con và thứ tự nhóm trên báo cáo có bộ lọc nhóm theo [TC-SGO-X10](goods-settings-checklist.md#L162).
+- [x] FE-05 · Đối soát chi tiết và số dư khi có sổ công nợ nhà cung cấp. Đạt: `supplier-debt.test.ts`; FE-05 đã nghiệm thu.
+- [x] TEST-03 · Đối chiếu toàn bộ tiêu chí và các ca hoãn trước khi đóng cụm. Xem [kết luận chặng 59](../archive/stages-35-63/stage-59-verification.md). **27/12/2026:** đã đối chiếu [ma trận 544 tiêu chí](stage-150-acceptance-matrix.md): 516 đạt, 28 hoãn có lý do. Chờ chủ dự án nghiệm thu TEST-03.
+- [x] FE-04 · Kiểm quan hệ cha–con và thứ tự nhóm trên báo cáo có bộ lọc nhóm theo [TC-SGO-X10](goods-settings-checklist.md#L162). Đạt: `tests/e2e/stocktake-criteria.spec.ts`.
 
 ## Chặng 149.2 · Công nợ NCC (local, chưa nghiệm thu)
 
