@@ -11,7 +11,7 @@ if (url.protocol !== 'postgresql:' || url.hostname !== '127.0.0.1' || url.port !
     url.pathname !== '/mya_goods_browser_test' || url.username !== 'mya_dev') {
   throw Error('Only the disposable local goods browser fixture is allowed');
 }
-const secret = randomUUID();
+const secret = randomUUID(), staffSecret = randomUUID();
 const env = {
   ...process.env, ...parseEnv(readFileSync('.env.example', 'utf8')),
   DATABASE_URL: url.href, APP_ORIGIN: 'http://localhost:5177',
@@ -19,6 +19,7 @@ const env = {
   S3_BUCKET: 'mya-goods-browser-fixture',
 };
 for (const n of ['12','21','29','34', '37', '38', '39', '40']) env['MYA_HH' + n + '_E2E_SESSION'] = secret;
+env.MYA_STOCKTAKE_STAFF_E2E_SESSION = staffSecret;
 const start = (cwd, args, stdio = 'inherit') =>
   spawn(process.execPath, args, { cwd, env, stdio, windowsHide: true });
 const finish = p => new Promise((done, reject) => {
@@ -40,6 +41,10 @@ try {
   const { rows: [actor] } = await db.query("insert into users(issuer,subject,display_name,role) values('fixture','goods','Admin hÃ ng hÃ³a thá»­','ADMIN') returning id");
   await db.query("insert into sessions(token_hash,user_id,expires_at) values($1,$2,now()+interval '20 minutes')",
     [createHash('sha256').update(secret).digest('hex'), actor.id]);
+  const { rows: [staff] } = await db.query("insert into users(issuer,subject,display_name,role) values('fixture','stocktake-staff','Nhân viên kiểm kho','STAFF') returning id");
+  await db.query("insert into user_permissions(user_id,permission_code) select $1, unnest($2::text[])", [staff.id, ['stocktake.view', 'stocktake.create']]);
+  await db.query("insert into sessions(token_hash,user_id,expires_at) values($1,$2,now()+interval '20 minutes')",
+    [createHash('sha256').update(staffSecret).digest('hex'), staff.id]);
   await db.query("insert into warehouses(code,name) values('GOODS-CI','Kho hÃ ng hÃ³a thá»­')");
 } finally { await db.end(); }
 
@@ -47,6 +52,7 @@ const report = resolve('test-results/goods-browser-report.json');
 rmSync(report, { force: true });
 const servers = [
   start('apps/server', ['--import', 'tsx', 'src/bootstrap/api.ts'], 'inherit'),
+  start('apps/server', ['--import', 'tsx', 'src/bootstrap/worker.ts'], 'inherit'),
   start('apps/web', ['node_modules/vite/bin/vite.js', '--configLoader', 'runner', '--config', '../../tests/fixtures/goods-vite.config.ts'], 'inherit'),
 ];
 try {
@@ -60,9 +66,9 @@ try {
   const exitCode = await finish(start('.', ['node_modules/@playwright/test/cli.js', 'test', '--config', 'playwright.goods.config.ts']));
   if (exitCode !== 0) throw Error('Goods browser tests failed');
   const { stats } = JSON.parse(readFileSync(report, 'utf8'));
-  if (stats.expected !== 9 || stats.skipped !== 0 || stats.unexpected !== 0 || stats.flaky !== 0)
-    throw Error('Goods fixture must prove all nine tests without skipped/flaky results');
-  console.log('Goods browser fixture: 9/9 passed, 0 skipped');
+  if (stats.expected !== 21 || stats.skipped !== 0 || stats.unexpected !== 0 || stats.flaky !== 0)
+    throw Error('Goods fixture must prove all 21 tests without skipped/flaky results');
+  console.log('Goods browser fixture: 21/21 passed, 0 skipped');
 } finally {
   for (const p of servers) if (p.exitCode === null) p.kill();
 }
