@@ -16,3 +16,5 @@
 | FT-CASH-012 | Biên giới tích hợp | 113–115 |
 
 [Đặc tả](../../02-screen-specs/so-quy/SCR-CASH-001.md) · [Quy tắc](../../04-business-rules/cashbook-rules.md)
+
+**Chặng 177:** DEC-177-003/004 mở danh bạ khác và hạch toán từng phiếu; Admin đổi cờ phiếu tay có audit, không sửa bút toán/ảnh hưởng quỹ. ADR 0026.

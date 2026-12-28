@@ -826,3 +826,7 @@ DEC-174-003: Chủ dự án xác nhận trả/đổi tiếp hóa đơn đổi b�
 | DEC-175-003 | Giá trị kho as-of theo version ledger và giá vốn sau, tính cả tồn âm/ngừng kinh doanh; xuất nhập tồn đối chiếu sổ từng SKU, không gộp đơn vị không tương thích. |
 
 Xem [ADR 0017](../../docs/adr/0017-report-scope.md). Không tự nghiệm thu, không deploy.
+
+## Chặng 177 — 28/12/2026
+
+DEC-177-001–005: nhập Excel nguyên tử, ảnh/doanh số khách, danh bạ trả/nhận, cờ hạch toán metadata và audit Admin, ma trận báo cáo. Chi tiết [ADR 0026](../../docs/adr/0026-stage-177-import-customer-cashbook.md); không tài chính mới, không tự nghiệm thu.

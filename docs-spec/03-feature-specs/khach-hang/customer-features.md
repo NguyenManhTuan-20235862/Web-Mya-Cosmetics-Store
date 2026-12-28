@@ -18,3 +18,5 @@ Nguồn [SCR-CUS-001](../../02-screen-specs/khach-hang/SCR-CUS-001.md).
 | FT-CUS-012 | Import/export, RBAC, audit | CUS-D124–132 |
 
 FT-CUS-010 không có chiết khấu thanh toán hoặc QR khách. Các quyết định và ngoại lệ xem [trace](../../07-management/decisions/customer-decisions-v1.0.md).
+
+**Chặng 177:** DEC-177-001/002 mở nhập Excel chỉ thêm mới, ảnh khách kiểm quyền/dung lượng/định dạng và doanh số theo kỳ cùng nguồn báo cáo; ADR 0026.
