@@ -12,7 +12,7 @@ test('176 POS: split sale, override below cost, quick-create zero stock and rece
     const r=data===undefined?await page.request.get(url):await page.request.post(url,{headers:{origin:baseURL!},data});
     expect(r.ok(),await r.text()).toBe(true);return r.json();
   };
-  const suffix=randomUUID().slice(0,8),sku='POS-176-'+suffix,quickSku=sku+'-NEW';
+  const suffix=randomUUID().slice(0,8).toUpperCase(),sku='POS-176-'+suffix,quickSku=sku+'-NEW';
   const pos=await api('/pos/options');
   const unit=await api('/units',{name:'Thỏi 176 '+suffix});
   const category=await api('/catalog-settings/categories',{name:'Nhóm 176 '+suffix});
