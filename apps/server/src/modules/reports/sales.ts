@@ -12,6 +12,7 @@ import {salesEvents,salesCostCtes,decimal,micros,margin} from './sales-proof.js'
 import {readSalesDiscounts} from './sales-discounts.js';
 
 type Source={partyLinkId:string|null;partyId:string|null;partyCode:string|null;partyName:string|null;id:string;code:string;at:Date;kind:string;amount:string;collected:string|null;due:string|null;cost:string|null;offset:string|null;refund:string|null;refundRemaining:string|null;seller:string|null;sourceId:string;sourceKind:'invoice'|'shipment'|'sales-return'};
+type PartySource=Pick<Source,'partyLinkId'|'partyId'|'partyCode'|'partyName'|'at'|'kind'|'amount'|'cost'>;
 const moneyColumn=(label:string)=>({label,money:true});
 const decimalColumn=(label:string)=>({label,money:false,numeric:true});
 export async function readSalesReport(db:Kysely<Schema>,actor:ReportActor,input:ReportInput,at:Date):Promise<ReportProjection>{
@@ -25,12 +26,26 @@ export async function readSalesReport(db:Kysely<Schema>,actor:ReportActor,input:
   // 31-day source proof still hit the app timeout with JIT enabled after removing
   // the repeated scan; the identical plan without JIT took <0.4s on the fixture.
   await sql`set local jit=off`.execute(trx);
-  const {rows}=await sql<Source>`with events as materialized (${salesEvents(lower,upper,returns)}), selected as materialized (
+  const selection=sql`with events as materialized (${salesEvents(lower,upper,returns)}), selected as materialized (
    select * from events e where (${input.customerId??null}::uuid is null or e.customer_id=${input.customerId??null}::uuid) and (${!input.customerWalkIn} or e.customer_id is null)
    and (${sellers.length===0} or e.seller_id=any(${sellers}::uuid[])) and (${creators.length===0} or e.actor_id=any(${creators}::uuid[]))
    and (${input.saleMethod??null}::text is null or case when e.kind in ('POS','POS_RETURN','QUICK_RETURN') then 'POS' else 'DELIVERY' end=${input.saleMethod??null})
    limit ${reportMaxRows+1}
-  ), settled as materialized (${invoiceSettlement} where i.id in (select id from selected where kind='POS')),
+  )`;
+  // Party totals are sale-date events, not collection/debt/refund projections.
+  // Keep the exact source selection/cost proof and skip all financial joins
+  // whose columns are not used by the grouped report.
+  if(customer||employee){
+    const parties=customer?sql`e.customer_id as "partyId",c.id as "partyLinkId",c.code as "partyCode",case when e.customer_id is null then 'Khách lẻ' else coalesce(c.name,'Chưa xác định') end as "partyName"`
+      :sql`coalesce(emp.id,e.seller_id) as "partyId",emp.id as "partyLinkId",emp.code as "partyCode",coalesce(emp.display_name,u.display_name,e.seller_name,'Chưa xác định') as "partyName"`;
+    const partyJoin=customer?sql`left join customers c on c.id=e.customer_id`:sql`left join employees emp on (emp.id=e.seller_id or emp.user_id=e.seller_id) left join users u on u.id=e.seller_id`;
+    const {rows}=await sql<PartySource>`${selection}${profit?sql`, ${salesCostCtes(at,true)}`:sql``}
+      select e.at,e.kind,e.amount::text as amount,${parties},${profit?sql`ct.cost::text`:sql`null::text`} as cost
+      from selected e ${partyJoin} ${profit?sql`left join cost_totals ct on ct.event_id=e.id`:sql``}`.execute(trx);
+    if(rows.length>reportMaxRows)throw new Problem(422,'REPORT_TOO_LARGE','Thu hẹp kỳ báo cáo bán hàng.');
+    return projectPartySales(rows,profit,customer);
+  }
+  const {rows}=await sql<Source>`${selection}, settled as materialized (${invoiceSettlement} where i.id in (select id from selected where kind='POS')),
   pos_alloc as materialized (select invoice_id,sum(amount_vnd) amount from (${verifiedPosDebtAllocations(at)}) allocations where invoice_id in (select id from selected where kind='POS') group by invoice_id),
   delivery_paid as materialized (select invoice_id,sum(amount) amount,sum(cash_amount) gross,bool_and(valid) valid from (${deliveryTenderEvents(new Date(0),at,undefined,{lower,upper})}) t where invoice_id in(select id from selected where kind='DELIVERY') group by invoice_id),
   ${salesCostCtes(at,profit)} select e.id,e.code,e.at,e.kind,e.amount::text as amount,
@@ -55,7 +70,6 @@ export async function readSalesReport(db:Kysely<Schema>,actor:ReportActor,input:
    left join lateral (select coalesce(-sum(v.amount_vnd),0) amount,coalesce(bool_and(v.amount_vnd<0 and (xr.voucher_id is not null or (x.voucher_id is not null and src.receipt_id is not null)) and not exists(select 1 from cashbook_cash_entries z where z.reverses_id=v.id)),true) valid from cashbook_cash_entries v left join sales_pos_return_disbursements x on x.voucher_id=v.id and x.return_id=e.id left join sales_pos_refund_sources src on src.receipt_id=x.receipt_id and src.invoice_id=e.invoice_id left join sales_exchange_refunds_verified xr on xr.voucher_id=v.id and xr.pos_return_id=e.id where e.kind='POS_RETURN' and v.return_id=e.id and v.posted_at<${at}) rp on e.kind='POS_RETURN'
    left join lateral (select coalesce(-sum(v.amount_vnd),0) amount,coalesce(bool_and(v.amount_vnd<0 and (xr.voucher_id is not null or (x.voucher_id is not null and src.source_id is not null)) and not exists(select 1 from cashbook_cash_entries z where z.reverses_id=v.id)),true) valid from cashbook_cash_entries v left join delivery_sales_return_disbursements x on x.voucher_id=v.id and x.return_id=e.id left join delivery_refund_origins src on src.shipment_id=e.shipment_id and src.source_id=coalesce(x.receipt_id,x.carrier_shortfall_id) left join sales_exchange_refunds_verified xr on xr.voucher_id=v.id and xr.delivery_return_id=e.id where e.kind='DELIVERY_RETURN' and v.delivery_sales_return_id=e.id and v.posted_at<${at}) rd on e.kind='DELIVERY_RETURN'`.execute(trx);
   if(rows.length>reportMaxRows)throw new Problem(422,'REPORT_TOO_LARGE','Thu hẹp kỳ báo cáo bán hàng.');
-  if(customer||employee)return projectPartySales(rows,profit,customer);
   const cols=returns?[moneyColumn('Giảm công nợ (VND)'),moneyColumn('Đã hoàn (VND)'),moneyColumn('Còn phải hoàn (VND)'),{label:'Người bán gốc',money:false}]:[moneyColumn('Đã thu tiền hàng (VND)'),moneyColumn('Còn phải thu tiền hàng (VND)'),...(profit?[decimalColumn('Giá vốn ròng (VND)'),decimalColumn('Lợi nhuận gộp (VND)'),decimalColumn('Tỷ suất gộp (%)')]:[])];
   const labels:Record<string,string>={POS:'Hóa đơn tại quầy',DELIVERY:'Hóa đơn giao hàng',POS_RETURN:'Trả hàng bán',DELIVERY_RETURN:'Trả hàng giao',LEGACY_CARRIER:'Chuyển hoàn',QUICK_RETURN:'Trả nhanh'};
   let sales=0n,cost:bigint|null=0n;const projected=rows.map(r=>{const revenue=BigInt(r.amount);sales+=revenue;const c=r.cost===null?null:micros(r.cost),g=c===null?null:revenue*1_000_000n-c;if(cost!==null)cost=c===null?null:cost+c;
@@ -68,7 +82,7 @@ export async function readSalesReport(db:Kysely<Schema>,actor:ReportActor,input:
 
 // Same source event selection/cost proof as SALES_TIME/SALES_GROSS_PROFIT.
 // Never attribute a return to the clerk processing it.
-function projectPartySales(rows:readonly Source[],profit:boolean,customer:boolean):ReportProjection{
+function projectPartySales(rows:readonly PartySource[],profit:boolean,customer:boolean):ReportProjection{
  const groups=new Map<string,{linkId:string|null;code:string;label:string;at:Date;sales:bigint;returns:bigint;cost:bigint|null}>();
  let revenue=0n,totalSales=0n,totalReturns=0n,totalCost:bigint|null=0n;
  for(const r of rows){
