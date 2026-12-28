@@ -240,8 +240,9 @@ test('AC-BOOK-41 preserves 10000 saved booking price after common price changes 
     await expect(row).toBeVisible();
     await row.getByRole('button', { name: 'Sửa phiếu', exact: true }).click();
     const editor = row.getByRole('form', { name: 'Sửa phiếu ' + saved.code });
-    await expect(editor.getByRole('cell', { name: '10.000 ₫', exact: true })).toBeVisible();
-    await expect(editor.getByRole('cell', { name: '14.000 ₫', exact: true })).toHaveCount(0);
+    // Trên điện thoại dòng hàng là thẻ nên tên ô có thêm nhãn cột.
+    await expect(editor.getByRole('cell', { name: /^(?:Đơn giá )?10\.000 ₫$/u })).toBeVisible();
+    await expect(editor.getByRole('cell', { name: /^(?:Đơn giá )?14\.000 ₫$/u })).toHaveCount(0);
     await editor.getByRole('button', { name: 'Lưu thay đổi' }).click();
     await expect(page.getByText('Đã lưu ' + saved.code, { exact: true })).toBeVisible();
     const after = (await get('bookings?q=' + tag)).items[0];
