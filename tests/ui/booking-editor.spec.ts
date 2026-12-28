@@ -30,7 +30,7 @@ async function edit(page: Page, firstResponse: 'conflict' | 'unavailable') {
   });
   await page.goto('/orders/bookings');
   await page.getByRole('button', { name: 'Sửa phiếu', exact: true }).click();
-  return { requests, amount: page.getByLabel('Số lượng sửa M1'), memo: page.getByLabel('Ghi chú sửa'),
+  return { requests, amount: page.getByLabel('Số lượng sửa M1'), memo: page.getByRole('form',{name:/^Sửa phiếu/u}).getByLabel('Ghi chú'),
     save: page.getByRole('button', { name: 'Lưu thay đổi' }) };
 }
 
@@ -84,7 +84,7 @@ test('Staff edits stored discounts without an Admin settings link',async({page})
   await page.getByRole('button',{name:'Sửa phiếu',exact:true}).click();
   await expect(page.getByLabel('Giảm giá dòng sửa M1 - giá trị')).toHaveValue('10');
   await page.getByLabel('Giảm giá dòng sửa M1 - giá trị').fill('20');
-  await page.getByLabel('Giảm giá toàn phiếu sửa - giá trị').fill('1000');
+  await page.getByLabel('Giảm giá toàn phiếu - giá trị').fill('1000');
   await page.getByRole('button',{name:'Lưu thay đổi'}).click();
   await expect.poll(()=>request).toMatchObject({documentDiscount:{kind:'AMOUNT',value:'1000'},lines:[{productId,lineId,quantity:1,discount:{kind:'PERCENT',value:'20'}}]});
 });

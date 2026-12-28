@@ -40,13 +40,13 @@ test('177.3/4 Admin adds and deletes customer photo; sales period validation and
   await expect(page.getByRole('img',{name:'Ảnh Khách thử'})).toHaveCount(0);expect(writes).toBe(2);
   const sales=page.getByRole('region',{name:'Doanh số theo kỳ'});
   await expect(sales).toContainText('60.000');
-  await sales.getByLabel('Từ ngày doanh số').fill('2026-01-01');
-  await sales.getByLabel('Đến ngày doanh số').fill('2026-02-01');
+  await sales.getByLabel('Từ ngày').fill('2026-01-01');
+  await sales.getByLabel('Đến ngày').fill('2026-02-01');
   const before=salesCalls;await sales.getByRole('button',{name:'Xem doanh số'}).click();
   await expect(sales.getByRole('alert')).toContainText('31 ngày');expect(salesCalls).toBe(before);
-  await sales.getByLabel('Đến ngày doanh số').fill('2026-01-31');
+  await sales.getByLabel('Đến ngày').fill('2026-01-31');
   await sales.getByRole('button',{name:'Xem doanh số'}).click();
-  await expect(sales).toContainText('2026-01-01 – 2026-01-31');
+  await expect(sales).toContainText('1/1/26 – 31/1/26');
   await expect(sales).toContainText('100.000');await expect(sales).toContainText('40.000');await expect(sales).toContainText('60.000');
 });
 test('177.3/4 limited Staff sees neither photo nor private sales numbers and never requests them',async({page})=>{

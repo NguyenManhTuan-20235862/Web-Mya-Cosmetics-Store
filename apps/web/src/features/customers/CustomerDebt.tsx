@@ -4,6 +4,7 @@ import {api,type paths} from '@mya/api-client';
 import { MoneyInput } from '../../app/MoneyInput.js';
 import {formatVnd,useCashbookRequest} from '../cashbook/cashbook-request.js';
 
+const stamp=new Intl.DateTimeFormat('vi-VN',{timeZone:'Asia/Ho_Chi_Minh',dateStyle:'short',timeStyle:'short'});
 const kinds:Record<string,string>={SALE:'Hóa đơn',SALE_PAYMENT:'Thanh toán hóa đơn',DEPOSIT_APPLIED:'Phân bổ tiền cọc',
   RETURN:'Trả hàng',REFUND:'Hoàn tiền',DEBT_RECEIPT:'Thu nợ',DEBT_RECEIPT_REVERSAL:'Đảo phiếu thu nợ',OPENING:'Số dư đầu kỳ',ADJUSTMENT:'Điều chỉnh',DELIVERY_SALE:'Hóa đơn giao hàng',DELIVERY_DEPOSIT_APPLIED:'Phân bổ cọc giao hàng',
   DELIVERY_DEPOSIT_RELEASED:'Giải phóng cọc giao hàng',DELIVERY_CANCEL:'Hủy hóa đơn giao hàng',DELIVERY_RETURN:'Trả hàng giao',DELIVERY_CARRIER_SHORTFALL:'Chuyển nợ sang hãng',DELIVERY_COD:'Xác nhận COD',DELIVERY_PREPAYMENT:'Thanh toán trước giao hàng',
@@ -61,10 +62,10 @@ export function CustomerDebt({id,accountId}:{id:string;accountId:string}){
   }
   return <section aria-label="Công nợ và lịch sử mua trả" className="work-section customers-debt">
     <h3>Công nợ và lịch sử mua trả</h3>
-    <p className="work-hint">Gồm dữ liệu POS và giao hàng đã ghi sổ; chưa xác nhận các nguồn chưa đối chiếu. COD đang theo dõi được ghi là nợ, không thu thêm bằng phiếu thu nợ POS. Không áp dụng hạn mức tín dụng.
-      {data&&!data.openingVerified&&<> <strong>Chưa xác nhận số dư đầu kỳ.</strong></>}</p>
+    <p className="work-hint">Tính từ hóa đơn tại quầy và giao hàng đã ghi sổ. COD đang theo dõi là nợ nhưng không thu ở đây.</p>
+    {data&&!data.openingVerified&&<p><span className="work-badge" data-tone="warning">Chưa xác nhận số dư đầu kỳ</span></p>}
     {history.isError&&<p role="alert">{history.error.message} <button type="button" className="button secondary" onClick={()=>void history.refetch()}>Thử lại</button></p>}
-    {history.isPending&&<p role="status">Đang tải công nợ.</p>}
+    {history.isPending&&<p role="status">Đang tải công nợ…</p>}
     {data&&<>
       <dl className="work-strip customers-debt-strip">
         <div><dt>Nợ POS có thể thu</dt><dd>{formatVnd(data.receivableVnd)}</dd></div>
@@ -100,11 +101,11 @@ export function CustomerDebt({id,accountId}:{id:string;accountId:string}){
           <button type="button" className="button secondary" onClick={()=>open(null)}>Bỏ qua</button></div>
         </fieldset>
       </form>}
-      {!!data.deliveryInvoices.length&&<div className="work-inset"><table className="work-table" aria-label="COD theo vận đơn">
+      {!!data.deliveryInvoices.length&&<div className="work-inset"><table className="work-table" data-cards="" aria-label="COD theo vận đơn">
         <thead><tr><th scope="col">Hóa đơn</th><th scope="col">Vận đơn</th><th scope="col" className="numeric">COD ban đầu</th><th scope="col" className="numeric">Đã xác nhận thu</th><th scope="col" className="numeric">COD còn lại</th></tr></thead>
-        <tbody>{data.deliveryInvoices.map(row=><tr key={row.invoiceId}><th scope="row" className="work-code">{row.code}</th><td className="work-code">{row.shipmentCode}</td>
-          <td className="numeric">{formatVnd(row.expectedCodVnd)}</td><td className="numeric">{row.verified?formatVnd(row.confirmedGrossVnd):'Chưa đối chiếu'}</td>
-          <td className="numeric">{row.verified?formatVnd(row.outstandingVnd):'Chưa đối chiếu'}</td></tr>)}</tbody>
+        <tbody>{data.deliveryInvoices.map(row=><tr key={row.invoiceId}><th scope="row" className="work-code">{row.code}</th><td className="work-code" data-label="Vận đơn">{row.shipmentCode}</td>
+          <td className="numeric" data-label="COD ban đầu">{formatVnd(row.expectedCodVnd)}</td><td className="numeric" data-label="Đã xác nhận thu">{row.verified?formatVnd(row.confirmedGrossVnd):'Chưa đối chiếu'}</td>
+          <td className="numeric" data-label="COD còn lại">{row.verified?formatVnd(row.outstandingVnd):'Chưa đối chiếu'}</td></tr>)}</tbody>
       </table></div>}
     </>}
     <div className="work-inline"><label className="field">Từ ngày<input type="date" value={from} onChange={e=>setFrom(e.target.value)}/></label>
@@ -114,9 +115,9 @@ export function CustomerDebt({id,accountId}:{id:string;accountId:string}){
       </select></label></div>
     {from&&to&&from>to&&<p role="alert">Ngày đến phải sau hoặc bằng ngày bắt đầu.</p>}
     {data&&<>
-      {!!data.history.length&&<div className="work-inset"><table className="work-table"><thead><tr><th scope="col">Mã chứng từ</th><th scope="col">Ngày</th><th scope="col">Loại</th><th scope="col" className="numeric">Phát sinh</th><th scope="col" className="numeric">Số dư sau</th></tr></thead>
-        <tbody>{data.history.map(row=><tr key={row.kind+row.id+row.code+row.postedAt}><th scope="row" className="work-code">{row.code}</th><td className="work-code">{new Date(row.postedAt).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'})}</td>
-          <td>{kinds[row.kind]??row.kind}</td><td className="numeric">{formatVnd(row.amountVnd)}</td><td className="numeric">{formatVnd(row.balanceVnd)}</td></tr>)}</tbody></table></div>}
+      {!!data.history.length&&<div className="work-inset"><table className="work-table" data-cards="" aria-label="Lịch sử công nợ"><thead><tr><th scope="col">Mã chứng từ</th><th scope="col">Ngày</th><th scope="col">Loại</th><th scope="col" className="numeric">Phát sinh</th><th scope="col" className="numeric">Số dư sau</th></tr></thead>
+        <tbody>{data.history.map(row=><tr key={row.kind+row.id+row.code+row.postedAt}><th scope="row" className="work-code">{row.code}</th><td className="work-code" data-label="Ngày">{stamp.format(new Date(row.postedAt))}</td>
+          <td data-label="Loại">{kinds[row.kind]??row.kind}</td><td className="numeric" data-label="Phát sinh">{formatVnd(row.amountVnd)}</td><td className="numeric" data-label="Số dư sau">{formatVnd(row.balanceVnd)}</td></tr>)}</tbody></table></div>}
       {!data.history.length&&<p className="work-hint">Không có giao dịch trong kỳ.</p>}
     </>}
   </section>;

@@ -51,6 +51,11 @@ for(const width of [390,1440])test('177.5/177.6 Other party picker stays in vouc
  await entry.getByLabel('Số tiền (₫)').fill('10000');await entry.getByLabel('Diễn giải').fill('Phiếu mẫu');
  await entry.getByRole('button',{name:'Chọn hoặc thêm người nộp/nhận khác'}).click();
  const picker=page.getByRole('dialog',{name:'Danh bạ người nộp/nhận khác'});await expect(picker.getByText('Người thử cũ', {exact:false})).toBeVisible();
+ // Mã ngắn chỉ hiện khi trùng tên.
+ await expect(picker.getByText(/Mã /u)).toHaveCount(0);
+ parties.push({...party,id:'abcdef12-0000-4000-8000-000000000006',phone:'0900999888'});
+ await picker.getByLabel('Tìm tên, điện thoại hoặc mã').fill('Người');
+ await expect(picker.getByText('0900999888 · Mã abcdef12',{exact:true})).toBeVisible();parties.pop();
  await picker.getByRole('button',{name:'Thêm mới'}).click();
  const add=page.getByRole('dialog',{name:'Thêm người nộp/nhận khác'});
  await add.getByLabel('Tên người nộp/nhận').fill('Người mới');await add.getByLabel('Điện thoại').fill('0911111222');

@@ -65,7 +65,7 @@
 .pos-line-notes { color: var(--mya-color-primary); }
 :is(.pos-line-edit, .pos-line-remove) { display: grid; place-items: center; block-size: var(--mya-size-control); border-radius: var(--mya-radius-control); color: var(--mya-color-text-muted); cursor: pointer; }
 .pos-line-edit:is(:hover, [aria-expanded="true"]) { background: var(--mya-color-selected); color: var(--mya-color-primary); }
-.pos-line-edit { margin-inline: calc(-1 * var(--mya-space-2)) calc(-1 * var(--mya-space-3)); }
+.pos-line-edit { margin-inline-end: calc(-1 * var(--mya-space-3)); }
 .pos-line-remove:hover { background: var(--mya-color-error-surface); color: var(--mya-color-error-text); }
 .pos-line-extra { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: var(--mya-space-1) var(--mya-space-3); font-size: 0.75rem; color: var(--mya-color-text-muted); }
 .pos-line-note { flex: 1 1 10rem; min-inline-size: 0; min-block-size: 2rem; padding-inline: var(--mya-space-2); border: 1px solid var(--mya-color-control-border); border-radius: var(--mya-radius-control); background: var(--mya-color-surface); color: var(--mya-color-text); font-size: 0.8125rem; }
@@ -193,15 +193,25 @@ p.pos-result, .pos-result[data-tone="due"] > p:first-child { display: flex; just
 }
 .pos-item-stock > span { white-space: nowrap; }
 
-/* Giữ vùng so sánh gọn trên điện thoại, không cần vuốt ngang. */
-.pos-price-compare { width: min(100% - 2rem, 44rem); }
-.pos-price-rows { display: grid; gap: var(--mya-space-2); max-block-size: min(45dvh, 24rem); overflow-y: auto; padding: var(--mya-space-1); }
-.pos-price-row { padding: var(--mya-space-3); border: 1px solid var(--mya-color-border); border-radius: var(--mya-radius-control); overflow-wrap: anywhere; }
-.pos-price-row dl, .pos-price-totals { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: var(--mya-space-2); margin-block: var(--mya-space-2); }
-.pos-price-row dt,.pos-price-totals dt { font-size: .8125rem; color: var(--mya-color-text-muted); }
-.pos-price-row dd,.pos-price-totals dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
-.pos-price-totals { font-size: 1.125rem; }
+/* So sánh bảng giá: giá cũ chữ mờ, giá mới chữ đậm; trên điện thoại mỗi dòng thành một thẻ. */
+.pos-price-rows { max-block-size: min(45dvh, 24rem); }
+.pos-price-rows .work-table > tbody > tr > td { padding-block: var(--mya-space-2); }
+.pos-price-rows .work-table > tbody > tr > .numeric:not(:has(> strong)) { color: var(--mya-color-text-muted); font-weight: 400; }
+.pos-price-rows strong { font-weight: 600; }
+.pos-price-name { overflow-wrap: anywhere; }
+.pos-price-name > strong, .pos-price-name > span { display: block; }
+.pos-price-totals { margin-block: var(--mya-space-3); margin-inline-start: auto; }
+.pos-stock { margin-block: var(--mya-space-3); border: 1px solid var(--mya-color-border); border-radius: var(--mya-radius-control); }
 
-.pos-line-separate { margin-inline-start: var(--mya-space-2); }
-.pos-price-edit { display: flex; flex-wrap: wrap; align-items: center; gap: var(--mya-space-2); }
-.pos-price-edit input { inline-size: 8rem; }
+/* Lối phụ của dòng hàng: nhẹ hơn tên hàng, vẫn đủ vùng bấm. */
+.pos-line-links { display: flex; flex-wrap: wrap; column-gap: var(--mya-space-3); }
+.pos-line-links button { min-block-size: 1.5rem; color: var(--mya-color-primary); font-size: 0.75rem; cursor: pointer; }
+.pos-line-links button:hover:not(:disabled) { text-decoration: underline; }
+.pos-line-links button:disabled { color: var(--mya-color-disabled-text); cursor: not-allowed; }
+.pos-price-edit, .pos-price-edit label { display: flex; flex-wrap: wrap; align-items: center; gap: var(--mya-space-2); }
+.pos-price-edit input {
+  inline-size: 8rem; min-block-size: 2rem; padding-inline: var(--mya-space-2); border: 1px solid var(--mya-color-control-border); border-radius: var(--mya-radius-control);
+  background: var(--mya-color-surface); color: var(--mya-color-text); font-size: 0.875rem; text-align: end; font-variant-numeric: tabular-nums;
+}
+.pos-debt > div { display: flex; justify-content: space-between; gap: var(--mya-space-3); }
+.pos-debt dd { margin: 0; color: var(--mya-color-text); font-weight: 600; font-variant-numeric: tabular-nums; }

@@ -36,6 +36,14 @@
 .booking-process > ul { display: grid; gap: var(--mya-space-1); padding: 0; list-style: none; }
 .booking-warehouse { max-inline-size: 20rem; }
 .booking-submit { justify-self: start; }
+/* Mọi thao tác của phiếu nằm chung một hàng; khối đang mở và câu báo chiếm trọn hàng. */
+.booking-actions:empty { display: none; }
+.booking-actions > :is(form, p, details[open], details:not(:has(> .button))) { flex: 1 1 100%; min-inline-size: 0; }
+.booking-actions > details > summary.button { color: var(--mya-color-text); }
+.booking-actions > .booking-cancel { padding-block-start: 0; border-block-start: 0; }
+.booking-line-extra { display: flex; flex-wrap: wrap; align-items: center; gap: var(--mya-space-1) var(--mya-space-3); padding-block-end: var(--mya-space-1); font-weight: 400; }
+.booking-line-extra .text-link { min-block-size: 1.5rem; font-size: 0.75rem; }
+.booking-line-note { flex: 1 1 10rem; min-inline-size: 0; max-inline-size: 24rem; min-block-size: 2rem; padding-inline: var(--mya-space-2); border: 1px solid var(--mya-color-control-border); border-radius: var(--mya-radius-control); background: var(--mya-color-surface); font: inherit; font-size: 0.8125rem; }
 .booking-cancel { max-inline-size: 36rem; padding-block-start: var(--mya-space-3); border-block-start: 1px solid var(--mya-color-border); }
 
 @media (width < 64rem) {
@@ -46,7 +54,11 @@
 @media (width < 48rem) {
   .booking-entry .work-body { overflow: visible; }
   .booking-address { grid-column: 1 / -1; }
-  .booking-entry .work-text { min-inline-size: 6.5rem; }
+  /* Thẻ dòng hàng: nút bỏ ở góc phải, cạnh tên. */
+  .work-table.booking-lines[data-cards] > tbody > tr:has(> .booking-remove-cell) > .work-line-name { padding-inline-end: 2.75rem; }
+  .work-table.booking-lines[data-cards] > tbody > tr > .booking-remove-cell { position: absolute; inset-block-start: var(--mya-space-1); inset-inline-end: var(--mya-space-1); }
+  .booking-remove-cell > .button { inline-size: var(--mya-size-action-prominent); min-block-size: var(--mya-size-action-prominent); }
+  .booking-lines .work-cell-input { min-block-size: var(--mya-size-action-prominent); }
 }
 
 .booking-stock-warning, .booking-money-shortfall { color: var(--mya-color-draft-text); font-size: .75rem; font-weight: 600; }

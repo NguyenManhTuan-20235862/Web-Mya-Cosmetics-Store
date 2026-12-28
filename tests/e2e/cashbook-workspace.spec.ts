@@ -50,5 +50,5 @@ test('the isolated cashbook posts confirmed cash and reconciles after reload',as
   const [check]=await Promise.all([page.waitForResponse(r=>r.url().endsWith('/api/v1/cashbook/reconciliation')&&r.request().method()==='GET'),page.getByRole('button',{name:'Đối soát nội bộ'}).click()]);
   expect(check.ok(),await check.text()).toBe(true);
   expect((await check.json()).ok).toBe(true);
-  await expect(page.getByText('Không thấy lệch trong các kiểm tra dưới đây.')).toBeVisible();
+  await expect(page.getByText('Không thấy lệch')).toBeVisible();
 });
