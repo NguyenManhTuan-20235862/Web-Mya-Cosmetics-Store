@@ -18,7 +18,33 @@ const stamp=new Intl.DateTimeFormat('vi-VN',{timeZone:'Asia/Ho_Chi_Minh',dateSty
 export const reportAmount=(v:string|null)=>v===null?'N/A':formatVndDecimal(v);
 // Costs, profits and summary values carry their unit in the label.
 const inVnd=(label:string)=>label.endsWith('(VND)');
-const display=(label:string,value:string|null)=>inVnd(label)&&value!=='N/A'?reportAmount(value):value??'N/A';
+const wholeNumber=new Intl.NumberFormat('vi-VN',{useGrouping:'always'});
+/** Số lượng và tỷ lệ theo kiểu Việt Nam, giữ nguyên số chữ số lẻ máy chủ trả. */
+const plainNumber=(value:string)=>{
+  const match=/^(-?)(\d+)(?:\.(\d+))?$/u.exec(value);
+  return match?match[1]+wholeNumber.format(BigInt(match[2]!))+(match[3]?','+match[3]:''):value;
+};
+const display=(label:string,value:string|null)=>value===null||value==='N/A'?'N/A':inVnd(label)?reportAmount(value):plainNumber(value);
+const saleMethods={POS:'Tại quầy',DELIVERY:'Giao hàng'},paymentMethods={CASH:'Tiền mặt',BANK:'Ngân hàng'};
+const bookingStates=[{id:'DRAFT',label:'Phiếu tạm'},{id:'OPEN',label:'Đang mở'},{id:'COMPLETED',label:'Đã lập hóa đơn'}];
+const groupings={SKU:'SKU / đơn vị bán',PRODUCT:'Hàng hóa',GROUP:'Nhóm hàng'};
+/** Tên hai cột đầu và cột thời điểm theo từng báo cáo; null là mọi dòng cùng một thời điểm nên ghi một lần ở đầu. */
+function rowHeads({report,groupBy}:Filters):{code:string;label:string;at:string|null}{
+  const stock=report==='GOODS_STOCK_VALUE'||report==='GOODS_STOCK_MOVEMENT';
+  if(report==='ENGINE_SAMPLE')return {code:'Mã',label:'Diễn giải',at:'Thời điểm'};
+  if(report==='GOODS_STOCK_DETAIL')return {code:'Mã chứng từ',label:'Hàng hóa',at:'Thời điểm'};
+  if((report==='GOODS_SALES'||report==='GOODS_PROFIT')&&groupBy==='GROUP')return {code:'Mã',label:'Nhóm hàng',at:'Gần nhất'};
+  if(report.startsWith('GOODS_')||report.endsWith('_GOODS')&&report!=='DAILY_GOODS')return {code:'Mã hàng',label:'Tên hàng',at:stock?null:'Gần nhất'};
+  if(report.startsWith('CUSTOMER_'))return {code:'Mã khách',label:'Khách hàng',at:'Gần nhất'};
+  if(report.startsWith('SUPPLIER_'))return {code:'Mã NCC',label:'Nhà cung cấp',at:'Gần nhất'};
+  if(report.startsWith('EMPLOYEE_')||report==='SALES_EMPLOYEES')return {code:'Mã nhân viên',label:'Người bán',at:'Gần nhất'};
+  return {code:'Mã chứng từ',label:'Loại chứng từ',at:'Thời điểm'};
+}
+const sourceId=/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/iu;
+/** Mã trống hiện "—"; chứng từ thiếu mã chỉ hiện đoạn đầu của ID nguồn, ID đủ nằm ở chú thích và tệp xuất. */
+const rowCode=(code:string)=>!code?'—':sourceId.test(code)?<span title={code}>Thiếu mã ({code.slice(0,8)})</span>:code;
+/** Ghi chú làm đổi cách đọc số: luôn hiện. Các ghi chú còn lại là cách tính, để gập. */
+const isWarning=(note:string)=>note.includes('đơn giao chưa lấy hàng')||note.includes('do tài khoản này');
 const chartMicros=(value:string|null)=>{const v=value??'0',negative=v.startsWith('-'),[whole,fraction='']=v.replace(/^-/u,'').split('.');return BigInt(whole!+fraction.padEnd(6,'0'))*(negative?-1n:1n);};
 const reportNames:Record<Filters['report'],string>={ENGINE_SAMPLE:'Báo cáo thử',DAILY_SALES:'Cuối ngày · Bán hàng',DAILY_GOODS:'Cuối ngày · Hàng hóa',DAILY_CASH:'Cuối ngày · Thu chi',SALES_TIME:'Bán hàng · Thời gian',SALES_GROSS_PROFIT:'Bán hàng · Lợi nhuận gộp',SALES_RETURNS:'Bán hàng · Trả hàng',BOOKING_GOODS:'Đặt hàng · Hàng hóa',CUSTOMER_SALES:'Khách hàng · Bán hàng',CUSTOMER_PROFIT:'Khách hàng · Lợi nhuận',CUSTOMER_DEBT:'Khách hàng · Công nợ',CUSTOMER_GOODS:'Khách hàng · Hàng bán theo khách',SUPPLIER_PURCHASES:'Nhà cung cấp · Nhập hàng',SUPPLIER_DEBT:'Nhà cung cấp · Công nợ',SUPPLIER_GOODS:'Nhà cung cấp · Hàng nhập theo NCC',EMPLOYEE_SALES:'Nhân viên · Bán hàng',EMPLOYEE_PROFIT:'Nhân viên · Lợi nhuận',EMPLOYEE_GOODS:'Nhân viên · Hàng bán theo người bán',GOODS_SALES:'Hàng hóa · Bán hàng',SALES_DISCOUNTS:'Bán hàng · Giảm giá hóa đơn',SALES_EMPLOYEES:'Bán hàng · Nhân viên',GOODS_PROFIT:'Hàng hóa · Lợi nhuận',GOODS_STOCK_VALUE:'Hàng hóa · Giá trị kho',GOODS_STOCK_MOVEMENT:'Hàng hóa · Xuất nhập tồn',GOODS_STOCK_DETAIL:'Hàng hóa · Xuất nhập tồn chi tiết'};
 const amountLabel=(data:Page)=>data.projection?.amountLabel??(data.filters.report==='DAILY_CASH'?'Thu chi ngoài quỹ (VND)':data.filters.report==='ENGINE_SAMPLE'?'Giá trị mẫu':'Doanh thu (VND)');
@@ -35,18 +61,23 @@ function rangeError(from:string,to:string,fromTime:string,untilTime:string,badTi
     return {field:'time',message:'Lọc giờ chỉ hỗ trợ một ngày, nhập đủ giờ hợp lệ và giờ kết thúc phải sau giờ bắt đầu.'} as const;
 }
 
+/** Có số âm thì gốc 0 ở giữa; không có thì cột chạy hết bề ngang từ mép trái. */
+const bar=(percent:number,negative:boolean,signed:boolean)=>signed?{width:percent/2+'%',left:negative?'auto':'50%',right:negative?'50%':'auto'}:{width:percent+'%',left:0};
+
 function ReportChart({data,top=false}:{data:Page;top?:boolean}) {
   const [focus,setFocus]=useState<string>();
+  const missing=top?false:data.series.some(x=>x.amountVnd===null);
   const points=top?(data.top10??[]).map(x=>({day:x.id,label:x.unit?x.label+' ('+x.unit+')':x.label,amountVnd:x.amountVnd})):data.series.map(x=>({...x,label:dayLabel(x.day)}));
   const scale=points.reduce((largest,p)=>{
     const n=chartMicros(p.amountVnd),abs=n<0n?-n:n;return abs>largest?abs:largest;
   },1n);
+  const signed=points.some(p=>chartMicros(p.amountVnd)<0n);
   return <section aria-label={top?"Biểu đồ Top 10":"Biểu đồ theo ngày"}>
     {data.filters.report==='SALES_GROSS_PROFIT'&&<p>Doanh thu thuần (VND), không phải lợi nhuận gộp.</p>}
-    {top&&<p>{data.projection?.topLabel?'Top 10 · '+data.projection.topLabel+'; xếp giảm dần, N/A không xếp.':'Top 10 xếp theo số tiền giảm dần; N/A không xếp.'}</p>}
+    {top&&<><h3>{'Top 10 · '+(data.projection?.topLabel??amountLabel(data))}</h3><p className="work-hint">Xếp giảm dần; dòng N/A không xếp.</p></>}
     {points.length===0?<p>Không có dữ liệu để vẽ.</p>:<>
-      <p>Trục giữa là 0. Khoản âm nằm bên trái; N/A không có cột.</p>
-      <ol className="report-chart">
+      {(signed||missing)&&<p className="work-hint">{[signed&&'Trục giữa là 0, khoản âm nằm bên trái.',missing&&'N/A không có cột.'].filter(Boolean).join(' ')}</p>}
+      <ol className="report-chart" data-names={top||undefined} data-signed={signed||undefined}>
         {points.map(p=>{
           const n=chartMicros(p.amountVnd),width=Number((n<0n?-n:n)*100n/scale);
           return <li key={p.day}>
@@ -54,13 +85,13 @@ function ReportChart({data,top=false}:{data:Page;top?:boolean}) {
               onPointerEnter={()=>setFocus(p.day)} aria-label={p.label+': '+reportAmount(p.amountVnd)}>
               <span>{p.label}</span>
               <span className="report-chart-track" aria-hidden="true">
-                {p.amountVnd!==null&&n!==0n&&<i style={{width:Math.max(width,2)/2+'%',left:n<0n?'auto':'50%',right:n<0n?'50%':'auto'}} />}
+                {p.amountVnd!==null&&n!==0n&&<i style={bar(Math.max(width,2),n<0n,signed)} />}
               </span><span>{reportAmount(p.amountVnd)}</span>
             </button>
           </li>;
         })}
       </ol>
-      <p aria-live="polite">{focus?(points.find(p=>p.day===focus)?.label??'')+': '+reportAmount(points.find(p=>p.day===focus)?.amountVnd??null):'Chọn một dòng để xem số tiền.'}</p>
+      <p className="sr-only" aria-live="polite">{focus&&(points.find(p=>p.day===focus)?.label??'')+': '+reportAmount(points.find(p=>p.day===focus)?.amountVnd??null)}</p>
     </>}
   </section>;
 }
@@ -71,13 +102,31 @@ function QuantityChart({items}:{items:NonNullable<NonNullable<Page['projection']
   for(const x of items){const key=x.unitKey??x.unit;groups.set(key,[...(groups.get(key)??[]),x]);}
   return <section aria-label="Top 10 số lượng"><h3>Top 10 số lượng theo đơn vị</h3>{[...groups].map(([key,rows])=>{
     const max=rows.reduce((n,x)=>{const v=BigInt(x.quantity),abs=v<0n?-v:v;return abs>n?abs:n;},1n);
-    return <section key={key}><h4>{rows[0]?.unit}</h4><ol className="report-chart">{rows.map((x,i)=>{
-      const v=BigInt(x.quantity),id=key+':'+i,label=x.label+': '+x.quantity+' '+x.unit;
+    const signed=rows.some(x=>BigInt(x.quantity)<0n);
+    return <section key={key}><h4>{rows[0]?.unit}</h4><ol className="report-chart" data-names data-signed={signed||undefined}>{rows.map((x,i)=>{
+      const v=BigInt(x.quantity),id=key+':'+i,label=x.label+': '+plainNumber(x.quantity)+' '+x.unit;
       return <li key={id}><button type="button" className="report-chart-row" aria-label={label} onFocus={()=>setFocus(label)} onClick={()=>setFocus(label)} onPointerEnter={()=>setFocus(label)}>
-       <span>{x.label}</span><span className="report-chart-track" aria-hidden="true">{v!==0n&&<i style={{width:Math.max(Number((v<0n?-v:v)*100n/max),2)/2+'%',left:v<0n?'auto':'50%',right:v<0n?'50%':'auto'}}/>}</span><span>{x.quantity} {x.unit}</span>
+       <span>{x.label}</span><span className="report-chart-track" aria-hidden="true">{v!==0n&&<i style={bar(Math.max(Number((v<0n?-v:v)*100n/max),2),v<0n,signed)}/>}</span><span>{plainNumber(x.quantity)} {x.unit}</span>
        </button></li>;
     })}</ol></section>;
-  })}<p aria-live="polite">{focus||'Chọn một dòng để xem số lượng.'}</p></section>;
+  })}<p className="sr-only" aria-live="polite">{focus}</p></section>;
+}
+type Choices=readonly {id:string;label:string}[];
+type Options={customers:Choices;sellers:Choices;creators:Choices;categories:Choices;suppliers?:Choices};
+/** Bộ lọc của chính bản đang xem, để số liệu không đọc nhầm thành toàn cửa hàng. */
+function appliedFilters(f:Filters,options:Options|undefined){
+  const names=(list:readonly {id:string;label:string}[]|undefined,ids:readonly string[]|undefined)=>{
+    if(!ids?.length)return '';
+    const known=distinctLabels(list??[]);
+    return ids.map(id=>known.find(x=>x.id===id)?.label??'không rõ tên ('+id.slice(0,8)+')').join(', ');
+  };
+  return ([
+    ['Khách hàng',f.customerWalkIn?'Khách lẻ':names(options?.customers,f.customerId?[f.customerId]:undefined)],
+    ['Người bán',names(options?.sellers,f.sellerIds)],['Người lập',names(options?.creators,f.creatorIds)],
+    ['Phương thức bán',f.saleMethod&&saleMethods[f.saleMethod]],['Phương thức thanh toán',f.paymentMethod&&paymentMethods[f.paymentMethod]],
+    ['Nhà cung cấp',names(options?.suppliers,f.supplierIds)],['Trạng thái đặt',names(bookingStates,f.bookingStatuses)],
+    ['Nhóm hàng',names(options?.categories,f.categoryIds)],['Gộp theo',f.groupBy&&f.groupBy!=='SKU'?groupings[f.groupBy]:''],
+  ] as const).filter((x):x is readonly [typeof x[0],string]=>!!x[1]);
 }
 export function ReportViewer({accountId,daily=false,canExport=true,canPrint=true,canCash=false,admin=false,canMoney=false,canInvoices=false,canCustomers=false}:{accountId:string;daily?:boolean;canExport?:boolean;canPrint?:boolean;canCash?:boolean;admin?:boolean;canMoney?:boolean;canInvoices?:boolean;canCustomers?:boolean}) {
   const cache=useQueryClient();
@@ -151,19 +200,23 @@ export function ReportViewer({accountId,daily=false,canExport=true,canPrint=true
   // The URL updates a moment after a choice; a quick click must still build the newest one.
   const chosen=useRef(mode);
   useEffect(()=>{chosen.current=mode;},[mode]);
+  function compose(report:Filters['report'],start:string,end:string):Filters{
+    const scope=scopeOf(report);
+    return {report:daily?report:'ENGINE_SAMPLE',from:start,to:end,...(daily&&scope.sku&&sku.trim()?{sku:sku.trim()}:{}),
+      ...(scope.customer&&canCustomers&&customerId&&customerId!=='walk-in'?{customerId}:{}),...(scope.walkIn&&customerId==='walk-in'?{customerWalkIn:true as const}:{}),...(scope.seller&&sellerIds.length?{sellerIds}:{}),...(scope.people&&creatorIds.length?{creatorIds}:{}),
+      ...(scope.sales&&saleMethod?{saleMethod}:{}),...(scope.payment&&paymentMethod?{paymentMethod}:{}),...(report==='GOODS_SALES'||report==='GOODS_PROFIT'?{groupBy}:{}),...(scope.category&&categoryIds.length?{categoryIds}:{}),
+      ...(scope.supplier&&supplierIds.length?{supplierIds}:{}),
+      ...(scope.booking&&bookingStatuses.length?{bookingStatuses:bookingStatuses as NonNullable<Filters['bookingStatuses']>}:{}),
+      ...(scope.booking&&expectedFrom&&expectedTo?{expectedFrom,expectedTo}:{}),
+      ...(scope.old&&fromTime?{fromTime}:{}),...(scope.old&&untilTime?{untilTime}:{})};
+  }
   function build(next:{report?:Filters['report'];from?:string;to?:string}={}){
     const report=next.report??chosen.current,scope=scopeOf(report),start=next.from??from,end=next.to??to;
     const invalid=rangeError(start,end,scope.old?fromTime:'',scope.old?untilTime:'',scope.old&&(startTimeInput.current?.validity.badInput??false))??(scope.booking&&(expectedFrom||expectedTo)&&(!expectedFrom||!expectedTo||expectedFrom>expectedTo)?{field:'date',message:'Chọn đủ khoảng ngày giao dự kiến hợp lệ.'} as const:undefined);
     setValidationError(invalid);
     // The message sits in the filter panel, which may be closed.
     if(invalid){setOpen(true);return;}
-    run.mutate({report:daily?report:'ENGINE_SAMPLE',from:start,to:end,...(daily&&scope.sku&&sku.trim()?{sku:sku.trim()}:{}),
-      ...(scope.customer&&canCustomers&&customerId&&customerId!=='walk-in'?{customerId}:{}),...(scope.walkIn&&customerId==='walk-in'?{customerWalkIn:true as const}:{}),...(scope.seller&&sellerIds.length?{sellerIds}:{}),...(scope.people&&creatorIds.length?{creatorIds}:{}),
-      ...(scope.sales&&saleMethod?{saleMethod}:{}),...(scope.payment&&paymentMethod?{paymentMethod}:{}),...(report==='GOODS_SALES'||report==='GOODS_PROFIT'?{groupBy}:{}),...(scope.category&&categoryIds.length?{categoryIds}:{}),
-      ...(scope.supplier&&supplierIds.length?{supplierIds}:{}),
-      ...(scope.booking&&bookingStatuses.length?{bookingStatuses:bookingStatuses as NonNullable<Filters['bookingStatuses']>}:{}),
-      ...(scope.booking&&expectedFrom&&expectedTo?{expectedFrom,expectedTo}:{}),
-      ...(scope.old&&fromTime?{fromTime}:{}),...(scope.old&&untilTime?{untilTime}:{})});
+    run.mutate(compose(report,start,end));
   }
   function choose(report:Filters['report']){
     if(report===chosen.current)return;
@@ -197,6 +250,25 @@ export function ReportViewer({accountId,daily=false,canExport=true,canPrint=true
   // Grouped goods rows have no daily series; fall back to the table.
   const daySeries=data?scopeOf(data.filters.report).old&&!data.filters.report.startsWith('GOODS_'):false;
   const shown=view==='chart'&&!daySeries?'table':view;
+  const lastInput=run.variables,draft=compose(mode,from,to);
+  const stale=!!data&&!!lastInput&&JSON.stringify(draft)!==JSON.stringify(lastInput);
+  const activeFilters=[draft.sku,draft.customerId??draft.customerWalkIn,draft.sellerIds,draft.creatorIds,draft.saleMethod,draft.paymentMethod,
+    draft.categoryIds,draft.supplierIds,draft.bookingStatuses,draft.expectedFrom,draft.fromTime].filter(Boolean).length;
+  const applied=data?appliedFilters(data.filters,options.data):[];
+  const heads=data?rowHeads(data.filters):undefined;
+  const cutoff=heads?.at===null?data?.rows[0]?.at:undefined;
+  const warnings=data?.projection?.notes.filter(isWarning)??[],method=data?.projection?.notes.filter(note=>!isWarning(note))??[];
+  // Trên điện thoại các loại báo cáo nằm một hàng vuốt ngang; đưa loại đang xem vào tầm nhìn.
+  const kinds=useRef<HTMLDivElement>(null);
+  useEffect(()=>{
+    const center=()=>{
+      const row=kinds.current,active=row?.querySelector<HTMLElement>('[aria-pressed="true"]');
+      if(row&&active)row.scrollLeft=active.offsetLeft-row.offsetLeft-(row.clientWidth-active.offsetWidth)/2;
+    };
+    center();
+    // Font tải xong thì bề rộng nút đổi, phải canh lại.
+    void document.fonts.ready.then(center);
+  },[section.id]);
   const last=Math.max(1,Math.ceil((data?.matched??0)/(data?.pageSize??20)));
   function go(n:number){if(Number.isInteger(n)&&n>=1&&n<=last){setPage(n);setTargetPage('');}}
   async function fullscreen(){
@@ -207,14 +279,15 @@ export function ReportViewer({accountId,daily=false,canExport=true,canPrint=true
       else setScreenError('Trình duyệt này không hỗ trợ toàn màn hình.');
     }catch{setScreenError('Không thể mở toàn màn hình.');}
   }
-  const panel=useId();
+  const panel=useId(),exportPanel=useId();
+  const [exportOpen,setExportOpen]=useState(false);
   const [open,setOpen]=useState(()=>!daily||window.matchMedia('(width >= 75rem)').matches);
   return <div className="work-page">
     <header className="work-bar">
       <h1>{!daily?'Báo cáo thử · Report Viewer':section.title}</h1>
-      {daily&&sections.length>1&&<div className="report-views" role="group" aria-label="Loại báo cáo">{sections.map(s=><button key={s.id} type="button" className="button secondary"
+      {daily&&sections.length>1&&<div ref={kinds} className="report-views" role="group" aria-label="Loại báo cáo">{sections.map(s=><button key={s.id} type="button" className="button secondary"
         aria-pressed={s.id===section.id} disabled={run.isPending} onClick={()=>{if(s.id!==section.id)choose(s.reports[0]!.report);}}>{s.label}</button>)}</div>}
-      <WorkFilterButton open={open} count={0} controls={panel} onToggle={()=>setOpen(!open)} />
+      <WorkFilterButton open={open} count={daily?activeFilters:0} controls={panel} onToggle={()=>setOpen(!open)} />
       <p className="work-hint">{daily?'Đọc chứng từ đã ghi nhận. Giờ Việt Nam.':<><strong>Dữ liệu giả lập</strong>. Không phải Báo cáo cuối ngày hoặc số liệu của cửa hàng.</>}</p>
     </header>
     <div className="work-body">
@@ -244,13 +317,16 @@ export function ReportViewer({accountId,daily=false,canExport=true,canPrint=true
           {sales&&<label className="field">Phương thức bán<select value={saleMethod} onChange={e=>setSaleMethod(e.target.value as typeof saleMethod)}><option value="">Tất cả</option><option value="POS">Tại quầy</option><option value="DELIVERY">Giao hàng</option></select></label>}
           {payment&&<label className="field">Phương thức thanh toán<select value={paymentMethod} onChange={e=>setPaymentMethod(e.target.value as typeof paymentMethod)}><option value="">Tất cả</option><option value="CASH">Tiền mặt</option><option value="BANK">Ngân hàng</option></select></label>}
           {supplier&&<CheckList label="Nhà cung cấp" options={options.data?.suppliers??[]} value={supplierIds} onChange={setSupplierIds} max={50}/>}
-          {booking&&<><CheckList label="Trạng thái đặt" options={[{id:'DRAFT',label:'Phiếu tạm'},{id:'OPEN',label:'Đang mở'},{id:'COMPLETED',label:'Đã lập hóa đơn'}]} value={bookingStatuses} onChange={setBookingStatuses}/>
+          {booking&&<><CheckList label="Trạng thái đặt" options={bookingStates} value={bookingStatuses} onChange={setBookingStatuses}/>
           <label className="field">Dự kiến giao từ<input type="date" value={expectedFrom} onChange={e=>setExpectedFrom(e.target.value)}/></label>
           <label className="field">Dự kiến giao đến<input type="date" value={expectedTo} onChange={e=>setExpectedTo(e.target.value)}/></label></>}
           {daily&&category&&<CheckList label="Nhóm hàng (gồm nhóm con)" options={options.data?.categories??[]} value={categoryIds} onChange={setCategoryIds} max={50}/>}
           {daily&&(mode==='GOODS_SALES'||mode==='GOODS_PROFIT')&&<><label className="field">Gộp theo<select value={groupBy} onChange={e=>setGroupBy(e.target.value as typeof groupBy)}><option value="SKU">SKU / đơn vị bán</option><option value="PRODUCT">Hàng hóa</option><option value="GROUP">Nhóm hàng</option></select></label></>}
           <div className="work-filter-actions"><button className="button" disabled={run.isPending}>Lập / Làm mới báo cáo</button>
-            {daily&&<button type="button" className="button secondary" onClick={()=>{setCustomerId('');setSellerIds([]);setCreatorIds([]);setSaleMethod('');setPaymentMethod('');setCategoryIds([]);setGroupBy('SKU');setSku('');setSupplierIds([]);setBookingStatuses([]);setExpectedFrom('');setExpectedTo('');}}>Xóa bộ lọc</button>}</div>
+            {daily&&<button type="button" className="button secondary" onClick={()=>{setCustomerId('');setSellerIds([]);setCreatorIds([]);setSaleMethod('');setPaymentMethod('');setCategoryIds([]);setGroupBy('SKU');setSku('');setSupplierIds([]);setBookingStatuses([]);setExpectedFrom('');setExpectedTo('');setFromTime('');setUntilTime('');
+              // Ô giờ gõ dở có giá trị rỗng, đổi state không xóa được chữ đang hiện.
+              if(startTimeInput.current)startTimeInput.current.value='';
+              if(validationError?.field==='time')setValidationError(undefined);}}>Xóa bộ lọc</button>}</div>
         </form>
       </aside>
       <section ref={viewer} className="work-frame report-result" aria-label="Kết quả báo cáo" data-orientation={orientation}>
@@ -260,45 +336,53 @@ export function ReportViewer({accountId,daily=false,canExport=true,canPrint=true
         {validationError&&<p className="work-state">Sửa bộ lọc rồi lập lại báo cáo.</p>}
         {!daily&&!validationError&&!id&&!run.isPending&&!run.isError&&<p className="work-state">Chọn kỳ và lập báo cáo để bắt đầu.</p>}
         {data&&<>
+          {stale&&<div className="report-stale"><p role="status">Bộ lọc đã đổi. Số đang xem vẫn theo lần lập trước.</p>
+            <button type="button" className="button secondary" onClick={()=>build()}>Lập lại</button></div>}
           <div className="report-meta">
             <h2>{daily?(data.filters.report==='DAILY_GOODS'?'Hàng hóa':data.filters.report==='DAILY_CASH'?'Thu chi':data.filters.report==='DAILY_SALES'?'Bán hàng':reportNames[data.filters.report])+' · '+data.storeName:data.storeName+' · Kết quả mẫu'}</h2>
             <p>Kỳ {dayLabel(data.filters.from)} – {dayLabel(data.filters.to)}
               {data.filters.fromTime?' · '+data.filters.fromTime+' đến trước '+data.filters.untilTime:''}
               {data.filters.sku?' · SKU: '+data.filters.sku:''}{data.filters.expectedFrom?' · Dự kiến giao '+dayLabel(data.filters.expectedFrom)+' – '+dayLabel(data.filters.expectedTo??data.filters.expectedFrom):''}{' · Lập lúc '+stamp.format(new Date(data.asOf))}</p>
             <p>{data.count} dòng{data.projection?.money!==false&&<> · {daily?amountLabel(data):'Tổng cả kỳ'}: <strong>{reportAmount(data.totalVnd)}</strong></>}</p>
-            {data.projection?.notes.map(note=><p className="work-hint" key={note}>{note}</p>)}
-            {data.projection?.stats?.length? <details className="work-fold"><summary>Tổng hợp</summary><dl className="work-facts">{data.projection.stats.map(item=><div key={item.label}><dt>{item.label}</dt><dd>{display(item.label,item.value)}</dd></div>)}</dl></details>:null}
+            {cutoff&&<p>Tồn tính đến {stamp.format(new Date(cutoff))}</p>}
+            {applied.length>0&&<p className="report-applied">Đang lọc: {applied.map(([name,value],i)=><span key={name}>{i>0&&'; '}{name}: <b>{value}</b></span>)}</p>}
+            {warnings.map(note=><p className="report-warning" key={note}>{note}</p>)}
+            {data.projection?.stats?.length? <details className="work-fold" open><summary>Tổng hợp</summary><dl className="work-facts">{data.projection.stats.map(item=><div key={item.label}><dt>{item.label}</dt><dd>{display(item.label,item.value)}</dd></div>)}</dl></details>:null}
+            {method.length>0&&<details className="work-fold"><summary>Cách tính</summary><div>{method.map(note=><p className="work-hint" key={note}>{note}</p>)}</div></details>}
           </div>
-          <div className="report-tools">
-            <div className="report-views"><button type="button" className="button secondary" aria-pressed={shown==='table'} onClick={()=>setView('table')}>Bảng</button>
+          <div className="report-tools report-bar">
+            {(daySeries||data.projection?.money!==false)&&<div className="report-views"><button type="button" className="button secondary" aria-pressed={shown==='table'} onClick={()=>setView('table')}>Bảng</button>
             {daySeries&&data.projection?.money!==false&&<button type="button" className="button secondary" aria-pressed={shown==='chart'} onClick={()=>setView('chart')}>Biểu đồ</button>}
-            {data.projection?.money!==false&&<button type="button" className="button secondary" aria-pressed={shown==='top'} onClick={()=>setView('top')}>Top 10</button>}</div>
+            {data.projection?.money!==false&&<button type="button" className="button secondary" aria-pressed={shown==='top'} onClick={()=>setView('top')}>Top 10</button>}</div>}
+            {shown==='table'&&<form className="report-find" onSubmit={e=>{e.preventDefault();setPage(1);setFind(findInput.trim());}}>
+              <input type="search" aria-label="Tìm trong kết quả" placeholder="Tìm trong kết quả" value={findInput} onChange={e=>setFindInput(e.target.value)} maxLength={80} />
+              <button type="submit" className="button secondary">Tìm</button>
+            </form>}
+            <div className="report-actions">
+              {shown==='table'&&(canExport||canPrint)&&<button type="button" className="button secondary" aria-expanded={exportOpen} aria-controls={exportPanel} onClick={()=>setExportOpen(!exportOpen)}>{canExport?canPrint?'Xuất tệp, in':'Xuất tệp':'In'}</button>}
+              <div className="report-zoom"><button type="button" className="button secondary" onClick={()=>setZoom(v=>Math.max(80,v-10))} disabled={zoom<=80} aria-label="Thu nhỏ">−</button>
+              <span>{zoom}%</span>
+              <button type="button" className="button secondary" onClick={()=>setZoom(v=>Math.min(140,v+10))} disabled={zoom>=140} aria-label="Phóng to">+</button></div>
+              <button type="button" className="button secondary report-full" aria-label="Toàn màn hình" title="Toàn màn hình" onClick={()=>void fullscreen()}><ListToolbarIcon name="fullscreen" /></button>
+            </div>
+          </div>
+          {screenError&&<p role="alert">{screenError}</p>}
+          {shown==='table'&&(canExport||canPrint)&&<div className="report-tools report-export" id={exportPanel} hidden={!exportOpen}>
             <label>Hướng giấy<select value={orientation} onChange={e=>setOrientation(e.target.value==='landscape'?'landscape':'portrait')}>
               <option value="portrait">Dọc</option><option value="landscape">Ngang</option>
             </select></label>
-            <div className="report-zoom"><button type="button" className="button secondary" onClick={()=>setZoom(v=>Math.max(80,v-10))} disabled={zoom<=80} aria-label="Thu nhỏ">−</button>
-            <span>{zoom}%</span>
-            <button type="button" className="button secondary" onClick={()=>setZoom(v=>Math.min(140,v+10))} disabled={zoom>=140} aria-label="Phóng to">+</button></div>
-            <button type="button" className="button secondary" onClick={()=>void fullscreen()}><ListToolbarIcon name="fullscreen" /> Toàn màn hình</button>
-          </div>
-          {screenError&&<p role="alert">{screenError}</p>}
-          {shown==='table'&&<div className="report-bar">
-            {(canExport||canPrint)&&<ReportDownloads key={data.id+orientation} id={data.id} orientation={orientation} canExport={canExport} canPrint={canPrint} />}
-            <form className="report-tools report-find" onSubmit={e=>{e.preventDefault();setPage(1);setFind(findInput.trim());}}>
-              <label>Tìm trong kết quả<input value={findInput} onChange={e=>setFindInput(e.target.value)} maxLength={80} /></label>
-              <button type="submit" className="button secondary">Tìm</button>
-            </form>
+            <ReportDownloads key={data.id+orientation} id={data.id} orientation={orientation} canExport={canExport} canPrint={canPrint} />
           </div>}
           <div className="report-body" style={{fontSize:0.875*zoom/100+'rem'}}>
             {shown!=='table'?<><ReportChart key={data.id+shown} data={data} top={shown==='top'}/>{shown==='top'&&data.projection?.quantityTop?.length? (newMode?<QuantityChart items={data.projection.quantityTop}/>:<section aria-label="Top 10 số lượng"><h3>Top 10 số lượng theo đơn vị</h3><ul>{data.projection.quantityTop.map((x,i)=><li key={i}>{x.label}: {x.quantity} {x.unit}</li>)}</ul></section>):null}</>:<>
               {data.rows.length===0?<p className="work-state" role="status">{data.count?'Không có dòng khớp nội dung tìm.':'Không có dữ liệu trong kỳ.'}</p>:
                 <div className="report-table-scroll" tabIndex={0} role="region" aria-label="Bảng báo cáo"><table className="work-table" data-cards>
                   <caption className="sr-only">{daily&&data.filters.report.startsWith('DAILY_')?'Chứng từ cuối ngày':'Dòng báo cáo'}</caption>
-                  <thead><tr><th scope="col">Mã</th><th scope="col">Diễn giải</th><th scope="col">Thời điểm</th>{data.projection?.money!==false&&<th scope="col" className="numeric">{amountLabel(data)}</th>}{data.projection?.columns.map(col=><th key={col.label} scope="col" className={col.money||col.numeric?'numeric':undefined}>{col.label}</th>)}</tr></thead>
-                  <tbody>{data.rows.map(row=><tr key={row.id}><th scope="row" className="work-code">{sourceLink(row)?<Link className="report-link" to={sourceLink(row)!}>{row.code}</Link>:row.code}</th>
-                    <td className="work-text" data-label="Diễn giải">{row.label}</td><td className="work-code" data-label="Thời điểm">{stamp.format(new Date(row.at))}</td>{data.projection?.money!==false&&<td className="numeric" data-label={amountLabel(data)}>{reportAmount(row.amountVnd)}</td>}{data.projection?.columns.map((col,i)=><td key={col.label} className={col.money||col.numeric?'numeric':undefined} data-label={col.label}>{col.money?reportAmount(row.values?.[i]??null):display(col.label,row.values?.[i]??null)}</td>)}</tr>)}</tbody>
+                  <thead><tr><th scope="col">{heads!.code}</th><th scope="col">{heads!.label}</th>{heads!.at&&<th scope="col">{heads!.at}</th>}{data.projection?.money!==false&&<th scope="col" className="numeric">{amountLabel(data)}</th>}{data.projection?.columns.map(col=><th key={col.label} scope="col" className={col.money||col.numeric?'numeric':undefined}>{col.label}</th>)}</tr></thead>
+                  <tbody>{data.rows.map(row=><tr key={row.id}><th scope="row" className="work-code">{sourceLink(row)?<Link className="report-link" to={sourceLink(row)!}>{rowCode(row.code)}</Link>:rowCode(row.code)}</th>
+                    <td className="work-text" data-label={heads!.label}>{row.label}</td>{heads!.at&&<td className="work-code" data-label={heads!.at}>{stamp.format(new Date(row.at))}</td>}{data.projection?.money!==false&&<td className="numeric" data-label={amountLabel(data)}>{reportAmount(row.amountVnd)}</td>}{data.projection?.columns.map((col,i)=><td key={col.label} className={col.money||col.numeric?'numeric':(row.values?.[i]?.length??0)>18?'report-long':'report-short'} data-label={col.label}>{col.money?reportAmount(row.values?.[i]??null):col.numeric?display(col.label,row.values?.[i]??null):row.values?.[i]??'N/A'}</td>)}</tr>)}</tbody>
                 </table></div>}
-              <form className="report-tools report-pages" onSubmit={e=>{e.preventDefault();go(Number(targetPage));}}>
+              {last>1&&<form className="report-tools report-pages" onSubmit={e=>{e.preventDefault();go(Number(targetPage));}}>
                 <button type="button" className="button secondary" disabled={page===1} onClick={()=>go(1)}>Đầu</button>
                 <button type="button" className="button secondary" disabled={page===1} onClick={()=>go(page-1)}>Trước</button>
                 <label>Trang<input value={targetPage} onChange={e=>setTargetPage(e.target.value)} placeholder={String(page)}
@@ -306,7 +390,7 @@ export function ReportViewer({accountId,daily=false,canExport=true,canPrint=true
                 <button className="button secondary" type="submit">Đến trang</button><span>{page}/{last}</span>
                 <button type="button" className="button secondary" disabled={page===last} onClick={()=>go(page+1)}>Sau</button>
                 <button type="button" className="button secondary" disabled={page===last} onClick={()=>go(last)}>Cuối</button>
-              </form>
+              </form>}
             </>}
           </div>
         </>}

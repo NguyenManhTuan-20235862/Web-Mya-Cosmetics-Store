@@ -38,7 +38,7 @@ export async function readPartyDebtReport(db:Kysely<Schema>,actor:ReportActor,in
   const sum=(field:'opening'|'increase'|'decrease'|'closing')=>knownText(rows.reduce<bigint|null>((n,r)=>addKnown(n,r.verified?BigInt(r[field]):null),0n))??'N/A';
   return {money:true,amountLabel:'Nợ cuối kỳ (VND)',columns:[moneyColumn('Nợ đầu kỳ (VND)'),moneyColumn('Tăng (VND)'),moneyColumn('Giảm (VND)')],
    stats:[{label:'Nợ đầu kỳ (VND)',value:sum('opening')},{label:'Tăng (VND)',value:sum('increase')},{label:'Giảm (VND)',value:sum('decrease')},{label:'Nợ cuối kỳ (VND)',value:sum('closing')}],
-   notes:['Nợ cuối = nợ đầu + tăng − giảm; tăng, giảm lấy bút toán signed cùng nguồn hồ sơ, không cộng lại phiếu thu/chi.', 'Nợ cuối là tại cuối kỳ hoặc lúc lập nếu kỳ chưa kết thúc; N/A khi nguồn không xác minh được. Không suy đoán số dư đầu chuyển đổi.'],
+   notes:['Nợ cuối = nợ đầu + tăng − giảm. Phần tăng, giảm lấy từ cùng sổ công nợ với trang hồ sơ, không cộng lại phiếu thu/chi.', 'Nợ cuối tính đến hết kỳ, hoặc đến lúc lập nếu kỳ chưa kết thúc. N/A là chưa xác minh được nguồn. Không tự suy ra số dư đầu khi chuyển dữ liệu cũ sang.'],
    rows:rows.map(r=>({id:r.id,code:r.code??'',label:r.label,at:r.at.toISOString(),amountVnd:r.verified?r.closing:null,...(r.code?{source:{kind:supplier?'supplier' as const:'customer' as const,id:r.id}}:{}),values:r.verified?[r.opening,r.increase,r.decrease]:[null,null,null]}))};
  });
 }
@@ -92,7 +92,7 @@ export async function readSupplierReport(db:Kysely<Schema>,actor:ReportActor,inp
   const total=(k:'gross'|'returned')=>knownText(rows.reduce<bigint|null>((n,r)=>addKnown(n,known(r[k])),0n))??'N/A';
   return {money:true,amountLabel:'Nhập thuần (VND)',columns:[moneyColumn('Giá trị nhập (VND)'),moneyColumn('Giá trị trả (VND)')],
    stats:[{label:'Số nhà cung cấp',value:String(rows.length)},{label:'Giá trị nhập (VND)',value:total('gross')},{label:'Giá trị trả (VND)',value:total('returned')}],
-   notes:['Chỉ phiếu nhập và phiếu trả đã hoàn thành trong kỳ (giờ Việt Nam). Thanh toán nhà cung cấp không làm thay đổi giá trị nhập. N/A khi thiếu snapshot chứng từ.'],
+   notes:['Chỉ phiếu nhập và phiếu trả đã hoàn thành trong kỳ (giờ Việt Nam). Thanh toán nhà cung cấp không làm thay đổi giá trị nhập. N/A khi chứng từ thiếu dữ liệu đã lưu.'],
    rows:rows.map(r=>({id:r.id??reportRowId('unknown-supplier'),code:r.code??'',label:r.label,at:r.at.toISOString(),amountVnd:r.gross===null||r.returned===null?null:String(BigInt(r.gross)-BigInt(r.returned)),...(r.id&&r.code?{source:{kind:'supplier' as const,id:r.id}}:{}),values:[r.gross,r.returned]}))};
  });
 }

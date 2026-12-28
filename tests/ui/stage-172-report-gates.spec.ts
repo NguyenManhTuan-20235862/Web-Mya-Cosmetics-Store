@@ -99,6 +99,7 @@ test('172.3 AC-RGOODS-021: product drilldown stays pending, viewer controls work
   const code=result.getByRole('rowheader',{name:sku});
   await expect(code).toBeVisible();
   await expect(code.getByRole('link')).toHaveCount(0);
+  await result.getByRole('button',{name:'Xuất tệp, in'}).click();
   await expect(result.getByLabel('Hướng giấy')).toHaveValue('portrait');
   await result.getByLabel('Hướng giấy').selectOption('landscape');
   await expect(result).toHaveAttribute('data-orientation','landscape');
@@ -106,9 +107,8 @@ test('172.3 AC-RGOODS-021: product drilldown stays pending, viewer controls work
   await expect(result.getByText('110%',{exact:true})).toBeVisible();
   await result.getByRole('button',{name:'Thu nhỏ'}).click();
   await expect(result.getByText('100%',{exact:true})).toBeVisible();
-  await expect(result.getByRole('button',{name:'Trước',exact:true})).toBeDisabled();
-  await expect(result.getByRole('button',{name:'Sau',exact:true})).toBeDisabled();
-  await expect(result.getByText('1/1',{exact:true})).toBeVisible();
+  // Chỉ có một trang thì không cần thanh phân trang.
+  await expect(result.getByRole('button',{name:/^(Đầu|Trước|Sau|Cuối|Đến trang)$/})).toHaveCount(0);
 
   await reports(page,'STAFF');
   const catalogCalls:string[]=[];

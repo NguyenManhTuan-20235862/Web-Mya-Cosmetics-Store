@@ -21,7 +21,7 @@ test('175: real Admin six new report modes, sale discount, seller alias, goods p
  const built=async(action:()=>Promise<unknown>)=>{
   const [r]=await Promise.all([page.waitForResponse(r=>r.url().endsWith('/api/v1/reports/snapshots')&&r.request().method()==='POST'),action()]);
   expect(r.status(),await r.text()).toBe(201);const data=await r.json();
-  await expect(result.locator('.report-meta')).toBeVisible();await expect(result.getByRole('button',{name:'Bảng',exact:true})).toHaveAttribute('aria-pressed','true');return data;
+  await expect(result.locator('.report-meta')).toBeVisible();await expect(result.getByRole('region',{name:'Bảng báo cáo'})).toBeVisible();return data;
  };
  await built(()=>page.goto('/reports?report=SALES_DISCOUNTS'));
  await filters.getByText('Người bán',{exact:true}).click();

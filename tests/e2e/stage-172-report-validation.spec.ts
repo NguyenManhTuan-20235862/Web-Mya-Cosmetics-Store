@@ -21,6 +21,7 @@ test('172.2 AC-REPORT-009: renamed store appears literally in live report, Excel
     await expect(meta.locator('h2 *')).toHaveCount(0);
     await expect(meta).toContainText('Lập lúc');
     await expect(meta).toContainText('Kỳ');
+    await page.getByRole('button',{name:'Xuất tệp, in'}).click();
     for(const [button,format] of [['Xuất Excel','xlsx'],['Xuất CSV','csv'],['Chuẩn bị bản in','print']] as const){
       const [response]=await Promise.all([
         page.waitForResponse(r=>r.url().endsWith('/export')&&r.request().method()==='POST'&&r.request().postDataJSON().format===format),
