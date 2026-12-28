@@ -28,3 +28,10 @@ Nhánh: feature/stage-174-exchange-quick-return, base 51a3189 (PR 105 đã merge
 ## Phần chờ việc 175 và nghiệm thu
 
 Báo cáo hiện có đã đọc sự kiện trả/đổi/Trả nhanh, không tính phần bù như tiền mặt. Báo cáo mới chặng 173 và các mode 175 cần đối chiếu lại trên main đã hợp nhất, đặc biệt nhóm khách lẻ/nhân viên chưa ghi nhận và giá vốn hàng hỏng. Không tự đóng toàn bộ mã Schedule hoặc user acceptance. Đo hiệu năng tháng dữ liệu lớn thuộc 175.6. Không có deploy, máy in/thật hay UAT khách.
+
+## Sửa sau review — 28/12/2026
+
+- Đã gộp `main` có chặng 173. Trả nhanh vào nhóm Khách lẻ và người bán "Chưa xác định"; phần bù đổi hàng không tính là tiền thu. Có test đối chiếu 11 báo cáo doanh thu.
+- Staff đổi sang hàng dưới giá vốn được như khi bán tại quầy. Bỏ câu chặn vì chưa có quyết định và làm lộ giá vốn.
+- Danh sách và file xuất Trả hàng tắt JIT: 20.000 phiếu trả mẫu từ khoảng 6–11 giây còn khoảng 0,4 giây trên máy.
+- File xuất ghi nguồn "Trả nhanh" như trên màn hình.
