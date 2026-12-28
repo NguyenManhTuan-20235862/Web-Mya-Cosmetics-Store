@@ -1,3 +1,4 @@
+import {requireExportReauth} from '../../modules/identity/export-security.js';
 import { administrativeAreasQuery, listAdministrativeAreas } from '../../modules/administrative-areas/catalog.js';
 import { hasFinanceFilters, supplierMoneyFilterKeys } from '../../modules/parties/supplier-directory-filter.js';
 import {supplierVoidInput,voidSupplierOperation} from '../../modules/cashbook/supplier-debt-reversal.js';
@@ -131,6 +132,7 @@ export class SuppliersController {
     const input = parse(supplierExportInput, body);
     if(input.filters && hasFinanceFilters(input.filters) && !this.localBookingPos)
       throw new Problem(403,'FORBIDDEN','Không có quyền lọc số tiền nhà cung cấp');
+    await requireExportReauth(this.db,this.auth,req);
     const file = await exportSuppliers(this.db, actor.id, input, this.localBookingPos);
     return reply.type(file.type).header('content-disposition', 'attachment; filename="' + file.name + '"').send(file.body);
   }

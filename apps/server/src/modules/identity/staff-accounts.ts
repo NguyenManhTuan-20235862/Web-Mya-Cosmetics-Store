@@ -5,6 +5,7 @@ import type { Schema } from '../../platform/db.js';
 import { Problem } from '../../platform/problem.js';
 import { requireAdmin, type Access } from './permissions.js';
 import type { StaffProvider } from './staff-provider.js';
+import {lockMfaProvisionPolicy,provisionStaffMfa} from './staff-security.js';
 import { readUserAccount } from './user-directory.js';
 import { addEmployeeRecord,employeeAudit } from './employee-profile.js';
 
@@ -47,6 +48,7 @@ export async function createStaff(db: DB, actor: Actor, provider: StaffProvider,
   let createdSafely=false;
   try {
     return await db.transaction().execute(async trx => {
+      const mfaPolicy=await lockMfaProvisionPolicy(trx);
       await sql`select pg_advisory_xact_lock(hashtextextended(${input.username}, 61))`.execute(trx);
       if (await trx.selectFrom('users').select('id').where(sql<boolean>`lower(username collate "C") = ${input.username}`).executeTakeFirst()) throw duplicate();
       const owner=await trx.selectFrom('users').select('display_name').where('id','=',actor.id).executeTakeFirstOrThrow();
@@ -59,6 +61,7 @@ export async function createStaff(db: DB, actor: Actor, provider: StaffProvider,
       created=await provider.create(input.username,input.password);
       if(await trx.selectFrom('users').select('id').where('issuer','=',provider.issuer).where('subject','=',created).executeTakeFirst()) throw duplicate();
       createdSafely=true;
+      await provisionStaffMfa(provider,created,mfaPolicy.required);
       const user=await trx.insertInto('users').values({username:input.username,display_name:employee.display_name,
         role:'STAFF',issuer:provider.issuer,subject:created}).returning('id').executeTakeFirstOrThrow();
       await trx.updateTable('employees').set({user_id:user.id,phone:input.phone??employee.phone,email:input.email??employee.email,
@@ -81,7 +84,7 @@ export async function createStaff(db: DB, actor: Actor, provider: StaffProvider,
 
 async function lockStaff(trx: Tx, id: string) {
   const employee = await trx.selectFrom('employees').select(['id','active','version']).where('user_id', '=', id).forUpdate().executeTakeFirst();
-  const user = await trx.selectFrom('users').select(['role','subject','issuer','active','password_reset_pending','disable_sync_pending','password_reset_restore','password_reset_ticket'])
+  const user = await trx.selectFrom('users').select(['role','subject','issuer','active','password_reset_pending','disable_sync_pending','password_reset_restore','password_reset_ticket','security_sync_pending'])
     .where('id', '=', id).forUpdate().executeTakeFirst();
   if (!user || user.issuer === 'urn:mya:origin-service') throw new Problem(404, 'USER_ACCOUNT_NOT_FOUND', 'Không tìm thấy tài khoản.');
   if (user.role !== 'STAFF') throw new Problem(403, 'OWNER_PROTECTED', 'Không được thay đổi tài khoản chủ shop.');
@@ -114,6 +117,7 @@ async function changeAccess(db: DB, actor: Actor, provider: StaffProvider, id: s
   input: z.infer<typeof staffActiveInput>) {
   requireAdmin(actor);
   const result = await db.transaction().execute(async trx => {
+    const mfaPolicy=input.active?await lockMfaProvisionPolicy(trx):null;
     const { user, employee } = await lockStaff(trx, id);
     const subject=providerSubject(user.issuer,user.subject,provider);
     // A delayed retry must never disable an account that has since been reopened.
@@ -121,11 +125,12 @@ async function changeAccess(db: DB, actor: Actor, provider: StaffProvider, id: s
       throw new Problem(409,'STAFF_SYNC_NOT_PENDING','Tài khoản không còn chờ đồng bộ khóa. Hãy kiểm tra lại trạng thái.');
     }
     if(input.active&&!employee?.active) throw new Problem(409,'EMPLOYEE_INACTIVE','Cần hồ sơ nhân viên đang hoạt động.');
-    if (input.active&&(user.password_reset_pending||user.disable_sync_pending)) throw new Problem(409,'STAFF_SYNC_PENDING','Hoàn tất đồng bộ khóa hoặc đặt lại mật khẩu trước khi mở đăng nhập.');
+    if (input.active&&(user.password_reset_pending||user.disable_sync_pending||user.security_sync_pending)) throw new Problem(409,'STAFF_SYNC_PENDING','Hoàn tất đồng bộ khóa hoặc đặt lại mật khẩu trước khi mở đăng nhập.');
     if (input.active&&user.active) return readUserAccount(trx,actor,id);
     await trx.deleteFrom('sessions').where('user_id','=',id).execute();
     if(!input.active) await trx.updateTable('users').set({active:false,disable_sync_pending:true,password_reset_restore:false}).where('id','=',id).execute();
     try {
+      if(mfaPolicy)await provisionStaffMfa(provider,subject,mfaPolicy.required,mfaPolicy.configured);
       await provider.setEnabled(subject,input.active);
     } catch {
       if(input.active) {

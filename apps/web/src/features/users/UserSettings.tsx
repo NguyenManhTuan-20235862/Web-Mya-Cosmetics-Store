@@ -6,6 +6,7 @@ import { api, type components } from '@mya/api-client';
 import { WorkColumns } from '../../app/WorkColumns.js';
 import { StaffAction } from './StaffAction.js';
 import { StaffPermissions } from './StaffPermissions.js';
+import {StaffSecurityActions} from './StaffSecurity.js';
 import { ListPagination } from '../../app/ListPagination.js';
 import { SettingsSidebar } from '../attributes/SettingsSidebar.js';
 import '../attributes/goods-settings.css';
@@ -78,6 +79,7 @@ function AccountDetail({ id, viewerId, close }: { id: string; viewerId: string; 
             {account?.role === 'STAFF' && !account.employee && <p className="user-hint">Tài khoản cũ chưa có hồ sơ nhân viên liên kết.</p>}
             {account?.role === 'STAFF' && !account.isSelf && <div className="actions">
               <StaffPermissions account={account} viewerId={viewerId} />
+              <StaffSecurityActions id={account.id}/>
               {account.employee && <StaffAction mode="edit" account={account} viewerId={viewerId} />}
               {account.active && account.employee?.active && <StaffAction mode="reset" account={account} viewerId={viewerId} />}
               {(account.active || account.employee?.active) && <StaffAction mode="status" account={account} viewerId={viewerId} />}

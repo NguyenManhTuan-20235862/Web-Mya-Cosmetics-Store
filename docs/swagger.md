@@ -227,3 +227,17 @@ The eight /api/v1/integration/origin paths have x-implementation-status: impleme
 ### Nhập hồ sơ khách hàng / nhà cung cấp (177.1–177.2)
 
 - ADMIN: `GET /api/v1/{customers|suppliers}/import-template`; `POST /api/v1/{customers|suppliers}/import/preview`, `POST /api/v1/{customers|suppliers}/import/commit` (kiểm Origin, module goods đối với NCC). Tối đa 1.000 dòng, số dòng XLSX vật lý, cột văn bản giữ số 0 đầu. Preview không ghi, commit xác nhận fingerprint và requestId; revalidate toàn bộ; lỗi dòng/cột thì không tạo hồ sơ nào. Chỉ thêm mới; mã trống cấp tự động, mã/SĐT trùng chặn, cột công nợ NCC đã nhận diện bị bỏ qua. Không ghi tiền, tồn hay nợ.
+
+## Chặng 178 – xác thực lại và khóa sổ
+
+| API | Quyền | Ghi chú |
+|---|---|---|
+| POST /api/v1/reauth, /api/v1/reauth/status | Đã đăng nhập; Origin hợp lệ | Keycloak OIDC, không nhận mật khẩu; proof một lần đúng phiên/phạm vi. |
+| GET/PATCH /api/v1/settings/period-lock | Admin; PATCH Origin | CAS; tắt/lùi cần x-mya-reauth, lý do; mã 428 nếu cần xác thực. |
+
+| GET/PATCH /api/v1/settings/export-security | Admin; PATCH Origin | CAS, bật cần client native/export events; bật hoặc tắt đều cần grant security:export; mặc định tắt. |
+| GET/PUT /api/v1/security/staff-mfa | Admin; PUT Origin + grant security:mfa | Chính sách Staff, trạng thái syncPending; không nhận OTP/mật khẩu từ Store. |
+| GET /api/v1/users/{id}/security | Admin | Chỉ trạng thái OTP/recovery, không trả mã. |
+| POST /api/v1/users/{id}/reset-mfa, /logout-everywhere | Admin + Origin + grant riêng theo ID | Thu hồi phiên Store/Keycloak; lỗi đồng bộ fail closed. |
+
+Khi bật xác thực xuất, 16 thao tác trong `docs/progress/stage-178-export-security.md` yêu cầu grant một lần; 428 REAUTH_REQUIRED, 429 EXPORT_REAUTH_LOCKED. In và mẫu trắng không bị ảnh hưởng. Không thêm quyền mới.

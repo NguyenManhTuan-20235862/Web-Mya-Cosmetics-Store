@@ -1,5 +1,5 @@
 const features:Record<string,string>={
-  sales:'Bán hàng',pos_invoice:'Hóa đơn tại quầy',delivery_invoice:'Hóa đơn giao',pos_return:'Trả hàng tại quầy',delivery_return:'Trả hàng giao',shipment:'Vận đơn',
+  security:'Bảo mật',settings:'Thiết lập',sales:'Bán hàng',pos_invoice:'Hóa đơn tại quầy',delivery_invoice:'Hóa đơn giao',pos_return:'Trả hàng tại quầy',delivery_return:'Trả hàng giao',shipment:'Vận đơn',
   auth:'Xác thực',booking:'Phiếu đặt',brand:'Thương hiệu',cashbook:'Sổ quỹ',category:'Nhóm hàng',customer:'Khách hàng',delivery:'Giao hàng',
   document:'Bản in',employee:'Nhân viên',invoice:'Hóa đơn',location:'Vị trí',origin:'Tích hợp website',pos:'Bán tại quầy',price_list:'Bảng giá',product:'Hàng hóa',
   product_attribute:'Thuộc tính',purchase_return:'Trả hàng nhập',receipt:'Nhập hàng',report:'Báo cáo',sales_return:'Trả hàng bán',
@@ -8,6 +8,10 @@ const features:Record<string,string>={
 const actions:Record<string,string>={
   'booking.export':'Xuất danh sách phiếu đặt','delivery.overview_export':'Xuất tổng quan giao hàng','sales.invoice_export':'Xuất danh sách hóa đơn','sales.return_export':'Xuất danh sách trả hàng',
   'pos_invoice.metadata_updated':'Sửa thông tin hóa đơn tại quầy','delivery_invoice.metadata_updated':'Sửa thông tin hóa đơn giao','pos_return.metadata_updated':'Sửa ghi chú trả hàng tại quầy','delivery_return.metadata_updated':'Sửa ghi chú trả hàng giao','shipment.metadata_updated':'Sửa thông tin vận đơn','cashbook.metadata_updated':'Sửa ghi chú phiếu thu chi',
+  'security.period_lock_changed':'Thay đổi khóa sổ',
+  'settings.export_security':'Thay đổi xác thực xuất file','security.export_locked':'Tạm khóa xuất file',
+  'security.staff_mfa_policy_started':'Đổi yêu cầu hai lớp của nhân viên','security.staff_mfa_policy_sync_failed':'Lưu yêu cầu hai lớp thất bại','security.staff_mfa_policy_synced':'Lưu yêu cầu hai lớp thành công',
+  'security.staff_operation_started':'Yêu cầu đặt lại hai lớp hoặc đăng xuất','security.staff_operation_sync_failed':'Đặt lại hoặc đăng xuất chưa thành công','security.staff_operation_synced':'Đặt lại hoặc đăng xuất thành công',
   'auth.login_succeeded':'Đăng nhập','auth.login_failed':'Đăng nhập thất bại','auth.logout':'Đăng xuất',
   'booking.draft':'Lưu phiếu đặt nháp','booking.edit':'Sửa phiếu đặt','booking.open':'Mở phiếu đặt','booking.cancel':'Hủy phiếu đặt',
   'booking.seller_changed':'Đổi người bán trên phiếu đặt','booking.deposit.cancel':'Hủy phiếu đặt có cọc','booking.local_pos_completed':'Chuyển phiếu đặt thành hóa đơn tại quầy',

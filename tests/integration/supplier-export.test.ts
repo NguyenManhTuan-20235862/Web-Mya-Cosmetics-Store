@@ -1,4 +1,5 @@
 import { up as addAuditClientIp } from '../../apps/server/migrations/120-audit-client-ip.js';
+import {installCurrentHttpSecurity} from '../fixtures/legacy-http-security.js';
 import { createHash, randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { createApp } from '../../apps/server/src/bootstrap/app.js';
@@ -62,6 +63,7 @@ beforeAll(async () => {
   storage = new Storage(env);
   // This intentionally partial schema still serves the current HTTP app, whose audit INSERT now captures client IP.
   await db.transaction().execute(trx => addAuditClientIp(trx as unknown as Parameters<typeof addAuditClientIp>[0]));
+  await db.transaction().execute(trx => installCurrentHttpSecurity(trx as unknown as Parameters<typeof installCurrentHttpSecurity>[0]));
   app = await createApp(env, db, storage);
   await app.init();
 });

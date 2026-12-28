@@ -35,6 +35,7 @@ const groups: { name: string; pages: Page[] }[] = [
   { name: 'Hệ thống', pages: [
     { name: 'Quản lý người dùng', href: usersSettingsPath },
     { name: 'Lịch sử thao tác', href: '/settings/audit' },
+    {name:'Khóa sổ và bảo mật',href:'/settings/security'},
   ] },
 ];
 

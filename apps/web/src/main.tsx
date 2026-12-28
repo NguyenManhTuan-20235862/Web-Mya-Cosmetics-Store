@@ -6,6 +6,7 @@ import { api } from '@mya/api-client';
 import { App } from './app/App.js';
 import { RouteError } from './app/RouteError.js';
 import './styles.css';
+import {installExportReauth} from './features/security/export-reauth.js';
 
 api.use({
   onResponse({ response, request }) {
@@ -14,6 +15,8 @@ api.use({
     }
   },
 });
+
+installExportReauth();
 
 const queries = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 const router = createBrowserRouter([{ path: '*', element: <App />, errorElement: <RouteError /> }]);

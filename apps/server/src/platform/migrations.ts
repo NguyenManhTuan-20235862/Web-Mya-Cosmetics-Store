@@ -1,3 +1,7 @@
+import {up as periodLock,down as rollbackPeriodLock} from '../../migrations/135-period-lock.js';
+import {up as exportSecurity,down as rollbackExportSecurity} from '../../migrations/136-export-security.js';
+import {up as reauth,down as rollbackReauth} from '../../migrations/134-reauth.js';
+import {up as staffMfa,down as rollbackStaffMfa} from '../../migrations/137-staff-mfa-policy.js';
 import {up as cashOtherParties,down as rollbackCashOtherParties} from '../../migrations/132-cashbook-other-parties.js';
 import {up as cashAccounting,down as rollbackCashAccounting} from '../../migrations/133-cashbook-accounting.js';
 import {up as partyImport,down as rollbackPartyImport} from '../../migrations/130-party-import-operations.js';
@@ -248,6 +252,10 @@ export const migrations = {
   '131_customer_photo':{up:customerPhoto,down:rollbackCustomerPhoto},
   '132_cashbook_other_parties':{up:cashOtherParties,down:rollbackCashOtherParties},
   '133_cashbook_accounting':{up:cashAccounting,down:rollbackCashAccounting},
+  '134_reauth':{up:reauth,down:rollbackReauth},
+  '135_period_lock':{up:periodLock,down:rollbackPeriodLock},
+  '136_export_security':{up:exportSecurity,down:rollbackExportSecurity},
+  '137_staff_mfa_policy':{up:staffMfa,down:rollbackStaffMfa},
 };
 
 export async function migrate(db: Kysely<Schema>, migrationTableSchema?: string, target?: keyof typeof migrations) {

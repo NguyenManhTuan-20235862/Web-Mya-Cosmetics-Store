@@ -7,9 +7,9 @@ const settings=[
  ['/settings/currency','Quản lý tiền tệ'],['/settings/orders','Thiết lập Đơn hàng'],['/settings/delivery','Thiết lập Giao hàng'],
  ['/settings/customers','Thiết lập Khách hàng'],['/settings/purchase','Thiết lập Mua hàng'],['/settings/cashbook','Thiết lập Sổ quỹ'],
 ] as const;
-const settingsNew=[['/settings/audit','Lịch sử thao tác'],['/settings/print','Mẫu in']] as const;
+const settingsNew=[['/settings/audit','Lịch sử thao tác'],['/settings/print','Mẫu in'],['/settings/security','Khóa sổ và bảo mật']] as const;
 const settingsSubpages=[['/settings/goods/units','Đơn vị tính'],['/settings/goods/attributes','Thuộc tính'],['/settings/goods/categories','Nhóm hàng'],['/settings/goods/brands','Thương hiệu'],['/settings/goods/locations','Vị trí'],['/settings/goods/price-lists','Thiết lập giá']] as const;
-const deferred=['/settings/security','/settings/locking','/settings/lock','/settings/bao-mat','/settings/khoa-so'];
+const deferred=['/settings/locking','/settings/lock','/settings/bao-mat','/settings/khoa-so'];
 const business=[['/','Tổng quan'],['/products','Hàng hóa'],['/purchase/suppliers','Nhà cung cấp'],['/warehouse/receipts','Nhập hàng'],['/warehouse/receipts/new','Lập phiếu nhập'],['/warehouse/receipts/legacy','Nhập hàng'],['/warehouse/purchase-returns','Trả hàng nhập'],['/warehouse/purchase-returns/new','Lập phiếu trả hàng nhập'],['/inventory/stocktakes','Kiểm kho'],['/customers','Khách hàng'],['/employees','Nhân viên'],['/orders/bookings','Phiếu đặt'],['/orders/invoices','Hóa đơn'],['/orders/pos','Bán hàng POS'],['/orders/shipments','Vận đơn'],['/orders/delivery','Quản lý giao hàng'],['/orders/sales-returns','Trả hàng bán'],['/orders/delivery/cod','Xác nhận COD thực nhận'],['/cashbook','Sổ quỹ'],['/reports','Báo cáo cuối ngày']] as const;
 const details=[`/warehouse/receipts/${fixtureId}/edit`,`/warehouse/purchase-returns/${fixtureId}/edit`,`/orders/invoices/${fixtureId}/print/a4`];
 async function setup(page:Page,role:'ADMIN'|'STAFF'='ADMIN'){
@@ -56,13 +56,13 @@ test('155.3 Staff cannot open any of the eleven settings pages or subpages',asyn
  test.setTimeout(60_000);
  const {runtime,writes,requests}=await setup(page,'STAFF');
  for(const [path] of [...settings,...settingsSubpages,...settingsNew]){await page.goto(path);await expect(page).toHaveURL(/\/$/u);await expect(page.getByRole('heading',{name:'Tổng quan'})).toBeVisible();}
- expect(requests.filter(path=>/\/api\/v1\/(settings|catalog-settings|users|units|price-lists|cashbook\/accounts)/u.test(path))).toEqual([]);
+ expect(requests.filter(path=>/\/api\/v1\/(settings|security|catalog-settings|users|units|price-lists|cashbook\/accounts)/u.test(path))).toEqual([]);
  expect(writes).toEqual([]);expect(runtime).toEqual([]);
 });
-test('155.3 deferred security/locking have no pages, actions or settings API calls',async({page})=>{
+test('178: old deferred security aliases remain closed, only canonical Admin page exists',async({page})=>{
  const {runtime,writes,requests}=await setup(page);
  await page.goto('/settings');await expect(page).toHaveURL(/settings\/goods$/u);await expect(page.getByRole('heading',{name:'Thiết lập hàng hóa'})).toBeVisible();
- await expect(page.getByRole('link',{name:/^Bảo mật$|^Khóa sổ$/u})).toHaveCount(0);
+ await expect(page.getByRole('link',{name:'Khóa sổ và bảo mật'})).toBeVisible();
  for(const path of deferred){await page.goto(path);await expect(page).toHaveURL(/\/$/u);}
  expect(requests.filter(path=>/\/settings\/(security|lock|locking|bao-mat|khoa-so)/u.test(path))).toEqual([]);expect(writes).toEqual([]);expect(runtime).toEqual([]);
 });

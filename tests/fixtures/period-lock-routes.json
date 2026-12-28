@@ -1,0 +1,992 @@
+[
+  {
+    "controller": "audit.controller.ts",
+    "endpoint": "PATCH /api/v1/settings/audit/columns",
+    "kind": "personal",
+    "reason": "Personal UI preference; no document mutation."
+  },
+  {
+    "controller": "bookings.controller.ts",
+    "endpoint": "PATCH /api/v1/bookings/:id/seller",
+    "kind": "booking-exception",
+    "reason": "Booking is not a posted transaction (SCR-SETTINGS-LOCK-001 clause 39)."
+  },
+  {
+    "controller": "bookings.controller.ts",
+    "endpoint": "POST /api/v1/bookings/export",
+    "kind": "read-only",
+    "reason": "Read, preview, export or immutable report snapshot: no business document mutation."
+  },
+  {
+    "controller": "bookings.controller.ts",
+    "endpoint": "POST /api/v1/bookings/:id/confirm-local-pos",
+    "kind": "new-event",
+    "reason": "sales_pos_invoices.completed_at + stock/cash/debt, booking source exempt"
+  },
+  {
+    "controller": "bookings.controller.ts",
+    "endpoint": "POST /api/v1/bookings",
+    "kind": "booking-exception",
+    "reason": "Booking is not a posted transaction (SCR-SETTINGS-LOCK-001 clause 39)."
+  },
+  {
+    "controller": "bookings.controller.ts",
+    "endpoint": "PATCH /api/v1/bookings/:id",
+    "kind": "booking-exception",
+    "reason": "Booking is not a posted transaction (SCR-SETTINGS-LOCK-001 clause 39)."
+  },
+  {
+    "controller": "bookings.controller.ts",
+    "endpoint": "POST /api/v1/bookings/:id/open",
+    "kind": "booking-exception",
+    "reason": "Booking is not a posted transaction (SCR-SETTINGS-LOCK-001 clause 39)."
+  },
+  {
+    "controller": "bookings.controller.ts",
+    "endpoint": "PATCH /api/v1/bookings/:id/booked-date",
+    "kind": "booking-exception",
+    "reason": "Booking is not a posted transaction (SCR-SETTINGS-LOCK-001 clause 39)."
+  },
+  {
+    "controller": "bookings.controller.ts",
+    "endpoint": "POST /api/v1/bookings/merge",
+    "kind": "booking-exception",
+    "reason": "Booking is not a posted transaction (SCR-SETTINGS-LOCK-001 clause 39)."
+  },
+  {
+    "controller": "bookings.controller.ts",
+    "endpoint": "POST /api/v1/bookings/:id/finish",
+    "kind": "booking-exception",
+    "reason": "Booking is not a posted transaction (SCR-SETTINGS-LOCK-001 clause 39)."
+  },
+  {
+    "controller": "bookings.controller.ts",
+    "endpoint": "POST /api/v1/bookings/:id/cancel",
+    "kind": "booking-exception",
+    "reason": "Booking is not a posted transaction (SCR-SETTINGS-LOCK-001 clause 39)."
+  },
+  {
+    "controller": "cashbook.controller.ts",
+    "endpoint": "POST /api/v1/cashbook/accounts",
+    "kind": "master-data",
+    "reason": "Master data, identity, configuration or nontransactional import; no posted document mutation."
+  },
+  {
+    "controller": "cashbook.controller.ts",
+    "endpoint": "PATCH /api/v1/cashbook/accounts/:id",
+    "kind": "master-data",
+    "reason": "Master data, identity, configuration or nontransactional import; no posted document mutation."
+  },
+  {
+    "controller": "cashbook.controller.ts",
+    "endpoint": "POST /api/v1/cashbook/accounts/:id/remove",
+    "kind": "master-data",
+    "reason": "Master data, identity, configuration or nontransactional import; no posted document mutation."
+  },
+  {
+    "controller": "cashbook.controller.ts",
+    "endpoint": "POST /api/v1/cashbook/other-parties",
+    "kind": "master-data",
+    "reason": "Master data, identity, configuration or nontransactional import; no posted document mutation."
+  },
+  {
+    "controller": "cashbook.controller.ts",
+    "endpoint": "PATCH /api/v1/cashbook/other-parties/:id",
+    "kind": "master-data",
+    "reason": "Master data, identity, configuration or nontransactional import; no posted document mutation."
+  },
+  {
+    "controller": "cashbook.controller.ts",
+    "endpoint": "PATCH /api/v1/cashbook/vouchers/:id/accounting",
+    "kind": "existing",
+    "reason": "cashbook_voucher_accounting -> cashbook_cash_entries.posted_at"
+  },
+  {
+    "controller": "cashbook.controller.ts",
+    "endpoint": "POST /api/v1/cashbook/categories",
+    "kind": "master-data",
+    "reason": "Master data, identity, configuration or nontransactional import; no posted document mutation."
+  },
+  {
+    "controller": "cashbook.controller.ts",
+    "endpoint": "POST /api/v1/cashbook/categories/:id/disable",
+    "kind": "master-data",
+    "reason": "Master data, identity, configuration or nontransactional import; no posted document mutation."
+  },
+  {
+    "controller": "cashbook.controller.ts",
+    "endpoint": "POST /api/v1/cashbook/vouchers/export",
+    "kind": "read-only",
+    "reason": "Read, preview, export or immutable report snapshot: no business document mutation."
+  },
+  {
+    "controller": "cashbook.controller.ts",
+    "endpoint": "POST /api/v1/cashbook/vouchers",
+    "kind": "new-event",
+    "reason": "cashbook_cash_entries.posted_at + accounting"
+  },
+  {
+    "controller": "cashbook.controller.ts",
+    "endpoint": "POST /api/v1/cashbook/vouchers/:id/void",
+    "kind": "existing",
+    "reason": "cashbook_cash_entries.reverses_id -> original.posted_at; debt reversal source"
+  },
+  {
+    "controller": "cashbook.controller.ts",
+    "endpoint": "POST /api/v1/cashbook/transfers",
+    "kind": "new-event",
+    "reason": "cashbook_transfers.posted_at + cash entries"
+  },
+  {
+    "controller": "cashbook.controller.ts",
+    "endpoint": "POST /api/v1/cashbook/transfers/:id/void",
+    "kind": "existing",
+    "reason": "cashbook_cash_entries.reverses_id -> original.posted_at"
+  },
+  {
+    "controller": "cashbook.controller.ts",
+    "endpoint": "POST /api/v1/bookings/:id/deposits",
+    "kind": "new-event",
+    "reason": "cashbook_cash_entries.posted_at (today; booking source exempt)"
+  },
+  {
+    "controller": "cashbook.controller.ts",
+    "endpoint": "POST /api/v1/bookings/:id/deposits/:receiptId/refund",
+    "kind": "new-event",
+    "reason": "new cashbook_cash_entries.posted_at, not reversal"
+  },
+  {
+    "controller": "cashbook.controller.ts",
+    "endpoint": "POST /api/v1/bookings/:id/deposits/cancel-booking",
+    "kind": "new-event",
+    "reason": "booking exempt; any refund is new cashbook_cash_entries.posted_at"
+  },
+  {
+    "controller": "catalog.controller.ts",
+    "endpoint": "POST /api/v1/product-catalog/export",
+    "kind": "read-only",
+    "reason": "Read, preview, export or immutable report snapshot: no business document mutation."
+  },
+  {
+    "controller": "catalog.controller.ts",
+    "endpoint": "PUT /api/v1/product-list-columns",
+    "kind": "personal",
+    "reason": "Personal UI preference; no document mutation."
+  },
+  {
+    "controller": "catalog.controller.ts",
+    "endpoint": "POST /api/v1/products",
+    "kind": "master-data",
+    "reason": "Master data, identity, configuration or nontransactional import; no posted document mutation."
+  },
+  {
+    "controller": "catalog.controller.ts",
+    "endpoint": "PATCH /api/v1/products/:id",
+    "kind": "master-data",
+    "reason": "Master data, identity, configuration or nontransactional import; no posted document mutation."
+  },
+  {
+    "controller": "catalog.controller.ts",
+    "endpoint": "PATCH /api/v1/products/:id/shared-edit",
+    "kind": "master-data",
+    "reason": "Master data, identity, configuration or nontransactional import; no posted document mutation."
+  },
+  {
+    "controller": "catalog.controller.ts",
+    "endpoint": "POST /api/v1/product-business-status/bulk/preview",
+    "kind": "read-only",
+    "reason": "Read, preview, export or immutable report snapshot: no business document mutation."
+  },
+  {
+    "controller": "catalog.controller.ts",
+    "endpoint": "PATCH /api/v1/product-business-status/bulk",
+    "kind": "master-data",
+    "reason": "Master data, identity, configuration or nontransactional import; no posted document mutation."
+  },
+  {
+    "controller": "catalog.controller.ts",
+    "endpoint": "PATCH /api/v1/product-business-status/:scope/:id",
+    "kind": "master-data",
+    "reason": "Master data, identity, configuration or nontransactional import; no posted document mutation."
+  },
+  {
+    "controller": "catalog.controller.ts",
+    "endpoint": "DELETE /api/v1/products/:id",
+    "kind": "master-data",
+    "reason": "Master data, identity, configuration or nontransactional import; no posted document mutation."
+  },
+  {
+    "controller": "catalog.controller.ts",
+    "endpoint": "PUT /api/v1/products/:id/favorite",
+    "kind": "personal",
+    "reason": "Personal UI preference; no document mutation."
+  },
+  {
+    "controller": "catalog.controller.ts",
+    "endpoint": "PATCH /api/v1/products/:id/notes",
+    "kind": "master-data",
+    "reason": "Master data, identity, configuration or nontransactional import; no posted document mutation."
+  },
+  {
+    "controller": "catalog.controller.ts",
+    "endpoint": "POST /api/v1/product-groups",
+    "kind": "master-data",
+    "reason": "Master data, identity, configuration or nontransactional import; no posted document mutation."
+  },
+  {
+    "controller": "catalog.controller.ts",
+    "endpoint": "POST /api/v1/product-copies/:kind/:id",
+    "kind": "master-data",
+    "reason": "Master data, identity, configuration or nontransactional import; no posted document mutation."
+  },
+  {
+    "controller": "catalog.controller.ts",
+    "endpoint": "POST /api/v1/product-attributes",
+    "kind": "master-data",
+    "reason": "Master data, identity, configuration or nontransactional import; no posted document mutation."
+  },
+  {
+    "controller": "catalog.controller.ts",
+    "endpoint": "PATCH /api/v1/product-attributes/:id",
+    "kind": "master-data",
+    "reason": "Master data, identity, configuration or nontransactional import; no posted document mutation."
+  },
+  {
+    "controller": "catalog.controller.ts",
+    "endpoint": "DELETE /api/v1/product-attributes/:id",
+    "kind": "master-data",
+    "reason": "Master data, identity, configuration or nontransactional import; no posted document mutation."
+  },
+  {
+    "controller": "catalog.controller.ts",
+    "endpoint": "POST /api/v1/product-image-uploads",
+    "kind": "master-data",
+    "reason": "Master data, identity, configuration or nontransactional import; no posted document mutation."
+  },
+  {
+    "controller": "catalog.controller.ts",
+    "endpoint": "DELETE /api/v1/product-image-uploads/:id",
+    "kind": "master-data",
+    "reason": "Master data, identity, configuration or nontransactional import; no posted document mutation."
+  },
+  {
+    "controller": "catalog.controller.ts",
+    "endpoint": "POST /api/v1/catalog-settings/:kind",
+    "kind": "master-data",
+    "reason": "Master data, identity, configuration or nontransactional import; no posted document mutation."
+  },
+  {
+    "controller": "catalog.controller.ts",
+    "endpoint": "PATCH /api/v1/catalog-settings/:kind/:id",
+    "kind": "master-data",
+    "reason": "Master data, identity, configuration or nontransactional import; no posted document mutation."
+  },
+  {
+    "controller": "catalog.controller.ts",
+    "endpoint": "DELETE /api/v1/catalog-settings/:kind/:id",
+    "kind": "master-data",
+    "reason": "Master data, identity, configuration or nontransactional import; no posted document mutation."
+  },
+  {
+    "controller": "catalog.controller.ts",
+    "endpoint": "PUT /api/v1/catalog-settings/categories/order",
+    "kind": "master-data",
+    "reason": "Master data, identity, configuration or nontransactional import; no posted document mutation."
+  },
+  {
+    "controller": "catalog.controller.ts",
+    "endpoint": "POST /api/v1/units",
+    "kind": "master-data",
+    "reason": "Master data, identity, configuration or nontransactional import; no posted document mutation."
+  },
+  {
+    "controller": "catalog.controller.ts",
+    "endpoint": "PATCH /api/v1/units/:id",
+    "kind": "master-data",
+    "reason": "Master data, identity, configuration or nontransactional import; no posted document mutation."
+  },
+  {
+    "controller": "catalog.controller.ts",
+    "endpoint": "DELETE /api/v1/units/:id",
+    "kind": "master-data",
+    "reason": "Master data, identity, configuration or nontransactional import; no posted document mutation."
+  },
+  {
+    "controller": "catalog.controller.ts",
+    "endpoint": "PUT /api/v1/products/:id/base-unit",
+    "kind": "master-data",
+    "reason": "Master data, identity, configuration or nontransactional import; no posted document mutation."
+  },
+  {
+    "controller": "catalog.controller.ts",
+    "endpoint": "POST /api/v1/products/:id/related-skus",
+    "kind": "master-data",
+    "reason": "Master data, identity, configuration or nontransactional import; no posted document mutation."
+  },
+  {
+    "controller": "customer-extras.controller.ts",
+    "endpoint": "PUT /api/v1/customers/:id/photo",
+    "kind": "master-data",
+    "reason": "Master data, identity, configuration or nontransactional import; no posted document mutation."
+  },
+  {
+    "controller": "customer-extras.controller.ts",
+    "endpoint": "DELETE /api/v1/customers/:id/photo",
+    "kind": "master-data",
+    "reason": "Master data, identity, configuration or nontransactional import; no posted document mutation."
+  },
+  {
+    "controller": "customers.controller.ts",
+    "endpoint": "POST /api/v1/customers/search",
+    "kind": "read-only",
+    "reason": "Read, preview, export or immutable report snapshot: no business document mutation."
+  },
+  {
+    "controller": "customers.controller.ts",
+    "endpoint": "POST /api/v1/customers",
+    "kind": "master-data",
+    "reason": "Master data, identity, configuration or nontransactional import; no posted document mutation."
+  },
+  {
+    "controller": "customers.controller.ts",
+    "endpoint": "PATCH /api/v1/customers/:id",
+    "kind": "master-data",
+    "reason": "Master data, identity, configuration or nontransactional import; no posted document mutation."
+  },
+  {
+    "controller": "customers.controller.ts",
+    "endpoint": "POST /api/v1/customers/export",
+    "kind": "read-only",
+    "reason": "Read, preview, export or immutable report snapshot: no business document mutation."
+  },
+  {
+    "controller": "customers.controller.ts",
+    "endpoint": "PUT /api/v1/customers/:id/addresses",
+    "kind": "master-data",
+    "reason": "Master data, identity, configuration or nontransactional import; no posted document mutation."
+  },
+  {
+    "controller": "customers.controller.ts",
+    "endpoint": "PATCH /api/v1/customers/:id/status",
+    "kind": "master-data",
+    "reason": "Master data, identity, configuration or nontransactional import; no posted document mutation."
+  },
+  {
+    "controller": "customers.controller.ts",
+    "endpoint": "POST /api/v1/customers/:id/debt/receipts",
+    "kind": "new-event",
+    "reason": "customer_debt_receipts + cashbook + allocations (today)"
+  },
+  {
+    "controller": "customers.controller.ts",
+    "endpoint": "POST /api/v1/customers/:id/debt/allocations",
+    "kind": "new-event",
+    "reason": "customer_debt_allocations.posted_at (today, source receipt/invoice unchanged)"
+  },
+  {
+    "controller": "customers.controller.ts",
+    "endpoint": "POST /api/v1/customers/:id/debt/adjustments",
+    "kind": "new-event",
+    "reason": "customer_debt_adjustments.posted_at (today)"
+  },
+  {
+    "controller": "delivery.controller.ts",
+    "endpoint": "POST /api/v1/settings/delivery",
+    "kind": "master-data",
+    "reason": "Master data, identity, configuration or nontransactional import; no posted document mutation."
+  },
+  {
+    "controller": "delivery.controller.ts",
+    "endpoint": "PATCH /api/v1/delivery-invoices/:id/seller",
+    "kind": "existing",
+    "reason": "delivery_invoices.created_at + metadata"
+  },
+  {
+    "controller": "delivery.controller.ts",
+    "endpoint": "POST /api/v1/delivery-invoices",
+    "kind": "new-event",
+    "reason": "delivery_invoices.created_at + lines + shipment + new payment"
+  },
+  {
+    "controller": "delivery.controller.ts",
+    "endpoint": "POST /api/v1/delivery/cod",
+    "kind": "new-event",
+    "reason": "delivery_cod_batches.posted_at + cashbook entries"
+  },
+  {
+    "controller": "delivery.controller.ts",
+    "endpoint": "POST /api/v1/shipments/:id/carrier-shortfall",
+    "kind": "new-event",
+    "reason": "delivery_carrier_shortfalls.posted_at"
+  },
+  {
+    "controller": "delivery.controller.ts",
+    "endpoint": "POST /api/v1/shipments/:id/return",
+    "kind": "new-event",
+    "reason": "shipment_returns.received_at + stock movement + new financial return"
+  },
+  {
+    "controller": "delivery.controller.ts",
+    "endpoint": "POST /api/v1/shipments/:id/sales-returns",
+    "kind": "new-event",
+    "reason": "delivery_sales_returns.posted_at + stock movement"
+  },
+  {
+    "controller": "delivery.controller.ts",
+    "endpoint": "POST /api/v1/delivery-sales-returns/:id/refunds",
+    "kind": "new-event",
+    "reason": "new cashbook_cash_entries.posted_at (refund, not reversal)"
+  },
+  {
+    "controller": "delivery.controller.ts",
+    "endpoint": "POST /api/v1/shipments/:id/transitions",
+    "kind": "new-event",
+    "reason": "shipment_events.at + stock movements; state only exception, cancellation blocked"
+  },
+  {
+    "controller": "delivery.controller.ts",
+    "endpoint": "POST /api/v1/delivery-invoices/:id/cancel",
+    "kind": "existing",
+    "reason": "shipments.created_at / delivery_invoices.created_at"
+  },
+  {
+    "controller": "delivery.controller.ts",
+    "endpoint": "POST /api/v1/delivery/overview/export",
+    "kind": "read-only",
+    "reason": "Read, preview, export or immutable report snapshot: no business document mutation."
+  },
+  {
+    "controller": "delivery.controller.ts",
+    "endpoint": "POST /api/v1/shipments/:id/assignment",
+    "kind": "existing",
+    "reason": "shipments.created_at"
+  },
+  {
+    "controller": "delivery.controller.ts",
+    "endpoint": "POST /api/v1/shipments/export",
+    "kind": "read-only",
+    "reason": "Read, preview, export or immutable report snapshot: no business document mutation."
+  },
+  {
+    "controller": "document-metadata.controller.ts",
+    "endpoint": "PATCH /api/v1/sales-documents/:kind/:id/metadata",
+    "kind": "existing",
+    "reason": "sales_document_metadata -> typed source date"
+  },
+  {
+    "controller": "identity.controller.ts",
+    "endpoint": "POST /auth/logout",
+    "kind": "master-data",
+    "reason": "Master data, identity, configuration or nontransactional import; no posted document mutation."
+  },
+  {
+    "controller": "inventory.controller.ts",
+    "endpoint": "POST /api/v1/products/:id/stock-ledger/export",
+    "kind": "read-only",
+    "reason": "Read, preview, export or immutable report snapshot: no business document mutation."
+  },
+  {
+    "controller": "origin-admin-settings.controller.ts",
+    "endpoint": "PATCH /api/v1/settings/origin",
+    "kind": "master-data",
+    "reason": "Master data, identity, configuration or nontransactional import; no posted document mutation."
+  },
+  {
+    "controller": "origin-catalog.controller.ts",
+    "endpoint": "POST /api/v1/integration/origin/checkout/validate",
+    "kind": "read-only",
+    "reason": "Read, preview, export or immutable report snapshot: no business document mutation."
+  },
+  {
+    "controller": "origin-orders.controller.ts",
+    "endpoint": "POST /api/v1/integration/origin/orders",
+    "kind": "booking-exception",
+    "reason": "Booking is not a posted transaction (SCR-SETTINGS-LOCK-001 clause 39)."
+  },
+  {
+    "controller": "origin-orders.controller.ts",
+    "endpoint": "POST /api/v1/integration/origin/orders/lookup",
+    "kind": "read-only",
+    "reason": "Read, preview, export or immutable report snapshot: no business document mutation."
+  },
+  {
+    "controller": "origin-orders.controller.ts",
+    "endpoint": "POST /api/v1/integration/origin/orders/:originOrderId/cancel",
+    "kind": "booking-exception",
+    "reason": "Booking is not a posted transaction (SCR-SETTINGS-LOCK-001 clause 39)."
+  },
+  {
+    "controller": "party-import.controller.ts",
+    "endpoint": "POST /api/v1/customers/import/preview",
+    "kind": "read-only",
+    "reason": "Read, preview, export or immutable report snapshot: no business document mutation."
+  },
+  {
+    "controller": "party-import.controller.ts",
+    "endpoint": "POST /api/v1/customers/import/commit",
+    "kind": "master-data",
+    "reason": "Master data, identity, configuration or nontransactional import; no posted document mutation."
+  },
+  {
+    "controller": "party-import.controller.ts",
+    "endpoint": "POST /api/v1/suppliers/import/preview",
+    "kind": "read-only",
+    "reason": "Read, preview, export or immutable report snapshot: no business document mutation."
+  },
+  {
+    "controller": "party-import.controller.ts",
+    "endpoint": "POST /api/v1/suppliers/import/commit",
+    "kind": "master-data",
+    "reason": "Master data, identity, configuration or nontransactional import; no posted document mutation."
+  },
+  {
+    "controller": "pricing.controller.ts",
+    "endpoint": "PUT /api/v1/price-list-matrix/columns",
+    "kind": "personal",
+    "reason": "Personal UI preference; no document mutation."
+  },
+  {
+    "controller": "pricing.controller.ts",
+    "endpoint": "POST /api/v1/price-lists",
+    "kind": "master-data",
+    "reason": "Master data, identity, configuration or nontransactional import; no posted document mutation."
+  },
+  {
+    "controller": "pricing.controller.ts",
+    "endpoint": "POST /api/v1/price-lists/:id/operations/preview",
+    "kind": "read-only",
+    "reason": "Read, preview, export or immutable report snapshot: no business document mutation."
+  },
+  {
+    "controller": "pricing.controller.ts",
+    "endpoint": "POST /api/v1/price-lists/:id/operations/apply",
+    "kind": "master-data",
+    "reason": "Master data, identity, configuration or nontransactional import; no posted document mutation."
+  },
+  {
+    "controller": "pricing.controller.ts",
+    "endpoint": "PUT /api/v1/price-lists/:id/items/:productId/:unitId",
+    "kind": "master-data",
+    "reason": "Master data, identity, configuration or nontransactional import; no posted document mutation."
+  },
+  {
+    "controller": "purchase-returns.controller.ts",
+    "endpoint": "PUT /api/v1/purchase-return-list-columns",
+    "kind": "personal",
+    "reason": "Personal UI preference; no document mutation."
+  },
+  {
+    "controller": "purchase-returns.controller.ts",
+    "endpoint": "PUT /api/v1/purchase-returns/:id/favorite",
+    "kind": "personal",
+    "reason": "Personal UI preference; no document mutation."
+  },
+  {
+    "controller": "purchase-returns.controller.ts",
+    "endpoint": "POST /api/v1/purchase-returns/export",
+    "kind": "read-only",
+    "reason": "Read, preview, export or immutable report snapshot: no business document mutation."
+  },
+  {
+    "controller": "purchase-returns.controller.ts",
+    "endpoint": "POST /api/v1/purchase-return-sources/:id/preview",
+    "kind": "read-only",
+    "reason": "Read, preview, export or immutable report snapshot: no business document mutation."
+  },
+  {
+    "controller": "purchase-returns.controller.ts",
+    "endpoint": "POST /api/v1/purchase-returns",
+    "kind": "new-event",
+    "reason": "new purchase_returns.created_at (old receipt source unchanged)"
+  },
+  {
+    "controller": "purchase-returns.controller.ts",
+    "endpoint": "PATCH /api/v1/purchase-returns/:id",
+    "kind": "existing",
+    "reason": "purchase_returns.completed_at or created_at"
+  },
+  {
+    "controller": "purchase-returns.controller.ts",
+    "endpoint": "POST /api/v1/purchase-returns/:id/cancel",
+    "kind": "existing",
+    "reason": "purchase_returns.completed_at or created_at; DRAFT cancel stays allowed (DEC-178-006)"
+  },
+  {
+    "controller": "purchase-returns.controller.ts",
+    "endpoint": "PATCH /api/v1/purchase-returns/:id/note",
+    "kind": "existing",
+    "reason": "purchase_returns.completed_at or created_at"
+  },
+  {
+    "controller": "purchase-returns.controller.ts",
+    "endpoint": "POST /api/v1/purchase-returns/:id/preview",
+    "kind": "read-only",
+    "reason": "Read, preview, export or immutable report snapshot: no business document mutation."
+  },
+  {
+    "controller": "purchase-returns.controller.ts",
+    "endpoint": "POST /api/v1/purchase-returns/:id/post",
+    "kind": "existing",
+    "reason": "purchase_returns + lines + stock movements"
+  },
+  {
+    "controller": "receiving.controller.ts",
+    "endpoint": "PUT /api/v1/receipt-list-columns",
+    "kind": "personal",
+    "reason": "Personal UI preference; no document mutation."
+  },
+  {
+    "controller": "receiving.controller.ts",
+    "endpoint": "PUT /api/v1/purchase-receipts/:id/favorite",
+    "kind": "personal",
+    "reason": "Personal UI preference; no document mutation."
+  },
+  {
+    "controller": "receiving.controller.ts",
+    "endpoint": "POST /api/v1/purchase-receipts/export",
+    "kind": "read-only",
+    "reason": "Read, preview, export or immutable report snapshot: no business document mutation."
+  },
+  {
+    "controller": "receiving.controller.ts",
+    "endpoint": "POST /api/v1/receipt-import/preview",
+    "kind": "read-only",
+    "reason": "Read, preview, export or immutable report snapshot: no business document mutation."
+  },
+  {
+    "controller": "receiving.controller.ts",
+    "endpoint": "POST /api/v1/purchase-receipts/workspace",
+    "kind": "new-event",
+    "reason": "purchase_receipts.created_at"
+  },
+  {
+    "controller": "receiving.controller.ts",
+    "endpoint": "PATCH /api/v1/purchase-receipts/:id/workspace",
+    "kind": "existing",
+    "reason": "purchase_receipts.completed_at or created_at"
+  },
+  {
+    "controller": "receiving.controller.ts",
+    "endpoint": "POST /api/v1/purchase-receipts/:id/cancel",
+    "kind": "existing",
+    "reason": "purchase_receipts.completed_at or created_at; DRAFT cancel stays allowed (DEC-178-006)"
+  },
+  {
+    "controller": "receiving.controller.ts",
+    "endpoint": "PATCH /api/v1/purchase-receipts/:id/note",
+    "kind": "existing",
+    "reason": "purchase_receipts.completed_at or created_at"
+  },
+  {
+    "controller": "receiving.controller.ts",
+    "endpoint": "POST /api/v1/purchase-receipts",
+    "kind": "new-event",
+    "reason": "purchase_receipts.created_at"
+  },
+  {
+    "controller": "receiving.controller.ts",
+    "endpoint": "POST /api/v1/purchase-receipts/:id/preview",
+    "kind": "read-only",
+    "reason": "Read, preview, export or immutable report snapshot: no business document mutation."
+  },
+  {
+    "controller": "receiving.controller.ts",
+    "endpoint": "POST /api/v1/purchase-receipts/:id/post",
+    "kind": "existing",
+    "reason": "purchase_receipts + lines + cash/debt/stock"
+  },
+  {
+    "controller": "receiving.controller.ts",
+    "endpoint": "POST /api/v1/purchase-receipts/:id/complete",
+    "kind": "existing",
+    "reason": "purchase_receipts + lines + cash/debt/stock"
+  },
+  {
+    "controller": "reports.controller.ts",
+    "endpoint": "POST /api/v1/reports/snapshots",
+    "kind": "read-only",
+    "reason": "Read, preview, export or immutable report snapshot: no business document mutation."
+  },
+  {
+    "controller": "reports.controller.ts",
+    "endpoint": "POST /api/v1/reports/snapshots/:id/export",
+    "kind": "read-only",
+    "reason": "Read, preview, export or immutable report snapshot: no business document mutation."
+  },
+  {
+    "controller": "sales-list-preferences.controller.ts",
+    "endpoint": "PUT /api/v1/sales-list-preferences/:directory",
+    "kind": "personal",
+    "reason": "Personal UI preference; no document mutation."
+  },
+  {
+    "controller": "sales-list-preferences.controller.ts",
+    "endpoint": "PUT /api/v1/sales-list-preferences/:directory/stars/:id",
+    "kind": "personal",
+    "reason": "Personal UI preference; no document mutation."
+  },
+  {
+    "controller": "sales.controller.ts",
+    "endpoint": "POST /api/v1/pos/checkout",
+    "kind": "new-event",
+    "reason": "sales_pos_invoices.completed_at + stock/cash/debt"
+  },
+  {
+    "controller": "sales.controller.ts",
+    "endpoint": "POST /api/v1/sales-returns/exchange-preview",
+    "kind": "read-only",
+    "reason": "Read, preview, export or immutable report snapshot: no business document mutation."
+  },
+  {
+    "controller": "sales.controller.ts",
+    "endpoint": "POST /api/v1/sales-returns/quick",
+    "kind": "new-event",
+    "reason": "quick_sales_returns.posted_at + stock/cash"
+  },
+  {
+    "controller": "sales.controller.ts",
+    "endpoint": "POST /api/v1/sales-returns/exchange",
+    "kind": "new-event",
+    "reason": "sales_exchanges.posted_at + new return and POS invoice"
+  },
+  {
+    "controller": "sales.controller.ts",
+    "endpoint": "POST /api/v1/sales-returns/exchanges/:id/refund",
+    "kind": "new-event",
+    "reason": "new cashbook_cash_entries.posted_at (refund, not reversal)"
+  },
+  {
+    "controller": "sales.controller.ts",
+    "endpoint": "POST /api/v1/sales-returns",
+    "kind": "new-event",
+    "reason": "sales_pos_returns.completed_at + stock/debt; original invoice unchanged"
+  },
+  {
+    "controller": "sales.controller.ts",
+    "endpoint": "POST /api/v1/sales-returns/:id/refunds",
+    "kind": "new-event",
+    "reason": "new cashbook_cash_entries.posted_at (refund, not reversal)"
+  },
+  {
+    "controller": "sales.controller.ts",
+    "endpoint": "POST /api/v1/sales-returns/export",
+    "kind": "read-only",
+    "reason": "Read, preview, export or immutable report snapshot: no business document mutation."
+  },
+  {
+    "controller": "sales.controller.ts",
+    "endpoint": "POST /api/v1/invoices/export",
+    "kind": "read-only",
+    "reason": "Read, preview, export or immutable report snapshot: no business document mutation."
+  },
+  {
+    "controller": "sales.controller.ts",
+    "endpoint": "PATCH /api/v1/invoices/:id/seller",
+    "kind": "existing",
+    "reason": "sales_pos_invoices.completed_at + metadata"
+  },
+  {
+    "controller": "settings.controller.ts",
+    "endpoint": "PATCH /api/v1/settings/store-profile",
+    "kind": "master-data",
+    "reason": "Master data, identity, configuration or nontransactional import; no posted document mutation."
+  },
+  {
+    "controller": "settings.controller.ts",
+    "endpoint": "PUT /api/v1/settings/store-profile/logo",
+    "kind": "master-data",
+    "reason": "Master data, identity, configuration or nontransactional import; no posted document mutation."
+  },
+  {
+    "controller": "settings.controller.ts",
+    "endpoint": "DELETE /api/v1/settings/store-profile/logo",
+    "kind": "master-data",
+    "reason": "Master data, identity, configuration or nontransactional import; no posted document mutation."
+  },
+  {
+    "controller": "settings.controller.ts",
+    "endpoint": "PATCH /api/v1/settings/customers",
+    "kind": "master-data",
+    "reason": "Master data, identity, configuration or nontransactional import; no posted document mutation."
+  },
+  {
+    "controller": "staff.controller.ts",
+    "endpoint": "POST /api/v1/employees",
+    "kind": "master-data",
+    "reason": "Master data, identity, configuration or nontransactional import; no posted document mutation."
+  },
+  {
+    "controller": "staff.controller.ts",
+    "endpoint": "PATCH /api/v1/employees/:id",
+    "kind": "master-data",
+    "reason": "Master data, identity, configuration or nontransactional import; no posted document mutation."
+  },
+  {
+    "controller": "staff.controller.ts",
+    "endpoint": "POST /api/v1/employees/:id/status",
+    "kind": "master-data",
+    "reason": "Master data, identity, configuration or nontransactional import; no posted document mutation."
+  },
+  {
+    "controller": "staff.controller.ts",
+    "endpoint": "PUT /api/v1/employees/:id/avatar",
+    "kind": "master-data",
+    "reason": "Master data, identity, configuration or nontransactional import; no posted document mutation."
+  },
+  {
+    "controller": "staff.controller.ts",
+    "endpoint": "DELETE /api/v1/employees/:id/avatar",
+    "kind": "master-data",
+    "reason": "Master data, identity, configuration or nontransactional import; no posted document mutation."
+  },
+  {
+    "controller": "staff.controller.ts",
+    "endpoint": "PUT /api/v1/employee-list-columns",
+    "kind": "personal",
+    "reason": "Personal UI preference; no document mutation."
+  },
+  {
+    "controller": "staff.controller.ts",
+    "endpoint": "PUT /api/v1/user-list-columns",
+    "kind": "personal",
+    "reason": "Personal UI preference; no document mutation."
+  },
+  {
+    "controller": "staff.controller.ts",
+    "endpoint": "POST /api/v1/users",
+    "kind": "master-data",
+    "reason": "Master data, identity, configuration or nontransactional import; no posted document mutation."
+  },
+  {
+    "controller": "staff.controller.ts",
+    "endpoint": "PATCH /api/v1/users/:id",
+    "kind": "master-data",
+    "reason": "Master data, identity, configuration or nontransactional import; no posted document mutation."
+  },
+  {
+    "controller": "staff.controller.ts",
+    "endpoint": "POST /api/v1/users/:id/status",
+    "kind": "master-data",
+    "reason": "Master data, identity, configuration or nontransactional import; no posted document mutation."
+  },
+  {
+    "controller": "staff.controller.ts",
+    "endpoint": "POST /api/v1/users/:id/reset-password",
+    "kind": "master-data",
+    "reason": "Master data, identity, configuration or nontransactional import; no posted document mutation."
+  },
+  {
+    "controller": "staff.controller.ts",
+    "endpoint": "PUT /api/v1/users/:id/permissions",
+    "kind": "master-data",
+    "reason": "Master data, identity, configuration or nontransactional import; no posted document mutation."
+  },
+  {
+    "controller": "stocktake.controller.ts",
+    "endpoint": "PUT /api/v1/stocktakes/:id/favorite",
+    "kind": "personal",
+    "reason": "Personal UI preference; no document mutation."
+  },
+  {
+    "controller": "stocktake.controller.ts",
+    "endpoint": "PUT /api/v1/stocktake-list-columns",
+    "kind": "personal",
+    "reason": "Personal UI preference; no document mutation."
+  },
+  {
+    "controller": "stocktake.controller.ts",
+    "endpoint": "POST /api/v1/stocktake-import/preview",
+    "kind": "read-only",
+    "reason": "Read, preview, export or immutable report snapshot: no business document mutation."
+  },
+  {
+    "controller": "stocktake.controller.ts",
+    "endpoint": "POST /api/v1/stocktakes/export",
+    "kind": "read-only",
+    "reason": "Read, preview, export or immutable report snapshot: no business document mutation."
+  },
+  {
+    "controller": "stocktake.controller.ts",
+    "endpoint": "POST /api/v1/stocktakes/:id/export",
+    "kind": "read-only",
+    "reason": "Read, preview, export or immutable report snapshot: no business document mutation."
+  },
+  {
+    "controller": "stocktake.controller.ts",
+    "endpoint": "PATCH /api/v1/stocktakes/:id",
+    "kind": "existing",
+    "reason": "stocktakes.finalized_at or created_at"
+  },
+  {
+    "controller": "stocktake.controller.ts",
+    "endpoint": "PATCH /api/v1/stocktakes/:id/note",
+    "kind": "existing",
+    "reason": "stocktakes.finalized_at or created_at"
+  },
+  {
+    "controller": "stocktake.controller.ts",
+    "endpoint": "POST /api/v1/stocktakes",
+    "kind": "new-event",
+    "reason": "stocktakes.created_at"
+  },
+  {
+    "controller": "stocktake.controller.ts",
+    "endpoint": "POST /api/v1/stocktakes/:id/balance-preview",
+    "kind": "read-only",
+    "reason": "Read, preview, export or immutable report snapshot: no business document mutation."
+  },
+  {
+    "controller": "stocktake.controller.ts",
+    "endpoint": "POST /api/v1/stocktakes/:id/balance",
+    "kind": "existing",
+    "reason": "stocktakes + stocktake_lines + stock_movements"
+  },
+  {
+    "controller": "stocktake.controller.ts",
+    "endpoint": "POST /api/v1/stocktakes/:id/cancel",
+    "kind": "existing",
+    "reason": "stocktakes.finalized_at or created_at; DRAFT cancel stays allowed (DEC-178-006)"
+  },
+  {
+    "controller": "suppliers.controller.ts",
+    "endpoint": "POST /api/v1/suppliers/:id/debt",
+    "kind": "new-event",
+    "reason": "supplier_debt_operations.posted_at + cash (today)"
+  },
+  {
+    "controller": "suppliers.controller.ts",
+    "endpoint": "POST /api/v1/suppliers/:id/debt/:operationId/void",
+    "kind": "existing",
+    "reason": "supplier_debt_operations.reverses_id and cashbook_cash_entries.reverses_id"
+  },
+  {
+    "controller": "suppliers.controller.ts",
+    "endpoint": "POST /api/v1/suppliers",
+    "kind": "master-data",
+    "reason": "Master data, identity, configuration or nontransactional import; no posted document mutation."
+  },
+  {
+    "controller": "suppliers.controller.ts",
+    "endpoint": "PATCH /api/v1/suppliers/:id",
+    "kind": "master-data",
+    "reason": "Master data, identity, configuration or nontransactional import; no posted document mutation."
+  },
+  {
+    "controller": "suppliers.controller.ts",
+    "endpoint": "PUT /api/v1/supplier-list-columns",
+    "kind": "personal",
+    "reason": "Personal UI preference; no document mutation."
+  },
+  {
+    "controller": "suppliers.controller.ts",
+    "endpoint": "POST /api/v1/suppliers/export",
+    "kind": "read-only",
+    "reason": "Read, preview, export or immutable report snapshot: no business document mutation."
+  },
+  {
+    "controller": "suppliers.controller.ts",
+    "endpoint": "POST /api/v1/supplier-groups",
+    "kind": "master-data",
+    "reason": "Master data, identity, configuration or nontransactional import; no posted document mutation."
+  }
+]

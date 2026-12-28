@@ -1,3 +1,4 @@
+import {requireExportReauth} from '../../modules/identity/export-security.js';
 import { collectCustomerDebt, collectCustomerDebtInput, allocateCustomerDebt, allocateCustomerDebtInput, adjustCustomerDebt, adjustCustomerDebtInput, customerDebtSummary, debtHistoryInput } from '../../modules/parties/customer-debt.js';
 import { Body, Controller, Get, Header, HttpCode, Inject, Param, Patch, Post, Put, Query, Req, Res } from '@nestjs/common';
 import type { FastifyReply, FastifyRequest } from 'fastify';
@@ -9,7 +10,7 @@ import { changeCustomerStatus, customerAddressInput, customerStatusInput, readCu
 import { readCustomerPolicy } from '../../modules/parties/customer-policy.js';
 import { customerExportInput, exportCustomers } from '../../modules/parties/customer-export.js';
 import { createCustomer, createCustomerInput, updateCustomer, updateCustomerInput } from '../../modules/parties/customer-profile.js';
-import { customerDirectoryAccess, customerSearchInput, readCustomer, searchCustomers } from '../../modules/parties/customers.js';
+import { customerDirectoryAccess, customerSearchInput, filteredCustomers, readCustomer, searchCustomers } from '../../modules/parties/customers.js';
 import type { Schema } from '../../platform/db.js';
 import { parse, Problem } from '../../platform/problem.js';
 import { administrativeAreasQuery, listAdministrativeAreas } from '../../modules/administrative-areas/catalog.js';
@@ -61,7 +62,10 @@ export class CustomersController {
   async customerExport(@Req() req: FastifyRequest, @Res() reply: FastifyReply, @Body() body: unknown) {
     this.auth.checkOrigin(req);
     const actor = await this.auth.require(req, 'customer.view', 'customer.export');
-    const file = await exportCustomers(this.db, customerDirectoryAccess(actor,this.localBookingPos), parse(customerExportInput, body));
+    const input=parse(customerExportInput,body),access=customerDirectoryAccess(actor,this.localBookingPos);
+    filteredCustomers(this.db,input.filters??{status:'all'},access,false); // preflight sensitive filter permissions, no query executed
+    await requireExportReauth(this.db,this.auth,req);
+    const file = await exportCustomers(this.db, access, input);
     return reply.type(file.type).header('content-disposition', 'attachment; filename="' + file.name + '"').send(file.body);
   }
 

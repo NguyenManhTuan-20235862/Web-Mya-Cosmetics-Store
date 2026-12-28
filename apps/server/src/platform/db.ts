@@ -8,6 +8,7 @@ export type StockMovementKind = 'RECEIPT' | 'STOCKTAKE' | 'POS_SALE' | 'PICKUP' 
   'PURCHASE_RETURN' | 'DELIVERY_RETURN' | 'OPENING' | 'QUICK_RETURN';
 export type SalesDirectory = 'BOOKING' | 'INVOICE' | 'RETURN' | 'SHIPMENT' | 'CASHBOOK' | 'CUSTOMER';
 export interface Schema {
+  staff_mfa_policy:{singleton:Generated<boolean>;required:Generated<boolean>;version:Generated<number>;sync_pending:Generated<boolean>};
   sales_exchanges: {id:string;actor_id:string;request_id:string;input_hash:string;pos_return_id:string|null;delivery_return_id:string|null;new_invoice_id:string;credit_vnd:string;posted_at:Timestamp;result:Json};
   sales_exchange_credit_sources: {exchange_id:string;receipt_id:string;amount_vnd:string};
   sales_exchange_refunds: {voucher_id:string;exchange_id:string;actor_id:string;request_id:string;input_hash:string};
@@ -43,7 +44,7 @@ export interface Schema {
   store_logo_assets: { id: string; content_type: string; byte_size: number; sha256: string; ready: Generated<boolean>; created_at: Timestamp };
   document_counters: { prefix: string; last_number: string };
   warehouses: { id: Generated<string>; code: string; name: string; active: Generated<boolean> };
-  users: { id: Generated<string>; issuer: string; subject: string; username: string | null; display_name: string; role: Role; active: Generated<boolean>; login_not_before: Generated<Date | null>;
+  users: { security_sync_pending: Generated<'MFA_RESET'|'LOGOUT'|null>; id: Generated<string>; issuer: string; subject: string; username: string | null; display_name: string; role: Role; active: Generated<boolean>; login_not_before: Generated<Date | null>;
     password_reset_pending: Generated<boolean>; disable_sync_pending: Generated<boolean>;
     password_reset_restore: Generated<boolean>; password_reset_ticket: Generated<string | null> };
   permissions: { code: string };
@@ -62,6 +63,10 @@ export interface Schema {
   user_list_column_preferences: { user_id: string; visible_columns: string[] };
   employee_list_columns: { user_id: string; columns: string[] };
   sessions: { token_hash: string; user_id: string; expires_at: Date };
+  period_lock_settings: {id:boolean;enabled:boolean;lock_date:ColumnType<Date|null,string|null,string|null>;version:number};
+  export_security:{singleton:boolean;enabled:boolean;version:number;enabled_at:Date|null};
+  export_security_activity:{actor_id:string;settings_version:number;last_time:string;last_ids:string[];failures:number;locked_until:Date|null};
+  reauth_flows: {state_hash:string;token_hash:string;session_hash:string;user_id:string;purpose:string;verifier:string;nonce:string;issued_at:Date;expires_at:Date;status:'PENDING'|'VERIFYING'|'VERIFIED'|'FAILED'};
   oidc_flows: { state_hash: string; verifier: string; nonce: string; expires_at: Date };
   units: { id: Generated<string>; name: string; normalized_name: string };
   product_units: { product_id: string; unit_id: string; factor: number; active: Generated<boolean>;

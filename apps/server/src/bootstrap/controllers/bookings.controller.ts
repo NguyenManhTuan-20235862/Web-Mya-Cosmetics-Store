@@ -1,3 +1,4 @@
+import {requireExportReauth} from '../../modules/identity/export-security.js';
 import {listSalePriceLists} from '../../modules/pricing/product-prices.js';
 import {mergeBookingInput,mergeBookings,finishBookingInput,finishBooking,bookingDateInput,changeBookingDate} from '../../modules/booking/booking-merge-finish.js';
 import {listSellers,changeSeller,sellerChangeInput} from '../../modules/document-seller/seller.js';
@@ -75,6 +76,7 @@ export class BookingsController {
   async bookingExport(@Req() req:FastifyRequest,@Res() reply:FastifyReply,@Body() body:unknown){
     this.bookingAvailable(); this.auth.checkOrigin(req);
     const actor=await this.auth.require(req,'booking.view','booking.export','product.view','product.saleprice.view');
+    await requireExportReauth(this.db,this.auth,req);
     const file=await exportBookings(this.db,actor.id,hasPermission(actor,'booking.view.others'),{
       canViewCustomer:hasPermission(actor,'customer.view'),canViewPayment:actor.role==='ADMIN',
     },parse(bookingExportInput,body));
