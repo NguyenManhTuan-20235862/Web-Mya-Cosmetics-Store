@@ -1,3 +1,4 @@
+import {uiPreviewUrl} from './ui-preview-url.js';
 import { catalogSession } from './staff.js';
 import { expect, test, type Page } from '@playwright/test';
 
@@ -13,7 +14,7 @@ async function openDashboard(page: Page, role: 'ADMIN' | 'READER' = 'ADMIN') {
 }
 
 test('filters the sample revenue chart and exposes its values in a table', async ({ page }) => {
-  await page.goto('http://127.0.0.1:5176/');
+  await page.goto(uiPreviewUrl + '/');
   await expect(page.getByRole('heading', { name: 'Tổng quan', exact: true })).toBeVisible();
   await expect(page.getByText('Dữ liệu mẫu')).toBeVisible();
   const report = page.getByRole('region', { name: 'Doanh thu thuần', exact: true });
@@ -48,7 +49,7 @@ test('filters the sample revenue chart and exposes its values in a table', async
 });
 
 test('changes rankings, handles empty attendance and fits the supported widths', async ({ page }) => {
-  await page.goto('http://127.0.0.1:5176/');
+  await page.goto(uiPreviewUrl + '/');
   const products = page.getByRole('region', { name: 'Top 10 sản phẩm bán chạy' });
   await expect(products.getByRole('listitem')).toHaveCount(5);
   const firstRevenue = await products.getByRole('listitem').first().innerText();
@@ -132,7 +133,7 @@ test('opens the compact menu by keyboard and closes it on Escape or navigation',
 });
 
 test('uses a full right column for recent activity on desktop and stacks it below revenue on narrow screens', async ({ page }) => {
-  await page.goto('http://127.0.0.1:5176/');
+  await page.goto(uiPreviewUrl + '/');
   const activityPanel = page.getByRole('complementary', { name: 'Hoạt động gần đây' });
   const revenuePanel = page.getByRole('region', { name: 'Doanh thu thuần', exact: true });
   const rankPanel = page.getByRole('region', { name: 'Top 10 sản phẩm bán chạy' });

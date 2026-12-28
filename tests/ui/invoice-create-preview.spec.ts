@@ -1,6 +1,7 @@
+import {uiPreviewUrl} from './ui-preview-url.js';
 import { expect, test } from '@playwright/test';
 
-const list = 'http://127.0.0.1:5176/orders/invoices';
+const list = uiPreviewUrl + '/orders/invoices';
 
 test('opens the sale workspace through Tạo mới and restores the invoice search on return', async ({ page }) => {
   const apiCalls: string[] = [];

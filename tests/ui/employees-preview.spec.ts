@@ -1,6 +1,7 @@
+import {uiPreviewUrl} from './ui-preview-url.js';
 import { expect, test } from '@playwright/test';
 
-const preview = 'http://127.0.0.1:5176';
+const preview = uiPreviewUrl;
 
 test('opens the sample employee list from the shared navigation with eight columns and no star', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });

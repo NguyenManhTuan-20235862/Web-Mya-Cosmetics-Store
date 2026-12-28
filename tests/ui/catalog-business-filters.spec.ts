@@ -1,3 +1,4 @@
+import {uiPreviewUrl} from './ui-preview-url.js';
 import { catalogSession } from './staff.js';
 import { expect, test, type Page } from '@playwright/test';
 
@@ -150,7 +151,7 @@ test('Admin can select business status and combines it with direct-sale filterin
 test('keeps preview-only filter examples disconnected from live catalog filters', async ({ page }) => {
   await page.route('**/api/**', route => route.abort());
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto('http://127.0.0.1:5176/products');
+  await page.goto(uiPreviewUrl + '/products');
   await expect(page.getByText('Dữ liệu mẫu', { exact: true })).toBeVisible();
   await expect(page.getByRole('group', { name: 'Bán trực tiếp' }).getByRole('radio')).toHaveCount(3);
   await expect(page.getByRole('combobox', { name: 'Trạng thái hàng hóa' })).toHaveValue('active');
