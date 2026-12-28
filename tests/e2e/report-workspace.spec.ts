@@ -169,7 +169,7 @@ test('171.7: only agreed report modes and filters, empty range, validation and c
   await page.goto('/reports');
   await expect(page.getByRole('heading',{name:'Bán hàng · Mya Cosmetics'})).toBeVisible();
   const sections=page.getByRole('group',{name:'Loại báo cáo'});
-  await expect(sections.getByRole('button')).toHaveText(['Cuối ngày','Bán hàng','Hàng hóa']);
+  await expect(sections.getByRole('button')).toHaveText(['Cuối ngày','Bán hàng','Hàng hóa','Đặt hàng','Khách hàng','Nhà cung cấp','Nhân viên']);
   const sales=sections.getByRole('button',{name:'Bán hàng',exact:true});
   await sales.click();
   await expect(page.getByRole('heading',{level:1,name:'Báo cáo bán hàng'})).toBeVisible();

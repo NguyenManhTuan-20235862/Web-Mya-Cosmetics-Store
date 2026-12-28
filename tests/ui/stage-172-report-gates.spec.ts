@@ -70,7 +70,7 @@ test('172.3 AC-REPORT-041 AC-RSALES-030 AC-RGOODS-006: live report controls neve
   const result=page.getByRole('region',{name:'Kết quả báo cáo'});
   const filters=page.getByRole('complementary',{name:'Kỳ báo cáo'});
   await expect(result.getByRole('rowheader',{name:'TH000034'})).toBeVisible();
-  await expect(sections.getByRole('button')).toHaveText(['Cuối ngày','Bán hàng','Hàng hóa']);
+  await expect(sections.getByRole('button')).toHaveText(['Cuối ngày','Bán hàng','Hàng hóa','Đặt hàng','Khách hàng','Nhà cung cấp','Nhân viên']);
   await expect(filters.getByLabel('Nội dung').locator('option')).toHaveText(['Bán hàng (theo ngày bán)','Hàng hóa','Thu chi']);
   await expect(filters.getByLabel(pendingNames)).toHaveCount(0);
   await expect(result.getByRole('columnheader',{name:pendingNames})).toHaveCount(0);

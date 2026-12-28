@@ -137,3 +137,7 @@ Phân loại theo từ khóa rồi rà tay các dòng chưa khớp. Đây là g�
 | [SCR-SETTINGS-CASH-001](../02-screen-specs/thiet-lap/so-quy/SCR-SETTINGS-CASH-001.md) | 10 | 0 | 0 | 0 | 2 | 12 |
 | [SCR-SETTINGS-STORE-001](../02-screen-specs/thiet-lap/thong-tin-cua-hang/SCR-SETTINGS-STORE-001.md) | 6 | 0 | 0 | 0 | 2 | 8 |
 | **Tổng** | **389** | **67** | **82** | **57** | **100** | **695** |
+
+## Bổ sung 28/12/2026
+
+DEC-173-001/002 mở riêng REPORT-003/005/006/007 theo phạm vi trong ADR 0017; các dòng Hoãn lịch sử tương ứng không còn là cổng toàn màn, các Pending nghiệp vụ khác giữ nguyên. Không coi việc mở phạm vi là nghiệm thu.

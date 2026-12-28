@@ -49,3 +49,9 @@ Còn phải chốt:
 
 - Mọi mối quan tâm bị hoãn không xuất hiện trong dropdown và không có API.
 - Report Viewer dùng chung (BE-22/FE-19) phục vụ đủ 3 báo cáo. Xuất Excel theo DEC-OUT-003/004.
+
+## Bổ sung chặng 173 — 28/12/2026
+
+**DEC-173-001:** mở Đặt hàng (Hàng hóa), Khách hàng (Bán hàng, Lợi nhuận, Công nợ, Hàng bán theo khách), Nhà cung cấp (Nhập hàng, Công nợ, Hàng nhập theo NCC), Nhân viên (Bán hàng, Lợi nhuận, Hàng bán theo người bán) chỉ Admin. Dùng Report Viewer hiện có: mặc định Bảng/Hôm nay, Top 10, Excel/CSV/PDF/in cùng snapshot, ngày nghiệp vụ theo giờ Việt Nam. Không kênh bán, chi nhánh. Không mở đổi hàng hoặc các mode khác trước chặng tương ứng.
+
+**DEC-173-002:** giá trị đặt = tổng dòng trước giảm toàn phiếu và không trừ cọc; một dòng phiếu đã lưu kể cả đã lập hóa đơn, không tính phiếu hủy; lọc kỳ đặt và dự kiến giao theo AND. Tính doanh thu thuần theo ngày bán/trả trên cùng nguồn báo cáo Bán hàng; khách lẻ một nhóm, seller ID gốc khi trả. Giá vốn lịch sử, thiếu ghi rõ thiếu giá vốn (N/A). Công nợ từ ledger canonical, đầu trước kỳ, tăng/giảm signed trong kỳ, cuối = đầu + tăng − giảm. Nhập hàng dựa trên phiếu hoàn thành và trả hàng hoàn thành, bất biến theo thanh toán NCC. Hàng theo khách/người bán/NCC phân biệt ID × SKU × đơn vị bán; không cộng đơn vị khác nhau. Không sửa công thức nguồn, chỉ báo cáo đọc. Các chi tiết thiếu ảnh theo viewer chung; phần nghiệp vụ khác chưa có quyết định giữ ẩn.

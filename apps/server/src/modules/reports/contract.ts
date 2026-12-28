@@ -11,17 +11,28 @@ const day=86_400_000;
 const minute=z.string().regex(/^(?:[01]\d|2[0-3]):[0-5]\d$/u);
 const date=z.iso.date().refine(v=>v>='2000-01-01'&&v<='2099-12-31');
 const midnight=(s:string)=>new Date(s+'T00:00:00+07:00').getTime();
-export const reportInput=z.strictObject({report:z.enum(['ENGINE_SAMPLE','DAILY_SALES','DAILY_GOODS','DAILY_CASH','SALES_TIME','SALES_GROSS_PROFIT','SALES_RETURNS','GOODS_SALES']),from:date,to:date,
+export const stage173Modes = ['BOOKING_GOODS', 'CUSTOMER_SALES', 'CUSTOMER_PROFIT', 'CUSTOMER_DEBT', 'CUSTOMER_GOODS', 'SUPPLIER_PURCHASES', 'SUPPLIER_DEBT', 'SUPPLIER_GOODS', 'EMPLOYEE_SALES', 'EMPLOYEE_PROFIT', 'EMPLOYEE_GOODS'] as const;
+export const isStage173Report=(report:unknown):report is typeof stage173Modes[number]=>stage173Modes.some(mode=>mode===report);
+export const reportInput=z.strictObject({report:z.enum(['ENGINE_SAMPLE','DAILY_SALES','DAILY_GOODS','DAILY_CASH','SALES_TIME','SALES_GROSS_PROFIT','SALES_RETURNS','GOODS_SALES',...stage173Modes]),from:date,to:date,
   customerId:z.uuid().optional(),sellerId:z.uuid().optional(),creatorId:z.uuid().optional(),sellerIds:z.array(z.uuid()).min(1).max(50).optional(),creatorIds:z.array(z.uuid()).min(1).max(50).optional(),saleMethod:z.enum(['POS','DELIVERY']).optional(),paymentMethod:z.enum(['CASH','BANK']).optional(),categoryIds:z.array(z.uuid()).min(1).max(50).optional(),groupBy:z.enum(['SKU','PRODUCT','GROUP']).optional(),
-  sku:z.string().trim().min(1).max(100).optional(),fromTime:minute.optional(),untilTime:z.union([minute,z.literal('24:00')]).optional()}).superRefine((v,ctx)=>{
+  customerWalkIn:z.literal(true).optional(),supplierIds:z.array(z.uuid()).min(1).max(50).optional(),bookingStatuses:z.array(z.enum(['DRAFT','OPEN','COMPLETED'])).min(1).max(3).optional(),expectedFrom:date.optional(),expectedTo:date.optional(),sku:z.string().trim().min(1).max(100).optional(),fromTime:minute.optional(),untilTime:z.union([minute,z.literal('24:00')]).optional()}).superRefine((v,ctx)=>{
   const fail=(message:string)=>ctx.addIssue({code:'custom',message});
-  if(v.sku!==undefined&&!['DAILY_GOODS','GOODS_SALES'].includes(v.report))fail('Lọc SKU chỉ dùng cho Hàng hóa.');
+  const booking=v.report==='BOOKING_GOODS',customer=v.report.startsWith('CUSTOMER_'),employee=v.report.startsWith('EMPLOYEE_'),supplier=v.report.startsWith('SUPPLIER_');
+  const goods=v.report==='GOODS_SALES'||booking||['CUSTOMER_GOODS','SUPPLIER_GOODS','EMPLOYEE_GOODS'].includes(v.report);
+  if(v.sku!==undefined&&!goods&&v.report!=='DAILY_GOODS')fail('Lọc SKU chỉ dùng cho Hàng hóa.');
   const saleFilters=v.customerId||v.sellerId||v.sellerIds||v.saleMethod;
   const peopleFilters=saleFilters||v.creatorId||v.creatorIds;
   if((v.sellerId&&v.sellerIds)||(v.creatorId&&v.creatorIds))fail('Chỉ chọn một dạng lọc ID.');
-  if((v.categoryIds||v.groupBy)&&v.report!=='GOODS_SALES')fail('Chỉ lọc nhóm ở báo cáo bán hàng theo hàng hóa.');
+  if((v.categoryIds&&!goods)||(v.groupBy&&v.report!=='GOODS_SALES'))fail('Chỉ lọc nhóm ở báo cáo bán hàng theo hàng hóa.');
   if((peopleFilters||v.paymentMethod)&&['ENGINE_SAMPLE','GOODS_SALES'].includes(v.report))fail('Bộ lọc không hỗ trợ cho báo cáo này.');
   if(saleFilters&&v.report==='DAILY_CASH')fail('Thu chi chỉ lọc người lập và loại quỹ.');
+  if(v.customerWalkIn&&(!((booking||customer)&&v.report!=='CUSTOMER_DEBT')||v.customerId))fail('Khách lẻ chỉ chọn riêng trong báo cáo Đặt hàng và Khách hàng bán hàng.');
+  if((v.supplierIds&&!supplier)||((v.bookingStatuses||v.expectedFrom||v.expectedTo)&&!booking))fail('Bộ lọc không hỗ trợ cho báo cáo này.');
+  if(booking&&(v.expectedFrom!==undefined||v.expectedTo!==undefined)&&(v.expectedFrom===undefined||v.expectedTo===undefined||v.expectedFrom>v.expectedTo))fail('Chọn đủ khoảng ngày giao dự kiến hợp lệ.');
+  if(isStage173Report(v.report)){
+    if(v.fromTime||v.untilTime||v.paymentMethod||v.creatorId||v.creatorIds||v.saleMethod)fail('Bộ lọc không hỗ trợ cho báo cáo này.');
+    if((v.customerId&&!(booking||customer))||((v.sellerId||v.sellerIds)&&!(booking||employee)))fail('Bộ lọc không hỗ trợ cho báo cáo này.');
+  }
   if(v.paymentMethod&&v.report.startsWith('SALES_'))fail('Báo cáo Bán hàng không hỗ trợ lọc thanh toán.');
   if(v.from>v.to||midnight(v.to)-midnight(v.from)>=31*day)fail('Chọn khoảng không quá 31 ngày, ngày đầu không sau ngày cuối.');
   if(v.fromTime!==undefined||v.untilTime!==undefined){
@@ -38,7 +49,7 @@ export function requireReportSample(actor:ReportActor) {
   return JSON.stringify([actor.id,actor.role,[...new Set(actor.permissions??[])].sort()]);
 }
 export function reportScope(actor:ReportActor,report:ReportInput['report']) {
-  if(report==='ENGINE_SAMPLE'||report.startsWith('SALES_')||report==='GOODS_SALES')requireAdmin(actor);
+  if(report==='ENGINE_SAMPLE'||report.startsWith('SALES_')||report==='GOODS_SALES'||isStage173Report(report))requireAdmin(actor);
   else requirePermissions(actor,'report.daily.view');
   if(report==='DAILY_CASH')requirePermissions(actor,'report.daily.money','report.daily.cash');
   return {

@@ -5,6 +5,7 @@ import {ListToolbarIcon} from '../../app/ListToolbarIcon.js';
 import {WorkFilterButton} from '../../app/WorkSearch.js';
 import {CheckList} from '../../app/CheckList.js';
 import {distinctLabels} from '../../shared/distinct-labels.js';
+import {formatVndDecimal} from '../../shared/vnd-format.js';
 import {periodRange,reportPeriods,reportSections,type ReportPeriod} from './report-periods.js';
 import {useMutation,useQuery,useQueryClient} from '@tanstack/react-query';
 import {api,type components} from '@mya/api-client';
@@ -14,9 +15,12 @@ import './report-viewer.css';
 type Page=components['schemas']['ReportSamplePage'];
 type Filters=components['schemas']['ReportSampleInput'];
 const stamp=new Intl.DateTimeFormat('vi-VN',{timeZone:'Asia/Ho_Chi_Minh',dateStyle:'short',timeStyle:'short'});
-const integer=new Intl.NumberFormat('vi-VN');
-export const reportAmount=(v:string|null)=>v===null?'N/A':integer.format(BigInt(v))+' ₫';
-const reportNames:Record<Filters['report'],string>={ENGINE_SAMPLE:'Báo cáo thử',DAILY_SALES:'Cuối ngày · Bán hàng',DAILY_GOODS:'Cuối ngày · Hàng hóa',DAILY_CASH:'Cuối ngày · Thu chi',SALES_TIME:'Bán hàng · Thời gian',SALES_GROSS_PROFIT:'Bán hàng · Lợi nhuận gộp',SALES_RETURNS:'Bán hàng · Trả hàng',GOODS_SALES:'Hàng hóa · Bán hàng'};
+export const reportAmount=(v:string|null)=>v===null?'N/A':formatVndDecimal(v);
+// Costs, profits and summary values carry their unit in the label.
+const inVnd=(label:string)=>label.endsWith('(VND)');
+const display=(label:string,value:string|null)=>inVnd(label)&&value!=='N/A'?reportAmount(value):value??'N/A';
+const chartMicros=(value:string|null)=>{const v=value??'0',negative=v.startsWith('-'),[whole,fraction='']=v.replace(/^-/u,'').split('.');return BigInt(whole!+fraction.padEnd(6,'0'))*(negative?-1n:1n);};
+const reportNames:Record<Filters['report'],string>={ENGINE_SAMPLE:'Báo cáo thử',DAILY_SALES:'Cuối ngày · Bán hàng',DAILY_GOODS:'Cuối ngày · Hàng hóa',DAILY_CASH:'Cuối ngày · Thu chi',SALES_TIME:'Bán hàng · Thời gian',SALES_GROSS_PROFIT:'Bán hàng · Lợi nhuận gộp',SALES_RETURNS:'Bán hàng · Trả hàng',BOOKING_GOODS:'Đặt hàng · Hàng hóa',CUSTOMER_SALES:'Khách hàng · Bán hàng',CUSTOMER_PROFIT:'Khách hàng · Lợi nhuận',CUSTOMER_DEBT:'Khách hàng · Công nợ',CUSTOMER_GOODS:'Khách hàng · Hàng bán theo khách',SUPPLIER_PURCHASES:'Nhà cung cấp · Nhập hàng',SUPPLIER_DEBT:'Nhà cung cấp · Công nợ',SUPPLIER_GOODS:'Nhà cung cấp · Hàng nhập theo NCC',EMPLOYEE_SALES:'Nhân viên · Bán hàng',EMPLOYEE_PROFIT:'Nhân viên · Lợi nhuận',EMPLOYEE_GOODS:'Nhân viên · Hàng bán theo người bán',GOODS_SALES:'Hàng hóa · Bán hàng'};
 const amountLabel=(data:Page)=>data.projection?.amountLabel??(data.filters.report==='DAILY_CASH'?'Thu chi ngoài quỹ (VND)':data.filters.report==='ENGINE_SAMPLE'?'Giá trị mẫu':'Doanh thu (VND)');
 const dayLabel=(date:string)=>date.split('-').reverse().join('/');
 const keyFor=(accountId:string,id:string|undefined,page:number,find:string)=>['reports',accountId,id,page,find];
@@ -35,16 +39,16 @@ function ReportChart({data,top=false}:{data:Page;top?:boolean}) {
   const [focus,setFocus]=useState<string>();
   const points=top?(data.top10??[]).map(x=>({day:x.id,label:x.unit?x.label+' ('+x.unit+')':x.label,amountVnd:x.amountVnd})):data.series.map(x=>({...x,label:dayLabel(x.day)}));
   const scale=points.reduce((largest,p)=>{
-    const n=BigInt(p.amountVnd??'0'),abs=n<0n?-n:n;return abs>largest?abs:largest;
+    const n=chartMicros(p.amountVnd),abs=n<0n?-n:n;return abs>largest?abs:largest;
   },1n);
   return <section aria-label={top?"Biểu đồ Top 10":"Biểu đồ theo ngày"}>
     {data.filters.report==='SALES_GROSS_PROFIT'&&<p>Doanh thu thuần (VND), không phải lợi nhuận gộp.</p>}
-    {top&&<p>Top 10 xếp theo số tiền giảm dần; N/A không xếp.</p>}
+    {top&&<p>{data.projection?.topLabel?'Top 10 · '+data.projection.topLabel+'; xếp giảm dần, N/A không xếp.':'Top 10 xếp theo số tiền giảm dần; N/A không xếp.'}</p>}
     {points.length===0?<p>Không có dữ liệu để vẽ.</p>:<>
       <p>Trục giữa là 0. Khoản âm nằm bên trái; N/A không có cột.</p>
       <ol className="report-chart">
         {points.map(p=>{
-          const n=BigInt(p.amountVnd??'0'),width=Number((n<0n?-n:n)*100n/scale);
+          const n=chartMicros(p.amountVnd),width=Number((n<0n?-n:n)*100n/scale);
           return <li key={p.day}>
             <button className="report-chart-row" type="button" onFocus={()=>setFocus(p.day)} onClick={()=>setFocus(p.day)}
               onPointerEnter={()=>setFocus(p.day)} aria-label={p.label+': '+reportAmount(p.amountVnd)}>
@@ -61,6 +65,20 @@ function ReportChart({data,top=false}:{data:Page;top?:boolean}) {
   </section>;
 }
 
+function QuantityChart({items}:{items:NonNullable<NonNullable<Page['projection']>['quantityTop']>}){
+  const [focus,setFocus]=useState('');
+  const groups=new Map<string,typeof items>();
+  for(const x of items){const key=x.unitKey??x.unit;groups.set(key,[...(groups.get(key)??[]),x]);}
+  return <section aria-label="Top 10 số lượng"><h3>Top 10 số lượng theo đơn vị</h3>{[...groups].map(([key,rows])=>{
+    const max=rows.reduce((n,x)=>{const v=BigInt(x.quantity),abs=v<0n?-v:v;return abs>n?abs:n;},1n);
+    return <section key={key}><h4>{rows[0]?.unit}</h4><ol className="report-chart">{rows.map((x,i)=>{
+      const v=BigInt(x.quantity),id=key+':'+i,label=x.label+': '+x.quantity+' '+x.unit;
+      return <li key={id}><button type="button" className="report-chart-row" aria-label={label} onFocus={()=>setFocus(label)} onClick={()=>setFocus(label)} onPointerEnter={()=>setFocus(label)}>
+       <span>{x.label}</span><span className="report-chart-track" aria-hidden="true">{v!==0n&&<i style={{width:Math.max(Number((v<0n?-v:v)*100n/max),2)/2+'%',left:v<0n?'auto':'50%',right:v<0n?'50%':'auto'}}/>}</span><span>{x.quantity} {x.unit}</span>
+       </button></li>;
+    })}</ol></section>;
+  })}<p aria-live="polite">{focus||'Chọn một dòng để xem số lượng.'}</p></section>;
+}
 export function ReportViewer({accountId,daily=false,canExport=true,canPrint=true,canCash=false,admin=false,canMoney=false,canInvoices=false,canCustomers=false}:{accountId:string;daily?:boolean;canExport?:boolean;canPrint?:boolean;canCash?:boolean;admin?:boolean;canMoney?:boolean;canInvoices?:boolean;canCustomers?:boolean}) {
   const cache=useQueryClient();
   const [params,setParams]=useSearchParams();
@@ -73,17 +91,21 @@ export function ReportViewer({accountId,daily=false,canExport=true,canPrint=true
   const [sku,setSku]=useState('');
   const [customerId,setCustomerId]=useState(''),[sellerIds,setSellerIds]=useState<string[]>([]),[creatorIds,setCreatorIds]=useState<string[]>([]);
   const [saleMethod,setSaleMethod]=useState<''|'POS'|'DELIVERY'>(''),[paymentMethod,setPaymentMethod]=useState<''|'CASH'|'BANK'>('');
+  const [supplierIds,setSupplierIds]=useState<string[]>([]),[bookingStatuses,setBookingStatuses]=useState<string[]>([]),[expectedFrom,setExpectedFrom]=useState(''),[expectedTo,setExpectedTo]=useState('');
   const [categoryIds,setCategoryIds]=useState<string[]>([]),[groupBy,setGroupBy]=useState<'SKU'|'PRODUCT'|'GROUP'>('SKU');
-  const options=useQuery({queryKey:['report-filter-options',accountId,admin,canCustomers],enabled:daily,retry:false,gcTime:0,queryFn:async({signal})=>{
-    const r=await api.GET('/api/v1/reports/filter-options',{signal});
+  const newMode=(['BOOKING_GOODS','CUSTOMER_SALES','CUSTOMER_PROFIT','CUSTOMER_DEBT','CUSTOMER_GOODS','SUPPLIER_PURCHASES','SUPPLIER_DEBT','SUPPLIER_GOODS','EMPLOYEE_SALES','EMPLOYEE_PROFIT','EMPLOYEE_GOODS'] as const).find(x=>x===mode);
+  const options=useQuery({queryKey:['report-filter-options',accountId,admin,canCustomers,newMode?mode:null],enabled:daily,retry:false,gcTime:0,queryFn:async({signal})=>{
+    const r=await api.GET('/api/v1/reports/filter-options',{signal,...(newMode?{params:{query:{report:newMode}}}:{})});
     if(!r.data)throw Error(r.error?.detail??'Không tải được danh mục lọc.');
     return r.data;
   }});
   const scopeOf=(report:Filters['report'])=>{
-    const people=daily&&report!=='GOODS_SALES';
-    return {people,sales:people&&report!=='DAILY_CASH',payment:people&&report.startsWith('DAILY_')&&canMoney};
+    const booking=report==='BOOKING_GOODS',customer=report.startsWith('CUSTOMER_'),employee=report.startsWith('EMPLOYEE_'),supplier=report.startsWith('SUPPLIER_');
+    const old=!booking&&!customer&&!employee&&!supplier,people=daily&&old&&report!=='GOODS_SALES',sales=people&&report!=='DAILY_CASH';
+    return {people,sales,payment:people&&report.startsWith('DAILY_')&&canMoney,booking,supplier,customer:sales||booking||customer,walkIn:booking||customer&&report!=='CUSTOMER_DEBT',seller:sales||booking||employee,
+      sku:report==='DAILY_GOODS'||report==='GOODS_SALES'||report.endsWith('_GOODS'),category:['GOODS_SALES','BOOKING_GOODS','CUSTOMER_GOODS','SUPPLIER_GOODS','EMPLOYEE_GOODS'].includes(report),old};
   };
-  const {people,sales,payment}=scopeOf(mode);
+  const {people,sales,payment,booking,supplier,customer,walkIn,seller,sku:skuFilter,category,old}=scopeOf(mode);
   const sourceLink=(row:Page['rows'][number])=>{
     if(!row.source)return undefined;
     const id=encodeURIComponent(row.source.id),code=encodeURIComponent(row.code);
@@ -92,6 +114,9 @@ export function ReportViewer({accountId,daily=false,canExport=true,canPrint=true
      case 'shipment':return admin?'/orders/shipments?id='+id:undefined;
      case 'sales-return':return admin?'/orders/sales-returns?code='+code+'&id='+id:undefined;
      case 'cash-voucher':return admin?'/cashbook?id='+id:undefined;
+     case 'customer':return admin?'/customers?id='+id:undefined;
+     case 'supplier':return admin?'/purchase/suppliers?profile='+id:undefined;
+     case 'employee':return admin?'/employees?id='+id:undefined;
      default:return undefined;
     }
   };
@@ -100,7 +125,7 @@ export function ReportViewer({accountId,daily=false,canExport=true,canPrint=true
   const [fromTime,setFromTime]=useState('');
   const [untilTime,setUntilTime]=useState('');
   const startTimeInput=useRef<HTMLInputElement>(null);
-  const [validationError,setValidationError]=useState<ReturnType<typeof rangeError>>();
+  const [validationError,setValidationError]=useState<{field:'date'|'time';message:string}>();
   const validationErrorId=useId();
   const [findInput,setFindInput]=useState('');
   const [find,setFind]=useState('');
@@ -119,18 +144,27 @@ export function ReportViewer({accountId,daily=false,canExport=true,canPrint=true
     setView('table');setPage(1);setTargetPage('');setFind('');setFindInput('');
     cache.setQueryData(keyFor(accountId,value.id,1,''),value);
   }});
+  // The URL updates a moment after a choice; a quick click must still build the newest one.
+  const chosen=useRef(mode);
+  useEffect(()=>{chosen.current=mode;},[mode]);
   function build(next:{report?:Filters['report'];from?:string;to?:string}={}){
-    const report=next.report??mode,scope=scopeOf(report),start=next.from??from,end=next.to??to;
-    const invalid=rangeError(start,end,fromTime,untilTime,startTimeInput.current?.validity.badInput??false);
+    const report=next.report??chosen.current,scope=scopeOf(report),start=next.from??from,end=next.to??to;
+    const invalid=rangeError(start,end,scope.old?fromTime:'',scope.old?untilTime:'',scope.old&&(startTimeInput.current?.validity.badInput??false))??(scope.booking&&(expectedFrom||expectedTo)&&(!expectedFrom||!expectedTo||expectedFrom>expectedTo)?{field:'date',message:'Chọn đủ khoảng ngày giao dự kiến hợp lệ.'} as const:undefined);
     setValidationError(invalid);
     // The message sits in the filter panel, which may be closed.
     if(invalid){setOpen(true);return;}
-    run.mutate({report:daily?report:'ENGINE_SAMPLE',from:start,to:end,...(daily&&['DAILY_GOODS','GOODS_SALES'].includes(report)&&sku.trim()?{sku:sku.trim()}:{}),
-      ...(scope.sales&&canCustomers&&customerId?{customerId}:{}),...(scope.sales&&sellerIds.length?{sellerIds}:{}),...(scope.people&&creatorIds.length?{creatorIds}:{}),
-      ...(scope.sales&&saleMethod?{saleMethod}:{}),...(scope.payment&&paymentMethod?{paymentMethod}:{}),...(report==='GOODS_SALES'?{groupBy,...(categoryIds.length?{categoryIds}:{})}:{}),...(fromTime?{fromTime}:{}),...(untilTime?{untilTime}:{})});
+    run.mutate({report:daily?report:'ENGINE_SAMPLE',from:start,to:end,...(daily&&scope.sku&&sku.trim()?{sku:sku.trim()}:{}),
+      ...(scope.customer&&canCustomers&&customerId&&customerId!=='walk-in'?{customerId}:{}),...(scope.walkIn&&customerId==='walk-in'?{customerWalkIn:true as const}:{}),...(scope.seller&&sellerIds.length?{sellerIds}:{}),...(scope.people&&creatorIds.length?{creatorIds}:{}),
+      ...(scope.sales&&saleMethod?{saleMethod}:{}),...(scope.payment&&paymentMethod?{paymentMethod}:{}),...(report==='GOODS_SALES'?{groupBy}:{}),...(scope.category&&categoryIds.length?{categoryIds}:{}),
+      ...(scope.supplier&&supplierIds.length?{supplierIds}:{}),
+      ...(scope.booking&&bookingStatuses.length?{bookingStatuses:bookingStatuses as NonNullable<Filters['bookingStatuses']>}:{}),
+      ...(scope.booking&&expectedFrom&&expectedTo?{expectedFrom,expectedTo}:{}),
+      ...(scope.old&&fromTime?{fromTime}:{}),...(scope.old&&untilTime?{untilTime}:{})});
   }
   function choose(report:Filters['report']){
-    if(report===mode)return;
+    if(report===chosen.current)return;
+    chosen.current=report;
+    if(customerId==='walk-in'&&!scopeOf(report).walkIn)setCustomerId('');
     setParams(report==='DAILY_SALES'?{}:{report},{replace:true});
     build({report});
   }
@@ -157,7 +191,7 @@ export function ReportViewer({accountId,daily=false,canExport=true,canPrint=true
   // Numbers built with the previous filters must not stay under a rejected choice.
   const data=!validationError&&!run.isPending&&!run.isError&&!result.isError?result.data:undefined;
   // Grouped goods rows have no daily series; fall back to the table.
-  const daySeries=data?.filters.report!=='GOODS_SALES';
+  const daySeries=data?scopeOf(data.filters.report).old&&data.filters.report!=='GOODS_SALES':false;
   const shown=view==='chart'&&!daySeries?'table':view;
   const last=Math.max(1,Math.ceil((data?.matched??0)/(data?.pageSize??20)));
   function go(n:number){if(Number.isInteger(n)&&n>=1&&n<=last){setPage(n);setTargetPage('');}}
@@ -192,21 +226,26 @@ export function ReportViewer({accountId,daily=false,canExport=true,canPrint=true
           </select></label>}
           <label className="field">Từ ngày<input type="date" required aria-invalid={validationError?.field==='date'} aria-describedby={validationError?.field==='date'?validationErrorId:undefined} value={from} onChange={e=>{setFrom(e.target.value);setPeriod('custom');}} /></label>
           <label className="field">Đến ngày<input type="date" required min={from} aria-invalid={validationError?.field==='date'} aria-describedby={validationError?.field==='date'?validationErrorId:undefined} value={to} onChange={e=>{setTo(e.target.value);setPeriod('custom');}} /></label>
-          <label className="field">Từ giờ (không bắt buộc)<input ref={startTimeInput} type="time" aria-invalid={validationError?.field==='time'} aria-describedby={validationError?.field==='time'?validationErrorId:undefined} value={fromTime} onChange={e=>setFromTime(e.target.value)} /></label>
+          {old&&<><label className="field">Từ giờ (không bắt buộc)<input ref={startTimeInput} type="time" aria-invalid={validationError?.field==='time'} aria-describedby={validationError?.field==='time'?validationErrorId:undefined} value={fromTime} onChange={e=>setFromTime(e.target.value)} /></label>
           <label className="field">Đến trước giờ<input inputMode="numeric" placeholder="24:00" aria-invalid={validationError?.field==='time'} aria-describedby={validationError?.field==='time'?validationErrorId:undefined} value={untilTime} maxLength={5}
-            onChange={e=>setUntilTime(e.target.value)} /></label>
+            onChange={e=>setUntilTime(e.target.value)} /></label></>}
           {validationError&&<p id={validationErrorId} className="field-error" role="alert">{validationError.message}</p>}
-          {daily&&['DAILY_GOODS','GOODS_SALES'].includes(mode)&&<label className="field">Mã SKU (không bắt buộc)<input value={sku} maxLength={100} onChange={e=>setSku(e.target.value)} /></label>}
+          {daily&&skuFilter&&<label className="field">Mã SKU (không bắt buộc)<input value={sku} maxLength={100} onChange={e=>setSku(e.target.value)} /></label>}
           {daily&&options.isError&&<p role="alert">{options.error.message}</p>}
           {options.data?.truncated&&<p role="status">Danh mục lọc vượt giới hạn; một số lựa chọn không hiển thị.</p>}
-          {sales&&canCustomers&&<label className="field">Khách hàng<select value={customerId} onChange={e=>setCustomerId(e.target.value)}><option value="">Tất cả</option>{distinctLabels(options.data?.customers??[]).map(o=><option key={o.id} value={o.id}>{o.label}</option>)}</select></label>}
-          {sales&&<CheckList label="Người bán" options={distinctLabels(options.data?.sellers??[])} value={sellerIds} onChange={setSellerIds}/>}
+          {customer&&canCustomers&&<label className="field">Khách hàng<select value={!walkIn&&customerId==='walk-in'?'':customerId} onChange={e=>setCustomerId(e.target.value)}><option value="">Tất cả</option>{walkIn&&<option value="walk-in">Khách lẻ</option>}{distinctLabels(options.data?.customers??[]).map(o=><option key={o.id} value={o.id}>{o.label}</option>)}</select></label>}
+          {seller&&<CheckList label="Người bán" options={distinctLabels(options.data?.sellers??[])} value={sellerIds} onChange={setSellerIds} max={50}/>}
           {people&&<CheckList label="Người lập" options={distinctLabels(options.data?.creators??[])} value={creatorIds} onChange={setCreatorIds}/>}
           {sales&&<label className="field">Phương thức bán<select value={saleMethod} onChange={e=>setSaleMethod(e.target.value as typeof saleMethod)}><option value="">Tất cả</option><option value="POS">Tại quầy</option><option value="DELIVERY">Giao hàng</option></select></label>}
           {payment&&<label className="field">Phương thức thanh toán<select value={paymentMethod} onChange={e=>setPaymentMethod(e.target.value as typeof paymentMethod)}><option value="">Tất cả</option><option value="CASH">Tiền mặt</option><option value="BANK">Ngân hàng</option></select></label>}
-          {daily&&mode==='GOODS_SALES'&&<><CheckList label="Nhóm hàng (gồm nhóm con)" options={options.data?.categories??[]} value={categoryIds} onChange={setCategoryIds}/><label className="field">Gộp theo<select value={groupBy} onChange={e=>setGroupBy(e.target.value as typeof groupBy)}><option value="SKU">SKU / đơn vị bán</option><option value="PRODUCT">Hàng hóa</option><option value="GROUP">Nhóm hàng</option></select></label></>}
+          {supplier&&<CheckList label="Nhà cung cấp" options={options.data?.suppliers??[]} value={supplierIds} onChange={setSupplierIds} max={50}/>}
+          {booking&&<><CheckList label="Trạng thái đặt" options={[{id:'DRAFT',label:'Phiếu tạm'},{id:'OPEN',label:'Đang mở'},{id:'COMPLETED',label:'Đã lập hóa đơn'}]} value={bookingStatuses} onChange={setBookingStatuses}/>
+          <label className="field">Dự kiến giao từ<input type="date" value={expectedFrom} onChange={e=>setExpectedFrom(e.target.value)}/></label>
+          <label className="field">Dự kiến giao đến<input type="date" value={expectedTo} onChange={e=>setExpectedTo(e.target.value)}/></label></>}
+          {daily&&category&&<CheckList label="Nhóm hàng (gồm nhóm con)" options={options.data?.categories??[]} value={categoryIds} onChange={setCategoryIds} max={50}/>}
+          {daily&&mode==='GOODS_SALES'&&<><label className="field">Gộp theo<select value={groupBy} onChange={e=>setGroupBy(e.target.value as typeof groupBy)}><option value="SKU">SKU / đơn vị bán</option><option value="PRODUCT">Hàng hóa</option><option value="GROUP">Nhóm hàng</option></select></label></>}
           <div className="work-filter-actions"><button className="button" disabled={run.isPending}>Lập / Làm mới báo cáo</button>
-            {daily&&<button type="button" className="button secondary" onClick={()=>{setCustomerId('');setSellerIds([]);setCreatorIds([]);setSaleMethod('');setPaymentMethod('');setCategoryIds([]);setGroupBy('SKU');setSku('');}}>Xóa bộ lọc</button>}</div>
+            {daily&&<button type="button" className="button secondary" onClick={()=>{setCustomerId('');setSellerIds([]);setCreatorIds([]);setSaleMethod('');setPaymentMethod('');setCategoryIds([]);setGroupBy('SKU');setSku('');setSupplierIds([]);setBookingStatuses([]);setExpectedFrom('');setExpectedTo('');}}>Xóa bộ lọc</button>}</div>
         </form>
       </aside>
       <section ref={viewer} className="work-frame report-result" aria-label="Kết quả báo cáo" data-orientation={orientation}>
@@ -220,10 +259,10 @@ export function ReportViewer({accountId,daily=false,canExport=true,canPrint=true
             <h2>{daily?(data.filters.report==='DAILY_GOODS'?'Hàng hóa':data.filters.report==='DAILY_CASH'?'Thu chi':data.filters.report==='DAILY_SALES'?'Bán hàng':reportNames[data.filters.report])+' · '+data.storeName:data.storeName+' · Kết quả mẫu'}</h2>
             <p>Kỳ {dayLabel(data.filters.from)} – {dayLabel(data.filters.to)}
               {data.filters.fromTime?' · '+data.filters.fromTime+' đến trước '+data.filters.untilTime:''}
-              {data.filters.sku?' · SKU: '+data.filters.sku:''}{' · Lập lúc '+stamp.format(new Date(data.asOf))}</p>
+              {data.filters.sku?' · SKU: '+data.filters.sku:''}{data.filters.expectedFrom?' · Dự kiến giao '+dayLabel(data.filters.expectedFrom)+' – '+dayLabel(data.filters.expectedTo??data.filters.expectedFrom):''}{' · Lập lúc '+stamp.format(new Date(data.asOf))}</p>
             <p>{data.count} dòng{data.projection?.money!==false&&<> · {daily?amountLabel(data):'Tổng cả kỳ'}: <strong>{reportAmount(data.totalVnd)}</strong></>}</p>
             {data.projection?.notes.map(note=><p className="work-hint" key={note}>{note}</p>)}
-            {data.projection?.stats?.length? <details className="work-fold"><summary>Tổng hợp</summary><dl className="work-facts">{data.projection.stats.map(item=><div key={item.label}><dt>{item.label}</dt><dd>{item.value}</dd></div>)}</dl></details>:null}
+            {data.projection?.stats?.length? <details className="work-fold"><summary>Tổng hợp</summary><dl className="work-facts">{data.projection.stats.map(item=><div key={item.label}><dt>{item.label}</dt><dd>{display(item.label,item.value)}</dd></div>)}</dl></details>:null}
           </div>
           <div className="report-tools">
             <div className="report-views"><button type="button" className="button secondary" aria-pressed={shown==='table'} onClick={()=>setView('table')}>Bảng</button>
@@ -246,13 +285,13 @@ export function ReportViewer({accountId,daily=false,canExport=true,canPrint=true
             </form>
           </div>}
           <div className="report-body" style={{fontSize:0.875*zoom/100+'rem'}}>
-            {shown!=='table'?<><ReportChart key={data.id+shown} data={data} top={shown==='top'}/>{shown==='top'&&data.projection?.quantityTop?.length? <section aria-label="Top 10 số lượng"><h3>Top 10 số lượng theo đơn vị</h3><ul>{data.projection.quantityTop.map((x,i)=><li key={i}>{x.label}: {x.quantity} {x.unit}</li>)}</ul></section>:null}</>:<>
+            {shown!=='table'?<><ReportChart key={data.id+shown} data={data} top={shown==='top'}/>{shown==='top'&&data.projection?.quantityTop?.length? (newMode?<QuantityChart items={data.projection.quantityTop}/>:<section aria-label="Top 10 số lượng"><h3>Top 10 số lượng theo đơn vị</h3><ul>{data.projection.quantityTop.map((x,i)=><li key={i}>{x.label}: {x.quantity} {x.unit}</li>)}</ul></section>):null}</>:<>
               {data.rows.length===0?<p className="work-state" role="status">{data.count?'Không có dòng khớp nội dung tìm.':'Không có dữ liệu trong kỳ.'}</p>:
                 <div className="report-table-scroll" tabIndex={0} role="region" aria-label="Bảng báo cáo"><table className="work-table" data-cards>
-                  <caption className="sr-only">{daily?'Chứng từ cuối ngày':'Dòng báo cáo'}</caption>
-                  <thead><tr><th scope="col">Mã</th><th scope="col">Diễn giải</th><th scope="col">Thời điểm</th>{data.projection?.money!==false&&<th scope="col" className="numeric">{amountLabel(data)}</th>}{data.projection?.columns.map(col=><th key={col.label} scope="col" className={col.money?'numeric':undefined}>{col.label}</th>)}</tr></thead>
+                  <caption className="sr-only">{daily&&data.filters.report.startsWith('DAILY_')?'Chứng từ cuối ngày':'Dòng báo cáo'}</caption>
+                  <thead><tr><th scope="col">Mã</th><th scope="col">Diễn giải</th><th scope="col">Thời điểm</th>{data.projection?.money!==false&&<th scope="col" className="numeric">{amountLabel(data)}</th>}{data.projection?.columns.map(col=><th key={col.label} scope="col" className={col.money||col.numeric?'numeric':undefined}>{col.label}</th>)}</tr></thead>
                   <tbody>{data.rows.map(row=><tr key={row.id}><th scope="row" className="work-code">{sourceLink(row)?<Link className="report-link" to={sourceLink(row)!}>{row.code}</Link>:row.code}</th>
-                    <td className="work-text" data-label="Diễn giải">{row.label}</td><td className="work-code" data-label="Thời điểm">{stamp.format(new Date(row.at))}</td>{data.projection?.money!==false&&<td className="numeric" data-label={amountLabel(data)}>{reportAmount(row.amountVnd)}</td>}{data.projection?.columns.map((col,i)=><td key={col.label} className={col.money?'numeric':undefined} data-label={col.label}>{col.money?reportAmount(row.values?.[i]??null):row.values?.[i]??'N/A'}</td>)}</tr>)}</tbody>
+                    <td className="work-text" data-label="Diễn giải">{row.label}</td><td className="work-code" data-label="Thời điểm">{stamp.format(new Date(row.at))}</td>{data.projection?.money!==false&&<td className="numeric" data-label={amountLabel(data)}>{reportAmount(row.amountVnd)}</td>}{data.projection?.columns.map((col,i)=><td key={col.label} className={col.money||col.numeric?'numeric':undefined} data-label={col.label}>{col.money?reportAmount(row.values?.[i]??null):display(col.label,row.values?.[i]??null)}</td>)}</tr>)}</tbody>
                 </table></div>}
               <form className="report-tools report-pages" onSubmit={e=>{e.preventDefault();go(Number(targetPage));}}>
                 <button type="button" className="button secondary" disabled={page===1} onClick={()=>go(1)}>Đầu</button>
