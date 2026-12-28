@@ -52,12 +52,22 @@ export async function readSupplierReport(db:Kysely<Schema>,actor:ReportActor,inp
    const {rows}=await sql<GroupFact>`with recursive scoped(id) as (
      select id from categories where id=any(${input.categoryIds??[]}::uuid[])
      union select c.id from categories c join scoped p on p.id=c.parent_id
+    ), receipt_amounts as materialized (
+     -- Expand the immutable receipt snapshot once, not once per physical line.
+     -- Missing, malformed or duplicate line IDs do not prove a monetary value.
+     select r.id receipt_id,x->>'id' line_id,
+      case when count(*)=1 then max(case when x->>'lineTotalMinor' ~ '^[0-9]{1,18}$' then x->>'lineTotalMinor' end) end amount
+     from purchase_receipts r join documents d on d.receipt_id=r.id
+     cross join lateral jsonb_array_elements(case when jsonb_typeof(d.snapshot->'lines')='array' then d.snapshot->'lines' else '[]'::jsonb end) x
+     where r.status='COMPLETED' and r.completed_at>=${lower} and r.completed_at<${upper}
+      and (${ids.length===0} or r.supplier_id=any(${ids}::uuid[]))
+     group by r.id,x->>'id'
     ), events as (
-     select r.supplier_id,l.product_id,l.sku_snapshot sku,l.name_snapshot name,l.unit_id,l.unit_name,l.quantity::text,
-      (select case when x->>'lineTotalMinor' ~ '^[0-9]{1,18}$' then x->>'lineTotalMinor' end from jsonb_array_elements(d.snapshot->'lines') x where x->>'id'=l.id::text) amount,
+     select r.supplier_id,l.product_id,l.sku_snapshot sku,l.name_snapshot name,l.unit_id,l.unit_name,l.quantity::text,a.amount,
       r.completed_at at,false returned
      from purchase_receipts r join purchase_receipt_lines l on l.receipt_id=r.id
-     left join documents d on d.receipt_id=r.id where r.status='COMPLETED' and r.completed_at>=${lower} and r.completed_at<${upper}
+     left join receipt_amounts a on a.receipt_id=r.id and a.line_id=l.id::text
+     where r.status='COMPLETED' and r.completed_at>=${lower} and r.completed_at<${upper}
      union all select r.supplier_id,l.product_id,l.sku_snapshot,l.name_snapshot,l.unit_id,l.unit_name,l.quantity::text,l.net_minor::text,r.completed_at,true
      from purchase_returns r join purchase_return_lines l on l.return_id=r.id where r.status='RETURNED' and r.completed_at>=${lower} and r.completed_at<${upper}
     ) select e.supplier_id as "partyId",s.code as "partyCode",coalesce(s.name,'Chưa xác định NCC') as "partyName",e.product_id as "productId",e.sku,e.name,e.unit_id as "unitId",e.unit_name unit,e.quantity,e.amount,e.at,e.returned

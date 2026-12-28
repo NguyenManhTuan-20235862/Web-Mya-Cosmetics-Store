@@ -289,3 +289,32 @@ it('175.6: customer debt report shares full-history directory proof without wide
  expect(broad.rows).not.toContainEqual(expect.objectContaining({id:futureOnly}));
  expect(await report('CUSTOMER_DEBT',today(),today(),{customerId:futureOnly})).toMatchObject({count:0,totalVnd:'0'});
 });
+
+
+it('175.6: supplier goods expands receipt line snapshots without duplicating quantities or inventing missing money',async()=>{
+ const sup=await post('/suppliers',{requestId:randomUUID(),name:'Supplier 175 snapshot proof'},201);
+ const [p,q,r]=await Promise.all(['175-RECEIPT-A','175-RECEIPT-B','175-RECEIPT-C'].map(code=>sku(code,'50000',chai)));
+ const receipt=await post('/purchase-receipts/workspace',{requestId:randomUUID(),supplierId:sup.id,lines:[
+  {productId:p,unitId:chai,quantity:2,unitPriceMinor:'10000'},{productId:q,unitId:chai,quantity:3,unitPriceMinor:'20000'},
+  {productId:r,unitId:chai,quantity:4,unitPriceMinor:'30000'}]},201);
+ await post('/purchase-receipts/'+receipt.id+'/post',{expectedVersion:receipt.version,operationId:randomUUID()});
+ const filter={supplierIds:[sup.id]};
+ const original=await report('SUPPLIER_GOODS',today(),today(),filter);
+ expect(original).toMatchObject({count:3,totalVnd:'200000'});
+ const {snapshot}=(await sql<{snapshot:{lines:{id:string;lineTotalMinor:string}[]}}>`select snapshot from documents where receipt_id=${receipt.id}`.execute(db)).rows[0]!;
+ const lines=await db.selectFrom('purchase_receipt_lines').select(['id','product_id']).where('receipt_id','=',receipt.id).execute();
+ const a=lines.find(l=>l.product_id===p)!.id,b=lines.find(l=>l.product_id===q)!.id;
+ const duplicate=snapshot.lines.find(l=>l.id===a)!;
+ // Corrupt only this disposable legacy print snapshot: a duplicate line and a missing line.
+ const damaged={...snapshot,lines:[...snapshot.lines.filter(l=>l.id!==b),duplicate]};
+ await db.updateTable('documents').set({snapshot:JSON.stringify(damaged)}).where('receipt_id','=',receipt.id).execute();
+ try{
+  const result=await report('SUPPLIER_GOODS',today(),today(),filter);
+  expect(result).toMatchObject({count:3,totalVnd:null,rows:expect.arrayContaining([
+   expect.objectContaining({code:'175-RECEIPT-A',amountVnd:null,values:[expect.any(String),'Chai','2',null,'0','0','2']}),
+   expect.objectContaining({code:'175-RECEIPT-B',amountVnd:null,values:[expect.any(String),'Chai','3',null,'0','0','3']}),
+   expect.objectContaining({code:'175-RECEIPT-C',amountVnd:'120000',values:[expect.any(String),'Chai','4','120000','0','0','4']})
+  ])});
+  expect(await db.selectFrom('documents').select('snapshot').where('receipt_id','=',receipt.id).executeTakeFirstOrThrow()).toEqual({snapshot:damaged});
+ }finally{await db.updateTable('documents').set({snapshot:JSON.stringify(snapshot)}).where('receipt_id','=',receipt.id).execute();}
+});
