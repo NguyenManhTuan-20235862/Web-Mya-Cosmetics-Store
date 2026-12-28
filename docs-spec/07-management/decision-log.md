@@ -803,3 +803,5 @@ Theo plan-chang-172, chủ dự án chọn giữ giao diện hiện tại cho kh
 | DEC-174-002 | Trả nhanh chỉ Admin, tự nhập giá hoàn, bắt buộc lý do, nhận hàng bán được theo giá vốn hiện tại; không cấn nợ khách, không kèm đổi. |
 
 Xem [ADR 0024](../../docs/adr/0024-stage-174-exchange-quick-return.md). Các phạm vi khác giữ nguyên, không tự nghiệm thu.
+
+DEC-174-003: Chủ dự án xác nhận trả/đổi tiếp hóa đơn đổi bằng truy vết thực thu gốc, không hoàn trùng; hàng hỏng ghi tài chính có lý do, không tăng tồn bán được và không đảo giá vốn lịch sử (ADR 0024).

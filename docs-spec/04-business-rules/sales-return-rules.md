@@ -70,3 +70,5 @@ Theo [ADR 0022](../../docs/adr/0022-stage-165-staff-delivery-returns.md): Staff 
 ## Bổ sung chặng 174 — 28/12/2026
 
 [ADR 0024 — DEC-174-001/002](../../docs/adr/0024-stage-174-exchange-quick-return.md) thay phần gate đổi hàng và Trả nhanh. Đổi: O=min(R,D), B=min(R-O,M), tiền khách trả thêm=M-B, nghĩa vụ hoàn=R-O-B. Cấn chỉ nợ nguồn, B không là tiền thật. Không đổi quy tắc số lượng, giá trị trả nguồn lũy kế, nguồn cost, giới hạn tồn, quyền tài chính hay bất biến; hai chứng từ cùng transaction. Trả nhanh không có nguồn hóa đơn, chỉ Admin, nhập giá hoàn/lý do, cost nhận lại là cost hiện tại, không tự giảm nợ. Hàng hỏng không vào tồn bán được. Không mở các Pending khác.
+
+DEC-174-003: Hóa đơn sinh từ đổi được trả/đổi tiếp, tiền bù truy vết nguồn thực thu gốc và được tiêu dùng đúng một lần. Hàng hỏng được ghi nhận tài chính trả, bắt buộc lý do, không nhập tồn bán được và không đảo giá vốn lịch sử.

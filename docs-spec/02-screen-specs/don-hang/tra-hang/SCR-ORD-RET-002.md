@@ -106,3 +106,5 @@ Theo [ADR 0022](../../../../docs/adr/0022-stage-165-staff-delivery-returns.md): 
 ## Quyết định chặng 174 — 28/12/2026 (ưu tiên các mô tả Pending cũ tương ứng)
 
 Theo [ADR 0024](../../../../docs/adr/0024-stage-174-exchange-quick-return.md), mở F7 hàng đổi từ một hóa đơn nguồn và Trả nhanh chỉ Admin. Vùng tiền hiển thị giá trị hàng trả → nợ gốc được cấn → phần bù hóa đơn mới → số phải thu/hoàn thực tế. Hàng đổi bán tại quầy, giữ khách nguồn, không bán thiếu, không vượt tồn. Staff được nhận trả không được hoàn tiền; còn dư hiện Chờ Admin hoàn tiền. Nguồn giao chỉ đổi sau đối soát COD. Hai chứng từ liên kết và cùng transaction; in lại không tạo sự kiện mới. Trả nhanh nhập hàng, giá hoàn, lý do, phương thức và quỹ; chỉ Admin, không hóa đơn, không đổi và không tự cấn nợ. Hàng hỏng không nhập tồn bán được. Hành vi khác giữ nguyên. Quyết định phạm vi, chưa nghiệm thu.
+
+DEC-174-003: Cho phép trả và đổi tiếp hóa đơn sinh từ đổi; nguồn tiền gốc phải truy vết và không hoàn trùng. Hàng hỏng có lý do, ghi nhận tài chính nhưng không nhập kho bán được, không đảo cost gốc.

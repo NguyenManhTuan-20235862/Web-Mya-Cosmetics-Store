@@ -18,3 +18,7 @@ Giữ idempotency theo requestId và khóa nguồn trước khi kiểm lượng 
 ## DEC-174-002 — Trả nhanh
 
 Thay phần Trả nhanh của DEC-PND-007: chỉ Admin, không có hóa đơn nguồn, không kèm đổi; nhập giá hoàn và lý do bắt buộc, trả tiền mặt hoặc chuyển khoản, không tự cấn nợ khách. Hàng đủ điều kiện nhập vào tồn theo giá vốn hiện tại, không dùng giá hoàn làm giá vốn. Hàng hỏng không tăng tồn bán được. Lưu dấu vết người thao tác, thời gian, số lượng, giá hoàn, nguồn quỹ, giao dịch và kiểm soát lặp. Giữ các phần chưa chốt khác của DEC-PND-007, không mở thuế/phí, giao hàng mới, triển khai thực tế hoặc sửa/hủy chứng từ đã ghi.
+
+## DEC-174-003 — Quy tắc bổ sung chủ dự án xác nhận 28/12/2026
+
+Hóa đơn mới sinh từ đổi hàng được trả hoặc đổi tiếp; khoản bù mang theo nguồn thực thu gốc đã xác minh, không sinh phiếu thu giả và không được hoàn/chi hai lần từ cùng phần tiền. Hàng hỏng vẫn ghi nhận giá trị tài chính trả hàng với lý do bắt buộc; không tăng tồn bán được, không đảo giá vốn lịch sử.
