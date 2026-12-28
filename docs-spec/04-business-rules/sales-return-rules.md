@@ -66,3 +66,7 @@ Chỉ chi tiền hoàn thực tế sau cấn nợ hóa đơn gốc và cap. RET-
 ## Bổ sung chặng 165 — 24/12/2026
 
 Theo [ADR 0022](../../docs/adr/0022-stage-165-staff-delivery-returns.md): Staff có `sales_return.view` chỉ xem phiếu trả từ hóa đơn mình có quyền xem; nhận hàng khách trả tại quầy hoặc từ đơn đã giao cần `sales_return.create`. Giữ điều kiện đối soát COD của đơn giao. Ghi nhận trả cập nhật tồn và nghĩa vụ hoàn như Admin, gửi lặp không ghi lần hai. Chưa hoàn hết hiện “Chờ Admin hoàn tiền”, Admin lọc được; hoàn tiền và xuất phiếu trả chỉ Admin. Staff có `invoice.print` in được phiếu đúng phạm vi. Không thêm trả nhanh không hóa đơn.
+
+## Bổ sung chặng 174 — 28/12/2026
+
+[ADR 0024 — DEC-174-001/002](../../docs/adr/0024-stage-174-exchange-quick-return.md) thay phần gate đổi hàng và Trả nhanh. Đổi: O=min(R,D), B=min(R-O,M), tiền khách trả thêm=M-B, nghĩa vụ hoàn=R-O-B. Cấn chỉ nợ nguồn, B không là tiền thật. Không đổi quy tắc số lượng, giá trị trả nguồn lũy kế, nguồn cost, giới hạn tồn, quyền tài chính hay bất biến; hai chứng từ cùng transaction. Trả nhanh không có nguồn hóa đơn, chỉ Admin, nhập giá hoàn/lý do, cost nhận lại là cost hiện tại, không tự giảm nợ. Hàng hỏng không vào tồn bán được. Không mở các Pending khác.

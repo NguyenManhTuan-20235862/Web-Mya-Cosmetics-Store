@@ -794,3 +794,12 @@ Theo plan-chang-172, chủ dự án chọn giữ giao diện hiện tại cho kh
 | --- | --- |
 | DEC-172-001 | Hoãn 12 tiêu chí: AC-RSALES-001/AC-RGOODS-001 giữ Bảng/Hôm nay; AC-RSALES-006/AC-RGOODS-003 giữ 7 ngày qua; AC-RSALES-013/015 giữ xem theo ngày, không mở nhóm kỳ; AC-RSALES-021 giữ biểu đồ doanh thu thuần, ghi rõ nhãn, không vẽ lợi nhuận gộp; AC-RGOODS-012 giữ một ô chọn cách gộp; AC-RGOODS-019/AC-REPORT-018 giữ tổng đầu trang và bố cục cột chung; AC-RGOODS-028 không mở đổi hàng; AC-RGOODS-043 thiếu đủ 10 dòng nguồn ảnh, không bịa dữ liệu. Không ghi Đạt toàn bộ các tiêu chí này. |
 | DEC-172-002 | AC-DEL-36: danh sách Vận đơn mở từ Quản lý giao hàng (lọc theo trạng thái) là báo cáo chi tiết; không làm trang riêng. Trạng thái vận đơn là nguồn chung cho tổng quan, danh sách và hóa đơn; chuyển trạng thái không làm dịch chuyển tiền/tồn khi quy tắc hiện hành không ghi sổ. Nghiệm thu kỹ thuật cần ca reload cả ba màn và đối chiếu số tiền/tồn; không nghiệm thu thay chủ dự án. |
+
+## Quyết định chặng 174 — 28/12/2026
+
+| Mã | Nội dung |
+|---|---|
+| DEC-174-001 | Mở đổi hàng ORD-RET-002: cấn nợ gốc trước, bù hàng mới không sinh tiền, chỉ thu/chi chênh thực tế; hai chứng từ cùng transaction, nguồn và quyền theo ADR 0024. |
+| DEC-174-002 | Trả nhanh chỉ Admin, tự nhập giá hoàn, bắt buộc lý do, nhận hàng bán được theo giá vốn hiện tại; không cấn nợ khách, không kèm đổi. |
+
+Xem [ADR 0024](../../docs/adr/0024-stage-174-exchange-quick-return.md). Các phạm vi khác giữ nguyên, không tự nghiệm thu.
