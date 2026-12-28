@@ -12,6 +12,7 @@ async function setup(page: Page, permissions: string[]) {
     id: 'maker', displayName: 'Staff', role: 'STAFF',
     cashbookWorkspace: true, permissions: ['product.view', 'product.saleprice.view', 'booking.view', 'booking.create', ...permissions],
   } }));
+  await page.route('**/api/v1/bookings/price-lists', route => route.fulfill({ json: { priceLists: [] } }));
   await page.route('**/api/v1/product-catalog?*', route => route.fulfill({ json: { items: [{ skus: [product] }], totalSkus: 1 } }));
   await page.route('**/api/v1/customers/search', route => {
     expect(route.request().postDataJSON()).toMatchObject({ status: 'active', q: 'An' });
