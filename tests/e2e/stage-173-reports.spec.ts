@@ -81,6 +81,7 @@ test('173.1–173.6: four admin reports share viewer, every mode, Top 10 and exp
  const employeeGoods=await built(()=>select.selectOption('EMPLOYEE_GOODS'));
  expect(employeeGoods.rows.some((x:{code:string;amountVnd:string})=>x.code==='REPORT173-C'&&x.amountVnd==='10000')).toBe(true);
  // Current retained snapshot, all file types use the same report and value.
+ await result.getByRole('button',{name:'Xuất tệp, in'}).click();
  const [download]=await Promise.all([page.waitForEvent('download'),result.getByRole('button',{name:'Xuất CSV'}).click()]);
  const path=await download.path();expect(path).toBeTruthy();expect(await readFile(path!,'utf8')).toContain('REPORT173-C');
  const csv=await page.request.post(baseURL+'/api/v1/reports/snapshots/'+employeeGoods.id+'/export',{headers:{origin:baseURL!},data:{format:'csv'}});

@@ -138,7 +138,7 @@ test('172.3 AC-RSALES-024: summary shows N/A for zero/negative revenue and -50k 
   for(const [from,to,stats] of [
     ['2025-11-03','2025-11-04',['0 ₫','0 ₫','N/A']],
     ['2025-11-04','2025-11-04',['-60.000 ₫','-40.000 ₫','N/A']],
-    ['2025-11-05','2025-11-05',['150.000 ₫','-50.000 ₫','-50.00']]
+    ['2025-11-05','2025-11-05',['150.000 ₫','-50.000 ₫','-50,00']]
   ] as const){
     await page.getByLabel('Từ ngày',{exact:true}).fill(from);
     await page.getByLabel('Đến ngày',{exact:true}).fill(to);
