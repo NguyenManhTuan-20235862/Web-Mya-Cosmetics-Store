@@ -1,13 +1,13 @@
-# 171.7 / 172 — Đối chiếu 127 tiêu chí ba báo cáo
+# 171.7 / 172 / 177.7 — Đối chiếu 127 tiêu chí ba báo cáo
 
-**Nền 171.7:** main `685e308` (PR #99 đã merge), kiểm local bằng dữ liệu mẫu. **Cập nhật chặng 172:** main `0394225` (PR #100 đã merge, CI xanh); 12 Hoãn theo DEC-172-001, 24 Đạt thêm, 0 Chưa đạt. Không sửa công thức hay quyền; chỉ nhãn biểu đồ, tên cửa hàng và kiểm khoảng ngày/giờ. Nguồn ưu tiên [ADR 0006](../adr/0006-go-live-scope.md), [ADR 0017](../adr/0017-report-scope.md), DEC-153-002 và bằng chứng [154.5](stage-154-5-reconciliation.md). Ngày bán/ngày trả (giờ Việt Nam), hai cột đã thu/còn thu theo as-of, không thu COD giả, phí giao/phí hãng riêng. Không coi ba báo cáo đã nghiệm thu người dùng, không nghiệm thu máy in vật lý, dữ liệu lịch sử thật, production hay báo cáo ngoài scope.
+**Nền 171.7:** main `685e308` (PR #99 đã merge), kiểm local bằng dữ liệu mẫu. **Cập nhật chặng 172:** main `0394225` (PR #100 đã merge, CI xanh); 12 Hoãn theo DEC-172-001, 24 Đạt thêm, 0 Chưa đạt. Không sửa công thức hay quyền; chỉ nhãn biểu đồ, tên cửa hàng và kiểm khoảng ngày/giờ. Nguồn ưu tiên [ADR 0006](../adr/0006-go-live-scope.md), [ADR 0017](../adr/0017-report-scope.md), DEC-153-002 và bằng chứng [154.5](stage-154-5-reconciliation.md). Ngày bán/ngày trả (giờ Việt Nam), hai cột đã thu/còn thu theo as-of, không thu COD giả, phí giao/phí hãng riêng. **Cập nhật 177.7:** rà soát bằng chứng PR 106/108/110 sau merge 3fd99c2, không tự nghiệm thu. Không coi ba báo cáo đã nghiệm thu người dùng, không nghiệm thu máy in vật lý, dữ liệu lịch sử thật, production hay báo cáo ngoài scope.
 
 | Báo cáo | Tổng AC | Đạt | Chưa đạt | Hoãn |
 |---|---:|---:|---:|---:|
 | Báo cáo Cuối ngày — BE-23, FE-20 | 41 | 40 | 0 | 1 |
-| Báo cáo Bán hàng — BE-24, FE-21 | 43 | 27 | 0 | 16 |
-| Báo cáo Hàng hóa — BE-26, FE-23 | 43 | 27 | 0 | 16 |
-| **Tổng** | **127** | **94** | **0** | **33** |
+| Báo cáo Bán hàng — BE-24, FE-21 | 43 | 35 | 1 | 7 |
+| Báo cáo Hàng hóa — BE-26, FE-23 | 43 | 38 | 0 | 5 |
+| **Tổng** | **127** | **113** | **1** | **13** |
 
 **Cách đọc:** Đạt = ca tự động chứng minh phần nghiệp vụ còn hiệu lực theo ADR, không đồng nghĩa UAT. Chưa đạt = có thiếu thực tế hoặc chưa đủ bằng chứng cho từng điều kiện; không tự kết luận lỗi công thức. Hoãn = quyết định đã có ở ADR 0006/0017 hoặc DEC-172-001 (mối quan tâm hoặc cơ sở ngày bị loại). Nếu tiêu chí gốc gồm mode cả bật lẫn hoãn, ghi Hoãn và nêu phần đã hoạt động; không cộng thành Đạt. Mã chứng cứ ở mỗi dòng tra được tên test chính xác và file tại cuối trang, nhiều dòng dùng cùng một test chứ không nhân số test.
 
@@ -26,7 +26,7 @@
 
 | Mã | Kết quả | Test / quyết định | Điều đã chứng minh hoặc phần thiếu |
 |---|---|---|---|
-| AC-REPORT-001 | Đạt | E02 E05 I06 | Menu ba báo cáo thay cho bảy theo ADR 0006/0017; API từ chối các mode hoãn; không Kênh bán. |
+| AC-REPORT-001 | Đạt | E173 E175 UI175 · ADR 0017 DEC-173-001/175-001 | Bảy nhóm báo cáo đã mở với Admin, sáu mode 175; Staff chỉ Cuối ngày, không kênh/tài chính/chi nhánh ngoài scope. |
 | AC-REPORT-002 | Đạt | I172-G1 UI172-G1 | Phiếu thu 100k, chi 25k thật, báo cáo thu chi 75k; form thu/chi không có link tài chính cũ. |
 | AC-REPORT-003 | Đạt | E01 E02 E04 | Viewer dọc, đổi ngang; số liệu không đổi. Dùng cùng Viewer thật. |
 | AC-REPORT-004 | Đạt | I06 | Lập snapshot, bán thêm bằng API, snapshot cũ bất biến; refresh +30.000, +1 dòng. |
@@ -76,7 +76,7 @@
 |---|---|---|---|
 | AC-RSALES-001 | Hoãn | DEC-172-001 · E02 U02 | Giữ Bảng/Hôm nay; xem lại sau dùng thử. |
 | AC-RSALES-002 | Đạt | I06 E05 | priceListId ngoài hợp đồng 422; FE không có lọc bảng giá. |
-| AC-RSALES-003 | Hoãn | ADR 0017 · E02 I06 | Chỉ ba mode Thời gian/Lợi nhuận gộp/Trả hàng đã hoạt động; hai mode Giảm giá HĐ/Nhân viên hoãn. |
+| AC-RSALES-003 | Đạt | E02 E175 S175-D · DEC-175-001 | Đủ năm mối quan tâm; API/UI thực kiểm Giảm giá HĐ và Nhân viên, ba mode cũ giữ nguyên. Thiếu nguồn N/A, không giả số. |
 | AC-RSALES-004 | Đạt | E01 E05 | Biểu đồ không có nút xuất riêng. |
 | AC-RSALES-005 | Đạt | E05 E01 U03 | Bảng/biểu đồ cùng snapshot, tổng/bộ lọc ngày không đổi. |
 | AC-RSALES-006 | Hoãn | DEC-172-001 · U02 | Giữ 7 ngày qua, không tuần lịch thứ Hai. |
@@ -98,18 +98,18 @@
 | AC-RSALES-022 | Đạt | I11 I03 | Chưa có xuất kho -> cost/profit N/A; khi có movement khớp dòng lịch sử, dùng đúng giá vốn; không ghép ngày thu với ngày xuất. |
 | AC-RSALES-023 | Đạt | I11 | Thiếu movement điều kiện -> N/A row và tổng, có ghi chú, không 0. |
 | AC-RSALES-024 | Đạt | I172-M3 UI172-M4 | Doanh thu 0/âm tỷ suất N/A; bán 100k giá vốn 150k lỗ −50k, hiển thị đúng. |
-| AC-RSALES-025 | Hoãn | ADR 0017 · I06 | Mối quan tâm Giảm giá HĐ hoãn, không API; phân bổ giảm giá trong sale hiện có không thay thế màn báo cáo. |
-| AC-RSALES-026 | Hoãn | ADR 0017 · I06 | Tỷ lệ giảm giá thuộc mode hoãn. |
-| AC-RSALES-027 | Hoãn | ADR 0017 · I06 | Phân biệt ưu đãi bảng giá với giảm giá trong báo cáo riêng thuộc Giảm giá HĐ hoãn; không thêm chỉ số. |
+| AC-RSALES-025 | Đạt | S175-D E175 | 5m trước giảm, 200k dòng +300k toàn phiếu =500k, ròng4,5m, tỷ lệ10%; không trừ phần phân bổ lần hai; hóa đơn hủy không tính, phiếu trả không tạo giảm giá lần nữa. |
+| AC-RSALES-026 | Đạt | S175-D | Hàng giá0, trước giảm0, tổng giảm0, tỷ lệ null/N/A; không chia 0. |
+| AC-RSALES-027 | Đạt | S175-D | Bảng giá 80k so giá chung100k, giảm dòng/toàn phiếu/tổng giảm đều0, không suy giảm 20k; báo cáo lấy giá snapshot đã chọn. |
 | AC-RSALES-028 | Đạt | I172-M1 | Trả NCC 37k không lẫn trả khách 260k; thực hoàn 100k, còn 160k, giảm nợ 0 tách riêng. Chi tiết phí trả còn Pending SCR-REPORT-002:73, không suy diễn phí = 0. |
 | AC-RSALES-029 | Đạt | I172-R1 UI172-R2 | Hai phiếu trả cùng hóa đơn, 9.000 +17.999 =26.999, replay mỗi khoản hoàn đúng một lần, POST cancel/DELETE 404 và UI không có đường hủy theo DEC-CXL-001. |
-| AC-RSALES-030 | Đạt | I172-G2 UI172-G4 | Phiếu trả 759k, bán mới 39k riêng; không suy ra đã hoàn 720k, không có chức năng đổi hàng. |
+| AC-RSALES-030 | Đạt | I172-G2 X174 E174 | Phiếu trả759k và bán39k độc lập không suy ra PC720k. Đổi thật theo DEC-174-001 ghi rõ liên kết và PC thực720k; không sinh PT/PC cho phần bù. Không bật payload cũ/Pending. |
 | AC-RSALES-031 | Đạt | I172-M1 UI172-M3 | Chai và Hộp không cộng chung lượng; biểu đồ trả theo tiền VND. |
-| AC-RSALES-032 | Hoãn | ADR 0017 · I11 | Mối quan tâm Nhân viên hoãn. Màn Trả hàng hiện có tên seller gốc, không nhóm theo receiver. |
-| AC-RSALES-033 | Hoãn | ADR 0017 | Attribution Nhân viên trả không link gốc thuộc mode hoãn; không tạo attribution suy đoán. |
-| AC-RSALES-034 | Hoãn | ADR 0017 | Nhóm Nhân viên, kể cả ID trùng tên/inactive, chưa có trong phạm vi. |
-| AC-RSALES-035 | Hoãn | ADR 0017 | Đếm hóa đơn theo Nhân viên chưa bật; doanh thu sale-date hiện không nhân theo receipt. |
-| AC-RSALES-036 | Hoãn | ADR 0017 | Sắp xếp/xếp hạng Nhân viên chưa bật, không suy payroll. |
+| AC-RSALES-032 | Đạt | I173-S X175 | Người nhận trả Admin không thay seller gốc A; A bán10k/trả10k net0, B bán10k net10k; alias Nhân viên thuộc Bán hàng chung nguồn 173. |
+| AC-RSALES-033 | Đạt | X175 DEC-174-003 | Trả nhanh không hóa đơn gốc: khách lẻ, người bán Chưa xác định, không tự gán Admin người nhận trả. Tổng nhóm bằng giá trị trả nhanh. |
+| AC-RSALES-034 | Đạt | I177-A S175-D I173-S I171-S | Hai seller cùng tên vẫn hai ID riêng (alias khớp EMPLOYEE_SALES); test đổi mã/tên, nghỉ việc và lọc ID cũ/mới giữ chứng từ và báo cáo. |
+| AC-RSALES-035 | Chưa đạt | I03 I02 X175 | Doanh thu không nhân theo khoản thu; mode Nhân viên chưa có chỉ số số hóa đơn unique riêng nên không tự ghi Đạt phần đếm. |
+| AC-RSALES-036 | Đạt | I177-A S175-D I173-S | Hai NV trùng tên theo ID; người bán gốc A +2.000.000, B đã nghỉ −1.000.000; xếp hạng/Top10 cùng thứ tự, bộ lọc vẫn thấy B. |
 | AC-RSALES-037 | Đạt | U09 E01 I06 | XLSX toàn tập numeric, PDF/in từ snapshot; không phụ thuộc mở detail. Không chứng nhận mẫu giấy vật lý. |
 | AC-RSALES-038 | Đạt | I06 U04 U09 | Nguồn thay đổi snapshot giữ nguyên; TTL và quyền thay đổi phải refresh; không hồ sơ riêng. |
 | AC-RSALES-039 | Đạt | I05 I11 U07 | ADR 0017 chỉ Admin toàn SALES; Staff không đọc/tạo/export/chart, không rò tiền/giá vốn. |
@@ -125,13 +125,13 @@
 | Mã | Kết quả | Test / quyết định | Điều đã chứng minh hoặc phần thiếu |
 |---|---|---|---|
 | AC-RGOODS-001 | Hoãn | DEC-172-001 · E02 E05 | Giữ Bảng/Hôm nay; xem lại sau dùng thử. |
-| AC-RGOODS-002 | Hoãn | ADR 0017 · I06 E02 | Chỉ Bán hàng bật, 4 mode còn lại hoãn; không thêm kênh/chi nhánh/đối tác. |
+| AC-RGOODS-002 | Đạt | E05 E175 UI175 DEC-175-001 | Đủ 5 mode Hàng hóa, Admin, không thêm kênh/chi nhánh; E175 chọn Lợi nhuận, Giá trị kho, Xuất nhập tồn tổng/chi tiết bằng UI thật. |
 | AC-RGOODS-003 | Hoãn | DEC-172-001 · U02 | Giữ 7 ngày qua, không tuần lịch thứ Hai. |
 | AC-RGOODS-004 | Đạt | U01 I06 E05 | Khoảng sai không tự đảo, API 422, input ngày không hợp lệ không gửi. |
 | AC-RGOODS-005 | Đạt | I09 | Tìm 'do' khớp Đỏ A/B qua tên có dấu, filter SKU/tên và category không nhân dòng. |
 | AC-RGOODS-006 | Đạt | I172-G2 UI172-G2 | Không có lọc loại hàng, API từ chối 422, không mở Pending. |
 | AC-RGOODS-007 | Đạt | I09 | OR nhóm cha/con, AND tên, gộp chỉ 1 dòng; không nhân do tổ tiên. |
-| AC-RGOODS-008 | Đạt | E05 | Giữ snapshot, kỳ/filter khi đổi Bảng/Top10; Hàng hóa chỉ một nội dung. |
+| AC-RGOODS-008 | Đạt | E05 E175 | Đổi Lợi nhuận → Giá trị kho → tổng/chi tiết vẫn giữ SKU; khi đổi mode incompatible filter gộp được loại theo hợp đồng. |
 | AC-RGOODS-009 | Đạt | I09 U11 | Hai SKU cùng Product ID gộp một, tiền 450k giữ nguyên. |
 | AC-RGOODS-010 | Đạt | I09 U11 | Số lượng historical base: 2 đơn lẻ + 3 pack factor 5 =17. Không dùng giá/hệ số mới để nhân. |
 | AC-RGOODS-011 | Đạt | U11 | Cái/ml không cộng hoặc xếp chéo; giữ Top riêng từng đơn vị. |
@@ -144,28 +144,28 @@
 | AC-RGOODS-018 | Đạt | I172-R3 UI172-R1 | Đổi lọc/gộp cả hai Top cùng cập nhật, không nút xuất riêng. |
 | AC-RGOODS-019 | Hoãn | DEC-172-001 · E02 I09 U11 | Giữ bố cục cột chung và tổng đầu trang. |
 | AC-RGOODS-020 | Đạt | U12 U07 U08 U09 | 25+ SKU, tổng toàn tập, thứ tự doanh thu desc, pagination và Excel không giới hạn Top10. |
-| AC-RGOODS-021 | Đạt | I172-G3 UI172-G3 | Link goods Pending, không bypass: Staff report-only bị 403 API catalog/full goods và route UI chuyển hướng; viewer dọc/ngang/zoom/page đúng. |
+| AC-RGOODS-021 | Đạt | I172-G3 UI172-G3 E175 I175-K4 | Link bán hàng chưa bật không bypass; Detail kho có link phiếu nhập đúng ID và Admin-only; Staff API cấm, foreign snapshot404. |
 | AC-RGOODS-022 | Đạt | I03 | Ngày bán 77k, ngày sau trả -25k, thu nợ/COD không thêm doanh thu; goods tổng 52k. |
 | AC-RGOODS-023 | Đạt | I09 I02 | Phiếu đặt/cọc chưa chuyển không tạo sale, hóa đơn delivery hủy bị loại; goods actual POS/return/delivery. |
 | AC-RGOODS-024 | Đạt | I09 U11 | Dòng 200k/300k giảm 50k -> 180k/270k tổng450k; không giảm hai lần. |
 | AC-RGOODS-025 | Đạt | I172-R1 I172-R2 | Giá trị phân bổ 26.999 chia 9.000/17.999, replay exact, báo cáo net 0; SKU giá 0 bán/trả không chia 0 hay tạo refund. |
 | AC-RGOODS-026 | Đạt | U11 I09 | Bán/trả/số lượng ròng và tiền trên fixture hợp lệ; không cần bịa dòng thiếu của ảnh gốc. Ví dụ 450k −90k =360k. |
 | AC-RGOODS-027 | Đạt | I03 I09 I11 | Giá trị hàng trả và refund/offset khác nhau; phí giao loại khỏi sale. Không lấy tiền hoàn thay giá trị trả. |
-| AC-RGOODS-028 | Hoãn | DEC-172-001 · I06 | Giữ hoãn đổi hàng, không tạo dữ liệu giả. |
-| AC-RGOODS-029 | Hoãn | ADR 0017 · I06 | Mối quan tâm Hàng hóa/Lợi nhuận hoãn, không API; Bán hàng/Lợi nhuận gộp riêng đã có. |
-| AC-RGOODS-030 | Hoãn | ADR 0017 | Giá vốn theo mối quan tâm Lợi nhuận của Hàng hóa chưa bật. |
-| AC-RGOODS-031 | Hoãn | ADR 0017 | Lợi nhuận/tỷ suất của Hàng hóa chưa bật, không giả nguồn. |
-| AC-RGOODS-032 | Hoãn | ADR 0017 · I06 | Giá trị kho/tồn as-of hoãn. |
-| AC-RGOODS-033 | Hoãn | ADR 0017 | Giá trị kho hoãn; không suy tồn vật lý từ báo cáo bán hàng. |
-| AC-RGOODS-034 | Hoãn | ADR 0017 · I06 | Xuất nhập tồn hoãn. |
-| AC-RGOODS-035 | Hoãn | ADR 0017 | Báo cáo Xuất nhập tồn chưa bật, dù luồng ledger đã có test riêng. |
-| AC-RGOODS-036 | Hoãn | ADR 0017 · I06 | Xuất nhập tồn chi tiết hoãn; không tạo route/filter ngoài phạm vi. |
-| AC-RGOODS-037 | Hoãn | ADR 0017 | Tiêu chí đọc biến động trong Xuất nhập tồn hoãn. Không suy là đã nghiệm thu kho. |
+| AC-RGOODS-028 | Đạt | X175 X174 E174 | Đổi hàng là hai chứng từ, không nhân tiền bù; tổng doanh thu 13 mode khớp, hàng hỏng không cộng tồn/đảo cost. |
+| AC-RGOODS-029 | Đạt | I177-A S175-P E175 | 1.000.000 doanh thu, giá vốn 650.000, lợi nhuận 350.000, tỷ suất 35,00%; Top10 lợi nhuận đúng số, giá trị lịch sử. |
+| AC-RGOODS-030 | Đạt | S175-P X175 | Sau bán và trả, nhập mới thay WAC, báo cáo vẫn cost ròng2k từ nguồn lịch sử; lọc SKU B cost1k; hàng hỏng không đảo cost. |
+| AC-RGOODS-031 | Đạt | I177-A S175-P S175-L | Doanh thu ròng âm hoặc 0 thì tỷ suất N/A; pending giao và thiếu nguồn -> N/A, không thay giá vốn thiếu bằng 0. |
+| AC-RGOODS-032 | Đạt | I175-K1 I175-K2 | Giá trị kho lịch sử 0,330243 khác hiện tại20,330242; tồn/avg_cost_after tại cutoff, hôm nay bằng Dashboard từng số. Future movement loại. |
+| AC-RGOODS-033 | Đạt | I175-K1 I175-K2 I175-K3 | SKU inactive còn tồn, âm và chi phí chính xác; đơn vị quy đổi ghi theo lượng cơ sở, tồn vật lý 1 lần; thiếu cost tồn khác0 N/A, tồn0 giá trị0. |
+| AC-RGOODS-034 | Đạt | I175-K3 I175-K5 | Tồn đầu8+nhập2−xuất4=6, kế tiếp6+3−0=9; gộp theo ledger và đúng thẻ kho; ca purchase/pickup/return 0+8−2=6. |
+| AC-RGOODS-035 | Đạt | I175-K3 I175-K5 I02 I08 | Booking không tạo movement; kiểm kho chỉ delta, hủy/giao/thu COD theo nguồn, giao chưa pickup không ghi kho. |
+| AC-RGOODS-036 | Đạt | I175-K3 I175-K4 E175 | Cùng timestamp theo balance_version, tồn trước/sau từng movement khớp thẻ kho; liên kết chứng từ đúng ID, Admin-only. |
+| AC-RGOODS-037 | Đạt | I175-K5 I175-D | Không movement trước pickup, sau pickup 1 xuất; chuyển hoàn1 nhập; test delivery retry/giao thành công không post lần nữa. |
 | AC-RGOODS-038 | Đạt | U09 E01 I06 | XLSX/PDF/print toàn snapshot, ô numeric, không xuất riêng subset page. |
 | AC-RGOODS-039 | Đạt | I05 I09 | ADR 0017 chỉ Admin, Staff 403 ngay cả có quyền daily.money/view.others; không rò cost/profit. |
 | AC-RGOODS-040 | Đạt | E04 I06 | Audit export actual, UI pending không duplicate, fail/retry, N/A không giả 0. |
-| AC-RGOODS-041 | Đạt | U05 U12 E04 E05 I05 | Empty/Error/Forbidden/N/A phân biệt; cost thuộc mode hoãn; source unknown giữ null/N/A. |
-| AC-RGOODS-042 | Đạt | I06 | 7 mode và 4 định dạng thực giữ nguyên toàn bộ hàng nguồn stock/cash/debt/documents, audit ghi riêng. |
+| AC-RGOODS-041 | Đạt | U05 U12 E04 E05 I05 S175-L I175-K2 I175-K6 | Empty/error/forbidden/N/A phân biệt; giá vốn thiếu của hàng hóa/giá trị kho null, tồn0 thật bằng0; ledger lệch báo409 và nêu mã hàng. |
+| AC-RGOODS-042 | Đạt | I06 I175-K1 I175-K3 I175-K5 X175 | Đọc 7 mode/4 định dạng cũ và kiểm mới stock value/movement/export toàn nguồn stock/cash không đổi; audit riêng, nguồn 174/175 đối chiếu không nhân giá trị. |
 | AC-RGOODS-043 | Hoãn | DEC-172-001 | Thiếu đủ 10 dòng nguồn ảnh, chỉ biết tổng; không bịa dữ liệu. |
 
 ## Từ điển test đã chạy (tên test nguyên văn)
@@ -236,3 +236,33 @@
 - DEC-172-001 đã chốt 12 mục Hoãn, gồm mặc định/kỳ/nhóm/bố cục, biểu đồ lợi nhuận (nhãn doanh thu thuần), đổi hàng, thiếu dữ liệu ảnh mẫu. Các Hoãn ADR 0017 giữ nguyên.
 - AC-REPORT-014 chọn đúng ID, khách trùng tên hiện kèm mã khách; chưa có ô tìm theo SĐT. AC-RSALES-028 chi tiết mapping phí trả vẫn Pending (không tự gán phí 0), phần trả khách vs NCC đã kiểm. AC-RGOODS-013 giữ gate đa nhóm. Không tự mở các tính năng hoãn.
 - [Bàn giao chặng 172](stage-172-handoff.md) ghi các test, kết quả từng lệnh và đề nghị nghiệm thu. Máy in vật lý, dữ liệu thật, UAT và production chưa kiểm chứng.
+
+
+### Bằng chứng bổ sung chặng 177.7 (test đã merge qua PR 106/108/110, main 3fd99c2; I177-A mới)
+
+| Mã | File | Tên test chính xác |
+|---|---|---|
+| E173 | `tests/e2e/stage-173-reports.spec.ts` | 173.1–173.6: four admin reports share viewer, every mode, Top 10 and exported snapshot on real API/PG |
+| I173-S | `tests/integration/stage-173-reports.test.ts` | 173.5: duplicate seller names use distinct IDs; returned by admin attributed to originating seller; missing delivery cost stays N/A |
+| I171-S | `tests/integration/stage-171-employee-report.test.ts` | 171.8 AC-EMP-34: employee rename and code change preserve seller ID/history, reports, export and inactive lookup |
+| E174 | `tests/e2e/stage-174-exchange.spec.ts` | 174: F7 actual exchange, explicit partial collection, quick return and exact cash vouchers |
+| X174 | `tests/integration/stage-174-exchange.test.ts` | 174 AC-SRET-51: explicit exchange 759000 against 39000 gives exactly 720000 actual refund, no invented receipts |
+| X175 | `tests/integration/stage-174-exchange.test.ts` | 175.5 thirteen revenue views and profit reconcile for exchange, damaged and quick returns |
+| E175 | `tests/e2e/stage-175-report-modes.spec.ts` | 175: real Admin six new report modes, sale discount, seller alias, goods profit, as-of and movement export |
+| UI175 | `tests/ui/stage-175-report-modes.spec.ts` | 175 Admin mode filters, snapshot and responsive navigation 390/768/1440 (ba ca); 175 all six admin deep links fall back to daily for Staff even with money and export grants |
+| S175-D | `tests/integration/stage-175-sales.test.ts` | 175.1 AC-RSALES-025/026/027: exact line/header discount, no double allocation, sale-day source and zero denominator |
+| S175-P | Cùng file | 175.2 GOODS_PROFIT shares document proof and historical signed cost; groups and filters, missing pickup cost N/A |
+| S175-L | Cùng file | 175.1/2 damaged legacy fixture: no inferred discount or SKU value if source proof is missing |
+| I175-K1 | `tests/integration/stage-175-inventory.test.ts` | 175.3: historical signed inventory at ledger cutoff, inactive and fractional cost; current total equals dashboard exactly |
+| I175-K2 | Cùng file | 175.3: unknown cost is N/A, zero stock remains zero, and future movement is excluded at asOf |
+| I175-K3 | Cùng file | 175.4: half-open VN period, same timestamp by version, converted unit and actual stocktake delta match stock card; sale return/quick return in next period |
+| I175-K4 | Cùng file | 175.3/4: Admin-only inventory reads and output; Staff daily report scope cannot access or export another snapshot |
+| I175-K5 | Cùng file | 175.4: purchase return, pickup, carrier return and opening source identities stay aligned to stock ledger |
+| I175-K6 | Cùng file | 175.3/4: enforced balance foreign key and unverified current ledger fails closed |
+| I175-D | `tests/integration/delivery-workspace.test.ts` | posts physical pickup once under concurrent consent; retry/giao thành công never posts again |
+
+| I177-A | `tests/integration/stage-175-sales.test.ts` | 177.7 AC-RSALES-034/036 and AC-RGOODS-029/031: exact seller rank, inactive original seller, goods profit and signed margin |
+
+Ca mới I177-A: chạy chọn đúng 1/1 pass, 3 ca khác không chọn (7,90 giây) trên PostgreSQL riêng; không tính là full suite.
+
+Chỉ đánh giá bằng chứng kỹ thuật, không tự ghi nghiệm thu Schedule hoặc dùng dữ liệu thật. ADR 0017/0024 mở 7 báo cáo, 6 mode mới và đổi/Trả nhanh; các Hoãn còn lại DEC-172-001 và gate ngoài phạm vi giữ theo quyết định từng dòng. Chặng 176 chưa merge nên không dùng bằng chứng 176.
