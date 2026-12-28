@@ -28,6 +28,7 @@ type ErrorRow={row:number;column:string;message:string};
 type Party={row:number;code:string;name:string;phone:string|null;customer?:Customer;supplier?:Supplier};
 type Check={items:Party[];errors:ErrorRow[];fingerprint:string;ignoredDebtColumns:string[]};
 const codeRule=/^[A-Z0-9][A-Z0-9._-]{0,49}$/u;
+const supplierCodeRule=/^NCC[0-9]{6,62}$/u;
 const fingerprint=(input:Input)=>createHash('sha256').update(JSON.stringify({headers:input.headers,rows:input.rows})).digest('hex');
 const trim=(s:string|undefined)=>s?.normalize('NFC').trim()??'';
 const empty=(s:string)=>s||null;
@@ -60,7 +61,7 @@ function rowErrors(kind:PartyImportKind,input:Input,groups:Map<string,string>,re
   const c=row.cells.map(trim);
   if(c.every(value=>!value))continue;
   const code=c[0]!.toUpperCase(),before=errors.length;
-  if(code&&!codeRule.test(code))templateError(errors,kind,row.row,0,'Mã phải là văn bản từ 1–50 ký tự A-Z, 0-9, dấu chấm, gạch ngang hoặc gạch dưới.');
+  if(code&&!(kind==='customers'?codeRule:supplierCodeRule).test(code))templateError(errors,kind,row.row,0,kind==='customers'?'Mã phải là văn bản từ 1–50 ký tự A-Z, 0-9, dấu chấm, gạch ngang hoặc gạch dưới.':'Mã nhà cung cấp phải bắt đầu bằng NCC và có 6–62 chữ số.');
   if(code&&codes.has(code))templateError(errors,kind,row.row,0,'Mã bị trùng trong tệp.');
   if(code)codes.add(code);
   const requestId=randomUUID();
@@ -116,9 +117,9 @@ async function check(trx:Transaction<Schema>,kind:PartyImportKind,input:Input,co
  const groups=kind==='suppliers'?new Map((await trx.selectFrom('supplier_groups').select(['id','name']).execute()).map(r=>[lower(r.name),r.id])):new Map<string,string>();
  const required=kind==='customers'?(await readCustomerPolicy(trx)).required:[];
  const items=rowErrors(kind,input,groups,required,errors);
- if(errors.length)return result;
+ if(!items.length)return result;
  const phones=[...new Set(items.flatMap(p=>partyPhones(p).map(([,phone])=>phone)))].sort();
- if(commit){
+ if(commit&&!errors.length){
   if(kind==='customers'){
    // Same canonical phone advisory lock as profile creation/update. Sort all
    // locks before taking the code counter to avoid inter-batch deadlocks.
@@ -142,7 +143,7 @@ async function check(trx:Transaction<Schema>,kind:PartyImportKind,input:Input,co
    for(const r of rows)if(r.phone)occupiedPhones.add(canonicalCustomerPhone(r.phone));
   }
  }
- const names=kind==='suppliers'?new Set((await trx.selectFrom('suppliers').select('name').where(sql<string>`lower(name)`,'in',items.map(p=>lower(p.name))).execute()).map(r=>lower(r.name))):new Set<string>();
+ const names=kind==='suppliers'?new Set((await trx.selectFrom('suppliers').select(sql<string>`lower(catalog_name(name))`.as('key')).where(sql<string>`lower(catalog_name(name))`,'in',items.map(p=>lower(p.name))).execute()).map(r=>r.key)):new Set<string>();
  for(const item of items){
   if(item.code&&usedCodes.has(lower(item.code)))templateError(errors,kind,item.row,0,'Mã đã tồn tại.');
   for(const [index,phone] of partyPhones(item))if(occupiedPhones.has(phone))templateError(errors,kind,item.row,index,'Số điện thoại đã tồn tại.');
@@ -166,7 +167,7 @@ async function allocateCodes(trx:Transaction<Schema>,kind:PartyImportKind,items:
  const reserved=new Set([...items.map(p=>p.code),...existing.flatMap(r=>r.code?[r.code.toUpperCase()]:[])]);
  for(const item of items)if(!item.code){
   let code:string;
-  do{code=prefix+(++value).toString().padStart(6,'0');if(code.length>50)throw new Problem(409,'PARTY_IMPORT_COUNTER','Không thể cấp mã hồ sơ.');}while(reserved.has(code));
+  do{code=prefix+(++value).toString().padStart(6,'0');if(code.length>(kind==='customers'?50:65))throw new Problem(409,'PARTY_IMPORT_COUNTER','Không thể cấp mã hồ sơ.');}while(reserved.has(code));
   item.code=code;reserved.add(code);
  }
  if(value!==start)await trx.updateTable('document_counters').set({last_number:String(value)}).where('prefix','=',prefix).execute();

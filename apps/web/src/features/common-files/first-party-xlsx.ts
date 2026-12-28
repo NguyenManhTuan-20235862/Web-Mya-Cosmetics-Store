@@ -5,9 +5,8 @@ const officeRelationships = 'http://schemas.openxmlformats.org/officeDocument/20
 const contentTypesNs = 'http://schemas.openxmlformats.org/package/2006/content-types';
 const sheetPath = 'xl/worksheets/sheet1.xml';
 const workbookPath = 'xl/workbook.xml';
-const maxArchive = 1024 * 1024;
-const maxPart = 512 * 1024;
-const maxInflated = 2 * 1024 * 1024;
+const defaultLimits={archive:1024*1024,part:512*1024,inflated:2*1024*1024};
+type TemplateLimits=typeof defaultLimits;
 const allowed = new Set([
   '[Content_Types].xml', '_rels/.rels', 'docProps/core.xml', 'docProps/app.xml', 'docProps/custom.xml',
   workbookPath, 'xl/_rels/workbook.xml.rels', sheetPath, 'xl/styles.xml', 'xl/sharedStrings.xml', 'xl/theme/theme1.xml',
@@ -20,7 +19,7 @@ const invalidZip = () => fail('Tệp XLSX bị lỗi hoặc dùng định dạng
 const invalidSheet = () => fail('Bảng tính không đúng mẫu.');
 
 type Part = { path: string; compressed: Uint8Array<ArrayBuffer>; size: number; crc: number; method: number };
-function readContainer(bytes: Uint8Array<ArrayBuffer>) {
+function readContainer(bytes: Uint8Array<ArrayBuffer>,limits:TemplateLimits) {
   const view = new DataView(bytes.buffer);
   const u16 = (i: number) => view.getUint16(i, true);
   const u32 = (i: number) => view.getUint32(i, true);
@@ -46,10 +45,10 @@ function readContainer(bytes: Uint8Array<ArrayBuffer>) {
     const extraLength = u16(cursor + 30);
     const commentLength = u16(cursor + 32);
     const begin = u32(cursor + 42);
-    if (flags & ~0x080e || ![0, 8].includes(method) || u16(cursor + 6) > 20 || commentLength || size > maxPart ||
+    if (flags & ~0x080e || ![0, 8].includes(method) || u16(cursor + 6) > 20 || commentLength || size > limits.part ||
       !pathLength || cursor + 46 + pathLength + extraLength > end || begin + 30 > centralStart) invalidZip();
     total += size;
-    if (total > maxInflated) fail('Tệp XLSX vượt quá giới hạn giải nén.');
+    if (total > limits.inflated) fail('Tệp XLSX vượt quá giới hạn giải nén.');
     const path = text(cursor + 46, pathLength);
     if (!allowed.has(path) || seen.has(path)) fail('Chỉ hỗ trợ tệp XLSX một trang theo mẫu, không có phần đính kèm hay macro.');
     seen.add(path);
@@ -162,7 +161,12 @@ function validatePackage(parts: Map<string, Document>, sheetName: string) {
   const links = relationship(parts, 'xl/_rels/workbook.xml.rels', 'xl/');
   const sheetLink = links.get(sheet!.getAttributeNS(officeRelationships, 'id') ?? '');
   if (sheetLink?.target !== sheetPath || sheetLink.type !== officeRelationships + '/worksheet') invalidSheet();
-  for (const xml of parts.values()) {
+  for (const [path,xml] of parts) {
+    if(path===sheetPath){
+      const formula=xml.getElementsByTagNameNS('*','f')[0];
+      const coordinate=/^([A-Z]{1,3})([1-9]\d{0,3})$/u.exec(formula?.parentElement?.getAttribute('r')??'');
+      if(coordinate)fail('Dòng '+coordinate[2]+', cột '+coordinate[1]+': Không được dùng công thức trong mẫu XLSX.');
+    }
     if (xml.getElementsByTagNameNS('*', 'f').length || xml.getElementsByTagNameNS('*', 'formula').length ||
       xml.getElementsByTagNameNS('*', 'definedName').length || xml.getElementsByTagNameNS('*', 'externalReference').length) {
       fail('Không được dùng công thức hoặc tham chiếu ngoài trong mẫu XLSX.');
@@ -170,7 +174,7 @@ function validatePackage(parts: Map<string, Document>, sheetName: string) {
   }
 }
 
-function workbookRows(parts: Map<string, Document>, { columns, quantityColumn, numericColumns = [] }: TemplateSpec) {
+function workbookRows(parts: Map<string, Document>, { columns, quantityColumn, numericColumns = [], maxRows=100 }: TemplateSpec) {
   const shared = parts.get('xl/sharedStrings.xml')?.documentElement;
   if (shared && (shared.namespaceURI !== schema || shared.localName !== 'sst')) invalidSheet();
   const strings = shared ? children(shared, schema, 'si').map(richText) : [];
@@ -182,19 +186,19 @@ function workbookRows(parts: Map<string, Document>, { columns, quantityColumn, n
   const data = children(worksheet, schema, 'sheetData');
   if (data.length !== 1) invalidSheet();
   const rows = children(data[0]!, schema, 'row');
-  if (rows.length > 101) fail('Mẫu XLSX hỗ trợ tối đa 100 dòng hàng.');
+  if (rows.length > maxRows+1) fail('Mẫu XLSX hỗ trợ tối đa '+maxRows+' dòng hàng.');
   const result: TemplateRow[] = [];
   let previous = 0;
   for (const row of rows) {
     const raw = row.getAttribute('r') ?? '';
     const number = Number(raw);
-    if (!/^[1-9]\d{0,2}$/u.test(raw) || number > 101 || number <= previous) invalidSheet();
+    if (!/^[1-9]\d{0,3}$/u.test(raw) || number > maxRows+1 || number <= previous) invalidSheet();
     previous = number;
     const used = new Set<number>();
     const values: string[] = Array.from({ length: columns }, () => '');
     const types: string[] = Array.from({ length: columns }, () => 'n');
     for (const cell of children(row, schema, 'c')) {
-      const position = /^([A-Z]{1,3})([1-9]\d{0,2})$/u.exec(cell.getAttribute('r') ?? '');
+      const position = /^([A-Z]{1,3})([1-9]\d{0,3})$/u.exec(cell.getAttribute('r') ?? '');
       if (!position || Number(position[2]) !== number) return invalidSheet();
       const index = Array.from({ length: columns }, (_, i) => String.fromCharCode(65 + i)).indexOf(position[1] ?? '');
       const type = cell.getAttribute('t') ?? 'n';
@@ -220,7 +224,7 @@ function workbookRows(parts: Map<string, Document>, { columns, quantityColumn, n
         value = strings[Number(value)]!;
       } else if (!['n', 'str'].includes(type) || inline.length) invalidSheet();
       if (index < 0) {
-        if (value.trim()) invalidSheet();
+        if (value.trim()) fail('Dòng '+number+', cột '+position[1]+': Cột không thuộc mẫu.');
         continue;
       }
       if (used.has(index)) invalidSheet();
@@ -234,13 +238,14 @@ function workbookRows(parts: Map<string, Document>, { columns, quantityColumn, n
 }
 
 type TemplateRow = { number: number; values: string[]; types: string[] };
-type TemplateSpec = { sheetName: string; columns: number; quantityColumn: number; numericColumns?: readonly number[] };
+type TemplateSpec = { sheetName: string; columns: number; quantityColumn?: number; numericColumns?: readonly number[]; maxRows?:number; limits?:TemplateLimits };
 
 export async function readSingleSheetXlsx(file: File, spec: TemplateSpec): Promise<TemplateRow[]> {
-  if (!/\.xlsx$/iu.test(file.name) || file.size < 22 || file.size > maxArchive) {
-    fail('Chọn tệp .xlsx theo mẫu có dung lượng tối đa 1 MB.');
+  const limits=spec.limits??defaultLimits;
+  if (!/\.xlsx$/iu.test(file.name) || file.size < 22 || file.size > limits.archive) {
+    fail('Chọn tệp .xlsx theo mẫu có dung lượng tối đa '+limits.archive/(1024*1024)+' MB.');
   }
-  const archive = readContainer(new Uint8Array(await file.arrayBuffer()));
+  const archive = readContainer(new Uint8Array(await file.arrayBuffer()),limits);
   const parts = new Map<string, Document>();
   for (const part of archive) parts.set(part.path, parseXml(await decodePart(part)));
   validatePackage(parts, spec.sheetName);

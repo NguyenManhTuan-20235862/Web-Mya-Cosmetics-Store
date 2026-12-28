@@ -1,3 +1,4 @@
+import {PartyImport} from '../common-files/PartyImport.js';
 import { CustomerDebt } from './CustomerDebt.js';
 import {CustomerPhoto} from './CustomerPhoto.js';
 import {CustomerSalesPeriod} from './CustomerSalesPeriod.js';
@@ -181,6 +182,7 @@ export function Customers({ accountId, canReadContact, canCreate, canEdit, canEd
         fields={[...(canFindInvoice ? [{ name: 'invoiceCode', label: 'Theo mã hóa đơn', value: filters.invoiceCode }] : []),
           ...(canReadContact ? [{ name: 'email', label: 'Theo email', value: filters.email }] : [])]} />
       <div className="work-bar-actions">
+        {canManageSettings && <PartyImport kind="customers" onImported={()=>{void cache.invalidateQueries({queryKey:['customers',accountId]});void cache.invalidateQueries({queryKey:['booking-customers',accountId]});void cache.invalidateQueries({queryKey:['pos-customers']});void cache.invalidateQueries({queryKey:['report-filter-options',accountId]});}}/>}
         {canManageSettings && <Link to={customerSettingsPath} className="button secondary list-toolbar-icon-button"
           aria-label="Thiết lập Khách hàng" title="Thiết lập Khách hàng"><ListToolbarIcon name="settings" /></Link>}
         {canExport && <TableExport title="Xuất danh sách khách hàng" prefix="KhachHang"
