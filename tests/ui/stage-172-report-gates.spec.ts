@@ -79,7 +79,7 @@ test('172.3 AC-REPORT-041 AC-RSALES-030 AC-RGOODS-006: live report controls neve
   await expect(filters.getByLabel(pendingNames)).toHaveCount(0);
   await expect(result.getByRole('columnheader',{name:pendingNames})).toHaveCount(0);
   await sections.getByRole('button',{name:'Bán hàng',exact:true}).click();
-  await expect(filters.getByLabel('Nội dung').locator('option')).toHaveText(['Thời gian','Lợi nhuận gộp','Trả hàng']);
+  await expect(filters.getByLabel('Nội dung').locator('option')).toHaveText(['Thời gian','Lợi nhuận gộp','Trả hàng','Giảm giá hóa đơn','Nhân viên']);
   await filters.getByLabel('Nội dung').selectOption('SALES_RETURNS');
   await expect(result.getByRole('rowheader',{name:'TH000034'})).toBeVisible();
   await expect(result.getByRole('button',{name:pendingNames})).toHaveCount(0);

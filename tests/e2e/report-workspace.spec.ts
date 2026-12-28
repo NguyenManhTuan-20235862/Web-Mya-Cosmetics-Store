@@ -173,7 +173,7 @@ test('171.7: only agreed report modes and filters, empty range, validation and c
   const sales=sections.getByRole('button',{name:'Bán hàng',exact:true});
   await sales.click();
   await expect(page.getByRole('heading',{level:1,name:'Báo cáo bán hàng'})).toBeVisible();
-  await expect(page.getByLabel('Nội dung').locator('option')).toHaveText(['Thời gian','Lợi nhuận gộp','Trả hàng']);
+  await expect(page.getByLabel('Nội dung').locator('option')).toHaveText(['Thời gian','Lợi nhuận gộp','Trả hàng','Giảm giá hóa đơn','Nhân viên']);
   await expect(page.getByLabel('Bảng giá',{exact:true})).toHaveCount(0);
   await expect(page.getByLabel('Kênh bán',{exact:true})).toHaveCount(0);
   const first=page.getByLabel('Từ ngày',{exact:true}),last=page.getByLabel('Đến ngày',{exact:true});
@@ -200,7 +200,7 @@ test('171.7: only agreed report modes and filters, empty range, validation and c
   const goods=sections.getByRole('button',{name:'Hàng hóa',exact:true});
   await goods.click();
   await expect(page.getByRole('heading',{level:1,name:'Báo cáo hàng hóa'})).toBeVisible();
-  await expect(page.getByLabel('Nội dung')).toHaveCount(0);
+  await expect(page.getByLabel('Nội dung').locator('option')).toHaveText(['Bán hàng theo hàng hóa','Lợi nhuận','Giá trị kho','Xuất nhập tồn','Xuất nhập tồn chi tiết']);
   await expect(page.getByLabel('Gộp theo')).toHaveValue('SKU');
   await expect(page.getByRole('button',{name:'Top 10',exact:true})).toBeVisible();
   await page.getByRole('button',{name:'Top 10',exact:true}).click();

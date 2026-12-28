@@ -2,11 +2,12 @@ import { reportFilterNames, reportFilterOptions, withLinkedSellers } from '../..
 import {readBookingReport} from '../../modules/reports/booking.js';
 import {readPartyDebtReport,readSupplierReport} from '../../modules/reports/party-debt-supplier.js';
 import { readSalesReport } from '../../modules/reports/sales.js';
+import {readInventoryReport} from '../../modules/reports/stage175-inventory.js';
 import { readGoodsSalesReport } from '../../modules/reports/goods-sales.js';
 import { readDailyReport } from '../../modules/reports/daily.js';
 import { readStoreName } from '../../modules/store-profile/store-profile.js';
 import { renderReportOutput } from '../../modules/reports/output.js';
-import { exportInput, pageInput, reportInput, reportScope, isStage173Report, stage173Modes } from '../../modules/reports/contract.js';
+import { exportInput, pageInput, reportInput, reportScope, isStage173Report, stage173Modes, isStage175Report, stage175Modes, isInventoryReport } from '../../modules/reports/contract.js';
 import { ReportSnapshots, reportPage, sampleSource } from '../../modules/reports/snapshots.js';
 import { Body, Controller, Get, Header, HttpCode, Inject, Param, Post, Query, Req, Res } from '@nestjs/common';
 import type { FastifyReply, FastifyRequest } from 'fastify';
@@ -40,7 +41,7 @@ export class ReportsController {
   @Get('api/v1/reports/filter-options') @Header('Cache-Control','no-store')
   async filterOptions(@Req() req:FastifyRequest,@Query() query:unknown) {
     const actor=await this.reportActor(req);
-    const {report}=parse(z.strictObject({report:z.enum(stage173Modes).optional()}),query);
+    const {report}=parse(z.strictObject({report:z.enum([...stage173Modes,...stage175Modes]).optional()}),query);
     const options=await reportFilterOptions(this.db,actor,report);
     if(reportScope(await this.reportActor(req),report??'DAILY_SALES').access!==reportScope(actor,report??'DAILY_SALES').access)throw new Problem(409,'REPORT_ACCESS_CHANGED','Quyền báo cáo đã đổi. Hãy tải lại.');
     return options;
@@ -49,7 +50,7 @@ export class ReportsController {
   @Post('api/v1/reports/snapshots') @Header('Cache-Control','no-store')
   async createReportSnapshot(@Req() req:FastifyRequest,@Body() input:unknown) {
     const actor=await this.reportActor(req,true);
-    if(input&&typeof input==='object'&&'report' in input&&isStage173Report(input.report))requireAdmin(actor);
+    if(input&&typeof input==='object'&&'report' in input&&(isStage173Report(input.report)||isStage175Report(input.report)))requireAdmin(actor);
     const filter=parse(reportInput,input);
     const at=new Date();
     if(filter.report==='ENGINE_SAMPLE'){
@@ -65,7 +66,8 @@ export class ReportsController {
     if(filter.paymentMethod&&!scope.money)requirePermissions(actor,'report.daily.money');
     const reader=filter.report==='BOOKING_GOODS'?readBookingReport:filter.report.endsWith('_DEBT')?readPartyDebtReport:
       filter.report.startsWith('SUPPLIER_')?readSupplierReport:
-      ['GOODS_SALES','CUSTOMER_GOODS','EMPLOYEE_GOODS'].includes(filter.report)?readGoodsSalesReport:
+      isInventoryReport(filter.report)?readInventoryReport:
+      ['GOODS_SALES','GOODS_PROFIT','CUSTOMER_GOODS','EMPLOYEE_GOODS'].includes(filter.report)?readGoodsSalesReport:
       filter.report.startsWith('SALES_')||filter.report.startsWith('CUSTOMER_')||filter.report.startsWith('EMPLOYEE_')?readSalesReport:readDailyReport;
     const {rows,...projection}=await reader(this.db,actor,await withLinkedSellers(this.db,filter),at);
     const filterNames=await reportFilterNames(this.db,actor,filter);
