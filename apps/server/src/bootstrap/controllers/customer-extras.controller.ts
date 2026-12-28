@@ -6,7 +6,7 @@ import {requireAdmin} from '../../modules/identity/permissions.js';
 import type {Auth} from '../../modules/identity/session.js';
 import {customerVersion} from '../../modules/parties/customer-profile.js';
 import {changeCustomerPhoto,customerPhoto} from '../../modules/parties/customer-photo.js';
-import {customerSalesPeriod} from '../../modules/parties/customer-sales-period.js';
+import {customerSalesPeriod} from '../../modules/reports/customer-sales-period.js';
 import type {Schema} from '../../platform/db.js';
 import type {Storage} from '../../platform/storage.js';
 import {parse} from '../../platform/problem.js';

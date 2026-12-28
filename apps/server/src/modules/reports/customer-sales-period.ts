@@ -2,8 +2,8 @@ import {sql,type Kysely} from 'kysely';
 import {z} from 'zod';
 import type {Schema} from '../../platform/db.js';
 import {Problem,parse} from '../../platform/problem.js';
-import {reportInput,reportWindow,reportMaxRows} from '../reports/contract.js';
-import {salesEvents} from '../reports/sales-proof.js';
+import {reportInput,reportWindow,reportMaxRows} from './contract.js';
+import {salesEvents} from './sales-proof.js';
 
 const dates=z.strictObject({from:z.iso.date(),to:z.iso.date()});
 export async function customerSalesPeriod(db:Kysely<Schema>,id:string,query:unknown,asOf=new Date()){
