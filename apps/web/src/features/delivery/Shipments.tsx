@@ -46,9 +46,9 @@ const defs:WorkColumnMap<Shipment>={
   state:{label:'Trạng thái',cell:r=><span className="work-badge" data-tone={tone(r.state)}>{labels[r.state]}</span>},
   invoiceStatus:{label:'Trạng thái hóa đơn',cell:r=>documentStatuses[r.invoiceStatus]},
   createdAt:{label:'Ngày tạo',kind:'code',cell:r=>clock.format(new Date(r.createdAt))},
-  sellerName:{label:'Người bán',cell:r=>r.sellerName??'Chưa ghi nhận'},
-  assigneeName:{label:'Người giao',cell:r=>r.assigneeName??'—'},
-  creatorName:{label:'Người tạo',cell:r=>r.creatorName??'—'},
+  sellerName:{label:'Người bán',kind:'text',cell:r=>r.sellerName??'Chưa ghi nhận'},
+  assigneeName:{label:'Người giao',kind:'text',cell:r=>r.assigneeName??'—'},
+  creatorName:{label:'Người tạo',kind:'text',cell:r=>r.creatorName??'—'},
   province:{label:'Tỉnh/Thành phố',kind:'text',cell:r=>r.province??'—'},
   ward:{label:'Phường/Xã',kind:'text',cell:r=>r.ward??'—'},
   hasCod:{label:'Thu hộ',cell:r=>r.hasCod===undefined?'—':r.hasCod?'Có COD':'Không COD'},
@@ -91,7 +91,9 @@ export function Shipments({admin=true,canProcess=true,canCreate=true,canReturn=t
   }});
   const panel=useId();
   const [filtersOpen,setOpen]=useState(()=>window.matchMedia('(width >= 75rem)').matches);
-  const used=[alert,customerName,invoiceCode,state,from,to,sellerId,creatorIds.length,cod,starred,area.provinceCode].filter(Boolean).length;
+  const month=vietnamMonth();
+  // Khoảng ngày mặc định của tháng này không tính là một bộ lọc.
+  const used=[alert,customerName,invoiceCode,state,from!==month.from&&from,to!==month.to&&to,sellerId,creatorIds.length,cod,starred,area.provinceCode].filter(Boolean).length;
   const counts=list.data?.stateCounts;
   const items=list.data&&!list.error?list.data.items:[];
   const view=<section className="work-detail" aria-label="Chi tiết vận đơn">
@@ -132,7 +134,7 @@ export function Shipments({admin=true,canProcess=true,canCreate=true,canReturn=t
           <option value="">Tất cả</option><option value="yes">Có COD</option><option value="no">Không COD</option></select></label>
         <AreaFilter province={area.provinceCode} ward={area.wardCode} onChange={(provinceCode,wardCode)=>{setArea({provinceCode,wardCode});go(1);}}/>
         <label className="work-choice"><input type="checkbox" checked={starred} onChange={e=>{setStarred(e.target.checked);go(1);}}/> Chỉ vận đơn đánh dấu</label>
-        {(used>0||q)&&<button type="button" className="text-link" onClick={()=>{search('');setCustomerName('');setInvoiceCode('');setAlert('');setCreatorIds([]);setCod('');setStarred(false);setArea({provinceCode:'',wardCode:''});filter('');setFrom('');setTo('');setSellerId('');go(1);}}>Xóa bộ lọc</button>}
+        {(used>0||q||from||to)&&<button type="button" className="text-link" onClick={()=>{search('');setCustomerName('');setInvoiceCode('');setAlert('');setCreatorIds([]);setCod('');setStarred(false);setArea({provinceCode:'',wardCode:''});filter('');setFrom('');setTo('');setSellerId('');go(1);}}>Xóa bộ lọc</button>}
       </aside>
       <section className="work-frame" aria-label="Danh sách vận đơn">
         <WorkListNotices list={table} itemLabel="vận đơn"/>
@@ -150,11 +152,11 @@ export function Shipments({admin=true,canProcess=true,canCreate=true,canReturn=t
   </div>;
 }
 function ShipmentDetail({shipment:s,copied,admin,canProcess,canReturn,canPrint,canViewInvoices,canViewCustomers,canViewProducts,canViewInactive}:{canViewInvoices:boolean;canViewCustomers:boolean;canViewProducts:boolean;canViewInactive:boolean;shipment:Detail;copied?:ReturnDraft;admin:boolean;canProcess:boolean;canReturn:boolean;canPrint:boolean}) {
-  return <><div className="work-detail-head"><h2>{s.code} · {labels[s.state]}</h2></div>
+  return <><div className="work-detail-head"><h2>Vận đơn {s.code}</h2><span className="work-badge" data-tone={tone(s.state)}>{labels[s.state]}</span></div>
     <dl className="work-facts">
-      <div><dt>Mã vận đơn</dt><dd>{s.code}</dd></div>
       <div><dt>Ngày tạo</dt><dd>{s.createdAt?clock.format(new Date(s.createdAt)):'—'}</dd></div>
       <div><dt>Người tạo</dt><dd>{s.creatorName??'—'}</dd></div>
+      {admin&&<SellerEdit key={s.invoiceId+s.sellerId} kind="delivery" id={s.invoiceId} current={s} allowed={s.cancellable}/>}
       <div><dt>Hóa đơn</dt><dd>{canViewInvoices?<Link className="text-link" to={'/orders/invoices?'+new URLSearchParams({id:s.invoiceId,code:s.invoiceCode})}>{s.invoiceCode}</Link>:s.invoiceCode}</dd></div>
       <div><dt>Khách hàng</dt><dd><CustomerSourceLink id={s.customerId} allowed={canViewCustomers} label={[s.customerCode,s.customerName].filter(Boolean).join(' ')}/></dd></div>
       <div><dt>Người nhận</dt><dd>{s.recipient} · {s.phone}</dd></div>
@@ -162,10 +164,7 @@ function ShipmentDetail({shipment:s,copied,admin,canProcess,canReturn,canPrint,c
       {s.province&&<div><dt>Khu vực giao</dt><dd>{[s.ward,s.province].filter(Boolean).join(', ')}</dd></div>}
       {s.expectedAt&&<div><dt>Dự kiến giao</dt><dd>{clock.format(new Date(s.expectedAt))}</dd></div>}
     </dl>
-    {(admin||s.cancellable)&&<div className="delivery-edits">
-      {admin&&<SellerEdit key={s.invoiceId+s.sellerId} kind="delivery" id={s.invoiceId} current={s} allowed={s.cancellable}/>}
-      {s.cancellable&&<RecipientEdit key={s.id+':recipient'} id={s.id}/>}
-    </div>}
+    {s.cancellable&&<RecipientEdit key={s.id+':recipient'} id={s.id}/>}
     <div className="work-inset" tabIndex={0} role="region" aria-label="Dòng hàng"><table className="work-table" data-cards="">
       <thead><tr><th scope="col">Mã hàng</th><th scope="col">Tên hàng</th><th scope="col">Đơn vị</th><th scope="col" className="numeric">Số lượng</th></tr></thead>
       <tbody>{s.lines.map(l=><tr key={l.id}><td className="work-code" data-label="Mã hàng"><ProductSourceLink id={l.productId} currentSku={l.currentSku} sku={l.sku} allowed={canViewProducts} includeInactive={canViewInactive}/></td><td className="work-text work-lead">{l.name}</td><td data-label="Đơn vị">{l.unitName}</td><td className="numeric" data-label="Số lượng">{l.quantity}</td></tr>)}</tbody>

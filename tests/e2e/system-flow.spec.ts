@@ -107,7 +107,7 @@ test('real receipt through discounted POS, debt allocation, supplier reversal, d
     await page.getByLabel('Hành động').selectOption({label:next});
     await page.getByLabel('Xác nhận cập nhật').check();
     await page.getByRole('button',{name:'Lưu trạng thái'}).click();
-    await expect(page.getByRole('heading',{name:delivery+' · '+next})).toBeVisible();
+    await expect(page.locator('.work-detail-head').filter({hasText:'Vận đơn '+delivery})).toContainText(next);
   };
   await move('Đang lấy hàng');await move('Đã lấy hàng');expect(await balance()).toBe(7);
   await move('Đang giao hàng');await move('Giao thành công');
@@ -126,7 +126,7 @@ test('real receipt through discounted POS, debt allocation, supplier reversal, d
 
   // Return from POS, cấn remaining debt first; pay only the obligation from verified 083 source.
   await page.goto('/orders/sales-returns');
-  await page.getByText('Kiểm tra hóa đơn gốc',{exact:true}).click();
+  await page.getByRole('button',{name:'Lập phiếu trả'}).click();
   await page.getByLabel('Mã hóa đơn gốc',{exact:true}).fill(invoice!);
   await page.getByRole('button',{name:'Tìm hóa đơn gốc'}).click();
   await page.getByLabel('Hóa đơn nguồn').selectOption({label:invoice!});
@@ -138,8 +138,9 @@ test('real receipt through discounted POS, debt allocation, supplier reversal, d
   await expect(returned).toBeVisible();
   const returnCode=(await returned.textContent())?.match(/TH\d+/u)?.[0];expect(returnCode).toBeTruthy();
   expect(await balance()).toBe(8);
+  await page.getByRole('button',{name:'Quay lại'}).click();
   await page.getByRole('button',{name:returnCode!,exact:true}).click();
-  await page.getByRole('button',{name:'Lịch sử thanh toán'}).click();
+  await page.getByRole('button',{name:'Hoàn tiền',exact:true}).click();
   await page.getByLabel('Phiếu thu nguồn').selectOption(received.voucherId);
   await page.getByLabel('Quỹ thực chi').selectOption(cashFund.id);
   await page.getByLabel('Số tiền đã hoàn (VND)').fill('5000');

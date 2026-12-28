@@ -37,7 +37,7 @@ test('lập vận đơn, bàn giao, giao thành công rồi mới ghi thu COD v�
     await page.getByLabel('Hành động').selectOption({label:next});
     await page.getByLabel('Xác nhận cập nhật').check();
     await page.getByRole('button',{name:'Lưu trạng thái'}).click();
-    await expect(page.getByRole('heading',{name:code+' · '+next})).toBeVisible();
+    await expect(page.locator('.work-detail-head').filter({hasText:'Vận đơn '+code})).toContainText(next);
   }
   await move('Đang lấy hàng');await move('Đã lấy hàng');await move('Đang giao hàng');await move('Giao thành công');
   await expect(page.getByText(/COD đã xác nhận\s*0\s*₫/u)).toBeVisible();
@@ -111,7 +111,7 @@ test('165.1 quyền Staff giao hàng và nhận trả, Admin hoàn tiền',async
     await page.getByLabel('Hành động').selectOption({label:next});
     await page.getByLabel('Xác nhận cập nhật').check();
     await page.getByRole('button',{name:'Lưu trạng thái'}).click();
-    await expect(page.getByRole('heading',{name:code+' · '+next})).toBeVisible();
+    await expect(page.locator('.work-detail-head').filter({hasText:'Vận đơn '+code})).toContainText(next);
   }
   const list=await page.request.get(baseURL+'/api/v1/shipments?q='+code);
   const shipment=(await list.json()).items[0];
@@ -218,7 +218,7 @@ test('172.4 AC-DEL-36: đổi trạng thái tại Vận đơn, tải lại báo 
   await update.getByLabel('Hành động').selectOption('PICKING');
   await update.getByLabel('Xác nhận cập nhật').check();
   await update.getByRole('button',{name:'Lưu trạng thái'}).click();
-  await expect(page.getByRole('heading',{name:code+' · Đang lấy hàng'})).toBeVisible();
+  await expect(page.locator('.work-detail-head').filter({hasText:'Vận đơn '+code})).toContainText('Đang lấy hàng');
 
   // Re-read the overview, then refresh and follow the detailed Vận đơn report (DEC-172-002).
   await page.goto(overviewPath);
@@ -240,7 +240,7 @@ test('172.4 AC-DEL-36: đổi trạng thái tại Vận đơn, tải lại báo 
   expect((await read('shipments?state=PICKING')).items).toMatchObject([{id:shipment.id,code,state:'PICKING',invoiceId:shipment.invoiceId}]);
   expect((await read('shipments?state=PENDING')).items).toEqual([]);
   await page.getByRole('button',{name:code!,exact:true}).click();
-  await expect(page.getByRole('heading',{name:code+' · Đang lấy hàng'})).toBeVisible();
+  await expect(page.locator('.work-detail-head').filter({hasText:'Vận đơn '+code})).toContainText('Đang lấy hàng');
   expect(await read('shipments/'+shipment.id)).toMatchObject({id:shipment.id,state:'PICKING',version:shipment.version+1,
     invoiceId:shipment.invoiceId,totalVnd:'33000',codVnd:'33000',codReceivedVnd:'0'});
 

@@ -30,7 +30,7 @@ test('seller snapshots and Admin correction are visible and filtered by ID',asyn
  await page.getByRole('combobox',{name:'Lọc theo người bán'}).selectOption(sellerId);
  await page.getByRole('button',{name:code!,exact:true}).click();
  const detail=page.getByRole('region',{name:'Chi tiết hóa đơn'});
- await expect(detail.getByText('Người bán: '+name)).toBeVisible();
+ await expect(detail.locator('.seller-edit')).toContainText(name);
  const results=await page.request.get('/api/v1/invoices?sellerId='+sellerId);
  expect(results.status()).toBe(200);
  const list=await results.json();
@@ -39,7 +39,7 @@ test('seller snapshots and Admin correction are visible and filtered by ID',asyn
  await detail.getByRole('combobox',{name:'Người bán',exact:true}).selectOption(second.id);
  await detail.getByLabel('Lý do sửa người bán').fill('Hiệu chỉnh fixture');
  await detail.getByRole('button',{name:'Lưu người bán'}).click();
- await expect(detail.getByText('Người bán: '+name+' mới')).toBeVisible();
+ await expect(detail.locator('.seller-edit')).toContainText(name+' mới');
  const saved=await page.request.get('/api/v1/invoices/'+list.items[0].id);
  expect(await saved.json()).toMatchObject({sellerId:second.id,sellerName:name+' mới'});
 });

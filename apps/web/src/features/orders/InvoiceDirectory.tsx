@@ -57,8 +57,8 @@ export function InvoiceDirectory({canSettings=false,canSell=true,canDelivery=tru
     completedAt:{label:'Thời gian',kind:'code',cell:x=>stamp.format(new Date(x.completedAt))},
     customerCode:{label:'Mã khách',kind:'code',cell:x=>x.customerCode??'—'},
     customerName:{label:'Khách hàng',kind:'text',cell:x=>x.customerName??'Không có hồ sơ'},
-    sellerName:{label:'Người bán',cell:x=>x.sellerName??'Chưa ghi nhận'},
-    createdByName:{label:'Người tạo',cell:x=>x.createdByName},
+    sellerName:{label:'Người bán',kind:'text',cell:x=>x.sellerName??'Chưa ghi nhận'},
+    createdByName:{label:'Người tạo',kind:'text',cell:x=>x.createdByName},
     sourceKind:{label:'Nguồn bán',cell:x=>sourceKinds[x.sourceKind]},
     status:{label:'Trạng thái',cell:x=><span className="work-badge" data-tone={documentTones[x.status]}>{documentStatuses[x.status]}</span>},
     priceListName:{label:'Bảng giá',kind:'text',cell:x=>x.priceListName??'Bảng giá chung'},
@@ -109,11 +109,11 @@ export function InvoiceDirectory({canSettings=false,canSell=true,canDelivery=tru
         <div><dt>Khách hàng</dt><dd><CustomerSourceLink id={detail.data.customerId} allowed={canViewCustomers} label={[detail.data.customerCode,detail.data.customerName??'Không có hồ sơ khách'].filter(Boolean).join(' ')}/></dd></div>
         <div><dt>Nguồn bán</dt><dd>{sourceKinds[detail.data.sourceKind]}</dd></div>
         <div><dt>Người tạo</dt><dd>{detail.data.createdByName}</dd></div>
+        <SellerEdit key={detail.data.id+detail.data.sellerId} kind={detail.data.sourceKind==='DELIVERY'?'delivery':'invoice'} id={detail.data.id} current={detail.data} allowed={canSettings&&detail.data.sourceKind==='POS'&&detail.data.status!=='CANCELLED'}/>
         {detail.data.shipmentId&&<div><dt>Vận đơn</dt><dd>{canDelivery&&canReadNote?<Link className="text-link" to={'/orders/shipments?id='+detail.data.shipmentId}>{detail.data.shipmentCode??'Xem vận đơn'}</Link>:detail.data.shipmentCode??'—'}</dd></div>}
         {detail.data.note&&<div><dt>Ghi chú</dt><dd>{detail.data.note}</dd></div>}
         {detail.data.bookingCode&&<div><dt>Phiếu đặt</dt><dd>{detail.data.bookingCode}</dd></div>}
       </dl>
-      <SellerEdit key={detail.data.id+detail.data.sellerId} kind={detail.data.sourceKind==='DELIVERY'?'delivery':'invoice'} id={detail.data.id} current={detail.data} allowed={canSettings&&detail.data.sourceKind==='POS'&&detail.data.status!=='CANCELLED'}/>
       <SalesLines lines={detail.data.lines} canViewProducts={canViewProducts} includeInactive={canViewInactive}/>
       {detail.data.sourceKind==='DELIVERY'&&detail.data.shipmentId&&canDelivery&&canReadNote&&<InvoiceDeliveryHistory id={detail.data.shipmentId} code={detail.data.shipmentCode}/>}
       <dl className="work-totals">{BigInt(detail.data.shippingVnd??0)>0n&&<div><dt>Phí giao hàng</dt><dd>{formatVnd(detail.data.shippingVnd)}</dd></div>}<div><dt>Tổng tiền</dt><dd>{formatVnd(detail.data.totalVnd)}</dd></div>
