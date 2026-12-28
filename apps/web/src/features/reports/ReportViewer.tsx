@@ -26,7 +26,7 @@ const plainNumber=(value:string)=>{
 };
 const display=(label:string,value:string|null)=>value===null||value==='N/A'?'N/A':inVnd(label)?reportAmount(value):plainNumber(value);
 const saleMethods={POS:'Tại quầy',DELIVERY:'Giao hàng'},paymentMethods={CASH:'Tiền mặt',BANK:'Ngân hàng'};
-const bookingStates=[{id:'DRAFT',label:'Phiếu tạm'},{id:'OPEN',label:'Đang mở'},{id:'COMPLETED',label:'Đã lập hóa đơn'}];
+const bookingStates=[{id:'DRAFT',label:'Phiếu tạm'},{id:'OPEN',label:'Đang mở'},{id:'COMPLETED',label:'Đã lập hóa đơn'},{id:'FINISHED',label:'Đã kết thúc'}];
 const groupings={SKU:'SKU / đơn vị bán',PRODUCT:'Hàng hóa',GROUP:'Nhóm hàng'};
 /** Tên hai cột đầu và cột thời điểm theo từng báo cáo; null là mọi dòng cùng một thời điểm nên ghi một lần ở đầu. */
 function rowHeads({report,groupBy}:Filters):{code:string;label:string;at:string|null}{

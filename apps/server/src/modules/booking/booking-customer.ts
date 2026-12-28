@@ -43,7 +43,7 @@ export async function bookingCustomerSnapshot(trx: Transaction<Schema>, id: stri
 // Includes historical deposits after full refund and cancelled delivery invoices.
 // Keep this gate aligned with migration 114's database trigger.
 export const bookingCustomerHistory=(id:RawBuilder<unknown>)=>sql<boolean>`
-  exists(select 1 from cashbook_cash_entries e where e.booking_id=${id} and e.entry_kind='DEPOSIT')
+  exists(select 1 from booking_merge_sources m where m.target_id=${id}) or exists(select 1 from cashbook_cash_entries e where e.booking_id in(select id from booking_source_ids(${id})) and e.entry_kind='DEPOSIT')
   or exists(select 1 from delivery_invoices i where i.booking_id=${id})
   or exists(select 1 from sales_pos_invoice_lines il join booking_lines bl on bl.id=il.booking_line_id where bl.booking_id=${id})
 `;

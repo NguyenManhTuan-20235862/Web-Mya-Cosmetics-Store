@@ -8,6 +8,16 @@ type Check = {
 };
 
 export async function reconcileCashbook(db:Kysely<Schema>) {
+  // The historical refund views include recursive booking lineage. JIT compilation
+  // dominates this finite read-only reconciliation; disable it for this transaction
+  // only, keeping all checks and the single consistent snapshot unchanged.
+  if(db.isTransaction)return readChecks(db);
+  return db.transaction().setAccessMode('read only').execute(async trx=>{
+    await sql`set local jit=off`.execute(trx);
+    return readChecks(trx);
+  });
+}
+async function readChecks(db:Kysely<Schema>){
   const {rows:[row]}=await sql<Check>`
     with transfer_legs as (
       select t.id,count(e.id) as count, coalesce(sum(e.amount_vnd),0) as net,
@@ -19,7 +29,7 @@ export async function reconcileCashbook(db:Kysely<Schema>) {
     ), deposit_balances as (
       select d.id,d.amount_vnd-coalesce(a.amount_vnd,0)-coalesce(da.amount_vnd,0)+coalesce(x.refunded,0) as available,b.status,
         d.entry_kind,b.completed_invoice_id,a.invoice_id,b.completed_delivery_invoice_id,da.invoice_id as delivery_invoice_id
-      from cashbook_cash_entries d join bookings b on b.id=d.booking_id
+      from cashbook_cash_entries d join bookings b on b.id=booking_effective_id(d.booking_id)
       left join cashbook_deposit_allocations a on a.receipt_id=d.id
       left join cashbook_delivery_deposit_allocations da on da.receipt_id=d.id and da.released_at is null
       left join lateral (select sum(amount_vnd) as refunded from cashbook_cash_entries where refunds_id=d.id) x on true

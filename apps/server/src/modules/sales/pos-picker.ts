@@ -27,8 +27,8 @@ export async function currentPriceList(db:Kysely<Schema>|Transaction<Schema>,id:
   if(!list) throw new Problem(409,'POS_PRICE_LIST_UNAVAILABLE','Bảng giá không còn hiệu lực.');
   return list;
 }
-type PickRow={productId:string;unitId:string;sku:string;name:string;unitName:string;factor:number;onHand:number;unitPriceVnd:string|null;primaryImageId:string|null;bookedQuantity:string|null};
-export async function posItems(db:Kysely<Schema>,q:z.infer<typeof posItemQuery>,includeDemand:boolean) {
+type PickRow={productId:string;unitId:string;sku:string;name:string;unitName:string;factor:number;onHand:number;unitPriceVnd:string|null;primaryImageId:string|null;bookedQuantity:string|null;unitCostVnd?:string|null};
+export async function posItems(db:Kysely<Schema>,q:z.infer<typeof posItemQuery>,includeDemand:boolean,includeCost=false) {
   if(q.priceListId) await currentPriceList(db,q.priceListId);
   const warehouse=await db.selectFrom('warehouses').select('id').where('id','=',q.warehouseId).where('active','=',true).executeTakeFirst();
   if(!warehouse) throw new Problem(409,'POS_WAREHOUSE_REQUIRED','Kho đã ngừng hoạt động.');
@@ -46,6 +46,7 @@ export async function posItems(db:Kysely<Schema>,q:z.infer<typeof posItemQuery>,
     select p.id as "productId",u.unit_id as "unitId",p.sku,p.name,n.name as "unitName",
       u.factor,coalesce(b.on_hand,0)::int as "onHand",
       (case when ${!!q.requireListPrice} then o.price_vnd else coalesce(o.price_vnd,case when p.base_unit_id=u.unit_id then p.sale_price_vnd else u.sale_price_vnd end) end)::text as "unitPriceVnd"
+    ${includeCost?sql`,(b.avg_cost*u.factor)::text as "unitCostVnd"`:sql``}
     from products p join product_units u on u.product_id=p.id join units n on n.id=u.unit_id
     left join stock_balances b on b.product_id=p.id and b.warehouse_id=${q.warehouseId}
     left join sale_price_overrides o on o.product_id=p.id and o.unit_id=u.unit_id and o.price_list_id=${q.priceListId??null}

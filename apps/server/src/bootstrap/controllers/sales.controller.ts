@@ -55,7 +55,7 @@ export class SalesController {
     const actor=await this.counterCheckout(req,true);
     const input=parse(posCheckoutInput,body);
     const discounted=[input.documentDiscount,...input.lines.map(line=>line.discount)].some(rule=>rule&&rule.value!=='0');
-    if(actor.role!=='ADMIN' && (input.allowReceivable||discounted)) throw forbidden();
+    if(actor.role!=='ADMIN' && (input.allowReceivable||discounted||input.lines.some(l=>l.overrideUnitPriceVnd!==undefined))) throw forbidden();
     return checkoutPos(this.db,actor.id,input);
   }
 
@@ -73,7 +73,7 @@ export class SalesController {
     const actor=await this.counterAccess(req);
     requirePermissions(actor,'invoice.create');
     if(!hasPermission(actor,'shipment.create'))requirePermissions(actor,'invoice.payment.collect');
-    return posItems(this.db,parse(posItemQuery,query),await canReadBookingDemand(this.db,actor,this.localBookingPos));
+    return posItems(this.db,parse(posItemQuery,query),await canReadBookingDemand(this.db,actor,this.localBookingPos),actor.role==='ADMIN');
   }
 
   @Get('api/v1/pos/customers') @Header('Cache-Control','no-store')

@@ -35,3 +35,5 @@ Nguồn chuẩn: [SCR-ORD-INV-002](../../../02-screen-specs/don-hang/hoa-don/SCR
 | FT-INV-028 | Thanh toán, COD, posting theo trạng thái | 120–131 |
 
 **Cập nhật FT-INV-024 theo BOOK-D43–45:** KH đặt là nhu cầu riêng, không giữ hàng; Có thể bán không trừ KH đặt, lấy tồn thực tế quy đổi tối thiểu 0 khi tồn đã biết. Công thức nhu cầu vẫn Pending.
+
+**Chặng 176:** DEC-176-001/002 mở dòng SKU riêng, sửa giá Admin có audit và thêm hàng ngay tại POS qua quy tắc danh mục, tồn 0 không bán; Admin dưới giá vốn cảnh báo, Staff không sửa giá. Xem ADR 0025.

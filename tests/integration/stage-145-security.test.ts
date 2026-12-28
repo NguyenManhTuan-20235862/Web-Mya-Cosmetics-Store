@@ -186,6 +186,7 @@ it('OIDC login emits S256, hashed state, nonce and bounded flow; callback reject
 // Reviewed role-only guards, independent of grant checks. Keep this list synchronized with route changes.
 const adminOnly = [
   ['POST','/api/v1/bookings/{id}/confirm-local-pos'],
+  ['PATCH','/api/v1/bookings/{id}/booked-date'],
   ['GET','/api/v1/cashbook/accounts'],
   ['POST','/api/v1/cashbook/accounts'],
   ['PATCH','/api/v1/cashbook/accounts/{id}'],
@@ -353,6 +354,10 @@ const disabledInProduction = [
   ['POST','/api/v1/bookings/{id}/open'],
   ['POST','/api/v1/bookings/{id}/cancel'],
   ['POST','/api/v1/bookings/{id}/confirm-local-pos'],
+  ['GET','/api/v1/bookings/price-lists'],
+  ['POST','/api/v1/bookings/merge'],
+  ['POST','/api/v1/bookings/{id}/finish'],
+  ['PATCH','/api/v1/bookings/{id}/booked-date'],
   ['GET','/api/v1/stocktake-favorites'],
   ['PUT','/api/v1/stocktakes/{id}/favorite'],
   ['GET','/api/v1/stocktake-list-columns'],

@@ -2,6 +2,8 @@ import { expect, test, type Page } from '@playwright/test';
 
 const productId = 'c238489b-8088-4fd7-b7ae-5fb168c71de7';
 const id = 'd238489b-8088-4fd7-b7ae-5fb168c71de7';
+const lineId = 'e238489b-8088-4fd7-b7ae-5fb168c71de7';
+const unitId = 'f238489b-8088-4fd7-b7ae-5fb168c71de7';
 
 async function edit(page: Page, firstResponse: 'conflict' | 'unavailable') {
   let version = 1;
@@ -13,7 +15,7 @@ async function edit(page: Page, firstResponse: 'conflict' | 'unavailable') {
   } }));
   await page.route(/\/api\/v1\/bookings(?:\?.*)?$/, route => route.fulfill({ json: { items: [{
     id, code: 'DH000123', status: 'DRAFT', note, customer: null, version, canEdit: true,
-    lines: [{ productId, sku: 'M1', name: 'Son', quantity, unit: 'thỏi', unitPriceVnd: '10000' }],
+    lines: [{ id: lineId, productId, unitId, sku: 'M1', name: 'Son', quantity, quantityBase: quantity, unitFactor: 1, unit: 'thỏi', unitPriceVnd: '10000' }],
   }] } }));
   await page.route('**/api/v1/bookings/' + id, async route => {
     const body = route.request().postDataJSON();
@@ -47,7 +49,7 @@ test('Sửa số lượng và ghi chú, gửi lại đúng nội dung nếu chư
   await page.getByRole('button', { name: 'Gửi lại cùng nội dung' }).click();
   await expect(page.getByText('Đã lưu DH000123')).toBeVisible();
   await expect(page.getByText('Gói riêng')).toBeVisible();
-  expect(requests[0]).toEqual({ expectedVersion: 1, requestId: expect.any(String), note: 'Gói riêng', lines: [{ productId, quantity: 2 }] });
+  expect(requests[0]).toEqual({ expectedVersion: 1, requestId: expect.any(String), note: 'Gói riêng', lines: [{ productId, lineId, quantity: 2 }] });
   expect(requests).toEqual([requests[0], requests[0]]);
 });
 
@@ -65,7 +67,7 @@ test('Xung đột phiên bản cho tải lại và sửa với phiên bản và 
   await save.click();
   await expect(page.getByText('Đã lưu DH000123')).toBeVisible();
   expect(requests).toHaveLength(2);
-  expect(requests[1]).toMatchObject({ expectedVersion: 2, note: 'Đã đối chiếu', lines: [{ productId, quantity: 3 }] });
+  expect(requests[1]).toMatchObject({ expectedVersion: 2, note: 'Đã đối chiếu', lines: [{ productId, lineId, quantity: 3 }] });
   expect(requests[1]?.requestId).not.toBe(requests[0]?.requestId);
 });
 
@@ -73,7 +75,7 @@ test('Staff edits stored discounts without an Admin settings link',async({page})
   await page.route('**/api/v1/session',r=>r.fulfill({json:{enabledModules:['goods','stocktake','sales','reports'],id:'staff',displayName:'Staff',role:'STAFF',cashbookWorkspace:true,
     permissions:['product.view','product.saleprice.view','booking.view','booking.edit']}}));
   await page.route(/\/api\/v1\/bookings(?:\?.*)?$/,r=>r.fulfill({json:{items:[{id,code:'DH000123',status:'DRAFT',note:'',customer:null,version:1,canEdit:true,
-    documentDiscount:{kind:'AMOUNT',value:'500'},lines:[{productId,sku:'M1',name:'Son',quantity:1,unit:'Hộp',unitPriceVnd:'10000',
+    documentDiscount:{kind:'AMOUNT',value:'500'},lines:[{id:lineId,productId,unitId,sku:'M1',name:'Son',quantity:1,quantityBase:1,unitFactor:1,unit:'Hộp',unitPriceVnd:'10000',
       discount:{kind:'PERCENT',value:'10'}}]}]}}));
   let request:unknown;
   await page.route('**/api/v1/bookings/'+id,r=>{request=r.request().postDataJSON();return r.fulfill({json:{id,code:'DH000123',status:'DRAFT',version:2}});});
@@ -84,5 +86,5 @@ test('Staff edits stored discounts without an Admin settings link',async({page})
   await page.getByLabel('Giảm giá dòng sửa M1 - giá trị').fill('20');
   await page.getByLabel('Giảm giá toàn phiếu sửa - giá trị').fill('1000');
   await page.getByRole('button',{name:'Lưu thay đổi'}).click();
-  await expect.poll(()=>request).toMatchObject({documentDiscount:{kind:'AMOUNT',value:'1000'},lines:[{productId,quantity:1,discount:{kind:'PERCENT',value:'20'}}]});
+  await expect.poll(()=>request).toMatchObject({documentDiscount:{kind:'AMOUNT',value:'1000'},lines:[{productId,lineId,quantity:1,discount:{kind:'PERCENT',value:'20'}}]});
 });

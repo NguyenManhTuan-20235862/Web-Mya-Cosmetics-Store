@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { sql } from 'kysely';
 import { Problem } from '../../platform/problem.js';
 
-export const bookingStatus = z.enum(['DRAFT', 'OPEN', 'CANCELLED', 'COMPLETED']);
+export const bookingStatus = z.enum(['DRAFT', 'OPEN', 'CANCELLED', 'COMPLETED','MERGED','FINISHED']);
 const paymentMethod = z.enum(['CASH','BANK']);
 const multiple = <T extends z.ZodType>(item: T, max: number) =>
   z.union([item, z.array(item).max(max)]).transform(value => Array.isArray(value) ? value : [value]);
@@ -14,7 +14,7 @@ const filterFields = z.strictObject({
   q: searchText.optional(), product:searchText.optional(), customer:searchText.optional(),note:searchText.optional(),
   paymentMethod:multiple(paymentMethod,2).optional(),
   starred:z.union([z.boolean(),z.enum(['true','false'])]).transform(value=>value===true||value==='true').optional(),
-  status:multiple(bookingStatus,4).optional(), from:z.iso.date().optional(),to:z.iso.date().optional(),
+  status:multiple(bookingStatus,6).optional(), from:z.iso.date().optional(),to:z.iso.date().optional(),
 });
 const validFilters = (input:z.infer<typeof filterFields>) =>
   (!input.from || !input.to || input.from <= input.to) &&
@@ -47,15 +47,15 @@ export function bookingPredicate(actorId:string,canViewOthers:boolean,access:Boo
     sellers.length?sql`b.seller_id=any(${sellers}::uuid[])`:sql`true`,
     creators.length?sql`b.created_by=any(${creators}::uuid[])`:sql`true`,
     query?.status?.length?sql`b.status=any(${query.status}::text[])`:sql`true`,
-    query?.from?sql`b.created_at >= (${query.from}::date::timestamp at time zone 'Asia/Ho_Chi_Minh')`:sql`true`,
-    query?.to?sql`b.created_at < ((${query.to}::date+1)::timestamp at time zone 'Asia/Ho_Chi_Minh')`:sql`true`,
+    query?.from?sql`b.booked_at >= (${query.from}::date::timestamp at time zone 'Asia/Ho_Chi_Minh')`:sql`true`,
+    query?.to?sql`b.booked_at < ((${query.to}::date+1)::timestamp at time zone 'Asia/Ho_Chi_Minh')`:sql`true`,
     query?.q?sql`(${contains(sql.ref('b.code'),query.q)} or ${contains(sql.ref('b.origin_order_code'),query.q)}
       or (${access.canViewCustomer??false} and ${customerMatches(query.q)}) or ${productMatches(query.q)})`:sql`true`,
     query?.product?productMatches(query.product):sql`true`,
     query?.customer?customerMatches(query.customer):sql`true`,
     query?.note?contains(sql.ref('b.note'),query.note):sql`true`,
     query?.paymentMethod?.length?sql`exists(select 1 from cashbook_cash_entries e join cashbook_cash_accounts a on a.id=e.account_id
-      where e.booking_id=b.id and e.entry_kind='DEPOSIT' and e.amount_vnd>0 and a.kind=any(${query.paymentMethod}::text[]))`:sql`true`,
+      where booking_effective_id(e.booking_id)=b.id and e.entry_kind='DEPOSIT' and e.amount_vnd>0 and a.kind=any(${query.paymentMethod}::text[]))`:sql`true`,
     query?.starred===undefined?sql`true`:sql`${bookingStar(actorId)}=${query.starred}`,
   ];
   return sql.join(conditions,sql` and `);

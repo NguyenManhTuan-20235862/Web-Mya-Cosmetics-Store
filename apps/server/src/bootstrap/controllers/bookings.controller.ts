@@ -1,3 +1,5 @@
+import {listSalePriceLists} from '../../modules/pricing/product-prices.js';
+import {mergeBookingInput,mergeBookings,finishBookingInput,finishBooking,bookingDateInput,changeBookingDate} from '../../modules/booking/booking-merge-finish.js';
 import {listSellers,changeSeller,sellerChangeInput} from '../../modules/document-seller/seller.js';
 import { bookingPosBody, confirmLocalBookingPos } from '../../modules/sales/pos-source.js';
 import { listPosCashWarehouses } from '../../modules/cashbook/pos-cash.js';
@@ -41,6 +43,13 @@ export class BookingsController {
     this.bookingAvailable();this.auth.checkOrigin(req);
     const actor=await this.auth.require(req);requireAdmin(actor);
     return changeSeller(this.db,actor.id,'booking',parse(z.uuid(),id),parse(sellerChangeInput,body));
+  }
+
+  @Get('api/v1/bookings/price-lists') @Header('Cache-Control','no-store')
+  async bookingPriceLists(@Req() req:FastifyRequest){
+    this.bookingAvailable();
+    await this.auth.require(req,'booking.view','booking.create','product.view','product.saleprice.view');
+    return {priceLists:(await listSalePriceLists(this.db,true)).map(({id,name})=>({id,name}))};
   }
 
   @Get('api/v1/bookings') async bookings(@Req() req: FastifyRequest, @Query() query: unknown) {
@@ -117,6 +126,21 @@ export class BookingsController {
   }
 
 
+  @Patch('api/v1/bookings/:id/booked-date') @HttpCode(200)
+  async bookedDate(@Req() req:FastifyRequest,@Param('id') id:string,@Body() body:unknown){
+    this.bookingAvailable();this.auth.checkOrigin(req);const actor=await this.auth.require(req);requireAdmin(actor);
+    return changeBookingDate(this.db,actor.id,parse(z.uuid(),id),parse(bookingDateInput,body));
+  }
+  @Post('api/v1/bookings/merge') @HttpCode(200)
+  async merge(@Req() req:FastifyRequest,@Body() body:unknown){
+    this.bookingAvailable();this.auth.checkOrigin(req);const actor=await this.auth.require(req,'booking.view','booking.create','booking.edit','product.view','product.saleprice.view','customer.view');
+    return mergeBookings(this.db,actor.id,parse(mergeBookingInput,body),{admin:actor.role==='ADMIN',viewOthers:hasPermission(actor,'booking.view.others'),contact:hasPermission(actor,'customer.sensitive.view')});
+  }
+  @Post('api/v1/bookings/:id/finish') @HttpCode(200)
+  async finish(@Req() req:FastifyRequest,@Param('id') id:string,@Body() body:unknown){
+    this.bookingAvailable();this.auth.checkOrigin(req);const actor=await this.auth.require(req,'booking.view','booking.create','booking.edit','product.view','product.saleprice.view');
+    return finishBooking(this.db,actor.id,parse(z.uuid(),id),parse(finishBookingInput,body),{admin:actor.role==='ADMIN',viewOthers:hasPermission(actor,'booking.view.others')});
+  }
   @Post('api/v1/bookings/:id/cancel') @HttpCode(200)
   async cancelBooking(@Req() req: FastifyRequest, @Param('id') id: string, @Body() body: unknown) {
     this.bookingAvailable();

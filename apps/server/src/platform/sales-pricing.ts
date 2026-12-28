@@ -82,7 +82,7 @@ export function priceSalesDocument(input: readonly SalesPricingLine[], documentD
     }))),
   });
 }
-export type SalesPricingSnapshot = ReturnType<typeof priceSalesDocument>;
+export type SalesPricingSnapshot = ReturnType<typeof priceSalesDocument> & {readonly allocationMode?:'CAPTURED'};
 
 function pricingIdentity(snapshot: SalesPricingSnapshot) {
   // JSONB may reorder object keys. Keep array/line order meaningful, but compare

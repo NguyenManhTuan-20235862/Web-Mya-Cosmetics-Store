@@ -33,6 +33,21 @@ function prove(row:Source){
       const actual=byId.get(l.lineId);if(!actual||actual.netVnd!==l.netVnd)throw Error('Unverified invoice line');
       return {lineId:actual.id,quantity:actual.quantity,unitPriceVnd:actual.unitPriceVnd,discount:l.discount};
     });
+    if(snap.allocationMode==='CAPTURED'){
+      // Approved merge/underfill retains exact source allocations rather than
+      // distributing the combined header discount across unrelated rows.
+      if(new Set(lines.map(l=>l.lineId)).size!==lines.length)return unknown;
+      let line=0n,document=0n,merch=0n,net=0n;
+      for(const [index,l] of snap.lines.entries()){
+        const actual=byId.get(l.lineId)!;
+        if(l.position!==index+1||actual.quantity!==l.quantity||actual.unitPriceVnd!==l.unitPriceVnd||![l.grossVnd,l.lineDiscountVnd,l.merchandiseVnd,l.allocatedDiscountVnd,l.netVnd].every(validMoney))return unknown;
+        const g=BigInt(l.unitPriceVnd)*BigInt(l.quantity),ld=BigInt(l.lineDiscountVnd),m=BigInt(l.merchandiseVnd),ad=BigInt(l.allocatedDiscountVnd),n=BigInt(l.netVnd);
+        if(String(g)!==l.grossVnd||g-ld!==m||m-ad!==n||priceSalesDocument([{lineId:l.lineId,quantity:l.quantity,unitPriceVnd:l.unitPriceVnd,discount:l.discount}]).lineDiscountVnd!==l.lineDiscountVnd)return unknown;
+        line+=ld;document+=ad;merch+=m;net+=n;
+      }
+      if(snap.grossVnd!==String(gross)||snap.lineDiscountVnd!==String(line)||snap.merchandiseVnd!==String(merch)||snap.documentDiscountVnd!==String(document)||snap.documentDiscount.kind!=='AMOUNT'||snap.documentDiscount.value!==String(document)||snap.payableVnd!==String(net)||String(net)!==row.amount)return unknown;
+      return {gross,line,document,discount:line+document};
+    }
     const verified=priceSalesDocument(lines,snap.documentDiscount);assertSalesPricingUnchanged(snap,verified);
     if(verified.grossVnd!==String(gross)||verified.payableVnd!==row.amount)return unknown;
     const line=BigInt(verified.lineDiscountVnd),document=BigInt(verified.documentDiscountVnd);

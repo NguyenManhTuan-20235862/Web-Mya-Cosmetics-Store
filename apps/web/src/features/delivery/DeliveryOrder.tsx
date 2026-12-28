@@ -8,11 +8,11 @@ import './delivery.css';
 
 type Input=paths['/api/v1/delivery-invoices']['post']['requestBody']['content']['application/json'];
 type Result=paths['/api/v1/delivery-invoices']['post']['responses'][200]['content']['application/json'];
-type Cart=Pick<Input,'warehouseId'|'sellerId'|'priceListId'|'requireListPrice'|'lines'|'documentDiscount'|'note'|'bookingId'|'expectedBookingVersion'>&{customerId?:string};
+type Cart=Pick<Input,'warehouseId'|'sellerId'|'priceListId'|'requireListPrice'|'lines'|'documentDiscount'|'note'|'bookingId'|'expectedBookingVersion'|'finishReason'>&{customerId?:string};
 type OriginShipping={warehouseId:string;shippingVnd:string;recipient:string;phone:string;address:string};
-export function DeliveryOrder({cart,goods,deposit=0n,validPricing=true,locked,lock,complete,originShipping,customer,bookingAddress,canReadContact=false,canCollect=true,staff=false}:{cart:Cart;customer?:DeliveryCustomer|undefined;bookingAddress?:BookingAddress|undefined;canReadContact?:boolean;canCollect?:boolean;staff?:boolean;originShipping?:OriginShipping|undefined;goods:bigint;deposit?:bigint;validPricing?:boolean;locked:boolean;lock:(v:boolean)=>void;complete:(r:Result)=>void}) {
+export function DeliveryOrder({cart,goods,deposit=0n,validPricing=true,locked,lock,complete,originShipping,customer,bookingAddress,canReadContact=false,canCollect=true,staff=false,initialExpectedAt=''}:{cart:Cart;customer?:DeliveryCustomer|undefined;bookingAddress?:BookingAddress|undefined;canReadContact?:boolean;canCollect?:boolean;staff?:boolean;initialExpectedAt?:string;originShipping?:OriginShipping|undefined;goods:bigint;deposit?:bigint;validPricing?:boolean;locked:boolean;lock:(v:boolean)=>void;complete:(r:Result)=>void}) {
   const cache=useQueryClient();
-  const [form,edit]=useState({shipping:originShipping?.shippingVnd??'0',expectedAt:''});
+  const [form,edit]=useState({shipping:originShipping?.shippingVnd??'0',expectedAt:initialExpectedAt});
   const receiver=useRecipient({customer,canReadContact,fixed:originShipping,bookingAddress,fromBooking:!!cart.bookingId});
   const to=receiver.fields,area=receiver.area;
   const [approvedCart,confirm]=useState<string|false>(false),[pending,wait]=useState(false),[error,show]=useState('');
