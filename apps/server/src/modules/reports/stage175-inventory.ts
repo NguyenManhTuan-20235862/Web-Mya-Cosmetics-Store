@@ -170,19 +170,19 @@ export async function readInventoryReport(db:Kysely<Schema>,actor:ReportActor,in
   await sql`set local statement_timeout='8s'`.execute(trx);await sql`set local jit=off`.execute(trx);
   const facts=await readStockSummary(trx,input,lower,upper,!valueMode),stats=inventoryStats(facts,!valueMode);
   const anchor=new Date(+upper-1).toISOString();
-  const commonNotes=['Đơn vị cơ sở theo SKU vật lý, không cộng hoặc xếp chung số lượng khác đơn vị; gồm hàng ngừng kinh doanh.',
-   'Nguồn sổ kho đã ghi nhận; không đọc nháp, đặt hàng hoặc thanh toán để suy ra tồn.'];
-  if(detailMode)return {money:false,columns:[text('ĐVT cơ sở'),text('Kho'),text('Loại chứng từ'),numeric('Phiên bản sổ'),
+  const commonNotes=['Số lượng tính theo đơn vị cơ sở của từng mã hàng, không cộng chung các đơn vị khác nhau. Gồm cả hàng ngừng kinh doanh.',
+   'Chỉ lấy số đã ghi sổ kho; phiếu tạm, phiếu đặt và thanh toán không làm đổi tồn.'];
+  if(detailMode)return {money:false,columns:[text('ĐVT cơ sở'),text('Kho'),text('Loại chứng từ'),numeric('Lần ghi sổ'),
    numeric('Tồn trước'),numeric('Nhập'),numeric('Xuất'),numeric('Tồn sau')],stats,
-   notes:[...commonNotes,'Theo thời điểm ghi sổ, cùng thời điểm sắp theo SKU/kho và phiên bản sổ. Mã chứng từ có nguồn khớp; tồn đầu kỳ không có chứng từ; chứng từ thiếu mã ghi ID nguồn.'],
+   notes:[...commonNotes,'Xếp theo thời điểm ghi sổ; cùng thời điểm thì theo mã hàng, kho và lần ghi sổ. Tồn đầu kỳ không có chứng từ; chứng từ thiếu mã thì ghi ID nguồn.'],
    rows:await readStockDetails(trx,actor,input,lower,upper)};
   const quantityTop=inventoryTop(facts);
-  if(valueMode)return {money:true,amountLabel:'Giá trị kho (VND)',columns:[text('ĐVT cơ sở'),numeric('Tồn'),{label:'Giá vốn as-of (VND)',money:true,numeric:true}],stats,quantityTop,
-   notes:[...commonNotes,'Giá trị chốt trước cuối ngày Đến ngày hoặc thời điểm lập nếu chưa hết ngày; dùng giá vốn sau lần ghi sổ cuối đúng kỳ, giữ cả tồn âm.',
-    'Tổng giá trị dùng số tiền chính xác 6 chữ số thập phân, không làm tròn từng SKU. Thiếu giá vốn khi còn tồn: N/A, không thay bằng 0. Nếu nhiều kho khác đơn giá, không suy giá vốn bình quân mới giữa các kho. Tồn bằng 0 có giá trị 0.'],
+  if(valueMode)return {money:true,amountLabel:'Giá trị kho (VND)',columns:[text('ĐVT cơ sở'),numeric('Tồn'),{label:'Giá vốn cuối kỳ (VND)',money:true,numeric:true}],stats,quantityTop,
+   notes:[...commonNotes,'Tính đến hết ngày cuối kỳ, hoặc đến lúc lập nếu ngày đó chưa hết. Dùng giá vốn sau lần ghi sổ cuối cùng trước thời điểm này; tồn âm vẫn được tính.',
+    'Tổng giá trị cộng số tiền chính xác đến 6 chữ số thập phân, không làm tròn từng mã hàng. Còn tồn mà thiếu giá vốn thì hiện N/A, không coi là 0. Các kho có giá vốn khác nhau thì không tự tính giá bình quân. Hết tồn thì giá trị là 0.'],
    rows:facts.map(r=>({id:r.productId,code:r.sku,label:r.name,at:anchor,amountVnd:r.value,unit:unitName(r.unit),source:{kind:'product',id:r.productId},values:[unitName(r.unit),r.closing,r.avgCost]}))};
   return {money:false,columns:[text('ĐVT cơ sở'),numeric('Tồn đầu'),numeric('Nhập'),numeric('Xuất'),numeric('Tồn cuối')],stats,quantityTop,
-   notes:[...commonNotes,'Tồn đầu ngay trước mốc bắt đầu; nhập/xuất là biến động dương/độ lớn biến động âm trong kỳ. Kiểm kho chỉ tính chênh lệch. Tồn cuối = tồn đầu + nhập − xuất.'],
+   notes:[...commonNotes,'Tồn đầu là tồn ngay trước khi bắt đầu kỳ. Nhập là tổng lượng tăng, xuất là tổng lượng giảm trong kỳ; kiểm kho chỉ tính phần chênh lệch. Tồn cuối = tồn đầu + nhập − xuất.'],
    rows:facts.map(r=>({id:r.productId,code:r.sku,label:r.name,at:anchor,amountVnd:null,unit:unitName(r.unit),source:{kind:'product',id:r.productId},values:[unitName(r.unit),r.opening,r.received,r.issued,r.closing]}))};
  });
 }

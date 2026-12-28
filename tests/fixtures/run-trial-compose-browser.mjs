@@ -197,6 +197,7 @@ try{
     assert.equal(template.status,200);assert(Buffer.from(template.body).subarray(0,5).equals(Buffer.from('%PDF-')));
     phase='CSV browser download';
     const reportPage='/reports';await page.goto(origin+reportPage);
+    await page.getByRole('button',{name:'Xuất tệp, in',exact:true}).click();
     const downloadButton=page.getByRole('button',{name:'Xuất CSV',exact:true});await downloadButton.waitFor({timeout:60000});
     const downloaded=page.waitForEvent('download');await downloadButton.click();
     const file=await downloaded;assert.equal(await file.failure(),null);assert(file.suggestedFilename().endsWith('.csv'));

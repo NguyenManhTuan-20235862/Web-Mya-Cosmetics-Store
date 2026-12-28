@@ -76,8 +76,8 @@ it('prints costs, profit and totals as readable VND while files keep exact numbe
       columns:[{label:'Giá vốn ròng (VND)',money:false,numeric:true},{label:'Lợi nhuận gộp (VND)',money:false,numeric:true},{label:'Tỷ suất gộp (%)',money:false,numeric:true}],
       stats:[{label:'Số khách',value:'2'},{label:'Doanh thu (VND)',value:'1760000'},{label:'Giá vốn ròng (VND)',value:'N/A'},{label:'Tỷ suất gộp (%)',value:'67.10'}]});
   const html=reportHtml(s);
-  for(const text of ['<td>144.001,7 ₫</td><td>-397.998 ₫</td><td>57.01</td>','<td>N/A</td><td>-0,5 ₫</td><td>N/A</td>',
-    'Số khách: 2<','Doanh thu (VND): 1.760.000 ₫<','Giá vốn ròng (VND): N/A<','Tỷ suất gộp (%): 67.10<'])expect(html).toContain(text);
+  for(const text of ['<td>144.001,7 ₫</td><td>-397.998 ₫</td><td>57,01</td>','<td>N/A</td><td>-0,5 ₫</td><td>N/A</td>',
+    'Số khách: 2<','Doanh thu (VND): 1.760.000 ₫<','Giá vốn ròng (VND): N/A<','Tỷ suất gộp (%): 67,10<'])expect(html).toContain(text);
   const csv=(await renderReportOutput(s,{format:'csv',orientation:'portrait'})).body.toString();
   expect(csv).toContain(',335000,144001.7,-397998,57.01');
   expect(csv).toContain('"Doanh thu (VND)","1760000"');

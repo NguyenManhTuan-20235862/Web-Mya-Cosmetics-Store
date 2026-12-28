@@ -100,7 +100,7 @@ function projectPartySales(rows:readonly PartySource[],profit:boolean,customer:b
  const totalProfit=totalCost===null?null:revenue*1_000_000n-totalCost;
  const moneyText=(v:bigint|null)=>v===null?'N/A':decimal(v);
  return {money:true,amountLabel:'Doanh thu thuần (VND)',...(profit?{topLabel:'Lợi nhuận gộp (VND)'}:{}),columns:[moneyColumn('Doanh thu (VND)'),moneyColumn('Giá trị trả (VND)'),...(profit?[decimalColumn('Giá vốn ròng (VND)'),decimalColumn('Lợi nhuận gộp (VND)'),decimalColumn('Tỷ suất gộp (%)')]:[])],
-   notes:['Theo ngày bán và ngày ghi nhận trả (giờ Việt Nam), không tính phí giao hoặc thực thu.',customer?'Khách lẻ gộp một dòng.':'Hàng trả tính cho người bán gốc theo ID, không phải người nhận trả.',...(profit?['N/A: thiếu giá vốn lịch sử hoặc chưa xuất kho; không coi là 0.']:[])],
+   notes:['Theo ngày bán và ngày ghi nhận trả (giờ Việt Nam), không tính phí giao hoặc thực thu.',customer?'Khách lẻ gộp một dòng.':'Hàng trả tính cho người bán trên hóa đơn gốc, không phải người nhận trả.',...(profit?['N/A: thiếu giá vốn lịch sử hoặc chưa xuất kho; không coi là 0.']:[])],
    stats:[{label:customer?'Số khách':'Số người bán',value:String(groups.size)},{label:'Doanh thu (VND)',value:String(totalSales)},{label:'Giá trị trả (VND)',value:String(totalReturns)},...(profit?[{label:'Giá vốn ròng (VND)',value:moneyText(totalCost)},{label:'Lợi nhuận gộp (VND)',value:moneyText(totalProfit)},{label:'Tỷ suất gộp (%)',value:margin(revenue,totalProfit)??'N/A'}]:[])],
    rows:[...groups].sort(([a,x],[b,y])=>net(x)>net(y)?-1:net(x)<net(y)?1:x.code.localeCompare(y.code,'vi')||a.localeCompare(b)).map(([key,g])=>{
      const amount=net(g),gross=g.cost===null?null:amount*1_000_000n-g.cost;
