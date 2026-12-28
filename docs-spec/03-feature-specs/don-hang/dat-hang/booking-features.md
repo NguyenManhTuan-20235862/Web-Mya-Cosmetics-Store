@@ -24,3 +24,5 @@ Nguồn: [Đặc tả](../../../02-screen-specs/don-hang/dat-hang/SCR-ORD-BOOK-0
 | FT-BOOK-13 | Mở và chỉnh sửa đơn đã lưu | BOOK-D93–100 |
 | FT-BOOK-14 | Tạo hóa đơn liên kết, bảo toàn cọc | BOOK-D101–110 |
 | FT-BOOK-15 | Ghi nhận nhất quán, in và phân quyền | BOOK-D111–115 |
+
+**Chặng 176:** DEC-176-001/003–006 mở các thao tác phiếu đặt đã chốt (tách dòng, bảng giá/ngày giao/ngày đặt, gộp, giao thiếu/kết thúc/hoàn cọc thật) theo ADR 0025; không mở Origin merge hoặc tự cấp quyền.
