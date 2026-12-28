@@ -1,4 +1,4 @@
-import {reconcileTender,lockTenderAccounts} from './pos-tender.js';
+import {reconcileTender,lockTenderAccounts} from '../sales/pos-tender.js';
 import {randomUUID} from 'node:crypto';
 import {sql,type Kysely,type Transaction} from 'kysely';
 import {z} from 'zod';
@@ -12,9 +12,9 @@ import {recordSalesRefund} from '../cashbook/sales-refund.js';
 import {deliveryFinancialProof} from '../financial-proof/delivery.js';
 import {recordDeliveryFinancialReturn,returnedSource,codPending} from '../delivery/financial-returns.js';
 import {lockShipment} from '../delivery/workflow.js';
-import {checkoutPosInTransaction,posCheckoutInput} from './pos-source.js';
-import {lockReturnRequest,returnConflict,returnDigest,preparePosReturn,recordPosReturn,verifiedReceipts} from './return-post.js';
-import {posReturnSource} from './return-source.js';
+import {checkoutPosInTransaction,posCheckoutInput} from '../sales/pos-source.js';
+import {lockReturnRequest,returnConflict,returnDigest,preparePosReturn,recordPosReturn,verifiedReceipts} from '../sales/return-post.js';
+import {posReturnSource} from '../sales/return-source.js';
 
 type DB=Transaction<Schema>;
 type Kind='POS'|'DELIVERY';

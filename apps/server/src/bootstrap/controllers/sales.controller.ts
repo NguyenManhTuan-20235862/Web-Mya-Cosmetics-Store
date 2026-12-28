@@ -1,5 +1,5 @@
 import {quickReturnInput,receiveQuickReturn} from '../../modules/sales/quick-return.js';
-import {exchangeSalesReturn,exchangeInput,confirmExchangeRefund,exchangeRefundInput,exchangeSource,exchangeSourceInput,previewExchange,exchangePreviewInput} from '../../modules/sales/exchange.js';
+import {exchangeSalesReturn,exchangeInput,confirmExchangeRefund,exchangeRefundInput,exchangeSource,exchangeSourceInput,previewExchange,exchangePreviewInput} from '../../modules/sales-exchange/exchange.js';
 import {assertPosInvoice,assertShipment,shipmentOwner} from '../../modules/identity/sales-document-scope.js';
 import {canReadBookingDemand} from '../../modules/catalog/booking-demand.js';
 import {changeSeller,sellerChangeInput} from '../../modules/document-seller/seller.js';
