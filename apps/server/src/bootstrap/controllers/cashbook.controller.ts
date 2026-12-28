@@ -1,3 +1,4 @@
+import {requireExportReauth} from '../../modules/identity/export-security.js';
 import { reconcileCashbook } from '../../modules/cashbook/reconciliation.js';
 import { bookingDepositInfo, cancelBookingWithDeposit, cancelDepositInput, receiveBookingDeposit, receiveDepositInput, refundBookingDeposit, refundDepositInput } from '../../modules/cashbook/booking-deposits.js';
 import { createCashTransfer, createManualVoucher, manualVoucherInput, transferInput, voidCashInput, voidCashTransfer, voidManualVoucher } from '../../modules/cashbook/workflow.js';
@@ -90,7 +91,9 @@ export class CashbookController {
   async disableCategory(@Req() req:FastifyRequest,@Param('id') id:string,@Body() body:unknown){return disableCashCategory(this.db,(await this.cashbookAdmin(req,true)).id,parse(categoryKey,id),parse(disableCategoryInput,body));}
   @Post('api/v1/cashbook/vouchers/export') @HttpCode(200) @Header('Cache-Control','no-store')
   async cashExport(@Req() req:FastifyRequest,@Res() reply:FastifyReply,@Body() body:unknown){
-    const file=await exportCashVouchers(this.db,(await this.cashbookAdmin(req,true)).id,parse(cashExportInput,body));
+    const actor=await this.cashbookAdmin(req,true);
+    await requireExportReauth(this.db,this.auth,req);
+    const file=await exportCashVouchers(this.db,actor.id,parse(cashExportInput,body));
     return reply.type(file.type).header('Content-Disposition','attachment; filename="'+file.name+'"').send(file.body);
   }
   @Get('api/v1/cashbook/vouchers/:id') @Header('Cache-Control','no-store')

@@ -1,3 +1,4 @@
+import {requireExportReauth} from '../../modules/identity/export-security.js';
 import {readProductForecast} from '../../modules/catalog/product-forecast-source.js';
 import { canReadBookingDemand } from '../../modules/catalog/booking-demand.js';
 import { Body, Controller, Delete, Get, HttpCode, Inject, Param, Patch, Post, Put, Query, Req, Res } from '@nestjs/common';
@@ -80,6 +81,7 @@ export class CatalogController {
     if (!this.businessStatusWrites) throw new Problem(404, 'FEATURE_UNAVAILABLE', 'Chưa bật xuất hàng hóa');
     this.auth.checkOrigin(req);
     const actor=await this.auth.require(req,'product.view');
+    await requireExportReauth(this.db,this.auth,req);
     const file=await exportProductCatalog(this.db,actor,parse(catalogExportInput,body));
     return reply.type(file.type).header('content-disposition','attachment; filename="'+file.name+'"').send(file.body);
   }

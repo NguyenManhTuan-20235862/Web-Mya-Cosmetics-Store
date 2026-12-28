@@ -1,3 +1,4 @@
+import {requireExportReauth} from '../../modules/identity/export-security.js';
 import {changeSeller,sellerChangeInput} from '../../modules/document-seller/seller.js';
 import {carrierShortfallInput,recordCarrierShortfall} from '../../modules/delivery/carrier-shortfall.js';
 import {confirmDeliveryRefund,deliveredReturnInput,deliveryRefundInput,deliveryRefundOptions,deliveryReturnOptions,receiveDeliveredReturn} from '../../modules/delivery/financial-returns.js';
@@ -154,6 +155,7 @@ export class DeliveryController {
   @Post('api/v1/delivery/overview/export') @HttpCode(200) @Header('Cache-Control','no-store')
   async deliveryOverviewExport(@Req() req:FastifyRequest,@Res() reply:FastifyReply,@Body() body:unknown){
     const actor=await this.deliveryAdmin(req,true);
+    await requireExportReauth(this.db,this.auth,req);
     const file=await exportDeliveryOverview(this.db,actor.id,parse(overviewExportInput,body));
     return reply.type(file.type).header('Content-Disposition','attachment; filename="'+file.name+'"').send(file.body);
   }
@@ -186,6 +188,7 @@ export class DeliveryController {
   @Post('api/v1/shipments/export') @HttpCode(200) @Header('Cache-Control','no-store')
   async shipmentExport(@Req() req:FastifyRequest,@Res() reply:FastifyReply,@Body() body:unknown) {
     const actor=await this.deliveryAdmin(req,true);
+    await requireExportReauth(this.db,this.auth,req);
     const file=await exportShipments(this.db,actor.id,parse(shipmentExportInput,body));
     return reply.type(file.type).header('Content-Disposition','attachment; filename="'+file.name+'"').send(file.body);
   }

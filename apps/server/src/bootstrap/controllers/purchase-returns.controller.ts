@@ -1,3 +1,4 @@
+import {requireExportReauth} from '../../modules/identity/export-security.js';
 import { postPurchaseReturn, previewPurchaseReturn, purchaseReturnPostInput, purchaseReturnPreviewInput, previewUnsavedPurchaseReturn, purchaseReturnUnsavedPreviewInput } from '../../modules/purchase-returns/return-post.js';
 import { cancelPurchaseReturnDraft, createPurchaseReturnDraft, purchaseReturnCancelInput, purchaseReturnCreateInput, purchaseReturnNoteInput, purchaseReturnUpdateInput, updatePurchaseReturnDraft, updatePurchaseReturnNotes } from '../../modules/receiving/purchase-return-draft.js';
 import { Body, Controller, Get, HttpCode, Inject, Param, Patch, Post, Put, Query, Req, Res } from '@nestjs/common';
@@ -46,6 +47,7 @@ export class PurchaseReturnsController {
     this.auth.checkOrigin(req);
     const actor = await this.auth.require(req, 'purchase.view', 'purchase.return.view');
     requireAdmin(actor);
+    await requireExportReauth(this.db,this.auth,req);
     const file = await exportPurchaseReturnDirectory(this.db, actor, parse(purchaseReturnExportInput, body));
     return reply.type(file.type).header('content-disposition', 'attachment; filename="' + file.name + '"').send(file.body);
   }
@@ -54,6 +56,7 @@ export class PurchaseReturnsController {
   @Get('api/v1/purchase-return-sources/:id/template')
   async returnImportTemplate(@Req() req: FastifyRequest, @Res() reply: FastifyReply, @Param('id') id: string) {
     const actor = await this.auth.require(req, 'purchase.view', 'purchase.return.view', 'purchase.return.create');
+    await requireExportReauth(this.db,this.auth,req);
     const file = await purchaseReturnTemplate(this.db, actor, parse(z.uuid(), id));
     return reply.type(file.type).header('content-disposition', 'attachment; filename="TraHangNhap_Mau.xlsx"').send(file.body);
   }

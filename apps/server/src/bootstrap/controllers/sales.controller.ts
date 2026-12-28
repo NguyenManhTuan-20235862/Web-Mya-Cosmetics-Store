@@ -1,3 +1,4 @@
+import {requireExportReauth} from '../../modules/identity/export-security.js';
 import {quickReturnInput,receiveQuickReturn} from '../../modules/sales/quick-return.js';
 import {exchangeSalesReturn,exchangeInput,confirmExchangeRefund,exchangeRefundInput,exchangeSource,exchangeSourceInput,previewExchange,exchangePreviewInput} from '../../modules/sales-exchange/exchange.js';
 import {assertPosInvoice,assertShipment,shipmentOwner} from '../../modules/identity/sales-document-scope.js';
@@ -182,6 +183,7 @@ export class SalesController {
   @Post('api/v1/sales-returns/export') @HttpCode(200) @Header('Cache-Control','no-store')
   async salesReturnExport(@Req() req:FastifyRequest,@Res() reply:FastifyReply,@Body() body:unknown) {
     const actor=await this.invoiceAdmin(req,true);
+    await requireExportReauth(this.db,this.auth,req);
     const file=await exportSalesReturns(this.db,actor.id,parse(salesReturnExportInput,body));
     return reply.type(file.type).header('Content-Disposition','attachment; filename="'+file.name+'"').send(file.body);
   }
@@ -221,7 +223,9 @@ export class SalesController {
     const actor=await this.counterAccess(req,true);
     requirePermissions(actor,'invoice.export');
     const parsed=parse(invoiceExportInput,body);
-    const file=await exportInvoices(this.db,parsed,this.invoiceListAccess(actor,parsed.filters));
+    const access=this.invoiceListAccess(actor,parsed.filters);
+    await requireExportReauth(this.db,this.auth,req);
+    const file=await exportInvoices(this.db,parsed,access);
     return reply.type(file.type).header('Content-Disposition','attachment; filename="'+file.name+'"').send(file.body);
   }
 

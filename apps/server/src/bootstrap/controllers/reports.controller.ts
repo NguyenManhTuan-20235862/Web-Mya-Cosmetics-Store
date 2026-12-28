@@ -1,3 +1,4 @@
+import {requireExportReauth} from '../../modules/identity/export-security.js';
 import { reportFilterNames, reportFilterOptions, withLinkedSellers } from '../../modules/reports/options.js';
 import {readBookingReport} from '../../modules/reports/booking.js';
 import {readPartyDebtReport,readSupplierReport} from '../../modules/reports/party-debt-supplier.js';
@@ -94,6 +95,7 @@ export class ReportsController {
     const input=parse(exportInput,body);
     const s=this.reportSnapshots.read(actor,parse(z.uuid(),id));
     if(s.filters.report!=='ENGINE_SAMPLE')requirePermissions(actor,input.format==='print'?'report.daily.print':'report.daily.export');
+    if(input.format!=='print')await requireExportReauth(this.db,this.auth,req);
     if(this.reportExports.has(actor.id)||this.reportExports.size>=2)
       throw new Problem(429,'REPORT_EXPORT_BUSY','Đang chuẩn bị file. Hãy thử lại sau.');
     this.reportExports.add(actor.id);

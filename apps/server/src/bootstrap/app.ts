@@ -10,6 +10,7 @@ import pino, { type DestinationStream } from 'pino';
 import type { Kysely } from 'kysely';
 import { APP_ORIGIN, AUTH, BUSINESS_STATUS_WRITES, DB, GROUP_EDITS, LOCAL_BOOKING_POS, ENABLED_MODULES, STOCKTAKE_ENABLED, REPORTS_ENABLED, TRIAL_MODE, FIXTURE_SAMPLE, ORIGIN_AUTH, ORIGIN_ENABLED, STAFF_PROVIDER, STORAGE } from './tokens.js';
 import { controllers } from './controller.js';
+import {EXPORT_SECURITY_ENV} from './controllers/export-security.controller.js';
 import { storeLogoPath, storeLogoTypes } from '../modules/store-profile/store-logo.js';
 import { employeeAvatarRoute } from '../modules/identity/employee-avatar.js';
 import {customerPhotoRoute} from '../modules/parties/customer-photo.js';
@@ -59,7 +60,7 @@ export async function createApp(env: Config, db: Kysely<Schema>, storage: Storag
 
   @Module({
     controllers,
-    providers: [{ provide: DB, useValue: requestDb }, { provide: AUTH, useValue: new Auth(requestDb, env, log) }, { provide: STORAGE, useValue: storage },
+    providers: [{provide:EXPORT_SECURITY_ENV,useValue:env},{ provide: DB, useValue: requestDb }, { provide: AUTH, useValue: new Auth(requestDb, env, log) }, { provide: STORAGE, useValue: storage },
       { provide: ORIGIN_AUTH, useValue: originAuth }, { provide: ORIGIN_ENABLED, useValue: originModuleEnabled(env) }, { provide: STAFF_PROVIDER, useValue: keycloakStaffProvider(env) }, { provide: APP_ORIGIN, useValue: env.APP_ORIGIN },
       { provide: APP_GUARD, useValue: moduleGuard(modules) },
       { provide: ENABLED_MODULES, useValue: modules },

@@ -1,3 +1,4 @@
+import {requireExportReauth} from '../../modules/identity/export-security.js';
 import { Body, Controller, Get, Header, HttpCode, Inject, Param, Post, Req, Res } from '@nestjs/common';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { type Kysely } from 'kysely';
@@ -30,6 +31,7 @@ export class InventoryController {
     this.auth.checkOrigin(req);
     const actor = await this.auth.require(req, 'product.view', 'product.ledger.view');
     const { format } = parse(stockLedgerExportInput, body);
+    await requireExportReauth(this.db,this.auth,req);
     const file = await exportStockLedger(this.db, actor, parse(z.uuid(), rawId), format, this.localBookingPos);
     return reply.type(file.type).header('cache-control', 'no-store')
       .header('content-disposition', 'attachment; filename="' + file.name + '"').send(file.body);

@@ -14,6 +14,8 @@ const sessionName = 'mya_session';
 const reauthPurpose = /^(?:security:(?:lock|export|mfa)|security:(?:mfa-reset|logout):[0-9a-f-]{36}|export:(?:GET|POST):\/api\/v1\/[a-z0-9_:/.-]+)$/iu;
 const SHA = (value: string) => createHash('sha256').update(value).digest('hex');
 
+import {checkExportRate,exportPurposes} from './export-security.js';
+
 export class Auth {
   private discovery?: Promise<oidc.Configuration>;
   private exportDiscovery?: Promise<oidc.Configuration>;
@@ -138,6 +140,10 @@ export class Auth {
     const purpose=(body as {purpose?:unknown}|null)?.purpose;
     if(typeof purpose!=='string'||purpose.length>240||!reauthPurpose.test(purpose)) throw new Problem(422,'INVALID_REAUTH_PURPOSE','Thao tác xác thực không hợp lệ.');
     if(purpose.startsWith('security:')&&actor.role!=='ADMIN') throw new Problem(403,'FORBIDDEN','Không có quyền thực hiện.');
+    if(purpose.startsWith('export:')){
+      if(!exportPurposes.has(purpose))throw new Problem(422,'INVALID_REAUTH_PURPOSE','Thao tác xác thực không hợp lệ.');
+      await checkExportRate(this.db,this.env,actor.id);
+    }
     const limited=this.loginLimiter.take('reauth:'+actor.id);
     if(limited) throw new Problem(429,'LOGIN_RATE_LIMITED','Có quá nhiều lần xác thực.');
     const provider=await this.provider(purpose), state=oidc.randomState(), verifier=oidc.randomPKCECodeVerifier(), nonce=oidc.randomNonce();
@@ -173,6 +179,7 @@ export class Auth {
 
   async consumeReauth(req:FastifyRequest,purpose:string) {
     const actor=await this.require(req);
+    if(purpose.startsWith('export:'))await checkExportRate(this.db,this.env,actor.id);
     const token=req.headers['x-mya-reauth'];
     if(typeof token!=='string'||!(/^[A-Za-z0-9_-]{43}$/u.test(token))) throw new Problem(428,'REAUTH_REQUIRED','Vui lòng xác thực lại để thực hiện thao tác.');
     const grant=await this.db.deleteFrom('reauth_flows').where('token_hash','=',SHA(token)).where('session_hash','=',SHA(req.cookies[sessionName]!)).where('user_id','=',actor.id).where('purpose','=',purpose).where('status','=','VERIFIED').where('expires_at','>',new Date()).returning('user_id').executeTakeFirst();

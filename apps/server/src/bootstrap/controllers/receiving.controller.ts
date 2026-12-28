@@ -1,3 +1,4 @@
+import {requireExportReauth} from '../../modules/identity/export-security.js';
 import { previewReceiptImport, receiptImportInput, receiptImportTemplate } from '../../modules/receiving/receipt-import.js';
 import { listReceiptWorkspaceProducts, listReceiptWorkspaceReceivers, receiptWorkspaceProductQuery } from '../../modules/receiving/receipt-picker.js';
 import { cancelReceiptWorkspace, createReceiptWorkspace, receiptWorkspaceCancelInput, receiptWorkspaceCreateInput, receiptWorkspaceNoteInput, receiptWorkspaceUpdateInput, updateCompletedReceiptNote, updateReceiptWorkspace } from '../../modules/receiving/receipt-draft.js';
@@ -49,6 +50,7 @@ export class ReceivingController {
     this.auth.checkOrigin(req);
     const actor = await this.auth.require(req, 'purchase.view');
     requireAdmin(actor);
+    await requireExportReauth(this.db,this.auth,req);
     const file = await exportReceiptDirectory(this.db, actor, parse(receiptExportInput, body));
     return reply.type(file.type).header('content-disposition', 'attachment; filename="' + file.name + '"').send(file.body);
   }

@@ -1,3 +1,4 @@
+import {requireExportReauth} from '../../modules/identity/export-security.js';
 import { listStocktakeFavorites, setStocktakeFavorite, stocktakeFavoriteInput } from '../../modules/stocktake/favorites.js';
 import { copyStocktakeCandidate, editStocktakeDraft, editStocktakeNote, stocktakeEditDraftInput, stocktakeEditNoteInput } from '../../modules/stocktake/draft-mutations.js';
 import { balanceStocktake, cancelStocktake, previewStocktake, stocktakeBalanceInput, stocktakeCancelInput, stocktakePreviewInput } from '../../modules/stocktake/finalize.js';
@@ -80,6 +81,7 @@ export class StocktakeController {
     this.auth.checkOrigin(req);
     const actor = await this.auth.require(req, 'stocktake.view');
     requireAdmin(actor);
+    await requireExportReauth(this.db,this.auth,req);
     const file = await exportStocktakes(this.db, actor, parse(stocktakeExportInput, body));
     return reply.type(file.type).header('content-disposition', 'attachment; filename="' + file.name + '"').send(file.body);
   }
@@ -92,6 +94,7 @@ export class StocktakeController {
     const actor = await this.auth.require(req, 'stocktake.view');
     requireAdmin(actor);
     const input = parse(stocktakeDetailExportInput, body);
+    await requireExportReauth(this.db,this.auth,req);
     const file = await exportStocktakeDetail(this.db, actor, parse(z.uuid(), id), input.format);
     return reply.type(file.type).header('content-disposition', 'attachment; filename="' + file.name + '"').send(file.body);
   }
