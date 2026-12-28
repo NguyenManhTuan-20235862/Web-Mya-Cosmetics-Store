@@ -15,3 +15,5 @@
 | FT-COMMON-006 | Report Chart | 012,029–032,056,063,071,081,087 |
 
 Nguồn chi tiết: [SCR-REPORT-002](../../02-screen-specs/bao-cao/ban-hang/SCR-REPORT-002.md). Không mở gate Pending.
+
+**Chặng 175:** DEC-175-001/002 mở FT-REPORT-015 (Giảm giá hóa đơn) và FT-REPORT-017 (Nhân viên) trong Report Viewer Admin. Dùng BR-RSALES-006/008 và nguồn lịch sử đã xác minh; N/A khi thiếu, không kích hoạt các gate ngoài phạm vi.

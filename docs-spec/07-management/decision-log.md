@@ -816,3 +816,13 @@ Chỉ dữ liệu mẫu, chưa deploy hoặc nghiệm thu của chủ dự án.
 Xem [ADR 0024](../../docs/adr/0024-stage-174-exchange-quick-return.md). Các phạm vi khác giữ nguyên, không tự nghiệm thu.
 
 DEC-174-003: Chủ dự án xác nhận trả/đổi tiếp hóa đơn đổi bằng truy vết thực thu gốc, không hoàn trùng; hàng hỏng ghi tài chính có lý do, không tăng tồn bán được và không đảo giá vốn lịch sử (ADR 0024).
+
+## Quyết định chặng 175 — 28/12/2026
+
+| Mã | Nội dung |
+|---|---|
+| DEC-175-001 | Mở sáu mối quan tâm Bán hàng/Hàng hóa theo kế hoạch, Admin, snapshot chung. |
+| DEC-175-002 | Giảm giá snapshot không trùng phân bổ; nhóm nhân viên cùng nguồn 173; lợi nhuận hàng hóa dùng giá vốn lịch sử cùng quy tắc Bán hàng, 174. |
+| DEC-175-003 | Giá trị kho as-of theo version ledger và giá vốn sau, tính cả tồn âm/ngừng kinh doanh; xuất nhập tồn đối chiếu sổ từng SKU, không gộp đơn vị không tương thích. |
+
+Xem [ADR 0017](../../docs/adr/0017-report-scope.md). Không tự nghiệm thu, không deploy.
