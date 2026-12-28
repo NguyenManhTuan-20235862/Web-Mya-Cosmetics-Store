@@ -93,7 +93,8 @@ it('174.2 concurrent return allowance and atomic rollback; chained receipt prove
     newLines:[{productId:b,unitId:unit,quantity:3,expectedFactor:1,expectedUnitPriceVnd:'100000'}]};
   const bad=await call('POST','/sales-returns/exchange',{...body,newLines:[{...body.newLines[0],quantity:30}],expectedNewTotalVnd:'3000000',cashTenderVnd:'2700000'});
   expect(bad.statusCode).toBe(409);
-  const secondActor=(await db.insertInto('users').values({issuer:'fixture',subject:randomUUID(),display_name:'Admin second',role:'ADMIN'}).returning('id').executeTakeFirstOrThrow()).id;
+  const secondActor=(await db.insertInto('users').values({issuer:'fixture',subject:randomUUID(),display_name:'Staff second',role:'STAFF'}).returning('id').executeTakeFirstOrThrow()).id;
+  for(const permission_code of ['invoice.view','invoice.view.others','product.view','product.saleprice.view','customer.view','finance.revenue.view','invoice.create','invoice.payment.collect','sales_return.view','sales_return.create'])await db.insertInto('user_permissions').values({user_id:secondActor,permission_code}).execute();
   const secondToken=randomUUID();await db.insertInto('sessions').values({user_id:secondActor,token_hash:createHash('sha256').update(secondToken).digest('hex'),expires_at:new Date(Date.now()+30*60_000)}).execute();
   const pair=await Promise.all([call('POST','/sales-returns/exchange',body),app.inject({method:'POST',url:'/api/v1/sales-returns/exchange',headers:{cookie:'mya_session='+secondToken,origin},payload:{...body,requestId:randomUUID()}})]);
   expect(pair.map(r=>r.statusCode).sort()).toEqual([200,409]);
@@ -271,5 +272,6 @@ it('174 DEC-174-003: ordinary damaged return reduces sale value without stock or
   const options=await get('/invoices/'+invoice.id+'/sales-return-options');
   expect(options.lines[0].quantityRemaining).toBe(1);
   const profit=await report('SALES_GROSS_PROFIT',{customerId:customer});
-  expect(profit.rows.find((r:{id:string})=>r.id===result.id)).toMatchObject({amountVnd:'-100000',values:[null,null,'0.000000','-100000.000000',null]});
+  const matched=await get('/reports/snapshots/'+profit.id+'?find='+encodeURIComponent(result.code));
+  expect(matched.rows.find((r:{id:string})=>r.id===result.id)).toMatchObject({amountVnd:'-100000',values:[null,null,'0.000000','-100000.000000',null]});
 });
