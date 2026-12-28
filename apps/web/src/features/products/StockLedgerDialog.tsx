@@ -14,7 +14,7 @@ const delta = new Intl.NumberFormat('vi-VN', { signDisplay: 'exceptZero' });
 const movementLabels = {
   RECEIPT: 'Nhập hàng', STOCKTAKE: 'Kiểm kho', POS_SALE: 'Bán tại quầy',
   PICKUP: 'Lấy hàng giao', SALES_RETURN: 'Trả hàng bán', PURCHASE_RETURN: 'Trả hàng nhập',
-  DELIVERY_RETURN: 'Chuyển hoàn', OPENING: 'Tồn đầu kỳ',
+  DELIVERY_RETURN: 'Chuyển hoàn', OPENING: 'Tồn đầu kỳ', QUICK_RETURN:'Trả nhanh',
 } satisfies Record<NonNullable<StockMovement['kind']>, string>;
 
 export function StockLedgerDialog({ forecastAvailable=false, canExport=false, canPrint, canSeeReceipts, canSeeCost = false, catalog, productId, sku }: { forecastAvailable?:boolean; canExport?:boolean; canPrint: boolean; canSeeReceipts: boolean; canSeeCost?: boolean; catalog: ProductCatalog; productId: string; sku: string }) {
