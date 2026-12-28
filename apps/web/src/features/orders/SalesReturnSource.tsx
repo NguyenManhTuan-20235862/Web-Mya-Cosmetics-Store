@@ -65,7 +65,7 @@ export function SalesReturnSource({copied,onExchangeDraft}:{copied?:ReturnCopy|u
     {!receive.attempt&&source.data&&<form className="work-form" onSubmit={e=>{e.preventDefault();if(confirmed&&lines.length&&!invalid&&reason.trim()&&!receive.isPending) receive.submit({
       requestId:crypto.randomUUID(),invoiceId:id,lines,reason:reason.trim(),expectedValueVnd:String(value),confirmedSellable:!damaged,...(damaged&&{confirmedReceived:true}),
     });}}>
-      <fieldset disabled={locked}><legend>Nhận lại hàng còn bán được</legend>
+      <fieldset disabled={locked}><legend>{damaged?'Nhận lại hàng hỏng, không nhập tồn bán':'Nhận lại hàng còn bán được'}</legend>
         <div className="work-inset"><table className="work-table">
           <thead><tr><th scope="col">Mã hàng</th><th scope="col">Tên hàng</th><th scope="col">Đơn vị</th><th scope="col" className="numeric">Đơn giá</th>
             <th scope="col" className="numeric">Còn trả / đã bán</th><th scope="col" className="numeric">Số lượng trả</th></tr></thead>

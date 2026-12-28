@@ -185,6 +185,9 @@ it('174.4 Staff only scoped return, cannot quick return or refund; Admin settles
   expect((await get('/sales-returns/'+result.returnId)).pendingRefund).toBe(false);
   const second={...body,requestId:randomUUID(),expectedValueVnd:'200000',expectedCreditVnd:'200000',expectedNewTotalVnd:'300000',
     lines:[{...body.lines[0],quantity:2}],newLines:[{...body.newLines[0],quantity:3}]};
+  const below=await sku(prefix+'-LOW','Below cost fixture','500');
+  const rejected=await staff('POST','/sales-returns/exchange',{...second,expectedCreditVnd:'500',expectedNewTotalVnd:'500',newLines:[{productId:below,unitId:unit,quantity:1,expectedFactor:1,expectedUnitPriceVnd:'500'}]});
+  expect(rejected.statusCode,rejected.body).toBe(409);expect(rejected.json().code).toBe('EXCHANGE_BELOW_COST');
   expect((await staff('POST','/sales-returns/exchange',{...second,cashTenderVnd:'99999'})).statusCode).toBe(422);
   const deficit=await staff('POST','/sales-returns/exchange',{...second,cashTenderVnd:'100000'});
   expect(deficit.statusCode,deficit.body).toBe(200);
@@ -214,6 +217,12 @@ it('174.2 delivery exchange requires settled actual COD and returns from one ver
   expect((await reconcileCashbook(db)).ok).toBe(true);
   const options=await get('/shipments/'+shipment.id+'/sales-return-options');
   expect(options.returns.find((x:{id:string})=>x.id===result.returnId)).toMatchObject({exchangeId:result.exchangeId,pendingRefund:false});
+  const before=await get('/customers/'+customer+'/debt');
+  const quick=await post('/sales-returns/quick',{requestId:randomUUID(),warehouseId:warehouse,accountId:bank,reason:'Bank quick sample',confirmed:true,expectedValueVnd:'20000',
+    lines:[{productId:a,unitId:unit,quantity:1,expectedFactor:1,unitRefundVnd:'20000',sellable:true}]});
+  const voucher=await db.selectFrom('cashbook_cash_entries').select(['amount_vnd','account_id']).where('id','=',quick.voucherId).executeTakeFirstOrThrow();
+  expect(voucher).toEqual({amount_vnd:'-20000',account_id:bank});
+  expect((await get('/customers/'+customer+'/debt')).ledgerBalanceVnd).toBe(before.ledgerBalanceVnd);
 },120000);
 
 it('174.2 mixed real source allocations create exactly one refund voucher',async()=>{
@@ -247,4 +256,18 @@ it('174 AC-SRET-51: explicit exchange 759000 against 39000 gives exactly 720000 
   expect(result).toMatchObject({returnValueVnd:'759000',creditVnd:'39000',refundDueVnd:'720000',additionalVnd:'0'});
   expect(await db.selectFrom('cashbook_cash_entries').select('amount_vnd').where('return_id','=',result.returnId).execute()).toEqual([{amount_vnd:'-720000'}]);
   expect(await db.selectFrom('cashbook_cash_entries').select('amount_vnd').where('invoice_id','=',result.invoiceId).execute()).toEqual([]);
+});
+it('174 DEC-174-003: ordinary damaged return reduces sale value without stock or cost reversal',async()=>{
+  const a=await sku(randomUUID().slice(0,8).toUpperCase()+'-BAD','Damaged sample','100000');
+  const invoice=await sale(a,2,'100000','200000');
+  const detail=await get('/invoices/'+invoice.id);
+  const body={requestId:randomUUID(),invoiceId:invoice.id,lines:[{invoiceLineId:detail.lines[0].id,quantity:1}],reason:'Damaged item sample',expectedValueVnd:'100000',confirmedSellable:false};
+  expect((await call('POST','/sales-returns',body)).statusCode).toBe(422);
+  const result=await post('/sales-returns',{...body,confirmedReceived:true});
+  expect(result).toMatchObject({returnValueVnd:'100000',refundDueVnd:'100000'});
+  expect((await db.selectFrom('stock_balances').select('on_hand').where('product_id','=',a).executeTakeFirstOrThrow()).on_hand).toBe(18);
+  const options=await get('/invoices/'+invoice.id+'/sales-return-options');
+  expect(options.lines[0].quantityRemaining).toBe(1);
+  const profit=await report('SALES_GROSS_PROFIT',{customerId:customer});
+  expect(profit.rows.find((r:{id:string})=>r.id===result.id)).toMatchObject({amountVnd:'-100000',values:[null,null,'0.000000','-100000.000000',null]});
 });

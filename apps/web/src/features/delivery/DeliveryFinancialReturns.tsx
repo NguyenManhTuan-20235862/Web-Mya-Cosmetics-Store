@@ -32,7 +32,7 @@ export function DeliveryFinancialReturns({id,copied,admin=true,canPrint=true}:{i
   {options.data&&<><p>Công nợ COD còn lại: {formatVnd(options.data.debtVnd)}. Chỉ ghi chi sau khi thực trả.</p>
     {returnable&&codPending&&!post.attempt&&<p role="status">Đối soát hết COD của đơn này trước khi nhận trả hàng.</p>}
     {returnable&&!codPending&&!post.attempt&&<form className="work-form" onSubmit={e=>{e.preventDefault();if(valid&&selected.length&&reason.trim()&&confirmed)post.submit({requestId:crypto.randomUUID(),lines:selected,reason:reason.trim(),expectedValueVnd:String(total),confirmedSellable:!damaged,...(damaged&&{confirmedReceived:true})});}}>
-      <fieldset disabled={post.isPending}><legend>Hàng thực nhận còn bán được</legend>
+      <fieldset disabled={post.isPending}><legend>{damaged?'Hàng hỏng, không nhập tồn bán':'Hàng thực nhận còn bán được'}</legend>
        {copied&&!post.data&&<p role="status">{returnCopyNotice(copied)}</p>}
        <div className="work-fields delivery-return-lines">{lines.map(l=><label key={l.invoiceLineId} className="field">{l.sku} · {l.name} (còn {l.remaining} {l.unitName})<input type="number" min={0} max={l.remaining} value={quantities[l.invoiceLineId]??''} onChange={e=>{setQuantities(q=>({...q,[l.invoiceLineId]:e.target.value}));confirm(false);}}/></label>)}
        <label className="field">Lý do nhận trả<input maxLength={500} value={reason} onChange={e=>{setReason(e.target.value);confirm(false);}}/></label></div>
