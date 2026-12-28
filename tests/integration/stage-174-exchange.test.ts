@@ -1,3 +1,4 @@
+import {renderPrintHtml,renderPrintPdf} from '../../apps/server/src/modules/documents/print-pdf.js';
 import {reconcileCashbook} from '../../apps/server/src/modules/cashbook/reconciliation.js';
 import {salesSummary} from '../../apps/server/src/modules/dashboard/revenue.js';
 import {createHash,randomUUID} from 'node:crypto';
@@ -275,3 +276,17 @@ it('174 DEC-174-003: ordinary damaged return reduces sale value without stock or
   const matched=await get('/reports/snapshots/'+profit.id+'?find='+encodeURIComponent(result.code));
   expect(matched.rows.find((r:{id:string})=>r.id===result.id)).toMatchObject({amountVnd:'-100000',values:[null,null,'0.000000','-100000.000000',null]});
 });
+it('174.6 prints actual A4/K80 exchange pair and quick return with separated credit and real cash',async()=>{
+  const exchanges=await db.selectFrom('sales_exchanges').select(['pos_return_id','new_invoice_id']).where('credit_vnd','=','150000').execute();
+  const exchange=exchanges.find(x=>x.pos_return_id!==null)!;
+  const invoice=await get('/invoices/'+exchange.new_invoice_id);
+  const returned=await get('/sales-returns/'+exchange.pos_return_id);
+  const quick=(await db.selectFrom('quick_sales_returns').select(['id','code']).where('return_value_vnd','=','60000').execute())[0]!;
+  for(const format of ['A4','K80'] as const){
+    for(const [kind,id,linked,label] of [['POS_INVOICE',invoice.id,returned.code,'Bù từ đổi hàng'],['SALES_RETURN',returned.id,invoice.code,'Bù hóa đơn mới'],['SALES_RETURN',quick.id,quick.code,'Tổng trả nhanh']] as const){
+      const {snapshot}=await db.selectFrom('print_documents').select('snapshot').where('source_id','=',id).where('kind','=',kind).where('format','=',format).executeTakeFirstOrThrow();
+      const html=renderPrintHtml(kind,format,snapshot);expect(html).toContain(linked);expect(html).toContain(label);
+      const pdf=await renderPrintPdf(kind,format,snapshot);expect(Buffer.from(pdf).subarray(0,5).toString()).toBe('%PDF-');expect(pdf.byteLength).toBeGreaterThan(1000);
+    }
+  }
+},120000);
