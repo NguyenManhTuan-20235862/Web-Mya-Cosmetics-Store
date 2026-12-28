@@ -227,3 +227,10 @@ The eight /api/v1/integration/origin paths have x-implementation-status: impleme
 ### Nhập hồ sơ khách hàng / nhà cung cấp (177.1–177.2)
 
 - ADMIN: `GET /api/v1/{customers|suppliers}/import-template`; `POST /api/v1/{customers|suppliers}/import/preview`, `POST /api/v1/{customers|suppliers}/import/commit` (kiểm Origin, module goods đối với NCC). Tối đa 1.000 dòng, số dòng XLSX vật lý, cột văn bản giữ số 0 đầu. Preview không ghi, commit xác nhận fingerprint và requestId; revalidate toàn bộ; lỗi dòng/cột thì không tạo hồ sơ nào. Chỉ thêm mới; mã trống cấp tự động, mã/SĐT trùng chặn, cột công nợ NCC đã nhận diện bị bỏ qua. Không ghi tiền, tồn hay nợ.
+
+## Chặng 178 – xác thực lại và khóa sổ
+
+| API | Quyền | Ghi chú |
+|---|---|---|
+| POST /api/v1/reauth, /api/v1/reauth/status | Đã đăng nhập; Origin hợp lệ | Keycloak OIDC, không nhận mật khẩu; proof một lần đúng phiên/phạm vi. |
+| GET/PATCH /api/v1/settings/period-lock | Admin; PATCH Origin | CAS; tắt/lùi cần x-mya-reauth, lý do; mã 428 nếu cần xác thực. |

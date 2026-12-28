@@ -8,6 +8,7 @@ import { SalesController } from './controllers/sales.controller.js';
 import { DeliveryController } from './controllers/delivery.controller.js';
 import { HealthController } from './controllers/health.controller.js';
 import { IdentityController } from './controllers/identity.controller.js';
+import { PeriodLockController } from './controllers/period-lock.controller.js';
 import { SettingsController } from './controllers/settings.controller.js';
 import { StaffController } from './controllers/staff.controller.js';
 import { EmployeesController } from './controllers/employees.controller.js';
@@ -49,6 +50,7 @@ export const controllers = [
   HealthController,
   IdentityController,
   SettingsController,
+  PeriodLockController,
   StaffController,
   EmployeesController,
   CatalogController,

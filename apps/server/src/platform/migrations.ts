@@ -1,3 +1,4 @@
+import {up as periodLock,down as rollbackPeriodLock} from '../../migrations/135-period-lock.js';
 import {up as reauth,down as rollbackReauth} from '../../migrations/134-reauth.js';
 import {up as cashOtherParties,down as rollbackCashOtherParties} from '../../migrations/132-cashbook-other-parties.js';
 import {up as cashAccounting,down as rollbackCashAccounting} from '../../migrations/133-cashbook-accounting.js';
@@ -250,6 +251,7 @@ export const migrations = {
   '132_cashbook_other_parties':{up:cashOtherParties,down:rollbackCashOtherParties},
   '133_cashbook_accounting':{up:cashAccounting,down:rollbackCashAccounting},
   '134_reauth':{up:reauth,down:rollbackReauth},
+  '135_period_lock':{up:periodLock,down:rollbackPeriodLock},
 };
 
 export async function migrate(db: Kysely<Schema>, migrationTableSchema?: string, target?: keyof typeof migrations) {

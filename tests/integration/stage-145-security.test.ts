@@ -22,7 +22,7 @@ let root:ReturnType<typeof makeDb>,db:ReturnType<typeof makeDb>,dev:App,prod:App
 let staff:string,admin:string,expired:string;
 const devRegistered:string[]=[],prodRegistered:string[]=[];
 const publicRoutes=new Set(['/health/live','/health/ready','/auth/login','/auth/callback']);
-const sessionRoutes=new Set(['/auth/account','/auth/logout','/api/v1/session']);
+const sessionRoutes=new Set(['/auth/account','/auth/logout','/api/v1/session','/api/v1/reauth','/api/v1/reauth/status']);
 async function account(role:'ADMIN'|'STAFF',isExpired=false){
   const {id}=await db.insertInto('users').values({issuer:'stage145',subject:randomUUID(),display_name:'Fixture',role}).returning('id').executeTakeFirstOrThrow();
   const token=randomUUID();
@@ -82,7 +82,7 @@ it('inventory matches both runtime configurations and deny-default guard matrix'
     let wrongOrigin:number|string='-';
     if(r.method!=='GET')wrongOrigin=(await send(dev,r.method,r.path,'https://wrong.invalid',admin)).statusCode;
     observations.push([r.method,r.path,anon.statusCode,none.statusCode,stale.statusCode,prodAnon.statusCode,prodNone.statusCode,wrongOrigin].join('|'));
-    if(anon.statusCode!==401||stale.statusCode!==401||(!session&&none.statusCode!==403)||(session&&none.statusCode!==({ '/auth/account':302,'/auth/logout':204,'/api/v1/session':200 } as Record<string,number>)[r.path])||(![401,404].includes(prodAnon.statusCode))||(!session&&![403,404].includes(prodNone.statusCode))||(r.method!=='GET'&&wrongOrigin!==403))failures.push(observations.at(-1)!);
+    if(anon.statusCode!==401||stale.statusCode!==401||(!session&&none.statusCode!==403)||(session&&none.statusCode!==({ '/auth/account':302,'/auth/logout':204,'/api/v1/session':200,'/api/v1/reauth':422,'/api/v1/reauth/status':422 } as Record<string,number>)[r.path])||(![401,404].includes(prodAnon.statusCode))||(!session&&![403,404].includes(prodNone.statusCode))||(r.method!=='GET'&&wrongOrigin!==403))failures.push(observations.at(-1)!);
     if(r.path==='/auth/logout')staff=await account('STAFF');
   }
   // Include guard observations in failures; successful runs stay concise.

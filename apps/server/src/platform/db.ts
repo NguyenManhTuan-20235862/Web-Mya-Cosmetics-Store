@@ -62,6 +62,7 @@ export interface Schema {
   user_list_column_preferences: { user_id: string; visible_columns: string[] };
   employee_list_columns: { user_id: string; columns: string[] };
   sessions: { token_hash: string; user_id: string; expires_at: Date };
+  period_lock_settings: {id:boolean;enabled:boolean;lock_date:ColumnType<Date|null,string|null,string|null>;version:number};
   reauth_flows: {state_hash:string;token_hash:string;session_hash:string;user_id:string;purpose:string;verifier:string;nonce:string;issued_at:Date;expires_at:Date;status:'PENDING'|'VERIFYING'|'VERIFIED'|'FAILED'};
   oidc_flows: { state_hash: string; verifier: string; nonce: string; expires_at: Date };
   units: { id: Generated<string>; name: string; normalized_name: string };
