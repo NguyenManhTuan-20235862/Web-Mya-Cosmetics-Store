@@ -1,3 +1,5 @@
+import {reconcileCashbook} from '../../apps/server/src/modules/cashbook/reconciliation.js';
+import {salesSummary} from '../../apps/server/src/modules/dashboard/revenue.js';
 import {createHash,randomUUID} from 'node:crypto';
 import {afterAll,beforeAll,expect,it} from 'vitest';
 import {createApp} from '../../apps/server/src/bootstrap/app.js';
@@ -54,7 +56,7 @@ it.each([
   ['500000','0','300000','300000','0','0'],
   ['0','300000','200000','0','200000','0'],
 ])('174.2 atomic exchange: old paid %s',async(paid,offset,newValue,credit,additional,refund)=>{
-  const prefix=randomUUID().slice(0,8);
+  const prefix=randomUUID().slice(0,8).toUpperCase();
   const oldProduct=await sku(prefix+'-OLD','Old sample','100000');
   const newProduct=await sku(prefix+'-NEW','New sample','100000');
   const invoice=await sale(oldProduct,5,'100000','500000',{cashTenderVnd:paid,...(paid!=='500000'&&{allowReceivable:true})});
@@ -70,6 +72,10 @@ it.each([
   expect((await call('POST','/sales-returns/exchange',{...body,reason:'Different reason'})).statusCode).toBe(409);
   const newInvoice=await get('/invoices/'+first.invoiceId);
   expect(newInvoice.totalVnd).toBe(newValue);
+  expect(newInvoice).toMatchObject({paidVnd:additional,receivableVnd:'0',exchangeCreditVnd:credit});
+  const snapshots=await db.selectFrom('print_documents').select(['snapshot','kind']).where('source_id','in',[first.invoiceId,first.returnId]).where('format','=','A4').execute();
+  expect(snapshots.some(x=>x.kind==='POS_INVOICE'&&JSON.stringify(x.snapshot).includes(first.returnCode))).toBe(true);
+  expect(snapshots.some(x=>x.kind==='SALES_RETURN'&&JSON.stringify(x.snapshot).includes(first.invoiceCode))).toBe(true);
   const result=await sql<{total:string;entries:number}>`select coalesce(sum(amount_vnd),0)::text total,count(*)::int entries from cashbook_cash_entries where invoice_id=${first.invoiceId} or return_id=${first.returnId}`.execute(db);
   expect(result.rows[0]).toEqual({total:String(BigInt(additional)-BigInt(refund)),entries:Number(additional!=='0')+Number(refund!=='0')});
   const rows=await db.selectFrom('stock_balances').select(['product_id','on_hand']).where('product_id','in',[oldProduct,newProduct]).execute();
@@ -78,7 +84,7 @@ it.each([
 },120000);
 
 it('174.2 concurrent return allowance and atomic rollback; chained receipt provenance and damaged no stock',async()=>{
-  const prefix=randomUUID().slice(0,8),a=await sku(prefix+'-OLD','Old sample','100000'),b=await sku(prefix+'-NEW','New sample','100000');
+  const prefix=randomUUID().slice(0,8).toUpperCase(),a=await sku(prefix+'-OLD','Old sample','100000'),b=await sku(prefix+'-NEW','New sample','100000');
   const original=await sale(a,5,'100000','500000');
   const detail=await get('/invoices/'+original.id);
   const body={requestId:randomUUID(),sourceKind:'POS',invoiceId:original.id,expectedValueVnd:'300000',expectedDebtOffsetVnd:'0',
@@ -107,7 +113,7 @@ it('174.2 concurrent return allowance and atomic rollback; chained receipt prove
 },120000);
 
 it('174.5 quick return validates price/reason, receives sellable units at current cost, damaged no stock, cash only once',async()=>{
-  const product=await sku(randomUUID().slice(0,8)+'-QUICK','Quick sample','100000');
+  const product=await sku(randomUUID().slice(0,8).toUpperCase()+'-QUICK','Quick sample','100000');
   const body={requestId:randomUUID(),warehouseId:warehouse,accountId:cash,reason:'Quick return sample',confirmed:true,expectedValueVnd:'60000',
     lines:[{productId:product,unitId:unit,quantity:3,expectedFactor:1,unitRefundVnd:'20000',sellable:true}]};
   expect((await call('POST','/sales-returns/quick',{...body,reason:''})).statusCode).toBe(422);
@@ -120,3 +126,114 @@ it('174.5 quick return validates price/reason, receives sellable units at curren
   expect(damaged.id).not.toBe(result.id);
   expect(await db.selectFrom('stock_balances').select(['on_hand','avg_cost']).where('product_id','=',product).executeTakeFirstOrThrow()).toEqual(balance);
 });
+
+it('174.6 exact reports, real quỹ, reconciliation and damaged cost',async()=>{
+  const sales=await report('SALES_TIME');
+  const goods=await report('GOODS_SALES');
+  const profit=await report('SALES_GROSS_PROFIT');
+  const daily=await report('DAILY_SALES');
+  const dailyGoods=await report('DAILY_GOODS');
+  expect(sales.totalVnd).toBe('1880000');
+  expect(goods.totalVnd).toBe(sales.totalVnd);
+  expect(profit.totalVnd).toBe(sales.totalVnd);
+  expect(daily.totalVnd).toBe(sales.totalVnd);
+  expect(dailyGoods.totalVnd).toBe(sales.totalVnd);
+  expect(profit.projection.stats).toContainEqual({label:'Giá vốn ròng (VND)',value:'19000.000000'});
+  expect((await salesSummary(db,new Date(Date.now()+1000))).netVnd).toBe('1680000');
+  const debt=await get('/customers/'+customer+'/debt');
+  expect(debt).toMatchObject({ledgerBalanceVnd:'200000',receivableVnd:'200000'});
+  const cashState=await reconcileCashbook(db);
+  expect(cashState.ok,JSON.stringify(cashState.checks)).toBe(true);
+  const list=await get('/sales-returns');
+  const quick=list.items.find((r:{returnKind:string})=>r.returnKind==='QUICK_RETURN');
+  expect(quick).toMatchObject({invoiceId:null,paidRefundVnd:'60000'});
+  expect((await get('/sales-returns/'+quick.id)).lines).toHaveLength(1);
+});
+it('174.4 Staff only scoped return, cannot quick return or refund; Admin settles one PC',async()=>{
+  const staffId=(await db.insertInto('users').values({issuer:'fixture',subject:randomUUID(),display_name:'Staff sample',role:'STAFF'}).returning('id').executeTakeFirstOrThrow()).id;
+  const token=randomUUID(),staffCookie='mya_session='+token;
+  await db.insertInto('sessions').values({user_id:staffId,token_hash:createHash('sha256').update(token).digest('hex'),expires_at:new Date(Date.now()+600000)}).execute();
+  const staff=(method:'GET'|'POST',path:string,payload?:object)=>app.inject({method,url:'/api/v1'+path,headers:{cookie:staffCookie,origin},...(payload&&{payload})});
+  expect((await staff('POST','/sales-returns/exchange',{})).statusCode).toBe(403);
+  const permissions=['invoice.view','product.view','product.saleprice.view','customer.view','finance.revenue.view','invoice.create','invoice.payment.collect','sales_return.view','sales_return.create'];
+  for(const permission_code of permissions)await db.insertInto('user_permissions').values({user_id:staffId,permission_code}).execute();
+  const prefix=randomUUID().slice(0,8).toUpperCase(),a=await sku(prefix+'-STAFF','Staff sample','100000');
+  const foreign=await sale(a,1,'100000','100000');
+  expect((await staff('GET','/sales-returns/exchange-source?sourceKind=POS&invoiceId='+foreign.id)).statusCode).toBe(404);
+  const written=await staff('POST','/pos/checkout',{requestId:randomUUID(),warehouseId:warehouse,customerId:customer,expectedTotalVnd:'500000',cashTenderVnd:'500000',bankVnd:'0',confirmed:true,
+    lines:[{productId:a,unitId:unit,quantity:5,expectedFactor:1,expectedUnitPriceVnd:'100000'}]});
+  expect(written.statusCode,written.body).toBe(200);
+  const own=written.json(),detail=await get('/invoices/'+own.id);
+  const body={requestId:randomUUID(),sourceKind:'POS',invoiceId:own.id,expectedValueVnd:'300000',expectedDebtOffsetVnd:'0',expectedCreditVnd:'200000',expectedNewTotalVnd:'200000',
+    cashTenderVnd:'0',bankVnd:'0',confirmed:true,reason:'Staff sample return',lines:[{invoiceLineId:detail.lines[0].id,quantity:3,sellable:true}],
+    newLines:[{productId:a,unitId:unit,quantity:2,expectedFactor:1,expectedUnitPriceVnd:'100000'}]};
+  expect((await staff('POST','/sales-returns/exchange',{...body,refundAccountId:cash})).statusCode).toBe(403);
+  expect((await staff('POST','/sales-returns/quick',{})).statusCode).toBe(403);
+  const quote=await staff('POST','/sales-returns/exchange-preview',{sourceKind:'POS',invoiceId:own.id,lines:body.lines,expectedValueVnd:'300000',expectedNewTotalVnd:'200000'});
+  expect(quote.statusCode,quote.body).toBe(200);expect(quote.json()).toMatchObject({refundDueVnd:'100000',additionalVnd:'0'});
+  const response=await staff('POST','/sales-returns/exchange',body);
+  expect(response.statusCode,response.body).toBe(200);
+  const result=response.json();
+  expect(result.refundVoucherId).toBeNull();
+  expect((await get('/sales-returns/'+result.returnId)).pendingRefund).toBe(true);
+  expect((await staff('POST','/sales-returns/exchanges/'+result.exchangeId+'/refund',{})).statusCode).toBe(403);
+  const refund={requestId:randomUUID(),accountId:cash,reason:'Admin paid sample',confirmedDisbursed:true};
+  const refundPath='/sales-returns/exchanges/'+result.exchangeId+'/refund';
+  const paid=await post(refundPath,refund);
+  expect(await post(refundPath,refund)).toEqual(paid);
+  expect((await call('POST',refundPath,{...refund,requestId:randomUUID()})).statusCode).toBe(409);
+  expect((await get('/sales-returns/'+result.returnId)).pendingRefund).toBe(false);
+  const second={...body,requestId:randomUUID(),expectedValueVnd:'200000',expectedCreditVnd:'200000',expectedNewTotalVnd:'300000',
+    lines:[{...body.lines[0],quantity:2}],newLines:[{...body.newLines[0],quantity:3}]};
+  expect((await staff('POST','/sales-returns/exchange',{...second,cashTenderVnd:'99999'})).statusCode).toBe(422);
+  const deficit=await staff('POST','/sales-returns/exchange',{...second,cashTenderVnd:'100000'});
+  expect(deficit.statusCode,deficit.body).toBe(200);
+  expect(deficit.json()).toMatchObject({additionalVnd:'100000',refundDueVnd:'0'});
+  const actual=await db.selectFrom('cashbook_cash_entries').select('amount_vnd').where('invoice_id','=',deficit.json().invoiceId).execute();
+  expect(actual).toEqual([{amount_vnd:'100000'}]);
+},120000);
+
+it('174.2 delivery exchange requires settled actual COD and returns from one verified source',async()=>{
+  const bank=(await post('/cashbook/accounts',{requestId:randomUUID(),kind:'BANK',bankCode:'VCB',bankNumber:'00123456',holder:'Fixture',name:'Bank sample',note:'',isDefault:true},201)).id;
+  const prefix=randomUUID().slice(0,8).toUpperCase(),a=await sku(prefix+'-DEL','Delivery sample','100000');
+  const shipment=await post('/delivery-invoices',{requestId:randomUUID(),warehouseId:warehouse,customerId:customer,recipient:'Fixture',phone:'0900000000',address:'Fixture',shippingVnd:'20000',expectedTotalVnd:'320000',confirmed:true,
+    lines:[{productId:a,unitId:unit,quantity:3,expectedFactor:1,expectedUnitPriceVnd:'100000'}]});
+  for(const [state,version] of [['PICKING',1],['PICKED_UP',2],['IN_TRANSIT',3],['DELIVERED',4]] as const)
+    await post('/shipments/'+shipment.id+'/transitions',{requestId:randomUUID(),to:state,expectedVersion:version,confirmed:true});
+  const detail=await get('/shipments/'+shipment.id);
+  const body={requestId:randomUUID(),sourceKind:'DELIVERY',invoiceId:shipment.invoiceId,expectedValueVnd:'200000',expectedDebtOffsetVnd:'0',expectedCreditVnd:'100000',
+    expectedNewTotalVnd:'100000',cashTenderVnd:'0',bankVnd:'0',refundAccountId:bank,confirmed:true,reason:'Delivery exchange',lines:[{invoiceLineId:detail.lines[0].id,quantity:2,sellable:true}],
+    newLines:[{productId:a,unitId:unit,quantity:1,expectedFactor:1,expectedUnitPriceVnd:'100000'}]};
+  expect((await call('POST','/sales-returns/exchange',body)).statusCode).toBe(409);
+  await post('/delivery/cod',{rows:[{shipmentId:shipment.id,expectedVersion:5,netVnd:'320000',feeVnd:'0'}],reference:randomUUID(),requestId:randomUUID(),confirmed:true,accountId:bank});
+  const result=await post('/sales-returns/exchange',body);
+  expect(result).toMatchObject({creditVnd:'100000',additionalVnd:'0',refundDueVnd:'100000'});
+  expect(await post('/sales-returns/exchange',body)).toEqual(result);
+  const returned=await get('/sales-returns/'+result.returnId);
+  expect(returned).toMatchObject({sourceKind:'DELIVERY',pendingRefund:false,paidRefundVnd:'100000',exchangeInvoiceId:result.invoiceId});
+  expect((await reconcileCashbook(db)).ok).toBe(true);
+  const options=await get('/shipments/'+shipment.id+'/sales-return-options');
+  expect(options.returns.find((x:{id:string})=>x.id===result.returnId)).toMatchObject({exchangeId:result.exchangeId,pendingRefund:false});
+},120000);
+
+it('174.2 mixed real source allocations create exactly one refund voucher',async()=>{
+  const bank=(await post('/cashbook/accounts',{requestId:randomUUID(),kind:'BANK',bankCode:'VCB',bankNumber:'00123457',holder:'Fixture',name:'Bank sample 2',note:'',isDefault:false},201)).id;
+  const a=await sku(randomUUID().slice(0,8).toUpperCase()+'-MIX','Mixed sample','100000');
+  const invoice=await sale(a,5,'100000','500000',{cashTenderVnd:'250000',bankVnd:'250000',bankAccountId:bank});
+  const detail=await get('/invoices/'+invoice.id);
+  const result=await post('/sales-returns/exchange',{requestId:randomUUID(),sourceKind:'POS',invoiceId:invoice.id,expectedValueVnd:'500000',expectedDebtOffsetVnd:'0',
+    expectedCreditVnd:'100000',expectedNewTotalVnd:'100000',cashTenderVnd:'0',bankVnd:'0',refundAccountId:cash,confirmed:true,reason:'Mixed source',
+    lines:[{invoiceLineId:detail.lines[0].id,quantity:5,sellable:true}],newLines:[{productId:a,unitId:unit,quantity:1,expectedFactor:1,expectedUnitPriceVnd:'100000'}]});
+  expect(result.refundDueVnd).toBe('400000');
+  const legs=await db.selectFrom('sales_exchange_refund_sources').select(['amount_vnd']).where('voucher_id','=',result.refundVoucherId).execute();
+  expect(legs.map(x=>x.amount_vnd).sort()).toEqual(['150000','250000']);
+  const actual=await db.selectFrom('cashbook_cash_entries').select('amount_vnd').where('return_id','=',result.returnId).execute();
+  expect(actual).toEqual([{amount_vnd:'-400000'}]);
+});
+it('174 migration: refuses rollback with actual exchange history and blocks receipt mutation',async()=>{
+  const source=(await db.selectFrom('sales_exchange_credit_sources').selectAll().execute())[0]!;
+  expect(source).toBeTruthy();
+  await expect(sql`update cashbook_cash_entries set amount_vnd=amount_vnd+1 where id=${source.receipt_id}`.execute(db)).rejects.toThrow(/immutable/u);
+  await expect(migrate(db,schema,'120_audit_client_ip')).rejects.toThrow(/history exists/u);
+  expect((await db.selectFrom('sales_exchanges').select('id').execute()).length).toBeGreaterThan(0);
+},120000);
