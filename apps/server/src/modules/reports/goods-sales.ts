@@ -7,7 +7,7 @@ import {reportMaxRows,reportWindow,type ReportActor,type ReportInput} from './co
 import {goodsMatch} from './goods-search.js';
 import {projectPartyGoods,type GroupFact} from './stage173-groups.js';
 import type {ReportProjection} from './snapshots.js';
-import {salesEvents,salesCostCtes,decimal,micros,margin} from './sales-proof.js';
+import {pendingPickupNotes,salesEvents,salesCostCtes,decimal,micros,margin} from './sales-proof.js';
 
 type Fact={productId:string;sku:string;name:string;unitId:string;unit:string;baseId:string|null;baseUnit:string|null;groupId:string|null;groupName:string|null;categoryId:string|null;categoryName:string|null;quantity:string|null;quantityBase:string|null;amount:string|null;at:Date;returned:boolean;cost?:string|null};
 type QuantityTop={label:string;unit:string;quantity:string};
@@ -77,21 +77,22 @@ async function readGoodsProfit(db:Kysely<Schema>,input:ReportInput,at:Date):Prom
   const {lower,upper}=reportWindow(input,at);
   return db.transaction().setIsolationLevel('repeatable read').setAccessMode('read only').execute(async trx=>{
     await sql`set local statement_timeout='8s'`.execute(trx);await sql`set local jit=off`.execute(trx);
-    const {rows}=await sql<Fact & {missing:boolean}>`with recursive categories_in_scope(id) as (
+    const {rows}=await sql<Fact & {missing:boolean;shipmentId:string|null}>`with recursive categories_in_scope(id) as (
       select id from categories where id=any(${input.categoryIds??[]}::uuid[])
       union select c.id from categories c join categories_in_scope parent on c.parent_id=parent.id
     ), selected as materialized (${salesEvents(lower,upper)}), ${salesCostCtes(at,true)}
     select l.product_id as "productId",l.sku,l.name,l.unit_id as "unitId",l.unit_name as unit,
       p.base_unit_id as "baseId",u.name as "baseUnit",p.product_group_id as "groupId",g.name as "groupName",p.category_id as "categoryId",c.name as "categoryName",
       l.quantity::text,l.quantity_base::text as "quantityBase",case when ct.value_verified then (case when l.returned then -l.line_value else l.line_value end)::text end amount,
-      case when ct.value_verified then l.cost::text end cost,e.at,l.returned,(l.product_id is null or p.id is null) missing
+      case when ct.value_verified then l.cost::text end cost,e.at,l.returned,(l.product_id is null or p.id is null) missing,e.shipment_id as "shipmentId"
     from selected e left join line_costs l on l.event_id=e.id left join cost_totals ct on ct.event_id=e.id left join products p on p.id=l.product_id
     left join units u on u.id=p.base_unit_id left join product_groups g on g.id=p.product_group_id left join categories c on c.id=p.category_id
     where l.product_id is null or p.id is null or ((${(input.categoryIds??[]).length===0} or p.category_id in(select id from categories_in_scope))
       and ${goodsMatch(input.sku,sql`l.sku`,sql`l.name`)}) limit ${reportMaxRows+1}`.execute(trx);
     if(rows.some(r=>r.missing))throw new Problem(409,'REPORT_SOURCE_UNVERIFIED','Không xác minh được mã hàng của chứng từ nguồn.');
     if(rows.length>reportMaxRows)throw new Problem(422,'REPORT_TOO_LARGE','Thu hẹp kỳ hoặc bộ lọc hàng hóa.');
-    return projectGoodsSales(rows,input.groupBy??'SKU',true);
+    const report=projectGoodsSales(rows,input.groupBy??'SKU',true);
+    return {...report,notes:[...await pendingPickupNotes(trx,rows.filter(r=>!r.returned&&r.cost==null).map(r=>r.shipmentId),at),...report.notes]};
   });
 }
 export function projectGoodsSales(facts:readonly Fact[],mode:'SKU'|'PRODUCT'|'GROUP',profit=false):GoodsProjection{

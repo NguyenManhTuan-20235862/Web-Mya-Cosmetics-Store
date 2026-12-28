@@ -1,4 +1,5 @@
-import {sql} from 'kysely';
+import {sql,type Kysely} from 'kysely';
+import type {Schema} from '../../platform/db.js';
 
 /** Posted sale-date events shared by document and historical product profitability. */
 export function salesEvents(lower:Date,upper:Date,returnsOnly:boolean=false){return sql`
@@ -57,5 +58,13 @@ export function salesCostCtes(at:Date,enabled:boolean){return sql`
   )`;}
 
 export const decimal=(n:bigint,scale=6)=>{const sign=n<0n?'-':'',digits=(n<0n?-n:n).toString().padStart(scale+1,'0');return sign+digits.slice(0,-scale)+'.'+digits.slice(-scale);};
+/** Explain the common N/A: an order that has not been picked up has no stock movement, hence no historical cost. */
+export async function pendingPickupNotes(db:Kysely<Schema>,shipmentIds:readonly (string|null|undefined)[],at:Date){
+  const ids=[...new Set(shipmentIds.filter(id=>id!=null))];
+  if(!ids.length)return [];
+  const {rows:[r]}=await sql<{count:number}>`select count(*)::int count from unnest(${ids}::uuid[]) s(id)
+    where not exists(select 1 from stock_movements m where m.document_id=s.id and m.kind='PICKUP' and m.occurred_at<${at})`.execute(db);
+  return r!.count?[r!.count+' đơn giao chưa lấy hàng nên chưa có giá vốn; lợi nhuận liên quan hiện N/A đến khi lấy hàng.']:[];
+}
 export function micros(value:string){const negative=value.startsWith('-');const [whole,fraction='']=value.replace(/^-/u,'').split('.');return BigInt(whole!+fraction.padEnd(6,'0'))*(negative?-1n:1n);}
 export function margin(revenue:bigint,profit:bigint|null){if(revenue<=0n||profit===null)return null;const base=revenue*1_000_000n,absolute=profit<0n?-profit:profit;return decimal(((absolute*10_000n*2n+base)/(2n*base))*(profit<0n?-1n:1n),2);}

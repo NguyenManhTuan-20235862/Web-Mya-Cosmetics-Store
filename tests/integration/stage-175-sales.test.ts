@@ -99,6 +99,15 @@ it('175.2 GOODS_PROFIT shares document proof and historical signed cost; groups 
   const grouped=await report('GOODS_PROFIT',{sku:'175-PROFIT',groupBy:'GROUP'});expect(grouped.totalVnd).toBe(goods.totalVnd);expect(grouped.count).toBe(1);expect(stat(grouped,'Giá vốn ròng (VND)')).toBe('2000.000000');
   const pending=await post('/delivery-invoices',{requestId:randomUUID(),warehouseId:warehouse,customerId:customer,recipient:'Fixture',phone:'0900000000',address:'Fixture',shippingVnd:'0',expectedTotalVnd:'100000',confirmed:true,lines:[{productId:a,unitId:unit,quantity:1,expectedFactor:1,expectedUnitPriceVnd:'100000'}]});
   const missing=await report('GOODS_PROFIT',{sku:'175-PROFIT'});expect(missing.totalVnd).toBe('400000');expect(stat(missing,'Giá vốn ròng (VND)')).toBe('N/A');expect(stat(missing,'Lợi nhuận gộp (VND)')).toBe('N/A');
+  const file=await call('POST','/reports/snapshots/'+missing.id+'/export',{format:'csv'});expect(file.body).toContain('1 đơn giao chưa lấy hàng');
+  // N/A must say why: one order is still waiting for pickup, so no stock cost exists yet.
+  const waiting=(r:{projection:{notes:string[]}})=>r.projection.notes.filter(n=>n.includes('đơn giao chưa lấy hàng'));
+  expect(waiting(goods)).toEqual([]);
+  expect(waiting(missing)).toEqual(['1 đơn giao chưa lấy hàng nên chưa có giá vốn; lợi nhuận liên quan hiện N/A đến khi lấy hàng.']);
+  expect(waiting(await report('GOODS_PROFIT',{sku:'175-PROFIT-B'}))).toEqual([]);
+  for(const mode of ['SALES_GROSS_PROFIT','CUSTOMER_PROFIT'])expect(waiting(await report(mode,{customerId:customer})),mode).toHaveLength(1);
+  expect(waiting(await report('EMPLOYEE_PROFIT'))).toHaveLength(1);
+  expect(waiting(await report('SALES_TIME'))).toEqual([]);
   expect(pending.id).toBeTruthy();const gross=await report('SALES_GROSS_PROFIT'),all=await report('GOODS_PROFIT');expect(all.totalVnd).toBe(gross.totalVnd);expect(stat(all,'Giá vốn ròng (VND)')).toBe(stat(gross,'Giá vốn ròng (VND)'));
 },120000);
 it('175.1/2 damaged legacy fixture: no inferred discount or SKU value if source proof is missing',async()=>{

@@ -8,11 +8,11 @@ import {deliveryTenderEvents} from '../cashbook/delivery-revenue.js';
 import {reportMaxRows,reportWindow,type ReportActor,type ReportInput} from './contract.js';
 import type {ReportProjection} from './snapshots.js';
 import {reportRowId} from './stage173-groups.js';
-import {salesEvents,salesCostCtes,decimal,micros,margin} from './sales-proof.js';
+import {pendingPickupNotes,salesEvents,salesCostCtes,decimal,micros,margin} from './sales-proof.js';
 import {readSalesDiscounts} from './sales-discounts.js';
 
 type Source={partyLinkId:string|null;partyId:string|null;partyCode:string|null;partyName:string|null;id:string;code:string;at:Date;kind:string;amount:string;collected:string|null;due:string|null;cost:string|null;offset:string|null;refund:string|null;refundRemaining:string|null;seller:string|null;sourceId:string;sourceKind:'invoice'|'shipment'|'sales-return'};
-type PartySource=Pick<Source,'partyLinkId'|'partyId'|'partyCode'|'partyName'|'at'|'kind'|'amount'|'cost'>;
+type PartySource=Pick<Source,'partyLinkId'|'partyId'|'partyCode'|'partyName'|'at'|'kind'|'amount'|'cost'>&{shipmentId:string|null};
 const moneyColumn=(label:string)=>({label,money:true});
 const decimalColumn=(label:string)=>({label,money:false,numeric:true});
 export async function readSalesReport(db:Kysely<Schema>,actor:ReportActor,input:ReportInput,at:Date):Promise<ReportProjection>{
@@ -40,10 +40,11 @@ export async function readSalesReport(db:Kysely<Schema>,actor:ReportActor,input:
       :sql`coalesce(emp.id,e.seller_id) as "partyId",emp.id as "partyLinkId",emp.code as "partyCode",coalesce(emp.display_name,u.display_name,e.seller_name,'Chưa xác định') as "partyName"`;
     const partyJoin=customer?sql`left join customers c on c.id=e.customer_id`:sql`left join employees emp on (emp.id=e.seller_id or emp.user_id=e.seller_id) left join users u on u.id=e.seller_id`;
     const {rows}=await sql<PartySource>`${selection}${profit?sql`, ${salesCostCtes(at,true)}`:sql``}
-      select e.at,e.kind,e.amount::text as amount,${parties},${profit?sql`ct.cost::text`:sql`null::text`} as cost
+      select e.at,e.kind,e.shipment_id as "shipmentId",e.amount::text as amount,${parties},${profit?sql`ct.cost::text`:sql`null::text`} as cost
       from selected e ${partyJoin} ${profit?sql`left join cost_totals ct on ct.event_id=e.id`:sql``}`.execute(trx);
     if(rows.length>reportMaxRows)throw new Problem(422,'REPORT_TOO_LARGE','Thu hẹp kỳ báo cáo bán hàng.');
-    return projectPartySales(rows,profit,customer);
+    const report=projectPartySales(rows,profit,customer);
+    return profit?{...report,notes:[...await pendingPickupNotes(trx,rows.filter(r=>r.kind==='DELIVERY'&&r.cost===null).map(r=>r.shipmentId),at),...report.notes]}:report;
   }
   const {rows}=await sql<Source>`${selection}, settled as materialized (${invoiceSettlement} where i.id in (select id from selected where kind='POS')),
   pos_alloc as materialized (select invoice_id,sum(amount_vnd) amount from (${verifiedPosDebtAllocations(at)}) allocations where invoice_id in (select id from selected where kind='POS') group by invoice_id),
@@ -75,7 +76,8 @@ export async function readSalesReport(db:Kysely<Schema>,actor:ReportActor,input:
   let sales=0n,cost:bigint|null=0n;const projected=rows.map(r=>{const revenue=BigInt(r.amount);sales+=revenue;const c=r.cost===null?null:micros(r.cost),g=c===null?null:revenue*1_000_000n-c;if(cost!==null)cost=c===null?null:cost+c;
    return {id:r.id,code:r.code,label:labels[r.kind]!,at:r.at.toISOString(),amountVnd:returns?String(-revenue):r.amount,source:{kind:r.sourceKind,id:r.sourceId},values:returns?[r.offset,r.refund,r.refundRemaining,r.seller??'Chưa ghi nhận']:[r.collected,r.due,...(profit?[c===null?null:decimal(c),g===null?null:decimal(g),margin(revenue,g)]:[])]};});
   const gross=cost===null?null:sales*1_000_000n-cost;
-  return {money:true,amountLabel:returns?'Giá trị hàng trả (VND)':'Doanh thu thuần (VND)',columns:cols,rows:projected,notes:['Theo ngày ghi nhận hóa đơn/phiếu trả (giờ Việt Nam); không tính phí giao hàng thu khách.','Đã thu và còn phải thu theo nguồn tiền xác minh đến lúc lập báo cáo; không trừ phiếu hoàn thực chi vào khoản đã thu của hóa đơn; không tính phần bù đổi hàng như tiền mới thu.',...(profit?['Giá vốn theo biến động kho gốc; thiếu giá vốn hoặc chưa xuất kho hiển thị N/A, không thay bằng 0. Biểu đồ là doanh thu thuần; lợi nhuận gộp không trừ chi phí vận hành.']:[]),...(returns?['Giá trị trả hàng, giảm công nợ và hoàn tiền thực chi là ba khoản riêng; không gồm trả nhà cung cấp. Phần bù hàng đổi không tạo thêm tiền thu/chi.']:[])],...(profit?{stats:[{label:'Giá vốn ròng (VND)',value:cost===null?'N/A':decimal(cost)},{label:'Lợi nhuận gộp (VND)',value:gross===null?'N/A':decimal(gross)},{label:'Tỷ suất gộp (%)',value:margin(sales,gross)??'N/A'}]}:{})} as ReportProjection;
+  const pending=profit?await pendingPickupNotes(trx,rows.filter(r=>r.kind==='DELIVERY'&&r.cost===null).map(r=>r.sourceId),at):[];
+  return {money:true,amountLabel:returns?'Giá trị hàng trả (VND)':'Doanh thu thuần (VND)',columns:cols,rows:projected,notes:[...pending,'Theo ngày ghi nhận hóa đơn/phiếu trả (giờ Việt Nam); không tính phí giao hàng thu khách.','Đã thu và còn phải thu theo nguồn tiền xác minh đến lúc lập báo cáo; không trừ phiếu hoàn thực chi vào khoản đã thu của hóa đơn; không tính phần bù đổi hàng như tiền mới thu.',...(profit?['Giá vốn theo biến động kho gốc; thiếu giá vốn hoặc chưa xuất kho hiển thị N/A, không thay bằng 0. Biểu đồ là doanh thu thuần; lợi nhuận gộp không trừ chi phí vận hành.']:[]),...(returns?['Giá trị trả hàng, giảm công nợ và hoàn tiền thực chi là ba khoản riêng; không gồm trả nhà cung cấp. Phần bù hàng đổi không tạo thêm tiền thu/chi.']:[])],...(profit?{stats:[{label:'Giá vốn ròng (VND)',value:cost===null?'N/A':decimal(cost)},{label:'Lợi nhuận gộp (VND)',value:gross===null?'N/A':decimal(gross)},{label:'Tỷ suất gộp (%)',value:margin(sales,gross)??'N/A'}]}:{})} as ReportProjection;
  });
 }
 
