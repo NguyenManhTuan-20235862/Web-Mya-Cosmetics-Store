@@ -3,7 +3,7 @@ import {reauthenticate} from './reauth.js';
 import {useQuery,useQueryClient} from '@tanstack/react-query';
 type Setting={enabled:boolean;version:number};
 const path='/api/v1/settings/export-security';
-async function read(signal?:AbortSignal):Promise<Setting>{
+async function read(signal:AbortSignal):Promise<Setting>{
  const res=await fetch(path,{credentials:'same-origin',signal});
  if(!res.ok)throw Error((await res.json().catch(()=>null))?.detail??'Không đọc được thiết lập xuất file.');
  return res.json();

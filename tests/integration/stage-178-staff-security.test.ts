@@ -11,8 +11,8 @@ let root:ReturnType<typeof makeDb>,db:ReturnType<typeof makeDb>;
 let owner:{id:string;role:'ADMIN'},staff:string,staffSubject:string,inactive:string;
 let syncFailure=false,resetFailure=false,logoutFailure=false;
 const state=new Map<string,{otp:boolean;recovery:boolean}>();
-const provision=vi.fn(async(_subject:string,_required:boolean)=>{if(syncFailure)throw Error('synthetic provider unavailable');});
-const logout=vi.fn(async(_subject:string)=>{if(logoutFailure)throw Error('synthetic network error');});
+const provision=vi.fn(async()=>{if(syncFailure)throw Error('synthetic provider unavailable');});
+const logout=vi.fn(async()=>{if(logoutFailure)throw Error('synthetic network error');});
 const reset=vi.fn(async(subject:string)=>{if(resetFailure)throw Error('synthetic network error');state.set(subject,{otp:false,recovery:false});});
 const provider:StaffProvider={issuer,create:vi.fn(async()=>randomUUID()),remove:vi.fn(async()=>{}),
   setEnabled:vi.fn(async()=>{}),resetPassword:vi.fn(async()=>{}),nativeMfaReady:vi.fn(async()=>{}),

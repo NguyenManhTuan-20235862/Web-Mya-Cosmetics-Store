@@ -29,6 +29,7 @@ test('178.4 export UI retries exactly once after native challenge, keeps print a
  });
  await page.goto('/reports');
  const output=page.getByRole('region',{name:'Kết quả báo cáo'}),csv=output.getByRole('button',{name:'Xuất CSV'});
+ await output.getByRole('button',{name:'Xuất tệp, in'}).click();
  await expect(csv).toBeEnabled();
  const [download]=await Promise.all([page.waitForEvent('download'),csv.click()]);
  expect(download.suggestedFilename()).toBe('Mau178.csv');
