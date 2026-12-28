@@ -53,7 +53,7 @@ for(const width of [390,768,1440]){
     const shipmentDetail=page.getByRole('region',{name:'Chi tiết vận đơn'});
     await expect(shipmentDetail.getByText('Người tạo mẫu',{exact:true})).toBeVisible();
     await expect(shipmentDetail.getByText('Ngày tạo',{exact:true})).toBeVisible();
-    await expect(shipmentDetail.getByText('Mã vận đơn',{exact:true})).toBeVisible();
+    await expect(shipmentDetail.getByText('Người nhận',{exact:true})).toBeVisible();
     await expect(shipmentDetail.getByRole('textbox')).toHaveCount(0);
     await expect(shipmentDetail.getByText(/Người giao mẫu.*Đang giao hàng.*Giao thành công.*Giao mẫu/)).toBeVisible();
     await expect(shipmentDetail.getByRole('link',{name:'OLD169',exact:true})).toHaveAttribute('href','/products?q='+product.sku+'&inspect='+product.id);

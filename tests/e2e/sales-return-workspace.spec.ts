@@ -25,7 +25,7 @@ async function openReturn(page:Page) {
   await page.getByRole('link',{name:'Về trang quản lý'}).click();
   await nav.getByRole('button',{name:'Đơn hàng',exact:true}).click();
   await nav.getByRole('link',{name:'Trả hàng bán',exact:true}).click();
-  await page.getByText('Kiểm tra hóa đơn gốc',{exact:true}).click();
+  await page.getByRole('button',{name:'Lập phiếu trả'}).click();
   await page.getByLabel('Mã hóa đơn gốc',{exact:true}).fill(invoice!);
   await page.getByRole('button',{name:'Tìm hóa đơn gốc'}).click();
   await page.getByLabel('Hóa đơn nguồn').selectOption({label:invoice!});
@@ -41,9 +41,10 @@ test('bán tại quầy, nhập lại một đơn vị rồi ghi phiếu chi ri�
   await expect(posted).toBeVisible();
   const code=(await posted.textContent())?.match(/TH\d+/u)?.[0];
   expect(code).toBeTruthy();
+  await page.getByRole('button',{name:'Quay lại'}).click();
   await page.getByRole('button',{name:code!,exact:true}).click();
-  await page.getByRole('button',{name:'Lịch sử thanh toán'}).click();
-  await expect(page.getByText('Không có phiếu chi đối chiếu.')).toBeVisible();
+  await page.getByRole('button',{name:'Hoàn tiền',exact:true}).click();
+  await expect(page.getByText('Chưa có phiếu chi hoàn tiền.')).toBeVisible();
   await page.getByLabel('Phiếu thu nguồn').selectOption({index:1});
   await page.getByLabel('Quỹ thực chi').selectOption({index:1});
   await page.getByLabel('Số tiền đã hoàn (VND)').fill('30000');
@@ -119,7 +120,8 @@ test('mất phản hồi sau khi ghi hàng và tiền vẫn kiểm tra lại đ�
   expect(receipts).toEqual([receipts[0],receipts[0]]);
   const code=(await notice.textContent())!.match(/TH\d+/u)![0];
   const toggle=page.getByRole('button',{name:code,exact:true});
-  const money=page.getByRole('button',{name:'Lịch sử thanh toán'});
+  const money=page.getByRole('button',{name:'Hoàn tiền',exact:true});
+  await page.getByRole('button',{name:'Quay lại'}).click();
   await toggle.click();
   await money.click();
   const refunds=await loseFirstResponse('**/api/v1/sales-returns/*/refunds');

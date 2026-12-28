@@ -277,10 +277,10 @@ export function BookingWorkspace({ accountId, canCreate, canCancel, canViewCusto
         <BookingCustomerSummary customer={booking.customer} canViewCustomers={canViewCustomers} canReadContact={canReadContact} />
         <div><dt>Ngày lập</dt><dd>{when(booking.createdAt)}</dd></div>
         {booking.creator && <div><dt>Người tạo</dt><dd>{booking.creator}</dd></div>}
+        <SellerEdit key={booking.id + booking.sellerId} kind="booking" id={booking.id} current={booking} allowed={!!canSettings && ['DRAFT', 'OPEN'].includes(booking.status)} />
         {booking.originOrderCode && <div><dt>Mã đơn web</dt><dd>{booking.originOrderCode}</dd></div>}
         {booking.note && <div><dt>Ghi chú</dt><dd>{booking.note}</dd></div>}
       </dl>
-      <SellerEdit key={booking.id + booking.sellerId} kind="booking" id={booking.id} current={booking} allowed={!!canSettings && ['DRAFT', 'OPEN'].includes(booking.status)} />
       {editing && booking.canEdit && booking.version ? <BookingEditor key={booking.id + ':' + editorRevision}
         accountId={accountId} canReadContact={canReadContact} canCreateCustomer={canCreateCustomer} reloading={list.isFetching} onReload={async () => {
           const result = await list.refetch();
