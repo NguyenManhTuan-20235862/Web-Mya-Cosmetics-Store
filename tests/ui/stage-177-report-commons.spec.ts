@@ -20,7 +20,7 @@ test('177.7 four report groups retain compatible filters, collapse sidebar and k
   return r.fulfill({json:retained.get(id)});
  });
  const result=page.getByRole('region',{name:'Kết quả báo cáo'}),panel=page.getByRole('complementary',{name:'Kỳ báo cáo'});
- const nav=page.getByRole('group',{name:'Loại báo cáo'}),filterButton=page.getByRole('button',{name:'Bộ lọc',exact:true});
+ const nav=page.getByRole('group',{name:'Loại báo cáo'}),filterButton=page.getByRole('button',{name:/^Bộ lọc(\s*\d+)?$/u});
  const send=async(action:()=>Promise<unknown>)=>{
   const [response]=await Promise.all([page.waitForResponse(r=>r.url().endsWith('/api/v1/reports/snapshots')&&r.request().method()==='POST'),action()]);
   expect(response.status()).toBe(201);const data=await response.json();
