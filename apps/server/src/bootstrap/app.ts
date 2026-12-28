@@ -39,6 +39,8 @@ export async function createApp(env: Config, db: Kysely<Schema>, storage: Storag
     catch(error: unknown, host: ArgumentsHost) {
       const reply = host.switchToHttp().getResponse<FastifyReply>();
       const problem = error instanceof Problem ? error
+        : error instanceof Error && 'code' in error && error.code === 'P1783'
+          ? new Problem(409, 'PERIOD_LOCKED', 'Giao dịch thuộc kỳ đã khóa sổ. Không được sửa hoặc hủy chứng từ.')
         : (error instanceof HttpException && error.getStatus() === 413)
           || (error instanceof Error && 'statusCode' in error && error.statusCode === 413)
           ? new Problem(413, 'BODY_TOO_LARGE', 'Tệp hoặc nội dung gửi lên quá lớn')
