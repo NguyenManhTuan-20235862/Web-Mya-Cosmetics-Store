@@ -30,3 +30,13 @@ UI 13/13 (23,6s), gồm `tests/ui/stage-176-pos-lines.spec.ts` 6 và `tests/ui/s
 ## Kiểm trước push
 
 Head code kiểm `bd9de74`, tài liệu bàn giao không đổi code. `api:generate` exit0, generated client không diff; lint lượt đầu 1 lỗi unused destructuring, sửa không đổi hành vi strip bookingLineId; rerun lint exit0, typecheck 3 workspace exit0, unit 178/178 (40 files, 43,14s), build exit0 (348 modules; cảnh báo chunk >500k hiện hữu), diff check sạch. PG/E2E trên `9653045` trước sửa lint một dòng không đổi logic; CI full sẽ kiểm đúng head. Không tự nghiệm thu/merge/deploy. Không dùng dữ liệu thật, không kiểm máy in vật lý/UAT khách/production.
+
+## Sửa lỗi CI lượt đầu PR #113 (28/12/2026 20:47 VN)
+
+Head `c227478`, workflow Store 52301876338: code, images, E2E xanh; integration 569 pass / 3 fail / 1 skip, UI 558 pass / 9 fail; Origin paired 52301876304 xanh. Không đánh dấu PR ready khi CI đỏ.
+
+- UI 9 ca cũ: mock phiếu đặt chưa có ID dòng, unitId, unitFactor, quantityBase theo API đang dùng; mock price-list thiếu gây hiện alert thứ hai; nhãn Ghi chú được khớp chính xác và kiểm cả note dòng. Giữ các assertion giá, quyền, địa chỉ, phiên bản, retry và ghi nhận ID dòng bất biến, không tăng timeout. Commit `58dc4b4`; rerun `booking-customer.spec.ts`, `booking-editor.spec.ts`, `document-copy.spec.ts`, `stage-167-booking-customer.spec.ts` và 2 file UI 176: 30/30 (50,5s), exit0.
+- PG pos-163: cờ Admin cho phép chi phí đơn vị 2.000,000000 (để cảnh báo dưới giá vốn đã duyệt). Vẫn không trả object_key/product-images cho Admin; Staff trước/sau quyền xem khách đặt đều không có unitCost, object_key, product-images. Không mở quyền hay đổi API.
+- Hai ca stage167 timeout do danh sách có recursive lineage JIT compile. Cùng fixture 7 booking/4 PT cọc: pageSize100 JIT on 5.192ms, off 33ms, kết quả danh sách deep-equal; CSV 1.181 byte 89→8ms, byte-identical. Chỉ `SET LOCAL jit=off` trong hai transaction đọc sẵn có list/export, không đổi SQL, số tiền, quyền, snapshot hoặc giới hạn timeout. Hai ca cũ đạt 499ms/631ms thay vì timeout CI 30s.
+- PG năm file (`pos-163.test.ts`, `stage-167-booking.test.ts`, `stage-176-pos-booking.test.ts`, `booking-demand.test.ts`, `stage-166-booking-customers.test.ts`) 24/24, 30,34s exit0, test timeout giữ nguyên. Commit `d032550`, `839bc94`.
+- Static đúng head `839bc94`: codegen + generated clean, lint, typecheck, build exit0, unit178/178, 40 file, diff check sạch. Chạy lại CI trên đúng PR #113; không tự merge/deploy.
