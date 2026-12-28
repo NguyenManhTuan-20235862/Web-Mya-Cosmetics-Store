@@ -134,6 +134,9 @@ function PosCart({seed,active,initial,counterOnly=false,canDelivery=!counterOnly
   const [notice,setNotice]=useState(seed?.notice??'');
   const [locked,setLocked]=useState(false);
   const [resultsOpen,setResultsOpen]=useState(false);
+  const [scanError,setScanError]=useState('');
+  // Tăng khi đổi kho, đổi bảng giá hoặc ghi hóa đơn để bỏ kết quả tra mã về muộn.
+  const cartVersion=useRef(0);
   const finder=useRef<HTMLDivElement>(null);
   const productInput=useRef<HTMLInputElement>(null),customerInput=useRef<HTMLInputElement>(null);
   useEffect(()=>{
@@ -149,12 +152,12 @@ function PosCart({seed,active,initial,counterOnly=false,canDelivery=!counterOnly
       if(event.altKey||event.ctrlKey||event.metaKey||event.shiftKey||event.key!=='F3'&&event.key!=='F4')return;
       event.preventDefault();
       (event.key==='F3'?productInput:customerInput).current?.focus();
-      if(event.key==='F3')setResultsOpen(true);
+      if(event.key==='F3'){productInput.current?.select();setResultsOpen(true);}
     };
     document.addEventListener('keydown',shortcut);
     return ()=>document.removeEventListener('keydown',shortcut);
   },[active,priceTarget,stockTarget]);
-  function lock(value:boolean){setLocked(value);onLock(value);}
+  function lock(value:boolean){cartVersion.current++;setLocked(value);onLock(value);}
   const options=useQuery({queryKey:['pos-options'],queryFn:async ({signal})=>{
     const r=await api.GET('/api/v1/pos/options',{signal});
     if(!r.data) throw new Error(r.error?.detail??'Không tải được kho và bảng giá.');
@@ -199,7 +202,30 @@ function PosCart({seed,active,initial,counterOnly=false,canDelivery=!counterOnly
     // Bôi đen từ khóa để gõ hoặc quét mã tiếp ngay; focus mở lại danh sách nên đóng sau cùng.
     productInput.current?.focus();productInput.current?.select();setResultsOpen(false);
   }
+  /** Enter sau khi gõ hoặc quét mã. Trùng đúng mã hàng thì lấy hàng đó; nếu không, chỉ thêm khi cả kết quả là một hàng. */
+  async function scan(code:string) {
+    // Bôi đen ngay để lần quét kế tiếp thay mã này, không chờ máy chủ.
+    productInput.current?.select();setResultsOpen(false);setScanError('');
+    const version=cartVersion.current;
+    try {
+      const r=await api.GET('/api/v1/pos/items',{params:{query:{warehouseId:picked,...(priceListId&&{priceListId}),...(strictPriceList&&priceListId&&{requireListPrice:'1' as const}),q:code,page:1,pageSize:100}}});
+      if(version!==cartVersion.current){setScanError('Chưa thêm '+code+' vì hóa đơn vừa thay đổi. Hãy quét lại.');return;}
+      if(!r.data)throw new Error(r.error?.detail??'Không tải được hàng.');
+      const all=r.data.items;
+      if(!all.length){setScanError('Không tìm thấy hàng có mã '+code+'.');return;}
+      const exact=all.filter(i=>i.sku.toLowerCase()===code.toLowerCase());
+      const matched=exact.length?exact:r.data.total===all.length&&all.every(i=>i.productId===all[0]!.productId)?all:[];
+      // ADR 0007: mã hàng và mã vạch chỉ ra đơn vị cơ bản.
+      const item=matched.find(i=>i.factor===1);
+      if(!item){setResultsOpen(true);return;}
+      if(item.unitPriceVnd===null){setScanError(item.sku+' chưa có giá bán.');return;}
+      add(item);
+    } catch(error) {
+      setScanError('Chưa thêm được '+code+'. '+(error instanceof Error&&!(error instanceof TypeError)?error.message:'Kiểm tra kết nối rồi thử lại.'));
+    }
+  }
   function changeSource(kind:'warehouse'|'price',value:string) {
+    cartVersion.current++;
     if(kind==='price'&&lines.length){setPriceTarget(value);return;}
     if(kind==='warehouse'&&lines.length&&!window.confirm('Đổi kho sẽ xóa các dòng đang chọn. Bạn có muốn tiếp tục?'))return;
     setLines([]);setDocumentDiscount(noDiscount);setNotice('');
@@ -220,6 +246,12 @@ function PosCart({seed,active,initial,counterOnly=false,canDelivery=!counterOnly
         <div className="pos-find">
           <div ref={finder} className="list-search" onKeyDown={e=>{
             if(e.key==='Escape'&&resultsOpen){e.preventDefault();productInput.current?.focus();setResultsOpen(false);}
+            // Enter khi đang ghép dấu tiếng Việt là chốt chữ, chưa phải lệnh thêm hàng.
+            if(e.key==='Enter'&&e.target===productInput.current&&!e.nativeEvent.isComposing){
+              e.preventDefault();
+              const code=productInput.current.value.trim();
+              if(code&&picked)void scan(code);
+            }
           }}>
             <label className="field list-search-field"><ListToolbarIcon name="search" />
               <input type="search" ref={productInput} aria-label="Hàng hóa (F3)" placeholder="Tìm mã, tên, mã vạch (F3)" value={term} maxLength={100}
@@ -230,6 +262,7 @@ function PosCart({seed,active,initial,counterOnly=false,canDelivery=!counterOnly
           <label className="field pos-source">Bảng giá<select ref={priceInput} value={priceListId} onChange={e=>changeSource('price',e.target.value)}><option value="">Bảng giá chung</option>
             {options.data?.priceLists.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
         </div>
+        {scanError&&<p role="alert" className="pos-alert">{scanError}</p>}
         {options.error&&<p role="alert" className="pos-alert">{options.error.message}</p>}
         {options.data&&!picked&&<p role="alert" className="pos-alert">Chưa có kho đang hoạt động.</p>}
         {items.error&&<p role="alert" className="pos-alert">{items.error.message}</p>}
@@ -307,12 +340,12 @@ function PosCart({seed,active,initial,counterOnly=false,canDelivery=!counterOnly
       {mode==='delivery'?<DeliveryOrder customer={customer} canReadContact={canReadContact} canCollect={canCollect} staff={counterOnly} goods={total} validPricing={pricing!==undefined} locked={locked} lock={lock}
         cart={{warehouseId:picked,...(sellerId&&{sellerId}),...(priceListId&&{priceListId}),...(strictPriceList&&priceListId&&{requireListPrice:true as const}),...(customer&&{customerId:customer.id}),
           lines:cartLines,...discountPayload,...(invoiceNote.trim()&&{note:invoiceNote.trim()})}}
-        complete={r=>{setNotice('Đã lập '+r.invoiceCode+' · Vận đơn '+r.code);setSellerId('');setInvoiceNote('');setLines([]);setDocumentDiscount(noDiscount);setCustomer(undefined);onCompleted();}}/>
+        complete={r=>{setNotice('Đã lập '+r.invoiceCode+' · Vận đơn '+r.code);setSellerId('');setInvoiceNote('');setLines([]);setDocumentDiscount(noDiscount);setCustomer(undefined);setTerm('');setScanError('');onCompleted();}}/>
         :<PosPayment allowCredit={!counterOnly} banks={options.data?.banks??[]} allowed={!!picked&&lines.length>0&&lines.length<=100
         &&pricing!==undefined&&total<=999999999999999999n&&lines.every(l=>(demand.get(l.productId)??0)<=l.onHand)}
         cart={{warehouseId:picked,...(sellerId&&{sellerId}),...(priceListId&&{priceListId}),...(strictPriceList&&priceListId&&{requireListPrice:true as const}),...(customer&&{customerId:customer.id}),expectedTotalVnd:String(total),
           lines:cartLines,...discountPayload,...(invoiceNote.trim()&&{note:invoiceNote.trim()})}}
-        lock={lock} completed={r=>{setNotice('Đã lưu '+r.code+' · Tiền thối: '+formatVnd(r.changeVnd));setSellerId('');setInvoiceNote('');setLines([]);setDocumentDiscount(noDiscount);setCustomer(undefined);onCompleted();}}/>}
+        lock={lock} completed={r=>{setNotice('Đã lưu '+r.code+' · Tiền thối: '+formatVnd(r.changeVnd));setSellerId('');setInvoiceNote('');setLines([]);setDocumentDiscount(noDiscount);setCustomer(undefined);setTerm('');setScanError('');onCompleted();}}/>}
     </div>
   </div>;
 }

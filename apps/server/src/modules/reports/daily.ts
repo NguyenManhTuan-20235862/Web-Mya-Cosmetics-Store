@@ -97,7 +97,7 @@ export async function readDailyReport(db:Kysely<Schema>,actor:ReportActor,input:
       ) source limit ${reportMaxRows+1}`.execute(trx);
     return {columns:money?moneyColumns:[],money,notes:[
       'Doanh thu theo ngày ghi nhận; không phải tiền thực thu trong kỳ. Phí giao hàng không tính vào doanh thu.',
-      'Đã thu là tiền hàng đã phân bổ trên hóa đơn đến lúc lập báo cáo (kể cả thu nợ đã phân bổ); không trừ khoản hoàn tiền trên phiếu trả. Tiền hàng giao được tách theo tỷ lệ tích lũy DEC-153-002; nguồn chưa đối soát hiển thị N/A.',
+      'Đã thu là tiền hàng đã phân bổ trên hóa đơn đến lúc lập báo cáo (kể cả thu nợ đã phân bổ); không trừ khoản hoàn tiền trên phiếu trả. Tiền hàng giao được tách theo tỷ lệ tích lũy; nguồn chưa đối soát hiển thị N/A.',
       ...(owner?['Chỉ gồm chứng từ do tài khoản này tạo.']:[]),
     ],rows:rows.map(row=>({id:row.id,code:row.code,label:row.label,at:row.at.toISOString(),
       amountVnd:money?row.amountVnd:null,values:money?[row.collected,row.due,row.shipping,row.carrierFee,row.codGross]:[],

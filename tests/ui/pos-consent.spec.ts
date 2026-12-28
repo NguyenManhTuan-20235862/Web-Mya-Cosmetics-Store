@@ -243,7 +243,7 @@ test('Người bán về mặc định sau mỗi hóa đơn tại quầy và gia
   await approve();await submit.click();
   await expect(page.getByText(/HD001/)).toBeVisible();
   await expect(seller).toHaveValue('');
-  await page.getByLabel('Hàng hóa (F3)').focus();
+  await page.getByLabel('Hàng hóa (F3)').fill('M1');
   await page.getByRole('button',{name:/^M1/}).click();await pick('KH1');
   await approve();await submit.click();
   await expect(page.getByText(/HD002/)).toBeVisible();
