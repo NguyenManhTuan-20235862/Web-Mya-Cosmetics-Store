@@ -66,7 +66,7 @@
 | AC-REPORT-038 | Đạt | E04 | Chờ xuất, nút cùng nhóm bị khóa; lỗi rồi retry, một request mỗi lượt. |
 | AC-REPORT-039 | Đạt | I06 U03 U09 | Snapshot cũ bất biến khi nguồn đổi, xuất lại được; refresh tạo tập mới, ID cũ mất; TTL có kiểm. |
 | AC-REPORT-040 | Đạt | I06 | So toàn bộ hàng nguồn 11 bảng kho, nợ, hóa đơn, quỹ, đơn đặt/giao trước/sau 7 mode và 4 định dạng khớp. |
-| AC-REPORT-041 | Đạt | I172-G2 I172-G4 UI172-G2 | VAT, hàng đổi, filter/type/unit ngoài scope bị 422; thiếu unit không được post; pending delivery 39k có giá vốn null/N/A. Không giả nguồn. |
+| AC-REPORT-041 | Đạt | I172-G2 I172-G4 UI172-G2 | VAT và bộ lọc hàng đổi/type/unit báo cáo ngoài scope bị 422; không suy diễn từ giao dịch độc lập. DEC-174-001 mở API đổi thật có hợp đồng, không phải mở bộ lọc ngoài scope; xem [174](stage-174-handoff.md). thiếu unit không được post; pending delivery 39k có giá vốn null/N/A. Không giả nguồn. |
 
 ## Báo cáo Bán hàng — BE-24, FE-21
 
