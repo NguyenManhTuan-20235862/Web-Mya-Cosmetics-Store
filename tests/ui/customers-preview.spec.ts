@@ -1,6 +1,7 @@
+import {uiPreviewUrl} from './ui-preview-url.js';
 import { expect, test } from '@playwright/test';
 
-const preview = 'http://127.0.0.1:5176';
+const preview = uiPreviewUrl;
 
 test('opens the customer list with the requested columns and filters, without a star column', async ({ page }) => {
   const apiCalls: string[] = [];

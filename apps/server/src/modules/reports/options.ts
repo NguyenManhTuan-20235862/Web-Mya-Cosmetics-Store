@@ -6,7 +6,7 @@ import {isStage173Report,reportScope,type ReportActor,type ReportInput} from './
 type Option={id:string;label:string};
 export async function reportFilterOptions(db:Kysely<Schema>,actor:ReportActor,report:ReportInput['report']='DAILY_SALES'){
  const {owner}=reportScope(actor,report);
- const extended=isStage173Report(report);
+ const extended=isStage173Report(report)||report==='SALES_EMPLOYEES';
  return db.transaction().setIsolationLevel('repeatable read').setAccessMode('read only').execute(async trx=>{
    await sql`set local statement_timeout='8s'`.execute(trx);
    // Only identifiers appearing on documents within the actor's ownership scope.

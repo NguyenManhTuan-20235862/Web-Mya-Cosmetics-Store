@@ -2,7 +2,7 @@ import {sql,type Kysely} from 'kysely';
 import type {Schema} from '../../platform/db.js';
 import {Problem} from '../../platform/problem.js';
 import {requireAdmin} from '../identity/permissions.js';
-import {customerLedgerEvents,customerDebtSummarySet} from '../parties/customer-ledger-query.js';
+import {customerLedgerEvents,invalidCustomerDebtSources} from '../parties/customer-ledger-query.js';
 import {reportMaxRows,reportWindow,type ReportInput,type ReportActor} from './contract.js';
 import type {ReportProjection} from './snapshots.js';
 import {goodsMatch} from './goods-search.js';
@@ -21,16 +21,19 @@ export async function readPartyDebtReport(db:Kysely<Schema>,actor:ReportActor,in
    sql`select customer_id party_id,at,amount from (${customerLedgerEvents(input.customerId,true)}) e where customer_id is not null`;
   const parties=supplier?sql`select id,code,name from suppliers where (${!input.supplierIds?.length} or id=any(${input.supplierIds??[]}::uuid[]))`:
    sql`select id,code,name from customers where (${input.customerId??null}::uuid is null or id=${input.customerId??null}::uuid)`;
-  const verified=supplier?sql`select id,true verified from parties`:sql`select id,debt is not null verified from (${customerDebtSummarySet()}) d`;
+  // Period totals already consume the signed ledger. Verify only the resulting
+  // parties against the same full-history source proof as directory balances.
+  const invalid=supplier?sql`select id customer_id from parties where false`:
+   invalidCustomerDebtSources(sql`select party_id from totals`);
   const {rows}=await sql<Debt>`with parties as materialized (${parties}), events as materialized (${source}),
    totals as (select e.party_id,coalesce(sum(amount) filter(where at<${lower}),0) opening,
     coalesce(sum(amount) filter(where at>=${lower} and amount>0),0) increase,
     coalesce(-sum(amount) filter(where at>=${lower} and amount<0),0) decrease,
     sum(amount) closing,greatest(max(at),${lower}) at from events e join parties p on p.id=e.party_id where at<${upper}
     group by e.party_id having sum(amount)<>0 or bool_or(at>=${lower})),
-   proof as materialized (${verified})
-   select p.id,p.code,p.name label,t.at,t.opening::text,t.increase::text,t.decrease::text,t.closing::text,coalesce(v.verified,false) verified
-   from totals t join parties p on p.id=t.party_id left join proof v on v.id=p.id order by p.code,p.id limit ${reportMaxRows+1}`.execute(trx);
+   invalid as materialized (${invalid})
+   select p.id,p.code,p.name label,t.at,t.opening::text,t.increase::text,t.decrease::text,t.closing::text,(v.customer_id is null) verified
+   from totals t join parties p on p.id=t.party_id left join invalid v on v.customer_id=p.id order by p.code,p.id limit ${reportMaxRows+1}`.execute(trx);
   if(rows.length>reportMaxRows)throw new Problem(422,'REPORT_TOO_LARGE','Thu hẹp kỳ hoặc bộ lọc công nợ.');
   const sum=(field:'opening'|'increase'|'decrease'|'closing')=>knownText(rows.reduce<bigint|null>((n,r)=>addKnown(n,r.verified?BigInt(r[field]):null),0n))??'N/A';
   return {money:true,amountLabel:'Nợ cuối kỳ (VND)',columns:[moneyColumn('Nợ đầu kỳ (VND)'),moneyColumn('Tăng (VND)'),moneyColumn('Giảm (VND)')],
@@ -49,12 +52,22 @@ export async function readSupplierReport(db:Kysely<Schema>,actor:ReportActor,inp
    const {rows}=await sql<GroupFact>`with recursive scoped(id) as (
      select id from categories where id=any(${input.categoryIds??[]}::uuid[])
      union select c.id from categories c join scoped p on p.id=c.parent_id
+    ), receipt_amounts as materialized (
+     -- Expand the immutable receipt snapshot once, not once per physical line.
+     -- Missing, malformed or duplicate line IDs do not prove a monetary value.
+     select r.id receipt_id,x->>'id' line_id,
+      case when count(*)=1 then max(case when x->>'lineTotalMinor' ~ '^[0-9]{1,18}$' then x->>'lineTotalMinor' end) end amount
+     from purchase_receipts r join documents d on d.receipt_id=r.id
+     cross join lateral jsonb_array_elements(case when jsonb_typeof(d.snapshot->'lines')='array' then d.snapshot->'lines' else '[]'::jsonb end) x
+     where r.status='COMPLETED' and r.completed_at>=${lower} and r.completed_at<${upper}
+      and (${ids.length===0} or r.supplier_id=any(${ids}::uuid[]))
+     group by r.id,x->>'id'
     ), events as (
-     select r.supplier_id,l.product_id,l.sku_snapshot sku,l.name_snapshot name,l.unit_id,l.unit_name,l.quantity::text,
-      (select case when x->>'lineTotalMinor' ~ '^[0-9]{1,18}$' then x->>'lineTotalMinor' end from jsonb_array_elements(d.snapshot->'lines') x where x->>'id'=l.id::text) amount,
+     select r.supplier_id,l.product_id,l.sku_snapshot sku,l.name_snapshot name,l.unit_id,l.unit_name,l.quantity::text,a.amount,
       r.completed_at at,false returned
      from purchase_receipts r join purchase_receipt_lines l on l.receipt_id=r.id
-     left join documents d on d.receipt_id=r.id where r.status='COMPLETED' and r.completed_at>=${lower} and r.completed_at<${upper}
+     left join receipt_amounts a on a.receipt_id=r.id and a.line_id=l.id::text
+     where r.status='COMPLETED' and r.completed_at>=${lower} and r.completed_at<${upper}
      union all select r.supplier_id,l.product_id,l.sku_snapshot,l.name_snapshot,l.unit_id,l.unit_name,l.quantity::text,l.net_minor::text,r.completed_at,true
      from purchase_returns r join purchase_return_lines l on l.return_id=r.id where r.status='RETURNED' and r.completed_at>=${lower} and r.completed_at<${upper}
     ) select e.supplier_id as "partyId",s.code as "partyCode",coalesce(s.name,'Chưa xác định NCC') as "partyName",e.product_id as "productId",e.sku,e.name,e.unit_id as "unitId",e.unit_name unit,e.quantity,e.amount,e.at,e.returned

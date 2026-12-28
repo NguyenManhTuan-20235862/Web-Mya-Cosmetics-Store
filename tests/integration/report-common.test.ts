@@ -101,7 +101,7 @@ it('171.7: rejects deferred report modes and filters; all seven posted views and
   return [table,rows[0]?.value];
  }));
  const before=await fingerprint();
- for(const report of ['BOOKING','CUSTOMER','SUPPLIER','EMPLOYEE','SALES_DISCOUNTS','SALES_EMPLOYEES','GOODS_PROFIT','GOODS_STOCK_VALUE','GOODS_MOVEMENTS','GOODS_MOVEMENT_DETAIL']){
+ for(const report of ['BOOKING','CUSTOMER','SUPPLIER','EMPLOYEE','GOODS_MOVEMENTS','GOODS_MOVEMENT_DETAIL']){
   expect((await call('POST','/reports/snapshots',{report,from:day,to:day})).statusCode).toBe(422);
  }
  for(const extra of [{priceListId:randomUUID()},{salesChannelId:randomUUID()},{basis:'cash'},{paymentMethod:'BANK'},{fromTime:'09:00',untilTime:'08:00'}]){

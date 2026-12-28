@@ -1,15 +1,17 @@
 
 import {randomUUID} from 'node:crypto';
 import {Problem} from '../../platform/problem.js';
-import {reportMaxBytes,reportMaxRows,reportPageSize,reportTtlMs,reportWindow,reportScope,isStage173Report,type ReportActor,type ReportInput} from './contract.js';
+import {reportMaxBytes,reportMaxRows,reportPageSize,reportTtlMs,reportWindow,reportScope,isStage173Report,isStage175Report,isStockQuantityReport,type ReportActor,type ReportInput} from './contract.js';
 
 const day=86_400_000;
 const calendarDay=(at:number)=>new Date(at+7*3_600_000).toISOString().slice(0,10);
 const fold=(value:string)=>value.toLowerCase().normalize('NFD').replace(/\p{M}/gu,'').replaceAll('đ','d');
 const localTime=new Intl.DateTimeFormat('vi-VN',{timeZone:'Asia/Ho_Chi_Minh',dateStyle:'short',timeStyle:'short'});
 const integer=new Intl.NumberFormat('vi-VN');
-const moneyText=(value:string|null)=>value===null?['N/A']:[value,integer.format(BigInt(value))+' ₫'];
-export type ReportSource={kind:'invoice'|'shipment'|'sales-return'|'booking'|'product'|'cash-voucher'|'customer'|'supplier'|'employee';id:string};
+const decimalParts=(value:string)=>{const neg=value.startsWith('-'),[whole,fraction='']=value.replace(/^-/u,'').split('.');return BigInt(whole!+fraction.padEnd(6,'0'))*(neg?-1n:1n);};
+const decimalText=(value:bigint,exact=false)=>{const sign=value<0n?'-':'',digits=(value<0n?-value:value).toString().padStart(7,'0');const f=digits.slice(-6);return sign+digits.slice(0,-6)+(exact||f!=='000000'?'.'+f:'');};
+const moneyText=(value:string|null)=>{if(value===null)return ['N/A'];const [whole,frac='']=value.split('.'),f=frac.replace(/0+$/u,'');const sign=whole!.startsWith('-')&&BigInt(whole!)===0n&&f?'-':'';return [value,sign+integer.format(BigInt(whole!))+(f?','+f:'')+' ₫'];};
+export type ReportSource={kind:'invoice'|'shipment'|'sales-return'|'booking'|'product'|'cash-voucher'|'customer'|'supplier'|'employee'|'purchase-receipt'|'purchase-return'|'stocktake';id:string};
 export type ReportRow={id:string;code:string;label:string;at:string;amountVnd:string|null;values?:readonly (string|null)[];source?:ReportSource;unit?:string;topLabel?:string;topAmount?:string|null};
 export type ReportProjection={rows:readonly ReportRow[];columns:readonly {label:string;money:boolean;numeric?:boolean}[];
   notes:readonly string[];money:boolean;amountLabel?:string;quantityTop?:readonly {label:string;unit:string;quantity:string;unitKey?:string}[];topLabel?:string;stats?:readonly {label:string;value:string}[]};
@@ -22,8 +24,9 @@ export function sampleSource(now:Date):ReportRow[] {
     at:new Date(anchor-(i<24?day:0)+i*60_000).toISOString(),amountVnd:i===24?null:i===6?'-15000':'10000',
   }));
 }
-export function summarizeReport(rows:readonly ReportRow[]){
-  function add(a:bigint|null,b:string|null){return a===null||b===null?null:a+BigInt(b);}
+export function summarizeReport(rows:readonly ReportRow[],forceExact=false){
+  const exact=forceExact||rows.some(r=>r.amountVnd?.includes('.'));
+  function add(a:bigint|null,b:string|null){return a===null||b===null?null:a+(exact?decimalParts(b):BigInt(b));}
   const amounts=new Map<string,bigint|null>();
   let total:bigint|null=0n;
   for(const row of rows){
@@ -31,8 +34,8 @@ export function summarizeReport(rows:readonly ReportRow[]){
     amounts.set(key,add(amounts.has(key)?amounts.get(key)!:0n,row.amountVnd));
     total=add(total,row.amountVnd);
   }
-  return {totalVnd:total?.toString()??null,series:[...amounts].sort(([a],[b])=>a.localeCompare(b))
-    .map(([key,amount])=>({day:key,amountVnd:amount?.toString()??null}))};
+  return {totalVnd:total===null?null:exact?decimalText(total,true):total.toString(),series:[...amounts].sort(([a],[b])=>a.localeCompare(b))
+    .map(([key,amount])=>({day:key,amountVnd:amount===null?null:exact?decimalText(amount,true):amount.toString()}))};
 }
 export type ReportSnapshot={id:string;owner:string;access:string;filters:ReportInput;asOf:string;storeName:string;
   expiresAt:string;expires:number;coverage:'SYNTHETIC'|'POSTED_TEST';filterNames?:Readonly<Record<string,string>>;projection?:Omit<ReportProjection,'rows'>;rows:readonly ReportRow[];totalVnd:string|null;
@@ -68,17 +71,17 @@ export class ReportSnapshots {
     const hideMoney=projection?.money===false||!money;
     const visibleIndices=projection?.columns.flatMap((c,i)=>hideMoney&&c.money?[]:[i])??[];
     // Aggregated goods rows are already ranked by net revenue; their date is only the latest sale.
-    const aggregated=filters.report==='GOODS_SALES'||isStage173Report(filters.report);
+    const aggregated=filters.report==='GOODS_SALES'||isStage173Report(filters.report)||(isStage175Report(filters.report)&&filters.report!=='SALES_DISCOUNTS');
     const rows=matches.map(({id,code,label,at,amountVnd,values,source})=>({id,code,label,at,amountVnd:hideMoney?null:amountVnd,...(values?{values:visibleIndices.map(i=>values[i]??null)}:{}),...(source?{source:{...source}}:{})}));
     if(!aggregated)rows.sort((a,b)=>a.at.localeCompare(b.at)||a.id.localeCompare(b.id));
     if(projection)projection={...structuredClone(projection),money:!hideMoney,columns:visibleIndices.map(i=>structuredClone(projection!.columns[i]!)),
-      ...(hideMoney?{stats:[],quantityTop:[]}: {})};
+      ...(hideMoney&&!(actor.role==='ADMIN'&&isStockQuantityReport(filters.report))?{stats:[],quantityTop:[]}: {})};
     const units=new Map(matches.map(r=>[r.id,r.unit]));
-    const decimals=(n:string)=>{const neg=n.startsWith('-'),[whole,fraction='']=n.replace(/^-/u,'').split('.');return BigInt(whole!+fraction.padEnd(6,'0'))*(neg?-1n:1n);};
+    const decimals=decimalParts;
     const rank=(r:ReportRow)=>r.topAmount===undefined?r.amountVnd:r.topAmount;
     const top10=hideMoney?[]:matches.map(r=>({r,amount:rank(r)})).filter((x):x is typeof x & {amount:string}=>x.amount!==null)
       .sort((a,b)=>decimals(a.amount)>decimals(b.amount)?-1:decimals(a.amount)<decimals(b.amount)?1:
-        (isStage173Report(filters.report)?a.r.code.localeCompare(b.r.code,'vi'):0)||a.r.id.localeCompare(b.r.id)).slice(0,10).map(({r,amount})=>{
+        ((isStage173Report(filters.report)||isStage175Report(filters.report))?a.r.code.localeCompare(b.r.code,'vi'):0)||a.r.id.localeCompare(b.r.id)).slice(0,10).map(({r,amount})=>{
       const unit=units.get(r.id);
       return {id:r.id,label:r.topLabel??[r.code,r.label].filter(Boolean).join(' · '),amountVnd:amount,...(unit?{unit}:{})};
     });
@@ -86,7 +89,7 @@ export class ReportSnapshots {
     if(new Set(rows.map(r=>r.id)).size!==rows.length)throw new Problem(500,'REPORT_SOURCE_INVALID','Nguồn báo cáo có dòng không nhất quán.');
     const expires=+at+reportTtlMs;
     const item:ReportSnapshot={id:randomUUID(),owner:actor.id,access,filters:structuredClone(filters),asOf:at.toISOString(),storeName,
-      expiresAt:new Date(expires).toISOString(),expires,coverage:projection?'POSTED_TEST':'SYNTHETIC',rows,top10,filterNames:{...filterNames},...summarizeReport(rows),...(aggregated?{series:[]}:{}),...(projection?{projection,...(!projection.money?{totalVnd:null,series:[]}:{})}:{})};
+      expiresAt:new Date(expires).toISOString(),expires,coverage:projection?'POSTED_TEST':'SYNTHETIC',rows,top10,filterNames:{...filterNames},...summarizeReport(rows,filters.report==='GOODS_STOCK_VALUE'),...(aggregated?{series:[]}:{}),...(projection?{projection,...(!projection.money?{totalVnd:null,series:[]}:{})}:{})};
     for(const [id,value] of this.records)if(value.expires<=+at||value.owner===actor.id)this.records.delete(id);
     if(this.records.size>=4){
       // Map order is creation order. Preserve the existing bounded cache and make room

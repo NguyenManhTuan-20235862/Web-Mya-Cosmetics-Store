@@ -37,6 +37,21 @@ export function knownCustomerDebt(customer:RawBuilder<unknown>){
     else null end`;
 }
 
+// Shared full-history source proof for broad directory balances and historical
+// report totals. Only party IDs are restricted, never invoice/event dates.
+export const invalidCustomerDebtSources=(candidateIds:RawBuilder<unknown>)=>sql`
+    select i.customer_id from sales_pos_invoices i left join (${invoiceSettlementBulk}) settlement on settlement.id=i.id
+      where i.customer_id in (${candidateIds}) and settlement.balanced is not true
+    union
+    select i.customer_id from sales_pos_returns r join sales_pos_invoices i on i.id=r.invoice_id
+      where i.customer_id in (${candidateIds}) and not exists(select 1 from sales_pos_return_postings p where p.return_id=r.id)
+    union
+    select i.customer_id from delivery_invoices i where i.customer_id in (${candidateIds})
+      and not exists(select 1 from shipments s where s.invoice_id=i.id)
+    union
+    select proof.customer_id from (${deliveryDebtSourceQuery(undefined,true,sql`${candidateIds}`)}) proof where proof.verified is not true
+`;
+
 // Broad directory filters: group the canonical signed ledger, and reject exactly the
 // same four inconsistent-source cases as knownCustomerDebt. Missing opening is
 // reported independently, as in the scalar proof.
@@ -50,16 +65,7 @@ export const customerDebtSummarySet=(low?:string,high?:string)=>sql<{id:string;d
     where ${low===undefined?sql`true`:sql`coalesce(balances.amount,0)>=${low}::numeric`}
       and ${high===undefined?sql`true`:sql`coalesce(balances.amount,0)<=${high}::numeric`}
   ), invalid as materialized (
-    select i.customer_id from sales_pos_invoices i left join (${invoiceSettlementBulk}) settlement on settlement.id=i.id
-      where i.customer_id in (select id from candidates) and settlement.balanced is not true
-    union
-    select i.customer_id from sales_pos_returns r join sales_pos_invoices i on i.id=r.invoice_id
-      where i.customer_id in (select id from candidates) and not exists(select 1 from sales_pos_return_postings p where p.return_id=r.id)
-    union
-    select i.customer_id from delivery_invoices i where i.customer_id in (select id from candidates)
-      and not exists(select 1 from shipments s where s.invoice_id=i.id)
-    union
-    select proof.customer_id from (${deliveryDebtSourceQuery(undefined,true,sql`select id from candidates`)}) proof where proof.verified is not true
+    ${invalidCustomerDebtSources(sql`select id from candidates`)}
   )
   select c.id,case when invalid.customer_id is null then c.amount::text else null end debt
   from candidates c left join invalid on invalid.customer_id=c.id

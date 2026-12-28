@@ -68,3 +68,11 @@ Run on the same fixture with 30 samples and compare complete response hashes:
     node --import tsx ../../tests/performance/stage164.mts --group=debt-proof
 
 The optional --profile-receivable flag is for untimed diagnosis only (query timing and row counts, without parameters). Never treat a profile or EXPLAIN as HTTP p95.
+
+### Chặng 175 — các báo cáo tháng cùng fixture
+
+Dùng đúng DB mẫu Stage164 đã xác minh ở trên, giữ một bản trước khi sửa mã: chạy nhóm reports ở main để lưu before.json, sau đó chạy (từ apps/server):
+
+    node --import tsx ../../tests/performance/stage164.mts --group=stage175 --out=after175.json --compare=before.json
+
+Nhóm stage175 đo 30 lượt HTTP sau warm-up cho các báo cáo cũ, 11 mode chặng 173 và 6 mode chặng 175 trong tháng 06/2026 (Cuối ngày Hàng hóa giữ 7 ngày do giới hạn 1.000 SKU); thêm 3 báo cáo NCC tháng 12/2025 có 100 phiếu nhập, tránh chỉ đo kỳ rỗng. Hash và số dòng phải khớp các mode cũ có baseline; mode mới ghi NO_BASELINE. Tốc độ tham khảo p95 500ms; ghi rõ mode vượt mốc, không nới giới hạn thời gian hoặc thay bằng số đo mock. Chỉ sử dụng fixture tổng hợp, không dùng dữ liệu thật.

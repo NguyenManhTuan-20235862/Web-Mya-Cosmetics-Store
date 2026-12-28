@@ -17,3 +17,5 @@
 | FT-REPORT-042 | RBAC, Audit, trạng thái và tích hợp | 115–125 |
 
 Chi tiết UI và hợp đồng: [SCR-REPORT-004](../../02-screen-specs/bao-cao/hang-hoa/SCR-REPORT-004.md). Các FT-REPORT-037–040 chỉ chốt nguyên tắc, UI và nguồn chưa sẵn sàng không kích hoạt.
+
+**Chặng 175:** DEC-175-001–003 mở FT-REPORT-037–040 trên nguồn chứng từ/ledger canonical, dùng chung Report Viewer Admin, theo BR-RGOODS-009–012 và ADR 0010/0019. Thiếu giá vốn ghi N/A; khác đơn vị không cộng. Kế hoạch và bằng chứng kỹ thuật không thay nghiệm thu chủ dự án.

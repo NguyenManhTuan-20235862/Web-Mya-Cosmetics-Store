@@ -295,8 +295,8 @@ it('174.6 prints actual A4/K80 exchange pair and quick return with separated cre
     }
   }
 },120000);
-it('174.6 every revenue report of stages 171-173 agrees once exchanges and quick returns exist',async()=>{
-  const modes=['SALES_TIME','SALES_GROSS_PROFIT','GOODS_SALES','DAILY_SALES','DAILY_GOODS','CUSTOMER_SALES','CUSTOMER_PROFIT','CUSTOMER_GOODS','EMPLOYEE_SALES','EMPLOYEE_PROFIT','EMPLOYEE_GOODS'];
+it('175.5 thirteen revenue views and profit reconcile for exchange, damaged and quick returns',async()=>{
+  const modes=['SALES_TIME','SALES_GROSS_PROFIT','GOODS_SALES','GOODS_PROFIT','DAILY_SALES','DAILY_GOODS','CUSTOMER_SALES','CUSTOMER_PROFIT','CUSTOMER_GOODS','EMPLOYEE_SALES','SALES_EMPLOYEES','EMPLOYEE_PROFIT','EMPLOYEE_GOODS'];
   const totals:Record<string,string>={};
   for(const mode of modes)totals[mode]=(await report(mode)).totalVnd;
   expect(totals).toEqual(Object.fromEntries(modes.map(mode=>[mode,totals.SALES_TIME])));
@@ -305,6 +305,13 @@ it('174.6 every revenue report of stages 171-173 agrees once exchanges and quick
   const quick=await db.selectFrom('quick_sales_returns').select(({fn})=>fn.sum<string>('return_value_vnd').as('total')).executeTakeFirstOrThrow();
   expect(walkIn.totalVnd).toBe('-'+quick.total);
   expect((await report('CUSTOMER_GOODS',{customerWalkIn:true})).totalVnd).toBe(walkIn.totalVnd);
+  const seller=await report('EMPLOYEE_SALES'),alias=await report('SALES_EMPLOYEES');expect(alias.rows).toEqual(seller.rows);
+  expect(alias.rows.find((r:{label:string})=>r.label==='Chưa xác định')?.values[1]).toBe(quick.total);
+  const profit=await report('SALES_GROSS_PROFIT');
+  for(const mode of ['GOODS_PROFIT','CUSTOMER_PROFIT','EMPLOYEE_PROFIT']){
+    const compared=await report(mode);expect(compared.projection.stats.filter((s:{label:string})=>['Giá vốn ròng (VND)','Lợi nhuận gộp (VND)'].includes(s.label))).toEqual(profit.projection.stats.filter((s:{label:string})=>['Giá vốn ròng (VND)','Lợi nhuận gộp (VND)'].includes(s.label)));
+  }
+  const discount=await report('SALES_DISCOUNTS');expect(discount.totalVnd).toBe('0');
 },120000);
 it('174.3/5 return list keeps exchange links per page and the export names quick returns like the screen',async()=>{
   const list=await get('/sales-returns?pageSize=100');

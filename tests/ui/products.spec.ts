@@ -1,3 +1,4 @@
+import {uiPreviewUrl} from './ui-preview-url.js';
 import { catalogCategory, mockCatalogSettings } from './catalog-settings-fixture';
 import { catalogSession } from './staff.js';
 import { expect, test, type Page } from '@playwright/test';
@@ -38,7 +39,7 @@ test('shows the sample toolbar, applies advanced SKU search and opens the create
     apiCalls += 1;
     return route.abort();
   });
-  await page.goto('http://127.0.0.1:5176/products');
+  await page.goto(uiPreviewUrl + '/products');
   await expect(page.getByText('Dữ liệu mẫu', { exact: true })).toBeVisible();
   const search = page.getByRole('searchbox', { name: 'Theo mã, tên hàng' });
   const advanced = page.getByRole('button', { name: 'Tìm kiếm nâng cao' });
@@ -96,7 +97,7 @@ test('selects, stars and expands sample product rows without touching the API', 
     apiCalls += 1;
     return route.abort();
   });
-  await page.goto('http://127.0.0.1:5176/products');
+  await page.goto(uiPreviewUrl + '/products');
 
   const table = page.getByRole('table').first();
   const selectPage = table.getByRole('checkbox', { name: 'Chọn tất cả hàng trên trang' });
@@ -301,7 +302,7 @@ test('hides and restores the desktop filter panel without clearing filters', asy
 
 test('keeps the products page fixed while the list scrolls and resets list scroll on paging', async ({ page }) => {
   await page.route('**/api/**', route => route.abort());
-  await page.goto('http://127.0.0.1:5176/products');
+  await page.goto(uiPreviewUrl + '/products');
   const heading = page.getByRole('heading', { name: 'Hàng hóa', exact: true });
   const scroller = page.getByRole('region', { name: 'Bảng hàng hóa có thể cuộn' });
   const column = scroller.getByRole('columnheader', { name: 'Tên hàng' });

@@ -1,3 +1,4 @@
+import {uiPreviewUrl} from './ui-preview-url.js';
 import { expect, test } from '@playwright/test';
 
 test('opens Đơn hàng → Hóa đơn and filters and pages the local list', async ({ page }) => {
@@ -7,7 +8,7 @@ test('opens Đơn hàng → Hóa đơn and filters and pages the local list', as
     return route.abort();
   });
   await page.setViewportSize({ width: 1440, height: 720 });
-  await page.goto('http://127.0.0.1:5176/products');
+  await page.goto(uiPreviewUrl + '/products');
   await page.getByRole('link', { name: 'Đơn hàng', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Hóa đơn', exact: true })).toBeVisible();
   const table = page.getByRole('region', { name: 'Bảng hóa đơn có thể cuộn' });
@@ -51,7 +52,7 @@ test('opens Đơn hàng → Hóa đơn and filters and pages the local list', as
 test('searches by line item and customer, selects and stars independently, and expands invoice details', async ({ page }) => {
   await page.route('**/api/**', route => route.abort());
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto('http://127.0.0.1:5176/orders/invoices');
+  await page.goto(uiPreviewUrl + '/orders/invoices');
 
   const actions = page.getByRole('group', { name: 'Thao tác hóa đơn' });
   for (const label of ['Tạo mới', 'Import file', 'Xuất file', 'Thao tác khác', 'Hiển thị cột', 'Cài đặt', 'Trợ giúp']) {
@@ -97,7 +98,7 @@ test('searches by line item and customer, selects and stars independently, and e
 });
 
 test('opens the existing sales form from the header and keeps the action visible when navigation is collapsed', async ({ page }) => {
-  const base = 'http://127.0.0.1:5176';
+  const base = uiPreviewUrl;
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(base + '/orders/invoices?q=HD000024');
   const sale = page.getByRole('banner').getByRole('link', { name: 'Bán hàng', exact: true });

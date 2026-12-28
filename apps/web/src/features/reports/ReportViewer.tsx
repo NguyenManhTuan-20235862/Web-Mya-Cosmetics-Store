@@ -20,7 +20,7 @@ export const reportAmount=(v:string|null)=>v===null?'N/A':formatVndDecimal(v);
 const inVnd=(label:string)=>label.endsWith('(VND)');
 const display=(label:string,value:string|null)=>inVnd(label)&&value!=='N/A'?reportAmount(value):value??'N/A';
 const chartMicros=(value:string|null)=>{const v=value??'0',negative=v.startsWith('-'),[whole,fraction='']=v.replace(/^-/u,'').split('.');return BigInt(whole!+fraction.padEnd(6,'0'))*(negative?-1n:1n);};
-const reportNames:Record<Filters['report'],string>={ENGINE_SAMPLE:'Báo cáo thử',DAILY_SALES:'Cuối ngày · Bán hàng',DAILY_GOODS:'Cuối ngày · Hàng hóa',DAILY_CASH:'Cuối ngày · Thu chi',SALES_TIME:'Bán hàng · Thời gian',SALES_GROSS_PROFIT:'Bán hàng · Lợi nhuận gộp',SALES_RETURNS:'Bán hàng · Trả hàng',BOOKING_GOODS:'Đặt hàng · Hàng hóa',CUSTOMER_SALES:'Khách hàng · Bán hàng',CUSTOMER_PROFIT:'Khách hàng · Lợi nhuận',CUSTOMER_DEBT:'Khách hàng · Công nợ',CUSTOMER_GOODS:'Khách hàng · Hàng bán theo khách',SUPPLIER_PURCHASES:'Nhà cung cấp · Nhập hàng',SUPPLIER_DEBT:'Nhà cung cấp · Công nợ',SUPPLIER_GOODS:'Nhà cung cấp · Hàng nhập theo NCC',EMPLOYEE_SALES:'Nhân viên · Bán hàng',EMPLOYEE_PROFIT:'Nhân viên · Lợi nhuận',EMPLOYEE_GOODS:'Nhân viên · Hàng bán theo người bán',GOODS_SALES:'Hàng hóa · Bán hàng'};
+const reportNames:Record<Filters['report'],string>={ENGINE_SAMPLE:'Báo cáo thử',DAILY_SALES:'Cuối ngày · Bán hàng',DAILY_GOODS:'Cuối ngày · Hàng hóa',DAILY_CASH:'Cuối ngày · Thu chi',SALES_TIME:'Bán hàng · Thời gian',SALES_GROSS_PROFIT:'Bán hàng · Lợi nhuận gộp',SALES_RETURNS:'Bán hàng · Trả hàng',BOOKING_GOODS:'Đặt hàng · Hàng hóa',CUSTOMER_SALES:'Khách hàng · Bán hàng',CUSTOMER_PROFIT:'Khách hàng · Lợi nhuận',CUSTOMER_DEBT:'Khách hàng · Công nợ',CUSTOMER_GOODS:'Khách hàng · Hàng bán theo khách',SUPPLIER_PURCHASES:'Nhà cung cấp · Nhập hàng',SUPPLIER_DEBT:'Nhà cung cấp · Công nợ',SUPPLIER_GOODS:'Nhà cung cấp · Hàng nhập theo NCC',EMPLOYEE_SALES:'Nhân viên · Bán hàng',EMPLOYEE_PROFIT:'Nhân viên · Lợi nhuận',EMPLOYEE_GOODS:'Nhân viên · Hàng bán theo người bán',GOODS_SALES:'Hàng hóa · Bán hàng',SALES_DISCOUNTS:'Bán hàng · Giảm giá hóa đơn',SALES_EMPLOYEES:'Bán hàng · Nhân viên',GOODS_PROFIT:'Hàng hóa · Lợi nhuận',GOODS_STOCK_VALUE:'Hàng hóa · Giá trị kho',GOODS_STOCK_MOVEMENT:'Hàng hóa · Xuất nhập tồn',GOODS_STOCK_DETAIL:'Hàng hóa · Xuất nhập tồn chi tiết'};
 const amountLabel=(data:Page)=>data.projection?.amountLabel??(data.filters.report==='DAILY_CASH'?'Thu chi ngoài quỹ (VND)':data.filters.report==='ENGINE_SAMPLE'?'Giá trị mẫu':'Doanh thu (VND)');
 const dayLabel=(date:string)=>date.split('-').reverse().join('/');
 const keyFor=(accountId:string,id:string|undefined,page:number,find:string)=>['reports',accountId,id,page,find];
@@ -93,17 +93,17 @@ export function ReportViewer({accountId,daily=false,canExport=true,canPrint=true
   const [saleMethod,setSaleMethod]=useState<''|'POS'|'DELIVERY'>(''),[paymentMethod,setPaymentMethod]=useState<''|'CASH'|'BANK'>('');
   const [supplierIds,setSupplierIds]=useState<string[]>([]),[bookingStatuses,setBookingStatuses]=useState<string[]>([]),[expectedFrom,setExpectedFrom]=useState(''),[expectedTo,setExpectedTo]=useState('');
   const [categoryIds,setCategoryIds]=useState<string[]>([]),[groupBy,setGroupBy]=useState<'SKU'|'PRODUCT'|'GROUP'>('SKU');
-  const newMode=(['BOOKING_GOODS','CUSTOMER_SALES','CUSTOMER_PROFIT','CUSTOMER_DEBT','CUSTOMER_GOODS','SUPPLIER_PURCHASES','SUPPLIER_DEBT','SUPPLIER_GOODS','EMPLOYEE_SALES','EMPLOYEE_PROFIT','EMPLOYEE_GOODS'] as const).find(x=>x===mode);
+  const newMode=(['BOOKING_GOODS','CUSTOMER_SALES','CUSTOMER_PROFIT','CUSTOMER_DEBT','CUSTOMER_GOODS','SUPPLIER_PURCHASES','SUPPLIER_DEBT','SUPPLIER_GOODS','EMPLOYEE_SALES','EMPLOYEE_PROFIT','EMPLOYEE_GOODS','SALES_EMPLOYEES','SALES_DISCOUNTS','GOODS_PROFIT','GOODS_STOCK_VALUE','GOODS_STOCK_MOVEMENT','GOODS_STOCK_DETAIL'] as const).find(x=>x===mode);
   const options=useQuery({queryKey:['report-filter-options',accountId,admin,canCustomers,newMode?mode:null],enabled:daily,retry:false,gcTime:0,queryFn:async({signal})=>{
     const r=await api.GET('/api/v1/reports/filter-options',{signal,...(newMode?{params:{query:{report:newMode}}}:{})});
     if(!r.data)throw Error(r.error?.detail??'Không tải được danh mục lọc.');
     return r.data;
   }});
   const scopeOf=(report:Filters['report'])=>{
-    const booking=report==='BOOKING_GOODS',customer=report.startsWith('CUSTOMER_'),employee=report.startsWith('EMPLOYEE_'),supplier=report.startsWith('SUPPLIER_');
-    const old=!booking&&!customer&&!employee&&!supplier,people=daily&&old&&report!=='GOODS_SALES',sales=people&&report!=='DAILY_CASH';
+    const booking=report==='BOOKING_GOODS',customer=report.startsWith('CUSTOMER_'),employee=report.startsWith('EMPLOYEE_')||report==='SALES_EMPLOYEES',supplier=report.startsWith('SUPPLIER_');
+    const goods=report.startsWith('GOODS_'),old=!booking&&!customer&&!employee&&!supplier,people=daily&&old&&!goods,sales=people&&report!=='DAILY_CASH';
     return {people,sales,payment:people&&report.startsWith('DAILY_')&&canMoney,booking,supplier,customer:sales||booking||customer,walkIn:booking||customer&&report!=='CUSTOMER_DEBT',seller:sales||booking||employee,
-      sku:report==='DAILY_GOODS'||report==='GOODS_SALES'||report.endsWith('_GOODS'),category:['GOODS_SALES','BOOKING_GOODS','CUSTOMER_GOODS','SUPPLIER_GOODS','EMPLOYEE_GOODS'].includes(report),old};
+      sku:report==='DAILY_GOODS'||goods||report.endsWith('_GOODS'),category:goods||['BOOKING_GOODS','CUSTOMER_GOODS','SUPPLIER_GOODS','EMPLOYEE_GOODS'].includes(report),old};
   };
   const {people,sales,payment,booking,supplier,customer,walkIn,seller,sku:skuFilter,category,old}=scopeOf(mode);
   const sourceLink=(row:Page['rows'][number])=>{
@@ -117,6 +117,10 @@ export function ReportViewer({accountId,daily=false,canExport=true,canPrint=true
      case 'customer':return admin?'/customers?id='+id:undefined;
      case 'supplier':return admin?'/purchase/suppliers?profile='+id:undefined;
      case 'employee':return admin?'/employees?id='+id:undefined;
+     case 'purchase-receipt':return admin?'/warehouse/receipts?receipt='+id:undefined;
+     case 'purchase-return':return admin?'/warehouse/purchase-returns?return='+id:undefined;
+     case 'stocktake':return admin?'/inventory/stocktakes?draft='+id:undefined;
+     case 'product':return admin&&mode.startsWith('GOODS_STOCK_')?'/products?q='+code+'&inspect='+id+'&businessStatus=all':undefined;
      default:return undefined;
     }
   };
@@ -155,7 +159,7 @@ export function ReportViewer({accountId,daily=false,canExport=true,canPrint=true
     if(invalid){setOpen(true);return;}
     run.mutate({report:daily?report:'ENGINE_SAMPLE',from:start,to:end,...(daily&&scope.sku&&sku.trim()?{sku:sku.trim()}:{}),
       ...(scope.customer&&canCustomers&&customerId&&customerId!=='walk-in'?{customerId}:{}),...(scope.walkIn&&customerId==='walk-in'?{customerWalkIn:true as const}:{}),...(scope.seller&&sellerIds.length?{sellerIds}:{}),...(scope.people&&creatorIds.length?{creatorIds}:{}),
-      ...(scope.sales&&saleMethod?{saleMethod}:{}),...(scope.payment&&paymentMethod?{paymentMethod}:{}),...(report==='GOODS_SALES'?{groupBy}:{}),...(scope.category&&categoryIds.length?{categoryIds}:{}),
+      ...(scope.sales&&saleMethod?{saleMethod}:{}),...(scope.payment&&paymentMethod?{paymentMethod}:{}),...(report==='GOODS_SALES'||report==='GOODS_PROFIT'?{groupBy}:{}),...(scope.category&&categoryIds.length?{categoryIds}:{}),
       ...(scope.supplier&&supplierIds.length?{supplierIds}:{}),
       ...(scope.booking&&bookingStatuses.length?{bookingStatuses:bookingStatuses as NonNullable<Filters['bookingStatuses']>}:{}),
       ...(scope.booking&&expectedFrom&&expectedTo?{expectedFrom,expectedTo}:{}),
@@ -191,7 +195,7 @@ export function ReportViewer({accountId,daily=false,canExport=true,canPrint=true
   // Numbers built with the previous filters must not stay under a rejected choice.
   const data=!validationError&&!run.isPending&&!run.isError&&!result.isError?result.data:undefined;
   // Grouped goods rows have no daily series; fall back to the table.
-  const daySeries=data?scopeOf(data.filters.report).old&&data.filters.report!=='GOODS_SALES':false;
+  const daySeries=data?scopeOf(data.filters.report).old&&!data.filters.report.startsWith('GOODS_'):false;
   const shown=view==='chart'&&!daySeries?'table':view;
   const last=Math.max(1,Math.ceil((data?.matched??0)/(data?.pageSize??20)));
   function go(n:number){if(Number.isInteger(n)&&n>=1&&n<=last){setPage(n);setTargetPage('');}}
@@ -229,6 +233,7 @@ export function ReportViewer({accountId,daily=false,canExport=true,canPrint=true
           {old&&<><label className="field">Từ giờ (không bắt buộc)<input ref={startTimeInput} type="time" aria-invalid={validationError?.field==='time'} aria-describedby={validationError?.field==='time'?validationErrorId:undefined} value={fromTime} onChange={e=>setFromTime(e.target.value)} /></label>
           <label className="field">Đến trước giờ<input inputMode="numeric" placeholder="24:00" aria-invalid={validationError?.field==='time'} aria-describedby={validationError?.field==='time'?validationErrorId:undefined} value={untilTime} maxLength={5}
             onChange={e=>setUntilTime(e.target.value)} /></label></>}
+          {mode==='GOODS_STOCK_VALUE'&&<p className="work-hint">Giá trị kho tại cuối ngày đến hoặc trước giờ kết thúc; hôm nay đến thời điểm lập báo cáo.</p>}
           {validationError&&<p id={validationErrorId} className="field-error" role="alert">{validationError.message}</p>}
           {daily&&skuFilter&&<label className="field">Mã SKU (không bắt buộc)<input value={sku} maxLength={100} onChange={e=>setSku(e.target.value)} /></label>}
           {daily&&options.isError&&<p role="alert">{options.error.message}</p>}
@@ -243,7 +248,7 @@ export function ReportViewer({accountId,daily=false,canExport=true,canPrint=true
           <label className="field">Dự kiến giao từ<input type="date" value={expectedFrom} onChange={e=>setExpectedFrom(e.target.value)}/></label>
           <label className="field">Dự kiến giao đến<input type="date" value={expectedTo} onChange={e=>setExpectedTo(e.target.value)}/></label></>}
           {daily&&category&&<CheckList label="Nhóm hàng (gồm nhóm con)" options={options.data?.categories??[]} value={categoryIds} onChange={setCategoryIds} max={50}/>}
-          {daily&&mode==='GOODS_SALES'&&<><label className="field">Gộp theo<select value={groupBy} onChange={e=>setGroupBy(e.target.value as typeof groupBy)}><option value="SKU">SKU / đơn vị bán</option><option value="PRODUCT">Hàng hóa</option><option value="GROUP">Nhóm hàng</option></select></label></>}
+          {daily&&(mode==='GOODS_SALES'||mode==='GOODS_PROFIT')&&<><label className="field">Gộp theo<select value={groupBy} onChange={e=>setGroupBy(e.target.value as typeof groupBy)}><option value="SKU">SKU / đơn vị bán</option><option value="PRODUCT">Hàng hóa</option><option value="GROUP">Nhóm hàng</option></select></label></>}
           <div className="work-filter-actions"><button className="button" disabled={run.isPending}>Lập / Làm mới báo cáo</button>
             {daily&&<button type="button" className="button secondary" onClick={()=>{setCustomerId('');setSellerIds([]);setCreatorIds([]);setSaleMethod('');setPaymentMethod('');setCategoryIds([]);setGroupBy('SKU');setSku('');setSupplierIds([]);setBookingStatuses([]);setExpectedFrom('');setExpectedTo('');}}>Xóa bộ lọc</button>}</div>
         </form>

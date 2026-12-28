@@ -1177,8 +1177,8 @@ export interface paths {
         get: {
             parameters: {
                 query?: {
-                    /** @description Danh mục lọc bốn báo cáo mới (chỉ Admin). */
-                    report?: "BOOKING_GOODS" | "CUSTOMER_SALES" | "CUSTOMER_PROFIT" | "CUSTOMER_DEBT" | "CUSTOMER_GOODS" | "SUPPLIER_PURCHASES" | "SUPPLIER_DEBT" | "SUPPLIER_GOODS" | "EMPLOYEE_SALES" | "EMPLOYEE_PROFIT" | "EMPLOYEE_GOODS";
+                    /** @description Danh mục lọc các mối quan tâm báo cáo mở ở chặng 173 và 175 (chỉ Admin). */
+                    report?: "BOOKING_GOODS" | "CUSTOMER_SALES" | "CUSTOMER_PROFIT" | "CUSTOMER_DEBT" | "CUSTOMER_GOODS" | "SUPPLIER_PURCHASES" | "SUPPLIER_DEBT" | "SUPPLIER_GOODS" | "EMPLOYEE_SALES" | "EMPLOYEE_PROFIT" | "EMPLOYEE_GOODS" | "SALES_DISCOUNTS" | "SALES_EMPLOYEES" | "GOODS_PROFIT" | "GOODS_STOCK_VALUE" | "GOODS_STOCK_MOVEMENT" | "GOODS_STOCK_DETAIL";
                 };
                 header?: never;
                 path?: never;
@@ -14331,7 +14331,7 @@ export interface components {
         };
         ReportSampleInput: {
             /** @enum {string} */
-            report: "ENGINE_SAMPLE" | "DAILY_SALES" | "DAILY_GOODS" | "DAILY_CASH" | "SALES_TIME" | "SALES_GROSS_PROFIT" | "SALES_RETURNS" | "GOODS_SALES" | "BOOKING_GOODS" | "CUSTOMER_SALES" | "CUSTOMER_PROFIT" | "CUSTOMER_DEBT" | "CUSTOMER_GOODS" | "SUPPLIER_PURCHASES" | "SUPPLIER_DEBT" | "SUPPLIER_GOODS" | "EMPLOYEE_SALES" | "EMPLOYEE_PROFIT" | "EMPLOYEE_GOODS";
+            report: "ENGINE_SAMPLE" | "DAILY_SALES" | "DAILY_GOODS" | "DAILY_CASH" | "SALES_TIME" | "SALES_GROSS_PROFIT" | "SALES_RETURNS" | "GOODS_SALES" | "BOOKING_GOODS" | "CUSTOMER_SALES" | "CUSTOMER_PROFIT" | "CUSTOMER_DEBT" | "CUSTOMER_GOODS" | "SUPPLIER_PURCHASES" | "SUPPLIER_DEBT" | "SUPPLIER_GOODS" | "EMPLOYEE_SALES" | "EMPLOYEE_PROFIT" | "EMPLOYEE_GOODS" | "SALES_DISCOUNTS" | "SALES_EMPLOYEES" | "GOODS_PROFIT" | "GOODS_STOCK_VALUE" | "GOODS_STOCK_MOVEMENT" | "GOODS_STOCK_DETAIL";
             /** Format: date */
             from: string;
             /** Format: date */
@@ -14418,7 +14418,7 @@ export interface components {
                 values?: (string | null)[];
                 source?: {
                     /** @enum {string} */
-                    kind: "invoice" | "shipment" | "sales-return" | "booking" | "product" | "cash-voucher" | "customer" | "supplier" | "employee";
+                    kind: "invoice" | "shipment" | "sales-return" | "booking" | "product" | "cash-voucher" | "customer" | "supplier" | "employee" | "purchase-receipt" | "purchase-return" | "stocktake";
                     /** Format: uuid */
                     id: string;
                 };

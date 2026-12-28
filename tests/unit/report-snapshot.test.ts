@@ -81,3 +81,21 @@ it('evicts the oldest unpinned snapshot for the fifth owner, preserves exports a
   expect(()=>store.read(owners[0]!,items[0]!.id,+at)).toThrow(/Hãy làm mới/);
   expect(()=>store.read(owners[4]!,fifth.id,+at+600_000)).toThrow(/không còn/);
 });
+
+it('175.3 retains exact signed six-decimal inventory valuation, search and snapshot order',()=>{
+  const rows=[{id:'z',code:'INV-A',label:'Kho A',at:'2026-12-21T08:00:00Z',amountVnd:'-0.000001'},{id:'a',code:'INV-B',label:'Kho B',at:'2026-12-21T08:00:00Z',amountVnd:'1000.123456'}];
+  const s=new ReportSnapshots().create(actor,{report:'GOODS_STOCK_VALUE',from:'2026-12-21',to:'2026-12-21'},rows,at,{money:true,columns:[],notes:[]});
+  const page=reportPage(s,{page:1});expect(page.totalVnd).toBe('1000.123455');expect(page.rows.map(x=>x.id)).toEqual(['z','a']);expect(page.series).toEqual([]);
+  expect(reportPage(s,{page:1,find:'-0,000001 ₫'}).matched).toBe(1);
+  expect(reportPage(s,{page:1,find:'1.000,123456 ₫'}).matched).toBe(1);
+  expect(new ReportSnapshots().create(actor,{report:'GOODS_STOCK_VALUE',from:'2026-12-21',to:'2026-12-21'},[],at,{money:true,columns:[],notes:[]}).totalVnd).toBe('0.000000');
+});
+it('175.4 inventory quantities have no currency, retain Admin-only stats and stable ledger order',()=>{
+ const rows=[{id:'z',code:'NK',label:'Hộp',at:'2026-12-21T08:00:00Z',amountVnd:null,values:['3']},{id:'a',code:'HD',label:'Hộp',at:'2026-12-21T08:00:00Z',amountVnd:null,values:['1']}];
+ const input={report:'GOODS_STOCK_DETAIL' as const,from:'2026-12-21',to:'2026-12-21'};
+ const projection={money:false,notes:[],columns:[{label:'SL',money:false,numeric:true}],stats:[{label:'SL · Hộp',value:'2'}]};
+ const s=new ReportSnapshots().create(actor,input,rows,at,projection);
+ expect(reportPage(s,{page:1})).toMatchObject({totalVnd:null,series:[],top10:[],projection:{money:false,stats:projection.stats},rows:[{id:'z'},{id:'a'}]});
+ for(const report of ['SALES_DISCOUNTS','SALES_EMPLOYEES','GOODS_PROFIT','GOODS_STOCK_VALUE','GOODS_STOCK_MOVEMENT','GOODS_STOCK_DETAIL'] as const)
+  expect(()=>new ReportSnapshots().create({id:'s',role:'STAFF',permissions:['report.daily.view','report.daily.money']},{...input,report},rows,at,projection)).toThrow();
+});

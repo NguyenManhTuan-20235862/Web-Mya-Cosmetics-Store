@@ -1,3 +1,4 @@
+import {uiPreviewUrl} from './ui-preview-url.js';
 import { expect, test } from '@playwright/test';
 
 test('opens Mua hàng, filters, pages and expands mock receipts', async ({ page }) => {
@@ -7,7 +8,7 @@ test('opens Mua hàng, filters, pages and expands mock receipts', async ({ page 
     return route.abort();
   });
   await page.setViewportSize({ width: 1440, height: 650 });
-  await page.goto('http://127.0.0.1:5176/products');
+  await page.goto(uiPreviewUrl + '/products');
   await page.getByRole('link', { name: 'Mua hàng', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Nhập hàng', exact: true })).toBeVisible();
   await expect(page.getByText('Dữ liệu mẫu', { exact: true })).toBeVisible();
@@ -86,7 +87,7 @@ test('opens Mua hàng, filters, pages and expands mock receipts', async ({ page 
 test('shares toolbar and filter space and supports advanced search, selection and stars locally', async ({ page }) => {
   await page.route('**/api/**', route => route.abort());
   await page.setViewportSize({ width: 1440, height: 780 });
-  await page.goto('http://127.0.0.1:5176/products');
+  await page.goto(uiPreviewUrl + '/products');
   const productFilters = page.getByRole('complementary', { name: 'Bộ lọc', exact: true });
   await expect(productFilters).toBeVisible();
   const productBounds = await productFilters.boundingBox();
@@ -140,7 +141,7 @@ test('opens a standalone sample receipt form and updates line totals locally', a
     return route.abort();
   });
   await page.setViewportSize({ width: 390, height: 820 });
-  await page.goto('http://127.0.0.1:5176/warehouse/receipts');
+  await page.goto(uiPreviewUrl + '/warehouse/receipts');
   await page.getByRole('link', { name: 'Tạo phiếu nhập' }).click();
   await expect(page.getByRole('heading', { name: 'Lập phiếu nhập', exact: true })).toBeVisible();
   await page.getByLabel('Nhà cung cấp', { exact: true }).selectOption('Lotus Distribution');
@@ -163,7 +164,7 @@ test('opens a standalone sample receipt form and updates line totals locally', a
 test('fills the desktop with a receipt workspace and an independently collapsible summary', async ({ page }) => {
   await page.route('**/api/**', route => route.abort());
   await page.setViewportSize({ width: 1440, height: 720 });
-  await page.goto('http://127.0.0.1:5176/warehouse/receipts/new');
+  await page.goto(uiPreviewUrl + '/warehouse/receipts/new');
   const lines = page.getByRole('region', { name: 'Dòng nhập có thể cuộn' });
   const summary = page.getByRole('region', { name: 'Thông tin phiếu' });
   await expect(lines.getByRole('columnheader', { name: 'ĐVT' })).toBeVisible();
