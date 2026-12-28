@@ -139,22 +139,22 @@ test('172.3/174 AC-RSALES-030: ordinary return keeps 759000 liability separate f
     return r.fulfill({status:200,json:{id:id(10),code:'TH000010',debtOffsetVnd:'0',refundDueVnd:'759000'}});
   });
   await page.goto('/orders/sales-returns');
-  await page.getByText('Kiểm tra hóa đơn gốc',{exact:true}).click();
+  await page.getByRole('button',{name:'Lập phiếu trả'}).click();
   await page.getByLabel('Mã hóa đơn gốc',{exact:true}).fill('HD000008');
   await page.getByRole('button',{name:'Tìm hóa đơn gốc'}).click();
   await page.getByLabel('Hóa đơn nguồn').selectOption(id(8));
-  const field=page.getByRole('group',{name:'Nhận lại hàng còn bán được'});
-  await field.getByLabel('Số lượng trả '+sku+' Hộp').fill('1');
-  await expect(field).toContainText('Giá trị hàng trả: 759.000');
+  const goods=page.getByRole('region',{name:'Hàng trả',exact:true}),field=page.getByRole('form',{name:'Thông tin phiếu trả'});
+  await goods.getByLabel('Số lượng trả '+sku+' Hộp').fill('1');
+  await expect(field.getByText('Giá trị hàng trả',{exact:true}).locator('..')).toContainText('759.000');
   await expect(field).toContainText('Ghi nhận hàng chưa phải là hoàn tiền.');
   // DEC-174-001 enables a separate F7 editor, not an inferred ordinary-return exchange.
-  await expect(page.getByText('Đổi hàng (F7)',{exact:true})).toBeVisible();
+  await expect(page.getByRole('button',{name:'Đổi hàng (F7)'})).toBeVisible();
   await expect(field.getByRole('button',{name:/Hàng đổi|Đổi hàng|F7/u})).toHaveCount(0);
   await expect(field.getByLabel(/Hàng đổi|Đổi hàng|F7/u)).toHaveCount(0);
   await expect(page.getByLabel('Mã hóa đơn đổi')).not.toBeVisible();
   await field.getByLabel('Lý do nhận trả').fill('Hàng mẫu');
   await field.getByLabel('Đã nhận hàng và xác nhận hàng còn bán được').check();
   await page.getByRole('button',{name:'Ghi nhận hàng trả'}).click();
-  await expect(page.getByRole('status').filter({hasText:'Nghĩa vụ hoàn: 759.000'})).toBeVisible();
+  await expect(page.getByRole('status').filter({hasText:'Còn phải hoàn: 759.000'})).toBeVisible();
   expect(posted).toEqual({requestId:expect.any(String),invoiceId:id(8),lines:[{invoiceLineId:id(9),quantity:1}],reason:'Hàng mẫu',confirmedSellable:true,expectedValueVnd:'759000'});
 });

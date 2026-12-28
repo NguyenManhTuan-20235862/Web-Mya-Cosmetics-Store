@@ -1,7 +1,9 @@
 import {ExchangeReturnEditor,QuickReturnEditor,ExchangeRefundEditor} from './ExchangeReturnEditor.js';
+import '../receiving/receipt-entry.css';
+import './return-entry.css';
 import {SellerSelect} from './SellerSelect.js';
 import {PrintSnapshotLinks} from '../common-files/PrintSnapshotLinks.js';
-import {useId,useRef,useState} from 'react';
+import {useEffect,useId,useRef,useState} from 'react';
 import {Link,useNavigate,useSearchParams} from 'react-router';
 import {useMutation,useQuery} from '@tanstack/react-query';
 import {api,type components} from '@mya/api-client';
@@ -29,6 +31,8 @@ function initial() {
   return {sellerId:'',code:'',invoiceCode:'',product:'',customer:'',from:today.slice(0,7)+'-01',to:end,note:'',sourceKind:'' as SourceKind|'',starred:false,pendingRefund:false,creatorIds:[] as string[]};
 }
 const sizes=[10,20,50,100] as const;
+const tasks={return:'Lập phiếu trả',exchange:'Đổi hàng',quick:'Trả nhanh'} as const;
+type Task=keyof typeof tasks;
 type Return=components['schemas']['SalesReturnHead'];
 const fallback=['code','invoiceCode','completedAt','customerName','sellerName','returnValueVnd','paidRefundVnd'];
 const defs:WorkColumnMap<Return>={
@@ -37,13 +41,13 @@ const defs:WorkColumnMap<Return>={
   completedAt:{label:'Ngày trả',kind:'code',cell:x=>stamp.format(new Date(x.completedAt))},
   customerCode:{label:'Mã khách',kind:'code',cell:x=>x.customerCode??'—'},
   customerName:{label:'Khách hàng',kind:'text',cell:x=>x.customerName??'Không có hồ sơ'},
-  sellerName:{label:'Người bán',cell:x=>x.sellerName??'Chưa ghi nhận'},
-  createdByName:{label:'Người tạo',cell:x=>x.createdByName},
+  sellerName:{label:'Người bán',kind:'text',cell:x=>x.sellerName??'Chưa ghi nhận'},
+  createdByName:{label:'Người tạo',kind:'text',cell:x=>x.createdByName},
   sourceKind:{label:'Nguồn bán',cell:x=>x.returnKind==='QUICK_RETURN'?'Trả nhanh':sourceKinds[x.sourceKind]},
   returnValueVnd:{label:'Giá trị trả',kind:'numeric',cell:x=>money(x.returnValueVnd)},
   paidRefundVnd:{label:'Đã hoàn',kind:'numeric',cell:x=>money(x.paidRefundVnd)},
   note:{label:'Ghi chú',kind:'text',cell:x=>x.note||'—'},
-  status:{label:'Trạng thái',cell:x=><span className="work-badge" data-tone={documentTones[x.status]}>{x.pendingRefund?"Chờ Admin hoàn tiền":documentStatuses[x.status]}</span>},
+  status:{label:'Trạng thái',cell:x=><span className="work-badge" data-tone={x.pendingRefund?'warning':documentTones[x.status]}>{x.pendingRefund?"Chờ Admin hoàn tiền":documentStatuses[x.status]}</span>},
 };
 export function SalesReturns({admin=true,canCreate=true,canPrint=true}:{admin?:boolean;canCreate?:boolean;canPrint?:boolean}) {
   const [params]=useSearchParams();
@@ -79,13 +83,17 @@ export function SalesReturns({admin=true,canCreate=true,canPrint=true}:{admin?:b
   const [copied,setCopied]=useState<ReturnCopy>();
   const [exchangeSeed,setExchangeSeed]=useState<ExchangeSeed|null>(null);
   const [returnEditorVersion,bumpReturnEditor]=useState(0);
-  const source=useRef<HTMLDivElement>(null);
+  // Ba form giữ nguyên nội dung khi quay về danh sách; đóng form thì trả focus về nút đã mở.
+  const [task,setTask]=useState<Task|null>(null);
+  const lastTask=useRef<Task|null>(null),startExchange=useRef<()=>void>(null);
+  const buttons=useId();
+  useEffect(()=>{if(task)lastTask.current=task;else if(lastTask.current)document.getElementById(buttons+lastTask.current)?.focus();},[task,buttons]);
   const copy=useMutation({mutationFn:async(doc:NonNullable<typeof detail.data>)=>{
     const draft=await fetchCopyDraft(doc.sourceKind==='POS'?'POS_RETURN':'DELIVERY_RETURN',doc.id);
     if(draft.kind!=='RETURN')throw new Error('Không sao chép được phiếu trả.');
     return draft;
   },onSuccess:(draft,doc)=>{
-    if(doc.sourceKind==='POS'){setCopied({invoiceCode:doc.invoiceCode,draft});source.current?.scrollIntoView({block:'start'});}
+    if(doc.sourceKind==='POS'){setCopied({invoiceCode:doc.invoiceCode,draft});setTask('return');}
     else void navigate('/orders/shipments?id='+doc.shipmentId,{state:{returnDraft:draft}});
   }});
   const panel=useId();
@@ -98,12 +106,12 @@ export function SalesReturns({admin=true,canCreate=true,canPrint=true}:{admin?:b
     {detail.isPending&&<p role="status">Đang tải chi tiết…</p>}
     {detail.error&&<WorkRetry onRetry={()=>void detail.refetch()}>{detail.error.message}</WorkRetry>}
     {detail.data&&!detail.error&&<>
-      <div className="work-detail-head"><h2>Phiếu trả {detail.data.code}</h2><span className="work-badge" data-tone="success">{detail.data.pendingRefund?'Chờ Admin hoàn tiền':'Đã nhận hàng'}</span></div>
+      <div className="work-detail-head"><h2>Phiếu trả {detail.data.code}</h2><span className="work-badge" data-tone={detail.data.pendingRefund?'warning':'success'}>{detail.data.pendingRefund?'Chờ Admin hoàn tiền':'Đã nhận hàng'}</span></div>
       <div className="work-tabs">
         <button type="button" aria-pressed={tab==='info'} onClick={()=>setTab('info')}>Thông tin</button>
-        {admin&&<button type="button" aria-pressed={tab==='money'} onClick={()=>setTab('money')}>Lịch sử thanh toán</button>}
+        {admin&&<button type="button" aria-pressed={tab==='money'} onClick={()=>setTab('money')}>Hoàn tiền</button>}
       </div>
-      {tab==='money'&&(detail.data.exchangeId?detail.data.pendingRefund&&<ExchangeRefundEditor key={detail.data.exchangeId} id={detail.data.exchangeId}/>:detail.data.sourceKind==='POS'?detail.data.hasPosting&&<SalesRefund key={id} id={detail.data.id} />
+      {tab==='money'&&(detail.data.exchangeId?detail.data.pendingRefund&&<ExchangeRefundEditor key={detail.data.exchangeId} id={detail.data.exchangeId} amountVnd={detail.data.refundRemainingVnd}/>:detail.data.sourceKind==='POS'?detail.data.hasPosting&&<SalesRefund key={id} id={detail.data.id} />
         :<p>Hoàn tiền đơn giao hàng làm ở {detail.data.shipmentId?<Link className="text-link" to={'/orders/shipments?id='+detail.data.shipmentId}>vận đơn của phiếu này</Link>:'màn Vận đơn'}.</p>)}
       {tab==='info'?<>
         <dl className="work-facts">
@@ -122,11 +130,21 @@ export function SalesReturns({admin=true,canCreate=true,canPrint=true}:{admin?:b
         <thead><tr><th scope="col">Phiếu chi</th><th scope="col">Thời gian</th><th scope="col">Hình thức</th><th scope="col" className="numeric">Số tiền</th></tr></thead>
         <tbody>{detail.data.payments.map(p=><tr key={p.id}><td className="work-code">{p.code}</td><td className="work-code">{stamp.format(new Date(p.postedAt))}</td>
           <td>{p.method==='CASH'?'Tiền mặt':'Chuyển khoản'}</td><td className="numeric">{formatVnd(p.amountVnd)}</td></tr>)}</tbody></table></div>:
-        <p className="work-hint">Không có phiếu chi đối chiếu.</p>}
+        <p className="work-hint">Chưa có phiếu chi hoàn tiền.</p>}
     </>}
   </section>;
-  return <div className="work-page">
-    <header className="work-bar"><h1>Trả hàng bán</h1>
+  const editors=canCreate&&<>
+    <SalesReturnSource key={(copied?.draft.sourceId??'new')+returnEditorVersion} copied={copied} active={task==='return'} onExchangeDraft={setExchangeSeed}/>
+    <ExchangeReturnEditor admin={admin} canPrint={canPrint} seed={task==='return'?exchangeSeed:null} active={task==='exchange'} begin={startExchange} onOpen={()=>setTask('exchange')}
+      onCompleted={()=>{setCopied(undefined);setExchangeSeed(null);bumpReturnEditor(v=>v+1);}}/>
+    {admin&&<QuickReturnEditor canPrint={canPrint} active={task==='quick'}/>}
+  </>;
+  return <div className={task?'work-page receipt-entry return-entry':'work-page'}>
+    {task?<header className="work-bar">
+      <button type="button" className="button secondary list-toolbar-icon-button" aria-label="Quay lại" title="Quay lại danh sách trả hàng" onClick={()=>setTask(null)}><ListToolbarIcon name="back"/></button>
+      <h1>{tasks[task]}</h1>
+      {task==='return'&&<div className="work-bar-actions"><button type="button" className="button secondary" onClick={()=>startExchange.current?.()}>Đổi hàng (F7)</button></div>}
+    </header>:<header className="work-bar"><h1>Trả hàng bán</h1>
       <WorkFilterButton open={open} count={used} controls={panel} onToggle={()=>setOpen(!open)}/>
       <WorkSearch label="Mã phiếu trả" placeholder="Tìm theo mã phiếu trả" value={draft.code} onChange={code=>setDraft({...draft,code})} onSearch={apply}/>
       <div className="work-bar-actions">
@@ -135,11 +153,14 @@ export function SalesReturns({admin=true,canCreate=true,canPrint=true}:{admin?:b
           request={format=>api.POST('/api/v1/sales-returns/export',{parseAs:'blob',body:table.ids.size
             ?{format,scope:'selected',ids:[...table.ids],filters:query}:{format,scope:'filtered',filters:query}})}/>}
         <WorkListColumns list={table} defs={defs} title="Cấu hình cột trả hàng bán"/>
-        <Link className="button secondary" to="/orders/invoices">Danh sách hóa đơn</Link></div>
-    </header>
-    {canCreate&&<div className="work-external" ref={source}><SalesReturnSource key={(copied?.draft.sourceId??'new')+returnEditorVersion} copied={copied} onExchangeDraft={setExchangeSeed}/><ExchangeReturnEditor admin={admin} canPrint={canPrint} seed={exchangeSeed} onCompleted={()=>{setCopied(undefined);setExchangeSeed(null);bumpReturnEditor(v=>v+1);}}/>{admin&&<QuickReturnEditor canPrint={canPrint}/>}</div>}
-    {id&&!list.isPending&&!items.some(x=>x.id===id)&&<div className="work-external">{view}</div>}
-    <div className="work-body">
+        <Link className="button secondary work-wide-only" to="/orders/invoices">Hóa đơn</Link>
+        {canCreate&&<>{admin&&<button type="button" className="button secondary" id={buttons+'quick'} onClick={()=>setTask('quick')}>Trả nhanh</button>}
+          <button type="button" className="button secondary" id={buttons+'exchange'} onClick={()=>startExchange.current?.()}>Đổi hàng (F7)</button>
+          <button type="button" className="button" id={buttons+'return'} onClick={()=>setTask('return')}><ListToolbarIcon name="plus"/> Lập phiếu trả</button></>}</div>
+    </header>}
+    {editors}
+    {!task&&id&&!list.isPending&&!items.some(x=>x.id===id)&&<div className="work-external">{view}</div>}
+    {!task&&<div className="work-body">
       <aside className="work-filter" id={panel} hidden={!open} aria-label="Bộ lọc phiếu trả">
         <form className="work-form" onSubmit={e=>{e.preventDefault();apply();}}>
           {fields.map(([key,label])=><label className="field" key={key}>{label}<input type={key==='from'||key==='to'?'date':'text'}
@@ -168,6 +189,6 @@ export function SalesReturns({admin=true,canCreate=true,canPrint=true}:{admin?:b
             pageCount={Math.max(1,Math.ceil(list.data.total/pageSize))} onPage={go} onPageSize={size=>{setPageSize(size as typeof pageSize);go(1);}}/>
         </>}
       </section>
-    </div>
+    </div>}
   </div>;
 }
