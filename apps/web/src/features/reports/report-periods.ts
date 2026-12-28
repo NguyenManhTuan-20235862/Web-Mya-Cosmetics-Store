@@ -7,6 +7,13 @@ export const reportSections: readonly { id: string; label: string; title: string
   { id: 'sales', label: 'Bán hàng', title: 'Báo cáo bán hàng', reports: [
     { report: 'SALES_TIME', label: 'Thời gian' }, { report: 'SALES_GROSS_PROFIT', label: 'Lợi nhuận gộp' }, { report: 'SALES_RETURNS', label: 'Trả hàng' }] },
   { id: 'goods', label: 'Hàng hóa', title: 'Báo cáo hàng hóa', reports: [{ report: 'GOODS_SALES', label: 'Bán hàng theo hàng hóa' }] },
+  { id: 'booking', label: 'Đặt hàng', title: 'Báo cáo đặt hàng', reports: [{ report: 'BOOKING_GOODS', label: 'Hàng hóa' }] },
+  { id: 'customer', label: 'Khách hàng', title: 'Báo cáo khách hàng', reports: [
+    { report: 'CUSTOMER_SALES', label: 'Bán hàng' }, { report: 'CUSTOMER_PROFIT', label: 'Lợi nhuận' }, { report: 'CUSTOMER_DEBT', label: 'Công nợ' }, { report: 'CUSTOMER_GOODS', label: 'Hàng bán theo khách' }] },
+  { id: 'supplier', label: 'Nhà cung cấp', title: 'Báo cáo nhà cung cấp', reports: [
+    { report: 'SUPPLIER_PURCHASES', label: 'Nhập hàng' }, { report: 'SUPPLIER_DEBT', label: 'Công nợ' }, { report: 'SUPPLIER_GOODS', label: 'Hàng nhập theo NCC' }] },
+  { id: 'employee', label: 'Nhân viên', title: 'Báo cáo nhân viên', reports: [
+    { report: 'EMPLOYEE_SALES', label: 'Bán hàng' }, { report: 'EMPLOYEE_PROFIT', label: 'Lợi nhuận' }, { report: 'EMPLOYEE_GOODS', label: 'Hàng bán theo người bán' }] },
 ];
 
 export const reportPeriods = {

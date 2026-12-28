@@ -1,7 +1,7 @@
 
 import {randomUUID} from 'node:crypto';
 import {Problem} from '../../platform/problem.js';
-import {reportMaxBytes,reportMaxRows,reportPageSize,reportTtlMs,reportWindow,reportScope,type ReportActor,type ReportInput} from './contract.js';
+import {reportMaxBytes,reportMaxRows,reportPageSize,reportTtlMs,reportWindow,reportScope,isStage173Report,type ReportActor,type ReportInput} from './contract.js';
 
 const day=86_400_000;
 const calendarDay=(at:number)=>new Date(at+7*3_600_000).toISOString().slice(0,10);
@@ -9,10 +9,10 @@ const fold=(value:string)=>value.toLowerCase().normalize('NFD').replace(/\p{M}/g
 const localTime=new Intl.DateTimeFormat('vi-VN',{timeZone:'Asia/Ho_Chi_Minh',dateStyle:'short',timeStyle:'short'});
 const integer=new Intl.NumberFormat('vi-VN');
 const moneyText=(value:string|null)=>value===null?['N/A']:[value,integer.format(BigInt(value))+' ₫'];
-export type ReportSource={kind:'invoice'|'shipment'|'sales-return'|'booking'|'product'|'cash-voucher';id:string};
-export type ReportRow={id:string;code:string;label:string;at:string;amountVnd:string|null;values?:readonly (string|null)[];source?:ReportSource;unit?:string};
+export type ReportSource={kind:'invoice'|'shipment'|'sales-return'|'booking'|'product'|'cash-voucher'|'customer'|'supplier'|'employee';id:string};
+export type ReportRow={id:string;code:string;label:string;at:string;amountVnd:string|null;values?:readonly (string|null)[];source?:ReportSource;unit?:string;topLabel?:string;topAmount?:string|null};
 export type ReportProjection={rows:readonly ReportRow[];columns:readonly {label:string;money:boolean;numeric?:boolean}[];
-  notes:readonly string[];money:boolean;amountLabel?:string;quantityTop?:readonly {label:string;unit:string;quantity:string}[];stats?:readonly {label:string;value:string}[]};
+  notes:readonly string[];money:boolean;amountLabel?:string;quantityTop?:readonly {label:string;unit:string;quantity:string;unitKey?:string}[];topLabel?:string;stats?:readonly {label:string;value:string}[]};
 
 export function sampleSource(now:Date):ReportRow[] {
   // Explicit sandbox fixture: never query or simulate the actual Store ledger.
@@ -68,15 +68,19 @@ export class ReportSnapshots {
     const hideMoney=projection?.money===false||!money;
     const visibleIndices=projection?.columns.flatMap((c,i)=>hideMoney&&c.money?[]:[i])??[];
     // Aggregated goods rows are already ranked by net revenue; their date is only the latest sale.
-    const aggregated=filters.report==='GOODS_SALES';
+    const aggregated=filters.report==='GOODS_SALES'||isStage173Report(filters.report);
     const rows=matches.map(({id,code,label,at,amountVnd,values,source})=>({id,code,label,at,amountVnd:hideMoney?null:amountVnd,...(values?{values:visibleIndices.map(i=>values[i]??null)}:{}),...(source?{source:{...source}}:{})}));
     if(!aggregated)rows.sort((a,b)=>a.at.localeCompare(b.at)||a.id.localeCompare(b.id));
     if(projection)projection={...structuredClone(projection),money:!hideMoney,columns:visibleIndices.map(i=>structuredClone(projection!.columns[i]!)),
       ...(hideMoney?{stats:[],quantityTop:[]}: {})};
     const units=new Map(matches.map(r=>[r.id,r.unit]));
-    const top10=hideMoney?[]:rows.filter((r):r is typeof r & {amountVnd:string}=>r.amountVnd!==null).sort((a,b)=>BigInt(a.amountVnd)>BigInt(b.amountVnd)?-1:BigInt(a.amountVnd)<BigInt(b.amountVnd)?1:a.id.localeCompare(b.id)).slice(0,10).map(r=>{
+    const decimals=(n:string)=>{const neg=n.startsWith('-'),[whole,fraction='']=n.replace(/^-/u,'').split('.');return BigInt(whole!+fraction.padEnd(6,'0'))*(neg?-1n:1n);};
+    const rank=(r:ReportRow)=>r.topAmount===undefined?r.amountVnd:r.topAmount;
+    const top10=hideMoney?[]:matches.map(r=>({r,amount:rank(r)})).filter((x):x is typeof x & {amount:string}=>x.amount!==null)
+      .sort((a,b)=>decimals(a.amount)>decimals(b.amount)?-1:decimals(a.amount)<decimals(b.amount)?1:
+        (isStage173Report(filters.report)?a.r.code.localeCompare(b.r.code,'vi'):0)||a.r.id.localeCompare(b.r.id)).slice(0,10).map(({r,amount})=>{
       const unit=units.get(r.id);
-      return {id:r.id,label:[r.code,r.label].filter(Boolean).join(' · '),amountVnd:r.amountVnd,...(unit?{unit}:{})};
+      return {id:r.id,label:r.topLabel??[r.code,r.label].filter(Boolean).join(' · '),amountVnd:amount,...(unit?{unit}:{})};
     });
     if(Buffer.byteLength(JSON.stringify({rows,projection}))>reportMaxBytes)throw new Problem(422,'REPORT_TOO_LARGE','Dữ liệu quá lớn. Thu hẹp bộ lọc.');
     if(new Set(rows.map(r=>r.id)).size!==rows.length)throw new Problem(500,'REPORT_SOURCE_INVALID','Nguồn báo cáo có dòng không nhất quán.');

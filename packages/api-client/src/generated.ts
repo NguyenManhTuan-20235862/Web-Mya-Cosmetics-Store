@@ -1176,7 +1176,10 @@ export interface paths {
         /** Scoped report filter options */
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    /** @description Danh mục lọc bốn báo cáo mới (chỉ Admin). */
+                    report?: "BOOKING_GOODS" | "CUSTOMER_SALES" | "CUSTOMER_PROFIT" | "CUSTOMER_DEBT" | "CUSTOMER_GOODS" | "SUPPLIER_PURCHASES" | "SUPPLIER_DEBT" | "SUPPLIER_GOODS" | "EMPLOYEE_SALES" | "EMPLOYEE_PROFIT" | "EMPLOYEE_GOODS";
+                };
                 header?: never;
                 path?: never;
                 cookie?: never;
@@ -1211,6 +1214,11 @@ export interface paths {
                                 label: string;
                             }[];
                             truncated: boolean;
+                            suppliers?: {
+                                /** Format: uuid */
+                                id: string;
+                                label: string;
+                            }[];
                         };
                     };
                 };
@@ -1242,7 +1250,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Lập snapshot Báo cáo cuối ngày, Bán hàng/Hàng hóa (Admin) (report.daily.view; Thu chi cần thêm report.daily.money và report.daily.cash) hoặc mẫu (Admin); chỉ môi trường thử, kiểm Origin */
+        /** Lập snapshot Báo cáo cuối ngày, Bán hàng/Hàng hóa/Đặt hàng/Khách hàng/Nhà cung cấp/Nhân viên (Admin) (report.daily.view; Thu chi cần thêm report.daily.money và report.daily.cash) hoặc mẫu (Admin); chỉ môi trường thử, kiểm Origin */
         post: {
             parameters: {
                 query?: never;
@@ -14204,7 +14212,7 @@ export interface components {
         };
         ReportSampleInput: {
             /** @enum {string} */
-            report: "ENGINE_SAMPLE" | "DAILY_SALES" | "DAILY_GOODS" | "DAILY_CASH" | "SALES_TIME" | "SALES_GROSS_PROFIT" | "SALES_RETURNS" | "GOODS_SALES";
+            report: "ENGINE_SAMPLE" | "DAILY_SALES" | "DAILY_GOODS" | "DAILY_CASH" | "SALES_TIME" | "SALES_GROSS_PROFIT" | "SALES_RETURNS" | "GOODS_SALES" | "BOOKING_GOODS" | "CUSTOMER_SALES" | "CUSTOMER_PROFIT" | "CUSTOMER_DEBT" | "CUSTOMER_GOODS" | "SUPPLIER_PURCHASES" | "SUPPLIER_DEBT" | "SUPPLIER_GOODS" | "EMPLOYEE_SALES" | "EMPLOYEE_PROFIT" | "EMPLOYEE_GOODS";
             /** Format: date */
             from: string;
             /** Format: date */
@@ -14228,6 +14236,17 @@ export interface components {
             paymentMethod?: "CASH" | "BANK";
             /** @enum {string} */
             groupBy?: "SKU" | "PRODUCT" | "GROUP";
+            supplierIds?: string[];
+            bookingStatuses?: ("DRAFT" | "OPEN" | "COMPLETED")[];
+            /** Format: date */
+            expectedFrom?: string;
+            /** Format: date */
+            expectedTo?: string;
+            /**
+             * @description Chỉ khách lẻ (ID trống); không kết hợp customerId hoặc dùng công nợ.
+             * @enum {boolean}
+             */
+            customerWalkIn?: true;
         };
         ReportSamplePage: {
             /** Format: uuid */
@@ -14263,7 +14282,11 @@ export interface components {
                     label: string;
                     unit: string;
                     quantity: string;
+                    /** @description Khóa đơn vị tương thích để xếp số lượng độc lập. */
+                    unitKey?: string;
                 }[];
+                /** @description Chỉ định đại lượng biểu đồ Top 10 khi khác tổng doanh thu. */
+                topLabel?: string;
             };
             rows: {
                 /** Format: uuid */
@@ -14276,7 +14299,7 @@ export interface components {
                 values?: (string | null)[];
                 source?: {
                     /** @enum {string} */
-                    kind: "invoice" | "shipment" | "sales-return" | "booking" | "product" | "cash-voucher";
+                    kind: "invoice" | "shipment" | "sales-return" | "booking" | "product" | "cash-voucher" | "customer" | "supplier" | "employee";
                     /** Format: uuid */
                     id: string;
                 };

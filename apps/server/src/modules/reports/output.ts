@@ -10,16 +10,17 @@ const e=escapeReceiptText;
 const money=(value:string|null)=>value===null?'N/A':printMoney(value)+' ₫';
 const timestamp=(value:string)=>new Date(Date.parse(value)+7*3_600_000).toISOString().slice(0,16).replaceAll('-','').replace('T','-').replace(':','');
 
-const reportLabels:Record<ReportSnapshot['filters']['report'],string>={ENGINE_SAMPLE:'Báo cáo thử',DAILY_SALES:'Cuối ngày · Bán hàng',DAILY_GOODS:'Cuối ngày · Hàng hóa',DAILY_CASH:'Cuối ngày · Thu chi',SALES_TIME:'Bán hàng – Thời gian',SALES_GROSS_PROFIT:'Bán hàng – Lợi nhuận gộp',SALES_RETURNS:'Bán hàng – Trả hàng',GOODS_SALES:'Hàng hóa – Bán hàng'};
+const reportLabels:Record<ReportSnapshot['filters']['report'],string>={ENGINE_SAMPLE:'Báo cáo thử',DAILY_SALES:'Cuối ngày · Bán hàng',DAILY_GOODS:'Cuối ngày · Hàng hóa',DAILY_CASH:'Cuối ngày · Thu chi',SALES_TIME:'Bán hàng – Thời gian',SALES_GROSS_PROFIT:'Bán hàng – Lợi nhuận gộp',SALES_RETURNS:'Bán hàng – Trả hàng',BOOKING_GOODS:'Đặt hàng · Hàng hóa',CUSTOMER_SALES:'Khách hàng · Bán hàng',CUSTOMER_PROFIT:'Khách hàng · Lợi nhuận',CUSTOMER_DEBT:'Khách hàng · Công nợ',CUSTOMER_GOODS:'Khách hàng · Hàng bán theo khách',SUPPLIER_PURCHASES:'Nhà cung cấp · Nhập hàng',SUPPLIER_DEBT:'Nhà cung cấp · Công nợ',SUPPLIER_GOODS:'Nhà cung cấp · Hàng nhập theo NCC',EMPLOYEE_SALES:'Nhân viên · Bán hàng',EMPLOYEE_PROFIT:'Nhân viên · Lợi nhuận',EMPLOYEE_GOODS:'Nhân viên · Hàng bán theo người bán',GOODS_SALES:'Hàng hóa – Bán hàng'};
 const amountColumn=(s:ReportSnapshot)=>s.projection?.amountLabel??(s.filters.report==='ENGINE_SAMPLE'?'Giá trị mẫu (VND)':s.filters.report==='DAILY_CASH'?'Thu chi ngoài quỹ (VND)':'Doanh thu (VND)');
 const saleMethods={POS:'Tại quầy',DELIVERY:'Giao hàng'},paymentMethods={CASH:'Tiền mặt',BANK:'Ngân hàng'};
 const groupings={SKU:'SKU / đơn vị bán',PRODUCT:'Hàng hóa',GROUP:'Nhóm hàng'};
 function filterDetails({filters:f,filterNames}:ReportSnapshot){
   const names=(ids:(string|undefined)[])=>ids.filter(id=>id!==undefined).map(id=>filterNames?.[id]??'Không rõ tên ('+id.slice(0,8)+')').join(', ');
   return [
-    ['Khách hàng',names([f.customerId])],['Người bán',names(f.sellerIds??[f.sellerId])],['Người lập',names(f.creatorIds??[f.creatorId])],
+    ['Khách hàng',f.customerWalkIn?'Khách lẻ':names([f.customerId])],['Người bán',names(f.sellerIds??[f.sellerId])],['Người lập',names(f.creatorIds??[f.creatorId])],
     ['Phương thức bán',f.saleMethod&&saleMethods[f.saleMethod]],['Phương thức thanh toán',f.paymentMethod&&paymentMethods[f.paymentMethod]],
-    ['Nhóm hàng',names(f.categoryIds??[])],['Gộp theo',f.groupBy&&groupings[f.groupBy]],
+    ['Nhà cung cấp',names(f.supplierIds??[])],['Trạng thái đặt',f.bookingStatuses?.map(x=>({DRAFT:'Phiếu tạm',OPEN:'Đang mở',COMPLETED:'Đã lập hóa đơn'})[x]).join(', ')],
+    ['Dự kiến giao',f.expectedFrom&&f.expectedTo&&f.expectedFrom+' – '+f.expectedTo],['Nhóm hàng',names(f.categoryIds??[])],['Gộp theo',f.groupBy&&groupings[f.groupBy]],
   ].filter((x):x is [string,string]=>Boolean(x[1]));
 }
 const valueColumns=(s:ReportSnapshot)=>s.projection?.columns??[];
