@@ -228,7 +228,7 @@ test('AC-IMP-05/15 enables six real columns and preserves 4/370/84.750.000 total
     await expect(totals).toContainText('Số mặt hàng4');await expect(totals).toContainText('Tổng số lượng370');await full();
     const table=detail.getByRole('region',{name:'Dòng hàng trong phiếu'});
     await expect(table.locator('tbody tr')).toHaveCount(4);
-    await detail.getByRole('searchbox',{name:'Lọc dòng theo mã hoặc tên'}).fill('MH1680');
+    await detail.getByRole('searchbox',{name:'Tìm hàng trong phiếu'}).fill('MH1680');
     await expect(table.locator('tbody tr')).toHaveCount(1);
     await expect(totals).toContainText('Số mặt hàng4');await expect(totals).toContainText('Tổng số lượng370');await full();
   }

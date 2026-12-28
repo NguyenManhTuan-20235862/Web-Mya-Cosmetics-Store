@@ -46,7 +46,7 @@ test('filters the child category, recounts after a receipt, previews Excel and w
   await receive(5);
   const ledgerUrl = '/api/v1/products/' + product.id + '/stock-ledger';
   await page.getByRole('link',{name:'Kiểm kho',exact:true}).click();
-  await page.getByRole('link',{name:'Tạo phiếu kiểm kho',exact:true}).click();
+  await page.getByRole('link',{name:'Lập phiếu kiểm kho',exact:true}).click();
   const skuSearch = page.getByRole('searchbox',{name:'Tìm theo mã, tên hoặc mã vạch'});
   await skuSearch.fill(sku);
   await page.getByRole('button',{name:'Tìm SKU',exact:true}).click();

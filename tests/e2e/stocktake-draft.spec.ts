@@ -19,7 +19,7 @@ test('HH29 creates one SKU from a counted draft and reloads its blank count', as
   expect(seed.status()).toBe(201);
   await page.setViewportSize({ width: 420, height: 880 });
   await page.goto('/inventory/stocktakes');
-  await page.getByRole('link', { name: 'Tạo phiếu kiểm kho' }).click();
+  await page.getByRole('link', { name: 'Lập phiếu kiểm kho' }).click();
   await expect(page.getByRole('button', { name: 'Lưu tạm' })).toBeDisabled();
   await page.getByRole('searchbox', { name: 'Tìm theo mã, tên hoặc mã vạch' }).fill(tag);
   await page.getByRole('button', { name: 'Tìm SKU', exact: true }).click();

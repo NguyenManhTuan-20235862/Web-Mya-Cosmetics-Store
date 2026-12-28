@@ -60,7 +60,7 @@ export function DeliverySettings() {
       </section>
       <section aria-labelledby="delivery-returns"><h2 id="delivery-returns">Chuyển hoàn</h2>
         <p>Chuyển hoàn luôn yêu cầu xác nhận hàng thực nhận. Không kết nối hãng vận chuyển.</p>
-        <p><Link to="/orders/shipments">Vận đơn</Link></p></section>
+        <p className="settings-link"><Link to="/orders/shipments">Mở Vận đơn</Link></p></section>
     </article>
   </div>;
 }

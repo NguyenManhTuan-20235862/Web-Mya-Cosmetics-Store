@@ -85,7 +85,7 @@ function ReturnDetails({ id, sectionId, access, refresh }: { id: string; section
         {row.canComplete && access.canComplete && <CompleteReturn row={row} key={row.version} onDone={refresh} />}
         {row.canEdit && access.canCreate && <Link className="button secondary" to={editPurchaseReturnPath(row.id)}>Sửa phiếu tạm</Link>}
         {row.status !== 'CANCELLED' && access.canCreate && <Link className="button secondary"
-          to={newPurchaseReturnPath + '?' + idString('copy', row.id)}>Sao chép thành nháp</Link>}
+          to={newPurchaseReturnPath + '?' + idString('copy', row.id)}>Sao chép</Link>}
         {row.canEditNote && <ReturnNoteOrCancel row={row} mode="note" onDone={refresh} />}
         {row.status === 'RETURNED' && access.canPrint && (row.documentStatus === 'READY'
           ? <a className="button secondary" href={'/api/v1/purchase-returns/' + encodeURIComponent(row.id) + '/pdf'}

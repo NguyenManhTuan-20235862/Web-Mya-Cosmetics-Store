@@ -182,7 +182,7 @@ export function StocktakeDirectory({ accountId, canCreate, canExport, canManageG
         {canExport && <StocktakeExport filters={filters} selected={selected} />}
         <StocktakeColumnControl accountId={accountId} onColumns={setColumns} canViewValue={canExport} />
         {canManageGoods && <GoodsSettingsLink />}
-        {canCreate && <Link className="button" to={stocktakeHref(params,{new:'1'})}><ListToolbarIcon name="plus" /> Tạo phiếu kiểm kho</Link>}
+        {canCreate && <Link className="button" to={stocktakeHref(params,{new:'1'})}><ListToolbarIcon name="plus" /> Lập phiếu kiểm kho</Link>}
       </div>
     </header>
     {target && !visible.has(target) && (!query.isPending || query.isError) && <div className="work-external">{detail(target)}</div>}

@@ -9,6 +9,7 @@ test('HH21 stores zero in a separate price list only when the SKU saves', async 
   await page.context().addCookies([{name:'mya_session',value:session!,url:origin}]);
   await page.goto('/settings/goods/price-lists');
   const special='Ưu đãi '+tag;
+  await page.getByRole('button',{name:'Tạo bảng giá',exact:true}).click();
   await page.getByLabel('Tên bảng giá',{exact:true}).fill(special);
   await page.getByRole('checkbox',{name:'Áp dụng',exact:true}).check();
   await page.getByRole('button',{name:'Tạo bảng giá',exact:true}).click();

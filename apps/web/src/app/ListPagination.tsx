@@ -65,16 +65,17 @@ export function ListPagination({ page, pageCount, pageSize, total, label, itemLa
 
 /** Phân trang khi API chỉ báo còn trang sau, không có tổng số dòng. */
 export function ListStepper({ page, pageSize, pageSizes, hasNext, label, onPage, onPageSize }: {
-  page: number; pageSize: number; pageSizes: readonly number[]; hasNext: boolean; label: string;
-  onPage: (page: number) => void; onPageSize: (size: number) => void;
+  page: number; hasNext: boolean; label: string; onPage: (page: number) => void;
+  /** Bỏ trống cả ba khi API trả số dòng cố định mỗi trang. */
+  pageSize?: number; pageSizes?: readonly number[]; onPageSize?: (size: number) => void;
 }) {
   return <nav className="list-pagination" aria-label={label}>
-    <label className="list-page-size">
+    {pageSizes && onPageSize && <label className="list-page-size">
       Hiển thị
       <select aria-label="Hiển thị số dòng mỗi trang" value={pageSize} onChange={event => onPageSize(Number(event.target.value))}>
         {pageSizes.map(size => <option key={size} value={size}>{size} dòng</option>)}
       </select>
-    </label>
+    </label>}
     <div className="list-page-navigation">
       <PageArrow label="Trang trước" direction="back" disabled={page <= 1} onClick={() => onPage(page - 1)} />
       <span aria-live="polite">Trang {page}</span>

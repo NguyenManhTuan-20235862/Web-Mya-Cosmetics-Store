@@ -1,4 +1,6 @@
 import { MoneyInput } from '../../app/MoneyInput.js';
+import { ListStepper } from '../../app/ListPagination.js';
+import { ListToolbarIcon } from '../../app/ListToolbarIcon.js';
 import { formatVnd } from '../../shared/vnd-format.js';
 import { useEffect, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -55,7 +57,7 @@ export function PriceListItems({ list }: { list: SalePriceList }) {
         {membership !== 'candidate' && <button type="button" className="button secondary" disabled={result.isFetching}
           onClick={() => launch('formula', { kind: 'all', q, membership })}>Áp dụng công thức theo bộ lọc</button>}
       </div>}
-      <p className="work-hint">Giá bảng phụ không đổi giá chung hoặc giá website. Nhấn Enter hoặc rời ô để lưu, Esc để lấy lại giá cũ. Bỏ trống không xóa giá; nhập 0 để lưu giá 0.</p>
+      <p className="work-hint">Rời ô hoặc nhấn Enter để lưu, Esc để lấy lại giá cũ. Bỏ trống không xóa giá; nhập 0 để lưu giá 0.</p>
     </div>
     {!editable && <p className="work-notice" role="status">Bảng chưa có hiệu lực. Chỉ xem giá.</p>}
     {notice && <p className="work-notice" data-tone={notice.failed ? 'error' : 'success'} role={notice.failed ? 'alert' : 'status'}><span><span>{notice.message}</span>{notice.unit && ' Đơn vị ' + notice.unit + '.'}</span></p>}
@@ -81,11 +83,7 @@ export function PriceListItems({ list }: { list: SalePriceList }) {
             }} />)}</tbody>
         </table>}
       </div>
-      <div className="price-items-pages">
-        <button type="button" className="button secondary" disabled={page === 1 || result.isFetching} onClick={() => setPage(page - 1)}>Trang trước</button>
-        <span>Trang {page}</span>
-        <button type="button" className="button secondary" disabled={!result.data.hasNext || result.isFetching} onClick={() => setPage(page + 1)}>Trang sau</button>
-      </div>
+      <ListStepper label="Phân trang mặt hàng" page={page} hasNext={result.data.hasNext} onPage={setPage} />
     </>}
   </section>;
 }
@@ -133,6 +131,7 @@ export function PriceCell({ item, listId, editable, hasFormula, reload, onSaved,
   const member = price !== null;
   const legal = /^\d{1,12}$/.test(draft);
   const changed = legal && Number(draft) !== price;
+  const edited = draft !== priceText(price) || saving || stale;
   function adopt(next: number | null) {
     setPrice(next);
     setDraft(priceText(next));
@@ -184,7 +183,7 @@ export function PriceCell({ item, listId, editable, hasFormula, reload, onSaved,
     setError('');
     setReview(true);
   }
-  return <td className="price-items-own" data-label={matrixLabel ?? "Giá riêng (₫)"}>{!editable ? (member ? formatVnd(price, '') : matrixLabel ? '' : 'Chưa thuộc bảng')
+  return <td className="price-items-own" data-matrix={matrixLabel ? '' : undefined} data-label={matrixLabel ?? "Giá riêng (₫)"}>{!editable ? (member ? formatVnd(price, '') : matrixLabel ? '' : 'Chưa thuộc bảng')
       : member ? <form className="price-items-edit" onSubmit={event => { event.preventDefault(); void save(); }}>
         <MoneyInput aria-label={'Giá riêng ' + item.sku + ' · ' + item.unitName + (matrixLabel ? ' · ' + matrixLabel : '')} maxDigits={12} signed inputMode="numeric"
           value={draft} readOnly={saving || stale} aria-invalid={draft !== '' && !legal ? true : undefined}
@@ -195,13 +194,16 @@ export function PriceCell({ item, listId, editable, hasFormula, reload, onSaved,
             void save();
           }}
           onKeyDown={event => { if (event.key === 'Escape' && !saving && !stale) adopt(outside === undefined ? price : outside); }} />
-        <button type="submit" className="button secondary" disabled={!changed || saving || stale}>Lưu giá</button>
-        <button type="button" className="button secondary" disabled={stale} onClick={() => onOperation('formula')}>Công thức</button>
+        {/* So nhiều bảng thì mỗi ô chỉ đủ chỗ cho một nút: đang sửa là Lưu giá, còn lại là Công thức. */}
+        {(!matrixLabel || edited) && <button key="save" type="submit" className="button secondary" title={matrixLabel && 'Lưu giá'} disabled={!changed || saving || stale}>
+          {matrixLabel && <ListToolbarIcon name="check" />}<span>Lưu giá</span></button>}
+        {(!matrixLabel || !edited) && <button key="formula" type="button" className="button secondary" title={matrixLabel && 'Công thức'} disabled={stale} onClick={() => onOperation('formula')}>
+          {matrixLabel && <ListToolbarIcon name="formula" />}<span>Công thức</span></button>}
       </form>
-      : hasFormula ? <button type="button" className="button secondary" disabled={saving || stale}
-        onClick={() => onOperation('add')}>Thêm theo công thức</button>
-      : <button type="button" className="button secondary" disabled={item.commonPriceVnd === null || saving || stale}
-        onClick={() => void save()}>Thêm theo giá chung</button>}
+      : hasFormula ? <button type="button" className="button secondary" disabled={saving || stale} aria-label="Thêm theo công thức" title={matrixLabel && 'Thêm theo công thức'}
+        onClick={() => onOperation('add')}>{matrixLabel ? 'Thêm giá' : 'Thêm theo công thức'}</button>
+      : <button type="button" className="button secondary" disabled={item.commonPriceVnd === null || saving || stale} aria-label="Thêm theo giá chung" title={matrixLabel && 'Thêm theo giá chung'}
+        onClick={() => void save()}>{matrixLabel ? 'Thêm giá' : 'Thêm theo giá chung'}</button>}
       {editable && member && draft !== '' && !legal && <p className="field-error" role="alert">{draft.startsWith('-') ? 'Giá không được âm.' : 'Nhập số đồng nguyên từ 0 đến 999.999.999.999.'}</p>}
       {review && <div className="price-items-review"><p role="status">Giá đang lưu là {formatVnd(price)}. Bấm Lưu giá để thay bằng số bạn nhập.</p>
         <button type="button" className="button secondary" disabled={saving} onClick={() => adopt(price)}>Giữ giá đang lưu</button></div>}
