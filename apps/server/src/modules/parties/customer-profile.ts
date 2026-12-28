@@ -49,7 +49,7 @@ export async function lockCustomer(trx: Trx, id: string, expectedVersion: number
 }
 
 async function checkShared(trx: Trx, phones: readonly (string | null)[], allowed: boolean, id?: string) {
-  for (const phone of [...new Set(phones.filter((value): value is string => value !== null))].sort()) {
+  for (const phone of [...new Set(phones.filter((value): value is string => value !== null).map(canonicalCustomerPhone))].sort()) {
     await sql`select pg_advisory_xact_lock(hashtextextended(${'customer:phone:' + canonicalCustomerPhone(phone)}, 0::bigint))`.execute(trx);
     if (!allowed && await hasDuplicateCustomerPhone(trx, phone, id)) {
       throw new Problem(409, 'CUSTOMER_PHONE_SHARED', 'Số điện thoại đã được dùng. Xác nhận nếu hai khách dùng chung số.');

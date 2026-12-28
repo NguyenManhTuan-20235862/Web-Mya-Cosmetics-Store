@@ -627,6 +627,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/cashbook/other-parties": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Tra cứu danh bạ người nộp/nhận khác (tối đa 50 kết quả)
+         * @description Chỉ Admin; module bán hàng phải được bật.
+         */
+        get: operations["cashOtherParties"];
+        put?: never;
+        /**
+         * Thêm người nộp/nhận khác mà không sinh phiếu
+         * @description Chỉ Admin; module bán hàng phải được bật.
+         */
+        post: operations["createCashOtherParty"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cashbook/other-parties/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Đổi tên người nộp/nhận; tên trên phiếu cũ giữ nguyên
+         * @description Chỉ Admin; module bán hàng phải được bật.
+         */
+        patch: operations["renameCashOtherParty"];
+        trace?: never;
+    };
+    "/api/v1/cashbook/vouchers/{id}/accounting": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Đổi hạch toán phiếu tay còn hiệu lực, không sửa tiền quỹ hoặc bút toán nguồn
+         * @description Chỉ Admin; module bán hàng phải được bật.
+         */
+        patch: operations["updateCashVoucherAccounting"];
+        trace?: never;
+    };
     "/api/v1/cashbook/categories": {
         parameters: {
             query?: never;
@@ -1693,6 +1757,177 @@ export interface paths {
                 };
             };
         };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/customers/{id}/photo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Ảnh hồ sơ private · customer.view + customer.sensitive.view */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Ảnh */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "image/jpeg": string;
+                        "image/png": string;
+                        "image/webp": string;
+                    };
+                };
+                /** @description Yêu cầu bị từ chối hoặc thất bại */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        /** Thay ảnh hồ sơ · customer.edit + customer.view + customer.sensitive.view */
+        put: {
+            parameters: {
+                query: {
+                    expectedVersion: number;
+                };
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "image/jpeg": string;
+                    "image/png": string;
+                    "image/webp": string;
+                };
+            };
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CustomerPhotoMutation"];
+                    };
+                };
+                /** @description Yêu cầu bị từ chối hoặc thất bại */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        /** Gỡ ảnh hồ sơ · customer.edit + customer.view + customer.sensitive.view */
+        delete: {
+            parameters: {
+                query: {
+                    expectedVersion: number;
+                };
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CustomerPhotoMutation"];
+                    };
+                };
+                /** @description Yêu cầu bị từ chối hoặc thất bại */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/customers/{id}/sales-period": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Doanh số theo kỳ Việt Nam của khách theo ID · Admin, tối đa 31 ngày, cùng nguồn CUSTOMER_SALES */
+        get: {
+            parameters: {
+                query: {
+                    from: string;
+                    to: string;
+                };
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Doanh số tiền hàng */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CustomerSalesPeriod"];
+                    };
+                };
+                /** @description Yêu cầu bị từ chối hoặc thất bại */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -3076,6 +3311,8 @@ export interface paths {
                     note?: string;
                     starred?: boolean;
                     status?: "POSTED" | "CANCELLED";
+                    accounted?: boolean;
+                    otherPartyId?: string;
                 };
                 header?: never;
                 path?: never;
@@ -3163,8 +3400,11 @@ export interface paths {
                         accountId: string;
                         /** @enum {string} */
                         direction: "receipt" | "expense";
-                        counterparty: string;
+                        counterparty?: string;
                         categoryId?: string;
+                        /** Format: uuid */
+                        otherPartyId?: string;
+                        accounted?: boolean;
                     };
                 };
             };
@@ -11409,6 +11649,292 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/customers/import-template": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** ADMIN · Tải mẫu XLSX danh mục */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Tệp mẫu */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                    };
+                };
+                /** @description Không có quyền hoặc yêu cầu lỗi */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/customers/import/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** ADMIN · Kiểm tra toàn bộ tối đa 1.000 dòng, không ghi; Origin */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["PartyImportInput"];
+                };
+            };
+            responses: {
+                /** @description Kết quả kiểm tra hoặc nhập */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PartyImportPreview"];
+                    };
+                };
+                /** @description Không có quyền hoặc yêu cầu lỗi */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/customers/import/commit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** ADMIN · Xác nhận tạo mới nguyên tử, kiểm lại nguồn, yêu cầu lặp trả kết quả cũ; Origin */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["PartyImportCommitInput"];
+                };
+            };
+            responses: {
+                /** @description Kết quả kiểm tra hoặc nhập */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PartyImportResult"];
+                    };
+                };
+                /** @description Không có quyền hoặc yêu cầu lỗi */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/suppliers/import-template": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** ADMIN · Tải mẫu XLSX danh mục */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Tệp mẫu */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                    };
+                };
+                /** @description Không có quyền hoặc yêu cầu lỗi */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/suppliers/import/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** ADMIN · Kiểm tra toàn bộ tối đa 1.000 dòng, không ghi; Origin */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["PartyImportInput"];
+                };
+            };
+            responses: {
+                /** @description Kết quả kiểm tra hoặc nhập */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PartyImportPreview"];
+                    };
+                };
+                /** @description Không có quyền hoặc yêu cầu lỗi */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/suppliers/import/commit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** ADMIN · Xác nhận tạo mới nguyên tử, kiểm lại nguồn, yêu cầu lặp trả kết quả cũ; Origin */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["PartyImportCommitInput"];
+                };
+            };
+            responses: {
+                /** @description Kết quả kiểm tra hoặc nhập */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PartyImportResult"];
+                    };
+                };
+                /** @description Không có quyền hoặc yêu cầu lỗi */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/receipt-import-template": {
         parameters: {
             query?: never;
@@ -14463,6 +14989,51 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        PartyImportInput: {
+            headers: string[];
+            rows: {
+                row: number;
+                cells: string[];
+            }[];
+        };
+        PartyImportCommitInput: {
+            headers: string[];
+            rows: {
+                row: number;
+                cells: string[];
+            }[];
+            /** Format: uuid */
+            requestId: string;
+            fingerprint: string;
+            /** @enum {boolean} */
+            confirmed: true;
+        };
+        PartyImportPreview: {
+            fingerprint: string;
+            errors: {
+                row: number;
+                column: string;
+                message: string;
+            }[];
+            ignoredDebtColumns: string[];
+            items: {
+                row: number;
+                /** @description Rỗng nghĩa là cấp tự động lúc nhập */
+                code: string;
+                name: string;
+                phone: string | null;
+            }[];
+        };
+        PartyImportResult: {
+            count: number;
+            ids: string[];
+            errors: {
+                row: number;
+                column: string;
+                message: string;
+            }[];
+            ignoredDebtColumns: string[];
+        };
         CustomerDebtSummary: {
             /** @enum {string} */
             scope: "POS_AND_DELIVERY";
@@ -14985,6 +15556,17 @@ export interface components {
             accountId: string;
             amountVnd: string;
         };
+        CashOtherParty: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            phone: string;
+            address: string;
+            provinceCode: string | null;
+            wardCode: string | null;
+            note: string;
+            version: number;
+        };
         CashVoucher: {
             note: string | null;
             counterparty: string | null;
@@ -15010,6 +15592,11 @@ export interface components {
             creatorName?: string;
             starred?: boolean;
             metadataVersion?: number;
+            /** Format: uuid */
+            otherPartyId: string | null;
+            accounted: boolean;
+            accountingVersion: number;
+            canEditAccounting: boolean;
         };
         CashbookSettings: {
             accounts: {
@@ -15238,7 +15825,22 @@ export interface components {
             /** @description false khi khách chưa có số dư đầu kỳ được xác nhận. Chỉ Admin khi bật sales */
             debtOpeningVerified?: boolean;
         };
+        CustomerPhotoMutation: {
+            hasPhoto: boolean;
+            version: number;
+        };
+        CustomerSalesPeriod: {
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+            grossVnd: string;
+            returnedVnd: string;
+            netVnd: string;
+        };
         CustomerDirectoryDetail: components["schemas"]["CustomerDirectoryItem"] & {
+            /** @description Chỉ trả nếu có customer.sensitive.view */
+            hasPhoto?: boolean;
             profileAddressReady?: boolean;
             creatorName: string;
             version: number;
@@ -18148,6 +18750,166 @@ export interface operations {
             };
         };
     };
+    cashOtherParties: {
+        parameters: {
+            query?: {
+                q?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["CashOtherParty"][];
+                    };
+                };
+            };
+            /** @description Từ chối, không bật hoặc dữ liệu không hợp lệ */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    createCashOtherParty: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    requestId: string;
+                    name: string;
+                    phone?: string;
+                    address?: string;
+                    provinceCode?: string | null;
+                    wardCode?: string | null;
+                    note?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CashOtherParty"];
+                };
+            };
+            /** @description Từ chối, không bật hoặc dữ liệu không hợp lệ */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    renameCashOtherParty: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    requestId: string;
+                    expectedVersion: number;
+                    name: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CashOtherParty"];
+                };
+            };
+            /** @description Từ chối, không bật hoặc dữ liệu không hợp lệ */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    updateCashVoucherAccounting: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    requestId: string;
+                    expectedVersion: number;
+                    accounted: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        accounted: boolean;
+                        version: number;
+                    };
+                };
+            };
+            /** @description Từ chối, không bật hoặc dữ liệu không hợp lệ */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     cashCategories: {
         parameters: {
             query?: never;
@@ -18320,6 +19082,9 @@ export interface operations {
                          * @enum {string}
                          */
                         status?: "POSTED" | "CANCELLED";
+                        accounted?: boolean;
+                        /** Format: uuid */
+                        otherPartyId?: string;
                     };
                 } | {
                     /** @enum {string} */
@@ -18345,6 +19110,9 @@ export interface operations {
                          * @enum {string}
                          */
                         status?: "POSTED" | "CANCELLED";
+                        accounted?: boolean;
+                        /** Format: uuid */
+                        otherPartyId?: string;
                     };
                 };
             };

@@ -1,3 +1,4 @@
+import {PartyImport} from '../common-files/PartyImport.js';
 import { SupplierDebt, debtMoney } from './SupplierDebt.js';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '@mya/api-client';
@@ -265,6 +266,7 @@ export function Suppliers({ accountId, canManage, canViewReceipts, canViewReturn
         </div>}
       </form>
       <div className="work-bar-actions">
+        {canManage && <PartyImport kind="suppliers" onImported={()=>{void cache.invalidateQueries({queryKey:keys.lists});void cache.invalidateQueries({queryKey:['supplier-finance',accountId]});void cache.invalidateQueries({queryKey:['product-supplier-picker']});void cache.invalidateQueries({queryKey:['receiving-suppliers',accountId]});void cache.invalidateQueries({queryKey:['report-filter-options',accountId]});}}/>}
         {preference.isPending && <span className="sr-only" role="status">Đang tải cấu hình cột…</span>}
         {preference.isError && <button className="button secondary" type="button"
           onClick={() => void preference.refetch()}>Tải lại cấu hình cột</button>}

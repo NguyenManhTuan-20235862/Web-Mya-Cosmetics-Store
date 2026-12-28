@@ -1,5 +1,5 @@
 import {createHash,randomUUID} from 'node:crypto';
-import {afterAll,beforeAll,expect,it} from 'vitest';
+import {afterAll,beforeAll,expect,it,vi} from 'vitest';
 import {createApp} from '../../apps/server/src/bootstrap/app.js';
 import type {Config} from '../../apps/server/src/platform/config.js';
 import {makeDb,sql} from '../../apps/server/src/platform/db.js';
@@ -32,7 +32,7 @@ beforeAll(async()=>{
   unit=(await db.insertInto('units').values({name:'Chai',normalized_name:'chai'}).returning('id').executeTakeFirstOrThrow()).id;
   customer=(await db.insertInto('customers').values({code:'KH-175-R',name:'Khách mẫu',created_by:actor}).returning('id').executeTakeFirstOrThrow()).id;
 },120000);
-afterAll(async()=>{await app?.close();storage?.destroy();await db?.destroy();if(root){await root.schema.dropSchema(schema).ifExists().cascade().execute();await root.destroy();}});
+afterAll(async()=>{vi.useRealTimers();await app?.close();storage?.destroy();await db?.destroy();if(root){await root.schema.dropSchema(schema).ifExists().cascade().execute();await root.destroy();}});
 async function sku(code:string,name:string,price='10000',categoryId:string|null=null){
   const id=(await db.insertInto('products').values({sku:code,name,base_unit_id:unit,sale_price_vnd:price,category_id:categoryId}).returning('id').executeTakeFirstOrThrow()).id;
   await db.transaction().execute(trx=>postStock(trx,{kind:'OPENING',warehouseId:warehouse,documentId:randomUUID()},[{lineId:randomUUID(),productId:id,quantityBase:20,unitCost:'1000'}]));
@@ -128,4 +128,30 @@ it('175.1/2 damaged legacy fixture: no inferred discount or SKU value if source 
   // fail closed because the entire immutable document value no longer matches.
   await db.transaction().execute(async trx=>{await sql`set local session_replication_role=replica`.execute(trx);await sql`update sales_pos_invoice_lines set net_vnd=net_vnd-1 where invoice_id=${discounted.id} and product_id=${b}`.execute(trx);});
   r=await report('GOODS_PROFIT',{sku:'175-PROOF-LEGACY-A'});expect(r.totalVnd).toBeNull();expect(stat(r,'Giá vốn ròng (VND)')).toBe('N/A');
+},120000);
+
+it('177.7 AC-RSALES-034/036 and AC-RGOODS-029/031: exact seller rank, inactive original seller, goods profit and signed margin',async()=>{
+ const a=await post('/employees',{requestId:randomUUID(),code:'NV-177-A',displayName:'Trùng tên 177'},201);
+ const b=await post('/employees',{requestId:randomUUID(),code:'NV-177-B',displayName:'Trùng tên 177'},201);
+ const productA=(await db.insertInto('products').values({sku:'R177-PROFIT-A',name:'Hàng lợi nhuận mẫu A',base_unit_id:unit,sale_price_vnd:'1000000'}).returning('id').executeTakeFirstOrThrow()).id;
+ await db.transaction().execute(trx=>postStock(trx,{kind:'OPENING',warehouseId:warehouse,documentId:randomUUID(),postedAt:new Date(Date.now()-3*86400000)},[{lineId:randomUUID(),productId:productA,quantityBase:4,unitCost:'650000'}]));
+ const today=new Date(Date.now()+7*3600000).toISOString().slice(0,10),yesterday=new Date(Date.now()+7*3600000-86400000).toISOString().slice(0,10);
+ let productB:string,oldInvoice:{id:string};
+ vi.useFakeTimers({toFake:['Date']});vi.setSystemTime(new Date(yesterday+'T10:00:00+07:00'));
+ try{productB=await sku('R177-PROFIT-B','Hàng lợi nhuận mẫu B','1000000');oldInvoice=await sale(productB,1,'1000000','1000000',{sellerId:b.id});}finally{vi.useRealTimers();}
+ const first=await sale(productA,1,'1000000','1000000',{sellerId:a.id});
+ const g=await report('GOODS_PROFIT',{from:today,to:today,sku:'R177-PROFIT-A'});
+ expect(g).toMatchObject({count:1,totalVnd:'1000000',rows:[{code:'R177-PROFIT-A',values:['Chai','1','1000000','0','0','650000.000000','350000.000000','35.00']}]});
+ expect(stat(g,'Lợi nhuận gộp (VND)')).toBe('350000.000000');expect(g.top10[0].amountVnd).toBe('350000.000000');
+ const second=await sale(productA,1,'1000000','1000000',{sellerId:a.id});
+ const old=await get('/invoices/'+oldInvoice!.id);await returnItem(oldInvoice!.id,old.lines[0].id,1,'1000000');
+ const employee=await get('/employees/'+b.id);await post('/employees/'+b.id+'/status',{requestId:randomUUID(),status:'INACTIVE',expectedVersion:employee.version});
+ const rank=await report('SALES_EMPLOYEES',{from:today,to:today,sellerIds:[a.id,b.id]});
+ expect(rank).toMatchObject({count:2,totalVnd:'1000000',rows:[{code:'NV-177-A',amountVnd:'2000000'},{code:'NV-177-B',amountVnd:'-1000000'}]});
+ expect(rank.top10.map((r:{amountVnd:string})=>r.amountVnd)).toEqual(['2000000','-1000000']);
+ expect((await get('/reports/filter-options?report=SALES_EMPLOYEES')).sellers).toContainEqual(expect.objectContaining({id:b.id}));
+ const negative=await report('GOODS_PROFIT',{from:today,to:today,sku:'R177-PROFIT-B'});expect(negative.totalVnd).toBe('-1000000');expect(stat(negative,'Tỷ suất gộp (%)')).toBe('N/A');
+ const firstDetail=await get('/invoices/'+first.id);await returnItem(first.id,firstDetail.lines[0].id,1,'1000000');
+ const secondDetail=await get('/invoices/'+second.id);await returnItem(second.id,secondDetail.lines[0].id,1,'1000000');
+ const zero=await report('GOODS_PROFIT',{from:today,to:today,sku:'R177-PROFIT-A'});expect(zero.totalVnd).toBe('0');expect(stat(zero,'Tỷ suất gộp (%)')).toBe('N/A');
 },120000);

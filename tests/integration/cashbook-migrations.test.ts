@@ -43,3 +43,33 @@ it('applies and rolls back the additive cashbook schema without rewriting legacy
     await db.destroy();try{await root.schema.dropSchema(schema).ifExists().cascade().execute();}finally{await root.destroy();}
   }
 },60000);
+
+it('177 accounting migration snapshots classified defaults and leaves all existing cash rows unchanged',async()=>{
+ const url=new URL(process.env.TEST_DATABASE_URL!);
+ if(url.hostname!=='127.0.0.1'||!url.pathname.endsWith('_test'))throw Error('Only isolated test database');
+ const root=makeDb(url.href),schema='cash177mig_'+randomUUID().replaceAll('-','');
+ url.searchParams.set('options','-csearch_path='+schema);
+ const db=makeDb(url.href);
+ type Db=Parameters<typeof accountsUp>[0];
+ try{
+  await root.schema.createSchema(schema).execute();
+  const names=Object.keys(migrations).sort() as (keyof typeof migrations)[];
+  for(const name of names.filter(n=>n<'132_'))await db.transaction().execute(trx=>migrations[name].up(trx as unknown as Db));
+  const user=(await db.insertInto('users').values({issuer:'fixture',subject:randomUUID(),display_name:'Fixture',role:'ADMIN'}).returning('id').executeTakeFirstOrThrow()).id;
+  const warehouse=(await db.insertInto('warehouses').values({code:'MIG177',name:'Kho mẫu'}).returning('id').executeTakeFirstOrThrow()).id;
+  const cash=(await sql<{id:string}>`insert into cashbook_cash_accounts(warehouse_id,name) values (${warehouse},'Quỹ mẫu') returning id`.execute(db)).rows[0]!.id;
+  for(const [code,category] of [['PT-FIX-1','OTHER_RECEIPT'],['PT-FIX-2','CAPITAL_IN'],['PT-FIX-3',null]]){
+   await sql`insert into cashbook_cash_entries(account_id,code,amount_vnd,created_by,posted_at,entry_kind,account_name_snapshot,note,counterparty,category_id)
+    values(${cash},${code},100,${user},now(),'MANUAL','Quỹ mẫu','Chỉ mẫu','Người mẫu',${category})`.execute(db);
+  }
+  const read=async()=>(await sql`select to_jsonb(e)-'other_party_id' as row from cashbook_cash_entries e order by code`.execute(db)).rows;
+  const before=await read();
+  for(const name of names.filter(n=>n.startsWith('132_')||n.startsWith('133_')))await db.transaction().execute(trx=>migrations[name].up(trx as unknown as Db));
+  expect(await read()).toEqual(before);
+  expect((await sql`select e.code,a.accounted,a.version from cashbook_cash_entries e join cashbook_voucher_accounting a on a.voucher_id=e.id order by e.code`.execute(db)).rows).toEqual([
+   {code:'PT-FIX-1',accounted:true,version:1},{code:'PT-FIX-2',accounted:false,version:1},{code:'PT-FIX-3',accounted:false,version:1}
+  ]);
+ }finally{
+  await db.destroy();try{await root.schema.dropSchema(schema).ifExists().cascade().execute();}finally{await root.destroy();}
+ }
+},60000);

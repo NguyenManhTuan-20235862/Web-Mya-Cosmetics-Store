@@ -5,6 +5,7 @@ import { makeDb,sql } from '../../apps/server/src/platform/db.js';
 import type { Config } from '../../apps/server/src/platform/config.js';
 import { migrate } from '../../apps/server/src/platform/migrations.js';
 import { Storage } from '../../apps/server/src/platform/storage.js';
+import {zipEntry} from '../xlsx-zip-fixture.js';
 
 const origin='http://localhost:5173';
 const schema='cashbook_'+randomUUID().replaceAll('-','');
@@ -373,4 +374,92 @@ it('170.2 AC-CASH-023 duplicate save and subsequent print reads retain one vouch
     expect(await balance(cash)).toBe(expectedBalance);
     expect(BigInt(expectedBalance)).toBe(direction==='receipt'?start+1000n:start);
   }
+});
+
+
+// Stage 177.5/177.6 use the same actual Fastify/PostgreSQL fixture as the original cashbook workflow.
+async function ledgerSnapshot(){
+ const names=['cashbook_cash_entries','stock_movements','customer_debt_receipts','customer_debt_allocations','supplier_debt_operations'];
+ return Promise.all(names.map(name=>sql`select to_jsonb(t) as row from ${sql.table(name)} t order by to_jsonb(t)::text`.execute(db).then(r=>r.rows)));
+}
+const accountingDetail=async(id:string)=>(await call('GET','/cashbook/vouchers/'+id)).json();
+it('177.5 saves other counterparties independently, chooses by ID, and freezes name snapshots on vouchers',async()=>{
+ const before=await ledgerSnapshot();
+ const input={requestId:randomUUID(),name:'Người trả thử Đẹp',phone:'0900111222',address:'Địa chỉ mẫu',provinceCode:'01',wardCode:'00004',note:'Ghi chú mẫu'};
+ const first=(await call('POST','/cashbook/other-parties',input)).json();
+ expect(first).toMatchObject({name:input.name,version:1});
+ expect((await call('POST','/cashbook/other-parties',input)).json()).toEqual(first);
+ const duplicate=(await call('POST','/cashbook/other-parties',{...input,requestId:randomUUID(),phone:'0900444555'})).json();
+ expect(duplicate.id).not.toBe(first.id);
+ expect(await ledgerSnapshot()).toEqual(before);
+ const lookup=(await call('GET','/cashbook/other-parties?q='+encodeURIComponent('nguoi tra thu dep'))).json().items;
+ expect(lookup.map((p:{id:string})=>p.id)).toEqual(expect.arrayContaining([first.id,duplicate.id]));
+ expect((await call('GET','/cashbook/other-parties?q=0900444555')).json().items).toMatchObject([{id:duplicate.id}]);
+ const bad={...input,requestId:randomUUID(),wardCode:'25747'};
+ expect((await call('POST','/cashbook/other-parties',bad)).statusCode).toBe(422);
+ const body={...receipt('100'),counterparty:undefined,otherPartyId:first.id};
+ const original=await write('POST','/cashbook/vouchers',body,201);
+ expect((await call('POST','/cashbook/vouchers',{...body,requestId:randomUUID(),counterparty:'Fake'})).statusCode).toBe(422);
+ expect((await call('POST','/cashbook/vouchers',{...body,requestId:randomUUID(),otherPartyId:randomUUID()})).statusCode).toBe(404);
+ expect(await accountingDetail(original.id)).toMatchObject({otherPartyId:first.id,counterparty:input.name});
+ const rename={requestId:randomUUID(),name:'Tên mới Đẹp',expectedVersion:1};
+ const posted=await ledgerSnapshot();
+ expect((await call('PATCH','/cashbook/other-parties/'+first.id,rename)).json()).toMatchObject({id:first.id,name:rename.name,version:2});
+ expect((await call('PATCH','/cashbook/other-parties/'+first.id,{...rename,requestId:randomUUID()})).statusCode).toBe(409);
+ expect(await ledgerSnapshot()).toEqual(posted);
+ const future=await write('POST','/cashbook/vouchers',{...body,requestId:randomUUID()},201);
+ expect(await accountingDetail(original.id)).toMatchObject({counterparty:input.name,otherPartyId:first.id});
+ expect(await accountingDetail(future.id)).toMatchObject({counterparty:rename.name,otherPartyId:first.id});
+ const directory=(await call('GET','/cashbook/vouchers?otherPartyId='+first.id)).json();
+ expect(directory.items.map((r:{id:string})=>r.id)).toEqual([future.id,original.id]);
+ const csv=await call('POST','/cashbook/vouchers/export',{scope:'filtered',format:'csv',filters:{otherPartyId:first.id}});
+ expect(csv.statusCode,csv.body).toBe(200);expect(csv.body).toContain(rename.name);expect(csv.body).toContain(input.name);
+ expect((await call('GET','/cashbook/other-parties',undefined,staff)).statusCode).toBe(403);
+ expect((await call('POST','/cashbook/other-parties',input,staff)).statusCode).toBe(403);
+ expect((await call('PATCH','/cashbook/other-parties/'+first.id,rename,staff)).statusCode).toBe(403);
+});
+it('177.6 captures category defaults, filters/exports one accounting value and audits manual-only edits without ledger changes',async()=>{
+ const capital=await write('POST','/cashbook/vouchers',{...receipt('1000'),categoryId:'CAPITAL_IN'},201);
+ const income=await write('POST','/cashbook/vouchers',{...receipt('100'),categoryId:'OTHER_RECEIPT'},201);
+ const expense=await write('POST','/cashbook/vouchers',{...receipt('20'),direction:'expense',categoryId:'RENT'},201);
+ const no=await write('POST','/cashbook/vouchers',{...receipt('50'),categoryId:'OTHER_RECEIPT',accounted:false},201);
+ for(const id of [income.id,expense.id])expect(await accountingDetail(id)).toMatchObject({accounted:true,accountingVersion:1,canEditAccounting:true});
+ expect(await accountingDetail(capital.id)).toMatchObject({accounted:false,canEditAccounting:false});
+ expect(await accountingDetail(no.id)).toMatchObject({accounted:false,canEditAccounting:true});
+ expect((await call('POST','/cashbook/vouchers',{...receipt('100'),categoryId:'CAPITAL_IN',accounted:true})).statusCode).toBe(422);
+ const source=await bookingFixture();
+ const deposit=await source.deposit();
+ const invoice=await write('POST',source.path+'/confirm-local-pos',{requestId:randomUUID(),warehouseId:warehouse,receivedCashVnd:'250000',expectedVersion:await source.version()});
+ const {rows}=await sql<{id:string}>`select id from cashbook_cash_entries where invoice_id=${invoice.id}`.execute(db);
+ const automatic=rows[0]!.id;
+ const transfer=await write('POST','/cashbook/transfers',{...money('10','Mẫu'),fromAccountId:cash,toAccountId:bank},201);
+ const reversal=await write('POST','/cashbook/vouchers/'+no.id+'/void',voidBody('Mẫu'));
+ const blocked=[capital.id,no.id,deposit.id,automatic,reversal.id,...transfer.entries!.map(v=>v.id)];
+ const before=await ledgerSnapshot();
+ const kpi=(await call('GET','/cashbook/vouchers')).json().totals;
+ for(const id of blocked){
+  const d=await accountingDetail(id);
+  expect(d).toMatchObject({accounted:false,canEditAccounting:false});
+  expect((await call('PATCH','/cashbook/vouchers/'+id+'/accounting',{requestId:randomUUID(),accounted:true,expectedVersion:d.accountingVersion})).statusCode).toBe(409);
+ }
+ const path='/cashbook/vouchers/'+income.id+'/accounting',change={requestId:randomUUID(),accounted:false,expectedVersion:1};
+ expect((await call('PATCH',path,change,staff)).statusCode).toBe(403);
+ expect((await call('PATCH',path,change,admin,'https://invalid.test')).statusCode).toBe(403);
+ const result=await write('PATCH',path,change);
+ expect(result).toMatchObject({id:income.id,accounted:false,version:2});
+ expect(await write('PATCH',path,change)).toEqual(result);
+ expect((await call('PATCH',path,{...change,requestId:randomUUID()})).statusCode).toBe(409);
+ expect(await ledgerSnapshot()).toEqual(before);
+ const audit=await sql<{details:unknown}>`select details from audit_logs where entity_id=${income.id} and action='cashbook.voucher.accounting'`.execute(db);
+ expect(audit.rows.map(r=>r.details)).toEqual([{before:{accounted:true,version:1},after:{accounted:false,version:2}}]);
+ const list=(await call('GET','/cashbook/vouchers?accounted=false&q='+income.code)).json();
+ expect(list.items).toMatchObject([{id:income.id,accounted:false}]);
+ expect(list.totals).toEqual(kpi);
+ expect((await call('GET','/cashbook/vouchers?accounted=true&q='+income.code)).json().total).toBe(0);
+ const csv=await call('POST','/cashbook/vouchers/export',{scope:'selected',format:'csv',ids:[income.id],filters:{accounted:false}});
+ expect(csv.statusCode,csv.body).toBe(200);expect(csv.body).toContain('Hạch toán KQKD');expect(csv.body.trim()).toMatch(/Không"?$/u);
+ const xlsx=await call('POST','/cashbook/vouchers/export',{scope:'filtered',format:'xlsx',filters:{accounted:true,q:expense.code}});
+ expect(xlsx.statusCode).toBe(200);const sheet=zipEntry(xlsx.rawPayload,'xl/worksheets/sheet1.xml');
+ expect(sheet).toContain('Hạch toán KQKD');expect(sheet).toContain(expense.code);expect(sheet).toContain('<t xml:space="preserve">Có</t>');expect(sheet).not.toContain(income.code);
+ expect((await call('POST','/cashbook/vouchers/export',{scope:'selected',format:'csv',ids:[income.id],filters:{accounted:true}})).statusCode).toBe(409);
 });

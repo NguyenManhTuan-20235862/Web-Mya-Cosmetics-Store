@@ -1,4 +1,7 @@
+import {PartyImport} from '../common-files/PartyImport.js';
 import { CustomerDebt } from './CustomerDebt.js';
+import {CustomerPhoto} from './CustomerPhoto.js';
+import {CustomerSalesPeriod} from './CustomerSalesPeriod.js';
 import { AreaFilter } from './AreaFilter.js';
 import { useId, useState } from 'react';
 import { ListPagination } from '../../app/ListPagination.js';
@@ -85,6 +88,7 @@ function CustomerDetail({ id, accountId, canReadContact, edit, canEditAddress, c
   }
   return <>
     <div className="work-detail-head"><h2>{row.name}</h2><span className="work-badge" data-tone={row.active ? 'success' : undefined}>{statusName(row.active)}</span></div>
+    {canReadContact&&<CustomerPhoto key={id} id={id} name={row.name} version={row.version} hasPhoto={row.hasPhoto??false} canEdit={!!edit} updated={()=>void cache.invalidateQueries({queryKey:['customers',accountId]})}/>}
     <dl className="work-facts">{fields.map(([label, value]) =>
       <div key={label}><dt>{label}</dt><dd>{value || 'Chưa có'}</dd></div>)}</dl>
     {issue && <p role="alert" className="status-error">{issue}</p>}
@@ -96,9 +100,9 @@ function CustomerDetail({ id, accountId, canReadContact, edit, canEditAddress, c
     {canReadContact && <CustomerLocations id={id} accountId={accountId} canEdit={canEditAddress} />}</>;
 }
 
-export function Customers({ accountId, canReadContact, canCreate, canEdit, canEditAddress, canDeactivate, canReactivate, canExport, canManageSettings, debtEnabled=false, canFindInvoice=false }: {
+export function Customers({ accountId, canReadContact, canCreate, canEdit, canEditAddress, canDeactivate, canReactivate, canExport, canManageSettings, debtEnabled=false, salesPeriodEnabled=false, canFindInvoice=false }: {
   accountId: string; canReadContact: boolean; canCreate: boolean; canEdit: boolean;
-  canEditAddress: boolean; canDeactivate: boolean; canReactivate: boolean; canExport: boolean; canManageSettings: boolean; debtEnabled?: boolean; canFindInvoice?: boolean;
+  canEditAddress: boolean; canDeactivate: boolean; canReactivate: boolean; canExport: boolean; canManageSettings: boolean; debtEnabled?: boolean; salesPeriodEnabled?:boolean; canFindInvoice?: boolean;
 }) {
   const cache = useQueryClient();
   const [editor, setEditor] = useState<{ customer?: Profile } | null>(null);
@@ -162,6 +166,7 @@ export function Customers({ accountId, canReadContact, canCreate, canEdit, canEd
     <CustomerDetail id={id} accountId={accountId} canReadContact={canReadContact} canEditAddress={canEditAddress}
       canDeactivate={canDeactivate} canReactivate={canReactivate}
       edit={canEdit ? (customer => { setNotice(''); setEditor({ customer }); }) : undefined}/>
+    {salesPeriodEnabled&&<CustomerSalesPeriod key={id} id={id} accountId={accountId}/>}
     {debtEnabled&&<CustomerDebt id={id} accountId={accountId}/>}
   </section>;
   const last = Math.min(10000, Math.max(1, Math.ceil((list.data?.total ?? 0) / pageSize)));
@@ -177,6 +182,7 @@ export function Customers({ accountId, canReadContact, canCreate, canEdit, canEd
         fields={[...(canFindInvoice ? [{ name: 'invoiceCode', label: 'Theo mã hóa đơn', value: filters.invoiceCode }] : []),
           ...(canReadContact ? [{ name: 'email', label: 'Theo email', value: filters.email }] : [])]} />
       <div className="work-bar-actions">
+        {canManageSettings && <PartyImport kind="customers" onImported={()=>{void cache.invalidateQueries({queryKey:['customers',accountId]});void cache.invalidateQueries({queryKey:['booking-customers',accountId]});void cache.invalidateQueries({queryKey:['pos-customers']});void cache.invalidateQueries({queryKey:['report-filter-options',accountId]});}}/>}
         {canManageSettings && <Link to={customerSettingsPath} className="button secondary list-toolbar-icon-button"
           aria-label="Thiết lập Khách hàng" title="Thiết lập Khách hàng"><ListToolbarIcon name="settings" /></Link>}
         {canExport && <TableExport title="Xuất danh sách khách hàng" prefix="KhachHang"

@@ -12,6 +12,7 @@ import { APP_ORIGIN, AUTH, BUSINESS_STATUS_WRITES, DB, GROUP_EDITS, LOCAL_BOOKIN
 import { controllers } from './controller.js';
 import { storeLogoPath, storeLogoTypes } from '../modules/store-profile/store-logo.js';
 import { employeeAvatarRoute } from '../modules/identity/employee-avatar.js';
+import {customerPhotoRoute} from '../modules/parties/customer-photo.js';
 import { imageLimit } from '../platform/image-validation.js';
 import { keycloakStaffProvider } from '../modules/identity/staff-provider.js';
 import { OriginAuth } from '../modules/origin-integration/auth.js';
@@ -95,15 +96,16 @@ export async function createApp(env: Config, db: Kysely<Schema>, storage: Storag
       status: reply.statusCode, durationMs: Number(reply.elapsedTime.toFixed(2)), ...(principal ?? {}) }, 'HTTP request completed');
   });
   http.addHook('onRoute', route => {
-    if (route.method === 'PUT' && [storeLogoPath,employeeAvatarRoute].includes(route.url)) route.bodyLimit = imageLimit;
+    if (route.method === 'PUT' && [storeLogoPath,employeeAvatarRoute,customerPhotoRoute].includes(route.url)) route.bodyLimit = imageLimit;
+    if(route.method==='POST' && /^\/api\/v1\/(customers|suppliers)\/import\/(preview|commit)$/u.test(route.url))route.bodyLimit=4*1024*1024;
   });
   http.addContentTypeParser([...storeLogoTypes], { parseAs: 'buffer' }, (request, body, done) => {
-    if (request.method !== 'PUT' || ![storeLogoPath,employeeAvatarRoute].includes(request.routeOptions.url ?? '')) {
+    if (request.method !== 'PUT' || ![storeLogoPath,employeeAvatarRoute,customerPhotoRoute].includes(request.routeOptions.url ?? '')) {
       done(new Problem(415, 'UNSUPPORTED_MEDIA_TYPE', 'Định dạng nội dung không được hỗ trợ'));
     } else done(null, body);
   });
   http.addHook('onSend', async (_request, reply, payload) => {
-    reply.header('cache-control', 'no-store').header('x-content-type-options', 'nosniff')
+    reply.header('cache-control', _request.routeOptions.url===customerPhotoRoute?'private, no-store':'no-store').header('x-content-type-options', 'nosniff')
       .header('referrer-policy', 'no-referrer').header('x-robots-tag', 'noindex, nofollow');
     return payload;
   });

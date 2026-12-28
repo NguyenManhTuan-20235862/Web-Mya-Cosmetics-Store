@@ -39,7 +39,7 @@ const definitions: Record<SalesDirectory,{columns: readonly Column[];defaults:re
     defaults: ['code','invoiceCode','state','createdAt','codVnd','shippingVnd','sellerName','assigneeName'],
   },
   CASHBOOK: {
-    columns: ['code','postedAt','accountName','amountVnd','sourceKind','sourceCode','categoryName','counterparty','note','cancelled','creatorName'].map(key => column(key)),
+    columns: ['code','postedAt','accountName','amountVnd','sourceKind','sourceCode','categoryName','counterparty','note','cancelled','creatorName','accounted'].map(key => column(key)),
     defaults: ['code','postedAt','categoryName','counterparty','amountVnd'],
   },
   CUSTOMER: {

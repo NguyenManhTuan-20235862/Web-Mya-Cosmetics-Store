@@ -5,6 +5,7 @@ import { Problem } from '../../platform/problem.js';
 import {categoryExpr,categoryKey,categoryLabel} from './categories.js';
 import {renderTableExport,exportLimit} from '../common-export/table-export.js';
 import { cashId, cashText } from './operations.js';
+import {accountedExpr,accountingJoin,accountingAllowedExpr,accountingVersionExpr} from './accounting.js';
 
 // GET accepts repeated creatorIds; a comma-separated value also works. Exports reuse the predicate.
 const creatorIds=z.union([z.string(),z.array(z.string())]).transform(value=>(Array.isArray(value)?value:[value]).flatMap(v=>v.split(',')))
@@ -16,7 +17,7 @@ const voucherFilters=z.strictObject({
   direction: z.enum(['receipt','expense']).optional(),
   status:z.enum(['POSTED','CANCELLED']).optional(),
   categories:z.string().max(4000).transform(v=>v.split(',')).pipe(z.array(categoryKey).max(50)).optional(),
-  creatorIds:creatorIds.optional(), note:cashText(80).optional(), starred:starredFilter.optional(),
+  creatorIds:creatorIds.optional(), note:cashText(80).optional(), starred:starredFilter.optional(), accounted:starredFilter.optional(), otherPartyId:cashId.optional(),
 });
 export const voucherQuery=voucherFilters.extend({
   page: z.coerce.number().int().min(1).max(10000).default(1),
@@ -25,7 +26,7 @@ export const voucherQuery=voucherFilters.extend({
 
 type Row = { id: string; accountId: string; accountName: string; code: string; amountVnd: string; postedAt: Date;
   sourceKind: string; sourceId: string; sourceCode: string | null; note: string | null;
-  counterparty: string | null; categoryId:string;categoryName:string|null; cancelled: boolean; hasAccountSnapshot: boolean; createdBy: string; creatorName: string; starred: boolean; metadataVersion: number };
+  counterparty: string | null; categoryId:string;categoryName:string|null; cancelled: boolean; hasAccountSnapshot: boolean; createdBy: string; creatorName: string; starred: boolean; metadataVersion: number; otherPartyId:string|null; accounted:boolean; accountingVersion:number; canEditAccounting:boolean };
 type Totals = { openingVnd: string; receivedVnd: string; paidVnd: string; balanceVnd: string };
 const noteExpr=sql`case when metadata.document_id is not null then metadata.note else e.note end`;
 const starExpr=(actor:string)=>sql`exists(select 1 from sales_list_stars star where star.user_id=${actor} and star.directory='CASHBOOK' and star.document_id=e.id)`;
@@ -33,7 +34,7 @@ const cancelledExpr=sql`exists(select 1 from cashbook_cash_entries reversal wher
 const select = (actor:string)=>sql`e.id,e.account_id as "accountId",coalesce(e.account_name_snapshot,a.name) as "accountName",e.code,e.amount_vnd::text as "amountVnd",
   e.posted_at as "postedAt", coalesce(e.entry_kind,case when i.id is not null then 'POS_INVOICE' when s.id is not null then 'POS_RETURN'
   else 'PURCHASE_RECEIPT' end) as "sourceKind",coalesce(i.id,s.id,p.id,e.transfer_id,e.booking_id,e.reverses_id,shipment.id,debt.id,dr.id,e.customer_debt_receipt_id,di.id,q.id,e.id) as "sourceId",
-  coalesce(i.code,s.code,p.code,b.code,original.code,shipment.code,debt.code,dr.code,di.code,q.code,case when e.customer_debt_receipt_id is not null then e.code end) as "sourceCode",${noteExpr} as note,e.counterparty,${categoryExpr} as "categoryId",c.name as "categoryName",
+  coalesce(i.code,s.code,p.code,b.code,original.code,shipment.code,debt.code,dr.code,di.code,q.code,case when e.customer_debt_receipt_id is not null then e.code end) as "sourceCode",${noteExpr} as note,e.counterparty,e.other_party_id as "otherPartyId",${accountedExpr} as accounted,${accountingVersionExpr} as "accountingVersion",(${accountingAllowedExpr} and not ${cancelledExpr}) as "canEditAccounting",${categoryExpr} as "categoryId",c.name as "categoryName",
   ${cancelledExpr} as cancelled,
   e.account_name_snapshot is not null as "hasAccountSnapshot",e.created_by as "createdBy",creator.display_name as "creatorName",
   ${starExpr(actor)} as starred,coalesce(metadata.version,0) as "metadataVersion"`;
@@ -44,6 +45,7 @@ const joins = sql`from cashbook_cash_entries e join cashbook_cash_accounts a on 
   left join supplier_debt_operations debt on debt.id=e.supplier_debt_operation_id
   left join delivery_sales_returns dr on dr.id=e.delivery_sales_return_id left join quick_sales_returns q on q.id=e.quick_return_id
   left join cashbook_categories c on c.id=e.category_id
+  ${accountingJoin}
   left join delivery_invoice_payments dp on dp.id=e.delivery_invoice_payment_id left join delivery_invoices di on di.id=dp.invoice_id
   join users creator on creator.id=e.created_by
   left join sales_document_metadata metadata on metadata.directory='CASHBOOK' and metadata.document_id=e.id`;
@@ -62,6 +64,8 @@ function bounds(query:z.infer<typeof voucherFilters>,actor:string){
       and (${query.creatorIds?.length?sql`e.created_by=any(${query.creatorIds}::uuid[])`:sql`true`})
       and (${query.note?sql`strpos(lower(coalesce(${noteExpr},'')),lower(${query.note}))>0`:sql`true`})
       and (${query.starred===undefined?sql`true`:sql`${starExpr(actor)}=${query.starred}`})
+      and (${query.accounted===undefined?sql`true`:sql`${accountedExpr}=${query.accounted}`})
+      and (${query.otherPartyId?sql`e.other_party_id=${query.otherPartyId}`:sql`true`})
       and (${query.status===undefined?sql`true`:sql`(${cancelledExpr} or e.reverses_id is not null)=${query.status==='CANCELLED'}`})`;
     return {lower,upper,account,filter};
 }
@@ -72,7 +76,7 @@ export async function listCashVouchers(db:Kysely<Schema>,actor:string,query:z.in
  // Account/user references are non-null foreign keys; all other detail joins are
  // optional one-to-one references. Resolve these only after selecting the page.
  await sql`set local jit=off`.execute(trx);
- const filterSource=sql`from cashbook_cash_entries e ${query.note?sql`left join sales_document_metadata metadata on metadata.directory='CASHBOOK' and metadata.document_id=e.id`:sql``}`;
+ const filterSource=sql`from cashbook_cash_entries e ${query.accounted===undefined?sql``:accountingJoin} ${query.note?sql`left join sales_document_metadata metadata on metadata.directory='CASHBOOK' and metadata.document_id=e.id`:sql``}`;
  const {rows:keys}=await sql<{id:string}>`select e.id ${filterSource} ${filter} order by e.posted_at desc,e.id desc limit ${query.pageSize}
     offset ${(query.page-1)*query.pageSize}`.execute(trx);
  const [rows,totals,funds,filtered,creators] = await Promise.all([
@@ -128,7 +132,7 @@ export async function exportCashVouchers(db:Kysely<Schema>,actor:string,input:z.
  if(input.scope==='selected'&&rows.length!==input.ids.length)throw new Problem(409,'CASH_SELECTION_CHANGED','Danh sách phiếu đã thay đổi.');
  return rows;
  });
- const file=await renderTableExport(input.format,['Mã phiếu','Quỹ','Thời gian','Loại thu chi','Giá trị VND','Trạng thái','Mã nguồn','Người nộp/nhận','Diễn giải'],rows.map(r=>[r.code,r.accountName,r.postedAt,categoryLabel(r.categoryId,r.categoryName),r.amountVnd,r.cancelled?'Đã hủy':r.sourceKind==='REVERSAL'?'Phiếu đảo':'Đã ghi',r.sourceCode,r.counterparty,r.note]),'Sổ quỹ',{textColumns:[0,6],decimalAmountColumns:[4],numericCsv:true});
+ const file=await renderTableExport(input.format,['Mã phiếu','Quỹ','Thời gian','Loại thu chi','Giá trị VND','Trạng thái','Mã nguồn','Người nộp/nhận','Diễn giải','Hạch toán KQKD'],rows.map(r=>[r.code,r.accountName,r.postedAt,categoryLabel(r.categoryId,r.categoryName),r.amountVnd,r.cancelled?'Đã hủy':r.sourceKind==='REVERSAL'?'Phiếu đảo':'Đã ghi',r.sourceCode,r.counterparty,r.note,r.accounted?'Có':'Không']),'Sổ quỹ',{textColumns:[0,6],decimalAmountColumns:[4],numericCsv:true});
  await db.insertInto('audit_logs').values({actor_id:actor,entity_id:actor,action:'cashbook.export',details:JSON.stringify({scope:input.scope,count:rows.length,format:input.format})}).execute();
  return {...file,name:'SoQuy.'+input.format};
 }

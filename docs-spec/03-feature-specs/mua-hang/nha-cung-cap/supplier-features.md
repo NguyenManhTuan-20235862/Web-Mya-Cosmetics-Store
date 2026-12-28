@@ -17,3 +17,5 @@
 | FT-SUP-013 | Xuất công nợ, thao tác xóa/trạng thái, icon | SUP-R10 | Deferred/Pending |
 
 Chi tiết: [Danh sách](../../../02-screen-specs/mua-hang/nha-cung-cap/SCR-PUR-SUP-001.md), [modal](../../../02-screen-specs/mua-hang/nha-cung-cap/SCR-PUR-SUP-002.md), [BR](../../../04-business-rules/supplier-rules.md), [AC/TC](../../../06-testing/mua-hang/nha-cung-cap/supplier-ac-tc.md). Tái sử dụng [Date Filter](../../common/FT-COMMON-001-date-filter.md) về cơ chế khoảng ngày (không đổi ý nghĩa kỳ mua), [Column Settings](../../common/FT-COMMON-002-column-settings.md), [Export](../../common/FT-COMMON-003-export-data.md). Không đặt mã quyền chính thức.
+
+**Chặng 177:** DEC-177-001 mở nhập Excel NCC chỉ thêm mới, toàn bộ lỗi chặn ghi; cột công nợ không làm thay đổi nợ, ADR 0026.
