@@ -3,7 +3,7 @@ const id=(n:number)=>'17400000-0000-4000-8000-'+String(n).padStart(12,'0');
 const invoice={id:id(1),code:'HD174',sourceKind:'POS'};
 const product={productId:id(2),unitId:id(3),sku:'EX174',name:'Hàng đổi mẫu',unitName:'Hộp',factor:1,onHand:20,unitPriceVnd:'100000',primaryImageId:null,bookedQuantity:null};
 const options={warehouses:[{id:id(4),name:'Kho mẫu'}],banks:[{id:id(5),name:'Bank mẫu'}],priceLists:[],pickupAddressConfigured:false};
-const line={invoiceLineId:id(6),sku:'OLD174',name:'Hàng trả mẫu',unitName:'Hộp',quantitySold:5,quantityRemaining:5,netVnd:'500000'};
+const line={invoiceLineId:id(6),sku:'OLD174',name:'Hàng trả mẫu',unitName:'Hộp',quantitySold:5,quantityRemaining:5,unitPriceVnd:'100000',netVnd:'500000'};
 async function fixture(page:Page,admin:boolean){
   const session={id:id(7),displayName:'Fixture',role:admin?'ADMIN':'STAFF',enabledModules:['goods','stocktake','sales','reports'],cashbookWorkspace:admin,permissions:['invoice.view','product.view','product.saleprice.view','customer.view','finance.revenue.view','sales_return.view','sales_return.create']};
   const mocked:Record<string,unknown>={session,sellers:[],'sales-returns':{items:[],total:0,page:1,pageSize:20,totals:{returnValueVnd:'0',paidRefundVnd:'0'}},
@@ -55,6 +55,18 @@ for(const width of [390,768,1440]){
     expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
   });
 }
+test('176.1 F7 shows the sold price of each line when one SKU was sold at two prices',async({page})=>{
+  await fixture(page,true);
+  const cheap={...line,invoiceLineId:id(14),quantitySold:1,quantityRemaining:1,unitPriceVnd:'90000',netVnd:'90000'};
+  await page.route('**/api/v1/sales-returns/exchange-source?*',r=>r.fulfill({json:{warehouseId:id(4),invoiceCode:invoice.code,lines:[line,cheap]}}));
+  await page.goto('/orders/sales-returns');await page.getByRole('button',{name:'Đổi hàng (F7)'}).click();
+  await page.getByLabel('Mã hóa đơn đổi').fill('HD174');await page.getByRole('button',{name:'Tìm hóa đơn đổi'}).click();
+  const rows=page.getByRole('region',{name:'Hàng trả khi đổi'}).locator('tbody tr');
+  await expect(rows.nth(0).locator('[data-label="Đơn giá"]')).toHaveText('100.000 ₫');
+  await expect(rows.nth(1).locator('[data-label="Đơn giá"]')).toHaveText('90.000 ₫');
+  await rows.nth(1).getByLabel('SL đổi trả OLD174 dòng 2').fill('1');
+  await expect(page.getByText('Giá trị hàng trả',{exact:true}).filter({visible:true}).locator('..')).toContainText('90.000');
+});
 test('174.5 Admin quick return explicit price and reason; damaged checkbox does not submit a sale',async({page})=>{
   await fixture(page,true);
   let request:unknown;

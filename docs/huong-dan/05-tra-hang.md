@@ -10,6 +10,18 @@
 3. Kiểm mã TH, giảm nợ/nghĩa vụ hoàn. Nhận hàng chưa phải hoàn tiền.
 4. Bấm **Quay lại**, mở phiếu TH, chọn tab **Hoàn tiền**, chọn phiếu thu nguồn, quỹ thực chi; chỉ ghi phiếu chi khi thực hoàn. Đơn giao hoàn theo nguồn thu trong Vận đơn, không hoàn phí giao thành tiền hàng.
 
-**Kiểm tra:** không vượt lượng còn trả; hàng trả và hoàn tiền tách biệt, không lặp. Không dùng luồng Trả nhanh/Hoàn tiền độc lập chưa hỗ trợ.
+**Kiểm tra:** không vượt lượng còn trả; hàng trả và hoàn tiền tách biệt, không lặp.
 
 ![Màn nhận trả khi Staff được cấp quyền](anh/21-tra-hang-staff.png)
+
+## Đổi hàng (Admin)
+
+![Màn đổi hàng](anh/22-doi-hang.png)
+
+1. **Trả hàng bán → Đổi hàng (F7)**, tìm hóa đơn gốc, nhập lượng khách trả, chọn hàng đổi lấy.
+2. **Tính chênh lệch**. Tiền hàng trả trừ vào nợ còn lại của hóa đơn cũ trước, phần còn lại bù cho hàng mới. Màn hình hiện rõ khách trả thêm hay được hoàn bao nhiêu.
+3. Nhập lý do, xác nhận đã nhận hàng và thu đủ, **Ghi nhận đổi hàng**. Có một phiếu trả và một hóa đơn mới.
+
+## Trả nhanh, khách không còn hóa đơn (Admin)
+
+**Trả hàng bán → Trả nhanh**: chọn hàng, số lượng, giá hoàn, quỹ chi và lý do bắt buộc. Không trừ vào công nợ của khách. Còn hóa đơn thì dùng cách trả hàng ở trên.

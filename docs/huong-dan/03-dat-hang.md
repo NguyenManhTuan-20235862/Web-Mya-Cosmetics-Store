@@ -19,8 +19,16 @@
 ## Chặng 169
 
 - Danh sách mở mặc định tháng này theo thời gian lập phiếu hiện có, 20 dòng, mới trước. Chọn **Xóa bộ lọc** để xem toàn kỳ; liên kết tới chứng từ cũ không tự ép tháng hiện tại.
-- F3 vào tìm hàng, F4 vào tìm khách khi lập phiếu (nếu ô tìm đang có quyền hiển thị). Đóng/mở Tìm nâng cao giữ nội dung chưa gửi; chỉ áp dụng khi bấm Tìm kiếm, không tự gửi khi đóng. Chọn bảng giá của phiếu đặt vẫn dùng giá chung theo DEC-169-001.
+- F3 vào tìm hàng, F4 vào tìm khách khi lập phiếu (nếu ô tìm đang có quyền hiển thị). Đóng/mở Tìm nâng cao giữ nội dung chưa gửi; chỉ áp dụng khi bấm Tìm kiếm, không tự gửi khi đóng.
 
 ## Chặng 170
 
 Admin xem lịch sử cọc và hoàn cọc ở chi tiết phiếu: thời gian, người tạo, phương thức, số tiền có dấu và trạng thái. Kể cả phiếu đã đóng, lịch sử chỉ đọc; không sửa phiếu thu cũ hoặc ghi thêm tiền để in lại.
+
+## Bảng giá, gộp phiếu và giao thiếu
+
+- Chọn **Bảng giá** và ngày **Dự kiến giao** ngay khi lập phiếu. Lập đơn giao thì ngày này tự điền sang.
+- **Gộp phiếu đặt:** tích các phiếu đang mở của cùng một khách trong danh sách, chọn phiếu chính. Giá, giảm giá và tiền cọc được giữ nguyên; phiếu cũ thành **Đã gộp**.
+- **Giao thiếu:** khi lập hóa đơn, tích **Giao thiếu và kết thúc phần còn lại**, nhập số thực giao và lý do. Phần chưa giao kết thúc; khách muốn lấy tiếp thì lập phiếu mới.
+- Còn dư cọc thì phiếu hiện **Còn cọc chưa hoàn**. Admin hoàn ở phần **Tiền cọc**.
+- Admin sửa được **ngày đặt**, không chọn ngày tương lai. Ngày của phiếu cọc và hóa đơn không đổi.

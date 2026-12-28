@@ -53,7 +53,7 @@ This is a **disposable local demo**, not staging, production, DATA-02 or actual 
 
    Storage-provision refuses existing bucket, IAM user or policy, creates a private bucket and scoped object-only principal, and checks app put/get/delete. Supply distinct storage administrator and app credentials; never use an administrator credential for the app. Realm provision refuses an existing realm; seed refuses any existing business data and creates an irreversible SEEDING marker before writes, then READY only after the sample workflow succeeds. If partial failure, inspect synthetic project only; never rerun seed over it. No demo passwords in Git.
 2. Caddy issues a private local CA (not public PKI). Inspect/export *only* root certificate from proxy volume, trust it in a dedicated trial browser profile/OS test trust store with user approval; remove trust after trial. Never export private key or disable verification globally. API/worker mount only the exported public CA volume; the proxy private CA key remains in its own TLS volume. Visit https://mya-trial.localhost:53160, log in as trial-admin, trial-staff and trial-delivery using generated sample secrets. Check banner, role access, direct deep links, health, stock/POS/delivery/COD/return/cashbook/reports. Sample data includes 40 SKU, ten synthetic customers, three suppliers, receipts/returns, inventory, bookings/POS and shipment states. Origin remains off; no real notifications, web orders or payments.
-   Follow [15 việc dùng thử](../../docs/huong-dan/kich-ban-dung-thu.md) and the printed feedback sheet. Do not sign off on production or a real printer from this synthetic run.
+   Follow [27 việc dùng thử](../../docs/huong-dan/kich-ban-dung-thu.md) and the printed feedback sheet. Do not sign off on production or a real printer from this synthetic run.
 
 3. Stop without losing sample data: `docker @dc stop` (PowerShell) or `dc stop` (POSIX shell). To reset **only this named disposable trial**, use PowerShell:
    ```powershell
@@ -67,6 +67,23 @@ This is a **disposable local demo**, not staging, production, DATA-02 or actual 
    ```
 
    Both reset commands verify the exact five named Compose volume labels, then the database named by TRIAL_DB_NAME: it must carry the sample marker, or hold no business rows at all (setup stopped before seeding). Data without the marker is always refused. Postgres must be running; no reset for staging/dev/production. It removes trial local identity, storage and sample DB only, then rerun step 1. If reset refuses, do not force-delete an unknown volume. Remove dedicated browser trust when done.
+
+## Nâng cấp bản thử đang có, giữ nguyên dữ liệu
+
+Dùng khi đã có dữ liệu mẫu và chỉ muốn lên phiên bản mới. Không chạy lại `storage-provision` hoặc `seed`.
+
+1. Sao lưu CSDL và danh tính trước (`pg_dump -Fc`; volume `mya-store-trial_identity` khi Keycloak đã dừng).
+2. Env dựng trước chặng 178 thiếu ba khóa: thêm `TRIAL_STAFF_CLIENT_SECRET`, `TRIAL_EXPORT_CLIENT_SECRET`, `TRIAL_EVENTS_CLIENT_SECRET`, mỗi khóa một giá trị ngẫu nhiên khác nhau, ít nhất 24 ký tự. Thiếu khóa thì mọi lệnh Compose, kể cả reset, đều từ chối chạy.
+3. Dựng image mới, chạy `migrate`, rồi bổ sung cấu hình đăng nhập và khởi động lại (proxy phải tạo lại để nhận Caddyfile mới):
+   ```powershell
+   docker @dc build api worker web
+   docker @dc up -d postgres keycloak storage
+   docker @dc --profile setup run --rm migrate
+   docker @dc --profile setup run --rm provision node apps/server/dist/src/bootstrap/provision-trial.js upgrade
+   docker @dc up -d --force-recreate proxy api worker web
+   ```
+
+`provision` với tham số `upgrade` chạy lại được nhiều lần. Lệnh này chỉ thêm luồng đăng nhập có mã, mã khôi phục, nhật ký đăng nhập, ba client dịch vụ và quyền tự quản lý hồ sơ Keycloak cho ba tài khoản mẫu; không đổi mật khẩu hay quyền trong Store. Hai lớp, xác thực khi xuất file và khóa sổ vẫn **tắt** cho tới khi Admin bật trong **Thiết lập → Khóa sổ và bảo mật**.
 
 ## Đổi sang tên miền thật
 
@@ -86,6 +103,6 @@ Chỉ sửa tệp env, không sửa Compose hay Caddyfile. Mở ra ngoài cần 
 3. Đặt các giá trị này **trước** lần dựng đầu. Realm lưu sẵn địa chỉ web, nên đổi tên miền sau đó phải reset rồi dựng lại.
 4. Với chứng chỉ công khai, bỏ qua bước chép `root.crt` và bước tin cậy CA. Node chỉ cảnh báo thiếu tệp CA, vẫn dùng CA hệ thống. Đã kiểm cấu hình Compose với tên miền giả, chỉ một cổng 443 và issuer/host khớp env; DNS thật, cấp/gia hạn chứng chỉ công khai và kết nối từ Internet: **Chưa kiểm chứng**, không xem là staging.
 
-Proxy trả 404 cho trang quản trị Keycloak ở mọi cấu hình.
+Proxy trả 404 cho trang quản trị Keycloak ở mọi cấu hình. Ngoại lệ duy nhất: container API của Store (đúng địa chỉ nội bộ 172.31.60.3) gọi được API quản trị của realm `mya-trial` bằng client dịch vụ giới hạn quyền, để tạo tài khoản nhân viên, quản lý hai lớp và đọc nhật ký nhập sai mật khẩu.
 
 This trial uses Keycloak start-dev, local internal TLS and a sample DB owner and a scoped storage principal, not a production deployment. For actual staging use protected credentials, separate runtime roles, authorized DNS and public/approved TLS certificate policy; see infra/staging/README.md.

@@ -21645,6 +21645,7 @@ export interface operations {
                             unitName: string;
                             quantitySold: number;
                             quantityRemaining: number;
+                            unitPriceVnd: string;
                             netVnd: string;
                         }[];
                     };

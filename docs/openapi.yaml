@@ -3664,6 +3664,7 @@
                           "unitName",
                           "quantitySold",
                           "quantityRemaining",
+                          "unitPriceVnd",
                           "netVnd"
                         ],
                         "properties": {
@@ -3688,6 +3689,9 @@
                           "quantityRemaining": {
                             "type": "integer",
                             "minimum": 0
+                          },
+                          "unitPriceVnd": {
+                            "type": "string"
                           },
                           "netVnd": {
                             "type": "string",

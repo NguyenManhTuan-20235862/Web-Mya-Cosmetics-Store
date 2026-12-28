@@ -1,4 +1,4 @@
-# Kịch bản dùng thử chặng 171
+# Kịch bản dùng thử web Store
 
 **Chỉ dùng dữ liệu mẫu.** Không nhập thông tin khách thật, không thu/chi tiền thật, không liên kết ngân hàng thật. Dùng địa chỉ bản thử do Admin cấp; đăng nhập đúng tài khoản, không chia sẻ mật khẩu. Kiểm tra có băng “Bản dùng thử, dữ liệu mẫu” trước khi làm. Nếu không thấy băng thì dừng.
 
@@ -10,9 +10,9 @@
 
 ## Cách làm và ghi kết quả
 
-- Dùng bản thử mới đặt lại, làm theo thứ tự 01 đến 15, không bỏ qua các bước có liên quan (04 → 05 → 06 → 07; 09 → 14). Các số dưới đây là ví dụ với dữ liệu mẫu mới và đơn vị **Hộp** của TRIAL-001. Nếu giá/tồn khác, đọc số thực tế trên màn và ghi lại trước/sau, không cố nhập số cũ. Chứng từ sinh theo ngày hiện tại, không cho lùi ngày.
+- Dùng bản thử mới đặt lại, làm theo thứ tự 01 đến 27, không bỏ qua các bước có liên quan (04 → 05 → 06 → 07; 09 → 14; 16 → 17 → 18). Có thể chia hai buổi: 01–15 là việc hằng ngày, 16–27 là chức năng mới. Các số dưới đây là ví dụ với dữ liệu mẫu mới và đơn vị **Hộp** của TRIAL-001. Nếu giá/tồn khác, đọc số thực tế trên màn và ghi lại trước/sau, không cố nhập số cũ. Chứng từ sinh theo ngày hiện tại, không cho lùi ngày.
 - Trước việc 01, Admin ghi tồn TRIAL-001, số dư tất cả quỹ, nợ Khách mẫu A và nợ Nhà cung cấp mẫu A; ghi mã chứng từ phát sinh và số sau từng việc. Sau việc 15, xem lại báo cáo theo cùng ngày và quỹ. Số chênh lệch phải giải thích được bằng chứng từ; không tự sửa/xóa dữ liệu đã ghi.
-- Đánh dấu một kết quả cho mỗi việc: **Đạt** nếu thao tác và kết quả khớp, **Vướng** nếu không làm được hoặc kết quả khác; ghi mã chứng từ, màn hình, bước vướng, số mong đợi/thực tế và góp ý. Chưa thử thì để trống. Mẫu in một trang: [Phiếu ghi góp ý](phieu-gop-y-dung-thu.html) (mở HTML trong trình duyệt, in A4).
+- Đánh dấu một kết quả cho mỗi việc: **Đạt** nếu thao tác và kết quả khớp, **Vướng** nếu không làm được hoặc kết quả khác; ghi mã chứng từ, màn hình, bước vướng, số mong đợi/thực tế và góp ý. Chưa thử thì để trống. Mẫu in hai trang: [Phiếu ghi góp ý](phieu-gop-y-dung-thu.html) (mở HTML trong trình duyệt, in A4).
 - Ghi nhận/lưu một lần, đợi thông báo. Nếu không biết đã lưu chưa, mở danh sách tìm mã hoặc dùng chức năng thử lại của yêu cầu cũ chứ không lập lần hai. Nếu gặp lỗi, ghi lại trước khi nhờ Admin hỗ trợ; không tự đổi quyền hoặc đặt lại dữ liệu.
 
 ## 01. Bán tại quầy (Staff)
@@ -80,7 +80,7 @@
 
 1. Mở **Sổ quỹ**, chọn ngày thử và quỹ, hoặc **Xóa bộ lọc** để xem tất cả quỹ/toàn kỳ. Kiểm bộ lọc Đã ghi sổ/Đã hủy/Tất cả.
 2. Đối chiếu phiếu thu/chi của các việc trước. Chi là số âm; **Đầu kỳ + Thu + Chi = Cuối kỳ**. Lọc trạng thái chỉ đổi danh sách và tổng theo bộ lọc, không đổi bốn ô tổng theo quỹ/kỳ.
-3. Nếu muốn kiểm thêm **Lưu và in**: chỉ sau khi đã hoàn tất 15 việc và lưu số đối chiếu, lập một phiếu thu/chi mẫu riêng, chọn **Lưu và in**. Nếu bản PDF đang tạo/cửa sổ bị chặn hoặc hủy hộp thoại in, mở lại mã phiếu đã ghi để in, không lập phiếu mới. Ghi kết quả và tiền phát sinh riêng, không cộng vào mốc đối chiếu 15 việc.
+3. Nếu muốn kiểm thêm **Lưu và in**: chỉ sau khi đã hoàn tất các việc và lưu số đối chiếu, lập một phiếu thu/chi mẫu riêng, chọn **Lưu và in**. Nếu bản PDF đang tạo/cửa sổ bị chặn hoặc hủy hộp thoại in, mở lại mã phiếu đã ghi để in, không lập phiếu mới. Ghi kết quả và tiền phát sinh riêng, không cộng vào mốc đối chiếu 15 việc.
 
 ## 12. Xem báo cáo (Admin)
 
@@ -107,9 +107,95 @@
 2. Ghi tồn hiện tại, nhập thực tế bằng đúng số tồn; xem **Kiểm gần đây** và giá trị chênh lệch dự kiến 0. Lưu tạm.
 3. **Cân bằng kho → Xác nhận cân bằng**. Ghi mã KK, kiểm Đã cân bằng; tồn, nợ và quỹ đều không đổi vì không có chênh lệch.
 
+## 16. Hai giá cho cùng một mã (Admin)
+
+1. Mở **Bán hàng**, thêm TRIAL-002 (Hộp), số lượng 1. Bấm nút **Ghi chú, giảm giá** ở dòng hàng, chọn **Thêm dòng riêng**.
+2. Ở dòng thứ hai, sửa **Đơn giá bán** thành 90.000đ. Tổng phải là **190.000đ**. Nếu giá thấp hơn giá vốn thì có cảnh báo nhưng vẫn bán được.
+3. Khách đưa 190.000đ, xác nhận, **Ghi nhận hóa đơn**. Ghi mã HD để dùng ở việc 17. Tồn TRIAL-002 giảm 2, quỹ tăng 190.000đ.
+4. Nhân viên (Staff) không có ô sửa đơn giá.
+
+## 17. Đổi hàng (Admin)
+
+1. Vào **Đơn hàng → Trả hàng bán → Đổi hàng (F7)**. Nhập mã HD ở việc 16, bấm **Tìm hóa đơn đổi** và chọn hóa đơn.
+2. TRIAL-002 có hai dòng. Nhập số lượng trả 1 ở một dòng. Tìm và thêm TRIAL-004, số lượng 1, rồi **Tính chênh lệch**.
+3. Xem **Giá trị hàng trả**: phải là 90.000đ. Nếu là 100.000đ thì bạn đang ở dòng kia, xóa số lượng và nhập vào dòng còn lại rồi tính lại.
+4. Khách trả thêm **10.000đ**. Nhập lý do, tích xác nhận, **Ghi nhận đổi hàng**. Hệ thống tạo một phiếu trả và một hóa đơn mới. Tồn TRIAL-002 tăng 1, TRIAL-004 giảm 1, quỹ tăng 10.000đ.
+
+## 18. Trả nhanh, khách mất hóa đơn (Admin)
+
+1. Vào **Trả hàng bán → Trả nhanh**, tìm TRIAL-002, số lượng 1, **Giá hoàn** 50.000đ.
+2. Chọn Quỹ mẫu, nhập lý do (bắt buộc), tích xác nhận, **Ghi nhận trả nhanh**.
+3. Tồn TRIAL-002 tăng 1, quỹ giảm 50.000đ. Công nợ của khách không đổi. Staff không có nút này.
+
+## 19. Gộp phiếu đặt và giao thiếu (Admin)
+
+1. Lập phiếu đặt thứ nhất cho Khách mẫu C (TRIAL-KH3): 3 Hộp TRIAL-005, lưu rồi **Mở phiếu đặt**. Ở phần **Tiền cọc**, nhận 250.000đ vào Quỹ mẫu, tiền khách đưa 250.000đ, có lý do.
+2. Lập phiếu đặt thứ hai cũng cho Khách mẫu C: 1 Hộp TRIAL-005, mở phiếu.
+3. Về danh sách, tích hai phiếu, **Gộp phiếu đặt**, chọn phiếu thứ nhất làm phiếu chính, xác nhận. Có một phiếu mới 4 Hộp, cọc vẫn 250.000đ; quỹ không đổi.
+4. Mở phiếu mới, **Lập hóa đơn**, tích **Giao thiếu và kết thúc phần còn lại**. Dòng đặt 3 thì giao 2, dòng đặt 1 thì giao 0; nhập lý do; chọn kho. Hóa đơn phải là **200.000đ**, trừ hết vào cọc, không thu thêm.
+5. Phiếu hiện **Còn cọc chưa hoàn 50.000đ**. Mở lại phần Tiền cọc, chọn phiếu thu cọc, thử hoàn 60.000đ thì bị báo vượt; sửa lại 50.000đ, **Ghi hoàn cọc**.
+6. Sau cả việc 19: tồn TRIAL-005 giảm 2, quỹ tăng 200.000đ.
+
+## 20. Nhập khách hàng từ Excel (Admin)
+
+1. Vào **Khách hàng → Nhập Excel → Tải mẫu Excel**. Điền hai khách mẫu, cố ý bỏ trống tên ở dòng thứ hai.
+2. Chọn tệp, **Kiểm tra tệp**: phải báo đúng dòng và cột bị lỗi, không nhập khách nào.
+3. Sửa tên rồi kiểm tra lại, xem danh sách trước, **Xác nhận nhập**. Có đúng hai khách mới. Nhập lại chính tệp đó thì bị báo trùng.
+4. Nhà cung cấp làm tương tự ở **Mua hàng → Nhà cung cấp**. Công nợ trong tệp không được nhập.
+
+## 21. Ảnh khách và doanh số theo kỳ (Admin)
+
+1. Mở hồ sơ Khách mẫu A, thêm một ảnh bất kỳ dưới 2 MB (không dùng ảnh người thật), tải lại trang vẫn còn ảnh, rồi **Gỡ ảnh**.
+2. Ở **Doanh số theo kỳ**, chọn khoảng ngày thử (tối đa 31 ngày), **Xem doanh số**: có Tổng bán, Tổng trả và Doanh số thuần.
+
+## 22. Người nộp tiền và hạch toán (Admin)
+
+1. Sổ quỹ → **Ghi thu, chi hoặc chuyển quỹ** → Phiếu thu, chọn một loại thu khác, Quỹ mẫu, 10.000đ.
+2. Bấm **Chọn hoặc thêm người nộp/nhận khác → Thêm mới**, nhập tên mẫu, **Lưu và chọn**. Lúc này quỹ chưa đổi.
+3. Nhập diễn giải, xác nhận, **Ghi phiếu**: quỹ tăng 10.000đ.
+4. Mở phiếu vừa ghi, đổi **Hạch toán KQKD** sang Không và lưu. Số tiền quỹ không đổi.
+
+## 23. Bốn nhóm báo cáo mới (Admin)
+
+1. Vào **Báo cáo**, mở lần lượt **Đặt hàng**, **Khách hàng**, **Nhà cung cấp**, **Nhân viên**. Ở mỗi nhóm, thử đổi **Nội dung**, chuyển giữa Bảng và Top 10.
+2. So một số bất kỳ với chứng từ bạn vừa lập. Xuất thử một tệp và mở bằng Excel.
+3. Ghi lại: báo cáo nào bạn dùng hằng ngày, thiếu cột nào, thừa cột nào.
+
+## 24. Khóa sổ (Admin)
+
+1. Bấm bánh răng **Thiết lập → Khóa sổ và bảo mật**. Tích **Bật khóa sổ**, chọn **Ngày khóa** là hôm nay, **Lưu khóa sổ**, đọc hộp hỏi lại rồi đồng ý.
+2. Mở một phiếu của ngày trước (hóa đơn, phiếu nhập hoặc phiếu quỹ) và thử hủy: bị chặn, kể cả Admin. Vẫn xem và in được.
+3. Bán một đơn hôm nay vẫn được, nhưng không cần ghi đơn này để số đối chiếu không đổi.
+4. Tắt khóa sổ: phải nhập lý do và nhập lại mật khẩu.
+
+## 25. Nhập lại mật khẩu khi xuất file (Admin)
+
+1. Cùng màn đó, bật **Yêu cầu nhập lại mật khẩu khi xuất file**. Trang đăng nhập hiện ra để nhập lại mật khẩu.
+2. Vào Hàng hóa, xuất một tệp: phải nhập lại mật khẩu mới tải được. In thì không hỏi.
+3. Tắt lại. Không cần thử nhập sai 5 lần, vì sẽ bị khóa xuất file 15 phút.
+
+## 26. Đăng nhập hai lớp (Admin và Staff, cần điện thoại)
+
+**Tùy chọn.** Cần một ứng dụng tạo mã, ví dụ Google Authenticator hoặc Microsoft Authenticator.
+
+1. Admin mở **Đăng ký mã trên điện thoại và mã khôi phục**, quét mã QR và lưu mã khôi phục **trước**. Chưa đăng ký mà bật thì hệ thống từ chối.
+2. Bấm **Bật bắt buộc hai lớp**, nhập lại mật khẩu. Mọi nhân viên bị đăng xuất.
+3. Đăng nhập `trial-staff`: phải đăng ký mã rồi mới vào được. Đăng xuất, đăng nhập lại: hỏi mật khẩu và mã 6 số.
+4. Thử xong, Admin bấm **Tắt bắt buộc hai lớp** và **Đặt lại hai lớp** cho nhân viên đó để người thử sau không vướng.
+
+## 27. Đăng xuất nhân viên từ xa (Admin)
+
+1. Để `trial-staff` đang đăng nhập ở trình duyệt khác.
+2. Admin vào **Quản lý người dùng**, mở nhân viên đó, **Hai lớp và đăng xuất từ xa → Đăng xuất mọi nơi**.
+3. Ở trình duyệt kia, tải lại trang: phải đăng nhập lại.
+
 ## Đối chiếu cuối lượt
 
-Nếu làm đúng số ví dụ 01–15 trên dữ liệu mới, không làm thêm ca tùy chọn: tồn TRIAL-001 và tổng tồn về đúng mốc đầu; tổng quỹ tăng 255.000đ; nợ POS Khách mẫu A giảm 20.000đ; nợ Nhà cung cấp mẫu A tăng 50.000đ. Đây là **biến động dự kiến**, không phải số dư mở sổ thật. Mỗi quỹ/khách/NCC đối chiếu riêng chứng từ. Mở lại Báo cáo Cuối ngày, Tổng quan và Sổ quỹ sau việc 15; ghi nhận nếu số không khớp.
+Nếu làm đúng số ví dụ 01–15 trên dữ liệu mới, không làm thêm ca tùy chọn: tồn TRIAL-001 và tổng tồn về đúng mốc đầu; tổng quỹ tăng 255.000đ; nợ POS Khách mẫu A giảm 20.000đ; nợ Nhà cung cấp mẫu A tăng 50.000đ. Đây là **biến động dự kiến**, không phải số dư mở sổ thật. Mỗi quỹ/khách/NCC đối chiếu riêng chứng từ.
+
+Buổi hai, chỉ tính các việc 16–22: tổng quỹ tăng thêm **360.000đ**; tổng tồn giảm **3** (TRIAL-002 về như cũ, TRIAL-004 giảm 1, TRIAL-005 giảm 2); không phát sinh nợ khách hay nợ nhà cung cấp. Việc 23–27 không làm đổi số nào.
+
+Mở lại Báo cáo Cuối ngày, Tổng quan và Sổ quỹ sau mỗi buổi; ghi nhận nếu số không khớp.
 
 ### Kiểm thêm bản in từ phiếu đặt (khi cần nghiệm thu máy in)
 
@@ -120,8 +206,7 @@ Tách khỏi số đối chiếu 15 việc: dùng đúng phiếu DH ở việc 0
 Đây là các phần ngoài bản thử hiện tại, không phải lỗi nếu không có nút/màn hình:
 
 - Hóa đơn điện tử.
-- Bốn báo cáo: Đặt hàng, Khách hàng, Nhà cung cấp, Nhân viên.
-- Nhập danh sách khách hàng từ file (chờ chuyển dữ liệu).
+- Báo cáo tài chính (lãi lỗ tổng hợp).
 - QR tự xác nhận đã nhận tiền; số trên Sổ quỹ/POS không tự đối soát ngân hàng.
 - Không kết nối hãng giao thật, website nhận đơn thật hoặc dữ liệu thật.
 

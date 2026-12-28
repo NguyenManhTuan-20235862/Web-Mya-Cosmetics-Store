@@ -2,7 +2,7 @@
 
 Dùng đúng tài khoản được cấp. Các ảnh minh họa màn thật của bản thử HTTPS với dữ liệu tổng hợp; không chứa dữ liệu khách thật. Tên menu có thể khác nếu shop chưa bật module/chưa cấp quyền.
 
-Mốc ảnh: UI từ main 854a10d (24/12/2026), Chromium 1440×900 trên Caddy/Keycloak/API/PostgreSQL/kho tệp Docker thử thật. Đã xác minh 14 PNG hợp lệ và đủ liên kết ảnh cho 18 hướng dẫn. Không ghi chứng từ trong lúc chụp. Các ảnh 02, 03, 04, 05, 13 và 19–21 đã chụp mới trên bản 165 với ba tài khoản mẫu.
+Mốc ảnh: UI từ main c2182db (29/12/2026), Chromium 1440×900 trên bản thử Docker HTTPS thật với ba tài khoản mẫu. Đủ 19 ảnh, chụp lại toàn bộ; không ghi chứng từ trong lúc chụp.
 
 ## Staff
 
@@ -10,7 +10,7 @@ Mốc ảnh: UI từ main 854a10d (24/12/2026), Chromium 1440×900 trên Caddy/K
 - [Bán tại quầy](02-ban-tai-quay.md)
 - [Lập phiếu đặt](03-dat-hang.md)
 - [Giao hàng theo quyền](04-giao-hang.md)
-- [Nhận hàng trả theo quyền](05-tra-hang.md)
+- [Nhận hàng trả theo quyền, đổi hàng, trả nhanh](05-tra-hang.md)
 - [Kiểm kho](06-kiem-kho.md)
 
 Giao hàng/trả hàng Staff làm theo quyền được cấp, COD và hoàn tiền chỉ Admin; Staff có quyền kiểm kho lập phiếu tạm, không cân bằng ngoài quyền.
@@ -24,6 +24,7 @@ Giao hàng/trả hàng Staff làm theo quyền được cấp, COD và hoàn ti�
 - [Đối chiếu quỹ cuối ngày](11-chot-quy.md)
 - [Báo cáo](12-bao-cao.md)
 - [Cấp/thu hồi quyền Staff](13-cap-quyen.md)
+- [Khóa sổ và bảo mật](19-khoa-so-bao-mat.md)
 
 ## Xử lý lỗi
 
@@ -48,10 +49,10 @@ node tests/fixtures/setup-stage164-trial.mjs cleanup
 
 Fixture tự sinh bí mật dùng thử riêng. Không chia sẻ file fixture, không dùng `.env` thật, chỉ chạy cleanup khi các bước đã xong và không ai đang dùng fixture. Script ảnh chỉ nhận fixture có project/DB `mya_164security_test` đã kiểm marker, không chấp nhận URL tùy ý. Kiểm phiên thử trước khi chụp, chặn các lệnh ghi nghiệp vụ; chỉ mở màn, tạo nháp giao diện không gửi, read query và lập snapshot báo cáo. Nếu đã có fixture 164 riêng đang chạy, có thể truyền thư mục tuyệt đối đã xác minh. Ảnh lưu ở `docs/huong-dan/anh/`. Muốn chụp lại riêng một vài màn, thêm tham số `--only=07-them-hang,18-web-ngung-nhan-don` (chỉ nhận tên ảnh trong danh mục). Các ảnh lỗi minh họa vị trí xử lý, không giả lập lỗi thực.
 
-## Kịch bản dùng thử chặng 171
+## Kịch bản dùng thử
 
-- [15 việc dùng thử và ghi góp ý](kich-ban-dung-thu.md)
-- [Phiếu góp ý một trang in A4](phieu-gop-y-dung-thu.html) (mở HTML trong trình duyệt và in; không chứa mật khẩu).
+- [27 việc dùng thử và ghi góp ý](kich-ban-dung-thu.md)
+- [Phiếu góp ý hai trang in A4](phieu-gop-y-dung-thu.html) (mở HTML trong trình duyệt và in; không chứa mật khẩu).
 
 ## Kịch bản người mới (DOC-04)
 

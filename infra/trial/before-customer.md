@@ -5,10 +5,10 @@ Bản thử độc lập, dữ liệu tổng hợp, không nhận đơn thật. 
 ## Checklist cấp bản thử
 
 - [ ] Chốt phiên bản Git và thời gian thử, người phụ trách hỗ trợ, người có quyền kết thúc. Dựng trên máy tách biệt theo [README](README.md); kiểm đĩa, RAM, mạng và Docker Compose trước khi chạy.
-- [ ] Tạo lại **tất cả** mật khẩu/khóa mẫu: PostgreSQL, Keycloak bootstrap, client OIDC, RustFS admin, RustFS app, ba tài khoản đăng nhập. Không dùng lại bí mật từ lần thử trước hoặc dev; giữ env ngoài repo/context build, quyền đọc chỉ cho người vận hành. Chuyển thông tin đăng nhập riêng cho đúng người, không ghi vào phiếu góp ý/PR/log.
+- [ ] Tạo lại **tất cả** mật khẩu/khóa mẫu: PostgreSQL, Keycloak bootstrap, client OIDC và ba client bảo mật (nhân viên, xuất file, sự kiện), RustFS admin, RustFS app, ba tài khoản đăng nhập. Không dùng lại bí mật từ lần thử trước hoặc dev; giữ env ngoài repo/context build, quyền đọc chỉ cho người vận hành. Chuyển thông tin đăng nhập riêng cho đúng người, không ghi vào phiếu góp ý/PR/log.
 - [ ] Nếu khách dùng tại máy thử, mặc định chỉ loopback. Nếu dùng máy chủ từ xa, cần chủ dự án duyệt DNS và chứng chỉ. Chỉ mở cổng 443 cho ứng dụng; không publish API, DB, Keycloak hoặc kho object. Không mở trang quản trị Keycloak. HTTPS chứng chỉ công khai chưa kiểm chứng; xác minh chứng chỉ/host từ máy khách trước khi gửi đường dẫn.
 - [ ] Đăng nhập ba tài khoản Admin, Staff quầy và Staff giao hàng. Xác nhận băng “Bản dùng thử, dữ liệu mẫu”, đúng menu/quyền, không mở Origin, không có thông tin khách thật hay tài khoản ngân hàng thật. Không bỏ xác minh chứng chỉ trên trình duyệt thông thường.
-- [ ] Chạy 15 việc theo [kịch bản](../../docs/huong-dan/kich-ban-dung-thu.md); so sánh tồn với thẻ kho, công nợ và Sổ quỹ, ghi kết quả và phần vướng. In phiếu mẫu chỉ khi thiết bị thử được chủ dự án đồng ý; không gửi hồ sơ thật.
+- [ ] Chạy 27 việc theo [kịch bản](../../docs/huong-dan/kich-ban-dung-thu.md); so sánh tồn với thẻ kho, công nợ và Sổ quỹ, ghi kết quả và phần vướng. In phiếu mẫu chỉ khi thiết bị thử được chủ dự án đồng ý; không gửi hồ sơ thật.
 - [ ] Thông báo những tính năng chưa có trong bản thử (theo kịch bản). Góp ý không kèm mật khẩu, PII hay dữ liệu thật.
 
 ## Đặt lại, dừng và kết thúc

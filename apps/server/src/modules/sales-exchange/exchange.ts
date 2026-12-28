@@ -177,13 +177,13 @@ export function exchangeSource(db:Kysely<Schema>,input:z.infer<typeof exchangeSo
   return db.transaction().setIsolationLevel('repeatable read').setAccessMode('read only').execute(async trx=>{
     if(input.sourceKind==='POS'){
       const {invoice,lines}=await posReturnSource(trx,input.invoiceId);
-      return {warehouseId:invoice.warehouseId,invoiceCode:invoice.code,lines:lines.map(l=>({invoiceLineId:l.invoiceLineId,sku:l.sku,name:l.name,unitName:l.unitName,quantitySold:l.quantitySold,quantityRemaining:l.quantityRemaining,netVnd:l.netVnd}))};
+      return {warehouseId:invoice.warehouseId,invoiceCode:invoice.code,lines:lines.map(l=>({invoiceLineId:l.invoiceLineId,sku:l.sku,name:l.name,unitName:l.unitName,quantitySold:l.quantitySold,quantityRemaining:l.quantityRemaining,unitPriceVnd:l.unitPriceVnd,netVnd:l.netVnd}))};
     }
     const {rows:[s]}=await sql<{id:string;warehouseId:string;code:string}>`select s.id,i.warehouse_id "warehouseId",i.code from shipments s join delivery_invoices i on i.id=s.invoice_id where i.id=${input.invoiceId}`.execute(trx);
     if(!s)throw shortage();
     const proof=await deliveryFinancialProof(trx,s.id);if(proof.debt||proof.carrierDebt)throw codPending();
     const lines=await returnedSource(trx,s.id);
-    return {warehouseId:s.warehouseId,invoiceCode:s.code,lines:lines.map(l=>({invoiceLineId:l.id,sku:l.sku,name:l.name,unitName:l.unitName,quantitySold:l.quantity,quantityRemaining:l.remaining,netVnd:l.netVnd}))};
+    return {warehouseId:s.warehouseId,invoiceCode:s.code,lines:lines.map(l=>({invoiceLineId:l.id,sku:l.sku,name:l.name,unitName:l.unitName,quantitySold:l.quantity,quantityRemaining:l.remaining,unitPriceVnd:l.unitPriceVnd,netVnd:l.netVnd}))};
   });
 }
 export function previewExchange(db:Kysely<Schema>,input:z.infer<typeof exchangePreviewInput>,owner?:string) {
