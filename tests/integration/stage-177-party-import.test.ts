@@ -108,3 +108,13 @@ it('177.1/2: concurrent previews revalidate at commit; no partial writes on race
  expect((await sql<{count:string}>`select count(*)::text count from customers where code like 'BATCH-177-%'`.execute(db)).rows[0]?.count).toBe('1000');
  const tooMany={...large,rows:[...large.rows,{row:1002,cells:row('OVER','Too many')}]};expect((await call('POST','/customers/import/preview',tooMany)).statusCode).toBe(422);
 },60000);
+it('177 review: accepts dd/mm/yyyy and any-case gender, and explains every rejected cell in Vietnamese',async()=>{
+ const good=body('customers',[row('IM-VN-1','Khách ngày Việt','0901770101',['','','nữ','01/02/1990']),row('IM-VN-2','Khách ngày ISO','0901770102',['','','NAM','1991-03-04'])]);
+ const checked=await preview('customers',good);expect(checked.errors).toEqual([]);expect(await commit('customers',good,checked.fingerprint)).toMatchObject({count:2});
+ expect(await db.selectFrom('customers').select(['code','gender','birth_date']).where('code','like','IM-VN-%').orderBy('code').execute())
+  .toEqual([{code:'IM-VN-1',gender:'FEMALE',birth_date:'1990-02-01'},{code:'IM-VN-2',gender:'MALE',birth_date:'1991-03-04'}]);
+ const bad=await preview('customers',body('customers',[row('','x'.repeat(151),'abc',['','khong-phai-email','nam giới','31/02/1990']),row('','Ngày tương lai','',['','','','01/01/2999'])]));
+ expect(bad.errors.map((e:{row:number;column:string})=>e.row+' '+e.column).sort()).toEqual(['2 Email','2 Giới tính','2 Ngày sinh','2 Tên khách hàng','2 Điện thoại chính','3 Ngày sinh'].sort());
+ const supplier=await preview('suppliers',body('suppliers',[row('','','abc',['khong-phai-email'])]));expect(supplier.errors).toHaveLength(3);
+ for(const e of [...bad.errors,...supplier.errors])expect(e.message).not.toMatch(/invalid|expected|too (small|big)|string/iu);
+});

@@ -40,6 +40,24 @@ const templateError=(errors:ErrorRow[],kind:PartyImportKind,row:number,index:num
 export function partyImportTemplate(kind:PartyImportKind){
  return renderTableExport('xlsx',[...partyImportHeaders[kind]],[],partyImportSheet[kind],{textColumns:partyImportHeaders[kind].map((_,index)=>index)});
 }
+/** Excel users type dd/mm/yyyy; anything else is left for the profile rule to reject. */
+function birthDate(value:string){
+ const m=/^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})$/u.exec(value);
+ return m?`${m[3]}-${m[2]!.padStart(2,'0')}-${m[1]!.padStart(2,'0')}`:value;
+}
+const genders:Record<string,string>={nam:'MALE',nữ:'FEMALE',khác:'OTHER',male:'MALE',female:'FEMALE',other:'OTHER'};
+/** Schema defaults are English; say what to type instead. */
+const fieldMessages:Record<string,string>={name:'Nhập tên từ 1–150 ký tự.',primaryPhone:'Số điện thoại không hợp lệ.',secondaryPhone:'Số điện thoại không hợp lệ.',phone:'Số điện thoại không hợp lệ.',
+ email:'Email không hợp lệ.',gender:'Giới tính chỉ nhận Nam, Nữ hoặc Khác.',birthDate:'Ngày sinh không hợp lệ, nhập dạng 31/12/1990 và không ở tương lai.',addressLine:'Nhập địa chỉ khi đã có tỉnh/thành hoặc phường/xã, tối đa 500 ký tự.',
+ address:'Địa chỉ không hợp lệ hoặc quá dài.',provinceCode:'Mã tỉnh/thành không hợp lệ.',wardCode:'Mã phường/xã không hợp lệ.'};
+function fieldErrors(errors:ErrorRow[],kind:PartyImportKind,row:number,columns:Record<string,number>,issues:readonly {path:PropertyKey[]}[]){
+ const seen=new Set<string>();
+ for(const issue of issues){
+  const field=String(issue.path.length>1?issue.path[1]:issue.path[0]);
+  if(seen.has(field))continue;
+  seen.add(field);templateError(errors,kind,row,columns[field]??1,fieldMessages[field]??'Nội dung không hợp lệ hoặc quá dài.');
+ }
+}
 function headerErrors(kind:PartyImportKind,input:Input,errors:ErrorRow[]){
  const base=partyImportHeaders[kind],extras=input.headers.slice(base.length).map(trim);
  for(const [i,name] of base.entries())if(trim(input.headers[i])!==name)templateError(errors,kind,1,i,'Tiêu đề không đúng mẫu.');
@@ -67,12 +85,12 @@ function rowErrors(kind:PartyImportKind,input:Input,groups:Map<string,string>,re
   const requestId=randomUUID();
   let item:Party|undefined;
   if(kind==='customers'){
-   const gender=({Nam:'MALE',Nữ:'FEMALE',Khác:'OTHER',MALE:'MALE',FEMALE:'FEMALE',OTHER:'OTHER'} as Record<string,string>)[c[5]!]??c[5];
+   const gender=genders[lower(c[5]!)]??c[5];
    const address=c[7]||c[8]||c[9]?{addressLine:c[7],provinceCode:c[8],wardCode:c[9]}:undefined;
    const parsed=createCustomerInput.safeParse({requestId,name:c[1],primaryPhone:empty(c[2]!),secondaryPhone:empty(c[3]!),email:empty(c[4]!),
-    gender:empty(gender!),birthDate:empty(c[6]!),profileAddress:address,facebook:empty(c[10]!),notes:empty(c[11]!),allowSharedPhone:false});
+    gender:empty(gender!),birthDate:empty(birthDate(c[6]!)),profileAddress:address,facebook:empty(c[10]!),notes:empty(c[11]!),allowSharedPhone:false});
    if(!parsed.success){
-    for(const issue of parsed.error.issues){const part=issue.path.length>1?issue.path[1]:issue.path[0];templateError(errors,kind,row.row,columns[String(part)]??1,issue.message);}
+    fieldErrors(errors,kind,row.row,columns,parsed.error.issues);
    }else{
     const v=parsed.data;
     if(address&&(!hasProvince(address.provinceCode!)||!wardBelongsTo(address.wardCode!,address.provinceCode!)))templateError(errors,kind,row.row,9,'Phường/xã không thuộc tỉnh/thành đã chọn.');
@@ -90,7 +108,7 @@ function rowErrors(kind:PartyImportKind,input:Input,groups:Map<string,string>,re
    const parsed=supplierCreate.safeParse({requestId,name:c[1],phone:empty(c[2]!),email:empty(c[3]!),address:empty(c[4]!),provinceCode:empty(c[5]!),wardCode:empty(c[6]!),
     groupId:groupId??null,companyName:empty(c[8]!),taxCode:empty(c[9]!),identityNumber:empty(c[10]!),notes:empty(c[11]!)});
    if(!parsed.success){
-    for(const issue of parsed.error.issues)templateError(errors,kind,row.row,columns[String(issue.path[0])]??1,issue.message);
+    fieldErrors(errors,kind,row.row,columns,parsed.error.issues);
    }else{
     const v=parsed.data;
     if(v.provinceCode&&!hasProvince(v.provinceCode))templateError(errors,kind,row.row,5,'Tỉnh/thành không hợp lệ.');
