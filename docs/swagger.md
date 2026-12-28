@@ -215,3 +215,7 @@ The eight /api/v1/integration/origin paths have x-implementation-status: impleme
 - GET /api/v1/sales-returns/exchange-options, exchange-items, exchange-source và POST exchange-preview: quyền xem/tạo phiếu trả, phạm vi hóa đơn nguồn; không ghi tiền/kho, không trả số dư quỹ. Giao hàng cần quyền xem vận đơn và đối soát COD.
 - POST /api/v1/sales-returns/exchange: cùng quyền; không bán thiếu, một nguồn, một hóa đơn mới, xác nhận Origin; Staff không chọn quỹ hoàn, phần dư chờ Admin.
 - POST /api/v1/sales-returns/exchanges/{id}/refund và POST /api/v1/sales-returns/quick: chỉ Admin, Origin hợp lệ, idempotency; hóa đơn đổi truy vết nguồn thực thu, Trả nhanh không cấn nợ.
+
+### Nhập hồ sơ khách hàng / nhà cung cấp (177.1–177.2)
+
+- ADMIN: `GET /api/v1/{customers|suppliers}/import-template`; `POST /api/v1/{customers|suppliers}/import/preview`, `POST /api/v1/{customers|suppliers}/import/commit` (kiểm Origin, module goods đối với NCC). Tối đa 1.000 dòng, số dòng XLSX vật lý, cột văn bản giữ số 0 đầu. Preview không ghi, commit xác nhận fingerprint và requestId; revalidate toàn bộ; lỗi dòng/cột thì không tạo hồ sơ nào. Chỉ thêm mới; mã trống cấp tự động, mã/SĐT trùng chặn, cột công nợ NCC đã nhận diện bị bỏ qua. Không ghi tiền, tồn hay nợ.

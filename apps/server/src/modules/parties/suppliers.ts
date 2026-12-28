@@ -143,7 +143,13 @@ export async function createSupplier(db: Kysely<Schema>, actor: string, input: C
       }
       validateSupplierArea(input.provinceCode, input.wardCode);
       await requireGroup(trx, input.groupId);
-      const code = await nextDocumentCode(trx, 'NCC');
+      let code=await nextDocumentCode(trx,'NCC');
+      // Imported explicit codes may occupy a future counter value. As with
+      // customer codes, skip occupied values under the same counter lock.
+      for(let attempts=0;await trx.selectFrom('suppliers').select('id').where(sql<string>`lower(code)`,'=',code.toLowerCase()).executeTakeFirst();attempts++){
+        if(attempts>=1000)throw new Problem(409,'SUPPLIER_CODE_CONFLICT','Bộ đếm mã nhà cung cấp cần đối soát');
+        code=await nextDocumentCode(trx,'NCC');
+      }
       const row = await trx.insertInto('suppliers').values({ ...proposed, name: input.name, code, created_by: actor,
         create_request_id: input.requestId, create_request_hash: hash }).returning('id').executeTakeFirstOrThrow();
       await audit(trx, actor, 'supplier.create', row.id, { code, groupId: input.groupId ?? null });

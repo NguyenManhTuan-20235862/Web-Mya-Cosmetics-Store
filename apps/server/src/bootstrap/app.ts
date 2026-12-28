@@ -96,6 +96,7 @@ export async function createApp(env: Config, db: Kysely<Schema>, storage: Storag
   });
   http.addHook('onRoute', route => {
     if (route.method === 'PUT' && [storeLogoPath,employeeAvatarRoute].includes(route.url)) route.bodyLimit = imageLimit;
+    if(route.method==='POST' && /^\/api\/v1\/(customers|suppliers)\/import\/(preview|commit)$/u.test(route.url))route.bodyLimit=4*1024*1024;
   });
   http.addContentTypeParser([...storeLogoTypes], { parseAs: 'buffer' }, (request, body, done) => {
     if (request.method !== 'PUT' || ![storeLogoPath,employeeAvatarRoute].includes(request.routeOptions.url ?? '')) {

@@ -11396,6 +11396,292 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/customers/import-template": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** ADMIN · Tải mẫu XLSX danh mục */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Tệp mẫu */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                    };
+                };
+                /** @description Không có quyền hoặc yêu cầu lỗi */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/customers/import/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** ADMIN · Kiểm tra toàn bộ tối đa 1.000 dòng, không ghi; Origin */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["PartyImportInput"];
+                };
+            };
+            responses: {
+                /** @description Kết quả kiểm tra hoặc nhập */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PartyImportPreview"];
+                    };
+                };
+                /** @description Không có quyền hoặc yêu cầu lỗi */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/customers/import/commit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** ADMIN · Xác nhận tạo mới nguyên tử, kiểm lại nguồn, yêu cầu lặp trả kết quả cũ; Origin */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["PartyImportCommitInput"];
+                };
+            };
+            responses: {
+                /** @description Kết quả kiểm tra hoặc nhập */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PartyImportResult"];
+                    };
+                };
+                /** @description Không có quyền hoặc yêu cầu lỗi */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/suppliers/import-template": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** ADMIN · Tải mẫu XLSX danh mục */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Tệp mẫu */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                    };
+                };
+                /** @description Không có quyền hoặc yêu cầu lỗi */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/suppliers/import/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** ADMIN · Kiểm tra toàn bộ tối đa 1.000 dòng, không ghi; Origin */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["PartyImportInput"];
+                };
+            };
+            responses: {
+                /** @description Kết quả kiểm tra hoặc nhập */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PartyImportPreview"];
+                    };
+                };
+                /** @description Không có quyền hoặc yêu cầu lỗi */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/suppliers/import/commit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** ADMIN · Xác nhận tạo mới nguyên tử, kiểm lại nguồn, yêu cầu lặp trả kết quả cũ; Origin */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["PartyImportCommitInput"];
+                };
+            };
+            responses: {
+                /** @description Kết quả kiểm tra hoặc nhập */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PartyImportResult"];
+                    };
+                };
+                /** @description Không có quyền hoặc yêu cầu lỗi */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/receipt-import-template": {
         parameters: {
             query?: never;
@@ -14209,6 +14495,51 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        PartyImportInput: {
+            headers: string[];
+            rows: {
+                row: number;
+                cells: string[];
+            }[];
+        };
+        PartyImportCommitInput: {
+            headers: string[];
+            rows: {
+                row: number;
+                cells: string[];
+            }[];
+            /** Format: uuid */
+            requestId: string;
+            fingerprint: string;
+            /** @enum {boolean} */
+            confirmed: true;
+        };
+        PartyImportPreview: {
+            fingerprint: string;
+            errors: {
+                row: number;
+                column: string;
+                message: string;
+            }[];
+            ignoredDebtColumns: string[];
+            items: {
+                row: number;
+                /** @description Rỗng nghĩa là cấp tự động lúc nhập */
+                code: string;
+                name: string;
+                phone: string | null;
+            }[];
+        };
+        PartyImportResult: {
+            count: number;
+            ids: string[];
+            errors: {
+                row: number;
+                column: string;
+                message: string;
+            }[];
+            ignoredDebtColumns: string[];
+        };
         CustomerDebtSummary: {
             /** @enum {string} */
             scope: "POS_AND_DELIVERY";
