@@ -20,6 +20,7 @@ test('keeps preview, paging, chart, XLSX and print on the same report snapshot',
   await page.getByRole('button',{name:'Tìm',exact:true}).click();
   await expect(page.getByText('MAU001',{exact:true})).toBeVisible();
   await expect(page.getByText('24 dòng · Tổng cả kỳ:')).toContainText('215.000');
+  await page.getByRole('button',{name:'Xuất tệp, in'}).click();
   const [download]=await Promise.all([page.waitForEvent('download'),page.getByRole('button',{name:'Xuất Excel'}).click()]);
   expect(download.suggestedFilename()).toMatch(/^BaoCaoMau_ChiTiet_\d{8}-\d{4}\.xlsx$/u);
   await page.getByRole('button',{name:'Biểu đồ',exact:true}).click();
@@ -59,6 +60,7 @@ test('opens daily posted reports and exports the selected mode',async({page,cont
     await expect(page.getByRole('heading',{level:1,name:'Báo cáo cuối ngày'})).toBeVisible();
     await expect(page.getByRole('heading',{name:label+' · Mya Cosmetics'})).toBeVisible();
   }
+  await page.getByRole('button',{name:'Xuất tệp, in'}).click();
   const [download]=await Promise.all([page.waitForEvent('download'),page.getByRole('button',{name:'Xuất Excel'}).click()]);
   expect(download.suggestedFilename()).toMatch(/^BaoCaoCuoiNgay_DAILY_CASH_/u);
   const section=(name:string)=>()=>page.getByRole('group',{name:'Loại báo cáo'}).getByRole('button',{name,exact:true}).click();
@@ -119,6 +121,7 @@ test('171.7: report navigation, zoom, transient failure and export retry preserv
   await expect(page.getByText('110%',{exact:true})).toBeVisible();
   await page.getByRole('button',{name:'Thu nhỏ'}).click();
   await expect(page.getByText('100%',{exact:true})).toBeVisible();
+  await page.getByRole('button',{name:'Xuất tệp, in'}).click();
   await expect(page.getByLabel('Hướng giấy')).toHaveValue('portrait');
   await page.getByLabel('Hướng giấy').selectOption('landscape');
   await expect(page.getByLabel('Kết quả báo cáo')).toHaveAttribute('data-orientation','landscape');

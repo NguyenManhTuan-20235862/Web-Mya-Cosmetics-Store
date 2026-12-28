@@ -7,10 +7,22 @@
 .report-tools :is(input, select) { min-inline-size: 0; max-inline-size: 100%; min-block-size: var(--mya-size-control); padding: var(--mya-space-1) var(--mya-space-2); border: 1px solid var(--mya-color-control-border); border-radius: var(--mya-radius-control); background: var(--mya-color-surface); font: inherit; }
 .report-tools input[type="number"] { inline-size: 5rem; }
 .report-tools .button { gap: var(--mya-space-2); }
-.report-bar { flex: none; display: flex; flex-wrap: wrap; justify-content: space-between; border-block-end: 1px solid var(--mya-color-border); }
-.report-bar > .report-tools { flex: 0 1 auto; border-block-end: 0; }
-.report-views { display: flex; margin-inline-end: auto; }
-.work-bar > .report-views { margin-inline-end: 0; }
+.report-meta .work-fold > summary { min-block-size: 1.75rem; }
+.report-meta .work-fold > :nth-child(2) { margin-block-start: var(--mya-space-1); }
+.report-meta .work-facts { grid-template-columns: repeat(auto-fill, minmax(min(9rem, 45%), 1fr)); }
+.report-meta .work-facts dd { font-weight: 600; font-variant-numeric: tabular-nums; }
+.report-applied > span > b { font-weight: 600; }
+.report-warning { justify-self: start; padding: var(--mya-space-1) var(--mya-space-2); border-radius: var(--mya-radius-badge); background: var(--mya-color-draft-surface); color: var(--mya-color-draft-text); }
+.report-stale { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: var(--mya-space-1) var(--mya-space-3); padding: var(--mya-space-2) var(--mya-space-3); border-block-end: 1px solid var(--mya-color-border); background: var(--mya-color-draft-surface); color: var(--mya-color-draft-text); }
+.report-find { flex: 0 1 24rem; display: flex; gap: var(--mya-space-2); min-inline-size: 0; }
+.report-find > input { flex: 1; }
+.report-actions { display: flex; align-items: center; gap: var(--mya-space-2); margin-inline-start: auto; }
+.report-actions > .button[aria-expanded="true"] { background: var(--mya-color-selected); color: var(--mya-color-primary); }
+.report-actions > .report-full { inline-size: var(--mya-size-control); padding-inline: 0; }
+.report-export { background: var(--mya-color-row-hover); }
+.report-export[hidden] { display: none; }
+.report-export > .report-tools { padding: 0; border: 0; }
+.report-views { display: flex; }
 .report-views > .button[aria-pressed="true"] { position: relative; border-color: var(--mya-color-primary); background: var(--mya-color-selected); color: var(--mya-color-primary); }
 .report-views > .button { border-radius: 0; margin-inline-start: -1px; }
 .report-views > .button:first-child { border-start-start-radius: var(--mya-radius-control); border-end-start-radius: var(--mya-radius-control); margin-inline-start: 0; }
@@ -23,13 +35,23 @@
 .report-body > section > * + * { margin-block-start: var(--mya-space-2); }
 .report-table-scroll { flex: 1; min-block-size: 0; overflow: auto; }
 .report-table-scroll .work-table > thead > tr > th { font-size: 0.8571em; }
+.report-body :is(h3, h4) { font-weight: 600; }
 .report-pages { border-block: 1px solid var(--mya-color-border); border-block-end: 0; justify-content: center; }
-.report-result[data-orientation="portrait"] .work-table { inline-size: min(100%, 60em); }
-.report-chart { display: grid; gap: var(--mya-space-1); margin: 0; padding: 0; list-style: none; }
-.report-chart-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(2rem, 2fr) minmax(0, 1fr); align-items: center; gap: var(--mya-space-2); inline-size: 100%; min-block-size: var(--mya-size-control); padding: var(--mya-space-1) var(--mya-space-2); border-radius: var(--mya-radius-control); outline-offset: -3px; text-align: start; overflow-wrap: anywhere; cursor: pointer; }
+/* Cột Mã đứng yên khi cuộn ngang; tên hàng đủ rộng để không gãy từng chữ. */
+.report-table-scroll .work-table > * > tr > th:first-child { position: sticky; inset-inline-start: 0; z-index: 1; }
+.report-table-scroll .work-table > tbody > tr:not(:hover) > th:first-child { background: var(--mya-color-surface); }
+.report-table-scroll .work-table > tbody > tr > .work-text { min-inline-size: 14rem; }
+.report-table-scroll .report-long { min-inline-size: 12rem; }
+.report-table-scroll .report-short { white-space: nowrap; }
+/* Mọi dòng chung ba cột, nên cột biểu đồ luôn cùng gốc và cùng thang. */
+.report-chart { display: grid; grid-template-columns: minmax(0, max-content) minmax(2rem, 1fr) max-content; gap: var(--mya-space-1) var(--mya-space-3); margin: 0; padding: 0; list-style: none; }
+.report-chart > li, .report-chart-row { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; }
+.report-chart-row { align-items: center; min-block-size: var(--mya-size-control); padding: var(--mya-space-1) var(--mya-space-2); border-radius: var(--mya-radius-control); outline-offset: -3px; text-align: start; overflow-wrap: anywhere; cursor: pointer; }
+.report-chart-row > :first-child { max-inline-size: 24rem; }
 .report-chart-row:hover { background: var(--mya-color-row-hover); }
-.report-chart-row > :last-child { text-align: end; font-variant-numeric: tabular-nums; }
-.report-chart-track { position: relative; block-size: 1rem; background: linear-gradient(to right, transparent calc(50% - 0.5px), var(--mya-color-control-border) calc(50% - 0.5px), var(--mya-color-control-border) calc(50% + 0.5px), transparent calc(50% + 0.5px)); }
+.report-chart-row > :last-child { text-align: end; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.report-chart-track { position: relative; block-size: 1rem; background: linear-gradient(to right, var(--mya-color-control-border) 1px, transparent 1px); }
+.report-chart[data-signed] .report-chart-track { background: linear-gradient(to right, transparent calc(50% - 0.5px), var(--mya-color-control-border) calc(50% - 0.5px), var(--mya-color-control-border) calc(50% + 0.5px), transparent calc(50% + 0.5px)); }
 .report-chart-track i { position: absolute; inset-block: 0; border-radius: 2px; background: var(--mya-color-primary); }
 
 /* Màn thấp hoặc hẹp: để cả khung kết quả cuộn thay vì ép bảng còn vài dòng. */
@@ -41,13 +63,21 @@
 @media (width < 48rem) {
   /* Điện thoại đã có chụm để phóng to; bỏ cụm này để số liệu lên sớm hơn. */
   .report-zoom { display: none; }
-  .report-bar > .report-tools { flex: 1 1 100%; }
-  .report-bar > .report-tools:not(.report-find) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .report-bar > .report-tools > :not(.button, label) { grid-column: 1 / -1; }
-  .report-bar > .report-find { flex-wrap: nowrap; align-items: end; padding-block-start: 0; }
-  .report-find > label { flex: 1; display: grid; gap: var(--mya-space-1); }
+  .report-find { order: 1; flex: 1 1 100%; }
+  .report-export > .report-tools { flex: 1 1 100%; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .report-export > .report-tools > :not(.button) { grid-column: 1 / -1; }
+  .report-tools :is(.button, input, select) { min-block-size: var(--mya-size-action-prominent); }
+  /* Trang đã chiếm hết bề ngang điện thoại; nhường chỗ để nút xuất nằm cùng hàng. */
+  .report-actions > .report-full { display: none; }
+  .report-table-scroll .work-table[data-cards] > tbody > tr > th:first-child { position: static; }
+  .report-table-scroll .work-table[data-cards] > tbody > tr > :is(.work-text, .report-long, .report-short) { min-inline-size: 0; white-space: normal; }
+  /* Tên dài nằm trên, cột và số nằm dưới. */
+  .report-chart[data-names] { grid-template-columns: minmax(2rem, 1fr) max-content; }
+  .report-chart[data-names] .report-chart-row > :first-child { grid-column: 1 / -1; max-inline-size: none; }
+  .report-chart[data-names] .report-chart-row { row-gap: var(--mya-space-1); }
+  /* Bảy loại báo cáo nằm một hàng vuốt ngang. */
+  .work-bar > .report-views[aria-label="Loại báo cáo"] { flex: 1 1 100%; overflow-x: auto; scrollbar-width: none; padding-block: var(--mya-space-1); padding-inline-end: var(--mya-space-6); mask-image: linear-gradient(to right, black calc(100% - var(--mya-space-6)), transparent); }
+  .report-views[aria-label="Loại báo cáo"] > .button { flex: none; outline-offset: -3px; }
   .report-table-scroll .work-table[data-cards] > tbody > tr > .work-text { grid-column: 1 / -1; }
 }
 
-/* Seven report categories need to wrap on the existing narrow workspace. */
-.work-bar > .report-views[aria-label='Loại báo cáo'] { flex-wrap: wrap; max-inline-size: 100%; row-gap: var(--mya-space-1); }

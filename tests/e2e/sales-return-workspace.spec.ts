@@ -84,7 +84,6 @@ test('bán tại quầy, nhập lại một đơn vị rồi ghi phiếu chi ri�
   await page.getByLabel('Nội dung').selectOption('DAILY_GOODS');
   await page.getByRole('button',{name:'Lập / Làm mới báo cáo'}).click();
   await expect(page.getByRole('cell',{name:'RET-E2E',exact:true})).toHaveCount(2);
-  await page.getByText('Tổng hợp',{exact:true}).click();
   await expect(page.getByText('Lợi nhuận gộp (VND)',{exact:true})).toBeVisible();
 });
 
