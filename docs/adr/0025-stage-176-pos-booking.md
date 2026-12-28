@@ -10,3 +10,5 @@
 - **DEC-176-006:** Admin được gộp/kết thúc trong phạm vi trên và xử lý cọc; Staff có quyền tạo/sửa/xem được cấp chỉ gộp/kết thúc phiếu của mình không có lịch sử cọc. Staff chỉ giao thiếu trong luồng giao đã được cấp quyền và đúng phạm vi, không hoàn tiền. POS convert/quyền cũ giữ nguyên, không tự cấp quyền. Chỉ Admin sửa giá, tạo hàng POS, sửa ngày đặt và hoàn cọc.
 
 Các trường chưa mở ngoài phạm vi giữ gate cũ. Một nhánh/PR, test thực tiền/nợ/tồn/quyền, UI từng thao tác, không tự nghiệm thu.
+
+**DEC-176-007 (chủ dự án xác nhận bổ sung 28/12):** Giá trị tài chính phiếu đã gộp giữ nguyên, không sửa giá/số lượng/giảm giá của dòng đã chốt. Vẫn sửa thông tin không ảnh hưởng tiền theo quyền hiện có; cho giao thiếu/kết thúc theo DEC-176-005. Muốn thay hàng thì kết thúc và lập phiếu mới, xử lý cọc thật.
