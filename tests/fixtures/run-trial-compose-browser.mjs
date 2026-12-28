@@ -239,7 +239,7 @@ try{
  if(stage164){
   phase='runtime credential literal audit';
   const credentials=Object.keys(env).filter(key=>/PASSWORD|SECRET|ACCESS_KEY/u.test(key));
-  assert.equal(credentials.length,10);
+  assert.equal(credentials.length,13);
   for(const service of ['api','worker','web','proxy','postgres','keycloak','storage']){
    const logs=spawnSync('docker',[...dc,'logs','--no-color','--no-log-prefix',service],
      {encoding:'utf8',windowsHide:true,maxBuffer:16*1024*1024});
@@ -249,7 +249,7 @@ try{
     assert(!(logs.stdout+logs.stderr).includes(env[key]));
    }
   }
-  console.log('Seven real trial service logs checked against ten generated credential fields: zero literal matches.');
+  console.log('Seven real trial service logs checked against thirteen generated credential fields: zero literal matches.');
  }
 }catch(error){
  if(!stage164)throw error;

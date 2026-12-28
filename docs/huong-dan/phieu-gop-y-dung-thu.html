@@ -24,6 +24,7 @@
   .meta div { flex: 1; }
   .line { height: 7mm; border-bottom: 1px solid #aaa; }
   .scope { font-size: 9pt; }
+  .page { break-before: page; }
   @media print {
     body { width: auto; max-width: none; margin: 0; padding: 0; }
     .screen-only { display: none; }
@@ -32,8 +33,8 @@
 </head>
 <body>
 <h1>Phiếu ghi góp ý dùng thử</h1>
-<p style="text-align: center"><strong>Mya Cosmetics Store • Chặng 171 • Chỉ dữ liệu mẫu</strong></p>
-<p class="screen-only">In A4 một mặt, tỷ lệ 100%, tắt đầu/chân trang của trình duyệt. <a href="kich-ban-dung-thu.md">Xem hướng dẫn 15 việc.</a></p>
+<p style="text-align: center"><strong>Mya Cosmetics Store • Chỉ dữ liệu mẫu</strong></p>
+<p class="screen-only">In A4, hai trang, tỷ lệ 100%, tắt đầu/chân trang của trình duyệt. <a href="kich-ban-dung-thu.md">Xem hướng dẫn từng việc.</a></p>
 <div class="meta"><div>Người thử: __________________________</div><div>Ngày: __________________________</div></div>
 <p>Phiên bản bản thử: __________________________</p>
 <div class="roles">
@@ -42,7 +43,7 @@
   <p><strong>trial-admin (Admin):</strong> COD, hoàn tiền, nợ, mua hàng, cân bằng kho, quỹ, giá, báo cáo.</p>
 </div>
 <p>Tick một ô mỗi việc, để trống nếu chưa thử. Ghi mã chứng từ, bước vướng hoặc góp ý. Không ghi mật khẩu, dữ liệu khách thật.</p>
-<table aria-label="Danh sách 15 việc dùng thử">
+<table aria-label="Các việc 01 đến 15">
   <colgroup><col style="width: 10mm"><col style="width: 48mm"><col style="width: 15mm"><col style="width: 13mm"><col style="width: 14mm"><col></colgroup>
   <thead><tr><th scope="col">STT</th><th scope="col">Việc</th><th scope="col">Tài khoản</th><th scope="col">Đạt</th><th scope="col">Vướng</th><th scope="col">Mã / Góp ý / Bước vướng</th></tr></thead>
   <tbody>
@@ -63,10 +64,31 @@
     <tr><td>15</td><td>Kiểm kho theo nhóm</td><td>Admin</td><td><span class="box" aria-label="Đạt"></span></td><td><span class="box" aria-label="Vướng"></span></td><td></td></tr>
   </tbody>
 </table>
-<h2>Đối chiếu 15 việc</h2>
+<div class="page">
+<h2>Buổi hai: chức năng mới</h2>
+<table aria-label="Các việc 16 đến 27">
+  <colgroup><col style="width: 10mm"><col style="width: 48mm"><col style="width: 15mm"><col style="width: 13mm"><col style="width: 14mm"><col></colgroup>
+  <thead><tr><th scope="col">STT</th><th scope="col">Việc</th><th scope="col">Tài khoản</th><th scope="col">Đạt</th><th scope="col">Vướng</th><th scope="col">Mã / Góp ý / Bước vướng</th></tr></thead>
+  <tbody>
+    <tr><td>16</td><td>Hai giá cho cùng một mã</td><td>Admin</td><td><span class="box" aria-label="Đạt"></span></td><td><span class="box" aria-label="Vướng"></span></td><td></td></tr>
+    <tr><td>17</td><td>Đổi hàng</td><td>Admin</td><td><span class="box" aria-label="Đạt"></span></td><td><span class="box" aria-label="Vướng"></span></td><td></td></tr>
+    <tr><td>18</td><td>Trả nhanh</td><td>Admin</td><td><span class="box" aria-label="Đạt"></span></td><td><span class="box" aria-label="Vướng"></span></td><td></td></tr>
+    <tr><td>19</td><td>Gộp phiếu đặt, giao thiếu</td><td>Admin</td><td><span class="box" aria-label="Đạt"></span></td><td><span class="box" aria-label="Vướng"></span></td><td></td></tr>
+    <tr><td>20</td><td>Nhập khách từ Excel</td><td>Admin</td><td><span class="box" aria-label="Đạt"></span></td><td><span class="box" aria-label="Vướng"></span></td><td></td></tr>
+    <tr><td>21</td><td>Ảnh khách, doanh số kỳ</td><td>Admin</td><td><span class="box" aria-label="Đạt"></span></td><td><span class="box" aria-label="Vướng"></span></td><td></td></tr>
+    <tr><td>22</td><td>Người nộp tiền, hạch toán</td><td>Admin</td><td><span class="box" aria-label="Đạt"></span></td><td><span class="box" aria-label="Vướng"></span></td><td></td></tr>
+    <tr><td>23</td><td>Bốn nhóm báo cáo mới</td><td>Admin</td><td><span class="box" aria-label="Đạt"></span></td><td><span class="box" aria-label="Vướng"></span></td><td></td></tr>
+    <tr><td>24</td><td>Khóa sổ</td><td>Admin</td><td><span class="box" aria-label="Đạt"></span></td><td><span class="box" aria-label="Vướng"></span></td><td></td></tr>
+    <tr><td>25</td><td>Mật khẩu khi xuất file</td><td>Admin</td><td><span class="box" aria-label="Đạt"></span></td><td><span class="box" aria-label="Vướng"></span></td><td></td></tr>
+    <tr><td>26</td><td>Đăng nhập hai lớp (tùy chọn)</td><td>Admin, Quầy</td><td><span class="box" aria-label="Đạt"></span></td><td><span class="box" aria-label="Vướng"></span></td><td></td></tr>
+    <tr><td>27</td><td>Đăng xuất từ xa</td><td>Admin</td><td><span class="box" aria-label="Đạt"></span></td><td><span class="box" aria-label="Vướng"></span></td><td></td></tr>
+  </tbody>
+</table>
+<h2>Đối chiếu</h2>
 <p>Chênh lệch không giải thích được: Tồn ________ &nbsp; Nợ ________ &nbsp; Quỹ ________</p>
-<p>Góp ý chung / việc cần hỗ trợ:</p>
+<p>Ba điều bất tiện nhất khi bán hàng, và báo cáo bạn cần hằng ngày:</p>
 <div class="line"></div><div class="line"></div>
-<p class="scope"><strong>Chưa có:</strong> HĐĐT; báo cáo Đặt hàng, Khách hàng, Nhà cung cấp, Nhân viên; nhập khách từ file; QR tự xác nhận tiền. Không dùng tiền hoặc dữ liệu thật.</p>
+<p class="scope"><strong>Chưa có:</strong> hóa đơn điện tử; báo cáo tài chính; QR tự xác nhận tiền; kết nối hãng giao. Không dùng tiền hoặc dữ liệu thật.</p>
+</div>
 </body>
 </html>
