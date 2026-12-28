@@ -1,3 +1,6 @@
+import {down as exchangePrintDown} from '../../apps/server/migrations/125-exchange-print-revisions.js';
+import {down as quickDown} from '../../apps/server/migrations/124-quick-sales-returns.js';
+import {down as exchangeDown} from '../../apps/server/migrations/123-sales-exchanges.js';
 import {randomUUID} from 'node:crypto';
 import {afterAll,beforeAll,expect,it} from 'vitest';
 import {makeDb,sql} from '../../apps/server/src/platform/db.js';
@@ -12,7 +15,7 @@ beforeAll(async()=>{
 },60000);
 afterAll(async()=>{await db?.destroy();if(root){await root.schema.dropSchema(schema).ifExists().cascade().execute();await root.destroy();}});
 it('preserves the preceding constraint and extends/restores refund source view on the full migration stack',async()=>{
-  await db.transaction().execute(trx=>down(trx));
+  await db.transaction().execute(async trx=>{await exchangePrintDown(trx);await quickDown(trx);await exchangeDown(trx);await down(trx);});
   const {rows:[exists]}=await sql<{present:boolean}>`select to_regclass('delivery_refund_sources') is not null as present`.execute(db);
   if(!exists!.present)await sql`create view delivery_refund_sources as select s.id as shipment_id,e.id as receipt_id,e.account_id,e.amount_vnd,'COD'::text as source_kind
     from shipments s cross join cashbook_cash_entries e where false`.execute(db);
