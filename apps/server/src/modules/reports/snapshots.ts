@@ -26,7 +26,7 @@ export function sampleSource(now:Date):ReportRow[] {
 }
 export function summarizeReport(rows:readonly ReportRow[],forceExact=false){
   const exact=forceExact||rows.some(r=>r.amountVnd?.includes('.'));
-  function add(a:bigint|null,b:string|null){return a===null||b===null?null:a+decimalParts(b);}
+  function add(a:bigint|null,b:string|null){return a===null||b===null?null:a+(exact?decimalParts(b):BigInt(b));}
   const amounts=new Map<string,bigint|null>();
   let total:bigint|null=0n;
   for(const row of rows){
@@ -34,8 +34,8 @@ export function summarizeReport(rows:readonly ReportRow[],forceExact=false){
     amounts.set(key,add(amounts.has(key)?amounts.get(key)!:0n,row.amountVnd));
     total=add(total,row.amountVnd);
   }
-  return {totalVnd:total===null?null:decimalText(total,exact),series:[...amounts].sort(([a],[b])=>a.localeCompare(b))
-    .map(([key,amount])=>({day:key,amountVnd:amount===null?null:decimalText(amount,exact)}))};
+  return {totalVnd:total===null?null:exact?decimalText(total,true):total.toString(),series:[...amounts].sort(([a],[b])=>a.localeCompare(b))
+    .map(([key,amount])=>({day:key,amountVnd:amount===null?null:exact?decimalText(amount,true):amount.toString()}))};
 }
 export type ReportSnapshot={id:string;owner:string;access:string;filters:ReportInput;asOf:string;storeName:string;
   expiresAt:string;expires:number;coverage:'SYNTHETIC'|'POSTED_TEST';filterNames?:Readonly<Record<string,string>>;projection?:Omit<ReportProjection,'rows'>;rows:readonly ReportRow[];totalVnd:string|null;

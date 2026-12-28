@@ -359,12 +359,14 @@ try{
       c('supplier excluded directory','/suppliers?'+filter.replace('grossMinVnd=200000000','grossMinVnd=200000001').replace('grossMaxVnd=200000000','grossMaxVnd=200000001')));
   }
   const reports=['DAILY_SALES','DAILY_GOODS','DAILY_CASH','SALES_TIME','SALES_GROSS_PROFIT','SALES_RETURNS','GOODS_SALES'];
+  if(mode==='stage175')reports.push('BOOKING_GOODS','CUSTOMER_SALES','CUSTOMER_PROFIT','CUSTOMER_DEBT','CUSTOMER_GOODS','SUPPLIER_PURCHASES','SUPPLIER_DEBT','SUPPLIER_GOODS','EMPLOYEE_SALES','EMPLOYEE_PROFIT','EMPLOYEE_GOODS','SALES_DISCOUNTS','SALES_EMPLOYEES','GOODS_PROFIT','GOODS_STOCK_VALUE','GOODS_STOCK_MOVEMENT','GOODS_STOCK_DETAIL');
   for(const report of reports)cases.push({...c('report '+report,'/reports/snapshots','admin',{report,from:'2026-06-01',to:report==='DAILY_GOODS'?'2026-06-07':'2026-06-30'}),report:true});
+  if(mode==='stage175')for(const report of ['SUPPLIER_PURCHASES','SUPPLIER_DEBT','SUPPLIER_GOODS'])cases.push({...c('report '+report+' purchase month','/reports/snapshots','admin',{report,from:'2025-12-01',to:'2025-12-31'}),report:true});
   for(const report of ['SALES_TIME','SALES_GROSS_PROFIT'] as const)cases.push({...c('report '+report+' 7d','/reports/snapshots','admin',{report,from:'2026-06-01',to:'2026-06-07'}),report:true});
   const results:ResponseRow[]=[];let failed=false;
   const previous=baseline?JSON.parse(await readFile(baseline,'utf8')) as ResponseRow[]:undefined;
   const selected=option('--case')?.split('|');
-  const groupMatches=(t:Case)=>mode==='all'||(mode==='supplier'&&t.label.startsWith('supplier '))||(mode==='search'&&/^(invoice|return)/u.test(t.label))||(mode==='reports'&&t.report)||(mode==='other'&&!t.report&&!/^(invoice|return)/u.test(t.label));
+  const groupMatches=(t:Case)=>mode==='all'||(mode==='supplier'&&t.label.startsWith('supplier '))||(mode==='search'&&/^(invoice|return)/u.test(t.label))||((mode==='reports'||mode==='stage175')&&t.report)||(mode==='other'&&!t.report&&!/^(invoice|return)/u.test(t.label));
   for(const test of cases.filter(t=>(!selected||selected.includes(t.label))&&groupMatches(t))){
     try{
     const samples:number[]=[];let digest='',count:unknown;
