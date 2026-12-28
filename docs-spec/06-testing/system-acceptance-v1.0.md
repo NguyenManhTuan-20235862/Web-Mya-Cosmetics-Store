@@ -12,7 +12,7 @@ Trạng thái: SPECIFIED — chưa chạy; các test sau là mục tiêu nghiệ
 | SYS-AC-06 | SKU có tồn âm từ dữ liệu cũ | Hiển thị dấu âm; không tự set 0; đường phục hồi/cost vẫn gate |
 | SYS-AC-07 | Nhận hàng trả đủ điều kiện và hoàn tiền ở thời điểm khác | Hai sự kiện riêng; kho chỉ nhập phần hợp lệ; quỹ chỉ chi tiền thực; chống lặp |
 | SYS-AC-08 | Trả vượt số lượng nguồn còn trả | Chặn; không tạo dòng tiền/kho; RET-002 chỉ bật khi gate đóng |
-| SYS-AC-09 | Đổi hàng hoặc Trả nhanh chưa có hợp đồng | Không bật luồng ghi thực |
+| SYS-AC-09 | Đổi hàng hoặc Trả nhanh (DEC-174-001/002/003, ADR 0024) | Cặp phiếu trả + hóa đơn mới nguyên tử, retry không trùng; chỉ PT/PC thực chênh, cấn nợ cũ đúng, Staff không chi; Trả nhanh Admin, có giá/lý do; hàng hỏng không nhập tồn bán hay đảo giá vốn. |
 | SYS-AC-10 | Cọc đã thu chuyển sang hóa đơn | Phân bổ một lần; không sinh thu tiền lặp |
 | SYS-AC-11 | Retry cùng sự kiện thu/chi | Không nhân bản chứng từ, công nợ hoặc doanh thu |
 | SYS-AC-12 | Giao thành công chưa xác nhận COD thực nhận | Không ghi thu COD tự động |
