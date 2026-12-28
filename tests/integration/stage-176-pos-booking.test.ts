@@ -4,7 +4,7 @@ import {afterAll,beforeAll,expect,it} from 'vitest';
 import {createApp} from '../../apps/server/src/bootstrap/app.js';
 import type {Config} from '../../apps/server/src/platform/config.js';
 import {makeDb,sql} from '../../apps/server/src/platform/db.js';
-import {migrate} from '../../apps/server/src/platform/migrations.js';
+import {migrate,migrations} from '../../apps/server/src/platform/migrations.js';
 import {Storage} from '../../apps/server/src/platform/storage.js';
 import {postStock} from '../../apps/server/src/modules/inventory/post.js';
 
@@ -182,4 +182,45 @@ it('176.6 authorized Staff underfills own delivery using real deposit; pending e
  expect(await db.selectFrom('cashbook_cash_entries').selectAll().execute()).toEqual(before);
  expect((await get('/bookings/'+id+'/deposits')).availableVnd).toBe('10000');expect((await get('/product-catalog?q=176-STAFF-UNDERFILL')).items[0].skus[0].bookedQuantity).toBe('0');
  expect((await reconcileCashbook(db)).ok).toBe(true);
+},120000);
+it('176 review: finished booking leaves totals and default report together; a canceled invoice blocks merge up front',async()=>{
+  const a=await sku('176-REVIEW','Mẫu soát lại','100000'),day=new Date(Date.now()+7*3600000).toISOString().slice(0,10);
+  const done=await booking(a,3);await deposit(done.id,'100000');const current=await bookingDetails(done.id);
+  await post('/bookings/'+done.id+'/finish',{requestId:randomUUID(),expectedVersion:current.version,reason:'Khách không lấy',confirmed:true});
+  const open=await booking(a,2);await deposit(open.id,'50000');
+  const list=await get('/bookings?page=1&pageSize=20&product=176-REVIEW');
+  expect(list.items).toHaveLength(2);expect(list.totals).toEqual({totalVnd:'200000',paidVnd:'50000'});
+  const report=(bookingStatuses?:string[])=>post('/reports/snapshots',{report:'BOOKING_GOODS',from:day,to:day,sku:'176-REVIEW',...(bookingStatuses&&{bookingStatuses})},201);
+  expect((await report()).totalVnd).toBe('200000');expect((await report(['FINISHED'])).totalVnd).toBe('300000');
+  const used=await bookingDetails(open.id);expect(used.canMerge).toBe(true);
+  const invoice=await post('/delivery-invoices',deliveryBody(used,used.lines,'200000'));
+  await post('/delivery-invoices/'+invoice.invoiceId+'/cancel',{requestId:randomUUID(),expectedVersion:1,confirmed:true,reason:'Hủy trước lấy hàng'});
+  expect(await bookingDetails(open.id)).toMatchObject({status:'OPEN',canMerge:false,canFinish:true});
+  expect((await reconcileCashbook(db)).ok).toBe(true);
+},60000);
+it('176 review: upgrades a database that already has bookings, keeping dates and printed revisions',async()=>{
+  const name='stage176up_'+randomUUID().replaceAll('-',''),u=new URL(process.env.TEST_DATABASE_URL!);
+  u.searchParams.set('options','-csearch_path='+name);const old=makeDb(u.href);
+  type MigrationDb=Parameters<typeof migrations['126_split_sale_lines']['up']>[0];
+  const run=(keys:string[])=>old.transaction().execute(async trx=>{for(const key of keys)await migrations[key as keyof typeof migrations].up(trx as unknown as MigrationDb);});
+  try{
+    await root.schema.createSchema(name).execute();
+    const keys=Object.keys(migrations).sort();await run(keys.filter(k=>k<'126_'));
+    const user=(await old.insertInto('users').values({issuer:'fixture',subject:randomUUID(),display_name:'Cũ',role:'ADMIN'}).returning('id').executeTakeFirstOrThrow()).id;
+    await sql`insert into bookings(code,status,created_by,note,request_id,input_hash,created_at) values
+      ('DH-CU-1','OPEN',${user},'',${randomUUID()},'fixture','2026-01-02T03:04:05Z'),('DH-CU-2','DRAFT',${user},'',${randomUUID()},'fixture','2026-02-03T04:05:06Z')`.execute(old);
+    const base=(await old.insertInto('units').values({name:'Chai',normalized_name:'chai'}).returning('id').executeTakeFirstOrThrow()).id;
+    const item=(await old.insertInto('products').values({sku:'CU-1',name:'Hàng cũ',base_unit_id:base,sale_price_vnd:'10000'}).returning('id').executeTakeFirstOrThrow()).id;
+    await old.transaction().execute(async trx=>{
+      await sql`insert into booking_lines(booking_id,product_id,unit_id,position,sku_snapshot,name_snapshot,unit_snapshot,quantity,unit_factor,unit_price_vnd)
+        select id,${item},${base},0,'CU-1','Hàng cũ','Chai',1,1,10000 from bookings`.execute(trx);
+      await sql`update bookings set version=version+1`.execute(trx);
+    });
+    const prints=async()=>(await sql`select * from print_documents order by id`.execute(old)).rows,before=await prints();expect(before.length).toBeGreaterThan(0);
+    // Same as production: every pending migration runs in one transaction.
+    await run(keys.filter(k=>k>='126_'));
+    expect((await sql`select code,version,booked_at=created_at as same from bookings order by code`.execute(old)).rows).toEqual([{code:'DH-CU-1',version:2,same:true},{code:'DH-CU-2',version:2,same:true}]);
+    expect(await prints()).toEqual(before);
+    expect((await sql`select 1 from pg_trigger where tgrelid='bookings'::regclass and not tgisinternal and tgenabled='D'`.execute(old)).rows).toHaveLength(0);
+  }finally{await old.destroy();await root.schema.dropSchema(name).ifExists().cascade().execute();}
 },120000);
