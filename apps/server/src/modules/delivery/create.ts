@@ -109,7 +109,7 @@ export async function createDeliveryInvoice(db:Kysely<Schema>,actorId:string,inp
     if(!input.customerId&&!originWalkin)throw new Problem(422,'DELIVERY_CUSTOMER_REQUIRED','Cần khách hàng cụ thể.');
     const customer=input.customerId?await lockActiveCustomer(trx,input.customerId,false):{id:null,code:'WALK_IN',name:'Khách lẻ'};
     const list=input.priceListId?await currentPriceList(trx,input.priceListId,true):null;
-    const priced=await priceAndLock(trx,bookingLines??lines.map(({bookingLineId:_source,...line})=>line),input.warehouseId,list?.id,input.requireListPrice);
+    const priced=await priceAndLock(trx,bookingLines??lines.map(({bookingLineId:source,...line})=>{void source;return line;}),input.warehouseId,list?.id,input.requireListPrice);
     const requested=new Map<string,bigint>();
     for(const l of priced) requested.set(l.productId,(requested.get(l.productId)??0n)+BigInt(l.quantityBase));
     const balances=await trx.selectFrom('stock_balances').select(['product_id','on_hand']).where('warehouse_id','=',input.warehouseId)
