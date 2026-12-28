@@ -27,6 +27,7 @@ test('saves a real price-list member and zero price without changing common pric
     }).returning('id').executeTakeFirstOrThrow();
     await db.updateTable('product_units').set({ direct_sale: true }).where('product_id', '=', product).where('unit_id', '=', unit).execute();
     await page.goto('/settings/goods/price-lists');
+    await page.getByRole('button', { name: 'Tạo bảng giá', exact: true }).click();
     await page.getByLabel('Tên bảng giá', { exact: true }).fill('Giá thử');
     await page.getByLabel('Áp dụng', { exact: true }).check();
     await page.getByRole('button', { name: 'Tạo bảng giá', exact: true }).click();
@@ -43,6 +44,7 @@ test('saves a real price-list member and zero price without changing common pric
       .toEqual({ sale_price_vnd: '15000' });
 
     // A configured formula creates an empty table; real browser adds after preview and snapshots the result.
+    await page.getByRole('button', { name: 'Tạo bảng giá', exact: true }).click();
     await page.getByLabel('Tên bảng giá', { exact: true }).fill('Giá công thức');
     await page.getByLabel('Áp dụng', { exact: true }).check();
     await page.getByLabel('Dùng công thức khởi tạo').check();

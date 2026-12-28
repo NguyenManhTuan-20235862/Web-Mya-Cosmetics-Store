@@ -1,6 +1,11 @@
-import { useState } from 'react';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useId, useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, type paths, type components } from '@mya/api-client';
+import { CheckList } from '../../app/CheckList.js';
+import { ListPagination } from '../../app/ListPagination.js';
+import { ListToolbarIcon } from '../../app/ListToolbarIcon.js';
+import { WorkColumns } from '../../app/WorkColumns.js';
+import { WorkFilterButton, WorkSearch } from '../../app/WorkSearch.js';
 import { formatVnd } from '../../shared/vnd-format.js';
 import { PriceCell } from './PriceListItems.js';
 import { PriceOperationDialog, type PriceAction, type PriceOperationTarget } from './PriceOperationDialog.js';
@@ -9,9 +14,9 @@ type List = components['schemas']['SalePriceList'];
 type Item = components['schemas']['SalePriceListItem'];
 type MatrixQuery = NonNullable<paths['/api/v1/price-list-matrix']['get']['parameters']['query']>;
 type Column = 'sku'|'name'|'unit'|'stock';
-const columns: {key:Column;name:string}[] = [
-  {key:'sku',name:'SKU'},{key:'name',name:'Tên hàng'},{key:'unit',name:'Đơn vị'},{key:'stock',name:'Tồn kho'},
-];
+const columnNames:Record<Column,string>={sku:'SKU',name:'Tên hàng',unit:'Đơn vị',stock:'Tồn kho'};
+const columns:readonly Column[]=['sku','name','unit','stock'];
+const pageSizes=[10,20,50,100] as const;
 const key=['price-matrix'];
 const preferences=['price-matrix-columns'];
 const defaults:Column[]=['sku','name','unit'];
@@ -30,9 +35,11 @@ export function PriceMatrix({lists,listIds,onRemoveList}:{lists:List[];listIds:s
   const [source,setSource]=useState<MatrixQuery['source']>();
   const [comparison,setComparison]=useState<MatrixQuery['comparison']>('LT');
   const [page,setPage]=useState(1);
-  const [pageSize,setPageSize]=useState<10|20|50|100>(20);
+  const [pageSize,setPageSize]=useState<typeof pageSizes[number]>(20);
   const [notice,setNotice]=useState<{text:string;failed?:boolean}|null>(null);
   const [operation,setOperation]=useState<{list:List;action:PriceAction;target:PriceOperationTarget;launcher:HTMLElement|null}|null>(null);
+  const [filtersOpen,setFiltersOpen]=useState(()=>window.matchMedia('(width >= 75rem)').matches);
+  const filterId=useId();
   const selected=lists.filter(l=>listIds.includes(l.id));
   const query:MatrixQuery={q,page,pageSize,...(selected.length?{listId:selected.map(l=>l.id)}:{}),
     ...(categoryId.length?{categoryId}:{}),...(stock?{stock}:{}),...(source&&comparison?{source,comparison}:{})};
@@ -50,66 +57,61 @@ export function PriceMatrix({lists,listIds,onRemoveList}:{lists:List[];listIds:s
   const visible=prefs.data??defaults;
   // Cột nhận diện đứng yên khi kéo ngang, để không nhập giá nhầm dòng.
   const pinned:Column=visible.includes('sku')?'sku':'name';
-  const changePrefs=useMutation({mutationFn:async(cols:Column[])=>{
+  async function saveColumns(next:Column[]|null){
+    const cols=next??defaults;
+    if(!identifies(cols))throw Error('Giữ lại SKU hoặc Tên hàng.');
     const {data,error}=await api.PUT('/api/v1/price-list-matrix/columns',{body:{columns:cols}});
     if(!data)throw Error(error?.detail??'Không lưu được cột.');
-    return data.columns;
-  },onSuccess:cols=>cache.setQueryData(preferences,cols)});
+    cache.setQueryData(preferences,data.columns);
+  }
   const categories=useQuery({queryKey:['price-matrix-categories'],retry:false,queryFn:async({signal})=>{
     const {data,error}=await api.GET('/api/v1/catalog-settings/{kind}',{params:{path:{kind:'categories'}},signal});
     if(!data)throw Error(error?.detail??'Không tải được nhóm hàng.');
     return data;
   }});
-  function toggleColumn(col:Column) {
-    changePrefs.mutate(visible.includes(col)?visible.filter(c=>c!==col):columns.map(c=>c.key).filter(c=>c===col||visible.includes(c)));
-  }
   function closeOperation(){const launcher=operation?.launcher;setOperation(null);requestAnimationFrame(()=>launcher?.focus());}
   async function refresh(){await cache.invalidateQueries({queryKey:key},{throwOnError:true});}
-  return <section className="work-frame price-items" aria-label="Danh sách giá chung và bảng phụ">
-    <div className="price-items-bar">
+  function clearFilters(){setPage(1);setCategories([]);setStock(undefined);setSource(undefined);}
+  const activeFilters=[categoryId.length,stock,source].filter(Boolean).length;
+  return <section className="price-matrix" aria-label="Danh sách giá chung và bảng phụ">
+    <div className="work-bar">
       <h2 className="price-lists-title">Danh sách giá</h2>
-      {!!selected.length&&<div className="price-matrix-options" aria-label="Bảng đang so sánh">{selected.map(list=><button type="button" className="button secondary" key={list.id} aria-label={'Bỏ so sánh bảng '+list.name} onClick={()=>onRemoveList(list.id)}>{list.name} ×</button>)}</div>}
-      <form onSubmit={event=>{event.preventDefault();setPage(1);setQ(search.trim());}}>
-        <label className="field">SKU hoặc tên hàng<input type="search" value={search} maxLength={100} onChange={e=>setSearch(e.target.value)}/></label>
-        <button type="submit" className="button secondary">Lọc giá</button>
+      <WorkFilterButton open={filtersOpen} count={activeFilters} controls={filterId} onToggle={()=>setFiltersOpen(open=>!open)}/>
+      <WorkSearch label="Tìm SKU hoặc tên hàng" placeholder="Theo SKU, tên hàng" value={search} onChange={setSearch}
+        onSearch={()=>{setPage(1);setQ(search.trim());}}/>
+      <div className="work-bar-actions">
+        {selected.map(list=><button type="button" className="button secondary" key={list.id} aria-label={'Bỏ so sánh bảng '+list.name} onClick={()=>onRemoveList(list.id)}>{list.name} <ListToolbarIcon name="close"/></button>)}
+        {prefs.error?<button type="button" className="button secondary" onClick={()=>void prefs.refetch()}>Tải lại cấu hình cột</button>
+          :prefs.data&&<WorkColumns title="Cấu hình cột danh sách giá" labels={columnNames} available={columns} columns={visible} onSave={saveColumns}/>}
+      </div>
+    </div>
+    <div className="work-body">
+    <aside className="work-filter" id={filterId} hidden={!filtersOpen} aria-label="Bộ lọc danh sách giá">
+      <div className="work-filter-group">
+        <CheckList label="Nhóm hàng" options={(categories.data??[]).map(row=>({id:row.id,label:row.name}))} value={categoryId}
+          onChange={value=>{setPage(1);setCategories(value);}}/>
+        <p className="work-hint">Chọn nhóm cha sẽ gồm cả nhóm con.</p>
+        {categories.error&&<button type="button" className="button secondary" onClick={()=>void categories.refetch()}>Tải lại nhóm hàng</button>}
+      </div>
+      <div className="work-filter-group">
         <label className="field">Tồn kho<select value={stock??''} onChange={e=>{setPage(1);setStock(e.target.value as MatrixQuery['stock']||undefined);}}>
           <option value="">Tất cả</option><option value="below-min">Dưới định mức</option><option value="above-max">Vượt định mức</option>
           <option value="in">Còn hàng</option><option value="out">Hết hàng</option>
         </select></label>
+        <p className="work-hint">Tính theo đơn vị cơ bản.</p>
+      </div>
+      <div className="work-filter-group">
         <label className="field">So sánh giá chung với<select value={source??''} onChange={e=>{setPage(1);setSource(e.target.value as MatrixQuery['source']||undefined);}}>
           <option value="">Không so sánh</option><option value="COST">Giá vốn</option><option value="LAST_RECEIPT">Giá nhập cuối</option>
         </select></label>
-        {source&&<label className="field">Phép so sánh<select value={comparison} onChange={e=>{setPage(1);setComparison(e.target.value as MatrixQuery['comparison']);}}>
+        {source&&<><label className="field">Phép so sánh<select value={comparison} onChange={e=>{setPage(1);setComparison(e.target.value as MatrixQuery['comparison']);}}>
           <option value="LT">Nhỏ hơn</option><option value="LTE">Nhỏ hơn hoặc bằng</option><option value="EQ">Bằng</option>
           <option value="GTE">Lớn hơn hoặc bằng</option><option value="GT">Lớn hơn</option>
-        </select></label>}
-      </form>
-      <div className="price-matrix-options">
-        <details><summary>Nhóm hàng ({categoryId.length})</summary>
-          <p className="work-hint">Chọn nhóm cha gồm cả nhóm con; chọn nhiều nhóm.</p>
-          {categories.error&&<button className="button secondary" onClick={()=>void categories.refetch()}>Tải lại nhóm hàng</button>}
-          <div className="price-matrix-choices">
-            {(categories.data??[]).map(row=><label className="work-choice" key={row.id}>
-              <input type="checkbox" checked={categoryId.includes(row.id)} onChange={e=>{
-                setPage(1);setCategories(old=>e.target.checked?[...old,row.id]:old.filter(id=>id!==row.id));
-              }}/>{row.name}
-            </label>)}
-          </div>
-          <button type="button" className="button secondary" onClick={()=>{setPage(1);setCategories([]);}}>Bỏ chọn nhóm</button>
-        </details>
-        <details><summary>Cột hiển thị</summary>
-          <p className="work-hint">Luôn giữ SKU hoặc Tên hàng.</p>
-          <div className="price-matrix-choices">{columns.map(c=><label className="work-choice" key={c.key}>
-            <input type="checkbox" checked={visible.includes(c.key)} disabled={!prefs.data||changePrefs.isPending||(visible.includes(c.key)&&!identifies(visible.filter(v=>v!==c.key)))}
-              onChange={()=>toggleColumn(c.key)}/>{c.name}
-          </label>)}</div>
-          {prefs.error&&<button className="button secondary" onClick={()=>void prefs.refetch()}>Tải lại cột</button>}
-          {changePrefs.error&&<p role="alert" className="status-error">{changePrefs.error.message}</p>}
-        </details>
-        <button type="button" className="button secondary" onClick={()=>{setPage(1);setSearch('');setQ('');setCategories([]);setStock(undefined);setSource(undefined);}}>Xóa bộ lọc</button>
+        </select></label><p className="work-hint">So theo đơn vị bán, bỏ hàng thiếu giá nguồn.</p></>}
       </div>
-      <p className="work-hint">Giá chung luôn hiển thị. Giá riêng không có thì để trống. Tồn kho theo đơn vị cơ bản. So sánh theo đơn vị bán, bỏ hàng thiếu giá nguồn.</p>
-    </div>
+      {activeFilters>0&&<button type="button" className="text-link" onClick={clearFilters}>Xóa bộ lọc</button>}
+    </aside>
+    <div className="work-frame price-items">
     {notice&&<p className="work-notice" role={notice.failed?'alert':'status'} data-tone={notice.failed?'error':'success'}>{notice.text}</p>}
     {operation&&<PriceOperationDialog list={operation.list} action={operation.action} target={operation.target} close={closeOperation}
       done={async count=>{setNotice({text:'Đã cập nhật '+count+' dòng.'});await refresh().catch(()=>undefined);}}/>}
@@ -119,16 +121,18 @@ export function PriceMatrix({lists,listIds,onRemoveList}:{lists:List[];listIds:s
     </div>}
     {result.data&&<>
       <div className="work-scroll price-matrix-scroll" role="region" aria-label="Bảng so sánh giá" tabIndex={0}>
-        {!result.data.items.length?<p className="work-state">Không có mặt hàng phù hợp.</p>:<table className="work-table price-matrix-table">
-          <thead><tr>{columns.filter(c=>visible.includes(c.key)).map(c=><th key={c.key} scope="col" className={c.key===pinned?'price-matrix-pinned':undefined}>{c.name}</th>)}
-            <th scope="col">Giá chung (₫)</th>{selected.map(l=><th key={l.id} scope="col">{l.name} (₫)</th>)}</tr></thead>
+        {!result.data.items.length?<p className="work-state">Không có mặt hàng phù hợp.</p>:<table className="work-table price-matrix-table" data-cards>
+          <thead><tr>{visible.map(c=><th key={c} scope="col" className={c===pinned?'price-matrix-pinned':c==='stock'?'numeric':undefined}>{columnNames[c]}</th>)}
+            <th scope="col" className="numeric">Giá chung (₫)</th>{selected.map(l=><th key={l.id} scope="col">{l.name} (₫)</th>)}</tr></thead>
           <tbody>{result.data.items.map(row=><tr key={rowKey(row)}>
-            {visible.includes('sku')&&<th scope="row" className="price-matrix-pinned">{row.sku}</th>}
-            {visible.includes('name')&&(pinned==='name'?<th scope="row" className="price-matrix-pinned">{row.name}{!row.active&&<small> · Ngừng bán</small>}</th>
-              :<td>{row.name}{!row.active&&<small> · Ngừng bán</small>}</td>)}
-            {visible.includes('unit')&&<td>{row.unitName}</td>}
-            {visible.includes('stock')&&<td className="numeric">{row.stock.toLocaleString('vi-VN')}</td>}
-            <td className="numeric">{row.commonPriceVnd===null?'Chưa có giá':formatVnd(row.commonPriceVnd,'')}</td>
+            {visible.map(c=>{
+              const value=c==='sku'?row.sku:c==='unit'?row.unitName:c==='stock'?row.stock.toLocaleString('vi-VN')
+                :<>{row.name}{!row.active&&<small> · Ngừng bán</small>}</>;
+              return c===pinned?<th key={c} scope="row" className="price-matrix-pinned">{value}</th>
+                :c==='name'?<td key={c} className="work-text work-wide work-line-name">{value}</td>
+                :<td key={c} className={c==='stock'?'numeric':undefined} data-label={columnNames[c]}>{value}</td>;
+            })}
+            <td className="numeric" data-label="Giá chung (₫)">{row.commonPriceVnd===null?'Chưa có giá':formatVnd(row.commonPriceVnd,'')}</td>
             {selected.map(list=><PriceCell key={list.id} item={{...row,specialPriceVnd:currentPrice(row,list.id)}} listId={list.id} matrixLabel={list.name}
               editable={row.active&&list.active&&Date.now()>=Date.parse(list.startsAt)&&Date.now()<Date.parse(list.endsAt)}
               hasFormula={!!list.formula}
@@ -144,14 +148,11 @@ export function PriceMatrix({lists,listIds,onRemoveList}:{lists:List[];listIds:s
           </tr>)}</tbody>
         </table>}
       </div>
-      <div className="price-items-pages">
-        <label className="field">Số dòng<select value={pageSize} onChange={e=>{setPageSize(Number(e.target.value) as typeof pageSize);setPage(1);}}>
-          {[10,20,50,100].map(size=><option key={size} value={size}>{size}</option>)}
-        </select></label>
-        <span>{result.data.total} dòng · Trang {page}</span>
-        <button type="button" className="button secondary" disabled={page===1||result.isFetching} onClick={()=>setPage(page-1)}>Trang trước</button>
-        <button type="button" className="button secondary" disabled={page*pageSize>=result.data.total||result.isFetching} onClick={()=>setPage(page+1)}>Trang sau</button>
-      </div>
+      <ListPagination label="Phân trang danh sách giá" itemLabel="dòng" page={page} pageCount={Math.max(1,Math.ceil(result.data.total/pageSize))}
+        pageSize={pageSize} pageSizes={pageSizes} total={result.data.total} onPage={setPage}
+        onPageSize={size=>{setPageSize(size as typeof pageSize);setPage(1);}}/>
     </>}
+    </div>
+    </div>
   </section>;
 }
