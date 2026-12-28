@@ -8,6 +8,16 @@ type Check = {
 };
 
 export async function reconcileCashbook(db:Kysely<Schema>) {
+  // The historical refund views include recursive booking lineage. JIT compilation
+  // dominates this finite read-only reconciliation; disable it for this transaction
+  // only, keeping all checks and the single consistent snapshot unchanged.
+  if(db.isTransaction)return readChecks(db);
+  return db.transaction().setAccessMode('read only').execute(async trx=>{
+    await sql`set local jit=off`.execute(trx);
+    return readChecks(trx);
+  });
+}
+async function readChecks(db:Kysely<Schema>){
   const {rows:[row]}=await sql<Check>`
     with transfer_legs as (
       select t.id,count(e.id) as count, coalesce(sum(e.amount_vnd),0) as net,

@@ -163,3 +163,23 @@ it('176.5 merge racing actual invoice conversion cannot both commit',async()=>{
  else{expect(state.status).toBe('COMPLETED');expect(stock).toBe(3);expect((await get('/product-catalog?q=176-MERGE-RACE')).items[0].skus[0].bookedQuantity).toBe('1');}
  expect((await reconcileCashbook(db)).ok).toBe(true);
 },120000);
+it('176.6 authorized Staff underfills own delivery using real deposit; pending excess remains Admin-only',async()=>{
+ const a=await sku('176-STAFF-UNDERFILL','Mẫu giao thiếu Staff','10000',null,5);
+ const staff=(await db.insertInto('users').values({issuer:'fixture',subject:randomUUID(),display_name:'Staff delivery sample',role:'STAFF'}).returning('id').executeTakeFirstOrThrow()).id;
+ for(const permission_code of ['booking.view','booking.create','booking.edit','product.view','product.saleprice.view','customer.view','customer.sensitive.view','invoice.view','invoice.create','shipment.view','shipment.create'])await db.insertInto('user_permissions').values({user_id:staff,permission_code}).execute();
+ const token=randomUUID();await db.insertInto('sessions').values({user_id:staff,token_hash:createHash('sha256').update(token).digest('hex'),expires_at:new Date(Date.now()+600000)}).execute();
+ const request=(url:string,payload?:object)=>app.inject({method:payload?'POST':'GET',url:'/api/v1'+url,headers:{cookie:'mya_session='+token,origin},...(payload&&{payload})});
+ const created=await request('/bookings',{requestId:randomUUID(),customerId:customer,lines:[{productId:a,unitId:unit,quantity:5}]});expect(created.statusCode,created.body).toBe(201);const id=created.json().id;
+ expect((await request('/bookings/'+id+'/open',{})).statusCode).toBe(200);
+ const receipt=await deposit(id,'40000'),before=await db.selectFrom('cashbook_cash_entries').selectAll().execute();
+ const open=(await request('/bookings?id='+id)).json().items[0];expect(open.canConvertDelivery).toBe(true);expect(open.availableDepositVnd).toBe('40000');expect(open).not.toHaveProperty('paidVnd');
+ const shipmentRequest=deliveryBody(open,[{...open.lines[0],quantity:3}],'30000',{finishReason:'Mẫu giao thiếu đúng quyền'});
+ const shipment=await request('/delivery-invoices',shipmentRequest);expect(shipment.statusCode,shipment.body).toBe(200);
+ expect((await request('/delivery-invoices',shipmentRequest)).json()).toEqual(shipment.json());
+ const closed=(await request('/bookings?id='+id)).json().items[0];expect(closed.status).toBe('COMPLETED');expect(closed.hasPendingDeposit).toBe(true);expect(closed.availableDepositVnd).toBeNull();expect(closed).not.toHaveProperty('paidVnd');
+ expect((await request('/bookings/'+id+'/deposits')).statusCode).toBe(403);
+ expect((await request('/bookings/'+id+'/deposits/'+receipt.id+'/refund',{requestId:randomUUID(),expectedVersion:closed.version,amountVnd:'10000',note:'Forbidden Staff refund',confirmed:true})).statusCode).toBe(403);
+ expect(await db.selectFrom('cashbook_cash_entries').selectAll().execute()).toEqual(before);
+ expect((await get('/bookings/'+id+'/deposits')).availableVnd).toBe('10000');expect((await get('/product-catalog?q=176-STAFF-UNDERFILL')).items[0].skus[0].bookedQuantity).toBe('0');
+ expect((await reconcileCashbook(db)).ok).toBe(true);
+},120000);
