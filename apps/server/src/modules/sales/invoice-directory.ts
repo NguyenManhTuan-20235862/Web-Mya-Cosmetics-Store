@@ -263,7 +263,7 @@ export function listInvoices(db:Kysely<Schema>,q:z.infer<typeof invoiceQuery>,ac
       const source=directorySource(access,{...needed,payments:needed.payments||seesMoney(access),gross:true,restrictBroad:true,receivable:wantsReceivable});
       type Key=Pick<Head,'id'|'sourceKind'>;
       const {rows:[count]}=await sql<Totals&Partial<ReceivableKeys>&{keys:Key[]}>`${matchingLines(access,q.product,matched)}, filtered as materialized (
-        select d.id,d.source_kind,d.recorded_at,d.status,d.total_vnd,d.goods_vnd,d.shipping_vnd,d.gross_vnd,d.paid_vnd,d.shipment_id,d.has_debt
+        select d.id,d.source_kind,d.recorded_at,d.status,d.total_vnd,d.goods_vnd,d.shipping_vnd,d.gross_vnd,d.paid_vnd,d.exchange_credit_vnd,d.shipment_id,d.has_debt
         ${source} ${where}
       ) select ${totalsColumns(access)}${wantsReceivable?sql`,${receivableKeys}`:sql``},
         (select coalesce(jsonb_agg(jsonb_build_object('id',k.id,'sourceKind',k.source_kind) order by k.recorded_at desc,k.id desc,k.source_kind),'[]'::jsonb)
