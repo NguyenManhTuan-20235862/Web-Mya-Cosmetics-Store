@@ -32,13 +32,13 @@ test('178.5 Admin MFA policy preserves syncPending and retries with fresh purpos
   });
   await mockPopup(page,purposes);
   await page.goto('/settings/security');
-  const area=page.getByRole('region',{name:'Xác thực hai lớp Staff'});
+  const area=page.getByRole('region',{name:'Xác thực hai lớp cho nhân viên'});
   await expect(area).toContainText('Không bắt buộc');
-  await area.getByRole('button',{name:'Bật bắt buộc MFA cho Staff'}).click();
-  await expect(area.getByRole('button',{name:'Thử lại đồng bộ MFA'})).toBeVisible();
-  await expect(area).toContainText('đăng nhập Staff bị chặn');
-  await area.getByRole('button',{name:'Thử lại đồng bộ MFA'}).click();
-  await expect(area.getByRole('button',{name:'Tắt bắt buộc MFA cho Staff'})).toBeVisible();
+  await area.getByRole('button',{name:'Bật bắt buộc hai lớp'}).click();
+  await expect(area.getByRole('button',{name:'Thử lại'})).toBeVisible();
+  await expect(area).toContainText('nhân viên tạm thời không đăng nhập được');
+  await area.getByRole('button',{name:'Thử lại'}).click();
+  await expect(area.getByRole('button',{name:'Tắt bắt buộc hai lớp'})).toBeVisible();
   expect(purposes).toEqual(['security:mfa','security:mfa']);expect(requests).toBe(2);
   role='STAFF';await page.reload();await expect(page).toHaveURL(/\/$/);await expect(area).toHaveCount(0);
 });
@@ -63,12 +63,31 @@ test('178.6 Admin Staff detail sends distinct reset/logout grants and displays n
   await mockPopup(page,purposes);
   await page.goto('/settings/users?account='+staffId);
   const dialog=page.getByRole('dialog',{name:'Chi tiết tài khoản'});
-  await dialog.getByRole('button',{name:'Trạng thái OTP và phiên'}).click();
-  await expect(dialog).toContainText('OTP: Đã đăng ký');
+  await dialog.getByRole('button',{name:'Hai lớp và đăng xuất từ xa'}).click();
+  await expect(dialog).toContainText('Mã trên điện thoại: Đã đăng ký');
   await dialog.getByRole('button',{name:'Đặt lại hai lớp'}).click();
-  await expect(dialog).toContainText('OTP: Chưa đăng ký');
+  await expect(dialog).toContainText('Mã trên điện thoại: Chưa đăng ký');
   await dialog.getByRole('button',{name:'Đăng xuất mọi nơi'}).click();
-  await expect(dialog).toContainText('Đã thu hồi toàn bộ phiên Store và Keycloak');
+  await expect(dialog).toContainText('Đã đăng xuất nhân viên khỏi mọi thiết bị');
   expect(actions).toEqual(['reset-mfa','logout-everywhere']);
   expect(purposes).toEqual(['security:mfa-reset:'+staffId,'security:logout:'+staffId]);
+});
+test('178.4 Admin turns the export policy on only after a fresh password proof',async({page})=>{
+  const purposes:string[]=[],grants:(string|undefined)[]=[];
+  await page.route('**/api/v1/**',route=>{
+    const path=new URL(route.request().url()).pathname;
+    if(path==='/api/v1/session')return route.fulfill({json:{id:adminId,role:'ADMIN',displayName:'Mẫu',permissions:[],enabledModules:['goods','sales','reports']}});
+    if(path==='/api/v1/settings/export-security'){
+      if(route.request().method()==='GET')return route.fulfill({json:{enabled:false,version:1}});
+      grants.push(route.request().headers()['x-mya-reauth']);
+      return route.fulfill({json:{enabled:true,version:2}});
+    }
+    return route.fulfill({status:404,json:{code:'NOT_FOUND'}});
+  });
+  await mockPopup(page,purposes);
+  await page.goto('/settings/security');
+  const toggle=page.getByLabel('Yêu cầu nhập lại mật khẩu khi xuất file');
+  await toggle.click();
+  await expect(toggle).toBeChecked();
+  expect(purposes).toEqual(['security:export']);expect(grants).toEqual(['fixture-grant']);
 });

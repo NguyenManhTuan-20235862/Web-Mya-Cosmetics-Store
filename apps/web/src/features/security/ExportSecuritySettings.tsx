@@ -15,11 +15,9 @@ export function ExportSecuritySettings(){
   if(!query.data||busy)return;setBusy(true);setError('');setNotice('');
   try{
    const input=JSON.stringify({enabled,expectedVersion:query.data.version});
-   const save=(grant?:string)=>fetch(path,{method:'PATCH',credentials:'same-origin',headers:{'content-type':'application/json',...(grant?{'x-mya-reauth':grant}:{})},body:input});
-   let res=await save();let body=await res.json().catch(()=>null);
-   if(res.status===428&&body?.code==='REAUTH_REQUIRED'&&!enabled){
-    res=await save(await reauthenticate('security:export'));body=await res.json().catch(()=>null);
-   }
+   const grant=await reauthenticate('security:export');
+   const res=await fetch(path,{method:'PATCH',credentials:'same-origin',headers:{'content-type':'application/json','x-mya-reauth':grant},body:input});
+   const body=await res.json().catch(()=>null);
    if(!res.ok)throw Error(body?.detail??'Không lưu được thiết lập xuất file.');
    cache.setQueryData(['export-security-settings'],body);setNotice('Đã lưu thiết lập.');
   }catch(e){setError(e instanceof Error?e.message:'Mất kết nối; giữ nguyên thiết lập.');}
@@ -27,10 +25,10 @@ export function ExportSecuritySettings(){
  }
  return <section aria-labelledby="export-security-title">
   <h2 id="export-security-title">Xác thực khi xuất file</h2>
-  <p className="settings-note">Khi bật, mỗi lần xuất dữ liệu cần xác thực lại tại trang đăng nhập hệ thống. In và tải mẫu nhập trống không bị ảnh hưởng. Nhập sai mật khẩu 5 lần khóa xuất trong 15 phút.</p>
+  <p className="settings-note">Khi bật, mỗi lần xuất dữ liệu phải nhập lại mật khẩu ở trang đăng nhập. In và tải mẫu nhập trống không bị ảnh hưởng. Nhập sai 5 lần thì tạm khóa xuất file 15 phút. Bật hoặc tắt đều cần nhập lại mật khẩu.</p>
   {query.isPending&&<p role="status">Đang tải thiết lập.</p>}
   {query.isError&&<p role="alert">{query.error.message}{' '}<button type="button" className="button secondary" onClick={()=>void query.refetch()}>Thử lại</button></p>}
-  {query.data&&<label><input type="checkbox" checked={query.data.enabled} disabled={busy} onChange={e=>void toggle(e.target.checked)}/> Yêu cầu xác thực lại khi xuất dữ liệu</label>}
+  {query.data&&<label><input type="checkbox" checked={query.data.enabled} disabled={busy} onChange={e=>void toggle(e.target.checked)}/> Yêu cầu nhập lại mật khẩu khi xuất file</label>}
   {notice&&<p role="status">{notice}</p>}
   {error&&<p role="alert" className="status-error">{error}</p>}
  </section>;

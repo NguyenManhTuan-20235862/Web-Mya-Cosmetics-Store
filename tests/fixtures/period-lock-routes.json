@@ -609,7 +609,7 @@
     "controller": "purchase-returns.controller.ts",
     "endpoint": "POST /api/v1/purchase-returns/:id/cancel",
     "kind": "existing",
-    "reason": "purchase_returns.completed_at or created_at"
+    "reason": "purchase_returns.completed_at or created_at; DRAFT cancel stays allowed (DEC-178-006)"
   },
   {
     "controller": "purchase-returns.controller.ts",
@@ -669,7 +669,7 @@
     "controller": "receiving.controller.ts",
     "endpoint": "POST /api/v1/purchase-receipts/:id/cancel",
     "kind": "existing",
-    "reason": "purchase_receipts.completed_at or created_at"
+    "reason": "purchase_receipts.completed_at or created_at; DRAFT cancel stays allowed (DEC-178-006)"
   },
   {
     "controller": "receiving.controller.ts",
@@ -945,7 +945,7 @@
     "controller": "stocktake.controller.ts",
     "endpoint": "POST /api/v1/stocktakes/:id/cancel",
     "kind": "existing",
-    "reason": "stocktakes.finalized_at or created_at"
+    "reason": "stocktakes.finalized_at or created_at; DRAFT cancel stays allowed (DEC-178-006)"
   },
   {
     "controller": "suppliers.controller.ts",

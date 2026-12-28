@@ -105,11 +105,23 @@ it('178.3 source-date checks old invoices/stocktake/receipt and allows current-d
  await blocked('PATCH',meta('POS_INVOICE',inv.id),{expectedVersion:0,note:'Sửa lịch sử'});
  await blocked('PATCH','/invoices/'+inv.id+'/seller',{sellerId:seller,expectedSellerId:actor,reason:'Sửa người bán'});
  await blocked('PATCH','/stocktakes/'+draft.id+'/note',{expectedVersion:1,note:'Sửa lịch sử'});
- await blocked('POST','/stocktakes/'+draft.id+'/cancel',{expectedVersion:1,operationId:randomUUID(),reason:'Hủy mẫu'});
- await blocked('POST','/purchase-receipts/'+receipt.id+'/cancel',{expectedVersion:1,reason:'Hủy mẫu'});
  // Current-day proof is recorded atomically; failed old draft completion rolls back stock.
  await blocked('POST','/purchase-receipts/'+receipt.id+'/complete',{});
  expect(await snapshot()).toEqual(before);
+ // DEC-178-006: abandoning an old draft is allowed; nothing else about it may change with it.
+ const money=async()=>(await sql`select (select jsonb_agg(to_jsonb(b) order by product_id) from stock_balances b) as stock,
+  (select count(*) from stock_movements) as moves,(select count(*) from cashbook_cash_entries) as cash,
+  (select count(*) from supplier_debt_operations) as debt`.execute(db)).rows;
+ const books=await money();
+ for(const [table,id] of [['purchase_receipts',receipt.id],['stocktakes',draft.id]] as const){
+  await expect(sql`update ${sql.table(table)} set status='CANCELLED',created_at=now() where id=${id}`.execute(db)).rejects.toMatchObject({code:'P1783'});
+  await expect(sql`delete from ${sql.table(table)} where id=${id}`.execute(db)).rejects.toMatchObject({code:'P1783'});
+ }
+ await post('/stocktakes/'+draft.id+'/cancel',{expectedVersion:1,operationId:randomUUID(),reason:'Hủy nháp cũ'});
+ await post('/purchase-receipts/'+receipt.id+'/cancel',{expectedVersion:1,reason:'Hủy nháp cũ'});
+ expect(await money()).toEqual(books);
+ expect((await sql<{action:string}>`select action from audit_logs where entity_id in (${draft.id},${receipt.id}) and action in ('stocktake.cancel','receipt.cancel') order by action`.execute(db)).rows.map(r=>r.action)).toEqual(['receipt.cancel','stocktake.cancel']);
+ expect((await call('POST','/purchase-receipts/'+receipt.id+'/complete',{})).statusCode).toBe(409);
  const details=await get('/invoices/'+inv.id);
  const ret=await post('/sales-returns',{requestId:randomUUID(),invoiceId:inv.id,expectedValueVnd:'10000',confirmedSellable:true,reason:'Trả hôm nay',lines:[{invoiceLineId:details.lines[0].id,quantity:1}]});
  expect(ret.returnValueVnd).toBe('10000');
@@ -199,10 +211,11 @@ it('178.3 blocks all edits/posting of an old purchase return draft and old suppl
  await enabled(true);
  const before=await snapshot();
  await blocked('PATCH','/purchase-returns/'+draft.id,{expectedVersion:draft.version,lines:[{receiptLineId:line,quantity:2}]});
- await blocked('POST','/purchase-returns/'+draft.id+'/cancel',{expectedVersion:draft.version,reason:'Hủy mẫu'});
  await blocked('POST','/purchase-returns/'+draft.id+'/post',{expectedVersion:draft.version,operationId:randomUUID()});
  await blocked('POST','/suppliers/'+supplier+'/debt/'+payment.id+'/void',{...writeBase(),reason:'Hủy mẫu'});
  expect(await snapshot()).toEqual(before);
+ // DEC-178-006: an old draft may only be abandoned.
+ expect((await post('/purchase-returns/'+draft.id+'/cancel',{expectedVersion:draft.version,reason:'Hủy nháp cũ'})).status).toBe('CANCELLED');
  const another=await post('/purchase-returns',{requestId:randomUUID(),receiptId:source.id,lines:[{receiptLineId:line,quantity:1}]},201);
  await post('/purchase-returns/'+another.id+'/post',{expectedVersion:another.version,operationId:randomUUID()});
  const current=await post('/suppliers/'+supplier+'/debt',{...writeBase(),kind:'PAYMENT',amountVnd:'1000',expectedDebtVnd:'8000',accountId:cash,reason:'Trả nợ cũ hôm nay'});

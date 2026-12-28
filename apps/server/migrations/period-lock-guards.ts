@@ -70,6 +70,14 @@ export async function up(db:Kysely<unknown>){
        END IF;
        PERFORM assert_period_open(clock_timestamp()); RETURN NEW;
    END IF;
+   -- DEC-178-006: a draft never touched stock, money or debt, so abandoning an old one is
+   -- a current-day action. Only DRAFT->CANCELLED with its bookkeeping columns qualifies.
+   IF TG_OP='UPDATE' AND TG_TABLE_NAME IN ('purchase_receipts','purchase_returns','stocktakes') AND
+     to_jsonb(OLD)->>'status'='DRAFT' AND to_jsonb(NEW)->>'status'='CANCELLED' AND
+     (to_jsonb(NEW)-ARRAY['status','version','cancel_reason','updated_at','finalized_at','finalized_by','final_operation_id','final_input_hash'])=
+     (to_jsonb(OLD)-ARRAY['status','version','cancel_reason','updated_at','finalized_at','finalized_by','final_operation_id','final_input_hash']) THEN
+       PERFORM assert_period_open(clock_timestamp()); RETURN NEW;
+   END IF;
    IF TG_OP<>'INSERT' THEN PERFORM assert_period_open(period_doc_time(to_jsonb(OLD),first_key,second_key)); END IF;
    IF TG_OP<>'DELETE' THEN
      PERFORM assert_period_open(period_doc_time(to_jsonb(NEW),first_key,second_key));

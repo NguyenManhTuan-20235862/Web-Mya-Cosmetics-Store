@@ -52,7 +52,7 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** Admin change export password policy; disabling requires security:export reauth */
+        /** Admin change export password policy; enabling or disabling requires security:export reauth */
         patch: operations["updateExportSecurity"];
         trace?: never;
     };

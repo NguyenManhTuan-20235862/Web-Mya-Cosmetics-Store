@@ -21,7 +21,7 @@ export class ExportSecurityController{
  async update(@Req() req:FastifyRequest,@Body() body:unknown){
   this.auth.checkOrigin(req);const actor=await this.auth.require(req);requireAdmin(actor);
   const input=parse(exportSecurityInput,body),current=await readExportSecurity(this.db);
-  if(current.enabled&&!input.enabled)await this.auth.consumeReauth(req,'security:export');
+  if(current.enabled!==input.enabled)await this.auth.consumeReauth(req,'security:export');
   return updateExportSecurity(this.db,this.env,actor.id,input);
  }
 }

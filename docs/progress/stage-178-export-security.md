@@ -2,7 +2,7 @@
 
 ## Hợp đồng và phạm vi
 
-- Thiết lập Admin-only, mặc định tắt; PATCH CAS theo version, audit trước/sau. Bật cần Keycloak đã cấu hình nguồn sự kiện; tắt khi đang bật cần grant **security:export** dùng một lần. Không lưu mật khẩu trong Store; đóng/hủy cửa sổ không tính là sai mật khẩu.
+- Thiết lập Admin-only, mặc định tắt; PATCH CAS theo version, audit trước/sau. Bật cần Keycloak đã cấu hình nguồn sự kiện; bật hoặc tắt đều cần grant **security:export** dùng một lần. Không lưu mật khẩu trong Store; đóng/hủy cửa sổ không tính là sai mật khẩu.
 - Mỗi lần xuất khi bật: kiểm quyền API cũ, kiểm giới hạn tài khoản, rồi grant xác thực mới theo method + route template chính xác. Grant đúng không thay đổi quyền, không dùng lại hoặc chuyển route. Không sửa công thức nghiệp vụ, không deploy.
 - Cơ chế UI áp ở API client tập trung: chỉ khi nhận 428 REAUTH_REQUIRED trên route xuất mới mở helper; retry đúng body và grant một lần, không tự lặp khi 403/429/428 lần hai. PDF xuất là xuất; in report format=print và các bản in chứng từ không bị ảnh hưởng.
 - Mẫu nhập trắng (receipt / stocktake / customers / suppliers) không chứa dữ liệu nguồn nên không phải xuất. Mẫu trả hàng nhập có ID dòng nhập thật là xuất dữ liệu, được bảo vệ.

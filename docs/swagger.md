@@ -235,7 +235,7 @@ The eight /api/v1/integration/origin paths have x-implementation-status: impleme
 | POST /api/v1/reauth, /api/v1/reauth/status | Đã đăng nhập; Origin hợp lệ | Keycloak OIDC, không nhận mật khẩu; proof một lần đúng phiên/phạm vi. |
 | GET/PATCH /api/v1/settings/period-lock | Admin; PATCH Origin | CAS; tắt/lùi cần x-mya-reauth, lý do; mã 428 nếu cần xác thực. |
 
-| GET/PATCH /api/v1/settings/export-security | Admin; PATCH Origin | CAS, bật cần client native/export events; tắt cần grant security:export; mặc định tắt. |
+| GET/PATCH /api/v1/settings/export-security | Admin; PATCH Origin | CAS, bật cần client native/export events; bật hoặc tắt đều cần grant security:export; mặc định tắt. |
 | GET/PUT /api/v1/security/staff-mfa | Admin; PUT Origin + grant security:mfa | Chính sách Staff, trạng thái syncPending; không nhận OTP/mật khẩu từ Store. |
 | GET /api/v1/users/{id}/security | Admin | Chỉ trạng thái OTP/recovery, không trả mã. |
 | POST /api/v1/users/{id}/reset-mfa, /logout-everywhere | Admin + Origin + grant riêng theo ID | Thu hồi phiên Store/Keycloak; lỗi đồng bộ fail closed. |

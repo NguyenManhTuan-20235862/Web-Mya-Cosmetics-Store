@@ -58,7 +58,9 @@ it('178.4 all 16 export routes enforce default-off policy, RBAC before reauth, o
  expect((await call('GET','/settings/export-security',undefined,staff)).statusCode).toBe(403);
  expect((await call('PATCH','/settings/export-security',{enabled:true,expectedVersion:1},staff)).statusCode).toBe(403);
  const off=await call('POST','/customers/export',customerInput());expect(off.statusCode,off.body).toBe(200);expect(off.body).toContain('XUAT178');
- expect((await call('PATCH','/settings/export-security',{enabled:true,expectedVersion:1})).json()).toEqual({enabled:true,version:2});
+ expect((await call('PATCH','/settings/export-security',{enabled:true,expectedVersion:1})).statusCode).toBe(428);
+ expect((await call('GET','/settings/export-security')).json()).toEqual({enabled:false,version:1});
+ expect((await call('PATCH','/settings/export-security',{enabled:true,expectedVersion:1},admin,await grant('security:export'))).json()).toEqual({enabled:true,version:2});
  const day=new Date(Date.now()+7*3600000).toISOString().slice(0,10);
  const report=await call('POST','/reports/snapshots',{report:'DAILY_SALES',from:day,to:day});
  expect(report.statusCode,report.body).toBe(201);const snapshot=report.json().id;
@@ -94,7 +96,7 @@ it('178.4 all 16 export routes enforce default-off policy, RBAC before reauth, o
  expect(await db.selectFrom('audit_logs').select('action').where('action','=','settings.export_security').execute()).toHaveLength(2);
 },120000);
 it('178.4 persistent five invalid native event lock blocks both challenge and export, not print or other account; expiry 15 minutes',async()=>{
- expect((await call('PATCH','/settings/export-security',{enabled:true,expectedVersion:3})).json()).toEqual({enabled:true,version:4});
+ expect((await call('PATCH','/settings/export-security',{enabled:true,expectedVersion:3},admin,await grant('security:export'))).json()).toEqual({enabled:true,version:4});
  const day=new Date(Date.now()+7*3600000).toISOString().slice(0,10);
  const snap=await call('POST','/reports/snapshots',{report:'DAILY_SALES',from:day,to:day});expect(snap.statusCode,snap.body).toBe(201);
  await db.insertInto('user_permissions').values(['customer.view','customer.export'].map(permission_code=>({user_id:staffId,permission_code}))).execute();
