@@ -42,7 +42,7 @@ async function revokeLocal(trx:Tx,id:string){
 export async function lockMfaProvisionPolicy(trx:Tx){
   const policy=await trx.selectFrom('staff_mfa_policy').selectAll().forShare().executeTakeFirstOrThrow();
   if(policy.sync_pending)throw pending();
-  return policy.required;
+  return {required:policy.required,configured:policy.version>1};
 }
 export async function provisionStaffMfa(provider:StaffProvider,subjectId:string,required:boolean,refresh=false){
   if(required)await methods(provider).required(subjectId,true);

@@ -48,7 +48,7 @@ export async function createStaff(db: DB, actor: Actor, provider: StaffProvider,
   let createdSafely=false;
   try {
     return await db.transaction().execute(async trx => {
-      const mfaRequired=await lockMfaProvisionPolicy(trx);
+      const mfaPolicy=await lockMfaProvisionPolicy(trx);
       await sql`select pg_advisory_xact_lock(hashtextextended(${input.username}, 61))`.execute(trx);
       if (await trx.selectFrom('users').select('id').where(sql<boolean>`lower(username collate "C") = ${input.username}`).executeTakeFirst()) throw duplicate();
       const owner=await trx.selectFrom('users').select('display_name').where('id','=',actor.id).executeTakeFirstOrThrow();
@@ -61,7 +61,7 @@ export async function createStaff(db: DB, actor: Actor, provider: StaffProvider,
       created=await provider.create(input.username,input.password);
       if(await trx.selectFrom('users').select('id').where('issuer','=',provider.issuer).where('subject','=',created).executeTakeFirst()) throw duplicate();
       createdSafely=true;
-      await provisionStaffMfa(provider,created,mfaRequired);
+      await provisionStaffMfa(provider,created,mfaPolicy.required);
       const user=await trx.insertInto('users').values({username:input.username,display_name:employee.display_name,
         role:'STAFF',issuer:provider.issuer,subject:created}).returning('id').executeTakeFirstOrThrow();
       await trx.updateTable('employees').set({user_id:user.id,phone:input.phone??employee.phone,email:input.email??employee.email,
@@ -117,7 +117,7 @@ async function changeAccess(db: DB, actor: Actor, provider: StaffProvider, id: s
   input: z.infer<typeof staffActiveInput>) {
   requireAdmin(actor);
   const result = await db.transaction().execute(async trx => {
-    const mfaRequired=input.active?await lockMfaProvisionPolicy(trx):false;
+    const mfaPolicy=input.active?await lockMfaProvisionPolicy(trx):null;
     const { user, employee } = await lockStaff(trx, id);
     const subject=providerSubject(user.issuer,user.subject,provider);
     // A delayed retry must never disable an account that has since been reopened.
@@ -130,7 +130,7 @@ async function changeAccess(db: DB, actor: Actor, provider: StaffProvider, id: s
     await trx.deleteFrom('sessions').where('user_id','=',id).execute();
     if(!input.active) await trx.updateTable('users').set({active:false,disable_sync_pending:true,password_reset_restore:false}).where('id','=',id).execute();
     try {
-      if(input.active)await provisionStaffMfa(provider,subject,mfaRequired,true);
+      if(mfaPolicy)await provisionStaffMfa(provider,subject,mfaPolicy.required,mfaPolicy.configured);
       await provider.setEnabled(subject,input.active);
     } catch {
       if(input.active) {

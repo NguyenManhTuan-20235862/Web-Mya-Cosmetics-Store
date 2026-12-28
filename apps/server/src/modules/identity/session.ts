@@ -125,7 +125,8 @@ export class Auth {
       await trx.insertInto('sessions').values({ token_hash: SHA(token), user_id: user.id, expires_at: new Date(Date.now() + 28_800_000) }).execute();
       await trx.insertInto('audit_logs').values({actor_id:user.id,entity_id:user.id,action:'auth.login_succeeded',details:'{}'}).execute();
     });
-    return reply.clearCookie(logoutMarker,{path:'/auth'}).setCookie(sessionName, token, this.cookie('/', 28_800)).redirect('/', 302);
+    if(this.env.OIDC_NATIVE_SSO==='1'||req.cookies[logoutMarker])reply.clearCookie(logoutMarker,{path:'/auth'});
+    return reply.setCookie(sessionName, token, this.cookie('/', 28_800)).redirect('/', 302);
   }
 
   async require(req: FastifyRequest, ...permissions: string[]) {
