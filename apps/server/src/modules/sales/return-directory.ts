@@ -141,7 +141,8 @@ export async function salesReturnFilterOptions(db:Kysely<Schema>,actor?:ScopedAc
 
 export function readSalesReturn(db:Kysely<Schema>,id:string,actorId:string,kind?:z.infer<typeof sourceKind>,actor?:ScopedActor) {
   return db.transaction().setIsolationLevel('repeatable read').setAccessMode('read only').execute(async trx=>{
-    const {rows}=await sql<Head & {reason:string;hasPosting:boolean}>`select ${head(actorId)},d.reason,d.has_posting as "hasPosting" ${source(undefined,actor)}
+    const {rows}=await sql<Head & {reason:string;hasPosting:boolean;refundRemainingVnd:string}>`select ${head(actorId)},d.reason,d.has_posting as "hasPosting",
+      greatest(d.refund_due_vnd-coalesce(d.paid_refund_vnd,0),0)::text as "refundRemainingVnd" ${source(undefined,actor)}
       where d.id=${id} and (${kind??null}::text is null or d.source_kind=${kind??null})`.execute(trx);
     const row=rows[0];
     if(!row||rows.length!==1)throw new Problem(404,'SALES_RETURN_NOT_FOUND','Không tìm thấy phiếu trả hàng bán.');
@@ -157,6 +158,7 @@ export function readSalesReturn(db:Kysely<Schema>,id:string,actorId:string,kind?
       from ${row.sourceKind==='POS'?sql`sales_pos_returns`:sql`delivery_sales_returns`} r
       cross join lateral (select e.id,e.code,e.posted_at,e.account_id,e.amount_vnd ${row.sourceKind==='POS'?posPayments:deliveryPayments}) e
       join cashbook_cash_accounts a on a.id=e.account_id where r.id=${id} order by e.posted_at,e.id`.execute(trx);
-    return {...dto(row),...(actor?.role==='STAFF'?{paidRefundVnd:null}:{}),lines,payments:(actor?.role==='STAFF'?[]:history).map(x=>({...x,postedAt:x.postedAt.toISOString()}))};
+    const {refundRemainingVnd,...rest}=row;
+    return {...dto(rest),...(actor?.role==='STAFF'?{paidRefundVnd:null}:{refundRemainingVnd}),lines,payments:(actor?.role==='STAFF'?[]:history).map(x=>({...x,postedAt:x.postedAt.toISOString()}))};
   });
 }
