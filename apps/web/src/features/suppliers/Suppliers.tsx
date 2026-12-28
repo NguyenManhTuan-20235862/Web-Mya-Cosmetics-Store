@@ -28,8 +28,15 @@ function Retry({ error, onRetry }: { error: Error; onRetry: () => void }) {
   </div>;
 }
 
-function Line({ term, value }: { term: string; value?: string | null | undefined }) {
-  return <div><dt>{term}</dt><dd>{value || '—'}</dd></div>;
+type Fact = readonly [term: string, value: string | null | undefined];
+/** Mục có dữ liệu xếp thành lưới; mục trống gom vào một dòng để hồ sơ không dài vì toàn dấu gạch. */
+function Facts({ rows }: { rows: readonly Fact[] }) {
+  const filled = rows.filter(([, value]) => value);
+  const empty = rows.filter(([, value]) => !value).map(([term]) => term);
+  return <>
+    {filled.length > 0 && <dl className="work-facts">{filled.map(([term, value]) => <div key={term}><dt>{term}</dt><dd>{value}</dd></div>)}</dl>}
+    {empty.length > 0 && <p className="supplier-hint">Chưa có: {empty.join(', ')}.</p>}
+  </>;
 }
 
 function SupplierDetails({ id, accountId, keys, canManage, canViewReceipts, canViewReturns, debtEnabled, onEdit, sectionId }: {
@@ -62,24 +69,15 @@ function SupplierDetails({ id, accountId, keys, canManage, canViewReceipts, canV
         {detail.isError && <Retry error={detail.error} onRetry={() => void detail.refetch()} />}
         {detail.isPending && <p className="supplier-state" role="status">Đang tải hồ sơ…</p>}
         {row && !detail.isError && <div className="supplier-profile">
-          <dl>
-            <Line term="Tên nhà cung cấp" value={row.name} />
-            <Line term="Mã nhà cung cấp" value={supplierCode(row)} />
-            <Line term="Nhóm nhà cung cấp" value={row.groupName ?? 'Không có nhóm'} />
-            <Line term="Ngày tạo" value={dateText(row.createdAt)} />
-            {canManage && <>
-              <Line term="Điện thoại" value={row.phone} />
-              <Line term="Email" value={row.email} />
-              <Line term="Địa chỉ" value={row.address} />
-              <Line term="Khu vực" value={row.province} /><Line term="Phường/Xã" value={row.ward} />
-              <Line term="Người tạo" value={row.createdByName} />
-              <Line term="Ghi chú" value={row.notes} />
-            </>}
-          </dl>
+          <Facts rows={[
+            ['Tên nhà cung cấp', row.name], ['Mã nhà cung cấp', supplierCode(row)],
+            ['Nhóm nhà cung cấp', row.groupName ?? 'Không có nhóm'], ['Ngày tạo', dateText(row.createdAt)],
+            ...(canManage ? [['Điện thoại', row.phone], ['Email', row.email], ['Địa chỉ', row.address], ['Khu vực', row.province],
+              ['Phường/Xã', row.ward], ['Người tạo', row.createdByName], ['Ghi chú', row.notes]] satisfies Fact[] : []),
+          ]} />
           {canManage && <>
             <h3>Thông tin xuất hóa đơn</h3>
-            <dl><Line term="Tên công ty" value={row.companyName} /><Line term="Mã số thuế" value={row.taxCode} />
-              <Line term="Số CCCD/CMND" value={row.identityNumber} /></dl>
+            <Facts rows={[['Tên công ty', row.companyName], ['Mã số thuế', row.taxCode], ['Số CCCD/CMND', row.identityNumber]]} />
             <div className="supplier-actions supplier-detail-actions">
               <button className="button secondary" type="button" disabled={detail.isFetching}
                 onClick={event => onEdit(row, false, event.currentTarget)}>Chỉnh sửa</button>
@@ -308,15 +306,17 @@ export function Suppliers({ accountId, canManage, canViewReceipts, canViewReturn
           <label className="field">Đến ngày mua<input type="date" value={to} min={from || undefined} onChange={event => {setTo(event.target.value);resetPage();}} /></label>
           {badDates && <p className="status-error" role="alert">Từ ngày phải trước hoặc bằng Đến ngày.</p>}
           <p className="supplier-hint">Khoảng ngày đổi tổng mua; nợ luôn là nợ hiện tại.</p>
-          <form onSubmit={event=>{event.preventDefault();applyRanges();}}>
-            {([['grossMinVnd','Tổng mua từ (₫)'],['grossMaxVnd','Tổng mua tới (₫)'],
-              ['debtMinVnd','Nợ hiện tại từ (₫)'],['debtMaxVnd','Nợ hiện tại tới (₫)']] as const).map(([key,label])=>
-              <label className="field" key={key}>{label}<MoneyInput signed={key.startsWith('debt')} value={draftRanges[key]}
-                aria-invalid={Boolean(rangeError)} onValueChange={value=>{setRangeError('');setDraftRanges(old=>({...old,[key]:value}));}}/></label>)}
+          <form className="supplier-ranges" onSubmit={event=>{event.preventDefault();applyRanges();}}>
+            {([['Tổng mua','grossMinVnd','grossMaxVnd'],['Nợ hiện tại','debtMinVnd','debtMaxVnd']] as const).map(([name,min,max])=>
+              <div className="supplier-range" role="group" aria-label={name} key={name}><span>{name} (₫)</span>
+                {([[min,'từ','Từ'],[max,'tới','Tới']] as const).map(([key,edge,hint])=>
+                  <MoneyInput key={key} aria-label={name+' '+edge+' (₫)'} placeholder={hint} signed={key.startsWith('debt')} value={draftRanges[key]}
+                    aria-invalid={Boolean(rangeError)} onValueChange={value=>{setRangeError('');setDraftRanges(old=>({...old,[key]:value}));}}/>)}
+              </div>)}
             <p className="supplier-hint">Nợ âm: nhà cung cấp còn nợ lại shop.</p>
             {rangeError && <p role="alert" className="status-error">{rangeError}</p>}
             <button type="submit" className="button secondary">Áp dụng khoảng tiền</button>
-            <button type="button" className="button secondary" onClick={()=>{const cleared={grossMinVnd:'',grossMaxVnd:'',debtMinVnd:'',debtMaxVnd:''};setRanges(cleared);setDraftRanges(cleared);setRangeError('');resetPage();}}>Xóa khoảng tiền</button>
+            <button type="button" className="text-link" onClick={()=>{const cleared={grossMinVnd:'',grossMaxVnd:'',debtMinVnd:'',debtMaxVnd:''};setRanges(cleared);setDraftRanges(cleared);setRangeError('');resetPage();}}>Xóa khoảng tiền</button>
           </form>
         </div>}
       </aside>
@@ -351,8 +351,8 @@ export function Suppliers({ accountId, canManage, canViewReceipts, canViewReturn
                     {visible.map(column => <th key={column} scope="col" className={isMoneyColumn(column) ? 'numeric' : undefined}>{columnLabels[column]}</th>)}
                   </tr>
                   {debtEnabled && visible.some(isMoneyColumn) && <tr className="work-total">
-                    {canManage && <td className="work-check" aria-label="Tổng theo bộ lọc" title="Chưa đối soát số dư đầu kỳ.">∑</td>}
-                    {visible.map(column => <td key={column} className={isMoneyColumn(column) ? 'numeric' : undefined} data-label={columnLabels[column]}>
+                    {canManage && <td className="work-check" />}
+                    {visible.map(column => <td key={column} className={isMoneyColumn(column) ? 'numeric' : undefined} data-label={isMoneyColumn(column) ? columnLabels[column] : undefined}>
                       {isMoneyColumn(column) ? (finance.data ? debtMoney(finance.data.totals[column]) : '—')
                         : column === visible.find(key => !isMoneyColumn(key)) ? <>Tổng theo bộ lọc <span className="supplier-hint">Chưa đối soát số dư đầu kỳ.</span></> : null}
                     </td>)}
