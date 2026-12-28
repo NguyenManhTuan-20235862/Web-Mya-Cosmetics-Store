@@ -327,8 +327,8 @@ function PosCart({seed,active,initial,counterOnly=false,canDelivery=!counterOnly
             return <li key={l.clientLineId} aria-label={'Dòng '+(index+1)+' · '+l.sku} className="pos-line" data-over={over||undefined}>
               <div className="pos-line-name"><strong>{l.name}</strong>
                 <span className="work-hint">{l.sku} · {l.unitName} · {stockText(l)}</span>
-                <button type="button" className="text-link" aria-label={'Xem tồn '+l.sku} onClick={e=>setStockTarget({line:l,opener:e.currentTarget})}>Xem tồn</button>
-                <button type="button" className="text-link pos-line-separate" disabled={lines.length>=100} aria-label={'Thêm dòng riêng '+l.sku} onClick={()=>addSeparate(l)}>Thêm dòng riêng</button>
+                <span className="pos-line-links"><button type="button" aria-label={'Xem tồn '+l.sku} onClick={e=>setStockTarget({line:l,opener:e.currentTarget})}>Xem tồn</button>
+                <button type="button" disabled={lines.length>=100} aria-label={'Thêm dòng riêng '+l.sku} onClick={()=>addSeparate(l)}>Thêm dòng riêng</button></span>
                 {belowCost&&<span role="status" className="pos-alert">Giá bán thấp hơn giá vốn.</span>}
                 {!l.open&&l.overrideUnitPriceVnd!==undefined&&effective!==null&&<span className="work-hint pos-line-notes">Giá đã sửa: {formatVnd(effective)} (giá bảng: {formatVnd(l.unitPriceVnd!)})</span>}
                 {!l.open&&lineNotes(l)&&<span className="work-hint pos-line-notes">{lineNotes(l)}</span>}
@@ -384,7 +384,11 @@ function PosCart({seed,active,initial,counterOnly=false,canDelivery=!counterOnly
           {customers.error&&<p role="alert" className="pos-alert">{customers.error.message}</p>}
           <div className="pos-chosen"><p>Khách: <strong>{customer?customer.code+' · '+customer.name:'Khách lẻ'}</strong></p>
             {customer&&<button type="button" className="text-link pos-unpick" onClick={()=>setCustomer(undefined)}>Bỏ chọn khách</button>}</div>
-          {customer&&!counterOnly&&<p role="status" className="work-hint">{debt.data?'Số dư ghi nhận: '+formatVnd(debt.data.ledgerBalanceVnd)+' · Nợ POS có thể thu: '+formatVnd(debt.data.receivableVnd)+' · COD còn theo dõi: '+formatVnd(debt.data.carrierOutstandingVnd)+(!debt.data.openingVerified?' · Chưa xác nhận số dư đầu kỳ.':''):debt.isError?'Không đối chiếu được số nợ.':'Đang tải nợ.'}</p>}
+          {customer&&!counterOnly&&<div role="status" className="work-hint">{debt.data?<><dl className="pos-debt">
+            <div><dt>Số dư ghi nhận</dt><dd>{formatVnd(debt.data.ledgerBalanceVnd)}</dd></div>
+            <div><dt>Nợ POS có thể thu</dt><dd>{formatVnd(debt.data.receivableVnd)}</dd></div>
+            <div><dt>COD còn theo dõi</dt><dd>{formatVnd(debt.data.carrierOutstandingVnd)}</dd></div></dl>
+            {!debt.data.openingVerified&&<p>Chưa xác nhận số dư đầu kỳ</p>}</>:debt.isError?'Không đối chiếu được số nợ.':'Đang tải nợ…'}</div>}
         </div>
         <SellerSelect value={sellerId} change={setSellerId} disabled={locked}/>
         <label className="field">Ghi chú hóa đơn<input maxLength={500} value={invoiceNote} onChange={e=>setInvoiceNote(e.target.value)}/></label>

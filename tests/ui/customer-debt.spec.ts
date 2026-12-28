@@ -27,8 +27,12 @@ test('Admin opens real customer workspace, can collect FIFO, and sees the result
   await page.goto('/customers');
   await page.getByRole('button',{name:'KH001',exact:true}).click();
   const debt=page.getByRole('region',{name:'Công nợ và lịch sử mua trả'});
-  await expect(debt).toContainText('Chưa xác nhận số dư đầu kỳ.');
+  await expect(debt).toContainText('Chưa xác nhận số dư đầu kỳ');
   await expect(debt.getByRole('table',{name:'COD theo vận đơn'})).toContainText('VD001');
+  const size=page.viewportSize()!;await page.setViewportSize({width:390,height:844});
+  for(const name of ['COD theo vận đơn','Lịch sử công nợ'])
+    expect(await debt.getByRole('table',{name}).locator('..').evaluate(el=>el.scrollWidth<=el.clientWidth),name).toBe(true);
+  await page.setViewportSize(size);
   await debt.getByRole('button',{name:'Thu nợ',exact:true}).click();
   await debt.getByLabel('Số tiền thu').fill('10000');
   await expect(debt.getByLabel('Số tiền thu')).toHaveValue('10.000');

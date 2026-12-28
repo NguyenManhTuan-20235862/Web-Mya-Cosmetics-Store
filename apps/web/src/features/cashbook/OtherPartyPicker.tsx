@@ -39,6 +39,8 @@ export function OtherPartyPicker({name,onChoose}:{name:string;onChoose:(party:Pa
  function start(next:'create'|'rename',party?:Party){
   setEditing(party);setDraftName(party?.name??name);setMode(next);save.reset();
  }
+ // Hai người trùng tên mới cần mã ngắn để phân biệt.
+ const repeated=(party:Party)=>(list.data??[]).filter(other=>other.name.trim().toLocaleLowerCase('vi')===party.name.trim().toLocaleLowerCase('vi')).length>1;
  return <Dialog.Root open={open} onOpenChange={value=>{
   if(save.isPending)return;
   setOpen(value);if(value){setQ('');setMode('search');save.reset();}
@@ -51,11 +53,11 @@ export function OtherPartyPicker({name,onChoose}:{name:string;onChoose:(party:Pa
     <label className="field">Tìm tên, điện thoại hoặc mã<input value={q} maxLength={150} onChange={event=>setQ(event.target.value)}/></label>
     {list.isPending?<p role="status">Đang tải danh bạ…</p>:list.error?<p role="alert">{list.error.message}</p>:<>
      {!list.data?.length&&<p>Không tìm thấy người nộp/nhận.</p>}
-     <ul className="cash-party-list">{list.data?.map(party=><li key={party.id}>
-      <span>{party.name} · {party.phone||party.id.slice(0,8)}{party.phone&&' · '+party.id.slice(0,8)}</span>
+     {!!list.data?.length&&<ul className="cash-party-list">{list.data.map(party=><li key={party.id}>
+      <span>{party.name}{(party.phone||repeated(party))&&<span className="work-hint">{[party.phone,repeated(party)&&'Mã '+party.id.slice(0,8)].filter(Boolean).join(' · ')}</span>}</span>
       <button type="button" className="button secondary" onClick={()=>{onChoose(party);setOpen(false);}}>Chọn</button>
       <button type="button" className="button secondary" onClick={()=>start('rename',party)}>Đổi tên</button>
-     </li>)}</ul>
+     </li>)}</ul>}
     </>}
     <div className="dialog-foot"><Dialog.Close asChild><button type="button" className="button secondary">Bỏ qua</button></Dialog.Close>
      <button type="button" className="button" onClick={()=>start('create')}>Thêm mới</button></div>

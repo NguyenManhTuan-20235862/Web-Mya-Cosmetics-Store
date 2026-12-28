@@ -48,33 +48,35 @@ export function PosPriceComparison({warehouseId,priceListId,listName,lines,docum
   const totals=merchandise&&discountTotals(pricedLines(nextLines),nextDocument);
   const invalid=comparison?.filter(row=>row.missing||row.changedFactor)??[];
   return <Dialog.Root open onOpenChange={open=>{if(!open)close();}}>
-    <Dialog.Portal><Dialog.Overlay className="dialog-overlay"/><Dialog.Content className="dialog-content pos-price-compare"
+    <Dialog.Portal><Dialog.Overlay className="dialog-overlay"/><Dialog.Content className="dialog-content dialog-wide"
       onCloseAutoFocus={e=>{e.preventDefault();restoreFocus();}}>
       <Dialog.Title>So sánh bảng giá</Dialog.Title>
       <Dialog.Description>Đổi sang {listName}. Giữ số lượng, khách, người bán, ghi chú và giá đã sửa. Chỉ áp dụng sau khi bạn xác nhận.</Dialog.Description>
       {prices.isFetching&&<p role="status">Đang lấy giá của toàn bộ giỏ…</p>}
       {prices.error&&<p role="alert">{prices.error.message} <button type="button" className="text-link" onClick={()=>void prices.refetch()}>Thử lại</button></p>}
-      {comparison&&<div className="pos-price-rows" role="region" aria-label="Giá cũ và giá mới">
+      {comparison&&<div className="work-inset pos-price-rows" role="region" tabIndex={0} aria-label="Giá cũ và giá mới"><table className="work-table" data-cards="">
+        <thead><tr><th scope="col">Hàng</th><th scope="col" className="numeric">Đơn giá cũ</th><th scope="col" className="numeric">Đơn giá mới</th>
+          <th scope="col" className="numeric">Thành tiền cũ</th><th scope="col" className="numeric">Thành tiền mới</th></tr></thead><tbody>
         {comparison.map(({line,next,discountRemoved,missing,changedFactor})=>{
           const oldLine=discountTotals(pricedLines([line]),noDiscount),newLine=next&&discountTotals(pricedLines([next]),noDiscount);
-          return <article key={line.clientLineId} className="pos-price-row">
-            <strong>{line.name} · {line.sku} · {line.unitName} × {line.quantity}</strong>
-            <dl><div><dt>Đơn giá cũ</dt><dd>{effectivePrice(line)===null?'—':formatVnd(effectivePrice(line)!)}</dd></div>
-              <div><dt>Đơn giá mới</dt><dd>{next&&effectivePrice(next)!==null?formatVnd(effectivePrice(next)!):'—'}</dd></div>
-              <div><dt>Thành tiền cũ</dt><dd>{oldLine?formatVnd(String(oldLine.net)):'—'}</dd></div>
-              <div><dt>Thành tiền mới</dt><dd>{newLine?formatVnd(String(newLine.net)):'—'}</dd></div></dl>
+          return <tr key={line.clientLineId}>
+            <td className="work-wide pos-price-name"><strong>{line.name}</strong><span className="work-hint">{line.sku} · {line.unitName} × {line.quantity}</span>
             {line.overrideUnitPriceVnd!==undefined&&next&&<p className="work-hint">Giữ giá đã sửa; giá bảng mới: {formatVnd(next.unitPriceVnd!)}.</p>}
             {discountRemoved&&<p className="work-hint" role="status">Bỏ giảm giá theo số tiền vì vượt thành tiền mới.</p>}
-            {(missing||changedFactor)&&<p role="alert" className="pos-alert">{missing?'Chưa có giá tại bảng giá mới.':'Hệ số đơn vị đã thay đổi; chọn lại hàng trước khi đổi bảng giá.'}</p>}
-          </article>;
-        })}
+            {(missing||changedFactor)&&<p role="alert" className="pos-alert">{missing?'Chưa có giá tại bảng giá mới.':'Hệ số đơn vị đã thay đổi; chọn lại hàng trước khi đổi bảng giá.'}</p>}</td>
+            <td className="numeric" data-label="Đơn giá cũ">{effectivePrice(line)===null?'—':formatVnd(effectivePrice(line)!)}</td>
+            <td className="numeric" data-label="Đơn giá mới"><strong>{next&&effectivePrice(next)!==null?formatVnd(effectivePrice(next)!):'—'}</strong></td>
+            <td className="numeric" data-label="Thành tiền cũ">{oldLine?formatVnd(String(oldLine.net)):'—'}</td>
+            <td className="numeric" data-label="Thành tiền mới"><strong>{newLine?formatVnd(String(newLine.net)):'—'}</strong></td>
+          </tr>;
+        })}</tbody></table>
       </div>}
       {docRemoved&&<p role="status">Bỏ giảm giá toàn phiếu theo số tiền vì vượt tổng hàng mới.</p>}
       {comparison&&!invalid.length&&(!old||!totals)&&<p role="alert">Giảm giá hoặc tổng tiền không hợp lệ. Hãy sửa giỏ trước khi đổi bảng giá.</p>}
-      {comparison&&<dl className="pos-price-totals"><div><dt>Tổng cũ</dt><dd>{old?formatVnd(String(old.net)):'—'}</dd></div>
+      {comparison&&<dl className="work-totals pos-price-totals"><div><dt>Tổng cũ</dt><dd>{old?formatVnd(String(old.net)):'—'}</dd></div>
         <div><dt>Tổng mới</dt><dd>{totals?formatVnd(String(totals.net)):'—'}</dd></div></dl>}
       <p className="work-hint">Nếu đã nhập tiền khách đưa, cần xác nhận lại số tiền trước khi ghi nhận.</p>
-      <div className="actions"><Dialog.Close asChild><button type="button" className="button secondary">Hủy</button></Dialog.Close>
+      <div className="dialog-foot"><Dialog.Close asChild><button type="button" className="button secondary">Hủy</button></Dialog.Close>
         <button type="button" className="button" disabled={!old||!totals||prices.isFetching||prices.isError||invalid.length>0} onClick={()=>confirm(nextLines,nextDocument)}>Xác nhận đổi bảng giá</button></div>
     </Dialog.Content></Dialog.Portal>
   </Dialog.Root>;

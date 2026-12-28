@@ -87,10 +87,10 @@ function CustomerDetail({ id, accountId, canReadContact, edit, canEditAddress, c
     finally { setPending(false); }
   }
   return <>
-    <div className="work-detail-head"><h2>{row.name}</h2><span className="work-badge" data-tone={row.active ? 'success' : undefined}>{statusName(row.active)}</span></div>
-    {canReadContact&&<CustomerPhoto key={id} id={id} name={row.name} version={row.version} hasPhoto={row.hasPhoto??false} canEdit={!!edit} updated={()=>void cache.invalidateQueries({queryKey:['customers',accountId]})}/>}
+    <div className="work-detail-head"><h2>{row.name}</h2><span className="work-badge" data-tone={row.active ? 'success' : undefined}>{statusName(row.active)}</span>
+      {canReadContact&&<CustomerPhoto key={id} id={id} name={row.name} version={row.version} hasPhoto={row.hasPhoto??false} canEdit={!!edit} updated={()=>void cache.invalidateQueries({queryKey:['customers',accountId]})}/>}</div>
     <dl className="work-facts">{fields.map(([label, value]) =>
-      <div key={label}><dt>{label}</dt><dd>{value || 'Chưa có'}</dd></div>)}</dl>
+      <div key={label}><dt>{label}</dt><dd>{value || '—'}</dd></div>)}</dl>
     {issue && <p role="alert" className="status-error">{issue}</p>}
     {(edit || (row.active ? canDeactivate : canReactivate)) && <div className="work-detail-actions">
       {edit && <button className="button secondary" type="button" onClick={() => edit(row)}><ListToolbarIcon name="pencil" /> Sửa hồ sơ</button>}

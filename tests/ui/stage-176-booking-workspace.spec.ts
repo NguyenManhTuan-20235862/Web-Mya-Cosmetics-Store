@@ -45,6 +45,10 @@ for(const width of [390,768,1440])test('176 booking: separate line identities, r
   await expect(firstRow.getByLabel('Giảm giá dòng '+sku+' dòng 1 - giá trị')).toHaveValue('0');
   await page.getByLabel('Bảng giá').selectOption(priceListId);
   await page.getByLabel('Dự kiến giao').fill('2026-12-15T09:30');
+  const goods=page.getByRole('region',{name:'Bảng hàng trong phiếu đặt'}),size=page.viewportSize()!;
+  await page.setViewportSize({width:390,height:844});
+  expect(await goods.evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true);
+  await page.setViewportSize(size);
   await page.getByRole('button',{name:'Lưu phiếu tạm'}).click();
   await expect(page.getByRole('article',{name:'Chi tiết phiếu đặt DH-176'})).toBeVisible();
   expect(posted).toMatchObject({priceListId,expectedAt:'2026-12-15T09:30:00+07:00',lines:[
@@ -84,17 +88,24 @@ test('176 booking: merge with primary and versions, then edit booking date and f
   await expect(mergeBtn).toBeDisabled();
   await page.getByLabel('Chọn DH-B').check();
   await mergeBtn.click();
+  await expect(page.getByRole('dialog',{name:'Gộp phiếu đặt'})).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toHaveCount(0);await expect(mergeBtn).toBeFocused();
+  await page.keyboard.press('Enter');
   const mergeForm=page.getByRole('form',{name:'Gộp phiếu đặt'});
   await mergeForm.getByLabel('Phiếu chính').selectOption(b);
   await expect(mergeForm.getByRole('button',{name:'Xác nhận gộp'})).toBeDisabled();
   await mergeForm.getByLabel('Xác nhận gộp 2 phiếu').check();
   await mergeForm.getByRole('button',{name:'Xác nhận gộp'}).click();
+  await expect(page.getByText('Đã gộp thành DH-GỘP',{exact:true})).toBeVisible();
   await expect(page.getByRole('button',{name:'DH-GỘP',exact:true})).toBeVisible();
   expect(mergeBody).toMatchObject({primaryId:b,confirmed:true,requestId:expect.any(String),sources:[{id:a,expectedVersion:2},{id:b,expectedVersion:2}]});
   await page.getByRole('button',{name:'DH-GỘP',exact:true}).click();
   const card=page.getByRole('article',{name:'Chi tiết phiếu đặt DH-GỘP'});
-  await card.getByRole('button',{name:'Sửa ngày đặt'}).click();
-  const date=card.getByLabel('Ngày đặt mới');
+  const dateBtn=card.getByRole('button',{name:'Sửa ngày đặt'}),date=card.getByLabel('Ngày đặt mới');
+  await dateBtn.click();await expect(date).toBeFocused();
+  await card.getByRole('button',{name:'Quay lại'}).click();await expect(dateBtn).toBeFocused();
+  await page.keyboard.press('Enter');
   await expect(date).toHaveValue('2026-12-01');
   expect(await date.getAttribute('max')).toMatch(/^\d{4}-\d{2}-\d{2}$/u);
   await date.fill('2026-11-30');
@@ -112,6 +123,7 @@ test('176 booking: merge with primary and versions, then edit booking date and f
   await card.getByLabel('Xác nhận thao tác').check();
   await finish.click();
   await expect(card.getByText('Khách không lấy nữa',{exact:true})).toBeVisible();
+  await expect(page.locator('.work-badge').filter({hasText:'Đã kết thúc'})).not.toHaveAttribute('data-tone');
   expect(finishBody).toMatchObject({expectedVersion:2,reason:'Khách không lấy nữa',confirmed:true,requestId:expect.any(String)});
 });
 
