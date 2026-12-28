@@ -1,3 +1,7 @@
+import {up as bookingDepositProof,down as rollbackBookingDepositProof} from '../../migrations/129-booking-deposit-proof.js';
+import {up as bookingMergeFinish,down as rollbackBookingMergeFinish} from '../../migrations/128-booking-merge-finish.js';
+import {up as bookingFlexibleDates,down as rollbackBookingFlexibleDates} from '../../migrations/127-booking-flexible-dates.js';
+import {up as splitSaleLines,down as rollbackSplitSaleLines} from '../../migrations/126-split-sale-lines.js';
 import {up as exchangePrint,down as rollbackExchangePrint} from '../../migrations/125-exchange-print-revisions.js';
 import {up as salesExchanges,down as rollbackSalesExchanges} from '../../migrations/123-sales-exchanges.js';
 import {up as quickSalesReturns,down as rollbackQuickSalesReturns} from '../../migrations/124-quick-sales-returns.js';
@@ -232,6 +236,10 @@ export const migrations = {
   '123_sales_exchanges':{up:salesExchanges,down:rollbackSalesExchanges},
   '124_quick_sales_returns':{up:quickSalesReturns,down:rollbackQuickSalesReturns},
   '125_exchange_print_revisions':{up:exchangePrint,down:rollbackExchangePrint},
+  '126_split_sale_lines':{up:splitSaleLines,down:rollbackSplitSaleLines},
+  '127_booking_flexible_dates':{up:bookingFlexibleDates,down:rollbackBookingFlexibleDates},
+  '128_booking_merge_finish':{up:bookingMergeFinish,down:rollbackBookingMergeFinish},
+  '129_booking_deposit_proof':{up:bookingDepositProof,down:rollbackBookingDepositProof},
 };
 
 export async function migrate(db: Kysely<Schema>, migrationTableSchema?: string, target?: keyof typeof migrations) {

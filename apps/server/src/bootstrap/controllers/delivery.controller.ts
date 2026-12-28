@@ -71,7 +71,7 @@ export class DeliveryController {
     requirePermissions(actor,'invoice.create');
     const input=parse(deliveryInput,body);
     if(actor.role!=='ADMIN'){
-      if([input.documentDiscount,...input.lines.map(l=>l.discount)].some(d=>d&&d.value!=='0'))throw forbidden();
+      if([input.documentDiscount,...input.lines.map(l=>l.discount)].some(d=>d&&d.value!=='0')||input.lines.some(l=>l.overrideUnitPriceVnd!==undefined))throw forbidden();
       if(input.payments?.length)requirePermissions(actor,'invoice.payment.collect');
       if(input.bookingId)requirePermissions(actor,'booking.view');
     }

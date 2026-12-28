@@ -1533,7 +1533,10 @@
                           "type": "string",
                           "minLength": 1,
                           "maxLength": 500
-                        }
+                        },
+                        "clientLineId": {"type":"string","format":"uuid","description":"Stable cart row ID; required for repeated SKU/unit rows."},
+                        "overrideUnitPriceVnd": {"type":"string","pattern":"^(0|[1-9][0-9]{0,17})$","description":"Admin only. Effective price; expectedUnitPriceVnd still checks original catalogue quote."},
+                        "bookingLineId": {"type":"string","format":"uuid","description":"Immutable source row ID for linked booking conversion."}
                       },
                       "required": [
                         "productId",
@@ -1596,7 +1599,8 @@
                   "wardCode": {
                     "type": "string",
                     "pattern": "^[0-9]{5}$"
-                  }
+                  },
+                  "finishReason": {"type":"string","minLength":1,"maxLength":500}
                 },
                 "required": [
                   "requestId",
@@ -2728,7 +2732,9 @@
                           "minLength": 1,
                           "maxLength": 500,
                           "description": "Optional trimmed immutable line note."
-                        }
+                        },
+                        "clientLineId": {"type":"string","format":"uuid","description":"Stable cart row ID; required for repeated SKU/unit rows."},
+                        "overrideUnitPriceVnd": {"type":"string","pattern":"^(0|[1-9][0-9]{0,17})$","description":"Admin only. Effective price; expectedUnitPriceVnd still checks original catalogue quote."}
                       },
                       "additionalProperties": false
                     }
@@ -3068,7 +3074,8 @@
                             "type": "string",
                             "nullable": true,
                             "description": "Open booking quantity in base unit, null without permission."
-                          }
+                          },
+                          "unitCostVnd": {"type":"string","nullable":true,"description":"Admin only: historical current WAC per selling unit, six decimals; null when unknown."}
                         },
                         "additionalProperties": false
                       }
@@ -7224,7 +7231,8 @@
                           "note": {
                             "type": "string",
                             "nullable": true
-                          }
+                          },
+                          "originalUnitPriceVnd": {"type":"string","nullable":true,"description":"Original catalogue quote if Admin overrode price; null for ordinary lines."}
                         }
                       }
                     },
@@ -7881,15 +7889,10 @@
             "name": "status",
             "schema": {
               "type": "array",
-              "maxItems": 4,
+              "maxItems": 6,
               "items": {
                 "type": "string",
-                "enum": [
-                  "DRAFT",
-                  "OPEN",
-                  "CANCELLED",
-                  "COMPLETED"
-                ]
+                "enum": ["DRAFT","OPEN","CANCELLED","COMPLETED","MERGED","FINISHED"]
               }
             }
           },
@@ -8264,15 +8267,10 @@
                           },
                           "status": {
                             "type": "array",
-                            "maxItems": 4,
+                            "maxItems": 6,
                             "items": {
                               "type": "string",
-                              "enum": [
-                                "DRAFT",
-                                "OPEN",
-                                "CANCELLED",
-                                "COMPLETED"
-                              ]
+                              "enum": ["DRAFT","OPEN","CANCELLED","COMPLETED","MERGED","FINISHED"]
                             }
                           },
                           "from": {
@@ -8382,15 +8380,10 @@
                           },
                           "status": {
                             "type": "array",
-                            "maxItems": 4,
+                            "maxItems": 6,
                             "items": {
                               "type": "string",
-                              "enum": [
-                                "DRAFT",
-                                "OPEN",
-                                "CANCELLED",
-                                "COMPLETED"
-                              ]
+                              "enum": ["DRAFT","OPEN","CANCELLED","COMPLETED","MERGED","FINISHED"]
                             }
                           },
                           "from": {
@@ -8441,7 +8434,22 @@
         }
       }
     },
-    "/api/v1/bookings/{id}": {"patch":{"summary":"Sửa phiếu đặt, đổi khách trước tiền cọc và hóa đơn (local/thử)","description":"Cần quyền sửa phiếu và quyền hàng/giá; Staff chỉ sửa phiếu do mình tạo. Đổi khách cần customer.view, thêm địa chỉ cần customer.sensitive.view. Chỉ DRAFT/OPEN thủ công chưa từng nhận cọc hoặc tạo hóa đơn, kể cả đã hoàn cọc/hủy hóa đơn. Kiểm version/requestId, trả 409 nếu phiếu đã có lịch sử hoặc phiên bản cũ, 403 nếu thiếu quyền.","parameters":[{"in":"path","name":"id","required":true,"schema":{"type":"string","format":"uuid"}}],"requestBody":{"required":true,"content":{"application/json":{"schema":{"type":"object","required":["requestId","expectedVersion","note","lines"],"properties":{"requestId":{"type":"string","format":"uuid"},"expectedVersion":{"type":"integer","minimum":1},"note":{"type":"string","maxLength":500},"documentDiscount":{"$ref":"#/components/schemas/SalesDiscountRule"},"customerId":{"type":"string","format":"uuid","nullable":true,"description":"Bỏ trường để giữ snapshot; null đổi về Khách lẻ; UUID đổi khách và bỏ địa chỉ cũ nếu không chọn lại."},"shippingAddressId":{"type":"string","format":"uuid","description":"Chỉ đi cùng customerId là UUID; địa chỉ đang hoạt động của khách mới."},"lines":{"type":"array","minItems":1,"maxItems":100,"items":{"type":"object","required":["productId","quantity"],"properties":{"productId":{"type":"string","format":"uuid"},"quantity":{"type":"integer","minimum":1,"maximum":1000000},"discount":{"$ref":"#/components/schemas/SalesDiscountRule"}},"additionalProperties":false}}},"additionalProperties":false}}}},"responses":{"200":{"description":"Đã lưu","content":{"application/json":{"schema":{"allOf":[{"$ref":"#/components/schemas/BookingMutationResult"},{"type":"object","required":["version"],"properties":{"version":{"type":"integer"}}}]}}}},"default":{"description":"Không thể cập nhật","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}}}}},
+    "/api/v1/bookings/{id}": {"patch":{"summary":"Sửa phiếu đặt, đổi khách trước tiền cọc và hóa đơn (local/thử)","description":"Cần quyền sửa phiếu và quyền hàng/giá; Staff chỉ sửa phiếu do mình tạo. Đổi khách cần customer.view, thêm địa chỉ cần customer.sensitive.view. Chỉ DRAFT/OPEN thủ công chưa từng nhận cọc hoặc tạo hóa đơn, kể cả đã hoàn cọc/hủy hóa đơn. Kiểm version/requestId, trả 409 nếu phiếu đã có lịch sử hoặc phiên bản cũ, 403 nếu thiếu quyền.","parameters":[{"in":"path","name":"id","required":true,"schema":{"type":"string","format":"uuid"}}],"requestBody":{"required":true,"content":{"application/json":{"schema":{"type":"object","required":["requestId","expectedVersion","note","lines"],"properties":{"requestId":{"type":"string","format":"uuid"},"expectedVersion":{"type":"integer","minimum":1},"note":{"type":"string","maxLength":500},"documentDiscount":{"$ref":"#/components/schemas/SalesDiscountRule"},"customerId":{"type":"string","format":"uuid","nullable":true,"description":"Bỏ trường để giữ snapshot; null đổi về Khách lẻ; UUID đổi khách và bỏ địa chỉ cũ nếu không chọn lại."},"shippingAddressId":{"type":"string","format":"uuid","description":"Chỉ đi cùng customerId là UUID; địa chỉ đang hoạt động của khách mới."},"lines":{"type":"array","minItems":1,"maxItems":100,"items":{"type":"object","required":["productId","quantity"],"properties":{"productId":{"type":"string","format":"uuid"},"quantity":{"type":"integer","minimum":1,"maximum":1000000},"discount":{"$ref":"#/components/schemas/SalesDiscountRule"}, "lineId": {
+      "type": "string",
+      "format": "uuid"
+    }, "note": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 500,
+      "nullable": true
+    }},"additionalProperties":false}}, "expectedAt": {
+      "type": "string",
+      "format": "date-time",
+      "nullable": true
+    }, "bookedDate": {
+      "type": "string",
+      "format": "date"
+    }},"additionalProperties":false}}}},"responses":{"200":{"description":"Đã lưu","content":{"application/json":{"schema":{"allOf":[{"$ref":"#/components/schemas/BookingMutationResult"},{"type":"object","required":["version"],"properties":{"version":{"type":"integer"}}}]}}}},"default":{"description":"Không thể cập nhật","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/Problem"}}}}}}},
     "/api/v1/bookings/{id}/open": {
       "post": {
         "summary": "Mở phiếu đặt nháp, không trừ tồn (local/thử)",
@@ -8607,7 +8615,9 @@
                         }
                       }
                     }
-                  }
+                  },
+                  "lineQuantities": {"type":"array","minItems":1,"maxItems":100,"items":{"type":"object","additionalProperties":false,"properties":{"bookingLineId":{"type":"string","format":"uuid"},"quantity":{"type":"integer","minimum":0}},"required":["bookingLineId","quantity"]}},
+                  "finishReason": {"type":"string","minLength":1,"maxLength":500}
                 }
               }
             }
@@ -13793,7 +13803,294 @@
     "/api/v1/integration/origin/orders/{originOrderId}": {"get":{"operationId":"originGetOrder","summary":"Lookup only within authenticated service identity; no recipient PII.","tags":["Origin integration"],"security":[{"originService":["orders.read"]}],"x-implementation-status":"implemented","description":"Store 157; server-to-server only; disabled unless explicitly configured in runtime and database. Lookup only within authenticated service identity; no recipient PII.","parameters":[{"name":"originOrderId","in":"path","required":true,"schema":{"type":"string","pattern":"^[A-Za-z0-9._:-]{1,80}$"}},{"name":"X-Request-Id","in":"header","required":false,"schema":{"type":"string","format":"uuid"}}],"responses":{"200":{"description":"OK","content":{"application/json":{"schema":{"$ref":"#/components/schemas/OriginOrderResult"}}}},"400":{"description":"INVALID_REQUEST / UNKNOWN_SCHEMA_VERSION","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/OriginProblem400"},"example":{"status":400,"code":"INVALID_REQUEST","detail":"Synthetic safe diagnostic","requestId":"00000000-0000-4000-8000-000000000001"}}}},"401":{"description":"AUTH_REQUIRED / TOKEN_EXPIRED / TOKEN_INVALID","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/OriginProblem401"},"example":{"status":401,"code":"AUTH_REQUIRED","detail":"Synthetic safe diagnostic","requestId":"00000000-0000-4000-8000-000000000001"}}}},"403":{"description":"INTEGRATION_SCOPE_REQUIRED / INTEGRATION_CLIENT_DENIED","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/OriginProblem403"},"example":{"status":403,"code":"INTEGRATION_SCOPE_REQUIRED","detail":"Synthetic safe diagnostic","requestId":"00000000-0000-4000-8000-000000000001"}}}},"404":{"description":"ORDER_NOT_FOUND / SKU_NOT_FOUND","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/OriginProblem404"},"example":{"status":404,"code":"ORDER_NOT_FOUND","detail":"Synthetic safe diagnostic","requestId":"00000000-0000-4000-8000-000000000001"}}}},"429":{"description":"RATE_LIMITED","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/OriginProblem429"},"example":{"status":429,"code":"RATE_LIMITED","detail":"Synthetic safe diagnostic","requestId":"00000000-0000-4000-8000-000000000001"}}},"headers":{"Retry-After":{"schema":{"type":"integer","minimum":1},"description":"Seconds before retry with backoff and jitter."}}},"500":{"description":"INTERNAL_ERROR","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/OriginProblem500"},"example":{"status":500,"code":"INTERNAL_ERROR","detail":"Synthetic safe diagnostic","requestId":"00000000-0000-4000-8000-000000000001"}}}},"503":{"description":"STORE_UNAVAILABLE / CHECKOUT_TEMPORARILY_UNAVAILABLE","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/OriginProblem503"},"example":{"status":503,"code":"STORE_UNAVAILABLE","detail":"Synthetic safe diagnostic","requestId":"00000000-0000-4000-8000-000000000001"}}}},"504":{"description":"STORE_UNAVAILABLE / CHECKOUT_TEMPORARILY_UNAVAILABLE","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/OriginProblem504"},"example":{"status":504,"code":"STORE_UNAVAILABLE","detail":"Synthetic safe diagnostic","requestId":"00000000-0000-4000-8000-000000000001"}}}}}}},
     "/api/v1/integration/origin/orders/{originOrderId}/cancel": {"post":{"operationId":"originCancelOrder","summary":"Cancel only pending booking, no active invoice and prepaid zero. Exact replay returns original response.","tags":["Origin integration"],"security":[{"originService":["orders.write"]}],"x-implementation-status":"implemented","description":"Store 157; server-to-server only; disabled unless explicitly configured in runtime and database. Cancel only pending booking, no active invoice and prepaid zero. Exact replay returns original response.","parameters":[{"name":"originOrderId","in":"path","required":true,"schema":{"type":"string","pattern":"^[A-Za-z0-9._:-]{1,80}$"}},{"name":"Idempotency-Key","in":"header","required":true,"schema":{"type":"string","format":"uuid"},"description":"Reuse exact key and canonical payload on retry; scoped to service identity."},{"name":"X-Request-Id","in":"header","required":false,"schema":{"type":"string","format":"uuid"}}],"responses":{"200":{"description":"OK","content":{"application/json":{"schema":{"$ref":"#/components/schemas/OriginCancelResult"}}}},"400":{"description":"INVALID_REQUEST / UNKNOWN_SCHEMA_VERSION","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/OriginProblem400"},"example":{"status":400,"code":"INVALID_REQUEST","detail":"Synthetic safe diagnostic","requestId":"00000000-0000-4000-8000-000000000001"}}}},"401":{"description":"AUTH_REQUIRED / TOKEN_EXPIRED / TOKEN_INVALID","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/OriginProblem401"},"example":{"status":401,"code":"AUTH_REQUIRED","detail":"Synthetic safe diagnostic","requestId":"00000000-0000-4000-8000-000000000001"}}}},"403":{"description":"INTEGRATION_SCOPE_REQUIRED / INTEGRATION_CLIENT_DENIED","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/OriginProblem403"},"example":{"status":403,"code":"INTEGRATION_SCOPE_REQUIRED","detail":"Synthetic safe diagnostic","requestId":"00000000-0000-4000-8000-000000000001"}}}},"404":{"description":"ORDER_NOT_FOUND / SKU_NOT_FOUND","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/OriginProblem404"},"example":{"status":404,"code":"ORDER_NOT_FOUND","detail":"Synthetic safe diagnostic","requestId":"00000000-0000-4000-8000-000000000001"}}}},"409":{"description":"IDEMPOTENCY_CONFLICT / ORDER_VERSION_CHANGED / ORDER_CANCEL_BLOCKED / PRICE_CHANGED / STOCK_INSUFFICIENT / SKU_NOT_SELLABLE","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/OriginProblem409"},"example":{"status":409,"code":"IDEMPOTENCY_CONFLICT","detail":"Synthetic safe diagnostic","requestId":"00000000-0000-4000-8000-000000000001"}}}},"422":{"description":"PHONE_INVALID / CUSTOMER_FIELDS_REQUIRED / ADDRESS_INVALID / AMOUNT_INVALID / COUPON_INVALID / SHIPPING_FEE_REQUIRED / PREPAYMENT_UNVERIFIED","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/OriginProblem422"},"example":{"status":422,"code":"PHONE_INVALID","detail":"Synthetic safe diagnostic","requestId":"00000000-0000-4000-8000-000000000001"}}}},"429":{"description":"RATE_LIMITED","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/OriginProblem429"},"example":{"status":429,"code":"RATE_LIMITED","detail":"Synthetic safe diagnostic","requestId":"00000000-0000-4000-8000-000000000001"}}},"headers":{"Retry-After":{"schema":{"type":"integer","minimum":1},"description":"Seconds before retry with backoff and jitter."}}},"500":{"description":"INTERNAL_ERROR","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/OriginProblem500"},"example":{"status":500,"code":"INTERNAL_ERROR","detail":"Synthetic safe diagnostic","requestId":"00000000-0000-4000-8000-000000000001"}}}},"503":{"description":"STORE_UNAVAILABLE / CHECKOUT_TEMPORARILY_UNAVAILABLE","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/OriginProblem503"},"example":{"status":503,"code":"STORE_UNAVAILABLE","detail":"Synthetic safe diagnostic","requestId":"00000000-0000-4000-8000-000000000001"}}}},"504":{"description":"STORE_UNAVAILABLE / CHECKOUT_TEMPORARILY_UNAVAILABLE","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/OriginProblem504"},"example":{"status":504,"code":"STORE_UNAVAILABLE","detail":"Synthetic safe diagnostic","requestId":"00000000-0000-4000-8000-000000000001"}}}}},"requestBody":{"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/OriginCancelInput"},"example":{"expectedVersion":"1","reason":"CUSTOMER_CANCELLED"}}}}}},
     "/api/v1/integration/origin/events": {"get":{"operationId":"originEvents","summary":"Commit-safe ordered stream; poll every 15-30 seconds; drain hasMore; no partial gap.","tags":["Origin integration"],"security":[{"originService":["events.read"]}],"x-implementation-status":"implemented","description":"Store 157; server-to-server only; disabled unless explicitly configured in runtime and database. Commit-safe ordered stream; poll every 15-30 seconds; drain hasMore; no partial gap. No cursor starts at retained prefix; expired cursor returns 410. Cursor is opaque and scoped to event stream.","parameters":[{"name":"cursor","in":"query","required":false,"schema":{"type":"string","minLength":1,"maxLength":2048}},{"name":"limit","in":"query","required":false,"schema":{"type":"integer","minimum":1,"maximum":500,"default":500}},{"name":"X-Request-Id","in":"header","required":false,"schema":{"type":"string","format":"uuid"}}],"responses":{"200":{"description":"OK","content":{"application/json":{"schema":{"$ref":"#/components/schemas/OriginEventsPage"}}}},"400":{"description":"INVALID_REQUEST / UNKNOWN_SCHEMA_VERSION","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/OriginProblem400"},"example":{"status":400,"code":"INVALID_REQUEST","detail":"Synthetic safe diagnostic","requestId":"00000000-0000-4000-8000-000000000001"}}}},"401":{"description":"AUTH_REQUIRED / TOKEN_EXPIRED / TOKEN_INVALID","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/OriginProblem401"},"example":{"status":401,"code":"AUTH_REQUIRED","detail":"Synthetic safe diagnostic","requestId":"00000000-0000-4000-8000-000000000001"}}}},"403":{"description":"INTEGRATION_SCOPE_REQUIRED / INTEGRATION_CLIENT_DENIED","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/OriginProblem403"},"example":{"status":403,"code":"INTEGRATION_SCOPE_REQUIRED","detail":"Synthetic safe diagnostic","requestId":"00000000-0000-4000-8000-000000000001"}}}},"410":{"description":"RESYNC_REQUIRED","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/OriginProblem410"},"example":{"status":410,"code":"RESYNC_REQUIRED","detail":"Synthetic safe diagnostic","requestId":"00000000-0000-4000-8000-000000000001"}}}},"429":{"description":"RATE_LIMITED","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/OriginProblem429"},"example":{"status":429,"code":"RATE_LIMITED","detail":"Synthetic safe diagnostic","requestId":"00000000-0000-4000-8000-000000000001"}}},"headers":{"Retry-After":{"schema":{"type":"integer","minimum":1},"description":"Seconds before retry with backoff and jitter."}}},"500":{"description":"INTERNAL_ERROR","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/OriginProblem500"},"example":{"status":500,"code":"INTERNAL_ERROR","detail":"Synthetic safe diagnostic","requestId":"00000000-0000-4000-8000-000000000001"}}}},"503":{"description":"STORE_UNAVAILABLE / CHECKOUT_TEMPORARILY_UNAVAILABLE","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/OriginProblem503"},"example":{"status":503,"code":"STORE_UNAVAILABLE","detail":"Synthetic safe diagnostic","requestId":"00000000-0000-4000-8000-000000000001"}}}},"504":{"description":"STORE_UNAVAILABLE / CHECKOUT_TEMPORARILY_UNAVAILABLE","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/OriginProblem504"},"example":{"status":504,"code":"STORE_UNAVAILABLE","detail":"Synthetic safe diagnostic","requestId":"00000000-0000-4000-8000-000000000001"}}}}}}},
-    "/api/v1/integration/origin/reconciliation": {"get":{"operationId":"originReconciliation","summary":"Read-only consistent manifest for nightly reconciliation; never repair automatically.","tags":["Origin integration"],"security":[{"originService":["reconcile.read"]}],"x-implementation-status":"implemented","description":"Store 157; server-to-server only; disabled unless explicitly configured in runtime and database. Read-only consistent manifest for nightly reconciliation; never repair automatically.","parameters":[{"name":"cursor","in":"query","required":false,"schema":{"type":"string","minLength":1,"maxLength":2048}},{"name":"limit","in":"query","required":false,"schema":{"type":"integer","minimum":1,"maximum":500,"default":500}},{"name":"X-Request-Id","in":"header","required":false,"schema":{"type":"string","format":"uuid"}}],"responses":{"200":{"description":"OK","content":{"application/json":{"schema":{"$ref":"#/components/schemas/OriginReconciliationPage"}}}},"400":{"description":"INVALID_REQUEST / UNKNOWN_SCHEMA_VERSION","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/OriginProblem400"},"example":{"status":400,"code":"INVALID_REQUEST","detail":"Synthetic safe diagnostic","requestId":"00000000-0000-4000-8000-000000000001"}}}},"401":{"description":"AUTH_REQUIRED / TOKEN_EXPIRED / TOKEN_INVALID","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/OriginProblem401"},"example":{"status":401,"code":"AUTH_REQUIRED","detail":"Synthetic safe diagnostic","requestId":"00000000-0000-4000-8000-000000000001"}}}},"403":{"description":"INTEGRATION_SCOPE_REQUIRED / INTEGRATION_CLIENT_DENIED","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/OriginProblem403"},"example":{"status":403,"code":"INTEGRATION_SCOPE_REQUIRED","detail":"Synthetic safe diagnostic","requestId":"00000000-0000-4000-8000-000000000001"}}}},"410":{"description":"RESYNC_REQUIRED","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/OriginProblem410"},"example":{"status":410,"code":"RESYNC_REQUIRED","detail":"Synthetic safe diagnostic","requestId":"00000000-0000-4000-8000-000000000001"}}}},"429":{"description":"RATE_LIMITED","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/OriginProblem429"},"example":{"status":429,"code":"RATE_LIMITED","detail":"Synthetic safe diagnostic","requestId":"00000000-0000-4000-8000-000000000001"}}},"headers":{"Retry-After":{"schema":{"type":"integer","minimum":1},"description":"Seconds before retry with backoff and jitter."}}},"500":{"description":"INTERNAL_ERROR","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/OriginProblem500"},"example":{"status":500,"code":"INTERNAL_ERROR","detail":"Synthetic safe diagnostic","requestId":"00000000-0000-4000-8000-000000000001"}}}},"503":{"description":"STORE_UNAVAILABLE / CHECKOUT_TEMPORARILY_UNAVAILABLE","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/OriginProblem503"},"example":{"status":503,"code":"STORE_UNAVAILABLE","detail":"Synthetic safe diagnostic","requestId":"00000000-0000-4000-8000-000000000001"}}}},"504":{"description":"STORE_UNAVAILABLE / CHECKOUT_TEMPORARILY_UNAVAILABLE","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/OriginProblem504"},"example":{"status":504,"code":"STORE_UNAVAILABLE","detail":"Synthetic safe diagnostic","requestId":"00000000-0000-4000-8000-000000000001"}}}}}}}
+    "/api/v1/integration/origin/reconciliation": {"get":{"operationId":"originReconciliation","summary":"Read-only consistent manifest for nightly reconciliation; never repair automatically.","tags":["Origin integration"],"security":[{"originService":["reconcile.read"]}],"x-implementation-status":"implemented","description":"Store 157; server-to-server only; disabled unless explicitly configured in runtime and database. Read-only consistent manifest for nightly reconciliation; never repair automatically.","parameters":[{"name":"cursor","in":"query","required":false,"schema":{"type":"string","minLength":1,"maxLength":2048}},{"name":"limit","in":"query","required":false,"schema":{"type":"integer","minimum":1,"maximum":500,"default":500}},{"name":"X-Request-Id","in":"header","required":false,"schema":{"type":"string","format":"uuid"}}],"responses":{"200":{"description":"OK","content":{"application/json":{"schema":{"$ref":"#/components/schemas/OriginReconciliationPage"}}}},"400":{"description":"INVALID_REQUEST / UNKNOWN_SCHEMA_VERSION","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/OriginProblem400"},"example":{"status":400,"code":"INVALID_REQUEST","detail":"Synthetic safe diagnostic","requestId":"00000000-0000-4000-8000-000000000001"}}}},"401":{"description":"AUTH_REQUIRED / TOKEN_EXPIRED / TOKEN_INVALID","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/OriginProblem401"},"example":{"status":401,"code":"AUTH_REQUIRED","detail":"Synthetic safe diagnostic","requestId":"00000000-0000-4000-8000-000000000001"}}}},"403":{"description":"INTEGRATION_SCOPE_REQUIRED / INTEGRATION_CLIENT_DENIED","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/OriginProblem403"},"example":{"status":403,"code":"INTEGRATION_SCOPE_REQUIRED","detail":"Synthetic safe diagnostic","requestId":"00000000-0000-4000-8000-000000000001"}}}},"410":{"description":"RESYNC_REQUIRED","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/OriginProblem410"},"example":{"status":410,"code":"RESYNC_REQUIRED","detail":"Synthetic safe diagnostic","requestId":"00000000-0000-4000-8000-000000000001"}}}},"429":{"description":"RATE_LIMITED","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/OriginProblem429"},"example":{"status":429,"code":"RATE_LIMITED","detail":"Synthetic safe diagnostic","requestId":"00000000-0000-4000-8000-000000000001"}}},"headers":{"Retry-After":{"schema":{"type":"integer","minimum":1},"description":"Seconds before retry with backoff and jitter."}}},"500":{"description":"INTERNAL_ERROR","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/OriginProblem500"},"example":{"status":500,"code":"INTERNAL_ERROR","detail":"Synthetic safe diagnostic","requestId":"00000000-0000-4000-8000-000000000001"}}}},"503":{"description":"STORE_UNAVAILABLE / CHECKOUT_TEMPORARILY_UNAVAILABLE","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/OriginProblem503"},"example":{"status":503,"code":"STORE_UNAVAILABLE","detail":"Synthetic safe diagnostic","requestId":"00000000-0000-4000-8000-000000000001"}}}},"504":{"description":"STORE_UNAVAILABLE / CHECKOUT_TEMPORARILY_UNAVAILABLE","content":{"application/problem+json":{"schema":{"$ref":"#/components/schemas/OriginProblem504"},"example":{"status":504,"code":"STORE_UNAVAILABLE","detail":"Synthetic safe diagnostic","requestId":"00000000-0000-4000-8000-000000000001"}}}}}}},
+    "/api/v1/bookings/price-lists": {
+      "get": {
+        "summary": "Bảng giá đang áp dụng cho phiếu đặt",
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "priceLists": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "name": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "name"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "priceLists"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Thiếu quyền, trạng thái không hợp lệ hoặc dữ liệu thay đổi",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/bookings/merge": {
+      "post": {
+        "summary": "Gộp phiếu đặt thủ công, giữ nguyên dòng tiền",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "requestId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "primaryId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "confirmed": {
+                    "type": "boolean",
+                    "enum": [
+                      true
+                    ]
+                  },
+                  "sources": {
+                    "type": "array",
+                    "minItems": 2,
+                    "maxItems": 20,
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "expectedVersion": {
+                          "type": "integer",
+                          "minimum": 1
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "expectedVersion"
+                      ]
+                    }
+                  }
+                },
+                "required": [
+                  "requestId",
+                  "primaryId",
+                  "confirmed",
+                  "sources"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookingMutationResult"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Thiếu quyền, trạng thái không hợp lệ hoặc dữ liệu thay đổi",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/bookings/{id}/finish": {
+      "post": {
+        "summary": "Kết thúc phiếu đặt không giao, không tự hoàn tiền",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "requestId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "expectedVersion": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "reason": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 500
+                  },
+                  "confirmed": {
+                    "type": "boolean",
+                    "enum": [
+                      true
+                    ]
+                  }
+                },
+                "required": [
+                  "requestId",
+                  "expectedVersion",
+                  "reason",
+                  "confirmed"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type":"object","properties":{"id":{"type":"string","format":"uuid"},"status":{"type":"string","enum":["FINISHED"]},"version":{"type":"integer"}},"required":["id","status","version"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Thiếu quyền, trạng thái không hợp lệ hoặc dữ liệu thay đổi",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/bookings/{id}/booked-date": {
+      "patch": {
+        "summary": "Admin điều chỉnh ngày nghiệp vụ đặt hàng",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "requestId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "expectedVersion": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "bookedDate": {
+                    "type": "string",
+                    "format": "date"
+                  },
+                  "confirmed": {
+                    "type": "boolean",
+                    "enum": [
+                      true
+                    ]
+                  }
+                },
+                "required": [
+                  "requestId",
+                  "expectedVersion",
+                  "bookedDate",
+                  "confirmed"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type":"object","properties":{"id":{"type":"string","format":"uuid"},"version":{"type":"integer"},"bookedAt":{"type":"string","format":"date-time"}},"required":["id","version","bookedAt"]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Thiếu quyền, trạng thái không hợp lệ hoặc dữ liệu thay đổi",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
   },
   "components": {
     "securitySchemes": {
@@ -14156,7 +14453,12 @@
         ]
       },
 
-    "CashbookBookingDeposit": {"type":"object","additionalProperties":false,"properties":{"version":{"type":"integer","minimum":1},"canPost":{"type":"boolean"},"availableVnd":{"type":"string"},"funds":{"type":"array","items":{"type":"object","additionalProperties":false,"properties":{"id":{"type":"string","format":"uuid"},"name":{"type":"string"}},"required":["id","name"]}},"history":{"type":"array","description":"Lịch sử sổ quỹ chỉ đọc: thu cọc và hoàn cọc là các dòng riêng theo thời gian ghi; hoàn cọc không hủy phiếu thu gốc.","items":{"type":"object","additionalProperties":false,"properties":{"id":{"type":"string","format":"uuid"},"code":{"type":"string"},"accountName":{"type":"string"},"amountVnd":{"type":"string","description":"Số tiền VND có dấu"},"postedAt":{"type":"string","format":"date-time"},"creatorName":{"type":"string"},"method":{"type":"string","enum":["CASH","BANK"]},"status":{"type":"string","enum":["POSTED","CANCELLED"]},"kind":{"type":"string","enum":["DEPOSIT","DEPOSIT_REFUND"]}},"required":["id","code","accountName","amountVnd","postedAt","creatorName","method","status","kind"]}},"receipts":{"type":"array","items":{"type":"object","additionalProperties":false,"properties":{"id":{"type":"string","format":"uuid"},"code":{"type":"string"},"accountId":{"type":"string","format":"uuid"},"accountName":{"type":"string"},"amountVnd":{"type":"string"},"availableVnd":{"type":"string"}},"required":["id","code","accountId","accountName","amountVnd","availableVnd"]}}},"required":["version","canPost","availableVnd","funds","receipts","history"]},
+    "CashbookBookingDeposit": {"type":"object","additionalProperties":false,"properties":{"version":{"type":"integer","minimum":1},"canPost":{"type":"boolean"},"availableVnd":{"type":"string"},"funds":{"type":"array","items":{"type":"object","additionalProperties":false,"properties":{"id":{"type":"string","format":"uuid"},"name":{"type":"string"}},"required":["id","name"]}},"history":{"type":"array","description":"Lịch sử sổ quỹ chỉ đọc: thu cọc và hoàn cọc là các dòng riêng theo thời gian ghi; hoàn cọc không hủy phiếu thu gốc.","items":{"type":"object","additionalProperties":false,"properties":{"id":{"type":"string","format":"uuid"},"code":{"type":"string"},"accountName":{"type":"string"},"amountVnd":{"type":"string","description":"Số tiền VND có dấu"},"postedAt":{"type":"string","format":"date-time"},"creatorName":{"type":"string"},"method":{"type":"string","enum":["CASH","BANK"]},"status":{"type":"string","enum":["POSTED","CANCELLED"]},"kind":{"type":"string","enum":["DEPOSIT","DEPOSIT_REFUND"]}},"required":["id","code","accountName","amountVnd","postedAt","creatorName","method","status","kind"]}},"receipts":{"type":"array","items":{"type":"object","additionalProperties":false,"properties":{"id":{"type":"string","format":"uuid"},"code":{"type":"string"},"accountId":{"type":"string","format":"uuid"},"accountName":{"type":"string"},"amountVnd":{"type":"string"},"availableVnd":{"type":"string"}, "originalBookingId": {
+      "type": "string",
+      "format": "uuid"
+    }},"required":["id","code","accountId","accountName","amountVnd","availableVnd"]}}, "canRefund": {
+      "type": "boolean"
+    }},"required":["version","canPost","availableVnd","funds","receipts","history"]},
     "CashMovement": {"type":"object","additionalProperties":false,"properties":{"id":{"type":"string","format":"uuid"},"code":{"type":"string"},"accountId":{"type":"string","format":"uuid"},"amountVnd":{"type":"string"}},"required":["id","code","accountId","amountVnd"]},
     "CashVoucher": {"type":"object","additionalProperties":false,"properties":{"note":{"type":"string","nullable":true},"counterparty":{"type":"string","nullable":true},"cancelled":{"type":"boolean"},"hasAccountSnapshot":{"type":"boolean"},"id":{"type":"string","format":"uuid"},"accountId":{"type":"string","format":"uuid"},"accountName":{"type":"string"},"code":{"type":"string"},"amountVnd":{"type":"string"},"postedAt":{"type":"string","format":"date-time"},"sourceKind":{"type":"string"},"sourceId":{"type":"string","format":"uuid"},"sourceCode":{"type":"string","nullable":true},"categoryId":{"type":"string"},"categoryName":{"type":"string"},"createdBy":{"type":"string","format":"uuid"},"creatorName":{"type":"string"},"starred":{"type":"boolean"},"metadataVersion":{"type":"integer","minimum":0}},"required":["note","counterparty","cancelled","hasAccountSnapshot","id","accountId","accountName","code","amountVnd","postedAt","sourceKind","sourceId","sourceCode","categoryId","categoryName"]},
     "CashbookSettings": {"type":"object","additionalProperties":false,"properties":{"accounts":{"type":"array","items":{"type":"object","additionalProperties":false,"properties":{"id":{"type":"string","format":"uuid"},"name":{"type":"string"},"note":{"type":"string"},"kind":{"type":"string","enum":["CASH","BANK"]},"warehouseId":{"type":"string","format":"uuid","nullable":true},"active":{"type":"boolean"},"version":{"type":"integer","minimum":1},"bankCode":{"type":"string","nullable":true},"bankNumber":{"type":"string","nullable":true},"holder":{"type":"string","nullable":true},"isDefault":{"type":"boolean"}},"required":["id","name","note","kind","warehouseId","active","version","bankCode","bankNumber","holder","isDefault"]}},"warehouses":{"type":"array","items":{"type":"object","additionalProperties":false,"properties":{"id":{"type":"string","format":"uuid"},"name":{"type":"string"}},"required":["id","name"]}},"banks":{"type":"array","items":{"type":"string"}}},"required":["accounts","warehouses","banks"]},
@@ -14193,12 +14495,7 @@
           },
           "status": {
             "type": "string",
-            "enum": [
-              "DRAFT",
-              "OPEN",
-              "CANCELLED",
-              "COMPLETED"
-            ]
+            "enum": ["DRAFT","OPEN","CANCELLED","COMPLETED","MERGED","FINISHED"]
           }
         }
       },
@@ -14250,7 +14547,10 @@
                 },
                 "discount": {
                   "$ref": "#/components/schemas/SalesDiscountRule"
-                }
+                },
+                "clientLineId": {"type":"string","format":"uuid"},
+                "note": {"type":"string","minLength":1,"maxLength":500},
+                "expectedUnitPriceVnd": {"type":"string","pattern":"^(0|[1-9][0-9]{0,17})$"}
               }
             },
             "minItems": 1,
@@ -14262,7 +14562,9 @@
           "sellerId": {
             "type": "string",
             "format": "uuid"
-          }
+          },
+          "priceListId": {"type":"string","format":"uuid"},
+          "expectedAt": {"type":"string","format":"date-time"}
         }
       },
       "BookingListItem": {
@@ -14295,12 +14597,7 @@
           },
           "status": {
             "type": "string",
-            "enum": [
-              "DRAFT",
-              "OPEN",
-              "CANCELLED",
-              "COMPLETED"
-            ]
+            "enum": ["DRAFT","OPEN","CANCELLED","COMPLETED","MERGED","FINISHED"]
           },
           "createdAt": {
             "type": "string",
@@ -14474,7 +14771,10 @@
                 "netVnd": {
                   "type": "string",
                   "pattern": "^(0|[1-9][0-9]{0,17})$"
-                }
+                },
+                "id": {"type":"string","format":"uuid"},
+                "note": {"type":"string","nullable":true},
+                "allocatedDiscountVnd": {"type":"string","pattern":"^(0|[1-9][0-9]{0,17})$"}
               }
             }
           },
@@ -14482,11 +14782,7 @@
             "type": "boolean",
             "description": "Admin, hoặc Staff có shipment.create cùng các quyền phụ thuộc."
           },
-          "availableDepositVnd": {
-            "type": "string",
-            "pattern": "^(0|[1-9][0-9]{0,17})$",
-            "description": "Tổng cọc còn trừ được. Chỉ có khi người xem được lập đơn giao từ phiếu đặt; không kèm quỹ hoặc phiếu thu."
-          },
+          "availableDepositVnd": {"type":"string","pattern":"^(0|[1-9][0-9]{0,17})$","nullable":true},
           "sellerId": {
             "type": "string",
             "format": "uuid",
@@ -14556,7 +14852,17 @@
               ]
             },
             "description": "Chỉ Admin, phương thức của chứng từ cọc thực thu."
-          }
+          },
+          "bookedAt": {"type":"string","format":"date-time"},
+          "expectedAt": {"type":"string","format":"date-time","nullable":true},
+          "priceListId": {"type":"string","format":"uuid","nullable":true},
+          "priceListName": {"type":"string","nullable":true},
+          "finishReason": {"type":"string","nullable":true},
+          "mergedIntoId": {"type":"string","format":"uuid","nullable":true},
+          "canMerge": {"type":"boolean"},
+          "canFinish": {"type":"boolean"},
+          "hasPendingDeposit": {"type":"boolean"},
+          "capturedPricing": {"type":"boolean","nullable":true}
         }
       },
       "StocktakeItem": {"type": "object", "required": ["id", "code", "status", "note", "createdAt", "creator", "creatorId", "updatedAt", "finalizedAt", "finalizedBy", "finalizedByName", "cancelReason", "version", "lineCount", "countedCount", "differenceCount", "netDelta", "totalActual", "totalIncrease", "totalDecrease", "increaseValueVnd", "decreaseValueVnd", "canEdit", "canEditNote", "canUpdateNote", "canCopy", "canBalance", "canCancel", "valueVnd"], "properties": {"id": {"type": "string", "format": "uuid"}, "code": {"type": "string"}, "status": {"type": "string", "enum": ["DRAFT", "BALANCED", "CANCELLED"]}, "note": {"type": "string"}, "createdAt": {"type": "string", "format": "date-time"}, "creator": {"type": "string"}, "creatorId": {"type": "string", "format": "uuid"}, "updatedAt": {"type": "string", "format": "date-time"}, "finalizedAt": {"type": "string", "format": "date-time", "nullable": true}, "finalizedBy": {"type": "string", "format": "uuid", "nullable": true}, "finalizedByName": {"type": "string", "nullable": true}, "cancelReason": {"type": "string", "nullable": true}, "version": {"type": "integer", "minimum": 1}, "lineCount": {"type": "integer"}, "countedCount": {"type": "integer"}, "differenceCount": {"type": "integer"}, "netDelta": {"type": "integer", "nullable": true}, "totalActual":{"type":"integer","nullable":true}, "totalIncrease":{"type":"integer","nullable":true}, "totalDecrease":{"type":"integer","nullable":true}, "increaseValueVnd":{"type":"string","nullable":true}, "decreaseValueVnd":{"type":"string","nullable":true}, "canEdit": {"type": "boolean"}, "canEditNote": {"type": "boolean"}, "canUpdateNote": {"type": "boolean"}, "canCopy": {"type": "boolean"}, "canBalance": {"type": "boolean"}, "canCancel": {"type": "boolean"}, "valueVnd": {"type": "string", "nullable": true, "description": "Giá trị lệch ròng chính xác sau cân bằng; chỉ Admin được đọc."}}},

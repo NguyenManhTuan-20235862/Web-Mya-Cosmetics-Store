@@ -27,11 +27,11 @@ export function deliveryTenderEvents(lower:Date,upper:Date,policy:ShippingAlloca
  select i.id,event.at,a.receipt_id,event.amount,'DEPOSIT'
  from cashbook_delivery_deposit_allocations a join delivery_invoices i on i.id=a.invoice_id and i.booking_id=a.booking_id
  join candidates c on c.invoice_id=i.id join bookings b on b.id=a.booking_id and b.customer_id=i.customer_id
- join cashbook_cash_entries e on e.id=a.receipt_id and e.booking_id=a.booking_id and e.account_id=a.account_id and e.entry_kind='DEPOSIT'
+ join cashbook_cash_entries e on e.id=a.receipt_id and e.booking_id in (select id from booking_source_ids(a.booking_id)) and e.account_id=a.account_id and e.entry_kind='DEPOSIT'
  cross join lateral (values(a.posted_at,a.amount_vnd),(a.released_at,-a.amount_vnd)) event(at,amount)
  where event.at<${upper} and e.posted_at<=a.posted_at
  and ((a.released_at is not null and i.status='CANCELLED') or (a.released_at is null and b.completed_delivery_invoice_id=i.id and b.status='COMPLETED'))
- and a.amount_vnd=e.amount_vnd+coalesce((select sum(x.amount_vnd) from cashbook_cash_entries x where x.refunds_id=e.id and x.posted_at<=a.posted_at),0)
+ and a.amount_vnd<=e.amount_vnd+coalesce((select sum(x.amount_vnd) from cashbook_cash_entries x where x.refunds_id=e.id and x.posted_at<=a.posted_at),0)
  and not exists(select 1 from cashbook_cash_entries x where x.reverses_id=e.id and x.posted_at<=a.posted_at)
  union all
  select i.id,e.posted_at,e.id,e.amount_vnd,'PREPAYMENT' from delivery_invoice_payments p join delivery_invoices i on i.id=p.invoice_id join candidates c on c.invoice_id=i.id
