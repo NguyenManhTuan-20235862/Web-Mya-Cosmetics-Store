@@ -1,4 +1,4 @@
-import { Controller, Get, Header, Inject, Post, Req, Res } from '@nestjs/common';
+import { Body, Controller, Get, Header, HttpCode, Inject, Post, Req, Res } from '@nestjs/common';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import type { ModuleName } from '../../platform/config.js';
 import type { Auth } from '../../modules/identity/session.js';
@@ -21,6 +21,9 @@ export class IdentityController {
   @Get('auth/callback') callback(@Req() req: FastifyRequest, @Res() reply: FastifyReply) { return this.auth.callback(req, reply); }
 
   @Post('auth/logout') logout(@Req() req: FastifyRequest, @Res() reply: FastifyReply) { return this.auth.logout(req, reply); }
+
+  @Post('api/v1/reauth') @HttpCode(200) startReauth(@Req() req:FastifyRequest,@Body() body:unknown){ return this.auth.startReauth(req,body); }
+  @Post('api/v1/reauth/status') @HttpCode(200) reauthStatus(@Req() req:FastifyRequest,@Body() body:unknown){ return this.auth.reauthStatus(req,body); }
 
   @Get('api/v1/session') @Header('Cache-Control', 'no-store') async session(@Req() req: FastifyRequest) {
     return { ...await this.auth.require(req), enabledModules: this.modules, trialMode: this.trialMode, stocktakeWorkspace: this.stocktakeEnabled, cashbookWorkspace: this.localBookingPos };

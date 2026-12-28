@@ -18,6 +18,10 @@ const envSchema = z.object({
   STAFF_CLIENT_SECRET: z.string().min(1).optional(),
   OIDC_CLIENT_ID: z.string().min(1),
   OIDC_CLIENT_SECRET: z.string().min(1),
+  EXPORT_REAUTH_CLIENT_ID:z.string().min(1).optional(),
+  EXPORT_REAUTH_CLIENT_SECRET:z.string().min(1).optional(),
+  EXPORT_EVENTS_CLIENT_ID:z.string().min(1).optional(),
+  EXPORT_EVENTS_CLIENT_SECRET:z.string().min(1).optional(),
   S3_ENDPOINT: url.optional(),
   S3_REGION: z.string().default('us-east-1'),
   S3_BUCKET: z.string().min(1),
@@ -45,6 +49,8 @@ export function config() {
   }
   if (Boolean(env.STAFF_CLIENT_ID) !== Boolean(env.STAFF_CLIENT_SECRET) ||
       env.STAFF_CLIENT_ID === env.OIDC_CLIENT_ID) throw new Error('Use a separate staff management client and secret');
+  const exportKeys=[env.EXPORT_REAUTH_CLIENT_ID,env.EXPORT_REAUTH_CLIENT_SECRET,env.EXPORT_EVENTS_CLIENT_ID,env.EXPORT_EVENTS_CLIENT_SECRET];
+  if(exportKeys.some(Boolean)&&(!exportKeys.every(Boolean)||new Set([env.OIDC_CLIENT_ID,env.EXPORT_REAUTH_CLIENT_ID,env.EXPORT_EVENTS_CLIENT_ID,...(env.STAFF_CLIENT_ID?[env.STAFF_CLIENT_ID]:[])]).size!==3+(env.STAFF_CLIENT_ID?1:0))) throw new Error('Use separate export reauth and events clients and secrets');
   if (Boolean(env.S3_ACCESS_KEY) !== Boolean(env.S3_SECRET_KEY)) throw new Error('Set both S3 credential fields or neither');
   return env;
 }
