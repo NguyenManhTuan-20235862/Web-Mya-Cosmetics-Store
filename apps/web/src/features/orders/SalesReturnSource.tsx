@@ -71,9 +71,9 @@ export function SalesReturnSource({copied,active,onExchangeDraft}:{copied?:Retur
         <div className="work-scroll">{source.data?<fieldset disabled={locked}><table className="work-table">
           <thead><tr><th scope="col">Mã hàng</th><th scope="col">Tên hàng</th><th scope="col">Đơn vị</th><th scope="col" className="numeric">Đơn giá</th>
             <th scope="col" className="numeric">Còn trả / đã bán</th><th scope="col" className="numeric">Số lượng trả</th></tr></thead>
-          <tbody>{source.data.lines.map(l=><tr key={l.invoiceLineId}><td className="receipt-entry-sku"><span>{l.sku}</span></td><td className="receipt-entry-name"><strong>{l.name}</strong></td><td className="receipt-entry-unit">{l.unitName}</td>
+          <tbody>{source.data.lines.map((l,index)=><tr key={l.invoiceLineId}><td className="receipt-entry-sku"><span>{l.sku}</span></td><td className="receipt-entry-name"><strong>{l.name}</strong></td><td className="receipt-entry-unit">{l.unitName}</td>
             <td className="numeric" data-label="Đơn giá">{formatVnd(l.unitPriceVnd)}</td><td className="numeric" data-label="Còn trả / đã bán">{l.quantityRemaining}/{l.quantitySold}</td>
-            <td className="numeric" data-label="Số lượng trả"><input className="receipt-entry-quantity" aria-label={'Số lượng trả '+l.sku+' '+l.unitName} type="number" min={0} max={l.quantityRemaining} step={1}
+            <td className="numeric" data-label="Số lượng trả"><input className="receipt-entry-quantity" aria-label={'Số lượng trả '+l.sku+' '+l.unitName+((source.data?.lines.filter(x=>x.sku===l.sku&&x.unitName===l.unitName).length??0)>1?' dòng '+(index+1):'')} type="number" min={0} max={l.quantityRemaining} step={1}
               disabled={!l.quantityRemaining} value={quantities[l.invoiceLineId]??''}
               onChange={e=>{setQuantities({...quantities,[l.invoiceLineId]:e.target.value});confirm(false);}}/></td></tr>)}</tbody></table></fieldset>
           :!(id&&source.isPending)&&!source.error&&<p className="work-state">{invoices.data&&!invoices.data.length?'Không tìm thấy hóa đơn khớp mã.':'Nhập mã hóa đơn để chọn hàng khách trả.'}</p>}</div>

@@ -17,7 +17,7 @@ const unavailable=()=>new Problem(409,'SALES_COPY_UNAVAILABLE','Hàng, đơn v�
 const exhausted=()=>new Problem(409,'SALES_COPY_RETURN_EXHAUSTED','Hóa đơn gốc không còn số lượng có thể trả.');
 
 async function validateNewLines(trx:DB,lines:Line[],kind:Kind){
-  if(!lines.length||lines.length>100||kind==='BOOKING'&&new Set(lines.map(l=>l.productId)).size!==lines.length)throw unavailable();
+  if(!lines.length||lines.length>100)throw unavailable();
   const matches=await trx.selectFrom('product_units as pu').innerJoin('products as p','p.id','pu.product_id')
     .select(['pu.product_id','pu.unit_id','pu.factor']).where('p.id','in',lines.map(l=>l.productId))
     .where('p.active','=',true).where('pu.active','=',true).where('pu.direct_sale','=',true).execute();

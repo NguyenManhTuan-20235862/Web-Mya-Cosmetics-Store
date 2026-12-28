@@ -216,6 +216,14 @@ The eight /api/v1/integration/origin paths have x-implementation-status: impleme
 - POST /api/v1/sales-returns/exchange: cùng quyền; không bán thiếu, một nguồn, một hóa đơn mới, xác nhận Origin; Staff không chọn quỹ hoàn, phần dư chờ Admin.
 - POST /api/v1/sales-returns/exchanges/{id}/refund và POST /api/v1/sales-returns/quick: chỉ Admin, Origin hợp lệ, idempotency; hóa đơn đổi truy vết nguồn thực thu, Trả nhanh không cấn nợ.
 
+### Chặng 176 — Phiếu đặt linh hoạt
+
+- 'GET /api/v1/bookings/price-lists': các bảng giá đang hoạt động, chỉ ID/tên; cần quyền lập/xem phiếu đặt, xem hàng và giá bán.
+- 'POST /api/v1/bookings/merge': phiếu thủ công cùng khách, mở và chưa từng lập hóa đơn; xác nhận ID phiếu chính và phiên bản từng nguồn. Staff chỉ phiếu mình tạo, không lịch sử cọc; Admin xử lý nguồn có cọc. Không thu/chi quỹ khi gộp.
+- 'POST /api/v1/bookings/{id}/finish': kết thúc phiếu không giao, lý do và phiên bản bắt buộc. Quyền Staff như trên; cọc thật còn dư chờ Admin hoàn.
+- 'PATCH /api/v1/bookings/{id}/booked-date': Admin, ngày nghiệp vụ Việt Nam không tương lai, không đổi thời gian giao dịch hay ngày lập.
+- POS/giao hàng chấp nhận nhiều dòng SKU/đơn vị nếu từng dòng có ID giỏ riêng; giá sửa chỉ Admin, lưu giá gốc và giá thực bán. Chuyển phiếu đặt dùng ID dòng bất biến; giao thiếu yêu cầu lý do kết thúc phần chưa giao.
+
 ### Nhập hồ sơ khách hàng / nhà cung cấp (177.1–177.2)
 
 - ADMIN: `GET /api/v1/{customers|suppliers}/import-template`; `POST /api/v1/{customers|suppliers}/import/preview`, `POST /api/v1/{customers|suppliers}/import/commit` (kiểm Origin, module goods đối với NCC). Tối đa 1.000 dòng, số dòng XLSX vật lý, cột văn bản giữ số 0 đầu. Preview không ghi, commit xác nhận fingerprint và requestId; revalidate toàn bộ; lỗi dòng/cột thì không tạo hồ sơ nào. Chỉ thêm mới; mã trống cấp tự động, mã/SĐT trùng chặn, cột công nợ NCC đã nhận diện bị bỏ qua. Không ghi tiền, tồn hay nợ.

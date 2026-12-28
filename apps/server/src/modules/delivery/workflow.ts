@@ -86,7 +86,7 @@ export async function cancelDeliveryInvoice(db:Kysely<Schema>,actor:string,id:st
       const {rows:[booking]}=await sql<{id:string}>`select id from bookings where id=${s.bookingId} and status='COMPLETED' and completed_delivery_invoice_id=${s.invoiceId} for update`.execute(trx);
       if(!booking)throw new Problem(409,'DELIVERY_BOOKING_CHANGED','Không mở lại được phiếu đặt gốc.');
       await sql`update cashbook_delivery_deposit_allocations set released_at=${at},released_by=${actor} where invoice_id=${s.invoiceId} and released_at is null`.execute(trx);
-      await sql`update bookings set status='OPEN',completed_delivery_invoice_id=null,version=version+1 where id=${s.bookingId}`.execute(trx);
+      await sql`update bookings set status='OPEN',completed_delivery_invoice_id=null,finished_at=null,finished_by=null,finish_reason=null,version=version+1 where id=${s.bookingId}`.execute(trx);
       await trx.insertInto('audit_logs').values({actor_id:actor,entity_id:s.bookingId,action:'booking.delivery_reopened',details:JSON.stringify({invoiceId:s.invoiceId})}).execute();
     }
     return appendEvent(trx,s,actor,input.requestId,hash,'CANCELLED',input.reason,at);

@@ -59,12 +59,20 @@ it('filters descendant category and attributes, stable pagination, primary photo
  expect((await call('GET',q+'&categoryId='+child)).json().total).toBe(2);
  expect((await call('GET',q+'&attributeValue='+attribute+':Red&attributeValue='+attribute+':Blue&attributeValue='+finish+':Matte')).json().total).toBe(1);
  expect((await call('GET',q+'&attributeValue='+attribute+':Red&attributeValue='+finish+':Gloss')).json().total).toBe(0);
- expect(filtered.body).not.toMatch(/object_key|unitCost|product-images/);
+ // Stage 176 authorizes only Admin cost quotes for the below-cost sale warning.
+ expect(filtered.body).not.toMatch(/object_key|product-images/);
+ expect(filtered.json().items[0]).toMatchObject({unitCostVnd:'2000.000000'});
  const grants=['invoice.view','product.view','product.saleprice.view','customer.view','finance.revenue.view','invoice.create','invoice.payment.collect'];
  await db.insertInto('user_permissions').values(grants.map(permission_code=>({user_id:staffId,permission_code}))).execute();
- expect((await call('GET',picker(),undefined,staff)).json().items[0]).toMatchObject({bookedQuantity:null});
+ const staffFiltered=await call('GET',q+'&attributeValue='+attribute+':Red',undefined,staff);
+ expect(staffFiltered.statusCode).toBe(200);expect(staffFiltered.json().items[0]).toMatchObject({productId:product,bookedQuantity:null,primaryImageId:image});
+ expect(staffFiltered.body).not.toMatch(/object_key|unitCost|product-images/);
+ const staffUnfiltered=await call('GET',picker(),undefined,staff);
+ expect(staffUnfiltered.json().items[0]).toMatchObject({bookedQuantity:null});expect(staffUnfiltered.body).not.toMatch(/object_key|unitCost|product-images/);
  await db.insertInto('user_permissions').values(['booking.view','booking.view.others'].map(permission_code=>({user_id:staffId,permission_code}))).execute();
- expect((await call('GET',picker(),undefined,staff)).json().items[0]).toMatchObject({bookedQuantity:'2'});
+ const staffWithDemand=await call('GET',picker(),undefined,staff);
+ expect(staffWithDemand.json().items[0]).toMatchObject({bookedQuantity:'2'});
+ expect(staffWithDemand.body).not.toMatch(/object_key|unitCost|product-images/);
  const bad=await call('GET',picker()+'&page=0');expect(bad.statusCode).toBe(422);
 });
 it('persists and escapes line note in immutable printed snapshot; replay does not duplicate money or stock',async()=>{

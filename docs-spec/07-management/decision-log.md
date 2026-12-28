@@ -827,6 +827,12 @@ DEC-174-003: Chủ dự án xác nhận trả/đổi tiếp hóa đơn đổi b�
 
 Xem [ADR 0017](../../docs/adr/0017-report-scope.md). Không tự nghiệm thu, không deploy.
 
+## Chặng 176 — 28/12/2026
+
+DEC-176-001–006: mở tách dòng, Admin sửa giá/tạo hàng tại POS, bảng giá và ngày phiếu đặt, gộp phiếu thủ công/cọc lineage, giao thiếu và hoàn cọc thật, quyền Staff không lịch sử cọc. Quyết định chi tiết và ca mẫu xem [ADR 0025](../../docs/adr/0025-stage-176-pos-booking.md). Thay đúng phần DEC-PND-007, DEC-169-001, DEC-170-001, DEC-171-001 có liên quan; không tự nghiệm thu.
+
+DEC-176-007: Chủ dự án xác nhận không sửa giá trị tài chính phiếu đã gộp; chỉ sửa thông tin không ảnh hưởng tiền hoặc giao thiếu/kết thúc theo DEC-176-005.
+
 ## Chặng 177 — 28/12/2026
 
 DEC-177-001–005: nhập Excel nguyên tử, ảnh/doanh số khách, danh bạ trả/nhận, cờ hạch toán metadata và audit Admin, ma trận báo cáo. Chi tiết [ADR 0026](../../docs/adr/0026-stage-177-import-customer-cashbook.md); không tài chính mới, không tự nghiệm thu.

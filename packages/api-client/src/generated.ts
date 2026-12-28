@@ -6445,7 +6445,7 @@ export interface paths {
                     /** @description Mở phiếu từ liên kết theo đúng ID và cùng phạm vi quyền. */
                     id?: string;
                     q?: string;
-                    status?: ("DRAFT" | "OPEN" | "CANCELLED" | "COMPLETED")[];
+                    status?: ("DRAFT" | "OPEN" | "CANCELLED" | "COMPLETED" | "MERGED" | "FINISHED")[];
                     from?: string;
                     to?: string;
                     page?: number;
@@ -6597,7 +6597,7 @@ export interface paths {
                             /** Format: uuid */
                             creatorId?: string;
                             creatorIds?: string[];
-                            status?: ("DRAFT" | "OPEN" | "CANCELLED" | "COMPLETED")[];
+                            status?: ("DRAFT" | "OPEN" | "CANCELLED" | "COMPLETED" | "MERGED" | "FINISHED")[];
                             /** Format: date */
                             from?: string;
                             /** Format: date */
@@ -6626,7 +6626,7 @@ export interface paths {
                             /** Format: uuid */
                             creatorId?: string;
                             creatorIds?: string[];
-                            status?: ("DRAFT" | "OPEN" | "CANCELLED" | "COMPLETED")[];
+                            status?: ("DRAFT" | "OPEN" | "CANCELLED" | "COMPLETED" | "MERGED" | "FINISHED")[];
                             /** Format: date */
                             from?: string;
                             /** Format: date */
@@ -6712,7 +6712,14 @@ export interface paths {
                             productId: string;
                             quantity: number;
                             discount?: components["schemas"]["SalesDiscountRule"];
+                            /** Format: uuid */
+                            lineId?: string;
+                            note?: string | null;
                         }[];
+                        /** Format: date-time */
+                        expectedAt?: string | null;
+                        /** Format: date */
+                        bookedDate?: string;
                     };
                 };
             };
@@ -6878,6 +6885,12 @@ export interface paths {
                             /** @description Optional trimmed immutable line note. */
                             note: string;
                         }[];
+                        lineQuantities?: {
+                            /** Format: uuid */
+                            bookingLineId: string;
+                            quantity: number;
+                        }[];
+                        finishReason?: string;
                     };
                 };
             };
@@ -14731,6 +14744,247 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/bookings/price-lists": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Bảng giá đang áp dụng cho phiếu đặt */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            priceLists: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description Thiếu quyền, trạng thái không hợp lệ hoặc dữ liệu thay đổi */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/bookings/merge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Gộp phiếu đặt thủ công, giữ nguyên dòng tiền */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        requestId: string;
+                        /** Format: uuid */
+                        primaryId: string;
+                        /** @enum {boolean} */
+                        confirmed: true;
+                        sources: {
+                            /** Format: uuid */
+                            id: string;
+                            expectedVersion: number;
+                        }[];
+                    };
+                };
+            };
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BookingMutationResult"];
+                    };
+                };
+                /** @description Thiếu quyền, trạng thái không hợp lệ hoặc dữ liệu thay đổi */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/bookings/{id}/finish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Kết thúc phiếu đặt không giao, không tự hoàn tiền */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        requestId: string;
+                        expectedVersion: number;
+                        reason: string;
+                        /** @enum {boolean} */
+                        confirmed: true;
+                    };
+                };
+            };
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            /** @enum {string} */
+                            status: "FINISHED";
+                            version: number;
+                        };
+                    };
+                };
+                /** @description Thiếu quyền, trạng thái không hợp lệ hoặc dữ liệu thay đổi */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/bookings/{id}/booked-date": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Admin điều chỉnh ngày nghiệp vụ đặt hàng */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        requestId: string;
+                        expectedVersion: number;
+                        /** Format: date */
+                        bookedDate: string;
+                        /** @enum {boolean} */
+                        confirmed: true;
+                    };
+                };
+            };
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            /** Format: uuid */
+                            id: string;
+                            version: number;
+                            /** Format: date-time */
+                            bookedAt: string;
+                        };
+                    };
+                };
+                /** @description Thiếu quyền, trạng thái không hợp lệ hoặc dữ liệu thay đổi */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -14927,7 +15181,7 @@ export interface components {
             /** @enum {string} */
             groupBy?: "SKU" | "PRODUCT" | "GROUP";
             supplierIds?: string[];
-            bookingStatuses?: ("DRAFT" | "OPEN" | "COMPLETED")[];
+            bookingStatuses?: ("DRAFT" | "OPEN" | "COMPLETED" | "FINISHED")[];
             /** Format: date */
             expectedFrom?: string;
             /** Format: date */
@@ -15289,7 +15543,10 @@ export interface components {
                 accountName: string;
                 amountVnd: string;
                 availableVnd: string;
+                /** Format: uuid */
+                originalBookingId?: string;
             }[];
+            canRefund?: boolean;
         };
         CashMovement: {
             /** Format: uuid */
@@ -15646,7 +15903,7 @@ export interface components {
             id: string;
             code: string;
             /** @enum {string} */
-            status: "DRAFT" | "OPEN" | "CANCELLED" | "COMPLETED";
+            status: "DRAFT" | "OPEN" | "CANCELLED" | "COMPLETED" | "MERGED" | "FINISHED";
         };
         BookingInput: {
             /**
@@ -15669,10 +15926,18 @@ export interface components {
                 unitId?: string;
                 quantity: number;
                 discount?: components["schemas"]["SalesDiscountRule"];
+                /** Format: uuid */
+                clientLineId?: string;
+                note?: string;
+                expectedUnitPriceVnd?: string;
             }[];
             documentDiscount?: components["schemas"]["SalesDiscountRule"];
             /** Format: uuid */
             sellerId?: string;
+            /** Format: uuid */
+            priceListId?: string;
+            /** Format: date-time */
+            expectedAt?: string;
         };
         BookingListItem: {
             documentDiscount?: components["schemas"]["SalesDiscountRule"];
@@ -15680,7 +15945,7 @@ export interface components {
             id: string;
             code: string;
             /** @enum {string} */
-            status: "DRAFT" | "OPEN" | "CANCELLED" | "COMPLETED";
+            status: "DRAFT" | "OPEN" | "CANCELLED" | "COMPLETED" | "MERGED" | "FINISHED";
             /** Format: date-time */
             createdAt: string;
             note: string;
@@ -15735,11 +16000,14 @@ export interface components {
                 unitPriceVnd: string;
                 discount?: components["schemas"]["SalesDiscountRule"];
                 netVnd?: string;
+                /** Format: uuid */
+                id?: string;
+                note?: string | null;
+                allocatedDiscountVnd?: string;
             }[];
             /** @description Admin, hoặc Staff có shipment.create cùng các quyền phụ thuộc. */
             canConvertDelivery?: boolean;
-            /** @description Tổng cọc còn trừ được. Chỉ có khi người xem được lập đơn giao từ phiếu đặt; không kèm quỹ hoặc phiếu thu. */
-            availableDepositVnd?: string;
+            availableDepositVnd?: string | null;
             /** Format: uuid */
             sellerId: string | null;
             sellerName: string | null;
@@ -15762,6 +16030,20 @@ export interface components {
             paidVnd?: string;
             /** @description Chỉ Admin, phương thức của chứng từ cọc thực thu. */
             paymentMethods?: ("CASH" | "BANK")[];
+            /** Format: date-time */
+            bookedAt?: string;
+            /** Format: date-time */
+            expectedAt?: string | null;
+            /** Format: uuid */
+            priceListId?: string | null;
+            priceListName?: string | null;
+            finishReason?: string | null;
+            /** Format: uuid */
+            mergedIntoId?: string | null;
+            canMerge?: boolean;
+            canFinish?: boolean;
+            hasPendingDeposit?: boolean;
+            capturedPricing?: boolean | null;
         };
         StocktakeItem: {
             /** Format: uuid */
@@ -20027,6 +20309,18 @@ export interface operations {
                         expectedUnitPriceVnd: string;
                         discount?: components["schemas"]["SalesDiscountRule"];
                         note?: string;
+                        /**
+                         * Format: uuid
+                         * @description Stable cart row ID; required for repeated SKU/unit rows.
+                         */
+                        clientLineId?: string;
+                        /** @description Admin only. Effective price; expectedUnitPriceVnd still checks original catalogue quote. */
+                        overrideUnitPriceVnd?: string;
+                        /**
+                         * Format: uuid
+                         * @description Immutable source row ID for linked booking conversion.
+                         */
+                        bookingLineId?: string;
                     }[];
                     documentDiscount?: components["schemas"]["SalesDiscountRule"];
                     /** Format: uuid */
@@ -20043,6 +20337,7 @@ export interface operations {
                     sellerId?: string;
                     provinceCode?: string;
                     wardCode?: string;
+                    finishReason?: string;
                 };
             };
         };
@@ -20407,6 +20702,13 @@ export interface operations {
                         discount?: components["schemas"]["SalesDiscountRule"];
                         /** @description Optional trimmed immutable line note. */
                         note?: string;
+                        /**
+                         * Format: uuid
+                         * @description Stable cart row ID; required for repeated SKU/unit rows.
+                         */
+                        clientLineId?: string;
+                        /** @description Admin only. Effective price; expectedUnitPriceVnd still checks original catalogue quote. */
+                        overrideUnitPriceVnd?: string;
                     }[];
                     /** @enum {boolean} */
                     allowReceivable?: true;
@@ -20533,6 +20835,8 @@ export interface operations {
                             primaryImageId: string | null;
                             /** @description Open booking quantity in base unit, null without permission. */
                             bookedQuantity: string | null;
+                            /** @description Admin only: historical current WAC per selling unit, six decimals; null when unknown. */
+                            unitCostVnd?: string | null;
                         }[];
                         total: number;
                         page: number;
@@ -22426,6 +22730,8 @@ export interface operations {
                             unitPriceVnd: string;
                             netVnd?: string;
                             note: string | null;
+                            /** @description Original catalogue quote if Admin overrode price; null for ordinary lines. */
+                            originalUnitPriceVnd?: string | null;
                         }[];
                         priceListName: string | null;
                         receivableVnd: string | null;

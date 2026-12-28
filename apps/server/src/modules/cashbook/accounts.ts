@@ -92,7 +92,7 @@ export async function updateFund(db: Kysely<Schema>, actor: string, id: string, 
     }
     if (before.active && !input.active) {
       const {rows:[deposit]}=await sql<{pending:boolean}>`select exists(select 1 from cashbook_cash_entries d
-        join bookings b on b.id=d.booking_id where d.account_id=${id} and d.entry_kind='DEPOSIT' and b.status='OPEN'
+        join bookings b on b.id=booking_effective_id(d.booking_id) where d.account_id=${id} and d.entry_kind='DEPOSIT' and b.status in ('OPEN','COMPLETED','FINISHED')
         and d.amount_vnd+coalesce((select sum(r.amount_vnd) from cashbook_cash_entries r where r.refunds_id=d.id),0)
         -coalesce((select x.amount_vnd from cashbook_deposit_allocations x where x.receipt_id=d.id),0)
         -coalesce((select x.amount_vnd from cashbook_delivery_deposit_allocations x where x.receipt_id=d.id and x.released_at is null),0)>0) as pending`.execute(trx);

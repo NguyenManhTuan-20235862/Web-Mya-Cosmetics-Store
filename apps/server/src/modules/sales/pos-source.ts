@@ -1,10 +1,11 @@
+import {convertBookingPricing} from '../booking/booking-pricing.js';
 import {saveMetadata} from '../document-metadata-store/store.js';
 import {resolveSeller,bookingSeller} from '../document-seller/seller.js';
 import {priceSalesDocument,salesDiscountInput,salesRefundForQuantity,type SalesPricingSnapshot} from '../../platform/sales-pricing.js';
 import { captureStoreBrand } from '../store-profile/store-brand.js';
 import { currentPriceList } from './pos-picker.js';
 import { lockTenderAccounts, reconcileTender } from './pos-tender.js';
-import { allocateBookingDeposits, availableDepositAmount, bookingDeposits } from '../cashbook/booking-deposits.js';
+import { allocateBookingDeposits, appliedBookingDeposits,availableDepositAmount, bookingDeposits } from '../cashbook/booking-deposits.js';
 import { createHash, randomUUID } from 'node:crypto';
 import { sql, type Kysely, type Transaction } from 'kysely';
 import { z } from 'zod';
@@ -31,12 +32,19 @@ export const confirmLocalPosInput = z.strictObject({
     .refine(lines => new Set(lines.map(line => line.productId + '/' + line.unitId)).size === lines.length),
 });
 export const invoiceLineNote=z.string().trim().min(1).max(500).refine(v=>!/[\p{Cc}\p{Cs}]/u.test(v));
-const checkoutLine=z.strictObject({productId:uuid,unitId:uuid,quantity,expectedFactor:quantity,expectedUnitPriceVnd:amount,discount:salesDiscountInput.optional(),note:invoiceLineNote.optional()});
+export const checkoutLine=z.strictObject({clientLineId:uuid.optional(),productId:uuid,unitId:uuid,quantity,expectedFactor:quantity,expectedUnitPriceVnd:amount,overrideUnitPriceVnd:amount.optional(),discount:salesDiscountInput.optional(),note:invoiceLineNote.optional()});
+/** Repeated SKU/unit lines need explicit unique row identities. */
+export function distinctSaleLines(lines:readonly {productId:string;unitId:string;clientLineId?:string|undefined;bookingLineId?:string|undefined}[]){
+  const ids=lines.flatMap(l=>l.clientLineId?[l.clientLineId]:[]),sources=lines.flatMap(l=>l.bookingLineId?[l.bookingLineId]:[]);
+  if(new Set(ids).size!==ids.length||new Set(sources).size!==sources.length)return false;
+  const counts=new Map<string,number>();for(const l of lines){const key=l.productId+'/'+l.unitId;counts.set(key,(counts.get(key)??0)+1);}
+  return lines.every(l=>counts.get(l.productId+'/'+l.unitId)===1||!!(l.clientLineId||l.bookingLineId));
+}
 export const posCheckoutInput=z.strictObject({
   requestId:uuid,warehouseId:uuid,sellerId:uuid.optional(),customerId:uuid.optional(),priceListId:uuid.optional(),requireListPrice:z.literal(true).optional(),note:invoiceLineNote.optional(),expectedTotalVnd:amount,
   documentDiscount:salesDiscountInput.optional(),cashTenderVnd:amount,bankVnd:amount,bankAccountId:uuid.optional(),confirmed:z.literal(true),allowReceivable:z.literal(true).optional(),
   lines:z.array(checkoutLine).min(1).max(100)
-    .refine(lines=>new Set(lines.map(l=>l.productId+'/'+l.unitId)).size===lines.length),
+    .refine(distinctSaleLines),
 }).refine(input=>!input.requireListPrice||!!input.priceListId);
 type Checkout=z.infer<typeof posCheckoutInput>;
 export const confirmLocalReturnInput = z.strictObject({
@@ -47,20 +55,21 @@ export const confirmLocalReturnInput = z.strictObject({
 export const bookingPosBody = z.strictObject({
   requestId: uuid, warehouseId: uuid, receivedCashVnd: amount,
   expectedVersion: z.int().min(1).max(2_147_483_646),
+  lineQuantities:z.array(z.strictObject({bookingLineId:uuid,quantity})).min(1).max(100).refine(rows=>new Set(rows.map(r=>r.bookingLineId)).size===rows.length).optional(),finishReason:z.string().trim().min(1).max(500).optional(),
   lineNotes:z.array(z.strictObject({bookingLineId:uuid,note:invoiceLineNote})).max(100).refine(rows=>new Set(rows.map(r=>r.bookingLineId)).size===rows.length).optional(),
 });
 const bookingPosInput = bookingPosBody.extend({ bookingId: uuid });
 type SaleInput = z.infer<typeof confirmLocalPosInput>;
 type BookingInput = z.infer<typeof bookingPosInput>;
 type BookingLine = SaleInput['lines'][number] & {
-  bookingLineId: string; factor: number; sku: string; name: string; unitName: string; unitPriceVnd: string; note?:string;
+  bookingLineId: string; factor: number; sku: string; name: string; unitName: string; unitPriceVnd: string; netVnd?:string|null; note?:string;
 };
 
 type SaleCustomer = { id: string; code: string; name: string };
 async function lockReadyBooking(trx: Transaction<Schema>, id: string, expectedVersion: number) {
   const { rows: [source] } = await sql<{ status: string; version: number; origin_order_code: string | null;
-    customer_id: string | null; customer_snapshot: SaleCustomer | null; pricing_snapshot:SalesPricingSnapshot|null; shipping: boolean | null }>`
-    select status, version, origin_order_code, customer_id,pricing_snapshot,
+    customer_id: string | null; customer_snapshot: SaleCustomer | null; pricing_snapshot:SalesPricingSnapshot|null;price_list_id:string|null;price_list_name:string|null; shipping: boolean | null }>`
+    select status, version, origin_order_code, customer_id,pricing_snapshot,price_list_id,price_list_name,
       case when customer_id is not null then customer_snapshot - 'primaryPhone' - 'shippingAddress' end as customer_snapshot,
       customer_snapshot ? 'shippingAddress' as shipping from bookings where id=${id} for update
   `.execute(trx);
@@ -77,11 +86,11 @@ async function lockReadyBooking(trx: Transaction<Schema>, id: string, expectedVe
   const { rows } = await sql<BookingLine>`
     select id as "bookingLineId", product_id as "productId", unit_id as "unitId", quantity,
       unit_factor as factor, sku_snapshot as sku, name_snapshot as name, unit_snapshot as "unitName",
-      unit_price_vnd::text as "unitPriceVnd"
+      unit_price_vnd::text as "unitPriceVnd",net_vnd::text as "netVnd",line_note note
     from booking_lines where booking_id=${id} order by position for share
   `.execute(trx);
   if (!rows.length) throw new Problem(409, 'BOOKING_EMPTY', 'Phiếu đặt không còn hàng chưa xử lý.');
-  return { lines: rows, customer: source.customer_snapshot, pricing:source.pricing_snapshot };
+  return { lines: rows, customer: source.customer_snapshot, pricing:source.pricing_snapshot,priceListId:source.price_list_id,priceListName:source.price_list_name };
 }
 type Access = { id: string; role: 'ADMIN' | 'STAFF' };
 type Context = { environment: 'test' | 'development' | 'production'; actor: Access };
@@ -104,7 +113,7 @@ async function lockRequest(trx: Transaction<Schema>, namespace: 'sale' | 'return
 
 type PosItem = {
   lineId: string; productId: string; unitId: string; sku: string; name: string; unitName: string;
-  factor: number; quantity: number; quantityBase: number; unitPriceVnd: string; bookingLineId: string | null; lineNote:string|null;
+  factor: number; quantity: number; quantityBase: number; unitPriceVnd: string; originalUnitPriceVnd:string|null; bookingLineId: string | null; lineNote:string|null;
 };
 
 export async function priceAndLock(
@@ -145,15 +154,17 @@ export async function priceAndLock(
     if (snapshot && unit.factor !== snapshot.factor) throw invalid();
     // Linked sales honor the saved price; standalone conversion units require explicit prices.
     if(requireListPrice&&!special.has(line.productId+'/'+line.unitId))throw new Problem(409,'POS_PRICE_MISSING','Hàng '+product.sku+' chưa có giá tại bảng giá đã chọn.');
-    const price = snapshot?.unitPriceVnd ?? special.get(line.productId+'/'+line.unitId) ?? (isBase ? product.sale_price_vnd : unit.sale_price_vnd);
-    if (price === null) throw new Problem(409, 'POS_PRICE_MISSING', 'Chưa có giá bán cho đơn vị đã chọn.');
-    if('expectedUnitPriceVnd' in line && line.expectedUnitPriceVnd!==price) throw stale();
+    const quoted = snapshot?.unitPriceVnd ?? special.get(line.productId+'/'+line.unitId) ?? (isBase ? product.sale_price_vnd : unit.sale_price_vnd);
+    if (quoted === null) throw new Problem(409, 'POS_PRICE_MISSING', 'Chưa có giá bán cho đơn vị đã chọn.');
+    if('expectedUnitPriceVnd' in line && line.expectedUnitPriceVnd!==quoted) throw stale();
+    const overridden='overrideUnitPriceVnd' in line?line.overrideUnitPriceVnd:undefined;
+    const price=overridden??quoted;
     const qty = BigInt(line.quantity) * BigInt(unit.factor);
     if (qty > maxQty) throw new Problem(422, 'POS_QUANTITY_LIMIT', 'Số lượng quy đổi vượt giới hạn.');
     return { productId: line.productId, unitId: line.unitId, quantity: line.quantity,
       lineId: randomUUID(), sku: snapshot?.sku ?? product.sku, name: snapshot?.name ?? product.name,
       unitName: snapshot?.unitName ?? unit.name, factor: unit.factor,
-      quantityBase: Number(qty), unitPriceVnd: price, bookingLineId: snapshot?.bookingLineId ?? null,lineNote:'note' in line?line.note??null:null };
+      quantityBase: Number(qty), unitPriceVnd: price, originalUnitPriceVnd:overridden===undefined?null:quoted, bookingLineId: snapshot?.bookingLineId ?? null,lineNote:'note' in line?line.note??null:null };
   });
 }
 
@@ -164,15 +175,15 @@ function exactCash(total: bigint, input: string) {
 async function insertInvoiceLines(trx: Transaction<Schema>, id: string, lines: PosItem[], pricing:SalesPricingSnapshot) {
   await sql`
     insert into sales_pos_invoice_lines(id, invoice_id, product_id, unit_id, sku, name, unit_name, unit_factor,
-      quantity, quantity_base, unit_price_vnd, booking_line_id,net_vnd,line_note)
+      quantity, quantity_base, unit_price_vnd, booking_line_id,net_vnd,line_note,original_unit_price_vnd)
     select x.id, ${id}, x.product_id, x.unit_id, x.sku, x.name, x.unit_name, x.unit_factor,
-      x.quantity, x.quantity_base, x.unit_price_vnd, x.booking_line_id,x.net_vnd,x.line_note
+      x.quantity, x.quantity_base, x.unit_price_vnd, x.booking_line_id,x.net_vnd,x.line_note,x.original_unit_price_vnd
     from jsonb_to_recordset(${JSON.stringify(lines.map(line => ({ id: line.lineId, product_id: line.productId,
       unit_id: line.unitId, sku: line.sku, name: line.name, unit_name: line.unitName, unit_factor: line.factor,
       quantity: line.quantity, quantity_base: line.quantityBase, unit_price_vnd: line.unitPriceVnd,
-      booking_line_id: line.bookingLineId ?? null,line_note:line.lineNote,net_vnd:pricing.lines.find(row=>row.lineId===line.lineId)!.netVnd })))}::jsonb)
+      booking_line_id: line.bookingLineId ?? null,line_note:line.lineNote,original_unit_price_vnd:line.originalUnitPriceVnd,net_vnd:pricing.lines.find(row=>row.lineId===line.lineId)!.netVnd })))}::jsonb)
     as x(id uuid, product_id uuid, unit_id uuid, sku text, name text, unit_name text, unit_factor int,
-      quantity int, quantity_base int, unit_price_vnd numeric, booking_line_id uuid,net_vnd numeric,line_note text)
+      quantity int, quantity_base int, unit_price_vnd numeric, booking_line_id uuid,net_vnd numeric,line_note text,original_unit_price_vnd numeric)
   `.execute(trx);
 }
 
@@ -194,7 +205,7 @@ async function settlePos(db: Kysely<Schema>, actorId: string, input: SaleInput |
     ? [...input.lines].sort((a,b) => (a.productId + '/' + a.unitId).localeCompare(b.productId + '/' + b.unitId))
     : [];
   const digest = hash([input.warehouseId, input.receivedCashVnd,
-    'bookingId' in input ? { bookingId, expectedVersion: input.expectedVersion,...(input.lineNotes?.length?{lineNotes:[...input.lineNotes].sort((a,b)=>a.bookingLineId.localeCompare(b.bookingLineId))}:{}) } : ordered,...('sellerId' in input&&input.sellerId?[input.sellerId]:[])]);
+    'bookingId' in input ? { bookingId, expectedVersion: input.expectedVersion,...(input.lineNotes?.length?{lineNotes:[...input.lineNotes].sort((a,b)=>a.bookingLineId.localeCompare(b.bookingLineId))}:{}),...(input.lineQuantities?{lineQuantities:[...input.lineQuantities].sort((a,b)=>a.bookingLineId.localeCompare(b.bookingLineId)),finishReason:input.finishReason}:{} ) } : ordered,...('sellerId' in input&&input.sellerId?[input.sellerId]:[])]);
   return withStockTransaction(db, async trx => {
     await lockRequest(trx, 'sale', actorId, input.requestId);
     const previous = await sql<Document>`
@@ -208,14 +219,17 @@ async function settlePos(db: Kysely<Schema>, actorId: string, input: SaleInput |
     const lineNotes='bookingId' in input?input.lineNotes??[]:[];
     if(lineNotes.some(note=>!source?.lines.some(l=>l.bookingLineId===note.bookingLineId)))throw new Problem(422,'BOOKING_LINE_INVALID','Ghi chú không thuộc dòng phiếu đặt.');
     const noteById=new Map(lineNotes.map(row=>[row.bookingLineId,row.note]));
-    const lines = await priceAndLock(trx, source?.lines.map(l=>({...l,note:noteById.get(l.bookingLineId)})) ?? ordered, input.warehouseId);
-    const pricing=priceSalesDocument(lines.map(line=>({lineId:line.lineId,quantity:line.quantity,unitPriceVnd:line.unitPriceVnd,
-      discount:source?.pricing?.lines.find(row=>row.lineId===line.productId)?.discount})),source?.pricing?.documentDiscount);
-    const total=BigInt(pricing.payableVnd);
-    if(source?.pricing&&source.pricing.payableVnd!==pricing.payableVnd)throw stale();
-    const deposits = bookingId ? await bookingDeposits(trx,bookingId) : [];
-    const deposit = availableDepositAmount(deposits);
-    if (deposit<0n || deposit>total || total>maxAmount) throw stale();
+    const requested='bookingId' in input?input.lineQuantities:undefined,requestedById=new Map(requested?.map(l=>[l.bookingLineId,l.quantity]));
+    if(requested?.some(l=>!source?.lines.some(s=>s.bookingLineId===l.bookingLineId&&l.quantity<=s.quantity)))throw new Problem(422,'BOOKING_LINE_INVALID','Số lượng giao vượt dòng phiếu đặt.');
+    const partial=!!(requested&&source?.lines.some(l=>requestedById.get(l.bookingLineId)!==l.quantity));
+    const finishReason='bookingId' in input?input.finishReason:undefined;
+    if(partial&&!finishReason)throw new Problem(422,'BOOKING_FINISH_REASON','Nhập lý do kết thúc phần chưa giao.');
+    const selected=source?.lines.flatMap(l=>{const qty=requested?requestedById.get(l.bookingLineId):l.quantity;return qty?[{...l,quantity:qty,note:noteById.get(l.bookingLineId)??l.note}]:[];});
+    const lines=await priceAndLock(trx,selected??ordered,input.warehouseId);
+    const pricing=source?convertBookingPricing(lines.map(l=>({lineId:l.lineId,quantity:l.quantity,source:source.lines.find(x=>x.bookingLineId===l.bookingLineId)!})),source.pricing,partial):priceSalesDocument(lines.map(line=>({lineId:line.lineId,quantity:line.quantity,unitPriceVnd:line.unitPriceVnd})));
+    const total=BigInt(pricing.payableVnd),allDeposits=bookingId?await bookingDeposits(trx,bookingId):[],held=availableDepositAmount(allDeposits);
+    if(held<0n||(!partial&&held>total)||total>maxAmount)throw stale();
+    const deposit=held<total?held:total,deposits=appliedBookingDeposits(allDeposits,deposit);
     const newCash=total-deposit;
     exactCash(newCash, input.receivedCashVnd);
     const accountId = await lockPosCashAccount(trx, input.warehouseId);
@@ -239,13 +253,15 @@ async function settlePos(db: Kysely<Schema>, actorId: string, input: SaleInput |
         .where('unit_id', '=', line.unitId).execute();
     }
     const cash = await postPosCash(trx, actorId, accountId, { kind: 'INVOICE', id }, newCash, at);
+    if(source?.priceListName)await sql`insert into sales_pos_tenders(invoice_id,price_list_id,price_list_name,cash_vnd,bank_vnd,change_vnd,bank_account_id)
+      values(${id},${source.priceListId},${source.priceListName},${String(newCash)},0,0,null)`.execute(trx);
     if (bookingId && deposit>0n) await allocateBookingDeposits(trx,actorId,bookingId,id,at,deposits);
     await trx.insertInto('audit_logs').values({ actor_id: actorId, action: 'pos.local_completed', entity_id: id,
       details: JSON.stringify({ code, cash, appliedDepositVnd:deposit.toString(), newCashVnd:newCash.toString(), lineCount: lines.length }) }).execute();
     if (bookingId) {
-      await sql`update bookings set status='COMPLETED', version=version+1, completed_invoice_id=${id} where id=${bookingId}`.execute(trx);
+      await sql`update bookings set status='COMPLETED', version=version+1, completed_invoice_id=${id},finished_at=${partial?at:null},finished_by=${partial?actorId:null},finish_reason=${partial?finishReason:null} where id=${bookingId}`.execute(trx);
       await trx.insertInto('audit_logs').values({ actor_id: actorId, action: 'booking.local_pos_completed', entity_id: bookingId,
-        details: JSON.stringify({ invoiceId: id, lineCount: lines.length }) }).execute();
+        details: JSON.stringify({ invoiceId: id, lineCount: lines.length,partial,finishReason:partial?finishReason:null,pendingDepositVnd:String(held-deposit) }) }).execute();
     }
     return { id, code, amount: total.toString() };
   });
@@ -312,6 +328,8 @@ export async function checkoutPosInTransaction(trx:Transaction<Schema>,actorId:s
       const pt=await postPosCash(trx,actorId,accounts.bankId,{kind:'INVOICE',id},tender.bank,at);
       if(pt) receiptCodes.push(pt);
     }
+    const overrides=lines.filter(l=>l.originalUnitPriceVnd!==null).map(l=>({lineId:l.lineId,productId:l.productId,originalUnitPriceVnd:l.originalUnitPriceVnd,overrideUnitPriceVnd:l.unitPriceVnd}));
+    if(overrides.length)await trx.insertInto('audit_logs').values({actor_id:actorId,action:'pos.price_override',entity_id:id,details:JSON.stringify({overrides})}).execute();
     await trx.insertInto('audit_logs').values({actor_id:actorId,action:'pos.checkout_completed',entity_id:id,
       details:JSON.stringify({code,receiptCodes,changeVnd:String(tender.change),lineCount:lines.length})}).execute();
     return {id,code,amount:String(total),changeVnd:String(tender.change)};

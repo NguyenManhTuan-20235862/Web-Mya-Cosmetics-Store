@@ -10,15 +10,15 @@ const base = {requestId:cashId,expectedVersion:cashVersion,confirmed:z.literal(t
 export const receiveDepositInput=z.strictObject({...base,accountId:cashId,amountVnd:nonzeroVnd});
 export const refundDepositInput=z.strictObject({...base,amountVnd:nonzeroVnd});
 export const cancelDepositInput=z.strictObject({...base,disposition:z.enum(['refund','keep'])});
-export type Deposit = {id:string;code:string;accountId:string;accountName:string;amountVnd:string;availableVnd:string};
+export type Deposit = {id:string;originalBookingId:string;code:string;accountId:string;accountName:string;amountVnd:string;availableVnd:string};
 
 export async function bookingDeposits(db: Kysely<Schema>, bookingId:string) {
-  const {rows}=await sql<Deposit>`select e.id,e.code,e.account_id as "accountId",e.account_name_snapshot as "accountName",
+  const {rows}=await sql<Deposit>`select e.id,e.code,e.booking_id as "originalBookingId",e.account_id as "accountId",e.account_name_snapshot as "accountName",
     e.amount_vnd::text as "amountVnd",(e.amount_vnd+coalesce((select sum(r.amount_vnd) from cashbook_cash_entries r
       where r.refunds_id=e.id),0)-coalesce(c.amount_vnd,0)-coalesce(a.amount_vnd,0))::text as "availableVnd"
     from cashbook_cash_entries e left join cashbook_deposit_allocations c on c.receipt_id=e.id
     left join cashbook_delivery_deposit_allocations a on a.receipt_id=e.id and a.released_at is null
-    where e.booking_id=${bookingId} and e.entry_kind='DEPOSIT' order by e.posted_at,e.id`.execute(db);
+    where e.booking_id in(select id from booking_source_ids(${bookingId})) and booking_effective_id(e.booking_id)=${bookingId} and e.entry_kind='DEPOSIT' order by e.posted_at,e.id`.execute(db);
   return rows;
 }
 export const availableDepositAmount = (rows: Deposit[]) => rows.reduce((sum,r)=>sum+BigInt(r.availableVnd),0n);
@@ -43,20 +43,20 @@ export async function bookingDepositInfo(db: Kysely<Schema>, bookingId:string) {
           then 'CANCELLED' else 'POSTED' end as status
       from cashbook_cash_entries e join users u on u.id=e.created_by
         join cashbook_cash_accounts a on a.id=e.account_id
-      where e.booking_id=${bookingId} and e.entry_kind in ('DEPOSIT','DEPOSIT_REFUND')
+      where e.booking_id in(select id from booking_source_ids(${bookingId})) and booking_effective_id(e.booking_id)=${bookingId} and e.entry_kind in ('DEPOSIT','DEPOSIT_REFUND')
       order by e.posted_at,e.id`.execute(trx);
-    return {version:booking.version,canPost:booking.allowed&&booking.status==='OPEN',
+    return {version:booking.version,canPost:booking.allowed&&booking.status==='OPEN',canRefund:booking.allowed&&['OPEN','COMPLETED','FINISHED'].includes(booking.status)&&availableDepositAmount(rows)>0n,
       availableVnd:availableDepositAmount(rows).toString(),receipts:rows,funds,
       history:history.map(row=>({...row,postedAt:row.postedAt.toISOString()}))};
   });
 }
-async function lockBooking(trx:CashTrx,id:string,version:number) {
+async function lockBooking(trx:CashTrx,id:string,version:number,allowClosed=false) {
   const {rows:[row]}=await sql<{status:string;version:number;allowed:boolean;customerId:string|null}>`select status,version,
     origin_order_code is null as allowed,
     customer_id as "customerId" from bookings where id=${id} for update`.execute(trx);
   if(!row)throw new Problem(404,'BOOKING_NOT_FOUND','Không tìm thấy phiếu đặt.');
   if(row.version!==version)throw new Problem(409,'BOOKING_VERSION_CONFLICT','Phiếu đã thay đổi. Hãy tải lại.');
-  if(row.status!=='OPEN'||!row.allowed)throw new Problem(409,'BOOKING_DEPOSIT_SCOPE','Chỉ phiếu thủ công đang mở mới nhận được cọc.');
+  if((row.status!=='OPEN'&&!(allowClosed&&['COMPLETED','FINISHED'].includes(row.status)))||!row.allowed)throw new Problem(409,'BOOKING_DEPOSIT_SCOPE','Chỉ phiếu thủ công đang mở mới nhận được cọc.');
   return row;
 }
 async function amountDue(trx:CashTrx,id:string) {
@@ -95,14 +95,14 @@ export function receiveBookingDeposit(db:Kysely<Schema>,actor:string,bookingId:s
 }
 export function refundBookingDeposit(db:Kysely<Schema>,actor:string,bookingId:string,id:string,input:z.infer<typeof refundDepositInput>) {
   return cashOperation(db,actor,'booking.deposit.refund',input.requestId,{bookingId,id,...input},async trx=>{
-    await lockBooking(trx,bookingId,input.expectedVersion);
+    await lockBooking(trx,bookingId,input.expectedVersion,true);
     const receipt=(await bookingDeposits(trx,bookingId)).find(r=>r.id===id);
     if(!receipt)throw new Problem(404,'BOOKING_DEPOSIT_NOT_FOUND','Không thấy phiếu thu cọc.');
     const amount=BigInt(input.amountVnd);
     if(BigInt(receipt.availableVnd)<amount)throw new Problem(409,'BOOKING_DEPOSIT_EXCESS','Số hoàn vượt tiền cọc còn lại.');
     const fund=(await lockCashFunds(trx,[receipt.accountId])).get(receipt.accountId)!;
     await assertCanSpend(trx,fund.id,amount);
-    const row=await postDeposit(trx,actor,bookingId,fund,-amount,input.note,new Date(),id);
+    const row=await postDeposit(trx,actor,receipt.originalBookingId,fund,-amount,input.note,new Date(),id);
     await sql`update bookings set version=version+1 where id=${bookingId}`.execute(trx);
     await auditCash(trx,actor,'cashbook.booking.refund',bookingId,{...row,receiptId:id});
     return row;
@@ -120,7 +120,7 @@ export function cancelBookingWithDeposit(db:Kysely<Schema>,actor:string,bookingI
       for(const row of remaining){
         const amount=BigInt(row.availableVnd);
         await assertCanSpend(trx,row.accountId,amount);
-        entries.push(await postDeposit(trx,actor,bookingId,funds.get(row.accountId)!,-amount,input.note,at,row.id));
+        entries.push(await postDeposit(trx,actor,row.originalBookingId,funds.get(row.accountId)!,-amount,input.note,at,row.id));
       }
     }
     await sql`update bookings set status='CANCELLED',version=version+1,cancelled_at=${at},cancelled_by=${actor},
@@ -129,6 +129,11 @@ export function cancelBookingWithDeposit(db:Kysely<Schema>,actor:string,bookingI
       reason:input.note,remainingVnd:availableDepositAmount(remaining).toString(),entries});
     return {id:bookingId,entries};
   });
+}
+/** Select original receipts in chronological order; preserve unused real cash. */
+export function appliedBookingDeposits(rows:Deposit[],amount:bigint){
+  if(amount<0n||amount>availableDepositAmount(rows))throw new Problem(409,'BOOKING_DEPOSIT_EXCESS','Tiền cọc không đủ.');
+  return rows.map(r=>{const available=BigInt(r.availableVnd);if(available<0n)throw new Problem(409,'BOOKING_DEPOSIT_UNVERIFIED','Nguồn cọc không khớp.');const applied=available<amount?available:amount;amount-=applied;return {...r,availableVnd:String(applied)};}).filter(r=>BigInt(r.availableVnd)>0n);
 }
 export async function allocateBookingDeposits(trx:CashTrx,actor:string,bookingId:string,invoiceId:string,at:Date,rows:Deposit[]) {
   for (const row of rows) {
