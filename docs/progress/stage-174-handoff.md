@@ -22,7 +22,8 @@ Nhánh: feature/stage-174-exchange-quick-return, base 51a3189 (PR 105 đã merge
 - PG đầy đủ: 541 đạt/2 skip có điều kiện, 110 suite đạt/1 skip, exit 0 (458,69 giây). `stage-174-exchange.test.ts` 14/14, gồm `174.6 prints actual A4/K80 exchange pair and quick return with separated credit and real cash`: render sáu PDF thật, xác nhận mã liên kết và nhãn phần bù. `stage-163-sales-directories.test.ts` >1.000 hóa đơn, customer-debt và hai ca rollback migration đều pass; nhóm chính xác 26/26 trước khi bổ sung PDF.
 - `api:generate`, lint, typecheck 3 workspace, build, unit 175/175 (40 suite) exit 0; cảnh báo kích thước chunk hiện hữu vẫn còn. Bản cuối bổ sung test in và tài liệu, không sửa nghiệp vụ sau bc8b362.
 - Sales/Return Chromium + API + PG: 11/11 (37,8 giây), gồm `174: F7 actual exchange, explicit partial collection, quick return and exact cash vouchers`. Ca UI thực ghi cấn 150k, bù 150k, PT 50k; Trả nhanh một PC 40k; hai chứng từ có snapshot A4/K80.
-- Delivery E2E và toàn bộ UI đang chạy, chưa báo kết thúc.
+- Delivery Chromium/API/PG: 3/3 (22,2 giây), gồm Staff nhận trả/Admin hoàn tiền và AC-DEL-36. Full UI 538/538 (13,6 phút), JSON `expected=538, skipped=0, unexpected=0, flaky=0`, exit 0, 2 worker; năm test stage174 đều pass (F7 Staff 390/768/1440, Admin Trả nhanh, F7 giữ nguồn/SL/lý do).
+- Kết luận kỹ thuật đề nghị nghiệm thu ORD-RET-002, SYS-AC-09, AC-SRET-51/52/53 theo scope và quyết định mới; chưa tự nghiệm thu khách, chưa cập nhật tổng Schedule/ma trận lịch sử, không merge/deploy. Giữ PR riêng để chủ dự án review. Các cảnh báo console do fixture mock lỗi/unavailable API trong test hồi quy vẫn hiển thị các trạng thái lỗi có chủ đích; không có test fail/flaky.
 
 ## Phần chờ việc 175 và nghiệm thu
 
