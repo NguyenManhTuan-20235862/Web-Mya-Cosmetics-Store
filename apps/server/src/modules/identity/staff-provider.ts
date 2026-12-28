@@ -8,6 +8,7 @@ export interface StaffProvider {
   setEnabled(subject: string, active: boolean): Promise<void>;
   resetPassword(subject: string, password: string): Promise<void>;
   nativeMfaReady?():Promise<void>;
+  nativeSsoReady?():Promise<boolean>;
   mfaStatus?(subject:string):Promise<{otp:boolean;recovery:boolean}>;
   setMfaRequired?(subject:string,required:boolean):Promise<void>;
   resetMfa?(subject:string):Promise<void>;
@@ -98,6 +99,13 @@ export function keycloakStaffProvider(env: Pick<Config, 'OIDC_ISSUER' | 'NODE_EN
       const path = pathFor(subject);
       await request(path, 'PUT', { enabled: active });
       if (!active) await request(path + '/logout', 'POST');
+    },
+    async nativeSsoReady(){
+      const request=await connect();
+      const realm=await (await request('','GET',undefined,true)).json().catch(()=>null);
+      const cap=30*86400;
+      return realm?.rememberMe===true&&[realm.ssoSessionIdleTimeoutRememberMe,realm.ssoSessionMaxLifespanRememberMe]
+        .every(value=>Number.isInteger(value)&&value>0&&value<=cap);
     },
     async nativeMfaReady(){
       const request=await connect();
