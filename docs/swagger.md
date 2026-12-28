@@ -207,6 +207,10 @@ The eight /api/v1/integration/origin paths have x-implementation-status: impleme
 - In hóa đơn giao, vận đơn, phiếu trả cần `invoice.print` và quyền xem chứng từ nguồn. Mỗi lần tải lại kiểm quyền; Staff không nhận dữ liệu giá vốn, quỹ/phiếu thu chi hoặc khoản hãng nợ từ API danh sách/chi tiết.
 - COD, ghi hãng nợ, hoàn tiền, hủy đơn giao, phân phụ trách, sửa người bán, thiết lập/tổng quan và xuất vận đơn/phiếu trả vẫn Admin-only.
 
+## Báo cáo chặng 173
+
+`POST /api/v1/reports/snapshots` mở BOOKING_GOODS, CUSTOMER_SALES/PROFIT/DEBT/GOODS, SUPPLIER_PURCHASES/DEBT/GOODS, EMPLOYEE_SALES/PROFIT/GOODS chỉ ADMIN; kiểm Origin trước đọc dữ liệu. `GET /api/v1/reports/filter-options?report=<mode>` cũng chỉ Admin cho các mode mới. Dữ liệu xem và xuất/in lấy cùng snapshot, không tạo chứng từ. Bộ lọc ngày dự kiến giao chỉ khớp vận đơn có ngày đã ghi nhận. Các cổng cũ giữ nguyên.
+
 ## Đổi hàng và Trả nhanh (174)
 - GET /api/v1/sales-returns/exchange-options, exchange-items, exchange-source và POST exchange-preview: quyền xem/tạo phiếu trả, phạm vi hóa đơn nguồn; không ghi tiền/kho, không trả số dư quỹ. Giao hàng cần quyền xem vận đơn và đối soát COD.
 - POST /api/v1/sales-returns/exchange: cùng quyền; không bán thiếu, một nguồn, một hóa đơn mới, xác nhận Origin; Staff không chọn quỹ hoàn, phần dư chờ Admin.

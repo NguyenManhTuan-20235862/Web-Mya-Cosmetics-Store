@@ -65,3 +65,7 @@ Chỉ ở Báo cáo: Xuất tất cả toàn tập có chi tiết, PDF, Excel, I
 - [report-booking-integration-register](../../../07-management/integrations/report-booking-integration-register.md)
 
 Đặc tả chức năng được duyệt; chưa phải baseline kỹ thuật hay production-ready.
+
+## Quyết định mở phạm vi 28/12/2026 — chặng 173
+
+DEC-173-001/002 (ADR 0017 bổ sung) thắng các mô tả phạm vi và UI Pending cũ: chỉ Admin, Bảng/Hôm nay, Top 10 và xuất/in qua viewer chung. Hàng hóa: giá trị đặt trước giảm toàn phiếu; loại phiếu hủy; không nhân bản khi có hóa đơn. Không tự mở nghiệp vụ Pending khác.

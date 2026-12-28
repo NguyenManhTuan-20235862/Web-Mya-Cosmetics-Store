@@ -73,3 +73,7 @@ FT-COMMON-005/006; phân trang, zoom, toàn màn hình; dọc/ngang. Excel/PDF/i
 - [Flow](../../../05-user-flows/bao-cao/report-customer-flow.md)
 - [AC/TC](../../../06-testing/bao-cao/report-customer-ac-tc.md)
 - [Integration](../../../07-management/integrations/report-customer-integration-register.md)
+
+## Quyết định mở phạm vi 28/12/2026 — chặng 173
+
+DEC-173-001/002 (ADR 0017 bổ sung) thắng các mô tả phạm vi và UI Pending cũ: chỉ Admin, Bảng/Hôm nay, Top 10 và xuất/in qua viewer chung. Bán hàng, Lợi nhuận, Công nợ, Hàng bán theo khách; khách lẻ một bucket, ledger canonical. Không tự mở nghiệp vụ Pending khác.

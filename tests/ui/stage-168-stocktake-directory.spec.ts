@@ -44,7 +44,7 @@ for(const width of [390,768,1440])test('168.2 stocktake selection, export, navig
   const [download]=await Promise.all([page.waitForEvent('download'),page.getByRole('button',{name:'Tải file'}).click()]);
   expect(exports).toEqual([{format:'csv',scope:'selected',ids:[one,two]}]);
   expect(await readFile(await download.path(),'utf8')).toContain('KK000002');
-  await page.getByRole('link',{name:'Tạo phiếu kiểm kho'}).click();
+  await page.getByRole('link',{name:'Lập phiếu kiểm kho'}).click();
   await expect(page.getByRole('heading',{name:'Lập phiếu kiểm kho'})).toBeVisible();
   await page.getByRole('link',{name:'Quay lại'}).click();
   await expect(page.getByRole('link',{name:'KK000002'})).toBeVisible();

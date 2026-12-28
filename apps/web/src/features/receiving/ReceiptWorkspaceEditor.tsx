@@ -289,7 +289,7 @@ function Editor({ access, record, copy, fromList }: { access: ReceiptAccess; rec
   return <div className="work-page receipt-entry">
     <header className="work-bar">
       <Link to={navigateBack(fromList)} className="button secondary list-toolbar-icon-button" aria-label="Quay lại" title="Quay lại danh sách nhập hàng"><ListToolbarIcon name="back" /></Link>
-      <h1>{copy ? 'Sao chép thành nháp' : record ? 'Sửa phiếu ' + record.code : 'Lập phiếu nhập'}</h1>
+      <h1>{copy ? 'Sao chép phiếu nhập' : record ? 'Sửa phiếu ' + record.code : 'Lập phiếu nhập'}</h1>
       <span className="receipt-status" data-status="DRAFT">{record && !copy ? 'Phiếu tạm' : 'Chưa cấp mã phiếu'}</span>
       <div className="list-search" onKeyDown={event => { if (event.key === 'Escape' && find) { event.preventDefault(); setFind(''); searchInput.current?.focus(); } }}>
         <label className="field list-search-field"><span className="sr-only">Tìm SKU, tên hoặc mã vạch</span>

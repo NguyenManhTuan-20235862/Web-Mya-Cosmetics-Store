@@ -4,6 +4,8 @@ import type {Schema} from '../../platform/db.js';
 import {Problem} from '../../platform/problem.js';
 import {requireAdmin} from '../identity/permissions.js';
 import {reportMaxRows,reportWindow,type ReportActor,type ReportInput} from './contract.js';
+import {goodsMatch} from './goods-search.js';
+import {projectPartyGoods,type GroupFact} from './stage173-groups.js';
 import type {ReportProjection} from './snapshots.js';
 
 type Fact={productId:string;sku:string;name:string;unitId:string;unit:string;baseId:string|null;baseUnit:string|null;groupId:string|null;groupName:string|null;categoryId:string|null;categoryName:string|null;quantity:string|null;quantityBase:string|null;amount:string|null;at:Date;returned:boolean};
@@ -14,31 +16,30 @@ const add=(a:bigint|null,b:bigint|null)=>a===null||b===null?null:a+b;
 const text=(v:bigint|null)=>v===null?null:String(v);
 const rowId=(key:string)=>{const h=createHash('sha256').update(key).digest('hex');return `${h.slice(0,8)}-${h.slice(8,12)}-8${h.slice(13,16)}-a${h.slice(17,20)}-${h.slice(20,32)}`;};
 /** One source row per recognized sale or return. No settlement, fee or cost joins in the sales-only scope. */
-export async function readGoodsSalesReport(db:Kysely<Schema>,actor:ReportActor,input:ReportInput,at:Date):Promise<GoodsProjection>{
+export async function readGoodsSalesReport(db:Kysely<Schema>,actor:ReportActor,input:ReportInput,at:Date):Promise<ReportProjection>{
   requireAdmin(actor);
   const {lower,upper}=reportWindow(input,at), mode=input.groupBy??'SKU';
-  const term=(input.sku??'').trim().toLowerCase().normalize('NFD').replace(/\p{M}/gu,'').replaceAll('đ','d');
-  const pattern='%'+term.replace(/[\\%_]/g,c=>'\\'+c)+'%';
+  const customer=input.report==='CUSTOMER_GOODS',employee=input.report==='EMPLOYEE_GOODS',sellers=input.sellerIds??(input.sellerId?[input.sellerId]:[]);
   return db.transaction().setIsolationLevel('repeatable read').setAccessMode('read only').execute(async trx=>{
     await sql`set local statement_timeout='8s'`.execute(trx);
-    const {rows}=await sql<Fact>`with recursive categories_in_scope(id) as (
+    const {rows}=await sql<Fact & GroupFact>`with recursive categories_in_scope(id) as (
       select id from categories where id=any(${input.categoryIds??[]}::uuid[])
       union select c.id from categories c join categories_in_scope parent on c.parent_id=parent.id
     ), events as (
-      select l.product_id,l.sku,l.name,l.unit_id,l.unit_name,l.quantity::bigint quantity,l.quantity_base::bigint quantity_base,
+      select i.customer_id,i.seller_id,i.seller_name,l.product_id,l.sku,l.name,l.unit_id,l.unit_name,l.quantity::bigint quantity,l.quantity_base::bigint quantity_base,
         case when i.pricing_snapshot is not null then l.net_vnd else coalesce(l.net_vnd,l.quantity::numeric*l.unit_price_vnd) end amount,i.completed_at as at,false as returned
       from sales_pos_invoices i join sales_pos_invoice_lines l on l.invoice_id=i.id where i.completed_at>=${lower} and i.completed_at<${upper}
       union all
-      select l.product_id,l.sku,l.name,l.unit_id,l.unit_name,case when l.invoice_id=i.id then x.quantity::bigint end,case when l.invoice_id=i.id then x.quantity_base::bigint end,
+      select i.customer_id,i.seller_id,i.seller_name,l.product_id,l.sku,l.name,l.unit_id,l.unit_name,case when l.invoice_id=i.id then x.quantity::bigint end,case when l.invoice_id=i.id then x.quantity_base::bigint end,
         case when l.invoice_id<>i.id then null when i.pricing_snapshot is not null then x.net_vnd else coalesce(x.net_vnd,x.quantity::numeric*l.unit_price_vnd) end,r.completed_at,true
       from sales_pos_returns r join sales_pos_return_lines x on x.return_id=r.id join sales_pos_invoice_lines l on l.id=x.invoice_line_id
       join sales_pos_invoices i on i.id=r.invoice_id where r.completed_at>=${lower} and r.completed_at<${upper}
       union all
-      select l.product_id,l.sku,l.name,l.unit_id,l.unit_name,l.quantity::bigint,l.quantity_base::bigint,
+      select i.customer_id,i.seller_id,i.seller_name,l.product_id,l.sku,l.name,l.unit_id,l.unit_name,l.quantity::bigint,l.quantity_base::bigint,
         case when i.pricing_snapshot is not null then l.net_vnd else coalesce(l.net_vnd,l.quantity::numeric*l.unit_price_vnd) end,i.created_at,false
       from delivery_invoices i join delivery_invoice_lines l on l.invoice_id=i.id where i.status<>'CANCELLED' and i.created_at>=${lower} and i.created_at<${upper}
       union all
-      select l.product_id,l.sku,l.name,l.unit_id,l.unit_name,case when l.invoice_id=i.id then x.good_quantity::bigint end,case when l.invoice_id=i.id then x.good_quantity::bigint*l.factor end,
+      select i.customer_id,i.seller_id,i.seller_name,l.product_id,l.sku,l.name,l.unit_id,l.unit_name,case when l.invoice_id=i.id then x.good_quantity::bigint end,case when l.invoice_id=i.id then x.good_quantity::bigint*l.factor end,
         case when l.invoice_id<>i.id or (i.pricing_snapshot is not null and l.net_vnd is null) then null
         else round(coalesce(l.net_vnd,l.quantity::numeric*l.unit_price_vnd)*x.good_quantity/l.quantity) end,r.received_at,true
       from shipment_returns r join shipments s on s.id=r.shipment_id join delivery_invoices i on i.id=s.invoice_id
@@ -46,24 +47,26 @@ export async function readGoodsSalesReport(db:Kysely<Schema>,actor:ReportActor,i
       where r.received_at>=${lower} and r.received_at<${upper} and i.status<>'CANCELLED' and x.good_quantity>0
         and not exists(select 1 from delivery_sales_returns dr where dr.shipment_id=r.shipment_id and dr.kind='CARRIER_RETURN')
       union all
-      select l.product_id,l.sku,l.name,l.unit_id,l.unit_name,case when l.invoice_id=i.id then x.quantity::bigint end,case when l.invoice_id=i.id then x.quantity_base::bigint end,
+      select i.customer_id,i.seller_id,i.seller_name,l.product_id,l.sku,l.name,l.unit_id,l.unit_name,case when l.invoice_id=i.id then x.quantity::bigint end,case when l.invoice_id=i.id then x.quantity_base::bigint end,
         case when l.invoice_id=i.id then x.net_vnd end,r.posted_at,true
       from delivery_sales_returns r join shipments s on s.id=r.shipment_id join delivery_invoices i on i.id=s.invoice_id
       join delivery_sales_return_lines x on x.return_id=r.id join delivery_invoice_lines l on l.id=x.invoice_line_id
       where r.posted_at>=${lower} and r.posted_at<${upper} and i.status<>'CANCELLED'
-      union all select l.product_id,l.sku,l.name,l.unit_id,l.unit_name,l.quantity::bigint,l.quantity_base::bigint,l.net_vnd,r.posted_at,true
+      union all select null::uuid,null::uuid,null::text,l.product_id,l.sku,l.name,l.unit_id,l.unit_name,l.quantity::bigint,l.quantity_base::bigint,l.net_vnd,r.posted_at,true
       from quick_sales_returns r join quick_sales_return_lines l on l.return_id=r.id where r.posted_at>=${lower} and r.posted_at<${upper}
     ) select e.product_id as "productId",e.sku,e.name,e.unit_id as "unitId",e.unit_name as unit,
+      case when ${customer} then e.customer_id when ${employee} then coalesce(emp.id,e.seller_id) end as "partyId",
+      case when ${customer} then cust.code when ${employee} then emp.code end as "partyCode",
+      case when ${customer} then case when e.customer_id is null then 'Khách lẻ' else coalesce(cust.name,'Chưa xác định') end when ${employee} then coalesce(emp.display_name,usr.display_name,e.seller_name,'Chưa xác định') end as "partyName",
       p.base_unit_id as "baseId",u.name as "baseUnit",p.product_group_id as "groupId",g.name as "groupName",p.category_id as "categoryId",c.name as "categoryName",
       e.quantity::text,e.quantity_base::text as "quantityBase",e.amount::text,e.at,e.returned
-    from events e join products p on p.id=e.product_id left join units u on u.id=p.base_unit_id
+    from events e left join customers cust on cust.id=e.customer_id and ${customer} left join employees emp on (emp.id=e.seller_id or emp.user_id=e.seller_id) and ${employee} left join users usr on usr.id=e.seller_id and ${employee} join products p on p.id=e.product_id left join units u on u.id=p.base_unit_id
     left join product_groups g on g.id=p.product_group_id left join categories c on c.id=p.category_id
-    where (${(input.categoryIds??[]).length===0} or p.category_id in(select id from categories_in_scope))
-      and (${!term} or translate(normalize(lower(e.sku),NFD),'đ̛̣̀́̉̃̂̆','d') like ${pattern}
-        or translate(normalize(lower(e.name),NFD),'đ̛̣̀́̉̃̂̆','d') like ${pattern})
+    where (${input.customerId??null}::uuid is null or e.customer_id=${input.customerId??null}::uuid) and (${!input.customerWalkIn} or e.customer_id is null) and (${sellers.length===0} or e.seller_id=any(${sellers}::uuid[])) and (${(input.categoryIds??[]).length===0} or p.category_id in(select id from categories_in_scope))
+      and ${goodsMatch(input.sku,sql`e.sku`,sql`e.name`)}
     limit ${reportMaxRows+1}`.execute(trx);
     if(rows.length>reportMaxRows)throw new Problem(422,'REPORT_TOO_LARGE','Thu hẹp kỳ hoặc bộ lọc hàng hóa.');
-    return projectGoodsSales(rows,mode);
+    return customer||employee?projectPartyGoods(rows,customer?'CUSTOMER':'EMPLOYEE'):projectGoodsSales(rows,mode);
   });
 }
 export function projectGoodsSales(facts:readonly Fact[],mode:'SKU'|'PRODUCT'|'GROUP'):GoodsProjection{

@@ -138,6 +138,10 @@ Phân loại theo từ khóa rồi rà tay các dòng chưa khớp. Đây là g�
 | [SCR-SETTINGS-STORE-001](../02-screen-specs/thiet-lap/thong-tin-cua-hang/SCR-SETTINGS-STORE-001.md) | 6 | 0 | 0 | 0 | 2 | 8 |
 | **Tổng** | **389** | **67** | **82** | **57** | **100** | **695** |
 
+## Bổ sung 28/12/2026
+
+DEC-173-001/002 mở riêng REPORT-003/005/006/007 theo phạm vi trong ADR 0017; các dòng Hoãn lịch sử tương ứng không còn là cổng toàn màn, các Pending nghiệp vụ khác giữ nguyên. Không coi việc mở phạm vi là nghiệm thu.
+
 ## Ngoại lệ đã chốt chặng 174 — 28/12/2026
 
 DEC-PND-007: phần Trả nhanh được thay bằng DEC-174-002; mở đổi hàng theo DEC-174-001, truy vết nguồn thực thu và hàng hỏng theo DEC-174-003. Các thao tác hoãn khác giữ nguyên. [ADR 0024](../../docs/adr/0024-stage-174-exchange-quick-return.md).

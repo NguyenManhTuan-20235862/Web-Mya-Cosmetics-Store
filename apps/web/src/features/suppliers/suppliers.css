@@ -12,7 +12,7 @@
 .supplier-list { min-inline-size: 40rem; }
 .supplier-list > tbody > tr > :is(th, td) { min-inline-size: 5.5rem; max-inline-size: 22rem; overflow-wrap: break-word; }
 .supplier-list > tbody > tr > :is(.work-check, .work-code) { min-inline-size: 0; }
-.supplier-list > tbody > tr > th { min-inline-size: 10rem; }
+.supplier-list > tbody > tr > th { min-inline-size: 14rem; }
 .supplier-list > tbody > tr > td.work-detail-cell { max-inline-size: none; overflow-wrap: normal; }
 
 .supplier-detail { padding-block-end: var(--mya-space-3); }
@@ -23,9 +23,15 @@
 }
 .supplier-tabs button:hover { color: var(--mya-color-text); }
 .supplier-tabs button[aria-selected="true"] { color: var(--mya-color-primary); box-shadow: inset 0 -2px var(--mya-color-primary); }
-.supplier-profile dl { display: grid; grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); gap: var(--mya-space-3) var(--mya-space-4); margin-block: var(--mya-space-3); }
-.supplier-profile dt, .supplier-receipt-summary dt { color: var(--mya-color-text-muted); font-size: 0.75rem; line-height: 1.3333; }
-.supplier-profile dd { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.supplier-profile > :is(dl, p) { margin-block: var(--mya-space-3); }
+.supplier-ranges { display: grid; gap: var(--mya-space-2); }
+.supplier-range { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--mya-space-1) var(--mya-space-2); font-weight: 600; }
+.supplier-range > span { grid-column: 1 / -1; }
+.supplier-range > input {
+  min-inline-size: 0; min-block-size: var(--mya-size-control); padding-inline: var(--mya-space-2); border: var(--mya-border-width) solid var(--mya-color-control-border);
+  border-radius: var(--mya-radius-control); background: var(--mya-color-surface); font: inherit; font-weight: 400; text-align: end; font-variant-numeric: tabular-nums;
+}
+.supplier-receipt-summary dt { color: var(--mya-color-text-muted); font-size: 0.75rem; line-height: 1.3333; }
 .supplier-detail h3 { font-weight: 600; }
 .supplier-detail-actions { padding-block-start: var(--mya-space-3); border-block-start: 1px solid var(--mya-color-border); }
 .supplier-state { display: grid; justify-items: start; gap: var(--mya-space-3); margin-block-start: var(--mya-space-3); }

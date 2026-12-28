@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 
 const id = '10000000-0000-4000-8000-000000000001';
 const account = '10000000-0000-4000-8000-000000000002';
+const other = '10000000-0000-4000-8000-000000000003';
 const time = '2026-12-17T11:00:00.000Z';
 const draft = { id, code: 'KK000042', status: 'BALANCED', note: '', creator: 'Kho thử', creatorId: account,
   createdAt: time, updatedAt: time, finalizedAt: time, finalizedBy: account, finalizedByName: 'Kho thử', version: 2,
@@ -40,11 +41,14 @@ test('production frontend displays a scoped mobile list, persists a favorite and
   await page.route('**/api/v1/stocktakes/' + id, route => route.fulfill({ json: { ...draft, lines: [{
     id, productId: id, sku: 'SON42', name: 'Son đỏ', unit: 'Thỏi', unitId: id, active: true, onHand: 2,
     version: 7, actual: 1, currentSku: null, difference: -1,
+  }, {
+    id: other, productId: other, sku: 'SON43', name: 'Son hồng', unit: 'Thỏi', unitId: id, active: true, onHand: 3,
+    version: 7, actual: 3, currentSku: null, difference: 0,
   }] } }));
 
   await page.goto('/inventory/stocktakes');
   await expect(page.getByRole('heading', { name: 'Kiểm kho', exact: true })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Tạo phiếu kiểm kho' })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Lập phiếu kiểm kho' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Xuất file' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Đánh dấu ' + draft.code, exact: true }).click();
   await expect(page.getByRole('button', { name: 'Bỏ đánh dấu ' + draft.code, exact: true })).toHaveAttribute('aria-pressed', 'true');

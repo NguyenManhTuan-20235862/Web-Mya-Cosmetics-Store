@@ -21,6 +21,16 @@
 .goods-settings-layout > article a:not(.button) { color: var(--mya-color-primary); font-weight: 600; }
 .goods-settings-layout > article a:not(.button):hover { text-decoration: underline; }
 .goods-settings-layout > article > section { scroll-margin-block-start: calc(var(--mya-size-header) + var(--mya-space-4)); margin-block-start: var(--mya-space-5); padding-block-start: var(--mya-space-5); border-block-start: 1px solid var(--mya-color-border); }
+.goods-settings-layout > article > section > .settings-note { margin-block-end: var(--mya-space-3); color: var(--mya-color-text-muted); }
+.goods-settings-layout > article > section > :is(.actions, .settings-link) { margin-block-start: var(--mya-space-3); }
+.settings-group { display: grid; }
+/* Menu chia nhóm dài hơn: dòng thấp hơn và tự cuộn để mục cuối luôn tới được. */
+@media (width >= 64rem) {
+  .goods-settings-layout > aside:has(.settings-group) { max-block-size: calc(100dvh - var(--mya-size-header) - 2 * var(--mya-space-4)); overflow-y: auto; }
+  .goods-settings-layout > aside .settings-group > a { min-block-size: 2rem; }
+  .goods-settings-layout > aside .settings-group > h2 { padding-block: var(--mya-space-1); }
+}
+.settings-group + .settings-group { margin-block-start: var(--mya-space-2); }
 .goods-settings-layout > article > section > h2 { margin-block-end: var(--mya-space-3); font-size: 1rem; font-weight: 600; }
 
 dl.goods-policy-list { display: grid; grid-template-columns: minmax(9rem, 14rem) minmax(0, 1fr); }
@@ -39,6 +49,7 @@ div.goods-policy-list label { display: flex; align-items: center; gap: var(--mya
   .goods-settings-layout > aside { position: static; }
   .goods-settings-layout > aside h2 { display: none; }
   .goods-settings-layout > aside nav { display: flex; overflow-x: auto; }
+  .settings-group { display: contents; }
   .goods-settings-layout > aside a { flex: none; }
   .goods-settings-layout > article { padding: var(--mya-space-4); }
 }

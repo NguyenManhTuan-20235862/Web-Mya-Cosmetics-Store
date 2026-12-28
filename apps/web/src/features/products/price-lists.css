@@ -1,7 +1,6 @@
 .price-lists-main { flex: 1; display: flex; flex-direction: column; gap: var(--mya-space-3); min-inline-size: 0; }
 .price-lists-title { font-size: 1rem; font-weight: 600; }
 .price-lists-directory:not(:last-child) { flex: 0 1 auto; max-block-size: 35%; }
-.price-lists-submit { gap: var(--mya-space-2); }
 .work-table .price-lists-name { font-weight: 600; min-inline-size: 9rem; }
 .work-bar > .work-hint { flex: 1 1 14rem; }
 
@@ -13,9 +12,7 @@
 .price-items-name small:first-child { display: block; }
 .price-items-edit { display: flex; align-items: center; gap: var(--mya-space-2); }
 .receipt-entry .price-items-edit input { inline-size: 8rem; text-align: end; font-variant-numeric: tabular-nums; }
-.price-items-pages { flex: none; display: flex; align-items: center; justify-content: flex-end; gap: var(--mya-space-3); padding: var(--mya-space-2) var(--mya-space-3); border-block-start: 1px solid var(--mya-color-border); }
 @media (width < 64rem) {
-  .price-lists .receipt-entry-foot { position: static; }
   .price-lists-directory:not(:last-child) { max-block-size: none; }
 }
 @media (width < 48rem) {
@@ -28,15 +25,30 @@
 }
 .price-items-review { display: flex; flex-wrap: wrap; align-items: center; gap: var(--mya-space-2); }
 
-.price-matrix-options,.price-matrix-choices { display:flex; flex-wrap:wrap; align-items:start; gap:var(--mya-space-2); }
-.price-matrix-options details { min-inline-size:10rem; max-inline-size:100%; }
-.price-matrix-options summary { cursor:pointer; }
-.price-matrix-choices { max-block-size:12rem; overflow:auto; }
+.price-matrix { flex:1; display:flex; flex-direction:column; gap:var(--mya-space-3); min-inline-size:0; min-block-size:0; }
 .price-matrix-table { min-inline-size:max-content; }
+.price-matrix-table .work-line-name { max-inline-size:15rem; }
+.price-matrix-table > thead > tr > th { white-space:normal; }
+.price-list-dialog :is(.form-fields, .form-row) { gap:var(--mya-space-3); }
+.price-list-dialog .form-fields { display:grid; }
+.price-list-dialog .form-row > .field { flex:1; }
 .price-matrix-scroll { scroll-padding-inline-start:10rem; }
 /* Cột nhận diện hàng đứng yên khi kéo ngang; nền đục lấy theo ô của bảng. */
 .price-matrix-table .price-matrix-pinned { position:sticky; inset-inline-start:0; z-index:1; max-inline-size:10rem; white-space:normal; overflow-wrap:anywhere; border-inline-end:1px solid var(--mya-color-border); }
 .price-matrix-table > tbody > tr:not(:hover) > .price-matrix-pinned { background:var(--mya-color-surface); }
 .price-matrix-table > thead { z-index:2; }
-.price-matrix-table .price-items-own { min-inline-size:11rem; }
-.price-items-pages { flex-wrap:wrap; }
+/* So nhiều bảng: ô giá hẹp, một nút biểu tượng đổi giữa Công thức và Lưu giá nên bề rộng không nhảy. */
+.price-items-own[data-matrix] { inline-size:11rem; }
+.receipt-entry .price-items-own[data-matrix] input { inline-size:7rem; }
+.price-items-own[data-matrix] > :is(p, div) { max-inline-size:12rem; white-space:normal; }
+@media (width >= 48rem) {
+  .price-items-own[data-matrix] form { gap:var(--mya-space-1); }
+  .price-items-own[data-matrix] form .button { position:relative; flex:none; inline-size:var(--mya-size-control); padding-inline:0; }
+  .price-items-own[data-matrix] form .button > span { position:absolute; inline-size:1px; block-size:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+}
+@media (width < 48rem) {
+  .price-items-own[data-matrix] { inline-size:auto; }
+  .price-items-own[data-matrix] form .button { gap:var(--mya-space-1); }
+  .price-matrix-table[data-cards] > tbody > tr > .price-matrix-pinned { position:static; max-inline-size:none; border-inline-end:0; color:var(--mya-color-text-muted); font-size:0.75rem; font-weight:400; }
+  .price-matrix-table[data-cards] > tbody > tr > .work-line-name { max-inline-size:none; }
+}

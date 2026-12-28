@@ -48,3 +48,6 @@
   .report-find > label { flex: 1; display: grid; gap: var(--mya-space-1); }
   .report-table-scroll .work-table[data-cards] > tbody > tr > .work-text { grid-column: 1 / -1; }
 }
+
+/* Seven report categories need to wrap on the existing narrow workspace. */
+.work-bar > .report-views[aria-label='Loại báo cáo'] { flex-wrap: wrap; max-inline-size: 100%; row-gap: var(--mya-space-1); }

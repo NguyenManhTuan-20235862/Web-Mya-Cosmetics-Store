@@ -185,3 +185,7 @@
 - Không kích hoạt UI Công nợ/Hàng nhập theo NCC trước khi đóng gate; không xóa nhóm NCC hoặc chiết khấu NCC đã chốt ở nguồn.
 
 [Quyết định](../../../07-management/decisions/report-supplier-decisions-v1.0.md) · [Feature](../../../03-feature-specs/bao-cao/report-supplier-features.md) · [Business rules](../../../04-business-rules/report-supplier-rules.md) · [Flow](../../../05-user-flows/bao-cao/report-supplier-flow.md) · [AC/TC](../../../06-testing/bao-cao/report-supplier-ac-tc.md) · [Reference](../../../01-reference-analysis/bao-cao/nha-cung-cap/reference-notes.md) · [Integration](../../../07-management/integrations/report-supplier-integration-register.md) · [Final review](../../../07-management/reviews/reports/report-supplier-final-review-v1.0.md)
+
+## Quyết định mở phạm vi 28/12/2026 — chặng 173
+
+DEC-173-001/002 (ADR 0017 bổ sung) thắng các mô tả phạm vi và UI Pending cũ: chỉ Admin, Bảng/Hôm nay, Top 10 và xuất/in qua viewer chung. Nhập hàng, Công nợ, Hàng nhập theo NCC; phiếu nhập/trả độc lập với thanh toán. Không tự mở nghiệp vụ Pending khác.

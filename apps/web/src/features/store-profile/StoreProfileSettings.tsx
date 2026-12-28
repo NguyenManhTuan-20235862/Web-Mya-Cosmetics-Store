@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent, useId } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import { useBlocker } from 'react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -51,17 +51,18 @@ function AreaPicker({ title, value, change, query, disabled = false }: {
   const [search, setSearch] = useState('');
   const term = fold(search);
   const options = query.data?.filter(area => area.code === value || fold(area.name).includes(term)) ?? [];
+  const label = useId();
+  const find = 'Tìm ' + title.toLocaleLowerCase('vi');
   return <div className="store-area-picker">
-    <label className="field">Tìm {title.toLocaleLowerCase('vi')}
-      <input type="search" value={search} onChange={e => setSearch(e.target.value)} disabled={disabled || !query.data} />
-    </label>
-    <label className="field">{title}
-      <select value={value ?? ''} onChange={e => change(e.target.value || null)} disabled={disabled || !query.data}>
+    <span id={label}>{title}</span>
+    <div className="store-area-row">
+      <input type="search" aria-label={find} placeholder="Tìm nhanh" value={search} onChange={e => setSearch(e.target.value)} disabled={disabled || !query.data} />
+      <select aria-labelledby={label} value={value ?? ''} onChange={e => change(e.target.value || null)} disabled={disabled || !query.data}>
         <option value="">Chưa chọn</option>
         {value && !options.some(item => item.code === value) && <option value={value}>{value}</option>}
         {options.map(area => <option key={area.code} value={area.code}>{area.name}</option>)}
       </select>
-    </label>
+    </div>
     {!disabled && query.isPending && <p role="status">Đang tải {title.toLocaleLowerCase('vi')}…</p>}
     {!disabled && query.isError && <p role="alert">{query.error.message}{' '}
       <button type="button" className="button secondary" onClick={() => void query.refetch()}>Thử lại {title.toLocaleLowerCase('vi')}</button>
@@ -159,8 +160,8 @@ function ProfileEditor({ accountId, initial, onSaved, onReload, onClose }: {
       else close();
     }} onPointerDownOutside={event => { event.preventDefault(); close(); }}>
       <Dialog.Title>Chỉnh sửa thông tin cửa hàng</Dialog.Title>
-      <Dialog.Description>Thông tin liên hệ cửa hàng không thay đổi tài khoản đăng nhập.</Dialog.Description>
-      <form onSubmit={event => void save(event)}>
+      <Dialog.Description className="dialog-description">Thông tin liên hệ cửa hàng không thay đổi tài khoản đăng nhập.</Dialog.Description>
+      <form className="work-form" onSubmit={event => void save(event)}>
         <fieldset disabled={busy || confirm}>
           <label className="field">Tên cửa hàng
             <input required maxLength={150} value={draft.name} onChange={e => change('name', e.target.value)} />
@@ -168,7 +169,7 @@ function ProfileEditor({ accountId, initial, onSaved, onReload, onClose }: {
           <label className="field">Số điện thoại
             <input type="tel" maxLength={32} value={draft.phone ?? ''} onChange={e => change('phone', e.target.value)}
               aria-invalid={!phoneValid} aria-describedby="store-phone-help" />
-            <small id="store-phone-help">Không bắt buộc. Nhập số Việt Nam bắt đầu bằng 0 hoặc +84.</small>
+            <small id="store-phone-help" className="work-hint">Không bắt buộc. Nhập số Việt Nam bắt đầu bằng 0 hoặc +84.</small>
           </label>
           <label className="field">Địa chỉ chi tiết
             <input maxLength={500} value={draft.addressLine ?? ''} onChange={e => change('addressLine', e.target.value)} />
@@ -177,14 +178,14 @@ function ProfileEditor({ accountId, initial, onSaved, onReload, onClose }: {
           <AreaPicker key={draft.provinceCode ?? ''} title="Phường/Xã" value={draft.wardCode} change={code => change('wardCode', code)}
             query={wards} disabled={!draft.provinceCode} />
         </fieldset>
-        {message && <p role="alert" className="status-error">{message.text}</p>}
         {confirm ? <section aria-label="Xác nhận bỏ thay đổi" className="store-profile-confirm">
           <p>Bỏ các thay đổi chưa lưu?</p>
           <div className="actions">
             <button ref={discardButton} type="button" className="button secondary" onClick={resume}>Tiếp tục chỉnh sửa</button>
             <button type="button" className="button" onClick={discard}>Bỏ thay đổi</button>
           </div>
-        </section> : <div className="actions">
+        </section> : <div className="dialog-foot">
+          {message && <p role="alert" className="status-error">{message.text}</p>}
           {message?.conflict && <button type="button" className="button secondary" disabled={busy}
             onClick={() => void replaceDraft()}>Tải bản mới và bỏ nháp</button>}
           <button ref={ignoreButton} type="button" className="button secondary" disabled={busy} onClick={close}>Bỏ qua</button>

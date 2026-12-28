@@ -795,6 +795,17 @@ Theo plan-chang-172, chủ dự án chọn giữ giao diện hiện tại cho kh
 | DEC-172-001 | Hoãn 12 tiêu chí: AC-RSALES-001/AC-RGOODS-001 giữ Bảng/Hôm nay; AC-RSALES-006/AC-RGOODS-003 giữ 7 ngày qua; AC-RSALES-013/015 giữ xem theo ngày, không mở nhóm kỳ; AC-RSALES-021 giữ biểu đồ doanh thu thuần, ghi rõ nhãn, không vẽ lợi nhuận gộp; AC-RGOODS-012 giữ một ô chọn cách gộp; AC-RGOODS-019/AC-REPORT-018 giữ tổng đầu trang và bố cục cột chung; AC-RGOODS-028 không mở đổi hàng; AC-RGOODS-043 thiếu đủ 10 dòng nguồn ảnh, không bịa dữ liệu. Không ghi Đạt toàn bộ các tiêu chí này. |
 | DEC-172-002 | AC-DEL-36: danh sách Vận đơn mở từ Quản lý giao hàng (lọc theo trạng thái) là báo cáo chi tiết; không làm trang riêng. Trạng thái vận đơn là nguồn chung cho tổng quan, danh sách và hóa đơn; chuyển trạng thái không làm dịch chuyển tiền/tồn khi quy tắc hiện hành không ghi sổ. Nghiệm thu kỹ thuật cần ca reload cả ba màn và đối chiếu số tiền/tồn; không nghiệm thu thay chủ dự án. |
 
+## Phạm vi chặng 173 — 28/12/2026
+
+Theo ke-hoach-chang-173-175 đã chốt, [ADR 0017 bổ sung](../../docs/adr/0017-report-scope.md#bổ-sung-chặng-173--28122026):
+
+| Mã | Nội dung |
+| --- | --- |
+| DEC-173-001 | Mở REPORT-003/005/006/007 với mối quan tâm đã chốt; chỉ Admin; Bảng/Hôm nay, Top 10, Excel/CSV/PDF/in cùng snapshot; không kênh bán/chi nhánh. |
+| DEC-173-002 | Phiếu đặt không tính hủy, chỉ tính một lần, giá trị dòng trước giảm toàn phiếu; báo cáo bán theo ngày bán/trả, khách lẻ một nhóm, trả quy người bán gốc; nợ theo ledger signed, nhập/trả theo chứng từ, không theo thực chi, thiếu giá vốn N/A. |
+
+Chỉ dữ liệu mẫu, chưa deploy hoặc nghiệm thu của chủ dự án.
+
 ## Quyết định chặng 174 — 28/12/2026
 
 | Mã | Nội dung |
