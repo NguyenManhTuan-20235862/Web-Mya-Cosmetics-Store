@@ -45,6 +45,7 @@ export function CustomerSettings() {
       <header className="page-heading"><p>Thiết lập / Khách hàng</p><h1>Thiết lập Khách hàng</h1>
         <p>Áp dụng toàn cửa hàng khi thêm hoặc sửa hồ sơ. Không tự sửa khách hàng hiện có.</p></header>
       <section aria-labelledby="customer-required"><h2 id="customer-required">Thông tin bắt buộc</h2>
+        <p className="settings-note">Tự lưu ngay khi tích hoặc bỏ tích.</p>
         {policy.isPending && <p role="status">Đang tải thiết lập…</p>}
         {policy.isError && <p role="alert">{policy.error.message}{' '}
           <button type="button" className="button secondary" onClick={() => void policy.refetch()}>Thử lại</button></p>}
