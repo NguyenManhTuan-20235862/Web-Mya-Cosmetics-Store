@@ -1,4 +1,3 @@
-import {costScale,parseCost} from '../inventory/stock-cost.js';
 import {saveMetadata} from '../document-metadata-store/store.js';
 import {resolveSeller,bookingSeller} from '../document-seller/seller.js';
 import {priceSalesDocument,salesDiscountInput,salesRefundForQuantity,type SalesPricingSnapshot} from '../../platform/sales-pricing.js';
@@ -258,7 +257,7 @@ async function savePrintProfile(trx:Transaction<Schema>,id:string) {
     values(${id},${brand.name},${brand.phone},${brand.address})`.execute(trx);
 }
 export async function checkoutPos(db:Kysely<Schema>,actorId:string,input:Checkout) { return withStockTransaction(db,trx=>checkoutPosInTransaction(trx,actorId,input)); }
-export async function checkoutPosInTransaction(trx:Transaction<Schema>,actorId:string,input:Checkout,credit=0n,sourceCustomer?:SaleCustomer|null,enforceCostFloor=false) {
+export async function checkoutPosInTransaction(trx:Transaction<Schema>,actorId:string,input:Checkout,credit=0n,sourceCustomer?:SaleCustomer|null) {
   const discounted=!!input.documentDiscount||input.lines.some(line=>line.discount);
   const ordered=discounted?input.lines:[...input.lines].sort((a,b)=>(a.productId+'/'+a.unitId).localeCompare(b.productId+'/'+b.unitId));
   const digest=hash(['checkout',input.warehouseId,input.customerId??null,input.priceListId??null,
@@ -286,12 +285,7 @@ export async function checkoutPosInTransaction(trx:Transaction<Schema>,actorId:s
     const tender=reconcileTender(total-credit,input);
     const accounts=await lockTenderAccounts(trx,input.warehouseId,tender);
     const id=randomUUID(),code=await nextDocumentCode(trx,'HD'),at=new Date();
-    const movements=await postStock(trx,{kind:'POS_SALE',warehouseId:input.warehouseId,documentId:id},lines);
-    if(enforceCostFloor&&lines.some(l=>{
-      const cost=movements.find(m=>m.lineId===l.lineId)?.unitCost;
-      const net=pricing.lines.find(p=>p.lineId===l.lineId)?.netVnd;
-      return cost==null||net==null||BigInt(net)*costScale<parseCost(cost)*BigInt(l.quantityBase);
-    }))throw new Problem(409,'EXCHANGE_BELOW_COST','Staff không được đổi sang hàng bán dưới giá vốn.');
+    await postStock(trx,{kind:'POS_SALE',warehouseId:input.warehouseId,documentId:id},lines);
     await sql`
       insert into sales_pos_invoices(id,warehouse_id,cash_account_id,created_by,request_id,input_hash,code,total_vnd,
         completed_at,customer_id,customer_snapshot,pricing_snapshot,seller_employee_id,seller_user_id,seller_name)

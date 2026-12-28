@@ -189,15 +189,19 @@ it('174.4 Staff only scoped return, cannot quick return or refund; Admin settles
   expect((await get('/sales-returns/'+result.returnId)).pendingRefund).toBe(false);
   const second={...body,requestId:randomUUID(),expectedValueVnd:'200000',expectedCreditVnd:'200000',expectedNewTotalVnd:'300000',
     lines:[{...body.lines[0],quantity:2}],newLines:[{...body.newLines[0],quantity:3}]};
-  const below=await sku(prefix+'-LOW','Below cost fixture','500');
-  const rejected=await staff('POST','/sales-returns/exchange',{...second,expectedCreditVnd:'500',expectedNewTotalVnd:'500',newLines:[{productId:below,unitId:unit,quantity:1,expectedFactor:1,expectedUnitPriceVnd:'500'}]});
-  expect(rejected.statusCode,rejected.body).toBe(409);expect(rejected.json().code).toBe('EXCHANGE_BELOW_COST');
   expect((await staff('POST','/sales-returns/exchange',{...second,cashTenderVnd:'99999'})).statusCode).toBe(422);
   const deficit=await staff('POST','/sales-returns/exchange',{...second,cashTenderVnd:'100000'});
   expect(deficit.statusCode,deficit.body).toBe(200);
   expect(deficit.json()).toMatchObject({additionalVnd:'100000',refundDueVnd:'0'});
   const actual=await db.selectFrom('cashbook_cash_entries').select('amount_vnd').where('invoice_id','=',deficit.json().invoiceId).execute();
   expect(actual).toEqual([{amount_vnd:'100000'}]);
+  // Staff may sell a clearance item below cost at the counter, so exchanging for it follows the same rule.
+  const below=await sku(prefix+'-LOW','Below cost fixture','500');
+  const latest=await get('/invoices/'+deficit.json().invoiceId);
+  const cheap=await staff('POST','/sales-returns/exchange',{...body,requestId:randomUUID(),invoiceId:latest.id,expectedValueVnd:'100000',expectedCreditVnd:'500',expectedNewTotalVnd:'500',
+    lines:[{invoiceLineId:latest.lines[0].id,quantity:1,sellable:true}],newLines:[{productId:below,unitId:unit,quantity:1,expectedFactor:1,expectedUnitPriceVnd:'500'}]});
+  expect(cheap.statusCode,cheap.body).toBe(200);
+  expect(cheap.json()).toMatchObject({creditVnd:'500',refundDueVnd:'99500',refundVoucherId:null});
 },120000);
 
 it('174.2 delivery exchange requires settled actual COD and returns from one verified source',async()=>{
@@ -289,4 +293,29 @@ it('174.6 prints actual A4/K80 exchange pair and quick return with separated cre
       const pdf=await renderPrintPdf(kind,format,snapshot);expect(Buffer.from(pdf).subarray(0,5).toString()).toBe('%PDF-');expect(pdf.byteLength).toBeGreaterThan(1000);
     }
   }
+},120000);
+it('174.6 every revenue report of stages 171-173 agrees once exchanges and quick returns exist',async()=>{
+  const modes=['SALES_TIME','SALES_GROSS_PROFIT','GOODS_SALES','DAILY_SALES','DAILY_GOODS','CUSTOMER_SALES','CUSTOMER_PROFIT','CUSTOMER_GOODS','EMPLOYEE_SALES','EMPLOYEE_PROFIT','EMPLOYEE_GOODS'];
+  const totals:Record<string,string>={};
+  for(const mode of modes)totals[mode]=(await report(mode)).totalVnd;
+  expect(totals).toEqual(Object.fromEntries(modes.map(mode=>[mode,totals.SALES_TIME])));
+  // A quick return has no source invoice: walk-in customer, no seller.
+  const walkIn=await report('CUSTOMER_SALES',{customerWalkIn:true});
+  const quick=await db.selectFrom('quick_sales_returns').select(({fn})=>fn.sum<string>('return_value_vnd').as('total')).executeTakeFirstOrThrow();
+  expect(walkIn.totalVnd).toBe('-'+quick.total);
+  expect((await report('CUSTOMER_GOODS',{customerWalkIn:true})).totalVnd).toBe(walkIn.totalVnd);
+},120000);
+it('174.3/5 return list keeps exchange links per page and the export names quick returns like the screen',async()=>{
+  const list=await get('/sales-returns?pageSize=100');
+  const links=await db.selectFrom('sales_exchanges as x').innerJoin('sales_pos_invoices as i','i.id','x.new_invoice_id').select(['x.id','x.pos_return_id','x.delivery_return_id','i.code']).execute();
+  expect(links.length).toBeGreaterThan(5);
+  for(const link of links)expect(list.items.find((r:{id:string})=>r.id===(link.pos_return_id??link.delivery_return_id))).toMatchObject({exchangeId:link.id,exchangeInvoiceCode:link.code});
+  expect(list.items).toHaveLength(list.total);
+  const first=await get('/sales-returns?pageSize=10'),second=await get('/sales-returns?pageSize=10&page=2');
+  expect([...first.items,...second.items].map((r:{id:string})=>r.id)).toEqual(list.items.slice(0,20).map((r:{id:string})=>r.id));
+  const file=await call('POST','/sales-returns/export',{format:'csv',scope:'filtered',filters:{}});
+  expect(file.statusCode,file.body).toBe(200);
+  const quick=list.items.filter((r:{returnKind:string})=>r.returnKind==='QUICK_RETURN');
+  expect(quick.length).toBeGreaterThan(0);
+  for(const row of quick)expect(file.body.split('\n').find(line=>line.includes(row.code))).toContain('"Trả nhanh"');
 },120000);

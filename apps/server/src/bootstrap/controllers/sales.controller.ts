@@ -136,7 +136,7 @@ export class SalesController {
     if(actor.role!=='ADMIN'&&input.refundAccountId)throw forbidden();
     if(input.sourceKind==='POS')await assertPosInvoice(this.db,input.invoiceId,actor);
     else requirePermissions(actor,'shipment.view');
-    return exchangeSalesReturn(this.db,actor.id,input,shipmentOwner(actor),actor.role==='STAFF');
+    return exchangeSalesReturn(this.db,actor.id,input,shipmentOwner(actor));
   }
 
   @Post('api/v1/sales-returns/exchanges/:id/refund') @HttpCode(200) @Header('Cache-Control','no-store')

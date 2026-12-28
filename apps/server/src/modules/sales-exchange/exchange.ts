@@ -87,7 +87,7 @@ async function payExchange(trx:DB,actor:string,exchangeId:string,kind:Kind,retur
   return voucher;
 }
 
-export async function exchangeSalesReturn(db:Kysely<Schema>,actor:string,input:Input,owner?:string,staff=false) {
+export async function exchangeSalesReturn(db:Kysely<Schema>,actor:string,input:Input,owner?:string) {
   const items=[...input.lines].sort((a,b)=>a.invoiceLineId.localeCompare(b.invoiceLineId));
   const hash=returnDigest({...input,lines:items});
   return withStockTransaction(db,async trx=>{
@@ -132,7 +132,7 @@ export async function exchangeSalesReturn(db:Kysely<Schema>,actor:string,input:I
     const sale=await checkoutPosInTransaction(trx,actor,posCheckoutInput.parse({
       requestId:randomUUID(),warehouseId,expectedTotalVnd:input.expectedNewTotalVnd,cashTenderVnd:input.cashTenderVnd,bankVnd:input.bankVnd,
       bankAccountId:input.bankAccountId,confirmed:true,lines:input.newLines,
-    }),credit,customer,staff);
+    }),credit,customer);
     const exchangeId=randomUUID(),result:Result={exchangeId,returnId:returned.id,returnCode:returned.code,invoiceId:sale.id,invoiceCode:sale.code,
       returnValueVnd:String(value),debtOffsetVnd:String(debt),creditVnd:String(credit),refundDueVnd:String(refund),additionalVnd:String(additional),refundVoucherId:null,refundVoucherCode:null};
     // Insert linkage before optional refund so its lineage can be verified in this transaction.
