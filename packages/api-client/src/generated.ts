@@ -1698,6 +1698,177 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/customers/{id}/photo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Ảnh hồ sơ private · customer.view + customer.sensitive.view */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Ảnh */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "image/jpeg": string;
+                        "image/png": string;
+                        "image/webp": string;
+                    };
+                };
+                /** @description Yêu cầu bị từ chối hoặc thất bại */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        /** Thay ảnh hồ sơ · customer.edit + customer.view + customer.sensitive.view */
+        put: {
+            parameters: {
+                query: {
+                    expectedVersion: number;
+                };
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "image/jpeg": string;
+                    "image/png": string;
+                    "image/webp": string;
+                };
+            };
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CustomerPhotoMutation"];
+                    };
+                };
+                /** @description Yêu cầu bị từ chối hoặc thất bại */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        /** Gỡ ảnh hồ sơ · customer.edit + customer.view + customer.sensitive.view */
+        delete: {
+            parameters: {
+                query: {
+                    expectedVersion: number;
+                };
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CustomerPhotoMutation"];
+                    };
+                };
+                /** @description Yêu cầu bị từ chối hoặc thất bại */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/customers/{id}/sales-period": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Doanh số theo kỳ Việt Nam của khách theo ID · Admin, tối đa 31 ngày, cùng nguồn CUSTOMER_SALES */
+        get: {
+            parameters: {
+                query: {
+                    from: string;
+                    to: string;
+                };
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Doanh số tiền hàng */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CustomerSalesPeriod"];
+                    };
+                };
+                /** @description Yêu cầu bị từ chối hoặc thất bại */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/employees": {
         parameters: {
             query?: never;
@@ -15312,7 +15483,22 @@ export interface components {
             /** @description false khi khách chưa có số dư đầu kỳ được xác nhận. Chỉ Admin khi bật sales */
             debtOpeningVerified?: boolean;
         };
+        CustomerPhotoMutation: {
+            hasPhoto: boolean;
+            version: number;
+        };
+        CustomerSalesPeriod: {
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+            grossVnd: string;
+            returnedVnd: string;
+            netVnd: string;
+        };
         CustomerDirectoryDetail: components["schemas"]["CustomerDirectoryItem"] & {
+            /** @description Chỉ trả nếu có customer.sensitive.view */
+            hasPhoto?: boolean;
             profileAddressReady?: boolean;
             creatorName: string;
             version: number;

@@ -15,6 +15,7 @@ import { CatalogController } from './controllers/catalog.controller.js';
 import { PurchaseReturnsController } from './controllers/purchase-returns.controller.js';
 import { PartyImportController } from './controllers/party-import.controller.js';
 import { CustomersController } from './controllers/customers.controller.js';
+import {CustomerExtrasController} from './controllers/customer-extras.controller.js';
 import { SuppliersController } from './controllers/suppliers.controller.js';
 import { PricingController } from './controllers/pricing.controller.js';
 import { InventoryController } from './controllers/inventory.controller.js';
@@ -53,6 +54,7 @@ export const controllers = [
   CatalogController,
   PurchaseReturnsController,
   CustomersController,
+  CustomerExtrasController,
   PartyImportController,
   SuppliersController,
   PricingController,

@@ -31,7 +31,7 @@ export interface Schema {
     secondary_phone: Generated<string | null>; active: Generated<boolean>; version: Generated<number>; created_by: string; created_at: Timestamp;
     email: Generated<string | null>; gender: Generated<'FEMALE' | 'MALE' | 'OTHER' | null>; birth_date: Generated<string | null>;
     facebook: Generated<string | null>; notes: Generated<string | null>; create_request_id: Generated<string | null>;
-    create_request_hash: Generated<string | null> };
+    create_request_hash: Generated<string | null>; photo_id: Generated<string | null>; photo_type: Generated<string | null> };
   customer_profile_policy: { singleton: Generated<boolean>; required_fields: Generated<string[]>; version: Generated<number> };
   customer_addresses: { id: Generated<string>; customer_id: string; purpose: 'PROFILE' | 'BILLING' | 'SHIPPING';
     label: string; recipient: Generated<string | null>; phone: Generated<string | null>; address_line: string;

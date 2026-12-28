@@ -1,4 +1,5 @@
 import {up as partyImport,down as rollbackPartyImport} from '../../migrations/130-party-import-operations.js';
+import {up as customerPhoto,down as rollbackCustomerPhoto} from '../../migrations/131-customer-photo.js';
 import {up as exchangePrint,down as rollbackExchangePrint} from '../../migrations/125-exchange-print-revisions.js';
 import {up as salesExchanges,down as rollbackSalesExchanges} from '../../migrations/123-sales-exchanges.js';
 import {up as quickSalesReturns,down as rollbackQuickSalesReturns} from '../../migrations/124-quick-sales-returns.js';
@@ -234,6 +235,7 @@ export const migrations = {
   '124_quick_sales_returns':{up:quickSalesReturns,down:rollbackQuickSalesReturns},
   '125_exchange_print_revisions':{up:exchangePrint,down:rollbackExchangePrint},
   '130_party_import_operations':{up:partyImport,down:rollbackPartyImport},
+  '131_customer_photo':{up:customerPhoto,down:rollbackCustomerPhoto},
 };
 
 export async function migrate(db: Kysely<Schema>, migrationTableSchema?: string, target?: keyof typeof migrations) {

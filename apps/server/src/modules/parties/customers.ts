@@ -142,7 +142,7 @@ export async function readCustomer(db: Kysely<Schema>, id: string, canReadContac
     .$if(canReadContact, query => query.leftJoin('customer_addresses as a', join => join.onRef('a.customer_id', '=', 'c.id')
       .on('a.purpose', '=', 'PROFILE').on('a.active', '=', true))
       .select(['c.secondary_phone as secondaryPhone', 'a.address_line as profileAddress', 'c.email', 'c.gender',
-        'c.birth_date as birthDate', 'c.facebook', 'c.notes', 'a.province_code', 'a.ward_code']))
+        'c.birth_date as birthDate', 'c.facebook', 'c.notes', 'a.province_code', 'a.ward_code']).select(sql<boolean>`c.photo_id is not null`.as('hasPhoto')))
     .where('c.id', '=', id).executeTakeFirst();
   if (!row) throw new Problem(404, 'CUSTOMER_NOT_FOUND', 'Không tìm thấy khách hàng.');
   const { province_code, ward_code, ...safe } = row;

@@ -23,7 +23,7 @@ const actions:Record<string,string>={
   'cashbook.account.create':'Thêm quỹ','cashbook.account.update':'Sửa quỹ','cashbook.account.remove':'Xóa quỹ','cashbook.account.default':'Đổi quỹ mặc định',
   'cashbook.category.create':'Thêm loại thu chi','cashbook.category.disable':'Ngừng loại thu chi','cashbook.voucher.create':'Lập phiếu thu chi','cashbook.voucher.void':'Hủy phiếu thu chi',
   'cashbook.transfer.create':'Chuyển quỹ','cashbook.transfer.void':'Hủy chuyển quỹ','cashbook.booking.deposit':'Thu cọc phiếu đặt','cashbook.booking.refund':'Hoàn cọc phiếu đặt','cashbook.export':'Xuất sổ quỹ',
-  'customer.create':'Thêm khách hàng','customer.update':'Sửa khách hàng','customer.address_saved':'Lưu địa chỉ khách hàng','customer.status_changed':'Đổi trạng thái khách hàng',
+  'customer.create':'Thêm khách hàng','customer.update':'Sửa khách hàng','customer.photo':'Đổi ảnh khách hàng','customer.address_saved':'Lưu địa chỉ khách hàng','customer.status_changed':'Đổi trạng thái khách hàng',
   'customer.policy_changed':'Sửa trường bắt buộc của khách hàng','customer.directory_export':'Xuất danh sách khách hàng','customer.debt.collect':'Thu nợ khách hàng',
   'customer.debt.allocate':'Phân bổ tiền thu nợ','customer.debt.adjust':'Điều chỉnh nợ khách hàng','customer.debt.void':'Hủy phiếu thu nợ khách hàng',
   'supplier.create':'Thêm nhà cung cấp','supplier.update':'Sửa nhà cung cấp','supplier.directory_export':'Xuất danh sách nhà cung cấp','supplier.debt.post':'Ghi công nợ nhà cung cấp','supplier.debt.void':'Hủy ghi công nợ nhà cung cấp',
