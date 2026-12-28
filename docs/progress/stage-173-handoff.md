@@ -54,3 +54,10 @@ Report/Sales return E2E full: 11/11, 55,2s, gồm 10 test hồi quy và 1 test 1
 UI full: 534/534 pass, 0 skipped, 0 flaky, 0 unexpected (JSON stats: 846.147,585 ms), exit 0, hai worker. Lượt đầu bị cổng 5174 chiếm, không chạy ca nào và không tính Đạt; chạy lại trọn bộ trên đúng worktree khi cổng trống. Kết nối máy chập chờn trong lượt chạy lại nhưng tiến trình cục bộ tiếp tục tới cuối, xác minh exit và JSON, không suy từ tiến độ. Không dùng lại web server dự án khác.
 
 Chờ CI theo đúng head PR, không tự nhận CI trước khi có kết quả. BE-25/27/28/29, FE-22/24/25/26 đề nghị chủ dự án review/nghiệm thu phạm vi 173; chưa nghiệm thu shop, chưa đo hiệu năng lớn (175), chưa deploy, không dùng dữ liệu thật hoặc máy in thật.
+
+## Sửa sau review — 28/12/2026
+
+- Người bán: hóa đơn ghi trước khi tài khoản được gắn hồ sơ nhân viên nay gộp về hồ sơ đó, ở báo cáo Nhân viên và bộ lọc Người bán của mọi báo cáo.
+- Tìm hàng không dấu dùng chung `goods-search.ts` cho năm báo cáo hàng hóa.
+- Giá vốn, lợi nhuận và phần Tổng hợp hiện theo dạng tiền Việt trên màn hình, PDF và bản in; CSV và Excel giữ số gốc.
+- Chọn nội dung rồi bấm Lập báo cáo ngay không còn lập lại nội dung cũ (lỗi có từ trước chặng 173).
