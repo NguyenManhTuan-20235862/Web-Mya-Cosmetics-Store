@@ -46,3 +46,7 @@ Nếu đến ngày 28 vẫn còn màn nhóm A/B chưa xong, giữ đủ phạm v
 - Lịch: 12 việc của nhóm C chuyển trạng thái "Hoãn". Các việc này không tính vào Tổng việc và không bị báo trễ.
 - RET-002 hoãn, nên PM-13 được chốt qua quyết định này.
 - Chủ shop cần dự trù thời gian vận hành song song với KiotViet cho tới ngày cutover, kể cả khi ngày này bị lùi.
+
+## Bổ sung chặng 173 — 28/12/2026
+
+DEC-173-001 thay phạm vi nhóm C đối với REPORT-003/005/006/007: mở bốn báo cáo cho Admin ở bản thử; các màn nhóm C khác không đổi. Chưa deploy, không tự nghiệm thu.

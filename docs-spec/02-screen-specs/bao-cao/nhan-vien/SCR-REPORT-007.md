@@ -201,3 +201,7 @@ Các mục D045, D054, D061–062 là phương án chức năng đã duyệt; m�
 ## 7. Trạng thái
 
 7/7 màn hình Báo cáo có Functional Baseline v1.0 giới hạn. SCR-REPORT-007: Bán hàng chốt theo ảnh, Lợi nhuận và Hàng bán theo nhân viên chốt nguyên tắc; bố cục thực tế còn Pending. DEP-REPORT-008 hoàn tất phần phân tích 7 màn hình, vẫn mở phần ảnh/UI. 6 dependency REMP mở. Không nghiệm thu production, chưa chạy test ứng dụng.
+
+## Quyết định mở phạm vi 28/12/2026 — chặng 173
+
+DEC-173-001/002 (ADR 0017 bổ sung) thắng các mô tả phạm vi và UI Pending cũ: chỉ Admin, Bảng/Hôm nay, Top 10 và xuất/in qua viewer chung. Bán hàng, Lợi nhuận, Hàng bán theo người bán; trả gán người bán gốc theo ID. Không tự mở nghiệp vụ Pending khác.
