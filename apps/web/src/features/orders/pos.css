@@ -201,3 +201,7 @@ p.pos-result, .pos-result[data-tone="due"] > p:first-child { display: flex; just
 .pos-price-row dt,.pos-price-totals dt { font-size: .8125rem; color: var(--mya-color-text-muted); }
 .pos-price-row dd,.pos-price-totals dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
 .pos-price-totals { font-size: 1.125rem; }
+
+.pos-line-separate { margin-inline-start: var(--mya-space-2); }
+.pos-price-edit { display: flex; flex-wrap: wrap; align-items: center; gap: var(--mya-space-2); }
+.pos-price-edit input { inline-size: 8rem; }

@@ -24,6 +24,7 @@ type ProductCreateDialogProps = {
   catalog: ProductCatalog;
   onCreated: (kind: 'copy' | 'create') => void;
   singleOnly?: boolean;
+  requireSalePrice?: boolean;
   onSingleCreated?: (product: CatalogProduct) => void;
   canManageUnits: boolean;
   canSeeSalePrice?: boolean;
@@ -42,7 +43,7 @@ async function createProductGroup(body: ProductGroupInput): Promise<components['
 }
 
 export function ProductCreateDialog({ catalog, onCreated, canManageUnits, canSeeSalePrice = true, canEditPrice = true, canSeeSuppliers = false,
-  launcher, copySource, startOpen = false, onClosed, singleOnly = false, onSingleCreated }: ProductCreateDialogProps) {
+  launcher, copySource, startOpen = false, onClosed, singleOnly = false, requireSalePrice = false, onSingleCreated }: ProductCreateDialogProps) {
   const [open, setOpen] = useState(startOpen);
   const [imageIds, setImageIds] = useState<string[]>();
   const [imageJobs, setImageJobs] = useState(0);
@@ -74,7 +75,7 @@ export function ProductCreateDialog({ catalog, onCreated, canManageUnits, canSee
   const dirty = activeCopySource ? copyDirty : Boolean(priceDraft.length || unitDraft.setup || unitDraft.error || salePrice || imageIds?.length || sku || name || barcode || suppliers.length || info.categoryId || info.brandId || info.locationIds.length || info.weight || baseUnitId || thresholdsChanged || isGroup ||
     variants.attributes.some(attribute => attribute.attributeId || attribute.rawValues || attribute.typing) || variants.generated);
   const currentVariants = variants.generated?.source === variants.attributes ? variants.generated : undefined;
-  const canSave = imageJobs === 0 && (isGroup || !unitDraft.error) && (catalog.previewFacets || info.categoryId) && (isGroup ? currentVariants?.rows.some(row => !row.excluded) : baseUnitId);
+  const canSave = (!requireSalePrice || salePrice !== '') && imageJobs === 0 && (isGroup || !unitDraft.error) && (catalog.previewFacets || info.categoryId) && (isGroup ? currentVariants?.rows.some(row => !row.excluded) : baseUnitId);
   const cache = useQueryClient();
   type Save = { keepOpen: boolean } & (
     { kind: 'copy'; input: ProductCopyInput } | { kind: 'create'; input: ProductInput | ProductGroupInput }
@@ -257,7 +258,7 @@ export function ProductCreateDialog({ catalog, onCreated, canManageUnits, canSee
               }} /></label>
               {!catalog.previewFacets && <ProductInfoFields draft={info} onChange={changeInfo} requiresCategory />}
               <UnitSelect loadUnits={catalog.units} value={baseUnitId} onChange={id => { setBaseUnitId(id); setUnitDraft({}); setPriceDraft([]); }} canManage={canManageUnits} />
-              {showPrice && <label className="field">Giá bán cơ bản (₫)<MoneyInput maxDigits={12}
+              {showPrice && <label className="field">Giá bán cơ bản (₫)<MoneyInput required={requireSalePrice} maxDigits={12}
                 value={salePrice} onValueChange={setSalePrice} /></label>}
               {!isGroup && <>
                 <label className="field">Định mức tồn ít nhất<MoneyInput aria-label="Định mức tồn ít nhất" maxDigits={10} value={minStock} onValueChange={value => { setMinStock(value); setValidationError(''); }} /></label>

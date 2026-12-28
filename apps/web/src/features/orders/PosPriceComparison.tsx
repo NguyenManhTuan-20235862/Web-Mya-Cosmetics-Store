@@ -4,7 +4,12 @@ import {api,type paths} from '@mya/api-client';
 import {discountTotals,noDiscount,type DiscountRule} from './SalesDiscountControl.js';
 import {formatVnd} from '../cashbook/cashbook-request.js';
 type Item=paths['/api/v1/pos/items']['get']['responses'][200]['content']['application/json']['items'][number];
-export type PosLine=Item&{quantity:number;discount?:DiscountRule;note?:string;open?:boolean};
+export type PosLine=Item&{clientLineId:string;quantity:number;discount?:DiscountRule;note?:string;open?:boolean;overrideUnitPriceVnd?:string|undefined;separate?:boolean};
+export function effectivePrice(line:PosLine):string|null {
+  const price=line.overrideUnitPriceVnd??line.unitPriceVnd;
+  return price!==null&&/^(0|[1-9]\d{0,17})$/u.test(price)?price:null;
+}
+export const pricedLines=(lines:PosLine[])=>lines.map(line=>({...line,unitPriceVnd:effectivePrice(line)}));
 const key=(l:Item)=>l.productId+'/'+l.unitId;
 const amountTooLarge=(rule:DiscountRule|undefined,base:bigint)=>rule?.kind==='AMOUNT'&&/^(0|[1-9]\d{0,17})$/u.test(rule.value)&&BigInt(rule.value)>base;
 
@@ -31,32 +36,34 @@ export function PosPriceComparison({warehouseId,priceListId,listName,lines,docum
     queryFn:({signal})=>lookupPrices(warehouseId,priceListId,lines,signal)});
   const comparison=prices.data?lines.map(line=>{
     const item=prices.data.get(key(line)),missing=!item||item.unitPriceVnd===null,changedFactor=!!item&&item.factor!==line.factor;
-    const discountRemoved=item?.unitPriceVnd!=null&&amountTooLarge(line.discount,BigInt(item.unitPriceVnd)*BigInt(line.quantity));
-    const next=missing||changedFactor?null:{...line,unitPriceVnd:item.unitPriceVnd,...(discountRemoved&&{discount:noDiscount})};
+    const newPrice=line.overrideUnitPriceVnd??item?.unitPriceVnd;
+    const discountRemoved=!!newPrice&&/^\d+$/u.test(newPrice)&&amountTooLarge(line.discount,BigInt(newPrice)*BigInt(line.quantity));
+    const next=missing||changedFactor?null:{...line,...item,...(discountRemoved&&{discount:noDiscount})};
     return {line,next,missing,changedFactor,discountRemoved};
   }):null;
   const nextLines=comparison?.flatMap(row=>row.next?[row.next]:[])??[];
-  const old=discountTotals(lines,documentDiscount),merchandise=comparison&&nextLines.length===lines.length?discountTotals(nextLines,noDiscount):undefined;
+  const old=discountTotals(pricedLines(lines),documentDiscount),merchandise=comparison&&nextLines.length===lines.length?discountTotals(pricedLines(nextLines),noDiscount):undefined;
   const docRemoved=!!merchandise&&amountTooLarge(documentDiscount,merchandise.net);
   const nextDocument=docRemoved?noDiscount:documentDiscount;
-  const totals=merchandise&&discountTotals(nextLines,nextDocument);
+  const totals=merchandise&&discountTotals(pricedLines(nextLines),nextDocument);
   const invalid=comparison?.filter(row=>row.missing||row.changedFactor)??[];
   return <Dialog.Root open onOpenChange={open=>{if(!open)close();}}>
     <Dialog.Portal><Dialog.Overlay className="dialog-overlay"/><Dialog.Content className="dialog-content pos-price-compare"
       onCloseAutoFocus={e=>{e.preventDefault();restoreFocus();}}>
       <Dialog.Title>So sánh bảng giá</Dialog.Title>
-      <Dialog.Description>Đổi sang {listName}. Giữ số lượng, khách, người bán và ghi chú. Chỉ áp dụng sau khi bạn xác nhận.</Dialog.Description>
+      <Dialog.Description>Đổi sang {listName}. Giữ số lượng, khách, người bán, ghi chú và giá đã sửa. Chỉ áp dụng sau khi bạn xác nhận.</Dialog.Description>
       {prices.isFetching&&<p role="status">Đang lấy giá của toàn bộ giỏ…</p>}
       {prices.error&&<p role="alert">{prices.error.message} <button type="button" className="text-link" onClick={()=>void prices.refetch()}>Thử lại</button></p>}
       {comparison&&<div className="pos-price-rows" role="region" aria-label="Giá cũ và giá mới">
         {comparison.map(({line,next,discountRemoved,missing,changedFactor})=>{
-          const oldLine=discountTotals([line],noDiscount),newLine=next&&discountTotals([next],noDiscount);
-          return <article key={key(line)} className="pos-price-row">
+          const oldLine=discountTotals(pricedLines([line]),noDiscount),newLine=next&&discountTotals(pricedLines([next]),noDiscount);
+          return <article key={line.clientLineId} className="pos-price-row">
             <strong>{line.name} · {line.sku} · {line.unitName} × {line.quantity}</strong>
-            <dl><div><dt>Đơn giá cũ</dt><dd>{formatVnd(line.unitPriceVnd!)}</dd></div>
-              <div><dt>Đơn giá mới</dt><dd>{next?formatVnd(next.unitPriceVnd!):'—'}</dd></div>
+            <dl><div><dt>Đơn giá cũ</dt><dd>{effectivePrice(line)===null?'—':formatVnd(effectivePrice(line)!)}</dd></div>
+              <div><dt>Đơn giá mới</dt><dd>{next&&effectivePrice(next)!==null?formatVnd(effectivePrice(next)!):'—'}</dd></div>
               <div><dt>Thành tiền cũ</dt><dd>{oldLine?formatVnd(String(oldLine.net)):'—'}</dd></div>
               <div><dt>Thành tiền mới</dt><dd>{newLine?formatVnd(String(newLine.net)):'—'}</dd></div></dl>
+            {line.overrideUnitPriceVnd!==undefined&&next&&<p className="work-hint">Giữ giá đã sửa; giá bảng mới: {formatVnd(next.unitPriceVnd!)}.</p>}
             {discountRemoved&&<p className="work-hint" role="status">Bỏ giảm giá theo số tiền vì vượt thành tiền mới.</p>}
             {(missing||changedFactor)&&<p role="alert" className="pos-alert">{missing?'Chưa có giá tại bảng giá mới.':'Hệ số đơn vị đã thay đổi; chọn lại hàng trước khi đổi bảng giá.'}</p>}
           </article>;
