@@ -444,5 +444,10 @@ body:has(> .session-lock) > :not(.session-lock) { display: none !important; }
 .file-button:focus-within { outline: var(--mya-focus-width) solid var(--mya-color-focus); outline-offset: var(--mya-focus-offset); }
 .file-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--mya-space-2) var(--mya-space-3); font-weight: 400; overflow-wrap: anywhere; }
 .file-button:has(input:disabled) { opacity: 0.55; cursor: not-allowed; }
+/* Bảng xem trước tệp nhập: cuộn trong khung, không đẩy hàng nút. */
+.party-import { margin-block-end: var(--mya-space-4); }
+.party-import .text-link { min-block-size: 1.5rem; }
+.party-import-rows { max-block-size: min(40dvh, 20rem); margin-block: var(--mya-space-2) var(--mya-space-3); }
+.party-import-rows .work-table { min-inline-size: 0; }
 .dialog-description { color: var(--mya-color-text-muted); }
 .dialog-form { display: grid; gap: var(--mya-space-3); }

@@ -44,20 +44,22 @@ export function PartyImport({kind,onImported}:{kind:PartyKind;onImported:()=>voi
   <Dialog.Portal><Dialog.Overlay className="dialog-overlay"/><Dialog.Content className="dialog-content receipt-modal">
    <Dialog.Title>Nhập {names[kind]} từ Excel</Dialog.Title>
    <Dialog.Description>Chỉ thêm mới, tối đa 1.000 dòng .xlsx theo mẫu, mọi cột hồ sơ để dạng văn bản. Mã trống sẽ được cấp tự động. Có bất kỳ lỗi nào thì không nhập dòng nào.{kind==='suppliers'?' Mã NCC nếu nhập phải có dạng NCC000001. Cột công nợ (nếu có) không được nhập.':''}</Dialog.Description>
-   <div className="dialog-form form-fields">
-    <button type="button" className="button secondary" disabled={busy} onClick={()=>download.mutate()}>Tải mẫu Excel</button>
+   <div className="dialog-form party-import">
+    <p><button type="button" className="text-link" disabled={busy} onClick={()=>download.mutate()}>Tải mẫu Excel</button></p>
     {download.error&&<p role="alert" className="status-error">{download.error.message}</p>}
-    <label className="field"><span>Tệp Excel (.xlsx)</span><input type="file" accept=".xlsx" disabled={busy} aria-label="Tệp Excel (.xlsx)" onChange={e=>{setFile(e.target.files?.item(0)??undefined);reset();}}/></label>
-    <button className="button secondary" type="button" disabled={busy||!file} onClick={()=>{if(file){reset();setRequestId(crypto.randomUUID());preview.mutate(file);}}}>Kiểm tra tệp</button>
+    <div className="field"><span>Tệp Excel (.xlsx)</span><div className="file-row">
+     <label className="button secondary file-button">Chọn tệp<input type="file" className="sr-only" accept=".xlsx" disabled={busy} aria-label="Tệp Excel (.xlsx)" onChange={e=>{setFile(e.target.files?.item(0)??undefined);reset();}}/></label>
+     <span>{file?.name??'Chưa chọn tệp'}</span>
+     <button className="button secondary" type="button" disabled={busy||!file} onClick={()=>{if(file){reset();setRequestId(crypto.randomUUID());preview.mutate(file);}}}>Kiểm tra tệp</button></div></div>
    </div>
-   {preview.isPending&&<p role="status">Đang kiểm tra tệp.</p>}
+   {preview.isPending&&<p role="status">Đang kiểm tra tệp…</p>}
    {preview.error&&<p role="alert" className="status-error">{preview.error.message}</p>}
    <Issues errors={preview.data?.result.errors??[]}/>
    {!!preview.data?.result.ignoredDebtColumns.length&&<p role="status">Không nhập cột: {preview.data.result.ignoredDebtColumns.join(', ')}. Công nợ giữ nguyên.</p>}
    {!!preview.data?.result.items.length&&<>
     <p role="status">{preview.data.result.items.length} dòng hợp lệ. Kiểm tra thông tin trước khi xác nhận.</p>
-    <div className="table-scroll" role="region" aria-label="Xem trước hồ sơ" tabIndex={0}><table className="data-table"><thead><tr><th>Dòng</th><th>Mã</th><th>Tên</th><th>Điện thoại</th></tr></thead>
-    <tbody>{preview.data.result.items.map(item=><tr key={item.row}><td>{item.row}</td><td>{item.code||'Cấp tự động'}</td><td>{item.name}</td><td>{item.phone??'-'}</td></tr>)}</tbody></table></div>
+    <div className="work-inset party-import-rows" role="region" aria-label="Xem trước hồ sơ" tabIndex={0}><table className="work-table" data-cards=""><thead><tr><th scope="col">Dòng</th><th scope="col">Mã</th><th scope="col">Tên</th><th scope="col">Điện thoại</th></tr></thead>
+    <tbody>{preview.data.result.items.map(item=><tr key={item.row}><td data-label="Dòng">{item.row}</td><td className="work-code" data-label="Mã">{item.code||'Cấp tự động'}</td><td className="work-wide work-line-name">{item.name}</td><td className="work-code" data-label="Điện thoại">{item.phone||'—'}</td></tr>)}</tbody></table></div>
    </>}
    {commit.error&&<p role="alert" className="status-error">{commit.error.message}</p>}
    <Issues errors={commit.data?.errors??[]}/>

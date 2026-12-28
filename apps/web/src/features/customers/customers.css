@@ -5,8 +5,13 @@
 .customers-addresses li { padding: var(--mya-space-2) var(--mya-space-3); overflow-wrap: anywhere; }
 .customers-addresses li + li { border-block-start: 1px solid var(--mya-color-border); }
 .customers-debt-strip { border: 1px solid var(--mya-color-border); border-radius: var(--mya-radius-control); }
-.customers-debt-form { padding: var(--mya-space-3); border: 1px solid var(--mya-color-primary); border-radius: var(--mya-radius-control); }
+.work-form.customers-debt-form { padding: var(--mya-space-3); border: 1px solid var(--mya-color-primary); border-radius: var(--mya-radius-control); }
 .customers-debt .work-table th[scope="row"] { font-weight: 400; }
+@media (width < 48rem) { .customers-debt .work-table th[scope="row"] { font-weight: 600; } }
+/* Ảnh khách đứng trước tên, nút đổi ảnh dồn về cuối hàng. */
+.customers-photo { order: -1; flex: none; inline-size: 3.5rem; block-size: 3.5rem; border-radius: var(--mya-radius-control); object-fit: cover; }
+.customers-photo-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--mya-space-2); margin-inline-start: auto; }
+@media (width < 48rem) { .customers-photo-actions { flex: 1 1 100%; } .customers-photo-actions > .work-hint { order: 1; } }
 .work-form.customers-dialog { margin-block-start: var(--mya-space-4); font-size: 0.875rem; }
 .customers-dialog > fieldset.work-fields { grid-template-columns: repeat(auto-fill, minmax(min(13rem, 100%), 1fr)); }
 .customers-dialog-foot { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--mya-space-2); }

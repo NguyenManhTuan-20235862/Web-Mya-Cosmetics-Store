@@ -22,12 +22,12 @@ export function CustomerPhoto({id,name,version,hasPhoto,canEdit,updated}:{
     }catch(issue){setError(issue instanceof Error?issue.message:'Không cập nhật được ảnh.');}
     finally{setPending(false);}
   }
-  return <div className="work-detail-actions">
-    {hasPhoto&&<img width={80} height={80} alt={'Ảnh '+name} src={'/api/v1/customers/'+id+'/photo?v='+version} />}
-    {canEdit&&<><label className="button secondary file-button">{hasPhoto?'Đổi ảnh':'Thêm ảnh'}<input type="file" className="sr-only" aria-label="Ảnh khách hàng" accept="image/jpeg,image/png,image/webp" disabled={pending}
+  return <>
+    {hasPhoto&&<img className="customers-photo" width={56} height={56} alt={'Ảnh '+name} src={'/api/v1/customers/'+id+'/photo?v='+version} />}
+    {canEdit&&<div className="customers-photo-actions"><span className="work-hint">JPG, PNG hoặc WebP, tối đa 2 MB</span>
+      <label className="button secondary file-button">{hasPhoto?'Đổi ảnh':'Thêm ảnh'}<input type="file" className="sr-only" aria-label="Ảnh khách hàng" accept="image/jpeg,image/png,image/webp" disabled={pending}
       onChange={e=>{const file=e.target.files?.[0];e.target.value='';if(file)void update(file);}}/></label>
-      {hasPhoto&&<button className="button secondary" type="button" disabled={pending} onClick={()=>{if(window.confirm('Gỡ ảnh khách hàng?'))void update();}}>Gỡ ảnh</button>}
-      <small>JPG, PNG hoặc WebP, tối đa 2 MB</small></>}
+      {hasPhoto&&<button className="button secondary" type="button" disabled={pending} onClick={()=>{if(window.confirm('Gỡ ảnh khách hàng?'))void update();}}>Gỡ ảnh</button>}</div>}
     {error&&<p role="alert" className="status-error">{error}</p>}
-  </div>;
+  </>;
 }
