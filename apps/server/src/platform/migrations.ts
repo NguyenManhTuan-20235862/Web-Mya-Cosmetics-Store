@@ -1,3 +1,6 @@
+import {up as exchangePrint,down as rollbackExchangePrint} from '../../migrations/125-exchange-print-revisions.js';
+import {up as salesExchanges,down as rollbackSalesExchanges} from '../../migrations/123-sales-exchanges.js';
+import {up as quickSalesReturns,down as rollbackQuickSalesReturns} from '../../migrations/124-quick-sales-returns.js';
 import {up as auditClientIp,down as rollbackAuditClientIp} from '../../migrations/120-audit-client-ip.js';
 import {up as userColumns,down as rollbackUserColumns} from '../../migrations/119-user-list-column-preferences.js';
 import {up as priceMatrixPreferences,down as rollbackPriceMatrixPreferences} from '../../migrations/118-price-list-column-preferences.js';
@@ -226,6 +229,9 @@ export const migrations = {
   '118_price_list_column_preferences':{up:priceMatrixPreferences,down:rollbackPriceMatrixPreferences},
   '119_user_list_column_preferences':{up:userColumns,down:rollbackUserColumns},
   '120_audit_client_ip':{up:auditClientIp,down:rollbackAuditClientIp},
+  '123_sales_exchanges':{up:salesExchanges,down:rollbackSalesExchanges},
+  '124_quick_sales_returns':{up:quickSalesReturns,down:rollbackQuickSalesReturns},
+  '125_exchange_print_revisions':{up:exchangePrint,down:rollbackExchangePrint},
 };
 
 export async function migrate(db: Kysely<Schema>, migrationTableSchema?: string, target?: keyof typeof migrations) {

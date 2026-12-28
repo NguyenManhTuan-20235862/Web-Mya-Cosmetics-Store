@@ -27,7 +27,7 @@ type PostedLine = { lineId: string; productId: string; movementId: string | null
 
 const documentTypes = {
   RECEIPT: 'PURCHASE_RECEIPT', STOCKTAKE: 'STOCKTAKE', POS_SALE: 'POS_INVOICE', PICKUP: 'SHIPMENT',
-  SALES_RETURN: 'SALES_RETURN', PURCHASE_RETURN: 'PURCHASE_RETURN', DELIVERY_RETURN: 'SHIPMENT', OPENING: 'OPENING',
+  SALES_RETURN: 'SALES_RETURN', PURCHASE_RETURN: 'PURCHASE_RETURN', DELIVERY_RETURN: 'SHIPMENT', OPENING: 'OPENING', QUICK_RETURN:'QUICK_RETURN',
 } satisfies Record<StockMovementKind, string>;
 const maxInteger = 2_147_483_647;
 const minInteger = -2_147_483_648;

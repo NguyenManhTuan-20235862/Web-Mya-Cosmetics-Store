@@ -21,8 +21,8 @@ export const salesReturnExportInput=z.discriminatedUnion('scope',[
   z.strictObject({format:exportFormat,scope:z.literal('selected'),ids:selectedIds,filters:returnFilters.refine(validDates)}),
   z.strictObject({format:exportFormat,scope:z.literal('filtered'),filters:returnFilters.refine(validDates)}),
 ]);
-type Head={sellerId:string|null;sellerName:string|null;id:string;code:string;invoiceId:string;invoiceCode:string;completedAt:Date;customerCode:string|null;
-  customerName:string|null;customerId:string|null;returnValueVnd:string;paidRefundVnd:string|null;sourceKind:'POS'|'DELIVERY';returnKind:'CUSTOMER_RETURN'|'CARRIER_RETURN'|null;
+type Head={sellerId:string|null;sellerName:string|null;id:string;code:string;invoiceId:string|null;invoiceCode:string;completedAt:Date;customerCode:string|null;
+  customerName:string|null;customerId:string|null;returnValueVnd:string;paidRefundVnd:string|null;sourceKind:'POS'|'DELIVERY';returnKind:'CUSTOMER_RETURN'|'CARRIER_RETURN'|'QUICK_RETURN'|null;exchangeId:string|null;exchangeInvoiceId:string|null;exchangeInvoiceCode:string|null;exchangeCreditVnd:string|null;
   status:typeof statuses[number];createdBy:string;createdByName:string;note:string|null;metadataVersion:number;starred:boolean;
   shipmentId:string|null;pendingRefund:boolean};
 type Payment={id:string;code:string;postedAt:Date;method:'CASH'|'BANK';amountVnd:string};
@@ -32,8 +32,8 @@ type Totals={total:number;returnValueVnd:string;paidRefundVnd:string|null};
 const posPayments=sql`from cashbook_cash_entries e join cashbook_cash_accounts a on a.id=e.account_id
   where e.return_id=r.id and e.amount_vnd<0 and not exists(select 1 from cashbook_cash_entries v where v.reverses_id=e.id)`;
 const deliveryPayments=sql`from cashbook_cash_entries e join cashbook_cash_accounts a on a.id=e.account_id
-  join delivery_sales_return_disbursements d on d.voucher_id=e.id and d.return_id=e.delivery_sales_return_id
-  where e.delivery_sales_return_id=r.id and e.amount_vnd<0 and e.entry_kind='DELIVERY_SALES_REFUND'
+  left join delivery_sales_return_disbursements d on d.voucher_id=e.id and d.return_id=e.delivery_sales_return_id left join sales_exchange_refunds_verified xr on xr.voucher_id=e.id and xr.delivery_return_id=e.delivery_sales_return_id
+  where e.delivery_sales_return_id=r.id and e.amount_vnd<0 and e.entry_kind='DELIVERY_SALES_REFUND' and (d.voucher_id is not null or xr.voucher_id is not null)
     and not exists(select 1 from cashbook_cash_entries v where v.reverses_id=e.id)`;
 
 // Apply the matching line set inside its own return source. A row-valued semijoin
@@ -63,13 +63,21 @@ const source=(query?:string,actor?:ScopedActor)=>sql`from (
     r.reason,true,s.id,r.refund_due_vnd from delivery_sales_returns r join shipments s on s.id=r.shipment_id
     join delivery_invoices i on i.id=s.invoice_id join users u on u.id=r.actor_id
     where ${productCandidates(query,'DELIVERY')} and ${actor?sql`${hasPermission(actor,'shipment.view')} and ${shipmentScope(shipmentOwner(actor))}`:sql`true`}
-) d left join sales_document_metadata m on m.directory='RETURN' and m.document_id=d.id`;
+  union all
+  select 'POS','QUICK_RETURN','COMPLETED',q.id,q.code,null::uuid,''::text,q.posted_at,null::uuid,null::text,null::text,null::uuid,null::text,
+    q.actor_id,u.display_name,q.return_value_vnd,coalesce((select -sum(v.amount_vnd) from cashbook_cash_entries v where v.quick_return_id=q.id),0),
+    q.reason,false,null::uuid,0::numeric
+    from quick_sales_returns q join users u on u.id=q.actor_id
+    where ${!actor||actor.role==='ADMIN'} and ${query?sql`exists(select 1 from quick_sales_return_lines l where l.return_id=q.id and (${indexedLineMatches(sql`l.sku`,query)} or ${indexedLineMatches(sql`l.name`,query)}))`:sql`true`}
+) d left join sales_document_metadata m on m.directory='RETURN' and m.document_id=d.id
+left join sales_exchanges ex on ex.pos_return_id=d.id or ex.delivery_return_id=d.id
+left join sales_pos_invoices exchange_invoice on exchange_invoice.id=ex.new_invoice_id and ${actor&&invoiceOwner(actor)?sql`exchange_invoice.created_by=${actor.id}`:sql`true`}`;
 const head=(actorId:string)=>sql`d.seller_id as "sellerId",d.seller_name as "sellerName",d.id,d.code,d.invoice_id as "invoiceId",
   d.invoice_code as "invoiceCode",d.recorded_at as "completedAt",d.customer_id as "customerId",d.customer_code as "customerCode",d.customer_name as "customerName",
   d.return_value_vnd::text as "returnValueVnd",d.paid_refund_vnd::text as "paidRefundVnd",d.source_kind as "sourceKind",d.return_kind as "returnKind",
   (d.refund_due_vnd>coalesce(d.paid_refund_vnd,0)) as "pendingRefund",d.status,d.created_by as "createdBy",d.created_by_name as "createdByName",d.shipment_id as "shipmentId",
-  m.note,coalesce(m.version,0) as "metadataVersion",${stars(actorId,'RETURN',sql`d.id`)} starred`;
-const dto=(r:Head)=>({...r,completedAt:r.completedAt.toISOString()});
+  m.note,coalesce(m.version,0) as "metadataVersion",ex.id "exchangeId",exchange_invoice.id "exchangeInvoiceId",exchange_invoice.code "exchangeInvoiceCode",ex.credit_vnd::text "exchangeCreditVnd",${stars(actorId,'RETURN',sql`d.id`)} starred`;
+const dto=(r:Head)=>{const {exchangeId,exchangeInvoiceId,exchangeInvoiceCode,exchangeCreditVnd,...base}=r;return {...base,completedAt:r.completedAt.toISOString(),...(exchangeId?{exchangeId,exchangeInvoiceId,exchangeInvoiceCode,exchangeCreditVnd}: {})};};
 
 function filtersWhere(q:z.infer<typeof returnFilters>,actorId:string,ids?:readonly string[]) {
   const clauses:RawBuilder<unknown>[]=[sql`true`];
@@ -134,7 +142,7 @@ export function readSalesReturn(db:Kysely<Schema>,id:string,actorId:string,kind?
       where d.id=${id} and (${kind??null}::text is null or d.source_kind=${kind??null})`.execute(trx);
     const row=rows[0];
     if(!row||rows.length!==1)throw new Problem(404,'SALES_RETURN_NOT_FOUND','Không tìm thấy phiếu trả hàng bán.');
-    const {rows:lines}=row.sourceKind==='POS'?await sql<Line>`select rl.id,l.id as "invoiceLineId",l.sku,l.name,l.unit_name as "unitName",
+    const {rows:lines}=row.returnKind==='QUICK_RETURN'?await sql<Line>`select l.id,l.id "invoiceLineId",l.sku,l.name,l.unit_name "unitName",l.factor,l.quantity,l.quantity_base "quantityBase",l.unit_refund_vnd::text "unitPriceVnd",l.net_vnd::text "netVnd" from quick_sales_return_lines l where l.return_id=${id} order by l.sku,l.id`.execute(trx):row.sourceKind==='POS'?await sql<Line>`select rl.id,l.id as "invoiceLineId",l.sku,l.name,l.unit_name as "unitName",
       l.unit_factor as factor,rl.quantity,rl.quantity_base as "quantityBase",l.unit_price_vnd::text as "unitPriceVnd",coalesce(rl.net_vnd,rl.quantity::numeric*l.unit_price_vnd)::text as "netVnd"
       from sales_pos_return_lines rl join sales_pos_invoice_lines l on l.id=rl.invoice_line_id
       where rl.return_id=${id} and l.invoice_id=${row.invoiceId} order by l.sku,l.unit_name,l.id`.execute(trx)
@@ -142,7 +150,7 @@ export function readSalesReturn(db:Kysely<Schema>,id:string,actorId:string,kind?
       l.factor,rl.quantity,rl.quantity_base as "quantityBase",l.unit_price_vnd::text as "unitPriceVnd",rl.net_vnd::text as "netVnd"
       from delivery_sales_return_lines rl join delivery_invoice_lines l on l.id=rl.invoice_line_id
       where rl.return_id=${id} and l.invoice_id=${row.invoiceId} order by l.sku,l.unit_name,l.id`.execute(trx);
-    const {rows:history}=await sql<Payment>`select e.id,e.code,e.posted_at as "postedAt",a.kind as method,(-e.amount_vnd)::text as "amountVnd"
+    const {rows:history}=row.returnKind==='QUICK_RETURN'?await sql<Payment>`select e.id,e.code,e.posted_at "postedAt",a.kind method,(-e.amount_vnd)::text "amountVnd" from cashbook_cash_entries e join cashbook_cash_accounts a on a.id=e.account_id where e.quick_return_id=${id}`.execute(trx):await sql<Payment>`select e.id,e.code,e.posted_at as "postedAt",a.kind as method,(-e.amount_vnd)::text as "amountVnd"
       from ${row.sourceKind==='POS'?sql`sales_pos_returns`:sql`delivery_sales_returns`} r
       cross join lateral (select e.id,e.code,e.posted_at,e.account_id,e.amount_vnd ${row.sourceKind==='POS'?posPayments:deliveryPayments}) e
       join cashbook_cash_accounts a on a.id=e.account_id where r.id=${id} order by e.posted_at,e.id`.execute(trx);

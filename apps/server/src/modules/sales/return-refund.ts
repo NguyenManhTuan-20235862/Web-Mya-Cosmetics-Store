@@ -17,27 +17,28 @@ type Result={voucherId:string;code:string;amountVnd:string};
 
 const refused=()=>new Problem(409,'SALES_REFUND_SOURCE_UNVERIFIED','Phiếu trả hoặc nguồn tiền chưa đủ điều kiện hoàn.');
 async function refundContext(trx:DB,returnId:string,write=false) {
-  const {rows:[target]}=await sql<{invoiceId:string;due:string;offset:string;value:string}>`
-    select r.invoice_id as "invoiceId",p.refund_due_vnd::text as due,p.debt_offset_vnd::text as "offset",r.refund_vnd::text as value
+  const {rows:[target]}=await sql<{invoiceId:string;due:string;offset:string;value:string;credit:string}>`
+    select r.invoice_id as "invoiceId",p.refund_due_vnd::text as due,p.debt_offset_vnd::text as "offset",r.refund_vnd::text as value,p.exchange_credit_vnd::text as credit
     from sales_pos_return_postings p join sales_pos_returns r on r.id=p.return_id where p.return_id=${returnId}`.execute(trx);
-  if(!target||BigInt(target.due)+BigInt(target.offset)!==BigInt(target.value)) throw refused();
+  if(!target||BigInt(target.due)+BigInt(target.offset)+BigInt(target.credit)!==BigInt(target.value)) throw refused();
   if(write) await sql`select c.id from customers c join sales_pos_invoices i on i.customer_id=c.id where i.id=${target.invoiceId} for update of c`.execute(trx);
   const {invoice}=await posReturnSource(trx,target.invoiceId,write);
   const receipts=await verifiedReceipts(trx,invoice);
   const {rows:[totals]}=await sql<{paid:string;unverified:boolean}>`
     select coalesce(-sum(v.amount_vnd),0)::text as paid,
-      coalesce(bool_or(d.voucher_id is null or d.return_id<>v.return_id or v.amount_vnd>=0 or src.receipt_id is null or p.amount_vnd<=0 or exists(select 1 from cashbook_cash_entries dual where dual.reverses_id=v.id)),false) as unverified
+      coalesce(bool_or((x.voucher_id is null and (d.voucher_id is null or d.return_id<>v.return_id or src.receipt_id is null or p.amount_vnd<=0)) or v.amount_vnd>=0 or exists(select 1 from cashbook_cash_entries dual where dual.reverses_id=v.id)),false) as unverified
     from cashbook_cash_entries v join sales_pos_returns r on r.id=v.return_id
     left join sales_pos_return_disbursements d on d.voucher_id=v.id left join cashbook_cash_entries p on p.id=d.receipt_id
     left join sales_pos_refund_sources src on src.receipt_id=d.receipt_id and src.invoice_id=r.invoice_id
+    left join sales_exchange_refunds_verified x on x.voucher_id=v.id and x.pos_return_id=r.id
     where v.return_id=${returnId}`.execute(trx);
   const due=BigInt(target.due)-BigInt(totals!.paid);
   if(totals!.unverified||due<0n) throw refused();
   const {rows:used}=await sql<{id:string;amount:string}>`
-    select d.receipt_id as id,(-sum(v.amount_vnd))::text as amount
+    select id,sum(amount)::text as amount from (select d.receipt_id as id,-sum(v.amount_vnd) as amount
     from sales_pos_return_disbursements d join cashbook_cash_entries v on v.id=d.voucher_id
     join sales_pos_returns r on r.id=d.return_id
-    where r.invoice_id=${target.invoiceId} and d.receipt_id=any(${receipts.map(r=>r.id)}::uuid[]) group by d.receipt_id`.execute(trx);
+    where r.invoice_id=${target.invoiceId} and d.receipt_id=any(${receipts.map(r=>r.id)}::uuid[]) group by d.receipt_id union all select receipt_id,sum(amount_vnd) from sales_exchange_sources_used where kind='POS' and source_id=${target.invoiceId} group by receipt_id) used group by id`.execute(trx);
   const usedBy=new Map(used.map(row=>[row.id,BigInt(row.amount)]));
   const sources=receipts.map(r=>{
     const remaining=BigInt(r.amountVnd)-(usedBy.get(r.id)??0n);
@@ -72,6 +73,8 @@ export function confirmSalesRefund(db:Kysely<Schema>,actor:string,returnId:strin
       return {voucherId:old.voucherId,code:old.code,amountVnd:old.amountVnd};
     }
     const {sources}=await refundContext(trx,returnId,true);
+    const {rows:[exchange]}=await sql`select id from sales_exchanges where pos_return_id=${returnId}`.execute(trx);
+    if(exchange)throw new Problem(409,'EXCHANGE_REFUND_REQUIRED','Hoàn tiền đổi hàng qua luồng đổi hàng.');
     const receipt=sources.find(r=>r.receiptId===input.receiptId);
     const amount=BigInt(input.amountVnd);
     if(!receipt||amount>receipt.limit) throw new Problem(409,'SALES_REFUND_EXCEEDS_SOURCE','Số hoàn vượt nghĩa vụ còn lại hoặc số thực thu của phiếu thu gốc.');

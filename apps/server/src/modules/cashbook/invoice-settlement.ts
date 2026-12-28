@@ -2,7 +2,7 @@ import { sql } from 'kysely';
 
 // Both the ledger and reconciliation use the same proof of payment. Older invoices
 // have no tender row and accept only cash receipts from their original account.
-const settlementBalanced=sql`(coalesce(e.amount,0) + coalesce(a.amount,0) + coalesce(d.amount_vnd,0) = i.total_vnd
+const settlementBalanced=sql`(coalesce(e.amount,0) + coalesce(a.amount,0) + coalesce(d.amount_vnd,0) + coalesce(x.credit_vnd,0) = i.total_vnd
       and coalesce(e.cash,0) = coalesce(t.cash_vnd,e.amount,0)
       and coalesce(e.bank,0) = coalesce(t.bank_vnd,0)
       and (d.invoice_id is null or d.customer_id is not distinct from i.customer_id)
@@ -14,6 +14,7 @@ export const invoiceSettlement = sql`
   from sales_pos_invoices i
   left join sales_pos_tenders t on t.invoice_id=i.id
   left join sales_pos_receivables d on d.invoice_id=i.id
+  left join sales_exchanges x on x.new_invoice_id=i.id
   left join lateral (
     select sum(amount_vnd) as amount, bool_and(account_id is not distinct from i.cash_account_id) as same_account
     from cashbook_deposit_allocations where invoice_id=i.id
@@ -35,6 +36,7 @@ export const invoiceSettlementBulk=sql`
     from sales_pos_invoices i
     left join sales_pos_tenders t on t.invoice_id=i.id
     left join sales_pos_receivables d on d.invoice_id=i.id
+  left join sales_exchanges x on x.new_invoice_id=i.id
     left join (
       select a.invoice_id,sum(a.amount_vnd) as amount,
         bool_and(a.account_id is not distinct from p.cash_account_id) as same_account

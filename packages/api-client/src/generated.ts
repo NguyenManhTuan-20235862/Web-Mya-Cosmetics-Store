@@ -2258,6 +2258,125 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/sales-returns/exchange-options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Admin hoặc Staff có quyền sales_return.view/create và phạm vi hóa đơn nguồn; thiếu quyền 403, ngoài phạm vi 404. */
+        get: operations["exchangeOptions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sales-returns/exchange-items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Admin hoặc Staff có quyền sales_return.view/create và phạm vi hóa đơn nguồn; thiếu quyền 403, ngoài phạm vi 404. */
+        get: operations["exchangeItems"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sales-returns/exchange-source": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Admin hoặc Staff có quyền sales_return.view/create và phạm vi hóa đơn nguồn; thiếu quyền 403, ngoài phạm vi 404. Giao hàng phải đối soát COD. */
+        get: operations["exchangeSource"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sales-returns/exchange-preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Admin hoặc Staff có quyền sales_return.view/create và phạm vi hóa đơn nguồn; thiếu quyền 403, ngoài phạm vi 404. Origin hợp lệ; chỉ tính dự kiến không ghi tiền/kho. */
+        post: operations["previewExchange"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sales-returns/exchange": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Admin hoặc Staff có quyền sales_return.view/create và phạm vi hóa đơn nguồn; thiếu quyền 403, ngoài phạm vi 404. Origin hợp lệ; hai chứng từ một transaction, cấn nợ gốc, bù không sinh thu; refundAccountId chỉ Admin. */
+        post: operations["exchangeSalesReturn"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sales-returns/exchanges/{id}/refund": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Admin, Origin hợp lệ; hoàn toàn bộ nghĩa vụ đổi hàng còn lại qua một phiếu chi, có nguồn thực thu. */
+        post: operations["confirmExchangeRefund"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sales-returns/quick": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Admin, Origin hợp lệ; không có hóa đơn nguồn, tự nhập giá hoàn, không cấn nợ; hàng hỏng không nhập tồn bán. */
+        post: operations["receiveQuickReturn"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/sales-returns": {
         parameters: {
             query?: never;
@@ -14470,8 +14589,11 @@ export interface components {
             /** Format: uuid */
             id: string;
             code: string;
-            /** Format: uuid */
-            invoiceId: string;
+            /**
+             * Format: uuid
+             * @description Null với Trả nhanh không hóa đơn
+             */
+            invoiceId: string | null;
             invoiceCode: string;
             /** Format: date-time */
             completedAt: string;
@@ -14497,7 +14619,13 @@ export interface components {
             /** Format: uuid */
             shipmentId: string | null;
             /** @enum {string|null} */
-            returnKind: "CUSTOMER_RETURN" | "CARRIER_RETURN" | null;
+            returnKind: "CUSTOMER_RETURN" | "CARRIER_RETURN" | "QUICK_RETURN" | null;
+            /** Format: uuid */
+            exchangeId?: string;
+            /** Format: uuid */
+            exchangeInvoiceId?: string | null;
+            exchangeInvoiceCode?: string | null;
+            exchangeCreditVnd?: string | null;
             /** @description Còn khoản phải hoàn; không phải phiếu chi. */
             pendingRefund?: boolean;
         };
@@ -16031,7 +16159,7 @@ export interface components {
             /** Format: date-time */
             occurredAt: string;
             /** @enum {string} */
-            kind: "RECEIPT" | "STOCKTAKE" | "POS_SALE" | "PICKUP" | "SALES_RETURN" | "PURCHASE_RETURN" | "DELIVERY_RETURN" | "OPENING";
+            kind: "RECEIPT" | "STOCKTAKE" | "POS_SALE" | "PICKUP" | "SALES_RETURN" | "PURCHASE_RETURN" | "DELIVERY_RETURN" | "OPENING" | "QUICK_RETURN";
             /** @description Giá vốn đơn vị chính xác, chỉ Admin; null là chưa biết. */
             unitCost?: string | null;
             /** @description Giá vốn bình quân sau biến động, chỉ Admin; null là chưa biết. */
@@ -18064,6 +18192,12 @@ export interface operations {
                             code: string;
                             returnValueVnd: string;
                             debtOffsetVnd: string;
+                            /**
+                             * Format: uuid
+                             * @description Có khi phiếu thuộc đổi hàng.
+                             */
+                            exchangeId?: string;
+                            pendingRefund?: boolean;
                             refundDueVnd: string;
                             kind: string;
                         }[];
@@ -18141,8 +18275,12 @@ export interface operations {
                     /** Format: uuid */
                     requestId: string;
                     reason: string;
-                    /** @enum {boolean} */
-                    confirmedSellable: true;
+                    confirmedSellable: boolean;
+                    /**
+                     * @description Bắt buộc khi confirmedSellable=false; hàng hỏng không tăng tồn bán.
+                     * @enum {boolean}
+                     */
+                    confirmedReceived?: true;
                     expectedValueVnd: string;
                     lines: {
                         /** Format: uuid */
@@ -19658,6 +19796,666 @@ export interface operations {
             };
         };
     };
+    exchangeOptions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Hồ sơ cửa hàng có địa chỉ chi tiết khác rỗng. Dùng để cảnh báo không chặn Bán giao hàng; không trả nội dung địa chỉ. */
+                        pickupAddressConfigured: boolean;
+                        warehouses: {
+                            /** Format: uuid */
+                            id: string;
+                            name: string;
+                        }[];
+                        priceLists: {
+                            /** Format: uuid */
+                            id: string;
+                            name: string;
+                        }[];
+                        banks: {
+                            /** Format: uuid */
+                            id: string;
+                            name: string;
+                        }[];
+                        /** @description Quỹ hoạt động, chỉ Admin có lựa chọn; Staff mảng rỗng. */
+                        funds: {
+                            /** Format: uuid */
+                            id: string;
+                            name: string;
+                            /** @enum {string} */
+                            kind: "CASH" | "BANK";
+                        }[];
+                    };
+                };
+            };
+            /** @description Không thể xử lý */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Không thể xử lý */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Không thể xử lý */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Không thể xử lý */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Không thể xử lý */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    exchangeItems: {
+        parameters: {
+            query: {
+                warehouseId: string;
+                priceListId?: string;
+                /** @description Yêu cầu giá riêng khi xem trước chuyển bảng giá; thiếu giá trả null thay vì giá chung. */
+                requireListPrice?: "1";
+                q?: string;
+                categoryId?: string[];
+                /** @description Chỉ lấy các SKU này, dùng khi chép hóa đơn cũ sang giỏ mới. */
+                productId?: string[];
+                attributeValue?: string[];
+                page?: number;
+                pageSize?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: {
+                            /** Format: uuid */
+                            productId: string;
+                            /** Format: uuid */
+                            unitId: string;
+                            sku: string;
+                            name: string;
+                            unitName: string;
+                            factor: number;
+                            onHand: number;
+                            unitPriceVnd: string | null;
+                            /** Format: uuid */
+                            primaryImageId: string | null;
+                            /** @description Open booking quantity in base unit, null without permission. */
+                            bookedQuantity: string | null;
+                        }[];
+                        total: number;
+                        page: number;
+                        pageSize: number;
+                    };
+                };
+            };
+            /** @description Không thể xử lý */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Không thể xử lý */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Không thể xử lý */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Không thể xử lý */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Không thể xử lý */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    exchangeSource: {
+        parameters: {
+            query: {
+                sourceKind: "POS" | "DELIVERY";
+                invoiceId: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        warehouseId: string;
+                        invoiceCode: string;
+                        lines: {
+                            /** Format: uuid */
+                            invoiceLineId: string;
+                            sku: string;
+                            name: string;
+                            unitName: string;
+                            quantitySold: number;
+                            quantityRemaining: number;
+                            netVnd: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Không thể xử lý */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Không thể xử lý */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Không thể xử lý */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Không thể xử lý */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Không thể xử lý */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    previewExchange: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    sourceKind: "POS" | "DELIVERY";
+                    /** Format: uuid */
+                    invoiceId: string;
+                    lines: {
+                        /** Format: uuid */
+                        invoiceLineId: string;
+                        quantity: number;
+                        sellable: boolean;
+                    }[];
+                    expectedValueVnd: string;
+                    expectedNewTotalVnd: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        returnValueVnd: string;
+                        debtOffsetVnd: string;
+                        creditVnd: string;
+                        additionalVnd: string;
+                        refundDueVnd: string;
+                    };
+                };
+            };
+            /** @description Không thể xử lý */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Không thể xử lý */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Không thể xử lý */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Không thể xử lý */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Không thể xử lý */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    exchangeSalesReturn: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    sourceKind: "POS" | "DELIVERY";
+                    /** Format: uuid */
+                    invoiceId: string;
+                    lines: {
+                        /** Format: uuid */
+                        invoiceLineId: string;
+                        quantity: number;
+                        sellable: boolean;
+                    }[];
+                    expectedValueVnd: string;
+                    expectedNewTotalVnd: string;
+                    /** Format: uuid */
+                    requestId: string;
+                    expectedDebtOffsetVnd: string;
+                    expectedCreditVnd: string;
+                    cashTenderVnd: string;
+                    bankVnd: string;
+                    /** Format: uuid */
+                    bankAccountId?: string;
+                    /** Format: uuid */
+                    refundAccountId?: string;
+                    /** @enum {boolean} */
+                    confirmed: true;
+                    reason: string;
+                    newLines: {
+                        /** Format: uuid */
+                        productId: string;
+                        /** Format: uuid */
+                        unitId: string;
+                        quantity: number;
+                        expectedFactor: number;
+                        expectedUnitPriceVnd: string;
+                    }[];
+                };
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        exchangeId: string;
+                        /** Format: uuid */
+                        returnId: string;
+                        returnCode: string;
+                        /** Format: uuid */
+                        invoiceId: string;
+                        invoiceCode: string;
+                        returnValueVnd: string;
+                        debtOffsetVnd: string;
+                        creditVnd: string;
+                        additionalVnd: string;
+                        refundDueVnd: string;
+                        /** Format: uuid */
+                        refundVoucherId: string | null;
+                        refundVoucherCode: string | null;
+                    };
+                };
+            };
+            /** @description Không thể xử lý */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Không thể xử lý */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Không thể xử lý */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Không thể xử lý */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Không thể xử lý */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    confirmExchangeRefund: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    requestId: string;
+                    /** Format: uuid */
+                    accountId: string;
+                    reason: string;
+                    /** @enum {boolean} */
+                    confirmedDisbursed: true;
+                };
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        voucherId: string;
+                        code: string;
+                        amountVnd: string;
+                    };
+                };
+            };
+            /** @description Không thể xử lý */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Không thể xử lý */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Không thể xử lý */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Không thể xử lý */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Không thể xử lý */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    receiveQuickReturn: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    requestId: string;
+                    /** Format: uuid */
+                    warehouseId: string;
+                    /** Format: uuid */
+                    accountId: string;
+                    reason: string;
+                    /** @enum {boolean} */
+                    confirmed: true;
+                    expectedValueVnd: string;
+                    lines: {
+                        /** Format: uuid */
+                        productId: string;
+                        /** Format: uuid */
+                        unitId: string;
+                        quantity: number;
+                        expectedFactor: number;
+                        unitRefundVnd: string;
+                        sellable: boolean;
+                    }[];
+                };
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        code: string;
+                        returnValueVnd: string;
+                        /** Format: uuid */
+                        voucherId: string | null;
+                    };
+                };
+            };
+            /** @description Không thể xử lý */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Không thể xử lý */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Không thể xử lý */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Không thể xử lý */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Không thể xử lý */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     listSalesReturns: {
         parameters: {
             query?: {
@@ -19777,8 +20575,12 @@ export interface operations {
                     requestId: string;
                     reason: string;
                     expectedValueVnd: string;
-                    /** @enum {boolean} */
-                    confirmedSellable: true;
+                    confirmedSellable: boolean;
+                    /**
+                     * @description Bắt buộc khi confirmedSellable=false; hàng hỏng không tăng tồn bán.
+                     * @enum {boolean}
+                     */
+                    confirmedReceived?: true;
                     lines: {
                         /** Format: uuid */
                         invoiceLineId: string;
@@ -20493,6 +21295,8 @@ export interface operations {
                             priceListName: string | null;
                             grossVnd: string | null;
                             discountVnd: string | null;
+                            /** @description Bù đổi hàng không phải tiền thu; chỉ Admin, có khi hóa đơn đổi. */
+                            exchangeCreditVnd?: string;
                             /** @description Tiền thu theo chứng từ, gồm cọc/thu nợ đã phân bổ, không phải doanh thu và không trừ hoàn trả; Admin only. */
                             paidVnd: string | null;
                             /** @description Còn phải thu theo hóa đơn, cùng nguồn với chi tiết; hóa đơn quầy đã thu đủ là 0. Null khi đã hủy, chưa đối chiếu được chứng từ, hoặc người xem không phải Admin. */
@@ -20860,6 +21664,8 @@ export interface operations {
                         priceListId: string | null;
                         grossVnd: string | null;
                         discountVnd: string | null;
+                        /** @description Bù đổi hàng không phải tiền thu; chỉ Admin, có khi hóa đơn đổi. */
+                        exchangeCreditVnd?: string;
                         /** @description Tiền thu theo chứng từ, gồm cọc/thu nợ đã phân bổ, không phải doanh thu và không trừ hoàn trả; Admin only. */
                         paidVnd: string | null;
                         returnCodes: string[] | null;
