@@ -113,9 +113,10 @@ test('Trả hàng bán: phiếu của đơn giao hàng dẫn sang vận đơn đ
   await page.getByRole('button', { name: 'TH000020', exact: true }).click();
   const detail = page.getByRole('region', { name: 'Chi tiết phiếu trả' });
   await expect(detail.getByRole('link', { name: 'Mở PDF A4' })).toBeVisible();
-  await detail.getByRole('button', { name: 'Lịch sử thanh toán' }).click();
+  await detail.getByRole('button', { name: 'Hoàn tiền', exact: true }).click();
   await expect(detail.getByRole('link', { name: 'vận đơn của phiếu này' })).toHaveAttribute('href', '/orders/shipments?id=' + id(21));
-  await expect(detail.getByRole('button', { name: /hoàn/i })).toHaveCount(0);
+  // Chỉ có tab Hoàn tiền, không có nút ghi hoàn tiền ở đây.
+  await expect(detail.getByRole('button', { name: /hoàn/i })).toHaveCount(1);
 });
 
 test('Khách hàng: lọc khoảng nợ và người tạo, nợ chưa đối chiếu không hiện 0', async ({ page }) => {

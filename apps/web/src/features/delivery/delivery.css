@@ -10,9 +10,6 @@
 
 /* Chi tiết vận đơn. */
 .delivery-address { grid-column: span 2; }
-.delivery-edits { display: flex; flex-wrap: wrap; align-items: start; gap: 0 var(--mya-space-6); }
-.delivery-edits .seller-edit { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--mya-space-4); }
-.delivery-edits > :has(> details[open]), .delivery-edits details[open] { flex: 1 1 100%; }
 .delivery-prints .print-title { min-inline-size: 5rem; font-weight: 600; }
 .delivery-steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(20rem, 100%), 1fr)); align-items: start; gap: var(--mya-space-3); }
 .work-detail .delivery-step { padding: var(--mya-space-3); border: 1px solid var(--mya-color-border); border-radius: var(--mya-radius-control); }

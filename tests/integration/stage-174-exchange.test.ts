@@ -179,14 +179,15 @@ it('174.4 Staff only scoped return, cannot quick return or refund; Admin settles
   expect(response.statusCode,response.body).toBe(200);
   const result=response.json();
   expect(result.refundVoucherId).toBeNull();
-  expect((await get('/sales-returns/'+result.returnId)).pendingRefund).toBe(true);
+  expect(await get('/sales-returns/'+result.returnId)).toMatchObject({pendingRefund:true,refundRemainingVnd:'100000'});
+  expect((await staff('GET','/sales-returns/'+result.returnId)).json()).not.toHaveProperty('refundRemainingVnd');
   expect((await staff('POST','/sales-returns/exchanges/'+result.exchangeId+'/refund',{})).statusCode).toBe(403);
   const refund={requestId:randomUUID(),accountId:cash,reason:'Admin paid sample',confirmedDisbursed:true};
   const refundPath='/sales-returns/exchanges/'+result.exchangeId+'/refund';
   const paid=await post(refundPath,refund);
   expect(await post(refundPath,refund)).toEqual(paid);
   expect((await call('POST',refundPath,{...refund,requestId:randomUUID()})).statusCode).toBe(409);
-  expect((await get('/sales-returns/'+result.returnId)).pendingRefund).toBe(false);
+  expect(await get('/sales-returns/'+result.returnId)).toMatchObject({pendingRefund:false,refundRemainingVnd:'0'});
   const second={...body,requestId:randomUUID(),expectedValueVnd:'200000',expectedCreditVnd:'200000',expectedNewTotalVnd:'300000',
     lines:[{...body.lines[0],quantity:2}],newLines:[{...body.newLines[0],quantity:3}]};
   expect((await staff('POST','/sales-returns/exchange',{...second,cashTenderVnd:'99999'})).statusCode).toBe(422);

@@ -107,7 +107,7 @@ test('172.3 AC-RSALES-029 DEC-CXL-001: both completed returns on one invoice hav
     await expect(detail.getByText(row.invoiceCode,{exact:true}).first()).toBeVisible();
     await expect(detail.getByRole('button',{name:/hủy phiếu|hủy chứng từ|xóa phiếu/i})).toHaveCount(0);
     await expect(detail.getByRole('link',{name:/hủy phiếu|hủy chứng từ|xóa phiếu/i})).toHaveCount(0);
-    await detail.getByRole('button',{name:'Lịch sử thanh toán'}).click();
+    await detail.getByRole('button',{name:'Hoàn tiền',exact:true}).click();
     await expect(detail.getByRole('region',{name:'Xác nhận khoản đã hoàn'})).toContainText('Còn phải hoàn');
     await expect(detail.getByRole('region',{name:'Phiếu chi hoàn tiền'})).toContainText(row.payments[0]!.code);
     await expect(detail.getByRole('button',{name:'Ghi phiếu chi'})).toHaveCount(0);

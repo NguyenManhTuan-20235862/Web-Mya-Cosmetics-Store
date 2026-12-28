@@ -102,9 +102,9 @@ test('Trả hàng: ghi chú nháp giữ khi ẩn/hiện bộ lọc; chi tiết c
   const detail = page.getByRole('region', { name: 'Chi tiết phiếu trả' });
   await expect(detail.locator('.work-tabs button')).toHaveCount(2);
   await expect(detail.getByRole('button', { name: 'Thông tin' })).toHaveAttribute('aria-pressed', 'true');
-  await detail.getByRole('button', { name: 'Lịch sử thanh toán' }).click();
+  await detail.getByRole('button', { name: 'Hoàn tiền', exact: true }).click();
   await expect(detail.getByRole('link', { name: 'vận đơn của phiếu này' })).toHaveAttribute('href', '/orders/shipments?id=' + row.shipmentId);
-  await expect(detail.getByRole('button', { name: 'Lịch sử thanh toán' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(detail.getByRole('button', { name: 'Hoàn tiền', exact: true })).toHaveAttribute('aria-pressed', 'true');
   await expect(detail.getByRole('link', { name: /hóa đơn/iu })).toHaveCount(0);
 });
 

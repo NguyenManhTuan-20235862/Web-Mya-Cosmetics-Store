@@ -14654,6 +14654,8 @@ export interface components {
         };
         SalesReturnDetail: components["schemas"]["SalesReturnHead"] & {
             hasPosting: boolean;
+            /** @description Số tiền còn phải hoàn cho khách; chỉ trả cho Admin. */
+            refundRemainingVnd?: string;
             reason: string;
             lines: {
                 /** Format: uuid */

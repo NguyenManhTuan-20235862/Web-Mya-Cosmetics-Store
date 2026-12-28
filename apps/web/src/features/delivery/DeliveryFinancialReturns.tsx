@@ -40,7 +40,7 @@ export function DeliveryFinancialReturns({id,copied,admin=true,canPrint=true}:{i
        <label className="work-choice"><input type="checkbox" checked={damaged} onChange={e=>{setDamaged(e.target.checked);confirm(false);}}/> Hàng hỏng, không nhập tồn bán được</label>
        <label className="work-choice"><input type="checkbox" checked={confirmed} onChange={e=>confirm(e.target.checked)}/> {damaged?'Đã nhận hàng hỏng, ghi nhận tài chính không nhập kho':'Đã nhận và xác nhận hàng còn bán được'}</label></fieldset>
       <button type="submit" className="button" disabled={!valid||!selected.length||!reason.trim()||!confirmed||post.isPending}>Ghi nhận hàng trả</button>
-    </form>}{options.data.returns.map(r=><details key={r.id} className="work-fold"><summary>{r.code} · {formatVnd(r.returnValueVnd)}</summary><p>Cấn nợ {formatVnd(r.debtOffsetVnd)} · Cần hoàn {formatVnd(r.refundDueVnd)}</p>{canPrint&&<PrintSnapshotLinks kind="DELIVERY_SALES_RETURN" id={r.id} formats={['A4','K80']} />}{admin?(r.exchangeId?r.pendingRefund&&<ExchangeRefundEditor id={r.exchangeId}/>:<DeliveryRefund id={r.id}/>):null}</details>)}</>}
+    </form>}{options.data.returns.map(r=><details key={r.id} className="work-fold"><summary>{r.code} · {formatVnd(r.returnValueVnd)}</summary><p>Cấn nợ {formatVnd(r.debtOffsetVnd)} · Cần hoàn {formatVnd(r.refundDueVnd)}</p>{canPrint&&<PrintSnapshotLinks kind="DELIVERY_SALES_RETURN" id={r.id} formats={['A4','K80']} />}{admin?(r.exchangeId?r.pendingRefund&&<ExchangeRefundEditor id={r.exchangeId} amountVnd={r.refundDueVnd}/>:<DeliveryRefund id={r.id}/>):null}</details>)}</>}
   {post.error&&<p role="alert">{post.error.message}</p>}{post.data&&<p role="status">Đã ghi phiếu {post.data.code}.</p>}
  </section>;
 }

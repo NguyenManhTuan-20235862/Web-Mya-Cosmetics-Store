@@ -14056,6 +14056,10 @@
               "hasPosting": {
                 "type": "boolean"
               },
+              "refundRemainingVnd": {
+                "type": "string",
+                "description": "Số tiền còn phải hoàn cho khách; chỉ trả cho Admin."
+              },
               "reason": {
                 "type": "string"
               },
