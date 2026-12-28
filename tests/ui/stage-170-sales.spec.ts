@@ -27,6 +27,8 @@ for(const width of [390,768,1440]){
     const deposit=table.getByRole('row').filter({hasText:'PT170'});
     const returned=table.getByRole('row').filter({hasText:'PC170'});
     await expect(deposit).toContainText('Admin mẫu');
+    // Thấy trọn cột Số tiền, không phải kéo ngang.
+    expect(await page.getByRole('region',{name:'Lịch sử cọc'}).evaluate(e=>e.scrollWidth-e.clientWidth)).toBeLessThanOrEqual(0);
     await expect(deposit).toContainText('25/12/26');
     await expect(deposit).toContainText('Tiền mặt');
     await expect(deposit).toContainText('Đã ghi sổ');

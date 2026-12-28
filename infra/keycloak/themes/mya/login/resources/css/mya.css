@@ -79,3 +79,35 @@
 
 /* Trang xác nhận đăng xuất: chữ không dính sát nút. */
 #kc-logout-confirm > .instruction { margin-block-end: 1rem; }
+
+/* Các trang hai lớp. Chú thích của nút đổi tài khoản nằm ngoài khung làm trang kéo ngang trên điện thoại. */
+.kc-login-tooltip .kc-tooltip-text { inset-block-start: calc(100% + 0.25rem); inset-inline: auto 0; border-radius: 0.25rem; background: #0f172a; box-shadow: none; }
+.kc-login-tooltip:is(:hover, :focus-within) .kc-tooltip-text { visibility: visible; opacity: 1; }
+.kc-login-tooltip .kc-tooltip-text::after { content: none; }
+#kc-otp-login-form, #kc-recovery-code-login-form, .select-auth-container { margin-block-start: 1rem; }
+#kc-totp-settings { font-size: 0.875rem; line-height: 1.4286; }
+#kc-totp-settings > li > ul { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; margin: 0.25rem 0 0; padding: 0; color: #475569; list-style: none; }
+#kc-totp-settings > li > ul > li { margin: 0; }
+#kc-totp-type, #kc-totp-algorithm { white-space: nowrap; }
+#kc-totp-secret-key { font-weight: 600; font-variant-numeric: tabular-nums; }
+/* Mã khôi phục phải chép đúng từng ký tự: mỗi dòng một mã, không bẻ dòng. */
+#kc-recovery-codes-list { columns: auto; padding-inline-start: 1.5rem; font-size: 0.875rem; line-height: 1.4286; font-variant-numeric: tabular-nums; }
+#kc-recovery-codes-list > li { white-space: nowrap; }
+.kc-recovery-codes-warning .pf-screen-reader { display: none; }
+#kc-recovery-codes-settings-form { display: grid; gap: 1rem; }
+.pf-v5-c-button.pf-m-primary:disabled { background: #f1f5f9; color: #64748b; cursor: not-allowed; }
+#kc-select-try-another-way-form { margin-block-start: 0.75rem; }
+.pf-v5-c-button.pf-m-secondary { display: inline-flex; align-items: center; justify-content: center; border: 1px solid #7c8ba1; background: #fff; }
+.pf-v5-c-button.pf-m-secondary::after { content: none; }
+.select-auth-container { display: grid; gap: 0.75rem; border: 0; }
+.select-auth-container > .pf-v5-c-data-list__item { border: 1px solid #7c8ba1; border-radius: 0.5rem; background: #fff; }
+.select-auth-container > .pf-v5-c-data-list__item:hover { background: #dbeafe; }
+.select-auth-container > .pf-v5-c-data-list__item::before { content: none; }
+.select-auth-container .select-auth-box-parent { align-items: center; padding: 0.75rem; border-radius: 0.5rem; }
+.select-auth-container .select-auth-box-parent:focus-visible { outline: 3px solid #3b82f6; outline-offset: 2px; }
+.select-auth-container .pf-v5-c-data-list__item-content { display: grid; grid-template-columns: 1.5rem minmax(0, 1fr); gap: 0.25rem 0.5rem; padding: 0; }
+.select-auth-container .pf-v5-c-data-list__cell { margin: 0; padding: 0 !important; }
+.select-auth-container .pf-m-icon { align-items: center; color: #475569; }
+.select-auth-container .select-auth-box-headline { font-size: 0.875rem; line-height: 1.4286; font-weight: 600; }
+.select-auth-container .select-auth-box-desc { grid-column: 2; }
+.select-auth-container .pf-v5-c-data-list__item-action { align-self: center; padding: 0; color: #475569; }

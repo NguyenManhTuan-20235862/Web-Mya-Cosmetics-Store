@@ -20,6 +20,16 @@ test('màu của trang đăng nhập đều lấy từ token của Store và t�
   for (const [, file] of css.matchAll(/url\("\.\.\/([^"]+)"\)/gu)) expect(existsSync(theme + 'resources/' + file), file).toBe(true);
 });
 
+test('các trang hai lớp dùng chung một cách gọi và không để chú thích làm trang kéo ngang', () => {
+  const messages = read(theme + 'messages/messages_vi.properties');
+  const keys = messages.split(/\r?\n/u).filter(line => line.includes('=')).map(line => line.slice(0, line.indexOf('=')));
+  expect(new Set(keys).size).toBe(keys.length);
+  for (const key of ['loginTotpTitle', 'loginOtpOneTime', 'otp-display-name', 'recovery-authn-codes-display-name', 'recovery-code-config-header', 'configureBackupCodesMessage'])
+    expect(keys, key).toContain(key);
+  expect(messages).not.toMatch(/OTP|Dự phòng|Xác thực Di động|nhấp Gửi/u);
+  expect(read(theme + 'resources/css/mya.css')).toMatch(/\.kc-tooltip-text \{[^}]*inset-inline: auto 0;/u);
+});
+
 test('màn chào của Store và trang đăng nhập Keycloak dùng cùng một hình kệ hàng', () => {
   expect(read(theme + 'resources/img/shelf.svg')).toBe(read('apps/web/src/app/login-shelf.svg'));
 });

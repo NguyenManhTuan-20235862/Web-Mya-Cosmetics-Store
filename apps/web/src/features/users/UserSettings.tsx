@@ -79,11 +79,11 @@ function AccountDetail({ id, viewerId, close }: { id: string; viewerId: string; 
             {account?.role === 'STAFF' && !account.employee && <p className="user-hint">Tài khoản cũ chưa có hồ sơ nhân viên liên kết.</p>}
             {account?.role === 'STAFF' && !account.isSelf && <div className="actions">
               <StaffPermissions account={account} viewerId={viewerId} />
-              <StaffSecurityActions id={account.id}/>
               {account.employee && <StaffAction mode="edit" account={account} viewerId={viewerId} />}
               {account.active && account.employee?.active && <StaffAction mode="reset" account={account} viewerId={viewerId} />}
               {(account.active || account.employee?.active) && <StaffAction mode="status" account={account} viewerId={viewerId} />}
             </div>}
+            {account?.role === 'STAFF' && !account.isSelf && <StaffSecurityActions id={account.id}/>}
           </>}
         <div className="dialog-foot"><Dialog.Close asChild><button type="button" className="button secondary">Đóng chi tiết</button></Dialog.Close></div>
       </Dialog.Content>
