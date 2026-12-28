@@ -18,6 +18,7 @@ const envSchema = z.object({
   STAFF_CLIENT_SECRET: z.string().min(1).optional(),
   OIDC_CLIENT_ID: z.string().min(1),
   OIDC_CLIENT_SECRET: z.string().min(1),
+  OIDC_NATIVE_SSO:z.literal('1').optional(),
   EXPORT_REAUTH_CLIENT_ID:z.string().min(1).optional(),
   EXPORT_REAUTH_CLIENT_SECRET:z.string().min(1).optional(),
   EXPORT_EVENTS_CLIENT_ID:z.string().min(1).optional(),

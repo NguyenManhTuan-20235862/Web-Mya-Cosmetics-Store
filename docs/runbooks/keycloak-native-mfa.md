@@ -20,3 +20,5 @@ Phạm vi mẫu Keycloak **26.8.2**. Không bật production theo tài liệu n�
 - Khi đồng bộ Staff lỗi, hồ sơ ghi trạng thái chờ; dùng đúng thao tác thử lại. Không bỏ flag trong DB để ép đăng nhập. Khi nghi ngờ thất bại một phần, dùng admin native kiểm tra phiên/credential trước khi tiếp tục; không phục hồi mã cũ.
 
 Kiểm chứng production, thiết bị thật, quản trị máy chủ và UAT vẫn cần chủ hệ thống. Tài liệu không phải phê duyệt vận hành.
+
+Store OIDC_NATIVE_SSO=1 chỉ bật sau khi xác minh rememberMe=true và hai giới hạn idle/max đều 1–2592000 giây; nếu cấu hình thiếu hoặc Keycloak không phản hồi thì bắt buộc đăng nhập mới. Sau đăng xuất Store (kể cả hủy xác nhận logout tại Keycloak), lần đăng nhập tiếp theo vẫn dùng prompt=login; xác thực lại luôn prompt=login và max_age=0. Không có cơ chế tin cậy thiết bị vượt qua OTP sau logout.

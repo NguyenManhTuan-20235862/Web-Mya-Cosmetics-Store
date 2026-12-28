@@ -13,6 +13,7 @@ import {keycloakStaffProvider} from './staff-provider.js';
 
 const stateName = 'mya_oidc_state';
 const sessionName = 'mya_session';
+const logoutMarker='mya_explicit_logout';
 const reauthPurpose = /^(?:security:(?:lock|export|mfa)|security:(?:mfa-reset|logout):[0-9a-f-]{36}|export:(?:GET|POST):\/api\/v1\/[a-z0-9_:/.-]+)$/iu;
 const SHA = (value: string) => createHash('sha256').update(value).digest('hex');
 
@@ -61,8 +62,14 @@ export class Auth {
     await this.db.insertInto('oidc_flows').values({
       state_hash: SHA(state), verifier, nonce, expires_at: new Date(Date.now() + 600_000),
     }).execute();
+    // SSO is opt-in, trusted only when the native cap is verified. Explicit local logout
+    // forces the next login even if the user cancelled Keycloak's logout confirmation.
+    let nativeSso=false;
+    if(this.env.OIDC_NATIVE_SSO==='1'&&!req.cookies[logoutMarker]) {
+      try{nativeSso=await keycloakStaffProvider(this.env).nativeSsoReady?.()===true;}catch{/* fail back to fresh login */}
+    }
     const redirect = oidc.buildAuthorizationUrl(provider, {
-      redirect_uri: this.env.APP_ORIGIN + '/auth/callback', scope: 'openid profile', state, nonce, prompt: 'login',
+      redirect_uri: this.env.APP_ORIGIN + '/auth/callback', scope: 'openid profile', state, nonce,...(!nativeSso?{prompt:'login'}:{}),
       code_challenge: await oidc.calculatePKCECodeChallenge(verifier), code_challenge_method: 'S256',
     });
     return reply.setCookie(stateName, state, this.cookie('/auth/callback', 600)).redirect(redirect.href, 302);
@@ -118,7 +125,7 @@ export class Auth {
       await trx.insertInto('sessions').values({ token_hash: SHA(token), user_id: user.id, expires_at: new Date(Date.now() + 28_800_000) }).execute();
       await trx.insertInto('audit_logs').values({actor_id:user.id,entity_id:user.id,action:'auth.login_succeeded',details:'{}'}).execute();
     });
-    return reply.setCookie(sessionName, token, this.cookie('/', 28_800)).redirect('/', 302);
+    return reply.clearCookie(logoutMarker,{path:'/auth'}).setCookie(sessionName, token, this.cookie('/', 28_800)).redirect('/', 302);
   }
 
   async require(req: FastifyRequest, ...permissions: string[]) {
@@ -216,6 +223,7 @@ export class Auth {
     logout.search = ''; logout.hash = '';
     logout.searchParams.set('client_id', this.env.OIDC_CLIENT_ID);
     logout.searchParams.set('post_logout_redirect_uri', this.env.APP_ORIGIN + '/');
+    if(this.env.OIDC_NATIVE_SSO==='1')reply.setCookie(logoutMarker,'1',this.cookie('/auth',30*86400));
     return reply.clearCookie(sessionName, { path: '/' }).clearCookie(stateName, { path: '/auth/callback' })
       .header('x-mya-logout-url', logout.href).code(204).send();
   }
