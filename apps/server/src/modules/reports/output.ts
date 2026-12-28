@@ -7,7 +7,9 @@ import {exportInput,reportMaxRows} from './contract.js';
 import type {ReportSnapshot} from './snapshots.js';
 
 const e=escapeReceiptText;
-const money=(value:string|null)=>value===null?'N/A':printMoney(value)+' ₫';
+const money=(value:string|null)=>value===null?'N/A':(/^-0*\.0*[1-9]/u.test(value)?'-':'')+printMoney(value)+' ₫';
+// Costs, profits and summary values carry their unit in the label; files keep the exact number.
+const display=(label:string,value:string|null)=>label.endsWith('(VND)')&&value!=='N/A'?money(value):value??'N/A';
 const timestamp=(value:string)=>new Date(Date.parse(value)+7*3_600_000).toISOString().slice(0,16).replaceAll('-','').replace('T','-').replace(':','');
 
 const reportLabels:Record<ReportSnapshot['filters']['report'],string>={ENGINE_SAMPLE:'Báo cáo thử',DAILY_SALES:'Cuối ngày · Bán hàng',DAILY_GOODS:'Cuối ngày · Hàng hóa',DAILY_CASH:'Cuối ngày · Thu chi',SALES_TIME:'Bán hàng – Thời gian',SALES_GROSS_PROFIT:'Bán hàng – Lợi nhuận gộp',SALES_RETURNS:'Bán hàng – Trả hàng',BOOKING_GOODS:'Đặt hàng · Hàng hóa',CUSTOMER_SALES:'Khách hàng · Bán hàng',CUSTOMER_PROFIT:'Khách hàng · Lợi nhuận',CUSTOMER_DEBT:'Khách hàng · Công nợ',CUSTOMER_GOODS:'Khách hàng · Hàng bán theo khách',SUPPLIER_PURCHASES:'Nhà cung cấp · Nhập hàng',SUPPLIER_DEBT:'Nhà cung cấp · Công nợ',SUPPLIER_GOODS:'Nhà cung cấp · Hàng nhập theo NCC',EMPLOYEE_SALES:'Nhân viên · Bán hàng',EMPLOYEE_PROFIT:'Nhân viên · Lợi nhuận',EMPLOYEE_GOODS:'Nhân viên · Hàng bán theo người bán',GOODS_SALES:'Hàng hóa – Bán hàng'};
@@ -36,9 +38,9 @@ export function reportHtml(s:ReportSnapshot) {
     </style><h1>${e(s.storeName)} · ${e(reportLabels[s.filters.report])}</h1><p>${s.coverage==='SYNTHETIC'?'Dữ liệu giả lập':'Chứng từ đã ghi nhận'} · ${e(period)}${s.filters.sku?' · SKU: '+e(s.filters.sku):''} · Lập lúc ${e(printTime(s.asOf))} (giờ VN)</p>
     ${filterDetails(s).map(([k,v])=>'<p>'+e(k)+': '+e(v)+'</p>').join('')}<table><thead><tr><th>Mã</th><th>Diễn giải</th><th>Thời điểm</th>${hasMoney(s)?'<th>'+e(amountColumn(s))+'</th>':''}${valueColumns(s).map(c=>'<th>'+e(c.label)+'</th>').join('')}</tr></thead>
     <tbody>${s.rows.map(row=>'<tr><td>'+e(row.code)+'</td><td>'+e(row.label)+'</td><td>'+e(printTime(row.at))+'</td>'+(hasMoney(s)?'<td>'+e(money(row.amountVnd))+'</td>':'')+
-      valueColumns(s).map((c,i)=>'<td>'+e(c.money?money(row.values?.[i]??null):row.values?.[i]??'N/A')+'</td>').join('')+'</tr>').join('')}</tbody></table>
+      valueColumns(s).map((c,i)=>'<td>'+e(c.money?money(row.values?.[i]??null):display(c.label,row.values?.[i]??null))+'</td>').join('')+'</tr>').join('')}</tbody></table>
     <p>${s.rows.length} dòng${hasMoney(s)?' · Tổng cả kỳ: <strong>'+e(money(s.totalVnd))+'</strong>':''}</p>
-    ${(s.projection?.stats??[]).map(x=>'<p>'+e(x.label)+': '+e(x.value)+'</p>').join('')}
+    ${(s.projection?.stats??[]).map(x=>'<p>'+e(x.label)+': '+e(display(x.label,x.value))+'</p>').join('')}
     ${(s.projection?.notes??[]).map(note=>'<p>'+e(note)+'</p>').join('')}</html>`;
 }
 

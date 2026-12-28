@@ -63,7 +63,9 @@ test('173.1–173.6: four admin reports share viewer, every mode, Top 10 and exp
  expect(profit.top10[0].amountVnd).toBe('18000.000000');
  await result.getByRole('button',{name:'Top 10',exact:true}).click();
  await expect(result.getByText(/Top 10 · Lợi nhuận gộp/)).toBeVisible();
- await expect(result.getByRole('button',{name:/Khách mẫu 173.*18.000,000000/})).toBeVisible();
+ await expect(result.getByRole('button',{name:/Khách mẫu 173: 18\.000 ₫$/})).toBeVisible();
+ // Other cases share this database, so check the format of the period totals, not their value.
+ await expect(result.locator('.report-meta dd').filter({hasText:/^-?\d{1,3}(\.\d{3})*(,\d+)? ₫$/})).toHaveCount(4);
  const debt=await built(()=>select.selectOption('CUSTOMER_DEBT'));
  expect(debt.totalVnd).toBe('0');
  expect((await built(()=>select.selectOption('CUSTOMER_GOODS'))).totalVnd).toBe('30000');

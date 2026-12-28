@@ -5,6 +5,7 @@ import {ListToolbarIcon} from '../../app/ListToolbarIcon.js';
 import {WorkFilterButton} from '../../app/WorkSearch.js';
 import {CheckList} from '../../app/CheckList.js';
 import {distinctLabels} from '../../shared/distinct-labels.js';
+import {formatVndDecimal} from '../../shared/vnd-format.js';
 import {periodRange,reportPeriods,reportSections,type ReportPeriod} from './report-periods.js';
 import {useMutation,useQuery,useQueryClient} from '@tanstack/react-query';
 import {api,type components} from '@mya/api-client';
@@ -14,13 +15,10 @@ import './report-viewer.css';
 type Page=components['schemas']['ReportSamplePage'];
 type Filters=components['schemas']['ReportSampleInput'];
 const stamp=new Intl.DateTimeFormat('vi-VN',{timeZone:'Asia/Ho_Chi_Minh',dateStyle:'short',timeStyle:'short'});
-const integer=new Intl.NumberFormat('vi-VN');
-export const reportAmount=(v:string|null)=>{
-  if(v===null)return 'N/A';
-  const [whole,fraction]=v.split('.');
-  const formatted=integer.format(BigInt(whole!));
-  return (whole==='-0'?'-':'')+formatted+(fraction?','+fraction:'')+' ₫';
-};
+export const reportAmount=(v:string|null)=>v===null?'N/A':formatVndDecimal(v);
+// Costs, profits and summary values carry their unit in the label.
+const inVnd=(label:string)=>label.endsWith('(VND)');
+const display=(label:string,value:string|null)=>inVnd(label)&&value!=='N/A'?reportAmount(value):value??'N/A';
 const chartMicros=(value:string|null)=>{const v=value??'0',negative=v.startsWith('-'),[whole,fraction='']=v.replace(/^-/u,'').split('.');return BigInt(whole!+fraction.padEnd(6,'0'))*(negative?-1n:1n);};
 const reportNames:Record<Filters['report'],string>={ENGINE_SAMPLE:'Báo cáo thử',DAILY_SALES:'Cuối ngày · Bán hàng',DAILY_GOODS:'Cuối ngày · Hàng hóa',DAILY_CASH:'Cuối ngày · Thu chi',SALES_TIME:'Bán hàng · Thời gian',SALES_GROSS_PROFIT:'Bán hàng · Lợi nhuận gộp',SALES_RETURNS:'Bán hàng · Trả hàng',BOOKING_GOODS:'Đặt hàng · Hàng hóa',CUSTOMER_SALES:'Khách hàng · Bán hàng',CUSTOMER_PROFIT:'Khách hàng · Lợi nhuận',CUSTOMER_DEBT:'Khách hàng · Công nợ',CUSTOMER_GOODS:'Khách hàng · Hàng bán theo khách',SUPPLIER_PURCHASES:'Nhà cung cấp · Nhập hàng',SUPPLIER_DEBT:'Nhà cung cấp · Công nợ',SUPPLIER_GOODS:'Nhà cung cấp · Hàng nhập theo NCC',EMPLOYEE_SALES:'Nhân viên · Bán hàng',EMPLOYEE_PROFIT:'Nhân viên · Lợi nhuận',EMPLOYEE_GOODS:'Nhân viên · Hàng bán theo người bán',GOODS_SALES:'Hàng hóa · Bán hàng'};
 const amountLabel=(data:Page)=>data.projection?.amountLabel??(data.filters.report==='DAILY_CASH'?'Thu chi ngoài quỹ (VND)':data.filters.report==='ENGINE_SAMPLE'?'Giá trị mẫu':'Doanh thu (VND)');
@@ -146,8 +144,11 @@ export function ReportViewer({accountId,daily=false,canExport=true,canPrint=true
     setView('table');setPage(1);setTargetPage('');setFind('');setFindInput('');
     cache.setQueryData(keyFor(accountId,value.id,1,''),value);
   }});
+  // The URL updates a moment after a choice; a quick click must still build the newest one.
+  const chosen=useRef(mode);
+  useEffect(()=>{chosen.current=mode;},[mode]);
   function build(next:{report?:Filters['report'];from?:string;to?:string}={}){
-    const report=next.report??mode,scope=scopeOf(report),start=next.from??from,end=next.to??to;
+    const report=next.report??chosen.current,scope=scopeOf(report),start=next.from??from,end=next.to??to;
     const invalid=rangeError(start,end,scope.old?fromTime:'',scope.old?untilTime:'',scope.old&&(startTimeInput.current?.validity.badInput??false))??(scope.booking&&(expectedFrom||expectedTo)&&(!expectedFrom||!expectedTo||expectedFrom>expectedTo)?{field:'date',message:'Chọn đủ khoảng ngày giao dự kiến hợp lệ.'} as const:undefined);
     setValidationError(invalid);
     // The message sits in the filter panel, which may be closed.
@@ -161,7 +162,8 @@ export function ReportViewer({accountId,daily=false,canExport=true,canPrint=true
       ...(scope.old&&fromTime?{fromTime}:{}),...(scope.old&&untilTime?{untilTime}:{})});
   }
   function choose(report:Filters['report']){
-    if(report===mode)return;
+    if(report===chosen.current)return;
+    chosen.current=report;
     if(customerId==='walk-in'&&!scopeOf(report).walkIn)setCustomerId('');
     setParams(report==='DAILY_SALES'?{}:{report},{replace:true});
     build({report});
@@ -260,7 +262,7 @@ export function ReportViewer({accountId,daily=false,canExport=true,canPrint=true
               {data.filters.sku?' · SKU: '+data.filters.sku:''}{data.filters.expectedFrom?' · Dự kiến giao '+dayLabel(data.filters.expectedFrom)+' – '+dayLabel(data.filters.expectedTo??data.filters.expectedFrom):''}{' · Lập lúc '+stamp.format(new Date(data.asOf))}</p>
             <p>{data.count} dòng{data.projection?.money!==false&&<> · {daily?amountLabel(data):'Tổng cả kỳ'}: <strong>{reportAmount(data.totalVnd)}</strong></>}</p>
             {data.projection?.notes.map(note=><p className="work-hint" key={note}>{note}</p>)}
-            {data.projection?.stats?.length? <details className="work-fold"><summary>Tổng hợp</summary><dl className="work-facts">{data.projection.stats.map(item=><div key={item.label}><dt>{item.label}</dt><dd>{item.value}</dd></div>)}</dl></details>:null}
+            {data.projection?.stats?.length? <details className="work-fold"><summary>Tổng hợp</summary><dl className="work-facts">{data.projection.stats.map(item=><div key={item.label}><dt>{item.label}</dt><dd>{display(item.label,item.value)}</dd></div>)}</dl></details>:null}
           </div>
           <div className="report-tools">
             <div className="report-views"><button type="button" className="button secondary" aria-pressed={shown==='table'} onClick={()=>setView('table')}>Bảng</button>
@@ -287,9 +289,9 @@ export function ReportViewer({accountId,daily=false,canExport=true,canPrint=true
               {data.rows.length===0?<p className="work-state" role="status">{data.count?'Không có dòng khớp nội dung tìm.':'Không có dữ liệu trong kỳ.'}</p>:
                 <div className="report-table-scroll" tabIndex={0} role="region" aria-label="Bảng báo cáo"><table className="work-table" data-cards>
                   <caption className="sr-only">{daily&&data.filters.report.startsWith('DAILY_')?'Chứng từ cuối ngày':'Dòng báo cáo'}</caption>
-                  <thead><tr><th scope="col">Mã</th><th scope="col">Diễn giải</th><th scope="col">Thời điểm</th>{data.projection?.money!==false&&<th scope="col" className="numeric">{amountLabel(data)}</th>}{data.projection?.columns.map(col=><th key={col.label} scope="col" className={col.money?'numeric':undefined}>{col.label}</th>)}</tr></thead>
+                  <thead><tr><th scope="col">Mã</th><th scope="col">Diễn giải</th><th scope="col">Thời điểm</th>{data.projection?.money!==false&&<th scope="col" className="numeric">{amountLabel(data)}</th>}{data.projection?.columns.map(col=><th key={col.label} scope="col" className={col.money||col.numeric?'numeric':undefined}>{col.label}</th>)}</tr></thead>
                   <tbody>{data.rows.map(row=><tr key={row.id}><th scope="row" className="work-code">{sourceLink(row)?<Link className="report-link" to={sourceLink(row)!}>{row.code}</Link>:row.code}</th>
-                    <td className="work-text" data-label="Diễn giải">{row.label}</td><td className="work-code" data-label="Thời điểm">{stamp.format(new Date(row.at))}</td>{data.projection?.money!==false&&<td className="numeric" data-label={amountLabel(data)}>{reportAmount(row.amountVnd)}</td>}{data.projection?.columns.map((col,i)=><td key={col.label} className={col.money?'numeric':undefined} data-label={col.label}>{col.money?reportAmount(row.values?.[i]??null):row.values?.[i]??'N/A'}</td>)}</tr>)}</tbody>
+                    <td className="work-text" data-label="Diễn giải">{row.label}</td><td className="work-code" data-label="Thời điểm">{stamp.format(new Date(row.at))}</td>{data.projection?.money!==false&&<td className="numeric" data-label={amountLabel(data)}>{reportAmount(row.amountVnd)}</td>}{data.projection?.columns.map((col,i)=><td key={col.label} className={col.money||col.numeric?'numeric':undefined} data-label={col.label}>{col.money?reportAmount(row.values?.[i]??null):display(col.label,row.values?.[i]??null)}</td>)}</tr>)}</tbody>
                 </table></div>}
               <form className="report-tools report-pages" onSubmit={e=>{e.preventDefault();go(Number(targetPage));}}>
                 <button type="button" className="button secondary" disabled={page===1} onClick={()=>go(1)}>Đầu</button>
