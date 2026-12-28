@@ -100,7 +100,7 @@ export function CashbookDirectory() {
     {voucher && <>
       <div className="work-detail-head"><h2>Phiếu {voucher.code}</h2>
         <span className="work-badge" data-tone={statusOf(voucher).tone}>{statusOf(voucher).label}</span></div>
-      <p>{sourceNames[voucher.sourceKind]??voucher.sourceKind}: {voucher.sourceCode??'Không có mã nguồn'}</p>
+      <p>{sourceNames[voucher.sourceKind]??voucher.sourceKind}{voucher.sourceCode&&': '+voucher.sourceCode}</p>
       <dl className="work-facts">
         <div><dt>Giá trị</dt><dd><strong>{formatVnd(voucher.amountVnd)}</strong></dd></div>
         <div><dt>Loại thu chi</dt><dd>{voucher.categoryName}</dd></div>

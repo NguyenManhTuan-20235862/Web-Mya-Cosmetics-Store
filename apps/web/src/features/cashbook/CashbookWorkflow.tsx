@@ -103,7 +103,7 @@ export function CashbookMovementForm({funds,categories}:{funds:Fund[];categories
             <option value="">Chọn quỹ nhận</option>{funds.filter(f=>f.id!==from).map(f=><option key={f.id} value={f.id}>{f.name}</option>)}
           </select></label>:<label className="field">Người nộp/nhận<input required maxLength={150} value={person}
             onChange={e=>{setPerson(e.target.value);setPartyId(undefined);setConfirmed(false);}}/></label>}
-          {!transfer&&<div className="work-wide"><OtherPartyPicker name={person} onChoose={party=>{setPerson(party.name);setPartyId(party.id);setConfirmed(false);}}/>{partyId&&<p className="work-hint">Đã chọn danh bạ · {partyId.slice(0,8)}</p>}</div>}
+          {!transfer&&<div className="work-wide"><OtherPartyPicker name={person} onChoose={party=>{setPerson(party.name);setPartyId(party.id);setConfirmed(false);}}/>{partyId&&<p className="work-hint">Đã chọn từ danh bạ</p>}</div>}
           {!transfer&&<label className="field">Hạch toán KQKD<select disabled={!categoryId||capital} value={String(accounted)} onChange={e=>{setAccounted(e.target.value==='true');setConfirmed(false);}}><option value="true">Có</option><option value="false">Không</option></select></label>}
           <label className="field">Số tiền (₫)<MoneyInput pattern="[1-9][0-9.]*" required value={amount}
             onValueChange={v=>{setAmount(v);setConfirmed(false);}}/></label>

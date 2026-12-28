@@ -15,8 +15,11 @@ test('Sổ quỹ chỉ rõ khi chỉ phiếu trả hàng bán bị lệch',async
   await page.goto('/cashbook');
   await page.getByRole('button',{name:'Đối soát nội bộ'}).click();
   const report=page.getByRole('region',{name:'Đối soát Sổ quỹ'});
-  await expect(report).toContainText('Phát hiện khoản cần đối chiếu.');
+  await expect(report).toContainText('Phát hiện khoản cần đối chiếu');
   await expect(report).toContainText('Trả hàng bán lệch tiền hoặc công nợ: 2');
+  await expect(report).not.toContainText('Quỹ ngừng còn số dư');
+  await report.getByRole('button',{name:'Đóng kết quả'}).click();
+  await expect(report).toHaveCount(0);
 });
 
 
