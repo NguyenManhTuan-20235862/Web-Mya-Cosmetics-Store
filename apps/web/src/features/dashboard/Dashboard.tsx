@@ -28,7 +28,7 @@ export function Dashboard({ canViewData = true, salesAccountId, stockAccountId, 
   return (
     <div className="dashboard dashboard-live">
       <header className="dashboard-heading">
-        <h1>Tổng quan</h1><p>Kho trung tâm</p>
+        <h1>Tổng quan</h1>
       </header>
       {originAdminAccountId&&<OriginReconciliationAlert key={originAdminAccountId} accountId={originAdminAccountId}/> }
       {canViewData && (salesAccountId ? <SalesSummary accountId={salesAccountId} between={stock}><LiveRevenue accountId={salesAccountId} /><LiveRankings accountId={salesAccountId} /><LiveActivity accountId={salesAccountId} /></SalesSummary> : <p role="status">Chưa có dữ liệu tổng hợp bán hàng.</p>)}
