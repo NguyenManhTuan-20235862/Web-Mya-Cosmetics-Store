@@ -19,3 +19,10 @@
 - `0535b3b`: `tests/ui/stage-175-report-modes.spec.ts` 4/4 (Admin 390/768/1440, Staff all six denied). 6/6 ca gate/Top10 cũ đạt ở lượt target; ba ca mới lỗi locator Kỳ lúc đầu đã sửa theo combobox accessible, không tăng timeout. E2E `eee284c`: `175: real Admin six new report modes, sale discount, seller alias, goods profit, as-of and movement export` cùng 12 ca sales/returns/reports khác trên API/PG thật: **13/13**, 46,6s. Ca 175 có 20k trước giảm, giảm dòng2k+giảm phiếu1k=3k, net17k, cost2k, LN15k, tồn3×1k=3k; CSV/XLSX/PDF/print cùng snapshot, link phiếu nhập đúng. Không in máy thật.
 - Local `lint` exit0, `api:generate` exit0 + generated diff sạch, `typecheck` 3 workspace exit0, `test:unit --maxWorkers 2` **178/178** (40 file), `build` exit0 (cảnh báo Vite chunk >500k vẫn có). Full integration: **564 đạt, 2 skip có điều kiện, 0 fail** (113 file pass, 1 skip; 421,76s), exit0. Full UI được chạy trên CI của PR và local cổng riêng; chưa ghi kết quả nếu chưa kết thúc. CI chưa chạy tại lúc commit này; chưa tự nghiệm thu.
 - [Benchmark 175.6](stage-175-performance.md): 29 ca x30 lượt, exit0, 26 hash và count trùng vòng trước, 9 hash baseline main trùng; 6/6 mode mới p95 <500ms: Giảm giá101,87; Nhân viên43,3; Lợi nhuận hàng hóa146,48; Giá trị kho406; Xuất nhập tồn313,17; Chi tiết304,1 ms. Công nợ khách365,97 và Hàng nhập NCC tháng có 10k dòng254,04ms sau tối ưu, cùng hash. Bán hàng thời gian373,81 ms, LN gộp374,65 ms, so main399,03/363,21ms. Riêng Cuối ngày Bán hàng 547,31ms (main lần đầu811,3ms, đối chứng498,31ms) chưa xác nhận ổn định <500ms, p50 tương đương, dữ liệu đúng. Không tuyên bố toàn bộ báo cáo đạt mốc hoặc số đo VPS.
+
+## Sửa sau review — 28/12/2026
+
+- Đã gộp `main` có PR 109.
+- Các báo cáo lợi nhuận ghi rõ số đơn giao chưa lấy hàng khi lợi nhuận hiện N/A; cách tính không đổi. File xuất và bản in có cùng ghi chú.
+- Xuất nhập tồn chi tiết ghi "Tồn đầu kỳ" thay cho chuỗi ID.
+- Khi sổ kho lệch, câu báo nêu mã hàng cần đối soát (tối đa 5 mã).
