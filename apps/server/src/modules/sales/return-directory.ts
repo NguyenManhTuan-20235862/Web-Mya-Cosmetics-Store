@@ -99,6 +99,8 @@ function filtersWhere(q:z.infer<typeof returnFilters>,actorId:string,ids?:readon
 
 export function listSalesReturns(db:Kysely<Schema>,q:z.infer<typeof salesReturnQuery>,actorId:string,actor?:ScopedActor) {
   return db.transaction().setIsolationLevel('repeatable read').setAccessMode('read only').execute(async trx=>{
+    // JIT spends seconds compiling the refund proof; the same plan without it takes about 0.3s.
+    await sql`set local jit=off`.execute(trx);
     const where=filtersWhere(q,actorId);
     const {rows}=await sql<Head>`select ${head(actorId)} ${source(q.product,actor)} ${where}
       order by d.recorded_at desc,d.id desc,d.source_kind limit ${q.pageSize} offset ${(q.page-1)*q.pageSize}`.execute(trx);
@@ -113,6 +115,7 @@ export function listSalesReturns(db:Kysely<Schema>,q:z.infer<typeof salesReturnQ
 }
 export async function exportSalesReturns(db:Kysely<Schema>,actorId:string,input:z.infer<typeof salesReturnExportInput>) {
   const rows=await db.transaction().setIsolationLevel('repeatable read').setAccessMode('read only').execute(async trx=>{
+    await sql`set local jit=off`.execute(trx);
     const where=filtersWhere(input.filters,actorId,input.scope==='selected'?input.ids:undefined);
     const {rows}=await sql<Head>`select ${head(actorId)} ${source(input.filters.product)} ${where}
       order by d.recorded_at desc,d.id desc,d.source_kind limit ${exportLimit+1}`.execute(trx);
@@ -122,7 +125,7 @@ export async function exportSalesReturns(db:Kysely<Schema>,actorId:string,input:
   });
   const file=await renderTableExport(input.format,['Mã phiếu trả','Mã hóa đơn','Nguồn','Trạng thái','Ngày trả','Mã khách','Khách hàng','Người bán',
     'Người tạo','Giá trị trả VND','Đã hoàn VND','Ghi chú'],
-    rows.map(r=>[r.code,r.invoiceCode,sourceLabels[r.sourceKind],r.status==='COMPLETED'?'Đã trả':r.status==='CANCELLED'?'Đã hủy':'Đang xử lý',
+    rows.map(r=>[r.code,r.invoiceCode,r.returnKind==='QUICK_RETURN'?'Trả nhanh':sourceLabels[r.sourceKind],r.status==='COMPLETED'?'Đã trả':r.status==='CANCELLED'?'Đã hủy':'Đang xử lý',
       r.completedAt,r.customerCode,r.customerName,r.sellerName,r.createdByName,r.returnValueVnd,r.paidRefundVnd,r.note]),
     'Trả hàng',{textColumns:[0,1,5],decimalAmountColumns:[9,10],numericCsv:true});
   await db.insertInto('audit_logs').values({actor_id:actorId,entity_id:'00000000-0000-4000-8000-000000000104',action:'sales.return_export',
