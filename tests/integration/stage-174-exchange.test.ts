@@ -237,3 +237,14 @@ it('174 migration: refuses rollback with actual exchange history and blocks rece
   await expect(migrate(db,schema,'120_audit_client_ip')).rejects.toThrow(/history exists/u);
   expect((await db.selectFrom('sales_exchanges').select('id').execute()).length).toBeGreaterThan(0);
 },120000);
+it('174 AC-SRET-51: explicit exchange 759000 against 39000 gives exactly 720000 actual refund, no invented receipts',async()=>{
+  const prefix=randomUUID().slice(0,8).toUpperCase(),a=await sku(prefix+'-759','Original sample','759000'),b=await sku(prefix+'-39','Replacement sample','39000');
+  const original=await sale(a,1,'759000','759000');
+  const detail=await get('/invoices/'+original.id);
+  const result=await post('/sales-returns/exchange',{sourceKind:'POS',invoiceId:original.id,requestId:randomUUID(),expectedValueVnd:'759000',
+    expectedDebtOffsetVnd:'0',expectedCreditVnd:'39000',expectedNewTotalVnd:'39000',cashTenderVnd:'0',bankVnd:'0',refundAccountId:cash,confirmed:true,reason:'AC-SRET-51 exchange sample',
+    lines:[{invoiceLineId:detail.lines[0].id,quantity:1,sellable:true}],newLines:[{productId:b,unitId:unit,quantity:1,expectedFactor:1,expectedUnitPriceVnd:'39000'}]});
+  expect(result).toMatchObject({returnValueVnd:'759000',creditVnd:'39000',refundDueVnd:'720000',additionalVnd:'0'});
+  expect(await db.selectFrom('cashbook_cash_entries').select('amount_vnd').where('return_id','=',result.returnId).execute()).toEqual([{amount_vnd:'-720000'}]);
+  expect(await db.selectFrom('cashbook_cash_entries').select('amount_vnd').where('invoice_id','=',result.invoiceId).execute()).toEqual([]);
+});

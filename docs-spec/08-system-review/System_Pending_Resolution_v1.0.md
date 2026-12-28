@@ -137,3 +137,7 @@ Phân loại theo từ khóa rồi rà tay các dòng chưa khớp. Đây là g�
 | [SCR-SETTINGS-CASH-001](../02-screen-specs/thiet-lap/so-quy/SCR-SETTINGS-CASH-001.md) | 10 | 0 | 0 | 0 | 2 | 12 |
 | [SCR-SETTINGS-STORE-001](../02-screen-specs/thiet-lap/thong-tin-cua-hang/SCR-SETTINGS-STORE-001.md) | 6 | 0 | 0 | 0 | 2 | 8 |
 | **Tổng** | **389** | **67** | **82** | **57** | **100** | **695** |
+
+## Ngoại lệ đã chốt chặng 174 — 28/12/2026
+
+DEC-PND-007: phần Trả nhanh được thay bằng DEC-174-002; mở đổi hàng theo DEC-174-001, truy vết nguồn thực thu và hàng hỏng theo DEC-174-003. Các thao tác hoãn khác giữ nguyên. [ADR 0024](../../docs/adr/0024-stage-174-exchange-quick-return.md).
