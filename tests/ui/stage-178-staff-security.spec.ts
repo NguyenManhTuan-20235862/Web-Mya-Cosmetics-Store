@@ -7,7 +7,6 @@ async function mockPopup(page:Page,purposes:string[]){
   await page.addInitScript(()=>{
     window.open=(()=>({closed:false,opener:null,location:{href:''},close(){this.closed=true;}})) as unknown as typeof window.open;
   });
-  page.on('dialog',dialog=>void dialog.accept());
   await page.route('**/api/v1/reauth',route=>{
     purposes.push(route.request().postDataJSON().purpose);
     return route.fulfill({json:{challengeToken:'fixture-grant',authorizationUrl:'http://127.0.0.1:58082/fixture'}});
@@ -33,8 +32,11 @@ test('178.5 Admin MFA policy preserves syncPending and retries with fresh purpos
   await mockPopup(page,purposes);
   await page.goto('/settings/security');
   const area=page.getByRole('region',{name:'Xác thực hai lớp cho nhân viên'});
-  await expect(area).toContainText('Không bắt buộc');
-  await area.getByRole('button',{name:'Bật bắt buộc hai lớp'}).click();
+  await expect(area).toContainText('Đang tắt');
+  const turnOn=area.getByRole('button',{name:'Bật bắt buộc hai lớp'}),ask=page.getByRole('dialog',{name:'Bật bắt buộc hai lớp?'});
+  await turnOn.click();await expect(ask).toContainText('Mọi nhân viên đang đăng nhập sẽ bị đăng xuất');
+  await page.keyboard.press('Escape');await expect(ask).toHaveCount(0);await expect(turnOn).toBeFocused();expect(purposes).toEqual([]);
+  await turnOn.click();await ask.getByRole('button',{name:'Bật',exact:true}).click();
   await expect(area.getByRole('button',{name:'Thử lại'})).toBeVisible();
   await expect(area).toContainText('nhân viên tạm thời không đăng nhập được');
   await area.getByRole('button',{name:'Thử lại'}).click();
@@ -64,10 +66,15 @@ test('178.6 Admin Staff detail sends distinct reset/logout grants and displays n
   await page.goto('/settings/users?account='+staffId);
   const dialog=page.getByRole('dialog',{name:'Chi tiết tài khoản'});
   await dialog.getByRole('button',{name:'Hai lớp và đăng xuất từ xa'}).click();
-  await expect(dialog).toContainText('Mã trên điện thoại: Đã đăng ký');
-  await dialog.getByRole('button',{name:'Đặt lại hai lớp'}).click();
-  await expect(dialog).toContainText('Mã trên điện thoại: Chưa đăng ký');
+  await expect(dialog).toContainText(/Mã trên điện thoại\s*Đã đăng ký/u);
+  const reset=dialog.getByRole('button',{name:'Đặt lại hai lớp'}),askReset=page.getByRole('dialog',{name:'Đặt lại hai lớp?'});
+  // Phần mở ra không bị hàng nút bám đáy của hộp che trên điện thoại.
+  const foot=await dialog.locator('.dialog-foot').boundingBox(),box=await reset.boundingBox();expect(box!.y+box!.height).toBeLessThanOrEqual(foot!.y);
+  await reset.click();await askReset.getByRole('button',{name:'Quay lại'}).click();await expect(reset).toBeFocused();expect(actions).toEqual([]);
+  await reset.click();await askReset.getByRole('button',{name:'Đặt lại',exact:true}).click();
+  await expect(dialog).toContainText(/Mã trên điện thoại\s*Chưa đăng ký/u);
   await dialog.getByRole('button',{name:'Đăng xuất mọi nơi'}).click();
+  await page.getByRole('dialog',{name:'Đăng xuất mọi nơi?'}).getByRole('button',{name:'Đăng xuất',exact:true}).click();
   await expect(dialog).toContainText('Đã đăng xuất nhân viên khỏi mọi thiết bị');
   expect(actions).toEqual(['reset-mfa','logout-everywhere']);
   expect(purposes).toEqual(['security:mfa-reset:'+staffId,'security:logout:'+staffId]);
@@ -86,8 +93,9 @@ test('178.4 Admin turns the export policy on only after a fresh password proof',
   });
   await mockPopup(page,purposes);
   await page.goto('/settings/security');
-  const toggle=page.getByLabel('Yêu cầu nhập lại mật khẩu khi xuất file');
-  await toggle.click();
-  await expect(toggle).toBeChecked();
+  const area=page.getByRole('region',{name:'Nhập lại mật khẩu khi xuất file'}),ask=page.getByRole('dialog',{name:'Bật nhập lại mật khẩu khi xuất file?'});
+  await area.getByRole('button',{name:'Bật nhập lại mật khẩu'}).click();expect(purposes).toEqual([]);
+  await ask.getByRole('button',{name:'Bật',exact:true}).click();
+  await expect(area).toContainText('Đang bật');
   expect(purposes).toEqual(['security:export']);expect(grants).toEqual(['fixture-grant']);
 });

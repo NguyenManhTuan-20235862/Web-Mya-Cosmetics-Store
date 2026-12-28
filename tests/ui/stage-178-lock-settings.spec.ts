@@ -18,7 +18,7 @@ for(const width of [390,1440])test('178.2 Admin saved lock state survives failed
  const ask=page.getByRole('dialog',{name:'Khóa chứng từ trước ngày 01/12/2026?'});await expect(ask).toBeVisible();
  await page.keyboard.press('Escape');await expect(ask).toHaveCount(0);await expect(save).toBeFocused();expect(requests).toBe(0);
  await save.click();await ask.getByRole('button',{name:'Khóa sổ'}).click();
- await expect.poll(()=>settings.enabled).toBe(true);await expect(page.getByText('Cấu hình đã lưu: Khóa chứng từ trước ngày 01/12/2026')).toBeVisible();
+ await expect.poll(()=>settings.enabled).toBe(true);await expect(page.getByText('Khóa trước ngày 01/12/2026',{exact:true})).toBeVisible();
  failed=true;await date.fill('2026-12-02');await save.click();await page.getByRole('dialog').getByRole('button',{name:'Khóa sổ'}).click();
  await expect(page.getByRole('alert').filter({hasText:'Thiết lập đã thay đổi.'})).toBeVisible();await expect(date).toHaveValue('2026-12-01');expect(requests).toBe(2);
  await enabled.uncheck();await page.getByLabel('Lý do').fill('Sửa chứng từ cũ');await save.click();

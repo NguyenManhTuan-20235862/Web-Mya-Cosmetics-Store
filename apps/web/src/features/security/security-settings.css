@@ -1,0 +1,24 @@
+/* Khóa sổ, hai lớp và xuất file: mỗi khối gồm tên kèm trạng thái, một đoạn giải thích, rồi tới thao tác. */
+.security-block { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: start; gap: var(--mya-space-3); }
+.goods-settings-layout > article > .security-block > :is(.button, .settings-note) { margin-block: 0; }
+.security-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--mya-space-2) var(--mya-space-3); }
+.security-head :is(h2, h3) { font-size: 1rem; font-weight: 600; }
+.security-block .settings-note { max-inline-size: 44rem; }
+.security-block > .field { inline-size: min(100%, 26rem); gap: var(--mya-space-2); }
+.security-block > .field:has(> [type="date"]) { inline-size: min(100%, 13rem); }
+.security-check { display: flex; align-items: center; gap: var(--mya-space-2); min-block-size: var(--mya-size-control); cursor: pointer; }
+.security-check input { inline-size: 1rem; block-size: 1rem; accent-color: var(--mya-color-primary); }
+.security-alert { display: flex; flex-wrap: wrap; align-items: center; gap: var(--mya-space-2) var(--mya-space-3); inline-size: min(100%, 44rem); padding: var(--mya-space-3); border-radius: var(--mya-radius-control); background: var(--mya-color-error-surface); color: var(--mya-color-error-text); }
+.security-alert[data-tone="warning"] { background: var(--mya-color-draft-surface); color: var(--mya-color-draft-text); }
+.security-alert > p { flex: 1 1 16rem; }
+
+/* Hộp hỏi lại có thể mở trên một hộp khác: lớp nền phủ cả hộp phía dưới. */
+.dialog-overlay.confirm-overlay { z-index: 11; }
+.confirm-dialog > .dialog-foot { margin-block-start: var(--mya-space-4); }
+
+/* Mục Bảo mật trong Chi tiết tài khoản: đứng riêng dưới hàng nút, mở ra không xô các nút khác. */
+.security-account { padding-block-start: var(--mya-space-3); border-block-start: 1px solid var(--mya-color-border); scroll-margin-block-end: 5rem; }
+.security-account > .work-facts { inline-size: 100%; }
+@media (width < 48rem) {
+  .security-check, .security-block .button { min-block-size: var(--mya-size-action-prominent); }
+}
