@@ -34,6 +34,8 @@ export async function listBookings(db: Kysely<Schema>, actorId: string, canViewO
   const offset = query ? (query.page - 1) * query.pageSize : 0;
   const where=bookingPredicate(actorId,canViewOthers,capabilities,query);
   return db.transaction().setIsolationLevel('repeatable read').setAccessMode('read only').execute(async trx=>{
+    // Recursive receipt lineage is exact without costly JIT compilation for this read-only projection.
+    await sql`set local jit=off`.execute(trx);
   const result = await sql<ListRecord & { customer: CustomerSnapshot | null; identified: boolean }>`
     with visible as (
       select id, code, status, created_at,booked_at,expected_at,price_list_id,price_list_name, note, created_by, origin_order_code, customer_id, version, pricing_snapshot,seller_id,seller_name,completed_invoice_id,completed_delivery_invoice_id,finish_reason,

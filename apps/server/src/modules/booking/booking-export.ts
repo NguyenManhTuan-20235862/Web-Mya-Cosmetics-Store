@@ -19,6 +19,8 @@ const methodName:Record<string,string>={CASH:'Tiền mặt',BANK:'Chuyển kho�
 export async function exportBookings(db:Kysely<Schema>,actorId:string,canViewOthers:boolean,access:BookingAccess,input:z.infer<typeof bookingExportInput>){
   const where=bookingPredicate(actorId,canViewOthers,access,input.filters);
   const rows=await db.transaction().setIsolationLevel('repeatable read').setAccessMode('read only').execute(async trx=>{
+    // Recursive receipt lineage is exact without costly JIT compilation for this read-only projection.
+    await sql`set local jit=off`.execute(trx);
     const {rows}=await sql<Row>`
       with visible as materialized(
         select b.id,b.code,b.status,b.booked_at,b.created_by,b.seller_name,b.note,
