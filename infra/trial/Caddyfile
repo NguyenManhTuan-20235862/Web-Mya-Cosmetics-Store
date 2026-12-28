@@ -35,8 +35,16 @@
 }
 {$TRIAL_IDENTITY_ORIGIN} {
   tls {$TRIAL_TLS}
-  # Administration stays on the private network; provisioning calls Keycloak directly.
-  @admin path /admin /admin/* /realms/master /realms/master/*
+  # Administration stays private; provisioning calls Keycloak directly. Only the Store API
+  # container (exact address, never the subnet: Docker's gateway is inside it) may call the
+  # admin API of this one realm, with its own limited service accounts.
+  @admin {
+    path /admin /admin/* /realms/master /realms/master/*
+    not {
+      remote_ip 172.31.60.3
+      path /admin/realms/mya-trial /admin/realms/mya-trial/*
+    }
+  }
   respond @admin 404
   reverse_proxy keycloak:8080 {
     header_up X-Forwarded-For {http.request.remote.host}

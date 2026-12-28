@@ -10,6 +10,12 @@ x-runtime: &runtime
   OIDC_ISSUER: "${TRIAL_IDENTITY_ORIGIN:-https://mya-identity.localhost:53160}/realms/mya-trial"
   OIDC_CLIENT_ID: mya-trial-web
   OIDC_CLIENT_SECRET: "${TRIAL_OIDC_SECRET:?Set trial client secret}"
+  STAFF_CLIENT_ID: mya-trial-staff
+  STAFF_CLIENT_SECRET: "${TRIAL_STAFF_CLIENT_SECRET:?Set trial staff management client secret}"
+  EXPORT_REAUTH_CLIENT_ID: mya-trial-export
+  EXPORT_REAUTH_CLIENT_SECRET: "${TRIAL_EXPORT_CLIENT_SECRET:?Set trial export reauth client secret}"
+  EXPORT_EVENTS_CLIENT_ID: mya-trial-events
+  EXPORT_EVENTS_CLIENT_SECRET: "${TRIAL_EVENTS_CLIENT_SECRET:?Set trial export events client secret}"
   DATABASE_URL: "postgresql://trial:${TRIAL_DB_PASSWORD:?Set trial DB password}@postgres:5432/${TRIAL_DB_NAME:-mya_store_trial}"
   TRUSTED_PROXY_IPS: 172.31.60.2
   S3_ENDPOINT: http://storage:9000
@@ -101,7 +107,11 @@ services:
       target: api
     environment: *runtime
     volumes: ["public_ca:/trial-ca:ro"]
-    networks: [default, edge]
+    # Fixed address: the only client the proxy lets reach this realm's admin API.
+    networks:
+      default:
+      edge:
+        ipv4_address: 172.31.60.3
     depends_on:
       postgres:
         condition: service_healthy
