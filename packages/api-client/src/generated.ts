@@ -14610,7 +14610,7 @@ export interface components {
             /** @enum {string} */
             groupBy?: "SKU" | "PRODUCT" | "GROUP";
             supplierIds?: string[];
-            bookingStatuses?: ("DRAFT" | "OPEN" | "COMPLETED")[];
+            bookingStatuses?: ("DRAFT" | "OPEN" | "COMPLETED" | "FINISHED")[];
             /** Format: date */
             expectedFrom?: string;
             /** Format: date */

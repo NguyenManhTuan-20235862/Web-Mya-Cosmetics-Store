@@ -396,7 +396,7 @@ export function BookingWorkspace({ accountId, canCreate, canCancel, canViewCusto
         {list.isPending ? <p className="work-state" role="status">Đang tải phiếu đặt…</p> :
           list.isError ? <WorkRetry onRetry={() => void list.refetch()}>{list.error.message}</WorkRetry> : <>
             <div className="work-scroll" tabIndex={0} role="region" aria-label="Bảng phiếu đặt">
-              <WorkTable list={table} defs={defs} rows={list.data.items} selectable={!!canExport||list.data.items.some(b=>b.canMerge)} totals={bookingTotals} totalLabel="Tổng theo bộ lọc, không kể phiếu hủy"
+              <WorkTable list={table} defs={defs} rows={list.data.items} selectable={!!canExport||list.data.items.some(b=>b.canMerge)} totals={bookingTotals} totalLabel="Tổng theo bộ lọc, không kể phiếu hủy, đã gộp, đã kết thúc"
                 opened={opened === undefined ? list.data.items[0]?.id : opened ?? undefined} onOpen={id => setOpened(id ?? null)} detail={detail} />
               {!list.data.items.length && <p className="work-state">Chưa có phiếu đặt.</p>}
             </div>

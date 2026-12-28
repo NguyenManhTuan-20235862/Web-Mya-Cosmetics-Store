@@ -12,3 +12,5 @@
 Các trường chưa mở ngoài phạm vi giữ gate cũ. Một nhánh/PR, test thực tiền/nợ/tồn/quyền, UI từng thao tác, không tự nghiệm thu.
 
 **DEC-176-007 (chủ dự án xác nhận bổ sung 28/12):** Giá trị tài chính phiếu đã gộp giữ nguyên, không sửa giá/số lượng/giảm giá của dòng đã chốt. Vẫn sửa thông tin không ảnh hưởng tiền theo quyền hiện có; cho giao thiếu/kết thúc theo DEC-176-005. Muốn thay hàng thì kết thúc và lập phiếu mới, xử lý cọc thật.
+
+**Bổ sung sau review 28/12:** Dòng tổng danh sách phiếu đặt loại phiếu hủy, đã gộp và đã kết thúc ở cả tiền hàng lẫn tiền cọc; cọc còn giữ vẫn hiện trên từng phiếu. Báo cáo Đặt hàng mặc định không tính phiếu đã kết thúc, chọn trạng thái "Đã kết thúc" để xem; phiếu đã gộp không chọn được vì đã nằm trong phiếu mới. Phiếu từng lập hóa đơn, kể cả đã hủy, không hiện là gộp được.

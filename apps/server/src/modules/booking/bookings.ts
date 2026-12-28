@@ -63,7 +63,9 @@ export async function listBookings(db: Kysely<Schema>, actorId: string, canViewO
         and d.amount_vnd+coalesce((select sum(r.amount_vnd) from cashbook_cash_entries r where r.refunds_id=d.id),0)
         -coalesce((select a.amount_vnd from cashbook_deposit_allocations a where a.receipt_id=d.id),0)
         -coalesce((select a.amount_vnd from cashbook_delivery_deposit_allocations a where a.receipt_id=d.id and a.released_at is null),0)>0) as "hasDeposit",
-      (b.status='OPEN' and b.origin_order_code is null and b.customer is not null and (not b.shipping or ${capabilities.canViewContact??false}) and b.customer_id is not null and (${capabilities.canViewPayment??false} or (b.created_by=${actorId} and ${capabilities.canOpen} and ${capabilities.canEdit??false} and not exists(select 1 from cashbook_cash_entries e where e.booking_id in(select id from booking_source_ids(b.id)) and e.entry_kind='DEPOSIT')))) as "canMerge",
+      (b.status='OPEN' and b.origin_order_code is null and b.customer is not null and (not b.shipping or ${capabilities.canViewContact??false}) and b.customer_id is not null and (${capabilities.canViewPayment??false} or (b.created_by=${actorId} and ${capabilities.canOpen} and ${capabilities.canEdit??false} and not exists(select 1 from cashbook_cash_entries e where e.booking_id in(select id from booking_source_ids(b.id)) and e.entry_kind='DEPOSIT')))
+        and not exists(select 1 from delivery_invoices d where d.booking_id=b.id)
+        and not exists(select 1 from sales_pos_invoice_lines il join booking_lines bl on bl.id=il.booking_line_id where bl.booking_id=b.id)) as "canMerge",
       (b.status='OPEN' and b.origin_order_code is null and (${capabilities.canViewPayment??false} or (b.created_by=${actorId} and ${capabilities.canOpen} and ${capabilities.canEdit??false} and not exists(select 1 from cashbook_cash_entries e where e.booking_id in(select id from booking_source_ids(b.id)) and e.entry_kind='DEPOSIT')))) as "canFinish",
       (b.status in ('COMPLETED','FINISHED') and exists(select 1 from cashbook_cash_entries d where d.booking_id in(select id from booking_source_ids(b.id)) and d.entry_kind='DEPOSIT' and d.amount_vnd+coalesce((select sum(r.amount_vnd) from cashbook_cash_entries r where r.refunds_id=d.id),0)-coalesce((select amount_vnd from cashbook_deposit_allocations where receipt_id=d.id),0)-coalesce((select amount_vnd from cashbook_delivery_deposit_allocations where receipt_id=d.id and released_at is null),0)>0)) as "hasPendingDeposit",
       (${capabilities.canOpen} and b.status='DRAFT' and b.created_by=${actorId}
@@ -114,7 +116,7 @@ async function bookingTotals(db:Kysely<Schema>,actorId:string,canViewOthers:bool
       (select coalesce(sum(coalesce(l.net_vnd,l.quantity::numeric*l.unit_price_vnd)),0)::text from booking_lines l
         join matched m on m.id=l.booking_id and m.status not in ('CANCELLED','MERGED','FINISHED')) as "totalVnd"
       ${access.canViewPayment?sql`,(select coalesce(sum(e.amount_vnd),0)::text from cashbook_cash_entries e
-        join matched m on m.id=booking_effective_id(e.booking_id) and m.status not in ('CANCELLED','MERGED') where e.entry_kind in ('DEPOSIT','DEPOSIT_REFUND')) as "paidVnd"`:sql``}
+        join matched m on m.id=booking_effective_id(e.booking_id) and m.status not in ('CANCELLED','MERGED','FINISHED') where e.entry_kind in ('DEPOSIT','DEPOSIT_REFUND')) as "paidVnd"`:sql``}
   `.execute(db);
   const {total,...totals}=row!;
   return {total,totals};

@@ -21,7 +21,7 @@ function filterDetails({filters:f,filterNames}:ReportSnapshot){
   return [
     ['Khách hàng',f.customerWalkIn?'Khách lẻ':names([f.customerId])],['Người bán',names(f.sellerIds??[f.sellerId])],['Người lập',names(f.creatorIds??[f.creatorId])],
     ['Phương thức bán',f.saleMethod&&saleMethods[f.saleMethod]],['Phương thức thanh toán',f.paymentMethod&&paymentMethods[f.paymentMethod]],
-    ['Nhà cung cấp',names(f.supplierIds??[])],['Trạng thái đặt',f.bookingStatuses?.map(x=>({DRAFT:'Phiếu tạm',OPEN:'Đang mở',COMPLETED:'Đã lập hóa đơn'})[x]).join(', ')],
+    ['Nhà cung cấp',names(f.supplierIds??[])],['Trạng thái đặt',f.bookingStatuses?.map(x=>({DRAFT:'Phiếu tạm',OPEN:'Đang mở',COMPLETED:'Đã lập hóa đơn',FINISHED:'Đã kết thúc'})[x]).join(', ')],
     ['Dự kiến giao',f.expectedFrom&&f.expectedTo&&f.expectedFrom+' – '+f.expectedTo],['Nhóm hàng',names(f.categoryIds??[])],['Gộp theo',f.groupBy&&groupings[f.groupBy]],
   ].filter((x):x is [string,string]=>Boolean(x[1]));
 }
