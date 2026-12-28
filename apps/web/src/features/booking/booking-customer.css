@@ -63,3 +63,10 @@
 
 .booking-stock-warning, .booking-money-shortfall { color: var(--mya-color-draft-text); font-size: .75rem; font-weight: 600; }
 .booking-unit-picker { min-inline-size: 0; margin-block-start: var(--mya-space-1); }
+
+/* Máy tính bảng: bóp các cột chữ để danh sách, bảng sửa phiếu và lịch sử cọc không phải kéo ngang. */
+@media (48rem <= width < 75rem) {
+  .booking-directory .work-frame > .work-scroll > .work-table > tbody > tr > .work-text { min-inline-size: 5.5rem; }
+  .booking-directory .booking-lines > tbody > tr > .work-text { min-inline-size: 6.5rem; }
+  .booking-process .work-table > tbody > tr > .work-text { min-inline-size: 5rem; }
+}

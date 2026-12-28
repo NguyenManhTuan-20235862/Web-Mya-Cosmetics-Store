@@ -342,7 +342,7 @@ export function BookingWorkspace({ accountId, canCreate, canCancel, canViewCusto
     </article>;
   }
 
-  return <div className="work-page">
+  return <div className="work-page booking-directory">
     <header className="work-bar"><h1>Phiếu đặt</h1>
       <WorkFilterButton open={showFilters} count={usedFilters} controls={panel} onToggle={() => setShowFilters(!showFilters)} />
       <WorkSearch label="Tìm phiếu đặt" placeholder="Mã phiếu, mã web hoặc hàng hóa" value={filters.q}

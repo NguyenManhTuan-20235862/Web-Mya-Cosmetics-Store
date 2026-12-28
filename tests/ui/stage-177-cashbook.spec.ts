@@ -51,6 +51,12 @@ for(const width of [390,1440])test('177.5/177.6 Other party picker stays in vouc
  await entry.getByLabel('Số tiền (₫)').fill('10000');await entry.getByLabel('Diễn giải').fill('Phiếu mẫu');
  await entry.getByRole('button',{name:'Chọn hoặc thêm người nộp/nhận khác'}).click();
  const picker=page.getByRole('dialog',{name:'Danh bạ người nộp/nhận khác'});await expect(picker.getByText('Người thử cũ', {exact:false})).toBeVisible();
+ // Bàn phím: Esc chỉ đóng danh bạ, trả focus về nút mở và giữ nội dung phiếu; Tab từ ô tìm tới nút Chọn.
+ const openPicker=entry.getByRole('button',{name:'Chọn hoặc thêm người nộp/nhận khác'});
+ await page.keyboard.press('Escape');await expect(picker).toHaveCount(0);await expect(openPicker).toBeFocused();
+ await expect(entry.getByLabel('Số tiền (₫)')).toHaveValue('10.000');await page.keyboard.press('Enter');
+ await expect(picker.getByLabel('Tìm tên, điện thoại hoặc mã')).toBeFocused();await expect(picker.getByText('Người thử cũ', {exact:false})).toBeVisible();
+ await page.keyboard.press('Tab');await expect(picker.getByRole('button',{name:'Chọn',exact:true}).first()).toBeFocused();
  // Mã ngắn chỉ hiện khi trùng tên.
  await expect(picker.getByText(/Mã /u)).toHaveCount(0);
  parties.push({...party,id:'abcdef12-0000-4000-8000-000000000006',phone:'0900999888'});
