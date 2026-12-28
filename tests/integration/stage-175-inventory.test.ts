@@ -192,7 +192,7 @@ it('175.4: purchase return, pickup, carrier return and opening source identities
  const rows=await report('GOODS_STOCK_DETAIL',today,today,{sku:'I175-TYPES'});
  const openingMove=await db.selectFrom('stock_movements').select(['id','document_id']).where('product_id','=',id).where('kind','=','OPENING').executeTakeFirstOrThrow();
  expect(rows).toMatchObject({count:5,rows:[
-  {id:openingMove.id,code:openingMove.document_id,values:['Chai','Kho mẫu 175','Tồn đầu kỳ','1','0','2','0','2']},
+  {id:openingMove.id,code:'Tồn đầu kỳ',values:['Chai','Kho mẫu 175','Tồn đầu kỳ','1','0','2','0','2']},
   {code:received.code,source:{kind:'purchase-receipt',id:received.id}},
   {code:purchaseReturn.code,source:{kind:'purchase-return',id:draft.id},values:['Chai','Kho mẫu 175','Trả hàng nhập','3','7','0','1','6']},
   {code:shipment.code,source:{kind:'shipment',id:shipment.id},values:['Chai','Kho mẫu 175','Lấy hàng giao','4','6','0','1','5']},
@@ -214,6 +214,7 @@ it('175.3/4: enforced balance foreign key and unverified current ledger fails cl
   for(const mode of ['GOODS_STOCK_VALUE','GOODS_STOCK_MOVEMENT','GOODS_STOCK_DETAIL']){
    const r=await call('POST','/reports/snapshots',{report:mode,from:day(),to:day(),sku:'I175-BROKEN'});
    expect(r.statusCode,r.body).toBe(409);expect(r.json().code).toBe('REPORT_SOURCE_UNVERIFIED');
+   expect(r.json().detail).toContain('I175-BROKEN');
   }
  }finally{await db.updateTable('stock_balances').set({on_hand:1}).where('warehouse_id','=',warehouse).where('product_id','=',id).execute();}
 });

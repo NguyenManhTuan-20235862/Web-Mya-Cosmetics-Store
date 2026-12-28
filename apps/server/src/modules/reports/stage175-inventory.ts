@@ -16,7 +16,8 @@ const labels={
 const numeric=(label:string)=>({label,money:false,numeric:true});
 const text=(label:string)=>({label,money:false});
 const unitName=(unit:string|null)=>unit??'Chưa ghi nhận';
-const missingSource=()=>new Problem(409,'REPORT_SOURCE_UNVERIFIED','Sổ kho không khớp số dư hoặc thứ tự thời điểm; cần đối soát nguồn trước khi lập báo cáo.');
+const missingSource=(skus:readonly string[])=>new Problem(409,'REPORT_SOURCE_UNVERIFIED','Sổ kho không khớp số dư hoặc thứ tự thời điểm ở mã '+skus.slice(0,5).join(', ')
+ +(skus.length>5?' và '+(skus.length-5)+' mã khác':'')+'; cần đối soát trước khi lập báo cáo.');
 const tooLarge=()=>new Problem(422,'REPORT_TOO_LARGE','Thu hẹp kỳ hoặc bộ lọc hàng hóa.');
 const byProduct=(input:ReportInput)=>sql`with recursive categories_in_scope(id) as (
  select id from categories where id=any(${input.categoryIds??[]}::uuid[])
@@ -79,7 +80,8 @@ async function readStockSummary(db:Kysely<Schema>,input:ReportInput,lower:Date,u
  having p.created_at<${upper} or coalesce(sum(s.close_version),0)>0
  order by p.sku,p.id limit ${reportMaxRows+1}`.execute(db);
  if(rows.length>reportMaxRows)throw tooLarge();
- if(rows.some(r=>!r.verified))throw missingSource();
+ const broken=rows.filter(r=>!r.verified).map(r=>r.sku);
+ if(broken.length)throw missingSource(broken);
  return rows;
 }
 
@@ -156,7 +158,7 @@ async function readStockDetails(db:Kysely<Schema>,actor:ReportActor,input:Report
  const shipments=await readShipmentLedgerSources(db,actor,rows.filter(r=>r.kind==='PICKUP'||r.kind==='DELIVERY_RETURN').map(r=>r.id));
  return rows.map(r=>{
   const s=shipments.get(r.id),source=s?{kind:'shipment' as const,id:s.id}:r.sourceKind&&r.sourceId?{kind:r.sourceKind,id:r.sourceId}:undefined;
-  return {id:r.id,code:s?.code??r.documentCode??r.documentId,label:r.sku+' · '+r.name,at:r.at.toISOString(),amountVnd:null,
+  return {id:r.id,code:s?.code??r.documentCode??(r.kind==='OPENING'?labels.OPENING:r.documentId),label:r.sku+' · '+r.name,at:r.at.toISOString(),amountVnd:null,
    ...(source?{source}:{}),values:[unitName(r.unit),r.warehouse,labels[r.kind],String(r.version),String(r.before),String(Math.max(r.delta,0)),String(Math.max(-r.delta,0)),String(r.after)]};
  });
 }
@@ -172,7 +174,7 @@ export async function readInventoryReport(db:Kysely<Schema>,actor:ReportActor,in
    'Nguồn sổ kho đã ghi nhận; không đọc nháp, đặt hàng hoặc thanh toán để suy ra tồn.'];
   if(detailMode)return {money:false,columns:[text('ĐVT cơ sở'),text('Kho'),text('Loại chứng từ'),numeric('Phiên bản sổ'),
    numeric('Tồn trước'),numeric('Nhập'),numeric('Xuất'),numeric('Tồn sau')],stats,
-   notes:[...commonNotes,'Theo thời điểm ghi sổ, cùng thời điểm sắp theo SKU/kho và phiên bản sổ. Mã chứng từ có nguồn khớp; tồn đầu kỳ hoặc thiếu mã ghi ID nguồn, không tạo liên kết giả.'],
+   notes:[...commonNotes,'Theo thời điểm ghi sổ, cùng thời điểm sắp theo SKU/kho và phiên bản sổ. Mã chứng từ có nguồn khớp; tồn đầu kỳ không có chứng từ; chứng từ thiếu mã ghi ID nguồn.'],
    rows:await readStockDetails(trx,actor,input,lower,upper)};
   const quantityTop=inventoryTop(facts);
   if(valueMode)return {money:true,amountLabel:'Giá trị kho (VND)',columns:[text('ĐVT cơ sở'),numeric('Tồn'),{label:'Giá vốn as-of (VND)',money:true,numeric:true}],stats,quantityTop,
