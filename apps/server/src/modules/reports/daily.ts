@@ -6,7 +6,7 @@ import {verifiedPosDebtAllocations} from '../cashbook/pos-debt-receipts.js';
 import {deliveryTenderEvents} from '../cashbook/delivery-revenue.js';
 import {readDailyCash} from './daily-cash.js';
 import {readDailyGoods} from './daily-goods.js';
-import {dailyInvoiceFilter,canLinkInvoice,type DailyFilters} from './daily-filters.js';
+import {dailyInvoiceFilter,creatorFilter,canLinkInvoice,type DailyFilters} from './daily-filters.js';
 import {forbidden} from '../identity/permissions.js';
 import type {ReportProjection} from './snapshots.js';
 
@@ -39,7 +39,7 @@ export async function readDailyReport(db:Kysely<Schema>,actor:ReportActor,input:
       select id,code,label,at,"amountVnd",collected,due,shipping,"carrierFee","codGross","sourceId","sourceKind",creator from (
         select i.id,i.code,'Hóa đơn tại quầy'::text as label,i.completed_at as at,i.total_vnd::text as "amountVnd",
           case when s.balanced and coalesce(off.amount,0)+coalesce(paid.amount,0)<=coalesce(d.amount_vnd,0)
-            then (i.total_vnd-coalesce(d.amount_vnd,0)+coalesce(paid.amount,0))::text end as collected,
+            then (i.total_vnd-coalesce(d.amount_vnd,0)+coalesce(paid.amount,0)-coalesce((select x.credit_vnd from sales_exchanges x where x.new_invoice_id=i.id),0))::text end as collected,
           case when s.balanced and coalesce(off.amount,0)+coalesce(paid.amount,0)<=coalesce(d.amount_vnd,0)
             then (coalesce(d.amount_vnd,0)-coalesce(off.amount,0)-coalesce(paid.amount,0))::text end as due,
           null::text shipping,null::text "carrierFee",null::text "codGross",i.id "sourceId",'invoice'::text "sourceKind",i.created_by creator
@@ -94,6 +94,11 @@ export async function readDailyReport(db:Kysely<Schema>,actor:ReportActor,input:
         select r.id,r.code,'Trả hàng giao',r.posted_at,(-r.return_value_vnd)::text,null,null,null,null,null,h.id,'shipment',r.actor_id
         from delivery_sales_returns r join shipments h on h.id=r.shipment_id join delivery_invoices i on i.id=h.invoice_id where r.posted_at>=${lower} and r.posted_at<${upper}
           and (${owner}::uuid is null or r.actor_id=${owner}) and ${dailyInvoiceFilter(filters,'DELIVERY',sql`r.actor_id`,at)}
+        union all select q.id,q.code,'Trả nhanh',q.posted_at,(-q.return_value_vnd)::text,null,null,null,null,null,q.id,'sales-return',q.actor_id
+        from quick_sales_returns q where q.posted_at>=${lower} and q.posted_at<${upper} and ${actor.role==='ADMIN'}
+          and ${!filters.customerId&&!filters.sellerId&&!filters.sellerIds?.length&&(!filters.saleMethod||filters.saleMethod==='POS')}
+          and ${creatorFilter(filters,sql`q.actor_id`)}
+          and (${filters.paymentMethod??null}::text is null or exists(select 1 from cashbook_cash_entries e join cashbook_cash_accounts a on a.id=e.account_id where e.quick_return_id=q.id and a.kind=${filters.paymentMethod??null}))
       ) source limit ${reportMaxRows+1}`.execute(trx);
     return {columns:money?moneyColumns:[],money,notes:[
       'Doanh thu theo ngày ghi nhận; không phải tiền thực thu trong kỳ. Phí giao hàng không tính vào doanh thu.',

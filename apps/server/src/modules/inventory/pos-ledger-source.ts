@@ -47,12 +47,17 @@ export async function readPosLedgerSources(db: Kysely<Schema>, movementIds: read
           and not exists(select 1 from cashbook_cash_entries reversed where reversed.reverses_id=e.id)
       ) c on true
       where w.kind='SALES_RETURN' and w.document_type='SALES_RETURN'
-        and ((p.return_id is not null and p.debt_offset_vnd+p.refund_due_vnd=r.refund_vnd and c.paid<=p.refund_due_vnd)
+        and ((p.return_id is not null and p.debt_offset_vnd+p.refund_due_vnd+p.exchange_credit_vnd=r.refund_vnd and c.paid<=p.refund_due_vnd)
           or (p.return_id is null and (r.refund_vnd=0 or c.legacy_matches=1)
             and (i.total_vnd=0 or exists (
               select 1 from cashbook_cash_entries receipt
               where receipt.invoice_id=i.id and receipt.account_id=i.cash_account_id and receipt.amount_vnd=i.total_vnd
             ))))
+      union all select w.id,'RETURN',q.code,null::text,l.sku,l.unit_name,l.quantity,l.unit_refund_vnd,v.code
+      from wanted w join quick_sales_return_lines l on l.id=w.line_id and l.return_id=w.document_id and l.product_id=w.product_id and l.quantity_base=w.delta and l.sellable
+      join quick_sales_returns q on q.id=l.return_id and q.warehouse_id=w.warehouse_id
+      left join cashbook_cash_entries v on v.quick_return_id=q.id and v.amount_vnd=-q.return_value_vnd
+      where w.kind='QUICK_RETURN' and w.document_type='QUICK_RETURN' and (q.return_value_vnd=0 or v.id is not null)
     )
     select id as "movementId",kind,code,original_code as "originalCode",sku,unit_name as unit,quantity,
       unit_price_vnd::text as "unitPriceVnd",voucher_code as "voucherCode"

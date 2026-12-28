@@ -28,6 +28,7 @@ export async function dashboardRanking(db:Kysely<Schema>,{period,kind}:z.infer<t
  union all
  select 'delivery',h.invoice_id,r.id,rl.id,l.product_id,l.sku,l.name,rl.net_vnd
  from delivery_sales_returns r join shipments h on h.id=r.shipment_id join delivery_sales_return_lines rl on rl.return_id=r.id join delivery_invoice_lines l on l.id=rl.invoice_line_id
+ union all select 'quick_return',q.id,q.id,l.id,l.product_id,l.sku,l.name,l.net_vnd from quick_sales_returns q join quick_sales_return_lines l on l.return_id=q.id
  ), ordered as (
  select *,sum(weight) over(partition by source,invoice_id,return_id) total,
  sum(weight) over(partition by source,invoice_id,return_id order by sku,id rows unbounded preceding) cumulative from weights w where exists(select 1 from running e where e.source=w.source and e.invoice_id=w.invoice_id and e.return_id is not distinct from w.return_id)
@@ -75,6 +76,7 @@ export async function dashboardRanking(db:Kysely<Schema>,{period,kind}:z.infer<t
  from shipment_returns r join shipment_return_items x on x.shipment_id=r.shipment_id join delivery_invoice_lines l on l.id=x.invoice_line_id
  where r.received_at>=${lower} and r.received_at<${upper} and x.good_quantity>0
  and not exists(select 1 from delivery_sales_returns dr where dr.shipment_id=r.shipment_id and dr.kind='CARRIER_RETURN')
+ union all select l.product_id,l.sku,l.name,-l.quantity_base::bigint,q.posted_at,l.id from quick_sales_returns q join quick_sales_return_lines l on l.return_id=q.id where q.posted_at>=${lower} and q.posted_at<${upper}
  )
  select product_id::text key,(array_agg(name order by at desc,id desc))[1] name,sum(units)::text value
  from moves group by product_id having sum(units)>0 order by sum(units) desc,min(sku),product_id limit 10
@@ -90,6 +92,7 @@ export async function dashboardRanking(db:Kysely<Schema>,{period,kind}:z.infer<t
  union all select i.customer_id,i.customer_name,-r.return_value_vnd,r.posted_at,r.id from delivery_sales_returns r join shipments h on h.id=r.shipment_id join delivery_invoices i on i.id=h.invoice_id where r.posted_at>=${lower} and r.posted_at<${upper}
  union all select i.customer_id,i.customer_name,-r.cod_reduction_vnd,r.received_at,h.id from shipment_returns r join shipments h on h.id=r.shipment_id join delivery_invoices i on i.id=h.invoice_id
  where r.received_at>=${lower} and r.received_at<${upper} and not exists(select 1 from delivery_sales_returns dr where dr.shipment_id=r.shipment_id and dr.kind='CARRIER_RETURN')
+ union all select null::uuid,'Khách lẻ',-q.return_value_vnd,q.posted_at,q.id from quick_sales_returns q where q.posted_at>=${lower} and q.posted_at<${upper}
  )
  select coalesce(customer_id::text,'walk-in') key,(array_agg(name order by at desc,id desc))[1] name,sum(amount)::text value
  from purchases group by customer_id having sum(amount)>0 order by sum(amount) desc,key limit 10

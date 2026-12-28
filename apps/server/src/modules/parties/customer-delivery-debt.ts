@@ -40,8 +40,8 @@ export const deliveryDebtEvents=(customer?:string|RawBuilder<unknown>)=>sql`
   union all select e.id,e.code,'DELIVERY_REFUND',e.posted_at,-e.amount_vnd,1,i.customer_id
     from cashbook_cash_entries e join delivery_sales_returns r on r.id=e.delivery_sales_return_id
       join shipments s on s.id=r.shipment_id join delivery_invoices i on i.id=s.invoice_id
-      join delivery_sales_return_disbursements d on d.voucher_id=e.id and d.return_id=r.id
-    where ${customerFilter(sql`i.customer_id`,customer)} and e.entry_kind='DELIVERY_SALES_REFUND' and e.amount_vnd<0
+      left join delivery_sales_return_disbursements d on d.voucher_id=e.id and d.return_id=r.id left join sales_exchange_refunds_verified xr on xr.voucher_id=e.id and xr.delivery_return_id=r.id
+    where ${customerFilter(sql`i.customer_id`,customer)} and e.entry_kind='DELIVERY_SALES_REFUND' and e.amount_vnd<0 and (d.voucher_id is not null or xr.voucher_id is not null)
   union all select e.id,e.code,'DELIVERY_COD',e.posted_at,-e.amount_vnd,1,i.customer_id
     from delivery_cod_allocations a join shipments s on s.id=a.shipment_id join delivery_invoices i on i.id=s.invoice_id
       join cashbook_cash_entries e on e.delivery_cod_id=a.id and e.entry_kind='DELIVERY_COD' and e.amount_vnd=a.gross_vnd and e.account_id=a.account_id
@@ -103,7 +103,7 @@ export const deliveryDebtSourceQuery=(customer:string|RawBuilder<unknown>|undefi
           and coalesce((select -sum(e.amount_vnd) from cashbook_cash_entries e where e.delivery_sales_return_id=x.id),0)<=x.refund_due_vnd
           and not exists(select 1 from cashbook_cash_entries e where e.delivery_sales_return_id=x.id and
             not exists(select 1 from delivery_sales_return_disbursements d join delivery_refund_origins src
-              on src.source_id=coalesce(d.receipt_id,d.carrier_shortfall_id) and src.shipment_id=s.id where d.voucher_id=e.id and d.return_id=x.id))) as valid
+              on src.source_id=coalesce(d.receipt_id,d.carrier_shortfall_id) and src.shipment_id=s.id where d.voucher_id=e.id and d.return_id=x.id) and not exists(select 1 from sales_exchange_refunds_verified xr where xr.voucher_id=e.id and xr.delivery_return_id=x.id))) as valid
       from delivery_sales_returns x where x.shipment_id=s.id
     ) fin on true
     left join lateral (

@@ -32,8 +32,8 @@ const starExpr=(actor:string)=>sql`exists(select 1 from sales_list_stars star wh
 const cancelledExpr=sql`exists(select 1 from cashbook_cash_entries reversal where reversal.reverses_id=e.id)`;
 const select = (actor:string)=>sql`e.id,e.account_id as "accountId",coalesce(e.account_name_snapshot,a.name) as "accountName",e.code,e.amount_vnd::text as "amountVnd",
   e.posted_at as "postedAt", coalesce(e.entry_kind,case when i.id is not null then 'POS_INVOICE' when s.id is not null then 'POS_RETURN'
-  else 'PURCHASE_RECEIPT' end) as "sourceKind",coalesce(i.id,s.id,p.id,e.transfer_id,e.booking_id,e.reverses_id,shipment.id,debt.id,dr.id,e.customer_debt_receipt_id,di.id,e.id) as "sourceId",
-  coalesce(i.code,s.code,p.code,b.code,original.code,shipment.code,debt.code,dr.code,di.code,case when e.customer_debt_receipt_id is not null then e.code end) as "sourceCode",${noteExpr} as note,e.counterparty,${categoryExpr} as "categoryId",c.name as "categoryName",
+  else 'PURCHASE_RECEIPT' end) as "sourceKind",coalesce(i.id,s.id,p.id,e.transfer_id,e.booking_id,e.reverses_id,shipment.id,debt.id,dr.id,e.customer_debt_receipt_id,di.id,q.id,e.id) as "sourceId",
+  coalesce(i.code,s.code,p.code,b.code,original.code,shipment.code,debt.code,dr.code,di.code,q.code,case when e.customer_debt_receipt_id is not null then e.code end) as "sourceCode",${noteExpr} as note,e.counterparty,${categoryExpr} as "categoryId",c.name as "categoryName",
   ${cancelledExpr} as cancelled,
   e.account_name_snapshot is not null as "hasAccountSnapshot",e.created_by as "createdBy",creator.display_name as "creatorName",
   ${starExpr(actor)} as starred,coalesce(metadata.version,0) as "metadataVersion"`;
@@ -42,7 +42,7 @@ const joins = sql`from cashbook_cash_entries e join cashbook_cash_accounts a on 
   left join purchase_receipts p on p.id=e.purchase_receipt_id left join bookings b on b.id=e.booking_id left join cashbook_cash_entries original on original.id=e.reverses_id
   left join delivery_cod_allocations cod on cod.id=e.delivery_cod_id left join shipments shipment on shipment.id=cod.shipment_id
   left join supplier_debt_operations debt on debt.id=e.supplier_debt_operation_id
-  left join delivery_sales_returns dr on dr.id=e.delivery_sales_return_id
+  left join delivery_sales_returns dr on dr.id=e.delivery_sales_return_id left join quick_sales_returns q on q.id=e.quick_return_id
   left join cashbook_categories c on c.id=e.category_id
   left join delivery_invoice_payments dp on dp.id=e.delivery_invoice_payment_id left join delivery_invoices di on di.id=dp.invoice_id
   join users creator on creator.id=e.created_by

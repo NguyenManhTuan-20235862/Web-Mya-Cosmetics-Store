@@ -1,7 +1,7 @@
 import {sql,type Transaction} from 'kysely';
 import type {Schema} from '../../platform/db.js';
 import {Problem} from '../../platform/problem.js';
-import {dailyInvoiceFilter,canLinkInvoice,type DailyFilters} from './daily-filters.js';
+import {dailyInvoiceFilter,creatorFilter,canLinkInvoice,type DailyFilters} from './daily-filters.js';
 import {reportMaxRows,type ReportActor} from './contract.js';
 import type {ReportProjection} from './snapshots.js';
 
@@ -19,25 +19,25 @@ export async function readDailyGoods(trx:Transaction<Schema>,scope:{owner:string
     with events as (
       select l.id,i.code,i.completed_at as at,'Bán tại quầy'::text as kind,l.sku,l.name,l.product_id,i.warehouse_id,
         l.quantity_base::bigint as units,coalesce(l.net_vnd,l.quantity::numeric*l.unit_price_vnd) as amount,
-        i.id as document_id,l.id as line_id,'POS_SALE'::text as movement_kind,'POS_INVOICE'::text as document_type,null::uuid as source_id,i.id source_doc,'invoice'::text source_kind,i.created_by creator
+        i.id as document_id,l.id as line_id,'POS_SALE'::text as movement_kind,'POS_INVOICE'::text as document_type,null::uuid as source_id,i.id source_doc,'invoice'::text source_kind,i.created_by creator,true sellable
       from sales_pos_invoices i join sales_pos_invoice_lines l on l.invoice_id=i.id
       where i.completed_at>=${lower} and i.completed_at<${upper} and (${owner}::uuid is null or i.created_by=${owner}) and ${dailyInvoiceFilter(filters,'POS',sql`i.created_by`,at)}
       union all
       select rl.id,r.code,r.completed_at,'Trả hàng bán',l.sku,l.name,l.product_id,i.warehouse_id,
-        -rl.quantity_base::bigint,-coalesce(rl.net_vnd,rl.quantity::numeric*l.unit_price_vnd),r.id,rl.id,'SALES_RETURN','SALES_RETURN',rl.source_movement_id,r.id,'sales-return',r.created_by
+        -rl.quantity_base::bigint,-coalesce(rl.net_vnd,rl.quantity::numeric*l.unit_price_vnd),r.id,rl.id,'SALES_RETURN','SALES_RETURN',rl.source_movement_id,r.id,'sales-return',r.created_by,rl.sellable
       from sales_pos_returns r join sales_pos_return_lines rl on rl.return_id=r.id
       join sales_pos_invoice_lines l on l.id=rl.invoice_line_id and l.invoice_id=r.invoice_id
       join sales_pos_invoices i on i.id=l.invoice_id
       where r.completed_at>=${lower} and r.completed_at<${upper} and (${owner}::uuid is null or r.created_by=${owner}) and ${dailyInvoiceFilter(filters,'POS',sql`r.created_by`,at)}
       union all
       select l.id,i.code,i.created_at,'Bán giao hàng',l.sku,l.name,l.product_id,i.warehouse_id,
-        l.quantity_base::bigint,coalesce(l.net_vnd,l.quantity::numeric*l.unit_price_vnd),h.id,l.id,'PICKUP','SHIPMENT',null::uuid,h.id,'shipment',i.created_by
+        l.quantity_base::bigint,coalesce(l.net_vnd,l.quantity::numeric*l.unit_price_vnd),h.id,l.id,'PICKUP','SHIPMENT',null::uuid,h.id,'shipment',i.created_by,true
       from delivery_invoices i join shipments h on h.invoice_id=i.id join delivery_invoice_lines l on l.invoice_id=i.id
       where i.created_at>=${lower} and i.created_at<${upper} and i.status<>'CANCELLED'
         and (${owner}::uuid is null or i.created_by=${owner}) and ${dailyInvoiceFilter(filters,'DELIVERY',sql`i.created_by`,at)}
       union all
       select x.source_movement_id,h.code,r.received_at,'Chuyển hoàn',l.sku,l.name,l.product_id,i.warehouse_id,
-        -x.good_quantity::bigint*l.factor,-round(coalesce(l.net_vnd,l.quantity::numeric*l.unit_price_vnd)*x.good_quantity/l.quantity),h.id,l.id,'DELIVERY_RETURN','SHIPMENT',x.source_movement_id,h.id,'shipment',r.actor_id
+        -x.good_quantity::bigint*l.factor,-round(coalesce(l.net_vnd,l.quantity::numeric*l.unit_price_vnd)*x.good_quantity/l.quantity),h.id,l.id,'DELIVERY_RETURN','SHIPMENT',x.source_movement_id,h.id,'shipment',r.actor_id,true
       from shipment_returns r join shipments h on h.id=r.shipment_id join delivery_invoices i on i.id=h.invoice_id
       join shipment_return_items x on x.shipment_id=r.shipment_id
       join delivery_invoice_lines l on l.id=x.invoice_line_id and l.invoice_id=i.id
@@ -47,14 +47,19 @@ export async function readDailyGoods(trx:Transaction<Schema>,scope:{owner:string
       union all
       select x.id,r.code,r.posted_at,'Trả hàng giao',l.sku,l.name,l.product_id,i.warehouse_id,
         -x.quantity_base::bigint,-x.net_vnd,case when r.kind='CARRIER_RETURN' then h.id else r.id end,
-        case when r.kind='CARRIER_RETURN' then l.id else x.id end,'DELIVERY_RETURN','SHIPMENT',x.source_movement_id,h.id,'shipment',r.actor_id
+        case when r.kind='CARRIER_RETURN' then l.id else x.id end,'DELIVERY_RETURN','SHIPMENT',x.source_movement_id,h.id,'shipment',r.actor_id,x.sellable
       from delivery_sales_returns r join delivery_sales_return_lines x on x.return_id=r.id join shipments h on h.id=r.shipment_id
       join delivery_invoices i on i.id=h.invoice_id join delivery_invoice_lines l on l.id=x.invoice_line_id and l.invoice_id=i.id
       where r.posted_at>=${lower} and r.posted_at<${upper} and (${owner}::uuid is null or r.actor_id=${owner}) and ${dailyInvoiceFilter(filters,'DELIVERY',sql`r.actor_id`,at)}
+      union all select l.id,q.code,q.posted_at,'Trả nhanh',l.sku,l.name,l.product_id,q.warehouse_id,
+        -l.quantity_base::bigint,-l.net_vnd,q.id,l.id,'QUICK_RETURN','QUICK_RETURN',null::uuid,q.id,'sales-return',q.actor_id,l.sellable
+      from quick_sales_returns q join quick_sales_return_lines l on l.return_id=q.id where q.posted_at>=${lower} and q.posted_at<${upper} and ${admin}
+        and ${!filters.customerId&&!filters.sellerId&&!filters.sellerIds?.length&&(!filters.saleMethod||filters.saleMethod==='POS')} and ${creatorFilter(filters,sql`q.actor_id`)}
+        and (${filters.paymentMethod??null}::text is null or exists(select 1 from cashbook_cash_entries e join cashbook_cash_accounts a on a.id=e.account_id where e.quick_return_id=q.id and a.kind=${filters.paymentMethod??null}))
     )
     select e.id,e.code,e.at,e.kind,e.sku,e.name,e.product_id as "productId",e.units::text as units,e.amount::text as amount,cost.value as cost,e.source_doc "sourceId",e.source_kind "sourceKind",e.creator
     from events e left join lateral (
-      select case when count(*)=1 then (min(m.unit_cost)*e.units)::text end as value
+      select case when ${admin} and not e.sellable then '0.000000' when count(*)=1 then (min(m.unit_cost)*e.units)::text end as value
       from stock_movements m where ${admin} and m.document_type=e.document_type and m.kind=e.movement_kind
         and m.document_id=e.document_id and m.line_id=e.line_id and m.warehouse_id=e.warehouse_id and m.product_id=e.product_id
         and m.delta=-e.units and m.source_movement_id is not distinct from e.source_id and m.occurred_at<${at}

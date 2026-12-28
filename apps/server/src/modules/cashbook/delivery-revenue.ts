@@ -80,5 +80,8 @@ export function deliveryRevenueEvents(lower:Date,upper:Date){return sql`
  join cashbook_cash_entries v on v.id=d.voucher_id and v.delivery_sales_return_id=r.id and v.amount_vnd<0
  join delivery_refund_origins src on src.shipment_id=h.id and src.source_id=coalesce(d.receipt_id,d.carrier_shortfall_id)
  where v.posted_at>=${lower} and v.posted_at<${upper} and not exists(select 1 from cashbook_cash_entries x where x.reverses_id=v.id)
+ union all select 'delivery',h.invoice_id,v.posted_at,v.amount_vnd,r.id
+ from sales_exchange_refunds_verified x join delivery_sales_returns r on r.id=x.delivery_return_id join shipments h on h.id=r.shipment_id
+ join cashbook_cash_entries v on v.id=x.voucher_id where v.posted_at>=${lower} and v.posted_at<${upper}
  `;
 }

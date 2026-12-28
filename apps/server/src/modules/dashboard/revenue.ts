@@ -76,6 +76,13 @@ export function salesEvents(lower:Date,upper:Date) {
       where v.posted_at>=${lower} and v.posted_at<${upper}
         and not exists(select 1 from cashbook_cash_entries x where x.reverses_id in (v.id,p.receipt_id) and x.posted_at<${upper})
       union all
+      select 'pos',r.invoice_id,v.posted_at,v.amount_vnd,r.id
+      from sales_exchange_refunds_verified x join sales_pos_returns r on r.id=x.pos_return_id join cashbook_cash_entries v on v.id=x.voucher_id
+      where v.posted_at>=${lower} and v.posted_at<${upper}
+      union all
+      select 'quick_return',q.id,v.posted_at,v.amount_vnd,q.id from quick_sales_returns q join cashbook_cash_entries v on v.quick_return_id=q.id
+      where v.posted_at>=${lower} and v.posted_at<${upper} and v.amount_vnd=-q.return_value_vnd
+      union all
       select * from (${deliveryRevenueEvents(lower,upper)}) delivery
     )
   `;
