@@ -62,3 +62,18 @@ test('174.5 Admin quick return explicit price and reason; damaged checkbox does 
   expect(request).toMatchObject({expectedValueVnd:'20000',reason:'Hỏng mẫu',lines:[{productId:product.productId,sellable:false,unitRefundVnd:'20000'}]});
   expect(request).not.toHaveProperty('invoiceId');
 });
+
+test('174.3 F7 retains already selected source and return quantity/reason instead of asking again',async({page})=>{
+  await fixture(page,true);
+  await page.route('**/api/v1/invoices/'+invoice.id+'/sales-return-options',r=>r.fulfill({json:{invoiceId:invoice.id,invoiceCode:invoice.code,lines:[{...line,unitPriceVnd:'100000',factor:1}]}}));
+  await page.goto('/orders/sales-returns');
+  await page.getByText('Kiểm tra hóa đơn gốc',{exact:true}).click();
+  await page.getByLabel('Mã hóa đơn gốc').fill(invoice.code);await page.getByRole('button',{name:'Tìm hóa đơn gốc'}).click();
+  await page.getByLabel('Hóa đơn nguồn').selectOption(invoice.id);
+  await page.getByLabel('Số lượng trả OLD174 Hộp').fill('2');
+  await page.getByLabel('Lý do nhận trả').fill('Đổi từ phiếu đang lập');
+  await page.keyboard.press('F7');
+  await expect(page.getByLabel('Chọn hóa đơn đổi')).toHaveValue(invoice.id);
+  await expect(page.getByLabel('SL đổi trả OLD174')).toHaveValue('2');
+  await expect(page.getByText('Giá trị trả:',{exact:false})).toContainText('200.000');
+});
