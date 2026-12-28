@@ -1,5 +1,5 @@
 import {returnedValue} from './SalesDiscountControl.js';
-import {useState} from 'react';
+import {useEffect,useState} from 'react';
 import {useQuery,useQueryClient} from '@tanstack/react-query';
 import {api,type paths} from '@mya/api-client';
 import {returnCopyNotice,returnQuantities,type ReturnDraft} from './copy-draft.js';
@@ -8,7 +8,8 @@ import {formatVnd} from '../cashbook/cashbook-request.js';
 
 type Input=paths['/api/v1/sales-returns']['post']['requestBody']['content']['application/json'];
 export type ReturnCopy={invoiceCode:string;draft:ReturnDraft};
-export function SalesReturnSource({copied}:{copied?:ReturnCopy|undefined}) {
+export type ExchangeSeed={invoiceId:string;invoiceCode:string;quantities:Record<string,string>;damaged:boolean;reason:string};
+export function SalesReturnSource({copied,onExchangeDraft}:{copied?:ReturnCopy|undefined;onExchangeDraft?:(draft:ExchangeSeed|null)=>void}) {
   const [search,setSearch]=useState(copied?.invoiceCode??'');
   const [term,setTerm]=useState(copied?.invoiceCode??'');
   const [id,setId]=useState(copied?.draft.invoiceId??'');
@@ -24,9 +25,9 @@ export function SalesReturnSource({copied}:{copied?:ReturnCopy|undefined}) {
   }});
   const [quantities,setQuantities]=useState<Record<string,string>>(()=>returnQuantities(copied?.draft));
   const [reason,setReason]=useState('');
-  const [confirmed,confirm]=useState(false);
+  const [confirmed,confirm]=useState(false),[damaged,setDamaged]=useState(false);
   const client=useQueryClient();
-  function resetItems(){setQuantities({});setReason('');confirm(false);}
+  function resetItems(){setQuantities({});setReason('');confirm(false);setDamaged(false);}
   const lines=(source.data?.lines??[]).flatMap(l=>{
     const raw=quantities[l.invoiceLineId]??'';
     return /^[1-9][0-9]*$/u.test(raw)&&Number(raw)<=l.quantityRemaining?[{invoiceLineId:l.invoiceLineId,quantity:Number(raw)}]:[];
@@ -43,6 +44,7 @@ export function SalesReturnSource({copied}:{copied?:ReturnCopy|undefined}) {
       client.invalidateQueries({queryKey:['sales-returns']}),client.invalidateQueries({queryKey:['invoice',body.invoiceId]})]);
   });
   const locked=!!receive.attempt||receive.isPending;
+  useEffect(()=>{onExchangeDraft?.(source.data&&!locked?{invoiceId:id,invoiceCode:source.data.invoiceCode,quantities,damaged,reason}:null);},[source.data,id,quantities,damaged,reason,locked,onExchangeDraft]);
   return <details className="work-fold" open={copied?true:undefined}><summary>Kiểm tra hóa đơn gốc</summary>
     <form className="work-inline" onSubmit={e=>{e.preventDefault();setTerm(search.trim());setId('');resetItems();receive.reset();}}>
       <label className="field">Mã hóa đơn gốc<input required maxLength={100} disabled={locked} value={search} onChange={e=>setSearch(e.target.value)}/></label>
@@ -61,9 +63,9 @@ export function SalesReturnSource({copied}:{copied?:ReturnCopy|undefined}) {
       <div><button type="button" className="button" disabled={receive.isPending} onClick={()=>receive.submit(receive.attempt!)}>Kiểm tra lại giao dịch nhận hàng</button></div>
     </div>}
     {!receive.attempt&&source.data&&<form className="work-form" onSubmit={e=>{e.preventDefault();if(confirmed&&lines.length&&!invalid&&reason.trim()&&!receive.isPending) receive.submit({
-      requestId:crypto.randomUUID(),invoiceId:id,lines,reason:reason.trim(),expectedValueVnd:String(value),confirmedSellable:true,
+      requestId:crypto.randomUUID(),invoiceId:id,lines,reason:reason.trim(),expectedValueVnd:String(value),confirmedSellable:!damaged,...(damaged&&{confirmedReceived:true}),
     });}}>
-      <fieldset disabled={locked}><legend>Nhận lại hàng còn bán được</legend>
+      <fieldset disabled={locked}><legend>{damaged?'Nhận lại hàng hỏng, không nhập tồn bán':'Nhận lại hàng còn bán được'}</legend>
         <div className="work-inset"><table className="work-table">
           <thead><tr><th scope="col">Mã hàng</th><th scope="col">Tên hàng</th><th scope="col">Đơn vị</th><th scope="col" className="numeric">Đơn giá</th>
             <th scope="col" className="numeric">Còn trả / đã bán</th><th scope="col" className="numeric">Số lượng trả</th></tr></thead>
@@ -74,7 +76,8 @@ export function SalesReturnSource({copied}:{copied?:ReturnCopy|undefined}) {
               onChange={e=>{setQuantities({...quantities,[l.invoiceLineId]:e.target.value});confirm(false);}}/></td></tr>)}</tbody></table></div>
         <label className="field">Lý do nhận trả<input required maxLength={500} value={reason} onChange={e=>{setReason(e.target.value);confirm(false);}}/></label>
         <p>Giá trị hàng trả: <strong>{formatVnd(String(value))}</strong>. Ghi nhận hàng chưa phải là hoàn tiền.</p>
-        <label className="work-choice"><input type="checkbox" checked={confirmed} onChange={e=>confirm(e.target.checked)}/> Đã nhận hàng và xác nhận hàng còn bán được</label>
+        <label className="work-choice"><input type="checkbox" checked={damaged} onChange={e=>{setDamaged(e.target.checked);confirm(false);}}/> Hàng hỏng, không nhập tồn bán được</label>
+        <label className="work-choice"><input type="checkbox" checked={confirmed} onChange={e=>confirm(e.target.checked)}/> {damaged?'Đã nhận hàng hỏng, ghi nhận tài chính không nhập kho':'Đã nhận hàng và xác nhận hàng còn bán được'}</label>
       </fieldset>
       <div><button className="button" type="submit" disabled={receive.isPending||!confirmed||!lines.length||invalid||!reason.trim()}>Ghi nhận hàng trả</button></div>
     </form>}

@@ -12,7 +12,7 @@ const stockLedgerLimit = 100;
 const movementLabels = {
   RECEIPT: 'Nhập hàng', STOCKTAKE: 'Kiểm kho', POS_SALE: 'Bán tại quầy',
   PICKUP: 'Lấy hàng giao', SALES_RETURN: 'Trả hàng bán', PURCHASE_RETURN: 'Trả hàng nhập',
-  DELIVERY_RETURN: 'Chuyển hoàn', OPENING: 'Tồn đầu kỳ',
+  DELIVERY_RETURN: 'Chuyển hoàn', OPENING: 'Tồn đầu kỳ', QUICK_RETURN:'Trả nhanh',
 } satisfies Record<StockMovementKind, string>;
 export const stockLedgerExportInput = z.strictObject({ format: z.enum(['xlsx', 'csv']) });
 
@@ -56,7 +56,7 @@ export async function readStockLedger(db: Kysely<Schema>, actor: Access & { id: 
   if (scope === 'export' && movements.length > exportLimit)
     throw new Problem(422, 'EXPORT_ROW_LIMIT', 'Thẻ kho vượt quá 50.000 dòng. Không thể xuất toàn bộ lịch sử.');
   const pos = posSources && actor.role === 'ADMIN'
-    ? await readPosLedgerSources(db, movements.filter(m => m.kind === 'POS_SALE' || m.kind === 'SALES_RETURN').map(m => m.id))
+    ? await readPosLedgerSources(db, movements.filter(m => m.kind === 'POS_SALE' || m.kind === 'SALES_RETURN' || m.kind === 'QUICK_RETURN').map(m => m.id))
     : new Map<string, never>();
   const shipments = posSources
     ? await readShipmentLedgerSources(db, actor, movements.filter(m => m.kind === 'PICKUP' || m.kind === 'DELIVERY_RETURN').map(m => m.id))

@@ -125,7 +125,7 @@ test('172.3 AC-RGOODS-021: product drilldown stays pending, viewer controls work
   expect(catalogCalls).toEqual([]);
 });
 
-test('172.3 AC-RSALES-030: return form shows 759000 liability separately and exposes no exchange control',async({page})=>{
+test('172.3/174 AC-RSALES-030: ordinary return keeps 759000 liability separate from explicitly opened exchange',async({page})=>{
   await session(page,'ADMIN');
   await page.route('**/api/v1/sellers',r=>r.fulfill({json:[]}));
   await page.route('**/api/v1/sales-returns/filter-options',r=>r.fulfill({json:{creators:[]}}));
@@ -147,10 +147,11 @@ test('172.3 AC-RSALES-030: return form shows 759000 liability separately and exp
   await field.getByLabel('Số lượng trả '+sku+' Hộp').fill('1');
   await expect(field).toContainText('Giá trị hàng trả: 759.000');
   await expect(field).toContainText('Ghi nhận hàng chưa phải là hoàn tiền.');
-  await expect(page.getByRole('button',{name:/Hàng đổi|Đổi hàng|F7/u})).toHaveCount(0);
-  await expect(page.getByLabel(/Hàng đổi|Đổi hàng|F7/u)).toHaveCount(0);
-  await page.keyboard.press('F7');
-  await expect(page.getByRole('dialog')).toHaveCount(0);
+  // DEC-174-001 enables a separate F7 editor, not an inferred ordinary-return exchange.
+  await expect(page.getByText('Đổi hàng (F7)',{exact:true})).toBeVisible();
+  await expect(field.getByRole('button',{name:/Hàng đổi|Đổi hàng|F7/u})).toHaveCount(0);
+  await expect(field.getByLabel(/Hàng đổi|Đổi hàng|F7/u)).toHaveCount(0);
+  await expect(page.getByLabel('Mã hóa đơn đổi')).not.toBeVisible();
   await field.getByLabel('Lý do nhận trả').fill('Hàng mẫu');
   await field.getByLabel('Đã nhận hàng và xác nhận hàng còn bán được').check();
   await page.getByRole('button',{name:'Ghi nhận hàng trả'}).click();

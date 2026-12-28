@@ -256,12 +256,13 @@ async function savePrintProfile(trx:Transaction<Schema>,id:string) {
   await sql`insert into sales_pos_print_profiles(invoice_id,name,phone,address)
     values(${id},${brand.name},${brand.phone},${brand.address})`.execute(trx);
 }
-export async function checkoutPos(db:Kysely<Schema>,actorId:string,input:Checkout) {
+export async function checkoutPos(db:Kysely<Schema>,actorId:string,input:Checkout) { return withStockTransaction(db,trx=>checkoutPosInTransaction(trx,actorId,input)); }
+export async function checkoutPosInTransaction(trx:Transaction<Schema>,actorId:string,input:Checkout,credit=0n,sourceCustomer?:SaleCustomer|null) {
   const discounted=!!input.documentDiscount||input.lines.some(line=>line.discount);
   const ordered=discounted?input.lines:[...input.lines].sort((a,b)=>(a.productId+'/'+a.unitId).localeCompare(b.productId+'/'+b.unitId));
   const digest=hash(['checkout',input.warehouseId,input.customerId??null,input.priceListId??null,
     input.expectedTotalVnd,input.cashTenderVnd,input.bankVnd,input.bankAccountId??null,input.allowReceivable??null,ordered,...(discounted?[input.documentDiscount??null]:[]),...(input.sellerId?[input.sellerId]:[]),...(input.requireListPrice?[{requireListPrice:true}]:[]),...(input.note?[{note:input.note}]:[])]);
-  return withStockTransaction(db,async trx=>{
+
     await lockRequest(trx,'sale',actorId,input.requestId);
     const {rows:[existing]}=await sql<Document&{changeVnd:string|null}>`
       select i.id,i.code,i.total_vnd::text as amount,i.input_hash as hash,t.change_vnd::text as "changeVnd"
@@ -274,13 +275,14 @@ export async function checkoutPos(db:Kysely<Schema>,actorId:string,input:Checkou
       return {id,code,amount,changeVnd:existing.changeVnd};
     }
     const seller=await resolveSeller(trx,actorId,input.sellerId);
-    const customer=input.customerId?await lockActiveCustomer(trx,input.customerId,false):null;
+    const customer=sourceCustomer===undefined?(input.customerId?await lockActiveCustomer(trx,input.customerId,false):null):sourceCustomer;
     const list=input.priceListId?await currentPriceList(trx,input.priceListId,true):null;
     const lines=await priceAndLock(trx,ordered,input.warehouseId,list?.id,input.requireListPrice);
     const pricing=priceSalesDocument(lines.map((l,index)=>({lineId:l.lineId,unitPriceVnd:l.unitPriceVnd,quantity:l.quantity,discount:ordered[index]!.discount})),input.documentDiscount);
     const total=BigInt(pricing.payableVnd);
     exactCash(total,input.expectedTotalVnd);
-    const tender=reconcileTender(total,input);
+    if(credit>total||credit<0n)throw stale();
+    const tender=reconcileTender(total-credit,input);
     const accounts=await lockTenderAccounts(trx,input.warehouseId,tender);
     const id=randomUUID(),code=await nextDocumentCode(trx,'HD'),at=new Date();
     await postStock(trx,{kind:'POS_SALE',warehouseId:input.warehouseId,documentId:id},lines);
@@ -313,7 +315,6 @@ export async function checkoutPos(db:Kysely<Schema>,actorId:string,input:Checkou
     await trx.insertInto('audit_logs').values({actor_id:actorId,action:'pos.checkout_completed',entity_id:id,
       details:JSON.stringify({code,receiptCodes,changeVnd:String(tender.change),lineCount:lines.length})}).execute();
     return {id,code,amount:String(total),changeVnd:String(tender.change)};
-  });
 }
 
 type Original = { id: string; product_id: string; quantity: number; unit_factor: number; unit_price_vnd: string; net_vnd:string; prior:string; movement_id: string };

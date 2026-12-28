@@ -1,3 +1,6 @@
+import {down as exchangePrintDown} from '../../apps/server/migrations/125-exchange-print-revisions.js';
+import {down as quickDown} from '../../apps/server/migrations/124-quick-sales-returns.js';
+import {down as exchangeDown} from '../../apps/server/migrations/123-sales-exchanges.js';
 import {randomUUID} from 'node:crypto';
 import {afterAll,beforeAll,expect,it} from 'vitest';
 import {makeDb,sql} from '../../apps/server/src/platform/db.js';
@@ -16,7 +19,8 @@ afterAll(async()=>{await db?.destroy();if(root){await root.schema.dropSchema(sch
 it('restores the exact prior print capture definition on empty carrier shortfall migration rollback',async()=>{
  const definition=async()=> (await sql<{source:string}>`select pg_get_functiondef('capture_print_snapshot(text,uuid)'::regprocedure) source`.execute(db)).rows[0]!.source;
  const guard=async()=> (await sql<{source:string}>`select pg_get_functiondef('guard_delivery_disbursement()'::regprocedure) source`.execute(db)).rows[0]!.source;
- // 107 extends the same function; roll it back first, as the real rollback order does.
+ // 125, 124, 123, then 107 extend the same print and refund stack; unwind in the real reverse order.
+ await db.transaction().execute(async trx=>{await exchangePrintDown(trx);await quickDown(trx);await exchangeDown(trx);});
  await db.transaction().execute(notesDown);
  const latest=await definition(),latestGuard=await guard();expect(latestGuard).toContain('delivery_refund_origins');expect(latest).not.toContain('Nợ hãng');
  await db.transaction().execute(refundsDown);expect(await guard()).not.toContain('delivery_refund_origins');

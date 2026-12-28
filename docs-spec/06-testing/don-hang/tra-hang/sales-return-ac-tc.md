@@ -76,3 +76,7 @@
 
 ## Cập nhật DEL-D41–74 (04/12/2026) — quy tắc hiện hành
 Hóa đơn giao hàng đã ghi nhận tự sinh vận đơn Chờ xử lý; không trừ tồn khi lập hóa đơn/tạo vận đơn. Xuất kho một lần khi xác nhận **Đã lấy hàng** (bàn giao vật lý), cost hợp lệ tại thời điểm xuất; giao lại/giao thành công không xuất thêm. Chuyển hoàn chỉ nhập thực nhận đủ điều kiện từng xuất, cost lịch sử, không trùng RET. Giao thành công → Hóa đơn Hoàn thành, Đã chuyển hoàn → Không giao được; thanh toán độc lập. Hủy trước xuất chỉ xem xét, tài chính hủy/custody COD/đối soát/ngoại lệ kho Pending. Phiếu đặt vẫn không giữ/trừ tồn. Các dòng lịch sử ghi “chờ Quản lý giao hàng” về mốc xuất kho/vòng đời chính được thay thế bởi DEL; không đóng các dependency triển khai. [BR-DEL](../../../04-business-rules/delivery-rules.md).
+
+## Phạm vi kiểm chặng 174
+
+Theo DEC-174-001/002/003 (ADR 0024), phần gate cũ ở AC-SRET-51/52/53 được thay bằng hợp đồng đã duyệt. AC-SRET-51: phiếu trả 759.000 và hóa đơn mới 39.000 (nguồn đã thu đủ, không nợ) → bù 39.000, chỉ chi 720.000 khi Admin xác nhận, không tạo thu giả; lỗi một vế rollback. AC-SRET-52: bù theo thứ tự cấn nợ cũ, bù hóa đơn mới; phần còn thiếu/đủ/dư tương ứng đúng một PT/không phiếu tiền/một PC thực chi; Staff phải thu đủ và không được tự hoàn tiền dư. AC-SRET-53: Admin Trả nhanh không hóa đơn, nhập giá hoàn và lý do bắt buộc; nhận tốt theo giá vốn hiện tại, hỏng không nhập tồn bán; không cấn nợ. Staff bị chặn trực tiếp. Kiểm test thực trước khi đề nghị nghiệm thu.

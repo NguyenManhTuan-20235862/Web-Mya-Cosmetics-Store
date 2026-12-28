@@ -12,7 +12,7 @@ Nguồn [SYS-AC-01–22](../../docs-spec/06-testing/system-acceptance-v1.0.md), 
 | SYS-AC-06 | Đạt phần local | purchase-return-post.test.ts kiểm tồn đầu âm và kiểm kho về 0 qua chứng từ; số thật DATA-01 còn mở. |
 | SYS-AC-07 | Đạt phần local | system-flow.spec.ts: POS có công nợ cấn trước và hoàn tách riêng; đơn giao từ phiếu đặt có cọc, trả trước, COD đã thu, trả và chi hoàn từ các nguồn đã đối soát. |
 | SYS-AC-08 | Đạt phần local | invoice-pos.test.ts, delivery-workspace.test.ts kiểm giới hạn lượng trả và lịch sử nguồn; RET-002 hoãn. |
-| SYS-AC-09 | Hoãn | Đổi hàng/Trả nhanh không bật ghi thật theo ADR 0018. |
+| SYS-AC-09 | Hoãn | Kết quả lịch sử 151. DEC-174-001/002/003 thay phần gate này: xem [bàn giao 174](stage-174-handoff.md) và đề nghị nghiệm thu trên dữ liệu mẫu; chưa tự nghiệm thu. |
 | SYS-AC-10 | Đạt phần local | cashbook-workspace.test.ts kiểm cọc chuyển POS; delivery-workspace.test.ts và report-basis.test.ts kiểm cọc chuyển giao, trả trước, hủy/reopen không nhân đôi tiền; system-flow có cọc + COD. |
 | SYS-AC-11 | Đạt phần local | receipt-workspace-post, inventory-post, invoice-pos, cashbook-workspace, các fixture retry; kiểm lại retry nguồn mới. |
 | SYS-AC-12 | Đạt phần local | delivery-workspace E2E: giao thành công nhưng chưa xác nhận COD không tự ghi thu. |

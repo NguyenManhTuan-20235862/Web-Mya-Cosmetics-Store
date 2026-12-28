@@ -1,3 +1,4 @@
+import {ExchangeReturnEditor,QuickReturnEditor,ExchangeRefundEditor} from './ExchangeReturnEditor.js';
 import {SellerSelect} from './SellerSelect.js';
 import {PrintSnapshotLinks} from '../common-files/PrintSnapshotLinks.js';
 import {useId,useRef,useState} from 'react';
@@ -5,7 +6,7 @@ import {Link,useNavigate,useSearchParams} from 'react-router';
 import {useMutation,useQuery} from '@tanstack/react-query';
 import {api,type components} from '@mya/api-client';
 import {SalesRefund} from './SalesRefund.js';
-import {SalesReturnSource,type ReturnCopy} from './SalesReturnSource.js';
+import {SalesReturnSource,type ReturnCopy,type ExchangeSeed} from './SalesReturnSource.js';
 import {fetchCopyDraft} from './copy-draft.js';
 import {ListToolbarIcon} from '../../app/ListToolbarIcon.js';
 import {formatVnd} from '../cashbook/cashbook-request.js';
@@ -32,13 +33,13 @@ type Return=components['schemas']['SalesReturnHead'];
 const fallback=['code','invoiceCode','completedAt','customerName','sellerName','returnValueVnd','paidRefundVnd'];
 const defs:WorkColumnMap<Return>={
   code:{label:'Mã phiếu trả',kind:'code',cell:x=>x.code},
-  invoiceCode:{label:'Hóa đơn',kind:'code',cell:x=>x.invoiceCode},
+  invoiceCode:{label:'Hóa đơn',kind:'code',cell:x=>x.invoiceCode||'—'},
   completedAt:{label:'Ngày trả',kind:'code',cell:x=>stamp.format(new Date(x.completedAt))},
   customerCode:{label:'Mã khách',kind:'code',cell:x=>x.customerCode??'—'},
   customerName:{label:'Khách hàng',kind:'text',cell:x=>x.customerName??'Không có hồ sơ'},
   sellerName:{label:'Người bán',cell:x=>x.sellerName??'Chưa ghi nhận'},
   createdByName:{label:'Người tạo',cell:x=>x.createdByName},
-  sourceKind:{label:'Nguồn bán',cell:x=>sourceKinds[x.sourceKind]},
+  sourceKind:{label:'Nguồn bán',cell:x=>x.returnKind==='QUICK_RETURN'?'Trả nhanh':sourceKinds[x.sourceKind]},
   returnValueVnd:{label:'Giá trị trả',kind:'numeric',cell:x=>money(x.returnValueVnd)},
   paidRefundVnd:{label:'Đã hoàn',kind:'numeric',cell:x=>money(x.paidRefundVnd)},
   note:{label:'Ghi chú',kind:'text',cell:x=>x.note||'—'},
@@ -76,6 +77,8 @@ export function SalesReturns({admin=true,canCreate=true,canPrint=true}:{admin?:b
   }});
   const navigate=useNavigate();
   const [copied,setCopied]=useState<ReturnCopy>();
+  const [exchangeSeed,setExchangeSeed]=useState<ExchangeSeed|null>(null);
+  const [returnEditorVersion,bumpReturnEditor]=useState(0);
   const source=useRef<HTMLDivElement>(null);
   const copy=useMutation({mutationFn:async(doc:NonNullable<typeof detail.data>)=>{
     const draft=await fetchCopyDraft(doc.sourceKind==='POS'?'POS_RETURN':'DELIVERY_RETURN',doc.id);
@@ -100,20 +103,20 @@ export function SalesReturns({admin=true,canCreate=true,canPrint=true}:{admin?:b
         <button type="button" aria-pressed={tab==='info'} onClick={()=>setTab('info')}>Thông tin</button>
         {admin&&<button type="button" aria-pressed={tab==='money'} onClick={()=>setTab('money')}>Lịch sử thanh toán</button>}
       </div>
-      {tab==='money'&&(detail.data.sourceKind==='POS'?detail.data.hasPosting&&<SalesRefund key={id} id={detail.data.id} />
+      {tab==='money'&&(detail.data.exchangeId?detail.data.pendingRefund&&<ExchangeRefundEditor key={detail.data.exchangeId} id={detail.data.exchangeId}/>:detail.data.sourceKind==='POS'?detail.data.hasPosting&&<SalesRefund key={id} id={detail.data.id} />
         :<p>Hoàn tiền đơn giao hàng làm ở {detail.data.shipmentId?<Link className="text-link" to={'/orders/shipments?id='+detail.data.shipmentId}>vận đơn của phiếu này</Link>:'màn Vận đơn'}.</p>)}
       {tab==='info'?<>
         <dl className="work-facts">
-          <div><dt>Hóa đơn</dt><dd>{detail.data.invoiceCode}</dd></div>
+          <div><dt>Hóa đơn</dt><dd>{detail.data.invoiceCode||'Không có hóa đơn gốc'}</dd></div>
           <div><dt>Ngày trả</dt><dd>{stamp.format(new Date(detail.data.completedAt))}</dd></div>
-          <div><dt>Nguồn bán</dt><dd>{sourceKinds[detail.data.sourceKind]}</dd></div>
+          <div><dt>Nguồn bán</dt><dd>{detail.data.returnKind==='QUICK_RETURN'?'Trả nhanh':sourceKinds[detail.data.sourceKind]}</dd></div>
           <div><dt>Người bán</dt><dd>{detail.data.sellerName??'Chưa ghi nhận'}</dd></div>
-          <div><dt>Lý do</dt><dd>{detail.data.reason}</dd></div>
+          <div><dt>Lý do</dt><dd>{detail.data.reason}</dd></div>{detail.data.exchangeId&&<><div><dt>Hóa đơn đổi</dt><dd>{detail.data.exchangeInvoiceId?<Link to={'/orders/invoices?id='+detail.data.exchangeInvoiceId}>{detail.data.exchangeInvoiceCode}</Link>:'Theo phạm vi quyền'}</dd></div><div><dt>Bù hàng đổi</dt><dd>{formatVnd(detail.data.exchangeCreditVnd??'0')}</dd></div></>}
         </dl>
         <SalesLines lines={detail.data.lines}/>
         {canPrint&&<PrintSnapshotLinks kind={detail.data.sourceKind==='POS'?'SALES_RETURN':'DELIVERY_SALES_RETURN'} id={detail.data.id} formats={['A4','K80']} />}
         {copy.error&&<p role="alert">{copy.error.message}</p>}
-        {admin&&(detail.data.sourceKind==='POS'||detail.data.shipmentId)&&<div className="work-detail-actions"><button type="button" className="button secondary" disabled={copy.isPending}
+        {admin&&detail.data.returnKind!=='QUICK_RETURN'&&(detail.data.sourceKind==='POS'||detail.data.shipmentId)&&<div className="work-detail-actions"><button type="button" className="button secondary" disabled={copy.isPending}
           onClick={()=>copy.mutate(detail.data)}><ListToolbarIcon name="copy"/> Sao chép phiếu trả</button></div>}
       </>:detail.data.payments.length?<div className="work-inset" tabIndex={0} role="region" aria-label="Phiếu chi hoàn tiền"><table className="work-table">
         <thead><tr><th scope="col">Phiếu chi</th><th scope="col">Thời gian</th><th scope="col">Hình thức</th><th scope="col" className="numeric">Số tiền</th></tr></thead>
@@ -134,7 +137,7 @@ export function SalesReturns({admin=true,canCreate=true,canPrint=true}:{admin?:b
         <WorkListColumns list={table} defs={defs} title="Cấu hình cột trả hàng bán"/>
         <Link className="button secondary" to="/orders/invoices">Danh sách hóa đơn</Link></div>
     </header>
-    {canCreate&&<div className="work-external" ref={source}><SalesReturnSource key={copied?.draft.sourceId??'new'} copied={copied}/></div>}
+    {canCreate&&<div className="work-external" ref={source}><SalesReturnSource key={(copied?.draft.sourceId??'new')+returnEditorVersion} copied={copied} onExchangeDraft={setExchangeSeed}/><ExchangeReturnEditor admin={admin} canPrint={canPrint} seed={exchangeSeed} onCompleted={()=>{setCopied(undefined);setExchangeSeed(null);bumpReturnEditor(v=>v+1);}}/>{admin&&<QuickReturnEditor canPrint={canPrint}/>}</div>}
     {id&&!list.isPending&&!items.some(x=>x.id===id)&&<div className="work-external">{view}</div>}
     <div className="work-body">
       <aside className="work-filter" id={panel} hidden={!open} aria-label="Bộ lọc phiếu trả">

@@ -52,6 +52,8 @@ export async function readGoodsSalesReport(db:Kysely<Schema>,actor:ReportActor,i
       from delivery_sales_returns r join shipments s on s.id=r.shipment_id join delivery_invoices i on i.id=s.invoice_id
       join delivery_sales_return_lines x on x.return_id=r.id join delivery_invoice_lines l on l.id=x.invoice_line_id
       where r.posted_at>=${lower} and r.posted_at<${upper} and i.status<>'CANCELLED'
+      union all select null::uuid,null::uuid,null::text,l.product_id,l.sku,l.name,l.unit_id,l.unit_name,l.quantity::bigint,l.quantity_base::bigint,l.net_vnd,r.posted_at,true
+      from quick_sales_returns r join quick_sales_return_lines l on l.return_id=r.id where r.posted_at>=${lower} and r.posted_at<${upper}
     ) select e.product_id as "productId",e.sku,e.name,e.unit_id as "unitId",e.unit_name as unit,
       case when ${customer} then e.customer_id when ${employee} then coalesce(emp.id,e.seller_id) end as "partyId",
       case when ${customer} then cust.code when ${employee} then emp.code end as "partyCode",

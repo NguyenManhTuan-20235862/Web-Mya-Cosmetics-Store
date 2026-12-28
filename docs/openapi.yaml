@@ -132,7 +132,9 @@
                             "type": "string",
                             "pattern": "^(0|[1-9][0-9]{0,17})$"
                           },
-                          "refundDueVnd": {
+                          "exchangeId": {"type":"string","format":"uuid","description":"Có khi phiếu thuộc đổi hàng."},
+                                "pendingRefund": {"type":"boolean"},
+                                "refundDueVnd": {
                             "type": "string",
                             "pattern": "^(0|[1-9][0-9]{0,17})$"
                           },
@@ -347,12 +349,8 @@
                   "reason": {
                     "type": "string"
                   },
-                  "confirmedSellable": {
-                    "type": "boolean",
-                    "enum": [
-                      true
-                    ]
-                  },
+                  "confirmedSellable": {"type":"boolean"},
+                  "confirmedReceived": {"type":"boolean","enum":[true],"description":"Bắt buộc khi confirmedSellable=false; hàng hỏng không tăng tồn bán."},
                   "expectedValueVnd": {
                     "type": "string",
                     "pattern": "^(0|[1-9][0-9]{0,17})$"
@@ -3173,6 +3171,1348 @@
         }
       }
     },
+    "/api/v1/sales-returns/exchange-options": {
+      "get": {
+        "operationId": "exchangeOptions",
+        "description": "Admin hoặc Staff có quyền sales_return.view/create và phạm vi hóa đơn nguồn; thiếu quyền 403, ngoài phạm vi 404.",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "warehouses",
+                    "priceLists",
+                    "banks",
+                    "pickupAddressConfigured",
+                    "funds"
+                  ],
+                  "properties": {
+                    "pickupAddressConfigured": {
+                      "type": "boolean",
+                      "description": "Hồ sơ cửa hàng có địa chỉ chi tiết khác rỗng. Dùng để cảnh báo không chặn Bán giao hàng; không trả nội dung địa chỉ."
+                    },
+                    "warehouses": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "id",
+                          "name"
+                        ],
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "name": {
+                            "type": "string"
+                          }
+                        },
+                        "additionalProperties": false
+                      }
+                    },
+                    "priceLists": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "id",
+                          "name"
+                        ],
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "name": {
+                            "type": "string"
+                          }
+                        },
+                        "additionalProperties": false
+                      }
+                    },
+                    "banks": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "id",
+                          "name"
+                        ],
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "name": {
+                            "type": "string"
+                          }
+                        },
+                        "additionalProperties": false
+                      }
+                    },
+                    "funds": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "id",
+                          "name",
+                          "kind"
+                        ],
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "CASH",
+                              "BANK"
+                            ]
+                          }
+                        },
+                        "additionalProperties": false
+                      },
+                      "description": "Quỹ hoạt động, chỉ Admin có lựa chọn; Staff mảng rỗng."
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Không thể xử lý",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không thể xử lý",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không thể xử lý",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Không thể xử lý",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Không thể xử lý",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/sales-returns/exchange-items": {
+      "get": {
+        "operationId": "exchangeItems",
+        "description": "Admin hoặc Staff có quyền sales_return.view/create và phạm vi hóa đơn nguồn; thiếu quyền 403, ngoài phạm vi 404.",
+        "parameters": [
+          {
+            "name": "warehouseId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true
+          },
+          {
+            "name": "priceListId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "requireListPrice",
+            "in": "query",
+            "description": "Yêu cầu giá riêng khi xem trước chuyển bảng giá; thiếu giá trả null thay vì giá chung.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1"
+              ]
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "categoryId",
+            "in": "query",
+            "style": "form",
+            "explode": true,
+            "schema": {
+              "type": "array",
+              "maxItems": 100,
+              "items": {
+                "type": "string",
+                "format": "uuid"
+              }
+            }
+          },
+          {
+            "name": "productId",
+            "in": "query",
+            "description": "Chỉ lấy các SKU này, dùng khi chép hóa đơn cũ sang giỏ mới.",
+            "style": "form",
+            "explode": true,
+            "schema": {
+              "type": "array",
+              "maxItems": 100,
+              "items": {
+                "type": "string",
+                "format": "uuid"
+              }
+            }
+          },
+          {
+            "name": "attributeValue",
+            "in": "query",
+            "style": "form",
+            "explode": true,
+            "schema": {
+              "type": "array",
+              "maxItems": 100,
+              "items": {
+                "type": "string",
+                "maxLength": 137
+              }
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000000,
+              "default": 1
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 30
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "items",
+                    "total",
+                    "page",
+                    "pageSize"
+                  ],
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "productId",
+                          "unitId",
+                          "sku",
+                          "name",
+                          "unitName",
+                          "factor",
+                          "onHand",
+                          "unitPriceVnd",
+                          "primaryImageId",
+                          "bookedQuantity"
+                        ],
+                        "properties": {
+                          "productId": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "unitId": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "sku": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "unitName": {
+                            "type": "string"
+                          },
+                          "factor": {
+                            "type": "integer"
+                          },
+                          "onHand": {
+                            "type": "integer"
+                          },
+                          "unitPriceVnd": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "primaryImageId": {
+                            "type": "string",
+                            "format": "uuid",
+                            "nullable": true
+                          },
+                          "bookedQuantity": {
+                            "type": "string",
+                            "nullable": true,
+                            "description": "Open booking quantity in base unit, null without permission."
+                          }
+                        },
+                        "additionalProperties": false
+                      }
+                    },
+                    "total": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "page": {
+                      "type": "integer",
+                      "minimum": 1
+                    },
+                    "pageSize": {
+                      "type": "integer",
+                      "minimum": 1
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Không thể xử lý",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không thể xử lý",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không thể xử lý",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Không thể xử lý",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Không thể xử lý",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/sales-returns/exchange-source": {
+      "get": {
+        "operationId": "exchangeSource",
+        "description": "Admin hoặc Staff có quyền sales_return.view/create và phạm vi hóa đơn nguồn; thiếu quyền 403, ngoài phạm vi 404. Giao hàng phải đối soát COD.",
+        "parameters": [
+          {
+            "name": "sourceKind",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "POS",
+                "DELIVERY"
+              ]
+            },
+            "required": true
+          },
+          {
+            "name": "invoiceId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "warehouseId",
+                    "invoiceCode",
+                    "lines"
+                  ],
+                  "properties": {
+                    "warehouseId": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "invoiceCode": {
+                      "type": "string"
+                    },
+                    "lines": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "invoiceLineId",
+                          "sku",
+                          "name",
+                          "unitName",
+                          "quantitySold",
+                          "quantityRemaining",
+                          "netVnd"
+                        ],
+                        "properties": {
+                          "invoiceLineId": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "sku": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "unitName": {
+                            "type": "string"
+                          },
+                          "quantitySold": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 2147483647
+                          },
+                          "quantityRemaining": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "netVnd": {
+                            "type": "string",
+                            "pattern": "^(0|[1-9][0-9]{0,17})$"
+                          }
+                        },
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Không thể xử lý",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không thể xử lý",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không thể xử lý",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Không thể xử lý",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Không thể xử lý",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/sales-returns/exchange-preview": {
+      "post": {
+        "operationId": "previewExchange",
+        "description": "Admin hoặc Staff có quyền sales_return.view/create và phạm vi hóa đơn nguồn; thiếu quyền 403, ngoài phạm vi 404. Origin hợp lệ; chỉ tính dự kiến không ghi tiền/kho.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "sourceKind",
+                  "invoiceId",
+                  "lines",
+                  "expectedValueVnd",
+                  "expectedNewTotalVnd"
+                ],
+                "properties": {
+                  "sourceKind": {
+                    "type": "string",
+                    "enum": [
+                      "POS",
+                      "DELIVERY"
+                    ]
+                  },
+                  "invoiceId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "lines": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "invoiceLineId",
+                        "quantity",
+                        "sellable"
+                      ],
+                      "properties": {
+                        "invoiceLineId": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "quantity": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 2147483647
+                        },
+                        "sellable": {
+                          "type": "boolean"
+                        }
+                      },
+                      "additionalProperties": false
+                    },
+                    "minItems": 1,
+                    "maxItems": 100
+                  },
+                  "expectedValueVnd": {
+                    "type": "string",
+                    "pattern": "^(0|[1-9][0-9]{0,17})$"
+                  },
+                  "expectedNewTotalVnd": {
+                    "type": "string",
+                    "pattern": "^(0|[1-9][0-9]{0,17})$"
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "returnValueVnd",
+                    "debtOffsetVnd",
+                    "creditVnd",
+                    "additionalVnd",
+                    "refundDueVnd"
+                  ],
+                  "properties": {
+                    "returnValueVnd": {
+                      "type": "string",
+                      "pattern": "^(0|[1-9][0-9]{0,17})$"
+                    },
+                    "debtOffsetVnd": {
+                      "type": "string",
+                      "pattern": "^(0|[1-9][0-9]{0,17})$"
+                    },
+                    "creditVnd": {
+                      "type": "string",
+                      "pattern": "^(0|[1-9][0-9]{0,17})$"
+                    },
+                    "additionalVnd": {
+                      "type": "string",
+                      "pattern": "^(0|[1-9][0-9]{0,17})$"
+                    },
+                    "refundDueVnd": {
+                      "type": "string",
+                      "pattern": "^(0|[1-9][0-9]{0,17})$"
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Không thể xử lý",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không thể xử lý",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không thể xử lý",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Không thể xử lý",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Không thể xử lý",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/sales-returns/exchange": {
+      "post": {
+        "operationId": "exchangeSalesReturn",
+        "description": "Admin hoặc Staff có quyền sales_return.view/create và phạm vi hóa đơn nguồn; thiếu quyền 403, ngoài phạm vi 404. Origin hợp lệ; hai chứng từ một transaction, cấn nợ gốc, bù không sinh thu; refundAccountId chỉ Admin.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "sourceKind",
+                  "invoiceId",
+                  "lines",
+                  "expectedValueVnd",
+                  "expectedNewTotalVnd",
+                  "requestId",
+                  "expectedDebtOffsetVnd",
+                  "expectedCreditVnd",
+                  "cashTenderVnd",
+                  "bankVnd",
+                  "confirmed",
+                  "reason",
+                  "newLines"
+                ],
+                "properties": {
+                  "sourceKind": {
+                    "type": "string",
+                    "enum": [
+                      "POS",
+                      "DELIVERY"
+                    ]
+                  },
+                  "invoiceId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "lines": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "invoiceLineId",
+                        "quantity",
+                        "sellable"
+                      ],
+                      "properties": {
+                        "invoiceLineId": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "quantity": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 2147483647
+                        },
+                        "sellable": {
+                          "type": "boolean"
+                        }
+                      },
+                      "additionalProperties": false
+                    },
+                    "minItems": 1,
+                    "maxItems": 100
+                  },
+                  "expectedValueVnd": {
+                    "type": "string",
+                    "pattern": "^(0|[1-9][0-9]{0,17})$"
+                  },
+                  "expectedNewTotalVnd": {
+                    "type": "string",
+                    "pattern": "^(0|[1-9][0-9]{0,17})$"
+                  },
+                  "requestId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "expectedDebtOffsetVnd": {
+                    "type": "string",
+                    "pattern": "^(0|[1-9][0-9]{0,17})$"
+                  },
+                  "expectedCreditVnd": {
+                    "type": "string",
+                    "pattern": "^(0|[1-9][0-9]{0,17})$"
+                  },
+                  "cashTenderVnd": {
+                    "type": "string",
+                    "pattern": "^(0|[1-9][0-9]{0,17})$"
+                  },
+                  "bankVnd": {
+                    "type": "string",
+                    "pattern": "^(0|[1-9][0-9]{0,17})$"
+                  },
+                  "bankAccountId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "refundAccountId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "confirmed": {
+                    "type": "boolean",
+                    "enum": [
+                      true
+                    ]
+                  },
+                  "reason": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 500
+                  },
+                  "newLines": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "productId",
+                        "unitId",
+                        "quantity",
+                        "expectedFactor",
+                        "expectedUnitPriceVnd"
+                      ],
+                      "properties": {
+                        "productId": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "unitId": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "quantity": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 2147483647
+                        },
+                        "expectedFactor": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 2147483647
+                        },
+                        "expectedUnitPriceVnd": {
+                          "type": "string",
+                          "pattern": "^(0|[1-9][0-9]{0,17})$"
+                        }
+                      },
+                      "additionalProperties": false
+                    },
+                    "minItems": 1,
+                    "maxItems": 100
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "exchangeId",
+                    "returnId",
+                    "returnCode",
+                    "invoiceId",
+                    "invoiceCode",
+                    "returnValueVnd",
+                    "debtOffsetVnd",
+                    "creditVnd",
+                    "additionalVnd",
+                    "refundDueVnd",
+                    "refundVoucherId",
+                    "refundVoucherCode"
+                  ],
+                  "properties": {
+                    "exchangeId": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "returnId": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "returnCode": {
+                      "type": "string"
+                    },
+                    "invoiceId": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "invoiceCode": {
+                      "type": "string"
+                    },
+                    "returnValueVnd": {
+                      "type": "string",
+                      "pattern": "^(0|[1-9][0-9]{0,17})$"
+                    },
+                    "debtOffsetVnd": {
+                      "type": "string",
+                      "pattern": "^(0|[1-9][0-9]{0,17})$"
+                    },
+                    "creditVnd": {
+                      "type": "string",
+                      "pattern": "^(0|[1-9][0-9]{0,17})$"
+                    },
+                    "additionalVnd": {
+                      "type": "string",
+                      "pattern": "^(0|[1-9][0-9]{0,17})$"
+                    },
+                    "refundDueVnd": {
+                      "type": "string",
+                      "pattern": "^(0|[1-9][0-9]{0,17})$"
+                    },
+                    "refundVoucherId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "nullable": true
+                    },
+                    "refundVoucherCode": {
+                      "type": "string",
+                      "nullable": true
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Không thể xử lý",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không thể xử lý",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không thể xử lý",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Không thể xử lý",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Không thể xử lý",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/sales-returns/exchanges/{id}/refund": {
+      "post": {
+        "operationId": "confirmExchangeRefund",
+        "description": "Admin, Origin hợp lệ; hoàn toàn bộ nghĩa vụ đổi hàng còn lại qua một phiếu chi, có nguồn thực thu.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "requestId",
+                  "accountId",
+                  "reason",
+                  "confirmedDisbursed"
+                ],
+                "properties": {
+                  "requestId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "accountId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "reason": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 500
+                  },
+                  "confirmedDisbursed": {
+                    "type": "boolean",
+                    "enum": [
+                      true
+                    ]
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "voucherId",
+                    "code",
+                    "amountVnd"
+                  ],
+                  "properties": {
+                    "voucherId": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "amountVnd": {
+                      "type": "string",
+                      "pattern": "^(0|[1-9][0-9]{0,17})$"
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Không thể xử lý",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không thể xử lý",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không thể xử lý",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Không thể xử lý",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Không thể xử lý",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/sales-returns/quick": {
+      "post": {
+        "operationId": "receiveQuickReturn",
+        "description": "Admin, Origin hợp lệ; không có hóa đơn nguồn, tự nhập giá hoàn, không cấn nợ; hàng hỏng không nhập tồn bán.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "requestId",
+                  "warehouseId",
+                  "accountId",
+                  "reason",
+                  "confirmed",
+                  "expectedValueVnd",
+                  "lines"
+                ],
+                "properties": {
+                  "requestId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "warehouseId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "accountId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "reason": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 500
+                  },
+                  "confirmed": {
+                    "type": "boolean",
+                    "enum": [
+                      true
+                    ]
+                  },
+                  "expectedValueVnd": {
+                    "type": "string",
+                    "pattern": "^(0|[1-9][0-9]{0,17})$"
+                  },
+                  "lines": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "productId",
+                        "unitId",
+                        "quantity",
+                        "expectedFactor",
+                        "unitRefundVnd",
+                        "sellable"
+                      ],
+                      "properties": {
+                        "productId": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "unitId": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "quantity": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 2147483647
+                        },
+                        "expectedFactor": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 2147483647
+                        },
+                        "unitRefundVnd": {
+                          "type": "string",
+                          "pattern": "^(0|[1-9][0-9]{0,17})$"
+                        },
+                        "sellable": {
+                          "type": "boolean"
+                        }
+                      },
+                      "additionalProperties": false
+                    },
+                    "minItems": 1,
+                    "maxItems": 100
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "id",
+                    "code",
+                    "returnValueVnd",
+                    "voucherId"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "returnValueVnd": {
+                      "type": "string",
+                      "pattern": "^(0|[1-9][0-9]{0,17})$"
+                    },
+                    "voucherId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "nullable": true
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Không thể xử lý",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không thể xử lý",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không thể xử lý",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Không thể xử lý",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Không thể xử lý",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/sales-returns": {
       "post": {
         "operationId": "receiveSalesReturn",
@@ -3207,12 +4547,8 @@
                   "expectedValueVnd": {
                     "type": "string"
                   },
-                  "confirmedSellable": {
-                    "type": "boolean",
-                    "enum": [
-                      true
-                    ]
-                  },
+                  "confirmedSellable": {"type":"boolean"},
+                  "confirmedReceived": {"type":"boolean","enum":[true],"description":"Bắt buộc khi confirmedSellable=false; hàng hỏng không tăng tồn bán."},
                   "lines": {
                     "type": "array",
                     "items": {
@@ -5021,6 +6357,7 @@
                             "type": "string",
                             "nullable": true
                           },
+                          "exchangeCreditVnd": {"type":"string","description":"Bù đổi hàng không phải tiền thu; chỉ Admin, có khi hóa đơn đổi."},
                           "paidVnd": {
                             "type": "string",
                             "nullable": true,
@@ -6015,7 +7352,8 @@
                       "type": "string",
                       "nullable": true
                     },
-                    "paidVnd": {
+                    "exchangeCreditVnd": {"type":"string","description":"Bù đổi hàng không phải tiền thu; chỉ Admin, có khi hóa đơn đổi."},
+                          "paidVnd": {
                       "type": "string",
                       "nullable": true,
                       "description": "Tiền thu theo chứng từ, gồm cọc/thu nợ đã phân bổ, không phải doanh thu và không trừ hoàn trả; Admin only."
@@ -12607,7 +13945,9 @@
           },
           "invoiceId": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "nullable": true,
+            "description": "Null với Trả nhanh không hóa đơn"
           },
           "invoiceCode": {
             "type": "string"
@@ -12684,10 +14024,15 @@
             "type": "string",
             "enum": [
               "CUSTOMER_RETURN",
-              "CARRIER_RETURN"
+              "CARRIER_RETURN",
+              "QUICK_RETURN"
             ],
             "nullable": true
           },
+          "exchangeId": {"type":"string","format":"uuid"},
+          "exchangeInvoiceId": {"type":"string","format":"uuid","nullable":true},
+          "exchangeInvoiceCode": {"type":"string","nullable":true},
+          "exchangeCreditVnd": {"type":"string","nullable":true},
           "pendingRefund": {
             "type": "boolean",
             "description": "Còn khoản phải hoàn; không phải phiếu chi."
@@ -14954,7 +16299,7 @@
             "type": "string",
             "format": "date-time"
           },
-          "kind": { "type": "string", "enum": ["RECEIPT", "STOCKTAKE", "POS_SALE", "PICKUP", "SALES_RETURN", "PURCHASE_RETURN", "DELIVERY_RETURN", "OPENING"] },
+          "kind": { "type": "string", "enum": ["RECEIPT", "STOCKTAKE", "POS_SALE", "PICKUP", "SALES_RETURN", "PURCHASE_RETURN", "DELIVERY_RETURN", "OPENING", "QUICK_RETURN"] },
           "unitCost": { "type": "string", "nullable": true, "pattern": "^[0-9]{1,12}\\.[0-9]{6}$", "description": "Giá vốn đơn vị chính xác, chỉ Admin; null là chưa biết." },
           "avgCostAfter": { "type": "string", "nullable": true, "pattern": "^[0-9]{1,12}\\.[0-9]{6}$", "description": "Giá vốn bình quân sau biến động, chỉ Admin; null là chưa biết." },
           "stocktake": { "type": "object", "required": ["id", "code"], "properties": { "id": { "type": "string", "format": "uuid" }, "code": { "type": "string" } } },

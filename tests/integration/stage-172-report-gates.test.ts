@@ -75,7 +75,7 @@ it('172.3 AC-REPORT-002: permitted receipt and expense stay posted in cashbook, 
   expect(await fingerprint()).toEqual(before);
 });
 
-it('172.3 AC-REPORT-041 AC-RSALES-030 AC-RGOODS-006: VAT, exchange and goods-type gates reject direct requests without inferred settlement',async()=>{
+it('172.3/174 AC-REPORT-041 AC-RSALES-030 AC-RGOODS-006: reject unsupported fields and never infer settlement from separate sales',async()=>{
   const old=await api('POST','/pos/checkout',sellBody(product,'759000'));
   const detail=await api('GET','/invoices/'+old.id);
   const body={requestId:randomUUID(),invoiceId:old.id,expectedValueVnd:'759000',confirmedSellable:true,reason:'Mẫu trả hàng',lines:[{invoiceLineId:detail.lines[0].id,quantity:1}]};
@@ -84,7 +84,8 @@ it('172.3 AC-REPORT-041 AC-RSALES-030 AC-RGOODS-006: VAT, exchange and goods-typ
   for(const extra of [{exchangeLines:[line(replacement,'39000')]},{exchangeValueVnd:'39000',netRefundVnd:'720000'}]){
     expect((await call('POST','/sales-returns',{...body,...extra})).statusCode).toBe(422);
   }
-  expect((await call('POST','/sales-returns/exchange',{...body,exchangeLines:[line(replacement,'39000')]})).statusCode).toBe(404);
+  // DEC-174-001 opens only the explicit exchange contract; a legacy request still cannot post anything.
+  expect((await call('POST','/sales-returns/exchange',{...body,exchangeLines:[line(replacement,'39000')]})).statusCode).toBe(422);
   expect((await call('POST','/pos/checkout',{...sellBody(replacement,'39000'),vatVnd:'3900'})).statusCode).toBe(422);
   expect((await call('POST','/pos/checkout',{...sellBody(replacement,'39000'),lines:[{...line(replacement,'39000'),unitId:undefined}]})).statusCode).toBe(422);
   expect(await fingerprint()).toEqual(prior);

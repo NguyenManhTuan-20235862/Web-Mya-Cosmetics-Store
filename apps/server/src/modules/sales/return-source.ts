@@ -10,9 +10,9 @@ export const returnLines=z.array(z.strictObject({invoiceLineId:uuid,quantity:z.n
 export type ReturnLines=z.infer<typeof returnLines>;
 type DB=Transaction<Schema>;
 type Invoice={id:string;code:string;warehouseId:string;totalVnd:string;customerId:string|null;debtCustomerId:string|null;
-  cashId:string|null;bankId:string|null;cashVnd:string;bankVnd:string;originalDebtVnd:string;depositVnd:string;bookingId:string|null};
+  cashId:string|null;bankId:string|null;cashVnd:string;bankVnd:string;originalDebtVnd:string;depositVnd:string;bookingId:string|null;exchangeCreditVnd:string};
 type Line={invoiceLineId:string;sku:string;name:string;unitName:string;productId:string;factor:number;quantitySold:number;
-  unitPriceVnd:string;netVnd:string;soldBase:number;returnedBase:string;returnedUnits:string;movementId:string|null;cost:string|null};
+  unitPriceVnd:string;netVnd:string;soldBase:number;returnedBase:string;returnedUnits:string;damagedUnits:string;movementId:string|null;cost:string|null};
 
 const invalid=()=>new Problem(409,'SALES_RETURN_SOURCE_UNVERIFIED','Hóa đơn hoặc dòng xuất gốc chưa đủ dữ liệu để trả.');
 
@@ -22,7 +22,7 @@ export async function posReturnSource(trx:DB,id:string,lock=false) {
     i.customer_id as "customerId",d.customer_id as "debtCustomerId",i.cash_account_id as "cashId",t.bank_account_id as "bankId",
     coalesce(t.cash_vnd,(select sum(e.amount_vnd) from cashbook_cash_entries e where e.invoice_id=i.id),0)::text as "cashVnd",
     coalesce(t.bank_vnd,0)::text as "bankVnd",coalesce(d.amount_vnd,0)::text as "originalDebtVnd",
-    b.id as "bookingId",coalesce((select sum(a.amount_vnd) from cashbook_deposit_allocations a where a.invoice_id=i.id),0)::text as "depositVnd"
+    coalesce((select credit_vnd from sales_exchanges x where x.new_invoice_id=i.id),0)::text as "exchangeCreditVnd",b.id as "bookingId",coalesce((select sum(a.amount_vnd) from cashbook_deposit_allocations a where a.invoice_id=i.id),0)::text as "depositVnd"
     from sales_pos_invoices i left join sales_pos_tenders t on t.invoice_id=i.id left join sales_pos_receivables d on d.invoice_id=i.id
     left join bookings b on b.completed_invoice_id=i.id
     where i.id=${id} and (t.invoice_id is not null or b.id is not null)
@@ -35,7 +35,8 @@ export async function posReturnSource(trx:DB,id:string,lock=false) {
     l.unit_factor as factor,l.quantity as "quantitySold",l.quantity_base as "soldBase",l.unit_price_vnd::text as "unitPriceVnd",coalesce(l.net_vnd,l.quantity::numeric*l.unit_price_vnd)::text as "netVnd",
     m.id as "movementId",m.unit_cost::text as cost,
     coalesce((select sum(x.delta) from stock_movements x where x.source_movement_id=m.id),0)::text as "returnedBase",
-    coalesce((select sum(rl.quantity) from sales_pos_return_lines rl where rl.invoice_line_id=l.id),0)::text as "returnedUnits"
+    coalesce((select sum(rl.quantity) from sales_pos_return_lines rl where rl.invoice_line_id=l.id),0)::text as "returnedUnits",
+    coalesce((select sum(rl.quantity) from sales_pos_return_lines rl where rl.invoice_line_id=l.id and not rl.sellable),0)::text as "damagedUnits"
     from sales_pos_invoice_lines l left join stock_movements m on m.document_id=l.invoice_id and m.line_id=l.id
       and m.kind='POS_SALE' and m.document_type='POS_INVOICE' and m.warehouse_id=${invoice.warehouseId}
       and m.product_id=l.product_id and m.delta=-l.quantity_base
@@ -46,7 +47,7 @@ export async function posReturnSource(trx:DB,id:string,lock=false) {
     if(l.movementId===null||l.cost===null) throw invalid();
     const base=BigInt(l.returnedBase),units=BigInt(l.returnedUnits),factor=BigInt(l.factor);
     // Refuse inconsistent history rather than granting a second return allowance.
-    if(base<0n||base>BigInt(l.soldBase)||base!==units*factor) throw invalid();
+    if(base<0n||base>BigInt(l.soldBase)||base!==(units-BigInt(l.damagedUnits))*factor) throw invalid();
     return {...l,movementId:l.movementId,quantityRemaining:l.quantitySold-Number(units)};
   })};
 }

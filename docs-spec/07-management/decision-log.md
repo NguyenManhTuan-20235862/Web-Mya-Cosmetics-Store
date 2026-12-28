@@ -805,3 +805,14 @@ Theo ke-hoach-chang-173-175 đã chốt, [ADR 0017 bổ sung](../../docs/adr/001
 | DEC-173-002 | Phiếu đặt không tính hủy, chỉ tính một lần, giá trị dòng trước giảm toàn phiếu; báo cáo bán theo ngày bán/trả, khách lẻ một nhóm, trả quy người bán gốc; nợ theo ledger signed, nhập/trả theo chứng từ, không theo thực chi, thiếu giá vốn N/A. |
 
 Chỉ dữ liệu mẫu, chưa deploy hoặc nghiệm thu của chủ dự án.
+
+## Quyết định chặng 174 — 28/12/2026
+
+| Mã | Nội dung |
+|---|---|
+| DEC-174-001 | Mở đổi hàng ORD-RET-002: cấn nợ gốc trước, bù hàng mới không sinh tiền, chỉ thu/chi chênh thực tế; hai chứng từ cùng transaction, nguồn và quyền theo ADR 0024. |
+| DEC-174-002 | Trả nhanh chỉ Admin, tự nhập giá hoàn, bắt buộc lý do, nhận hàng bán được theo giá vốn hiện tại; không cấn nợ khách, không kèm đổi. |
+
+Xem [ADR 0024](../../docs/adr/0024-stage-174-exchange-quick-return.md). Các phạm vi khác giữ nguyên, không tự nghiệm thu.
+
+DEC-174-003: Chủ dự án xác nhận trả/đổi tiếp hóa đơn đổi bằng truy vết thực thu gốc, không hoàn trùng; hàng hỏng ghi tài chính có lý do, không tăng tồn bán được và không đảo giá vốn lịch sử (ADR 0024).

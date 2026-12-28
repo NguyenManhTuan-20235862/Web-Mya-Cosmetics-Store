@@ -1,4 +1,6 @@
-import {assertPosInvoice,shipmentOwner} from '../../modules/identity/sales-document-scope.js';
+import {quickReturnInput,receiveQuickReturn} from '../../modules/sales/quick-return.js';
+import {exchangeSalesReturn,exchangeInput,confirmExchangeRefund,exchangeRefundInput,exchangeSource,exchangeSourceInput,previewExchange,exchangePreviewInput} from '../../modules/sales-exchange/exchange.js';
+import {assertPosInvoice,assertShipment,shipmentOwner} from '../../modules/identity/sales-document-scope.js';
 import {canReadBookingDemand} from '../../modules/catalog/booking-demand.js';
 import {changeSeller,sellerChangeInput} from '../../modules/document-seller/seller.js';
 import { posCustomerQuery, posCustomers, posItemQuery, posItems, posOptions } from '../../modules/sales/pos-picker.js';
@@ -11,7 +13,7 @@ import {sourceDetailQuery} from '../../modules/sales/sales-directory-query.js';
 import { checkoutPos, posCheckoutInput } from '../../modules/sales/pos-source.js';
 import { Body, Controller, Get, Header, HttpCode, Inject, Param, Patch, Post, Query, Req, Res } from '@nestjs/common';
 import type { FastifyRequest, FastifyReply } from 'fastify';
-import { type Kysely } from 'kysely';
+import {sql,type Kysely } from 'kysely';
 import { z } from 'zod';
 import { hasPermission, requireAdmin, requirePermissions, forbidden } from '../../modules/identity/permissions.js';
 import type { Auth } from '../../modules/identity/session.js';
@@ -82,6 +84,66 @@ export class SalesController {
     return posCustomers(this.db,parse(posCustomerQuery,query).q);
   }
 
+  private async exchangeAccess(req:FastifyRequest,writes=false){
+    const actor=await this.counterAccess(req,writes);
+    requirePermissions(actor,'sales_return.view','sales_return.create');
+    return actor;
+  }
+  private async exchangeSourceAccess(actor:Awaited<ReturnType<SalesController['exchangeAccess']>>,input:{sourceKind:'POS'|'DELIVERY';invoiceId:string}) {
+    if(input.sourceKind==='POS')await assertPosInvoice(this.db,input.invoiceId,actor);
+    else {requirePermissions(actor,'shipment.view');await assertShipment(this.db,input.invoiceId,actor,true);}
+  }
+
+  @Get('api/v1/sales-returns/exchange-options') @Header('Cache-Control','no-store')
+  async exchangeOptions(@Req() req:FastifyRequest) {
+    const actor=await this.exchangeAccess(req);
+    const options=await posOptions(this.db);
+    const funds=actor.role==='ADMIN'?(await sql<{id:string;name:string;kind:'CASH'|'BANK'}>`select id,name,kind from cashbook_cash_accounts where active order by kind,name,id`.execute(this.db)).rows:[];
+    return {...options,funds};
+  }
+
+  @Get('api/v1/sales-returns/exchange-items') @Header('Cache-Control','no-store')
+  async exchangeItems(@Req() req:FastifyRequest,@Query() query:unknown) {
+    await this.exchangeAccess(req);
+    return posItems(this.db,parse(posItemQuery,query),false);
+  }
+
+  @Get('api/v1/sales-returns/exchange-source') @Header('Cache-Control','no-store')
+  async getExchangeSource(@Req() req:FastifyRequest,@Query() query:unknown) {
+    const actor=await this.exchangeAccess(req),input=parse(exchangeSourceInput,query);
+    await this.exchangeSourceAccess(actor,input);
+    return exchangeSource(this.db,input);
+  }
+
+  @Post('api/v1/sales-returns/exchange-preview') @HttpCode(200) @Header('Cache-Control','no-store')
+  async exchangePreview(@Req() req:FastifyRequest,@Body() body:unknown) {
+    const actor=await this.exchangeAccess(req,true),input=parse(exchangePreviewInput,body);
+    await this.exchangeSourceAccess(actor,input);
+    return previewExchange(this.db,input,shipmentOwner(actor));
+  }
+
+  @Post('api/v1/sales-returns/quick') @HttpCode(200) @Header('Cache-Control','no-store')
+  async quickReturn(@Req() req:FastifyRequest,@Body() body:unknown) {
+    const actor=await this.invoiceAdmin(req,true);
+    return receiveQuickReturn(this.db,actor.id,parse(quickReturnInput,body));
+  }
+
+  @Post('api/v1/sales-returns/exchange') @HttpCode(200) @Header('Cache-Control','no-store')
+  async exchange(@Req() req:FastifyRequest,@Body() body:unknown) {
+    const actor=await this.counterAccess(req,true);
+    requirePermissions(actor,'sales_return.view','sales_return.create');
+    const input=parse(exchangeInput,body);
+    if(actor.role!=='ADMIN'&&input.refundAccountId)throw forbidden();
+    if(input.sourceKind==='POS')await assertPosInvoice(this.db,input.invoiceId,actor);
+    else requirePermissions(actor,'shipment.view');
+    return exchangeSalesReturn(this.db,actor.id,input,shipmentOwner(actor));
+  }
+
+  @Post('api/v1/sales-returns/exchanges/:id/refund') @HttpCode(200) @Header('Cache-Control','no-store')
+  async exchangeRefund(@Req() req:FastifyRequest,@Param('id') id:string,@Body() body:unknown) {
+    const actor=await this.invoiceAdmin(req,true);
+    return confirmExchangeRefund(this.db,actor.id,parse(z.uuid(),id),parse(exchangeRefundInput,body));
+  }
   @Post('api/v1/sales-returns') @HttpCode(200) @Header('Cache-Control','no-store')
   async receiveReturn(@Req() req:FastifyRequest,@Body() body:unknown) {
     const actor=await this.counterAccess(req,true);

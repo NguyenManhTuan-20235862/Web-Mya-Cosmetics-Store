@@ -14,6 +14,7 @@ const actions:Record<string,string>={
   'booking.origin_created':'Nhận đơn từ website','booking.origin_cancelled':'Khách hủy đơn trên website','origin.settings_updated':'Sửa thiết lập tích hợp website',
   'booking.delivery_completed':'Chuyển phiếu đặt thành hóa đơn giao hàng','booking.delivery_reopened':'Mở lại phiếu đặt sau khi hủy giao hàng',
   'invoice.seller_changed':'Đổi người bán trên hóa đơn','pos.checkout_completed':'Bán tại quầy','pos.local_completed':'Bán tại quầy','pos.local_return_completed':'Trả hàng tại quầy',
+  'sales_exchange.refunded':'Hoàn tiền chênh lệch đổi hàng','sales_exchange.completed':'Hoàn tất đổi hàng','sales_return.quick_completed':'Hoàn tất trả nhanh',
   'sales_return.received':'Nhận hàng khách trả','sales_return.refund_confirmed':'Hoàn tiền khách trả hàng',
   'delivery.invoice_created':'Tạo hóa đơn giao hàng','delivery.state_changed':'Đổi trạng thái vận đơn','delivery.assignee_changed':'Đổi người phụ trách vận đơn',
   'delivery.seller_changed':'Đổi người bán trên hóa đơn giao hàng','delivery.cod_settled':'Đối soát COD','delivery.carrier_shortfall.recorded':'Ghi hãng nợ COD',

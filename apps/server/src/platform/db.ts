@@ -5,9 +5,15 @@ export { sql } from 'kysely';
 type Timestamp = ColumnType<Date, Date | undefined, Date>;
 type Json = ColumnType<unknown, string, string>;
 export type StockMovementKind = 'RECEIPT' | 'STOCKTAKE' | 'POS_SALE' | 'PICKUP' | 'SALES_RETURN' |
-  'PURCHASE_RETURN' | 'DELIVERY_RETURN' | 'OPENING';
+  'PURCHASE_RETURN' | 'DELIVERY_RETURN' | 'OPENING' | 'QUICK_RETURN';
 export type SalesDirectory = 'BOOKING' | 'INVOICE' | 'RETURN' | 'SHIPMENT' | 'CASHBOOK' | 'CUSTOMER';
 export interface Schema {
+  sales_exchanges: {id:string;actor_id:string;request_id:string;input_hash:string;pos_return_id:string|null;delivery_return_id:string|null;new_invoice_id:string;credit_vnd:string;posted_at:Timestamp;result:Json};
+  sales_exchange_credit_sources: {exchange_id:string;receipt_id:string;amount_vnd:string};
+  sales_exchange_refunds: {voucher_id:string;exchange_id:string;actor_id:string;request_id:string;input_hash:string};
+  sales_exchange_refund_sources: {voucher_id:string;receipt_id:string;amount_vnd:string};
+  quick_sales_returns: {id:string;code:string;warehouse_id:string;actor_id:string;request_id:string;input_hash:string;reason:string;posted_at:Timestamp;return_value_vnd:string};
+  quick_sales_return_lines: {id:string;return_id:string;product_id:string;unit_id:string;sku:string;name:string;unit_name:string;factor:number;quantity:number;quantity_base:number;unit_refund_vnd:string;net_vnd:string;sellable:boolean};
   sales_list_column_preferences: { user_id: string; directory: SalesDirectory; visible_columns: string[] };
   sales_list_stars: { user_id: string; directory: SalesDirectory; document_id: string; starred_at: Timestamp };
   sales_document_metadata: {directory: 'INVOICE'|'RETURN'|'SHIPMENT'|'CASHBOOK'; document_id:string;note:string|null;version:number;updated_at:Timestamp};
