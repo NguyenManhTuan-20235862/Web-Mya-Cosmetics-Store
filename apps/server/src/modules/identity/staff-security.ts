@@ -44,8 +44,9 @@ export async function lockMfaProvisionPolicy(trx:Tx){
   if(policy.sync_pending)throw pending();
   return policy.required;
 }
-export async function provisionStaffMfa(provider:StaffProvider,subjectId:string,required:boolean){
+export async function provisionStaffMfa(provider:StaffProvider,subjectId:string,required:boolean,refresh=false){
   if(required)await methods(provider).required(subjectId,true);
+  else if(refresh&&provider.setMfaRequired)await provider.setMfaRequired(subjectId,false);
 }
 /** Called by the ordinary OIDC callback before issuing a local Store session.
  * Native Keycloak performs password/OTP/recovery authentication; this check
@@ -57,6 +58,8 @@ export async function enforceStaffMfaAtLogin(db:DB,provider:StaffProvider,id:str
   const policy=await readStaffMfaPolicy(db);
   if(user.security_sync_pending||policy.syncPending)throw new Problem(403,'STAFF_SECURITY_SYNC_PENDING','Tài khoản đang chờ đồng bộ bảo mật.');
   if(!policy.required)return;
+  if(!provider.nativeMfaReady)throw new Problem(503,'STAFF_PROVIDER_UNAVAILABLE','Chưa cấu hình kiểm tra native MFA Keycloak.');
+  await provider.nativeMfaReady();
   const native=methods(provider),subjectId=subject(provider,user),status=await native.status(subjectId);
   if(!status.otp||!status.recovery){
     await native.required(subjectId,true);

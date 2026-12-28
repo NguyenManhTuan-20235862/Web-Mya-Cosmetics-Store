@@ -130,7 +130,7 @@ async function changeAccess(db: DB, actor: Actor, provider: StaffProvider, id: s
     await trx.deleteFrom('sessions').where('user_id','=',id).execute();
     if(!input.active) await trx.updateTable('users').set({active:false,disable_sync_pending:true,password_reset_restore:false}).where('id','=',id).execute();
     try {
-      if(input.active)await provisionStaffMfa(provider,subject,mfaRequired);
+      if(input.active)await provisionStaffMfa(provider,subject,mfaRequired,true);
       await provider.setEnabled(subject,input.active);
     } catch {
       if(input.active) {
