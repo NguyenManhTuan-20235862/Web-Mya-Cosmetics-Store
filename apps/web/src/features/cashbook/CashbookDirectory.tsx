@@ -14,12 +14,13 @@ import { api,type components } from '@mya/api-client';
 import {CheckList} from '../../app/CheckList.js';
 import {peopleOptions,useWorkList,WorkListColumns,WorkListNotices,WorkTable,type WorkColumnMap} from '../../app/WorkTable.js';
 import { CashbookMovementForm, CashbookVoidForm } from './CashbookWorkflow.js';
+import {CashbookAccounting} from './CashbookAccounting.js';
 import { formatVnd } from './cashbook-request.js';
 
 export const cashbookPath = '/cashbook';
 const sourceNames: Record<string,string> = { CUSTOMER_DEBT_RECEIPT:'Thu nợ khách hàng',SUPPLIER_PAYMENT:'Trả nợ nhà cung cấp',SUPPLIER_REFUND:'Nhận tiền NCC hoàn', POS_INVOICE:'Hóa đơn POS',POS_RETURN:'Trả hàng POS',QUICK_RETURN:'Trả nhanh',PURCHASE_RECEIPT:'Phiếu nhập',MANUAL:'Lập tay',TRANSFER:'Chuyển quỹ',REVERSAL:'Đảo phiếu',DEPOSIT:'Cọc Phiếu đặt',DEPOSIT_REFUND:'Hoàn cọc Phiếu đặt',DELIVERY_SALES_REFUND:'Hoàn hàng giao',DELIVERY_INVOICE_PAYMENT:'Thu hóa đơn giao hàng',DELIVERY_INVOICE_REFUND:'Hoàn tiền hủy hóa đơn giao hàng',DELIVERY_COD:'Thu COD vận đơn',DELIVERY_COD_FEE:'Phí hãng đã trừ' };
 const dateTime = new Intl.DateTimeFormat('vi-VN',{timeZone:'Asia/Ho_Chi_Minh',dateStyle:'short',timeStyle:'short'});
-const filters = {q:'',from:'',to:'',accountId:'',direction:'',status:'' as ''|'POSTED'|'CANCELLED',categories:[] as string[],creatorIds:[] as string[],note:'',starred:false};
+const filters = {q:'',from:'',to:'',accountId:'',direction:'',status:'' as ''|'POSTED'|'CANCELLED',categories:[] as string[],creatorIds:[] as string[],note:'',starred:false,accounted:'' as ''|'true'|'false'};
 const sizes = [20,50,100] as const;
 type Voucher=components['schemas']['CashVoucher'];
 // API trả độ lớn tiền chi; Sổ quỹ hiện tiền chi là số âm (CASH-D013).
@@ -32,6 +33,7 @@ const defs:WorkColumnMap<Voucher>={
   accountName:{label:'Quỹ',kind:'text',cell:row=>row.accountName},
   categoryName:{label:'Loại thu chi',kind:'text',cell:row=>row.categoryName},
   counterparty:{label:'Người nộp/nhận',kind:'text',cell:row=>row.counterparty||'—'},
+  accounted:{label:'Hạch toán KQKD',cell:row=>row.accounted?'Có':'Không'},
   sourceKind:{label:'Nguồn',cell:row=>sourceNames[row.sourceKind]??row.sourceKind},
   sourceCode:{label:'Mã chứng từ gốc',kind:'code',cell:row=>row.sourceCode??'—'},
   note:{label:'Diễn giải',kind:'text',cell:row=>row.note||'—'},
@@ -50,7 +52,7 @@ export function CashbookDirectory() {
   const [query,setQuery] = useState(()=>initialCashFilters(params));
   const [awaitCashDefault,setAwaitCashDefault]=useState(()=>!isDirectoryLink(params));
   const categories=useQuery({queryKey:['cashbook','categories'],queryFn:async()=>{const r=await api.GET('/api/v1/cashbook/categories');if(!r.data)throw Error(r.error?.detail??'Không tải loại thu chi.');return r.data.items;}});
-  const filterQuery={...(query.q&&{q:query.q}),...(query.from&&{from:query.from}),...(query.to&&{to:query.to}),...(query.accountId&&{accountId:query.accountId}),...(query.direction&&{direction:query.direction==='receipt'?'receipt' as const:'expense' as const}),...(query.status&&{status:query.status}),...(query.categories.length&&{categories:query.categories.join(',')}),...(query.creatorIds.length&&{creatorIds:query.creatorIds}),...(query.note&&{note:query.note}),...(query.starred&&{starred:true})};
+  const filterQuery={...(query.q&&{q:query.q}),...(query.from&&{from:query.from}),...(query.to&&{to:query.to}),...(query.accountId&&{accountId:query.accountId}),...(query.direction&&{direction:query.direction==='receipt'?'receipt' as const:'expense' as const}),...(query.status&&{status:query.status}),...(query.categories.length&&{categories:query.categories.join(',')}),...(query.creatorIds.length&&{creatorIds:query.creatorIds}),...(query.note&&{note:query.note}),...(query.starred&&{starred:true}),...(query.accounted&&{accounted:query.accounted==='true'})};
   const table=useWorkList({directory:'CASHBOOK',defs,fallback,scope:JSON.stringify(filterQuery),listKey:'cashbook'});
   const [page,setPage] = useState(1);
   const [size,setSize] = useState(20);
@@ -84,7 +86,7 @@ export function CashbookDirectory() {
   }
   const panel=useId();
   const [open,setOpen]=useState(()=>window.matchMedia('(width >= 75rem)').matches);
-  const used=[query.from,query.to,query.accountId,query.direction,query.status,query.categories.length,query.creatorIds.length,query.note,query.starred].filter(Boolean).length;
+  const used=[query.from,query.to,query.accountId,query.direction,query.status,query.categories.length,query.creatorIds.length,query.note,query.starred,query.accounted].filter(Boolean).length;
   const items=list.data?.items??[];
   const totals=list.data?.totals;
   const day=(value:string)=>value.split('-').reverse().join('/');
@@ -102,11 +104,13 @@ export function CashbookDirectory() {
       <dl className="work-facts">
         <div><dt>Giá trị</dt><dd><strong>{formatVnd(voucher.amountVnd)}</strong></dd></div>
         <div><dt>Loại thu chi</dt><dd>{voucher.categoryName}</dd></div>
+        <div><dt>Hạch toán KQKD</dt><dd>{voucher.accounted?'Có':'Không'}</dd></div>
         <div><dt>Quỹ</dt><dd>{voucher.accountName}</dd></div>
         <div><dt>Thời gian</dt><dd>{dateTime.format(new Date(voucher.postedAt))}</dd></div>
         {voucher.counterparty && <div><dt>Người nộp/nhận</dt><dd>{voucher.counterparty}</dd></div>}
         {voucher.note && <div><dt>Diễn giải</dt><dd>{voucher.note}</dd></div>}
       </dl>
+      {voucher.canEditAccounting&&<CashbookAccounting key={voucher.id+':'+voucher.accountingVersion} id={voucher.id} accounted={voucher.accounted} version={voucher.accountingVersion}/>}
       {!voucher.hasAccountSnapshot && <p className="work-hint">Tên quỹ trên chứng từ cũ được đối chiếu theo danh mục hiện tại.</p>}
       {voucher.cancelled && <p>Đã hủy bằng một phiếu ngược lại; phiếu gốc được giữ.</p>}
       <PrintSnapshotLinks kind={BigInt(voucher.amountVnd)>0n?'CASH_RECEIPT':'CASH_PAYMENT'} id={voucher.id} />
@@ -142,6 +146,7 @@ export function CashbookDirectory() {
         <label className="field">Trạng thái <select value={query.status} onChange={e=>change('status',e.target.value as typeof query.status)}>
           <option value="">Tất cả</option><option value="POSTED">Đã ghi sổ</option><option value="CANCELLED">Đã hủy</option>
         </select></label>
+        <label className="field">Hạch toán KQKD<select value={query.accounted} onChange={e=>change('accounted',e.target.value as typeof query.accounted)}><option value="">Tất cả</option><option value="true">Có</option><option value="false">Không</option></select></label>
         <CheckList label="Loại thu chi" options={(categories.data??[]).map(c=>({id:c.id,label:c.name+(c.active?'':' (ngừng)')}))} value={query.categories} onChange={value=>change('categories',value)}/>
         <CheckList label="Người tạo" options={peopleOptions(list.data?.creators)} value={query.creatorIds} onChange={value=>change('creatorIds',value)}/>
         <label className="field">Diễn giải<input value={query.note} maxLength={100} onChange={e=>change('note',e.target.value)}/></label>

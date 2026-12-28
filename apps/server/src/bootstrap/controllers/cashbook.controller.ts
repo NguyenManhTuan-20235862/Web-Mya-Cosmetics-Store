@@ -5,6 +5,8 @@ import {addCashCategory,disableCashCategory,categoryInput,disableCategoryInput,c
 import { listCashVouchers, readCashVoucher, voucherQuery,cashExportInput,exportCashVouchers } from '../../modules/cashbook/directory.js';
 import { createFund, createFundInput, listFundSettings, removeFund, removeFundInput, updateFund, updateFundInput } from '../../modules/cashbook/accounts.js';
 import { cashId } from '../../modules/cashbook/operations.js';
+import {searchOtherParties,otherPartyQuery,createOtherParty,otherPartyInput,renameOtherParty,renameOtherPartyInput} from '../../modules/cashbook/other-parties.js';
+import {accountingInput,updateAccounting} from '../../modules/cashbook/accounting.js';
 import { Body, Controller, Get, Header, HttpCode, Inject, Param, Patch, Post, Query, Req,Res } from '@nestjs/common';
 import type { FastifyRequest,FastifyReply } from 'fastify';
 import { type Kysely } from 'kysely';
@@ -62,6 +64,23 @@ export class CashbookController {
     return listCashVouchers(this.db,actor.id,parse(voucherQuery,query));
   }
 
+
+  @Get('api/v1/cashbook/other-parties') @Header('Cache-Control','no-store')
+  async otherParties(@Req() req:FastifyRequest,@Query() query:unknown){
+    await this.cashbookAdmin(req);return searchOtherParties(this.db,parse(otherPartyQuery,query).q);
+  }
+  @Post('api/v1/cashbook/other-parties') @HttpCode(201)
+  async addOtherParty(@Req() req:FastifyRequest,@Body() body:unknown){
+    return createOtherParty(this.db,(await this.cashbookAdmin(req,true)).id,parse(otherPartyInput,body));
+  }
+  @Patch('api/v1/cashbook/other-parties/:id') @HttpCode(200)
+  async renameOtherParty(@Req() req:FastifyRequest,@Param('id') id:string,@Body() body:unknown){
+    return renameOtherParty(this.db,(await this.cashbookAdmin(req,true)).id,parse(cashId,id),parse(renameOtherPartyInput,body));
+  }
+  @Patch('api/v1/cashbook/vouchers/:id/accounting') @HttpCode(200)
+  async editAccounting(@Req() req:FastifyRequest,@Param('id') id:string,@Body() body:unknown){
+    return updateAccounting(this.db,(await this.cashbookAdmin(req,true)).id,parse(cashId,id),parse(accountingInput,body));
+  }
 
   @Get('api/v1/cashbook/categories') @Header('Cache-Control','no-store')
   async cashCategories(@Req() req:FastifyRequest){await this.cashbookAdmin(req);return listCashCategories(this.db);}

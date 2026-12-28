@@ -21,6 +21,7 @@ const actions:Record<string,string>={
   'delivery.prepayment_refunded':'Hoàn tiền trả trước','delivery.sales_return.received':'Nhận hàng giao bị trả','delivery.sales_return.refund_confirmed':'Hoàn tiền hàng giao bị trả',
   'delivery.settings_updated':'Sửa thiết lập giao hàng','delivery.shipment_export':'Xuất danh sách vận đơn',
   'cashbook.account.create':'Thêm quỹ','cashbook.account.update':'Sửa quỹ','cashbook.account.remove':'Xóa quỹ','cashbook.account.default':'Đổi quỹ mặc định',
+  'cashbook.other_party.create':'Thêm người nộp/nhận khác','cashbook.other_party.rename':'Đổi tên người nộp/nhận','cashbook.voucher.accounting':'Đổi hạch toán phiếu tay',
   'cashbook.category.create':'Thêm loại thu chi','cashbook.category.disable':'Ngừng loại thu chi','cashbook.voucher.create':'Lập phiếu thu chi','cashbook.voucher.void':'Hủy phiếu thu chi',
   'cashbook.transfer.create':'Chuyển quỹ','cashbook.transfer.void':'Hủy chuyển quỹ','cashbook.booking.deposit':'Thu cọc phiếu đặt','cashbook.booking.refund':'Hoàn cọc phiếu đặt','cashbook.export':'Xuất sổ quỹ',
   'customer.create':'Thêm khách hàng','customer.update':'Sửa khách hàng','customer.photo':'Đổi ảnh khách hàng','customer.address_saved':'Lưu địa chỉ khách hàng','customer.status_changed':'Đổi trạng thái khách hàng',

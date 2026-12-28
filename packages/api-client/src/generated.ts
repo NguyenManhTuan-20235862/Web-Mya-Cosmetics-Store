@@ -627,6 +627,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/cashbook/other-parties": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Tra cứu danh bạ người nộp/nhận khác (tối đa 50 kết quả)
+         * @description Chỉ Admin; module bán hàng phải được bật.
+         */
+        get: operations["cashOtherParties"];
+        put?: never;
+        /**
+         * Thêm người nộp/nhận khác mà không sinh phiếu
+         * @description Chỉ Admin; module bán hàng phải được bật.
+         */
+        post: operations["createCashOtherParty"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cashbook/other-parties/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Đổi tên người nộp/nhận; tên trên phiếu cũ giữ nguyên
+         * @description Chỉ Admin; module bán hàng phải được bật.
+         */
+        patch: operations["renameCashOtherParty"];
+        trace?: never;
+    };
+    "/api/v1/cashbook/vouchers/{id}/accounting": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Đổi hạch toán phiếu tay còn hiệu lực, không sửa tiền quỹ hoặc bút toán nguồn
+         * @description Chỉ Admin; module bán hàng phải được bật.
+         */
+        patch: operations["updateCashVoucherAccounting"];
+        trace?: never;
+    };
     "/api/v1/cashbook/categories": {
         parameters: {
             query?: never;
@@ -3247,6 +3311,8 @@ export interface paths {
                     note?: string;
                     starred?: boolean;
                     status?: "POSTED" | "CANCELLED";
+                    accounted?: boolean;
+                    otherPartyId?: string;
                 };
                 header?: never;
                 path?: never;
@@ -3334,8 +3400,11 @@ export interface paths {
                         accountId: string;
                         /** @enum {string} */
                         direction: "receipt" | "expense";
-                        counterparty: string;
+                        counterparty?: string;
                         categoryId?: string;
+                        /** Format: uuid */
+                        otherPartyId?: string;
+                        accounted?: boolean;
                     };
                 };
             };
@@ -15230,6 +15299,17 @@ export interface components {
             accountId: string;
             amountVnd: string;
         };
+        CashOtherParty: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            phone: string;
+            address: string;
+            provinceCode: string | null;
+            wardCode: string | null;
+            note: string;
+            version: number;
+        };
         CashVoucher: {
             note: string | null;
             counterparty: string | null;
@@ -15255,6 +15335,11 @@ export interface components {
             creatorName?: string;
             starred?: boolean;
             metadataVersion?: number;
+            /** Format: uuid */
+            otherPartyId: string | null;
+            accounted: boolean;
+            accountingVersion: number;
+            canEditAccounting: boolean;
         };
         CashbookSettings: {
             accounts: {
@@ -18383,6 +18468,166 @@ export interface operations {
             };
         };
     };
+    cashOtherParties: {
+        parameters: {
+            query?: {
+                q?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["CashOtherParty"][];
+                    };
+                };
+            };
+            /** @description Từ chối, không bật hoặc dữ liệu không hợp lệ */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    createCashOtherParty: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    requestId: string;
+                    name: string;
+                    phone?: string;
+                    address?: string;
+                    provinceCode?: string | null;
+                    wardCode?: string | null;
+                    note?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CashOtherParty"];
+                };
+            };
+            /** @description Từ chối, không bật hoặc dữ liệu không hợp lệ */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    renameCashOtherParty: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    requestId: string;
+                    expectedVersion: number;
+                    name: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CashOtherParty"];
+                };
+            };
+            /** @description Từ chối, không bật hoặc dữ liệu không hợp lệ */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    updateCashVoucherAccounting: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    requestId: string;
+                    expectedVersion: number;
+                    accounted: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        accounted: boolean;
+                        version: number;
+                    };
+                };
+            };
+            /** @description Từ chối, không bật hoặc dữ liệu không hợp lệ */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     cashCategories: {
         parameters: {
             query?: never;
@@ -18555,6 +18800,9 @@ export interface operations {
                          * @enum {string}
                          */
                         status?: "POSTED" | "CANCELLED";
+                        accounted?: boolean;
+                        /** Format: uuid */
+                        otherPartyId?: string;
                     };
                 } | {
                     /** @enum {string} */
@@ -18580,6 +18828,9 @@ export interface operations {
                          * @enum {string}
                          */
                         status?: "POSTED" | "CANCELLED";
+                        accounted?: boolean;
+                        /** Format: uuid */
+                        otherPartyId?: string;
                     };
                 };
             };

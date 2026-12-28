@@ -17,3 +17,7 @@
   .cash-tools > .button { min-block-size: var(--mya-size-action-prominent); }
   .cash-tool > button { inline-size: 100%; min-block-size: var(--mya-size-action-prominent); padding-inline: var(--mya-space-2); }
 }
+
+.cash-party-list { display: grid; gap: .5rem; list-style: none; padding: 0; max-block-size: 16rem; overflow: auto; }
+.cash-party-list li { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem; }
+.cash-party-list li > span { flex: 1 1 12rem; overflow-wrap: anywhere; }

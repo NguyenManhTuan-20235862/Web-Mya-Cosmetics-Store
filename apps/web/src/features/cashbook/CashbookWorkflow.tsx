@@ -8,14 +8,15 @@ import { api } from '@mya/api-client';
 import { MoneyInput } from '../../app/MoneyInput.js';
 import { useCashbookRequest } from './cashbook-request.js';
 import { PrintSnapshotLinks } from '../common-files/PrintSnapshotLinks.js';
+import {OtherPartyPicker} from './OtherPartyPicker.js';
 
 type Fund={id:string;name:string};
 export function CashbookMovementForm({funds,categories}:{funds:Fund[];categories:CashCategory[]}) {
   const cache=useQueryClient(),request=useCashbookRequest();
   const [kind,setKind]=useState<'receipt'|'expense'|'transfer'>('receipt');
-  const [categoryId,setCategory]=useState('');
+  const [categoryId,setCategory]=useState(''),[accounted,setAccounted]=useState(false);
   const [from,setFrom]=useState(''),[to,setTo]=useState(''),[amount,setAmount]=useState(''),[note,setNote]=useState('');
-  const [person,setPerson]=useState(''),[confirmed,setConfirmed]=useState(false),[saved,setSaved]=useState('');
+  const [person,setPerson]=useState(''),[partyId,setPartyId]=useState<string>(),[confirmed,setConfirmed]=useState(false),[saved,setSaved]=useState('');
   const [open,setOpen]=useState(false);
   const [savedPrint,setSavedPrint]=useState<{id:string;kind:'CASH_RECEIPT'|'CASH_PAYMENT'}>();
   const sending=useRef(false),printTab=useRef<Window|null>(null);
@@ -35,20 +36,21 @@ export function CashbookMovementForm({funds,categories}:{funds:Fund[];categories
   const dismiss=useDraftDismiss();
   const hint=useId();
   const transfer=kind==='transfer';
+  const capital=categoryId==='CAPITAL_IN'||categoryId==='CAPITAL_OUT';
   const toFund=to===from?'':to;
   const dirty=!!(categoryId||from||to||amount||note||person);
   const missing=[!transfer&&!categoryId&&'loại thu chi',!from&&(transfer?'quỹ chuyển đi':'quỹ'),transfer&&!toFund&&'quỹ nhận',!transfer&&!person.trim()&&'người nộp/nhận',
     !/^[1-9]\d*$/u.test(amount)&&'số tiền',!note.trim()&&'diễn giải',!confirmed&&'ô xác nhận'].filter(Boolean);
   function close() {
     dismiss.reset();setOpen(false);
-    setKind('receipt');setCategory('');setFrom('');setTo('');setAmount('');setNote('');setPerson('');setConfirmed(false);
+    setKind('receipt');setCategory('');setAccounted(false);setFrom('');setTo('');setAmount('');setNote('');setPerson('');setPartyId(undefined);setConfirmed(false);
   }
   const mutation=useMutation({mutationFn:async(print:boolean)=>{
     const body={amountVnd:amount,note,confirmed:true as const};
-    const requestId=request.issue({kind,from,to,amount,note,person,categoryId});
+    const requestId=request.issue({kind,from,to,amount,note,person,partyId,categoryId,accounted});
     const reply=kind==='transfer'
       ? await api.POST('/api/v1/cashbook/transfers',{body:{...body,requestId,fromAccountId:from,toAccountId:to}})
-      : await api.POST('/api/v1/cashbook/vouchers',{body:{...body,requestId,accountId:from,direction:kind,counterparty:person,categoryId}});
+      : await api.POST('/api/v1/cashbook/vouchers',{body:{...body,requestId,accountId:from,direction:kind,...(partyId?{otherPartyId:partyId}:{counterparty:person}),categoryId,accounted}});
     if(!reply.data)throw new Error(reply.error?.detail??'Không ghi được phiếu.');
     return 'entries' in reply.data?{code:reply.data.entries.map(e=>e.code).join(', ')}:
       {code:reply.data.code,...(print&&{document:{id:reply.data.id,kind:kind==='receipt'?'CASH_RECEIPT' as const:'CASH_PAYMENT' as const}})};
@@ -89,10 +91,10 @@ export function CashbookMovementForm({funds,categories}:{funds:Fund[];categories
       <Dialog.Description>Chỉ ghi khoản tiền đã thực sự thu, chi hoặc chuyển.</Dialog.Description>
       <form className="work-form" aria-busy={mutation.isPending} onSubmit={e=>{e.preventDefault();submit(false);}}>
         <fieldset disabled={mutation.isPending||dismiss.confirming}><div className="work-fields">
-          <label className="field">Thao tác <select value={kind} onChange={e=>{setKind(e.target.value as typeof kind);setCategory('');setConfirmed(false);}}>
+          <label className="field">Thao tác <select value={kind} onChange={e=>{setKind(e.target.value as typeof kind);setCategory('');setAccounted(false);setConfirmed(false);}}>
             <option value="receipt">Phiếu thu</option><option value="expense">Phiếu chi</option><option value="transfer">Chuyển quỹ</option>
           </select></label>
-          {!transfer&&<label className="field">Loại thu chi<select required value={categoryId} onChange={e=>{setCategory(e.target.value);setConfirmed(false);}}><option value="">Chọn loại</option>{categories.filter(c=>c.active&&c.manual&&c.direction===kind).map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>}
+          {!transfer&&<label className="field">Loại thu chi<select required value={categoryId} onChange={e=>{setCategory(e.target.value);setAccounted(categories.find(c=>c.id===e.target.value)?.accounted??false);setConfirmed(false);}}><option value="">Chọn loại</option>{categories.filter(c=>c.active&&c.manual&&c.direction===kind).map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>}
           <label className="field">{transfer?'Quỹ chuyển đi':'Quỹ'}
             <select required value={from} onChange={e=>{setFrom(e.target.value);setConfirmed(false);}}>
               <option value="">Chọn quỹ</option>{funds.map(f=><option key={f.id} value={f.id}>{f.name}</option>)}
@@ -100,7 +102,9 @@ export function CashbookMovementForm({funds,categories}:{funds:Fund[];categories
           {transfer?<label className="field">Quỹ nhận <select required value={toFund} onChange={e=>{setTo(e.target.value);setConfirmed(false);}}>
             <option value="">Chọn quỹ nhận</option>{funds.filter(f=>f.id!==from).map(f=><option key={f.id} value={f.id}>{f.name}</option>)}
           </select></label>:<label className="field">Người nộp/nhận<input required maxLength={150} value={person}
-            onChange={e=>{setPerson(e.target.value);setConfirmed(false);}}/></label>}
+            onChange={e=>{setPerson(e.target.value);setPartyId(undefined);setConfirmed(false);}}/></label>}
+          {!transfer&&<div className="work-wide"><OtherPartyPicker name={person} onChoose={party=>{setPerson(party.name);setPartyId(party.id);setConfirmed(false);}}/>{partyId&&<p className="work-hint">Đã chọn danh bạ · {partyId.slice(0,8)}</p>}</div>}
+          {!transfer&&<label className="field">Hạch toán KQKD<select disabled={!categoryId||capital} value={String(accounted)} onChange={e=>{setAccounted(e.target.value==='true');setConfirmed(false);}}><option value="true">Có</option><option value="false">Không</option></select></label>}
           <label className="field">Số tiền (₫)<MoneyInput pattern="[1-9][0-9.]*" required value={amount}
             onValueChange={v=>{setAmount(v);setConfirmed(false);}}/></label>
           <label className="field work-wide">Diễn giải<textarea required maxLength={500} value={note} onChange={e=>{setNote(e.target.value);setConfirmed(false);}}/></label></div>
