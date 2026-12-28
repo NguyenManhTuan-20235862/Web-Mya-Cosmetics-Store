@@ -4,17 +4,18 @@ import { api } from '@mya/api-client';
 import { MoneyInput } from '../../app/MoneyInput.js';
 import { formatVnd,useCashbookRequest } from '../cashbook/cashbook-request.js';
 import {BookingTender,cashDifference} from './BookingTender.js';
+import type {FulfillmentLine} from './BookingFulfillment.js';
 import { BookingCashTest } from './BookingCashTest.js';
 
 const depositStamp=new Intl.DateTimeFormat('vi-VN',{dateStyle:'short',timeStyle:'short',timeZone:'Asia/Ho_Chi_Minh'});
 
 type Mode='receive'|'refund'|'cancel-refund'|'cancel-keep';
-export function BookingDepositPanel({id,version,code,gross,warehouses,disabled,allowActions=true,allowCounter=true,onSuccess,onChanged}:{
-  id:string;version:number | undefined;code:string;gross:bigint;warehouses:{id:string;name:string}[];disabled:boolean;allowActions?:boolean;allowCounter?:boolean;
+export function BookingDepositPanel({id,version,code,gross,warehouses,disabled,allowActions=true,allowCounter=true,lines=[],onSuccess,onChanged}:{
+  id:string;version:number | undefined;code:string;gross:bigint;warehouses:{id:string;name:string}[];disabled:boolean;allowActions?:boolean;allowCounter?:boolean;lines?:FulfillmentLine[];
   onSuccess:(code:string)=>Promise<void>;onChanged:()=>Promise<unknown>;
 }) {
   const cache=useQueryClient(),request=useCashbookRequest();
-  const [mode,setMode]=useState<Mode>('receive'),[fund,setFund]=useState(''),[receipt,setReceipt]=useState('');
+  const [pickedMode,setMode]=useState<Mode>('receive'),[fund,setFund]=useState(''),[receipt,setReceipt]=useState('');
   const [amount,setAmount]=useState(''),[given,setGiven]=useState(''),[note,setNote]=useState(''),[confirmed,setConfirmed]=useState(false);
   const [result,setResult]=useState('');
   const info=useQuery({queryKey:['booking-deposit',id],queryFn:async()=>{
@@ -22,6 +23,7 @@ export function BookingDepositPanel({id,version,code,gross,warehouses,disabled,a
     if(!reply.data)throw new Error(reply.error?.detail??'Không đọc được cọc.');
     return reply.data;
   }});
+  const mode=info.data?.canPost?pickedMode:'refund';
   const mutation=useMutation({mutationFn:async()=>{
     const expectedVersion=info.data!.version;
     const requestId=request.issue({id,mode,fund,receipt,amount,note,expectedVersion});
@@ -71,13 +73,13 @@ export function BookingDepositPanel({id,version,code,gross,warehouses,disabled,a
           <td data-label="Số tiền" className="numeric work-aside">{formatVnd(row.amountVnd)}</td>
         </tr>)}</tbody></table>
       </div>}
-      {allowActions && info.data.canPost && <form className="work-form" onSubmit={e=>{e.preventDefault();if(confirmed&&!mutation.isPending&&!disabled&&(mode!=='receive'||canReceive))mutation.mutate();}}>
+      {allowActions && (info.data.canPost||info.data.canRefund) && <form className="work-form" onSubmit={e=>{e.preventDefault();if(confirmed&&!mutation.isPending&&!disabled&&(mode!=='receive'||canReceive))mutation.mutate();}}>
         <fieldset disabled={mutation.isPending||disabled} className="work-fields">
           <label className="field">Xử lý cọc<select value={mode} onChange={e=>{setMode(e.target.value as Mode);setGiven('');setConfirmed(false);}}>
-            <option value="receive">Nhận cọc tiền mặt</option>
+            {info.data.canPost&&<option value="receive">Nhận cọc tiền mặt</option>}
             {hasDeposit && <><option value="refund">Hoàn một khoản cọc</option>
-              <option value="cancel-refund">Hủy phiếu và hoàn toàn bộ cọc</option>
-              <option value="cancel-keep">Hủy phiếu và giữ cọc có lý do</option></>}
+              {info.data.canPost&&<><option value="cancel-refund">Hủy phiếu và hoàn toàn bộ cọc</option>
+              <option value="cancel-keep">Hủy phiếu và giữ cọc có lý do</option></>}</>}
           </select></label>
           {mode==='receive' && <label className="field">Quỹ nhận tiền cọc<select required value={fund} onChange={e=>{setFund(e.target.value);setConfirmed(false);}}>
             <option value="">Chọn quỹ tiền mặt</option>{info.data.funds.map(f=><option key={f.id} value={f.id}>{f.name}</option>)}
@@ -101,7 +103,7 @@ export function BookingDepositPanel({id,version,code,gross,warehouses,disabled,a
       {mutation.error && <p role="alert">{mutation.error.message}</p>}
     </details>
     {allowActions && allowCounter && info.data.canPost && remaining>=0n && warehouses.length>0 && <BookingCashTest key={version} bookingId={id} version={version}
-      code={code} warehouses={warehouses} disabled={disabled||mutation.isPending} amount={remaining} appliedDeposit={deposit}
+      code={code} warehouses={warehouses} disabled={disabled||mutation.isPending} amount={remaining} appliedDeposit={deposit} lines={lines}
       onSuccess={async invoice=>{await cache.invalidateQueries({queryKey:['cashbook']});await onSuccess(invoice);}}/>}
   </>;
 }

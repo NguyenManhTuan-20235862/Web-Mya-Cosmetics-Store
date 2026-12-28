@@ -6,7 +6,7 @@ const count=new Intl.NumberFormat('vi-VN');
 
 export function BookingStockHint({onHand,quantity,factor,baseUnit}:{onHand:number|null|undefined;quantity:string;factor:number|undefined;baseUnit:string|null|undefined}){
   if(onHand==null)return <span className="work-hint">Chưa rõ tồn hiện có.</span>;
-  const exceeded=!!factor&&Number.isInteger(factor)&&factor>0&&/^\d{1,7}$/u.test(quantity)&&BigInt(quantity)>0n&&BigInt(quantity)*BigInt(factor)>BigInt(onHand);
+  const exceeded=!!factor&&Number.isInteger(factor)&&factor>0&&/^\d{1,18}$/u.test(quantity)&&BigInt(quantity)>0n&&BigInt(quantity)*BigInt(factor)>BigInt(onHand);
   const available='Tồn hiện có '+count.format(onHand)+(baseUnit?' '+baseUnit:' (đơn vị cơ bản)');
   return exceeded?<span className="booking-stock-warning" role="status">Đặt vượt tồn. {available}</span>:<span className="work-hint">{available}</span>;
 }

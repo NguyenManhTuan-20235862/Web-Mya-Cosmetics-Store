@@ -1,3 +1,4 @@
+import {useBookingFulfillment,type FulfillmentLine} from './BookingFulfillment.js';
 import { useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { api } from '@mya/api-client';
@@ -6,8 +7,8 @@ import { BookingTender,cashDifference } from './BookingTender.js';
 
 type Warehouse = { id: string; name: string };
 
-export function BookingCashTest({ bookingId, version, code, amount, appliedDeposit = 0n, warehouses, disabled, onSuccess }: {
-  bookingId: string; version: number; code: string; amount: bigint; appliedDeposit?: bigint; warehouses: Warehouse[]; disabled: boolean;
+export function BookingCashTest({ bookingId, version, code, amount:fullDue, appliedDeposit:fullDeposit = 0n, lines=[], warehouses, disabled, onSuccess }: {
+  bookingId: string; version: number; code: string; amount: bigint; appliedDeposit?: bigint; lines?:FulfillmentLine[]; warehouses: Warehouse[]; disabled: boolean;
   onSuccess: (code: string) => Promise<void>;
 }) {
   const [expectedVersion] = useState(version);
@@ -15,9 +16,11 @@ export function BookingCashTest({ bookingId, version, code, amount, appliedDepos
   const [warehouseId, setWarehouseId] = useState(warehouses.length === 1 ? warehouses[0]!.id : '');
   const [cash, setCash] = useState('');
   const request=useCashbookRequest();
+  const fulfill=useBookingFulfillment(lines);
+  const total=lines.length?fulfill.goods:fullDue+fullDeposit,appliedDeposit=fullDeposit>total?total:fullDeposit,amount=total-appliedDeposit;
   const sale = useMutation({
     mutationFn: async () => {
-      const body={warehouseId,receivedCashVnd:String(amount),expectedVersion};
+      const body={warehouseId,receivedCashVnd:String(amount),expectedVersion,...(fulfill.partial&&{lineQuantities:fulfill.selected.map(r=>({bookingLineId:r.line.id!,quantity:r.quantity})),finishReason:fulfill.reason})};
       const { data, error } = await api.POST('/api/v1/bookings/{id}/confirm-local-pos', {
         params: { path: { id: bookingId } }, body: { ...body,requestId:request.issue({bookingId,...body}) },
       });
@@ -26,7 +29,7 @@ export function BookingCashTest({ bookingId, version, code, amount, appliedDepos
     },
     onSuccess: async data => { request.finish();setCash('');setExpanded(false); await onSuccess(data.code); },
   });
-  const valid = cashDifference(amount,cash)?.shortfall===0n && warehouses.some(w => w.id === warehouseId);
+  const valid = (!lines.length||fulfill.valid)&&cashDifference(amount,cash)?.shortfall===0n && warehouses.some(w => w.id === warehouseId);
   if (!expanded) {
     return <button type="button" className="button secondary booking-submit" disabled={disabled} onClick={() => setExpanded(true)}>Lập hóa đơn</button>;
   }
@@ -34,7 +37,9 @@ export function BookingCashTest({ bookingId, version, code, amount, appliedDepos
     event.preventDefault();
     if (valid && !disabled && !sale.isPending) sale.mutate();
   }}>
-    <p>Bán toàn bộ phiếu tại quầy, không giao hàng. Chỉ trừ tồn khi xác nhận.</p>
+    <p>Bán phiếu tại quầy, không giao hàng. Chỉ trừ tồn khi xác nhận.</p>
+    {fulfill.fields(disabled||sale.isPending)}
+    {fullDeposit>appliedDeposit&&<p>Chờ Admin hoàn {(fullDeposit-appliedDeposit).toLocaleString('vi-VN')} ₫; không tạo phiếu thu mới.</p>}
     <p>Tổng theo giá đã lưu: {(amount + appliedDeposit).toLocaleString('vi-VN')} ₫</p>
     {appliedDeposit > 0n && <p>Cấn cọc {appliedDeposit.toLocaleString('vi-VN')} ₫. Thu thêm {amount.toLocaleString('vi-VN')} ₫.</p>}
     <div className="work-fields">

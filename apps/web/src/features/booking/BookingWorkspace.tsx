@@ -1,3 +1,4 @@
+import {BookingLifecycle,BookingMerge} from './BookingLifecycle.js';
 import {SellerSelect,SellerEdit} from '../orders/SellerSelect.js';
 import {PrintSnapshotLinks} from '../common-files/PrintSnapshotLinks.js';
 import {formatVnd} from '../cashbook/cashbook-request.js';
@@ -23,15 +24,15 @@ import {BookingDraftUnitPicker,BookingStockHint} from './BookingStockHint.js';
 import { listProductCatalogPage } from '../products/product-catalog.js';
 
 type Booking = components['schemas']['BookingListItem'];
-type Line = { id: string; unitId?: string; unit?: string;unitFactor?:number|undefined;onHand?:number|null|undefined;baseUnitId?:string|undefined;baseUnitName?:string|null|undefined; sku: string; name: string; quantity: string;discount?:DiscountRule };
+type Line = { id: string; rowId:string; note?:string; unitId?: string; unit?: string;unitFactor?:number|undefined;onHand?:number|null|undefined;baseUnitId?:string|undefined;baseUnitName?:string|null|undefined; sku: string; name: string; quantity: string;discount?:DiscountRule };
 type PaymentMethod = NonNullable<Booking['paymentMethods']>[number];
 type Filters = { id:string;sellerId:string;q: string; status: (keyof typeof statuses)[]; from: string; to: string;
   product: string; customer: string; note: string; creatorIds: string[]; paymentMethod: PaymentMethod[]; starred: boolean };
 const defaultFilters: Filters = { id:'',sellerId:'',q: '', status: [], from: '', to: '', product: '', customer: '', note: '', creatorIds: [], paymentMethod: [], starred: false };
 const methods: Record<PaymentMethod, string> = { CASH: 'Tiền mặt', BANK: 'Ngân hàng' };
 const bookingFallback = ['code', 'createdAt', 'customer', 'sellerName', 'totalVnd', 'status'];
-const statuses = { DRAFT: 'Phiếu tạm', OPEN: 'Phiếu đặt mở', CANCELLED: 'Đã hủy', COMPLETED: 'Đã lập hóa đơn' } as const;
-const tones = { DRAFT: undefined, OPEN: 'info', CANCELLED: 'error', COMPLETED: 'success' } as const;
+const statuses = { DRAFT: 'Phiếu tạm', OPEN: 'Phiếu đặt mở', CANCELLED: 'Đã hủy', COMPLETED: 'Đã lập hóa đơn', MERGED:'Đã gộp',FINISHED:'Đã kết thúc' } as const;
+const tones = { DRAFT: undefined, OPEN: 'info', CANCELLED: 'error', COMPLETED: 'success',MERGED:undefined,FINISHED:'success' } as const;
 const pageSizes = ['10', '20', '50', '100'] as const;
 function initialFilters(params:URLSearchParams):Filters {
   if (!isDirectoryLink(params)) return {...defaultFilters,...vietnamMonth()};
@@ -82,6 +83,8 @@ export function BookingWorkspace({ accountId, canCreate, canCancel, canViewCusto
   const [search, setSearch] = useState('');
   const [targetSearch, setTargetSearch] = useState('');
   const [lines, setLines] = useState<Line[]>([]);
+  const [priceListId,setPriceListId]=useState(''),[expectedAt,setExpectedAt]=useState('');
+  const priceLists=useQuery({queryKey:['booking-price-lists',accountId],enabled:canCreate&&creating,queryFn:async()=>{const r=await api.GET('/api/v1/bookings/price-lists');if(!r.data)throw new Error(r.error?.detail??'Không tải được bảng giá.');return r.data.priceLists;}});
   const [sellerId,setSellerId]=useState('');
   const [note, setNote] = useState('');
   const [documentDiscount,setDocumentDiscount]=useState<DiscountRule>(noDiscount);
@@ -99,7 +102,7 @@ export function BookingWorkspace({ accountId, canCreate, canCancel, canViewCusto
   const customerOf = (booking: Booking) => booking.customer === null ? 'Khách lẻ' : canViewCustomers && booking.customer ? booking.customer.name : 'Được ẩn';
   const defs: WorkColumnMap<Booking> = {
     code: { label: 'Mã đặt hàng', kind: 'code', cell: row => row.code },
-    createdAt: { label: 'Thời gian', kind: 'code', cell: row => when(row.createdAt) },
+    createdAt: { label: 'Ngày đặt', kind: 'code', cell: row => when(row.bookedAt??row.createdAt) },
     customerCode: { label: 'Mã khách', kind: 'code', cell: row => canViewCustomers && row.customer ? row.customer.code : '—' },
     customer: { label: 'Khách hàng', kind: 'text', cell: customerOf },
     ...(canReadContact && {
@@ -140,7 +143,7 @@ export function BookingWorkspace({ accountId, canCreate, canCancel, canViewCusto
     mutationFn: async (operation: { type: 'draft' } | { type: 'open' | 'cancel'; id: string }) => {
       const result = operation.type === 'draft'
         ? await api.POST('/api/v1/bookings', { body: {
-          requestId, note,...(sellerId&&{sellerId}), lines: lines.map(line => ({ productId: line.id,...(line.unitId&&{unitId:line.unitId}), quantity: Number(line.quantity),...(line.discount&&line.discount.value!=='0'&&{discount:line.discount}) })),
+          requestId, note,...(sellerId&&{sellerId}),...(priceListId&&{priceListId}),...(expectedAt&&{expectedAt:expectedAt+':00+07:00'}), lines: lines.map(line => ({ productId: line.id,...(lines.filter(r=>r.id===line.id).length>1&&{clientLineId:line.rowId}),...(line.note?.trim()&&{note:line.note.trim()}),...(line.unitId&&{unitId:line.unitId}), quantity: Number(line.quantity),...(line.discount&&line.discount.value!=='0'&&{discount:line.discount}) })),
           ...(documentDiscount.value!=='0'&&{documentDiscount}),
           ...(selection && { customerId: selection.customer.id }),
           ...(selection?.shippingAddressId && { shippingAddressId: selection.shippingAddressId }),
@@ -154,7 +157,7 @@ export function BookingWorkspace({ accountId, canCreate, canCancel, canViewCusto
     onSuccess: async (data, operation) => {
       setMessage(data.code + ': ' + statuses[data.status]);
       if (operation.type === 'draft') {
-        setSelection(undefined); setSellerId('');setLines([]); setDocumentDiscount(noDiscount);setNote(''); setRequestId(crypto.randomUUID());
+        setSelection(undefined); setSellerId('');setLines([]);setExpectedAt('');setPriceListId(''); setDocumentDiscount(noDiscount);setNote(''); setRequestId(crypto.randomUUID());
         setCreating(false); setOpened(data.id); setPage(1); setApplied({...defaultFilters,...vietnamMonth()}); setFilters({...defaultFilters,...vietnamMonth()});
       }
       if (operation.type === 'cancel') { setCancelId(null); setReason(''); }
@@ -168,14 +171,14 @@ export function BookingWorkspace({ accountId, canCreate, canCancel, canViewCusto
       const draft = await fetchCopyDraft('BOOKING', booking.id);
       if (draft.kind === 'RETURN') throw new Error('Không sao chép được phiếu đặt.');
       return draft.lines.map(line => {
-        const source = booking.lines.find(item => item.productId === line.productId);
+        const source = booking.lines.find(item => item.productId === line.productId&&item.unitId===line.unitId);
         if (!source) throw new Error('Phiếu đặt đã thay đổi. Tải lại rồi sao chép.');
-        return { id: line.productId, unitId: line.unitId, unit: source.unit,unitFactor:source.unitFactor??source.quantityBase/source.quantity,onHand:source.onHand,baseUnitName:source.baseUnitName, sku: source.sku, name: source.name, quantity: String(line.quantity) };
+        return { id: line.productId,rowId:crypto.randomUUID(), unitId: line.unitId, unit: source.unit,unitFactor:source.unitFactor??source.quantityBase/source.quantity,onHand:source.onHand,baseUnitName:source.baseUnitName, sku: source.sku, name: source.name, quantity: String(line.quantity) };
       });
     },
     onSuccess: (copied, booking) => {
       setLines(copied); setSelection(booking.customer ? { customer: booking.customer } : undefined);
-      setSellerId(''); setNote(''); setDocumentDiscount(noDiscount); setRequestId(crypto.randomUUID()); setSearch(''); setTargetSearch('');
+      setSellerId('');setPriceListId('');setExpectedAt(''); setNote(''); setDocumentDiscount(noDiscount); setRequestId(crypto.randomUUID()); setSearch(''); setTargetSearch('');
       setMessage('Đã chép khách và hàng từ ' + booking.code + ', giá theo bảng giá hiện tại. Phiếu mới chỉ được tạo khi bấm Lưu phiếu tạm.'); setCreating(true);
     },
     onError: error => setFailure(error.message),
@@ -220,8 +223,8 @@ export function BookingWorkspace({ accountId, canCreate, canCancel, canViewCusto
           {picker.isError && <p role="alert">Không tải được hàng bán trực tiếp.</p>}
           {picker.data && picker.data.totalSkus > 0 && <ul aria-label="Kết quả tìm hàng">
             {picker.data.items.flatMap(group => group.skus).map(product => <li key={product.id}>
-              <button type="button" disabled={put.isPending || lines.some(line => line.id === product.id) || lines.length >= 100}
-                onClick={() => setLines(previous => [...previous, { id: product.id, sku: product.sku, name: product.name, quantity: '1',unitFactor:1,onHand:product.onHand,baseUnitId:product.baseUnit?.id,baseUnitName:product.baseUnit?.name }])}>
+              <button type="button" disabled={put.isPending || lines.length >= 100}
+                onClick={() => setLines(previous => [...previous, { id: product.id,rowId:crypto.randomUUID(), sku: product.sku, name: product.name, quantity: '1',unitFactor:1,onHand:product.onHand,baseUnitId:product.baseUnit?.id,baseUnitName:product.baseUnit?.name }])}>
                 <ListToolbarIcon name="plus" /><span>Thêm {product.sku} · {product.name}<br/><BookingStockHint onHand={product.onHand} quantity="0" factor={1} baseUnit={product.baseUnit?.name}/></span>
               </button>
             </li>)}
@@ -232,18 +235,18 @@ export function BookingWorkspace({ accountId, canCreate, canCancel, canViewCusto
           {lines.length > 0 ? <table className="work-table">
             <thead><tr><th scope="col">Mã hàng</th><th scope="col">Tên hàng</th><th scope="col" className="numeric">Số lượng</th>
               <th scope="col">Giảm giá</th><th scope="col"><span className="sr-only">Bỏ hàng</span></th></tr></thead>
-            <tbody>{lines.map(line => <tr key={line.id}>
+            <tbody>{lines.map((line,index) => <tr key={line.rowId}>
               <td className="work-code">{line.sku}</td><td className="work-text">{line.name}{(line.unit??line.baseUnitName) && <span className="work-hint"> · {line.unit??line.baseUnitName}</span>}
-                <div><BookingStockHint onHand={line.onHand} quantity={line.quantity} factor={line.unitFactor} baseUnit={line.baseUnitName}/></div>
-                <BookingDraftUnitPicker accountId={accountId} productId={line.id} unitId={line.unitId} baseUnitId={line.baseUnitId} label={line.sku} disabled={put.isPending}
-                  onChange={unit=>setLines(previous=>previous.map(current=>current.id===line.id?{...current,unitId:unit.unitId,unit:unit.name,unitFactor:unit.factor}:current))}/></td>
+                <div><BookingStockHint onHand={line.onHand} quantity={lines.filter(r=>r.id===line.id).every(r=>/^\d+$/u.test(r.quantity))?String(lines.filter(r=>r.id===line.id).reduce((n,r)=>n+BigInt(r.quantity)*BigInt(r.unitFactor??1),0n)):line.quantity} factor={1} baseUnit={line.baseUnitName}/></div>
+                <BookingDraftUnitPicker accountId={accountId} productId={line.id} unitId={line.unitId} baseUnitId={line.baseUnitId} label={line.sku+(lines.filter(r=>r.id===line.id).length>1?' dòng '+(index+1):'')} disabled={put.isPending}
+                  onChange={unit=>setLines(previous=>previous.map(current=>current.rowId===line.rowId?{...current,unitId:unit.unitId,unit:unit.name,unitFactor:unit.factor}:current))}/></td>
               <td className="numeric"><input form={panel} className="work-cell-input" type="number" value={line.quantity} required min={1} max={1_000_000}
-                aria-label={'Số lượng ' + line.sku + ' (' + (line.unit ?? 'đơn vị cơ bản') + ')'} disabled={put.isPending}
-                onChange={event => setLines(previous => previous.map(current => current.id === line.id ? { ...current, quantity: event.target.value } : current))} /></td>
-              <td><DiscountControl text="" disabled={put.isPending} label={'Giảm giá dòng ' + line.sku} rule={line.discount ?? noDiscount}
-                onChange={discount => setLines(previous => previous.map(row => row.id === line.id ? { ...row, discount } : row))} /></td>
-              <td><button type="button" className="button secondary booking-remove" disabled={put.isPending} aria-label={'Bỏ ' + line.name} title={'Bỏ ' + line.name}
-                onClick={() => setLines(previous => previous.filter(current => current.id !== line.id))}><ListToolbarIcon name="trash" /></button></td>
+                aria-label={'Số lượng ' + line.sku + ' (' + (line.unit ?? 'đơn vị cơ bản') + ')'+(lines.filter(r=>r.id===line.id).length>1?' dòng '+(index+1):'')} disabled={put.isPending}
+                onChange={event => setLines(previous => previous.map(current => current.rowId === line.rowId ? { ...current, quantity: event.target.value } : current))} /></td>
+              <td><DiscountControl text="" disabled={put.isPending} label={'Giảm giá dòng ' + line.sku+(lines.filter(r=>r.id===line.id).length>1?' dòng '+(index+1):'')} rule={line.discount ?? noDiscount}
+                onChange={discount => setLines(previous => previous.map(row => row.rowId === line.rowId ? { ...row, discount } : row))} /><label className="field">Ghi chú dòng {index+1}<input value={line.note??''} maxLength={500} onChange={e=>setLines(rows=>rows.map(r=>r.rowId===line.rowId?{...r,note:e.target.value}:r))}/></label></td>
+              <td><button type="button" className="button secondary booking-remove" disabled={put.isPending} aria-label={'Bỏ ' + line.name+(lines.filter(r=>r.id===line.id).length>1?' dòng '+(index+1):'')} title={'Bỏ ' + line.name}
+                onClick={() => setLines(previous => previous.filter(current => current.rowId !== line.rowId))}><ListToolbarIcon name="trash" /></button></td>
             </tr>)}</tbody>
           </table> : <p className="work-state">Chưa có hàng. Tìm theo SKU hoặc tên rồi bấm để thêm vào phiếu.</p>}
         </div>
@@ -253,6 +256,8 @@ export function BookingWorkspace({ accountId, canCreate, canCancel, canViewCusto
           {canViewCustomers ? <BookingCustomerPicker key={requestId} accountId={accountId} canReadContact={canReadContact}
             selection={selection} onChange={setSelection} busy={put.isPending} canCreateCustomer={canCreateCustomer} searchRef={customerInput} /> : <p>Khách lẻ</p>}
           <form id={panel} className="work-form" onSubmit={event => { event.preventDefault(); if (canSave) submit({ type: 'draft' }); }}>
+            <label className="field">Bảng giá<select value={priceListId} disabled={put.isPending} onChange={e=>setPriceListId(e.target.value)}><option value="">Bảng giá chung</option>{priceLists.data?.map(p=><option value={p.id} key={p.id}>{p.name}</option>)}</select></label>{priceLists.isError&&<p role="alert">{priceLists.error.message}</p>}
+            <label className="field">Dự kiến giao<input type="datetime-local" value={expectedAt} disabled={put.isPending} onChange={e=>setExpectedAt(e.target.value)}/></label>
             <SellerSelect value={sellerId} change={setSellerId} disabled={put.isPending} />
             <DiscountControl disabled={put.isPending} label="Giảm giá toàn phiếu" rule={documentDiscount} onChange={setDocumentDiscount} />
             <label className="field">Ghi chú
@@ -275,6 +280,12 @@ export function BookingWorkspace({ accountId, canCreate, canCancel, canViewCusto
       <div className="work-detail-head"><h2>{booking.code} · {statuses[booking.status]}</h2></div>
       <dl className="work-facts">
         <BookingCustomerSummary customer={booking.customer} canViewCustomers={canViewCustomers} canReadContact={canReadContact} />
+        <div><dt>Ngày đặt</dt><dd>{when(booking.bookedAt??booking.createdAt)}</dd></div>
+        <div><dt>Dự kiến giao</dt><dd>{booking.expectedAt?when(booking.expectedAt):'Chưa chọn'}</dd></div>
+        <div><dt>Bảng giá</dt><dd>{booking.priceListName??'Bảng giá chung'}</dd></div>
+        {booking.hasPendingDeposit&&<div><dt>Còn cọc chưa hoàn</dt><dd>{!staff&&booking.availableDepositVnd!=null?formatVnd(booking.availableDepositVnd):'Chờ Admin hoàn tiền'}</dd></div>}
+        {booking.finishReason&&<div><dt>Lý do kết thúc</dt><dd>{booking.finishReason}</dd></div>}
+        {booking.mergedIntoId&&<div><dt>Phiếu gộp</dt><dd><Link to={'/orders/bookings?id='+booking.mergedIntoId}>Mở phiếu gộp</Link></dd></div>}
         <div><dt>Ngày lập</dt><dd>{when(booking.createdAt)}</dd></div>
         {booking.creator && <div><dt>Người tạo</dt><dd>{booking.creator}</dd></div>}
         <SellerEdit key={booking.id + booking.sellerId} kind="booking" id={booking.id} current={booking} allowed={!!canSettings && ['DRAFT', 'OPEN'].includes(booking.status)} />
@@ -288,7 +299,7 @@ export function BookingWorkspace({ accountId, canCreate, canCancel, canViewCusto
         }}
         booking={{ ...booking, version: booking.version }} onClose={() => { setEditId(null); void refresh(); }}
         onDone={async () => { setEditId(null); setMessage('Đã lưu ' + booking.code); await refresh(); }} /> : <>
-        <SalesLines showStopped={booking.status==='OPEN'} lines={booking.lines.map(line => ({ ...line, id: line.productId, unitName: line.unit }))} />
+        <SalesLines showStopped={booking.status==='OPEN'} lines={booking.lines.map(line => ({ ...line, id: line.id??line.productId, unitName: line.unit }))} />
         <dl className="work-totals">
           <div><dt>Tổng tiền hàng</dt><dd>{formatVnd(String(gross))}</dd></div>
           <div><dt>Giảm giá đã lưu</dt><dd>{formatVnd(String(gross - net))}</dd></div>
@@ -297,11 +308,12 @@ export function BookingWorkspace({ accountId, canCreate, canCancel, canViewCusto
       </>}
       {!staff && !editing && booking.status!=='DRAFT' && !!booking.version &&
         <BookingDepositPanel key={'deposit:' + booking.id + ':' + booking.version} id={booking.id} version={booking.version} code={booking.code} warehouses={list.data?.cashWarehouses ?? []}
-          disabled={put.isPending || cancelId === booking.id} allowActions={!!(booking.canConvert||booking.canConvertDelivery)} allowCounter={!!booking.canConvert} gross={net}
+          disabled={put.isPending || cancelId === booking.id} allowActions={!!(booking.canConvert||booking.canConvertDelivery||booking.hasPendingDeposit)} lines={booking.lines} allowCounter={!!booking.canConvert} gross={net}
           onChanged={refresh}
           onSuccess={async code => { setFailure(''); setMessage('Đã ghi hóa đơn ' + code); await refresh(); }} />}
       {booking.canConvertDelivery && booking.version && !editing && <BookingDelivery staff={staff} canReadContact={canReadContact} canCollect={canCollect} key={'delivery:' + booking.id + ':' + booking.version} booking={{ ...booking, version: booking.version }}
         warehouses={list.data?.cashWarehouses ?? []} onSuccess={async code => { setMessage(code); await refresh(); }} />}
+      {!editing&&booking.version&&<BookingLifecycle booking={{...booking,version:booking.version}} admin={!!canSettings} onChanged={refresh}/>}
       {!editing && booking.customerChangeReason && !booking.canChangeCustomer && !booking.canEdit && <p className="work-hint">{booking.customerChangeReason}</p>}
       {canSnapshotPrint && booking.status !== 'DRAFT' && <PrintSnapshotLinks kind="BOOKING" id={booking.id} revision={booking.version ?? undefined} />}
       {cancelId === booking.id ? <form className="work-form booking-cancel" onSubmit={event => {
@@ -344,7 +356,7 @@ export function BookingWorkspace({ accountId, canCreate, canCancel, canViewCusto
           disabled={list.isPending || list.isError || !list.data.items.length}
           request={format => api.POST('/api/v1/bookings/export', { parseAs: 'blob', body: table.ids.size
             ? { format, scope: 'selected', ids: [...table.ids], filters: filterQuery } : { format, scope: 'filtered', filters: filterQuery } })} />}
-        <WorkListColumns list={table} defs={defs} title="Cấu hình cột phiếu đặt" />
+        <BookingMerge rows={list.data?.items??[]} ids={table.ids} onChanged={async()=>{table.clear();await refresh();}}/><WorkListColumns list={table} defs={defs} title="Cấu hình cột phiếu đặt" />
         {canSettings && <Link className="button secondary list-toolbar-icon-button" to="/settings/orders" aria-label="Thiết lập Đơn hàng" title="Thiết lập Đơn hàng"><ListToolbarIcon name="settings" /></Link>}
         {canCreate && <button type="button" className="button" onClick={() => { setMessage(''); setFailure(''); setCreating(true); }}><ListToolbarIcon name="plus" /> Lập phiếu đặt</button>}
       </div>
@@ -384,7 +396,7 @@ export function BookingWorkspace({ accountId, canCreate, canCancel, canViewCusto
         {list.isPending ? <p className="work-state" role="status">Đang tải phiếu đặt…</p> :
           list.isError ? <WorkRetry onRetry={() => void list.refetch()}>{list.error.message}</WorkRetry> : <>
             <div className="work-scroll" tabIndex={0} role="region" aria-label="Bảng phiếu đặt">
-              <WorkTable list={table} defs={defs} rows={list.data.items} selectable={!!canExport} totals={bookingTotals} totalLabel="Tổng theo bộ lọc, không kể phiếu hủy"
+              <WorkTable list={table} defs={defs} rows={list.data.items} selectable={!!canExport||list.data.items.some(b=>b.canMerge)} totals={bookingTotals} totalLabel="Tổng theo bộ lọc, không kể phiếu hủy"
                 opened={opened === undefined ? list.data.items[0]?.id : opened ?? undefined} onOpen={id => setOpened(id ?? null)} detail={detail} />
               {!list.data.items.length && <p className="work-state">Chưa có phiếu đặt.</p>}
             </div>
