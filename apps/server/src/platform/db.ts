@@ -8,6 +8,7 @@ export type StockMovementKind = 'RECEIPT' | 'STOCKTAKE' | 'POS_SALE' | 'PICKUP' 
   'PURCHASE_RETURN' | 'DELIVERY_RETURN' | 'OPENING' | 'QUICK_RETURN';
 export type SalesDirectory = 'BOOKING' | 'INVOICE' | 'RETURN' | 'SHIPMENT' | 'CASHBOOK' | 'CUSTOMER';
 export interface Schema {
+  staff_mfa_policy:{singleton:Generated<boolean>;required:Generated<boolean>;version:Generated<number>;sync_pending:Generated<boolean>};
   sales_exchanges: {id:string;actor_id:string;request_id:string;input_hash:string;pos_return_id:string|null;delivery_return_id:string|null;new_invoice_id:string;credit_vnd:string;posted_at:Timestamp;result:Json};
   sales_exchange_credit_sources: {exchange_id:string;receipt_id:string;amount_vnd:string};
   sales_exchange_refunds: {voucher_id:string;exchange_id:string;actor_id:string;request_id:string;input_hash:string};
@@ -43,7 +44,7 @@ export interface Schema {
   store_logo_assets: { id: string; content_type: string; byte_size: number; sha256: string; ready: Generated<boolean>; created_at: Timestamp };
   document_counters: { prefix: string; last_number: string };
   warehouses: { id: Generated<string>; code: string; name: string; active: Generated<boolean> };
-  users: { id: Generated<string>; issuer: string; subject: string; username: string | null; display_name: string; role: Role; active: Generated<boolean>; login_not_before: Generated<Date | null>;
+  users: { security_sync_pending: Generated<'MFA_RESET'|'LOGOUT'|null>; id: Generated<string>; issuer: string; subject: string; username: string | null; display_name: string; role: Role; active: Generated<boolean>; login_not_before: Generated<Date | null>;
     password_reset_pending: Generated<boolean>; disable_sync_pending: Generated<boolean>;
     password_reset_restore: Generated<boolean>; password_reset_ticket: Generated<string | null> };
   permissions: { code: string };

@@ -8,6 +8,8 @@ import { sql } from '../../platform/db.js';
 import { requirePermissions } from './permissions.js';
 import { Problem } from '../../platform/problem.js';
 import { LoginLimiter } from './login-limiter.js';
+import {enforceStaffMfaAtLogin} from './staff-security.js';
+import {keycloakStaffProvider} from './staff-provider.js';
 
 const stateName = 'mya_oidc_state';
 const sessionName = 'mya_session';
@@ -102,11 +104,12 @@ export class Auth {
     const user = await this.db.selectFrom('users').select('id').where('issuer', '=', this.env.OIDC_ISSUER)
       .where('subject', '=', sub).where('active', '=', true).executeTakeFirst();
     if (!user) throw new Problem(403, 'USER_NOT_PROVISIONED', 'Tài khoản chưa được cấp quyền');
+    await enforceStaffMfaAtLogin(this.db,keycloakStaffProvider(this.env),user.id);
     const token = randomBytes(32).toString('base64url');
     await this.db.transaction().execute(async trx => {
       // Serialize issuance with account locks so no session survives a concurrent disable.
       const active = await trx.selectFrom('users').select('id').where('id', '=', user.id)
-        .where('active', '=', true)
+        .where('active', '=', true).where('security_sync_pending','is',null)
         .where(db=>db.or([db('login_not_before','is',null),db('login_not_before','<=',new Date(flow.expires_at.getTime()-600_000))]))
         .forShare().executeTakeFirst();
       if (!active) throw new Problem(403, 'USER_NOT_PROVISIONED', 'Tài khoản chưa được cấp quyền');
@@ -128,7 +131,7 @@ export class Auth {
       ) else array(
         select permission_code from user_permissions where user_id = users.id order by permission_code
       ) end`.as('permissions'))
-      .where('token_hash', '=', SHA(cookie)).where('expires_at', '>', new Date()).where('users.active', '=', true).executeTakeFirst();
+      .where('token_hash', '=', SHA(cookie)).where('expires_at', '>', new Date()).where('users.active', '=', true).where('users.security_sync_pending','is',null).executeTakeFirst();
     if (!user) throw new Problem(401, 'AUTH_REQUIRED', 'Bạn cần đăng nhập');
     requirePermissions(user, ...permissions);
     return user;

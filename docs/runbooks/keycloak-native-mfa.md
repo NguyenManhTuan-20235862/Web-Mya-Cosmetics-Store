@@ -1,0 +1,22 @@
+# Keycloak native OTP, mã khôi phục và phiên · Chặng 178
+
+Phạm vi mẫu Keycloak **26.8.2**. Không bật production theo tài liệu này khi chưa được chủ hệ thống cho phép.
+
+## Chuẩn bị trên realm thử
+
+1. Sao chép flow **browser** mặc định thành flow riêng `mya-native-mfa`. Không sửa flow built-in. Trong **Browser - Conditional 2FA**, giữ **Condition - user configured** Required, **OTP Form** Alternative và chuyển **Recovery Authentication Code Form** Disabled sang Alternative. Giữ Username Password Form Required; không thêm cơ chế đăng nhập ngoài Keycloak.
+2. Trong Authentication → Required actions, bật **Configure OTP** (`CONFIGURE_TOTP`) và **Recovery Authentication Codes** (`CONFIGURE_RECOVERY_AUTHN_CODES`); không chọn Default action cho toàn realm. Gắn browser flow bản sao cho realm; kiểm thử lại login, OTP và recovery bằng Staff thử trước.
+3. Realm settings → Sessions: đặt SSO Session Idle Remember Me và SSO Session Max Remember Me **không quá 2.592.000 giây (30 ngày)**. Giữ Remember Me mặc định tắt; chỉ bật native checkbox nếu chủ vận hành quyết định. Không dùng offline token; Store vẫn dùng phiên 8 giờ và prompt=login. Remember Me chỉ kéo dài phiên SSO Keycloak, **không phải thiết bị tin cậy bỏ qua OTP sau đăng xuất**; Keycloak 26.8.2 không có bảo đảm bỏ OTP theo thiết bị ở workflow này.
+4. Client dịch vụ quản lý Staff dùng client credentials, tách khỏi client web đăng nhập. Giữ manage-users/view-users; cấp thêm **view-realm** chỉ đọc để Store xác minh flow, required actions và giới hạn Remember Me trước khi bật chính sách. Không cấp manage-realm cho Store hoặc Staff. Không lưu/đọc OTP secret, mã khôi phục hay mật khẩu mới trong Store.
+5. Admin Store vào **Quản lý OTP và mã khôi phục tại Keycloak** để đăng ký OTP bằng authenticator trên điện thoại và lưu bộ mã khôi phục offline, không gửi qua email/chat. Đăng xuất, thử OTP và một mã khôi phục, kiểm tra mã đã dùng không dùng lại; cấp bộ mới nếu cần. Giữ tài khoản quản trị máy chủ độc lập có quyền khôi phục Keycloak, kiểm thử đăng nhập quản trị trước khi bật bắt buộc. Nếu chưa có đủ OTP và recovery credential, Store từ chối bật chính sách.
+6. Trong Bảo mật Store, bật bắt buộc Staff và xác thực lại tại Keycloak. Mọi phiên Staff đang hoạt động bị thu hồi ở Store + Keycloak. Staff chưa có OTP/recovery phải hoàn thành native required actions trước khi có phiên Store; Staff mới nhận required actions khi được cấp tài khoản. Nếu một đồng bộ lỗi, Store ghi trạng thái chờ, chặn Staff và yêu cầu Admin thử lại. Tắt bắt buộc không xóa OTP đã đăng ký.
+7. Đặt lại hai lớp một Staff sẽ xóa chỉ credential OTP + recovery native, yêu cầu đăng ký bộ mới và đăng xuất mọi nơi; buộc đăng xuất chỉ thu hồi phiên. Mọi lần yêu cầu cần Admin, Origin hợp lệ và xác thực lại đúng mục đích. Đổi mật khẩu qua chức năng đặt lại Staff và ngừng tài khoản đã có thu hồi phiên Store và Keycloak; không sửa mật khẩu thông qua cơ sở dữ liệu. Việc tự đổi mật khẩu tại Keycloak account console ngoài workflow Store không được suy diễn là đã có backchannel logout Store.
+
+## Khôi phục Admin mất điện thoại / Store mất truy cập
+
+- Ưu tiên mã khôi phục còn hiệu lực tại màn đăng nhập Keycloak → thử phương thức khác → Recovery Authentication Codes. Mỗi mã một lần.
+- Nếu không còn mã: chỉ chủ vận hành có truy cập máy chủ/Keycloak Admin Console độc lập mới thực hiện. Xác minh đúng realm và subject của Admin, mở Credentials, xóa đúng OTP/recovery credential (không xóa password, không đổi role hay tài khoản), thêm hai native required actions `CONFIGURE_TOTP` và `CONFIGURE_RECOVERY_AUTHN_CODES`, logout all sessions của user; đăng nhập lại và hoàn thành đăng ký. Có thể dùng `kcadm.sh` đã xác thực từ máy chủ để xem user credentials, xóa đúng ID credential, cập nhật requiredActions và POST users/<id>/logout; không truyền mật khẩu/token vào log, không dùng token Store. Chỉ làm sau sao lưu và phê duyệt chủ hệ thống.
+- Không mở cơ chế bỏ qua OTP, không tạo phiên Store thủ công hoặc sửa token/db. Giữ phiên Admin hiện tại trong lúc thiết lập nếu có, nhưng thử đường khôi phục độc lập trước khi bật bắt buộc toàn Staff.
+- Khi đồng bộ Staff lỗi, hồ sơ ghi trạng thái chờ; dùng đúng thao tác thử lại. Không bỏ flag trong DB để ép đăng nhập. Khi nghi ngờ thất bại một phần, dùng admin native kiểm tra phiên/credential trước khi tiếp tục; không phục hồi mã cũ.
+
+Kiểm chứng production, thiết bị thật, quản trị máy chủ và UAT vẫn cần chủ hệ thống. Tài liệu không phải phê duyệt vận hành.

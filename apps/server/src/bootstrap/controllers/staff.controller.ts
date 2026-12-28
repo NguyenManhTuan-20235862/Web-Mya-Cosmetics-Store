@@ -6,6 +6,7 @@ import { requireAdmin } from '../../modules/identity/permissions.js';
 import type { Auth } from '../../modules/identity/session.js';
 import { readStaffPermissions, staffPermissionsInput, updateStaffPermissions } from '../../modules/identity/staff-permissions.js';
 import type { StaffProvider } from '../../modules/identity/staff-provider.js';
+import {changeStaffMfaPolicy,readStaffMfaPolicy,staffMfaInput,staffSecurityStatus,revokeStaffSecurity} from '../../modules/identity/staff-security.js';
 import { listAvailableEmployees, createStaff, editStaff, setStaffActive, resetStaffPassword, staffCreateInput, staffEditInput, staffActiveInput, staffPasswordInput } from '../../modules/identity/staff-accounts.js';
 import { changeEmployeeStatus, employeeStatus } from '../../modules/identity/employee-status.js';
 import { changeEmployeeAvatar } from '../../modules/identity/employee-avatar.js';
@@ -28,6 +29,39 @@ export class StaffController {
     @Inject(LOCAL_BOOKING_POS) private readonly salesEnabled: boolean,
     @Inject(REPORTS_ENABLED) private readonly reportsEnabled: boolean,
   ) {}
+
+  @Get('api/v1/security/staff-mfa') @Header('Cache-Control','no-store')
+  async staffMfaPolicy(@Req() req:FastifyRequest){
+    requireAdmin(await this.auth.require(req));
+    return readStaffMfaPolicy(this.db);
+  }
+
+  @Put('api/v1/security/staff-mfa') @Header('Cache-Control','no-store')
+  async saveStaffMfaPolicy(@Req() req:FastifyRequest,@Body() body:unknown){
+    const actor=await this.staffManager(req),input=parse(staffMfaInput,body);
+    await this.auth.consumeReauth(req,'security:mfa');
+    return changeStaffMfaPolicy(this.db,actor,this.staffProvider,input);
+  }
+
+  @Get('api/v1/users/:id/security') @Header('Cache-Control','no-store')
+  async staffSecurity(@Req() req:FastifyRequest,@Param('id') id:string){
+    const actor=await this.auth.require(req);requireAdmin(actor);
+    return staffSecurityStatus(this.db,actor,this.staffProvider,parse(z.uuid(),id));
+  }
+
+  @Post('api/v1/users/:id/reset-mfa') @HttpCode(200) @Header('Cache-Control','no-store')
+  async resetMfa(@Req() req:FastifyRequest,@Param('id') id:string){
+    const actor=await this.staffManager(req),target=parse(z.uuid(),id);
+    await this.auth.consumeReauth(req,'security:mfa-reset:'+target);
+    return revokeStaffSecurity(this.db,actor,this.staffProvider,target,'MFA_RESET');
+  }
+
+  @Post('api/v1/users/:id/logout-everywhere') @HttpCode(200) @Header('Cache-Control','no-store')
+  async logoutStaffEverywhere(@Req() req:FastifyRequest,@Param('id') id:string){
+    const actor=await this.staffManager(req),target=parse(z.uuid(),id);
+    await this.auth.consumeReauth(req,'security:logout:'+target);
+    return revokeStaffSecurity(this.db,actor,this.staffProvider,target,'LOGOUT');
+  }
 
   @Get('api/v1/users') async userAccounts(@Req() req: FastifyRequest, @Query() query: unknown) {
     const actor = await this.auth.require(req);
