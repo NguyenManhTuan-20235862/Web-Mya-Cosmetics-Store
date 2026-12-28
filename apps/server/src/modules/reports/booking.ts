@@ -3,12 +3,12 @@ import type {Schema} from '../../platform/db.js';
 import {Problem} from '../../platform/problem.js';
 import {requireAdmin} from '../identity/permissions.js';
 import {reportMaxRows,reportWindow,type ReportActor,type ReportInput} from './contract.js';
+import {goodsMatch} from './goods-search.js';
 import {projectPartyGoods,type GroupFact} from './stage173-groups.js';
 
 export async function readBookingReport(db:Kysely<Schema>,actor:ReportActor,input:ReportInput,at:Date){
  requireAdmin(actor);
  const {lower,upper}=reportWindow(input,at),sellers=input.sellerIds??(input.sellerId?[input.sellerId]:[]),statuses=input.bookingStatuses??['DRAFT','OPEN','COMPLETED'];
- const term=input.sku??'';
  return db.transaction().setIsolationLevel('repeatable read').setAccessMode('read only').execute(async trx=>{
   await sql`set local statement_timeout='8s'`.execute(trx);
   const {rows}=await sql<GroupFact>`with recursive scoped(id) as (
@@ -26,7 +26,7 @@ export async function readBookingReport(db:Kysely<Schema>,actor:ReportActor,inpu
     and (${input.customerId??null}::uuid is null or b.customer_id=${input.customerId??null}::uuid) and (${!input.customerWalkIn} or b.customer_id is null)
     and (${sellers.length===0} or b.seller_id=any(${sellers}::uuid[]))
     and (${!input.categoryIds?.length} or p.category_id in(select id from scoped))
-    and (${term}='' or strpos(lower(l.sku_snapshot),lower(${term}))>0 or strpos(lower(l.name_snapshot),lower(${term}))>0)
+    and ${goodsMatch(input.sku,sql`l.sku_snapshot`,sql`l.name_snapshot`)}
     and (${input.expectedFrom??null}::date is null or exists(select 1 from shipments s where s.invoice_id=b.completed_delivery_invoice_id
       and s.expected_at>=${input.expectedFrom??null}::date::timestamp at time zone 'Asia/Ho_Chi_Minh'
       and s.expected_at<(${input.expectedTo??null}::date+1)::timestamp at time zone 'Asia/Ho_Chi_Minh'))

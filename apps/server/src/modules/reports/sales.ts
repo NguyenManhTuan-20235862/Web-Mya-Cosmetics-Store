@@ -64,7 +64,7 @@ export async function readSalesReport(db:Kysely<Schema>,actor:ReportActor,input:
     and (l.source_id is null or exists(select 1 from stock_movements original where original.id=l.source_id and original.unit_cost=s.unit_cost and original.product_id=l.product_id and original.warehouse_id=l.warehouse_id and original.delta<0))
    ) m on true group by l.event_id,e.amount
   ) select e.id,e.code,e.at,e.kind,e.amount::text as amount,
-   case when ${customer} then e.customer_id when ${employee} then e.seller_id end as "partyId",
+   case when ${customer} then e.customer_id when ${employee} then coalesce(emp.id,e.seller_id) end as "partyId",
    case when ${customer} then c.id when ${employee} then emp.id end as "partyLinkId",
    case when ${customer} then c.code when ${employee} then emp.code end as "partyCode",
    case when ${customer} then case when e.customer_id is null then 'Khách lẻ' else coalesce(c.name,'Chưa xác định') end when ${employee} then coalesce(emp.display_name,u.display_name,e.seller_name,'Chưa xác định') end as "partyName",e.seller_name as seller,e.source_kind as "sourceKind",e.source_id as "sourceId",ct.cost::text as cost,
@@ -75,7 +75,7 @@ export async function readSalesReport(db:Kysely<Schema>,actor:ReportActor,input:
    case when p.return_id is not null then p.debt_offset_vnd::text when dr.id is not null then dr.debt_offset_vnd::text when e.kind='LEGACY_CARRIER' then (-e.amount)::text end as "offset",
    case when p.return_id is not null and rp.valid and rp.amount<=p.refund_due_vnd then rp.amount::text when dr.id is not null and rd.valid and rd.amount<=dr.refund_due_vnd then rd.amount::text when e.kind='LEGACY_CARRIER' then '0' end refund,
    case when p.return_id is not null and rp.valid and rp.amount<=p.refund_due_vnd then (p.refund_due_vnd-rp.amount)::text when dr.id is not null and rd.valid and rd.amount<=dr.refund_due_vnd then (dr.refund_due_vnd-rd.amount)::text when e.kind='LEGACY_CARRIER' then '0' end "refundRemaining"
-   from selected e left join customers c on c.id=e.customer_id and ${customer} left join employees emp on emp.id=e.seller_id and ${employee} left join users u on u.id=e.seller_id and ${employee} left join cost_totals ct on ct.event_id=e.id left join settled s on s.id=e.id left join sales_pos_receivables d on d.invoice_id=s.id left join pos_alloc pa on pa.invoice_id=s.id
+   from selected e left join customers c on c.id=e.customer_id and ${customer} left join employees emp on (emp.id=e.seller_id or emp.user_id=e.seller_id) and ${employee} left join users u on u.id=e.seller_id and ${employee} left join cost_totals ct on ct.event_id=e.id left join settled s on s.id=e.id left join sales_pos_receivables d on d.invoice_id=s.id left join pos_alloc pa on pa.invoice_id=s.id
    left join lateral (select sum(p.debt_offset_vnd) amount from sales_pos_returns r join sales_pos_return_postings p on p.return_id=r.id where r.invoice_id=s.id and r.completed_at<${at}) po on true
    left join delivery_invoices i on i.id=e.id and e.kind='DELIVERY' left join delivery_paid dp on dp.invoice_id=i.id
    left join lateral (select coalesce(sum(x.debt_offset_vnd),0)+coalesce((select old.cod_reduction_vnd from shipment_returns old where old.shipment_id=e.shipment_id and old.received_at<${at} and not exists(select 1 from delivery_sales_returns y where y.shipment_id=e.shipment_id and y.kind='CARRIER_RETURN')),0) amount from delivery_sales_returns x where e.kind='DELIVERY' and x.shipment_id=e.shipment_id and x.posted_at<${at}) dro on e.kind='DELIVERY'

@@ -1,4 +1,4 @@
-import { reportFilterNames, reportFilterOptions } from '../../modules/reports/options.js';
+import { reportFilterNames, reportFilterOptions, withLinkedSellers } from '../../modules/reports/options.js';
 import {readBookingReport} from '../../modules/reports/booking.js';
 import {readPartyDebtReport,readSupplierReport} from '../../modules/reports/party-debt-supplier.js';
 import { readSalesReport } from '../../modules/reports/sales.js';
@@ -67,7 +67,7 @@ export class ReportsController {
       filter.report.startsWith('SUPPLIER_')?readSupplierReport:
       ['GOODS_SALES','CUSTOMER_GOODS','EMPLOYEE_GOODS'].includes(filter.report)?readGoodsSalesReport:
       filter.report.startsWith('SALES_')||filter.report.startsWith('CUSTOMER_')||filter.report.startsWith('EMPLOYEE_')?readSalesReport:readDailyReport;
-    const {rows,...projection}=await reader(this.db,actor,filter,at);
+    const {rows,...projection}=await reader(this.db,actor,await withLinkedSellers(this.db,filter),at);
     const filterNames=await reportFilterNames(this.db,actor,filter);
     const storeName=await readStoreName(this.db);
     const current=await this.reportActor(req);

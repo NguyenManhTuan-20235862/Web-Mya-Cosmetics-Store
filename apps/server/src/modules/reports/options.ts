@@ -30,8 +30,10 @@ export async function reportFilterOptions(db:Kysely<Schema>,actor:ReportActor,re
     -- The visible IDs still come solely from the scoped documents. Use the latest
     -- snapshot only if the current employee, account or customer record is gone.
     ), latest_seller as (
-      select distinct on(seller_id) seller_id,seller_name from docs where seller_id is not null
-      order by seller_id,recorded_at desc,document_id desc
+      -- Sales made before an account got its employee record belong to that employee.
+      select distinct on(coalesce(own.id,d.seller_id)) coalesce(own.id,d.seller_id) seller_id,d.seller_name
+      from docs d left join employees own on own.user_id=d.seller_id where d.seller_id is not null
+      order by coalesce(own.id,d.seller_id),d.recorded_at desc,d.document_id desc
     ), latest_customer as (
       select distinct on(customer_id) customer_id,customer_name from docs
       where ${hasPermission(actor,'customer.view')} and customer_id is not null
@@ -57,6 +59,14 @@ export async function reportFilterOptions(db:Kysely<Schema>,actor:ReportActor,re
     creators:rows.filter(x=>x.kind==='creator').map(({id,label})=>({id,label})),categories:category,
     truncated:rows.length>10000||category.length>10000||suppliers.length>10000};
  });
+}
+/** Documents keep the account ID for sales made before it was linked to an employee: match both IDs. */
+export async function withLinkedSellers(db:Kysely<Schema>,input:ReportInput):Promise<ReportInput>{
+ const {sellerId,...rest}=input,selected=input.sellerIds??(sellerId?[sellerId]:[]);
+ if(!selected.length)return input;
+ const {rows}=await sql<{id:string;userId:string}>`select id,user_id as "userId" from employees
+  where user_id is not null and (id=any(${selected}::uuid[]) or user_id=any(${selected}::uuid[]))`.execute(db);
+ return {...rest,sellerIds:[...new Set([...selected,...rows.flatMap(r=>[r.id,r.userId])])]};
 }
 /** Display names for the selected IDs, limited to what this actor may already pick as a filter. */
 export async function reportFilterNames(db:Kysely<Schema>,actor:ReportActor,input:ReportInput):Promise<Record<string,string>>{

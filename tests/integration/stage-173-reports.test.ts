@@ -222,3 +222,36 @@ it('173.6: every report exports numeric total from the same retained snapshot; P
   }
  }
 },120000);
+
+it('173.5: sales made before the account was linked to an employee stay one seller, with one filter choice',async()=>{
+ const p=await sku('173-LINKED','10000',chai,'1000');
+ await sale('10000',[line(p,chai,'10000')]);
+ const before=await report('EMPLOYEE_SALES',today(),today(),{sellerIds:[actor]});
+ const e=await post('/employees',{requestId:randomUUID(),code:'NV-173-LINK',displayName:'Chủ shop mẫu'},201);
+ await db.updateTable('employees').set({user_id:actor}).where('id','=',e.id).execute();
+ await sale('10000',[line(p,chai,'10000')]);
+ const expected=String(BigInt(before.totalVnd)+10000n);
+ for(const mode of ['EMPLOYEE_SALES','EMPLOYEE_PROFIT','EMPLOYEE_GOODS','SALES_TIME','DAILY_SALES'])
+  expect((await report(mode,today(),today(),{sellerIds:[e.id]})).totalVnd,mode).toBe(expected);
+ const rows=(await report('EMPLOYEE_SALES',today())).rows as {code:string;label:string;amountVnd:string;source?:object}[];
+ expect(rows.filter(r=>r.label==='Admin báo cáo thử')).toEqual([]);
+ expect(rows.filter(r=>r.code==='NV-173-LINK')).toEqual([expect.objectContaining({label:'Chủ shop mẫu',amountVnd:expected,source:{kind:'employee',id:e.id}})]);
+ const goods=await report('EMPLOYEE_GOODS',today(),today(),{sku:'173-LINKED'});
+ expect(goods).toMatchObject({count:1,totalVnd:'20000'});
+ for(const query of ['','?report=EMPLOYEE_SALES']){
+  const {sellers}=await get('/reports/filter-options'+query) as {sellers:{id:string}[]};
+  expect(sellers.filter(x=>x.id===actor),query).toEqual([]);
+  expect(sellers.filter(x=>x.id===e.id),query).toHaveLength(1);
+ }
+});
+it('173.2/4: every goods report finds a product without typing accents and treats wildcards as text',async()=>{
+ const p=(await db.insertInto('products').values({sku:'173-KEM',name:'Kem dưỡng Đêm',base_unit_id:chai,sale_price_vnd:'10000'}).returning('id').executeTakeFirstOrThrow()).id;
+ const receipt=await post('/purchase-receipts/workspace',{requestId:randomUUID(),supplierId:supplier,lines:[{productId:p,quantity:5,unitPriceMinor:'3000'}]},201);
+ await post('/purchase-receipts/'+receipt.id+'/post',{expectedVersion:receipt.version,operationId:randomUUID()});
+ await sale('10000',[line(p,chai,'10000')]);
+ await post('/bookings',{requestId:randomUUID(),lines:[{productId:p,unitId:chai,quantity:1}]},201);
+ for(const mode of ['GOODS_SALES','CUSTOMER_GOODS','EMPLOYEE_GOODS','BOOKING_GOODS','SUPPLIER_GOODS']){
+  for(const term of ['kem duong dem','Kem dưỡng','173-kem'])expect((await report(mode,today(),today(),{sku:term})).count,mode+' '+term).toBe(1);
+  expect((await report(mode,today(),today(),{sku:'kem%dem'})).count,mode).toBe(0);
+ }
+});

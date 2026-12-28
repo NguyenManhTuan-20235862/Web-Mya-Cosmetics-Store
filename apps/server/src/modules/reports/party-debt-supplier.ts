@@ -5,6 +5,7 @@ import {requireAdmin} from '../identity/permissions.js';
 import {customerLedgerEvents,customerDebtSummarySet} from '../parties/customer-ledger-query.js';
 import {reportMaxRows,reportWindow,type ReportInput,type ReportActor} from './contract.js';
 import type {ReportProjection} from './snapshots.js';
+import {goodsMatch} from './goods-search.js';
 import {addKnown,known,knownText,moneyColumn,reportRowId,projectPartyGoods,type GroupFact} from './stage173-groups.js';
 
 type Debt={id:string;code:string|null;label:string;at:Date;opening:string;increase:string;decrease:string;closing:string;verified:boolean};
@@ -41,7 +42,7 @@ export async function readPartyDebtReport(db:Kysely<Schema>,actor:ReportActor,in
 export async function readSupplierReport(db:Kysely<Schema>,actor:ReportActor,input:ReportInput,at:Date):Promise<ReportProjection>{
  requireAdmin(actor);
  const {lower,upper}=reportWindow(input,at);
- const ids=input.supplierIds??[],term=input.sku??'';
+ const ids=input.supplierIds??[];
  return db.transaction().setIsolationLevel('repeatable read').setAccessMode('read only').execute(async trx=>{
   await sql`set local statement_timeout='8s'`.execute(trx);await sql`set local jit=off`.execute(trx);
   if(input.report==='SUPPLIER_GOODS'){
@@ -60,7 +61,7 @@ export async function readSupplierReport(db:Kysely<Schema>,actor:ReportActor,inp
     from events e left join suppliers s on s.id=e.supplier_id join products p on p.id=e.product_id
     where (${ids.length===0} or s.id=any(${ids}::uuid[]))
     and (${!input.categoryIds?.length} or p.category_id in(select id from scoped))
-    and (${term}='' or strpos(lower(e.sku),lower(${term}))>0 or strpos(lower(e.name),lower(${term}))>0)
+    and ${goodsMatch(input.sku,sql`e.sku`,sql`e.name`)}
     limit ${reportMaxRows+1}`.execute(trx);
    if(rows.length>reportMaxRows)throw new Problem(422,'REPORT_TOO_LARGE','Thu hẹp kỳ hoặc bộ lọc hàng nhập.');
    return projectPartyGoods(rows,'SUPPLIER');

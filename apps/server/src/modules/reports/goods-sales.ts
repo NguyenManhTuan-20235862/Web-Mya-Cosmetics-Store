@@ -4,6 +4,7 @@ import type {Schema} from '../../platform/db.js';
 import {Problem} from '../../platform/problem.js';
 import {requireAdmin} from '../identity/permissions.js';
 import {reportMaxRows,reportWindow,type ReportActor,type ReportInput} from './contract.js';
+import {goodsMatch} from './goods-search.js';
 import {projectPartyGoods,type GroupFact} from './stage173-groups.js';
 import type {ReportProjection} from './snapshots.js';
 
@@ -19,8 +20,6 @@ export async function readGoodsSalesReport(db:Kysely<Schema>,actor:ReportActor,i
   requireAdmin(actor);
   const {lower,upper}=reportWindow(input,at), mode=input.groupBy??'SKU';
   const customer=input.report==='CUSTOMER_GOODS',employee=input.report==='EMPLOYEE_GOODS',sellers=input.sellerIds??(input.sellerId?[input.sellerId]:[]);
-  const term=(input.sku??'').trim().toLowerCase().normalize('NFD').replace(/\p{M}/gu,'').replaceAll('đ','d');
-  const pattern='%'+term.replace(/[\\%_]/g,c=>'\\'+c)+'%';
   return db.transaction().setIsolationLevel('repeatable read').setAccessMode('read only').execute(async trx=>{
     await sql`set local statement_timeout='8s'`.execute(trx);
     const {rows}=await sql<Fact & GroupFact>`with recursive categories_in_scope(id) as (
@@ -54,16 +53,15 @@ export async function readGoodsSalesReport(db:Kysely<Schema>,actor:ReportActor,i
       join delivery_sales_return_lines x on x.return_id=r.id join delivery_invoice_lines l on l.id=x.invoice_line_id
       where r.posted_at>=${lower} and r.posted_at<${upper} and i.status<>'CANCELLED'
     ) select e.product_id as "productId",e.sku,e.name,e.unit_id as "unitId",e.unit_name as unit,
-      case when ${customer} then e.customer_id when ${employee} then e.seller_id end as "partyId",
+      case when ${customer} then e.customer_id when ${employee} then coalesce(emp.id,e.seller_id) end as "partyId",
       case when ${customer} then cust.code when ${employee} then emp.code end as "partyCode",
       case when ${customer} then case when e.customer_id is null then 'Khách lẻ' else coalesce(cust.name,'Chưa xác định') end when ${employee} then coalesce(emp.display_name,usr.display_name,e.seller_name,'Chưa xác định') end as "partyName",
       p.base_unit_id as "baseId",u.name as "baseUnit",p.product_group_id as "groupId",g.name as "groupName",p.category_id as "categoryId",c.name as "categoryName",
       e.quantity::text,e.quantity_base::text as "quantityBase",e.amount::text,e.at,e.returned
-    from events e left join customers cust on cust.id=e.customer_id and ${customer} left join employees emp on emp.id=e.seller_id and ${employee} left join users usr on usr.id=e.seller_id and ${employee} join products p on p.id=e.product_id left join units u on u.id=p.base_unit_id
+    from events e left join customers cust on cust.id=e.customer_id and ${customer} left join employees emp on (emp.id=e.seller_id or emp.user_id=e.seller_id) and ${employee} left join users usr on usr.id=e.seller_id and ${employee} join products p on p.id=e.product_id left join units u on u.id=p.base_unit_id
     left join product_groups g on g.id=p.product_group_id left join categories c on c.id=p.category_id
     where (${input.customerId??null}::uuid is null or e.customer_id=${input.customerId??null}::uuid) and (${!input.customerWalkIn} or e.customer_id is null) and (${sellers.length===0} or e.seller_id=any(${sellers}::uuid[])) and (${(input.categoryIds??[]).length===0} or p.category_id in(select id from categories_in_scope))
-      and (${!term} or translate(normalize(lower(e.sku),NFD),'đ̛̣̀́̉̃̂̆','d') like ${pattern}
-        or translate(normalize(lower(e.name),NFD),'đ̛̣̀́̉̃̂̆','d') like ${pattern})
+      and ${goodsMatch(input.sku,sql`e.sku`,sql`e.name`)}
     limit ${reportMaxRows+1}`.execute(trx);
     if(rows.length>reportMaxRows)throw new Problem(422,'REPORT_TOO_LARGE','Thu hẹp kỳ hoặc bộ lọc hàng hóa.');
     return customer||employee?projectPartyGoods(rows,customer?'CUSTOMER':'EMPLOYEE'):projectGoodsSales(rows,mode);
