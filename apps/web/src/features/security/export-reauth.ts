@@ -1,29 +1,33 @@
 import {api} from '@mya/api-client';
 import {reauthenticate} from './reauth.js';
 
-// All data exports pass through the typed API client. Keep one clone before the
-// body is consumed; retry only an explicit reauth challenge and never on 403/429.
+// Keep exact serialized export bytes before sending. Cloning a Request alone
+// tees its body into streams and can change the original upload (even while
+// export security is off). Build independent buffered outbound/retry requests.
 export function installExportReauth(){
- const originals=new WeakMap<Request,Request>();
+ const originals=new WeakMap<Request,{retry:Request;body:ArrayBuffer|undefined}>();
  const exportPath=(schemaPath:string)=>schemaPath.endsWith('/export')||schemaPath==='/api/v1/purchase-return-sources/{id}/template';
  api.use({
-  onRequest({request,schemaPath}){
-   if(exportPath(schemaPath))originals.set(request,request.clone());
+  async onRequest({request,schemaPath}){
+   if(!exportPath(schemaPath))return;
+   const body=request.body?await request.clone().arrayBuffer():undefined;
+   const init=body?{body}:{};
+   const outbound=new Request(request,init);
+   const retry=new Request(outbound,init);
+   originals.set(outbound,{retry,body});
+   return outbound;
   },
   async onResponse({request,response,schemaPath}){
    const original=originals.get(request);originals.delete(request);
    if(!original||response.status!==428)return;
    const problem=await response.clone().json().catch(()=>null);
-   if(problem?.code!=='REAUTH_REQUIRED')return;
-   if(original.signal.aborted)return;
+   if(problem?.code!=='REAUTH_REQUIRED'||original.retry.signal.aborted)return;
    const purpose='export:'+request.method+':'+schemaPath.replace(/\{([^}]+)\}/gu,':$1');
    const grant=await reauthenticate(purpose);
-   if(original.signal.aborted)return;
-   const headers=new Headers(original.headers);headers.set('x-mya-reauth',grant);
-   // Raw retry bypasses this middleware, ensuring the one-time grant is never
-   // attempted twice and no repeated password prompt follows an error.
-   return fetch(new Request(original,{headers}));
+   if(original.retry.signal.aborted)return;
+   const headers=new Headers(original.retry.headers);headers.set('x-mya-reauth',grant);
+   // Raw retry bypasses middleware. Never consume a proof twice.
+   return fetch(new Request(original.retry,{headers,...(original.body?{body:original.body}:{})}));
   }
  });
 }
-
