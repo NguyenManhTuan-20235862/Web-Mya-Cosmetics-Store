@@ -70,8 +70,8 @@ function ReceiptDetails({ id, sectionId, access, listSearch, refresh }: {
           <Info title="Ghi chú">{row.note || '—'}</Info>
           {row.cancelReason && <Info title="Lý do hủy">{row.cancelReason}</Info>}
         </dl>
-        <label className="field work-detail-search">Lọc dòng theo mã hoặc tên<input type="search" maxLength={100}
-          value={words} onChange={event => setWords(event.target.value)} /></label>
+        {row.lines.length > 1 && <label className="field work-detail-search">Tìm hàng trong phiếu<input type="search" maxLength={100}
+          value={words} onChange={event => setWords(event.target.value)} /></label>}
         <div className="work-inset" role="region" tabIndex={0} aria-label="Dòng hàng trong phiếu">
           <table className="work-table" data-cards>
             <thead><tr><th scope="col">Mã SKU</th><th scope="col">Tên hàng</th><th scope="col">ĐVT</th>
@@ -100,7 +100,7 @@ function ReceiptDetails({ id, sectionId, access, listSearch, refresh }: {
           {row.canEdit && <Link to={workspaceEditPath(row.id) + (listSearch ? '?fromList=' + encodeURIComponent(listSearch) : '')} className="button secondary">Sửa phiếu tạm</Link>}
           {access.canStartPurchaseReturn && row.workspace && row.status === 'COMPLETED' && row.supplierId &&
             <Link className="button secondary" to={newPurchaseReturnPath + '?' + new URLSearchParams({ receipt: row.id })}>Trả hàng từ phiếu này</Link>}
-          {access.canCreate && row.status !== 'CANCELLED' && <Link className="button secondary" to={copyLink(row)}>Sao chép thành nháp</Link>}
+          {access.canCreate && row.status !== 'CANCELLED' && <Link className="button secondary" to={copyLink(row)}>Sao chép</Link>}
           {row.canEditNote && <ReceiptChangeDialog row={row} kind="note" onSaved={refresh} />}
           {access.canPrint && <ReceiptPrint row={row} />}
           {row.canCancel && <ReceiptChangeDialog row={row} kind="cancel" onSaved={refresh} />}

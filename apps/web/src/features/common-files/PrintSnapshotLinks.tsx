@@ -6,6 +6,7 @@ type Kind=paths['/api/v1/print-documents/source/{kind}/{sourceId}']['get']['para
 type Format='A4'|'K80';
 type Rows=paths['/api/v1/print-documents/source/{kind}/{sourceId}']['get']['responses'][200]['content']['application/json'];
 export const printSnapshotNote='Bản PDF lưu tại thời điểm lập chứng từ, không phải số dư thanh toán hiện tại.';
+const stocktakeNote='Bản PDF lưu tại thời điểm cân bằng kho, không phải tồn kho hiện tại.';
 export function PrintSnapshotLinks({kind,id,formats=['A4'],revision,label='Bản in PDF',title,onA4Href}:{
   kind:Kind;id:string;formats?:Format[];revision?:number|undefined;label?:string;
   /** Tên bản in khi nhiều khối nằm chung dưới một câu nhắc `printSnapshotNote`. */
@@ -30,7 +31,7 @@ export function PrintSnapshotLinks({kind,id,formats=['A4'],revision,label='Bản
     {query.isPending?<p role="status">Đang kiểm tra bản in PDF.</p>:query.error?
       <p role="alert">{query.error.message} <button className="button secondary" type="button" onClick={()=>void query.refetch()}>Kiểm tra lại</button></p>:
       <>
-        {title?<strong className="print-title">{title}</strong>:<p>{printSnapshotNote}</p>}
+        {title?<strong className="print-title">{title}</strong>:<p className="work-hint">{kind==='STOCKTAKE'?stocktakeNote:printSnapshotNote}</p>}
         {formats.map(format=>{
           const row=query.data?.find(row=>row.format===format);
           return <div key={format}>{row?.status==='READY'?

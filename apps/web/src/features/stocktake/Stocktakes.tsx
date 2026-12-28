@@ -102,6 +102,7 @@ function DraftDetail({ id, accountId, canExport, canPrint, canSnapshotPrint, can
   if (query.isPending) return <p role="status">Đang tải chi tiết phiếu…</p>;
   if (query.isError) return <Retry message={query.error.message} retry={() => void query.refetch()} />;
   const draft = query.data;
+  const snapshot = canPrint && canSnapshotPrint && draft.status === 'BALANCED';
   const term = fold(search);
   const visible = draft.lines.filter(row => fold(row.sku + ' ' + row.name).includes(term));
   return <section className="work-detail" aria-label="Chi tiết phiếu kiểm kho">
@@ -116,18 +117,19 @@ function DraftDetail({ id, accountId, canExport, canPrint, canSnapshotPrint, can
       {draft.finalizedByName && draft.status === 'BALANCED' && <div><dt>Người cân bằng</dt><dd>{draft.finalizedByName}</dd></div>}
       {draft.cancelReason && <div><dt>Lý do hủy</dt><dd>{draft.cancelReason}</dd></div>}
     </dl>
-    <label className="field work-detail-search">Tìm hàng trong phiếu<input type="search" maxLength={100}
-      value={search} onChange={e => setSearch(e.target.value)} /></label>
+    {draft.lines.length > 1 && <label className="field work-detail-search">Tìm hàng trong phiếu<input type="search" maxLength={100}
+      value={search} onChange={e => setSearch(e.target.value)} /></label>}
     {visible.length ? <LineTable lines={visible} canViewProduct={canViewProduct} frame="work-inset" showCost={canExport&&draft.status==='DRAFT'} />
       : <p>Không có hàng khớp với nội dung tìm.</p>}
     <StocktakeTotals lines={draft.lines} {...(canExport ? (draft.status==='DRAFT'?{estimateVnd:draft.estimateValueVnd??null}:{valueVnd:draft.valueVnd}) : {})} />
     <StocktakeNote key={draft.id + ':' + draft.version} draft={draft} accountId={accountId} />
+    {snapshot && <PrintSnapshotLinks kind="STOCKTAKE" id={draft.id} revision={draft.version} />}
     <div className="work-detail-actions">
       {(draft.canBalance || draft.canCancel) && <StocktakeFinalize key={id + ':' + draft.version} draft={draft} accountId={accountId} />}
       {draft.canEdit && <Link className="button secondary" to={stocktakeHref(params,{edit:draft.id})}>Sửa phiếu tạm</Link>}
       {draft.canCopy && <Link className="button secondary" to={stocktakeHref(params,{copy:draft.id})}>Sao chép</Link>}
       {canExport && <StocktakeExport id={draft.id} />}
-      {canPrint && (canSnapshotPrint&&draft.status==='BALANCED' ? <PrintSnapshotLinks kind="STOCKTAKE" id={draft.id} revision={draft.version} /> : <StocktakePrint draft={draft} />)}
+      {canPrint && !snapshot && <StocktakePrint draft={draft} />}
     </div>
   </section>;
 }

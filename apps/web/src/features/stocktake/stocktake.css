@@ -37,6 +37,10 @@
 .stocktake-issues { margin: 0; padding-inline-start: var(--mya-space-5); }
 .stocktake-costs { border: 1px solid var(--mya-color-border); border-radius: var(--mya-radius-control); }
 @media (width < 48rem) {
+  .stocktake-search-row { flex-wrap: wrap; }
+  .stocktake-search-row > .list-search-field { flex: 1 1 100%; }
+  .stocktake-search-row > .field:not(.list-search-field) { flex: 1; min-inline-size: 0; }
+  .stocktake-search-row select { inline-size: 100%; min-block-size: var(--mya-size-action-prominent); }
   .work-bar-actions, .work-detail-actions { position: relative; }
   .stocktake-disclosure { position: static; }
   .stocktake-popover, .work-detail-actions .stocktake-popover { inset-inline: 0; width: auto; }
