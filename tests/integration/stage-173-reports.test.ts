@@ -1,8 +1,9 @@
+import {customerDebtSummarySet,knownCustomerDebt} from '../../apps/server/src/modules/parties/customer-ledger-query.js';
 import {createHash,randomUUID} from 'node:crypto';
 import {afterAll,beforeAll,expect,it,vi} from 'vitest';
 import {createApp} from '../../apps/server/src/bootstrap/app.js';
 import type {Config} from '../../apps/server/src/platform/config.js';
-import {makeDb} from '../../apps/server/src/platform/db.js';
+import {makeDb,sql} from '../../apps/server/src/platform/db.js';
 import {migrate} from '../../apps/server/src/platform/migrations.js';
 import {Storage} from '../../apps/server/src/platform/storage.js';
 import {zipEntry} from '../xlsx-zip-fixture.js';
@@ -254,4 +255,37 @@ it('173.2/4: every goods report finds a product without typing accents and treat
   for(const term of ['kem duong dem','Kem dưỡng','173-kem'])expect((await report(mode,today(),today(),{sku:term})).count,mode+' '+term).toBe(1);
   expect((await report(mode,today(),today(),{sku:'kem%dem'})).count,mode).toBe(0);
  }
+});
+
+
+it('175.6: customer debt report shares full-history directory proof without widening period sums or including unrelated parties',async()=>{
+ const prior=new Date(Date.now()-2*86400000),future=new Date(Date.now()+2*86400000);
+ const makeCustomer=async(code:string)=>(await db.insertInto('customers').values({code,name:code,created_by:actor}).returning('id').executeTakeFirstOrThrow()).id;
+ const good=await makeCustomer('DEBT175-VALID'),zero=await makeCustomer('DEBT175-ZERO'),futureOnly=await makeCustomer('DEBT175-FUTURE-ONLY');
+ const badPos=await makeCustomer('DEBT175-UNBALANCED-POS'),badDelivery=await makeCustomer('DEBT175-MISSING-SHIPMENT');
+ for(const customer of [good,badPos,badDelivery,futureOnly])await sql`insert into customer_debt_opening_balances(customer_id,amount_vnd,source_reference,as_of,imported_by)
+  values (${customer},20000,'Synthetic debt proof fixture',${customer===futureOnly?future:prior},${actor})`.execute(db);
+ const p=await sku('175-DEBT-PROOF','10000',chai,'1000');
+ await post('/pos/checkout',{requestId:randomUUID(),warehouseId:warehouse,customerId:zero,expectedTotalVnd:'10000',cashTenderVnd:'10000',bankVnd:'0',confirmed:true,lines:[line(p,chai,'10000')]});
+ // These two disposable legacy sources have no settlement / shipment evidence.
+ // They are AFTER the requested period, but still invalidate historical source proof.
+ await db.insertInto('sales_pos_invoices').values({warehouse_id:warehouse,cash_account_id:null,created_by:actor,request_id:randomUUID(),input_hash:'test-unbalanced',code:'DEBT175-BROKEN-POS',
+  total_vnd:'10000',completed_at:future,customer_id:badPos,customer_snapshot:JSON.stringify({id:badPos,code:'DEBT175-UNBALANCED-POS',name:'Broken POS'})}).execute();
+ await sql`insert into delivery_invoices(code,warehouse_id,customer_id,customer_code,customer_name,created_by,request_id,input_hash,created_at,goods_vnd,shipping_vnd,total_vnd,cod_vnd,status)
+  values ('DEBT175-BROKEN-DELIVERY',${warehouse},${badDelivery},'DEBT175-MISSING-SHIPMENT','Broken delivery',${actor},${randomUUID()},'test-no-shipment',${future},10000,0,10000,10000,'PROCESSING')`.execute(db);
+ const proof=(await sql<{id:string;debt:string|null;scalar:string|null}>`select c.id,d.debt,(${knownCustomerDebt(sql`c.id`)})::text scalar
+  from customers c join (${customerDebtSummarySet()}) d on d.id=c.id where c.id=any(${[good,zero,badPos,badDelivery,futureOnly]}::uuid[])`.execute(db)).rows;
+ expect(proof).toHaveLength(5);
+ expect(proof.every(r=>r.debt===r.scalar)).toBe(true);
+ const expected=new Map([[good,'20000'],[zero,'0'],[badPos,null],[badDelivery,null],[futureOnly,'20000']]);
+ for(const r of proof)expect(r.debt).toBe(expected.get(r.id));
+ const broad=await report('CUSTOMER_DEBT',today());
+ for(const [id,amountVnd,values] of [[good,'20000',['20000','0','0']],[zero,'0',['0','10000','10000']],[badPos,null,[null,null,null]],[badDelivery,null,[null,null,null]]] as const){
+  const filtered=await report('CUSTOMER_DEBT',today(),today(),{customerId:id});
+  expect(filtered).toMatchObject({count:1,rows:[{id,amountVnd,values}],totalVnd:amountVnd});
+  expect(broad.rows).toContainEqual(expect.objectContaining({id,amountVnd,values}));
+ }
+ expect(broad.totalVnd).toBeNull();
+ expect(broad.rows).not.toContainEqual(expect.objectContaining({id:futureOnly}));
+ expect(await report('CUSTOMER_DEBT',today(),today(),{customerId:futureOnly})).toMatchObject({count:0,totalVnd:'0'});
 });

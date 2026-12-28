@@ -2,7 +2,7 @@ import {sql,type Kysely} from 'kysely';
 import type {Schema} from '../../platform/db.js';
 import {Problem} from '../../platform/problem.js';
 import {requireAdmin} from '../identity/permissions.js';
-import {customerLedgerEvents,customerDebtSummarySet} from '../parties/customer-ledger-query.js';
+import {customerLedgerEvents,invalidCustomerDebtSources} from '../parties/customer-ledger-query.js';
 import {reportMaxRows,reportWindow,type ReportInput,type ReportActor} from './contract.js';
 import type {ReportProjection} from './snapshots.js';
 import {goodsMatch} from './goods-search.js';
@@ -21,16 +21,19 @@ export async function readPartyDebtReport(db:Kysely<Schema>,actor:ReportActor,in
    sql`select customer_id party_id,at,amount from (${customerLedgerEvents(input.customerId,true)}) e where customer_id is not null`;
   const parties=supplier?sql`select id,code,name from suppliers where (${!input.supplierIds?.length} or id=any(${input.supplierIds??[]}::uuid[]))`:
    sql`select id,code,name from customers where (${input.customerId??null}::uuid is null or id=${input.customerId??null}::uuid)`;
-  const verified=supplier?sql`select id,true verified from parties`:sql`select id,debt is not null verified from (${customerDebtSummarySet()}) d`;
+  // Period totals already consume the signed ledger. Verify only the resulting
+  // parties against the same full-history source proof as directory balances.
+  const invalid=supplier?sql`select id customer_id from parties where false`:
+   invalidCustomerDebtSources(sql`select party_id from totals`);
   const {rows}=await sql<Debt>`with parties as materialized (${parties}), events as materialized (${source}),
    totals as (select e.party_id,coalesce(sum(amount) filter(where at<${lower}),0) opening,
     coalesce(sum(amount) filter(where at>=${lower} and amount>0),0) increase,
     coalesce(-sum(amount) filter(where at>=${lower} and amount<0),0) decrease,
     sum(amount) closing,greatest(max(at),${lower}) at from events e join parties p on p.id=e.party_id where at<${upper}
     group by e.party_id having sum(amount)<>0 or bool_or(at>=${lower})),
-   proof as materialized (${verified})
-   select p.id,p.code,p.name label,t.at,t.opening::text,t.increase::text,t.decrease::text,t.closing::text,coalesce(v.verified,false) verified
-   from totals t join parties p on p.id=t.party_id left join proof v on v.id=p.id order by p.code,p.id limit ${reportMaxRows+1}`.execute(trx);
+   invalid as materialized (${invalid})
+   select p.id,p.code,p.name label,t.at,t.opening::text,t.increase::text,t.decrease::text,t.closing::text,(v.customer_id is null) verified
+   from totals t join parties p on p.id=t.party_id left join invalid v on v.customer_id=p.id order by p.code,p.id limit ${reportMaxRows+1}`.execute(trx);
   if(rows.length>reportMaxRows)throw new Problem(422,'REPORT_TOO_LARGE','Thu hẹp kỳ hoặc bộ lọc công nợ.');
   const sum=(field:'opening'|'increase'|'decrease'|'closing')=>knownText(rows.reduce<bigint|null>((n,r)=>addKnown(n,r.verified?BigInt(r[field]):null),0n))??'N/A';
   return {money:true,amountLabel:'Nợ cuối kỳ (VND)',columns:[moneyColumn('Nợ đầu kỳ (VND)'),moneyColumn('Tăng (VND)'),moneyColumn('Giảm (VND)')],
