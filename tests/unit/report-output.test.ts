@@ -82,3 +82,17 @@ it('prints costs, profit and totals as readable VND while files keep exact numbe
   expect(csv).toContain(',335000,144001.7,-397998,57.01');
   expect(csv).toContain('"Doanh thu (VND)","1760000"');
 });
+
+it('179.4 AC-RSUP-012: PDF/print page and spreadsheet of one supplier snapshot carry the same filter and total',async()=>{
+  const at=new Date('2026-12-22T12:00:00+07:00'),supplier='17900000-0000-4000-8000-000000000012';
+  const rows=[{id:supplier,code:'NCC179',label:'NCC mẫu',at:'2026-12-22T03:00:00Z',amountVnd:'29999',values:['29999','0']}];
+  const s=new ReportSnapshots().create({id:'a',role:'ADMIN'},{report:'SUPPLIER_PURCHASES',from:'2026-12-22',to:'2026-12-22',supplierIds:[supplier]},rows,at,
+    {money:true,amountLabel:'Nhập thuần (VND)',columns:[{label:'Giá trị nhập (VND)',money:true},{label:'Giá trị trả (VND)',money:true}],stats:[],notes:[]},{[supplier]:'NCC179 · NCC mẫu'});
+  const before=JSON.stringify(s),html=reportHtml(s);
+  expect(html).toContain('<p>Nhà cung cấp: NCC179 · NCC mẫu</p>');
+  expect(html).toContain('2026-12-22 – 2026-12-22');
+  expect(html).toContain('Tổng cả kỳ: <strong>29.999 ₫</strong>');
+  const sheet=zipEntry((await renderReportOutput(s,{format:'xlsx',orientation:'portrait'})).body,'xl/worksheets/sheet1.xml');
+  expect(sheet).toContain('NCC179 · NCC mẫu');expect(sheet).toContain('<v>29999</v>');
+  expect(JSON.stringify(s)).toBe(before);
+});

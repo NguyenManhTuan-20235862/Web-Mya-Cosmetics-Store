@@ -280,3 +280,33 @@ it('179.4 supplier zero-priced gift, odd whole receipt discount, different units
  expect(xlsx.statusCode).toBe(200);
  expect(zipEntry(xlsx.rawPayload,'xl/worksheets/sheet1.xml')).toContain('<v>29999</v>');
 });
+it('179.3 AC-RCUST-011: four customers total 13189300 minus 2235000 equals 10954300',async()=>{
+ const d=new Date(Date.parse(previous+'T00:00:00Z')-86400000).toISOString().slice(0,10);
+ await atDay(d,async()=>{
+  for(const [i,price] of ['8734300','2000000','2235000','220000'].entries()){
+   const id=await customer('179-FOUR-'+i),product=await sku('179-FOUR-'+i,price,chai,'1000');
+   const invoice=await checkout(id,price,[line(product,chai,price)]);
+   if(price==='2235000')await returnSale(invoice.id,price,[{invoiceLineId:(await get('/invoices/'+invoice.id)).lines[0].id,quantity:1}]);
+  }
+ });
+ const snap=await report('CUSTOMER_SALES',d);
+ expect(snap).toMatchObject({count:4,totalVnd:'10954300',filters:{from:d,to:d},projection:{stats:expect.arrayContaining([{label:'Doanh thu (VND)',value:'13189300'},{label:'Giá trị trả (VND)',value:'2235000'}])}});
+ expect(snap.storeName).toBeTruthy();expect(Date.parse(snap.asOf)).toBeGreaterThan(0);
+ expect(snap.rows.map((r:{amountVnd:string})=>r.amountVnd)).toEqual(['8734300','2000000','220000','0']);
+});
+it('179.3 AC-RCUST-014: sale stays on day A when paid on day B; booking, canceled booking and canceled delivery never count',async()=>{
+ const buyer=await customer('179-KH-DAYS'),filter={customerId:buyer};
+ const product=await sku('179-KH-DAYS','100000',chai,'40000');
+ const sale=await atDay(previous,()=>checkout(buyer,'300000',[line(product,chai,'100000',3)],{cashTenderVnd:'0',allowReceivable:true}));
+ await post('/customers/'+buyer+'/debt/receipts',{requestId:randomUUID(),accountId:cash,amountVnd:'300000',confirmed:true,reason:'Synthetic later payment',allocations:[{invoiceId:sale.id,amountVnd:'300000'}]},201);
+ const lines=[{productId:product,unitId:chai,quantity:1}];
+ const open=await post('/bookings',{requestId:randomUUID(),customerId:buyer,lines},201);await post('/bookings/'+open.id+'/open',{});
+ const dropped=await post('/bookings',{requestId:randomUUID(),customerId:buyer,lines},201);await post('/bookings/'+dropped.id+'/cancel',{reason:'Synthetic cancel'});
+ const delivery=await post('/delivery-invoices',{requestId:randomUUID(),warehouseId:warehouse,customerId:buyer,recipient:'Synthetic recipient',phone:'0900001791',address:'Synthetic address',shippingVnd:'0',expectedTotalVnd:'100000',confirmed:true,lines:[line(product,chai,'100000')]});
+ await post('/delivery-invoices/'+delivery.invoiceId+'/cancel',{requestId:randomUUID(),expectedVersion:1,reason:'Synthetic cancel',confirmed:true});
+ for(const mode of ['CUSTOMER_SALES','CUSTOMER_PROFIT','CUSTOMER_GOODS']){
+  expect(await report(mode,previous,previous,filter),mode).toMatchObject({count:1,totalVnd:'300000'});
+  expect(await report(mode,day,day,filter),mode).toMatchObject({count:0,totalVnd:'0'});
+ }
+ expect(await report('CUSTOMER_DEBT',day,day,filter)).toMatchObject({totalVnd:'0',rows:[{values:['300000','100000','400000']}]}); // The canceled delivery posts +100000 and -100000.
+});

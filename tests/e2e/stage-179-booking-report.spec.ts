@@ -82,3 +82,40 @@ test('179.2 Booking UI: customer code/name/phone, walk-in choice, inactive selle
  const seller=await built(()=>filters.getByRole('button',{name:'Lập / Làm mới báo cáo'}).click());
  expect(seller).toMatchObject({count:2,totalVnd:'500000'});
 });
+
+test('179.2 AC-RBOOK-31: goods waiting in an unsaved counter tab never reach the booking report',async({page,context,baseURL})=>{
+ await context.addCookies([{name:'mya_session',value:session!,url:baseURL!}]);
+ await page.setViewportSize({width:1440,height:900});
+ const api=async(path:string,data?:object)=>{
+  const r=data===undefined?await page.request.get(baseURL+'/api/v1'+path):await page.request.post(baseURL+'/api/v1'+path,{headers:{origin:baseURL!},data});
+  expect(r.ok(),await r.text()).toBe(true);return r.json();
+ };
+ const tag=randomUUID().slice(0,8).toUpperCase(),sku='179-TAB-'+tag;
+ const unit=await api('/units',{name:'Chai '+tag});
+ const category=await api('/catalog-settings/categories',{name:'Nhóm quầy '+tag});
+ const supplier=await api('/suppliers',{requestId:randomUUID(),name:'NCC quầy '+tag});
+ const product=await api('/products',{sku,name:'Mẫu chờ '+tag,baseUnitId:unit.id,categoryId:category.id,salePriceVnd:50000});
+ const receipt=await api('/purchase-receipts/workspace',{requestId:randomUUID(),supplierId:supplier.id,lines:[{productId:product.id,unitId:unit.id,quantity:5,unitPriceMinor:'10000'}]});
+ await api('/purchase-receipts/'+receipt.id+'/post',{expectedVersion:receipt.version,operationId:randomUUID()});
+ await page.goto('/orders/pos');
+ await page.getByLabel('Hàng hóa (F3)').fill(sku);
+ await page.getByRole('button',{name:new RegExp('^'+sku)}).click();
+ await page.locator('.pos-line').first().getByLabel('Số lượng').fill('2');
+ await expect(page.locator('.pos-due')).toContainText('100.000');
+ const reports=await context.newPage();
+ await reports.setViewportSize({width:1440,height:900});
+ await reports.goto('/reports?report=BOOKING_GOODS');
+ const filters=reports.getByRole('complementary',{name:'Kỳ báo cáo'}),result=reports.getByRole('region',{name:'Kết quả báo cáo'});
+ await expect(result.locator('.report-meta')).toBeVisible();
+ await filters.getByLabel('Mã SKU (không bắt buộc)',{exact:true}).fill(sku);
+ const build=async()=>{
+  const [r]=await Promise.all([reports.waitForResponse(x=>x.url().endsWith('/api/v1/reports/snapshots')&&x.request().method()==='POST'),filters.getByRole('button',{name:'Lập / Làm mới báo cáo'}).click()]);
+  expect(r.status()).toBe(201);return r.json();
+ };
+ expect(await build()).toMatchObject({count:0,totalVnd:'0'});
+ await expect(result.getByText('Không có dữ liệu trong kỳ.')).toBeVisible();
+ await expect(page.locator('.pos-line')).toHaveCount(1);
+ // The same filter does find the goods once a booking is really saved.
+ await api('/bookings',{requestId:randomUUID(),lines:[{productId:product.id,unitId:unit.id,quantity:1}]});
+ expect(await build()).toMatchObject({count:1,totalVnd:'50000'});
+});

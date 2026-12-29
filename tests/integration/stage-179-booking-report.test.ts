@@ -94,3 +94,16 @@ it('179.2 AC-RBOOK-32/36: allocating the same actual deposit to delivery keeps b
   expect(await report({customerId:customer,sku:'R179-X'})).toMatchObject({count:1,totalVnd:'200000'});
   expect(await db.selectFrom('cashbook_cash_entries').selectAll().orderBy('id').execute()).toEqual(cashBefore);
 });
+it('179.2 AC-RBOOK-19: one SKU booked as Chai and Hộp stays two rows with separate quantities, no mixed total',async()=>{
+  const box=(await db.insertInto('units').values({name:'Hộp',normalized_name:'hộp'}).returning('id').executeTakeFirstOrThrow()).id;
+  await db.insertInto('product_units').values({product_id:y,unit_id:box,factor:5,direct_sale:true,sale_price_vnd:'1500000'}).execute();
+  const buyer=(await post('/customers',{requestId:randomUUID(),name:'Khách hai đơn vị'},201)).id;
+  await booking({customerId:buyer,lines:[{clientLineId:randomUUID(),...line(y,3)},{clientLineId:randomUUID(),productId:y,unitId:box,quantity:2}]});
+  const snap=await report({customerId:buyer});
+  expect(snap).toMatchObject({count:2,totalVnd:'3900000'});
+  expect(snap.rows.map((r:{code:string;values:string[]})=>[r.code,...r.values]).sort()).toEqual([['R179-Y','Chai','3'],['R179-Y','Hộp','2']]);
+  const quantities=snap.projection.stats.filter((s:{label:string})=>s.label.startsWith('SL đặt'));
+  expect(quantities).toHaveLength(2);
+  expect(quantities).toEqual(expect.arrayContaining([{label:'SL đặt · Chai',value:'3'},{label:'SL đặt · Hộp',value:'2'}]));
+  expect(snap.projection.quantityTop.map((q:{unit:string;quantity:string})=>[q.unit,q.quantity]).sort()).toEqual([['Chai','3'],['Hộp','2']]);
+});
