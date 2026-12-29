@@ -25,3 +25,13 @@ it('171.8 extends only the colliding seller ID prefix, without renaming unique l
   expect(distinctLabels([{id:'aaaa1111',label:'An'},{id:'aaaa2222',label:'An'},{id:'bbbb3333',label:'An'},{id:'cccc4444',label:'Bình'}]))
     .toEqual([{id:'aaaa1111',label:'An (aaaa1)'},{id:'aaaa2222',label:'An (aaaa2)'},{id:'bbbb3333',label:'An (bbbb)'},{id:'cccc4444',label:'Bình'}]);
 });
+
+it('179.1 Tuần này luôn từ thứ Hai đến Chủ nhật theo VN, giữ 7 ngày qua',()=>{
+  const range=(time:string)=>periodRange('thisWeek',Date.parse(time));
+  expect(range('2026-12-05T02:00:00Z')).toEqual({from:'2026-11-30',to:'2026-12-06'});
+  expect(range('2026-11-29T17:00:00Z')).toEqual({from:'2026-11-30',to:'2026-12-06'});
+  expect(range('2026-12-06T16:59:59Z')).toEqual({from:'2026-11-30',to:'2026-12-06'});
+  expect(range('2026-12-06T17:00:00Z')).toEqual({from:'2026-12-07',to:'2026-12-13'});
+  expect(range('2026-12-31T17:00:00Z')).toEqual({from:'2026-12-28',to:'2027-01-03'});
+  expect(periodRange('week',Date.parse('2026-12-05T02:00:00Z'))).toEqual({from:'2026-11-29',to:'2026-12-05'});
+});
