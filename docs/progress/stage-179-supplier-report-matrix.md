@@ -1,6 +1,6 @@
 # Chặng 179 · Ma trận báo cáo Nhà cung cấp (30 tiêu chí)
 
-Phạm vi đề nghị nghiệm thu mã BE-28, FE-25, không tự nghiệm thu. Đối chiếu các tiêu chí trong docs-spec/06-testing/bao-cao/report-supplier-ac-tc.md. Bằng chứng đã có từ chặng 177 được giữ nguyên; chỉ nâng kết quả khi có kiểm thử trực tiếp đầy đủ. Không dùng dữ liệu thật hoặc triển khai.
+Phạm vi mã Schedule BE-28, FE-25, không tự nghiệm thu. Đối chiếu các tiêu chí trong docs-spec/06-testing/bao-cao/report-supplier-ac-tc.md. Bằng chứng đã có từ chặng 177 được giữ nguyên; chỉ nâng kết quả khi có kiểm thử trực tiếp đầy đủ. Không dùng dữ liệu thật hoặc triển khai.
 
 ## Bằng chứng (mã tham chiếu trong các bảng)
 
@@ -57,7 +57,9 @@ PostgreSQL test cô lập, Fastify API thật: lần đầu đạt 6/6 (exit 0, 
 | S179B | Cùng file · 179.4 supplier prior receipt 100000 current return 100000: cash refund 40000, debt offset 60000, signed report and canonical balance |
 | S179C | Cùng file · 179.4 supplier zero-priced gift, odd whole receipt discount, different units and OR supplier filters |
 | C179D | `tests/integration/stage-179-party-reports.test.ts` · 179.3 customer exchange 759000/39000/720000, shipping 30000 excluded and historic discount allocation |
-| U179P | `tests/ui/stage-179-parties-report.spec.ts` · 179.3/4 customer signed Top 10 and supplier empty, N/A, zero, error and closed gates (chưa chạy) |
+| U179P | `tests/ui/stage-179-parties-report.spec.ts` · 179.3/4 customer signed Top 10 and supplier empty, N/A, zero, error and closed gates (đạt Chromium) |
+| T179 | `tests/unit/report-periods.test.ts` · 179.1 Tuần này luôn từ thứ Hai đến Chủ nhật theo VN, giữ 7 ngày qua; `tests/ui/stage-179-report-filters.spec.ts` · 179.1/2/3/4: week boundaries and accent-free customer/supplier search keep distinct stable IDs |
+| F179 | `tests/integration/stage-173-reports.test.ts` · 179.2/3/4: Admin lookup metadata by stable ID, old report payload and Staff scope unchanged; cùng file 173.1: Staff with daily report viewing cannot query, export or enumerate any of eleven Admin modes |
 
 | Mã | Kết quả | Test/quyết định | Bằng chứng hoặc khoảng thiếu |
 |---|---|---|---|
@@ -75,9 +77,9 @@ PostgreSQL test cô lập, Fastify API thật: lần đầu đạt 6/6 (exit 0, 
 | AC-RSUP-012 | Chưa đạt | S179C,C18 | CSV định dạng lọc NCC có dòng Nhà cung cấp đúng nhãn, tổng 29.999, XLSX numeric; PDF cùng snapshot đã có ở C18, chưa kiểm PDF lọc NCC. |
 | AC-RSUP-013 | Chưa đạt | U1,C19 | Bảng/Nhập hàng theo DEC-173-001 và ba mode; kỳ dùng chung mặc định hôm nay, kênh/chi nhánh không có. Chưa kiểm đủ gate Nhóm legacy riêng NCC. |
 | AC-RSUP-014 | Đạt | C17,V5 | Tất cả 3 mode NCC từ chối ngày đảo 422; viewer chung không gửi lọc sai. |
-| AC-RSUP-015 | Chưa đạt | T1 | VN có kiểm; tuần rolling 7 ngày không đúng tuần thứ Hai của fixture. |
+| AC-RSUP-015 | Đạt | T179; DEC-179-001 | Kỳ Tuần này 30/11–06/12 theo VN, giữ 7 ngày qua; unit kiểm thứ Hai, CN, giao năm. |
 | AC-RSUP-016 | Đạt | S179C | OR hai NCC 129.999, tất cả 29.999, lọc cùng hai ID kỳ trước 0; AND theo kỳ. |
-| AC-RSUP-017 | Chưa đạt | U1 | NCC link đúng ID, thiếu search mã/tên không dấu/điện thoại. |
+| AC-RSUP-017 | Đạt | F179,T179 | UI tìm mã/tên có và không dấu/điện thoại, chọn đúng ID; API metadata chỉ mode NCC/Admin, Staff 403. |
 | AC-RSUP-018 | Đạt | C19,C18 | Chọn NCC rồi thu gọn/mở và đổi mode PURCHASES→GOODS giữ ID, bảng 21 NCC đủ hai trang, Top10 không giới hạn tổng. |
 | AC-RSUP-019 | Đạt | S179C,C18 | Hai NCC cùng giá 29.999; Top10 đúng 2, không pad, tie theo mã và so sánh ID; C18 kiểm trên 21 NCC. |
 | AC-RSUP-020 | Đạt | S179B | Kỳ chỉ có trả, giá trị trả dương 100.000, nhập thuần âm −100.000. |
@@ -87,7 +89,9 @@ PostgreSQL test cô lập, Fastify API thật: lần đầu đạt 6/6 (exit 0, 
 | AC-RSUP-024 | Đạt | S179C | Hai ĐVT cùng SKU factor 1/2, hai dòng riêng với SL 1, tồn base 3, tiền 10.000 + 19.999. |
 | AC-RSUP-025 | Đạt | C18,V2,P1 | Snapshot NCC thật; logout hợp lệ xóa quyền truy cập session, GET/export trả 401; Staff không sở hữu 404. Owner duy nhất được DB bảo vệ, không thử hạ role bằng cách vô hiệu guard. |
 | AC-RSUP-026 | Đạt | C18 | Tên NCC dạng =HYPERLINK hiển thị literal có dấu nháy, không ô <f>; mã text/tiền tổng numeric trong workbook thật. |
-| AC-RSUP-027 | Chưa đạt | N2,V3,U179P | N/A khác 0 thật trên API; fixture UI Empty/Error và N/A/0 đã viết, chưa chạy. |
-| AC-RSUP-028 | Chưa đạt | U179P,C19 | Fixture closed-gates đã viết, chưa chạy; chưa xác định đủ hai mối quan tâm legacy ở tất cả mode. |
+| AC-RSUP-027 | Đạt | N2,V3,U179P | API N/A khác 0; UI rỗng, nguồn thiếu N/A, 0, lỗi API phân biệt rõ. |
+| AC-RSUP-028 | Chưa đạt | U179P,C19 | UI đã kiểm gate Nhóm hàng, Nhóm NCC, Chi nhánh trong Nhập hàng; chưa đủ mọi gate legacy từng mode. |
 | AC-RSUP-029 | Đạt | C18 | Fingerprint nguồn kho, nợ, tiền, receipt/return, NCC, giá vốn giữ nguyên trước/sau lập/xem/xuất/in thật. |
 | AC-RSUP-030 | Đạt | S179C | Giảm toàn phiếu 1 trên 30.000 chia lẻ 10.000/19.999, tổng 29.999 khớp nhập hàng và hàng hóa. |
+
+Tổng: 25 Đạt / 5 Chưa đạt / 0 Hoãn. PG 7/7 (17,45 giây), UI chung 5/5 (12,9 giây); không đề nghị nghiệm thu khi còn mục Chưa đạt.

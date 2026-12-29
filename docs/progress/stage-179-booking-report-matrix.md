@@ -7,7 +7,8 @@
 - B179: `tests/integration/stage-179-booking-report.test.ts` · **179.2 AC-RBOOK-07/08/09/10/13/15/35/36: stored X 200000 Y 300000, 100000 real deposit, future expected date, canceled and inactive historical seller**. Chạy real Fastify/PostgreSQL loopback *_test, 2/2 đạt trong tổng 15/15 ca tích hợp 173+179 (34,86 giây, exit 0).
 - B179D: cùng file · **179.2 AC-RBOOK-32/36: allocating the same actual deposit to delivery keeps booking amount and quantity; report does not create money**. Đạt trong 15/15 ca tích hợp (34,86 giây, exit 0).
 - U179: `tests/e2e/stage-179-booking-report.spec.ts` · **179.2 Booking UI: customer code/name/phone, walk-in choice, inactive seller and expected date with X 200000 Y 300000**. Chờ tích hợp tìm khách dùng chung và chạy trên trình duyệt fixture riêng.
-- T179: `tests/unit/report-periods.test.ts` · **179.1 Tuần này luôn từ thứ Hai đến Chủ nhật theo VN, giữ 7 ngày qua** (5/5 unit); `tests/ui/stage-179-report-filters.spec.ts` · **179.1/2/3/4: week boundaries and accent-free customer/supplier search keep distinct stable IDs** (Chromium pass lần đầu).`n- Mã còn lại giữ đúng tên test và nguồn đã chạy tại bảng bằng chứng của `docs/progress/stage-177-report-groups-matrix.md`.
+- T179: `tests/unit/report-periods.test.ts` · **179.1 Tuần này luôn từ thứ Hai đến Chủ nhật theo VN, giữ 7 ngày qua** (5/5 unit); `tests/ui/stage-179-report-filters.spec.ts` · **179.1/2/3/4: week boundaries and accent-free customer/supplier search keep distinct stable IDs** (Chromium pass lần đầu).
+- Mã còn lại giữ đúng tên test và nguồn đã chạy tại bảng bằng chứng của `docs/progress/stage-177-report-groups-matrix.md`.
 
 ## Ma trận
 

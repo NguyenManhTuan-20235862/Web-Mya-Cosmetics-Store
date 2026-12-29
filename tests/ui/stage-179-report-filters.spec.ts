@@ -37,6 +37,8 @@ test('179.1/2/3/4: week boundaries and accent-free customer/supplier search keep
  await search.fill('KH17902');await expect(customer.locator('option[value="'+c1+'"]')).toHaveCount(0);
  await customer.selectOption(c2);expect(await send(refresh)).toMatchObject({report:'BOOKING_GOODS',customerId:c2});
  await send(()=>group('Khách hàng'));await expect(search).toHaveValue('');
+ await customer.selectOption('');await search.fill('dang mai');await expect(customer.locator('option[value="'+c1+'"]')).toHaveCount(1);await expect(customer.locator('option[value="'+c2+'"]')).toHaveCount(1);
+ await search.fill('KH17902');await expect(customer.locator('option[value="'+c1+'"]')).toHaveCount(0);await customer.selectOption(c2);
  await search.fill('Đặng Mai');await expect(customer.locator('option[value="'+c1+'"]')).toHaveCount(1);await expect(customer.locator('option[value="'+c2+'"]')).toHaveCount(1);
  await search.fill('');await customer.selectOption('walk-in');expect(await send(refresh)).toMatchObject({report:'CUSTOMER_SALES',customerWalkIn:true});
  await search.fill('0901790001');await customer.selectOption(c1);

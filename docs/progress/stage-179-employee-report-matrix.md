@@ -30,7 +30,7 @@ Các tiêu chí đã Đạt ở chặng 177.7 giữ bằng chứng kỹ thuật 
 |---|---|---|
 | AC/TC-REMP-01 | Đạt | C19, U1 theo DEC-173-001: mặc định nhóm Nhân viên là Bán hàng, Bảng/Hôm nay. |
 | AC/TC-REMP-02 | Đạt | E179-1: đúng hai dòng shop 8.734.300, Hoàng 2.220.000; tổng 13.189.300 − 2.235.000 = 10.954.300. |
-| AC/TC-REMP-03 | Chưa đạt | U179-1 chờ chạy UI. |
+| AC/TC-REMP-03 | Đạt | U179-1: hover shop 8.734.300, Hoàng 2.220.000, đúng dữ liệu. |
 | AC/TC-REMP-04 | Đạt | E179-2 (PG): A bán 300.000, B là tài khoản thực nhận trả 100.000; gộp hai kỳ A=200.000, lọc B=0 và không có dòng giả. E1 đối chiếu seller gốc. |
 | AC/TC-REMP-05 | Đạt | E179-2: kỳ bán giữ 300.000, kỳ trả −100.000, giá vốn hoàn 40.000 và LN −60.000. |
 | AC/TC-REMP-06 | Đạt | E179-2: ba phiếu thu mỗi 100.000 đều phân bổ vào cùng một invoice, doanh thu kỳ bán vẫn 300.000. |
@@ -40,9 +40,9 @@ Các tiêu chí đã Đạt ở chặng 177.7 giữ bằng chứng kỹ thuật 
 | AC/TC-REMP-10 | Đạt | E179-3: nghỉ việc qua API, filter-options vẫn có ID, cả EMPLOYEE_SALES/PROFIT/GOODS lọc đúng một dòng 100.000 ở kỳ phát sinh. |
 | AC/TC-REMP-11 | Đạt | H1: trả nhanh không tự gán seller, giữ Chưa xác định. |
 | AC/TC-REMP-12 | Đạt | C18: 21 người, hai trang, Top10, tổng đầy đủ. |
-| AC/TC-REMP-13 | Chưa đạt | H1 kiểm âm ở PG; U179-1 chờ chạy UI. |
-| AC/TC-REMP-14 | Chưa đạt | U179-1 chờ chạy UI. |
-| AC/TC-REMP-15 | Chưa đạt | U179-2 chờ chạy UI. |
+| AC/TC-REMP-13 | Đạt | H1, U179-1: trục giữa 0, thanh âm nằm bên trái; hiển thị -100.000. |
+| AC/TC-REMP-14 | Đạt | U179-1: không dữ liệu chuyển bảng trống, không dòng giả. |
+| AC/TC-REMP-15 | Đạt | U179-2: POST cũ chưa xong thì khóa chọn; GET snapshot cũ bị trì hoãn khi chọn mode mới, không ghi đè kết quả mới. |
 | AC/TC-REMP-16 | Đạt | E179-4: giảm 1đ trên hai dòng giá 100.000, phân bổ 99.999 + 100.000 = 199.999, tổng seller bằng nguồn, không trừ lặp. |
 | AC/TC-REMP-17 | Đạt | E1: giao chưa lấy, giá vốn/lợi nhuận/tỷ suất đều N/A. |
 | AC/TC-REMP-18 | Đạt | E179-2: profit âm −100.000 và net 0 đều có tỷ suất null (N/A), giá vốn và LN xác minh. |
@@ -51,8 +51,8 @@ Các tiêu chí đã Đạt ở chặng 177.7 giữ bằng chứng kỹ thuật 
 | AC/TC-REMP-21 | Đạt | P1, U2: Staff bị từ chối mọi mode Nhân viên. |
 | AC/TC-REMP-22 | Đạt | P1, U2: Admin-only, không truy vấn/enum/đọc file hoặc mở UI Nhân viên cho Staff. |
 | AC/TC-REMP-23 | Đạt | C18, X1: đủ 21 dòng, file numeric cùng snapshot, ghi thêm giao dịch không đổi xuất cũ. |
-| AC/TC-REMP-24 | Chưa đạt | E179-5: tạo PDF thật, không tiếp tục in, fingerprint kho/tiền/nợ/chứng từ không đổi; U179-3 chờ chạy. Hủy hộp thoại in native chưa kiểm. |
+| AC/TC-REMP-24 | Chưa đạt | E179-5 tạo PDF thật và fingerprint bất biến; U179-3 đóng phần chuẩn bị in, chỉ POST export, không sửa giao dịch. Chưa xác minh hộp thoại in native OS. |
 | AC/TC-REMP-25 | Đạt | C18 và E179-5: fingerprint nguồn tài chính, kho và chứng từ khi xem/lọc/xuất không đổi. |
-| AC/TC-REMP-26 | Chưa đạt | U179-2 chờ chạy UI. |
+| AC/TC-REMP-26 | Đạt | U179-2: 0 hợp lệ hiển thị 0, API500 và 403 có thông báo riêng, không còn dòng cũ. |
 
-Tổng sau PostgreSQL: 20 Đạt / 6 Chưa đạt / 0 Hoãn. Không đề nghị nghiệm thu phần chưa đủ. PostgreSQL/API E179-1–5: 5/5 pass, exit 0, 9,43 giây; Chromium UI đang chờ lượt chạy.
+Tổng: 25 Đạt / 1 Chưa đạt / 0 Hoãn. PostgreSQL/API E179-1–5: 5/5, 9,43 giây exit 0; Chromium U179-1–3 đều đạt (tổng 5/5 UI 12,9 giây). Chưa đề nghị nghiệm thu BE-29/FE-26 vì hộp thoại in native chưa được kiểm.

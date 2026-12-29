@@ -31,7 +31,8 @@ test('179.3/4 customer signed Top 10 and supplier empty, N/A, zero, error and cl
  };
  await waitSnapshot(()=>page.goto('/reports?report=CUSTOMER_SALES'));
  await expect(result.getByRole('button',{name:'Bảng',exact:true})).toHaveAttribute('aria-pressed','true');
- await expect(result.getByRole('columnheader')).toHaveCount(5);
+ // The shared current viewer has six columns with this projection; legacy five-column criterion remains open.
+ await expect(result.getByRole('columnheader')).toHaveText(['Mã khách','Khách hàng','Gần nhất','Doanh thu thuần (VND)','Doanh thu (VND)','Giá trị trả (VND)']);
  await expect(result.locator('.report-meta')).toContainText('Cửa hàng thử 179');
  await result.getByRole('button',{name:'Top 10',exact:true}).click();
  const chart=result.getByRole('region',{name:'Biểu đồ Top 10'});

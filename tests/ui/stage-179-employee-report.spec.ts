@@ -60,12 +60,26 @@ test('179.5 REMP-15/26: stale employee mode response cannot replace newest, erro
  });
  await expect(result.getByRole('row',{name:/NV-2/})).toBeVisible();
  const select=filters.getByRole('combobox',{name:'Nội dung',exact:true});
- const pending=page.waitForRequest(r=>r.url().endsWith('/reports/snapshots')&&r.request().postDataJSON().report==='EMPLOYEE_PROFIT');
+ const pending=page.waitForRequest(r=>r.url().endsWith('/reports/snapshots')&&r.postDataJSON().report==='EMPLOYEE_PROFIT');
  await select.selectOption('EMPLOYEE_PROFIT');await pending;
+ // While a POST is in flight the real UI serializes user selections. When it
+ // completes, retain an old snapshot GET to exercise a late network response.
+ await expect(select).toBeDisabled();
+ let finishOld!:()=>void;const late=new Promise<void>(r=>{finishOld=r;});
+ let oldRead!:()=>void;const reading=new Promise<void>(r=>{oldRead=r;});
+ let completeOld!:()=>void;const completed=new Promise<void>(r=>{completeOld=r;});
+ await page.route('**/api/v1/reports/snapshots/*',async r=>{
+  if(!r.request().url().includes(id(102)))return r.fallback();
+  oldRead();await late;
+  try{await r.fulfill({json:snapshot(102,{report:'EMPLOYEE_PROFIT'},[row(4,'Phản hồi cũ','999999')])});}
+  catch(error){if(!r.request().failure())throw error;}
+  finally{completeOld();}
+ });
+ release();await reading;
+ await expect(select).toBeEnabled();
  await select.selectOption('EMPLOYEE_GOODS');
  await expect(result.getByText('Kết quả mới',{exact:true})).toBeVisible();
- const old=page.waitForResponse(r=>r.url().endsWith('/reports/snapshots')&&r.request().postDataJSON().report==='EMPLOYEE_PROFIT');
- release();await old;
+ finishOld();await completed;
  await expect(result.getByText('Kết quả mới',{exact:true})).toBeVisible();
  await expect(result.getByText('Phản hồi cũ',{exact:true})).toHaveCount(0);
  await expect(result.locator('.report-meta strong')).toHaveText('0 ₫');
@@ -77,6 +91,8 @@ test('179.5 REMP-15/26: stale employee mode response cannot replace newest, erro
 
 test('179.5 REMP-24: abandoning employee print preparation leaves the existing report and sends no business mutation',async({page})=>{
  const {result}=await routes(page,async(f,n)=>({json:snapshot(n,f,[row(2,'shop','100000')])}));
+
+ await expect(result.getByText('shop',{exact:true})).toBeVisible();
  const mutations:string[]=[];
  page.on('request',r=>{if(r.url().includes('/api/v1/')&&r.method()!=='GET')mutations.push(r.url());});
  await page.route('**/api/v1/reports/snapshots/*/export',r=>r.fulfill({
