@@ -5,6 +5,7 @@ import {ListToolbarIcon} from '../../app/ListToolbarIcon.js';
 import {WorkFilterButton} from '../../app/WorkSearch.js';
 import {CheckList} from '../../app/CheckList.js';
 import {distinctLabels} from '../../shared/distinct-labels.js';
+import {matchesReportOption} from '../../shared/report-option-search.js';
 import {formatVndDecimal} from '../../shared/vnd-format.js';
 import {periodRange,reportPeriods,reportSections,type ReportPeriod} from './report-periods.js';
 import {useMutation,useQuery,useQueryClient} from '@tanstack/react-query';
@@ -111,7 +112,7 @@ function QuantityChart({items}:{items:NonNullable<NonNullable<Page['projection']
     })}</ol></section>;
   })}<p className="sr-only" aria-live="polite">{focus}</p></section>;
 }
-type Choices=readonly {id:string;label:string}[];
+type Choices=readonly {id:string;label:string;searchText?:string|null}[];
 type Options={customers:Choices;sellers:Choices;creators:Choices;categories:Choices;suppliers?:Choices};
 /** Bộ lọc của chính bản đang xem, để số liệu không đọc nhầm thành toàn cửa hàng. */
 function appliedFilters(f:Filters,options:Options|undefined){
@@ -138,6 +139,7 @@ export function ReportViewer({accountId,daily=false,canExport=true,canPrint=true
   const mode:Filters['report']=section.reports.find(x=>x.report===asked)?.report??'DAILY_SALES';
   const [period,setPeriod]=useState<ReportPeriod>('today');
   const [sku,setSku]=useState('');
+  const [customerQuery,setCustomerQuery]=useState('');
   const [customerId,setCustomerId]=useState(''),[sellerIds,setSellerIds]=useState<string[]>([]),[creatorIds,setCreatorIds]=useState<string[]>([]);
   const [saleMethod,setSaleMethod]=useState<''|'POS'|'DELIVERY'>(''),[paymentMethod,setPaymentMethod]=useState<''|'CASH'|'BANK'>('');
   const [supplierIds,setSupplierIds]=useState<string[]>([]),[bookingStatuses,setBookingStatuses]=useState<string[]>([]),[expectedFrom,setExpectedFrom]=useState(''),[expectedTo,setExpectedTo]=useState('');
@@ -155,6 +157,10 @@ export function ReportViewer({accountId,daily=false,canExport=true,canPrint=true
       sku:report==='DAILY_GOODS'||goods||report.endsWith('_GOODS'),category:goods||['BOOKING_GOODS','CUSTOMER_GOODS','SUPPLIER_GOODS','EMPLOYEE_GOODS'].includes(report),old};
   };
   const {people,sales,payment,booking,supplier,customer,walkIn,seller,sku:skuFilter,category,old}=scopeOf(mode);
+  const searchCustomers=admin&&(booking||mode.startsWith('CUSTOMER_'));
+  const allCustomers=options.data?.customers??[];
+  const customerById=new Map(allCustomers.map(o=>[o.id,o]));
+  const customerChoices=distinctLabels(allCustomers).filter(o=>!searchCustomers||o.id===customerId||matchesReportOption(customerById.get(o.id)??o,customerQuery));
   const sourceLink=(row:Page['rows'][number])=>{
     if(!row.source)return undefined;
     const id=encodeURIComponent(row.source.id),code=encodeURIComponent(row.code);
@@ -220,7 +226,7 @@ export function ReportViewer({accountId,daily=false,canExport=true,canPrint=true
   }
   function choose(report:Filters['report']){
     if(report===chosen.current)return;
-    chosen.current=report;
+    chosen.current=report;setCustomerQuery('');
     if(customerId==='walk-in'&&!scopeOf(report).walkIn)setCustomerId('');
     setParams(report==='DAILY_SALES'?{}:{report},{replace:true});
     build({report});
@@ -311,19 +317,20 @@ export function ReportViewer({accountId,daily=false,canExport=true,canPrint=true
           {daily&&skuFilter&&<label className="field">Mã SKU (không bắt buộc)<input value={sku} maxLength={100} onChange={e=>setSku(e.target.value)} /></label>}
           {daily&&options.isError&&<p role="alert">{options.error.message}</p>}
           {options.data?.truncated&&<p role="status">Danh mục lọc vượt giới hạn; một số lựa chọn không hiển thị.</p>}
-          {customer&&canCustomers&&<label className="field">Khách hàng<select value={!walkIn&&customerId==='walk-in'?'':customerId} onChange={e=>setCustomerId(e.target.value)}><option value="">Tất cả</option>{walkIn&&<option value="walk-in">Khách lẻ</option>}{distinctLabels(options.data?.customers??[]).map(o=><option key={o.id} value={o.id}>{o.label}</option>)}</select></label>}
+          {customer&&canCustomers&&searchCustomers&&<label className="field">Tìm khách hàng<input type="search" placeholder="Mã, tên, điện thoại" value={customerQuery} maxLength={100} onChange={e=>setCustomerQuery(e.target.value)} onKeyDown={e=>{if(e.key==='Enter')e.preventDefault();}}/></label>}
+          {customer&&canCustomers&&<label className="field">Khách hàng<select value={!walkIn&&customerId==='walk-in'?'':customerId} onChange={e=>setCustomerId(e.target.value)}><option value="">Tất cả</option>{walkIn&&<option value="walk-in">Khách lẻ</option>}{customerChoices.map(o=><option key={o.id} value={o.id}>{o.label}</option>)}</select></label>}
           {seller&&<CheckList label="Người bán" options={distinctLabels(options.data?.sellers??[])} value={sellerIds} onChange={setSellerIds} max={50}/>}
           {people&&<CheckList label="Người lập" options={distinctLabels(options.data?.creators??[])} value={creatorIds} onChange={setCreatorIds}/>}
           {sales&&<label className="field">Phương thức bán<select value={saleMethod} onChange={e=>setSaleMethod(e.target.value as typeof saleMethod)}><option value="">Tất cả</option><option value="POS">Tại quầy</option><option value="DELIVERY">Giao hàng</option></select></label>}
           {payment&&<label className="field">Phương thức thanh toán<select value={paymentMethod} onChange={e=>setPaymentMethod(e.target.value as typeof paymentMethod)}><option value="">Tất cả</option><option value="CASH">Tiền mặt</option><option value="BANK">Ngân hàng</option></select></label>}
-          {supplier&&<CheckList label="Nhà cung cấp" options={options.data?.suppliers??[]} value={supplierIds} onChange={setSupplierIds} max={50}/>}
+          {supplier&&<CheckList label="Nhà cung cấp" reportSearch options={options.data?.suppliers??[]} value={supplierIds} onChange={setSupplierIds} max={50}/>}
           {booking&&<><CheckList label="Trạng thái đặt" options={bookingStates} value={bookingStatuses} onChange={setBookingStatuses}/>
           <label className="field">Dự kiến giao từ<input type="date" value={expectedFrom} onChange={e=>setExpectedFrom(e.target.value)}/></label>
           <label className="field">Dự kiến giao đến<input type="date" value={expectedTo} onChange={e=>setExpectedTo(e.target.value)}/></label></>}
           {daily&&category&&<CheckList label="Nhóm hàng (gồm nhóm con)" options={options.data?.categories??[]} value={categoryIds} onChange={setCategoryIds} max={50}/>}
           {daily&&(mode==='GOODS_SALES'||mode==='GOODS_PROFIT')&&<><label className="field">Gộp theo<select value={groupBy} onChange={e=>setGroupBy(e.target.value as typeof groupBy)}><option value="SKU">SKU / đơn vị bán</option><option value="PRODUCT">Hàng hóa</option><option value="GROUP">Nhóm hàng</option></select></label></>}
           <div className="work-filter-actions"><button className="button" disabled={run.isPending}>Lập / Làm mới báo cáo</button>
-            {daily&&<button type="button" className="button secondary" onClick={()=>{setCustomerId('');setSellerIds([]);setCreatorIds([]);setSaleMethod('');setPaymentMethod('');setCategoryIds([]);setGroupBy('SKU');setSku('');setSupplierIds([]);setBookingStatuses([]);setExpectedFrom('');setExpectedTo('');setFromTime('');setUntilTime('');
+            {daily&&<button type="button" className="button secondary" onClick={()=>{setCustomerId('');setCustomerQuery('');setSellerIds([]);setCreatorIds([]);setSaleMethod('');setPaymentMethod('');setCategoryIds([]);setGroupBy('SKU');setSku('');setSupplierIds([]);setBookingStatuses([]);setExpectedFrom('');setExpectedTo('');setFromTime('');setUntilTime('');
               // Ô giờ gõ dở có giá trị rỗng, đổi state không xóa được chữ đang hiện.
               if(startTimeInput.current)startTimeInput.current.value='';
               if(validationError?.field==='time')setValidationError(undefined);}}>Xóa bộ lọc</button>}</div>
