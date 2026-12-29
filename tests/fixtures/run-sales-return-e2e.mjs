@@ -35,5 +35,5 @@ try {
     await sleep(450);
   }
   if(!ready)throw Error('Browser fixture unavailable');
-  process.exitCode=await finish(start('.',['node_modules/@playwright/test/cli.js','test','--config','playwright.sales-return.config.ts']));
+  process.exitCode=await finish(start('.',['node_modules/@playwright/test/cli.js','test','--config','playwright.sales-return.config.ts',...process.argv.slice(2)]));
 }finally{for(const p of servers)if(p.exitCode===null)p.kill();}

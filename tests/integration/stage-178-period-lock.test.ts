@@ -1,4 +1,6 @@
 import {createHash,randomUUID} from 'node:crypto';
+import {Readable} from 'node:stream';
+import {processPrintJob} from '../../apps/server/src/platform/print-jobs.js';
 import {afterAll,beforeAll,expect,it,vi} from 'vitest';
 import {createApp} from '../../apps/server/src/bootstrap/app.js';
 import type {Config} from '../../apps/server/src/platform/config.js';
@@ -78,10 +80,14 @@ it('178.3 Vietnam boundary blocks immutable manual voucher edits/void, transfer 
  await blocked('PATCH','/cashbook/vouchers/'+first.id+'/accounting',{requestId:randomUUID(),expectedVersion:1,accounted:false});
  await blocked('POST','/cashbook/vouchers/'+first.id+'/void',{...writeBase(),reason:'Hủy kỳ khóa'});
  await blocked('POST','/cashbook/transfers/'+transfer.id+'/void',{...writeBase(),reason:'Hủy kỳ khóa'});
+ await expect(sql`delete from cashbook_cash_entries where id=${first.id}`.execute(db)).rejects.toMatchObject({code:'P1783'});
  expect(await snapshot()).toEqual(initial);
  expect((await call('PATCH',meta('CASHBOOK',first.id),{expectedVersion:0,note:'Staff'},staff)).statusCode).toBe(403);
  expect((await get('/cashbook/vouchers/'+first.id)).id).toBe(first.id);
- expect((await get('/print-documents/source/CASH_RECEIPT/'+first.id)).length).toBeGreaterThan(0);
+ const docs=await get('/print-documents/source/CASH_RECEIPT/'+first.id);expect(docs.length).toBeGreaterThan(0);
+ expect((await call('GET','/cashbook/vouchers/'+first.id,undefined,staff)).statusCode).toBe(403);
+ expect((await call('GET','/print-documents/source/CASH_RECEIPT/'+first.id,undefined,staff)).statusCode).toBe(403);
+ expect((await call('POST','/cashbook/vouchers/export',{scope:'selected',format:'csv',ids:[first.id]},staff)).statusCode).toBe(403);
  const exported=await call('POST','/cashbook/vouchers/export',{scope:'selected',format:'csv',ids:[first.id]});expect(exported.statusCode).toBe(200);expect(exported.body).toContain(first.code);
  // Exactly midnight in Vietnam is open; new current-day operations remain available.
  await request('PATCH',meta('CASHBOOK',equal.id),{expectedVersion:0,note:'Ngày mở'});
@@ -148,6 +154,8 @@ it('178.3 booking date/merge exception and current shipment operations, but old 
  expect(await snapshot()).toEqual(before);
  const changed=await post('/shipments/'+delivery.id+'/transitions',{...writeBase(),expectedVersion:1,to:'PICKING'});
  expect(changed.state).toBe('PICKING');
+ const newBooking=await create();await post('/bookings/'+newBooking.id+'/open',{});
+ expect((await get('/bookings?id='+newBooking.id)).items[0].status).toBe('OPEN');
  const bNow=(await get('/bookings?id='+b.id)).items[0],b2Now=(await get('/bookings?id='+b2.id)).items[0];
  const booked=await request('PATCH','/bookings/'+b.id+'/booked-date',{...writeBase(),expectedVersion:bNow.version,bookedDate:'2000-11-30'});
  const merged=await post('/bookings/merge',{...writeBase(),primaryId:b.id,sources:[{id:b.id,expectedVersion:booked.version},{id:b2.id,expectedVersion:b2Now.version}]});
@@ -223,3 +231,80 @@ it('178.3 blocks all edits/posting of an old purchase return draft and old suppl
  const {rows:[date]}=await sql<{returnDay:string;paymentDay:string}>`select (select (completed_at at time zone 'Asia/Ho_Chi_Minh')::date::text from purchase_returns where id=${another.id}) as "returnDay",(select (posted_at at time zone 'Asia/Ho_Chi_Minh')::date::text from supplier_debt_operations where id=${current.id}) as "paymentDay"`.execute(db);
  expect(date).toEqual({returnDay:nowVN(),paymentDay:nowVN()});
 });
+
+it('179.7 AC-SET-LOCK-02/03 original and destination date checks, real creation at Vietnam midnight only',async()=>{
+ await enabled(false);
+ const old=await post('/cashbook/vouchers',manual('111'),201),open=await post('/cashbook/vouchers',manual('112'),201);
+ await oldDate('cashbook_cash_entries','posted_at',old.id);
+ await oldDate('cashbook_cash_entries','posted_at',open.id,boundary);
+ await enabled(true);
+ const before=await snapshot();
+ await expect(oldDate('cashbook_cash_entries','posted_at',old.id,boundary)).rejects.toMatchObject({code:'P1783'});
+ await expect(oldDate('cashbook_cash_entries','posted_at',open.id,older)).rejects.toMatchObject({code:'P1783'});
+ // API uses server clock; no editable postedAt field. Test the real API at the boundary.
+ vi.setSystemTime(new Date(older));
+ try{await blocked('POST','/cashbook/vouchers',manual('113'));}finally{vi.useRealTimers();}
+ expect(await snapshot()).toEqual(before);
+ vi.setSystemTime(new Date(boundary));
+ try{await post('/cashbook/vouchers',manual('114'),201);}finally{vi.useRealTimers();}
+ expect((await sql`select count(*)::int as n from cashbook_cash_entries where amount_vnd=114 and posted_at=${boundary}::timestamptz`.execute(db)).rows).toEqual([{n:1}]);
+});
+
+it('179.7 AC-SET-LOCK-06 old stocktake cannot balance, repeat request rolls back stock; DEC-178-006 permits abandonment only',async()=>{
+ await enabled(false);
+ const item=(await get('/stocktake-products?q=L178'))[0];
+ const draft=await post('/stocktakes',{requestId:randomUUID(),note:'Phiếu kiểm cũ',lines:[{productId:product,version:item.version,actual:item.onHand-1}]},201);
+ await oldDate('stocktakes','created_at',draft.id);
+ const preview=await post('/stocktakes/'+draft.id+'/balance-preview',{expectedVersion:draft.version});
+ await enabled(true);
+ const before=await snapshot();
+ const balance={expectedVersion:draft.version,previewToken:preview.previewToken,operationId:randomUUID()};
+ await blocked('POST','/stocktakes/'+draft.id+'/balance',balance);
+ await blocked('POST','/stocktakes/'+draft.id+'/balance',balance);
+ expect(await snapshot()).toEqual(before);
+ const ledger=async()=>Promise.all(['stock_movements','stock_balances','cashbook_cash_entries','customer_debt_receipts','supplier_debt_operations'].map(table=>sql`select to_jsonb(t) from ${sql.table(table)} t order by to_jsonb(t)::text`.execute(db).then(r=>r.rows)));
+ const books=await ledger();
+ const cancel={expectedVersion:draft.version,operationId:randomUUID(),reason:'Bỏ nháp cũ'};
+ const cancelled=await post('/stocktakes/'+draft.id+'/cancel',cancel);expect(cancelled.status).toBe('CANCELLED');
+ expect(await ledger()).toEqual(books);
+ expect(await post('/stocktakes/'+draft.id+'/cancel',cancel)).toEqual(cancelled);
+ expect(await ledger()).toEqual(books);
+});
+
+it('179.7 AC-SET-LOCK-08 mixed-period transfer void is atomic even when first reversal is open, duplicate request cannot write',async()=>{
+ await enabled(false);
+ const transfer=await post('/cashbook/transfers',{...writeBase(),fromAccountId:cash,toAccountId:bank,amountVnd:'101',note:'Chuyển mẫu'},201);
+ // API reverses credit first, then debit. A locked debit forces rollback of open credit reversal.
+ await oldDate('cashbook_cash_entries','posted_at',transfer.entries.find((entry:{amountVnd:string})=>BigInt(entry.amountVnd)<0n).id);
+ await enabled(true);
+ const before=await snapshot(),body={...writeBase(),reason:'Hủy hai vế'};
+ const operations=async()=>(await sql`select to_jsonb(t) from cashbook_operations t order by to_jsonb(t)::text`.execute(db)).rows;
+ const priorOperations=await operations();
+ await blocked('POST','/cashbook/transfers/'+transfer.id+'/void',body);
+ await blocked('POST','/cashbook/transfers/'+transfer.id+'/void',body);
+ expect(await snapshot()).toEqual(before);expect(await operations()).toEqual(priorOperations);
+});
+
+it('179.7 AC-SET-LOCK-04 locked posted receipt remains printable: actual PDF worker and authorized byte-for-byte read',async()=>{
+ await enabled(false);
+ let voucher:{id:string;code:string};
+ vi.setSystemTime(new Date(older));try{voucher=await post('/cashbook/vouchers',manual('123'),201);}finally{vi.useRealTimers();}
+ await enabled(true);
+ const [doc]=await get('/print-documents/source/CASH_RECEIPT/'+voucher.id);expect(doc.status).toBe('PENDING');
+ // Prior cases have pending PDF rows: choose this one by earliest due time, in disposable schema.
+ await sql`update print_documents set run_at='1999-01-01'::timestamptz where id=${doc.id}`.execute(db);
+ const files=new Map<string,Buffer>();
+ const put=vi.spyOn(storage,'putPdf').mockImplementation(async(key,bytes)=>{files.set(key,bytes);});
+ const read=vi.spyOn(storage,'getPdf').mockImplementation(async(key)=>({Body:Readable.from([files.get(key)!])}) as Awaited<ReturnType<Storage['getPdf']>>);
+ try{
+  const before=await snapshot(),log={error:vi.fn()};
+  expect(await processPrintJob(db,storage,log)).toBe(true);expect(log.error).not.toHaveBeenCalled();
+  const ready=await snapshot();expect(ready.slice(0,-1)).toEqual(before.slice(0,-1));
+  const path='/print-documents/'+doc.id+'/pdf';
+  const result=await call('GET',path);expect(result.statusCode,result.body.slice(0,100)).toBe(200);
+  expect(result.rawPayload.subarray(0,5).toString()).toBe('%PDF-');
+  expect((await call('GET',path)).rawPayload).toEqual(result.rawPayload);
+  expect((await call('GET',path,undefined,staff)).statusCode).toBe(403);
+  expect(await snapshot()).toEqual(ready);
+ }finally{put.mockRestore();read.mockRestore();}
+},60000);

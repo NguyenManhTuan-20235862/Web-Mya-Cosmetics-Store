@@ -64,3 +64,11 @@ Còn phải chốt:
 **DEC-175-003:** BR-RGOODS-010–012 và ADR 0010/0019: Giá trị kho tại thời điểm hết ngày/giờ đã chọn (nếu hôm nay thì không vượt thời điểm lập snapshot) lấy tồn và giá vốn sau biến động kho cuối cùng trước cutoff, theo version. Hàng ngừng kinh doanh và tồn âm vẫn tính; giá vốn chưa biết của tồn khác 0 làm giá trị N/A. Giá trị chính xác sáu chữ số, khớp tổng Dashboard (gồm hàng ngừng); không nhân hệ số đơn vị quy đổi. Xuất nhập tồn lấy dòng ledger: tồn đầu + tổng tăng − độ lớn tổng giảm = tồn cuối; chi tiết hiển thị chứng từ/loại, thứ tự ghi sổ và tồn trước/sau; không cộng lượng khác đơn vị, không suy diễn từ phiếu đặt/nháp/thu chi. Không sửa/mở dữ liệu lịch sử.
 
 Các quyết định này chỉ mở phạm vi báo cáo đọc đã chốt, không thay đổi công thức ghi tiền/kho/nợ hoặc quyền. Không tự nghiệm thu; dùng dữ liệu mẫu, không deploy.
+
+## Bổ sung chặng 179 — 29/12/2026
+
+- **DEC-179-001:** Bộ kỳ chung báo cáo thêm Tuần này (thứ Hai đến Chủ nhật, giờ Việt Nam), giữ 7 ngày qua. AC-RBOOK-05, AC-RCUST-002, AC-RSUP-015. Không đổi công thức tiền, nợ, kho hay giá vốn của báo cáo đã nghiệm thu.
+- **DEC-179-002:** Hoãn gộp hàng cùng loại và gộp theo nhóm hàng ở báo cáo Đặt hàng, chờ khách góp ý. Phần tương ứng AC-RBOOK-02, 17, 20–23, 28; giữ phần tiêu chí còn lại cần kiểm chứng.
+- **DEC-179-004:** Hoãn ở báo cáo Đặt hàng, chờ khách góp ý: xem riêng phiếu hủy (AC-RBOOK-11) và mở một dòng để xem các phiếu bên trong (AC-RBOOK-30). Phiếu hủy vẫn không tính vào nhu cầu theo DEC-173-002.
+- **DEC-179-005:** Không áp dụng vì phần mềm không có tình huống này: tổng quy đổi giữa các đơn vị (AC-RBOOK-18, theo DEC-173-002), một hàng thuộc nhiều nhóm (một phần AC-RBOOK-14), nhà cung cấp ngừng hoạt động (AC-RSUP-010, một phần AC-RSUP-022).
+- **DEC-179-006:** Hoãn thử hủy ở hộp thoại in của máy (một phần AC/TC-REMP-24) tới khi có máy in thật. Phần chuẩn bị bản in rồi bỏ đã kiểm.

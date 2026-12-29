@@ -318,3 +318,25 @@ it('175.6: supplier goods expands receipt line snapshots without duplicating qua
   expect(await db.selectFrom('documents').select('snapshot').where('receipt_id','=',receipt.id).executeTakeFirstOrThrow()).toEqual({snapshot:damaged});
  }finally{await db.updateTable('documents').set({snapshot:JSON.stringify(snapshot)}).where('receipt_id','=',receipt.id).execute();}
 });
+
+it('179.2/3/4: Admin lookup metadata by stable ID, old report payload and Staff scope unchanged',async()=>{
+ const customer=await post('/customers',{requestId:randomUUID(),name:'Dang Mai 179',primaryPhone:'0901791234'},201);
+ const supplier=await post('/suppliers',{requestId:randomUUID(),name:'Dang Lan 179',phone:'0911791234'},201);
+ const p=await sku('179-OPTION','11000',chai,'1000');
+ await post('/pos/checkout',{requestId:randomUUID(),warehouseId:warehouse,customerId:customer.id,expectedTotalVnd:'11000',cashTenderVnd:'11000',bankVnd:'0',confirmed:true,lines:[line(p,chai,'11000')]});
+ for(const mode of ['BOOKING_GOODS','CUSTOMER_SALES','CUSTOMER_DEBT','CUSTOMER_PROFIT','CUSTOMER_GOODS']){
+  const opts=await get('/reports/filter-options?report='+mode);
+  const selected=opts.customers.find((x:{id:string})=>x.id===customer.id);
+  expect(selected.searchText).toContain('0901791234');expect(selected.searchText).toContain('Dang Mai 179');expect(selected.searchText).toContain(customer.code);
+  expect(opts.suppliers.every((x:object)=>!('searchText' in x))).toBe(true);
+ }
+ for(const mode of ['SUPPLIER_PURCHASES','SUPPLIER_DEBT','SUPPLIER_GOODS']){
+  const opts=await get('/reports/filter-options?report='+mode);
+  const selected=opts.suppliers.find((x:{id:string})=>x.id===supplier.id);
+  expect(selected.searchText).toContain('0911791234');expect(selected.searchText).toContain('Dang Lan 179');expect(selected.searchText).toContain(supplier.code);
+  expect(opts.customers.every((x:object)=>!('searchText' in x))).toBe(true);
+ }
+ const opts=await get('/reports/filter-options');
+ expect(opts.customers.find((x:{id:string})=>x.id===customer.id)).toEqual({id:customer.id,label:'Dang Mai 179'});
+ expect(opts).not.toHaveProperty('suppliers');
+});

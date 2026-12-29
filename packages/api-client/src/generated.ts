@@ -1331,6 +1331,8 @@ export interface paths {
                                 /** Format: uuid */
                                 id: string;
                                 label: string;
+                                /** @description Chỉ Admin ở báo cáo mới tương ứng; tìm mã, tên, điện thoại, không dùng làm nhãn xuất. */
+                                searchText?: string | null;
                             }[];
                             sellers: {
                                 /** Format: uuid */
@@ -1352,6 +1354,8 @@ export interface paths {
                                 /** Format: uuid */
                                 id: string;
                                 label: string;
+                                /** @description Chỉ Admin ở báo cáo mới tương ứng; tìm mã, tên, điện thoại, không dùng làm nhãn xuất. */
+                                searchText?: string | null;
                             }[];
                         };
                     };

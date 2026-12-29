@@ -17,7 +17,7 @@ export const reportSections: readonly { id: string; label: string; title: string
 ];
 
 export const reportPeriods = {
-  today: 'Hôm nay', yesterday: 'Hôm qua', week: '7 ngày qua', month: 'Tháng này', previous: 'Tháng trước', custom: 'Tùy chỉnh',
+  today: 'Hôm nay', yesterday: 'Hôm qua', thisWeek: 'Tuần này', week: '7 ngày qua', month: 'Tháng này', previous: 'Tháng trước', custom: 'Tùy chỉnh',
 } as const;
 export type ReportPeriod = keyof typeof reportPeriods;
 
@@ -31,6 +31,7 @@ export function periodRange(period: Exclude<ReportPeriod, 'custom'>, now = Date.
   switch (period) {
     case 'today': return { from: today, to: today };
     case 'yesterday': return { from: shift(today, -1), to: shift(today, -1) };
+    case 'thisWeek': { const weekday = new Date(today + 'T00:00:00Z').getUTCDay(); const from=shift(today,-((weekday+6)%7)); return {from,to:shift(from,6)}; }
     case 'week': return { from: shift(today, -6), to: today };
     case 'month': return { from: first, to: today };
     case 'previous': { const to = shift(first, -1); return { from: to.slice(0, 8) + '01', to }; }

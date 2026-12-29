@@ -37,7 +37,11 @@ export async function mergeBookings(db:Kysely<Schema>,actor:string,input:z.infer
   if(deposits.some(r=>BigInt(r.availableVnd)<0n)||new Set(deposits.filter(r=>BigInt(r.availableVnd)>0n).map(r=>r.accountId)).size>1)throw new Problem(409,'BOOKING_DEPOSIT_ACCOUNT','Các phiếu còn cọc phải cùng quỹ, không chuyển tiền giữa quỹ.');
   const {rows:lines}=await sql<(BookingSourceLine&{bookingId:string;sku:string;name:string;unitId:string;unitName:string;factor:number;note:string|null;position:number})>`select id as "bookingLineId",booking_id as "bookingId",product_id as "productId",quantity,unit_price_vnd::text as "unitPriceVnd",net_vnd::text as "netVnd",sku_snapshot sku,name_snapshot name,unit_id as "unitId",unit_snapshot as "unitName",unit_factor factor,line_note note,position from booking_lines where booking_id=any(${sources.map(s=>s.id)}::uuid[]) order by booking_id,position for share`.execute(trx);
   if(!lines.length||lines.length>100)throw new Problem(422,'BOOKING_MERGE_LIMIT','Phiếu gộp tối đa 100 dòng.');
-  const mapped=lines.map(source=>({source,lineId:randomUUID(),quantity:source.quantity,pricing:headers.find(h=>h.id===source.bookingId)!.pricing_snapshot}));
+  // Preserve the lock/idempotency ordering above; only the persisted presentation order changes.
+  // Primary first, then the order staff sees in the booking list: booked date, then code.
+  const others=headers.filter(h=>h.id!==primary.id).sort((a,b)=>a.booked_at.getTime()-b.booked_at.getTime()||a.code.localeCompare(b.code,'en',{numeric:true}));
+  const orderedLines=[primary,...others].flatMap(h=>lines.filter(l=>l.bookingId===h.id));
+  const mapped=orderedLines.map(source=>({source,lineId:randomUUID(),quantity:source.quantity,pricing:headers.find(h=>h.id===source.bookingId)!.pricing_snapshot}));
   const pricing=captureBookingPricing(mapped),oldTotal=lines.reduce((n,l)=>n+BigInt(l.netVnd??String(BigInt(l.quantity)*BigInt(l.unitPriceVnd))),0n);
   if(BigInt(pricing.payableVnd)!==oldTotal||availableDepositAmount(deposits)>oldTotal)throw conflict();
   const id=randomUUID(),code=await nextDocumentCode(trx,'DH'),at=new Date(),sameList=headers.every(h=>h.price_list_id===primary.price_list_id&&h.price_list_name===primary.price_list_name);
