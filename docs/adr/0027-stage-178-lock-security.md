@@ -12,3 +12,7 @@
 - **DEC-178-008:** Mọi thay đổi chính sách xác thực khi xuất file, kể cả bật, cần xác thực lại.
 
 Migrations 134–137, test API/PG, UI, Keycloak riêng; không thay dữ liệu thật hoặc bật production.
+
+## Bổ sung chặng 179 — 29/12/2026
+
+- **DEC-179-003:** Hoãn hai giới hạn AC-SET-SEC-06 đã nêu trong DEC-178-007: tự đổi mật khẩu tại Keycloak chưa thu hồi hết phiên Store cũ; ghi nhớ SSO không còn hiệu lực sau logout. Xem lại trước khi dùng thật. Không mở cơ chế đăng nhập riêng. Không hoãn các phần native OTP, mã khôi phục, xác thực xuất, thu hồi phiên do Admin quản lý.

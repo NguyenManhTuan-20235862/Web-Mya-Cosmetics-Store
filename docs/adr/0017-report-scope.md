@@ -64,3 +64,8 @@ Còn phải chốt:
 **DEC-175-003:** BR-RGOODS-010–012 và ADR 0010/0019: Giá trị kho tại thời điểm hết ngày/giờ đã chọn (nếu hôm nay thì không vượt thời điểm lập snapshot) lấy tồn và giá vốn sau biến động kho cuối cùng trước cutoff, theo version. Hàng ngừng kinh doanh và tồn âm vẫn tính; giá vốn chưa biết của tồn khác 0 làm giá trị N/A. Giá trị chính xác sáu chữ số, khớp tổng Dashboard (gồm hàng ngừng); không nhân hệ số đơn vị quy đổi. Xuất nhập tồn lấy dòng ledger: tồn đầu + tổng tăng − độ lớn tổng giảm = tồn cuối; chi tiết hiển thị chứng từ/loại, thứ tự ghi sổ và tồn trước/sau; không cộng lượng khác đơn vị, không suy diễn từ phiếu đặt/nháp/thu chi. Không sửa/mở dữ liệu lịch sử.
 
 Các quyết định này chỉ mở phạm vi báo cáo đọc đã chốt, không thay đổi công thức ghi tiền/kho/nợ hoặc quyền. Không tự nghiệm thu; dùng dữ liệu mẫu, không deploy.
+
+## Bổ sung chặng 179 — 29/12/2026
+
+- **DEC-179-001:** Bộ kỳ chung báo cáo thêm Tuần này (thứ Hai đến Chủ nhật, giờ Việt Nam), giữ 7 ngày qua. AC-RBOOK-05, AC-RCUST-002, AC-RSUP-015. Không đổi công thức tiền, nợ, kho hay giá vốn của báo cáo đã nghiệm thu.
+- **DEC-179-002:** Hoãn gộp hàng cùng loại và gộp theo nhóm hàng ở báo cáo Đặt hàng, chờ khách góp ý. Phần tương ứng AC-RBOOK-02, 17, 20–23, 28; giữ phần tiêu chí còn lại cần kiểm chứng.

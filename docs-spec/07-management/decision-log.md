@@ -840,3 +840,6 @@ DEC-177-001–005: nhập Excel nguyên tử, ảnh/doanh số khách, danh bạ
 ## Chặng 178 — 29/12/2026
 
 DEC-178-001–005: xác thực lại một lần qua Keycloak, khóa sổ theo ngày Việt Nam, xác thực xuất, OTP/recovery và phiên native. Mặc định tắt; giới hạn Remember Me và phạm vi nghiệm thu xem [ADR 0027](../../docs/adr/0027-stage-178-lock-security.md).
+## Chặng 179 — 29/12/2026
+
+DEC-179-001/002: Tuần này theo giờ Việt Nam, giữ 7 ngày qua; hoãn hai chế độ gộp ở Đặt hàng ([ADR 0017](../../docs/adr/0017-report-scope.md)). DEC-179-003: hoãn đúng hai giới hạn native AC-SET-SEC-06, xem lại trước dùng thật ([ADR 0027](../../docs/adr/0027-stage-178-lock-security.md)). Không tự nghiệm thu.
