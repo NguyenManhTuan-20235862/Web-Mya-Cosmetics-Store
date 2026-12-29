@@ -51,3 +51,22 @@ it('verified grant cannot cross session, purpose, expiry, or be reused; exact au
  expect(audit).toHaveLength(2);
  expect(audit.map(r=>r.details)).toContainEqual({before:{enabled:true,lockDate:'2026-12-01',version:2},after:{enabled:true,lockDate:'2026-11-30',version:3},reason:'Mẫu kiểm chứng'});
 });
+
+it('179.7 AC-SET-LOCK-07 missing reason and invalid reauth cannot alter configuration; valid disable audited, no permission change',async()=>{
+ const before=(await lock(admin,'GET')).json(),permissions=await db.selectFrom('users').selectAll().orderBy('id').execute();
+ const auditBefore=await db.selectFrom('audit_logs').select('id').where('action','=','security.period_lock_changed').execute();
+ const patch={enabled:false,lockDate:before.lockDate,expectedVersion:before.version};
+ const backdate={enabled:true,lockDate:'2026-11-29',expectedVersion:before.version};
+ const missingBackdateReason=await lock(admin,'PATCH',backdate,await verified());expect(missingBackdateReason.statusCode).toBe(422);expect(missingBackdateReason.json().code).toBe('LOCK_REASON_REQUIRED');
+ expect((await lock(admin,'PATCH',{...backdate,reason:'Mẫu'},randomUUID())).statusCode).toBe(428);
+ const absent=await lock(admin,'PATCH',patch,await verified());expect(absent.statusCode).toBe(422);expect(absent.json().code).toBe('LOCK_REASON_REQUIRED');
+ expect((await lock(admin,'PATCH',{...patch,reason:'Mẫu'},randomUUID())).statusCode).toBe(428);
+ expect((await lock(admin,'GET')).json()).toEqual(before);
+ expect(await db.selectFrom('audit_logs').select('id').where('action','=','security.period_lock_changed').execute()).toEqual(auditBefore);
+ const good=await lock(admin,'PATCH',{...patch,reason:'Mẫu tắt khóa'},await verified());expect(good.statusCode).toBe(200);
+ expect(good.json()).toEqual({...before,enabled:false,version:before.version+1});
+ const audit=await db.selectFrom('audit_logs').select('details').where('action','=','security.period_lock_changed').execute();
+ expect(audit.map(row=>row.details)).toContainEqual({before,after:good.json(),reason:'Mẫu tắt khóa'});
+ expect(await db.selectFrom('users').selectAll().orderBy('id').execute()).toEqual(permissions);
+ expect((await lock(staff,'GET')).statusCode).toBe(403);
+});
