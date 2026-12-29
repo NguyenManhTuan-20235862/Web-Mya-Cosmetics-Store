@@ -61,9 +61,17 @@ PostgreSQL test cô lập, Fastify API thật: lần đầu đạt 6/6 (exit 0, 
 | T179 | `tests/unit/report-periods.test.ts` · 179.1 Tuần này luôn từ thứ Hai đến Chủ nhật theo VN, giữ 7 ngày qua; `tests/ui/stage-179-report-filters.spec.ts` · 179.1/2/3/4: week boundaries and accent-free customer/supplier search keep distinct stable IDs |
 | F179 | `tests/integration/stage-173-reports.test.ts` · 179.2/3/4: Admin lookup metadata by stable ID, old report payload and Staff scope unchanged; cùng file 173.1: Staff with daily report viewing cannot query, export or enumerate any of eleven Admin modes |
 
+Bổ sung sau review 29/12/2026:
+
+| Mã | File · tên test |
+|---|---|
+| R179A | `tests/ui/stage-179-report-states.spec.ts` · các test AC-RCUST-001, AC-RCUST-024, AC-RCUST-029 (API giả lập) |
+| R179D | `tests/integration/stage-179-party-reports.test.ts` · 179.3 AC-RCUST-011: four customers total 13189300 minus 2235000 equals 10954300 |
+| R179E | Cùng file · 179.3 AC-RCUST-014: sale stays on day A when paid on day B; booking, canceled booking and canceled delivery never count |
+
 | Mã | Kết quả | Test/quyết định | Bằng chứng hoặc khoảng thiếu |
 |---|---|---|---|
-| AC-RCUST-001 | Chưa đạt | U1,C19 | Mặc định Bảng và Bán hàng theo DEC-173-001, bốn mode được lập; các gate ngoài scope có kiểm, chưa đủ từng gate legacy. |
+| AC-RCUST-001 | Đạt | R179A; DEC-173-001 | Mặc định Bảng, Hôm nay, Bán hàng; đúng bốn nội dung. Cả bốn đều không có kênh bán, chi nhánh, đối tác, nhóm khách. |
 | AC-RCUST-002 | Đạt | T179,C17,V5; DEC-179-001 | Tuần VN thứ Hai–CN 30/11–06/12, giữ kỳ 7 ngày qua; API cả 4 mode từ chối ngày đảo 422. |
 | AC-RCUST-003 | Đạt | F179,T179,C179B | UI tìm mã, tên có/không dấu, SĐT, để trống và Khách lẻ; gửi đúng ID, API giới hạn Admin, bucket khách lẻ riêng. |
 | AC-RCUST-004 | Đạt | C19 | Giữ ID khách khi thu gọn/mở sidebar và đổi CUSTOMER_SALES/GOODS/PROFIT; SKU chỉ gửi ở goods. |
@@ -73,10 +81,10 @@ PostgreSQL test cô lập, Fastify API thật: lần đầu đạt 6/6 (exit 0, 
 | AC-RCUST-008 | Đạt | C18 | 21 khách thực, Top10 theo doanh thu và tie mã; thứ hạng đúng trên toàn tập. |
 | AC-RCUST-009 | Đạt | C179B | Top lợi nhuận trên đúng bốn đối tượng, không thêm dòng giả. |
 | AC-RCUST-010 | Đạt | C179B,U179P | UI hover khách 0 và -200.000, lọc đúng khách âm, không export riêng chart. |
-| AC-RCUST-011 | Chưa đạt | U179P,M1 | UI projection hiện có 6 cột gồm ngày gần nhất; tên cửa hàng/kỳ đúng, chưa đủ fixture legacy 5 cột và tổng bốn đối tượng. Không đổi renderer đã nghiệm thu. |
+| AC-RCUST-011 | Đạt | R179D,U179P | Bốn khách: 13.189.300 − 2.235.000 = 10.954.300; có tên cửa hàng, kỳ, giờ lập. Bảng đủ năm cột của đặc tả, thêm cột Gần nhất của khung xem chung. |
 | AC-RCUST-012 | Đạt | C18,C179B | 21 dòng qua hai trang, tổng đầy đủ; thứ tự có giá trị 500k, 300k, 100k, −200k giảm dần. |
 | AC-RCUST-013 | Đạt | C179D,U1,M1 | Giá trị trả 759.000 hiển thị dương trong CUSTOMER_SALES, nguồn khách link đúng ID; khách lẻ một bucket và không tạo hồ sơ giả. |
-| AC-RCUST-014 | Chưa đạt | — | Chưa test riêng ngày A/B với phiếu đặt/hủy trong báo cáo Khách. |
+| AC-RCUST-014 | Đạt | R179E | Bán ngày A 300.000, thu tiền ngày B: doanh thu chỉ ở ngày A trong ba nội dung. Phiếu đặt, phiếu đặt hủy và đơn giao hủy không tính. Dashboard có test riêng ở `stage170-dashboard.test.ts`. |
 | AC-RCUST-015 | Đạt | C179A,C179D | Giá hiện tại đổi sau bán; giảm toàn phiếu 1 phân bổ 100.000/99.999, tổng 199.999 vẫn đúng trên hàng theo khách và bán hàng. |
 | AC-RCUST-016 | Đạt | C179D,H2 | Đổi 759.000 lấy 39.000, hoàn 720.000; hai sự kiện 39.000 và 759.000, kỳ này thuần −720.000, không coi tiền hoàn là giá trị trả; nghiệp vụ theo DEC-175-001/002 và ADR 0024. |
 | AC-RCUST-017 | Đạt | C179D,H1 | Cùng tập khách gồm đổi hàng và giao hàng 100k+30k phí: CUSTOMER_SALES/PROFIT/GOODS/SALES_TIME cùng −620.000, loại toàn bộ phí; H1 đối chiếu các view đã chốt. |
@@ -86,12 +94,12 @@ PostgreSQL test cô lập, Fastify API thật: lần đầu đạt 6/6 (exit 0, 
 | AC-RCUST-021 | Đạt | C179C,D1,D2 | Nợ đầu 300k + tăng 500k − giảm 200k = 600k, đối chiếu ledger. |
 | AC-RCUST-022 | Đạt | C179C | Một receipt 200k phân bổ hai hóa đơn 150k và chưa phân bổ 50k; chỉ giảm ledger 200k, không tính thêm phiếu thu. |
 | AC-RCUST-023 | Đạt | C179C | Cọc 10k không tăng doanh thu; nợ theo ledger; phần chưa phân bổ 50k, hủy phiếu thu phục hồi 200k, không ghi đè. |
-| AC-RCUST-024 | Chưa đạt | C179C,D1,D2 | Đã kiểm dư đầu âm −200.000 không phát sinh vẫn có dòng; nợ 0 hợp lệ, chưa kiểm trực tiếp ba nút ngoài scope. |
+| AC-RCUST-024 | Đạt | C179C,R179A | Dư đầu −200.000 không phát sinh vẫn có dòng, giữ dấu; khách nợ 0 vẫn hiện. Không có nút thu nợ, QR, chiết khấu. |
 | AC-RCUST-025 | Đạt | C179B | SKU Chai bán 4 trả 1, còn 3; khách, SKU, ĐVT, giá trị bán 400k trả 100k xuất đúng. |
 | AC-RCUST-026 | Đạt | C179B | Cùng SKU Chai và Hộp factor 2, hai dòng riêng, không cộng lượng khác ĐVT, hàng inactive vẫn đúng tổng 500k. |
 | AC-RCUST-027 | Đạt | C18,U1,C19,V6 | 21 khách CSV/XLSX đủ mã và numeric, PDF/in landscape từ snapshot cũ; bốn mode có test tổng xuất numeric, viewer dùng chung kiểm zoom/orientation và Top10 ẩn nút export (Booking) qua cùng renderer. |
 | AC-RCUST-028 | Đạt | P1,U2 | Staff bị 403 tất cả 4 mode/(options), UI không vào khách; quyền Admin-only phủ dữ liệu nhạy cảm. |
-| AC-RCUST-029 | Chưa đạt | D2,V3,V6 | Phân biệt nguồn thiếu và zero, viewer có Error; chưa audit riêng file khách và mọi trạng thái UI. |
+| AC-RCUST-029 | Đạt | C18,R179A | Xuất báo cáo Khách ghi nhật ký đúng người, đúng bản; giao diện phân biệt rỗng, 0, N/A, lỗi 500 và 403. |
 | AC-RCUST-030 | Đạt | C18 | Nguồn kho/hóa đơn/nợ/quỹ/hồ sơ không đổi khi lập và xuất CUSTOMER_SALES, trước/sau cả khi nguồn đã thay đổi. |
 
-Tổng: 25 Đạt / 5 Chưa đạt / 0 Hoãn. PG 7/7 (17,45 giây), UI chung 5/5 (12,9 giây); không đề nghị nghiệm thu khi còn mục Chưa đạt.
+Tổng: 30 Đạt / 0 Hoãn / 0 Chưa đạt.

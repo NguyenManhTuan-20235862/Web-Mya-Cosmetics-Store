@@ -51,8 +51,8 @@ Các tiêu chí đã Đạt ở chặng 177.7 giữ bằng chứng kỹ thuật 
 | AC/TC-REMP-21 | Đạt | P1, U2: Staff bị từ chối mọi mode Nhân viên. |
 | AC/TC-REMP-22 | Đạt | P1, U2: Admin-only, không truy vấn/enum/đọc file hoặc mở UI Nhân viên cho Staff. |
 | AC/TC-REMP-23 | Đạt | C18, X1: đủ 21 dòng, file numeric cùng snapshot, ghi thêm giao dịch không đổi xuất cũ. |
-| AC/TC-REMP-24 | Chưa đạt | E179-5 tạo PDF thật và fingerprint bất biến; U179-3 đóng phần chuẩn bị in, chỉ POST export, không sửa giao dịch. Chưa xác minh hộp thoại in native OS. |
+| AC/TC-REMP-24 | Hoãn một phần (DEC-179-006) | E179-5 tạo PDF thật và fingerprint bất biến; U179-3 đóng phần chuẩn bị in, chỉ POST export, không sửa giao dịch. Hủy ở hộp thoại in của máy: hoãn tới khi thử máy in thật. |
 | AC/TC-REMP-25 | Đạt | C18 và E179-5: fingerprint nguồn tài chính, kho và chứng từ khi xem/lọc/xuất không đổi. |
 | AC/TC-REMP-26 | Đạt | U179-2: 0 hợp lệ hiển thị 0, API500 và 403 có thông báo riêng, không còn dòng cũ. |
 
-Tổng: 25 Đạt / 1 Chưa đạt / 0 Hoãn. PostgreSQL/API E179-1–5: 5/5, 9,43 giây exit 0; Chromium U179-1–3 đều đạt (tổng 5/5 UI 12,9 giây). Chưa đề nghị nghiệm thu BE-29/FE-26 vì hộp thoại in native chưa được kiểm.
+Tổng: 25 Đạt / 1 Hoãn một phần / 0 Chưa đạt. PostgreSQL 5/5, Chromium 3/3.
