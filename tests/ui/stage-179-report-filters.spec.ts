@@ -37,6 +37,8 @@ test('179.1/2/3/4: week boundaries and accent-free customer/supplier search keep
  await search.fill('KH17902');await expect(customer.locator('option[value="'+c1+'"]')).toHaveCount(0);
  await customer.selectOption(c2);expect(await send(refresh)).toMatchObject({report:'BOOKING_GOODS',customerId:c2});
  await send(()=>group('Khách hàng'));await expect(search).toHaveValue('');
+ await search.fill('Đặng Mai');await expect(customer.locator('option[value="'+c1+'"]')).toHaveCount(1);await expect(customer.locator('option[value="'+c2+'"]')).toHaveCount(1);
+ await search.fill('');await customer.selectOption('walk-in');expect(await send(refresh)).toMatchObject({report:'CUSTOMER_SALES',customerWalkIn:true});
  await search.fill('0901790001');await customer.selectOption(c1);
  expect(await send(refresh)).toMatchObject({report:'CUSTOMER_SALES',customerId:c1});
  expect(await send(()=>period.selectOption('thisWeek'))).toMatchObject({from:'2026-11-30',to:'2026-12-06',customerId:c1});
@@ -45,6 +47,7 @@ test('179.1/2/3/4: week boundaries and accent-free customer/supplier search keep
  await panel.getByText('Nhà cung cấp',{exact:true}).click();
  const supplierSearch=panel.getByRole('searchbox',{name:'Tìm trong Nhà cung cấp'});
  await supplierSearch.fill('dang lan');await expect(panel.getByRole('checkbox',{name:/NCC179001/})).toBeVisible();await expect(panel.getByRole('checkbox',{name:/NCC179002/})).toHaveCount(0);
+ await supplierSearch.fill('Đặng Lan');await expect(panel.getByRole('checkbox',{name:/NCC179001/})).toBeVisible();await supplierSearch.fill('');await expect(panel.getByRole('checkbox',{name:/NCC179002/})).toBeVisible();
  await supplierSearch.fill('NCC179002');await expect(panel.getByRole('checkbox',{name:/NCC179002/})).toBeVisible();
  await supplierSearch.fill('0911790001');await panel.getByRole('checkbox',{name:/NCC179001/}).check();
  expect(await send(refresh)).toMatchObject({report:'SUPPLIER_PURCHASES',supplierIds:[s1]});
