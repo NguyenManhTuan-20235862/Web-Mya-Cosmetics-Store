@@ -170,23 +170,23 @@
 
 ## 25. Nhập lại mật khẩu khi xuất file (Admin)
 
-1. Cùng màn đó, bật **Yêu cầu nhập lại mật khẩu khi xuất file**. Trang đăng nhập hiện ra để nhập lại mật khẩu.
+1. Cùng màn đó, bấm **Bật nhập lại mật khẩu**, chọn **Bật** ở hộp hỏi lại. Trang đăng nhập hiện ra để nhập lại mật khẩu.
 2. Vào Hàng hóa, xuất một tệp: phải nhập lại mật khẩu mới tải được. In thì không hỏi.
-3. Tắt lại. Không cần thử nhập sai 5 lần, vì sẽ bị khóa xuất file 15 phút.
+3. Bấm **Tắt nhập lại mật khẩu** để tắt lại. Không cần thử nhập sai 5 lần, vì sẽ bị khóa xuất file 15 phút.
 
 ## 26. Đăng nhập hai lớp (Admin và Staff, cần điện thoại)
 
 **Tùy chọn.** Cần một ứng dụng tạo mã, ví dụ Google Authenticator hoặc Microsoft Authenticator.
 
 1. Admin mở **Đăng ký mã trên điện thoại và mã khôi phục**, quét mã QR và lưu mã khôi phục **trước**. Chưa đăng ký mà bật thì hệ thống từ chối.
-2. Bấm **Bật bắt buộc hai lớp**, nhập lại mật khẩu. Mọi nhân viên bị đăng xuất.
+2. Bấm **Bật bắt buộc hai lớp**, chọn **Bật** ở hộp hỏi lại rồi nhập lại mật khẩu. Mọi nhân viên bị đăng xuất.
 3. Đăng nhập `trial-staff`: phải đăng ký mã rồi mới vào được. Đăng xuất, đăng nhập lại: hỏi mật khẩu và mã 6 số.
 4. Thử xong, Admin bấm **Tắt bắt buộc hai lớp** và **Đặt lại hai lớp** cho nhân viên đó để người thử sau không vướng.
 
 ## 27. Đăng xuất nhân viên từ xa (Admin)
 
 1. Để `trial-staff` đang đăng nhập ở trình duyệt khác.
-2. Admin vào **Quản lý người dùng**, mở nhân viên đó, **Hai lớp và đăng xuất từ xa → Đăng xuất mọi nơi**.
+2. Admin vào **Quản lý người dùng**, mở nhân viên đó, mục **Bảo mật**, bấm **Hai lớp và đăng xuất từ xa → Đăng xuất mọi nơi**.
 3. Ở trình duyệt kia, tải lại trang: phải đăng nhập lại.
 
 ## Đối chiếu cuối lượt

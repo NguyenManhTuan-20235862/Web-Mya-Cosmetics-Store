@@ -2,7 +2,7 @@
 
 Dùng đúng tài khoản được cấp. Các ảnh minh họa màn thật của bản thử HTTPS với dữ liệu tổng hợp; không chứa dữ liệu khách thật. Tên menu có thể khác nếu shop chưa bật module/chưa cấp quyền.
 
-Mốc ảnh: UI từ main c2182db (29/12/2026), Chromium 1440×900 trên bản thử Docker HTTPS thật với ba tài khoản mẫu. Đủ 19 ảnh, chụp lại toàn bộ; không ghi chứng từ trong lúc chụp.
+Mốc ảnh: UI từ main c2182db (29/12/2026), Chromium 1440×900 trên bản thử Docker HTTPS thật với ba tài khoản mẫu. Đủ 19 ảnh; ảnh 13, 22, 23 chụp lại từ main b8e2a80; không ghi chứng từ trong lúc chụp.
 
 ## Staff
 
