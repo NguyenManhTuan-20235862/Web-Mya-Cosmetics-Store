@@ -1,6 +1,7 @@
 import {up as periodLock,down as rollbackPeriodLock} from '../../migrations/135-period-lock.js';
 import {up as exportSecurity,down as rollbackExportSecurity} from '../../migrations/136-export-security.js';
 import {up as reauth,down as rollbackReauth} from '../../migrations/134-reauth.js';
+import {up as bookingMergePrintOrder,down as rollbackBookingMergePrintOrder} from '../../migrations/138-booking-merge-print-order.js';
 import {up as staffMfa,down as rollbackStaffMfa} from '../../migrations/137-staff-mfa-policy.js';
 import {up as cashOtherParties,down as rollbackCashOtherParties} from '../../migrations/132-cashbook-other-parties.js';
 import {up as cashAccounting,down as rollbackCashAccounting} from '../../migrations/133-cashbook-accounting.js';
@@ -256,6 +257,7 @@ export const migrations = {
   '135_period_lock':{up:periodLock,down:rollbackPeriodLock},
   '136_export_security':{up:exportSecurity,down:rollbackExportSecurity},
   '137_staff_mfa_policy':{up:staffMfa,down:rollbackStaffMfa},
+  '138_booking_merge_print_order':{up:bookingMergePrintOrder,down:rollbackBookingMergePrintOrder},
 };
 
 export async function migrate(db: Kysely<Schema>, migrationTableSchema?: string, target?: keyof typeof migrations) {

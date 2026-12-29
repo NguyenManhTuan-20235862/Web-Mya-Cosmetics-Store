@@ -335,7 +335,7 @@ export function readInvoice(db:Kysely<Schema>,id:string,access:InvoiceDirectoryA
       const {rows:lines}=await sql<Line>`select l.id,l.product_id as "productId",case when p.active or ${access.allowInactiveProducts===true} then p.sku end as "currentSku",l.sku,l.name,l.unit_name as "unitName",l.unit_factor as factor,
         quantity,quantity_base as "quantityBase",unit_price_vnd::text as "unitPriceVnd",l.original_unit_price_vnd::text as "originalUnitPriceVnd",coalesce(net_vnd,quantity::numeric*unit_price_vnd)::text as "netVnd",
         case when ${access.allowNote} then line_note end note
-        from sales_pos_invoice_lines l left join products p on p.id=l.product_id where l.invoice_id=${id} order by l.sku,l.unit_name,l.id`.execute(trx);
+        from sales_pos_invoice_lines l left join products p on p.id=l.product_id where l.invoice_id=${id} order by (select b.position from booking_merge_line_sources m join booking_lines b on b.id=m.new_line_id where m.new_line_id=l.booking_line_id) nulls last,l.sku,l.unit_name,l.id`.execute(trx);
       const {rows:[extra]}=await sql<{receivableVnd:string|null;store:Store|null}>`
         select ${posReceivable} as "receivableVnd",
           case when p.invoice_id is not null then jsonb_build_object('name',p.name,'address',p.address,'phone',p.phone) end as store
@@ -344,7 +344,7 @@ export function readInvoice(db:Kysely<Schema>,id:string,access:InvoiceDirectoryA
     }
     const {rows:lines}=await sql<Line>`select l.id,l.product_id as "productId",case when p.active or ${access.allowInactiveProducts===true} then p.sku end as "currentSku",l.sku,l.name,l.unit_name as "unitName",l.factor,
       quantity,quantity_base as "quantityBase",unit_price_vnd::text as "unitPriceVnd",l.original_unit_price_vnd::text as "originalUnitPriceVnd",coalesce(net_vnd,quantity::numeric*unit_price_vnd)::text as "netVnd",line_note note
-      from delivery_invoice_lines l left join products p on p.id=l.product_id where l.invoice_id=${id} order by l.sku,l.unit_name,l.id`.execute(trx);
+      from delivery_invoice_lines l left join products p on p.id=l.product_id where l.invoice_id=${id} order by (select b.position from booking_merge_line_sources m join booking_lines b on b.id=m.new_line_id where m.new_line_id=l.booking_line_id) nulls last,l.sku,l.unit_name,l.id`.execute(trx);
     const {rows:[profile]}=await sql<{store:Store|null}>`select case when jsonb_typeof(snapshot->'brand')='object' then
       jsonb_build_object('name',snapshot#>>'{brand,name}','address',snapshot#>>'{brand,addressLine}','phone',snapshot#>>'{brand,phone}') end store
       from print_documents where kind='DELIVERY_INVOICE' and source_id=${id} order by source_version,format limit 1`.execute(trx);

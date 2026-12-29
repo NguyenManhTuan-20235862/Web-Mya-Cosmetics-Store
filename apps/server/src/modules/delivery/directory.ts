@@ -130,7 +130,7 @@ export async function readShipment(db:Kysely<Schema>,id:string,owner?:string,adm
       ${joins} left join lateral(select sum(gross_vnd) amount from delivery_cod_allocations where shipment_id=s.id) c on true where s.id=${id} and ${shipmentScope(owner)}`.execute(trx);
     if(!r) throw new Problem(404,'SHIPMENT_NOT_FOUND','Không tìm thấy vận đơn.');
     const lines=await sql<Line>`select l.id,case when ${links.product} and (p.active or ${links.inactive}) then l.product_id end as "productId",case when ${links.product} and (p.active or ${links.inactive}) then p.sku end as "currentSku",l.sku,l.name,l.unit_name as "unitName",l.quantity,l.factor,l.unit_price_vnd::text as "unitPriceVnd",coalesce(l.net_vnd,l.quantity::numeric*l.unit_price_vnd)::text as "netVnd",l.line_note as note
-      from delivery_invoice_lines l left join products p on p.id=l.product_id where l.invoice_id=${r.invoiceId} order by l.sku,l.unit_name,l.id`.execute(trx);
+      from delivery_invoice_lines l left join products p on p.id=l.product_id where l.invoice_id=${r.invoiceId} order by (select b.position from booking_merge_line_sources m join booking_lines b on b.id=m.new_line_id where m.new_line_id=l.booking_line_id) nulls last,l.sku,l.unit_name,l.id`.execute(trx);
     const events=await sql<Event>`select e.from_state as "fromState",e.to_state as "toState",e.reason,e.actor_id as "actorId",u.display_name as "actorName",e.at
       from shipment_events e join users u on u.id=e.actor_id where e.shipment_id=${id} order by e.version`.execute(trx);
     const result=await sql<{lineId:string;good:number;gap:number;reason:string|null}>`select invoice_line_id as "lineId",
