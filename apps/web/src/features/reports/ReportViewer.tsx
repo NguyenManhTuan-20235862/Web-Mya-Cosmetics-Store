@@ -161,6 +161,9 @@ export function ReportViewer({accountId,daily=false,canExport=true,canPrint=true
   const allCustomers=options.data?.customers??[];
   const customerById=new Map(allCustomers.map(o=>[o.id,o]));
   const customerChoices=distinctLabels(allCustomers).filter(o=>!searchCustomers||o.id===customerId||matchesReportOption(customerById.get(o.id)??o,customerQuery));
+  // Chữ gõ ở ô tìm chỉ thu hẹp danh sách; báo cáo vẫn tính tất cả khách cho tới khi chọn một người.
+  const customerHint=searchCustomers&&customerQuery.trim()&&!customerId&&options.data?
+    customerChoices.length?customerChoices.length+' khách khớp. Chọn khách ở ô dưới, chưa chọn thì báo cáo tính tất cả khách.':'Không có khách khớp. Báo cáo đang tính tất cả khách.':'';
   const sourceLink=(row:Page['rows'][number])=>{
     if(!row.source)return undefined;
     const id=encodeURIComponent(row.source.id),code=encodeURIComponent(row.code);
@@ -318,6 +321,7 @@ export function ReportViewer({accountId,daily=false,canExport=true,canPrint=true
           {daily&&options.isError&&<p role="alert">{options.error.message}</p>}
           {options.data?.truncated&&<p role="status">Danh mục lọc vượt giới hạn; một số lựa chọn không hiển thị.</p>}
           {customer&&canCustomers&&searchCustomers&&<label className="field">Tìm khách hàng<input type="search" placeholder="Mã, tên, điện thoại" value={customerQuery} maxLength={100} onChange={e=>setCustomerQuery(e.target.value)} onKeyDown={e=>{if(e.key==='Enter')e.preventDefault();}}/></label>}
+          {customer&&canCustomers&&customerHint&&<p className="work-hint" role="status">{customerHint}</p>}
           {customer&&canCustomers&&<label className="field">Khách hàng<select value={!walkIn&&customerId==='walk-in'?'':customerId} onChange={e=>setCustomerId(e.target.value)}><option value="">Tất cả</option>{walkIn&&<option value="walk-in">Khách lẻ</option>}{customerChoices.map(o=><option key={o.id} value={o.id}>{o.label}</option>)}</select></label>}
           {seller&&<CheckList label="Người bán" options={distinctLabels(options.data?.sellers??[])} value={sellerIds} onChange={setSellerIds} max={50}/>}
           {people&&<CheckList label="Người lập" options={distinctLabels(options.data?.creators??[])} value={creatorIds} onChange={setCreatorIds}/>}
