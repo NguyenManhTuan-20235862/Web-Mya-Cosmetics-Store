@@ -4,10 +4,10 @@
 
 ## Bằng chứng
 
-- B179: `tests/integration/stage-179-booking-report.test.ts` · **179.2 AC-RBOOK-07/08/09/10/13/15/35/36: stored X 200000 Y 300000, 100000 real deposit, future expected date, canceled and inactive historical seller**. Chạy real Fastify/PostgreSQL loopback *_test, 1/1 đạt, exit 0 (15,58 giây).
-- B179D: cùng file · **179.2 AC-RBOOK-32/36: allocating the same actual deposit to delivery keeps booking amount and quantity; report does not create money**. Chưa chạy.
+- B179: `tests/integration/stage-179-booking-report.test.ts` · **179.2 AC-RBOOK-07/08/09/10/13/15/35/36: stored X 200000 Y 300000, 100000 real deposit, future expected date, canceled and inactive historical seller**. Chạy real Fastify/PostgreSQL loopback *_test, 2/2 đạt trong tổng 15/15 ca tích hợp 173+179 (34,86 giây, exit 0).
+- B179D: cùng file · **179.2 AC-RBOOK-32/36: allocating the same actual deposit to delivery keeps booking amount and quantity; report does not create money**. Đạt trong 15/15 ca tích hợp (34,86 giây, exit 0).
 - U179: `tests/e2e/stage-179-booking-report.spec.ts` · **179.2 Booking UI: customer code/name/phone, walk-in choice, inactive seller and expected date with X 200000 Y 300000**. Chờ tích hợp tìm khách dùng chung và chạy trên trình duyệt fixture riêng.
-- Mã còn lại giữ đúng tên test và nguồn đã chạy tại bảng bằng chứng của `docs/progress/stage-177-report-groups-matrix.md`.
+- T179: `tests/unit/report-periods.test.ts` · **179.1 Tuần này luôn từ thứ Hai đến Chủ nhật theo VN, giữ 7 ngày qua** (5/5 unit); `tests/ui/stage-179-report-filters.spec.ts` · **179.1/2/3/4: week boundaries and accent-free customer/supplier search keep distinct stable IDs** (Chromium pass lần đầu).`n- Mã còn lại giữ đúng tên test và nguồn đã chạy tại bảng bằng chứng của `docs/progress/stage-177-report-groups-matrix.md`.
 
 ## Ma trận
 
@@ -17,7 +17,7 @@
 | AC-RBOOK-02 | Hoãn | C19,U1; DEC-179-002 | Điều kiện SKU/khách giữ nguyên khi đổi Bảng/Top10; gộp theo nhóm riêng Report hoãn theo quyết định. |
 | AC-RBOOK-03 | Đạt | C19 | Thu gọn/mở sidebar, SKU và khách giữ nguyên trong payload thật của UI. |
 | AC-RBOOK-04 | Đạt | C19,C17 | UI không kênh bán/chi nhánh/đối tác/nhóm khách; API strict từ chối bộ lọc kênh/chi nhánh, mode Booking theo DEC-173-001. |
-| AC-RBOOK-05 | Chưa đạt | T1; DEC-179-001 | Chặng 179.1 xử lý chung; chờ kết quả test tuần lịch Tây/Tuần này của nhánh tích hợp. |
+| AC-RBOOK-05 | Đạt | T179; DEC-179-001 | Unit và Chromium chọn Tuần này 30/11–06/12/2026, giữ kỳ 7 ngày qua; API lọc theo khoảng, không tạo giao dịch tương lai. |
 | AC-RBOOK-06 | Đạt | C17,V5 | Cả 11 mode trực tiếp từ chối ngày đảo 422; viewer chung không gửi lọc sai. |
 | AC-RBOOK-07 | Đạt | B2,B179 | Có ngày giao 500.000 và null 300.000, toàn thời gian 800.000. |
 | AC-RBOOK-08 | Đạt | B2,B179 | Phiếu OPEN chưa lập hóa đơn có ngày dự kiến giao tương lai; lọc theo đúng khoảng giao cho tổng 500.000. |
@@ -48,7 +48,7 @@
 | AC-RBOOK-33 | Đạt | B1 | 2×100.000 giảm dòng 10%=180.000, không trừ thêm giảm toàn phiếu 10.000. |
 | AC-RBOOK-34 | Đạt | B1 | Giảm dòng 10% dùng giá 90.000×2=180.000, không trừ hai lần. |
 | AC-RBOOK-35 | Đạt | B179 | Sau đổi giá bảng mẫu X 200.000 → 700.000, báo cáo vẫn 200.000 từ snapshot phiếu. |
-| AC-RBOOK-36 | Chưa đạt | B179; B179D (chờ chạy) | Cọc thực 100.000 không trừ giá trị đặt; test phân bổ cọc vào hóa đơn đã thêm nhưng chưa chạy. |
+| AC-RBOOK-36 | Đạt | B179,B179D | Cọc 100.000 phân bổ đúng hóa đơn 500.000, COD 400.000; báo cáo giữ X 200.000 và tổng 500.000, không tạo dòng tiền. |
 | AC-RBOOK-37 | Đạt | C18 | Fingerprint bảng chứng từ, stock, quỹ, nợ, NCC, hồ sơ và giá vốn byte-identical khi lập/xem/phân trang và xuất CSV/XLSX/PDF/in. |
 | AC-RBOOK-38 | Đạt | C18,C19 | 21 dòng aggregate của snapshot đúng phạm vi viewer đã chốt, đủ hai trang, tất cả mã trong CSV, dòng cuối XLSX và tổng numeric; chart Top10 ẩn xuất. Không đánh đồng với drill-down chứng từ (AC-RBOOK-30). |
 | AC-RBOOK-39 | Đạt | C18 | Tạo thêm booking thật, hai trang và CSV snapshot cũ giữ nguyên; làm mới tăng đúng 10.000. |
@@ -56,5 +56,5 @@
 | AC-RBOOK-41 | Chưa đạt | C18,V6 | 4 định dạng mỗi lần có một audit actor/id/action; chưa direct double-click trên Booking (viewer chung có test nút bị khóa trong lúc export). |
 | AC-RBOOK-42 | Chưa đạt | V3 | N/A khác 0 ở engine; còn thiếu đủ state UI Booking. |
 
-**Tổng:** 20 Đạt / 7 Hoãn / 15 Chưa đạt, đủ 42 dòng.
+**Tổng:** 22 Đạt / 7 Hoãn / 13 Chưa đạt, đủ 42 dòng.
 **Kiểm tra ranh giới:** AC-RBOOK-11 không đạt do lịch sử hủy không được chọn riêng từ báo cáo; DEC-173-002 loại phiếu hủy khỏi nhu cầu. AC-RBOOK-14,18,19,30,31,41,42 còn khoảng thiếu như bảng, không suy diễn từ test cơ chế chung. Không thay đổi công thức tiền, tồn, nợ, giá vốn. Chỉ đề nghị nghiệm thu khi các tiêu chí còn lại được xử lý hoặc chủ dự án quyết định.
