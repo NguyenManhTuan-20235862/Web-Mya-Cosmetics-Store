@@ -12,8 +12,9 @@ test('179.2 Booking UI: customer code/name/phone, walk-in choice, inactive selle
  };
  const tag=randomUUID().slice(0,8);
  const unit=await api('/units',{name:'Chai '+tag});
- const p=await api('/products',{sku:'179-X-'+tag,name:'Mẫu X '+tag,baseUnitId:unit.id,salePriceVnd:200000});
- const q=await api('/products',{sku:'179-Y-'+tag,name:'Mẫu Y '+tag,baseUnitId:unit.id,salePriceVnd:300000});
+ const category=await api('/catalog-settings/categories',{name:'Nhóm 179 '+tag});
+ const p=await api('/products',{sku:'179-X-'+tag,name:'Mẫu X '+tag,baseUnitId:unit.id,categoryId:category.id,salePriceVnd:200000});
+ const q=await api('/products',{sku:'179-Y-'+tag,name:'Mẫu Y '+tag,baseUnitId:unit.id,categoryId:category.id,salePriceVnd:300000});
  const phone='09'+String(Math.floor(Math.random()*100000000)).padStart(8,'0');
  const c=await api('/customers',{requestId:randomUUID(),name:'Khách mẫu '+tag,primaryPhone:phone});
  const distractor=await api('/customers',{requestId:randomUUID(),name:'Khách khác '+tag});

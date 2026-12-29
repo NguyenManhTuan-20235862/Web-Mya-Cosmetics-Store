@@ -63,6 +63,27 @@ jobs:
           TEST_DATABASE_URL: postgresql://mya_dev:mya_dev_local@127.0.0.1:55432/mya_test
           TEST_179_LOCK_BROWSER: '1'
         run: pnpm exec vitest run tests/integration/stage-179-lock-browser.test.ts --maxWorkers=1
+      - name: Verify native Store export security and recovery with disposable themed Keycloak
+        env:
+          TEST_DATABASE_URL: postgresql://mya_dev:mya_dev_local@127.0.0.1:55432/mya_test
+          TEST_179_KEYCLOAK_URL: http://127.0.0.1:58083
+          TEST_179_KEYCLOAK_ADMIN: fixture-admin
+        run: |
+          export KC_BOOTSTRAP_ADMIN_USERNAME="$TEST_179_KEYCLOAK_ADMIN"
+          export KC_BOOTSTRAP_ADMIN_PASSWORD="$(node -e "process.stdout.write(require('node:crypto').randomUUID()+'Aa1!')")"
+          export TEST_179_KEYCLOAK_PASSWORD="$KC_BOOTSTRAP_ADMIN_PASSWORD"
+          docker run --pull never -d --name mya-stage179-ci -p 127.0.0.1:58083:8080 \
+            -v "$PWD/infra/keycloak/themes/mya:/opt/keycloak/themes/mya:ro" \
+            -e KC_BOOTSTRAP_ADMIN_USERNAME -e KC_BOOTSTRAP_ADMIN_PASSWORD quay.io/keycloak/keycloak:26.8.2 start-dev
+          trap 'docker rm -f mya-stage179-ci >/dev/null' EXIT
+          unset KC_BOOTSTRAP_ADMIN_PASSWORD
+          for i in $(seq 1 90); do
+            if curl -fsS "$TEST_179_KEYCLOAK_URL/realms/master/.well-known/openid-configuration" >/dev/null; then break; fi
+            sleep 2
+          done
+          curl -fsS "$TEST_179_KEYCLOAK_URL/realms/master/.well-known/openid-configuration" >/dev/null
+          pnpm exec vitest run tests/integration/stage-179-native-security.test.ts --maxWorkers=1 -t "native Store export button"
+          pnpm exec vitest run tests/integration/stage-179-native-security.test.ts --maxWorkers=1 -t "native Store login"
       - if: failure()
         run: docker compose -f infra/compose.yaml ps
       - if: always()
