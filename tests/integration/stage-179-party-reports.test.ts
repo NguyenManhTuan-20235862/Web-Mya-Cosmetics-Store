@@ -2,9 +2,10 @@ import {createHash,randomUUID} from 'node:crypto';
 import {afterAll,beforeAll,expect,it,vi} from 'vitest';
 import {createApp} from '../../apps/server/src/bootstrap/app.js';
 import type {Config} from '../../apps/server/src/platform/config.js';
-import {makeDb} from '../../apps/server/src/platform/db.js';
+import {makeDb,sql} from '../../apps/server/src/platform/db.js';
 import {migrate} from '../../apps/server/src/platform/migrations.js';
 import {Storage} from '../../apps/server/src/platform/storage.js';
+import {zipEntry} from '../xlsx-zip-fixture.js';
 import {postStock} from '../../apps/server/src/modules/inventory/post.js';
 
 const schema='stage179_parties_'+randomUUID().replaceAll('-','');
@@ -147,3 +148,86 @@ it('179.3 customer debt: opening invoice, actual payment allocation, booking dep
  expect((await get('/customers/'+cDebt+'/debt')).ledgerBalanceVnd).toBe('800000');
 });
 
+const supplierCreate=async(name:string)=>(await post('/suppliers',{requestId:randomUUID(),name},201)).id as string;
+const receiptDraft=(supplierId:string,lines:object[],extra:object={})=>post('/purchase-receipts/workspace',{requestId:randomUUID(),supplierId,lines,...extra},201);
+const receiptPost=(d:{id:string;version:number},paidVnd?:string)=>post('/purchase-receipts/'+d.id+'/post',{expectedVersion:d.version,operationId:randomUUID(),...(paidVnd?{paidVnd,cashAccountId:cash}:{})});
+const purchaseReturn=async(receiptId:string,quantity:number)=>{
+ const source=await get('/purchase-return-sources/'+receiptId);
+ const r=await post('/purchase-returns',{receiptId,requestId:randomUUID(),note:'Synthetic return',lines:[{receiptLineId:source.lines[0].id,quantity}]},201);
+ await post('/purchase-returns/'+r.id+'/post',{expectedVersion:r.version,operationId:randomUUID()});
+ return r;
+};
+const supplierMovement=(id:string,kind:string,expectedDebtVnd:string,amountVnd:string,extra:object={})=>post('/suppliers/'+id+'/debt',{requestId:randomUUID(),kind,expectedDebtVnd,amountVnd,reason:'Synthetic debt movement',confirmed:true,...extra});
+const funds=async()=>(await sql<{amount:string}>`select coalesce(sum(amount_vnd),0)::text amount from cashbook_cash_entries where account_id=${cash}`.execute(db)).rows[0]!.amount;
+let supPaid:string,supRefund:string,supGift:string;
+it('179.4 supplier receipt 100000 paid 20000: draft exclusion, payment split, discount independent of purchase value',async()=>{
+ supPaid=await supplierCreate('179-S paid');
+ const product=await sku('179-SUP-PAID','100000',chai);
+ await post('/cashbook/vouchers',{requestId:randomUUID(),accountId:cash,direction:'receipt',amountVnd:'500000',note:'Synthetic fund',counterparty:'Synthetic',confirmed:true},201);
+ const draft=await receiptDraft(supPaid,[{productId:product,quantity:5,unitPriceMinor:'20000'}]);
+ const filter={supplierIds:[supPaid]};
+ expect(await report('SUPPLIER_PURCHASES',day,day,filter)).toMatchObject({count:0,totalVnd:'0'});
+ await receiptPost(draft,'20000');
+ expect(await report('SUPPLIER_PURCHASES',day,day,filter)).toMatchObject({count:1,totalVnd:'100000',rows:[{id:supPaid,values:['100000','0']}]});
+ expect(await report('SUPPLIER_DEBT',day,day,filter)).toMatchObject({totalVnd:'80000',rows:[{values:['0','100000','20000']}]});
+ await supplierMovement(supPaid,'PAYMENT','80000','10000',{accountId:cash});
+ await supplierMovement(supPaid,'PAYMENT','70000','5000',{accountId:cash});
+ await supplierMovement(supPaid,'DISCOUNT','65000','5000');
+ expect(await report('SUPPLIER_PURCHASES',day,day,filter)).toMatchObject({count:1,totalVnd:'100000'});
+ expect(await report('SUPPLIER_DEBT',day,day,filter)).toMatchObject({totalVnd:'60000',rows:[{values:['0','100000','40000']}]});
+ expect((await get('/suppliers/'+supPaid+'/debt')).debtVnd).toBe('60000');
+});
+it('179.4 supplier prior receipt 100000 current return 100000: cash refund 40000, debt offset 60000, signed report and canonical balance',async()=>{
+ supRefund=await supplierCreate('179-S refund');
+ const product=await sku('179-SUP-REF','100000',chai);
+ const d=await atDay(previous,async()=>{
+  const draft=await receiptDraft(supRefund,[{productId:product,quantity:1,unitPriceMinor:'100000'}]);
+  await receiptPost(draft,'40000');return draft;
+ });
+ const filter={supplierIds:[supRefund]};
+ expect(await report('SUPPLIER_PURCHASES',previous,previous,filter)).toMatchObject({count:1,totalVnd:'100000'});
+ expect(await report('SUPPLIER_DEBT',day,day,filter)).toMatchObject({totalVnd:'60000',rows:[{values:['60000','0','0']}]});
+ const before=await funds();
+ const returned=await purchaseReturn(d.id,1);
+ expect(await report('SUPPLIER_PURCHASES',day,day,filter)).toMatchObject({count:1,totalVnd:'-100000',rows:[{values:['0','100000']}]});
+ expect(await report('SUPPLIER_DEBT',day,day,filter)).toMatchObject({totalVnd:'-40000',rows:[{values:['60000','0','100000']}]});
+ await supplierMovement(supRefund,'REFUND','-40000','40000',{purchaseReturnId:returned.id,accountId:cash});
+ expect(await report('SUPPLIER_DEBT',day,day,filter)).toMatchObject({totalVnd:'0',rows:[{values:['60000','40000','100000']}]});
+ expect((await get('/suppliers/'+supRefund+'/debt')).debtVnd).toBe('0');
+ expect(await funds()).toBe(String(BigInt(before)+40000n));
+ expect(await report('SUPPLIER_GOODS',day,day,filter)).toMatchObject({count:1,totalVnd:'-100000',rows:[{values:[expect.any(String),'Chai','0','0','1','100000','-1']}]});
+
+ expect(await report('SUPPLIER_PURCHASES',day,day,filter)).toMatchObject({count:1,totalVnd:'-100000'});
+
+ expect(await report('SUPPLIER_DEBT',day,day,{supplierIds:[supPaid]})).toMatchObject({totalVnd:'60000'});
+});
+it('179.4 supplier zero-priced gift, odd whole receipt discount, different units and OR supplier filters',async()=>{
+ supGift=await supplierCreate('179-S gift');
+ const [product,gift]=await Promise.all([sku('179-SUP-MULTI','100000',chai),sku('179-SUP-GIFT','100000',chai)]);
+ await db.insertInto('product_units').values({product_id:product,unit_id:hop,factor:2,direct_sale:true,sale_price_vnd:'200000'}).execute();
+ const d=await receiptDraft(supGift,[{productId:product,unitId:chai,quantity:1,unitPriceMinor:'10000'},{productId:product,unitId:hop,quantity:1,unitPriceMinor:'20000'},{productId:gift,quantity:3,unitPriceMinor:'0'}],{discountValue:'1'});
+ await receiptPost(d);
+ const filter={supplierIds:[supGift]};
+ const snap=await report('SUPPLIER_GOODS',day,day,filter);
+ expect(snap).toMatchObject({totalVnd:'29999',count:3,rows:expect.arrayContaining([
+  expect.objectContaining({code:'179-SUP-MULTI',values:[expect.any(String),'Chai','1','10000','0','0','1']}),
+  expect.objectContaining({code:'179-SUP-MULTI',values:[expect.any(String),'Hộp','1','19999','0','0','1']}),
+  expect.objectContaining({code:'179-SUP-GIFT',amountVnd:'0',values:[expect.any(String),'Chai','3','0','0','0','3']}),
+ ])});
+ expect(await report('SUPPLIER_PURCHASES',day,day,filter)).toMatchObject({totalVnd:'29999',count:1});
+ expect(await db.selectFrom('stock_balances').select('on_hand').where('product_id','=',product).executeTakeFirstOrThrow()).toEqual({on_hand:3});
+ expect(await db.selectFrom('stock_balances').select('on_hand').where('product_id','=',gift).executeTakeFirstOrThrow()).toEqual({on_hand:3});
+ expect(await report('SUPPLIER_PURCHASES',day,day,{supplierIds:[supPaid,supGift]})).toMatchObject({count:2,totalVnd:'129999'});
+ const all=await report('SUPPLIER_PURCHASES',day,day);
+ expect(all).toMatchObject({count:3,totalVnd:'29999'});
+ expect(all.top10.map((r:{amountVnd:string})=>r.amountVnd)).toEqual(['100000','29999','-100000']);
+ expect(await report('SUPPLIER_PURCHASES',previous,previous,{supplierIds:[supPaid,supGift]})).toMatchObject({count:0,totalVnd:'0'});
+ const exportSnap=await report('SUPPLIER_GOODS',day,day,filter);
+ const csv=await call('POST','/reports/snapshots/'+exportSnap.id+'/export',{format:'csv'});
+ expect(csv.statusCode).toBe(200);
+ expect(csv.body).toContain('29999');
+ expect(csv.body).toContain('179-S gift');
+ const xlsx=await call('POST','/reports/snapshots/'+exportSnap.id+'/export',{format:'xlsx'});
+ expect(xlsx.statusCode).toBe(200);
+ expect(zipEntry(xlsx.rawPayload,'xl/worksheets/sheet1.xml')).toContain('<v>29999</v>');
+});
