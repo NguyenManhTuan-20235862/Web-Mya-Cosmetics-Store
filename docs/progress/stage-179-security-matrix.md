@@ -1,6 +1,6 @@
 # Chặng 179.6 — Ma trận 7 tiêu chí Bảo mật
 
-Nguồn: `docs-spec/06-testing/settings-security-lock-audit-ac-tc-v1.5.md`, SCR-SETTINGS-SECURITY-001; ADR 0027 DEC-178-001/003/004/005/007/008 và **DEC-179-003**. Tổng: **6 Đạt / 1 Chưa đạt / 0 Hoãn toàn dòng**. Dòng SEC-06 chỉ hoãn đúng hai phần đã chốt; không đưa dòng này vào danh sách đề nghị nghiệm thu. Các dòng Đạt là đề nghị nghiệm thu sau review, không tự nghiệm thu.
+Nguồn: `docs-spec/06-testing/settings-security-lock-audit-ac-tc-v1.5.md`, SCR-SETTINGS-SECURITY-001; ADR 0027 DEC-178-001/003/004/005/007/008 và **DEC-179-003**. Tổng: **6 Đạt / 1 Chưa đạt / 0 Hoãn toàn dòng**. Dòng SEC-06 chỉ hoãn đúng hai phần đã chốt; không đưa dòng này vào danh sách đề nghị nghiệm thu. Các dòng Đạt là bằng chứng kỹ thuật; chưa đề nghị nghiệm thu BE-38/FE-35 khi SEC-06 còn Chưa đạt.
 
 Hai ca opt-in `tests/integration/stage-179-native-security.test.ts` dùng Store UI thật, Fastify và PostgreSQL thật, Keycloak 26.8.2 native với theme `mya` hiện tại, realm/schema mẫu riêng theo UUID. Không mock các API xác thực; không dùng trial, không deploy, không bật bảo mật mặc định.
 

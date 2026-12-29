@@ -61,9 +61,12 @@ test('179.2 Booking UI: customer code/name/phone, walk-in choice, inactive selle
  const quantity=qty.getByRole('button',{name:new RegExp(p.sku)});
  await quantity.hover();
  await expect(qty.locator('[aria-live=polite]')).toContainText(p.sku);
+ await expect(qty.locator('[aria-live=polite]')).toContainText(p.name);
  await expect(qty.locator('[aria-live=polite]')).toContainText('1 Chai '+tag);
  const money=result.getByRole('region',{name:'Biểu đồ Top 10'});
  await money.getByRole('button',{name:new RegExp(p.sku)}).hover();
+ await expect(money.locator('[aria-live=polite]')).toContainText(p.sku);
+ await expect(money.locator('[aria-live=polite]')).toContainText(p.name);
  await expect(money.locator('[aria-live=polite]')).toContainText('200.000');
  await result.getByRole('button',{name:'Bảng',exact:true}).click();
  await expect(sku).toHaveValue(p.sku);
