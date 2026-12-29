@@ -1,0 +1,13 @@
+# Share the sample trial through Tailscale Funnel. Always use together with compose.yaml:
+#   -f infra/trial/compose.yaml -f infra/trial/compose.funnel.yaml
+# Store is https://<name>.ts.net, sign-in is https://<name>.ts.net:8443 (one name, two ports).
+services:
+  proxy:
+    environment:
+      TRIAL_STORE_DOMAIN: "${TRIAL_STORE_DOMAIN:?Set the ts.net name of this machine}"
+    # Loopback only: Tailscale is the single way in from outside.
+    ports: !override
+      - "127.0.0.1:53161:8080"
+      - "127.0.0.1:53162:8081"
+    volumes:
+      - ./funnel.caddy:/etc/caddy/extra/funnel.caddy:ro

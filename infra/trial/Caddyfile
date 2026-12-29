@@ -10,9 +10,16 @@
       }
     }
   }
+  # Only the two Tailscale Funnel listeners (funnel.caddy) believe a forwarded visitor address,
+  # and only from Docker's gateway, i.e. this machine (.128: Docker takes the first ip_range address). Everywhere else client_ip is the socket.
+  servers :8080 {
+    trusted_proxies static 172.31.60.1 172.31.60.128
+  }
+  servers :8081 {
+    trusted_proxies static 172.31.60.1 172.31.60.128
+  }
 }
-{$TRIAL_STORE_ORIGIN} {
-  tls {$TRIAL_TLS}
+(store) {
   header {
     >Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; frame-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'"
     >X-Frame-Options SAMEORIGIN
@@ -23,7 +30,7 @@
   @backend path /api/* /auth/* /health/*
   handle @backend {
     reverse_proxy api:3000 {
-      header_up X-Forwarded-For {http.request.remote.host}
+      header_up X-Forwarded-For {client_ip}
       header_up X-Forwarded-Proto https
       header_up -Forwarded
       header_up -X-Real-IP
@@ -33,8 +40,7 @@
     reverse_proxy web:80
   }
 }
-{$TRIAL_IDENTITY_ORIGIN} {
-  tls {$TRIAL_TLS}
+(identity) {
   # Administration stays private; provisioning calls Keycloak directly. Only the Store API
   # container (exact address, never the subnet: Docker's gateway is inside it) may call the
   # admin API of this one realm, with its own limited service accounts.
@@ -47,9 +53,19 @@
   }
   respond @admin 404
   reverse_proxy keycloak:8080 {
-    header_up X-Forwarded-For {http.request.remote.host}
+    header_up X-Forwarded-For {client_ip}
     header_up X-Forwarded-Proto https
     header_up -Forwarded
     header_up -X-Real-IP
   }
 }
+{$TRIAL_STORE_ORIGIN} {
+  tls {$TRIAL_TLS}
+  import store
+}
+{$TRIAL_IDENTITY_ORIGIN} {
+  tls {$TRIAL_TLS}
+  import identity
+}
+# Empty unless compose.funnel.yaml mounts funnel.caddy here.
+import /etc/caddy/extra/*.caddy
