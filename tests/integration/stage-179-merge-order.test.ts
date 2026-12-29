@@ -53,13 +53,15 @@ async function latestPrint(kind:'BOOKING'|'POS_INVOICE'|'DELIVERY_INVOICE'|'SHIP
 }
 const printLines=(lines:BookingLine[])=>lines.map(l=>expect.objectContaining({sku:l.sku,quantity:String(l.quantity),amount:l.netVnd}));
 
-it.each(['POS','DELIVERY'] as const)('179.8 %s: highest UUID primary first, source-local order, immutable original prints and exact invoice/deposit lineage',async(kind)=>{
+it.each(['POS','DELIVERY'] as const)('179.8 %s: highest UUID primary first, then booked date, source-local order, immutable original prints and exact invoice/deposit lineage',async(kind)=>{
  const z=await sku('179-'+kind+'-Z','Z','10000',null,100),a=await sku('179-'+kind+'-A','A','10000',null,100);
  const created=[];
  for(let i=0;i<3;i++)created.push(await booking([{productId:z,unitId:unit,quantity:2*i+1},{productId:a,unitId:unit,quantity:2*i+2}]));
  const receipts=[];for(const b of created)receipts.push(await deposit(b.id));
  const sources=(await Promise.all(created.map(b=>bookingDetails(b.id)))).sort((x,y)=>x.id.localeCompare(y.id));
- const primary=sources[2]!,ordered=[primary,...sources.slice(0,2)],expected=ordered.flatMap(b=>b.lines),expectedIds=expected.map(l=>l.id);
+ // Booked dates run against UUID order, so sorting by internal ID cannot pass.
+ for(const [i,b] of sources.entries())await db.updateTable('bookings').set({booked_at:new Date(Date.now()-(i+1)*3600000)}).where('id','=',b.id).execute();
+ const primary=sources[2]!,ordered=[primary,sources[1]!,sources[0]!],expected=ordered.flatMap(b=>b.lines),expectedIds=expected.map(l=>l.id);
  for(const b of sources){expect(b.lines.map(l=>l.sku)).toEqual(['179-'+kind+'-Z','179-'+kind+'-A']);}
  const beforeCash=await db.selectFrom('cashbook_cash_entries').select('id').orderBy('id').execute();
  const originalPrints=await db.selectFrom('print_documents').select(['id','snapshot']).where('kind','=','BOOKING').where('source_id','in',sources.map(b=>b.id)).orderBy('id').execute();

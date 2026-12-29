@@ -38,7 +38,9 @@ export async function mergeBookings(db:Kysely<Schema>,actor:string,input:z.infer
   const {rows:lines}=await sql<(BookingSourceLine&{bookingId:string;sku:string;name:string;unitId:string;unitName:string;factor:number;note:string|null;position:number})>`select id as "bookingLineId",booking_id as "bookingId",product_id as "productId",quantity,unit_price_vnd::text as "unitPriceVnd",net_vnd::text as "netVnd",sku_snapshot sku,name_snapshot name,unit_id as "unitId",unit_snapshot as "unitName",unit_factor factor,line_note note,position from booking_lines where booking_id=any(${sources.map(s=>s.id)}::uuid[]) order by booking_id,position for share`.execute(trx);
   if(!lines.length||lines.length>100)throw new Problem(422,'BOOKING_MERGE_LIMIT','Phiếu gộp tối đa 100 dòng.');
   // Preserve the lock/idempotency ordering above; only the persisted presentation order changes.
-  const orderedLines=[...lines.filter(l=>l.bookingId===primary.id),...lines.filter(l=>l.bookingId!==primary.id)];
+  // Primary first, then the order staff sees in the booking list: booked date, then code.
+  const others=headers.filter(h=>h.id!==primary.id).sort((a,b)=>a.booked_at.getTime()-b.booked_at.getTime()||a.code.localeCompare(b.code,'en',{numeric:true}));
+  const orderedLines=[primary,...others].flatMap(h=>lines.filter(l=>l.bookingId===h.id));
   const mapped=orderedLines.map(source=>({source,lineId:randomUUID(),quantity:source.quantity,pricing:headers.find(h=>h.id===source.bookingId)!.pricing_snapshot}));
   const pricing=captureBookingPricing(mapped),oldTotal=lines.reduce((n,l)=>n+BigInt(l.netVnd??String(BigInt(l.quantity)*BigInt(l.unitPriceVnd))),0n);
   if(BigInt(pricing.payableVnd)!==oldTotal||availableDepositAmount(deposits)>oldTotal)throw conflict();
