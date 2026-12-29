@@ -57,4 +57,3 @@ Các ca native, khóa sổ thật và browser fixture chạy cô lập, không d
 ## Điều kiện đóng chặng
 
 Chưa đóng chặng: chủ dự án review, sửa/merge PR và main exact CI xanh. Sau khi chủ dự án xác nhận không còn lỗi review mới cập nhật bản dùng thử (giữ dữ liệu mẫu), cập nhật Schedule theo mã được chủ dự án duyệt và xử lý file kế hoạch. Không xóa plan, không thay Schedule và không tự merge trong PR này.
-
