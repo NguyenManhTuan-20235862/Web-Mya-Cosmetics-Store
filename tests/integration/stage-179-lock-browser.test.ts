@@ -45,7 +45,7 @@ beforeAll(async()=>{
  vite=spawn(process.execPath,['node_modules/vite/bin/vite.js','--configLoader','runner','--config','../../tests/fixtures/stage-179-lock-vite.config.ts'],{cwd:'apps/web',stdio:'inherit',windowsHide:true});
  let ready=false;for(const deadline=Date.now()+120_000;Date.now()<deadline;){if(vite.exitCode!==null)break;if(await fetch(origin+'/health/ready',{signal:AbortSignal.timeout(1000)}).then(r=>r.ok).catch(()=>false)){ready=true;break;}await sleep(250);}
  expect(ready,'fixture Vite/real API available').toBe(true);
- browser=await chromium.launch({channel:'chrome',headless:true});
+ browser=await chromium.launch({...(process.platform==='win32'?{channel:'chrome'}:{}),headless:true});
 },180000);
 afterAll(async()=>{
  await browser?.close();if(vite&&vite.exitCode===null){const done=new Promise<void>(resolve=>vite.once('exit',()=>resolve()));vite.kill();await done;}

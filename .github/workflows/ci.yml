@@ -58,6 +58,11 @@ jobs:
       - run: pnpm test:integration
         env:
           TEST_DATABASE_URL: postgresql://mya_dev:mya_dev_local@127.0.0.1:55432/mya_test
+      - name: Verify locked historical writes using actual Store and Chromium
+        env:
+          TEST_DATABASE_URL: postgresql://mya_dev:mya_dev_local@127.0.0.1:55432/mya_test
+          TEST_179_LOCK_BROWSER: '1'
+        run: pnpm exec vitest run tests/integration/stage-179-lock-browser.test.ts --maxWorkers=1
       - if: failure()
         run: docker compose -f infra/compose.yaml ps
       - if: always()

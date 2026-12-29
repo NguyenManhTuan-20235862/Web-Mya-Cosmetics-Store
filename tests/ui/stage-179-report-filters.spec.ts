@@ -55,4 +55,3 @@ test('179.1/2/3/4: week boundaries and accent-free customer/supplier search keep
  expect(await send(()=>period.selectOption('thisWeek'))).toMatchObject({from:'2026-11-30',to:'2026-12-06'});
  await send(()=>group('Cuối ngày'));await expect(search).toHaveCount(0);
 });
-
