@@ -238,7 +238,7 @@ try {
     await step('23-khoa-so-bao-mat', async () => {
       await enter(page, '/settings/security', 'Khóa sổ và bảo mật');
       await page.getByLabel('Bật khóa sổ').waitFor();
-      await page.getByLabel('Yêu cầu nhập lại mật khẩu khi xuất file').waitFor();
+      await page.getByRole('button', { name: 'Bật nhập lại mật khẩu', exact: true }).waitFor();
       await image(page, '23-khoa-so-bao-mat');
     });
   } finally { await admin.context.close(); }
