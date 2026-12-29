@@ -13,7 +13,7 @@
     "storage:setup:dev": "node --env-file-if-exists=../../.env --import tsx src/bootstrap/storage-dev.ts"
   },
   "dependencies": {
-    "@aws-sdk/client-s3": "^3.970.0",
+    "@aws-sdk/client-s3": "^3.1197.0",
     "@fastify/cookie": "^11.0.2",
     "@nestjs/common": "^12.6.3",
     "@nestjs/core": "^12.6.3",
