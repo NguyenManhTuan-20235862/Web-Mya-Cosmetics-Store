@@ -84,6 +84,9 @@ it('179.3 customer return-only period: prior 500000, return 200000, inactive and
  await returnSale(old.id,'200000',[{invoiceLineId:detail.lines[0].id,quantity:2}]);
  await db.updateTable('customers').set({name:'Renamed customer',active:false}).where('id','=',cReturn).execute();
  await db.updateTable('products').set({sale_price_vnd:'150000'}).where('id','=',p).execute();
+ const costReceipt=await receiptDraft(await supplierCreate('179 cost source'),[{productId:p,quantity:10,unitPriceMinor:'60000'}]);
+ await receiptPost(costReceipt);
+ expect((await db.selectFrom('stock_balances').select('avg_cost').where('product_id','=',p).executeTakeFirstOrThrow()).avg_cost).not.toBe('40000.000000');
  const period={customerId:cReturn};
  expect(await report('CUSTOMER_SALES',previous,previous,period)).toMatchObject({count:1,totalVnd:'500000',rows:[{source:{kind:"customer",id:cReturn},amountVnd:'500000',values:['500000','0']}]});
  expect(await report('CUSTOMER_SALES',day,day,period)).toMatchObject({count:1,totalVnd:'-200000',rows:[{source:{kind:"customer",id:cReturn},label:'Renamed customer',values:['0','200000']}]});
@@ -123,6 +126,14 @@ it('179.3 customer sales: distinct ID, renamed inactive history, multiple units,
  expect((await report('CUSTOMER_GOODS',day,day,f)).totalVnd).toBe('500000');
  expect((await report('CUSTOMER_PROFIT',day,day,f)).totalVnd).toBe('500000');
  expect((await report('CUSTOMER_SALES',day,day,f)).totalVnd).toBe('500000');
+ const onlyProfit=await customer('179-KH-PROFIT');
+ const p2=await sku('179-CUST-PROFIT2','100000',chai,'60000');
+ const inv2=await checkout(onlyProfit,'1200000',[line(p2,chai,'100000',12)]);
+ await returnSale(inv2.id,'200000',[{invoiceLineId:(await get('/invoices/'+inv2.id)).lines[0].id,quantity:2}]);
+ expect(await report('CUSTOMER_PROFIT',day,day,{customerId:onlyProfit})).toMatchObject({totalVnd:'1000000',rows:[{values:['1200000','200000','600000.000000','400000.000000','40.00']}]});
+ const zero=await checkout(cEmpty,'100000',[line(p2,chai,'100000')]);
+ await returnSale(zero.id,'100000',[{invoiceLineId:(await get('/invoices/'+zero.id)).lines[0].id,quantity:1}]);
+ expect(await report('CUSTOMER_PROFIT',day,day,{customerId:cEmpty})).toMatchObject({totalVnd:'0',rows:[{values:['100000','100000','0.000000','0.000000',null]}]});
 });
 it('179.3 customer debt: opening invoice, actual payment allocation, booking deposit excluded from sales and signed canonical ledger',async()=>{
  cDebt=await customer('179-KH05');
@@ -146,6 +157,39 @@ it('179.3 customer debt: opening invoice, actual payment allocation, booking dep
  await post('/cashbook/vouchers/'+receipt.voucherId+'/void',{requestId:randomUUID(),confirmed:true,reason:'Synthetic reversal'});
  expect(await report('CUSTOMER_DEBT',day,day,filter)).toMatchObject({totalVnd:'800000',rows:[{values:['300000','700000','200000']}]});
  expect((await get('/customers/'+cDebt+'/debt')).ledgerBalanceVnd).toBe('800000');
+ const negative=await customer('179-KH-NEGATIVE');
+ const negSku=await sku('179-KH-NEGATIVE','100000',chai,'10000');
+ await atDay(previous,async()=>{
+  const original=await checkout(negative,'200000',[line(negSku,chai,'100000',2)]);
+  const detail=await get('/invoices/'+original.id);
+  await returnSale(original.id,'200000',[{invoiceLineId:detail.lines[0].id,quantity:2}]);
+ });
+ expect(await report('CUSTOMER_DEBT',day,day,{customerId:negative})).toMatchObject({count:1,totalVnd:'-200000',rows:[{id:negative,values:['-200000','0','0']}]});
+});
+
+
+it('179.3 customer exchange 759000/39000/720000, shipping 30000 excluded and historic discount allocation',async()=>{
+ const buyer=await customer('179-KH-EXCHANGE'),filter={customerId:buyer};
+ const original=await sku('179-KH-EXCHANGE-OLD','759000',chai,'100000');
+ const replacement=await sku('179-KH-EXCHANGE-NEW','39000',chai,'10000');
+ const invoice=await atDay(previous,()=>checkout(buyer,'759000',[line(original,chai,'759000')]));
+ const detail=await get('/invoices/'+invoice.id);
+ const exchanged=await post('/sales-returns/exchange',{sourceKind:'POS',invoiceId:invoice.id,requestId:randomUUID(),expectedValueVnd:'759000',expectedDebtOffsetVnd:'0',expectedCreditVnd:'39000',expectedNewTotalVnd:'39000',cashTenderVnd:'0',bankVnd:'0',refundAccountId:cash,confirmed:true,reason:'Synthetic exchange',
+  lines:[{invoiceLineId:detail.lines[0].id,quantity:1,sellable:true}],newLines:[line(replacement,chai,'39000')]});
+ expect(exchanged).toMatchObject({returnValueVnd:'759000',creditVnd:'39000',refundDueVnd:'720000'});
+ expect(await report('CUSTOMER_SALES',day,day,filter)).toMatchObject({totalVnd:'-720000',rows:[{values:['39000','759000'],source:{kind:'customer',id:buyer}}]});
+ const delivery=await sku('179-KH-DELIVERY','100000',chai,'40000');
+ await post('/delivery-invoices',{requestId:randomUUID(),warehouseId:warehouse,customerId:buyer,recipient:'Synthetic recipient',phone:'0900001790',address:'Synthetic address',shippingVnd:'30000',expectedTotalVnd:'130000',confirmed:true,lines:[line(delivery,chai,'100000')]});
+ for(const mode of ['CUSTOMER_SALES','CUSTOMER_PROFIT','CUSTOMER_GOODS','SALES_TIME'])expect((await report(mode,day,day,filter)).totalVnd,mode).toBe('-620000');
+ expect(await report('CUSTOMER_PROFIT',day,day,filter)).toMatchObject({rows:[{values:['139000','759000',null,null,null]}]});
+ const discountBuyer=await customer('179-KH-DISCOUNT');
+ const a=await sku('179-CUST-DISC-A','100000',chai,'40000'),b=await sku('179-CUST-DISC-B','100000',chai,'40000');
+ await checkout(discountBuyer,'199999',[line(a,chai,'100000'),line(b,chai,'100000')],{documentDiscount:{kind:'AMOUNT',value:'1'}});
+ await db.updateTable('products').set({sale_price_vnd:'200000'}).where('id','in',[a,b]).execute();
+ const discounted=await report('CUSTOMER_GOODS',day,day,{customerId:discountBuyer});
+ expect(discounted).toMatchObject({totalVnd:'199999',count:2});
+ expect(discounted.rows.map((r:{amountVnd:string})=>r.amountVnd).sort()).toEqual(['100000','99999']);
+ expect(await report('CUSTOMER_SALES',day,day,{customerId:discountBuyer})).toMatchObject({totalVnd:'199999'});
 });
 
 const supplierCreate=async(name:string)=>(await post('/suppliers',{requestId:randomUUID(),name},201)).id as string;
@@ -219,14 +263,19 @@ it('179.4 supplier zero-priced gift, odd whole receipt discount, different units
  expect(await db.selectFrom('stock_balances').select('on_hand').where('product_id','=',gift).executeTakeFirstOrThrow()).toEqual({on_hand:3});
  expect(await report('SUPPLIER_PURCHASES',day,day,{supplierIds:[supPaid,supGift]})).toMatchObject({count:2,totalVnd:'129999'});
  const all=await report('SUPPLIER_PURCHASES',day,day);
- expect(all).toMatchObject({count:3,totalVnd:'29999'});
- expect(all.top10.map((r:{amountVnd:string})=>r.amountVnd)).toEqual(['100000','29999','-100000']);
+ expect(all).toMatchObject({count:4,totalVnd:'629999'});
+ expect(all.top10.map((r:{amountVnd:string})=>r.amountVnd)).toEqual(['600000','100000','29999','-100000']);
  expect(await report('SUPPLIER_PURCHASES',previous,previous,{supplierIds:[supPaid,supGift]})).toMatchObject({count:0,totalVnd:'0'});
+ const tie=await supplierCreate('179-S tie');
+ await receiptPost(await receiptDraft(tie,[{productId:gift,quantity:1,unitPriceMinor:'29999'}]));
+ const tied=await report('SUPPLIER_PURCHASES',day,day,{supplierIds:[supGift,tie]});
+ expect(tied.top10).toHaveLength(2);
+ expect(tied.top10.map((r:{id:string})=>r.id)).toEqual([...tied.rows].sort((a:{code:string},b:{code:string})=>a.code.localeCompare(b.code,'vi')).map((r:{id:string})=>r.id));
  const exportSnap=await report('SUPPLIER_GOODS',day,day,filter);
  const csv=await call('POST','/reports/snapshots/'+exportSnap.id+'/export',{format:'csv'});
  expect(csv.statusCode).toBe(200);
  expect(csv.body).toContain('29999');
- expect(csv.body).toContain('179-S gift');
+ expect(csv.body.split('\n').find((l:string)=>l.startsWith('"Nhà cung cấp",'))).toContain('179-S gift');
  const xlsx=await call('POST','/reports/snapshots/'+exportSnap.id+'/export',{format:'xlsx'});
  expect(xlsx.statusCode).toBe(200);
  expect(zipEntry(xlsx.rawPayload,'xl/worksheets/sheet1.xml')).toContain('<v>29999</v>');

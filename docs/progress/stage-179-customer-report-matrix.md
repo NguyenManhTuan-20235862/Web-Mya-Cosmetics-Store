@@ -46,7 +46,7 @@ Nguồn kết quả chạy: `docs/progress/stage-173-handoff.md` (8 PG mục ti�
 
 ## Kiểm thử mới chặng 179
 
-PostgreSQL test cô lập, Fastify API thật: 6/6 pass (exit 0, 9,65 giây). Không có deploy hoặc dữ liệu thật.
+PostgreSQL test cô lập, Fastify API thật: lần đầu đạt 6/6 (exit 0, 9,65 giây); mở rộng fixture đạt 7/7 (exit 0, 17,45 giây). UI mới đang chờ chạy chung. Không có deploy hoặc dữ liệu thật.
 
 | Mã | File · tên test chính xác |
 |---|---|
@@ -56,6 +56,8 @@ PostgreSQL test cô lập, Fastify API thật: 6/6 pass (exit 0, 9,65 giây). Kh
 | S179A | Cùng file · 179.4 supplier receipt 100000 paid 20000: draft exclusion, payment split, discount independent of purchase value |
 | S179B | Cùng file · 179.4 supplier prior receipt 100000 current return 100000: cash refund 40000, debt offset 60000, signed report and canonical balance |
 | S179C | Cùng file · 179.4 supplier zero-priced gift, odd whole receipt discount, different units and OR supplier filters |
+| C179D | `tests/integration/stage-179-party-reports.test.ts` · 179.3 customer exchange 759000/39000/720000, shipping 30000 excluded and historic discount allocation |
+| U179P | `tests/ui/stage-179-parties-report.spec.ts` · 179.3/4 customer signed Top 10 and supplier empty, N/A, zero, error and closed gates (chưa chạy) |
 
 | Mã | Kết quả | Test/quyết định | Bằng chứng hoặc khoảng thiếu |
 |---|---|---|---|
@@ -68,21 +70,21 @@ PostgreSQL test cô lập, Fastify API thật: 6/6 pass (exit 0, 9,65 giây). Kh
 | AC-RCUST-007 | Đạt | C179A | Kỳ trước 500.000, kỳ này chỉ trả 200.000; xuất hiện âm −200.000, khách không giao dịch bị loại. |
 | AC-RCUST-008 | Đạt | C18 | 21 khách thực, Top10 theo doanh thu và tie mã; thứ hạng đúng trên toàn tập. |
 | AC-RCUST-009 | Đạt | C179B | Top lợi nhuận trên đúng bốn đối tượng, không thêm dòng giả. |
-| AC-RCUST-010 | Chưa đạt | U1,H1 | Top LN khách, giá trị trả nhanh âm; thiếu hover 0/âm, đổi lọc và ẩn export chart. |
-| AC-RCUST-011 | Chưa đạt | M1,U1 | Thuần đúng 200.000 và link khách; chưa assert đủ 5 cột/ngày lập/kỳ/shop. |
+| AC-RCUST-010 | Chưa đạt | C179B,U179P | API Top10 có dòng 0/âm, fixture UI hover, lọc và ẩn export đã viết, chưa chạy. |
+| AC-RCUST-011 | Chưa đạt | U179P,M1 | Fixture UI 5 cột/shop đang chờ chạy; chưa đủ ngày lập/kỳ/tổng bốn đối tượng kiểu ảnh. |
 | AC-RCUST-012 | Đạt | C18,C179B | 21 dòng qua hai trang, tổng đầy đủ; thứ tự có giá trị 500k, 300k, 100k, −200k giảm dần. |
-| AC-RCUST-013 | Chưa đạt | U1,H2 | Link hồ sơ đúng ID và hoàn đổi thật; chưa assertion hàng trả 759k dương ở CUSTOMER_SALES. |
+| AC-RCUST-013 | Đạt | C179D,U1,M1 | Giá trị trả 759.000 hiển thị dương trong CUSTOMER_SALES, nguồn khách link đúng ID; khách lẻ một bucket và không tạo hồ sơ giả. |
 | AC-RCUST-014 | Chưa đạt | — | Chưa test riêng ngày A/B với phiếu đặt/hủy trong báo cáo Khách. |
-| AC-RCUST-015 | Chưa đạt | C179A,S1 | Giá danh mục đổi 100k→150k, kỳ cũ 500k, trả vẫn 200k; thiếu phân bổ giảm giá chứng từ trên mode khách. |
-| AC-RCUST-016 | Chưa đạt | H1,H2 | 13 view đồng tổng, chứng từ 759k/39k/720k thật; chưa assert riêng dòng khách có giá trị trả 759k/không coi 720k là trả. |
-| AC-RCUST-017 | Chưa đạt | M1,E1,H1 | Cùng tổng net, có delivery 10k+3k phí; chưa đối chiếu ba view đúng cùng tập chứa ship bằng giá trị kỳ đã biết. |
-| AC-RCUST-018 | Chưa đạt | C179A,M1 | Đã kiểm lợi nhuận âm −120k, thiếu ca tỷ suất dương 40% sau hoàn vốn. |
-| AC-RCUST-019 | Chưa đạt | C179A,S2 | Chi phí trả kỳ này −80k từ nguồn gốc, giá bán hiện tại đổi không đổi doanh thu; chưa đổi giá vốn hiện tại trên cùng fixture. |
-| AC-RCUST-020 | Chưa đạt | C179A,E1 | Doanh thu âm −200k, tỷ suất N/A; thiếu ca riêng doanh thu 0 và xác minh payroll gate. |
+| AC-RCUST-015 | Đạt | C179A,C179D | Giá hiện tại đổi sau bán; giảm toàn phiếu 1 phân bổ 100.000/99.999, tổng 199.999 vẫn đúng trên hàng theo khách và bán hàng. |
+| AC-RCUST-016 | Đạt | C179D,H2 | Đổi 759.000 lấy 39.000, hoàn 720.000; hai sự kiện 39.000 và 759.000, kỳ này thuần −720.000, không coi tiền hoàn là giá trị trả; nghiệp vụ theo DEC-175-001/002 và ADR 0024. |
+| AC-RCUST-017 | Đạt | C179D,H1 | Cùng tập khách gồm đổi hàng và giao hàng 100k+30k phí: CUSTOMER_SALES/PROFIT/GOODS/SALES_TIME cùng −620.000, loại toàn bộ phí; H1 đối chiếu các view đã chốt. |
+| AC-RCUST-018 | Đạt | C179A,C179B | DT thuần 1.000.000, giá vốn ròng 600.000, lợi nhuận 400.000, tỷ suất 40,00%; kỳ chỉ trả cho LN −120.000. |
+| AC-RCUST-019 | Đạt | C179A | Nhập thêm thực tế với đơn giá khác, WAC hiện tại đổi; tiền hàng quá khứ 500k và hoàn giá vốn −80k theo nguồn 40k/đơn vị không đổi. |
+| AC-RCUST-020 | Đạt | C179A,C179B,C179D,E1,C17 | Tỷ suất N/A khi thuần âm hoặc 0; giao hàng chưa xuất thiếu giá vốn, không giả 0; API từ chối CUSTOMER_PAYROLL 422. |
 | AC-RCUST-021 | Đạt | C179C,D1,D2 | Nợ đầu 300k + tăng 500k − giảm 200k = 600k, đối chiếu ledger. |
 | AC-RCUST-022 | Đạt | C179C | Một receipt 200k phân bổ hai hóa đơn 150k và chưa phân bổ 50k; chỉ giảm ledger 200k, không tính thêm phiếu thu. |
 | AC-RCUST-023 | Đạt | C179C | Cọc 10k không tăng doanh thu; nợ theo ledger; phần chưa phân bổ 50k, hủy phiếu thu phục hồi 200k, không ghi đè. |
-| AC-RCUST-024 | Chưa đạt | D1,D2 | Dư đầu không phát sinh và 0 hợp lệ; chưa dư âm/3 nút ngoài scope. |
+| AC-RCUST-024 | Chưa đạt | C179C,D1,D2 | Đã kiểm dư đầu âm −200.000 không phát sinh vẫn có dòng; nợ 0 hợp lệ, chưa kiểm trực tiếp ba nút ngoài scope. |
 | AC-RCUST-025 | Đạt | C179B | SKU Chai bán 4 trả 1, còn 3; khách, SKU, ĐVT, giá trị bán 400k trả 100k xuất đúng. |
 | AC-RCUST-026 | Đạt | C179B | Cùng SKU Chai và Hộp factor 2, hai dòng riêng, không cộng lượng khác ĐVT, hàng inactive vẫn đúng tổng 500k. |
 | AC-RCUST-027 | Đạt | C18,U1,C19,V6 | 21 khách CSV/XLSX đủ mã và numeric, PDF/in landscape từ snapshot cũ; bốn mode có test tổng xuất numeric, viewer dùng chung kiểm zoom/orientation và Top10 ẩn nút export (Booking) qua cùng renderer. |

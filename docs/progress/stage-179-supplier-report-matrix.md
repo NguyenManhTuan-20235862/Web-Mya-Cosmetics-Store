@@ -46,7 +46,7 @@ Nguồn kết quả chạy: `docs/progress/stage-173-handoff.md` (8 PG mục ti�
 
 ## Kiểm thử mới chặng 179
 
-PostgreSQL test cô lập, Fastify API thật: 6/6 pass (exit 0, 9,65 giây). Không có deploy hoặc dữ liệu thật.
+PostgreSQL test cô lập, Fastify API thật: lần đầu đạt 6/6 (exit 0, 9,65 giây); mở rộng fixture đạt 7/7 (exit 0, 17,45 giây). UI mới đang chờ chạy chung. Không có deploy hoặc dữ liệu thật.
 
 | Mã | File · tên test chính xác |
 |---|---|
@@ -56,10 +56,12 @@ PostgreSQL test cô lập, Fastify API thật: 6/6 pass (exit 0, 9,65 giây). Kh
 | S179A | Cùng file · 179.4 supplier receipt 100000 paid 20000: draft exclusion, payment split, discount independent of purchase value |
 | S179B | Cùng file · 179.4 supplier prior receipt 100000 current return 100000: cash refund 40000, debt offset 60000, signed report and canonical balance |
 | S179C | Cùng file · 179.4 supplier zero-priced gift, odd whole receipt discount, different units and OR supplier filters |
+| C179D | `tests/integration/stage-179-party-reports.test.ts` · 179.3 customer exchange 759000/39000/720000, shipping 30000 excluded and historic discount allocation |
+| U179P | `tests/ui/stage-179-parties-report.spec.ts` · 179.3/4 customer signed Top 10 and supplier empty, N/A, zero, error and closed gates (chưa chạy) |
 
 | Mã | Kết quả | Test/quyết định | Bằng chứng hoặc khoảng thiếu |
 |---|---|---|---|
-| AC-RSUP-001 | Đạt | S179A,S179B,S179C | Ba NCC độc lập, tổng 100k + 29.999 − 100k = 29.999, count 3, số liệu tương đương ca tổng ba NCC. |
+| AC-RSUP-001 | Đạt | S179A,S179B,S179C | Bốn NCC độc lập (có thêm nguồn đổi giá vốn mẫu cho báo cáo khách), tổng 600.000 +100.000 +29.999 −100.000=629.999, count 4; OR hai NCC 129.999. |
 | AC-RSUP-002 | Đạt | S179B | Kỳ trước nhập 100k, kỳ này trả 100k, thuần −100k; không cộng ngược về kỳ nhập. |
 | AC-RSUP-003 | Đạt | S179A | Phiếu nhập tạm 100k: count 0, tổng 0 trước post. |
 | AC-RSUP-004 | Đạt | S179A | Nhập 100.000 trả ngay 20.000: giá trị nhập 100.000, tăng nợ 100.000 giảm 20.000, ròng 80.000. |
@@ -70,14 +72,14 @@ PostgreSQL test cô lập, Fastify API thật: 6/6 pass (exit 0, 9,65 giây). Kh
 | AC-RSUP-009 | Đạt | C18 | 21 NCC thực, Top10 giới hạn đúng, hai trang bảng và tổng đủ 21. |
 | AC-RSUP-010 | Chưa đạt | S179B | Không hỗ trợ trạng thái inactive ở master NCC (suppliers không có cột active/status và API ngừng); báo cáo lịch sử trả có bằng chứng nhưng không thể test inactive. |
 | AC-RSUP-011 | Đạt | N2,P1 | Snapshot dòng trùng/thiếu giữ lượng, tiền N/A, không giả 0; Staff 403. |
-| AC-RSUP-012 | Chưa đạt | S179C,C18 | CSV/XLSX lọc NCC xuất đúng tổng 29.999; chưa assert dòng nhãn bộ lọc của file cùng preview và PDF lọc. |
+| AC-RSUP-012 | Chưa đạt | S179C,C18 | CSV định dạng lọc NCC có dòng Nhà cung cấp đúng nhãn, tổng 29.999, XLSX numeric; PDF cùng snapshot đã có ở C18, chưa kiểm PDF lọc NCC. |
 | AC-RSUP-013 | Chưa đạt | U1,C19 | Bảng/Nhập hàng theo DEC-173-001 và ba mode; kỳ dùng chung mặc định hôm nay, kênh/chi nhánh không có. Chưa kiểm đủ gate Nhóm legacy riêng NCC. |
 | AC-RSUP-014 | Đạt | C17,V5 | Tất cả 3 mode NCC từ chối ngày đảo 422; viewer chung không gửi lọc sai. |
 | AC-RSUP-015 | Chưa đạt | T1 | VN có kiểm; tuần rolling 7 ngày không đúng tuần thứ Hai của fixture. |
 | AC-RSUP-016 | Đạt | S179C | OR hai NCC 129.999, tất cả 29.999, lọc cùng hai ID kỳ trước 0; AND theo kỳ. |
 | AC-RSUP-017 | Chưa đạt | U1 | NCC link đúng ID, thiếu search mã/tên không dấu/điện thoại. |
 | AC-RSUP-018 | Đạt | C19,C18 | Chọn NCC rồi thu gọn/mở và đổi mode PURCHASES→GOODS giữ ID, bảng 21 NCC đủ hai trang, Top10 không giới hạn tổng. |
-| AC-RSUP-019 | Chưa đạt | S179C,C18 | Top10 có đủ ba NCC và thứ tự theo giá trị; test tie 21 NCC cũ, chưa tie dưới 10 trên cùng fixture. |
+| AC-RSUP-019 | Đạt | S179C,C18 | Hai NCC cùng giá 29.999; Top10 đúng 2, không pad, tie theo mã và so sánh ID; C18 kiểm trên 21 NCC. |
 | AC-RSUP-020 | Đạt | S179B | Kỳ chỉ có trả, giá trị trả dương 100.000, nhập thuần âm −100.000. |
 | AC-RSUP-021 | Đạt | D1,N1 | Đầu 16k, giảm 3k, còn 13k khớp hồ sơ; nhập 74k−trả 37k−thu 10k còn 27k không đếm thêm phiếu chi. |
 | AC-RSUP-022 | Chưa đạt | S179B,D1 | Dư đầu 60k hiện không phát sinh; không có trạng thái inactive trong schema/API NCC nên chưa kiểm phần còn lại. |
@@ -85,7 +87,7 @@ PostgreSQL test cô lập, Fastify API thật: 6/6 pass (exit 0, 9,65 giây). Kh
 | AC-RSUP-024 | Đạt | S179C | Hai ĐVT cùng SKU factor 1/2, hai dòng riêng với SL 1, tồn base 3, tiền 10.000 + 19.999. |
 | AC-RSUP-025 | Đạt | C18,V2,P1 | Snapshot NCC thật; logout hợp lệ xóa quyền truy cập session, GET/export trả 401; Staff không sở hữu 404. Owner duy nhất được DB bảo vệ, không thử hạ role bằng cách vô hiệu guard. |
 | AC-RSUP-026 | Đạt | C18 | Tên NCC dạng =HYPERLINK hiển thị literal có dấu nháy, không ô <f>; mã text/tiền tổng numeric trong workbook thật. |
-| AC-RSUP-027 | Chưa đạt | N2,V3 | N/A khác giá trị thật, chưa Empty và Error UI NCC. |
-| AC-RSUP-028 | Chưa đạt | — | Gate mode chưa có ảnh giữ ẩn theo DEC-173-001, chưa assert trực tiếp hai mode. |
+| AC-RSUP-027 | Chưa đạt | N2,V3,U179P | N/A khác 0 thật trên API; fixture UI Empty/Error và N/A/0 đã viết, chưa chạy. |
+| AC-RSUP-028 | Chưa đạt | U179P,C19 | Fixture closed-gates đã viết, chưa chạy; chưa xác định đủ hai mối quan tâm legacy ở tất cả mode. |
 | AC-RSUP-029 | Đạt | C18 | Fingerprint nguồn kho, nợ, tiền, receipt/return, NCC, giá vốn giữ nguyên trước/sau lập/xem/xuất/in thật. |
 | AC-RSUP-030 | Đạt | S179C | Giảm toàn phiếu 1 trên 30.000 chia lẻ 10.000/19.999, tổng 29.999 khớp nhập hàng và hàng hóa. |
