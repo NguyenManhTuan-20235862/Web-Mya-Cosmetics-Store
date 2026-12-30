@@ -1,8 +1,2 @@
-/* Phần riêng của hồ sơ nhân viên; khung danh sách dùng styles/work-page.css. */
-
-.employee-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--mya-space-2) var(--mya-space-3); }
-.work-detail-actions > .employee-actions { display: contents; }
-.work-detail-actions > .employee-status-action > [role="alert"] { order: 2; flex-basis: 100%; }
-.employee-actions img { border-radius: var(--mya-radius-control); object-fit: cover; }
-.work-form.employee-form { margin-block-start: var(--mya-space-4); font-size: 0.875rem; }
-.employee-form > fieldset.work-fields { grid-template-columns: repeat(auto-fill, minmax(min(13rem, 100%), 1fr)); }
+/* Phần riêng của Nhân viên. Hồ sơ và hộp tạo, sửa dùng chung suppliers.css và customers.css. */
+.dialog-content.employee-login { width: min(calc(100% - 2 * var(--mya-space-4)), 30rem); }
