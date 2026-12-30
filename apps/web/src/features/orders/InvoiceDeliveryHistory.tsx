@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import { api } from '@mya/api-client';
 import { WorkRetry } from '../../app/WorkSearch.js';
 import { labels } from '../delivery/shipment-states.js';
+import { ShipmentHistory } from '../delivery/ShipmentHistory.js';
 import { ListToolbarIcon } from '../../app/ListToolbarIcon.js';
 
 const stamp=new Intl.DateTimeFormat('vi-VN',{dateStyle:'short',timeStyle:'short',timeZone:'Asia/Ho_Chi_Minh'});
@@ -38,10 +39,5 @@ export function InvoiceDeliveryHistory({id}:{id:string}) {
   const detail=useShipment(id);
   if(detail.error)return <WorkRetry onRetry={()=>void detail.refetch()}>{detail.error.message}</WorkRetry>;
   if(!detail.data)return <p role="status">Đang tải lịch sử giao hàng…</p>;
-  if(!detail.data.events.length)return <p className="work-hint">Chưa có lịch sử.</p>;
-  return <div className="work-inset" tabIndex={0} role="region" aria-label="Lịch sử giao hàng"><table className="work-table" data-cards="">
-    <thead><tr><th scope="col">Thời gian</th><th scope="col">Người thực hiện</th><th scope="col">Trạng thái giao hàng</th><th scope="col">Lý do</th></tr></thead>
-    <tbody>{detail.data.events.map((e,index)=><tr key={index}><td className="work-code" data-label="Thời gian">{stamp.format(new Date(e.at))}</td>
-      <td data-label="Người thực hiện">{e.actorName??'Chưa ghi nhận'}</td><td data-label="Trạng thái giao hàng">{labels[e.toState]}</td><td className="work-text" data-label="Lý do">{e.reason??'—'}</td></tr>)}</tbody>
-  </table></div>;
+  return <ShipmentHistory events={detail.data.events}/>;
 }

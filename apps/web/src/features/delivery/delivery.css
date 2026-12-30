@@ -9,9 +9,7 @@
 .delivery-cod-total strong { color: var(--mya-color-primary); font-size: 1.125rem; font-weight: 700; }
 
 /* Chi tiết vận đơn. */
-.delivery-address { grid-column: span 2; }
 .delivery-prints .print-title { min-inline-size: 5rem; font-weight: 600; }
-.delivery-steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(20rem, 100%), 1fr)); align-items: start; gap: var(--mya-space-3); }
 .work-detail .delivery-step { padding: var(--mya-space-3); border: 1px solid var(--mya-color-border); border-radius: var(--mya-radius-control); }
 .delivery-step > .button, .delivery-step form > .button { justify-self: start; }
 .delivery-step > .field, .delivery-step form > .field, .delivery-step fieldset > .field { max-inline-size: 28rem; }
@@ -40,7 +38,6 @@
   .delivery-overview { grid-template-columns: minmax(0, 1fr); }
 }
 @media (width < 48rem) {
-  .delivery-address { grid-column: 1 / -1; }
   .work-bar .delivery-period { flex: 1 1 calc(50% - var(--mya-space-2)); flex-direction: column; align-items: stretch; gap: var(--mya-space-1); min-inline-size: 0; }
   .work-bar .delivery-period input { inline-size: 100%; min-inline-size: 0; min-block-size: var(--mya-size-action-prominent); }
 }
@@ -49,3 +46,37 @@
 .delivery-alerts a { color: inherit; text-decoration: underline; }
 .delivery-alerts a::after { content: ""; position: absolute; inset: 0; }
 .delivery-alerts a:focus-visible::after { outline: var(--mya-focus-width) solid var(--mya-color-primary); outline-offset: calc(-1 * var(--mya-focus-width)); }
+
+/* Vận đơn mở trong danh sách. */
+.shipment-card { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 3fr) minmax(0, 3fr); gap: var(--mya-space-4) var(--mya-space-6); padding: var(--mya-space-4); border: 1px solid var(--mya-color-border); border-radius: var(--mya-radius-control); }
+.shipment-card > dl { display: grid; align-content: start; gap: var(--mya-space-2); margin: 0; }
+.shipment-card > dl > div { display: grid; grid-template-columns: 7rem minmax(0, 1fr); gap: var(--mya-space-3); }
+.shipment-card dt { color: var(--mya-color-text-muted); }
+.shipment-card dd { margin: 0; overflow-wrap: anywhere; }
+.shipment-card > .shipment-money > div { grid-template-columns: minmax(0, 1fr) auto; }
+.shipment-money dd { font-variant-numeric: tabular-nums; }
+.shipment-tab { gap: var(--mya-space-4); padding-block: var(--mya-space-4); }
+.shipment-pay { justify-self: start; display: inline-flex; align-items: center; gap: var(--mya-space-2); }
+.shipment-pay > svg { inline-size: 1.125rem; block-size: 1.125rem; }
+.shipment-tab > .work-totals { justify-self: start; inline-size: min(100%, 20rem); }
+
+/* Hộp thoại của trang Vận đơn. */
+.shipment-popup-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--mya-space-4); min-inline-size: 0; margin: 0; padding: 0; border: 0; }
+.shipment-popup > .shipment-popup-body + .dialog-foot { margin-block-start: var(--mya-space-4); }
+.shipment-popup .cod-totals { justify-self: end; inline-size: min(100%, 20rem); }
+.shipment-bulk :is(select, input) { inline-size: 100%; min-inline-size: 9rem; min-block-size: var(--mya-size-control); padding-inline: var(--mya-space-2); border: 1px solid var(--mya-color-control-border); border-radius: var(--mya-radius-control); background: var(--mya-color-surface); }
+.shipment-bulk > tbody > tr[data-done] { background: var(--mya-color-posted-surface); }
+.shipment-bulk-remove { inline-size: 2.75rem; text-align: center; }
+.shipment-bulk-remove > svg { inline-size: 1.125rem; block-size: 1.125rem; color: var(--mya-color-posted-text); }
+
+@media (width < 64rem) {
+  .shipment-card { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (width < 48rem) {
+  .shipment-card { grid-template-columns: minmax(0, 1fr); }
+  .shipment-popup .work-table[data-cards] > tbody > tr > .cod-remove-cell { position: absolute; inset-block-start: var(--mya-space-1); inset-inline-end: var(--mya-space-1); }
+  .shipment-popup .shipment-bulk > tbody > tr > .shipment-bulk-remove { position: absolute; inset-block-start: var(--mya-space-1); inset-inline-end: var(--mya-space-1); inline-size: auto; }
+  .shipment-bulk > tbody > tr { position: relative; }
+  .shipment-bulk :is(select, input) { min-inline-size: 0; min-block-size: var(--mya-size-action-prominent); }
+  .shipment-popup .work-cell-input { inline-size: 100%; }
+}

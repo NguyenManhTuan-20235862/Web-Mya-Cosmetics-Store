@@ -1,4 +1,5 @@
 import {useState} from 'react';
+import {ShipmentPopup} from './ShipmentPopup.js';
 import {useMutation,useQuery,useQueryClient} from '@tanstack/react-query';
 import {api,type paths} from '@mya/api-client';
 import {AreaFilter} from '../customers/AreaFilter.js';
@@ -13,10 +14,8 @@ const formOf=(m:Metadata):Form=>({name:m.recipient?.name??'',phone:m.recipient?.
 class Changed extends Error {}
 
 /** Sửa người nhận và ngày giao dự kiến khi hàng chưa được lấy. Không đổi hồ sơ khách, dòng hàng hay tiền. */
-export function RecipientEdit({id}:{id:string}) {
-  const [open,setOpen]=useState(false);
-  return <details className="work-fold" open={open} onToggle={e=>setOpen(e.currentTarget.open)}><summary>Sửa người nhận</summary>
-    {open&&<RecipientForm id={id} close={()=>setOpen(false)}/>}</details>;
+export function RecipientEdit({id,close}:{id:string;close:()=>void}) {
+  return <ShipmentPopup title="Sửa thông tin giao hàng" size="dialog-wide" close={close}><RecipientForm id={id} close={close}/></ShipmentPopup>;
 }
 function RecipientForm({id,close}:{id:string;close:()=>void}) {
   const cache=useQueryClient();
@@ -63,7 +62,7 @@ function RecipientForm({id,close}:{id:string;close:()=>void}) {
       {!areaOk&&<p className="work-hint">Chọn phường/xã của tỉnh/thành này.</p>}
     </fieldset>
     <p className="work-hint">Chỉ đổi trên vận đơn này, không đổi hồ sơ khách.</p>
-    <div className="work-inline"><button type="submit" className="button" disabled={!ready||save.isPending}>{save.isPending?'Đang lưu…':'Lưu người nhận'}</button>
-      <button type="button" className="button secondary" disabled={save.isPending} onClick={close}>Bỏ thay đổi</button></div>
+    <div className="dialog-foot"><button type="button" className="button secondary" disabled={save.isPending} onClick={close}>Bỏ qua</button>
+      <button type="submit" className="button" disabled={!ready||save.isPending}>{save.isPending?'Đang lưu…':'Lưu'}</button></div>
   </form>;
 }
